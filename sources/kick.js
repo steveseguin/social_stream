@@ -819,7 +819,8 @@
 				}
 				if (node.childNodes.length){
 					resp += getAllContentNodes(node);
-				} else if ((node.nodeType === 3) && node.textContent && (node.textContent.trim().length > 0)){
+				} else if ((node.nodeType === 3) && node.textContent){
+					// Whitespace-only nodes can separate emotes; keep those separators.
 					resp += escapeHtml(node.textContent);
 				} else if (node.nodeType === 1){
 					resp += getAllContentNodes(node);
@@ -841,7 +842,7 @@
 				} else {
 					resp += getAllContentNodes(node);
 				}
-			} else if ((node.nodeType === 3) && node.textContent && (node.textContent.trim().length > 0)){
+			} else if ((node.nodeType === 3) && node.textContent){
 				if (EMOTELIST) {
 					resp += replaceEmotesWithImages(escapeHtml(node.textContent));
 				} else {
