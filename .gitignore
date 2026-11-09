@@ -83,6 +83,8 @@ tests/*
 !tests/gosh-source-ssapp.e2e.cjs
 !tests/livacha-source-ssapp.e2e.cjs
 !tests/twitch-gif-message.test.js
+!tests/twitch-clip-preview.test.js
+!tests/twitch-cheer-text.test.js
 !tests/external-gifs.test.js
 !tests/gif-display.test.js
 !tests/twitch-watch-streak.test.js

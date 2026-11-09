@@ -743,6 +743,10 @@
 			if (!node) return;
     
 			if (checkIgnore && node.dataset?.ignore) return;
+			// Twitch adds clip cards beside the original link. Their title, artwork
+			// and curator attribution are preview UI, not the viewer's message.
+			if (type === "message" && node.nodeType === 1 && node.classList &&
+				Array.from(node.classList).some(name => name === "chat-card" || name.startsWith("chatCard--"))) return;
 			
 			if (node.nodeType === 3) { // Text node
 				if (node.textContent.length === 0) return;
@@ -846,10 +850,19 @@
 		}
 
 		function processEmote(emoteNode) {
+			let emoteAlt = emoteNode.alt || "";
+			// Twitch repeats the amount in both the image alt and the adjacent
+			// visible label. Keep the label, and use only the cheer name as alt.
+			const cheer = emoteNode.closest && emoteNode.closest(".chat-image-wrapper");
+			const amountNode = cheer && cheer.querySelector(".chat-line__message--cheer-amount");
+			const amount = amountNode && amountNode.textContent.trim();
+			if (amount && /^\d+$/.test(amount) && emoteAlt.endsWith(" " + amount)) {
+				emoteAlt = emoteAlt.slice(0, -amount.length - 1);
+			}
 			// textonlymode selects literal chatmessage text versus constructed HTML. Keep plain characters unchanged; add reply/emote markup only in HTML mode.
 			if (settings.textonlymode){
-				if (emoteNode.alt){
-					result += escapeHtml(emoteNode.alt);
+				if (emoteAlt){
+					result += escapeHtml(emoteAlt);
 				}
 				return;
 			}
@@ -886,8 +899,8 @@
 					}
 				}
 				
-				if (emoteNode.alt) {
-					newImgAttributes += ` alt="${emoteNode.alt}" title="${emoteNode.alt}"`;
+				if (emoteAlt) {
+					newImgAttributes += ` alt="${emoteAlt}" title="${emoteAlt}"`;
 				}
 				
 				pendingRegularEmote = `<img ${newImgAttributes}>`;
