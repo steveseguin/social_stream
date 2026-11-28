@@ -3957,10 +3957,15 @@ async function exportSettings() {
 		if (!("password" in item)) item.password = password;
 		if (!("state" in item)) item.state = isExtensionOn;
 		item.settings = settings;
-		const opts = {
+		const backupName = "social-stream-settings-" + new Date().toISOString().slice(0, 10) + ".data";
+		const opts = isSSAPP ? {
+			defaultPath: backupName,
+			filters: [{ name: "Social Stream Settings", extensions: ["data"] }]
+		} : {
+			suggestedName: backupName,
 			types: [
 				{
-					description: "Data file",
+					description: "Social Stream Settings",
 					accept: { "application/data": [".data"] }
 				}
 			]
@@ -3979,6 +3984,7 @@ async function exportSettings() {
 			await restorePreviousTabAfterPicker(restoreTarget);
 		}
 
+		if (!fileExportHandler) return;
 		if (typeof fileExportHandler == "string") {
 			ipcRenderer.send("write-to-file", { filePath: fileExportHandler, data: JSON.stringify(item) });
 		} else {
@@ -5781,6 +5787,12 @@ function cancelPendingModeratedCaptures(deletion) {
 }
 
 async function processIncomingMessage(message, sender = null) {
+	// Before anything else can hold this message (waiting on another part of the app, a bot action, a saved flow): note which
+	// giveaway rounds are open as it arrives. Whatever it later does to a giveaway is done to the round its sender saw.
+	if (message && typeof message === "object" && (message.chatname || message.chatmessage)) {
+		if (!message.id) { messageCounter += 1; message.id = messageCounter; }
+		try { await holdGiveawayArrival(message); } catch (error) { console.warn("Giveaway arrival not recorded", error); }
+	}
 	// Carry chatmessage and textonly together through processing: true is a literal string,
 	// false/missing may be HTML. Ingestion does not itself prove HTML has been sanitized.
  if (message && message.type === "socialstreamchat" && window.ncAudience && window.ncAudience.ownsRoom(message.meta && message.meta.ninjachatter && message.meta.ninjachatter.room)) return; // Paired connector owns audience return.
@@ -5805,11 +5817,14 @@ async function processIncomingMessage(message, sender = null) {
             ['auction_started', 'new_bid', 'auction_ended', 'auction_update'].indexOf(message.event) !== -1) window.recordBreaksAuction(message);
 
 		if (settings.filtercommands && message.chatmessage && message.chatmessage.startsWith("!")) {
+			// A command listed on the Chat Commands page still runs; it is only kept off screen.
+			if (window.ssnCommands) window.ssnCommands.hidden(message, sender && sender.tab);
 			return;
 		}
 
 		if (settings.filtercommandscustomtoggle && message.chatmessage && settings.filtercommandscustomwords && settings.filtercommandscustomwords.textsetting) {
 			if (getCachedCommaList(settings.filtercommandscustomwords.textsetting).some(v => message.chatmessage.startsWith(v))) {
+				if (window.ssnCommands) window.ssnCommands.hidden(message, sender && sender.tab);
 				return;
 			}
 		}
@@ -5829,6 +5844,15 @@ async function processIncomingMessage(message, sender = null) {
 		// checkExactDuplicateAlreadyReceived only does work if there was a message responsein the last 10 seconds.
 		// Preserve the chatmessage format: textonly=true is literal text, without HTML parsing/filtering; false/missing permits HTML checked at its ingress boundary.
 		reflection = checkExactDuplicateAlreadyReceived(message.chatmessage, message.textonly, message.tid, message.type);
+		// Chat Commands learns here that a command it posted has shown up in that chat. Once that copy is
+		// back, another identical message from the same chat is a viewer's own, not one of the host's replies.
+		if (window.ssnCommands) {
+			let commandReturn = window.ssnCommands.returned(message, sender && sender.tab);
+			// While that command is still on its way out, nobody knows yet whether SSN posted it. The answer
+			// waits for the sender, so a viewer's identical message is never taken for a post that failed.
+			if (commandReturn && typeof commandReturn.then === "function") commandReturn = await commandReturn;
+			if (commandReturn === "viewer" || commandReturn === "seen") reflection = false;
+		}
 		if (reflection && (settings.firstsourceonly || settings.hideallreplies || settings.thissourceonly)) {
 			return;
 		}
@@ -5940,6 +5964,7 @@ async function processIncomingMessage(message, sender = null) {
 			messageCounter += 1;
 			message.id = messageCounter;
 		}
+		try { await holdGiveawayArrival(message); } catch (error) { console.warn("Giveaway arrival not recorded", error); }
 		const tabIdForActivity = sender?.tab?.id || (Number.isInteger(message?.tid) ? message.tid : null);
 		if (tabIdForActivity) {
 			noteTabActivity(tabIdForActivity, message);
@@ -6093,6 +6118,9 @@ async function handleRuntimeMessage(request, sender, sendResponseReal) {
 			const activeViewerCountTypes = new Set(Object.keys(buildViewerCountsFromMetaStore()));
 			Object.keys(viewerCounts).forEach(sourceKey => activeViewerCountTypes.add(sourceKey.split("-")[0]));
 			sendResponse({ state: isExtensionOn, viewerCountSources: Array.from(activeViewerCountTypes).filter(Boolean) });
+		} else if (request.cmd && request.cmd === "ssnCommands") {
+			// The Chat Commands page, opened from this extension.
+			sendResponse(window.ssnCommands ? await window.ssnCommands.handle(request.value) : { ok: false, error: "Chat Commands are still loading." });
 		} else if (request.cmd && request.cmd === "getCaptionStatus") {
 			// Connection state of the captions source, for the popup.
 			sendResponse({ state: isExtensionOn, captions: window.ssnCaptions ? window.ssnCaptions.getStatus() : null, targets: window.ssnCaptions ? await window.ssnCaptions.getTargets() : null });
@@ -6189,6 +6217,12 @@ async function handleRuntimeMessage(request, sender, sendResponseReal) {
 				request.setting = AI_CHATBOT_SETTING_KEY;
 			}
 			const typedSetting = typeof request.type === "string" && request.type !== "";
+			if (request.setting === "showtime" && ["param1", "numbersetting", "param30", "numbersetting30"].includes(request.type)) {
+				// Freeze the inherited overlay timing before either control overwrites it.
+				initializeChatOverlayShowtime(settings);
+				// A cleared duration uses the overlay default and still marks it as independent.
+				if (request.type === "numbersetting30" && (request.value === "" || request.value == null)) request.value = 30000;
+			}
 			const existingSetting = settings[request.setting];
 			const isObjectSetting = existingSetting && typeof existingSetting === "object" && !Array.isArray(existingSetting);
 			const valueIsEmpty = request.value === "" || request.value === null || request.value === undefined;
@@ -7521,7 +7555,7 @@ async function handleRuntimeMessage(request, sender, sendResponseReal) {
 			sendResponse({ state: isExtensionOn });
 			await overwriteLiveStatsFile("stop");
         } else if (request.cmd === 'recoverEconomyBackup') {
-            try { await window.pointsSystemReady(); sendResponse(await window.pointsSystem.recoverEconomyBackup(request.data)); }
+            try { await window.pointsSystemReady(); var economyRecovery = await window.pointsSystem.recoverEconomyBackup(request.data); giveawayHostSession = null; sendResponse(economyRecovery); }
             catch(error) {sendResponse({success:false,error:error.message});}
 		} else if (isGiveawayAction(request.cmd)) {
 			sendResponse(await handleGiveawayAction(request.cmd, request.value));
@@ -8583,6 +8617,8 @@ async function sendToDestinations(message, individualLikeAlreadyRouted, pendingC
 		// Opt-in reward failures must never interrupt normal chat delivery.
 		window.processStickerReward(message).catch(function (error) { console.warn('Sticker reward failed:', error); });
 	}
+	// A command listed on the Chat Commands page. It never holds up chat delivery.
+	if (window.ssnCommands) window.ssnCommands.run(message);
 	return true;
 }
 
@@ -10669,6 +10705,7 @@ function setupSocketDock() {
 
 		if (window.handleBreaksRelayRequest && window.handleBreaksRelayRequest(data, joinedDockSocket)) return;
 		if (window.handleStickerRelayRequest && window.handleStickerRelayRequest(data, joinedDockSocket)) return;
+		if (window.ssnCommands && window.ssnCommands.relay(data)) return;
 		// Operator pages use upstream permission (server3), not the separate API switch.
 		// Replies stay off the captured-chat feed. Channel 16 is reserved for these pages.
 		if (data && data.operatorRelay === true) {
@@ -11696,6 +11733,13 @@ async function routeStreamDeckRemoteRequest(request, context) {
 		// The page is told where the caption went, so it can say so, or say that no chat is connected.
 		return { kind: "command", result: router.makeResponse(request, { accepted: true, dock: taken.dock === true, chats: Array.isArray(taken.chats) ? taken.chats : [], failed: window.ssnCaptions.getStatus().failedPosts, choose: taken.choose === true, languages: (await window.ssnCaptions.getTargets()).languages }, "accepted") };
 	}
+	// The Chat Commands page edits the host's command groups. It needs the same host permission.
+	if (request.operatorRelay === true && request.action === "commands") {
+		if (!isExtensionOn || settings.disablehost) return { kind: "command", result: router.makeError(request, "CONTROL_UNAVAILABLE", "Social Stream is off.") };
+		if (!window.ssnCommands) return { kind: "command", result: router.makeError(request, "CONTROL_UNAVAILABLE", "Chat Commands are still loading.") };
+		const commandResult = await window.ssnCommands.handle(request.value);
+		return { kind: "command", result: commandResult && commandResult.ok ? router.makeResponse(request, commandResult, "accepted") : router.makeError(request, "INVALID_VALUE", (commandResult && commandResult.error) || "That did not work.") };
+	}
 	// These existing OBS buttons predate the versioned Stream Deck action list.
 	// Keep their ordinary host behavior, scoped to operator-page requests.
 	if (request.operatorRelay === true && ["startentries", "stopentries", "selectwinner", "resetwaitlist", "clearDock"].includes(request.action)) {
@@ -11863,6 +11907,7 @@ function setupSocket() {
 			}
 
 			if (window.handleStickerRelayRequest && window.handleStickerRelayRequest(data, socketserver)) return;
+			if (window.ssnCommands && window.ssnCommands.relay(data)) return;
 			if (handleOverlayControlRequest(data, socketserver, 1, !!settings.socketserver)) return;
 			const edgeReplySocket = socketserver;
 			if (settings.socketserver && handleEdgeTtsRequest(data, packet => {
@@ -14173,6 +14218,133 @@ var giveawayPendingStates = new Map();
 var giveawayRouting = new Map();
 var giveawayDrawTimers = new Map();
 var giveawayCaptureEpoch = Date.now().toString(36) + '-' + Math.random().toString(36).slice(2);
+// Which captured chat message this is, for receipts. An ID in meta.messageId, or a long text ID in id, was given by the chat
+// source (Twitch sends its own in id) and is the same if that message arrives again after this page reloads. Anything else
+// is this page's own counter, which starts again on a reload and means nothing outside this page load.
+function giveawayMessageKey(message) {
+    if (!message) return null;
+    if (message.meta && message.meta.messageId) return 'native:' + message.meta.messageId;
+    if (typeof message.id === 'string' && message.id.length >= 16) return 'native:' + message.id;
+    return message.id != null ? 'capture:' + giveawayCaptureEpoch + ':' + message.id : null;
+}
+// The rounds as they stood when a chat message arrived, kept until the message has been through Event Flow. A bet belongs to
+// the round the viewer was answering, however long a flow holds the message: if that round has been replaced by then, the
+// host refuses the bet instead of placing it on the next question.
+var giveawayArrivals = new Map();
+// The same message, as one text: its source type and its ID. No user name: a source may send the same message with or without
+// a user ID depending on how it was captured, and it is still one message.
+function giveawayMessageIdentity(message) {
+    var key = giveawayMessageKey(message);
+    return key ? JSON.stringify([message.type, key]) : null;
+}
+// One light copy of the rounds, shared by every message that arrives while nothing about them changes: only what choosing a
+// round needs, not the whole state with its list of entrants.
+var giveawayRoundsNow = {signature: null, rounds: []};
+function giveawayRoundsAtArrival() {
+    var signature = '', states = Array.from(giveawayRouting.values());
+    states.forEach(function(r) { signature += r.giveawayId + '\n' + r.roundId + '\n' + r.revision + '\n'; });
+    if (signature !== giveawayRoundsNow.signature) giveawayRoundsNow = {signature: signature, rounds: states.map(function(r) { return {giveawayId:r.giveawayId,roundId:r.roundId,open:r.open,status:r.status,keyword:r.keyword,config:r.config,pending:r.game && Array.isArray(r.game.pending) ? r.game.pending.map(function(d) { return {id:d.id,to:d.to,name:d.from && d.from.name,platform:d.from && d.from.platform,expiresAt:d.expiresAt}; }) : null}; })};
+    return giveawayRoundsNow.rounds;
+}
+function noteGiveawayArrival(message) {
+    if (!message) return null;
+    var identity = giveawayMessageIdentity(message), removed = 0, cutoff, record;
+    if (!identity) return null;
+    // Recorded at the first sight of the message and kept: a second delivery of it, or a flow acting on it later, must find
+    // the same record, not none. With no giveaway host yet, what is recorded is that nothing was open.
+    if (giveawayArrivals.has(identity)) return giveawayArrivals.get(identity);
+    if (giveawayArrivals.size >= 20000) {
+        cutoff = Date.now() - 600000;
+        for (var entry of giveawayArrivals) { if (entry[1].at > cutoff && removed >= 2000) break; giveawayArrivals.delete(entry[0]); removed++; }
+    }
+    record = {at: Date.now(), rounds: giveawayRoundsAtArrival()};
+    giveawayArrivals.set(identity, record);
+    return record;
+}
+// What one round looked like to one viewer's message when it arrived: its ID, whether it was open, and in a duel arena which
+// waiting challenge an !accept or a !decline from that viewer meant. Chosen the way the wallet chooses: a challenge that names
+// the viewer before an open one, then the oldest.
+function giveawayRoundSeen(r, entrant, at) {
+    var seen = {giveawayId: r.giveawayId, roundId: r.roundId, open: !!r.open}, mine, myKey, live, order;
+    if (!r.pending || !r.pending.length) return seen;
+    mine = String(entrant.chatname || '').toLowerCase();
+    myKey = window.pointsSystem.getUserKey(entrant.chatname, entrant.type);
+    live = r.pending.filter(function(d) { return d.expiresAt > at; }).map(function(d) { return {id: d.id, to: String(d.to || '').toLowerCase(), own: window.pointsSystem.getUserKey(d.name, d.platform) === myKey}; });
+    order = function(x, y) { return (x.to ? 0 : 1) - (y.to ? 0 : 1) || x.id - y.id; };
+    seen.accept = (live.filter(function(d) { return !d.own && (d.to === mine || !d.to); }).sort(order)[0] || {}).id || 0;
+    seen.decline = (live.filter(function(d) { return d.to === mine || d.own; }).sort(order)[0] || {}).id || 0;
+    return seen;
+}
+// The rounds that were open, as one viewer's message saw them. Closed ones are left out: not being there says the same, and a
+// host with many finished giveaways would otherwise crowd the open one out of the note.
+function giveawayRoundsSeen(arrived, entrant) {
+    return arrived.rounds.filter(function(r) { return r.open; }).slice(0, 500).map(function(r) { return giveawayRoundSeen(r, entrant, arrived.at); });
+}
+// The giveaway host, started if it has not been yet in this page load, so that the rounds are known when the first messages
+// arrive. Never holds a message for long and never fails it.
+var giveawayHostStarting = null, giveawayHostTried = 0;
+function giveawayHostReady() {
+    var now = Date.now();
+    if (giveawayHost) return Promise.resolve();
+    if (!giveawayHostStarting && now - giveawayHostTried > 30000) {
+        giveawayHostTried = now;
+        giveawayHostStarting = getGiveawayHost().then(function() {}, function(error) { console.warn('Giveaway host not started', error); }).then(function() { giveawayHostStarting = null; });
+    }
+    // Messages wait for a start that is under way, for a second and a half from when it began, and not again after that.
+    if (!giveawayHostStarting || now - giveawayHostTried >= 1500) return Promise.resolve();
+    return Promise.race([giveawayHostStarting, new Promise(function(resolve) { setTimeout(resolve, 1500 - (now - giveawayHostTried)); })]);
+}
+// The arrival log: what is in memory, written to the wallet's store as it happens. One write at a time; whatever arrives
+// while a write is under way goes in the next one, so a busy chat is a few writes a second, not one per message.
+var giveawayArrivalLog = {queue: [], writing: false, seq: 0, load: Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8)};
+function giveawayFlushArrivals() {
+    var log = giveawayArrivalLog, batch, sets = [], entries;
+    if (log.writing || !log.queue.length || !giveawayHost) return;
+    batch = log.queue.splice(0, 500);
+    entries = batch.map(function(item) { var index = sets.indexOf(item.record.rounds); if (index < 0) index = sets.push(item.record.rounds) - 1; return [item.identity, item.record.at, index]; });
+    log.writing = true;
+    giveawayHost.logArrivals(log.load + ':' + (++log.seq), entries, sets.map(function(rounds) { return rounds.filter(function(r) { return r.open; }).slice(0, 500); }))
+        .then(function() { batch.forEach(function(item) { item.record.logged = true; }); }, function(error) { console.warn('Arrivals not written', error); })
+        .then(function() {
+            log.writing = false;
+            batch.forEach(function(item) { item.done(); });
+            if (log.seq % 200 === 0 && giveawayHost) giveawayHost.forget(1800000).catch(function(error) { console.warn('Old message notes not cleared', error); });
+            giveawayFlushArrivals();
+        });
+}
+// Resolves once this arrival is in the store, or after a moment if the store is slow: the message is never stopped by it.
+function giveawayLogArrival(identity, record) {
+    return new Promise(function(resolve) {
+        var finished = false, done = function() { if (!finished) { finished = true; resolve(); } };
+        giveawayArrivalLog.queue.push({identity: identity, record: record, done: done});
+        setTimeout(done, 250);
+        giveawayFlushArrivals();
+    });
+}
+// Whether this installation has ever run a giveaway: known for certain, and remembered across reloads. Until it has, there is
+// nothing a message could be spent on, and nothing is started or written for the chat that goes by.
+var giveawaysUsed = false;
+try { giveawaysUsed = window.localStorage.getItem('ssnGiveawaysUsed') === '1'; } catch (error) {}
+function noteGiveawaysUsed() {
+    if (giveawaysUsed) return;
+    giveawaysUsed = true;
+    try { window.localStorage.setItem('ssnGiveawaysUsed', '1'); } catch (error) {}
+}
+// Called before anything can hold a message. Notes which rounds were open as it arrived: always, in this page's memory, and
+// on an installation that has run a giveaway also in the log in the wallet's store, so a reload does not forget it. That is
+// done for every message, whatever it says: what a saved flow may later buy for it, or turn it into, cannot be known here.
+async function holdGiveawayArrival(message) {
+    if (!message || typeof message !== 'object') return;
+    var identity = giveawayMessageIdentity(message), record;
+    if (!identity || giveawayArrivals.has(identity)) return;
+    if (giveawaysUsed && !giveawayHost) { await giveawayHostReady(); if (giveawayArrivals.has(identity)) return; }
+    record = noteGiveawayArrival(message);
+    if (record && giveawaysUsed && giveawayHost) await giveawayLogArrival(identity, record);
+}
+function giveawayArrivalRounds(message) {
+    var identity = giveawayMessageIdentity(message), record = identity && giveawayArrivals.get(identity);
+    return record ? record.rounds : null;
+}
 async function getGiveawayHost() {
     await window.pointsSystemReady();
     if (!giveawayHost || giveawayHostSession !== streamID) {
@@ -14180,10 +14352,16 @@ async function getGiveawayHost() {
         giveawayBroadcastTimer=null;giveawayPendingStates.clear();giveawayRouting.clear();
         giveawayDrawTimers.forEach(function(timer) { clearTimeout(timer.handle); });
         giveawayDrawTimers.clear();
+        if (typeof SSNPointsGamesHost !== 'undefined') { SSNPointsGamesHost.reset(); SSNPointsGamesHost.init(giveawayGameHooks()); }
         giveawayHostSession = streamID;
         giveawayHost = new SSNGiveawayService(window.pointsSystem, streamID);
         await giveawayHost.recoverRounds();
+        giveawayHost.forget(1800000).catch(function(error) { console.warn('Old message notes not cleared', error); });
         (await giveawayHost.list()).forEach(state=>giveawayRouting.set(state.giveawayId,state));
+        if (giveawayRouting.size) noteGiveawaysUsed();
+        // What was noted about messages that arrived before this page (re)loaded: each is still held to what was open then.
+        try { (await giveawayHost.recentArrivals(1800000)).forEach(function(batch) { batch.entries.forEach(function(entry) { if (!giveawayArrivals.has(entry[0])) giveawayArrivals.set(entry[0], {at: entry[1], rounds: batch.sets[entry[2]] || [], logged: true}); }); }); }
+        catch (error) { console.warn('Earlier arrivals not restored', error); }
     }
     return giveawayHost;
 }
@@ -14222,7 +14400,7 @@ function scheduleGiveawayDraw(state, action) {
             var round = result.giveaway;
             // A receipt has an operation ID; a stale deadline guard returns a duplicate without one.
             if ((result.duplicate && !result.operationId) || !round || round.roundId !== state.roundId ||
-                round.status !== 'locked' || !round.count || round.draw >= round.config.winnerCount) {
+                round.status !== 'locked' || !round.count || round.draw >= round.config.winnerCount || round.config.kind === 'predict') {
                 giveawayDrawTimers.delete(state.giveawayId);
                 return;
             }
@@ -14245,12 +14423,36 @@ async function publishGiveawayState(state) {
         }
     } catch (error) { console.warn('Giveaway state unavailable', error); }
 }
+// What the points games adapter (shared/giveaway/games-host.js) may ask of this host.
+function giveawayGameHooks() {
+    return {
+        run: function(action, value, message) { return handleGiveawayAction(action, value, message); },
+        reply: function(message, text) { if (typeof sendMessageToTabs !== 'function') return; var sent = sendMessageToTabs({response:'@' + message.chatname + ' ' + text,type:message.type,tid:message.tid,bot:true},false,null,false,false,false); if (sent && sent.catch) sent.catch(function() {}); },
+        say: function(text) { if (typeof sendMessageToTabs !== 'function') return; var sent = sendMessageToTabs({response:text,bot:true},false,null,false,false,false); if (sent && sent.catch) sent.catch(function(error) { console.warn('Game message failed', error); }); },
+        operation: function(message, round) {
+            var identity = giveawayMessageIdentity(message);
+            return identity ? 'chat:' + identity : undefined;
+        },
+        key: function(message) { return message.type + ':' + String(message.chatname || '').toLowerCase(); },
+        // Notes that the chat handler has now answered this message, with what it was answering. True if it already had.
+        seen: async function(message) {
+            var identity = giveawayMessageIdentity(message), arrived = identity && giveawayArrivals.get(identity);
+            return identity && giveawayHost ? (await giveawayHost.bind(identity, arrived ? giveawayRoundsSeen(arrived, message) : [], true)).repeat : false;
+        },
+        balance: async function(message) { var user = await window.pointsSystem.getUserPoints(message.chatname, message.type); return user.points - user.pointsSpent; }
+    };
+}
 function isGiveawayAction(action) {
-    return ["startgiveaway", "closegiveaway", "drawgiveaway", "resetgiveaway", "getgiveawaystate", "cancelgiveaway", "listgiveaways", "getgiveawayhistory", "entergiveaway", "buygiveawaytickets", "grantgiveawaytickets", "guessgiveaway", "getgiveawayentries", "removegiveawayentry"].indexOf(action) !== -1;
+    return ["startgiveaway", "closegiveaway", "drawgiveaway", "resetgiveaway", "getgiveawaystate", "cancelgiveaway", "listgiveaways", "getgiveawayhistory", "entergiveaway", "buygiveawaytickets", "grantgiveawaytickets", "guessgiveaway", "getgiveawayentries", "removegiveawayentry"].indexOf(action) !== -1 || typeof SSNPointsGamesHost !== 'undefined' && SSNPointsGamesHost.isAction(action);
 }
 function announceGiveawayResult(action, result) {
     if (!getSettingFlag('giveawayAnnounce') || !result || !result.ok || result.duplicate || !result.giveaway) return;
     var round = result.giveaway, text = '', prefix = 'Giveaway ' + round.giveawayId + ': ';
+    if (typeof SSNPointsGamesHost !== 'undefined' && SSNPointsGamesHost.isGame(round.config.kind)) {
+        text = SSNPointsGamesHost.announce(action, result);
+        if (text) sendMessageToTabs({response:text,bot:true},false,null,false,false,false).catch(function(error) { console.warn('Game committed; announcement failed', error); });
+        return;
+    }
     if (action === 'startgiveaway' && result.previousStatus !== 'open') {
         var command = round.config.kind === 'number' ? '!guess ' + round.giveawayId + ' NUMBER' :
             round.config.ticketCost ? '!ticket ' + round.giveawayId + ' 1' + (round.config.kind === 'coin' ? ' heads (or tails)' : '') : round.keyword;
@@ -14284,21 +14486,75 @@ async function handleGiveawayAction(action, value, actor) {
         if(useStoredRules){
             var current=(await host.run('getgiveawaystate',{giveawayId:value.giveawayId})).giveaway;
             if(current.roundId)value.config=current.config;
-            else Object.assign(value.config,{ticketCost:getNumericSettingValue('giveawayCost',0),maxTickets:getNumericSettingValue('giveawayLimit',100),prizePoints:getNumericSettingValue('giveawayPrize',0),winnerCount:getNumericSettingValue('giveawayWinners',1),kind:settings.giveawayKind ? settings.giveawayKind.optionsetting : 'giveaway',durationSeconds:getNumericSettingValue('giveawayDuration',0),triviaQuestion:settings.giveawayQuestion ? settings.giveawayQuestion.textsetting : '',triviaAnswer:settings.giveawayAnswer ? settings.giveawayAnswer.textsetting : ''});
+            else Object.assign(value.config,{ticketCost:getNumericSettingValue('giveawayCost',0),maxTickets:getNumericSettingValue('giveawayLimit',100),prizePoints:getNumericSettingValue('giveawayPrize',0),winnerCount:getNumericSettingValue('giveawayWinners',1),kind:settings.giveawayKind ? settings.giveawayKind.optionsetting : 'giveaway',durationSeconds:getNumericSettingValue('giveawayDuration',0),triviaQuestion:settings.giveawayQuestion ? settings.giveawayQuestion.textsetting : '',triviaAnswer:settings.giveawayAnswer ? settings.giveawayAnswer.textsetting : '',options:settings.giveawayOptions ? settings.giveawayOptions.textsetting : '',rtp:getNumericSettingValue('giveawayRtp',95),loop:getSettingFlag('giveawayLoop')});
+            if(!current.roundId && typeof SSNPointsGamesHost !== 'undefined' && SSNPointsGamesHost.isGame(value.config.kind)) Object.assign(value.config,{maxTickets:getNumericSettingValue('giveawayMaxBet',100),lanes:getNumericSettingValue('giveawayLanes',6),prizePoints:getNumericSettingValue('giveawayBonus',0),title:settings.giveawayPrediction ? settings.giveawayPrediction.textsetting : ''});
         }
         if (action === 'listgiveaways') return {ok:true, giveaways:await host.list()};
         if (action === 'getgiveawayhistory') return {ok:true, history:await host.history()};
         if (action === 'getgiveawayentries') return await host.entries(value.giveawayId,value.page);
         if (useStoredRules && (value.config.kind === 'coin' || value.config.kind === 'number')) value.config.durationSeconds = 0;
         var rules = value.config;
-        if ((rules && (rules.ticketCost || rules.prizePoints || rules.kind === 'coin') || action === 'buygiveawaytickets') && !isPointsSystemEnabled()) {
+        if (action === 'startgiveaway' && rules && typeof SSNPointsGamesHost !== 'undefined') SSNPointsGamesHost.rules(rules);
+        var pointsOff = (rules && (rules.ticketCost || rules.prizePoints || rules.kind === 'coin') || action === 'buygiveawaytickets' || action !== 'expireduels' && typeof SSNPointsGamesHost !== 'undefined' && SSNPointsGamesHost.isAction(action)) && !isPointsSystemEnabled();
+        // Everything a captured chat message does to a giveaway comes through here, from the chat handler ("chat:" operations) or
+        // from an Event Flow action ("flow:"), which may run much later. Three rules are applied to both, in this one place:
+        //  - the message is named the same way for receipts and claims, however its source or its capture mode formats it;
+        //  - it acts on the round that was open when it arrived, never on one opened or given new rules while it was held;
+        //  - it spends points once (the wallet keeps a claim under the message's name).
+        delete value.source;
+        var heldOperation = false;
+        var entrant = actor || value.actor, lane = String(value.operationId || '').slice(0, 5);
+        if ((lane === 'chat:' || lane === 'flow:') && entrant && typeof entrant.chatname === 'string' && (['entergiveaway','buygiveawaytickets','grantgiveawaytickets','guessgiveaway'].indexOf(action) !== -1 || typeof SSNPointsGamesHost !== 'undefined' && SSNPointsGamesHost.isAction(action))) {
+            var entrantIdentity = giveawayMessageIdentity(entrant);
+            if (entrantIdentity) {
+                value.source = {route: lane.slice(0, 4), id: entrantIdentity};
+                var arrived = giveawayArrivals.get(entrantIdentity), wantedId = String(value.giveawayId || 'default');
+                // Held: anything that costs points, and a reply to a duel. These are bound for good to what the message was answering.
+                var held = action === 'buygiveawaytickets' || action === 'spingiveaway' || action === 'duelgiveaway' || action === 'acceptduel' || action === 'declineduel';
+                var seenRounds = arrived ? giveawayRoundsSeen(arrived, entrant) : null;
+                heldOperation = held;
+                // The wallet's own note of what the message was answering is what counts. It was written when the message arrived,
+                // or failing that it is written now, and it is still there after this page has reloaded and the same message
+                // turns up looking new. With no arrival on record at all, what is noted is that nothing was open.
+                if (held) seenRounds = (await host.bind(entrantIdentity, seenRounds || [])).rounds;
+                var refuse = async function(text) { if (held) { try { await host.refuse(value.operationId, text); } catch (failed) { console.warn('Refusal not recorded', failed); } } return {ok:false, error:text}; };
+                var stamp = seenRounds ? seenRounds.find(function(r) { return r.giveawayId === wantedId; }) : null;
+                if (seenRounds ? !stamp || stamp.open === false : held) return refuse('The game was not open when this message was sent. No points spent.');
+                if (stamp) {
+                    if (value.roundId && value.roundId !== stamp.roundId) return refuse('The round changed. Refresh before trying again.');
+                    value.roundId = stamp.roundId;
+                    // A reply to a duel challenge answers the challenge that was waiting then, not one made since.
+                    if (action === 'acceptduel' || action === 'declineduel') {
+                        value.duelId = action === 'acceptduel' ? stamp.accept : stamp.decline;
+                        if (!value.duelId) return refuse('There is no challenge waiting for you.');
+                    }
+                }
+            }
+        }
+        // Refused because loyalty points are switched off. For a viewer's message that is an answer like any other: it is kept,
+        // and switching points back on does not send the same message through.
+        if (pointsOff) {
+            if (heldOperation) { try { await host.refuse(value.operationId, 'Loyalty points are switched off. No points spent.'); } catch (failed) { console.warn('Refusal not recorded', failed); } }
             throw new Error('Enable SSN loyalty points before using paid tickets or point prizes.');
         }
-        var result = await host.run(action, value, actor || value.actor);
+        if (typeof SSNPointsGamesHost !== 'undefined') SSNPointsGamesHost.before(action, value);
+        var result;
+        try { result = await host.run(action, value, actor || value.actor); }
+        catch (refused) {
+            // A refusal is an answer too. It is kept with the operation, so the same message and action cannot go through later.
+            if (heldOperation) { try { await host.refuse(value.operationId, refused && refused.message); } catch (failed) { console.warn('Refusal not recorded', failed); } }
+            throw refused;
+        }
         if(host.session!==String(streamID))return result;
+        // A repeated operation is answered with the round it belonged to. If that round has since been replaced, the reply is history:
+        // it must not become the current state, restart a timer or be shown again.
+        var liveRound = result.giveaway && giveawayRouting.get(result.giveaway.giveawayId);
+        if (result.duplicate && (!result.giveaway || liveRound && liveRound.roundId && liveRound.roundId !== result.giveaway.roundId)) return result;
         announceGiveawayResult(action, result);
         if(result.giveaway)giveawayRouting.set(result.giveaway.giveawayId,result.giveaway);
         scheduleGiveawayDraw(result.giveaway, action);
+        if (typeof SSNPointsGamesHost !== 'undefined') SSNPointsGamesHost.after(action, value, result);
+        if (action === 'startgiveaway' && result && result.ok) noteGiveawaysUsed();
         if (['entergiveaway','buygiveawaytickets','grantgiveawaytickets','guessgiveaway'].includes(action)) {
             giveawayPendingStates.set(result.giveaway.giveawayId,result.giveaway);
             if(!giveawayBroadcastTimer)giveawayBroadcastTimer=setTimeout(function(){giveawayBroadcastTimer=null;var pending=Array.from(giveawayPendingStates.values());giveawayPendingStates.clear();pending.forEach(s=>publishGiveawayState(s));},150);
@@ -14312,8 +14568,9 @@ async function processGiveawayEntry(message) {
     // Preserve the chatmessage format: textonly=true is literal text, without HTML parsing/filtering; false/missing permits HTML checked at its ingress boundary.
     if (message && message.textonly === false && typeof message.chatmessage === "string") message = Object.assign({}, message, { chatmessage: decodeAndCleanHtml(message.chatmessage) });
     try {
-        var host = await getGiveawayHost(), rounds = Array.from(giveawayRouting.values());
+        var host = await getGiveawayHost(), rounds = giveawayArrivalRounds(message) || Array.from(giveawayRouting.values());
         var text = String(message.chatmessage || '').trim();
+        if (typeof SSNPointsGamesHost !== 'undefined' && await SSNPointsGamesHost.chat(message, rounds, text)) return;
         var ticket = text.match(/^!ticket\s+([a-zA-Z0-9_-]+)\s+(\d+)(?:\s+(heads|tails))?$/i);
         var guess = text.match(/^!guess\s+([a-zA-Z0-9_-]+)\s+(\d+)$/i);
         var answer = text.match(/^!answer\s+([a-zA-Z0-9_-]+)\s+([\s\S]+)$/i);
@@ -14322,11 +14579,16 @@ async function processGiveawayEntry(message) {
         if (matches.length !== 1) return;
         var round = matches[0];
         if(message.meta && Array.isArray(message.meta.giveawayHandled) && message.meta.giveawayHandled.includes(round.giveawayId))return;
-        var nativeId = message.meta && message.meta.messageId;
-        var sourceKey=nativeId ? 'native:'+nativeId : message.id!=null ? 'capture:'+giveawayCaptureEpoch+':'+message.id : null;
-        var operationId = sourceKey ? 'chat:' + JSON.stringify([message.type,message.userid || message.chatname,sourceKey,round.roundId]) : undefined;
-        var result = ticket && !sourceKey ? {ok:false,error:'This source did not provide a message ID. No points spent.'} : await handleGiveawayAction(guess ? 'guessgiveaway' : ticket ? 'buygiveawaytickets' : 'entergiveaway', {giveawayId:round.giveawayId,roundId:round.roundId,answer:answer ? answer[2] : undefined,guess:guess ? Number(guess[2]) : undefined,count:ticket ? Number(ticket[2]) : 1,side:ticket && ticket[3] ? ticket[3].toLowerCase() : undefined,operationId:operationId}, message);
-        if (ticket && typeof sendMessageToTabs === 'function') sendMessageToTabs({response:'@' + message.chatname + ' ' + (result.ok ? 'Tickets accepted for ' + round.giveawayId + '.' : result.error),type:message.type,tid:message.tid,bot:true},false,null,false,false,false);
+        var sourceKey = giveawayMessageIdentity(message);
+        // The receipt is the message itself, not the round it reached: the same message arriving again after a new round
+        // has opened is refused by its receipt instead of buying again.
+        var operationId = sourceKey ? 'chat:' + sourceKey : undefined;
+        if (ticket && sourceKey && await giveawayGameHooks().seen(message)) return;
+        // What the earlier version of the host called this message's operation. A purchase made under that name is not made again.
+        var earlierKey = message.meta && message.meta.messageId ? 'native:' + message.meta.messageId : message.id != null ? 'capture:' + giveawayCaptureEpoch + ':' + message.id : null;
+        var earlierOperation = earlierKey ? 'chat:' + JSON.stringify([message.type, message.userid || message.chatname, earlierKey, round.roundId]) : null;
+        var result = ticket && !sourceKey ? {ok:false,error:'This source did not provide a message ID. No points spent.'} : await handleGiveawayAction(guess ? 'guessgiveaway' : ticket ? 'buygiveawaytickets' : 'entergiveaway', {giveawayId:round.giveawayId,roundId:round.roundId,answer:answer ? answer[2] : undefined,guess:guess ? Number(guess[2]) : undefined,count:ticket ? Number(ticket[2]) : 1,side:ticket && ticket[3] ? ticket[3].toLowerCase() : undefined,operationId:operationId,alsoKnownAs:earlierOperation ? [earlierOperation] : undefined}, message);
+        if (ticket && !result.duplicate && !/^This operation ID was already used/.test(result.error || '') && typeof sendMessageToTabs === 'function') sendMessageToTabs({response:'@' + message.chatname + ' ' + (result.ok ? 'Tickets accepted for ' + round.giveawayId + '.' : /^The round changed/.test(result.error || '') ? 'That round just ended. No points spent.' : result.error.replace(/^The game was not open/, 'That game was not open')),type:message.type,tid:message.tid,bot:true},false,null,false,false,false);
     } catch (error) { console.warn('Giveaway entry failed', error); }
 }
 
@@ -16033,6 +16295,10 @@ async function processIncomingRequest(request, UUID = false) {
 		if (window.receiveStickerReceipt) window.receiveStickerReceipt(request, UUID);
 		return;
 	}
+	if (request && request.action === "commandReceipt") {
+		if (window.ssnCommands) window.ssnCommands.receipt(request, UUID);
+		return;
+	}
 	if (request && request.type === "ssnPeerHello" && request.label && UUID) {
 		var announcedLabel = String(request.label).trim().slice(0, 100);
 		if (announcedLabel) {
@@ -17666,7 +17932,9 @@ function createRelayTabContext(tab, data, now, relayMode, messageOrigin, shouldC
 		origin: messageOrigin || "relay",
 		dropProtected: messageOrigin === "host",
 		priority: messageOrigin === "host" ? 1 : 0,
-		youtubeReplyVideoId: data.youtubeReplyVideoId
+		youtubeReplyVideoId: data.youtubeReplyVideoId,
+		// Told true once the text has been typed and entered, false when nothing could be typed.
+		onTyped: data && typeof data.onTyped === "function" ? data.onTyped : undefined
 	};
 
 	return {
@@ -17774,6 +18042,147 @@ function relayMessageToWebsocketSourceTab(tabId, message, messageOrigin = "relay
 	}
 }
 
+// Chat Commands posts a listed command to the chats its group names, and to no others. The tabs are
+// found by their source type alone: there is no URL fallback and no copy to Stage TEN.
+async function getChatCommandPostTabs(destination, sourceTabId, sourceUrl) {
+	if (!chrome.debugger || !isExtensionOn || settings.disablehost) {
+		return [];
+	}
+	const tabs = await new Promise(resolve => chrome.tabs.query({}, resolve));
+	const allowRoles = getAccountRoleListSetting("relayaccountroles");
+	const blockRoles = getAccountRoleListSetting("blockrelayaccountroles");
+	const found = [];
+	const urls = {};
+	for (const tab of tabs || []) {
+		if (!tab || !tab.url || tab.url in urls || !isRelayAllowedTabUrl(tab.url)) continue;
+		if (sourceTabId !== undefined && sourceTabId !== null && String(tab.id) === String(sourceTabId)) continue;
+		if (sourceUrl && tab.url === sourceUrl) continue;
+		if (!tabMatchesAccountRoles(tab, allowRoles, blockRoles)) continue;
+		let sourceType = tab.id ? await getSourceType(tab.id) : false;
+		if (!sourceType) sourceType = getLegacySSAppRelaySourceType(tab);
+		if (!sourceType || !(await matchesRelayDestination(tab, destination, "sourceType", sourceType))) continue;
+		if (relaytargets && !relaytargets.includes(String(sourceType).toLowerCase())) continue;
+		urls[tab.url] = true;
+		found.push(tab);
+	}
+	return found;
+}
+
+// Posts to one chat tab. A WebSocket source that reports the result of the send itself answers "sent",
+// "busy" (it attempted nothing) or "failed". A source that only says it received the request has not
+// sent anything yet. For that, and for a chat that is typed into, this resolves "typed": the copy coming
+// back from that chat is then the only proof that it was posted.
+// onProgress is called at the moment the post can first appear in that chat: just before the text is typed
+// in, or just before a WebSocket source is asked to send it. Nothing seen before then can be this post.
+async function postChatCommandToTab(tab, text, onProgress) {
+	const now = Date.now();
+	const url = tab.url || "";
+	const websocketSource = isWebsocketSourceTabUrl(url) || (isSSAPP && tab.virtualSourceTarget === "discord");
+	if (!websocketSource || (isSSAPP && tab.youtubeOwnerSender)) {
+		// The sender says when the text is about to go in, and then whether it was typed, confirmed by the
+		// platform, or could not be posted at all.
+		let outcomeTyped;
+		let began = false;
+		const begin = () => {
+			if (began) return;
+			began = true;
+			if (typeof onProgress === "function") onProgress();
+		};
+		const sending = dispatchRelayMessageToTab(tab, { response: text, onTyped: value => {
+			if (value === "sending") begin();
+			else outcomeTyped = value;
+		} }, { now: now, overrideTimeout: 0, relayMode: true, messageOrigin: "relay" });
+		// The sender has recorded the message by the time it first waits. That record is this command's.
+		markChatCommandPost(tab.id, text, now);
+		await sending;
+		if (outcomeTyped === "sent") {
+			return "sent";
+		}
+		if (outcomeTyped !== false) {
+			// A sender that does not report (Zoom's) may have posted it.
+			begin();
+			return "typed";
+		}
+		// Nothing was posted. The caller takes the record made for this post out again.
+		return "failed";
+	}
+	// Recorded first: the copy can come back before the source's answer does.
+	const tracked = checkExactDuplicateAlreadyRelayed(String(text), false, false, true);
+	const entry = tracked ? handleMessageStore(tab.id, tracked, now, true, "relay") : null;
+	if (entry) entry.chatCommand = true;
+	lastSentMessage = sanitizeMessageForTracking(text, false);
+	lastSentTimestamp = now;
+	lastMessageCounter = 0;
+	const outcome = await new Promise(resolve => {
+		let settled = false;
+		const finish = value => {
+			if (settled) return;
+			settled = true;
+			clearTimeout(timer);
+			if (request.captionRequestId) pendingCaptionPosts.delete(request.captionRequestId);
+			resolve(value);
+		};
+		const request = { type: "SEND_MESSAGE", message: text, messageOrigin: "relay", detail: true };
+		const timer = setTimeout(() => finish(request.captionRequestId ? "typed" : "failed"), 12000);
+		if (getWebsocketSourcePlatformFromUrl(url.split(/[?#]/, 1)[0]) === "youtube") {
+			// The YouTube source answers at once and reports the real result afterwards, under this id.
+			request.captionRequestId = Date.now().toString(36) + "-" + Math.random().toString(36).slice(2);
+			pendingCaptionPosts.set(request.captionRequestId, { tabId: tab.id, platform: "youtube", finish: finish });
+		}
+		if (typeof onProgress === "function") onProgress();
+		try {
+			const pending = chrome.tabs.sendMessage(tab.id, request, function (response) {
+				chrome.runtime.lastError;
+				if (request.captionRequestId) {
+					if (response !== true) finish("failed");
+					return;
+				}
+				if (response && typeof response === "object") finish(response.ok === true ? "sent" : response.busy === true ? "busy" : "failed");
+				else finish(response === true ? "typed" : "failed");
+			});
+			if (pending && typeof pending.catch === "function") pending.catch(() => finish("failed"));
+		} catch (e) {
+			finish("failed");
+		}
+	});
+	if (outcome === "sent" || outcome === "typed") {
+		messageTimeout[tab.id] = Date.now();
+		return outcome;
+	}
+	// Nothing was posted. The caller takes the record made for this post out again.
+	return outcome;
+}
+
+// Takes a command that was never posted, or never showed up, out of the record of sent messages. From
+// then on the same words typed by a viewer in that chat are not taken for one of SSN's own.
+function forgetChatCommandPost(tabId, text) {
+	const wanted = checkExactDuplicateAlreadyRelayed(String(text), false, false, true);
+	const kept = messageStore[tabId];
+	if (!kept || !wanted) return;
+	const index = kept.findIndex(item => item.chatCommand === true && item.message === wanted);
+	if (index !== -1) kept.splice(index, 1);
+}
+
+// Marks the host's record of a sent message as a Chat Commands post. Only records marked this way are
+// ever taken out again, and the same words sent to that chat some other way stay the host's own.
+function markChatCommandPost(tabId, text, at) {
+	const wanted = checkExactDuplicateAlreadyRelayed(String(text), false, false, true);
+	const kept = messageStore[tabId];
+	if (!kept || !wanted) return;
+	const entry = kept.find(item => item.timestamp === at && item.message === wanted && item.chatCommand !== true);
+	if (entry) entry.chatCommand = true;
+}
+
+// Whether the same words went to that chat in the last ten seconds from anything other than Chat Commands:
+// a reply typed in the dock, a relay, a bot. A copy coming back may then be that one.
+function hasOtherSendOfChatCommandText(tabId, text) {
+	const wanted = checkExactDuplicateAlreadyRelayed(String(text), false, false, true);
+	const kept = messageStore[tabId];
+	if (!kept || !wanted) return false;
+	const now = Date.now();
+	return kept.some(item => item.message === wanted && item.chatCommand !== true && now - item.timestamp <= 10000);
+}
+
 const KICK_POINTER_FOCUS_SELECTORS = ["[data-lexical-editor='true']", "[data-input='true'] [contenteditable='true']", "[data-input='true'] [role='textbox']", "#message-input [contenteditable='true']", "#message-input [role='textbox']", "[role='textbox']"];
 
 async function dispatchRelayMessageToTab(tab, data, options = {}) {
@@ -17795,7 +18204,8 @@ async function dispatchRelayMessageToTab(tab, data, options = {}) {
 		const payload = {
 			message,
 			youtubeOwnerSender: tab.youtubeOwnerSender,
-			youtubeReplyVideoId: data.youtubeReplyVideoId !== undefined ? data.youtubeReplyVideoId : tab.youtubeOwnerSender.videoId
+			youtubeReplyVideoId: data.youtubeReplyVideoId !== undefined ? data.youtubeReplyVideoId : tab.youtubeOwnerSender.videoId,
+			onTyped: typeof data.onTyped === "function" ? data.onTyped : undefined
 		};
 		const profile = resolveThrottleProfile(tab.id, relayTabContext.throttleProfile, overrideTimeout);
 		relayTabContext.storeMessage(message);
@@ -17805,6 +18215,8 @@ async function dispatchRelayMessageToTab(tab, data, options = {}) {
 		const result = profile
 			? await scheduleThrottledSend(tab.id, profile, payload, relayTabContext.throttleOptions)
 			: await performGeneralFakeChatSend(tab.id, payload);
+		// Dropped from the queue before it was sent.
+		if (result && result.dropped && typeof data.onTyped === "function") data.onTyped(false);
 		if (caption && result?.success === true) caption.outcome = "sent";
 		relayTabContext.markAutoIfNeeded();
 		return;
@@ -17812,6 +18224,7 @@ async function dispatchRelayMessageToTab(tab, data, options = {}) {
 
 	if (url.includes(".stageten.tv") && settings.s10apikey && settings.s10) {
 		relayStoreOnlyForTab(relayTabContext, data.response);
+		if (typeof data.onTyped === "function") data.onTyped(false);
 		return;
 	}
 
@@ -17840,6 +18253,7 @@ async function dispatchRelayMessageToTab(tab, data, options = {}) {
 	if (url.startsWith("https://rumble.com/")) {
 		if (tab.id in messageTimeout && now - messageTimeout[tab.id] < rumbleCooldownMs) {
 			relayTabContext.markAutoIfNeeded();
+			if (typeof data.onTyped === "function") data.onTyped(false);
 			return;
 		}
 		await relayAttachAndChatToTab(tab, data.response, relayTabContext, {
@@ -18941,8 +19355,9 @@ async function generalFakeChat(
 			}
 		: undefined;
 
+	const onTyped = throttleOptions ? throttleOptions.onTyped : undefined;
 	if (resolvedProfile) {
-		return scheduleThrottledSend(
+		const queued = scheduleThrottledSend(
 			tabId,
 			resolvedProfile,
 			{
@@ -18954,10 +19369,18 @@ async function generalFakeChat(
 				modifierKey,
 				primingEnter,
 				pointerFocusSelectors,
-				youtubeReplyVideoId
+				youtubeReplyVideoId,
+				onTyped
 			},
 			queueOptions
 		);
+		// A message dropped from the queue was never typed.
+		if (typeof onTyped === "function") {
+			queued.then(result => {
+				if (result && result.dropped) onTyped(false);
+			});
+		}
+		return queued;
 	}
 
 	return performGeneralFakeChatSend(tabId, {
@@ -18969,17 +19392,35 @@ async function generalFakeChat(
 		modifierKey,
 		primingEnter,
 		pointerFocusSelectors,
-		youtubeReplyVideoId
+		youtubeReplyVideoId,
+		onTyped
 	});
 }
 
-async function performGeneralFakeChatSend(tabId, { message, middle = true, keypress = true, backspace = false, delayedPress = false, modifierKey = null, primingEnter = false, pointerFocusSelectors = null, youtubeReplyVideoId, youtubeOwnerSender }) {
+async function performGeneralFakeChatSend(tabId, { message, middle = true, keypress = true, backspace = false, delayedPress = false, modifierKey = null, primingEnter = false, pointerFocusSelectors = null, youtubeReplyVideoId, youtubeOwnerSender, onTyped }) {
+	// Whether the text was typed and entered. Every early way out below leaves it false.
+	let typed = false;
+	let told = false;
+	// A caller that asked is told "sending" at the last moment before the message can be posted (the text is
+	// in the box and Enter is about to be pressed), and then once what became of it: true (typed and entered),
+	// "sent" (the platform itself confirmed it) or false (nothing was posted).
+	const tell = value => {
+		if (typeof onTyped !== "function" || told) return;
+		if (value !== "sending") told = true;
+		try {
+			onTyped(value);
+		} catch (e) {}
+	};
 	try {
 		if (isSSAPP && youtubeOwnerSender) {
 			// Resolve credentials in the app for this exact source generation. Never fall back after an API send.
-			return await ipcRenderer.invoke("youtube-owner-send", {
+			tell("sending");
+			const ownerResult = await ipcRenderer.invoke("youtube-owner-send", {
 				tabId, message, revision: youtubeOwnerSender.revision, videoId: youtubeReplyVideoId
 			});
+			typed = !!(ownerResult && ownerResult.success === true);
+			tell(typed ? "sent" : false);
+			return ownerResult;
 		}
 		// A queued reply must not follow a window to a different stream.
 		if (youtubeReplyVideoId !== undefined && !(await isCurrentYouTubeReplyTarget(tabId, youtubeReplyVideoId))) {
@@ -19059,6 +19500,8 @@ async function performGeneralFakeChatSend(tabId, { message, middle = true, keypr
 			await delayedDetach(tabId);
 			return;
 		}
+		// The text is in the box. Nothing has been posted until a key below enters it.
+		tell("sending");
 
 		// Build Enter key event with optional modifier (e.g., Ctrl+Enter for X.com)
 		const enterKeyEvent = modifierKey && MODIFIER_KEYS[modifierKey] ? { ...KEY_EVENTS.ENTER, modifiers: MODIFIER_KEYS[modifierKey] } : KEY_EVENTS.ENTER;
@@ -19094,11 +19537,15 @@ async function performGeneralFakeChatSend(tabId, { message, middle = true, keypr
 			await sendKeyEvent(tabId, "keyUp", enterKeyEvent);
 		}
 
+		typed = true;
+		tell(true);
 		await delayedDetach(tabId);
 	} catch (e) {
 		chrome.runtime.lastError;
 		warnlog(`performGeneralFakeChatSend error for tab ${tabId}: ${e?.message || e}`);
 		await delayedDetach(tabId);
+	} finally {
+		tell(typed);
 	}
 }
 
@@ -19373,6 +19820,7 @@ async function applyBotActions(data, tab = false, userFiltersOnly = false) {
 		messageCounter += 1;
 		data.id = messageCounter;
 	}
+	if (!userFiltersOnly) { try { await holdGiveawayArrival(data); } catch (error) { console.warn("Giveaway arrival not recorded", error); } } // must never stand in the way of the message itself
 	const originalChatMessage = typeof data.chatmessage === "string" && data.chatmessage.trim() !== "" ? data.chatmessage : null;
 
 	// Normalize to seconds for last activity comparisons (accept sec/ms/micro inputs)
@@ -19813,12 +20261,17 @@ async function applyBotActions(data, tab = false, userFiltersOnly = false) {
 			//}
 		}
 
+		// A command listed on the Chat Commands page goes where its group sends it.
+		var commandClaim = window.ssnCommands ? window.ssnCommands.claim(data, tab) : null;
+		if (commandClaim && commandClaim.hide) return null;
+		var commandSends = commandClaim && commandClaim.sendTo ? commandClaim.sendTo : [];
+
 		const messageToCheck = data.textContent || data.chatmessage;
 		const blockChannelPointRelay = settings.blockChannelPointRelays && (data.event === "channel_points" || data.event === "reward" || (data.reward && (data.reward.redemptionId || data.reward.cost || data.reward.title)) || (data.hasDonation && typeof data.hasDonation === "string" && data.hasDonation.includes("points")));
 		if (settings.relayall && data.chatmessage && !data.event && tab && messageToCheck.includes(miscTranslations.said)) {
 			//console.log("1");
 			return null;
-		} else if (settings.relayall && !data.reflection && !skipRelay && data.chatmessage && !data.event && tab && !blockChannelPointRelay) {
+		} else if (settings.relayall && !data.reflection && !skipRelay && !commandSends.length && data.chatmessage && !data.event && tab && !blockChannelPointRelay) {
 			//console.log("2");
 			// Preserve the chatmessage format: textonly=true is literal text, without HTML parsing/filtering; false/missing permits HTML checked at its ingress boundary.
 			if (checkExactDuplicateAlreadyRelayed(data.chatmessage, data.textonly, tab.id, false)) {
@@ -19901,7 +20354,7 @@ async function applyBotActions(data, tab = false, userFiltersOnly = false) {
 
 				if (commandMessage) {
 					for (const destination of forwardCommandDestinations) {
-						if (destination === sourceType) {
+						if (destination === sourceType || commandSends.indexOf(destination) !== -1) {
 							continue;
 						}
 

@@ -25,6 +25,143 @@ independent wallets. `core.js` preserves the older in-memory free-draw core.
   Audience snapshots contain at most 120 entries and 20 winners. Never settle
   or export the full participant book from those samples.
 
+## Points games
+
+`predict`, `derby`, `jackpot`, `crash`, `slots` and `duel` are round kinds in
+`service.js`, not separate wallets. `games-host.js` is the background adapter for
+their chat commands (`!bet`, `!spin`, `!duel`, `!accept`, `!decline`), the timer
+that restarts a self-running round, and chat announcements. The pages under
+`games/` built on `games/points-kit.js` only draw the snapshots they are sent.
+
+- Every result (finishing order, crash point, reels, duel flip, jackpot ticket)
+  is drawn on the host with the secure source and stored in the same transaction
+  that pays it. A display replays a stored result; it never reports one.
+- Pot games (`predict`, `derby`, `jackpot`, `duel`) only move stakes between
+  players. A jackpot's `prizePoints` bonus is the one issuance. `crash` and
+  `slots` pay from a table scaled by `rtp` (50-100), so they can issue or absorb
+  points; at 100 they are even over time.
+- `wagerNet` on an account is its running result across these games. Winnings
+  first reverse that account's earlier wager losses (`pointsSpent`), and only the
+  remainder is added to lifetime `points`. A loss first comes back off earlier
+  winnings in lifetime `points`, and only the remainder stays in `pointsSpent`.
+  So lifetime `points` is always earned points plus the net won, however often
+  the same points change hands. Use `credit`/`debit`/`settleEntry`; do not add to
+  `points` directly when paying a bet.
+- A bet needs a source message ID so a replayed chat message cannot stake twice.
+  The operation ID for anything typed in chat (`!bet`, `!spin`, `!ticket`, a
+  keyword entry) is the message alone: not the round, not the game. The same
+  message arriving again in a later round, or after the host switched games, is
+  refused by its receipt. The request still carries the round ID the viewer was
+  answering, so a bet that is being worked out while the round is replaced is
+  refused instead of landing on a different question.
+- One captured message spends points once, in one giveaway, whichever route
+  brings it: the chat handler or an Event Flow action. `handleGiveawayAction`
+  attaches `source` (`route` `chat` or `flow`, plus the message identity) and the
+  service stores a message-wide claim with any paid action (ticket purchase with
+  a price, spin, duel stake). The other route's attempt, in that giveaway or any
+  other, is then answered as a duplicate. This covers a flow that continues
+  asynchronously (no `meta.giveawayHandled` marker yet when the chat handler
+  runs) and a message a flow bet with turning up again after the host opened a
+  different game. Free entries and grants spend nothing and make no claim, so a
+  flow that enters every chatter for free does not block their bets. The marker
+  is still honoured, for the game it names only. A flow may act more than once
+  for one message.
+- `handleGiveawayAction` is the one gateway for anything a captured chat message
+  does to a giveaway, from the chat handler (`chat:` operations) or an Event Flow
+  action (`flow:`). The three rules below are applied there, to both routes. Do
+  not re-implement them in a caller: four review rounds found the same fault each
+  time a rule lived in only one of the callers.
+- Identity. `giveawayMessageKey` says which message this is: an ID in
+  `meta.messageId`, or a text ID of 16 or more characters in `id` (Twitch's
+  socket sends its own there), was given by the chat source and survives a host
+  reload; any other `id` is the host's own counter and is tied to the page load.
+  `giveawayMessageIdentity` adds the source type and nothing else. The user is
+  not part of it: the same message can arrive with or without a user ID
+  depending on how it was captured. Chat receipts, wallet claims, arrival records
+  and Event Flow receipts all use it, so two captures of one chat line are one
+  message. A source that sends no ID of its own cannot be recognised after a
+  reload.
+- Round. `noteGiveawayArrival` records which rounds were open when a message
+  first arrives (top of `applyBotActions`, which every ingress path runs before
+  Event Flow). The record is kept, not used up, so a second delivery or a flow
+  acting later finds it. The gateway then binds every entry or bet to the round
+  in that record: not open then, or replaced since, and it is refused. With no
+  record at all (the message arrived before this host was keeping them) nothing
+  that costs points is accepted. A direct call that skips the arrival step, as a
+  test might make, must call `noteGiveawayArrival` first.
+- A round is its rules. `startgiveaway` with different rules on a round nobody
+  has entered gives it a new round ID and generation, so closing a prediction,
+  editing its answers and reopening it cannot receive a bet made on the old
+  answers. Reopening unchanged keeps the round. A duel challenge still waiting
+  locks the rules the way a ticket does, and waiting challenges are refunded on
+  close, cancel and restart whatever kind the round now is.
+- What a message was answering is also stored in the wallet (`bind`), beside its
+  claim, the first time it tries to spend points: the rounds open at its arrival
+  and, for a duel reply, the one challenge `!accept` or `!decline` meant. That
+  stored note wins over the page's memory from then on, so a bet refused because
+  its round was replaced stays refused when the same message arrives again after
+  a reload. It is kept per message, not per session. `acceptduel` and
+  `declineduel` take `duelId`; a reply never passes to a challenge made later.
+- Arrivals are recorded by `holdGiveawayArrival`, the first thing
+  `processIncomingMessage` and `applyBotActions` do, before anything else in the
+  host can hold the message (another feature waiting on a reply, a bot action, a
+  saved flow). It makes no guess about the message: not what it says, not which
+  flows exist. Every message is noted in page memory. On an installation that
+  has ever run a giveaway (`giveawaysUsed`, kept in localStorage) the host is
+  started if it was not, and every arrival is also written to a short-lived log
+  in the wallet's store (`logArrivals`: one write at a time, so a burst is a few
+  writes) and read back when the host starts (`recentArrivals`), so a reload
+  forgets nothing from the last 30 minutes. Measured in the extension: 0.002 ms
+  a message where no giveaway was ever run, about 0.35 ms a message one at a
+  time otherwise, 5 writes for a burst of 2000. An earlier version tried to
+  write only for messages that looked like commands or while a buying flow
+  existed; every such condition was a way round it (a flow saved a moment ago,
+  a flow that rewrites the text, HTML entities, a host not started yet).
+- Only open rounds are noted; a giveaway that is not in the note was not open.
+  The log and the notes that never led to a spend are dropped after 30 minutes
+  (`forget`) and are left out of backups.
+- A refusal because loyalty points are switched off is kept like any other
+  refusal. A receipt written by the earlier version (which named the viewer by
+  user ID) is still recognised, and the chat handler passes the earlier name of
+  a message's operation (`alsoKnownAs`) so an old purchase is not made again.
+- A refusal is kept with its operation (`refuse`), for both routes: not enough
+  points, round gone, game closed. The same message and action do not go
+  through when they turn up again; a different flow action for the same message
+  has its own operation. A receipt compares the wallet being played from, not
+  the user ID or login, so the same operation seen through another capture of
+  the chat is a duplicate, not a conflict.
+- The chat handler answers a command once (`bind` with `mark`), `!decline`
+  included. A second
+  sight of the same message, as another capture of the same chat line or after
+  a reload, is ignored whatever the first answer was, including answers the chat
+  handler gave by itself (which game?, spin cooldown). `!ticket` follows the
+  same rule. Flows are not marked: a flow may act more than once for a message.
+- An entrant is matched by wallet first, then by whatever is known about the
+  viewer (`sameViewer`): two captures of one chat, one with a user ID and one
+  without, are the same entrant. Only a user ID or login that both captures
+  know and that differs makes two entrants, which is still refused as two
+  people sharing one name-keyed wallet.
+- A duplicate is answered with the round it belonged to; `handleGiveawayAction`
+  ignores that reply when the round has been replaced, so it cannot become the
+  live state or restart a timer.
+- A by-hand close, cancel, reset or open stops a self-running game before the
+  action runs, unless the request names an earlier round.
+- Bots, replays, private and history messages never bet. A viewer cannot change
+  side or cash-out point after betting, and cannot accept their own duel. A
+  choice is stored as text: `1` and `"1"` are the same answer.
+- Crash pays whole points; the odd hundredths of a payout are settled by a draw
+  with that probability, so the expected return does not depend on bet size.
+- `PointsSystem.recoverEconomyBackup` validates these rounds too: their rules, and
+  pending duel stakes, which count toward each account's held points. The restore
+  itself hands those stakes back and empties the waiting list, because the new
+  host has no opponent and no timer for them. Do not rely on `recoverRounds` for
+  that: it only sees rounds of the session the host is running.
+- Slots and duel rounds stay open across a restart; waiting duel stakes are
+  refunded. Other open rounds lock for review like any paid round.
+
+Run `node tests/points-games.test.cjs`: the rules on real IndexedDB, the chat
+command parser, then the popup, manager and host timers in the real extension.
+
 ## Records and recovery
 
 The points DB is version 2. New business records use version 1, with stable IDs:

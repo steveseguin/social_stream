@@ -1,6 +1,6 @@
 const { test, before, after } = require('node:test'), assert = require('node:assert/strict'), path = require('node:path'), { pathToFileURL } = require('node:url');
 const { chromium } = require('playwright');
-const GAMES = ['pegdrop', 'keepitup', 'encore', 'towerduel', 'frontrow', 'chatblocks', 'skydrop', 'streamboss', 'chatcrowd', 'podium', 'trivia', 'streambingo', 'marblerace', 'cliffclimb', 'rollcall', 'aquarium', 'groupphoto'];
+const GAMES = ['pegdrop', 'keepitup', 'encore', 'towerduel', 'frontrow', 'chatblocks', 'skydrop', 'streamboss', 'chatcrowd', 'podium', 'trivia', 'streambingo', 'marblerace', 'cliffclimb', 'rollcall', 'aquarium', 'groupphoto', 'lastballoon', 'snowballfight', 'trimthetree', 'fourinarow', 'musicalchairs', 'redlightgreenlight', 'predictions', 'derby', 'jackpot', 'crash', 'slots', 'duel'];
 const url = name => pathToFileURL(path.join(__dirname, '../games', name + '.html')).href;
 let browser;
 before(async () => { browser = await chromium.launch(); });
@@ -485,6 +485,74 @@ test('Trivia: one answer each, only the right letter scores, and packs can be ch
 	await page.close();
 });
 
+test('Last Balloon: chat votes letters in, wrong ones pop balloons, and the star of a word rides next', async () => {
+	let page = await open('lastballoon', '?words=food:pizza&turn=2&lives=3', { width: 1920, height: 1080 });
+	await page.waitForFunction(() => SSNLastBalloon.state().phase === 'play', null, { timeout: 10000 });
+	let s = await state(page, 'SSNLastBalloon');
+	assert.deepEqual([s.pattern, s.clue, s.lives, s.balloons, s.keys, s.rider, s.answer], ['_____', 'food', 3, 3, 26, null, ''], 'the answer is not exposed while the word is open');
+	await say(page, 'River', 'p');
+	await say(page, 'River', 'P');
+	await say(page, 'Milo', '!p');
+	await say(page, 'Nova', 'q');
+	await say(page, 'Ava', 'pq');
+	await say(page, 'Echo', 'hello there');
+	await say(page, 'Wren', '7');
+	assert.deepEqual((await state(page, 'SSNLastBalloon')).votes, { P: 2, Q: 1 }, 'one vote each, and only a bare letter is a vote');
+	await say(page, 'Nova', 'p');
+	assert.deepEqual((await state(page, 'SSNLastBalloon')).votes, { P: 3 }, 'a vote can be moved');
+	await page.waitForFunction(() => SSNLastBalloon.state().pattern === 'P____', null, { timeout: 8000 });
+	s = await state(page, 'SSNLastBalloon');
+	assert.deepEqual([s.used, s.lives, s.votes, s.scores], ['P', 3, {}, { River: 10, Milo: 10, Nova: 10 }]);
+	await say(page, 'River', 'p');
+	assert.deepEqual((await state(page, 'SSNLastBalloon')).votes, {}, 'a played letter cannot be voted for again');
+	await say(page, 'Milo', 'x');
+	await page.waitForFunction(() => { const t = SSNLastBalloon.state(); return t.used === 'PX' && t.lives === 2 && t.balloons === 2; }, null, { timeout: 8000 });
+	await say(page, 'River', 'z');
+	await page.waitForFunction(() => SSNLastBalloon.state().pattern === 'P_ZZ_', null, { timeout: 8000 });
+	assert.equal((await state(page, 'SSNLastBalloon')).scores.River, 30, 'ten points for each tile a letter turns over');
+	await say(page, 'Ava', 'Pizza!');
+	s = await state(page, 'SSNLastBalloon');
+	assert.deepEqual([s.phase, s.pattern, s.answer, s.scores.Ava, s.wins], ['won', 'PIZZA', 'pizza', 100, 1], 'typing the whole word solves it');
+	const stars = await page.evaluate(() => SSNSeason.list());
+	assert.deepEqual([stars[0].name, stars[0].stars, stars[0].wins], ['Ava', 5, 1]);
+	assert.deepEqual(stars.map(e => e.stars), [5, 3, 2, 1], 'the top three of the word, then one star for taking part');
+	await say(page, 'River', 'i');
+	assert.deepEqual((await state(page, 'SSNLastBalloon')).votes, {}, 'no votes while the result is shown');
+	await page.waitForFunction(() => { const t = SSNLastBalloon.state(); return t.word === 2 && t.phase === 'play' && t.rider === 'Ava' && t.lives === 3 && t.balloons === 3 && t.used === '' && t.pattern === '_____'; }, null, { timeout: 20000 });
+	// Votes sent while a letter is still being played wait for the next turn.
+	for (const letter of ['Q', 'X', 'J']) { await say(page, 'Milo', letter.toLowerCase()); await page.waitForFunction(l => SSNLastBalloon.state().used.includes(l), letter, { timeout: 8000 }); }
+	await page.waitForFunction(() => { const t = SSNLastBalloon.state(); return t.phase === 'lost' && t.balloons === 0 && t.answer === 'pizza' && t.losses === 1; }, null, { timeout: 8000 });
+	await page.waitForFunction(() => { const t = SSNLastBalloon.state(); return t.word === 3 && t.phase === 'play' && t.rider === null && t.balloons === 3; }, null, { timeout: 20000 });
+	assert.deepEqual(page.problems, []);
+	await page.close();
+
+	// The host's own words: accents fold onto plain letters, unusable entries are dropped, and a command can be required.
+	const e1 = String.fromCharCode(233), e2 = String.fromCharCode(232);
+	page = await open('lastballoon', '?command=!guess&words=' + encodeURIComponent('caf' + e1 + ' cr' + e2 + 'me,x,' + 'a'.repeat(40)));
+	await page.waitForFunction(() => SSNLastBalloon.state().phase === 'play', null, { timeout: 10000 });
+	s = await state(page, 'SSNLastBalloon');
+	assert.deepEqual([s.pattern, s.keys, s.clue], ['____ _____', 26, '']);
+	await say(page, 'River', 'e');
+	assert.deepEqual((await state(page, 'SSNLastBalloon')).votes, {}, 'with a command set, a bare letter is left alone');
+	await say(page, 'River', '!guess ' + e1);
+	assert.deepEqual((await state(page, 'SSNLastBalloon')).votes, { E: 1 });
+	await page.waitForFunction(() => SSNLastBalloon.state().used === 'E', null, { timeout: 8000 });
+	assert.equal((await state(page, 'SSNLastBalloon')).pattern, '___' + e1.toUpperCase() + ' __' + e2.toUpperCase() + '_E');
+	await say(page, 'Milo', '!skip');
+	assert.equal((await state(page, 'SSNLastBalloon')).phase, 'play', 'only a moderator can skip a word');
+	await say(page, 'Milo', '!skip', { mod: true });
+	s = await state(page, 'SSNLastBalloon');
+	assert.deepEqual([s.phase, s.lives, s.answer], ['lost', 6, 'caf' + e1 + ' cr' + e2 + 'me'], 'a skipped word shows its answer and nobody is dunked');
+	assert.deepEqual(page.problems, []);
+	await page.close();
+
+	page = await open('lastballoon', '?pack=animals,nosuchpack&words=x,1234', { width: 720, height: 1280 });
+	await page.waitForFunction(() => SSNLastBalloon.state().phase === 'play', null, { timeout: 10000 });
+	assert.equal((await state(page, 'SSNLastBalloon')).clue, 'Animal', 'with no usable words of its own the page plays the chosen packs');
+	assert.deepEqual(page.problems, []);
+	await page.close();
+});
+
 test('Stream Bingo: callers stamp a square together, a moderator stamps at once, and a line is a bingo', async () => {
 	const page = await open('streambingo', '?votes=2', { width: 1920, height: 1080 });
 	await page.waitForFunction(() => !SSNStreamBingo.state().dealing, null, { timeout: 10000 });
@@ -657,4 +725,738 @@ test('Sum Squad, Memory Parade and Odd One Out scenes follow their engine', asyn
 		assert.deepEqual(page.problems, [], name);
 		await page.close();
 	}
+});
+
+test('Snowball Fight: chat splits into two teams, snowballs wear a fort down, and a fallen fort ends the round', async () => {
+	let page = await open('snowballfight', '?hp=4', { width: 1920, height: 1080 });
+	await page.waitForFunction(() => !SSNSnowballFight.state().building, null, { timeout: 8000 });
+	let s = await state(page, 'SSNSnowballFight');
+	assert.deepEqual([s.teams, s.hp, s.blocks, s.thrown, s.over], [[0, 0], [4, 4], [12, 12], 0, false]);
+	await page.evaluate(() => { SSNArcade.say('River', 'hi'); SSNArcade.say('River', 'hi again'); });
+	s = await state(page, 'SSNSnowballFight');
+	assert.deepEqual([s.teams, s.thrown], [[1, 0], 1], 'a chatter cannot spam throws');
+	for (const name of ['Milo', 'Nova', 'Ava', 'Echo', 'Wren']) await say(page, name, 'hi');
+	assert.deepEqual((await state(page, 'SSNSnowballFight')).teams, [3, 3]);
+	const names = ['River', 'Milo', 'Nova', 'Ava', 'Echo', 'Wren'], deadline = Date.now() + 60000;
+	let turn = 0;
+	do { await say(page, names[turn++ % 6], 'go'); await page.waitForTimeout(250); s = await state(page, 'SSNSnowballFight'); } while (!s.over && Date.now() < deadline);
+	assert(s.over, 'a fort came down');
+	assert.equal(s.wins[0] + s.wins[1], 1);
+	assert.equal(s.blocks[s.wins[0] ? 1 : 0], 0, 'the losing fort has no blocks left');
+	assert(names.includes(s.mvp), 'the best thrower on the winning side is named');
+	const stars = await page.evaluate(() => SSNSeason.list());
+	assert.deepEqual([stars[0].name, stars[0].stars, stars[0].wins], [s.mvp, 5, 1]);
+	await page.waitForTimeout(1500);
+	await say(page, 'River', 'go');
+	assert.equal((await state(page, 'SSNSnowballFight')).thrown, s.thrown, 'nothing is thrown while the result is shown');
+	await page.waitForFunction(() => { const t = SSNSnowballFight.state(); return !t.over && !t.building && t.blocks.join() === '12,12' && t.hp.join() === '4,4'; }, null, { timeout: 20000 });
+	assert.deepEqual(page.problems, []);
+	await page.close();
+
+	page = await open('snowballfight', '?command=!throw&hp=40', { width: 1080, height: 1920 });
+	await page.waitForFunction(() => !SSNSnowballFight.state().building, null, { timeout: 8000 });
+	await say(page, 'River', 'hello');
+	assert.deepEqual((await state(page, 'SSNSnowballFight')).teams, [0, 0], 'with a command set, ordinary chat is left alone');
+	await say(page, 'River', '!throw');
+	assert.equal((await state(page, 'SSNSnowballFight')).thrown, 1);
+	// A tip is a giant snowball: it always hits the other fort, and hard.
+	await say(page, 'Milo', '!throw', { hasDonation: '$10.00', donoValue: 10 });
+	await page.waitForFunction(() => SSNSnowballFight.state().hp[0] <= 33, null, { timeout: 8000 });
+	assert.deepEqual(page.problems, []);
+	await page.close();
+
+	// One chatter alone is given a snowman to fight.
+	page = await open('snowballfight', '?hp=3', { width: 1280, height: 720 });
+	await page.waitForFunction(() => !SSNSnowballFight.state().building, null, { timeout: 8000 });
+	await say(page, 'River', 'hi');
+	await page.waitForFunction(() => SSNSnowballFight.state().thrown >= 2, null, { timeout: 12000 });
+	assert.deepEqual((await state(page, 'SSNSnowballFight')).teams, [1, 0], 'the second throw came from the snowman');
+	assert.deepEqual(page.problems, []);
+	await page.close();
+});
+
+test('Trim the Tree: one bauble per chatter, lights that follow the crowd, a star at the goal and presents for tips', async () => {
+	let page = await open('trimthetree', '?goal=4', { width: 1920, height: 1080 });
+	let s = await state(page, 'SSNTrimTheTree');
+	assert.deepEqual([s.baubles, s.hooks, s.people, s.goal, s.lit, s.lights, s.presents], [0, 20, 0, 4, false, 0, 0]);
+	const box = await page.evaluate(() => { const r = document.querySelector('canvas').getBoundingClientRect(); return [r.right > innerWidth * 0.95, r.bottom > innerHeight * 0.95, r.width < innerWidth * 0.4]; });
+	assert.deepEqual(box, [true, true, true], 'only the bottom right corner is drawn');
+	await say(page, 'River', 'hello');
+	await say(page, 'River', 'hello again');
+	await say(page, 'Milo', 'hi', { membership: 'Member' });
+	s = await state(page, 'SSNTrimTheTree');
+	assert.deepEqual([s.baubles, s.people, s.members, s.lit, s.showing], [2, 2, 1, false, 'Milo']);
+	assert.equal(s.lights, Math.floor(s.bulbs / 2), 'half the crowd, half the lights');
+	await say(page, 'Nova', 'for the tree', { hasDonation: '$5.00', donoValue: 5 });
+	s = await state(page, 'SSNTrimTheTree');
+	assert.deepEqual([s.baubles, s.presents, s.lit], [3, 1, false]);
+	await say(page, 'Ava', 'hi');
+	s = await state(page, 'SSNTrimTheTree');
+	assert.deepEqual([s.lit, s.lights], [true, s.bulbs], 'the fourth chatter lights the star');
+	assert.deepEqual((await page.evaluate(() => SSNSeason.list())).map(e => e.stars), [1, 1, 1, 1], 'everyone on the tree gets a star when it lights');
+	// A full tree gives the quietest chatter's hook to the newcomer and never grows past its hooks.
+	await page.waitForTimeout(300);
+	await say(page, 'River', 'still here');
+	await page.evaluate(() => { for (let i = 0; i < 18; i++) SSNArcade.say('Guest' + i, 'hi'); });
+	s = await state(page, 'SSNTrimTheTree');
+	assert.deepEqual([s.baubles, s.people, s.lit], [20, 22, true]);
+	assert(s.names.includes('River') && !s.names.includes('Milo'), 'the chatter who spoke again kept their place');
+	await say(page, 'Milo', 'back again');
+	s = await state(page, 'SSNTrimTheTree');
+	assert.deepEqual([s.baubles, s.people, s.names.includes('Milo')], [20, 22, true], 'someone who lost their hook can take one again and is not counted twice');
+	assert.deepEqual(page.problems, []);
+	await page.close();
+
+	page = await open('trimthetree', '?align=left,top&scale=0.5&skin=frost', { width: 1080, height: 1920 });
+	const corner = await page.evaluate(() => { const r = document.querySelector('canvas').getBoundingClientRect(); return [r.left < innerWidth * 0.05, r.top < innerHeight * 0.05, r.height < innerHeight * 0.25]; });
+	assert.deepEqual(corner, [true, true, true], 'it can be moved to another corner and made smaller');
+	await say(page, 'River', 'hi');
+	assert.equal((await state(page, 'SSNTrimTheTree')).baubles, 1);
+	assert.deepEqual(page.problems, []);
+	await page.close();
+});
+
+test('Four in a Row: the team to move votes a column, the house plays an empty side, and four in a line wins', async () => {
+	let page = await open('fourinarow', '?turn=4', { width: 1920, height: 1080 });
+	const get = () => state(page, 'SSNFourInARow');
+	let s = await get();
+	assert.deepEqual([s.phase, s.game, s.turn, s.starter, s.discs, s.sizes, s.waiting, s.winner], ['play', 1, 'coral', 'coral', 0, [0, 0], true, null]);
+	await page.waitForTimeout(1600);
+	assert.equal((await get()).discs, 0, 'with nobody playing, the board waits instead of the house playing itself');
+	for (const text of ['hello 4', '8', '0', 'four', '4 please']) await say(page, 'River', text);
+	assert.deepEqual((await get()).sizes, [0, 0], 'only a bare column number joins and votes');
+
+	// One chatter: their first vote puts them on a team, and the house plays the side nobody is on.
+	await say(page, 'River', '4');
+	s = await get();
+	assert.equal(s.sizes[0] + s.sizes[1], 1);
+	const mine = s.teams.coral.length ? 'coral' : 'mint', other = mine === 'coral' ? 'mint' : 'coral';
+	assert.deepEqual(s.votes, mine === 'coral' ? { 4: 1 } : {}, 'a vote counts only on the voter\'s own turn');
+	await page.waitForFunction(m => { const t = SSNFourInARow.state(); return t.phase === 'play' && t.turn === m && t.house === 1; }, mine, { timeout: 12000 });
+	s = await get();
+	assert.equal(s.discs, mine === 'coral' ? 2 : 1, 'the house moved for the empty team');
+	if (mine === 'coral') assert.equal(s.grid[5].charAt(3), 'c', 'River\'s piece is at the bottom of column 4');
+
+	// A second chatter goes to the smaller team and has no say until it is that team's turn.
+	await say(page, 'Milo', '2');
+	s = await get();
+	assert.deepEqual([s.sizes, s.teams[other], s.votes], [[1, 1], ['Milo'], {}]);
+	await say(page, 'River', '1');
+	await say(page, 'River', '!drop 2');
+	assert.deepEqual((await get()).votes, { 2: 1 }, 'one vote each, and it can be moved');
+	const before = s.discs;
+	await page.waitForFunction(([n, m]) => { const t = SSNFourInARow.state(); return t.phase === 'play' && t.discs === n + 1 && t.turn === m; }, [before, other], { timeout: 8000 });
+	assert.equal((await get()).house, 1, 'a team with a voter plays its own move');
+
+	// Each side stacks a column of its own: one of them makes four first.
+	const who = { [mine]: ['River', '7'], [other]: ['Milo', '6'] };
+	for (let move = 0; move < 12; move++) {
+		s = await get();
+		if (s.phase === 'won') break;
+		if (s.phase === 'play') await say(page, who[s.turn][0], who[s.turn][1]);
+		await page.waitForFunction(n => { const t = SSNFourInARow.state(); return t.phase === 'won' || (t.phase === 'play' && t.discs > n); }, s.discs, { timeout: 8000 });
+	}
+	s = await get();
+	assert.equal(s.phase, 'won');
+	assert(s.winner === 'coral' || s.winner === 'mint');
+	assert(s.line.length >= 4, 'a line of at least four');
+	for (const [col, row] of s.line) assert.equal(s.grid[6 - row].charAt(col - 1), s.winner.charAt(0), 'every disc on the line belongs to the winner');
+	assert.deepEqual(s.wins, s.winner === 'coral' ? [1, 0] : [0, 1]);
+	assert.equal(s.house, 1, 'no house moves once both teams had a voter');
+	const stars = await page.evaluate(() => SSNSeason.list());
+	assert.deepEqual(stars.map(e => [e.name, e.stars, e.wins]), [[who[s.winner][0], 5, 1], [who[s.winner === 'coral' ? 'mint' : 'coral'][0], 1, 0]], 'the winning team\'s voter gets the win, the other side a star for playing');
+	await say(page, 'River', '3');
+	assert.deepEqual((await get()).votes, {}, 'no votes while the result is shown');
+	await page.waitForFunction(() => { const t = SSNFourInARow.state(); return t.game === 2 && t.phase === 'play' && t.discs === 0; }, null, { timeout: 15000 });
+	s = await get();
+	assert.deepEqual([s.starter, s.turn, s.sizes, s.winner, s.line], ['mint', 'mint', [1, 1], null, null], 'the other team starts the next game, and the teams stay as they were');
+	assert.deepEqual(page.problems, []);
+	await page.close();
+
+	// With a command set, only that command plays.
+	page = await open('fourinarow', '?command=!drop&turn=4', { width: 1080, height: 1920 });
+	await say(page, 'River', '3');
+	assert.deepEqual((await get()).sizes, [0, 0]);
+	await say(page, 'River', '!drop 3');
+	s = await get();
+	assert.equal(s.sizes[0] + s.sizes[1], 1);
+	assert.deepEqual(page.problems, []);
+	await page.close();
+});
+
+test('Musical Chairs: players join, sit when the music stops, and the last one with a seat wins', async () => {
+	const now = page => state(page, 'SSNMusicalChairs');
+	let page = await open('musicalchairs', '?lobby=5&music=2&sit=4', { width: 1920, height: 1080 });
+	let s = await now(page);
+	assert.deepEqual([s.phase, s.players, s.chairs, s.queued, s.winner, s.left], ['lobby', 0, 3, 0, null, 0]);
+	await say(page, 'River', 'hello');
+	assert.equal((await now(page)).players, 0, 'ordinary chat does not join');
+	await say(page, 'River', '!join');
+	await say(page, 'River', '!join');
+	s = await now(page);
+	assert.deepEqual([s.players, s.left], [1, 0], 'one player waits: no countdown until there are two');
+	await say(page, 'Milo', 'JOIN');
+	await say(page, 'Nova', '!join now');
+	await say(page, 'Ava', 'join me later');
+	s = await now(page);
+	assert.deepEqual([s.players, s.names, s.chairs], [3, ['River', 'Milo', 'Nova'], 2], 'a bare join or !join enters; there is one chair fewer than players');
+	assert(s.left > 0 && s.left <= 5, 'the countdown started with the second player');
+	await page.waitForFunction(() => SSNMusicalChairs.state().phase === 'music', null, { timeout: 12000 });
+	await say(page, 'Echo', '!join');
+	await say(page, 'Nova', 'la la la');
+	s = await now(page);
+	assert.deepEqual([s.round, s.players, s.chairs, s.seated, s.queued, s.dizzy], [1, 3, 2, 0, 1, 1], 'a late joiner waits for the next game; typing during the music makes a player dizzy');
+	await page.waitForFunction(() => SSNMusicalChairs.state().phase === 'stop', null, { timeout: 8000 });
+	await say(page, 'Nova', 'sit');
+	await say(page, 'Stranger', 'sit');
+	await say(page, 'River', 'anything at all');
+	await say(page, 'River', 'again');
+	s = await now(page);
+	assert.deepEqual([s.seated, s.sat], [1, ['River']], 'any message seats a player once; a dizzy player cannot sit straight away, and a bystander never');
+	await say(page, 'Milo', 'me');
+	await page.waitForFunction(() => SSNMusicalChairs.state().phase === 'outs', null, { timeout: 8000 });
+	s = await now(page);
+	assert.deepEqual([s.players, s.out, s.gone, s.dizzy], [2, 1, ['Nova'], 0], 'whoever is left standing is out');
+	await page.waitForFunction(() => { const t = SSNMusicalChairs.state(); return t.phase === 'stop' && t.round === 2; }, null, { timeout: 15000 });
+	assert.equal((await now(page)).chairs, 1);
+	await say(page, 'Milo', 'sit');
+	await say(page, 'River', 'sit');
+	await page.waitForFunction(() => SSNMusicalChairs.state().phase === 'won', null, { timeout: 12000 });
+	s = await now(page);
+	assert.deepEqual([s.winner, s.gone], ['Milo', ['River', 'Nova']]);
+	const stars = await page.evaluate(() => SSNSeason.list());
+	assert.deepEqual(stars.map(e => e.name + ' ' + e.stars), ['Milo 5', 'River 3', 'Nova 2'], 'the winner, then the last two to go out');
+	assert.equal(stars[0].wins, 1);
+	await page.waitForFunction(() => { const t = SSNMusicalChairs.state(); return t.phase === 'lobby' && t.players === 3; }, null, { timeout: 15000 });
+	s = await now(page);
+	assert.deepEqual([s.names.slice().sort(), s.queued, s.winner], [['Echo', 'Milo', 'River'], 0, null], 'players who sat stay for the next game, the queue joins, and a player who never sat is dropped');
+	assert.deepEqual(page.problems, []);
+	await page.close();
+
+	page = await open('musicalchairs', '?max=4&lobby=30');
+	for (const name of ['River', 'Milo', 'Nova', 'Ava', 'Echo', 'Wren']) await say(page, name, '!join');
+	s = await now(page);
+	assert.deepEqual([s.players, s.queued, s.chairs, s.max], [4, 2, 3, 4], 'a full game queues the rest');
+	assert.deepEqual(page.problems, []);
+	await page.close();
+});
+
+test('Red Light, Green Light: steps count on green, a move on red sends you back, and the first across take the race', async () => {
+	let page = await open('redlightgreenlight', '?green=3&red=2&grace=0.3&goal=5&back=2', { width: 1920, height: 1080 });
+	let s = await state(page, 'SSNRedLight');
+	assert.deepEqual([s.phase, s.racers, s.goal, s.race], ['wait', 0, 5, 1], 'the light waits for the first racer');
+	await page.evaluate(() => { SSNArcade.say('River', 'go'); SSNArcade.say('River', 'go go'); SSNArcade.say('Milo', 'me too'); });
+	s = await state(page, 'SSNRedLight');
+	assert.deepEqual([s.phase, s.racers, s.steps], ['green', 2, { River: 1, Milo: 1 }], 'one step a message, and no faster than two a second');
+	await page.waitForTimeout(600);
+	await say(page, 'River', 'go');
+	assert.equal((await state(page, 'SSNRedLight')).steps.River, 2);
+	await page.waitForFunction(() => { const t = SSNRedLight.state(); return t.phase === 'red' && t.left < 1.5; }, null, { timeout: 8000, polling: 50 });
+	await say(page, 'River', 'oops');
+	await say(page, 'River', 'oops again');
+	await say(page, 'Nova', 'late to the party');
+	s = await state(page, 'SSNRedLight');
+	assert.deepEqual([s.steps.River, s.steps.Nova, s.caught], [0, 0, 1], 'caught once per red light; someone who joins on red is not punished for it');
+	// Play on: only step while it is green, until three are home.
+	const deadline = Date.now() + 60000;
+	do { s = await state(page, 'SSNRedLight'); if (s.phase === 'green' && s.left > 0.4) for (const name of ['Milo', 'River', 'Nova']) await say(page, name, 'go'); await page.waitForTimeout(200); } while (s.phase !== 'result' && Date.now() < deadline);
+	assert.equal(s.phase, 'result');
+	assert.equal(s.finished[0], 'Milo', 'the racer who was never sent back wins');
+	assert.deepEqual(s.finished.slice().sort(), ['Milo', 'Nova', 'River']);
+	const stars = await page.evaluate(() => SSNSeason.list());
+	assert.deepEqual([stars[0].name, stars[0].stars, stars[0].wins, stars.length], ['Milo', 5, 1, 3]);
+	await page.waitForFunction(() => { const t = SSNRedLight.state(); return t.race === 2 && t.phase === 'green' && t.racers === 3 && t.steps.Milo === 0; }, null, { timeout: 20000 });
+	assert.deepEqual(page.problems, []);
+	await page.close();
+
+	// A full track makes latecomers wait for the next race, and a command can be required.
+	page = await open('redlightgreenlight', '?max=4&command=!go&green=30', { width: 1080, height: 1920 });
+	await say(page, 'River', 'hello');
+	assert.equal((await state(page, 'SSNRedLight')).racers, 0, 'with a command set, ordinary chat is left alone');
+	for (const name of ['River', 'Milo', 'Nova', 'Ava', 'Echo', 'Wren']) await say(page, name, '!go');
+	s = await state(page, 'SSNRedLight');
+	assert.deepEqual([s.racers, s.queued], [4, 2]);
+	assert.deepEqual(page.problems, []);
+	await page.close();
+});
+
+test('Points game displays follow their own game on the host feed, in order, and from nowhere else', async () => {
+	const round = (extra, game) => ({ event: 'giveaway_state', meta: { giveaway: Object.assign({ giveawayId: 'crash', roundId: 'r1', epoch: 'r1', generation: 1, revision: 1, status: 'open', open: true, count: 0, ticketCount: 0, endsAt: null,
+		config: { kind: 'crash', title: 'Giveaway', ticketCost: 1, maxTickets: 100, prizePoints: 0, durationSeconds: 30, rtp: 95, loop: true }, entrants: [], winners: [], game: Object.assign({ pot: 0, pools: {}, result: null }, game || {}) }, extra || {}) } });
+	const seen = page => page.evaluate(() => SSNPoints.state && { roundId: SSNPoints.state.roundId, status: SSNPoints.state.status, pot: SSNPoints.state.pot, count: SSNPoints.state.count, names: SSNPoints.state.entrants.map(e => e.name + '|' + e.img + '|' + e.target + '|' + e.stake) });
+
+	// The relay socket: the giveaway display's channels, and a request for the current state.
+	let page = await open('crash', '?session=fixture,second&server');
+	await page.waitForFunction(() => window.sockets.length === 1 && window.sockets[0].sent.length === 2);
+	assert.deepEqual((await page.evaluate(() => window.sockets[0].sent)).map(JSON.parse), [{ join: 'fixture', out: 1, in: 2 }, { action: 'getgiveawaystate' }]);
+	const push = payload => page.evaluate(p => window.sockets[0].onmessage({ data: JSON.stringify(p) }), payload);
+	assert.equal(await seen(page), null);
+	await push(round({ giveawayId: 'derby' }));
+	await push(round({ config: { kind: 'derby' } }));
+	await push({ chatname: 'River', chatmessage: '!bet 50 2.5', type: 'youtube' });
+	assert.equal(await seen(page), null, 'another game, another kind and plain chat are not this page\'s business');
+	await push(round({ revision: 3, count: 1, entrants: [{ id: 'a', name: '<b>River</b><img src=x onerror=alert(1)>', platform: 'youtube', img: 'javascript:alert(2)', target: 250.9, stake: '40', tickets: 40 }] }, { pot: 40 }));
+	assert.deepEqual(await seen(page), { roundId: 'r1', status: 'open', pot: 40, count: 1, names: ['River||250|40'] }, 'names arrive as plain text, pictures only from the web, numbers as whole numbers');
+	await push(round({ revision: 2, count: 9 }, { pot: 900 }));
+	assert.equal((await seen(page)).pot, 40, 'an older revision does not replace a newer one');
+	await push([round({ roundId: 'r2', epoch: 'r2', generation: 2, revision: 1 }, { pot: 5 })]);
+	assert.deepEqual([(await seen(page)).roundId, (await seen(page)).pot], ['r2', 5], 'a new round starts its own count');
+	await push(round({ revision: 9 }, { pot: 77 }));
+	assert.equal((await seen(page)).roundId, 'r2', 'a round that was replaced cannot come back');
+	await push(round({ roundId: 'r2', epoch: 'r2', generation: 2, revision: 2, status: 'bogus', entrants: 'nope', winners: null, game: 'nope', config: { kind: 'crash', options: 'x', title: 7 } }));
+	assert.equal((await seen(page)).status, 'draft', 'a malformed state is read as an empty one');
+	assert.deepEqual(page.problems, []);
+	await page.close();
+
+	// The hidden bridge joins as the giveaway display does, and only its messages count.
+	page = await open('crash', '?session=fixture&giveaway=friday&password=secret');
+	assert.equal(await page.evaluate(() => window.sockets.length), 0);
+	const bridge = page.frames().find(f => f !== page.mainFrame());
+	const address = await page.locator('iframe').getAttribute('src');
+	assert.ok(address.startsWith('https://vdo.socialstream.ninja/?'), address);
+	for (const part of ['label=giveaway', 'view=fixture', 'room=fixture', 'password=secret']) assert.ok(address.split('&').includes(part), part);
+	await page.evaluate(p => postMessage({ dataReceived: { overlayNinja: p } }, '*'), round({ giveawayId: 'friday' }));
+	await page.waitForTimeout(100);
+	assert.equal(await seen(page), null, 'a state posted by anything but the bridge is ignored');
+	await bridge.evaluate(p => parent.postMessage({ dataReceived: { overlayNinja: p } }, '*'), round());
+	await page.waitForTimeout(100);
+	assert.equal(await seen(page), null, 'the page follows the ID it was given');
+	await bridge.evaluate(p => parent.postMessage({ dataReceived: { overlayNinja: p } }, '*'), round({ giveawayId: 'friday' }, { pot: 12 }));
+	await page.waitForFunction(() => SSNPoints.state && SSNPoints.state.pot === 12);
+	assert.deepEqual(page.problems, []);
+	await page.close();
+
+	// No session: nothing to connect to, and nothing breaks.
+	page = await open('crash', '');
+	await page.waitForTimeout(300);
+	assert.equal(page.frames().length, 1);
+	assert.equal(await page.evaluate(() => window.sockets.length), 0);
+	assert.deepEqual(page.problems, []);
+	await page.close();
+});
+
+test('Predictions display: bars follow the pools, the host result lights one answer, a new round clears it', async () => {
+	const page = await open('predictions', '', { width: 1920, height: 1080 });
+	const feed = raw => page.evaluate(r => SSNPoints.feed(r), raw);
+	const look = () => state(page, 'SSNPredictions');
+	const who = (n, side, stake) => ({ id: 'u' + n, name: 'Bettor' + n, platform: 'youtube', img: '', side, stake, tickets: stake, won: 0 });
+	const base = (round, status, extra) => Object.assign({ giveawayId: 'predict', roundId: round, epoch: round, revision: 1, status, endsAt: status === 'open' ? Date.now() + 30000 : null, count: 3,
+		entrants: [who(1, '1', 100), who(2, '1', 300), who(3, '2', 200)], winners: [],
+		config: { kind: 'predict', title: 'Will we win?', options: ['Yes', 'No', 'Draw'], ticketCost: 1, durationSeconds: 30 },
+		game: { pot: 600, pools: { 1: { stake: 400, count: 2 }, 2: { stake: 200, count: 1 } }, result: null } }, extra);
+	assert.equal((await look()).status, 'idle');
+	await feed(base('a', 'open'));
+	let s = await look();
+	assert.deepEqual([s.status, s.title, s.answers, s.columns, s.pot, s.shares, s.pays, s.faces], ['open', 'Will we win?', 3, 1, 600, [67, 33, 0], ['x1.5', 'x3.0', ''], [2, 1, 0]]);
+	assert(s.left >= 29 && s.left <= 30, 'the clock follows the host time');
+	await feed(base('a', 'locked'));
+	s = await look();
+	assert.deepEqual([s.locked, s.left, s.winner], [true, 0, '']);
+	// The host picks answer 2: it is the winner here whatever the bars looked like.
+	const done = base('a', 'completed', { winners: [{ id: 'u3', name: 'Bettor3', platform: 'youtube', img: '', points: 600 }] });
+	done.game.result = { side: '2', label: 'No', seconds: 10, refunded: false };
+	await feed(done);
+	s = await look();
+	assert.deepEqual([s.winner, s.refunded, s.winners, s.replay], ['2', false, ['Bettor3'], true]);
+	// A resize in the middle of the result keeps it.
+	await page.setViewportSize({ width: 1080, height: 1920 });
+	await page.waitForTimeout(400);
+	s = await look();
+	assert.deepEqual([s.winner, s.winners, s.columns], ['2', ['Bettor3'], 1]);
+	// A new round shows nothing of the last one.
+	await feed(base('b', 'open'));
+	s = await look();
+	assert.deepEqual([s.round, s.status, s.winner, s.refunded, s.winners], ['b', 'open', '', false, []]);
+	// Nobody had the winning answer: stakes go back, nobody is shown as a winner.
+	const none = base('b', 'completed');
+	none.game.result = { side: '3', label: 'Draw', seconds: 10, refunded: true };
+	await feed(none);
+	s = await look();
+	assert.deepEqual([s.winner, s.refunded, s.winners], ['', true, []]);
+	await feed(base('c', 'cancelled'));
+	s = await look();
+	assert.deepEqual([s.status, s.winner, s.refunded], ['cancelled', '', true]);
+	// No question, six answers: two columns in a wide window, and long text is cut to what the kit allows.
+	await page.setViewportSize({ width: 1920, height: 1080 });
+	const six = base('d', 'open');
+	six.config.title = ''; six.config.options = ['A', 'B', 'C', 'D', 'E', 'x'.repeat(90)];
+	await feed(six);
+	await page.waitForTimeout(300);
+	s = await look();
+	assert.deepEqual([s.title, s.answers, s.columns], ['', 6, 2]);
+	const long = base('e', 'open');
+	long.config.title = '<b>' + 'q'.repeat(300) + '</b>';
+	await feed(long);
+	await page.waitForTimeout(300);
+	s = await look();
+	assert(s.title.length <= 160 && s.title.indexOf('<') < 0, 'the question arrives as plain, bounded text');
+	assert.deepEqual(page.problems, []);
+	await page.close();
+	// A page that opens on a finished round shows the result without playing it again.
+	const late = await open('predictions', '', { width: 1920, height: 1080 });
+	await late.evaluate(r => SSNPoints.feed(r), done);
+	s = await state(late, 'SSNPredictions');
+	assert.deepEqual([s.winner, s.winners, s.replay], ['2', ['Bettor3'], false]);
+	assert.deepEqual(late.problems, []);
+	await late.close();
+});
+
+test('Derby display: lanes show the pools, the race ends in the host order, a new round clears it', async () => {
+	const page = await open('derby', '', { width: 1920, height: 1080 });
+	const feed = raw => page.evaluate(r => SSNPoints.feed(r), raw);
+	const look = () => state(page, 'SSNDerby');
+	const who = (n, side, stake) => ({ id: 'u' + n, name: 'Backer' + n, platform: 'youtube', img: '', side, stake, tickets: stake, won: 0 });
+	const base = (round, status, lanes, extra) => Object.assign({ giveawayId: 'derby', roundId: round, epoch: round, revision: 1, status, endsAt: status === 'open' ? Date.now() + 12000 : null, count: 3,
+		entrants: [who(1, '4', 100), who(2, '4', 100), who(3, '2', 200)], winners: [],
+		config: { kind: 'derby', lanes, ticketCost: 1, durationSeconds: 12 }, game: { pot: 400, pools: { 4: { stake: 200, count: 2 }, 2: { stake: 200, count: 1 } }, result: null } }, extra);
+	assert.equal((await look()).phase, 'idle');
+	// A round with no bets yet: racers wait, no clock, nothing to pay.
+	await feed(base('a', 'open', 6, { endsAt: null, count: 0, entrants: [], game: { pot: 0, pools: {}, result: null } }));
+	let s = await look();
+	assert.deepEqual([s.phase, s.lanes, s.pot, s.pays, s.left], ['bet', 6, 0, ['', '', '', '', '', ''], 0]);
+	await feed(base('a', 'open', 6));
+	s = await look();
+	assert.deepEqual([s.pot, s.pays, s.stakes, s.faces], [400, ['', 'x2.0', '', 'x2.0', '', ''], [0, 200, 0, 200, 0, 0], [0, 1, 0, 2, 0, 0]]);
+	assert(s.left >= 11 && s.left <= 12, 'the clock runs from the first bet');
+	// The host result: the race must finish in exactly this order, inside the time the host allows.
+	const order = ['4', '2', '6', '1', '3', '5'];
+	const done = base('a', 'completed', 6, { winners: [{ id: 'u1', name: 'Backer1', platform: 'youtube', img: '', points: 200 }, { id: 'u2', name: 'Backer2', platform: 'youtube', img: '', points: 200 }] });
+	done.game.result = { side: '4', label: 'Racer 4', order, seconds: 20, refunded: false };
+	const from = Date.now();
+	await feed(done);
+	s = await look();
+	assert.deepEqual([s.phase, s.finish, s.winner, s.replay], ['race', [], '', true]);
+	assert(s.raceSeconds > 8 && s.raceSeconds <= 12, 'the race takes about twelve seconds: ' + s.raceSeconds);
+	// A resize in the middle of the race does not restart or reorder it.
+	await page.waitForTimeout(3000);
+	await page.setViewportSize({ width: 1080, height: 1920 });
+	await page.waitForTimeout(300);
+	s = await look();
+	assert.deepEqual([s.phase, s.finish], ['race', []]);
+	await page.waitForFunction(() => SSNDerby.state().phase === 'done', null, { timeout: 16000 });
+	assert(Date.now() - from < 14500, 'the race and the winner fit well inside the 20 seconds the host waits');
+	s = await look();
+	assert.deepEqual([s.finish, s.winner, s.refunded], [[4, 2, 6, 1, 3, 5], '4', false]);
+	assert(s.leads >= 1, 'the lead changed hands on the way');
+	await page.waitForFunction(() => SSNDerby.state().winners.length === 2, null, { timeout: 4000 });
+	assert.deepEqual((await look()).winners, ['Backer1', 'Backer2']);
+	// A new round, with a different number of lanes, shows nothing of the last one.
+	await feed(base('b', 'open', 8));
+	s = await look();
+	assert.deepEqual([s.round, s.phase, s.lanes, s.finish, s.winner, s.winners, s.pays.length], ['b', 'bet', 8, [], '', [], 8]);
+	await feed(base('b', 'cancelled', 8));
+	s = await look();
+	assert.deepEqual([s.phase, s.refunded, s.finish], ['back', true, []]);
+	assert.deepEqual(page.problems, []);
+	await page.close();
+	// A page that opens on a finished round shows how it ended without running the race, here with two lanes and
+	// nobody on the winner.
+	const late = await open('derby', '', { width: 1920, height: 1080 });
+	const two = base('z', 'completed', 2, { entrants: [who(1, '1', 100)], count: 1, game: { pot: 100, pools: { 1: { stake: 100, count: 1 } }, result: { side: '2', label: 'Racer 2', order: ['2', '1'], seconds: 20, refunded: true } } });
+	await late.evaluate(r => SSNPoints.feed(r), two);
+	await late.waitForTimeout(300);
+	s = await state(late, 'SSNDerby');
+	assert.deepEqual([s.phase, s.lanes, s.finish, s.winner, s.refunded, s.winners, s.replay], ['done', 2, [2, 1], '2', true, [], false]);
+	assert.deepEqual(late.problems, []);
+	await late.close();
+});
+
+test('Jackpot display: the pot grows with tickets, the light stops on the host winner, a lone holder is refunded', async () => {
+	const page = await open('jackpot', '', { width: 1920, height: 1080 });
+	const feed = raw => page.evaluate(r => SSNPoints.feed(r), raw);
+	const look = () => state(page, 'SSNJackpot');
+	const who = (n, tickets) => ({ id: 'u' + n, name: 'Holder' + n, platform: 'youtube', img: '', side: '', stake: tickets * 5, tickets, won: 0 });
+	// As the host does it: the bonus only joins the pot once two people hold tickets.
+	const base = (round, status, entrants, extra) => Object.assign({ giveawayId: 'jackpot', roundId: round, epoch: round, revision: 1, status, endsAt: status === 'open' && entrants.length ? Date.now() + 12000 : null,
+		count: entrants.length, ticketCount: entrants.reduce((sum, e) => sum + e.tickets, 0), entrants, winners: [],
+		config: { kind: 'jackpot', ticketCost: 5, maxTickets: 100, prizePoints: 500, durationSeconds: 12 },
+		game: { pot: entrants.reduce((sum, e) => sum + e.stake, 0) + (entrants.length >= 2 ? 500 : 0), result: null } }, extra);
+	const win = (raw, person, refunded) => { const out = JSON.parse(JSON.stringify(raw)); out.status = 'completed'; out.endsAt = null; out.winners = [{ id: person.id, name: person.name, platform: 'youtube', img: '', points: refunded ? person.stake : out.game.pot }]; out.game.result = { side: null, label: person.name, seconds: 12, refunded: !!refunded }; return out; };
+	assert.equal((await look()).phase, 'idle');
+	await feed(base('a', 'open', []));
+	let s = await look();
+	assert.deepEqual([s.phase, s.pot, s.holders, s.left, s.waiting], ['open', 0, 0, 0, 500]);
+	// One holder: the pot is their stake alone and the bonus is shown as waiting, not as part of it.
+	await feed(base('a', 'open', [who(1, 5)]));
+	s = await look();
+	assert.deepEqual([s.pot, s.holders, s.tickets, s.waiting], [25, 1, [5], 500]);
+	assert(s.left >= 11 && s.left <= 12, 'the clock runs from the first ticket');
+	await page.waitForFunction(() => SSNJackpot.state().shown === 25);
+	const few = (await look()).coins;
+	// A second holder: the bonus joins, the pot and its heap grow, and more tickets is a larger face.
+	await feed(base('a', 'open', [who(1, 5), who(2, 2)]));
+	s = await look();
+	assert.deepEqual([s.pot, s.holders, s.tickets, s.waiting], [535, 2, [5, 2], 0]);
+	assert(s.sizes[0] > s.sizes[1], 'more tickets, larger face');
+	assert(s.flying > 0, 'new tickets send coins to the pot');
+	await page.waitForFunction(() => SSNJackpot.state().shown === 535);
+	assert((await look()).coins > few, 'the heap grows with the pot');
+	// The draw: the light runs round the holders and stops on the winner the host named, who takes the whole pot.
+	const three = base('a', 'open', [who(1, 5), who(2, 2), who(3, 9)]);
+	await feed(three);
+	const from = Date.now();
+	await feed(win(three, who(2, 2)));
+	s = await look();
+	assert.deepEqual([s.phase, s.winner, s.replay], ['sweep', '', true]);
+	assert(s.hops >= 3, 'the light makes more than one lap');
+	await page.waitForTimeout(1000);
+	await page.setViewportSize({ width: 1080, height: 1920 });
+	await page.waitForFunction(() => SSNJackpot.state().phase === 'paid', null, { timeout: 9000 });
+	assert(Date.now() - from < 8000, 'the draw fits well inside the 12 seconds the host waits');
+	s = await look();
+	assert.deepEqual([s.lit, s.winner, s.points, s.holders, s.refunded], ['Holder2', 'Holder2', 580, 3, false]);
+	// A new round shows nothing of the last one.
+	await feed(base('b', 'open', [who(7, 4)]));
+	s = await look();
+	assert.deepEqual([s.round, s.phase, s.pot, s.winner, s.points, s.lit, s.tickets], ['b', 'open', 20, '', 0, '', [4]]);
+	// A lone holder at the draw only gets their stake back: stakes going back, not a win.
+	await feed(win(base('b', 'open', [who(7, 4)]), who(7, 4), true));
+	s = await look();
+	assert.deepEqual([s.status, s.phase, s.refunded, s.winner, s.points], ['completed', 'back', true, '', 0]);
+	await feed(base('c', 'cancelled', [who(1, 5), who(2, 2)]));
+	s = await look();
+	assert.deepEqual([s.round, s.phase, s.refunded, s.winner], ['c', 'back', true, '']);
+	// More holders than faces: the rest are a count, and a winner among them is found there.
+	const crowd = []; for (let n = 1; n <= 40; n++) crowd.push(who(n, 1 + n % 7));
+	const big = base('d', 'open', crowd, { count: 3000 });
+	await feed(big);
+	s = await look();
+	assert.deepEqual([s.holders, s.more], [26, 2974]);
+	await feed(win(big, { id: 'elsewhere', name: 'Faraway', stake: 5 }));
+	await page.waitForFunction(() => SSNJackpot.state().phase === 'paid', null, { timeout: 9000 });
+	s = await look();
+	assert.deepEqual([s.lit, s.winner, s.holders], ['+', 'Faraway', 26]);
+	assert.deepEqual(page.problems, []);
+	await page.close();
+	// A page that opens on a finished round shows the winner without running the draw again.
+	const late = await open('jackpot', '', { width: 1080, height: 1920 });
+	await late.evaluate(r => SSNPoints.feed(r), win(three, who(3, 9)));
+	await late.waitForTimeout(200);
+	s = await state(late, 'SSNJackpot');
+	assert.deepEqual([s.phase, s.winner, s.points, s.replay], ['paid', 'Holder3', 580, false]);
+	assert.deepEqual(late.problems, []);
+	await late.close();
+});
+
+test('Crash display: flies a result that arrives while watching, bails each bettor out at their point, and clears for the next round', async () => {
+	const page = await open('crash', '', { width: 1920, height: 1080 });
+	const feed = raw => page.evaluate(r => SSNPoints.feed(r), raw);
+	const until = (cond, timeout) => page.waitForFunction(new Function('var s = SSNCrash.state(); return ' + cond), null, { timeout: timeout || 15000, polling: 30 });
+	const bettor = (i, target, stake) => ({ id: 'u' + i, name: 'Viewer' + i, platform: 'youtube', img: '', side: null, target, stake, tickets: 1, won: 0 });
+	const raw = (round, status, list, crash, extra) => {
+		const done = status === 'completed';
+		const entrants = list.map(e => Object.assign({}, e, { won: done && e.target <= crash ? Math.floor(e.stake * e.target / 100) : 0 }));
+		const winners = entrants.filter(e => e.won).sort((a, b) => b.won - a.won).slice(0, 20).map(e => ({ id: e.id, name: e.name, platform: e.platform, img: '', points: e.won }));
+		return Object.assign({ giveawayId: 'crash', roundId: round, epoch: round, revision: 1, status, endsAt: status === 'open' && list.length ? Date.now() + 30000 : null, count: list.length,
+			config: { kind: 'crash', ticketCost: 1, maxTickets: 500, durationSeconds: 30, rtp: 95, loop: true }, entrants, winners: done ? winners : [],
+			game: { pot: list.reduce((s, e) => s + e.stake, 0), result: done ? { crash, label: (crash / 100).toFixed(2) + 'x', seconds: Math.ceil(Math.log(crash / 100) / 0.23) + 9 } : null } }, extra || {});
+	};
+	const three = [bettor(1, 150, 10), bettor(2, 200, 20), bettor(3, 500, 30)];
+	const curtain = () => page.evaluate(() => [SSNPoints.resting(), SSNPoints.hidden(), document.documentElement.style.opacity].join());
+	assert.equal((await state(page, 'SSNCrash')).mode, 'idle');
+	assert.equal(await curtain(), 'true,true,0', 'nothing shows before a round exists');
+
+	await feed(raw('r1', 'open', three));
+	assert.equal(await curtain(), 'false,false,1', 'an open round brings the page up');
+	let s = await state(page, 'SSNCrash');
+	assert.equal(s.mode, 'bet'); assert.equal(s.bettors, 3); assert.equal(s.shown, 3); assert(s.left >= 29 && s.left <= 30, 'the countdown runs to endsAt');
+	await feed(raw('r1', 'locked', three));
+	assert.equal((await state(page, 'SSNCrash')).mode, 'locked');
+
+	// The result arrives: the counter climbs from 1.00x, and nobody is out before their point.
+	await feed(raw('r1', 'completed', three, 250));
+	s = await state(page, 'SSNCrash');
+	assert.equal(s.mode, 'fly'); assert.equal(s.crash, 250); assert.equal(s.multiplier, 1); assert.equal(s.safe, 0);
+	await until('s.multiplier >= 1.2 && s.multiplier < 1.45');
+	assert.equal((await state(page, 'SSNCrash')).safe, 0, 'nobody bails out below 1.5x');
+	await until('s.multiplier >= 1.6 && s.multiplier < 1.95');
+	assert.equal((await state(page, 'SSNCrash')).safe, 1, 'the 1.5x bettor is out, the 2x bettor is still aboard');
+	await until('s.mode === "after"');
+	s = await state(page, 'SSNCrash');
+	assert.equal(s.multiplier, 2.5); assert.equal(s.safe, 2); assert.equal(s.lost, 1);
+	assert.deepEqual(s.winners, ['Viewer2', 'Viewer1'], 'biggest payout first');
+
+	// The same result again does not start the show over.
+	await feed(raw('r1', 'completed', three, 250));
+	s = await state(page, 'SSNCrash');
+	assert.equal(s.mode, 'after'); assert.equal(s.multiplier, 2.5);
+
+	// A new round wipes the last one, mid-show or not. A crowd is cut down to what fits and the rest counted.
+	await feed(raw('r2', 'open', []));
+	s = await state(page, 'SSNCrash');
+	assert.equal(s.mode, 'bet'); assert.equal(s.bettors, 0); assert.equal(s.safe + s.lost, 0); assert.deepEqual(s.winners, []); assert.equal(s.crash, 0);
+	const crowd = []; for (let i = 0; i < 120; i++) crowd.push(bettor(i, 110 + i * 3, 5 + i));
+	await feed(raw('r2', 'open', crowd, 0, { count: 3000 }));
+	s = await state(page, 'SSNCrash');
+	assert.equal(s.bettors, 120); assert(s.shown < 120 && s.tiles > 0, 'a crowd becomes cards and a grid of faces'); assert.equal(s.extra, 3000 - s.shown);
+	const wide = s.shown;
+	await page.setViewportSize({ width: 1080, height: 1920 });
+	await until('s.shown !== ' + wide);
+	s = await state(page, 'SSNCrash');
+	assert(s.shown < 120 && s.extra === 3000 - s.shown, 'the tall layout counts whoever it has no room for');
+
+	// 1.00x: it blows up on the pad and takes everyone with it.
+	await feed(raw('r2', 'completed', crowd, 100, { count: 3000 }));
+	await until('s.mode === "after"', 5000);
+	s = await state(page, 'SSNCrash');
+	assert.equal(s.multiplier, 1); assert.equal(s.safe, 0); assert.equal(s.lost, 120); assert.deepEqual(s.winners, []);
+	await feed(raw('r2', 'cancelled', []));
+	s = await state(page, 'SSNCrash');
+	assert.equal(s.mode, 'idle'); assert.equal(s.bettors, 0); assert.equal(s.lost, 0);
+	assert.deepEqual(page.problems, []);
+	await page.close();
+
+	// Opened after the round ended: the result is shown as it stands, with nothing flown.
+	const late = await open('crash', '', { width: 1920, height: 1080 });
+	await late.evaluate(r => SSNPoints.feed(r), raw('r9', 'completed', three, 733));
+	s = await state(late, 'SSNCrash');
+	assert.equal(s.mode, 'static'); assert.equal(s.multiplier, 7.33); assert.equal(s.safe, 3); assert.equal(s.lost, 0); assert.equal(s.parachutes, 0);
+	assert.deepEqual(late.problems, []);
+	await late.close();
+});
+
+test('Slots display: plays every new spin once, oldest first, stops on the reels it was sent and lists who won', async () => {
+	const page = await open('slots', '', { width: 1920, height: 1080 });
+	const feed = raw => page.evaluate(r => SSNPoints.feed(r), raw);
+	const until = (cond, timeout) => page.waitForFunction(new Function('var s = SSNSlots.state(); return ' + cond), null, { timeout: timeout || 15000, polling: 30 });
+	const spin = (n, name, reels, mult, stake) => ({ n, id: 'u' + n, name, platform: 'twitch', img: '', stake: stake || 10, mult, payout: (stake || 10) * mult, reels });
+	const raw = (round, status, spins) => ({ giveawayId: 'slots', roundId: round, epoch: round, revision: 1, status, count: spins.length, config: { kind: 'slots', ticketCost: 1, maxTickets: 100, rtp: 95 }, game: { spins: spins.slice().sort((a, b) => b.n - a.n).slice(0, 8), staked: 0, paid: 0 } });
+	const all = [];
+	const curtain = () => page.evaluate(() => [SSNPoints.resting(), SSNPoints.hidden(), document.documentElement.style.opacity].join());
+	let s = await state(page, 'SSNSlots');
+	assert.equal(s.mode, 'idle'); assert.equal(s.closed, true);
+	assert.equal(await curtain(), 'true,true,0', 'nothing shows before the machine is opened');
+	await feed(raw('r1', 'open', all));
+	assert.equal(await curtain(), 'false,false,1');
+
+	// A spin that pays nothing.
+	all.push(spin(1, 'Ann', [0, 1, 2], 0));
+	await feed(raw('r1', 'open', all));
+	s = await state(page, 'SSNSlots');
+	assert.equal(s.mode, 'spin'); assert.equal(s.n, 1); assert.equal(s.speed, 1);
+	await until('s.mode === "lose"');
+	s = await state(page, 'SSNSlots');
+	assert.deepEqual(s.reels, [0, 1, 2]); assert.equal(s.moving, 0); assert.deepEqual(s.recent, []);
+	await until('s.lastPlayed === 1');
+
+	// Three hearts pay 5x: the reels stop on them and the winner joins the list.
+	all.push(spin(2, 'Bob', [3, 3, 3], 5, 20));
+	await feed(raw('r1', 'open', all));
+	await until('s.mode === "win" && s.n === 2');
+	s = await state(page, 'SSNSlots');
+	assert.deepEqual(s.reels, [3, 3, 3]); assert.equal(s.mult, 5); assert.deepEqual(s.recent, ['Bob 100']); assert(s.coins > 0, 'a win spills coins');
+	await until('s.lastPlayed === 2');
+
+	// The state repeated plays nothing again.
+	await feed(raw('r1', 'open', all));
+	s = await state(page, 'SSNSlots');
+	assert.equal(s.mode, 'idle'); assert.deepEqual(s.queued, []); assert.equal(s.played, 2);
+
+	// Eight at once: played oldest first, faster while others wait.
+	for (let n = 3; n <= 10; n++) all.push(spin(n, 'Viewer' + n, [n % 6, (n + 1) % 6, (n + 3) % 6], 0));
+	await feed(raw('r1', 'open', all));
+	s = await state(page, 'SSNSlots');
+	assert.equal(s.n, 3); assert.deepEqual(s.queued, [4, 5, 6, 7, 8, 9, 10]); assert(s.speed > 2, 'a full queue is played fast');
+	const order = [];
+	for (let i = 0; i < 400; i++) { s = await state(page, 'SSNSlots'); if (s.n && order[order.length - 1] !== s.n) order.push(s.n); if (s.played >= 10) break; await page.waitForTimeout(60); }
+	assert.deepEqual(order, [3, 4, 5, 6, 7, 8, 9, 10]);
+	assert.deepEqual(s.reels, [10 % 6, 11 % 6, 13 % 6]); assert.deepEqual(s.recent, ['Bob 100']);
+
+	// Spins missed altogether: whatever the state still holds is played, and a cancelled round stops the machine.
+	const jump = []; for (let n = 31; n <= 38; n++) jump.push(spin(n, 'Late' + n, [1, 2, 4], 0));
+	await feed(raw('r1', 'open', jump));
+	s = await state(page, 'SSNSlots');
+	assert.equal(s.n, 31); assert.deepEqual(s.queued, [32, 33, 34, 35, 36, 37, 38]);
+	await feed(raw('r1', 'cancelled', []));
+	s = await state(page, 'SSNSlots');
+	assert.equal(s.mode, 'idle'); assert.deepEqual(s.queued, []); assert.deepEqual(s.recent, []); assert.equal(s.moving, 0); assert.equal(s.closed, true);
+	await feed(raw('r2', 'open', []));
+	s = await state(page, 'SSNSlots');
+	assert.equal(s.round, 'r2'); assert.equal(s.closed, false); assert.equal(s.mode, 'idle');
+	await feed(raw('r2', 'locked', []));
+	assert.equal((await curtain()).slice(0, 4), 'true', 'a machine that is switched off goes dark');
+	assert.equal((await state(page, 'SSNSlots')).closed, true);
+	assert.deepEqual(page.problems, []);
+	await page.close();
+
+	// Opened when spins have already happened: winners listed, the last result on the reels, nothing replayed.
+	const late = await open('slots', '', { width: 1080, height: 1920 });
+	await late.evaluate(r => SSNPoints.feed(r), raw('r5', 'open', [spin(1, 'Ann', [0, 1, 2], 0), spin(2, 'Bob', [1, 1, 1], 25, 4), spin(3, 'Cy', [5, 5, 5], 2, 50)]));
+	s = await state(late, 'SSNSlots');
+	assert.equal(s.mode, 'idle'); assert.equal(s.played, 0); assert.deepEqual(s.queued, []); assert.deepEqual(s.recent, ['Cy 100', 'Bob 100']); assert.deepEqual(s.reels, [5, 5, 5]);
+	assert.deepEqual(late.problems, []);
+	await late.close();
+});
+
+test('Duel display: lists open challenges, plays each settled duel once in the order they were settled, and gives the coin to the winner', async () => {
+	const page = await open('duel', '', { width: 1920, height: 1080 });
+	const feed = raw => page.evaluate(r => SSNPoints.feed(r), raw);
+	const until = (cond, timeout) => page.waitForFunction(new Function('var s = SSNDuel.state(); return ' + cond), null, { timeout: timeout || 15000, polling: 30 });
+	const who = name => ({ id: 'id:' + name, name, platform: 'kick', img: '' });
+	const pend = (n, from, to, stake) => ({ id: n, from: who(from), to, stake, expiresAt: Date.now() + 60000 });
+	const res = (n, a, b, stake, winner) => ({ n, a: who(a), b: who(b), stake, winner });
+	const raw = (round, status, pending, results) => ({ giveawayId: 'duel', roundId: round, epoch: round, revision: 1, status, count: 0, config: { kind: 'duel', ticketCost: 1, maxTickets: 500 }, game: { pending, results } });
+	const curtain = () => page.evaluate(() => [SSNPoints.resting(), SSNPoints.hidden(), document.documentElement.style.opacity].join());
+	assert.equal((await state(page, 'SSNDuel')).mode, 'idle');
+	assert.equal(await curtain(), 'true,true,0', 'nothing shows before the arena is opened');
+	await feed(raw('r1', 'open', [], []));
+	assert.equal(await curtain(), 'false,false,1');
+
+	// Two challenges wait: the oldest takes the arena.
+	await feed(raw('r1', 'open', [pend(2, 'Bob', 'Cy', 20), pend(1, 'Ann', '', 50)], []));
+	let s = await state(page, 'SSNDuel');
+	assert.equal(s.mode, 'waiting'); assert.equal(s.cards, 2); assert.deepEqual(s.pending, [1, 2]); assert.equal(s.featured, 'Ann');
+
+	// Cy accepts Bob's and wins the toss.
+	await feed(raw('r1', 'open', [pend(1, 'Ann', '', 50)], [res(2, 'Bob', 'Cy', 20, 'b')]));
+	s = await state(page, 'SSNDuel');
+	assert.equal(s.mode, 'enter'); assert.equal(s.n, 2); assert.equal(s.winner, '', 'no winner is shown before the coin lands');
+	await until('s.mode === "toss"');
+	assert.equal((await state(page, 'SSNDuel')).winner, '');
+	await until('s.mode === "won"');
+	s = await state(page, 'SSNDuel');
+	assert.equal(s.winner, 'Cy'); assert.deepEqual(s.recent, ['Cy 20']);
+	await until('s.played === 1');
+	s = await state(page, 'SSNDuel');
+	assert.equal(s.mode, 'waiting'); assert.equal(s.lastPlayed, 2); assert.equal(s.featured, 'Ann');
+
+	// Numbers do not follow the order duels are settled in: 5 was settled before 1, so 5 is shown first. 2 is not shown again.
+	const results = [res(1, 'Ann', 'Dee', 50, 'a'), res(5, 'Eve', 'Fay', 10, 'b'), res(2, 'Bob', 'Cy', 20, 'b')];
+	await feed(raw('r1', 'open', [], results));
+	s = await state(page, 'SSNDuel');
+	assert.equal(s.n, 5); assert.deepEqual(s.queued, [1]); assert(s.speed > 1, 'a duel is played faster while another waits');
+	const order = [];
+	for (let i = 0; i < 400; i++) { s = await state(page, 'SSNDuel'); if (s.n && order[order.length - 1] !== s.n) order.push(s.n); if (s.played >= 3) break; await page.waitForTimeout(60); }
+	assert.deepEqual(order, [5, 1]);
+	assert.deepEqual(s.recent, ['Ann 50', 'Fay 10', 'Cy 20']);
+	await feed(raw('r1', 'open', [], results));
+	s = await state(page, 'SSNDuel');
+	assert.equal(s.mode, 'idle'); assert.deepEqual(s.queued, []); assert.equal(s.played, 3);
+
+	// A full board, a resize, a locked arena, then a cancelled one.
+	const twenty = []; for (let n = 11; n <= 30; n++) twenty.push(pend(n, 'Viewer' + n, n % 2 ? 'Rival' + n : '', n));
+	await feed(raw('r1', 'open', twenty, results));
+	s = await state(page, 'SSNDuel');
+	assert.equal(s.cards, 20); assert.equal(s.featured, 'Viewer11');
+	await page.setViewportSize({ width: 1080, height: 1920 });
+	assert.equal((await state(page, 'SSNDuel')).cards, 20);
+	await feed(raw('r1', 'locked', twenty, results));
+	assert.equal((await state(page, 'SSNDuel')).closed, true);
+	assert.equal((await curtain()).slice(0, 4), 'true', 'an arena that is switched off goes dark');
+	await feed(raw('r1', 'cancelled', [], []));
+	s = await state(page, 'SSNDuel');
+	assert.equal(s.mode, 'idle'); assert.equal(s.cards, 0); assert.deepEqual(s.recent, []);
+	await feed(raw('r2', 'open', [], [res(1, 'Gus', 'Hal', 5, 'a')]));
+	s = await state(page, 'SSNDuel');
+	assert.equal(s.round, 'r2'); assert.equal(s.n, 1, 'a new round plays its own duel number 1');
+	assert.deepEqual(page.problems, []);
+	await page.close();
+
+	// Opened when duels have already been settled: winners listed, nothing replayed.
+	const late = await open('duel', '', { width: 1080, height: 1920 });
+	await late.evaluate(r => SSNPoints.feed(r), raw('r5', 'open', [pend(4, 'Ann', 'Bob', 30)], results));
+	s = await state(late, 'SSNDuel');
+	assert.equal(s.mode, 'waiting'); assert.equal(s.played, 0); assert.deepEqual(s.queued, []); assert.deepEqual(s.recent, ['Ann 50', 'Fay 10', 'Cy 20']);
+	assert.deepEqual(late.problems, []);
+	await late.close();
 });

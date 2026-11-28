@@ -796,7 +796,7 @@ body.extension-enabled {
     --body-background-color: var(--body-background-enabled);
     background-color: var(--body-background-enabled);
 }
-body.beginner-mode .beginner-advanced:not(.popup-panel-selected) {
+body.beginner-mode .beginner-advanced:not(.popup-panel-selected):not(.popup-enabled-filter-match) {
     display: none !important;
 }
 
@@ -818,8 +818,8 @@ body.beginner-mode .beginner-section-note {
 	line-height: 1.35;
 }
 
-body.beginner-mode .beginner-advanced-option,
-body.beginner-mode .beginner-static-advanced-option {
+body.beginner-mode .beginner-advanced-option:not(.popup-enabled-filter-match),
+body.beginner-mode .beginner-static-advanced-option:not(.popup-enabled-filter-match) {
 	display: none !important;
 }
 
@@ -2623,10 +2623,10 @@ details.wrapper[open] > .collapsible-text {
             <!-- Each tab lists the data-panel-section IDs it shows; unlisted sections fall back to the last tab. -->
             <div id="popupTabs" role="tablist" aria-label="Feature categories">
                 <button type="button" role="tab" id="popup-tab-chat" class="popup-tab showalways" data-popup-tab-sections="dock chatoverlaytemplate overlay captions"><span class="popup-tab-icon" aria-hidden="true">💬</span><span data-translate="popup-tab-chat">Chat</span></button>
-                <button type="button" role="tab" id="popup-tab-alerts" class="popup-tab showalways" data-popup-tab-sections="multialerts eventsdashboard hypemeter reactions emoteswall ticker credits meta"><span class="popup-tab-icon" aria-hidden="true">🚨</span><span data-translate="popup-tab-alerts">Alerts</span></button>
-                <button type="button" role="tab" id="popup-tab-interactive" class="popup-tab showalways" data-popup-tab-sections="poll giveaway waitlist games wordcloud map leaderboard scoreboard custom-gif-commands timer spotify"><span class="popup-tab-icon" aria-hidden="true">🎮</span><span data-translate="popup-tab-interactive">Interactive</span></button>
+                <button type="button" role="tab" id="popup-tab-alerts" class="popup-tab showalways" data-popup-tab-sections="multialerts flowactions eventsdashboard hypemeter reactions emoteswall ticker credits meta"><span class="popup-tab-icon" aria-hidden="true">🚨</span><span data-translate="popup-tab-alerts">Alerts</span></button>
+                <button type="button" role="tab" id="popup-tab-interactive" class="popup-tab showalways" data-popup-tab-sections="poll giveaway waitlist games wordcloud map leaderboard scoreboard chatcmds custom-gif-commands timer spotify"><span class="popup-tab-icon" aria-hidden="true">🎮</span><span data-translate="popup-tab-interactive">Interactive</span></button>
                 <button type="button" role="tab" id="popup-tab-money" class="popup-tab showalways" data-popup-tab-sections="tipjar monetization"><span class="popup-tab-icon" aria-hidden="true">💰</span><span data-translate="popup-tab-money">Money</span></button>
-                <button type="button" role="tab" id="popup-tab-bots" class="popup-tab showalways" data-popup-tab-sections="ai flowactions"><span class="popup-tab-icon" aria-hidden="true">🤖</span><span data-translate="popup-tab-bots">Bots &amp; AI</span></button>
+                <button type="button" role="tab" id="popup-tab-bots" class="popup-tab showalways" data-popup-tab-sections="ai flowactions chatcmds"><span class="popup-tab-icon" aria-hidden="true">🤖</span><span data-translate="popup-tab-bots">Bots &amp; AI</span></button>
                 <button type="button" role="tab" id="popup-tab-settings" class="popup-tab showalways" data-popup-tab-sections="global"><span class="popup-tab-icon" aria-hidden="true">🧰</span><span data-translate="popup-tab-settings">Settings</span></button>
             </div>
         </div>
@@ -2814,6 +2814,14 @@ details.wrapper[open] > .collapsible-text {
                                         <input type="range" id="dock-chroma-range" min="0" max="100" step="1" value="40" style="width: 80px;" data-numbersetting="chromaalpha" data-range-display="dock-chroma-display" data-range-suffix="%" />
                                         <span class="range-value" id="dock-chroma-display">40%</span>
                                     </span>
+                                </div>
+                                <div title="Use pure black for OLED displays or pick another color." data-keywords="solid page background color colour pure black OLED chroma">
+                                    <label class="switch">
+                                        <input type="checkbox" id="dock-background-color-toggle" data-param1="chromacolor" />
+                                        <span class="slider round"></span>
+                                    </label>
+                                    <label id="dock-background-color-label" for="dock-background-color-toggle">🎨 Solid background color</label>
+                                    <input type="color" id="dock-background-color" class="colorPicker" value="#000000" data-textparam1="chromacolor" aria-labelledby="dock-background-color-label" />
                                 </div>
                                 <div data-keywords="green screen chroma key studio background virtual production">
                                     <label class="switch">
@@ -5601,6 +5609,7 @@ details.wrapper[open] > .collapsible-text {
 					</label>
 					<select id="overlay-preset-select" data-optionsetting="overlayPreset" style="padding: 5px 10px; border-radius: 4px; background: var(--color-accent-subtle); color: var(--default-text-color); border: 1px solid var(--collapsible-border-color);">
 						<option value="sampleoverlay.html">📄 Sample Overlay - Basic chat overlay</option>
+						<option value="stream-chat.html">💬 Spotlight Chat - Live stats and highlight cards</option>
 						<optgroup label="Illustrated">
 							<option value="themes/compact-clean.html?style=art-cat">🐱 Strawberry Cat — Illustrated</option>
 							<option value="themes/compact-clean.html?style=art-dog">🐶 Good Company — Illustrated</option>
@@ -8699,26 +8708,11 @@ details.wrapper[open] > .collapsible-text {
 
             <div class="wrapper beginner-basic" data-panel-section="global">
                 <div class="collapsible">
-                    <input type="checkbox" class="collapsible-input" id="wrapper-global-mechanics-options" />
-                    <label class="collapsible-label" for="wrapper-global-mechanics-options"><span><span data-translate="mechanics">⚙️ Mechanics</span> - Events &amp; Capture</span></label>
+                    <input type="checkbox" class="collapsible-input" id="wrapper-chat-history-options" />
+                    <label class="collapsible-label" for="wrapper-chat-history-options"><span aria-hidden="true">🗄️</span> <span data-translate="popup-chat-history-storage">Chat history &amp; storage</span></label>
                     <div class="collapsible-text">
                         <div class="options">
                             <div class="options_group">
-                                <div title="Block stream events everywhere, including the Events feed and Event Flow Editor. Leave this off to receive Twitch watch streaks and channel point redemptions.">
-                                    <label class="switch">
-                                        <input type="checkbox" data-setting="hideevents" />
-                                        <span class="slider round"></span>
-                                    </label>
-                                    <span><span class="popup-control-icon" aria-hidden="true">👤</span><span data-translate="hide-stream-events"> Hide stream events (follows, likes, subs) </span></span>
-                                </div>
-                                <div title="Capture Watch Streak notices shared by Twitch viewers in Standard or WebSocket mode. Leave Hide stream events off. This is a saved capture setting; there is no URL parameter.">
-                                    <label class="switch">
-                                        <input type="checkbox" data-setting="showtwitchwatchstreaks" />
-                                        <span class="slider round"></span>
-                                    </label>
-                                    <img class="icon" src="./sources/images/twitch.png" style="display: inline-block;" />
-                                    <span> Show Twitch Watch Streaks</span>
-                                </div>
                                 <div id="databaseSettingsRow">
                                     <label class="switch">
                                         <input type="checkbox" data-setting="disableDB" />
@@ -8760,6 +8754,34 @@ details.wrapper[open] > .collapsible-text {
                                 </div>
                                 <div>
                                     <span style="font-size: 14px;">📼 <a href="./replaymessages.html" class="lightblue" target="_blank">Replay Messages</a> - Replay chat messages from the database as if they were live</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="wrapper beginner-basic" data-panel-section="global">
+                <div class="collapsible">
+                    <input type="checkbox" class="collapsible-input" id="wrapper-global-mechanics-options" />
+                    <label class="collapsible-label" for="wrapper-global-mechanics-options"><span><span data-translate="mechanics">⚙️ Mechanics</span> - <span data-translate="popup-events-and-capture">Events &amp; Capture</span></span></label>
+                    <div class="collapsible-text">
+                        <div class="options">
+                            <div class="options_group">
+                                <div title="Block stream events everywhere, including the Events feed and Event Flow Editor. Leave this off to receive Twitch watch streaks and channel point redemptions.">
+                                    <label class="switch">
+                                        <input type="checkbox" data-setting="hideevents" />
+                                        <span class="slider round"></span>
+                                    </label>
+                                    <span><span class="popup-control-icon" aria-hidden="true">👤</span><span data-translate="hide-stream-events"> Hide stream events (follows, likes, subs) </span></span>
+                                </div>
+                                <div title="Capture Watch Streak notices shared by Twitch viewers in Standard or WebSocket mode. Leave Hide stream events off. This is a saved capture setting; there is no URL parameter.">
+                                    <label class="switch">
+                                        <input type="checkbox" data-setting="showtwitchwatchstreaks" />
+                                        <span class="slider round"></span>
+                                    </label>
+                                    <img class="icon" src="./sources/images/twitch.png" style="display: inline-block;" />
+                                    <span> Show Twitch Watch Streaks</span>
                                 </div>
                                 <div title="Hide matching events from docks and overlays. Enter event names or message text below; reward matches channel point redemptions and watch_streak matches Twitch watch streaks.">
                                     <label class="switch">
@@ -8861,7 +8883,7 @@ details.wrapper[open] > .collapsible-text {
 			<div class="wrapper beginner-basic" data-panel-section="global">
 				<div class="collapsible">
 					<input type="checkbox" class="collapsible-input" id="wrapper-global-message-processing-options" />
-					<label class="collapsible-label" for="wrapper-global-message-processing-options"><span><span data-translate="mechanics">⚙️ Mechanics</span> - Message Processing</span></label>
+					<label class="collapsible-label" for="wrapper-global-message-processing-options"><span><span data-translate="mechanics">⚙️ Mechanics</span> - <span data-translate="popup-message-processing">Message Processing</span></span></label>
 					<div class="collapsible-text">
 						<div class="options">
 							<div class="options_group">
@@ -8959,10 +8981,56 @@ details.wrapper[open] > .collapsible-text {
 			<div class="wrapper beginner-basic" data-panel-section="global">
 				<div class="collapsible">
 					<input type="checkbox" class="collapsible-input" id="wrapper-global-connections-integrations-options" />
-					<label class="collapsible-label" for="wrapper-global-connections-integrations-options"><span><span data-translate="mechanics">⚙️ Mechanics</span> - Connections &amp; Integrations</span></label>
+					<label class="collapsible-label" for="wrapper-global-connections-integrations-options"><span><span data-translate="mechanics">⚙️ Mechanics</span> - <span data-translate="popup-connections-and-integrations">Connections &amp; Integrations</span></span></label>
 					<div class="collapsible-text">
 						<div class="options">
 							<div class="options_group">
+								 <div data-keywords="websockets web sockets" title="Required for inbound Ko-Fi and other webhook alerts. Also allows external apps (Python, Node, StreamDeck, etc.) to control SSN via HTTP/WebSocket API.">
+                                    <label class="switch">
+                                        <input type="checkbox" data-setting="socketserver" />
+                                        <span class="slider round"></span>
+                                    </label>
+                                    <span><span class="popup-control-icon" aria-hidden="true">⚙️</span><span data-translate="enable"> Enable </span></span>
+									<a target="_blank" class="options-link rounded_area" id="remote_control_url" href="https://socialstream.ninja/sampleapi.html">
+										<span data-translate="remote-httpwss-api-control-extension">remote API control of extension</span>
+									</a>
+									<span> (required for inbound donation webhooks)</span>
+									<small style="display:block; margin:6px 0 8px 44px;">
+										<a target="_blank" rel="noopener" id="obs_control_dock_url" href="https://socialstream.ninja/obs-control-dock.html">Open OBS control dock</a>
+										&middot; <a target="_blank" rel="noopener" href="https://socialstream.ninja/beta/docs/obs-control-dock-guide.html">setup guide</a>
+									</small>
+								</div>
+                                <div data-keywords="websockets web sockets" title="Connects the Dock/Featured pages to the API server for remote control. Needed if you want to send commands (clear, feature, nextInQueue, etc.) directly to the Dock via HTTP/WebSocket.">
+                                    <label class="switch">
+                                        <input type="checkbox" id="server" data-both="server" />
+                                        <span class="slider round"></span>
+                                    </label>
+                                    <span><span class="popup-control-icon" aria-hidden="true">🔌</span><span data-translate="send-featured-chat-via-server-instead-of-p2p">Enable Dock to use and publish via API server</span> <code dir="ltr">&amp;server</code></span>
+                                </div>
+                                <div data-keywords="websockets web sockets" title="IMPORTANT: Enable this to receive chat messages via WebSocket API! Routes chat from Twitch/YouTube/etc. through the API server (channel 4) so external apps can listen. Required for Python/Node chat listeners.">
+                                    <label class="switch">
+                                        <input type="checkbox" id="server2" data-both="server2" />
+                                        <span class="slider round"></span>
+                                    </label>
+                                    <span class="popup-control-icon" aria-hidden="true">📡</span><span data-translate="send-messages-to-dock-via-server-instead-of-p2p">Send chat messages to API server (for external listeners)</span> <code dir="ltr">&amp;server2</code>
+                                </div>
+                                <div title="Temporary experimental option: when API chat forwarding is enabled, also keep sending those messages through normal dock/overlay connections. This may duplicate messages on older or mixed server/P2P links.">
+                                    <label class="switch">
+                                        <input type="checkbox" data-setting="server2additivedelivery" />
+                                        <span class="slider round"></span>
+                                    </label>
+                                    <span><span class="popup-control-icon" aria-hidden="true">🔌</span>Experimental/temporary: also send API-routed chat to normal dock/overlay connections</span>
+                                </div>
+                                <div data-keywords="websockets web sockets" title="Allows the Dock page to send commands back to the extension via the API server instead of P2P. Useful if P2P connections are blocked or unreliable.">
+                                    <label class="switch" >
+                                        <input type="checkbox" id="server3" data-both="server3" />
+                                        <span class="slider round"></span>
+                                    </label>
+                                    <span><span class="popup-control-icon" aria-hidden="true">🔌</span><span data-translate="dock-sends-its-commands-to-extension-via-server">Dock sends its commands to Extension via server</span> <code dir="ltr">&amp;server3</code></span>
+                                </div>
+								<small style="display:block; opacity:0.78; margin:6px 0 10px;">
+									Changing the three Dock/API transport toggles updates generated links only. Reopen active links and replace saved OBS Browser Source URLs after changing them.
+								</small>
 								<div>
 									<h3><span class="popup-control-icon" aria-hidden="true">🖨️</span>Printer Control</h3>
 									<div class="textInputContainer" style="display: inline-grid; width: 250px;">
@@ -9004,52 +9072,6 @@ details.wrapper[open] > .collapsible-text {
                                     </label>
                                     <span data-translate="disable-host-chat">🚫🗨️ Disable the host chat and block functions </span>
                                 </div>
-								 <div title="Required for inbound Ko-Fi and other webhook alerts. Also allows external apps (Python, Node, StreamDeck, etc.) to control SSN via HTTP/WebSocket API.">
-                                    <label class="switch">
-                                        <input type="checkbox" data-setting="socketserver" />
-                                        <span class="slider round"></span>
-                                    </label>
-                                    <span><span class="popup-control-icon" aria-hidden="true">⚙️</span><span data-translate="enable"> Enable </span></span>
-									<a target="_blank" class="options-link rounded_area" id="remote_control_url" href="https://socialstream.ninja/sampleapi.html">
-										<span data-translate="remote-httpwss-api-control-extension">remote API control of extension</span>
-									</a>
-									<span> (required for inbound donation webhooks)</span>
-									<small style="display:block; margin:6px 0 8px 44px;">
-										<a target="_blank" rel="noopener" id="obs_control_dock_url" href="https://socialstream.ninja/obs-control-dock.html">Open OBS control dock</a>
-										&middot; <a target="_blank" rel="noopener" href="https://socialstream.ninja/beta/docs/obs-control-dock-guide.html">setup guide</a>
-									</small>
-								</div>
-                                <div title="Connects the Dock/Featured pages to the API server for remote control. Needed if you want to send commands (clear, feature, nextInQueue, etc.) directly to the Dock via HTTP/WebSocket.">
-                                    <label class="switch">
-                                        <input type="checkbox" id="server" data-both="server" />
-                                        <span class="slider round"></span>
-                                    </label>
-                                    <span><span class="popup-control-icon" aria-hidden="true">🔌</span><span data-translate="send-featured-chat-via-server-instead-of-p2p">Enable Dock to use and publish via API server</span></span>
-                                </div>
-                                <div  title="IMPORTANT: Enable this to receive chat messages via WebSocket API! Routes chat from Twitch/YouTube/etc. through the API server (channel 4) so external apps can listen. Required for Python/Node chat listeners.">
-                                    <label class="switch">
-                                        <input type="checkbox" id="server2" data-both="server2" />
-                                        <span class="slider round"></span>
-                                    </label>
-                                    <span data-translate="send-messages-to-dock-via-server-instead-of-p2p">📡 Send chat messages to API server (for external listeners)</span>
-                                </div>
-                                <div title="Temporary experimental option: when API chat forwarding is enabled, also keep sending those messages through normal dock/overlay connections. This may duplicate messages on older or mixed server/P2P links.">
-                                    <label class="switch">
-                                        <input type="checkbox" data-setting="server2additivedelivery" />
-                                        <span class="slider round"></span>
-                                    </label>
-                                    <span><span class="popup-control-icon" aria-hidden="true">🔌</span>Experimental/temporary: also send API-routed chat to normal dock/overlay connections</span>
-                                </div>
-                                <div title="Allows the Dock page to send commands back to the extension via the API server instead of P2P. Useful if P2P connections are blocked or unreliable.">
-                                    <label class="switch" >
-                                        <input type="checkbox" id="server3" data-both="server3" />
-                                        <span class="slider round"></span>
-                                    </label>
-                                    <span><span class="popup-control-icon" aria-hidden="true">🔌</span><span data-translate="dock-sends-its-commands-to-extension-via-server">Dock sends its commands to Extension via server</span></span>
-                                </div>
-								<small style="display:block; opacity:0.78; margin:6px 0 10px;">
-									Changing the three Dock/API transport toggles updates generated links only. Reopen active links and replace saved OBS Browser Source URLs after changing them.
-								</small>
 								<div title="Only others on the same network/computer as yours can connect to this via p2p">
                                     <label class="switch">
                                         <input type="checkbox" data-setting="lanonly" />
@@ -9308,7 +9330,7 @@ details.wrapper[open] > .collapsible-text {
                                         <label><span class="popup-control-icon" aria-hidden="true">⏱️</span>Per-sticker cooldown (seconds) <input type="number" name="sticker-stickerCooldown" min="5" max="3600" value="20" style="width:65px"></label>
                                         <label><span class="popup-control-icon" aria-hidden="true">⏱️</span>Quiet gap (seconds) <input type="number" name="sticker-gap" min="1" max="60" value="3" style="width:65px"></label>
                                     </div>
-                                    <div class="popup-toggle-row"><label class="switch"><input type="checkbox" name="sticker-replies" id="sticker-replies" checked><span class="slider round"></span></label><label for="sticker-replies"><span class="popup-control-icon" aria-hidden="true">🖼️</span>Reply to sticker commands</label></div></details>
+                                    <div class="popup-toggle-row"><label class="switch"><input type="checkbox" name="sticker-replies" id="sticker-replies" data-enabled-filter-requires="sticker-enabled" checked><span class="slider round"></span></label><label for="sticker-replies"><span class="popup-control-icon" aria-hidden="true">🖼️</span>Reply to sticker commands</label></div></details>
                                     <details id="sticker-custom-form" style="margin-top:12px;">
                                         <summary>🖼️ Custom images &amp; GIFs</summary>
                                         <small>Use a direct HTTPS image or GIF link.</small>
@@ -9358,14 +9380,14 @@ details.wrapper[open] > .collapsible-text {
                                     </label>
                                     <span data-translate="auto-reply-to">👋 Auto-reply to "</span><b><span data-translate="hi">hi</span></b><span data-translate="messages"> messages </span>
                                 </div>
-                                <div>
+                                <div data-keywords="cross chat relay">
                                     <label class="switch">
                                         <input type="checkbox" id="relaydonos" data-setting="relaydonos" />
                                         <span class="slider round"></span>
                                     </label>
                                     <span data-translate="announce-donations-across-all-chats">🙏 Announce donations across all chats </span>
                                 </div>
-                                <div data-keywords="chat relay relay all messages between chats">
+                                <div data-keywords="cross chat relay all messages between chats" title="Relayed messages lose the ! in commands like !sound. To keep it, turn on Forward chat !commands for the platform where your bot listens.">
                                     <label class="switch">
                                         <input type="checkbox" id="relayall" data-setting="relayall" />
                                         <span class="slider round"></span>
@@ -9440,7 +9462,7 @@ details.wrapper[open] > .collapsible-text {
                                     </label>
                                     <span data-translate="hostFirstSimilarOnly">🥷 Hide duplicate messages from 'hosts'</span>
                                 </div>
-								<div>
+								<div data-keywords="sound alerts Firebot Mix It Up MixItUp" title="Send commands like !sound from other chats to Twitch with the ! intact. Works with Relay all messages turned off.">
                                     <label class="switch">
                                         <input type="checkbox" id="forwardcommands2twitch" data-setting="forwardcommands2twitch" />
                                         <span class="slider round"></span>
@@ -15124,10 +15146,20 @@ details.wrapper[open] > .collapsible-text {
                             <div class="options_group giveaway">
                                 <div class="textInputContainer"><input id="giveaway-id" class="textInput" type="text" placeholder="default" maxlength="64" data-textparam14="giveaway" /><label for="giveaway-id">Giveaway ID</label></div>
                                 <h3><span class="popup-control-icon" aria-hidden="true">&#9881;</span>Entry setup</h3>
-                                <div class="textInputContainer"><select id="giveaway-kind" class="textInput" data-optionsetting="giveawayKind"><option value="giveaway">Giveaway</option><option value="trivia">Trivia</option><option value="coin">Coin Flip Pot</option><option value="number">Number Hunt (host-controlled)</option></select><label for="giveaway-kind">Round type</label></div>
+                                <div class="textInputContainer"><select id="giveaway-kind" class="textInput" data-optionsetting="giveawayKind"><option value="giveaway">Giveaway</option><option value="trivia">Trivia</option><option value="coin">Coin Flip Pot</option><option value="number">Number Hunt (host-controlled)</option><option value="predict">Prediction (points bet)</option><option value="derby">Derby (points bet)</option><option value="jackpot">Jackpot (points bet)</option><option value="crash">Crash (points bet)</option><option value="slots">Slots (points bet)</option><option value="duel">Duels (points bet)</option></select><label for="giveaway-kind">Round type</label></div>
                                 <div id="giveaway-trivia-options" hidden>
                                     <div class="textInputContainer"><input id="giveaway-question" class="textInput" type="text" maxlength="300" data-textsetting="giveawayQuestion" /><label for="giveaway-question">Question</label></div>
                                     <div class="textInputContainer" title="Matches the whole answer, ignoring capitalization and extra spaces. Only correct answers earn an entry."><input id="giveaway-answer" class="textInput" type="text" maxlength="160" data-textsetting="giveawayAnswer" /><label for="giveaway-answer">Correct answer</label></div>
+                                </div>
+                                <div id="giveaway-game-options" hidden>
+                                    <p id="giveaway-game-help"></p>
+                                    <div class="textInputContainer" data-giveaway-for="predict"><input id="giveaway-prediction" class="textInput" type="text" maxlength="160" data-textsetting="giveawayPrediction" /><label for="giveaway-prediction">Question</label></div>
+                                    <div class="textInputContainer" data-giveaway-for="predict" title="Two to six answers, up to 40 characters each. Viewers bet on an answer by its number."><input id="giveaway-options" class="textInput" type="text" maxlength="260" placeholder="Yes, No" data-textsetting="giveawayOptions" /><label for="giveaway-options">Answers, separated by commas</label></div>
+                                    <div class="textInputContainer" title="The most points one viewer can put on a round, a spin or a duel."><input id="giveaway-maxbet" class="textInput" type="number" min="1" max="10000" value="100" data-numbersetting="giveawayMaxBet" /><label for="giveaway-maxbet">Biggest bet (points)</label></div>
+                                    <div class="textInputContainer" data-giveaway-for="derby" title="Fewer racers means a winner is backed more often. With a small chat, try 3 or 4."><input id="giveaway-lanes" class="textInput" type="number" min="2" max="8" value="6" data-numbersetting="giveawayLanes" /><label for="giveaway-lanes">Racers (2 to 8)</label></div>
+                                    <div class="textInputContainer" data-giveaway-for="jackpot" title="New points you add to the pot for the winner. 0 means the pot is only what viewers bet."><input id="giveaway-bonus" class="textInput" type="number" min="0" max="1000000" value="0" data-numbersetting="giveawayBonus" /><label for="giveaway-bonus">Bonus points added to the pot</label></div>
+                                    <div class="textInputContainer" data-giveaway-for="crash slots" title="Out of every 100 points bet, how many come back as winnings over time. 100 is an even game; lower slowly drains points from play."><input id="giveaway-rtp" class="textInput" type="number" min="50" max="100" value="95" data-numbersetting="giveawayRtp" /><label for="giveaway-rtp">Paid back to players (%)</label></div>
+                                    <div data-giveaway-for="derby jackpot crash" title="After each result the next round opens by itself. Its countdown starts with the first bet. Needs a betting time."><label class="switch"><input type="checkbox" data-setting="giveawayLoop" aria-label="Start the next round automatically" /><span class="slider round"></span></label><span>Start the next round automatically</span></div>
                                 </div>
                                 <div class="textInputContainer" title="Close entries and draw automatically after this many seconds. 0 means manual. Available for giveaways and trivia."><input id="giveaway-duration" class="textInput" type="number" min="0" max="86400" value="0" data-numbersetting="giveawayDuration" /><label for="giveaway-duration">Auto-draw after (seconds)</label></div>
                                 <div class="textInputContainer">
@@ -16511,6 +16543,124 @@ details.wrapper[open] > .collapsible-text {
                                 </div>
 </div>
 
+                            <div class="overlay-config-section popup-settings-panel" id="spotlight-chat-config" style="display: none;">
+                                <h3>Spotlight Chat</h3>
+                                <button type="button" class="tts-test-button" id="spotlight-preview" data-translate="money-preview">Preview</button>
+                                <div class="textInputContainer">
+                                    <select class="textInput" id="spotlight-look" data-optionparam30="spotlightlook">
+                                        <option value="" data-translate="spotlight-dark">Dark pills</option>
+                                        <option value="glass" data-translate="spotlight-glass">Sea glass</option>
+                                        <option value="paper" data-translate="spotlight-paper">Paper</option>
+                                    </select>
+                                    <label for="spotlight-look" data-translate="theme">Look</label>
+                                </div>
+                                <div class="textInputContainer">
+                                    <select class="textInput" id="spotlight-spotlightstats" data-optionparam30="spotlightstats">
+                                        <option value="" data-translate="spotlight-both">Viewers and likes</option>
+                                        <option value="viewers" data-translate="events-viewers">Viewers</option>
+                                        <option value="likes" data-translate="events-likes">Likes</option>
+                                        <option value="off" data-translate="popup-stream-off">Off</option>
+                                    </select>
+                                    <label for="spotlight-spotlightstats" data-translate="spotlight-stats">Stats strip</label>
+                                </div>
+                                <div class="popup-toggle-row" title="Show the count for each reporting platform in the stats strip.">
+                                    <label class="switch"><input type="checkbox" id="spotlight-platformcounts" data-param30="platformcounts" aria-labelledby="spotlight-platformcounts-label"><span class="slider round"></span></label>
+                                    <label id="spotlight-platformcounts-label" for="spotlight-platformcounts" data-translate="spotlight-platforms">Per-platform viewers</label>
+                                </div>
+                                <div class="textInputContainer">
+                                    <select class="textInput" id="spotlight-jumbo" data-optionparam30="jumbo">
+                                        <option value="" data-translate="captions-large">Large</option>
+                                        <option value="1" data-translate="spotlight-regular">Regular</option>
+                                        <option value="3" data-translate="captions-xl">Extra large</option>
+                                        <option value="4" data-translate="spotlight-huge">Huge</option>
+                                    </select>
+                                    <label for="spotlight-jumbo" data-translate="spotlight-emotes">Emote-only messages</label>
+                                </div>
+                                <details class="popup-subsection"><summary data-translate="popup-tab-chat">Chat</summary>
+                                    <div class="textInputContainer">
+                                        <input class="textInput" id="spotlight-font" type="number" data-textparam30="font" min="8" max="100" placeholder="20">
+                                        <label for="spotlight-font" data-translate="popup-text-size-px">Text size (px)</label>
+                                    </div>
+                                    <div class="textInputContainer">
+                                        <input class="textInput" id="spotlight-limit" type="number" data-textparam30="limit" min="1" max="1000" placeholder="35">
+                                        <label for="spotlight-limit" data-translate="popup-url-message-limit">Message limit</label>
+                                    </div>
+                                    <div class="popup-toggle-row" title="Hide messages flagged as bots.">
+                                        <label class="switch"><input type="checkbox" id="spotlight-hidebots" data-param30="hidebots" aria-labelledby="spotlight-hidebots-label"><span class="slider round"></span></label>
+                                        <label id="spotlight-hidebots-label" for="spotlight-hidebots" data-translate="spotlight-bots">Hide bots</label>
+                                    </div>
+                                    <div class="popup-toggle-row" title="Hide chat commands beginning with !.">
+                                        <label class="switch"><input type="checkbox" id="spotlight-hidecommands" data-param30="hidecommands" aria-labelledby="spotlight-hidecommands-label"><span class="slider round"></span></label>
+                                        <label id="spotlight-hidecommands-label" for="spotlight-hidecommands" data-translate="spotlight-commands">Hide commands</label>
+                                    </div>
+                                    <div class="popup-toggle-row" title="Show only paid chat and tip messages.">
+                                        <label class="switch"><input type="checkbox" id="spotlight-showonlydonos" data-param30="showonlydonos" aria-labelledby="spotlight-showonlydonos-label"><span class="slider round"></span></label>
+                                        <label id="spotlight-showonlydonos-label" for="spotlight-showonlydonos" data-translate="spotlight-tips">Tips only</label>
+                                    </div>
+                                    <div class="popup-toggle-row" title="Hide chat badges alongside names.">
+                                        <label class="switch"><input type="checkbox" id="spotlight-nobadges" data-param30="nobadges" aria-labelledby="spotlight-nobadges-label"><span class="slider round"></span></label>
+                                        <label id="spotlight-nobadges-label" for="spotlight-nobadges" data-translate="popup-url-hide-badges">Hide badges</label>
+                                    </div>
+                                    <div class="popup-toggle-row" title="Hide the original message above replies.">
+                                        <label class="switch"><input type="checkbox" id="spotlight-stripreplyto" data-param30="stripreplyto" aria-labelledby="spotlight-stripreplyto-label"><span class="slider round"></span></label>
+                                        <label id="spotlight-stripreplyto-label" for="spotlight-stripreplyto" data-translate="spotlight-quotes">Hide reply quotes</label>
+                                    </div>
+                                    <div class="popup-toggle-row" title="Replace removed messages with a Message deleted banner.">
+                                        <label class="switch"><input type="checkbox" id="spotlight-showdeleted" data-param30="showdeleted" aria-labelledby="spotlight-showdeleted-label"><span class="slider round"></span></label>
+                                        <label id="spotlight-showdeleted-label" for="spotlight-showdeleted" data-translate="spotlight-deleted">Show deletions</label>
+                                    </div>
+                                    <div class="popup-toggle-row" title="Hide follow notices in chat.">
+                                        <label class="switch"><input type="checkbox" id="spotlight-hidefollows" data-param30="hidefollows" aria-labelledby="spotlight-hidefollows-label"><span class="slider round"></span></label>
+                                        <label id="spotlight-hidefollows-label" for="spotlight-hidefollows" data-translate="spotlight-follows">Hide follows</label>
+                                    </div>
+                                    <div class="popup-toggle-row" title="Hide the raid notice in chat.">
+                                        <label class="switch"><input type="checkbox" id="spotlight-hideraids" data-param30="hideraids" aria-labelledby="spotlight-hideraids-label"><span class="slider round"></span></label>
+                                        <label id="spotlight-hideraids-label" for="spotlight-hideraids" data-translate="spotlight-raids">Hide raid pills</label>
+                                    </div>
+                                </details>
+                                <details class="popup-subsection"><summary data-translate="spotlight-cards">Highlight cards</summary>
+                                    <div class="popup-toggle-row" title="The list tracks tips received by this browser source. Refresh keeps the list. Reset Leaderboard clears it.">
+                                        <label class="switch"><input type="checkbox" id="spotlight-notopdonors" data-param30="notopdonors" aria-labelledby="spotlight-notopdonors-label"><span class="slider round"></span></label>
+                                        <label id="spotlight-notopdonors-label" for="spotlight-notopdonors" data-translate="spotlight-rankings">Hide donor rankings</label>
+                                    </div>
+                                    <div class="popup-toggle-row" title="Keep chat visible when another streamer raids.">
+                                        <label class="switch"><input type="checkbox" id="spotlight-noraidcards" data-param30="noraidcards" aria-labelledby="spotlight-noraidcards-label"><span class="slider round"></span></label>
+                                        <label id="spotlight-noraidcards-label" for="spotlight-noraidcards" data-translate="spotlight-raid-cards">Hide raid cards</label>
+                                    </div>
+                                    <div class="textInputContainer">
+                                        <input class="textInput" id="spotlight-bigtip" type="number" data-textparam30="bigtip" min="0" max="1000000" step="0.01" placeholder="0 (off)">
+                                        <label for="spotlight-bigtip" data-translate="spotlight-threshold">Big tip threshold (USD)</label>
+                                    </div>
+                                    <div class="textInputContainer">
+                                        <input class="textInput" id="spotlight-cardseconds" type="number" data-textparam30="cardseconds" min="1" max="30" placeholder="4">
+                                        <label for="spotlight-cardseconds" data-translate="spotlight-seconds">Card duration (seconds)</label>
+                                    </div>
+                                </details>
+                                <details class="popup-subsection"><summary data-translate="text-to-speech">Text-to-speech</summary>
+                                    <div class="textInputContainer">
+                                        <select class="textInput" id="spotlight-spotlightspeech" data-optionparam30="spotlightspeech">
+                                            <option value="" data-translate="popup-stream-off">Off</option>
+                                            <option value="tips" data-translate="spotlight-tips">Tips only</option>
+                                            <option value="chat" data-translate="spotlight-chat-tips">Chat and tips</option>
+                                        </select>
+                                        <label for="spotlight-spotlightspeech" data-translate="spotlight-speech">Read aloud</label>
+                                    </div>
+                                    <div class="textInputContainer">
+                                        <select class="textInput" id="spotlight-voice" data-optionparam30="lang" data-del30="lang,voice">
+                                            <option value="" data-translate="spotlight-default">System default</option>
+                                        </select>
+                                        <label for="spotlight-voice" data-translate="spotlight-voice">System voice</label>
+                                    </div>
+                                    <div class="textInputContainer">
+                                        <input class="textInput" id="spotlight-volume" type="number" data-textparam30="volume" min="0" max="1" step="0.05" placeholder="1">
+                                        <label for="spotlight-volume" data-translate="spotlight-volume">Volume (0 to 1)</label>
+                                    </div>
+                                    <div class="textInputContainer">
+                                        <input class="textInput" id="spotlight-ttsquick" type="number" data-textparam30="ttsquick" min="1" step="1" placeholder="Unlimited">
+                                        <label for="spotlight-ttsquick" data-translate="spotlight-length">Character limit</label>
+                                    </div>
+                                </details>
+                            </div>
 <div class="overlay-config-section" id="compact-overlay-config" style="display: none;">
 								<h3>💬 <span data-translate="compact-overlay-options">Compact Chat Options</span></h3>
                                 <div data-keywords="ultra extra compact rows">
@@ -16918,7 +17068,7 @@ details.wrapper[open] > .collapsible-text {
 </details>
 <label><span class="popup-control-icon" aria-hidden="true">🛍️</span><span data-translate="commerce-selection">Product selection</span><select id="money-commerce-display"><option value="cycle" data-translate="commerce-cycle">Rotate products</option><option value="first" data-translate="commerce-first">Pin the first product</option></select></label>
 <label><span class="popup-control-icon" aria-hidden="true">⏱️</span><span data-translate="commerce-seconds">Seconds per product</span><input id="money-commerce-seconds" type="number" min="15" max="300" value="30"></label>
-<div class="popup-toggle-row"><label class="switch"><input type="checkbox" id="money-commerce-qr" checked aria-labelledby="money-commerce-qr-label"><span class="slider round"></span></label><span id="money-commerce-qr-label"><span class="popup-control-icon" aria-hidden="true">📱</span><span data-translate="commerce-qr">Show QR code</span></span></div>
+<div class="popup-toggle-row"><label class="switch"><input type="checkbox" id="money-commerce-qr" data-enabled-filter-requires="money-commerce-enabled" checked aria-labelledby="money-commerce-qr-label"><span class="slider round"></span></label><span id="money-commerce-qr-label"><span class="popup-control-icon" aria-hidden="true">📱</span><span data-translate="commerce-qr">Show QR code</span></span></div>
 <label><span class="popup-control-icon" aria-hidden="true">📐</span><span data-translate="commerce-corner">Overlay corner</span><select id="money-commerce-position"><option value="br" data-translate="commerce-br">Bottom right</option><option value="tl" data-translate="commerce-tl">Top left</option></select></label>
 </details></div></div></div>
 </details>
@@ -16957,8 +17107,8 @@ details.wrapper[open] > .collapsible-text {
 <section class="money-platform"><div class="popup-toggle-row"><label class="switch"><input id="money-wishlist-enabled" type="checkbox" aria-labelledby="money-wishlist-title"><span class="slider round"></span></label><label id="money-wishlist-title" for="money-wishlist-enabled">🎁 <span data-translate="money-amazon-wishlist-rank-up">Amazon Wishlist Rank-Up</span></label></div><details id="money-wishlist-panel"><summary><span data-translate="shopify-setup">⚙️ Setup</span></summary><label><span class="popup-control-icon" aria-hidden="true">🔗</span><span data-translate="money-public-wishlist-url">Public wishlist URL</span><input id="money-wishlist-url" type="url" placeholder="https://www.amazon.com/hz/wishlist/ls/..."></label><button id="money-load" type="button"><span class="popup-control-icon" aria-hidden="true">🛍️</span><span data-translate="money-load-wishlist">Load wishlist</span></button>
 <p id="money-current"></p><div id="money-items"></div><label><span class="popup-control-icon" aria-hidden="true">👤</span><span data-translate="money-buyer-name-if-known">Buyer name, if known</span><input id="money-buyer" type="text" maxlength="60" placeholder="Optional"></label><div class="money-actions"><button id="money-complete" type="button" disabled><span class="popup-control-icon" aria-hidden="true">✅</span><span data-translate="money-confirm-current-item-bought">Confirm current item bought</span></button><button id="money-undo" type="button" disabled><span class="popup-control-icon" aria-hidden="true">↩️</span><span data-translate="money-undo-last-confirmation">Undo last confirmation</span></button></div>
 <details><summary>＋ <span data-translate="money-add-an-item-manually">Add an item manually</span></summary><label><span class="popup-control-icon" aria-hidden="true">👤</span><span data-translate="money-item-name">Item name</span><input id="money-item-name" type="text" maxlength="180"></label><label><span class="popup-control-icon" aria-hidden="true">💵</span><span data-translate="money-price">Price</span> <input id="money-item-price" type="number" min="0.01" step="0.01"> <select id="money-item-currency" aria-label="Currency"><option>USD</option><option>CAD</option><option>GBP</option><option>EUR</option><option>AUD</option><option>JPY</option><option>INR</option></select></label><label><span class="popup-control-icon" aria-hidden="true">🔗</span><span data-translate="money-wishlist-item-link-optional">Wishlist item link (optional)</span><input id="money-item-url" type="url"></label><label><span class="popup-control-icon" aria-hidden="true">🔗</span><span data-translate="commerce-image">Image URL (optional)</span><input id="money-item-image" type="url"></label><button id="money-add" type="button"><span class="popup-control-icon" aria-hidden="true">➕</span><span data-translate="money-add-item">Add item</span></button></details>
-<details class="popup-subsection"><summary>🎨 <span data-translate="money-overlay-announcements">Overlay &amp; announcements</span></summary><div class="popup-toggle-row"><label class="switch"><input type="checkbox" id="money-wishlist-qr" checked aria-labelledby="money-wishlist-qr-label"><span class="slider round"></span></label><span id="money-wishlist-qr-label"><span class="popup-control-icon" aria-hidden="true">📱</span><span data-translate="commerce-qr">Show QR code</span></span></div><label><span class="popup-control-icon" aria-hidden="true">📐</span><span data-translate="commerce-corner">Overlay corner</span> <select id="money-wishlist-position"><option value="br" data-translate="commerce-br">Bottom right</option><option value="tl" data-translate="commerce-tl">Top left</option></select></label><div class="popup-toggle-row"><label class="switch"><input type="checkbox" id="money-wishlist-announce" aria-labelledby="money-wishlist-announce-label"><span class="slider round"></span></label><span id="money-wishlist-announce-label"><span class="popup-control-icon" aria-hidden="true">📣</span><span data-translate="money-announce-purchases-and-the-next-item-in-chat">Announce purchases and the next item in chat</span></span></div><div class="popup-toggle-row"><label class="switch"><input type="checkbox" id="money-wishlist-interval" aria-labelledby="money-wishlist-interval-label"><span class="slider round"></span></label><span id="money-wishlist-interval-label"><span class="popup-control-icon" aria-hidden="true">🔗</span><span data-translate="money-repeat-the-link-every">Repeat the link every</span> <input id="money-wishlist-minutes" type="number" min="5" max="120" value="15" aria-label="Announcement interval in minutes"> <span data-translate="money-minutes">minutes</span></span></div></details></details></section>
-<section class="money-platform"><div class="popup-toggle-row"><label class="switch"><input id="money-ninja-enabled" type="checkbox" aria-labelledby="money-ninja-title"><span class="slider round"></span></label><label id="money-ninja-title" for="money-ninja-enabled">🥷 <span data-translate="money-ninjabacker-donations">NinjaBacker donations</span></label></div><details id="money-ninja-panel"><summary><span data-translate="shopify-setup">⚙️ Setup</span></summary><p><span data-translate="money-free-tipping-from-the-creators-of-social-stream-ninja-and-vdo-ninja-ninjabacker-takes-0-platform-commission-stripe-processing-fees-apply-connect-your-own-stripe-account-to-receive-tips-directly">Free tipping from the creators of Social Stream Ninja and VDO.Ninja. NinjaBacker takes 0% platform commission; Stripe processing fees apply. Connect your own Stripe account to receive tips directly.</span></p><label><span class="popup-control-icon" aria-hidden="true">👤</span><span data-translate="money-ninjabacker-username">NinjaBacker username</span><input id="money-ninja-username" type="text" maxlength="50" placeholder="Your username"></label><label><span class="popup-control-icon" aria-hidden="true">💵</span><span data-translate="money-private-tip-id-for-alerts">Private Tip ID, for alerts</span><input id="money-ninja-token" type="password" autocomplete="off" maxlength="128" placeholder="From your NinjaBacker dashboard"></label><div class="popup-toggle-row"><label class="switch"><input id="money-ninja-clear-token" type="checkbox" aria-labelledby="money-ninja-clear-token-label"><span class="slider round"></span></label><span id="money-ninja-clear-token-label"><span class="popup-control-icon" aria-hidden="true">🗑️</span><span data-translate="money-clear-saved-tip-id">Clear saved Tip ID</span></span></div><label><span class="popup-control-icon" aria-hidden="true">🔌</span><span data-translate="money-delivery">Delivery</span> <select id="money-ninja-delivery"><option value="live" data-translate="money-live-feed-simple">Live feed (simple)</option><option value="reliable" data-translate="money-reliable-webhook">Reliable webhook</option></select></label><p id="money-ninja-live-help"><span data-translate="money-live-alerts-only-tips-received-while-disconnected-are-not-replayed">Live alerts only: tips received while disconnected are not replayed.</span></p><div id="money-ninja-reliable-panel" hidden><label><span class="popup-control-icon" aria-hidden="true">🔑</span><span data-translate="money-ninjabacker-signing-secret">NinjaBacker signing secret</span><input id="money-ninja-secret" type="password" autocomplete="off" maxlength="256" placeholder="Generate in the NinjaBacker dashboard"></label><p><span data-translate="money-save-setup-then-paste-this-receiver-url-into-ninjabacker-s-webhook-setting-and-send-a-dashboard-test-tip">Save setup, then paste this receiver URL into NinjaBacker's Webhook setting and send a dashboard test tip.</span></p><label><span class="popup-control-icon" aria-hidden="true">🔗</span><span data-translate="shopify-webhook">Receiver URL</span><input id="money-ninja-webhook" type="text" readonly placeholder="Save setup to generate"></label><div class="money-actions"><button type="button" id="money-ninja-copy" disabled><span data-translate="ninja-copy-receiver">Copy receiver URL</span></button></div><small><span data-translate="money-switching-to-live-feed-deletes-queued-tips-remove-the-old-webhook-too">Switching to Live feed deletes queued tips. Remove the old webhook too.</span></small></div><p><a id="money-ninja-guide" href="https://socialstream.ninja/docs/ninjabacker.html" target="_blank" rel="noopener noreferrer"><span data-translate="ninja-setup-guide">Setup guide</span></a> &middot; <a href="https://ninjabacker.com/dashboard" target="_blank" rel="noopener noreferrer"><span data-translate="money-open-ninjabacker-dashboard">Open NinjaBacker dashboard</span></a></p><label>🔗 <span data-translate="money-public-tip-link">Public tip link</span><input id="money-ninja-link" type="text" readonly></label><p id="money-ninja-status" role="status"></p><details class="popup-subsection"><summary>🎨 <span data-translate="money-overlay-announcements">Overlay &amp; announcements</span></summary><div class="popup-toggle-row"><label class="switch"><input type="checkbox" id="money-ninja-qr" aria-labelledby="money-ninja-qr-label"><span class="slider round"></span></label><span id="money-ninja-qr-label"><span class="popup-control-icon" aria-hidden="true">📱</span><span data-translate="commerce-qr">Show QR code</span></span></div><label><span class="popup-control-icon" aria-hidden="true">📐</span><span data-translate="commerce-corner">Overlay corner</span> <select id="money-ninja-position"><option value="br" data-translate="commerce-br">Bottom right</option><option value="tl" data-translate="commerce-tl">Top left</option></select></label><div class="popup-toggle-row"><label class="switch"><input type="checkbox" id="money-ninja-announce" aria-labelledby="money-ninja-announce-label"><span class="slider round"></span></label><span id="money-ninja-announce-label"><span class="popup-control-icon" aria-hidden="true">💵</span><span data-translate="money-announce-the-tip-link-when-enabled">Announce the tip link when enabled</span></span></div><div class="popup-toggle-row"><label class="switch"><input type="checkbox" id="money-ninja-interval" aria-labelledby="money-ninja-interval-label"><span class="slider round"></span></label><span id="money-ninja-interval-label"><span class="popup-control-icon" aria-hidden="true">🔗</span><span data-translate="money-repeat-the-link-every">Repeat the link every</span> <input id="money-ninja-minutes" type="number" min="5" max="120" value="15" aria-label="Announcement interval in minutes"> <span data-translate="money-minutes">minutes</span></span></div></details></details></section>
+<details class="popup-subsection"><summary>🎨 <span data-translate="money-overlay-announcements">Overlay &amp; announcements</span></summary><div class="popup-toggle-row"><label class="switch"><input type="checkbox" id="money-wishlist-qr" data-enabled-filter-requires="money-wishlist-enabled" checked aria-labelledby="money-wishlist-qr-label"><span class="slider round"></span></label><span id="money-wishlist-qr-label"><span class="popup-control-icon" aria-hidden="true">📱</span><span data-translate="commerce-qr">Show QR code</span></span></div><label><span class="popup-control-icon" aria-hidden="true">📐</span><span data-translate="commerce-corner">Overlay corner</span> <select id="money-wishlist-position"><option value="br" data-translate="commerce-br">Bottom right</option><option value="tl" data-translate="commerce-tl">Top left</option></select></label><div class="popup-toggle-row"><label class="switch"><input type="checkbox" id="money-wishlist-announce" aria-labelledby="money-wishlist-announce-label"><span class="slider round"></span></label><span id="money-wishlist-announce-label"><span class="popup-control-icon" aria-hidden="true">📣</span><span data-translate="money-announce-purchases-and-the-next-item-in-chat">Announce purchases and the next item in chat</span></span></div><div class="popup-toggle-row"><label class="switch"><input type="checkbox" id="money-wishlist-interval" aria-labelledby="money-wishlist-interval-label"><span class="slider round"></span></label><span id="money-wishlist-interval-label"><span class="popup-control-icon" aria-hidden="true">🔗</span><span data-translate="money-repeat-the-link-every">Repeat the link every</span> <input id="money-wishlist-minutes" type="number" min="5" max="120" value="15" aria-label="Announcement interval in minutes"> <span data-translate="money-minutes">minutes</span></span></div></details></details></section>
+<section class="money-platform"><div class="popup-toggle-row"><label class="switch"><input id="money-ninja-enabled" type="checkbox" aria-labelledby="money-ninja-title"><span class="slider round"></span></label><label id="money-ninja-title" for="money-ninja-enabled">🥷 <span data-translate="money-ninjabacker-donations">NinjaBacker donations</span></label></div><details id="money-ninja-panel"><summary><span data-translate="shopify-setup">⚙️ Setup</span></summary><p><span data-translate="money-free-tipping-from-the-creators-of-social-stream-ninja-and-vdo-ninja-ninjabacker-takes-0-platform-commission-stripe-processing-fees-apply-connect-your-own-stripe-account-to-receive-tips-directly">Free tipping from the creators of Social Stream Ninja and VDO.Ninja. NinjaBacker takes 0% platform commission; Stripe processing fees apply. Connect your own Stripe account to receive tips directly.</span></p><label><span class="popup-control-icon" aria-hidden="true">👤</span><span data-translate="money-ninjabacker-username">NinjaBacker username</span><input id="money-ninja-username" type="text" maxlength="50" placeholder="Your username"></label><label><span class="popup-control-icon" aria-hidden="true">💵</span><span data-translate="money-private-tip-id-for-alerts">Private Tip ID, for alerts</span><input id="money-ninja-token" type="password" autocomplete="off" maxlength="128" placeholder="From your NinjaBacker dashboard"></label><div class="popup-toggle-row"><label class="switch"><input id="money-ninja-clear-token" type="checkbox" aria-labelledby="money-ninja-clear-token-label"><span class="slider round"></span></label><span id="money-ninja-clear-token-label"><span class="popup-control-icon" aria-hidden="true">🗑️</span><span data-translate="money-clear-saved-tip-id">Clear saved Tip ID</span></span></div><label><span class="popup-control-icon" aria-hidden="true">🔌</span><span data-translate="money-delivery">Delivery</span> <select id="money-ninja-delivery"><option value="live" data-translate="money-live-feed-simple">Live feed (simple)</option><option value="reliable" data-translate="money-reliable-webhook">Reliable webhook</option></select></label><p id="money-ninja-live-help"><span data-translate="money-live-alerts-only-tips-received-while-disconnected-are-not-replayed">Live alerts only: tips received while disconnected are not replayed.</span></p><div id="money-ninja-reliable-panel" hidden><label><span class="popup-control-icon" aria-hidden="true">🔑</span><span data-translate="money-ninjabacker-signing-secret">NinjaBacker signing secret</span><input id="money-ninja-secret" type="password" autocomplete="off" maxlength="256" placeholder="Generate in the NinjaBacker dashboard"></label><p><span data-translate="money-save-setup-then-paste-this-receiver-url-into-ninjabacker-s-webhook-setting-and-send-a-dashboard-test-tip">Save setup, then paste this receiver URL into NinjaBacker's Webhook setting and send a dashboard test tip.</span></p><label><span class="popup-control-icon" aria-hidden="true">🔗</span><span data-translate="shopify-webhook">Receiver URL</span><input id="money-ninja-webhook" type="text" readonly placeholder="Save setup to generate"></label><div class="money-actions"><button type="button" id="money-ninja-copy" disabled><span data-translate="ninja-copy-receiver">Copy receiver URL</span></button></div><small><span data-translate="money-switching-to-live-feed-deletes-queued-tips-remove-the-old-webhook-too">Switching to Live feed deletes queued tips. Remove the old webhook too.</span></small></div><p><a id="money-ninja-guide" href="https://socialstream.ninja/docs/ninjabacker.html" target="_blank" rel="noopener noreferrer"><span data-translate="ninja-setup-guide">Setup guide</span></a> &middot; <a href="https://ninjabacker.com/dashboard" target="_blank" rel="noopener noreferrer"><span data-translate="money-open-ninjabacker-dashboard">Open NinjaBacker dashboard</span></a></p><label>🔗 <span data-translate="money-public-tip-link">Public tip link</span><input id="money-ninja-link" type="text" readonly></label><p id="money-ninja-status" role="status"></p><details class="popup-subsection"><summary>🎨 <span data-translate="money-overlay-announcements">Overlay &amp; announcements</span></summary><div class="popup-toggle-row"><label class="switch"><input type="checkbox" id="money-ninja-qr" data-enabled-filter-requires="money-ninja-enabled" aria-labelledby="money-ninja-qr-label"><span class="slider round"></span></label><span id="money-ninja-qr-label"><span class="popup-control-icon" aria-hidden="true">📱</span><span data-translate="commerce-qr">Show QR code</span></span></div><label><span class="popup-control-icon" aria-hidden="true">📐</span><span data-translate="commerce-corner">Overlay corner</span> <select id="money-ninja-position"><option value="br" data-translate="commerce-br">Bottom right</option><option value="tl" data-translate="commerce-tl">Top left</option></select></label><div class="popup-toggle-row"><label class="switch"><input type="checkbox" id="money-ninja-announce" aria-labelledby="money-ninja-announce-label"><span class="slider round"></span></label><span id="money-ninja-announce-label"><span class="popup-control-icon" aria-hidden="true">💵</span><span data-translate="money-announce-the-tip-link-when-enabled">Announce the tip link when enabled</span></span></div><div class="popup-toggle-row"><label class="switch"><input type="checkbox" id="money-ninja-interval" aria-labelledby="money-ninja-interval-label"><span class="slider round"></span></label><span id="money-ninja-interval-label"><span class="popup-control-icon" aria-hidden="true">🔗</span><span data-translate="money-repeat-the-link-every">Repeat the link every</span> <input id="money-ninja-minutes" type="number" min="5" max="120" value="15" aria-label="Announcement interval in minutes"> <span data-translate="money-minutes">minutes</span></span></div></details></details></section>
 <section class="money-platform"><div class="popup-toggle-row"><label class="switch"><input id="money-ebay-enabled" type="checkbox" aria-labelledby="money-ebay-title"><span class="slider round"></span></label><label id="money-ebay-title" for="money-ebay-enabled">🛍️ <span data-translate="money-ebay-products-sale-alerts">eBay products &amp; sale alerts</span></label></div><details id="money-ebay-panel"><summary><span data-translate="shopify-setup">⚙️ Setup</span></summary>
 
 <label for="money-ebay-environment"><span class="popup-control-icon" aria-hidden="true">🔌</span><span data-translate="money-ebay-environment">eBay environment</span></label><select id="money-ebay-environment"><option value="production" data-translate="money-production-real-purchases">Production (real purchases)</option><option value="sandbox" data-translate="money-sandbox-test-purchases">Sandbox (test purchases)</option></select>
@@ -16970,7 +17120,7 @@ details.wrapper[open] > .collapsible-text {
 <label><span class="popup-control-icon" aria-hidden="true">👁️</span><span data-translate="commerce-dock-show">Show</span> <select id="money-ebay-display"><option value="cycle" data-translate="money-cycle-remaining-products">Cycle remaining products</option><option value="cheapest" data-translate="money-cheapest-remaining-product">Cheapest remaining product</option><option value="first" data-translate="money-first-remaining-product-in-list">First remaining product in list</option></select></label>
 <label id="money-ebay-cycle"><span class="popup-control-icon" aria-hidden="true">⏱️</span><span data-translate="money-change-product-every">Change product every</span> <input id="money-ebay-seconds" type="number" min="10" max="300" value="20"> <span data-translate="money-seconds">seconds</span></label>
 
-<details class="popup-subsection"><summary>🎨 <span data-translate="money-overlay-announcements">Overlay &amp; announcements</span></summary><div class="popup-toggle-row"><label class="switch"><input id="money-ebay-qr" type="checkbox" checked aria-labelledby="money-ebay-qr-label"><span class="slider round"></span></label><span id="money-ebay-qr-label"><span class="popup-control-icon" aria-hidden="true">📱</span><span data-translate="money-show-product-qr-code">Show product QR code</span></span></div>
+<details class="popup-subsection"><summary>🎨 <span data-translate="money-overlay-announcements">Overlay &amp; announcements</span></summary><div class="popup-toggle-row"><label class="switch"><input id="money-ebay-qr" data-enabled-filter-requires="money-ebay-enabled" type="checkbox" checked aria-labelledby="money-ebay-qr-label"><span class="slider round"></span></label><span id="money-ebay-qr-label"><span class="popup-control-icon" aria-hidden="true">📱</span><span data-translate="money-show-product-qr-code">Show product QR code</span></span></div>
 <label><span class="popup-control-icon" aria-hidden="true">📐</span><span data-translate="commerce-corner">Overlay corner</span> <select id="money-ebay-position"><option value="br" data-translate="commerce-br">Bottom right</option><option value="tl" data-translate="commerce-tl">Top left</option></select></label>
 <div class="popup-toggle-row"><label class="switch"><input id="money-ebay-announce" type="checkbox" aria-labelledby="money-ebay-announce-label"><span class="slider round"></span></label><span id="money-ebay-announce-label"><span class="popup-control-icon" aria-hidden="true">📣</span><span data-translate="money-announce-purchases-in-chat">Announce purchases in chat</span></span></div>
 <div class="popup-toggle-row"><label class="switch"><input id="money-ebay-interval" type="checkbox" aria-labelledby="money-ebay-interval-label"><span class="slider round"></span></label><span id="money-ebay-interval-label"><span class="popup-control-icon" aria-hidden="true">🔗</span><span data-translate="money-post-the-featured-product-link-every">Post the featured product link every</span> <input id="money-ebay-minutes" type="number" min="5" max="120" value="15" aria-label="eBay announcement interval in minutes"> <span data-translate="money-minutes">minutes</span></span></div>
@@ -16983,7 +17133,7 @@ details.wrapper[open] > .collapsible-text {
 <p><span data-translate="money-save-then-paste-this-url-into">Save, then paste this URL into</span> <a href="https://help.throne.com/en/articles/15935990-how-do-i-set-up-webhook-integration" target="_blank" rel="noopener noreferrer"><span data-translate="money-throne-s-webhook-integration">Throne's Webhook integration</span></a>.</p>
 <p id="money-throne-status" role="status"></p>
 <div class="money-actions"><span id="money-throne-rank"><span data-translate="money-rank-1">Rank 1</span></span><button id="money-throne-reset" type="button"><span class="popup-control-icon" aria-hidden="true">↺</span><span data-translate="money-reset-rank">Reset rank</span></button></div>
-<details class="popup-subsection"><summary>🎨 <span data-translate="money-overlay-announcements">Overlay &amp; announcements</span></summary><div class="popup-toggle-row"><label class="switch"><input id="money-throne-qr" type="checkbox" checked aria-labelledby="money-throne-qr-label"><span class="slider round"></span></label><span id="money-throne-qr-label"><span class="popup-control-icon" aria-hidden="true">📱</span><span data-translate="money-show-wishlist-qr-code-between-gifts">Show wishlist QR code between gifts</span></span></div>
+<details class="popup-subsection"><summary>🎨 <span data-translate="money-overlay-announcements">Overlay &amp; announcements</span></summary><div class="popup-toggle-row"><label class="switch"><input id="money-throne-qr" data-enabled-filter-requires="money-throne-enabled" type="checkbox" checked aria-labelledby="money-throne-qr-label"><span class="slider round"></span></label><span id="money-throne-qr-label"><span class="popup-control-icon" aria-hidden="true">📱</span><span data-translate="money-show-wishlist-qr-code-between-gifts">Show wishlist QR code between gifts</span></span></div>
 <label><span class="popup-control-icon" aria-hidden="true">📐</span><span data-translate="commerce-corner">Overlay corner</span> <select id="money-throne-position"><option value="br" data-translate="commerce-br">Bottom right</option><option value="tl" data-translate="commerce-tl">Top left</option></select></label>
 <div class="popup-toggle-row"><label class="switch"><input id="money-throne-announce" type="checkbox" aria-labelledby="money-throne-announce-label"><span class="slider round"></span></label><span id="money-throne-announce-label"><span class="popup-control-icon" aria-hidden="true">🏆</span><span data-translate="money-announce-gifts-and-rank-ups-in-chat">Announce gifts and rank-ups in chat</span></span></div>
 <div class="popup-toggle-row"><label class="switch"><input id="money-throne-interval" type="checkbox" aria-labelledby="money-throne-interval-label"><span class="slider round"></span></label><span id="money-throne-interval-label"><span class="popup-control-icon" aria-hidden="true">🔗</span><span data-translate="money-repeat-the-wishlist-link-every">Repeat the wishlist link every</span> <input id="money-throne-minutes" type="number" min="5" max="120" value="15" aria-label="Throne announcement interval in minutes"> <span data-translate="money-minutes">minutes</span></span></div>
@@ -17042,6 +17192,18 @@ details.wrapper[open] > .collapsible-text {
 					</label>
 					<select id="games-preset-select" style="padding: 5px 10px; border-radius: 4px; background: var(--color-accent-subtle); color: var(--default-text-color); border: 1px solid var(--collapsible-border-color);">
 						<option value="">Choose a game...</option>
+						<option value="games/predictions.html">🔮 Predictions - Viewers bet points on your question (run it from Giveaway Options)</option>
+						<option value="games/derby.html">🏁 Derby - Viewers bet points on a race (run it from Giveaway Options)</option>
+						<option value="games/jackpot.html">💰 Jackpot - One player wins the whole pot (run it from Giveaway Options)</option>
+						<option value="games/crash.html">🚀 Crash - Cash out before it crashes (run it from Giveaway Options)</option>
+						<option value="games/slots.html">🎰 Slots - Spin for points (run it from Giveaway Options)</option>
+						<option value="games/duel.html">🆚 Duels - Viewers challenge each other for points (run it from Giveaway Options)</option>
+						<option value="games/snowballfight.html">⛄ Snowball Fight - Two teams, two snow forts, along the bottom of the stream</option>
+						<option value="games/trimthetree.html">🎄 Trim the Tree - Chatters hang baubles on a corner tree</option>
+						<option value="games/fourinarow.html">🔴 Four in a Row - Two teams vote where each piece drops</option>
+						<option value="games/musicalchairs.html">🎶 Musical Chairs - Grab a seat when the music stops</option>
+						<option value="games/redlightgreenlight.html">🚦 Red Light, Green Light - Step on green, freeze on red</option>
+						<option value="games/lastballoon.html">🔠 Last Balloon - Guess the word before the balloons pop</option>
 						<option value="games/marblerace.html">🔮 Marble Race - Chat marbles race a random course</option>
 						<option value="games/streamboss.html">👹 Stream Boss - Chat fights a boss; tips hit hard</option>
 						<option value="games/trivia.html">💡 Trivia - Quiz show with question packs</option>
@@ -17758,6 +17920,20 @@ details.wrapper[open] > .collapsible-text {
                 </div>
             </div>
 
+			<div class="link" data-keywords="chat commands command sound alerts sounds soundboard sound effects forward relay firebot mix it up mixitup streamer.bot nightbot points redeem rewards gif image cooldown" data-panel-section="chatcmds">
+				<h2 class="chatcmds_title">
+					<span class="title-group"><span class="emoji" aria-hidden="true">❗</span><span data-translate="chat-commands-title">Chat Commands</span></span>
+					<button type="button" aria-live="polite" class="copy-link rounded_area" title="Copy link to clipboard" data-copy="true"><span data-translate="copy">Copy link</span></button>
+					<label for="help-chatcmds" class="help-link rounded_area" tabindex="0" role="button" title="Click for detailed help">?</label>
+				</h2>
+				<input type="checkbox" id="help-chatcmds" class="link-help-toggle">
+				<div class="link-help-content">
+					<p class="popup-guide-link"><a href="docs/index.html?file=chat-commands.md" target="_blank" rel="noopener">📖 <span data-translate="chat-commands-guide">Chat Commands guide</span></a></p>
+				</div>
+				<p class="popup-section-description"><span data-translate="chat-commands-intro">Group your chat commands and choose what each one does.</span></p>
+				<div id="chatcmds" data-raw="" class="streaming_chat"><a href="" id="chatcmdslink"></a></div>
+			</div>
+
 			<div class="link" title="Custom GIF Commands" data-panel-section="custom-gif-commands">
                 <h2 class="custom_gif_commands_title">
                     <span class="title-group"><span class="emoji" aria-hidden="true">🖼️</span><span data-translate="custom-gif-commands">Custom GIF Commands </span></span>
@@ -18272,7 +18448,7 @@ details.wrapper[open] > .collapsible-text {
                                     Spotify does not allow removing items from its queue. Managed queue keeps only one request inside Spotify at a time so !revoke can work on pending requests.
                                 </p>
 
-                                <div id="spotifyCommandsList" style="display: flex; flex-direction: column; gap: 10px;">
+                                <div id="spotifyCommandsList" data-enabled-filter-requires="spotifyEnabled" style="display: flex; flex-direction: column; gap: 10px;">
                                     <!-- Info Commands -->
                                     <div class="spotify-command-group">
                                         <h5 style="margin: 0 0 8px 0; color: var(--text-secondary);">📋 Info Commands</h5>
@@ -18501,6 +18677,7 @@ details.wrapper[open] > .collapsible-text {
         <script src="shared/alerts/sound-library.js"></script>
         <link rel="stylesheet" href="popup-ui.css">
         <script src="shared/captions/languages.js"></script>
+        <script src="shared/config/chat-overlay-timing.js"></script>
         <script type="text/javascript" src="popup.js?v=9"></script>
         <script src="js/popup-capture-reminder.js"></script>
         <script src="shared/stickers/catalog.js"></script>

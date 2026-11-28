@@ -15,6 +15,7 @@
     <script type="text/javascript" src="tts.js"></script>
     <script src="shared/alerts/audio-player.js"></script>
     <script src="shared/alerts/local-audio.js"></script>
+    <script src="shared/commands/player.js"></script>
     <style>
 		body, html {
 			margin: 0;
@@ -1395,6 +1396,7 @@
                 return;
             }
             if (!SSNOverlayControl.accept(data, "actions")) return;
+            if (data.ssnControl) commandReplyChannel = data.ssnControl.reply === 1 ? 1 : 3;
 			if (data.actionType) {
 				// Handle direct action object
 				handleAction(data, peer);
@@ -1419,6 +1421,17 @@
             if (window.SSNLocalAudio) window.SSNLocalAudio.cancel();
             localAudioPreparation = Promise.resolve();
             localAudioWaiting = 0;
+        }
+        // Chat Commands: tell the host whether a sound or picture was taken, by the route it arrived on.
+        var commandReplyChannel = 3;
+        function sendCommandReceipt(packet, peer, channel) {
+            if (peer) {
+                if (iframe && iframe.contentWindow && connectedPeers[peer] === 'SocialStream') {
+                    iframe.contentWindow.postMessage({ sendData: { overlayNinja: packet }, type: 'rpcs', UUID: peer }, 'https://vdo.socialstream.ninja');
+                }
+                return;
+            }
+            if (socketserver && socketserver.readyState === 1) socketserver.send(JSON.stringify(Object.assign({}, packet, { out: channel })));
         }
         function sendLocalAudioRequest(packet, peer) {
             if (!iframe || !iframe.contentWindow || !peer || connectedPeers[peer] !== 'SocialStream') return false;
@@ -1533,6 +1546,15 @@
                     audioUnlockPrompt.hidden = true;
                     audioPlaybackSequence++;
                     if (window.ssnLegacyAudioClips) { window.ssnLegacyAudioClips.forEach(audio => audio.pause()); window.ssnLegacyAudioClips.clear(); }
+                    break;
+
+                // Chat Commands: a listed command's sound and picture, and the host's skip and stop buttons.
+                case 'command_play':
+                case 'command_control':
+                    if (window.SSNCommandPlayer) {
+                        var commandChannel = commandReplyChannel;
+                        window.SSNCommandPlayer.handle(payload, function (packet) { sendCommandReceipt(packet, peer, commandChannel); });
+                    }
                     break;
 
                 // OBS Browser Source API Actions

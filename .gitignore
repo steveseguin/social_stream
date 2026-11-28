@@ -258,6 +258,7 @@ tests/fixtures/*
 !tests/giveaway-overlay.test.cjs
 !tests/giveaway-popup.test.cjs
 !tests/giveaway-economy.test.cjs
+!tests/points-games.test.cjs
 !tests/giveaway-recovery.test.cjs
 !tests/giveaway-obs.test.cjs
 !tests/giveaway-streamdeck-helper.cjs

@@ -4338,7 +4338,11 @@ class EventFlowSystem {
                         const sourceId = message && message.meta && message.meta.messageId;
                         const localId = message && message.id;
                         if (!sourceId && localId === undefined) throw new Error('A captured message ID is required for safe giveaway automation.');
-                        const operationId = 'flow:' + JSON.stringify([flow.id,actionNode.id,sourceId || this.economyEpoch + ':' + localId,message.type]);
+                        // The chat source's own message ID, wherever that source puts it (meta.messageId, or a long text id): the same
+                        // text for the same message in either place, and the same after the host reloads. The host's own counter is not.
+                        const hostKey = typeof window.giveawayMessageKey === 'function' ? window.giveawayMessageKey(message) : null;
+                        const nativeId = hostKey && hostKey.indexOf('native:') === 0 ? hostKey.slice(7) : sourceId;
+                        const operationId = 'flow:' + JSON.stringify([flow.id,actionNode.id,nativeId || this.economyEpoch + ':' + localId,message.type]);
                         reply = await window.handleGiveawayAction(config.command,{giveawayId:config.giveawayId || 'default',count:Number(config.count || 1),side:config.side || undefined,operationId:operationId},message);
                     }
                 } catch (error) { reply = {ok:false,error:error.message}; }

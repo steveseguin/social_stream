@@ -21,6 +21,7 @@ This section covers SSN pages users open in browsers, OBS, the extension, or the
 - `specialized-legacy-pages.md`: heavy extraction pass started.
 - `diagnostic-helper-pages.md`: heavy extraction pass started.
 - `custom-overlays.md`: heavy extraction pass started.
+- `chat-commands.md`: Chat Commands page: command groups, sounds and pictures on Flow Actions, sending commands to another chat, points, waits and limits.
 - `page-capability-matrix.md`: cross-page routing for which page supports which overlay/tool/API/Event Flow/OBS behavior.
 - `page-processing-matrix.md`: file-level processing depth for root overlay/tool pages, themes, games, AI/TTS pages, and Event Flow files.
 - `../13-reference/surface-url-cheatsheet.md`: fast URL/page routing for dock, featured, alerts, tools, TTS/AI, API, and source pages.

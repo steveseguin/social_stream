@@ -80,10 +80,13 @@ async function loadScriptsInOrder() {
         './shared/aiEventOverlay/background.js',
         './points.js?v=1',
         './shared/giveaway/service.js',
+        './shared/giveaway/games-host.js',
         './pointsactions.js?v=1',
         './shared/stickers/catalog.js',
         './shared/stickers/rewards.js',
         './shared/stickers/background.js',
+        './shared/commands/core.js',
+        './shared/commands/background.js',
 
         './shared/monetization/ebay-service.js',
         './shared/monetization/ninja-service.js',

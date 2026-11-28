@@ -1267,6 +1267,22 @@
 		return "unknown";
 	}
 
+	// The same question answered by the source's sign-in alone: "own", "other", or "unknown" when the
+	// source has not said which account it posts with, or the message carries no account. A named host
+	// is not necessarily the account SSN posts with, so anything that depends on that uses this.
+	function accountSent(message) {
+		var account = accounts[message.tid];
+		if (account) {
+			if (account.userid && message.userid !== undefined && message.userid !== null && message.userid !== "") {
+				return String(message.userid).trim() === account.userid ? "own" : "other";
+			}
+			if (account.username && typeof message.username === "string" && message.username) {
+				return message.username.trim().toLowerCase().replace(/^@+/, "") === account.username ? "own" : "other";
+			}
+		}
+		return "unknown";
+	}
+
 	// With several chats, one caption comes back once from each. The host's existing choices for
 	// their own returning messages decide which copies are shown: all of them, none, only the first
 	// to arrive, or only the one from a chosen chat.
@@ -1394,6 +1410,7 @@
 		forgetPost: forgetPost,
 		setAccount: setAccount,
 		whoSent: whoSent,
+		accountSent: accountSent,
 		checkReturn: checkReturn,
 		getStatus: getStatus,
 		getTargets: getTargets,

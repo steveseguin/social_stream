@@ -61,6 +61,43 @@
             s.config.kind === 'coin' ? '!ticket ' + s.giveawayId + ' COUNT heads (or tails) — 1 point per stake. Winners split the pot.' :
             s.config.ticketCost ? '!ticket ' + s.giveawayId + ' COUNT — ' + s.config.ticketCost + ' points per ticket; maximum ' + s.config.maxTickets + ' per viewer; ' + s.config.prizePoints + ' point prize per winner.' :
                 s.keyword + ' — one free entry per viewer; ' + s.config.prizePoints + ' point prize per winner.';
+        if (s.game) {
+            status.textContent = s.giveawayId + ': ' + s.status + ' - ' + (s.config.kind === 'slots' ? (s.game.staked || 0) + ' points played, ' + (s.game.paid || 0) + ' paid out.' : s.config.kind === 'duel' ? (s.game.pending || []).length + ' waiting for an opponent.' :
+                s.count + ' players, ' + s.game.pot + ' points in.' + (s.game.result ? ' Result: ' + s.game.result.label + (s.game.result.refunded ? ' (nobody had it; bets returned).' : '.') : ''));
+            if (s.open && s.endsAt) status.textContent += ' Bets close in ' + Math.max(0, Math.ceil((s.endsAt - Date.now()) / 1000)) + 's.';
+            document.getElementById('rules').textContent = gameRules(s);
+        }
+        showOutcomes(s);
+    }
+    function gameRules(s) {
+        var c = s.config, k = c.kind, limit = ' Biggest bet: ' + c.maxTickets + ' points.';
+        return k === 'predict' ? (c.title ? c.title + ' ' : '') + c.options.map(function (o, i) { return (i + 1) + ') ' + o; }).join('  ') + '. Viewers type !bet POINTS ANSWER; the winners share the losing bets.' + limit :
+            k === 'derby' ? 'Viewers type !bet POINTS RACER (1 to ' + c.lanes + '). The winner is drawn at random and its backers share the pot.' + limit :
+            k === 'jackpot' ? 'Viewers type !bet POINTS. One player wins the whole pot' + (c.prizePoints ? ' plus ' + c.prizePoints + ' bonus points' : '') + '; a bigger bet is a bigger chance.' + limit :
+            k === 'crash' ? 'Viewers type !bet POINTS MULTIPLIER (1.01 to 100). ' + c.rtp + '% of bets come back as winnings over time.' + limit :
+            k === 'slots' ? 'Viewers type !spin POINTS. Three matching symbols pay 2x to 50x; ' + c.rtp + '% of bets come back as winnings over time.' + limit :
+            'Viewers type !duel @NAME POINTS and the other viewer types !accept. An even flip decides who takes both stakes.' + limit;
+    }
+    // A prediction is settled by choosing the answer that came true. Paying out cannot be undone, so each button asks once more.
+    var outcomes = document.createElement('div');
+    outcomes.className = 'giveaway-actions';
+    document.querySelector('.giveaway-actions').insertAdjacentElement('afterend', outcomes);
+    field.addEventListener('input', function () { showOutcomes(null); });
+    function showOutcomes(s) {
+        var live = s && s.config.kind === 'predict' && (s.open || s.status === 'locked') && s.count ? s : null;
+        var key = live ? live.giveawayId + '|' + live.roundId + '|' + live.config.options.join('|') : '';
+        if (outcomes.dataset.key === key) return;
+        outcomes.dataset.key = key;
+        outcomes.textContent = '';
+        (live ? live.config.options : []).forEach(function (option, index) {
+            var b = document.createElement('button'), label = 'Pay out ' + (index + 1) + ': ' + option, sure = false;
+            b.textContent = label;
+            b.onclick = function () {
+                if (!sure) { sure = true; b.textContent = 'Confirm ' + (index + 1) + ': ' + option + '?'; setTimeout(function () { sure = false; b.textContent = label; }, 5000); return; }
+                run(async function () { describe((await call('drawgiveaway', { giveawayId: live.giveawayId, roundId: live.roundId, outcome: String(index + 1), operationId: id() })).giveaway); await loadHistory(); });
+            };
+            outcomes.appendChild(b);
+        });
     }
     async function refresh() {
         describe((await call('getgiveawaystate', { giveawayId: field.value })).giveaway);

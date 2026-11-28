@@ -1,0 +1,862 @@
+(function () {
+    'use strict';
+    // The Chat Commands page. Everything it shows and changes lives on the SSN host; the page
+    // asks for it over the session's own connection, or directly when it is the packaged page.
+    var core = window.SSNCommandCore;
+    var params = new URLSearchParams(location.search);
+    var session = params.get('session') || params.get('s') || params.get('id') || '';
+    var packaged = /^(chrome|moz)-extension:$/.test(location.protocol) && typeof chrome !== 'undefined' && !!chrome.runtime && !!chrome.runtime.sendMessage;
+    var CARRIED = ['password', 'server', 'server3', 'server2', 'localserver', 'localserverport'];
+    var connection = null, connected = false, pending = {}, counter = 0, pollTimer = null;
+    var view = { state: null, open: {}, settings: {}, panel: {}, rows: {}, picked: {}, editing: {}, status: {}, seen: [], seenPicked: {}, seq: 0, activity: [], found: null };
+    var catalog = null, preview = null, library = null, pasteTimer = null, findTimer = null;
+    var CHAT_NAMES = { twitch: 'Twitch', youtube: 'YouTube', youtubeshorts: 'YouTube Shorts', kick: 'Kick', tiktok: 'TikTok', facebook: 'Facebook', instagram: 'Instagram',
+        x: 'X', rumble: 'Rumble', altstream: 'Altstream', discord: 'Discord', telegram: 'Telegram', whatnot: 'Whatnot', linkedin: 'LinkedIn', dlive: 'DLive', odysee: 'Odysee',
+        picarto: 'Picarto', zoom: 'Zoom', teams: 'Teams', slack: 'Slack', chzzk: 'CHZZK', bilibili: 'Bilibili', sooplive: 'SOOP', locals: 'Locals', patreon: 'Patreon',
+        restream: 'Restream', twitcasting: 'TwitCasting', vkvideo: 'VK Video', parti: 'Parti', substack: 'Substack', nimo: 'Nimo', bigo: 'Bigo', loco: 'Loco', joystick: 'Joystick',
+        kwai: 'Kwai', owncast: 'Owncast', peertube: 'PeerTube', vimeo: 'Vimeo', webex: 'Webex', younow: 'YouNow', floatplane: 'Floatplane' };
+    var USUAL = ['twitch', 'youtube', 'kick', 'tiktok'];
+    var RESULTS = { played: 'played', sent: 'sent', gap: 'waiting', wait: 'waiting', points: 'not enough points', limit: 'group limit reached', viewerLimit: 'viewer limit reached',
+        overlay: 'overlay not open', role: 'not allowed', pointsOff: 'points are off', returned: 'did not go through, points returned', unsettled: 'played, payment not confirmed',
+        nochat: 'that chat is not open', failed: 'the chat did not take it', unconfirmed: 'typed, but it did not show up in that chat',
+        unproven: 'sent, not charged: SSN cannot tell which account posts in that chat', refundFailed: 'failed, and the refund failed' };
+    // Why the overlay did not play something.
+    var WHY = { offline: 'overlay not open', silent: 'overlay did not answer', blocked: 'sound is blocked in that browser', hidden: 'overlay is hidden in OBS',
+        busy: 'too many sounds waiting', load: 'could not load', stopped: 'stopped', late: 'arrived too late' };
+    var TEST = { offline: 'The overlay is not open. Add the Flow Actions link to OBS.', blocked: 'That browser is blocking sound. Click the overlay page once, or use it in OBS.',
+        hidden: 'The overlay is hidden in OBS. Show its source and try again.', busy: 'Too many sounds are waiting. Try again in a moment.',
+        load: 'The sound or picture could not load. Check its link.', stopped: 'It was stopped before it played.',
+        late: 'It reached the overlay too late. If the overlay runs on another computer, check that both clocks are set right.' };
+    function $(id) { return document.getElementById(id); }
+    function el(tag, props, kids) {
+        var node = document.createElement(tag);
+        Object.keys(props || {}).forEach(function (key) {
+            var value = props[key];
+            if (key === 'class') node.className = value;
+            else if (key === 'text') node.textContent = value;
+            else if (key.slice(0, 2) === 'on') node.addEventListener(key.slice(2), value);
+            else if (key === 'value' || key === 'checked' || key === 'disabled' || key === 'hidden' || key === 'open') node[key] = value;
+            else if (value !== false && value !== null && value !== undefined) node.setAttribute(key, value === true ? '' : value);
+        });
+        (kids || []).forEach(function (kid) { if (kid) node.appendChild(typeof kid === 'string' ? document.createTextNode(kid) : kid); });
+        return node;
+    }
+    function chatName(slug) { return CHAT_NAMES[slug] || slug.charAt(0).toUpperCase() + slug.slice(1); }
+    function chatList(list) { return list.map(chatName).join(', '); }
+    function plural(count, word) { return count + ' ' + word + (count === 1 ? '' : 's'); }
+    function say(text) {
+        $('message').textContent = text || '';
+        $('message').hidden = !text;
+    }
+    function failed(error) { say(error && error.message || 'That did not work.'); }
+
+    // ---- talking to the host -------------------------------------------------
+    // wait: how long the host may take to answer, for the few requests that are not answered at once.
+    function call(op, data, wait) {
+        var value = Object.assign({ op: op }, data || {});
+        return new Promise(function (resolve, reject) {
+            if (packaged) {
+                chrome.runtime.sendMessage({ cmd: 'ssnCommands', value: value }, function (reply) {
+                    if (chrome.runtime.lastError || !reply || reply.tryAgain) reject(new Error('SSN did not answer. Check that it is switched on.'));
+                    else if (reply.ok) resolve(reply);
+                    else reject(new Error(reply.error || 'That did not work.'));
+                });
+                return;
+            }
+            if (!connection || !connected) { reject(new Error('Not connected to SSN.')); return; }
+            var id = 'commands-' + Date.now().toString(36) + '-' + (++counter);
+            var timer = setTimeout(function () { delete pending[id]; reject(new Error('SSN did not answer. Check that it is switched on.')); }, wait || 12000);
+            pending[id] = function (result) {
+                clearTimeout(timer);
+                delete pending[id];
+                if (result && result.ok !== false && result.payload && result.payload.ok) resolve(result.payload);
+                else reject(new Error(result && result.error && result.error.message || 'That did not work.'));
+            };
+            try { connection.send({ action: 'commands', value: value, protocol: 2, apiid: session, get: id, replyFormat: 'commandResult' }); }
+            catch (error) { clearTimeout(timer); delete pending[id]; reject(new Error('Not connected to SSN.')); }
+        });
+    }
+    // Replies come back either as a commandResult or as a callback envelope.
+    function receive(data) {
+        if (data && data.type === 'commandResult') data = { callback: { get: data.get || (data.result && data.result.request), result: data.result } };
+        if (!data || !data.callback || !data.callback.get) return;
+        var done = pending[String(data.callback.get)];
+        if (done) done(data.callback.result);
+    }
+    function setConnected(value) {
+        connected = !!value;
+        $('mode').textContent = connected ? 'Connected' : 'Not connected';
+        $('mode').className = connected ? '' : 'off';
+        if (connected) refresh().then(poll, failed);
+    }
+    function refresh() {
+        return call('state').then(function (reply) {
+            view.state = reply.snapshot;
+            $('app').hidden = false;
+            say('');
+            render();
+            if (view.state.seen) loadSeen();
+        });
+    }
+    function poll() {
+        clearTimeout(pollTimer);
+        if (document.hidden || (!packaged && !connected)) { pollTimer = setTimeout(poll, 3000); return; }
+        call('status', { since: view.seq }).then(function (reply) {
+            view.seq = reply.seq;
+            if (view.state) {
+                var seenChanged = view.state.seen !== reply.seen;
+                view.state.overlay = reply.overlay;
+                view.state.points = reply.points;
+                view.state.config.paused = reply.paused;
+                view.state.seen = reply.seen;
+                renderLive();
+                renderNotices();
+                if (seenChanged) loadSeen();
+            }
+            if (reply.activity.length) {
+                view.activity = view.activity.concat(reply.activity).slice(-40);
+                renderActivity();
+            }
+        }).catch(function () {}).then(function () { pollTimer = setTimeout(poll, 3000); });
+    }
+    function group(id) { return view.state.groups.filter(function (g) { return g.id === id; })[0]; }
+
+    // ---- top of the page ------------------------------------------------------
+    function renderLive() {
+        var state = view.state, overlay = $('overlay');
+        $('paused').checked = state.config.paused;
+        overlay.textContent = state.overlay === 'on' ? 'Overlay connected' : state.overlay === 'relay' ? 'Overlay through the relay' : 'Overlay not open';
+        overlay.className = 'dot' + (state.overlay === 'on' ? '' : state.overlay === 'relay' ? ' warn' : ' off');
+        overlay.title = state.overlay === 'off' ? 'Sounds and pictures play on the Flow Actions overlay. Add it to OBS as a browser source.' : '';
+        $('copyOverlay').hidden = state.overlay === 'on' || !session || !/^https?:$/.test(location.protocol);
+        $('replies').checked = state.config.replies;
+        if (document.activeElement !== $('menu')) $('menu').value = state.config.menu;
+    }
+    function renderNotices() {
+        var box = $('notices'), state = view.state;
+        box.textContent = '';
+        if (!state.groups.length) return;
+        ['twitch', 'kick', 'youtube'].forEach(function (chat) {
+            if (!state.allCommands[chat]) return;
+            box.appendChild(el('div', { class: 'notice' }, [
+                el('span', { text: chatName(chat) + ' still gets every !command from your other chats, listed here or not.' }),
+                el('button', { type: 'button', text: 'Send listed commands only', onclick: function () {
+                    call('allCommands', { chat: chat, on: false }).then(refresh).catch(failed);
+                } })
+            ]));
+        });
+        if (!state.points && state.groups.some(function (g) { return g.cost > 0; })) {
+            box.appendChild(el('div', { class: 'notice' }, [el('span', { text: 'Points are switched off, so commands with a price will not run. Switch on the points system in the SSN menu.' })]));
+        }
+    }
+    function renderActivity() {
+        var list = $('activity');
+        list.textContent = '';
+        view.activity.slice().reverse().forEach(function (item) {
+            var good = item.result === 'played' || item.result === 'sent';
+            var detail = (item.result === 'gap' || item.result === 'wait') && item.detail ? ' ' + item.detail + ' s' : '';
+            var label = item.result === 'overlay' && WHY[item.detail] ? WHY[item.detail] : RESULTS[item.result] || item.result;
+            list.appendChild(el('li', {}, [
+                el('time', { text: new Date(item.at).toLocaleTimeString() }),
+                item.viewer + ' · ' + item.name + ' · ',
+                el('span', { class: good ? '' : 'no', text: label + detail })
+            ]));
+        });
+    }
+
+    // ---- picking chats ---------------------------------------------------------
+    function chatPicker(selected, noneLabel, change) {
+        var box = el('div', { class: 'chats' });
+        var shown = [];
+        view.state.chats.concat(selected, USUAL).forEach(function (slug) { if (shown.indexOf(slug) === -1) shown.push(slug); });
+        function toggle(slug) {
+            var next = selected.slice(), at = next.indexOf(slug);
+            if (at === -1) next.push(slug); else next.splice(at, 1);
+            change(next);
+        }
+        shown.forEach(function (slug) {
+            var icon = el('img', { src: 'sources/images/' + slug + '.png', alt: '' });
+            icon.addEventListener('error', function () { icon.remove(); });
+            box.appendChild(el('button', { type: 'button', class: 'chat', 'aria-pressed': selected.indexOf(slug) !== -1 ? 'true' : 'false', onclick: function () { toggle(slug); } }, [icon, chatName(slug)]));
+        });
+        var more = el('select', { 'aria-label': 'Add another chat' }, [el('option', { value: '', text: 'Another chat…' })]);
+        Object.keys(CHAT_NAMES).filter(function (slug) { return shown.indexOf(slug) === -1; }).sort(function (a, b) { return chatName(a).localeCompare(chatName(b)); })
+            .forEach(function (slug) { more.appendChild(el('option', { value: slug, text: chatName(slug) })); });
+        more.appendChild(el('option', { value: '+', text: 'One not listed…' }));
+        var other = el('input', { type: 'text', hidden: true, maxlength: '32', placeholder: 'source name', 'aria-label': 'Source name', spellcheck: 'false' });
+        var add = el('button', { type: 'button', hidden: true, text: 'Add', onclick: function () {
+            var slug = core.slugs([other.value])[0];
+            if (slug) toggle(slug);
+        } });
+        more.addEventListener('change', function () {
+            if (more.value === '+') { other.hidden = add.hidden = false; other.focus(); }
+            else if (more.value) toggle(more.value);
+        });
+        other.addEventListener('keydown', function (event) { if (event.key === 'Enter') { event.preventDefault(); add.click(); } });
+        box.appendChild(more);
+        box.appendChild(other);
+        box.appendChild(add);
+        if (!selected.length) box.appendChild(el('span', { class: 'none', text: noneLabel }));
+        return box;
+    }
+
+    // ---- groups ----------------------------------------------------------------
+    function describe(g) {
+        var parts = [plural(g.count, 'command')];
+        parts.push(g.chats.length ? 'typed in ' + chatList(g.chats) : 'any chat');
+        if (g.sendTo.length) parts.push('sent to ' + chatList(g.sendTo));
+        parts.push(g.cost ? plural(g.cost, 'point') : 'free');
+        if (g.gap) parts.push(g.gap + ' s apart');
+        if (g.wait) parts.push(g.wait + ' s per viewer');
+        if (g.who !== 'everyone') parts.push({ members: 'members', vips: 'VIPs', mods: 'mods' }[g.who] + ' only');
+        return parts.join(' · ');
+    }
+    function saveGroup(g, patch) {
+        return call('saveGroup', { id: g.id, group: patch }).then(function (reply) {
+            view.state.groups[view.state.groups.indexOf(group(g.id))] = reply.group;
+            setStatus(g.id, '');
+            renderGroups();
+            renderNotices();
+        }).catch(function (error) { setStatus(g.id, error.message); });
+    }
+    function setStatus(id, text) {
+        view.status[id] = text || '';
+        var node = document.querySelector('[data-status="' + id + '"]');
+        if (node) node.textContent = view.status[id];
+    }
+    function numberField(g, key, max, unit, title) {
+        var input = el('input', { type: 'number', min: '0', max: String(max), value: String(g[key]), title: title || '', 'aria-label': title || key });
+        input.addEventListener('change', function () { var patch = {}; patch[key] = input.value; saveGroup(g, patch); });
+        return el('span', { class: 'inline' }, [input, unit ? el('span', { class: 'hint', text: unit }) : null]);
+    }
+    function switchField(checked, text, title, change) {
+        var input = el('input', { type: 'checkbox', checked: checked });
+        input.addEventListener('change', function () { change(input.checked); });
+        return el('label', { class: 'toggle', title: title || '' }, [input, el('span', { class: 'track', 'aria-hidden': 'true' }), text ? el('span', { text: text }) : null]);
+    }
+    function groupSettings(g) {
+        var name = el('input', { type: 'text', maxlength: '60', value: g.name, id: 'name-' + g.id });
+        name.addEventListener('change', function () { saveGroup(g, { name: name.value }); });
+        var who = el('select', { id: 'who-' + g.id }, [['everyone', 'Everyone'], ['members', 'Members and subs'], ['vips', 'VIPs and mods'], ['mods', 'Mods only']].map(function (item) {
+            return el('option', { value: item[0], text: item[1] });
+        }));
+        who.value = g.who;
+        who.addEventListener('change', function () { saveGroup(g, { who: who.value }); });
+        var volume = el('input', { type: 'range', min: '0', max: '100', value: String(g.volume), 'aria-label': 'Sound volume' });
+        var volumeText = el('span', { class: 'hint', text: g.volume + '%' });
+        volume.addEventListener('input', function () { volumeText.textContent = volume.value + '%'; });
+        volume.addEventListener('change', function () { saveGroup(g, { volume: volume.value }); });
+        var index = view.state.groups.indexOf(g);
+        var fields = el('div', { class: 'fields' }, [
+            el('label', { for: 'name-' + g.id, text: 'Name' }), name,
+            el('label', { text: 'Viewers type in' }), chatPicker(g.chats, 'Any chat', function (list) { saveGroup(g, { chats: list }); }),
+            el('label', { text: 'Gets sent to', title: 'SSN posts the command in that chat from your own account' }),
+            el('div', {}, [chatPicker(g.sendTo, 'Nowhere', function (list) { saveGroup(g, { sendTo: list }); }),
+                g.sendTo.length ? el('div', { class: 'row' }, [switchField(g.sendArgs, 'With the words typed after it', 'Off: only the command itself is posted. On: what the viewer typed after it is posted too.', function (on) { saveGroup(g, { sendArgs: on }); })]) : null]),
+            el('label', { for: 'who-' + g.id, text: 'Who can use it' }), el('div', {}, [who]),
+            el('label', { text: 'Costs' }), numberField(g, 'cost', 1000000, 'points', 'Price in points. 0 is free.'),
+            el('label', { text: 'Waits' }), el('span', { class: 'inline' }, [numberField(g, 'gap', 3600, 'seconds between commands', 'Seconds between any two commands in this group'),
+                numberField(g, 'wait', 86400, 'seconds for each viewer', 'Seconds one viewer waits before their next command in this group')]),
+            el('label', { text: 'Per stream', title: '0 means no limit' }), el('span', { class: 'inline' }, [numberField(g, 'maxStream', 1000000, 'in total', 'Most uses of this group in one stream. 0 is no limit.'),
+                numberField(g, 'maxViewer', 1000000, 'for each viewer', 'Most uses by one viewer in one stream. 0 is no limit.')]),
+            el('label', { text: 'Sound' }), el('span', { class: 'inline' }, [volume, volumeText,
+                switchField(!g.overlap, 'One at a time', 'On: sounds wait their turn. Off: they play on top of each other.', function (on) { saveGroup(g, { overlap: !on }); })]),
+            el('label', { text: 'Picture stays' }), numberField(g, 'showFor', 60, 'seconds', 'Seconds a picture stays up')
+        ]);
+        return el('details', { open: !!view.settings[g.id], ontoggle: function () { view.settings[g.id] = this.open; } }, [
+            el('summary', { text: 'Group settings' }), fields,
+            el('div', { class: 'row' }, [
+                el('button', { type: 'button', text: 'Move up', disabled: index === 0, onclick: function () { moveGroup(g, -1); } }),
+                el('button', { type: 'button', text: 'Move down', disabled: index === view.state.groups.length - 1, onclick: function () { moveGroup(g, 1); } }),
+                el('span', { class: 'grow' }),
+                el('button', { type: 'button', class: 'danger', text: 'Delete group', onclick: function () { deleteGroup(g, this); } })
+            ])
+        ]);
+    }
+    function moveGroup(g, by) {
+        call('moveGroup', { id: g.id, by: by }).then(function (reply) {
+            view.state.groups.sort(function (a, b) { return reply.order.indexOf(a.id) - reply.order.indexOf(b.id); });
+            renderGroups();
+        }).catch(failed);
+    }
+    // Deleting takes a second press, so a slip does not lose a few hundred commands.
+    function deleteGroup(g, button) {
+        if (button.dataset.sure !== '1') {
+            button.dataset.sure = '1';
+            button.textContent = g.count ? 'Delete it and its ' + plural(g.count, 'command') + '?' : 'Delete it?';
+            setTimeout(function () { button.dataset.sure = ''; button.textContent = 'Delete group'; }, 4000);
+            return;
+        }
+        call('deleteGroup', { id: g.id }).then(refresh).catch(failed);
+    }
+    function groupCard(g) {
+        var open = !!view.open[g.id];
+        var head = el('div', { class: 'groupHead' }, [
+            switchField(g.on, '', 'Switch this whole group on or off', function (on) { saveGroup(g, { on: on }); }),
+            el('button', { type: 'button', class: 'open', 'aria-expanded': open ? 'true' : 'false', onclick: function () {
+                view.open[g.id] = !open;
+                if (!open && !view.rows[g.id]) loadRows(g.id, true);
+                renderGroups();
+            } }, [el('h3', { text: g.name }), el('span', { class: 'summary', text: describe(g) })]),
+            el('span', { class: 'caret', 'aria-hidden': 'true', text: open ? '▾' : '▸' })
+        ]);
+        var card = el('div', { class: 'group' + (g.on ? '' : ' off'), 'data-group': g.id }, [head]);
+        if (!open) return card;
+        var rows = view.rows[g.id] || { list: [], total: g.count, loading: true };
+        var picked = pickedIn(g.id, rows.list);
+        var body = el('div', { class: 'groupBody' }, [
+            groupSettings(g),
+            el('div', { class: 'tools' }, [
+                el('button', { type: 'button', text: 'Paste a list', 'aria-pressed': view.panel[g.id] === 'paste' ? 'true' : 'false', onclick: function () { togglePanel(g.id, 'paste'); } }),
+                el('button', { type: 'button', text: 'Add from sound library', onclick: function () { openLibrary({ group: g.id }); } }),
+                el('button', { type: 'button', text: 'Add one', 'aria-pressed': view.panel[g.id] === 'one' ? 'true' : 'false', onclick: function () { togglePanel(g.id, 'one'); } })
+            ]),
+            view.panel[g.id] === 'paste' ? pastePanel(g) : view.panel[g.id] === 'one' ? onePanel(g) : null,
+            picked.length ? bulkBar(g, picked) : null,
+            el('ul', { class: 'list' }, rows.list.map(function (c) { return rowItem(g, c); })),
+            rows.list.length < rows.total ? el('div', { class: 'row' }, [el('button', { type: 'button', text: rows.loading ? 'Loading…' : 'Show more (' + (rows.total - rows.list.length) + ' left)', disabled: !!rows.loading, onclick: function () { loadRows(g.id, false); } })]) : null,
+            !rows.loading && !rows.total ? el('p', { class: 'hint', text: 'No commands yet. Paste your list, or add sounds from the library.' }) : null,
+            el('p', { class: 'status', role: 'status', 'data-status': g.id, text: view.status[g.id] || '' })
+        ]);
+        card.appendChild(body);
+        return card;
+    }
+    function renderGroups() {
+        var box = $('groups'), y = window.scrollY, focus = document.activeElement && document.activeElement.id;
+        box.textContent = '';
+        view.state.groups.forEach(function (g) { box.appendChild(groupCard(g)); });
+        if (!view.state.groups.length) box.appendChild(el('p', { class: 'hint actions', text: 'A group is a set of commands that share the same settings. Make one to start.' }));
+        var select = $('seenGroup'), chosen = select.value;
+        select.textContent = '';
+        view.state.groups.forEach(function (g) { select.appendChild(el('option', { value: g.id, text: g.name })); });
+        if (chosen && group(chosen)) select.value = chosen;
+        if (focus && $(focus)) $(focus).focus();
+        window.scrollTo(0, y);
+        renderSeenButtons();
+    }
+    function togglePanel(id, name) {
+        view.panel[id] = view.panel[id] === name ? '' : name;
+        renderGroups();
+        var field = document.querySelector('[data-group="' + id + '"] .panel textarea, [data-group="' + id + '"] .panel input');
+        if (field) field.focus();
+    }
+
+    // ---- a group's commands ------------------------------------------------------
+    function loadRows(id, reset) {
+        var rows = view.rows[id];
+        if (!rows || reset) rows = view.rows[id] = { list: [], total: 0 };
+        rows.loading = true;
+        return call('commands', { group: id, offset: rows.list.length, limit: 40 }).then(function (reply) {
+            rows.loading = false;
+            rows.total = reply.total;
+            rows.list = rows.list.concat(reply.commands);
+            var g = group(id);
+            if (g) g.count = reply.total;
+            renderGroups();
+        }).catch(function (error) { rows.loading = false; setStatus(id, error.message); });
+    }
+    function pickedIn(id, list) {
+        var picked = view.picked[id] || {};
+        return list.filter(function (c) { return picked[c.id]; });
+    }
+    function does(g, c) {
+        var parts = [];
+        if (c.sound) parts.push('plays ' + (c.sound.name || c.label || 'a sound'));
+        if (c.image) parts.push('shows a picture');
+        if (g.sendTo.length) parts.push('sent to ' + chatList(g.sendTo));
+        if (c.cost !== null && c.cost !== undefined) parts.push(c.cost ? plural(c.cost, 'point') : 'free');
+        if (c.also.length) parts.push('also ' + c.also.join(' '));
+        return parts.length ? parts.join(' · ') : 'does nothing yet';
+    }
+    function replaceRow(id, next) {
+        Object.keys(view.rows).forEach(function (key) {
+            view.rows[key].list = view.rows[key].list.map(function (c) { return c.id === next.id ? next : c; });
+        });
+        if (view.found) view.found = view.found.map(function (item) { return item.command.id === next.id ? { group: item.group, command: next } : item; });
+        renderGroups();
+        renderFound();
+    }
+    function saveCommand(g, c, patch) {
+        return call('saveCommand', { group: g.id, id: c.id, command: patch }).then(function (reply) {
+            view.status[c.id] = '';
+            replaceRow(g.id, reply.command);
+        }).catch(function (error) {
+            view.status[c.id] = error.message;
+            var node = document.querySelector('[data-status="' + c.id + '"]');
+            if (node) node.textContent = error.message;
+        });
+    }
+    function rowItem(g, c, withGroup) {
+        var picked = view.picked[g.id] || (view.picked[g.id] = {});
+        var pick = el('input', { type: 'checkbox', checked: !!picked[c.id], 'aria-label': 'Select ' + c.name });
+        pick.addEventListener('change', function () { picked[c.id] = pick.checked; renderGroups(); renderFound(); });
+        var item = el('div', { class: 'item' + (c.on ? '' : ' off') }, [
+            withGroup ? null : pick,
+            el('button', { type: 'button', class: 'name', 'aria-expanded': view.editing[c.id] ? 'true' : 'false', onclick: function () {
+                view.editing[c.id] = !view.editing[c.id];
+                renderGroups();
+                renderFound();
+            } }, [el('b', { text: c.name }), el('span', { class: 'does', text: (withGroup ? g.name + ' · ' : '') + does(g, c) })]),
+            c.uses ? el('span', { class: 'uses', text: plural(c.uses, 'use') }) : null,
+            switchField(c.on, '', 'Switch this command on or off', function (on) { saveCommand(g, c, { on: on }); })
+        ]);
+        return el('li', {}, [item, view.editing[c.id] ? commandEditor(g, c) : null]);
+    }
+    function commandEditor(g, c) {
+        var name = el('input', { type: 'text', maxlength: '40', value: c.name, spellcheck: 'false', id: 'cmd-' + c.id });
+        name.addEventListener('change', function () { saveCommand(g, c, { name: name.value }); });
+        var extra = el('input', { type: 'text', maxlength: '40', placeholder: 'another name', spellcheck: 'false', 'aria-label': 'Another name for this command' });
+        function addExtra() {
+            var clean = core.name(extra.value);
+            if (clean) saveCommand(g, c, { also: c.also.concat([clean]) });
+        }
+        extra.addEventListener('keydown', function (event) { if (event.key === 'Enter') { event.preventDefault(); addExtra(); } });
+        var soundLink = el('input', { type: 'url', placeholder: 'or a link to a sound file (https)', value: c.sound && /^https:/i.test(c.sound.url) ? c.sound.url : '', 'aria-label': 'Link to a sound file' });
+        soundLink.addEventListener('change', function () {
+            var url = soundLink.value.trim();
+            if (url && !core.mediaUrl(url)) { view.status[c.id] = 'Use a link that starts with https://'; replaceRow(g.id, c); return; }
+            saveCommand(g, c, { sound: url ? { url: url, name: '' } : null });
+        });
+        var image = el('input', { type: 'url', placeholder: 'link to a GIF or image (https)', value: c.image, id: 'img-' + c.id });
+        image.addEventListener('change', function () {
+            var url = image.value.trim();
+            if (url && !/^https:/i.test(core.mediaUrl(url))) { view.status[c.id] = 'Use a link that starts with https://'; replaceRow(g.id, c); return; }
+            saveCommand(g, c, { image: url });
+        });
+        var cost = el('input', { type: 'number', min: '0', max: '1000000', value: c.cost === null || c.cost === undefined ? '' : String(c.cost), placeholder: String(g.cost), id: 'cost-' + c.id, title: 'Leave empty to use the group price' });
+        cost.addEventListener('change', function () { saveCommand(g, c, { cost: cost.value === '' ? null : cost.value }); });
+        var test = el('button', { type: 'button', text: 'Test on stream', disabled: !c.sound && !c.image, title: 'Play it on the overlay now, on top of anything that is playing. It costs nothing and ignores waits.', onclick: function () {
+            test.disabled = true;
+            call('control', { do: 'test', group: g.id, id: c.id }, 20000).then(function (reply) {
+                view.status[c.id] = reply.played ? '' : TEST[reply.reason] || 'The overlay did not answer. Check that its source is visible in OBS.';
+            }).catch(function (error) { view.status[c.id] = error.message; }).then(function () { replaceRow(g.id, c); });
+        } });
+        return el('div', { class: 'edit' }, [
+            el('div', { class: 'fields' }, [
+                el('label', { for: 'cmd-' + c.id, text: 'Command' }), name,
+                el('label', { text: 'Also answers to' }), el('div', { class: 'inline' }, c.also.map(function (item) {
+                    return el('span', { class: 'chip' }, [item, el('button', { type: 'button', 'aria-label': 'Remove ' + item, text: '×', onclick: function () {
+                        saveCommand(g, c, { also: c.also.filter(function (other) { return other !== item; }) });
+                    } })]);
+                }).concat([extra, el('button', { type: 'button', text: 'Add', onclick: addExtra })])),
+                el('label', { text: 'Sound' }), el('div', {}, [
+                    el('div', { class: 'inline' }, [
+                        el('span', { text: c.sound ? c.sound.name || 'A sound from a link' : 'None' }),
+                        el('button', { type: 'button', text: 'Choose from library', onclick: function () { openLibrary({ group: g.id, command: c }); } }),
+                        c.sound ? el('button', { type: 'button', text: 'Listen', onclick: function () { listen(c.sound.url, g.volume / 100); } }) : null,
+                        c.sound ? el('button', { type: 'button', text: 'Remove', onclick: function () { saveCommand(g, c, { sound: null }); } }) : null
+                    ]),
+                    el('div', { class: 'row' }, [soundLink])
+                ]),
+                el('label', { for: 'img-' + c.id, text: 'Picture' }), image,
+                el('label', { for: 'cost-' + c.id, text: 'Own price' }), el('span', { class: 'inline' }, [cost, el('span', { class: 'hint', text: 'points' })])
+            ]),
+            el('div', { class: 'row' }, [test, el('span', { class: 'grow' }),
+                el('button', { type: 'button', class: 'danger', text: 'Delete command', onclick: function () {
+                    call('deleteCommands', { group: g.id, ids: [c.id] }).then(function () { afterRowsChanged(g.id); }).catch(failed);
+                } })]),
+            el('p', { class: 'status', role: 'status', 'data-status': c.id, text: view.status[c.id] || '' })
+        ]);
+    }
+    function afterRowsChanged(id, other) {
+        view.picked[id] = {};
+        var jobs = [call('state').then(function (reply) { view.state = reply.snapshot; })];
+        [id, other].forEach(function (key) { if (key && view.rows[key]) { jobs.push(loadRows(key, true)); } });
+        if (view.found) jobs.push(find($('find').value));
+        return Promise.all(jobs).then(function () { render(); }).catch(failed);
+    }
+    function bulkBar(g, picked) {
+        var ids = picked.map(function (c) { return c.id; });
+        var move = el('select', { 'aria-label': 'Move to another group' }, [el('option', { value: '', text: 'Move to…' })].concat(view.state.groups.filter(function (other) { return other.id !== g.id; })
+            .map(function (other) { return el('option', { value: other.id, text: other.name }); })));
+        move.addEventListener('change', function () {
+            if (move.value) { var to = move.value; call('moveCommands', { from: g.id, to: to, ids: ids }).then(function () { return afterRowsChanged(g.id, to); }).catch(function (error) { setStatus(g.id, error.message); }); }
+        });
+        function set(patch) { call('setCommands', { group: g.id, ids: ids, patch: patch }).then(function () { return afterRowsChanged(g.id); }).catch(function (error) { setStatus(g.id, error.message); }); }
+        return el('div', { class: 'panel row' }, [
+            el('span', { text: ids.length + ' selected' }),
+            el('button', { type: 'button', text: 'Switch on', onclick: function () { set({ on: true }); } }),
+            el('button', { type: 'button', text: 'Switch off', onclick: function () { set({ on: false }); } }),
+            move,
+            el('button', { type: 'button', class: 'danger', text: 'Delete', onclick: function () {
+                call('deleteCommands', { group: g.id, ids: ids }).then(function () { return afterRowsChanged(g.id); }).catch(function (error) { setStatus(g.id, error.message); });
+            } }),
+            el('button', { type: 'button', class: 'plain', text: 'Clear', onclick: function () { view.picked[g.id] = {}; renderGroups(); } })
+        ]);
+    }
+
+    // ---- adding commands -----------------------------------------------------------
+    function addMany(id, list, rename, progress) {
+        var added = 0, skipped = [], at = 0, full = false;
+        function next() {
+            if (at >= list.length || full) return Promise.resolve({ added: added, skipped: skipped, full: full });
+            var batch = list.slice(at, at + core.LIMITS.batch);
+            at += batch.length;
+            return call('addCommands', { group: id, commands: batch, rename: rename === true }).then(function (reply) {
+                added += reply.added.length;
+                skipped = skipped.concat(reply.skipped);
+                full = reply.full;
+                if (progress) progress(Math.min(at, list.length), list.length);
+                return next();
+            });
+        }
+        return next();
+    }
+    function checkNames(names) {
+        var taken = {}, at = 0;
+        function next() {
+            if (at >= names.length) return Promise.resolve(taken);
+            var part = names.slice(at, at + 1500);
+            at += part.length;
+            return call('check', { names: part }).then(function (reply) { reply.taken.forEach(function (name) { taken[name] = true; }); return next(); });
+        }
+        return next();
+    }
+    function pastePanel(g) {
+        var area = el('textarea', { placeholder: 'Paste your commands here: one per line, or anything that has them in it.', 'aria-label': 'Commands to add', spellcheck: 'false' });
+        var info = el('p', { class: 'hint', text: '' }), chips = el('div', { class: 'chips' });
+        var add = el('button', { type: 'button', class: 'primary', text: 'Add', disabled: true });
+        var fresh = [];
+        function look() {
+            var names = core.extract(area.value);
+            if (!names.length) { fresh = []; info.textContent = area.value.trim() ? 'No commands found in that.' : ''; chips.textContent = ''; add.disabled = true; add.textContent = 'Add'; return; }
+            checkNames(names).then(function (taken) {
+                fresh = names.filter(function (name) { return !taken[name]; });
+                var old = names.filter(function (name) { return taken[name]; });
+                info.textContent = fresh.length + ' new' + (old.length ? ' · ' + old.length + ' already listed' : '');
+                chips.textContent = '';
+                fresh.slice(0, 80).forEach(function (name) { chips.appendChild(el('span', { class: 'chip', text: name })); });
+                if (fresh.length > 80) chips.appendChild(el('span', { class: 'hint', text: 'and ' + (fresh.length - 80) + ' more' }));
+                old.slice(0, 20).forEach(function (name) { chips.appendChild(el('span', { class: 'chip skip', text: name })); });
+                add.disabled = !fresh.length;
+                add.textContent = fresh.length ? 'Add ' + plural(fresh.length, 'command') : 'Add';
+            }).catch(function (error) { info.textContent = error.message; });
+        }
+        area.addEventListener('input', function () { clearTimeout(pasteTimer); pasteTimer = setTimeout(look, 300); });
+        add.addEventListener('click', function () {
+            add.disabled = true;
+            addMany(g.id, fresh.map(function (name) { return { name: name }; }), false, function (done, all) { info.textContent = 'Adding ' + done + ' of ' + all + '…'; }).then(function (result) {
+                view.panel[g.id] = '';
+                view.status[g.id] = result.full ? 'This group is full. ' + result.added + ' were added.' : '';
+                return afterRowsChanged(g.id);
+            }).catch(function (error) { info.textContent = error.message; add.disabled = false; });
+        });
+        return el('div', { class: 'panel' }, [area, info, chips, el('div', { class: 'row' }, [add])]);
+    }
+    function onePanel(g) {
+        var input = el('input', { type: 'text', maxlength: '40', placeholder: '!command', spellcheck: 'false', 'aria-label': 'New command' });
+        var info = el('span', { class: 'hint' });
+        function add() {
+            var clean = core.name(input.value);
+            if (!clean) { info.textContent = 'Use a name like !roar.'; return; }
+            call('addCommands', { group: g.id, commands: [{ name: clean }] }).then(function (reply) {
+                if (!reply.added.length) { info.textContent = clean + ' is already listed.'; return; }
+                view.editing[reply.added[0].id] = true;
+                return afterRowsChanged(g.id);
+            }).catch(function (error) { info.textContent = error.message; });
+        }
+        input.addEventListener('keydown', function (event) { if (event.key === 'Enter') { event.preventDefault(); add(); } });
+        return el('div', { class: 'panel row' }, [input, el('button', { type: 'button', class: 'primary', text: 'Add', onclick: add }), info]);
+    }
+
+    // ---- sound library ---------------------------------------------------------------
+    function loadCatalog() {
+        if (catalog) return Promise.resolve(catalog);
+        return new Promise(function (resolve, reject) {
+            var script = document.createElement('script');
+            script.src = 'shared/alerts/audio-catalog.js';
+            script.onload = function () { catalog = Array.isArray(window.SSNAudioCatalog) ? window.SSNAudioCatalog : []; resolve(catalog); };
+            script.onerror = function () { reject(new Error('The sound library could not load.')); };
+            document.head.appendChild(script);
+        });
+    }
+    function listen(url, volume) {
+        stopListening();
+        try {
+            preview = new Audio(new URL(url, location.href).href);
+            preview.volume = Math.max(0, Math.min(1, Number.isFinite(volume) ? volume : 0.5));
+            var playing = preview.play();
+            if (playing && playing.catch) playing.catch(function () {});
+        } catch (error) {}
+    }
+    function stopListening() {
+        if (preview) { preview.pause(); preview = null; }
+    }
+    function soundTitle(sound) {
+        return sound.name + (sound.language ? ' · ' + sound.language : '') + (sound.style ? ' · ' + sound.style : '');
+    }
+    function openLibrary(target) {
+        library = { group: target.group, command: target.command || null, picked: {} };
+        $('libraryTitle').textContent = library.command ? 'Choose a sound for ' + library.command.name : 'Add sounds as commands';
+        $('librarySearch').value = '';
+        $('libraryAdd').hidden = !!library.command;
+        $('libraryList').textContent = 'Loading…';
+        $('library').showModal();
+        loadCatalog().then(renderLibrary).catch(function (error) { $('libraryList').textContent = error.message; });
+    }
+    function renderLibrary() {
+        var box = $('libraryList'), q = $('librarySearch').value.trim().toLowerCase(), g = group(library.group), sections = {};
+        box.textContent = '';
+        catalog.forEach(function (sound) {
+            if (q && (sound.name + ' ' + (sound.description || '') + ' ' + (sound.tags || []).join(' ') + ' ' + (sound.text || '') + ' ' + sound.category).toLowerCase().indexOf(q) === -1) return;
+            (sections[sound.category] || (sections[sound.category] = [])).push(sound);
+        });
+        Object.keys(sections).sort(function (a, b) { return a === 'Speech' ? 1 : b === 'Speech' ? -1 : a.localeCompare(b); }).forEach(function (category) {
+            var list = sections[category];
+            var all = library.command ? null : el('input', { type: 'checkbox', 'aria-label': 'Select all in ' + category, checked: list.every(function (sound) { return library.picked[sound.id]; }) });
+            if (all) {
+                all.addEventListener('click', function (event) { event.stopPropagation(); });
+                all.addEventListener('change', function () { list.forEach(function (sound) { library.picked[sound.id] = all.checked; }); renderLibrary(); });
+            }
+            var details = el('details', { open: !!q || !!library.opened && library.opened[category] }, [
+                el('summary', {}, [all, el('span', { class: 'grow', text: category }), el('span', { class: 'hint', text: String(list.length) })])
+            ]);
+            details.addEventListener('toggle', function () { (library.opened || (library.opened = {}))[category] = details.open; if (details.open && !details.dataset.filled) fill(); });
+            function fill() {
+                details.dataset.filled = '1';
+                list.forEach(function (sound) {
+                    var control;
+                    if (library.command) {
+                        control = el('button', { type: 'button', text: 'Use', onclick: function () {
+                            stopListening();
+                            $('library').close();
+                            saveCommand(g, library.command, { sound: { url: sound.url, name: sound.name }, label: library.command.label || sound.name });
+                        } });
+                    } else {
+                        control = el('input', { type: 'checkbox', checked: !!library.picked[sound.id], id: 'snd-' + sound.id });
+                        control.addEventListener('change', function () { library.picked[sound.id] = control.checked; libraryCount(); });
+                    }
+                    details.appendChild(el('div', { class: 'sound' }, [
+                        library.command ? null : control,
+                        el('label', { for: 'snd-' + sound.id }, [el('span', { text: soundTitle(sound) }), el('span', { class: 'len', text: Number(sound.duration).toFixed(1) + ' s' })]),
+                        el('button', { type: 'button', text: 'Listen', onclick: function () { listen(sound.url, g ? g.volume / 100 : 0.5); } }),
+                        library.command ? control : null
+                    ]));
+                });
+            }
+            if (details.open) fill();
+            box.appendChild(details);
+        });
+        if (!box.firstChild) box.appendChild(el('p', { class: 'hint', text: 'No sounds match that.' }));
+        libraryCount();
+    }
+    function libraryCount() {
+        var count = Object.keys(library.picked).filter(function (id) { return library.picked[id]; }).length;
+        $('libraryPicked').textContent = count ? plural(count, 'sound') + ' selected. Each becomes a command named after it.' : '';
+        $('libraryAdd').disabled = !count;
+        $('libraryAdd').textContent = count ? 'Add ' + plural(count, 'command') : 'Add';
+    }
+    function addFromLibrary() {
+        var id = library.group, used = {};
+        var list = catalog.filter(function (sound) { return library.picked[sound.id]; }).map(function (sound) {
+            var name = core.nameFromTitle(sound.name) || core.nameFromTitle(sound.id), count = (used[name] = (used[name] || 0) + 1);
+            return { name: count > 1 ? name.slice(0, 38) + count : name, label: sound.name, sound: { url: sound.url, name: sound.name } };
+        });
+        $('libraryAdd').disabled = true;
+        addMany(id, list, true, function (done, all) { $('libraryPicked').textContent = 'Adding ' + done + ' of ' + all + '…'; }).then(function (result) {
+            stopListening();
+            $('library').close();
+            view.status[id] = result.full ? 'This group is full. ' + result.added + ' were added.' : '';
+            return afterRowsChanged(id);
+        }).catch(function (error) { $('libraryPicked').textContent = error.message; $('libraryAdd').disabled = false; });
+    }
+
+    // ---- new in chat -----------------------------------------------------------------
+    function loadSeen() {
+        return call('seen').then(function (reply) { view.seen = reply.seen; renderSeen(); }).catch(function () {});
+    }
+    function renderSeen() {
+        var box = $('seen');
+        box.textContent = '';
+        $('seenBox').hidden = !view.seen.length || !view.state.groups.length;
+        $('seenCount').textContent = view.seen.length ? '(' + view.seen.length + ')' : '';
+        view.seen.forEach(function (item) {
+            var input = el('input', { type: 'checkbox', checked: !!view.seenPicked[item.name] });
+            input.addEventListener('change', function () { view.seenPicked[item.name] = input.checked; renderSeenButtons(); });
+            box.appendChild(el('label', { class: 'chip', title: item.chats.length ? 'Typed in ' + chatList(item.chats) : '' }, [input, item.name + (item.count > 1 ? ' ×' + item.count : '')]));
+        });
+        renderSeenButtons();
+    }
+    function seenNames() { return view.seen.map(function (item) { return item.name; }).filter(function (name) { return view.seenPicked[name]; }); }
+    function renderSeenButtons() {
+        var none = !seenNames().length;
+        $('seenAdd').disabled = none || !$('seenGroup').value;
+        $('seenHide').disabled = none;
+    }
+
+    // ---- find ---------------------------------------------------------------------------
+    function find(text) {
+        text = String(text || '').trim();
+        if (!text) { view.found = null; renderFound(); return Promise.resolve(); }
+        return call('find', { q: text }).then(function (reply) {
+            if (String($('find').value).trim().toLowerCase() !== reply.q) return;
+            view.found = reply.found;
+            renderFound();
+        }).catch(failed);
+    }
+    function renderFound() {
+        var box = $('found');
+        box.hidden = !view.found;
+        box.textContent = '';
+        if (!view.found) return;
+        box.appendChild(el('h2', { text: view.found.length ? plural(view.found.length, 'command') + ' found' : 'Nothing found' }));
+        box.appendChild(el('ul', { class: 'list' }, view.found.map(function (item) {
+            var g = group(item.group);
+            return g ? rowItem(g, item.command, true) : null;
+        })));
+    }
+
+    // ---- for viewers --------------------------------------------------------------------
+    function everything() {
+        var out = [], at = 0, groups = view.state.groups.filter(function (g) { return g.on && g.count; });
+        function nextGroup() {
+            if (at >= groups.length) return Promise.resolve(out);
+            var g = groups[at++], list = [];
+            function page() {
+                return call('commands', { group: g.id, offset: list.length, limit: 100 }).then(function (reply) {
+                    list = list.concat(reply.commands);
+                    return list.length < reply.total && reply.commands.length ? page() : null;
+                });
+            }
+            return page().then(function () {
+                out.push({ name: g.name, cost: g.cost, chats: g.chats, commands: list.filter(function (c) { return c.on; }).map(function (c) {
+                    return { name: c.name, label: c.label || (c.sound && c.sound.name) || '', cost: c.cost === null || c.cost === undefined ? g.cost : c.cost };
+                }) });
+                return nextGroup();
+            });
+        }
+        return nextGroup();
+    }
+    function listText(groups) {
+        return groups.map(function (g) {
+            return g.name + (g.cost ? ' (' + plural(g.cost, 'point') + ')' : '') + (g.chats.length ? ' — ' + chatList(g.chats) : '') + '\n' + g.commands.map(function (c) {
+                return c.name + (c.cost !== g.cost ? ' (' + (c.cost ? plural(c.cost, 'point') : 'free') + ')' : '') + (c.label ? ' — ' + c.label : '');
+            }).join('\n');
+        }).join('\n\n');
+    }
+    function listPage(groups) {
+        var data = JSON.stringify(groups).replace(/</g, '\\u003c');
+        return '<!doctype html>\n<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Chat commands</title>\n' +
+            '<style>body{margin:0;background:#e7e7e7;color:#362e26;font:15px/1.45 "Segoe UI",Tahoma,Roboto,Arial,sans-serif}main{max-width:720px;margin:0 auto;padding:16px}' +
+            'input{width:100%;box-sizing:border-box;font:inherit;padding:8px 10px;border:1px solid #c9d1d9;border-radius:4px}section{margin:12px 0;padding:14px;background:#f6f8fa;border:1px solid #c9d1d9;border-radius:6px}' +
+            'h1{font-size:18px}h2{font-size:15px;margin:0 0 8px}ul{margin:0;padding:0;list-style:none}li{padding:3px 0}b{font-weight:600}span{color:#57606a}' +
+            '@media(prefers-color-scheme:dark){body{background:#0d1117;color:#c9d1d9}section{background:#161b22;border-color:#30363d}input{background:#0d1117;color:#c9d1d9;border-color:#30363d}span{color:#8b949e}}</style></head>\n' +
+            '<body><main><h1>Chat commands</h1><p>Type one of these in chat.</p><input id="q" type="search" placeholder="Find a command" aria-label="Find a command"><div id="list"></div></main>\n' +
+            '<script>var groups=' + data + ';function draw(){var q=document.getElementById("q").value.trim().toLowerCase(),box=document.getElementById("list");box.textContent="";' +
+            'groups.forEach(function(g){var rows=g.commands.filter(function(c){return !q||(c.name+" "+c.label).toLowerCase().indexOf(q)!==-1});if(!rows.length)return;' +
+            'var s=document.createElement("section"),h=document.createElement("h2"),u=document.createElement("ul");h.textContent=g.name+(g.cost?" · "+g.cost+" points":"");s.appendChild(h);' +
+            'rows.forEach(function(c){var li=document.createElement("li"),b=document.createElement("b"),t=document.createElement("span");b.textContent=c.name;' +
+            't.textContent=(c.label?" "+c.label:"")+(c.cost!==g.cost?" · "+(c.cost?c.cost+" points":"free"):"");li.appendChild(b);li.appendChild(t);u.appendChild(li)});s.appendChild(u);box.appendChild(s)})}' +
+            'document.getElementById("q").addEventListener("input",draw);draw();<\/script></body></html>\n';
+    }
+    function flash(button, text) {
+        var before = button.textContent;
+        button.textContent = text;
+        setTimeout(function () { button.textContent = before; }, 1500);
+    }
+
+    // ---- start ---------------------------------------------------------------------------
+    function render() {
+        renderLive();
+        renderNotices();
+        renderGroups();
+        renderSeen();
+        renderFound();
+        renderActivity();
+    }
+    function sessionFrom(text) {
+        text = String(text || '').trim();
+        if (!text) return null;
+        if (/^https?:\/\//i.test(text) || text.indexOf('session=') !== -1) {
+            try {
+                var link = new URL(/^https?:\/\//i.test(text) ? text : 'https://x/?' + text.replace(/^[^?]*\?/, '')).searchParams;
+                var id = link.get('session') || link.get('s') || link.get('id');
+                if (!id) return null;
+                var carried = {};
+                CARRIED.forEach(function (name) { if (link.has(name)) carried[name] = link.get(name); });
+                if (!('server3' in carried)) delete carried.server2;
+                return { session: id, carried: carried, fromLink: true };
+            } catch (error) { return null; }
+        }
+        return /^[A-Za-z0-9_\-]{3,80}$/.test(text) ? { session: text } : null;
+    }
+    $('sessionForm').addEventListener('submit', function (event) {
+        event.preventDefault();
+        var entered = sessionFrom($('sessionInput').value);
+        if (!entered) { $('sessionHint').textContent = 'That does not look like a session ID or an SSN link.'; return; }
+        params.set('session', entered.session);
+        if (entered.fromLink) CARRIED.forEach(function (name) { params.delete(name); if (name in entered.carried) params.set(name, entered.carried[name]); });
+        location.search = params.toString();
+    });
+    $('paused').addEventListener('change', function () {
+        call('config', { config: { paused: $('paused').checked } }).then(function (reply) { view.state.config = reply.config; renderLive(); }).catch(failed);
+    });
+    $('replies').addEventListener('change', function () {
+        call('config', { config: { replies: $('replies').checked } }).then(function (reply) { view.state.config = reply.config; renderLive(); }).catch(failed);
+    });
+    $('menu').addEventListener('change', function () {
+        call('config', { config: { menu: $('menu').value.trim() } }).then(function (reply) { view.state.config = reply.config; $('menu').value = reply.config.menu; }).catch(failed);
+    });
+    $('skip').addEventListener('click', function () { call('control', { do: 'skip' }).catch(failed); });
+    $('stop').addEventListener('click', function () { call('control', { do: 'stop' }).catch(failed); });
+    $('resetCounts').addEventListener('click', function () { var button = this; call('resetCounts').then(function () { flash(button, 'Done'); }).catch(failed); });
+    $('copyOverlay').addEventListener('click', function () {
+        var button = this, link = new URL('actions.html', location.href), keep = new URLSearchParams();
+        keep.set('session', session);
+        CARRIED.forEach(function (name) { if (params.has(name)) keep.set(name, params.get(name)); });
+        link.search = keep.toString();
+        navigator.clipboard.writeText(link.href).then(function () { flash(button, 'Copied'); }).catch(function () { say('Copying did not work. The link is ' + link.href); });
+    });
+    $('newGroup').addEventListener('click', function () {
+        call('saveGroup', { group: { name: 'New group' } }).then(function (reply) {
+            view.open[reply.group.id] = true;
+            view.settings[reply.group.id] = true;
+            view.rows[reply.group.id] = { list: [], total: 0 };
+            return refresh().then(function () {
+                var field = $('name-' + reply.group.id);
+                if (field) { field.focus(); field.select(); }
+            });
+        }).catch(failed);
+    });
+    $('find').addEventListener('input', function () {
+        clearTimeout(findTimer);
+        var text = this.value;
+        findTimer = setTimeout(function () { find(text); }, 250);
+    });
+    $('seenGroup').addEventListener('change', renderSeenButtons);
+    $('seenAdd').addEventListener('click', function () {
+        var id = $('seenGroup').value, names = seenNames();
+        addMany(id, names.map(function (name) { return { name: name }; })).then(function () {
+            view.seenPicked = {};
+            return afterRowsChanged(id);
+        }).then(loadSeen).catch(failed);
+    });
+    $('seenHide').addEventListener('click', function () {
+        call('hideSeen', { names: seenNames() }).then(function () { view.seenPicked = {}; return loadSeen(); }).catch(failed);
+    });
+    $('copyList').addEventListener('click', function () {
+        var button = this;
+        everything().then(function (groups) { return navigator.clipboard.writeText(listText(groups)); }).then(function () { flash(button, 'Copied'); }).catch(failed);
+    });
+    $('saveList').addEventListener('click', function () {
+        everything().then(function (groups) {
+            var link = el('a', { href: URL.createObjectURL(new Blob([listPage(groups)], { type: 'text/html' })), download: 'chat-commands.html' });
+            document.body.appendChild(link);
+            link.click();
+            setTimeout(function () { URL.revokeObjectURL(link.href); link.remove(); }, 1000);
+        }).catch(failed);
+    });
+    $('librarySearch').addEventListener('input', renderLibrary);
+    $('libraryStop').addEventListener('click', stopListening);
+    $('libraryAdd').addEventListener('click', addFromLibrary);
+    $('library').addEventListener('close', stopListening);
+
+    if (packaged) {
+        $('mode').hidden = true;
+        refresh().then(poll, failed);
+    } else if (session && typeof window.SSNOperatorConnection === 'function') {
+        connection = window.SSNOperatorConnection(params, session, receive, setConnected);
+    } else {
+        $('connect').hidden = false;
+    }
+})();

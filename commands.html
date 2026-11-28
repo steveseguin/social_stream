@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="description" content="Chat Commands. Part of the Social Stream Ninja toolkit for managing live chat, stream overlays and audience interactions.">
+		<meta name="robots" content="noindex">
+		<link rel="icon" href="icons/favicon.ico" type="image/x-icon">
+		<meta name="viewport" content="width=device-width,initial-scale=1" />
+		<title>Chat Commands | Social Stream Ninja</title>
+		<link rel="stylesheet" href="shared/commands/control.css" />
+		<script src="js/local-server-url.js"></script>
+	</head>
+	<body>
+		<main>
+			<header>
+				<img src="icons/bot-commands.png" alt="" width="26" height="26" />
+				<h1>Chat Commands</h1>
+				<a class="guide" href="docs/index.html?file=chat-commands.md" target="_blank" rel="noopener">Guide</a>
+				<span id="mode" class="off">Not connected</span>
+			</header>
+
+			<section id="connect" hidden>
+				<form id="sessionForm">
+					<label for="sessionInput">Session ID</label>
+					<div class="row"><input id="sessionInput" type="text" autocomplete="off" spellcheck="false" aria-describedby="sessionHint" /><button class="primary">Connect</button></div>
+				</form>
+				<p class="hint" id="sessionHint">Paste your session ID or an SSN link.</p>
+			</section>
+
+			<div id="app" hidden>
+				<section id="live" class="bar">
+					<label class="toggle" title="Stop every command until you switch this off"><input type="checkbox" id="paused" /><span class="track" aria-hidden="true"></span><span>Pause all</span></label>
+					<span id="overlay" class="dot off">Overlay not open</span>
+					<button id="copyOverlay" type="button" hidden title="Add this link to OBS as a browser source. Sounds and pictures play there.">Copy overlay link</button>
+					<span class="grow"></span>
+					<button id="skip" type="button" title="Stop the sound that is playing and go to the next">Skip</button>
+					<button id="stop" type="button" title="Stop every sound and empty the line">Stop sounds</button>
+				</section>
+
+				<p id="message" role="status" hidden></p>
+				<div id="notices"></div>
+
+				<div class="find">
+					<label class="sr" for="find">Find a command</label>
+					<input id="find" type="search" placeholder="Find a command" autocomplete="off" />
+				</div>
+				<section id="found" hidden aria-live="polite"></section>
+
+				<div id="groups"></div>
+				<p class="actions"><button id="newGroup" class="primary" type="button">New group</button></p>
+
+				<section id="seenBox" hidden>
+					<h2>New in chat <span id="seenCount" class="count"></span></h2>
+					<p class="hint">Commands viewers typed that are not in a group yet.</p>
+					<div id="seen" class="chips"></div>
+					<div class="row">
+						<label for="seenGroup">Add to</label>
+						<select id="seenGroup"></select>
+						<button id="seenAdd" type="button" class="primary" disabled>Add</button>
+						<button id="seenHide" type="button" disabled>Hide</button>
+					</div>
+				</section>
+
+				<section id="viewers">
+					<h2>For your viewers</h2>
+					<div class="row">
+						<label class="toggle" title="Tell a viewer in chat why their command did not run"><input type="checkbox" id="replies" /><span class="track" aria-hidden="true"></span><span>Answer in chat</span></label>
+						<label for="menu">List command</label>
+						<input id="menu" type="text" maxlength="40" spellcheck="false" autocomplete="off" title="Viewers type this to get your commands in chat. Leave it empty to switch it off." />
+					</div>
+					<div class="row">
+						<button id="copyList" type="button" title="Copy every command and price as text, to paste into a channel panel or Discord">Copy list</button>
+						<button id="saveList" type="button" title="Save a searchable web page of your commands that you can upload anywhere">Save as web page</button>
+						<button id="resetCounts" type="button" title="Start the per-stream limits again. They also restart with SSN.">Reset limits</button>
+					</div>
+				</section>
+
+				<section id="activityBox">
+					<h2>Just now</h2>
+					<ol id="activity" class="activity"></ol>
+				</section>
+			</div>
+		</main>
+
+		<dialog id="library" aria-labelledby="libraryTitle">
+			<form method="dialog" class="dialogHead">
+				<h2 id="libraryTitle">Sound library</h2>
+				<button value="cancel" aria-label="Close">Close</button>
+			</form>
+			<div class="row">
+				<label class="sr" for="librarySearch">Search sounds</label>
+				<input id="librarySearch" type="search" placeholder="Search sounds" autocomplete="off" />
+				<button id="libraryStop" type="button">Stop preview</button>
+			</div>
+			<div id="libraryList" class="libraryList"></div>
+			<div class="row dialogFoot">
+				<span id="libraryPicked" class="hint"></span>
+				<span class="grow"></span>
+				<button id="libraryAdd" type="button" class="primary" disabled>Add</button>
+			</div>
+		</dialog>
+
+		<script src="shared/commands/core.js"></script>
+		<script src="shared/operator-connection.js"></script>
+		<script src="shared/commands/control.js"></script>
+	</body>
+</html>

@@ -1024,6 +1024,9 @@ function getImportedParamCheckboxState(params, paramValue, allParamValues) {
 			return /^(?:[0-9a-f]{4}|[0-9a-f]{8})$/i.test(String(value || "").replace("#", ""));
 		});
 	}
+	if (rawKey === "chromacolor") {
+		return /^(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(values[0]) && values[0] !== "fff";
+	}
 
 	var hasFixedSibling = allParamValues.some(function(candidate) {
 		var candidateParts = String(candidate || "").split("=");
@@ -1195,6 +1198,11 @@ function applyImportedGeneratedLink(targetId, parsedUrl) {
 				}
 				return true;
 			});
+		} else if (setting === "chromacolor") {
+			if (getImportedParamCheckboxState(params, setting, allParamValues)) {
+				importedValue = formatHexColor(parseColorValue(params.get("chroma")));
+				found = true;
+			}
 		} else if (params.has(setting)) {
 			importedValue = params.get(setting);
 			found = true;
@@ -1743,7 +1751,7 @@ function resolvePopupSystemVoice(voices, selection, language) {
 
 var popupSpeechVoiceCache = null;
 var popupSpeechVoiceDropdownsLoaded = false;
-var popupSpeechVoiceSelectIds = ['systemLanguageSelect', 'languageSelect2', 'systemLanguageSelect10', 'systemLanguageSelect18'];
+var popupSpeechVoiceSelectIds = ['systemLanguageSelect', 'languageSelect2', 'systemLanguageSelect10', 'systemLanguageSelect18', 'spotlight-voice'];
 
 function getPopupSpeechVoices() {
     if (popupSpeechVoiceCache) return popupSpeechVoiceCache;
@@ -4055,6 +4063,7 @@ const DEFAULT_CHAT_OVERLAY_TEMPLATE = "sampleoverlay.html";
 // CHAT_OVERLAY_COMMON_SUPPORT below.
 const CHAT_OVERLAY_TEMPLATE_CONFIGS = {
   "sampleoverlay.html": "sampleoverlay-overlay-config",
+  "stream-chat.html": "spotlight-chat-config",
   "themes/compact-classic.html": "compact-overlay-config",
   "themes/compact-clean.html": "compact-overlay-config",
   "themes/compact-glass.html": "compact-overlay-config",
@@ -4133,10 +4142,12 @@ const SERVER_PARAM_SUPPORT_BY_TARGET = {
   wordcloud: { server: true, server2: true, server3: false },
   "custom-gif-commands": { server: true, server2: true, server3: false },
   captions: { server: false, server2: true, server3: true },
+  chatcmds: { server: false, server2: true, server3: true },
   privatechatbot: NO_SERVER_LINK_SUPPORT
 };
 
 const CHAT_OVERLAY_SERVER_PARAM_SUPPORT = {
+  "stream-chat.html": { server: true, server2: true, server3: false },
   "sampleoverlay.html": { server: true, server2: true, server3: false },
   "themes/compact-classic.html": { server: true, server2: true, server3: false },
   "themes/compact-clean.html": { server: true, server2: true, server3: false },
@@ -4302,7 +4313,7 @@ function syncSupportedServerParamsForTarget(targetId, targetElement, sourceEleme
 	// The captions page sends commands to SSN like the Dock does: peer-to-peer normally, or through
 	// the relay when the Dock's commands go that way (server3). server2 only picks which relay
 	// endpoint that uses, so on its own it means nothing to this page.
-	if (targetId === "captions" && !isBothParamChecked("server3")) {
+	if ((targetId === "captions" || targetId === "chatcmds") && !isBothParamChecked("server3")) {
 		targetElement.raw = removeQueryParamWithValue(targetElement.raw, "server2");
 	}
   targetElement.raw = cleanURL(targetElement.raw);
@@ -4397,6 +4408,7 @@ function getGeneratedLinkParams(primaryElement, fallbackElement) {
 function hiddenLinkText(id) {
   if (id === "captions") return getTranslation("captions-mic", "Microphone");
   if (id === "captionsoverlay") return getTranslation("captions-overlay", "Captions overlay for OBS");
+  if (id === "chatcmds") return getTranslation("chat-commands-title", "Chat Commands");
   return "Click to open link";
 }
 
@@ -4634,6 +4646,7 @@ function setupPageLinks(hideLinks, baseURL, streamID, password) {
 	{ id: "timer", path: "timer.html" },
 	{ id: "captions", path: "captions.html" },
 	{ id: "captionsoverlay", path: "captions-overlay.html" },
+	{ id: "chatcmds", path: "commands.html" },
 	
   ];
   
@@ -5335,23 +5348,6 @@ function syncCreditsControlUi() {
 }
 
 
-function initializeChatOverlayShowtime(settings) {
-    // Preserve the previously inherited timing once, then store it independently.
-    if (!settings.showtime || typeof settings.showtime !== "object") settings.showtime = {};
-    const setting = settings.showtime;
-    // Disabled toggles are removed from storage; the saved duration marks setup too.
-    if ("param30" in setting || "numbersetting30" in setting) return;
-    setting.param30 = !!setting.param1;
-    if (!("numbersetting30" in setting)) {
-        setting.numbersetting30 = setting.numbersetting !== undefined ? setting.numbersetting : 30000;
-    }
-    ["param30", "numbersetting30"].forEach(function(type) {
-        chrome.runtime.sendMessage({
-            cmd: "saveSetting", type: type, setting: "showtime", value: setting[type]
-        }, function() {});
-    });
-}
-
 function update(response, sync = true) {
     log("update-> response: ", response);
     
@@ -5481,6 +5477,8 @@ function update(response, sync = true) {
             try {
                 setupTtsProviders(response); // Handle TTS provider setting initialization
                 initializeChatOverlayShowtime(response.settings);
+                // An unchecked toggle is absent from storage. Reset it when reloading a profile in this menu.
+                response.settings.showtime.param30 = !!response.settings.showtime.param30;
                 renderSavedCustomUrlSlots(response.settings);
 
                 const targetMap = getTargetMap(); // Assuming getTargetMap() is defined
@@ -5534,6 +5532,7 @@ function update(response, sync = true) {
                     handleMidiToggle(true);
                 }
                 updateFirstTimerUiState();
+                if (document.body.classList.contains("popup-enabled-filter")) document.dispatchEvent(new Event("popup-enabled-settings-updated"));
             } finally {
                 if (shouldBatchLinkRefresh) {
                     endPopupLinkRefreshBatch();
@@ -6155,7 +6154,7 @@ function setupPopupPanelEditor() {
 
 // Feature tabs: one category of sections at a time, each section collapsible to its heading row.
 var popupTabState = null;
-var popupTabSections = {};
+var popupTabsBySection = Object.create(null);
 
 function getPopupTabButtons() {
 	return Array.from(document.querySelectorAll('#popupTabs [role="tab"]'));
@@ -6178,9 +6177,8 @@ function loadPopupTabState() {
 	return state;
 }
 
-function getPopupSectionTab(sectionId) {
-	var tabs = getPopupTabButtons();
-	return tabs.find(function(tab) { return popupTabSections[tab.id].indexOf(sectionId) !== -1; }) || tabs[tabs.length - 1];
+function getPopupSectionTabs(sectionId) {
+	return popupTabsBySection[sectionId] || ['popup-tab-settings'];
 }
 
 function isPopupTabSectionVisible(section) {
@@ -6212,7 +6210,7 @@ function applyPopupTabs() {
 	var tabs = getPopupTabButtons();
 	var visibleTabs = tabs.filter(function(tab) {
 		tab.hidden = !sections.some(function(section) {
-			return getPopupSectionTab(section.id) === tab && isPopupTabSectionVisible(section);
+			return getPopupSectionTabs(section.id).includes(tab.id) && isPopupTabSectionVisible(section);
 		});
 		return !tab.hidden;
 	});
@@ -6224,7 +6222,7 @@ function applyPopupTabs() {
 		tab.tabIndex = tab === active ? 0 : -1;
 	});
 	if (active) document.querySelector('.container').setAttribute('aria-labelledby', active.id);
-	var inView = function(section) { return bar.hidden || getPopupSectionTab(section.id) === active; };
+	var inView = function(section) { return bar.hidden || getPopupSectionTabs(section.id).includes(active.id); };
 	var shown = sections.filter(function(section) { return inView(section) && isPopupTabSectionVisible(section); });
 	sections.forEach(function(section) {
 		section.elements.forEach(function(element) { element.classList.toggle('popup-tab-hidden', !inView(section)); });
@@ -6251,7 +6249,8 @@ function selectPopupTab(tab, focus) {
 function revealPopupFeature(element) {
 	var section = popupTabState && getPopupPanelSection(element);
 	if (!section) return;
-	popupTabState.tab = getPopupSectionTab(section.id).id;
+	var tabs = getPopupSectionTabs(section.id);
+	if (!tabs.includes(popupTabState.tab)) popupTabState.tab = tabs[0];
 	setPopupFeatureOpen(section, true);
 	applyPopupTabs();
 	savePopupTabState();
@@ -6266,7 +6265,10 @@ function setupPopupTabs() {
 	panel.id = panel.id || 'popupTabPanel';
 	panel.setAttribute('role', 'tabpanel');
 	getPopupTabButtons().forEach(function(tab) {
-		popupTabSections[tab.id] = (tab.dataset.popupTabSections || '').split(/\s+/).filter(Boolean);
+		(tab.dataset.popupTabSections || '').split(/\s+/).filter(Boolean).forEach(function(sectionId) {
+			if (!popupTabsBySection[sectionId]) popupTabsBySection[sectionId] = [];
+			popupTabsBySection[sectionId].push(tab.id);
+		});
 		tab.setAttribute('aria-controls', panel.id);
 		tab.addEventListener('click', function() { selectPopupTab(tab); });
 		// Labels are clipped in narrow panels and long translations; hovering shows the full name.
@@ -6424,9 +6426,11 @@ var BEGINNER_ADVANCED_OPTION_SELECTORS = {
 		'[data-textparam1="jsb64"]',
 		'[data-textparam1="googlefont"]'
 	],
-	"wrapper-global-mechanics-options": [
+	"wrapper-chat-history-options": [
 		'[data-setting="disableDB"]',
-		'[data-setting="unlimitedDB"]',
+		'[data-setting="unlimitedDB"]'
+	],
+	"wrapper-global-mechanics-options": [
 		'[data-setting="notiktoklinks"]',
 		'[data-setting="capturejoinedevent"]',
 		'[data-setting="capturelikeevent"]',
@@ -7748,6 +7752,7 @@ function getTargetMap() {
         'stickeroverlay': 33,
         'captions': 34,
         'captionsoverlay': 35,
+        'chatcmds': 36,
     };
 }
 
@@ -7822,12 +7827,8 @@ function setupFirstTimerControls() {
     const showDatabaseSetting = document.getElementById("showFirstTimerDockDatabaseSetting");
     if (showDatabaseSetting) {
         showDatabaseSetting.onclick = function (event) {
-            const databaseRow = document.getElementById("databaseSettingsRow");
-            if (databaseRow) {
-                event.preventDefault();
-                revealPopupFeature(databaseRow);
-                databaseRow.scrollIntoView();
-            }
+            event.preventDefault();
+            scrollToSetting("wrapper-chat-history-options", "disableDB");
         };
     }
 
@@ -7876,6 +7877,7 @@ function handleElementParam(ele, targetId, paramType, sync, value = null) {
     const keyOnly = parts[0]; // e.g., 'scale' or 'darkmode'
     const valueInAttr = parts.length > 1 ? parts[1] : undefined; // e.g., '0.77' or undefined
     const effectiveKey = normalizeParamKey(keyOnly);
+    const isDockChroma = paramType === 'param1' && effectiveKey === 'chroma';
 
     syncDuplicateParamCheckboxes(ele, paramType, paramValue);
 
@@ -7967,6 +7969,8 @@ function handleElementParam(ele, targetId, paramType, sync, value = null) {
                 if (keyOnly === 'chromaalpha') {
                     const percentSource = (value !== null && value !== undefined) ? value : associatedValue;
                     associatedValue = formatChromaValueFromPercent(percentSource);
+                } else if (keyOnly === 'chromacolor') {
+                    associatedValue = associatedValue.slice(1);
                 }
                 targetElement.raw = updateURL(`${effectiveKey}=${encodeURIComponent(associatedValue)}`, targetElement.raw);
             } else {
@@ -7991,8 +7995,10 @@ function handleElementParam(ele, targetId, paramType, sync, value = null) {
         // Handle special case exclusions
         handleExclusiveCases(ele, paramType, paramValue, sync);
     } else { // ele.checked is false
-        // If checkbox is unchecked, remove the parameter from URL based on the key part
-        targetElement.raw = removeQueryParamWithValue(targetElement.raw, effectiveKey);
+        // An inactive dock background preset can load after the active one.
+        if (!isDockChroma || !document.querySelector('input[data-param1^="chroma"]:checked')) {
+            targetElement.raw = removeQueryParamWithValue(targetElement.raw, effectiveKey);
+        }
 
         // Remove related settings when checkbox is unchecked
         const relatedSettingsAttr = `relatedSettings${paramNum}`;
@@ -8053,7 +8059,8 @@ function handleElementParam(ele, targetId, paramType, sync, value = null) {
     // Only handle siblings if the param contains '=' (like scale=2, opacity=0.3) or the bare key itself
     if (ele.checked && (paramValue.includes('=') || paramValue === paramPrefixRaw)) {
         // Select only inputs that control the same key for this param group, excluding the current element
-        const selector = `input[data-${paramType}^='${normalizedPrefix}='], input[data-${paramType}='${normalizedPrefix}'], input[data-${paramType}='${paramPrefixRaw}']`;
+        const selector = isDockChroma ? 'input[data-param1^="chroma"]' :
+            `input[data-${paramType}^='${normalizedPrefix}='], input[data-${paramType}='${normalizedPrefix}'], input[data-${paramType}='${paramPrefixRaw}']`;
         document.querySelectorAll(selector).forEach(ele1 => {
             if (ele1 === ele || ele1.dataset[paramType] === paramValue) {
                 return;
@@ -8080,6 +8087,9 @@ function handleExclusiveCases(ele, paramType, paramValue, sync) {
     // Handle exclusive settings like darkmode/lightmode
     const exclusiveMap = {
         param1: {
+            // Preserve imported links that explicitly combine transparency and chroma.
+            'transparent': sync && 'chromacolor',
+            'chromacolor': sync && 'transparent',
             'includeprivate': 'privateonly',
             'privateonly': 'includeprivate',
             'nobeepmod': 'beeponlymod',
@@ -8184,6 +8194,12 @@ function handleTextParam(ele, targetId, paramType, sync) {
     // Check if there's a corresponding checkbox
     const checkboxSelector = `input[data-param${paramNum}='${paramValue}']`;
     const checkbox = document.querySelector(checkboxSelector);
+
+    if (paramType === 'textparam1' && paramValue === 'chromacolor' && checkbox) {
+        if (sync) checkbox.checked = true;
+        if (checkbox.checked) handleElementParam(checkbox, targetId, 'param1', sync);
+        return true;
+    }
 
     // For color text params with paired checkboxes, auto-toggle so users don't need two steps.
     if (sync && checkbox && (paramValue === 'viewerbarbg' || paramValue === 'pagebg' || paramValue === 'bgcolor')) {
@@ -8869,7 +8885,7 @@ function getPercentFromChromaValue(chromaValue) {
 }
 
 function normalizeParamKey(key) {
-    return key === 'chromaalpha' ? 'chroma' : key;
+    return key === 'chromaalpha' || key === 'chromacolor' ? 'chroma' : key;
 }
 
 function handleNumberSetting(ele, sync) {
@@ -9590,8 +9606,11 @@ function syncAlertEffectSummaries() {
         const value = key => document.getElementById(prefix + '-' + key).value.trim();
         const media = value('media'), sound = value('sound');
         const parts = [];
-        if (value('state') === 'false') parts.push('Paused');
-        if (!media && !sound) parts.push('Not configured');
+        const paused = value('state') === 'false';
+        const configured = !!(media || sound);
+        summary.dataset.activeEffect = String(configured && !paused);
+        if (paused) parts.push('Paused');
+        if (!configured) parts.push('Not configured');
         else {
             const type = document.getElementById(prefix + '-type');
             parts.push(type.options[type.selectedIndex].textContent);
@@ -10205,7 +10224,8 @@ function refreshLinks(){
 	  'maplink': 'map',
 	  'timerlink': 'timer',
 	  'captionslink': 'captions',
-	  'captionsoverlaylink': 'captionsoverlay'
+	  'captionsoverlaylink': 'captionsoverlay',
+	  'chatcmdslink': 'chatcmds'
     };
     const linkIdsToClean = Object.keys(linkIdToDivIdMap);
 
@@ -13719,6 +13739,8 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 		var walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT, null);
 		var node;
 		while ((node = walker.nextNode())) {
+			// Indentation adds no search terms. Skip it before walking the row's ancestors.
+			if (!/\S/.test(node.nodeValue)) continue;
 			if (node.parentElement && !shouldSkipPopupSearchText(node.parentElement) && !isPopupSearchExplicitlyHidden(node.parentElement)) {
 				addPopupSearchPart(parts, node.nodeValue);
 			}
@@ -14034,7 +14056,8 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 		}
 		var summary = document.createElement('div');
 		summary.className = 'popup-search-result-summary';
-		summary.textContent = totalMatches > records.length ? 'Showing ' + records.length + ' of ' + totalMatches + ' matches' : totalMatches + (totalMatches === 1 ? ' match' : ' matches');
+		var count = totalMatches > records.length ? records.length + '/' + totalMatches : String(totalMatches);
+		summary.textContent = getTranslation('popup-search-results', 'Search results') + ' (' + count + ')';
 		popupSearchResults.appendChild(summary);
 		records.forEach(function(record) {
 			var button = document.createElement('button');
@@ -14103,7 +14126,7 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 				(node.style && node.style.display === 'none')) {
 				return true;
 			}
-			if (node.classList && node.classList.contains('popup-panel-hidden')) return true;
+			// User-hidden sections can be previewed from a search result.
 			if (beginnerMode && node.classList &&
 				((node.classList.contains('beginner-advanced') && !node.classList.contains('popup-panel-selected')) ||
 					node.classList.contains('beginner-advanced-option') ||
@@ -14259,6 +14282,23 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 		popupSearchLockedWidth = null;
 	}
 
+	function getPopupControlRow(control, wrapper) {
+		// [data-search-row] marks a composite control whose inner buttons and selects are one result.
+		var row = control.closest('.colorInputRow, .textInputContainer, .popup-toggle-row, [data-search-row]');
+		if (!row || !wrapper.contains(row)) {
+			row = control.parentElement;
+			if (row && row.classList.contains('switch')) row = row.parentElement;
+			if (!row || row === wrapper ||
+				!row.matches('div, p, li, label, span') ||
+				row.matches('.options, .options_group, .collapsible-text, .popup-settings-panel') ||
+				row.querySelector(':scope > div input, :scope > div select, :scope > div textarea, details, .options_group') ||
+				row.querySelectorAll('select, textarea, label.switch').length > 1) {
+				row = control;
+			}
+		}
+		return row;
+	}
+
 	function getPopupSearchRows(wrapper) {
 		var rows = wrapper.querySelectorAll('.options_group > *, .options_group > span > *, .options > :not(.options_group), .options > .overlay-config-section > *, .options_group > .game-config-section > *, .collapsible-text > :not(.options), .popup-toggle-row');
 		var filtered = [];
@@ -14282,20 +14322,7 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 		// Discover fields at any depth, including controls inside closed details.
 		// Keep a complete toggle/field row, but never promote it to a settings panel.
 		wrapper.querySelectorAll('input:not(.collapsible-input):not([type="hidden"]), select, textarea, button').forEach(function(control) {
-			// [data-search-row] marks a composite control whose inner buttons and selects are one result.
-			var row = control.closest('.colorInputRow, .textInputContainer, .popup-toggle-row, [data-search-row]');
-			if (!row || !wrapper.contains(row)) {
-				row = control.parentElement;
-				if (row && row.classList.contains('switch')) row = row.parentElement;
-				if (!row || row === wrapper ||
-					!row.matches('div, p, li, label, span') ||
-					row.matches('.options, .options_group, .collapsible-text, .popup-settings-panel') ||
-					row.querySelector(':scope > div input, :scope > div select, :scope > div textarea, details, .options_group') ||
-					row.querySelectorAll('select, textarea, label.switch').length > 1) {
-					row = control;
-				}
-			}
-			addRow(row);
+			addRow(getPopupControlRow(control, wrapper));
 		});
 		return filtered;
 	}
@@ -14557,99 +14584,136 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 
 
 	var activeToggle = false;
-	var activeToggleOpenState = null;
-	var activeToggleScrollY = null;
-	function setPopupEnabledFilter(enabled) {
-		if (activeToggle === enabled) {
-			return;
+	var activeToggleOpenState = new Map();
+	var activeToggleScrollY = 0;
+
+	function refreshPopupEnabledFilter() {
+		if (!activeToggle) return;
+		var panel = document.querySelector('.container');
+		var checkbox = 'input[type="checkbox"]:not(.collapsible-input)';
+		var matches = new Set();
+		var rows = new Set();
+		var hidden = new Set();
+
+		function include(element) {
+			while (element && element !== panel && !matches.has(element)) {
+				matches.add(element);
+				element = element.parentElement;
+			}
 		}
+		function keepRow(row) {
+			rows.add(row);
+			include(row);
+		}
+		function includeSetting(control) {
+			if (control.parentElement.closest('.hidden, [hidden]')) return;
+			var owner = control.closest('[data-enabled-filter-requires]');
+			if (owner && !document.getElementById(owner.dataset.enabledFilterRequires)?.checked) return;
+			var row = getPopupControlRow(control, control.closest('.wrapper'));
+			if (row === control && control.closest('.switch')) row = control.closest('.switch');
+			include(control);
+			keepRow(row);
+			// Some fields have a separate label beside the input.
+			Array.from(control.labels || []).forEach(keepRow);
+		}
+
+		// Each alert slot is enabled by default. Its existing summary describes the configured effect.
+		panel.querySelectorAll('.ssn-alert-setup .ssn-effect-summary').forEach(function(summary) {
+			if (summary.dataset.activeEffect === 'true') includeSetting(summary.closest('details').querySelector(checkbox));
+		});
+		// The sender-name switch mirrors the stored simpletts2 flag.
+		panel.querySelectorAll('.wrapper ' + checkbox + ':checked:not([data-read-sender])').forEach(function(control) {
+			if (!control.closest('.ssn-alert-setup')) includeSetting(control);
+		});
+		panel.querySelectorAll('.wrapper select').forEach(function(select) {
+			if (!select.value || select.disabled || select.closest('.ssn-alert-setup')) return;
+			if (select.value === getImportedControlDefaultValue(select)) return;
+			var binding = Object.keys(select.dataset).find(function(key) { return /^optionparam\d+$/.test(key); });
+			if (!binding && !select.dataset.optionsetting) return;
+			for (var node = select; node && node !== panel; node = node.parentElement) {
+				if (node.hidden || node.classList.contains('hidden') || node.style.display === 'none') return;
+			}
+			if (binding) {
+				// Match the switch used by handleOptionParam for optional URL settings.
+				var toggle = panel.querySelector('input[data-' + binding.replace('optionparam', 'param') + '="' + CSS.escape(select.dataset[binding]) + '"]');
+				if (toggle && !toggle.checked) return;
+			}
+			includeSetting(select);
+		});
+		panel.querySelectorAll('.wrapper input[type="text"], .wrapper input[type="password"], .wrapper input[type="number"]').forEach(function(field) {
+			if (field.dataset.special === 'session' || field.readOnly || !field.value.trim() || field.value === field.defaultValue || field.closest('.ssn-alert-setup')) return;
+			var row = field.closest('.options_group > div, .options_group > details') || field.parentElement;
+			if (!row.querySelector(checkbox)) includeSetting(field);
+		});
+		getPopupPanelSections().forEach(function(section) {
+			if (section.heading && section.elements.some(function(element) { return matches.has(element); })) {
+				var toggle = section.heading.querySelector('.popup-feature-toggle');
+				keepRow(toggle && toggle.nextElementSibling || section.heading);
+			}
+		});
+
+		// Keep only the branches leading to matching rows. Preserve each row's labels and paired fields.
+		function filterChildren(parent) {
+			var hasFollowingSetting = false;
+			for (var child = parent.lastElementChild; child; child = child.previousElementSibling) {
+				var matched = matches.has(child);
+				var show = matched || child.matches('summary, legend, .collapsible-input, .collapsible-label');
+				if (child.matches('h2, h3, h4')) {
+					show = matched || hasFollowingSetting;
+					hasFollowingSetting = false;
+				} else if (matched) {
+					hasFollowingSetting = true;
+				}
+				if (!show) hidden.add(child);
+				if (matched && !rows.has(child)) filterChildren(child);
+			}
+		}
+		filterChildren(panel);
+		document.body.classList.toggle('popup-enabled-filter-empty', !matches.size);
+		panel.querySelectorAll('.popup-enabled-filter-hidden').forEach(function(element) {
+			if (!hidden.has(element)) element.classList.remove('popup-enabled-filter-hidden');
+		});
+		hidden.forEach(function(element) { element.classList.add('popup-enabled-filter-hidden'); });
+		// Reveal only the matching paths through customized panels and beginner mode.
+		panel.querySelectorAll('.popup-panel-hidden, .beginner-advanced, .beginner-advanced-option, .beginner-static-advanced-option').forEach(function(element) {
+			element.classList.toggle('popup-enabled-filter-match', matches.has(element));
+		});
+		panel.querySelectorAll('details, input.collapsible-input').forEach(function(control) {
+			var native = control.tagName === 'DETAILS';
+			if (!(native ? matches.has(control) : matches.has(control.parentElement))) return;
+			var property = native ? 'open' : 'checked';
+			if (!activeToggleOpenState.has(control)) activeToggleOpenState.set(control, control[property]);
+			control[property] = true;
+		});
+	}
+
+	function setPopupEnabledFilter(enabled) {
+		if (activeToggle === enabled) return;
+		if (enabled) activeToggleScrollY = getPopupScrollTop();
 		activeToggle = enabled;
 		document.getElementById('activeIcon').setAttribute('aria-pressed', String(enabled));
-		// The enabled-only view spans every tab and expands every section.
 		document.body.classList.toggle('popup-enabled-filter', enabled);
-		if (activeToggle) {
-			// Remember open sections and scroll position so toggling off restores them
-			activeToggleOpenState = [];
-			document.querySelectorAll('input.collapsible-input').forEach(ele => {
-				activeToggleOpenState.push({
-					input: ele,
-					checked: ele.checked
-				});
-			});
-			activeToggleScrollY = getPopupScrollTop();
-			// Open all collapsible sections
-			document.querySelectorAll('input.collapsible-input').forEach(ele => {
-				ele.checked = true;
-			});
-			
-			document.querySelectorAll('button:not(.showalways):not(.popup-search-result)').forEach(function(item) {
-				item.classList.add('popup-enabled-filter-hidden');
-			});
-
-			document.querySelectorAll('.wrapper').forEach(w => {
-				var menuItems = w.querySelectorAll('.options_group > div, .options_group > details');
-				var matches = 0;
-				menuItems.forEach(function(item) {
-					var checkbox = item.querySelector('input[type="checkbox"]');
-					var textInput = item.querySelector('input[type="text"], input[type="password"], input[type="number"]');
-					
-					var isActive = false;
-
-					if (checkbox && checkbox.checked) {
-						isActive = true;
-					} else if (textInput) {
-						var associatedToggle = item.querySelector('input[type="checkbox"]');
-						if (associatedToggle && associatedToggle.checked && textInput.value.trim() !== '') {
-							isActive = true;
-						} else if (!associatedToggle && textInput.value.trim() !== '') {
-							isActive = true;
-						}
-					}
-
-					if (isActive) {
-						matches += 1;
-						item.classList.remove('popup-enabled-filter-hidden');
-					} else {
-						item.classList.add('popup-enabled-filter-hidden');
-					}
-				});
-				
-				if (!matches) {
-					w.classList.add('popup-enabled-filter-hidden');
-				} else {
-					w.classList.remove('popup-enabled-filter-hidden');
-				}
-			});
+		if (enabled) {
+			refreshPopupEnabledFilter();
+			restorePopupScrollTop(0);
 		} else {
-			
-			document.querySelectorAll('button:not(.showalways):not(.popup-search-result)').forEach(function(item) {
-				item.classList.remove('popup-enabled-filter-hidden');
+			document.querySelectorAll('.popup-enabled-filter-hidden, .popup-enabled-filter-match').forEach(function(element) {
+				element.classList.remove('popup-enabled-filter-hidden', 'popup-enabled-filter-match');
 			});
-			// Reset to original state
-			if (activeToggleOpenState) {
-				activeToggleOpenState.forEach(function(state) {
-					if (state.input) {
-						state.input.checked = state.checked;
-					}
-				});
-				activeToggleOpenState = null;
-			} else {
-				document.querySelectorAll('input.collapsible-input').forEach(ele => {
-					ele.checked = false;
-				});
-			}
-			document.querySelectorAll('.wrapper').forEach(ele => {
-				ele.classList.remove('popup-enabled-filter-hidden');
+			activeToggleOpenState.forEach(function(open, control) {
+				if (control.tagName === 'DETAILS') control.open = open;
+				else control.checked = open;
 			});
-			document.querySelectorAll('.options_group > div, .options_group > details').forEach(ele => {
-				ele.classList.remove('popup-enabled-filter-hidden');
-			});
-			if (typeof activeToggleScrollY === 'number') {
-				restorePopupScrollTop(activeToggleScrollY);
-				activeToggleScrollY = null;
-			}
+			activeToggleOpenState.clear();
+			document.body.classList.remove('popup-enabled-filter-empty');
+			restorePopupScrollTop(activeToggleScrollY);
 		}
 	}
+
+	document.querySelector('.container').addEventListener('change', function(event) {
+		if (activeToggle && event.target.matches('input:not(.collapsible-input), select, textarea')) refreshPopupEnabledFilter();
+	});
+	document.addEventListener('popup-enabled-settings-updated', refreshPopupEnabledFilter);
 
 	document.getElementById('activeIcon').addEventListener('click', function() {
 		setPopupEnabledFilter(!activeToggle);
@@ -15700,6 +15764,8 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 	}
 
 	// Overlay preset selector handler
+	const spotlightPreview = document.getElementById('spotlight-preview');
+	if (spotlightPreview) spotlightPreview.addEventListener('click', openSpotlightChatPreview);
 	const overlaySelector = document.getElementById('overlay-preset-select');
 	if (overlaySelector) {
 		overlaySelector.addEventListener('change', function() {
@@ -16232,6 +16298,21 @@ function setupLocalTtsLanguageFilters() {
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', setupLocalTtsLanguageFilters);
 else setupLocalTtsLanguageFilters();
 
+
+function openSpotlightChatPreview() {
+    const link = document.getElementById("chatoverlaytemplate");
+    const live = new URL(link.raw || "stream-chat.html", window.location.href);
+    const preview = new URL(getLocalOverlayUrl("stream-chat.html"));
+    const options = ["spotlightlook", "spotlightstats", "platformcounts", "notopdonors", "noraidcards", "cardseconds", "bigtip",
+        "hidefollows", "hideraids", "showdeleted", "stripreplyto", "hidebots", "hidecommands", "showonlydonos",
+        "noicon", "nobadges", "limit", "showtime", "font", "jumbo", "spotlightspeech", "voice", "volume", "ttsquick",
+        "onlytype", "hidetype", "namecolor", "lang"];
+    options.forEach(function (key) {
+        if (live.searchParams.has(key)) preview.searchParams.set(key, live.searchParams.get(key));
+    });
+    preview.searchParams.set("preview", "1");
+    window.open(preview.href, "_blank");
+}
 
 function attachEventBoardControls() {
     function link(surface) {

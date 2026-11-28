@@ -517,7 +517,8 @@ class PointsSystem {
                     exportedDate: new Date().toISOString(),
                     userCount: users.length,
                     users: users,
-                    economyRecords: recordsRequest.result || []
+                    // Not the short-lived notes of what a chat message was answering that never went on to spend anything, nor the arrival log.
+                    economyRecords: (recordsRequest.result || []).filter(record => !(record && typeof record.id === 'string' && (record.id.indexOf('operation:["source",') === 0 && !record.route || record.id.indexOf('operation:["arrived",') === 0)))
                 };
                 resolve(JSON.stringify(exportData, null, 2));
             };
@@ -619,7 +620,8 @@ class PointsSystem {
             if (!user || typeof user.username !== 'string' || !user.username || typeof user.type !== 'string' ||
                 user.userKey !== this.getUserKey(user.username,user.type) || users.has(user.userKey) ||
                 ['points','pointsSpent','lastEngagement','currentStreak','lastActive'].some(k=>!Number.isFinite(user[k]) || Math.abs(user[k])>Number.MAX_SAFE_INTEGER) ||
-                !Number.isSafeInteger(user.pointsReserved || 0) || (user.pointsReserved || 0)<0 || user.pointsSpent<(user.pointsReserved || 0) || !Array.isArray(user.engagementHistory)) throw new Error('Invalid account in backup.');
+                !Number.isSafeInteger(user.pointsReserved || 0) || (user.pointsReserved || 0)<0 || user.pointsSpent<(user.pointsReserved || 0) || !Array.isArray(user.engagementHistory) ||
+                user.wagerNet !== undefined && (!Number.isFinite(user.wagerNet) || Math.abs(user.wagerNet)>Number.MAX_SAFE_INTEGER)) throw new Error('Invalid account in backup.');
             users.set(user.userKey,user);
         }
         for (const record of data.economyRecords) {
@@ -632,12 +634,21 @@ class PointsSystem {
             if (record.id.startsWith('giveaway:') || record.id.startsWith('archive:')) {
                 if (!record.config || !Array.isArray(record.entries) || !Array.isArray(record.winners) || !Array.isArray(record.won) || !record.roundId || !record.session ||
                     !['draft','open','locked','cancelled','completed'].includes(record.status) || record.entries.length>10000) throw new Error('Invalid round in backup.');
-                const config=record.config;
-                if(!['giveaway','coin','number','trivia'].includes(config.kind) || typeof config.keyword!=='string' || !['exact','word'].includes(config.match) ||
+                const config=record.config, pointsGames=['predict','derby','jackpot','crash','slots','duel'];
+                if(!['giveaway','coin','number','trivia'].concat(pointsGames).includes(config.kind) || typeof config.keyword!=='string' || !['exact','word'].includes(config.match) ||
                     !Number.isSafeInteger(config.ticketCost) || config.ticketCost<0 || config.ticketCost>10000 || !Number.isSafeInteger(config.maxTickets) || config.maxTickets<1 || config.maxTickets>10000 ||
                     !Number.isSafeInteger(config.prizePoints) || config.prizePoints<0 || config.prizePoints>1000000 || !Number.isSafeInteger(config.winnerCount) || config.winnerCount<1 || config.winnerCount>20)throw new Error('Invalid rules in backup.');
                 if (config.durationSeconds !== undefined && (!Number.isSafeInteger(config.durationSeconds) || config.durationSeconds < 0 || config.durationSeconds > 86400 ||
-                    config.durationSeconds && !['giveaway','trivia'].includes(config.kind))) throw new Error('Invalid draw timer in backup.');
+                    config.durationSeconds && !['giveaway','trivia','predict','derby','jackpot','crash'].includes(config.kind))) throw new Error('Invalid draw timer in backup.');
+                // The points games: their own rules, and duel stakes still waiting for an opponent, which are held like tickets.
+                if (pointsGames.includes(config.kind) && (!Array.isArray(config.options) || config.options.length > 6 || config.options.some(o => typeof o !== 'string' || o.length > 40) ||
+                    !Number.isSafeInteger(config.lanes) || config.lanes < 0 || config.lanes > 8 || !Number.isSafeInteger(config.rtp) || config.rtp < 0 || config.rtp > 100 || typeof config.loop !== 'boolean')) throw new Error('Invalid game rules in backup.');
+                if (record.duels !== undefined && (!Array.isArray(record.duels) || record.duels.length > 20)) throw new Error('Invalid duel record.');
+                for (const duel of record.duels || []) {
+                    if (!duel || !duel.from || duel.from.accountKey !== this.getUserKey(duel.from.name, duel.from.platform) || !Number.isSafeInteger(duel.stake) || duel.stake < 1 || !Number.isFinite(duel.expiresAt)) throw new Error('Invalid duel record.');
+                    if (!record.id.startsWith('giveaway:')) throw new Error('Archived rounds cannot reserve points.');
+                    reserved.set(duel.from.accountKey, (reserved.get(duel.from.accountKey) || 0) + duel.stake);
+                }
                 if (config.kind === 'trivia' && (config.ticketCost || typeof config.triviaQuestion !== 'string' || !config.triviaQuestion.trim() || config.triviaQuestion.length > 300 ||
                     typeof config.triviaAnswer !== 'string' || !config.triviaAnswer.trim() || config.triviaAnswer.length > 160)) throw new Error('Invalid trivia rules in backup.');
                 const identities=new Set();
@@ -657,6 +668,15 @@ class PointsSystem {
             const tx=db.transaction([this.storeName,'economyRecords'],'readwrite'), userStore=tx.objectStore(this.storeName), recordStore=tx.objectStore('economyRecords');
             const count=userStore.count(), current=recordStore.getAll();let ready=0,failure;
             const load=()=>{if(++ready!==2)return;if(count.result || current.result.some(r=>r.id!=='migration')){failure=new Error('Recovery requires a fresh host with no balances or giveaway records. Existing data was not changed.');tx.abort();return;}
+                // A duel challenge that was waiting when the backup was taken has no opponent and no timer on this host: its
+                // stake goes back as part of the restore, so nothing is left held.
+                for(const record of data.economyRecords){
+                    if(record.id.startsWith('giveaway:') && Array.isArray(record.duels) && record.duels.length){
+                        for(const duel of record.duels){const owner=users.get(duel.from.accountKey);owner.pointsSpent-=duel.stake;owner.pointsReserved-=duel.stake;}
+                        record.duels=[];record.revision=(record.revision||0)+1;
+                    }
+                    if(record.id.startsWith('summary:') && record.state && record.state.game && Array.isArray(record.state.game.pending))record.state.game.pending=[];
+                }
                 for(const user of data.users)userStore.put(user);
                 for(const record of data.economyRecords){if(record.status==='open')record.status='locked';if(record.id.startsWith('summary:') && record.state){record.state.open=false;if(record.state.status==='open')record.state.status='locked';}recordStore.put(record);}
                 recordStore.put({id:'migration',version:1,complete:true});
