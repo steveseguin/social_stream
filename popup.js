@@ -4477,6 +4477,11 @@ function syncChatOverlayTemplateConfig(templatePath) {
   const normalizedPath = (templatePath || DEFAULT_CHAT_OVERLAY_TEMPLATE).split("?")[0];
   const configId = CHAT_OVERLAY_TEMPLATE_CONFIGS[normalizedPath] || "";
 
+  const spotlightLook = document.getElementById("spotlight-look");
+  if (spotlightLook) {
+    const presetLook = normalizedPath === "stream-chat.html" && new URL(templatePath, baseURL).searchParams.has("style");
+    spotlightLook.closest(".textInputContainer").style.display = presetLook ? "none" : "";
+  }
   const membershipOption = document.getElementById("compact-clean-membership-option");
   if (membershipOption) {
     membershipOption.style.display = normalizedPath === "themes/compact-clean.html" ? "" : "none";
@@ -4536,7 +4541,7 @@ function applyChatOverlayTemplatePreset(presetValue, options) {
   params = mergeSupportedServerParamsIntoQuery(params, "chatoverlaytemplate", dockElement, templatePath);
   // Pre-styled overlays have their own auto-hide timing.
   const templateParams = new URLSearchParams(params);
-  if (templatePath === "stream-chat.html" && !templateParams.has("spotlightspeech")) {
+  if (templatePath.split("?")[0] === "stream-chat.html" && !templateParams.has("spotlightspeech")) {
     templateParams.set("spotlightspeech", "off");
   }
   // The selected collection owns its style; do not carry the previous preset forward.
@@ -4544,6 +4549,8 @@ function applyChatOverlayTemplatePreset(presetValue, options) {
     templateParams.delete("style");
     const selectedStyle = new URL(templatePath, baseURL).searchParams.get("style");
     if (selectedStyle) templateParams.set("style", selectedStyle);
+  } else if (["outline-chat", "broadcast-strip", "pixel-impact"].includes(templateParams.get("style"))) {
+    templateParams.delete("style");
   }
   const autoHide = document.getElementById("theme-auto-hide");
   const showtimeInput = document.getElementById("theme-showtime");
@@ -16347,7 +16354,7 @@ function openSpotlightChatPreview() {
     const link = document.getElementById("chatoverlaytemplate");
     const live = new URL(link.raw || "stream-chat.html", window.location.href);
     const preview = new URL(getLocalOverlayUrl("stream-chat.html"));
-    const options = ["spotlightlook", "spotlightstats", "platformcounts", "notopdonors", "rankperiod", "noraidcards", "cardseconds", "bigtip",
+    const options = ["style", "spotlightlook", "spotlightstats", "platformcounts", "notopdonors", "rankperiod", "noraidcards", "cardseconds", "bigtip",
         "hidefollows", "hideraids", "showdeleted", "stripreplyto", "hidebots", "hidecommands", "showonlydonos",
         "noicon", "nobadges", "limit", "showtime", "font", "jumbo", "spotlightspeech", "voice", "volume", "ttsquick",
         "onlytype", "hidetype", "namecolor", "lang", "ln", "spotlightlang", "currency", "platformlikes", "nodeltas",

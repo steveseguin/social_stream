@@ -577,6 +577,18 @@ try{
 	var lastBotSendAuthorizationError = '';
 	let currentChannelId = null;
 	let currentAuthUser = null;
+	let twitchAutoBan;
+	function setupTwitchAutoBan() {
+		twitchAutoBan = window.createSourceAutoBan('twitch',
+			() => currentAuthUser && currentChannelId, addEvent);
+	}
+	if (window.createSourceAutoBan) {
+		setupTwitchAutoBan();
+	} else if (typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.getURL) {
+		import(chrome.runtime.getURL('shared/utils/sourceAutoBan.js')).then(setupTwitchAutoBan).catch(function (error) {
+			console.warn('Could not load Twitch auto-ban settings', error);
+		});
+	}
 	let followerChecks = null;
 	let followerDeliveryTail = null;
 
@@ -2041,6 +2053,7 @@ async function ensureChatClientInstance() {
 
 		add(TWITCH_CHAT_EVENTS.STATUS, handleChatStatusEvent);
 		add(TWITCH_CHAT_EVENTS.MESSAGE, (payload) => {
+			checkTwitchAutoBan(payload);
 			handleNormalizedChatMessage(payload).catch((err) => {
 				console.error('Twitch normalized chat handler failed', err);
 			});
@@ -2223,6 +2236,7 @@ async function ensureChatClientInstance() {
 		}
 
 		currentChannelId = channelInfo.id;
+		if (twitchAutoBan) twitchAutoBan.refresh();
 		updateHeaderInfo(authUser.login, channel);
 
 		try {
@@ -2419,6 +2433,22 @@ async function ensureChatClientInstance() {
 		noteTwitchChatEcho(payload.id);
 		const legacy = convertChatPayloadToLegacyMessage(payload);
 		await processMessage(legacy);
+	}
+
+	function checkTwitchAutoBan(payload) {
+		if (!twitchAutoBan || !twitchAutoBan.enabled || !payload || payload.isSelf || payload.isModerator || payload.isOwner ||
+			!['chat', 'message', 'action'].includes(payload.event)) return;
+		const tags = payload.raw && payload.raw.tags;
+		if (!tags || ![false, 0, '0'].includes(tags.mod)) return;
+		const room = String(tags['room-id'] || ''), sender = String(tags['user-id'] || '');
+		if (!room || room !== String(currentChannelId) || !/^\d+$/.test(sender) || sender === room ||
+			(tags['source-room-id'] && String(tags['source-room-id']) !== room)) return;
+		const token = getStoredToken();
+		if (!token) return;
+		twitchAutoBan.check(room, tags.id, sender, payload.rawMessage, Number(tags['tmi-sent-ts']), stillEnabled =>
+			banUserById(sender, 0, 'Channel auto-ban word match', moderator =>
+				stillEnabled() && token === getStoredToken() && room === String(currentChannelId) &&
+				sender !== String(moderator.user_id) && hasTwitchScope(moderator, 'moderator:manage:banned_users')));
 	}
 
 	async function handleNormalizedWatchStreak(payload) {
@@ -4611,6 +4641,7 @@ async function cleanupCurrentConnection() {
 		hasPermissionError = [];
 		activeSubscriptions.clear();
 		currentChannelId = null;
+		if (twitchAutoBan) twitchAutoBan.refresh();
 		currentAuthUser = null;
 		followerChecks = null;
 		lastKnownViewers = null;
@@ -5726,7 +5757,7 @@ async function cleanupCurrentConnection() {
 		}
 	}
 
-	async function banUserById(userId, duration = 0, reason = '') {
+	async function banUserById(userId, duration = 0, reason = '', stillAllowed) {
 		try {
 			const token = getStoredToken();
 			if (!token || !currentChannelId || !userId) return false;
@@ -5734,6 +5765,7 @@ async function cleanupCurrentConnection() {
 			if (!moderator?.user_id) {
 				return false;
 			}
+			if (stillAllowed && !stillAllowed(moderator)) return false;
 			const res = await fetch(`https://api.twitch.tv/helix/moderation/bans?broadcaster_id=${currentChannelId}&moderator_id=${moderator.user_id}`,
 				{
 					method: 'POST',

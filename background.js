@@ -26,7 +26,30 @@ const commandAliasCache = new Map();
 const settingCommaListCache = new Map();
 const settingRoleListCache = new Map();
 const settingUserDisplayAliasCache = new Map();
-const DEFAULT_QUESTION_KEYWORDS = ["?", "Q:", "question:", "Question:", "how", "what", "when", "where", "why", "who", "which", "could", "would", "should", "can", "will"];
+const DEFAULT_QUESTION_KEYWORDS = ["?", "q:", "question:", "how", "what", "when", "where", "why", "who", "which", "could", "would", "should", "can", "will"];
+
+function isQuestionWordChar(text, index) {
+	// The last UTF-16 unit of a character can be the second half of a pair.
+	if (text.codePointAt(index - 1) > 0xffff) index--;
+	const code = text.codePointAt(index);
+	return code !== undefined && /[\p{L}\p{M}\p{N}_]/u.test(String.fromCodePoint(code));
+}
+
+function matchesQuestionKeyword(text, keyword) {
+	let start = text.indexOf(keyword);
+	if (start === -1 || !keyword) return false;
+
+	const needsLeftBoundary = isQuestionWordChar(keyword, 0);
+	const needsRightBoundary = isQuestionWordChar(keyword, keyword.length - 1);
+	while (start !== -1) {
+		const end = start + keyword.length;
+		const startsInsideWord = needsLeftBoundary && isQuestionWordChar(text, start - 1);
+		const endsInsideWord = needsRightBoundary && isQuestionWordChar(text, end);
+		if (!startsInsideWord && !endsInsideWord) return true;
+		start = text.indexOf(keyword, start + 1);
+	}
+	return false;
+}
 
 function trimSettingCache(cache) {
 	if (cache.size > 500) {
@@ -20348,26 +20371,10 @@ async function applyBotActions(data, tab = false, userFiltersOnly = false) {
 
 		// Question identification logic
 		if (settings.identifyQuestions && data.chatmessage) {
-			// Default keywords to identify questions
-			const questionKeywords = settings.questionKeywords && settings.questionKeywords.textsetting !== undefined && settings.questionKeywords.textsetting !== null ? getCachedCommaList(settings.questionKeywords.textsetting, false, true) : DEFAULT_QUESTION_KEYWORDS;
-
-			// Check if message contains any question keywords
+			const customKeywords = settings.questionKeywords?.textsetting;
+			const questionKeywords = customKeywords == null ? DEFAULT_QUESTION_KEYWORDS : getCachedCommaList(customKeywords, true);
 			const messageText = data.chatmessage.toLowerCase();
-			const isQuestion = questionKeywords.some(keyword => {
-				const keywordLower = keyword.toLowerCase();
-				if (keywordLower === "?") {
-					return messageText.includes(keywordLower);
-				}
-				// For word-based keywords, check word boundaries
-				try {
-					const wordRegex = new RegExp(`\\b${keywordLower}\\b`);
-					return wordRegex.test(messageText);
-				} catch (e) {
-					return messageText.includes(keywordLower);
-				}
-			});
-
-			if (isQuestion) {
+			if (questionKeywords.some(keyword => matchesQuestionKeyword(messageText, keyword))) {
 				data.question = true;
 			}
 		}

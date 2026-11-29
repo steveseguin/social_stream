@@ -993,76 +993,87 @@
 
 		bottom: function* (B) {
 			var L = look(B), i;
-			var fx = 53, fy = 102.2, jR = 5.6, jT = 15, wT = 8.4;
+			var pair = B.c.where === "all" || B.c.where === "bottom";
+			var books = !pair || !B.right, tea = !pair || B.right;
+			var fx = books ? 53 : 38, fy = 102.2, jR = 5.6, jT = 15, wT = 8.4;
 			// candle light in the air round the jar: a faint warm bloom
-			var hz = B.canvas(null, fx - 50, 40, 100, 70, { blur: 5, ground: false });
-			if (hz.g) { B.haze(hz, fx, 88, 44, L.flame, L.hazeB); }
+			if (tea) {
+				var hz = B.canvas(null, fx - 50, 40, 100, 70, { blur: 5, ground: false });
+				if (hz.g) { B.haze(hz, fx, 88, 44, L.flame, L.hazeB); }
+			}
 			var s = B.canvas(null, -10, 30, 128, 76), g = s.g;
 			if (!g) { return; }
 			var bk = L.books.slice(), sh = Math.floor(B.rnd() * bk.length), C = { pages: L.pages, gold: L.gold, rnd: B.rnd };
 			bk = bk.slice(sh).concat(bk.slice(0, sh));
 			function book(col, label) { var o = {}, k; for (k in C) { o[k] = C[k]; } o.col = col; o.label = label; return o; }
 
-			// far: a tall book leaning on the wall in the corner, in shade
-			var lb = book(bk[4], K.shade(bk[4], 0.6));
-			lb.rot = -0.01; lb.shadow = 0.3;
-			yield* B.inst(s, bookSpec("stand", 5.2, 33, 22), 16.5, 100.4, lb);
-			lb = book(bk[3], K.shade(bk[3], 0.6));
-			lb.rot = -0.12; lb.shadow = 0.45; lb.lift = 1.6;
-			yield* B.inst(s, bookSpec("stand", 6.4, 40, 25), 8, 100.6, lb);
-			wash(s, L.far);
-			yield;
+			if (books) {
+				// far: a tall book leaning on the wall in the corner, in shade
+				var lb = book(bk[4], K.shade(bk[4], 0.6));
+				lb.rot = -0.01; lb.shadow = 0.3;
+				yield* B.inst(s, bookSpec("stand", 5.2, 33, 22), 16.5, 100.4, lb);
+				lb = book(bk[3], K.shade(bk[3], 0.6));
+				lb.rot = -0.12; lb.shadow = 0.45; lb.lift = 1.6;
+				yield* B.inst(s, bookSpec("stand", 6.4, 40, 25), 8, 100.6, lb);
+				wash(s, L.far);
+				yield;
 
-			// the stack: a big book spine out, one showing its pages, a smaller one on top with its ribbon hanging out
-			var b1 = { x: 27, y: 101.4, w: 42, h: 7.6, d: 23 }, b2 = { w: 37, h: 6.4, d: 21 }, b3 = { w: 31, h: 5.6, d: 19 };
-			b2.x = b1.x + 1.6 + DX * 1.4; b2.y = b1.y - b1.h + DY * 1.4;
-			b3.x = b2.x - 2.4 + DX * 1.2; b3.y = b2.y - b2.h + DY * 1.2;
-			var o1 = book(bk[0], K.shade(bk[0], 0.55)); o1.shadow = 0.5; o1.lift = 1.6;
-			yield* B.inst(s, bookSpec("spine", b1.w, b1.h, b1.d), b1.x, b1.y, o1);
-			var o2 = book(bk[1], null); o2.shadow = 0.55; o2.lift = 1.4;
-			yield* B.inst(s, bookSpec("edge", b2.w, b2.h, b2.d), b2.x, b2.y, o2);
-			yield;
-			var o3 = book(bk[2], K.shade(bk[2], 0.5)); o3.shadow = 0.55; o3.lift = 1.3;
-			yield* B.inst(s, bookSpec("spine", b3.w, b3.h, b3.d), b3.x, b3.y, o3);
-			// the ribbon comes out of the end of the top book near its front and hangs over the pages of the one below
-			var rx = b3.x + b3.w / 2 + DX * b3.d * 0.2 - 0.6, ry = b3.y - b3.h * 0.5 + DY * b3.d * 0.2;
-			yield* B.inst(s, ribbonSpec((b2.y - 1.6 - ry) / 1.3, -0.4), rx, ry, { col: L.ribbon, s: 1.3, shadow: 0.5, lift: 0.6 });
-			yield;
+				// the stack: a big book spine out, one showing its pages, a smaller one on top with its ribbon hanging out
+				var b1 = { x: 27, y: 101.4, w: 42, h: 7.6, d: 23 }, b2 = { w: 37, h: 6.4, d: 21 }, b3 = { w: 31, h: 5.6, d: 19 };
+				b2.x = b1.x + 1.6 + DX * 1.4; b2.y = b1.y - b1.h + DY * 1.4;
+				b3.x = b2.x - 2.4 + DX * 1.2; b3.y = b2.y - b2.h + DY * 1.2;
+				var o1 = book(bk[0], K.shade(bk[0], 0.55)); o1.shadow = 0.5; o1.lift = 1.6;
+				yield* B.inst(s, bookSpec("spine", b1.w, b1.h, b1.d), b1.x, b1.y, o1);
+				var o2 = book(bk[1], null); o2.shadow = 0.55; o2.lift = 1.4;
+				yield* B.inst(s, bookSpec("edge", b2.w, b2.h, b2.d), b2.x, b2.y, o2);
+				yield;
+				var o3 = book(bk[2], K.shade(bk[2], 0.5)); o3.shadow = 0.55; o3.lift = 1.3;
+				yield* B.inst(s, bookSpec("spine", b3.w, b3.h, b3.d), b3.x, b3.y, o3);
+				// the ribbon comes out of the end of the top book near its front and hangs over the pages of the one below
+				var rx = b3.x + b3.w / 2 + DX * b3.d * 0.2 - 0.6, ry = b3.y - b3.h * 0.5 + DY * b3.d * 0.2;
+				yield* B.inst(s, ribbonSpec((b2.y - 1.6 - ry) / 1.3, -0.4), rx, ry, { col: L.ribbon, s: 1.3, shadow: 0.5, lift: 0.6 });
+				yield;
+			}
 
 			// on the top book: a little succulent at the back on the left, the mug in front on the right
-			var top3 = b3.y - b3.h;
-			yield* succulent(B, s, b3.x - 8.5 + DX * 11, top3 + DY * 11, L, 1.4);
-			var mR = 5.8, mT = 11.4, mx = b3.x + 5 + DX * 7.5, my = top3 + DY * 7.5 - mT;
-			yield* B.inst(s, mugSpec(mR, mT), mx, my, { col: L.mug, clay: L.clay, drink: L.drink, froth: L.froth, rnd: B.rnd, n: B.r(0, 9), key: "mug" + L.mug + L.drink, shadow: 0.55, lift: 1.6 });
-			yield* B.inst(s, handleSpec(mR, mT), mx + mR - 0.45, my + 0.8, { col: L.mug, rnd: B.rnd, s: 1.35, key: "handle" + L.mug, shadow: 0.5, lift: 0.9 });
-			yield;
+			var top3 = books ? b3.y - b3.h : 98, topX = books ? b3.x : 10;
+			yield* succulent(B, s, topX - 8.5 + DX * 11, top3 + DY * 11, L, 1.4);
+			var mR = books ? 5.8 : 8.2, mT = books ? 11.4 : 15.3, mx = topX + 5 + DX * 7.5, my = top3 + DY * 7.5 - mT;
+			if (tea) {
+				yield* B.inst(s, mugSpec(mR, mT), mx, my, { col: L.mug, clay: L.clay, drink: L.drink, froth: L.froth, rnd: B.rnd, n: B.r(0, 9), key: "mug" + L.mug + L.drink, shadow: 0.55, lift: 1.6 });
+				yield* B.inst(s, handleSpec(mR, mT), mx + mR - 0.45, my + 0.8, { col: L.mug, rnd: B.rnd, s: 1.35, key: "handle" + L.mug, shadow: 0.5, lift: 0.9 });
+				yield;
 
-			// the candle in its jar, on the floor in front of the corner of the stack, its lid put down beside it
-			yield* B.inst(s, LID, fx - 10.5, 97.4, { col: L.wood, rnd: B.rnd, rot: 0.12, key: "lid" + L.wood, shadow: 0.55, lift: 1.2 });
-			yield* B.inst(s, waxSpec(jR - 0.55, wT), fx, fy - wT, { col: L.wax, key: "wax" + L.wax, shadow: 0.55, lift: 1.8 });
-			yield* B.inst(s, jarSpec(jR, jT), fx, fy - jT, { tint: L.tint, key: "jar" + L.tint, shadow: 0.35, lift: 1.2 });
-			yield;
+				// the candle in its jar, on the floor in front of the corner of the stack, its lid put down beside it
+				yield* B.inst(s, LID, fx - 10.5, 97.4, { col: L.wood, rnd: B.rnd, rot: 0.12, key: "lid" + L.wood, shadow: 0.55, lift: 1.2 });
+				yield* B.inst(s, waxSpec(jR - 0.55, wT), fx, fy - wT, { col: L.wax, key: "wax" + L.wax, shadow: 0.55, lift: 1.8 });
+				yield* B.inst(s, jarSpec(jR, jT), fx, fy - jT, { tint: L.tint, key: "jar" + L.tint, shadow: 0.35, lift: 1.2 });
+				yield;
+			}
 			wash(s, L.shade);
 
 			// the cat, asleep, breathing slowly
-			var cx = 81, cy = 98.3, cs = 1.42;
-			var cg = B.group(null, { kind: "bob", y: -0.22, dur: 2, pivot: [cx, cy] });
-			var cc = B.canvas(cg, cx - 28, cy - 32, 56, 36);
-			if (cc.g) {
-				yield* cat(B, cc, cx, cy, L.cat, cs);
-				wash(cc, L.shade);
+			if (books) {
+				var cx = tea ? 81 : 67, cy = 98.3, cs = 1.42;
+				var cg = B.group(null, { kind: "bob", y: -0.22, dur: 2, pivot: [cx, cy] });
+				var cc = B.canvas(cg, cx - 28, cy - 32, 56, 36);
+				if (cc.g) {
+					yield* cat(B, cc, cx, cy, L.cat, cs);
+					wash(cc, L.shade);
+				}
+				yield;
 			}
-			yield;
 
 			// candle light: on the stack, the mug and the cat's face, its glow, and the flame
 			var fl = fy - wT - 1, light = [{ x: fx, y: fl, r: 54, col: L.flame, a: L.flameA }, { x: fx, y: fl + 3, r: 20, col: L.flame, a: L.flameA * 0.8 }];
-			yield* warm(B, s, light, { move: { kind: "shimmer", lo: 0.62, dur: 2.9 } });
-			if (cc.g) { yield* warm(B, cc, light, { move: { kind: "shimmer", lo: 0.62, dur: 2.9 } }); }
+			if (tea) { yield* warm(B, s, light, { move: { kind: "shimmer", lo: 0.62, dur: 2.9 } }); }
+			if (tea && cc && cc.g) { yield* warm(B, cc, light, { move: { kind: "shimmer", lo: 0.62, dur: 2.9 } }); }
 			if (L.side) {
 				var side = [{ x: L.side[1], y: L.side[2], r: L.side[3], col: L.side[0], a: L.side[4] }];
 				yield* warm(B, s, side);
-				if (cc.g) { yield* warm(B, cc, side); }
+				if (cc && cc.g) { yield* warm(B, cc, side); }
 			}
+			if (!tea) { return; }
 			B.twinkles([{ x: fx, y: fl - 1.6, r: 13, col: L.flame, a: 0.7 }, { x: fx, y: fl + 3, r: 7, col: "#ffd9a0", a: 0.55 }], { groups: 1, kind: "shimmer", lo: 0.7, dur: 2.2 });
 			B.flame(null, fx + 0.2, fl + 0.1, 1.7);
 			B.glint(null, fx - jR * 0.55, fy - jT + 0.5, 3, "#fff6e0", { dur: B.r(6, 9) });

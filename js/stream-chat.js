@@ -15,13 +15,20 @@
     var card = document.getElementById("card");
     var stats = document.getElementById("stats");
     var stage = document.getElementById("stage");
-    var limit = numberOption("limit", 35, 1, 1000);
+    var preset = params.get("style");
+    var compact = ["outline-chat", "broadcast-strip", "pixel-impact"].indexOf(preset) !== -1;
+    var broadcast = preset === "broadcast-strip";
+    var look = compact ? preset : params.get("spotlightlook") || preset;
+    if (compact) document.body.classList.add("compact-chat", "look-" + look);
+    else if (look === "paper" || look === "glass") document.body.classList.add("look-" + look);
+
+    var limit = numberOption("limit", broadcast ? 2 : compact ? 5 : 35, 1, 1000);
     var showtime = numberOption("showtime", 0, 0, 999999);
     var duration = numberOption("cardseconds", 4, 1, 30) * 1000;
     var tipThreshold = numberOption("bigtip", 10 * displayRate, 0, 1000000);
     var giftThreshold = numberOption("giftburst", 5, 0, 1000);
     var milestone = numberOption("viewermilestone", 0, 0, 1000000);
-    var jumboSize = numberOption("jumbo", 2.25, 1, 4);
+    var jumboSize = numberOption("jumbo", compact ? 1.45 : 2.25, 1, 4);
     var speech = params.get("spotlightspeech");
     if (!speech) {
         if (params.has("ttsdonos")) speech = "tips";
@@ -53,8 +60,6 @@
     }
     var pendingTips = new Set();
     var giftBursts = new Map(), trains = new Map();
-    var look = params.get("spotlightlook") || params.get("style");
-    if (look === "paper" || look === "glass") document.body.classList.add("look-" + look);
 
     function numberOption(key, fallback, min, max) {
         var value = params.get(key);
@@ -134,6 +139,7 @@
         card.textContent = "";
         stage.classList.remove("show-card");
         nextCardTime = Date.now() + 6000;
+        if (broadcast) scheduleStatsBreak();
         advanceCards();
     }
     function advanceCards() {
@@ -143,9 +149,11 @@
         var wait = nextCardTime - Date.now();
         if (wait > 0) { cardTimer = setTimeout(advanceCards, wait); return; }
         active = cards.shift();
+        if (broadcast) scheduleStatsBreak();
         card.className = active.raid ? "raid" : "";
         card.append(node("small", "", active.label), node("h2", "", active.title), node("p", "", active.detail));
         if (active.leaders && active.leaders.length > 1) {
+            if (compact) card.classList.add("with-leaders");
             var list = node("ol");
             active.leaders.forEach(function (donor, i) {
                 var li = node("li", active.rank === i ? "current" : "");
@@ -163,6 +171,17 @@
         pendingTips.forEach(function (item) { if (match(item)) pendingTips.delete(item); });
         cards = cards.filter(function (item) { return !match(item); });
         if (active && match(active)) endCard();
+    }
+
+    var statsBreakTimer;
+    function scheduleStatsBreak() {
+        clearTimeout(statsBreakTimer);
+        document.body.classList.remove("show-counts");
+        if (active || stats.hidden) return;
+        statsBreakTimer = setTimeout(function () {
+            document.body.classList.add("show-counts");
+            statsBreakTimer = setTimeout(scheduleStatsBreak, 3500);
+        }, preview ? 6500 : 24000);
     }
 
     var statsTimer, viewerSources = "", highestViewerStep = 0;
@@ -230,7 +249,9 @@
             viewerOrder.sort(Array.from(likes.keys())).forEach(function (type) { metric(likes.get(type).count, "likes", type, type); });
         }
         previous.forEach(function (el) { el.remove(); });
+        var wasHidden = stats.hidden;
         stats.hidden = !stats.childElementCount;
+        if (broadcast && wasHidden !== stats.hidden) scheduleStatsBreak();
         if (next !== Infinity) statsTimer = setTimeout(drawStats, next - now + 1);
     }
     function updateStats(data) {
@@ -323,13 +344,37 @@
         if (data.type === "youtubeshorts") types.push("youtube");
         return types.some(function (type) { return blocked.has(JSON.stringify([data.chatname, type])); });
     }
+    function enlargeInlineEmoji(body, pattern) {
+        var walker = document.createTreeWalker(body, NodeFilter.SHOW_TEXT);
+        var next = walker.nextNode();
+        while (next) {
+            var textNode = next;
+            next = walker.nextNode();
+            if (textNode.parentNode.namespaceURI !== "http://www.w3.org/1999/xhtml") continue;
+            var value = textNode.nodeValue, end = 0, part = null, match;
+            pattern.lastIndex = 0;
+            while ((match = pattern.exec(value))) {
+                if (!part) part = document.createDocumentFragment();
+                part.append(value.slice(end, match.index), node("span", "inline-emoji", match[0]));
+                end = pattern.lastIndex;
+            }
+            if (part) {
+                part.append(value.slice(end));
+                textNode.parentNode.replaceChild(part, textNode);
+            }
+        }
+    }
     function sizeEmotes(body) {
         if (jumboSize <= 1) return;
         var text = body.textContent.trim();
         var images = Array.from(body.querySelectorAll("img"));
         // Keep flags, keycaps, skin tones and joined emoji together.
-        var emoji = text.match(/\p{Regional_Indicator}{2}|[0-9#*]\ufe0f?\u20e3|\p{Extended_Pictographic}\ufe0f?\p{Emoji_Modifier}?(?:\u200d\p{Extended_Pictographic}\ufe0f?\p{Emoji_Modifier}?)*/gu) || [];
-        if (emoji.join("") !== text.replace(/\s+/g, "")) return;
+        var emojiPattern = /\p{Regional_Indicator}{2}|[0-9#*]\ufe0f?\u20e3|\p{Extended_Pictographic}\ufe0f?\p{Emoji_Modifier}?(?:\u200d\p{Extended_Pictographic}\ufe0f?\p{Emoji_Modifier}?)*/gu;
+        var emoji = text.match(emojiPattern) || [];
+        if (emoji.join("") !== text.replace(/\s+/g, "")) {
+            if (compact && emoji.length) enlargeInlineEmoji(body, emojiPattern);
+            return;
+        }
         if (!text && !images.length) return;
         body.classList.add("jumbo");
         if (!text && images.length > 2 && images.every(function (img) { return img.src === images[0].src; })) {
@@ -347,7 +392,7 @@
         if (chat.firstElementChild) expiryTimer = setTimeout(expireRows, Math.max(1, chat.firstElementChild.expires - Date.now()));
         else expiryTimer = null;
     }
-    function addRow(data, worth) {
+    function addRow(data, worth, reward) {
         var row = node("div", "row"), body = node("span", "body");
         row.chatData = data;
         var reply = data.meta && data.meta.reply;
@@ -375,7 +420,7 @@
         if (data.chatname) {
             var sender = node("span", "sender", data.chatname);
             var color = sanitizeRelayCssColor(params.get("namecolor") || data.nameColor || "");
-            if (color && (look !== "paper" || params.has("namecolor"))) sender.style.color = color;
+            if (color && ((!compact && look !== "paper") || params.has("namecolor"))) sender.style.color = color;
             row.appendChild(sender);
         }
         var tag = worth.label || (worth.raid ? t("raid") : worth.follow ? t("follow") : worth.gifted ? t("gifts") : data.membership);
@@ -383,7 +428,12 @@
             row.classList.add(worth.label ? "tip" : "event");
             row.appendChild(node("span", "tag", tag));
         }
-        bodyText(body, message, data.textonly);
+        if (reward) {
+            row.classList.add("reward");
+            if (!message && data.meta) message = data.meta.rewardTitle;
+        }
+        if (broadcast && (reward || worth.label) && document.body.classList.contains("show-counts")) scheduleStatsBreak();
+        bodyText(body, message, data.textonly || (reward && !data.chatmessage));
         sizeEmotes(body);
         row.appendChild(body);
         var media = data.contentimg && sanitizeRelayUrl(data.contentimg, true);
@@ -444,9 +494,11 @@
         var worth = SSNSessionStats.classify(data);
         if (params.has("showonlydonos") && !worth.label) return;
         if (data.event === "hype_train") { hypeTrain(data); return; }
-        if (!data.chatmessage && !data.contentimg && !worth.label && !data.membership && !worth.raid && !worth.follow && !worth.gifted) return;
+        var reward = compact && ["reward", "channel_points", "redeem"].indexOf(worth.event) !== -1;
+        if (!data.chatmessage && !data.contentimg && !worth.label && !data.membership && !worth.raid && !worth.follow && !worth.gifted &&
+            !(reward && data.meta && data.meta.rewardTitle)) return;
         if (isDuplicate(data, messageIds(data))) return;
-        if (!(params.has("hidefollows") && worth.follow) && !(params.has("hideraids") && worth.raid)) addRow(data, worth);
+        if (!(params.has("hidefollows") && worth.follow) && !(params.has("hideraids") && worth.raid)) addRow(data, worth, reward);
         if (!SSNSessionStats.isCountable(data)) return;
         var who = data.chatname || t("anonymous");
         if (worth.gifted) giftBurst(data, worth.gifted, who);
@@ -547,13 +599,14 @@
             [21000, { type: "youtube", chatname: "Clover", event: "giftpurchase", meta: { count: 5 } }],
             [31000, { type: "twitch", event: "hype_train", meta: { id: "demo", phase: "begin", level: 2 } }]
         ];
+        if (compact) examples.push([1600, { type: "twitch", chatname: "Sol", event: "reward", chatmessage: "Palette swap \u{1f3a8}" }]);
         examples.forEach(function (entry) {
             demoTimers.push(setTimeout(function () { receive(Object.assign({ textonly: true }, entry[1])); }, entry[0]));
         });
     }
     document.documentElement.style.setProperty("--jumbo", jumboSize + "em");
     document.documentElement.style.setProperty("--duration", duration + "ms");
-    document.body.style.fontSize = numberOption("font", 20, 8, 100) * numberOption("scale", 1, 0.1, 5) + "px";
+    document.body.style.fontSize = numberOption("font", compact ? 17 : 20, 8, 100) * numberOption("scale", 1, 0.1, 5) + "px";
     if (params.get("fontfamily")) document.body.style.fontFamily = params.get("fontfamily") + ", sans-serif";
     var anchor = params.get("anchor") || "";
     if (params.get("align") === "right" || params.has("alignright") || anchor.indexOf("right") !== -1) document.body.classList.add("anchor-right");

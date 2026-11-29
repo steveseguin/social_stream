@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en" style="font-size: 10px; font-family: Roboto, Arial, sans-serif">
 <head>
+<script src="../../shared/utils/sourceAutoBan.js"></script>
 <script src="../../shared/utils/documentation.js"></script>
     <meta content="text/html;charset=utf-8" http-equiv="Content-Type" />
     <meta name="description" content="YouTube: a chat source connection page for Social Stream Ninja. Use it with the app or extension to bring chat into your session.">
@@ -292,6 +293,12 @@
                     <label class="auth-method-option" style="display:flex;">
                         <input type="checkbox" id="sync-block-users">
                         <span>Sync dock blocks to YouTube bans</span>
+                    </label>
+                    <label for="auto-ban-words">Ban words (one per line)</label>
+                    <textarea id="auto-ban-words" rows="2" maxlength="4000" disabled></textarea>
+                    <label class="auth-method-option" title="Permanently ban a matching sender in this channel. Requires moderation permission.">
+                        <input type="checkbox" id="auto-ban-sender" disabled>
+                        <span>Auto-ban senders permanently</span>
                     </label>
                 </div>
             </div>
@@ -3395,6 +3402,7 @@ function enableBackgroundKeepAlive() {
 		localStorage.removeItem('youtubeChannel');
         localStorage.removeItem('youtubeVideoId');
 		authenticatedChannelId = "";
+		if (youtubeAutoBan) youtubeAutoBan.refresh();
 		releaseYouTubeBroadcastMonitorLease();
 		resetYouTubeSignInTargetResolution();
 	}
@@ -3459,6 +3467,7 @@ function enableBackgroundKeepAlive() {
         } catch (_) {}
     }
     function syncWriteAccessControls() {
+        if (youtubeAutoBan) youtubeAutoBan.refresh();
         try {
             const canWrite = hasYouTubeWriteAccess();
             const message = getWriteAccessRequiredMessage();
@@ -3740,9 +3749,9 @@ function enableBackgroundKeepAlive() {
 		liveChatStreamReadBuffer = '';
 	}
 
-	function normalizeYouTubeApiKeys(value) {
+	function normalizeYouTubeResponseFields(value) {
 		if (Array.isArray(value)) {
-			return value.map(normalizeYouTubeApiKeys);
+			return value.map(normalizeYouTubeResponseFields);
 		}
 		if (!value || typeof value !== 'object') {
 			return value;
@@ -3752,13 +3761,13 @@ function enableBackgroundKeepAlive() {
 			const camelKey = key.replace(/_([a-z])/g, function(_match, letter) {
 				return letter.toUpperCase();
 			});
-			normalized[camelKey] = normalizeYouTubeApiKeys(value[key]);
+			normalized[camelKey] = normalizeYouTubeResponseFields(value[key]);
 		});
 		return normalized;
 	}
 
 	function normalizeLiveChatStreamPayload(payload) {
-		const normalized = normalizeYouTubeApiKeys(payload);
+		const normalized = normalizeYouTubeResponseFields(payload);
 		if (normalized && Array.isArray(normalized.items)) {
 			normalized.items = normalized.items.map(normalizeLiveChatMessageItem);
 		}
@@ -4572,6 +4581,9 @@ function enableBackgroundKeepAlive() {
 
 					if (!isBacklogMessage && !isSpecialEvent) {
 						const textMessageDetails = item.snippet.textMessageDetails || {};
+						if (youtubeAutoBan && youtubeAutoBan.enabled && item.snippet.type === 'textMessageEvent') {
+							checkYouTubeAutoBan(item, connection, messageTime);
+						}
 						const messageReplyDetails = textMessageDetails.messageReplyDetails || null;
 						const normalizedReplyDetails = messageReplyDetails
 							? {
@@ -5333,6 +5345,7 @@ function enableBackgroundKeepAlive() {
 				if (userInfo && userInfo.items && userInfo.items.length > 0) {
 					const userItem = userInfo.items[0];
 					authenticatedChannelId = userItem.id || "";
+					if (youtubeAutoBan) youtubeAutoBan.refresh();
 					username = userItem.snippet.title;
 					if (userItem.snippet.thumbnails && userItem.snippet.thumbnails.default) {
 						const avatarContainer = document.getElementById('user-avatar');
@@ -6393,6 +6406,20 @@ function enableBackgroundKeepAlive() {
 	}
 
 	const youtubeBanCommands = new Map();
+	var youtubeAutoBan = window.createSourceAutoBan && window.createSourceAutoBan('youtube',
+		() => authenticatedChannelId && liveChatId && currentStream && hasYouTubeWriteAccess() && currentStream.channelId, addEvent);
+
+	function checkYouTubeAutoBan(item, connection, messageTime) {
+		const author = item.authorDetails, account = authenticatedChannelId;
+		if (!currentStream || !author || !author.channelId || author.isChatOwner || author.isChatModerator ||
+			author.channelId === account || author.channelId === currentStream.channelId ||
+			(item.snippet.liveChatId && item.snippet.liveChatId !== connection.chatId)) return;
+		const details = item.snippet.textMessageDetails;
+		youtubeAutoBan.check(currentStream.channelId, item.id, author.channelId, details && details.messageText, messageTime, stillEnabled => {
+			if (!stillEnabled() || account !== authenticatedChannelId || !isCurrentLiveChatConnection(connection)) return;
+			return banLiveChatAuthor({ userid: author.channelId });
+		});
+	}
 
 	async function runYouTubeBanCommand(payload) {
 		const entry = youtubeBanCommands.get(String(payload.messageId || ''));
@@ -6467,6 +6494,7 @@ function enableBackgroundKeepAlive() {
 	}
 
 	function notifyVideoChange(videoId, channelId) {
+		if (youtubeAutoBan) youtubeAutoBan.refresh();
 		document.documentElement.dataset.youtubeVideoId = liveChatId ? (videoId || '') : '';
 		window.dispatchEvent(new CustomEvent('youtubeVideoChanged', {
 			detail: {
@@ -6748,6 +6776,7 @@ function enableBackgroundKeepAlive() {
 		lastMessageTime = null;
 		lastMessageTimeIds.clear();
 		currentStream = null;
+		if (youtubeAutoBan) youtubeAutoBan.refresh();
 		delete document.documentElement.dataset.youtubeVideoId;
 		channelEmojiFetchToken++;
 		channelEmojiAssetsReady = true;

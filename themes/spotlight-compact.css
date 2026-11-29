@@ -1,0 +1,142 @@
+/* Compact viewer presets for Spotlight Chat. */
+.compact-chat {
+    --ink: #f7f8fa;
+    --muted: #c2c8cc;
+    --pill: rgba(19, 24, 29, .93);
+    --accent: #a3ebd4;
+    --gold: #ffda8a;
+    --edge: rgba(229, 244, 245, .18);
+}
+.compact-chat #overlay { max-width: 21em; max-height: min(100%, 12em); padding: .15em .2em; }
+.compact-chat #stage { padding: .1em 0; }
+.compact-chat .row {
+    position: relative;
+    margin-top: 2px;
+    padding: .09em .36em .12em;
+    line-height: 1.23;
+    border: 0;
+    border-radius: 3px;
+}
+.compact-chat .sender { font-weight: 750; }
+.compact-chat .row .source, .compact-chat .row .badges:not(:empty) { margin-right: .23em; }
+.compact-chat .body img { height: 1.13em; vertical-align: -.19em; transform: scale(1.14); }
+.compact-chat .body .inline-emoji { font-size: 1.18em; line-height: 0; vertical-align: -.04em; }
+.compact-chat .body.jumbo { line-height: .85; vertical-align: -.06em; }
+.compact-chat .body.jumbo img { height: 1em; transform: none; }
+.compact-chat .media { max-height: 2.8em; }
+.compact-chat #stats { font-size: .72em; border-radius: 3px; margin-top: 3px; padding: .14em .38em; }
+.compact-chat #card { border-radius: 4px; padding: .3em .55em .4em; width: fit-content; min-width: min(9em, 100%); max-width: 100%; }
+.compact-chat #card.with-leaders { width: 19em; }
+.compact-chat #card small { font-size: .64em; letter-spacing: .06em; }
+.compact-chat #card h2 { display: inline; margin: 0 .3em; font-size: 1.04em; }
+.compact-chat #card p { margin-top: .12em; }
+.compact-chat #card ol { margin-top: .25em; padding-top: .25em; column-gap: .5em; }
+.compact-chat #card li { padding: .04em 0; }
+.compact-chat .row.tip, .compact-chat .row.reward {
+    color: #fff8e9;
+    background: #34291c;
+    box-shadow: inset 2px 0 #ffc668;
+}
+.compact-chat .reward .sender { color: var(--gold); }
+
+/* A soft edge closely follows each line over the underlying video. */
+.look-outline-chat .row {
+    padding: .09em .29em .12em;
+    background: linear-gradient(100deg, rgba(18, 25, 32, .96), rgba(22, 27, 32, .84));
+    box-shadow: 0 1px 2px #080c1080, inset 0 0 0 1px #ffffff18;
+}
+.look-outline-chat .sender:after { content: ":"; }
+.look-outline-chat .row.tip, .look-outline-chat .row.reward {
+    background: linear-gradient(100deg, #46321d, #25201c);
+    animation: ink-arrival .6s ease-out both;
+}
+@keyframes ink-arrival {
+    from { box-shadow: inset .32em 0 #ffdc89, inset 0 0 1em #ffbd5c80; }
+    to { box-shadow: inset 2px 0 #e6b26a; }
+}
+
+/* The strip trades its two lines of chat for live counts in the same corner. */
+.look-broadcast-strip { --pill: #10222bed; --accent: #abeee1; }
+.look-broadcast-strip #overlay { max-width: 24em; }
+.look-broadcast-strip .row {
+    width: fit-content;
+    border-radius: 0 3px 3px 0;
+    padding: .1em .4em .12em .34em;
+    border-left: 3px solid #75cdb8;
+    background: linear-gradient(105deg, #0e222a, #17292feb);
+}
+.look-broadcast-strip .sender {
+    color: #d2fff3;
+    border-right: 1px solid #76c5b080;
+    padding-right: .4em;
+}
+.look-broadcast-strip .row.tip, .look-broadcast-strip .row.reward { border-color: #ffc96e; background: #352c21; }
+.look-broadcast-strip .row.tip .sender, .look-broadcast-strip .row.reward .sender { color: #ffe9bc; }
+.look-broadcast-strip .row.reward, .look-broadcast-strip .row.tip { animation: signal-arrival .46s ease-out; }
+@keyframes signal-arrival { from { transform: translateX(-.4em); box-shadow: inset 1.8em 0 1em -.8em #f4b85999; } }
+.look-broadcast-strip #stats {
+    display: none;
+    width: fit-content;
+    margin: 0;
+    border: 0;
+    border-left: 3px solid #75cdb8;
+    border-radius: 0 3px 3px 0;
+    padding: .28em .55em;
+    font-size: .85em;
+}
+.look-broadcast-strip.show-counts #stats:not([hidden]) { display: flex; animation: enter .18s ease-out; }
+.look-broadcast-strip.show-counts #stage { display: none; }
+
+/* The stepped edge and sprite use CSS pixels. Motion ends when the row lands. */
+.look-pixel-impact { --pill: #1e1933f5; --accent: #b9c6ff; --gold: #ffdf83; }
+.look-pixel-impact #stage { padding: 2px; }
+.look-pixel-impact .row, .look-pixel-impact #stats, .look-pixel-impact #card {
+    border: 0;
+    border-radius: 0;
+    box-shadow: -2px 0 #494165, 2px 0 #494165, 0 2px #342e50, 0 -1px #70648a;
+}
+.look-pixel-impact .row {
+    margin-top: 4px;
+    padding: .08em .34em .12em;
+    background: linear-gradient(100deg, #29223c, #1b172af2);
+    transform-origin: 20% 100%;
+    animation: pixel-land .23s ease-out;
+}
+.look-pixel-impact .sender, .look-pixel-impact #stats b {
+    font-family: "Courier Prime", Consolas, monospace;
+    font-weight: 700;
+}
+.look-pixel-impact .row.tip, .look-pixel-impact .row.reward, .look-pixel-impact #card:not(.raid) {
+    background: linear-gradient(110deg, #442438, #281b34);
+    animation: pixel-impact .58s ease-out both;
+}
+.look-pixel-impact .row.tip, .look-pixel-impact .row.reward { padding-right: 1.35em; }
+.look-pixel-impact .row.tip:after, .look-pixel-impact .row.reward:after, .look-pixel-impact #card:not(.raid):before {
+    content: "";
+    position: absolute;
+    width: 3px; height: 3px;
+    right: 9px; top: 55%;
+    color: #ffdc85;
+    background: currentColor;
+    box-shadow: -3px 0, 3px 0, 0 -3px, 0 3px, -12px -2px #ffa3a5, 8px 4px #f88684;
+    pointer-events: none;
+    opacity: 0;
+    animation: pixel-sparks .52s ease-out both;
+}
+@keyframes pixel-land {
+    from { opacity: .25; transform: perspective(14em) rotateX(-14deg) scale(.91); }
+}
+@keyframes pixel-impact {
+    0% { transform: perspective(14em) rotateX(-10deg) scale(.94); box-shadow: inset 0 0 1.5em #ffb95baa; }
+    34% { transform: scale(1.012); box-shadow: inset 0 0 .95em #ffad6d88, 0 0 4px #ffb47a; }
+    100% { transform: none; box-shadow: -2px 0 #a56a72, 2px 0 #a56a72, 0 2px #593747, 0 -1px #f1b37a; }
+}
+@keyframes pixel-sparks {
+    from { opacity: 0; transform: translateY(2px) scale(.5); }
+    25% { opacity: 1; }
+    to { opacity: 0; transform: translateY(-.6em) scale(1.25); }
+}
+@media (prefers-reduced-motion: reduce) {
+    .compact-chat .row, .compact-chat #card, .compact-chat #stats { animation: none !important; }
+    .look-pixel-impact .row:after, .look-pixel-impact #card:before { display: none; }
+}

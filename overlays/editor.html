@@ -128,13 +128,14 @@
 	<script src="templates/corners-xmas.js?v=1"></script>
 	<script src="templates/corners-winter.js?v=1"></script>
 	<script src="templates/corners-party.js?v=1"></script>
-	<script src="templates/corners-cozy.js?v=1"></script>
+	<script src="templates/corners-cozy.js?v=2"></script>
 	<script src="templates/corners-love.js?v=1"></script>
 	<script src="templates/corners-spring.js?v=1"></script>
 	<script src="templates/corners-tropic.js?v=1"></script>
 	<script src="templates/corners-crystal.js?v=1"></script>
 	<script src="templates/corners-haunt.js?v=1"></script>
 	<script src="templates/corners.js?v=1"></script>
+	<script src="templates/seasonal-visitors.js?v=1"></script>
 	<script src="templates/seasontags.js?v=1"></script>
 	<script>
 	(function () {
@@ -564,6 +565,13 @@
 			$("hint").innerHTML = still ? still.hint : "In OBS: <b>Sources → + → Browser</b>, paste the link, and set width <b>" + s[0] + "</b> and height <b>" + s[1] + "</b>. Bookmark this page to edit it later." +
 				// A moment with a name or amount in it can be played by the alert box for real events.
 				(def.fields.some(function (f) { return f.live; }) ? " To play it for real follows, subs and tips with the viewer's name filled in, paste the link into the <b>Media</b> box of an alert under <b>Multi-Stream Alert Box → Event animations &amp; sound effects</b> in Social Stream Ninja." : "");
+			if (def.id === "seasonalvisitor") {
+				var chatLink = document.createElement("a");
+				chatLink.href = "../docs/games-gallery.html#" + (cfg.visitor === "turkey" ? "cranberryturkey" : "christmasmouse");
+				chatLink.textContent = "Use with the !visit chat command";
+				$("hint").appendChild(document.createTextNode(" "));
+				$("hint").appendChild(chatLink);
+			}
 			if (def.photoURL) {
 				var downloadPhoto = $("photoDownload");
 				downloadPhoto.hidden = false;

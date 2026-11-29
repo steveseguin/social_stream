@@ -154,7 +154,10 @@
 	chrome.runtime.onMessage.addListener(function (request, sender, sendResponse) {
 		if (request === "getSource") { sendResponse("razo"); return; }
 		if (request === "focusChat") {
-			var input = isChatPage() && document.querySelector('[data-chat-input-box] textarea:not([disabled]):not([readonly])');
+			var input = isChatPage() && document.querySelector(
+				'[data-chat-composer-input][contenteditable="true"]:not([aria-disabled="true"]):not([aria-readonly="true"]), ' +
+				'[data-chat-input-box] textarea:not([disabled]):not([readonly])'
+			);
 			if (input) input.focus();
 			sendResponse(!!input && document.activeElement === input);
 			return;

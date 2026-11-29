@@ -12,8 +12,8 @@
 		return { x: a.indexOf('left') >= 0 ? m : a.indexOf('center') >= 0 ? (ww - w) / 2 : ww - w - m, y: a.indexOf('top') >= 0 ? m : wh - h - m * 0.5, w: w, h: h, s: h / DH };
 	} });
 	var SKINS = {
-		xmas: { leaf: '#2f9e44', light: '#51cf66', dark: '#1d6b31', trunk: '#8a5a2b', pot: '#e03131', potDark: '#a61e1e', rim: '#ffd43b', star: '#ffd43b', starDark: '#b8860b', bulbs: ['#ff6b6b', '#ffd43b', '#4dabf7', '#b197fc', '#ff922b'], line: 'rgba(14,34,22,.9)' },
-		frost: { leaf: '#74c0fc', light: '#d0ebff', dark: '#3b82c4', trunk: '#8795b3', pot: '#5c7cfa', potDark: '#3b4fc4', rim: '#e7f5ff', star: '#e7f5ff', starDark: '#7aa7d9', bulbs: ['#ffffff', '#a5d8ff', '#d0bfff', '#99e9f2', '#ffe8a3'], line: 'rgba(22,34,58,.9)' }
+		xmas: { leaf: '#377661', light: '#74a487', dark: '#173f36', trunk: '#8a5a2b', pot: '#e03131', potDark: '#a61e1e', rim: '#ffd43b', star: '#ffd43b', starDark: '#b8860b', bulbs: ['#ff6b6b', '#ffd43b', '#4dabf7', '#b197fc', '#ff922b'], line: 'rgba(14,34,22,.9)' },
+		frost: { leaf: '#568395', light: '#c9e0df', dark: '#2d5364', trunk: '#8795b3', pot: '#5c7cfa', potDark: '#3b4fc4', rim: '#e7f5ff', star: '#e7f5ff', starDark: '#7aa7d9', bulbs: ['#ffffff', '#a5d8ff', '#d0bfff', '#99e9f2', '#ffe8a3'], line: 'rgba(22,34,58,.9)' }
 	};
 	var SKIN = SKINS[K.word('skin', 'xmas')] || SKINS.xmas;
 	var goal = Math.round(K.num('goal', K.demo ? 10 : 12, 2, 200));
@@ -31,8 +31,15 @@
 		for (n = 0; n < ROWS.length; n++) for (row = ROWS[n], i = 0; i < row[2]; i++) hooks.push({ x: CX + (row[2] > 1 ? (i / (row[2] - 1) * 2 - 1) * row[1] : 0), y: row[0], taken: null });
 		// Fill from the top down, but not in strict order, so the first few baubles are spread about.
 		for (n = 0; n < hooks.length; n++) hooks[n].order = K.hash('hook' + n);
-		// A bulb hangs from the lowest point of every scallop along every hem, and from the points between them.
-		for (n = 0; n < TIERS.length; n++) for (t = TIERS[n], m = scallops(t), w = t[2] * 2 / m, i = 1; i < m * 2; i++) bulbs.push({ x: CX - t[2] + w * i / 2, y: i % 2 ? t[1] + 9 : t[1] - 8, color: SKIN.bulbs[bulbs.length % SKIN.bulbs.length], seed: bulbs.length * 1.9 });
+		// Five curved strands run between the outer boughs.
+		for (n = 0; n < TIERS.length; n++) {
+			t = TIERS[n]; m = 3 + n * 2;
+			for (i = 0; i < m; i++) {
+				w = i / (m - 1);
+				bulbs.push({ x: CX + (w * 2 - 1) * t[2] * (0.48 + n * 0.075), y: t[1] - 31 + Math.sin(w * Math.PI) * (13 + n) + (w - 0.5) * 11,
+					color: SKIN.bulbs[bulbs.length % SKIN.bulbs.length], seed: bulbs.length * 1.9, first: i === 0 });
+			}
+		}
 		// Lights come on in a scattered order rather than bottom to top.
 		bulbs.forEach(function (b, k) { b.order = K.hash('bulb' + k); });
 		for (n = 0; n < 14; n++) flakes.push({ x: K.rand(10, DW - 10), y: K.rand(0, DH), v: K.rand(22, 46), r: K.rand(2, 4), seed: Math.random() * 6 });
@@ -47,25 +54,45 @@
 			ctx.setTransform(M.a, M.b, M.c, M.d, M.e, M.f);
 		} else ctx.drawImage(c, x - c.width / st.k / 2, y - c.height / st.k / 2, c.width / st.k, c.height / st.k);
 	}
-	function scallops(t) { return Math.max(3, Math.round(t[2] / 40)); }
-	function tierPath(g, t) {
-		var top = t[0], base = t[1], hw = t[2], n = scallops(t), w = hw * 2 / n, i;
-		g.beginPath(); g.moveTo(CX, top);
-		g.quadraticCurveTo(CX - hw * 0.42, top + (base - top) * 0.66, CX - hw, base - 12);
-		for (i = 0; i < n; i++) g.quadraticCurveTo(CX - hw + w * (i + 0.5), base + 26, CX - hw + w * (i + 1), base - 12);
-		g.quadraticCurveTo(CX + hw * 0.42, top + (base - top) * 0.66, CX, top);
-		g.closePath();
+	// A spray fans into short branchlets, with needles on both sides of each stem.
+	function spray(g, x, y, dx, dy, width, seed, light) {
+		var len = Math.sqrt(dx * dx + dy * dy), vx = dx / len, vy = dy / len, nx = -vy, ny = vx;
+		var bend = Math.min(13, len * 0.13), steps = Math.max(7, Math.round(len / 7));
+		g.strokeStyle = light ? SKIN.leaf : SKIN.dark; g.lineWidth = Math.max(2, width * 0.35);
+		g.beginPath(); g.moveTo(x,y); g.quadraticCurveTo(x + dx * 0.48, y + dy * 0.5 + bend, x + dx, y + dy); g.stroke();
+		for (var n = 0; n < steps; n++) {
+			var u = n / steps, px = x + dx * u, py = y + dy * u + 2 * bend * u * (1 - u);
+			for (var side = -1; side <= 1; side += 2) {
+				var r = noise(seed + n * 23 + side), w = (0.23 + 0.77 * Math.sin(Math.PI * (u * 0.79 + 0.17))) * width * (0.76 + r * 0.38);
+				var tx = px + vx * w * 1.25 + nx * w * side, ty = py + vy * w * 1.25 + ny * w * side;
+				g.beginPath(); g.moveTo(px - vx * 3, py - vy * 3);
+				g.quadraticCurveTo(px + nx * side * w * 0.66, py + ny * side * w * 0.66 + 3, tx, ty);
+				g.quadraticCurveTo(px + vx * w * 0.85, py + vy * w * 0.85, px, py);
+				g.fillStyle = light && r > 0.28 ? SKIN.leaf : SKIN.dark; g.fill();
+				g.beginPath();
+				for (var k = 1; k <= 4; k++) {
+					var v = k * 0.19, qx = px + (tx - px) * v, qy = py + (ty - py) * v;
+					g.moveTo(qx, qy); g.lineTo(qx + (tx - px) * 0.26 + nx * side * 2, qy + (ty - py) * 0.26 - 2);
+				}
+				g.strokeStyle = light && r > 0.45 ? SKIN.light : SKIN.leaf; g.lineWidth = 1.3; g.stroke();
+				if (light && r > 0.88 && u > 0.4) {
+					g.beginPath(); g.moveTo(tx - vx * 5, ty - vy * 5); g.lineTo(tx, ty);
+					g.strokeStyle = '#d6e5de'; g.lineWidth = 2.1; g.stroke();
+				}
+			}
+		}
 	}
+	function noise(seed) { var s = Math.sin(seed * 12.9898 + 78.233) * 43758.5453; return s - Math.floor(s); }
 	function starPath(g, x, y, r) {
 		var n, a;
 		g.beginPath();
 		for (n = 0; n < 10; n++) { a = -1.5708 + n * 0.62832; g.lineTo(x + Math.cos(a) * (n % 2 ? r * 0.48 : r), y + Math.sin(a) * (n % 2 ? r * 0.48 : r)); }
 		g.closePath();
 	}
-	// The whole tree, unlit: snow bank, pot, trunk, four tiers with snow on them, the light strings and the dark bulbs.
+	// The whole tree, unlit: snow bank, pot, trunk, snow-tipped boughs, the light strings and the dark bulbs.
 	function tree() {
 		return sprite('tree', DW, DH, function (g) {
-			var n, t, grad, i, s, b, x;
+			var n, grad, b;
 			g.lineJoin = 'round'; g.lineCap = 'round';
 			// Snow bank.
 			g.beginPath(); g.moveTo(8, DH); g.bezierCurveTo(40, 722, 150, 728, CX, 724); g.bezierCurveTo(370, 728, 480, 722, DW - 8, DH); g.closePath();
@@ -73,40 +100,41 @@
 			g.lineWidth = 3; g.strokeStyle = 'rgba(22,34,58,.55)'; g.stroke();
 			// Trunk and pot.
 			g.fillStyle = SKIN.trunk; g.fillRect(238, 650, 44, 60); g.lineWidth = 4; g.strokeStyle = SKIN.line; g.strokeRect(238, 650, 44, 60);
-			g.beginPath(); g.moveTo(196, 700); g.lineTo(324, 700); g.lineTo(308, 752); g.lineTo(212, 752); g.closePath(); g.fillStyle = SKIN.pot; g.fill();
+			g.beginPath(); g.moveTo(196, 700); g.lineTo(324, 700); g.lineTo(308, 752); g.lineTo(212, 752); g.closePath(); grad = g.createLinearGradient(196,700,325,738); grad.addColorStop(0,SKIN.potDark); grad.addColorStop(0.32,SKIN.pot); grad.addColorStop(1,SKIN.potDark); g.fillStyle = grad; g.fill();
 			g.save(); g.clip(); g.fillStyle = SKIN.potDark; g.fillRect(280, 694, 60, 62); g.restore(); g.stroke();
 			K.rr(g, 188, 688, 144, 20, 9); g.fillStyle = SKIN.rim; g.fill(); g.stroke();
-			// Tiers, bottom first, each shaded where the one above overhangs it.
-			for (n = TIERS.length - 1; n >= 0; n--) {
-				t = TIERS[n];
-				tierPath(g, t); g.fillStyle = SKIN.leaf; g.fill();
-				g.save(); tierPath(g, t); g.clip();
-				grad = g.createLinearGradient(CX - t[2], 0, CX + t[2], 0); grad.addColorStop(0, 'rgba(0,0,0,.16)'); grad.addColorStop(0.35, 'rgba(255,255,255,.14)'); grad.addColorStop(0.6, 'rgba(255,255,255,0)'); grad.addColorStop(1, 'rgba(0,0,0,.22)');
-				g.fillStyle = grad; g.fillRect(0, t[0], DW, t[1] - t[0] + 30);
-				// Needles: a few lighter and darker strokes.
-				for (i = 0; i < 26; i++) {
-					s = K.hash('n' + n + ':' + i); x = CX + (K.hash('x' + n + ':' + i) * 2 - 1) * t[2] * 0.9;
-					g.beginPath(); g.moveTo(x, t[0] + 40 + s * (t[1] - t[0] - 40)); g.lineTo(x + (x < CX ? -9 : 9), t[0] + 54 + s * (t[1] - t[0] - 40));
-					g.lineWidth = 4; g.strokeStyle = i % 2 ? SKIN.light : SKIN.dark; g.globalAlpha = 0.5; g.stroke(); g.globalAlpha = 1;
+			// One dark crown behind the sprays. The side branches project sideways; the front ones
+			// droop towards us and cover the trunk, breaking up the gaps between whorls.
+			grad = g.createLinearGradient(64, 360, 440, 560);
+			grad.addColorStop(0, SKIN.leaf); grad.addColorStop(0.64, SKIN.dark); grad.addColorStop(1, '#183c39');
+			g.beginPath(); g.moveTo(CX, 136);
+			g.bezierCurveTo(236,245,147,469,39,644); g.quadraticCurveTo(237,690,476,653);
+			g.bezierCurveTo(365,477,290,250,CX,136); g.fillStyle = grad; g.fill();
+			for (n = 17; n >= 0; n--) {
+				var u = n / 17, base = 148 + u * 471, radius = 7 + 213 * Math.pow(u, 0.93);
+				for (var k = 0; k < 7; k++) {
+					var branch = [0,6,1,5,2,4,3][k], seed = n * 129 + branch * 17;
+					var angle = (branch / 6) * Math.PI + (noise(seed) - 0.5) * 0.35;
+					var dx = Math.cos(angle) * radius * (0.9 + 0.13 * noise(seed + 2));
+					var dy = (17 + 35 * u) * (0.54 + Math.sin(angle) * 0.84) + noise(seed + 1) * 15;
+					spray(g, CX + 6 * Math.sin(n * 1.4), base - 9 + noise(seed + 3) * 9, dx, dy,
+						(5 + 15 * u) * (0.7 + 0.45 * noise(seed + 4)), seed, k >= 2 || n % 3 === 1);
 				}
-				if (n) { grad = g.createLinearGradient(0, TIERS[n - 1][1] - 20, 0, TIERS[n - 1][1] + 60); grad.addColorStop(0, 'rgba(0,20,10,.5)'); grad.addColorStop(1, 'rgba(0,20,10,0)'); g.fillStyle = grad; g.fillRect(0, t[0], DW, TIERS[n - 1][1] + 60 - t[0]); }
-				g.restore();
-				tierPath(g, t); g.lineWidth = 4; g.strokeStyle = SKIN.line; g.stroke();
-				// Snow resting on the hem of the tier.
-				g.fillStyle = '#ffffff'; g.strokeStyle = 'rgba(22,34,58,.4)'; g.lineWidth = 2.5;
-				for (i = -1; i <= 1; i += 2) { g.beginPath(); g.ellipse(CX + i * t[2] * 0.9, t[1] - 16, 26, 9, i * -0.22, 0, 6.2832); g.fill(); g.stroke(); }
 			}
-			g.fillStyle = '#ffffff'; g.beginPath(); g.ellipse(CX, TIERS[0][0] + 26, 15, 9, 0, 0, 6.2832); g.fill();
+			g.beginPath();
+			bulbs.forEach(function (lamp) { if (lamp.first) g.moveTo(lamp.x, lamp.y); else g.lineTo(lamp.x, lamp.y); });
+			g.lineWidth = 2.6; g.strokeStyle = '#31483d'; g.stroke();
 			// The lights along the hems, every bulb dark.
-			for (n = 0; n < bulbs.length; n++) { b = bulbs[n]; g.beginPath(); g.arc(b.x, b.y, 6.5, 0, 6.2832); g.fillStyle = 'rgba(20,34,28,.85)'; g.fill(); g.lineWidth = 2; g.strokeStyle = 'rgba(255,255,255,.25)'; g.stroke(); }
+			for (n = 0; n < bulbs.length; n++) { b = bulbs[n]; g.beginPath(); g.arc(b.x, b.y, 4.3, 0, 6.2832); g.fillStyle = 'rgba(20,34,28,.85)'; g.fill(); g.lineWidth = 2; g.strokeStyle = 'rgba(255,255,255,.25)'; g.stroke(); }
 		});
 	}
 	function bulbOn(color) {
-		return sprite('bulb' + color, 48, 48, function (g) {
-			var grad = g.createRadialGradient(24, 24, 2, 24, 24, 24);
-			grad.addColorStop(0, 'rgba(255,255,255,.95)'); grad.addColorStop(0.25, color); grad.addColorStop(0.45, color); grad.addColorStop(1, 'rgba(255,255,255,0)');
-			g.globalAlpha = 0.6; g.beginPath(); g.arc(24, 24, 23, 0, 6.2832); g.save(); g.clip(); g.fillStyle = grad; g.fillRect(0, 0, 48, 48); g.restore();
-			g.globalAlpha = 1; g.beginPath(); g.arc(24, 24, 7.5, 0, 6.2832); g.fillStyle = color; g.fill(); g.lineWidth = 2; g.strokeStyle = 'rgba(255,255,255,.9)'; g.stroke();
+		return sprite('bulb' + color, 64, 64, function (g) {
+			g.translate(8, 8);
+			var grad = g.createRadialGradient(24, 24, 1, 24, 24, 31);
+			grad.addColorStop(0, 'rgba(255,255,255,.95)'); grad.addColorStop(0.14, color); grad.addColorStop(0.3, 'rgba(255,198,116,.48)'); grad.addColorStop(1, 'rgba(255,255,255,0)');
+			g.globalAlpha = 0.6; g.beginPath(); g.arc(24, 24, 31, 0, 6.2832); g.save(); g.clip(); g.fillStyle = grad; g.fillRect(-8, -8, 64, 64); g.restore();
+			g.globalAlpha = 1; g.beginPath(); g.arc(24, 24, 4.8, 0, 6.2832); g.fillStyle = color; g.fill(); g.lineWidth = 2; g.strokeStyle = 'rgba(255,255,255,.9)'; g.stroke();
 			g.beginPath(); g.arc(21.8, 21.8, 2.4, 0, 6.2832); g.fillStyle = '#ffffff'; g.fill();
 		});
 	}

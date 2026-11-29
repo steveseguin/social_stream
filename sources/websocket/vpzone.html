@@ -410,6 +410,7 @@
     </style>
     <link rel="stylesheet" href="websocket-responsive.css">
     <link rel="stylesheet" href="../../shared/compact-source-layout.css?v=20260916-setup">
+    <script src="../../shared/utils/sourceAutoBan.js"></script>
     <script src="../../shared/utils/compactSourceLayout.js?v=20260916-setup" defer></script>
 </head>
 <body data-compact-source="vpzone">
@@ -507,6 +508,12 @@
                         <label class="setting-toggle">
                             <input id="sync-block-users" type="checkbox" />
                             <span>Sync dock user blocks to VPZone bans</span>
+                        </label>
+                        <label for="auto-ban-words">Ban words (one per line)</label>
+                        <textarea id="auto-ban-words" rows="2" maxlength="4000" disabled></textarea>
+                        <label class="setting-toggle" title="Permanently ban a matching sender in this channel. Requires moderation permission.">
+                            <input type="checkbox" id="auto-ban-sender" disabled>
+                            <span>Auto-ban senders permanently</span>
                         </label>
                     </div>
                     <div class="setup-actions" style="margin-top:0;">

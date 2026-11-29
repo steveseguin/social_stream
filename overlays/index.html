@@ -134,13 +134,14 @@
 	<script src="templates/corners-xmas.js?v=1"></script>
 	<script src="templates/corners-winter.js?v=1"></script>
 	<script src="templates/corners-party.js?v=1"></script>
-	<script src="templates/corners-cozy.js?v=1"></script>
+	<script src="templates/corners-cozy.js?v=2"></script>
 	<script src="templates/corners-love.js?v=1"></script>
 	<script src="templates/corners-spring.js?v=1"></script>
 	<script src="templates/corners-tropic.js?v=1"></script>
 	<script src="templates/corners-crystal.js?v=1"></script>
 	<script src="templates/corners-haunt.js?v=1"></script>
 	<script src="templates/corners.js?v=1"></script>
+	<script src="templates/seasonal-visitors.js?v=1"></script>
 	<script src="templates/seasontags.js?v=1"></script>
 	<script>
 	(function () {
@@ -190,6 +191,7 @@
 					preset: preset,
 					query: SSO.presetQuery(def, preset),
 					tags: preset.tags || [],
+					presetText: [def.name, preset.name, def.category].concat(preset.tags || []).join(" ").toLowerCase(),
 					text: (def.name + " " + preset.name + " " + def.description + " " + def.category + " " + (preset.tags || []).join(" ")).toLowerCase(),
 					order: catOrder.indexOf(def.category) * 100000 + ti * 100 + idx,
 					// Featured mix: the first style of every type, one category after another, then the second
@@ -232,11 +234,13 @@
 
 		function filtered() {
 			var q = state.q.trim().toLowerCase();
+			var seasonal = /\b(fall|autumn|winter|spring|summer|christmas|halloween|thanksgiving|easter)\b/.test(q);
+			var words = q.replace(/\bfall\b/g, "autumn").split(/\s+/);
 			var list = cards.filter(function (c) {
 				return (state.cat === "all" || c.def.category === state.cat) &&
 					(!state.type || c.def.id === state.type) &&
 					(!state.vibe || c.tags.indexOf(state.vibe) !== -1) &&
-					(!q || c.text.indexOf(q) !== -1);
+					(!q || (seasonal ? words.every(function (word) { return c.presetText.indexOf(word) !== -1; }) : c.text.indexOf(q) !== -1));
 			});
 			list.sort(function (a, b) {
 				if (state.sort === "name") { return a.preset.name.localeCompare(b.preset.name); }
