@@ -57,6 +57,7 @@
     "vt-send": "傳送至",
     "vt-choose": "選擇聊天室",
     "vt-add-forward": "新增轉送指令",
+    "vt-overlay-relay": "透過中繼伺服器連線至覆蓋圖層",
     "vt-overlay-off": "覆蓋圖層未開啟",
     "vt-overlay-on": "覆蓋圖層已連線",
     "vt-overlay-menu": "從 SSN 的機器人與 AI 分頁複製 Flow Actions 連結。",

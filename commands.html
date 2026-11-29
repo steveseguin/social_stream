@@ -21,7 +21,7 @@
 			</header>
 			<p class="intro" data-page-translate="chat-commands-intro">Let viewers trigger sounds and GIFs, get chat replies, or send commands to your bot.</p>
 			<p id="waiting" role="status" data-page-translate="vt-wait">Open SSN and switch it on to add commands.</p>
-			<p id="message" role="status" hidden></p>
+			<p id="message" dir="auto" role="status" hidden></p>
 
 			<section id="connect" hidden>
 				<h2 data-page-translate="vt-connect-first">Connect to add commands</h2>
@@ -47,20 +47,20 @@
 						<li><span data-page-translate="vt-obs">Add Flow Actions to OBS</span>
 							<div class="row"><button id="setupCopy" type="button" data-page-translate="vt-copy-obs">Copy OBS browser source link</button><span id="setupOverlay" class="hint"></span></div>
 						</li>
-						<li><button id="setupTest" class="primary" type="button" disabled data-page-translate="vt-test">Test on stream</button><span id="setupTestName" class="hint"></span></li>
+						<li><button id="setupTest" class="primary" type="button" disabled data-page-translate="vt-test">Test on stream</button><span id="setupTestName" dir="auto" class="hint"></span></li>
 					</ol>
 				</div>
 				<div id="replySetup" role="tabpanel" aria-labelledby="replyTab" hidden>
 					<p id="replyUpdate" class="hint" hidden data-page-translate="vt-update">Update SSN to enable chat replies.</p>
 					<form id="starterReply" class="starterForm">
-						<label><span data-page-translate="vt-command">Command</span> <input id="replyName" placeholder="!command" value="!discord" maxlength="40" required></label>
+						<label><span data-page-translate="vt-command">Command</span> <input id="replyName" dir="auto" placeholder="!command" value="!discord" maxlength="40" required></label>
 						<label><span data-page-translate="vt-response">Reply</span> <input id="replyText" placeholder="Your Discord invite link" maxlength="500" required></label>
 						<button id="enableReply" class="primary" type="submit" disabled data-page-translate="vt-add-reply">Add reply</button>
 					</form>
 				</div>
 				<div id="forwardSetup" role="tabpanel" aria-labelledby="forwardTab" hidden>
 					<form id="starterForward" class="starterForm">
-						<label><span data-page-translate="vt-command">Command</span> <input id="starterName" placeholder="!command" value="!hype" maxlength="40" required></label>
+						<label><span data-page-translate="vt-command">Command</span> <input id="starterName" dir="auto" placeholder="!command" value="!hype" maxlength="40" required></label>
 						<label><span data-page-translate="vt-send">Send to</span> <select id="starterDestination" required><option value="" data-page-translate="vt-choose">Choose a chat</option></select></label>
 						<button id="enableForward" class="primary" type="submit" disabled data-page-translate="vt-add-forward">Add forwarding command</button>
 					</form>
@@ -107,7 +107,7 @@
 					<div class="row">
 						<label class="toggle" title="Tell a viewer in chat why their command did not run"><input type="checkbox" id="replies" /><span class="track" aria-hidden="true"></span><span data-page-translate="vt-explain">Explain skipped commands in chat</span></label>
 						<label for="menu" data-page-translate="vt-menu">List command</label>
-						<input id="menu" type="text" maxlength="40" spellcheck="false" autocomplete="off" title="Viewers type this to get your commands in chat. Leave it empty to switch it off." />
+						<input id="menu" dir="auto" type="text" maxlength="40" spellcheck="false" autocomplete="off" title="Viewers type this to get your commands in chat. Leave it empty to switch it off." />
 					</div>
 					<div class="row">
 						<button id="copyList" type="button" title="Copy every command and price as text, to paste into a channel panel or Discord" data-page-translate="vt-copy-list">Copy list</button>
@@ -144,6 +144,6 @@
 		<script src="shared/utils/hostedAssets.js"></script>
 		<script src="shared/commands/core.js?v=3"></script>
 		<script src="shared/operator-connection.js"></script>
-		<script src="shared/commands/control.js?v=7"></script>
+		<script src="shared/commands/control.js?v=8"></script>
 	</body>
 </html>

@@ -57,6 +57,7 @@
     "vt-send": "发送到",
     "vt-choose": "选择聊天室",
     "vt-add-forward": "添加转发命令",
+    "vt-overlay-relay": "通过中继服务器连接叠加层",
     "vt-overlay-off": "叠加层未打开",
     "vt-overlay-on": "叠加层已连接",
     "vt-overlay-menu": "从 SSN 的机器人与 AI 标签页复制 Flow Actions 链接。",

@@ -199,7 +199,7 @@
                 if (picture) { picture.src = s.picture; picture.hidden = false; }
             });
             box.appendChild(el('div', { class: 'starterRow' }, [
-                el('div', {}, [el('strong', { text: s.name }), el('small', { text: s.sound.name + (s.picture ? ' + confetti GIF' : '') })]), previewButton,
+                el('div', {}, [el('strong', {}, [el('bdi', { text: s.name })]), el('small', { text: s.sound.name + (s.picture ? ' + confetti GIF' : '') })]), previewButton,
                 el('button', { type: 'button', class: existing ? '' : 'primary', text: existing ? t('vt-edit', 'Edit') : t('vt-enable', 'Enable'), disabled: !ready,
                     title: existing ? t('vt-listed', 'Already listed') : '', 'aria-label': (existing ? t('vt-edit', 'Edit') : t('vt-enable', 'Enable')) + ' ' + s.name,
                     onclick: function () { if (existing) editListed(existing).catch(failed); else enableStarter(s.name); } }), picture
@@ -354,7 +354,7 @@
     function renderLive() {
         var state = view.state, overlay = $('overlay');
         $('paused').checked = state.config.paused;
-        overlay.textContent = state.overlay === 'on' ? t('vt-overlay-on', 'Overlay connected') : state.overlay === 'relay' ? 'Overlay through the relay' : t('vt-overlay-off', 'Overlay not open');
+        overlay.textContent = state.overlay === 'on' ? t('vt-overlay-on', 'Overlay connected') : state.overlay === 'relay' ? t('vt-overlay-relay', 'Overlay through the relay') : t('vt-overlay-off', 'Overlay not open');
         overlay.className = 'dot' + (state.overlay === 'on' ? '' : state.overlay === 'relay' ? ' warn' : ' off');
         overlay.title = state.overlay === 'off' ? 'Sounds and pictures play on the Flow Actions overlay. Add it to OBS as a browser source.' : '';
         $('copyOverlay').hidden = state.overlay === 'on' || !session || !/^https?:$/.test(location.protocol);
@@ -655,14 +655,14 @@
                 view.editing[c.id] = !view.editing[c.id];
                 renderGroups();
                 renderFound();
-            } }, [el('b', { text: c.name }), el('span', { class: 'does', text: (withGroup ? g.name + ' · ' : '') + does(g, c) })]),
+            } }, [el('b', {}, [el('bdi', { text: c.name })]), el('span', { class: 'does', text: (withGroup ? g.name + ' · ' : '') + does(g, c) })]),
             c.uses ? el('span', { class: 'uses', text: plural(c.uses, 'use') }) : null,
             switchField(c.on, '', 'Enable ' + c.name, function (on) { saveCommand(g, c, { on: on }); }, 'enable-' + c.id)
         ]);
         return el('li', {}, [item, view.editing[c.id] ? commandEditor(g, c) : null]);
     }
     function commandEditor(g, c) {
-        var name = el('input', { type: 'text', maxlength: '40', value: c.name, spellcheck: 'false', id: 'cmd-' + c.id });
+        var name = el('input', { type: 'text', maxlength: '40', value: c.name, dir: 'auto', spellcheck: 'false', id: 'cmd-' + c.id });
         name.addEventListener('change', function () { saveCommand(g, c, { name: name.value }); });
         var extra = el('input', { type: 'text', maxlength: '40', placeholder: 'another name', spellcheck: 'false', 'aria-label': 'Another name for this command' });
         function addExtra() {
@@ -827,7 +827,7 @@
         return el('div', { class: 'panel' }, [area, info, chips, el('div', { class: 'row' }, [add])]);
     }
     function onePanel(g) {
-        var input = el('input', { type: 'text', maxlength: '40', placeholder: '!command', spellcheck: 'false', 'aria-label': 'New command' });
+        var input = el('input', { type: 'text', maxlength: '40', placeholder: '!command', dir: 'auto', spellcheck: 'false', 'aria-label': 'New command' });
         var info = el('span', { class: 'hint' });
         function add() {
             var clean = core.name(input.value);

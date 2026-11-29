@@ -57,6 +57,7 @@
     "vt-send": "Senden an",
     "vt-choose": "Chat auswählen",
     "vt-add-forward": "Weiterleitungsbefehl hinzufügen",
+    "vt-overlay-relay": "Overlay über den Relay-Server",
     "vt-overlay-off": "Overlay geschlossen",
     "vt-overlay-on": "Overlay verbunden",
     "vt-overlay-menu": "Kopiere den Flow-Actions-Link aus dem Bereich Bots & KI in SSN.",

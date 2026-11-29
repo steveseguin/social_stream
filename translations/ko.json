@@ -57,6 +57,7 @@
     "vt-send": "보낼 곳",
     "vt-choose": "채팅 선택",
     "vt-add-forward": "전달 명령 추가",
+    "vt-overlay-relay": "릴레이 서버를 통한 오버레이",
     "vt-overlay-off": "오버레이 닫힘",
     "vt-overlay-on": "오버레이 연결됨",
     "vt-overlay-menu": "SSN의 봇 및 AI 탭에서 Flow Actions 링크를 복사하세요.",

@@ -57,6 +57,7 @@
     "vt-send": "ส่งไปที่",
     "vt-choose": "เลือกแชท",
     "vt-add-forward": "เพิ่มคำสั่งส่งต่อ",
+    "vt-overlay-relay": "โอเวอร์เลย์ผ่านเซิร์ฟเวอร์รีเลย์",
     "vt-overlay-off": "ยังไม่ได้เปิดโอเวอร์เลย์",
     "vt-overlay-on": "เชื่อมต่อโอเวอร์เลย์แล้ว",
     "vt-overlay-menu": "คัดลอกลิงก์ Flow Actions จากแท็บบอตและ AI ใน SSN",

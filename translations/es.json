@@ -57,6 +57,7 @@
     "vt-send": "Enviar a",
     "vt-choose": "Elige un chat",
     "vt-add-forward": "Añadir comando de reenvío",
+    "vt-overlay-relay": "Overlay a través del servidor de retransmisión",
     "vt-overlay-off": "Overlay cerrado",
     "vt-overlay-on": "Overlay conectado",
     "vt-overlay-menu": "Copia el enlace de Flow Actions desde la pestaña Bots e IA de SSN.",

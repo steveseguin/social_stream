@@ -57,6 +57,7 @@
     "vt-send": "Gönderilecek yer",
     "vt-choose": "Sohbet seçin",
     "vt-add-forward": "Yönlendirme komutu ekle",
+    "vt-overlay-relay": "Aktarma sunucusu üzerinden katman",
     "vt-overlay-off": "Katman açık değil",
     "vt-overlay-on": "Katman bağlandı",
     "vt-overlay-menu": "Flow Actions bağlantısını SSN'nin Botlar ve Yapay Zeka sekmesinden kopyalayın.",

@@ -57,6 +57,7 @@
     "vt-send": "Saada vestlusse",
     "vt-choose": "Vali vestlus",
     "vt-add-forward": "Lisa edastamiskäsk",
+    "vt-overlay-relay": "Ülekiht vahendusserveri kaudu",
     "vt-overlay-off": "Ülekiht pole avatud",
     "vt-overlay-on": "Ülekiht ühendatud",
     "vt-overlay-menu": "Kopeeri Flow Actionsi link SSN-i robotite ja tehisintellekti vahekaardilt.",

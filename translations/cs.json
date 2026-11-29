@@ -57,6 +57,7 @@
     "vt-send": "Odeslat do",
     "vt-choose": "Vyberte chat",
     "vt-add-forward": "Přidat příkaz k předání",
+    "vt-overlay-relay": "Překryv přes přenosový server",
     "vt-overlay-off": "Překryv není otevřený",
     "vt-overlay-on": "Překryv připojen",
     "vt-overlay-menu": "Zkopírujte odkaz Flow Actions z karty Boti a AI v SSN.",
