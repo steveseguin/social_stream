@@ -145,6 +145,14 @@ Five more pages on `games/arcade-kit.js`. All take the standard kit options (`me
 - `goal` steps (default 12) reach the finish. The race ends when three have finished (or everyone, with fewer racers), or 12 seconds after the first finisher. The result shows for 7 seconds; racers who never stepped are dropped and waiting chatters take their place.
 - At most `max` racers at once (default 24); the rest queue for the next race. Options: `green=` and `red=` fix the light lengths, `command=!go`.
 
+**Chat Grand Prix** (`games/grandprix.html`, hook `window.SSNGrandPrix`)
+
+- One lap of a circuit that fills the window. There are three circuits, used in turn; a tall window gets the same circuit turned on its side. `scale=` and `align=` place a smaller copy.
+- `racemetric=` chooses what earns a point: `chat` (default, any message), `emotes` (a message with an emoji or an emote image in it), `boost` (exactly `!boost`) or `donations` (any paid message). Whispers, bot messages and unpaid events such as follows never score.
+- A viewer earns at most one point every `racecooldown` seconds (default 2; 0 turns the wait off; donations never wait). The first to `racegoal` points (default 25, from 2 to 1000) wins. The podium shows for 10 seconds, the top three earn season stars, and the next heat starts empty on the next circuit.
+- The 20 leading cars are drawn and everyone is counted; `+N` under the standings is how many more are racing. The five leaders are listed inside the circuit with their points.
+- A viewer seen with and without a user ID (one chat captured twice) is one driver. Only what moves is redrawn, and nothing at all while no car is moving.
+
 **Four in a Row** (`games/fourinarow.html`)
 
 - `games/fourinarow.html` is a two-team board game on `games/arcade-kit.js` (script `games/fourinarow.js`, read-only hook `window.SSNFourInARow`). Board 7 columns by 6 rows; teams are Coral and Mint.

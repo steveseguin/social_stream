@@ -107,23 +107,40 @@ that restarts a self-running round, and chat announcements. The pages under
   host can hold the message (another feature waiting on a reply, a bot action, a
   saved flow). It makes no guess about the message: not what it says, not which
   flows exist. Every message is noted in page memory. On an installation that
-  has ever run a giveaway (`giveawaysUsed`, kept in localStorage) the host is
-  started if it was not, and every arrival is also written to a short-lived log
-  in the wallet's store (`logArrivals`: one write at a time, so a burst is a few
-  writes) and read back when the host starts (`recentArrivals`), so a reload
-  forgets nothing from the last 30 minutes. Measured in the extension: 0.002 ms
-  a message where no giveaway was ever run, about 0.35 ms a message one at a
-  time otherwise, 5 writes for a burst of 2000. An earlier version tried to
-  write only for messages that looked like commands or while a buying flow
-  existed; every such condition was a way round it (a flow saved a moment ago,
-  a flow that rewrites the text, HTML entities, a host not started yet).
+  has ever run a giveaway the host is started if it was not, and every arrival
+  is also written to `arrivals.js`, a small database of its own, so a reload
+  forgets nothing from the last 30 minutes. It is not in the wallet's store: a
+  busy wallet cannot hold the write up, and nothing of it is in a backup. One
+  write at a time, so a burst is a few writes. Memory keeps an arrival for as
+  long as the store does, with no count limit a busy chat can push past; what
+  the store holds is read back once when the page loads.
+- "Has ever run a giveaway" is one flag in localStorage. An installation from
+  before the flag existed is asked once what its wallet's store holds.
+- Spending for a message waits until its arrival is written. If it cannot be
+  written, nothing is spent for it: a reload would otherwise forget what it
+  was answering. If the host page dies before the write, the message is as
+  good as never seen; nothing can be done about that from here.
+- `getGiveawayHost` shows the host to the rest of the page only once its rounds
+  are loaded. A message that arrives while it is starting waits for it instead
+  of seeing a host with no rounds.
+- Measured in the extension: 0.002 ms a message where no giveaway was ever run;
+  about 0.5 ms a message one at a time otherwise; 3 writes for a burst of 2000.
 - Only open rounds are noted; a giveaway that is not in the note was not open.
-  The log and the notes that never led to a spend are dropped after 30 minutes
-  (`forget`) and are left out of backups.
-- A refusal because loyalty points are switched off is kept like any other
-  refusal. A receipt written by the earlier version (which named the viewer by
-  user ID) is still recognised, and the chat handler passes the earlier name of
-  a message's operation (`alsoKnownAs`) so an old purchase is not made again.
+  Arrivals and the notes that never led to a spend are dropped after 30 minutes.
+- A refusal because loyalty points or host controls are switched off is kept
+  like any other refusal.
+- The wallet recognises older chat and flow receipts across sessions. It matches
+  the operation, action, giveaway and amounts even when a different capture
+  supplies the viewer ID or the round has since changed. A saved flow that
+  resumes skips purchases already completed by that node for that message.
+  A paid purchase blocks a second charge through the other route. Free tickets
+  leave the message eligible for a paid purchase.
+- New ticket receipts record the points charged. For older receipts the wallet
+  reads the ticket price in effect at the time. If the price cannot be recovered,
+  it treats the purchase as paid.
+- On startup the host copies recent arrivals from older wallets into the
+  arrival store. It removes each batch from the wallet after the copy commits.
+  If the copy fails, the next startup retries within the 30-minute retention period.
 - A refusal is kept with its operation (`refuse`), for both routes: not enough
   points, round gone, game closed. The same message and action do not go
   through when they turn up again; a different flow action for the same message

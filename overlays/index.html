@@ -14,7 +14,7 @@
 	<link rel="icon" href="../favicon.ico">
 	<link rel="stylesheet" href="../docs/css/site-shell.css">
 	<script src="../docs/js/site-shell.js"></script>
-	<link rel="stylesheet" href="studio.css?v=18">
+	<link rel="stylesheet" href="studio.css?v=19">
 </head>
 <body class="site-header-offset studio-index">
 	<a class="studio-skip" href="#gallery">Skip to overlays</a>
@@ -25,7 +25,7 @@
 		<p class="eyebrow">NO SESSION NEEDED</p>
 		<h1>Overlay Studio</h1>
 		<p>Choose a banner, timer, animated background, celebration, pet or gaming overlay. Customize it and paste the link into an OBS <b>Browser Source</b>. Styles marked <span class="obs-chip">OBS</span> react to scene changes and going live.</p>
-		<div class="studio-links"><a href="#cat=worlds">Animated backgrounds</a><a href="#cat=rewards">Follow, sub &amp; tip celebrations</a><a href="#cat=channelart">Channel panels &amp; offline screens</a><a href="../docs/overlay-gallery.html">Chat overlays &amp; alerts</a><a href="../docs/obs-quick-start.html">OBS setup guide</a></div>
+		<div class="studio-links"><a href="#cat=worlds">Animated backgrounds</a><a href="#cat=photos">Photo backgrounds &amp; frames</a><a href="#cat=rewards">Follow, sub &amp; tip celebrations</a><a href="#cat=channelart">Channel panels &amp; offline screens</a><a href="../docs/overlay-gallery.html">Chat overlays &amp; alerts</a><a href="../docs/obs-quick-start.html">OBS setup guide</a></div>
 	</section>
 
 	<div class="filters">
@@ -76,7 +76,7 @@
 	</div>
 
 	</main>
-	<script src="core.js?v=25"></script>
+	<script src="core.js?v=26"></script>
 	<script src="templates/countries.js?v=15"></script>
 	<script src="templates/engines.js?v=19"></script>
 	<script src="templates/socials.js?v=19"></script>
@@ -84,6 +84,7 @@
 	<script src="templates/gaming.js?v=17"></script>
 	<script src="templates/time.js?v=18"></script>
 	<script src="templates/scenes.js?v=21"></script>
+	<script src="templates/photos.js?v=1"></script>
 	<script src="templates/maps.js?v=18"></script>
 	<script src="templates/fun.js?v=15"></script>
 	<script src="templates/obs.js?v=18"></script>
@@ -369,7 +370,13 @@
 				grid.appendChild(a);
 				var box = a.querySelector(".thumb");
 				box._card = card;
-				if (previewObserver) { previewObserver.observe(box); }
+				if (card.preset.thumbnail) {
+					var image = document.createElement("img");
+					image.alt = "";
+					image.loading = "lazy";
+					image.src = card.preset.thumbnail;
+					box.appendChild(image);
+				} else if (previewObserver) { previewObserver.observe(box); }
 				else { queue.push({ box: box, card: card }); }
 			});
 			pump();

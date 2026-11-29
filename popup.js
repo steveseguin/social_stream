@@ -4536,8 +4536,11 @@ function applyChatOverlayTemplatePreset(presetValue, options) {
   params = mergeSupportedServerParamsIntoQuery(params, "chatoverlaytemplate", dockElement, templatePath);
   // Pre-styled overlays have their own auto-hide timing.
   const templateParams = new URLSearchParams(params);
+  if (templatePath === "stream-chat.html" && !templateParams.has("spotlightspeech")) {
+    templateParams.set("spotlightspeech", "off");
+  }
   // The selected collection owns its style; do not carry the previous preset forward.
-  if (["themes/compact-clean.html", "themes/vertical-chat.html"].indexOf(templatePath.split("?")[0]) !== -1) {
+  if (["themes/compact-clean.html", "themes/vertical-chat.html", "stream-chat.html"].indexOf(templatePath.split("?")[0]) !== -1) {
     templateParams.delete("style");
     const selectedStyle = new URL(templatePath, baseURL).searchParams.get("style");
     if (selectedStyle) templateParams.set("style", selectedStyle);
@@ -8227,7 +8230,9 @@ function handleTextParam(ele, targetId, paramType, sync) {
                 const encodedCss = encodeURIComponent(btoa(encodeURIComponent(ele.value)));
                 targetElement.raw = updateURL(`${paramValue}=${encodedCss}`, targetElement.raw);
             } else {
-                targetElement.raw = updateURL(`${paramValue}=${encodeURIComponent(ele.value)}`, targetElement.raw);
+                const isAlertSound = paramType === 'textparam25' && (paramValue === 'custombeep' || paramValue.endsWith('sound'));
+                const linkValue = isAlertSound ? window.SSNHostedSoundPackURL(ele.value) : ele.value;
+                targetElement.raw = updateURL(`${paramValue}=${encodeURIComponent(linkValue)}`, targetElement.raw);
             }
         } else if (checkbox && checkbox.checked) {
             // If value is empty but checkbox is checked, add the parameter without a value
@@ -8320,7 +8325,12 @@ function handleOptionParam(ele, targetId, paramType, sync) {
             targetElement.raw = removeTTSProviderParams(targetElement.raw, ele.value);
 
             // Handle visibility for TTS provider options based on paramNum
-            if (paramNum === '18') {
+            if (paramNum === '30') {
+                ['system', 'espeak', 'piper'].forEach(function (provider) {
+                    const section = document.getElementById(provider + 'TTS30');
+                    if (section) section.hidden = provider !== ele.value;
+                });
+            } else if (paramNum === '18') {
                 handleTTSProvider18Visibility(ele.value);
             } else if (paramNum === '10') {
                 handleTTSProvider10Visibility(ele.value);
@@ -10264,7 +10274,7 @@ function refreshLinks(){
   syncAllOverlayPreviews();
 }
 
-const customCssSelector = "textarea[data-textparam1='cssb64'], textarea[data-textparam2='cssb64'], textarea[data-textparam12='cssb64']";
+const customCssSelector = "textarea[data-textparam1='cssb64'], textarea[data-textparam2='cssb64'], textarea[data-textparam12='cssb64'], textarea[data-textparam30='cssb64']";
 
 function flushDeferredCustomCssSettings() {
 	const cssTextareas = document.querySelectorAll(customCssSelector);
@@ -13030,6 +13040,16 @@ async function testThermalPrinterAlignment() {
 }
 
 document.addEventListener("DOMContentLoaded", async function(event) {
+    ['espeak', 'piper'].forEach(function (provider) {
+        const original = document.getElementById(provider + 'VoiceSelect');
+        const spotlight = document.getElementById('spotlight-' + provider + 'voice');
+        if (!original || !spotlight) return;
+        Array.from(original.options).forEach(function (voice) {
+            if (!Array.from(spotlight.options).some(function (entry) { return entry.value === voice.value; })) {
+                spotlight.add(voice.cloneNode(true));
+            }
+        });
+    });
     setupPopupPanelEditor();
     setupPopupTabs();
     reorderGlobalSettingsSections();
@@ -15645,6 +15665,15 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 	// Games preset selector handler
 	const gamesSelector = document.getElementById('games-preset-select');
 	if (gamesSelector) {
+		const raceConfig = document.getElementById('grandprix-config');
+		function updateRacePreview() {
+			const preview = new URL('games/grandprix.html?demo', location.href);
+			raceConfig.querySelectorAll('[data-optionparam20]').forEach(function(field) {
+				if (field.value && field.checkValidity()) preview.searchParams.set(field.dataset.optionparam20, field.value);
+			});
+			document.getElementById('grandprix-preview').href = preview.href;
+		}
+		if (raceConfig) raceConfig.addEventListener('input', updateRacePreview);
 		gamesSelector.addEventListener('change', function() {
 			const overlayDiv = document.getElementById('games');
 			const overlayLink = document.getElementById('gameslink');
@@ -15695,7 +15724,7 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 					overlayDiv.raw = removeQueryParamWithValue(overlayDiv.raw, paramKey);
 					overlayDiv.raw = updateURL(paramValue, overlayDiv.raw);
 				});
-				container.querySelectorAll('input[data-optionparam20]').forEach(function(input) {
+				container.querySelectorAll('input[data-optionparam20], select[data-optionparam20]').forEach(function(input) {
 					if (!input.value || !input.checkValidity()) return;
 					const paramKey = input.dataset.optionparam20;
 					overlayDiv.raw = removeQueryParamWithValue(overlayDiv.raw, paramKey);
@@ -15743,6 +15772,7 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 				}
 
 				applyCheckedGameParams(activeConfigSection);
+				if (raceConfig && activeConfigSection === raceConfig) updateRacePreview();
 				updateGamesLink();
 				
 				// Hide general game config when a specific game is selected
@@ -15766,6 +15796,20 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 	// Overlay preset selector handler
 	const spotlightPreview = document.getElementById('spotlight-preview');
 	if (spotlightPreview) spotlightPreview.addEventListener('click', openSpotlightChatPreview);
+	const spotlightReset = document.getElementById('spotlight-reset-ranking');
+	if (spotlightReset) spotlightReset.addEventListener('click', function () {
+		const period = document.getElementById('spotlight-rankperiod');
+		const status = document.getElementById('spotlight-reset-status');
+		const question = getTranslation('spotlight-reset-confirm', 'Reset the Spotlight donor ranking for "{period}"?');
+		if (!confirm(question.replace('{period}', period.selectedOptions[0].textContent))) return;
+		spotlightReset.disabled = true;
+		status.textContent = getTranslation('spotlight-reset-wait', 'Waiting for Spotlight Chat...');
+		chrome.runtime.sendMessage({ cmd: 'resetSpotlightRanking', period: period.value || 'stream' }, function (response) {
+			spotlightReset.disabled = false;
+			status.textContent = response && response.success ? getTranslation('spotlight-reset-done', 'Spotlight Chat confirmed the reset.')
+				: getTranslation('spotlight-reset-unconfirmed', 'No confirmation. Open Spotlight Chat and try again.');
+		});
+	});
 	const overlaySelector = document.getElementById('overlay-preset-select');
 	if (overlaySelector) {
 		overlaySelector.addEventListener('change', function() {
@@ -16303,10 +16347,12 @@ function openSpotlightChatPreview() {
     const link = document.getElementById("chatoverlaytemplate");
     const live = new URL(link.raw || "stream-chat.html", window.location.href);
     const preview = new URL(getLocalOverlayUrl("stream-chat.html"));
-    const options = ["spotlightlook", "spotlightstats", "platformcounts", "notopdonors", "noraidcards", "cardseconds", "bigtip",
+    const options = ["spotlightlook", "spotlightstats", "platformcounts", "notopdonors", "rankperiod", "noraidcards", "cardseconds", "bigtip",
         "hidefollows", "hideraids", "showdeleted", "stripreplyto", "hidebots", "hidecommands", "showonlydonos",
         "noicon", "nobadges", "limit", "showtime", "font", "jumbo", "spotlightspeech", "voice", "volume", "ttsquick",
-        "onlytype", "hidetype", "namecolor", "lang"];
+        "onlytype", "hidetype", "namecolor", "lang", "ln", "spotlightlang", "currency", "platformlikes", "nodeltas",
+        "giftburst", "viewermilestone", "hypehighlights", "fontfamily", "scale", "anchor", "avatar", "chroma", "cssb64",
+        "ttsprovider", "rate", "pitch", "pipervoice", "piperspeed", "espeakvoice", "espeakspeed", "espeakpitch"];
     options.forEach(function (key) {
         if (live.searchParams.has(key)) preview.searchParams.set(key, live.searchParams.get(key));
     });

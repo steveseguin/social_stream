@@ -573,7 +573,7 @@
     function listen(url, volume) {
         stopListening();
         try {
-            preview = new Audio(new URL(url, location.href).href);
+            preview = new Audio(new URL(window.SSNHostedSoundPackURL(url), location.href).href);
             preview.volume = Math.max(0, Math.min(1, Number.isFinite(volume) ? volume : 0.5));
             var playing = preview.play();
             if (playing && playing.catch) playing.catch(function () {});
@@ -598,20 +598,27 @@
         var box = $('libraryList'), q = $('librarySearch').value.trim().toLowerCase(), g = group(library.group), sections = {};
         box.textContent = '';
         catalog.forEach(function (sound) {
-            if (q && (sound.name + ' ' + (sound.description || '') + ' ' + (sound.tags || []).join(' ') + ' ' + (sound.text || '') + ' ' + sound.category).toLowerCase().indexOf(q) === -1) return;
-            (sections[sound.category] || (sections[sound.category] = [])).push(sound);
+            var groupName = sound.group || sound.category;
+            if (q && (sound.name + ' ' + (sound.description || '') + ' ' + (sound.tags || []).join(' ') + ' ' + (sound.text || '') + ' ' + sound.category + ' ' + groupName).toLowerCase().indexOf(q) === -1) return;
+            (sections[groupName] || (sections[groupName] = [])).push(sound);
         });
-        Object.keys(sections).sort(function (a, b) { return a === 'Speech' ? 1 : b === 'Speech' ? -1 : a.localeCompare(b); }).forEach(function (category) {
-            var list = sections[category];
-            var all = library.command ? null : el('input', { type: 'checkbox', 'aria-label': 'Select all in ' + category, checked: list.every(function (sound) { return library.picked[sound.id]; }) });
+        Object.keys(sections).sort(function (a, b) { return a === 'Speech' ? 1 : b === 'Speech' ? -1 : a.localeCompare(b); }).forEach(function (groupName) {
+            var list = sections[groupName];
+            var all = library.command ? null : el('input', { type: 'checkbox', 'aria-label': 'Select all in ' + groupName });
+            function syncGroupCheckbox() {
+                var selected = list.filter(function (sound) { return library.picked[sound.id]; }).length;
+                all.checked = selected === list.length;
+                all.indeterminate = selected > 0 && selected < list.length;
+            }
             if (all) {
+                syncGroupCheckbox();
                 all.addEventListener('click', function (event) { event.stopPropagation(); });
                 all.addEventListener('change', function () { list.forEach(function (sound) { library.picked[sound.id] = all.checked; }); renderLibrary(); });
             }
-            var details = el('details', { open: !!q || !!library.opened && library.opened[category] }, [
-                el('summary', {}, [all, el('span', { class: 'grow', text: category }), el('span', { class: 'hint', text: String(list.length) })])
+            var details = el('details', { open: !!q || !!library.opened && library.opened[groupName] }, [
+                el('summary', {}, [all, el('span', { class: 'grow', text: groupName }), el('span', { class: 'hint', text: String(list.length) })])
             ]);
-            details.addEventListener('toggle', function () { (library.opened || (library.opened = {}))[category] = details.open; if (details.open && !details.dataset.filled) fill(); });
+            details.addEventListener('toggle', function () { (library.opened || (library.opened = {}))[groupName] = details.open; if (details.open && !details.dataset.filled) fill(); });
             function fill() {
                 details.dataset.filled = '1';
                 list.forEach(function (sound) {
@@ -624,11 +631,15 @@
                         } });
                     } else {
                         control = el('input', { type: 'checkbox', checked: !!library.picked[sound.id], id: 'snd-' + sound.id });
-                        control.addEventListener('change', function () { library.picked[sound.id] = control.checked; libraryCount(); });
+                        control.addEventListener('change', function () {
+                            library.picked[sound.id] = control.checked;
+                            syncGroupCheckbox();
+                            libraryCount();
+                        });
                     }
                     details.appendChild(el('div', { class: 'sound' }, [
                         library.command ? null : control,
-                        el('label', { for: 'snd-' + sound.id }, [el('span', { text: soundTitle(sound) }), el('span', { class: 'len', text: Number(sound.duration).toFixed(1) + ' s' })]),
+                        el('label', { for: 'snd-' + sound.id }, [el('span', { text: soundTitle(sound) }), el('span', { class: 'len', text: Number(sound.duration).toFixed(sound.duration < 0.1 ? 2 : 1) + ' s' })]),
                         el('button', { type: 'button', text: 'Listen', onclick: function () { listen(sound.url, g ? g.volume / 100 : 0.5); } }),
                         library.command ? control : null
                     ]));

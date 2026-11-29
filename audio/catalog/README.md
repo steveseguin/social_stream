@@ -6,4 +6,6 @@ The original sound files in this directory are offered under [CC0 1.0](https://c
 
 The library includes effects and prerecorded phrases in English, Spanish, and Brazilian Portuguese, with friendly, upbeat, and playful delivery. Playing these files does not load a speech model or call a speech service.
 
-The voices were generated with [Qwen3-TTS VoiceDesign](https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign), without reference recordings or voice cloning. The effects offered in the browser were generated with [MOSS-SoundEffect v2.0](https://huggingface.co/OpenMOSS-Team/MOSS-SoundEffect-v2.0). Both models use Apache-2.0 licenses, separate from the audio files. Older procedural effects remain available at their existing file URLs. No third-party sound clips were imported.
+The voices were generated with [Qwen3-TTS VoiceDesign](https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign), without reference recordings or voice cloning. The original SSN effects offered in the browser were generated with [MOSS-SoundEffect v2.0](https://huggingface.co/OpenMOSS-Team/MOSS-SoundEffect-v2.0). Both models use Apache-2.0 licenses, separate from the audio files. Older procedural effects remain available at their existing file URLs.
+
+The packs from Martin Pfeffer and THISUX play from the SSN website and need an internet connection. Include the pack's MIT license when redistributing its clips. [DJ effects](../packs/flux-dj/LICENSE) · [Interface & game effects](../packs/flux-interface/LICENSE) · [THISUX sound kit](../packs/thisux-soundkit/LICENSE)

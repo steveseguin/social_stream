@@ -165,7 +165,7 @@ async function extensionFlow(){
   // What a reload of the host page loses: its memory of which messages arrived. The wallet's store is untouched.
   // The host starts again, as it does when its page reloads: rounds that were open are locked for review (a slot machine
   // and a duel arena stay open), and what the store holds about earlier arrivals is read back.
-  const reload=()=>background.evaluate(async()=>{giveawayArrivals.clear();giveawayHostSession=null;await getGiveawayHost();});
+  const reload=()=>background.evaluate(async()=>{giveawayArrivals.clear();giveawayArrivalsRestored=null;giveawayArrivalLog.incomplete=false;giveawayHostSession=null;await getGiveawayHost();await giveawayArrivalsRestore();});
   const handle=message=>background.evaluate(message=>processGiveawayEntry(message),message);
   const recorded=id=>background.waitForFunction(id=>giveawayArrivals.has(giveawayMessageIdentity({type:'youtube',meta:{messageId:'fixture-'+id}})),id);
   const round=id=>background.evaluate(async id=>(await (await getGiveawayHost()).run('getgiveawaystate',{giveawayId:id})).giveaway,id);
@@ -368,7 +368,7 @@ async function extensionFlow(){
   const heldPlain={chatname:'Avery',type:'youtube',chatmessage:'heads for me',textonly:true,meta:{messageId:'fixture-'+(++messageId)}};
   const rewritten={chatname:'Avery',type:'youtube',chatmessage:'heads please',textonly:true,meta:{messageId:'fixture-'+(++messageId)}};
   await arrive(heldPlain);await arrive(rewritten);
-  assert.equal(await background.evaluate(async message=>(await (await getGiveawayHost()).recentArrivals(60000)).some(batch=>batch.entries.some(entry=>entry[0]===giveawayMessageIdentity(message))),heldPlain),true,'the arrival of an ordinary message is in the store');
+  assert.equal(await background.evaluate(async message=>!!(await SSNGiveawayArrivals.read(giveawayMessageIdentity(message))),heldPlain),true,'the arrival of an ordinary message is in the store');
   await reload();
   assert.equal((await swapRound('Red,Blue')).giveaway.config.options[0],'Red');
   await said();
@@ -419,13 +419,50 @@ async function extensionFlow(){
   // typed then is not placed in the first game ever opened. (The flag and the host are put back as they were.)
   await background.evaluate(()=>handleGiveawayAction('cancelgiveaway',{giveawayId:'predict'}));
   const fresh=early('!bet 5 1');
-  const logged=await background.evaluate(async message=>{const before=(await (await getGiveawayHost()).recentArrivals(600000)).length,used=giveawaysUsed,host=giveawayHost,session=giveawayHostSession,rounds=Array.from(giveawayRouting);giveawaysUsed=false;giveawayHost=null;giveawayHostSession=null;giveawayRouting.clear();await holdGiveawayArrival(message);const noted=giveawayArrivals.has(giveawayMessageIdentity(message))&&giveawayArrivals.get(giveawayMessageIdentity(message)).rounds.length===0,started=!!giveawayHost;giveawaysUsed=used;giveawayHost=host;giveawayHostSession=session;rounds.forEach(pair=>giveawayRouting.set(pair[0],pair[1]));return [noted,started,(await (await getGiveawayHost()).recentArrivals(600000)).length-before];},fresh);
+  const logged=await background.evaluate(async message=>{const before=(await SSNGiveawayArrivals.recent(0)).length,used=giveawaysUsed,host=giveawayHost,session=giveawayHostSession,rounds=Array.from(giveawayRouting);giveawaysUsed=false;giveawaysUsedSettled=true;giveawayHost=null;giveawayHostSession=null;giveawayRouting.clear();await holdGiveawayArrival(message);const noted=giveawayArrivals.has(giveawayMessageIdentity(message))&&giveawayArrivals.get(giveawayMessageIdentity(message)).rounds.length===0,started=!!giveawayHost;giveawaysUsed=used;giveawayHost=host;giveawayHostSession=session;rounds.forEach(pair=>giveawayRouting.set(pair[0],pair[1]));return [noted,started,(await SSNGiveawayArrivals.recent(0)).length-before];},fresh);
   assert.deepEqual(logged,[true,false,0],'with no giveaway ever run: noted in memory as answering nothing, host not started, nothing written');
   await background.evaluate(()=>handleGiveawayAction('resetgiveaway',{giveawayId:'predict'}));
   assert.equal((await swapRound('Red,Blue')).ok,true);
   await said();
   await handle(fresh);
   assert.equal((await round('predict')).count,0,'a bet typed before the first giveaway ever was placed in it');
+  // An installation that ran giveaways before this version has no flag saying so. The wallet's store is asked once, and from
+  // the first message on its arrivals are written down like anyone's.
+  const afterUpgrade=early('hello after the upgrade');
+  const learned=await background.evaluate(async message=>{window.localStorage.removeItem('ssnGiveawaysUsed');giveawaysUsed=false;giveawaysUsedSettled=false;giveawaysUsedAsked=null;await holdGiveawayArrival(message);return [giveawaysUsed,window.localStorage.getItem('ssnGiveawaysUsed'),!!(await SSNGiveawayArrivals.read(giveawayMessageIdentity(message)))];},afterUpgrade);
+  assert.deepEqual(learned,[true,'1',true],'an installation with giveaways from before this version was treated as never having run one');
+  // A busy chat does not push an arrival out of memory: 25,000 later messages, and the bet typed before the game opened is
+  // still held to that. And if memory ever does have to let go, the store is asked.
+  await background.evaluate(()=>handleGiveawayAction('cancelgiveaway',{giveawayId:'predict'}));
+  const beforeFlood=early('!bet 5 1');
+  await arrive(beforeFlood);
+  await background.evaluate(()=>{for(let i=0;i<25000;i++)noteGiveawayArrival({type:'flood',id:'flood-message-'+i+'-0123456789abcdef'});});
+  await background.evaluate(()=>handleGiveawayAction('resetgiveaway',{giveawayId:'predict'}));
+  assert.equal((await swapRound('Red,Blue')).ok,true);
+  await said();
+  await handle(beforeFlood);
+  assert.deepEqual([(await round('predict')).count,await background.evaluate(()=>giveawayArrivals.size>25000)],[0,true],'25,000 later arrivals pushed an earlier one out, and its bet was placed');
+  const letGo=early('!bet 6 1');
+  await background.evaluate(()=>handleGiveawayAction('cancelgiveaway',{giveawayId:'predict'}));
+  await arrive(letGo);
+  await background.evaluate(message=>{giveawayArrivals.delete(giveawayMessageIdentity(message));giveawayArrivalLog.incomplete=true;},letGo);
+  await background.evaluate(()=>handleGiveawayAction('resetgiveaway',{giveawayId:'predict'}));
+  assert.equal((await swapRound('Red,Blue')).ok,true);
+  await arrive(letGo);
+  await handle(letGo);
+  assert.equal((await round('predict')).count,0,'an arrival memory had let go of was not looked up in the store');
+  await background.evaluate(()=>{giveawayArrivalLog.incomplete=false;});
+  // The wallet is busy (a long transaction is open on it). The arrival is written all the same, at once: it has a store
+  // of its own. Nothing was spent for it meanwhile.
+  const whileBusy=early('!bet 7 1');
+  const busy=await background.evaluate(async message=>{const host=await getGiveawayHost();let release;const until=new Promise(resolve=>{release=resolve;}),started=performance.now();
+   const hold=host.transaction(async tx=>{let open=true;until.then(()=>{open=false;});while(open)await tx.get(tx.records.get('migration'));});
+   await holdGiveawayArrival(message);const took=performance.now()-started,stored=!!(await SSNGiveawayArrivals.read(giveawayMessageIdentity(message)));release();await hold;return [stored,took<1000];},whileBusy);
+  assert.deepEqual(busy,[true,true],'a busy wallet held up the note of an arrival');
+  await background.evaluate(()=>handleGiveawayAction('cancelgiveaway',{giveawayId:'predict'}));
+  await background.evaluate(()=>handleGiveawayAction('resetgiveaway',{giveawayId:'predict'}));
+  assert.equal((await swapRound('Red,Blue')).ok,true);
+  await said();
   // A command the chat handler answered itself, without the wallet: two betting games are open, so the viewer is asked
   // which one. After a reload the same message arrives again with only one game open. It was answered; it is not a new bet.
   await background.evaluate(()=>handleGiveawayAction('startgiveaway',{giveawayId:'derby2',config:{kind:'derby',ticketCost:1}}));
@@ -497,6 +534,12 @@ async function extensionFlow(){
   await handle(byPage);
   assert.equal((await round('slots')).game.staked,stakedOnce+10,'one Twitch message captured two ways was charged twice');
   assert.equal(await background.evaluate(([a,b])=>giveawayMessageIdentity(a)===giveawayMessageIdentity(b),[bySocket,byPage]),true);
+  // The host starts again (a reload) with the slot machine open. A spin that arrives while it is still reading its rounds
+  // waits for them instead of seeing none.
+  const duringStart={chatname:'Tess',type:'twitch',chatmessage:'!spin 5',textonly:true,id:'0d4c8b1e-6f2a-4e97-a3b5-9c7d1e2f4a60'};
+  const stakedBeforeStart=(await round('slots')).game.staked;
+  await background.evaluate(async message=>{SSNPointsGamesHost.reset();giveawayArrivals.clear();giveawayArrivalsRestored=null;giveawayHostSession=null;const starting=getGiveawayHost();await holdGiveawayArrival(message);await starting;await processGiveawayEntry(message);},duringStart);
+  assert.equal((await round('slots')).game.staked,stakedBeforeStart+5,'a spin that arrived while the host was starting was lost');
   // The host's own counter IDs mean nothing after a reload, so the same number is a new message there.
   assert.deepEqual(await background.evaluate(()=>[giveawayMessageKey({id:'a3f1c9d2-7b64-4e1f-9c0a-5d2e8f7b6a41'}),giveawayMessageKey({id:41},1),giveawayMessageKey({id:'41'}),giveawayMessageKey({id:'short-id-0041'}),giveawayMessageKey({id:41,meta:{messageId:'n1'}}),giveawayMessageKey({})]),
    ['native:a3f1c9d2-7b64-4e1f-9c0a-5d2e8f7b6a41','capture:a-later-page-load:41','capture:a-later-page-load:41','capture:a-later-page-load:short-id-0041','native:n1',null]);
@@ -620,6 +663,84 @@ async function extensionFlow(){
   await background.evaluate(()=>{settings.enablePointsSystem={setting:true};});
   const onBuy=await flowBuy('buy',6,whileOff);
   assert.deepEqual([offBuy.ok,onBuy.ok,onBuy.error,(await round('pool')).ticketCount],[false,false,'Loyalty points are switched off. No points spent.',11],'switching points back on revived a refused purchase');
+  // And when it is refused because host controls are off.
+  const controlsOff={chatname:'Avery',type:'youtube',chatmessage:'buy me in too',textonly:true,meta:{messageId:'fixture-'+(++messageId)}};
+  await arrive(controlsOff);
+  await background.evaluate(()=>{settings.disablehost=true;});
+  const lockedBuy=await flowBuy('buy',6,controlsOff),lockedHost=await background.evaluate(()=>handleGiveawayAction('closegiveaway',{giveawayId:'pool'}));
+  await background.evaluate(()=>{settings.disablehost=false;});
+  const unlockedBuy=await flowBuy('buy',6,controlsOff);
+  assert.deepEqual([lockedBuy.error,lockedHost.error,unlockedBuy.ok,unlockedBuy.error,(await round('pool')).open,(await round('pool')).ticketCount],['Host controls are disabled.','Host controls are disabled.',false,'Host controls are disabled.',true,11],'switching host controls back on revived a refused purchase');
+  // Tickets bought through chat under the version before this one are known by message. The same message coming back does
+  // not buy again: not through the other capture of the chat, and not in a round opened since.
+  const oldNative='c4f7a1d9-2b6e-4f80-9a3c-5e8d7b1f0a26',oldSocket='e9b2c6a4-7d1f-4a35-8c0e-2f6b9d4a1c73';
+  await background.evaluate(async([a,b])=>{const host=await getGiveawayHost();await host.transaction(async tx=>{for(const operation of ['chat:'+JSON.stringify(['twitch','12345','native:'+a,'an-earlier-round']),'chat:'+JSON.stringify(['twitch','12345','capture:an-earlier-load:'+b,'an-earlier-round'])])tx.records.put({id:'operation:'+JSON.stringify([host.session,operation]),version:1,fingerprint:'x',roundKey:'x',roundId:'an-earlier-round',createdAt:1});});},[oldNative,oldSocket]);
+  await reload();
+  assert.equal((await background.evaluate(()=>handleGiveawayAction('startgiveaway',{giveawayId:'pool'}))).giveaway.open,true);
+  await said();
+  for(const again of [{chatname:'Tess',type:'twitch',chatmessage:'!ticket pool 5',textonly:true,id:9300,meta:{messageId:oldNative}},{chatname:'Tess',type:'twitch',chatmessage:'!ticket pool 5',textonly:true,id:oldSocket,userid:'12345'},{chatname:'Tess',type:'twitch',chatmessage:'!bet pool 5',textonly:true,id:9301,meta:{messageId:oldSocket}}]){await arrive(again);await handle(again);}
+  assert.deepEqual([(await round('pool')).ticketCount,await said()],[11,[]],'a ticket bought under the earlier version was bought again');
+  // The same holds across routes. A ticket purchase made through chat under the earlier version is not made again when the
+  // message comes back and a saved flow's Buy tickets action picks it up; nor is one a flow made then made again by chat now.
+  const paidByChat='a7d3f0c2-9e41-4b68-8f15-6c2e0b9d3a74',paidByFlow='f1c8e5b7-3a90-4d26-b7e4-0d9a6c2f8e31';
+  await background.evaluate(async([chatId,flowId])=>{const host=await getGiveawayHost(),bought='["buygiveawaytickets","pool",null,null,5,null,null,null,["twitch","12345","Tess"]]';await host.transaction(async tx=>{for(const operation of ['chat:'+JSON.stringify(['twitch','12345','native:'+chatId,'an-earlier-round']),'flow:'+JSON.stringify(['an-earlier-flow','buy',flowId,'twitch'])])tx.records.put({id:'operation:'+JSON.stringify([host.session,operation]),version:1,fingerprint:bought,roundKey:'x',roundId:'an-earlier-round',createdAt:1});});},[paidByChat,paidByFlow]);
+  await reload();
+  assert.equal((await background.evaluate(()=>handleGiveawayAction('startgiveaway',{giveawayId:'pool'}))).giveaway.open,true);
+  await said();
+  const backThroughFlow={chatname:'Tess',type:'twitch',chatmessage:'!ticket pool 5',textonly:true,id:9400,meta:{messageId:paidByChat}};
+  await arrive(backThroughFlow);
+  const boughtAgain=await flowBuy('buy',5,backThroughFlow);
+  const backThroughChat={chatname:'Tess',type:'twitch',chatmessage:'!bet pool 5',textonly:true,id:9401,meta:{messageId:paidByFlow}};
+  await arrive(backThroughChat);await handle(backThroughChat);
+  assert.deepEqual([boughtAgain.ok,boughtAgain.duplicate,(await round('pool')).ticketCount,await said()],[true,true,11,[]],'a purchase made under the earlier version was made again through the other route');
+  const previousSessionMessage={...backThroughFlow,meta:{messageId:'previous-session-purchase'}};
+  await background.evaluate(async message=>{
+   const host=await getGiveawayHost();
+   const operation='chat:'+JSON.stringify(['twitch','12345','native:'+message.meta.messageId,'old-round']);
+   await host.transaction(tx=>tx.records.put({id:'operation:'+JSON.stringify(['other-session',operation]),version:1,
+    fingerprint:JSON.stringify(['buygiveawaytickets','pool',null,null,5,null,null,null,['twitch','12345','Tess']]),roundKey:'old-pool',roundId:'old-round',createdAt:1}));
+  },previousSessionMessage);
+  await reload();
+  await background.evaluate(()=>handleGiveawayAction('startgiveaway',{giveawayId:'pool'}));
+  await arrive(previousSessionMessage);
+  const previousSessionBuy=await flowBuy('buy',5,previousSessionMessage);
+  assert.deepEqual([previousSessionBuy.duplicate,previousSessionBuy.giveaway,(await round('pool')).ticketCount],[true,null,11],'a session change allowed a second purchase');
+  // An upgrade from the previous commit, which kept its arrival log in the wallet's store. It had noted this message while
+  // Heads was open. The host starts in this version, Red/Blue replaces the question, and the message arrives again: what
+  // the old log said is carried over, not thrown away, so the bet is still a bet on Heads.
+  await background.evaluate(()=>handleGiveawayAction('cancelgiveaway',{giveawayId:'predict'}));
+  await background.evaluate(()=>handleGiveawayAction('resetgiveaway',{giveawayId:'predict'}));
+  assert.equal((await swapRound('Heads,Tails')).ok,true);
+  const notedBefore={chatname:'Avery',type:'youtube',chatmessage:'!bet predict 5 1',textonly:true,meta:{messageId:'fixture-'+(++messageId)}};
+  await background.evaluate(async message=>{const host=await getGiveawayHost(),heads=giveawayRouting.get('predict');
+   await host.transaction(async tx=>{tx.records.put({id:'operation:'+JSON.stringify(['arrived',Date.now(),'previous-load:1']),version:1,createdAt:Date.now(),entries:[[giveawayMessageIdentity(message),Date.now()-2000,0]],sets:[[{giveawayId:'predict',roundId:heads.roundId,open:true,status:'open',keyword:heads.keyword,config:heads.config,pending:null}]]});});},notedBefore);
+  await background.evaluate(()=>{
+   const transaction=IDBDatabase.prototype.transaction;
+   IDBDatabase.prototype.transaction=function(stores,mode){
+    const tx=transaction.apply(this,arguments);
+    if(this.name==='ssnGiveawayArrivals'&&mode==='readwrite'){
+     IDBDatabase.prototype.transaction=transaction;
+     queueMicrotask(()=>tx.abort());
+    }
+    return tx;
+   };
+  });
+  await reload();
+  assert.deepEqual(await background.evaluate(async message=>{
+   const host=await getGiveawayHost();
+   await host.forget(GIVEAWAY_ARRIVAL_MEMORY);
+   return [(await host.earlierArrivals(GIVEAWAY_ARRIVAL_MEMORY)).length,await SSNGiveawayArrivals.read(giveawayMessageIdentity(message))];
+  },notedBefore),[1,null],'cleanup discarded the only copy after the arrival-store transaction aborted');
+  await reload();
+  assert.equal((await swapRound('Red,Blue')).giveaway.config.options[0],'Red');
+  await said();
+  await arrive(notedBefore);
+  await handle(notedBefore);
+  assert.deepEqual([(await round('predict')).count,await said()],[0,['@Avery That round just ended. No points spent.']],'an upgrade threw away what the previous version had noted, and a bet on Heads went on Red');
+  assert.deepEqual(await background.evaluate(async message=>{const host=await getGiveawayHost();return [(await host.earlierArrivals(3600000)).length,!!(await SSNGiveawayArrivals.read(giveawayMessageIdentity(message)))];},notedBefore),[0,true],'the earlier log was not moved to the arrival store');
+  await background.evaluate(()=>handleGiveawayAction('cancelgiveaway',{giveawayId:'predict'}));
+  // (That reload locked the jackpot too, as a reload does. The host opens it again, unchanged.)
+  assert.equal((await background.evaluate(()=>handleGiveawayAction('startgiveaway',{giveawayId:'pool'}))).giveaway.open,true);
   // A flow with two purchases is interrupted by a reload after the first. The message comes back through the other
   // capture of the same chat (the socket, which also knows the user ID): the first purchase is recognised, the second runs.
   const native='7c2d9e41-0a5b-4f63-b8d7-3e1f6a9c2b50';
@@ -632,6 +753,35 @@ async function extensionFlow(){
   await arrive(viaSocket);
   const firstAgain=await flowBuy('first',5,viaSocket),second=await flowBuy('second',7,viaSocket);
   assert.deepEqual([firstAgain.ok,firstAgain.duplicate,second.ok,(await round('pool')).ticketCount],[true,true,true,23],'a flow interrupted by a reload was stopped by the other capture of the same message');
+  const oldSocketFlow={...viaSocket,id:'bc25e0de-87de-410d-b10d-4d3d6e761c3a',chatmessage:'!ticket pool 5'};
+  const freeFlow={...viaPage,meta:{messageId:'old-free-tickets'},chatmessage:'!ticket pool 5'};
+  await background.evaluate(async([socket,free])=>{
+   const host=await getGiveawayHost(),operation='flow:'+JSON.stringify(['flow-3','first','1795883744390-0.52731:'+socket.id,'twitch']);
+   await host.run('buygiveawaytickets',{giveawayId:'pool',count:5,operationId:operation},socket);
+   await host.transaction(async tx=>{
+    const key=id=>'operation:'+JSON.stringify([host.session,id]);
+    const receipt=await tx.get(tx.records.get(key(operation)));
+    delete receipt.pointsCharged;
+    tx.records.put(receipt);
+    const oldRound={version:1,roundId:'old-free-round',roundKey:host.key('free')};
+    const opening=(cost,at)=>({...oldRound,id:key('free-open-'+at),createdAt:at,
+     fingerprint:JSON.stringify(['startgiveaway','free',null,{ticketCost:cost},null,null,null,null,null])});
+    tx.records.put(opening(0,1));
+    tx.records.put({...oldRound,id:key('flow:'+JSON.stringify(['flow-3','free',free.meta.messageId,'twitch'])),createdAt:2,
+     fingerprint:JSON.stringify(['buygiveawaytickets','free',null,null,5,null,null,null,['twitch','12345','Tess']])});
+    tx.records.put(opening(3,3));
+   });
+  },[oldSocketFlow,freeFlow]);
+  await reload();
+  await background.evaluate(()=>handleGiveawayAction('startgiveaway',{giveawayId:'pool'}));
+  await arrive(oldSocketFlow);
+  await handle(oldSocketFlow);
+  assert.equal((await round('pool')).ticketCount,28,'chat repeated a purchase whose flow receipt used a page-prefixed Twitch ID');
+  const oldNode=await flowBuy('first',5,oldSocketFlow),nextNode=await flowBuy('second',7,oldSocketFlow);
+  assert.deepEqual([oldNode.duplicate,nextNode.ok,!!nextNode.duplicate,(await round('pool')).ticketCount],[true,true,false,35],'a resumed flow should run only the unfinished purchase');
+  await arrive(freeFlow);
+  await handle(freeFlow);
+  assert.equal((await round('pool')).ticketCount,40,'zero-cost flow tickets blocked a paid chat command after a price change');
   await background.evaluate(()=>handleGiveawayAction('cancelgiveaway',{giveawayId:'pool'}));
 
   // ---- Jackpot from stored settings, as a remote button would start it ----
@@ -749,6 +899,7 @@ async function flowReceipts(){
   const source=fs.readFileSync('points.js','utf8');
   await page.addScriptTag({content:'const POINTS_MS_PER_MINUTE=60000,POINTS_MS_PER_HOUR=3600000;'+source.slice(source.indexOf('class PointsSystem {'),source.indexOf('\nconst configuredPointsPerEngagement'))+';window.PointsSystem=PointsSystem;'});
   await page.addScriptTag({content:fs.readFileSync('shared/giveaway/service.js','utf8')});
+  await page.addScriptTag({content:fs.readFileSync('shared/giveaway/arrivals.js','utf8')});
   const summary=await page.evaluate(async()=>{
    const wallet=new PointsSystem({dbName:'isolated-points-games'});
    await wallet.ensureDB();
@@ -935,17 +1086,56 @@ async function flowReceipts(){
     receipt.fingerprint=JSON.stringify(['buygiveawaytickets','four',null,null,3,null,null,null,[A.type,A.userid,A.chatname]]);tx.records.put(receipt);});
    const retried=await host.run('buygiveawaytickets',{giveawayId:'four',count:3,operationId:'made-by-earlier-version'},A);
    check(retried.duplicate&&retried.giveaway.ticketCount===before4.ticketCount,'A retry of a purchase made by the earlier version was refused or charged again');
-   // And a chat purchase the earlier version filed under its own name for the message is not made again under the new name.
-   const renamed=await host.run('buygiveawaytickets',{giveawayId:'four',count:3,operationId:'new-name-for-the-same-message',alsoKnownAs:['made-by-earlier-version']},A);
-   check(renamed.duplicate&&(await host.run('getgiveawaystate',{giveawayId:'four'})).giveaway.ticketCount===before4.ticketCount,'A purchase filed under the earlier name was made again');
-   // The arrival log: written, read back while recent, cleared when old.
-   await host.logArrivals('fixture:1',[['["youtube","native:log-1"]',Date.now(),0]],[[{giveawayId:'four',roundId:before4.roundId,open:true}]]);
-   const readBack=await host.recentArrivals(60000);
-   check(readBack.some(batch=>batch.entries[0][0]==='["youtube","native:log-1"]'&&batch.sets[0][0].roundId===before4.roundId)&&!(await host.recentArrivals(-60000)).length,'The arrival log was not read back');
+   // An interrupted flow from the earlier version: its receipt has no round (the host now adds the one the message was
+   // answering) and names the viewer by a user ID that this capture of the chat does not know. Same operation, same request.
+   await host.run('buygiveawaytickets',{giveawayId:'four',count:5,operationId:'flow:["f","first","m-old","youtube"]'},A);
+   await host.transaction(async tx=>{const key='operation:'+JSON.stringify(['fixture','flow:["f","first","m-old","youtube"]']),receipt=await tx.get(tx.records.get(key));
+    receipt.fingerprint=JSON.stringify(['buygiveawaytickets','four',null,null,5,null,null,null,[A.type,'a-user-id-this-capture-lacks',A.chatname]]);tx.records.put(receipt);});
+   const resumed=await host.run('buygiveawaytickets',{giveawayId:'four',roundId:before4.roundId,count:5,operationId:'flow:["f","first","m-old","youtube"]'},withoutId);
+   check(resumed.duplicate,'A flow purchase made by the earlier version was not recognised when its message came back');
+   await fails(()=>host.run('buygiveawaytickets',{giveawayId:'four',count:6,operationId:'flow:["f","first","m-old","youtube"]'},A),'The same operation asking for a different amount was accepted');
+   // That leniency is for a viewer's message, whose operation names the message. Anyone else's operation ID still has to match exactly.
+   await host.run('buygiveawaytickets',{giveawayId:'four',count:1,operationId:'api-request-1'},A);
+   await fails(()=>host.run('buygiveawaytickets',{giveawayId:'four',count:1,operationId:'api-request-1'},B),'An operation ID reused for another viewer was accepted');
+   // What earlier versions recorded for a message, listed by message: whatever user ID or round it was filed under, with a
+   // long text ID that version took for its own counter read as the chat source's ID, for chat and for saved flows, and
+   // saying which of them were ticket purchases. Refusals, and flow receipts named by a page load, are not messages to hold.
+   const bought='["buygiveawaytickets","four",null,null,5,null,null,null,["twitch","12345","Tess"]]',entered='["entergiveaway","four",null,null,null,null,null,null,["twitch","12345","Tess"]]';
+   await host.transaction(async tx=>{for(const [operation,fingerprint,refused] of [
+     ['chat:'+JSON.stringify(['twitch','12345','native:old-message-1','round-then']),bought],
+     ['chat:'+JSON.stringify(['twitch','Tess','capture:oldload-x1:5b1e0c77-93ad-4f02-8d16-2c9a7e4f0b35','round-then']),entered],
+     ['chat:'+JSON.stringify(['twitch','native:new-style']),bought],
+     ['flow:'+JSON.stringify(['flow-9','buy','old-message-2','twitch']),bought],
+     ['flow:'+JSON.stringify(['flow-9','enter','old-message-3','twitch']),entered],
+     ['flow:'+JSON.stringify(['flow-9','buy','1795883744390-0.52731:41','twitch']),bought],
+     ['flow:'+JSON.stringify(['flow-9','buy','old-message-4','twitch']),undefined,true]])
+    tx.records.put({id:'operation:'+JSON.stringify(['fixture',operation]),version:1,fingerprint:fingerprint,refused:refused,roundKey:'x',roundId:'round-then',createdAt:1});});
+   const earlierPurchases=(await host.earlierMessages()).filter(item=>item[0]==='twitch').map(item=>JSON.stringify(item)).sort();
+   check(JSON.stringify(earlierPurchases)===JSON.stringify(['["twitch","capture:oldload-x1:5b1e0c77-93ad-4f02-8d16-2c9a7e4f0b35","chat",false]','["twitch","native:5b1e0c77-93ad-4f02-8d16-2c9a7e4f0b35","chat",false]','["twitch","native:old-message-1","chat",true]','["twitch","native:old-message-2","flow",true]'].sort()),'Earlier records were not listed by message: '+earlierPurchases.join(' '));
+   // The arrival log the previous version kept in the wallet's store can still be read (it is carried over when the host starts).
+   await host.transaction(async tx=>{tx.records.put({id:'operation:'+JSON.stringify(['arrived',Date.now(),'earlier:1']),version:1,createdAt:Date.now(),entries:[['["youtube","native:noted-then"]',Date.now()-1000,0]],sets:[[{giveawayId:'four',roundId:'r-then',open:true}]]});});
+   const carriedOver=await host.earlierArrivals(60000);
+   check(carriedOver.length===1&&carriedOver[0].entries[0][0]==='["youtube","native:noted-then"]'&&carriedOver[0].sets[0][0].roundId==='r-then'&&!(await host.earlierArrivals(-1)).length,'The earlier arrival log was not read');
+   // The arrival store: a database of its own. The first note of a message is the one kept; a set of rounds still in use is
+   // not dropped before the arrivals that name it; old records go.
+   const store=SSNGiveawayArrivals,when=Date.now();
+   await store.write([{id:'m-a',at:when-5000,set:'s1'},{id:'m-b',at:when-4000,set:'s1'}],[{id:'s1',at:when-5000,rounds:[{giveawayId:'four',roundId:'r-then',open:true}]}]);
+   await store.write([{id:'m-a',at:when,set:'s2'},{id:'m-c',at:when,set:'s1'}],[{id:'s1',at:when,rounds:[{giveawayId:'four',roundId:'r-then',open:true}]},{id:'s2',at:when,rounds:[]}]);
+   const noted=await store.read('m-a');
+   check(noted.at===when-5000&&noted.rounds[0].roundId==='r-then'&&(await store.read('never'))===null,'The first note of a message was replaced, or a message never seen was found');
+   check((await store.recent(when-4500)).map(pair=>pair[0]).join()==='m-b,m-c'&&(await store.recent(when-4500))[0][1].rounds[0].roundId==='r-then','Recent arrivals were not read back in order with their rounds');
+   check(await store.prune(when-1000)===2&&(await store.read('m-a'))===null&&(await store.read('m-c')).rounds[0].roundId==='r-then','Old arrivals were not dropped, or a set still in use went with them');
    await host.run('cancelgiveaway',{giveawayId:'four'});
    // Notes that never went on to spend anything are dropped when old; a note that carries a spend is kept.
+   // Uncopied arrivals expire, but a real session named "arrived" also has ordinary operation receipts.
+   const sessionReceipt='operation:'+JSON.stringify(['arrived','open-fixture']);
+   await host.transaction(async tx=>{
+    tx.records.put({id:'operation:'+JSON.stringify(['arrived',Date.now(),'fixture:1']),version:1,createdAt:Date.now(),entries:[],sets:[]});
+    tx.records.put({id:sessionReceipt,version:1,createdAt:1,fingerprint:bought,roundKey:'x',roundId:'r-then'});
+   });
    const dropped=await host.forget(-60000);
-   check(!(await host.recentArrivals(600000)).length,'Old arrival batches were not cleared');
+   const remain=await host.transaction(tx=>tx.get(tx.records.getAllKeys(IDBKeyRange.bound('operation:["arrived",','operation:["arrived",\uffff'))),true);
+   check(remain.length===1&&remain[0]===sessionReceipt,'Arrival cleanup must remove expired batches and preserve ordinary purchase receipts');
    check(dropped>0&&(await host.bind('m10',[{giveawayId:'z',roundId:'rz',open:true}])).rounds[0].roundId==='rz'&&(await host.bind('m9',[])).rounds[0].roundId==='r1','Old notes were not cleared, or a spent one was');
    check(!(await host.forget(3600000)),'A fresh note was cleared');
    check((await host.run('buygiveawaytickets',{giveawayId:'three',count:2,operationId:'flow:m9',source:{route:'flow',id:'m9'}},D)).duplicate,'The other route spent again for a bound message');

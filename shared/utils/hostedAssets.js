@@ -13,6 +13,15 @@
     if (typeof document === 'undefined') return;
     var script = document.currentScript;
     if (!script) return;
+    // ZIP installs have no pack recordings. The beta Pages checkout hosts them for packaged clients.
+    var soundPackBase = 'https://socialstream.ninja/beta/';
+    if (['https://socialstream.ninja', beta, 'https://cache.socialstream.ninja', 'https://steveseguin.github.io'].indexOf(root.location.origin) !== -1) {
+        soundPackBase = new URL('../../', script.src).href;
+    }
+    root.SSNHostedSoundPackURL = function (path) {
+        if (typeof path !== 'string' || !/^\.\/audio\/packs\/[\w-]+\/[\w-]+\.wav$/.test(path)) return path;
+        return root.SSNHostedAssetURL(path, soundPackBase);
+    };
     if (root.location.origin === beta && script.hasAttribute('data-asset-stylesheet')) {
         // Relative images in this stylesheet resolve against the stylesheet's URL.
         var sheet = script.previousElementSibling;

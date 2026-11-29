@@ -276,28 +276,127 @@
             return true;
         });
     };
-    // The host's log of which messages arrived and which rounds were open then. It is written as messages come in and read
-    // back when the host starts, so that a reload of the host page does not forget what a message was answering. The key
-    // carries the time, and the log is short-lived: see forget.
-    Service.prototype.logArrivals = function (name, entries, sets) {
-        var key = 'operation:' + JSON.stringify(['arrived', Date.now(), String(name).slice(0, 80)]);
-        return this.transaction(async function (tx) { tx.records.put({ id: key, version: 1, createdAt: Date.now(), entries: entries, sets: sets }); return true; });
+    // What earlier versions of the host recorded for chat messages, listed by message. The first version filed a chat
+    // operation under the message, the viewer's user ID and the round, and kept nothing for the message itself, so the same
+    // message seen without that user ID, in a later round, or brought by the other route (chat or a saved flow) looked new.
+    // [[source type, message key, 'chat' or 'flow', whether points were charged], ...]
+    Service.prototype.earlierMessages = async function () {
+        var flowReceipts = new Map(), currentSession = this.session;
+        var messages = await this.transaction(async function (tx) {
+            var found = [];
+            for (var session of await receiptSessions(tx.records)) {
+                var prefix = 'operation:[' + JSON.stringify(session) + ',';
+                var chatPrefix = prefix + '"chat:[', flowPrefix = prefix + '"flow:[';
+                var receipts = (await tx.get(tx.records.getAll(IDBKeyRange.bound(chatPrefix, chatPrefix + '\uffff'))))
+                    .concat(await tx.get(tx.records.getAll(IDBKeyRange.bound(flowPrefix, flowPrefix + '\uffff'))));
+                var prices = null, roundCosts = new Map();
+                for (var receipt of receipts) {
+                    if (receipt.refused || typeof receipt.fingerprint !== 'string') continue;
+                    var operation, parts;
+                    try {
+                        operation = JSON.parse(receipt.id.slice(10))[1];
+                        parts = JSON.parse(operation.slice(5));
+                    } catch (_) { continue; }
+                    if (!Array.isArray(parts) || parts.length !== 4) continue;
+                    var chat = operation.startsWith('chat:'), tickets = receipt.fingerprint.startsWith('["buygiveawaytickets"');
+                    if (!chat && !tickets) continue;
+                    var paid = tickets && receipt.pointsCharged > 0;
+                    if (tickets && typeof receipt.pointsCharged !== 'number') {
+                        if (!prices) prices = await earlierTicketPrices(tx, prefix);
+                        paid = await chargedForTickets(tx, receipt, prices, roundCosts);
+                    }
+                    if (chat) {
+                        found.push([parts[0], parts[2], 'chat', paid]);
+                        var capture = /^capture:[^:]*:([\s\S]{16,})$/.exec(parts[2]);
+                        if (capture) found.push([parts[0], 'native:' + capture[1], 'chat', paid]);
+                    } else {
+                        var messageId = String(parts[2]);
+                        var local = /^\d{10,}-[\d.]+(?:e[+-]?\d+)?:([\s\S]*)$/i.exec(messageId);
+                        if (local) {
+                            if (local[1].length < 16) continue; // Only a page-local counter.
+                            messageId = local[1];
+                        }
+                        found.push([parts[3], 'native:' + messageId, 'flow', paid]);
+                        var canonical = 'flow:' + JSON.stringify([parts[0], parts[1], messageId, parts[3]]);
+                        if (session !== currentSession || canonical !== operation) flowReceipts.set(canonical, receipt.id);
+                    }
+                }
+            }
+            return found;
+        }, true);
+        this.earlierFlowReceipts = flowReceipts;
+        return messages;
     };
-    Service.prototype.recentArrivals = function (newerThan) {
-        var prefix = 'operation:["arrived",';
+    // Seek directly to the next session instead of loading a key for every chat message in the wallet.
+    function receiptSessions(records) {
+        return new Promise(function (resolve, reject) {
+            var sessions = [], scan = records.openKeyCursor(IDBKeyRange.bound('operation:["', 'operation:["\uffff'));
+            scan.onerror = function () { reject(scan.error); };
+            scan.onsuccess = function () {
+                var cursor = scan.result;
+                if (!cursor) { resolve(sessions); return; }
+                var session;
+                try { session = JSON.parse(cursor.key.slice(10))[0]; } catch (_) { cursor.continue(); return; }
+                var prefix = 'operation:[' + JSON.stringify(session) + ',';
+                if (!cursor.key.startsWith(prefix)) { cursor.continue(); return; }
+                sessions.push(session);
+                cursor.continue(prefix + '\uffff');
+            };
+        });
+    }
+    async function earlierTicketPrices(tx, prefix) {
+        // An older host could reopen an empty round at a new price without changing its ID.
+        // Its Open receipts preserve the price at the time of each purchase.
+        var prices = new Map();
+        var receipts = await tx.get(tx.records.getAll(IDBKeyRange.bound(prefix, prefix + '\uffff')));
+        for (var opening of receipts) {
+            if (typeof opening.fingerprint !== 'string' || !opening.fingerprint.startsWith('["startgiveaway"')) continue;
+            var rules;
+            try { rules = JSON.parse(opening.fingerprint)[3]; } catch (_) { continue; }
+            if (!rules) continue;
+            if (!prices.has(opening.roundId)) prices.set(opening.roundId, []);
+            prices.get(opening.roundId).push({at: opening.createdAt, cost: rules.ticketCost || 0});
+        }
+        for (var changes of prices.values()) changes.sort(function (a, b) { return b.at - a.at || b.cost - a.cost; });
+        return prices;
+    }
+    async function chargedForTickets(tx, receipt, prices, roundCosts) {
+        var freeAtPurchase = false;
+        for (var change of prices.get(receipt.roundId) || []) {
+            if (change.at > receipt.createdAt) continue;
+            // The older receipt has only milliseconds. If a price changed in that same millisecond,
+            // either price could have applied; protect a possible debit.
+            if (change.at < receipt.createdAt || change.cost > 0) return change.cost > 0;
+            freeAtPurchase = true;
+        }
+        if (freeAtPurchase) return false;
+        if (!roundCosts.has(receipt.roundId)) {
+            var round = typeof receipt.roundKey === 'string' && await tx.get(tx.records.get(receipt.roundKey));
+            if (!round || round.roundId !== receipt.roundId) round = await tx.get(tx.records.get('archive:' + receipt.roundId));
+            // A receipt without its rules still protects the wallet against another debit.
+            roundCosts.set(receipt.roundId, round && round.config ? round.config.ticketCost : null);
+        }
+        return roundCosts.get(receipt.roundId) !== 0;
+    }
+    // The arrival log the previous version kept in this store. It has a database of its own now (arrivals.js). Read when the
+    // host starts after an upgrade, so that nothing it noted is lost; forget then clears it from here.
+    Service.prototype.earlierArrivals = function (newerThan) {
+        var prefix = 'operation:["arrived",', cutoff = Date.now() - newerThan;
         return this.transaction(async function (tx) {
-            return (await tx.get(tx.records.getAll(IDBKeyRange.bound(prefix + Math.floor(Date.now() - newerThan), prefix + '\uffff')))).filter(function (batch) { return Array.isArray(batch.entries) && Array.isArray(batch.sets); });
+            return (await tx.get(tx.records.getAll(IDBKeyRange.bound(prefix + '0', prefix + ':', false, true)))).filter(function (batch) { return batch.createdAt > cutoff && Array.isArray(batch.entries) && Array.isArray(batch.sets); });
         }, true);
     };
     // Notes about messages that never went on to spend anything are only needed while the message could still turn up
     // again. Older ones are dropped; a note that carries a spend is the message's claim and stays.
-    Service.prototype.forget = function (olderThan) {
-        var prefix = 'operation:["source",', cutoff = Date.now() - olderThan, arrived = 'operation:["arrived",';
+    Service.prototype.forget = function (olderThan, copiedBatches) {
+        var prefix = 'operation:["source",', cutoff = Date.now() - olderThan;
         return this.transaction(async function (tx) {
             var notes = await tx.get(tx.records.getAll(IDBKeyRange.bound(prefix, prefix + '\uffff'))), removed = 0;
             for (var note of notes) if (!note.route && !(note.createdAt > cutoff)) { tx.records.delete(note.id); removed++; }
-            // The arrival log is keyed by time, so everything before the cutoff goes in one step.
-            if (cutoff > 0) tx.records.delete(IDBKeyRange.bound(arrived, arrived + Math.floor(cutoff), false, true));
+            // Arrival batches have a numeric timestamp here. A receipt for a session named "arrived" has a quoted operation ID.
+            var arrived = 'operation:["arrived",';
+            if (Math.floor(cutoff) > 0) tx.records.delete(IDBKeyRange.bound(arrived + '0', arrived + Math.floor(cutoff), false, true));
+            for (var batch of copiedBatches || []) tx.records.delete(batch.id);
             return removed;
         });
     };
@@ -317,27 +416,39 @@
         if (value.answer !== undefined || value.endsAt !== undefined) fingerprintParts.push(value.answer || null, value.endsAt || null);
         if (value.outcome !== undefined || value.target !== undefined || value.to !== undefined) fingerprintParts.push('game', value.outcome || null, value.target || null, value.to || null);
         var fingerprint = JSON.stringify(fingerprintParts);
-        // A receipt written by the earlier version named the viewer by user ID or login. A retry of that request is the same
-        // request and is recognised in either form.
+        // A receipt names the request it answered. For a viewer's message brought by chat or by a saved flow, the operation ID
+        // already says which message and which action it is, so the same operation is the same request if its action,
+        // giveaway and amounts match. The round and the way the viewer is named are left out of that comparison: the earlier
+        // version's flows sent no round, it named viewers by user ID, and one capture of a chat knows a user ID another does not.
+        var fromChat = /^(chat|flow):/.test(operationId);
+        // Any request: the same, with the viewer named the way the earlier version named them.
         var earlierParts = fingerprintParts.slice();
         earlierParts[8] = actor ? [actor.type, actor.userid || actor.username || actor.chatname, actor.chatname] : null;
         var earlierFingerprint = JSON.stringify(earlierParts);
+        function sameRequest(stored) {
+            if (stored === fingerprint || stored === earlierFingerprint) return true;
+            if (!fromChat) return false;
+            try {
+                var earlier = JSON.parse(stored);
+                return Array.isArray(earlier) && earlier.length === fingerprintParts.length && earlier.every(function (part, index) { return index === 2 || index === 8 || JSON.stringify(part) === JSON.stringify(fingerprintParts[index]); });
+            } catch (_) { return false; }
+        }
         return this.transaction(async function (tx) {
             var prior = await tx.get(tx.records.get(receiptKey));
+            if (!prior && value.source && value.source.route === 'flow' && self.earlierFlowReceipts) {
+                var oldKey = self.earlierFlowReceipts.get(operationId);
+                if (oldKey) prior = await tx.get(tx.records.get(oldKey));
+            }
             if (prior) {
                 // It was refused then. That was the answer, and it is the answer now.
                 if (prior.refused) fail(prior.error || 'This message was already answered. No points spent.');
-                if (prior.fingerprint !== fingerprint && prior.fingerprint !== earlierFingerprint)
+                if (!sameRequest(prior.fingerprint))
                     fail('This operation ID was already used for a different action.');
+                if (oldKey && prior.roundKey !== key) return { ok: true, operationId: operationId, duplicate: true, giveaway: null };
                 var previousRound = await tx.get(tx.records.get(prior.roundKey));
                 if (!previousRound || previousRound.roundId !== prior.roundId)
                     previousRound = await tx.get(tx.records.get('archive:' + prior.roundId));
                 return { ok: true, operationId: operationId, duplicate: true, giveaway: previousRound ? snapshot(previousRound) : null };
-            }
-            // The same request under the operation ID an earlier version of the host gave it was done then.
-            for (var known of Array.isArray(value.alsoKnownAs) ? value.alsoKnownAs.slice(0, 4) : []) {
-                if (await tx.get(tx.records.get('operation:' + JSON.stringify([self.session, String(known)]))))
-                    return { ok: true, operationId: operationId, duplicate: true, giveaway: null };
             }
             var round = await tx.get(tx.records.get(key));
             if (!round && action === 'getgiveawaystate')
@@ -776,7 +887,9 @@
             tx.records.put(round);
             tx.records.put(summary(round));
             var result = { ok: true, operationId: operationId, giveaway: snapshot(round), previousStatus: previousStatus, previousDraw: previousDraw };
-            tx.records.put({ id: receiptKey, version: 1, fingerprint: fingerprint, roundKey: key, roundId: round.roundId, createdAt: Date.now() });
+            var receipt = { id: receiptKey, version: 1, fingerprint: fingerprint, roundKey: key, roundId: round.roundId, createdAt: Date.now() };
+            if (action === 'buygiveawaytickets') receipt.pointsCharged = cost;
+            tx.records.put(receipt);
             if (claimKey && !(claim && claim.route)) tx.records.put(Object.assign({ id: claimKey, version: 1, createdAt: Date.now() }, claim || {}, { route: String(value.source.route).slice(0, 20), roundId: round.roundId }));
             return result;
         });

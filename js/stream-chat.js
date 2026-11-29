@@ -3,6 +3,14 @@
     var params = new URLSearchParams(location.search);
     var session = params.get("session");
     var preview = params.has("preview");
+    var language = spotlightLanguage(params.get("spotlightlang") || params.get("ln") || navigator.language);
+    var t = language.text;
+    var numbers = new Intl.NumberFormat(language.locale);
+    var currency = (params.get("currency") || "USD").toUpperCase();
+    var displayRate = convertCurrency("1 USD", currency);
+    if (!(displayRate > 0)) { currency = "USD"; displayRate = 1; }
+    var money = new Intl.NumberFormat(language.locale, { style: "currency", currency: currency });
+    document.documentElement.lang = language.locale;
     var chat = document.getElementById("chat");
     var card = document.getElementById("card");
     var stats = document.getElementById("stats");
@@ -10,9 +18,16 @@
     var limit = numberOption("limit", 35, 1, 1000);
     var showtime = numberOption("showtime", 0, 0, 999999);
     var duration = numberOption("cardseconds", 4, 1, 30) * 1000;
-    var tipThreshold = numberOption("bigtip", 0, 0, 1000000);
+    var tipThreshold = numberOption("bigtip", 10 * displayRate, 0, 1000000);
+    var giftThreshold = numberOption("giftburst", 5, 0, 1000);
+    var milestone = numberOption("viewermilestone", 0, 0, 1000000);
     var jumboSize = numberOption("jumbo", 2.25, 1, 4);
-    var speech = params.get("spotlightspeech") || "off";
+    var speech = params.get("spotlightspeech");
+    if (!speech) {
+        if (params.has("ttsdonos")) speech = "tips";
+        else if (params.has("speech") || params.has("speak") || params.has("tts")) speech = "chat";
+        else speech = "off";
+    }
     var statMode = params.get("spotlightstats") || "both";
     var wantsViewers = statMode === "both" || statMode === "viewers";
     var viewers = new Map(), likes = new Map();
@@ -20,10 +35,24 @@
     var allowed = typeList("onlytype"), hidden = typeList("hidetype");
     var cards = [], active = null, cardTimer, nextCardTime = 0;
     var blocked = new Map(), recent = new Map();
-    var donors = new Map();
-    // Each OBS source keeps its own observations through a refresh. Two open
-    // copies must never add the same tip to a shared total.
-    var storageKey = "ssn-spotlight:" + session;
+    if (session && !preview) {
+        var recentKey = "ssn-spotlight-recent:" + session;
+        try {
+            var savedRecent = JSON.parse(sessionStorage.getItem(recentKey));
+            var oldRanking = JSON.parse(sessionStorage.getItem("ssn-spotlight:" + session));
+            recent = new Map((savedRecent || (oldRanking && oldRanking.recent) || []).filter(function (pair) { return pair[1] > Date.now(); }));
+        } catch (_) {}
+        window.addEventListener("pagehide", function () {
+            try { sessionStorage.setItem(recentKey, JSON.stringify(Array.from(recent))); } catch (_) {}
+        });
+    }
+    var rankPeriod = params.get("rankperiod") === "all" ? "all" : "stream";
+    var ranking = createSpotlightRanking(session, preview, rankPeriod);
+    function streamActivity() {
+        ranking.activity().catch(function (error) { console.warn("Spotlight stream activity", error); });
+    }
+    var pendingTips = new Set();
+    var giftBursts = new Map(), trains = new Map();
     var look = params.get("spotlightlook") || params.get("style");
     if (look === "paper" || look === "glass") document.body.classList.add("look-" + look);
 
@@ -59,19 +88,6 @@
         if (literal) el.textContent = value || "";
         else el.innerHTML = SocialStreamChatHTML.sanitize(value || "");
     }
-    function saveRanking() {
-        if (preview || !session) return;
-        try { sessionStorage.setItem(storageKey, JSON.stringify({ donors: Array.from(donors), recent: Array.from(recent) })); } catch (_) {}
-    }
-    if (!preview && session) {
-        try {
-            var saved = JSON.parse(sessionStorage.getItem(storageKey));
-            if (saved) {
-                donors = new Map(saved.donors);
-                recent = new Map(saved.recent.filter(function (pair) { return pair[1] > Date.now(); }));
-            }
-        } catch (_) {}
-    }
     function messageIds(data) {
         var meta = data.meta || {};
         return [data.id, data.mid, data.messageId, data.message_id, meta.messageId, meta.message_id]
@@ -90,27 +106,20 @@
         while (recent.size > 1024 || recent.values().next().value <= now) recent.delete(recent.keys().next().value);
         return false;
     }
-    function topDonors() {
-        return Array.from(donors.values()).sort(function (a, b) { return b.total - a.total; }).slice(0, 10);
-    }
     function creditTip(data, who) {
-        var key = JSON.stringify([data.type, data.userid || data.username || who]);
-        var donor = donors.get(key) || { name: who, total: 0 };
-        var increment = getCreditsDonationIncrement(donor, data, getDonationValueUSD(data));
-        if (!(increment > 0)) return;
-        var before = topDonors().indexOf(donor);
-        donor.name = who;
-        donor.total += increment;
-        donors.set(key, donor);
-        saveRanking();
-        var leaders = topDonors(), after = leaders.indexOf(donor);
-        if (after >= 0 && (before < 0 || after < before) && !params.has("notopdonors")) {
-            queueCard({ data: data, title: who, label: "Top 10 donors", detail: (before < 0 ? "Entered at #" : "Moved up to #") +
-                (after + 1) + " · " + (data.hasDonation || data.donation || data.donationAmount),
-                leaders: leaders.map(function (d) { return { name: d.name, total: d.total }; }), rank: after });
-        } else if (tipThreshold && increment >= tipThreshold) {
-            queueCard({ data: data, title: who, label: "Big tip", detail: String(data.hasDonation || data.donation || data.donationAmount) });
-        }
+        var item = { data: data, title: who, detail: String(data.hasDonation || data.donation || data.donationAmount) };
+        pendingTips.add(item);
+        ranking.record(data, data.chatname || "").then(function (result) {
+            if (!pendingTips.delete(item) || !result) return;
+            if (result.leaders && !params.has("notopdonors")) {
+                item.label = t("rankTitle");
+                item.rank = result.rank;
+                item.leaders = result.leaders;
+                item.detail = t(result.entered ? "entered" : "climbed", { rank: numbers.format(result.rank + 1) }) + " · " + item.detail;
+            } else if (tipThreshold && result.increment * displayRate >= tipThreshold * (1 - Number.EPSILON)) item.label = t("tip");
+            else return;
+            queueCard(item);
+        }).catch(function (error) { pendingTips.delete(item); console.warn("Spotlight ranking", error); });
     }
     function queueCard(item) {
         item.added = Date.now();
@@ -140,8 +149,8 @@
             var list = node("ol");
             active.leaders.forEach(function (donor, i) {
                 var li = node("li", active.rank === i ? "current" : "");
-                var amount = donor.total.toLocaleString("en-US", { style: "currency", currency: "USD" });
-                li.append(node("strong", "", "#" + (i + 1)), node("span", "", donor.name), node("b", "amount", amount));
+                var amount = money.format(donor.total * displayRate);
+                li.append(node("strong", "", "#" + numbers.format(i + 1)), node("span", "", donor.name || t("anonymous")), node("b", "amount", amount));
                 list.appendChild(li);
             });
             card.appendChild(list);
@@ -151,23 +160,46 @@
         cardTimer = setTimeout(endCard, duration);
     }
     function removeCards(match) {
+        pendingTips.forEach(function (item) { if (match(item)) pendingTips.delete(item); });
         cards = cards.filter(function (item) { return !match(item); });
         if (active && match(active)) endCard();
     }
 
-    var statsTimer;
+    var statsTimer, viewerSources = "", highestViewerStep = 0;
     function drawStats() {
         clearTimeout(statsTimer);
         var next = Infinity, now = Date.now();
-        stats.textContent = "";
-        function metric(count, label, type) {
-            var el = node("span", "metric");
-            var icon = type && platformIcon(type);
-            if (icon) el.appendChild(icon);
-            el.appendChild(node("b", "", count.toLocaleString()));
-            if (label) el.appendChild(node("small", "", label));
-            if (type) el.title = type + " viewers";
-            stats.appendChild(el);
+        var previous = new Map(Array.from(stats.children, function (el) { return [el.dataset.key, el]; }));
+        var position = 0;
+        function metric(count, unit, type, sources) {
+            var key = unit + ":" + (type || ""), label = t(unit);
+            var el = previous.get(key);
+            if (!el) {
+                el = node("span", "metric");
+                el.dataset.key = key;
+                var icon = type && platformIcon(type);
+                if (icon) el.appendChild(icon);
+                if (!type) el.appendChild(node("small", "unit", label));
+                el.appendChild(node("b"));
+                if (type && unit === "likes") el.appendChild(node("small", "", "♥"));
+            }
+            previous.delete(key);
+            if (stats.children[position] !== el) stats.insertBefore(el, stats.children[position] || null);
+            position++;
+            if (el.count !== count) {
+                el.querySelector("b").textContent = numbers.format(count);
+                if (el.sources === sources && el.count !== undefined && !params.has("nodeltas")) {
+                    var old = el.querySelector(".delta");
+                    if (old) old.remove();
+                    var diff = count - el.count;
+                    var delta = node("span", "delta", (diff > 0 ? "+" : "") + numbers.format(diff));
+                    el.appendChild(delta);
+                    setTimeout(function () { delta.remove(); }, 1800);
+                }
+                el.count = count;
+            }
+            el.sources = sources;
+            if (type) el.setAttribute("aria-label", el.title = type + " · " + label + " · " + numbers.format(count));
         }
         function total(map) {
             var sum = 0;
@@ -178,11 +210,26 @@
             return sum;
         }
         var viewerTotal = total(viewers), likeTotal = total(likes);
-        if (wantsViewers && viewers.size) metric(viewerTotal, "viewers");
-        if ((statMode === "both" || statMode === "likes") && likes.size) metric(likeTotal, "likes");
-        if (wantsViewers && params.has("platformcounts")) {
-            viewerOrder.sort(Array.from(viewers.keys())).forEach(function (type) { metric(viewers.get(type).count, "", type); });
+        var sources = Array.from(viewers.keys()).sort().join(",");
+        if (milestone) {
+            var step = Math.floor(viewerTotal / milestone);
+            if (viewerSources !== sources) highestViewerStep = step;
+            else if (step > highestViewerStep) {
+                highestViewerStep = step;
+                queueCard({ data: {}, label: t("milestone"), title: numbers.format(step * milestone), detail: t("viewers") });
+            }
+            viewerSources = sources;
         }
+        if (wantsViewers && viewers.size) metric(viewerTotal, "viewers", "", sources);
+        var wantsLikes = statMode === "both" || statMode === "likes";
+        if (wantsLikes && likes.size) metric(likeTotal, "likes", "", Array.from(likes.keys()).sort().join(","));
+        if (wantsViewers && params.has("platformcounts")) {
+            viewerOrder.sort(Array.from(viewers.keys())).forEach(function (type) { metric(viewers.get(type).count, "viewers", type, type); });
+        }
+        if (wantsLikes && params.has("platformlikes")) {
+            viewerOrder.sort(Array.from(likes.keys())).forEach(function (type) { metric(likes.get(type).count, "likes", type, type); });
+        }
+        previous.forEach(function (el) { el.remove(); });
         stats.hidden = !stats.childElementCount;
         if (next !== Infinity) statsTimer = setTimeout(drawStats, next - now + 1);
     }
@@ -221,9 +268,21 @@
         }
         return rule.chatname ? data.chatname === rule.chatname : !!rule.type;
     }
-    function moderate(data) {
-        if (data.action === "resetleaderboard" || data.cmd === "resetleaderboard") {
-            donors.clear(); saveRanking(); removeCards(function (item) { return !!item.leaders; }); return true;
+    function moderate(data, reply) {
+        var command = data.action || data.cmd;
+        if (command === "resetleaderboard" || command === "resetSpotlightRanking") {
+            var which = command === "resetSpotlightRanking" ? data.period : null;
+            if (command === "resetSpotlightRanking" && which !== "stream" && which !== "all") return true;
+            ranking.reset(which, data.resetAt).then(function (saved) {
+                if (saved && which && reply && typeof data.resetId === "string" && data.resetId.length <= 128 && Number.isFinite(data.resetAt)) {
+                    reply({ ssnControlAck: { target: "spotlight", id: data.resetId, period: which, rankingReset: true } });
+                }
+            }).catch(function (error) { console.warn("Spotlight ranking reset", error); });
+            if (!which || which === rankPeriod) {
+                pendingTips.clear();
+                removeCards(function (item) { return !!item.leaders; });
+            }
+            return true;
         }
         if ("clearAll" in data || data.action === "clear" || data.action === "clearAll") {
             chat.textContent = ""; removeCards(function () { return true; }); return true;
@@ -242,7 +301,7 @@
         var onlyLast = !user && (rule.onlyLast || params.has("deleteonlylast"));
         if (onlyLast) rows = rows.slice(-1);
         rows.forEach(function (row) {
-            if (!user && params.has("showdeleted")) { row.textContent = "Message deleted"; row.className = "row deleted"; }
+            if (!user && params.has("showdeleted")) { row.textContent = t("deleted"); row.className = "row deleted"; }
             else row.remove();
         });
         removeCards(function (item) {
@@ -268,14 +327,17 @@
         if (jumboSize <= 1) return;
         var text = body.textContent.trim();
         var images = Array.from(body.querySelectorAll("img"));
-        // Digits and punctuation alone are ordinary chat. Require an actual emoji or image.
-        if (text && (!/[\p{Extended_Pictographic}\p{Regional_Indicator}\u20e3]/u.test(text) ||
-            /[^\p{Extended_Pictographic}\p{Regional_Indicator}\p{Emoji_Modifier}\u200d\ufe0f\u20e3\s]/u.test(text.replace(/[0-9#*]\ufe0f?\u20e3/g, "")))) return;
+        // Keep flags, keycaps, skin tones and joined emoji together.
+        var emoji = text.match(/\p{Regional_Indicator}{2}|[0-9#*]\ufe0f?\u20e3|\p{Extended_Pictographic}\ufe0f?\p{Emoji_Modifier}?(?:\u200d\p{Extended_Pictographic}\ufe0f?\p{Emoji_Modifier}?)*/gu) || [];
+        if (emoji.join("") !== text.replace(/\s+/g, "")) return;
         if (!text && !images.length) return;
         body.classList.add("jumbo");
         if (!text && images.length > 2 && images.every(function (img) { return img.src === images[0].src; })) {
             body.textContent = "";
             body.append(images[0], node("span", "combo", "×" + images.length));
+        } else if (!images.length && emoji.length > 2 && emoji.every(function (item) { return item === emoji[0]; })) {
+            body.textContent = emoji[0];
+            body.appendChild(node("span", "combo", "×" + emoji.length));
         }
     }
     var expiryTimer;
@@ -297,6 +359,10 @@
             else bodyText(quote, data.initial, data.textonly);
             if (quote.textContent || quote.childElementCount) row.appendChild(quote);
         }
+        if (params.has("avatar") && !params.has("noavatar") && data.chatimg) {
+            var avatar = sanitizeRelayUrl(data.chatimg, true);
+            if (avatar) row.appendChild(image("avatar", avatar));
+        }
         if (!params.has("hidesource") && !params.has("noicon")) {
             var icon = platformIcon(data.type);
             if (icon) row.appendChild(icon);
@@ -312,7 +378,7 @@
             if (color && (look !== "paper" || params.has("namecolor"))) sender.style.color = color;
             row.appendChild(sender);
         }
-        var tag = worth.label || (worth.raid ? "Raid" : worth.follow ? "Follow" : data.membership);
+        var tag = worth.label || (worth.raid ? t("raid") : worth.follow ? t("follow") : worth.gifted ? t("gifts") : data.membership);
         if (tag) {
             row.classList.add(worth.label ? "tip" : "event");
             row.appendChild(node("span", "tag", tag));
@@ -327,24 +393,71 @@
         while (chat.children.length > limit) chat.firstElementChild.remove();
         if (showtime && !expiryTimer) expireRows();
     }
-    function receive(data) {
-        if (!data || typeof data !== "object" || moderate(data) || updateStats(data)) return;
-        if (data.action || data.cmd || data.private || !visibleType(data.type) || isBlocked(data)) return;
+    function giftBurst(data, count, who) {
+        if (!giftThreshold) return;
+        var now = Date.now(), key = JSON.stringify([data.type, data.sourceName, data.userid || who]);
+        giftBursts.forEach(function (burst, id) { if (now - burst.last > 10000) giftBursts.delete(id); });
+        var burst = giftBursts.get(key) || { gifts: [] };
+        burst.gifts = burst.gifts.filter(function (gift) { return now - gift.time <= 10000; });
+        var total = burst.gifts.reduce(function (sum, gift) { return sum + gift.count; }, 0);
+        if (total < giftThreshold) burst.card = null;
+        burst.gifts.push({ time: now, count: count });
+        burst.last = now;
+        giftBursts.set(key, burst);
+        total += count;
+        if (total < giftThreshold) return;
+        var detail = t("giftCount", { count: numbers.format(total) });
+        if (!burst.card) {
+            burst.card = { data: data, title: who, label: t("gifts"), detail: detail };
+            queueCard(burst.card);
+        } else {
+            burst.card.detail = detail;
+            if (active === burst.card) card.querySelector("p").textContent = detail;
+        }
+    }
+    function hypeTrain(data) {
+        if (!params.has("hypehighlights")) return;
+        var meta = data.meta || {}, now = Date.now();
+        trains.forEach(function (train, id) { if (train.expires <= now) trains.delete(id); });
+        var key = meta.id || meta.broadcasterUserLogin || data.type;
+        var level = Math.max(1, Math.floor(Number(meta.level) || 1));
+        if (meta.phase === "end") { trains.set(key, { ended: true, expires: now + 15 * 60000 }); return; }
+        if (meta.phase !== "begin" && meta.phase !== "progress") return;
+        var old = trains.get(key);
+        if (old && old.ended) {
+            if (meta.phase !== "begin") return;
+            old = null;
+        }
+        trains.set(key, { level: Math.max(level, old ? old.level : 0), expires: now + 15 * 60000 });
+        if (!old || level > old.level) queueCard({ data: data, label: t("hype"), title: t("level", { count: numbers.format(level) }),
+            detail: meta.broadcasterUserName || meta.broadcasterUserLogin || "" });
+    }
+    function receive(data, reply) {
+        if (!data || typeof data !== "object" || moderate(data, reply) || data.history || data.replay || updateStats(data)) return;
+        if (data.action || data.cmd || data.private) return;
+        if (!preview && data.type && data.chatmessage && !(data.meta && data.meta.testMessage === true)) {
+            streamActivity();
+        }
+        if (!visibleType(data.type) || isBlocked(data)) return;
         if (params.has("hidebots") && data.bot) return;
         if (params.has("hidecommands") && (data.command || String(data.reply || data.chatmessage || "").trim().indexOf("!") === 0)) return;
         var worth = SSNSessionStats.classify(data);
         if (params.has("showonlydonos") && !worth.label) return;
-        if (!data.chatmessage && !data.contentimg && !worth.label && !data.membership && !worth.raid && !worth.follow) return;
-        if (data.history || data.replay || isDuplicate(data, messageIds(data))) return;
+        if (data.event === "hype_train") { hypeTrain(data); return; }
+        if (!data.chatmessage && !data.contentimg && !worth.label && !data.membership && !worth.raid && !worth.follow && !worth.gifted) return;
+        if (isDuplicate(data, messageIds(data))) return;
         if (!(params.has("hidefollows") && worth.follow) && !(params.has("hideraids") && worth.raid)) addRow(data, worth);
         if (!SSNSessionStats.isCountable(data)) return;
-        var who = data.chatname || "Anonymous";
-        if (worth.label) creditTip(data, who);
+        var who = data.chatname || t("anonymous");
+        if (worth.gifted) giftBurst(data, worth.gifted, who);
+        else if (worth.label) creditTip(data, who);
         else if (worth.raid && !params.has("noraidcards")) {
-            queueCard({ data: data, title: who, raid: true, label: "Incoming raid",
-                detail: worth.raiders ? worth.raiders.toLocaleString() + " raiders" : "Joined the stream" });
+            queueCard({ data: data, title: who, raid: true, label: t("raidTitle"),
+                detail: worth.raiders ? t("raiders", { count: numbers.format(worth.raiders) }) : t("joined") });
         }
-        if (speech === "chat" || (speech === "tips" && worth.label)) TTS.speechMeta(data);
+        if (speech === "chat" || (speech === "tips" && worth.label)) {
+            TTS.speechMeta(data.reply ? Object.assign({}, data, { chatmessage: data.reply }) : data);
+        }
     }
 
     function connect() {
@@ -360,7 +473,7 @@
                 socket.onopen = function () {
                     socket.send(JSON.stringify({ join: session.split(",")[0], in: relay.in, out: relay.out }));
                     // Only the captured-chat route accepts the host viewer request.
-                    if (wantsViewers && relay.in === 4) {
+                    if ((wantsViewers || milestone) && relay.in === 4) {
                         function ask() { if (socket.readyState === 1) socket.send(JSON.stringify(request)); }
                         ask(); refresh = setInterval(ask, 60 * 60 * 1000);
                     }
@@ -369,7 +482,10 @@
                     var packet;
                     try { packet = JSON.parse(event.data); } catch (_) { return; }
                     if (!packet || (packet.target && packet.target !== "null" && packet.target !== "dock")) return;
-                    receive(packet.overlayNinja || packet);
+                    var sender = event.currentTarget;
+                    receive(packet.overlayNinja || packet, function (ack) {
+                        if (relay.in === 4 && sender.readyState === WebSocket.OPEN) sender.send(JSON.stringify(ack));
+                    });
                 };
                 socket.onerror = function () { socket.close(); };
                 socket.onclose = function () { clearInterval(refresh); if (!stopped) retry = setTimeout(openRelay, 2500); };
@@ -395,11 +511,13 @@
         window.addEventListener("message", function (event) {
             var packet = event.data;
             if (event.source !== frame.contentWindow || event.origin !== bridge.origin || !packet) return;
-            if (wantsViewers && packet.UUID && packet.value && packet.value.label === "SocialStream" &&
+            if ((wantsViewers || milestone) && packet.UUID && packet.value && packet.value.label === "SocialStream" &&
                 (packet.action === "view-connection-info" || packet.action === "push-connection-info")) {
                 host = packet.UUID; askHost(); clearInterval(refresh); refresh = setInterval(askHost, 60 * 60 * 1000);
             }
-            if (packet.dataReceived) receive(packet.dataReceived.overlayNinja);
+            if (packet.dataReceived) receive(packet.dataReceived.overlayNinja, function (ack) {
+                if (packet.UUID) frame.contentWindow.postMessage({ sendData: { overlayNinja: ack }, type: "rpcs", UUID: packet.UUID }, bridge.origin);
+            });
         });
         frame.src = bridge.href;
         document.body.appendChild(frame);
@@ -408,19 +526,26 @@
     var demoTimers = [];
     function demo() {
         demoTimers.forEach(clearTimeout); demoTimers = [];
-        receive({ clearAll: true }); donors.clear(); recent.clear(); nextCardTime = 0;
-        donors.set("demo-rowan", { name: "Rowan", total: 25 });
-        donors.set("demo-sol", { name: "Sol", total: 8 });
+        receive({ clearAll: true });
+        recent.clear(); giftBursts.clear(); trains.clear(); viewers.clear(); likes.clear();
+        drawStats(); nextCardTime = 0;
+        ranking.seedPreview(["Rowan", "Sol", "Ari", "Liv", "Kai", "Ren", "Ash", "Lou", "Finn", "Jo"].map(function (name, i) {
+            return [name, { name: name, total: i === 0 ? 25 : 11 - i }];
+        }));
         receive({ event: "viewer_updates", meta: { twitch: 184, youtube: 96 } });
         receive({ type: "youtube", event: "likes_update", meta: 67 });
         var examples = [
-            [0, { type: "twitch", chatname: "Rowan", nameColor: "#bba9ff", chatmessage: "One more run?" }],
-            [200, { type: "youtube", chatname: "Maya", nameColor: "#ffb995", chatmessage: "Absolutely.", reply: "Absolutely.", meta: { reply: { author: "Rowan", text: "One more run?" } } }],
+            [0, { type: "twitch", chatname: "Rowan", chatimg: "./media/user1.jpg", nameColor: "#bba9ff", chatmessage: t("run") }],
+            [200, { type: "youtube", chatname: "Maya", chatimg: "./media/user3.jpg", nameColor: "#ffb995", chatmessage: t("yes"), reply: t("yes"), meta: { reply: { author: "Rowan", text: t("run") } } }],
             [400, { type: "kick", chatname: "Sol", nameColor: "#b5e49c", chatmessage: "🔥🔥🔥" }],
             [1300, { type: "twitch", chatname: "Clover", event: "new_follower" }],
-            [3000, { type: "youtube", chatname: "Maya", chatmessage: "For the next run!", hasDonation: "$15.00", donoValue: 15 }],
-            [3800, { type: "twitch", chatname: "Rowan", chatmessage: "Let's go, Maya!" }],
-            [11000, { type: "twitch", chatname: "NightShift", event: "raid", meta: { viewers: 32 } }]
+            [3000, { type: "youtube", chatname: "Maya", chatmessage: t("next"), hasDonation: money.format(15 * displayRate), donoValue: 15 }],
+            [3800, { type: "twitch", chatname: "Rowan", chatmessage: t("cheer") }],
+            [5200, { type: "youtube", event: "likes_update", meta: 79 }],
+            [7000, { event: "viewer_updates", meta: { twitch: 212, youtube: 96 } }],
+            [11000, { type: "twitch", chatname: "NightShift", event: "raid", meta: { viewers: 32 } }],
+            [21000, { type: "youtube", chatname: "Clover", event: "giftpurchase", meta: { count: 5 } }],
+            [31000, { type: "twitch", event: "hype_train", meta: { id: "demo", phase: "begin", level: 2 } }]
         ];
         examples.forEach(function (entry) {
             demoTimers.push(setTimeout(function () { receive(Object.assign({ textonly: true }, entry[1])); }, entry[0]));
@@ -428,18 +553,73 @@
     }
     document.documentElement.style.setProperty("--jumbo", jumboSize + "em");
     document.documentElement.style.setProperty("--duration", duration + "ms");
-    document.body.style.fontSize = numberOption("font", 20, 8, 100) + "px";
+    document.body.style.fontSize = numberOption("font", 20, 8, 100) * numberOption("scale", 1, 0.1, 5) + "px";
+    if (params.get("fontfamily")) document.body.style.fontFamily = params.get("fontfamily") + ", sans-serif";
+    var anchor = params.get("anchor") || "";
+    if (params.get("align") === "right" || params.has("alignright") || anchor.indexOf("right") !== -1) document.body.classList.add("anchor-right");
+    if (params.get("valign") === "top" || params.has("aligntop") || anchor.indexOf("top") !== -1) document.body.classList.add("anchor-top");
+    if (params.has("chroma")) {
+        var color = (params.get("chroma") || "00ff00").replace(/^#/, "");
+        if (/^(?:[a-f\d]{3}|[a-f\d]{6})$/i.test(color)) document.body.style.background = "#" + color;
+    }
+    function addCSS(text) {
+        var style = node("style", "", text);
+        document.head.appendChild(style);
+    }
+    var css = params.get("css");
+    if (css && /^https?:\/\//i.test(css)) {
+        var sheet = node("link");
+        sheet.rel = "stylesheet"; sheet.href = css;
+        document.head.appendChild(sheet);
+    } else if (css) addCSS(css);
+    var encoded = params.get("cssb64") || params.get("b64css") || params.get("base64css") || params.get("cssbase64");
+    if (encoded) {
+        try {
+            var bytes = atob(encoded.replace(/ /g, "+"));
+            var decoded = new TextDecoder().decode(Uint8Array.from(bytes, function (c) { return c.charCodeAt(0); }));
+            if (decoded.indexOf("{") === -1 && /%7b/i.test(decoded)) decoded = decodeURIComponent(decoded);
+            addCSS(decoded);
+        } catch (_) {}
+    }
     document.addEventListener("DOMContentLoaded", function () {
         // TTS has already loaded its normal voice/provider settings from this URL.
         TTS.speech = speech === "chat" || speech === "tips";
         if (preview) {
             document.body.classList.add("preview");
             document.getElementById("preview-tools").hidden = false;
+            document.getElementById("backdrop").textContent = t("backdrop");
+            document.getElementById("backdrop").hidden = !!document.body.style.background;
+            document.getElementById("replay").textContent = t("replay");
             document.getElementById("backdrop").onclick = function () {
                 this.setAttribute("aria-pressed", String(document.body.classList.toggle("light")));
             };
             document.getElementById("replay").onclick = demo;
             demo();
-        } else connect();
+        } else if (session) {
+            // A live OBS marathon can have long gaps between chat messages.
+            if (window.obsstudio && typeof window.obsstudio.getStatus === "function") {
+                var checkLive = function () {
+                    try {
+                        window.obsstudio.getStatus(function (status) { if (status && status.streaming) streamActivity(); });
+                    } catch (_) {}
+                };
+                checkLive();
+                var liveTimer = setInterval(checkLive, 30 * 60 * 1000);
+                window.addEventListener("pagehide", function () { clearInterval(liveTimer); });
+            }
+            window.addEventListener("obsStreamingStarted", function () {
+                var beforeStart = Array.from(pendingTips);
+                ranking.startStream().then(function (fresh) {
+                    if (fresh && rankPeriod === "stream") {
+                        beforeStart.forEach(function (item) { pendingTips.delete(item); });
+                        removeCards(function (item) { return !!item.leaders; });
+                    }
+                }).catch(function (error) { console.warn("Spotlight stream start", error); });
+            });
+            window.addEventListener("obsStreamingStopped", function () {
+                ranking.stopStream().catch(function (error) { console.warn("Spotlight stream stop", error); });
+            });
+            connect();
+        }
     });
 })();

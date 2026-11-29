@@ -1184,6 +1184,10 @@ function parseScreenEffectUrl(url) {
   if (!parsed.searchParams.get('t') || parsed.username || parsed.password) return '';
   const local = parsed.protocol === beside.protocol && parsed.host === beside.host && parsed.pathname === beside.pathname;
   if (!local && SCREEN_EFFECT_PAGES.indexOf(parsed.origin + parsed.pathname) === -1) return '';
+  if (local && /^(chrome-extension:|moz-extension:|file:)$/.test(parsed.protocol)) {
+    // Packaged alert pages may have a saved local Studio link. The viewer lives on the website.
+    parsed = new URL('https://socialstream.ninja/beta/overlays/view.html' + parsed.search);
+  }
   parsed.searchParams.delete('preview');
   parsed.searchParams.set('hosted', '1');
   parsed.hash = '';
@@ -3045,7 +3049,7 @@ async function playAlertSound(model) {
 
   if (customSrc && elements.audio) {
     try {
-      elements.audio.src = customSrc;
+      elements.audio.src = window.SSNHostedSoundPackURL(customSrc);
       elements.audio.volume = settings.beepVolume;
       elements.audio.currentTime = 0;
       await new Promise((resolve, reject) => {

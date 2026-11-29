@@ -4,8 +4,10 @@
 /.github export-ignore
 /.githooks export-ignore
 /lite export-ignore
+/overlays export-ignore
 /cloud export-ignore
 /media/creator-pack export-ignore
+/audio/packs/**/*.wav export-ignore
 /AGENTS.md export-ignore
 /CLAUDE.md export-ignore
 /TODO.md export-ignore

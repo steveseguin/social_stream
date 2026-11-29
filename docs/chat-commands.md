@@ -71,7 +71,7 @@ You never pay or wait for your own commands. Mods skip the waits.
 
 ## 6. While you are live
 
-- **Pause all** stops every command.
+- **Pause all** stops new commands and cancels chat posts still waiting in line. Viewers get their reserved points back for canceled posts.
 - **Skip** stops the sound that is playing. **Stop sounds** empties the line.
 - **Just now** lists what viewers used and why a command did not run.
 - **New in chat** collects commands viewers typed that are not in a group. Tick them and click **Add**, or **Hide** the ones you do not want.
@@ -89,7 +89,8 @@ You never pay or wait for your own commands. Mods skip the waits.
 - **A command is not sent to my other chat.** That chat has to be open in Social Stream Ninja and signed in. **Just now** says whether the chat was not open, did not take the post, or never showed it.
 - **A command says "does nothing yet".** It has no sound or picture, and its group sends it nowhere. Give it one of them.
 - **A priced command does nothing.** The Points System is switched off, or the viewer does not have enough points.
-- **"Sent, not charged."** SSN typed the command into the other chat, but could not be sure the post that appeared was its own, so it will not take a viewer's points. That chat does not tell SSN who wrote a message. Name the one account you chat with there under **Identify the hosts' name**, or use a signed-in source.
+- **Several viewers use the same priced command at once.** SSN queues identical posts when it relies on the chat showing its own copy. A post that waits 20 seconds for its turn is canceled. If you switch the destination tab to another chat, the waiting post is canceled too.
+- **"Sent, not charged."** The viewer keeps their points when SSN cannot tell whose request succeeded. If the posting account is unknown, name it under **Identify the hosts' name**. After two identical requests produce just one copy, SSN briefly queues the next repeat. Charging resumes automatically.
 - **Your own post shows up in the dock.** In a chat that does not tell SSN who wrote a message, a post of SSN's that takes more than four seconds to appear is shown like any other message. SSN does not run it again. Naming your account, as above, hides it.
 - **Every command reaches my other chat, not only the listed ones.** An older **Forward chat !commands** switch is still on. The page shows a line at the top with a **Send listed commands only** button.
 - **Hide chat commands is on.** Listed commands still work. They are only kept out of your dock and overlays.

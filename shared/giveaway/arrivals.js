@@ -38,7 +38,12 @@
             sets.forEach(function (set) { tx.objectStore('sets').put(set); });
             arrivals.forEach(function (arrival) {
                 var request = store.add(arrival);
-                request.onerror = function (event) { event.preventDefault(); event.stopPropagation(); };
+                request.onerror = function (event) {
+                    if (request.error.name === 'ConstraintError') {
+                        event.preventDefault();
+                        event.stopPropagation();
+                    }
+                };
             });
             return finished(tx, true);
         },

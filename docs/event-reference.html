@@ -173,6 +173,7 @@
                 </div>
                 <div class="alert-note alert-info">
                     <strong>Payload shape:</strong> Donation-style chat rows should use <code>hasDonation</code> and optional <code>donoValue</code>. Do not set <code>event: "donation"</code> just because a normal chat/tip row has value; use specific event names only for real platform actions or paid item types, such as <code>superchat</code>, <code>supersticker</code>, <code>gift</code>, or <code>jeweldonation</code>. Use <code>meta</code> only for additional structured data that consumers actually need and that existing fields do not already cover.
+                    Popup-generated test chat and tip alerts carry <code>meta.testMessage: true</code>. Spotlight shows the sample chat row and excludes its tip from donor rankings and big-tip cards.
                 </div>
             </details>
 

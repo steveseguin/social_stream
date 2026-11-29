@@ -15,6 +15,7 @@
 		{ id: "scenes", label: "Scenes & frames" },
 		{ id: "corners", label: "Corner decorations" },
 		{ id: "worlds", label: "Backgrounds & worlds" },
+		{ id: "photos", label: "Photo backgrounds & frames" },
 		{ id: "vertical", label: "Vertical 9:16" },
 		{ id: "3d", label: "3D scenes" },
 		{ id: "random", label: "Dice, wheels & draws" },

@@ -7574,6 +7574,8 @@ async function handleRuntimeMessage(request, sender, sendResponseReal) {
 		} else if (request.cmd && request.cmd === "resetleaderboard") {
 			broadcastLeaderboardReset();
 			sendResponse({ state: isExtensionOn, success: true });
+		} else if (request.cmd === "resetSpotlightRanking") {
+			sendResponse({ success: await resetSpotlightRanking(request.period) });
 		} else if (request.cmd && request.cmd === "resetversus") {
 			sendResponse({ state: isExtensionOn, success: !!(window.versusService && window.versusService.reset()) });
 		} else if (request.cmd && request.cmd === "setversuscount") {
@@ -7698,6 +7700,10 @@ async function handleRuntimeMessage(request, sender, sendResponseReal) {
 		} else if (request.cmd && request.cmd === "testAlert") {
 			sendResponse({ state: isExtensionOn });
 			if (request.payload && typeof request.payload === "object") {
+				if ((request.payload.chatname || request.payload.hasDonation) && (request.payload.meta == null ||
+					(typeof request.payload.meta === "object" && !Array.isArray(request.payload.meta)))) {
+					request.payload.meta = Object.assign({}, request.payload.meta, { testMessage: true });
+				}
 				sendToDestinations(request.payload);
 			}
 		} else if (request.cmd && request.cmd === "fakemeta") {
@@ -11733,6 +11739,25 @@ async function routeStreamDeckRemoteRequest(request, context) {
 		// The page is told where the caption went, so it can say so, or say that no chat is connected.
 		return { kind: "command", result: router.makeResponse(request, { accepted: true, dock: taken.dock === true, chats: Array.isArray(taken.chats) ? taken.chats : [], failed: window.ssnCaptions.getStatus().failedPosts, choose: taken.choose === true, languages: (await window.ssnCaptions.getTargets()).languages }, "accepted") };
 	}
+	if (request.operatorRelay === true && request.action === "chatGroups") {
+		if (!router.isVersionedRequest(request) || !(context.transport === "operator" || (context.transport === "webrtc" && context.UUID))) {
+			return { kind: "command", result: router.makeError(request, "CONTROL_UNAVAILABLE", "Open chat groups from Main Chat.") };
+		}
+		if (!isExtensionOn || settings.disablehost || !window.eventFlowSystem) {
+			return { kind: "command", result: router.makeError(request, "CONTROL_UNAVAILABLE", "Open Social Stream and turn it on.") };
+		}
+		const value = request.value || {};
+		try {
+			if (!value.user || !value.user.type || !(value.user.userid || value.user.username || value.user.chatname)
+				|| !["list", "set"].includes(value.op)) throw new Error("Choose a chat message with an account.");
+			const groups = window.eventFlowSystem;
+			const assigned = await groups.chatGroupMembership(value.user, value.op === "set" ? { name: value.name, member: value.member } : null);
+			const names = await groups.getChatGroupNames();
+			return { kind: "command", result: router.makeResponse(request, { groups: names.map(name => ({ name, member: assigned.has(name.toLowerCase()) })) }) };
+		} catch (error) {
+			return { kind: "command", result: router.makeError(request, "GROUP_ERROR", error.message || "Could not access chat groups.") };
+		}
+	}
 	// The Chat Commands page edits the host's command groups. It needs the same host permission.
 	if (request.operatorRelay === true && request.action === "commands") {
 		if (!isExtensionOn || settings.disablehost) return { kind: "command", result: router.makeError(request, "CONTROL_UNAVAILABLE", "Social Stream is off.") };
@@ -14059,6 +14084,10 @@ function handleOverlayControlRequest(data, socket, replyChannel, allowSnapshot) 
 		return true;
 	}
 	if (data.ssnControlAck) {
+		if (data.ssnControlAck.target === "spotlight") {
+			if (replyChannel === 3 && allowSnapshot && socket === socketserverDock) confirmSpotlightReset(data.ssnControlAck);
+			return true;
+		}
 		if (data.ssnControlAck.goalApplied === true) confirmTipJarUpdate(data.ssnControlAck);
 		var pending = overlayControlPending.get(data.ssnControlAck.id);
 		if (pending && pending.session === streamID && pending.target === data.ssnControlAck.target) pending.resolve(true);
@@ -14195,20 +14224,43 @@ async function sendTargetP2P(data, target, options) {
 	return false;
 }
 
-function broadcastLeaderboardReset() {
-	var payload = { action: "resetleaderboard" };
-	try {
-		sendTargetP2P(payload, "dock");
-	} catch (e) {
-		console.error(e);
-	}
+async function broadcastLeaderboardReset(payload) {
+	payload = payload || { action: "resetleaderboard" };
+	var p2p = sendTargetP2P(payload, "dock");
+	var relayed = false;
 	try {
 		if (settings.server2 && socketserverDock && socketserverDock.readyState === WebSocket.OPEN) {
 			socketserverDock.send(JSON.stringify(payload));
+			relayed = true;
 		}
 	} catch (e) {
 		console.error(e);
 	}
+	try { return (await p2p) || relayed; }
+	catch (e) { console.error(e); return relayed; }
+}
+
+var pendingSpotlightResets = new Map();
+async function resetSpotlightRanking(period) {
+	if (!isExtensionOn || settings.disablehost || (period !== "stream" && period !== "all")) return false;
+	const id = Array.from(crypto.getRandomValues(new Uint32Array(4))).join("-");
+	let timer;
+	const confirmed = new Promise(resolve => {
+		pendingSpotlightResets.set(id, { period, session: streamID, resolve });
+		timer = setTimeout(() => resolve(false), 4000);
+	});
+	try {
+		broadcastLeaderboardReset({ action: "resetSpotlightRanking", period, resetAt: Date.now(), resetId: id })
+			.catch(error => console.warn("Spotlight reset delivery", error));
+		return await confirmed;
+	} finally {
+		clearTimeout(timer);
+		pendingSpotlightResets.delete(id);
+	}
+}
+function confirmSpotlightReset(ack) {
+	const pending = pendingSpotlightResets.get(ack.id);
+	if (pending && ack.rankingReset === true && ack.period === pending.period && pending.session === streamID) pending.resolve(true);
 }
 
 var giveawayHost = null;
@@ -14237,27 +14289,32 @@ function giveawayMessageIdentity(message) {
     var key = giveawayMessageKey(message);
     return key ? JSON.stringify([message.type, key]) : null;
 }
+// How long an arrival is kept, in this page's memory and in the store: 30 minutes.
+var GIVEAWAY_ARRIVAL_MEMORY = 1800000;
+var giveawayArrivalLog = {queue: [], writing: false, writes: 0, sets: 0, incomplete: false, load: Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8)};
 // One light copy of the rounds, shared by every message that arrives while nothing about them changes: only what choosing a
-// round needs, not the whole state with its list of entrants.
-var giveawayRoundsNow = {signature: null, rounds: []};
+// round needs, not the whole state with its list of entrants. Each copy has a name, for the record kept across reloads.
+var giveawayRoundsNow = {signature: null, set: null, rounds: []};
 function giveawayRoundsAtArrival() {
     var signature = '', states = Array.from(giveawayRouting.values());
     states.forEach(function(r) { signature += r.giveawayId + '\n' + r.roundId + '\n' + r.revision + '\n'; });
-    if (signature !== giveawayRoundsNow.signature) giveawayRoundsNow = {signature: signature, rounds: states.map(function(r) { return {giveawayId:r.giveawayId,roundId:r.roundId,open:r.open,status:r.status,keyword:r.keyword,config:r.config,pending:r.game && Array.isArray(r.game.pending) ? r.game.pending.map(function(d) { return {id:d.id,to:d.to,name:d.from && d.from.name,platform:d.from && d.from.platform,expiresAt:d.expiresAt}; }) : null}; })};
-    return giveawayRoundsNow.rounds;
+    if (signature !== giveawayRoundsNow.signature) giveawayRoundsNow = {signature: signature, set: giveawayArrivalLog.load + ':' + (++giveawayArrivalLog.sets), rounds: states.map(function(r) { return {giveawayId:r.giveawayId,roundId:r.roundId,open:r.open,status:r.status,keyword:r.keyword,config:r.config,pending:r.game && Array.isArray(r.game.pending) ? r.game.pending.map(function(d) { return {id:d.id,to:d.to,name:d.from && d.from.name,platform:d.from && d.from.platform,expiresAt:d.expiresAt}; }) : null}; })};
+    return giveawayRoundsNow;
 }
 function noteGiveawayArrival(message) {
     if (!message) return null;
-    var identity = giveawayMessageIdentity(message), removed = 0, cutoff, record;
+    var identity = giveawayMessageIdentity(message), now = Date.now(), spare, seen, record;
     if (!identity) return null;
     // Recorded at the first sight of the message and kept: a second delivery of it, or a flow acting on it later, must find
     // the same record, not none. With no giveaway host yet, what is recorded is that nothing was open.
     if (giveawayArrivals.has(identity)) return giveawayArrivals.get(identity);
-    if (giveawayArrivals.size >= 20000) {
-        cutoff = Date.now() - 600000;
-        for (var entry of giveawayArrivals) { if (entry[1].at > cutoff && removed >= 2000) break; giveawayArrivals.delete(entry[0]); removed++; }
-    }
-    record = {at: Date.now(), rounds: giveawayRoundsAtArrival()};
+    // Kept for as long as the store keeps it, however many others arrive meanwhile. The oldest go when they are that old.
+    for (var entry of giveawayArrivals) { if (entry[1].at > now - GIVEAWAY_ARRIVAL_MEMORY) break; giveawayArrivals.delete(entry[0]); }
+    // A chat too busy for half an hour of it to stay in memory: the oldest go early, and from then on the store is asked
+    // about any message that is not found here.
+    if (giveawayArrivals.size >= 400000) { giveawayArrivalLog.incomplete = true; spare = 20000; for (var old of giveawayArrivals.keys()) { giveawayArrivals.delete(old); if (!--spare) break; } }
+    seen = giveawayRoundsAtArrival();
+    record = {at: now, rounds: seen.rounds, set: seen.set, saving: null};
     giveawayArrivals.set(identity, record);
     return record;
 }
@@ -14281,87 +14338,153 @@ function giveawayRoundsSeen(arrived, entrant) {
     return arrived.rounds.filter(function(r) { return r.open; }).slice(0, 500).map(function(r) { return giveawayRoundSeen(r, entrant, arrived.at); });
 }
 // The giveaway host, started if it has not been yet in this page load, so that the rounds are known when the first messages
-// arrive. Never holds a message for long and never fails it.
-var giveawayHostStarting = null, giveawayHostTried = 0;
+// arrive. A message waits for a start that is under way, for three seconds from when it began, and never fails because of it.
+var giveawayHostStarting = null, giveawayHostTried = 0, giveawayHostOpening = null;
 function giveawayHostReady() {
-    var now = Date.now();
+    var now = Date.now(), wait = function(what, ms) { return Promise.race([what.then(function() {}, function() {}), new Promise(function(resolve) { setTimeout(resolve, ms); })]); };
+    if (giveawayHostOpening) return wait(giveawayHostOpening, 3000);
     if (giveawayHost) return Promise.resolve();
     if (!giveawayHostStarting && now - giveawayHostTried > 30000) {
         giveawayHostTried = now;
         giveawayHostStarting = getGiveawayHost().then(function() {}, function(error) { console.warn('Giveaway host not started', error); }).then(function() { giveawayHostStarting = null; });
     }
-    // Messages wait for a start that is under way, for a second and a half from when it began, and not again after that.
-    if (!giveawayHostStarting || now - giveawayHostTried >= 1500) return Promise.resolve();
-    return Promise.race([giveawayHostStarting, new Promise(function(resolve) { setTimeout(resolve, 1500 - (now - giveawayHostTried)); })]);
+    if (!giveawayHostStarting || now - giveawayHostTried >= 3000) return Promise.resolve();
+    return wait(giveawayHostStarting, 3000 - (now - giveawayHostTried));
 }
-// The arrival log: what is in memory, written to the wallet's store as it happens. One write at a time; whatever arrives
-// while a write is under way goes in the next one, so a busy chat is a few writes a second, not one per message.
-var giveawayArrivalLog = {queue: [], writing: false, seq: 0, load: Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8)};
+// Writing arrivals to their store (shared/giveaway/arrivals.js). One write at a time; whatever arrives while a write is
+// under way goes in the next one, so a busy chat is a few writes a second, not one per message.
 function giveawayFlushArrivals() {
-    var log = giveawayArrivalLog, batch, sets = [], entries;
-    if (log.writing || !log.queue.length || !giveawayHost) return;
-    batch = log.queue.splice(0, 500);
-    entries = batch.map(function(item) { var index = sets.indexOf(item.record.rounds); if (index < 0) index = sets.push(item.record.rounds) - 1; return [item.identity, item.record.at, index]; });
+    var log = giveawayArrivalLog, batch, sets = {}, now = Date.now();
+    if (log.writing || !log.queue.length) return;
+    batch = log.queue.splice(0, 1000);
+    batch.forEach(function(item) { sets[item.record.set] = {id: item.record.set, at: now, rounds: item.record.rounds.filter(function(r) { return r.open; }).slice(0, 500)}; });
     log.writing = true;
-    giveawayHost.logArrivals(log.load + ':' + (++log.seq), entries, sets.map(function(rounds) { return rounds.filter(function(r) { return r.open; }).slice(0, 500); }))
-        .then(function() { batch.forEach(function(item) { item.record.logged = true; }); }, function(error) { console.warn('Arrivals not written', error); })
-        .then(function() {
+    SSNGiveawayArrivals.write(batch.map(function(item) { return {id: item.identity, at: item.record.at, set: item.record.set}; }), Object.keys(sets).map(function(id) { return sets[id]; }))
+        .then(function() { return true; }, function(error) { console.warn('Arrivals not written', error); return false; })
+        .then(function(written) {
             log.writing = false;
-            batch.forEach(function(item) { item.done(); });
-            if (log.seq % 200 === 0 && giveawayHost) giveawayHost.forget(1800000).catch(function(error) { console.warn('Old message notes not cleared', error); });
+            batch.forEach(function(item) { item.done(written); });
+            if (++log.writes % 200 === 0) {
+                SSNGiveawayArrivals.prune(Date.now() - GIVEAWAY_ARRIVAL_MEMORY).catch(function(error) { console.warn('Old arrivals not cleared', error); });
+                if (giveawayHost) giveawayHost.forget(GIVEAWAY_ARRIVAL_MEMORY).catch(function(error) { console.warn('Old message notes not cleared', error); });
+            }
             giveawayFlushArrivals();
         });
 }
-// Resolves once this arrival is in the store, or after a moment if the store is slow: the message is never stopped by it.
+// record.saving resolves true once the arrival is in the store, false if it could not be written.
 function giveawayLogArrival(identity, record) {
-    return new Promise(function(resolve) {
-        var finished = false, done = function() { if (!finished) { finished = true; resolve(); } };
-        giveawayArrivalLog.queue.push({identity: identity, record: record, done: done});
-        setTimeout(done, 250);
-        giveawayFlushArrivals();
-    });
+    record.saving = new Promise(function(resolve) { giveawayArrivalLog.queue.push({identity: identity, record: record, done: resolve}); });
+    giveawayFlushArrivals();
+    return record.saving;
 }
-// Whether this installation has ever run a giveaway: known for certain, and remembered across reloads. Until it has, there is
-// nothing a message could be spent on, and nothing is started or written for the chat that goes by.
-var giveawaysUsed = false;
+// What the store holds about messages that arrived before this page (re)loaded is read back once, before the first message
+// is looked at: each is still held to what was open when it first arrived.
+var giveawayArrivalsRestored = null;
+function giveawayArrivalsRestore() {
+    if (!giveawayArrivalsRestored) giveawayArrivalsRestored = SSNGiveawayArrivals.recent(Date.now() - GIVEAWAY_ARRIVAL_MEMORY).then(function(pairs) {
+        pairs.forEach(function(pair) { if (!giveawayArrivals.has(pair[0])) giveawayArrivals.set(pair[0], pair[1]); });
+    }, function(error) { giveawayArrivalLog.incomplete = true; console.warn('Earlier arrivals not restored', error); });
+    return giveawayArrivalsRestored;
+}
+// Whether this installation has ever run a giveaway. Until it has, there is nothing a message could be spent on, and nothing
+// is started or written for the chat that goes by. The answer is kept in localStorage; an installation from before that was
+// kept is asked once what its wallet's store holds.
+var giveawaysUsed = false, giveawaysUsedAsked = null, giveawaysUsedSettled = false;
 try { giveawaysUsed = window.localStorage.getItem('ssnGiveawaysUsed') === '1'; } catch (error) {}
 function noteGiveawaysUsed() {
     if (giveawaysUsed) return;
     giveawaysUsed = true;
     try { window.localStorage.setItem('ssnGiveawaysUsed', '1'); } catch (error) {}
 }
-// Called before anything can hold a message. Notes which rounds were open as it arrived: always, in this page's memory, and
-// on an installation that has run a giveaway also in the log in the wallet's store, so a reload does not forget it. That is
-// done for every message, whatever it says: what a saved flow may later buy for it, or turn it into, cannot be known here.
+function giveawaysUsedKnown() {
+    if (!giveawaysUsedAsked) giveawaysUsedAsked = (async function() {
+        try {
+            await window.pointsSystemReady();
+            var db = await window.pointsSystem.ensureDB(), store = db.transaction('economyRecords', 'readonly').objectStore('economyRecords');
+            var counts = await Promise.all(['giveaway:', 'archive:', 'operation:'].map(function(prefix) {
+                return new Promise(function(resolve, reject) { var request = store.count(IDBKeyRange.bound(prefix, prefix + '\uffff')); request.onsuccess = function() { resolve(request.result); }; request.onerror = function() { reject(request.error); }; });
+            }));
+            if (counts.some(function(count) { return count > 0; })) noteGiveawaysUsed();
+        } catch (error) { console.warn('Giveaway use not read', error); }
+        giveawaysUsedSettled = true;
+    })();
+    return Promise.race([giveawaysUsedAsked, new Promise(function(resolve) { setTimeout(resolve, 3000); })]);
+}
+// Called before anything can hold a message. Notes which rounds were open as it arrived: always in this page's memory, and
+// on an installation that has run a giveaway also in a store that outlives a reload. That is done for every message,
+// whatever it says: what a saved flow may later buy for it, or turn it into, cannot be known here. The message waits for
+// the write, but not for ever: after three seconds it goes on, and spending for it still waits (see handleGiveawayAction).
 async function holdGiveawayArrival(message) {
     if (!message || typeof message !== 'object') return;
-    var identity = giveawayMessageIdentity(message), record;
+    var identity = giveawayMessageIdentity(message), record, stored, logged = typeof SSNGiveawayArrivals !== 'undefined';
     if (!identity || giveawayArrivals.has(identity)) return;
-    if (giveawaysUsed && !giveawayHost) { await giveawayHostReady(); if (giveawayArrivals.has(identity)) return; }
+    if (!giveawaysUsed && !giveawaysUsedSettled) await giveawaysUsedKnown();
+    if (giveawaysUsed && logged) await giveawayArrivalsRestore();
+    if (giveawaysUsed && (!giveawayHost || giveawayHostOpening)) await giveawayHostReady();
+    if (giveawayArrivals.has(identity)) return;
+    // Memory had to let some arrivals go (a very busy chat), or could not read them back: the store is asked.
+    if (giveawaysUsed && logged && giveawayArrivalLog.incomplete) {
+        try { stored = await SSNGiveawayArrivals.read(identity); } catch (error) { console.warn('Arrival not read', error); }
+        if (giveawayArrivals.has(identity)) return;
+        if (stored) { giveawayArrivals.set(identity, stored); return; }
+    }
     record = noteGiveawayArrival(message);
-    if (record && giveawaysUsed && giveawayHost) await giveawayLogArrival(identity, record);
+    if (record && giveawaysUsed && logged) await Promise.race([giveawayLogArrival(identity, record), new Promise(function(resolve) { setTimeout(resolve, 3000); })]);
 }
 function giveawayArrivalRounds(message) {
     var identity = giveawayMessageIdentity(message), record = identity && giveawayArrivals.get(identity);
     return record ? record.rounds : null;
 }
+// What earlier versions of the host recorded for chat messages, by message (see earlierMessages): whether chat acted on it, and
+// whether a ticket purchase was made for it through chat or through a saved flow.
+var giveawayEarlierMessages = new Map();
 async function getGiveawayHost() {
     await window.pointsSystemReady();
+    // One start at a time. Whoever else asks meanwhile waits for it, rounds and all.
+    while (giveawayHostOpening) { try { await giveawayHostOpening; } catch (error) {} }
     if (!giveawayHost || giveawayHostSession !== streamID) {
-        if(giveawayBroadcastTimer)clearTimeout(giveawayBroadcastTimer);
-        giveawayBroadcastTimer=null;giveawayPendingStates.clear();giveawayRouting.clear();
-        giveawayDrawTimers.forEach(function(timer) { clearTimeout(timer.handle); });
-        giveawayDrawTimers.clear();
-        if (typeof SSNPointsGamesHost !== 'undefined') { SSNPointsGamesHost.reset(); SSNPointsGamesHost.init(giveawayGameHooks()); }
-        giveawayHostSession = streamID;
-        giveawayHost = new SSNGiveawayService(window.pointsSystem, streamID);
-        await giveawayHost.recoverRounds();
-        giveawayHost.forget(1800000).catch(function(error) { console.warn('Old message notes not cleared', error); });
-        (await giveawayHost.list()).forEach(state=>giveawayRouting.set(state.giveawayId,state));
-        if (giveawayRouting.size) noteGiveawaysUsed();
-        // What was noted about messages that arrived before this page (re)loaded: each is still held to what was open then.
-        try { (await giveawayHost.recentArrivals(1800000)).forEach(function(batch) { batch.entries.forEach(function(entry) { if (!giveawayArrivals.has(entry[0])) giveawayArrivals.set(entry[0], {at: entry[1], rounds: batch.sets[entry[2]] || [], logged: true}); }); }); }
-        catch (error) { console.warn('Earlier arrivals not restored', error); }
+        giveawayHostOpening = (async function() {
+            var session = streamID, opened, states, legacy = [];
+            if(giveawayBroadcastTimer)clearTimeout(giveawayBroadcastTimer);
+            giveawayBroadcastTimer=null;giveawayPendingStates.clear();giveawayRouting.clear();
+            giveawayDrawTimers.forEach(function(timer) { clearTimeout(timer.handle); });
+            giveawayDrawTimers.clear();
+            if (typeof SSNPointsGamesHost !== 'undefined') { SSNPointsGamesHost.reset(); SSNPointsGamesHost.init(giveawayGameHooks()); }
+            opened = new SSNGiveawayService(window.pointsSystem, session);
+            await opened.recoverRounds();
+            // The previous version kept its arrival log in the wallet's store. What it noted is carried over, into this page's
+            // memory and into the arrival store, before it is cleared from there: a message it saw is still held to what was
+            // open then.
+            try {
+                var carried = [], carriedSets = [], carriedAt = Date.now();
+                var batches = await opened.earlierArrivals(GIVEAWAY_ARRIVAL_MEMORY);
+                batches.forEach(function(batch) {
+                    batch.sets.forEach(function(rounds, index) { carriedSets.push({id: 'earlier:' + batch.id + ':' + index, at: carriedAt, rounds: Array.isArray(rounds) ? rounds : []}); });
+                    batch.entries.forEach(function(entry) {
+                        var set = 'earlier:' + batch.id + ':' + entry[2];
+                        if (!giveawayArrivals.has(entry[0])) giveawayArrivals.set(entry[0], {at: entry[1], rounds: Array.isArray(batch.sets[entry[2]]) ? batch.sets[entry[2]] : [], set: set, saving: null});
+                        carried.push({id: entry[0], at: entry[1], set: set});
+                    });
+                });
+                var copied = batches.length && typeof SSNGiveawayArrivals !== 'undefined' && await SSNGiveawayArrivals.write(carried, carriedSets);
+                await opened.forget(GIVEAWAY_ARRIVAL_MEMORY, copied ? batches : []);
+            } catch (error) { console.warn('Earlier arrivals not carried over', error); }
+            states = await opened.list();
+            try { legacy = await opened.earlierMessages(); } catch (error) { console.warn('Earlier purchases not read', error); }
+            // Only now is the host put where the rest of the page looks for it, together with its rounds. A message that
+            // arrives while this is under way waits for it, so it never sees a host with no rounds.
+            states.forEach(state=>giveawayRouting.set(state.giveawayId,state));
+            giveawayEarlierMessages = new Map();
+            legacy.forEach(function(item) {
+                var identity = JSON.stringify([item[0], item[1]]), use = giveawayEarlierMessages.get(identity) || {chat: false, paidChat: false, paidFlow: false};
+                if (item[2] === 'chat') { use.chat = true; if (item[3]) use.paidChat = true; } else if (item[3]) use.paidFlow = true;
+                giveawayEarlierMessages.set(identity, use);
+            });
+            giveawayHostSession = session;
+            giveawayHost = opened;
+            if (states.length || legacy.length) noteGiveawaysUsed();
+        })();
+        try { await giveawayHostOpening; } finally { giveawayHostOpening = null; }
     }
     return giveawayHost;
 }
@@ -14470,7 +14593,10 @@ function announceGiveawayResult(action, result) {
     if (text) sendMessageToTabs({response:prefix + text,bot:true},false,null,false,false,false).catch(function(error) { console.warn('Giveaway committed; announcement failed', error); });
 }
 async function handleGiveawayAction(action, value, actor) {
-    if (settings.disablehost) return { ok: false, error: "Host controls are disabled." };
+    // With host controls off nothing is done. A viewer's paid command or duel reply still goes through the usual path below, where
+    // the refusal is kept with the message, so that switching controls back on does not send the same message through.
+    var controlsOff = !!settings.disablehost;
+    if (controlsOff && !(value && (actor || value.actor) && /^(chat|flow):/.test(String(value.operationId || '')) && ['buygiveawaytickets','spingiveaway','duelgiveaway','acceptduel','declineduel'].indexOf(action) !== -1)) return { ok: false, error: "Host controls are disabled." };
     try {
         value = value && typeof value === 'object' ? Object.assign({}, value) : {};
         var useStoredRules = action === 'startgiveaway' && !value.config && !Object.prototype.hasOwnProperty.call(value,'keyword');
@@ -14513,11 +14639,21 @@ async function handleGiveawayAction(action, value, actor) {
                 var held = action === 'buygiveawaytickets' || action === 'spingiveaway' || action === 'duelgiveaway' || action === 'acceptduel' || action === 'declineduel';
                 var seenRounds = arrived ? giveawayRoundsSeen(arrived, entrant) : null;
                 heldOperation = held;
+                // What an earlier version of the host recorded for this same message, whatever user ID or round it was filed under.
+                // Chat answers a message once, so anything it did then is done. A ticket purchase made then by one route (chat, or a
+                // saved flow) is not made again by the other now.
+                var earlierUse = giveawayEarlierMessages.get(entrantIdentity);
+                if (earlierUse && (lane === 'chat:' ? earlierUse.chat || held && earlierUse.paidFlow : held && earlierUse.paidChat)) return {ok:true, duplicate:true, giveaway:null};
+                // Nothing is spent for a message until the note of its arrival is safely in the store. If it could not be
+                // written, a reload would forget what the message was answering, so nothing is spent for it at all.
+                if (held && arrived && arrived.saving && !(await arrived.saving)) return {ok:false, error:'The host could not record when this message arrived. No points spent.'};
                 // The wallet's own note of what the message was answering is what counts. It was written when the message arrived,
                 // or failing that it is written now, and it is still there after this page has reloaded and the same message
                 // turns up looking new. With no arrival on record at all, what is noted is that nothing was open.
                 if (held) seenRounds = (await host.bind(entrantIdentity, seenRounds || [])).rounds;
                 var refuse = async function(text) { if (held) { try { await host.refuse(value.operationId, text); } catch (failed) { console.warn('Refusal not recorded', failed); } } return {ok:false, error:text}; };
+                // With host controls off nothing is done, and for a viewer's message that is an answer like any other: it is kept.
+                if (controlsOff) return refuse('Host controls are disabled.');
                 var stamp = seenRounds ? seenRounds.find(function(r) { return r.giveawayId === wantedId; }) : null;
                 if (seenRounds ? !stamp || stamp.open === false : held) return refuse('The game was not open when this message was sent. No points spent.');
                 if (stamp) {
@@ -14531,6 +14667,7 @@ async function handleGiveawayAction(action, value, actor) {
                 }
             }
         }
+        if (controlsOff) return { ok: false, error: "Host controls are disabled." };
         // Refused because loyalty points are switched off. For a viewer's message that is an answer like any other: it is kept,
         // and switching points back on does not send the same message through.
         if (pointsOff) {
@@ -14584,10 +14721,7 @@ async function processGiveawayEntry(message) {
         // has opened is refused by its receipt instead of buying again.
         var operationId = sourceKey ? 'chat:' + sourceKey : undefined;
         if (ticket && sourceKey && await giveawayGameHooks().seen(message)) return;
-        // What the earlier version of the host called this message's operation. A purchase made under that name is not made again.
-        var earlierKey = message.meta && message.meta.messageId ? 'native:' + message.meta.messageId : message.id != null ? 'capture:' + giveawayCaptureEpoch + ':' + message.id : null;
-        var earlierOperation = earlierKey ? 'chat:' + JSON.stringify([message.type, message.userid || message.chatname, earlierKey, round.roundId]) : null;
-        var result = ticket && !sourceKey ? {ok:false,error:'This source did not provide a message ID. No points spent.'} : await handleGiveawayAction(guess ? 'guessgiveaway' : ticket ? 'buygiveawaytickets' : 'entergiveaway', {giveawayId:round.giveawayId,roundId:round.roundId,answer:answer ? answer[2] : undefined,guess:guess ? Number(guess[2]) : undefined,count:ticket ? Number(ticket[2]) : 1,side:ticket && ticket[3] ? ticket[3].toLowerCase() : undefined,operationId:operationId,alsoKnownAs:earlierOperation ? [earlierOperation] : undefined}, message);
+        var result = ticket && !sourceKey ? {ok:false,error:'This source did not provide a message ID. No points spent.'} : await handleGiveawayAction(guess ? 'guessgiveaway' : ticket ? 'buygiveawaytickets' : 'entergiveaway', {giveawayId:round.giveawayId,roundId:round.roundId,answer:answer ? answer[2] : undefined,guess:guess ? Number(guess[2]) : undefined,count:ticket ? Number(ticket[2]) : 1,side:ticket && ticket[3] ? ticket[3].toLowerCase() : undefined,operationId:operationId}, message);
         if (ticket && !result.duplicate && !/^This operation ID was already used/.test(result.error || '') && typeof sendMessageToTabs === 'function') sendMessageToTabs({response:'@' + message.chatname + ' ' + (result.ok ? 'Tickets accepted for ' + round.giveawayId + '.' : /^The round changed/.test(result.error || '') ? 'That round just ended. No points spent.' : result.error.replace(/^The game was not open/, 'That game was not open')),type:message.type,tid:message.tid,bot:true},false,null,false,false,false);
     } catch (error) { console.warn('Giveaway entry failed', error); }
 }
@@ -15891,7 +16025,8 @@ async function initializeTransport(roomStreamID, pass, sdkEnabled, generation) {
 						if (!data) return;
 						if (typeof data !== "object") return;
 						let payload = data.overlayNinja || null;
-						if (!payload && (data.action || data.callback || "response" in data || data.type === "ssnPeerHello")) {
+						if (!payload && (data.action || data.callback || "response" in data || data.type === "ssnPeerHello" ||
+							(data.ssnControlAck && data.ssnControlAck.target === "spotlight"))) {
 							payload = data;
 						}
 						if (payload) {
@@ -16274,6 +16409,13 @@ async function processEventFlowBridgeEvent(value) {
 }
 
 async function processIncomingRequest(request, UUID = false) {
+	if (request && request.ssnControlAck && request.ssnControlAck.target === "spotlight") {
+		const peers = ninjaBridge && typeof ninjaBridge.getPeers === "function" ? ninjaBridge.getPeers() : null;
+		if (UUID && isExtensionOn && !settings.disablehost && (peers?.[UUID] === "dock" || connectedPeers?.[UUID] === "dock")) {
+			confirmSpotlightReset(request.ssnControlAck);
+		}
+		return;
+	}
 	if (request?.ssnControlAck?.goalApplied === true && UUID) {
 		const peers = ninjaBridge && typeof ninjaBridge.getPeers === "function" ? ninjaBridge.getPeers() : null;
 		if (isExtensionOn && !settings.disablehost && (peers?.[UUID] === "tipjar" || connectedPeers?.[UUID] === "tipjar")) {
@@ -17934,7 +18076,9 @@ function createRelayTabContext(tab, data, now, relayMode, messageOrigin, shouldC
 		priority: messageOrigin === "host" ? 1 : 0,
 		youtubeReplyVideoId: data.youtubeReplyVideoId,
 		// Told true once the text has been typed and entered, false when nothing could be typed.
-		onTyped: data && typeof data.onTyped === "function" ? data.onTyped : undefined
+		onTyped: data && typeof data.onTyped === "function" ? data.onTyped : undefined,
+		canSendCommand: typeof data.canSendCommand === "function" ? data.canSendCommand : undefined,
+		commandDeadline: typeof data.canSendCommand === "function" ? data.commandDeadline : undefined
 	};
 
 	return {
@@ -17952,6 +18096,7 @@ function createRelayTabContext(tab, data, now, relayMode, messageOrigin, shouldC
 			if (sanitized || data[displayedDockReply]) {
 				const entry = handleMessageStore(tab.id, sanitized, now, relayMode, messageOrigin, data && data.captionIds);
 				if (entry && data[displayedDockReply]) entry.dockText = normalizeMessageForTracking(value, true);
+				if (entry && typeof data.onChatCommandStored === "function") data.onChatCommandStored(entry);
 			}
 		},
 		markAutoIfNeeded() {
@@ -18044,28 +18189,53 @@ function relayMessageToWebsocketSourceTab(tabId, message, messageOrigin = "relay
 
 // Chat Commands posts a listed command to the chats its group names, and to no others. The tabs are
 // found by their source type alone: there is no URL fallback and no copy to Stage TEN.
+function chatCommandChatUrl(url) {
+	// Altstream identifies the channel by path. Its fragment can change while the same chat is open.
+	return url && /^https?:\/\/(?:www\.)?altstream\.online\//i.test(url) ? url.split("#", 1)[0] : url;
+}
+
 async function getChatCommandPostTabs(destination, sourceTabId, sourceUrl) {
 	if (!chrome.debugger || !isExtensionOn || settings.disablehost) {
 		return [];
 	}
 	const tabs = await new Promise(resolve => chrome.tabs.query({}, resolve));
+	if (Array.isArray(tabs) && window.ssnCommands && window.ssnCommands.retainTabs) window.ssnCommands.retainTabs(tabs);
 	const allowRoles = getAccountRoleListSetting("relayaccountroles");
 	const blockRoles = getAccountRoleListSetting("blockrelayaccountroles");
 	const found = [];
 	const urls = {};
 	for (const tab of tabs || []) {
-		if (!tab || !tab.url || tab.url in urls || !isRelayAllowedTabUrl(tab.url)) continue;
+		const url = tab && chatCommandChatUrl(tab.url);
+		if (!url || url in urls || !isRelayAllowedTabUrl(tab.url)) continue;
 		if (sourceTabId !== undefined && sourceTabId !== null && String(tab.id) === String(sourceTabId)) continue;
-		if (sourceUrl && tab.url === sourceUrl) continue;
-		if (!tabMatchesAccountRoles(tab, allowRoles, blockRoles)) continue;
-		let sourceType = tab.id ? await getSourceType(tab.id) : false;
-		if (!sourceType) sourceType = getLegacySSAppRelaySourceType(tab);
-		if (!sourceType || !(await matchesRelayDestination(tab, destination, "sourceType", sourceType))) continue;
-		if (relaytargets && !relaytargets.includes(String(sourceType).toLowerCase())) continue;
-		urls[tab.url] = true;
+		if (url === chatCommandChatUrl(sourceUrl)) continue;
+		if (!(await matchesChatCommandTarget(tab, destination, allowRoles, blockRoles))) continue;
+		urls[url] = true;
 		found.push(tab);
 	}
 	return found;
+}
+
+async function matchesChatCommandTarget(tab, destination, allowRoles, blockRoles) {
+	if (!tabMatchesAccountRoles(tab, allowRoles, blockRoles)) return false;
+	const sourceType = (tab.id && await getSourceType(tab.id)) || getLegacySSAppRelaySourceType(tab);
+	if (!sourceType || (relaytargets && !relaytargets.includes(String(sourceType).toLowerCase()))) return false;
+	return matchesRelayDestination(tab, destination, "sourceType", sourceType);
+}
+
+async function isCurrentChatCommandTarget(original, destination) {
+	if (!isExtensionOn || settings.disablehost) return false;
+	// Desktop includes its virtual sources in tabs.query. The extension can look up one tab directly.
+	let tab;
+	if (typeof chrome.tabs.get === "function") {
+		tab = await new Promise(resolve => chrome.tabs.get(original.id, current => resolve(chrome.runtime.lastError ? null : current)));
+	} else {
+		const tabs = await new Promise(resolve => chrome.tabs.query({}, resolve));
+		tab = (tabs || []).find(item => item.id === original.id);
+	}
+	const url = chatCommandChatUrl(original.url);
+	if (!tab || chatCommandChatUrl(tab.url) !== url || (tab.pendingUrl && chatCommandChatUrl(tab.pendingUrl) !== url)) return false;
+	return matchesChatCommandTarget(tab, destination, getAccountRoleListSetting("relayaccountroles"), getAccountRoleListSetting("blockrelayaccountroles"));
 }
 
 // Posts to one chat tab. A WebSocket source that reports the result of the send itself answers "sent",
@@ -18074,10 +18244,16 @@ async function getChatCommandPostTabs(destination, sourceTabId, sourceUrl) {
 // back from that chat is then the only proof that it was posted.
 // onProgress is called at the moment the post can first appear in that chat: just before the text is typed
 // in, or just before a WebSocket source is asked to send it. Nothing seen before then can be this post.
-async function postChatCommandToTab(tab, text, onProgress) {
+async function postChatCommandToTab(tab, text, onProgress, canSendCommand, tracking = {}) {
+	if (canSendCommand && !(await canSendCommand())) return "skipped";
 	const now = Date.now();
 	const url = tab.url || "";
 	const websocketSource = isWebsocketSourceTabUrl(url) || (isSSAPP && tab.virtualSourceTarget === "discord");
+	const track = entry => {
+		if (!entry) return;
+		entry.chatCommand = true;
+		if (tracking.onTracked) tracking.onTracked(entry);
+	};
 	if (!websocketSource || (isSSAPP && tab.youtubeOwnerSender)) {
 		// The sender says when the text is about to go in, and then whether it was typed, confirmed by the
 		// platform, or could not be posted at all.
@@ -18088,13 +18264,10 @@ async function postChatCommandToTab(tab, text, onProgress) {
 			began = true;
 			if (typeof onProgress === "function") onProgress();
 		};
-		const sending = dispatchRelayMessageToTab(tab, { response: text, onTyped: value => {
+		await dispatchRelayMessageToTab(tab, { response: text, canSendCommand, commandDeadline: tracking.deadline, onChatCommandStored: track, onTyped: value => {
 			if (value === "sending") begin();
 			else outcomeTyped = value;
 		} }, { now: now, overrideTimeout: 0, relayMode: true, messageOrigin: "relay" });
-		// The sender has recorded the message by the time it first waits. That record is this command's.
-		markChatCommandPost(tab.id, text, now);
-		await sending;
 		if (outcomeTyped === "sent") {
 			return "sent";
 		}
@@ -18109,7 +18282,7 @@ async function postChatCommandToTab(tab, text, onProgress) {
 	// Recorded first: the copy can come back before the source's answer does.
 	const tracked = checkExactDuplicateAlreadyRelayed(String(text), false, false, true);
 	const entry = tracked ? handleMessageStore(tab.id, tracked, now, true, "relay") : null;
-	if (entry) entry.chatCommand = true;
+	track(entry);
 	lastSentMessage = sanitizeMessageForTracking(text, false);
 	lastSentTimestamp = now;
 	lastMessageCounter = 0;
@@ -18155,22 +18328,11 @@ async function postChatCommandToTab(tab, text, onProgress) {
 
 // Takes a command that was never posted, or never showed up, out of the record of sent messages. From
 // then on the same words typed by a viewer in that chat are not taken for one of SSN's own.
-function forgetChatCommandPost(tabId, text) {
-	const wanted = checkExactDuplicateAlreadyRelayed(String(text), false, false, true);
+function forgetChatCommandPost(tabId, entry) {
 	const kept = messageStore[tabId];
-	if (!kept || !wanted) return;
-	const index = kept.findIndex(item => item.chatCommand === true && item.message === wanted);
+	if (!kept || !entry) return;
+	const index = kept.indexOf(entry);
 	if (index !== -1) kept.splice(index, 1);
-}
-
-// Marks the host's record of a sent message as a Chat Commands post. Only records marked this way are
-// ever taken out again, and the same words sent to that chat some other way stay the host's own.
-function markChatCommandPost(tabId, text, at) {
-	const wanted = checkExactDuplicateAlreadyRelayed(String(text), false, false, true);
-	const kept = messageStore[tabId];
-	if (!kept || !wanted) return;
-	const entry = kept.find(item => item.timestamp === at && item.message === wanted && item.chatCommand !== true);
-	if (entry) entry.chatCommand = true;
 }
 
 // Whether the same words went to that chat in the last ten seconds from anything other than Chat Commands:
@@ -18205,6 +18367,7 @@ async function dispatchRelayMessageToTab(tab, data, options = {}) {
 			message,
 			youtubeOwnerSender: tab.youtubeOwnerSender,
 			youtubeReplyVideoId: data.youtubeReplyVideoId !== undefined ? data.youtubeReplyVideoId : tab.youtubeOwnerSender.videoId,
+			canSendCommand: relayTabContext.throttleOptions.canSendCommand,
 			onTyped: typeof data.onTyped === "function" ? data.onTyped : undefined
 		};
 		const profile = resolveThrottleProfile(tab.id, relayTabContext.throttleProfile, overrideTimeout);
@@ -18771,9 +18934,18 @@ async function attachAndChat(
 	await Promise.resolve(chatFunction(tabId, message, middle, keypress, backspace, delayedPress, overrideTimeout, throttleProfile, throttleOptions, modifierKey, primingEnter, pointerFocusSelectors));
 }
 
-function zoomFakeChat(tabid, message, middle = false, keypress = true, backspace = false) {
+function zoomFakeChat(tabid, message, middle = false, keypress = true, backspace = false, delayedPress, timeout, profile, throttleOptions) {
+	const canSendCommand = throttleOptions && throttleOptions.canSendCommand;
+	async function commandCanceled() {
+		try {
+			if (await canSendCommand()) return false;
+		} catch (_) {}
+		if (throttleOptions.onTyped) throttleOptions.onTyped(false);
+		delayedDetach(tabid);
+		return true;
+	}
 	return new Promise(resolve => {
-		chrome.tabs.sendMessage(tabid, "focusChat", function (response = false) {
+		chrome.tabs.sendMessage(tabid, "focusChat", async function (response = false) {
 			try {
 				chrome.runtime.lastError; // Clear any runtime errors
 
@@ -18790,7 +18962,8 @@ function zoomFakeChat(tabid, message, middle = false, keypress = true, backspace
 					return;
 				}
 
-				chrome.debugger.sendCommand({ tabId: tabid }, "Input.insertText", { text: message }, function () {
+				if (canSendCommand && await commandCanceled()) { resolve(); return; }
+				chrome.debugger.sendCommand({ tabId: tabid }, "Input.insertText", { text: message }, async function () {
 					if (chrome.runtime.lastError) {
 						console.warn(`Error inserting text for tab ${tabid}:`, chrome.runtime.lastError);
 						delayedDetach(tabid);
@@ -18798,6 +18971,8 @@ function zoomFakeChat(tabid, message, middle = false, keypress = true, backspace
 						return;
 					}
 
+					if (canSendCommand && await commandCanceled()) { resolve(); return; }
+					if (canSendCommand && throttleOptions.onTyped) throttleOptions.onTyped("sending");
 					chrome.debugger.sendCommand(
 						{ tabId: tabid },
 						"Input.dispatchKeyEvent",
@@ -19038,6 +19213,7 @@ function scheduleThrottledSend(tabId, profile, payload, options = {}) {
 			payload,
 			resolve,
 			queuedAt: Date.now(),
+			commandDeadline: options.commandDeadline,
 			priority: Number.isFinite(options.priority) ? options.priority : options.dropProtected ? 1 : 0,
 			dropProtected: Boolean(options.dropProtected),
 			origin: options.origin ?? null
@@ -19139,7 +19315,8 @@ function processThrottleQueue(tabId) {
 			}
 
 			state.lastSent = Date.now(); // Set BEFORE send so focusChat time counts towards minInterval
-			sendResult = await performGeneralFakeChatSend(tabId, entry.payload);
+			const sending = performGeneralFakeChatSend(tabId, entry.payload);
+			sendResult = entry.commandDeadline ? await Promise.race([sending, entry.commandDeadline]) : await sending;
 		} catch (error) {
 			warnlog(`Fake chat throttle send failed for tab ${tabId} (${entry.profile.key}): ${error?.message || error}`);
 		} finally {
@@ -19356,6 +19533,7 @@ async function generalFakeChat(
 		: undefined;
 
 	const onTyped = throttleOptions ? throttleOptions.onTyped : undefined;
+	const canSendCommand = throttleOptions && throttleOptions.canSendCommand;
 	if (resolvedProfile) {
 		const queued = scheduleThrottledSend(
 			tabId,
@@ -19370,7 +19548,8 @@ async function generalFakeChat(
 				primingEnter,
 				pointerFocusSelectors,
 				youtubeReplyVideoId,
-				onTyped
+				onTyped,
+				canSendCommand
 			},
 			queueOptions
 		);
@@ -19393,11 +19572,12 @@ async function generalFakeChat(
 		primingEnter,
 		pointerFocusSelectors,
 		youtubeReplyVideoId,
-		onTyped
+		onTyped,
+		canSendCommand
 	});
 }
 
-async function performGeneralFakeChatSend(tabId, { message, middle = true, keypress = true, backspace = false, delayedPress = false, modifierKey = null, primingEnter = false, pointerFocusSelectors = null, youtubeReplyVideoId, youtubeOwnerSender, onTyped }) {
+async function performGeneralFakeChatSend(tabId, { message, middle = true, keypress = true, backspace = false, delayedPress = false, modifierKey = null, primingEnter = false, pointerFocusSelectors = null, youtubeReplyVideoId, youtubeOwnerSender, onTyped, canSendCommand }) {
 	// Whether the text was typed and entered. Every early way out below leaves it false.
 	let typed = false;
 	let told = false;
@@ -19412,6 +19592,10 @@ async function performGeneralFakeChatSend(tabId, { message, middle = true, keypr
 		} catch (e) {}
 	};
 	try {
+		if (canSendCommand && !(await canSendCommand())) {
+			await delayedDetach(tabId);
+			return;
+		}
 		if (isSSAPP && youtubeOwnerSender) {
 			// Resolve credentials in the app for this exact source generation. Never fall back after an API send.
 			tell("sending");
@@ -19444,6 +19628,10 @@ async function performGeneralFakeChatSend(tabId, { message, middle = true, keypr
 		}
 		if (!isFocused) {
 			warnlog(`Tab ${tabId} - focus failed, aborting`);
+			await delayedDetach(tabId);
+			return;
+		}
+		if (backspace && canSendCommand && !(await canSendCommand())) {
 			await delayedDetach(tabId);
 			return;
 		}
@@ -19495,12 +19683,20 @@ async function performGeneralFakeChatSend(tabId, { message, middle = true, keypr
 			await delayedDetach(tabId);
 			return;
 		}
+		if (canSendCommand && !(await canSendCommand())) {
+			await delayedDetach(tabId);
+			return;
+		}
 		await insertText(tabId, message);
 		if (youtubeReplyVideoId !== undefined && !(await isCurrentYouTubeReplyTarget(tabId, youtubeReplyVideoId))) {
 			await delayedDetach(tabId);
 			return;
 		}
 		// The text is in the box. Nothing has been posted until a key below enters it.
+		if (canSendCommand && !(await canSendCommand())) {
+			await delayedDetach(tabId);
+			return;
+		}
 		tell("sending");
 
 		// Build Enter key event with optional modifier (e.g., Ctrl+Enter for X.com)
@@ -20265,13 +20461,16 @@ async function applyBotActions(data, tab = false, userFiltersOnly = false) {
 		var commandClaim = window.ssnCommands ? window.ssnCommands.claim(data, tab) : null;
 		if (commandClaim && commandClaim.hide) return null;
 		var commandSends = commandClaim && commandClaim.sendTo ? commandClaim.sendTo : [];
+		// The same words as a command SSN posted into that chat moments ago, from someone who may be SSN itself.
+		// It is shown, but nothing below sends it on to another chat a second time.
+		var commandCopy = !!(window.ssnCommands && window.ssnCommands.copy && window.ssnCommands.copy(data, tab));
 
 		const messageToCheck = data.textContent || data.chatmessage;
 		const blockChannelPointRelay = settings.blockChannelPointRelays && (data.event === "channel_points" || data.event === "reward" || (data.reward && (data.reward.redemptionId || data.reward.cost || data.reward.title)) || (data.hasDonation && typeof data.hasDonation === "string" && data.hasDonation.includes("points")));
 		if (settings.relayall && data.chatmessage && !data.event && tab && messageToCheck.includes(miscTranslations.said)) {
 			//console.log("1");
 			return null;
-		} else if (settings.relayall && !data.reflection && !skipRelay && !commandSends.length && data.chatmessage && !data.event && tab && !blockChannelPointRelay) {
+		} else if (settings.relayall && !data.reflection && !skipRelay && !commandSends.length && !commandCopy && data.chatmessage && !data.event && tab && !blockChannelPointRelay) {
 			//console.log("2");
 			// Preserve the chatmessage format: textonly=true is literal text, without HTML parsing/filtering; false/missing permits HTML checked at its ingress boundary.
 			if (checkExactDuplicateAlreadyRelayed(data.chatmessage, data.textonly, tab.id, false)) {
@@ -20329,7 +20528,7 @@ async function applyBotActions(data, tab = false, userFiltersOnly = false) {
 		if (settings.forwardcommands2youtube) {
 			forwardCommandDestinations.push("youtube");
 		}
-		if (forwardCommandDestinations.length && data.type && !skipRelay && data.chatmessage && data.chatname && !data.event && tab && data.tid && !data.bot && data.chatmessage.startsWith("!")) {
+		if (forwardCommandDestinations.length && !commandCopy && data.type && !skipRelay && data.chatmessage && data.chatname && !data.event && tab && data.tid && !data.bot && data.chatmessage.startsWith("!")) {
 			let sourceType = String(data.type).toLowerCase();
 
 			if (data.reflection && forwardCommandDestinations.includes(sourceType)) {
@@ -21937,6 +22136,7 @@ async function triggerFakeRandomMessage() {
 	}
 
 	lastRandomTestMessageData = JSON.parse(JSON.stringify(data)); // Store a deep copy of the current message
+	data.meta = Object.assign({}, data.meta, { testMessage: true });
 	sendToDestinations(data);
 }
 

@@ -1,6 +1,6 @@
 const { test, before, after } = require('node:test'), assert = require('node:assert/strict'), path = require('node:path'), { pathToFileURL } = require('node:url');
 const { chromium } = require('playwright');
-const GAMES = ['pegdrop', 'keepitup', 'encore', 'towerduel', 'frontrow', 'chatblocks', 'skydrop', 'streamboss', 'chatcrowd', 'podium', 'trivia', 'streambingo', 'marblerace', 'cliffclimb', 'rollcall', 'aquarium', 'groupphoto', 'lastballoon', 'snowballfight', 'trimthetree', 'fourinarow', 'musicalchairs', 'redlightgreenlight', 'predictions', 'derby', 'jackpot', 'crash', 'slots', 'duel'];
+const GAMES = ['pegdrop', 'keepitup', 'encore', 'towerduel', 'frontrow', 'chatblocks', 'skydrop', 'streamboss', 'chatcrowd', 'podium', 'trivia', 'streambingo', 'marblerace', 'cliffclimb', 'rollcall', 'aquarium', 'groupphoto', 'lastballoon', 'snowballfight', 'trimthetree', 'fourinarow', 'musicalchairs', 'redlightgreenlight', 'grandprix', 'predictions', 'derby', 'jackpot', 'crash', 'slots', 'duel'];
 const url = name => pathToFileURL(path.join(__dirname, '../games', name + '.html')).href;
 let browser;
 before(async () => { browser = await chromium.launch(); });
@@ -976,6 +976,99 @@ test('Red Light, Green Light: steps count on green, a move on red sends you back
 	for (const name of ['River', 'Milo', 'Nova', 'Ava', 'Echo', 'Wren']) await say(page, name, '!go');
 	s = await state(page, 'SSNRedLight');
 	assert.deepEqual([s.racers, s.queued], [4, 2]);
+	assert.deepEqual(page.problems, []);
+	await page.close();
+});
+
+test('Chat Grand Prix: one point a turn in each scoring mode, the first to the target wins, and the next heat is on another circuit', async () => {
+	let page = await open('grandprix', '?racegoal=4&racecooldown=0.5', { width: 1920, height: 1080 });
+	let s = await state(page, 'SSNGrandPrix');
+	assert.deepEqual([s.phase, s.heat, s.circuit, s.goal, s.metric, s.cooldown, s.drivers], ['race', 1, 0, 4, 'chat', 0.5, 0]);
+	// A wall of messages from one viewer is one point. Everyone else still gets theirs.
+	await page.evaluate(() => { for (let n = 0; n < 30; n++) SSNArcade.say('River', 'go ' + n); SSNArcade.say('Milo', 'hello'); });
+	s = await state(page, 'SSNGrandPrix');
+	assert.deepEqual([s.drivers, s.points], [2, { River: 1, Milo: 1 }], 'thirty messages at once must not be thirty points');
+	// Whispers, bot replies, follows and raids are not chat. A paid event is. A name sent as markup is read as text.
+	await say(page, 'Whisper', 'psst', { private: true });
+	await say(page, 'Helper', 'beep', { type: 'bot' });
+	await say(page, 'Raider', 'raided with 40', { event: 'raid' });
+	await say(page, 'Follower', 'followed', { event: true });
+	await say(page, 'Cheerer', 'cheer100', { event: 'cheer', hasDonation: '100 bits' });
+	await say(page, '<img src=x alt="mod" onerror=alert(1)><b>Riley</b>', 'hi');
+	s = await state(page, 'SSNGrandPrix');
+	assert.deepEqual(Object.keys(s.points).sort(), ['Cheerer', 'Milo', 'River', 'mod Riley']);
+	// A chat that is captured twice names one viewer with and without a user ID: still one car. Two IDs behind one name are two.
+	await say(page, 'Tess', 'a', { type: 'twitch' });
+	await say(page, 'Tess', 'b', { type: 'twitch', userid: '12345' });
+	await say(page, 'Sam', 'x', { type: 'youtube', userid: 'a1' });
+	await say(page, 'Sam', 'x', { type: 'youtube', userid: 'b2' });
+	s = await state(page, 'SSNGrandPrix');
+	assert.deepEqual([s.drivers, s.points.Tess], [7, 1]);
+	await page.waitForTimeout(560);
+	await say(page, 'Tess', 'c', { type: 'twitch', userid: '12345' });
+	await say(page, 'Tess', 'd', { type: 'twitch' });
+	s = await state(page, 'SSNGrandPrix');
+	assert.deepEqual([s.drivers, s.points.Tess, s.leaders[0]], [7, 2, 'Tess'], 'the two captures of one viewer share a car and its wait');
+	// River earns a point each turn and takes the heat. Nothing scores once it is won.
+	await say(page, 'River', 'go');
+	for (let n = 0; n < 2; n++) { await page.waitForTimeout(560); await say(page, 'River', 'go'); }
+	s = await state(page, 'SSNGrandPrix');
+	assert.deepEqual([s.points.River, s.winner, s.phase === 'finish' || s.phase === 'result'], [4, 'River', true]);
+	await say(page, 'Milo', 'too late');
+	await say(page, 'Latecomer', 'me too');
+	await page.waitForFunction(() => SSNGrandPrix.state().phase === 'result', null, { timeout: 6000 });
+	s = await state(page, 'SSNGrandPrix');
+	assert.deepEqual([s.points.Milo, s.drivers], [1, 7]);
+	const stars = await page.evaluate(() => SSNSeason.list());
+	assert.deepEqual([stars[0].name, stars[0].stars, stars[0].wins, stars[1].name, stars[1].stars, stars.length], ['River', 5, 1, 'Tess', 3, 7]);
+	await page.waitForFunction(() => { const t = SSNGrandPrix.state(); return t.heat === 2 && t.circuit === 1 && t.phase === 'race' && t.drivers === 0 && t.winner === null; }, null, { timeout: 20000 });
+	// Only what moves is redrawn, and nothing while the cars are still. What is left on screen is what a fresh repaint gives.
+	for (const name of ['Nova', 'Ava', 'Echo', 'Wren', 'Zed', 'Pico', 'Luna']) await say(page, name, 'go');
+	await page.waitForTimeout(600);
+	for (const name of ['Nova', 'Ava', 'Echo']) await say(page, name, 'go');
+	await page.waitForFunction(() => !SSNGrandPrix.state().drawing, null, { timeout: 20000 });
+	await page.waitForTimeout(250);
+	const kept = (await page.screenshot()).toString('base64');
+	await page.evaluate(() => window.dispatchEvent(new Event('resize')));
+	await page.waitForTimeout(300);
+	assert.equal((await page.screenshot()).toString('base64') === kept, true, 'a partial redraw left something behind');
+	assert.deepEqual(page.problems, []);
+	await page.close();
+
+	// Emote mode: a message needs an emote picture or an emoji in it. Markup sent as plain text is only text.
+	page = await open('grandprix', '?racemetric=emotes&racecooldown=0', { width: 1080, height: 1920 });
+	await say(page, 'River', 'no emote here');
+	await say(page, 'River', 'nice ' + String.fromCodePoint(0x1F3C1));
+	await say(page, 'Milo', '<img src="kappa.png" alt="Kappa">', { textonly: false });
+	await say(page, 'Nova', '<img src="kappa.png" alt="Kappa">');
+	s = await state(page, 'SSNGrandPrix');
+	assert.deepEqual([s.metric, s.cooldown, s.points], ['emotes', 0, { River: 1, Milo: 1 }]);
+	assert.deepEqual(page.problems, []);
+	await page.close();
+
+	// Boost mode: only the command, in any case, and nothing after it.
+	page = await open('grandprix', '?racemetric=boost&racecooldown=0');
+	await say(page, 'River', 'hello');
+	await say(page, 'River', '!BOOST');
+	await say(page, 'River', '!boost please');
+	await say(page, 'Milo', '!boost');
+	assert.deepEqual((await state(page, 'SSNGrandPrix')).points, { River: 1, Milo: 1 });
+	await page.close();
+
+	// Donation mode: a point for each donation whatever its size, with no wait between them. Ordinary chat is not one.
+	// A big chat puts twenty cars on the road and still counts everyone. Settings outside their range fall back.
+	page = await open('grandprix', '?racemetric=donations&racegoal=1&racecooldown=30');
+	await say(page, 'River', 'hello');
+	await say(page, 'Ava', 'thanks', { hasDonation: '$2' });
+	await say(page, 'Echo', '', { donoValue: 5 });
+	s = await state(page, 'SSNGrandPrix');
+	assert.deepEqual([s.goal, s.points], [2, { Ava: 1, Echo: 1 }]);
+	await page.close();
+	page = await open('grandprix', '?racemetric=nonsense&racegoal=500&racecooldown=0');
+	await page.evaluate(() => { for (let n = 0; n < 60; n++) SSNArcade.say('Viewer' + n, 'hello'); });
+	await page.waitForFunction(() => SSNGrandPrix.state().drivers === 60, null, { timeout: 5000 });
+	s = await state(page, 'SSNGrandPrix');
+	assert.deepEqual([s.metric, s.goal, s.cars, s.leaders.length], ['chat', 500, 20, 5]);
 	assert.deepEqual(page.problems, []);
 	await page.close();
 });

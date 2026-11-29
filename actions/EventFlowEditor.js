@@ -411,6 +411,7 @@ class EventFlowEditor {
                     { id: 'fromChannelName', name: '📺 From Channel Name' },
                     { id: 'fromUser', name: '👤 From User' },
                     { id: 'userRole', name: '👑 User Role' },
+                    { id: 'userInGroup', name: '👥 User in Group' },
                     { id: 'userMemoryContains', name: '🧠 User Is Remembered' },
                     { id: 'channelPointRedemption', name: '🎁 Channel Point Redemption' }
                 ]
@@ -2242,6 +2243,7 @@ class EventFlowEditor {
                 case 'fromSource': return `Source: ${node.config.source === '*' ? 'Any' : (node.config.source || 'Any')}`;
                 case 'fromChannelName': return `Channel: ${node.config.channelName || 'Any'}`;
                 case 'fromUser': return `User: ${node.config.username || 'Any'}`;
+                case 'userInGroup': return node.config.group || 'Choose a chat group';
                 case 'userRole': {
                     const roleLabels = { tiktokTeamMember: 'TikTok Team Member' };
                     return `Role: ${roleLabels[node.config.role] || node.config.role || 'Any'}`;
@@ -2479,7 +2481,7 @@ class EventFlowEditor {
                 }
                 // TTS actions
                 case 'ttsSpeak': {
-                    if (Array.isArray(node.config.chatVoiceRules)) return 'Chat voices by person or role';
+                    if (Array.isArray(node.config.chatVoiceRules) && node.config.useChatVoiceRules !== false) return 'Chat voices by person or role';
                     if (node.config.useMessageText) return 'Speak: (chat message)';
                     const text = node.config.text || '';
                     if (!text) return 'Speak: Not configured';
@@ -3319,6 +3321,7 @@ class EventFlowEditor {
                 case 'fromChannelName': node.config = { channelName: '' }; break;
                 case 'fromUser': node.config = { username: 'user' }; break;
                 case 'userRole': node.config = { role: 'mod' }; break;
+                case 'userInGroup': node.config = { group: '' }; break;
                 case 'userMemoryContains': node.config = { targetNodeId: '' }; break;
                 case 'hasDonation': node.config = {}; break;
                 case 'channelPointRedemption': node.config = { rewardName: '' }; break;
@@ -3994,6 +3997,9 @@ class EventFlowEditor {
 				break;
 			case 'fromUser':
 				html += `<div class="property-group"><label class="property-label">Username</label><input type="text" class="property-input" id="prop-username" value="${node.config.username || ''}"></div>`;
+				break;
+			case 'userInGroup':
+				html += '<div class="property-group">' + this.renderChatGroupField(node.config.group, false) + '</div>';
 				break;
 			case 'userRole':
 				const userRoles = [
@@ -6303,7 +6309,10 @@ class EventFlowEditor {
 
 			// TTS Actions
 			case 'ttsSpeak':
-				if (Array.isArray(node.config.chatVoiceRules)) {
+				const chatVoicesEnabled = Array.isArray(node.config.chatVoiceRules) && node.config.useChatVoiceRules !== false;
+				html += '<div class="property-group"><label class="property-label"><input type="checkbox" id="chat-voices-enabled"' +
+					(chatVoicesEnabled ? ' checked' : '') + '> Chat voices by person or group</label></div>';
+				if (chatVoicesEnabled) {
 					html += this.renderChatVoiceRules(node.config.chatVoiceRules, node.config.requireChatVoiceRole);
 					break;
 				}
@@ -6678,16 +6687,38 @@ class EventFlowEditor {
         }
     }
 
+    renderChatGroupField(saved, voiceRule) {
+        const field = voiceRule ? 'data-voice-field="group" data-node-meta="true"' : 'id="prop-group"';
+        const name = this.escapeHtml(saved || '');
+        return '<label class="property-label">Chat group<select class="property-input" data-chat-group ' + field +
+            '><option value="">Choose a group</option>' + (name ? '<option selected>' + name + '</option>' : '') + '</select></label>';
+    }
+
+    async loadChatGroupOptions(select) {
+        try {
+            const names = await this.eventFlowSystem.getChatGroupNames();
+            if (!select.isConnected) return;
+            const current = select.value;
+            select.length = 0;
+            select.add(new Option(names.length ? 'Choose a group' : 'Create a group in Main Chat', ''));
+            if (current && !names.includes(current)) names.push(current);
+            names.forEach(name => select.add(new Option(name, name)));
+            select.value = current;
+        } catch (error) {
+            select.options[0].text = 'Could not load chat groups';
+        }
+    }
+
     renderChatVoiceRules(rules, requireRole) {
-        const roles = { person: 'People by name', vip: 'VIPs', member: 'Members', follower: 'Confirmed followers' };
+        const roles = { person: 'People by name', vip: 'VIPs', member: 'Members', follower: 'Confirmed followers', group: 'Custom group' };
         const guide = this.escapeHtml(this.resolveGuideTarget('chat-voices'));
         let html = `<div class="property-group">
-            <label class="property-label" title="Everyone, including people listed by name, must have one of the roles listed below. Add at least one role to hear any messages.">
+            <label class="property-label" title="Everyone, including people listed by name, must match a listed role or custom group.">
                 <input type="checkbox" class="property-input" id="prop-requireChatVoiceRole" ${requireRole === true ? 'checked' : ''}>
                 Require a listed role
             </label>
         </div>
-        <p class="property-help">A person's voice takes priority, then the first matching role. Leave a voice blank to use the Flow Actions voice. <a href="${guide}" target="_blank" rel="noopener">Voice setup guide</a></p>`;
+        <p class="property-help">A person's voice takes priority, then the first matching role or group. Leave a voice blank to use the Flow Actions voice. <a href="${guide}" target="_blank" rel="noopener">Voice setup guide</a></p>`;
         rules.forEach((rule, index) => {
             if (!rule) return;
             const options = Object.keys(roles).map(key =>
@@ -6697,7 +6728,9 @@ class EventFlowEditor {
                 <label class="property-label">Read messages from
                     <select class="property-input" data-voice-field="role" data-node-meta="true">${options}</select>
                 </label>`;
-            if (rule.role === 'person') {
+            if (rule.role === 'group') {
+                html += this.renderChatGroupField(rule.group, true);
+            } else if (rule.role === 'person') {
                 html += `<label class="property-label">Account names or IDs
                     <input class="property-input" data-voice-field="account" data-node-meta="true" value="${this.escapeHtml(rule.account || '')}" placeholder="alex:twitch, pat:kick">
                 </label>`;
@@ -6715,6 +6748,21 @@ class EventFlowEditor {
         const nodeData = this.currentFlow.nodes.find(n => n.id === nodeId);
         if (!nodeData) return;
 
+        const chatVoices = document.getElementById('chat-voices-enabled');
+        if (chatVoices) chatVoices.addEventListener('change', () => {
+            nodeData.config.useChatVoiceRules = chatVoices.checked;
+            if (chatVoices.checked && !Array.isArray(nodeData.config.chatVoiceRules)) {
+                nodeData.config.chatVoiceRules = [{ role: 'group', group: '', voice: nodeData.config.voice || '' }];
+            }
+            this.markUnsavedChanges(true);
+            this.showNodeProperties(nodeData);
+            this.renderNodeOnCanvas(nodeData.id);
+            document.getElementById('chat-voices-enabled').focus();
+        });
+        document.querySelectorAll('#node-properties-content [data-chat-group]').forEach(select => {
+            this.loadChatGroupOptions(select);
+            select.addEventListener('focus', () => this.loadChatGroupOptions(select));
+        });
         const addVoice = document.getElementById('add-chat-voice');
         if (addVoice && Array.isArray(nodeData.config.chatVoiceRules)) {
             const rules = nodeData.config.chatVoiceRules;
@@ -6735,7 +6783,7 @@ class EventFlowEditor {
                 });
                 row.querySelectorAll('[data-voice-field]').forEach(input => {
                     const field = input.dataset.voiceField;
-                    input.addEventListener(field === 'role' ? 'change' : 'input', () => {
+                    input.addEventListener(input.tagName === 'SELECT' ? 'change' : 'input', () => {
                         rules[index][field] = input.value;
                         if (field === 'role') {
                             refresh();

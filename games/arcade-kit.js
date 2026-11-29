@@ -479,6 +479,10 @@
 		});
 		return t.content.textContent || '';
 	}
+	// An emoji anywhere in a piece of text. Built at run time: a browser that does not know the property names keeps the simpler test.
+	var emoji;
+	try { emoji = new RegExp('\\p{Extended_Pictographic}|\\p{Regional_Indicator}|[0-9#*]' + String.fromCharCode(0xFE0F) + '?' + String.fromCharCode(0x20E3), 'u'); }
+	catch (_) { emoji = new RegExp('[' + String.fromCharCode(0x2600) + '-' + String.fromCharCode(0x27BF) + ']|[' + String.fromCharCode(0xD83C) + '-' + String.fromCharCode(0xD83E) + '][' + String.fromCharCode(0xDC00) + '-' + String.fromCharCode(0xDFFF) + ']'); }
 	function handle(m) {
 		if (m && m.content) m = m.content;
 		if (!m || typeof m !== 'object') return;
@@ -506,7 +510,10 @@
 			cmd: (words[0] || '').replace(/^!/, ''), arg: words[1] || '',
 			// donation: a paid message. amount: its value in US dollars when the source gives one, else 0.
 			donation: paid, amount: amount, member: member, mod: m.mod === true,
-			event: typeof m.event === 'string' ? m.event.toLowerCase() : '', type: type
+			// event: the name of a follow, raid or other event; 'event' where the source only marks that it is one.
+			event: typeof m.event === 'string' ? m.event.toLowerCase() : m.event ? 'event' : '', type: type,
+			// emote: the message has an emote picture or an emoji in it. private: a whisper or direct message.
+			emote: (!m.textonly && typeof m.chatmessage === 'string' && /<img\b/i.test(m.chatmessage)) || emoji.test(text), private: !!m.private
 		};
 		listeners.forEach(function (fn) { fn(msg); });
 	}

@@ -517,7 +517,7 @@ class PointsSystem {
                     exportedDate: new Date().toISOString(),
                     userCount: users.length,
                     users: users,
-                    // Not the short-lived notes of what a chat message was answering that never went on to spend anything, nor the arrival log.
+                    // Not the short-lived notes of what a chat message was answering that never went on to spend anything, nor the arrival log an earlier version kept here.
                     economyRecords: (recordsRequest.result || []).filter(record => !(record && typeof record.id === 'string' && (record.id.indexOf('operation:["source",') === 0 && !record.route || record.id.indexOf('operation:["arrived",') === 0)))
                 };
                 resolve(JSON.stringify(exportData, null, 2));

@@ -25,7 +25,7 @@
     });
     function soundUrl(value) {
         value = typeof value === 'string' ? value.trim() : '';
-        if (/^\.\/audio\/[A-Za-z0-9_\-.\/]+$/.test(value) && value.indexOf('..') === -1) return new URL(value, root.location.href).href;
+        if (/^\.\/audio\/[A-Za-z0-9_\-.\/]+$/.test(value) && value.indexOf('..') === -1) return new URL(root.SSNHostedSoundPackURL(value), root.location.href).href;
         return /^https:\/\/[^\s<>"'`]+$/i.test(value) ? value : '';
     }
     function imageUrl(value) {

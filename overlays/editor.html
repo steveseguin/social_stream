@@ -11,7 +11,7 @@
 	<link rel="icon" href="../favicon.ico">
 	<link rel="stylesheet" href="../docs/css/site-shell.css">
 	<script src="../docs/js/site-shell.js"></script>
-	<link rel="stylesheet" href="studio.css?v=18">
+	<link rel="stylesheet" href="studio.css?v=19">
 </head>
 <body class="site-header-offset studio-editor">
 	<a class="studio-skip" href="#form">Skip to settings</a>
@@ -64,17 +64,19 @@
 					<a class="btn" id="open" target="_blank" rel="noopener">Open</a>
 				</div>
 				<div class="hint" id="hint"></div>
+				<a id="photoDownload" hidden download>Download photo</a>
 			</div>
 		</main>
 	</div>
 	<div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-	<script src="core.js?v=25"></script>
+	<script src="core.js?v=26"></script>
 	<script src="templates/countries.js?v=15"></script>
 	<script src="templates/engines.js?v=19"></script>
 	<script src="templates/socials.js?v=19"></script>
 	<script src="templates/time.js?v=18"></script>
 	<script src="templates/scenes.js?v=21"></script>
+	<script src="templates/photos.js?v=1"></script>
 	<script src="templates/maps.js?v=18"></script>
 	<script src="templates/fun.js?v=15"></script>
 	<script src="templates/text.js?v=15"></script>
@@ -561,6 +563,14 @@
 			$("hint").innerHTML = still ? still.hint : "In OBS: <b>Sources → + → Browser</b>, paste the link, and set width <b>" + s[0] + "</b> and height <b>" + s[1] + "</b>. Bookmark this page to edit it later." +
 				// A moment with a name or amount in it can be played by the alert box for real events.
 				(def.fields.some(function (f) { return f.live; }) ? " To play it for real follows, subs and tips with the viewer's name filled in, paste the link into the <b>Media</b> box of an alert under <b>Multi-Stream Alert Box → Event animations &amp; sound effects</b> in Social Stream Ninja." : "");
+			if (def.photoURL) {
+				var downloadPhoto = $("photoDownload");
+				downloadPhoto.hidden = false;
+				downloadPhoto.href = def.photoURL(cfg.scene);
+				if (cfg.scene === "fireside-holiday") {
+					$("hint").appendChild(document.createTextNode(" To twinkle the Christmas lights on a follow, put this link in the Follow alert's Media box in Multi-Stream Alert Box and place the alert source above the photo."));
+				}
+			}
 			if (still) { stillButtons(); }
 			var pageLink = "editor.html?" + query + (sizeTouched ? "&w=" + s[0] + "&h=" + s[1] : ""), frameLink = "view.html?" + query + "&preview";
 			if (still) {

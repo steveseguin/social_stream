@@ -153,10 +153,13 @@
         function sync() {
             var value = options.getValue() || '';
             var selectedSound = sounds.find(function (sound) { return sound.url === value; });
+            if (!selectedSound && !catalogPromise && /^\.\/audio\/(?:catalog|packs)\//.test(value)) {
+                loadCatalog().then(syncAll).catch(function () {});
+            }
             if (selectedSound && !Array.from(select.options).some(function (option) { return option.value === value; })) {
                 var option = document.createElement('option'); option.value = value; option.textContent = selectedSound.text || selectedSound.name; select.appendChild(option);
             }
-            select.value = sounds.some(function (s) {return s.url === value;}) ? value : '';
+            select.value = selectedSound ? value : '';
             placeholder.textContent = value && !select.value ? 'Custom sound selected' : 'Choose a sound…';
             if (!select.value && typeof options.getSelectedLabel === 'function') {
                 placeholder.textContent = options.getSelectedLabel() || placeholder.textContent;
@@ -176,7 +179,7 @@
             var value = String(options.getValue() || '').trim();
             if (!value) { status.textContent = 'Choose a sound or add your own first.'; return; }
             var url;
-            try {url = new URL(value, base).href;} catch (_) {status.textContent = 'Enter a valid sound URL.';return;}
+            try {url = new URL(global.SSNHostedSoundPackURL(value), base).href;} catch (_) {status.textContent = 'Enter a valid sound URL.';return;}
             var audio = new Audio(url);
             var volume = Number(options.getVolume());
             audio.volume = Number.isFinite(volume) ? Math.max(0, Math.min(1, volume)) : 0.35;
@@ -204,7 +207,6 @@
         options.container.appendChild(row);
         sync();
         widgets.push({element: row, sync: sync});
-        if (String(options.getValue() || '').indexOf('./audio/catalog/') === 0) loadCatalog().then(syncAll).catch(function () {});
         if (options.input) {
             var changed = function () { if (active && active.row === row) stop(); sync(); };
             options.input.addEventListener('input', changed);

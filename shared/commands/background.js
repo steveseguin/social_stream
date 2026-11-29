@@ -168,54 +168,75 @@
     // nothing, is a viewer's. The same words sent to that chat some other way (the dock, a relay)
     // stay the host's business: a copy that may be theirs is never called a viewer's.
     // Answers one of the four, or a promise of one.
-    var PRESUME = 4000, WAIT_COPY = 8000;
+    var PRESUME = 4000, WAIT_COPY = 8000, LATE_COPY = 20000, SEND_TIMEOUT = 15000, proofBy = '';
     // "own", "other", "maybe" (one of several named hosts), "notposter" (hosts are named and this is
     // none of them) or "unknown".
     function author(message) {
         try {
             var signed = window.ssnCaptions && typeof window.ssnCaptions.accountSent === 'function' ? window.ssnCaptions.accountSent(message) : 'unknown';
-            if (signed === 'own' || signed === 'other') return signed;
+            // How an "own" answer was reached is kept for the caller: the sign-in, the one named host, or the source's host flag.
+            if (signed === 'own' || signed === 'other') { proofBy = 'account'; return signed; }
             var type = String(message.type || '').toLowerCase();
             if (type === 'youtubeshorts') type = 'youtube';
             var names = typeof getSettingTextValue === 'function' ? getSettingTextValue('hostnamesext') : '';
             var hosts = names && typeof getCachedRoleList === 'function' ? getCachedRoleList(names).filter(function (entry) { return !entry.type || entry.type === type; }) : [];
             var listed = hosts.some(function (entry) { return matchesConfiguredUser(entry, message, type); });
             var flagged = message.host === true;
-            if (listed && hosts.length === 1) return 'own';
-            if (flagged && !hosts.length) return 'own';
+            if (listed && hosts.length === 1) { proofBy = 'name'; return 'own'; }
+            if (flagged && !hosts.length) { proofBy = 'flag'; return 'own'; }
             if (listed || flagged) return 'maybe';
             if (hosts.length) return 'notposter';
         } catch (error) {}
         return 'unknown';
     }
+    function retainTabs(tabs) {
+        if (!flagProof.size) return;
+        var open = new Set(tabs.map(function (tab) { return String(tab.id); }));
+        flagProof.forEach(function (_, id) { if (!open.has(id)) flagProof.delete(id); });
+    }
     function returned(message, tab) {
         if (!message || typeof message !== 'object') return '';
         if (echoOf.has(message)) return echoOf.get(message);
         function answer(kind) { echoOf.set(message, kind); return kind; }
-        var now = Date.now();
-        // A post still waiting for its sender is kept much longer than one that has been dealt with.
-        if (posted.length) posted = posted.filter(function (item) { return now - item.at < (item.settled ? 30000 : 120000); });
         var from = message.tid !== undefined && message.tid !== null ? message.tid : tab && tab.id;
-        if (!posted.length || from === undefined || from === null) return answer('');
-        var text = norm(plain(message)), who = '';
+        if (from === undefined || from === null || !posted.length) return answer('');
+        var raw = plain(message), text = norm(raw), url = tab && chatCommandChatUrl(tab.url), who = '', by = '';
         // Not SSN's command post. A viewer's, unless the host sent the same words there some other way.
         function theirs(raw) {
             return typeof hasOtherSendOfChatCommandText === 'function' && hasOtherSendOfChatCommandText(from, raw) ? '' : 'viewer';
         }
         // 'held' is the text of the post this message was kept waiting for, when it was.
         function look(held) {
-            var mine = posted.filter(function (item) { return String(item.tab) === String(from) && item.text === text; });
+            var matching = posted.filter(function (item) { return String(item.tab) === String(from) && item.text === text && (!url || item.url === url); });
+            if (!matching.length) return held === null ? '' : theirs(held);
+            var mine = matching.filter(function (item) { return !item.late; });
+            if (!who) { who = author(message); by = proofBy; }
+            if (who === 'other' && mine.length) return 'viewer';
+            var open = mine.find(function (item) { return item.began && !item.settled; });
+            var sure = mine.find(function (item) { return item.began && item.ok && !item.proved; });
+            if (who === 'own') {
+                // Match the older send when the copy arrives. A slow answer from the current sender
+                // must not turn that older copy into proof for the new viewer.
+                var older = matching.find(function (item) {
+                    return item.late && Date.now() < item.lateUntil && (!item.candidate || author(item.candidate) !== 'own');
+                });
+                if (older && (open || sure || theirs(raw) === 'viewer')) {
+                    forget(older);
+                    var current = open || sure;
+                    if (current) {
+                        current.ambiguous = true;
+                        current.presumed = true;
+                        current.hint('presumed');
+                        return 'own';
+                    }
+                    if (older.ambiguous) return 'own';
+                }
+            }
             if (!mine.length) return held === null ? '' : theirs(held);
-            who = who || author(message);
-            // The chat's source is sure that another account wrote it.
-            if (who === 'other') return 'viewer';
             // The post is going out and its sender has not answered yet: wait, then look again.
-            var open = mine.filter(function (item) { return item.began && !item.settled; })[0];
             if (open) {
                 return new Promise(function (resolve) {
-                    var timer = setTimeout(function () { resolve(answer('')); }, 15000);
                     open.waiters.push(function () {
-                        clearTimeout(timer);
                         resolve(answer(look(open.raw)));
                     });
                 });
@@ -223,11 +244,15 @@
             if (who === 'own') {
                 // Written by the account SSN posts with: this is the post, also when another message
                 // was taken for it a moment ago.
-                var sure = mine.filter(function (item) { return item.began && item.ok && !item.proved; })[0];
                 if (!sure) return theirs(mine[0].raw);
                 sure.back = true;
                 sure.proved = true;
                 sure.prove('own');
+                // A source that marks the host's own messages has shown that it does, in this chat.
+                if (by === 'flag') {
+                    flagProof.set(String(sure.tab), Date.now());
+                    if (flagProof.size > 200) flagProof.delete(flagProof.keys().next().value);
+                }
                 forget(sure);
                 return 'own';
             }
@@ -243,17 +268,93 @@
             if (who === 'maybe') return 'seen';
             // Nobody can say who wrote it. This one message stands in for the post.
             live.back = true;
+            live.candidate = message;
             return Date.now() - live.beganAt <= PRESUME ? 'own' : 'seen';
         }
         return answer(look(null));
     }
     // The post is accounted for. It is taken out here and out of the host's record of sent messages.
+    function clearReplyRecord(record) {
+        if (record.tracked) {
+            forgetChatCommandPost(record.tab, record.tracked);
+            record.tracked = null;
+        }
+    }
     function forget(record) {
         if (record.gone) return;
         record.gone = true;
         var at = posted.indexOf(record);
         if (at !== -1) posted.splice(at, 1);
-        if (typeof forgetChatCommandPost === 'function') forgetChatCommandPost(record.tab, record.raw);
+        clearReplyRecord(record);
+        advance(record.key);
+    }
+    function expireLate(record) {
+        if (record.gone) return;
+        var remaining = record.lateUntil - Date.now();
+        if (remaining > 0) setTimeout(function () { expireLate(record); }, remaining);
+        else forget(record);
+    }
+    // Whether a message may be SSN's own command post coming back ("seen" above). Other features that
+    // would send a message on somewhere ask this first, so one command never goes out twice.
+    function copy(message, tab) {
+        return returned(message, tab) === 'seen';
+    }
+
+    // ---- one at a time ----------------------------------------------------------------------------
+    // Where a copy coming back is what proves a post, two identical posts in the air at once cannot be
+    // told apart: the chat gives no message number, so a copy would be credited to whichever was sent
+    // first. There, an identical post that points depend on waits until the one before it is proven or
+    // given up, and nothing identical overtakes it. Chats that cannot prove a post are left alone,
+    // since nothing is charged on them, and so are chats whose source answers for each post itself.
+    var lines = new Map(), flagProof = new Map(), LINE_WAIT = 20000, pauseVersion = 0;
+    function provable(tab, platform) {
+        try {
+            // The chat's source has signed in and said which account it posts with. (Asked with a made-up
+            // writer: any answer but "unknown" means an account is on record for that tab.)
+            if (window.ssnCaptions && typeof window.ssnCaptions.accountSent === 'function' && window.ssnCaptions.accountSent({ tid: tab.id, userid: '\u0001', username: '\u0001' }) !== 'unknown') return true;
+            // The source marked a host's message as this chat's own post within the last half hour.
+            var flagAt = flagProof.get(String(tab.id));
+            if (flagAt && Date.now() - flagAt < 1800000) return true;
+            // Or the streamer named exactly one host for this chat site.
+            var names = typeof getSettingTextValue === 'function' ? getSettingTextValue('hostnamesext') : '';
+            var type = String(platform || '').toLowerCase();
+            return !!names && typeof getCachedRoleList === 'function' && getCachedRoleList(names).filter(function (entry) { return !entry.type || entry.type === type; }).length === 1;
+        } catch (error) { return false; }
+    }
+    // A post of these words to that chat whose proof is still open. 'paidOnly' looks only at ones points depend on.
+    function busy(key, paidOnly) {
+        return posted.some(function (item) { return item.key === key && !item.sent && (!item.late || item.ambiguous) && (!paidOnly || item.needProof); });
+    }
+    function advance(key) {
+        var line = lines.get(key);
+        if (!line) return;
+        while (line.length) {
+            if (busy(key, !line[0].needProof)) return;
+            line.shift().start();
+        }
+        lines.delete(key);
+    }
+    // Resolves true when the post may go out, having put its record on the list; false if its turn never came.
+    function turn(tab, platform, record) {
+        function enter() {
+            posted.push(record);
+        }
+        var line = lines.get(record.key);
+        if (!provable(tab, platform) || (!line && !busy(record.key, !record.needProof))) { enter(); return Promise.resolve(true); }
+        return new Promise(function (resolve) {
+            if (!line) { line = []; lines.set(record.key, line); }
+            var entry = { needProof: record.needProof,
+                start: function () { clearTimeout(timer); enter(); resolve(true); },
+                cancel: function () { clearTimeout(timer); resolve(false); } };
+            var timer = setTimeout(function () {
+                var at = line.indexOf(entry);
+                if (at !== -1) line.splice(at, 1);
+                if (!line.length && lines.get(record.key) === line) lines.delete(record.key);
+                resolve(false);
+                advance(record.key);
+            }, LINE_WAIT);
+            line.push(entry);
+        });
     }
 
     // ---- reading chat --------------------------------------------------------
@@ -353,7 +454,7 @@
     }
     function media(g, c, message, id) {
         return { actionType: 'command_play', id: id, expiresAt: Date.now() + 7000,
-            sound: c.sound ? { url: c.sound.url, volume: g.volume / 100 } : null,
+            sound: c.sound ? { url: window.SSNHostedSoundPackURL ? window.SSNHostedSoundPackURL(c.sound.url) : c.sound.url, volume: g.volume / 100 } : null,
             image: c.image ? { url: c.image, seconds: g.showFor } : null,
             overlap: g.overlap === true, name: c.name, by: String(message && message.chatname || '').slice(0, 100) };
     }
@@ -479,20 +580,50 @@
     // when the chat's source says it sent it, or when the posting account's own copy shows up there.
     // Identical words that prove nothing are counted apart, as 'presumed'. When points depend on the
     // post (needProof), the wait for proof runs its full length whatever else turns up meanwhile.
-    async function postOne(tab, text, result, needProof) {
+    async function postOne(tab, text, result, needProof, platform, version) {
         result.tabs++;
-        var record = { tab: tab.id, text: norm(text), raw: text, at: Date.now(), began: false, beganAt: 0, settled: false, ok: false, back: false, presumed: false, proved: false, gone: false, prove: null, hint: null, waiters: [] };
+        var normalized = norm(text), url = chatCommandChatUrl(tab.url);
+        var record = { tab: tab.id, url: url, text: normalized, raw: text, key: String(tab.id) + '\n' + url + '\n' + normalized, needProof: needProof === true,
+            began: false, beganAt: 0, settled: false, ok: false, sent: false, back: false, presumed: false, proved: false, gone: false,
+            late: false, lateUntil: 0, ambiguous: false, candidate: null, tracked: null, prove: null, hint: null, waiters: [] };
         var proved = new Promise(function (resolve) { record.prove = resolve; });
         var hinted = new Promise(function (resolve) { record.hint = resolve; });
-        posted.push(record);
-        if (posted.length > 400) posted.splice(0, posted.length - 400);
-        var outcome = 'failed';
+        // It waits here if an identical post to that chat is still unproven. A turn that never comes posts nothing.
+        if (!(await turn(tab, platform, record))) return;
+        var outcome = 'skipped', timer, timedOut = false;
         try {
             // The sender calls back at the moment the post can first appear in that chat. An identical
             // message seen before then cannot be this post.
-            outcome = await postChatCommandToTab(tab, text, function () { record.began = true; record.beganAt = Date.now(); });
-        } catch (error) { console.warn('Chat command post failed:', error); }
-        record.ok = outcome === 'sent' || outcome === 'typed';
+            if (version === pauseVersion && !state.config.paused) {
+                var deadline = new Promise(function (resolve) {
+                    timer = setTimeout(function () { timedOut = true; resolve('timeout'); }, SEND_TIMEOUT);
+                });
+                var send = postChatCommandToTab(tab, text, function () {
+                    if (timedOut) return;
+                    record.began = true;
+                    record.beganAt = Date.now();
+                    // A repeat already sent inside the late window stays ambiguous until its own sender
+                    // answers. Only the original deadline can admit a repeat, so this never rolls forward.
+                    posted.forEach(function (older) {
+                        if (older.late && older.key === record.key && record.beganAt < older.beganAt + LATE_COPY) {
+                            older.lateUntil = Math.max(older.lateUntil, record.beganAt + SEND_TIMEOUT);
+                        }
+                    });
+                }, async function () {
+                    return !timedOut && await isCurrentChatCommandTarget(tab, platform) && !timedOut && version === pauseVersion && !state.config.paused;
+                }, { deadline: deadline, onTracked: function (entry) {
+                    record.tracked = entry;
+                    if (record.gone || record.late) clearReplyRecord(record);
+                } });
+                outcome = await Promise.race([send, deadline]);
+            }
+        } catch (error) {
+            outcome = 'failed';
+            console.warn('Chat command post failed:', error);
+        } finally {
+            clearTimeout(timer);
+        }
+        record.ok = outcome === 'sent' || outcome === 'typed' || (timedOut && record.began);
         record.settled = true;
         // Messages held until the sender answered are looked at again now.
         record.waiters.splice(0).forEach(function (look) { look(); });
@@ -502,32 +633,46 @@
             forget(record);
             return;
         }
-        // The record stays for as long as a copy normally takes, and no longer. After that the same words in
-        // that chat are not weighed against this post, here or in the host's own record of what it sent.
-        var end = sleep(Math.max(0, WAIT_COPY - (Date.now() - record.beganAt))).then(function () { forget(record); return ''; });
-        // The source's own word is enough, so nothing waits on the copy.
-        if (outcome === 'sent') { result.confirmed++; return; }
+        // After refunding, keep the original send only until its own late-copy deadline. If two sends
+        // shared one possible copy, let a second copy arrive or this deadline pass before posting again.
+        var end = sleep(Math.max(0, WAIT_COPY - (Date.now() - record.beganAt))).then(function () {
+            if (!record.gone) {
+                record.late = true;
+                record.lateUntil = record.beganAt + LATE_COPY;
+                clearReplyRecord(record);
+                advance(record.key);
+                expireLate(record);
+            }
+            return '';
+        });
+        // The source's own word is enough, so nothing waits on the copy, and the next identical post may go.
+        if (outcome === 'sent') { record.sent = true; advance(record.key); result.confirmed++; return; }
         await Promise.race(needProof ? [proved, end] : [proved, hinted, end]);
-        if (record.proved) result.confirmed++;
+        if (timedOut) result.unsure++;
+        else if (record.proved) result.confirmed++;
         else if (record.presumed) result.presumed++;
         else result.unsure++;
     }
     // Only the chats the group names are posted to. No other tab and no other service gets a copy.
-    async function forward(g, c, entry, message, targets, needProof) {
+    async function forward(g, c, entry, message, targets, needProof, version) {
         var text = core.forwardText(g, c, entry.rest), result = { tabs: 0, confirmed: 0, presumed: 0, unsure: 0 };
         if (typeof getChatCommandPostTabs !== 'function' || typeof postChatCommandToTab !== 'function') return result;
         for (var i = 0; i < targets.length; i++) {
+            if (version !== pauseVersion || state.config.paused) break;
             var tabs = [];
             try { tabs = await getChatCommandPostTabs(targets[i], message.tid, entry.tabUrl); } catch (error) { console.warn('Chat command tabs failed:', error); }
             // Shortened here the way the sender would shorten it, so the post that comes back is recognised.
             var out = typeof limitMessageForPlatform === 'function' ? limitMessageForPlatform(text, targets[i]) : text;
             if (settings.limitcharactersstate && typeof limitString === 'function') out = limitString(out, Number(settings.limitcharacters && settings.limitcharacters.numbersetting) || 200);
-            await Promise.all(tabs.map(function (tab) { return postOne(tab, out, result, needProof); }));
+            var platform = targets[i];
+            if (version !== pauseVersion || state.config.paused) break;
+            await Promise.all(tabs.map(function (tab) { return postOne(tab, out, result, needProof, platform, version); }));
         }
         return result;
     }
     async function execute(entry, message) {
         if (!isExtensionOn || !state.ready || state.config.paused || !message.chatname) return;
+        var version = pauseVersion;
         if (entry.menu) { sendMenu(entry, message); return; }
         var g = groupById(entry.group), c = g && g.commands.find(function (item) { return item.id === entry.command; });
         if (!g || !c || !g.on || !c.on) return;
@@ -572,7 +717,7 @@
             }
             var playing = wantsMedia ? deliver(media(g, c, message, runId)) : null;
             // Points for a command that only posts depend on that post, so its proof is waited for.
-            var posting = targets.length ? forward(g, c, entry, message, targets, spent && !wantsMedia) : null;
+            var posting = targets.length ? forward(g, c, entry, message, targets, spent && !wantsMedia, version) : null;
             var shown = playing ? await playing : null, sent = posting ? await posting : null;
             if (wantsMedia) {
                 // The sound or picture is what was asked for; it has to have started.
@@ -783,6 +928,11 @@
                 return { ok: true, removed: changed.length };
             case 'config':
                 state.config = core.config(value.config, state.config);
+                if (value.config && value.config.paused === true) {
+                    pauseVersion++;
+                    lines.forEach(function (line) { line.forEach(function (entry) { entry.cancel(); }); });
+                    lines.clear();
+                }
                 await saveMeta('config', state.config);
                 return { ok: true, config: state.config };
             case 'seen':
@@ -830,6 +980,6 @@
         }
     }
 
-    window.ssnCommands = { claim: claim, run: run, hidden: hidden, returned: returned, receipt: receipt, relay: relay, handle: handle,
+    window.ssnCommands = { claim: claim, run: run, hidden: hidden, returned: returned, copy: copy, retainTabs: retainTabs, receipt: receipt, relay: relay, handle: handle,
         ready: function () { return loading; } };
 })();

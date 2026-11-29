@@ -13,6 +13,7 @@
     <title>Actions Overlay - Social Stream Ninja</title>
     <script src="thirdparty/obs-websocket.min.js"></script>
     <script type="text/javascript" src="tts.js"></script>
+    <script src="shared/utils/hostedAssets.js"></script>
     <script src="shared/alerts/audio-player.js"></script>
     <script src="shared/alerts/local-audio.js"></script>
     <script src="shared/commands/player.js"></script>
@@ -1439,7 +1440,7 @@
             return true;
         }
         async function playFlowAudio(payload, peer, generation) {
-            var audioUrl = payload.sourceType === 'local' ? resolveLocalMediaUrl(payload.localAssetId) : payload.audioUrl;
+            var audioUrl = payload.sourceType === 'local' ? resolveLocalMediaUrl(payload.localAssetId) : window.SSNHostedSoundPackURL(payload.audioUrl);
             if (payload.sourceType === 'local' && !audioUrl && payload.localAudioError) {
                 var errors = {
                     AUDIO_TOO_LARGE: 'Sounds over 16 MB need Upload or the Local Flow Actions URL.',

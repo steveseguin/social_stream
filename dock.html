@@ -18,6 +18,7 @@
 <link rel="stylesheet" href="./shared/utils/chatBadges.css">
 		<script src="./shared/utils/contentImage.js"></script>
 		<script src="./shared/utils/viewerCountOrder.js"></script>
+		<script src="./shared/operator-connection.js"></script>
 
 		<style>
 			:root {
@@ -1508,6 +1509,18 @@
 				min-width: unset;
 			}
 
+			.inlinechat #output.obs-wrap .highlight-chat > .hl-name {
+				margin-top: 0;
+				vertical-align: middle;
+				align-items: center;
+				flex-wrap: wrap;
+			}
+
+			.inlinechat #output.obs-wrap .highlight-chat.larger-emojis > .icon {
+				margin-top: 0;
+				vertical-align: middle;
+			}
+
 			body.vanilla.notcompactmode.inlinechat .highlight-chat > .hl-message:not(.bubble) {
 				display: inline;
 				padding-left: 0;
@@ -1515,6 +1528,50 @@
 
 			body.vanilla.notcompactmode.inlinechat.alignright .highlight-chat {
 				text-align: right;
+			}
+
+			/* OBS scales the dock inside the source. Wrap against the available row width. */
+			#output.obs-wrap .highlight-chat {
+				box-sizing: border-box;
+			}
+
+			#output.obs-wrap .donationAmount {
+				display: inline-block;
+				width: max-content;
+				max-width: 100%;
+				box-sizing: border-box;
+				white-space: normal;
+				overflow-wrap: anywhere;
+			}
+
+			#output.obs-wrap .hl-firstline,
+			#output.obs-wrap .hl-firstline > .hl-name,
+			.twoLines.alignright #output.obs-wrap .hl-message,
+			#output.obs-wrap .hl-righttopline > .hl-name,
+			#output.obs-wrap .hl-rightside .hl-message {
+				flex-wrap: wrap;
+			}
+
+			.inlinechat #output.obs-wrap .highlight-chat > .hl-name,
+			#output.obs-wrap .hl-firstline > .hl-name {
+				min-width: 0;
+				max-width: min(max(220px, 25vw), calc(100% - 10px));
+			}
+
+			#output.obs-wrap .hl-rightside {
+				max-width: calc(100% - 5px);
+			}
+			.alignright #output.obs-wrap .hl-righttopline {
+				display: flex;
+				width: auto;
+				justify-content: flex-end;
+			}
+			.alignright #output.obs-wrap .hl-righttopline > .hl-name {
+				min-width: 0;
+				justify-content: right;
+			}
+			#output.obs-wrap .hl-leftside .avatar-badge {
+				right: 0;
 			}
 
 			@media only screen and (max-width: 360px) {
@@ -2905,9 +2962,31 @@
 			z-index: 11;
 		}
 
-		.context-menu__item--has-submenu:hover > .context-menu__submenu {
+		.context-menu__item--has-submenu:hover > .context-menu__submenu,
+		#context-menu:not(.context-menu--stacked) li[data-action="UserActions"]:focus-within > .context-menu__submenu {
 			display: block;
 		}
+		#chatGroupDialog {
+			box-sizing: border-box;
+			width: 22rem;
+			max-width: calc(100% - 1rem);
+			max-height: 85vh;
+			overflow: auto;
+			border: 1px solid #888;
+			border-radius: 6px;
+			background: #2f3136;
+			color: #fff;
+			font: 1rem sans-serif;
+			-webkit-app-region: no-drag;
+		}
+		#chatGroupDialog::backdrop { background: rgba(0, 0, 0, .45); }
+		body.lightmode #chatGroupDialog { background: #f5f5f5; color: #0a0a0a; }
+		#chatGroupDialog h2 { font-size: 1.1em; margin: 0 0 .75em; overflow-wrap: anywhere; }
+		#chatGroupDialog fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+		#chatGroupDialog label { display: block; margin-bottom: .5em; overflow-wrap: anywhere; }
+		#chatGroupDialog form { display: flex; gap: .4em; margin: .75em 0; }
+		#chatGroupDialog input[type=text] { flex: 1; min-width: 0; }
+		#chatGroupStatus:not(:empty) { margin: .5em 0; }
 
 		.context-menu__item--has-submenu {
 			position: relative;
@@ -3089,6 +3168,9 @@
 								<span>VIP User</span>
 							</a>
 						</li>
+						<li class="context-menu__item" data-action="ChatGroups">
+							<a href="#" class="context-menu__link" data-action="ChatGroups"><span aria-hidden="true">&#128101;</span> <span>Chat groups</span></a>
+						</li>
 						<li class="context-menu__item" data-action="MarkHost">
 							<a href="#" class="context-menu__link" data-action="MarkHost">
 								&#127897;&#65039;
@@ -3200,6 +3282,20 @@
 			</div>
 		</div>
 
+		<dialog id="chatGroupDialog" aria-labelledby="chatGroupTitle">
+			<h2 id="chatGroupTitle">Chat groups</h2>
+			<fieldset id="chatGroupFields" aria-labelledby="chatGroupTitle" disabled>
+				<div id="chatGroupChoices"></div>
+				<form id="chatGroupAdd">
+					<input id="chatGroupName" type="text" aria-label="New group name" placeholder="New group name" maxlength="80" required>
+					<button type="submit">Add</button>
+				</form>
+			</fieldset>
+			<div id="chatGroupStatus" role="status"></div>
+			<button type="button" id="chatGroupRefresh" hidden>Refresh</button>
+			<button type="button" id="chatGroupClose">Done</button>
+		</dialog>
+		<script src="./dock-chat-groups.js"></script>
 		<div id="obsControlModal" class="hidden">
 		  <div class="modal-content">
 			<h2>OBS Remote Control</h2>
@@ -6153,6 +6249,9 @@
 							scale = scale * 2.0;
 
 							document.body.classList.add("OBS");
+							if (!compactmode && !horizontal && (inlinechat || twoLines || largeavatar)) {
+								mainOutputWindow.classList.add("obs-wrap");
+							}
 							document.documentElement.style.setProperty("--scale-output", scale);
 							isOBSBrowserSource = true;
 
@@ -9677,6 +9776,13 @@
 						// raw data
 						if ("overlayNinja" in e.data.dataReceived) {
 							var remotePayload = e.data.dataReceived.overlayNinja;
+							if (remotePayload && remotePayload.type === "commandResult" && remotePayload.action === "chatGroups") {
+								if (iframe.connectedPeers[e.data.UUID] === "SocialStream") dockChatGroups.receive(remotePayload, e.data.UUID);
+								return;
+							}
+							if (roomID.indexOf(",") !== -1 && remotePayload && typeof remotePayload === "object") {
+								dockChatGroups.rememberRoom(remotePayload, room);
+							}
 							if (!isDuplicateTransportDelivery(remotePayload, "p2p")) {
 								var remoteExecution = executeRemoteControlDockRequest(remotePayload);
 								if (!remoteExecution.skip && isVersionedRemoteControlRequest(remotePayload) && remotePayload.get) {
@@ -14105,7 +14211,7 @@
 					}
 
 					function menuClickListener(e) {
-						var clickeElIsLink = clickInsideElement(e, "action");
+						var clickeElIsLink = e.target.closest('a[data-action="ChatGroups"]') || clickInsideElement(e, "action");
 						if (clickeElIsLink) {
 							e.preventDefault();
 							e.stopPropagation();
@@ -14120,6 +14226,9 @@
 					}
 
 					function toggleMenuOn() {
+						menu.querySelector('li[data-action="ChatGroups"]').classList.toggle("hidden",
+							blockMessageSelecting || blockMessageSelecting3 || !taskItemInContext.dataset.sourceType ||
+							!(taskItemInContext.dataset.chatname || taskItemInContext.dataset.username || taskItemInContext.dataset.userid));
 						menu.classList.remove("context-menu--stacked");
 						menu.querySelectorAll(".context-menu__item--has-submenu").forEach(function (item) {
 							item.classList.remove("context-menu__item--expanded");
@@ -14267,6 +14376,8 @@
 							replyToUser(taskItemInContext);
 						} else if (action === "VIP") {
 							toggleVIPUser(taskItemInContext);
+						} else if (action === "ChatGroups") {
+							dockChatGroups.open(taskItemInContext);
 						} else if (action === "Copy") {
 							copyTextToClipboard(taskItemInContext);
 						} else if (action === "Pin") {

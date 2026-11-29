@@ -16576,6 +16576,101 @@ details.wrapper[open] > .collapsible-text {
                                     </select>
                                     <label for="spotlight-jumbo" data-translate="spotlight-emotes">Emote-only messages</label>
                                 </div>
+                                <div class="popup-toggle-row" title="Show likes for each platform that reports a total.">
+                                    <label class="switch"><input type="checkbox" id="spotlight-platformlikes" data-param30="platformlikes" aria-labelledby="spotlight-platformlikes-label"><span class="slider round"></span></label>
+                                    <label id="spotlight-platformlikes-label" for="spotlight-platformlikes" data-translate="spotlight-platform-likes">Per-platform likes</label>
+                                </div>
+                                <div class="popup-toggle-row" title="Hide the brief change beside an updated count.">
+                                    <label class="switch"><input type="checkbox" id="spotlight-nodeltas" data-param30="nodeltas" aria-labelledby="spotlight-nodeltas-label"><span class="slider round"></span></label>
+                                    <label id="spotlight-nodeltas-label" for="spotlight-nodeltas" data-translate="spotlight-no-deltas">Hide count changes</label>
+                                </div>
+                                <details class="popup-subsection"><summary data-translate="popup-poll-appearance">Appearance</summary>
+                                    <div class="textInputContainer">
+                                        <select class="textInput" id="spotlight-spotlightlang" data-optionparam30="spotlightlang">
+                                            <option value="" data-translate="commerce-default">Default</option>
+                                            <option value="ar">العربية</option>
+                                            <option value="cs">Čeština</option>
+                                            <option value="de">Deutsch</option>
+                                            <option value="en">English</option>
+                                            <option value="es">Español</option>
+                                            <option value="et">Eesti</option>
+                                            <option value="fr">Français</option>
+                                            <option value="ko">한국어</option>
+                                            <option value="pt-BR">Português (Brasil)</option>
+                                            <option value="ru">Русский</option>
+                                            <option value="th">ไทย</option>
+                                            <option value="tr">Türkçe</option>
+                                            <option value="uk">Українська</option>
+                                            <option value="zh-CN">简体中文</option>
+                                            <option value="zh-TW">繁體中文</option>
+                                        </select>
+                                        <label for="spotlight-spotlightlang" data-translate="captions-language">Language</label>
+                                    </div>
+                                    <div class="textInputContainer">
+                                        <select class="textInput" id="spotlight-currency" data-optionparam30="currency">
+                                            <option value="">USD</option>
+                                            <option value="EUR">EUR</option>
+                                            <option value="RUB">RUB</option>
+                                            <option value="GBP">GBP</option>
+                                            <option value="CAD">CAD</option>
+                                            <option value="AUD">AUD</option>
+                                            <option value="BRL">BRL</option>
+                                            <option value="CHF">CHF</option>
+                                            <option value="CNY">CNY</option>
+                                            <option value="CZK">CZK</option>
+                                            <option value="DKK">DKK</option>
+                                            <option value="HKD">HKD</option>
+                                            <option value="HUF">HUF</option>
+                                            <option value="IDR">IDR</option>
+                                            <option value="INR">INR</option>
+                                            <option value="JPY">JPY</option>
+                                            <option value="KRW">KRW</option>
+                                            <option value="MXN">MXN</option>
+                                            <option value="MYR">MYR</option>
+                                            <option value="NOK">NOK</option>
+                                            <option value="NZD">NZD</option>
+                                            <option value="PHP">PHP</option>
+                                            <option value="PLN">PLN</option>
+                                            <option value="RON">RON</option>
+                                            <option value="SEK">SEK</option>
+                                            <option value="SGD">SGD</option>
+                                            <option value="THB">THB</option>
+                                            <option value="TRY">TRY</option>
+                                            <option value="TWD">TWD</option>
+                                            <option value="ZAR">ZAR</option>
+                                        </select>
+                                        <label for="spotlight-currency" data-translate="commerce-currency">Currency</label>
+                                    </div>
+                                    <div class="textInputContainer">
+                                        <select class="textInput" id="spotlight-anchor" data-optionparam30="anchor">
+                                            <option value="" data-translate="spotlight-bl">Bottom left</option>
+                                            <option value="bottom-right" data-translate="commerce-br">Bottom right</option>
+                                            <option value="top-left" data-translate="commerce-tl">Top left</option>
+                                            <option value="top-right" data-translate="spotlight-tr">Top right</option>
+                                        </select>
+                                        <label for="spotlight-anchor" data-translate="spotlight-anchor">Chat position</label>
+                                    </div>
+                                    <div class="textInputContainer">
+                                        <input class="textInput" id="spotlight-fontfamily" data-textparam30="fontfamily" type="text" placeholder="Segoe UI" title="Use a font installed on your OBS computer, or load a web font with custom CSS.">
+                                        <label for="spotlight-fontfamily" data-translate="font-family">Font family</label>
+                                    </div>
+                                    <div class="textInputContainer">
+                                        <input class="textInput" id="spotlight-scale" data-textparam30="scale" type="number" min="0.1" max="5" step="0.1" placeholder="1">
+                                        <label for="spotlight-scale" data-translate="popup-url-scale">Scale</label>
+                                    </div>
+                                    <div class="textInputContainer">
+                                        <input class="textInput" id="spotlight-chroma" data-textparam30="chroma" type="text" placeholder="00ff00">
+                                        <label for="spotlight-chroma" data-translate="common-chroma">Chroma key background (hex)</label>
+                                    </div>
+                                    <div class="textInputContainer">
+                                        <textarea class="textInput" id="spotlight-css" rows="3" data-textparam30="cssb64"></textarea>
+                                        <label for="spotlight-css" data-translate="popup-custom-css">Custom CSS</label>
+                                    </div>
+                                    <div class="popup-toggle-row" title="Show profile pictures when available.">
+                                        <label class="switch"><input type="checkbox" id="spotlight-avatar" data-param30="avatar" aria-labelledby="spotlight-avatar-label"><span class="slider round"></span></label>
+                                        <label id="spotlight-avatar-label" for="spotlight-avatar" data-translate="popup-url-show-avatars">Show avatars</label>
+                                    </div>
+                                </details>
                                 <details class="popup-subsection"><summary data-translate="popup-tab-chat">Chat</summary>
                                     <div class="textInputContainer">
                                         <input class="textInput" id="spotlight-font" type="number" data-textparam30="font" min="8" max="100" placeholder="20">
@@ -16619,17 +16714,38 @@ details.wrapper[open] > .collapsible-text {
                                     </div>
                                 </details>
                                 <details class="popup-subsection"><summary data-translate="spotlight-cards">Highlight cards</summary>
-                                    <div class="popup-toggle-row" title="The list tracks tips received by this browser source. Refresh keeps the list. Reset Leaderboard clears it.">
+                                    <div class="textInputContainer">
+                                        <select class="textInput" id="spotlight-rankperiod" data-optionparam30="rankperiod">
+                                            <option value="" data-translate="spotlight-this-stream">This stream</option>
+                                            <option value="all" data-translate="spotlight-all-time">All time</option>
+                                        </select>
+                                        <label for="spotlight-rankperiod" data-translate="popup-url-ranking-period">Ranking period</label>
+                                    </div>
+                                    <button type="button" id="spotlight-reset-ranking" class="popup-action-button" data-translate="spotlight-reset-ranking" title="Clear this period in open Spotlight Chat overlays.">Reset ranking</button>
+                                    <span id="spotlight-reset-status" role="status"></span>
+                                    <div class="popup-toggle-row" title="Show when someone enters or climbs a full Top 10.">
                                         <label class="switch"><input type="checkbox" id="spotlight-notopdonors" data-param30="notopdonors" aria-labelledby="spotlight-notopdonors-label"><span class="slider round"></span></label>
                                         <label id="spotlight-notopdonors-label" for="spotlight-notopdonors" data-translate="spotlight-rankings">Hide donor rankings</label>
+                                    </div>
+                                    <div class="textInputContainer">
+                                        <input class="textInput" id="spotlight-giftburst" data-textparam30="giftburst" type="number" min="0" max="1000" placeholder="5" title="Gift subs from one viewer within 10 seconds. Use 0 to turn this off.">
+                                        <label for="spotlight-giftburst" data-translate="spotlight-gift-burst">Gift subs per highlight</label>
+                                    </div>
+                                    <div class="textInputContainer">
+                                        <input class="textInput" id="spotlight-viewermilestone" data-textparam30="viewermilestone" type="number" min="0" max="1000000" placeholder="0" title="For example, 100 highlights each new multiple of 100 viewers. Use 0 to turn this off.">
+                                        <label for="spotlight-viewermilestone" data-translate="spotlight-milestone">Viewer milestone interval</label>
+                                    </div>
+                                    <div class="popup-toggle-row" title="Show a card when a Twitch Hype Train starts or reaches a new level.">
+                                        <label class="switch"><input type="checkbox" id="spotlight-hypehighlights" data-param30="hypehighlights" aria-labelledby="spotlight-hypehighlights-label"><span class="slider round"></span></label>
+                                        <label id="spotlight-hypehighlights-label" for="spotlight-hypehighlights" data-translate="events-hype-train">Hype Train</label>
                                     </div>
                                     <div class="popup-toggle-row" title="Keep chat visible when another streamer raids.">
                                         <label class="switch"><input type="checkbox" id="spotlight-noraidcards" data-param30="noraidcards" aria-labelledby="spotlight-noraidcards-label"><span class="slider round"></span></label>
                                         <label id="spotlight-noraidcards-label" for="spotlight-noraidcards" data-translate="spotlight-raid-cards">Hide raid cards</label>
                                     </div>
                                     <div class="textInputContainer">
-                                        <input class="textInput" id="spotlight-bigtip" type="number" data-textparam30="bigtip" min="0" max="1000000" step="0.01" placeholder="0 (off)">
-                                        <label for="spotlight-bigtip" data-translate="spotlight-threshold">Big tip threshold (USD)</label>
+                                        <input class="textInput" id="spotlight-bigtip" type="number" data-textparam30="bigtip" min="0" max="1000000" step="0.01" placeholder="Automatic" title="Leave blank for the equivalent of US$10. Enter an amount in the selected currency, or 0 to turn off big-tip cards.">
+                                        <label for="spotlight-bigtip" data-translate="spotlight-threshold">Big tip threshold</label>
                                     </div>
                                     <div class="textInputContainer">
                                         <input class="textInput" id="spotlight-cardseconds" type="number" data-textparam30="cardseconds" min="1" max="30" placeholder="4">
@@ -16639,17 +16755,64 @@ details.wrapper[open] > .collapsible-text {
                                 <details class="popup-subsection"><summary data-translate="text-to-speech">Text-to-speech</summary>
                                     <div class="textInputContainer">
                                         <select class="textInput" id="spotlight-spotlightspeech" data-optionparam30="spotlightspeech">
-                                            <option value="" data-translate="popup-stream-off">Off</option>
+                                            <option value="off" data-translate="popup-stream-off">Off</option>
                                             <option value="tips" data-translate="spotlight-tips">Tips only</option>
                                             <option value="chat" data-translate="spotlight-chat-tips">Chat and tips</option>
                                         </select>
                                         <label for="spotlight-spotlightspeech" data-translate="spotlight-speech">Read aloud</label>
                                     </div>
                                     <div class="textInputContainer">
-                                        <select class="textInput" id="spotlight-voice" data-optionparam30="lang" data-del30="lang,voice">
-                                            <option value="" data-translate="spotlight-default">System default</option>
+                                        <select class="textInput" id="spotlight-ttsprovider" data-optionparam30="ttsprovider">
+                                            <option value="system" data-translate="spotlight-default">System default</option>
+                                            <option value="espeak">eSpeak</option>
+                                            <option value="piper">Piper</option>
                                         </select>
-                                        <label for="spotlight-voice" data-translate="spotlight-voice">System voice</label>
+                                        <label for="spotlight-ttsprovider" data-translate="commerce-provider">Provider</label>
+                                    </div>
+                                    <div id="systemTTS30">
+                                        <div class="textInputContainer">
+                                            <select class="textInput" id="spotlight-voice" data-optionparam30="lang" data-del30="lang,voice">
+                                                <option value="" data-translate="spotlight-default">System default</option>
+                                            </select>
+                                            <label for="spotlight-voice" data-translate="spotlight-voice">System voice</label>
+                                        </div>
+                                        <div class="textInputContainer">
+                                            <input class="textInput" id="spotlight-rate" data-textparam30="rate" type="number" min="0.1" max="10" step="0.1" placeholder="1">
+                                            <label for="spotlight-rate" data-translate="spotlight-rate">Speech rate</label>
+                                        </div>
+                                        <div class="textInputContainer">
+                                            <input class="textInput" id="spotlight-pitch" data-textparam30="pitch" type="number" min="0" max="2" step="0.1" placeholder="1">
+                                            <label for="spotlight-pitch" data-translate="spotlight-pitch">Pitch</label>
+                                        </div>
+                                    </div>
+                                    <div id="espeakTTS30" hidden>
+                                        <div class="textInputContainer">
+                                            <select class="textInput" id="spotlight-espeakvoice" data-optionparam30="espeakvoice">
+                                                <option value="en">English</option>
+                                                <option value="ru">Русский</option>
+                                            </select>
+                                            <label for="spotlight-espeakvoice" data-translate="spotlight-provider-voice">Voice</label>
+                                        </div>
+                                        <div class="textInputContainer">
+                                            <input class="textInput" id="spotlight-espeakspeed" data-textparam30="espeakspeed" type="number" min="80" max="450" step="5" placeholder="140">
+                                            <label for="spotlight-espeakspeed" data-translate="spotlight-rate">Speech rate</label>
+                                        </div>
+                                        <div class="textInputContainer">
+                                            <input class="textInput" id="spotlight-espeakpitch" data-textparam30="espeakpitch" type="number" min="0" max="99" placeholder="50">
+                                            <label for="spotlight-espeakpitch" data-translate="spotlight-pitch">Pitch</label>
+                                        </div>
+                                    </div>
+                                    <div id="piperTTS30" hidden>
+                                        <div class="textInputContainer">
+                                            <select class="textInput" id="spotlight-pipervoice" data-optionparam30="pipervoice">
+                                                <option value="en_US-hfc_female-medium">English US (HFC)</option>
+                                            </select>
+                                            <label for="spotlight-pipervoice" data-translate="spotlight-provider-voice">Voice</label>
+                                        </div>
+                                        <div class="textInputContainer">
+                                            <input class="textInput" id="spotlight-piperspeed" data-textparam30="piperspeed" type="number" min="0.1" max="4" step="0.1" placeholder="1" title="Lower values speak faster.">
+                                            <label for="spotlight-piperspeed" data-translate="spotlight-pace">Speech pace</label>
+                                        </div>
                                     </div>
                                     <div class="textInputContainer">
                                         <input class="textInput" id="spotlight-volume" type="number" data-textparam30="volume" min="0" max="1" step="0.05" placeholder="1">
@@ -16660,6 +16823,7 @@ details.wrapper[open] > .collapsible-text {
                                         <label for="spotlight-ttsquick" data-translate="spotlight-length">Character limit</label>
                                     </div>
                                 </details>
+                                <a class="popup-guide-link" href="https://socialstream.ninja/docs/overlay-template-quick-start.html#spotlight-chat" target="_blank" rel="noopener" data-translate="ninja-setup-guide">Setup guide</a>
                             </div>
 <div class="overlay-config-section" id="compact-overlay-config" style="display: none;">
 								<h3>💬 <span data-translate="compact-overlay-options">Compact Chat Options</span></h3>
@@ -17204,6 +17368,7 @@ details.wrapper[open] > .collapsible-text {
 						<option value="games/musicalchairs.html">🎶 Musical Chairs - Grab a seat when the music stops</option>
 						<option value="games/redlightgreenlight.html">🚦 Red Light, Green Light - Step on green, freeze on red</option>
 						<option value="games/lastballoon.html">🔠 Last Balloon - Guess the word before the balloons pop</option>
+						<option value="games/grandprix.html">🏎️ Chat Grand Prix - Chat drives a circuit race</option>
 						<option value="games/marblerace.html">🔮 Marble Race - Chat marbles race a random course</option>
 						<option value="games/streamboss.html">👹 Stream Boss - Chat fights a boss; tips hit hard</option>
 						<option value="games/trivia.html">💡 Trivia - Quiz show with question packs</option>
@@ -17513,6 +17678,28 @@ details.wrapper[open] > .collapsible-text {
 											🟢 Transparent background (for overlays)
 										</span>
 									</div>
+								</div>
+
+								<div class="game-config-section" id="grandprix-config" style="display: none;">
+									<h3>🏎️ Chat Grand Prix</h3>
+									<div class="textInputContainer">
+										<label for="grandprix-metric">Earn a race point for</label>
+										<select id="grandprix-metric" class="textInput" data-optionparam20="racemetric">
+											<option value="">Each chat message</option>
+											<option value="emotes">Each message with an emote</option>
+											<option value="boost">Each !boost command</option>
+											<option value="donations">Each donation</option>
+										</select>
+									</div>
+									<div class="textInputContainer">
+										<label for="grandprix-goal">Points to win</label>
+										<input id="grandprix-goal" type="number" class="textInput" data-optionparam20="racegoal" min="2" max="1000" step="1" placeholder="25">
+									</div>
+									<div class="textInputContainer">
+										<label for="grandprix-cooldown">Seconds between points</label>
+										<input id="grandprix-cooldown" type="number" class="textInput" data-optionparam20="racecooldown" min="0" max="600" step="0.5" placeholder="2">
+									</div>
+									<p class="popup-guide-link"><a id="grandprix-preview" href="games/grandprix.html?demo" target="_blank" rel="noopener">Preview race</a></p>
 								</div>
 
 								<!-- Chicken Royale Options -->
@@ -18631,6 +18818,8 @@ details.wrapper[open] > .collapsible-text {
 
 					<a href="https://socialstream.ninja/overlays/#cat=worlds" target="_blank">🌆 <span data-translate="popup-animated-worlds">Animated backgrounds and little worlds</span></a>
 
+					<a href="https://socialstream.ninja/overlays/#cat=photos" target="_blank">&#128247; Photo backgrounds &amp; frames</a>
+
 					<a href="https://socialstream.ninja/overlays/#cat=rewards" target="_blank">🎁 <span data-translate="popup-stream-celebrations">Follow, sub and tip celebrations</span></a>
 
 					<a href="https://socialstream.ninja/overlays/#cat=time" target="_blank">⏰ Clocks &amp; timers</a>
@@ -18674,6 +18863,7 @@ details.wrapper[open] > .collapsible-text {
 		<script type="text/javascript" src="./shared/ai/kokoroAssetCatalog.js"></script>
 		<!-- Kitten TTS will be loaded dynamically as ES module when needed -->
         <link rel="stylesheet" href="shared/alerts/sound-library.css">
+        <script src="shared/utils/hostedAssets.js"></script>
         <script src="shared/alerts/sound-library.js"></script>
         <link rel="stylesheet" href="popup-ui.css">
         <script src="shared/captions/languages.js"></script>

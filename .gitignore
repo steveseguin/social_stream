@@ -61,6 +61,7 @@ tests/*
 !tests/worldswave-source.test.js
 !tests/background-overlay-compat-matrix.test.cjs
 !tests/leaderboard-supporters.test.cjs
+!tests/spotlight-ranking.test.cjs
 !tests/leaderboard-name-security.test.cjs
 !tests/credits-background-mode.test.cjs
 !tests/tipjar-count-goals.test.cjs
