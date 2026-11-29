@@ -45,8 +45,8 @@ The page talks to the host over the session's own connection (peer-to-peer, or t
 ## First Use And Bulk Edits
 
 - The page was called **Chat Commands** until 2026-11-29. The file and link are unchanged (`commands.html`).
-- With no groups yet, the page opens on **Starter triggers**: `!airhorn` (a sound) and `!celebrate` (applause and a confetti GIF). **Preview** plays in the browser and saves nothing. **Enable** saves the command into a group named **Sounds**. The three steps are: enable one, add Flow Actions to OBS, **Test on stream**.
-- **Forward to bot** takes one command and the chat the bot reads. It creates **Bot commands** with **Gets sent to** already set, then opens **Paste a list** for the rest.
+- Connect to SSN to use **Add a command**. Choose a sound or GIF, a chat reply, or bot forwarding. **Preview** plays locally. **Enable** saves a preset, and **Edit** opens its row. **Browse sound library** can add several sounds at once.
+- **My commands** opens the list without creating a group. **Add a command** returns to the same three choices. After adding a reply or a forwarding command, enter the next one in the same form. Use **Paste a list** in the forwarding group to add several at once.
 - **Waiting for SSN** means the page has a connection but has not received a recent host reply. Open SSN and switch it on. The page checks again automatically.
 - **Find a command** searches names, extra names and labels in every group, 40 results to a page. Ticks are kept from page to page. **Select all N matching** takes every page; unticking a row leaves that one out. The selection can be switched on, switched off, moved to a group, or deleted.
 - Changing one row from the results (its switch, its name, deleting it) keeps the other ticks. If the list was changed anywhere else in between (a second open page, **New in chat**), the bulk action is refused with "Commands changed. Search again and review your selection." and nothing is changed.

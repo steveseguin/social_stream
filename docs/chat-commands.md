@@ -6,25 +6,27 @@ Let viewers trigger sounds and GIFs, get chat replies, or send commands to your 
 
 Open [Social Stream Ninja](https://socialstream.ninja/docs/download.html), switch it on, and open your chats. In full mode, open **Interactive > Viewer Triggers** or **Bots & AI > Viewer Triggers**.
 
+If you opened Viewer Triggers directly, paste your session ID or an SSN link and click **Connect**. The command choices appear when SSN answers.
+
 ![Viewer Triggers in the SSN menu. Click the session link to open your triggers.](images/chat-commands/section.png)
 
-1. **Pick a trigger.** Preview `!airhorn` for an arena horn or `!celebrate` for confetti and applause. Click **Enable** to save it.
+1. **Pick a trigger.** Preview `!airhorn` for an arena horn or `!celebrate` for confetti and applause. Click **Enable** to save it. For a saved trigger, **Edit** opens its settings and on/off switch.
 2. **Add Flow Actions to OBS.** Copy the OBS browser source link and paste it into a **Browser** source in your scene. If you already use Flow Actions, use that source.
 3. **Test on stream.** Show the source and click **Test on stream**. The test plays on the overlay and costs no points.
 
 ![Sound or GIF setup with starter previews, the OBS link and Test on stream.](images/chat-commands/page.png)
 
-Click **View my commands** to see your list. Use **Starter triggers** to return to setup.
+Click **Browse sound library** to preview more sounds and add several at once. Open **My commands** to edit a sound, add a GIF link, or change the command name. **Add a command** brings you back to the three choices.
 
 ## Reply in the viewer's chat
 
-Choose **Chat reply**, enter `!discord` and your Discord invite link, then click **Enable reply**. When a viewer starts a message with `!discord`, SSN posts the link back to that chat. Use a source signed in to post there. If you restrict bot replies by account role, the source account must have an allowed role. A reply works without an OBS source.
+Choose **Chat reply**, enter `!discord` and your Discord invite link, then click **Add reply**. The form clears so you can enter the next command. When a viewer starts a message with `!discord`, SSN posts the link back to that chat. Use a source signed in to post there. If you restrict bot replies by account role, the source account must have an allowed role. A reply works without an OBS source.
 
 To add or edit a reply on an existing command, open its row and edit **Chat reply**. When that command or an alias starts a message, the Auto-responder skips rules matching that word. Leave **Chat reply** empty to let the Auto-responder answer alongside a sound or GIF.
 
 ## Forward commands to your bot
 
-Choose **Forward to bot**, enter a command your bot knows and choose the chat where it listens. Click **Enable forwarding**. SSN creates **Bot commands** and opens **Paste a list** so you can add the rest. Forwarding alone does not need an OBS source.
+Choose **Forward to bot**, enter a command your bot knows and choose the chat where it listens. Click **Add forwarding command**. Enter another command for that chat, or open **My commands** and use **Paste a list** in the forwarding group. Forwarding alone does not need an OBS source.
 
 ## Manage groups
 
@@ -48,7 +50,7 @@ Leave **Gets sent to** at **Nowhere** and add sounds in the next step.
 Open the group and use one of these:
 
 - **Paste a list.** Paste your commands, one per line, or paste anything that has them in it. The page shows which are new before it adds them.
-- **Add from sound library.** Tick single sounds or a whole pack. Each sound becomes a command named after it: *Arena horn* becomes `!arenahorn`.
+- **Browse sound library.** Tick single sounds or a whole pack. Each sound becomes a command named after it: *Arena horn* becomes `!arenahorn`.
 - **Add one.** Type a single command.
 
 ![Pasting a list of commands. The page shows 200 new commands before adding them.](images/chat-commands/paste.png)

@@ -11,6 +11,7 @@
     var view = { state: null, open: {}, settings: {}, panel: {}, rows: {}, picked: {}, editing: {}, status: {}, seen: [], seenPicked: {}, seq: 0, activity: [], found: null };
     var catalog = null, preview = null, library = null, findTimer = null;
     var showSetup = null, testStarter = '', savingStarter = false, testingStarter = false, starting = 0, startTimer = null;
+    var hostReady = false, legacyMedia = {}, libraryTest = null;
     var searchPage = 0, searchTotal = 0, searchRevision = '', searchQuery = '', searchRequest = 0;
     var searchAll = false, searchIds = new Set(), searchBusy = false;
     var pageSize = 40;
@@ -32,6 +33,10 @@
         load: 'The sound or picture could not load. Check its link.', stopped: 'It was stopped before it played.',
         late: 'It reached the overlay too late. If the overlay runs on another computer, check that both clocks are set right.' };
     function $(id) { return document.getElementById(id); }
+    function t(key, fallback, values) {
+        if (window.SSNPageI18n) return window.SSNPageI18n.t(key, fallback, values);
+        return values ? fallback.replace(/\{(\w+)\}/g, function (match, name) { return name in values ? values[name] : match; }) : fallback;
+    }
     function el(tag, props, kids) {
         var node = document.createElement(tag);
         Object.keys(props || {}).forEach(function (key) {
@@ -48,8 +53,9 @@
     function chatName(slug) { return CHAT_NAMES[slug] || slug.charAt(0).toUpperCase() + slug.slice(1); }
     function chatList(list) { return list.map(chatName).join(', '); }
     function plural(count, word) { return count + ' ' + word + (count === 1 ? '' : 's'); }
-    function say(text) {
+    function say(text, success) {
         $('message').textContent = text || '';
+        $('message').classList.toggle('success', !!success);
         $('message').hidden = !text;
     }
     function failed(error) { say(error && error.message || 'That did not work.'); }
@@ -89,9 +95,15 @@
         if (done) done(data.callback.result);
     }
     function showHostStatus(answered) {
-        $('mode').textContent = answered ? 'Connected' : connected ? 'Waiting for SSN' : 'Not connected';
+        $('mode').textContent = answered ? t('captions-connected', 'Connected') : connected ? t('vt-waiting', 'Waiting for SSN') : t('captions-offline', 'Not connected');
         $('mode').className = answered ? '' : 'off';
-        $('waiting').hidden = answered;
+        $('connect').hidden = answered || packaged;
+        $('waiting').hidden = answered || (!session && !packaged);
+        $('waitingCopy').hidden = !session || !/^https?:$/.test(location.protocol);
+        if (hostReady !== answered) {
+            hostReady = answered;
+            renderStarters();
+        }
     }
     function setConnected(value) {
         connected = !!value;
@@ -123,6 +135,20 @@
         say('');
         render();
         if (view.state.seen) loadSeen();
+        if (showSetup && !view.state.starters) readLegacyMedia(view.state);
+    }
+    async function readLegacyMedia(state) {
+        if (!state.groups.length) { legacyMedia = {}; return; }
+        var listed = {};
+        try {
+            for (var i = 0; i < core.starters.length; i++) {
+                var name = core.starters[i].name;
+                var result = await call('find', { q: name });
+                var hit = result.found.find(function (item) { return item.command.name === name || item.command.also.indexOf(name) !== -1; });
+                if (hit) listed[name] = { group: hit.group, id: hit.command.id, media: !!(hit.command.sound || hit.command.image) };
+            }
+            if (view.state === state) { legacyMedia = listed; renderStarters(); }
+        } catch (error) { /* The host still checks for duplicate names when adding a row. */ }
     }
     function refresh() { return call('state').then(show); }
     function poll(attempt) {
@@ -155,27 +181,28 @@
 
     function renderStarters() {
         var state = view.state, hasGroups = !!(state && state.groups.length);
-        if (state && !hasGroups) showSetup = true;
         if (state && showSetup === null) showSetup = !hasGroups;
-        $('app').hidden = !hasGroups || !!showSetup;
-        $('starters').hidden = hasGroups && !showSetup;
+        $('app').hidden = !hostReady || !state || !!showSetup;
+        $('starters').hidden = !hostReady || !state || !showSetup;
+        $('find').hidden = $('live').hidden = $('viewers').hidden = !hasGroups;
+        $('activityBox').hidden = !hasGroups && !view.activity.length;
         if ($('starters').hidden) return;
-        var ready = !!state && (packaged || connected) && !savingStarter;
-        var saved = state && state.starters || {};
+        var ready = !savingStarter;
+        var saved = state.starters || legacyMedia;
         var box = $('starterSounds');
         box.textContent = '';
         core.starters.forEach(function (s) {
             var existing = saved[s.name];
             if (existing && existing.media && !saved[testStarter]) testStarter = s.name;
             var picture = s.picture && el('img', { class: 'starterPreview', alt: 'Confetti animation', hidden: true });
-            var previewButton = el('button', { type: 'button', text: 'Preview', 'aria-label': 'Preview ' + s.name, onclick: function () {
-                listen(s.sound.url, 0.7);
+            var previewButton = soundButton(s.sound.url, 0.7, s.name, t('money-preview', 'Preview'), function () {
                 if (picture) { picture.src = s.picture; picture.hidden = false; }
-            } });
+            });
             box.appendChild(el('div', { class: 'starterRow' }, [
                 el('div', {}, [el('strong', { text: s.name }), el('small', { text: s.sound.name + (s.picture ? ' + confetti GIF' : '') })]), previewButton,
-                el('button', { type: 'button', class: existing ? '' : 'primary', text: existing ? 'Already listed' : 'Enable', disabled: !ready || !!existing || !state.starters,
-                    'aria-label': (existing ? 'Already listed ' : 'Enable ') + s.name, onclick: function () { enableStarter(s.name); } }), picture
+                el('button', { type: 'button', class: existing ? '' : 'primary', text: existing ? t('vt-edit', 'Edit') : t('vt-enable', 'Enable'), disabled: !ready,
+                    title: existing ? t('vt-listed', 'Already listed') : '', 'aria-label': (existing ? t('vt-edit', 'Edit') : t('vt-enable', 'Enable')) + ' ' + s.name,
+                    onclick: function () { if (existing) editListed(existing).catch(failed); else enableStarter(s.name); } }), picture
             ]));
         });
         var select = $('starterDestination'), previous = select.value;
@@ -187,48 +214,95 @@
             select.value = previous;
         }
         select.disabled = !ready;
+        ['replyName', 'replyText', 'starterName'].forEach(function (id) { $(id).readOnly = !ready; });
         $('starterReply').hidden = !!state && !state.canReply;
         $('replyUpdate').hidden = !$('starterReply').hidden;
         updateReplyButton();
-        $('enableForward').disabled = !ready || !state.starters || !select.value;
-        $('ownCommands').disabled = !ready;
-        $('finishSetup').hidden = !hasGroups;
-        var canTest = ready && saved[testStarter] && saved[testStarter].media;
+        updateForwardButton();
+        $('finishSetup').disabled = !ready;
+        var canTest = ready && (libraryTest || (saved[testStarter] && saved[testStarter].media));
         $('setupTest').disabled = !canTest || testingStarter;
-        $('setupTestName').textContent = canTest ? testStarter : '';
-        if (!state) {
-            $('setupCopy').hidden = !session || !/^https?:$/.test(location.protocol);
-            $('setupOverlay').textContent = $('setupCopy').hidden ? 'Open Viewer Triggers from SSN to get the overlay link.' : '';
-        } else if (!state.starters) {
-            say('Update SSN to enable the starter triggers, or start with your own commands.');
+        $('setupTestName').textContent = canTest ? (libraryTest ? libraryTest.name : testStarter) : t('vt-enable-first', 'Enable a command first');
+    }
+    async function editListed(saved) {
+        stopListening();
+        showSetup = false;
+        clearTimeout(findTimer);
+        $('find').value = '';
+        await find('');
+        view.open[saved.group] = true;
+        view.editing[saved.id] = true;
+        renderStarters();
+        await loadRows(saved.group, true);
+        var rows = view.rows[saved.group];
+        // A preset can have been moved below the first page of a large group.
+        for (var offset = rows.offset; offset < rows.total && !$('cmd-' + saved.id);) {
+            var page = await call('commands', { group: saved.group, offset: offset, limit: 100 });
+            if (view.rows[saved.group] !== rows || !page.commands.length || showSetup) return;
+            var match = page.commands.find(function (c) { return c.id === saved.id; });
+            if (match) { rows.pinned = match.id; rows.list.unshift(match); renderGroups(); break; }
+            offset += page.commands.length;
         }
+        var field = $('cmd-' + saved.id);
+        if (field) field.focus();
+    }
+    // Older hosts can save a group and add rows, but do not have the one-step starter action.
+    async function groupForSoundsOrBot(destination) {
+        var prefix = destination ? 'vtOldBot' : 'vtLibrary';
+        var prior = view.state.groups.find(function (g) {
+            return (g.id.indexOf(prefix) === 0 || (!destination && g.id === 'vtSounds')) && g.sendTo.join() === destination && g.on;
+        });
+        if (prior) return prior;
+        var reply = await call('saveGroup', { group: { id: core.makeId(prefix), name: destination ? 'Bot commands (' + chatName(destination) + ')' : t('vt-sound-library', 'Sound library'), sendTo: destination ? [destination] : [] } });
+        view.state.groups.push(reply.group);
+        return reply.group;
+    }
+    async function addLegacyStarter(options) {
+        var media = core.starters.find(function (s) { return s.name === options.starter; });
+        var name = media ? media.name : core.name(options.name);
+        var checked = await call('check', { names: [name] });
+        if (checked.taken.length) throw new Error(t('vt-duplicate', '{name} is already listed.', { name: name }));
+        var g = await groupForSoundsOrBot(media ? '' : options.destination);
+        var cmd = { name: name };
+        if (media) {
+            cmd.sound = media.sound;
+            if (media.picture) cmd.image = 'https://socialstream.ninja/' + (options.beta ? 'beta/' : '') + media.picture;
+        }
+        var result = await call('addCommands', { group: g.id, commands: [cmd] });
+        if (!result.added.length) throw new Error(result.skipped.length ? t('vt-duplicate', '{name} is already listed.', { name: name }) : 'Command limit reached.');
+        if (media) legacyMedia[name] = { group: g.id, id: result.added[0].id, media: true };
+        return { group: g, command: result.added[0] };
     }
     function enableStarter(starter) {
-        if (savingStarter) return;
+        if (savingStarter || !hostReady) return;
         var options = { starter: starter, name: $('starterName').value, destination: $('starterDestination').value,
             beta: location.hostname === 'beta.socialstream.ninja' || location.pathname.indexOf('/beta/') === 0 };
         if (starter === 'reply') { options.name = $('replyName').value; options.reply = $('replyText').value; }
         savingStarter = true;
         renderStarters();
-        call('enableStarter', options).then(function (reply) {
+        var save = (view.state.starters || starter === 'reply') ? call('enableStarter', options) : addLegacyStarter(options);
+        save.then(function (reply) {
             var id = reply.group.id;
-            if (starter === 'forward' || starter === 'reply') {
-                showSetup = false;
-                view.open[id] = true;
-                if (starter === 'forward') view.panel[id] = 'paste';
-                else view.editing[reply.command.id] = true;
-            } else {
-                testStarter = starter;
-                delete view.rows[id];
-            }
+            view.open[id] = true;
+            if (starter === 'forward') view.panel[id] = 'paste';
+            if (starter === 'reply') { $('replyName').value = ''; $('replyText').value = ''; }
+            else if (starter === 'forward') $('starterName').value = '';
+            else { libraryTest = null; testStarter = starter; }
             return refresh().then(function () {
-                if (view.open[id]) return loadRows(id, true);
+                return loadRows(id, true);
+            }).then(function () {
+                say(t('vt-added', '{name} added.', { name: reply.command.name }), true);
+                if (starter === 'reply') $('replyName').focus();
+                if (starter === 'forward') $('starterName').focus();
             });
         }).catch(failed).then(function () { savingStarter = false; renderStarters(); });
     }
     function updateReplyButton() {
-        var ready = view.state && view.state.canReply && (packaged || connected) && !savingStarter;
+        var ready = view.state && view.state.canReply && hostReady && !savingStarter;
         $('enableReply').disabled = !ready || !core.name($('replyName').value) || !$('replyText').value.trim();
+    }
+    function updateForwardButton() {
+        $('enableForward').disabled = !hostReady || savingStarter || !core.name($('starterName').value) || !$('starterDestination').value;
     }
     var starterTabs = Array.from($('starterTabs').querySelectorAll('[role="tab"]'));
     function selectStarterTab(tab) {
@@ -254,35 +328,39 @@
             starterTabs[next].focus();
         });
     });
-    $('starterDestination').addEventListener('change', renderStarters);
+    $('starterForward').addEventListener('input', updateForwardButton);
+    $('starterDestination').addEventListener('change', updateForwardButton);
     $('starterReply').addEventListener('input', updateReplyButton);
     $('starterReply').addEventListener('submit', function (event) { event.preventDefault(); enableStarter('reply'); });
     $('starterForward').addEventListener('submit', function (event) { event.preventDefault(); enableStarter('forward'); });
     $('setupTest').addEventListener('click', function () {
-        var name = testStarter, saved = view.state.starters[name];
+        var name = libraryTest ? libraryTest.name : testStarter;
+        var saved = libraryTest || (view.state.starters || legacyMedia)[name];
         testingStarter = true;
         $('setupTest').disabled = true;
         call('control', { do: 'test', group: saved.group, id: saved.id }, 20000).then(function (reply) {
-            say(reply.played ? name + ' played on the overlay.' : TEST[reply.reason] || 'The overlay did not answer. Check its source in OBS.');
+            say(reply.played ? name + ' played on the overlay.' : TEST[reply.reason] || 'The overlay did not answer. Check its source in OBS.', reply.played);
         }).catch(failed).then(function () { testingStarter = false; renderStarters(); });
     });
-    $('ownCommands').addEventListener('click', function () { $('newGroup').click(); });
-    $('finishSetup').addEventListener('click', function () { showSetup = false; renderStarters(); $('find').focus(); });
+    $('browseSounds').addEventListener('click', function () { openLibrary({}); });
+    $('finishSetup').addEventListener('click', function () { stopListening(); say(''); libraryTest = null; showSetup = false; renderStarters(); $('showStarters').focus(); });
     $('showStarters').addEventListener('click', function () {
         showSetup = true;
-        refresh().then(function () { $('starterTabs').querySelector('[aria-selected="true"]').focus(); }).catch(failed);
+        renderStarters();
+        $('starterTabs').querySelector('[aria-selected="true"]').focus();
+        refresh().catch(failed);
     });
     // ---- top of the page ------------------------------------------------------
     function renderLive() {
         var state = view.state, overlay = $('overlay');
         $('paused').checked = state.config.paused;
-        overlay.textContent = state.overlay === 'on' ? 'Overlay connected' : state.overlay === 'relay' ? 'Overlay through the relay' : 'Overlay not open';
+        overlay.textContent = state.overlay === 'on' ? t('vt-overlay-on', 'Overlay connected') : state.overlay === 'relay' ? 'Overlay through the relay' : t('vt-overlay-off', 'Overlay not open');
         overlay.className = 'dot' + (state.overlay === 'on' ? '' : state.overlay === 'relay' ? ' warn' : ' off');
         overlay.title = state.overlay === 'off' ? 'Sounds and pictures play on the Flow Actions overlay. Add it to OBS as a browser source.' : '';
         $('copyOverlay').hidden = state.overlay === 'on' || !session || !/^https?:$/.test(location.protocol);
         $('setupCopy').hidden = $('copyOverlay').hidden;
-        $('setupOverlay').textContent = state.overlay === 'on' ? 'Overlay connected' :
-            $('setupCopy').hidden ? 'Copy the Flow Actions link from the Bots & AI tab in SSN.' : overlay.textContent;
+        $('setupOverlay').textContent = state.overlay === 'on' ? t('vt-overlay-on', 'Overlay connected') :
+            $('setupCopy').hidden ? t('vt-overlay-menu', 'Copy the Flow Actions link from the Bots & AI tab in SSN.') : overlay.textContent;
         $('replies').checked = state.config.replies;
         if (document.activeElement !== $('menu')) $('menu').value = state.config.menu;
     }
@@ -356,10 +434,10 @@
 
     // ---- groups ----------------------------------------------------------------
     function describe(g) {
-        var parts = [plural(g.count, 'command')];
-        parts.push(g.chats.length ? 'typed in ' + chatList(g.chats) : 'any chat');
-        if (g.sendTo.length) parts.push('sent to ' + chatList(g.sendTo));
-        parts.push(g.cost ? plural(g.cost, 'point') : 'free');
+        var parts = [g.count === 1 ? '1 ' + t('vt-command', 'Command').toLocaleLowerCase() : t('vt-total', '{count} commands', { count: g.count })];
+        parts.push(g.chats.length ? t('vt-in-chat', 'typed in {chat}', { chat: chatList(g.chats) }) : t('vt-any', 'any chat'));
+        if (g.sendTo.length) parts.push(t('vt-sent-to', 'sent to {chat}', { chat: chatList(g.sendTo) }));
+        parts.push(g.cost ? plural(g.cost, 'point') : t('vt-free', 'free'));
         if (g.gap) parts.push(g.gap + ' s apart');
         if (g.wait) parts.push(g.wait + ' s per viewer');
         if (g.who !== 'everyone') parts.push({ members: 'members', vips: 'VIPs', mods: 'mods' }[g.who] + ' only');
@@ -461,9 +539,9 @@
         var body = el('div', { class: 'groupBody' }, [
             groupSettings(g),
             el('div', { class: 'tools' }, [
-                el('button', { type: 'button', text: 'Paste a list', 'aria-pressed': view.panel[g.id] === 'paste' ? 'true' : 'false', onclick: function () { togglePanel(g.id, 'paste'); } }),
-                el('button', { type: 'button', text: 'Add from sound library', onclick: function () { openLibrary({ group: g.id }); } }),
-                el('button', { type: 'button', text: 'Add one', 'aria-pressed': view.panel[g.id] === 'one' ? 'true' : 'false', onclick: function () { togglePanel(g.id, 'one'); } })
+                el('button', { type: 'button', text: t('vt-paste', 'Paste a list'), 'aria-pressed': view.panel[g.id] === 'paste' ? 'true' : 'false', onclick: function () { togglePanel(g.id, 'paste'); } }),
+                el('button', { type: 'button', text: t('vt-library', 'Browse sound library'), onclick: function () { openLibrary({ group: g.id }); } }),
+                el('button', { type: 'button', text: t('vt-one', 'Add one'), 'aria-pressed': view.panel[g.id] === 'one' ? 'true' : 'false', onclick: function () { togglePanel(g.id, 'one'); } })
             ]),
             view.panel[g.id] === 'paste' ? pastePanel(g) : view.panel[g.id] === 'one' ? onePanel(g) : null,
             picked.length ? bulkBar(g, picked) : null,
@@ -486,7 +564,7 @@
         if (!box.hidden && view.state.groups.length) {
             box.appendChild(el('h2', { class: 'sr', text: 'Command groups' }));
             view.state.groups.forEach(function (g) { box.appendChild(groupCard(g)); });
-        }
+        } else if (!box.hidden) box.appendChild(el('p', { class: 'hint', text: t('vt-empty', 'No commands yet.') }));
         var select = $('seenGroup'), chosen = select.value;
         select.textContent = '';
         view.state.groups.forEach(function (g) { select.appendChild(el('option', { value: g.id, text: g.name })); });
@@ -530,11 +608,11 @@
     }
     function does(g, c) {
         var parts = [];
-        if (c.sound) parts.push('plays ' + (c.sound.name || c.label || 'a sound'));
-        if (c.image) parts.push('shows a picture');
-        if (c.reply) parts.push('replies in chat');
-        if (g.sendTo.length) parts.push('sent to ' + chatList(g.sendTo));
-        if (c.cost !== null && c.cost !== undefined) parts.push(c.cost ? plural(c.cost, 'point') : 'free');
+        if (c.sound) parts.push(t('vt-plays', 'plays {sound}', { sound: c.sound.name || c.label || 'a sound' }));
+        if (c.image) parts.push(t('vt-shows', 'shows a picture'));
+        if (c.reply) parts.push(t('vt-does-reply', 'replies in chat'));
+        if (g.sendTo.length) parts.push(t('vt-sent-to', 'sent to {chat}', { chat: chatList(g.sendTo) }));
+        if (c.cost !== null && c.cost !== undefined) parts.push(c.cost ? plural(c.cost, 'point') : t('vt-free', 'free'));
         if (c.also.length) parts.push('also ' + c.also.join(' '));
         return parts.length ? parts.join(' · ') : 'does nothing yet';
     }
@@ -626,7 +704,7 @@
                     el('div', { class: 'inline' }, [
                         el('span', { text: c.sound ? c.sound.name || 'A sound from a link' : 'None' }),
                         el('button', { type: 'button', text: 'Choose from library', onclick: function () { openLibrary({ group: g.id, command: c }); } }),
-                        c.sound ? el('button', { type: 'button', text: 'Listen', onclick: function () { listen(c.sound.url, g.volume / 100); } }) : null,
+                        c.sound ? soundButton(c.sound.url, g.volume / 100, c.sound.name || c.name) : null,
                         c.sound ? el('button', { type: 'button', text: 'Remove', onclick: function () { saveCommand(g, c, { sound: null }); } }) : null
                     ]),
                     el('div', { class: 'row' }, [soundLink])
@@ -681,13 +759,14 @@
 
     // ---- adding commands -----------------------------------------------------------
     function addMany(id, list, rename, progress) {
-        var added = 0, skipped = [], at = 0, full = false;
+        var added = 0, skipped = [], at = 0, full = false, first = null;
         function next() {
-            if (at >= list.length || full) return Promise.resolve({ added: added, skipped: skipped, full: full });
+            if (at >= list.length || full) return Promise.resolve({ added: added, skipped: skipped, full: full, first: first });
             var batch = list.slice(at, at + core.LIMITS.batch);
             at += batch.length;
             return call('addCommands', { group: id, commands: batch, rename: rename === true }).then(function (reply) {
                 added += reply.added.length;
+                if (!first && reply.added.length) first = reply.added[0];
                 skipped = skipped.concat(reply.skipped);
                 full = reply.full;
                 if (progress) progress(Math.min(at, list.length), list.length);
@@ -786,24 +865,61 @@
             document.head.appendChild(script);
         });
     }
-    function listen(url, volume) {
-        stopListening();
-        try {
-            preview = new Audio(new URL(window.SSNHostedSoundPackURL(url), location.href).href);
-            preview.volume = Math.max(0, Math.min(1, Number.isFinite(volume) ? volume : 0.5));
-            var playing = preview.play();
-            if (playing && playing.catch) playing.catch(function () {});
-        } catch (error) {}
+    function paintPreview(button) {
+        var active = !!preview && preview.dataset.url === button.dataset.preview;
+        var action = active ? t('captions-stop', 'Stop') : button.dataset.idle;
+        button.textContent = action;
+        button.setAttribute('aria-label', action + ' ' + button.dataset.sound);
+        button.setAttribute('aria-pressed', String(active));
+    }
+    function paintPreviews() { document.querySelectorAll('button[data-preview]').forEach(paintPreview); }
+    function soundButton(url, volume, name, label, onStart) {
+        var button = el('button', { type: 'button', 'data-preview': url, 'data-sound': name, 'data-idle': label || t('vt-listen', 'Listen'), onclick: function () {
+            var same = preview && preview.dataset.url === url;
+            stopListening();
+            if (same) return;
+            var player = new Audio();
+            player.dataset.url = url;
+            preview = player;
+            function failure() {
+                if (preview !== player) return;
+                stopListening();
+                var message = t('vt-audio-error', 'Could not play this sound.');
+                if ($('library').open) $('libraryPicked').textContent = message;
+                else say(message);
+            }
+            player.onended = player.onpause = function () { if (preview === player) stopListening(); };
+            player.onerror = failure;
+            try {
+                player.src = new URL(window.SSNHostedSoundPackURL(url), location.href).href;
+                player.volume = Math.max(0, Math.min(1, Number.isFinite(volume) ? volume : 0.5));
+                var started = player.play();
+                if (started && started.catch) started.catch(failure);
+                var errorMessage = t('vt-audio-error', 'Could not play this sound.');
+                if ($('message').textContent === errorMessage) say('');
+                if ($('library').open && $('libraryPicked').textContent === errorMessage) libraryCount();
+                paintPreviews();
+                if (onStart) onStart();
+            } catch (error) { failure(); }
+        } });
+        paintPreview(button);
+        return button;
     }
     function stopListening() {
-        if (preview) { preview.pause(); preview = null; }
+        if (!preview) return;
+        var player = preview;
+        preview = null;
+        player.pause();
+        $('starterSounds').querySelectorAll('img[src]').forEach(function (picture) { picture.hidden = true; picture.removeAttribute('src'); });
+        paintPreviews();
     }
     function soundTitle(sound) {
         return sound.name + (sound.language ? ' · ' + sound.language : '') + (sound.style ? ' · ' + sound.style : '');
     }
     function openLibrary(target) {
+        stopListening();
         library = { group: target.group, command: target.command || null, picked: {} };
-        $('libraryTitle').textContent = library.command ? 'Choose a sound for ' + library.command.name : 'Add sounds as commands';
+        $('libraryTitle').textContent = library.command ? 'Choose a sound for ' + library.command.name : t('vt-add-sounds', 'Add sounds as commands');
         $('librarySearch').value = '';
         $('libraryAdd').hidden = !!library.command;
         $('libraryList').textContent = 'Loading…';
@@ -860,7 +976,7 @@
                     details.appendChild(el('div', { class: 'sound' }, [
                         library.command ? null : control,
                         el('label', { for: 'snd-' + sound.id }, [el('span', { text: soundTitle(sound) }), el('span', { class: 'len', text: Number(sound.duration).toFixed(sound.duration < 0.1 ? 2 : 1) + ' s' })]),
-                        el('button', { type: 'button', text: 'Listen', onclick: function () { listen(sound.url, g ? g.volume / 100 : 0.5); } }),
+                        soundButton(sound.url, g ? g.volume / 100 : 0.5, soundTitle(sound)),
                         library.command ? control : null
                     ]));
                 });
@@ -869,28 +985,42 @@
             var pack = el('div', { class: 'pack' }, [all, details]);
             box.appendChild(pack);
         });
-        if (!box.firstChild) box.appendChild(el('p', { class: 'hint', text: 'No sounds match that.' }));
+        if (!box.firstChild) box.appendChild(el('p', { class: 'hint', text: t('vt-no-sounds', 'No matching sounds.') }));
         libraryCount();
     }
     function libraryCount() {
         var count = Object.keys(library.picked).filter(function (id) { return library.picked[id]; }).length;
-        $('libraryPicked').textContent = count ? plural(count, 'sound') + ' selected. Each becomes a command named after it.' : '';
-        $('libraryAdd').disabled = !count;
-        $('libraryAdd').textContent = count ? 'Add ' + plural(count, 'command') : 'Add';
+        $('libraryPicked').textContent = count ? t('vt-select-sounds', 'Sounds selected: {count}', { count: count }) : '';
+        $('libraryAdd').disabled = !!library.saving || !count;
+        $('libraryAdd').textContent = count ? t('vt-add-count', 'Add ({count})', { count: count }) : t('captions-add', 'Add');
     }
-    function addFromLibrary() {
-        var id = library.group, used = {};
+    async function addFromLibrary() {
+        if ($('libraryAdd').disabled || library.saving) return;
+        var selection = library, id = selection.group, used = {};
         var list = catalog.filter(function (sound) { return library.picked[sound.id]; }).map(function (sound) {
             var name = core.nameFromTitle(sound.name) || core.nameFromTitle(sound.id), count = (used[name] = (used[name] || 0) + 1);
             return { name: count > 1 ? name.slice(0, 38) + count : name, label: sound.name, sound: { url: sound.url, name: sound.name } };
         });
         $('libraryAdd').disabled = true;
-        addMany(id, list, true, function (done, all) { $('libraryPicked').textContent = 'Adding ' + done + ' of ' + all + '…'; }).then(function (result) {
+        selection.saving = true;
+        $('library').querySelector('.dialogHead button').disabled = true;
+        try {
+            if (!id) id = (await groupForSoundsOrBot('')).id;
+            var result = await addMany(id, list, true, function (done, all) { $('libraryPicked').textContent = 'Adding ' + done + ' of ' + all + '…'; });
             stopListening();
-            $('library').close();
+            if (library === selection && $('library').open) $('library').close();
             view.status[id] = result.full ? 'This group is full. ' + result.added + ' were added.' : '';
-            return afterRowsChanged(id);
-        }).catch(function (error) { $('libraryPicked').textContent = error.message; $('libraryAdd').disabled = false; });
+            if (!selection.group && result.first) libraryTest = { group: id, id: result.first.id, name: result.first.name };
+            await afterRowsChanged(id);
+            if (!selection.group) say(view.status[id] || t('vt-sounds-added', 'Commands added: {count}', { count: result.added }), !result.full);
+        } catch (error) {
+            if (library === selection && $('library').open) $('libraryPicked').textContent = error.message;
+            else failed(error);
+        } finally {
+            selection.saving = false;
+            $('library').querySelector('.dialogHead button').disabled = false;
+            if (library === selection && $('library').open) $('libraryAdd').disabled = false;
+        }
     }
 
     // ---- new in chat -----------------------------------------------------------------
@@ -1047,7 +1177,7 @@
     function listText(groups) {
         return groups.map(function (g) {
             return g.name + (g.cost ? ' (' + plural(g.cost, 'point') + ')' : '') + (g.chats.length ? ' — ' + chatList(g.chats) : '') + '\n' + g.commands.map(function (c) {
-                return c.name + (c.cost !== g.cost ? ' (' + (c.cost ? plural(c.cost, 'point') : 'free') + ')' : '') + (c.label ? ' — ' + c.label : '');
+                return c.name + (c.cost !== g.cost ? ' (' + (c.cost ? plural(c.cost, 'point') : t('vt-free', 'free')) + ')' : '') + (c.label ? ' — ' + c.label : '');
             }).join('\n');
         }).join('\n\n');
     }
@@ -1093,7 +1223,7 @@
                 var carried = {};
                 CARRIED.forEach(function (name) { if (link.has(name)) carried[name] = link.get(name); });
                 if (!('server3' in carried)) delete carried.server2;
-                return { session: id, carried: carried, fromLink: true };
+                return { session: id, carried: carried, fromLink: true, language: link.get('ln') };
             } catch (error) { return null; }
         }
         return /^[A-Za-z0-9_\-]{3,80}$/.test(text) ? { session: text } : null;
@@ -1101,10 +1231,20 @@
     $('sessionForm').addEventListener('submit', function (event) {
         event.preventDefault();
         var entered = sessionFrom($('sessionInput').value);
-        if (!entered) { $('sessionHint').textContent = 'That does not look like a session ID or an SSN link.'; return; }
+        if (!entered) {
+            $('sessionHint').textContent = t('vt-invalid', 'Enter a session ID or an SSN link.');
+            $('sessionInput').setAttribute('aria-invalid', 'true');
+            $('sessionInput').focus();
+            return;
+        }
         params.set('session', entered.session);
+        if (entered.language) params.set('ln', entered.language);
         if (entered.fromLink) CARRIED.forEach(function (name) { params.delete(name); if (name in entered.carried) params.set(name, entered.carried[name]); });
         location.search = params.toString();
+    });
+    $('sessionInput').addEventListener('input', function () {
+        this.removeAttribute('aria-invalid');
+        $('sessionHint').textContent = t('vt-session-hint', 'Open Viewer Triggers from the SSN menu, or paste your session ID or SSN link here.');
     });
     $('paused').addEventListener('change', function () {
         call('config', { config: { paused: $('paused').checked } }).then(function (reply) { view.state.config = reply.config; renderLive(); }).catch(failed);
@@ -1128,6 +1268,7 @@
     }
     $('copyOverlay').addEventListener('click', copyOverlay);
     $('setupCopy').addEventListener('click', copyOverlay);
+    $('waitingCopy').addEventListener('click', copyOverlay);
     $('newGroup').addEventListener('click', function () {
         call('saveGroup', { group: { name: 'New group' } }).then(function (reply) {
             showSetup = false;
@@ -1182,15 +1323,30 @@
     $('libraryStop').addEventListener('click', stopListening);
     $('libraryAdd').addEventListener('click', addFromLibrary);
     $('library').addEventListener('close', stopListening);
+    $('library').addEventListener('cancel', function (event) { if (library && library.saving) event.preventDefault(); });
+    window.addEventListener('pagehide', stopListening);
+    window.addEventListener('ssn-page-language-changed', function () {
+        $('replyText').placeholder = t('vt-invite', 'Your Discord invite link');
+        $('find').placeholder = t('vt-find', 'Find a command');
+        $('librarySearch').placeholder = t('vt-search-sounds', 'Search sounds');
+        $('library').querySelector('.dialogHead button').setAttribute('aria-label', t('vt-close', 'Close'));
+        showHostStatus(hostReady);
+        if (view.state) {
+            renderLive();
+            renderStarters();
+        }
+    });
 
     renderStarters();
     if (packaged) {
         $('mode').hidden = true;
         start();
     } else if (session && typeof window.SSNOperatorConnection === 'function') {
+        $('sessionInput').value = session;
+        showHostStatus(false);
         connection = window.SSNOperatorConnection(params, session, receive, setConnected);
     } else {
         $('connect').hidden = false;
-        $('waiting').textContent = 'Open Viewer Triggers from the SSN menu, or paste your session ID below.';
+        $('waiting').hidden = true;
     }
 })();

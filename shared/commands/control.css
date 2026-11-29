@@ -93,13 +93,19 @@ a {
 }
 .intro, #waiting { margin:0 0 12px; }
 #waiting { color:var(--muted); }
-#starters h2 { font-size:17px; color:var(--text); }
+#message.success { color:var(--good); }
+#starters h2, #connect h2 { font-size:17px; color:var(--text); }
+#connect { max-width:34em; }
+#sessionInput { flex:1; min-width:7em; }
+.previewLibrary { display:inline-block; margin-top:8px; }
+#browseSounds { margin-top:4px; }
+button[data-preview][aria-pressed="true"] { background:var(--soft); color:var(--accent); border-color:var(--accent); }
 #starters { padding:clamp(12px, 3vw, 24px); }
 #starterTabs { display:flex; gap:4px; margin:12px 0 16px; }
 #starterTabs button { display:flex; align-items:center; justify-content:center; gap:6px; min-height:40px; font-weight:600; }
-#starterTabs button span { font-size:17px; line-height:1; }
+#starterTabs button [aria-hidden] { font-size:17px; line-height:1; }
 #starterTabs [aria-selected="true"] { background:var(--soft); color:var(--accent); border-color:var(--accent); }
-.setupSteps { margin:0; padding-left:24px; }
+.setupSteps { margin:0; padding-inline-start:24px; }
 .setupSteps > li { padding:4px 0 8px 3px; }
 .setupSteps > li:last-child { padding-bottom:0; }
 .setupSteps > li::marker { color:var(--accent); font-weight:600; }
