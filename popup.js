@@ -13438,12 +13438,12 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 	if (urlParams.has("ln")) {
 		applyExternalTranslationLanguage(urlParams.get("ln"), { reload: false });
 	}
-	if (ssapp){
-		miniTranslate(document.getElementById("disableButtonText"), "popup-service-loading", "🔌 Services Loading");
-		setupSsappChatHistoryPanel();
-	} else {
-		miniTranslate(document.getElementById("disableButtonText"), "popup-extension-loading", "🔌 Extension Loading");
+	// A warm background can report its state before DOMContentLoaded.
+	const stateLabel = document.getElementById("disableButtonText");
+	if (stateLabel.dataset.translate === "toggle-on-off") {
+		miniTranslate(stateLabel, ssapp ? "popup-service-loading" : "popup-extension-loading", ssapp ? "🔌 Services Loading" : "🔌 Extension Loading");
 	}
+	if (ssapp) setupSsappChatHistoryPanel();
 	
 	if (ssapp && urlParams.get("ssapp")){
 		document.body.classList.add('ssapp');
