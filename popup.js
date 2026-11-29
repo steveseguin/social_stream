@@ -4144,7 +4144,6 @@ const SERVER_PARAM_SUPPORT_BY_TARGET = {
   wordcloud: { server: true, server2: true, server3: false },
   "custom-gif-commands": { server: true, server2: true, server3: false },
   captions: { server: false, server2: true, server3: true },
-  chatcmds: { server: false, server2: true, server3: true },
   privatechatbot: NO_SERVER_LINK_SUPPORT
 };
 
@@ -4315,7 +4314,7 @@ function syncSupportedServerParamsForTarget(targetId, targetElement, sourceEleme
 	// The captions page sends commands to SSN like the Dock does: peer-to-peer normally, or through
 	// the relay when the Dock's commands go that way (server3). server2 only picks which relay
 	// endpoint that uses, so on its own it means nothing to this page.
-	if ((targetId === "captions" || targetId === "chatcmds") && !isBothParamChecked("server3")) {
+	if (targetId === "captions" && !isBothParamChecked("server3")) {
 		targetElement.raw = removeQueryParamWithValue(targetElement.raw, "server2");
 	}
   targetElement.raw = cleanURL(targetElement.raw);
@@ -4410,7 +4409,6 @@ function getGeneratedLinkParams(primaryElement, fallbackElement) {
 function hiddenLinkText(id) {
   if (id === "captions") return getTranslation("captions-mic", "Microphone");
   if (id === "captionsoverlay") return getTranslation("captions-overlay", "Captions overlay for OBS");
-  if (id === "chatcmds") return getTranslation("chat-commands-title", "Viewer Triggers");
   return "Click to open link";
 }
 
@@ -4588,6 +4586,16 @@ function syncChatOverlayTemplateLinkFromDock() {
   });
 }
 
+function updateViewerTriggerLinks() {
+	const params = getFeaturedConnectionParams();
+	if (!params.get('session')) return;
+	params.delete('server');
+	if (!params.has('server3')) params.delete('server2');
+	const url = buildGeneratedUrl('commands.html', params);
+	document.getElementById('manageViewerTriggers').href = url;
+	document.getElementById('forwardViewerTriggers').href = url;
+}
+
 function updatePhraseGuessLink() {
   const link = document.getElementById('phraseguess-control-link');
   if (!link) return;
@@ -4669,7 +4677,6 @@ function setupPageLinks(hideLinks, baseURL, streamID, password) {
 	{ id: "timer", path: "timer.html" },
 	{ id: "captions", path: "captions.html" },
 	{ id: "captionsoverlay", path: "captions-overlay.html" },
-	{ id: "chatcmds", path: "commands.html" },
 	
   ];
   
@@ -4708,6 +4715,7 @@ function setupPageLinks(hideLinks, baseURL, streamID, password) {
 
   syncChatOverlayTemplateLinkFromDock();
   updatePhraseGuessLink();
+  updateViewerTriggerLinks();
   if (window.updateMonetizationLinks) window.updateMonetizationLinks();
   updateAiOverlayGeneratedLinks(hideLinks, baseURL, streamID, password, versionParam);
   
@@ -5565,6 +5573,7 @@ function update(response, sync = true) {
         }
 
         if (("state" in response) && streamID) {
+            delete document.getElementById("disableButton").dataset.restartTab;
             isExtensionOn = response.state;
             // Keep the translation key in sync with the current service state.
             if (isExtensionOn) {
@@ -6000,6 +6009,24 @@ function handleAIProviderVisibility(provider) {
 }
 
 var popupStartupSettingsHydrated = false;
+
+function isPopupBackgroundTab(tab) {
+	const url = (tab.pendingUrl || tab.url || "").split(/[?#]/)[0];
+	return url === chrome.runtime.getURL("background.html");
+}
+
+function offerPopupBackgroundRestart() {
+	if (ssapp || location.protocol !== "chrome-extension:") return;
+	const button = document.getElementById("disableButton");
+	const previous = lastResponse;
+	chrome.tabs.query({}, function (tabs) {
+		if (chrome.runtime.lastError || lastResponse !== previous) return;
+		const hosts = tabs.filter(isPopupBackgroundTab);
+		if (hosts.length !== 1 || hosts[0].status === "loading") return;
+		button.dataset.restartTab = hosts[0].id;
+		miniTranslate(document.getElementById("disableButtonText"), "popup-restart-background-tab", "Restart background tab");
+	});
+}
 
 function hasUsablePopupSettingsResponse(response) {
 	const hasSession = !!(response && response.streamID);
@@ -7776,7 +7803,6 @@ function getTargetMap() {
         'stickeroverlay': 33,
         'captions': 34,
         'captionsoverlay': 35,
-        'chatcmds': 36,
     };
 }
 
@@ -8434,7 +8460,8 @@ function handleDelParam(ele, sync) {
     });
     
     // Handle data-del1, data-del2, etc. attributes
-    for (let i = 1; i <= Object.keys(targetMap).length; i++) {
+    const lastIndex = Math.max(...Object.values(targetMap));
+    for (let i = 1; i <= lastIndex; i++) {
         const delAttr = `del${i}`;
         if (ele.dataset[delAttr]) {
             const targetId = invertedMap[i];
@@ -8930,7 +8957,8 @@ function handleNumberSetting(ele, sync) {
     });
     
     // Handle numbersetting, numbersetting2, etc.
-    for (let i = 1; i <= Object.keys(targetMap).length; i++) {
+    const lastIndex = Math.max(...Object.values(targetMap));
+    for (let i = 1; i <= lastIndex; i++) {
         const settingType = i === 1 ? 'numbersetting' : `numbersetting${i}`;
         if (!ele.dataset[settingType]) continue;
         
@@ -10338,6 +10366,7 @@ function refreshLinks(){
   }
   syncChatOverlayTemplateLinkFromDock();
   updatePhraseGuessLink();
+  updateViewerTriggerLinks();
   try {
     const linkIdToDivIdMap = {
       'docklink': 'dock',
@@ -10373,8 +10402,7 @@ function refreshLinks(){
 	  'maplink': 'map',
 	  'timerlink': 'timer',
 	  'captionslink': 'captions',
-	  'captionsoverlaylink': 'captionsoverlay',
-	  'chatcmdslink': 'chatcmds'
+	  'captionsoverlaylink': 'captionsoverlay'
     };
     const linkIdsToClean = Object.keys(linkIdToDivIdMap);
 
@@ -13179,17 +13207,6 @@ async function testThermalPrinterAlignment() {
 }
 
 document.addEventListener("DOMContentLoaded", async function(event) {
-    const triggerLinkBox = document.getElementById("chatcmds");
-    const forwardingLink = document.getElementById("forwardViewerTriggers");
-    if (triggerLinkBox && forwardingLink) {
-        function syncForwardingLink() {
-            const link = triggerLinkBox.querySelector("a[href]");
-            if (link && link.getAttribute("href")) forwardingLink.href = link.href;
-            else forwardingLink.removeAttribute("href");
-        }
-        syncForwardingLink();
-        new MutationObserver(syncForwardingLink).observe(triggerLinkBox, { childList: true, subtree: true, attributes: true, attributeFilter: ["href"] });
-    }
     ['espeak', 'piper'].forEach(function (provider) {
         const original = document.getElementById(provider + 'VoiceSelect');
         const spotlight = document.getElementById('spotlight-' + provider + 'voice');
@@ -13457,8 +13474,30 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 	
 	document.getElementById("disableButton").onclick = function(event){
 		event.stopPropagation()
+		const button = this;
+		if (button.dataset.restartTab) {
+			const tabId = Number(button.dataset.restartTab);
+			button.disabled = true;
+			chrome.tabs.get(tabId, function (tab) {
+				if (chrome.runtime.lastError || !isPopupBackgroundTab(tab) || !button.dataset.restartTab) {
+					button.disabled = false;
+					if (button.dataset.restartTab) location.reload();
+					return;
+				}
+				chrome.tabs.reload(tabId, function () {
+					button.disabled = false;
+					if (!chrome.runtime.lastError) location.reload();
+				});
+			});
+			return false;
+		}
 		chrome.runtime.sendMessage({cmd: "setOnOffState", data: {value: !isExtensionOn}}, function (response) {
 			chrome.runtime.lastError;
+			if (!ssapp && location.protocol === "chrome-extension:" &&
+				(!response || response.error || (!response.tryAgain && typeof response.state !== "boolean"))) {
+				offerPopupBackgroundRestart();
+				return;
+			}
 			update(response, false);
 		});
 		return false;
@@ -14037,6 +14076,7 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 	}
 
 	function getPopupSearchResultLabel(element) {
+		if (element && element.id === 'manageViewerTriggers') return element.textContent.trim();
 		if (!element) {
 			return 'Open matching option';
 		}
@@ -14110,6 +14150,10 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 	function revealPopupSearchResult(record) {
 		var target = record && record.element;
 		var wrapper = record && record.wrapper;
+		if (target && target.id === 'manageViewerTriggers' && target.href) {
+			target.click();
+			return;
+		}
 		closePopupSearch();
 		// Search covers all settings; leave the enabled-only view before revealing one.
 		setPopupEnabledFilter(false);
@@ -14551,6 +14595,11 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 			matches.push({element: element, wrapper: wrapper || null});
 		}
 
+		// The editor can open directly even when the full-mode overlay section is hidden.
+		var manager = document.getElementById('manageViewerTriggers');
+		if (manager && manager.href && popupSearchTextMatches(normalizePopupSearchText(manager.textContent + ' ' + manager.dataset.keywords), terms)) {
+			addResult(manager, null);
+		}
 		popupSearchIndex.wrappers.forEach(function(wrapperRecord) {
 			var wrapper = wrapperRecord.element;
 			var rows = wrapperRecord.rows;
@@ -15625,6 +15674,7 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 			log("getSettings gave up after max retries");
 			return;
 		}
+		if (retryCount === 10 && !popupStartupSettingsHydrated) offerPopupBackgroundRestart();
 		log("pop up asking main for settings yet again..");
 		chrome.runtime.sendMessage({cmd: "getSettings"}, (response) => {
 			chrome.runtime.lastError;

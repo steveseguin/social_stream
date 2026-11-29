@@ -4,17 +4,17 @@ Let viewers trigger sounds and GIFs, get chat replies, or send commands to your 
 
 ## Play your first sound or GIF
 
-Open [Social Stream Ninja](https://socialstream.ninja/docs/download.html), switch it on, and open your chats. In full mode, open **Interactive > Viewer Triggers** or **Bots & AI > Viewer Triggers**.
+Open [Social Stream Ninja](https://socialstream.ninja/docs/download.html), switch it on, and open your chats. In the SSN menu, search for **Manage viewer triggers**, or open **Flow Actions** in full mode and choose **Manage viewer triggers**.
 
 If you opened Viewer Triggers directly, paste your session ID or an SSN link and click **Connect**. The command choices appear when SSN answers.
 
-![Viewer Triggers in the SSN menu. Click the session link to open your triggers.](images/chat-commands/section.png)
+![Flow Actions in the SSN menu with separate controls for copying the OBS source and managing viewer triggers.](images/chat-commands/section.png?v=fab445adb3eb)
 
 1. **Pick a trigger.** Preview `!airhorn` for an arena horn or `!celebrate` for confetti and applause. Click **Enable** to save it. For a saved trigger, **Edit** opens its settings and on/off switch.
-2. **Add Flow Actions to OBS.** Copy the OBS browser source link and paste it into a **Browser** source in your scene. If you already use Flow Actions, use that source.
+2. **Add Flow Actions to OBS.** In the SSN menu, open **Flow Actions** and choose **Copy OBS browser source link**. Paste it into a **Browser** source in your scene. If you already use Flow Actions, use that source.
 3. **Test on stream.** Show the source and click **Test on stream**. The test plays on the overlay and costs no points.
 
-![Sound or GIF setup with starter previews, the OBS link and Test on stream.](images/chat-commands/page.png?v=1f5dcee22aea)
+![Sound or GIF setup with starter previews and Test on stream.](images/chat-commands/page.png?v=ae0bbbc90a28)
 
 Click **Browse sound library** to preview more sounds and add several at once. Open **My commands** to edit a sound, add a GIF link, or change the command name. **Add a command** brings you back to the three choices.
 

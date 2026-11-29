@@ -28,7 +28,7 @@
     // Why the overlay did not play something.
     var WHY = { offline: 'overlay not open', silent: 'overlay did not answer', blocked: 'sound is blocked in that browser', hidden: 'overlay is hidden in OBS',
         busy: 'too many sounds waiting', load: 'could not load', stopped: 'stopped', late: 'arrived too late' };
-    var TEST = { offline: 'The overlay is not open. Add the Flow Actions link to OBS.', blocked: 'That browser is blocking sound. Click the overlay page once, or use it in OBS.',
+    var TEST = { blocked: 'That browser is blocking sound. Click the overlay page once, or use it in OBS.',
         hidden: 'The overlay is hidden in OBS. Show its source and try again.', busy: 'Too many sounds are waiting. Try again in a moment.',
         load: 'The sound or picture could not load. Check its link.', stopped: 'It was stopped before it played.',
         late: 'It reached the overlay too late. If the overlay runs on another computer, check that both clocks are set right.' };
@@ -99,7 +99,6 @@
         $('mode').className = answered ? '' : 'off';
         $('connect').hidden = answered || packaged;
         $('waiting').hidden = answered || (!session && !packaged);
-        $('waitingCopy').hidden = !session || !/^https?:$/.test(location.protocol);
         if (hostReady !== answered) {
             hostReady = answered;
             renderStarters();
@@ -339,7 +338,7 @@
         testingStarter = true;
         $('setupTest').disabled = true;
         call('control', { do: 'test', group: saved.group, id: saved.id }, 20000).then(function (reply) {
-            say(reply.played ? name + ' played on the overlay.' : TEST[reply.reason] || 'The overlay did not answer. Check its source in OBS.', reply.played);
+            say(reply.played ? name + ' played on the overlay.' : overlayTestError(reply.reason), reply.played);
         }).catch(failed).then(function () { testingStarter = false; renderStarters(); });
     });
     $('browseSounds').addEventListener('click', function () { openLibrary({}); });
@@ -351,16 +350,19 @@
         refresh().catch(failed);
     });
     // ---- top of the page ------------------------------------------------------
+    function overlaySetupHint() {
+        return t('vt-obs-source-menu', 'In the full SSN menu, open Flow Actions and copy the OBS browser source link.');
+    }
+    function overlayTestError(reason) {
+        return reason === 'offline' ? overlaySetupHint() : TEST[reason] || 'The overlay did not answer. Check that its source is visible in OBS.';
+    }
     function renderLive() {
         var state = view.state, overlay = $('overlay');
         $('paused').checked = state.config.paused;
         overlay.textContent = state.overlay === 'on' ? t('vt-overlay-on', 'Overlay connected') : state.overlay === 'relay' ? t('vt-overlay-relay', 'Overlay through the relay') : t('vt-overlay-off', 'Overlay not open');
         overlay.className = 'dot' + (state.overlay === 'on' ? '' : state.overlay === 'relay' ? ' warn' : ' off');
-        overlay.title = state.overlay === 'off' ? 'Sounds and pictures play on the Flow Actions overlay. Add it to OBS as a browser source.' : '';
-        $('copyOverlay').hidden = state.overlay === 'on' || !session || !/^https?:$/.test(location.protocol);
-        $('setupCopy').hidden = $('copyOverlay').hidden;
-        $('setupOverlay').textContent = state.overlay === 'on' ? t('vt-overlay-on', 'Overlay connected') :
-            $('setupCopy').hidden ? t('vt-overlay-menu', 'Copy the Flow Actions link from the Bots & AI tab in SSN.') : overlay.textContent;
+        overlay.title = state.overlay === 'off' ? overlaySetupHint() : '';
+        $('setupOverlay').textContent = state.overlay === 'on' ? overlay.textContent : overlaySetupHint();
         $('replies').checked = state.config.replies;
         if (document.activeElement !== $('menu')) $('menu').value = state.config.menu;
     }
@@ -689,7 +691,7 @@
         var test = el('button', { type: 'button', text: 'Test on stream', disabled: !c.sound && !c.image, title: 'Play it on the overlay now, on top of anything that is playing. It costs nothing and ignores waits.', onclick: function () {
             test.disabled = true;
             call('control', { do: 'test', group: g.id, id: c.id }, 20000).then(function (reply) {
-                view.status[c.id] = reply.played ? '' : TEST[reply.reason] || 'The overlay did not answer. Check that its source is visible in OBS.';
+                view.status[c.id] = reply.played ? '' : overlayTestError(reply.reason);
             }).catch(function (error) { view.status[c.id] = error.message; }).then(function () { replaceRow(g.id, c); });
         } });
         return el('div', { class: 'edit' }, [
@@ -1258,17 +1260,6 @@
     $('skip').addEventListener('click', function () { call('control', { do: 'skip' }).catch(failed); });
     $('stop').addEventListener('click', function () { call('control', { do: 'stop' }).catch(failed); });
     $('resetCounts').addEventListener('click', function () { var button = this; call('resetCounts').then(function () { flash(button, 'Done'); }).catch(failed); });
-    function copyOverlay() {
-        var button = this, link = new URL('actions.html', location.href), keep = new URLSearchParams();
-        keep.set('session', session);
-        CARRIED.forEach(function (name) { if (params.has(name)) keep.set(name, params.get(name)); });
-        link.search = keep.toString();
-        if (!navigator.clipboard || !navigator.clipboard.writeText) { say('Copy this link into OBS. ' + link.href); return; }
-        navigator.clipboard.writeText(link.href).then(function () { flash(button, 'Copied'); }).catch(function () { say('Copying did not work. The link is ' + link.href); });
-    }
-    $('copyOverlay').addEventListener('click', copyOverlay);
-    $('setupCopy').addEventListener('click', copyOverlay);
-    $('waitingCopy').addEventListener('click', copyOverlay);
     $('newGroup').addEventListener('click', function () {
         call('saveGroup', { group: { name: 'New group' } }).then(function (reply) {
             showSetup = false;

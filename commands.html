@@ -31,7 +31,6 @@
 				</form>
 				<p class="hint" id="sessionHint" data-page-translate="vt-session-hint">Open Viewer Triggers from the SSN menu, or paste your session ID or SSN link here.</p>
 				<a class="previewLibrary" href="audio-library.html" target="_blank" rel="noopener" data-page-translate="vt-library">Browse sound library</a>
-				<button id="waitingCopy" type="button" hidden data-page-translate="vt-copy-obs">Copy OBS browser source link</button>
 			</section>
 
 			<section id="starters" aria-labelledby="starterTitle" hidden>
@@ -44,9 +43,7 @@
 				<div id="mediaSetup" role="tabpanel" aria-labelledby="mediaTab">
 					<ol class="setupSteps">
 						<li><span data-page-translate="vt-pick">Choose a sound or GIF</span><div id="starterSounds"></div><button type="button" id="browseSounds" data-page-translate="vt-library">Browse sound library</button></li>
-						<li><span data-page-translate="vt-obs">Add Flow Actions to OBS</span>
-							<div class="row"><button id="setupCopy" type="button" data-page-translate="vt-copy-obs">Copy OBS browser source link</button><span id="setupOverlay" class="hint"></span></div>
-						</li>
+						<li id="setupOverlay"></li>
 						<li><button id="setupTest" class="primary" type="button" disabled data-page-translate="vt-test">Test on stream</button><span id="setupTestName" dir="auto" class="hint"></span></li>
 					</ol>
 				</div>
@@ -77,7 +74,6 @@
 				<section id="live" class="bar">
 					<label class="toggle" title="Stop every command until you switch this off"><input type="checkbox" id="paused" /><span class="track" aria-hidden="true"></span><span data-page-translate="vt-pause">Pause all</span></label>
 					<span id="overlay" class="dot off">Overlay not open</span>
-					<button data-page-translate="vt-copy-obs" id="copyOverlay" type="button" hidden title="Add this link to OBS as a browser source. Sounds and pictures play there.">Copy OBS browser source link</button>
 					<div class="playbackButtons">
 						<button id="skip" type="button" title="Stop the sound that is playing and go to the next" data-page-translate="popup-skip">Skip</button>
 						<button id="stop" type="button" title="Stop every sound and empty the line" data-page-translate="vt-stop-sounds">Stop sounds</button>
@@ -144,6 +140,6 @@
 		<script src="shared/utils/hostedAssets.js"></script>
 		<script src="shared/commands/core.js?v=3"></script>
 		<script src="shared/operator-connection.js"></script>
-		<script src="shared/commands/control.js?v=95ff2b69bfce"></script>
+		<script src="shared/commands/control.js?v=442bd96743f8"></script>
 	</body>
 </html>

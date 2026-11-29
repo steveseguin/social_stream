@@ -48,6 +48,11 @@
     "vt-empty": "Nenhum comando ainda.",
     "vt-sound-library": "Biblioteca de sons",
     "vt-copy-obs": "Copiar link da fonte de navegador do OBS",
+    "vt-manage": "Gerenciar acionadores do público",
+    "vt-forward-all-hint": "Estas opções encaminham todos os comandos que começam com !.",
+    "flowactions-open-editor": "Abrir editor de fluxo de eventos",
+    "flowactions-obs-help": "Cole este link em uma fonte de navegador do OBS para reproduzir sons e exibir imagens dos gatilhos dos espectadores ou do fluxo de eventos.",
+    "vt-obs-source-menu": "No menu completo do SSN, abra Flow Actions e copie o link da fonte de navegador do OBS.",
     "vt-test": "Testar na transmissão",
     "vt-update": "Atualize o SSN para ativar as respostas no chat.",
     "vt-command": "Comando",
@@ -2497,6 +2502,7 @@
     "popup-service-disabled": "🔌 Serviço desativado",
     "popup-extension-disabled": "🔌 Extensão desativada",
     "popup-service-loading": "🔌 Carregando serviços",
+    "popup-restart-background-tab": "Reiniciar a aba em segundo plano",
     "popup-extension-loading": "🔌 Carregando extensão"
   },
   "titles": {

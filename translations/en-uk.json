@@ -48,6 +48,11 @@
     "vt-empty": "No commands yet.",
     "vt-sound-library": "Sound library",
     "vt-copy-obs": "Copy OBS browser source link",
+    "vt-manage": "Manage viewer triggers",
+    "vt-forward-all-hint": "These switches forward every !command.",
+    "flowactions-open-editor": "Open Event Flow Editor",
+    "flowactions-obs-help": "Paste this link into an OBS Browser Source to play sounds and show images from Viewer Triggers or Event Flow.",
+    "vt-obs-source-menu": "In the full SSN menu, open Flow Actions and copy the OBS browser source link.",
     "vt-test": "Test on stream",
     "vt-update": "Update SSN to enable chat replies.",
     "vt-command": "Command",
@@ -2492,6 +2497,7 @@
     "popup-service-disabled": "🔌 Service Disabled",
     "popup-extension-disabled": "🔌 Extension Disabled",
     "popup-service-loading": "🔌 Services Loading",
+    "popup-restart-background-tab": "Restart background tab",
     "popup-extension-loading": "🔌 Extension Loading"
   },
   "titles": {

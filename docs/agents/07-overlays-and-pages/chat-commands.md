@@ -11,7 +11,7 @@ User guide: `docs/chat-commands.md` (`https://socialstream.ninja/docs/index.html
 - `shared/commands/background.js`: storage, points, delivery to the overlay, sending to other chats (`window.ssnCommands`).
 - `shared/commands/player.js`: playback on `actions.html`.
 - `background.js`: `ssnCommands.claim` in `applyBotActions`, `ssnCommands.run` at the end of `sendToDestinations`, `ssnCommands.hidden` at the `filtercommands` checks, the `commands` operator action, the `ssnCommands` runtime message, `commandReceipt`.
-- `popup.html` section `chatcmds` (Interactive tab and Bots & AI tab, full mode only).
+- In `popup.html`, **Flow Actions > Manage viewer triggers** opens the command editor. **Copy OBS browser source link** copies the configured Flow Actions overlay.
 
 ## What It Is
 

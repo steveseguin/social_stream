@@ -1188,6 +1188,9 @@ p a {
     cursor: pointer;
     z-index: 100;
 }
+#disableButton[data-restart-tab] .switch {
+    display: none;
+}
 button {
     padding: 1px 5px;
     margin: 2px 1px;
@@ -2637,9 +2640,9 @@ details.wrapper[open] > .collapsible-text {
             <div id="popupTabs" role="tablist" aria-label="Feature categories">
                 <button type="button" role="tab" id="popup-tab-chat" class="popup-tab showalways" data-popup-tab-sections="dock chatoverlaytemplate overlay captions"><span class="popup-tab-icon" aria-hidden="true">💬</span><span data-translate="popup-tab-chat">Chat</span></button>
                 <button type="button" role="tab" id="popup-tab-alerts" class="popup-tab showalways" data-popup-tab-sections="multialerts flowactions eventsdashboard hypemeter reactions emoteswall ticker credits meta"><span class="popup-tab-icon" aria-hidden="true">🚨</span><span data-translate="popup-tab-alerts">Alerts</span></button>
-                <button type="button" role="tab" id="popup-tab-interactive" class="popup-tab showalways" data-popup-tab-sections="poll giveaway waitlist games wordcloud map leaderboard scoreboard chatcmds custom-gif-commands timer spotify"><span class="popup-tab-icon" aria-hidden="true">🎮</span><span data-translate="popup-tab-interactive">Interactive</span></button>
+                <button type="button" role="tab" id="popup-tab-interactive" class="popup-tab showalways" data-popup-tab-sections="poll giveaway waitlist games wordcloud map leaderboard scoreboard flowactions custom-gif-commands timer spotify"><span class="popup-tab-icon" aria-hidden="true">🎮</span><span data-translate="popup-tab-interactive">Interactive</span></button>
                 <button type="button" role="tab" id="popup-tab-money" class="popup-tab showalways" data-popup-tab-sections="tipjar monetization"><span class="popup-tab-icon" aria-hidden="true">💰</span><span data-translate="popup-tab-money">Money</span></button>
-                <button type="button" role="tab" id="popup-tab-bots" class="popup-tab showalways" data-popup-tab-sections="ai flowactions chatcmds"><span class="popup-tab-icon" aria-hidden="true">🤖</span><span data-translate="popup-tab-bots">Bots &amp; AI</span></button>
+                <button type="button" role="tab" id="popup-tab-bots" class="popup-tab showalways" data-popup-tab-sections="ai flowactions"><span class="popup-tab-icon" aria-hidden="true">🤖</span><span data-translate="popup-tab-bots">Bots &amp; AI</span></button>
                 <button type="button" role="tab" id="popup-tab-settings" class="popup-tab showalways" data-popup-tab-sections="global"><span class="popup-tab-icon" aria-hidden="true">🧰</span><span data-translate="popup-tab-settings">Settings</span></button>
             </div>
         </div>
@@ -9423,7 +9426,7 @@ details.wrapper[open] > .collapsible-text {
                                     </label>
                                     <span>⏩ Forward chat !commands to YouTube</span>
                                 </div>
-                                <p class="popup-guide-link">These switches forward every !command. To choose which commands go, open <a id="forwardViewerTriggers" target="_blank" rel="noopener" style="text-decoration:underline"><span data-translate="chat-commands-title">Viewer Triggers</span></a>.</p>
+                                <p class="popup-guide-link"><span data-translate="vt-forward-all-hint">These switches forward every !command.</span> <a id="forwardViewerTriggers" class="popup-launch-link" target="_blank" rel="noopener" data-translate="vt-manage">Manage viewer triggers</a></p>
                                 <div class="popup-number-setting">
                                     <label class="switch">
                                         <input type="checkbox" id="limitcharactersstate" data-setting="limitcharactersstate" />
@@ -14346,27 +14349,19 @@ details.wrapper[open] > .collapsible-text {
 			<div class="link" title="Flow Actions Overlay Page" data-panel-section="flowactions">
                 <h2 class="flowactions_mode_title">
                     <span data-translate="flowactions">🔄 Flow actions</span>
-					<button type="button" aria-live="polite" class="copy-link rounded_area" title="Copy link to clipboard" data-copy="true"><span data-translate="copy">Copy link</span></button>
+					<button type="button" aria-live="polite" class="copy-link rounded_area" data-copy="true"><span data-translate="vt-copy-obs">Copy OBS browser source link</span></button>
 					<button type="button" class="edit-link rounded_area" data-edit-link="flowactions" title="Load an existing link for this overlay">Edit link</button>
 					<label for="help-flowactions" class="help-link rounded_area" tabindex="0" role="button" title="Click for detailed help">?</label>
                 </h2>
 				<input type="checkbox" id="help-flowactions" class="link-help-toggle">
 				<div class="link-help-content">
-					<strong>Visual automation tool for chat-triggered actions.</strong>
-					<p>Create custom automations using the Event Flow Editor. This overlay page displays the results of those automations (images, sounds, animations, etc.).</p>
-					<ul>
-						<li>Trigger images, sounds, or animations from chat</li>
-						<li>Create custom command responses</li>
-						<li>Build complex event-driven workflows</li>
-						<li>No coding required - visual drag-and-drop editor</li>
-					</ul>
-					<div class="help-warning">⚠️ <strong>Requires setup:</strong> Use the Event Flow Editor (in the extension menu) to create your automations first.</div>
+					<p data-translate="flowactions-obs-help">Paste this link into an OBS Browser Source to play sounds and show images from Viewer Triggers or Event Flow.</p>
+					<p class="popup-guide-link"><a href="docs/index.html?file=chat-commands.md" target="_blank" rel="noopener" data-translate="chat-commands-guide">Viewer Triggers guide</a></p>
 				</div>
-				<p class="popup-section-description"><span data-translate="flowactions-description">This page is the output for actions triggered by the Flow Editor page.</span>
-                    <br>
-                    <span>
-                       Note: To access the Event Flow Editor, <a href="#" id="open-event-flow-editor-link" class="lightblue">click here</a>.
-                    </span>
+				<p class="popup-section-description popup-guide-link">
+					<a id="manageViewerTriggers" class="popup-launch-link" target="_blank" rel="noopener" data-keywords="viewer triggers chat commands command sound alerts sounds soundboard sound effects forward relay firebot mix it up mixitup streamer.bot nightbot points redeem rewards gif image cooldown" data-translate="vt-manage">Manage viewer triggers</a>
+					<span aria-hidden="true"> · </span>
+					<a href="#" id="open-event-flow-editor-link" class="popup-launch-link" data-translate="flowactions-open-editor">Open Event Flow Editor</a>
                 </p>
                 <div id="flowactions" data-raw="" class="flowactions_chat"><a href="" id="flowactionslink"></a></div>
 				<div id="flowactions-edit-status" class="link-edit-status" role="status" aria-live="polite"></div>
@@ -18058,20 +18053,6 @@ details.wrapper[open] > .collapsible-text {
                 </div>
             </div>
 
-			<div class="link" data-keywords="viewer triggers chat commands command sound alerts sounds soundboard sound effects forward relay firebot mix it up mixitup streamer.bot nightbot points redeem rewards gif image cooldown" data-panel-section="chatcmds">
-				<h2 class="chatcmds_title">
-					<span class="title-group"><span class="emoji" aria-hidden="true">❗</span><span data-translate="chat-commands-title">Viewer Triggers</span></span>
-					<button type="button" aria-live="polite" class="copy-link rounded_area" title="Copy link to clipboard" data-copy="true"><span data-translate="copy">Copy link</span></button>
-					<label for="help-chatcmds" class="help-link rounded_area" tabindex="0" role="button" title="Click for detailed help">?</label>
-				</h2>
-				<input type="checkbox" id="help-chatcmds" class="link-help-toggle">
-				<div class="link-help-content">
-					<p class="popup-guide-link"><a href="docs/index.html?file=chat-commands.md" target="_blank" rel="noopener">📖 <span data-translate="chat-commands-guide">Viewer Triggers guide</span></a></p>
-				</div>
-				<p class="popup-section-description"><span data-translate="chat-commands-intro">Let viewers trigger sounds and GIFs, get chat replies, or send commands to your bot.</span></p>
-				<div id="chatcmds" data-raw="" class="streaming_chat"><a href="" id="chatcmdslink"></a></div>
-			</div>
-
 			<div class="link" title="Custom GIF Commands" data-panel-section="custom-gif-commands">
                 <h2 class="custom_gif_commands_title">
                     <span class="title-group"><span class="emoji" aria-hidden="true">🖼️</span><span data-translate="custom-gif-commands">Custom GIF Commands </span></span>
@@ -18816,10 +18797,10 @@ details.wrapper[open] > .collapsible-text {
         <link rel="stylesheet" href="shared/alerts/sound-library.css">
         <script src="shared/utils/hostedAssets.js"></script>
         <script src="shared/alerts/sound-library.js"></script>
-        <link rel="stylesheet" href="popup-ui.css">
+        <link rel="stylesheet" href="popup-ui.css?v=38a3524fb4a5">
         <script src="shared/captions/languages.js"></script>
         <script src="shared/config/chat-overlay-timing.js"></script>
-        <script type="text/javascript" src="popup.js?v=9"></script>
+        <script type="text/javascript" src="popup.js?v=e2aad42bc0e4"></script>
         <script src="js/popup-capture-reminder.js"></script>
         <script src="shared/stickers/catalog.js"></script>
         <script src="shared/stickers/popup.js"></script>
