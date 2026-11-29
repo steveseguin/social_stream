@@ -13442,6 +13442,7 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 	const stateLabel = document.getElementById("disableButtonText");
 	if (stateLabel.dataset.translate === "toggle-on-off") {
 		miniTranslate(stateLabel, ssapp ? "popup-service-loading" : "popup-extension-loading", ssapp ? "🔌 Services Loading" : "🔌 Extension Loading");
+		document.getElementById("extensionState").checked = false;
 	}
 	if (ssapp) setupSsappChatHistoryPanel();
 	
@@ -13470,7 +13471,6 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 	//document.body.className = "extension-disabled";
 	document.getElementById("disableButton").style.display = "";
 	//chrome.browserAction.setIcon({path: "/icons/off.png"});
-	document.getElementById("extensionState").checked = null;
 	
 	document.getElementById("disableButton").onclick = function(event){
 		event.stopPropagation()
