@@ -2913,6 +2913,7 @@
 			background: #2f3136;
 			color: #fff;
 			font: 1rem sans-serif;
+			text-shadow: none;
 			-webkit-app-region: no-drag;
 		}
 		#chatGroupDialog::backdrop { background: rgba(0, 0, 0, .45); }
@@ -2962,6 +2963,13 @@
 			overflow-y: auto;
 			overflow-x: hidden;
 			transform: none;
+		}
+
+		.context-menu--stacked > .closeBtn {
+			top: 2px;
+			right: 2px;
+			padding: 3px;
+			z-index: 1;
 		}
 
 		.context-menu--stacked .context-menu__submenu {
