@@ -17,7 +17,7 @@ body { font: 600 20px/1.35 "Inter", "Segoe UI", sans-serif; color: var(--ink); }
 #stage { position: relative; min-height: 0; display: flex; flex-direction: column; justify-content: flex-end; overflow: hidden; }
 #chat { display: flex; flex-direction: column; align-items: flex-start; transition: opacity .16s; }
 .show-card #chat { visibility: hidden; opacity: 0; }
-.row { flex: none; max-width: 100%; margin-top: .22em; padding: .26em .72em .32em; border-radius: 1em; background: var(--pill); border: 1px solid var(--edge); overflow-wrap: anywhere; animation: enter .17s ease-out; }
+.row { flex: none; max-width: 100%; margin-top: .22em; padding: .26em .72em .32em; border-radius: 1em; background: var(--pill); border: 1px solid var(--edge); overflow-wrap: anywhere; animation: chat-arrival .28s cubic-bezier(.22,.7,.25,1); }
 .row.tip { background: #302a21; border-color: #685537; }
 .row.event { font-size: .88em; }
 .row.deleted { color: var(--muted); font-weight: 500; font-style: italic; }
@@ -27,6 +27,7 @@ body { font: 600 20px/1.35 "Inter", "Segoe UI", sans-serif; color: var(--ink); }
 .avatar { display: inline-block; width: 1.45em; height: 1.45em; border-radius: 50%; object-fit: cover; margin-right: .35em; vertical-align: -.35em; }
 .anchor-right #overlay { left: auto; right: 0; }
 .anchor-right #chat { align-items: flex-end; }
+.anchor-right { --chat-entry-x: .8em; }
 .anchor-right #stats, .anchor-right #card { align-self: flex-end; }
 .anchor-top #overlay { top: 0; bottom: auto; }
 .metric { position: relative; }
@@ -78,9 +79,10 @@ body.preview.light { background: #e8e6de; }
 #preview-tools button { background: #201f2a; color: #fff; border: 1px solid #787582; border-radius: 5px; padding: .5em .75em; cursor: pointer; }
 #preview-tools button:focus-visible { outline: 3px solid #c6b3ff; }
 @keyframes enter { from { opacity: 0; transform: translateY(.28em); } }
+@keyframes chat-arrival { from { opacity: 0; transform: translateX(var(--chat-entry-x, -.8em)); } }
 @keyframes countdown { to { transform: scaleX(0); } }
 @media (max-height: 190px) { #card ol { display: none; } }
-@media (prefers-reduced-motion: reduce) { *, *:after { animation: none !important; transition: none !important; } }
+.spotlight-reduced-motion *, .spotlight-reduced-motion *:before, .spotlight-reduced-motion *:after { animation: none !important; transition: none !important; }
 </style>
 <link rel="stylesheet" href="themes/spotlight-compact.css">
 </head>

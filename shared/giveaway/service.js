@@ -687,7 +687,9 @@
                 }
                 if (round.config.removeWinner && round.won.indexOf(identity) >= 0)
                     fail('This viewer already won in this round.');
-                var allIn = action === 'buygiveawaytickets' && round.config.kind === 'jackpot' && value.count === 'all' && value.source && value.source.route === 'chat';
+                var playKind = round.config.kind;
+                var allIn = action === 'buygiveawaytickets' && value.count === 'all' && value.source && value.source.route === 'chat' &&
+                    (playKind === 'jackpot' || STAKED.indexOf(playKind) >= 0);
                 // Check room and funds for one ticket before expanding an all-in bet to the affordable quantity.
                 var count = allIn ? 1 : integer(value.count === undefined ? 1 : value.count, 1, 10000, 'Ticket count');
                 if (round.config.kind === 'number' && action !== 'guessgiveaway')
@@ -717,7 +719,6 @@
                 var cost = action === 'grantgiveawaytickets' ? 0 : count * round.config.ticketCost;
                 if (round.config.kind === 'coin' && (cost !== count || ['heads', 'tails'].indexOf(value.side) < 0))
                     fail('Choose heads or tails and pay one point per stake.');
-                var playKind = round.config.kind;
                 if (playKind === 'slots' || playKind === 'duel')
                     fail('This game is not played with tickets.');
                 if (GAMES.indexOf(playKind) >= 0 && action !== 'buygiveawaytickets')

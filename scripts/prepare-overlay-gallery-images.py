@@ -3,9 +3,11 @@
 Run after capture-overlay-gallery.cjs. PNG captures remain available for QA;
 pass --clean to remove only those catalogued PNGs after successful conversion.
 """
+from html import unescape
 from pathlib import Path
 import json
 import os
+import re
 import sys
 from PIL import Image, ImageChops
 
@@ -41,4 +43,33 @@ for entry in catalog:
 if missing:
     print('Missing captures: ' + ', '.join(missing))
     sys.exit(1)
+# The picker ships with small local examples so selecting a preset works offline.
+picker = (root / 'popup.html').read_text(encoding='utf8').split('id="overlay-preset-select"', 1)[1].split('</select>', 1)[0]
+choices = {unescape(path) for path in re.findall(r'<option value="([^"]+)"', picker)}
+preview_dir = root / 'themes/previews/chat'
+preview_dir.mkdir(parents=True, exist_ok=True)
+for entry in catalog:
+    for variant in entry.get('variants') or [entry]:
+        if variant['path'] not in choices:
+            continue
+        with Image.open(root / 'docs' / variant['image']) as original:
+            image = original.convert('RGB')
+        background = Image.new('RGB', image.size, '#172131')
+        mask = ImageChops.difference(image, background).convert('L').point(lambda v: 255 if v > 12 else 0)
+        box = mask.getbbox()
+        if box:
+            image = image.crop(box)
+            # Frame recent complete rows. Keep single cards and full scenes intact.
+            rows = mask.crop(box).getprojection()[1]
+            ideal_height = image.width / 3
+            starts = [y for y in range(1, image.height) if rows[y] and not rows[y - 1]
+                      and image.height - y >= ideal_height * .75]
+            top = min([0] + starts, key=lambda y: abs(image.height - y - ideal_height))
+            image = image.crop((0, top, image.width, image.height))
+        scale = min(588 / image.width, 188 / image.height)
+        image = image.resize((max(1, round(image.width * scale)), max(1, round(image.height * scale))), Image.Resampling.LANCZOS)
+        canvas = Image.new('RGB', (600, 200), '#172131')
+        canvas.paste(image, ((600 - image.width) // 2, (200 - image.height) // 2))
+        name = re.sub(r'[^a-z0-9]+', '-', variant['path'].lower())
+        canvas.save(preview_dir / (name + '.webp'), 'WEBP', quality=84)
 print('Prepared ' + str(len(catalog)) + ' full screenshots and thumbnails')

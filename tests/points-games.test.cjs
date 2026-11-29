@@ -38,8 +38,8 @@ async function chatCommands(){
  await send('!bet 20 n',[predict]);assert.equal(runs.length,0,'an ambiguous answer is not guessed at');assert.match(replies[0],/!bet POINTS ANSWER/);
  await send('!bet 20',[predict]);assert.equal(runs.length,0);
  await send('!bet lots 1',[predict]);assert.equal(runs.length,0,'a bet needs a number of points');
- await send('!bet all 2',[predict]);assert.deepEqual([last()[1].count,last()[1].side],[37,'2'],'all in is the whole balance, rounded down');
- await send('!bet max 2',[round('predict','predict',{maxTickets:25})]);assert.equal(last()[1].count,25,'and never more than the game allows');
+ await send('!bet all 2',[predict]);assert.deepEqual([last()[1].count,last()[1].side],['all','2']);
+ await send('!bet max 2',[predict]);assert.deepEqual([last()[1].count,last()[1].side],['all','2']);
  await send('!bet 5 3',[derby]);assert.deepEqual([last()[1].count,last()[1].side],[5,'3']);
  // Two betting games open: the name decides, and leaving it out gets a hint rather than a guess.
  await send('!bet 5 3',[derby,predict]);assert.equal(runs.length,0);assert.match(replies[0],/More than one game is open/);
@@ -280,17 +280,25 @@ async function extensionFlow(){
   await manager.waitForFunction(()=>document.getElementById('status').textContent.includes('Result: No.'));
   assert.equal((await balances()).total,1500);
   await manager.close();
-  // A bet still being worked out when its round is replaced must not land on the new question. The balance lookup
-  // for an all-in is held up here while Heads/Tails is swapped for Red/Blue.
+  // Pause an all-in bet before it reaches the wallet, then replace the question.
   const swapRound=options=>background.evaluate(async options=>{await handleGiveawayAction('cancelgiveaway',{giveawayId:'predict'});await handleGiveawayAction('resetgiveaway',{giveawayId:'predict'});return handleGiveawayAction('startgiveaway',{giveawayId:'predict',config:{kind:'predict',ticketCost:1,maxTickets:10,options:options}});},options);
   await background.evaluate(()=>handleGiveawayAction('resetgiveaway',{giveawayId:'predict'}));
   assert.equal((await swapRound('Heads,Tails')).ok,true);
   await said();
-  await background.evaluate(()=>{const real=window.pointsSystem.getUserPoints;window.__held=new Promise(release=>{window.__release=release;});window.pointsSystem.getUserPoints=async function(){await window.__held;window.pointsSystem.getUserPoints=real;return real.apply(this,arguments);};});
+  await background.evaluate(()=>{
+   const hooks=giveawayGameHooks(), run=hooks.run;
+   hooks.run=async function(...args){
+    SSNPointsGamesHost.init(giveawayGameHooks());
+    await new Promise(resolve=>{window.__releaseBet=resolve;});
+    return run(...args);
+   };
+   SSNPointsGamesHost.init(hooks);
+  });
   const pendingId=++messageId;
   await background.evaluate(async id=>{const message={chatname:'Avery',type:'youtube',chatmessage:'!bet all 1',textonly:true,meta:{messageId:'fixture-'+id}};await holdGiveawayArrival(message);window.__pendingBet=processGiveawayEntry(message);},pendingId);
+  await background.waitForFunction(()=>typeof window.__releaseBet==='function');
   assert.equal((await swapRound('Red,Blue')).giveaway.config.options[0],'Red');
-  await background.evaluate(async()=>{window.__release();await window.__pendingBet;});
+  await background.evaluate(async()=>{window.__releaseBet();await window.__pendingBet;});
   state=await round('predict');
   assert.deepEqual([state.count,state.config.options[0],(await balances()).total],[0,'Red',1500],'a bet made on Heads was not placed on Red');
   assert.deepEqual(await said(),['@Avery That round just ended. No points spent.']);
@@ -913,6 +921,20 @@ async function flowReceipts(){
    const total=async()=>{let sum=0;for(const actor of [A,B,C,D]){const u=await user(actor);check(!u.pointsReserved,'A stake is still held for '+actor.chatname);sum+=u.points-u.pointsSpent;}return sum;};
    for(const actor of [A,B,C,D])await wallet.addPoints(actor.chatname,actor.type,1000);
    const bet=(id,actor,count,extra,op)=>host.run('buygiveawaytickets',Object.assign({giveawayId:id,count:count,operationId:op},extra||{}),actor);
+
+   const smallWallet=who('SmallBalance');
+   await wallet.addPoints(smallWallet.chatname,smallWallet.type,37.6);
+   for(const kind of ['predict','derby','crash']){
+    const id='topup-'+kind, choice=kind==='crash'?{target:250}:{side:'1'};
+    await host.run('startgiveaway',{giveawayId:id,config:{kind,ticketCost:1,maxTickets:100,options:['Yes','No']}});
+    for(const [actor,expected] of [[A,100],[smallWallet,37]]){
+     await bet(id,actor,20,choice);
+     const source={route:'chat',id:id+actor.userid};
+     await bet(id,actor,'all',Object.assign({source},choice));
+     check((await user(actor)).pointsReserved===expected,kind+' all-in held the wrong amount');
+    }
+    await host.run('cancelgiveaway',{giveawayId:id});
+   }
 
    // Older game types keep exactly the settings they had.
    const plain=(await host.run('startgiveaway',{giveawayId:'plain',config:{}})).giveaway;

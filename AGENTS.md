@@ -6,6 +6,12 @@ This repository supports three distinct delivery targets:
 - `lite/` (and `doc/`) are standalone web apps.  They are deployed independently of the extension/Electron bundles and therefore cannot rely on manifest entries.  The production site serves them from `https://socialstream.ninja/lite/`.  Any shared module they import (for example `../../shared/utils/...`) must be published alongside them at `https://socialstream.ninja/shared/`.
 - The new `shared/` directory contains cross-surface utilities (`shared/utils/scriptLoader.js`, provider cores, etc.).  When deploying the Lite site or the extension/Electron builds, make sure this directory is bundled alongside the consumers (the Lite site needs `shared/**` to be served next to `lite/`, while the extension manifest exposes the same files via `web_accessible_resources`).
 
+## Finding and testing capture scripts
+
+- Edit shared capture code in `C:\Users\steve\Code\social_stream`. Start with `manifest.json` to find the script injected on a platform URL. Standard page scripts live in `sources/<platform>.js` and WebSocket sources in `sources/websocket/`.
+- The Electron app lives in `C:\Users\steve\Code\ssapp`. It loads capture scripts from the selected stable or beta channel, or from a checkout selected with a local source override. Its `resources/social_stream_fallback` directory is a generated backup. Verify which revision the running app or extension loaded when testing an edit.
+- Chrome and SSApp have separate sign-in sessions. When Steve provides a signed-in Chrome tab, use his personal-chrome MCP with that profile and tab. Test the source script's `focusChat` handler directly on the platform page when checking its chat input. Send any requested test message there and verify the posted row. For Electron-specific behavior, use the SSApp source window.
+
 Key architectural notes:
 
 - Keep ZIP-only exclusions in `.gitattributes`; preserve repository assets for hosted pages and legacy users. Default overlay links open on `socialstream.ninja` and load assets from the web, independently of the installed extension. Check local consumers before excluding an asset: `ai.js` and `background.js` use packaged models, and `popup.js` voice previews and explicitly opened local overlays also use packaged assets. A hosted overlay link alone does not establish that its shared dependencies are unused locally.

@@ -1,9 +1,9 @@
 /* Shared artwork for the two chat games and their session-free Overlay Studio presets. */
 (function () {
 	'use strict';
-	var W = 270, H = 166;
+	var W = 270, H = 166, paths = Object.create(null);
 	function shape(g, path, fill, edge, width) {
-		var p = new Path2D(path);
+		var p = paths[path] || (paths[path] = new Path2D(path));
 		if (fill) { g.fillStyle = fill; g.fill(p); }
 		if (edge) { g.strokeStyle = edge; g.lineWidth = width || 1.2; g.stroke(p); }
 	}
@@ -40,29 +40,53 @@
 			g.restore();
 		}
 	}
-	function lights(g, pull, repaired, time) {
-		var x = 144 - 10 * pull, y = 82 + 8 * pull - 18 * repaired, slack = 21 - 10 * repaired;
-		g.beginPath(); g.moveTo(-4, 20); g.quadraticCurveTo(53, 78, 82, 39); g.quadraticCurveTo(113, 53 + slack, x, y - 7);
+	function lamp(g, x, socketY, tilt, power, loose) {
+		g.save(); g.translate(x, socketY); g.rotate(tilt);
+		if (power > 0) {
+			var glow = g.createRadialGradient(0,7,0,0,7,loose ? 16 : 13);
+			glow.addColorStop(0,'rgba(255,207,118,' + (0.56 * power) + ')'); glow.addColorStop(1,'rgba(255,183,88,0)');
+			g.fillStyle = glow; g.fillRect(-16,-9,32,32);
+		}
+		shape(g,'M-2 0 L2 0 L2 4 L-2 4 Z','#5b6350');
+		oval(g,0,7,loose ? 3.6 : 2.7,loose ? 5.2 : 4.6,0,power ? '#ffe8ac' : '#a9b8b1','#796c56');
+		if (loose) oval(g,-1,6,0.85,1.7,0.2,'#fff4d8');
+		g.restore();
+	}
+	function lights(g, x, y, repaired, time) {
+		var slack = 21 - 10 * repaired;
+		g.beginPath(); g.moveTo(-4, 20); g.quadraticCurveTo(12,36,29,45);
+		g.quadraticCurveTo(45,54,58,50); g.quadraticCurveTo(71,47,81,39);
+		g.quadraticCurveTo(94,51,111,59 - 5 * repaired); g.quadraticCurveTo(134,53 + slack,x,y - 7);
 		g.strokeStyle = '#334c45'; g.lineWidth = 3; g.stroke(); g.strokeStyle = '#91a589'; g.lineWidth = 0.65; g.stroke();
-		var lamps = [[29,45],[58,50],[81,39],[111,59 - 5*repaired],[x,y - 7]];
-		lamps.forEach(function (lamp, i) {
-			var lx = lamp[0], ly = lamp[1], on = i !== 4 || repaired > 0.4;
-			g.save(); g.translate(lx, ly); g.rotate(Math.sin(i * 2 + time * 3) * (i === 4 ? pull * 0.23 : 0.035));
-			if (on) {
-				var glow = g.createRadialGradient(0,7,0,0,7,13);
-				glow.addColorStop(0,'rgba(255,207,118,.56)'); glow.addColorStop(1,'rgba(255,183,88,0)');
-				g.fillStyle = glow; g.fillRect(-13,-6,26,26);
-			}
-			shape(g,'M-2 0 L2 0 L2 4 L-2 4 Z','#5b6350');
-			oval(g,0,7,2.7,4.6,0,on?'#ffe8ac':'#969c82','#8a785a'); g.restore();
+		var lamps = [[29,45],[58,50],[81,39],[111,59 - 5*repaired]];
+		lamps.forEach(function (socket, i) {
+			lamp(g, socket[0], socket[1], Math.sin(i * 2 + time * 3) * 0.035, 1, false);
 		});
 		evergreen(g);
 	}
-	function mouse(g, paw, blink, time, tipX, tipY) {
+	// The planted foot travels back by exactly the distance the body moves.
+	// The other half of the stride brings it forward and lifts it clear of the ground.
+	function footStep(phase, stride, lift, moving, bob) {
+		phase -= Math.floor(phase);
+		var swing = Math.max(0, phase * 2 - 1);
+		return {
+			x: stride * (0.25 - phase + ease(0, 1, swing)) * moving,
+			y: -lift * Math.sin(Math.PI * swing) * moving - bob
+		};
+	}
+	function mouseFoot(g, hip, width, step, fur) {
+		var x = hip + step.x, y = 9 + step.y;
+		g.beginPath(); g.moveTo(hip - 4,-1); g.quadraticCurveTo(hip - 7,4,x - 3,y);
+		g.lineTo(x + 3,y); g.quadraticCurveTo(hip + 4,2,hip + 4,-1);
+		g.fillStyle = fur; g.fill();
+		oval(g,x,y,width,3.2,-0.09,fur,'#69514b');
+	}
+	function mouse(g, paw, blink, time, tipX, tipY, nearFoot, farFoot) {
 		var fur = shade(g,-24,-28,14,10,'#caa387','#785b50');
 		shape(g,'M-26 0 C-49 2 -46 -15 -65 -8 C-73 -3 -77 -6 -79 -9',null,'#996961',2.6);
+		mouseFoot(g, 5, 7.8, farFoot, '#ba8a7c');
+		mouseFoot(g, -17, 10, nearFoot, '#d0a28b');
 		shape(g,'M-32 3 C-32 -10 -29 -24 -13 -30 Q-1 -35 8 -22 C23 -14 14 5 2 8 Q-17 13 -32 3 Z',fur,'#503e39');
-		oval(g,-17,7,11,3.3,-0.04,'#bd8c7c','#69514b'); oval(g,6,6,7.8,2.8,-0.16,'#d7a495','#69514b');
 		shape(g,'M-19 -14 Q-17 -21 -11 -24 M-22 -9 l3 -4 M-8 -23 l3 -2',null,'#d4b299',1.2);
 		g.save(); g.translate(7,-23); g.rotate(0.04 * Math.sin(time * 4) - paw * 0.11);
 		oval(g,1,-16,7.7,10,-0.36,'#a77d71','#6c4f48');
@@ -75,12 +99,20 @@
 		shape(g,'M-7 -23 Q3 -16 14 -22 L16 -17 Q7 -12 -7 -17 Z',shade(g,-5,-24,10,-12,'#d95855','#842e39'),'#70373c');
 		shape(g,'M-7 -20 Q-15 -18 -18 -9 L-24 -7 L-19 -5 Q-10 -8 -4 -18 Z','#af4044','#773738');
 		shape(g,'M-16 -10 l4 2 M-13 -14 l4 2',null,'#e9b273',1.4);
-		var hx = 25 + (tipX - 25) * paw, hy = -21 + (tipY + 21) * paw;
-		g.beginPath(); g.moveTo(8,-15); g.quadraticCurveTo(17,-11,hx-3,hy-1);
-		g.quadraticCurveTo(hx+3,hy-4,hx+2,hy+1); g.quadraticCurveTo(19,-4,9,-9);
+		var hx = 21 + (tipX - 21) * paw, hy = -15 + (tipY + 15) * paw;
+		var elbow = 16 + 12 * paw;
+		g.beginPath(); g.moveTo(8,-15); g.quadraticCurveTo(elbow,-8,hx-4,hy+1);
+		g.lineTo(hx-1,hy+4); g.quadraticCurveTo(elbow,-1,9,-9);
 		g.fillStyle = '#c9a18a'; g.fill(); g.strokeStyle = '#725447'; g.lineWidth = 1.1; g.stroke();
+		oval(g,hx-1.4,hy+1,3.1,2.2,-0.7,'#d6a997','#805e51');
 	}
-	function turkey(g, peck, hasBerry, time) {
+	function turkeyLeg(g, hip, step, color) {
+		var x = hip + step.x, y = 17 + step.y;
+		g.beginPath(); g.moveTo(hip,3); g.lineTo(hip - 2 + step.x * 0.4,10 + step.y * 0.5);
+		g.lineTo(x,y); g.lineTo(x - 5,y + 2); g.moveTo(x,y); g.lineTo(x + 7,y + 2);
+		g.strokeStyle = color; g.lineWidth = 2.2; g.stroke();
+	}
+	function turkey(g, peck, hasBerry, time, nearFoot, farFoot) {
 		var band = ['#a24e37','#ba663b','#b87849','#b7653a','#9b4633','#95513b','#694a45'];
 		g.save(); g.translate(-9,-7);
 		for (var i = 0; i < band.length; i++) {
@@ -90,7 +122,8 @@
 			shape(g,'M0 -3 L-1 -41',null,'#edc18a',0.9); g.restore();
 		}
 		g.restore();
-		shape(g,'M-7 6 L-8 17 L-15 19 M-8 17 L-2 19 M8 7 L11 17 L6 20 M11 17 L18 18',null,'#9c6547',2.2);
+		turkeyLeg(g, -8, farFoot, '#865940');
+		turkeyLeg(g, 10, nearFoot, '#b78055');
 		oval(g,-2,-7,25,20,-0.12,shade(g,-4,-24,7,12,'#975e44','#553c38'),'#523d37');
 		shape(g,'M-17 -12 Q-1 -28 14 -10 Q7 5 -12 7 Q-8 3 -7 1 Q-15 4 -18 3 Z',shade(g,0,-18,5,6,'#c18c5d','#895841'),'#624130');
 		shape(g,'M-11 -6 Q-1 -12 6 -9 M-12 -2 Q-2 -7 5 -6 M-9 1 Q-2 -2 3 -2',null,'#e4b27a',1.5);
@@ -112,9 +145,10 @@
 		root.appendChild(canvas);
 		function paint(t) {
 			g.setTransform(canvas.width / W, 0, 0, canvas.height / H, 0, 0); g.clearRect(0,0,W,H); g.lineCap = g.lineJoin = 'round';
-			var arrive = ease(0,2,t), leave = ease(5.45,7.45,t), reach = ease(2.25,3.35,t) * (1 - ease(3.9,4.8,t));
-			var repaired = fixed ? 1 : ease(3.78,4.91,t), peck = ease(2.5,3.55,t) * (1 - ease(3.76,4.66,t));
-			if (mouseVisit) lights(g, reach, repaired, t);
+			var arrive = ease(0,2,t), leave = ease(5.45,7.45,t), reach = ease(2.15,3.12,t) * (1 - ease(4.36,5.05,t));
+			var repaired = fixed ? 1 : ease(3.25,4.28,t), peck = ease(2.5,3.55,t) * (1 - ease(3.76,4.66,t));
+			var bulbX = 157 - 3 * reach, bulbY = 87 + 4 * reach - 13 * repaired;
+			if (mouseVisit) lights(g, bulbX, bulbY, repaired, t);
 			else {
 				shape(g,'M-3 155 Q47 143 98 152 Q123 156 158 151',null,'#85543a',2.3);
 				for (var i = 0; i < 6; i++) {
@@ -125,17 +159,23 @@
 				berry(g,144,143,0.8); berry(g,153,144,0.9);
 				if (!carried && (!active || t < 3.6)) berry(g,158.4,135.7,0.93);
 			}
-			if (!active) return;
-			// Both visitors back out after completing their little task.
-			var x = (-63 + 168 * arrive) - 177 * leave;
-			var walking = (1 - ease(1.45,2.2,t)) + ease(5.4,6.5,t);
-			var bounce = reduced ? 0 : Math.sin(t * 13) * 1.8 * walking;
-			g.save(); g.translate(x, (mouseVisit ? 122 : 130) + bounce);
-			if (mouseVisit) {
-				var grip = ease(1.8,2.55,t) * (1-ease(4.02,4.82,t));
-				mouse(g, grip, t > 4.98 && t < 5.14, t, 144 - 10 * reach - x, 82 + 8 * reach - 18 * repaired - 122 - bounce);
-			} else turkey(g, peck, t >= 3.6, t);
-			g.restore();
+			if (active) {
+				var x = -63 + 168 * arrive - 177 * leave;
+				var stride = mouseVisit ? 29 : 40, phase = (x - 105) / stride;
+				var moving = reduced ? 0 : 1 - ease(1.65,2,t) + ease(5.45,5.8,t);
+				var bob = -1.7 * Math.pow(Math.sin(phase * 2 * Math.PI), 2) * moving;
+				var lift = mouseVisit ? 4.5 : 7;
+				var nearFoot = footStep(phase + 0.25, stride, lift, moving, bob);
+				var farFoot = footStep(phase + 0.75, stride, lift, moving, bob);
+				g.save(); g.translate(x, (mouseVisit ? 122 : 130) + bob);
+				if (mouseVisit) {
+					var grip = ease(1.92,2.95,t) * (1 - ease(4.28,4.95,t));
+					mouse(g, grip, t > 4.98 && t < 5.14, t, bulbX - x - 2, bulbY + 1 - 122 - bob, nearFoot, farFoot);
+				} else turkey(g, peck, t >= 3.6, t, nearFoot, farFoot);
+				g.restore();
+			}
+			// Draw the loose bulb above the paw so the repair stays visible in either corner.
+			if (mouseVisit) lamp(g, bulbX, bulbY - 7, Math.sin(t * 3) * reach * 0.18, ease(0.4,0.85,repaired), true);
 		}
 		function resize() {
 			var w = Math.min(root.clientWidth * 0.44, root.clientHeight * 0.48) * options.size;

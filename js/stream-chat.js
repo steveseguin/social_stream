@@ -61,6 +61,50 @@
     var pendingTips = new Set();
     var giftBursts = new Map(), trains = new Map();
 
+    // Use untransformed row sizes so donation animations cannot change how many rows fit.
+    if (compact) {
+        var overlay = stage.parentElement;
+        var fitFrame = 0;
+        function fitCompactChat() {
+            fitFrame = 0;
+            var last = chat.lastElementChild;
+            if (!last || stage.classList.contains("show-card") || !stage.offsetWidth) return;
+            var overlayStyle = getComputedStyle(overlay), stageStyle = getComputedStyle(stage);
+            var padding = parseFloat(stageStyle.paddingTop) + parseFloat(stageStyle.paddingBottom);
+            var room = overlay.clientHeight - parseFloat(overlayStyle.paddingTop) - parseFloat(overlayStyle.paddingBottom);
+            if (stats.offsetHeight) room -= stats.offsetHeight + parseFloat(getComputedStyle(stats).marginTop);
+            var margin = parseFloat(getComputedStyle(last).marginTop);
+            var rowRoom = Math.max(0, Math.floor(room - padding - margin));
+            last.classList.remove("compact-overflow");
+            if (last.offsetHeight > rowRoom) {
+                var style = getComputedStyle(last);
+                var lines = Math.floor((rowRoom - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom)) / parseFloat(style.lineHeight));
+                last.style.setProperty("--chat-lines", Math.max(1, lines));
+                last.style.setProperty("--chat-row-height", rowRoom + "px");
+                last.classList.add("compact-overflow");
+            }
+            var bottom = last.offsetTop + last.offsetHeight;
+            var first = last;
+            while (first.previousElementSibling && bottom - first.previousElementSibling.offsetTop + margin + padding <= room) {
+                first = first.previousElementSibling;
+            }
+            // Leave the older rows in the DOM so resizing, expiration and moderation can reveal them again.
+            var height = first === chat.firstElementChild ? "" : Math.ceil(bottom - first.offsetTop + parseFloat(stageStyle.paddingBottom)) + "px";
+            stage.style.setProperty("--chat-stack-height", height);
+        }
+        function scheduleFit() {
+            if (!fitFrame) fitFrame = requestAnimationFrame(fitCompactChat);
+        }
+        new MutationObserver(scheduleFit).observe(chat, { childList: true });
+        if (window.ResizeObserver) {
+            var sizes = new ResizeObserver(scheduleFit);
+            [overlay, stage, chat, stats].forEach(function (element) { sizes.observe(element); });
+        } else {
+            window.addEventListener("resize", scheduleFit);
+            chat.addEventListener("load", scheduleFit, true);
+        }
+    }
+
     function numberOption(key, fallback, min, max) {
         var value = params.get(key);
         if (value === null || !value.trim() || !Number.isFinite(Number(value))) return fallback;
@@ -392,6 +436,35 @@
         if (chat.firstElementChild) expiryTimer = setTimeout(expireRows, Math.max(1, chat.firstElementChild.expires - Date.now()));
         else expiryTimer = null;
     }
+    var stackSlide, slidePending = false;
+    var motion = params.get("spotlightmotion");
+    var systemMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    var reducedMotion;
+    function syncMotion() {
+        reducedMotion = motion === "reduced" || (motion !== "animated" && systemMotion.matches);
+        document.documentElement.classList.toggle("spotlight-reduced-motion", reducedMotion);
+        if (reducedMotion && stackSlide) stackSlide.cancel();
+    }
+    syncMotion();
+    systemMotion.addListener(syncMotion);
+    function prepareStackSlide() {
+        var anchor = chat.lastElementChild;
+        if (!anchor || slidePending || active || reducedMotion || !chat.animate || !stage.offsetWidth) return;
+        var before = anchor.getBoundingClientRect().top;
+        slidePending = true;
+        // Measure one surviving row per frame, even if a burst adds many messages.
+        requestAnimationFrame(function () {
+            slidePending = false;
+            if (stackSlide) stackSlide.cancel();
+            if (anchor.parentNode !== chat || active || reducedMotion || !stage.offsetWidth) return;
+            if (getComputedStyle(chat).transform !== "none" || getComputedStyle(chat.lastElementChild).animationName === "none") return;
+            var shift = before - anchor.getBoundingClientRect().top;
+            if (Math.abs(shift) < 1) return;
+            shift = Math.max(-stage.clientHeight, Math.min(stage.clientHeight, shift));
+            stackSlide = chat.animate([{ transform: "translateY(" + shift + "px)" }, { transform: "none" }],
+                { duration: 280, easing: "cubic-bezier(.22,.7,.25,1)" });
+        });
+    }
     function addRow(data, worth, reward) {
         var row = node("div", "row"), body = node("span", "body");
         row.chatData = data;
@@ -439,6 +512,7 @@
         var media = data.contentimg && sanitizeRelayUrl(data.contentimg, true);
         if (media) row.appendChild(image("media", media));
         row.expires = Date.now() + showtime;
+        prepareStackSlide();
         chat.appendChild(row);
         while (chat.children.length > limit) chat.firstElementChild.remove();
         if (showtime && !expiryTimer) expireRows();

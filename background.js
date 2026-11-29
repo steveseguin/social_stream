@@ -26,29 +26,25 @@ const commandAliasCache = new Map();
 const settingCommaListCache = new Map();
 const settingRoleListCache = new Map();
 const settingUserDisplayAliasCache = new Map();
-const DEFAULT_QUESTION_KEYWORDS = ["?", "q:", "question:", "how", "what", "when", "where", "why", "who", "which", "could", "would", "should", "can", "will"];
+const DEFAULT_QUESTION_PATTERN = /\?|\b(?:q|question):|\b(?:how|what|when|where|why|who|which|could|would|should|can|will)\b/;
+let questionKeywordSetting;
+let questionKeywordMatchers = [];
 
-function isQuestionWordChar(text, index) {
-	// The last UTF-16 unit of a character can be the second half of a pair.
-	if (text.codePointAt(index - 1) > 0xffff) index--;
-	const code = text.codePointAt(index);
-	return code !== undefined && /[\p{L}\p{M}\p{N}_]/u.test(String.fromCodePoint(code));
-}
-
-function matchesQuestionKeyword(text, keyword) {
-	let start = text.indexOf(keyword);
-	if (start === -1 || !keyword) return false;
-
-	const needsLeftBoundary = isQuestionWordChar(keyword, 0);
-	const needsRightBoundary = isQuestionWordChar(keyword, keyword.length - 1);
-	while (start !== -1) {
-		const end = start + keyword.length;
-		const startsInsideWord = needsLeftBoundary && isQuestionWordChar(text, start - 1);
-		const endsInsideWord = needsRightBoundary && isQuestionWordChar(text, end);
-		if (!startsInsideWord && !endsInsideWord) return true;
-		start = text.indexOf(keyword, start + 1);
+function matchesQuestionKeywords(text, customKeywords) {
+	const message = text.toLowerCase();
+	if (customKeywords == null) return DEFAULT_QUESTION_PATTERN.test(message);
+	if (customKeywords !== questionKeywordSetting) {
+		questionKeywordMatchers = getCachedCommaList(customKeywords, true).map(keyword => {
+			if (keyword === "?") return keyword;
+			// A colon ends a question prefix. Other saved patterns use the original word boundaries.
+			const end = keyword === "q:" || keyword === "question:" ? "" : "\\b";
+			try { return new RegExp("\\b" + keyword + end); }
+			catch (_) { return keyword; }
+		});
+		questionKeywordSetting = customKeywords;
 	}
-	return false;
+	return questionKeywordMatchers.some(matcher =>
+		typeof matcher === "string" ? message.includes(matcher) : matcher.test(message));
 }
 
 function trimSettingCache(cache) {
@@ -5810,11 +5806,27 @@ function cancelPendingModeratedCaptures(deletion) {
 }
 
 async function processIncomingMessage(message, sender = null) {
+	if (message && (message.chatname || message.chatmessage) && !message.id) {
+		messageCounter += 1;
+		message.id = messageCounter;
+	}
+	// A source can delete this message while the giveaway store or a chat command is still busy.
+	const pendingCapture = message && tracksPendingModeration(message)
+		? { message: Object.assign({}, message), cancelled: false } : null;
+	if (pendingCapture) pendingModeratedCaptures.add(pendingCapture);
+	try {
+		return await processCapturedMessage(message, sender, pendingCapture);
+	} finally {
+		if (pendingCapture) pendingModeratedCaptures.delete(pendingCapture);
+	}
+}
+
+async function processCapturedMessage(message, sender, pendingCapture) {
 	// Before anything else can hold this message (waiting on another part of the app, a bot action, a saved flow): note which
 	// giveaway rounds are open as it arrives. Whatever it later does to a giveaway is done to the round its sender saw.
 	if (message && typeof message === "object" && (message.chatname || message.chatmessage)) {
-		if (!message.id) { messageCounter += 1; message.id = messageCounter; }
 		try { await holdGiveawayArrival(message); } catch (error) { console.warn("Giveaway arrival not recorded", error); }
+		if (pendingCapture && pendingCapture.cancelled) return;
 	}
 	// Carry chatmessage and textonly together through processing: true is a literal string,
 	// false/missing may be HTML. Ingestion does not itself prove HTML has been sanitized.
@@ -5873,7 +5885,10 @@ async function processIncomingMessage(message, sender = null) {
 			let commandReturn = window.ssnCommands.returned(message, sender && sender.tab);
 			// While that command is still on its way out, nobody knows yet whether SSN posted it. The answer
 			// waits for the sender, so a viewer's identical message is never taken for a post that failed.
-			if (commandReturn && typeof commandReturn.then === "function") commandReturn = await commandReturn;
+			if (commandReturn && typeof commandReturn.then === "function") {
+				commandReturn = await commandReturn;
+				if (pendingCapture && pendingCapture.cancelled) return;
+			}
 			if (commandReturn === "viewer" || commandReturn === "seen") reflection = false;
 		}
 		if (reflection && (settings.firstsourceonly || settings.hideallreplies || settings.thissourceonly)) {
@@ -5986,16 +6001,17 @@ async function processIncomingMessage(message, sender = null) {
 		if (!message.id) {
 			messageCounter += 1;
 			message.id = messageCounter;
+			if (pendingCapture) pendingCapture.message.id = message.id;
 		}
-		try { await holdGiveawayArrival(message); } catch (error) { console.warn("Giveaway arrival not recorded", error); }
+		if (!message.chatname && !message.chatmessage) {
+			try { await holdGiveawayArrival(message); } catch (error) { console.warn("Giveaway arrival not recorded", error); }
+			if (pendingCapture && pendingCapture.cancelled) return;
+		}
 		const tabIdForActivity = sender?.tab?.id || (Number.isInteger(message?.tid) ? message.tid : null);
 		if (tabIdForActivity) {
 			noteTabActivity(tabIdForActivity, message);
 		}
 
-		const pendingCapture = tracksPendingModeration(message)
-			? { message: Object.assign({}, message), cancelled: false } : null;
-		if (pendingCapture) pendingModeratedCaptures.add(pendingCapture);
 		let finishFirstTimer;
 		try {
 			if (message.chatname && message.chatmessage && getSettingFlag("firsttimers") && !getSettingFlag("disableDB")) {
@@ -6027,7 +6043,6 @@ async function processIncomingMessage(message, sender = null) {
 			await sendToDestinations(message, individualLikeRouting.routed, pendingCapture); // send the data to the dock
 		} finally {
 			if (finishFirstTimer) finishFirstTimer();
-			if (pendingCapture) pendingModeratedCaptures.delete(pendingCapture);
 		}
 	}
 	return message;
@@ -20371,10 +20386,7 @@ async function applyBotActions(data, tab = false, userFiltersOnly = false) {
 
 		// Question identification logic
 		if (settings.identifyQuestions && data.chatmessage) {
-			const customKeywords = settings.questionKeywords?.textsetting;
-			const questionKeywords = customKeywords == null ? DEFAULT_QUESTION_KEYWORDS : getCachedCommaList(customKeywords, true);
-			const messageText = data.chatmessage.toLowerCase();
-			if (questionKeywords.some(keyword => matchesQuestionKeyword(messageText, keyword))) {
+			if (matchesQuestionKeywords(data.chatmessage, settings.questionKeywords?.textsetting)) {
 				data.question = true;
 			}
 		}

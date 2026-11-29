@@ -9,11 +9,11 @@
     var api = null, loopTimers = new Map(), duelTimers = new Map(), lastSpin = new Map(), quietStart = {};
     function isGame(kind) { return GAMES.indexOf(kind) >= 0; }
     function plural(n, word) { return n + ' ' + word + (n === 1 ? '' : 's'); }
-    // Jackpot resolves an all-in ticket count in the transaction that holds the points.
+    // Round bets use the wallet transaction to count the viewer's remaining allowance.
     async function amount(word, message, round) {
         if (/^\d{1,7}$/.test(word)) return Number(word);
         if (!/^(all|max)$/i.test(word)) return 0;
-        if (round.config.kind === 'jackpot') return 'all';
+        if (BETS.indexOf(round.config.kind) >= 0) return 'all';
         var have = Math.floor(await api.balance(message));
         return Math.max(0, Math.min(have, round.config.maxTickets));
     }
@@ -147,8 +147,7 @@
             if (handled.indexOf(round.giveawayId) >= 0) return true;
             kind = round.config.kind;
             // The receipt is the message itself, whatever round or game it reaches, so a message that turns up again is never a
-            // new bet. The round ID is the round the viewer was answering: if it is replaced while this is being worked out
-            // (an "all in" waits for a balance), the host refuses the bet instead of placing it on a different question.
+            // new bet. The round ID lets the host refuse a bet if the round the viewer saw has since been replaced.
             value = { giveawayId: round.giveawayId, roundId: round.roundId, operationId: api.operation(message) };
             if (!value.operationId) { api.reply(message, 'This source did not provide a message ID. No points spent.'); return true; }
             if (command === 'accept' || command === 'decline') action = command === 'accept' ? 'acceptduel' : 'declineduel';

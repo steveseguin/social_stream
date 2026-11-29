@@ -4,7 +4,6 @@
 /.github export-ignore
 /.githooks export-ignore
 /lite export-ignore
-/overlays export-ignore
 /cloud export-ignore
 /media/creator-pack export-ignore
 /audio/packs/**/*.wav export-ignore
@@ -30,6 +29,10 @@
 /docs/images -export-ignore
 /docs/images/chat-voices -export-ignore
 /docs/images/chat-voices/*.png -export-ignore
+# Overlay Studio uses these two preset previews locally.
+/docs/images/games -export-ignore
+/docs/images/games/christmasmouse.jpg -export-ignore
+/docs/images/games/cranberryturkey.jpg -export-ignore
 
 # Preserve user setup tools while omitting development and deployment scripts.
 /scripts/** export-ignore

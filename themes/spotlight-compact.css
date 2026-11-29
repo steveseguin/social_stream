@@ -7,8 +7,18 @@
     --gold: #ffda8a;
     --edge: rgba(229, 244, 245, .18);
 }
-.compact-chat #overlay { max-width: 21em; max-height: min(100%, 12em); padding: .15em .2em; }
+.compact-chat #overlay { max-width: 21em; height: 12em; justify-content: flex-end; padding: .15em .2em; }
+.compact-chat.anchor-top #overlay { justify-content: flex-start; }
 .compact-chat #stage { padding: .1em 0; }
+.compact-chat #stage:not(.show-card) { max-height: var(--chat-stack-height, 100%); }
+.compact-chat #stage:not(.show-card) #chat { position: relative; flex: none; }
+.compact-chat .row.compact-overflow:last-child {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: var(--chat-lines);
+    overflow: hidden;
+    max-height: var(--chat-row-height);
+}
 .compact-chat .row {
     position: relative;
     margin-top: 2px;
@@ -17,7 +27,15 @@
     border: 0;
     border-radius: 3px;
 }
-.compact-chat .sender { font-weight: 750; }
+.compact-chat .sender {
+    display: inline-block;
+    max-width: min(100%, 68vw, 16em);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    vertical-align: bottom;
+    font-weight: 750;
+}
 .compact-chat .row .source, .compact-chat .row .badges:not(:empty) { margin-right: .23em; }
 .compact-chat .body img { height: 1.13em; vertical-align: -.19em; transform: scale(1.14); }
 .compact-chat .body .inline-emoji { font-size: 1.18em; line-height: 0; vertical-align: -.04em; }
@@ -136,7 +154,10 @@
     25% { opacity: 1; }
     to { opacity: 0; transform: translateY(-.6em) scale(1.25); }
 }
-@media (prefers-reduced-motion: reduce) {
-    .compact-chat .row, .compact-chat #card, .compact-chat #stats { animation: none !important; }
-    .look-pixel-impact .row:after, .look-pixel-impact #card:before { display: none; }
+@media (max-height: 190px) {
+    .compact-chat.preview #overlay { max-height: calc(100% - 28px); }
+    .compact-chat.preview #preview-tools { top: 2px; right: 3px; }
+    .compact-chat.preview.anchor-top #preview-tools { top: auto; bottom: 2px; }
+    .compact-chat.preview #preview-tools button { padding: 2px 6px; }
 }
+.spotlight-reduced-motion .look-pixel-impact .row:after, .spotlight-reduced-motion .look-pixel-impact #card:before { display: none; }

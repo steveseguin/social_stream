@@ -19,8 +19,12 @@
 	var goal = Math.round(K.num('goal', K.demo ? 10 : 12, 2, 200));
 	// The five tiers of the tree, top first: where each starts, where its hem is and half its width there.
 	var TIERS = [[138, 262, 92], [202, 362, 134], [294, 464, 174], [390, 566, 210], [486, 664, 244]];
-	// Where baubles hang: one row of hooks across each tier. Each row is [y of the hook, half the row's width, how many].
-	var ROWS = [[198, 34, 2], [290, 74, 3], [392, 113, 4], [494, 144, 5], [592, 170, 6]];
+	// Visit each tier once per pass. The columns put neighbours on different sides of the tree.
+	// Each row lists its height, half-width, and the order in which its hooks fill.
+	var ROWS = [
+		[198, 34, [0, 1]], [494, 144, [3, 0, 4, 1, 2]], [392, 113, [1, 3, 0, 2]],
+		[592, 170, [1, 4, 0, 5, 2, 3]], [290, 74, [2, 0, 1]]
+	];
 	var GIFTS = [[118, 752, 78], [398, 754, 84], [188, 762, 60], [334, 764, 64], [56, 766, 54], [464, 766, 56], [258, 770, 50]];
 	var GIFT_COLORS = [['#ff6b6b', '#ffd43b'], ['#4dabf7', '#ffffff'], ['#69db7c', '#ff6b6b'], ['#b197fc', '#ffd43b'], ['#ffd43b', '#ff6b6b']];
 	var hooks = [], bulbs = [], flakes = [], hung = [], byKey = {}, known = {}, knownCount = 0, falling = [], gifts = [], rings = [];
@@ -28,20 +32,24 @@
 	if (K.params.has('chroma')) document.body.classList.add('chroma');
 	(function () {
 		var n, i, row, t, m, w;
-		for (n = 0; n < ROWS.length; n++) for (row = ROWS[n], i = 0; i < row[2]; i++) hooks.push({ x: CX + (row[2] > 1 ? (i / (row[2] - 1) * 2 - 1) * row[1] : 0), y: row[0], taken: null });
-		// Fill from the top down, but not in strict order, so the first few baubles are spread about.
-		for (n = 0; n < hooks.length; n++) hooks[n].order = K.hash('hook' + n);
+		for (n = 0; n < ROWS.length; n++) {
+			row = ROWS[n];
+			for (i = 0; i < row[2].length; i++) {
+				w = row[2][i] / (row[2].length - 1);
+				hooks.push({ x: CX + (2 * w - 1) * row[1], y: row[0], order: i * ROWS.length + n, taken: null });
+			}
+		}
 		// Five curved strands run between the outer boughs.
 		for (n = 0; n < TIERS.length; n++) {
 			t = TIERS[n]; m = 3 + n * 2;
 			for (i = 0; i < m; i++) {
 				w = i / (m - 1);
 				bulbs.push({ x: CX + (w * 2 - 1) * t[2] * (0.48 + n * 0.075), y: t[1] - 31 + Math.sin(w * Math.PI) * (13 + n) + (w - 0.5) * 11,
-					color: SKIN.bulbs[bulbs.length % SKIN.bulbs.length], seed: bulbs.length * 1.9, first: i === 0 });
+					color: SKIN.bulbs[bulbs.length % SKIN.bulbs.length], seed: bulbs.length * 1.9, order: noise(bulbs.length), first: i === 0 });
 			}
 		}
-		// Lights come on in a scattered order rather than bottom to top.
-		bulbs.forEach(function (b, k) { b.order = K.hash('bulb' + k); });
+		// Give every bulb a distinct turn without changing the order of the strands.
+		bulbs.slice().sort(function (a, b) { return a.order - b.order; }).forEach(function (b, rank) { b.order = rank; });
 		for (n = 0; n < 14; n++) flakes.push({ x: K.rand(10, DW - 10), y: K.rand(0, DH), v: K.rand(22, 46), r: K.rand(2, 4), seed: Math.random() * 6 });
 	})();
 
@@ -254,8 +262,12 @@
 		K.fx.update(dt);
 	}
 
+	function lightsOn() {
+		if (!count) return 0;
+		return lit ? bulbs.length : Math.max(1, Math.floor(bulbs.length * count / goal));
+	}
 	function draw() {
-		var ctx = K.begin(st), on = lit ? bulbs.length : Math.floor(bulbs.length * count / goal), n, o, b, f, x, y, e, a, g, art;
+		var ctx = K.begin(st), on = lightsOn(), n, o, b, f, x, y, e, a, g, art;
 		M = ctx.getTransform ? ctx.getTransform() : null;
 		if (M && Math.abs(M.a - st.k) > 1e-6) M = null;
 		// The star's light, behind everything, while it is new.
@@ -268,7 +280,7 @@
 		// Bulbs that are on, each with its own slow flicker; a wave runs down the strings when something happens.
 		for (n = 0; n < bulbs.length; n++) {
 			b = bulbs[n];
-			if (b.order * bulbs.length >= on) continue;
+			if (b.order >= on) continue;
 			a = 0.72 + 0.28 * Math.sin(clock * 2.6 + b.seed);
 			if (waveT < 3 && !K.calm) a = 0.45 + 0.55 * Math.abs(Math.sin(clock * 9 - n * 0.7));
 			ctx.globalAlpha = a; stamp(ctx, bulbOn(b.color), b.x, b.y);
@@ -326,7 +338,7 @@
 	window.SSNTrimTheTree = {
 		state: function () {
 			return {
-				baubles: hung.length, hooks: hooks.length, people: count, goal: goal, lit: lit, lights: lit ? bulbs.length : Math.floor(bulbs.length * count / goal), bulbs: bulbs.length,
+				baubles: hung.length, hooks: hooks.length, people: count, goal: goal, lit: lit, lights: lightsOn(), bulbs: bulbs.length,
 				presents: gifts.filter(Boolean).length, members: hung.filter(function (o) { return o.member; }).length, names: hung.map(function (o) { return o.p.name; }), showing: hello ? hello.name : ''
 			};
 		}

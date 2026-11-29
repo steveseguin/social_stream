@@ -4472,6 +4472,11 @@ function moveHypetrainOptionsIntoMetaSection() {
 
 function syncChatOverlayTemplateConfig(templatePath) {
   moveChatOverlayThemeOptions();
+  const preview = document.getElementById("chat-template-preview");
+  if (preview) {
+    const image = "themes/previews/chat/" + (templatePath || DEFAULT_CHAT_OVERLAY_TEMPLATE).toLowerCase().replace(/[^a-z0-9]+/g, "-") + ".webp";
+    if (preview.getAttribute("src") !== image) preview.src = image;
+  }
   const optionsWrapper = document.getElementById("chatOverlayThemeOptionsWrapper");
   let activeSection = null;
   const normalizedPath = (templatePath || DEFAULT_CHAT_OVERLAY_TEMPLATE).split("?")[0];
@@ -4541,6 +4546,12 @@ function applyChatOverlayTemplatePreset(presetValue, options) {
   params = mergeSupportedServerParamsIntoQuery(params, "chatoverlaytemplate", dockElement, templatePath);
   // Pre-styled overlays have their own auto-hide timing.
   const templateParams = new URLSearchParams(params);
+  const motion = document.getElementById("spotlight-motion");
+  if (templatePath.split("?")[0] === "stream-chat.html" && motion && motion.value) {
+    templateParams.set("spotlightmotion", motion.value);
+  } else {
+    templateParams.delete("spotlightmotion");
+  }
   if (templatePath.split("?")[0] === "stream-chat.html" && !templateParams.has("spotlightspeech")) {
     templateParams.set("spotlightspeech", "off");
   }
@@ -7669,10 +7680,10 @@ if (generatedLinkBaseOverride) {
 	baseURL = generatedLinkBaseOverride;
 }
 
-// The Overlay Studio links are written for the public site. A beta build opens the beta copy, where new overlays arrive first.
+// Studio and gallery links follow the overlay host so beta users can see new presets.
 function updateStudioLinks() {
 	var betaStudio = baseURL.indexOf("https://beta.socialstream.ninja/") === 0;
-	var links = document.querySelectorAll('.misc-links a[href*="socialstream.ninja/overlays/"], a.studio-link');
+	var links = document.querySelectorAll('.misc-links a[href*="socialstream.ninja/overlays/"], a.studio-link, #overlay-gallery-link');
 	for (var i = 0; i < links.length; i++) {
 		var link = links[i];
 		if (link.hostname !== "socialstream.ninja" && link.hostname !== "beta.socialstream.ninja") continue;
@@ -16354,7 +16365,7 @@ function openSpotlightChatPreview() {
     const link = document.getElementById("chatoverlaytemplate");
     const live = new URL(link.raw || "stream-chat.html", window.location.href);
     const preview = new URL(getLocalOverlayUrl("stream-chat.html"));
-    const options = ["style", "spotlightlook", "spotlightstats", "platformcounts", "notopdonors", "rankperiod", "noraidcards", "cardseconds", "bigtip",
+    const options = ["style", "spotlightlook", "spotlightmotion", "spotlightstats", "platformcounts", "notopdonors", "rankperiod", "noraidcards", "cardseconds", "bigtip",
         "hidefollows", "hideraids", "showdeleted", "stripreplyto", "hidebots", "hidecommands", "showonlydonos",
         "noicon", "nobadges", "limit", "showtime", "font", "jumbo", "spotlightspeech", "voice", "volume", "ttsquick",
         "onlytype", "hidetype", "namecolor", "lang", "ln", "spotlightlang", "currency", "platformlikes", "nodeltas",

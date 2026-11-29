@@ -27,6 +27,27 @@
     "image": "images/overlay-gallery/multi-alerts-html-followstyle-twitch-substyle-twitch-donostyle-twitch-bitsstyle-twitch-raidstyle-twitch-auctionstyle-twitch-hypestyle-twitch.webp"
   },
   {
+    "id": "stream-chat-html",
+    "path": "stream-chat.html",
+    "name": "Spotlight Chat",
+    "category": "chat",
+    "description": "Chat and live counts give way to highlight cards for tips, raids, and donor rankings.",
+    "tags": "spotlight viewers leaderboard donations raids",
+    "image": "images/overlay-gallery/stream-chat-html.webp",
+    "width": 800,
+    "height": 640,
+    "zoom": 1.7,
+    "params": {
+      "preview": "",
+      "chroma": "172131",
+      "platformcounts": "",
+      "avatar": "",
+      "css": "#preview-tools{display:none}"
+    },
+    "delay": 3900,
+    "expect": "Entered at #2"
+  },
+  {
     "id": "chat-art-cat",
     "path": "themes/compact-clean.html?style=art-cat",
     "name": "Strawberry Cat Chat",
@@ -667,6 +688,69 @@
     "description": "Super dense minimum-height chat",
     "tags": "Compact Ultra - Super dense minimum-height chat ",
     "image": "images/overlay-gallery/themes-compact-classic-html-ultra.webp"
+  },
+  {
+    "id": "stream-chat-html-style-outline-chat",
+    "path": "stream-chat.html?style=outline-chat",
+    "name": "Outline Chat",
+    "category": "chat",
+    "description": "Chat rows fit each message, with a soft outline and a warm highlight for tips and redeems.",
+    "tags": "spotlight compact outlines emotes donations",
+    "image": "images/overlay-gallery/stream-chat-html-style-outline-chat.webp",
+    "width": 800,
+    "height": 480,
+    "zoom": 2,
+    "params": {
+      "preview": "",
+      "chroma": "172131",
+      "platformcounts": "",
+      "avatar": "",
+      "css": "#preview-tools{display:none}"
+    },
+    "delay": 1050,
+    "expect": "Rowan"
+  },
+  {
+    "id": "stream-chat-html-style-broadcast-strip",
+    "path": "stream-chat.html?style=broadcast-strip",
+    "name": "Broadcast Strip",
+    "category": "chat",
+    "description": "Two chat rows briefly give way to live viewer counts.",
+    "tags": "spotlight compact viewer counts live stats",
+    "image": "images/overlay-gallery/stream-chat-html-style-broadcast-strip.webp",
+    "width": 800,
+    "height": 480,
+    "zoom": 2,
+    "params": {
+      "preview": "",
+      "chroma": "172131",
+      "platformcounts": "",
+      "avatar": "",
+      "css": "#preview-tools{display:none}"
+    },
+    "delay": 975,
+    "expect": "Maya"
+  },
+  {
+    "id": "stream-chat-html-style-pixel-impact",
+    "path": "stream-chat.html?style=pixel-impact",
+    "name": "Pixel Impact",
+    "category": "chat",
+    "description": "Pixel-edged chat rows flash and scatter sparks when a tip or redeem lands.",
+    "tags": "spotlight compact retro pixel art donations rewards",
+    "image": "images/overlay-gallery/stream-chat-html-style-pixel-impact.webp",
+    "width": 800,
+    "height": 480,
+    "zoom": 2,
+    "params": {
+      "preview": "",
+      "chroma": "172131",
+      "platformcounts": "",
+      "avatar": "",
+      "css": "#preview-tools{display:none}"
+    },
+    "delay": 1910,
+    "expect": "Palette swap"
   },
   {
     "id": "themes-vertical-chat-html",

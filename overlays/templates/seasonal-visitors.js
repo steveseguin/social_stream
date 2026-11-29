@@ -4,7 +4,7 @@
 	SSO.register({
 		id: 'seasonalvisitor', name: 'Seasonal corner visitors', category: 'corners',
 		description: 'A visitor appears in one lower corner, finishes a little task and slips away.',
-		size: [1920, 1080], libs: ['games/seasonal-visitors.js'],
+		size: [1920, 1080], libs: ['games/seasonal-visitors.js?v=2'],
 		sizeFor: function (c, thumb) { return SSO.kit.stageSize(c, thumb); },
 		fields: [
 			{ key: 'visitor', label: 'Visitor', type: 'select', group: 'Decoration', default: 'mouse', options: [['mouse', 'Christmas mouse'], ['turkey', 'Cranberry turkey']] },
@@ -14,8 +14,8 @@
 			SSO.kit.CANVAS_FIELD
 		],
 		presets: [
-			{ name: 'Christmas mouse and fairy lights', tags: ['christmas','winter','cozy','cute'], values: { visitor: 'mouse' } },
-			{ name: 'Thanksgiving cranberry turkey', tags: ['autumn','holiday','cute'], values: { visitor: 'turkey' } }
+			{ name: 'Christmas mouse and fairy lights', thumbnail: 'thumbs/christmasmouse.webp', tags: ['christmas','winter','cozy','cute'], values: { visitor: 'mouse' } },
+			{ name: 'Thanksgiving cranberry turkey', thumbnail: 'thumbs/cranberryturkey.webp', tags: ['autumn','holiday','cute'], values: { visitor: 'turkey' } }
 		],
 		render: function (root, c, ctx) {
 			var visitor = window.SSNSeasonalVisitor(root, { kind: c.visitor, side: c.side, size: c.size, interval: ctx.preview ? 9 : c.interval });

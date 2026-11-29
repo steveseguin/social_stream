@@ -10,7 +10,8 @@
 		var w = W * scale, h = H * scale;
 		return { x: align.indexOf('left') >= 0 ? margin : ww - w - margin, y: align.indexOf('top') >= 0 ? margin : wh - h - margin, w: w, h: h, s: scale };
 	} });
-	var status = document.getElementById('sketch-status');
+	var status = document.getElementById('sketch-status'), finishedFrame = false;
+	st.onresize = function () { finishedFrame = false; };
 	function normalize(text) {
 		return text.toLowerCase().replace(/^!guess\s+/, '').replace(/^(?:a|an|the)\s+/, '').replace(/[-\s]+/g, ' ').replace(/[.!?]+$/, '').trim();
 	}
@@ -31,7 +32,7 @@
 			distance += length + 9;
 			return { path: new Path2D(path), guide: guide, accent: accent, start: start, length: length };
 		});
-		age = 0; finish = 0; winner = ''; answered = false;
+		age = 0; finish = 0; winner = ''; answered = false; finishedFrame = false;
 		status.textContent = 'New sketch. Type your guess in chat.';
 	}
 	function reveal(name) {
@@ -88,6 +89,7 @@
 		g.fillStyle = '#303a3d'; g.fillRect(-0.65,-1.7,1.3,1.7); g.restore();
 	}
 	function draw() {
+		if (finishedFrame) return;
 		var g = K.begin(st), progress = answered ? 1 : K.clamp(age / duration, 0, 1);
 		g.drawImage(paperArt(), 0, 0, W, H);
 		g.fillStyle = '#75654e'; g.textAlign = 'right'; g.font = '13px Georgia, serif';
@@ -107,6 +109,7 @@
 			g.fillStyle = '#244c4c'; g.font = 'bold 18px Georgia, serif'; g.fillText(picture.name, 29, 253);
 			g.fillStyle = '#956044'; g.font = 'italic 15px Georgia, serif';
 			g.fillText(winner ? 'Solved by ' + K.short(winner, 25) : 'Time is up', 29, 273, 282);
+			finishedFrame = true;
 		} else {
 			g.fillStyle = '#4c554d'; g.font = '16px Georgia, serif'; g.fillText('Type your guess in chat', 29, 263);
 			card(g, 271, 252, 42, 4, 2, '#d2c5a9');
