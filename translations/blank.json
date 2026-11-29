@@ -53,7 +53,7 @@
     "vt-forward-all-hint": "These switches forward every !command.",
     "flowactions-open-editor": "Open Event Flow Editor",
     "flowactions-obs-help": "Paste this link into an OBS Browser Source to play sounds and show images from Viewer Triggers or Event Flow.",
-    "vt-obs-source-menu": "In the full SSN menu, open Flow Actions and copy the OBS browser source link.",
+    "vt-obs-source-menu": "In SSN, search for Flow Actions. Paste its link into an OBS Browser Source.",
     "vt-test": "Test on stream",
     "vt-update": "Update SSN to enable chat replies.",
     "vt-command": "Command",

@@ -14076,7 +14076,7 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 	}
 
 	function getPopupSearchResultLabel(element) {
-		if (element && element.id === 'manageViewerTriggers') return element.textContent.trim();
+		if (element && (element.id === 'manageViewerTriggers' || element.id === 'copyFlowActionsObs')) return element.textContent.trim();
 		if (!element) {
 			return 'Open matching option';
 		}
@@ -14175,6 +14175,7 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 		}
 		setPopupSearchMatch(target);
 		target.scrollIntoView({block: 'center'});
+		if (target.id === 'copyFlowActionsObs') target.focus();
 		setTimeout(function() {
 			target.classList.remove('popup-search-match');
 			popupSearchMatchedElements.delete(target);
@@ -14216,7 +14217,7 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 			if (panelSection && panelSection.heading) {
 				sectionText = getPopupPanelSectionLabel(panelSection) + (sectionText ? ' · ' + sectionText : '');
 			}
-			if (panelSection && !isPopupPanelSectionShown(panelSection)) {
+			if (panelSection && record.element.id !== 'manageViewerTriggers' && !isPopupPanelSectionShown(panelSection)) {
 				sectionText += (sectionText ? ' · ' : '') + getTranslation('hidden-section', 'Hidden section');
 			}
 			if (sectionText) {
@@ -14597,8 +14598,15 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 
 		// The editor can open directly even when the full-mode overlay section is hidden.
 		var manager = document.getElementById('manageViewerTriggers');
-		if (manager && manager.href && popupSearchTextMatches(normalizePopupSearchText(manager.textContent + ' ' + manager.dataset.keywords), terms)) {
-			addResult(manager, null);
+		if (manager && manager.href) {
+			var actions = [manager.textContent, manager.dataset.keywords, getTranslation('vt-media', 'Sound or GIF'), getTranslation('vt-reply', 'Chat reply'), getTranslation('vt-forward', 'Forward to bot')];
+			if (popupSearchTextMatches(normalizePopupSearchText(actions.join(' ')), terms)) addResult(manager, null);
+		}
+		var overlay = document.getElementById('flowactions');
+		var copy = document.getElementById('copyFlowActionsObs');
+		if (copy && overlay && overlay.raw) {
+			var overlayTerms = getTranslation('flowactions', 'Flow Actions') + ' ' + getTranslation('vt-copy-obs', 'Copy OBS browser source link') + ' Flow Actions OBS browser source';
+			if (popupSearchTextMatches(normalizePopupSearchText(overlayTerms), terms)) addResult(copy, null);
 		}
 		popupSearchIndex.wrappers.forEach(function(wrapperRecord) {
 			var wrapper = wrapperRecord.element;

@@ -52,7 +52,7 @@
     "vt-forward-all-hint": "这些开关会转发所有以感叹号开头的命令。",
     "flowactions-open-editor": "打开事件流编辑器",
     "flowactions-obs-help": "将此链接粘贴到 OBS 浏览器源，即可播放观众触发器或事件流的声音并显示图像。",
-    "vt-obs-source-menu": "在 SSN 完整菜单中打开“流程动作”，然后复制 OBS 浏览器源链接。",
+    "vt-obs-source-menu": "在 SSN 中搜索流程动作。将链接粘贴到 OBS 的浏览器来源中。",
     "vt-test": "在直播中测试",
     "vt-update": "请更新 SSN 以启用聊天回复。",
     "vt-command": "命令",

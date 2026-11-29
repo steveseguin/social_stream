@@ -351,7 +351,7 @@
     });
     // ---- top of the page ------------------------------------------------------
     function overlaySetupHint() {
-        return t('vt-obs-source-menu', 'In the full SSN menu, open Flow Actions and copy the OBS browser source link.');
+        return t('vt-obs-source-menu', 'In SSN, search for Flow Actions. Paste its link into an OBS Browser Source.');
     }
     function overlayTestError(reason) {
         return reason === 'offline' ? overlaySetupHint() : TEST[reason] || 'The overlay did not answer. Check that its source is visible in OBS.';

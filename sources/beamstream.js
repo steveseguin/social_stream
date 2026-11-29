@@ -291,9 +291,15 @@ function toDataURL(url, callback) {
 		function (request, sender, sendResponse) {
 			try{
 				if ("getSource" == request){sendResponse("beamstream");	return;	}
-				if ("focusChat" == request){ // if (prev.querySelector('[id^="message-username-"]')){ //slateTextArea-
-					document.querySelector('input[type="text"][placeholder][id]').focus();
-					sendResponse(true);
+				if ("focusChat" == request){
+					var input = document.querySelector('[role="textbox"][enterkeyhint="send"][contenteditable]') ||
+						document.querySelector('input[type="text"][placeholder][id]');
+					if (input && !input.matches('[contenteditable="false"], [aria-readonly="true"], [aria-disabled="true"], :disabled, [readonly]')){
+						input.focus();
+						sendResponse(document.activeElement === input);
+					} else {
+						sendResponse(false);
+					}
 					return;
 				}
 				if (typeof request === "object"){

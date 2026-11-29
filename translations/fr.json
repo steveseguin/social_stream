@@ -52,7 +52,7 @@
     "vt-forward-all-hint": "Ces options transmettent toutes les commandes commençant par un point d'exclamation.",
     "flowactions-open-editor": "Ouvrir l'éditeur de flux d'événements",
     "flowactions-obs-help": "Collez ce lien dans une source Navigateur OBS pour lire les sons et afficher les images des déclencheurs des spectateurs ou des flux d'événements.",
-    "vt-obs-source-menu": "Dans le menu complet de SSN, ouvrez Actions de flux et copiez le lien de la source Navigateur OBS.",
+    "vt-obs-source-menu": "Dans SSN, recherchez Actions de flux. Collez le lien dans une source Navigateur dans OBS.",
     "vt-test": "Tester en direct",
     "vt-update": "Mettez SSN à jour pour activer les réponses dans le chat.",
     "vt-command": "Commande",

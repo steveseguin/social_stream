@@ -52,7 +52,7 @@
     "vt-forward-all-hint": "Bu anahtarlar ünlemle başlayan her komutu iletir.",
     "flowactions-open-editor": "Olay akışı düzenleyicisini aç",
     "flowactions-obs-help": "İzleyici tetikleyicilerinden veya olay akışından gelen sesleri çalmak ve görüntüleri göstermek için bu bağlantıyı OBS tarayıcı kaynağına yapıştırın.",
-    "vt-obs-source-menu": "SSN tam menüsünde Akış eylemleri bölümünü açıp OBS tarayıcı kaynağı bağlantısını kopyalayın.",
+    "vt-obs-source-menu": "SSN'de Akış eylemleri ifadesini arayın. Bağlantıyı OBS'de bir tarayıcı kaynağına yapıştırın.",
     "vt-test": "Yayında dene",
     "vt-update": "Sohbet yanıtlarını kullanmak için SSN'yi güncelleyin.",
     "vt-command": "Komut",

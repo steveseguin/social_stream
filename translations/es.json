@@ -52,7 +52,7 @@
     "vt-forward-all-hint": "Estos controles reenvían todos los comandos que empiezan por !.",
     "flowactions-open-editor": "Abrir el editor de flujos de eventos",
     "flowactions-obs-help": "Pega este enlace en una fuente de navegador de OBS para reproducir sonidos y mostrar imágenes de las acciones del espectador o de un flujo de eventos.",
-    "vt-obs-source-menu": "En el menú completo de SSN, abre Flow Actions y copia el enlace de la fuente de navegador de OBS.",
+    "vt-obs-source-menu": "En SSN, busca Flow Actions. Pega el enlace en una fuente de navegador de OBS.",
     "vt-test": "Probar en directo",
     "vt-update": "Actualiza SSN para activar las respuestas en el chat.",
     "vt-command": "Comando",
