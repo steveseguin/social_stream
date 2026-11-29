@@ -7,7 +7,7 @@
 		<link rel="icon" href="icons/favicon.ico" type="image/x-icon">
 		<meta name="viewport" content="width=device-width,initial-scale=1" />
 		<title>Viewer Triggers | Social Stream Ninja</title>
-		<link rel="stylesheet" href="shared/commands/control.css?v=4" />
+		<link rel="stylesheet" href="shared/commands/control.css?v=5" />
 		<script src="js/local-server-url.js"></script>
 	</head>
 	<body>
@@ -31,20 +31,20 @@
 			</section>
 
 			<section id="starters" aria-label="Starter triggers">
-				<h2>Choose a trigger</h2>
-				<div id="starterTabs" role="tablist" aria-label="What should the command do?">
+				<h2 id="starterTitle">What should the command do?</h2>
+				<div id="starterTabs" role="tablist" aria-labelledby="starterTitle">
 					<button type="button" role="tab" id="mediaTab" aria-controls="mediaSetup" aria-selected="true"><span aria-hidden="true">♫</span>Sound or GIF</button>
 					<button type="button" role="tab" id="replyTab" aria-controls="replySetup" aria-selected="false" tabindex="-1"><span aria-hidden="true">💬</span>Chat reply</button>
 					<button type="button" role="tab" id="forwardTab" aria-controls="forwardSetup" aria-selected="false" tabindex="-1"><span aria-hidden="true">↗</span>Forward to bot</button>
 				</div>
 				<div id="mediaSetup" role="tabpanel" aria-labelledby="mediaTab">
-				<ol class="setupSteps">
-					<li>Preview and enable a trigger<div id="starterSounds"></div></li>
-					<li>Add Flow Actions to OBS
-						<div class="row"><button id="setupCopy" type="button">Copy OBS browser source link</button><span id="setupOverlay" class="hint"></span></div>
-					</li>
-					<li><button id="setupTest" class="primary" type="button" disabled>Test on stream</button><span id="setupTestName" class="hint"></span></li>
-				</ol>
+					<ol class="setupSteps">
+						<li>Preview and enable a trigger<div id="starterSounds"></div></li>
+						<li>Add Flow Actions to OBS
+							<div class="row"><button id="setupCopy" type="button">Copy OBS browser source link</button><span id="setupOverlay" class="hint"></span></div>
+						</li>
+						<li><button id="setupTest" class="primary" type="button" disabled>Test on stream</button><span id="setupTestName" class="hint"></span></li>
+					</ol>
 				</div>
 				<div id="replySetup" role="tabpanel" aria-labelledby="replyTab" hidden>
 					<p id="replyUpdate" class="hint" hidden>Update SSN to enable chat replies.</p>
@@ -55,11 +55,11 @@
 					</form>
 				</div>
 				<div id="forwardSetup" role="tabpanel" aria-labelledby="forwardTab" hidden>
-				<form id="starterForward" class="starterForm">
-					<label>Command <input id="starterName" value="!hype" maxlength="40" required></label>
-					<label>Send to <select id="starterDestination" required><option value="">Choose a chat</option></select></label>
-					<button id="enableForward" class="primary" type="submit" disabled>Enable forwarding</button>
-				</form>
+					<form id="starterForward" class="starterForm">
+						<label>Command <input id="starterName" value="!hype" maxlength="40" required></label>
+						<label>Send to <select id="starterDestination" required><option value="">Choose a chat</option></select></label>
+						<button id="enableForward" class="primary" type="submit" disabled>Enable forwarding</button>
+					</form>
 				</div>
 				<div class="setupFoot"><button id="ownCommands" type="button" disabled>Start with my own commands</button><button id="finishSetup" type="button" hidden>View my commands</button></div>
 			</section>
@@ -68,9 +68,10 @@
 					<label class="toggle" title="Stop every command until you switch this off"><input type="checkbox" id="paused" /><span class="track" aria-hidden="true"></span><span>Pause all</span></label>
 					<span id="overlay" class="dot off">Overlay not open</span>
 					<button id="copyOverlay" type="button" hidden title="Add this link to OBS as a browser source. Sounds and pictures play there.">Copy Flow Actions link for OBS</button>
-					<span class="grow"></span>
-					<button id="skip" type="button" title="Stop the sound that is playing and go to the next">Skip</button>
-					<button id="stop" type="button" title="Stop every sound and empty the line">Stop sounds</button>
+					<div class="playbackButtons">
+						<button id="skip" type="button" title="Stop the sound that is playing and go to the next">Skip</button>
+						<button id="stop" type="button" title="Stop every sound and empty the line">Stop sounds</button>
+					</div>
 				</section>
 
 				<div id="notices"></div>
@@ -139,6 +140,6 @@
 		<script src="shared/utils/hostedAssets.js"></script>
 		<script src="shared/commands/core.js?v=3"></script>
 		<script src="shared/operator-connection.js"></script>
-		<script src="shared/commands/control.js?v=5"></script>
+		<script src="shared/commands/control.js?v=6"></script>
 	</body>
 </html>

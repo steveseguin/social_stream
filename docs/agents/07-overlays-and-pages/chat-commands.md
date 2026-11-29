@@ -34,7 +34,7 @@ The page talks to the host over the session's own connection (peer-to-peer, or t
 
 ## Fast Answers
 
-- **"My relayed command lost its `!`."** Open **Viewer Triggers**, enter the command under **Forward a command to your bot**, and choose the chat your bot reads. The older **Forward chat !commands to Twitch/Kick/YouTube** switches forward every command to the chosen chat.
+- **"My relayed command lost its `!`."** Open **Viewer Triggers**, choose **Forward to bot**, and select the chat your bot reads. The older **Forward chat !commands to Twitch/Kick/YouTube** switches forward every command to the chosen chat.
 - **"Do I set up every alert one by one?"** No. Make one group, pick the chats once, and paste the whole list. **Paste a list** takes one command per line or any text that contains them.
 - **"The forwarded command shows my name."** Expected. SSN posts it from the streamer's connected account, so the bot sees the streamer as the sender.
 - **"Nothing plays."** The Flow Actions overlay must be open in OBS and its source visible in the live scene. The page shows **Overlay connected** when a display is there. **Test on stream** on a command checks it.
@@ -46,7 +46,7 @@ The page talks to the host over the session's own connection (peer-to-peer, or t
 
 - The page was called **Chat Commands** until 2026-11-29. The file and link are unchanged (`commands.html`).
 - With no groups yet, the page opens on **Starter triggers**: `!airhorn` (a sound) and `!celebrate` (applause and a confetti GIF). **Preview** plays in the browser and saves nothing. **Enable** saves the command into a group named **Sounds**. The three steps are: enable one, add Flow Actions to OBS, **Test on stream**.
-- **Forward a command to your bot** takes one command and the chat the bot reads. It creates **Bot commands** with **Gets sent to** already set, then opens **Paste a list** for the rest.
+- **Forward to bot** takes one command and the chat the bot reads. It creates **Bot commands** with **Gets sent to** already set, then opens **Paste a list** for the rest.
 - **Waiting for SSN** means the page has a connection but has not received a recent host reply. Open SSN and switch it on. The page checks again automatically.
 - **Find a command** searches names, extra names and labels in every group, 40 results to a page. Ticks are kept from page to page. **Select all N matching** takes every page; unticking a row leaves that one out. The selection can be switched on, switched off, moved to a group, or deleted.
 - Changing one row from the results (its switch, its name, deleting it) keeps the other ticks. If the list was changed anywhere else in between (a second open page, **New in chat**), the bulk action is refused with "Commands changed. Search again and review your selection." and nothing is changed.
@@ -84,7 +84,7 @@ The page talks to the host over the session's own connection (peer-to-peer, or t
 - With several displays open, every display that is on screen plays the reward, and it is paid for once. No display is picked: each one asks and is told to go, also after another display has already started it. One refusing or dropping out (for example its scene was switched away between asking and the answer) does not cancel a reward another display can still show. Once a request has gone out over the relay it stays open for eight seconds, so a slow display can still answer; a request that reaches a display later than that is not shown.
 - **Test on stream** plays at once, on top of anything playing, and does not wait in line.
 - Viewers can type `!commands` (the word can be changed or switched off) to get the list in chat, cut into numbered pieces. A command with its own price shows it, including `(free)`.
-- Refusals are answered in the viewer's own chat at most once every 20 seconds per viewer, and only when **Answer in chat** is on.
+- **Explain skipped commands in chat** sends a reason to the viewer's chat at most once every 20 seconds per viewer.
 - **New in chat** collects up to 300 unlisted `!commands` seen while at least one group exists.
 
 ## Limits

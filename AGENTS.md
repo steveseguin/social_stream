@@ -8,6 +8,8 @@ This repository supports three distinct delivery targets:
 
 For feature, setup and support questions, start with [llms.txt](llms.txt). Follow its links to the specific guide and implementation. When a feature area gains a new entry point or changes what a control affects, update its entry there so the desktop and extension share the same map. Add new pages, guides and popup sections to the matching topic in the [file directory](docs/agents/13-reference/feature-file-directory.md).
 
+When a source, overlay preset, game, theme or popup control is added or renamed, update its row in the corresponding [platform](docs/agents/13-reference/source-catalog.md), [visual](docs/agents/13-reference/visual-catalog.md) or [popup](docs/agents/13-reference/popup-control-catalog.md) catalog.
+
 ## Finding and testing capture scripts
 
 - Edit shared capture code in `C:\Users\steve\Code\social_stream`. Start with `manifest.json` to find the script injected on a platform URL. Standard page scripts live in `sources/<platform>.js` and WebSocket sources in `sources/websocket/`.

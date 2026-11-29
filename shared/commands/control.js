@@ -9,7 +9,7 @@
     var CARRIED = ['password', 'server', 'server3', 'server2', 'localserver', 'localserverport'];
     var connection = null, connected = false, pending = {}, counter = 0, pollTimer = null;
     var view = { state: null, open: {}, settings: {}, panel: {}, rows: {}, picked: {}, editing: {}, status: {}, seen: [], seenPicked: {}, seq: 0, activity: [], found: null };
-    var catalog = null, preview = null, library = null, pasteTimer = null, findTimer = null;
+    var catalog = null, preview = null, library = null, findTimer = null;
     var showSetup = null, testStarter = '', savingStarter = false, testingStarter = false, starting = 0, startTimer = null;
     var searchPage = 0, searchTotal = 0, searchRevision = '', searchQuery = '', searchRequest = 0;
     var searchAll = false, searchIds = new Set(), searchBusy = false;
@@ -173,8 +173,8 @@
                 if (picture) { picture.src = s.picture; picture.hidden = false; }
             } });
             box.appendChild(el('div', { class: 'starterRow' }, [
-                el('strong', { text: s.name }), el('small', { text: s.sound.name + (s.picture ? ' + confetti GIF' : '') }), previewButton,
-                el('button', { type: 'button', text: existing ? 'Already listed' : 'Enable', disabled: !ready || !!existing || !state.starters,
+                el('div', {}, [el('strong', { text: s.name }), el('small', { text: s.sound.name + (s.picture ? ' + confetti GIF' : '') })]), previewButton,
+                el('button', { type: 'button', class: existing ? '' : 'primary', text: existing ? 'Already listed' : 'Enable', disabled: !ready || !!existing || !state.starters,
                     'aria-label': (existing ? 'Already listed ' : 'Enable ') + s.name, onclick: function () { enableStarter(s.name); } }), picture
             ]));
         });
@@ -230,6 +230,30 @@
         var ready = view.state && view.state.canReply && (packaged || connected) && !savingStarter;
         $('enableReply').disabled = !ready || !core.name($('replyName').value) || !$('replyText').value.trim();
     }
+    var starterTabs = Array.from($('starterTabs').querySelectorAll('[role="tab"]'));
+    function selectStarterTab(tab) {
+        stopListening();
+        starterTabs.forEach(function (item) {
+            var selected = item === tab;
+            item.setAttribute('aria-selected', String(selected));
+            item.tabIndex = selected ? 0 : -1;
+            $(item.getAttribute('aria-controls')).hidden = !selected;
+        });
+    }
+    starterTabs.forEach(function (tab, index) {
+        tab.addEventListener('click', function () { selectStarterTab(tab); });
+        tab.addEventListener('keydown', function (event) {
+            var next = index, count = starterTabs.length;
+            if (event.key === 'ArrowRight') next = (index + 1) % count;
+            else if (event.key === 'ArrowLeft') next = (index + count - 1) % count;
+            else if (event.key === 'Home') next = 0;
+            else if (event.key === 'End') next = count - 1;
+            else return;
+            event.preventDefault();
+            selectStarterTab(starterTabs[next]);
+            starterTabs[next].focus();
+        });
+    });
     $('starterDestination').addEventListener('change', renderStarters);
     $('starterReply').addEventListener('input', updateReplyButton);
     $('starterReply').addEventListener('submit', function (event) { event.preventDefault(); enableStarter('reply'); });
@@ -246,7 +270,7 @@
     $('finishSetup').addEventListener('click', function () { showSetup = false; renderStarters(); $('find').focus(); });
     $('showStarters').addEventListener('click', function () {
         showSetup = true;
-        refresh().then(function () { $('starterSounds').querySelector('button').focus(); }).catch(failed);
+        refresh().then(function () { $('starterTabs').querySelector('[aria-selected="true"]').focus(); }).catch(failed);
     });
     // ---- top of the page ------------------------------------------------------
     function renderLive() {
@@ -359,8 +383,8 @@
         input.addEventListener('change', function () { var patch = {}; patch[key] = input.value; saveGroup(g, patch); });
         return el('span', { class: 'inline' }, [input, unit ? el('span', { class: 'hint', text: unit }) : null]);
     }
-    function switchField(checked, text, title, change) {
-        var input = el('input', { type: 'checkbox', checked: checked });
+    function switchField(checked, text, title, change, id) {
+        var input = el('input', { type: 'checkbox', id: id, checked: checked, 'aria-label': text || title });
         input.addEventListener('change', function () { change(input.checked); });
         return el('label', { class: 'toggle', title: title || '' }, [input, el('span', { class: 'track', 'aria-hidden': 'true' }), text ? el('span', { text: text }) : null]);
     }
@@ -422,13 +446,13 @@
     function groupCard(g) {
         var open = !!view.open[g.id];
         var head = el('div', { class: 'groupHead' }, [
-            switchField(g.on, '', 'Switch this whole group on or off', function (on) { saveGroup(g, { on: on }); }),
-            el('button', { type: 'button', class: 'open', 'aria-expanded': open ? 'true' : 'false', onclick: function () {
+            switchField(g.on, '', 'Enable group ' + g.name, function (on) { saveGroup(g, { on: on }); }, 'enable-' + g.id),
+            el('button', { type: 'button', class: 'open', id: 'open-' + g.id, 'aria-expanded': open ? 'true' : 'false', onclick: function () {
                 view.open[g.id] = !open;
                 if (!open && !view.rows[g.id]) loadRows(g.id, true);
                 renderGroups();
-            } }, [el('h3', { text: g.name }), el('span', { class: 'summary', text: describe(g) })]),
-            el('span', { class: 'caret', 'aria-hidden': 'true', text: open ? '▾' : '▸' })
+            } }, [el('h3', { text: g.name }), el('span', { class: 'summary', text: describe(g) }),
+                el('span', { class: 'caret', 'aria-hidden': 'true', text: open ? '▾' : '▸' })])
         ]);
         var card = el('div', { class: 'group' + (g.on ? '' : ' off'), 'data-group': g.id }, [head]);
         if (!open) return card;
@@ -444,7 +468,11 @@
             view.panel[g.id] === 'paste' ? pastePanel(g) : view.panel[g.id] === 'one' ? onePanel(g) : null,
             picked.length ? bulkBar(g, picked) : null,
             el('ul', { class: 'list' }, rows.list.map(function (c) { return rowItem(g, c); })),
-            rows.list.length < rows.total ? el('div', { class: 'row' }, [el('button', { type: 'button', text: rows.loading ? 'Loading…' : 'Show more (' + (rows.total - rows.list.length) + ' left)', disabled: !!rows.loading, onclick: function () { loadRows(g.id, false); } })]) : null,
+            rows.list.length < rows.total ? el('div', { class: 'row' }, [el('button', { type: 'button', text: rows.loading ? 'Loading…' : 'Show more (' + (rows.total - rows.list.length) + ' left)', disabled: !!rows.loading, onclick: function () {
+                this.disabled = true;
+                this.textContent = 'Loading…';
+                loadRows(g.id, false);
+            } })]) : null,
             !rows.loading && !rows.total ? el('p', { class: 'hint', text: 'No commands yet. Paste your list, or add sounds from the library.' }) : null,
             el('p', { class: 'status', role: 'status', 'data-status': g.id, text: view.status[g.id] || '' })
         ]);
@@ -455,7 +483,10 @@
         var box = $('groups'), y = window.scrollY, focus = document.activeElement && document.activeElement.id;
         box.textContent = '';
         box.hidden = !!$('find').value.trim();
-        if (!box.hidden) view.state.groups.forEach(function (g) { box.appendChild(groupCard(g)); });
+        if (!box.hidden && view.state.groups.length) {
+            box.appendChild(el('h2', { class: 'sr', text: 'Command groups' }));
+            view.state.groups.forEach(function (g) { box.appendChild(groupCard(g)); });
+        }
         var select = $('seenGroup'), chosen = select.value;
         select.textContent = '';
         view.state.groups.forEach(function (g) { select.appendChild(el('option', { value: g.id, text: g.name })); });
@@ -474,17 +505,24 @@
     // ---- a group's commands ------------------------------------------------------
     function loadRows(id, reset) {
         var rows = view.rows[id];
+        if (!reset && rows && rows.loading) return Promise.resolve();
         if (!rows || reset) rows = view.rows[id] = { list: [], total: 0 };
         rows.loading = true;
-        return call('commands', { group: id, offset: rows.list.length, limit: 40 }).then(function (reply) {
+        return call('commands', { group: id, offset: rows.offset || 0, limit: pageSize }).then(function (reply) {
             if (view.rows[id] !== rows) return;
             rows.loading = false;
             rows.total = reply.total;
-            rows.list = rows.list.concat(reply.commands);
+            rows.offset = (rows.offset || 0) + reply.commands.length;
+            rows.list = rows.list.concat(reply.commands.filter(function (c) { return c.id !== rows.pinned; }));
             var g = group(id);
             if (g) g.count = reply.total;
             renderGroups();
-        }).catch(function (error) { rows.loading = false; setStatus(id, error.message); });
+        }).catch(function (error) {
+            if (view.rows[id] !== rows) return;
+            rows.loading = false;
+            setStatus(id, error.message);
+            renderGroups();
+        });
     }
     function pickedIn(id, list) {
         var picked = view.picked[id] || {};
@@ -523,7 +561,7 @@
     function rowItem(g, c, withGroup) {
         var picked = view.picked[g.id] || (view.picked[g.id] = {});
         var searchId = g.id + '/' + c.id;
-        var pick = el('input', { type: 'checkbox', checked: withGroup ? searchIds.has(searchId) !== searchAll : !!picked[c.id],
+        var pick = el('input', { type: 'checkbox', id: 'pick-' + c.id, checked: withGroup ? searchIds.has(searchId) !== searchAll : !!picked[c.id],
             disabled: withGroup && (searchBusy || !searchRevision), 'aria-label': 'Select ' + c.name });
         pick.addEventListener('change', function () {
             if (withGroup) {
@@ -535,13 +573,13 @@
         });
         var item = el('div', { class: 'item' + (c.on ? '' : ' off') }, [
             pick,
-            el('button', { type: 'button', class: 'name', 'aria-expanded': view.editing[c.id] ? 'true' : 'false', onclick: function () {
+            el('button', { type: 'button', class: 'name', id: 'open-' + c.id, 'aria-expanded': view.editing[c.id] ? 'true' : 'false', onclick: function () {
                 view.editing[c.id] = !view.editing[c.id];
                 renderGroups();
                 renderFound();
             } }, [el('b', { text: c.name }), el('span', { class: 'does', text: (withGroup ? g.name + ' · ' : '') + does(g, c) })]),
             c.uses ? el('span', { class: 'uses', text: plural(c.uses, 'use') }) : null,
-            switchField(c.on, '', 'Switch this command on or off', function (on) { saveCommand(g, c, { on: on }); })
+            switchField(c.on, '', 'Enable ' + c.name, function (on) { saveCommand(g, c, { on: on }); }, 'enable-' + c.id)
         ]);
         return el('li', {}, [item, view.editing[c.id] ? commandEditor(g, c) : null]);
     }
@@ -599,6 +637,7 @@
             ]),
             el('div', { class: 'row' }, [test, el('span', { class: 'grow' }),
                 el('button', { type: 'button', class: 'danger', text: 'Delete command', onclick: function () {
+                    if (!window.confirm('Delete ' + c.name + '?')) return;
                     call('deleteCommands', { group: g.id, ids: [c.id] }).then(function (reply) { ownEdit(reply, g.id + '/' + c.id, false); afterRowsChanged(g.id); }).catch(failed);
                 } })]),
             el('p', { class: 'status', role: 'status', 'data-status': c.id, text: view.status[c.id] || '' })
@@ -633,6 +672,7 @@
             move,
             view.state.canReply ? bulkReply(ids.length, function (text) { set({ reply: text }); }) : null,
             el('button', { type: 'button', class: 'danger', text: 'Delete', onclick: function () {
+                if (!window.confirm('Delete ' + plural(ids.length, 'selected command') + '?')) return;
                 call('deleteCommands', { group: g.id, ids: ids }).then(function () { return afterRowsChanged(g.id); }).catch(function (error) { setStatus(g.id, error.message); });
             } }),
             el('button', { type: 'button', class: 'plain', text: 'Clear', onclick: function () { view.picked[g.id] = {}; renderGroups(); } })
@@ -670,11 +710,12 @@
         var area = el('textarea', { placeholder: 'Paste your commands here: one per line, or anything that has them in it.', 'aria-label': 'Commands to add', spellcheck: 'false' });
         var info = el('p', { class: 'hint', text: '' }), chips = el('div', { class: 'chips' });
         var add = el('button', { type: 'button', class: 'primary', text: 'Add', disabled: true });
-        var fresh = [];
-        function look() {
+        var fresh = [], timer, version = 0;
+        function look(request) {
             var names = core.extract(area.value);
             if (!names.length) { fresh = []; info.textContent = area.value.trim() ? 'No commands found in that.' : ''; chips.textContent = ''; add.disabled = true; add.textContent = 'Add'; return; }
             checkNames(names).then(function (taken) {
+                if (request !== version) return;
                 fresh = names.filter(function (name) { return !taken[name]; });
                 var old = names.filter(function (name) { return taken[name]; });
                 info.textContent = fresh.length + ' new' + (old.length ? ' · ' + old.length + ' already listed' : '');
@@ -684,16 +725,25 @@
                 old.slice(0, 20).forEach(function (name) { chips.appendChild(el('span', { class: 'chip skip', text: name })); });
                 add.disabled = !fresh.length;
                 add.textContent = fresh.length ? 'Add ' + plural(fresh.length, 'command') : 'Add';
-            }).catch(function (error) { info.textContent = error.message; });
+            }).catch(function (error) { if (request === version) info.textContent = error.message; });
         }
-        area.addEventListener('input', function () { clearTimeout(pasteTimer); pasteTimer = setTimeout(look, 300); });
+        area.addEventListener('input', function () {
+            clearTimeout(timer);
+            version++;
+            add.disabled = true;
+            add.textContent = 'Add';
+            info.textContent = '';
+            chips.textContent = '';
+            timer = setTimeout(look, 300, version);
+        });
         add.addEventListener('click', function () {
             add.disabled = true;
+            area.readOnly = true;
             addMany(g.id, fresh.map(function (name) { return { name: name }; }), false, function (done, all) { info.textContent = 'Adding ' + done + ' of ' + all + '…'; }).then(function (result) {
                 view.panel[g.id] = '';
                 view.status[g.id] = result.full ? 'This group is full. ' + result.added + ' were added.' : '';
                 return afterRowsChanged(g.id);
-            }).catch(function (error) { info.textContent = error.message; add.disabled = false; });
+            }).catch(function (error) { info.textContent = error.message; area.readOnly = false; add.disabled = false; });
         });
         return el('div', { class: 'panel' }, [area, info, chips, el('div', { class: 'row' }, [add])]);
     }
@@ -704,9 +754,21 @@
             var clean = core.name(input.value);
             if (!clean) { info.textContent = 'Use a name like !roar.'; return; }
             call('addCommands', { group: g.id, commands: [{ name: clean }] }).then(function (reply) {
-                if (!reply.added.length) { info.textContent = clean + ' is already listed.'; return; }
-                view.editing[reply.added[0].id] = true;
-                return afterRowsChanged(g.id);
+                if (!reply.added.length) { info.textContent = reply.full ? 'Command limit reached.' : clean + ' is already listed.'; return; }
+                var command = reply.added[0];
+                view.editing[command.id] = true;
+                return afterRowsChanged(g.id).then(function () {
+                    var rows = view.rows[g.id];
+                    if (!rows || !view.open[g.id] || searchQuery) return;
+                    // Keep the new editor in reach even if the command was added past the first page.
+                    if (!rows.list.some(function (c) { return c.id === command.id; })) {
+                        rows.pinned = command.id;
+                        rows.list.unshift(command);
+                        renderGroups();
+                    }
+                    var field = $('cmd-' + command.id);
+                    if (field) field.focus();
+                });
             }).catch(function (error) { info.textContent = error.message; });
         }
         input.addEventListener('keydown', function (event) { if (event.key === 'Enter') { event.preventDefault(); add(); } });
@@ -749,6 +811,7 @@
         loadCatalog().then(renderLibrary).catch(function (error) { $('libraryList').textContent = error.message; });
     }
     function renderLibrary() {
+        if (!catalog) return;
         var box = $('libraryList'), q = $('librarySearch').value.trim().toLowerCase(), g = group(library.group), sections = {};
         box.textContent = '';
         catalog.forEach(function (sound) {
@@ -766,11 +829,14 @@
             }
             if (all) {
                 syncGroupCheckbox();
-                all.addEventListener('click', function (event) { event.stopPropagation(); });
-                all.addEventListener('change', function () { list.forEach(function (sound) { library.picked[sound.id] = all.checked; }); renderLibrary(); });
+                all.addEventListener('change', function () {
+                    list.forEach(function (sound) { library.picked[sound.id] = all.checked; });
+                    pack.querySelectorAll('.sound input').forEach(function (input) { input.checked = all.checked; });
+                    libraryCount();
+                });
             }
             var details = el('details', { open: !!q || !!library.opened && library.opened[groupName] }, [
-                el('summary', {}, [all, el('span', { class: 'grow', text: groupName }), el('span', { class: 'hint', text: String(list.length) })])
+                el('summary', {}, [el('span', { class: 'grow', text: groupName }), el('span', { class: 'hint', text: String(list.length) })])
             ]);
             details.addEventListener('toggle', function () { (library.opened || (library.opened = {}))[groupName] = details.open; if (details.open && !details.dataset.filled) fill(); });
             function fill() {
@@ -800,7 +866,8 @@
                 });
             }
             if (details.open) fill();
-            box.appendChild(details);
+            var pack = el('div', { class: 'pack' }, [all, details]);
+            box.appendChild(pack);
         });
         if (!box.firstChild) box.appendChild(el('p', { class: 'hint', text: 'No sounds match that.' }));
         libraryCount();
@@ -932,7 +999,7 @@
         bar.appendChild(el('button', { type: 'button', text: 'Clear selection', disabled: searchBusy, onclick: function () { clearSearchSelection(); renderFound(); } }));
     }
     function renderFound() {
-        var box = $('found');
+        var box = $('found'), focus = box.contains(document.activeElement) && document.activeElement.id;
         box.hidden = !view.found;
         box.textContent = '';
         if (!view.found) return;
@@ -953,6 +1020,7 @@
                 el('button', { type: 'button', text: 'Next', disabled: searchBusy || first + view.found.length >= searchTotal, onclick: function () { find(searchQuery, searchPage + 1); } })
             ]));
         }
+        if (focus && $(focus)) $(focus).focus({ preventScroll: true });
     }
 
     // ---- for viewers --------------------------------------------------------------------

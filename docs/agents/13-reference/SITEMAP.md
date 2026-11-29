@@ -10,6 +10,9 @@ Use this file to navigate this folder without scanning the filesystem.
 ## Files
 
 - [Feature and file directory](feature-file-directory.md) groups SSN pages, guides, popup sections, source collections and SSApp files by task.
+- [Platform catalog](source-catalog.md) connects site names to capture files, platform guides and desktop source settings.
+- [Visual catalog](visual-catalog.md) lists gallery templates and presets, games, themes and their controls.
+- [Popup control catalog](popup-control-catalog.md) pairs labels and keys with menu sections, link targets and actions.
 
 - [Action And Command Index](../13-reference/action-command-index.md) - Use this page when the user asks "what command/action do I send?" The narrative page commands-and-actions.md explains the command systems; this page is the lookup table. For source-checked handler caveats, use command-action-source-trace.md. For accepted-by-relay versus acted-on-by-target validation, use api-command-validation-matrix.md.
 - [App Extension Mode Crosswalk](../13-reference/app-extension-mode-crosswalk.md) - Use this page when a user asks whether to use the Chrome extension, standalone app, hosted pages, local pages, Lite, Firefox, WebSocket/API source pages, or custom sources.

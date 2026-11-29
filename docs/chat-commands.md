@@ -12,19 +12,19 @@ Open [Social Stream Ninja](https://socialstream.ninja/docs/download.html), switc
 2. **Add Flow Actions to OBS.** Copy the OBS browser source link and paste it into a **Browser** source in your scene. If you already use Flow Actions, use that source.
 3. **Test on stream.** Show the source and click **Test on stream**. The test plays on the overlay and costs no points.
 
-![Viewer Triggers starter sounds, OBS setup, and bot forwarding.](images/chat-commands/page.png)
+![Sound or GIF setup with starter previews, the OBS link and Test on stream.](images/chat-commands/page.png)
 
-Click **Done** to see your commands. Use **Starter triggers** to return to setup.
+Click **View my commands** to see your list. Use **Starter triggers** to return to setup.
 
 ## Reply in the viewer's chat
 
-Under **Reply in chat**, enter `!discord` and your Discord invite link, then click **Enable reply**. When a viewer starts a message with `!discord`, SSN posts the link back to that chat. Use a source signed in to post there. If you restrict bot replies by account role, the source account must have an allowed role. A reply works without an OBS source.
+Choose **Chat reply**, enter `!discord` and your Discord invite link, then click **Enable reply**. When a viewer starts a message with `!discord`, SSN posts the link back to that chat. Use a source signed in to post there. If you restrict bot replies by account role, the source account must have an allowed role. A reply works without an OBS source.
 
 To add or edit a reply on an existing command, open its row and edit **Chat reply**. When that command or an alias starts a message, the Auto-responder skips rules matching that word. Leave **Chat reply** empty to let the Auto-responder answer alongside a sound or GIF.
 
 ## Forward commands to your bot
 
-Under **Forward a command to your bot**, enter a command your bot knows and choose the chat where it listens. Click **Enable forwarding**. SSN creates **Bot commands** and opens **Paste a list** so you can add the rest. Forwarding alone does not need an OBS source.
+Choose **Forward to bot**, enter a command your bot knows and choose the chat where it listens. Click **Enable forwarding**. SSN creates **Bot commands** and opens **Paste a list** so you can add the rest. Forwarding alone does not need an OBS source.
 
 ## Manage groups
 
@@ -83,7 +83,7 @@ You never pay or wait for your own commands. Mods skip the waits.
 - Viewers type `!commands` to get your list in chat. Change the word under **List command**, or empty the box to switch it off.
 - **Copy list** copies every command and price as text, for a channel panel or Discord.
 - **Save as web page** saves a searchable page you can upload anywhere.
-- **Answer in chat** tells a viewer why their command did not run, at most once every 20 seconds each.
+- **Explain skipped commands in chat** tells a viewer why their command did not run, at most once every 20 seconds each.
 
 ## If something does not work
 

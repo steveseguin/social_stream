@@ -1,8 +1,10 @@
 # Feature and file directory
 
-Use [llms.txt](../../../llms.txt) for a short answer and this directory to find a specific page, guide, setting or desktop component. The feature groups below cover the root HTML pages and top-level HTML docs in the shared repository. The collection table points to the actual files for individual sources, templates, games and controls. A file can be a setup page, output, example or diagnostic. Check its connection mode and release channel before recommending it.
+Use [llms.txt](../../../llms.txt) for a short answer and this directory to find a specific page, guide, setting or desktop component. The feature groups below cover the root HTML and JavaScript files and top-level HTML docs in the shared repository. The collection table points to the actual files for individual sources, templates, games and controls. A file can be a setup page, output, example or diagnostic. Check its connection mode and release channel before recommending it.
 
 ## Sources, settings and nested collections
+
+Search the [platform catalog](source-catalog.md) by site name or capture file, the [visual catalog](visual-catalog.md) by design, preset, game or theme, and the [popup control catalog](popup-control-catalog.md) by option, button label or setting key.
 
 | Looking for | Where to look |
 | --- | --- |
@@ -20,7 +22,7 @@ Use [llms.txt](../../../llms.txt) for a short answer and this directory to find 
 
 ## Feature pages and guides
 
-Page filenames in this section are relative to the `social_stream` root. Popup section keys are searchable values of `data-panel-section` in `popup.html`.
+Page and script filenames in this section are relative to the `social_stream` root. Popup section keys are searchable values of `data-panel-section` in `popup.html`.
 
 ### Install, choose a source, get help
 
@@ -31,9 +33,10 @@ Use the platform picker for the capture method, then check the event guide for w
 
 ### Connect accounts, receive events and send replies
 
-A source may read chat while lacking the account permissions to reply, moderate or report subscriber events. SharePlay's callback returns sign-in to the connector.
+A source may read chat while lacking the account permissions to reply, moderate or report subscriber events. SharePlay's callback returns sign-in to the connector. The manifest loads the adapters under `sources/` for Teams and Vercel. Root files with the same names are separate copies.
 
 - **Pages** `shareplay-callback.html`.
+- **Root scripts** `teams.js`, `vercel.js`.
 - **Guides** [YouTube setup](../../youtube-setup-guide.html), [YouTube API project](../../youtube-project-setup.html), [Twitch EventSub](../../twitch-eventsub-setup.html), [Twitch bot accounts](../../twitch-bot-account-chatbot.html), [Kick sign-in](../../kick-setup-authentication.html), [TikTok quick start](../../tiktok-quick-start.html), [TikTok](../../tiktok-guide.html), [TikTok app modes](../../tiktok-app-modes-guide.html), [TikTok signing](../../tiktok-signing.html), [TikFinity setup](../../tikfinity-setup.html), [StreamElements chat](../../streamelements-chat-guide.html), [Events by platform and capture mode](../../events-alerts-compatibility.html), [Event reference](../../event-reference.html).
 
 ### Dock, spotlight, chat roles and moderation
@@ -41,6 +44,7 @@ A source may read chat while lacking the account permissions to reply, moderate 
 Use the Dock to operate chat and Featured for a chosen message. Spotlight Chat, the chat input bar and Septapus CSS chat each have their own renderer.
 
 - **Pages** `dock.html`, `featured.html`, `stream-chat.html`, `input.html`, `septapus.html`.
+- **Root scripts** `dock-chat-groups.js`, `dock-questions.js`.
 - **Guides** [Using the Dock](../../dock-live-guide.html), [Chat customization](../../chat-customization-guide.html), [Featured customization](../../featured-customization-guide.html), [Channel names in chat](../../channel-names-guide.html), [Name colors](../../name-colors.html), [First-time chatters](../../first-time-chatters.html), [Moderation and filtering](../../moderation-filtering-guide.html), [Chat relay](../../chat-relay-guide.html), [Transparent desktop Dock](../../transparent-dock-non-obs.html), [On-screen chat](../../on-screen-chat-overlay.html).
 - **Popup section keys** `dock`, `overlay`.
 
@@ -49,6 +53,7 @@ Use the Dock to operate chat and Featured for a chosen message. Spotlight Chat, 
 The popup builds session links. Use the history browser to find or export messages, replay to play them back, and Recover to recover settings from a saved link.
 
 - **Pages** `popup.html`, `background.html`, `chathistory.html`, `message-ai-export.html`, `replaymessages.html`, `recover.html`, `urleditor.html`.
+- **Root scripts** `background.js`, `dashboard.js`, `loader.js`, `service_worker.js`, `popup.js`, `db.js`, `chathistory.js`, `message-ai-export.js`, `recover.js`, `replaymessages.js`.
 - **Guides** [Settings](../../settings.html), [Sessions passwords relay modes](../../sessions-passwords-relay-modes.html), [Chat history](../../chat-history-guide.html).
 - **Popup section keys** `global`.
 
@@ -57,6 +62,7 @@ The popup builds session links. Use the history browser to find or export messag
 Combine layers existing browser sources. The widget importer handles compatible StreamElements/Streamlabs chat skins. The AI builder creates overlays that the AI overlay player displays. The chat-overlay shortcut opens that player.
 
 - **Pages** `combine.html`, `fonts.html`, `streamelements-importer.html`, `aiprompt.html`, `aioverlay.html`, `chat-overlay.html`, `baretempate.html`, `sampleoverlay.html`, `samplefeatured.html`.
+- **Root scripts** `combine.js`, `streamelements-importer.js`, `custom_sample.js`.
 - **Guides** [Overlay template quick start](../../overlay-template-quick-start.html), [Overlay gallery](../../overlay-gallery.html), [Overlay customization](../../overlay-customization-guide.html), [Templates](../../templates.html), [Custom fonts](../../custom-fonts.html), [Multiple overlays](../../multiple-overlays-guide.html), [External overlay sources](../../external-overlay-sources.html), [Animated stream backgrounds](../../animated-stream-backgrounds.html), [AI Overlay Builder](../../ai-overlay-builder-guide.html).
 - **Popup section keys** `chatoverlaytemplate`.
 
@@ -72,6 +78,7 @@ The remote camera link generator and Auto Mixer address camera/video layouts. Th
 Events is an activity feed. Multi-alerts presents alert pop-ups. Minecraft is an alert style. Use the appropriate effects page for GIFs, confetti, reactions, emotes or stickers.
 
 - **Pages** `events.html`, `multi-alerts.html`, `minecraft.html`, `gif.html`, `confetti.html`, `reactions.html`, `emotes.html`, `content.html`, `sampleemote.html`, `stickers.html`, `credits.html`, `ticker.html`.
+- **Root scripts** `multi-alerts.js`.
 - **Guides** [Event overlays](../../event-overlays.html), [Alert effects](../../alert-effects.html), [Alerts customization](../../alerts-customization-guide.html), [Effects customization](../../effects-customization-guide.html), [Sticker gallery](../../sticker-gallery.html), [Stream celebrations](../../stream-celebrations.html), [Credits roll](../../credits-roll-guide.html), [Credits customization](../../credits-customization-guide.html), [Ticker customization](../../ticker-customization-guide.html).
 - **Popup section keys** `eventsdashboard`, `multialerts`, `emoteswall`, `reactions`, `credits`, `ticker`, `custom-gif-commands`.
 
@@ -80,6 +87,7 @@ Events is an activity feed. Multi-alerts presents alert pop-ups. Minecraft is an
 Hype displays viewer/chatter counts. Tip Jar measures incoming goal events. Meta consumes structured updates. Leaderboard, Scoreboard and Timer have separate inputs.
 
 - **Pages** `hype.html`, `meta.html`, `tipjar.html`, `tipjar-preview.html`, `leaderboard.html`, `scoreboard.html`, `timer.html`.
+- **Root scripts** `currency.js`, `points.js`, `pointsactions.js`.
 - **Guides** [Stats customization](../../stats-customization-guide.html), [Tip Jar and goal meter](../../tip-jar-goal-meter.html), [Goals customization](../../goals-customization-guide.html), [Hype Train top bar](../../hype-train-top-bar.html), [Loyalty points](../../loyalty-points-guide.html), [Timer customization](../../timer-customization-guide.html).
 - **Popup section keys** `hypemeter`, `meta`, `tipjar`, `leaderboard`, `scoreboard`, `timer`.
 
@@ -96,6 +104,7 @@ Poll collects votes and Waitlist queues viewers. Giveaways have private controls
 Use the public bot output, private chatbot or co-host according to who should hear or see the response. AI event setup and its presentation overlay are separate pages.
 
 - **Pages** `ai.html`, `bot.html`, `chatbot.html`, `cohost.html`, `cohost-overlay.html`, `aievent.html`, `aievent-overlay.html`, `local-browser-model-host.html`.
+- **Root scripts** `ai.js`, `local-browser-model-host.js`, `local-browser-model-worker.js`, `cohost-local-qwen-worker.js`.
 - **Guides** [AI modes](../../ai-modes-guide.html), [Chatbot setup](../../chatbot-basics-guide.html), [Chatbot knowledge files](../../chatbot-knowledge-guide.html), [AI co-host](../../ai-cohost-guide.html).
 - **Popup section keys** `ai`.
 
@@ -104,6 +113,7 @@ Use the public bot output, private chatbot or co-host according to who should he
 TTS reads text. Captions transcribe speech. Desktop Voice Control matches spoken phrases to actions. Spotify has setup and Now Playing pages. The sound library supplies alert audio.
 
 - **Pages** `tts.html`, `captions.html`, `captions-overlay.html`, `voice-control.html`, `spotify.html`, `spotify-overlay.html`, `audio-library.html`.
+- **Root scripts** `tts.js`, `captions.js`, `captions-overlay.js`, `voice-control.js`, `spotify.js`, `spotify-auth-helper.js`, `spotify-callback.js`, `electron-spotify-handler.js`.
 - **Guides** [TTS voices](../../tts.html), [TTS setup](../../tts-setup-guide.html), [Local TTS](../../local-tts.html), [Speechify setup](../../speechify-setup-guide.html), [Chat roles and voices](../../chat-voices.html), [Music](../../music.html), [Media customization](../../media-customization-guide.html).
 - **Popup section keys** `captions`, `spotify`.
 
@@ -112,6 +122,7 @@ TTS reads text. Captions transcribe speech. Desktop Voice Control matches spoken
 Viewer Triggers runs chat commands. Event Flow runs connected triggers and actions. The Windows thermal-label action uses the desktop print service. MIDI Monitor and the API samples help with external controls.
 
 - **Pages** `commands.html`, `actions.html`, `midimonitor.html`, `streamerbot.html`, `sampleapi.html`, `simple_api_client.html`, `sample_wss_source.html`, `createtestmessage.html`.
+- **Root scripts** `custom_actions.js`.
 - **Guides** [Alerts and chat commands](../../alerts-and-chat-commands.html), [Event Flow recipes](../../event-flow-recipes.html), [Commands](../../commands.html), [Stream Deck and Event Flow](../../streamdeck-event-flow.html), [Thermal printer](../../thermal-printer-guide.html), [Test message](../../test-message-guide.html).
 - **Popup section keys** `chatcmds`, `flowactions`.
 
@@ -125,24 +136,25 @@ Use the creator store to connect products, product controls to feature them, and
 
 ### Local services, desktop AI control and diagnostics
 
-Choose the chat relay, local media server or desktop control API according to which application connects. The giveaway WebRTC page diagnoses giveaway communication.
+Choose the chat relay, local media server or desktop control API according to which application connects. The giveaway WebRTC page diagnoses giveaway communication. `eslint.config.js` configures development linting.
 
 - **Pages** `test-giveaway-webrtc.html`.
-- **Guides** [Local services](../../local-services-guide.html), [Local websocket server](../../local-websocket-server-guide.html), [Media hosting event flow](../../media-hosting-event-flow.html), [Desktop AI control and MCP](../../llm-control-guide.html), [Headless server](../../headless-server-guide.html).
+- **Root scripts** `eslint.config.js`.
+- **Guides** [Local services](../../local-services-guide.html), [Local WebSocket server](../../local-websocket-server-guide.html), [Local media for Event Flow](../../media-hosting-event-flow.html), [Desktop AI control and MCP](../../llm-control-guide.html), [Headless server](../../headless-server-guide.html).
 
 ## Desktop file owners
 
 Paths in this section are relative to [ssn_app](https://github.com/steveseguin/ssn_app), usually checked out as `../ssapp/` from the shared repository. These groups include the top-level JavaScript and HTML files in the desktop root, `resources/` and `tiktok/`. Start with [the desktop app guide](https://github.com/steveseguin/ssn_app/blob/main/docs/DESKTOP_APP.md) for the user workflow.
 
-- **Dashboard, source setup, windows, sessions, history and dialogs** bootstrap.js`, `main.js`, `index.html`, `renderer.js`, `source-setup.js`, `state.js`, `libs.js`, `thumbnail.js`, `hidden-window-keepalive.js`, `chathistory.html`, `chathistory.js`, `prompt.html`, `resources/app-dialog-service.js`, `resources/app-window-control-service.js`.
-- **Shared-source loading, preloads, sign-in and connection diagnostics** manifest.js`, `preload.js`, `preload-kick.js`, `preload-kasada.js`, `preload-mock.js`, `resources/signin-origin-rule.js`, `resources/source-basic-auth.html`, `resources/source-basic-auth.js`, `resources/source-basic-auth-preload.js`, `resources/custom-js-page-trust.js`, `resources/background-script-loader.js`, `resources/social-stream-source-mirrors.js`, `websocket-monitor.js`, `resources/connection-diagnostics.js`, `circular-buffer.js`, `error-reporter.js`.
-- **Platform setup and native connections** discord.js`, `resources/discord-bot-client.js`, `resources/electron-discord-handler.js`, `ebay.js`, `seller-streams.js`, `resources/whatnot-discovery.js`, `youtube.js`, `resources/electron-youtube-handler.js`, `resources/electron-twitch-handler.js`, `resources/electron-kick-handler.js`, `resources/kick-ws-client.js`, `resources/electron-facebook-handler.js`, `resources/electron-instagram-handler.js`, `resources/electron-rumble-handler.js`, `resources/electron-vpzone-handler.js`, `resources/electron-velora-handler.js`, `resources/shareplay-ui.js`, `resources/shareplay-client.js`, `resources/electron-shareplay-handler.js`, `resources/x-live-relay.js`.
-- **TikTok authentication, WebSocket, polling, TikFinity and recovery** tiktok-auth.js`, `tiktok-badges.js`, `tiktok/connection-manager.js`, `tiktok/node-bootstrap.js`, `tiktok/node-runtime.js`, `tiktok/node-recovery.js`, `tiktok/tikfinity-connection.js`, `resources/tiktok-troubleshooting.js`.
-- **Speech, microphones and local models** tts-worker.js`, `stt-worker.js`, `voice-capture.html`, `voice-capture.js`, `voice-capture-preload.js`, `voice-control-service.js`, `voice-native-whisper.js`, `download-model.js`, `resources/windows-system-tts.js`, `resources/edge-tts.js`, `resources/edge-tts-token.js`, `resources/local-model-service.js`, `resources/local-model-preload.js`, `resources/llm-request-diagnostics.js`.
-- **Event Flow media, music, thermal printers and local relay** resources/electron-local-media-server.js`, `resources/electron-media-upload-handler.js`, `resources/electron-music-file.js`, `resources/electron-spotify-handler.js`, `resources/electron-thermal-printer.js`, `resources/local-websocket-config.js`.
-- **Local AI control API, MCP, human viewer and browser controls** resources/electron-control-api.js`, `resources/mcp-launch-config.js`, `resources/ssapp-mcp.js`, `resources/browser-control-service.js`, `resources/source-observation-service.js`, `resources/human-control-service.js`, `resources/human-control.js`, `resources/human-control.html`.
-- **Settings, encrypted session transfer, portable profiles and restore** settings-backup.js`, `transfer-backup.js`, `transfer-backup-runner.js`, `transfer-restore-runner.js`, `resources/settings-export-service.js`, `resources/portable-data-paths.js`, `resources/portable-migration-runner.js`.
-- **Packaging hooks and chat-filter diagnostic** afterPack.js`, `afterSign.js`, `customSign.js`, `test-chat-filter.js`.
+- **Dashboard, source setup, windows, sessions, history and dialogs** `bootstrap.js`, `main.js`, `index.html`, `renderer.js`, `source-setup.js`, `state.js`, `libs.js`, `thumbnail.js`, `hidden-window-keepalive.js`, `chathistory.html`, `chathistory.js`, `prompt.html`, `resources/app-dialog-service.js`, `resources/app-window-control-service.js`.
+- **Shared-source loading, preloads, sign-in and connection diagnostics** `manifest.js`, `preload.js`, `preload-kick.js`, `preload-kasada.js`, `preload-mock.js`, `resources/signin-origin-rule.js`, `resources/source-basic-auth.html`, `resources/source-basic-auth.js`, `resources/source-basic-auth-preload.js`, `resources/custom-js-page-trust.js`, `resources/background-script-loader.js`, `resources/social-stream-source-mirrors.js`, `websocket-monitor.js`, `resources/connection-diagnostics.js`, `circular-buffer.js`, `error-reporter.js`.
+- **Platform setup and native connections** `discord.js`, `resources/discord-bot-client.js`, `resources/electron-discord-handler.js`, `ebay.js`, `seller-streams.js`, `resources/whatnot-discovery.js`, `youtube.js`, `resources/electron-youtube-handler.js`, `resources/electron-twitch-handler.js`, `resources/electron-kick-handler.js`, `resources/kick-ws-client.js`, `resources/electron-facebook-handler.js`, `resources/electron-instagram-handler.js`, `resources/electron-rumble-handler.js`, `resources/electron-vpzone-handler.js`, `resources/electron-velora-handler.js`, `resources/shareplay-ui.js`, `resources/shareplay-client.js`, `resources/electron-shareplay-handler.js`, `resources/x-live-relay.js`.
+- **TikTok authentication, WebSocket, polling, TikFinity and recovery** `tiktok-auth.js`, `tiktok-badges.js`, `tiktok/connection-manager.js`, `tiktok/node-bootstrap.js`, `tiktok/node-runtime.js`, `tiktok/node-recovery.js`, `tiktok/tikfinity-connection.js`, `resources/tiktok-troubleshooting.js`.
+- **Speech, microphones and local models** `tts-worker.js`, `stt-worker.js`, `voice-capture.html`, `voice-capture.js`, `voice-capture-preload.js`, `voice-control-service.js`, `voice-native-whisper.js`, `download-model.js`, `resources/windows-system-tts.js`, `resources/edge-tts.js`, `resources/edge-tts-token.js`, `resources/local-model-service.js`, `resources/local-model-preload.js`, `resources/llm-request-diagnostics.js`.
+- **Event Flow media, music, thermal printers and local relay** `resources/electron-local-media-server.js`, `resources/electron-media-upload-handler.js`, `resources/electron-music-file.js`, `resources/electron-spotify-handler.js`, `resources/electron-thermal-printer.js`, `resources/local-websocket-config.js`.
+- **Local AI control API, MCP, human viewer and browser controls** `resources/electron-control-api.js`, `resources/mcp-launch-config.js`, `resources/ssapp-mcp.js`, `resources/browser-control-service.js`, `resources/source-observation-service.js`, `resources/human-control-service.js`, `resources/human-control.js`, `resources/human-control.html`.
+- **Settings, encrypted session transfer, portable profiles and restore** `settings-backup.js`, `transfer-backup.js`, `transfer-backup-runner.js`, `transfer-restore-runner.js`, `resources/settings-export-service.js`, `resources/portable-data-paths.js`, `resources/portable-migration-runner.js`.
+- **Packaging hooks and chat-filter diagnostic** `afterPack.js`, `afterSign.js`, `customSign.js`, `test-chat-filter.js`.
 
 For TikTok signing, SSApp also has a `tiktok-signing/` submodule. Read `docs/DISCORD_NATIVE.md`, `docs/SHAREPLAY.md`, `docs/ebay-live-setup.md` or `docs/source-signin-config.md` for the corresponding desktop connection. Read `docs/AUTOMATION.md` for desktop automation, `docs/HUMAN_CONTROL.md` for the human viewer, `docs/CLOUD_HOSTING.md` for headless operation and `RELEASE.md` for packaging.
 
@@ -151,7 +163,7 @@ For TikTok signing, SSApp also has a `tiktok-signing/` submodule. Read `docs/DIS
 From the `social_stream` root, these read-only commands list current tracked paths or find a setting in the implementations that consume it.
 
 ```shell
-git ls-files -- ':(top,glob)*.html' ':(top,glob)docs/*.html'
+git ls-files -- ':(top,glob)*.html' ':(top,glob)*.js' ':(top,glob)docs/*.html'
 git ls-files -- sources/ providers/ games/ themes/ overlays/templates/ lite/plugins/
 rg -n -F 'data-panel-section=' popup.html
 rg -n -F 'beepfirsttime' popup.html popup.js dock.html
