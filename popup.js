@@ -4560,7 +4560,7 @@ function applyChatOverlayTemplatePreset(presetValue, options) {
     templateParams.delete("style");
     const selectedStyle = new URL(templatePath, baseURL).searchParams.get("style");
     if (selectedStyle) templateParams.set("style", selectedStyle);
-  } else if (["outline-chat", "broadcast-strip", "pixel-impact"].includes(templateParams.get("style"))) {
+  } else if (["outline-chat", "broadcast-strip", "pixel-impact", "moon-dial", "soda-pop", "mecha-relay"].includes(templateParams.get("style"))) {
     templateParams.delete("style");
   }
   const autoHide = document.getElementById("theme-auto-hide");

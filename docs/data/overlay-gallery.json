@@ -753,6 +753,66 @@
     "expect": "Palette swap"
   },
   {
+    "id": "stream-chat-html-style-moon-dial",
+    "path": "stream-chat.html?style=moon-dial",
+    "name": "Moon Dial",
+    "category": "chat",
+    "description": "A brass moon turns as each message arrives. Tips and redeems send a shooting star across the rim.",
+    "tags": "compact animated spotlight celestial night sky lunar stars gold",
+    "image": "images/overlay-gallery/stream-chat-html-style-moon-dial.webp",
+    "width": 800,
+    "height": 480,
+    "zoom": 2,
+    "params": {
+      "preview": "",
+      "chroma": "172131",
+      "spotlightmotion": "animated",
+      "css": "#preview-tools{display:none}"
+    },
+    "delay": 1930,
+    "expect": "Palette swap"
+  },
+  {
+    "id": "stream-chat-html-style-soda-pop",
+    "path": "stream-chat.html?style=soda-pop",
+    "name": "Soda Pop",
+    "category": "chat",
+    "description": "Cherry-topped soda bubbles bounce into place. Tips and redeems turn the bubble pink and send up a burst of fizz.",
+    "tags": "compact animated spotlight cherries soda pastel mint pink bubble bounce",
+    "image": "images/overlay-gallery/stream-chat-html-style-soda-pop.webp",
+    "width": 800,
+    "height": 480,
+    "zoom": 2,
+    "params": {
+      "preview": "",
+      "chroma": "172131",
+      "spotlightmotion": "animated",
+      "css": "#preview-tools{display:none}"
+    },
+    "delay": 1930,
+    "expect": "Palette swap"
+  },
+  {
+    "id": "stream-chat-html-style-mecha-relay",
+    "path": "stream-chat.html?style=mecha-relay",
+    "name": "Mecha Relay",
+    "category": "chat",
+    "description": "Metal plates hinge into place in 3D. Tips and redeems light an amber reactor rail.",
+    "tags": "compact animated spotlight robot sci-fi mechanical cockpit reactor 3d",
+    "image": "images/overlay-gallery/stream-chat-html-style-mecha-relay.webp",
+    "width": 800,
+    "height": 480,
+    "zoom": 2,
+    "params": {
+      "preview": "",
+      "chroma": "172131",
+      "spotlightmotion": "animated",
+      "css": "#preview-tools{display:none}"
+    },
+    "delay": 1930,
+    "expect": "Palette swap"
+  },
+  {
     "id": "themes-vertical-chat-html",
     "path": "themes/vertical-chat.html",
     "name": "Vertical Chat",

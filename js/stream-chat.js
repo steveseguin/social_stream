@@ -16,7 +16,7 @@
     var stats = document.getElementById("stats");
     var stage = document.getElementById("stage");
     var preset = params.get("style");
-    var compact = ["outline-chat", "broadcast-strip", "pixel-impact"].indexOf(preset) !== -1;
+    var compact = ["outline-chat", "broadcast-strip", "pixel-impact", "moon-dial", "soda-pop", "mecha-relay"].indexOf(preset) !== -1;
     var broadcast = preset === "broadcast-strip";
     var look = compact ? preset : params.get("spotlightlook") || preset;
     if (compact) document.body.classList.add("compact-chat", "look-" + look);

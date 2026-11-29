@@ -161,3 +161,172 @@
     .compact-chat.preview #preview-tools button { padding: 2px 6px; }
 }
 .spotlight-reduced-motion .look-pixel-impact .row:after, .spotlight-reduced-motion .look-pixel-impact #card:before { display: none; }
+
+/* Moon Dial. The dial turns as the row arrives; a meteor crosses its rim on support events. */
+.look-moon-dial {
+    --accent: #ffdf9d;
+    --gold: #ffe59f;
+    --pill: #212039;
+    --edge: #967d53;
+    --muted: #d1c9df;
+}
+.look-moon-dial .row, .look-moon-dial #card {
+    padding: .13em .65em .16em 1.93em;
+    border: 1px solid #9e895f;
+    border-radius: 1em .25em .85em 1em;
+    background: radial-gradient(ellipse at 100% 0%, #484169, transparent 58%), #221f39;
+    box-shadow: inset 0 -2px #181627;
+    animation: moon-rise .38s cubic-bezier(.14,.7,.22,1);
+}
+.look-moon-dial .row:before, .look-moon-dial #card:before {
+    content: "";
+    position: absolute;
+    top: .09em; left: .12em; width: 1.22em; height: 1.22em;
+    border: 1px solid #f3d69a; border-radius: 50%;
+    background:
+        radial-gradient(circle at 61% 38%, #272539 0 24%, transparent 26%),
+        radial-gradient(circle at 48% 49%, #ffdf98 0 32%, transparent 34%),
+        radial-gradient(circle, #272539 56%, transparent 58%),
+        repeating-conic-gradient(#ddc38e 0deg 4deg, #40374a 4deg 30deg);
+    animation: moon-turn .48s ease-out;
+}
+.look-moon-dial .sender { font-family: Georgia, "Times New Roman", serif; }
+.look-moon-dial .row.tip, .look-moon-dial .row.reward, .look-moon-dial #card {
+    padding-right: 1.55em;
+    background: radial-gradient(ellipse at 95% 0%, #735181, transparent 65%), #342742;
+    border-color: #f9d58a;
+    box-shadow: inset 0 -2px #95734d;
+}
+.look-moon-dial .row.tip:after, .look-moon-dial .row.reward:after, .look-moon-dial #card h2:after {
+    content: "";
+    position: absolute; right: .22em; top: .12em; width: 1em; height: 1em;
+    background: linear-gradient(135deg, #fff5cb 25%, #f5c47c 70%, #b68463);
+    clip-path: polygon(50% 0, 62% 35%, 94% 50%, 62% 62%, 50% 100%, 38% 62%, 4% 50%, 38% 36%);
+    animation: moon-flare .68s ease-out;
+}
+.look-moon-dial .tip .body:after, .look-moon-dial .reward .body:after, .look-moon-dial #card small:after {
+    content: "";
+    position: absolute; left: 0; top: 0; width: 42%; height: 2px;
+    background: linear-gradient(90deg, transparent, #ffe3a7 85%, white);
+    opacity: 0;
+    animation: moon-meteor .72s ease-out;
+}
+.look-moon-dial #card { border-radius: .8em .24em; }
+.look-moon-dial #stats { border-radius: 1em; border-color: #786545; }
+@keyframes moon-rise {
+    from { opacity: .1; transform: translate(var(--chat-entry-x, -.8em), .36em) rotate(-2deg); }
+}
+@keyframes moon-turn { from { transform: rotate(-100deg); } }
+@keyframes moon-flare {
+    0% { opacity: 0; transform: translateX(-.9em) rotate(-65deg) scale(.2); }
+    48% { opacity: 1; transform: rotate(12deg) scale(1.24); }
+}
+@keyframes moon-meteor {
+    0% { opacity: 0; transform: scaleX(.15); }
+    25% { opacity: 1; }
+    100% { opacity: 0; transform: translateX(138%) scaleX(.7); }
+}
+
+/* Soda Pop. Two cherries share a stem on the lip of a cream-soda bubble. */
+.look-soda-pop { --ink: #203a3a; --accent: #005c50; --muted: #495c59; --pill: #e3faf0; --edge: #437368; }
+.look-soda-pop .row {
+    margin-top: 3px;
+    padding: .12em .68em .16em 1.65em;
+    border: 1px solid #28594f;
+    border-radius: .85em .9em .85em .18em;
+    background: linear-gradient(170deg, #fbfff5, #c7f3df);
+    box-shadow: inset 0 -2px #92c5b2;
+    transform-origin: 20% 90%;
+    animation: soda-bounce .38s ease-out;
+}
+.look-soda-pop .row:before, .look-soda-pop #card:before {
+    content: "";
+    position: absolute; left: .18em; top: .06em; width: 1.32em; height: 1.24em;
+    background:
+        radial-gradient(ellipse at 24% 54%, #fff9d7 0 4%, transparent 7%),
+        radial-gradient(ellipse at 62% 64%, #fff9d7 0 4%, transparent 7%),
+        radial-gradient(circle at 34% 64%, #ed5464 0 13%, #a62d4e 17% 23%, transparent 25%),
+        radial-gradient(circle at 72% 74%, #dd4057 0 14%, #902745 18% 24%, transparent 26%),
+        linear-gradient(112deg, transparent 45%, #377553 48% 55%, transparent 58%) 24% 8% / 36% 60% no-repeat,
+        linear-gradient(73deg, transparent 43%, #377553 46% 55%, transparent 58%) 70% 8% / 34% 66% no-repeat;
+}
+.look-soda-pop .row.tip, .look-soda-pop .row.reward {
+    color: #451b32; background: #ffe0de; box-shadow: inset 0 -2px #eaa8a7; border-color: #a34559;
+}
+.look-soda-pop .tip .tag, .look-soda-pop .reward .sender { color: #8d1f48; }
+.look-soda-pop #card {
+    padding-left: 1.65em; background: #532b42; border: 1px solid #edafaf;
+    border-radius: .85em .9em .85em .18em; animation: soda-bounce .4s ease-out;
+}
+.look-soda-pop .row.tip:after, .look-soda-pop .row.reward:after, .look-soda-pop #card small:after {
+    content: "";
+    position: absolute; left: .6em; top: 45%; width: .28em; height: .28em;
+    border: 1px solid #9f435c; border-radius: 50%; background: #fff1ca;
+    box-shadow: -.4em .05em 0 -.04em #eb7998, .5em -.18em 0 -.02em #ef92a0, .08em .36em 0 -.03em #ecba63;
+    opacity: 0; animation: soda-fizz .68s ease-out;
+}
+.look-soda-pop #stats { border-radius: .8em .8em .8em .2em; }
+@keyframes soda-bounce {
+    0% { opacity: .15; transform: translateY(.55em) scale(.89,.76); }
+    58% { transform: translateY(-.12em) scale(1.015,1.06); }
+    83% { transform: scale(.99,.98); }
+}
+@keyframes soda-fizz {
+    0% { opacity: 0; transform: scale(.4); }
+    22% { opacity: 1; }
+    100% { opacity: 0; transform: translate(.15em,-.85em) scale(1.25); }
+}
+
+/* Mecha Relay. Plates hinge in; the reactor discharges across the lower rail. */
+.look-mecha-relay { --accent: #b0faff; --gold: #ffe4a1; --pill: #17292f; --edge: #507880; }
+.look-mecha-relay .row, .look-mecha-relay #card {
+    --rail: #69d1d6;
+    padding: .14em .85em .17em .78em;
+    border: 0; border-radius: 0;
+    clip-path: polygon(.42em 0, 100% 0, 100% calc(100% - .43em), calc(100% - .43em) 100%, 0 100%, 0 .42em);
+    background: linear-gradient(120deg, #354750, #15262b 55%);
+    box-shadow: inset 0 1px #829ca2, inset 0 -2px #46636b;
+    transform-origin: center bottom;
+    animation: mecha-hinge .34s cubic-bezier(.14,.78,.25,1);
+}
+.look-mecha-relay .row:before, .look-mecha-relay #card:before {
+    content: "";
+    position: absolute; left: 2px; top: .19em; bottom: .19em; width: .34em;
+    background: repeating-linear-gradient(130deg, var(--rail) 0 3px, transparent 3px 5px);
+}
+.look-mecha-relay .sender { font-family: Consolas, "Courier New", monospace; letter-spacing: -.035em; }
+.look-mecha-relay .row.tip, .look-mecha-relay .row.reward, .look-mecha-relay #card {
+    --rail: #ffc455;
+    padding-right: 1.75em;
+    background: linear-gradient(115deg, #694125, #30251f 65%);
+    box-shadow: inset 0 1px #ffd18a, inset 0 -2px #bd8041;
+}
+.look-mecha-relay .row.tip:after, .look-mecha-relay .row.reward:after, .look-mecha-relay #card h2:after {
+    content: "";
+    position: absolute; right: .21em; top: .08em; width: 1.25em; height: 1.25em;
+    border-radius: 50%;
+    background: radial-gradient(circle, #fff3bd 0 15%, #f8a747 18% 27%, #33241e 30% 41%, transparent 44%),
+        repeating-conic-gradient(from 15deg, #ffce77 0deg 38deg, #704b2c 38deg 60deg);
+    animation: mecha-ignite .64s cubic-bezier(.15,.75,.17,1);
+}
+.look-mecha-relay .tip .body:after, .look-mecha-relay .reward .body:after, .look-mecha-relay #card small:after {
+    content: "";
+    position: absolute; bottom: 0; left: 0; width: 100%; height: 3px;
+    background: linear-gradient(90deg, #ff981a, #fff3a8 85%, white);
+    transform-origin: left; opacity: 0; animation: mecha-charge .65s ease-out;
+}
+.look-mecha-relay #card small:after { top: 0; bottom: auto; }
+.look-mecha-relay #stats { border-radius: 0; border-left: .34em solid #69d1d6; }
+@keyframes mecha-hinge {
+    0% { opacity: .15; transform: perspective(12em) rotateX(58deg) translateY(.28em); }
+    70% { transform: perspective(12em) rotateX(-6deg); }
+}
+@keyframes mecha-charge {
+    0% { opacity: .95; transform: scaleX(.02); }
+    55% { opacity: 1; transform: scaleX(1); }
+    100% { opacity: 0; transform: scaleX(1); }
+}
+@keyframes mecha-ignite {
+    0% { transform: rotate(-170deg) scale(.4); }
+    55% { transform: rotate(-25deg) scale(1.12); }
+}

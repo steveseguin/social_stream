@@ -1210,7 +1210,6 @@ h2 {
     margin: 2em 0 0.5em 0;
 }
 
-.template-selector,
 .chat-overlay-design-note {
     margin: 10px 0;
     padding: 10px;
@@ -1253,11 +1252,20 @@ h2 {
     color: var(--options-group-text-color);
 }
 
-.link .template-selector,
-.link .games-selector {
+.link > .streaming_chat + .template-selector {
+    order: -1;
+    margin: 0;
+    padding: 2px 12px 8px;
+    border-radius: 0 0 4px 4px;
     max-height: none;
     overflow: visible;
     word-break: normal;
+}
+
+.link:not(.popup-feature-collapsed) > #chatoverlaytemplate,
+.link:not(.popup-feature-collapsed) > #games {
+    padding: 8px 12px 4px;
+    border-radius: 4px 4px 0 0;
 }
 
 .link h2 {
@@ -5602,7 +5610,6 @@ details.wrapper[open] > .collapsible-text {
 					<button type="button" aria-live="polite" class="copy-link rounded_area" title="Copy link to clipboard" data-copy="true"><span data-translate="copy">Copy link</span></button>
 					<a id="overlay-gallery-link" class="rounded_area" href="https://socialstream.ninja/docs/overlay-gallery.html" target="_blank" rel="noopener noreferrer"><span aria-hidden="true">🖼️&nbsp;</span>Overlay gallery</a>
                 </h2>
-				<small class="beginner-section-note" data-translate="pre-styled-chat-timing-note">Ready-made chat looks for OBS. Set auto-hide timing below in Overlay Theme Options. Switch to full mode for deeper styling controls.</small>
                 <div id="chatoverlaytemplate" data-raw="" class="streaming_chat"></div>
 				<div class="template-selector overlay-selector">
 					<label for="overlay-preset-select" style="display: inline-block; margin-right: 10px;">
@@ -5610,7 +5617,6 @@ details.wrapper[open] > .collapsible-text {
 					</label>
 					<select id="overlay-preset-select" data-optionsetting="overlayPreset" style="padding: 5px 10px; border-radius: 4px; background: var(--color-accent-subtle); color: var(--default-text-color); border: 1px solid var(--collapsible-border-color);">
 						<option value="sampleoverlay.html">📄 Sample Overlay - Basic chat overlay</option>
-						<option value="stream-chat.html">💬 Spotlight Chat - Live stats and highlight cards</option>
 						<optgroup label="Compact">
 							<option value="themes/compact-clean.html">🧼 Compact Clean - Tidy compact cards</option>
 							<option value="themes/compact-glass.html">🪟 Compact Glass - Frosted compact rows</option>
@@ -5622,6 +5628,9 @@ details.wrapper[open] > .collapsible-text {
 							<option value="stream-chat.html?style=outline-chat">🖊️ Outline Chat - Soft edges and oversized emotes</option>
 							<option value="stream-chat.html?style=broadcast-strip">📡 Broadcast Strip - Chat and viewer counts</option>
 							<option value="stream-chat.html?style=pixel-impact">👾 Pixel Impact - Pixel-art tip and redeem effects</option>
+							<option value="stream-chat.html?style=moon-dial">🌙 Moon Dial - Brass orbits and shooting stars</option>
+							<option value="stream-chat.html?style=soda-pop">🍒 Soda Pop - Bouncing bubbles and cherry fizz</option>
+							<option value="stream-chat.html?style=mecha-relay">🤖 Mecha Relay - Folding plates and reactor pulses</option>
 						</optgroup>
 						<optgroup label="Illustrated">
 							<option value="themes/compact-clean.html?style=art-cat">🐱 Strawberry Cat — Illustrated</option>
@@ -5645,6 +5654,7 @@ details.wrapper[open] > .collapsible-text {
 							<option value="themes/compact-clean.html?style=lunar">🏮 Lunar Lantern</option>
 						</optgroup>
 						<optgroup label="Layouts &amp; effects">
+							<option value="stream-chat.html">💬 Spotlight Chat - Live stats and highlight cards</option>
 							<option value="themes/vertical-chat.html">📱 Vertical Chat - Portrait 9:16 for TikTok, Shorts and Reels</option>
 							<option value="themes/overlay-comic-pop.html">💥 Comic Pop Dock - Stackable pop art chat</option>
 							<option value="themes/overlay-comic-classic.html">🗯️ Comic Pop Classic - Featured style chat</option>
@@ -5673,6 +5683,7 @@ details.wrapper[open] > .collapsible-text {
 					</select>
 					<img id="chat-template-preview" src="themes/previews/chat/sampleoverlay-html.webp" width="300" height="100" loading="lazy" alt="Selected chat overlay preview">
 				</div>
+				<small class="beginner-section-note" data-translate="pre-styled-chat-timing-note">Ready-made chat looks for OBS. Set auto-hide timing below in Overlay Theme Options. Switch to full mode for deeper styling controls.</small>
             </div>
 
 			<div class="chat-overlay-design-note beginner-basic" data-keywords="streamelements stream elements streamlabs custom chat skin theme pack import converter obs" data-panel-section="chatoverlaytemplate">
@@ -16549,7 +16560,6 @@ details.wrapper[open] > .collapsible-text {
 </div>
 
                             <div class="overlay-config-section popup-settings-panel" id="spotlight-chat-config" style="display: none;">
-                                <h3>Spotlight Chat</h3>
                                 <button type="button" class="tts-test-button" id="spotlight-preview" data-translate="money-preview">Preview</button>
                                 <div class="textInputContainer">
                                     <select class="textInput" id="spotlight-look" data-optionparam30="spotlightlook">
@@ -17363,7 +17373,7 @@ details.wrapper[open] > .collapsible-text {
 				<div id="games" data-raw="" class="streaming_chat"><a href="" id="gameslink"></a></div>
 
 				<!-- Games Preset Selector -->
-				<div class="games-selector" style="margin: 10px 0; padding: 10px; background: var(--options-group-background-color); border-radius: 8px;">
+				<div class="template-selector games-selector">
 					<label for="games-preset-select" style="display: inline-block; margin-right: 10px;">
 						<span data-translate="select-game">🎯 Select Game:</span>
 					</label>
