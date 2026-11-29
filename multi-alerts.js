@@ -711,7 +711,8 @@ function buildRecentPayloadSignature(payload = {}) {
       'tiktok-gift-streak',
       tikTokGiftStreakId,
       normalizeText(payload.meta?.tiktokGiftCount),
-      pickDonationLabel(payload)
+      pickDonationLabel(payload),
+      payload.meta?.repeatEnd === true
     ].join('|');
   }
 
@@ -757,6 +758,17 @@ function normalizeGiftSignatureText(value) {
 function isDuplicateAlertPayload(payload = {}) {
   const now = Date.now();
   const signature = buildRecentPayloadSignature(payload);
+  // Standard capture carries the native message ID in meta. The Kick WebSocket
+  // source sends a string transaction/delivery ID; SSN assigns numeric IDs.
+  let kickGiftId = '';
+  let idField = 'kickMessageId';
+  if (payload.type === 'kick' && payload.event === 'gift' && pickSourceKey(payload) === 'kick' && !payload.meta?.webhookId) {
+    kickGiftId = normalizeText(payload.meta?.messageId);
+    if (!kickGiftId && payload.meta?.eventType === 'kicks.gifted' && typeof payload.id === 'string') {
+      idField = 'kickTransactionId';
+      kickGiftId = payload.id.trim();
+    }
+  }
   let index;
 
   for (index = recentPayloads.length - 1; index >= 0; index -= 1) {
@@ -765,16 +777,18 @@ function isDuplicateAlertPayload(payload = {}) {
     }
   }
 
+  if (kickGiftId && recentPayloads.some(recent => recent[idField] === kickGiftId)) return true;
   for (index = 0; index < recentPayloads.length; index += 1) {
-    if (recentPayloads[index].signature === signature) {
+    const recent = recentPayloads[index];
+    if (recent.signature === signature && !(kickGiftId && recent[idField])) {
+      if (kickGiftId) recent[idField] = kickGiftId;
       return true;
     }
   }
 
-  recentPayloads.push({
-    signature,
-    expiresAt: now + 2500
-  });
+  const entry = { signature, expiresAt: now + 2500 };
+  if (kickGiftId) entry[idField] = kickGiftId;
+  recentPayloads.push(entry);
 
   return false;
 }
@@ -1794,6 +1808,19 @@ function createMockAlertPayload(category, overrides = {}) {
 
   let payload;
   switch (category) {
+    case 'cheers-kicks': {
+      const kick = previewSourceKey === 'kick';
+      const unit = kick ? 'KICKs' : 'bits';
+      const unitValue = convertToUSD('1 ' + unit, previewSourceKey);
+      const count = Number.isFinite(overrides.donoValue) ? Math.round(overrides.donoValue / unitValue) : 100;
+      payload = {
+        ...common,
+        event: kick ? 'gift' : 'cheer',
+        hasDonation: count + ' ' + unit,
+        chatmessage: kick ? 'Sent a KICKs gift' : 'Cheered'
+      };
+      break;
+    }
     case ALERT_CATEGORIES.LIKE:
       payload = { ...common, event: 'liked', chatmessage: 'liked the stream' };
       break;
@@ -1934,14 +1961,19 @@ function isValueAlertCategory(category) {
 // These are overlay settings, never fields added to the incoming event payload.
 function readAlertEffects() {
   const effects = [];
-  for (let index = 1; index <= 3; index++) {
+  const indexes = new Set();
+  for (const key of urlParams.keys()) {
+    const match = /^effect([1-9]\d*)(?:media|sound)$/.exec(key);
+    if (match && Number.isSafeInteger(Number(match[1]))) indexes.add(Number(match[1]));
+  }
+  for (const index of Array.from(indexes).sort((a, b) => a - b)) {
     const prefix = 'effect' + index;
     if (urlParams.get(prefix + 'enabled') === 'false') continue;
     const media = normalizeText(urlParams.get(prefix + 'media'));
     const sound = normalizeText(urlParams.get(prefix + 'sound'));
     if (!media && !sound) continue;
     const category = normalizeText(urlParams.get(prefix + 'type')) || 'donation';
-    if (!Object.values(ALERT_CATEGORIES).includes(category)) continue;
+    if (category !== 'cheers-kicks' && !Object.values(ALERT_CATEGORIES).includes(category)) continue;
     const minText = normalizeText(urlParams.get(prefix + 'min'));
     const maxText = normalizeText(urlParams.get(prefix + 'max'));
     const min = minText ? Number(minText) : null;
@@ -1950,7 +1982,7 @@ function readAlertEffects() {
         (max !== null && (!Number.isFinite(max) || max < 0)) ||
         (min !== null && max !== null && min > max)) continue;
     // Bounds only make sense on donation and cheer categories.
-    if ((min !== null || max !== null) && !isValueAlertCategory(category)) continue;
+    if ((min !== null || max !== null) && !isValueAlertCategory(category) && category !== 'cheers-kicks') continue;
     effects.push({ category, min, max, media, sound });
   }
   return effects;
@@ -1960,7 +1992,10 @@ function matchAlertEffect(category, payload, amount, sourceKey) {
   const value = pickCashValue(payload, amount, sourceKey);
   const cents = Math.round(value * 100);
   return settings.alertEffects.find(effect => {
-    if (effect.category !== category) return false;
+    if (effect.category === 'cheers-kicks') {
+      const kickGift = sourceKey === 'kick' && payload.event === 'gift';
+      if (category !== ALERT_CATEGORIES.BITS && !kickGift) return false;
+    } else if (effect.category !== category) return false;
     if (effect.min === null && effect.max === null) return true;
     if (!(value > 0)) return false;
     return (effect.min === null || cents >= Math.round(effect.min * 100)) &&
@@ -2363,17 +2398,21 @@ function flattenPayloads(payload) {
   return [payload];
 }
 
-function playModelSound(model, card) {
+function playModelSound(model, card, previousStreakCard) {
   if (state.muted) return;
   // Likes stay silent unless a like-specific sound is chosen; do not read them aloud.
   if (model.category === ALERT_CATEGORIES.LIKE) {
     if (settings.categorySounds[ALERT_CATEGORIES.LIKE] || model.effectSound) playAlertSound(model);
     return;
   }
-  const playback = playAlertSound(model);
-  const soundToken = state.soundSequence;
-  playback.then(function () {
-    if (state.soundSequence === soundToken && card.isConnected && !state.muted &&
+  // A streak update replaces its card. Reuse the original sound and hand the
+  // latest count to TTS after that sound starts, including when it is still loading.
+  const audio = previousStreakCard ? previousStreakCard.giftAudio :
+    { started: playAlertSound(model), token: state.soundSequence };
+  if (!audio) return;
+  if (pickTikTokGiftStreakId(model.payload)) card.giftAudio = audio;
+  audio.started.then(function () {
+    if (state.soundSequence === audio.token && card.isConnected && !state.muted &&
         typeof TTS !== 'undefined' && TTS.speech && model.payload) TTS.speechMeta(model.payload);
   });
 }
@@ -2396,6 +2435,7 @@ function displayStackAlert(model, options) {
   options = options || {};
   var streak = pickTikTokGiftStreakId(model.payload);
   var previous = streak && alertBoard.rows().find(function (row) { return pickTikTokGiftStreakId(row.payload) === streak; });
+  var previousStreakCard = previous && !options.silent && previous.node;
   if (previous) options.silent = true;
   previous = previous || options.replaceRow;
   // Make room for real alerts by replacing a like before any other unpinned row.
@@ -2407,7 +2447,7 @@ function displayStackAlert(model, options) {
   alertBoard.register(card, model.payload, settings.keep ? 0 : settings.showTime, previous);
   if (!card.isConnected) return;
   state.lastAlert = model;
-  if (!options.silent && !alertBoard.isRestoring()) playModelSound(model, card);
+  if ((!options.silent || previousStreakCard) && !alertBoard.isRestoring()) playModelSound(model, card, previousStreakCard);
   // options.silent mutes a repeat (a gift streak, a restored row); a muted preview still shows its moment.
   if ((!options.silent || options.moment === true) && !alertBoard.isRestoring()) playScreenEffect(model, card);
   if (settings.keep) {
@@ -2454,11 +2494,10 @@ function queueAlert(model) {
     clearAlert();
   }
   if (settings.stack) { displayStackAlert(model); return; }
-  if (state.paused) { state.queue.push(model); while (state.queue.length > settings.maxQueue) state.queue.shift(); return; }
   const tikTokGiftStreakId = pickTikTokGiftStreakId(model?.payload);
   if (tikTokGiftStreakId) {
-    if (pickTikTokGiftStreakId(state.currentAlert?.payload) === tikTokGiftStreakId) {
-      displayAlert(model, { silent: true });
+    if (!state.paused && pickTikTokGiftStreakId(state.currentAlert?.payload) === tikTokGiftStreakId) {
+      displayAlert(model, { silent: true, previousStreakCard: state.currentAlertNode });
       return;
     }
 
@@ -2467,11 +2506,12 @@ function queueAlert(model) {
     );
     if (queuedIndex !== -1) {
       state.queue[queuedIndex] = model;
-      updateStatus(`Updated queued ${getCategoryLabel(model.category) || 'gift'} alert`);
+      if (!state.paused) updateStatus(`Updated queued ${getCategoryLabel(model.category) || 'gift'} alert`);
       return;
     }
   }
 
+  if (state.paused) { state.queue.push(model); while (state.queue.length > settings.maxQueue) state.queue.shift(); return; }
   const now = Date.now();
   if (state.currentAlert || now < state.blockedUntil) {
     if (settings.queueEnabled) {
@@ -2513,8 +2553,8 @@ function displayAlert(model, options = {}) {
   elements.stage.innerHTML = '';
   elements.stage.appendChild(card);
   elements.stage.classList.add('has-alert');
-  if (!options.silent && !state.muted) {
-    playModelSound(model, card);
+  if ((!options.silent || options.previousStreakCard) && !state.muted) {
+    playModelSound(model, card, options.previousStreakCard);
   }
   // One alert at a time: a different card takes over from whatever moment was still playing. (options.silent is a
   // repeat of the same alert, such as a growing gift streak; a muted preview still shows its moment.) A long queue

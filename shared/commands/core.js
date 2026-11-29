@@ -5,6 +5,10 @@
     // group's settings apply to every command in it.
     var LIMITS = { groups: 200, perGroup: 5000, total: 20000, name: 40, also: 10, chats: 40, batch: 60 };
     var WHO = ['everyone', 'members', 'vips', 'mods'];
+    var starters = [
+        { name: '!airhorn', sound: { name: 'Arena horn', url: './audio/catalog/sfx-arena-horn.mp3' } },
+        { name: '!celebrate', sound: { name: 'Applause', url: './audio/alerts/applause.wav' }, picture: 'media/celebrate.gif' }
+    ];
     var LETTER = /[\p{L}\p{N}]/u;
 
     function number(value, fallback, min, max) {
@@ -253,7 +257,7 @@
         });
         return pages[0] ? pages : [];
     }
-    var api = { LIMITS: LIMITS, WHO: WHO, number: number, text: text, makeId: makeId, validId: validId, name: name, extract: extract,
+    var api = { LIMITS: LIMITS, WHO: WHO, starters: starters, number: number, text: text, makeId: makeId, validId: validId, name: name, extract: extract,
         nameFromTitle: nameFromTitle, unique: unique, mediaUrl: mediaUrl, slugs: slugs, command: command, group: group, config: config,
         index: index, names: names, parse: parse, listens: listens, role: role, allowed: allowed, price: price, forwardText: forwardText,
         Gate: Gate, menu: menu };

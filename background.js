@@ -6158,7 +6158,7 @@ async function handleRuntimeMessage(request, sender, sendResponseReal) {
 			sendResponse({ state: isExtensionOn, viewerCountSources: Array.from(activeViewerCountTypes).filter(Boolean) });
 		} else if (request.cmd && request.cmd === "ssnCommands") {
 			// The Chat Commands page, opened from this extension.
-			sendResponse(window.ssnCommands ? await window.ssnCommands.handle(request.value) : { ok: false, error: "Chat Commands are still loading." });
+			sendResponse(window.ssnCommands ? await window.ssnCommands.handle(request.value) : { ok: false, error: "Viewer Triggers is still loading." });
 		} else if (request.cmd && request.cmd === "getCaptionStatus") {
 			// Connection state of the captions source, for the popup.
 			sendResponse({ state: isExtensionOn, captions: window.ssnCaptions ? window.ssnCaptions.getStatus() : null, targets: window.ssnCaptions ? await window.ssnCaptions.getTargets() : null });
@@ -11799,7 +11799,7 @@ async function routeStreamDeckRemoteRequest(request, context) {
 	// The Chat Commands page edits the host's command groups. It needs the same host permission.
 	if (request.operatorRelay === true && request.action === "commands") {
 		if (!isExtensionOn || settings.disablehost) return { kind: "command", result: router.makeError(request, "CONTROL_UNAVAILABLE", "Social Stream is off.") };
-		if (!window.ssnCommands) return { kind: "command", result: router.makeError(request, "CONTROL_UNAVAILABLE", "Chat Commands are still loading.") };
+		if (!window.ssnCommands) return { kind: "command", result: router.makeError(request, "CONTROL_UNAVAILABLE", "Viewer Triggers is still loading.") };
 		const commandResult = await window.ssnCommands.handle(request.value);
 		return { kind: "command", result: commandResult && commandResult.ok ? router.makeResponse(request, commandResult, "accepted") : router.makeError(request, "INVALID_VALUE", (commandResult && commandResult.error) || "That did not work.") };
 	}

@@ -192,13 +192,13 @@ Beginner setup uses **When this happens → Show this → Play this sound → Te
 
 Event animation/sound rules:
 
-- Configure up to three effects in the popup's **Event animations & sound effects** section.
+- In **Event animations & sound effects**, choose **Add alert** for each additional effect.
 - `effect1enabled=false`: pauses this rule while preserving its other settings. Missing means enabled for compatibility with existing links.
-- `effect1type`: category (`donation` by default), or `follow`, `subscription`, `bits`, `raid`, `auction`, `hype`.
+- `effect1type` selects the event. Choices include `donation` (default), `like`, `follow`, `subscription`, `bits`, `cheers-kicks`, `raid`, `auction`, and `hype`. Use `cheers-kicks` for both cheers and KICKs gifts.
 - `effect1media`: direct GIF/image/video asset URL. Giphy page links are not asset URLs. GIFs have no audio; video playback remains muted.
 - `effect1sound`: sound asset URL, using the normal `beep` switch and `beepvolume` control.
 - `effect1min` / `effect1max`: optional inclusive estimated USD bounds for donations/bits. Set both to `100` for exactly $100; leave maximum blank for $100 or more. Comparison rounds to cents. Conversion uses the existing currency helper, not live exchange rates. A valid `donoValue` is already USD and takes priority over labels and provider metadata, including zero. Unpriced TikTok gifts use a one-coin-per-gift USD estimate.
-- Replace `effect1` with `effect2` or `effect3` for additional rules. First matching rule wins; put specific rules before broad ones. Empty media/sound fields fall back to the original media/category sound. Clearing both URLs disables a rule.
+- Number additional rules `effect2`, `effect3`, `effect4`, and so on. The lowest numbered matching rule wins. Put specific rules before broad ones. Empty media/sound fields fall back to the original media/category sound. Clearing both URLs disables a rule.
 - Leave amount bounds blank for non-value categories. Invalid ranges are ignored. Normal category/source/minimum filters, queueing, and `hidemedia` still apply.
 - **Test event in preview** sends a local sample at the rule's minimum (or maximum, or $100) through the normal matcher, so earlier rules still take priority. It does not send a live donation.
 

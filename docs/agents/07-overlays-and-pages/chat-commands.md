@@ -1,6 +1,4 @@
-# Chat Commands
-
-Status: written with the feature on 2026-11-28 from `commands.html`, `shared/commands/*.js`, the hooks in `background.js` and `actions.html`, and `docs/chat-commands.md`.
+# Viewer Triggers
 
 Use this page when a user asks about sound alerts from chat commands, a `!command` that plays a sound or shows a picture, sending `!commands` from one chat to another (Firebot, Mix It Up, Streamer.bot listening on Twitch), a missing `!` on a relayed command, commands that cost points, command cooldowns, or managing a long list of commands.
 
@@ -35,13 +33,23 @@ The page talks to the host over the session's own connection (peer-to-peer, or t
 
 ## Fast Answers
 
-- **"My relayed command lost its `!`."** Relay all messages strips `!`, `#` and `@` on purpose. Use a Chat Commands group with **Gets sent to** set to the chat where the bot listens. The older **Forward chat !commands to Twitch/Kick/YouTube** switches also keep the `!`, but they forward every command, listed or not.
+- **"My relayed command lost its `!`."** Open **Viewer Triggers**, enter the command under **Forward a command to your bot**, and choose the chat your bot reads. The older **Forward chat !commands to Twitch/Kick/YouTube** switches forward every command to the chosen chat.
 - **"Do I set up every alert one by one?"** No. Make one group, pick the chats once, and paste the whole list. **Paste a list** takes one command per line or any text that contains them.
 - **"The forwarded command shows my name."** Expected. SSN posts it from the streamer's connected account, so the bot sees the streamer as the sender.
 - **"Nothing plays."** The Flow Actions overlay must be open in OBS and its source visible in the live scene. The page shows **Overlay connected** when a display is there. **Test on stream** on a command checks it.
 - **"A priced command does nothing."** The Points System must be on, and the viewer needs enough points. Points are held first and only taken once the sound has started on the overlay, or once the destination chat has confirmed the post. Otherwise they are returned.
 - **"Hide chat commands is on."** Listed commands still run. They are only kept out of the dock and overlays.
 - **"Where are my commands after moving computers?"** Groups are stored in that browser's or app's own storage (IndexedDB `ssnCommandsDB`). They are not in the settings export.
+
+## First Use And Bulk Edits
+
+- The page was called **Chat Commands** until 2026-11-29. The file and link are unchanged (`commands.html`).
+- With no groups yet, the page opens on **Starter triggers**: `!airhorn` (a sound) and `!celebrate` (applause and a confetti GIF). **Preview** plays in the browser and saves nothing. **Enable** saves the command into a group named **Sounds**. The three steps are: enable one, add Flow Actions to OBS, **Test on stream**.
+- **Forward a command to your bot** takes one command and the chat the bot reads. It creates **Bot commands** with **Gets sent to** already set, then opens **Paste a list** for the rest.
+- **Connecting to SSN** means the page reached the relay but SSN has not answered: it is switched off, still loading, or has **Disable the host chat and block functions** on. The page keeps asking and carries on by itself once SSN answers.
+- **Find a command** searches names, extra names and labels in every group, 40 results to a page. Ticks are kept from page to page. **Select all N matching** takes every page; unticking a row leaves that one out. The selection can be switched on, switched off, moved to a group, or deleted.
+- Changing one row from the results (its switch, its name, deleting it) keeps the other ticks. If the list was changed anywhere else in between (a second open page, **New in chat**), the bulk action is refused with "Commands changed. Search again and review your selection." and nothing is changed.
+- A bulk move into a group that would pass 5,000 commands is refused whole.
 
 ## Group Settings
 

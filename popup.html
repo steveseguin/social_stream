@@ -681,15 +681,20 @@ html.extension-popup-surface {
 }
 
 html.extension-popup-surface body {
-    max-height: 600px;
+    max-height: 100vh;
     overflow-y: auto;
     overflow-x: hidden;
     scroll-padding-top: 2em;
     scroll-behavior: smooth;
 }
 
+html.toolbar-popup body {
+    width: 450px;
+    max-width: 100%;
+    max-height: 600px;
+}
+
 body {
-    min-width: 450px;
     padding: 0;
     margin: 0;
     scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
@@ -8123,133 +8128,52 @@ details.wrapper[open] > .collapsible-text {
                             <p class="popup-help-text" style="width: 95%;">Want the whole screen to celebrate? Pick a moment in <a class="studio-link" href="https://socialstream.ninja/overlays/#cat=rewards" target="_blank" rel="noopener">Overlay Studio</a>, copy its link, and paste it into an alert's Media box. It plays with the viewer's name and amount.</p>
 
 
-                            <details open style="width: 95%; margin-top: 6px;">
-                                    <summary><span data-translate="popup-alert-1">✨ Alert 1</span><small id="multi-alert-effect1-summary" class="ssn-effect-summary" data-translate="popup-not-configured">Not configured</small></summary>
+                            <template id="multi-alert-effect-template">
+                                    <summary><span data-translate="popup-alert-{n}">✨ Alert {n}</span><small id="multi-alert-effect{n}-summary" class="ssn-effect-summary" data-translate="popup-not-configured">Not configured</small></summary>
                                     <div style="display: flex; flex-direction: column; gap: 8px; padding: 10px 0;">
-                                        <div><label class="switch"><input type="checkbox" id="multi-alert-effect1-enabled" checked aria-label="Enable alert 1" /><span class="slider round"></span></label><label for="multi-alert-effect1-enabled"><span class="popup-control-icon" aria-hidden="true">📣</span><span data-translate="popup-enable-alert">Enable alert</span></label></div>
-                                        <select id="multi-alert-effect1-state" data-optionparam25="effect1enabled" hidden aria-hidden="true"><option value="">Enabled</option><option value="false">Disabled</option></select>
-                                        <div><button type="button" id="multi-alert-effect1-preset" class="popup-secondary-button" style="margin: 2px 1px;" data-translate="popup-100-donation-preset">💵 $100 donation preset</button></div>
-                                        <label for="multi-alert-effect1-type" data-translate="popup-event">🎯 Event</label>
-                                        <select id="multi-alert-effect1-type" class="textInput" data-optionparam25="effect1type">
+                                        <div><label class="switch"><input type="checkbox" id="multi-alert-effect{n}-enabled" checked aria-label="Enable alert {n}" /><span class="slider round"></span></label><label for="multi-alert-effect{n}-enabled"><span class="popup-control-icon" aria-hidden="true">📣</span><span data-translate="popup-enable-alert">Enable alert</span></label></div>
+                                        <select id="multi-alert-effect{n}-state" data-optionparam25="effect{n}enabled" hidden aria-hidden="true"><option value="">Enabled</option><option value="false">Disabled</option></select>
+                                        <div><button type="button" id="multi-alert-effect{n}-preset" class="popup-secondary-button" style="margin: 2px 1px;" data-translate="popup-100-donation-preset">💵 $100 donation preset</button></div>
+                                        <label for="multi-alert-effect{n}-type" data-translate="popup-event">🎯 Event</label>
+                                        <select id="multi-alert-effect{n}-type" class="textInput" data-optionparam25="effect{n}type">
                                             <option value="donation" data-translate="popup-donation-paid-gift">Donation / paid gift</option>
                                             <option value="follow" data-translate="popup-follow">Follow</option>
                                             <option value="like" data-translate="popup-like">Like</option>
                                             <option value="subscription" data-translate="popup-subscription-member">Subscription / member</option>
                                             <option value="bits" data-translate="popup-bits-cheer">Bits / cheer</option>
+                                            <option value="cheers-kicks" data-translate="popup-cheers-kicks">Cheers / KICKs</option>
                                             <option value="raid" data-translate="popup-raid-host">Raid / host</option>
                                             <option value="auction" data-translate="popup-auction-win">Auction win</option>
                                             <option value="hype" data-translate="popup-hype-train">Hype train</option>
                                         </select>
                                         <div class="textInputContainer textInputWithUpload" style="width: 100%;">
-                                            <input type="text" id="multi-alert-effect1-media" class="textInput instant" data-textparam25="effect1media" placeholder="Direct GIF/image/video URL (not a Giphy page link)" autocomplete="off" />
-                                            <label for="multi-alert-effect1-media" data-translate="popup-media-optional">🖼️ Media (optional)</label>
-                                            <button type="button" id="uploadMultiEffect1MediaBtn" class="textInputUploadButton"><span class="popup-control-icon" aria-hidden="true">📤</span><span data-translate="popup-upload">Upload</span></button>
+                                            <input type="text" id="multi-alert-effect{n}-media" class="textInput instant" data-textparam25="effect{n}media" placeholder="Direct GIF/image/video URL (not a Giphy page link)" autocomplete="off" />
+                                            <label for="multi-alert-effect{n}-media" data-translate="popup-media-optional">🖼️ Media (optional)</label>
+                                            <button type="button" id="uploadMultiEffect{n}MediaBtn" class="textInputUploadButton"><span class="popup-control-icon" aria-hidden="true">📤</span><span data-translate="popup-upload">Upload</span></button>
                                         </div>
                                         <div class="textInputContainer textInputWithUpload" style="width: 100%;">
-                                            <input type="text" id="multi-alert-effect1-sound" class="textInput instant" data-textparam25="effect1sound" placeholder="Sound URL (.mp3, .ogg, .wav)" autocomplete="off" />
-                                            <label for="multi-alert-effect1-sound"><span class="popup-control-icon" aria-hidden="true">🔗</span><span data-translate="popup-sound-url">Sound URL</span></label>
-                                            <button type="button" id="uploadMultiEffect1SoundBtn" class="textInputUploadButton"><span class="popup-control-icon" aria-hidden="true">📤</span><span data-translate="popup-upload">Upload</span></button>
+                                            <input type="text" id="multi-alert-effect{n}-sound" class="textInput instant" data-textparam25="effect{n}sound" placeholder="Sound URL (.mp3, .ogg, .wav)" autocomplete="off" />
+                                            <label for="multi-alert-effect{n}-sound"><span class="popup-control-icon" aria-hidden="true">🔗</span><span data-translate="popup-sound-url">Sound URL</span></label>
+                                            <button type="button" id="uploadMultiEffect{n}SoundBtn" class="textInputUploadButton"><span class="popup-control-icon" aria-hidden="true">📤</span><span data-translate="popup-upload">Upload</span></button>
                                         </div>
                                         <details class="ssn-effect-advanced"><summary data-translate="popup-amount-limits-usd">💵 Amount limits (USD)</summary>
 
                                         <div class="textInputContainer" style="width: 100%;">
-                                            <input type="text" inputmode="decimal" id="multi-alert-effect1-min" class="textInput instant" data-textparam25="effect1min" placeholder="Any amount" autocomplete="off" />
-                                            <label for="multi-alert-effect1-min"><span class="popup-control-icon" aria-hidden="true">💵</span><span data-translate="popup-minimum-usd">Minimum USD</span></label>
+                                            <input type="text" inputmode="decimal" id="multi-alert-effect{n}-min" class="textInput instant" data-textparam25="effect{n}min" placeholder="Any amount" autocomplete="off" />
+                                            <label for="multi-alert-effect{n}-min"><span class="popup-control-icon" aria-hidden="true">💵</span><span data-translate="popup-minimum-usd">Minimum USD</span></label>
                                         </div>
                                         <div class="textInputContainer" style="width: 100%;">
-                                            <input type="text" inputmode="decimal" id="multi-alert-effect1-max" class="textInput instant" data-textparam25="effect1max" placeholder="No upper limit" autocomplete="off" />
-                                            <label for="multi-alert-effect1-max"><span class="popup-control-icon" aria-hidden="true">💵</span><span data-translate="popup-maximum-usd">Maximum USD</span></label>
+                                            <input type="text" inputmode="decimal" id="multi-alert-effect{n}-max" class="textInput instant" data-textparam25="effect{n}max" placeholder="No upper limit" autocomplete="off" />
+                                            <label for="multi-alert-effect{n}-max"><span class="popup-control-icon" aria-hidden="true">💵</span><span data-translate="popup-maximum-usd">Maximum USD</span></label>
                                         </div>
 
                                         </details>
-                                        <button type="button" id="multi-alert-effect1-test" class="tts-test-button" style="align-self: flex-start; margin: 2px 1px;" data-translate="popup-test-alert">▶ Test alert</button><div class="ssn-effect-management"><button type="button" id="multi-alert-effect1-clear-sound" class="popup-secondary-button" data-translate="popup-clear-sound">🔇 Clear sound</button><button type="button" id="multi-alert-effect1-reset" class="popup-secondary-button" data-translate="popup-reset-alert">↺ Reset alert</button></div><span id="multi-alert-effect1-status" role="status" aria-live="polite"></span>
+                                        <button type="button" id="multi-alert-effect{n}-test" class="tts-test-button" style="align-self: flex-start; margin: 2px 1px;" data-translate="popup-test-alert">▶ Test alert</button><div class="ssn-effect-management"><button type="button" id="multi-alert-effect{n}-clear-sound" class="popup-secondary-button" data-translate="popup-clear-sound">🔇 Clear sound</button><button type="button" id="multi-alert-effect{n}-reset" class="popup-secondary-button" data-translate="popup-reset-alert">↺ Reset alert</button></div><span id="multi-alert-effect{n}-status" role="status" aria-live="polite"></span>
                                     </div>
-                                </details>
-                                <details style="width: 95%; margin-top: 6px;">
-                                    <summary><span data-translate="popup-alert-2">✨ Alert 2</span><small id="multi-alert-effect2-summary" class="ssn-effect-summary" data-translate="popup-not-configured">Not configured</small></summary>
-                                    <div style="display: flex; flex-direction: column; gap: 8px; padding: 10px 0;">
-                                        <div><label class="switch"><input type="checkbox" id="multi-alert-effect2-enabled" checked aria-label="Enable alert 2" /><span class="slider round"></span></label><label for="multi-alert-effect2-enabled"><span class="popup-control-icon" aria-hidden="true">📣</span><span data-translate="popup-enable-alert">Enable alert</span></label></div>
-                                        <select id="multi-alert-effect2-state" data-optionparam25="effect2enabled" hidden aria-hidden="true"><option value="">Enabled</option><option value="false">Disabled</option></select>
-                                        <div><button type="button" id="multi-alert-effect2-preset" class="popup-secondary-button" style="margin: 2px 1px;" data-translate="popup-100-donation-preset">💵 $100 donation preset</button></div>
-                                        <label for="multi-alert-effect2-type" data-translate="popup-event">🎯 Event</label>
-                                        <select id="multi-alert-effect2-type" class="textInput" data-optionparam25="effect2type">
-                                            <option value="donation" data-translate="popup-donation-paid-gift">Donation / paid gift</option>
-                                            <option value="follow" data-translate="popup-follow">Follow</option>
-                                            <option value="like" data-translate="popup-like">Like</option>
-                                            <option value="subscription" data-translate="popup-subscription-member">Subscription / member</option>
-                                            <option value="bits" data-translate="popup-bits-cheer">Bits / cheer</option>
-                                            <option value="raid" data-translate="popup-raid-host">Raid / host</option>
-                                            <option value="auction" data-translate="popup-auction-win">Auction win</option>
-                                            <option value="hype" data-translate="popup-hype-train">Hype train</option>
-                                        </select>
-                                        <div class="textInputContainer textInputWithUpload" style="width: 100%;">
-                                            <input type="text" id="multi-alert-effect2-media" class="textInput instant" data-textparam25="effect2media" placeholder="Direct GIF/image/video URL (not a Giphy page link)" autocomplete="off" />
-                                            <label for="multi-alert-effect2-media" data-translate="popup-media-optional">🖼️ Media (optional)</label>
-                                            <button type="button" id="uploadMultiEffect2MediaBtn" class="textInputUploadButton"><span class="popup-control-icon" aria-hidden="true">📤</span><span data-translate="popup-upload">Upload</span></button>
-                                        </div>
-                                        <div class="textInputContainer textInputWithUpload" style="width: 100%;">
-                                            <input type="text" id="multi-alert-effect2-sound" class="textInput instant" data-textparam25="effect2sound" placeholder="Sound URL (.mp3, .ogg, .wav)" autocomplete="off" />
-                                            <label for="multi-alert-effect2-sound"><span class="popup-control-icon" aria-hidden="true">🔗</span><span data-translate="popup-sound-url">Sound URL</span></label>
-                                            <button type="button" id="uploadMultiEffect2SoundBtn" class="textInputUploadButton"><span class="popup-control-icon" aria-hidden="true">📤</span><span data-translate="popup-upload">Upload</span></button>
-                                        </div>
-                                        <details class="ssn-effect-advanced"><summary data-translate="popup-amount-limits-usd">💵 Amount limits (USD)</summary>
-
-                                        <div class="textInputContainer" style="width: 100%;">
-                                            <input type="text" inputmode="decimal" id="multi-alert-effect2-min" class="textInput instant" data-textparam25="effect2min" placeholder="Any amount" autocomplete="off" />
-                                            <label for="multi-alert-effect2-min"><span class="popup-control-icon" aria-hidden="true">💵</span><span data-translate="popup-minimum-usd">Minimum USD</span></label>
-                                        </div>
-                                        <div class="textInputContainer" style="width: 100%;">
-                                            <input type="text" inputmode="decimal" id="multi-alert-effect2-max" class="textInput instant" data-textparam25="effect2max" placeholder="No upper limit" autocomplete="off" />
-                                            <label for="multi-alert-effect2-max"><span class="popup-control-icon" aria-hidden="true">💵</span><span data-translate="popup-maximum-usd">Maximum USD</span></label>
-                                        </div>
-
-                                        </details>
-                                        <button type="button" id="multi-alert-effect2-test" class="tts-test-button" style="align-self: flex-start; margin: 2px 1px;" data-translate="popup-test-alert">▶ Test alert</button><div class="ssn-effect-management"><button type="button" id="multi-alert-effect2-clear-sound" class="popup-secondary-button" data-translate="popup-clear-sound">🔇 Clear sound</button><button type="button" id="multi-alert-effect2-reset" class="popup-secondary-button" data-translate="popup-reset-alert">↺ Reset alert</button></div><span id="multi-alert-effect2-status" role="status" aria-live="polite"></span>
-                                    </div>
-                                </details>
-                                <details style="width: 95%; margin-top: 6px;">
-                                    <summary><span data-translate="popup-alert-3">✨ Alert 3</span><small id="multi-alert-effect3-summary" class="ssn-effect-summary" data-translate="popup-not-configured">Not configured</small></summary>
-                                    <div style="display: flex; flex-direction: column; gap: 8px; padding: 10px 0;">
-                                        <div><label class="switch"><input type="checkbox" id="multi-alert-effect3-enabled" checked aria-label="Enable alert 3" /><span class="slider round"></span></label><label for="multi-alert-effect3-enabled"><span class="popup-control-icon" aria-hidden="true">📣</span><span data-translate="popup-enable-alert">Enable alert</span></label></div>
-                                        <select id="multi-alert-effect3-state" data-optionparam25="effect3enabled" hidden aria-hidden="true"><option value="">Enabled</option><option value="false">Disabled</option></select>
-                                        <div><button type="button" id="multi-alert-effect3-preset" class="popup-secondary-button" style="margin: 2px 1px;" data-translate="popup-100-donation-preset">💵 $100 donation preset</button></div>
-                                        <label for="multi-alert-effect3-type" data-translate="popup-event">🎯 Event</label>
-                                        <select id="multi-alert-effect3-type" class="textInput" data-optionparam25="effect3type">
-                                            <option value="donation" data-translate="popup-donation-paid-gift">Donation / paid gift</option>
-                                            <option value="follow" data-translate="popup-follow">Follow</option>
-                                            <option value="like" data-translate="popup-like">Like</option>
-                                            <option value="subscription" data-translate="popup-subscription-member">Subscription / member</option>
-                                            <option value="bits" data-translate="popup-bits-cheer">Bits / cheer</option>
-                                            <option value="raid" data-translate="popup-raid-host">Raid / host</option>
-                                            <option value="auction" data-translate="popup-auction-win">Auction win</option>
-                                            <option value="hype" data-translate="popup-hype-train">Hype train</option>
-                                        </select>
-                                        <div class="textInputContainer textInputWithUpload" style="width: 100%;">
-                                            <input type="text" id="multi-alert-effect3-media" class="textInput instant" data-textparam25="effect3media" placeholder="Direct GIF/image/video URL (not a Giphy page link)" autocomplete="off" />
-                                            <label for="multi-alert-effect3-media" data-translate="popup-media-optional">🖼️ Media (optional)</label>
-                                            <button type="button" id="uploadMultiEffect3MediaBtn" class="textInputUploadButton"><span class="popup-control-icon" aria-hidden="true">📤</span><span data-translate="popup-upload">Upload</span></button>
-                                        </div>
-                                        <div class="textInputContainer textInputWithUpload" style="width: 100%;">
-                                            <input type="text" id="multi-alert-effect3-sound" class="textInput instant" data-textparam25="effect3sound" placeholder="Sound URL (.mp3, .ogg, .wav)" autocomplete="off" />
-                                            <label for="multi-alert-effect3-sound"><span class="popup-control-icon" aria-hidden="true">🔗</span><span data-translate="popup-sound-url">Sound URL</span></label>
-                                            <button type="button" id="uploadMultiEffect3SoundBtn" class="textInputUploadButton"><span class="popup-control-icon" aria-hidden="true">📤</span><span data-translate="popup-upload">Upload</span></button>
-                                        </div>
-                                        <details class="ssn-effect-advanced"><summary data-translate="popup-amount-limits-usd">💵 Amount limits (USD)</summary>
-
-                                        <div class="textInputContainer" style="width: 100%;">
-                                            <input type="text" inputmode="decimal" id="multi-alert-effect3-min" class="textInput instant" data-textparam25="effect3min" placeholder="Any amount" autocomplete="off" />
-                                            <label for="multi-alert-effect3-min"><span class="popup-control-icon" aria-hidden="true">💵</span><span data-translate="popup-minimum-usd">Minimum USD</span></label>
-                                        </div>
-                                        <div class="textInputContainer" style="width: 100%;">
-                                            <input type="text" inputmode="decimal" id="multi-alert-effect3-max" class="textInput instant" data-textparam25="effect3max" placeholder="No upper limit" autocomplete="off" />
-                                            <label for="multi-alert-effect3-max"><span class="popup-control-icon" aria-hidden="true">💵</span><span data-translate="popup-maximum-usd">Maximum USD</span></label>
-                                        </div>
-
-                                        </details>
-                                        <button type="button" id="multi-alert-effect3-test" class="tts-test-button" style="align-self: flex-start; margin: 2px 1px;" data-translate="popup-test-alert">▶ Test alert</button><div class="ssn-effect-management"><button type="button" id="multi-alert-effect3-clear-sound" class="popup-secondary-button" data-translate="popup-clear-sound">🔇 Clear sound</button><button type="button" id="multi-alert-effect3-reset" class="popup-secondary-button" data-translate="popup-reset-alert">↺ Reset alert</button></div><span id="multi-alert-effect3-status" role="status" aria-live="polite"></span>
-                                    </div>
-                                </details>
-                            <p class="popup-guide-link"><a href="./docs/alert-effects.html" target="_blank" rel="noopener">?✨ Alert setup guide</a></p>
+                            </template>
+                            <div id="multi-alert-effect-list"></div>
+                            <button type="button" id="multi-alert-add" class="popup-action-button" data-translate="popup-add-alert">Add alert</button>
+                            <p class="popup-guide-link"><a href="./docs/alert-effects.html" target="_blank" rel="noopener">✨ Alert setup guide</a></p>
                         </div></div>
                     </div>
                 </div>
@@ -9499,6 +9423,7 @@ details.wrapper[open] > .collapsible-text {
                                     </label>
                                     <span>⏩ Forward chat !commands to YouTube</span>
                                 </div>
+                                <p class="popup-guide-link">These switches forward every !command. To choose which commands go, open <a id="forwardViewerTriggers" target="_blank" rel="noopener" style="text-decoration:underline"><span data-translate="chat-commands-title">Viewer Triggers</span></a>.</p>
                                 <div class="popup-number-setting">
                                     <label class="switch">
                                         <input type="checkbox" id="limitcharactersstate" data-setting="limitcharactersstate" />
@@ -18133,17 +18058,17 @@ details.wrapper[open] > .collapsible-text {
                 </div>
             </div>
 
-			<div class="link" data-keywords="chat commands command sound alerts sounds soundboard sound effects forward relay firebot mix it up mixitup streamer.bot nightbot points redeem rewards gif image cooldown" data-panel-section="chatcmds">
+			<div class="link" data-keywords="viewer triggers chat commands command sound alerts sounds soundboard sound effects forward relay firebot mix it up mixitup streamer.bot nightbot points redeem rewards gif image cooldown" data-panel-section="chatcmds">
 				<h2 class="chatcmds_title">
-					<span class="title-group"><span class="emoji" aria-hidden="true">❗</span><span data-translate="chat-commands-title">Chat Commands</span></span>
+					<span class="title-group"><span class="emoji" aria-hidden="true">❗</span><span data-translate="chat-commands-title">Viewer Triggers</span></span>
 					<button type="button" aria-live="polite" class="copy-link rounded_area" title="Copy link to clipboard" data-copy="true"><span data-translate="copy">Copy link</span></button>
 					<label for="help-chatcmds" class="help-link rounded_area" tabindex="0" role="button" title="Click for detailed help">?</label>
 				</h2>
 				<input type="checkbox" id="help-chatcmds" class="link-help-toggle">
 				<div class="link-help-content">
-					<p class="popup-guide-link"><a href="docs/index.html?file=chat-commands.md" target="_blank" rel="noopener">📖 <span data-translate="chat-commands-guide">Chat Commands guide</span></a></p>
+					<p class="popup-guide-link"><a href="docs/index.html?file=chat-commands.md" target="_blank" rel="noopener">📖 <span data-translate="chat-commands-guide">Viewer Triggers guide</span></a></p>
 				</div>
-				<p class="popup-section-description"><span data-translate="chat-commands-intro">Group your chat commands and choose what each one does.</span></p>
+				<p class="popup-section-description"><span data-translate="chat-commands-intro">Let viewers trigger sounds and GIFs from chat or send commands to your bot.</span></p>
 				<div id="chatcmds" data-raw="" class="streaming_chat"><a href="" id="chatcmdslink"></a></div>
 			</div>
 
@@ -18167,7 +18092,7 @@ details.wrapper[open] > .collapsible-text {
 					<div class="help-tip">💡 <strong>Tip:</strong> Create fun reactions for your community - like a celebration GIF when someone says !party.</div>
 				</div>
 				<p class="popup-section-description"><span data-translate="when-enabled-custom-commands">
-						When enabled, custom commands will trigger specific GIFs or media in the overlay.
+						Show media for up to 20 commands. Use Viewer Triggers for larger lists or sound effects.
 					</span>
 				</p>
 				<div id="custom-gif-commands" data-raw="" class="streaming_chat"><a href="" id="custom-gif-commandslink"></a></div>

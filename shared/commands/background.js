@@ -13,6 +13,7 @@
     var lastUse = 0, saveTimer = null, dirty = {};
     var BUILT_IN = ['!sticker', '!stickers', '!points', '!leaderboard', '!rewards', '!spend'];
     var db = null;
+    var revision = core.makeId('v'), editQueue = Promise.resolve();
 
     // ---- storage -------------------------------------------------------------
     function request(req) {
@@ -40,6 +41,7 @@
     function rebuild() {
         lookup = core.index(state.groups);
         taken = core.names(state.groups);
+        revision = core.makeId('v');
     }
     async function load() {
         try {
@@ -786,7 +788,12 @@
         try { return typeof getPostableChatTypes === 'function' ? await getPostableChatTypes() : []; } catch (error) { return []; }
     }
     async function snapshot() {
-        return { config: state.config, groups: state.groups.map(summary), total: total(), limits: core.LIMITS,
+        var starters = {};
+        core.starters.forEach(function (s) {
+            var hit = lookup.get(s.name);
+            if (hit) starters[s.name] = { group: hit.group.id, id: hit.command.id, media: !!(hit.command.sound || hit.command.image) };
+        });
+        return { config: state.config, groups: state.groups.map(summary), total: total(), limits: core.LIMITS, starters: starters, revision: revision,
             points: !!pointsOn(), overlay: overlayState(), chats: await chatTypes(), seen: seen.size, seq: activitySeq,
             allCommands: { twitch: !!settings.forwardcommands2twitch, kick: !!settings.forwardcommands2kick, youtube: !!settings.forwardcommands2youtube } };
     }
@@ -807,11 +814,96 @@
         var wanted = new Set(Array.isArray(ids) ? ids : []);
         return g.commands.filter(function (c) { return wanted.has(c.id); });
     }
-    async function handle(value) {
+    function matches(c, q) {
+        return c.name.indexOf(q) !== -1 || c.label.toLowerCase().indexOf(q) !== -1 || c.also.some(function (alias) { return alias.indexOf(q) !== -1; });
+    }
+    function writeGroups(groups) {
+        return new Promise(function (resolve, reject) {
+            var tx = db.transaction('groups', 'readwrite');
+            tx.oncomplete = resolve;
+            tx.onabort = function () { reject(tx.error || new Error('Could not save commands.')); };
+            groups.forEach(function (g) { tx.objectStore('groups').put(g); });
+        });
+    }
+    async function changeFound(value) {
+        var q = core.text(value.q, 60).toLowerCase();
+        if (!q || value.revision !== revision) return fail('Commands changed. Search again and review your selection.');
+        var action = value.change, target = groupById(value.to);
+        if (['on', 'off', 'move', 'delete'].indexOf(action) === -1 || (action === 'move' && !target)) return fail('Choose a bulk action and destination.');
+        var ids = new Set(Array.isArray(value.ids) ? value.ids : []);
+        var copies = new Map(), moved = [], removed = [], count = 0;
+        state.groups.forEach(function (g) {
+            var commands = [], changed = false;
+            g.commands.forEach(function (c) {
+                var listed = ids.has(g.id + '/' + c.id);
+                var selected = value.all === true ? !listed : listed;
+                if (!selected || !matches(c, q) || (action === 'move' && g === target) || (action === 'on' && c.on) || (action === 'off' && !c.on)) {
+                    commands.push(c);
+                } else {
+                    changed = true;
+                    count++;
+                    if (action === 'move') moved.push(c);
+                    else if (action === 'delete') removed.push(c);
+                    else commands.push(Object.assign({}, c, { on: action === 'on' }));
+                }
+            });
+            if (changed) {
+                copies.set(g, Object.assign({}, g, { commands: commands }));
+            }
+        });
+        if (moved.length) {
+            if (target.commands.length + moved.length > core.LIMITS.perGroup) return fail('That group is full.');
+            copies.set(target, Object.assign({}, target, { commands: target.commands.concat(moved) }));
+        }
+        if (copies.size) {
+            await writeGroups(Array.from(copies.values()));
+            state.groups = state.groups.map(function (g) { return copies.get(g) || g; });
+            removed.forEach(function (c) { delete uses[c.id]; });
+            if (removed.length) later('uses');
+            rebuild();
+        }
+        return { ok: true, changed: count };
+    }
+    async function enableStarter(value) {
+        var dest = core.slugs([value.destination])[0];
+        var starter = core.starters.find(function (s) { return s.name === value.starter; });
+        var name = starter ? starter.name : core.name(value.name);
+        if (!starter && (value.starter !== 'forward' || !dest || !name)) return fail('Choose a command and the chat your bot reads.');
+        if (taken.has(name)) return fail(name + ' is already listed. Find it to edit it.');
+        var groupName = starter ? 'Sounds' : 'Bot commands';
+        var groupId = starter ? 'vtSounds' : 'vtBot' + dest.replace(/-/g, 'H').replace(/_/g, 'U');
+        var prior = groupById(groupId);
+        if (!starter && !prior && state.groups.some(function (g) { return g.name === groupName; })) groupName += ' (' + dest + ')';
+        if (prior && (prior.sendTo.join() !== (starter ? '' : dest) || !prior.on)) return fail('Open ' + prior.name + ' to add this command with its current settings.');
+        if ((!prior && state.groups.length >= core.LIMITS.groups) || total() >= core.LIMITS.total || (prior && prior.commands.length >= core.LIMITS.perGroup)) return fail('The command list is full.');
+        var g = prior || core.group({ id: groupId, name: groupName, sendTo: starter ? [] : [dest] });
+        if (!prior) g.order = state.groups.reduce(function (max, item) { return Math.max(max, item.order || 0); }, 0) + 1;
+        var base = value.beta === true ? 'https://socialstream.ninja/beta/' : 'https://socialstream.ninja/';
+        var cmd = core.command({ name: name, sound: starter && starter.sound, image: starter && starter.picture ? base + starter.picture : '' });
+        g = Object.assign({}, g, { commands: g.commands.concat(cmd) });
+        await writeGroups([g]);
+        if (prior) state.groups[state.groups.indexOf(prior)] = g;
+        else state.groups.push(g);
+        if (seen.delete(name)) later('seen');
+        rebuild();
+        return { ok: true, group: summary(g), command: row(cmd) };
+    }
+    // Group changes from two open dashboards must see each other's committed edits.
+    function handle(value) {
+        if (value && ['enableStarter', 'changeFound', 'saveGroup', 'deleteGroup', 'moveGroup', 'addCommands', 'saveCommand', 'setCommands', 'moveCommands', 'deleteCommands'].indexOf(value.op) !== -1) {
+            var result = editQueue.then(function () { return handleRequest(value); });
+            editQueue = result.catch(function () {});
+            return result;
+        }
+        return handleRequest(value);
+    }
+    async function handleRequest(value) {
         await loading;
-        if (!state.ready) return fail('Chat Commands could not open their storage.');
+        if (!state.ready) return fail('Viewer Triggers could not open its storage.');
         value = value && typeof value === 'object' ? value : {};
-        var g, list, changed;
+        // The list as this request found it. A page that sees its own edit take it from there to the
+        // next revision knows nothing else changed in between.
+        var g, list, changed, was = revision;
         switch (value.op) {
             case 'state':
                 return { ok: true, snapshot: await snapshot() };
@@ -825,14 +917,18 @@
                 var offset = core.number(value.offset, 0, 0, core.LIMITS.perGroup), limit = core.number(value.limit, 100, 1, 100);
                 return { ok: true, group: g.id, offset: offset, total: g.commands.length, commands: g.commands.slice(offset, offset + limit).map(row) };
             case 'find':
-                var q = core.text(value.q, 60).toLowerCase(), found = [];
-                if (q) state.groups.some(function (item) {
-                    return item.commands.some(function (c) {
-                        if (c.name.indexOf(q) !== -1 || c.label.toLowerCase().indexOf(q) !== -1 || c.also.some(function (a) { return a.indexOf(q) !== -1; })) found.push({ group: item.id, command: row(c) });
-                        return found.length >= 60;
+                var q = core.text(value.q, 60).toLowerCase(), found = [], count = 0;
+                var start = core.number(value.offset, 0, 0, core.LIMITS.total), size = core.number(value.limit, 60, 1, 60);
+                if (q) state.groups.forEach(function (item) {
+                    item.commands.forEach(function (c) {
+                        if (!matches(c, q)) return;
+                        if (count >= start && found.length < size) found.push({ group: item.id, command: row(c) });
+                        count++;
                     });
                 });
-                return { ok: true, q: q, found: found };
+                return { ok: true, q: q, found: found, total: count, revision: revision };
+            case 'enableStarter': return enableStarter(value);
+            case 'changeFound': return changeFound(value);
             case 'check':
                 // Which of these names are already listed, so a paste can be previewed before it is added.
                 var asked = (Array.isArray(value.names) ? value.names : []).slice(0, 2000);
@@ -906,7 +1002,7 @@
                 g.commands[g.commands.indexOf(prior)] = next;
                 rebuild();
                 await saveGroup(g);
-                return { ok: true, command: row(next) };
+                return { ok: true, command: row(next), was: was, revision: revision };
             case 'setCommands':
                 g = groupById(value.group);
                 if (!g) return fail('That group is gone.');
@@ -934,7 +1030,7 @@
                 g.commands = g.commands.filter(function (c) { return changed.indexOf(c) === -1; });
                 changed.forEach(function (c) { delete uses[c.id]; });
                 if (changed.length) { rebuild(); later('uses'); await saveGroup(g); }
-                return { ok: true, removed: changed.length };
+                return { ok: true, removed: changed.length, was: was, revision: revision };
             case 'config':
                 state.config = core.config(value.config, state.config);
                 if (value.config && value.config.paused === true) {

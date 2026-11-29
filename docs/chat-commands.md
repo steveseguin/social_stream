@@ -1,23 +1,28 @@
-# Chat commands: sounds, pictures and sending commands to another chat
+# Viewer Triggers
 
-Let viewers type a command such as `!roar` to play a sound, show a picture, or pass the command on to another chat where your bot is listening. Commands live in groups, and you set a group up once for every command in it.
+Let viewers trigger sounds and GIFs from chat or send commands to your bot.
 
-![The Chat Commands page with two groups. One sends commands to Twitch, the other plays sounds.](images/chat-commands/page.png)
+## Play your first sound or GIF
 
-You need [Social Stream Ninja](https://socialstream.ninja/docs/download.html). Sounds and pictures also need the Flow Actions overlay in OBS.
+Open [Social Stream Ninja](https://socialstream.ninja/docs/download.html), switch it on, and open your chats. In full mode, open **Interactive > Viewer Triggers** or **Bots & AI > Viewer Triggers**.
 
-## 1. Open Chat Commands
+![Viewer Triggers in the SSN menu. Click the session link to open your triggers.](images/chat-commands/section.png)
 
-1. Open Social Stream Ninja, switch it on, and open your chats as you normally do.
-2. If the menu says you are in beginner mode, click **Switch to full mode**.
-3. Select the **Interactive** tab and scroll to **Chat Commands**. It is also on the **Bots & AI** tab.
-4. Click the link under the **Chat Commands** title.
+1. **Pick a trigger.** Preview `!airhorn` for an arena horn or `!celebrate` for confetti and applause. Click **Enable** to save it.
+2. **Add Flow Actions to OBS.** Copy the OBS browser source link and paste it into a **Browser** source in your scene. If you already use Flow Actions, use that source.
+3. **Test on stream.** Show the source and click **Test on stream**. The test plays on the overlay and costs no points.
 
-![The Chat Commands section in the Social Stream Ninja menu, with its link and a Copy link button.](images/chat-commands/section.png)
+![Viewer Triggers starter sounds, OBS setup, and bot forwarding.](images/chat-commands/page.png)
 
-## 2. Make a group
+Click **Done** to see your commands. Use **Starter triggers** to return to setup.
 
-Click **New group** and type a name. Then choose two things:
+## Forward commands to your bot
+
+Under **Forward a command to your bot**, enter a command your bot knows and choose the chat where it listens. Click **Enable forwarding**. SSN creates **Bot commands** and opens **Paste a list** so you can add the rest. Forwarding alone does not need an OBS source.
+
+## Manage groups
+
+Commands in a group share settings. Open **Sounds** or **Bot commands**, or click **New group** to make another.
 
 - **Viewers type in**: click the chats where the commands should work. Leave them all unpicked for **Any chat**.
 - **Gets sent to**: click a chat only if you want the command posted there. Leave it at **Nowhere** for a group that plays sounds.
@@ -32,7 +37,7 @@ Only the command itself is posted. Switch on **With the words typed after it** i
 
 Leave **Gets sent to** at **Nowhere** and add sounds in the next step.
 
-## 3. Add commands
+## Add and manage commands
 
 Open the group and use one of these:
 
@@ -46,18 +51,9 @@ Click a command to change its name, give it a second name, pick its sound, add a
 
 ![The sound library with one pack ticked, ready to add 19 commands.](images/chat-commands/library.png)
 
-## 4. Add the overlay to OBS
+Use **Find a command** to search names, aliases and labels across groups. Tick individual results or click **Select all N matching** to include every page. You can untick exceptions, switch the selection on or off, move it to a group, or delete it. Moved commands inherit the destination group's settings.
 
-Sounds and pictures play on the **Flow actions** overlay.
-
-1. At the top of the Chat Commands page, click **Copy overlay link**. The button is hidden once an overlay is connected.
-2. In OBS, add a **Browser** source and paste the link.
-3. Wait for the page to say **Overlay connected**.
-4. Open a command and click **Test on stream**.
-
-If you already use Flow actions in OBS, you are done. Commands use the same overlay.
-
-## 5. Prices, waits and limits
+## Prices, waits and limits
 
 These are set on the group and apply to every command in it.
 
@@ -69,7 +65,7 @@ These are set on the group and apply to every command in it.
 
 You never pay or wait for your own commands. Mods skip the waits.
 
-## 6. While you are live
+## While you are live
 
 - **Pause all** stops new commands and cancels chat posts still waiting in line. Viewers get their reserved points back for canceled posts.
 - **Skip** stops the sound that is playing. **Stop sounds** empties the line.

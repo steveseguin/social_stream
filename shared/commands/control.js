@@ -10,6 +10,10 @@
     var connection = null, connected = false, pending = {}, counter = 0, pollTimer = null;
     var view = { state: null, open: {}, settings: {}, panel: {}, rows: {}, picked: {}, editing: {}, status: {}, seen: [], seenPicked: {}, seq: 0, activity: [], found: null };
     var catalog = null, preview = null, library = null, pasteTimer = null, findTimer = null;
+    var showSetup = null, testStarter = '', savingStarter = false, testingStarter = false, starting = 0, startTimer = null;
+    var searchPage = 0, searchTotal = 0, searchRevision = '', searchQuery = '', searchRequest = 0;
+    var searchAll = false, searchIds = new Set(), searchBusy = false;
+    var pageSize = 40;
     var CHAT_NAMES = { twitch: 'Twitch', youtube: 'YouTube', youtubeshorts: 'YouTube Shorts', kick: 'Kick', tiktok: 'TikTok', facebook: 'Facebook', instagram: 'Instagram',
         x: 'X', rumble: 'Rumble', altstream: 'Altstream', discord: 'Discord', telegram: 'Telegram', whatnot: 'Whatnot', linkedin: 'LinkedIn', dlive: 'DLive', odysee: 'Odysee',
         picarto: 'Picarto', zoom: 'Zoom', teams: 'Teams', slack: 'Slack', chzzk: 'CHZZK', bilibili: 'Bilibili', sooplive: 'SOOP', locals: 'Locals', patreon: 'Patreon',
@@ -49,6 +53,7 @@
         $('message').hidden = !text;
     }
     function failed(error) { say(error && error.message || 'That did not work.'); }
+    function unanswered() { var error = new Error('SSN did not answer. Check that it is switched on.'); error.unanswered = true; return error; }
 
     // ---- talking to the host -------------------------------------------------
     // wait: how long the host may take to answer, for the few requests that are not answered at once.
@@ -57,7 +62,7 @@
         return new Promise(function (resolve, reject) {
             if (packaged) {
                 chrome.runtime.sendMessage({ cmd: 'ssnCommands', value: value }, function (reply) {
-                    if (chrome.runtime.lastError || !reply || reply.tryAgain) reject(new Error('SSN did not answer. Check that it is switched on.'));
+                    if (chrome.runtime.lastError || !reply || reply.tryAgain) reject(unanswered());
                     else if (reply.ok) resolve(reply);
                     else reject(new Error(reply.error || 'That did not work.'));
                 });
@@ -65,7 +70,7 @@
             }
             if (!connection || !connected) { reject(new Error('Not connected to SSN.')); return; }
             var id = 'commands-' + Date.now().toString(36) + '-' + (++counter);
-            var timer = setTimeout(function () { delete pending[id]; reject(new Error('SSN did not answer. Check that it is switched on.')); }, wait || 12000);
+            var timer = setTimeout(function () { delete pending[id]; reject(unanswered()); }, wait || 12000);
             pending[id] = function (result) {
                 clearTimeout(timer);
                 delete pending[id];
@@ -83,25 +88,50 @@
         var done = pending[String(data.callback.get)];
         if (done) done(data.callback.result);
     }
+    function showHostStatus(answered) {
+        $('mode').textContent = answered ? 'Connected' : connected ? 'Waiting for SSN' : 'Not connected';
+        $('mode').className = answered ? '' : 'off';
+        $('waiting').hidden = answered;
+    }
     function setConnected(value) {
         connected = !!value;
-        $('mode').textContent = connected ? 'Connected' : 'Not connected';
-        $('mode').className = connected ? '' : 'off';
-        if (connected) refresh().then(poll, failed);
+        showHostStatus(false);
+        renderStarters();
+        starting++;
+        clearTimeout(startTimer);
+        clearTimeout(pollTimer);
+        if (connected) start();
     }
-    function refresh() {
-        return call('state').then(function (reply) {
-            view.state = reply.snapshot;
-            $('app').hidden = false;
-            say('');
-            render();
-            if (view.state.seen) loadSeen();
+    // The relay connects before SSN is switched on, so the first answer can take a while. Keep asking.
+    function start() {
+        var attempt = ++starting;
+        clearTimeout(startTimer);
+        call('state', null, 6000).then(function (reply) {
+            if (attempt !== starting) return;
+            show(reply);
+            poll(attempt);
+        }, function (error) {
+            if (attempt !== starting || !(packaged || connected)) return;
+            // Silence means SSN is off or still loading. A refusal says why, so it is shown.
+            if (error && !error.unanswered) say(error.message);
+            startTimer = setTimeout(start, 3000);
         });
     }
-    function poll() {
-        clearTimeout(pollTimer);
-        if (document.hidden || (!packaged && !connected)) { pollTimer = setTimeout(poll, 3000); return; }
-        call('status', { since: view.seq }).then(function (reply) {
+    function show(reply) {
+        view.state = reply.snapshot;
+        showHostStatus(packaged || connected);
+        say('');
+        render();
+        if (view.state.seen) loadSeen();
+    }
+    function refresh() { return call('state').then(show); }
+    function poll(attempt) {
+        function next() { if (attempt === starting) pollTimer = setTimeout(function () { poll(attempt); }, 3000); }
+        if (attempt !== starting) return;
+        if (document.hidden) { next(); return; }
+        call('status', { since: view.seq }, 6000).then(function (reply) {
+            if (attempt !== starting) return;
+            if (!packaged) showHostStatus(true);
             view.seq = reply.seq;
             if (view.state) {
                 var seenChanged = view.state.seen !== reply.seen;
@@ -117,10 +147,96 @@
                 view.activity = view.activity.concat(reply.activity).slice(-40);
                 renderActivity();
             }
-        }).catch(function () {}).then(function () { pollTimer = setTimeout(poll, 3000); });
+        }, function () {
+            if (attempt === starting && !packaged) showHostStatus(false);
+        }).then(next, next);
     }
     function group(id) { return view.state.groups.filter(function (g) { return g.id === id; })[0]; }
 
+    function renderStarters() {
+        var state = view.state, hasGroups = !!(state && state.groups.length);
+        if (state && !hasGroups) showSetup = true;
+        if (state && showSetup === null) showSetup = !hasGroups;
+        $('app').hidden = !hasGroups || !!showSetup;
+        $('starters').hidden = hasGroups && !showSetup;
+        if ($('starters').hidden) return;
+        var ready = !!state && (packaged || connected) && !savingStarter;
+        var saved = state && state.starters || {};
+        var box = $('starterSounds');
+        box.textContent = '';
+        core.starters.forEach(function (s) {
+            var existing = saved[s.name];
+            if (existing && existing.media && !saved[testStarter]) testStarter = s.name;
+            var picture = s.picture && el('img', { class: 'starterPreview', alt: 'Confetti animation', hidden: true });
+            var previewButton = el('button', { type: 'button', text: 'Preview', 'aria-label': 'Preview ' + s.name, onclick: function () {
+                listen(s.sound.url, 0.7);
+                if (picture) { picture.src = s.picture; picture.hidden = false; }
+            } });
+            box.appendChild(el('div', { class: 'starterRow' }, [
+                el('strong', { text: s.name }), el('small', { text: s.sound.name + (s.picture ? ' + confetti GIF' : '') }), previewButton,
+                el('button', { type: 'button', text: existing ? 'Already listed' : 'Enable', disabled: !ready || !!existing || !state.starters,
+                    'aria-label': (existing ? 'Already listed ' : 'Enable ') + s.name, onclick: function () { enableStarter(s.name); } }), picture
+            ]));
+        });
+        var select = $('starterDestination'), previous = select.value;
+        if (state) {
+            select.length = 1;
+            Array.from(new Set(USUAL.concat(state.chats, Object.keys(CHAT_NAMES)))).forEach(function (slug) {
+                select.appendChild(el('option', { value: slug, text: chatName(slug) }));
+            });
+            select.value = previous;
+        }
+        select.disabled = !ready;
+        $('enableForward').disabled = !ready || !state.starters || !select.value;
+        $('ownCommands').disabled = !ready;
+        $('finishSetup').hidden = !hasGroups;
+        var canTest = ready && saved[testStarter] && saved[testStarter].media;
+        $('setupTest').disabled = !canTest || testingStarter;
+        $('setupTestName').textContent = canTest ? testStarter : '';
+        if (!state) {
+            $('setupCopy').hidden = !session || !/^https?:$/.test(location.protocol);
+            $('setupOverlay').textContent = $('setupCopy').hidden ? 'Open Viewer Triggers from SSN to get the overlay link.' : '';
+        } else if (!state.starters) {
+            say('Update SSN to enable the starter triggers, or start with your own commands.');
+        }
+    }
+    function enableStarter(starter) {
+        if (savingStarter) return;
+        var options = { starter: starter, name: $('starterName').value, destination: $('starterDestination').value,
+            beta: location.hostname === 'beta.socialstream.ninja' || location.pathname.indexOf('/beta/') === 0 };
+        savingStarter = true;
+        renderStarters();
+        call('enableStarter', options).then(function (reply) {
+            var id = reply.group.id;
+            if (starter === 'forward') {
+                showSetup = false;
+                view.open[id] = true;
+                view.panel[id] = 'paste';
+            } else {
+                testStarter = starter;
+                delete view.rows[id];
+            }
+            return refresh().then(function () {
+                if (view.open[id]) return loadRows(id, true);
+            });
+        }).catch(failed).then(function () { savingStarter = false; renderStarters(); });
+    }
+    $('starterDestination').addEventListener('change', renderStarters);
+    $('starterForward').addEventListener('submit', function (event) { event.preventDefault(); enableStarter('forward'); });
+    $('setupTest').addEventListener('click', function () {
+        var name = testStarter, saved = view.state.starters[name];
+        testingStarter = true;
+        $('setupTest').disabled = true;
+        call('control', { do: 'test', group: saved.group, id: saved.id }, 20000).then(function (reply) {
+            say(reply.played ? name + ' played on the overlay.' : TEST[reply.reason] || 'The overlay did not answer. Check its source in OBS.');
+        }).catch(failed).then(function () { testingStarter = false; renderStarters(); });
+    });
+    $('ownCommands').addEventListener('click', function () { $('newGroup').click(); });
+    $('finishSetup').addEventListener('click', function () { showSetup = false; renderStarters(); $('find').focus(); });
+    $('showStarters').addEventListener('click', function () {
+        showSetup = true;
+        refresh().then(function () { $('starterSounds').querySelector('button').focus(); }).catch(failed);
+    });
     // ---- top of the page ------------------------------------------------------
     function renderLive() {
         var state = view.state, overlay = $('overlay');
@@ -129,6 +245,9 @@
         overlay.className = 'dot' + (state.overlay === 'on' ? '' : state.overlay === 'relay' ? ' warn' : ' off');
         overlay.title = state.overlay === 'off' ? 'Sounds and pictures play on the Flow Actions overlay. Add it to OBS as a browser source.' : '';
         $('copyOverlay').hidden = state.overlay === 'on' || !session || !/^https?:$/.test(location.protocol);
+        $('setupCopy').hidden = $('copyOverlay').hidden;
+        $('setupOverlay').textContent = state.overlay === 'on' ? 'Overlay connected' :
+            $('setupCopy').hidden ? 'Copy the Flow Actions link from the Bots & AI tab in SSN.' : overlay.textContent;
         $('replies').checked = state.config.replies;
         if (document.activeElement !== $('menu')) $('menu').value = state.config.menu;
     }
@@ -324,8 +443,8 @@
     function renderGroups() {
         var box = $('groups'), y = window.scrollY, focus = document.activeElement && document.activeElement.id;
         box.textContent = '';
-        view.state.groups.forEach(function (g) { box.appendChild(groupCard(g)); });
-        if (!view.state.groups.length) box.appendChild(el('p', { class: 'hint actions', text: 'A group is a set of commands that share the same settings. Make one to start.' }));
+        box.hidden = !!$('find').value.trim();
+        if (!box.hidden) view.state.groups.forEach(function (g) { box.appendChild(groupCard(g)); });
         var select = $('seenGroup'), chosen = select.value;
         select.textContent = '';
         view.state.groups.forEach(function (g) { select.appendChild(el('option', { value: g.id, text: g.name })); });
@@ -347,6 +466,7 @@
         if (!rows || reset) rows = view.rows[id] = { list: [], total: 0 };
         rows.loading = true;
         return call('commands', { group: id, offset: rows.list.length, limit: 40 }).then(function (reply) {
+            if (view.rows[id] !== rows) return;
             rows.loading = false;
             rows.total = reply.total;
             rows.list = rows.list.concat(reply.commands);
@@ -379,7 +499,9 @@
     function saveCommand(g, c, patch) {
         return call('saveCommand', { group: g.id, id: c.id, command: patch }).then(function (reply) {
             view.status[c.id] = '';
+            ownEdit(reply, g.id + '/' + c.id, matchesSearch(reply.command));
             replaceRow(g.id, reply.command);
+            if (searchQuery) return find(searchQuery, searchPage);
         }).catch(function (error) {
             view.status[c.id] = error.message;
             var node = document.querySelector('[data-status="' + c.id + '"]');
@@ -388,10 +510,19 @@
     }
     function rowItem(g, c, withGroup) {
         var picked = view.picked[g.id] || (view.picked[g.id] = {});
-        var pick = el('input', { type: 'checkbox', checked: !!picked[c.id], 'aria-label': 'Select ' + c.name });
-        pick.addEventListener('change', function () { picked[c.id] = pick.checked; renderGroups(); renderFound(); });
+        var searchId = g.id + '/' + c.id;
+        var pick = el('input', { type: 'checkbox', checked: withGroup ? searchIds.has(searchId) !== searchAll : !!picked[c.id],
+            disabled: withGroup && (searchBusy || !searchRevision), 'aria-label': 'Select ' + c.name });
+        pick.addEventListener('change', function () {
+            if (withGroup) {
+                say('');
+                if (pick.checked !== searchAll) searchIds.add(searchId);
+                else searchIds.delete(searchId);
+                renderSearchActions();
+            } else { picked[c.id] = pick.checked; renderGroups(); }
+        });
         var item = el('div', { class: 'item' + (c.on ? '' : ' off') }, [
-            withGroup ? null : pick,
+            pick,
             el('button', { type: 'button', class: 'name', 'aria-expanded': view.editing[c.id] ? 'true' : 'false', onclick: function () {
                 view.editing[c.id] = !view.editing[c.id];
                 renderGroups();
@@ -453,7 +584,7 @@
             ]),
             el('div', { class: 'row' }, [test, el('span', { class: 'grow' }),
                 el('button', { type: 'button', class: 'danger', text: 'Delete command', onclick: function () {
-                    call('deleteCommands', { group: g.id, ids: [c.id] }).then(function () { afterRowsChanged(g.id); }).catch(failed);
+                    call('deleteCommands', { group: g.id, ids: [c.id] }).then(function (reply) { ownEdit(reply, g.id + '/' + c.id, false); afterRowsChanged(g.id); }).catch(failed);
                 } })]),
             el('p', { class: 'status', role: 'status', 'data-status': c.id, text: view.status[c.id] || '' })
         ]);
@@ -462,7 +593,7 @@
         view.picked[id] = {};
         var jobs = [call('state').then(function (reply) { view.state = reply.snapshot; })];
         [id, other].forEach(function (key) { if (key && view.rows[key]) { jobs.push(loadRows(key, true)); } });
-        if (view.found) jobs.push(find($('find').value));
+        if (view.found) jobs.push(find($('find').value, searchPage));
         return Promise.all(jobs).then(function () { render(); }).catch(failed);
     }
     function bulkBar(g, picked) {
@@ -696,25 +827,107 @@
     }
 
     // ---- find ---------------------------------------------------------------------------
-    function find(text) {
-        text = String(text || '').trim();
-        if (!text) { view.found = null; renderFound(); return Promise.resolve(); }
-        return call('find', { q: text }).then(function (reply) {
-            if (String($('find').value).trim().toLowerCase() !== reply.q) return;
+    function clearSearchSelection() {
+        searchAll = false;
+        searchIds.clear();
+    }
+    function matchesSearch(c) {
+        var q = searchQuery;
+        return !!q && (c.name.indexOf(q) !== -1 || String(c.label || '').toLowerCase().indexOf(q) !== -1 || (c.also || []).some(function (alias) { return alias.indexOf(q) !== -1; }));
+    }
+    // One row changed from this page: the other ticked search results stay ticked.
+    function ownEdit(reply, searchId, stillFound) {
+        if (!reply || !reply.revision || reply.was !== searchRevision) return;
+        searchRevision = reply.revision;
+        if (!stillFound) searchIds.delete(searchId);
+    }
+    function find(text, page) {
+        var query = core.text(text, 60).toLowerCase(), request = ++searchRequest;
+        if (query !== searchQuery) clearSearchSelection();
+        searchQuery = query;
+        searchPage = page || 0;
+        if (!query) { view.found = null; renderFound(); return Promise.resolve(); }
+        return call('find', { q: query, offset: searchPage * pageSize, limit: pageSize }).then(async function (reply) {
+            if (request !== searchRequest) return;
+            if (reply.revision && reply.revision !== view.state.revision) {
+                var latest = await call('state');
+                if (request !== searchRequest) return;
+                view.state = latest.snapshot;
+                if (reply.revision !== view.state.revision) return find(query, searchPage);
+            }
+            if (searchRevision !== reply.revision) clearSearchSelection();
+            searchRevision = reply.revision;
+            searchTotal = typeof reply.total === 'number' ? reply.total : reply.found.length;
+            var last = Math.max(0, Math.ceil(searchTotal / pageSize) - 1);
+            if (searchPage > last) return find(query, last);
             view.found = reply.found;
             renderFound();
-        }).catch(failed);
+        }).catch(function (error) { if (request === searchRequest) failed(error); });
+    }
+    function changeSearchSelection(action, to) {
+        var count = searchAll ? searchTotal - searchIds.size : searchIds.size;
+        if (searchBusy || !count || !searchRevision) return;
+        if (action === 'delete' && !window.confirm('Delete ' + plural(count, 'selected command') + '?')) return;
+        var options = { q: searchQuery, revision: searchRevision, all: searchAll, ids: Array.from(searchIds), change: action, to: to };
+        searchBusy = true;
+        renderFound();
+        call('changeFound', options).then(function (reply) {
+            return reloadSearch().then(function () { say(plural(reply.changed, 'command') + ' changed.'); });
+        }, function (error) {
+            return reloadSearch().then(function () { failed(error); });
+        }).catch(failed).then(function () { searchBusy = false; renderFound(); });
+    }
+    function reloadSearch() {
+        clearSearchSelection();
+        view.rows = {};
+        view.picked = {};
+        return refresh().then(function () {
+            var jobs = [find($('find').value, searchPage)];
+            view.state.groups.forEach(function (g) { if (view.open[g.id]) jobs.push(loadRows(g.id, true)); });
+            return Promise.all(jobs);
+        });
+    }
+    function renderSearchActions() {
+        var bar = $('searchActions');
+        if (!bar) return;
+        bar.textContent = '';
+        var count = searchAll ? searchTotal - searchIds.size : searchIds.size;
+        bar.appendChild(el('button', { type: 'button', text: 'Select all ' + searchTotal + ' matching', disabled: searchBusy || count === searchTotal,
+            onclick: function () { say(''); searchAll = true; searchIds.clear(); renderFound(); } }));
+        if (!count) return;
+        bar.appendChild(el('span', { text: count + ' selected' }));
+        [['on', 'Switch on'], ['off', 'Switch off']].forEach(function (action) {
+            bar.appendChild(el('button', { type: 'button', text: action[1], disabled: searchBusy, onclick: function () { changeSearchSelection(action[0]); } }));
+        });
+        var move = el('select', { 'aria-label': 'Move selected commands to group', disabled: searchBusy }, [el('option', { value: '', text: 'Move to...' })]);
+        view.state.groups.forEach(function (g) { move.appendChild(el('option', { value: g.id, text: g.name })); });
+        move.addEventListener('change', function () { if (move.value) changeSearchSelection('move', move.value); });
+        bar.appendChild(move);
+        bar.appendChild(el('button', { type: 'button', class: 'danger', text: 'Delete', disabled: searchBusy, onclick: function () { changeSearchSelection('delete'); } }));
+        bar.appendChild(el('button', { type: 'button', text: 'Clear selection', disabled: searchBusy, onclick: function () { clearSearchSelection(); renderFound(); } }));
     }
     function renderFound() {
         var box = $('found');
         box.hidden = !view.found;
         box.textContent = '';
         if (!view.found) return;
-        box.appendChild(el('h2', { text: view.found.length ? plural(view.found.length, 'command') + ' found' : 'Nothing found' }));
+        box.appendChild(el('h2', { text: searchTotal ? plural(searchTotal, 'command') + ' found' : 'Nothing found' }));
+        if (searchTotal && searchRevision) {
+            box.appendChild(el('div', { class: 'row', id: 'searchActions' }));
+            renderSearchActions();
+        } else if (searchTotal) box.appendChild(el('p', { class: 'hint', text: 'Update SSN to select commands across search results.' }));
         box.appendChild(el('ul', { class: 'list' }, view.found.map(function (item) {
             var g = group(item.group);
             return g ? rowItem(g, item.command, true) : null;
         })));
+        if (searchRevision && searchTotal > pageSize) {
+            var first = searchPage * pageSize;
+            box.appendChild(el('div', { class: 'row' }, [
+                el('button', { type: 'button', text: 'Previous', disabled: searchBusy || !first, onclick: function () { find(searchQuery, searchPage - 1); } }),
+                el('span', { text: (first + 1) + ' - ' + (first + view.found.length) + ' of ' + searchTotal }),
+                el('button', { type: 'button', text: 'Next', disabled: searchBusy || first + view.found.length >= searchTotal, onclick: function () { find(searchQuery, searchPage + 1); } })
+            ]));
+        }
     }
 
     // ---- for viewers --------------------------------------------------------------------
@@ -768,6 +981,7 @@
 
     // ---- start ---------------------------------------------------------------------------
     function render() {
+        renderStarters();
         renderLive();
         renderNotices();
         renderGroups();
@@ -811,15 +1025,22 @@
     $('skip').addEventListener('click', function () { call('control', { do: 'skip' }).catch(failed); });
     $('stop').addEventListener('click', function () { call('control', { do: 'stop' }).catch(failed); });
     $('resetCounts').addEventListener('click', function () { var button = this; call('resetCounts').then(function () { flash(button, 'Done'); }).catch(failed); });
-    $('copyOverlay').addEventListener('click', function () {
+    function copyOverlay() {
         var button = this, link = new URL('actions.html', location.href), keep = new URLSearchParams();
         keep.set('session', session);
         CARRIED.forEach(function (name) { if (params.has(name)) keep.set(name, params.get(name)); });
         link.search = keep.toString();
+        if (!navigator.clipboard || !navigator.clipboard.writeText) { say('Copy this link into OBS. ' + link.href); return; }
         navigator.clipboard.writeText(link.href).then(function () { flash(button, 'Copied'); }).catch(function () { say('Copying did not work. The link is ' + link.href); });
-    });
+    }
+    $('copyOverlay').addEventListener('click', copyOverlay);
+    $('setupCopy').addEventListener('click', copyOverlay);
     $('newGroup').addEventListener('click', function () {
         call('saveGroup', { group: { name: 'New group' } }).then(function (reply) {
+            showSetup = false;
+            clearTimeout(findTimer);
+            $('find').value = '';
+            find('');
             view.open[reply.group.id] = true;
             view.settings[reply.group.id] = true;
             view.rows[reply.group.id] = { list: [], total: 0 };
@@ -832,6 +1053,13 @@
     $('find').addEventListener('input', function () {
         clearTimeout(findTimer);
         var text = this.value;
+        searchQuery = core.text(text, 60).toLowerCase();
+        searchPage = 0;
+        if ($('groups').hidden !== !!text.trim()) renderGroups();
+        searchRequest++;
+        clearSearchSelection();
+        view.found = null;
+        renderFound();
         findTimer = setTimeout(function () { find(text); }, 250);
     });
     $('seenGroup').addEventListener('change', renderSeenButtons);
@@ -862,12 +1090,14 @@
     $('libraryAdd').addEventListener('click', addFromLibrary);
     $('library').addEventListener('close', stopListening);
 
+    renderStarters();
     if (packaged) {
         $('mode').hidden = true;
-        refresh().then(poll, failed);
+        start();
     } else if (session && typeof window.SSNOperatorConnection === 'function') {
         connection = window.SSNOperatorConnection(params, session, receive, setConnected);
     } else {
         $('connect').hidden = false;
+        $('waiting').textContent = 'Open Viewer Triggers from the SSN menu, or paste your session ID below.';
     }
 })();

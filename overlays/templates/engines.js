@@ -139,12 +139,38 @@
 		id: "nebula", label: "Nebula (WebGL)", colors: ["0b0420", "7b2ff7", "00e5ff"],
 		start: function (host, o) {
 			return shader(host, [
+				// Two sparse, overlapping fields allow close pairs and open sky. Work in sky coordinates
+				// so changing the render resolution samples the same stars.
+				"vec3 starField(vec2 sky, float pixel, float spacing, float density, float scale){",
+				"  vec2 grid=sky/spacing, cell=floor(grid);",
+				"  if(h21(cell+17.13)>density) return vec3(0.);",
+				"  float mag=h21(cell+vec2(41.7,9.2)); float bright=mag*mag*scale;",
+				"  float reach=2.5+6.*bright; float margin=(reach+1.)/spacing;",
+				"  vec2 offset=vec2(h21(cell+vec2(7.2,52.1)),h21(cell+vec2(86.3,14.7)));",
+				"  vec2 d=(fract(grid)-mix(vec2(margin),vec2(1.-margin),offset))*spacing;",
+				"  if(max(abs(d.x),abs(d.y))>reach+pixel) return vec3(0.);",
+				// Broaden subpixel cores by the pixel footprint and conserve their light.
+				"  float radius=.42*scale+.94*bright, width2=radius*radius+.18*pixel*pixel;",
+				"  float r2=dot(d,d), core=exp2(-r2/width2)*radius*radius/width2;",
+				"  float halo=bright*bright*.092*exp2(-r2/(1.5+5.*bright*bright));",
+				"  if(bright>1.05){",
+				"    vec2 a=abs(d); float along=max(a.x,a.y), across=min(a.x,a.y);",
+				"    halo+=.19*smoothstep(1.05,1.4,bright)*pow(max(0.,1.-along/reach),2.)*exp2(-across*across/(.24+.13*pixel*pixel));",
+				"  }",
+				// Selection, phase and rate use independent samples. Even at its dimmest a star keeps its core.
+				"  float phase=6.28318*h21(cell+vec2(24.8,67.3)), rate=.65+1.65*h21(cell+vec2(71.6,4.9));",
+				"  float wave=.67*sin(T*rate+phase)+.33*sin(T*(rate*1.83+.29)+offset.y*6.28318);",
+				"  float light=(.38+1.04*bright)*(.96+(.10+.14*mag)*wave);",
+				"  vec3 tint=mix(vec3(.72,.84,1.),vec3(1.,.88,.74),h21(cell+vec2(39.4,83.6)));",
+				"  return light*(core*mix(tint,vec3(1.),.38)+halo*tint);",
+				"}",
 				"void main(){vec2 uv=(gl_FragCoord.xy-.5*R)/R.y;float t=T*.03;",
 				"vec2 q=vec2(fbm(uv*1.6+t),fbm(uv*1.6-t+3.1));vec2 r=vec2(fbm(uv*2.+q*2.+t*1.3+1.7),fbm(uv*2.+q*2.-t+9.2));",
 				"float f=fbm(uv*1.4+r*2.2);",
 				"vec3 col=mix(C1,C2,clamp(f*f*2.2,0.,1.));col=mix(col,C3,clamp(length(q)*.9-.25,0.,1.)*.85);",
 				"col+=pow(f,4.)*1.4*mix(C2,vec3(1.),.3);col*=.55+1.1*f;",
-				"vec2 g=gl_FragCoord.xy/3.;float s=h21(floor(g));float tw=.5+.5*sin(T*2.+s*60.);col+=step(.9985,s)*tw*1.4;",
+				"float pixel=1080./min(R.x,R.y);vec2 sky=(gl_FragCoord.xy-.5*R)*pixel;",
+				"col+=starField(sky,pixel,19.,.085,.78)+starField(sky+vec2(713.,391.),pixel,56.,.19,1.48);",
 				"col*=1.-.35*dot(uv,uv);gl_FragColor=vec4(col,1.);}"
 			].join("\n"), o);
 		}

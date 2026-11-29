@@ -14,7 +14,7 @@ function relayCode() {
     section('background.js', 'async function processIncomingMessage(', 'async function handleRuntimeMessage('),
     section('background.js', 'async function applyBotActions(', 'function loadScript(url)'),
     section('background.js', 'async function sendToDestinations(', 'async function replayMessagesFromTimestamp('),
-    section('background.js', 'function sendDataP2P(', 'var users = {};')
+    section('background.js', 'function sendDataP2P(', 'var users = ')
   ].join('\n');
 }
 

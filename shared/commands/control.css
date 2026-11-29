@@ -88,7 +88,25 @@ a {
 	color: var(--accent);
 }
 .guide {
-	font-size: 12px;
+	font-weight: 600;
+}
+.intro, #waiting { margin:0 0 12px; }
+#waiting { color:var(--muted); }
+#starters h2 { font-size:16px; color:var(--text); }
+.setupSteps { margin:8px 0 18px; padding-left:24px; }
+.setupSteps > li { margin:10px 0; }
+.setupSteps > li::marker { color:var(--accent); font-weight:600; }
+.starterRow { display:grid; grid-template-columns:6em 10em max-content max-content minmax(0, 64px); align-items:center; gap:8px; padding:6px 0; }
+.starterRow small { color:var(--muted); }
+.starterRow .starterPreview { width:64px; height:48px; object-fit:contain; }
+#starterForward input { width:8em; }
+#setupTestName { margin-inline-start:8px; }
+#found .row { margin-bottom:8px; }
+@media (max-width:560px) {
+	header { flex-wrap:wrap; }
+	.starterRow { grid-template-columns:max-content max-content minmax(0, 1fr); }
+	.starterRow small { grid-column:2 / -1; }
+	.starterRow .starterPreview { max-width:100%; }
 }
 p {
 	margin: 0;

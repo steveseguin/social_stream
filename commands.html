@@ -2,22 +2,25 @@
 <html lang="en">
 	<head>
 		<meta charset="utf-8" />
-		<meta name="description" content="Chat Commands. Part of the Social Stream Ninja toolkit for managing live chat, stream overlays and audience interactions.">
+		<meta name="description" content="Let viewers trigger sounds and GIFs from chat or send commands to your bot.">
 		<meta name="robots" content="noindex">
 		<link rel="icon" href="icons/favicon.ico" type="image/x-icon">
 		<meta name="viewport" content="width=device-width,initial-scale=1" />
-		<title>Chat Commands | Social Stream Ninja</title>
-		<link rel="stylesheet" href="shared/commands/control.css" />
+		<title>Viewer Triggers | Social Stream Ninja</title>
+		<link rel="stylesheet" href="shared/commands/control.css?v=2" />
 		<script src="js/local-server-url.js"></script>
 	</head>
 	<body>
 		<main>
 			<header>
 				<img src="icons/bot-commands.png" alt="" width="26" height="26" />
-				<h1>Chat Commands</h1>
-				<a class="guide" href="docs/index.html?file=chat-commands.md" target="_blank" rel="noopener">Guide</a>
+				<h1>Viewer Triggers</h1>
+				<a class="guide" href="docs/index.html?file=chat-commands.md" target="_blank" rel="noopener">Setup guide</a>
 				<span id="mode" class="off">Not connected</span>
 			</header>
+			<p class="intro">Let viewers trigger sounds and GIFs from chat or send commands to your bot.</p>
+			<p id="waiting" role="status">Open SSN and switch it on to enable triggers.</p>
+			<p id="message" role="status" hidden></p>
 
 			<section id="connect" hidden>
 				<form id="sessionForm">
@@ -27,27 +30,43 @@
 				<p class="hint" id="sessionHint">Paste your session ID or an SSN link.</p>
 			</section>
 
+			<section id="starters" aria-label="Starter triggers">
+				<h2>Play a sound or GIF</h2>
+				<ol class="setupSteps">
+					<li>Preview and enable a trigger<div id="starterSounds"></div></li>
+					<li>Add Flow Actions to OBS
+						<div class="row"><button id="setupCopy" type="button">Copy OBS browser source link</button><span id="setupOverlay" class="hint"></span></div>
+					</li>
+					<li><button id="setupTest" type="button" disabled>Test on stream</button><span id="setupTestName" class="hint"></span></li>
+				</ol>
+				<h2>Forward a command to your bot</h2>
+				<form id="starterForward" class="row">
+					<label>Command <input id="starterName" value="!hype" maxlength="40" required></label>
+					<label>Send to <select id="starterDestination" required><option value="">Choose a chat</option></select></label>
+					<button id="enableForward" type="submit" disabled>Enable forwarding</button>
+				</form>
+				<div class="row"><button id="ownCommands" type="button" disabled>Start with my own commands</button><button id="finishSetup" type="button" hidden>Done</button></div>
+			</section>
 			<div id="app" hidden>
 				<section id="live" class="bar">
 					<label class="toggle" title="Stop every command until you switch this off"><input type="checkbox" id="paused" /><span class="track" aria-hidden="true"></span><span>Pause all</span></label>
 					<span id="overlay" class="dot off">Overlay not open</span>
-					<button id="copyOverlay" type="button" hidden title="Add this link to OBS as a browser source. Sounds and pictures play there.">Copy overlay link</button>
+					<button id="copyOverlay" type="button" hidden title="Add this link to OBS as a browser source. Sounds and pictures play there.">Copy Flow Actions link for OBS</button>
 					<span class="grow"></span>
 					<button id="skip" type="button" title="Stop the sound that is playing and go to the next">Skip</button>
 					<button id="stop" type="button" title="Stop every sound and empty the line">Stop sounds</button>
 				</section>
 
-				<p id="message" role="status" hidden></p>
 				<div id="notices"></div>
 
 				<div class="find">
 					<label class="sr" for="find">Find a command</label>
-					<input id="find" type="search" placeholder="Find a command" autocomplete="off" />
+					<input id="find" type="search" placeholder="Find a command" maxlength="60" autocomplete="off" />
 				</div>
 				<section id="found" hidden aria-live="polite"></section>
 
 				<div id="groups"></div>
-				<p class="actions"><button id="newGroup" class="primary" type="button">New group</button></p>
+				<p class="actions"><button id="newGroup" class="primary" type="button">New group</button> <button id="showStarters" type="button">Starter triggers</button></p>
 
 				<section id="seenBox" hidden>
 					<h2>New in chat <span id="seenCount" class="count"></span></h2>
@@ -101,8 +120,8 @@
 		</dialog>
 
 		<script src="shared/utils/hostedAssets.js"></script>
-		<script src="shared/commands/core.js"></script>
+		<script src="shared/commands/core.js?v=2"></script>
 		<script src="shared/operator-connection.js"></script>
-		<script src="shared/commands/control.js"></script>
+		<script src="shared/commands/control.js?v=3"></script>
 	</body>
 </html>
