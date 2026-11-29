@@ -6,7 +6,7 @@ This repository supports three distinct delivery targets:
 - `lite/` (and `doc/`) are standalone web apps.  They are deployed independently of the extension/Electron bundles and therefore cannot rely on manifest entries.  The production site serves them from `https://socialstream.ninja/lite/`.  Any shared module they import (for example `../../shared/utils/...`) must be published alongside them at `https://socialstream.ninja/shared/`.
 - The new `shared/` directory contains cross-surface utilities (`shared/utils/scriptLoader.js`, provider cores, etc.).  When deploying the Lite site or the extension/Electron builds, make sure this directory is bundled alongside the consumers (the Lite site needs `shared/**` to be served next to `lite/`, while the extension manifest exposes the same files via `web_accessible_resources`).
 
-For feature, setup and support questions, start with [llms.txt](llms.txt). Follow its links to the specific guide and implementation. When a feature area gains a new entry point or changes what a control affects, update its entry there so the desktop and extension share the same map.
+For feature, setup and support questions, start with [llms.txt](llms.txt). Follow its links to the specific guide and implementation. When a feature area gains a new entry point or changes what a control affects, update its entry there so the desktop and extension share the same map. Add new pages, guides and popup sections to the matching topic in the [file directory](docs/agents/13-reference/feature-file-directory.md).
 
 ## Finding and testing capture scripts
 

@@ -7,7 +7,7 @@
 		<link rel="icon" href="icons/favicon.ico" type="image/x-icon">
 		<meta name="viewport" content="width=device-width,initial-scale=1" />
 		<title>Viewer Triggers | Social Stream Ninja</title>
-		<link rel="stylesheet" href="shared/commands/control.css?v=3" />
+		<link rel="stylesheet" href="shared/commands/control.css?v=4" />
 		<script src="js/local-server-url.js"></script>
 	</head>
 	<body>
@@ -31,30 +31,37 @@
 			</section>
 
 			<section id="starters" aria-label="Starter triggers">
-				<h2>Play a sound or GIF</h2>
+				<h2>Choose a trigger</h2>
+				<div id="starterTabs" role="tablist" aria-label="What should the command do?">
+					<button type="button" role="tab" id="mediaTab" aria-controls="mediaSetup" aria-selected="true"><span aria-hidden="true">♫</span>Sound or GIF</button>
+					<button type="button" role="tab" id="replyTab" aria-controls="replySetup" aria-selected="false" tabindex="-1"><span aria-hidden="true">💬</span>Chat reply</button>
+					<button type="button" role="tab" id="forwardTab" aria-controls="forwardSetup" aria-selected="false" tabindex="-1"><span aria-hidden="true">↗</span>Forward to bot</button>
+				</div>
+				<div id="mediaSetup" role="tabpanel" aria-labelledby="mediaTab">
 				<ol class="setupSteps">
 					<li>Preview and enable a trigger<div id="starterSounds"></div></li>
 					<li>Add Flow Actions to OBS
 						<div class="row"><button id="setupCopy" type="button">Copy OBS browser source link</button><span id="setupOverlay" class="hint"></span></div>
 					</li>
-					<li><button id="setupTest" type="button" disabled>Test on stream</button><span id="setupTestName" class="hint"></span></li>
+					<li><button id="setupTest" class="primary" type="button" disabled>Test on stream</button><span id="setupTestName" class="hint"></span></li>
 				</ol>
-				<div id="replySetup">
-					<h2>Reply in chat</h2>
+				</div>
+				<div id="replySetup" role="tabpanel" aria-labelledby="replyTab" hidden>
 					<p id="replyUpdate" class="hint" hidden>Update SSN to enable chat replies.</p>
-					<form id="starterReply" class="row">
+					<form id="starterReply" class="starterForm">
 						<label>Command <input id="replyName" value="!discord" maxlength="40" required></label>
 						<label>Reply <input id="replyText" placeholder="Your Discord invite link" maxlength="500" required></label>
-						<button id="enableReply" type="submit" disabled>Enable reply</button>
+						<button id="enableReply" class="primary" type="submit" disabled>Enable reply</button>
 					</form>
 				</div>
-				<h2>Forward a command to your bot</h2>
-				<form id="starterForward" class="row">
+				<div id="forwardSetup" role="tabpanel" aria-labelledby="forwardTab" hidden>
+				<form id="starterForward" class="starterForm">
 					<label>Command <input id="starterName" value="!hype" maxlength="40" required></label>
 					<label>Send to <select id="starterDestination" required><option value="">Choose a chat</option></select></label>
-					<button id="enableForward" type="submit" disabled>Enable forwarding</button>
+					<button id="enableForward" class="primary" type="submit" disabled>Enable forwarding</button>
 				</form>
-				<div class="row"><button id="ownCommands" type="button" disabled>Start with my own commands</button><button id="finishSetup" type="button" hidden>Done</button></div>
+				</div>
+				<div class="setupFoot"><button id="ownCommands" type="button" disabled>Start with my own commands</button><button id="finishSetup" type="button" hidden>View my commands</button></div>
 			</section>
 			<div id="app" hidden>
 				<section id="live" class="bar">
@@ -71,11 +78,12 @@
 				<div class="find">
 					<label class="sr" for="find">Find a command</label>
 					<input id="find" type="search" placeholder="Find a command" maxlength="60" autocomplete="off" />
+					<button id="newGroup" class="primary" type="button">New group</button>
+					<button id="showStarters" type="button">Starter triggers</button>
 				</div>
 				<section id="found" hidden aria-live="polite"></section>
 
 				<div id="groups"></div>
-				<p class="actions"><button id="newGroup" class="primary" type="button">New group</button> <button id="showStarters" type="button">Starter triggers</button></p>
 
 				<section id="seenBox" hidden>
 					<h2>New in chat <span id="seenCount" class="count"></span></h2>
@@ -92,7 +100,7 @@
 				<section id="viewers">
 					<h2>For your viewers</h2>
 					<div class="row">
-						<label class="toggle" title="Tell a viewer in chat why their command did not run"><input type="checkbox" id="replies" /><span class="track" aria-hidden="true"></span><span>Answer in chat</span></label>
+						<label class="toggle" title="Tell a viewer in chat why their command did not run"><input type="checkbox" id="replies" /><span class="track" aria-hidden="true"></span><span>Explain skipped commands in chat</span></label>
 						<label for="menu">List command</label>
 						<input id="menu" type="text" maxlength="40" spellcheck="false" autocomplete="off" title="Viewers type this to get your commands in chat. Leave it empty to switch it off." />
 					</div>
@@ -131,6 +139,6 @@
 		<script src="shared/utils/hostedAssets.js"></script>
 		<script src="shared/commands/core.js?v=3"></script>
 		<script src="shared/operator-connection.js"></script>
-		<script src="shared/commands/control.js?v=4"></script>
+		<script src="shared/commands/control.js?v=5"></script>
 	</body>
 </html>

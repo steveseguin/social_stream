@@ -1,5 +1,4 @@
-/* The Chat Commands page. It follows the look of the SSN menu: the same colours, type and control
-   shapes, in light or dark to match the system. */
+/* Viewer Triggers uses the SSN menu colours and controls in both system themes. */
 :root {
 	color-scheme: light dark;
 	--page: #e7e7e7;
@@ -70,7 +69,7 @@ header img {
 h1 {
 	flex: 1;
 	margin: 0;
-	font-size: 18px;
+	font-size: 21px;
 	font-weight: 600;
 }
 h2 {
@@ -92,22 +91,38 @@ a {
 }
 .intro, #waiting { margin:0 0 12px; }
 #waiting { color:var(--muted); }
-#starters h2 { font-size:16px; color:var(--text); }
-.setupSteps { margin:8px 0 18px; padding-left:24px; }
-.setupSteps > li { margin:10px 0; }
+#starters h2 { font-size:17px; color:var(--text); }
+#starters { padding:clamp(12px, 3vw, 24px); }
+#starterTabs { display:flex; gap:4px; margin:12px 0 16px; }
+#starterTabs button { display:flex; align-items:center; justify-content:center; gap:6px; min-height:40px; font-weight:600; }
+#starterTabs button span { font-size:17px; line-height:1; }
+#starterTabs [aria-selected="true"] { background:var(--soft); color:var(--accent); border-color:var(--accent); }
+.setupSteps { margin:0; padding-left:24px; }
+.setupSteps > li { padding:4px 0 8px 3px; }
+.setupSteps > li:last-child { padding-bottom:0; }
 .setupSteps > li::marker { color:var(--accent); font-weight:600; }
-.starterRow { display:grid; grid-template-columns:6em 10em max-content max-content minmax(0, 64px); align-items:center; gap:8px; padding:6px 0; }
-.starterRow small { color:var(--muted); }
-.starterRow .starterPreview { width:64px; height:48px; object-fit:contain; }
-#starterForward input, #replyName { width:8em; }
-#replySetup { margin-bottom:16px; }
+#starterSounds { max-width:530px; margin:6px 0 3px; background:var(--field); border:1px solid var(--line); border-radius:5px; }
+.starterRow { display:grid; grid-template-columns:minmax(0,1fr) auto auto; align-items:center; gap:8px; padding:8px 10px; }
+.starterRow + .starterRow { border-top:1px solid var(--line); }
+.starterRow strong, .starterRow small { display:block; }
+.starterRow small { color:var(--muted); line-height:1.3; }
+.starterRow .starterPreview { grid-column:1/-1; width:80px; height:60px; object-fit:contain; }
+.starterForm { display:flex; flex-wrap:wrap; align-items:end; gap:10px; }
+.starterForm label { display:grid; gap:3px; }
+.starterForm input, .starterForm select { width:100%; font-size:14px; }
+.starterForm label:first-child { width:9em; }
+.starterForm label:nth-child(2) { flex:1; min-width:12em; max-width:28em; }
+.setupFoot { display:flex; flex-wrap:wrap; gap:8px; margin-top:18px; padding-top:12px; border-top:1px solid var(--line); }
 #setupTestName { margin-inline-start:8px; }
 #found .row { margin-bottom:8px; }
 @media (max-width:560px) {
 	header { flex-wrap:wrap; }
-	.starterRow { grid-template-columns:max-content max-content minmax(0, 1fr); }
-	.starterRow small { grid-column:2 / -1; }
-	.starterRow .starterPreview { max-width:100%; }
+	#starterTabs button { flex:1; flex-direction:column; padding:6px 2px; font-size:13px; }
+	.starterRow { padding:8px 5px; gap:4px; }
+	.starterRow button { padding:6px; }
+	.starterForm { display:grid; }
+	.starterForm label:first-child, .starterForm label:nth-child(2) { width:auto; min-width:0; max-width:none; }
+	.starterForm button { justify-self:start; }
 }
 p {
 	margin: 0;
@@ -225,9 +240,6 @@ a:focus-visible {
 	color: var(--muted);
 	font-size: 12px;
 }
-.actions {
-	margin: 0 0 12px;
-}
 #message {
 	margin: 0 0 12px;
 	color: var(--caution);
@@ -307,10 +319,14 @@ a:focus-visible {
 }
 
 .find {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
 	margin: 0 0 12px;
 }
 .find input {
-	width: 100%;
+	flex: 1 1 180px;
+	min-width: 0;
 }
 
 /* A group: its name, what it does in one line, then its commands. */
