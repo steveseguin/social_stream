@@ -18261,8 +18261,8 @@ async function matchesChatCommandTarget(tab, destination, allowRoles, blockRoles
 	return matchesRelayDestination(tab, destination, "sourceType", sourceType);
 }
 
-async function isCurrentChatCommandTarget(original, destination) {
-	if (!isExtensionOn || settings.disablehost) return false;
+async function currentChatCommandTab(original) {
+	if (!isExtensionOn || settings.disablehost) return null;
 	// Desktop includes its virtual sources in tabs.query. The extension can look up one tab directly.
 	let tab;
 	if (typeof chrome.tabs.get === "function") {
@@ -18272,7 +18272,18 @@ async function isCurrentChatCommandTarget(original, destination) {
 		tab = (tabs || []).find(item => item.id === original.id);
 	}
 	const url = chatCommandChatUrl(original.url);
-	if (!tab || chatCommandChatUrl(tab.url) !== url || (tab.pendingUrl && chatCommandChatUrl(tab.pendingUrl) !== url)) return false;
+	if (!url || !tab || chatCommandChatUrl(tab.url) !== url || (tab.pendingUrl && chatCommandChatUrl(tab.pendingUrl) !== url)) return null;
+	return tab;
+}
+
+async function isCurrentChatCommandTarget(original, destination, sourceReply) {
+	const tab = await currentChatCommandTab(original);
+	if (!tab) return false;
+	if (sourceReply) {
+		if (!isRelayAllowedTabUrl(tab.url) || !tabMatchesAccountRoles(tab, getAccountRoleListSetting("botreplyaccountroles"), [])) return false;
+		const type = (await getSourceType(tab.id)) || getLegacySSAppRelaySourceType(tab);
+		return !!type && matchesRelayDestination(tab, destination, "sourceType", type);
+	}
 	return matchesChatCommandTarget(tab, destination, getAccountRoleListSetting("relayaccountroles"), getAccountRoleListSetting("blockrelayaccountroles"));
 }
 
@@ -18286,6 +18297,7 @@ async function postChatCommandToTab(tab, text, onProgress, canSendCommand, track
 	if (canSendCommand && !(await canSendCommand())) return "skipped";
 	const now = Date.now();
 	const url = tab.url || "";
+	const origin = tracking.sourceReply ? "chatbot" : "relay";
 	const websocketSource = isWebsocketSourceTabUrl(url) || (isSSAPP && tab.virtualSourceTarget === "discord");
 	const track = entry => {
 		if (!entry) return;
@@ -18305,7 +18317,7 @@ async function postChatCommandToTab(tab, text, onProgress, canSendCommand, track
 		await dispatchRelayMessageToTab(tab, { response: text, canSendCommand, commandDeadline: tracking.deadline, onChatCommandStored: track, onTyped: value => {
 			if (value === "sending") begin();
 			else outcomeTyped = value;
-		} }, { now: now, overrideTimeout: 0, relayMode: true, messageOrigin: "relay" });
+		} }, { now: now, overrideTimeout: 0, relayMode: !tracking.sourceReply, messageOrigin: origin });
 		if (outcomeTyped === "sent") {
 			return "sent";
 		}
@@ -18319,7 +18331,7 @@ async function postChatCommandToTab(tab, text, onProgress, canSendCommand, track
 	}
 	// Recorded first: the copy can come back before the source's answer does.
 	const tracked = checkExactDuplicateAlreadyRelayed(String(text), false, false, true);
-	const entry = tracked ? handleMessageStore(tab.id, tracked, now, true, "relay") : null;
+	const entry = tracked ? handleMessageStore(tab.id, tracked, now, !tracking.sourceReply, origin) : null;
 	track(entry);
 	lastSentMessage = sanitizeMessageForTracking(text, false);
 	lastSentTimestamp = now;
@@ -18333,7 +18345,7 @@ async function postChatCommandToTab(tab, text, onProgress, canSendCommand, track
 			if (request.captionRequestId) pendingCaptionPosts.delete(request.captionRequestId);
 			resolve(value);
 		};
-		const request = { type: "SEND_MESSAGE", message: text, messageOrigin: "relay", detail: true };
+		const request = { type: "SEND_MESSAGE", message: text, messageOrigin: origin, detail: true };
 		const timer = setTimeout(() => finish(request.captionRequestId ? "typed" : "failed"), 12000);
 		if (getWebsocketSourcePlatformFromUrl(url.split(/[?#]/, 1)[0]) === "youtube") {
 			// The YouTube source answers at once and reports the real result afterwards, under this id.
@@ -20599,9 +20611,10 @@ async function applyBotActions(data, tab = false, userFiltersOnly = false) {
 
 				if (!event?.setting || !command || !response) continue;
 
-				const isFullMatch = settings.botReplyMessageFull;
+				const matchMode = settings.botReplyMessageFull ? "exact" : "contains";
+				if (commandClaim && commandClaim.replyWord && commandAliasMatches(command, commandClaim.replyWord, matchMode)) continue;
 				const messageText = data.textContent || data.chatmessage;
-				const messageMatches = commandAliasMatches(command, messageText, isFullMatch ? "exact" : "contains");
+				const messageMatches = commandAliasMatches(command, messageText, matchMode);
 
 				if (!messageMatches) continue;
 

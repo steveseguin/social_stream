@@ -385,7 +385,8 @@
         }
         if (!hit) { sawUnlisted(parsed.word, type); return null; }
         if (!hit.group.on || !hit.command.on || !core.listens(hit.group, type)) return null;
-        return { group: hit.group.id, command: hit.command.id, rest: parsed.rest, tabUrl: tab && tab.url || '',
+        return { group: hit.group.id, command: hit.command.id, reply: hit.command.reply, replyWord: hit.command.reply ? parsed.word : '',
+            sourceTabId: tab && tab.id, rest: parsed.rest, tabUrl: tab && tab.url || '',
             sendTo: hit.group.sendTo.filter(function (target) { return target !== type; }), at: now };
     }
     function claim(message, tab) {
@@ -582,7 +583,7 @@
     // when the chat's source says it sent it, or when the posting account's own copy shows up there.
     // Identical words that prove nothing are counted apart, as 'presumed'. When points depend on the
     // post (needProof), the wait for proof runs its full length whatever else turns up meanwhile.
-    async function postOne(tab, text, result, needProof, platform, version) {
+    async function postOne(tab, text, result, needProof, platform, version, sourceReply) {
         result.tabs++;
         var normalized = norm(text), url = chatCommandChatUrl(tab.url);
         var record = { tab: tab.id, url: url, text: normalized, raw: text, key: String(tab.id) + '\n' + url + '\n' + normalized, needProof: needProof === true,
@@ -612,8 +613,8 @@
                         }
                     });
                 }, async function () {
-                    return !timedOut && await isCurrentChatCommandTarget(tab, platform) && !timedOut && version === pauseVersion && !state.config.paused;
-                }, { deadline: deadline, onTracked: function (entry) {
+                    return !timedOut && await isCurrentChatCommandTarget(tab, platform, sourceReply) && !timedOut && version === pauseVersion && !state.config.paused;
+                }, { deadline: deadline, sourceReply: sourceReply, onTracked: function (entry) {
                     record.tracked = entry;
                     if (record.gone || record.late) clearReplyRecord(record);
                 } });
@@ -655,21 +656,32 @@
         else if (record.presumed) result.presumed++;
         else result.unsure++;
     }
-    // Only the chats the group names are posted to. No other tab and no other service gets a copy.
-    async function forward(g, c, entry, message, targets, needProof, version) {
+    function postText(text, platform) {
+        var out = typeof limitMessageForPlatform === 'function' ? limitMessageForPlatform(text, platform) : text;
+        if (settings.limitcharactersstate && typeof limitString === 'function') out = limitString(out, Number(settings.limitcharacters && settings.limitcharacters.numbersetting) || 200);
+        return out;
+    }
+    async function postReply(entry, type, text, result, needProof, version) {
+        if (!entry.tabUrl || entry.sourceTabId === undefined || entry.sourceTabId === null) return;
+        var source = await currentChatCommandTab({ id: entry.sourceTabId, url: entry.tabUrl });
+        if (source) await postOne(source, postText(text, type), result, needProof, type, version, true);
+    }
+    // Replies go to the originating chat. Forwarding posts the command to the group's other chats.
+    async function postActions(g, c, entry, message, targets, replyText, needProof, version) {
         var text = core.forwardText(g, c, entry.rest), result = { tabs: 0, confirmed: 0, presumed: 0, unsure: 0 };
         if (typeof getChatCommandPostTabs !== 'function' || typeof postChatCommandToTab !== 'function') return result;
+        var replying = replyText && postReply(entry, message.type, replyText, result, needProof, version).catch(function (error) { console.warn('Chat command reply failed:', error); });
         for (var i = 0; i < targets.length; i++) {
             if (version !== pauseVersion || state.config.paused) break;
             var tabs = [];
             try { tabs = await getChatCommandPostTabs(targets[i], message.tid, entry.tabUrl); } catch (error) { console.warn('Chat command tabs failed:', error); }
             // Shortened here the way the sender would shorten it, so the post that comes back is recognised.
-            var out = typeof limitMessageForPlatform === 'function' ? limitMessageForPlatform(text, targets[i]) : text;
-            if (settings.limitcharactersstate && typeof limitString === 'function') out = limitString(out, Number(settings.limitcharacters && settings.limitcharacters.numbersetting) || 200);
+            var out = postText(text, targets[i]);
             var platform = targets[i];
             if (version !== pauseVersion || state.config.paused) break;
             await Promise.all(tabs.map(function (tab) { return postOne(tab, out, result, needProof, platform, version); }));
         }
+        if (replying) await replying;
         return result;
     }
     async function execute(entry, message) {
@@ -700,7 +712,8 @@
         if (!hold.ok) { note(message, c, hold.reason, hold.seconds ? String(hold.seconds) : ''); reply(message, viewer, refusal(c, hold.reason, hold.seconds)); return; }
         // Where it goes was settled when the message arrived. A change made since can only take a chat away.
         var wantsMedia = !!(c.sound || c.image), targets = (entry.sendTo || []).filter(function (target) { return target !== type && g.sendTo.indexOf(target) !== -1; });
-        if (!wantsMedia && !targets.length) { hold.cancel(); return; }
+        var replyText = c.reply && c.reply === entry.reply ? c.reply : '';
+        if (!wantsMedia && !targets.length && !replyText) { hold.cancel(); return; }
         if (wantsMedia && overlayState() === 'off') { hold.cancel(); note(message, c, 'overlay', 'offline'); reply(message, viewer, refusal(c, 'overlay')); return; }
         var cost = host ? 0 : core.price(g, c), system = null, operationId = '', spent = false, done = false, failure = '', why = '';
         var runId = 'command-' + Date.now().toString(36) + '-' + Array.from(crypto.getRandomValues(new Uint32Array(3))).join('-');
@@ -728,7 +741,7 @@
             }
             var playing = wantsMedia ? deliver(media(g, c, message, runId)) : null;
             // Points for a command that only posts depend on that post, so its proof is waited for.
-            var posting = targets.length ? forward(g, c, entry, message, targets, spent && !wantsMedia, version) : null;
+            var posting = targets.length || replyText ? postActions(g, c, entry, message, targets, replyText, spent && !wantsMedia, version) : null;
             var shown = playing ? await playing : null, sent = posting ? await posting : null;
             if (wantsMedia) {
                 // The sound or picture is what was asked for; it has to have started.
@@ -793,7 +806,7 @@
             var hit = lookup.get(s.name);
             if (hit) starters[s.name] = { group: hit.group.id, id: hit.command.id, media: !!(hit.command.sound || hit.command.image) };
         });
-        return { config: state.config, groups: state.groups.map(summary), total: total(), limits: core.LIMITS, starters: starters, revision: revision,
+        return { config: state.config, groups: state.groups.map(summary), total: total(), limits: core.LIMITS, starters: starters, canReply: true, revision: revision,
             points: !!pointsOn(), overlay: overlayState(), chats: await chatTypes(), seen: seen.size, seq: activitySeq,
             allCommands: { twitch: !!settings.forwardcommands2twitch, kick: !!settings.forwardcommands2kick, youtube: !!settings.forwardcommands2youtube } };
     }
@@ -829,7 +842,9 @@
         var q = core.text(value.q, 60).toLowerCase();
         if (!q || value.revision !== revision) return fail('Commands changed. Search again and review your selection.');
         var action = value.change, target = groupById(value.to);
-        if (['on', 'off', 'move', 'delete'].indexOf(action) === -1 || (action === 'move' && !target)) return fail('Choose a bulk action and destination.');
+        if (['on', 'off', 'move', 'delete', 'reply'].indexOf(action) === -1 || (action === 'move' && !target)) return fail('Choose a bulk action and destination.');
+        if (action === 'reply' && typeof value.reply !== 'string') return fail('Enter the reply to use.');
+        var replyText = core.text(value.reply, 500);
         var ids = new Set(Array.isArray(value.ids) ? value.ids : []);
         var copies = new Map(), moved = [], removed = [], count = 0;
         state.groups.forEach(function (g) {
@@ -837,13 +852,14 @@
             g.commands.forEach(function (c) {
                 var listed = ids.has(g.id + '/' + c.id);
                 var selected = value.all === true ? !listed : listed;
-                if (!selected || !matches(c, q) || (action === 'move' && g === target) || (action === 'on' && c.on) || (action === 'off' && !c.on)) {
+                if (!selected || !matches(c, q) || (action === 'move' && g === target) || (action === 'on' && c.on) || (action === 'off' && !c.on) || (action === 'reply' && c.reply === replyText)) {
                     commands.push(c);
                 } else {
                     changed = true;
                     count++;
                     if (action === 'move') moved.push(c);
                     else if (action === 'delete') removed.push(c);
+                    else if (action === 'reply') commands.push(Object.assign({}, c, { reply: replyText }));
                     else commands.push(Object.assign({}, c, { on: action === 'on' }));
                 }
             });
@@ -868,18 +884,21 @@
         var dest = core.slugs([value.destination])[0];
         var starter = core.starters.find(function (s) { return s.name === value.starter; });
         var name = starter ? starter.name : core.name(value.name);
-        if (!starter && (value.starter !== 'forward' || !dest || !name)) return fail('Choose a command and the chat your bot reads.');
+        var isReply = value.starter === 'reply', replyText = isReply ? core.text(value.reply, 500) : '';
+        if (isReply && (!name || !replyText)) return fail('Enter a command and the reply viewers should see.');
+        if (!starter && !isReply && (value.starter !== 'forward' || !dest || !name)) return fail('Choose a command and the chat your bot reads.');
         if (taken.has(name)) return fail(name + ' is already listed. Find it to edit it.');
-        var groupName = starter ? 'Sounds' : 'Bot commands';
-        var groupId = starter ? 'vtSounds' : 'vtBot' + dest.replace(/-/g, 'H').replace(/_/g, 'U');
+        var sendTo = value.starter === 'forward' ? [dest] : [];
+        var groupName = isReply ? 'Chat replies' : starter ? 'Sounds' : 'Bot commands';
+        var groupId = isReply ? 'vtReplies' : starter ? 'vtSounds' : 'vtBot' + dest.replace(/-/g, 'H').replace(/_/g, 'U');
         var prior = groupById(groupId);
-        if (!starter && !prior && state.groups.some(function (g) { return g.name === groupName; })) groupName += ' (' + dest + ')';
-        if (prior && (prior.sendTo.join() !== (starter ? '' : dest) || !prior.on)) return fail('Open ' + prior.name + ' to add this command with its current settings.');
+        if (sendTo.length && !prior && state.groups.some(function (g) { return g.name === groupName; })) groupName += ' (' + dest + ')';
+        if (prior && (prior.sendTo.join() !== sendTo.join() || !prior.on)) return fail('Open ' + prior.name + ' to add this command with its current settings.');
         if ((!prior && state.groups.length >= core.LIMITS.groups) || total() >= core.LIMITS.total || (prior && prior.commands.length >= core.LIMITS.perGroup)) return fail('The command list is full.');
-        var g = prior || core.group({ id: groupId, name: groupName, sendTo: starter ? [] : [dest] });
+        var g = prior || core.group({ id: groupId, name: groupName, sendTo: sendTo });
         if (!prior) g.order = state.groups.reduce(function (max, item) { return Math.max(max, item.order || 0); }, 0) + 1;
         var base = value.beta === true ? 'https://socialstream.ninja/beta/' : 'https://socialstream.ninja/';
-        var cmd = core.command({ name: name, sound: starter && starter.sound, image: starter && starter.picture ? base + starter.picture : '' });
+        var cmd = core.command({ name: name, reply: replyText, sound: starter && starter.sound, image: starter && starter.picture ? base + starter.picture : '' });
         g = Object.assign({}, g, { commands: g.commands.concat(cmd) });
         await writeGroups([g]);
         if (prior) state.groups[state.groups.indexOf(prior)] = g;
@@ -1009,6 +1028,7 @@
                 var patch = value.patch && typeof value.patch === 'object' ? value.patch : {}, allowed = {};
                 if (typeof patch.on === 'boolean') allowed.on = patch.on;
                 if ('cost' in patch) allowed.cost = patch.cost;
+                if (typeof patch.reply === 'string') allowed.reply = patch.reply;
                 changed = pickIds(g, value.ids);
                 changed.forEach(function (c) { g.commands[g.commands.indexOf(c)] = core.command(allowed, c); });
                 if (changed.length) { rebuild(); await saveGroup(g); }

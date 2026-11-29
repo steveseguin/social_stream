@@ -2,12 +2,12 @@
 <html lang="en">
 	<head>
 		<meta charset="utf-8" />
-		<meta name="description" content="Let viewers trigger sounds and GIFs from chat or send commands to your bot.">
+		<meta name="description" content="Let viewers trigger sounds and GIFs, get chat replies, or send commands to your bot.">
 		<meta name="robots" content="noindex">
 		<link rel="icon" href="icons/favicon.ico" type="image/x-icon">
 		<meta name="viewport" content="width=device-width,initial-scale=1" />
 		<title>Viewer Triggers | Social Stream Ninja</title>
-		<link rel="stylesheet" href="shared/commands/control.css?v=2" />
+		<link rel="stylesheet" href="shared/commands/control.css?v=3" />
 		<script src="js/local-server-url.js"></script>
 	</head>
 	<body>
@@ -18,7 +18,7 @@
 				<a class="guide" href="docs/index.html?file=chat-commands.md" target="_blank" rel="noopener">Setup guide</a>
 				<span id="mode" class="off">Not connected</span>
 			</header>
-			<p class="intro">Let viewers trigger sounds and GIFs from chat or send commands to your bot.</p>
+			<p class="intro">Let viewers trigger sounds and GIFs, get chat replies, or send commands to your bot.</p>
 			<p id="waiting" role="status">Open SSN and switch it on to enable triggers.</p>
 			<p id="message" role="status" hidden></p>
 
@@ -39,6 +39,15 @@
 					</li>
 					<li><button id="setupTest" type="button" disabled>Test on stream</button><span id="setupTestName" class="hint"></span></li>
 				</ol>
+				<div id="replySetup">
+					<h2>Reply in chat</h2>
+					<p id="replyUpdate" class="hint" hidden>Update SSN to enable chat replies.</p>
+					<form id="starterReply" class="row">
+						<label>Command <input id="replyName" value="!discord" maxlength="40" required></label>
+						<label>Reply <input id="replyText" placeholder="Your Discord invite link" maxlength="500" required></label>
+						<button id="enableReply" type="submit" disabled>Enable reply</button>
+					</form>
+				</div>
 				<h2>Forward a command to your bot</h2>
 				<form id="starterForward" class="row">
 					<label>Command <input id="starterName" value="!hype" maxlength="40" required></label>
@@ -120,8 +129,8 @@
 		</dialog>
 
 		<script src="shared/utils/hostedAssets.js"></script>
-		<script src="shared/commands/core.js?v=2"></script>
+		<script src="shared/commands/core.js?v=3"></script>
 		<script src="shared/operator-connection.js"></script>
-		<script src="shared/commands/control.js?v=3"></script>
+		<script src="shared/commands/control.js?v=4"></script>
 	</body>
 </html>

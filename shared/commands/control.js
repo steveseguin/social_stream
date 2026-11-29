@@ -187,6 +187,9 @@
             select.value = previous;
         }
         select.disabled = !ready;
+        $('starterReply').hidden = !!state && !state.canReply;
+        $('replyUpdate').hidden = !$('starterReply').hidden;
+        updateReplyButton();
         $('enableForward').disabled = !ready || !state.starters || !select.value;
         $('ownCommands').disabled = !ready;
         $('finishSetup').hidden = !hasGroups;
@@ -204,14 +207,16 @@
         if (savingStarter) return;
         var options = { starter: starter, name: $('starterName').value, destination: $('starterDestination').value,
             beta: location.hostname === 'beta.socialstream.ninja' || location.pathname.indexOf('/beta/') === 0 };
+        if (starter === 'reply') { options.name = $('replyName').value; options.reply = $('replyText').value; }
         savingStarter = true;
         renderStarters();
         call('enableStarter', options).then(function (reply) {
             var id = reply.group.id;
-            if (starter === 'forward') {
+            if (starter === 'forward' || starter === 'reply') {
                 showSetup = false;
                 view.open[id] = true;
-                view.panel[id] = 'paste';
+                if (starter === 'forward') view.panel[id] = 'paste';
+                else view.editing[reply.command.id] = true;
             } else {
                 testStarter = starter;
                 delete view.rows[id];
@@ -221,7 +226,13 @@
             });
         }).catch(failed).then(function () { savingStarter = false; renderStarters(); });
     }
+    function updateReplyButton() {
+        var ready = view.state && view.state.canReply && (packaged || connected) && !savingStarter;
+        $('enableReply').disabled = !ready || !core.name($('replyName').value) || !$('replyText').value.trim();
+    }
     $('starterDestination').addEventListener('change', renderStarters);
+    $('starterReply').addEventListener('input', updateReplyButton);
+    $('starterReply').addEventListener('submit', function (event) { event.preventDefault(); enableStarter('reply'); });
     $('starterForward').addEventListener('submit', function (event) { event.preventDefault(); enableStarter('forward'); });
     $('setupTest').addEventListener('click', function () {
         var name = testStarter, saved = view.state.starters[name];
@@ -483,6 +494,7 @@
         var parts = [];
         if (c.sound) parts.push('plays ' + (c.sound.name || c.label || 'a sound'));
         if (c.image) parts.push('shows a picture');
+        if (c.reply) parts.push('replies in chat');
         if (g.sendTo.length) parts.push('sent to ' + chatList(g.sendTo));
         if (c.cost !== null && c.cost !== undefined) parts.push(c.cost ? plural(c.cost, 'point') : 'free');
         if (c.also.length) parts.push('also ' + c.also.join(' '));
@@ -555,6 +567,8 @@
             saveCommand(g, c, { image: url });
         });
         var cost = el('input', { type: 'number', min: '0', max: '1000000', value: c.cost === null || c.cost === undefined ? '' : String(c.cost), placeholder: String(g.cost), id: 'cost-' + c.id, title: 'Leave empty to use the group price' });
+        var replyText = el('input', { type: 'text', id: 'reply-' + c.id, maxlength: '500', value: c.reply || '', placeholder: 'Text to post in chat' });
+        replyText.addEventListener('change', function () { saveCommand(g, c, { reply: replyText.value }); });
         cost.addEventListener('change', function () { saveCommand(g, c, { cost: cost.value === '' ? null : cost.value }); });
         var test = el('button', { type: 'button', text: 'Test on stream', disabled: !c.sound && !c.image, title: 'Play it on the overlay now, on top of anything that is playing. It costs nothing and ignores waits.', onclick: function () {
             test.disabled = true;
@@ -580,6 +594,7 @@
                     el('div', { class: 'row' }, [soundLink])
                 ]),
                 el('label', { for: 'img-' + c.id, text: 'Picture' }), image,
+                view.state.canReply ? el('label', { for: replyText.id, text: 'Chat reply' }) : null, view.state.canReply ? replyText : null,
                 el('label', { for: 'cost-' + c.id, text: 'Own price' }), el('span', { class: 'inline' }, [cost, el('span', { class: 'hint', text: 'points' })])
             ]),
             el('div', { class: 'row' }, [test, el('span', { class: 'grow' }),
@@ -596,6 +611,13 @@
         if (view.found) jobs.push(find($('find').value, searchPage));
         return Promise.all(jobs).then(function () { render(); }).catch(failed);
     }
+    function bulkReply(count, apply) {
+        var input = el('input', { maxlength: '500', 'aria-label': 'Reply for selected commands', placeholder: 'Leave empty to remove replies' });
+        return el('details', {}, [el('summary', { text: 'Set chat reply' }), el('form', { class: 'row', onsubmit: function (event) {
+            event.preventDefault();
+            apply(input.value);
+        } }, [input, el('button', { type: 'submit', text: 'Apply to ' + count })])]);
+    }
     function bulkBar(g, picked) {
         var ids = picked.map(function (c) { return c.id; });
         var move = el('select', { 'aria-label': 'Move to another group' }, [el('option', { value: '', text: 'Move to…' })].concat(view.state.groups.filter(function (other) { return other.id !== g.id; })
@@ -609,6 +631,7 @@
             el('button', { type: 'button', text: 'Switch on', onclick: function () { set({ on: true }); } }),
             el('button', { type: 'button', text: 'Switch off', onclick: function () { set({ on: false }); } }),
             move,
+            view.state.canReply ? bulkReply(ids.length, function (text) { set({ reply: text }); }) : null,
             el('button', { type: 'button', class: 'danger', text: 'Delete', onclick: function () {
                 call('deleteCommands', { group: g.id, ids: ids }).then(function () { return afterRowsChanged(g.id); }).catch(function (error) { setStatus(g.id, error.message); });
             } }),
@@ -864,11 +887,12 @@
             renderFound();
         }).catch(function (error) { if (request === searchRequest) failed(error); });
     }
-    function changeSearchSelection(action, to) {
+    function changeSearchSelection(action, to, replyText) {
         var count = searchAll ? searchTotal - searchIds.size : searchIds.size;
         if (searchBusy || !count || !searchRevision) return;
         if (action === 'delete' && !window.confirm('Delete ' + plural(count, 'selected command') + '?')) return;
         var options = { q: searchQuery, revision: searchRevision, all: searchAll, ids: Array.from(searchIds), change: action, to: to };
+        if (action === 'reply') options.reply = replyText;
         searchBusy = true;
         renderFound();
         call('changeFound', options).then(function (reply) {
@@ -903,6 +927,7 @@
         view.state.groups.forEach(function (g) { move.appendChild(el('option', { value: g.id, text: g.name })); });
         move.addEventListener('change', function () { if (move.value) changeSearchSelection('move', move.value); });
         bar.appendChild(move);
+        if (view.state.canReply && !searchBusy) bar.appendChild(bulkReply(count, function (text) { changeSearchSelection('reply', '', text); }));
         bar.appendChild(el('button', { type: 'button', class: 'danger', text: 'Delete', disabled: searchBusy, onclick: function () { changeSearchSelection('delete'); } }));
         bar.appendChild(el('button', { type: 'button', text: 'Clear selection', disabled: searchBusy, onclick: function () { clearSearchSelection(); renderFound(); } }));
     }

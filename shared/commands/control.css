@@ -99,7 +99,8 @@ a {
 .starterRow { display:grid; grid-template-columns:6em 10em max-content max-content minmax(0, 64px); align-items:center; gap:8px; padding:6px 0; }
 .starterRow small { color:var(--muted); }
 .starterRow .starterPreview { width:64px; height:48px; object-fit:contain; }
-#starterForward input { width:8em; }
+#starterForward input, #replyName { width:8em; }
+#replySetup { margin-bottom:16px; }
 #setupTestName { margin-inline-start:8px; }
 #found .row { margin-bottom:8px; }
 @media (max-width:560px) {

@@ -1,6 +1,6 @@
 # Viewer Triggers
 
-Let viewers trigger sounds and GIFs from chat or send commands to your bot.
+Let viewers trigger sounds and GIFs, get chat replies, or send commands to your bot.
 
 ## Play your first sound or GIF
 
@@ -15,6 +15,12 @@ Open [Social Stream Ninja](https://socialstream.ninja/docs/download.html), switc
 ![Viewer Triggers starter sounds, OBS setup, and bot forwarding.](images/chat-commands/page.png)
 
 Click **Done** to see your commands. Use **Starter triggers** to return to setup.
+
+## Reply in the viewer's chat
+
+Under **Reply in chat**, enter `!discord` and your Discord invite link, then click **Enable reply**. When a viewer starts a message with `!discord`, SSN posts the link back to that chat. Use a source signed in to post there. If you restrict bot replies by account role, the source account must have an allowed role. A reply works without an OBS source.
+
+To add or edit a reply on an existing command, open its row and edit **Chat reply**. When that command or an alias starts a message, the Auto-responder skips rules matching that word. Leave **Chat reply** empty to let the Auto-responder answer alongside a sound or GIF.
 
 ## Forward commands to your bot
 
@@ -51,13 +57,13 @@ Click a command to change its name, give it a second name, pick its sound, add a
 
 ![The sound library with one pack ticked, ready to add 19 commands.](images/chat-commands/library.png)
 
-Use **Find a command** to search names, aliases and labels across groups. Tick individual results or click **Select all N matching** to include every page. You can untick exceptions, switch the selection on or off, move it to a group, or delete it. Moved commands inherit the destination group's settings.
+Use **Find a command** to search names, aliases and labels across groups. Tick individual results or click **Select all N matching** to include every page. You can untick exceptions, switch the selection on or off, move it to a group, or delete it. Use **Set chat reply** to apply the same text to the selection, or apply an empty reply to clear it. Moved commands inherit the destination group's settings.
 
 ## Prices, waits and limits
 
 These are set on the group and apply to every command in it.
 
-- **Costs**: a price in points. Switch on the **Points System** in the menu's Settings tab first. Points are taken when the sound starts playing. For a command that only posts into another chat, they are taken when SSN is sure its own post went out: the chat's source confirms it (a signed-in Twitch or YouTube source), or the post comes back from your own account. Otherwise they are returned.
+- **Costs** sets a price in points. Switch on the **Points System** in the menu's Settings tab first. Points are taken when the sound or picture starts. For a command that only replies or forwards, SSN needs confirmation of a post from the source or a copy from your own account. Otherwise the points are returned.
 - **For SSN to know your account** in a chat it types into, put the name you chat with under **User display names > Identify the hosts' name** in the menu. Name one account per chat site; write it as `name:twitch` to name it for one site only. With no name, or with several hosts named for the same site (a co-host, say), SSN cannot tell which account its post came from: a priced command that only posts into that chat is still sent, but not charged.
 - **Waits**: seconds between any two commands in the group, and seconds each viewer waits before their next one.
 - **Per stream**: the most uses in total, and for each viewer. **Reset limits** starts them again. They also restart with SSN.
@@ -83,7 +89,7 @@ You never pay or wait for your own commands. Mods skip the waits.
 
 - **Nothing plays.** Check that the page says **Overlay connected**, and that the overlay's source is visible in the OBS scene that is live. **Test on stream** says what went wrong. An overlay opened in an ordinary browser tab needs one click before it may play sound.
 - **A command is not sent to my other chat.** That chat has to be open in Social Stream Ninja and signed in. **Just now** says whether the chat was not open, did not take the post, or never showed it.
-- **A command says "does nothing yet".** It has no sound or picture, and its group sends it nowhere. Give it one of them.
+- **A command says "does nothing yet".** Add a sound, picture or chat reply, or choose a chat under **Gets sent to**.
 - **A priced command does nothing.** The Points System is switched off, or the viewer does not have enough points.
 - **Several viewers use the same priced command at once.** SSN queues identical posts when it relies on the chat showing its own copy. A post that waits 20 seconds for its turn is canceled. If you switch the destination tab to another chat, the waiting post is canceled too.
 - **"Sent, not charged."** The viewer keeps their points when SSN cannot tell whose request succeeded. If the posting account is unknown, name it under **Identify the hosts' name**. After two identical requests produce just one copy, SSN briefly queues the next repeat. Charging resumes automatically.

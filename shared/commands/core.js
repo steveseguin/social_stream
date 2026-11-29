@@ -98,6 +98,7 @@
             on: pick('on') !== false,
             also: also,
             label: text(pick('label'), 80),
+            reply: text(pick('reply'), 500),
             sound: soundUrl ? { url: soundUrl, name: text(sound && typeof sound === 'object' ? sound.name : '', 80) } : null,
             image: (function (url) { url = mediaUrl(url); return /^https:/i.test(url) ? url : ''; })(pick('image')),
             cost: cost === null || cost === undefined || cost === '' ? null : number(cost, null, 0, 1000000)

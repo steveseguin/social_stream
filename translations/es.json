@@ -67,7 +67,7 @@
     "captions-guide": "Guía de subtítulos",
     "chat-commands-title": "Acciones del espectador",
     "chat-commands-guide": "Guía de acciones del espectador",
-    "chat-commands-intro": "Permite que los espectadores activen sonidos y GIF desde el chat o envíen comandos a tu bot.",
+    "chat-commands-intro": "Los espectadores pueden activar sonidos y GIF, recibir respuestas en el chat o enviar comandos a tu bot.",
     "captions-where": "Destino de los subtítulos",
     "captions-post": "Publicar en mis chats",
     "captions-dock": "Solo mi panel",

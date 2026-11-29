@@ -19,6 +19,7 @@ A page where the streamer keeps chat commands in groups. A group's settings appl
 
 A command can do any of these:
 
+- Reply in the originating chat with its saved **Chat reply**. An active row with reply text takes precedence over Auto-responder rules matching its command word or the alias the viewer used.
 - Play a sound on the Flow Actions overlay (`actions.html`). Sounds come from the packaged sound library or an `https` link.
 - Show a picture or GIF (an `https` link) on the same overlay.
 - Be posted into another chat from the streamer's own account, when its group has a **Gets sent to** chat.
@@ -46,7 +47,7 @@ The page talks to the host over the session's own connection (peer-to-peer, or t
 - The page was called **Chat Commands** until 2026-11-29. The file and link are unchanged (`commands.html`).
 - With no groups yet, the page opens on **Starter triggers**: `!airhorn` (a sound) and `!celebrate` (applause and a confetti GIF). **Preview** plays in the browser and saves nothing. **Enable** saves the command into a group named **Sounds**. The three steps are: enable one, add Flow Actions to OBS, **Test on stream**.
 - **Forward a command to your bot** takes one command and the chat the bot reads. It creates **Bot commands** with **Gets sent to** already set, then opens **Paste a list** for the rest.
-- **Connecting to SSN** means the page reached the relay but SSN has not answered: it is switched off, still loading, or has **Disable the host chat and block functions** on. The page keeps asking and carries on by itself once SSN answers.
+- **Waiting for SSN** means the page has a connection but has not received a recent host reply. Open SSN and switch it on. The page checks again automatically.
 - **Find a command** searches names, extra names and labels in every group, 40 results to a page. Ticks are kept from page to page. **Select all N matching** takes every page; unticking a row leaves that one out. The selection can be switched on, switched off, moved to a group, or deleted.
 - Changing one row from the results (its switch, its name, deleting it) keeps the other ticks. If the list was changed anywhere else in between (a second open page, **New in chat**), the bulk action is refused with "Commands changed. Search again and review your selection." and nothing is changed.
 - A bulk move into a group that would pass 5,000 commands is refused whole.
