@@ -14,7 +14,7 @@ If you opened Viewer Triggers directly, paste your session ID or an SSN link and
 2. **Add Flow Actions to OBS.** Copy the OBS browser source link and paste it into a **Browser** source in your scene. If you already use Flow Actions, use that source.
 3. **Test on stream.** Show the source and click **Test on stream**. The test plays on the overlay and costs no points.
 
-![Sound or GIF setup with starter previews, the OBS link and Test on stream.](images/chat-commands/page.png)
+![Sound or GIF setup with starter previews, the OBS link and Test on stream.](images/chat-commands/page.png?v=1f5dcee22aea)
 
 Click **Browse sound library** to preview more sounds and add several at once. Open **My commands** to edit a sound, add a GIF link, or change the command name. **Add a command** brings you back to the three choices.
 
