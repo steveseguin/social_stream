@@ -40,6 +40,8 @@
 	};
 	const messageLog = {
 		_entries: new Map(),
+		_renderedRows: new WeakMap(),
+		_rowSequence: 0,
 		_order: [],
 		_mode: 'count',
 		_maxMessages: 501,
@@ -77,14 +79,22 @@
 				}
 			}
 		},
-		isDuplicate(name, message, contextKey = "") {
+		isDuplicate(name, message, contextKey = "", row = null) {
 			if (!name && !message) return true;
 			const currentTime = Date.now();
 			const messageKey = contextKey || `${name}:${message}`;
+			const rendered = row && this._renderedRows.get(row);
+			if (rendered && rendered.key === messageKey) return true;
 			const existing = this._entries.get(messageKey);
 			if (existing) {
 				if (!this._timeWindow || (currentTime - existing.time) <= this._timeWindow) {
-					return true;
+					// A new row after an already delivered occurrence is a separate message,
+					// even when TikTok has pruned the earlier row or recycled its list index.
+					const preceding = row && this._renderedRows.get(row.previousElementSibling);
+					if (!preceding || !existing.rowOrder || preceding.order < existing.rowOrder) return true;
+					existing.rowOrder = ++this._rowSequence;
+					this._renderedRows.set(row, { key: messageKey, order: existing.rowOrder });
+					return false;
 				}
 				// The message is older than the window; drop the stale entry before continuing.
 				this._entries.delete(messageKey);
@@ -93,7 +103,9 @@
 					this._order.splice(index, 1);
 				}
 			}
-			this._entries.set(messageKey, { time: currentTime });
+			const rowOrder = row ? ++this._rowSequence : 0;
+			if (row) this._renderedRows.set(row, { key: messageKey, order: rowOrder });
+			this._entries.set(messageKey, { time: currentTime, rowOrder });
 			this._order.push(messageKey);
 			if (this._timeWindow && this._mode === 'time') {
 				this.cleanup();
@@ -112,6 +124,8 @@
 				this._cleanupInterval = null;
 			}
 			this._entries.clear();
+			this._renderedRows = new WeakMap();
+			this._rowSequence = 0;
 			this._order = [];
 		},
 		configure(options = {}) {
@@ -3147,7 +3161,12 @@
 			////console.log("Has the channel changed? If so, click the page to validate it");
 			return;
 		}
-		if (!isGiftMessage && messageLog?.isDuplicate(chatname, chatmessage, nativeMessageId ? "chat:" + nativeMessageId : "")) return;
+		if (!isGiftMessage) {
+			const chatRow = !nativeMessageId && !ital &&
+				(ele.closest("[data-e2e='chat-message']") || ele.querySelector("[data-e2e='chat-message']"));
+			const listRow = chatRow && (chatRow.closest("[data-index]") || chatRow);
+			if (messageLog.isDuplicate(chatname, chatmessage, nativeMessageId ? "chat:" + nativeMessageId : "", listRow)) return;
+		}
 		addTikTokEventMeta(data, memberLevel);
 		addTikTokTopViewerMeta(data);
 		lastMessageTime = Date.now();
