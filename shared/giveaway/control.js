@@ -71,9 +71,14 @@
     }
     function gameRules(s) {
         var c = s.config, k = c.kind, limit = ' Biggest bet: ' + c.maxTickets + ' points.';
+        var jackpotBet = '!bet POINTS';
+        if (k === 'jackpot' && c.ticketCost > 1) {
+            jackpotBet = '!bet TICKETS';
+            limit = ' Tickets cost ' + c.ticketCost + ' points each, up to ' + c.maxTickets + ' per viewer.';
+        }
         return k === 'predict' ? (c.title ? c.title + ' ' : '') + c.options.map(function (o, i) { return (i + 1) + ') ' + o; }).join('  ') + '. Viewers type !bet POINTS ANSWER; the winners share the losing bets.' + limit :
             k === 'derby' ? 'Viewers type !bet POINTS RACER (1 to ' + c.lanes + '). The winner is drawn at random and its backers share the pot.' + limit :
-            k === 'jackpot' ? 'Viewers type !bet POINTS. One player wins the whole pot' + (c.prizePoints ? ' plus ' + c.prizePoints + ' bonus points' : '') + '; a bigger bet is a bigger chance.' + limit :
+            k === 'jackpot' ? 'Viewers type ' + jackpotBet + '. One player wins the whole pot' + (c.prizePoints ? ' plus ' + c.prizePoints + ' bonus points' : '') + '; a bigger bet is a bigger chance.' + limit :
             k === 'crash' ? 'Viewers type !bet POINTS MULTIPLIER (1.01 to 100). ' + c.rtp + '% of bets come back as winnings over time.' + limit :
             k === 'slots' ? 'Viewers type !spin POINTS. Three matching symbols pay 2x to 50x; ' + c.rtp + '% of bets come back as winnings over time.' + limit :
             'Viewers type !duel @NAME POINTS and the other viewer types !accept. An even flip decides who takes both stakes.' + limit;

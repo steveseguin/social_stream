@@ -52,6 +52,45 @@
 			layer + '/>' + layer + ' x="' + w + '"/><animateTransform attributeName="transform" type="translate" from="0 0" to="-' + w + ' 0" dur="' + seconds + 's" repeatCount="indefinite"/></g></g>');
 	}
 
+	// Feather motion into the photograph, with a fixed boundary at the edge of the light or vapor.
+	function softPatch(id, cx, cy, rx, ry, angle, contents) {
+		var w = angle ? Math.max(rx, ry) : rx, h = angle ? w : ry;
+		return '<defs><radialGradient id="' + id + '-fade"><stop offset=".32" stop-color="white"/><stop offset=".78" stop-color="#777"/><stop offset="1" stop-color="black"/></radialGradient>' +
+			'<mask id="' + id + '" maskUnits="userSpaceOnUse" x="' + (cx - w) + '" y="' + (cy - h) + '" width="' + w * 2 + '" height="' + h * 2 + '"><ellipse cx="' + cx + '" cy="' + cy + '" rx="' + rx + '" ry="' + ry + '" transform="rotate(' + angle + ' ' + cx + ' ' + cy + ')" fill="url(#' + id + '-fade)"/></mask></defs>' +
+			'<g mask="url(#' + id + ')">' + contents + '</g>';
+	}
+
+	function driftingPhoto(url, id, cx, cy, rx, ry, angle, dx, dy, seconds) {
+		return softPatch(id, cx, cy, rx, ry, angle,
+			'<image href="' + url + '" width="1600" height="900" preserveAspectRatio="none">' +
+			'<animateTransform attributeName="transform" type="translate" values="' + -dx + ' ' + -dy + ';' + dx + ' ' + dy + ';' + -dx + ' ' + -dy + '" dur="' + seconds +
+			's" calcMode="spline" keySplines=".42 0 .58 1;.42 0 .58 1" repeatCount="indefinite"/></image>');
+	}
+
+	function risingHeat(url, cx, cy, rx, ry, strength, seconds) {
+		var x = cx - rx - 12, y = cy - ry - 12, w = rx * 2 + 24, h = ry * 2 + 24;
+		return '<defs><filter id="rising-heat" filterUnits="userSpaceOnUse" x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '">' +
+			'<feTurbulence type="fractalNoise" baseFrequency=".022 .032" numOctaves="2" seed="5" result="eddies"/>' +
+			'<feOffset in="eddies" result="drift"><animate attributeName="dy" values="6;-6;6" dur="' + seconds + 's" repeatCount="indefinite"/></feOffset>' +
+			'<feDisplacementMap in="SourceGraphic" in2="drift" xChannelSelector="R" yChannelSelector="G" scale="' + strength + '">' +
+			'<animate attributeName="scale" values="' + strength * .38 + ';' + strength + ';' + strength * .38 + '" dur="' + seconds * .73 + 's" repeatCount="indefinite"/></feDisplacementMap></filter></defs>' +
+			softPatch("heat-plume", cx, cy, rx, ry, 0, '<image href="' + url + '" width="1600" height="900" preserveAspectRatio="none" filter="url(#rising-heat)"/>');
+	}
+
+	function cupSteam(x, y, scale) {
+		var vapor = '<image href="photos/layers/coffee-vapor.webp" x="-31" y="-111" width="68" height="128" preserveAspectRatio="none"/>';
+		var wisps = "";
+		// Expand each wisp from the surface. The next wisp is already rising as the last one dissolves.
+		for (var i = 0; i < 3; i++) {
+			var start = -i * 2.3;
+			wisps += '<g transform="translate(' + (i * 4 - 4) + ' 0) skewX(' + (i * 4 - 5) + ') scale(' + (i === 1 ? -.9 : 1) + ' 1)"><g>' +
+				'<animateTransform attributeName="transform" type="scale" from=".46 .22" to="1.22 1.24" begin="' + start + 's" dur="6.9s" repeatCount="indefinite"/>' +
+				'<animate attributeName="opacity" values="0;.38;.24;0" keyTimes="0;.26;.62;1" begin="' + start + 's" dur="6.9s" repeatCount="indefinite"/>' +
+				vapor + '</g></g>';
+		}
+		return '<g transform="translate(' + x + ' ' + y + ') scale(' + scale + ')">' + wisps + '</g>';
+	}
+
 	// Drifting dust, plankton or foreground stars. Their staggered fades hide the return to the start.
 	function motes(outline, x, y, w, h, color, dx, dy, radius, count) {
 		var dots = "";
@@ -79,12 +118,13 @@
 			'<image href="' + url + '" width="1600" height="900" preserveAspectRatio="none"/></g>');
 	}
 
-	// Rotate the actual photographed reel inside its elliptical rim.
-	function reel(url, id, cx, cy, rx, ry, seconds) {
-		return '<defs><clipPath id="' + id + '"><ellipse cx="' + cx + '" cy="' + cy + '" rx="' + rx + '" ry="' + ry + '"/></clipPath></defs>' +
-			'<g clip-path="url(#' + id + ')"><g transform="translate(' + cx + ' ' + cy + ') scale(1 ' + ry / rx + ')"><g>' +
+	// Only the photographed openings rotate. Perspective is applied around the fixed axle.
+	function reel(id, cx, cy, rx, ry, seconds) {
+		var ring = id + "-ring";
+		return '<g transform="translate(' + cx + ' ' + cy + ') scale(' + rx + ' ' + ry + ')">' +
+			'<defs><clipPath id="' + ring + '"><path clip-rule="evenodd" d="M-.98 0a.98 .98 0 1 0 1.96 0a.98 .98 0 1 0-1.96 0Z M-.33 0a.33 .29 0 1 0 .66 0a.33 .29 0 1 0-.66 0Z"/></clipPath></defs><g clip-path="url(#' + ring + ')"><g>' +
 			'<animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="' + seconds + 's" repeatCount="indefinite"/>' +
-			'<g transform="scale(1 ' + rx / ry + ') translate(' + -cx + ' ' + -cy + ')"><image href="' + url + '" width="1600" height="900" preserveAspectRatio="none"/></g></g></g></g>';
+			'<image href="photos/layers/' + id + '-reel.webp" x="-1" y="-1" width="2" height="2" preserveAspectRatio="none"/></g></g></g>';
 	}
 
 	function passingFish() {
@@ -97,7 +137,7 @@
 		return clip("porthole", "M523 309a268 265 0 1 0 536 0a268 265 0 1 0 -536 0Z", fish);
 	}
 
-	SSO.photoRoomMotion = function (steam) {
+	SSO.photoRoomMotion = function () {
 		return {
 			"rainy-loft-office": function () {
 				var panes = "M0 0H105V147L0 115Z M128 0H259L284 15V205L128 153Z M310 35L369 76V235L310 214Z M387 92L427 121V255L387 242Z M0 141L105 170V390L0 379Z M128 180L284 232V394L128 391Z M310 241L369 259V395H310Z M387 265L427 280V397H387Z";
@@ -109,7 +149,7 @@
 			},
 			"attic-reading-nook": function (url) {
 				return flame(url, "M1370 500Q1389 468 1415 485L1417 563 1370 586Z M1434 527Q1441 481 1461 484Q1484 479 1493 515L1493 558 1470 551 1434 564Z", 1364, 472, 138, 126) +
-					glow(1481, 688, 140, 37, "#ffaf62", .18, 3.2) + steam(185, 645, .67);
+					glow(1481, 688, 140, 37, "#ffaf62", .18, 3.2) + risingHeat(url, 187, 610, 32, 40, 18, 4.8);
 			},
 			"stadium-press-box": function () {
 				return mist("M161 85H1535V254H161Z", 161, 90, 1390, 119, .19, 85) + crowdGlints();
@@ -137,19 +177,28 @@
 				return breeze(url, "M0 429L418 421 417 455Q361 451 343 507L311 514 328 557 311 579 220 602Q176 566 133 573L101 557 34 562 41 536 0 534Z", 2.3, .7, 6.4);
 			},
 			"midnight-cafe": function () {
-				return steam(1371, 620, .83) + rain("M589 160H1026V441H589Z M1218 190L1485 202V453L1222 421Z", 588, 137, 911, 304);
+				return cupSteam(1380, 641, .93) + rain("M589 160H1026V441H589Z M1218 190L1485 202V453L1222 421Z", 588, 137, 911, 304);
+			},
+			"morning-cafe": function () {
+				return cupSteam(254, 616, 1.65);
 			},
 			"esports-desk": function () {
 				return screen("led-ribbon", "M493 154Q696 197 992 200L992 207Q710 205 493 163Z M1059 186L1437 177 1437 183 1060 193Z M318 472L604 465 601 474 318 481Z M967 462L1236 469 1234 476 969 469Z", 300, 149, 1250, 337, "#9affff");
 			},
-			"drummers-stage": function () {
-				return mist("M180 65L405 116 773 449 695 501 376 480 163 222Z M1114 481L1306 212 1408 67 1488 50 1472 204 1296 447Z", 141, 85, 1372, 431, .21, 45);
+			"esports-presenter": function () {
+				return glow(222, 226, 28, 7, "#9cefff", .28, 6.2) + glow(1392, 239, 34, 7, "#9cefff", .24, 7.6);
 			},
-			"backstage-soundcheck": function () {
-				return mist("M641 55L1226 62 1242 401 1180 414 1060 430 611 456Z", 611, 93, 651, 318, .26, 38);
+			"drummers-stage": function (url) {
+				return driftingPhoto(url, "violet-haze", 414, 232, 207, 72, 38, 9, 5, 14) +
+					driftingPhoto(url, "amber-haze", 1267, 247, 192, 75, -49, -8, 6, 17);
 			},
-			"producer-studio": function (url) {
-				return reel(url, "supply-reel", 118, 330, 73, 84, 8.4) + reel(url, "takeup-reel", 278, 332, 67, 81, 7.8);
+			"backstage-soundcheck": function (url) {
+				return driftingPhoto(url, "wing-haze", 849, 263, 168, 118, 14, 11, -4, 19) +
+					driftingPhoto(url, "blue-haze", 1081, 273, 107, 95, -18, -6, 4, 16);
+			},
+			"producer-studio": function () {
+				return '<image href="photos/layers/reel-faces.webp" x="38" y="245" width="320" height="175"/>' +
+					reel("supply", 120, 332, 83, 93, 8.4) + reel("takeup", 283, 335, 78, 91, 7.8);
 			},
 			"painters-loft": function (url) {
 				return breeze(url, "M129 208Q172 142 226 167L319 190 346 252 303 305 276 378 208 351 183 285 127 287Z", 1.8, 1.2, 8.3) +
@@ -172,12 +221,12 @@
 			"underwater-station": function (url) {
 				return passingFish() + breeze(url, "M509 674Q792 642 1121 689L1050 719Q845 697 545 723Z", 3.1, 1.2, 9.8);
 			},
-			"blue-hour-rooftop": function () {
-				return mist("M318 0H1450L1350 101 1237 156 1235 482 1067 484 918 461 610 472 462 499 349 487 377 397 300 336 341 240 408 238 339 150Z", 294, 120, 1170, 187, .22, 94) +
+			"blue-hour-rooftop": function (url) {
+				return driftingPhoto(url, "open-sky", 818, 259, 388, 193, 0, 16, -1.5, 68) +
 					glow(324, 601, 22, 31, "#ffd698", .3, 4.9);
 			},
 			"lakeside-campfire": function (url) {
-				return flame(url, "M189 716Q210 654 230 639L228 600 257 633 279 566 295 630 316 650 318 607Q346 641 354 692L327 700 298 679 264 717Z", 184, 550, 181, 190) +
+				return risingHeat(url, 273, 635, 75, 79, 26, 1.6) +
 					motes("M155 696L177 491 380 391 413 681Z", 198, 624, 142, 74, "#ffb65d", 27, -134, 1.8, 14) +
 					glow(271, 747, 234, 64, "#ffa35b", .24, 2.5);
 			},

@@ -15,12 +15,12 @@
 		<script type="text/javascript" src="./libs/objects.js"></script>
 <script src="./shared/utils/chatBadges.js"></script>
 <script src="./shared/utils/chatHtml.js"></script>
-<link rel="stylesheet" href="./shared/utils/chatBadges.css">
+<link data-dock-style rel="stylesheet" href="./shared/utils/chatBadges.css">
 		<script src="./shared/utils/contentImage.js"></script>
 		<script src="./shared/utils/viewerCountOrder.js"></script>
 		<script src="./shared/operator-connection.js"></script>
 
-		<style>
+		<style data-dock-style>
 			:root {
 				--show-emoji-only: flex;
 				--list-or-horizontal: inline-flex;
@@ -1349,6 +1349,14 @@
 				min-height: 24px;
 				line-height: max(var(--author-font-size), var(--message-line-height));
 			}
+			.hl-name.dock-fitted-name {
+				display: block;
+				white-space: nowrap;
+				overflow: hidden;
+				text-overflow: ellipsis;
+				font-size: var(--dock-fitted-name-size, var(--author-font-size));
+			}
+
 			.notcompactmode .highlight-chat>div:not(.bubble) .hl-name {
 				margin: 3.14px 5px 0 5px;
 				position: static;
@@ -3002,8 +3010,8 @@
 		}
 
 		</style>
-	<link rel="stylesheet" href="dock-questions.css">
-	<link rel="stylesheet" href="source-icons.css">
+	<link data-dock-style rel="stylesheet" href="dock-questions.css">
+	<link data-dock-style rel="stylesheet" href="source-icons.css">
 </head>
 	<body id="main" class="vanilla notcompactmode">
 		<div id="topbar"></div>
@@ -6484,6 +6492,61 @@
 				document.body.classList.remove("vanilla");
 			}
 			
+			// OBS adds a stylesheet even when its Browser Source CSS is still the default.
+			function hasStockDockStyles() {
+				if (document.adoptedStyleSheets && document.adoptedStyleSheets.length) return false;
+				return Array.from(document.styleSheets).every(function (sheet) {
+					if (sheet.ownerNode && sheet.ownerNode.hasAttribute("data-dock-style")) return true;
+					if (!window.obsstudio || !sheet.ownerNode || sheet.ownerNode.tagName !== "STYLE") return false;
+					try {
+						var rules = sheet.cssRules;
+						return rules.length === 1 && rules[0].cssText === "body { background-color: rgba(0, 0, 0, 0); margin: 0px auto; overflow: hidden; }";
+					} catch (e) { return false; }
+				});
+			}
+
+			// Only plain dock links use name fitting. New URL options must keep the previous layout by default.
+			var dockConnectionParams = ["session", "s", "id", "password", "v", "ln", "label", "server", "server2", "server3", "localserver", "localserverport", "lanonly"];
+			var stockNameColumn = Array.from(urlParams.keys()).every(key => dockConnectionParams.includes(key)) && hasStockDockStyles();
+
+			if (stockNameColumn) {
+				let refitTimer;
+				let adoptedStyleTimer;
+				const refitNames = function () {
+					clearTimeout(refitTimer);
+					refitTimer = setTimeout(function () {
+						mainOutputWindow.querySelectorAll(".highlight-chat > .hl-name").forEach(name => fitStockColumnName(name, false));
+					}, 100);
+				};
+				window.addEventListener("resize", refitNames);
+				if (document.fonts) document.fonts.addEventListener("loadingdone", refitNames);
+
+				// A theme can arrive after the first chat rows, including CSS injected directly by OBS.
+				const checkStyles = function () {
+					if (hasStockDockStyles()) return;
+					stockNameColumn = false;
+					observer.disconnect();
+					clearInterval(adoptedStyleTimer);
+					document.removeEventListener("load", sheetLoaded, true);
+					window.removeEventListener("resize", refitNames);
+					if (document.fonts) document.fonts.removeEventListener("loadingdone", refitNames);
+					clearTimeout(refitTimer);
+					mainOutputWindow.querySelectorAll(".highlight-chat > .hl-name").forEach(name => fitStockColumnName(name, false));
+				};
+				const sheetLoaded = function (event) {
+					if (event.target.tagName === "LINK") checkStyles();
+				};
+				const observer = new MutationObserver(checkStyles);
+				observer.observe(document.documentElement, {childList: true, subtree: true, characterData: true});
+				document.addEventListener("load", sheetLoaded, true);
+				// Assigning a constructed stylesheet fires neither a DOM mutation nor a link load event.
+				if (document.adoptedStyleSheets) {
+					adoptedStyleTimer = setInterval(function () {
+						if (document.adoptedStyleSheets.length) checkStyles();
+					}, 1000);
+				}
+			}
+
 			if (alignbottom || fadetop) {
 				const scrollOutputToBottom = () => {
 					if (reversed && !forceAutoscroll) {
@@ -13366,20 +13429,7 @@
 							}
 						}
 					} else {
-						var nameEle = node.querySelector(".hl-name"); // we're going to resize long un-breaking names to be smaller if they don't fit
-						if (nameEle) {
-							var parentFontSize = parseFloat(window.getComputedStyle(nameEle.parentElement).fontSize);
-							var ccc = 0;
-							while (nameEle.clientWidth < nameEle.scrollWidth || nameEle.clientHeight < nameEle.scrollHeight) {
-								var fontsize = parseInt(window.getComputedStyle(nameEle).fontSize);
-								if (!(parentFontSize > 0)) break;
-								nameEle.style.fontSize = (100 * (fontsize - 1) / parentFontSize) + "%";
-								ccc += 1;
-								if (ccc > 8) {
-									break;
-								}
-							}
-						}
+						sizeDockColumnName(node.querySelector(".hl-name"));
 					}
 
 					node.rawContents = data;
@@ -13863,6 +13913,83 @@
 				send2Extension(msg.overlayNinja);
 			}
 			
+			// Custom compact themes use inline names, whose clientWidth is zero even when the text fits.
+			// Keep the existing text node. A block wrapper forces line breaks between the badges, name and message.
+			function fitStockColumnName(name, newRow) {
+				if (!newRow && name.dockLegacyFontSize === undefined) return false;
+				if (name.dockHeightFitSize) {
+					if (name.style.fontSize === name.dockHeightFitSize) name.style.removeProperty("font-size");
+					delete name.dockHeightFitSize;
+				}
+				if (name.classList.contains("dock-fitted-name")) {
+					name.classList.remove("dock-fitted-name");
+					name.style.removeProperty("--dock-fitted-name-size");
+				}
+				if (!stockNameColumn) {
+					if (name.dockLegacyFontSize && !name.style.fontSize) name.style.fontSize = name.dockLegacyFontSize;
+					if (name.dockLegacyFontSize === null && name.getAttribute("style") === "") name.removeAttribute("style");
+					return false;
+				}
+				if (!name.parentNode.classList.contains("highlight-chat") ||
+					name.childNodes.length !== 1 || name.firstChild.nodeType !== 3 || !name.clientWidth || name.style.fontSize) return false;
+
+				var style = getComputedStyle(name);
+				if ((style.display !== "flex" && style.display !== "inline-flex") || style.overflowX !== "visible") return false;
+				if (name.scrollWidth <= name.clientWidth) {
+					var range = document.createRange();
+					range.selectNodeContents(name);
+					var lines = range.getClientRects();
+					if (lines.length < 2 || lines[0].top === lines[lines.length - 1].top) {
+						if (name.scrollHeight > name.clientHeight) {
+							shrinkDockColumnName(name);
+							name.dockHeightFitSize = name.style.fontSize;
+						}
+						if (newRow) name.dockLegacyFontSize = name.hasAttribute("style") ? name.style.fontSize : null;
+						return true;
+					}
+				}
+
+				if (newRow) {
+					// A stylesheet arriving later must see the same inline size the original dock gave this row.
+					shrinkDockColumnName(name);
+					name.dockLegacyFontSize = name.hasAttribute("style") ? name.style.fontSize : null;
+					name.style.removeProperty("font-size");
+				}
+				var parentSize = parseFloat(getComputedStyle(name.parentNode).fontSize);
+				var fullSize = parseFloat(style.fontSize);
+				name.classList.add("dock-fitted-name");
+				// Measure in the existing column. Keep the regular size and native ellipsis if even 75% cannot fit.
+				if (name.scrollWidth > name.clientWidth && parentSize > 0) {
+					var normalPercent = 100 * fullSize / parentSize;
+					var ratio = Math.max(0.75, name.clientWidth / name.scrollWidth);
+					name.style.setProperty("--dock-fitted-name-size", (normalPercent * ratio) + "%");
+					if (ratio > 0.75 && name.scrollWidth > name.clientWidth) {
+						name.style.setProperty("--dock-fitted-name-size", (normalPercent * 0.75) + "%");
+					}
+					if (name.scrollWidth > name.clientWidth) name.style.removeProperty("--dock-fitted-name-size");
+				}
+				return true;
+			}
+
+			function sizeDockColumnName(name) {
+				if (name && (!stockNameColumn || !fitStockColumnName(name, true))) shrinkDockColumnName(name);
+			}
+
+			function shrinkDockColumnName(name) {
+				// Preserve the existing sizing for badges, styled docks and other layouts.
+				var parentFontSize = parseFloat(window.getComputedStyle(name.parentElement).fontSize);
+				var ccc = 0;
+				while (name.clientWidth < name.scrollWidth || name.clientHeight < name.scrollHeight) {
+					var fontsize = parseInt(window.getComputedStyle(name).fontSize);
+					if (!(parentFontSize > 0)) break;
+					name.style.fontSize = (100 * (fontsize - 1) / parentFontSize) + "%";
+					ccc += 1;
+					if (ccc > 8) {
+						break;
+					}
+				}
+			}
+
 			function truncateText(text, maxLength) {
 				if (text.length <= maxLength) {
 					return text;

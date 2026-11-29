@@ -14,6 +14,7 @@
 		["pool-table-garage", "Garage pool room", "gaming retro"],
 		["lakeside-cabin", "Cedar lakeside cabin", "cozy summer outdoors"],
 		["midnight-cafe", "Midnight cafe booth", "cozy city"],
+		["esports-presenter", "Esports presenter booth", "gaming sports broadcast"],
 		["esports-desk", "Esports commentary desk", "gaming sports broadcast"],
 		["drummers-stage", "Drummer's view of the main stage", "music concert stage"],
 		["backstage-soundcheck", "Backstage at soundcheck", "music concert stage"],
@@ -50,7 +51,10 @@
 		["holiday-frame", "Holiday frame", "christmas"]
 	];
 
-	function photoURL(id) { return "photos/" + id + ".webp"; }
+	function photoURL(id, thumbnail) {
+		var file = id === "morning-cafe" ? "morning-cafe-clear" : id;
+		return (thumbnail ? "photos/thumbs/" : "photos/") + file + ".webp";
+	}
 	function picture(url) {
 		return '<image href="' + url + '" width="1600" height="900" preserveAspectRatio="none"/>';
 	}
@@ -81,16 +85,6 @@
 		return '<g opacity="0">' + lights + '<animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.14;.8;1" dur="' + seconds + 's" fill="freeze"/></g>';
 	}
 
-	function steam(x, y, scale) {
-		var wisps = "";
-		for (var i = 0; i < 3; i++) {
-			wisps += '<path d="M' + (382 + i * 7) + ' 570 q-9 -16 2 -34 t-3 -32" fill="none" stroke="#f3e5d5" stroke-width="5" stroke-linecap="round">' +
-				'<animate attributeName="opacity" values="0;.38;.16;0" dur="4.8s" begin="-' + i * 1.6 + 's" repeatCount="indefinite"/>' +
-				'<animateTransform attributeName="transform" type="translate" values="0 0;4 -14;-1 -38" dur="4.8s" begin="-' + i * 1.6 + 's" repeatCount="indefinite"/></path>';
-		}
-		return '<defs><filter id="soft-steam" x="-100%" y="-50%" width="300%" height="200%"><feGaussianBlur stdDeviation="2.6"/></filter></defs><g transform="translate(' + x + ' ' + y + ') scale(' + scale + ') translate(-382 -570)"><g filter="url(#soft-steam)">' + wisps + '</g></g>';
-	}
-
 	// Move a second copy of the actual sky or reflections, feathering it into the still photograph.
 	function movingDetail(url, kind) {
 		var sky = kind === "sky";
@@ -108,12 +102,11 @@
 		"bay-window": snow,
 		"fireside-holiday": firelight,
 		"bookstore-street": function (url) { return movingDetail(url, "street"); },
-		"morning-cafe": function () { return steam(382, 570, 1); },
 		"alpine-lake": function (url) { return movingDetail(url, "lake"); },
 		"rooftop-clouds": function (url) { return movingDetail(url, "sky"); }
 	};
 
-	if (SSO.photoRoomMotion) { Object.assign(motion, SSO.photoRoomMotion(steam)); }
+	if (SSO.photoRoomMotion) { Object.assign(motion, SSO.photoRoomMotion()); }
 
 	function register(list, frame) {
 		var fields = [{ key: "scene", label: frame ? "Frame" : "Photo", type: "select", group: "Photo", default: list[0][0],
@@ -127,7 +120,7 @@
 			description: frame ? "Place this transparent frame above your camera or gameplay in OBS." : "Place the photo behind your camera, chat or starting screen in OBS.",
 			size: [1920, 1080], fields: fields, photoURL: photoURL,
 			presets: list.map(function (item) {
-				return { name: item[1], tags: item[2].split(" "), thumbnail: "photos/thumbs/" + item[0] + ".webp", values: { scene: item[0] } };
+				return { name: item[1], tags: item[2].split(" "), thumbnail: photoURL(item[0], true), values: { scene: item[0] } };
 			}),
 			render: function (root, cfg, ctx) {
 				var url = photoURL(cfg.scene);

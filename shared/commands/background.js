@@ -681,7 +681,11 @@
         if (lastUse && now - lastUse > 6 * 3600000) gate.resetCounts();
         lastUse = now;
         var nativeId = message.meta && message.meta.messageId;
-        if (nativeId !== undefined && nativeId !== null && nativeId !== '') {
+        // Sources such as Twitch put their native ID directly in id. The host's numeric capture counter is local to one run.
+        if (nativeId === undefined || nativeId === null || nativeId === '') {
+            nativeId = typeof message.id === 'string' && message.id.length >= 16 ? message.id : null;
+        }
+        if (nativeId !== null) {
             var once = type + ':' + nativeId + ':' + c.id;
             prune(handled, now);
             if (handled.has(once)) return;
@@ -703,7 +707,12 @@
                 if (!pointsOn()) { hold.cancel(); note(message, c, 'pointsOff'); return; }
                 await window.pointsSystemReady();
                 system = window.pointsSystem;
-                operationId = nativeId !== undefined && nativeId !== null && nativeId !== '' ? 'command-' + JSON.stringify([type, nativeId, c.id]) : runId;
+                operationId = nativeId !== null ? 'command-' + JSON.stringify([type, nativeId, c.id]) : runId;
+                // Keep ordinary receipt keys compatible. Long source IDs must also fit the wallet's 600-character limit.
+                if (operationId.length > 600) {
+                    var digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(operationId));
+                    operationId = 'command-sha256-' + Array.from(new Uint8Array(digest), function (byte) { return byte.toString(16).padStart(2, '0'); }).join('');
+                }
                 // Held, not taken. A sound may wait its turn behind others, so its hold is longer.
                 var debit = await system.spendPoints(message.chatname, message.type, cost, operationId, wantsMedia ? 120000 : 45000);
                 if (debit.duplicate) { hold.cancel(); return; }

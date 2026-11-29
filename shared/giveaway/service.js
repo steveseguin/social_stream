@@ -687,7 +687,9 @@
                 }
                 if (round.config.removeWinner && round.won.indexOf(identity) >= 0)
                     fail('This viewer already won in this round.');
-                var count = integer(value.count === undefined ? 1 : value.count, 1, 10000, 'Ticket count');
+                var allIn = action === 'buygiveawaytickets' && round.config.kind === 'jackpot' && value.count === 'all' && value.source && value.source.route === 'chat';
+                // Check room and funds for one ticket before expanding an all-in bet to the affordable quantity.
+                var count = allIn ? 1 : integer(value.count === undefined ? 1 : value.count, 1, 10000, 'Ticket count');
                 if (round.config.kind === 'number' && action !== 'guessgiveaway')
                     fail('Enter Number Hunt with a guess.');
                 if (action === 'guessgiveaway') {
@@ -709,7 +711,8 @@
                     fail('The participant limit has been reached.');
                 if ((entry ? entry.tickets : 0) + count > round.config.maxTickets)
                     fail(GAMES.indexOf(round.config.kind) < 0 ? 'That exceeds the per-viewer ticket limit.' : 'The most you can bet here is ' + round.config.maxTickets + (round.config.ticketCost === 1 ? ' points' : ' tickets') + (entry ? ', and you already have ' + entry.tickets + ' in.' : '.'));
-                if (round.entries.reduce(function (n, e) { return n + e.tickets; }, 0) + count > LIMIT)
+                var totalTickets = round.entries.reduce(function (n, e) { return n + e.tickets; }, 0);
+                if (totalTickets + count > LIMIT)
                     fail('The total ticket limit has been reached.');
                 var cost = action === 'grantgiveawaytickets' ? 0 : count * round.config.ticketCost;
                 if (round.config.kind === 'coin' && (cost !== count || ['heads', 'tails'].indexOf(value.side) < 0))
@@ -737,8 +740,13 @@
                 }
                 if (cost) {
                     var user = await self.account(tx, entry);
-                    if (user.points - user.pointsSpent < cost)
+                    var available = user.points - user.pointsSpent;
+                    if (available < cost)
                         fail('Not enough points. This ' + (GAMES.indexOf(playKind) < 0 ? 'purchase' : 'bet') + ' needs ' + cost + ' points.');
+                    if (allIn) {
+                        count = Math.min(Math.floor(available / round.config.ticketCost), round.config.maxTickets - entry.tickets, LIMIT - totalTickets);
+                        cost = count * round.config.ticketCost;
+                    }
                     user.pointsSpent += cost;
                     user.pointsReserved = (user.pointsReserved || 0) + cost;
                     self.saveAccount(tx, user);

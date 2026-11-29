@@ -9,10 +9,11 @@
     var api = null, loopTimers = new Map(), duelTimers = new Map(), lastSpin = new Map(), quietStart = {};
     function isGame(kind) { return GAMES.indexOf(kind) >= 0; }
     function plural(n, word) { return n + ' ' + word + (n === 1 ? '' : 's'); }
-    // "50", "all" or "max" as a number of points. all/max needs the viewer's balance, and never asks for more than the game allows.
+    // Jackpot resolves an all-in ticket count in the transaction that holds the points.
     async function amount(word, message, round) {
         if (/^\d{1,7}$/.test(word)) return Number(word);
         if (!/^(all|max)$/i.test(word)) return 0;
+        if (round.config.kind === 'jackpot') return 'all';
         var have = Math.floor(await api.balance(message));
         return Math.max(0, Math.min(have, round.config.maxTickets));
     }
