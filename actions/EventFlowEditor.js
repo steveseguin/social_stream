@@ -6691,7 +6691,7 @@ class EventFlowEditor {
         const field = voiceRule ? 'data-voice-field="group" data-node-meta="true"' : 'id="prop-group"';
         const name = this.escapeHtml(saved || '');
         return '<label class="property-label">Chat group<select class="property-input" data-chat-group ' + field +
-            '><option value="">Choose a group</option>' + (name ? '<option selected>' + name + '</option>' : '') + '</select></label>';
+            '><option value="">Choose a group</option>' + (name ? '<option value="' + name + '" selected>' + name + '</option>' : '') + '</select></label>';
     }
 
     async loadChatGroupOptions(select) {
