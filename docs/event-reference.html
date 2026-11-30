@@ -2300,8 +2300,8 @@
                     <ul class="requirements">
                         <li>Requires the creator-owned Live Stream API URL from <code>https://rumble.com/account/livestream-api</code>. Rumble documents that this URL includes the live stream key, does not require separate authentication, and should only be shared with trusted third parties.</li>
                         <li>Read-only transport. The public Rumble Live Stream API docs do not describe an official chat-send endpoint, so this source relays messages/events into Social Stream but does not send chat back to Rumble.</li>
-                        <li><code>livestreams[].chat</code> only populates while the selected stream is live. Use <code>?streamId=...</code> to pin a specific stream when the API exposes more than one; invalid IDs now fail instead of silently falling back to another stream.</li>
-                        <li>The page also resolves <code>https://rumble.com/chat/popup/&lt;livestreams[].id&gt;</code> so you can open the normal injected popup chat directly without first loading the broadcaster's <code>/live</code> page.</li>
+                        <li><code>livestreams[].chat</code> only populates while the selected stream is live. Use <code>?streamId=...</code> with the original <code>livestreams[].id</code> from the Creator API to select a specific stream. Invalid IDs fail instead of silently falling back to another stream.</li>
+                        <li>To open the normal injected popup chat directly, use <code>https://rumble.com/chat/popup/&lt;decimal-chat-id&gt;</code>. Social Stream converts Creator API string IDs from base 36, including digit-only strings (for example, <code>"456"</code> becomes <code>5370</code>). Numeric IDs are already decimal.</li>
                     </ul>
                     <div class="table-scroll" role="region" tabindex="0" aria-label="Rumble - Websocket/API URL table">
 <table class="event-table">
@@ -2315,7 +2315,7 @@
                         <tbody>
                             <tr>
                                 <td><code>message</code></td>
-                                <td>New entries arrive from Rumble's SSE chat stream after the official API resolves <code>livestreams[].id</code>; falls back to <code>livestreams[].chat.recent_messages</code>.</td>
+                                <td>New entries arrive from Rumble's SSE chat stream using the same resolved decimal chat ID as the popup. When SSE is unavailable, the source falls back to <code>livestreams[].chat.recent_messages</code>.</td>
                                 <td>Standard chat payload. <code>meta.source</code> is <code>rumble_sse</code> when the SSE chat stream is available and includes avatar URLs from <code>users[].image.1</code>; otherwise it falls back to <code>live_stream_api</code> without avatars. When the popup emote catalog is available, <code>chatmessage</code> renders Rumble shortcode emotes as image HTML and <code>meta.plainText</code> preserves the original shortcode text.</td>
                             </tr>
                             <tr>
