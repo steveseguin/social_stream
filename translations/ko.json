@@ -1,5 +1,10 @@
 {
   "innerHTML": {
+    "vt-points-count": "{count}포인트",
+    "vt-plays-sound": "소리 재생",
+    "vt-aliases": "다른 명령어 이름 {names}",
+    "vt-no-action": "설정된 동작 없음",
+    "vt-uses": "사용 횟수 ({count})",
     "popup-add-alert": "알림 추가",
     "popup-cheers-kicks": "Cheers / KICKs",
     "popup-alert-label": "✨ 알림",

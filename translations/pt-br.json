@@ -1,5 +1,10 @@
 {
   "innerHTML": {
+    "vt-points-count": "{count} pts",
+    "vt-plays-sound": "reproduz um som",
+    "vt-aliases": "também responde a {names}",
+    "vt-no-action": "Nenhuma ação definida",
+    "vt-uses": "Usos ({count})",
     "popup-add-alert": "Adicionar alerta",
     "popup-cheers-kicks": "Cheers / KICKs",
     "popup-alert-label": "✨ Alerta",

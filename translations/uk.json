@@ -1,5 +1,10 @@
 {
   "innerHTML": {
+    "vt-points-count": "Бали ({count})",
+    "vt-plays-sound": "відтворює звук",
+    "vt-aliases": "також реагує на {names}",
+    "vt-no-action": "Дію не задано",
+    "vt-uses": "Використань ({count})",
     "popup-add-alert": "Додати сповіщення",
     "popup-cheers-kicks": "Cheers / KICKs",
     "popup-alert-label": "✨ Сповіщення",

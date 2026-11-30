@@ -453,7 +453,7 @@
         var parts = [g.count === 1 ? '1 ' + t('vt-command', 'Command').toLocaleLowerCase() : t('vt-total', '{count} commands', { count: g.count })];
         parts.push(g.chats.length ? t('vt-in-chat', 'typed in {chat}', { chat: chatList(g.chats) }) : t('vt-any', 'any chat'));
         if (g.sendTo.length) parts.push(t('vt-sent-to', 'sent to {chat}', { chat: chatList(g.sendTo) }));
-        parts.push(g.cost ? plural(g.cost, 'point') : t('vt-free', 'free'));
+        parts.push(g.cost ? t('vt-points-count', '{count} pts', { count: g.cost }) : t('vt-free', 'free'));
         if (g.gap) parts.push(g.gap + ' s apart');
         if (g.wait) parts.push(g.wait + ' s per viewer');
         if (g.who !== 'everyone') parts.push({ members: 'members', vips: 'VIPs', mods: 'mods' }[g.who] + ' only');
@@ -624,13 +624,13 @@
     }
     function does(g, c) {
         var parts = [];
-        if (c.sound) parts.push(t('vt-plays', 'plays {sound}', { sound: c.sound.name || c.label || 'a sound' }));
+        if (c.sound) parts.push(c.sound.name || c.label ? t('vt-plays', 'plays {sound}', { sound: c.sound.name || c.label }) : t('vt-plays-sound', 'plays a sound'));
         if (c.image) parts.push(t('vt-shows', 'shows a picture'));
         if (c.reply) parts.push(t('vt-does-reply', 'replies in chat'));
         if (g.sendTo.length) parts.push(t('vt-sent-to', 'sent to {chat}', { chat: chatList(g.sendTo) }));
-        if (c.cost !== null && c.cost !== undefined) parts.push(c.cost ? plural(c.cost, 'point') : t('vt-free', 'free'));
-        if (c.also.length) parts.push('also ' + c.also.join(' '));
-        return parts.length ? parts.join(' · ') : 'does nothing yet';
+        if (c.cost !== null && c.cost !== undefined) parts.push(c.cost ? t('vt-points-count', '{count} pts', { count: c.cost }) : t('vt-free', 'free'));
+        if (c.also.length) parts.push(t('vt-aliases', 'also {names}', { names: c.also.join(' ') }));
+        return parts.length ? parts.join(' · ') : t('vt-no-action', 'No action set');
     }
     function replaceRow(id, next) {
         Object.keys(view.rows).forEach(function (key) {
@@ -672,7 +672,7 @@
                 renderGroups();
                 renderFound();
             } }, [el('b', {}, [el('bdi', { text: c.name })]), el('span', { class: 'does', text: (withGroup ? g.name + ' · ' : '') + does(g, c) })]),
-            c.uses ? el('span', { class: 'uses', text: plural(c.uses, 'use') }) : null,
+            c.uses ? el('span', { class: 'uses', text: t('vt-uses', 'Uses ({count})', { count: c.uses }) }) : null,
             switchField(c.on, '', t('vt-enable-command', 'Enable {name}', { name: c.name }), function (on) { saveCommand(g, c, { on: on }); }, 'enable-' + c.id)
         ]);
         return el('li', {}, [item, view.editing[c.id] ? commandEditor(g, c) : null]);

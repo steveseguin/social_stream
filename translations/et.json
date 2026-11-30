@@ -1,5 +1,10 @@
 {
   "innerHTML": {
+    "vt-points-count": "{count} p",
+    "vt-plays-sound": "esitab heli",
+    "vt-aliases": "reageerib ka nimedele {names}",
+    "vt-no-action": "Toiming määramata",
+    "vt-uses": "Kasutuskordi ({count})",
     "popup-add-alert": "Lisa hoiatus",
     "popup-cheers-kicks": "Cheers / KICKs",
     "popup-alert-label": "✨ Hoiatus",

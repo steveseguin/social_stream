@@ -96,10 +96,13 @@
 	function sx(x) { return L.sx + x * L.sk; }
 	function sy(y) { return L.sy + y * L.sk; }
 	st.onresize = function () {
-		var wide = st.W >= st.H, m = Math.min(st.W, st.H) * 0.03, a = K.align, fit, s;
+		var wide = st.W >= st.H, m = Math.min(st.W, st.H) * 0.03, a = K.align, fit, defaultScale, s;
 		L.wide = wide; L.W = wide ? 1600 : 1000; L.H = wide ? 900 : 1740;
 		fit = Math.min((st.W - m * 2) / L.W, (st.H - m * 2) / L.H);
-		s = box.s = Math.min(fit, fit * (wide ? 0.84 : 0.94) * K.scale);
+		defaultScale = fit * (wide ? 0.84 : 0.94);
+		s = box.s = Math.min(fit, defaultScale * K.scale);
+		// Aim for at least 16 screen pixels on small overlays, before the host's scale adjustment.
+		L.clueFont = Math.round(K.clamp(16 / defaultScale, 32, 96));
 		box.x = a.indexOf('left') >= 0 ? m : a.indexOf('right') >= 0 ? st.W - L.W * s - m : (st.W - L.W * s) / 2;
 		box.y = a.indexOf('top') >= 0 ? m : a.indexOf('bottom') >= 0 ? st.H - L.H * s - m : (st.H - L.H * s) / 2;
 		if (wide) {
@@ -133,7 +136,17 @@
 	// The word on one to three rows, broken only between its words, at the largest tile that fits. Punctuation and digits,
 	// which are never hidden, take half the room of a letter.
 	function layoutWord() {
-		var R = L.word, cells = cur.cells, tokens = [], best = null, head = cur.clue ? 66 : 0, n, a, b, i, r, size, x, y, from, to, t;
+		var R = L.word, cells = cur.cells, tokens = [], best = null, head = 0, n, a, b, i, r, size, x, y, from, to, t;
+		if (cur.clue) {
+			var text = cur.clue.toUpperCase();
+			st.ctx.font = K.font(L.clueFont, 800);
+			var width = st.ctx.measureText(text).width;
+			cur.clueFont = Math.min(L.clueFont, Math.floor(L.clueFont * (R.w - 60) / Math.max(1, width)));
+			st.ctx.font = K.font(cur.clueFont, 800);
+			cur.clueW = Math.ceil(st.ctx.measureText(text).width) + 60;
+			cur.clueH = cur.clueFont + 16;
+			head = cur.clueH + 18;
+		}
 		for (n = 0; n < cells.length; n++) (tokens[cells[n].word] || (tokens[cells[n].word] = [])).push(cells[n]);
 		tokens = tokens.filter(Boolean);
 		function widthOf(start, end) { var w = 0, q, c; for (q = start; q < end; q++) for (c = 0; c < tokens[q].length; c++) w += (tokens[q][c].key ? 1 : 0.5) + GAP; return w - GAP + (end - start - 1) * SPACE; }
@@ -148,8 +161,7 @@
 		for (a = 1; a < tokens.length; a++) for (b = a + 1; b < tokens.length; b++) consider([0, a, b]);
 		size = cur.size = best.size; r = best.cuts.length;
 		y = R.y + (R.h - head - (r * 1.08 + (r - 1) * 0.2) * size) / 2;
-		cur.clueX = R.x + R.w / 2; cur.clueY = y + 24;
-		st.ctx.font = K.font(26, 800); cur.clueW = Math.ceil(st.ctx.measureText(cur.clue.toUpperCase()).width) + 60;
+		if (cur.clue) { cur.clueX = R.x + R.w / 2; cur.clueY = y + cur.clueH / 2; }
 		y += head + size * 0.54;
 		for (i = 0; i < r; i++, y += size * 1.28) {
 			from = best.cuts[i]; to = i + 1 < r ? best.cuts[i + 1] : tokens.length;
@@ -348,13 +360,13 @@
 	}
 	var MASCOT = { key: '', name: '', color: '#3b4a7a', sprite: mascotFace(128), big: mascotFace(320), photo: null, photoUrl: '', member: false, mascot: true };
 	function clueChip() {
-		var text = cur.clue.toUpperCase(), w = cur.clueW;
-		return K.sprite('lb:clue:' + text + '@' + Math.round(rs * 1000), (w + PAD * 2) * rs, (48 + PAD * 2) * rs, function (g) {
+		var text = cur.clue.toUpperCase(), w = cur.clueW, h = cur.clueH;
+		return K.sprite('lb:clue:' + text + ':' + cur.clueFont + '@' + Math.round(rs * 1000), (w + PAD * 2) * rs, (h + PAD * 2) * rs, function (g) {
 			g.scale(rs, rs); g.translate(PAD, PAD);
 			g.save(); g.shadowColor = 'rgba(4,8,20,.4)'; g.shadowBlur = 8 * rs; g.shadowOffsetY = 3 * rs;
-			K.rr(g, 0, 0, w, 48, 24); g.fillStyle = 'rgba(12,16,28,.92)'; g.fill(); g.restore();
-			K.rr(g, 1, 1, w - 2, 46, 23); g.lineWidth = 2; g.strokeStyle = 'rgba(255,255,255,.16)'; g.stroke();
-			g.font = K.font(26, 800); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#dfe6f5'; g.fillText(text, w / 2, 25.5);
+			K.rr(g, 0, 0, w, h, h / 2); g.fillStyle = 'rgba(12,16,28,.92)'; g.fill(); g.restore();
+			K.rr(g, 1, 1, w - 2, h - 2, h / 2 - 1); g.lineWidth = 2; g.strokeStyle = 'rgba(255,255,255,.16)'; g.stroke();
+			g.font = K.font(cur.clueFont, 800); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#dfe6f5'; g.fillText(text, w / 2, h / 2 + cur.clueFont * 0.04);
 		});
 	}
 

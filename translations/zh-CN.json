@@ -1,5 +1,10 @@
 {
   "innerHTML": {
+    "vt-points-count": "{count} 积分",
+    "vt-plays-sound": "播放声音",
+    "vt-aliases": "别名 {names}",
+    "vt-no-action": "未设置操作",
+    "vt-uses": "使用次数（{count}）",
     "popup-add-alert": "添加提醒",
     "popup-cheers-kicks": "Cheers / KICKs",
     "popup-alert-label": "✨ 警报",

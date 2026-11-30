@@ -1,5 +1,10 @@
 {
   "innerHTML": {
+    "vt-points-count": "{count} Pkt.",
+    "vt-plays-sound": "spielt einen Ton ab",
+    "vt-aliases": "reagiert auch auf {names}",
+    "vt-no-action": "Keine Aktion festgelegt",
+    "vt-uses": "Verwendungen ({count})",
     "popup-add-alert": "Warnung hinzufügen",
     "popup-cheers-kicks": "Cheers / KICKs",
     "popup-alert-label": "✨ Warnung",

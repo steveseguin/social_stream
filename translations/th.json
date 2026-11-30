@@ -1,5 +1,10 @@
 {
   "innerHTML": {
+    "vt-points-count": "{count} คะแนน",
+    "vt-plays-sound": "เล่นเสียง",
+    "vt-aliases": "ใช้ชื่อ {names} ได้ด้วย",
+    "vt-no-action": "ยังไม่ได้ตั้งค่าการทำงาน",
+    "vt-uses": "จำนวนครั้งที่ใช้ ({count})",
     "popup-add-alert": "เพิ่มการแจ้งเตือน",
     "popup-cheers-kicks": "Cheers / KICKs",
     "popup-alert-label": "✨ การแจ้งเตือน",

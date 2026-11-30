@@ -1,5 +1,10 @@
 {
   "innerHTML": {
+    "vt-points-count": "{count} pts",
+    "vt-plays-sound": "plays a sound",
+    "vt-aliases": "also {names}",
+    "vt-no-action": "No action set",
+    "vt-uses": "Uses ({count})",
     "popup-add-alert": "Add alert",
     "popup-cheers-kicks": "Cheers / KICKs",
     "popup-alert-label": "✨ Alert",

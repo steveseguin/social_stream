@@ -1,5 +1,10 @@
 {
   "innerHTML": {
+    "vt-points-count": "النقاط ({count})",
+    "vt-plays-sound": "يشغّل صوتًا",
+    "vt-aliases": "يستجيب أيضًا إلى {names}",
+    "vt-no-action": "لم يُحدّد إجراء",
+    "vt-uses": "مرات الاستخدام ({count})",
     "popup-add-alert": "إضافة تنبيه",
     "popup-cheers-kicks": "Cheers / KICKs",
     "popup-alert-label": "✨تنبيه",

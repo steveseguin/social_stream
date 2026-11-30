@@ -1,5 +1,10 @@
 {
   "innerHTML": {
+    "vt-points-count": "Body ({count})",
+    "vt-plays-sound": "přehraje zvuk",
+    "vt-aliases": "reaguje také na {names}",
+    "vt-no-action": "Žádná přiřazená akce",
+    "vt-uses": "Počet použití ({count})",
     "popup-add-alert": "Přidat upozornění",
     "popup-cheers-kicks": "Cheers / KICKs",
     "popup-alert-label": "✨ Upozornění",

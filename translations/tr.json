@@ -1,5 +1,10 @@
 {
   "innerHTML": {
+    "vt-points-count": "{count} puan",
+    "vt-plays-sound": "ses çalar",
+    "vt-aliases": "{names} adlarına da yanıt verir",
+    "vt-no-action": "Eylem ayarlanmadı",
+    "vt-uses": "Kullanım sayısı ({count})",
     "popup-add-alert": "Uyarı ekle",
     "popup-cheers-kicks": "Cheers / KICKs",
     "popup-alert-label": "✨ Uyarı",
