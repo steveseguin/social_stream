@@ -912,6 +912,38 @@ async function getOverlaySnapshot(page, descriptor, waitMs = 160, options) {
     const tiktokClearedState = await overlayPage.evaluate(() => window.__multiAlertsOverlay.getState());
     assert(tiktokClearedState.hasAlert === false, 'TikTok gift alert should auto-dismiss.');
 
+    // A different stacked alert may start its own sound before TikTok finalizes a gift.
+    const giftStackUrl = new URL(`http://${HOST}:${PORT}/multi-alerts.html?session=testsession&preview&showtime=8000&stack&beep`);
+    const giftStackSound = new URL('/audio/custom.wav', giftStackUrl).href;
+    giftStackUrl.searchParams.set('custombeep', giftStackSound);
+    await loadOverlay(overlayPage, giftStackUrl.href);
+    await overlayPage.evaluate(() => {
+      window.__stackGiftSpeech = [];
+      window.__audioEvents.length = 0;
+      TTS.speech = true;
+      TTS.speak = (text) => window.__stackGiftSpeech.push(String(text));
+      window.__sendStackGift = (count, repeatEnd) => window.__multiAlertsOverlay.sendPayload({
+        event: 'gift', type: 'tiktok', chatname: 'StackGiftSender',
+        chatmessage: 'Sent Rose x' + count, title: 'Rose', hasDonation: count * 5 + ' diamonds',
+        meta: {
+          count, tiktokGiftStreakId: 'stack-interleaved-gift', tiktokGiftCount: count,
+          tiktokGiftQuietMs: 500, streakable: true, repeatEnd
+        }
+      });
+      window.__sendStackGift(1, false);
+    });
+    const countGiftStackSounds = (src) => window.__audioEvents.filter(event => event.src === src).length;
+    await overlayPage.waitForFunction((src) => window.__audioEvents.some(event => event.src === src), giftStackSound);
+    await overlayPage.evaluate(() => window.__multiAlertsOverlay.sendPayload({
+      event: 'followed', type: 'twitch', chatname: 'InterleavedFollower', chatmessage: 'followed'
+    }));
+    await overlayPage.waitForFunction((src) => window.__audioEvents.filter(event => event.src === src).length >= 2, giftStackSound);
+    await overlayPage.evaluate(() => window.__sendStackGift(2, true));
+    await overlayPage.waitForFunction(() => window.__stackGiftSpeech.some(text => /\b2 Rose\b/i.test(text)), null, { timeout: 2500 });
+    assert(await overlayPage.evaluate(countGiftStackSounds, giftStackSound) === 2, 'The final gift update must not replay the gift sound.');
+    assert(await overlayPage.evaluate(() => window.__stackGiftSpeech.filter(text => /\b2 Rose\b/i.test(text)).length) === 1,
+      'The interleaved TikTok gift streak should be read once.');
+
     const customBeepUrl = new URL(popupUrl.toString());
     customBeepUrl.searchParams.delete('followsound');
     await loadOverlay(overlayPage, customBeepUrl.toString());
@@ -1040,7 +1072,7 @@ async function getOverlaySnapshot(page, descriptor, waitMs = 160, options) {
         }));
       } finally { await ctx.close(); }
     });
-    assert(decodedSounds.length === 17 && decodedSounds.every(sound => sound.duration > 0 && sound.peak > 0), 'Every effect and voice clip must decode to non-silent audio.');
+    assert(decodedSounds.length >= 25 && decodedSounds.every(sound => sound.duration > 0 && sound.peak > 0), 'The sound picker must expose at least 25 choices, and every clip must decode to non-silent audio.');
     await popupPage.evaluate(() => {
       window.__auditionEvents = [];
       const original = HTMLMediaElement.prototype.play;
@@ -1056,7 +1088,7 @@ async function getOverlaySnapshot(page, descriptor, waitMs = 160, options) {
     await setControlValue(popupPage, '#multi-alert-effect1-sound', 'http://', ['input', 'change']);
     await clickElement(popupPage, '#multi-alert-effect1-sound-listen');
     assert(await popupPage.locator('#multi-alert-effect1-sound-listen').evaluate(button => button.parentElement.textContent.includes('Enter a valid sound URL.')), 'Invalid audition URL should show a useful message.');
-    console.log('Seventeen packaged sounds decoded; built-in selection and real Listen playback passed.');
+    console.log(`${decodedSounds.length} packaged sounds decoded; built-in selection and real Listen playback passed.`);
 
     const server2PreviewUrl = `http://${HOST}:${PORT}/multi-alerts.html?session=testsession&server2&preview`;
     await loadOverlay(overlayPage, server2PreviewUrl);

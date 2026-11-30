@@ -2411,8 +2411,10 @@ function playModelSound(model, card, previousStreakCard) {
     { started: playAlertSound(model), token: state.soundSequence };
   if (!audio) return;
   if (pickTikTokGiftStreakId(model.payload)) card.giftAudio = audio;
+  // Another stacked alert can start a sound before this gift finishes.
+  const finalStreakUpdate = !!previousStreakCard && model.payload?.meta?.repeatEnd === true;
   audio.started.then(function () {
-    if (state.soundSequence === audio.token && card.isConnected && !state.muted &&
+    if ((finalStreakUpdate || state.soundSequence === audio.token) && card.isConnected && !state.muted &&
         typeof TTS !== 'undefined' && TTS.speech && model.payload) TTS.speechMeta(model.payload);
   });
 }
