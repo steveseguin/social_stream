@@ -4505,6 +4505,8 @@ function syncChatOverlayTemplateConfig(templatePath) {
   const compactLight = document.getElementById("compact-light-option");
   const compactAvatar = document.getElementById("compact-avatar-option");
   const compactNoAvatar = document.getElementById("compact-noavatar-option");
+  const compactLimit = document.getElementById("popup-30-limit-compact");
+  if (compactLimit) compactLimit.placeholder = (templatePath || "").startsWith("themes/compact-glass.html?style=liquid-") ? "2" : "";
   if (compactLight) compactLight.style.display = normalizedPath === "themes/compact-classic.html" ? "none" : "";
   if (compactAvatar) compactAvatar.style.display = normalizedPath === "themes/compact-clean.html" ? "none" : "";
   if (compactNoAvatar) compactNoAvatar.style.display = normalizedPath === "themes/compact-clean.html" ? "" : "none";
@@ -4567,11 +4569,11 @@ function applyChatOverlayTemplatePreset(presetValue, options) {
     templateParams.set("spotlightspeech", "off");
   }
   // The selected collection owns its style; do not carry the previous preset forward.
-  if (["themes/compact-clean.html", "themes/vertical-chat.html", "stream-chat.html"].indexOf(templatePath.split("?")[0]) !== -1) {
+  if (["themes/compact-clean.html", "themes/compact-glass.html", "themes/vertical-chat.html", "stream-chat.html"].indexOf(templatePath.split("?")[0]) !== -1) {
     templateParams.delete("style");
     const selectedStyle = new URL(templatePath, baseURL).searchParams.get("style");
     if (selectedStyle) templateParams.set("style", selectedStyle);
-  } else if (["outline-chat", "broadcast-strip", "pixel-impact", "moon-dial", "soda-pop", "mecha-relay"].includes(templateParams.get("style"))) {
+  } else if (["outline-chat", "broadcast-strip", "pixel-impact", "moon-dial", "soda-pop", "mecha-relay", "liquid-smoke", "liquid-sea", "liquid-opal"].includes(templateParams.get("style"))) {
     templateParams.delete("style");
   }
   const autoHide = document.getElementById("theme-auto-hide");

@@ -1129,6 +1129,9 @@ Find a button by its label, action key or menu section. An action performs an op
 | id | `manageViewerTriggers` | Manage viewer triggers | flowactions |
 | id | `globalViewerTriggers` | Manage viewer triggers | global / Commands |
 | link | `whatnot-report.html` | Open a local Whatnot CSV report | monetization / Connected platforms / Whatnot seller orders |
+| form | `whatnot-bin-start`, `whatnot-bin-manual` | Start a show's private buyer bins and find or assign a buyer's number | monetization / Connected platforms / Whatnot seller orders / Live buyer bins |
+| link | `whatnot-bin-tab` | Keep the bin list open in a Chrome tab | monetization / Connected platforms / Whatnot seller orders / Live buyer bins |
+| button | `whatnot-bin-pause`, `whatnot-bin-clear` | Pause or resume tracking, or clear a paused bin list | monetization / Connected platforms / Whatnot seller orders / Live buyer bins |
 | form | `whatnot-order-form` | Find orders by show link, Seller Hub order link or order number | monetization / Connected platforms / Whatnot seller orders |
 | link | `whatnot-open-order` | View the selected order in Seller Hub | monetization / Connected platforms / Whatnot seller orders |
 | action | `bigwipe` | Reset all settings | global |

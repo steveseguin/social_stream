@@ -660,6 +660,93 @@
     "zoom": 1.5
   },
   {
+    "id": "themes-compact-glass-html-style-liquid-smoke",
+    "path": "themes/compact-glass.html?style=liquid-smoke",
+    "name": "Liquid Glass - Smoke",
+    "category": "chat",
+    "description": "Smoky charcoal cards with a frosted name tag and a bright glass rim.",
+    "tags": "liquid glass stacked chat transparent smooth scroll one two messages",
+    "image": "images/overlay-gallery/themes-compact-glass-html-style-liquid-smoke.webp",
+    "width": 396,
+    "height": 286,
+    "fixtures": [
+      {
+        "id": "glass-1",
+        "chatname": "@Juniper",
+        "type": "youtube",
+        "textonly": true,
+        "chatmessage": "Where was that last photo taken?"
+      },
+      {
+        "id": "glass-2",
+        "chatname": "@Maple",
+        "type": "twitch",
+        "textonly": true,
+        "chatmessage": "That last shot with the city lights is my favorite."
+      }
+    ],
+    "delay": 1700,
+    "script": "document.documentElement.style.background = 'radial-gradient(ellipse at 12% 12%, #a97692, transparent 40%), linear-gradient(127deg, #523d62, #343349 38%, #966279 43%, #39445c 55%, #447582 75%, #35445b)'"
+  },
+  {
+    "id": "themes-compact-glass-html-style-liquid-sea",
+    "path": "themes/compact-glass.html?style=liquid-sea",
+    "name": "Liquid Glass - Sea Glass",
+    "category": "chat",
+    "description": "Deep teal glass with a mint name pill and a curved speech-bubble corner.",
+    "tags": "liquid glass stacked chat transparent smooth scroll one two messages",
+    "image": "images/overlay-gallery/themes-compact-glass-html-style-liquid-sea.webp",
+    "width": 396,
+    "height": 286,
+    "fixtures": [
+      {
+        "id": "glass-1",
+        "chatname": "@Juniper",
+        "type": "youtube",
+        "textonly": true,
+        "chatmessage": "Where was that last photo taken?"
+      },
+      {
+        "id": "glass-2",
+        "chatname": "@Maple",
+        "type": "twitch",
+        "textonly": true,
+        "chatmessage": "That last shot with the city lights is my favorite."
+      }
+    ],
+    "delay": 1700,
+    "script": "document.documentElement.style.background = 'radial-gradient(ellipse at 12% 12%, #a97692, transparent 40%), linear-gradient(127deg, #523d62, #343349 38%, #966279 43%, #39445c 55%, #447582 75%, #35445b)'"
+  },
+  {
+    "id": "themes-compact-glass-html-style-liquid-opal",
+    "path": "themes/compact-glass.html?style=liquid-opal",
+    "name": "Liquid Glass - Opal",
+    "category": "chat",
+    "description": "Violet glass with a pearly two-tone name tag and a lavender rim.",
+    "tags": "liquid glass stacked chat transparent smooth scroll one two messages",
+    "image": "images/overlay-gallery/themes-compact-glass-html-style-liquid-opal.webp",
+    "width": 396,
+    "height": 286,
+    "fixtures": [
+      {
+        "id": "glass-1",
+        "chatname": "@Juniper",
+        "type": "youtube",
+        "textonly": true,
+        "chatmessage": "Where was that last photo taken?"
+      },
+      {
+        "id": "glass-2",
+        "chatname": "@Maple",
+        "type": "twitch",
+        "textonly": true,
+        "chatmessage": "That last shot with the city lights is my favorite."
+      }
+    ],
+    "delay": 1700,
+    "script": "document.documentElement.style.background = 'radial-gradient(ellipse at 12% 12%, #a97692, transparent 40%), linear-gradient(127deg, #523d62, #343349 38%, #966279 43%, #39445c 55%, #447582 75%, #35445b)'"
+  },
+  {
     "id": "themes-compact-glass-html",
     "path": "themes/compact-glass.html",
     "name": "Compact Glass",

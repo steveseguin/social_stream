@@ -44,6 +44,7 @@ A source may read chat while lacking the account permissions to reply, moderate 
 Use the Dock to operate chat and Featured for a chosen message. Spotlight Chat, the chat input bar and Septapus CSS chat each have their own renderer.
 
 - **Pages** `dock.html`, `featured.html`, `stream-chat.html`, `input.html`, `septapus.html`.
+- **Glass chat presets** [Liquid Glass setup](../../overlay-template-quick-start.html#liquid-glass), `themes/compact-glass.html`, `themes/liquid-glass.css`.
 - **Root scripts** `dock-chat-groups.js`, `dock-questions.js`.
 - **Guides** [Using the Dock](../../dock-live-guide.html), [Chat customization](../../chat-customization-guide.html), [Featured customization](../../featured-customization-guide.html), [Channel names in chat](../../channel-names-guide.html), [Name colors](../../name-colors.html), [First-time chatters](../../first-time-chatters.html), [Moderation and filtering](../../moderation-filtering-guide.html), [Chat relay](../../chat-relay-guide.html), [Transparent desktop Dock](../../transparent-dock-non-obs.html), [On-screen chat](../../on-screen-chat-overlay.html).
 - **Popup section keys** `dock`, `overlay`.
@@ -134,7 +135,7 @@ Use the creator store to connect products, product controls to feature them, and
 - **Pages** `monetization.html`, `shop.html`, `shop_the_stream.html`, `commerce-board.html`, `affiliate.html`.
 - **Guides** [Monetization](../../monetization.html), [Creator store setup](../../creator-store-setup.html), [Shopify setup](../../shopify-setup.html), [NinjaBacker](../../ninjabacker.html), [Product controls and viewer links](../../product-controls.html), [Commerce boards](../../commerce-boards.html), [Commerce customization](../../commerce-customization-guide.html), [Breaks](../../breaks.html).
 - **Popup section keys** `monetization`.
-- **Whatnot seller orders** [Search a CSV report or look up an order](../../monetization.html#whatnot-orders) in Connected platforms. `whatnot-report.html` and `shared/monetization/whatnot-report.js` open local reports. `shared/monetization/whatnot-orders.js` handles API lookups.
+- **Whatnot seller orders** [Search a CSV report or look up an order](../../monetization.html#whatnot-orders) in Connected platforms. `whatnot-report.html` and `shared/monetization/whatnot-report.js` open local reports. `shared/monetization/whatnot-orders.js` handles API lookups and the private buyer bin controls. `shared/monetization/background.js` stores the bin list for the selected show.
 
 ### Local services, desktop AI control and diagnostics
 

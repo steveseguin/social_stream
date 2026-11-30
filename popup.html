@@ -5655,6 +5655,9 @@ details.wrapper[open] > .collapsible-text {
 						<optgroup label="Compact">
 							<option value="themes/compact-clean.html">🧼 Compact Clean - Tidy compact cards</option>
 							<option value="themes/compact-glass.html">🪟 Compact Glass - Frosted compact rows</option>
+							<option value="themes/compact-glass.html?style=liquid-smoke">🪟 Liquid Glass - Smoke</option>
+							<option value="themes/compact-glass.html?style=liquid-sea">🌊 Liquid Glass - Sea Glass</option>
+							<option value="themes/compact-glass.html?style=liquid-opal">🫧 Liquid Glass - Opal</option>
 							<option value="themes/compact-classic.html">💬 Compact Classic - Dense Twitch/IRC-style chat</option>
 							<option value="themes/compact-classic.html?ultra">⚡ Compact Ultra - Super dense minimum-height chat</option>
 							<option value="themes/compact-clean.html?style=slate">🌑 Compact Slate</option>
@@ -17229,7 +17232,17 @@ details.wrapper[open] > .collapsible-text {
 <section class="money-platform" id="whatnot-orders-section" hidden>
 <details id="money-whatnot-orders"><summary><span class="popup-control-icon" aria-hidden="true">📦</span><span data-translate="whatnot-seller-orders">Whatnot seller orders</span></summary>
 <div class="money-actions"><a href="whatnot-report.html" target="_blank" rel="noopener noreferrer" data-translate="whatnot-open-csv">Open a CSV report</a></div>
+<details id="whatnot-bins" class="popup-subsection"><summary data-translate="whatnot-live-buyer-bins">Live buyer bins</summary>
+<form id="whatnot-bin-start"><label>Whatnot show link or ID<input id="whatnot-bin-show" type="text" required autocomplete="off" spellcheck="false"></label><button type="submit">Start bins</button></form>
+<div id="whatnot-bin-session" hidden>
+<p><span id="whatnot-bin-state"></span> &middot; <a id="whatnot-bin-link" target="_blank" rel="noopener noreferrer">View show</a> <a id="whatnot-bin-tab" href="popup.html#whatnot-bins" target="_blank" rel="noopener" style="margin-inline-start:.75em" hidden>Keep open in a tab</a></p>
+<p role="status" style="overflow-wrap:anywhere"><small id="whatnot-bin-when"></small><strong id="whatnot-bin-current" style="display:block;font-size:1.6em;line-height:1.25"></strong><span id="whatnot-bin-item"></span></p>
+<form id="whatnot-bin-manual"><label>Buyer username<input id="whatnot-bin-buyer" type="text" maxlength="100" required autocomplete="off" spellcheck="false"></label><button type="submit">Find or assign bin</button></form>
+<details id="whatnot-bin-list" style="margin-top:.6em"><summary>Buyer list <span id="whatnot-bin-count"></span></summary><ol id="whatnot-bin-names" style="list-style:decimal;padding-inline-start:3.5em;max-height:14em;overflow:auto;overflow-wrap:anywhere"></ol></details>
+<div class="money-actions"><button id="whatnot-bin-pause" type="button">Pause tracking</button><button id="whatnot-bin-clear" type="button" hidden>Clear bin list</button></div>
+</div><p id="whatnot-bin-status" role="status"></p></details>
 <form id="whatnot-order-form" autocomplete="off">
+<p><strong>Order lookup</strong></p>
 <label><span data-translate="whatnot-read-token">Seller token (read:orders)</span><input id="whatnot-token" type="password" autocomplete="off" spellcheck="false"></label>
 <label><span data-translate="whatnot-order-reference">Show link, order link or order number</span><input id="whatnot-query" type="text" autocomplete="off" spellcheck="false"></label>
 <div class="money-actions"><button type="submit" data-translate="whatnot-find-orders">Find orders</button><a href="https://www.whatnot.com/dashboard/developer" target="_blank" rel="noopener noreferrer" data-translate="whatnot-get-token">Get a seller token</a></div>

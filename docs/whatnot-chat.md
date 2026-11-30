@@ -43,3 +43,7 @@ For direct setup, `sources/websocket/whatnot.html` accepts `?channel=SHOW_UUID`,
 To check an order after a disconnect, open [Whatnot seller orders](monetization.html#whatnot-orders)
 in the extension or desktop app. Search your exported CSV by buyer or item, or use a
 seller token to look up a show, order number or Seller Hub order link.
+
+To sort items as you sell, start [Live buyer bins](monetization.html#whatnot-buyer-bins)
+with the same show link. A returning buyer gets the same bin. If a sale is missing,
+enter the buyer's Whatnot username to find or assign their bin.

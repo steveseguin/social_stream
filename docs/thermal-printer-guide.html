@@ -140,7 +140,7 @@
 				<details class="guide-extra">
 					<summary>For flow builders: print results and buyer numbers</summary>
 					<p>The action adds <code>meta.thermalPrintResult.success</code>, plus an error or code when something fails, for later steps. Success means the job was sent to Windows, not that paper came out. Check the Windows print queue before retrying, or you may get duplicate labels.</p>
-					<p>A Counter numbers purchases, not unique buyers. Giving the same number to every purchase by one buyer needs a separate buyer-to-number list, reset at the start of each stream. User Memory's reason field is plain text, not a buyer-number counter.</p>
+					<p>A Counter gives each purchase a new number. To sort Whatnot items into the same physical bin for a returning buyer, open the private <a href="monetization.html#whatnot-buyer-bins">Live buyer bins</a> list during your show. The example labels identify the buyer by username.</p>
 				</details>
 			</div>
 
@@ -154,7 +154,7 @@
 					<li>Turn the flow on and save. It imports turned off.</li>
 					<li>Keep your Whatnot source open with stream-event capture on.</li>
 				</ol>
-				<div class="warning-note"><strong>A sale label doesn't mean it's paid.</strong> Each notice prints as it arrives. The flow doesn't wait for payment, fix an earlier label, or give out buyer numbers. Missing fields print blank. A failure notice with no buyer, item, or order details can't tell you which label it belongs to.</div>
+				<div class="warning-note"><strong>A sale label doesn't mean it's paid.</strong> Each notice prints as it arrives. The flow doesn't wait for payment or fix an earlier label. Missing fields print blank. If a failure notice has no buyer, item, or order details, check Seller Hub.</div>
 				<details class="guide-extra">
 					<summary>How the example flow works</summary>
 					<p>It uses <strong>Event Type (Advanced) &rarr; Custom Event</strong> for <code>product_sold</code> and <code>payment_failed</code>, filtered to Whatnot. Bids and auction-ending notices don't print. See the <a href="event-reference.html#whatnot">Whatnot event fields</a>.</p>

@@ -1,0 +1,88 @@
+.liquid-cards {
+    --pane: rgba(19, 17, 25, .72);
+    --glint: rgba(252, 237, 255, .10);
+    --rim: rgba(255, 249, 255, .30);
+    --tag: rgba(255, 255, 255, .16);
+    --ink: #fffafd;
+    --radius: 16px;
+    font-size: 21px;
+}
+.liquid-sea {
+    --pane: rgba(6, 36, 43, .82);
+    --glint: rgba(101, 253, 224, .19);
+    --rim: rgba(171, 255, 235, .52);
+    --tag: rgba(143, 255, 226, .19);
+    --ink: #edfffa;
+    --radius: 24px 24px 24px 7px;
+}
+.liquid-opal {
+    --pane: rgba(46, 36, 69, .82);
+    --glint: rgba(239, 182, 255, .21);
+    --rim: rgba(246, 220, 255, .56);
+    --tag: linear-gradient(110deg, rgba(247, 201, 255, .28), rgba(163, 220, 255, .15));
+    --ink: #fff8ff;
+    --radius: 20px;
+}
+.liquid-cards.light {
+    --pane: rgba(248, 249, 252, .86);
+    --tag: rgba(46, 49, 72, .12);
+    --ink: #201e29;
+}
+.liquid-cards #chat-container {
+    max-width: 396px;
+    padding: 0;
+    --fade-direction: to bottom;
+    -webkit-mask-image: linear-gradient(var(--fade-direction), transparent, black min(30%, var(--edge-fade)));
+    mask-image: linear-gradient(var(--fade-direction), transparent, black min(30%, var(--edge-fade)));
+}
+.liquid-cards #message-list-wrapper {
+    position: absolute;
+    bottom: 0;
+    width: 100%;
+    padding: 0 16px 14px;
+    transition: none;
+}
+.liquid-cards #spacer { display: none; }
+.liquid-cards #chat-container.reverse-mode { --fade-direction: to top; }
+.liquid-cards .reverse-mode #message-list-wrapper { top: 0; bottom: auto; padding: 14px 16px 0; }
+.liquid-cards .message {
+    position: relative;
+    margin: 0 0 10px;
+    padding: .58em .76em .68em;
+    max-height: none;
+    border: 1px solid rgba(255, 255, 255, .12);
+    border-top-color: var(--rim);
+    border-radius: var(--radius);
+    background: linear-gradient(125deg, var(--glint), transparent 44%, rgba(255,255,255,.035)), var(--pane);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.08), inset 0 -1px 1px rgba(255,255,255,.06), 0 3px 8px rgba(0,0,0,.15);
+    backdrop-filter: blur(12px) saturate(125%);
+    -webkit-backdrop-filter: blur(12px) saturate(125%);
+    filter: none;
+    color: var(--ink);
+    line-height: 1.38;
+    transform: translateY(18px);
+    transition: transform .36s cubic-bezier(.22,.75,.22,1), opacity .32s ease-out;
+}
+.liquid-cards .reverse-mode .message { transform: translateY(-18px); }
+.liquid-cards .message.visible { transform: none; }
+.liquid-cards .name-pill {
+    max-width: 78%;
+    padding: .14em .48em;
+    margin-right: .6em;
+    border-radius: 6px;
+    background: var(--tag);
+}
+.liquid-sea .name-pill { border-radius: 99px; }
+.liquid-opal .name-pill { box-shadow: inset 0 0 0 1px var(--rim); }
+.liquid-cards .name { max-width: none; font-size: .89em; font-weight: 700; }
+.liquid-cards .source-icon { width: .96em; height: .96em; vertical-align: middle; }
+.liquid-cards .text { display: block; margin-top: .36em; font-size: 1em; }
+.liquid-cards .text:first-child { margin-top: 0; }
+.liquid-cards .donation { display: inline-block; margin: .25em 0 0; }
+.liquid-cards.light .donation { color: #155b3c; }
+.liquid-cards.light .membership { color: #6b4608; }
+.liquid-cards.ultra { font-size: 16px; }
+.liquid-cards.ultra .message { margin-bottom: 5px; padding: .32em .55em; }
+@media (prefers-reduced-motion: reduce) {
+    .liquid-cards .message { transition: none; }
+}

@@ -512,6 +512,11 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   if (!message || typeof message !== "object") {
     return false;
   }
+  const request = message.type === "toBackground" ? message.data : message;
+  if (request?.cmd === "monetization" && request.action === "whatnotBuyerBins" &&
+      (sender.id !== chrome.runtime.id || sender.url?.split(/[?#]/)[0] !== chrome.runtime.getURL("popup.html"))) {
+    return false;
+  }
 	
   if (message.type === 'injectCustomSource') {
     injectCustomSource(message.source, message.tabId);
