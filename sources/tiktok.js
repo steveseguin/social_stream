@@ -41,6 +41,7 @@
 	const messageLog = {
 		_entries: new Map(),
 		_renderedRows: new WeakMap(),
+		_recentChatOrder: new Map(),
 		_rowSequence: 0,
 		_order: [],
 		_mode: 'count',
@@ -79,29 +80,51 @@
 				}
 			}
 		},
-		isDuplicate(name, message, contextKey = "", row = null) {
-			if (!name && !message) return true;
-			const currentTime = Date.now();
-			const messageKey = contextKey || (row ? JSON.stringify([location.pathname, name, message]) : `${name}:${message}`);
-			const rendered = row && this._renderedRows.get(row);
-			if (rendered && rendered.key === messageKey) return true;
-			const existing = this._entries.get(messageKey);
-			if (existing) {
-				if (!this._timeWindow || (currentTime - existing.time) <= this._timeWindow) {
-					// A new row after an already delivered occurrence is a separate message,
-					// even when TikTok has pruned the earlier row or recycled its list index.
-					if (contextKey || !row || !existing.rowOrder) return true;
+		isDuplicateChat(row, content, nativeId) {
+			const rendered = this._renderedRows.get(row);
+			const sameContent = rendered && rendered.content === content;
+			if (nativeId) {
+				// Keep the existing native ID history even if this row first arrived without its ID.
+				if (this.isDuplicate("chat", "", "chat:" + nativeId)) return true;
+				if (sameContent && (!rendered.nativeId || rendered.nativeId === nativeId)) {
+					rendered.nativeId = nativeId;
+					return true;
+				}
+			} else {
+				if (sameContent) return true;
+				const lastOrder = this._recentChatOrder.get(content);
+				if (lastOrder !== undefined) {
+					// A known row at or after the earlier occurrence establishes forward
+					// progress even if TikTok has pruned that occurrence or recycled its slot.
 					let sibling = row.previousElementSibling;
 					while (sibling && !this._renderedRows.has(sibling)) {
-						// An unrecognized chat row may be part of a rebuilt history batch.
 						if (sibling.matches("[data-e2e='chat-message']") || sibling.querySelector("[data-e2e='chat-message']")) return true;
 						sibling = sibling.previousElementSibling;
 					}
 					const preceding = sibling && this._renderedRows.get(sibling);
-					if (!preceding || preceding.order < existing.rowOrder) return true;
-					existing.rowOrder = ++this._rowSequence;
-					this._renderedRows.set(row, { key: messageKey, order: existing.rowOrder });
-					return false;
+					if (!preceding || preceding.order < lastOrder) return true;
+				}
+			}
+			this.rememberChatRow(row, content, nativeId);
+			return false;
+		},
+		rememberChatRow(row, content, nativeId) {
+			const order = ++this._rowSequence;
+			this._renderedRows.set(row, { content, nativeId, order });
+			this._recentChatOrder.delete(content);
+			this._recentChatOrder.set(content, order);
+			if (this._recentChatOrder.size > this._maxMessages) {
+				this._recentChatOrder.delete(this._recentChatOrder.keys().next().value);
+			}
+		},
+		isDuplicate(name, message, contextKey = "") {
+			if (!name && !message) return true;
+			const currentTime = Date.now();
+			const messageKey = contextKey || `${name}:${message}`;
+			const existing = this._entries.get(messageKey);
+			if (existing) {
+				if (!this._timeWindow || (currentTime - existing.time) <= this._timeWindow) {
+					return true;
 				}
 				// The message is older than the window; drop the stale entry before continuing.
 				this._entries.delete(messageKey);
@@ -110,9 +133,7 @@
 					this._order.splice(index, 1);
 				}
 			}
-			const rowOrder = row ? ++this._rowSequence : 0;
-			if (row) this._renderedRows.set(row, { key: messageKey, order: rowOrder });
-			this._entries.set(messageKey, { time: currentTime, rowOrder });
+			this._entries.set(messageKey, { time: currentTime });
 			this._order.push(messageKey);
 			if (this._timeWindow && this._mode === 'time') {
 				this.cleanup();
@@ -132,6 +153,7 @@
 			}
 			this._entries.clear();
 			this._renderedRows = new WeakMap();
+			this._recentChatOrder.clear();
 			this._rowSequence = 0;
 			this._order = [];
 		},
@@ -2773,13 +2795,13 @@
 		return null;
 	}
 
-	function processMessage(ele) {
+	function processMessage(ele, initialHistory = false) {
 		// TikTok reuses DOM elements, so dataset.skip must never decide whether a chat message is new.
 		if (!ele || !ele.isConnected) return;
 		if (ele.querySelector("[class*='DivTopGiverContainer']")) {
 			return;
 		}
-		if (checkNextSiblingsForAttribute(ele, "data-tiktok-initial")) {
+		if (!initialHistory && checkNextSiblingsForAttribute(ele, "data-tiktok-initial")) {
 			return;
 		}
 		const eventHints = deriveEventHints(ele);
@@ -2799,7 +2821,7 @@
 				chatimg.dataset.skip = true;
 			}
 		} catch (e) {}
-		updateLastInputTime();
+		if (!initialHistory) updateLastInputTime();
 		var membership = "";
 		var chatbadges = "";
 		var rank = 0;
@@ -3130,6 +3152,13 @@
 		if (nativeMessageId.indexOf("self_comment_") === 0) return;
 		if (nativeMessageId && deletedTikTokMessageIds.has(nativeMessageId)) return;
 		if (nativeMessageId && (!chatname || !chatmessage.trim())) return;
+		const chatRow = !ital && !isGiftMessage && (ele.closest("[data-e2e='chat-message']") || ele.querySelector("[data-e2e='chat-message']"));
+		const listRow = chatRow && (chatRow.closest("[data-index]") || chatRow);
+		const content = listRow && JSON.stringify([location.pathname, chatname, chatmessage]);
+		if (initialHistory) {
+			if (listRow) messageLog.rememberChatRow(listRow, content, nativeMessageId);
+			return;
+		}
 		var data = {};
 		data.chatname = chatname;
 		data.chatbadges = chatbadges;
@@ -3169,10 +3198,10 @@
 			return;
 		}
 		if (!isGiftMessage) {
-			const chatRow = !ital &&
-				(ele.closest("[data-e2e='chat-message']") || ele.querySelector("[data-e2e='chat-message']"));
-			const listRow = chatRow && (chatRow.closest("[data-index]") || chatRow);
-			if (messageLog.isDuplicate(chatname, chatmessage, nativeMessageId ? "chat:" + nativeMessageId : "", listRow)) return;
+			const duplicate = listRow
+				? messageLog.isDuplicateChat(listRow, content, nativeMessageId)
+				: messageLog.isDuplicate(chatname, chatmessage, nativeMessageId ? "chat:" + nativeMessageId : "");
+			if (duplicate) return;
 		}
 		addTikTokEventMeta(data, memberLevel);
 		addTikTokTopViewerMeta(data);
@@ -4095,6 +4124,7 @@
 					ele.dataset.tiktokInitial = "true";
 					// Remember excluded history so rebuilt rows are not emitted later.
 					if (messageId) messageLog.isDuplicate('history', '', 'chat:' + messageId);
+					if (target.contains(ele)) processMessage(ele, true);
 				} else {
 					delete ele.dataset.tiktokInitial;
 					// A replaced list can already contain new chat. Native IDs let the
