@@ -899,6 +899,13 @@
 			"all_frames": true
 		},
 		{
+			"js": ["./sources/inject/streamelements-ws.js"],
+			"matches": ["https://streamelements.com/overlay/*"],
+			"run_at": "document_start",
+			"world": "MAIN",
+			"all_frames": true
+		},
+		{
 			"js": ["./sources/streamelements.js"],
 			"matches": ["https://streamelements.com/overlay/*"],
 			"run_at": "document_start",

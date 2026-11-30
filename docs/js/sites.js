@@ -1809,6 +1809,7 @@ document.addEventListener('DOMContentLoaded', function() {
 				<ul>
 					<li>Open your https://streamelements.com/overlay/* page</li>
 					<li>Keep the overlay page open while streaming</li>
+					<li>To capture StreamElements bot replies from the overlay's Twitch chat widget, add <code>?ssnbotchat</code> to the StreamElements URL (or <code>&amp;ssnbotchat</code> if it already contains <code>?</code>). Leave this off if another source already captures those replies.</li>
 				</ul>
 			`
 		},

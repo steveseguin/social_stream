@@ -152,7 +152,7 @@
     }
   },
   "streamelements": {
-    "websocketMonitoring": "streamelements.com"
+    "websocketMonitoring": true
   },
   "piczel": {
     "origin": "https://piczel.tv",

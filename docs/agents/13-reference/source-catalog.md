@@ -122,7 +122,7 @@ Find the name shown in [Supported sites](../../supported-sites.html). The setup 
 | Steam Broadcasts | standard | [steam.js](../../../sources/steam.js) |  |
 | Stream.place | standard | [streamplace.js](../../../sources/streamplace.js) |  |
 | Stream.space (experimental) | popout | [streamspace.js](../../../sources/streamspace.js) |  |
-| StreamElements | standard | [streamelements.js](../../../sources/streamelements.js) |  |
+| StreamElements | standard | [streamelements.js](../../../sources/streamelements.js) | [Overlay alerts and optional bot chat](../../event-reference.html#streamelements) |
 | Streamlabs | websocket | [websocket/streamlabs.html](../../../sources/websocket/streamlabs.html) |  |
 | Stripchat | standard | [stripchat.js](../../../sources/stripchat.js) |  |
 | Substack | standard | [substack.js](../../../sources/substack.js) |  |

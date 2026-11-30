@@ -88,6 +88,7 @@
                                     <li><a href="#twitch-ws">Twitch EventSub</a></li>
                                     <li><a href="#obs-flow-actions">OBS</a></li>
                                     <li><a href="#captions">Captions</a></li>
+                                    <li><a href="#streamelements">StreamElements</a></li>
                                     <li><a href="#streamlabs-alertbox">Streamlabs</a></li>
                                     <li><a href="#tiktok">TikTok</a></li>
                                     <li><a href="#whatnot">Whatnot</a></li>
@@ -1093,6 +1094,12 @@
                         </tbody>
                     </table>
                 </div>
+                </article>
+
+                <article class="platform-card" id="streamelements">
+                    <h3>StreamElements overlay</h3>
+                    <p>Alerts use the originating provider as <code>type</code>. Follows set <code>event</code> to <code>follow</code>. When available, <code>meta.activityId</code> identifies the alert and <code>meta.messageId</code> identifies a chat message.</p>
+                    <p>To capture StreamElements bot replies through the overlay's Twitch chat widget, add <code>ssnbotchat</code> to the StreamElements source URL. These replies carry <code>type: "twitch"</code> and <code>bot: true</code>.</p>
                 </article>
 
                 <article class="platform-card" id="streamlabs-alertbox">

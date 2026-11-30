@@ -1,424 +1,203 @@
-(function() {
+(function () {
 	"use strict";
+	if (window.__ssnStreamElementsSource) return;
+	window.__ssnStreamElementsSource = true;
 
-	function log(message, data = null) {
-		if (data) {
-			console.log(`[StreamElements Interceptor] ${message}`, data);
-		} else {
-			console.log(`[StreamElements Interceptor] ${message}`);
-		}
+	var recentIds = new Set();
+	var chatRows = new Map();
+	var includeBotChat = new URLSearchParams(location.search).has("ssnbotchat");
+
+	function seen(key) {
+		if (!key) return false;
+		if (recentIds.has(key)) return true;
+		recentIds.add(key);
+		if (recentIds.size > 4000) recentIds.delete(recentIds.values().next().value);
+		return false;
 	}
 
-	// Check if we're in an iframe
-	const isIframe = window !== window.top;
-	
-	// Debug: Check if Socket.IO is loaded
-	let checkCount = 0;
-	const checkInterval = setInterval(() => {
-		checkCount++;
-		
-		// Check for Socket.IO
-		if (typeof io !== 'undefined') {
-			clearInterval(checkInterval);
-			
-			// Try to intercept Socket.IO connections
-			if (io.Manager && io.Manager.prototype.open) {
-				const originalOpen = io.Manager.prototype.open;
-				io.Manager.prototype.open = function(...args) {
-					return originalOpen.apply(this, args);
-				};
-			}
-			
-			// Also intercept io() calls
-			const originalIo = window.io;
-			window.io = function(...args) {
-				const socket = originalIo.apply(this, args);
-				return socket;
-			};
-			// Copy properties
-			for (let key in originalIo) {
-				window.io[key] = originalIo[key];
-			}
-		}
-		
-		
-		
-		if (checkCount >= 60) { // Stop after 30 seconds
-			clearInterval(checkInterval);
-		}
-	}, 500);
-	
-	// Also check for Socket.IO loading via script tags
-	const scriptObserver = new MutationObserver((mutations) => {
-		for (const mutation of mutations) {
-			for (const node of mutation.addedNodes) {
-			}
-		}
-	});
-	scriptObserver.observe(document.documentElement, { childList: true, subtree: true });
+	function send(message) {
+		chrome.runtime.sendMessage(chrome.runtime.id, {message: message}, function () {
+			void chrome.runtime.lastError;
+		});
+	}
 
-	// Check if we're running in Electron by looking for ninjafy object
-	// The user agent might be spoofed, so check for Electron-specific APIs
-	const isElectron = window.ninjafy !== undefined || (typeof process !== 'undefined' && process.versions && process.versions.electron);
-	
-	
-	// Function to set up Electron WebSocket handling
-	function setupElectronWebSocketHandler() {
-		if (!window.ninjafy || !window.ninjafy.onWebSocketMessage) {
-			return false;
+	function chat(provider, channel, name, text, userId, id, bot) {
+		if (!provider || !name || typeof text !== "string" || !text || seen(id && "chat/" + provider + "/" + id)) return;
+		var message = {type: provider, chatname: name, chatmessage: text, textonly: true};
+		if (userId) message.userid = String(userId);
+		if (id) {
+			message.meta = {messageId: id};
+			chatRows.set(provider + "/" + id, {provider: provider, channel: channel, userId: userId, id: id});
+			if (chatRows.size > 4000) chatRows.delete(chatRows.keys().next().value);
 		}
-		
-		window.ninjafy.onWebSocketMessage((event) => {
-			// Process based on event type
-			if (event.type === 'message') {
-				// Parse Socket.IO message format
-				try {
-					const match = event.data.match(/^(\d+)(.*)$/);
-					if (match) {
-						const msgType = parseInt(match[1], 10);
-						const payload = match[2];
-						
-						if (msgType === 42 && payload) { // Socket.IO message event
-							try {
-								const parsed = JSON.parse(payload);
-								const eventName = parsed[0];
-								const eventData = parsed[1];
-								
-								
-								const messageData = {
-									type: "streamelements",
-									data: eventData,
-									timestamp: Date.now()
-								};
-								
-								// Parse specific event types
-								if (eventName === 'event' && eventData) {
-									messageData.chatname = eventData.data?.username || eventData.data?.displayName || "";
-									messageData.chatimg = eventData.data?.avatar || "";
-									messageData.backgroundColor = "";
-									messageData.textColor = "";
-									messageData.type = eventData?.provider || "streamelements";
-									messageData.nameColor = "";
-									messageData.chatbadges = [];
-									// Capture contract: textonly=true means a literal chatmessage string, not HTML.
-									// Do not add formatting tags or HTML-encode it; viewer-typed <i> / &amp; stays literal.
-									// HTML mode may include markup for the normal relay checks. The flag applies only to chatmessage.
-									// HTML-mode chatmessage may contain formatting/emotes; keep its normal HTML sanitization boundary.
-									messageData.textonly = false;
-									
-									if (eventData.type === 'tip' || eventData.type === 'donation') {
-										messageData.event = "donation";
-										messageData.hasDonation = `${eventData.data?.amount || 0} ${eventData.data?.currency || "USD"}`;
-										if (!eventData.data?.currency || String(eventData.data.currency).toUpperCase() === "USD") messageData.donoValue = Number(eventData.data?.amount) || 0;
-										messageData.chatmessage = eventData.data?.message || "";
-										messageData.title = "TIP";
-										messageData.currency = eventData.data?.currency || "USD";
-									} else if (eventData.type === 'follow') {
-										messageData.event = "follow";
-										messageData.chatmessage = "New follower!";
-									}
-									// Add more event types as needed
-									
-									// Send to extension
-									chrome.runtime.sendMessage(chrome.runtime.id, {
-										"message": messageData
-									}, function(response) {
-										if (chrome.runtime.lastError) {
-											log('Error sending to extension:', chrome.runtime.lastError);
-										}
-									});
-								}
-							} catch (e) {
-								log('Error parsing Socket.IO payload:', e);
-							}
-						}
-					}
-				} catch (e) {
-					log('Error processing message:', e);
-				}
-			} else if (event.type === 'open') {
-				chrome.runtime.sendMessage(chrome.runtime.id, {
-					"message": {
-						type: "streamelements",
-						source: "socketio",
-						event: "connection_opened",
-						url: event.url,
-						timestamp: Date.now()
-					}
-				});
-			} else if (event.type === 'close') {
-				chrome.runtime.sendMessage(chrome.runtime.id, {
-					"message": {
-						type: "streamelements",
-						source: "socketio",
-						event: "connection_closed",
-						url: event.url,
-						timestamp: Date.now()
-					}
-				});
+		if (bot) message.bot = true;
+		send(message);
+	}
+
+	function deleteChat(provider, id) {
+		var key = provider + "/" + id;
+		seen("chat/" + key); // A delete can arrive before the message.
+		if (!chatRows.delete(key)) return;
+		chrome.runtime.sendMessage(chrome.runtime.id, {delete: {type: provider, id: id, meta: {messageId: id}}});
+	}
+
+	function clearChat(provider, channel, userId) {
+		if (!channel) return;
+		chatRows.forEach(function (row) {
+			if (row.provider === provider && row.channel === channel && (!userId || row.userId === userId)) {
+				deleteChat(provider, row.id);
 			}
 		});
-		
-		// Notify that we're ready
-		chrome.runtime.sendMessage(chrome.runtime.id, {
-			"message": {
-				type: "streamelements",
-				source: "socketio",
-				event: "interceptor_initialized",
-				debuggerMode: true,
-				timestamp: Date.now()
-			}
-		});
-		
-		return true;
 	}
-	
-	if (isElectron) {
-		// Try to set up Electron handler
-		if (setupElectronWebSocketHandler()) {
-			// Successfully set up
-		} else {
-			// Wait for ninjafy to be available
-			let retries = 0;
-			const checkInterval = setInterval(() => {
-				retries++;
-				if (setupElectronWebSocketHandler()) {
-					clearInterval(checkInterval);
-				} else if (retries > 20) { // 2 seconds
-					clearInterval(checkInterval);
-					// Fall back to regular injection
-					injectWebSocketInterceptor();
-				}
-			}, 100);
-		}
-	} else {
-		// Chrome extension mode
-		injectWebSocketInterceptor();
-	}
-	
-	function injectWebSocketInterceptor() {
-		// Original Chrome extension behavior - inject WebSocket interceptor
-		log('Running as Chrome extension, injecting WebSocket interceptor');
-		
-		// Inject WebSocket interceptor script via web accessible resource
-		const script = document.createElement('script');
-		script.src = chrome.runtime.getURL('sources/inject/streamelements-ws.js');
-		script.async = false; // Execute synchronously to ensure it runs before page scripts
-		
-		// Try multiple injection points for maximum coverage
-		const injectScript = () => {
-			const targets = [document.documentElement, document.head, document.body];
-			for (const target of targets) {
-				if (target && !target.querySelector('script[data-se-interceptor]')) {
-					script.setAttribute('data-se-interceptor', 'true');
-					target.insertBefore(script, target.firstChild);
-					script.onload = function() {
-						script.remove();
-						log('WebSocket interceptor script injected into ' + target.tagName);
-					};
-					script.onerror = function() {
-						log('Failed to inject WebSocket interceptor script');
-					};
-					return true;
-				}
-			}
-			return false;
+
+	function activity(record, frameId, legacy) {
+		if (!record || typeof record.type !== "string") return;
+		var detail = record.data || {};
+		var provider = record.provider || "streamelements";
+		var id = record.activityId || record._id || frameId;
+		var message = {
+			type: provider, chatname: detail.username || detail.displayName || "",
+			chatimg: detail.avatar || "", nameColor: "", backgroundColor: "", textColor: "",
+			chatbadges: [], textonly: !legacy, timestamp: Date.now()
 		};
-		
-		// Try to inject immediately
-		if (!injectScript()) {
-			// If no suitable element exists yet, wait for one
-			const observer = new MutationObserver(function(mutations, obs) {
-				if (injectScript()) {
-					obs.disconnect();
+		if (legacy) message.data = record;
+		if (id) message.meta = {activityId: id};
+		switch (record.type) {
+			case "follow":
+			case "follower":
+				message.event = "follow";
+				message.chatmessage = "New follower!";
+				break;
+			case "tip":
+			case "donation":
+				message.event = "donation";
+				message.title = "TIP";
+				message.currency = detail.currency || "USD";
+				message.hasDonation = (detail.amount || 0) + " " + message.currency;
+				if (String(message.currency).toUpperCase() === "USD") message.donoValue = Number(detail.amount) || 0;
+				message.chatmessage = detail.message || "";
+				break;
+			case "subscriber":
+			case "subscription":
+				message.event = "new-subscriber";
+				message.membership = "SUBSCRIBER";
+				message.subtitle = (detail.amount || detail.months || 1) + " months";
+				message.chatmessage = detail.message || "Subscribed for " + (detail.amount || 1) + " months!";
+				if (detail.gifted || detail.sender) {
+					message.event = "giftredemption";
+					message.chatmessage = "Gift subscription from " + (detail.sender || "someone") + "!";
 				}
-			});
-			observer.observe(document, { childList: true, subtree: true });
+				break;
+			case "raid":
+			case "host":
+				message.event = record.type;
+				message.viewers = detail.viewers || detail.amount || 0;
+				message.chatmessage = (record.type === "raid" ? "Raiding" : "Hosting") + " with " + message.viewers + " viewers!";
+				break;
+			case "cheer":
+			case "bits":
+				message.event = "donation";
+				message.title = "CHEERS";
+				message.hasDonation = (detail.amount || 0) + " bits";
+				message.donoValue = (detail.amount || 0) / 100;
+				message.chatmessage = detail.message || "";
+				break;
+			case "chat":
+			case "message":
+				message.event = false;
+				message.chatmessage = detail.message || detail.text || "";
+				message.userid = detail.userId || detail.providerId || "";
+				break;
+			case "redemption":
+			case "channelPointsRedemption":
+				message.event = "reward";
+				message.chatmessage = "Redeemed " + (detail.redemptionName || "reward");
+				message.hasDonation = (detail.amount || 0) + " points";
+				break;
+			case "communityGiftPurchase":
+				message.event = "giftpurchase";
+				message.chatmessage = "Gifted " + (detail.amount || 0) + " subscriptions!";
+				break;
+			default:
+				message.event = true;
+				message.chatmessage = record.type + " event";
+		}
+		if (!seen(id && "activity/" + provider + "/" + id)) send(message);
+	}
+
+	function astro(frame) {
+		if (!frame || frame.type !== "message" || !frame.data) return;
+		var data = frame.data;
+		if (frame.topic === "channel.activities") {
+			activity(data, frame.id, false);
+		} else if (frame.topic === "channel.chat") {
+			var channel = data.channel && (data.channel.login || data.channel.id);
+			if (data.event === "message" && data.author) {
+				chat(data.provider, channel, data.author.name || data.author.login, data.text, data.author.id,
+					data.id || frame.id, data.provider === "twitch" && data.author.login === "streamelements");
+			} else if (data.event === "message_deleted" && data.message_id) {
+				deleteChat(data.provider, data.message_id);
+			} else if (data.event === "user_cleared" && data.user && data.user.id) {
+				clearChat(data.provider, channel, data.user.id);
+			} else if (data.event === "chat_cleared") {
+				clearChat(data.provider, channel);
+			}
+		} else if (frame.topic === "channel.chat.message" && data.chatter_user_login && data.message) {
+			chat("twitch", data.broadcaster_user_login, data.chatter_user_name || data.chatter_user_login, data.message.text,
+				data.chatter_user_id, data.message_id || frame.id, data.chatter_user_login === "streamelements");
 		}
 	}
 
-	// Only listen for injected script messages in Chrome extension mode
-	if (!isElectron) {
-		// Listen for messages from injected script
-		window.addEventListener('message', function(event) {
-			if (event.source !== window) return;
-			if (!event.data || event.data.source !== 'streamelements-ws-interceptor') return;
-
-			const { type, data, url } = event.data;
-
-			if (type === 'message') {
-				log('Incoming WebSocket message:', data);
-				
-				try {
-					// Parse Socket.IO message format
-					const match = data.match(/^(\d+)(.*)$/);
-					if (match) {
-						const msgType = parseInt(match[1], 10);
-						const payload = match[2];
-						
-						if (msgType === 42 && payload) { // Socket.IO message event
-							try {
-								const parsed = JSON.parse(payload);
-								const eventName = parsed[0];
-								const eventData = parsed[1];
-								
-								
-								const messageData = {
-									type: "streamelements",
-									data: eventData,
-									timestamp: Date.now()
-								};
-
-								// Parse specific event types
-								if (eventName === 'event' && eventData) {
-									
-									messageData.chatname = eventData.data?.username || eventData.data?.displayName || "";
-									messageData.chatimg = eventData.data?.avatar || "";
-									messageData.backgroundColor = "";
-									messageData.textColor = "";
-									messageData.type = eventData?.provider || "streamelements",
-									messageData.nameColor = "";
-									messageData.chatbadges = [];
-									// HTML-mode chatmessage may contain formatting/emotes; keep its normal HTML sanitization boundary.
-									messageData.textonly = false;
-									
-									if (eventData.type === 'tip' || eventData.type === 'donation') {
-										messageData.event = "donation";
-										messageData.hasDonation = `${eventData.data?.amount || 0} ${eventData.data?.currency || "USD"}`;
-										if (!eventData.data?.currency || String(eventData.data.currency).toUpperCase() === "USD") messageData.donoValue = Number(eventData.data?.amount) || 0;
-										messageData.chatmessage = eventData.data?.message || "";
-										messageData.title = "TIP";
-										messageData.currency = eventData.data?.currency || "USD";
-										
-									} else if (eventData.type === 'follow') {
-										messageData.event = "follow";
-										messageData.chatmessage = "New follower!";
-									} else if (eventData.type === 'subscriber' || eventData.type === 'subscription') {
-										messageData.event = "new-subscriber";
-										messageData.membership = "SUBSCRIBER";
-										messageData.subtitle = `${eventData.data?.amount || eventData.data?.months || 1} months`;
-										messageData.chatmessage = eventData.data?.message || `Subscribed for ${eventData.data?.amount || 1} months!`;
-										if (eventData.data?.gifted || eventData.data?.sender) {
-											messageData.event = "giftredemption";
-											messageData.chatmessage = `Gift subscription from ${eventData.data?.sender || 'someone'}!`;
-										}
-									} else if (eventData.type === 'raid' || eventData.type === 'host') {
-										messageData.event = eventData.type;
-										messageData.chatmessage = `${eventData.type === 'raid' ? 'Raiding' : 'Hosting'} with ${eventData.data?.viewers || eventData.data?.amount || 0} viewers!`;
-										messageData.viewers = eventData.data?.viewers || eventData.data?.amount || 0;
-									} else if (eventData.type === 'cheer' || eventData.type === 'bits') {
-										messageData.event = "donation";
-										messageData.hasDonation = `${eventData.data?.amount || 0} bits`;
-										messageData.donoValue = (eventData.data?.amount || 0) / 100; // Bits to dollars
-										messageData.chatmessage = eventData.data?.message || "";
-										messageData.title = "CHEERS";
-									} else if (eventData.type === 'message' || eventData.type === 'chat') {
-										// Regular chat message
-										messageData.event = false;
-										messageData.chatmessage = eventData.data?.message || eventData.data?.text || "";
-										messageData.userid = eventData.data?.userId || eventData.data?.providerId || "";
-									} else if (eventData.type === 'redemption') {
-										messageData.event = "reward";
-										messageData.chatmessage = `Redeemed ${eventData.data?.redemptionName || 'reward'}`;
-										messageData.hasDonation = `${eventData.data?.amount || 0} points`;
-									} else if (eventData.type === 'communityGiftPurchase') {
-										messageData.event = "giftpurchase";
-										messageData.chatmessage = `Gifted ${eventData.data?.amount || 0} subscriptions!`;
-									} else {
-										// Unknown event type - capture as generic event
-										messageData.event = true;
-										messageData.chatmessage = `${eventData.type} event`;
-									}
-								} else if (eventName === 'event:update' && eventData) {
-									return;
-									// Updates are typically for overlay widgets, not chat
-									messageData.streamElementsType = 'update';
-									messageData.updateName = eventData.name;
-									messageData.event = "update";
-									if (eventData.data) {
-										messageData.chatname = eventData.data?.name || eventData.data?.displayName || "";
-										messageData.amount = eventData.data?.amount;
-										messageData.chatimg = eventData.data?.avatar || "";
-									}
-									// Skip sending updates unless they contain useful info
-									if (!eventData.data || !messageData.chatname) {
-										return; // Don't send empty updates
-									}
-								} else if (eventName === 'authenticated') {
-									return;
-									// Connection event - not a chat message
-									messageData.streamElementsType = 'authenticated';
-									messageData.channelId = eventData.channelId;
-									messageData.clientId = eventData.clientId;
-									messageData.event = "connection";
-									return; // Skip sending authentication messages to chat
-								} else if (eventName === 'event:test') {
-									return;
-									// Test events from StreamElements
-									messageData.event = "test";
-									messageData.chatname = eventData.event?.name || "Test User";
-									messageData.chatimg = eventData.event?.avatar || "";
-									messageData.chatmessage = `Test ${eventData.listener || 'event'}`;
-									if (eventData.listener && eventData.listener.includes('tip')) {
-										messageData.hasDonation = `${eventData.event?.amount || 0} ${eventData.event?.currency || "USD"}`;
-										if (!eventData.event?.currency || String(eventData.event.currency).toUpperCase() === "USD") messageData.donoValue = Number(eventData.event?.amount) || 0;
-										messageData.title = "TEST TIP";
-									}
-								}
-								
-								// Send to extension
-								chrome.runtime.sendMessage(chrome.runtime.id, {
-									"message": messageData
-								}, function(response) {
-									if (chrome.runtime.lastError) {
-										log('Error sending to extension:', chrome.runtime.lastError);
-									}
-								});
-							} catch (e) {
-								log('Error parsing Socket.IO payload:', e);
-							}
-						}
-					}
-				} catch (e) {
-					log('Error processing message:', e);
-				}
-			} else if (type === 'open') {
-				chrome.runtime.sendMessage(chrome.runtime.id, {
-					"message": {
-						type: "streamelements",
-						source: "socketio",
-						event: "connection_opened",
-						url: url,
-						timestamp: Date.now()
-					}
-				});
-			} else if (type === 'close') {
-				chrome.runtime.sendMessage(chrome.runtime.id, {
-					"message": {
-						type: "streamelements",
-						source: "socketio",
-						event: "connection_closed",
-						url: url,
-						timestamp: Date.now()
-					}
-				});
+	function twitchBotChat(raw) {
+		raw.split("\r\n").forEach(function (line) {
+			var match = /^(?:@([^ ]+) )?:(\S+) (PRIVMSG|CLEARMSG|CLEARCHAT) #(\S+)(?: :(.*))?$/i.exec(line);
+			if (!match) return;
+			var tags = Object.create(null);
+			(match[1] || "").split(";").forEach(function (tag) {
+				var split = tag.indexOf("=");
+				if (split !== -1) tags[tag.slice(0, split)] = tag.slice(split + 1);
+			});
+			if (match[3] === "PRIVMSG" && /^streamelements!/i.test(match[2])) {
+				chat("twitch", match[4], tags["display-name"] || "StreamElements", match[5], tags["user-id"], tags.id, true);
+			} else if (match[3] === "CLEARMSG" && tags["target-msg-id"]) {
+				deleteChat("twitch", tags["target-msg-id"]);
+			} else if (match[3] === "CLEARCHAT" && (!match[5] || tags["target-user-id"])) {
+				clearChat("twitch", match[4], tags["target-user-id"]);
 			}
 		});
 	}
 
-	
-	// If we're in the main frame, monitor for iframes that might make Socket.IO connections
-	if (!isIframe) {
+	function receive(packet) {
+		if (!packet || typeof packet.url !== "string") return;
+		try {
+			var url = new URL(packet.url);
+			if (url.hostname === "irc-ws.chat.twitch.tv") {
+				if (includeBotChat && packet.type === "message" && typeof packet.data === "string") twitchBotChat(packet.data);
+				return;
+			}
+			if (url.hostname !== "streamelements.com" && !url.hostname.endsWith(".streamelements.com")) return;
+			if (packet.type === "open" || packet.type === "close") {
+				send({type: "streamelements", source: "socketio", timestamp: Date.now(),
+					url: url.origin + url.pathname, event: packet.type === "open" ? "connection_opened" : "connection_closed"});
+			} else if (packet.type === "message" && typeof packet.data === "string") {
+				if (/^42\s*\[/.test(packet.data)) {
+					var pair = JSON.parse(packet.data.slice(2));
+					if (pair[0] === "event") activity(pair[1], "", true);
+				} else if (url.hostname === "astro.streamelements.com" && packet.data.charAt(0) === "{") {
+					astro(JSON.parse(packet.data));
+				}
+			}
+		} catch (e) {}
 	}
 
-	// Notify extension that interceptor is ready
-	chrome.runtime.sendMessage(chrome.runtime.id, {
-		"message": {
-			type: "streamelements",
-			source: "socketio",
-			event: "interceptor_initialized",
-			timestamp: Date.now()
-		}
-	});
-
+	if (window.ninjafy && typeof window.ninjafy.onWebSocketMessage === "function") {
+		window.ninjafy.onWebSocketMessage(receive);
+	} else {
+		window.addEventListener("message", function (event) {
+			if (event.source === window && event.data && event.data.source === "streamelements-ws-interceptor") {
+				receive(event.data);
+			}
+		});
+	}
+	send({type: "streamelements", source: "socketio", event: "interceptor_initialized", timestamp: Date.now()});
 })();
