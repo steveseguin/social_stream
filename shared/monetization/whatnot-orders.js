@@ -1,7 +1,8 @@
 (function () {
 	'use strict';
 	var panel = document.getElementById('money-whatnot-orders');
-	if (!panel) return;
+	if (!panel || (!window.ssapp && !/^(chrome|moz)-extension:$/.test(location.protocol))) return;
+	document.getElementById('whatnot-orders-section').hidden = false;
 	var form = panel.querySelector('form');
 	var token = panel.querySelector('#whatnot-token');
 	var query = panel.querySelector('#whatnot-query');
@@ -9,8 +10,9 @@
 	var orders = panel.querySelector('#whatnot-order');
 	var items = panel.querySelector('#whatnot-items');
 	var moreItems = panel.querySelector('#whatnot-more-items');
+	var sellerOrder = panel.querySelector('#whatnot-open-order');
 	var status = panel.querySelector('[role="status"]');
-	var activeRequest, showId, orderPages, itemPages;
+	var activeRequest, showId, orderLinkId, orderPages, itemPages;
 
 	function pages() {
 		return { next: null, cursors: new Set(), ids: new Set() };
@@ -28,6 +30,9 @@
 		setBusy(false);
 		orderPages = pages();
 		showId = '';
+		orderLinkId = '';
+		sellerOrder.hidden = true;
+		sellerOrder.removeAttribute('href');
 		orders.length = 0;
 		orders.add(new Option('Choose an order', ''));
 		orders.parentElement.hidden = older.hidden = true;
@@ -40,16 +45,18 @@
 		reset();
 	}
 
-	function showFromInput(input) {
-		var uuid = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
-		if (uuid.test(input)) return input.toLowerCase();
+	var uuid = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
+	function whatnotPath(input) {
 		try {
 			var url = new URL(/^https?:\/\//i.test(input) ? input : 'https://' + input);
 			if (!/^https?:$/.test(url.protocol) || url.username || url.password || url.port ||
 				!/^(www\.)?whatnot\.com$/i.test(url.hostname)) return '';
-			var match = url.pathname.match(/^\/(?:[a-z]{2}(?:-[a-z]{2})?\/)?(?:dashboard\/)?live\/([^/]+)\/?$/i);
-			return match && uuid.test(match[1]) ? match[1].toLowerCase() : '';
+			return url.pathname.replace(/^\/[a-z]{2}(?:-[a-z]{2})?\//i, '/').replace(/\/$/, '');
 		} catch (_) { return ''; }
+	}
+	function dashboardOrderId(path) {
+		var match = path.match(/^\/dashboard\/orders\/([^/]+)$/i);
+		return match && uuid.test(match[1]) ? match[1].toLowerCase() : '';
 	}
 
 	function setBusy(busy) {
@@ -67,7 +74,9 @@
 			await operation(request);
 		} catch (error) {
 			if (activeRequest === request) {
-				status.textContent = request.signal.aborted ? 'Whatnot timed out. Try again.' : error.message;
+				if (request.signal.aborted) status.textContent = 'Whatnot timed out. Try again.';
+				else if (error instanceof TypeError || error instanceof SyntaxError) status.textContent = 'Could not read the response from Whatnot. Try again.';
+				else status.textContent = error.message;
 			}
 		} finally {
 			clearTimeout(timer);
@@ -114,8 +123,11 @@
 	function addOrder(order) {
 		var parts = ['#' + order.id];
 		if (order.buyer && order.buyer.username) parts.push('@' + order.buyer.username);
-		if (order.status) parts.push(order.status.replace(/_/g, ' '));
-		orders.add(new Option(parts.join(' · '), order.id));
+		if (typeof order.status === 'string' && order.status) parts.push(order.status.replace(/_/g, ' '));
+		var option = new Option(parts.join(' · '), order.id);
+		var id = order.url && dashboardOrderId(whatnotPath(order.url));
+		if (id) option.dataset.sellerUrl = 'https://www.whatnot.com/dashboard/orders/' + id;
+		orders.add(option);
 		orders.parentElement.hidden = false;
 	}
 
@@ -124,15 +136,28 @@
 		result.data.forEach(function (order) {
 			if (orderPages.ids.has(order.id)) return;
 			orderPages.ids.add(order.id);
-			if (order.show_id && order.show_id.toLowerCase() === showId) addOrder(order);
+			if (orderLinkId) {
+				if (order.url && dashboardOrderId(whatnotPath(order.url)) === orderLinkId) addOrder(order);
+			} else if (typeof order.show_id === 'string' && order.show_id.toLowerCase() === showId) addOrder(order);
 		});
 		advance(orderPages, result);
 		older.hidden = !orderPages.next;
-		status.textContent = 'Orders from this show: ' + (orders.length - 1) + '. Seller orders checked: ' + orderPages.ids.size + '.';
+		if (orderLinkId && orders.length > 1) {
+			older.hidden = true;
+			orders.selectedIndex = 1;
+			return listItems(request);
+		}
+		var count = orders.length - 1;
+		status.textContent = 'Found ' + count + ' matching ' + (count === 1 ? 'order' : 'orders') +
+			' in ' + orderPages.ids.size + ' seller ' + (orderPages.ids.size === 1 ? 'order.' : 'orders.');
 	}
 
 	async function listItems(request) {
 		var orderId = orders.value;
+		var url = orders.selectedOptions[0].dataset.sellerUrl;
+		sellerOrder.hidden = !url;
+		if (url) sellerOrder.href = url;
+		else sellerOrder.removeAttribute('href');
 		moreItems.hidden = false;
 		var result = await page('/' + encodeURIComponent(orderId) + '/items', itemPages, request);
 		if (!result.data.every(function (item) { return item.order_id === orderId && Number.isInteger(item.quantity); })) {
@@ -162,10 +187,14 @@
 			token.focus();
 			return;
 		}
-		showId = showFromInput(input);
-		if (showId) return run(listOrders);
-		if (!/^\d+$/.test(input)) {
-			status.textContent = 'Enter a Whatnot live show link, its full show ID, or a numeric order number.';
+		var path = whatnotPath(input);
+		var show = path.match(/^\/(?:(?:dashboard\/)?live|dashboard\/lives\/edit)\/([^/]+)$/i);
+		showId = uuid.test(input) ? input.toLowerCase() : show && uuid.test(show[1]) ? show[1].toLowerCase() : '';
+		orderLinkId = dashboardOrderId(path);
+		if (showId || orderLinkId) return run(listOrders);
+		input = input.replace(/^#/, '');
+		if (!/^[1-9][0-9]{0,18}$/.test(input)) {
+			status.textContent = 'Enter a Whatnot show link, show ID, Seller Hub order link, or order number.';
 			query.focus();
 			return;
 		}
@@ -179,12 +208,15 @@
 	});
 	orders.addEventListener('change', function () {
 		resetItems();
+		sellerOrder.hidden = true;
+		sellerOrder.removeAttribute('href');
 		status.textContent = '';
 		if (orders.value) run(listItems);
 	});
 	older.onclick = function () { run(listOrders); };
 	moreItems.onclick = function () { run(listItems); };
 	form.addEventListener('input', reset);
+	form.addEventListener('change', reset);
 	panel.addEventListener('toggle', function () { if (!panel.open) clearPrivateData(); });
 	window.addEventListener('pagehide', clearPrivateData);
 	reset();

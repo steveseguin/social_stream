@@ -1128,7 +1128,9 @@ Find a button by its label, action key or menu section. An action performs an op
 | id | `extensionChangeLog` | Change log | Manual extension update notice |
 | id | `manageViewerTriggers` | Manage viewer triggers | flowactions |
 | id | `globalViewerTriggers` | Manage viewer triggers | global / Commands |
-| form | `whatnot-order-form` | Find orders by Whatnot show link or order number | monetization / Connected platforms / Whatnot seller orders |
+| link | `whatnot-report.html` | Open a local Whatnot CSV report | monetization / Connected platforms / Whatnot seller orders |
+| form | `whatnot-order-form` | Find orders by show link, Seller Hub order link or order number | monetization / Connected platforms / Whatnot seller orders |
+| link | `whatnot-open-order` | View the selected order in Seller Hub | monetization / Connected platforms / Whatnot seller orders |
 | action | `bigwipe` | Reset all settings | global |
 | action | `clearRag` | Clear all files | ai |
 | action | `cleardock` | Clear All | menu |

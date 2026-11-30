@@ -10,8 +10,9 @@ or upcoming show from the seller's list. With the Chrome extension, open the liv
 show on Whatnot and keep that tab open during capture.
 
 Use the show's `/live/UUID` link for a single show. Regional links
-such as `/en-GB/live/UUID` work with the updated source page. On older app builds,
-paste the UUID alone. The regular website capture mode remains available.
+such as `/en-GB/live/UUID` work with the updated source page. If SSApp does not
+recognize a Seller Hub show editor link, paste the UUID at the end of the link.
+The regular website capture mode remains available.
 
 Chat follows your existing capture, message history, and export settings. Only new
 chat is captured on first connection; the initial recent-message snapshot is skipped.
@@ -40,4 +41,5 @@ For direct setup, `sources/websocket/whatnot.html` accepts `?channel=SHOW_UUID`,
 `?videoId=SHOW_UUID`, or `?url=WHATNOT_LIVE_URL`.
 
 To check an order after a disconnect, open [Whatnot seller orders](monetization.html#whatnot-orders)
-in the extension or desktop app. You can look up the items, quantities and SKUs from your own store.
+in the extension or desktop app. Search your exported CSV by buyer or item, or use a
+seller token to look up a show, order number or Seller Hub order link.
