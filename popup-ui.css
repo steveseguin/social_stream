@@ -1,4 +1,5 @@
 /* Popup-wide control styles. Keep provider panels on these same tokens. */
+#chat-template-preview { display:block; width:300px; max-width:100%; height:auto; margin:8px auto 0; border-radius:4px; }
 /* SSApp embeds this menu in panels narrower than the extension popup. */
 body.ssapp { min-width:0; }
 .timer-playback { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:12px; }
@@ -20,7 +21,7 @@ html:lang(ko) .streaming_chat_title .title-group {
     overflow-wrap: break-word;
 }
 #popupSearchToolbar { flex-wrap:wrap; gap:4px; }
-body .popup-panel-hidden { display:none !important; }
+body .popup-panel-hidden:not(.popup-enabled-filter-match) { display:none !important; }
 #panelPreviewNotice { flex-basis:100%; font-size:.85em; }
 #panelPreviewNotice[hidden] { display:none; }
 #panelEditor { box-sizing:border-box; width:calc(100% - 24px); max-width:440px; max-height:calc(100% - 24px); margin:auto; padding:16px; border:1px solid var(--collapsible-border-color); border-radius:8px; background:var(--body-background-color); color:var(--default-text-color); }
@@ -62,6 +63,8 @@ body .popup-panel-hidden { display:none !important; }
 .popup-number-setting input[type="number"] { width:80px; }
 .popup-toggle-row > label:not(.switch) { flex:1; min-width:100px; cursor:pointer; }
 .popup-guide-link { display:block; margin:8px 0; font-size:.9em; color:var(--text-secondary); }
+.popup-guide-link a.popup-launch-link { color:var(--download-link); text-decoration:underline; text-underline-offset:2px; }
+#globalViewerTriggers { display:inline-block; max-width:100%; }
 .popup-settings-panel a { color:var(--color-accent); }
 .popup-reviewed-control:focus, .popup-settings-panel input:focus, .popup-settings-panel select:focus, .popup-settings-panel button:focus,
 .popup-settings-panel summary:focus, .popup-settings-panel a:focus, .overlayButton:focus, .popup-icon-button:focus {
@@ -252,11 +255,11 @@ body:not(.popup-enabled-filter) .popup-tab-hidden,
 body:not(.popup-enabled-filter) .popup-feature-hidden,
 /* Collapsed sections keep their title, links and URL; descriptions and options fold away. */
 body:not(.popup-enabled-filter) .popup-feature-collapsed > :not(h2):not([data-raw]) { display:none !important; }
+body.popup-enabled-filter-empty:not(.popup-searching) #popupSearchNoResults { display:block; }
+body.popup-enabled-filter .container button:not(.showalways),
 body.popup-enabled-filter .popup-feature-toggle { display:none; }
-/* Section headings keep their usual look. A divider marks where each section starts (and the previous one ends);
-   spacing is identical open or closed so the title never moves when toggled. */
-body .container > .popup-feature-head { margin:12px 0 0; padding:12px 0 0; border-top:1px solid var(--collapsible-border-color); }
-body .container > .popup-feature-head.popup-feature-first { margin-top:6px; padding-top:0; border-top:0; }
+body .container > .popup-feature-head { margin:24px 0 0; }
+body .container > .popup-feature-head.popup-feature-first { margin-top:6px; }
 /* The URL stays right under the title whether the section is open or closed. */
 body .container > .popup-feature-head { display:flex; flex-direction:column; }
 body .container > .popup-feature-head > h2 { order:-2; }
@@ -264,8 +267,9 @@ body .container > .popup-feature-head > [data-raw] { order:-1; }
 /* One quiet line describes each section; the beginner notes on the core sections match it. */
 body .container .popup-section-description,
 body .container > .popup-feature-head > .beginner-section-note { margin:6px 0 8px; font-size:12px; font-weight:400; line-height:1.4; color:var(--text-secondary); opacity:1; }
-body .container > .popup-feature-head > h2 { flex-wrap:wrap; gap:6px; margin:0 0 6px; cursor:pointer; }
-.popup-feature-head > h2 > .popup-feature-toggle + * { flex:1 1 0; min-width:0; }
+body .container > .popup-feature-head > h2 { flex-wrap:wrap; justify-content:flex-start; gap:6px; margin:0 0 6px; cursor:pointer; }
+/* Keep the title and its disclosure arrow together, including when a long title wraps. */
+.popup-feature-head > h2 > .popup-feature-toggle + * { order:-1; flex:0 1 auto; min-width:0; max-width:calc(100% - 30px); }
 .popup-feature-actions { display:flex; flex-basis:100%; flex-wrap:wrap; align-items:stretch; gap:4px; padding:0; }
 body .container .popup-feature-actions > * { margin:0; }
 body .container .popup-feature-actions .heading-actions { display:contents; }
@@ -279,11 +283,17 @@ body .container .popup-feature-actions .rounded_area:focus-visible { outline:2px
 body .container .popup-feature-actions .help-link { flex:0 0 28px; padding-inline:4px; }
 body .container .popup-feature-actions [data-copy]:disabled { opacity:1; }
 .popup-feature-head > h2 .rounded_area { white-space:nowrap; }
-.popup-feature-toggle { flex:0 0 auto; width:20px; height:20px; margin:0; padding:0; border:0; border-radius:4px; background:transparent; cursor:pointer; }
-/* Same chevron as the option bars below, so both levels read as one family. */
-.popup-feature-toggle::before { content:""; display:block; width:16px; height:16px; margin:2px; background:url(icons/wrapper_button.png) no-repeat 0 0 / 16px; transition:transform .15s; }
-.popup-feature-toggle[aria-expanded="true"]::before { transform:rotate(90deg); }
-[dir="rtl"] .popup-feature-toggle[aria-expanded="false"]::before { transform:scaleX(-1); }
+.popup-feature-toggle {
+    display:inline-grid; place-items:center; flex:0 0 auto; box-sizing:border-box;
+    width:24px; height:24px; margin:0; padding:0; border:0; border-radius:4px;
+    background:transparent; color:inherit; cursor:pointer;
+}
+.popup-feature-toggle::before {
+    content:""; box-sizing:border-box; width:10px; height:10px; border:solid currentColor; border-width:0 3px 3px 0;
+    transform:translateY(-2px) rotate(45deg);
+}
+.popup-feature-toggle[aria-expanded="true"]::before { border-width:0 2px 2px 0; transform:translateY(2px) rotate(225deg); }
+.popup-feature-toggle:focus:not(:focus-visible) { outline:none; }
 .popup-feature-toggle:focus-visible { outline:2px solid var(--color-accent); outline-offset:1px; }
 
 /* Native accordions share the existing popup header and content components. */

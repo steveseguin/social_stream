@@ -3,6 +3,10 @@
 (function () {
     if (location.protocol !== 'chrome-extension:') return;
     var root = document.documentElement;
+    if (typeof chrome !== 'undefined' && chrome.extension && typeof chrome.extension.getViews === 'function' &&
+        chrome.extension.getViews({ type: 'popup' }).includes(window)) {
+        root.classList.add('toolbar-popup');
+    }
     root.classList.add('popup-initializing');
     function reveal() {
         root.classList.remove('popup-initializing');

@@ -103,10 +103,13 @@
                 <ol class="guide-steps">
                     <li>Open <strong>Event Flow Editor</strong>. Under <strong>Start with a template</strong>, choose <strong>Chat voices by person or role</strong>. It starts inactive.</li>
                     <li>Click the <strong>Speak Text</strong> node. It starts with VIPs and Members. Under each group, enter a voice name or ID from your Flow Actions speech provider. Leave it blank to use the provider's default voice.</li>
-                    <li>Choose <strong>Add person or group</strong> to add a follower group or a person. Choose <strong>Remove</strong> to drop a rule. Only listed people and groups have ordinary chat read.</li>
+                    <li>Choose <strong>Add person or group</strong> to add people, confirmed followers, or a custom group. Only listed people and groups have ordinary chat read.</li>
                 </ol>
                 <figure class="guide-figure"><a href="images/chat-voices/group-voices.png"><img src="images/chat-voices/group-voices.png" alt="Speak Text voice rules with separate voices for VIPs and members" class="guide-image" loading="lazy"></a><figcaption>Choose a voice for each group you want to hear.</figcaption></figure>
             </div>
+            <h3>Give a custom group its own voice</h3>
+            <p>In Main Chat, right-click a chatter's message and choose <strong>User Actions &gt; Chat groups</strong>. Enter a new group name and click <strong>Add</strong>, or check an existing group. Uncheck a group to remove that account.</p>
+            <p>In <strong>Speak Text</strong>, turn on <strong>Chat voices by person or group</strong>. Choose <strong>Custom group</strong> in a voice rule, select the group, and enter its voice. If several groups match, the first matching rule supplies the voice. Other flows can use the same groups with the <strong>User in Group</strong> trigger.</p>
             <div class="guide-step-layout">
                 <div><h3>Give people their preferred voice</h3>
                     <p>To read only VIPs, members or confirmed followers, turn on <strong>Require a listed role</strong> and add each role you accept. A viewer needs any one of them. With the checkbox off, listing someone by name also lets them be read.</p>

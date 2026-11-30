@@ -24,12 +24,11 @@
     }
 
     window.SSNGamesCatalog.forEach(function(game){
-        var card=el('article',null,'game-card'),shot=el('button',null,'game-shot'),img=el('img');shot.type='button';shot.setAttribute('aria-label',siteText('Enlarge {0} screenshot',[siteText(game.title)]));
+        var card=el('article',null,'game-card'),shot=el('button',null,'game-shot'),img=el('img');card.id=game.id;shot.type='button';shot.setAttribute('aria-label',siteText('Enlarge {0} screenshot',[siteText(game.title)]));
         img.src=sourceURL(game.image);img.alt=siteText('{0} in Social Stream Ninja',[siteText(game.title)]);img.loading='lazy';img.width=1280;img.height=800;shot.appendChild(img);card.appendChild(shot);
         shot.onclick=function(){var dialog=document.getElementById('game-preview');document.getElementById('preview-image').src=sourceURL(game.image);document.getElementById('preview-image').alt=img.alt;document.getElementById('preview-caption').textContent=siteText(game.title)+': '+siteText(game.description);if(dialog.showModal)dialog.showModal();else window.open(sourceURL(game.image),'_blank','noopener');};
         var copy=el('div',null,'game-copy');copy.appendChild(el('span',game.category,'game-type'));copy.appendChild(el('h2',game.title));copy.appendChild(el('span',game.audience,'game-audience'));copy.appendChild(el('p',game.description));
         if (game.inspiration) {
-            card.id = game.id;
             var credit = el('p');
             credit.textContent = siteText("Inspired by {0}'s", [game.inspiration.author]);
             var project = el('a', game.inspiration.name, 'guide');
@@ -51,7 +50,7 @@
         copy.appendChild(actions);card.appendChild(copy);grid.appendChild(card);cards.push({node:card,game:game,use:use});
     });
     function links(){cards.forEach(function(c){c.use.href=session.value.trim()?liveURL(c.game):'#game-connection';});}session.addEventListener('input',links);password.addEventListener('input',links);links();
-    function filter(){var q=search.value.toLowerCase().trim(),count=0;cards.forEach(function(c){var visible=(!favoritesOnly||favorites.has(c.game.id))&&(category==='all'||c.game.category===category)&&(siteText(c.game.title)+' '+siteText(c.game.description)+' '+c.game.command+' '+c.game.title+' '+c.game.description).toLowerCase().indexOf(q)>=0;c.node.hidden=!visible;if(visible)count++;});document.getElementById('game-count').textContent=siteText(count===1?'{0} game or chat interaction':'{0} games & chat interactions',[count]);document.getElementById('game-empty').hidden=!!count;document.getElementById('game-empty').textContent=favoritesOnly&&!favorites.size?'No favorites yet. Turn off Favorites and star a game to save it here.':'No matches. Try another word or category.';}
+    function filter(){var q=search.value.toLowerCase().trim(),count=0;cards.forEach(function(c){var visible=(!favoritesOnly||favorites.has(c.game.id))&&(category==='all'||c.game.category===category)&&(siteText(c.game.title)+' '+siteText(c.game.description)+' '+c.game.command+' '+c.game.title+' '+c.game.description+' '+(c.game.aliases||[]).join(' ')).toLowerCase().indexOf(q)>=0;c.node.hidden=!visible;if(visible)count++;});document.getElementById('game-count').textContent=siteText(count===1?'{0} game or chat interaction':'{0} games & chat interactions',[count]);document.getElementById('game-empty').hidden=!!count;document.getElementById('game-empty').textContent=favoritesOnly&&!favorites.size?'No favorites yet. Turn off Favorites and star a game to save it here.':'No matches. Try another word or category.';}
     document.getElementById('favorites-only').onclick=function(){favoritesOnly=!favoritesOnly;this.setAttribute('aria-pressed',String(favoritesOnly));filter();};
     search.addEventListener('input',filter);document.querySelectorAll('[data-category]').forEach(function(b){b.onclick=function(){category=b.dataset.category;document.querySelectorAll('[data-category]').forEach(function(x){x.setAttribute('aria-pressed',String(x===b));});filter();};});filter();
     document.getElementById('close-preview').onclick=function(){document.getElementById('game-preview').close();};

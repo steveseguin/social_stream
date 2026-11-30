@@ -61,6 +61,7 @@ tests/*
 !tests/worldswave-source.test.js
 !tests/background-overlay-compat-matrix.test.cjs
 !tests/leaderboard-supporters.test.cjs
+!tests/spotlight-ranking.test.cjs
 !tests/leaderboard-name-security.test.cjs
 !tests/credits-background-mode.test.cjs
 !tests/tipjar-count-goals.test.cjs
@@ -258,6 +259,7 @@ tests/fixtures/*
 !tests/giveaway-overlay.test.cjs
 !tests/giveaway-popup.test.cjs
 !tests/giveaway-economy.test.cjs
+!tests/points-games.test.cjs
 !tests/giveaway-recovery.test.cjs
 !tests/giveaway-obs.test.cjs
 !tests/giveaway-streamdeck-helper.cjs

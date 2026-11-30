@@ -140,6 +140,18 @@
             margin: 0 auto 15px auto; /* Center and add bottom margin */
         }
 
+        .app-badges {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin-top: 8px;
+        }
+
+        .app-badges img {
+            display: block;
+        }
+
         .link-box {
             position: relative;
             margin-bottom: 15px;
@@ -296,6 +308,15 @@
                 <h3>QR Code for Camera Link</h3>
                 <div id="qrcode"></div>
                 <p>Scan with your smartphone to quickly open the Camera Link.</p>
+                <div class="app-badges">
+                    <a href="https://play.google.com/store/apps/details?id=flutter.vdo.ninja" target="_blank" rel="noopener">
+                        <img src="media/google-play-badge.png" width="155" height="60" alt="VDO.Ninja on Google Play">
+                    </a>
+                    <a href="https://apps.apple.com/app/id1607609685" target="_blank" rel="noopener">
+                        <img src="media/app-store-badge.svg" width="120" height="40" alt="VDO.Ninja on the App Store">
+                    </a>
+                </div>
+                <p>Video problems? Move closer to your Wi-Fi router or try the native app.</p>
             </div>
         </div>
         </div>

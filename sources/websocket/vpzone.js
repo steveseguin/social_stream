@@ -757,6 +757,7 @@
 	}
 
 	function setStatus(status, message, meta) {
+		if (vpzoneAutoBan) vpzoneAutoBan.refresh();
 		if (state.lastStatus === status && state.lastMessage === message) return;
 		state.lastStatus = status;
 		state.lastMessage = message || "";
@@ -772,6 +773,7 @@
 	}
 
 	function updateAuthChip() {
+		if (vpzoneAutoBan) vpzoneAutoBan.refresh();
 		if (!state.cfg.token) showChannelEditor(false);
 		if (state.tokens && state.tokens.access_token) {
 			chip(els.authChip, "Signed in", "good");
@@ -938,6 +940,18 @@
 	// no user-id resolution is needed). Both require chat:moderate and only
 	// work for the channel owner's token.
 	const vpzoneBanCommands = new Map();
+	var vpzoneAutoBan;
+	function setupVPZoneAutoBan() {
+		vpzoneAutoBan = window.createSourceAutoBan('vpzone',
+			function () { return state.active && state.cfg.token && normalizeChannel(state.currentChannel); }, log);
+	}
+	if (window.createSourceAutoBan) {
+		setupVPZoneAutoBan();
+	} else if (typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.getURL) {
+		import(chrome.runtime.getURL('shared/utils/sourceAutoBan.js')).then(setupVPZoneAutoBan).catch(function (error) {
+			console.warn('Could not load VPZone auto-ban settings', error);
+		});
+	}
 
 	async function runVPZoneBanCommand(payload) {
 		var entry = vpzoneBanCommands.get(String(payload.messageId || ""));
@@ -1637,10 +1651,29 @@
 		return data;
 	}
 
-	function handleEvent(ev) {
+	function checkVPZoneAutoBan(ev, live) {
+		var channel = live.channel, token = state.cfg.token;
+		var sent = toTimestampMs(eventTime(ev));
+		var sender = String(ev.actorUsername || ev.username || "").toLowerCase();
+		if (state.socket !== live.socket || sent == null || sent < live.since || mapEventName(ev.eventType || ev.type) !== "chat_message" ||
+			!/^[a-z0-9_-]{1,100}$/.test(sender) || sender === "system" || sender === channel ||
+			(ev.streamUsername && normalizeChannel(ev.streamUsername) !== channel) ||
+			(ev.metadata && ev.metadata.source && ev.metadata.source !== "vpzone") ||
+			eventFlag(ev, ["is_owner", "isOwner", "owner", "broadcaster", "is_moderator", "isModerator", "moderator", "mod", "admin"]) ||
+			/^(mod|moderator|owner|broadcaster|admin)$/i.test(ev.metadata && ev.metadata.actorRank)) return;
+		vpzoneAutoBan.check(channel, eventMessageId(ev), sender, ev.message || ev.text || ev.body || ev.content, sent, async function (stillEnabled) {
+			if (!stillEnabled() || state.socket !== live.socket || state.cfg.token !== token || sender === normalizeChannel(state.meUsername)) return;
+			if (!state.meUsername) return false;
+			await apiBanUser(channel, sender, token);
+			return true;
+		});
+	}
+
+	function handleEvent(ev, live) {
 		var key;
 		if (!ev || typeof ev !== "object") return;
 		if (isJoinAnnouncement(ev)) return;
+		if (live && vpzoneAutoBan && vpzoneAutoBan.enabled) checkVPZoneAutoBan(ev, live);
 		liftSystemActor(ev);
 		var mapped = mapEventName(ev.eventType || ev.type || "");
 		var meta = ev.metadata && typeof ev.metadata === "object" ? ev.metadata : {};
@@ -1704,12 +1737,12 @@
 		return false;
 	}
 
-	function routePayload(payload) {
+	function routePayload(payload, live) {
 		var type;
 		var ev;
-		if (Array.isArray(payload)) { payload.forEach(routePayload); return; }
+		if (Array.isArray(payload)) { payload.forEach(function (entry) { routePayload(entry, live); }); return; }
 		if (!payload || typeof payload !== "object") return;
-		if (Array.isArray(payload.events)) { payload.events.forEach(routePayload); return; }
+		if (Array.isArray(payload.events)) { payload.events.forEach(function (entry) { routePayload(entry, live); }); return; }
 		type = String(payload.type || "").toLowerCase();
 		if (type === "delete_message") {
 			var deletedId = payload.metadata && (payload.metadata.messageId || payload.metadata.message_id);
@@ -1731,7 +1764,7 @@
 		if (type === "stream_event" || type === "chat_event") {
 			ev = payload.event && typeof payload.event === "object" ? payload.event : payload.data;
 			if (ev && String(ev.eventType || ev.type || "").toLowerCase() === "presence") handlePresence(ev);
-			else handleEvent(ev);
+			else handleEvent(ev, live);
 			return;
 		}
 		if (payload.error || type === "error") {
@@ -1741,12 +1774,12 @@
 		}
 		if (payload.event && typeof payload.event === "object") {
 			if (String(payload.event.eventType || payload.event.type || "").toLowerCase() === "presence") handlePresence(payload.event);
-			else handleEvent(payload.event);
+			else handleEvent(payload.event, live);
 			return;
 		}
 		if (isVpzoneFrame(payload)) {
 			if (String(payload.eventType || payload.type || "").toLowerCase() === "presence") handlePresence(payload);
-			else handleEvent(payload);
+			else handleEvent(payload, live);
 			return;
 		}
 		if (viewerCount(payload) !== null) handlePresence(payload);
@@ -1804,7 +1837,11 @@
 			return;
 		}
 		state.socket = socket;
+		var live = null;
 		socket.onopen = function () {
+			if (new URL(wsUrl).origin === new URL(DEFAULT_CONFIG.wsUrl).origin) {
+				live = { channel: channel, socket: socket, since: Date.now() };
+			}
 			wsProxy.readyState = READY_STATE.OPEN;
 			setStatus("connected", "Connected to @" + channel + ".", { channel: channel, wsUrl: displayUrl });
 			log("Connected to @" + channel + (state.cfg.token ? " (authenticated)." : "."), "success");
@@ -1812,7 +1849,9 @@
 			loadCategories();
 		};
 		socket.onmessage = function (event) {
-			try { routePayload(JSON.parse(event.data)); } catch (e) { log("Ignoring non-JSON socket payload.", "warn"); }
+			try {
+				routePayload(JSON.parse(event.data), live);
+			} catch (e) { log("Ignoring non-JSON socket payload.", "warn"); }
 		};
 		socket.onerror = function () { log("VPZone socket error.", "error"); };
 		socket.onclose = function (event) {

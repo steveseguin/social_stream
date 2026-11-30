@@ -2334,7 +2334,80 @@ class EventFlowSystem {
         return overallResult;
     }
     
-    findChatVoiceRule(rules, message, requireRole) {
+    // The dock and the local editor share this store. Opening it lazily keeps
+    // existing flows independent of group storage.
+    openChatGroups() {
+        if (!this.chatGroupsDB) {
+            this.chatGroupsDB = new Promise((resolve, reject) => {
+                const request = indexedDB.open(this.dbName + '-chatGroups', 1);
+                request.onupgradeneeded = () => {
+                    request.result.createObjectStore('names');
+                    request.result.createObjectStore('memberships');
+                };
+                request.onsuccess = () => resolve(request.result);
+                request.onerror = () => reject(request.error);
+            }).catch(error => { this.chatGroupsDB = null; throw error; });
+        }
+        return this.chatGroupsDB;
+    }
+
+    async getChatGroupNames() {
+        const db = await this.openChatGroups();
+        return new Promise((resolve, reject) => {
+            const request = db.transaction('names').objectStore('names').getAll();
+            request.onsuccess = () => resolve(request.result);
+            request.onerror = () => reject(request.error);
+        });
+    }
+
+    async chatGroupMembership(user, change) {
+        const source = String(user && user.type || '').trim().toLowerCase();
+        const platform = source === 'youtubeshorts' ? 'youtube' : source;
+        const keys = [];
+        const id = user && user.userid != null ? String(user.userid).trim() : '';
+        const name = String(user && (user.username || user.chatname) || '').trim().replace(/^@/, '').toLowerCase();
+        if (platform && id) keys.push([platform, 'id', id]);
+        if (platform && name) keys.push([platform, 'name', name]);
+        if (!keys.length) {
+            if (change) throw new Error('This message has no account to assign.');
+            return new Set();
+        }
+        const label = change && typeof change.name === 'string' ? change.name.trim() : '';
+        if (change && (!label || label.length > 80 || typeof change.member !== 'boolean')) {
+            throw new Error('Enter a group name of up to 80 characters.');
+        }
+        const groupKey = label.toLowerCase();
+        const db = await this.openChatGroups();
+        return new Promise((resolve, reject) => {
+            const tx = change ? db.transaction(['memberships', 'names'], 'readwrite') : db.transaction('memberships');
+            const memberships = tx.objectStore('memberships');
+            const matched = new Set();
+            keys.forEach((key, index) => {
+                const read = memberships.get(key);
+                read.onsuccess = () => {
+                    const groups = new Set(read.result || []);
+                    // Assign by ID when known. Also recognize earlier name-only assignments.
+                    if (change && change.member && index === 0 && !groups.has(groupKey)) {
+                        groups.add(groupKey);
+                        memberships.put(Array.from(groups), key);
+                    } else if (change && !change.member && groups.delete(groupKey)) {
+                        if (groups.size) memberships.put(Array.from(groups), key);
+                        else memberships.delete(key);
+                    }
+                    groups.forEach(group => matched.add(group));
+                };
+            });
+            if (change && change.member) {
+                const names = tx.objectStore('names');
+                const read = names.get(groupKey);
+                read.onsuccess = () => { if (!read.result) names.put(label, groupKey); };
+            }
+            tx.oncomplete = () => resolve(matched);
+            tx.onabort = () => reject(tx.error || new Error('Could not access chat groups.'));
+        });
+    }
+
+    findChatVoiceRule(rules, message, requireRole, memberships) {
         if (!message || typeof message.chatmessage !== 'string' || !message.chatmessage.trim()) return null;
         if (message.event || message.private || message.reflection) return null;
         const source = message.type === 'youtubeshorts' ? 'youtube' : message.type;
@@ -2358,6 +2431,7 @@ class EventFlowSystem {
                     }
                 }
             } else if (!group) {
+                if (rule.role === 'group' && memberships && memberships.has(String(rule.group || '').trim().toLowerCase())) group = rule;
                 if (rule.role === 'vip' && message.vip) group = rule;
                 if (rule.role === 'member' && (message.membership || message.hasMembership)) group = rule;
                 if (rule.role === 'follower' && message.meta?.follower === true) group = rule;
@@ -2602,6 +2676,9 @@ class EventFlowSystem {
               ////console.log(`[EvaluateTrigger - fromUser] Config Username: "${config.username}", Message Identifier: "${identifier}", Match: ${match}`);
                 return match;
 
+            case 'userInGroup':
+                if (!config || typeof config.group !== 'string' || !config.group.trim()) return false;
+                return (await this.chatGroupMembership(message)).has(config.group.trim().toLowerCase());
             case 'userMemoryContains':
                 return this.isUserRemembered(config && config.targetNodeId, message, flow);
                 
@@ -4338,7 +4415,11 @@ class EventFlowSystem {
                         const sourceId = message && message.meta && message.meta.messageId;
                         const localId = message && message.id;
                         if (!sourceId && localId === undefined) throw new Error('A captured message ID is required for safe giveaway automation.');
-                        const operationId = 'flow:' + JSON.stringify([flow.id,actionNode.id,sourceId || this.economyEpoch + ':' + localId,message.type]);
+                        // The chat source's own message ID, wherever that source puts it (meta.messageId, or a long text id): the same
+                        // text for the same message in either place, and the same after the host reloads. The host's own counter is not.
+                        const hostKey = typeof window.giveawayMessageKey === 'function' ? window.giveawayMessageKey(message) : null;
+                        const nativeId = hostKey && hostKey.indexOf('native:') === 0 ? hostKey.slice(7) : sourceId;
+                        const operationId = 'flow:' + JSON.stringify([flow.id,actionNode.id,nativeId || this.economyEpoch + ':' + localId,message.type]);
                         reply = await window.handleGiveawayAction(config.command,{giveawayId:config.giveawayId || 'default',count:Number(config.count || 1),side:config.side || undefined,operationId:operationId},message);
                     }
                 } catch (error) { reply = {ok:false,error:error.message}; }
@@ -4616,7 +4697,8 @@ class EventFlowSystem {
 				if (selectedAudio || (config.sourceType === 'local' && config.localAssetId)) {
 					const actionPayload = {
 						actionType: 'play_audio',
-						audioUrl: config.sourceType === 'local' && config.localAssetId ? '' : selectedAudio,
+						audioUrl: config.sourceType === 'local' && config.localAssetId ? '' :
+							(window.SSNHostedSoundPackURL ? window.SSNHostedSoundPackURL(selectedAudio) : selectedAudio),
 						sourceType: config.sourceType === 'local' && config.localAssetId ? 'local' : 'url',
 						localAssetId: config.sourceType === 'local' && config.localAssetId ? config.localAssetId : undefined,
 						localAssetName: config.sourceType === 'local' && config.localAssetId ? config.localAssetName : undefined,
@@ -5010,8 +5092,10 @@ class EventFlowSystem {
             case 'ttsSpeak': {
                 let ttsText = config.text || '';
                 let voice = config.voice;
-                if (Array.isArray(config.chatVoiceRules)) {
-                    const rule = this.findChatVoiceRule(config.chatVoiceRules, message, config.requireChatVoiceRole === true);
+                if (Array.isArray(config.chatVoiceRules) && config.useChatVoiceRules !== false) {
+                    const memberships = config.chatVoiceRules.some(rule => rule && rule.role === 'group' && rule.group)
+                        ? await this.chatGroupMembership(message) : null;
+                    const rule = this.findChatVoiceRule(config.chatVoiceRules, message, config.requireChatVoiceRole === true, memberships);
                     if (!rule) break;
                     voice = rule.voice;
                     ttsText = message.textonly ? message.chatmessage : this.stripHtml(message.chatmessage);

@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Spotlight Chat | Social Stream Ninja</title>
+<link rel="icon" href="icons/favicon.ico">
+<link rel="stylesheet" href="shared/utils/chatBadges.css">
+<style>
+:root { --ink: #f5f5fa; --muted: #b9bacb; --pill: rgba(24,24,35,.96); --edge: rgba(225,220,255,.14); --accent: #c2b0ff; --gold: #ffda87; --jumbo: 2.25em; }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: transparent; }
+body { font: 600 20px/1.35 "Inter", "Segoe UI", sans-serif; color: var(--ink); }
+[hidden] { display: none !important; }
+#overlay { position: absolute; left: 0; bottom: 0; width: 100%; max-width: 31em; max-height: 100%; padding: .5em; display: flex; flex-direction: column; }
+#stage { position: relative; min-height: 0; display: flex; flex-direction: column; justify-content: flex-end; overflow: hidden; }
+#chat { display: flex; flex-direction: column; align-items: flex-start; transition: opacity .16s; }
+.show-card #chat { visibility: hidden; opacity: 0; }
+.row { flex: none; max-width: 100%; margin-top: .22em; padding: .26em .72em .32em; border-radius: 1em; background: var(--pill); border: 1px solid var(--edge); overflow-wrap: anywhere; animation: chat-arrival .28s cubic-bezier(.22,.7,.25,1); }
+.row.tip { background: #302a21; border-color: #685537; }
+.row.event { font-size: .88em; }
+.row.deleted { color: var(--muted); font-weight: 500; font-style: italic; }
+.row .source, #stats img { width: .86em; height: .86em; object-fit: contain; vertical-align: -.04em; }
+.row .source, .row .sender, .row .badges:not(:empty), .row .tag { margin-right: .34em; }
+.sender { color: var(--accent); font-weight: 750; }
+.avatar { display: inline-block; width: 1.45em; height: 1.45em; border-radius: 50%; object-fit: cover; margin-right: .35em; vertical-align: -.35em; }
+.anchor-right #overlay { left: auto; right: 0; }
+.anchor-right #chat { align-items: flex-end; }
+.anchor-right { --chat-entry-x: .8em; }
+.anchor-right #stats, .anchor-right #card { align-self: flex-end; }
+.anchor-top #overlay { top: 0; bottom: auto; }
+.metric { position: relative; }
+.delta { position: absolute; bottom: 100%; right: 0; z-index: 1; background: var(--pill); border-radius: .45em; padding: .1em .4em; color: var(--accent); pointer-events: none; font-size: .88em; animation: delta-rise 1.8s ease-out forwards; }
+@keyframes delta-rise { 0% { opacity: 0; } 15%, 72% { opacity: 1; } 100% { opacity: 0; transform: translateY(-.45em); } }
+.badges .badge { height: .94em; width: auto; vertical-align: -.08em; margin-right: .12em; }
+.body { font-weight: 500; white-space: pre-wrap; }
+.body img { max-width: 100%; height: 1.22em; vertical-align: -.2em; object-fit: contain; }
+.body .zero-width-span, .body .zero-width-parent { display: inline-block; position: relative; width: 0; vertical-align: baseline; }
+.body .zero-width-emote { position: absolute; bottom: -.2em; right: 0; max-width: none; }
+.body.jumbo { font-size: var(--jumbo); line-height: 1.15; vertical-align: middle; }
+.body.jumbo img { height: 1em; vertical-align: -.11em; }
+.combo { color: var(--muted); font-size: .45em; vertical-align: middle; margin-left: .35em; }
+.media { max-width: 100%; max-height: 4em; display: block; border-radius: .45em; }
+.tag { display: inline-block; color: var(--accent); font-weight: 700; }
+.tip .tag { color: var(--gold); }
+.quote { display: block; max-width: 100%; color: var(--muted); font-size: .77em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#stats { display: flex; flex-wrap: wrap; align-self: flex-start; align-items: center; max-width: 100%; background: var(--pill); border: 1px solid var(--edge); border-radius: .65em; margin-top: .42em; padding: .24em .58em; font-size: .76em; }
+.metric { display: inline-flex; align-items: center; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.metric + .metric { border-left: 1px solid var(--edge); margin-left: .6em; padding-left: .6em; }
+.metric small { font-weight: 600; color: var(--muted); margin-left: .32em; }
+.metric .unit { margin-left: 0; margin-right: .32em; }
+.metric img { margin-right: .35em; }
+#card { position: relative; align-self: flex-start; width: 100%; max-width: 22em; overflow: hidden; padding: .85em 1em; border-radius: .9em; border: 1px solid #66583e; background: linear-gradient(115deg,#302a24,#201f2b 80%); color: #faf7ef; animation: enter .22s ease-out; }
+.show-card #chat { position: absolute; bottom: 0; width: 100%; }
+#card.raid { border-color: #65568b; background: linear-gradient(115deg,#322943,#201f2b 80%); }
+#card small { display: block; color: var(--gold); text-transform: uppercase; letter-spacing: .11em; font-size: .61em; font-weight: 750; }
+#card.raid small { color: #d6c3ff; }
+#card h2 { font-size: 1.38em; line-height: 1.12; margin: .16em 0; overflow-wrap: anywhere; }
+#card p { margin: 0; font-size: .84em; color: #d7d3d3; }
+#card ol { display: grid; grid-template-rows: repeat(5, auto); grid-auto-flow: column; grid-auto-columns: minmax(0,1fr); padding: .48em 0 0; margin: .5em 0 0; border-top: 1px solid #514a45; list-style: none; font-size: .7em; }
+#card li { display: flex; align-items: baseline; padding: .12em .5em .12em 0; min-width: 0; }
+#card li strong { font-variant-numeric: tabular-nums; min-width: 2em; margin-right: .2em; flex: none; color: #b6adab; }
+#card li span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+#card li.current, #card li.current strong { color: var(--gold); }
+#card li .amount { margin-left: auto; padding-left: .6em; font-weight: 500; font-variant-numeric: tabular-nums; }
+.look-glass { --pill: rgba(19,34,49,.78); --edge: rgba(181,225,239,.34); --accent: #a4e9e2; }
+.look-glass .row, .look-glass #stats { border-radius: .55em; }
+.look-paper { --ink: #262530; --muted: #585366; --pill: #f9f5eb; --edge: #d2cabc; --accent: #5c4784; }
+.look-paper .row, .look-paper #stats { border-radius: .3em; }
+.look-paper .row.tip { background: #fff0bf; border-color: #d2b467; }
+.look-paper .tip .tag { color: #735010; }
+#card:after { content: ""; display: block; position: absolute; left: 0; bottom: 0; height: 2px; width: 100%; background: var(--gold); transform-origin: left; animation: countdown var(--duration,4s) linear forwards; }
+#card.raid:after { background: #c5a4ff; }
+body.preview { background-color: #262733; background-image: linear-gradient(145deg, #3c3e50, transparent 70%); }
+body.preview.light { background: #e8e6de; }
+#preview-tools { position: absolute; z-index: 1; right: 10px; top: 10px; }
+.anchor-top #preview-tools { top: auto; bottom: 10px; }
+#preview-tools button { background: #201f2a; color: #fff; border: 1px solid #787582; border-radius: 5px; padding: .5em .75em; cursor: pointer; }
+#preview-tools button:focus-visible { outline: 3px solid #c6b3ff; }
+@keyframes enter { from { opacity: 0; transform: translateY(.28em); } }
+@keyframes chat-arrival { from { opacity: 0; transform: translateX(var(--chat-entry-x, -.8em)); } }
+@keyframes countdown { to { transform: scaleX(0); } }
+@media (max-height: 190px) { #card ol { display: none; } }
+.spotlight-reduced-motion *, .spotlight-reduced-motion *:before, .spotlight-reduced-motion *:after { animation: none !important; transition: none !important; }
+</style>
+<link rel="stylesheet" href="themes/spotlight-compact.css">
+</head>
+<body>
+<div id="preview-tools" hidden><button id="backdrop" type="button" aria-pressed="false">Light background</button> <button id="replay" type="button">Replay</button></div>
+<main id="overlay">
+  <div id="stage"><div id="chat"></div><section id="card" hidden></section></div>
+  <div id="stats" hidden></div>
+</main>
+<script src="libs/objects.js"></script>
+<script src="shared/utils/chatHtml.js"></script>
+<script src="shared/utils/chatBadges.js"></script>
+<script src="shared/utils/viewerCountOrder.js"></script>
+<script src="shared/session-stats.js"></script>
+<script src="js/local-server-url.js"></script>
+<script src="currency.js"></script>
+<script src="tts.js"></script>
+<script src="js/stream-chat-language.js"></script>
+<script src="js/stream-chat-ranking.js"></script>
+<script src="js/stream-chat.js"></script>
+</body>
+</html>

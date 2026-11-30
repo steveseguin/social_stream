@@ -146,12 +146,21 @@
 <li>For a prepared list, find <strong>Blocked users</strong> under <strong>Identify hosts, mods, bots, VIPs, and blocked users</strong>. Enable its switch and enter comma-separated usernames.</li>
 <li>To unblock, remove the username from that list. Test with a new message; previously removed rows do not automatically return.</li>
 </ol>
-<p>Use the platform’s own moderation tools when you need to ban or time out someone on the source platform. SSN’s visibility and role lists are not a substitute for platform permissions.</p>
+<p>Use the platform's moderation tools to review or undo a platform ban.</p>
 <p>To keep messages visible after the Dock receives a deletion, add <code>&amp;showdeleted</code> to that Dock’s URL. Deleted messages stay readable with a <strong>Deleted</strong> label and dimmed text. For example: <code>dock.html?session=YOUR_SESSION_ID&amp;showdeleted</code>. Use this on your personal Dock; a separate OBS Dock without the option uses the existing behavior of removing deleted messages. This cannot show messages that were blocked before SSN captured them.</p>
 </section>
 <section class="guide-card" id="words">
 <h2 id="read-section-3">3. Filter words and commands</h2>
+<h3 id="censor-bot">Check incoming chat with the Censor Bot</h3>
+<ol class="guide-steps">
+<li>In <strong>Chat Bots and AI services</strong>, open <strong>Global - Censor Bot</strong>. In the desktop app, choose <strong>IBM Granite classifier (local, English-only)</strong> to check English chat on your computer without an API key.</li>
+<li>Paste a message into <strong>Test message</strong> and click <strong>Test censor model</strong> to see how it is classified before enabling the bot.</li>
+<li>Turn on <strong>Enable the censor bot</strong>. By default, chat appears immediately and the bot removes messages it flags from SSN. To review messages before they appear, turn on <strong>Block messages until approved by the censor bot</strong>. In this mode, messages can be delayed or skipped if the model is unavailable or cannot keep up.</li>
+</ol>
+<p>The bot checks for abusive or offensive language. For repeated ads such as <code>buy viewers</code>, add a distinctive phrase to the Dock filter below. To remove a message from the original Twitch or YouTube chat, enable <strong>Sync dock deletes</strong> in the signed-in WebSocket connection and use <strong>Delete Message</strong> on the Dock row. The connected account needs moderation permission.</p>
+<h3>Filter specific words or phrases</h3>
 <p>For global profanity handling, search for <strong>Censor</strong> or <strong>Block messages that contain swear words</strong>. Censoring replaces matched text; blocking removes the whole message. Choose the behavior you want before testing.</p>
+<p>To ban senders from the original chat, open the advanced settings in the signed-in Twitch, Kick, YouTube, or VPZone chat connection. Enter one whole word or phrase per line under <strong>Ban words</strong>, then turn on <strong>Auto-ban senders permanently</strong>. Auto-ban is off by default for every channel and requires permission to ban there. Matching ignores capitalization and skips broadcasters and moderators. Turn it off to edit the list.</p>
 <figure class="guide-shot"><a href="images/guides/visual/find-filters.webp"><img src="images/guides/visual/find-filters.webp" width="519" height="192" alt="Find command filtering in settings." loading="lazy" decoding="async"></a><figcaption>Find command filtering in settings.</figcaption></figure>
 
 <p>For a custom Dock-only phrase list, find <strong>Contains text or name</strong> in the Streaming Chat Dock options. Turn it on, enter a word or phrase, and select <strong>Add</strong>. Matching is case-insensitive and checks both message text and the chatter’s name. A short fragment can match inside a longer word. If blur mode is enabled, matches can be blurred instead of removed.</p>

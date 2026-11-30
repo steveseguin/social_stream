@@ -100,8 +100,6 @@ An operation ID is not an API callback ID. For captured events, derive a replay 
 | Sticker reward | Ordinary point spend using the same available balance and a durable receipt, retaining current delivery/refund behavior. |
 | Manual adjustment | An audited operator action with reason and operation ID; never silently edits a settled round. |
 
-Default to SSN loyalty points only, with no purchase/cash-out mechanism added. If points can be bought or redeemed for valuable prizes in the intended wager setup, pause that part for a separate product/rules review before implementing it. This is a scope boundary, not a claim that local points are inherently exempt from all rules.
-
 ### Host ownership and storage limits
 
 Support one authoritative economy owner per local profile, with transactional ownership/fencing for competing host instances. Session IDs select presentation/control routing and round namespaces; changing a session must not erase balances or unpaid obligations. Other browser profiles and devices have separate storage today: do not claim synchronized wallets across them. A controller talks to its selected host; it never opens a second local wallet and assumes it is the same one.

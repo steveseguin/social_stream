@@ -84,7 +84,7 @@
             display: flex;
             align-items: center;
             justify-content: center;
-            font-size: 0.5em;
+            font-size: 0.58em;
             font-weight: 800;
             line-height: 1;
         }
@@ -100,7 +100,7 @@
         }
 
         .grid-cell .mark {
-            font-size: 0.58em;
+            font-size: 0.7em;
         }
 
         .revealed {
@@ -144,33 +144,31 @@
             border-radius: 0.2em;
         }
 
-        /* The clue: the highlighted squares hold the treasure shown on the badge */
+        /* The highlighted squares hold the treasure shown in the map's corner. */
         #hint-zone {
             position: absolute;
             display: none;
-            border: 0.07em dashed #fff;
+            border: 0.07em dashed #815921;
             border-radius: 0.24em;
             background: rgba(255, 255, 255, 0.22);
             pointer-events: none;
         }
 
-        #hint-zone .zone-badge {
-            position: absolute;
-            top: -0.3em;
-            left: -0.3em;
-            width: 0.86em;
-            height: 0.86em;
+        #clue-badge {
+            align-self: stretch;
+            justify-self: stretch;
             display: flex;
             align-items: center;
             justify-content: center;
             border-radius: 50%;
-            background: #fff;
-            border: 1px solid rgba(0, 0, 0, 0.2);
+            background: #fff3cf;
+            border: 1px solid #815921;
             line-height: 1;
+            font-size: 0.5em;
         }
 
-        #hint-zone .zone-badge span {
-            font-size: 0.5em;
+        #clue-badge:empty {
+            visibility: hidden;
         }
 
         .treasure-found {
@@ -240,6 +238,29 @@
             margin-left: 3vmin;
         }
 
+        .compact #game-container {
+            display: grid;
+            grid-template-areas: 'map info' 'map side';
+            grid-template-rows: 1fr 1fr;
+            gap: 2vmin;
+        }
+
+        .compact #map {
+            grid-area: map;
+        }
+
+        .compact #info {
+            grid-area: info;
+            align-self: end;
+            margin: 0;
+        }
+
+        .compact #side {
+            grid-area: side;
+            align-self: start;
+            margin: 0;
+        }
+
         .portrait #info, .portrait #side {
             width: 94vmin;
             margin: 0;
@@ -289,23 +310,57 @@
             filter: none;
         }
 
+        .compass-group {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            width: 100%;
+            margin-top: 3vmin;
+        }
+
+        .portrait .compass-group {
+            width: 38vmin;
+            margin-top: 0;
+        }
+
+        #dig-result {
+            max-width: 100%;
+            min-height: 1.85em;
+            margin-top: 1vmin;
+            padding: 0.17em 0.55em;
+            border: 1px solid rgba(250, 223, 163, 0.5);
+            border-radius: 1em;
+            background: #28313b;
+            color: #fff3d4;
+            font-size: max(12px, 3vmin);
+            font-weight: 700;
+            font-variant-numeric: tabular-nums;
+            line-height: 1.3;
+            text-align: center;
+        }
+
+        #dig-result:empty {
+            visibility: hidden;
+        }
+
         .compass {
             position: relative;
             width: 24vmin;
             height: 24vmin;
-            margin-top: 5vmin;
             border-radius: 50%;
-            background: #f7f3e8;
+            background-color: #f7f3e8;
+            background-image: radial-gradient(circle closest-side, #fff8e4 81%, transparent 83%),
+                repeating-conic-gradient(from -1deg, #937542 0deg 2deg, #f4e5c5 2deg 30deg);
             border: 1.6vmin solid #8a6a3a;
+            box-shadow: inset 0 0 0 0.4vmin #e2c68e, 0 0.6vmin 1vmin rgba(25, 37, 49, 0.28);
             display: flex;
             align-items: center;
             justify-content: center;
         }
 
         .portrait .compass {
-            width: 26vmin;
-            height: 26vmin;
-            margin-top: 0;
+            width: min(24vmin, 15vh);
+            height: min(24vmin, 15vh);
         }
 
         .portrait .slot {
@@ -320,16 +375,17 @@
             width: 12%;
             height: 12%;
             border-radius: 50%;
-            background: #8a6a3a;
+            background: #76572b;
+            border: 1px solid #e8d0a0;
             z-index: 2;
         }
 
         .compass-needle {
             position: absolute;
-            width: 74%;
-            height: 12%;
-            border-radius: 1vmin;
-            background: linear-gradient(to right, #c7ccd4 0%, #c7ccd4 50%, #f03e3e 50%, #f03e3e 100%);
+            width: 82%;
+            height: 19%;
+            clip-path: polygon(0 50%, 50% 0, 100% 50%, 50% 100%);
+            background: linear-gradient(to right, #83929b 50%, #c83833 50%);
             transition: transform 0.5s ease;
             transform-origin: center;
             opacity: 0.25;
@@ -337,17 +393,6 @@
 
         .compass-needle.live {
             opacity: 1;
-        }
-
-        .compass-needle:after {
-            content: '';
-            position: absolute;
-            right: -12%;
-            top: 50%;
-            margin-top: -1.7vmin;
-            border-left: 2.6vmin solid #f03e3e;
-            border-top: 1.7vmin solid transparent;
-            border-bottom: 1.7vmin solid transparent;
         }
 
         #score-list {
@@ -362,7 +407,7 @@
             border-radius: 2.2vmin;
             background: rgba(20, 24, 40, 0.82);
             border: 1px solid rgba(255, 255, 255, 0.16);
-            font-size: 3.1vmin;
+            font-size: max(12px, 3.1vmin);
             font-weight: 700;
             line-height: 1.3;
         }
@@ -393,7 +438,7 @@
             border-radius: 5vmin;
             background: rgba(20, 24, 40, 0.86);
             border: 1px solid rgba(255, 255, 255, 0.18);
-            font-size: 4vmin;
+            font-size: max(14px, 4vmin);
             font-weight: 800;
             line-height: 1.25;
             white-space: nowrap;
@@ -401,13 +446,14 @@
 
         .portrait #score-list {
             display: grid;
-            grid-template-columns: repeat(3, 1fr);
+            grid-auto-flow: column;
+            grid-auto-columns: minmax(0, 1fr);
             grid-gap: 1.2vmin;
         }
 
         .portrait .score-entry {
             margin-bottom: 0;
-            font-size: 2.7vmin;
+            font-size: max(12px, 2.7vmin);
             padding: 1.4vmin 1.4vmin 1.4vmin 1.1vmin;
         }
     </style>
@@ -416,8 +462,11 @@
     <div id="game-container">
         <div id="info">
             <div id="treasures-left"></div>
-            <div class="compass">
-                <div class="compass-needle" id="compass-needle"></div>
+            <div class="compass-group">
+                <div class="compass">
+                    <div class="compass-needle" id="compass-needle"></div>
+                </div>
+                <div id="dig-result" role="status"></div>
             </div>
         </div>
 
@@ -470,12 +519,16 @@
     let foundEmojis = [];
     let lastDigCell = null;
 
-    // Fit the map to the window; side panels sit beside it in landscape, above and below in portrait
+    // Near square, stack the two panels beside the map.
     function layout() {
         const W = window.innerWidth, H = window.innerHeight;
-        const portrait = H > W;
+        const portrait = H > W * 1.25;
+        const compact = !portrait && W < H * 1.75;
         document.body.classList.toggle('portrait', portrait);
-        const size = Math.max(110, portrait ? Math.min(W * 0.94, H * 0.56) : Math.min(H * 0.94, W * 0.52));
+        document.body.classList.toggle('compact', compact);
+        let size = Math.min(H * 0.94, W * 0.52);
+        if (portrait) size = Math.min(W * 0.94, H * 0.56);
+        if (compact) size = Math.min(H * 0.94, W - Math.min(W, H) * 0.44);
         const map = document.getElementById('map');
         map.style.width = size + 'px';
         map.style.height = size + 'px';
@@ -493,7 +546,9 @@
         lastDigCell = null;
 
         // Column letters across the top, row numbers down the side
-        mapElement.appendChild(document.createElement('div'));
+        const badge = document.createElement('div');
+        badge.id = 'clue-badge';
+        mapElement.appendChild(badge);
         for (let col = 0; col < GRID_SIZE; col++) {
             const head = document.createElement('div');
             head.className = 'map-head';
@@ -525,10 +580,6 @@
 
         const zone = document.createElement('div');
         zone.id = 'hint-zone';
-        const badge = document.createElement('div');
-        badge.className = 'zone-badge';
-        badge.appendChild(document.createElement('span'));
-        zone.appendChild(badge);
         mapElement.appendChild(zone);
     }
 
@@ -594,14 +645,16 @@
         return document.querySelector(`[data-row="${row}"][data-col="${col}"]`);
     }
 
-    // Draw the clue as a highlighted block of squares with the treasure on its corner
+    // Keep the clue icon in the empty header corner so every dig stays visible.
     function showHintZone() {
         const zone = document.getElementById('hint-zone');
         if (!zone) return;
+        const badge = document.getElementById('clue-badge');
         const first = currentHint && getCell(currentHint.rows[0], currentHint.cols[0]);
         const last = currentHint && getCell(currentHint.rows[1], currentHint.cols[1]);
         if (!first || !last) {
             zone.style.display = 'none';
+            badge.textContent = '';
             return;
         }
         zone.style.display = 'block';
@@ -609,7 +662,7 @@
         zone.style.top = first.offsetTop + 'px';
         zone.style.width = (last.offsetLeft + last.offsetWidth - first.offsetLeft) + 'px';
         zone.style.height = (last.offsetTop + last.offsetHeight - first.offsetTop) + 'px';
-        zone.querySelector('.zone-badge span').textContent = currentHint.emoji;
+        badge.textContent = currentHint.emoji;
     }
 
     function dig(username, coordinate, playerKey = username) {
@@ -648,34 +701,42 @@
 
         // Check if treasure found
         const treasure = grid[row][col];
+        let result;
         if (treasure) {
+            result = treasure.name;
             foundTreasure(username, treasure, cell, playerKey);
         } else {
             // Give proximity hint
             const distance = getNearestTreasureDistance(row, col);
-            let message = `@${username} dug at ${coordinate}... `;
-
+            let detail;
+            let symbol;
             if (distance <= 1) {
-                message += '🔥 Very hot! Treasure is adjacent!';
-                mark.textContent = '🔥';
+                result = 'Very hot';
+                detail = '! Treasure is adjacent!';
+                symbol = '🔥';
                 cell.classList.add('t-hot');
             } else if (distance <= 2) {
-                message += '♨️ Hot! Getting close!';
-                mark.textContent = '♨️';
+                result = 'Hot';
+                detail = '! Getting close!';
+                symbol = '♨️';
                 cell.classList.add('t-warm');
             } else if (distance <= 3) {
-                message += '🌡️ Warm... keep searching!';
-                mark.textContent = '🌡️';
+                result = 'Warm';
+                detail = '... keep searching!';
+                symbol = '🌡️';
                 cell.classList.add('t-mild');
             } else {
-                message += '❄️ Cold... try elsewhere!';
-                mark.textContent = '❄️';
+                result = 'Cold';
+                detail = '... try elsewhere!';
+                symbol = '❄️';
                 cell.classList.add('t-cold');
             }
 
-            sendResponse(message);
+            mark.textContent = symbol;
+            sendResponse(`@${username} dug at ${coordinate}... ${symbol} ${result}${detail}`);
         }
 
+        document.getElementById('dig-result').textContent = coordinate.toUpperCase() + ' - ' + result;
         updateCompass();
     }
 
@@ -820,6 +881,7 @@
         initGrid();
         placeTreasures();
         lastDig = null;
+        document.getElementById('dig-result').textContent = '';
         updateCompass();
         sendResponse(`🗺️ Round ${round} begins! New treasures have been hidden!`);
     }

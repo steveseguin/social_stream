@@ -64,10 +64,11 @@ async function run(mode) {
         }
         assert(background, 'Background opened in isolated profile');
         await background.waitForFunction(() => window.ssappBackgroundLoadState?.status === 'ready' && typeof streamID !== 'undefined' && streamID);
-        await background.evaluate(async () => {
+        await background.evaluate(async (mode) => {
             settings.bttv = { setting: true };
+            if (mode === 'disabled') settings.showtime = { param1: true, numbersetting: 12000, numbersetting2: 7000 };
             await chrome.storage.local.set({ settings });
-        });
+        }, mode);
         if (mode === 'disabled') {
             await worker.evaluate(() => chrome.runtime.sendMessage({ cmd: 'setOnOffState', data: { value: false } }));
         }
@@ -140,7 +141,11 @@ async function run(mode) {
             assert(recovered, 'Recent background closure must recover before the old five-second cooldown');
         } else if (mode === 'disabled') {
             assert.equal(await worker.evaluate(async () => (await queryBackgroundTabs()).length), 0,
-                'Opening disabled extension settings must not restart capture');
+                'Reading disabled extension settings must keep the background tab closed');
+            assert.equal(await evaluate('document.getElementById("theme-auto-hide").checked'), true);
+            assert.equal(await evaluate('document.getElementById("theme-showtime").value'), '12000');
+            assert.deepEqual(await worker.evaluate(async () => (await chrome.storage.local.get('settings')).settings.showtime),
+                { param1: true, numbersetting: 12000, numbersetting2: 7000 }, 'Reading preserves the stored legacy settings');
         }
 
         const complete = new Promise(resolve => cdp.once('Tracing.tracingComplete', resolve));
@@ -218,6 +223,27 @@ async function run(mode) {
         }
         await evaluate(`document.querySelector('label[for="wrapper-multi-alert-preview-options"]').click()`);
         assert(await evaluate(`document.querySelector('[data-setting="bttv"]').checked`), 'Preview interaction preserves settings');
+        if (mode === 'disabled') {
+            // A deliberate edit can wake the background. Preserve the overlay's old time in that same save.
+            await evaluate(`(() => {
+                const dockTime = document.querySelector('[data-numbersetting="showtime"]');
+                dockTime.value = '9000';
+                dockTime.dispatchEvent(new Event('change', { bubbles: true }));
+            })()`);
+            await worker.evaluate(async () => {
+                const deadline = Date.now() + 8000;
+                while (Date.now() < deadline) {
+                    const timing = (await chrome.storage.local.get('settings')).settings.showtime;
+                    if (Number(timing.numbersetting) === 9000 && Number(timing.numbersetting30) === 12000) return;
+                    await new Promise(resolve => setTimeout(resolve, 50));
+                }
+                throw new Error('Dock edit lost the inherited overlay time or failed to save');
+            });
+            const saved = await worker.evaluate(async () => (await chrome.storage.local.get('settings')).settings.showtime);
+            assert.equal(saved.param30, true);
+            assert.equal(saved.numbersetting2, 7000);
+            assert.equal(await worker.evaluate(() => getStoredExtensionState()), false);
+        }
     } finally {
         await context.close();
     }

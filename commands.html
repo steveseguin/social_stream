@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="description" content="Let viewers trigger sounds and GIFs, get chat replies, or send commands to your bot.">
+		<meta name="robots" content="noindex">
+		<link rel="icon" href="icons/favicon.ico" type="image/x-icon">
+		<meta name="viewport" content="width=device-width,initial-scale=1" />
+		<title>Viewer Triggers | Social Stream Ninja</title>
+		<link rel="stylesheet" href="shared/commands/control.css?v=9ede05c3373f" />
+		<script src="translations/page-i18n.js" data-interface-language-only></script>
+		<script src="js/local-server-url.js"></script>
+	</head>
+	<body>
+		<main>
+			<header>
+				<img src="icons/bot-commands.png" alt="" width="26" height="26" />
+				<h1 data-page-translate="chat-commands-title">Viewer Triggers</h1>
+				<a class="guide" href="docs/index.html?file=chat-commands.md" target="_blank" rel="noopener" data-page-translate="ninja-setup-guide">Setup guide</a>
+				<span id="mode" class="off">Not connected</span>
+			</header>
+			<p class="intro" data-page-translate="chat-commands-intro">Let viewers trigger sounds and GIFs, get chat replies, or send commands to your bot.</p>
+			<p id="waiting" role="status" data-page-translate="vt-wait">Open SSN and switch it on to add commands.</p>
+			<p id="message" dir="auto" role="status" hidden></p>
+
+			<section id="connect" hidden>
+				<h2 data-page-translate="vt-connect-first">Connect to add commands</h2>
+				<form id="sessionForm">
+					<label for="sessionInput" data-page-translate="captions-session">Session ID</label>
+					<div class="row"><input id="sessionInput" type="text" required autocomplete="off" spellcheck="false" aria-describedby="sessionHint" /><button class="primary" data-page-translate="captions-connect">Connect</button></div>
+				</form>
+				<p class="hint" id="sessionHint" data-page-translate="vt-session-hint">Open Viewer Triggers from the SSN menu, or paste your session ID or SSN link here.</p>
+				<a class="previewLibrary" href="audio-library.html" target="_blank" rel="noopener" data-page-translate="vt-library">Browse sound library</a>
+			</section>
+
+			<section id="starters" aria-labelledby="starterTitle" hidden>
+				<h2 id="starterTitle" data-page-translate="vt-add">Add a command</h2>
+				<div id="starterTabs" role="tablist" aria-labelledby="starterTitle">
+					<button type="button" role="tab" id="mediaTab" aria-controls="mediaSetup" aria-selected="true"><span aria-hidden="true">♫</span><span data-page-translate="vt-media">Sound or GIF</span></button>
+					<button type="button" role="tab" id="replyTab" aria-controls="replySetup" aria-selected="false" tabindex="-1"><span aria-hidden="true">💬</span><span data-page-translate="vt-reply">Chat reply</span></button>
+					<button type="button" role="tab" id="forwardTab" aria-controls="forwardSetup" aria-selected="false" tabindex="-1"><span aria-hidden="true">↗</span><span data-page-translate="vt-forward">Forward to bot</span></button>
+				</div>
+				<div id="mediaSetup" role="tabpanel" aria-labelledby="mediaTab">
+					<ol class="setupSteps">
+						<li><span data-page-translate="vt-pick">Choose a sound or GIF</span><div id="starterSounds"></div><button type="button" id="browseSounds" data-page-translate="vt-library">Browse sound library</button></li>
+						<li><span id="setupOverlay"></span> <button id="setupCopy" type="button" data-page-translate="vt-copy-obs" hidden>Copy OBS browser source link</button></li>
+						<li><button id="setupTest" class="primary" type="button" disabled data-page-translate="vt-test">Test on stream</button><span id="setupTestName" dir="auto" class="hint"></span></li>
+					</ol>
+				</div>
+				<div id="replySetup" role="tabpanel" aria-labelledby="replyTab" hidden>
+					<p id="replyUpdate" class="hint" hidden data-page-translate="vt-update">Update SSN to enable chat replies.</p>
+					<form id="starterReply" class="starterForm">
+						<label><span data-page-translate="vt-command">Command</span> <input id="replyName" dir="auto" placeholder="!command" value="!discord" maxlength="40" required></label>
+						<label><span data-page-translate="vt-response">Reply</span> <input id="replyText" placeholder="Your Discord invite link" maxlength="500" required></label>
+						<button id="enableReply" class="primary" type="submit" disabled data-page-translate="vt-add-reply">Add reply</button>
+					</form>
+				</div>
+				<div id="forwardSetup" role="tabpanel" aria-labelledby="forwardTab" hidden>
+					<form id="starterForward" class="starterForm">
+						<label><span data-page-translate="vt-command">Command</span> <input id="starterName" dir="auto" placeholder="!command" value="!hype" maxlength="40" required></label>
+						<label><span data-page-translate="vt-send">Send to</span> <select id="starterDestination" required><option value="" data-page-translate="vt-choose">Choose a chat</option></select></label>
+						<button id="enableForward" class="primary" type="submit" disabled data-page-translate="vt-add-forward">Add forwarding command</button>
+					</form>
+				</div>
+				<div class="setupFoot"><button id="finishSetup" type="button" data-page-translate="vt-my">My commands</button></div>
+			</section>
+			<div id="app" hidden>
+				<div class="find">
+					<label class="sr" for="find" data-page-translate="vt-find">Find a command</label>
+					<input id="find" type="search" placeholder="Find a command" maxlength="60" autocomplete="off" />
+					<button id="showStarters" class="primary" type="button" data-page-translate="vt-add">Add a command</button>
+					<button id="newGroup" type="button" data-page-translate="vt-group">New group</button>
+				</div>
+				<section id="live" class="bar">
+					<label class="toggle" title="Stop every command until you switch this off"><input type="checkbox" id="paused" /><span class="track" aria-hidden="true"></span><span data-page-translate="vt-pause">Pause all</span></label>
+					<span id="overlay" class="dot off">Overlay not open</span>
+					<div class="playbackButtons">
+						<button id="skip" type="button" title="Stop the sound that is playing and go to the next" data-page-translate="popup-skip">Skip</button>
+						<button id="stop" type="button" title="Stop every sound and empty the line" data-page-translate="vt-stop-sounds">Stop sounds</button>
+					</div>
+				</section>
+
+				<div id="notices"></div>
+
+				<section id="found" hidden aria-live="polite"></section>
+
+				<div id="groups"></div>
+
+				<section id="seenBox" hidden>
+					<h2><span data-page-translate="vt-new-chat">New in chat</span> <span id="seenCount" class="count"></span></h2>
+					<p class="hint" data-page-translate="vt-new-hint">Commands viewers typed that are not in a group yet.</p>
+					<div id="seen" class="chips"></div>
+					<div class="row">
+						<label for="seenGroup" data-page-translate="vt-add-to">Add to</label>
+						<select id="seenGroup"></select>
+						<button id="seenAdd" type="button" class="primary" disabled data-page-translate="captions-add">Add</button>
+						<button id="seenHide" type="button" disabled data-page-translate="vt-hide">Hide</button>
+					</div>
+				</section>
+
+				<section id="viewers">
+					<h2 data-page-translate="vt-viewers">For your viewers</h2>
+					<div class="row">
+						<label class="toggle" title="Tell a viewer in chat why their command did not run"><input type="checkbox" id="replies" /><span class="track" aria-hidden="true"></span><span data-page-translate="vt-explain">Explain skipped commands in chat</span></label>
+						<label for="menu" data-page-translate="vt-menu">List command</label>
+						<input id="menu" dir="auto" type="text" maxlength="40" spellcheck="false" autocomplete="off" title="Viewers type this to get your commands in chat. Leave it empty to switch it off." />
+					</div>
+					<div class="row">
+						<button id="copyList" type="button" title="Copy every command and price as text, to paste into a channel panel or Discord" data-page-translate="vt-copy-list">Copy list</button>
+						<button id="saveList" type="button" title="Save a searchable web page of your commands that you can upload anywhere" data-page-translate="vt-save-page">Save as web page</button>
+						<button id="resetCounts" type="button" title="Start the per-stream limits again. They also restart with SSN." data-page-translate="vt-reset">Reset limits</button>
+					</div>
+				</section>
+
+				<section id="activityBox">
+					<h2 data-page-translate="vt-activity">Just now</h2>
+					<ol id="activity" class="activity"></ol>
+				</section>
+			</div>
+		</main>
+
+		<dialog id="library" aria-labelledby="libraryTitle">
+			<form method="dialog" class="dialogHead">
+				<h2 id="libraryTitle">Sound library</h2>
+				<button value="cancel" aria-label="Close" data-page-translate="vt-close">Close</button>
+			</form>
+			<div class="row">
+				<label class="sr" for="librarySearch" data-page-translate="vt-search-sounds">Search sounds</label>
+				<input id="librarySearch" type="search" placeholder="Search sounds" autocomplete="off" />
+				<button id="libraryStop" type="button" data-page-translate="vt-stop-preview">Stop preview</button>
+			</div>
+			<div id="libraryList" class="libraryList"></div>
+			<div class="row dialogFoot">
+				<span id="libraryPicked" class="hint"></span>
+				<span class="grow"></span>
+				<button id="libraryAdd" type="button" class="primary" disabled data-page-translate="captions-add">Add</button>
+			</div>
+		</dialog>
+
+		<script src="shared/utils/hostedAssets.js"></script>
+		<script src="shared/commands/core.js?v=f1d3a320b517"></script>
+		<script src="shared/operator-connection.js"></script>
+		<script src="shared/commands/control.js?v=38b7ba5c91d5"></script>
+	</body>
+</html>

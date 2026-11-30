@@ -34,6 +34,10 @@ for(const id of ['overlay-preset-select','featured-preset-select']) {
   const block=popup.match(new RegExp('<select[^>]*id="'+id+'"[^>]*>([\\s\\S]*?)</select>'))[1];
   for(const match of block.matchAll(/<option value="([^"]*)"/g)) {
     const target=match[1]||'featured.html';
+    if(id==='overlay-preset-select') {
+      const thumbnail=target.toLowerCase().replace(/[^a-z0-9]+/g,'-')+'.webp';
+      assert(fs.existsSync(path.join(root,'themes/previews/chat',thumbnail)),'Missing popup preview: '+target);
+    }
     if(paths.has(target))continue;
     const source=read(target);
     const style=source.match(/const style = urlParams.get\('style'\) \|\| '([^']+)'/);

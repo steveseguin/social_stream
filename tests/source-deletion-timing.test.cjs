@@ -195,6 +195,7 @@ function youtubeFixture(retry) {
     youtubeShorts: false, messageQueue: [], deletedYouTubeMessageIds: new Set(), youtubeApiMessageIds: new Map(), atob,
     pendingYouTubeMessages: new Set(), cancelledYouTubeMessages: new WeakSet(),
     isPageVisible: false, currentStream: null, videoId: null, currentSourceName: '', currentSourceImage: '',
+    liveChatConnectionGeneration: 1, liveChatId: 'fixture-chat', youtubeAutoBan: null,
     youtubeRecommendedInterval: 5000, lastSuccessfulPollTime: 0, initialBacklogProcessing: false,
     lastMessageTime: null, lastMessageTimeIds: new Set(), nextPageToken: null, LIVE_CHAT_MAX_RESULTS: 500,
     consecutiveMaxMessages: 0, consecutiveEmptyPolls: 0, slowerPollingMode: false, quickPollCount: 0,
@@ -209,7 +210,8 @@ function youtubeFixture(retry) {
     CustomEvent: class { constructor(type, options) { this.type = type; this.detail = options.detail; } },
     window: { dispatchEvent: event => events.push({ type: event.type, detail: event.detail }) }
   });
-  install(c, source, ['normalizeLiveChatType', 'normalizeLiveChatMessageItem', 'processLiveChatResponseData',
+  install(c, source, ['getLiveChatConnection', 'isCurrentLiveChatConnection',
+    'normalizeLiveChatType', 'normalizeLiveChatMessageItem', 'processLiveChatResponseData',
     'forwardYouTubeDelete', 'rememberDeletedYouTubeMessage', 'getYouTubeMessageKey',
     'processYouTubeUserBanned', 'normalizeYouTubeBanType', 'normalizeYouTubeBanDurationSeconds',
     'queueMessage', 'messageDataNeedsRichBadgeResolution', 'queueMessageAfterRichBadgeRetry',
@@ -293,4 +295,30 @@ test('Pending capture cancellation preserves platform and exact-ID boundaries', 
   assert.deepEqual(pending.map(p => !!p.cancelled), [true, true, false, false, false]);
   c.cancelPendingModeratedCaptures({ type: 'discord', id: 'native-1' });
   assert.equal(pending[4].cancelled, undefined, 'Unrelated platforms retain their existing path');
+});
+
+test('A delete during giveaway storage suppresses only the matching capture', async () => {
+  const source = read('background.js');
+  const storage = deferred(), actions = [], delivered = [];
+  const host = vm.createContext({
+    console, isExtensionOn: true, settings: {}, messageCounter: 0,
+    holdGiveawayArrival: () => storage.promise, checkIfAllowed: () => true,
+    isIndividualLikeEvent: () => false, getSettingFlag: () => false,
+    checkExactDuplicateAlreadyReceived: () => false,
+    applyBotActions(message) { actions.push(message.id); return message; },
+    window: { eventFlowSystem: { processMessage: message => message } },
+    sendToDestinations(message) { delivered.push(message.id); }
+  });
+  const start = source.indexOf('const pendingModeratedCaptures');
+  const end = source.indexOf('async function handleRuntimeMessage(', start);
+  assert(start >= 0 && end > start);
+  vm.runInContext(source.slice(start, end), host);
+  const chat = id => ({ type: 'twitch', id, chatname: 'Viewer', chatmessage: 'same text', textonly: true });
+  const pending = [host.processIncomingMessage(chat('removed')), host.processIncomingMessage(chat('kept'))];
+  host.cancelPendingModeratedCaptures({ type: 'twitch', id: 'removed' });
+  storage.resolve();
+  await Promise.all(pending);
+  assert.deepEqual(actions, ['kept']);
+  assert.deepEqual(delivered, ['kept']);
+  assert.equal(vm.runInContext('pendingModeratedCaptures.size', host), 0);
 });

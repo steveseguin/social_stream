@@ -61,6 +61,127 @@ More pages on `games/arcade-kit.js`: `marblerace.html` (`!play`), `cliffclimb.ht
 - Tug of War, Rock Paper Showdown, Minority Club, Meteor Shield, Beacon Relay, Crew Kitchen, Sum Squad, Memory Parade and Odd One Out keep their engines and hidden card (for screen readers and tests) but are drawn by a scene script (`tugofwar-scene.js`, `party-scene.js`, `shield-scene.js`, `relay-scene.js`, `kitchen-scene.js`, `sum-scene.js`, `memory-scene.js`, `odd-scene.js`). `audience-page.js` calls `window.SSNScene.sync(game, now)`, `.chat(message, game)` and, in demo, `.demo(receive, game)`; a scene uses the arcade kit for drawing only and must not open a second chat connection. Scene pages are transparent by default.
 - Tests: `tests/arcade-games.test.cjs`.
 
+### Points games (November 2026)
+
+Six displays for the host-run betting games (`predict`, `derby`, `jackpot`, `crash`, `slots`, `duel` round kinds in `shared/giveaway/service.js`). They are built on `games/arcade-kit.js` for drawing and `games/points-kit.js` for data, and differ from every other game page in three ways:
+
+- They never read chat and never decide anything. Bets, results and payouts are made by the host and arrive as `giveaway_state` snapshots (label `giveaway`, or the `server`/`server2` relay like `giveaway.html`). Viewers' commands (`!bet`, `!spin`, `!duel`, `!accept`, `!decline`) are handled by `shared/giveaway/games-host.js` in the background page.
+- A page follows the giveaway whose ID is its kind's name (`predict`, `derby`, `jackpot`, `crash`, `slots`, `duel`), which is what the popup uses when Giveaway ID is left empty; `&giveaway=ID` overrides it.
+- A page is invisible while its game is not running: before a round is opened, after a result has been on screen for `result.seconds` + 30 seconds, 12 seconds after a cancellation, and while Slots or Duels are closed. A host who sees a blank page has not opened the game in Giveaway Options.
+
+The host runs them from the popup: Giveaway Options, Round type, Open game. Settings there: Biggest bet, Betting time, Racers (Derby), Bonus points (Jackpot), Paid back to players % (Crash, Slots), Start the next round automatically (Derby, Jackpot, Crash). Loyalty points must be on. Full host guide: `docs/giveaway-points-guide.html#betting`. Tests: `tests/points-games.test.cjs` (rules, commands, popup) and the display blocks in `tests/arcade-games.test.cjs`.
+
+**Predictions** (`games/predictions.html`)
+
+- `games/predictions.html` (script `games/predictions.js`, read-only hook `window.SSNPredictions`) is a display for the host-run `predict` game: it reads `giveaway_state` through `games/points-kit.js` and never reads chat or decides anything.
+- Shows the question (wrapped and shrunk to fit; with no question the answers move up to fill the space) and one bar per answer (2 to 6; five or six go in two columns in a wide window). Each bar has the number to type, its share of the pot as a fill and a percentage, the payout multiplier (pot / that answer's pool, none while nothing is on it), the latest backers' faces and a `+N` count.
+- A ring drains while `endsAt` runs; `locked` shows a padlock in its place. On a result the winning bar fills and glows, the rest dim, and up to five winners (three in a tall window) appear with face, name and points received. `result.refunded` or `cancelled` empties every bar and shows the stakes going back.
+- A new `roundId` clears everything. A page that loads on a finished round shows the result without the animation.
+- Options: `&giveaway=<game id>` (default `predict`), `&scale=`, `&align=`, `&calm`, `&chroma`, `?demo` (self-running rounds, no connection).
+
+**Derby** (`games/derby.html`)
+
+- `games/derby.html` (script `games/derby.js`, read-only hook `window.SSNDerby`) is a display for the host-run `derby` game: it reads `giveaway_state` through `games/points-kit.js` and never reads chat or decides anything.
+- `lanes` racers (2 to 8), each a round character with its own colour, number and feature, in lanes running left to right in both window shapes. While bets are open each lane shows its payout multiplier (pot / that lane's pool), the points on it, the latest backers' faces and a `+N` count; the pot and a countdown ring (from the first bet) sit above, a padlock when `locked`.
+- When the result arrives the page runs a race of about 12 seconds (0.6 x `result.seconds`, at most 12) that finishes in exactly `result.order`: every racer crosses the line at its own fixed time and only the path there varies (seeded by `roundId`, so a resize or a second screen shows the same race). Then the winning racer is shown large with up to five winners and their points, or the stakes going back when `result.refunded`.
+- A new `roundId` clears everything and re-lays the lanes. A page that loads on a finished round shows the finish and the winners without running the race. `cancelled` shows the stakes going back.
+- Options: `&giveaway=<game id>` (default `derby`), `&scale=`, `&align=`, `&calm`, `&chroma`, `?demo` (self-running rounds, no connection).
+
+**Jackpot** (`games/jackpot.html`)
+
+- `games/jackpot.html` (script `games/jackpot.js`, read-only hook `window.SSNJackpot`) is a display for the host-run `jackpot` game: it reads `giveaway_state` through `games/points-kit.js` and never reads chat or decides anything.
+- A pot of coins in the middle with `pot` as digits; every new ticket sends coins from the buyer's face into it and the heap grows. Up to 26 ticket holders (the biggest, in arrival order) sit on an oval round the pot, larger with more tickets, each with a ticket-count badge and, while there are 14 or fewer, a name. Everyone else is a `+N` count. A countdown ring runs from the first ticket; a padlock when `locked`.
+- While only one person holds tickets the host bonus is not in `pot`; it is shown under the pot as a locked `+bonus`.
+- On the result a light runs round the holders, slows and stops on `winners[0]` (on the `+N` count when the winner is not one of the faces shown), then that face moves to the middle with a crown, the name and the points counting up. A lone holder at the draw (`result.refunded`) and `cancelled` are shown as stakes going back, not as a win.
+- Options: `&giveaway=<game id>` (default `jackpot`), `&scale=`, `&align=`, `&calm`, `&chroma`, `?demo` (self-running rounds, no connection).
+
+**Crash** (`games/crash.html`)
+
+- `games/crash.html` (script `games/crash.js`, read-only hook `window.SSNCrash`) is a display for the host-run `crash` game: it reads `giveaway_state` through `games/points-kit.js` and never reads chat or decides anything.
+- While bets are open it shows the rocket on its pad, the pot, the number of bettors, a countdown ring to `endsAt` (it starts with the first bet) and a board of bettors with face, name, stake and bail-out point. Up to 22 cards fit in a wide window and 40 in a tall one; past that the biggest stakes keep cards, the next biggest become a grid of faces, and everyone else is a `+N` count taken from `count`.
+- A `completed` state that arrives while the round is on screen is flown: 0.9 s of ignition, then the counter climbs as `e^(0.23 t)` from 1.00x along a rescaling chart. Each bettor bails out under a parachute with their `won` as the counter passes their `target`; at `result.crash` the rocket explodes, whoever is left is marked lost, and the five biggest winners are shown. `crash` 100 explodes on the pad. The show fits inside the host's `result.seconds`.
+- A page opened after the result shows the finished chart, board and winners without flying it. A new `roundId`, `cancelled` or `draft` clears everything.
+- Options: `giveaway=ID` for a game that does not use the default ID, plus the kit's `scale`, `align`, `calm`, `chroma`, `fps`, `quality` and `demo`. In a tall window the chart centres itself over a short board unless `align` says top or bottom.
+
+**Slots** (`games/slots.html`)
+
+- `games/slots.html` (script `games/slots.js`, read-only hook `window.SSNSlots`) is a display for the host-run `slots` game: it reads `giveaway_state` through `games/points-kit.js` and never reads chat or decides anything.
+- Six symbols, rarest first: crown 50x, gem 25x, star 10x, heart 5x, clover 3x, chat bubble 2x. The page's `PAY` table only labels the paytable and must match `SLOTS` in `shared/giveaway/service.js`; payouts always come from the state.
+- Each spin in `spins` with a running number `n` above the last one played is queued and played once, oldest first: the spinner's face, name and stake go on the sign, the reels stop left to right on `reels`, and a third reel hangs for half a second when the first two match. A loss dims and moves on (about 3.3 s); a win counts up `payout` with coins, and from 10x adds light rays and confetti, from 25x a winner card over the reels. Spins play up to 2.2 times faster while others wait; waiting faces sit in the tray. The queue never exceeds the eight spins a state holds.
+- Spins that were already in the first state a page receives are not replayed: their winners are listed and the newest result is left on the reels. The latest winners (7 wide, 8 tall) show face, name, payout, symbol and multiplier. A new `roundId` or `cancelled` empties the queue and the list.
+- Options: `giveaway=ID` for a game that does not use the default ID, plus the kit's `scale`, `align`, `calm`, `chroma`, `fps`, `quality` and `demo`. The `!spin 10` chip and the idle paytable teaser show only while the machine is open.
+
+**Duels** (`games/duel.html`)
+
+- `games/duel.html` (script `games/duel.js`, read-only hook `window.SSNDuel`) is a display for the host-run `duel` game: it reads `giveaway_state` through `games/points-kit.js` and never reads chat or decides anything.
+- Open challenges (`pending`, up to 20) are cards in number order: challenger face and name, stake, the name they called out or a `?` for an open spot, and a ring that drains to `expiresAt`. The oldest one also stands in the arena. The ring assumes a challenge lasts 60 seconds (`DUEL_SECONDS` in the host); the state does not carry the length.
+- Each entry in `results` is played once, about 5 s: both faces square off, the stakes become a coin with a face on each side, it is tossed, lands on the winner, and the winner is shown `+stake` while the loser deflates. Results are remembered by `n` and played in the order they were settled (the list is newest first and `n` is the challenge number, so it is not in settle order). Up to six wait, and they play up to 1.8 times faster while others are behind them.
+- Results already in the first state a page receives are not replayed; their winners go straight to the row of latest winners (3 wide, 5 tall). A new `roundId` or `cancelled` clears the arena, the queue and the row.
+- Options: `giveaway=ID` for a game that does not use the default ID, plus the kit's `scale`, `align`, `calm`, `chroma`, `fps`, `quality` and `demo`. The chip reads `!accept` while a challenge waits and `!duel @name 50` otherwise, and shows only while the arena is open. The arena centres itself over a short board unless `align` says top or bottom.
+
+### Winter and playground games (November 2026)
+
+Five more pages on `games/arcade-kit.js`. All take the standard kit options (`membersonly`, `scale`, `align`, `calm`, `onlytype`, `hidetype`, `fps`, `quality`, `chroma`, `demo`) and are covered by `tests/arcade-games.test.cjs`.
+
+**Snowball Fight** (`games/snowballfight.html`, hook `window.SSNSnowballFight`)
+
+- A strip along the bottom of the window (42% of the height in a wide window, 22% in a tall one; `align=top` puts it at the top). Nothing else is drawn.
+- Every chatter is put on the smaller of two teams with their first message and stays on it. Each message throws one snowball (at most one per chatter every 1.4 seconds). Most hit the other fort, some hit a visible opponent in the face (that chatter cannot throw for 2.6 seconds), some miss.
+- A fort is 12 blocks and loses them as its strength drops. Strength is 10 plus 5 per active thrower on the other team (15-500), or fixed with `hp=`. A tip is a giant snowball worth 3-8 hits; a member's hit counts 1.5. The first fort with no strength left loses; the result shows for 7 seconds and both forts are rebuilt.
+- A team with nobody on it is played by a snowman that throws every 2-3 seconds while the other team has members.
+- Season stars: top three throwers of the winning team, one star for everyone else who threw. Options: `skin=beach`, `spread=0.35..1`, `hp=`, `command=!throw`.
+
+**Trim the Tree** (`games/trimthetree.html`, hook `window.SSNTrimTheTree`)
+
+- A corner piece: only the bottom right corner is drawn (`align=left`, `center`, `top` move it). No commands.
+- A chatter's first message hangs a bauble with their face on one of 20 hooks; later messages make it swing. A full tree gives the hook of whoever has been quiet longest to a newcomer.
+- The 37 string lights come on in proportion to distinct chatters so far against `goal` (default 12, 2-200). At the goal the star lights, everyone on the tree gets one season star, and the tree stays lit until the page reloads.
+- A paid message leaves a present under the tree (up to 7 shown) with the sender's face on its tag. Option `skin=frost` for a winter tree.
+
+**Red Light, Green Light** (`games/redlightgreenlight.html`, hook `window.SSNRedLight`)
+
+- A strip along the bottom of the window, like Snowball Fight. A traffic light stands at the finish; a ring and a digit show the seconds left on the current light.
+- A chatter's first message puts them on the track. On green (4-8 seconds) each message is one step, at most two a second per chatter. On red (3-5 seconds) a message sent after the `grace` period (default 1.2 seconds) sends that chatter back `back` steps (default 3), once per red light. Joining on red is not punished.
+- `goal` steps (default 12) reach the finish. The race ends when three have finished (or everyone, with fewer racers), or 12 seconds after the first finisher. The result shows for 7 seconds; racers who never stepped are dropped and waiting chatters take their place.
+- At most `max` racers at once (default 24); the rest queue for the next race. Options: `green=` and `red=` fix the light lengths, `command=!go`.
+
+**Chat Grand Prix** (`games/grandprix.html`, hook `window.SSNGrandPrix`)
+
+- One lap of a circuit that fills the window. There are three circuits, used in turn; a tall window gets the same circuit turned on its side. `scale=` and `align=` place a smaller copy.
+- `racemetric=` chooses what earns a point: `chat` (default, any message), `emotes` (a message with an emoji or an emote image in it), `boost` (exactly `!boost`) or `donations` (any paid message). Whispers, bot messages and unpaid events such as follows never score.
+- A viewer earns at most one point every `racecooldown` seconds (default 2; 0 turns the wait off; donations never wait). The first to `racegoal` points (default 25, from 2 to 1000) wins. The podium shows for 10 seconds, the top three earn season stars, and the next heat starts empty on the next circuit.
+- The 20 leading cars are drawn and everyone is counted; `+N` under the standings is how many more are racing. The five leaders are listed inside the circuit with their points.
+- A viewer seen with and without a user ID (one chat captured twice) is one driver. Only what moves is redrawn, and nothing at all while no car is moving.
+
+**Four in a Row** (`games/fourinarow.html`)
+
+- `games/fourinarow.html` is a two-team board game on `games/arcade-kit.js` (script `games/fourinarow.js`, read-only hook `window.SSNFourInARow`). Board 7 columns by 6 rows; teams are Coral and Mint.
+- A chatter joins the smaller team (random when level) with their first valid vote and stays on it until the page reloads. A vote is a bare column number `1`-`7`, or `!drop 3`; with `command=!drop` only that command counts and it is shown as a chip. Only the team to move can vote, one vote per chatter per turn, movable; full columns are ignored.
+- A turn lasts `turn` seconds (default 10, 4-60) and ends early, after 0.8 seconds, once every team member seen in the last two minutes has voted. The most-voted column is played (ties: the one voted for first) and the disc carries the first voter's face.
+- The house plays for a team with no members (after 1.2 seconds) and for a team whose members did not vote in time: it takes a win, blocks a loss, otherwise plays a random column that does not hand over a win. With no chatter at all, or no valid vote for `max(45, turn x 3)` seconds, the board waits and shows the chat bubble.
+- Four or more in a line wins; a full board is a draw. The result shows for about 7 seconds, the discs fall out, and the team that did not start last time starts the next game. Season stars: the top three of the winning team by votes that were played, one star for everyone else who voted; a draw gives one star each.
+- State is in memory (teams, wins) and resets on reload. Up to 3,000 chatters per team. Standard kit options apply (`membersonly`, `scale`, `align`, `calm`, `onlytype`, `hidetype`, `fps`, `quality`, `chroma`, `demo`).
+
+**Musical Chairs** (`games/musicalchairs.html`)
+
+- `games/musicalchairs.html` (script `games/musicalchairs.js`, read-only hook `window.SSNMusicalChairs`) is an elimination game on `games/arcade-kit.js`. Join with `!join` or a bare `join`. The lobby countdown (`lobby`, default 20 seconds, 5-120) starts with the second player; one player alone waits. A game takes up to `max` players (default 24, 4-30). Anyone joining after that, or while a game is running, queues for the next game (queue capped at 200) and is shown as a small face along the bottom.
+- A round: the record plays for a random 4-9 seconds (`music=1..30` fixes the length), then stops. For `sit` seconds (default 8, 3-30) any message from a standing player seats them on the nearest free chair. Chairs per round = players - max(1, round(players x 0.25)). The round closes early once every chair is taken, and everyone still standing is out.
+- A player who types while the music is playing is dizzy (stars round the head) and cannot sit for the first 1.2 seconds after the stop.
+- The last seated player wins. Season stars: winner 5, the last two eliminated 3 and 2, everyone else who played 1. If nobody sits in a round the game ends without a winner. Players who sat at least once, or typed `!join` again after going out, stay for the next lobby together with the queue; the rest are dropped.
+- Stream delay is not compensated for; suggest a larger `sit` on delayed platforms. Names are shown under players while 12 or fewer remain, otherwise only for the latest few to sit or go out. State is in memory and resets on reload.
+- Standard kit options apply (`membersonly`, `scale`, `align`, `calm`, `onlytype`, `hidetype`, `fps`, `quality`, `chroma`, `demo`).
+
+### Last Balloon (November 2026)
+
+`games/lastballoon.html` is a letter-guessing word game on `games/arcade-kit.js` (script `games/lastballoon.js`, words in `games/lastballoon-words.js`, read-only hook `window.SSNLastBalloon`).
+
+- A single letter in chat is a vote. The first vote opens a turn of 2 seconds, each further voter adds half a second up to `turn` (default 7), and the letter with the most votes is played. One vote per chatter per turn, movable. Votes sent while a letter is being played count for the next turn.
+- A right letter turns over its tiles (10 points per tile to each chatter who voted for it). A wrong letter pops one of `lives` balloons (default 6, 3-9). With none left the rider drops into the pool and the answer is shown. Typing the whole answer solves the word at once (50 points plus 25 per hidden tile). A moderator can type `!skip`.
+- The top scorer of a solved word rides the balloons for the next word; after a loss the built-in mascot rides. Season stars are awarded per solved word.
+- Words: `pack=animals,food,...` picks built-in packs (animals, food, places, sports, music, space, nature, gaming, streaming, household, jobs). `words=pizza,red panda,snack:taco` replaces them with the host's own (commas between, optional `clue:` prefix, or `clue=` for all). Accented Latin letters fold onto A-Z; other alphabets get keys built from the letters the list uses (up to 48). Entries with fewer than 2 letters, more than 28 characters, a word over 16 characters or more than 5 words are dropped; with nothing usable the built-in packs play.
+- `command=!guess` requires `!guess e` / `!guess the answer` instead of bare chat. Standard kit options apply (`membersonly`, `scale`, `align`, `calm`, `onlytype`, `hidetype`, `fps`, `quality`, `chroma`, `demo`).
+- Tests: `tests/arcade-games.test.cjs`.
+
 ### Cooperative games (September 2026)
 
 `games/signallock.html` and `games/crowdquest.html` share the classic scripts `games/audience-engine.js` and `games/audience-page.js`, with `games/audience.css`. The public setup guide is `docs/chat-games.html`; both are in the existing popup game selector.

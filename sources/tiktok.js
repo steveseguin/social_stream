@@ -40,6 +40,9 @@
 	};
 	const messageLog = {
 		_entries: new Map(),
+		_renderedRows: new WeakMap(),
+		_recentChatOrder: new Map(),
+		_rowSequence: 0,
 		_order: [],
 		_mode: 'count',
 		_maxMessages: 501,
@@ -77,6 +80,43 @@
 				}
 			}
 		},
+		isDuplicateChat(row, content, nativeId) {
+			const rendered = this._renderedRows.get(row);
+			const sameContent = rendered && rendered.content === content;
+			if (nativeId) {
+				// Keep the existing native ID history even if this row first arrived without its ID.
+				if (this.isDuplicate("chat", "", "chat:" + nativeId)) return true;
+				if (sameContent && (!rendered.nativeId || rendered.nativeId === nativeId)) {
+					rendered.nativeId = nativeId;
+					return true;
+				}
+			} else {
+				if (sameContent) return true;
+				const lastOrder = this._recentChatOrder.get(content);
+				if (lastOrder !== undefined) {
+					// A known row at or after the earlier occurrence establishes forward
+					// progress even if TikTok has pruned that occurrence or recycled its slot.
+					let sibling = row.previousElementSibling;
+					while (sibling && !this._renderedRows.has(sibling)) {
+						if (sibling.matches("[data-e2e='chat-message']") || sibling.querySelector("[data-e2e='chat-message']")) return true;
+						sibling = sibling.previousElementSibling;
+					}
+					const preceding = sibling && this._renderedRows.get(sibling);
+					if (!preceding || preceding.order < lastOrder) return true;
+				}
+			}
+			this.rememberChatRow(row, content, nativeId);
+			return false;
+		},
+		rememberChatRow(row, content, nativeId) {
+			const order = ++this._rowSequence;
+			this._renderedRows.set(row, { content, nativeId, order });
+			this._recentChatOrder.delete(content);
+			this._recentChatOrder.set(content, order);
+			if (this._recentChatOrder.size > this._maxMessages) {
+				this._recentChatOrder.delete(this._recentChatOrder.keys().next().value);
+			}
+		},
 		isDuplicate(name, message, contextKey = "") {
 			if (!name && !message) return true;
 			const currentTime = Date.now();
@@ -112,6 +152,9 @@
 				this._cleanupInterval = null;
 			}
 			this._entries.clear();
+			this._renderedRows = new WeakMap();
+			this._recentChatOrder.clear();
+			this._rowSequence = 0;
 			this._order = [];
 		},
 		configure(options = {}) {
@@ -2752,13 +2795,13 @@
 		return null;
 	}
 
-	function processMessage(ele) {
+	function processMessage(ele, initialHistory = false) {
 		// TikTok reuses DOM elements, so dataset.skip must never decide whether a chat message is new.
 		if (!ele || !ele.isConnected) return;
 		if (ele.querySelector("[class*='DivTopGiverContainer']")) {
 			return;
 		}
-		if (checkNextSiblingsForAttribute(ele, "data-tiktok-initial")) {
+		if (!initialHistory && checkNextSiblingsForAttribute(ele, "data-tiktok-initial")) {
 			return;
 		}
 		const eventHints = deriveEventHints(ele);
@@ -2778,7 +2821,7 @@
 				chatimg.dataset.skip = true;
 			}
 		} catch (e) {}
-		updateLastInputTime();
+		if (!initialHistory) updateLastInputTime();
 		var membership = "";
 		var chatbadges = "";
 		var rank = 0;
@@ -3090,11 +3133,7 @@
 			}
 		}
 		
-		if (chatmessage && chatmessage.startsWith("Some comments in this LIVE were filtered to protect the community’s experience")){
-			return;
-		}
-		
-		if (chatmessage && chatmessage.startsWith("Welcome to TikTok LIVE!")){
+		if (!chatname && isTikTokSystemNotice(chatmessage)) {
 			return;
 		}
 		
@@ -3109,6 +3148,13 @@
 		if (nativeMessageId.indexOf("self_comment_") === 0) return;
 		if (nativeMessageId && deletedTikTokMessageIds.has(nativeMessageId)) return;
 		if (nativeMessageId && (!chatname || !chatmessage.trim())) return;
+		const chatRow = !ital && !isGiftMessage && (ele.closest("[data-e2e='chat-message']") || ele.querySelector("[data-e2e='chat-message']"));
+		const listRow = chatRow && (chatRow.closest("[data-index]") || chatRow);
+		const content = listRow && JSON.stringify([location.pathname, chatname, chatmessage]);
+		if (initialHistory) {
+			if (listRow) messageLog.rememberChatRow(listRow, content, nativeMessageId);
+			return;
+		}
 		var data = {};
 		data.chatname = chatname;
 		data.chatbadges = chatbadges;
@@ -3147,7 +3193,12 @@
 			////console.log("Has the channel changed? If so, click the page to validate it");
 			return;
 		}
-		if (!isGiftMessage && messageLog?.isDuplicate(chatname, chatmessage, nativeMessageId ? "chat:" + nativeMessageId : "")) return;
+		if (!isGiftMessage) {
+			const duplicate = listRow
+				? messageLog.isDuplicateChat(listRow, content, nativeMessageId)
+				: messageLog.isDuplicate(chatname, chatmessage, nativeMessageId ? "chat:" + nativeMessageId : "");
+			if (duplicate) return;
+		}
 		addTikTokEventMeta(data, memberLevel);
 		addTikTokTopViewerMeta(data);
 		lastMessageTime = Date.now();
@@ -3156,18 +3207,45 @@
 		}
 	}
 
+	function isTikTokSystemNotice(text) {
+		return text.startsWith("Some comments in this LIVE were filtered to protect the community’s experience") ||
+			text.startsWith("Welcome to TikTok LIVE!");
+	}
+
+	const TIKTOK_VIEWER_COUNT_SELECTOR = "[data-e2e='live-people-count'], .flex.justify-start.items-center .P4-Regular.text-UIText3";
+	const seenEnterIds = new Set();
+	const renderedEnterRows = new WeakMap();
+
+	function isDuplicateEnterRow(row, name, text) {
+		const id = getTikTokMessageId(row);
+		const previous = renderedEnterRows.get(row);
+		const sameRow = previous && previous.name === name && previous.text === text;
+		const duplicate = (id && seenEnterIds.has(id)) || (sameRow && (!id || !previous.id || id === previous.id));
+		renderedEnterRows.set(row, { id: id || (sameRow ? previous.id : ""), name, text });
+		if (id) {
+			seenEnterIds.add(id);
+			if (seenEnterIds.size > 5000) seenEnterIds.delete(seenEnterIds.values().next().value);
+		}
+		return duplicate;
+	}
+
 	function processEvent(ele) {
-		// The chat observer can also see typing counters and drafts in the composer.
-		if (ele.closest('[data-e2e="live-chat-input-container"]')) {
+		if (!ele || ele.nodeType !== 1 || !ele.isConnected) return;
+		const enterMessage = ele.dataset.e2e === "enter-message";
+		if (enterMessage && !settings.capturejoinedevent) return;
+		// While chat is mounting, the observed panel can still contain the composer and viewer counter.
+		if (ele.closest('[data-e2e="live-chat-input-container"]') || ele.closest(TIKTOK_VIEWER_COUNT_SELECTOR)) {
 			return;
 		}
+		const viewerCount = ele.querySelector(TIKTOK_VIEWER_COUNT_SELECTOR);
+		if (viewerCount && viewerCount.textContent.trim() === ele.textContent.trim()) return;
 		if (ele.querySelector("[class*='DivTopGiverContainer']")) {
 			return;
 		}
-		if (ele.dataset.skip) {
+		if (!enterMessage && ele.dataset.skip) {
 			return;
 		}
-		if (checkNextSiblingsForAttribute(ele, "data-skip")) {
+		if (!enterMessage && checkNextSiblingsForAttribute(ele, "data-skip")) {
 			ele.dataset.skip = ++msgCount;
 			return;
 		}
@@ -3198,7 +3276,8 @@
 				}
 			}
 		} catch (e) {}
-		ele.dataset.skip = ++msgCount;
+		// An enter row can be mounted before its name and body are filled in.
+		if (!enterMessage) ele.dataset.skip = ++msgCount;
 		var chatmessage = "";
 		const eventHints = deriveEventHints(ele);
 		const ownerNameEleForFallback = ele.querySelector("[data-e2e='message-owner-name']");
@@ -3296,6 +3375,7 @@
 		if (!chatmessage || (chatmessage === "----")) {
 			return;
 		}
+		if (!chatname && isTikTokSystemNotice(chatmessage)) return;
 		if (chatmessage && (chatmessage === "**")) {
 			return;
 		}
@@ -3308,7 +3388,7 @@
 		const shareFromMessage = compactMessage.includes("share");
 		const followFromMessage = compactMessage.includes("follow");
 		const likeFromMessage = compactMessage.includes("like");
-		const isJoinEvent = eventHints.join || ((ital === true || eventHints.hasEventIndicator) && joinFromMessage);
+		const isJoinEvent = enterMessage || eventHints.join || ((ital === true || eventHints.hasEventIndicator) && joinFromMessage);
 		const isShareEvent = eventHints.share || ((ital === true || eventHints.hasEventIndicator) && shareFromMessage);
 		const isFollowEvent = eventHints.follow || ((ital === true || eventHints.hasEventIndicator) && followFromMessage);
 		const isLikeEvent = eventHints.like || ((ital === true || eventHints.hasEventIndicator) && likeFromMessage);
@@ -3327,6 +3407,11 @@
 			}
 		} else if (isLikeEvent) {
 			ital = "liked";
+		}
+		if (ital === true && !chatname) {
+			// Ignore short UI fragments. Each HTML escape in the captured notice represents one character.
+			const notice = chatmessage.replace(/&(?:[a-z]+|#\d+);/gi, "x");
+			if (Array.from(notice).length < 5) return;
 		}
 		let chatimg = "";
 		let cachedBadges = "";
@@ -3373,6 +3458,7 @@
 			////console.log("Has the channel changed? If so, click the page to validate it");
 			return;
 		}
+		if (enterMessage && isDuplicateEnterRow(ele, chatname, chatmessage)) return;
 		addTikTokEventMeta(data, cachedMemberLevel);
 		addTikTokTopViewerMeta(data);
 		lastMessageTime = Date.now();
@@ -3786,6 +3872,7 @@
 	function getTikTokMainObserverTarget() {
 		let target = null;
 		let subtree = false;
+		let chatArea = null;
 		if (window.location.href.startsWith("https://livecenter.tiktok.com/common_live_chat")) {
 			target = document.querySelector('[data-e2e]');
 			if (target) {
@@ -3795,6 +3882,16 @@
 			target = document.querySelector('[data-e2e="chat-room"], [class*="DivChatRoomContent"], .live-shared-ui-chat-list-scrolling-list');
 			if (target) {
 				subtree = true;
+			}
+			// The current LIVE layout has a scrolling message list and a separate join strip.
+			// Both sit below the viewer counter, even before the first chat row arrives.
+			if (!target) {
+				const scroller = document.querySelector('[data-e2e="live-chat-container"] .overflow-y-scroll.overflow-x-hidden.box-border');
+				if (scroller) {
+					target = scroller.querySelector(".absolute.w-full.top-0.left-0") || scroller;
+					chatArea = scroller.parentElement;
+					subtree = true;
+				}
 			}
 			if (!target) {
 				target = findTikTokChatMessageObserverTarget();
@@ -3834,8 +3931,20 @@
 		}
 		return {
 			target: target,
-			subtree: subtree
+			subtree: subtree,
+			chatArea: chatArea
 		};
+	}
+
+	function queueTikTokEnterMessages(node) {
+		const element = node.nodeType === 1 ? node : node.parentElement;
+		if (!element) return;
+		const row = element.closest('[data-e2e="enter-message"]');
+		if (row) {
+			setTimeout(processEvent, 10, row);
+		} else if (node.nodeType === 1) {
+			element.querySelectorAll('[data-e2e="enter-message"]').forEach(notice => setTimeout(processEvent, 10, notice));
+		}
 	}
 
 	function getTikTokSecondaryObserverTarget(other) {
@@ -3846,21 +3955,12 @@
 		return target2 || null;
 	}
 
-	function findTikTokChatMessageForMutationNode(node) {
-		if (node && node.nodeType === 3) {
-			node = node.parentElement;
-		}
-		if (!node || node.nodeType !== 1) {
-			return null;
-		}
-		if (node.dataset && node.dataset.e2e === "chat-message") {
-			return node;
-		}
-		var nestedMessage = node.querySelector && node.querySelector('[data-e2e="chat-message"]');
-		if (nestedMessage) {
-			return nestedMessage;
-		}
-		return node.closest ? node.closest('[data-e2e="chat-message"]') : null;
+	function getTikTokChatRows(node) {
+		const element = node.nodeType === 1 ? node : node.parentElement;
+		if (!element) return [];
+		const row = element.closest('[data-e2e="chat-message"]');
+		if (row) return [row];
+		return node.nodeType === 1 ? node.querySelectorAll('[data-e2e="chat-message"]') : [];
 	}
 	
 	function start() {
@@ -3904,7 +4004,7 @@
 				if (!StreamState.isValid() && StreamState.getCurrentChannel()) {
 					// not active
 				} else if (counter%15==1){
-					var viewerCount = document.querySelector("[data-e2e='live-people-count'], .flex.justify-start.items-center .P4-Regular.text-UIText3");
+					var viewerCount = document.querySelector(TIKTOK_VIEWER_COUNT_SELECTOR);
 					let views = 0; // Default to 0 if not found
 
 					if (viewerCount && viewerCount.textContent) {
@@ -3989,55 +4089,43 @@
 		observer = new MutationObserver((mutations) => {
 			try {
 				if (!isExtensionOn) return;
+				const pending = [];
 				let addedNodeCount = 0;
-				mutations.forEach(mutation => {
+				for (const mutation of mutations) {
+					if (mainTargetInfo.chatArea && !target.contains(mutation.target)) {
+						if (mutation.type === "characterData") queueTikTokEnterMessages(mutation.target);
+						else mutation.addedNodes.forEach(queueTikTokEnterMessages);
+						continue;
+					}
+					if (mutation.type === "characterData") {
+						const row = mutation.target.parentElement?.closest('[data-e2e="chat-message"]');
+						if (row && row.isConnected) pending.push([processMessage, row]);
+						continue;
+					}
 					addedNodeCount += mutation.addedNodes.length;
-				});
+					if (addedNodeCount > 295) break;
+					for (const node of mutation.addedNodes) {
+						if (!node.isConnected) continue;
+						const rows = getTikTokChatRows(node);
+						if (rows.length > 1) {
+							// A wrapper can hold a whole batch, including a rebuilt chat history.
+							addedNodeCount += rows.length - 1;
+							if (addedNodeCount > 295) break;
+						}
+						if (!subtree && node.dataset?.index && rows.length <= 1) {
+							pending.push([processMessage, node]);
+						} else if (rows.length) {
+							for (const row of rows) pending.push([processMessage, row]);
+						} else if (node.nodeType === 1) {
+							pending.push([processEvent, node]);
+						}
+					}
+				}
 				if (addedNodeCount > 295) {
 					console.warn("[TikTok] Ignoring oversized chat update:", addedNodeCount);
 					return;
 				}
-				mutations.forEach((mutation) => {
-					if (mutation.type === "characterData") {
-						var updatedMessage = findTikTokChatMessageForMutationNode(mutation.target);
-						if (updatedMessage && updatedMessage.isConnected) {
-							setTimeout(processMessage, 10, updatedMessage);
-						}
-						return;
-					}
-					if (mutation.addedNodes.length) {
-						//console.warn(mutation.addedNodes);
-						for (let i = 0; i < mutation.addedNodes.length; i++) {
-							try {
-							const node = mutation.addedNodes[i];
-							if (!node.isConnected) continue;
-							if (!subtree) {
-								if (node.dataset && node.dataset.e2e === "chat-message") {
-									setTimeout(processMessage, 10, node);
-								} else if (node.dataset && node.dataset.index) {
-									// data-index is a recycled DOM slot (usually 0–299), not a message ID.
-
-									setTimeout(processMessage, 10, node);
-								} else {
-									const chatMessageChild = node.querySelector && node.querySelector("[data-e2e='chat-message']");
-									if (chatMessageChild) {
-										setTimeout(processMessage, 10, chatMessageChild);
-									} else {
-										setTimeout(processEvent, 10, node);
-									}
-								}
-							} else {
-								let msg = findTikTokChatMessageForMutationNode(node);
-								if (msg) {
-									setTimeout(processMessage, 10, msg);
-								} else {
-									setTimeout(processEvent, 10, node);
-								}
-							}
-						} catch (e) {}
-					}
-				}
-			});
+				for (const [handler, row] of pending) setTimeout(handler, 10, row);
 			} catch (err) {
 				console.error("[TikTok] Observer error:", err);
 				// If there's a critical error, try to restart
@@ -4069,6 +4157,7 @@
 					ele.dataset.tiktokInitial = "true";
 					// Remember excluded history so rebuilt rows are not emitted later.
 					if (messageId) messageLog.isDuplicate('history', '', 'chat:' + messageId);
+					if (target.contains(ele)) processMessage(ele, true);
 				} else {
 					delete ele.dataset.tiktokInitial;
 					// A replaced list can already contain new chat. Native IDs let the
@@ -4076,7 +4165,7 @@
 					if (messageId && target.contains(ele)) setTimeout(processMessage, 10, ele);
 				}
 			});
-			observer.observe(target, {
+			observer.observe(mainTargetInfo.chatArea || target, {
 				childList: true,
 				characterData: subtree,
 				subtree: subtree

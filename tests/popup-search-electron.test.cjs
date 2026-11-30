@@ -163,11 +163,38 @@ async function run() {
  check(wrappers.every((e,i)=>e.checked===state[i]),'Escape plus filter off restores sections');
  const wasBeginner=d.body.classList.contains('beginner-mode');
  w.applyPopupBeginnerMode(false);escape();
- for(const query of ['relay','chat relay','relay all']) {
+ for(const query of ['relay','chat relay','relay all','cross chat']) {
   const relayResults=await search(query);
   const relay=relayResults.find(e=>(e.getAttribute('data-search-targets')||'').split('|').includes('relayall'));
   check(!!relay && relay.textContent.includes('Relay all messages'),'Relay setting has its full title for '+query);
  }
+ for (const query of ['websocket','WebSocket']) {
+  const apiRows=await search(query);
+  const apiKeys=apiRows.flatMap(e=>(e.dataset.searchTargets||'').split('|'));
+  check(['socketserver','server','server2','server3'].every(key=>apiKeys.includes(key)),'All four API settings appear for '+query);
+ }
+ escape();
+ const panelChoices=w.popupPanelVisibility;
+ w.popupPanelVisibility={...panelChoices,global:false};
+ w.applyPopupPanelVisibility();
+ const hiddenResults=await search('Better Twitch TV');
+ check(hiddenResults.length===1,'A user-hidden section can be searched');
+ hiddenResults[0].click();
+ check(visible(row) && visible(d.getElementById('panelPreviewNotice')),'Search temporarily opens the hidden section');
+ d.getElementById('hidePanelPreview').click();
+ check(!visible(row) && w.popupPanelVisibility.global===false,'Closing the preview preserves the hidden choice');
+ w.popupPanelVisibility=panelChoices;
+ w.applyPopupPanelVisibility();
+ const feedStyle=d.getElementById('events-style');
+ const defaultStyle=feedStyle.value;
+ feedStyle.value='timeline';
+ filter();
+ check(visible(feedStyle),'Enabled filter shows a configured overlay dropdown');
+ filter();
+ feedStyle.value=defaultStyle;
+ filter();
+ check(!visible(feedStyle),'Returning the dropdown to default removes it from the filter');
+ filter();
  const titleResults=await search('font');
  check(titleResults.length>0 && titleResults.every(e=>{
   const copy=e.cloneNode(true);copy.querySelectorAll('.popup-search-result-section').forEach(s=>s.remove());

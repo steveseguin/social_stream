@@ -612,6 +612,7 @@
     </style>
     <link rel="stylesheet" href="websocket-responsive.css">
     <link rel="stylesheet" href="../../shared/compact-source-layout.css?v=20260916-setup">
+    <script src="../../shared/utils/sourceAutoBan.js"></script>
     <script src="../../shared/utils/compactSourceLayout.js?v=20260916-setup" defer></script>
 </head>
 <body data-compact-source="twitch">
@@ -761,6 +762,12 @@
                     <label class="auth-method-option" style="display:flex; margin-bottom:12px;">
                         <input type="checkbox" id="sync-block-users">
                         <span>Sync dock blocks to Twitch bans</span>
+                    </label>
+                    <label for="auto-ban-words">Ban words (one per line)</label>
+                    <textarea id="auto-ban-words" rows="2" maxlength="4000" disabled></textarea>
+                    <label class="auth-method-option" title="Permanently ban a matching sender in this channel. Requires moderation permission.">
+                        <input type="checkbox" id="auto-ban-sender" disabled>
+                        <span>Auto-ban senders permanently</span>
                     </label>
                     <label class="auth-method-option" style="display:flex; margin-bottom:8px;">
                         <input type="checkbox" id="sync-timeout-users" aria-describedby="sync-timeout-hint">

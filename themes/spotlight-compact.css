@@ -1,0 +1,332 @@
+/* Compact viewer presets for Spotlight Chat. */
+.compact-chat {
+    --ink: #f7f8fa;
+    --muted: #c2c8cc;
+    --pill: rgba(19, 24, 29, .93);
+    --accent: #a3ebd4;
+    --gold: #ffda8a;
+    --edge: rgba(229, 244, 245, .18);
+}
+.compact-chat #overlay { max-width: 21em; height: 12em; justify-content: flex-end; padding: .15em .2em; }
+.compact-chat.anchor-top #overlay { justify-content: flex-start; }
+.compact-chat #stage { padding: .1em 0; }
+.compact-chat #stage:not(.show-card) { max-height: var(--chat-stack-height, 100%); }
+.compact-chat #stage:not(.show-card) #chat { position: relative; flex: none; }
+.compact-chat .row.compact-overflow:last-child {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: var(--chat-lines);
+    overflow: hidden;
+    max-height: var(--chat-row-height);
+}
+.compact-chat .row {
+    position: relative;
+    margin-top: 2px;
+    padding: .09em .36em .12em;
+    line-height: 1.23;
+    border: 0;
+    border-radius: 3px;
+}
+.compact-chat .sender {
+    display: inline-block;
+    max-width: min(100%, 68vw, 16em);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    vertical-align: bottom;
+    font-weight: 750;
+}
+.compact-chat .row .source, .compact-chat .row .badges:not(:empty) { margin-right: .23em; }
+.compact-chat .body img { height: 1.13em; vertical-align: -.19em; transform: scale(1.14); }
+.compact-chat .body .inline-emoji { font-size: 1.18em; line-height: 0; vertical-align: -.04em; }
+.compact-chat .body.jumbo { line-height: .85; vertical-align: -.06em; }
+.compact-chat .body.jumbo img { height: 1em; transform: none; }
+.compact-chat .media { max-height: 2.8em; }
+.compact-chat #stats { font-size: .72em; border-radius: 3px; margin-top: 3px; padding: .14em .38em; }
+.compact-chat #card { border-radius: 4px; padding: .3em .55em .4em; width: fit-content; min-width: min(9em, 100%); max-width: 100%; }
+.compact-chat #card.with-leaders { width: 19em; }
+.compact-chat #card small { font-size: .64em; letter-spacing: .06em; }
+.compact-chat #card h2 { display: inline; margin: 0 .3em; font-size: 1.04em; }
+.compact-chat #card p { margin-top: .12em; }
+.compact-chat #card ol { margin-top: .25em; padding-top: .25em; column-gap: .5em; }
+.compact-chat #card li { padding: .04em 0; }
+.compact-chat .row.tip, .compact-chat .row.reward {
+    color: #fff8e9;
+    background: #34291c;
+    box-shadow: inset 2px 0 #ffc668;
+}
+.compact-chat .reward .sender { color: var(--gold); }
+
+/* A soft edge closely follows each line over the underlying video. */
+.look-outline-chat .row {
+    padding: .09em .29em .12em;
+    background: linear-gradient(100deg, rgba(18, 25, 32, .96), rgba(22, 27, 32, .84));
+    box-shadow: 0 1px 2px #080c1080, inset 0 0 0 1px #ffffff18;
+}
+.look-outline-chat .sender:after { content: ":"; }
+.look-outline-chat .row.tip, .look-outline-chat .row.reward {
+    background: linear-gradient(100deg, #46321d, #25201c);
+    animation: ink-arrival .6s ease-out both;
+}
+@keyframes ink-arrival {
+    from { box-shadow: inset .32em 0 #ffdc89, inset 0 0 1em #ffbd5c80; }
+    to { box-shadow: inset 2px 0 #e6b26a; }
+}
+
+/* The strip trades its two lines of chat for live counts in the same corner. */
+.look-broadcast-strip { --pill: #10222bed; --accent: #abeee1; }
+.look-broadcast-strip #overlay { max-width: 24em; }
+.look-broadcast-strip .row {
+    width: fit-content;
+    border-radius: 0 3px 3px 0;
+    padding: .1em .4em .12em .34em;
+    border-left: 3px solid #75cdb8;
+    background: linear-gradient(105deg, #0e222a, #17292feb);
+}
+.look-broadcast-strip .sender {
+    color: #d2fff3;
+    border-right: 1px solid #76c5b080;
+    padding-right: .4em;
+}
+.look-broadcast-strip .row.tip, .look-broadcast-strip .row.reward { border-color: #ffc96e; background: #352c21; }
+.look-broadcast-strip .row.tip .sender, .look-broadcast-strip .row.reward .sender { color: #ffe9bc; }
+.look-broadcast-strip .row.reward, .look-broadcast-strip .row.tip { animation: signal-arrival .46s ease-out; }
+@keyframes signal-arrival { from { transform: translateX(-.4em); box-shadow: inset 1.8em 0 1em -.8em #f4b85999; } }
+.look-broadcast-strip #stats {
+    display: none;
+    width: fit-content;
+    margin: 0;
+    border: 0;
+    border-left: 3px solid #75cdb8;
+    border-radius: 0 3px 3px 0;
+    padding: .28em .55em;
+    font-size: .85em;
+}
+.look-broadcast-strip.show-counts #stats:not([hidden]) { display: flex; animation: enter .18s ease-out; }
+.look-broadcast-strip.show-counts #stage { display: none; }
+
+/* The stepped edge and sprite use CSS pixels. Motion ends when the row lands. */
+.look-pixel-impact { --pill: #1e1933f5; --accent: #b9c6ff; --gold: #ffdf83; }
+.look-pixel-impact #stage { padding: 2px; }
+.look-pixel-impact .row, .look-pixel-impact #stats, .look-pixel-impact #card {
+    border: 0;
+    border-radius: 0;
+    box-shadow: -2px 0 #494165, 2px 0 #494165, 0 2px #342e50, 0 -1px #70648a;
+}
+.look-pixel-impact .row {
+    margin-top: 4px;
+    padding: .08em .34em .12em;
+    background: linear-gradient(100deg, #29223c, #1b172af2);
+    transform-origin: 20% 100%;
+    animation: pixel-land .23s ease-out;
+}
+.look-pixel-impact .sender, .look-pixel-impact #stats b {
+    font-family: "Courier Prime", Consolas, monospace;
+    font-weight: 700;
+}
+.look-pixel-impact .row.tip, .look-pixel-impact .row.reward, .look-pixel-impact #card:not(.raid) {
+    background: linear-gradient(110deg, #442438, #281b34);
+    animation: pixel-impact .58s ease-out both;
+}
+.look-pixel-impact .row.tip, .look-pixel-impact .row.reward { padding-right: 1.35em; }
+.look-pixel-impact .row.tip:after, .look-pixel-impact .row.reward:after, .look-pixel-impact #card:not(.raid):before {
+    content: "";
+    position: absolute;
+    width: 3px; height: 3px;
+    right: 9px; top: 55%;
+    color: #ffdc85;
+    background: currentColor;
+    box-shadow: -3px 0, 3px 0, 0 -3px, 0 3px, -12px -2px #ffa3a5, 8px 4px #f88684;
+    pointer-events: none;
+    opacity: 0;
+    animation: pixel-sparks .52s ease-out both;
+}
+@keyframes pixel-land {
+    from { opacity: .25; transform: perspective(14em) rotateX(-14deg) scale(.91); }
+}
+@keyframes pixel-impact {
+    0% { transform: perspective(14em) rotateX(-10deg) scale(.94); box-shadow: inset 0 0 1.5em #ffb95baa; }
+    34% { transform: scale(1.012); box-shadow: inset 0 0 .95em #ffad6d88, 0 0 4px #ffb47a; }
+    100% { transform: none; box-shadow: -2px 0 #a56a72, 2px 0 #a56a72, 0 2px #593747, 0 -1px #f1b37a; }
+}
+@keyframes pixel-sparks {
+    from { opacity: 0; transform: translateY(2px) scale(.5); }
+    25% { opacity: 1; }
+    to { opacity: 0; transform: translateY(-.6em) scale(1.25); }
+}
+@media (max-height: 190px) {
+    .compact-chat.preview #overlay { max-height: calc(100% - 28px); }
+    .compact-chat.preview #preview-tools { top: 2px; right: 3px; }
+    .compact-chat.preview.anchor-top #preview-tools { top: auto; bottom: 2px; }
+    .compact-chat.preview #preview-tools button { padding: 2px 6px; }
+}
+.spotlight-reduced-motion .look-pixel-impact .row:after, .spotlight-reduced-motion .look-pixel-impact #card:before { display: none; }
+
+/* Moon Dial. The dial turns as the row arrives; a meteor crosses its rim on support events. */
+.look-moon-dial {
+    --accent: #ffdf9d;
+    --gold: #ffe59f;
+    --pill: #212039;
+    --edge: #967d53;
+    --muted: #d1c9df;
+}
+.look-moon-dial .row, .look-moon-dial #card {
+    padding: .13em .65em .16em 1.93em;
+    border: 1px solid #9e895f;
+    border-radius: 1em .25em .85em 1em;
+    background: radial-gradient(ellipse at 100% 0%, #484169, transparent 58%), #221f39;
+    box-shadow: inset 0 -2px #181627;
+    animation: moon-rise .38s cubic-bezier(.14,.7,.22,1);
+}
+.look-moon-dial .row:before, .look-moon-dial #card:before {
+    content: "";
+    position: absolute;
+    top: .09em; left: .12em; width: 1.22em; height: 1.22em;
+    border: 1px solid #f3d69a; border-radius: 50%;
+    background:
+        radial-gradient(circle at 61% 38%, #272539 0 24%, transparent 26%),
+        radial-gradient(circle at 48% 49%, #ffdf98 0 32%, transparent 34%),
+        radial-gradient(circle, #272539 56%, transparent 58%),
+        repeating-conic-gradient(#ddc38e 0deg 4deg, #40374a 4deg 30deg);
+    animation: moon-turn .48s ease-out;
+}
+.look-moon-dial .sender { font-family: Georgia, "Times New Roman", serif; }
+.look-moon-dial .row.tip, .look-moon-dial .row.reward, .look-moon-dial #card {
+    padding-right: 1.55em;
+    background: radial-gradient(ellipse at 95% 0%, #735181, transparent 65%), #342742;
+    border-color: #f9d58a;
+    box-shadow: inset 0 -2px #95734d;
+}
+.look-moon-dial .row.tip:after, .look-moon-dial .row.reward:after, .look-moon-dial #card h2:after {
+    content: "";
+    position: absolute; right: .22em; top: .12em; width: 1em; height: 1em;
+    background: linear-gradient(135deg, #fff5cb 25%, #f5c47c 70%, #b68463);
+    clip-path: polygon(50% 0, 62% 35%, 94% 50%, 62% 62%, 50% 100%, 38% 62%, 4% 50%, 38% 36%);
+    animation: moon-flare .68s ease-out;
+}
+.look-moon-dial .tip .body:after, .look-moon-dial .reward .body:after, .look-moon-dial #card small:after {
+    content: "";
+    position: absolute; left: 0; top: 0; width: 42%; height: 2px;
+    background: linear-gradient(90deg, transparent, #ffe3a7 85%, white);
+    opacity: 0;
+    animation: moon-meteor .72s ease-out;
+}
+.look-moon-dial #card { border-radius: .8em .24em; }
+.look-moon-dial #stats { border-radius: 1em; border-color: #786545; }
+@keyframes moon-rise {
+    from { opacity: .1; transform: translate(var(--chat-entry-x, -.8em), .36em) rotate(-2deg); }
+}
+@keyframes moon-turn { from { transform: rotate(-100deg); } }
+@keyframes moon-flare {
+    0% { opacity: 0; transform: translateX(-.9em) rotate(-65deg) scale(.2); }
+    48% { opacity: 1; transform: rotate(12deg) scale(1.24); }
+}
+@keyframes moon-meteor {
+    0% { opacity: 0; transform: scaleX(.15); }
+    25% { opacity: 1; }
+    100% { opacity: 0; transform: translateX(138%) scaleX(.7); }
+}
+
+/* Soda Pop. Two cherries share a stem on the lip of a cream-soda bubble. */
+.look-soda-pop { --ink: #203a3a; --accent: #005c50; --muted: #495c59; --pill: #e3faf0; --edge: #437368; }
+.look-soda-pop .row {
+    margin-top: 3px;
+    padding: .12em .68em .16em 1.65em;
+    border: 1px solid #28594f;
+    border-radius: .85em .9em .85em .18em;
+    background: linear-gradient(170deg, #fbfff5, #c7f3df);
+    box-shadow: inset 0 -2px #92c5b2;
+    transform-origin: 20% 90%;
+    animation: soda-bounce .38s ease-out;
+}
+.look-soda-pop .row:before, .look-soda-pop #card:before {
+    content: "";
+    position: absolute; left: .18em; top: .06em; width: 1.32em; height: 1.24em;
+    background:
+        radial-gradient(ellipse at 24% 54%, #fff9d7 0 4%, transparent 7%),
+        radial-gradient(ellipse at 62% 64%, #fff9d7 0 4%, transparent 7%),
+        radial-gradient(circle at 34% 64%, #ed5464 0 13%, #a62d4e 17% 23%, transparent 25%),
+        radial-gradient(circle at 72% 74%, #dd4057 0 14%, #902745 18% 24%, transparent 26%),
+        linear-gradient(112deg, transparent 45%, #377553 48% 55%, transparent 58%) 24% 8% / 36% 60% no-repeat,
+        linear-gradient(73deg, transparent 43%, #377553 46% 55%, transparent 58%) 70% 8% / 34% 66% no-repeat;
+}
+.look-soda-pop .row.tip, .look-soda-pop .row.reward {
+    color: #451b32; background: #ffe0de; box-shadow: inset 0 -2px #eaa8a7; border-color: #a34559;
+}
+.look-soda-pop .tip .tag, .look-soda-pop .reward .sender { color: #8d1f48; }
+.look-soda-pop #card {
+    padding-left: 1.65em; background: #532b42; border: 1px solid #edafaf;
+    border-radius: .85em .9em .85em .18em; animation: soda-bounce .4s ease-out;
+}
+.look-soda-pop .row.tip:after, .look-soda-pop .row.reward:after, .look-soda-pop #card small:after {
+    content: "";
+    position: absolute; left: .6em; top: 45%; width: .28em; height: .28em;
+    border: 1px solid #9f435c; border-radius: 50%; background: #fff1ca;
+    box-shadow: -.4em .05em 0 -.04em #eb7998, .5em -.18em 0 -.02em #ef92a0, .08em .36em 0 -.03em #ecba63;
+    opacity: 0; animation: soda-fizz .68s ease-out;
+}
+.look-soda-pop #stats { border-radius: .8em .8em .8em .2em; }
+@keyframes soda-bounce {
+    0% { opacity: .15; transform: translateY(.55em) scale(.89,.76); }
+    58% { transform: translateY(-.12em) scale(1.015,1.06); }
+    83% { transform: scale(.99,.98); }
+}
+@keyframes soda-fizz {
+    0% { opacity: 0; transform: scale(.4); }
+    22% { opacity: 1; }
+    100% { opacity: 0; transform: translate(.15em,-.85em) scale(1.25); }
+}
+
+/* Mecha Relay. Plates hinge in; the reactor discharges across the lower rail. */
+.look-mecha-relay { --accent: #b0faff; --gold: #ffe4a1; --pill: #17292f; --edge: #507880; }
+.look-mecha-relay .row, .look-mecha-relay #card {
+    --rail: #69d1d6;
+    padding: .14em .85em .17em .78em;
+    border: 0; border-radius: 0;
+    clip-path: polygon(.42em 0, 100% 0, 100% calc(100% - .43em), calc(100% - .43em) 100%, 0 100%, 0 .42em);
+    background: linear-gradient(120deg, #354750, #15262b 55%);
+    box-shadow: inset 0 1px #829ca2, inset 0 -2px #46636b;
+    transform-origin: center bottom;
+    animation: mecha-hinge .34s cubic-bezier(.14,.78,.25,1);
+}
+.look-mecha-relay .row:before, .look-mecha-relay #card:before {
+    content: "";
+    position: absolute; left: 2px; top: .19em; bottom: .19em; width: .34em;
+    background: repeating-linear-gradient(130deg, var(--rail) 0 3px, transparent 3px 5px);
+}
+.look-mecha-relay .sender { font-family: Consolas, "Courier New", monospace; letter-spacing: -.035em; }
+.look-mecha-relay .row.tip, .look-mecha-relay .row.reward, .look-mecha-relay #card {
+    --rail: #ffc455;
+    padding-right: 1.75em;
+    background: linear-gradient(115deg, #694125, #30251f 65%);
+    box-shadow: inset 0 1px #ffd18a, inset 0 -2px #bd8041;
+}
+.look-mecha-relay .row.tip:after, .look-mecha-relay .row.reward:after, .look-mecha-relay #card h2:after {
+    content: "";
+    position: absolute; right: .21em; top: .08em; width: 1.25em; height: 1.25em;
+    border-radius: 50%;
+    background: radial-gradient(circle, #fff3bd 0 15%, #f8a747 18% 27%, #33241e 30% 41%, transparent 44%),
+        repeating-conic-gradient(from 15deg, #ffce77 0deg 38deg, #704b2c 38deg 60deg);
+    animation: mecha-ignite .64s cubic-bezier(.15,.75,.17,1);
+}
+.look-mecha-relay .tip .body:after, .look-mecha-relay .reward .body:after, .look-mecha-relay #card small:after {
+    content: "";
+    position: absolute; bottom: 0; left: 0; width: 100%; height: 3px;
+    background: linear-gradient(90deg, #ff981a, #fff3a8 85%, white);
+    transform-origin: left; opacity: 0; animation: mecha-charge .65s ease-out;
+}
+.look-mecha-relay #card small:after { top: 0; bottom: auto; }
+.look-mecha-relay #stats { border-radius: 0; border-left: .34em solid #69d1d6; }
+@keyframes mecha-hinge {
+    0% { opacity: .15; transform: perspective(12em) rotateX(58deg) translateY(.28em); }
+    70% { transform: perspective(12em) rotateX(-6deg); }
+}
+@keyframes mecha-charge {
+    0% { opacity: .95; transform: scaleX(.02); }
+    55% { opacity: 1; transform: scaleX(1); }
+    100% { opacity: 0; transform: scaleX(1); }
+}
+@keyframes mecha-ignite {
+    0% { transform: rotate(-170deg) scale(.4); }
+    55% { transform: rotate(-25deg) scale(1.12); }
+}

@@ -31,8 +31,9 @@
             script.src = new URL('shared/alerts/audio-catalog.js', base).href;
             script.onload = function () {
                 if (!Array.isArray(global.SSNAudioCatalog)) { catalogPromise = null; reject(new Error('Sound catalog is unavailable.')); return; }
+                var known = new Set(sounds.map(function (entry) { return entry.url; }));
                 global.SSNAudioCatalog.forEach(function (sound) {
-                    if (!sounds.some(function (entry) { return entry.url === sound.url; })) sounds.push(sound);
+                    if (!known.has(sound.url)) { sounds.push(sound); known.add(sound.url); }
                 });
                 resolve(global.SSNAudioCatalog);
             };
@@ -49,6 +50,7 @@
         var token = Array.from(tokenBytes).join('-');
         var url = new URL('audio-library.html', base);
         url.searchParams.set('picker', token);
+        if (options.recommendFor) url.searchParams.set('recommendFor', options.recommendFor);
         url.searchParams.set('selected', options.getValue() || '');
         if (options.setChoices) {
             url.searchParams.set('multiple', '1');
@@ -122,7 +124,7 @@
         label.textContent = options.label || 'Play this sound';
         var placeholder = document.createElement('option');
         placeholder.value = '';
-        placeholder.textContent = 'Choose a sound…';
+        placeholder.textContent = 'Quick picks…';
         select.appendChild(placeholder);
         var groups = {};
         sounds.slice(0, starterCount).forEach(function (sound) {
@@ -148,16 +150,37 @@
         status.setAttribute('aria-live', 'polite');
         select.setAttribute('aria-describedby', status.id);
         var browseButton = document.createElement('button');
-        browseButton.type = 'button'; browseButton.textContent = 'Browse sounds'; browseButton.id = options.id + '-browse';
+        browseButton.type = 'button'; browseButton.textContent = 'Browse all sounds'; browseButton.id = options.id + '-browse';
         browseButton.addEventListener('click', function () { browse(options, browseButton, status); });
+        var recommendedGroup = document.createElement('optgroup');
+        recommendedGroup.label = 'Recommended';
+        var lastTag = '';
         function sync() {
+            var tag = options.recommendFor || '';
             var value = options.getValue() || '';
             var selectedSound = sounds.find(function (sound) { return sound.url === value; });
+            if (!catalogPromise && (tag || (!selectedSound && /^\.\/audio\/(?:catalog|packs)\//.test(value)))) {
+                loadCatalog().then(syncAll).catch(function () {});
+            }
+            if (lastTag !== tag && global.SSNAudioCatalog) {
+                lastTag = tag;
+                recommendedGroup.remove();
+                recommendedGroup.textContent = '';
+                global.SSNAudioCatalog.forEach(function (sound) {
+                    if (!sound.recommended || (sound.tags || []).indexOf(tag) === -1) return;
+                    var option = Array.from(select.options).find(function (item) { return item.value === sound.url; }) || document.createElement('option');
+                    if (option.parentNode && option.parentNode !== select) return;
+                    option.value = sound.url;
+                    option.textContent = sound.language ? [sound.text, sound.language, sound.style].join(' · ') : sound.name;
+                    recommendedGroup.appendChild(option);
+                });
+                if (recommendedGroup.childElementCount) select.insertBefore(recommendedGroup, placeholder.nextSibling);
+            }
             if (selectedSound && !Array.from(select.options).some(function (option) { return option.value === value; })) {
                 var option = document.createElement('option'); option.value = value; option.textContent = selectedSound.text || selectedSound.name; select.appendChild(option);
             }
-            select.value = sounds.some(function (s) {return s.url === value;}) ? value : '';
-            placeholder.textContent = value && !select.value ? 'Custom sound selected' : 'Choose a sound…';
+            select.value = selectedSound ? value : '';
+            placeholder.textContent = value && !select.value ? 'Custom sound selected' : 'Quick picks…';
             if (!select.value && typeof options.getSelectedLabel === 'function') {
                 placeholder.textContent = options.getSelectedLabel() || placeholder.textContent;
             }
@@ -176,7 +199,7 @@
             var value = String(options.getValue() || '').trim();
             if (!value) { status.textContent = 'Choose a sound or add your own first.'; return; }
             var url;
-            try {url = new URL(value, base).href;} catch (_) {status.textContent = 'Enter a valid sound URL.';return;}
+            try {url = new URL(global.SSNHostedSoundPackURL(value), base).href;} catch (_) {status.textContent = 'Enter a valid sound URL.';return;}
             var audio = new Audio(url);
             var volume = Number(options.getVolume());
             audio.volume = Number.isFinite(volume) ? Math.max(0, Math.min(1, volume)) : 0.35;
@@ -204,7 +227,6 @@
         options.container.appendChild(row);
         sync();
         widgets.push({element: row, sync: sync});
-        if (String(options.getValue() || '').indexOf('./audio/catalog/') === 0) loadCatalog().then(syncAll).catch(function () {});
         if (options.input) {
             var changed = function () { if (active && active.row === row) stop(); sync(); };
             options.input.addEventListener('input', changed);

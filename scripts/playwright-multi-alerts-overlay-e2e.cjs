@@ -465,6 +465,8 @@ async function getOverlaySnapshot(page, descriptor, waitMs = 160, options) {
     assert(popupUrl.searchParams.has('queue'), 'Popup did not add queue.');
     assert(popupUrl.searchParams.has('debug'), 'Popup did not add debug.');
 
+    assert(!await popupPage.getAttribute('#multi-alerts-preview-frame', 'src'), 'The closed preview should stay unloaded.');
+    await clickElement(popupPage, 'label[for="wrapper-multi-alert-preview-options"]');
     await popupPage.waitForFunction(() => {
       const frame = document.getElementById('multi-alerts-preview-frame');
       return !!(
@@ -828,6 +830,20 @@ async function getOverlaySnapshot(page, descriptor, waitMs = 160, options) {
     const genericEventState = await overlayPage.evaluate(() => window.__multiAlertsOverlay.getState());
     assert(genericEventState.currentCategory === 'subscription', 'Generic event=true subscription text should render as a subscription alert.');
 
+    for (const layout of ['queue', 'stack']) {
+      await loadOverlay(overlayPage, `http://${HOST}:${PORT}/multi-alerts.html?session=testsession&preview&${layout}`);
+      const counts = await overlayPage.evaluate(() => {
+        const overlay = window.__multiAlertsOverlay;
+        return ['gift-a', 'gift-a', 'gift-b'].map((messageId, index) => {
+          overlay.sendPayload({ type: 'kick', event: 'gift', chatname: 'GiftSender', chatmessage: 'sent 100',
+            hasDonation: '100 KICKs', id: 100 + index, meta: { messageId } });
+          const state = overlay.getState();
+          return state.visibleCount + state.queueLength;
+        });
+      });
+      assert(counts.join(',') === '1,1,2', layout + ' should show each distinct KICKs gift once.');
+    }
+
     const tiktokGiftUrl = `http://${HOST}:${PORT}/multi-alerts.html?session=testsession&preview&showtime=1800&queue`;
     await loadOverlay(overlayPage, tiktokGiftUrl);
     await overlayPage.evaluate(() => {
@@ -891,7 +907,7 @@ async function getOverlaySnapshot(page, descriptor, waitMs = 160, options) {
     await overlayPage.waitForTimeout(550);
     const tiktokGiftTtsCalls = await overlayPage.evaluate(() => window.__tiktokGiftTtsCalls.slice());
     assert(tiktokGiftTtsCalls.length === 1, 'TikTok gift streak should be read exactly once.');
-    assert(tiktokGiftTtsCalls[0].includes('10 diamonds'), 'TikTok gift TTS should read the final streak total.');
+    assert(/\b2 Rose\b/i.test(tiktokGiftTtsCalls[0]), 'TikTok gift TTS should read the final gift count and name.');
     await overlayPage.waitForTimeout(2100);
     const tiktokClearedState = await overlayPage.evaluate(() => window.__multiAlertsOverlay.getState());
     assert(tiktokClearedState.hasAlert === false, 'TikTok gift alert should auto-dismiss.');
@@ -1003,7 +1019,12 @@ async function getOverlaySnapshot(page, descriptor, waitMs = 160, options) {
     const libraryUrl = new URL(await popupPage.getAttribute('#multialertslink', 'href'));
     assert(libraryUrl.searchParams.get('effect1sound') === './audio/chime.wav', 'Built-in selection did not save a portable relative sound URL.');
     assert(libraryUrl.searchParams.has('beep'), 'Choosing a built-in sound should enable alert audio.');
-    assert(await popupPage.locator('select[id$="-library"]').count() === 11, 'Sound library should cover global, category and effect sounds.');
+    await clickElement(popupPage, '#multi-alert-add');
+    await clickElement(popupPage, '#multi-alert-add');
+    for (const sound of ['custombeep', 'likesound', 'followsound', 'subsound', 'donosound', 'bitssound', 'raidsound', 'auctionsound', 'hypesound',
+      'effect1-sound', 'effect2-sound', 'effect3-sound', 'effect4-sound', 'effect5-sound']) {
+      assert(await popupPage.locator('#multi-alert-' + sound + '-library').count() === 1, 'Missing or duplicated sound picker for ' + sound);
+    }
     // Decode the real packaged assets without the overlay audio test stubs.
     const decodedSounds = await popupPage.evaluate(async () => {
       const ctx = new AudioContext();

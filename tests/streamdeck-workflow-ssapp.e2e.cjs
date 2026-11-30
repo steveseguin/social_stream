@@ -79,6 +79,11 @@ async function run() {
     }, { relayURL, session });
     await main.evaluate(() => document.querySelector('[data-page="event-flow-editor"]').click());
     await bg.waitForFunction(() => !!window.flowEditor);
+    assert.notEqual(await bg.locator('#trigger-list .trigger-group').first().getAttribute('data-group'), 'remote-control');
+    const paletteTrigger = bg.locator('#trigger-list [data-subtype="apiTrigger"]');
+    assert.equal(await paletteTrigger.isVisible(), false);
+    await bg.locator('.trigger-group-header[data-group="remote-control"]').click();
+    assert.equal(await paletteTrigger.isVisible(), true);
     // Use the shipped starter template, then edit and save its real node properties.
     await bg.evaluate(async () => { await flowEditor.loadTemplate('streamdeck-workflow'); });
     const flowId = await bg.evaluate(() => flowEditor.currentFlow.id);
@@ -87,6 +92,9 @@ async function run() {
     await bg.evaluate(() => flowEditor.selectNode(flowEditor.currentFlow.nodes.find(node => node.triggerType === 'apiTrigger').id));
     await bg.locator('#prop-trigger').fill('fixture.run');
     await bg.locator('#prop-trigger').dispatchEvent('change');
+    await bg.locator('#node-properties summary').filter({ hasText: 'API request' }).click();
+    assert.deepEqual(JSON.parse(await bg.locator('#workflow-api-request').innerText()), { action: 'triggerWorkflow', value: { trigger: 'fixture.run' } });
+    assert.equal(await bg.locator('[data-guide-link="streamdeck-workflow"]').getAttribute('href'), 'https://socialstream.ninja/docs/streamdeck-event-flow.html');
     await bg.evaluate(async ({ endpoint }) => {
         const flow = flowEditor.currentFlow;
         flow.name = 'Workflow fixture'; flow.active = true;
@@ -121,7 +129,10 @@ async function run() {
     plugin = spawn(process.execPath, [path.join(bundle, 'bin/plugin.js'), '-port', String(deck.address().port), '-pluginUUID', 'workflow-qa', '-registerEvent', 'registerPlugin', '-info', JSON.stringify(info)], { cwd: bundle, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true });
     cleanup.push(() => plugin.kill());
     plugin.stderr.on('data', chunk => fs.appendFileSync(path.join(output, 'plugin.stderr'), chunk));
-    await wait(() => wire.find(packet => packet.callback?.result?.ssn?.actions?.triggerWorkflow), 'capability discovery');
+    function reply(packet) {
+        return packet.type === 'commandResult' ? packet : packet.callback;
+    }
+    const capabilityPacket = await wait(() => wire.map(reply).find(r => r?.result?.ssn?.actions?.triggerWorkflow)?.result, 'capability discovery');
     let index = 0;
     async function press(command, value, success = true) {
         const context = 'workflow-key-' + (++index), offset = wire.length;
@@ -131,8 +142,8 @@ async function run() {
         deckSocket.send(JSON.stringify({ ...event, event: 'keyDown' }));
         const feedback = await wait(() => events.find(packet => packet.context === context && ['showOk', 'showAlert'].includes(packet.event)), 'key feedback');
         assert.equal(feedback.event, success ? 'showOk' : 'showAlert');
-        const request = wire.slice(offset).find(packet => packet.action === command);
-        const response = wire.slice(offset).find(packet => packet.callback?.get === request?.get)?.callback.result;
+        const request = wire.slice(offset).find(packet => packet.action === command && packet.type !== 'commandResult');
+        const response = request && wire.slice(offset).map(reply).find(r => r && r.get === request.get)?.result;
         return { context, response };
     }
     const list = await press('getWorkflowTriggers');
@@ -182,7 +193,6 @@ async function run() {
     await wait(() => received.length === 6, 'delayed graph completion');
     await bg.evaluate(async () => { await eventFlowSystem.loadFlows(); });
     assert.equal((await call('getWorkflowTriggers')).payload.triggers[0].trigger, 'fixture.run');
-    const capabilityPacket = wire.find(packet => packet.callback?.result?.ssn?.actions?.triggerWorkflow).callback.result;
     const triggers = (await call('getWorkflowTriggers')).payload.triggers;
     const inspectorOffset = events.length;
     deckSocket.send(JSON.stringify({ event: 'propertyInspectorDidAppear', action: 'ninja.socialstream.streamdeck.command', context: list.context, device: 'qa-deck' }));

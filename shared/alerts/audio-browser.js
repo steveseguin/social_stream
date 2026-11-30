@@ -45,7 +45,7 @@
         stop();
         if (wasPlaying) { status('Preview stopped.'); return; }
         var current = serial;
-        var player = new Audio(new URL(sound.url, location.href).href);
+        var player = new Audio(new URL(window.SSNHostedSoundPackURL(sound.url), location.href).href);
         active = player; activeId = sound.id; player.volume = Number(volume.value) / 100;
         document.getElementById('playing').textContent = sound.text || sound.name;
         status('Loading preview…'); paintPlayback();
@@ -56,7 +56,7 @@
     function use(sound) {
         stop(); recent = [sound.id].concat(recent.filter(function (id) { return id !== sound.id; })).slice(0, 30); save('ssn-audio-recent', recent);
         if (embedded) { send('ssn-audio-select', sound.id); return; }
-        var url = new URL(sound.url, location.href).href;
+        var url = new URL(window.SSNHostedSoundPackURL(sound.url), location.href).href;
         if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(function () { status('Sound URL copied. Paste it into an audio URL field.'); }, function () { showURL(url); });
         else showURL(url);
     }
@@ -64,19 +64,25 @@
     function render() {
         var words = normalize(value('search')).split(/\s+/).filter(Boolean);
         var collection = value('collection'), category = value('category'), language = value('language'), style = value('style'), event = value('event'), duration = Number(value('duration'));
+        var recommendFor = event || params.get('recommendFor');
+        function isRecommended(sound) {
+            return !!sound.recommended && (!recommendFor || (sound.tags || []).indexOf(recommendFor) !== -1);
+        }
         var filtered = sounds.filter(function (sound) {
-            if (collection === 'recommended' && !sound.recommended) return false;
+            if (collection === 'recommended' && !isRecommended(sound)) return false;
             if (collection === 'favorites' && favorites.indexOf(sound.id) === -1) return false;
             if (collection === 'recent' && recent.indexOf(sound.id) === -1) return false;
             if (collection === 'new' && sound.legacy) return false;
+            if (collection.indexOf('pack:') === 0 && collection !== 'pack:' + sound.group) return false;
             if (category && sound.category !== category) return false;
             if (language && (sound.language || 'none') !== language) return false;
             if (style && sound.style !== style) return false;
             if (event && (sound.tags || []).indexOf(event) === -1) return false;
             if (duration && sound.duration > duration) return false;
-            var haystack = normalize([sound.name, sound.text, sound.description, sound.category].concat(sound.tags || []).join(' '));
+            var haystack = normalize([sound.name, sound.text, sound.description, sound.category, sound.group].concat(sound.tags || []).join(' '));
             return words.every(function (word) { return haystack.indexOf(word) !== -1; });
         });
+        if (!collection) filtered.sort(function (a, b) { return Number(isRecommended(b)) - Number(isRecommended(a)); });
         if (collection === 'recent') filtered.sort(function (a, b) { return recent.indexOf(a.id) - recent.indexOf(b.id); });
         var grid = document.getElementById('sounds'); grid.textContent = '';
         filtered.slice(0, limit).forEach(function (sound) {
@@ -84,7 +90,8 @@
             var top = make('div', '', 'card-top'), art = make('div', '', 'sound-art'); art.setAttribute('aria-hidden', 'true');
             var tile = sound.art || 0; art.style.backgroundPosition = (tile % 3 * 50) + '% ' + (Math.floor(tile / 3) * 50) + '%';
             var title = make('div'); title.appendChild(make('h2', sound.text || sound.name));
-            title.appendChild(make('p', [sound.duration ? sound.duration.toFixed(1) + 's' : '', languages[sound.language] || sound.category, styles[sound.style]].filter(Boolean).join(' · '), 'sound-meta'));
+            var durationLabel = sound.duration ? sound.duration.toFixed(sound.duration < 0.1 ? 2 : 1) + 's' : '';
+            title.appendChild(make('p', [durationLabel, languages[sound.language] || sound.category, styles[sound.style]].filter(Boolean).join(' · '), 'sound-meta'));
             top.appendChild(art); top.appendChild(title); card.appendChild(top);
             card.appendChild(make('p', sound.language ? sound.name + ' · AI-generated voice' : sound.description, 'sound-description'));
             var controls = make('div', '', 'card-actions');
@@ -105,13 +112,26 @@
             }, 'favorite'); fav.setAttribute('aria-pressed', String(favorites.indexOf(sound.id) !== -1)); controls.appendChild(fav);
             card.appendChild(controls); grid.appendChild(card);
         });
-        document.getElementById('count').textContent = filtered.length + ' sounds' + (filtered.length > limit ? ' · showing ' + limit : '');
+        var count = filtered.length === sounds.length ? String(sounds.length) : filtered.length + ' of ' + sounds.length;
+        document.getElementById('count').textContent = count + ' sounds' + (filtered.length > limit ? ' · showing ' + limit : '');
         document.getElementById('empty').hidden = !!filtered.length;
         document.getElementById('more').hidden = filtered.length <= limit;
         paintPlayback();
     }
     Array.from(new Set(sounds.map(function (s) { return s.category; }))).sort().forEach(function (category) { var opt = make('option', category); opt.value = category; document.getElementById('category').appendChild(opt); });
-    fields.forEach(function (id) { document.getElementById(id).addEventListener(id === 'search' ? 'input' : 'change', function () { if (id !== 'collection' && value('collection') === 'recommended') document.getElementById('collection').value = ''; limit = 36; render(); }); });
+    var packs = make('optgroup');
+    packs.label = 'Sound packs';
+    var packNames = new Set();
+    sounds.forEach(function (sound) {
+        if (sound.group && sound.group !== sound.category) packNames.add(sound.group);
+    });
+    Array.from(packNames).sort().forEach(function (pack) {
+        var option = make('option', pack);
+        option.value = 'pack:' + pack;
+        packs.appendChild(option);
+    });
+    if (packs.childElementCount) document.getElementById('collection').appendChild(packs);
+    fields.forEach(function (id) { document.getElementById(id).addEventListener(id === 'search' ? 'input' : 'change', function () { limit = 36; render(); }); });
     document.getElementById('reset').addEventListener('click', function () { fields.forEach(function (id) { document.getElementById(id).value = ''; }); limit = 36; render(); document.getElementById('search').focus(); });
     document.getElementById('more').addEventListener('click', function () { limit += 36; render(); });
     document.getElementById('stop').addEventListener('click', function () { stop(); status('Preview stopped.'); });

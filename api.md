@@ -100,6 +100,7 @@ Capability-driven control clients should use the versioned [Social Stream Remote
     - [Product showcase controls (Stream Deck / remote API)](#product-showcase-controls-stream-deck--remote-api)
     - [Read product display state](#read-product-display-state)
     - [Managed giveaways](#managed-giveaways)
+      - [Points games](#points-games)
   - [Breaks display keys](#breaks-display-keys)
 
 <!-- END doctoc generated TOC please keep comment here to allow auto update -->
@@ -1404,6 +1405,24 @@ All commands accept `value.giveawayId` (default `default`). Mutations accept `op
 | `buygiveawaytickets` | `actor`, integer `count`, optional `side` (`heads`/`tails` for Coin Flip Pot). Atomic reservation and entry. |
 | `grantgiveawaytickets` | `actor`, integer `count`; operator grant without charge, unavailable for a pot game. |
 | `guessgiveaway` | `actor`, integer `guess` in the current range; Number Hunt awards the first correct solver. |
+| `spingiveaway` | Slots. `actor`, integer `count` (the bet). One draw decides the spin; it is paid in the same transaction. |
+| `duelgiveaway` | Duels. `actor`, integer `count` (the stake), optional `to` (a chat name; empty lets anyone accept). Holds the stake for 60 seconds. |
+| `acceptduel` / `declineduel` | Duels. `actor`. Accepting holds a matching stake and settles an even flip at once; declining (or the challenger withdrawing) refunds. |
+
+#### Points games
+
+Six more `kind` values run betting games on the same wallet: `predict`, `derby`, `jackpot`, `crash`, `slots` and `duel`. Each has a display page under `games/` (`predictions.html`, `derby.html`, `jackpot.html`, `crash.html`, `slots.html`, `duel.html`) that follows the giveaway whose ID is the kind's name, or `&giveaway=ID`.
+
+| Kind | `startgiveaway` config | Bet | Result |
+|------|------------------------|-----|--------|
+| `predict` | `title` (the question), `options` (2–6 answers, array or comma-separated), `durationSeconds` | `buygiveawaytickets` with `count` and `side` (`"1"`…) | `drawgiveaway` with `outcome` (`"1"`…). Winners share the pot by stake; nobody on the answer refunds everyone. |
+| `derby` | `lanes` (2–8, default 6), `durationSeconds`, `loop` | `count` and `side` (racer) | `drawgiveaway` draws the full finishing order; backers of the winner share the pot. |
+| `jackpot` | `ticketCost` (≥1), `prizePoints` (bonus added to the pot), `durationSeconds`, `loop` | `count` (tickets) | `drawgiveaway` picks one ticket; its holder takes every stake plus the bonus. |
+| `crash` | `rtp` (50–100, default 95), `durationSeconds`, `loop` | `count` and `target` (cash-out in hundredths, 101–10000) | `drawgiveaway` draws the crash point; targets at or below it are paid `count × target / 100` in whole points, with any odd hundredths settled by a fair draw so small bets return the same share as large ones. |
+| `slots` | `rtp` | `spingiveaway` | Paid per spin; `closegiveaway` switches the machine off. |
+| `duel` | — | `duelgiveaway`, `acceptduel`, `declineduel` | Paid per duel; closing refunds waiting challenges. |
+
+`maxTickets` is the biggest bet per viewer. Except for a jackpot ticket price, these games use one point per stake. With `loop`, the countdown starts at the first bet and the host opens the next round after each timed result; a manual close, cancel or reset stops it. Snapshots of these rounds add `game` (`pot`, `pools`, `result`, and for slots and duels `spins`, `staked`, `paid`, `pending`, `results`) and give each sampled entrant `img`, `side`, `target`, `stake` and `won`. In chat, viewers use `!bet`, `!spin`, `!duel`, `!accept` and `!decline`.
 
 Actors use captured `chatname`, `type`, optional native `userid`/`username`, and membership fields. Do not expose operator API access to arbitrary viewers. Ticket/prize features require SSN points enabled. Balances remain local to a profile; changing sessions does not create another wallet. Recovered open rounds are closed for review. See the [complete giveaway/points guide](docs/giveaway-points-guide.html) for funding, limits, refunds, game rules, Event Flow, Stream Deck, and recovery.
 

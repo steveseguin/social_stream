@@ -303,6 +303,18 @@ const state = {
 };
 
 const els = {};
+let kickAutoBan;
+function setupKickAutoBan() {
+    kickAutoBan = window.createSourceAutoBan('kick',
+        () => state.tokens?.access_token && state.channelId, log);
+}
+if (window.createSourceAutoBan) {
+    setupKickAutoBan();
+} else if (typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.getURL) {
+    import(chrome.runtime.getURL('shared/utils/sourceAutoBan.js')).then(setupKickAutoBan).catch(function (error) {
+        console.warn('Could not load Kick auto-ban settings', error);
+    });
+}
 const EVENT_TYPES_CACHE_KEY = 'kickEventTypesCache';
 const EVENT_TYPES_CACHE_TTL_MS = 6 * 60 * 60 * 1000;
 const EVENT_TYPES_UNAVAILABLE_COOLDOWN_MS = 60 * 60 * 1000;
@@ -1311,6 +1323,13 @@ function queueAvatarLookup(ids, username, messageId) {
     return promise;
 }
 
+function hasKickModeratorFlag(source) {
+    const badgeInfo = source.identity?.badge_info || source.identity?.badgeInfo || {};
+    return !!(badgeInfo.moderator || badgeInfo.mod || badgeInfo.staff || source.identity?.moderator ||
+        source.is_moderator || source.moderator || source.isMod ||
+        (Array.isArray(source.roles) && source.roles.some(role => typeof role === 'string' && role.toLowerCase().includes('mod'))));
+}
+
 function extractProfileFromSource(source) {
     if (!source || typeof source !== 'object') {
         return null;
@@ -1444,7 +1463,7 @@ function extractProfileFromSource(source) {
     }
 
     const badgeInfo = source.identity?.badge_info || source.identity?.badgeInfo || {};
-    if (badgeInfo.moderator || badgeInfo.mod || badgeInfo.staff || source.identity?.moderator) {
+    if (hasKickModeratorFlag(source)) {
         profile.isMod = true;
         touched = true;
     }
@@ -1453,24 +1472,14 @@ function extractProfileFromSource(source) {
         touched = true;
     }
 
-    if (source.is_moderator || source.moderator || source.isMod) {
-        profile.isMod = true;
-        touched = true;
-    }
     if (source.is_vip || source.vip || source.isVip) {
         profile.isVip = true;
         touched = true;
     }
 
-    if (Array.isArray(source.roles)) {
-        if (source.roles.some(role => typeof role === 'string' && role.toLowerCase().includes('mod'))) {
-            profile.isMod = true;
-            touched = true;
-        }
-        if (source.roles.some(role => typeof role === 'string' && role.toLowerCase().includes('vip'))) {
-            profile.isVip = true;
-            touched = true;
-        }
+    if (Array.isArray(source.roles) && source.roles.some(role => typeof role === 'string' && role.toLowerCase().includes('vip'))) {
+        profile.isVip = true;
+        touched = true;
     }
 
     const levelCandidate = source.level ?? source.rank ?? source.identity?.level ?? source.membership?.level;
@@ -2910,6 +2919,7 @@ function loadEventTypesCache() {
 }
 
 function updateInputsFromState() {
+    if (kickAutoBan) kickAutoBan.refresh();
     if (els.channelInput) {
         const nextValue = state.channelSlug || '';
         const currentValue = els.channelInput.value || '';
@@ -3036,6 +3046,7 @@ function notifyKickCaptureStatus(payload = {}) {
 }
 
 function updateAuthStatus() {
+    if (kickAutoBan) kickAutoBan.refresh();
     if (!els.authState) return;
     const authed = state.tokens?.access_token && !isTokenExpired();
     const waitingForRefresh = !authed
@@ -3651,6 +3662,7 @@ function resetKickViewerHeartbeatState() {
 }
 
 function updateCompactChatState() {
+    if (kickAutoBan) kickAutoBan.refresh();
     if (!els.socketState) return;
     const connected = state.socket.pusherStatus === 'connected'
         || (supportsLocalSocket() && state.socket.status === 'connected')
@@ -4217,6 +4229,12 @@ function handlePusherMessage(event) {
 
     const packet = mapPusherEventToPacket(eventName, data, payload.channel || '');
     if (packet) {
+        if (kickAutoBan && kickAutoBan.enabled && packet.type === 'chat.message.sent' && state.socket.chatroomId &&
+            payload.channel === 'chatrooms.' + state.socket.chatroomId + '.v2' &&
+            String(data?.chatroom_id) === String(state.socket.chatroomId) &&
+            state.socket.pusherConfigBase === new URL(DEFAULT_CONFIG.bridgeUrl).origin) {
+            checkKickAutoBan(data, String(state.socket.chatroomId));
+        }
         handleLocalSocketEvent(packet);
     }
 }
@@ -4432,6 +4450,7 @@ async function resolveChannelForPusher() {
                 if (chatroomId) {
                     state.socket.chatroomId = String(chatroomId);
                     const broadcasterId = data?.user_id ?? data?.broadcaster_user_id;
+                    if (broadcasterId) verifiedKickRoom = { room: String(chatroomId), owner: String(broadcasterId) };
                     if (broadcasterId && !state.channelId) {
                         state.channelId = Number(broadcasterId);
                         state.channelName = data?.slug || resolvedSlug || lookupSlug;
@@ -5466,6 +5485,43 @@ async function banKickUser(payload = {}) {
 }
 
 const kickBanCommands = new Map();
+let verifiedKickRoom = null;
+
+function checkKickAutoBan(body, room) {
+    if (!kickAutoBan || !state.channelId || !body || !body.sender) return;
+    const owner = String(state.channelId), slug = state.channelSlug, sender = body.sender;
+    const userId = String(sender.user_id || sender.id || '');
+    const badges = sender.identity?.badges;
+    const account = getAuthenticatedKickChannelIdentity().userId;
+    if (!account || userId === String(account) || !/^\d+$/.test(userId) || userId === owner || sender.is_anonymous ||
+        sender.is_broadcaster || sender.is_owner || hasKickModeratorFlag(sender) ||
+        sender.identity?.is_moderator || !Array.isArray(badges) ||
+        badges.concat(sender.roles || []).some(b => /^(mod|moderator|broadcaster|owner)$/i.test(b && (b.type || b.name || b)))) return;
+    const messageId = body.message_id || body.id;
+    kickAutoBan.check(owner, messageId, userId, body.content, toTimestampMs(body.created_at), async stillEnabled => {
+        if (room && !(verifiedKickRoom && verifiedKickRoom.room === room && verifiedKickRoom.owner === owner)) {
+            // Pusher addresses chatrooms; the ban API addresses broadcaster user IDs.
+            const response = await fetch('https://kick.com/api/v2/channels/' + encodeURIComponent(slug));
+            if (!response.ok) return false;
+            const channel = await response.json();
+            if (String(channel.chatroom?.id || channel.chatroom_id) !== room ||
+                String(channel.user_id || channel.broadcaster_user_id) !== owner) return false;
+            verifiedKickRoom = { room, owner };
+        }
+        const token = await ensureToken();
+        if (!stillEnabled() || !token || token !== state.tokens?.access_token || slug !== state.channelSlug ||
+            (room && room !== String(state.socket.chatroomId)) ||
+            String(account) !== String(getAuthenticatedKickChannelIdentity().userId)) return;
+        return (await postKickBan(token, owner, userId, 'Channel auto-ban word match')).ok;
+    });
+}
+
+function postKickBan(token, channelId, userId, reason) {
+    return fetch('https://api.kick.com/public/v1/moderation/bans', {
+        method: 'POST', headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({ broadcaster_user_id: Number(channelId), user_id: Number(userId), reason })
+    });
+}
 
 async function runKickBanCommand(payload) {
     const entry = kickBanCommands.get(String(payload.messageId || ''));
@@ -5497,10 +5553,7 @@ async function runKickBanCommand(payload) {
             return { ok: false, message: 'Kick connection changed. Send the command again in the intended channel.' };
         }
         // Use the existing ban endpoint with a fixed token/channel and no mutation retries.
-        const response = await fetch('https://api.kick.com/public/v1/moderation/bans', {
-            method: 'POST', headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json', Accept: 'application/json' },
-            body: JSON.stringify({ broadcaster_user_id: Number(channelId), user_id: Number(userId), reason: 'Banned by Event Flow command ' + payload.command })
-        });
+        const response = await postKickBan(token, channelId, userId, 'Banned by Event Flow command ' + payload.command);
         if (response.ok) return { ok: true };
         return { ok: false, message: 'Kick rejected the ban (HTTP ' + response.status + '). Check the signed-in account\'s moderation permissions.' };
     } catch (_) {
@@ -6212,6 +6265,7 @@ async function resolveChannelId(force = false) {
     }
     if (resolvedChatroomId != null) {
         state.socket.chatroomId = String(resolvedChatroomId);
+        if (state.channelId) verifiedKickRoom = { room: String(resolvedChatroomId), owner: String(state.channelId) };
         postChatroomToCache(effectiveSlug, resolvedChatroomId, channel.broadcaster_user_id);
     }
     if (resolvedSocketChannelId != null) {
@@ -6526,6 +6580,12 @@ function connectBridge() {
             if (!evt.data) return;
             try {
                 const packet = JSON.parse(evt.data);
+                if (kickAutoBan && kickAutoBan.enabled && state.bridge.source === source && !state.bridge.chatDisabled &&
+                    evt.origin === new URL(DEFAULT_CONFIG.bridgeUrl).origin && packet.verified === true &&
+                    packet.type === 'chat.message.sent' && packet.body?.broadcaster?.user_id &&
+                    String(packet.body.broadcaster.user_id) === String(state.channelId)) {
+                    checkKickAutoBan(packet.body, '');
+                }
                 handleBridgeEvent(packet);
             } catch (err) {
                 console.error('Bridge message parse error', err, evt.data);
