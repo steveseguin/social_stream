@@ -7,6 +7,21 @@
 	var chatOnlyMessageHandler = null;
 	var isExtensionOn = true;
 	var settings = {};
+	var extensionChat = !chatOnly && !window.ninjafy && typeof window.__SSAPP_TAB_ID__ === "undefined"
+		&& typeof chrome !== "undefined" && chrome.runtime && typeof chrome.runtime.getURL === "function"
+		&& /^chrome-extension:\/\//.test(chrome.runtime.getURL(""));
+	var readerEnabled = null;
+	var readerPath = "";
+	var readerShow = "";
+	function updateChatReader(enabled) {
+		if (!extensionChat || typeof enabled !== "boolean") return;
+		if (readerEnabled === enabled && readerPath === window.location.pathname) return;
+		readerEnabled = enabled;
+		readerPath = window.location.pathname;
+		var match = readerPath.match(/^\/(?:[a-z]{2}(?:-[a-z]{2})?\/)?live\/([a-f0-9-]{36})\/?$/i);
+		readerShow = match ? match[1].toLowerCase() : "";
+		window.postMessage({ source: "ssn-whatnot-chat-state", enabled: !!readerShow && enabled }, window.location.origin);
+	}
 	var observer = null;
 	var observedList = null;
 	var observedChatLocation = "";
@@ -1417,6 +1432,8 @@
 		if (!event || event.source !== window || !event.data || event.data.source !== "whatnot-ws-interceptor") {
 			return;
 		}
+		if (event.data.chatReaderShow && (!readerEnabled ||
+			window.location.pathname !== readerPath || readerShow !== event.data.chatReaderShow)) return;
 		if (event.data.type !== "receive") {
 			if (event.data.type === "open" || event.data.type === "close") auctionCaptureEpoch++;
 			return;
@@ -1657,9 +1674,24 @@
 			data.meta = meta;
 		}
 
+		var chatKey = "";
+		if (readerEnabled && readerShow && readerPath === window.location.pathname) {
+			messageElement.removeAttribute("data-ssn-chat-id");
+			messageElement.dispatchEvent(new Event("ssn-whatnot-row-id", { bubbles: true }));
+			var id = messageElement.getAttribute("data-ssn-chat-id");
+			var history = messageElement.getAttribute("data-ssn-chat-history") === "1";
+			messageElement.removeAttribute("data-ssn-chat-id");
+			messageElement.removeAttribute("data-ssn-chat-history");
+			if (id) {
+				chatKey = "chat:" + readerShow + "|" + id;
+				if (history || recentWebSocketMessageLookup[chatKey]) return;
+				data.meta = data.meta || {};
+				data.meta.messageId = id;
+			}
+		}
 		// Keep the parsed row if the virtual list reuses it before the bridge arrives.
 		setTimeout(function () {
-			if (!hasRecentWebSocketChat()) pushMessage(data);
+			if (!hasRecentWebSocketChat() && (!chatKey || !rememberWebSocketMessageId(chatKey))) pushMessage(data);
 		}, 100);
 	}
 
@@ -1769,21 +1801,21 @@
 		return;
 	}
 
+	function getCaptureSettings() {
 		chrome.runtime.sendMessage(chrome.runtime.id, { getSettings: true }, function (response) {
-			if (typeof chrome !== "undefined" && chrome.runtime && chrome.runtime.lastError) {
-				return;
-			}
-		response = response || {};
-		if ("settings" in response) {
-			settings = response.settings || {};
-		}
+			if (chrome.runtime.lastError) return;
+			response = response || {};
+			if ("settings" in response) settings = response.settings || {};
 			if ("state" in response) {
 				isExtensionOn = response.state;
+				updateChatReader(isExtensionOn);
 			}
 			checkViewers(true);
 			checkAuctionUpdates();
 			checkCommerceUpdates();
 		});
+	}
+	getCaptureSettings();
 
 	chrome.runtime.onMessage.addListener(function (request, sender, sendResponse) {
 		try {
@@ -1802,6 +1834,7 @@
 			}
 
 			if (typeof request === "object" && request) {
+				if ("state" in request) updateChatReader(request.state);
 					if ("settings" in request) {
 						settings = request.settings || {};
 						checkViewers(true);
@@ -1826,9 +1859,16 @@
 
 	window.addEventListener("message", handleWhatnotWindowMessage);
 	registerElectronWebSocketListener();
+	if (extensionChat) window.addEventListener("pageshow", function (event) {
+		if (!event.persisted) return;
+		readerEnabled = null;
+		readerPath = "";
+		getCaptureSettings();
+	});
 	var auctionShowId = "";
 	var stopAuction = null;
 	function watchAuctionShow() {
+		updateChatReader(readerEnabled);
 		var match = window.location.pathname.match(/^\/(?:[a-z]{2}(?:-[a-z]{2})?\/)?(?:dashboard\/)?live\/([a-f0-9-]{36})\/?$/i);
 		var nextId = match ? match[1].toLowerCase() : "";
 		if (nextId === auctionShowId) return;

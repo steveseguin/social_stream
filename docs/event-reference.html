@@ -1248,6 +1248,7 @@
                     <p class="source-note">Implementation: <code>sources/whatnot.js</code></p>
                     <ul class="requirements">
                         <li>Use the Whatnot source in SSApp for public chat and auction events without video, or open the live show page for website capture. Both connect to the public auction feed. Website capture also reads rendered auction and catalog sections.</li>
+                        <li>On a live show page, the Chrome extension keeps reading chat if the page's chat connection drops. Chat rows include Whatnot's message ID in <code>meta.messageId</code> when available.</li>
                         <li>Whatnot system events and auction/catalog metadata updates are captured whenever SSN is on, with no extra toggle; joined rows also require <em>Capture "joined" stream events</em>; viewer counts still follow the viewer/hype toggles.</li>
                     </ul>
                     <div class="table-scroll" role="region" tabindex="0" aria-label="Whatnot table">

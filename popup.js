@@ -5599,6 +5599,10 @@ function update(response, sync = true) {
             }
         }
 
+        if (response.streamID) {
+            const gamePicker = document.getElementById('games-preset-select');
+            if (gamePicker && gamePicker.value) gamePicker.dispatchEvent(new Event('change'));
+        }
         if (response.streamID && response.settings) rememberViewerTriggerObsSource();
         if (("state" in response) && streamID) {
             delete document.getElementById("disableButton").dataset.restartTab;
@@ -6294,6 +6298,7 @@ function applyPopupTabs() {
 		return !tab.hidden;
 	});
 	var active = visibleTabs.find(function(tab) { return tab.id === popupTabState.tab; }) || visibleTabs[0];
+	document.getElementById('popupSearchToolbar').classList.toggle('interactive-tab-open', !!active && active.id === 'popup-tab-interactive');
 	// With one category left there is nothing to switch between, so show everything.
 	bar.hidden = visibleTabs.length < 2;
 	tabs.forEach(function(tab) {
@@ -15939,18 +15944,24 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 			});
 
 			const battleOptionsWrapper = document.getElementById('battle-options-wrapper');
-			const gamesOptionsToggle = document.getElementById('wrapper-games-general-options');
-			const gamesOptionsWrapper = gamesOptionsToggle ? gamesOptionsToggle.closest('.wrapper') : null;
-			if (battleOptionsWrapper) {
-				battleOptionsWrapper.style.display = 'none';
-			}
-			if (gamesOptionsWrapper) {
-				gamesOptionsWrapper.style.display = '';
-			}
-			overlayLink.style.display = '';
+			const gamesOptionsWrapper = document.getElementById('games-options-wrapper');
+			const phraseGuessSelected = this.value === 'phraseguess';
+			const battleSelected = this.value === 'battle.html';
+			const gameType = this.value.match(/^games\/(\w+)\.html$/);
+			let configSection = null;
+			if (!this.value) configSection = document.getElementById('general-game-config');
+			else if (this.value === 'games.html') configSection = document.getElementById('game-config');
+			else if (gameType) configSection = document.getElementById(gameType[1] + '-config');
+			if (configSection) configSection.style.display = 'block';
+			gamesOptionsWrapper.style.display = configSection ? '' : 'none';
+			battleOptionsWrapper.style.display = battleSelected ? 'block' : 'none';
+			document.getElementById('phraseguess-control-link').style.display = phraseGuessSelected ? '' : 'none';
+			overlayDiv.style.display = phraseGuessSelected ? 'none' : '';
+			document.querySelector('.games_mode_title [data-copy]').style.display = phraseGuessSelected ? 'none' : '';
+			if (phraseGuessSelected) return;
 
 			const getGameBaseParams = function(rawUrl, gamePath) {
-				const keepParams = ['session', 'room', 'password', 'v', 'localserver', 'localserverport'];
+				const keepParams = ['session', 'room', 'password', 'v', 'ln', 'localserver', 'localserverport'];
 				const cleanParams = new URLSearchParams();
 				if (rawUrl && rawUrl.includes('?')) {
 					const params = new URLSearchParams(rawUrl.split('?')[1]);
@@ -15961,11 +15972,6 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 					});
 				}
 				return mergeSupportedServerParamsIntoQuery(cleanParams.toString(), 'games', document.getElementById('dock'), gamePath);
-			};
-
-			const updateGamesLink = function() {
-				overlayLink.href = overlayDiv.raw;
-				overlayLink.innerText = document.body.classList.contains("hidelinks") ? "Click to open link" : overlayDiv.raw;
 			};
 
 			const applyCheckedGameParams = function(container) {
@@ -15985,64 +15991,12 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 				});
 			};
 			
-			if (this.value) {
-				// A game was selected
-				const gameUrl = baseURL + this.value;
-
-				const existingParams = getGameBaseParams(overlayDiv.raw, this.value);
-
-				// Construct new URL preserving only shared connection/version parameters
-				let newUrl = gameUrl;
-				if (existingParams) {
-					newUrl += '?' + existingParams;
-				}
-				
-				// Update the overlay URL
-				overlayDiv.raw = newUrl;
-				
-				// Show game-specific config section
-				const gameType = this.value.match(/games\/(\w+)\.html/);
-				let activeConfigSection = null;
-				if (this.value === 'games.html') {
-					activeConfigSection = document.getElementById('game-config');
-					if (activeConfigSection) {
-						activeConfigSection.style.display = 'block';
-					}
-				} else if (gameType && gameType[1]) {
-					const configSection = document.getElementById(gameType[1] + '-config');
-					if (configSection) {
-						configSection.style.display = 'block';
-						activeConfigSection = configSection;
-					}
-				}
-
-				if (this.value === 'battle.html' && battleOptionsWrapper) {
-					battleOptionsWrapper.style.display = 'block';
-					if (gamesOptionsWrapper) {
-						gamesOptionsWrapper.style.display = 'none';
-					}
-					activeConfigSection = battleOptionsWrapper;
-				}
-
-				applyCheckedGameParams(activeConfigSection);
-				if (raceConfig && activeConfigSection === raceConfig) updateRacePreview();
-				updateGamesLink();
-				
-				// Hide general game config when a specific game is selected
-				const generalConfig = document.getElementById('general-game-config');
-				if (generalConfig) {
-					generalConfig.style.display = 'none';
-				}
-			} else {
-				// No game selected - show general options
-				const generalConfig = document.getElementById('general-game-config');
-				if (generalConfig) {
-					generalConfig.style.display = 'block';
-				}
-				
-				// Reset URL to basic games.html (or remove the games parameter)
-				// This would need to be implemented based on how you want to handle "no game selected"
-			}
+			const gamePath = this.value || 'games.html';
+			const params = getGameBaseParams(overlayDiv.raw, gamePath);
+			overlayDiv.raw = buildGeneratedUrl(gamePath, params);
+			applyCheckedGameParams(battleSelected ? battleOptionsWrapper : configSection);
+			if (raceConfig && configSection === raceConfig) updateRacePreview();
+			setGeneratedLink(overlayDiv, overlayDiv.raw);
 		});
 	}
 

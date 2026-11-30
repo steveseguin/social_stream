@@ -2505,6 +2505,10 @@ details.wrapper[open] > .collapsible-text {
 	box-sizing: border-box;
 }
 
+@media (max-width: 500px) and (max-height: 360px) {
+	#popupSearchToolbar.interactive-tab-open { position: static; }
+}
+
 @media (max-width: 440px) {
 	.donation-thank-you-input {
 		width: 100%;
@@ -17347,6 +17351,7 @@ details.wrapper[open] > .collapsible-text {
 						<option value="games/marblerace.html">🔮 Marble Race - Chat marbles race a random course</option>
 						<option value="games/streamboss.html">👹 Stream Boss - Chat fights a boss; tips hit hard</option>
 						<option value="games/trivia.html">💡 Trivia - Quiz show with question packs</option>
+						<option value="phraseguess">💬 Phrase Guess - Host a guessing game</option>
 						<option value="games/streambingo.html">🎫 Stream Bingo - One bingo card for the whole stream</option>
 						<option value="games/cliffclimb.html">🧗 Cliff Climb - A climbing race up the sides of the screen</option>
 						<option value="games/chatcrowd.html">👥 Chat Crowd - Chatters walk along the bottom of the stream</option>
@@ -17408,7 +17413,7 @@ details.wrapper[open] > .collapsible-text {
 						<a id="games_gallery_menu_url" href="https://socialstream.ninja/docs/games-gallery.html" target="_blank" rel="noopener noreferrer"><span aria-hidden="true">🖼️</span> Browse game gallery</a> &middot; <a href="docs/chat-games.html" target="_blank" rel="noopener">Game guide</a>
 					</p>
 				</div>
-				<a id="phraseguess-control-link" class="popup-guide-link" target="_blank" rel="noopener noreferrer" title="Host controls and answers. Show prompts and results with Dock.">💬 Open Phrase Guess host tool</a>
+				<a id="phraseguess-control-link" class="popup-guide-link" style="display: none;" target="_blank" rel="noopener noreferrer" title="Host controls and answers. Show prompts and results with Dock.">💬 Open Phrase Guess host tool</a>
 			</div>
 
 			<div class="wrapper" id="games-options-wrapper" data-panel-section="games">

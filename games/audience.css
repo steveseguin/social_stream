@@ -6,6 +6,12 @@ body[data-game="minority"] { --accent:#c6b5ff; --panel:#282744; background:#1314
 .party-art { padding:32px 12px; border:1px solid #ffffff25; border-radius:24px; text-align:center; font-size:35px; font-weight:750; letter-spacing:.04em; color:var(--accent); overflow-wrap:anywhere; background:linear-gradient(135deg,#ffffff12,transparent); box-shadow:0 18px 60px #0002; }
 .guess code { overflow-wrap:anywhere; }
 .guess small { overflow-wrap:anywhere; }
+@media (max-width: 650px) {
+    .shell.chat-games-guide { width: auto; margin: 12px; overflow-wrap: anywhere; }
+    .chat-games-guide .board { grid-template-columns: minmax(0, 1fr); min-height: 0; }
+    .chat-games-guide .scene, .chat-games-guide .content { padding: 16px; gap: 10px; }
+    .chat-games-guide .content { border-left: 0; border-top: 1px solid #ffffff15; }
+}
 /* Portrait layout */
 body.portrait[data-game="showdown"] .guess, body.portrait[data-game="minority"] .guess {flex-direction:column; align-items:flex-start; gap:6px; }
 body.portrait[data-game="showdown"] .guess code, body.portrait[data-game="minority"] .guess code {font-size:18px; letter-spacing:.02em; }

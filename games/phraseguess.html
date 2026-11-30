@@ -111,13 +111,6 @@
         .config-section summary { cursor: pointer; color: #4CAF50; font-weight: bold; }
         .config-section[open] summary { margin-bottom: 20px; }
         .config-item input, .config-item select { min-width: 0; }
-        @media (max-width: 500px) {
-            body { padding: 12px; }
-            .container, .config-section { padding: 14px; }
-            h1 { font-size: 25px; }
-            .config-item { flex-wrap: wrap; }
-            .config-item label { flex-basis: 100%; }
-        }
 
         .config-item {
             margin: 10px 0;
@@ -192,6 +185,25 @@
         .hidden {
             display: none;
         }
+
+        @media (max-width: 500px) {
+            body { padding: 6px; }
+            .container, .config-section { padding: 10px; }
+            h1 { margin: 0 0 6px; font-size: 20px; }
+            .container > p { margin: 4px 0 8px; font-size: 14px; }
+            .game-status, .phrase-display { margin: 6px 0; padding: 6px; min-height: 0; overflow-wrap: anywhere; }
+            .game-status { font-size: 15px; }
+            .phrase-display { display: block; font-size: 18px; }
+            .controls { gap: 4px; margin: 8px 0; }
+            button { padding: 7px 9px; font-size: 14px; }
+            .config-section, .message-log { margin-top: 10px; }
+            .config-section[open] summary { margin-bottom: 10px; }
+            .config-item { display: block; }
+            .config-item label, .config-item input, .config-item select { display: block; width: 100%; }
+            .config-item label { margin-bottom: 3px; }
+            .message-log { padding: 8px; overflow-wrap: anywhere; }
+            .demo-mode { position: static; order: -1; align-self: flex-end; }
+        }
     </style>
 </head>
 <body>
@@ -216,7 +228,7 @@
         <details class="config-section" id="gameConfiguration" open>
             <summary>Game configuration &amp; phrases</summary>
             
-            <h3>📝 Phrases (one per line)</h3>
+            <h3><label for="phrasesInput">📝 Phrases (one per line)</label></h3>
             <textarea id="phrasesInput" placeholder="Enter phrases here, one per line...">The quick brown fox jumps over the lazy dog
 To be or not to be that is the question
 May the force be with you
@@ -232,27 +244,27 @@ You can't handle the truth</textarea>
             </div>
 
             <div class="config-item">
-                <label>Reveal Interval (seconds):</label>
+                <label for="revealInterval">Reveal Interval (seconds):</label>
                 <input type="number" id="revealInterval" min="5" max="60" value="20">
             </div>
 
             <div class="config-item">
-                <label>Match Threshold (%):</label>
+                <label for="matchThreshold">Match Threshold (%):</label>
                 <input type="number" id="matchThreshold" min="50" max="100" value="70">
             </div>
 
             <div class="config-item">
-                <label>Initial Mask (%):</label>
+                <label for="initialMask">Initial Mask (%):</label>
                 <input type="number" id="initialMask" min="50" max="95" value="80">
             </div>
 
             <div class="config-item">
-                <label>Bot Name:</label>
+                <label for="botName">Bot Name:</label>
                 <input type="text" id="botName" value="🎮 Phrase Bot">
             </div>
 
             <div class="config-item">
-                <label>Send messages to:</label>
+                <label for="sendMode">Send messages to:</label>
                 <select id="sendMode">
                     <option value="dock">Dock only (display in overlay)</option>
                     <option value="chat">Chat sources (Twitch, YouTube, etc)</option>

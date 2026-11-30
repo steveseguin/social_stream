@@ -52,6 +52,24 @@
     function links(){cards.forEach(function(c){c.use.href=session.value.trim()?liveURL(c.game):'#game-connection';});}session.addEventListener('input',links);password.addEventListener('input',links);links();
     function filter(){var q=search.value.toLowerCase().trim(),count=0;cards.forEach(function(c){var visible=(!favoritesOnly||favorites.has(c.game.id))&&(category==='all'||c.game.category===category)&&(siteText(c.game.title)+' '+siteText(c.game.description)+' '+c.game.command+' '+c.game.title+' '+c.game.description+' '+(c.game.aliases||[]).join(' ')).toLowerCase().indexOf(q)>=0;c.node.hidden=!visible;if(visible)count++;});document.getElementById('game-count').textContent=siteText(count===1?'{0} game or chat interaction':'{0} games & chat interactions',[count]);document.getElementById('game-empty').hidden=!!count;document.getElementById('game-empty').textContent=favoritesOnly&&!favorites.size?'No favorites yet. Turn off Favorites and star a game to save it here.':'No matches. Try another word or category.';}
     document.getElementById('favorites-only').onclick=function(){favoritesOnly=!favoritesOnly;this.setAttribute('aria-pressed',String(favoritesOnly));filter();};
-    search.addEventListener('input',filter);document.querySelectorAll('[data-category]').forEach(function(b){b.onclick=function(){category=b.dataset.category;document.querySelectorAll('[data-category]').forEach(function(x){x.setAttribute('aria-pressed',String(x===b));});filter();};});filter();
+    var categoryBar=document.getElementById('game-filters');
+    var categoryMenu=document.createElement('select');
+    categoryMenu.id='game-category';
+    categoryMenu.setAttribute('aria-label',categoryBar.getAttribute('aria-label'));
+    categoryBar.parentNode.insertBefore(categoryMenu,categoryBar);
+    var categoryButtons=categoryBar.querySelectorAll('[data-category]');
+    function chooseCategory(value){
+        category=value;
+        categoryMenu.value=value;
+        categoryButtons.forEach(function(button){button.setAttribute('aria-pressed',String(button.dataset.category===value));});
+        filter();
+    }
+    categoryButtons.forEach(function(button){
+        categoryMenu.add(new Option(button.textContent,button.dataset.category));
+        button.onclick=function(){chooseCategory(button.dataset.category);};
+    });
+    categoryMenu.onchange=function(){chooseCategory(this.value);};
+    search.addEventListener('input',filter);
+    filter();
     document.getElementById('close-preview').onclick=function(){document.getElementById('game-preview').close();};
 })();
