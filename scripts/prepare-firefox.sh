@@ -14,6 +14,8 @@ mkdir -p "$BUILD_DIR"
 
 # Firefox includes browser voices, eSpeak, and API-based AI/TTS. Larger local
 # engines and models are omitted to stay within the add-on size limit.
+# Website translation sources are compiled by Pages; Firefox keeps app locales.
+# Pack WAVs already resolve through the hosted catalog; keep their licenses.
 rsync -a \
     --exclude='.git/' \
     --exclude='.github/' \
@@ -49,6 +51,8 @@ rsync -a \
     --include='docs/images/guides/guide-standalone-source-modes.png' \
     --include='docs/images/kick-channel-points-event-flow/event-flow-media-action-values.png' \
     --exclude='docs/***' \
+    --exclude='/translations/site/' \
+    --exclude='/audio/packs/*/*.wav' \
     --exclude='lite/' \
     --exclude='/cloud/' \
     --exclude='/media/creator-pack/' \
