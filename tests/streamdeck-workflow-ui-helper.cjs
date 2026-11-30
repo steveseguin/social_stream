@@ -27,7 +27,8 @@ module.exports = async function (app, bundle, output, capabilities, triggers) {
     await page.goto(pathToFileURL(path.join(bundle, 'ui/guide.html')).href);
     await page.locator('img').evaluateAll(images => images.forEach(image => image.loading = 'eager'));
     await page.waitForFunction(() => [...document.images].every(image => image.complete));
-    assert.equal(await page.locator('.catalog tbody tr').count(), 77);
+    const documentedPresets = await page.locator('.catalog tbody tr td:nth-child(2) code').allTextContents();
+    assert(documentedPresets.includes('triggerWorkflow'));
     assert.equal(await page.evaluate(() => [...document.images].filter(image => !image.naturalWidth).length), 0, 'All guide icons load');
     for (const colorScheme of ['light', 'dark']) {
         await page.emulateMedia({ colorScheme });
@@ -40,6 +41,7 @@ module.exports = async function (app, bundle, output, capabilities, triggers) {
     await screenshot('guide-workflow-narrow.png');
     // The real shipped property-inspector HTML, rendered inside hidden Electron.
     await page.goto(pathToFileURL(path.join(bundle, 'ui/action-settings.html')).href);
+    assert.deepEqual(documentedPresets.sort(), await page.evaluate(() => Object.keys(window.SSN_STREAMDECK_COMMANDS).sort()));
     await page.evaluate(({ capabilities, triggers }) => {
         actionUuid = 'ninja.socialstream.streamdeck.command';
         actionSettings = { command: 'triggerWorkflow', value: JSON.stringify({ trigger: triggers[0].trigger, flowId: triggers[0].flowId, data: { label: 'preserved' } }) };
@@ -67,7 +69,7 @@ module.exports = async function (app, bundle, output, capabilities, triggers) {
         await screenshot('workflow-picker-' + colorScheme + '.png');
     }
     assert.deepEqual(errors, [], 'Guide and inspector have no script errors');
-    fs.writeFileSync(path.join(output, 'ui-result.json'), JSON.stringify({ icons: 77, locales: 8, themes: 2, width: 360, preserved: true }));
+    fs.writeFileSync(path.join(output, 'ui-result.json'), JSON.stringify({ icons: documentedPresets.length, locales: 8, themes: 2, width: 360, preserved: true }));
     console.log('PASS guide icons, narrow/light/dark layouts, workflow picker, unavailable selection/data persistence and eight inspector locales');
     await page.close();
 };

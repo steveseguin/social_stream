@@ -62,9 +62,14 @@
             position: absolute;
             overflow: hidden;
             border-radius: 3vmin;
-            background: #4fb862;
-            border: 1px solid rgba(0, 0, 0, 0.18);
-            box-shadow: 0 1vmin 2.4vmin rgba(0, 0, 0, 0.2);
+            background-color: #4dae62;
+            background-image: repeating-linear-gradient(var(--mow-direction, 90deg), transparent 0, transparent 8vmin, rgba(24, 90, 51, 0.09) 8vmin, rgba(24, 90, 51, 0.09) 16vmin);
+            border: 1px solid rgba(17, 67, 38, 0.55);
+            box-shadow: inset 0 0 1.2vmin rgba(18, 70, 39, 0.18), 0 1vmin 2.4vmin rgba(0, 0, 0, 0.2);
+        }
+
+        .portrait #race-track {
+            --mow-direction: 0deg;
         }
 
         .lane {
@@ -73,6 +78,14 @@
 
         .lane.alt {
             background: rgba(255, 255, 255, 0.09);
+        }
+
+        .landscape .lane + .lane {
+            box-shadow: inset 0 1px rgba(255, 255, 255, 0.3);
+        }
+
+        .portrait .lane + .lane {
+            box-shadow: inset 1px 0 rgba(255, 255, 255, 0.3);
         }
 
         .lane-slot {
@@ -100,6 +113,17 @@
             top: 0;
             left: 0;
             will-change: transform;
+        }
+
+        .pet:before {
+            content: '';
+            position: absolute;
+            left: 18%;
+            right: 18%;
+            bottom: 4%;
+            height: 14%;
+            border-radius: 50%;
+            background: rgba(21, 60, 39, 0.28);
         }
 
         .pet-body {
@@ -141,13 +165,13 @@
             top: 100%;
             left: 50%;
             transform: translateX(-50%);
-            max-width: 26vmin;
+            max-width: var(--label-width);
             padding: 0.3vmin 1.4vmin;
             border-radius: 2vmin;
             background: rgba(20, 24, 40, 0.82);
             border: 1px solid rgba(255, 255, 255, 0.16);
             color: #fff;
-            font-size: 2.5vmin;
+            font-size: var(--label-font);
             font-weight: 700;
             line-height: 1.35;
             white-space: nowrap;
@@ -156,14 +180,14 @@
         }
 
         .portrait .pet-label {
-            max-width: 18.5vmin;
             padding: 0.3vmin 1vmin;
         }
 
         .pet-medal {
             position: absolute;
             right: -14%;
-            top: -10%;
+            top: 0;
+            font-size: 0.55em;
             line-height: 1;
             animation: medal-pop 0.5s cubic-bezier(0.2, 1.5, 0.4, 1) both;
         }
@@ -221,12 +245,19 @@
             background: rgba(20, 24, 40, 0.82);
             border: 1px solid rgba(255, 255, 255, 0.18);
             color: #fff;
-            font-size: 4vmin;
+            font-size: max(14px, 4vmin);
             font-weight: 800;
             line-height: 1.25;
             letter-spacing: 0.02em;
-            white-space: nowrap;
+            width: max-content;
+            max-width: 94%;
+            text-align: center;
             transition: opacity 0.4s ease;
+        }
+
+        #join-command {
+            color: #ffe29a;
+            white-space: nowrap;
         }
 
         #hint.hidden {
@@ -275,7 +306,7 @@
 
         .runner-up {
             margin-top: 1vmin;
-            font-size: 3.4vmin;
+            font-size: max(13px, 3.4vmin);
             font-weight: 600;
             line-height: 1.3;
             opacity: 0.9;
@@ -291,7 +322,7 @@
             <div class="finish-line"></div>
         </div>
         <div id="countdown"></div>
-        <div id="hint">!join</div>
+        <div id="hint" role="status"><span id="join-prompt"></span><strong id="join-command">!join</strong></div>
         <div id="winner-announcement"></div>
     </div>
 
@@ -364,20 +395,26 @@
         const unit = Math.min(W, H) / 100;
         const margin = 3 * unit;
         const trackW = W - margin * 2;
-        const trackH = H - margin * 2 - 9 * unit;
+        const hint = document.getElementById('hint');
+        const hintBottom = 2.6 * unit;
+        const trackH = H - margin * 2 - Math.max(9 * unit, hint.offsetHeight + hintBottom);
         const laneSize = (portrait ? trackW : trackH) / MAX_RACERS;
         const runLength = portrait ? trackH : trackW;
-        const labelH = 3.8 * unit;
-        const petSize = Math.max(8, Math.min(laneSize - labelH - 2.5 * unit, laneSize * 0.7, runLength * 0.12));
+        const labelFont = Math.max(12, 2.5 * unit);
+        const labelH = labelFont * 1.35 + 0.6 * unit + 2;
+        const labelWidth = portrait ? laneSize - unit : Math.min(trackW * 0.35, Math.max(120, 26 * unit));
+        const petSize = Math.max(8, Math.min(laneSize - labelH - 1.2 * unit, laneSize * 0.7, runLength * 0.12));
         const finishThickness = 3 * unit;
         // Leave room past the line for a long name tag under a pet that has finished.
-        const labelOverhang = Math.max(0, (26 * unit - petSize) / 2);
+        const labelOverhang = Math.max(0, (labelWidth - petSize) / 2);
         const finishAt = portrait ? 7 * unit : Math.max(7 * unit, labelOverhang + petSize * 0.55 - finishThickness + unit);
 
         document.body.classList.toggle('portrait', portrait);
         document.body.classList.toggle('landscape', !portrait);
 
         const track = document.getElementById('race-track');
+        track.style.setProperty('--label-font', labelFont + 'px');
+        track.style.setProperty('--label-width', labelWidth + 'px');
         track.style.left = margin + 'px';
         track.style.top = margin + 'px';
         track.style.width = trackW + 'px';
@@ -389,7 +426,7 @@
         countdown.style.width = trackW + 'px';
         countdown.style.height = trackH + 'px';
 
-        document.getElementById('hint').style.bottom = (2.6 * unit) + 'px';
+        hint.style.bottom = hintBottom + 'px';
 
         const finish = track.querySelector('.finish-line');
         let start, end;
@@ -551,7 +588,6 @@
         showMedal(medal) {
             const badge = document.createElement('div');
             badge.className = 'pet-medal';
-            badge.style.fontSize = (view.petSize * 0.46) + 'px';
             badge.textContent = medal;
             this.element.appendChild(badge);
         }
@@ -596,6 +632,14 @@
         const countdown = document.getElementById('countdown');
         countdown.style.display = 'none';
         countdown.classList.remove('tick');
+    }
+
+    function updateJoinHint() {
+        const needsRacer = racers.size === 1;
+        document.getElementById('hint').classList.toggle('hidden', racers.size === MAX_RACERS);
+        document.getElementById('join-prompt').textContent = needsRacer ? 'One more racer needed! Type ' : '';
+        document.getElementById('join-command').textContent = needsRacer ? '!join dog' : '!join';
+        layout();
     }
 
     function startRaceCountdown(seconds) {
@@ -715,7 +759,7 @@
         lanes.forEach(lane => lane.classList.remove('taken'));
         document.body.classList.remove('racing');
         document.getElementById('winner-announcement').classList.remove('show');
-        document.getElementById('hint').classList.remove('hidden');
+        updateJoinHint();
     }
 
     function processJoinRace(username, petType, playerKey = username) {
@@ -749,6 +793,7 @@
 
         const racer = new Racer(username, petType, laneNumber);
         racers.set(playerKey, racer);
+        updateJoinHint();
 
         sendChatResponse(`${PET_TYPES[petType].emoji} ${username} joined with a ${PET_TYPES[petType].name}!`);
 

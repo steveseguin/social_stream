@@ -64,8 +64,12 @@
     function render() {
         var words = normalize(value('search')).split(/\s+/).filter(Boolean);
         var collection = value('collection'), category = value('category'), language = value('language'), style = value('style'), event = value('event'), duration = Number(value('duration'));
+        var recommendFor = event || params.get('recommendFor');
+        function isRecommended(sound) {
+            return !!sound.recommended && (!recommendFor || (sound.tags || []).indexOf(recommendFor) !== -1);
+        }
         var filtered = sounds.filter(function (sound) {
-            if (collection === 'recommended' && !sound.recommended) return false;
+            if (collection === 'recommended' && !isRecommended(sound)) return false;
             if (collection === 'favorites' && favorites.indexOf(sound.id) === -1) return false;
             if (collection === 'recent' && recent.indexOf(sound.id) === -1) return false;
             if (collection === 'new' && sound.legacy) return false;
@@ -78,6 +82,7 @@
             var haystack = normalize([sound.name, sound.text, sound.description, sound.category, sound.group].concat(sound.tags || []).join(' '));
             return words.every(function (word) { return haystack.indexOf(word) !== -1; });
         });
+        if (!collection) filtered.sort(function (a, b) { return Number(isRecommended(b)) - Number(isRecommended(a)); });
         if (collection === 'recent') filtered.sort(function (a, b) { return recent.indexOf(a.id) - recent.indexOf(b.id); });
         var grid = document.getElementById('sounds'); grid.textContent = '';
         filtered.slice(0, limit).forEach(function (sound) {
@@ -107,7 +112,8 @@
             }, 'favorite'); fav.setAttribute('aria-pressed', String(favorites.indexOf(sound.id) !== -1)); controls.appendChild(fav);
             card.appendChild(controls); grid.appendChild(card);
         });
-        document.getElementById('count').textContent = filtered.length + ' sounds' + (filtered.length > limit ? ' · showing ' + limit : '');
+        var count = filtered.length === sounds.length ? String(sounds.length) : filtered.length + ' of ' + sounds.length;
+        document.getElementById('count').textContent = count + ' sounds' + (filtered.length > limit ? ' · showing ' + limit : '');
         document.getElementById('empty').hidden = !!filtered.length;
         document.getElementById('more').hidden = filtered.length <= limit;
         paintPlayback();
@@ -125,7 +131,7 @@
         packs.appendChild(option);
     });
     if (packs.childElementCount) document.getElementById('collection').appendChild(packs);
-    fields.forEach(function (id) { document.getElementById(id).addEventListener(id === 'search' ? 'input' : 'change', function () { if (id !== 'collection' && value('collection') === 'recommended') document.getElementById('collection').value = ''; limit = 36; render(); }); });
+    fields.forEach(function (id) { document.getElementById(id).addEventListener(id === 'search' ? 'input' : 'change', function () { limit = 36; render(); }); });
     document.getElementById('reset').addEventListener('click', function () { fields.forEach(function (id) { document.getElementById(id).value = ''; }); limit = 36; render(); document.getElementById('search').focus(); });
     document.getElementById('more').addEventListener('click', function () { limit += 36; render(); });
     document.getElementById('stop').addEventListener('click', function () { stop(); status('Preview stopped.'); });

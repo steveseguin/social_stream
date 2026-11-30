@@ -4595,8 +4595,21 @@ function updateViewerTriggerLinks() {
 	const manager = document.getElementById('manageViewerTriggers');
 	const firstLink = !manager.hasAttribute('href');
 	manager.href = url;
+	const globalShortcut = document.getElementById('globalViewerTriggers');
+	if (globalShortcut) globalShortcut.href = url;
 	document.getElementById('forwardViewerTriggers').href = url;
 	if (firstLink) document.dispatchEvent(new Event('popup-viewer-triggers-ready'));
+}
+
+function rememberViewerTriggerObsSource() {
+	if (!lastResponse || !lastResponse.settings || !window.SSNCommandCore || !window.SSNCommandCore.defaultObsSource) return;
+	const flow = document.getElementById('flowactions');
+	const source = window.SSNCommandCore.defaultObsSource(flow && flow.raw, lastResponse.streamID);
+	try {
+		const key = 'ssnViewerTriggerDefaultObs';
+		if (source) localStorage.setItem(key, source);
+		else localStorage.removeItem(key);
+	} catch (_) {}
 }
 
 function updatePhraseGuessLink() {
@@ -5575,6 +5588,7 @@ function update(response, sync = true) {
             }
         }
 
+        if (response.streamID && response.settings) rememberViewerTriggerObsSource();
         if (("state" in response) && streamID) {
             delete document.getElementById("disableButton").dataset.restartTab;
             isExtensionOn = response.state;
@@ -9433,7 +9447,7 @@ function validateRoomId(roomId) {
 
 let overlayPreviewSequence = 0;
 
-function attachMultiAlertSoundLibrary(inputId) {
+function attachMultiAlertSoundLibrary(inputId, alertType) {
     const input = document.getElementById(inputId);
     if (!input || !window.SSNSoundLibrary || document.getElementById(inputId + '-library')) return;
     const container = document.createElement('div');
@@ -9447,7 +9461,13 @@ function attachMultiAlertSoundLibrary(inputId) {
     inputRow.insertAdjacentElement('beforebegin', container);
     inputRow.insertAdjacentElement('beforebegin', custom);
     custom.appendChild(inputRow);
-    window.SSNSoundLibrary.attach({
+    const picker = window.SSNSoundLibrary.attach({
+        get recommendFor() {
+            const type = typeof alertType === 'string' ? alertType : alertType && alertType.value;
+            if (isAmountAlertEffect(type)) return 'donation';
+            if (type === 'auction') return 'victory';
+            return type === 'like' ? 'reaction' : type;
+        },
         container, input, id: inputId, label: ({
             'multi-alert-custombeep': 'Default alert sound',
             'multi-alert-likesound': 'Like sound',
@@ -9476,6 +9496,7 @@ function attachMultiAlertSoundLibrary(inputId) {
             return enabled && enabled.checked && volume ? Number(volume.value) / 100 : 0.35;
         }
     });
+    if (alertType && typeof alertType !== 'string') alertType.addEventListener('change', picker.sync);
 }
 
 const overlayPreviewConfigs = Object.freeze({
@@ -9774,7 +9795,7 @@ function attachAlertEffectControls(index) {
 		sendOverlayPreview('multialerts', descriptor);
 	});
 	['Media', 'Sound'].forEach(function(kind) {
-		if (kind === 'Sound') attachMultiAlertSoundLibrary('multi-alert-effect' + index + '-sound');
+		if (kind === 'Sound') attachMultiAlertSoundLibrary(prefix + '-sound', document.getElementById(prefix + '-type'));
 		const btnId = 'uploadMultiEffect' + index + kind + 'Btn';
 		document.getElementById(btnId).onclick = function() {
 			openHostedMediaUploadForInput(document.getElementById('multi-alert-effect' + index + '-' + kind.toLowerCase()), btnId);
@@ -10442,6 +10463,7 @@ function refreshLinks(){
     console.error("Error cleaning TTS params from links:", e);
   }
 
+  rememberViewerTriggerObsSource();
   if (window.updateMonetizationLinks) window.updateMonetizationLinks();
   syncAllOverlayPreviews();
 }
@@ -16389,17 +16411,17 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 	// Handle per-type alert sound upload buttons
 	const alertSoundUploads = [
 		{ btnId: 'uploadMultiAlertSoundBtn', inputId: 'multi-alert-custombeep' },
-		{ btnId: 'uploadLikeSoundBtn', inputId: 'multi-alert-likesound' },
-		{ btnId: 'uploadFollowSoundBtn', inputId: 'multi-alert-followsound' },
-		{ btnId: 'uploadSubSoundBtn', inputId: 'multi-alert-subsound' },
-		{ btnId: 'uploadDonoSoundBtn', inputId: 'multi-alert-donosound' },
-		{ btnId: 'uploadBitsSoundBtn', inputId: 'multi-alert-bitssound' },
-		{ btnId: 'uploadRaidSoundBtn', inputId: 'multi-alert-raidsound' },
-		{ btnId: 'uploadAuctionSoundBtn', inputId: 'multi-alert-auctionsound' },
-		{ btnId: 'uploadHypeSoundBtn', inputId: 'multi-alert-hypesound' }
+		{ btnId: 'uploadLikeSoundBtn', inputId: 'multi-alert-likesound', alertType: 'like' },
+		{ btnId: 'uploadFollowSoundBtn', inputId: 'multi-alert-followsound', alertType: 'follow' },
+		{ btnId: 'uploadSubSoundBtn', inputId: 'multi-alert-subsound', alertType: 'subscription' },
+		{ btnId: 'uploadDonoSoundBtn', inputId: 'multi-alert-donosound', alertType: 'donation' },
+		{ btnId: 'uploadBitsSoundBtn', inputId: 'multi-alert-bitssound', alertType: 'bits' },
+		{ btnId: 'uploadRaidSoundBtn', inputId: 'multi-alert-raidsound', alertType: 'raid' },
+		{ btnId: 'uploadAuctionSoundBtn', inputId: 'multi-alert-auctionsound', alertType: 'auction' },
+		{ btnId: 'uploadHypeSoundBtn', inputId: 'multi-alert-hypesound', alertType: 'hype' }
 	];
-	alertSoundUploads.forEach(({ btnId, inputId }) => {
-		attachMultiAlertSoundLibrary(inputId);
+	alertSoundUploads.forEach(({ btnId, inputId, alertType }) => {
+		attachMultiAlertSoundLibrary(inputId, alertType);
 		const btn = document.getElementById(btnId);
 		if (btn) {
 			btn.onclick = function() {

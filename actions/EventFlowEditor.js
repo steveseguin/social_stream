@@ -332,10 +332,6 @@ class EventFlowEditor {
         // Grouped trigger types for collapsible sections (like actions)
         this.triggerGroups = [
             {
-                id: 'remote-control', name: 'Stream Deck & API', expanded: true,
-                triggers: [{ id: 'apiTrigger', name: '▶ Run from Stream Deck / API' }]
-            },
-            {
                 id: 'stream-events',
                 name: '📣 Stream Events',
                 expanded: true,
@@ -436,6 +432,10 @@ class EventFlowEditor {
                     { id: 'midiNoteOff', name: '🎹 MIDI Note Off' },
                     { id: 'midiCC', name: '🎛️ MIDI Control Change' }
                 ]
+            },
+            {
+                id: 'remote-control', name: 'Stream Deck & API', expanded: false,
+                triggers: [{ id: 'apiTrigger', name: '▶ Run from Stream Deck / API', canvasTitle: '▶ Stream Deck / API' }]
             },
             {
                 id: 'legacy',
@@ -1209,6 +1209,9 @@ class EventFlowEditor {
                 extensionPath: 'docs/event-reference.html',
                 rootPath: 'docs/event-reference.html',
                 actionsPath: '../docs/event-reference.html'
+            },
+            'streamdeck-workflow': {
+                url: 'https://socialstream.ninja/docs/streamdeck-event-flow.html'
             },
             'ai-event-overlay': {
                 url: 'https://socialstream.ninja/beta/docs/index.html?file=ai-event-overlay.md'
@@ -2087,7 +2090,7 @@ class EventFlowEditor {
 
 		nodeEl.innerHTML = `
 			<div class="node-header">
-				<div class="node-title">${this.escapeHtml(this.getNodeTitle(node))}</div>
+				<div class="node-title">${this.escapeHtml(this.getNodeTitle(node, true))}</div>
 				<div class="node-delete" title="Delete Node">×</div>
 			</div>
 			<div class="node-body">${this.escapeHtml(this.getNodeDescription(node))}</div>
@@ -2140,7 +2143,7 @@ class EventFlowEditor {
 		});
 	}
 
-    getNodeTitle(node) {
+    getNodeTitle(node, forCanvas = false) {
         if (node && typeof node.label === 'string' && node.label.trim()) {
             return node.label.trim();
         }
@@ -2164,6 +2167,7 @@ class EventFlowEditor {
             return 'Unknown Type';
         }
         const typeDef = typesArray.find(t => t.id === node[subtypeField]);
+        if (forCanvas && typeDef && typeDef.canvasTitle) return typeDef.canvasTitle;
         return typeDef ? typeDef.name : 'Unknown Node';
     }
 
@@ -4338,13 +4342,14 @@ class EventFlowEditor {
                     <div class="property-group">
                         <label class="property-label" for="prop-trigger">Trigger name</label>
                         <input type="text" class="property-input" id="prop-trigger" maxlength="100" value="${this.escapeHtml(node.config.trigger || '')}" placeholder="e.g., intermission">
-                        <div class="property-help">Use an exact, case-sensitive name. Save and enable this flow, then select <strong>Run Workflow</strong> in Stream Deck. Only flows with this trigger can be called.</div>
+                        <div class="property-help">Names are case-sensitive. Save and enable this flow, then select <strong>Run Workflow</strong> in Stream Deck.</div>
                     </div>
                     <div class="property-group">
-                        <label class="property-label">API request</label>
-                        <pre class="property-help" style="white-space:pre-wrap;overflow-wrap:anywhere">${this.escapeHtml(JSON.stringify({ action: 'triggerWorkflow', value: { trigger: node.config.trigger || 'intermission' } }, null, 2))}</pre>
-                        <div class="property-help">Optional JSON data is available as <code>{meta.workflow.data.name}</code>. Each press starts a run; use a Rate Limiter node for a cooldown. The API acknowledges acceptance, not completion of delayed or external actions.</div>
-                        <a href="../docs/streamdeck-event-flow.html" target="_blank" rel="noopener">Workflow setup and API guide</a>
+                        <details>
+                            <summary>API request</summary>
+                            <pre id="workflow-api-request" class="property-help" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre>
+                        </details>
+                        <a href="${this.escapeHtml(this.resolveGuideTarget('streamdeck-workflow'))}" data-guide-link="streamdeck-workflow" target="_blank" rel="noopener">Workflow setup and API guide</a>
                     </div>`;
                 break;
 			case 'eventCustom':
@@ -6748,6 +6753,16 @@ class EventFlowEditor {
         const nodeData = this.currentFlow.nodes.find(n => n.id === nodeId);
         if (!nodeData) return;
 
+        if (nodeData.type === 'trigger' && nodeData.triggerType === 'apiTrigger') {
+            const trigger = document.getElementById('prop-trigger');
+            const example = document.getElementById('workflow-api-request');
+            const updateExample = () => {
+                example.textContent = JSON.stringify({ action: 'triggerWorkflow', value: { trigger: trigger.value } }, null, 2);
+            };
+            trigger.addEventListener('input', updateExample);
+            updateExample();
+        }
+
         const chatVoices = document.getElementById('chat-voices-enabled');
         if (chatVoices) chatVoices.addEventListener('change', () => {
             nodeData.config.useChatVoiceRules = chatVoices.checked;
@@ -7707,7 +7722,7 @@ class EventFlowEditor {
         const existingNodeEl = document.querySelector(`.node[data-id="${nodeId}"]`);
         if (existingNodeEl) {
             const titleEl = existingNodeEl.querySelector('.node-title');
-            if (titleEl) titleEl.textContent = this.getNodeTitle(nodeData);
+            if (titleEl) titleEl.textContent = this.getNodeTitle(nodeData, true);
             const bodyEl = existingNodeEl.querySelector('.node-body');
             if (bodyEl) bodyEl.textContent = this.getNodeDescription(nodeData);
         }

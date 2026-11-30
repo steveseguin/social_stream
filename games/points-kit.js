@@ -67,13 +67,14 @@
 		var list = Array.isArray(payload) ? payload.slice(0, 50) : [payload], n, raw;
 		for (n = 0; n < list.length; n++) {
 			raw = list[n] && list[n].event === 'giveaway_state' && list[n].meta && list[n].meta.giveaway;
-			if (!raw || typeof raw !== 'object' || !raw.config || raw.config.kind !== P.kind || (raw.giveawayId || 'default') !== P.id) continue;
+			if (!raw || typeof raw !== 'object' || !raw.config || !raw.config.kind || (raw.giveawayId || 'default') !== P.id) continue;
 			// The same ordering rules as the giveaway display: never step back to an older round or an older revision.
 			if (isFinite(raw.generation)) { if (raw.generation < lastGeneration) continue; lastGeneration = raw.generation; }
 			if (raw.epoch !== lastEpoch) { lastEpoch = raw.epoch; lastRevision = -1; }
 			if (!(raw.revision > lastRevision)) continue;
 			lastRevision = raw.revision;
-			deliver(tidy(raw));
+			if (raw.config.kind === P.kind) deliver(tidy(raw));
+			else if (P.state && P.state.status !== 'draft') deliver(tidy({ status: 'draft', roundId: raw.roundId }));
 		}
 	}
 	// fn(state) runs for every new state of this page's game. See the top of each display script for the fields it uses.

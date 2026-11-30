@@ -262,6 +262,22 @@
         nameFromTitle: nameFromTitle, unique: unique, mediaUrl: mediaUrl, slugs: slugs, command: command, group: group, config: config,
         index: index, names: names, parse: parse, listens: listens, role: role, allowed: allowed, price: price, forwardText: forwardText,
         Gate: Gate, menu: menu };
+    // Only the ordinary hosted OBS link can be offered on a remote command page.
+    api.defaultObsSource = function (raw, session) {
+        if (!raw || !session) return '';
+        try {
+            var url = new URL(raw);
+            if (['https://socialstream.ninja', 'https://beta.socialstream.ninja'].indexOf(url.origin) < 0 ||
+                !/^\/(?:beta\/)?actions\.html$/.test(url.pathname) || url.username || url.password || url.hash ||
+                url.searchParams.get('session') !== session) return '';
+            for (var key of url.searchParams.keys()) {
+                if (['session', 'v', 'ln'].indexOf(key) < 0 || url.searchParams.getAll(key).length !== 1) return '';
+            }
+            if (url.searchParams.has('v') && !/^\d+(?:\.\d+){0,3}$/.test(url.searchParams.get('v'))) return '';
+            if (url.searchParams.has('ln') && !/^[a-z]{2,3}(?:-[a-z0-9]{2,8})*$/i.test(url.searchParams.get('ln'))) return '';
+            return url.href;
+        } catch (_) { return ''; }
+    };
     root.SSNCommandCore = api;
     if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof globalThis !== 'undefined' ? globalThis : window);

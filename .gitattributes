@@ -29,15 +29,9 @@
 /docs/images -export-ignore
 /docs/images/chat-voices -export-ignore
 /docs/images/chat-voices/*.png -export-ignore
-# Overlay Studio uses these two preset previews locally.
+# Game Rotation and Overlay Studio load game previews from the local archive.
 /docs/images/games -export-ignore
-/docs/images/games/christmasmouse.jpg -export-ignore
-/docs/images/games/cranberryturkey.jpg -export-ignore
-# Game Rotation displays the selected games' thumbnails during a vote.
-/docs/images/games/dontwakethedragon.jpg -export-ignore
-/docs/images/games/spotthechange.jpg -export-ignore
-/docs/images/games/chatminigolf.jpg -export-ignore
-/docs/images/games/clawmachine.jpg -export-ignore
+/docs/images/games/*.jpg -export-ignore
 
 # Preserve user setup tools while omitting development and deployment scripts.
 /scripts/** export-ignore

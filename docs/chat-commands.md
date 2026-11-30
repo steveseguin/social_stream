@@ -4,14 +4,14 @@ Let viewers trigger sounds and GIFs, get chat replies, or send commands to your 
 
 ## Play your first sound or GIF
 
-Open [Social Stream Ninja](https://socialstream.ninja/docs/download.html), switch it on, and open your chats. In the SSN menu, search for **Manage viewer triggers**, or open **Flow Actions** in full mode and choose **Manage viewer triggers**.
+Open [Social Stream Ninja](https://socialstream.ninja/docs/download.html), switch it on, and open your chats. In the SSN menu, open **Global settings and tools > Commands > Manage viewer triggers**. You can also search for **Manage viewer triggers** or open it from **Flow Actions**.
 
 If you opened Viewer Triggers directly, paste your session ID or an SSN link and click **Connect**. The command choices appear when SSN answers.
 
 ![Flow Actions in the SSN menu with separate controls for copying the OBS source and managing viewer triggers.](images/chat-commands/section.png?v=fab445adb3eb)
 
 1. **Pick a trigger.** Preview `!airhorn` for an arena horn or `!celebrate` for confetti and applause. Click **Enable** to save it. For a saved trigger, **Edit** opens its settings and on/off switch.
-2. **Add Flow Actions to OBS.** Search the SSN menu for **Flow Actions**. Choose **Copy OBS browser source link** and paste it into a **Browser** source in your scene. If you already use Flow Actions, use that source.
+2. **Add Flow Actions to OBS.** Click **Copy OBS browser source link** and paste it into a **Browser** source in your scene. If step 2 directs you to SSN, search the SSN menu for **Flow Actions** and copy the configured link there. If you already use Flow Actions, use that source.
 3. **Test on stream.** Show the source and click **Test on stream**. The test plays on the overlay and costs no points.
 
 ![Sound or GIF setup with starter previews and Test on stream.](images/chat-commands/page.png?v=d30589682947)

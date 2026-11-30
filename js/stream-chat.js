@@ -328,10 +328,10 @@
         if (rule.id != null) return String(data.id) === String(rule.id) || String(data.mid) === String(rule.id);
         if (rule.userid != null) return String(data.userid) === String(rule.userid);
         if (rule.username) return data.username === rule.username;
-        if (target.sourceDisplayName || target.twitchDisplayName) {
-            return data.chatname === rule.chatname || data.chatname === (target.sourceDisplayName || target.twitchDisplayName);
-        }
-        return rule.chatname ? data.chatname === rule.chatname : !!rule.type;
+        var targetName = target.sourceDisplayName || target.twitchDisplayName || rule.chatname;
+        if (!targetName) return !!rule.type;
+        var sourceName = source.sourceDisplayName || (data.type === "twitch" && source.twitchDisplayName);
+        return (!!rule.chatname && data.chatname === rule.chatname) || data.chatname === targetName || sourceName === targetName;
     }
     function moderate(data, reply) {
         var command = data.action || data.cmd;

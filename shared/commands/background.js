@@ -649,10 +649,10 @@
             return '';
         });
         // The source's own word is enough, so nothing waits on the copy, and the next identical post may go.
-        if (outcome === 'sent') { record.sent = true; advance(record.key); result.confirmed++; return; }
+        if (outcome === 'sent') { record.sent = true; advance(record.key); result.confirm(); return; }
         await Promise.race(needProof ? [proved, end] : [proved, hinted, end]);
         if (timedOut) result.unsure++;
-        else if (record.proved) result.confirmed++;
+        else if (record.proved) result.confirm();
         else if (record.presumed) result.presumed++;
         else result.unsure++;
     }
@@ -667,8 +667,12 @@
         if (source) await postOne(source, postText(text, type), result, needProof, type, version, true);
     }
     // Replies go to the originating chat. Forwarding posts the command to the group's other chats.
-    async function postActions(g, c, entry, message, targets, replyText, needProof, version) {
+    async function postActions(g, c, entry, message, targets, replyText, needProof, version, onConfirmed) {
         var text = core.forwardText(g, c, entry.rest), result = { tabs: 0, confirmed: 0, presumed: 0, unsure: 0 };
+        result.confirm = function () {
+            result.confirmed++;
+            if (onConfirmed) onConfirmed(result);
+        };
         if (typeof getChatCommandPostTabs !== 'function' || typeof postChatCommandToTab !== 'function') return result;
         var replying = replyText && postReply(entry, message.type, replyText, result, needProof, version).catch(function (error) { console.warn('Chat command reply failed:', error); });
         for (var i = 0; i < targets.length; i++) {
@@ -728,8 +732,9 @@
                     var digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(operationId));
                     operationId = 'command-sha256-' + Array.from(new Uint8Array(digest), function (byte) { return byte.toString(16).padStart(2, '0'); }).join('');
                 }
-                // Held, not taken. A sound may wait its turn behind others, so its hold is longer.
-                var debit = await system.spendPoints(message.chatname, message.type, cost, operationId, wantsMedia ? 120000 : 45000);
+                // Media waits for its display. Text may need to try each destination in turn before one confirms.
+                var holdMs = wantsMedia ? 120000 : 45000 * Math.max(1, targets.length);
+                var debit = await system.spendPoints(message.chatname, message.type, cost, operationId, holdMs);
                 if (debit.duplicate) { hold.cancel(); return; }
                 if (!debit.success) {
                     hold.cancel();
@@ -740,17 +745,25 @@
                 spent = true;
             }
             var playing = wantsMedia ? deliver(media(g, c, message, runId)) : null;
-            // Points for a command that only posts depend on that post, so its proof is waited for.
-            var posting = targets.length || replyText ? postActions(g, c, entry, message, targets, replyText, spent && !wantsMedia, version) : null;
-            var shown = playing ? await playing : null, sent = posting ? await posting : null;
+            var onConfirmed, needProof = spent && !wantsMedia;
+            var firstConfirmed = needProof && new Promise(function (resolve) { onConfirmed = resolve; });
+            var posting = targets.length || replyText ? postActions(g, c, entry, message, targets, replyText, needProof, version, onConfirmed) : null;
             if (wantsMedia) {
-                // The sound or picture is what was asked for; it has to have started.
+                var shown;
+                if (spent && posting) {
+                    posting.catch(function (error) { console.warn('Chat command forwarding failed:', error); });
+                    shown = await playing;
+                } else {
+                    shown = (await Promise.all([playing, posting]))[0];
+                }
                 if (!shown.ok) { failure = 'overlay'; why = shown.reason; }
-            } else if (!sent.confirmed) {
-                // Identical words showed up in that chat, from an account nobody can name. That is enough to call a
-                // free command sent. It is not proof, so it takes nobody's points.
-                if (sent.presumed) { if (spent) failure = 'unproven'; }
-                else failure = !sent.tabs ? 'nochat' : sent.unsure ? 'unconfirmed' : 'failed';
+            } else {
+                // One proven post earns the charge. The other destinations still finish forwarding.
+                var sent = await (needProof ? Promise.race([firstConfirmed, posting]) : posting);
+                if (!sent.confirmed) {
+                    if (sent.presumed) { if (spent) failure = 'unproven'; }
+                    else failure = !sent.tabs ? 'nochat' : sent.unsure ? 'unconfirmed' : 'failed';
+                }
             }
             if (!failure) {
                 done = true;
@@ -800,6 +813,26 @@
     async function chatTypes() {
         try { return typeof getPostableChatTypes === 'function' ? await getPostableChatTypes() : []; } catch (error) { return []; }
     }
+    function defaultObsSource() {
+        if (!isExtensionOn || typeof password === 'undefined' || password || settings.socketserver || settings.server === true || settings.server2 || settings.server3) return '';
+        try {
+            var source = core.defaultObsSource(localStorage.getItem('ssnViewerTriggerDefaultObs'), streamID);
+            if (!source) return '';
+            var params = new URL(source).searchParams;
+            var language = settings.translationlanguage && settings.translationlanguage.optionsetting;
+            if (language && params.get('ln') !== language) return '';
+            if (params.has('v')) {
+                var manifest = chrome.runtime.getManifest();
+                if (manifest && params.get('v') !== manifest.version) return '';
+            }
+            // Settings can be imported while the popup is closed.
+            var customized = Object.keys(settings).some(function (key) {
+                var entry = settings[key];
+                return entry && (entry.both || entry.param18 || entry.textparam18 || entry.optionparam18);
+            });
+            return customized ? '' : source;
+        } catch (_) { return ''; }
+    }
     async function snapshot() {
         var starters = {};
         core.starters.forEach(function (s) {
@@ -807,7 +840,7 @@
             if (hit) starters[s.name] = { group: hit.group.id, id: hit.command.id, media: !!(hit.command.sound || hit.command.image) };
         });
         return { config: state.config, groups: state.groups.map(summary), total: total(), limits: core.LIMITS, starters: starters, canReply: true, revision: revision,
-            points: !!pointsOn(), overlay: overlayState(), chats: await chatTypes(), seen: seen.size, seq: activitySeq,
+            points: !!pointsOn(), overlay: overlayState(), canCopyObs: !!defaultObsSource(), chats: await chatTypes(), seen: seen.size, seq: activitySeq,
             allCommands: { twitch: !!settings.forwardcommands2twitch, kick: !!settings.forwardcommands2kick, youtube: !!settings.forwardcommands2youtube } };
     }
     function clash(wanted, ownId) {
@@ -926,9 +959,11 @@
         switch (value.op) {
             case 'state':
                 return { ok: true, snapshot: await snapshot() };
+            case 'defaultObsSource':
+                return { ok: true, source: value.session === streamID ? defaultObsSource() : '' };
             case 'status':
                 var since = Number(value.since) || 0;
-                return { ok: true, paused: state.config.paused, overlay: overlayState(), points: !!pointsOn(), seen: seen.size, seq: activitySeq,
+                return { ok: true, paused: state.config.paused, overlay: overlayState(), canCopyObs: !!defaultObsSource(), points: !!pointsOn(), seen: seen.size, seq: activitySeq,
                     activity: activity.filter(function (item) { return item.seq > since; }) };
             case 'commands':
                 g = groupById(value.group);
@@ -1039,9 +1074,15 @@
                 if (!g || !target || g === target) return fail('Pick another group.');
                 changed = pickIds(g, value.ids);
                 if (target.commands.length + changed.length > core.LIMITS.perGroup) return fail('That group is full.');
-                g.commands = g.commands.filter(function (c) { return changed.indexOf(c) === -1; });
-                target.commands = target.commands.concat(changed);
-                if (changed.length) { rebuild(); await Promise.all([saveGroup(g), saveGroup(target)]); }
+                if (changed.length) {
+                    var moving = new Set(changed);
+                    var remaining = g.commands.filter(function (c) { return !moving.has(c); });
+                    var combined = target.commands.concat(changed);
+                    await writeGroups([Object.assign({}, g, { commands: remaining }), Object.assign({}, target, { commands: combined })]);
+                    g.commands = remaining;
+                    target.commands = combined;
+                    rebuild();
+                }
                 return { ok: true, moved: changed.length };
             case 'deleteCommands':
                 g = groupById(value.group);

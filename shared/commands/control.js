@@ -162,6 +162,7 @@
             if (view.state) {
                 var seenChanged = view.state.seen !== reply.seen;
                 view.state.overlay = reply.overlay;
+                view.state.canCopyObs = reply.canCopyObs;
                 view.state.points = reply.points;
                 view.state.config.paused = reply.paused;
                 view.state.seen = reply.seen;
@@ -367,6 +368,23 @@
     function overlaySetupHint() {
         return t('vt-obs-source-menu', 'In SSN, search for Flow Actions. Paste its link into an OBS Browser Source.');
     }
+    $('setupCopy').addEventListener('click', async function () {
+        var button = this;
+        button.disabled = true;
+        try {
+            var reply = await call('defaultObsSource', { session: session });
+            var source = core.defaultObsSource(reply.source, session);
+            if (!hostReady || !source) {
+                view.state.canCopyObs = false;
+                renderLive();
+                return;
+            }
+            await navigator.clipboard.writeText(source);
+            say(t('captions-copied', 'Link copied'), true);
+        } catch (_) {
+            say(overlaySetupHint());
+        } finally { button.disabled = false; }
+    });
     function overlayTestError(reason) {
         return reason === 'offline' ? overlaySetupHint() : TEST[reason] || 'The overlay did not answer. Check that its source is visible in OBS.';
     }
@@ -376,7 +394,11 @@
         overlay.textContent = state.overlay === 'on' ? t('vt-overlay-on', 'Overlay connected') : state.overlay === 'relay' ? t('vt-overlay-relay', 'Overlay through the relay') : t('vt-overlay-off', 'Overlay not open');
         overlay.className = 'dot' + (state.overlay === 'on' ? '' : state.overlay === 'relay' ? ' warn' : ' off');
         overlay.title = state.overlay === 'off' ? overlaySetupHint() : '';
-        $('setupOverlay').textContent = state.overlay === 'on' ? overlay.textContent : overlaySetupHint();
+        var canCopy = hostReady && !!session && state.overlay !== 'on' && state.canCopyObs === true &&
+            !!(navigator.clipboard && navigator.clipboard.writeText);
+        $('setupCopy').hidden = !canCopy;
+        $('setupOverlay').textContent = state.overlay === 'on' ? overlay.textContent :
+            canCopy ? t('vt-obs', 'Add Flow Actions to OBS') : overlaySetupHint();
         $('replies').checked = state.config.replies;
         if (document.activeElement !== $('menu')) $('menu').value = state.config.menu;
     }
