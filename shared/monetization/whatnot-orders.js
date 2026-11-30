@@ -1,0 +1,191 @@
+(function () {
+	'use strict';
+	var panel = document.getElementById('money-whatnot-orders');
+	if (!panel) return;
+	var form = panel.querySelector('form');
+	var token = panel.querySelector('#whatnot-token');
+	var query = panel.querySelector('#whatnot-query');
+	var older = panel.querySelector('#whatnot-older');
+	var orders = panel.querySelector('#whatnot-order');
+	var items = panel.querySelector('#whatnot-items');
+	var moreItems = panel.querySelector('#whatnot-more-items');
+	var status = panel.querySelector('[role="status"]');
+	var activeRequest, showId, orderPages, itemPages;
+
+	function pages() {
+		return { next: null, cursors: new Set(), ids: new Set() };
+	}
+
+	function resetItems() {
+		itemPages = pages();
+		items.textContent = '';
+		items.hidden = moreItems.hidden = true;
+	}
+
+	function reset() {
+		if (activeRequest) activeRequest.abort();
+		activeRequest = null;
+		setBusy(false);
+		orderPages = pages();
+		showId = '';
+		orders.length = 0;
+		orders.add(new Option('Choose an order', ''));
+		orders.parentElement.hidden = older.hidden = true;
+		resetItems();
+		status.textContent = '';
+	}
+
+	function clearPrivateData() {
+		token.value = query.value = '';
+		reset();
+	}
+
+	function showFromInput(input) {
+		var uuid = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
+		if (uuid.test(input)) return input.toLowerCase();
+		try {
+			var url = new URL(/^https?:\/\//i.test(input) ? input : 'https://' + input);
+			if (!/^https?:$/.test(url.protocol) || url.username || url.password || url.port ||
+				!/^(www\.)?whatnot\.com$/i.test(url.hostname)) return '';
+			var match = url.pathname.match(/^\/(?:[a-z]{2}(?:-[a-z]{2})?\/)?(?:dashboard\/)?live\/([^/]+)\/?$/i);
+			return match && uuid.test(match[1]) ? match[1].toLowerCase() : '';
+		} catch (_) { return ''; }
+	}
+
+	function setBusy(busy) {
+		form.querySelector('button').disabled = older.disabled = orders.disabled = moreItems.disabled = busy;
+	}
+
+	async function run(operation) {
+		if (activeRequest) return;
+		var request = new AbortController();
+		activeRequest = request;
+		setBusy(true);
+		status.textContent = 'Checking Whatnot...';
+		var timer = setTimeout(function () { request.abort(); }, 20000);
+		try {
+			await operation(request);
+		} catch (error) {
+			if (activeRequest === request) {
+				status.textContent = request.signal.aborted ? 'Whatnot timed out. Try again.' : error.message;
+			}
+		} finally {
+			clearTimeout(timer);
+			if (activeRequest === request) {
+				activeRequest = null;
+				setBusy(false);
+			}
+		}
+	}
+
+	async function get(path, request) {
+		var response = await fetch('https://api.whatnot.com/seller-api/rest/v2/orders' + path, {
+			headers: { Authorization: 'Bearer ' + token.value.trim() },
+			credentials: 'omit', cache: 'no-store', redirect: 'error', referrerPolicy: 'no-referrer', signal: request.signal
+		});
+		if (response.status === 401) throw new Error('The seller token is invalid or expired.');
+		if (response.status === 403) throw new Error('Use a seller token with read:orders permission.');
+		if (response.status === 404) throw new Error('Order not found for this seller.');
+		if (response.status === 429) throw new Error('Whatnot is busy. Wait a moment and try again.');
+		if (!response.ok) throw new Error('Could not load orders from Whatnot. Try again.');
+		var result = await response.json();
+		if (request !== activeRequest || request.signal.aborted) throw new Error('Lookup cancelled.');
+		return result;
+	}
+
+	async function page(path, state, request) {
+		var params = new URLSearchParams({ limit: '50' });
+		if (state.next) params.set('cursor', state.next);
+		var result = await get(path + '?' + params.toString(), request);
+		if (!result || !Array.isArray(result.data) || !result.data.every(function (row) {
+			return row && typeof row.id === 'string' && row.id.length > 0;
+		}) || (result.next_cursor !== null && (typeof result.next_cursor !== 'string' ||
+			!result.next_cursor || state.cursors.has(result.next_cursor)))) {
+			throw new Error('Whatnot returned an incomplete page. Try the lookup again.');
+		}
+		return result;
+	}
+
+	function advance(state, result) {
+		state.next = result.next_cursor;
+		if (state.next) state.cursors.add(state.next);
+	}
+
+	function addOrder(order) {
+		var parts = ['#' + order.id];
+		if (order.buyer && order.buyer.username) parts.push('@' + order.buyer.username);
+		if (order.status) parts.push(order.status.replace(/_/g, ' '));
+		orders.add(new Option(parts.join(' · '), order.id));
+		orders.parentElement.hidden = false;
+	}
+
+	async function listOrders(request) {
+		var result = await page('', orderPages, request);
+		result.data.forEach(function (order) {
+			if (orderPages.ids.has(order.id)) return;
+			orderPages.ids.add(order.id);
+			if (order.show_id && order.show_id.toLowerCase() === showId) addOrder(order);
+		});
+		advance(orderPages, result);
+		older.hidden = !orderPages.next;
+		status.textContent = 'Orders from this show: ' + (orders.length - 1) + '. Seller orders checked: ' + orderPages.ids.size + '.';
+	}
+
+	async function listItems(request) {
+		var orderId = orders.value;
+		moreItems.hidden = false;
+		var result = await page('/' + encodeURIComponent(orderId) + '/items', itemPages, request);
+		if (!result.data.every(function (item) { return item.order_id === orderId && Number.isInteger(item.quantity); })) {
+			throw new Error('Whatnot returned incomplete order items. Try the lookup again.');
+		}
+		result.data.forEach(function (item) {
+			if (itemPages.ids.has(item.id)) return;
+			itemPages.ids.add(item.id);
+			var product = item.purchased_item || {};
+			var entry = document.createElement('li');
+			entry.textContent = item.quantity + ' × ' + (product.title || 'Item #' + item.id) +
+				(product.sku ? ' · SKU ' + product.sku : '');
+			items.appendChild(entry);
+		});
+		advance(itemPages, result);
+		items.hidden = !items.children.length;
+		moreItems.hidden = !itemPages.next;
+		status.textContent = items.hidden ? 'No items returned for this order.' : '';
+	}
+
+	form.addEventListener('submit', function (event) {
+		event.preventDefault();
+		reset();
+		var input = query.value.trim();
+		if (!token.value.trim()) {
+			status.textContent = 'Enter a Whatnot seller token with read:orders permission.';
+			token.focus();
+			return;
+		}
+		showId = showFromInput(input);
+		if (showId) return run(listOrders);
+		if (!/^\d+$/.test(input)) {
+			status.textContent = 'Enter a Whatnot live show link, its full show ID, or a numeric order number.';
+			query.focus();
+			return;
+		}
+		run(async function (request) {
+			var order = await get('/' + input, request);
+			if (!order || order.id !== input) throw new Error('Whatnot did not return the requested order.');
+			addOrder(order);
+			orders.value = input;
+			await listItems(request);
+		});
+	});
+	orders.addEventListener('change', function () {
+		resetItems();
+		status.textContent = '';
+		if (orders.value) run(listItems);
+	});
+	older.onclick = function () { run(listOrders); };
+	moreItems.onclick = function () { run(listItems); };
+	form.addEventListener('input', reset);
+	panel.addEventListener('toggle', function () { if (!panel.open) clearPrivateData(); });
+	window.addEventListener('pagehide', clearPrivateData);
+	reset();
+})();

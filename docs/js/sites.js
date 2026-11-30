@@ -695,7 +695,7 @@ document.addEventListener('DOMContentLoaded', function() {
             type: 'standard',
             instructions: `
                 <ul>
-                    <li>In the desktop app, add Whatnot, paste the live show link and click Activate source. WebSocket mode reads chat directly, so you can close the show tab.</li>
+                    <li>In the desktop app, add Whatnot and paste a show link, or enter a seller's username and choose a show. Activate the source to capture without video.</li>
                     <li>With the Chrome extension, keep the live show page open during capture.</li>
                 </ul>
             `

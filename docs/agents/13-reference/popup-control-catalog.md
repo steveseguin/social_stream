@@ -1128,6 +1128,7 @@ Find a button by its label, action key or menu section. An action performs an op
 | id | `extensionChangeLog` | Change log | Manual extension update notice |
 | id | `manageViewerTriggers` | Manage viewer triggers | flowactions |
 | id | `globalViewerTriggers` | Manage viewer triggers | global / Commands |
+| form | `whatnot-order-form` | Find orders by Whatnot show link or order number | monetization / Connected platforms / Whatnot seller orders |
 | action | `bigwipe` | Reset all settings | global |
 | action | `clearRag` | Clear all files | ai |
 | action | `cleardock` | Clear All | menu |

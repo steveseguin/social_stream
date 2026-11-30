@@ -134,6 +134,7 @@ Use the creator store to connect products, product controls to feature them, and
 - **Pages** `monetization.html`, `shop.html`, `shop_the_stream.html`, `commerce-board.html`, `affiliate.html`.
 - **Guides** [Monetization](../../monetization.html), [Creator store setup](../../creator-store-setup.html), [Shopify setup](../../shopify-setup.html), [NinjaBacker](../../ninjabacker.html), [Product controls and viewer links](../../product-controls.html), [Commerce boards](../../commerce-boards.html), [Commerce customization](../../commerce-customization-guide.html), [Breaks](../../breaks.html).
 - **Popup section keys** `monetization`.
+- **Whatnot seller orders** [Look up items by show or order number](../../monetization.html#whatnot-orders) in Connected platforms. The lookup runs in `shared/monetization/whatnot-orders.js`.
 
 ### Local services, desktop AI control and diagnostics
 

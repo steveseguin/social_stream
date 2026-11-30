@@ -17226,6 +17226,18 @@ details.wrapper[open] > .collapsible-text {
 </details>
 <details class="popup-subsection"><summary data-translate="shopify-connection-options">🔧 Connection options</summary><button id="money-shopify-disconnect" type="button"><span class="popup-control-icon" aria-hidden="true">🛍️</span><span data-translate="shopify-disconnect">Disconnect Shopify</span></button></details>
 </details></section>
+<section class="money-platform">
+<details id="money-whatnot-orders"><summary><span class="popup-control-icon" aria-hidden="true">📦</span><span data-translate="whatnot-seller-orders">Whatnot seller orders</span></summary>
+<form id="whatnot-order-form" autocomplete="off">
+<label><span data-translate="whatnot-read-token">Seller token (read:orders)</span><input id="whatnot-token" type="password" autocomplete="off" spellcheck="false"></label>
+<label><span data-translate="whatnot-order-query">Show link or order number</span><input id="whatnot-query" type="text" autocomplete="off" spellcheck="false"></label>
+<div class="money-actions"><button type="submit" data-translate="whatnot-find-orders">Find orders</button><a href="https://www.whatnot.com/dashboard/developer" target="_blank" rel="noopener noreferrer" data-translate="whatnot-get-token">Get a seller token</a></div>
+</form>
+<button id="whatnot-older" type="button" hidden data-translate="whatnot-older-orders">Check older orders</button>
+<label id="whatnot-order-label" hidden><span data-translate="whatnot-choose-order">Order</span><select id="whatnot-order"></select></label>
+<ul id="whatnot-items" hidden></ul><button id="whatnot-more-items" type="button" hidden data-translate="whatnot-more-items">Load more items</button>
+<p id="whatnot-order-status" role="status"></p>
+</details></section>
 <section class="money-platform" id="money-provider-section">
 <details id="money-provider-panel"><summary><span class="popup-control-icon" aria-hidden="true">📣</span><span data-translate="commerce-connections-patreon">Fourthwall, Ko-fi, Buy Me a Coffee &amp; Patreon alerts</span></summary>
 <label><span class="popup-control-icon" aria-hidden="true">🔌</span><span data-translate="commerce-provider">Provider</span><select id="money-provider"><option value="fourthwall">Fourthwall</option><option value="kofi">Ko-fi</option><option value="bmac">Buy Me a Coffee</option><option value="patreon">Patreon</option></select></label>
@@ -18841,6 +18853,7 @@ details.wrapper[open] > .collapsible-text {
         <script src="shared/stickers/popup.js"></script>
 <script src="shared/monetization/core.js"></script>
 <script src="shared/monetization/board-controls.js"></script>
+<script src="shared/monetization/whatnot-orders.js"></script>
 <script src="shared/monetization/popup.js"></script>
 <script src="shared/giveaway/popup.js"></script>
 <script src="shared/audience-room/popup.js"></script>
