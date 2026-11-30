@@ -157,7 +157,7 @@ Support note: WebSocket source pages can have different event coverage and auth 
 | Livestorm.io | Open the external sidebar/plugin that contains chat. |
 | Cozy.tv | Open the normal view page. |
 | Steam Broadcasts | Use `https://steamcommunity.com/broadcast/chatonly/XXXXXXXX`. |
-| Whatnot | Open the normal view page. |
+| Whatnot | In the desktop app, add Whatnot with the live show link and activate it for direct WebSocket capture. With the Chrome extension, keep the live show page open. |
 | eBay Live | Open the watch page. |
 | Sessions.us | Use the meeting video chat, not a popout; host/bot settings can set a custom name. |
 | IRC Quakenet | Use `https://webchat.quakenet.org`. |

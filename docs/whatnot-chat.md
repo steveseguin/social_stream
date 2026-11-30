@@ -1,11 +1,15 @@
-# Whatnot chat and auctions without video
+# Whatnot chat and auctions
 
 In SSApp 0.4.32 or newer, choose **Whatnot**, paste a live show link or its full show
 ID, and activate the source. The default WebSocket mode captures public chat and
 auction updates without loading the video or requiring sign-in. Use the updated
 Social Stream source files and settings. Add a separate source for each show.
 
-Use the show's `/live/UUID` link; a seller profile is not a show. Regional links
+If you have a seller's username or profile link, add it in SSApp and choose a live
+or upcoming show from the seller's list. With the Chrome extension, open the live
+show on Whatnot and keep that tab open during capture.
+
+Use the show's `/live/UUID` link for a single show. Regional links
 such as `/en-GB/live/UUID` work with the updated source page. On older app builds,
 paste the UUID alone. The regular website capture mode remains available.
 
@@ -34,3 +38,6 @@ the ordinary browser extension uses the Whatnot website capture mode.
 
 For direct setup, `sources/websocket/whatnot.html` accepts `?channel=SHOW_UUID`,
 `?videoId=SHOW_UUID`, or `?url=WHATNOT_LIVE_URL`.
+
+To check an order after a disconnect, open [Whatnot seller orders](monetization.html#whatnot-orders)
+in the extension or desktop app. You can look up the items, quantities and SKUs from your own store.

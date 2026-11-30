@@ -4,11 +4,11 @@ const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const {pathToFileURL}=require('node:url');
 const root=path.join(__dirname,'..');
 function catalog(){const c={window:{}};vm.runInNewContext(fs.readFileSync(path.join(root,'games/catalog.js'),'utf8'),c);return c.window.SSNGamesCatalog;}
-test('Gallery includes every popup game exactly once with a packaged screenshot',()=>{
+test('Game picker lists the gallery overlays and the private Phrase Guess host tool',()=>{
  const games=catalog(),popup=fs.readFileSync(path.join(root,'popup.html'),'utf8');
  const selector=popup.match(/<select id="games-preset-select"[\s\S]*?<\/select>/)[0];
- const paths=Array.from(selector.matchAll(/<option value="([^"]+)"/g),m=>m[1]);
- assert.deepEqual(Array.from(games,g=>g.path).sort(),paths.sort());assert.equal(new Set(games.map(g=>g.id)).size,games.length);
+ const choices=Array.from(selector.matchAll(/<option value="([^"]+)"/g),m=>m[1]);
+ assert.deepEqual(choices.sort(),Array.from(games,g=>g.path).concat('phraseguess').sort());assert.equal(new Set(games.map(g=>g.id)).size,games.length);
  for(const g of games){assert(fs.existsSync(path.join(root,g.path)));const bytes=fs.readFileSync(path.join(root,'docs',g.image));assert.equal(bytes.readUInt16BE(0),0xffd8);assert(bytes.length>1000);}
 });
 test('Pet Race and Emoji Tower safely ignore malformed payloads and still accept real commands',()=>{

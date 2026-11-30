@@ -168,3 +168,7 @@ button:focus, a:focus, input:focus, select:focus, textarea:focus { outline: 2px 
     .soc-row select { width: 100% !important; margin-bottom: 6px; }
     .soc-row input { margin-left: 0; }
 }
+
+@media (max-width: 280px) {
+    .studio-editor .site-header .site-brand { min-width: 0; flex-shrink: 1; white-space: normal; }
+}

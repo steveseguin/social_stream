@@ -5599,6 +5599,10 @@ function update(response, sync = true) {
             }
         }
 
+        if (response.streamID) {
+            const gamePicker = document.getElementById('games-preset-select');
+            if (gamePicker && gamePicker.value) gamePicker.dispatchEvent(new Event('change'));
+        }
         if (response.streamID && response.settings) rememberViewerTriggerObsSource();
         if (("state" in response) && streamID) {
             delete document.getElementById("disableButton").dataset.restartTab;
@@ -6294,6 +6298,7 @@ function applyPopupTabs() {
 		return !tab.hidden;
 	});
 	var active = visibleTabs.find(function(tab) { return tab.id === popupTabState.tab; }) || visibleTabs[0];
+	document.getElementById('popupSearchToolbar').classList.toggle('interactive-tab-open', !!active && active.id === 'popup-tab-interactive');
 	// With one category left there is nothing to switch between, so show everything.
 	bar.hidden = visibleTabs.length < 2;
 	tabs.forEach(function(tab) {
@@ -7270,7 +7275,7 @@ async function checkVersion() {
                 // Add a note that we're using cached data
                 const versionElement = document.getElementById("newVersion");
                 if (versionElement.classList.contains('show')) {
-                    versionElement.innerHTML += `<small class="cache-note" style="display:block;opacity:0.7"><br>⚠️ Using cached version info - couldn't connect to GitHub</small>`;
+                    versionElement.insertAdjacentHTML('beforeend', `<small class="cache-note" style="display:block;opacity:0.7"><br>⚠️ Using cached version info - couldn't check for updates</small>`);
                 } else {
                     versionElement.classList.add('show');
                     versionElement.innerHTML = `<small class="cache-note" style="display:block;opacity:0.7">⚠️ Couldn't check for new versions - using cached data</small>`;
@@ -7289,6 +7294,75 @@ async function checkVersion() {
     }
 }
 
+async function showExtensionChangeLog(event) {
+    const panel = event.currentTarget;
+    if (!panel.open || panel.dataset.loading) return;
+    const status = panel.querySelector('[role="status"]');
+    const list = panel.querySelector('ul');
+    const cacheKey = 'extensionMainCommits';
+    const freshFor = 6 * 60 * 60 * 1000;
+    let saved;
+    let retryAt = 0;
+    try {
+        retryAt = Number(localStorage.getItem(cacheKey + 'RetryAt'));
+        const data = JSON.parse(localStorage.getItem(cacheKey));
+        if (data && Number.isFinite(data.updated) && Array.isArray(data.titles) &&
+            data.titles.length && data.titles.length <= 10 && data.titles.every(title => typeof title === 'string')) {
+            saved = data;
+        }
+    } catch (e) {}
+
+    function displayTitles() {
+        list.textContent = '';
+        for (const title of saved.titles) {
+            const item = document.createElement('li');
+            item.textContent = title;
+            list.appendChild(item);
+        }
+        status.textContent = 'Last updated ' + new Date(saved.updated).toLocaleString();
+    }
+
+    if (saved) {
+        displayTitles();
+        if (Date.now() - saved.updated < freshFor) return;
+    }
+    if (Date.now() < retryAt) {
+        status.textContent = saved ? 'Showing saved commits from ' + new Date(saved.updated).toLocaleString() : 'GitHub is temporarily unavailable.';
+        return;
+    }
+
+    panel.dataset.loading = 'true';
+    if (!saved) status.textContent = 'Loading recent commits...';
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 8000);
+    try {
+        const response = await fetch('https://api.github.com/repos/steveseguin/social_stream/commits?sha=main&per_page=10', {
+            credentials: 'omit', signal: controller.signal
+        });
+        if (!response.ok) {
+            if (response.status === 403 || response.status === 429) {
+                let waitUntil = Date.now() + Math.max(60, Number(response.headers.get('Retry-After')) || 0) * 1000;
+                if (response.headers.get('X-RateLimit-Remaining') === '0') {
+                    waitUntil = Math.max(waitUntil, Number(response.headers.get('X-RateLimit-Reset')) * 1000 || 0);
+                }
+                try { localStorage.setItem(cacheKey + 'RetryAt', String(waitUntil)); } catch (e) {}
+            }
+            throw new Error('GitHub returned ' + response.status);
+        }
+        const commits = await response.json();
+        const titles = commits.slice(0, 10).map(entry => entry.commit.message.split('\n')[0].trim());
+        if (!titles.length || titles.some(title => !title)) throw new Error('Missing commit titles');
+        saved = { updated: Date.now(), titles };
+        displayTitles();
+        try { localStorage.setItem(cacheKey, JSON.stringify(saved)); } catch (e) {}
+    } catch (e) {
+        status.textContent = saved ? 'Showing saved commits from ' + new Date(saved.updated).toLocaleString() : 'Could not load recent commits.';
+    } finally {
+        clearTimeout(timeout);
+        delete panel.dataset.loading;
+    }
+}
+
 // Function to process the manifest data (extracted to avoid code duplication)
 function processManifestData(data, manifestData) {
     if (!data || !("version" in data)) {
@@ -7301,7 +7375,12 @@ function processManifestData(data, manifestData) {
     try {
         if (manifestData && (compareVersions(manifestData.version, data.version) == -1)) {
             document.getElementById("newVersion").classList.add('show');
-            document.getElementById("newVersion").innerHTML = `There's a <a target='_blank' class='downloadLink' title="Download the latest version as a zip" href='https://github.com/steveseguin/social_stream/archive/refs/heads/main.zip'>new version available 💾</a><p class="installed"><span>Installed: ${escapeHtml(manifestData.version)}</span><span>Available: ${escapeHtml(data.version)}</span><a title="See the list of recent code changes" href="https://github.com/steveseguin/social_stream/commits/main" target='_blank' style='text-decoration: underline;'>[change log]</a>`;
+            document.getElementById("newVersion").innerHTML = `There's a <a target='_blank' class='downloadLink' title="Download the latest version as a zip" href='https://github.com/steveseguin/social_stream/archive/refs/heads/main.zip'>new version available 💾</a><p class="installed"><span>Installed: ${escapeHtml(manifestData.version)}</span><span>Available: ${escapeHtml(data.version)}</span></p>
+                <details id="extensionChangeLog"><summary>Change log</summary>
+                    <small role="status"></small><ul></ul>
+                    <a href="https://github.com/steveseguin/social_stream/commits/main" target="_blank" rel="noopener">View history on GitHub</a>
+                </details>`;
+            document.getElementById('extensionChangeLog').addEventListener('toggle', showExtensionChangeLog);
         } else if (manifestData && (compareVersions(manifestData.version, data.version) == 1)) { // beta
             document.getElementById("newVersion").classList.add('show');
             document.getElementById("newVersion").innerHTML = `You're using a BETA version. Thank you!<small><br><br>ℹ️ Note: The below overlay links point to their newest beta versions</small>`;
@@ -15865,18 +15944,24 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 			});
 
 			const battleOptionsWrapper = document.getElementById('battle-options-wrapper');
-			const gamesOptionsToggle = document.getElementById('wrapper-games-general-options');
-			const gamesOptionsWrapper = gamesOptionsToggle ? gamesOptionsToggle.closest('.wrapper') : null;
-			if (battleOptionsWrapper) {
-				battleOptionsWrapper.style.display = 'none';
-			}
-			if (gamesOptionsWrapper) {
-				gamesOptionsWrapper.style.display = '';
-			}
-			overlayLink.style.display = '';
+			const gamesOptionsWrapper = document.getElementById('games-options-wrapper');
+			const phraseGuessSelected = this.value === 'phraseguess';
+			const battleSelected = this.value === 'battle.html';
+			const gameType = this.value.match(/^games\/(\w+)\.html$/);
+			let configSection = null;
+			if (!this.value) configSection = document.getElementById('general-game-config');
+			else if (this.value === 'games.html') configSection = document.getElementById('game-config');
+			else if (gameType) configSection = document.getElementById(gameType[1] + '-config');
+			if (configSection) configSection.style.display = 'block';
+			gamesOptionsWrapper.style.display = configSection ? '' : 'none';
+			battleOptionsWrapper.style.display = battleSelected ? 'block' : 'none';
+			document.getElementById('phraseguess-control-link').style.display = phraseGuessSelected ? '' : 'none';
+			overlayDiv.style.display = phraseGuessSelected ? 'none' : '';
+			document.querySelector('.games_mode_title [data-copy]').style.display = phraseGuessSelected ? 'none' : '';
+			if (phraseGuessSelected) return;
 
 			const getGameBaseParams = function(rawUrl, gamePath) {
-				const keepParams = ['session', 'room', 'password', 'v', 'localserver', 'localserverport'];
+				const keepParams = ['session', 'room', 'password', 'v', 'ln', 'localserver', 'localserverport'];
 				const cleanParams = new URLSearchParams();
 				if (rawUrl && rawUrl.includes('?')) {
 					const params = new URLSearchParams(rawUrl.split('?')[1]);
@@ -15887,11 +15972,6 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 					});
 				}
 				return mergeSupportedServerParamsIntoQuery(cleanParams.toString(), 'games', document.getElementById('dock'), gamePath);
-			};
-
-			const updateGamesLink = function() {
-				overlayLink.href = overlayDiv.raw;
-				overlayLink.innerText = document.body.classList.contains("hidelinks") ? "Click to open link" : overlayDiv.raw;
 			};
 
 			const applyCheckedGameParams = function(container) {
@@ -15911,64 +15991,12 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 				});
 			};
 			
-			if (this.value) {
-				// A game was selected
-				const gameUrl = baseURL + this.value;
-
-				const existingParams = getGameBaseParams(overlayDiv.raw, this.value);
-
-				// Construct new URL preserving only shared connection/version parameters
-				let newUrl = gameUrl;
-				if (existingParams) {
-					newUrl += '?' + existingParams;
-				}
-				
-				// Update the overlay URL
-				overlayDiv.raw = newUrl;
-				
-				// Show game-specific config section
-				const gameType = this.value.match(/games\/(\w+)\.html/);
-				let activeConfigSection = null;
-				if (this.value === 'games.html') {
-					activeConfigSection = document.getElementById('game-config');
-					if (activeConfigSection) {
-						activeConfigSection.style.display = 'block';
-					}
-				} else if (gameType && gameType[1]) {
-					const configSection = document.getElementById(gameType[1] + '-config');
-					if (configSection) {
-						configSection.style.display = 'block';
-						activeConfigSection = configSection;
-					}
-				}
-
-				if (this.value === 'battle.html' && battleOptionsWrapper) {
-					battleOptionsWrapper.style.display = 'block';
-					if (gamesOptionsWrapper) {
-						gamesOptionsWrapper.style.display = 'none';
-					}
-					activeConfigSection = battleOptionsWrapper;
-				}
-
-				applyCheckedGameParams(activeConfigSection);
-				if (raceConfig && activeConfigSection === raceConfig) updateRacePreview();
-				updateGamesLink();
-				
-				// Hide general game config when a specific game is selected
-				const generalConfig = document.getElementById('general-game-config');
-				if (generalConfig) {
-					generalConfig.style.display = 'none';
-				}
-			} else {
-				// No game selected - show general options
-				const generalConfig = document.getElementById('general-game-config');
-				if (generalConfig) {
-					generalConfig.style.display = 'block';
-				}
-				
-				// Reset URL to basic games.html (or remove the games parameter)
-				// This would need to be implemented based on how you want to handle "no game selected"
-			}
+			const gamePath = this.value || 'games.html';
+			const params = getGameBaseParams(overlayDiv.raw, gamePath);
+			overlayDiv.raw = buildGeneratedUrl(gamePath, params);
+			applyCheckedGameParams(battleSelected ? battleOptionsWrapper : configSection);
+			if (raceConfig && configSection === raceConfig) updateRacePreview();
+			setGeneratedLink(overlayDiv, overlayDiv.raw);
 		});
 	}
 
