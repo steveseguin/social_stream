@@ -82,7 +82,7 @@
 		isDuplicate(name, message, contextKey = "", row = null) {
 			if (!name && !message) return true;
 			const currentTime = Date.now();
-			const messageKey = contextKey || `${name}:${message}`;
+			const messageKey = contextKey || (row ? JSON.stringify([location.pathname, name, message]) : `${name}:${message}`);
 			const rendered = row && this._renderedRows.get(row);
 			if (rendered && rendered.key === messageKey) return true;
 			const existing = this._entries.get(messageKey);
@@ -90,8 +90,15 @@
 				if (!this._timeWindow || (currentTime - existing.time) <= this._timeWindow) {
 					// A new row after an already delivered occurrence is a separate message,
 					// even when TikTok has pruned the earlier row or recycled its list index.
-					const preceding = row && this._renderedRows.get(row.previousElementSibling);
-					if (!preceding || !existing.rowOrder || preceding.order < existing.rowOrder) return true;
+					if (contextKey || !row || !existing.rowOrder) return true;
+					let sibling = row.previousElementSibling;
+					while (sibling && !this._renderedRows.has(sibling)) {
+						// An unrecognized chat row may be part of a rebuilt history batch.
+						if (sibling.matches("[data-e2e='chat-message']") || sibling.querySelector("[data-e2e='chat-message']")) return true;
+						sibling = sibling.previousElementSibling;
+					}
+					const preceding = sibling && this._renderedRows.get(sibling);
+					if (!preceding || preceding.order < existing.rowOrder) return true;
 					existing.rowOrder = ++this._rowSequence;
 					this._renderedRows.set(row, { key: messageKey, order: existing.rowOrder });
 					return false;
@@ -3162,7 +3169,7 @@
 			return;
 		}
 		if (!isGiftMessage) {
-			const chatRow = !nativeMessageId && !ital &&
+			const chatRow = !ital &&
 				(ele.closest("[data-e2e='chat-message']") || ele.querySelector("[data-e2e='chat-message']"));
 			const listRow = chatRow && (chatRow.closest("[data-index]") || chatRow);
 			if (messageLog.isDuplicate(chatname, chatmessage, nativeMessageId ? "chat:" + nativeMessageId : "", listRow)) return;
