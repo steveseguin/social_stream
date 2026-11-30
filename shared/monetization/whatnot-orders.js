@@ -290,7 +290,8 @@
 		} catch (error) {
 			if (current === version) binEl('status').textContent = error.message;
 		}
-		if (current === version && bins.open && visible && !document.hidden && binState) {
+		// The background can still be loading on the first read.
+		if (current === version && bins.open && visible && !document.hidden) {
 			timer = setTimeout(function () { updateBins('get'); }, 1500);
 		}
 	}
