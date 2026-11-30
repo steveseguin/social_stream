@@ -885,6 +885,8 @@ try {
 		window.fetch = async function(input, options) {
 			let url;
 			try { url = new URL(input && input.url || input, location.href); } catch (_) {}
+			if (!url || !['www.googleapis.com', 'youtube.googleapis.com'].includes(url.hostname) ||
+				!url.pathname.startsWith('/youtube/')) return originalFetch(input, options);
 			const generation = liveChatConnectionGeneration;
 			let response;
 			try { response = await originalFetch(input, options); }
@@ -893,8 +895,7 @@ try {
 					error.name === 'AbortError' ? { recoverable: true, code: 'youtube_fetch_abort' } : null);
 				throw error;
 			}
-			if (generation !== liveChatConnectionGeneration || !url ||
-				!['www.googleapis.com', 'youtube.googleapis.com'].includes(url.hostname) || !url.pathname.startsWith('/youtube/')) return response;
+			if (generation !== liveChatConnectionGeneration) return response;
 			const method = String(options && options.method || input && input.method || 'GET').toUpperCase();
 			const chatRead = method === 'GET' && /^\/youtube\/v3\/liveChat\/messages(?:\/stream)?$/.test(url.pathname);
 			const statsRead = method === 'GET' && /^\/youtube\/v3\/(channels|videos)$/.test(url.pathname) &&
