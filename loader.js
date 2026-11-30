@@ -88,7 +88,7 @@ async function loadScriptsInOrder() {
         './shared/stickers/rewards.js',
         './shared/stickers/background.js',
         './shared/commands/core.js?v=f1d3a320b517',
-        './shared/commands/background.js?v=9908a4ef462a',
+        './shared/commands/background.js?v=8b9f362c5ac2',
 
         './shared/monetization/ebay-service.js',
         './shared/monetization/ninja-service.js',

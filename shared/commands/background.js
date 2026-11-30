@@ -35,8 +35,6 @@
     }
     function store(name, mode) { return db.transaction(name, mode).objectStore(name); }
     function put(name, value) { return request(store(name, 'readwrite').put(value)); }
-    function remove(name, key) { return request(store(name, 'readwrite').delete(key)); }
-    function saveGroup(g) { return put('groups', g); }
     function saveMeta(key, value) { return put('meta', { key: key, value: value }); }
     function rebuild() {
         lookup = core.index(state.groups);
@@ -863,13 +861,20 @@
     function matches(c, q) {
         return c.name.indexOf(q) !== -1 || c.label.toLowerCase().indexOf(q) !== -1 || c.also.some(function (alias) { return alias.indexOf(q) !== -1; });
     }
-    function writeGroups(groups) {
+    function writeGroups(groups, deleteId) {
         return new Promise(function (resolve, reject) {
             var tx = db.transaction('groups', 'readwrite');
             tx.oncomplete = resolve;
             tx.onabort = function () { reject(tx.error || new Error('Could not save commands.')); };
-            groups.forEach(function (g) { tx.objectStore('groups').put(g); });
+            var store = tx.objectStore('groups');
+            groups.forEach(function (g) { store.put(g); });
+            if (deleteId) store.delete(deleteId);
         });
+    }
+    async function replaceCommands(g, commands) {
+        await writeGroups([Object.assign({}, g, { commands: commands })]);
+        g.commands = commands;
+        rebuild();
     }
     async function changeFound(value) {
         var q = core.text(value.q, 60).toLowerCase();
@@ -994,35 +999,37 @@
                 var cleaned = core.group(value.group, g || {});
                 if (g) {
                     cleaned.order = g.order;
-                    state.groups[state.groups.indexOf(g)] = cleaned;
                 } else {
                     cleaned.order = state.groups.reduce(function (max, item) { return Math.max(max, item.order || 0); }, 0) + 1;
                     cleaned.commands = [];
-                    state.groups.push(cleaned);
                 }
+                await writeGroups([cleaned]);
+                if (g) state.groups[state.groups.indexOf(g)] = cleaned;
+                else state.groups.push(cleaned);
                 rebuild();
-                await saveGroup(cleaned);
                 return { ok: true, group: summary(cleaned) };
             case 'deleteGroup':
                 g = groupById(value.id);
                 if (!g) return { ok: true };
+                await writeGroups([], g.id);
                 state.groups.splice(state.groups.indexOf(g), 1);
                 g.commands.forEach(function (c) { delete uses[c.id]; });
                 gate.forget(g.id);
                 rebuild();
                 later('uses');
-                await remove('groups', g.id);
                 return { ok: true };
             case 'moveGroup':
                 g = groupById(value.id);
                 if (!g) return fail('That group is gone.');
                 var from = state.groups.indexOf(g), to = Math.max(0, Math.min(state.groups.length - 1, from + (value.by < 0 ? -1 : 1)));
                 if (from !== to) {
-                    state.groups.splice(from, 1);
-                    state.groups.splice(to, 0, g);
-                    state.groups.forEach(function (item, position) { item.order = position + 1; });
+                    var reordered = state.groups.slice();
+                    reordered.splice(from, 1);
+                    reordered.splice(to, 0, g);
+                    reordered = reordered.map(function (item, position) { return Object.assign({}, item, { order: position + 1 }); });
+                    await writeGroups(reordered);
+                    state.groups = reordered;
                     rebuild();
-                    await Promise.all(state.groups.map(saveGroup));
                 }
                 return { ok: true, order: state.groups.map(function (item) { return item.id; }) };
             case 'addCommands':
@@ -1043,11 +1050,8 @@
                     added.push(c);
                 });
                 if (added.length) {
-                    var commands = g.commands.concat(added);
-                    await writeGroups([Object.assign({}, g, { commands: commands })]);
-                    g.commands = commands;
+                    await replaceCommands(g, g.commands.concat(added));
                     added.forEach(function (c) { if (seen.delete(c.name)) later('seen'); });
-                    rebuild();
                 }
                 return { ok: true, added: added.map(row), skipped: skipped, total: g.commands.length, full: added.length >= room && list.length > added.length };
             case 'saveCommand':
@@ -1058,9 +1062,9 @@
                 if (!next) return fail('Use a name like !roar.');
                 var busy = clash([next.name].concat(next.also), prior.id);
                 if (busy) return fail(busy.name + ' is already in ' + busy.group + '.');
-                g.commands[g.commands.indexOf(prior)] = next;
-                rebuild();
-                await saveGroup(g);
+                var commands = g.commands.slice();
+                commands[commands.indexOf(prior)] = next;
+                await replaceCommands(g, commands);
                 return { ok: true, command: row(next), was: was, revision: revision };
             case 'setCommands':
                 g = groupById(value.group);
@@ -1070,8 +1074,10 @@
                 if ('cost' in patch) allowed.cost = patch.cost;
                 if (typeof patch.reply === 'string') allowed.reply = patch.reply;
                 changed = pickIds(g, value.ids);
-                changed.forEach(function (c) { g.commands[g.commands.indexOf(c)] = core.command(allowed, c); });
-                if (changed.length) { rebuild(); await saveGroup(g); }
+                if (changed.length) {
+                    var selected = new Set(changed);
+                    await replaceCommands(g, g.commands.map(function (c) { return selected.has(c) ? core.command(allowed, c) : c; }));
+                }
                 return { ok: true, changed: changed.length };
             case 'moveCommands':
                 g = groupById(value.from);
@@ -1093,9 +1099,12 @@
                 g = groupById(value.group);
                 if (!g) return { ok: true, removed: 0 };
                 changed = pickIds(g, value.ids);
-                g.commands = g.commands.filter(function (c) { return changed.indexOf(c) === -1; });
-                changed.forEach(function (c) { delete uses[c.id]; });
-                if (changed.length) { rebuild(); later('uses'); await saveGroup(g); }
+                if (changed.length) {
+                    var removing = new Set(changed);
+                    await replaceCommands(g, g.commands.filter(function (c) { return !removing.has(c); }));
+                    changed.forEach(function (c) { delete uses[c.id]; });
+                    later('uses');
+                }
                 return { ok: true, removed: changed.length, was: was, revision: revision };
             case 'config':
                 state.config = core.config(value.config, state.config);
