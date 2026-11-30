@@ -9674,6 +9674,8 @@ function ensureAlertEffectRow(index) {
     row.open = index === 1;
     row.style.cssText = 'width: 95%; margin-top: 6px;';
     row.innerHTML = document.getElementById('multi-alert-effect-template').innerHTML.replace(/\{n\}/g, index);
+    // The original three slots have individually translated titles.
+    if (index <= 3) row.querySelector('summary > span').dataset.translate = 'popup-alert-' + index;
     const next = Array.from(list.children).find(other => Number(other.dataset.effectIndex) > index);
     list.insertBefore(row, next || null);
     miniTranslate(row);

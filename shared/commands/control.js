@@ -11,6 +11,7 @@
     var view = { state: null, open: {}, settings: {}, panel: {}, rows: {}, picked: {}, editing: {}, status: {}, seen: [], seenPicked: {}, seq: 0, activity: [], found: null };
     var catalog = null, preview = null, library = null, findTimer = null;
     var showSetup = null, testStarter = '', savingStarter = false, testingStarter = false, starting = 0, startTimer = null;
+    var lastSetupGroup = '';
     var hostReady = false, legacyMedia = {}, libraryTest = null;
     var searchPage = 0, searchTotal = 0, searchRevision = '', searchQuery = '', searchRequest = 0;
     var searchAll = false, searchIds = new Set(), searchBusy = false;
@@ -282,8 +283,7 @@
         var save = (view.state.starters || starter === 'reply') ? call('enableStarter', options) : addLegacyStarter(options);
         save.then(function (reply) {
             var id = reply.group.id;
-            view.open[id] = true;
-            if (starter === 'forward') view.panel[id] = 'paste';
+            lastSetupGroup = id;
             if (starter === 'reply') { $('replyName').value = ''; $('replyText').value = ''; }
             else if (starter === 'forward') $('starterName').value = '';
             else { libraryTest = null; testStarter = starter; }
@@ -342,8 +342,22 @@
         }).catch(failed).then(function () { testingStarter = false; renderStarters(); });
     });
     $('browseSounds').addEventListener('click', function () { openLibrary({}); });
-    $('finishSetup').addEventListener('click', function () { stopListening(); say(''); libraryTest = null; showSetup = false; renderStarters(); $('showStarters').focus(); });
+    $('finishSetup').addEventListener('click', function () {
+        stopListening();
+        say('');
+        libraryTest = null;
+        showSetup = false;
+        if (lastSetupGroup && group(lastSetupGroup)) {
+            view.open = {};
+            view.open[lastSetupGroup] = true;
+            if (!view.rows[lastSetupGroup]) loadRows(lastSetupGroup, true);
+            renderGroups();
+        }
+        renderStarters();
+        $('showStarters').focus();
+    });
     $('showStarters').addEventListener('click', function () {
+        lastSetupGroup = '';
         showSetup = true;
         renderStarters();
         $('starterTabs').querySelector('[aria-selected="true"]').focus();
@@ -642,7 +656,7 @@
         var picked = view.picked[g.id] || (view.picked[g.id] = {});
         var searchId = g.id + '/' + c.id;
         var pick = el('input', { type: 'checkbox', id: 'pick-' + c.id, checked: withGroup ? searchIds.has(searchId) !== searchAll : !!picked[c.id],
-            disabled: withGroup && (searchBusy || !searchRevision), 'aria-label': 'Select ' + c.name });
+            disabled: withGroup && (searchBusy || !searchRevision), 'aria-label': t('vt-select-command', 'Select {name}', { name: c.name }) });
         pick.addEventListener('change', function () {
             if (withGroup) {
                 say('');
@@ -659,7 +673,7 @@
                 renderFound();
             } }, [el('b', {}, [el('bdi', { text: c.name })]), el('span', { class: 'does', text: (withGroup ? g.name + ' · ' : '') + does(g, c) })]),
             c.uses ? el('span', { class: 'uses', text: plural(c.uses, 'use') }) : null,
-            switchField(c.on, '', 'Enable ' + c.name, function (on) { saveCommand(g, c, { on: on }); }, 'enable-' + c.id)
+            switchField(c.on, '', t('vt-enable-command', 'Enable {name}', { name: c.name }), function (on) { saveCommand(g, c, { on: on }); }, 'enable-' + c.id)
         ]);
         return el('li', {}, [item, view.editing[c.id] ? commandEditor(g, c) : null]);
     }
@@ -731,31 +745,31 @@
         return Promise.all(jobs).then(function () { render(); }).catch(failed);
     }
     function bulkReply(count, apply) {
-        var input = el('input', { maxlength: '500', 'aria-label': 'Reply for selected commands', placeholder: 'Leave empty to remove replies' });
-        return el('details', {}, [el('summary', { text: 'Set chat reply' }), el('form', { class: 'row', onsubmit: function (event) {
+        var input = el('input', { maxlength: '500', 'aria-label': t('vt-selected-reply', 'Reply for selected commands'), placeholder: t('vt-empty-reply', 'Leave empty to remove replies') });
+        return el('details', {}, [el('summary', { text: t('vt-set-reply', 'Set chat reply') }), el('form', { class: 'row', onsubmit: function (event) {
             event.preventDefault();
             apply(input.value);
-        } }, [input, el('button', { type: 'submit', text: 'Apply to ' + count })])]);
+        } }, [input, el('button', { type: 'submit', text: t('vt-apply-count', 'Apply ({count})', { count: count }) })])]);
     }
     function bulkBar(g, picked) {
         var ids = picked.map(function (c) { return c.id; });
-        var move = el('select', { 'aria-label': 'Move to another group' }, [el('option', { value: '', text: 'Move to…' })].concat(view.state.groups.filter(function (other) { return other.id !== g.id; })
+        var move = el('select', { 'aria-label': t('vt-move-selected', 'Move selected commands to group') }, [el('option', { value: '', text: t('vt-move-to', 'Move to...') })].concat(view.state.groups.filter(function (other) { return other.id !== g.id; })
             .map(function (other) { return el('option', { value: other.id, text: other.name }); })));
         move.addEventListener('change', function () {
             if (move.value) { var to = move.value; call('moveCommands', { from: g.id, to: to, ids: ids }).then(function () { return afterRowsChanged(g.id, to); }).catch(function (error) { setStatus(g.id, error.message); }); }
         });
         function set(patch) { call('setCommands', { group: g.id, ids: ids, patch: patch }).then(function () { return afterRowsChanged(g.id); }).catch(function (error) { setStatus(g.id, error.message); }); }
         return el('div', { class: 'panel row' }, [
-            el('span', { text: ids.length + ' selected' }),
-            el('button', { type: 'button', text: 'Switch on', onclick: function () { set({ on: true }); } }),
-            el('button', { type: 'button', text: 'Switch off', onclick: function () { set({ on: false }); } }),
+            el('span', { text: t('vt-selected-count', 'Selected ({count})', { count: ids.length }) }),
+            el('button', { type: 'button', text: t('vt-enable', 'Enable'), onclick: function () { set({ on: true }); } }),
+            el('button', { type: 'button', text: t('vt-disable', 'Disable'), onclick: function () { set({ on: false }); } }),
             move,
             view.state.canReply ? bulkReply(ids.length, function (text) { set({ reply: text }); }) : null,
-            el('button', { type: 'button', class: 'danger', text: 'Delete', onclick: function () {
-                if (!window.confirm('Delete ' + plural(ids.length, 'selected command') + '?')) return;
+            el('button', { type: 'button', class: 'danger', text: t('vt-delete', 'Delete'), onclick: function () {
+                if (!window.confirm(t('vt-delete-selected', 'Delete selected commands ({count})?', { count: ids.length }))) return;
                 call('deleteCommands', { group: g.id, ids: ids }).then(function () { return afterRowsChanged(g.id); }).catch(function (error) { setStatus(g.id, error.message); });
             } }),
-            el('button', { type: 'button', class: 'plain', text: 'Clear', onclick: function () { view.picked[g.id] = {}; renderGroups(); } })
+            el('button', { type: 'button', class: 'plain', text: t('vt-clear-selection', 'Clear selection'), onclick: function () { view.picked[g.id] = {}; renderGroups(); } })
         ]);
     }
 
@@ -1012,7 +1026,10 @@
             stopListening();
             if (library === selection && $('library').open) $('library').close();
             view.status[id] = result.full ? 'This group is full. ' + result.added + ' were added.' : '';
-            if (!selection.group && result.first) libraryTest = { group: id, id: result.first.id, name: result.first.name };
+            if (!selection.group && result.first) {
+                lastSetupGroup = id;
+                libraryTest = { group: id, id: result.first.id, name: result.first.name };
+            }
             await afterRowsChanged(id);
             if (!selection.group) say(view.status[id] || t('vt-sounds-added', 'Commands added: {count}', { count: result.added }), !result.full);
         } catch (error) {
@@ -1089,13 +1106,13 @@
     function changeSearchSelection(action, to, replyText) {
         var count = searchAll ? searchTotal - searchIds.size : searchIds.size;
         if (searchBusy || !count || !searchRevision) return;
-        if (action === 'delete' && !window.confirm('Delete ' + plural(count, 'selected command') + '?')) return;
+        if (action === 'delete' && !window.confirm(t('vt-delete-selected', 'Delete selected commands ({count})?', { count: count }))) return;
         var options = { q: searchQuery, revision: searchRevision, all: searchAll, ids: Array.from(searchIds), change: action, to: to };
         if (action === 'reply') options.reply = replyText;
         searchBusy = true;
         renderFound();
         call('changeFound', options).then(function (reply) {
-            return reloadSearch().then(function () { say(plural(reply.changed, 'command') + ' changed.'); });
+            return reloadSearch().then(function () { say(t('vt-changed-count', 'Commands updated ({count})', { count: reply.changed })); });
         }, function (error) {
             return reloadSearch().then(function () { failed(error); });
         }).catch(failed).then(function () { searchBusy = false; renderFound(); });
@@ -1115,31 +1132,31 @@
         if (!bar) return;
         bar.textContent = '';
         var count = searchAll ? searchTotal - searchIds.size : searchIds.size;
-        bar.appendChild(el('button', { type: 'button', text: 'Select all ' + searchTotal + ' matching', disabled: searchBusy || count === searchTotal,
+        bar.appendChild(el('button', { type: 'button', text: t('vt-select-matches', 'Select all {count} matching', { count: searchTotal }), disabled: searchBusy || count === searchTotal,
             onclick: function () { say(''); searchAll = true; searchIds.clear(); renderFound(); } }));
         if (!count) return;
-        bar.appendChild(el('span', { text: count + ' selected' }));
-        [['on', 'Switch on'], ['off', 'Switch off']].forEach(function (action) {
+        bar.appendChild(el('span', { text: t('vt-selected-count', 'Selected ({count})', { count: count }) }));
+        [['on', t('vt-enable', 'Enable')], ['off', t('vt-disable', 'Disable')]].forEach(function (action) {
             bar.appendChild(el('button', { type: 'button', text: action[1], disabled: searchBusy, onclick: function () { changeSearchSelection(action[0]); } }));
         });
-        var move = el('select', { 'aria-label': 'Move selected commands to group', disabled: searchBusy }, [el('option', { value: '', text: 'Move to...' })]);
+        var move = el('select', { 'aria-label': t('vt-move-selected', 'Move selected commands to group'), disabled: searchBusy }, [el('option', { value: '', text: t('vt-move-to', 'Move to...') })]);
         view.state.groups.forEach(function (g) { move.appendChild(el('option', { value: g.id, text: g.name })); });
         move.addEventListener('change', function () { if (move.value) changeSearchSelection('move', move.value); });
         bar.appendChild(move);
         if (view.state.canReply && !searchBusy) bar.appendChild(bulkReply(count, function (text) { changeSearchSelection('reply', '', text); }));
-        bar.appendChild(el('button', { type: 'button', class: 'danger', text: 'Delete', disabled: searchBusy, onclick: function () { changeSearchSelection('delete'); } }));
-        bar.appendChild(el('button', { type: 'button', text: 'Clear selection', disabled: searchBusy, onclick: function () { clearSearchSelection(); renderFound(); } }));
+        bar.appendChild(el('button', { type: 'button', class: 'danger', text: t('vt-delete', 'Delete'), disabled: searchBusy, onclick: function () { changeSearchSelection('delete'); } }));
+        bar.appendChild(el('button', { type: 'button', text: t('vt-clear-selection', 'Clear selection'), disabled: searchBusy, onclick: function () { clearSearchSelection(); renderFound(); } }));
     }
     function renderFound() {
         var box = $('found'), focus = box.contains(document.activeElement) && document.activeElement.id;
         box.hidden = !view.found;
         box.textContent = '';
         if (!view.found) return;
-        box.appendChild(el('h2', { text: searchTotal ? plural(searchTotal, 'command') + ' found' : 'Nothing found' }));
+        box.appendChild(el('h2', { text: t('popup-search-results', 'Search results') + ' (' + searchTotal + ')' }));
         if (searchTotal && searchRevision) {
             box.appendChild(el('div', { class: 'row', id: 'searchActions' }));
             renderSearchActions();
-        } else if (searchTotal) box.appendChild(el('p', { class: 'hint', text: 'Update SSN to select commands across search results.' }));
+        } else if (searchTotal) box.appendChild(el('p', { class: 'hint', text: t('vt-update-search', 'Update SSN to select commands across search results.') }));
         box.appendChild(el('ul', { class: 'list' }, view.found.map(function (item) {
             var g = group(item.group);
             return g ? rowItem(g, item.command, true) : null;
@@ -1147,9 +1164,9 @@
         if (searchRevision && searchTotal > pageSize) {
             var first = searchPage * pageSize;
             box.appendChild(el('div', { class: 'row' }, [
-                el('button', { type: 'button', text: 'Previous', disabled: searchBusy || !first, onclick: function () { find(searchQuery, searchPage - 1); } }),
-                el('span', { text: (first + 1) + ' - ' + (first + view.found.length) + ' of ' + searchTotal }),
-                el('button', { type: 'button', text: 'Next', disabled: searchBusy || first + view.found.length >= searchTotal, onclick: function () { find(searchQuery, searchPage + 1); } })
+                el('button', { type: 'button', text: t('vt-previous', 'Previous'), disabled: searchBusy || !first, onclick: function () { find(searchQuery, searchPage - 1); } }),
+                el('bdi', { text: (first + 1) + ' - ' + (first + view.found.length) + ' / ' + searchTotal, dir: 'ltr' }),
+                el('button', { type: 'button', text: t('commerce-dock-next', 'Next'), disabled: searchBusy || first + view.found.length >= searchTotal, onclick: function () { find(searchQuery, searchPage + 1); } })
             ]));
         }
         if (focus && $(focus)) $(focus).focus({ preventScroll: true });
@@ -1325,6 +1342,10 @@
         if (view.state) {
             renderLive();
             renderStarters();
+            // Open editors and paste forms can still contain unsaved text.
+            if (!$('groups').querySelector('.groupBody')) renderGroups();
+            var replyDraft = $('found').querySelector('#searchActions form input');
+            if (!$('found').querySelector('.edit, details[open]') && !(replyDraft && replyDraft.value)) renderFound();
         }
     });
 
