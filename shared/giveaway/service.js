@@ -490,7 +490,17 @@
                     fail('A duel challenge is still waiting here. Close or cancel the arena before changing its rules.');
                 // A round is its rules. Changed before anyone has entered (a prediction closed, given new answers and reopened), it
                 // is a different round: it gets a new ID, so an entry or bet still on its way to the old one is refused.
-                if (JSON.stringify(next) !== rulesBefore) { round.roundId = unique(); round.generation = (round.generation || 1) + 1; }
+                if (JSON.stringify(next) !== rulesBefore) {
+                    if (round.spinCount) {
+                        tx.records.put(Object.assign({}, round, { id: 'archive:' + round.roundId }));
+                        delete round.spinCount;
+                        delete round.spins;
+                        delete round.staked;
+                        delete round.paidOut;
+                    }
+                    round.roundId = unique();
+                    round.generation = (round.generation || 1) + 1;
+                }
                 if (next.kind === 'giveaway' && !next.ticketCost) {
                     // Check in this transaction so simultaneous starts cannot share a keyword.
                     var prefix = 'summary:giveaway:' + JSON.stringify([self.session]).slice(0, -1) + ',';
@@ -519,7 +529,7 @@
                     round.high = 100;
                     round.guesses = [];
                 }
-                if (round.status !== 'open' || next.durationSeconds !== round.config.durationSeconds) {
+                if (round.status !== 'open' || next.kind !== round.config.kind || next.durationSeconds !== round.config.durationSeconds) {
                     // A race, jackpot or crash round starts its countdown with the first bet, not when it is opened.
                     round.endsAt = next.durationSeconds && (LOOPED.indexOf(next.kind) < 0 || round.entries.length) ? Date.now() + next.durationSeconds * 1000 : null;
                     round.expiredAt = null;

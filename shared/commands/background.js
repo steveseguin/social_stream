@@ -1030,21 +1030,26 @@
                 if (!g) return fail('That group is gone.');
                 list = Array.isArray(value.commands) ? value.commands.slice(0, core.LIMITS.batch) : [];
                 var added = [], skipped = [], room = Math.min(core.LIMITS.perGroup - g.commands.length, core.LIMITS.total - total());
+                var names = new Set(taken);
                 list.forEach(function (item) {
                     var c = core.command(item, {});
                     if (!c) { skipped.push(core.text(item && item.name, 40)); return; }
-                    c.also = c.also.filter(function (extra) { return !taken.has(extra); });
+                    c.also = c.also.filter(function (extra) { return !names.has(extra); });
                     // Sounds added in bulk get a number when their name is already used.
-                    if (value.rename === true && taken.has(c.name)) c.name = core.unique(c.name, taken);
-                    if (taken.has(c.name) || added.length >= room) { skipped.push(c.name); return; }
-                    taken.add(c.name);
-                    c.also.forEach(function (extra) { taken.add(extra); });
-                    g.commands.push(c);
-                    added.push(row(c));
-                    if (seen.delete(c.name)) later('seen');
+                    if (value.rename === true && names.has(c.name)) c.name = core.unique(c.name, names);
+                    if (names.has(c.name) || added.length >= room) { skipped.push(c.name); return; }
+                    names.add(c.name);
+                    c.also.forEach(function (extra) { names.add(extra); });
+                    added.push(c);
                 });
-                if (added.length) { rebuild(); await saveGroup(g); }
-                return { ok: true, added: added, skipped: skipped, total: g.commands.length, full: added.length >= room && list.length > added.length };
+                if (added.length) {
+                    var commands = g.commands.concat(added);
+                    await writeGroups([Object.assign({}, g, { commands: commands })]);
+                    g.commands = commands;
+                    added.forEach(function (c) { if (seen.delete(c.name)) later('seen'); });
+                    rebuild();
+                }
+                return { ok: true, added: added.map(row), skipped: skipped, total: g.commands.length, full: added.length >= room && list.length > added.length };
             case 'saveCommand':
                 g = groupById(value.group);
                 var prior = g && g.commands.find(function (c) { return c.id === value.id; });

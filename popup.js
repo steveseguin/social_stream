@@ -3081,21 +3081,26 @@ const eventTemplates = {
           <input type="text" id="botReplyMessageSource${id}" class="textInput" min="0" autocomplete="off" placeholder="ie: youtube,twitch (comma separated)" data-textsetting="botReplyMessageSource${id}">
           <label for="botReplyMessageSource${id}">Limit to specific sites</label>
         </div>
-        <span data-translate="reply-to-all">Reply to all instead of just the source</span>
+      </div>
+      <div class="popup-toggle-row">
         <label class="switch">
-          <input type="checkbox" data-setting="botReplyAll${id}">
+          <input type="checkbox" id="botReplyAll${id}" data-setting="botReplyAll${id}">
           <span class="slider round"></span>
         </label>
+        <label for="botReplyAll${id}" data-translate="reply-to-all">Reply to all instead of just the source</label>
       </div>
     </div>
   `,
   
   chatCommand: (id) => `
     <div class="event-container">
-      <label class="switch" style="vertical-align: top; margin: 26px 0 0 0">
-        <input type="checkbox" data-setting="chatevent${id}">
-        <span class="slider round"></span>
-      </label>
+      <div class="popup-toggle-row">
+        <label class="switch">
+          <input type="checkbox" id="chatevent${id}" data-setting="chatevent${id}">
+          <span class="slider round"></span>
+        </label>
+        <label for="chatevent${id}" data-translate="enable-this-command">Enable this command</label>
+      </div>
       <div style="display:inline-block">
         <div class="textInputContainer" style="width: 235px">
           <input type="text" id="chatcommand${id}" class="textInput" autocomplete="off" placeholder="!someevent${id}, !alias${id}" data-textsetting="chatcommand${id}">
@@ -3130,10 +3135,13 @@ const eventTemplates = {
   
   timedMessage: (id) => `
     <div class="event-container">
-      <label class="switch" style="vertical-align: top; margin: 26px 0 0 0">
-        <input type="checkbox" data-setting="timemessageevent${id}">
-        <span class="slider round"></span>
-      </label>
+      <div class="popup-toggle-row">
+        <label class="switch">
+          <input type="checkbox" id="timemessageevent${id}" data-setting="timemessageevent${id}">
+          <span class="slider round"></span>
+        </label>
+        <label for="timemessageevent${id}" data-translate="vt-enable">Enable</label>
+      </div>
       <div style="display:inline-block">
         <div class="textInputContainer" style="width: 235px">
           <input type="text" id="timemessagecommand${id}" maxlength="200" class="textInput" autocomplete="off" placeholder="Message to send to chat at an interval" data-textsetting="timemessagecommand${id}">
@@ -3153,10 +3161,13 @@ const eventTemplates = {
   
   midiCommand: (id) => `
     <div class="event-container">
-      <label class="switch" style="vertical-align: top; margin: 26px 0 0 0">
-        <input type="checkbox" data-setting="midievent${id}">
-        <span class="slider round"></span>
-      </label>
+      <div class="popup-toggle-row">
+        <label class="switch">
+          <input type="checkbox" id="midievent${id}" data-setting="midievent${id}">
+          <span class="slider round"></span>
+        </label>
+        <label for="midievent${id}" data-translate="enable-this-command">Enable this command</label>
+      </div>
       <div style="display:inline-block">
         <div class="textInputContainer" style="width: 235px">
           <input type="text" id="midicommand${id}" class="textInput" autocomplete="off" placeholder="!someevent${id}" data-textsetting="midicommand${id}">

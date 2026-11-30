@@ -357,8 +357,8 @@
         if (user) {
             var name = user.chatname || user.username;
             if (!name) return true;
-            rule = { chatname: name, type: user.type };
-            var key = JSON.stringify([name, user.type || ""]);
+            rule = { chatname: name, type: user.type === "*" ? "" : user.type || "" };
+            var key = JSON.stringify([name, rule.type]);
             blocked.set(key, Date.now() + (Number(user.duration) || 10) * 1000);
         } else if (data.deleteMessage !== undefined) rule = { id: data.deleteMessage, type: data.type };
         if (!rule || typeof rule !== "object") return false;

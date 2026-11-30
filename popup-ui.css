@@ -64,6 +64,7 @@ body .popup-panel-hidden:not(.popup-enabled-filter-match) { display:none !import
 .popup-toggle-row > label:not(.switch) { flex:1; min-width:100px; cursor:pointer; }
 .popup-guide-link { display:block; margin:8px 0; font-size:.9em; color:var(--text-secondary); }
 .popup-guide-link a.popup-launch-link { color:var(--download-link); text-decoration:underline; text-underline-offset:2px; }
+#globalViewerTriggers { display:inline-block; max-width:100%; }
 .popup-settings-panel a { color:var(--color-accent); }
 .popup-reviewed-control:focus, .popup-settings-panel input:focus, .popup-settings-panel select:focus, .popup-settings-panel button:focus,
 .popup-settings-panel summary:focus, .popup-settings-panel a:focus, .overlayButton:focus, .popup-icon-button:focus {

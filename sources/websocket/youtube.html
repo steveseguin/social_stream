@@ -669,6 +669,7 @@ try {
 	const lastMessageTimeIds = new Set();
     var liveChatId = null;
 	var liveChatConnectionGeneration = 0;
+	var waitingForChatAfter503 = false;
     var nextPageToken = null;
     var userDetails = {};
 	var currentStream = null;
@@ -868,6 +869,51 @@ try {
 	if (typeof window.ssWssNotify !== 'function') {
 		window.ssWssNotify = notifyYouTubeWssStatus;
 	}
+
+	// Own API status reporting before SSApp installs its fallback fetch observer.
+	(function watchYouTubeApi() {
+		if (window.__ss_fetch_patched__ || !window.fetch) return;
+		window.__ss_fetch_patched__ = true;
+		const originalFetch = window.fetch.bind(window);
+		let lastErrorAt = 0, hadError = false;
+		function report(message, meta) {
+			hadError = true;
+			if (Date.now() - lastErrorAt < 3000) return;
+			lastErrorAt = Date.now();
+			notifyYouTubeWssStatus('error', message, meta);
+		}
+		window.fetch = async function(input, options) {
+			let url;
+			try { url = new URL(input && input.url || input, location.href); } catch (_) {}
+			const generation = liveChatConnectionGeneration;
+			let response;
+			try { response = await originalFetch(input, options); }
+			catch (error) {
+				if (generation === liveChatConnectionGeneration) report(error.message || 'Network error',
+					error.name === 'AbortError' ? { recoverable: true, code: 'youtube_fetch_abort' } : null);
+				throw error;
+			}
+			if (generation !== liveChatConnectionGeneration || !url ||
+				!['www.googleapis.com', 'youtube.googleapis.com'].includes(url.hostname) || !url.pathname.startsWith('/youtube/')) return response;
+			const method = String(options && options.method || input && input.method || 'GET').toUpperCase();
+			const chatRead = method === 'GET' && /^\/youtube\/v3\/liveChat\/messages(?:\/stream)?$/.test(url.pathname);
+			const statsRead = method === 'GET' && /^\/youtube\/v3\/(channels|videos)$/.test(url.pathname) &&
+				(url.searchParams.get('part') || '').split(',').includes('statistics');
+			const ban = method === 'POST' && url.pathname === '/youtube/v3/liveChat/bans';
+			// The chat reader handles its own retries. Stats and ban failures belong to their own operations.
+			if (response.status === 503 && (ban || (liveChatId && (chatRead || statsRead)))) return response;
+			if (!response.ok) {
+				const body = await response.clone().json().catch(() => null);
+				const error = body && body.error;
+				const reason = error && error.errors && error.errors[0] && error.errors[0].reason;
+				if (generation === liveChatConnectionGeneration) report((error && error.message || 'YouTube API ' + response.status) + (reason ? ' (' + reason + ')' : ''));
+			} else if (hadError && !waitingForChatAfter503) {
+				hadError = false;
+				notifyYouTubeWssStatus('connected', 'YouTube API recovered');
+			}
+			return response;
+		};
+	})();
 
 	function reportOutboundChatFailure(message) {
 		const statusMessage = message || 'YouTube host chat was not sent.';
@@ -3979,6 +4025,7 @@ function enableBackgroundKeepAlive() {
 
 	async function handleLiveChatStreamError(error, connection = getLiveChatConnection()) {
 		if (!isCurrentLiveChatConnection(connection)) return;
+		reportYouTubeChatRetry(error);
 		if (error?.ytStatus === 404 && error.ytReason === 'liveChatNotFound') {
 			await recoverMissingLiveChat(connection);
 			if (!isCurrentLiveChatConnection(connection) || fetchTimeout || checkingMissingChat) return;
@@ -4029,6 +4076,7 @@ function enableBackgroundKeepAlive() {
 
 	async function handleLiveChatPollingError(error, connection = getLiveChatConnection()) {
 		if (!isCurrentLiveChatConnection(connection)) return;
+		reportYouTubeChatRetry(error);
 		if (error?.ytStatus === 404 && error.ytReason === 'liveChatNotFound') {
 			await recoverMissingLiveChat(connection);
 			if (!isCurrentLiveChatConnection(connection) || fetchTimeout || checkingMissingChat) return;
@@ -4501,9 +4549,20 @@ function enableBackgroundKeepAlive() {
 		}
 	}
 
+	function reportYouTubeChatRetry(error) {
+		if (error && error.ytStatus === 503 && !waitingForChatAfter503) {
+			waitingForChatAfter503 = true;
+			notifyYouTubeWssStatus('warn', 'YouTube chat is temporarily unavailable (503). Retrying automatically.');
+		}
+	}
+
 	async function processLiveChatResponseData(data, options = {}) {
 		const connection = options.connection || getLiveChatConnection();
 		if (!isCurrentLiveChatConnection(connection)) return;
+		if (waitingForChatAfter503) {
+			waitingForChatAfter503 = false;
+			notifyYouTubeWssStatus('connected', 'YouTube chat reconnected');
+		}
 		missingLiveChatCount = 0;
 		data = data && typeof data === 'object' ? data : {};
 		const shouldScheduleNextPoll = options.scheduleNextPoll === true;
@@ -6769,6 +6828,7 @@ function enableBackgroundKeepAlive() {
 		
 		liveChatId = null;
 		document.getElementById('textarea').setAttribute('data-connected', 'false');
+		waitingForChatAfter503 = false;
 		nextPageToken = null;
 		liveChatPollingFallbackActive = false;
 		liveChatStreamRetries = 0;
@@ -8757,7 +8817,7 @@ function enableBackgroundKeepAlive() {
 				banLiveChatAuthor(payload).then((ok) => {
 					if (ok) {
 						addEvent(`Synced dock block to YouTube: ${payload.chatname || payload.userid || 'viewer'}`);
-					}
+					} else addEvent('YouTube did not confirm the dock block. Check the channel moderation log.');
 				}).catch((error) => {
 					console.error('Failed to sync YouTube block:', error);
 					addEvent('Failed to sync dock block to YouTube');
