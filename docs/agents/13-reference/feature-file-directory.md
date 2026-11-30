@@ -96,6 +96,7 @@ Hype displays viewer/chatter counts. Tip Jar measures incoming goal events. Meta
 Poll collects votes and Waitlist queues viewers. Giveaways have private controls and audience displays. The root games page is Spam Power. Separate games live under `games/`.
 
 - **Pages** `poll.html`, `waitlist.html`, `giveaway.html`, `giveaway-control.html`, `giveaway-obs-entries.html`, `wordcloud.html`, `map.html`, `games.html`, `battle.html`.
+- **Chat arcade** [Don't Wake the Dragon](../../../games/dontwakethedragon.html), [Spot the Change](../../../games/spotthechange.html), [Chat Mini Golf](../../../games/chatminigolf.html), [Claw Machine](../../../games/clawmachine.html). The full list is in [games/catalog.js](../../../games/catalog.js).
 - **Guides** [Polls giveaways waitlists](../../polls-giveaways-waitlists-guide.html), [Poll customization](../../poll-customization-guide.html), [Waitlist customization](../../waitlist-customization-guide.html), [Giveaway](../../giveaway-guide.html), [Giveaway points and recovery](../../giveaway-points-guide.html), [Giveaway customization](../../giveaway-customization-guide.html), [Community customization](../../community-customization-guide.html), [Games gallery](../../games-gallery.html), [Chat games](../../chat-games.html), [Build a game](../../making-games.html), [Game overlay troubleshooting](../../game-overlay-troubleshooting.html).
 - **Popup section keys** `poll`, `waitlist`, `giveaway`, `wordcloud`, `map`, `games`.
 

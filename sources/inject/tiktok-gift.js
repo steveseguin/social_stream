@@ -38,24 +38,25 @@
 			return;
 		}
 	}
-	function readChatMessage(element) {
+	function readRowMessage(element, type) {
 		var key = element && Object.keys(element).filter(function(k) { return k.indexOf('__reactFiber') === 0; })[0];
 		var fiber = key && element[key];
 		for (var depth = 0; fiber && depth < 8; depth++, fiber = fiber.return) {
 			var message = fiber.memoizedProps && fiber.memoizedProps.message;
-			if (!message || message.messageType !== 'ChatMessage' || !message.msgId) continue;
+			if (!message || message.messageType !== type || !message.msgId) continue;
 			return message;
 		}
 		return null;
 	}
 	function readChatId(element) {
-		var message = readChatMessage(element);
+		var enter = element && element.dataset && element.dataset.e2e === 'enter-message';
+		var message = readRowMessage(element, enter ? 'MemberMessage' : 'ChatMessage');
 		if (!message) return "";
-		if (message.payload) rememberChat(message.payload, { msg_id: message.msgId });
+		if (!enter && message.payload) rememberChat(message.payload, { msg_id: message.msgId });
 		return String(message.msgId);
 	}
 	function readTeamLevel(element) {
-		var message = readChatMessage(element);
+		var message = readRowMessage(element, 'ChatMessage');
 		var user = message && message.payload && message.payload.user;
 		var badges = user && user.badge_list;
 		if (!Array.isArray(badges)) return null;
