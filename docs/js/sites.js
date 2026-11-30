@@ -695,8 +695,8 @@ document.addEventListener('DOMContentLoaded', function() {
             type: 'standard',
             instructions: `
                 <ul>
-                    <li>No pop out available</li>
-                    <li>Just open the view page</li>
+                    <li>In the desktop app, add Whatnot, paste the live show link and click Activate source. WebSocket mode reads chat directly, so you can close the show tab.</li>
+                    <li>With the Chrome extension, keep the live show page open during capture.</li>
                 </ul>
             `
         },

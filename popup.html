@@ -927,6 +927,25 @@ p a {
     display: block;
 }
 
+#extensionChangeLog {
+    margin-top: 0.4em;
+    font-weight: normal;
+}
+#extensionChangeLog summary {
+    cursor: pointer;
+}
+#extensionChangeLog ul {
+    text-align: start;
+    padding-inline-start: 1.5em;
+    overflow-wrap: anywhere;
+}
+#extensionChangeLog li + li {
+    margin-top: 0.35em;
+}
+#extensionChangeLog a {
+    text-decoration: underline;
+}
+
 #serverFallbackTestNotice {
     padding: 1em;
     background: var(--important-changes-background);

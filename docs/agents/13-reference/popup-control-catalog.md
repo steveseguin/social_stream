@@ -1125,6 +1125,7 @@ Find a button by its label, action key or menu section. An action performs an op
 | Action binding | Operation | Button text or title | Menu section |
 | --- | --- | --- | --- |
 | id | `disableButton` | Switch the extension on or off. If the background tab stops answering, choose Restart background tab. | menu |
+| id | `extensionChangeLog` | Change log | Manual extension update notice |
 | id | `manageViewerTriggers` | Manage viewer triggers | flowactions |
 | id | `globalViewerTriggers` | Manage viewer triggers | global / Commands |
 | action | `bigwipe` | Reset all settings | global |

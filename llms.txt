@@ -7,6 +7,7 @@ From SSApp, read `../social_stream/llms.txt`. Paths below start in [social_strea
 ## Start with the question
 
 - **How do I set this up?** [Getting started](docs/getting-started.html), [searchable guide directory](docs/guides.html). Find the on-screen label in `popup.html` to get its setting key.
+- **What's in the extension update?** Open **Change log** in the manual extension's update notice for the latest 10 commits. The popup shows its last saved copy if GitHub is unavailable.
 - **Look up a name or setting directly.** [Platform names, source files and settings](docs/agents/13-reference/source-catalog.md) / [overlay templates, presets, games and themes](docs/agents/13-reference/visual-catalog.md) / [popup labels, keys, targets and buttons](docs/agents/13-reference/popup-control-catalog.md).
 - **Does my platform support it?** [Platform setup picker](docs/platform-setup-picker.html), [supported sites](docs/supported-sites.html), [events by platform and mode](docs/events-alerts-compatibility.html). Capture, posting replies, moderating, reporting viewers and receiving subscriptions each have their own requirements.
 - **What is the exact option, command or event?** [Settings and URL switches](docs/settings.html), [commands](docs/commands.html), [event payloads](docs/event-reference.html). Read `parameters.md`, `api.md`, `shared/config/settingsDefinitions.js` or `shared/config/urlParameters.js`, then the handler for the key.
