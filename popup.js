@@ -4592,8 +4592,11 @@ function updateViewerTriggerLinks() {
 	params.delete('server');
 	if (!params.has('server3')) params.delete('server2');
 	const url = buildGeneratedUrl('commands.html', params);
-	document.getElementById('manageViewerTriggers').href = url;
+	const manager = document.getElementById('manageViewerTriggers');
+	const firstLink = !manager.hasAttribute('href');
+	manager.href = url;
 	document.getElementById('forwardViewerTriggers').href = url;
+	if (firstLink) document.dispatchEvent(new Event('popup-viewer-triggers-ready'));
 }
 
 function updatePhraseGuessLink() {
@@ -14696,6 +14699,7 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 	document.addEventListener('popup-beginner-mode-changed', refreshPopupSearchIndex);
 	document.addEventListener('popup-panel-visibility-changed', refreshPopupSearchIndex);
 	document.addEventListener('popup-alert-effects-changed', refreshPopupSearchIndex);
+	document.addEventListener('popup-viewer-triggers-ready', refreshPopupSearchIndex);
 
 	if (popupSearchInput) {
 		popupSearchInput.addEventListener('input', function() {

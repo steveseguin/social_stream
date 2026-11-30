@@ -133,18 +133,35 @@
 			keys[i].y = y0 + row * (kh + gap) + kh / 2;
 		}
 	}
+	// Keep long clues readable in small windows while leaving room for the puzzle.
+	function layoutClue() {
+		var text = cur.clue.toUpperCase(), room = L.word.w - 60, font = L.clueFont, ctx = st.ctx;
+		var lines = [text], parts, joiner, i, left, right, widest;
+		ctx.font = K.font(font, 800);
+		var width = ctx.measureText(text).width;
+		if (width > room * 1.5) {
+			parts = text.split(' '); joiner = ' ';
+			if (parts.length === 1 && /^[A-Z0-9]+$/.test(text)) { parts = text.split(''); joiner = ''; }
+			for (i = 1; i < parts.length; i++) {
+				left = parts.slice(0, i).join(joiner); right = parts.slice(i).join(joiner);
+				widest = Math.max(ctx.measureText(left).width, ctx.measureText(right).width);
+				if (widest < width) { lines = [left, right]; width = widest; }
+			}
+		}
+		cur.clueFont = Math.min(font, Math.floor(font * room / Math.max(1, width)));
+		if (lines.length === 2) cur.clueFont = Math.min(cur.clueFont, Math.floor(L.word.h / 5));
+		cur.clueLines = lines;
+		ctx.font = K.font(cur.clueFont, 800);
+		cur.clueW = Math.ceil(Math.max(ctx.measureText(lines[0]).width, ctx.measureText(lines[1] || '').width)) + 60;
+		cur.clueH = cur.clueFont * lines.length + 16;
+		cur.clueSprite = clueChip();
+	}
 	// The word on one to three rows, broken only between its words, at the largest tile that fits. Punctuation and digits,
 	// which are never hidden, take half the room of a letter.
 	function layoutWord() {
 		var R = L.word, cells = cur.cells, tokens = [], best = null, head = 0, n, a, b, i, r, size, x, y, from, to, t;
 		if (cur.clue) {
-			var text = cur.clue.toUpperCase();
-			st.ctx.font = K.font(L.clueFont, 800);
-			var width = st.ctx.measureText(text).width;
-			cur.clueFont = Math.min(L.clueFont, Math.floor(L.clueFont * (R.w - 60) / Math.max(1, width)));
-			st.ctx.font = K.font(cur.clueFont, 800);
-			cur.clueW = Math.ceil(st.ctx.measureText(text).width) + 60;
-			cur.clueH = cur.clueFont + 16;
+			layoutClue();
 			head = cur.clueH + 18;
 		}
 		for (n = 0; n < cells.length; n++) (tokens[cells[n].word] || (tokens[cells[n].word] = [])).push(cells[n]);
@@ -258,15 +275,17 @@
 		});
 	}
 	// The rider's head and body as one picture at shown size, repainted when their photo arrives or the window changes.
-	function torso() {
-		var p = rig.p, k = rs * L.sk * RS, key = p.key + '|' + p.color + '|' + Math.round(k * 1000), c = rig.torso;
-		if (c && rig.torsoKey === key && rig.torsoPhoto === p.photo) return c;
-		rig.torsoKey = key; rig.torsoPhoto = p.photo;
-		return (rig.torso = K.layer(134 * k, 210 * k, function (g) {
-			g.scale(k, k); g.translate(67, -54);
-			g.drawImage(body(p.color), -50, 158, 100, 100);
-			K.bigFace(g, p, 0, 118, 58);
-		}));
+	function drawTorso(ctx) {
+		var p = rig.p, k = rs * L.sk * RS, key = p.key + '|' + p.color + '|' + Math.round(k * 1000);
+		if (!rig.torso || rig.torsoKey !== key || rig.torsoPhoto !== p.photo) {
+			rig.torsoKey = key; rig.torsoPhoto = p.photo;
+			rig.torso = K.layer(134 * k, 210 * k, function (g) {
+				g.scale(k, k); g.translate(67, -54);
+				g.drawImage(body(p.color), -50, 158, 100, 100);
+				K.bigFace(g, p, 0, 118, 58);
+			});
+		}
+		ctx.drawImage(rig.torso, -67, 54, rig.torso.width / k, rig.torso.height / k);
 	}
 	function leadGlow() {
 		var r = L.kw * 1.25;
@@ -360,13 +379,14 @@
 	}
 	var MASCOT = { key: '', name: '', color: '#3b4a7a', sprite: mascotFace(128), big: mascotFace(320), photo: null, photoUrl: '', member: false, mascot: true };
 	function clueChip() {
-		var text = cur.clue.toUpperCase(), w = cur.clueW, h = cur.clueH;
-		return K.sprite('lb:clue:' + text + ':' + cur.clueFont + '@' + Math.round(rs * 1000), (w + PAD * 2) * rs, (h + PAD * 2) * rs, function (g) {
+		var lines = cur.clueLines, w = cur.clueW, h = cur.clueH, font = cur.clueFont;
+		return K.sprite('lb:clue:' + lines.join('\n') + ':' + font + '@' + Math.round(rs * 1000), (w + PAD * 2) * rs, (h + PAD * 2) * rs, function (g) {
 			g.scale(rs, rs); g.translate(PAD, PAD);
 			g.save(); g.shadowColor = 'rgba(4,8,20,.4)'; g.shadowBlur = 8 * rs; g.shadowOffsetY = 3 * rs;
 			K.rr(g, 0, 0, w, h, h / 2); g.fillStyle = 'rgba(12,16,28,.92)'; g.fill(); g.restore();
 			K.rr(g, 1, 1, w - 2, h - 2, h / 2 - 1); g.lineWidth = 2; g.strokeStyle = 'rgba(255,255,255,.16)'; g.stroke();
-			g.font = K.font(cur.clueFont, 800); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#dfe6f5'; g.fillText(text, w / 2, h / 2 + cur.clueFont * 0.04);
+			g.font = K.font(font, 800); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#dfe6f5';
+			for (var i = 0; i < lines.length; i++) g.fillText(lines[i], w / 2, 8 + font * (i + 0.54));
 		});
 	}
 
@@ -646,10 +666,24 @@
 		ctx.drawImage(c, Math.round(M.a * sx(x) + M.e - c.width / 2), Math.round(M.d * sy(y) + M.f - c.height / 2));
 		ctx.setTransform(M.a * L.sk, 0, 0, M.d * L.sk, M.a * L.sx + M.e, M.d * L.sy + M.f);
 	}
-	function limb(ctx, x0, y0, x1, y1, w, color) {
-		ctx.lineCap = 'round';
-		ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.lineWidth = w + 6; ctx.strokeStyle = 'rgba(10,14,24,.85)'; ctx.stroke();
-		ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.lineWidth = w; ctx.strokeStyle = color; ctx.stroke();
+	function limb(ctx, x0, y0, jointX, jointY, x1, y1, w, color) {
+		ctx.lineCap = ctx.lineJoin = 'round';
+		ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(jointX, jointY); ctx.lineTo(x1, y1);
+		ctx.lineWidth = w + 6; ctx.strokeStyle = 'rgba(10,14,24,.85)'; ctx.stroke();
+		ctx.lineWidth = w; ctx.strokeStyle = color; ctx.stroke();
+	}
+	function drawArm(ctx, side, handX, handY, color) {
+		var elbowX = side * 63 + (handX - side * 60) * 0.4, elbowY = 144 + (handY - 35) * 0.3;
+		limb(ctx, side * 24, 184, elbowX, elbowY, handX, handY, 13, color);
+		dot(ctx, handX, handY, 11, '#ffffff');
+	}
+	function drawLeg(ctx, side, angle) {
+		var hipX = side * 17, hipY = 238, shin = angle * 0.65 + side * 0.12;
+		var kneeX = hipX + Math.sin(angle) * 33, kneeY = hipY + Math.cos(angle) * 33;
+		var footX = kneeX + Math.sin(shin) * 32, footY = kneeY + Math.cos(shin) * 32;
+		limb(ctx, hipX, hipY, kneeX, kneeY, footX, footY, 15, '#2b3350');
+		ctx.beginPath(); ctx.ellipse(footX + side * 2, footY, 13, 9, -shin * 0.6, 0, 6.2832);
+		ctx.fillStyle = '#f1f3f5'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(10,14,24,.85)'; ctx.stroke();
 	}
 	function dot(ctx, x, y, r, color) {
 		ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.fillStyle = color; ctx.fill();
@@ -664,7 +698,7 @@
 	function drawRig(ctx) {
 		var p = rig.p, hx = rig.hx, hy = rig.hy, alive = aliveCount(), fall = rig.mode === 'fall', cheer = ended === 'won';
 		var danger = fall || cheer ? 0 : 1 - K.clamp((alive - 1) / Math.max(1, LIVES - 1), 0, 1), amp, freq, la, lb, n, b, pass, s, kx, ky, e;
-		var jx = danger > 0.95 && !K.calm ? Math.sin(clock * 43) * 1.6 : 0, still = M && !fall && rig.th * rig.th * 13 + rig.om * rig.om < 0.012;
+		var jx = danger > 0.95 && !K.calm ? Math.sin(clock * 43) * 1.6 : 0;
 		ctx.globalAlpha = rig.alpha;
 		// Strings, all in one stroke: from each balloon's knot to the ring the rider hangs from.
 		if (alive) {
@@ -703,7 +737,8 @@
 		ctx.globalAlpha = rig.alpha;
 		// The rider: legs kick harder the nearer the water gets.
 		amp = fall ? 0.75 : cheer ? 0.5 : 0.1 + 0.55 * danger * danger; freq = fall ? 16 : cheer ? 9 : 2.6 + 9 * danger;
-		la = -rig.th * 0.5 + Math.sin(clock * freq) * amp; lb = -rig.th * 0.5 - Math.sin(clock * freq + 0.4) * amp;
+		la = -rig.th * 0.5 - (0.5 + 0.5 * Math.sin(clock * freq)) * amp;
+		lb = -rig.th * 0.5 + (0.5 + 0.5 * Math.sin(clock * freq + 1.7)) * amp;
 		ctx.save();
 		ctx.translate(hx + jx, hy); ctx.rotate(rig.th); ctx.scale(RS, RS);
 		if (!fall) {
@@ -714,23 +749,18 @@
 			K.rr(ctx, -72, 30, 144, 4, 2); ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.fill();
 			dot(ctx, 0, 0, 7, '#e9ecef');
 		}
-		limb(ctx, -17, 250, -17 + Math.sin(la) * 52, 250 + Math.cos(la) * 52, 15, '#2b3350');
-		limb(ctx, 17, 250, 17 + Math.sin(lb) * 52, 250 + Math.cos(lb) * 52, 15, '#2b3350');
-		ctx.beginPath(); ctx.ellipse(-17 + Math.sin(la) * 56 + 3, 250 + Math.cos(la) * 56, 13, 9, la * -0.6, 0, 6.2832); ctx.fillStyle = '#f1f3f5'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(10,14,24,.85)'; ctx.stroke();
-		ctx.beginPath(); ctx.ellipse(17 + Math.sin(lb) * 56 + 3, 250 + Math.cos(lb) * 56, 13, 9, lb * -0.6, 0, 6.2832); ctx.fillStyle = '#f1f3f5'; ctx.fill(); ctx.stroke();
+		drawLeg(ctx, -1, la);
+		drawLeg(ctx, 1, lb);
 		if (fall) {
-			limb(ctx, -40, 172, -64 + Math.sin(clock * 17) * 18, 74 + Math.cos(clock * 17) * 14, 13, p.color); dot(ctx, -64 + Math.sin(clock * 17) * 18, 74 + Math.cos(clock * 17) * 14, 11, '#ffffff');
-			limb(ctx, 40, 172, 64 - Math.sin(clock * 17 + 1) * 18, 74 + Math.cos(clock * 17 + 1) * 14, 13, p.color); dot(ctx, 64 - Math.sin(clock * 17 + 1) * 18, 74 + Math.cos(clock * 17 + 1) * 14, 11, '#ffffff');
+			drawArm(ctx, -1, -64 + Math.sin(clock * 17) * 18, 74 + Math.cos(clock * 17) * 14, p.color);
+			drawArm(ctx, 1, 64 - Math.sin(clock * 17 + 1) * 18, 74 + Math.cos(clock * 17 + 1) * 14, p.color);
 		} else {
-			limb(ctx, -40, 172, -60, 36, 13, p.color);
-			if (cheer) { limb(ctx, 40, 172, 92 + Math.sin(clock * 11) * 14, 62, 13, p.color); dot(ctx, 92 + Math.sin(clock * 11) * 14, 62, 11, '#ffffff'); }
-			else limb(ctx, 40, 172, 60, 36, 13, p.color);
+			drawArm(ctx, -1, -60, 35, p.color);
+			if (cheer) drawArm(ctx, 1, 92 + Math.sin(clock * 11) * 14, 62, p.color);
+			else drawArm(ctx, 1, 60, 35, p.color);
 		}
-		if (!still) { ctx.drawImage(body(p.color), -50, 158, 100, 100); K.bigFace(ctx, p, 0, 118, 58); }
-		if (!fall) { dot(ctx, -60, 35, 11, '#ffffff'); if (!cheer) dot(ctx, 60, 35, 11, '#ffffff'); }
+		drawTorso(ctx);
 		ctx.restore();
-		// Hanging still, the head and body are one ready-made picture.
-		if (still) stamp(ctx, torso(), hx + jx - Math.sin(rig.th) * 159 * RS, hy + Math.cos(rig.th) * 159 * RS);
 		ctx.globalAlpha = 1;
 	}
 	// After a dunking: the rider comes up for air and waves, to show that no harm was done.
@@ -738,13 +768,14 @@
 		var p = rig.p, e = K.clamp((rig.t - 0.28) / 0.45, 0, 1), x = rig.x, cut = WATER + 12, y, wave;
 		if (rig.mode === 'sink') e = 1;
 		if (e <= 0) return;
-		y = WATER - 34 + Math.sin(clock * 2.2) * 5 + (1 - K.back(e)) * 150 + (rig.mode === 'sink' ? rig.t * 110 : 0);
+		y = WATER - 74 + Math.sin(clock * 2.2) * 5 + (1 - K.back(e)) * 150 + (rig.mode === 'sink' ? rig.t * 110 : 0);
 		wave = Math.sin(clock * 9) * 12;
 		ctx.globalAlpha = rig.alpha;
 		// Everything below the surface is out of sight.
 		ctx.save(); ctx.beginPath(); ctx.rect(x - 200, y - 260, 400, cut - y + 260); ctx.clip();
-		limb(ctx, x + 56, y + 50, x + 96 + wave, y - 54, 15, p.color); dot(ctx, x + 96 + wave, y - 54, 13, '#ffffff');
-		K.bigFace(ctx, p, x, y, 58 * RS);
+		ctx.translate(x, y - 118 * RS); ctx.scale(RS, RS);
+		drawArm(ctx, 1, 82 + wave, 72, p.color);
+		drawTorso(ctx);
 		ctx.restore();
 		ctx.beginPath(); ctx.ellipse(x, cut, 78, 9, 0, 0, 6.2832); ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(255,255,255,.75)'; ctx.stroke();
 		ctx.globalAlpha = 1;
@@ -799,7 +830,7 @@
 		if (cur.clue) {
 			e = phase === 'intro' ? K.clamp(phaseT / 0.3, 0, 1) : 1;
 			ctx.globalAlpha = e * (1 - out);
-			put(ctx, clueChip(), cur.clueX, cur.clueY + out * 26, phase === 'intro' ? 0.8 + 0.2 * K.back(e) : 1);
+			put(ctx, cur.clueSprite, cur.clueX, cur.clueY + out * 26, phase === 'intro' ? 0.8 + 0.2 * K.back(e) : 1);
 		}
 		for (n = 0; n < cells.length; n++) {
 			c = cells[n]; sc = 1; dy = out * 26; a = 1 - out;
