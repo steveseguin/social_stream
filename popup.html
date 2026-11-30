@@ -9316,7 +9316,6 @@ details.wrapper[open] > .collapsible-text {
                     <div class="collapsible-text">
                         <div class="options">
                             <div class="options_group">
-                                <p class="popup-guide-link"><a id="globalViewerTriggers" class="popup-launch-link" target="_blank" rel="noopener" data-translate="vt-manage">Manage viewer triggers</a></p>
                                 <div>
                                     <label class="switch">
                                         <input type="checkbox" id="autohi" data-setting="autohi" />
@@ -9346,32 +9345,27 @@ details.wrapper[open] > .collapsible-text {
                                     <span data-translate="block-channel-point-relays">🚫🔀 Block channel point redemptions from relays</span>
                                 </div>
 								<div>
-									<div
-										class="textInputContainer"
-										style="width: 95%;"
-										title="Note:
-								List of sources that you want to allow the relay to work with. Nothing implies all."
-									>
+									<div class="textInputContainer tag-input-container">
 										<input type="text" id="relaytargets" class="textInput" autocomplete="off" placeholder="Enter source types" data-textsetting="relaytargets" />
-										🎯 <span data-translate="relaytargets">Pick <b>relay destinations</b>. (None implies all)</span>
+										<label for="newrelaytargetsType"><span class="popup-control-icon" aria-hidden="true">🎯</span><span data-translate="relaytargets">Relay destinations (empty means all)</span></label>
 									</div>
 								</div>
 								<div>
 									<div class="textInputContainer" style="width: 95%;" title="SSApp account roles allowed to send relayed messages. Blank allows all roles.">
 										<input type="text" id="relayaccountroles" class="textInput" autocomplete="off" placeholder="eg: relay,bot" data-textsetting="relayaccountroles" />
-										<span>Only relay through these SSApp account roles</span>
+										<label for="relayaccountroles">Only relay through these SSApp account roles</label>
 									</div>
 								</div>
 								<div>
 									<div class="textInputContainer" style="width: 95%;" title="SSApp account roles blocked from sending relayed messages.">
 										<input type="text" id="blockrelayaccountroles" class="textInput" autocomplete="off" placeholder="eg: host" data-textsetting="blockrelayaccountroles" />
-										<span>Do not relay through these SSApp account roles</span>
+										<label for="blockrelayaccountroles">Do not relay through these SSApp account roles</label>
 									</div>
 								</div>
 								<div>
 									<div class="textInputContainer" style="width: 95%;" title="SSApp account roles used for bot and auto replies. Blank keeps the original source tab behavior.">
 										<input type="text" id="botreplyaccountroles" class="textInput" autocomplete="off" placeholder="eg: bot" data-textsetting="botreplyaccountroles" />
-										<span>Send bot replies through these SSApp account roles</span>
+										<label for="botreplyaccountroles">Send bot replies through these SSApp account roles</label>
 									</div>
 								</div>
 								<br />
@@ -9662,6 +9656,7 @@ details.wrapper[open] > .collapsible-text {
 								    </div>
                                     <div id="midiCommands"></div>
                                 </div>
+                                <p class="popup-guide-link"><span data-translate="vt-more-commands">You can also add commands for sounds, GIFs, and chat replies.</span> <a id="globalViewerTriggers" class="popup-launch-link" target="_blank" rel="noopener" data-translate="vt-manage">Manage viewer triggers</a></p>
                             </div>
                         </div>
                     </div>
