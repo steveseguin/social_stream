@@ -688,9 +688,23 @@
         "id": "c",
         "chatname": "Orbit",
         "type": "kick",
-        "chatmessage": "For the victory lap!",
+        "chatmessage": "For the victory lap! That replay deserves another round.",
         "hasDonation": "$25",
         "donoValue": 25,
+        "textonly": true
+      },
+      {
+        "id": "d",
+        "chatname": "Sol",
+        "type": "youtube",
+        "chatmessage": "One more?",
+        "textonly": true
+      },
+      {
+        "id": "e",
+        "chatname": "Juniper",
+        "type": "twitch",
+        "chatmessage": "Count me in!",
         "textonly": true
       }
     ],

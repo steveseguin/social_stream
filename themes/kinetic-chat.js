@@ -129,10 +129,6 @@ function createKineticChat(style, container, list, motion, reversed) {
         row.style.setProperty("--grain", (index * 47 % 101) + "%");
         if (style === "kinetic-timber") {
             row.dataset.timberOrder = index;
-            var cut = Math.min(10 + index * 5 % 14, Math.round(container.clientWidth * .1));
-            row.style.setProperty("--cut", cut + "px");
-            row.style.setProperty("--trim", (8 + index * 7 % 20) + "px");
-            row.style.setProperty("--stagger", Math.round(cut / 2) + "px");
             var amount = row.querySelector(".donation"), text = row.querySelector(".text");
             if (amount && text) row.insertBefore(amount, text);
         } else {

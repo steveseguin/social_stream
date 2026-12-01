@@ -16,7 +16,7 @@ URL PARAMETERS:
   showtime=MS       auto-hide messages after MS ms; 0 = never hide (default 0)
   limit=N           max messages kept on screen (default 50)
   style=liquid-smoke|liquid-sea|liquid-opal   stacked glass cards (default limit 2)
-  style=kinetic-phase|kinetic-alloy|kinetic-paste|kinetic-timber   animated chat (default limit 4)
+  style=kinetic-phase|kinetic-alloy|kinetic-paste|kinetic-timber   animated chat (default limit 24 for Timber Drop, 4 for the others)
   preview           show sample chat for an animated preset when no session is supplied
   chroma=HEX        solid background colour for chroma keying (e.g. chroma=00FF00)
   font=PX           base font size in px (default 14)
@@ -385,7 +385,7 @@ body.ultra .content-img {
         chatContainer.classList.add("align-right");
     }
 
-    const defaultLimit = kineticStyle ? 4 : stackedCards ? 2 : 50;
+    const defaultLimit = timberStyle ? 24 : kineticStyle ? 4 : stackedCards ? 2 : 50;
     const requestedLimit = urlParams.has("limit") ? parseInt(urlParams.get("limit")) : defaultLimit;
     const MAX_MESSAGES = stackedCards && !(requestedLimit > 0) ? defaultLimit : requestedLimit;
     var kinetic = kineticStyle && createKineticChat(glassStyle, chatContainer, messageListWrapper, reducedCardMotion, reversed);

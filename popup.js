@@ -4508,7 +4508,7 @@ function syncChatOverlayTemplateConfig(templatePath) {
   const compactLimit = document.getElementById("popup-30-limit-compact");
   if (compactLimit) {
     const glassStyle = normalizedPath === "themes/compact-glass.html" ? new URL(templatePath, baseURL).searchParams.get("style") || "" : "";
-    compactLimit.placeholder = glassStyle.startsWith("kinetic-") ? "4" : glassStyle.startsWith("liquid-") ? "2" : "";
+    compactLimit.placeholder = glassStyle === "kinetic-timber" ? "24" : glassStyle.startsWith("kinetic-") ? "4" : glassStyle.startsWith("liquid-") ? "2" : "";
   }
   if (compactLight) compactLight.style.display = normalizedPath === "themes/compact-classic.html" ? "none" : "";
   if (compactAvatar) compactAvatar.style.display = normalizedPath === "themes/compact-clean.html" ? "none" : "";
