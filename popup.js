@@ -4506,7 +4506,10 @@ function syncChatOverlayTemplateConfig(templatePath) {
   const compactAvatar = document.getElementById("compact-avatar-option");
   const compactNoAvatar = document.getElementById("compact-noavatar-option");
   const compactLimit = document.getElementById("popup-30-limit-compact");
-  if (compactLimit) compactLimit.placeholder = (templatePath || "").startsWith("themes/compact-glass.html?style=liquid-") ? "2" : "";
+  if (compactLimit) {
+    const glassStyle = normalizedPath === "themes/compact-glass.html" ? new URL(templatePath, baseURL).searchParams.get("style") || "" : "";
+    compactLimit.placeholder = glassStyle.startsWith("kinetic-") ? "4" : glassStyle.startsWith("liquid-") ? "2" : "";
+  }
   if (compactLight) compactLight.style.display = normalizedPath === "themes/compact-classic.html" ? "none" : "";
   if (compactAvatar) compactAvatar.style.display = normalizedPath === "themes/compact-clean.html" ? "none" : "";
   if (compactNoAvatar) compactNoAvatar.style.display = normalizedPath === "themes/compact-clean.html" ? "" : "none";
@@ -4573,7 +4576,8 @@ function applyChatOverlayTemplatePreset(presetValue, options) {
     templateParams.delete("style");
     const selectedStyle = new URL(templatePath, baseURL).searchParams.get("style");
     if (selectedStyle) templateParams.set("style", selectedStyle);
-  } else if (["outline-chat", "broadcast-strip", "pixel-impact", "moon-dial", "soda-pop", "mecha-relay", "liquid-smoke", "liquid-sea", "liquid-opal"].includes(templateParams.get("style"))) {
+  } else if (["outline-chat", "broadcast-strip", "pixel-impact", "moon-dial", "soda-pop", "mecha-relay", "liquid-smoke", "liquid-sea", "liquid-opal",
+    "kinetic-timber", "kinetic-phase", "kinetic-alloy", "kinetic-paste"].includes(templateParams.get("style"))) {
     templateParams.delete("style");
   }
   const autoHide = document.getElementById("theme-auto-hide");

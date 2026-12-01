@@ -660,6 +660,162 @@
     "zoom": 1.5
   },
   {
+    "id": "themes-compact-glass-html-style-kinetic-timber",
+    "path": "themes/compact-glass.html?style=kinetic-timber",
+    "name": "Timber Drop",
+    "category": "chat",
+    "description": "Messages fall onto a wooden tower. Tips land harder. Pulling the bottom block lets the tower fall again.",
+    "tags": "animated chat motion tips donations timber drop",
+    "image": "images/overlay-gallery/themes-compact-glass-html-style-kinetic-timber.webp",
+    "width": 410,
+    "height": 418,
+    "fixtures": [
+      {
+        "id": "a",
+        "chatname": "Nova",
+        "type": "twitch",
+        "chatmessage": "Did you see that landing?",
+        "textonly": true
+      },
+      {
+        "id": "b",
+        "chatname": "Mika",
+        "type": "youtube",
+        "chatmessage": "Replay that last jump!",
+        "textonly": true
+      },
+      {
+        "id": "c",
+        "chatname": "Orbit",
+        "type": "kick",
+        "chatmessage": "For the victory lap!",
+        "hasDonation": "$25",
+        "donoValue": 25,
+        "textonly": true
+      }
+    ],
+    "gap": 450,
+    "delay": 3400,
+    "expect": "victory lap"
+  },
+  {
+    "id": "themes-compact-glass-html-style-kinetic-phase",
+    "path": "themes/compact-glass.html?style=kinetic-phase",
+    "name": "Phase Shift",
+    "category": "chat",
+    "description": "A moving front of pixel static reconstructs each message. Tips arrive with a gold impact.",
+    "tags": "animated chat motion tips donations phase shift",
+    "image": "images/overlay-gallery/themes-compact-glass-html-style-kinetic-phase.webp",
+    "width": 410,
+    "height": 418,
+    "fixtures": [
+      {
+        "id": "a",
+        "chatname": "Nova",
+        "type": "twitch",
+        "chatmessage": "Did you see that landing?",
+        "textonly": true
+      },
+      {
+        "id": "b",
+        "chatname": "Mika",
+        "type": "youtube",
+        "chatmessage": "Replay that last jump!",
+        "textonly": true
+      },
+      {
+        "id": "c",
+        "chatname": "Orbit",
+        "type": "kick",
+        "chatmessage": "For the victory lap!",
+        "hasDonation": "$25",
+        "donoValue": 25,
+        "textonly": true
+      }
+    ],
+    "gap": 450,
+    "delay": 3400,
+    "expect": "victory lap"
+  },
+  {
+    "id": "themes-compact-glass-html-style-kinetic-alloy",
+    "path": "themes/compact-glass.html?style=kinetic-alloy",
+    "name": "Soft Alloy",
+    "category": "chat",
+    "description": "Rounded metal lettering catches the light as the latest name turns. Tips land as oversized cards.",
+    "tags": "animated chat motion tips donations soft alloy",
+    "image": "images/overlay-gallery/themes-compact-glass-html-style-kinetic-alloy.webp",
+    "width": 410,
+    "height": 418,
+    "fixtures": [
+      {
+        "id": "a",
+        "chatname": "Nova",
+        "type": "twitch",
+        "chatmessage": "Did you see that landing?",
+        "textonly": true
+      },
+      {
+        "id": "b",
+        "chatname": "Mika",
+        "type": "youtube",
+        "chatmessage": "Replay that last jump!",
+        "textonly": true
+      },
+      {
+        "id": "c",
+        "chatname": "Orbit",
+        "type": "kick",
+        "chatmessage": "For the victory lap!",
+        "hasDonation": "$25",
+        "donoValue": 25,
+        "textonly": true
+      }
+    ],
+    "gap": 450,
+    "delay": 3400,
+    "expect": "victory lap"
+  },
+  {
+    "id": "themes-compact-glass-html-style-kinetic-paste",
+    "path": "themes/compact-glass.html?style=kinetic-paste",
+    "name": "Paste-Up",
+    "category": "chat",
+    "description": "Torn paper messages land at an angle. Names use individually cut letters and tips get a bold ink stamp.",
+    "tags": "animated chat motion tips donations paste-up",
+    "image": "images/overlay-gallery/themes-compact-glass-html-style-kinetic-paste.webp",
+    "width": 410,
+    "height": 418,
+    "fixtures": [
+      {
+        "id": "a",
+        "chatname": "Nova",
+        "type": "twitch",
+        "chatmessage": "Did you see that landing?",
+        "textonly": true
+      },
+      {
+        "id": "b",
+        "chatname": "Mika",
+        "type": "youtube",
+        "chatmessage": "Replay that last jump!",
+        "textonly": true
+      },
+      {
+        "id": "c",
+        "chatname": "Orbit",
+        "type": "kick",
+        "chatmessage": "For the victory lap!",
+        "hasDonation": "$25",
+        "donoValue": 25,
+        "textonly": true
+      }
+    ],
+    "gap": 450,
+    "delay": 3400,
+    "expect": "victory lap"
+  },
+  {
     "id": "themes-compact-glass-html-style-liquid-smoke",
     "path": "themes/compact-glass.html?style=liquid-smoke",
     "name": "Liquid Glass - Smoke",

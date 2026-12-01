@@ -1,0 +1,211 @@
+/* Each effect decorates the existing chat row, including its emotes and original tip amount. */
+.kinetic-chat { font-size: 18px; }
+.kinetic-preview { background: radial-gradient(ellipse at 35% 60%, #38424c, transparent 65%), #19212e; }
+.kinetic-preview #chat-container { left: 50%; top: 50%; height: min(500px,100%); transform: translate(-50%,-50%); }
+.kinetic-chat #chat-container { max-width: 410px; }
+.kinetic-chat .message {
+    line-height: 1.28;
+    padding: .48em .77em .55em;
+    margin-bottom: 7px;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    will-change: auto;
+}
+.kinetic-chat .name-pill { background: transparent; padding: 0; vertical-align: middle; }
+.kinetic-chat .text { margin-top: .22em; }
+.kinetic-chat .paid {
+    padding-top: .67em;
+    padding-bottom: .72em;
+    font-size: 1.18em;
+}
+.kinetic-chat .paid .text { font-weight: 650; }
+.kinetic-chat .donation {
+    font-weight: 900;
+    font-size: 1.42em;
+    margin: .14em 0 0;
+    letter-spacing: -.04em;
+    line-height: 1.1;
+}
+.kinetic-chat .source-icon { width: .87em; height: .87em; }
+.kinetic-chat .message.paid.visible { animation: kinetic-impact .55s cubic-bezier(.2,.8,.2,1); }
+@keyframes kinetic-impact {
+    0% { transform: translateY(1.7em) scale(.96,1.08); }
+    40% { transform: translateY(0) scale(1.025,.95); }
+    70% { transform: scale(.995,1.015); }
+}
+
+/* Phase Shift: the leading scanline reconstructs the surface in square fragments. */
+.kinetic-phase .message {
+    --ink: #effffb;
+    border: 0;
+    border-radius: 0 13px 2px 0;
+    border-left: 3px solid var(--foil);
+    width: fit-content; min-width: min(10em,100%); max-width: 100%;
+    padding: .55em 1.8em .68em 2.62em;
+    color: var(--ink);
+    background: radial-gradient(ellipse at var(--grain) 0, #27415b9c, transparent 72%), #0a1420ef;
+    box-shadow: inset 0 -1px #9ff5e330, inset 0 1px #b2ffec56;
+}
+.kinetic-phase .message:before {
+    content: "";
+    position: absolute;
+    top: 0; bottom: 0; left: 2px;
+    width: 5px;
+    background: repeating-linear-gradient(0deg, transparent 0 4px, var(--foil) 4px 6px);
+    opacity: .65;
+}
+.kinetic-phase .message:after {
+    content: "";
+    position: absolute;
+    right: 8px;
+    top: 7px;
+    width: 22px; height: 5px;
+    background: repeating-linear-gradient(90deg, var(--foil) 0 2px, transparent 2px 5px);
+}
+.kinetic-phase .name { color: var(--foil); font: bold .85em Consolas, monospace; }
+.kinetic-phase .name-pill { margin-right: .42em; }
+.kinetic-phase .message.visible { animation: phase-form .48s linear; }
+.kinetic-phase .message.visible[data-scan="1"] { animation-name: phase-return; }
+.kinetic-phase .message.visible[data-scan="2"] { animation-name: phase-lift; }
+.kinetic-phase .paid.visible .text { animation: kinetic-impact .48s ease-out; }
+.kinetic-phase .phase-mark {
+    position: absolute; top: .63em; left: .58em; background: #254451; padding: 1px;
+    width: 1.46em; height: 1.46em; image-rendering: pixelated; border: 1px solid var(--foil);
+}
+@keyframes phase-return { from { clip-path: inset(0 0 0 100%); } to { clip-path: inset(0); } }
+@keyframes phase-lift { from { clip-path: inset(100% 0 0 0); } to { clip-path: inset(0); } }
+.kinetic-phase .message.paid { --foil: #ffdb7d !important; background-color: #322419f5; }
+.kinetic-phase .donation { color: #ffdb7d; }
+.kinetic-phase .phase-scan { pointer-events: none; position: absolute; left: 0; top: 0; width: 100%; height: 100%; image-rendering: pixelated; }
+@keyframes phase-form {
+    0% { clip-path: polygon(0 0,4% 0,0 25%,7% 26%,1% 60%,5% 100%,0 100%); }
+    48% { clip-path: polygon(0 0,72% 0,65% 26%,79% 28%,66% 62%,72% 100%,0 100%); }
+    100% { clip-path: polygon(0 0,100% 0,100% 25%,100% 28%,100% 62%,100% 100%,0 100%); }
+}
+
+/* Soft Alloy: seven letter-shaped cross sections give the name a visible sidewall. */
+.kinetic-alloy .message {
+    width: fit-content; max-width: 100%; padding: .3em .24em .12em;
+    border: 0; overflow: visible;
+    color: #fbf8ff;
+    background: none; box-shadow: none;
+}
+.kinetic-alloy .text {
+    padding: .32em .78em .46em; border-radius: 4px 1.1em 1.1em 1.1em;
+    background: radial-gradient(ellipse at var(--grain) -65%,#81748d,transparent 75%),#2a2636f5;
+    box-shadow: inset 0 1px 1px #ffffff5e, inset 0 -1px 1px #c6b6d73d, 0 2px 4px #1b10283d;
+}
+.kinetic-alloy .name-pill { max-width: 78%; padding: .02em .2em .07em; }
+.kinetic-alloy .name {
+    display: inline-block; min-width: 0; max-width: 100%; overflow: visible; perspective: 380px;
+    font: 900 1.62em/1.2 "Arial Rounded MT Bold", "Segoe UI", sans-serif;
+    letter-spacing: -.045em;
+}
+.alloy-rotor {
+    display: inline-grid; max-width: 100%; vertical-align: top;
+    transform-style: preserve-3d; transform: rotateX(-13deg) rotateY(-9deg);
+    animation: alloy-unfold .72s cubic-bezier(.2,.78,.25,1);
+}
+@keyframes alloy-unfold { from { transform: rotateX(85deg) rotateY(19deg); } 75% { transform: rotateX(-19deg) rotateY(-11deg); } }
+.alloy-rotor > span {
+    grid-area: 1 / 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    transform: translateZ(var(--depth)); -webkit-text-stroke: .035em;
+}
+.alloy-rim:before, .alloy-back:before { content: attr(data-name); }
+.alloy-rim { color: #64566f; }
+.alloy-rim:nth-child(2n) { color: #8b798e; }
+.alloy-rotor .alloy-back { color: var(--foil); transform: translateZ(var(--depth)) rotateX(180deg); backface-visibility: hidden; }
+.alloy-front {
+    color: var(--foil); backface-visibility: hidden; -webkit-text-stroke: .018em var(--foil);
+    background: linear-gradient(175deg,#fff 8%,var(--foil) 42%,#8f859a 63%,var(--foil) 83%,#fff);
+    -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+}
+.kinetic-alloy #message-list-wrapper > .message:last-child .alloy-rotor,
+.kinetic-alloy .reverse-mode #spacer + .message .alloy-rotor { animation: alloy-unfold .72s cubic-bezier(.2,.78,.25,1), alloy-turn var(--turn-time) .72s ease-in-out infinite; }
+.kinetic-alloy .reverse-mode .message:last-child:not(:nth-child(2)) .alloy-rotor { animation: none; }
+@keyframes alloy-turn {
+    0%, 81% { transform: rotateX(-13deg) rotateY(-9deg); }
+    85% { transform: rotateX(-23deg) rotateY(-10deg); }
+    95%, 100% { transform: rotateX(347deg) rotateY(-9deg); }
+}
+.kinetic-alloy .paid .text { background: linear-gradient(120deg,#483049,#302638); }
+.kinetic-alloy .donation { color: #ffe4ab; margin-left: .4em; text-shadow: 0 2px #795f50, 0 3px 3px #17121f; }
+
+/* Paste-Up: torn stock, coarse ink and individually typeset pieces of paper. */
+.kinetic-paste .message {
+    overflow: visible; padding: .61em 1.2em .7em .8em;
+    width: fit-content; max-width: calc(100% - 12px); margin-left: var(--stagger);
+    background: none; border: 0; box-shadow: none; color: #191720;
+    isolation: isolate;
+}
+.kinetic-paste .message:before {
+    content: ""; position: absolute; top: 0; left: 0; right: 0; bottom: 0; z-index: -1; background-color: #f2e8cd;
+    background-image: radial-gradient(#71664124 .55px, transparent .8px);
+    background-size: 4px 4px;
+    clip-path: polygon(1% 2%,24% 0,48% 2%,87% 0,99% 2%,100% 49%,99% 96%,89% 99%,76% 96%,60% 100%,42% 96%,28% 99%,12% 95%,0 98%,1% 56%);
+}
+.kinetic-paste .message:after {
+    content: ""; position: absolute; right: 9%; top: -3px; width: 2.1em; height: .58em;
+    background: repeating-linear-gradient(135deg,#242431 0 2px,transparent 2px 5px),var(--foil);
+    transform: rotate(var(--lean)); opacity: .88;
+}
+.kinetic-paste .name-pill { vertical-align: middle; padding: .04em .15em .1em; }
+.kinetic-paste .name { color: #20202a; font: 900 1em/1.28 Georgia, serif; }
+.kinetic-paste .scrap { display: inline-block; padding: 0 .045em; white-space: pre; animation: scrap-stick .43s cubic-bezier(.2,.75,.3,1) backwards; }
+.kinetic-paste .scrap:nth-child(3n+1) { animation-delay: 80ms; }
+.kinetic-paste .scrap:nth-child(3n+2) { animation-delay: 40ms; }
+@keyframes scrap-stick { from { opacity: 0; transform: translate(.19em,-.56em) rotate(14deg); } }
+.scrap-0 { font-family: Georgia,serif; color: #fff1df; background: #2b2635; transform: rotate(-5deg); }
+.scrap-1 { font-family: Arial,sans-serif; background: #e8999e; transform: rotate(4deg) translateY(.04em); }
+.scrap-2 { font: bold italic 1.05em Georgia,serif; background: #cfddc0; transform: rotate(-3deg); }
+.scrap-3 { color: #fbf7dc; background: #49344f; font-family: Consolas,monospace; transform: rotate(5deg); }
+.scrap-4 { background: #f1c362; font-family: Arial,sans-serif; transform: rotate(-2deg) translateY(-.04em); }
+.kinetic-paste .message.visible { transform-origin: 15% 20%; animation: paste-down .47s cubic-bezier(.25,.8,.25,1); }
+@keyframes paste-down { from { opacity: .2; transform: translateY(-1em) rotate(var(--lean)) scale(1.06); } 60% { transform: rotate(-1deg) scale(.99); } }
+.kinetic-paste .paid:before { background-color: #ffd96d; transform: rotate(-.7deg); }
+.kinetic-paste .donation { padding: .025em .2em .08em; background: #231c28; color: #ffe98d; transform: rotate(-2deg); }
+.kinetic-paste .timestamp, .kinetic-paste .membership { color: #58404e; }
+
+/* Timber Drop: the writing moves with the block's top face, bevel and end grain. */
+.kinetic-timber #message-list-wrapper { display: flex; flex-direction: column-reverse; padding: 0 14px 14px; }
+.kinetic-timber .reverse-mode #message-list-wrapper { flex-direction: column; padding: 14px 14px 0; }
+.kinetic-timber .message, .timber-offcut {
+    --wood: #edc78c;
+    background: repeating-radial-gradient(ellipse 34% 11% at var(--grain) 72%,transparent 55%,#9e602127 66%,transparent 74%,transparent 98%),
+        linear-gradient(0deg,#8d572d 0,#b98453 4px,#e0af76 5px,transparent 7px),linear-gradient(110deg,var(--wood),#d7a569);
+    border: 1px solid #935e39; border-top-color: #fff0bf; border-radius: 6px;
+    box-shadow: inset 1px 1px 0 #fff1cb9c,inset -3px -2px 2px #7d4a2a58;
+}
+.kinetic-timber .message, .kinetic-timber.ultra .message {
+    flex: none; margin: 0 0 3px var(--stagger); width: calc(100% - var(--cut)); max-height: calc(100vh - 34px);
+    color: #362318; padding: .43em 1.9em .62em .76em;
+    transform: none; transition: opacity .18s;
+}
+.kinetic-timber .message.visible, .kinetic-timber .message.paid.visible { animation: none; }
+.kinetic-timber .message.at-rest { transition: transform .24s ease-out, opacity .18s; }
+.kinetic-timber .message.buried { position: absolute; width: calc(100% - 28px - var(--cut)); visibility: hidden; }
+.kinetic-timber .message:after, .timber-offcut:after {
+    content: ""; position: absolute; right: 0; top: 0; bottom: 0; width: 1.25em;
+    border-left: 1px solid #9c6a41; border-radius: 0 5px 5px 0;
+    background: repeating-radial-gradient(ellipse at 0 var(--grain),#6c351b29 0 1px,transparent 2px 5px),#ac754945;
+}
+.kinetic-timber .name { color: #4b2c16; font: bold .88em/1.2 Georgia,serif; }
+.kinetic-timber .text { margin-top: .1em; }
+.kinetic-timber .paid { --cut: 4px !important; --stagger: 2px !important; --wood: #a45d3a; color: #fff6de; background-color: #86482e;
+    background-image: repeating-radial-gradient(ellipse 115% 22% at var(--grain) 120%,transparent 12%,#edb97e26 15%,transparent 19%),linear-gradient(5deg,#57301f,#925037); }
+.kinetic-timber .paid .name, .kinetic-timber .donation { color: #ffe3a4; }
+.kinetic-timber .membership { color: #583b1b; }
+.timber-offcut { position: absolute; pointer-events: none; animation: pull-timber .28s cubic-bezier(.55,0,1,.7) forwards; }
+@keyframes pull-timber { to { transform: translateX(-120%) rotate(-7deg); opacity: .1; } }
+.kinetic-chat.light .message:not(.paid) { background-color: #faf5eb; }
+.kinetic-phase.light .message:not(.paid), .kinetic-alloy.light .message:not(.paid) .text { background-image: linear-gradient(110deg,#e5e8ed,#f9f2ed); color: #222436; }
+.kinetic-alloy.light .message:not(.paid), .kinetic-paste.light .message:not(.paid) { background: transparent; }
+.kinetic-phase.light .message:not(.paid) .name { color: #25465a; }
+.kinetic-alloy.light .alloy-front { -webkit-text-stroke-color: #6c647a; }
+.kinetic-chat.light .paid .donation { color: #ffdf92; }
+@media (prefers-reduced-motion: reduce) {
+    .kinetic-chat .message, .kinetic-chat .message.visible, .kinetic-chat .message.paid.visible,
+    .kinetic-chat .message .alloy-rotor, .kinetic-chat .scrap, .kinetic-chat .paid .text,
+    .kinetic-chat .message.at-rest { animation: none !important; transition: none; }
+    .kinetic-chat .timber-offcut { display: none; }
+}

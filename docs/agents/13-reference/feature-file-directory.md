@@ -44,7 +44,7 @@ A source may read chat while lacking the account permissions to reply, moderate 
 Use the Dock to operate chat and Featured for a chosen message. Spotlight Chat, the chat input bar and Septapus CSS chat each have their own renderer.
 
 - **Pages** `dock.html`, `featured.html`, `stream-chat.html`, `input.html`, `septapus.html`.
-- **Glass chat presets** [Liquid Glass setup](../../overlay-template-quick-start.html#liquid-glass), `themes/compact-glass.html`, `themes/liquid-glass.css`.
+- **Glass chat presets** [Liquid Glass setup](../../overlay-template-quick-start.html#liquid-glass), `themes/compact-glass.html`, `themes/liquid-glass.css`. [Animated chat presets](../../overlay-template-quick-start.html#animated-chat) use `themes/kinetic-chat.css`, `themes/kinetic-chat.js` and `themes/kinetic-timber.js`.
 - **Root scripts** `dock-chat-groups.js`, `dock-questions.js`.
 - **Guides** [Using the Dock](../../dock-live-guide.html), [Chat customization](../../chat-customization-guide.html), [Featured customization](../../featured-customization-guide.html), [Channel names in chat](../../channel-names-guide.html), [Name colors](../../name-colors.html), [First-time chatters](../../first-time-chatters.html), [Moderation and filtering](../../moderation-filtering-guide.html), [Chat relay](../../chat-relay-guide.html), [Transparent desktop Dock](../../transparent-dock-non-obs.html), [On-screen chat](../../on-screen-chat-overlay.html).
 - **Popup section keys** `dock`, `overlay`.

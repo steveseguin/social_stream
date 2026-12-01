@@ -16,6 +16,8 @@ URL PARAMETERS:
   showtime=MS       auto-hide messages after MS ms; 0 = never hide (default 0)
   limit=N           max messages kept on screen (default 50)
   style=liquid-smoke|liquid-sea|liquid-opal   stacked glass cards (default limit 2)
+  style=kinetic-phase|kinetic-alloy|kinetic-paste|kinetic-timber   animated chat (default limit 4)
+  preview           show sample chat for an animated preset when no session is supplied
   chroma=HEX        solid background colour for chroma keying (e.g. chroma=00FF00)
   font=PX           base font size in px (default 14)
   fontfamily=NAME   chat font family; loads matching Google Font (e.g. fontfamily=Roboto)
@@ -271,6 +273,8 @@ body.ultra .content-img {
 #spacer { width: 100%; padding: 0; margin: 0; border: none; background: transparent; }
 </style>
 <link rel="stylesheet" href="liquid-glass.css">
+<link rel="stylesheet" href="kinetic-chat.css">
+<script src="kinetic-chat.js"></script>
 </head>
 <body>
 <div id="chat-container">
@@ -329,10 +333,12 @@ body.ultra .content-img {
     var showClock = urlParams.has("time");
     var hideBots = urlParams.has("hidebots");
     var glassStyle = urlParams.get("style");
-    var liquidCards = ["liquid-smoke", "liquid-sea", "liquid-opal"].indexOf(glassStyle) !== -1;
-    var reducedCardMotion = liquidCards && window.matchMedia("(prefers-reduced-motion: reduce)");
+    var kineticStyle = ["kinetic-phase", "kinetic-alloy", "kinetic-paste", "kinetic-timber"].indexOf(glassStyle) !== -1;
+    var stackedCards = kineticStyle || ["liquid-smoke", "liquid-sea", "liquid-opal"].indexOf(glassStyle) !== -1;
+    var reducedCardMotion = stackedCards && window.matchMedia("(prefers-reduced-motion: reduce)");
     var cardSlide;
-    if (liquidCards) document.body.classList.add("liquid-cards", glassStyle);
+    if (stackedCards) document.body.classList.add("liquid-cards", glassStyle);
+    if (kineticStyle) document.body.classList.add("kinetic-chat");
 
     if (urlParams.has("light")) { document.body.classList.add("light"); }
     if (urlParams.has("ultra")) { document.body.classList.add("ultra"); }
@@ -374,8 +380,11 @@ body.ultra .content-img {
         chatContainer.classList.add("align-right");
     }
 
-    const requestedLimit = urlParams.has("limit") ? parseInt(urlParams.get("limit")) : (liquidCards ? 2 : 50);
-    const MAX_MESSAGES = liquidCards && !(requestedLimit > 0) ? 2 : requestedLimit;
+    const defaultLimit = kineticStyle ? 4 : stackedCards ? 2 : 50;
+    const requestedLimit = urlParams.has("limit") ? parseInt(urlParams.get("limit")) : defaultLimit;
+    const MAX_MESSAGES = stackedCards && !(requestedLimit > 0) ? defaultLimit : requestedLimit;
+    var kinetic = kineticStyle && createKineticChat(glassStyle, chatContainer, messageListWrapper, reducedCardMotion, reversed);
+    var kineticPreview = kinetic && urlParams.has("preview") && !urlParams.get("session");
     const showtime = urlParams.has("showtime") ? parseInt(urlParams.get("showtime")) : 0;
     var overlayMessageCounter = 0;
     var localBlockUserList = {};
@@ -440,14 +449,14 @@ body.ultra .content-img {
         });
         requestAnimationFrame(updateProximityFade);
     }
-    if (liquidCards) {
+    if (stackedCards) {
         chatContainer.style.setProperty("--edge-fade", PROXIMITY_FADE_DISTANCE + "px");
     } else {
         requestAnimationFrame(updateProximityFade);
     }
 
     function adjustMessageWrapperScroll() {
-        if (reversed || liquidCards) return;
+        if (reversed || stackedCards) return;
         requestAnimationFrame(function () {
             const wrapperScrollHeight = messageListWrapper.scrollHeight;
             const containerClientHeight = chatContainer.clientHeight;
@@ -690,7 +699,7 @@ body.ultra .content-img {
         var avatarHtml = avatarSrc
             ? "<span class='avatar' style=\"background-image:url('" + escapeCssUrlAttribute(avatarSrc) + "')\"></span>" : "";
         var nameInner = data.chatname
-            ? "<span class='name'" + (liquidCards ? "" : " style='color:" + nameColor + "'") + ">" + escapeHtml(data.chatname) + "</span>" : "";
+            ? "<span class='name'" + (stackedCards ? "" : " style='color:" + nameColor + "'") + ">" + escapeHtml(data.chatname) + "</span>" : "";
         var pillHtml = data.chatname
             ? "<span class='name-pill" + (avatarHtml ? "" : " no-avatar") + "'>" + avatarHtml + nameInner + "</span>" : "";
         var clockHtml = showClock ? "<span class='timestamp'>" + nowClock() + "</span>" : "";
@@ -713,7 +722,7 @@ body.ultra .content-img {
         // Measure a surviving card before insertion. Its on-screen position includes
         // any unfinished slide when messages arrive close together.
         var anchor = reversed ? topSpacer.nextElementSibling : messageListWrapper.lastElementChild;
-        var slide = liquidCards && MAX_MESSAGES > 1 && anchor && anchor !== topSpacer &&
+        var slide = stackedCards && glassStyle !== "kinetic-timber" && MAX_MESSAGES > 1 && anchor && anchor !== topSpacer &&
             messageListWrapper.animate && !reducedCardMotion.matches;
         var before = slide ? messageListWrapper.getBoundingClientRect().top + anchor.offsetTop : 0;
         if (reversed) {
@@ -723,6 +732,7 @@ body.ultra .content-img {
         } else {
             messageListWrapper.appendChild(messageDiv);
         }
+        if (kinetic) kinetic.decorate(messageDiv, donation);
         void messageDiv.offsetWidth;
         messageDiv.classList.add('visible');
 
@@ -730,7 +740,8 @@ body.ultra .content-img {
         if (messages.length > MAX_MESSAGES) {
             const oldestMessage = reversed ? messages[messages.length - 1] : messages[0];
             if (oldestMessage) {
-                if (!reversed && !liquidCards) {
+                if (kinetic) kinetic.evict(oldestMessage);
+                if (!reversed && !stackedCards) {
                     const style = getComputedStyle(oldestMessage);
                     const marginBottom = parseFloat(style.marginBottom) || 0;
                     const space = oldestMessage.offsetHeight + marginBottom;
@@ -745,13 +756,19 @@ body.ultra .content-img {
             if (cardSlide) cardSlide.cancel();
             var shift = before - (messageListWrapper.getBoundingClientRect().top + anchor.offsetTop);
             shift = Math.max(-chatContainer.clientHeight, Math.min(chatContainer.clientHeight, shift));
-            cardSlide = messageListWrapper.animate([{ transform: "translateY(" + shift + "px)" }, { transform: "none" }],
-                { duration: 360, easing: "cubic-bezier(.22,.75,.22,1)" });
+            var frames = [{ transform: "translateY(" + shift + "px)" }];
+            if (kinetic && donation) frames.push({ transform: "translateY(" + (reversed ? 7 : -7) + "px)", offset: .65 });
+            frames.push({ transform: "none" });
+            cardSlide = messageListWrapper.animate(frames,
+                { duration: kinetic && donation ? 460 : 360, easing: "cubic-bezier(.22,.75,.22,1)" });
         }
         adjustMessageWrapperScroll();
     }
     // --- WebRTC bridge (hidden VDO.Ninja iframe) ---
-    if (!useServerOnlyTransport()) {
+    if (kineticPreview) {
+        document.body.classList.add("kinetic-preview");
+        kinetic.preview(addMessageToOverlay);
+    } else if (!useServerOnlyTransport()) {
         var iframe = document.createElement("iframe");
         if (featuredMode) {
             iframe.src = "https://vdo.socialstream.ninja/?ln&password=" + encodeURIComponent(password) + "&salt=vdo.ninja&label=overlay&exclude=" + roomID + "&scene&novideo&noaudio&cleanoutput&room=" + roomID;
@@ -787,7 +804,7 @@ body.ultra .content-img {
             }
         });
     }
-    if (urlParams.has("server") || urlParams.has("server2")) {
+    if (!kineticPreview && (urlParams.has("server") || urlParams.has("server2"))) {
         serverURL = urlParams.get("server") || urlParams.get("server2") || serverURL;
         socketserver = new WebSocket(serverURL);
         setupSocket();

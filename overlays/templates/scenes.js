@@ -154,6 +154,7 @@
 	}
 
 	var SCREEN_BACKDROPS = (SSO.ENGINE_LIST || []).concat(BACKDROPS);
+	var stormFieldThumb = "thumbs/storm-field.webp";
 
 	SSO.register({
 		id: "screen",
@@ -176,9 +177,9 @@
 			{ key: "qr", label: "QR code link (blank = none)", type: "text", group: "Socials", default: "" },
 			{ key: "qrcaption", label: "QR caption", type: "text", group: "Socials", default: "Scan to follow" },
 			{ key: "backdrop", label: "Background", type: "select", group: "Background", default: "nebula", options: SCREEN_BACKDROPS },
-			{ key: "c1", label: "Background colour 1", type: "color", group: "Background", default: "0b0420" },
-			{ key: "c2", label: "Background colour 2", type: "color", group: "Background", default: "7b2ff7" },
-			{ key: "c3", label: "Background colour 3", type: "color", group: "Background", default: "00e5ff" },
+			{ key: "c1", label: "Background colour 1", type: "color", group: "Background", default: "0b0420", show: { backdrop: "!stormfield" } },
+			{ key: "c2", label: "Background colour 2", type: "color", group: "Background", default: "7b2ff7", show: { backdrop: "!stormfield" } },
+			{ key: "c3", label: "Background colour 3", type: "color", group: "Background", default: "00e5ff", show: { backdrop: "!stormfield" } },
 			SSO.f.country("country", "us", "Flag country", "Background", { backdrop: "flag" }),
 			{ key: "flagmono", label: "Black & white flag", type: "bool", group: "Background", default: false, show: { backdrop: "flag" } },
 			{ key: "speed", label: "Animation speed", type: "range", group: "Background", default: 1, min: 0.1, max: 4, step: 0.1 },
@@ -194,6 +195,7 @@
 		].concat(SSO.fxFields("Text")),
 		presets: [
 			{ name: "Nebula", tags: ["elegant", "cyber"], values: { panel: true, layout: "center", font: "Montserrat", fontsize: 128, socials: "twitch:yourname,youtube:@yourname,discord:discord.gg/yourname" } },
+			{ name: "Storm Field by Loktar (Inkling 2 Mini)", tags: ["spooky", "retro"], thumbnail: stormFieldThumb, values: { backdrop: "stormfield", title: "Starting soon", subtitle: "", minutes: 0, layout: "bottom", panel: true, font: "Share Tech Mono" } },
 			{ name: "Neon jellyfish", tags: ["cyber", "elegant"], values: { backdrop: "jellyfish", c1: "02101f", c2: "ff4fd8", c3: "38f9ff", font: "Poppins", fx: "neon", fx1: "38f9ff", fx3: "ff4fd8", fontsize: 120, dim: 0 } },
 			{ name: "Fractal dive", tags: ["cyber", "retro"], values: { backdrop: "mandelbrot", c1: "020014", c2: "ff3ec8", c3: "00e5ff", title: "Starting soon", subtitle: "falling into the stream…", font: "Audiowide", fontsize: 110, panel: true, dim: 0.1 } },
 			{ name: "Morphing Julia", tags: ["elegant"], values: { backdrop: "julia", c1: "05010f", c2: "ff6a00", c3: "7b2ff7", font: "Cinzel", fx: "gold", fontsize: 120, dim: 0.25 } },
@@ -384,9 +386,9 @@
 		size: [1920, 1080],
 		fields: [
 			{ key: "engine", label: "Background", type: "select", group: "Background", default: "nebula", options: SSO.ENGINE_LIST || [] },
-			{ key: "c1", label: "Colour 1", type: "color", group: "Background", default: "" },
-			{ key: "c2", label: "Colour 2", type: "color", group: "Background", default: "" },
-			{ key: "c3", label: "Colour 3", type: "color", group: "Background", default: "" },
+			{ key: "c1", label: "Colour 1", type: "color", group: "Background", default: "", show: { engine: "!stormfield" } },
+			{ key: "c2", label: "Colour 2", type: "color", group: "Background", default: "", show: { engine: "!stormfield" } },
+			{ key: "c3", label: "Colour 3", type: "color", group: "Background", default: "", show: { engine: "!stormfield" } },
 			{ key: "speed", label: "Speed", type: "range", group: "Background", default: 1, min: 0.1, max: 4, step: 0.1 },
 			SSO.f.country("country", "us", "Flag country", "Background", { engine: "flag" }),
 			{ key: "flagmono", label: "Black & white flag", type: "bool", group: "Background", default: false, show: { engine: "flag" } },
@@ -396,6 +398,7 @@
 			{ key: "transparent", label: "Transparent background (fish / jellyfish only)", type: "bool", group: "Background", default: false, show: { engine: ["aquarium", "jellyfish", "wordgame"] } }
 		],
 		presets: (SSO.ENGINE_LIST || []).map(function (e) {
+			if (e[0] === "stormfield") { return { name: e[1], tags: ["spooky", "retro"], thumbnail: stormFieldThumb, values: { engine: e[0] } }; }
 			var tags = { nebula: ["elegant", "cyber"], mandelbrot: ["cyber", "retro"], julia: ["elegant"], tunnel: ["cyber", "gaming"], lava: ["cozy", "retro"], aurora: ["cozy", "elegant"], sunset: ["cozy", "retro"], warp: ["cyber", "gaming"], galaxy: ["elegant"], jellyfish: ["cyber", "elegant"], aquarium: ["cozy", "cute"], maze: ["gaming", "cyber"], citydrive: ["retro", "cozy"], flappy: ["gaming", "retro"], fireflies: ["cozy"], wordgame: ["cozy", "gaming"], flag: ["country"], fireworks: ["newyear"], halloween: ["halloween", "spooky"], christmas: ["christmas", "cozy"], christmasday: ["christmas", "cozy"], christmasdusk: ["christmas", "cozy"] }[e[0]] || [];
 			return { name: e[1].replace(/ \((WebGL|WebGL particles)\)$/, ""), tags: tags, values: { engine: e[0] } };
 		}),

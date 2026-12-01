@@ -432,6 +432,14 @@
 			$("hint").appendChild(document.createTextNode(" "));
 			$("hint").appendChild(chatLink);
 		}
+		var engine = SSO.ENGINES && SSO.ENGINES[cfg.backdrop || cfg.engine];
+		if (engine && engine.credit && (!cfg.look || cfg.look === "engine")) {
+			var artist = document.createElement("a");
+			artist.href = engine.credit.url;
+			artist.textContent = engine.credit.name;
+			$("hint").appendChild(document.createTextNode(" Animation by "));
+			$("hint").appendChild(artist);
+		}
 		if (def.photoURL) {
 			var downloadPhoto = $("photoDownload");
 			downloadPhoto.hidden = false;
