@@ -12,7 +12,7 @@
     function filter() {
         var query = search.value.trim().toLowerCase(), count = 0;
         if (query && !previouslyOpen) {
-            previouslyOpen = Array.from(document.querySelectorAll('.idea-section[open]'));
+            previouslyOpen = Array.from(document.querySelectorAll('.idea-section[open], .related-ideas[open]'));
         }
         sections.forEach(function (section) {
             var visible = 0;
@@ -25,6 +25,14 @@
             });
             section.hidden = visible === 0;
             if (previouslyOpen) section.open = query ? visible > 0 : previouslyOpen.indexOf(section) !== -1;
+            var related = section.querySelector('.related-ideas');
+            if (related) {
+                var spread = section.querySelector('.idea-spread');
+                spread.hidden = !spread.querySelector('.idea:not([hidden])');
+                spread.querySelector('.topic-art').hidden = !!query;
+                related.hidden = !related.querySelector('.idea:not([hidden])');
+                if (previouslyOpen) related.open = query ? !related.hidden : previouslyOpen.indexOf(related) !== -1;
+            }
             count += visible;
         });
         if (!query) previouslyOpen = null;
@@ -49,5 +57,10 @@
         });
     });
     window.addEventListener('hashchange', function () { openLinkedTopic(location.hash); });
-    if (location.hash) openLinkedTopic(location.hash);
+    if (location.hash) {
+        var startTopic = document.getElementById(location.hash.slice(1));
+        var firstTopic = document.getElementById('ideas-chat');
+        if (firstTopic && startTopic && startTopic !== firstTopic && startTopic.matches('details.idea-section')) firstTopic.open = false;
+        openLinkedTopic(location.hash);
+    }
 })();
