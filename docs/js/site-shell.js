@@ -46,7 +46,8 @@
         var readerTheme = document.getElementById('themeToggle');
         if (readerTheme) { readerTheme.textContent = t(dark ? 'Light mode' : 'Dark mode'); readerTheme.setAttribute('aria-pressed', String(dark)); }
     }
-    var saved = preference(); apply(saved === null ? media.matches : saved === 'true', false);
+    function defaultDark() { return document.documentElement.classList.contains('gallery-site') || media.matches; }
+    var saved = preference(); apply(saved === null ? defaultDark() : saved === 'true', false);
     window.SSNSiteTheme = { apply: apply };
     document.addEventListener('DOMContentLoaded', function () {
         var navigationElement = document.getElementById('ssn-site-nav');
@@ -131,7 +132,7 @@
         document.querySelectorAll('.site-theme').forEach(function (button) { button.onclick = function () { apply(!document.documentElement.classList.contains('dark-mode'), true); }; });
         var year = document.getElementById('current-year'); if (year) year.textContent = new Date().getFullYear();
     });
-    function changed(event) { if (preference() === null) apply(event.matches, false); }
+    function changed() { if (preference() === null) apply(defaultDark(), false); }
     if (media.addEventListener) media.addEventListener('change', changed); else if (media.addListener) media.addListener(changed);
-    window.addEventListener('storage', function (event) { if (event.key === 'darkMode') apply(event.newValue === null ? media.matches : event.newValue === 'true', false); });
+    window.addEventListener('storage', function (event) { if (event.key === 'darkMode') apply(event.newValue === null ? defaultDark() : event.newValue === 'true', false); });
 })();

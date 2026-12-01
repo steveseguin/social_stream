@@ -114,10 +114,6 @@
     });
   });
   motion.addEventListener('change', updateSetLinks);
-  try {
-    var saved = localStorage.getItem('darkMode');
-    document.documentElement.classList.toggle('dark-mode', saved === 'true' || (saved === null && window.matchMedia('(prefers-color-scheme: dark)').matches));
-  } catch (error) {}
   function updateThemeLabel() { if (!theme) return; theme.textContent = document.documentElement.classList.contains('dark-mode') ? 'Light mode' : 'Dark mode'; }
   updateThemeLabel();
   if (theme) theme.addEventListener('click', function () {

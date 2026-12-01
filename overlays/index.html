@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="gallery-site">
 <head>
     <meta charset="utf-8">
     <meta name="robots" content="noindex">
@@ -13,23 +13,24 @@
 	<meta property="og:description" content="Free stream overlays you can customize and drop into OBS as a browser source.">
 	<link rel="icon" href="../favicon.ico">
 	<link rel="stylesheet" href="../docs/css/site-shell.css">
-	<script src="../docs/js/site-shell.js"></script>
+	<script src="../docs/js/site-shell.js?v=gallery1"></script>
 	<link rel="stylesheet" href="studio.css?v=20">
 	<link rel="stylesheet" href="../docs/css/overlay-favourites.css?v=2">
+  <link rel="stylesheet" href="../docs/css/gallery-layout.css">
 </head>
 <body class="site-header-offset studio-index">
 	<a class="studio-skip" href="#gallery">Skip to overlays</a>
 	<header class="site-header"><div class="site-bar"><a class="site-brand" href="../index.html"><img src="../icons/logo.svg" width="32" height="32" alt=""><span>Social Stream Ninja</span></a><nav class="site-nav" id="ssn-site-nav" aria-label="Main navigation"><a href="../index.html">Home</a><a href="../docs/features.html">Features</a><a href="../docs/inspiration.html" class="site-priority-inspiration">Inspiration</a><a href="../docs/download.html">Download</a><a href="../docs/guides.html">Guides</a><a href="../docs/commands.html">Commands &amp; API</a><a href="../docs/supported-sites.html">Supported Sites</a><a href="../docs/overlay-gallery.html" class="site-priority-gallery">Overlay Gallery</a><a href="../docs/services.html" class="site-priority-hire">Hire</a><a href="../docs/support.html">Support</a></nav><div class="site-actions"><button class="site-theme" type="button" aria-label="Switch theme"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18Z" fill="currentColor" stroke="none"/></svg></button><button class="site-menu" type="button" aria-label="Open navigation menu" aria-expanded="false" aria-controls="ssn-site-nav"><span aria-hidden="true">&#9776;</span></button></div></div></header>
 
 	<main id="gallery" tabindex="-1">
-	<section class="hero">
-		<div class="studio-heading"><h1>Overlay Studio</h1><a href="../docs/obs-quick-start.html">OBS setup guide</a></div>
-		<div class="gallery-switcher" role="navigation" aria-label="Galleries">
+    <div class="gallery-switcher" role="navigation" aria-label="Galleries">
         <a href="../docs/overlay-gallery.html">Live overlays</a>
         <a href="../overlays/" aria-current="page">Standalone overlays</a>
         <a href="../docs/games-gallery.html">Games</a>
       </div>
-		<p class="studio-instruction">Choose a preset, customize it, and copy its link into OBS. No session needed.</p>
+
+	<section class="hero">
+		<div class="studio-heading"><div><h1>Standalone overlays</h1><p>Customize a preset and copy its link into OBS. No session needed.</p></div><a href="../docs/obs-quick-start.html">OBS setup guide</a></div>
 		<details class="overlay-favourites" id="overlay-favourites" open hidden>
         <summary>Favourites</summary>
         <ul></ul>
@@ -44,12 +45,10 @@
 			<label class="tool">Type
 				<select id="type"><option value="">All types</option></select>
 			</label>
-			<span class="count" id="count" role="status" aria-live="polite"></span>
+			<label class="tool">Style <select id="vibe"><option value="">All styles</option></select></label>
 		</div>
-		<details class="vibe-filters" id="styleFilters">
-			<summary id="styleSummary">More filters</summary>
-			<div class="chips vibes" id="vibes" role="group" aria-label="Style"></div>
-			<div class="toolbar">
+		<div class="studio-display">
+			<span class="count" id="count" role="status" aria-live="polite"></span>
 			<label class="tool">Sort
 				<select id="sort">
 					<option value="mix">Featured mix</option>
@@ -58,6 +57,9 @@
 					<option value="shuffle">Surprise me</option>
 				</select>
 			</label>
+			<details class="view-options">
+				<summary>View options</summary>
+				<div class="view-controls">
 			<label class="tool">Preview on
 				<select id="bgpick">
 					<option value="game">Game</option>
@@ -71,8 +73,9 @@
 				<button type="button" data-cols="3" title="3 per row">3</button>
 				<button type="button" data-cols="4" title="4 per row">4</button>
 			</div>
-			</div>
-		</details>
+				</div>
+			</details>
+		</div>
 	</div>
 	<nav class="pager" id="pagerTop" aria-label="Pages"></nav>
 	<div class="grid" id="grid"></div>
@@ -155,6 +158,6 @@
 	<script src="templates/seasonal-visitors.js?v=3"></script>
 	<script src="templates/seasontags.js?v=1"></script>
 	<script src="../docs/js/overlay-favourites.js"></script>
-	<script src="gallery.js?v=3"></script>
+	<script src="gallery.js?v=4"></script>
 </body>
 </html>

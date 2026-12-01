@@ -28,7 +28,6 @@
 		$("sort").value = state.sort;
 	}
 	readFilters();
-	$("styleFilters").open = !!state.vibe;
 	window.addEventListener("hashchange", function () { readFilters(); render(); });
 
 	// ---- all cards (built once, rendered per page) ----
@@ -55,20 +54,12 @@
 		});
 	});
 
-	function styleChip(value, label) {
-		var b = document.createElement("button");
-		b.type = "button";
-		b.className = "chip";
-		b.textContent = label;
-		b.setAttribute("data-v", value);
-		b.addEventListener("click", function () {
-			state.vibe = state.vibe === value ? "" : value;
-			state.page = 1;
-			render();
-		});
-		$("vibes").appendChild(b);
-	}
-	SSO.VIBES.forEach(function (v) { styleChip(v[0], v[1]); });
+	SSO.VIBES.forEach(function (v) { $("vibe").appendChild(new Option(v[1], v[0])); });
+	$("vibe").addEventListener("change", function () {
+		state.vibe = this.value;
+		state.page = 1;
+		render();
+	});
 	SSO.CATEGORIES.forEach(function (c) {
 		$("category").appendChild(new Option(c.label, c.id));
 		var group = document.createElement("optgroup");
@@ -181,16 +172,9 @@
 	}
 
 	function render() {
-		var vibe = SSO.VIBES.filter(function (v) { return v[0] === state.vibe; })[0];
-		$("styleSummary").textContent = vibe ? "More filters (" + vibe[1] + ")" : "More filters";
+		$("vibe").value = state.vibe;
 		$("category").value = state.cat;
 		$("type").value = state.type;
-		var marks = document.querySelectorAll("#vibes .chip");
-		for (var i = 0; i < marks.length; i++) {
-			var selected = state.vibe === marks[i].getAttribute("data-v");
-			marks[i].className = "chip" + (selected ? " on" : "");
-			marks[i].setAttribute("aria-pressed", String(selected));
-		}
 		var segs = document.querySelectorAll(".seg button");
 		for (var j = 0; j < segs.length; j++) { segs[j].className = String(cols) === segs[j].getAttribute("data-cols") ? "on" : ""; segs[j].setAttribute("aria-pressed", String(!!segs[j].className)); }
 		document.body.style.setProperty("--cols", cols);

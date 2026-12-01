@@ -3,7 +3,7 @@ function createTimberTower(container, list, motion, reversed) {
     // Coordinates are relative to the bottom of the tower. A growing OBS window
     // moves the whole stack without imparting velocity to any of its bodies.
     var engine, rightWall, offcut, layoutFrame, physicsFrame, previous, accumulator = 0;
-    var floorOffset = 0, anchorShift = 0, lastShift = 0, stageWidth = 0, stageHeight = 0;
+    var floorOffset = 0, anchorShift = 0, lastShift = 0, restShift = 0, stageWidth = 0, stageHeight = 0;
     var blocks = new Map();
     var sizes = window.ResizeObserver && new ResizeObserver(scheduleLayout);
     var observed = new Set();
@@ -25,6 +25,7 @@ function createTimberTower(container, list, motion, reversed) {
             if (!pair.isActive || Math.abs(pair.collision.normal.y) < .95) return;
             var upper = pair.bodyA.position.y < pair.bodyB.position.y ? pair.bodyA : pair.bodyB;
             var support = upper === pair.bodyA ? pair.bodyB : pair.bodyA;
+            upper.plugin.timberLandingTop = null;
             if (upper.isStatic || upper.isSleeping || upper.position.x < support.bounds.min.x ||
                 upper.position.x > support.bounds.max.x) return;
             var spin = support.angularVelocity + (upper.angularVelocity - support.angularVelocity) * .48;
@@ -54,8 +55,6 @@ function createTimberTower(container, list, motion, reversed) {
             }
             // A top-anchored stack changes its floor height with its contents.
             // Carry the on-screen pose across that reflow while the new plank drops.
-            anchorShift *= .87;
-            if (Math.abs(anchorShift) < .04) anchorShift = 0;
             if (offcut) {
                 offcut.elapsed += step;
                 var t = Math.min(1, offcut.elapsed / 195);
@@ -64,12 +63,24 @@ function createTimberTower(container, list, motion, reversed) {
             }
             Matter.Engine.update(engine, step);
             dampFaceContacts();
+            if (reversed && list.classList.contains("timber-pile")) {
+                var roof = 0;
+                blocks.forEach(function (block) {
+                    var body = block.body, top = body.bounds.min.y;
+                    if (body.plugin.timberLandingTop != null && !body.isSleeping)
+                        top = Math.max(top, body.plugin.timberLandingTop);
+                    roof = Math.min(roof, top);
+                });
+                restShift = Math.min(stageHeight, 14 - roof) - floorOffset;
+            }
+            anchorShift += (restShift - anchorShift) * .13;
+            if (Math.abs(restShift - anchorShift) < .04) anchorShift = restShift;
             accumulator -= step;
         }
         if (paint()) physicsFrame = requestAnimationFrame(frame);
     }
     function paint() {
-        var moving = !!offcut || !!anchorShift;
+        var moving = !!offcut || anchorShift !== restShift;
         // Show the position between the last two physics ticks at the display's own cadence.
         var mix = Math.max(0, Math.min(1, accumulator / step));
         var shift = anchorShift ? lastShift + (anchorShift - lastShift) * mix : 0;
@@ -163,7 +174,7 @@ function createTimberTower(container, list, motion, reversed) {
                 supportChanged = true;
             }
         });
-        if (!visible.length) { floorOffset = 0; anchorShift = lastShift = 0; return; }
+        if (!visible.length) { floorOffset = 0; anchorShift = lastShift = restShift = 0; return; }
         var oldFloor = floorOffset;
         floorOffset = list.getBoundingClientRect().bottom - container.getBoundingClientRect().top - parseFloat(listStyle.paddingBottom);
         var resized = stageWidth && (stageWidth !== list.clientWidth || stageHeight !== container.clientHeight);
@@ -202,6 +213,7 @@ function createTimberTower(container, list, motion, reversed) {
                     density: paid ? .0024 : .0016, friction: .72, frictionStatic: 1.2,
                     frictionAir: .012, restitution: 0, sleepThreshold: 20
                 });
+                if (wide && reversed) body.plugin.timberLandingTop = Math.min(top - height, y - height / 2);
                 var tilt = parseFloat(el.style.getPropertyValue("--lean")) || 0;
                 Matter.Body.setAngle(body, tilt * .003);
                 Matter.World.add(engine.world, body);
@@ -215,7 +227,7 @@ function createTimberTower(container, list, motion, reversed) {
             top = Math.min(top, block.body.bounds.min.y);
         }
         if (motion.matches || resized || adoptingRows) {
-            anchorShift = lastShift = 0;
+            anchorShift = lastShift = restShift = 0;
             finishPull();
             blocks.forEach(function (block, row) {
                 Matter.Body.setPosition(block.body, { x: block.x, y: block.y });
