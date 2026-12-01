@@ -62,7 +62,8 @@ for entry in catalog:
             # Frame recent complete rows. Keep single cards and full scenes intact.
             rows = mask.crop(box).getprojection()[1]
             ideal_height = image.width / 3
-            starts = [y for y in range(1, image.height) if rows[y] and not rows[y - 1]
+            gap = variant.get('pickerRowGap', 1)
+            starts = [y for y in range(gap, image.height) if rows[y] and not any(rows[y-gap:y])
                       and image.height - y >= ideal_height * .75]
             top = min([0] + starts, key=lambda y: abs(image.height - y - ideal_height))
             image = image.crop((0, top, image.width, image.height))

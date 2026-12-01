@@ -741,6 +741,7 @@
     "id": "themes-compact-glass-html-style-kinetic-alloy",
     "path": "themes/compact-glass.html?style=kinetic-alloy",
     "name": "Soft Alloy",
+    "pickerRowGap": 14,
     "category": "chat",
     "description": "Rounded metal lettering catches the light as the latest name turns. Tips land as oversized cards.",
     "tags": "animated chat motion tips donations soft alloy",

@@ -3,12 +3,12 @@
     "docs/js/inspiration.js"
   ],
   "strings": [
-    "No matching ideas. Try another word or choose all directions.",
-    "{0} idea to make your own.",
-    "{0} ideas to make your own."
+    "No matching ideas. Try another search.",
+    "{0} idea",
+    "{0} ideas"
   ],
   "source_hashes": {
-    "docs/inspiration.html": "75a11da44c802486bc6f65640aa48a730f0f684c5c07a42ba3cd1735eb3fb070",
-    "docs/js/inspiration.js": "d9ea002013c10cd3ab16ddd00fb1f8ba0efd3cf0ac896f6448fd806fe891845c"
+    "docs/inspiration.html": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+    "docs/js/inspiration.js": "232105ce4a3e84baab7874b74b2f6a36ddc5c3587d23f675579cd1ee1c5b7bbf"
   }
 }

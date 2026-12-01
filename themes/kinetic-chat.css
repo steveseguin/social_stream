@@ -129,7 +129,10 @@
     95%, 100% { transform: rotateX(347deg) rotateY(-9deg); }
 }
 .kinetic-alloy .paid .text { background: linear-gradient(120deg,#483049,#302638); }
-.kinetic-alloy .donation { color: #ffe4ab; margin-left: .4em; text-shadow: 0 2px #795f50, 0 3px 3px #17121f; }
+.kinetic-alloy .donation {
+    color: #ffe4ab; background: #382e37; padding: .08em .38em .14em; margin-left: .14em;
+    border-radius: .35em; box-shadow: inset 0 1px #ffe4ab4d; text-shadow: 0 1px #17121f;
+}
 
 /* Paste-Up: torn stock, coarse ink and individually typeset pieces of paper. */
 .kinetic-paste .message {
