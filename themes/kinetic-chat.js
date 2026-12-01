@@ -117,8 +117,14 @@ function createKineticChat(style, container, list, motion, reversed) {
         row.style.setProperty("--foil", color);
         row.style.setProperty("--lean", ((index * 7 + 2) % 9 - 4) + "deg");
         row.style.setProperty("--grain", (index * 47 % 101) + "%");
-        row.style.setProperty("--cut", (14 + index * 11 % 32) + "px");
-        row.style.setProperty("--stagger", (2 + index * 5 % 12) + "px");
+        if (style === "kinetic-timber") {
+            var cut = Math.min(32 + index * 17 % 48, Math.round(container.clientWidth * .2));
+            row.style.setProperty("--cut", cut + "px");
+            row.style.setProperty("--stagger", (index % 2 ? cut - 3 : 3) + "px");
+        } else {
+            row.style.setProperty("--cut", (14 + index * 11 % 32) + "px");
+            row.style.setProperty("--stagger", (2 + index * 5 % 12) + "px");
+        }
         row.style.setProperty("--turn-time", (11 + index % 5) + "s");
         row.classList.toggle("paid", !!donation);
         var name = row.querySelector(".name");

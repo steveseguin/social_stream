@@ -154,7 +154,6 @@
 	}
 
 	var SCREEN_BACKDROPS = (SSO.ENGINE_LIST || []).concat(BACKDROPS);
-	var stormFieldThumb = "thumbs/storm-field.webp";
 
 	SSO.register({
 		id: "screen",
@@ -184,7 +183,7 @@
 			{ key: "flagmono", label: "Black & white flag", type: "bool", group: "Background", default: false, show: { backdrop: "flag" } },
 			{ key: "speed", label: "Animation speed", type: "range", group: "Background", default: 1, min: 0.1, max: 4, step: 0.1 },
 			{ key: "dim", label: "Darken background for readability", type: "range", group: "Background", default: 0.15, min: 0, max: 0.9, step: 0.05 },
-			{ key: "layout", label: "Text layout", type: "select", group: "Layout", default: "center", options: [["center", "Centered"], ["top", "Across the top"], ["bottom", "Across the bottom"], ["split", "Text left, socials & QR right"], ["corner", "Small card in the corner"]] },
+			{ key: "layout", label: "Text layout", type: "select", group: "Layout", default: "center", options: [["center", "Centered"], ["top", "Across the top"], ["bottom", "Across the bottom"], ["split", "Text left, socials & QR right"], ["corner", "Small card in the corner"], ["lower-right", "Lower right"]] },
 			{ key: "panel", label: "Frosted glass panel behind the text", type: "bool", group: "Layout", default: false },
 			{ key: "camspot", label: "Leave a webcam spot", type: "select", group: "Layout", default: "", options: [["", "No"], ["left", "Left side"], ["right", "Right side"]] },
 			{ key: "fg", label: "Text colour", type: "color", group: "Text", default: "ffffff" },
@@ -195,7 +194,7 @@
 		].concat(SSO.fxFields("Text")),
 		presets: [
 			{ name: "Nebula", tags: ["elegant", "cyber"], values: { panel: true, layout: "center", font: "Montserrat", fontsize: 128, socials: "twitch:yourname,youtube:@yourname,discord:discord.gg/yourname" } },
-			{ name: "Storm Field by Loktar (Inkling 2 Mini)", tags: ["spooky", "retro"], thumbnail: stormFieldThumb, values: { backdrop: "stormfield", title: "Starting soon", subtitle: "", minutes: 0, layout: "bottom", panel: true, font: "Share Tech Mono" } },
+			{ name: "Storm Field by Loktar (Inkling 2 Mini)", tags: ["spooky", "retro"], thumbnail: "thumbs/storm-field-starting-soon.webp", values: { backdrop: "stormfield", title: "Starting soon...", subtitle: "", minutes: 0, layout: "lower-right", panel: false, font: "Anton", fontsize: 64, dim: 0 } },
 			{ name: "Neon jellyfish", tags: ["cyber", "elegant"], values: { backdrop: "jellyfish", c1: "02101f", c2: "ff4fd8", c3: "38f9ff", font: "Poppins", fx: "neon", fx1: "38f9ff", fx3: "ff4fd8", fontsize: 120, dim: 0 } },
 			{ name: "Fractal dive", tags: ["cyber", "retro"], values: { backdrop: "mandelbrot", c1: "020014", c2: "ff3ec8", c3: "00e5ff", title: "Starting soon", subtitle: "falling into the stream…", font: "Audiowide", fontsize: 110, panel: true, dim: 0.1 } },
 			{ name: "Morphing Julia", tags: ["elegant"], values: { backdrop: "julia", c1: "05010f", c2: "ff6a00", c3: "7b2ff7", font: "Cinzel", fx: "gold", fontsize: 120, dim: 0.25 } },
@@ -261,8 +260,10 @@
 			".scn.l-top .scn-body{align-items:flex-start;padding-top:6vh;} .scn.l-bottom .scn-body{align-items:flex-end;padding-bottom:7vh;}",
 			".scn.l-split .scn-body{justify-content:space-between;} .scn.l-split .scn-main{align-items:flex-start;text-align:left;flex:1;}",
 			".scn.l-corner .scn-body{align-items:flex-end;justify-content:flex-start;} .scn.l-corner .scn-main{font-size:.55em;align-items:flex-start;text-align:left;}",
+			".scn.l-lower-right .scn-body{align-items:flex-end;justify-content:flex-end;padding:4vh 3vw;} .scn.l-lower-right .scn-main{align-items:flex-end;text-align:right;}",
 			".scn-panel{background:rgba(8,8,16,.38);-webkit-backdrop-filter:blur(14px) saturate(1.3);backdrop-filter:blur(14px) saturate(1.3);border:1px solid rgba(255,255,255,.14);border-radius:.25em;padding:.35em .55em .4em;box-shadow:0 30px 80px rgba(0,0,0,.35);}",
 			".scn-title{font-weight:800;line-height:1.02;margin:0;text-shadow:0 .05em .3em rgba(0,0,0,.45);}",
+			".scn.l-lower-right .scn-title{font-size:1em;text-shadow:0 2px 1px #000,0 0 .1em #000;}",
 			".scn-sub{font-size:.28em;opacity:.88;margin-top:.55em;font-weight:500;letter-spacing:.02em;text-shadow:0 2px 12px rgba(0,0,0,.5);}",
 			".scn-countbox{margin-top:.45em;display:flex;flex-direction:column;align-items:inherit;}",
 			".scn-countlabel{font-size:.14em;letter-spacing:.35em;text-transform:uppercase;opacity:.8;margin-bottom:.3em;}",
@@ -287,6 +288,7 @@
 			var el = document.createElement("div");
 			el.className = "scn l-" + c.layout + (c.camspot ? " cam-" + c.camspot : "");
 			el.style.cssText = "color:" + SSO.color(c.fg) + ";font-family:" + SSO.fontStack(c.font) + ";font-size:" + c.fontsize + "px;";
+			if (c.backdrop === "stormfield" && c.font === "Anton") { el.style.fontFamily = "Anton, Impact, 'Arial Narrow', sans-serif"; }
 			var bgHost = document.createElement("div");
 			bgHost.className = "scn-bg";
 			el.appendChild(bgHost);
@@ -313,18 +315,20 @@
 			var socialHTML = socials.length ? '<div class="scn-socials">' + socials.map(function (s) { return "<span>" + SSO.iconHTML(s.net, c.icons) + esc(s.handle) + "</span>"; }).join("") + "</div>" : "";
 			var qrHTML = c.qr ? '<div class="scn-qr"><div class="scn-qr-box"></div>' + (c.qrcaption ? '<div class="scn-qr-cap">' + esc(c.qrcaption) + "</div>" : "") + "</div>" : "";
 			var split = c.layout === "split";
-			var main = '<div class="scn-main' + (c.panel ? " scn-panel" : "") + '"><h1 class="scn-title" style="' + (c.upper ? "text-transform:uppercase;letter-spacing:.04em;" : "") + '"><span class="scn-tt">' + SSO.fxHTML(c.title, c.fx) + "</span></h1>" +
+			var showTitle = c.backdrop !== "stormfield" || c.title.trim();
+			var mainContent = (showTitle ? '<h1 class="scn-title" style="' + (c.upper ? "text-transform:uppercase;letter-spacing:.04em;" : "") + '"><span class="scn-tt">' + SSO.fxHTML(c.title, c.fx) + "</span></h1>" : "") +
 				(c.subtitle ? '<div class="scn-sub">' + esc(c.subtitle) + "</div>" : "") +
 				(c.minutes > 0 || c.target ? '<div class="scn-countbox">' + (c.countlabel ? '<div class="scn-countlabel">' + esc(c.countlabel) + "</div>" : "") + '<div class="scn-count" style="color:' + SSO.color(c.accent) + '"></div></div>' : "") +
 				(split ? "" : socialHTML + qrHTML) +
-				(msgs.length ? '<div class="scn-msg">' + msgs.map(function (m) { return "<span>" + esc(m) + "</span>"; }).join("") + "</div>" : "") + "</div>";
+				(msgs.length ? '<div class="scn-msg">' + msgs.map(function (m) { return "<span>" + esc(m) + "</span>"; }).join("") + "</div>" : "");
+			var main = '<div class="scn-main' + (c.panel && mainContent ? " scn-panel" : "") + '">' + mainContent + "</div>";
 			var side = split && (socialHTML || qrHTML) ? '<div class="scn-side' + (c.panel ? " scn-panel" : "") + '">' + socialHTML + qrHTML + "</div>" : "";
 			var body = document.createElement("div");
 			body.className = "scn-body";
 			body.innerHTML = main + side;
 			el.appendChild(body);
 			root.appendChild(el);
-			if (c.fx && c.fx !== "ransom") { SSO.applyFX(body.querySelector(".scn-tt"), c.fx, c.fx1, c.fx2, c.fx3); }
+			if (showTitle && c.fx && c.fx !== "ransom") { SSO.applyFX(body.querySelector(".scn-tt"), c.fx, c.fx1, c.fx2, c.fx3); }
 			var qrBox = body.querySelector(".scn-qr-box");
 			if (qrBox && window.QRCode) {
 				var px = Math.round(Math.min(c.fontsize * 1.6, 260));
@@ -398,7 +402,7 @@
 			{ key: "transparent", label: "Transparent background (fish / jellyfish only)", type: "bool", group: "Background", default: false, show: { engine: ["aquarium", "jellyfish", "wordgame"] } }
 		],
 		presets: (SSO.ENGINE_LIST || []).map(function (e) {
-			if (e[0] === "stormfield") { return { name: e[1], tags: ["spooky", "retro"], thumbnail: stormFieldThumb, values: { engine: e[0] } }; }
+			if (e[0] === "stormfield") { return { name: e[1], tags: ["spooky", "retro"], thumbnail: "thumbs/storm-field.webp?v=2", values: { engine: e[0] } }; }
 			var tags = { nebula: ["elegant", "cyber"], mandelbrot: ["cyber", "retro"], julia: ["elegant"], tunnel: ["cyber", "gaming"], lava: ["cozy", "retro"], aurora: ["cozy", "elegant"], sunset: ["cozy", "retro"], warp: ["cyber", "gaming"], galaxy: ["elegant"], jellyfish: ["cyber", "elegant"], aquarium: ["cozy", "cute"], maze: ["gaming", "cyber"], citydrive: ["retro", "cozy"], flappy: ["gaming", "retro"], fireflies: ["cozy"], wordgame: ["cozy", "gaming"], flag: ["country"], fireworks: ["newyear"], halloween: ["halloween", "spooky"], christmas: ["christmas", "cozy"], christmasday: ["christmas", "cozy"], christmasdusk: ["christmas", "cozy"] }[e[0]] || [];
 			return { name: e[1].replace(/ \((WebGL|WebGL particles)\)$/, ""), tags: tags, values: { engine: e[0] } };
 		}),

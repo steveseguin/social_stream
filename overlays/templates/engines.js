@@ -1230,7 +1230,7 @@
 			video.muted = true;
 			video.playsInline = true;
 			video.defaultPlaybackRate = SSO.clamp(o.speed || 1, 0.1, 4);
-			video.src = "videos/storm-field.webm";
+			video.src = "videos/storm-field.webm?v=2";
 			host.appendChild(video);
 			return { stop: function () {
 				video.pause();

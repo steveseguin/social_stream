@@ -171,32 +171,34 @@
 .kinetic-timber .reverse-mode #message-list-wrapper { flex-direction: column; padding: 14px 14px 0; }
 .kinetic-timber .message, .timber-offcut {
     --wood: #edc78c;
-    background: repeating-radial-gradient(ellipse 34% 11% at var(--grain) 72%,transparent 55%,#9e602127 66%,transparent 74%,transparent 98%),
-        linear-gradient(0deg,#8d572d 0,#b98453 4px,#e0af76 5px,transparent 7px),linear-gradient(110deg,var(--wood),#d7a569);
-    border: 1px solid #935e39; border-top-color: #fff0bf; border-radius: 6px;
-    box-shadow: inset 1px 1px 0 #fff1cb9c,inset -3px -2px 2px #7d4a2a58;
+    --wood-end: #d3a06b;
+    --grain-line: #92552324;
+    background: linear-gradient(0deg,#492a195c 0,transparent 5px,transparent 97%,#fff2cd42),
+        repeating-radial-gradient(ellipse 43% 23% at var(--grain) 122%,transparent 48%,var(--grain-line) 55%,transparent 60%,transparent 90%),
+        repeating-linear-gradient(1deg,transparent 0 3px,#65361809 4px,transparent 5px 11px),
+        linear-gradient(108deg,var(--wood),var(--wood-end));
+    border: 1px solid #8c613e; border-top-color: #f6d6a2; border-radius: 4px;
+    box-shadow: inset 1px 1px 0 #fff1cb70,inset -2px -2px 2px #6d402c36;
 }
 .kinetic-timber .message, .kinetic-timber.ultra .message {
-    flex: none; margin: 0 0 3px var(--stagger); width: calc(100% - var(--cut)); max-height: calc(100vh - 34px);
+    flex: none; margin: 0 0 0 var(--stagger); width: calc(100% - var(--cut)); max-height: calc(100vh - 34px);
     color: #362318; padding: .43em 1.9em .62em .76em;
     transform: none; transition: opacity .18s;
 }
 .kinetic-timber .message.visible, .kinetic-timber .message.paid.visible { animation: none; }
-.kinetic-timber .message.at-rest { transition: transform .24s ease-out, opacity .18s; }
 .kinetic-timber .message.buried { position: absolute; width: calc(100% - 28px - var(--cut)); visibility: hidden; }
 .kinetic-timber .message:after, .timber-offcut:after {
     content: ""; position: absolute; right: 0; top: 0; bottom: 0; width: 1.25em;
-    border-left: 1px solid #9c6a41; border-radius: 0 5px 5px 0;
-    background: repeating-radial-gradient(ellipse at 0 var(--grain),#6c351b29 0 1px,transparent 2px 5px),#ac754945;
+    border-left: 1px solid #875a3c69; border-radius: 0 3px 3px 0;
+    background: repeating-radial-gradient(ellipse at -35% var(--grain),#63341d40 0 1px,transparent 2px 5px),linear-gradient(95deg,#5e331d25,#8e55242c);
 }
 .kinetic-timber .name { color: #4b2c16; font: bold .88em/1.2 Georgia,serif; }
 .kinetic-timber .text { margin-top: .1em; }
-.kinetic-timber .paid { --cut: 4px !important; --stagger: 2px !important; --wood: #a45d3a; color: #fff6de; background-color: #86482e;
-    background-image: repeating-radial-gradient(ellipse 115% 22% at var(--grain) 120%,transparent 12%,#edb97e26 15%,transparent 19%),linear-gradient(5deg,#57301f,#925037); }
+.kinetic-timber .paid { --cut: 4px !important; --stagger: 2px !important; --wood: #75402a; --wood-end: #935c3c; --grain-line: #edb97e18;
+    color: #fff6de; border-top-color: #d9a782; }
 .kinetic-timber .paid .name, .kinetic-timber .donation { color: #ffe3a4; }
 .kinetic-timber .membership { color: #583b1b; }
-.timber-offcut { position: absolute; pointer-events: none; animation: pull-timber .28s cubic-bezier(.55,0,1,.7) forwards; }
-@keyframes pull-timber { to { transform: translateX(-120%) rotate(-7deg); opacity: .1; } }
+.timber-offcut { position: absolute; left: 0; top: 0; pointer-events: none; }
 .kinetic-chat.light .message:not(.paid) { background-color: #faf5eb; }
 .kinetic-phase.light .message:not(.paid), .kinetic-alloy.light .message:not(.paid) .text { background-image: linear-gradient(110deg,#e5e8ed,#f9f2ed); color: #222436; }
 .kinetic-alloy.light .message:not(.paid), .kinetic-paste.light .message:not(.paid) { background: transparent; }
@@ -205,7 +207,6 @@
 .kinetic-chat.light .paid .donation { color: #ffdf92; }
 @media (prefers-reduced-motion: reduce) {
     .kinetic-chat .message, .kinetic-chat .message.visible, .kinetic-chat .message.paid.visible,
-    .kinetic-chat .message .alloy-rotor, .kinetic-chat .scrap, .kinetic-chat .paid .text,
-    .kinetic-chat .message.at-rest { animation: none !important; transition: none; }
+    .kinetic-chat .message .alloy-rotor, .kinetic-chat .scrap, .kinetic-chat .paid .text { animation: none !important; transition: none; }
     .kinetic-chat .timber-offcut { display: none; }
 }
