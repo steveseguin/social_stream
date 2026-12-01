@@ -15,6 +15,7 @@
 	<link rel="stylesheet" href="../docs/css/site-shell.css">
 	<script src="../docs/js/site-shell.js"></script>
 	<link rel="stylesheet" href="studio.css?v=19">
+	<link rel="stylesheet" href="../docs/css/overlay-favourites.css">
 </head>
 <body class="site-header-offset studio-index">
 	<a class="studio-skip" href="#gallery">Skip to overlays</a>
@@ -25,7 +26,12 @@
 		<p class="eyebrow">NO SESSION NEEDED</p>
 		<h1>Overlay Studio</h1>
 		<p>Choose a banner, timer, animated background, celebration, pet or gaming overlay. Customize it and paste the link into an OBS <b>Browser Source</b>. Styles marked <span class="obs-chip">OBS</span> react to scene changes and going live.</p>
-		<div class="studio-links"><a href="#cat=worlds">Animated backgrounds</a><a href="#cat=photos">Photo backgrounds &amp; frames</a><a href="#cat=rewards">Follow, sub &amp; tip celebrations</a><a href="#cat=channelart">Channel panels &amp; offline screens</a><a href="../docs/overlay-gallery.html">Chat overlays &amp; alerts</a><a href="../docs/obs-quick-start.html">OBS setup guide</a></div>
+		<div class="studio-links"><a href="#cat=worlds">Animated backgrounds</a><a href="#cat=photos">Photo backgrounds &amp; frames</a><a href="#cat=rewards">Follow, sub &amp; tip celebrations</a><a href="#cat=channelart">Channel panels &amp; offline screens</a><a href="../docs/overlay-gallery.html">Live overlays</a><a href="../docs/games-gallery.html">Games gallery</a><a href="../docs/obs-quick-start.html">OBS setup guide</a></div>
+		<details class="overlay-favourites" id="overlay-favourites" open hidden>
+        <summary>Favourites</summary>
+        <ul></ul>
+      </details>
+      <p id="favourites-status" role="status"></p>
 	</section>
 
 	<div class="filters">
@@ -143,6 +149,7 @@
 	<script src="templates/corners.js?v=1"></script>
 	<script src="templates/seasonal-visitors.js?v=3"></script>
 	<script src="templates/seasontags.js?v=1"></script>
-	<script src="gallery.js"></script>
+	<script src="../docs/js/overlay-favourites.js"></script>
+	<script src="gallery.js?v=2"></script>
 </body>
 </html>

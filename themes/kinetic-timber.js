@@ -2,8 +2,8 @@ function createTimberTower(container, list, motion, reversed) {
     "use strict";
     // Coordinates are relative to the bottom of the tower. A growing OBS window
     // moves the whole stack without imparting velocity to any of its bodies.
-    var engine, rightWall, offcut, layoutFrame, physicsFrame, previous, accumulator;
-    var floorOffset = 0, anchorShift = 0, stageWidth = 0, stageHeight = 0;
+    var engine, rightWall, offcut, layoutFrame, physicsFrame, previous, accumulator = 0;
+    var floorOffset = 0, anchorShift = 0, lastShift = 0, stageWidth = 0, stageHeight = 0;
     var blocks = new Map();
     var sizes = window.ResizeObserver && new ResizeObserver(scheduleLayout);
     var observed = new Set();
@@ -34,12 +34,24 @@ function createTimberTower(container, list, motion, reversed) {
             }
         });
     }
+    function rememberPose(block) {
+        block.lastX = block.body.position.x;
+        block.lastY = block.body.position.y;
+        block.lastAngle = block.body.angle;
+    }
     function frame(now) {
         physicsFrame = 0;
         if (motion.matches || document.hidden) return;
-        accumulator += Math.max(0, Math.min(50, now - previous));
-        previous = now;
-        while (accumulator >= step) {
+        accumulator += Math.max(0, now - previous);
+        previous = Math.max(previous, now);
+        // Bound catch-up work per paint. Keep any remaining foreground time for the next frame.
+        var steps = Math.min(24, Math.floor(accumulator / step));
+        for (var i = 0; i < steps; i++) {
+            if (i === steps - 1) {
+                blocks.forEach(rememberPose);
+                lastShift = anchorShift;
+                if (offcut) offcut.lastX = offcut.body.position.x;
+            }
             // A top-anchored stack changes its floor height with its contents.
             // Carry the on-screen pose across that reflow while the new plank drops.
             anchorShift *= .87;
@@ -58,15 +70,23 @@ function createTimberTower(container, list, motion, reversed) {
     }
     function paint() {
         var moving = !!offcut || !!anchorShift;
+        // Show the position between the last two physics ticks at the display's own cadence.
+        var mix = Math.max(0, Math.min(1, accumulator / step));
+        var shift = anchorShift ? lastShift + (anchorShift - lastShift) * mix : 0;
         if (offcut) {
-            offcut.el.style.transform = "translate(" + (offcut.body.position.x - offcut.width / 2) + "px," +
-                (floorOffset + anchorShift + offcut.y - offcut.height / 2) + "px) rotate(" + offcut.body.angle + "rad)";
+            var cutX = offcut.lastX + (offcut.body.position.x - offcut.lastX) * mix;
+            offcut.el.style.transform = "translate(" + (cutX - offcut.width / 2) + "px," +
+                (floorOffset + shift + offcut.y - offcut.height / 2) + "px) rotate(" + offcut.body.angle + "rad)";
         }
         blocks.forEach(function (block, row) {
             var b = block.body;
             if (!b.isSleeping) moving = true;
-            row.style.transform = "translate(" + (b.position.x - block.x).toFixed(2) + "px," +
-                (b.position.y - block.y + anchorShift).toFixed(2) + "px) rotate(" + b.angle.toFixed(4) + "rad)";
+            var fraction = b.isSleeping ? 1 : mix;
+            var x = block.lastX + (b.position.x - block.lastX) * fraction;
+            var y = block.lastY + (b.position.y - block.lastY) * fraction;
+            var angle = block.lastAngle + (b.angle - block.lastAngle) * fraction;
+            row.style.transform = "translate(" + (x - block.x).toFixed(2) + "px," +
+                (y - block.y + shift).toFixed(2) + "px) rotate(" + angle.toFixed(5) + "rad)";
         });
         // The last painted pose is the actual contact pose. Resume here on the next arrival.
         return moving;
@@ -107,12 +127,15 @@ function createTimberTower(container, list, motion, reversed) {
                 supportChanged = true;
             }
         });
-        if (!visible.length) { floorOffset = 0; anchorShift = 0; return; }
+        if (!visible.length) { floorOffset = 0; anchorShift = lastShift = 0; return; }
         var listStyle = getComputedStyle(list);
         var oldFloor = floorOffset;
         floorOffset = list.getBoundingClientRect().bottom - container.getBoundingClientRect().top - parseFloat(listStyle.paddingBottom);
         var resized = stageWidth && (stageWidth !== list.clientWidth || stageHeight !== container.clientHeight);
-        if (reversed && oldFloor && blocks.size && !resized) anchorShift += oldFloor - floorOffset;
+        if (reversed && oldFloor && blocks.size && !resized) {
+            anchorShift += oldFloor - floorOffset;
+            lastShift += oldFloor - floorOffset;
+        }
         stageWidth = list.clientWidth;
         stageHeight = container.clientHeight;
         Matter.Body.setPosition(rightWall, { x: stageWidth + 24, y: 0 });
@@ -140,6 +163,7 @@ function createTimberTower(container, list, motion, reversed) {
                 Matter.Body.setAngle(body, tilt * .003);
                 Matter.World.add(engine.world, body);
                 block = { body: body };
+                rememberPose(block);
                 blocks.set(el, block);
                 changed = true;
             }
@@ -148,12 +172,13 @@ function createTimberTower(container, list, motion, reversed) {
             top = Math.min(top, block.body.bounds.min.y);
         }
         if (motion.matches || resized || adoptingRows) {
-            anchorShift = 0;
+            anchorShift = lastShift = 0;
             finishPull();
             blocks.forEach(function (block, row) {
                 Matter.Body.setPosition(block.body, { x: block.x, y: block.y });
                 Matter.Body.setAngle(block.body, 0);
                 Matter.Sleeping.set(block.body, true);
+                rememberPose(block);
                 row.style.removeProperty("transform");
             });
             return;
@@ -185,7 +210,7 @@ function createTimberTower(container, list, motion, reversed) {
         wood.style.fontSize = surface.fontSize;
         wood.style.setProperty("--grain", row.style.getPropertyValue("--grain"));
         container.appendChild(wood);
-        offcut = { el: wood, body: body, x: body.position.x, y: body.position.y, elapsed: 0,
+        offcut = { el: wood, body: body, x: body.position.x, lastX: body.position.x, y: body.position.y, elapsed: 0,
             width: block.width, height: block.height, travel: body.position.x + block.width / 2 + 10 };
         paint();
     }
@@ -195,9 +220,11 @@ function createTimberTower(container, list, motion, reversed) {
     list.addEventListener("load", scheduleLayout, true);
     motion.addListener(scheduleLayout);
     document.addEventListener("visibilitychange", function () {
-        if (!document.hidden && engine && !motion.matches && !physicsFrame) {
+        if (document.hidden) {
+            cancelAnimationFrame(physicsFrame);
+            physicsFrame = 0;
+        } else if (engine && !motion.matches && !physicsFrame) {
             previous = performance.now();
-            accumulator = 0;
             frame(previous);
         }
     });

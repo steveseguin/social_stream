@@ -226,7 +226,16 @@
 			sub.textContent = card.def.name;
 			if (OBS_TEMPLATES.indexOf(card.def.id) !== -1) { sub.insertAdjacentHTML("beforeend", ' <span class="obs-chip" title="Reacts to OBS scene changes / going live">OBS</span>'); }
 			if (card.def.still) { sub.insertAdjacentHTML("beforeend", ' <span class="obs-chip" title="A picture you download, not an OBS link">PNG</span>'); }
-			grid.appendChild(a);
+			if (window.overlayFavouriteButton) {
+				var wrap = document.createElement("div");
+				wrap.className = "studio-card-wrap";
+				wrap.appendChild(a);
+				var star = window.overlayFavouriteButton(function () {
+					return { kind: "studio", path: card.query, name: card.preset.name + " (" + card.def.name + ")" };
+				});
+				wrap.appendChild(star.button);
+				grid.appendChild(wrap);
+			} else { grid.appendChild(a); }
 			var box = a.querySelector(".thumb");
 			box._card = card;
 			if (card.preset.thumbnail) {

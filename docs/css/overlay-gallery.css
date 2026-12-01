@@ -90,13 +90,16 @@ body.gallery-page { overflow: visible; overflow-x: clip; }
 }
 [id^="pack-"] { scroll-margin-top: 110px; }
 
-/* Overlay Studio: static overlays, kept separate from the live (session) overlays above */
-.gallery-studio { align-self: center; padding: 20px 22px; border: 1px solid var(--border-color); border-radius: 14px; background: var(--background-card); }
-.gallery-main .gallery-studio h2 { margin: 0 0 6px; padding: 0; font-size: 22px; text-align: left; }
-.gallery-studio > p:not(.gallery-eyebrow) { margin: 0 0 14px; font-size: 14px; line-height: 1.5; color: var(--text-secondary); }
-.gallery-studio-links { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
-.gallery-studio-links a { padding: 6px 11px; border-radius: 999px; border: 1px solid var(--border-strong); color: var(--text-primary); font-size: 13px; text-decoration: none; background: var(--background-light); }
-.gallery-studio-links a:hover { border-color: var(--primary-color); color: var(--primary-color); }
-.gallery-studio-open { font-size: 14px; font-weight: 700; text-decoration: none; }
-.gallery-studio-open:hover { text-decoration: underline; text-underline-offset: 3px; }
+.gallery-destinations, .gallery-studio-links { display: flex; flex-wrap: wrap; gap: 8px 16px; }
+.gallery-destinations { margin: 18px 0 10px; }
+.gallery-destinations a { padding: 8px 14px; border: 1px solid var(--border-strong); border-radius: 7px; color: var(--text-primary); background: var(--card-background); font-weight: 650; }
+.gallery-studio { align-self: center; padding: 16px 20px; border: 1px solid var(--border-color); border-radius: 12px; background: var(--card-background); }
+.gallery-studio-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.gallery-main .gallery-studio h2 { margin: 0; padding: 0; font-size: 22px; }
+.gallery-studio > p { margin: 2px 0 12px; font-size: 14px; color: var(--text-secondary); }
+.gallery-studio-previews { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; }
+.gallery-studio-previews img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 6px; }
+.gallery-studio-previews span { display: block; margin-top: 4px; font-weight: 650; }
+.gallery-studio a { font-size: 14px; }
+.gallery-studio-links { margin-top: 12px; }
 @media (prefers-reduced-motion: reduce) { .gallery-card, .gallery-preview img { transition: none; } .gallery-card:hover { transform: none; } }

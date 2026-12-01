@@ -6474,6 +6474,7 @@
 
 			var hideEmojiOnly = false;
 			var hideNotQueued = false;
+			var queueOpenedAtLiveEdge = false;
 
 			if (urlParams.has("queueonly")) {
 				hideNotQueued = true;
@@ -7822,7 +7823,8 @@
 				}
 				historyReturnSyncPending = false;
 				historyReturnSyncTimedOut = false;
-				if (!reloadRecentHistory) {
+				// A cleared dock ignores saved history. Resume from its live buffer immediately.
+				if (!reloadRecentHistory || historyViewCleared) {
 					waitingForRecentHistory = false;
 					flushMissedLiveBuffer();
 					jumptoBottom2();
@@ -8856,6 +8858,7 @@
 					historyReturnSyncTimedOut = false;
 					//console.log(data);
 					setTimeout(()=>{
+						if (historyViewCleared) return;
 						var recentMessages = prependRecentHistory ? data.recentHistory : data.recentHistory.slice().reverse();
 						recentMessages.forEach(function(msg) {
 							//console.log({contents:msg});
@@ -10846,6 +10849,10 @@
 				// #show_only_queue
 				var ele = getById("show_only_queue");
 				if (ele.dataset.state == "0") {
+					var scroller = alignbottom || fadetop ? mainOutputWindow : document.scrollingElement;
+					queueOpenedAtLiveEdge = !manualScrollMode && !horizontal && !reversed &&
+						!historyBrowsing && !historyReturnSyncPending &&
+						scroller.scrollHeight - scroller.clientHeight - scroller.scrollTop <= 2;
 					ele.dataset.state = "1";
 					//document.documentElement.style.setProperty("--show-queue-only", "none");
 					hideNotQueued = true;
@@ -10859,6 +10866,9 @@
 					ele.title = "Queue — 📑 Show only the messages in queue";
 				}
 				redoOdd();
+				if (!hideNotQueued && queueOpenedAtLiveEdge && !historyBrowsing && !historyReturnSyncPending) {
+					jumptoBottom2();
+				}
 				if (historyMode && historyScrollContainer) {
 					// Filtering can collapse the list; its scroll event is not a request to browse history.
 					historyLastScrollTop = historyScrollContainer.scrollTop;
@@ -14707,6 +14717,7 @@
 				odd = false;
 				if (historyMode) {
 					historyViewCleared = true;
+					historyMissedLiveBuffer = [];
 					historyBrowsing = false;
 					isLoadingHistory = false;
 					waitingForRecentHistory = false;

@@ -164,6 +164,13 @@
   });
   cards.forEach(function (card) {
     var variant = card.querySelector('.gallery-variant select');
+    function favouriteItem() {
+      var name = card.querySelector('h2').textContent;
+      if (variant) name += ' / ' + variant.options[variant.selectedIndex].textContent;
+      return { kind: 'live', path: card.dataset.path, name: name + ' (' + card.querySelector('.gallery-category').textContent + ')' };
+    }
+    var star = window.overlayFavouriteButton && window.overlayFavouriteButton(favouriteItem);
+    if (star) card.appendChild(star.button);
     if (!variant) return;
     variant.addEventListener('change', function () {
       var option = variant.options[variant.selectedIndex];
@@ -171,6 +178,7 @@
       card.dataset.path = option.value;
       Array.prototype.forEach.call(card.querySelectorAll('[data-screenshot]'), function (link) { link.href = image; });
       card.querySelector('.gallery-preview img').src = image.slice(0, -'.webp'.length) + '-thumb.webp';
+      if (star) star.update();
       updateLinks();
     });
   });
@@ -203,4 +211,38 @@
   updateLinks();
   search.value = new URLSearchParams(window.location.search).get('search') || search.value;
   filterCards();
+  function openFavourite() {
+    var path = new URLSearchParams(location.hash.slice(1)).get('overlay');
+    if (!path) return;
+    var card = cards.find(function (entry) {
+      if (entry.dataset.path === path) return true;
+      var options = entry.querySelectorAll('.gallery-variant option');
+      return Array.prototype.some.call(options, function (option) { return option.value === path; });
+    });
+    if (!card) return;
+    var variant = card.querySelector('.gallery-variant select');
+    if (variant && variant.value !== path) {
+      variant.value = path;
+      variant.dispatchEvent(new Event('change'));
+    }
+    if (card.hidden) {
+      category = 'all';
+      search.value = '';
+      if (eventLayout) eventLayout.value = '';
+      filterCards();
+    }
+    card.querySelector('.gallery-open').focus({preventScroll: true});
+    card.scrollIntoView({block: 'center'});
+  }
+  var shelf = document.getElementById('overlay-favourites');
+  if (!shelf) return;
+  shelf.addEventListener('click', function (event) {
+    var link = event.target.closest('a');
+    if (link && link.href === location.href && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) {
+      event.preventDefault();
+      openFavourite();
+    }
+  });
+  window.addEventListener('hashchange', openFavourite);
+  openFavourite();
 })();

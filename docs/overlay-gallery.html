@@ -26,8 +26,10 @@
   <link rel="canonical" href="https://socialstream.ninja/docs/overlay-gallery.html">
   <link rel="icon" href="../icons/favicon.ico">
   <link rel="stylesheet" href="css/styles.css">
-  <link rel="stylesheet" href="css/overlay-gallery.css">
-  <script src="js/overlay-gallery.js" defer></script>
+  <link rel="stylesheet" href="css/overlay-gallery.css?v=2">
+  <link rel="stylesheet" href="css/overlay-favourites.css">
+  <script src="js/overlay-favourites.js" defer></script>
+  <script src="js/overlay-gallery.js?v=2" defer></script>
 <link rel="stylesheet" href="../docs/css/site-shell.css">
 <script src="../docs/js/site-shell.js"></script>
 </head>
@@ -37,9 +39,18 @@
   <main class="gallery-main">
     <section class="gallery-intro" aria-labelledby="gallery-title">
       <div class="gallery-intro-text">
-        <p class="gallery-eyebrow">LIVE OVERLAYS</p>
         <h1 id="gallery-title">Overlay Gallery</h1>
-        <p>Chat, featured messages, alerts and widgets that update live from your Social Stream Ninja session.</p>
+        <p>Choose a live overlay for your chat, a standalone scene for OBS, or a game your viewers can play.</p>
+        <div class="gallery-destinations" aria-label="Browse galleries" role="navigation">
+          <a href="#gallery">Live overlays</a>
+          <a href="../overlays/">Standalone overlays</a>
+          <a href="games-gallery.html">Games gallery</a>
+        </div>
+        <details class="overlay-favourites" id="overlay-favourites" open hidden>
+          <summary>Favourites</summary>
+          <ul></ul>
+        </details>
+        <p id="favourites-status" role="status"></p>
         <div class="gallery-intro-links">
           <a href="obs-quick-start.html">Setup guide</a>
           <a href="event-overlays.html">Event overlays guide</a>
@@ -48,23 +59,24 @@
         </div>
       </div>
       <aside class="gallery-studio" aria-labelledby="gallery-studio-title">
-        <p class="gallery-eyebrow">NO SESSION NEEDED</p>
-        <h2 id="gallery-studio-title">Overlay Studio</h2>
-        <p>Banners, socials bars, clocks, timers, starting-soon screens and more. They don't read chat: customize one, copy the link, done.</p>
+        <div class="gallery-studio-heading"><h2 id="gallery-studio-title">Overlay Studio</h2><a href="../overlays/">Browse all</a></div>
+        <p>Customize a scene for OBS. No session needed.</p>
+        <div class="gallery-studio-previews">
+          <a href="../overlays/#cat=scenes&amp;type=screen"><img src="../overlays/thumbs/storm-field-starting-soon.webp" width="480" height="270" alt=""><span>Starting soon &amp; BRB</span></a>
+          <a href="../overlays/#cat=photos"><img src="../overlays/photos/thumbs/late-night-radio.webp" width="480" height="270" alt=""><span>Backgrounds &amp; frames</span></a>
+        </div>
         <div class="gallery-studio-links">
           <a href="../overlays/#cat=socials">Banners &amp; socials</a>
-          <a href="../overlays/#cat=scenes">Starting soon &amp; BRB</a>
-          <a href="animated-stream-backgrounds.html">Animated backgrounds</a>
-          <a href="stream-celebrations.html">Follow, sub &amp; tip celebrations</a>
+          <a href="../overlays/#cat=scenes&amp;type=backdrop">Animated backgrounds</a>
           <a href="../overlays/#cat=time">Clocks &amp; timers</a>
           <a href="../overlays/#cat=fun">Cute &amp; fun</a>
-          <a href="../overlays/#cat=channelart">Channel page art</a>
+          <a href="../overlays/#cat=rewards">Celebrations</a>
+          <a href="../overlays/#cat=channelart">Channel art</a>
         </div>
-        <a class="gallery-studio-open" href="../overlays/">Browse all static overlays →</a>
       </aside>
     </section>
     <details class="gallery-setup" id="gallery-setup">
-      <summary>Use an overlay with your stream</summary>
+      <summary>Use a live overlay with your stream</summary>
       <p>Enter the session ID from Social Stream Ninja, then choose <strong>Open overlay</strong> on a card. Copy that link into an OBS Browser Source. Featured overlays show messages selected from your dock; multi-alerts show incoming events.</p>
       <div class="gallery-session-fields">
         <label>Session ID <input id="gallery-session" type="text" autocomplete="off" spellcheck="false" placeholder="Your session ID"></label>
@@ -81,9 +93,9 @@
       </section>
       <p class="gallery-caption">These fields stay on this page and are not saved. For server mode, filters, auto-hide, and other options, use the corresponding preset in the app.</p>
     </details>
-    <section id="gallery" aria-label="Overlay gallery">
+    <section id="gallery" aria-label="Live overlays">
       <div class="gallery-controls">
-        <label class="gallery-search">Search overlays <input type="search" id="gallery-search" placeholder="Try cats, compact, neon, retro…"></label>
+        <label class="gallery-search">Search live overlays <input type="search" id="gallery-search" placeholder="Try cats, compact, neon, retro…"></label>
         <div class="gallery-filters" role="group" aria-label="Overlay type">
           <button type="button" data-category="all" aria-pressed="true">All overlays</button>
           <button type="button" data-category="chat" aria-pressed="false">Combined chat</button>
