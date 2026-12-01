@@ -7,9 +7,19 @@ function createKineticChat(style, container, list, motion, reversed) {
     var segmenter = window.Intl && Intl.Segmenter ? new Intl.Segmenter(undefined, { granularity: "grapheme" }) : null;
 
     if (style === "kinetic-timber") {
+        // Lay out early messages offscreen until their first falling pose is ready.
+        if (!motion.matches) document.body.classList.add("timber-loading");
+        function showTimber() { document.body.classList.remove("timber-loading"); }
+        var loadingTimeout = setTimeout(showTimber, 2500);
         var script = document.createElement("script");
         script.src = "kinetic-timber.js";
-        script.onload = function () { tower = createTimberTower(container, list, motion, reversed); };
+        script.onerror = showTimber;
+        script.onload = function () {
+            tower = createTimberTower(container, list, motion, reversed, function () {
+                clearTimeout(loadingTimeout);
+                showTimber();
+            });
+        };
         document.head.appendChild(script);
     }
 
@@ -119,10 +129,12 @@ function createKineticChat(style, container, list, motion, reversed) {
         row.style.setProperty("--grain", (index * 47 % 101) + "%");
         if (style === "kinetic-timber") {
             row.dataset.timberOrder = index;
-            var cut = Math.min(32 + index * 17 % 48, Math.round(container.clientWidth * .2));
+            var cut = Math.min(10 + index * 5 % 14, Math.round(container.clientWidth * .1));
             row.style.setProperty("--cut", cut + "px");
             row.style.setProperty("--trim", (8 + index * 7 % 20) + "px");
-            row.style.setProperty("--stagger", (index % 2 ? cut - 3 : 3) + "px");
+            row.style.setProperty("--stagger", Math.round(cut / 2) + "px");
+            var amount = row.querySelector(".donation"), text = row.querySelector(".text");
+            if (amount && text) row.insertBefore(amount, text);
         } else {
             row.style.setProperty("--cut", (14 + index * 11 % 32) + "px");
             row.style.setProperty("--stagger", (2 + index * 5 % 12) + "px");

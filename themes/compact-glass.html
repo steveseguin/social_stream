@@ -23,6 +23,7 @@ URL PARAMETERS:
   fontfamily=NAME   chat font family; loads matching Google Font (e.g. fontfamily=Roboto)
   hidebots          hide messages flagged as bots (dock still shows them)
   width=PX          cap the chat column to a fixed px width (default: full window width)
+  physics           play Timber Drop physics even with system reduced motion enabled
   align=left|right  anchor side (default left)
   avatar            show a small inline avatar inside the name pill
   nobadges          hide platform badges
@@ -335,10 +336,12 @@ body.ultra .content-img {
     var glassStyle = urlParams.get("style");
     var kineticStyle = ["kinetic-phase", "kinetic-alloy", "kinetic-paste", "kinetic-timber"].indexOf(glassStyle) !== -1;
     var stackedCards = kineticStyle || ["liquid-smoke", "liquid-sea", "liquid-opal"].indexOf(glassStyle) !== -1;
-    var reducedCardMotion = stackedCards && window.matchMedia("(prefers-reduced-motion: reduce)");
+    var playTimberPhysics = glassStyle === "kinetic-timber" && urlParams.has("physics");
+    var reducedCardMotion = stackedCards && window.matchMedia(playTimberPhysics ? "not all" : "(prefers-reduced-motion: reduce)");
     var cardSlide;
     if (stackedCards) document.body.classList.add("liquid-cards", glassStyle);
     if (kineticStyle) document.body.classList.add("kinetic-chat");
+    if (playTimberPhysics) document.body.classList.add("timber-physics");
 
     if (urlParams.has("light")) { document.body.classList.add("light"); }
     if (urlParams.has("ultra")) { document.body.classList.add("ultra"); }

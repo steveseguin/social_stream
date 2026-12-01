@@ -54,6 +54,16 @@
 		});
 	});
 
+	var quickFilters = document.querySelectorAll(".quick-filters button");
+	quickFilters.forEach(function (button) {
+		button.addEventListener("click", function () {
+			var clear = button.getAttribute("aria-pressed") === "true";
+			state.type = clear ? "" : button.dataset.type || "";
+			state.cat = clear ? "all" : (state.type ? SSO.get(state.type).category : button.dataset.cat);
+			state.page = 1;
+			render();
+		});
+	});
 	SSO.VIBES.forEach(function (v) { $("vibe").appendChild(new Option(v[1], v[0])); });
 	$("vibe").addEventListener("change", function () {
 		state.vibe = this.value;
@@ -156,7 +166,7 @@
 				render();
 				var current = $("pagerTop").querySelector('[aria-current="page"]');
 				if (current) { current.focus(); }
-				window.scrollTo(0, $("cats").getBoundingClientRect().top + window.pageYOffset - 96);
+				window.scrollTo(0, $("gallery-filters").getBoundingClientRect().top + window.pageYOffset - 96);
 			});
 			el.appendChild(b);
 		}
@@ -175,6 +185,10 @@
 		$("vibe").value = state.vibe;
 		$("category").value = state.cat;
 		$("type").value = state.type;
+		quickFilters.forEach(function (button) {
+			var active = button.dataset.type ? state.type === button.dataset.type : state.cat === button.dataset.cat && !state.type;
+			button.setAttribute("aria-pressed", String(active));
+		});
 		var segs = document.querySelectorAll(".seg button");
 		for (var j = 0; j < segs.length; j++) { segs[j].className = String(cols) === segs[j].getAttribute("data-cols") ? "on" : ""; segs[j].setAttribute("aria-pressed", String(!!segs[j].className)); }
 		document.body.style.setProperty("--cols", cols);

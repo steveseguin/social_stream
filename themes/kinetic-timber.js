@@ -1,4 +1,4 @@
-function createTimberTower(container, list, motion, reversed) {
+function createTimberTower(container, list, motion, reversed, ready) {
     "use strict";
     // Coordinates are relative to the bottom of the tower. A growing OBS window
     // moves the whole stack without imparting velocity to any of its bodies.
@@ -14,7 +14,6 @@ function createTimberTower(container, list, motion, reversed) {
     }
     function finishPull() {
         if (!offcut) return;
-        Matter.World.remove(engine.world, offcut.body);
         offcut.el.remove();
         offcut = null;
     }
@@ -30,9 +29,10 @@ function createTimberTower(container, list, motion, reversed) {
                 upper.position.x > support.bounds.max.x) return;
             var spin = support.angularVelocity + (upper.angularVelocity - support.angularVelocity) * .48;
             Matter.Body.setAngularVelocity(upper, spin);
-            if (upper.velocity.y < support.velocity.y) {
-                Matter.Body.setVelocity(upper, { x: upper.velocity.x, y: support.velocity.y });
-            }
+            Matter.Body.setVelocity(upper, {
+                x: support.velocity.x + (upper.velocity.x - support.velocity.x) * .36,
+                y: Math.max(upper.velocity.y, support.velocity.y)
+            });
         });
     }
     function rememberPose(block) {
@@ -51,15 +51,12 @@ function createTimberTower(container, list, motion, reversed) {
             if (i === steps - 1) {
                 blocks.forEach(rememberPose);
                 lastShift = anchorShift;
-                if (offcut) offcut.lastX = offcut.body.position.x;
             }
             // A top-anchored stack changes its floor height with its contents.
             // Carry the on-screen pose across that reflow while the new plank drops.
             if (offcut) {
                 offcut.elapsed += step;
-                var t = Math.min(1, offcut.elapsed / 195);
-                Matter.Body.setPosition(offcut.body, { x: offcut.x - offcut.travel * t * t, y: offcut.y });
-                if (t === 1) finishPull();
+                if (offcut.elapsed >= 160) finishPull();
             }
             Matter.Engine.update(engine, step);
             dampFaceContacts();
@@ -85,10 +82,10 @@ function createTimberTower(container, list, motion, reversed) {
         var mix = Math.max(0, Math.min(1, accumulator / step));
         var shift = anchorShift ? lastShift + (anchorShift - lastShift) * mix : 0;
         if (offcut) {
-            var cutX = offcut.lastX + (offcut.body.position.x - offcut.lastX) * mix;
-            if (offcut.foreground) offcut.el.style.opacity = Math.min(1, 2 * (1 - offcut.elapsed / 195));
-            offcut.el.style.transform = "translate(" + (cutX - offcut.width / 2) + "px," +
-                (floorOffset + shift + offcut.y - offcut.height / 2) + "px) rotate(" + offcut.body.angle + "rad)";
+            var t = offcut.elapsed / 160;
+            offcut.el.style.opacity = 1 - t;
+            offcut.el.style.transform = "translate(" + offcut.left + "px," +
+                (floorOffset + shift + offcut.top + 8 * t * t) + "px) rotate(" + offcut.angle + "rad)";
         }
         blocks.forEach(function (block, row) {
             var b = block.body;
@@ -120,9 +117,10 @@ function createTimberTower(container, list, motion, reversed) {
         var listStyle = getComputedStyle(list);
         var inset = parseFloat(listStyle.paddingLeft);
         var innerWidth = list.clientWidth - inset - parseFloat(listStyle.paddingRight);
-        var lanes = Math.max(1, Math.floor(innerWidth / 186));
-        var wide = lanes > 1;
-        var pitch = innerWidth / lanes;
+        var wide = innerWidth >= 640;
+        var pitch = Math.min(520, innerWidth / 2);
+        // Keep the two footings and their bridge in one place as older chat cycles out.
+        var pileLeft = (list.clientWidth - 2 * pitch) / 2;
         var spans = [], pile = new Map(), pileHeight = 0;
         list.classList.toggle("timber-pile", wide);
         if (wide) list.style.setProperty("--plank-pitch", pitch + "px");
@@ -135,10 +133,8 @@ function createTimberTower(container, list, motion, reversed) {
             // Keep older rows available for resize and moderation without simulating offscreen bodies.
             if (wide) {
                 var order = Number(row.dataset.timberOrder) || 0;
-                var pair = (Math.floor((lanes - 2) / 2) + Math.floor(order / 3)) % (lanes - 1);
-                var slot = pair * 2 + [0, 2, 1][order % 3];
-                var depth = pileDepth(spans, slot, h);
-                if (depth + h > container.clientHeight - 34) remaining = -1;
+                var slot = [0, 2, 1][order % 3];
+                if (pileDepth(spans, slot, h) + h > container.clientHeight - 34) remaining = -1;
                 pile.set(row, { slot: slot, height: h });
             } else remaining -= h;
             var fits = i === rows.length - 1 || remaining >= 0;
@@ -154,8 +150,8 @@ function createTimberTower(container, list, motion, reversed) {
             for (var k = visible.length - 1; k >= 0; k--) {
                 var plank = visible[k], place = pile.get(plank);
                 place.depth = pileDepth(spans, place.slot, place.height);
-                place.x = inset + (place.slot + 1) * pitch / 2;
-                plank.style.setProperty("--plank-left", (place.x - parseFloat(getComputedStyle(plank).width) / 2) + "px");
+                place.x = pileLeft + (place.slot + 1) * pitch / 2;
+                plank.style.setProperty("--plank-left", (place.x - pitch / 2) + "px");
                 plank.style.setProperty("--plank-bottom", (parseFloat(listStyle.paddingBottom) + place.depth) + "px");
                 pileHeight = Math.max(pileHeight, place.depth + place.height);
             }
@@ -185,7 +181,7 @@ function createTimberTower(container, list, motion, reversed) {
         stageWidth = list.clientWidth;
         stageHeight = container.clientHeight;
         Matter.Body.setPosition(rightWall, { x: stageWidth + 24, y: 0 });
-        var top = offcut ? offcut.body.bounds.min.y : 0;
+        var top = 0;
         var depth = 0;
         for (var j = visible.length - 1; j >= 0; j--) {
             var el = visible[j], style = getComputedStyle(el);
@@ -195,7 +191,10 @@ function createTimberTower(container, list, motion, reversed) {
             depth += height;
             var block = blocks.get(el);
             if (block && (block.width !== width || block.height !== height)) {
+                var angle = block.body.angle;
+                Matter.Body.setAngle(block.body, 0);
                 Matter.Body.scale(block.body, width / block.width, height / block.height);
+                Matter.Body.setAngle(block.body, angle);
                 changed = true;
                 supportChanged = true;
             }
@@ -209,7 +208,10 @@ function createTimberTower(container, list, motion, reversed) {
                             top = Math.min(top, bounds.min.y);
                     });
                 }
-                var body = Matter.Bodies.rectangle(x, Math.min(top - height / 2, y) - (paid ? 76 : 54), width, height, {
+                var landingY = Math.min(top - height / 2, y);
+                var headroom = stageHeight + landingY - height / 2 - 14;
+                var drop = Math.max(54, Math.min(paid ? 285 : 235, stageHeight * .4, headroom));
+                var body = Matter.Bodies.rectangle(x, landingY - drop, width, height, {
                     density: paid ? .0024 : .0016, friction: .72, frictionStatic: 1.2,
                     frictionAir: .012, restitution: 0, sleepThreshold: 20
                 });
@@ -252,10 +254,7 @@ function createTimberTower(container, list, motion, reversed) {
         finishPull();
         var block = blocks.get(row), body = block.body;
         blocks.delete(row);
-        Matter.Body.setStatic(body, true);
-        // In a pile, draw the wood out in front of its neighbors so it can't sweep them across the floor.
-        var foreground = list.classList.contains("timber-pile");
-        body.collisionFilter.mask = foreground ? 0 : 1;
+        Matter.World.remove(engine.world, body);
         var wood = document.createElement("div");
         wood.className = "timber-offcut";
         wood.setAttribute("aria-hidden", "true");
@@ -267,9 +266,8 @@ function createTimberTower(container, list, motion, reversed) {
         wood.style.fontSize = surface.fontSize;
         wood.style.setProperty("--grain", row.style.getPropertyValue("--grain"));
         container.appendChild(wood);
-        offcut = { el: wood, body: body, x: body.position.x, lastX: body.position.x, y: body.position.y, elapsed: 0,
-            width: block.width, height: block.height, foreground: foreground,
-            travel: foreground ? block.width * .32 : body.position.x + block.width / 2 + 10 };
+        offcut = { el: wood, left: body.position.x - block.width / 2,
+            top: body.position.y - block.height / 2, angle: body.angle, elapsed: 0 };
         paint();
     }
     new MutationObserver(scheduleLayout).observe(list, { childList: true });
@@ -290,6 +288,7 @@ function createTimberTower(container, list, motion, reversed) {
     var library = document.createElement("script");
     var adoptingRows = false;
     library.src = "../thirdparty/matter.min.js";
+    library.onerror = ready;
     library.onload = function () {
         engine = Matter.Engine.create({ enableSleeping: true, positionIterations: 10, velocityIterations: 8 });
         engine.gravity.y = 1.45;
@@ -298,11 +297,11 @@ function createTimberTower(container, list, motion, reversed) {
         var wall = { isStatic: true, collisionFilter: { category: 2 } };
         rightWall = Matter.Bodies.rectangle(container.clientWidth + 24, 0, 48, 20000, wall);
         Matter.World.add(engine.world, [Matter.Bodies.rectangle(-24, 0, 48, 20000, wall), rightWall]);
-        // Chat can already be painted when the packaged library finishes loading.
-        // Adopt those planks where they are instead of lifting and dropping them again.
-        adoptingRows = true;
+        // If loading timed out, keep any planks the viewer has already seen in place.
+        adoptingRows = !document.body.classList.contains("timber-loading");
         layout();
         adoptingRows = false;
+        if (ready) ready();
     };
     document.head.appendChild(library);
     return { pull: pull };

@@ -664,11 +664,11 @@
     "path": "themes/compact-glass.html?style=kinetic-timber",
     "name": "Timber Drop",
     "category": "chat",
-    "description": "Messages fall onto a wooden tower. Tips land harder. Pulling the bottom block lets the tower fall again.",
+    "description": "Messages fall as wooden blocks. Widen the browser source to let blocks land side by side. Tips land harder.",
     "tags": "animated chat motion tips donations timber drop",
     "image": "images/overlay-gallery/themes-compact-glass-html-style-kinetic-timber.webp",
-    "width": 410,
-    "height": 418,
+    "width": 900,
+    "height": 340,
     "fixtures": [
       {
         "id": "a",

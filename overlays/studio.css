@@ -26,6 +26,10 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .hero p { margin: 0; color: var(--muted); max-width: 760px; }
 .filters { max-width: 1400px; margin: 0 auto; padding: 16px 20px 4px; }
 .chips { display: flex; flex-wrap: wrap; }
+.quick-filters { margin: 4px 0; }
+@media (max-width: 600px) {
+	.quick-filters { display: none; }
+}
 .chips.vibes .chip { font-size: 13px; padding: 3px 10px; }
 .vibe-filters summary { width: max-content; cursor: pointer; color: var(--muted); font-size: 14px; padding: 3px 0 8px; }
 .vibe-filters summary:focus { outline: 2px solid var(--accent); outline-offset: 3px; }

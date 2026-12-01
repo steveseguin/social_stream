@@ -168,6 +168,7 @@
 
 /* Timber Drop: the writing moves with the block's top face, bevel and end grain. */
 .kinetic-timber #chat-container { max-width: none; }
+.timber-loading #message-list-wrapper { opacity: 0; }
 .kinetic-timber #message-list-wrapper { display: flex; flex-direction: column-reverse; padding: 0 14px 14px; }
 .kinetic-timber .reverse-mode #message-list-wrapper { flex-direction: column; padding: 14px 14px 0; }
 .kinetic-timber .message, .timber-offcut {
@@ -183,13 +184,13 @@
 }
 .kinetic-timber .message, .kinetic-timber.ultra .message {
     flex: none; margin: 0 0 0 var(--stagger); width: calc(100% - var(--cut)); max-height: calc(100vh - 34px);
-    color: #362318; padding: .43em 1.9em .62em .76em;
+    min-height: 2.35em; color: #362318; padding: .45em 1.55em .45em .7em;
     transform: none; transition: opacity .18s;
 }
 .kinetic-timber .message.visible, .kinetic-timber .message.paid.visible { animation: none; }
 .kinetic-timber .message.buried { position: absolute; width: calc(100% - 28px - var(--cut)); visibility: hidden; }
 .kinetic-timber .timber-pile .message {
-    position: absolute; margin: 0; left: var(--plank-left); bottom: var(--plank-bottom);
+    position: absolute; margin: 0; left: calc(var(--plank-left) + var(--trim) / 2); bottom: var(--plank-bottom);
     width: calc(var(--plank-pitch) - var(--trim));
 }
 .kinetic-timber .timber-pile .paid { --trim: 4px !important; }
@@ -199,7 +200,10 @@
     background: repeating-radial-gradient(ellipse at -35% var(--grain),#63341d40 0 1px,transparent 2px 5px),linear-gradient(95deg,#5e331d25,#8e55242c);
 }
 .kinetic-timber .name { color: #4b2c16; font: bold .88em/1.2 Georgia,serif; }
-.kinetic-timber .text { margin-top: .1em; }
+.kinetic-timber .text { display: inline; margin: 0 0 0 .22em; }
+.kinetic-timber .text:first-child { margin: 0; }
+.kinetic-timber .name-pill { margin-right: .22em; }
+.kinetic-timber .paid .donation { margin: 0 .16em; font-size: 1.08em; }
 .kinetic-timber .paid { --cut: 4px !important; --stagger: 2px !important; --wood: #75402a; --wood-end: #935c3c; --grain-line: #edb97e18;
     color: #fff6de; border-top-color: #d9a782; }
 .kinetic-timber .paid .name, .kinetic-timber .donation { color: #ffe3a4; }
@@ -214,5 +218,5 @@
 @media (prefers-reduced-motion: reduce) {
     .kinetic-chat .message, .kinetic-chat .message.visible, .kinetic-chat .message.paid.visible,
     .kinetic-chat .message .alloy-rotor, .kinetic-chat .scrap, .kinetic-chat .paid .text { animation: none !important; transition: none; }
-    .kinetic-chat .timber-offcut { display: none; }
+    .kinetic-timber:not(.timber-physics) .timber-offcut { display: none; }
 }

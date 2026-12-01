@@ -9,6 +9,15 @@
 .studio-card-wrap > .card { height: 100%; }
 button.overlay-star { position: absolute; top: 8px; right: 8px; width: 40px; height: 40px; padding: 0; border: 1px solid #788291; border-radius: 8px; background: #141820; color: #fff; font: 25px/1 sans-serif; cursor: pointer; }
 button.overlay-star[aria-pressed="true"] { color: #ffda70; }
+@media (hover: hover) and (pointer: fine) {
+  button.overlay-star { opacity: 0; pointer-events: none; }
+  .gallery-card:hover .overlay-star, .studio-card-wrap:hover .overlay-star,
+  button.overlay-star:focus { opacity: 1; pointer-events: auto; }
+  @supports selector(:focus-visible) {
+    .gallery-card:not(:hover) .overlay-star:focus:not(:focus-visible),
+    .studio-card-wrap:not(:hover) .overlay-star:focus:not(:focus-visible) { opacity: 0; pointer-events: none; }
+  }
+}
 .overlay-star:focus-visible, .overlay-favourites :focus-visible { outline: 3px solid var(--site-accent); outline-offset: 2px; }
 #favourites-status:empty { display: none; }
 .gallery-switcher { display: flex; align-items: stretch; gap: clamp(12px, 3vw, 32px); border-bottom: 1px solid var(--site-line); }

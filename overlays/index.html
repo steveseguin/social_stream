@@ -14,8 +14,8 @@
 	<link rel="icon" href="../favicon.ico">
 	<link rel="stylesheet" href="../docs/css/site-shell.css">
 	<script src="../docs/js/site-shell.js?v=gallery1"></script>
-	<link rel="stylesheet" href="studio.css?v=20">
-	<link rel="stylesheet" href="../docs/css/overlay-favourites.css?v=2">
+	<link rel="stylesheet" href="studio.css?v=21">
+	<link rel="stylesheet" href="../docs/css/overlay-favourites.css?v=3">
   <link rel="stylesheet" href="../docs/css/gallery-layout.css">
 </head>
 <body class="site-header-offset studio-index">
@@ -38,7 +38,7 @@
       <p id="favourites-status" role="status"></p>
 	</section>
 
-	<div class="filters">
+	<div class="filters" id="gallery-filters">
 		<div class="toolbar">
 			<input class="search" id="search" type="search" placeholder="Search standalone overlays" aria-label="Search standalone overlays">
 			<label class="tool">Category <select id="category"><option value="all">All categories</option></select></label>
@@ -46,6 +46,14 @@
 				<select id="type"><option value="">All types</option></select>
 			</label>
 			<label class="tool">Style <select id="vibe"><option value="">All styles</option></select></label>
+		</div>
+		<div class="chips quick-filters" role="group" aria-label="Quick filters">
+			<button type="button" class="chip" data-type="screen">Starting soon &amp; BRB</button>
+			<button type="button" class="chip" data-type="backdrop">Animated backgrounds</button>
+			<button type="button" class="chip" data-cat="socials">Banners &amp; socials</button>
+			<button type="button" class="chip" data-cat="time">Clocks &amp; timers</button>
+			<button type="button" class="chip" data-cat="rewards">Follows, subs &amp; tips</button>
+			<button type="button" class="chip" data-cat="fun">Cute &amp; fun</button>
 		</div>
 		<div class="studio-display">
 			<span class="count" id="count" role="status" aria-live="polite"></span>
@@ -60,19 +68,20 @@
 			<details class="view-options">
 				<summary>View options</summary>
 				<div class="view-controls">
-			<label class="tool">Preview on
-				<select id="bgpick">
-					<option value="game">Game</option>
-					<option value="dark">Dark</option>
-					<option value="light">Light</option>
-					<option value="checker">Checkerboard</option>
-				</select>
-			</label>
+					<label class="tool">Preview on
+						<select id="bgpick">
+							<option value="game">Game</option>
+							<option value="dark">Dark</option>
+							<option value="light">Light</option>
+							<option value="checker">Checkerboard</option>
+						</select>
+					</label>
+					<span>Columns</span>
 			<div class="seg" role="group" aria-label="Columns">
-				<button type="button" data-cols="2" title="2 per row (large previews)">2</button>
-				<button type="button" data-cols="3" title="3 per row">3</button>
-				<button type="button" data-cols="4" title="4 per row">4</button>
-			</div>
+						<button type="button" data-cols="2" title="2 per row (large previews)">2</button>
+						<button type="button" data-cols="3" title="3 per row">3</button>
+						<button type="button" data-cols="4" title="4 per row">4</button>
+					</div>
 				</div>
 			</details>
 		</div>
@@ -158,6 +167,6 @@
 	<script src="templates/seasonal-visitors.js?v=3"></script>
 	<script src="templates/seasontags.js?v=1"></script>
 	<script src="../docs/js/overlay-favourites.js"></script>
-	<script src="gallery.js?v=4"></script>
+	<script src="gallery.js?v=5"></script>
 </body>
 </html>
