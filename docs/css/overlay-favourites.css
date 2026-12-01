@@ -11,3 +11,8 @@ button.overlay-star { position: absolute; top: 8px; right: 8px; width: 40px; hei
 button.overlay-star[aria-pressed="true"] { color: #ffda70; }
 .overlay-star:focus-visible, .overlay-favourites :focus-visible { outline: 3px solid var(--site-accent); outline-offset: 2px; }
 #favourites-status:empty { display: none; }
+.gallery-switcher { display: flex; align-items: stretch; gap: clamp(12px, 3vw, 32px); border-bottom: 1px solid var(--site-line); }
+.gallery-switcher a { display: inline-flex; align-items: center; padding: 9px 0; margin-bottom: -1px; border-bottom: 3px solid transparent; color: var(--site-muted); font-size: 15px; font-weight: 650; text-decoration: none; }
+.gallery-switcher a[aria-current="page"], .gallery-switcher a:hover { color: var(--site-text); border-bottom-color: var(--site-accent); }
+.gallery-switcher a:focus-visible { outline: 2px solid var(--site-accent); outline-offset: 2px; }
+@media (max-width: 480px) { .gallery-switcher a { font-size: 14px; } }

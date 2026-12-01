@@ -75,6 +75,7 @@ function createTimberTower(container, list, motion, reversed) {
         var shift = anchorShift ? lastShift + (anchorShift - lastShift) * mix : 0;
         if (offcut) {
             var cutX = offcut.lastX + (offcut.body.position.x - offcut.lastX) * mix;
+            if (offcut.foreground) offcut.el.style.opacity = Math.min(1, 2 * (1 - offcut.elapsed / 195));
             offcut.el.style.transform = "translate(" + (cutX - offcut.width / 2) + "px," +
                 (floorOffset + shift + offcut.y - offcut.height / 2) + "px) rotate(" + offcut.body.angle + "rad)";
         }
@@ -91,6 +92,12 @@ function createTimberTower(container, list, motion, reversed) {
         // The last painted pose is the actual contact pose. Resume here on the next arrival.
         return moving;
     }
+    // Two adjacent half-plank spans form a footing. The next course can bridge the seam.
+    function pileDepth(spans, slot, height) {
+        var depth = Math.max(spans[slot] || 0, spans[slot + 1] || 0);
+        spans[slot] = spans[slot + 1] = depth + height;
+        return depth;
+    }
     function layout() {
         layoutFrame = 0;
         if (!container.clientWidth || !container.clientHeight) return;
@@ -99,14 +106,31 @@ function createTimberTower(container, list, motion, reversed) {
         var newest = rows[rows.length - 1];
         var arriving = newest && !blocks.has(newest);
         var visible = [];
+        var listStyle = getComputedStyle(list);
+        var inset = parseFloat(listStyle.paddingLeft);
+        var innerWidth = list.clientWidth - inset - parseFloat(listStyle.paddingRight);
+        var lanes = Math.max(1, Math.floor(innerWidth / 186));
+        var wide = lanes > 1;
+        var pitch = innerWidth / lanes;
+        var spans = [], pile = new Map(), pileHeight = 0;
+        list.classList.toggle("timber-pile", wide);
+        if (wide) list.style.setProperty("--plank-pitch", pitch + "px");
+        else list.style.removeProperty("height");
         var remaining = container.clientHeight - 34;
         for (var i = rows.length - 1; i >= 0; i--) {
             var row = rows[i];
             if (sizes && !observed.has(row)) { sizes.observe(row); observed.add(row); }
             var h = row.offsetHeight;
             // Keep older rows available for resize and moderation without simulating offscreen bodies.
-            var fits = i === rows.length - 1 || h <= remaining;
-            remaining -= h;
+            if (wide) {
+                var order = Number(row.dataset.timberOrder) || 0;
+                var pair = (Math.floor((lanes - 2) / 2) + Math.floor(order / 3)) % (lanes - 1);
+                var slot = pair * 2 + [0, 2, 1][order % 3];
+                var depth = pileDepth(spans, slot, h);
+                if (depth + h > container.clientHeight - 34) remaining = -1;
+                pile.set(row, { slot: slot, height: h });
+            } else remaining -= h;
+            var fits = i === rows.length - 1 || remaining >= 0;
             if (!fits && arriving && blocks.has(row)) pull(row);
             row.classList.toggle("buried", !fits);
             if (fits) visible.push(row);
@@ -114,6 +138,18 @@ function createTimberTower(container, list, motion, reversed) {
         observed.forEach(function (row) {
             if (!list.contains(row)) { sizes.unobserve(row); observed.delete(row); }
         });
+        if (wide) {
+            spans = [];
+            for (var k = visible.length - 1; k >= 0; k--) {
+                var plank = visible[k], place = pile.get(plank);
+                place.depth = pileDepth(spans, place.slot, place.height);
+                place.x = inset + (place.slot + 1) * pitch / 2;
+                plank.style.setProperty("--plank-left", (place.x - parseFloat(getComputedStyle(plank).width) / 2) + "px");
+                plank.style.setProperty("--plank-bottom", (parseFloat(listStyle.paddingBottom) + place.depth) + "px");
+                pileHeight = Math.max(pileHeight, place.depth + place.height);
+            }
+            list.style.height = (pileHeight + parseFloat(listStyle.paddingTop) + parseFloat(listStyle.paddingBottom)) + "px";
+        }
         if (!rows.length || motion.matches) finishPull();
         if (!engine) return;
         var changed = false;
@@ -128,7 +164,6 @@ function createTimberTower(container, list, motion, reversed) {
             }
         });
         if (!visible.length) { floorOffset = 0; anchorShift = lastShift = 0; return; }
-        var listStyle = getComputedStyle(list);
         var oldFloor = floorOffset;
         floorOffset = list.getBoundingClientRect().bottom - container.getBoundingClientRect().top - parseFloat(listStyle.paddingBottom);
         var resized = stageWidth && (stageWidth !== list.clientWidth || stageHeight !== container.clientHeight);
@@ -144,8 +179,8 @@ function createTimberTower(container, list, motion, reversed) {
         for (var j = visible.length - 1; j >= 0; j--) {
             var el = visible[j], style = getComputedStyle(el);
             var width = parseFloat(style.width), height = parseFloat(style.height);
-            var x = parseFloat(listStyle.paddingLeft) + parseFloat(style.marginLeft) + width / 2;
-            var y = -depth - height / 2;
+            var x = wide ? pile.get(el).x : inset + parseFloat(style.marginLeft) + width / 2;
+            var y = -(wide ? pile.get(el).depth : depth) - height / 2;
             depth += height;
             var block = blocks.get(el);
             if (block && (block.width !== width || block.height !== height)) {
@@ -155,6 +190,14 @@ function createTimberTower(container, list, motion, reversed) {
             }
             if (!block) {
                 var paid = el.classList.contains("paid");
+                if (wide) {
+                    top = 0;
+                    blocks.forEach(function (other) {
+                        var bounds = other.body.bounds;
+                        if (bounds.min.x < x + width / 2 && bounds.max.x > x - width / 2)
+                            top = Math.min(top, bounds.min.y);
+                    });
+                }
                 var body = Matter.Bodies.rectangle(x, Math.min(top - height / 2, y) - (paid ? 76 : 54), width, height, {
                     density: paid ? .0024 : .0016, friction: .72, frictionStatic: 1.2,
                     frictionAir: .012, restitution: 0, sleepThreshold: 20
@@ -198,7 +241,9 @@ function createTimberTower(container, list, motion, reversed) {
         var block = blocks.get(row), body = block.body;
         blocks.delete(row);
         Matter.Body.setStatic(body, true);
-        body.collisionFilter.mask = 1; // Slide through the side stop while still supporting the pile.
+        // In a pile, draw the wood out in front of its neighbors so it can't sweep them across the floor.
+        var foreground = list.classList.contains("timber-pile");
+        body.collisionFilter.mask = foreground ? 0 : 1;
         var wood = document.createElement("div");
         wood.className = "timber-offcut";
         wood.setAttribute("aria-hidden", "true");
@@ -211,7 +256,8 @@ function createTimberTower(container, list, motion, reversed) {
         wood.style.setProperty("--grain", row.style.getPropertyValue("--grain"));
         container.appendChild(wood);
         offcut = { el: wood, body: body, x: body.position.x, lastX: body.position.x, y: body.position.y, elapsed: 0,
-            width: block.width, height: block.height, travel: body.position.x + block.width / 2 + 10 };
+            width: block.width, height: block.height, foreground: foreground,
+            travel: foreground ? block.width * .32 : body.position.x + block.width / 2 + 10 };
         paint();
     }
     new MutationObserver(scheduleLayout).observe(list, { childList: true });

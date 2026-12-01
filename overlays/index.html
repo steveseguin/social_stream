@@ -14,8 +14,8 @@
 	<link rel="icon" href="../favicon.ico">
 	<link rel="stylesheet" href="../docs/css/site-shell.css">
 	<script src="../docs/js/site-shell.js"></script>
-	<link rel="stylesheet" href="studio.css?v=19">
-	<link rel="stylesheet" href="../docs/css/overlay-favourites.css">
+	<link rel="stylesheet" href="studio.css?v=20">
+	<link rel="stylesheet" href="../docs/css/overlay-favourites.css?v=2">
 </head>
 <body class="site-header-offset studio-index">
 	<a class="studio-skip" href="#gallery">Skip to overlays</a>
@@ -23,10 +23,13 @@
 
 	<main id="gallery" tabindex="-1">
 	<section class="hero">
-		<p class="eyebrow">NO SESSION NEEDED</p>
-		<h1>Overlay Studio</h1>
-		<p>Choose a banner, timer, animated background, celebration, pet or gaming overlay. Customize it and paste the link into an OBS <b>Browser Source</b>. Styles marked <span class="obs-chip">OBS</span> react to scene changes and going live.</p>
-		<div class="studio-links"><a href="#cat=worlds">Animated backgrounds</a><a href="#cat=photos">Photo backgrounds &amp; frames</a><a href="#cat=rewards">Follow, sub &amp; tip celebrations</a><a href="#cat=channelart">Channel panels &amp; offline screens</a><a href="../docs/overlay-gallery.html">Live overlays</a><a href="../docs/games-gallery.html">Games gallery</a><a href="../docs/obs-quick-start.html">OBS setup guide</a></div>
+		<div class="studio-heading"><h1>Overlay Studio</h1><a href="../docs/obs-quick-start.html">OBS setup guide</a></div>
+		<div class="gallery-switcher" role="navigation" aria-label="Galleries">
+        <a href="../docs/overlay-gallery.html">Live overlays</a>
+        <a href="../overlays/" aria-current="page">Standalone overlays</a>
+        <a href="../docs/games-gallery.html">Games</a>
+      </div>
+		<p class="studio-instruction">Choose a preset, customize it, and copy its link into OBS. No session needed.</p>
 		<details class="overlay-favourites" id="overlay-favourites" open hidden>
         <summary>Favourites</summary>
         <ul></ul>
@@ -35,16 +38,18 @@
 	</section>
 
 	<div class="filters">
-		<div class="chips" id="cats" role="group" aria-label="Category"></div>
-		<details class="vibe-filters" id="styleFilters" open>
-			<summary id="styleSummary">Style filters</summary>
-			<div class="chips vibes" id="vibes" role="group" aria-label="Vibe"></div>
-		</details>
 		<div class="toolbar">
-			<input class="search" id="search" type="search" placeholder="Search overlays…" aria-label="Search overlays">
+			<input class="search" id="search" type="search" placeholder="Search standalone overlays" aria-label="Search standalone overlays">
+			<label class="tool">Category <select id="category"><option value="all">All categories</option></select></label>
 			<label class="tool">Type
 				<select id="type"><option value="">All types</option></select>
 			</label>
+			<span class="count" id="count" role="status" aria-live="polite"></span>
+		</div>
+		<details class="vibe-filters" id="styleFilters">
+			<summary id="styleSummary">More filters</summary>
+			<div class="chips vibes" id="vibes" role="group" aria-label="Style"></div>
+			<div class="toolbar">
 			<label class="tool">Sort
 				<select id="sort">
 					<option value="mix">Featured mix</option>
@@ -66,8 +71,8 @@
 				<button type="button" data-cols="3" title="3 per row">3</button>
 				<button type="button" data-cols="4" title="4 per row">4</button>
 			</div>
-			<span class="count" id="count" role="status" aria-live="polite"></span>
-		</div>
+			</div>
+		</details>
 	</div>
 	<nav class="pager" id="pagerTop" aria-label="Pages"></nav>
 	<div class="grid" id="grid"></div>
@@ -150,6 +155,6 @@
 	<script src="templates/seasonal-visitors.js?v=3"></script>
 	<script src="templates/seasontags.js?v=1"></script>
 	<script src="../docs/js/overlay-favourites.js"></script>
-	<script src="gallery.js?v=2"></script>
+	<script src="gallery.js?v=3"></script>
 </body>
 </html>

@@ -21,7 +21,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .chip.on { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
 
 /* ---------- gallery ---------- */
-.hero { padding: 36px 20px 8px; max-width: 1400px; margin: 0 auto; }
+.hero { padding: 22px 20px 0; max-width: 1400px; margin: 0 auto; }
 .hero h1 { margin: 0 0 6px; font-size: clamp(32px, 4vw, 48px); letter-spacing: -.04em; line-height: 1.15; }
 .hero p { margin: 0; color: var(--muted); max-width: 760px; }
 .filters { max-width: 1400px; margin: 0 auto; padding: 16px 20px 4px; }
@@ -147,10 +147,22 @@ legend { padding: 0 6px; font-weight: 600; font-size: 13px; color: var(--muted);
 .studio-skip:focus { top: 8px; }
 .studio-breadcrumb { display: flex; flex-wrap: wrap; align-items: center; min-height: 46px; padding: 8px 20px; border-bottom: 1px solid var(--border); font-size: 14px; }
 .studio-breadcrumb span { margin-left: 20px; color: var(--muted); }
-.hero p.eyebrow { color: var(--accent); font-size: 12px; font-weight: 800; letter-spacing: .15em; margin-bottom: 8px; }
-.hero > p:not(.eyebrow) { font-size: 17px; max-width: 880px; margin-top: 12px; }
-.studio-links { display: flex; flex-wrap: wrap; margin-top: 12px; }
-.studio-links a { margin-right: 20px; padding: 6px 0; font-size: 14px; }
+.studio-heading { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px 12px; margin-bottom: 10px; }
+.studio-heading h1 { margin: 0; font-size: clamp(28px, 3vw, 40px); }
+.studio-heading a { font-size: 14px; }
+.hero .studio-instruction { font-size: 14px; margin-top: 10px; }
+.studio-index .toolbar .search { max-width: none; }
+@media (max-width: 600px) {
+    .studio-index .hero { padding-top: 14px; }
+    .filters > .toolbar { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 6px 12px; }
+    .filters > .toolbar > * { margin: 0; min-width: 0; }
+    .filters > .toolbar .search { grid-column: 1 / -1; }
+    .filters > .toolbar .tool { display: grid; font-size: 12px; }
+    .filters > .toolbar .tool select { width: 100%; margin: 2px 0; max-width: none; }
+    .filters > .toolbar .count { grid-column: 1 / -1; }
+    .studio-index .toolbar .tool { max-width: 100%; }
+    .studio-index .toolbar select { min-width: 0; max-width: min(60vw, 230px); }
+}
 .chip:hover, .pg:hover:not(:disabled), .card:hover { border-color: var(--accent); }
 .chip, .pg, .seg button { min-height: 36px; }
 .card .meta > div { margin-right: 10px; }

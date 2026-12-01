@@ -10851,7 +10851,7 @@
 				if (ele.dataset.state == "0") {
 					var scroller = alignbottom || fadetop ? mainOutputWindow : document.scrollingElement;
 					queueOpenedAtLiveEdge = !manualScrollMode && !horizontal && !reversed &&
-						!historyBrowsing && !historyReturnSyncPending &&
+						!historyBrowsing && !historyReturnSyncPending && scroller &&
 						scroller.scrollHeight - scroller.clientHeight - scroller.scrollTop <= 2;
 					ele.dataset.state = "1";
 					//document.documentElement.style.setProperty("--show-queue-only", "none");

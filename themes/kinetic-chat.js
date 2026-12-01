@@ -118,8 +118,10 @@ function createKineticChat(style, container, list, motion, reversed) {
         row.style.setProperty("--lean", ((index * 7 + 2) % 9 - 4) + "deg");
         row.style.setProperty("--grain", (index * 47 % 101) + "%");
         if (style === "kinetic-timber") {
+            row.dataset.timberOrder = index;
             var cut = Math.min(32 + index * 17 % 48, Math.round(container.clientWidth * .2));
             row.style.setProperty("--cut", cut + "px");
+            row.style.setProperty("--trim", (8 + index * 7 % 20) + "px");
             row.style.setProperty("--stagger", (index % 2 ? cut - 3 : 3) + "px");
         } else {
             row.style.setProperty("--cut", (14 + index * 11 % 32) + "px");

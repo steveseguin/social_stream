@@ -28,8 +28,7 @@
 		$("sort").value = state.sort;
 	}
 	readFilters();
-	var wideFilters = window.innerWidth > 860;
-	$("styleFilters").open = wideFilters || !!state.vibe;
+	$("styleFilters").open = !!state.vibe;
 	window.addEventListener("hashchange", function () { readFilters(); render(); });
 
 	// ---- all cards (built once, rendered per page) ----
@@ -56,24 +55,22 @@
 		});
 	});
 
-	function chip(container, value, label, key) {
+	function styleChip(value, label) {
 		var b = document.createElement("button");
 		b.type = "button";
 		b.className = "chip";
 		b.textContent = label;
 		b.setAttribute("data-v", value);
 		b.addEventListener("click", function () {
-			state[key] = key === "vibe" && state.vibe === value ? "" : value;
-			if (key === "cat" && state.type && value !== "all" && SSO.get(state.type).category !== value) { state.type = ""; }
+			state.vibe = state.vibe === value ? "" : value;
 			state.page = 1;
 			render();
 		});
-		container.appendChild(b);
+		$("vibes").appendChild(b);
 	}
-	chip($("cats"), "all", "All", "cat");
-	SSO.CATEGORIES.forEach(function (c) { chip($("cats"), c.id, c.label, "cat"); });
-	SSO.VIBES.forEach(function (v) { chip($("vibes"), v[0], v[1], "vibe"); });
+	SSO.VIBES.forEach(function (v) { styleChip(v[0], v[1]); });
 	SSO.CATEGORIES.forEach(function (c) {
+		$("category").appendChild(new Option(c.label, c.id));
 		var group = document.createElement("optgroup");
 		group.label = c.label;
 		SSO.list().forEach(function (def) {
@@ -185,12 +182,12 @@
 
 	function render() {
 		var vibe = SSO.VIBES.filter(function (v) { return v[0] === state.vibe; })[0];
-		$("styleSummary").textContent = vibe ? "Style: " + vibe[1] : "Style filters";
+		$("styleSummary").textContent = vibe ? "More filters (" + vibe[1] + ")" : "More filters";
+		$("category").value = state.cat;
 		$("type").value = state.type;
-		var marks = document.querySelectorAll("#cats .chip, #vibes .chip");
+		var marks = document.querySelectorAll("#vibes .chip");
 		for (var i = 0; i < marks.length; i++) {
-			var key = marks[i].parentNode.id === "cats" ? "cat" : "vibe";
-			var selected = state[key] === marks[i].getAttribute("data-v");
+			var selected = state.vibe === marks[i].getAttribute("data-v");
 			marks[i].className = "chip" + (selected ? " on" : "");
 			marks[i].setAttribute("aria-pressed", String(selected));
 		}
@@ -254,6 +251,12 @@
 	var st;
 	$("search").addEventListener("input", function () { clearTimeout(st); st = setTimeout(function () { state.q = $("search").value; state.page = 1; render(); }, 200); });
 	$("sort").addEventListener("change", function () { state.sort = $("sort").value; state.page = 1; if (state.sort === "shuffle") { cards.forEach(function (c) { c.rnd = Math.random(); }); } render(); });
+	$("category").addEventListener("change", function () {
+		state.cat = this.value;
+		if (state.type && state.cat !== "all" && SSO.get(state.type).category !== state.cat) { state.type = ""; }
+		state.page = 1;
+		render();
+	});
 	$("type").addEventListener("change", function () {
 		state.type = $("type").value;
 		if (state.type && state.cat !== "all" && SSO.get(state.type).category !== state.cat) { state.cat = "all"; }
@@ -277,10 +280,6 @@
 	}
 	var rt;
 	window.addEventListener("resize", function () {
-		if (wideFilters !== (window.innerWidth > 860)) {
-			wideFilters = window.innerWidth > 860;
-			$("styleFilters").open = wideFilters || !!state.vibe;
-		}
 		clearTimeout(rt);
 		rt = setTimeout(function () {
 			var frames = document.querySelectorAll(".thumb iframe");

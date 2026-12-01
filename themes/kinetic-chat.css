@@ -167,6 +167,7 @@
 .kinetic-paste .timestamp, .kinetic-paste .membership { color: #58404e; }
 
 /* Timber Drop: the writing moves with the block's top face, bevel and end grain. */
+.kinetic-timber #chat-container { max-width: none; }
 .kinetic-timber #message-list-wrapper { display: flex; flex-direction: column-reverse; padding: 0 14px 14px; }
 .kinetic-timber .reverse-mode #message-list-wrapper { flex-direction: column; padding: 14px 14px 0; }
 .kinetic-timber .message, .timber-offcut {
@@ -187,6 +188,11 @@
 }
 .kinetic-timber .message.visible, .kinetic-timber .message.paid.visible { animation: none; }
 .kinetic-timber .message.buried { position: absolute; width: calc(100% - 28px - var(--cut)); visibility: hidden; }
+.kinetic-timber .timber-pile .message {
+    position: absolute; margin: 0; left: var(--plank-left); bottom: var(--plank-bottom);
+    width: calc(var(--plank-pitch) - var(--trim));
+}
+.kinetic-timber .timber-pile .paid { --trim: 4px !important; }
 .kinetic-timber .message:after, .timber-offcut:after {
     content: ""; position: absolute; right: 0; top: 0; bottom: 0; width: 1.25em;
     border-left: 1px solid #875a3c69; border-radius: 0 3px 3px 0;
