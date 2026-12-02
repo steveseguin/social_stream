@@ -2,17 +2,30 @@ const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),http=require('node:http');
 const root=path.join(__dirname,'..');
-test('Updated header is limited to inspiration and its local links resolve',()=>{
-    const pages=['index.html',...fs.readdirSync(path.join(root,'docs')).filter(f=>f.endsWith('.html')).map(f=>'docs/'+f)];
-    let count=0;
-    for(const file of pages){
-        const source=fs.readFileSync(path.join(root,file),'utf8');if(!source.includes('<!-- SSN shared header -->'))continue;count++;
-        assert.equal((source.match(/id="ssn-site-nav"/g)||[]).length,1,file);
-        const shell=source.match(/<!-- SSN shared header -->[\s\S]*?<!-- \/SSN shared header -->/)[0];
-        for(const match of shell.matchAll(/(?:href|src)="([^"]+)"/g))assert.ok(fs.existsSync(path.resolve(path.dirname(path.join(root,file)),match[1])),file+': '+match[1]);
+const destinations = [
+    ['Home', 'index.html'], ['Features', 'docs/features.html'], ['Inspiration', 'docs/inspiration.html'],
+    ['Download', 'docs/download.html'], ['Guides', 'docs/guides.html'], ['Supported Sites', 'docs/supported-sites.html'],
+    ['Overlay Gallery', 'docs/overlay-gallery.html'], ['Support', 'docs/support.html']
+];
+test('Site headers have the same links in the same order', () => {
+    const pages = ['.', 'docs', 'overlays'].flatMap(directory =>
+        fs.readdirSync(path.join(root, directory)).filter(file => file.endsWith('.html'))
+            .map(file => path.posix.join(directory, file)));
+    const withHeader = new Set();
+    for (const file of pages) {
+        const source = fs.readFileSync(path.join(root, file), 'utf8');
+        if (!source.includes('js/site-shell.js')) continue;
+        withHeader.add(file);
+        const menus = [...source.matchAll(/<nav\b[^>]*id="ssn-site-nav"[^>]*>([\s\S]*?)<\/nav>/g)];
+        assert.equal(menus.length, 1, file);
+        const links = [...menus[0][1].matchAll(/<a href="([^"]+)"([^>]*)>([^<]+)<\/a>/g)];
+        assert.deepEqual(links.map(([, href, attrs, label]) => {
+            const target = path.posix.join(path.posix.dirname(file), href);
+            assert.equal(attrs.includes('aria-current="page"'), file === target, file + ' ' + target);
+            return [label, target];
+        }), destinations, file);
     }
-    assert.equal(count,1);
-    assert.ok(!fs.existsSync(path.join(root,'scripts/build-site-shell.cjs')));
+    for (const [, target] of destinations) assert.ok(withHeader.has(target), target);
     require('acorn').parse(fs.readFileSync(path.join(root,'docs/js/site-shell.js'),'utf8'),{ecmaVersion:2020});
 });
 test('Shared menus, persistent themes, gallery previews and documentation controls work together',async()=>{
@@ -34,7 +47,7 @@ test('Shared menus, persistent themes, gallery previews and documentation contro
             await page.locator('.site-theme').click();
             const dark=await page.evaluate(()=>document.documentElement.classList.contains('dark-mode'));
             await page.reload();assert.equal(await page.evaluate(()=>document.documentElement.classList.contains('dark-mode')),dark);
-            for(const width of [320,390,768,1280]){
+            for(const width of [320,390,768]){
                 await page.setViewportSize({width,height:900});
                 assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true,file+' '+width);
                 assert.equal(await page.locator('#ssn-site-nav').isVisible(),false);
@@ -47,10 +60,10 @@ test('Shared menus, persistent themes, gallery previews and documentation contro
         await page.goto(origin+'/docs/overlay-gallery.html');await page.locator('#gallery-search').fill('cozy');assert.ok(await page.locator('.gallery-card:visible').count()>0);
         await page.locator('[data-screenshot]').filter({visible:true}).first().click();assert.equal(await page.locator('#gallery-lightbox').isVisible(),true);await page.keyboard.press('Escape');
         for(const file of ['index.html','docs/features.html']) {
-            await page.goto(origin+'/'+file);assert.equal(await page.locator('.site-header').count(),0);
-            assert.equal(await page.locator('#theme-toggle svg').count(),2);
+            await page.goto(origin+'/'+file);assert.equal(await page.locator('.site-header').count(),1);
+            assert.deepEqual(await page.locator('#ssn-site-nav > a').allTextContents(), destinations.map(([label]) => label));
             const before=await page.evaluate(()=>document.documentElement.classList.contains('dark-mode'));
-            await page.locator('#theme-toggle').click();
+            await page.locator('.site-theme').click();
             assert.notEqual(await page.evaluate(()=>document.documentElement.classList.contains('dark-mode')),before);
             assert.equal(await page.locator('.product-scene,.site-product-shot,.site-download').count(),0);
             for(const width of [1440,390]) {

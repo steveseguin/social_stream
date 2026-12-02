@@ -4506,9 +4506,14 @@ function syncChatOverlayTemplateConfig(templatePath) {
   const compactAvatar = document.getElementById("compact-avatar-option");
   const compactNoAvatar = document.getElementById("compact-noavatar-option");
   const compactLimit = document.getElementById("popup-30-limit-compact");
+  const selectedLook = new URL(templatePath || DEFAULT_CHAT_OVERLAY_TEMPLATE, baseURL).searchParams.get("style") || "";
+  const hasArtwork = (normalizedPath === "themes/compact-glass.html" && selectedLook.startsWith("studio-")) ||
+    (normalizedPath === "themes/compact-clean.html" && selectedLook.startsWith("scene-"));
+  const artworkOption = document.getElementById("chat-artwork-option");
+  if (artworkOption) artworkOption.style.display = hasArtwork ? "" : "none";
   if (compactLimit) {
-    const glassStyle = normalizedPath === "themes/compact-glass.html" ? new URL(templatePath, baseURL).searchParams.get("style") || "" : "";
-    compactLimit.placeholder = glassStyle === "kinetic-timber" ? "24" : glassStyle.startsWith("kinetic-") ? "4" : glassStyle.startsWith("liquid-") ? "2" : "";
+    const glassStyle = normalizedPath === "themes/compact-glass.html" ? selectedLook : "";
+    compactLimit.placeholder = hasArtwork ? "3" : glassStyle === "kinetic-timber" ? "24" : glassStyle.startsWith("kinetic-") ? "4" : glassStyle.startsWith("liquid-") ? "2" : "";
   }
   if (compactLight) compactLight.style.display = normalizedPath === "themes/compact-classic.html" ? "none" : "";
   if (compactAvatar) compactAvatar.style.display = normalizedPath === "themes/compact-clean.html" ? "none" : "";
@@ -4577,8 +4582,16 @@ function applyChatOverlayTemplatePreset(presetValue, options) {
     const selectedStyle = new URL(templatePath, baseURL).searchParams.get("style");
     if (selectedStyle) templateParams.set("style", selectedStyle);
   } else if (["outline-chat", "broadcast-strip", "pixel-impact", "moon-dial", "soda-pop", "mecha-relay", "liquid-smoke", "liquid-sea", "liquid-opal",
-    "kinetic-timber", "kinetic-phase", "kinetic-alloy", "kinetic-paste"].includes(templateParams.get("style"))) {
+    "kinetic-timber", "kinetic-phase", "kinetic-alloy", "kinetic-paste"].includes(templateParams.get("style")) ||
+    /^(studio|scene)-/.test(templateParams.get("style") || "") && selector &&
+    Array.from(selector.options).some(option => option.value.endsWith("?style=" + templateParams.get("style")))) {
     templateParams.delete("style");
+  }
+  const artPicker = document.getElementById("chat-artwork");
+  if (/^themes\/compact-(glass|clean)\.html\?style=(studio|scene)-/.test(templatePath) && artPicker && artPicker.value) {
+    templateParams.set("chatart", artPicker.value);
+  } else {
+    templateParams.delete("chatart");
   }
   const autoHide = document.getElementById("theme-auto-hide");
   const showtimeInput = document.getElementById("theme-showtime");
@@ -15962,6 +15975,7 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 			gamesOptionsWrapper.style.display = configSection ? '' : 'none';
 			battleOptionsWrapper.style.display = battleSelected ? 'block' : 'none';
 			document.getElementById('phraseguess-control-link').style.display = phraseGuessSelected ? '' : 'none';
+			document.getElementById('weather-press-host-link').style.display = this.value === 'games/backseatmanual.html' ? '' : 'none';
 			overlayDiv.style.display = phraseGuessSelected ? 'none' : '';
 			document.querySelector('.games_mode_title [data-copy]').style.display = phraseGuessSelected ? 'none' : '';
 			if (phraseGuessSelected) return;

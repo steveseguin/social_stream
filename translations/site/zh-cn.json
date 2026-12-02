@@ -1,4 +1,16 @@
 {
+  "ui": {
+    "Hello from Toronto!": "来自多伦多的问候！",
+    "First time catching you live": "第一次赶上你的直播",
+    "That was a new record.": "刚才刷新纪录了。",
+    "Replay that last jump!": "再放一次最后那个跳跃！",
+    "For the victory lap!": "为胜利巡游干杯！",
+    "The sound is great today": "今天的音质真好",
+    "One more round?": "再来一局？",
+    "gg": "打得漂亮",
+    "Love the new setup": "喜欢你的新布置",
+    "Watching from the train": "我在火车上看直播"
+  },
   "strings": {
     ", called": "，旧称",
     ", enable loyalty points and the chat commands you want to use.": "中启用忠诚度积分和所需的聊天命令。",

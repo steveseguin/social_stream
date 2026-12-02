@@ -12,6 +12,7 @@
     will-change: auto;
 }
 .kinetic-chat .name-pill { background: transparent; padding: 0; vertical-align: middle; }
+.kinetic-chat.light .name-pill { background: transparent; }
 .kinetic-chat .text { margin-top: .22em; }
 .kinetic-chat .paid {
     padding-top: .67em;
@@ -37,22 +38,13 @@
 /* Phase Shift: the leading scanline reconstructs the surface in square fragments. */
 .kinetic-phase .message {
     --ink: #effffb;
-    border: 0;
-    border-radius: 0 13px 2px 0;
-    border-left: 3px solid var(--foil);
+    border: 1px solid #b2ffec29;
+    border-radius: 2px 13px 2px 2px;
     width: fit-content; min-width: min(10em,100%); max-width: 100%;
     padding: .55em 1.8em .68em 2.62em;
     color: var(--ink);
     background: radial-gradient(ellipse at var(--grain) 0, #27415b9c, transparent 72%), #0a1420ef;
     box-shadow: inset 0 -1px #9ff5e330, inset 0 1px #b2ffec56;
-}
-.kinetic-phase .message:before {
-    content: "";
-    position: absolute;
-    top: 0; bottom: 0; left: 2px;
-    width: 5px;
-    background: repeating-linear-gradient(0deg, transparent 0 4px, var(--foil) 4px 6px);
-    opacity: .65;
 }
 .kinetic-phase .message:after {
     content: "";
@@ -109,15 +101,15 @@
 @keyframes alloy-unfold { from { transform: rotateX(85deg) rotateY(19deg); } 75% { transform: rotateX(-19deg) rotateY(-11deg); } }
 .alloy-rotor > span {
     grid-area: 1 / 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-    transform: translateZ(var(--depth)); -webkit-text-stroke: .035em;
+    transform: translateZ(var(--depth)); -webkit-text-stroke: .018em;
 }
 .alloy-rim:before, .alloy-back:before { content: attr(data-name); }
-.alloy-rim { color: #64566f; }
-.alloy-rim:nth-child(2n) { color: #8b798e; }
+.alloy-rim { color: #3f3549; }
+.alloy-rim:nth-child(2n) { color: #56495f; }
 .alloy-rotor .alloy-back { color: var(--foil); transform: translateZ(var(--depth)) rotateX(180deg); backface-visibility: hidden; }
 .alloy-front {
-    color: var(--foil); backface-visibility: hidden; -webkit-text-stroke: .018em var(--foil);
-    background: linear-gradient(175deg,#fff 8%,var(--foil) 42%,#8f859a 63%,var(--foil) 83%,#fff);
+    color: var(--foil); backface-visibility: hidden; -webkit-text-stroke: 0;
+    background: linear-gradient(175deg,#fff 12%,var(--foil) 48%,var(--foil) 78%,#fff);
     -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
 }
 .kinetic-alloy #message-list-wrapper > .message:last-child .alloy-rotor,
@@ -170,54 +162,98 @@
 .kinetic-paste .timestamp, .kinetic-paste .membership { color: #58404e; }
 
 /* Timber Drop: the writing moves with the block's top face, bevel and end grain. */
-.kinetic-timber #chat-container { max-width: none; }
+/* Wood is solid: the newest block lands at the top of a full tower, so nothing fades there. */
+.kinetic-timber #chat-container { max-width: none; -webkit-mask-image: none; mask-image: none; }
 .timber-loading #message-list-wrapper { opacity: 0; }
 .kinetic-timber #message-list-wrapper { display: flex; flex-direction: column-reverse; padding: 0 14px 14px; }
 .kinetic-timber .reverse-mode #message-list-wrapper { flex-direction: column; padding: 14px 14px 0; }
-.kinetic-timber .message, .timber-offcut {
+.kinetic-timber .message {
     --wood: #edc78c;
     --wood-end: #d3a06b;
     --grain-line: #92552324;
-    background: linear-gradient(0deg,#492a195c 0,transparent 5px,transparent 97%,#fff2cd42),
+    --edge: #8c613e;
+    --lit: #f6d6a2;
+    background: linear-gradient(0deg,#492a1966 0,transparent .3em,transparent 94%,#fff2cd4d),
         repeating-radial-gradient(ellipse 43% 23% at var(--grain) 122%,transparent 48%,var(--grain-line) 55%,transparent 60%,transparent 90%),
         repeating-linear-gradient(1deg,transparent 0 3px,#65361809 4px,transparent 5px 11px),
         linear-gradient(108deg,var(--wood),var(--wood-end));
-    border: 1px solid #8c613e; border-top-color: #f6d6a2; border-radius: 4px;
-    box-shadow: inset 1px 1px 0 #fff1cb70,inset -2px -2px 2px #6d402c36;
+    border: 1px solid var(--edge); border-top-color: var(--lit); border-radius: .22em;
+    /* The outer shadow keeps a block readable over bright gameplay. */
+    box-shadow: inset 1px 1px 0 #fff1cb70,inset -2px -2px 2px #6d402c36,0 .14em .28em #1208034d;
 }
+/* Four timbers, one per chatter, so a regular keeps the same wood all stream. */
+.kinetic-timber .message[data-wood="1"] { --wood: #f3dcae; --wood-end: #dfbe8a; --edge: #9a744c; --lit: #fbe9c6; }
+.kinetic-timber .message[data-wood="2"] { --wood: #dfb478; --wood-end: #c08f57; --edge: #7a4f2c; --lit: #efcb95; }
+.kinetic-timber .message[data-wood="3"] { --wood: #e3ab88; --wood-end: #c9865f; --edge: #82482c; --lit: #f2c6a8; --grain-line: #7c351c26; }
 .kinetic-timber .message, .kinetic-timber.ultra .message {
     flex: none; align-self: center; margin: 0; width: max-content; max-width: var(--timber-space, 100%);
     min-width: min(14em, var(--timber-space, 100%)); max-height: calc(100vh - 34px);
-    min-height: 2.35em; color: #362318; padding: .45em 1.55em .45em .7em;
-    transform: none; transition: opacity .18s;
+    min-height: 2.35em; color: #33200f; padding: .45em 1.55em .45em .7em;
+    text-shadow: 0 1px 0 #fff0cf73;
+    transform: none; transition: opacity .12s;
 }
 .kinetic-timber .message.visible, .kinetic-timber .message.paid.visible { animation: none; }
+/* Reuse the painted wood and lettering as the physics engine moves each visible plank. */
+.timber-physics .message:not(.buried) { will-change: transform; }
 .kinetic-timber .message.buried { position: absolute; visibility: hidden; }
 .kinetic-timber .timber-pile .message {
     position: absolute; left: var(--plank-left); bottom: var(--plank-bottom);
-    min-width: min(var(--plank-pitch), max(14em, calc(var(--plank-pitch) * .72)));
+    min-width: min(calc(var(--plank-pitch) * .96), max(11em, calc(var(--plank-pitch) * .56)));
 }
-.kinetic-timber .message:after, .timber-offcut:after {
+.kinetic-timber .timber-pile .message.timber-folded { max-width: calc(var(--plank-pitch) * .96); }
+.kinetic-timber .message:after {
     content: ""; position: absolute; right: 0; top: 0; bottom: 0; width: 1.25em;
     border-left: 1px solid #875a3c69; border-radius: 0 3px 3px 0;
     background: repeating-radial-gradient(ellipse at -35% var(--grain),#63341d40 0 1px,transparent 2px 5px),linear-gradient(95deg,#5e331d25,#8e55242c);
 }
-.kinetic-timber .name { color: #4b2c16; font: bold .88em/1.2 Georgia,serif; }
+.kinetic-timber .name { color: #46260f; font: bold .92em/1.2 Georgia,serif; }
 .kinetic-timber .text { display: inline; margin: 0 0 0 .22em; }
 .kinetic-timber .text:first-child { margin: 0; }
 .kinetic-timber .name-pill { margin-right: .22em; }
-.kinetic-timber .paid .donation { margin: 0 .16em; font-size: 1.08em; }
-.kinetic-timber .paid { --wood: #75402a; --wood-end: #935c3c; --grain-line: #edb97e18;
-    color: #fff6de; border-top-color: #d9a782; }
-.kinetic-timber .paid .name, .kinetic-timber .donation { color: #ffe3a4; }
+/* A face set into the wood like a turned medallion. */
+.kinetic-timber .avatar { width: 1.5em; height: 1.5em; margin-right: .14em; box-shadow: 0 0 0 .09em #7b4a26,0 0 0 .15em #f6dcae80; }
+.kinetic-timber .paid, .kinetic-timber.ultra .paid { --wood: #6a3a25; --wood-end: #8a5335; --grain-line: #f0bf8a17; --edge: #3f2014; --lit: #c79670;
+    color: #fff3d9; text-shadow: 0 1px 1px #2a130acc; }
+.kinetic-timber .paid .name { color: #ffdf9c; }
+.kinetic-timber .paid .avatar { box-shadow: 0 0 0 .09em #e9b84c,0 0 0 .15em #2a130a80; }
+/* The amount is a brass plate screwed to a walnut block. */
+.kinetic-timber .paid .donation {
+    display: inline-block; margin: 0 .3em 0 .12em; padding: .02em .42em .06em; font-size: 1.02em; letter-spacing: -.02em;
+    color: #3d2305; text-shadow: 0 1px 0 #fff3b0a6; border-radius: .2em;
+    background: linear-gradient(175deg,#ffe9a0,#e9b84c 55%,#c98f2b);
+    box-shadow: inset 0 1px 0 #fff6c9,inset 0 -1px 0 #9a6a1c,0 1px 2px #1a0b0480;
+}
 .kinetic-timber .membership { color: #583b1b; }
-.timber-offcut { position: absolute; left: 0; top: 0; pointer-events: none; }
+.kinetic-timber .paid .membership { color: #ffd98a; }
+.kinetic-timber .timber-offcut { position: absolute; left: 0; top: 0; bottom: auto; pointer-events: none; transition: none; }
+.timber-dust, .timber-chip { position: absolute; pointer-events: none; }
+.timber-dust {
+    width: 1.5em; height: 1em; margin: -.78em 0 0 -.75em; border-radius: 50%;
+    background: radial-gradient(closest-side,#f6e4c4b3,#f6e4c400);
+    animation: timber-dust .56s cubic-bezier(.2,.7,.3,1) forwards;
+}
+.timber-dust.heavy { width: 2.8em; height: 1.7em; margin: -1.3em 0 0 -1.4em; }
+@keyframes timber-dust {
+    from { opacity: .95; transform: scale(.3); }
+    to { opacity: 0; transform: translate(calc(var(--drift) * 1.5em),-.5em) scale(1.75); }
+}
+.timber-chip {
+    width: .46em; height: .2em; margin: -.3em 0 0 -.23em; border-radius: 1px; background: #e7bb83;
+    box-shadow: inset 0 -1px #8c613e80;
+    animation: timber-chip .72s cubic-bezier(.15,.62,.4,1) forwards;
+}
+@keyframes timber-chip {
+    from { opacity: 1; transform: none; }
+    55% { opacity: 1; }
+    to { opacity: 0; transform: translate(var(--dx),var(--dy)) rotate(var(--spin)); }
+}
 .kinetic-chat.light .message:not(.paid) { background-color: #faf5eb; }
 .kinetic-phase.light .message:not(.paid), .kinetic-alloy.light .message:not(.paid) .text { background-image: linear-gradient(110deg,#e5e8ed,#f9f2ed); color: #222436; }
 .kinetic-alloy.light .message:not(.paid), .kinetic-paste.light .message:not(.paid) { background: transparent; }
 .kinetic-phase.light .message:not(.paid) .name { color: #25465a; }
 .kinetic-alloy.light .alloy-front { -webkit-text-stroke-color: #6c647a; }
 .kinetic-chat.light .paid .donation { color: #ffdf92; }
+.kinetic-timber.light .paid .donation { color: #3d2305; }
 @media (prefers-reduced-motion: reduce) {
     .kinetic-chat .message, .kinetic-chat .message.visible, .kinetic-chat .message.paid.visible,
     .kinetic-chat .message .alloy-rotor, .kinetic-chat .scrap, .kinetic-chat .paid .text { animation: none !important; transition: none; }

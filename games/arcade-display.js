@@ -26,30 +26,36 @@
 		if (width) g.fillText(String(text), x, y, width);
 		else g.fillText(String(text), x, y);
 	}
-	function board(title, height, colors, family) {
+	function board(title, height, colors, family, portraitSize) {
+		var designWidth = 720, designHeight = height, portrait = false;
 		var st = K.stage({
 			place: function (ww, wh) {
-				var fit = K.fit({ W: ww, H: wh }, 720, height, 'center', Math.min(ww, wh) * 0.025);
-				var scale = Math.min(fit.s, ww / 720, wh / height),
-					w = 720 * scale,
-					h = height * scale;
+				portrait = !!portraitSize && wh > ww * 1.12;
+				designWidth = portrait ? portraitSize.w : 720;
+				designHeight = portrait ? portraitSize.h : height;
+				var fit = K.fit({ W: ww, H: wh }, designWidth, designHeight, 'center', Math.min(ww, wh) * 0.025);
+				var scale = Math.min(fit.s, ww / designWidth, wh / designHeight),
+					w = designWidth * scale,
+					h = designHeight * scale;
 				return { x: K.clamp(fit.x, 0, ww - w), y: K.clamp(fit.y, 0, wh - h), w: w, h: h, s: scale };
 			}
 		});
 		var status = document.getElementById('game-status');
 		return {
+			portrait: function () { return portrait; },
 			start: function (counter) {
 				var g = K.begin(st);
-				panel(g, 3, 3, 714, height - 6, 22, colors[0], colors[1]);
-				label(g, title, 28, 39, 35, colors[2], 'left', 470, family);
-				label(g, counter, 690, 40, 21, colors[2], 'right', 195);
+				panel(g, 3, 3, designWidth - 6, designHeight - 6, 22, colors[0], colors[1]);
+				label(g, title, 28, 39, 35, colors[2], 'left', portrait ? 315 : 470, family);
+				label(g, counter, designWidth - 30, 40, 21, colors[2], 'right', portrait ? 120 : 195);
 				return g;
 			},
 			prompt: function (g, text, detail) {
 				var fit = st.box.s / K.scale;
-				label(g, text, 360, height - (detail ? 56 : 39), K.clamp(15 / fit, 29, 36), colors[2], 'center', 658);
-				if (detail) label(g, detail, 360, height - 24, K.clamp(12 / fit, 21, 28), colors[3], 'center', 662);
-				var message = text + (detail ? '. ' + detail : '');
+				label(g, text, designWidth / 2, designHeight - (detail ? 56 : 39), K.clamp(15 / fit, 29, 36), colors[2], 'center', designWidth - 62);
+				if (detail) label(g, detail, designWidth / 2, designHeight - 24, K.clamp(12 / fit, 21, 28), colors[3], 'center', designWidth - 58);
+				var message = text;
+				if (detail) message += (/[.!?]$/.test(text) ? ' ' : '. ') + detail;
 				if (status.textContent !== message) status.textContent = message;
 			}
 		};

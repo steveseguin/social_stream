@@ -194,7 +194,7 @@
 		].concat(SSO.fxFields("Text")),
 		presets: [
 			{ name: "Nebula", tags: ["elegant", "cyber"], values: { panel: true, layout: "center", font: "Montserrat", fontsize: 128, socials: "twitch:yourname,youtube:@yourname,discord:discord.gg/yourname" } },
-			{ name: "Storm Field by Loktar (Inkling 2 Mini)", tags: ["spooky", "retro"], thumbnail: "thumbs/storm-field-starting-soon.webp", values: { backdrop: "stormfield", title: "Starting soon...", subtitle: "", minutes: 0, layout: "lower-right", panel: false, font: "Anton", fontsize: 64, dim: 0 } },
+			{ name: "Storm Field by Loktar", tags: ["spooky", "retro"], thumbnail: "thumbs/storm-field-starting-soon.webp", values: { backdrop: "stormfield", title: "Starting soon...", subtitle: "", minutes: 0, layout: "lower-right", panel: false, font: "Anton", fontsize: 64, dim: 0 } },
 			{ name: "Neon jellyfish", tags: ["cyber", "elegant"], values: { backdrop: "jellyfish", c1: "02101f", c2: "ff4fd8", c3: "38f9ff", font: "Poppins", fx: "neon", fx1: "38f9ff", fx3: "ff4fd8", fontsize: 120, dim: 0 } },
 			{ name: "Fractal dive", tags: ["cyber", "retro"], values: { backdrop: "mandelbrot", c1: "020014", c2: "ff3ec8", c3: "00e5ff", title: "Starting soon", subtitle: "falling into the stream…", font: "Audiowide", fontsize: 110, panel: true, dim: 0.1 } },
 			{ name: "Morphing Julia", tags: ["elegant"], values: { backdrop: "julia", c1: "05010f", c2: "ff6a00", c3: "7b2ff7", font: "Cinzel", fx: "gold", fontsize: 120, dim: 0.25 } },

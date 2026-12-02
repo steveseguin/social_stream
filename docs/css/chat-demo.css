@@ -1,0 +1,169 @@
+/* Sample chat used on the homepage and the features page. Sizes are in px so it looks the same on every page. */
+.ssn-demo {
+    display: flex;
+    align-items: stretch;
+    gap: 14px;
+    min-width: 0;
+    color: #f4f5fb;
+    font: 400 14px/1.35 var(--site-font, system-ui, -apple-system, "Segoe UI", sans-serif);
+    text-align: left;
+}
+.ssn-demo-sources {
+    flex: none;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 10px;
+}
+.ssn-demo-source {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    border: 1px solid rgba(255, 255, 255, .14);
+    border-radius: 12px;
+    background: rgba(14, 18, 32, .62);
+    transition: transform .4s cubic-bezier(.2, .8, .2, 1), background-color .4s, box-shadow .4s;
+}
+.ssn-demo-source img { display: block; width: 22px; height: 22px; object-fit: contain; border-radius: 0; box-shadow: none; transform: none; }
+.ssn-demo-source.is-active {
+    transform: scale(1.14);
+    background: rgba(255, 255, 255, .24);
+    box-shadow: 0 0 0 5px rgba(255, 255, 255, .1);
+}
+.ssn-demo-feed {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 26%);
+    mask-image: linear-gradient(to bottom, transparent 0, #000 26%);
+}
+.ssn-demo-feed > img { position: absolute; left: 0; bottom: 0; width: 100%; height: auto; }
+.ssn-demo-list {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    display: flex;
+    flex-direction: column;
+    row-gap: 8px;
+    transition: transform .5s cubic-bezier(.2, .8, .2, 1);
+}
+.ssn-demo-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 12px 9px 9px;
+    border: 1px solid rgba(255, 255, 255, .11);
+    border-radius: 14px;
+    background: rgba(14, 18, 32, .78);
+}
+.ssn-demo-row.is-arriving { animation: ssn-demo-arrive .5s ease-out; }
+@keyframes ssn-demo-arrive { from { opacity: 0; } }
+.ssn-demo .ssn-demo-avatar {
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    object-fit: cover;
+    box-shadow: none;
+    transform: none;
+    color: #fff;
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 1;
+}
+.ssn-demo-body { min-width: 0; }
+.ssn-demo-head { display: flex; align-items: center; gap: 6px; }
+.ssn-demo-name { color: #cfc4ff; font-size: 13px; font-weight: 700; white-space: nowrap; }
+.ssn-demo .ssn-demo-icon { flex: none; width: 15px; height: 15px; object-fit: contain; border-radius: 0; box-shadow: none; transform: none; }
+.ssn-demo-tip {
+    padding: 1px 7px 2px;
+    border-radius: 999px;
+    background: #7df0a8;
+    color: #0c2a19;
+    font-size: 12px;
+    font-weight: 700;
+}
+.ssn-demo-text { color: #eef0f7; overflow-wrap: anywhere; }
+
+/* A stream scene with the chat on screen. */
+.ssn-stream {
+    position: relative;
+    overflow: hidden;
+    aspect-ratio: 16 / 10;
+    border: 1px solid var(--site-line, #303848);
+    border-radius: 20px;
+    background: #172030;
+    box-shadow: 0 34px 60px -30px rgba(12, 10, 40, .6);
+}
+.ssn-stream > .ssn-stream-scene {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: 0;
+    box-shadow: none;
+    transform: none;
+}
+.ssn-stream::before {
+    content: "";
+    position: absolute;
+    z-index: 1;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    background: linear-gradient(90deg, rgba(10, 12, 26, .62), rgba(10, 12, 26, .12) 62%, transparent);
+}
+.ssn-stream > .ssn-demo {
+    position: absolute;
+    z-index: 2;
+    left: 4%;
+    top: 6%;
+    bottom: 6%;
+    width: 56%;
+}
+.ssn-stream > .ssn-stream-cam {
+    position: absolute;
+    z-index: 2;
+    right: 4%;
+    bottom: 6%;
+    width: 27%;
+    height: auto;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+    object-position: 50% 30%;
+    border: 2px solid rgba(255, 255, 255, .9);
+    border-radius: 14px;
+    box-shadow: 0 10px 24px rgba(8, 8, 24, .45);
+    transform: none;
+}
+@media (max-width: 560px) {
+    .ssn-demo { gap: 9px; font-size: 13px; }
+    .ssn-demo-sources { gap: 7px; }
+    .ssn-demo-source { width: 32px; height: 32px; border-radius: 10px; }
+    .ssn-demo-source img { width: 18px; height: 18px; }
+    .ssn-demo-row { gap: 8px; padding: 6px 10px 7px 7px; border-radius: 12px; }
+    .ssn-demo .ssn-demo-avatar { width: 28px; height: 28px; font-size: 13px; }
+    .ssn-demo-name { font-size: 12px; }
+    .ssn-stream { aspect-ratio: 4 / 3.1; border-radius: 16px; }
+    .ssn-stream > .ssn-demo { width: 64%; }
+    .ssn-stream > .ssn-stream-cam { width: 26%; border-radius: 10px; }
+}
+@media (max-width: 380px) {
+    .ssn-demo-sources { gap: 5px; }
+    .ssn-demo-source { width: 26px; height: 26px; border-radius: 8px; }
+    .ssn-demo-source img { width: 15px; height: 15px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .ssn-demo-list, .ssn-demo-source { transition: none; }
+    .ssn-demo-row.is-arriving { animation: none; }
+}

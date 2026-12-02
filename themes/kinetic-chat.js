@@ -12,7 +12,7 @@ function createKineticChat(style, container, list, motion, reversed) {
         function showTimber() { document.body.classList.remove("timber-loading"); }
         var loadingTimeout = setTimeout(showTimber, 2500);
         var script = document.createElement("script");
-        script.src = "kinetic-timber.js";
+        script.src = "kinetic-timber.js?v=2";
         script.onerror = showTimber;
         script.onload = function () {
             tower = createTimberTower(container, list, motion, reversed, function () {
@@ -50,7 +50,7 @@ function createKineticChat(style, container, list, motion, reversed) {
         for (var i = 0; i < 7; i++) {
             var face = document.createElement("span");
             face.className = i === 6 ? "alloy-front" : i === 0 ? "alloy-back" : "alloy-rim";
-            face.style.setProperty("--depth", (i - 3) * 1.2 + "px");
+            face.style.setProperty("--depth", (i - 3) * .75 + "px");
             if (i === 6) face.textContent = text;
             else {
                 face.setAttribute("aria-hidden", "true");
@@ -129,6 +129,10 @@ function createKineticChat(style, container, list, motion, reversed) {
         row.style.setProperty("--grain", (index * 47 % 101) + "%");
         if (style === "kinetic-timber") {
             row.dataset.timberOrder = index;
+            // The same chatter always gets the same timber.
+            var who = (row.dataset.sourceType || "") + "/" + (row.dataset.chatname || ""), wood = 7;
+            for (var c = 0; c < who.length; c++) wood = (wood * 31 + who.charCodeAt(c)) >>> 0;
+            if (!donation) row.dataset.wood = wood % 4;
             var amount = row.querySelector(".donation"), text = row.querySelector(".text");
             if (amount && text) row.insertBefore(amount, text);
         } else {

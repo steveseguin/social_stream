@@ -5676,6 +5676,36 @@ details.wrapper[open] > .collapsible-text {
 							<option value="themes/compact-glass.html?style=kinetic-alloy">🪩 Soft Alloy - Spinning 3D lettering</option>
 							<option value="themes/compact-glass.html?style=kinetic-paste">✂️ Paste-Up - Cut-paper names</option>
 						</optgroup>
+						<optgroup label="Materials and motion">
+							<option value="themes/compact-glass.html?style=studio-thermal">🧾 Thermal Roll</option>
+							<option value="themes/compact-glass.html?style=studio-ferro">🧲 Ferrofluid</option>
+							<option value="themes/compact-glass.html?style=studio-switchboard">🔌 Switchboard</option>
+							<option value="themes/compact-glass.html?style=studio-jacquard">🧶 Jacquard</option>
+							<option value="themes/compact-glass.html?style=studio-darkroom">📷 Darkroom</option>
+							<option value="themes/compact-glass.html?style=studio-blueprint">📐 Blueprint Plotter</option>
+							<option value="themes/compact-glass.html?style=studio-route">🚇 Night Route</option>
+							<option value="themes/compact-glass.html?style=studio-chladni">🎛️ Chladni Plate</option>
+							<option value="themes/compact-glass.html?style=studio-caustic">💧 Caustic Pool</option>
+							<option value="themes/compact-glass.html?style=studio-windows">🏢 Apartment Lights</option>
+							<option value="themes/compact-glass.html?style=studio-theatre">🎭 Paper Theatre</option>
+							<option value="themes/compact-glass.html?style=studio-courier">🛩️ Cloud Courier</option>
+						</optgroup>
+						<optgroup label="Pixel art scenes">
+							<option value="themes/compact-clean.html?style=scene-platform">🚃 Last Train Home</option>
+							<option value="themes/compact-clean.html?style=scene-reef">🐟 Reef School</option>
+							<option value="themes/compact-clean.html?style=scene-bakery">🥐 First Batch</option>
+							<option value="themes/compact-clean.html?style=scene-observatory">🔭 Perseid Watch</option>
+							<option value="themes/compact-clean.html?style=scene-canal">⛴️ Canal Ferry</option>
+							<option value="themes/compact-clean.html?style=scene-forge">⚒️ Copper Forge</option>
+						</optgroup>
+						<optgroup label="Light and shaders">
+							<option value="themes/compact-clean.html?style=scene-aurora">🌌 Aurora Sound</option>
+							<option value="themes/compact-clean.html?style=scene-solar">☀️ Solar Limb</option>
+							<option value="themes/compact-clean.html?style=scene-abyss">🪼 Midnight Drifters</option>
+							<option value="themes/compact-clean.html?style=scene-basalt">🌋 Basalt Flow</option>
+							<option value="themes/compact-clean.html?style=scene-horizon">🕳️ Photon Ring</option>
+							<option value="themes/compact-clean.html?style=scene-crystal">💎 Polar Facets</option>
+						</optgroup>
 						<optgroup label="Illustrated">
 							<option value="themes/compact-clean.html?style=art-cat">🐱 Strawberry Cat — Illustrated</option>
 							<option value="themes/compact-clean.html?style=art-dog">🐶 Good Company — Illustrated</option>
@@ -16808,6 +16838,14 @@ details.wrapper[open] > .collapsible-text {
                             </div>
 <div class="overlay-config-section" id="compact-overlay-config" style="display: none;">
 								<h3>💬 <span data-translate="compact-overlay-options">Compact Chat Options</span></h3>
+                                <div class="textInputContainer" id="chat-artwork-option" style="display:none">
+                                    <select class="textInput" id="chat-artwork" data-optionparam30="chatart">
+                                        <option value="">Standard</option>
+                                        <option value="low">Low graphics</option>
+                                        <option value="still">Still artwork</option>
+                                    </select>
+                                    <label for="chat-artwork">Artwork</label>
+                                </div>
                                 <div data-keywords="ultra extra compact rows">
                                     <label class="switch">
                                         <input id="popup-30-ultra" type="checkbox" data-param30="ultra" aria-labelledby="popup-30-ultra-label" />
@@ -17372,6 +17410,18 @@ details.wrapper[open] > .collapsible-text {
 						<option value="games/fourinarow.html">🔴 Four in a Row - Two teams vote where each piece drops</option>
 						<option value="games/musicalchairs.html">🎶 Musical Chairs - Grab a seat when the music stops</option>
 						<option value="games/redlightgreenlight.html">🚦 Red Light, Green Light - Step on green, freeze on red</option>
+						<option value="games/counterweight.html">Counterweight</option>
+						<option value="games/pocketheadlines.html">Pocket Headlines</option>
+						<option value="games/backseatmanual.html">Backseat Manual</option>
+						<option value="games/starline.html">Starline</option>
+						<option value="games/kiteparade.html">Kite Parade</option>
+						<option value="games/signalbox.html">Signal Box</option>
+						<option value="games/shadowtheatre.html">Shadow Theatre</option>
+						<option value="games/creaturechoir.html">Creature Choir</option>
+						<option value="games/deadletteroffice.html">Dead Letter Office</option>
+						<option value="games/tidemarket.html">Tide Market</option>
+						<option value="games/nightcourier.html">Night Courier</option>
+						<option value="games/prismpress.html">Prism Press</option>
 						<option value="games/dontwakethedragon.html">Don't Wake the Dragon - Grab gold before the dragon wakes</option>
 						<option value="games/spotthechange.html">Spot the Change - Name the changed object</option>
 						<option value="games/chatminigolf.html">Chat Mini Golf - Vote for a putt</option>
@@ -17447,6 +17497,7 @@ details.wrapper[open] > .collapsible-text {
 					</p>
 				</div>
 				<a id="phraseguess-control-link" class="popup-guide-link" style="display: none;" target="_blank" rel="noopener noreferrer" title="Host controls and answers. Show prompts and results with Dock.">💬 Open Phrase Guess host tool</a>
+				<a id="weather-press-host-link" class="popup-guide-link" href="games/backseatmanual-host.html" style="display:none" target="_blank" rel="noopener noreferrer">Open host plate</a>
 			</div>
 
 			<div class="wrapper" id="games-options-wrapper" data-panel-section="games">

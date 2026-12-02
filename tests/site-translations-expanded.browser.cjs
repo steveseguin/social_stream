@@ -25,7 +25,7 @@ async function checkHeader(page) {
     const picker = header.locator('.site-actions > [data-site-language-picker]');
     assert.equal(await picker.count(), 1, 'Language picker is outside the collapsible navigation');
     assert.equal(await picker.evaluate(el => el.nextElementSibling.classList.contains('site-theme')), true, 'Language precedes theme');
-    const optional = ['services.html', 'commands.html', 'overlay-gallery.html', 'inspiration.html'];
+    const destinations = ['index.html', 'features.html', 'inspiration.html', 'download.html', 'guides.html', 'supported-sites.html', 'overlay-gallery.html', 'support.html'];
     for (const width of [1600, 1440, 1280, 1180, 1100, 1051, 1050, 768, 390, 320, 1600]) {
         await page.setViewportSize({width, height:1000});
         // Resize events can arrive after the viewport command completes.
@@ -38,10 +38,12 @@ async function checkHeader(page) {
         }).sort((a,b) => a.left - b.left));
         assert.ok(controls.every(item => item.left >= 0 && item.right <= width && Math.abs(item.center - controls[0].center) < 1), 'Header controls fit and align at ' + width);
         for (let i=1;i<controls.length;i++) assert.ok(controls[i].left - controls[i-1].right >= 5, 'Header controls do not overlap');
+        const links = nav.locator(':scope > a');
+        assert.deepEqual(await links.evaluateAll(items => items.map(link => new URL(link.href).pathname.split('/').pop())), destinations);
         if (await menu.isVisible()) {
             await menu.click();
             assert.equal(await nav.isVisible(), true);
-            for (const file of optional) assert.equal(await nav.locator(':scope > a[href$="' + file + '"]').isVisible(), true, file + ' in expanded menu at ' + width);
+            for (const file of destinations) assert.equal(await nav.locator(':scope > a[href$="' + file + '"]').isVisible(), true, file + ' in expanded menu at ' + width);
             const active = nav.locator(':scope > a[aria-current="page"]');
             if (await active.count()) assert.equal(await active.evaluate(el => getComputedStyle(el).borderBottomWidth), '0px', 'No full-width active underline');
             await page.keyboard.press('Escape');
@@ -60,8 +62,7 @@ async function checkHeader(page) {
             assert.ok(layout.items.every(item => Math.abs(item.center - layout.items[0].center) < 1), 'Header stays on one row: ' + width);
             assert.ok(layout.items.every(item => item.left >= layout.left - 1 && item.right <= layout.right + 1), 'Header fits: ' + width);
             for (let i=1;i<layout.items.length;i++) assert.ok(layout.items[i].left - layout.items[i-1].right >= 19, 'Comfortable navigation spacing');
-            const hidden = await Promise.all(optional.map(file => nav.locator(':scope > a[href$="' + file + '"]').evaluate(el => el.hidden)));
-            for (let i=1;i<hidden.length;i++) if (hidden[i]) assert.equal(hidden[i-1],true,'Hide less important links first');
+            assert.equal(layout.items.length, destinations.length, 'Every destination is visible at ' + width);
         }
         if (await picker.getAttribute('open') === null) await picker.locator('summary').click();
         const dropdown = await picker.locator('.site-language-options').boundingBox();

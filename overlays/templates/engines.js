@@ -1220,7 +1220,7 @@
 	engine({ id: "christmasdusk", label: "Snowy Christmas sunset", colors: ["ffb072", "ff3b3b", "ffd166"], start: xmasScene("dusk") });
 
 	engine({
-		id: "stormfield", label: "Storm Field by Loktar (Inkling 2 Mini)", colors: ["000000", "ffffff", "888888"],
+		id: "stormfield", label: "Storm Field by Loktar", colors: ["000000", "ffffff", "888888"],
 		credit: { name: "Loktar (@loktar00)", url: "https://x.com/loktar00" },
 		start: function (host, o) {
 			var video = document.createElement("video");

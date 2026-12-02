@@ -16,7 +16,10 @@ URL PARAMETERS:
   showtime=MS       auto-hide messages after MS ms; 0 = never hide (default 0)
   limit=N           max messages kept on screen (default 50)
   style=liquid-smoke|liquid-sea|liquid-opal   stacked glass cards (default limit 2)
-  style=kinetic-phase|kinetic-alloy|kinetic-paste|kinetic-timber   animated chat (default limit 24 for Timber Drop, 4 for the others)
+  style=kinetic-phase|kinetic-alloy|kinetic-paste|kinetic-timber   animated chat (default limit 24 for Timber Drop, 4 for the others; Timber Drop text grows with a wide source unless font= is set)
+  style=studio-thermal|studio-ferro|studio-switchboard|studio-jacquard|studio-darkroom|studio-blueprint|studio-route|studio-chladni|studio-caustic|studio-windows|studio-theatre|studio-courier
+  motion=off        keep Studio artwork still
+  quality=low       use lighter Studio artwork and the 2D water renderer
   preview           show sample chat for an animated preset when no session is supplied
   chroma=HEX        solid background colour for chroma keying (e.g. chroma=00FF00)
   font=PX           base font size in px (default 14)
@@ -35,7 +38,7 @@ URL PARAMETERS:
   server / server2  connect via WebSocket instead of (or in addition to) WebRTC
   localserver       use ws://127.0.0.1:3000 (override with localserverport=PORT)
   deleteonlylast    delete commands only remove the most recent match
-  fadezone=PX       distance from the edge where messages start fading (default 120)
+  fadezone=PX       distance from the edge where messages start fading (default 120; Studio fades only overflowing rows, up to 22px by default)
 
 Keep this file Chrome-80 friendly: no <script type="module">, no top-level import/export.
 -->
@@ -274,8 +277,8 @@ body.ultra .content-img {
 #spacer { width: 100%; padding: 0; margin: 0; border: none; background: transparent; }
 </style>
 <link rel="stylesheet" href="liquid-glass.css">
-<link rel="stylesheet" href="kinetic-chat.css">
-<script src="kinetic-chat.js"></script>
+<link rel="stylesheet" href="kinetic-chat.css?v=2">
+<script src="kinetic-chat.js?v=2"></script>
 </head>
 <body>
 <div id="chat-container">
@@ -335,14 +338,24 @@ body.ultra .content-img {
     var hideBots = urlParams.has("hidebots");
     var glassStyle = urlParams.get("style");
     var kineticStyle = ["kinetic-phase", "kinetic-alloy", "kinetic-paste", "kinetic-timber"].indexOf(glassStyle) !== -1;
-    var stackedCards = kineticStyle || ["liquid-smoke", "liquid-sea", "liquid-opal"].indexOf(glassStyle) !== -1;
+    var studioStyle = /^studio-(thermal|ferro|switchboard|jacquard|darkroom|blueprint|route|chladni|caustic|windows|theatre|courier)$/.test(glassStyle);
+    var stackedCards = kineticStyle || studioStyle || ["liquid-smoke", "liquid-sea", "liquid-opal"].indexOf(glassStyle) !== -1;
     var timberStyle = glassStyle === "kinetic-timber";
     var motionQuery = "(prefers-reduced-motion: reduce)";
     if (timberStyle) motionQuery = urlParams.get("physics") === "0" ? "all" : "not all";
+    if (studioStyle && (urlParams.get("motion") === "off" || urlParams.get("chatart") === "still")) motionQuery = "all";
     var reducedCardMotion = stackedCards && window.matchMedia(motionQuery);
     var cardSlide;
     if (stackedCards) document.body.classList.add("liquid-cards", glassStyle);
     if (kineticStyle) document.body.classList.add("kinetic-chat");
+    if (studioStyle) {
+        document.body.classList.add("studio-chat");
+        if (motionQuery === "all") document.body.classList.add("studio-still");
+        var studioCss = document.createElement("link");
+        studioCss.rel = "stylesheet";
+        studioCss.href = "studio-chat.css";
+        document.head.appendChild(studioCss);
+    }
     if (timberStyle && !reducedCardMotion.matches) document.body.classList.add("timber-physics");
 
     if (urlParams.has("light")) { document.body.classList.add("light"); }
@@ -385,11 +398,28 @@ body.ultra .content-img {
         chatContainer.classList.add("align-right");
     }
 
-    const defaultLimit = timberStyle ? 24 : kineticStyle ? 4 : stackedCards ? 2 : 50;
+    const defaultLimit = timberStyle ? 24 : kineticStyle ? 4 : studioStyle ? 3 : stackedCards ? 2 : 50;
     const requestedLimit = urlParams.has("limit") ? parseInt(urlParams.get("limit")) : defaultLimit;
     const MAX_MESSAGES = stackedCards && !(requestedLimit > 0) ? defaultLimit : requestedLimit;
     var kinetic = kineticStyle && createKineticChat(glassStyle, chatContainer, messageListWrapper, reducedCardMotion, reversed);
     var kineticPreview = kinetic && urlParams.has("preview") && !urlParams.get("session");
+    var studio = null;
+    var studioPreview = studioStyle && urlParams.has("preview") && !urlParams.get("session");
+    if (studioStyle) {
+        var studioScript = document.createElement("script");
+        studioScript.src = "studio-chat.js";
+        studioScript.onload = function () {
+            studio = createStudioChat(glassStyle.slice(7), messageListWrapper, reducedCardMotion, urlParams.get("quality") === "low" || urlParams.get("chatart") === "low");
+            getOverlayMessages().forEach(function (row) {
+                if (row.studioPayload) {
+                    studio.decorate(row, row.studioPayload);
+                    delete row.studioPayload;
+                }
+            });
+            if (studioPreview) studio.preview(addMessageToOverlay);
+        };
+        document.head.appendChild(studioScript);
+    }
     const showtime = urlParams.has("showtime") ? parseInt(urlParams.get("showtime")) : 0;
     var overlayMessageCounter = 0;
     var localBlockUserList = {};
@@ -399,7 +429,10 @@ body.ultra .content-img {
     const PROXIMITY_FADE_DISTANCE = (function () {
         if (urlParams.has("fadezone")) {
             var parsed = parseInt(urlParams.get("fadezone"), 10);
-            if (!Number.isNaN(parsed) && parsed >= 0) { return parsed; }
+            if (!Number.isNaN(parsed) && parsed >= 0) {
+                if (studioStyle) chatContainer.style.setProperty("--studio-fade", parsed + "px");
+                return parsed;
+            }
         }
         return 120;
     })();
@@ -738,6 +771,8 @@ body.ultra .content-img {
             messageListWrapper.appendChild(messageDiv);
         }
         if (kinetic) kinetic.decorate(messageDiv, donation);
+        if (studio) studio.decorate(messageDiv, data);
+        else if (studioStyle) messageDiv.studioPayload = data;
         void messageDiv.offsetWidth;
         messageDiv.classList.add('visible');
 
@@ -760,7 +795,9 @@ body.ultra .content-img {
         if (slide && anchor.parentNode === messageListWrapper) {
             if (cardSlide) cardSlide.cancel();
             var shift = before - (messageListWrapper.getBoundingClientRect().top + anchor.offsetTop);
-            shift = Math.max(-chatContainer.clientHeight, Math.min(chatContainer.clientHeight, shift));
+            // Keep Studio's new line in view while the older rows settle into position.
+            var shiftLimit = studioStyle ? Math.min(chatContainer.clientHeight, (parseFloat(getComputedStyle(messageDiv).fontSize) || 19) * .8) : chatContainer.clientHeight;
+            shift = Math.max(-shiftLimit, Math.min(shiftLimit, shift));
             var frames = [{ transform: "translateY(" + shift + "px)" }];
             if (kinetic && donation) frames.push({ transform: "translateY(" + (reversed ? 7 : -7) + "px)", offset: .65 });
             frames.push({ transform: "none" });
@@ -770,7 +807,9 @@ body.ultra .content-img {
         adjustMessageWrapperScroll();
     }
     // --- WebRTC bridge (hidden VDO.Ninja iframe) ---
-    if (kineticPreview) {
+    if (studioPreview) {
+        document.body.classList.add("studio-preview");
+    } else if (kineticPreview) {
         document.body.classList.add("kinetic-preview");
         kinetic.preview(addMessageToOverlay);
     } else if (!useServerOnlyTransport()) {
@@ -809,7 +848,7 @@ body.ultra .content-img {
             }
         });
     }
-    if (!kineticPreview && (urlParams.has("server") || urlParams.has("server2"))) {
+    if (!kineticPreview && !studioPreview && (urlParams.has("server") || urlParams.has("server2"))) {
         serverURL = urlParams.get("server") || urlParams.get("server2") || serverURL;
         socketserver = new WebSocket(serverURL);
         setupSocket();

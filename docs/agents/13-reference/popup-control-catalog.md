@@ -159,6 +159,7 @@ Multi-alert keys use `{n}` for the alert number. For example, `effect2media` set
 | `center` | Split mode (align overlay to center) | overlay / param2 / overlay |
 | `centerorigin` | Spawn reactions from the center | reactions / param27 / reactions |
 | `chartime=100` | Increase the minimum time messages auto-show for | dock / param1 / dock |
+| `chatart` | Artwork (Standard, Low graphics, Still artwork) | chatoverlaytemplate / optionparam30 / chatoverlaytemplate |
 | `chatbotHistoryTotal` | Number of past user messages to include: | ai / numbersetting |
 | `chatbotRespondToReflections` | Allow replies to host reflections | ai / setting |
 | `chatbotTimestamps` | Include detailed timestamps in the chat history | ai / setting |
