@@ -1045,6 +1045,8 @@ Multi-alert keys use `{n}` for the alert number. For example, `effect2media` set
 | `ttsprovider` | Provider | ai / optionparam10 / chatbot • chatoverlaytemplate / optionparam30 / chatoverlaytemplate • dock / optionparam1 / dock • flowactions / optionparam18 / flowactions • overlay / optionparam2 / overlay |
 | `ttsquick` | Read only the first 100-characters / Character limit | chatoverlaytemplate / textparam30 / chatoverlaytemplate • dock / param1 / dock |
 | `ttssources` | Source(s) to allow TTS | dock / textparam1 / dock |
+| `tvoverlay` | Send chat to TvOverlay | global / setting |
+| `tvoverlayaddress` | TvOverlay IP address and port | global / textsetting |
 | `twichadannounce` | Announce when an ad plays/stops in Twitch | global / setting |
 | `twichadmute` | Automatically mute Twitch video ads | global / setting |
 | `twitch_username` | Twitch | global / textsetting |

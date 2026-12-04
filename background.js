@@ -8629,6 +8629,7 @@ async function sendToDestinations(message, individualLikeAlreadyRouted, pendingC
 	}
 
 	sendToDisk(message);
+	if (getSettingFlag("tvoverlay")) sendToTvOverlay(message);
 	sendToH2R(message);
 	sendToPost(message);
 	sendToDiscord(message); // donos only
@@ -8853,6 +8854,30 @@ function escapeHtml(unsafe) {
 		);
 	} catch (e) {
 		return "";
+	}
+}
+
+async function sendToTvOverlay(data) {
+	if (data.event || data.private || data.delete || typeof data.chatmessage !== "string") return;
+	let address = String(getSettingField("tvoverlayaddress", "textsetting", "")).trim();
+	if (!address || !data.chatmessage.trim()) return;
+
+	try {
+		// A bare TV hostname or IP uses TvOverlay's standard port. A full URL keeps its specified port.
+		if (/^(?:[\w.-]+|\[[\da-f:]+\])$/i.test(address)) address += ":5001";
+		const endpoint = new URL("/notify", address.includes("://") ? address : "http://" + address);
+		if (endpoint.protocol !== "http:" && endpoint.protocol !== "https:") return;
+
+		const message = data.textonly ? data.chatmessage : decodeAndCleanHtml(data.chatmessage, true);
+		if (!message.trim()) return;
+		const payload = { title: data.chatname || "Chat", message, source: data.type };
+		const headers = { "Content-Type": "application/json" };
+		const response = fetchNodeAsync
+			? await fetchNodeAsync(endpoint.href, headers, "POST", payload, null, 5000)
+			: await fetchWithTimeout(endpoint.href, { method: "POST", headers, body: JSON.stringify(payload), credentials: "omit" }, 5000);
+		if (response.status < 200 || response.status >= 300) console.warn("[TvOverlay] Notification failed:", response.status);
+	} catch (error) {
+		console.warn("[TvOverlay] Notification failed:", error.message);
 	}
 }
 

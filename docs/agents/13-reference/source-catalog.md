@@ -131,6 +131,7 @@ Find the name shown in [Supported sites](../../supported-sites.html). The setup 
 | Threads.net | manual | [static/threads.js](../../../sources/static/threads.js) |  |
 | TikFinity Activity Feed | standard | [tikfinity.js](../../../sources/tikfinity.js) | [tikfinity-setup](../../tikfinity-setup.html) |
 | TikTok Live | standard | [tiktok.js](../../../sources/tiktok.js) | [tiktok-quick-start](../../tiktok-quick-start.html) |
+| TikTok via Euler | Chrome extension, read-only | [tiktok.html](../../../sources/websocket/tiktok.html) | [tiktok-quick-start](../../tiktok-quick-start.html) |
 | TradingView Streams | standard | [tradingview.js](../../../sources/tradingview.js) |  |
 | Truffle.vip | standard | [truffle.js](../../../sources/truffle.js) |  |
 | TwitCasting | standard | [twitcasting.js](../../../sources/twitcasting.js) |  |

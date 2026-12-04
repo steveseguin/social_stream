@@ -126,6 +126,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 <ul>
                     <li>URL format: tiktok.com/*/live</li>
                     <li>The chat must be left open/visible if using the extension version</li>
+                    <li>Chrome extension: <a href="../sources/websocket/tiktok.html" target="_blank" rel="noopener">Connect TikTok via Euler</a> to capture chat and viewer counts in a background tab.</li>
                 </ul>
             `
         },

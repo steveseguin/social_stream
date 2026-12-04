@@ -35,7 +35,7 @@ Use the platform picker for the capture method, then check the event guide for w
 
 A source may read chat while lacking the account permissions to reply, moderate or report subscriber events. SharePlay's callback returns sign-in to the connector. The manifest loads the adapters under `sources/` for Teams and Vercel. Root files with the same names are separate copies.
 
-- **Pages** `shareplay-callback.html`.
+- **Pages** `shareplay-callback.html`, [TikTok via Euler for the Chrome extension](../../../sources/websocket/tiktok.html).
 - **Root scripts** `teams.js`, `vercel.js`.
 - **Guides** [YouTube setup](../../youtube-setup-guide.html), [YouTube API project](../../youtube-project-setup.html), [Twitch EventSub](../../twitch-eventsub-setup.html), [Twitch bot accounts](../../twitch-bot-account-chatbot.html), [Kick sign-in](../../kick-setup-authentication.html), [TikTok quick start](../../tiktok-quick-start.html), [TikTok](../../tiktok-guide.html), [TikTok app modes](../../tiktok-app-modes-guide.html), [TikTok signing](../../tiktok-signing.html), [TikFinity setup](../../tikfinity-setup.html), [StreamElements chat](../../streamelements-chat-guide.html), [Events by platform and capture mode](../../events-alerts-compatibility.html), [Event reference](../../event-reference.html).
 
