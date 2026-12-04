@@ -14,6 +14,7 @@
 		<script type="text/javascript" src="currency.js"></script>
 		<script type="text/javascript" src="./libs/objects.js"></script>
 <script src="./shared/utils/chatBadges.js"></script>
+<script src="./shared/config/source-icons.js"></script>
 <script src="./shared/utils/chatHtml.js"></script>
 <link data-dock-style rel="stylesheet" href="./shared/utils/chatBadges.css">
 		<script src="./shared/utils/contentImage.js"></script>
@@ -3636,6 +3637,37 @@
 			var tainted = false;
 
 			var urlParams = new URLSearchParams(window.location.search);
+			var dockIcons = urlParams.has("sourceicons") && window.SSNSourceIcons ? SSNSourceIcons.read(urlParams.get("sourceicons")) : null;
+
+			function renderPlatformIcon(type, onAvatar) {
+				if (dockIcons && dockIcons.only && !dockIcons.only.includes(type)) return "";
+				var original = "./sources/images/" + type + ".png";
+				var src = original;
+				var attributes = "";
+				if (dockIcons) {
+					var entry = dockIcons.sources[type] || {};
+					var style = entry.style || dockIcons.style;
+					if (style) {
+						original = SSNSourceIcons.imageURL(type, "original");
+						src = SSNSourceIcons.imageURL(type, style, entry);
+					}
+					if (src !== original) attributes += ' data-icon-fallback="' + escapeAttributeValue(original) + '"';
+					if (entry.size) attributes += ' style="zoom:' + (entry.size / 100) + '"';
+				}
+				return '<img src="' + escapeAttributeValue(src) + '" class="icon hl-source-type' + (onAvatar ? ' avatar-badge' : '') + '" data-icon-name="' + escapeAttributeValue(type) + '"' + attributes + ' />';
+			}
+
+			document.addEventListener("error", function(event) {
+				var img = event.target;
+				if (!img.matches || !img.matches("img.hl-source-type[data-icon-name]")) return;
+				if (img.hasAttribute("data-icon-fallback")) {
+					var original = img.dataset.iconFallback;
+					img.removeAttribute("data-icon-fallback");
+					img.src = original;
+				} else {
+					img.style.display = "none";
+				}
+			}, true);
 			if (urlParams.has("hidescrollbar")) {
 				document.documentElement.classList.add("hidescrollbar");
 			}
@@ -12836,14 +12868,9 @@
 						chatImg = "";
 					}
 
-					if (largeavatar && showType && showsource) {
+					if (showType && showsource) {
 						var sourceNameText = showSourceName ? '<span class="source-name">' + escapeHtml(showType.charAt(0).toUpperCase() + showType.slice(1)) + '</span>' : '';
-						var safeShowType = escapeAttributeValue(showType);
-						showType = '<img src="./sources/images/' + safeShowType + '.png" class="icon hl-source-type avatar-badge" data-icon-name="' + safeShowType + '" onerror="this.style.display=\'none\'" />' + sourceNameText;
-					} else if (showType && showsource) {
-						var sourceNameText = showSourceName ? '<span class="source-name">' + escapeHtml(showType.charAt(0).toUpperCase() + showType.slice(1)) + '</span>' : '';
-						var safeShowType = escapeAttributeValue(showType);
-						showType = '<img src="./sources/images/' + safeShowType + '.png" class="icon hl-source-type" data-icon-name="' + safeShowType + '" onerror="this.style.display=\'none\'" />' + sourceNameText;
+						showType = renderPlatformIcon(showType, largeavatar) + sourceNameText;
 					} else {
 						showType = "";
 					}

@@ -924,6 +924,7 @@ Multi-alert keys use `{n}` for the alert number. For example, `effect2media` set
 | `sound` | Play sound on donation / Play a sound when there a name selected / Play a sound when the timer completes | timer / param26 / timer • tipjar / param12 / tipjar • waitlist / param5 / waitlist |
 | `soundvolume` | Sound volume 30% | waitlist / numbersetting5, param5 / waitlist |
 | `source` | Overlay input | spotify / optionparam22 / spotify |
+| `sourceicons` | Customize source icons | dock / textparam1 / dock |
 | `sourceids` | Only allow channel/source match(es) | multialerts / textparam25 / multialerts |
 | `sources` | Only allow platform(s) / youtube,twitch,tiktok,etc | eventsdashboard / textparam17 / eventsdashboard • multialerts / textparam25 / multialerts |
 | `speech` | Text-to-speech all incoming messages / Enable text-to-speech | dock / param1 / dock • overlay / param2 / overlay |

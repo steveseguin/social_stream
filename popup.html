@@ -4336,6 +4336,27 @@ details.wrapper[open] > .collapsible-text {
                                     </label>
                                     <span data-translate="square-source-icons">🔲 Make platform source icons square</span>
                                 </div>
+                                <details id="dock-icon-picker" data-search-row data-search-label="Customize source icons" class="popup-settings-panel popup-subsection" data-keywords="source platform logos icons custom upload png size transparent light dark">
+                                    <summary>Customize source icons</summary>
+                                    <input id="dock-icon-config" type="text" data-textparam1="sourceicons" hidden>
+                                    <div class="dock-icon-form">
+                                        <label>Default style <select id="dock-icon-style"><option value="original">Original</option><option value="dark">Dark</option><option value="light">Light</option><option value="transparent">Transparent</option></select></label>
+                                        <label>Show icons for <select id="dock-icon-mode"><option value="all">All platforms</option><option value="selected">Selected platforms</option></select></label>
+                                        <div id="dock-icon-selection" hidden>
+                                            <div class="add-source-container"><select id="dock-icon-add-source" aria-label="Platform to show"></select><button type="button" id="dock-icon-add">Add</button></div>
+                                            <div id="dock-icon-tags" class="source-list-container"></div>
+                                        </div>
+                                        <label>Customize platform <select id="dock-icon-platform"></select></label>
+                                        <div id="dock-icon-choices" role="group" aria-label="Icon artwork"></div>
+                                        <div class="dock-icon-tools">
+                                            <label>Size <input id="dock-icon-size" type="number" min="25" max="300" value="100"> %</label>
+                                            <img id="dock-icon-preview" alt="Size preview">
+                                            <button id="dock-icon-upload" type="button">Upload PNG</button>
+                                            <button id="dock-icon-reset" type="button" title="Use the default icon and size for this platform">Reset</button>
+                                        </div>
+                                        <span id="dock-icon-status" role="status"></span>
+                                    </div>
+                                </details>
                                 <div>
                                     <label class="switch">
                                         <input type="checkbox" data-param1="showsourcename" />
@@ -18926,10 +18947,12 @@ details.wrapper[open] > .collapsible-text {
         <script src="shared/utils/hostedAssets.js"></script>
         <script src="shared/alerts/sound-library.js"></script>
         <script src="shared/commands/core.js?v=f1d3a320b517"></script>
-        <link rel="stylesheet" href="popup-ui.css?v=63cb0638e513">
+        <link rel="stylesheet" href="popup-ui.css?v=0dad6440173a">
         <script src="shared/captions/languages.js"></script>
         <script src="shared/config/chat-overlay-timing.js"></script>
-        <script type="text/javascript" src="popup.js?v=d03f8ffdde9b"></script>
+        <script type="text/javascript" src="popup.js?v=ed202f4a749b"></script>
+        <script src="shared/config/source-icons.js"></script>
+        <script src="shared/config/source-icon-picker.js"></script>
         <script src="js/popup-capture-reminder.js"></script>
         <script src="shared/stickers/catalog.js"></script>
         <script src="shared/stickers/popup.js"></script>

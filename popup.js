@@ -1220,6 +1220,7 @@ function applyImportedGeneratedLink(targetId, parsedUrl) {
 			saveImportedLinkControl(element, textType, setting, importedValue);
 		}
 		handleColorAndPalette(element);
+		if (setting === "sourceicons") element.dispatchEvent(new Event("sourceicons-loaded"));
 		if (commaTagInputs.indexOf(element.id) !== -1) {
 			refreshCommaTagInput(element.id);
 		} else if (userTypes.indexOf(element.id) !== -1) {
@@ -5105,6 +5106,7 @@ function processObjectSetting(key, settingObj, sync, paramNums, response) { // A
             if (ele) {
                 ele.value = settingObj[textParamKey];
                 updateSettings(ele, sync);
+                if (key === "sourceicons") ele.dispatchEvent(new Event("sourceicons-loaded"));
 
                 const paramEle = document.querySelector(`input[data-param${paramNum}='${key}']`);
                 if (paramEle && paramEle.checked) {
@@ -10839,10 +10841,11 @@ async function openHostedMediaUploadForInput(inputElement, popupName = 'uploadMe
         return;
     }
 
-    window.open('https://fileuploads.socialstream.ninja/popup/upload', popupName, 'width=640,height=640');
+    const uploadWindow = window.open('https://fileuploads.socialstream.ninja/popup/upload', popupName, 'width=640,height=640');
 
     const handler = (event) => {
         if (event.origin !== 'https://fileuploads.socialstream.ninja') return;
+        if (uploadWindow && event.source !== uploadWindow) return;
         if (!event.data || event.data.type !== 'media-uploaded' || !event.data.url) return;
 
         applyHostedMediaUploadResult(inputElement, event.data, onUploaded);
