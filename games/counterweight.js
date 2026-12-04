@@ -118,8 +118,10 @@
 	}
 	function paint(g, s, t) {
 		g.drawImage(backdrop, 0, 0);
-		D.label(g, 'LEFT LOAD', 65, 110, 17, mint, 'left', 150, 'monospace');
-		D.label(g, 'HANG ' + s.mass + ' KG ON THE RIGHT', 657, 110, 17, ivory, 'right', 290, 'monospace');
+		if (!t.outcome) {
+			D.label(g, 'LEFT LOAD', 65, 110, 17, mint, 'left', 150, 'monospace');
+			D.label(g, 'HANG ' + s.mass + ' KG ON THE RIGHT', 657, 110, 17, ivory, 'right', 290, 'monospace');
+		}
 		var time = t.elapsed,
 			rot = !t.outcome
 				? 0
