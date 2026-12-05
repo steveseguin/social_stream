@@ -69,9 +69,11 @@ function applyPopupTranslationLanguageImmediately(lang) {
 			if (latestExternalTranslationApply !== applyToken) return;
 			requestedImmediateTranslationLanguage = "";
 			if (!data) return;
-			translation = data;
+			const saved = lastResponse && lastResponse.settings;
+			translation = desktopPopupLanguage && saved?.translationlanguage?.optionsetting === normalized && saved.translation
+				? saved.translation : data;
 			appliedImmediateTranslationLanguage = normalized;
-			if (lastResponse && lastResponse.settings) {
+			if (!desktopPopupLanguage && saved) {
 				lastResponse.settings.translation = data;
 			}
 			applyPopupTextDirection(normalized);
@@ -117,6 +119,19 @@ function applyExternalTranslationLanguage(lang, options = {}) {
 	const normalized = normalizePopupTranslationLanguage(lang);
 	const languageSelect = document.querySelector('select[data-optionsetting="translationlanguage"]');
 	if (!languageSelect) return false;
+	if (desktopPopupLanguage) {
+		languageSelect.value = desktopPopupLanguage;
+		applyPopupTranslationLanguageImmediately(desktopPopupLanguage);
+		if (lastResponse?.settings && (!reportedDesktopPopupLanguage || options.checkSourceLanguage)) {
+			reportedDesktopPopupLanguage = true;
+			window.parent.postMessage({
+				type: "ssapp:popup-language-ready",
+				language: desktopPopupLanguage,
+				savedLanguage: lastResponse.settings.translationlanguage?.optionsetting || ""
+			}, "*");
+		}
+		return false;
+	}
 	const current = normalizePopupTranslationLanguage(languageSelect.value);
 	if (current === normalized) {
 		if (options.reload !== true) {
@@ -149,7 +164,10 @@ function applyExternalTranslationLanguage(lang, options = {}) {
 window.addEventListener('message', function(event) {
 	if (event.data && event.data.type === 'changeLanguage') {
 		console.log('Received language change message:', event.data.language);
-		applyExternalTranslationLanguage(event.data.language, { reload: false });
+		applyExternalTranslationLanguage(event.data.language, {
+			reload: false,
+			checkSourceLanguage: event.source === window.parent && event.data.checkSourceLanguage === true
+		});
 	}
 });
 
@@ -177,6 +195,9 @@ var ssapp = false;
 if (urlParams.has("ssapp")) {
 	ssapp = true;
 }
+
+const desktopPopupLanguage = ssapp && urlParams.has("desktopLanguage") && normalizePopupTranslationLanguage(urlParams.get("ln"));
+let reportedDesktopPopupLanguage = false;
 
 if (ssapp) {
 	document.documentElement.classList.remove("extension-popup-surface");
@@ -5591,7 +5612,7 @@ function update(response, sync = true) {
 
 				syncCreditsControlUi();
 
-                if ("translation" in response.settings) {
+                if ("translation" in response.settings && (!desktopPopupLanguage || response.settings.translationlanguage?.optionsetting === desktopPopupLanguage)) {
                     translation = response.settings["translation"];
                     applyPopupTextDirection(
                         response.settings.translationlanguage && response.settings.translationlanguage.optionsetting
