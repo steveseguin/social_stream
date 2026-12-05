@@ -8871,6 +8871,25 @@ async function sendToTvOverlay(data) {
 		const message = data.textonly ? data.chatmessage : decodeAndCleanHtml(data.chatmessage, true);
 		if (!message.trim()) return;
 		const payload = { title: data.chatname || "Chat", message, source: data.type };
+		if (payload.title.includes("&")) {
+			const name = document.createElement("textarea");
+			payload.title = payload.title.replace(/&(?:amp|lt|gt|quot|apos|#\d+|#x[\da-f]+);/gi, entity => {
+				name.innerHTML = entity;
+				return name.value;
+			});
+		}
+		if (data.chatimg) {
+			if (/^data:image\//i.test(data.chatimg)) {
+				// TvOverlay accepts the base64 bitmap without the data URL prefix.
+				payload.largeIcon = data.chatimg.slice(data.chatimg.indexOf(",") + 1);
+			} else {
+				try {
+					const avatar = new URL(data.chatimg, "https://socialstream.ninja/");
+					if (avatar.protocol === "https:" || avatar.protocol === "http:") payload.largeIcon = avatar.href;
+				} catch (_) { /* Send the chat even if the avatar URL is invalid. */ }
+			}
+		}
+		if (data.type) payload.smallIcon = "https://socialstream.ninja/sources/images/" + encodeURIComponent(data.type) + ".png";
 		const headers = { "Content-Type": "application/json" };
 		const response = fetchNodeAsync
 			? await fetchNodeAsync(endpoint.href, headers, "POST", payload, null, 5000)

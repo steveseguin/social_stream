@@ -49,6 +49,8 @@ rsync -a \
     --include='docs/images/guides/guide-standalone-source-modes.png' \
     --include='docs/images/kick-channel-points-event-flow/event-flow-media-action-values.png' \
     --exclude='docs/***' \
+    --exclude='/translations/site/' \
+    --exclude='/audio/packs/*/*.wav' \
     --exclude='lite/' \
     --exclude='/cloud/' \
     --exclude='/media/creator-pack/' \
