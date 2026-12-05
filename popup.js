@@ -20,6 +20,7 @@ function normalizePopupTranslationLanguage(lang) {
 	if (lower === "ko" || lower.startsWith("ko-")) return "ko";
 	if (lower.startsWith("tr")) return "tr";
 	if (lower.startsWith("uk")) return "uk";
+	if (lower === "ru" || lower.startsWith("ru-")) return "ru";
 	if (lower.startsWith("ar")) return "ar";
 	return "";
 }
@@ -11784,7 +11785,7 @@ const TTSManager = {  // this is for testing the audio I think; not for managing
                         }
                         return openaiModelSelect?.value || getOptionAny(['openaimodel', 'customttsmodel', 'localttsmodel'], 'tts-1');
                     }
-                    return 'tts-1';
+                    return '';
                 })(),
                 speed: getParam('openaispeed') ? getNumber('openaispeed', 1.0) : 1.0,
                 format: getParam('openaiformat') ? getOptionAny(['openaiformat', 'customttsformat', 'localttsformat'], 'mp3') : 'mp3'
@@ -12763,7 +12764,7 @@ const TTSManager = {  // this is for testing the audio I think; not for managing
         }, 'base64');
     },
     
-    openaiTTS(text, settings) {
+    async openaiTTS(text, settings) {
         this.premiumQueueActive = true;
         const url = settings.openai.endpoint || "https://api.openai.com/v1/audio/speech";
         const headers = {
@@ -12771,12 +12772,31 @@ const TTSManager = {  // this is for testing the audio I think; not for managing
         };
         
         const data = {
-            model: settings.openai.model,
+            model: settings.openai.model || "tts-1",
             input: text,
             voice: settings.openai.voice,
             response_format: settings.openai.format,
             speed: settings.openai.speed
         };
+
+        if (/^https:\/\/api\.openai\.com(?::443)?\/v1\/audio\/speech\/?$/i.test(url) &&
+                window.SSNOpenAIRealtime.useRealtime(settings.openai.model, data.voice)) {
+            const request = new AbortController();
+            this.audioFetchToken = request;
+            this.openAIRequest = request;
+            try {
+                const pcm = await window.SSNOpenAIRealtime.synthesize(settings.openai.key, data, request);
+                if (this.audioFetchToken !== request) return;
+                this.playAudio(URL.createObjectURL(this.pcm16ToWav(pcm)), Math.max(1, data.speed / 1.5));
+            } catch (error) {
+                if (this.audioFetchToken !== request) return;
+                this.showFeedback(error.message, 'error');
+                this.finishedAudio();
+            } finally {
+                if (this.openAIRequest === request) this.openAIRequest = null;
+            }
+            return;
+        }
 
         if (settings.openai.key) {
             headers.Authorization = `Bearer ${settings.openai.key}`;
@@ -12842,7 +12862,7 @@ const TTSManager = {  // this is for testing the audio I think; not for managing
 		}
 	},
     
-    playAudio(src) {
+    playAudio(src, playbackRate) {
         const token = this.audioFetchToken;
         if (!this.audio) {
             this.audio = document.createElement("audio");
@@ -12852,6 +12872,7 @@ const TTSManager = {  // this is for testing the audio I think; not for managing
         this.activeAudioElement = this.audio;
         this.activeAudioUrl = src.startsWith('blob:') ? src : null;
         this.audio.src = src;
+        if (playbackRate !== undefined) this.audio.playbackRate = playbackRate;
         this.audio.volume = this.getSettings(this.currentTtsSection || "").volume;
         
         try {
@@ -12894,6 +12915,10 @@ const TTSManager = {  // this is for testing the audio I think; not for managing
     },
 
     finishTtsTest(section = this.currentTtsSection || "", keepCancelFlag = false) {
+        if (this.openAIRequest) {
+            this.openAIRequest.abort();
+            this.openAIRequest = null;
+        }
         this.neuralTest = null;
         this.localPiperTest = null;
         this.audioFetchToken = null;

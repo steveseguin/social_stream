@@ -34,6 +34,7 @@ const updateList = [
     "en-us",
     "de",
     "et",
+    "ru",
     "es",
     "fr",
     "cs",

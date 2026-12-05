@@ -2722,6 +2722,7 @@ details.wrapper[open] > .collapsible-text {
                 <option value="pt-br">Portuguese - BR</option>
                 <option value="ar" title="Arabic">العربية</option>
                 <option value="uk" title="Ukrainian">Ukrainian</option>
+                <option value="ru">Русский</option>
                 <option value="tr" title="Turkish">Turkish</option>
                 <option value="cs" title="Czech">Czech</option>
                 <option value="th" title="Thai">Thai</option>
@@ -4203,6 +4204,9 @@ details.wrapper[open] > .collapsible-text {
 									<option value="onyx">Onyx</option>
 									<option value="nova">Nova</option>
 									<option value="shimmer">Shimmer</option>
+									<option value="ballad">Ballad</option>
+									<option value="cedar">Cedar</option>
+									<option value="coral">Coral</option>
 									<option value="custom">Custom</option>
 								</select>
 								<input type="text" id="openaiCustomVoice" class="textInput" style="display:none; margin-left: 10px; width: 150px;" placeholder="Custom voice name" data-textparam1="openaicustomvoice" />
@@ -4217,6 +4221,7 @@ details.wrapper[open] > .collapsible-text {
 									🤖 Model
 									<select id="openaiModelSelect" data-optionparam1="openaimodel">
 										<option value="tts-1" selected>tts-1 (faster)</option>
+										<option value="gpt-realtime-2.1-mini">gpt-realtime-2.1-mini</option>
 										<option value="tts-1-hd">tts-1-hd (higher quality)</option>
 										<option value="custom">Custom</option>
 									</select>
@@ -6598,6 +6603,9 @@ details.wrapper[open] > .collapsible-text {
                                     <option value="onyx">Onyx</option>
                                     <option value="nova">Nova</option>
                                     <option value="shimmer">Shimmer</option>
+                                    <option value="ballad">Ballad</option>
+                                    <option value="cedar">Cedar</option>
+                                    <option value="coral">Coral</option>
                                     <option value="custom">Custom</option>
                                 </select>
                                 <input type="text" id="openaiCustomVoice2" class="textInput" style="display:none; margin-left: 10px; width: 150px;" placeholder="Custom voice name" data-textparam2="openaicustomvoice" />
@@ -6612,6 +6620,7 @@ details.wrapper[open] > .collapsible-text {
                                     🤖 Model
                                     <select id="openaiModelSelect2" data-optionparam2="openaimodel">
                                         <option value="tts-1" selected>tts-1 (faster)</option>
+                                        <option value="gpt-realtime-2.1-mini">gpt-realtime-2.1-mini</option>
                                         <option value="tts-1-hd">tts-1-hd (higher quality)</option>
                                         <option value="custom">Custom</option>
                                     </select>
@@ -8323,7 +8332,11 @@ details.wrapper[open] > .collapsible-text {
 					<div class="collapsible-text">
 						<div class="options">
 							<div class="options_group">
-								<small style="display:block; margin-bottom:12px; opacity:0.8;"><span data-translate="custom-event-translations-description">Override Twitch event wording from the selected language. Leave a field blank to use the translated default. Supported placeholders are shown in each label.</span></small>
+								<small style="display:block; margin-bottom:12px; opacity:0.8;"><span data-translate="custom-event-translations-description">Leave a field blank to use the default wording.</span></small>
+								<div class="textInputContainer" style="width: 95%;">
+									<input type="text" id="customTikTokFollowMessage" class="textInput" autocomplete="off" placeholder=" " data-textsetting="customTikTokFollowMessage" />
+									<label for="customTikTokFollowMessage"><span class="popup-control-icon" aria-hidden="true">👤</span><span data-translate="custom-tiktok-follow-message">TikTok follow message ({name})</span></label>
+								</div>
 								<div class="textInputContainer" style="width: 95%;">
 									<input type="text" id="customTwitchFollowMessage" class="textInput" autocomplete="off" placeholder=" " data-textsetting="customTwitchFollowMessage" />
 									<label for="customTwitchFollowMessage"><span class="popup-control-icon" aria-hidden="true">👤</span><span data-translate="custom-twitch-follow-message">Twitch follow message ({name})</span></label>
@@ -11796,6 +11809,9 @@ details.wrapper[open] > .collapsible-text {
 									<option value="onyx">Onyx</option>
 									<option value="nova">Nova</option>
 									<option value="shimmer">Shimmer</option>
+									<option value="ballad">Ballad</option>
+									<option value="cedar">Cedar</option>
+									<option value="coral">Coral</option>
 									<option value="custom">Custom</option>
 								</select>
 								<input type="text" id="openaiCustomVoice10" class="textInput" style="display:none; margin-left: 10px; width: 150px;" placeholder="Custom voice name" data-textparam10="openaicustomvoice" />
@@ -11810,6 +11826,7 @@ details.wrapper[open] > .collapsible-text {
 									🤖 Model
 									<select id="openaiModelSelect10" data-optionparam10="openaimodel">
 										<option value="tts-1" selected>tts-1 (faster)</option>
+										<option value="gpt-realtime-2.1-mini">gpt-realtime-2.1-mini</option>
 										<option value="tts-1-hd">tts-1-hd (higher quality)</option>
 										<option value="custom">Custom</option>
 									</select>
@@ -15028,6 +15045,9 @@ details.wrapper[open] > .collapsible-text {
                                     <option value="onyx">Onyx</option>
                                     <option value="nova">Nova</option>
                                     <option value="shimmer">Shimmer</option>
+                                    <option value="ballad">Ballad</option>
+                                    <option value="cedar">Cedar</option>
+                                    <option value="coral">Coral</option>
                                     <option value="custom">Custom</option>
                                 </select>
                                 <input type="text" id="openaiCustomVoice18" class="textInput" style="display:none; margin-left: 10px; width: 150px;" placeholder="Custom voice name" data-textparam18="openaicustomvoice" />
@@ -15042,6 +15062,7 @@ details.wrapper[open] > .collapsible-text {
                                     🤖 Model
                                     <select id="openaiModelSelect18" data-optionparam18="openaimodel">
                                         <option value="tts-1" selected>tts-1 (faster)</option>
+                                        <option value="gpt-realtime-2.1-mini">gpt-realtime-2.1-mini</option>
                                         <option value="tts-1-hd">tts-1-hd (higher quality)</option>
                                         <option value="custom">Custom</option>
                                     </select>
@@ -18945,6 +18966,7 @@ details.wrapper[open] > .collapsible-text {
 		<!-- Kitten TTS will be loaded dynamically as ES module when needed -->
         <link rel="stylesheet" href="shared/alerts/sound-library.css">
         <script src="shared/utils/hostedAssets.js"></script>
+        <script src="shared/tts/openai-realtime.js"></script>
         <script src="shared/alerts/sound-library.js"></script>
         <script src="shared/commands/core.js?v=f1d3a320b517"></script>
         <link rel="stylesheet" href="popup-ui.css?v=0dad6440173a">

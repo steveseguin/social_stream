@@ -2037,6 +2037,7 @@ var miscTranslations = {
 };
 
 const CUSTOM_TRANSLATION_SETTINGS = Object.freeze({
+	customTikTokFollowMessage: "tiktok-started-following-message",
 	customTwitchFollowMessage: "twitch-started-following-message",
 	customTwitchSubscribedMessage: "twitch-subscribed-message",
 	customTwitchSubscribedAtTierMessage: "twitch-subscribed-at-tier-message",
@@ -2049,6 +2050,7 @@ function getCustomTranslationOverrides() {
 		const value = settings[settingKey]?.textsetting;
 		if (typeof value === "string" && value.trim()) {
 			overrides[CUSTOM_TRANSLATION_SETTINGS[settingKey]] = value.trim();
+			if (settingKey === "customTikTokFollowMessage") overrides["tiktok-named-follow-message"] = value.trim();
 		}
 	});
 	return overrides;

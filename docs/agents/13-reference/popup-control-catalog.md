@@ -237,6 +237,7 @@ Multi-alert keys use `{n}` for the alert number. For example, `effect2media` set
 | `customtiktokstate` | Tiktok channel name to allow | global / setting |
 | `customtriggers` | Accept custom score fields from Event Flow payloads | scoreboard / param21 / scoreboard |
 | `customtwitchaccount` | Twitch channel name to allow | global / textsetting |
+| `customTikTokFollowMessage` | TikTok follow message ({name}) | global / textsetting |
 | `customTwitchFollowMessage` | Twitch follow message ({name}) | global / textsetting |
 | `customTwitchResubscribedMessage` | Twitch resubscription message ({name}) | global / textsetting |
 | `customtwitchstate` | Twitch channel name to allow | global / setting |

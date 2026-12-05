@@ -19,6 +19,7 @@ const localeNames = [
 	"zh-TW",
 	"tr",
 	"uk",
+	"ru",
 	"test",
 ];
 const translationSections = ["innerHTML", "titles", "placeholders", "miscellaneous"];

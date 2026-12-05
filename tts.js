@@ -328,7 +328,7 @@ TTS.speechifySettings = {
 TTS.openAISettings = {
     apiKey: false,
     endpoint: "https://api.openai.com/v1/audio/speech",
-    model: "tts-1",
+    model: "",
     voice: "alloy",
     responseFormat: "mp3",
     speed: 1.0
@@ -1184,7 +1184,7 @@ TTS.configure = function(urlParams) {
     // OpenAI settings
     TTS.openAISettings.apiKey = TTS.OpenAIAPIKey;
     TTS.openAISettings.endpoint = configuredOpenAIEndpoint;
-    TTS.openAISettings.model = urlParams.get("openaimodel") || urlParams.get("customttsmodel") || urlParams.get("localttsmodel") || "tts-1";
+    TTS.openAISettings.model = urlParams.get("openaimodel") || urlParams.get("customttsmodel") || urlParams.get("localttsmodel") || "";
     if (TTS.openAISettings.model === "custom") {
         TTS.openAISettings.model = urlParams.get("openaicustommodelx") || urlParams.get("customttsmodel") || urlParams.get("localttsmodel") || "tts-1";
     }
@@ -1731,6 +1731,10 @@ TTS.webSystemTTS = function(text, options, finishPremiumQueue = false) {
  * Clear the TTS queue without stopping
  */
 TTS.clearQueue = function() {
+    if (TTS.cancelOpenAIRequest()) {
+        TTS.premiumQueueTTS = [];
+        TTS.premiumQueueActive = false;
+    }
     if (TTS.neuralActive) {
         TTS.premiumQueueTTS = [];
         TTS.cancelNeuralSpeech();
@@ -1770,6 +1774,10 @@ TTS.clearQueue = function() {
  * Skip the currently playing TTS message and play the next one in queue
  */
 TTS.skipCurrent = function() {
+    if (TTS.cancelOpenAIRequest()) {
+        TTS.finishedAudio();
+        return;
+    }
     if (TTS.neuralActive) {
         TTS.cancelNeuralSpeech();
         TTS.finishedAudio();
@@ -1837,10 +1845,10 @@ TTS.togglePause = function() {
  * Toggle TTS on/off
  */
 TTS.toggle = function() {
-    if (TTS.neuralActive) {
+    if (TTS.cancelOpenAIRequest() || TTS.neuralActive) {
         TTS.speech = false;
         TTS.premiumQueueTTS = [];
-        TTS.cancelNeuralSpeech();
+        if (TTS.neuralActive) TTS.cancelNeuralSpeech();
         TTS.premiumQueueActive = false;
         TTS.updateButtonState('off');
         return;
@@ -3718,7 +3726,7 @@ TTS.audioBlobFromJson = function(json, fallbackFormat) {
     }
 };
 
-TTS.playAudioBlob = async function(audioBlob) {
+TTS.playAudioBlob = async function(audioBlob, playbackRate, serial) {
     if (TTS.paused) return;
     var pauseSerial = TTS.pauseSerial;
     if (TTS.neuroSyncEnabled) {
@@ -3741,22 +3749,33 @@ TTS.playAudioBlob = async function(audioBlob) {
     TTS.applyVolume(TTS.audio);
 
     try {
+        if (playbackRate !== undefined) TTS.audio.playbackRate = playbackRate;
         if (TTS.audioContext && TTS.audioContext.state === 'suspended') {
             await TTS.audioContext.resume();
         }
         if (pauseSerial !== TTS.pauseSerial || TTS.paused) return;
+        if (serial !== undefined && serial !== TTS.premiumSerial) return;
         await TTS.audio.play();
     } catch (e) {
         if (pauseSerial !== TTS.pauseSerial) return;
+        if (serial !== undefined && serial !== TTS.premiumSerial) return;
         TTS.finishedAudio();
         console.error("REMEMBER TO CLICK THE PAGE FIRST - audio won't play until you do");
     }
 };
 
-TTS.openAITTS = function(text, options) {
+TTS.cancelOpenAIRequest = function() {
+    if (!TTS.openAIRequest) return false;
+    TTS.premiumSerial++;
+    TTS.openAIRequest.abort();
+    TTS.openAIRequest = null;
+    return true;
+};
+
+TTS.openAITTS = async function(text, options) {
+    const premiumSerial = ++TTS.premiumSerial;
     try {
         TTS.premiumQueueActive = true;
-        const premiumSerial = ++TTS.premiumSerial;
         const url = TTS.openAISettings.endpoint;
 
         // API key is optional for custom endpoints, required for OpenAI's official API
@@ -3770,12 +3789,51 @@ TTS.openAITTS = function(text, options) {
         }
 
         var data = {
-            model: TTS.openAISettings.model,
+            model: TTS.openAISettings.model || "tts-1",
             input: text,
             voice: TTS.getVoiceOverride(options) || TTS.openAISettings.voice,
             response_format: TTS.openAISettings.responseFormat,
             speed: TTS.openAISettings.speed
         };
+
+        if (/^https:\/\/api\.openai\.com(?::443)?\/v1\/audio\/speech\/?$/i.test(url)) {
+            const controller = new AbortController();
+            TTS.openAIRequest = controller;
+            try {
+                if (!window.SSNOpenAIRealtime) {
+                    if (!TTS.openAIClientPromise) {
+                        TTS.openAIClientPromise = new Promise((resolve, reject) => {
+                            const script = document.createElement("script");
+                            script.src = new URL("shared/tts/openai-realtime.js", TTS.scriptUrl || location.href).href;
+                            script.onload = resolve;
+                            script.onerror = () => {
+                                TTS.openAIClientPromise = null;
+                                script.remove();
+                                reject(new Error("Could not load the OpenAI speech client."));
+                            };
+                            document.head.appendChild(script);
+                        });
+                    }
+                    await TTS.openAIClientPromise;
+                }
+                if (premiumSerial !== TTS.premiumSerial || controller.signal.aborted) return;
+                if (window.SSNOpenAIRealtime.useRealtime(TTS.openAISettings.model, data.voice)) {
+                    const pcm = await window.SSNOpenAIRealtime.synthesize(apiKey, data, controller);
+                    if (premiumSerial !== TTS.premiumSerial) return;
+                    const rate = Math.max(1, data.speed / 1.5);
+                    if (TTS.neuroSyncEnabled) {
+                        await TTS.sendToNeuroSync(TTS.pcm16ToWav(pcm, Math.round(24000 * rate)));
+                        if (premiumSerial === TTS.premiumSerial) TTS.finishedAudio();
+                    } else {
+                        TTS.openAIRequest = null;
+                        await TTS.playAudioBlob(TTS.pcm16ToWav(pcm), rate, premiumSerial);
+                    }
+                    return;
+                }
+            } finally {
+                if (TTS.openAIRequest === controller) TTS.openAIRequest = null;
+            }
+        }
 
         const headers = {
             "Content-Type": "application/json"
@@ -3847,6 +3905,7 @@ TTS.openAITTS = function(text, options) {
                 console.error("OpenAI TTS error:", error);
             });
     } catch (e) {
+        if (premiumSerial !== TTS.premiumSerial) return;
         TTS.finishedAudio();
         console.error("OpenAI TTS error:", e);
     }
