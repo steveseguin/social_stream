@@ -24,6 +24,7 @@
     <script>
         // Apply dark mode immediately to prevent flash
         (function() {
+            if (window.parent !== window) document.documentElement.classList.add('embedded');
             const savedTheme = localStorage.getItem('darkMode');
             const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
 
@@ -37,6 +38,7 @@
     <title>Welcome to Social Stream Ninja</title>
     <meta name="description" content="Get started with the Social Stream Ninja desktop app, add chat sources, learn its key features, and find support.">
     <style>
+        html.embedded [data-site-language-picker] { display: none; }
         body {
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
             background: #11141a;
