@@ -7480,9 +7480,9 @@ function renderBeginnerWelcomeBanner(container) {
     container.classList.add('show', 'beginner-welcome');
     container.innerHTML = `
         <div class="beginner-welcome-card">
-            <strong>${getTranslation("welcome-to-social-stream-ninja", "Welcome to Social Stream Ninja")}</strong>
-            <small>${getTranslation("beginner-mode-description", "You are in beginner mode, so only the most common setup options are shown.")}${videoGuideText}</small>
-            <button type="button" id="beginnerWelcomeAdvanced">${getTranslation("switch-to-full-mode", "Switch to full mode")}</button>
+            <strong data-translate="welcome-to-social-stream-ninja">${getTranslation("welcome-to-social-stream-ninja", "Welcome to Social Stream Ninja")}</strong>
+            <small><span data-translate="beginner-mode-description">${getTranslation("beginner-mode-description", "You are in beginner mode, so only the most common setup options are shown.")}</span>${videoGuideText ? `<span data-translate="beginner-video-guide">${videoGuideText}</span>` : ""}</small>
+            <button type="button" id="beginnerWelcomeAdvanced" data-translate="switch-to-full-mode">${getTranslation("switch-to-full-mode", "Switch to full mode")}</button>
         </div>
     `;
 
