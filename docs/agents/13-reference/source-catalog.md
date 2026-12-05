@@ -59,8 +59,8 @@ Find the name shown in [Supported sites](../../supported-sites.html). The setup 
 | IRC Quakenet | standard | [quakenet.js](../../../sources/quakenet.js) |  |
 | IRC WebSocket | websocket | [websocket/irc.html](../../../sources/websocket/irc.html) |  |
 | Jaco.live | standard | [jaco.js](../../../sources/jaco.js) |  |
-| Joystick Bot WebSocket | websocket | [websocket/joystick.html](../../../sources/websocket/joystick.html) |  |
-| Joystick.tv | standard | [joystick.js](../../../sources/joystick.js), [websocket/joystick.html](../../../sources/websocket/joystick.html) |  |
+| Joystick Bot WebSocket | websocket | [websocket/joystick.html](../../../sources/websocket/joystick.html) | [Joystick.TV chat setup](../../joystick-setup.html#websocket) |
+| Joystick.tv | standard | [joystick.js](../../../sources/joystick.js), [websocket/joystick.html](../../../sources/websocket/joystick.html) | [Joystick.TV chat setup](../../joystick-setup.html) |
 | Kick.com | popout | [kick.js](../../../sources/kick.js), [websocket/kick.html](../../../sources/websocket/kick.html) | [kick-setup-authentication](../../kick-setup-authentication.html) |
 | Kwai Studio | standard | [kwai.js](../../../sources/kwai.js) |  |
 | l2.games | popout | [l2games.js](../../../sources/l2games.js) |  |
@@ -539,7 +539,7 @@ The top-level key selects a site or the global defaults. Open the OS file for ea
 | `houla` | `signin`, `size` | `signin`, `size` | `signin`, `size` |
 | `instagram` | `origin`, `referrer`, `signin`, `userAgent` | `origin`, `referrer`, `signin`, `userAgent` | `signin`, `userAgent` |
 | `instagramlive` | `origin`, `referrer`, `signin`, `userAgent` | `origin`, `referrer`, `signin`, `userAgent` | `signin`, `userAgent` |
-| `joystick` | `enforceSigninCSP`, `origin`, `preload`, `referrer`, `signin`, `size` | `enforceSigninCSP`, `origin`, `preload`, `referrer`, `signin`, `size` | `enforceSigninCSP`, `origin`, `preload`, `referrer`, `signin`, `size` |
+| `joystick` | `enforceSigninCSP`, `origin`, `preload`, `referrer`, `signin`, `size`, `wss` | `enforceSigninCSP`, `origin`, `preload`, `referrer`, `signin`, `size`, `wss` | `enforceSigninCSP`, `origin`, `preload`, `referrer`, `signin`, `size`, `wss` |
 | `kick` | `signin`, `userAgent`, `websocketMonitoring` | `signin`, `userAgent`, `websocketMonitoring` | `signin`, `userAgent`, `websocketMonitoring` |
 | `lfg` | `size` | `size` | `size` |
 | `linkedin` | `signin`, `size`, `userAgent` | `signin`, `size`, `userAgent` | `signin`, `size`, `userAgent` |
