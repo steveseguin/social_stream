@@ -552,7 +552,7 @@
         return emotes;
     }
 
-    function buildRumbleChatMessage(value) {
+    function buildRumbleChatMessage(value, streamId) {
         const plainText = String(value == null ? '' : value);
         const emotes = state.sseEmotes || {};
         const pattern = /:([a-z0-9_+\-]+):/ig;
@@ -565,7 +565,8 @@
         // Do not add formatting tags or HTML-encode it; viewer-typed <i> / &amp; stays literal.
         // HTML mode may include markup for the normal relay checks. The flag applies only to chatmessage.
         // textonlymode selects literal chatmessage text versus constructed HTML. Keep plain characters unchanged; add reply/emote markup only in HTML mode.
-        if (!plainText || (state.settings && state.settings.textonlymode)) {
+        // Polling may select a new stream before its catalog has loaded.
+        if (!plainText || state.sseEmoteCatalogStreamId !== streamId || (state.settings && state.settings.textonlymode)) {
             return {
                 plainText: plainText,
                 chatmessage: plainText,
@@ -943,7 +944,7 @@
     function buildChatPayload(item, stream, snapshot) {
         const payload = buildBasePayload();
         const username = normalizeText(item && (item.username || item.user)) || 'Rumble User';
-        const message = buildRumbleChatMessage(normalizeText(item && item.text));
+        const message = buildRumbleChatMessage(normalizeText(item && item.text), stream && stream.id);
         if (!message.plainText) {
             return null;
         }
@@ -1097,7 +1098,7 @@
         const userId = normalizeText(item && item.user_id);
         const user = state.sseUsers[userId] || {};
         const username = normalizeText(user.username) || 'Rumble User';
-        const message = buildRumbleChatMessage(getSseMessageText(item));
+        const message = buildRumbleChatMessage(getSseMessageText(item), streamId);
         const badges = Array.isArray(user.badges) ? user.badges.slice() : [];
         const color = normalizeText(user.color);
         if (!message.plainText) {
