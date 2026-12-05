@@ -42,7 +42,7 @@
         body {
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
             background: #11141a;
-            color: #ffffff;
+            color: #e8edf1;
             margin: 0;
             padding: 0; /* Remove body padding if this is the full page */
             line-height: 1.6;
@@ -57,47 +57,48 @@
             overflow-wrap: break-word;
         }
         .container {
-            background-color: rgba(0, 0, 0, 0.3); /* Slightly darker background for readability */
-            border-radius: 10px;
-            padding: 25px 35px;
-            margin: 30px; /* Add margin around the container */
-            max-width: 900px;
+            padding: clamp(18px, 4vw, 36px);
+            margin: 0 auto;
+            max-width: 50rem;
             min-width: 0;
-            width: 90%;
+            width: 100%;
             overflow-wrap: break-word;
-            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
             box-sizing: border-box;
         }
+        .welcome-heading {
+            display: flex;
+            align-items: center;
+            gap: 0.85rem;
+        }
+        .welcome-heading img {
+            flex: none;
+            width: clamp(46px, 8vw, 68px);
+            height: auto;
+        }
+        h1, h2 {
+            color: #f4f5f6;
+            line-height: 1.2;
+        }
         h1 {
-            text-align: center;
-            color: #fff;
-            margin-top: 0;
-            margin-bottom: 20px;
-            font-size: 2.2em;
-            text-shadow: 1px 1px 3px rgba(0,0,0,0.3);
+            margin: 0;
+            font-size: clamp(1.45rem, 3.75vw, 2rem);
+            font-weight: 650;
         }
-         h2 {
-            color: #e0f2ff;
-            border-bottom: 1px solid rgba(255, 255, 255, 0.3);
-            padding-bottom: 8px;
-            margin-top: 30px;
-            margin-bottom: 15px;
-            font-size: 1.6em;
-        }
-        p, li {
-            font-size: 1.05em;
-            color: #e8faff;
+        h2 {
+            margin: 1.75rem 0 0.5rem;
+            font-size: 1.35rem;
+            font-weight: 600;
         }
         a {
             color: #a9dcff;
             text-decoration: none;
-            font-weight: bold;
+            font-weight: 600;
         }
         a:hover {
             text-decoration: underline;
         }
         ol, ul {
-            padding-left: 25px;
+            padding-inline-start: 1.5rem;
         }
         li {
             margin-bottom: 10px;
@@ -127,68 +128,52 @@
             height: 100%;
             border: 0;
         }
-         .note {
-            background-color: rgba(255, 255, 255, 0.1);
-            border-left: 4px solid #a9dcff;
-            padding: 10px 15px;
-            margin: 15px 0;
-            border-radius: 0 4px 4px 0;
-            font-size: 0.95em;
+        .note {
+            color: #b7c3cd;
+            margin: 0.5rem 0 1rem;
+            font-size: 0.9rem;
         }
         .warning {
-            background-color: rgba(255, 193, 7, 0.15);
-            border-left: 4px solid #ffc107;
-            padding: 10px 15px;
-            margin: 15px 0;
-            border-radius: 0 4px 4px 0;
-            font-size: 0.95em;
+            background: rgba(255, 255, 255, 0.045);
+            border-radius: 4px;
+            padding: 0.75rem 1rem;
+            font-size: 0.9rem;
+        }
+        .video-container:has(.video-fallback-link) {
+            height: auto;
+            padding: 0;
+            margin: 0.5rem 0;
+            background: none;
+            overflow: visible;
+        }
+        .video-fallback-link {
+            display: inline-block;
+            padding-block: 0.2rem;
+            text-decoration: underline;
+            text-underline-offset: 0.18em;
         }
         .footer {
             margin-top: 30px;
             border-top: 1px solid rgba(255, 255, 255, 0.2);
             padding-top: 15px;
-            text-align: center;
+            font-size: 0.9rem;
         }
         .lightblue {
             color: #a9dcff;
-        }
-        @media (max-width: 600px) {
-            .container {
-                margin: 15px;
-                padding: 20px;
-            }
-            h1 {
-                font-size: 1.8em;
-            }
-             h2 {
-                font-size: 1.4em;
-            }
-            p, li {
-                font-size: 1em;
-            }
         }
     </style>
 </head>
 <body>
     <div class="container">
-        <h1 data-i18n-html="welcome.title">Welcome to Social Stream Ninja! 🥷</h1>
+        <div class="welcome-heading">
+            <img src="images/welcome-ninja.webp" width="68" height="68" alt="">
+            <h1 data-i18n-html="documentTitle">Welcome to Social Stream Ninja</h1>
+        </div>
         <p data-i18n-html="welcome.intro">Consolidate your live social messaging streams and more, all in one place. This page will guide you through the first steps.</p>
         <p class="note" data-i18n-html="welcome.note">Once you add your first source, this welcome message will disappear.</p>
 
         <div class="warning" data-i18n-html="welcome.warning">
             <strong>Important Notice:</strong> Using this application may potentially violate the Terms of Service of some social media platforms. Additionally, using timed commands, bots, or automated messaging in chats increases the risk of your account being temporarily blocked or permanently banned by these platforms. Please use responsibly and be aware of each platform's terms before proceeding.
-        </div>
-
-        <h2 data-i18n-html="video.title">Video Guide</h2>
-        <p data-i18n-html="video.intro">Watch this video for a visual walkthrough:</p>
-        <div class="video-container">
-            <iframe
-                src="https://www.youtube.com/embed/VpD2pnZVYF0"
-                title="YouTube video player"
-                frameborder="0"
-                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-                allowfullscreen>
-            </iframe>
         </div>
 
         <h2 data-i18n-html="gettingStarted.title">Getting Started: Adding Your First Chat Source</h2>
@@ -206,6 +191,18 @@
             <li data-i18n-html="steps.signIn">For some sites (like Facebook, TikTok, Instagram), you may need to use the <code>Sign in</code> button first or navigate within the popped-out window to find the live chat.</li>
             <li data-i18n-html="steps.streamingChat">Your chat messages will now start appearing in the <strong>Streaming Chat</strong> page! You can access this via the link at the top right of the main app window, labeled <code>Streaming chat (dock & overlay)</code>. Copy this link into OBS as a Browser Source or Dock.</li>
         </ol>
+
+        <h2 data-i18n-html="video.title">Video Guide</h2>
+        <p data-i18n-html="video.intro">Watch this video for a visual walkthrough:</p>
+        <div class="video-container">
+            <iframe
+                src="https://www.youtube.com/embed/VpD2pnZVYF0"
+                title="YouTube video player"
+                frameborder="0"
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                allowfullscreen>
+            </iframe>
+        </div>
 
         <h2 data-i18n-html="features.title">Key Features</h2>
         <ul>
@@ -238,7 +235,6 @@
                 "en-us": {
                     documentTitle: "Welcome to Social Stream Ninja",
                     videoPlayerTitle: "YouTube video player",
-                    "welcome.title": "Welcome to Social Stream Ninja! 🥷",
                     "welcome.intro": "Consolidate your live social messaging streams and more, all in one place. This page will guide you through the first steps.",
                     "welcome.note": "Once you add your first source, this welcome message will disappear.",
                     "welcome.warning": "<strong>Important Notice:</strong> Using this application may potentially violate the Terms of Service of some social media platforms. Additionally, using timed commands, bots, or automated messaging in chats increases the risk of your account being temporarily blocked or permanently banned by these platforms. Please use responsibly and be aware of each platform's terms before proceeding.",
@@ -275,7 +271,6 @@
                 "ko": {
                     documentTitle: "Social Stream Ninja 시작하기",
                     videoPlayerTitle: "YouTube 동영상 플레이어",
-                    "welcome.title": "Social Stream Ninja에 오신 것을 환영합니다! 🥷",
                     "welcome.intro": "실시간 소셜 메시지와 다양한 기능을 한곳에 모으세요. 이 페이지에서 첫 단계를 안내합니다.",
                     "welcome.note": "첫 소스를 추가하면 이 환영 메시지는 사라집니다.",
                     "welcome.warning": "<strong>주요 안내:</strong> 이 애플리케이션 사용은 일부 소셜 미디어 플랫폼의 이용약관을 위반할 수 있습니다. 또한 채팅에서 예약 명령, 봇 또는 자동 메시지를 사용하면 해당 플랫폼에서 계정이 일시적으로 차단되거나 영구 정지될 위험이 높아집니다. 책임 있게 사용하고 진행 전에 각 플랫폼의 약관을 확인하세요.",
@@ -318,7 +313,6 @@
                 "pt-br": {
                     documentTitle: "Bem-vindo ao Social Stream Ninja",
                     videoPlayerTitle: "Reprodutor de vídeo do YouTube",
-                    "welcome.title": "Bem-vindo ao Social Stream Ninja! 🥷",
                     "welcome.intro": "Reúna seus chats ao vivo de redes sociais e muito mais em um só lugar. Esta página vai guiar você pelos primeiros passos.",
                     "welcome.note": "Depois que você adicionar sua primeira fonte, esta mensagem de boas-vindas desaparecerá.",
                     "welcome.warning": "<strong>Aviso importante:</strong> Usar este aplicativo pode violar os Termos de Serviço de algumas plataformas sociais. Além disso, comandos temporizados, bots ou mensagens automatizadas em chats aumentam o risco de sua conta ser bloqueada temporariamente ou banida permanentemente por essas plataformas. Use com responsabilidade e leia os termos de cada plataforma antes de continuar.",
@@ -355,7 +349,6 @@
                 "fr": {
                     documentTitle: "Bienvenue sur Social Stream Ninja",
                     videoPlayerTitle: "Lecteur vidéo YouTube",
-                    "welcome.title": "Bienvenue sur Social Stream Ninja ! 🥷",
                     "welcome.intro": "Regroupez vos flux de messages en direct et bien plus encore au même endroit. Cette page vous guidera dans vos premiers pas.",
                     "welcome.note": "Une fois votre première source ajoutée, ce message de bienvenue disparaîtra.",
                     "welcome.warning": "<strong>Avis important :</strong> L'utilisation de cette application peut enfreindre les conditions d'utilisation de certaines plateformes sociales. De plus, l'utilisation de commandes programmées, de robots ou de messages automatisés dans les chats augmente le risque que votre compte soit temporairement bloqué ou définitivement banni par ces plateformes. Utilisez l'application de manière responsable et consultez les conditions de chaque plateforme avant de continuer.",
@@ -392,7 +385,6 @@
                 "es": {
                     documentTitle: "Bienvenido a Social Stream Ninja",
                     videoPlayerTitle: "Reproductor de video de YouTube",
-                    "welcome.title": "¡Bienvenido a Social Stream Ninja! 🥷",
                     "welcome.intro": "Consolida tus chats sociales en vivo y mucho más en un solo lugar. Esta página te guiará por los primeros pasos.",
                     "welcome.note": "Cuando agregues tu primera fuente, este mensaje de bienvenida desaparecerá.",
                     "welcome.warning": "<strong>Aviso importante:</strong> Usar esta aplicación puede violar los Términos de Servicio de algunas plataformas sociales. Además, usar comandos programados, bots o mensajes automatizados en chats aumenta el riesgo de que tu cuenta sea bloqueada temporalmente o suspendida permanentemente por esas plataformas. Úsala con responsabilidad y revisa los términos de cada plataforma antes de continuar.",
@@ -429,7 +421,6 @@
                 "de": {
                     documentTitle: "Willkommen bei Social Stream Ninja",
                     videoPlayerTitle: "YouTube-Videoplayer",
-                    "welcome.title": "Willkommen bei Social Stream Ninja! 🥷",
                     "welcome.intro": "Bündle deine Live-Chats aus sozialen Plattformen und mehr an einem Ort. Diese Seite führt dich durch die ersten Schritte.",
                     "welcome.note": "Sobald du deine erste Quelle hinzufügst, verschwindet diese Willkommensmeldung.",
                     "welcome.warning": "<strong>Wichtiger Hinweis:</strong> Die Nutzung dieser Anwendung kann gegen die Nutzungsbedingungen einiger Social-Media-Plattformen verstoßen. Zeitgesteuerte Befehle, Bots oder automatisierte Chat-Nachrichten erhöhen außerdem das Risiko, dass dein Konto vorübergehend gesperrt oder dauerhaft gebannt wird. Nutze die App verantwortungsvoll und prüfe vorab die Bedingungen jeder Plattform.",
@@ -466,7 +457,6 @@
                 "cs": {
                     documentTitle: "Vítejte v Social Stream Ninja",
                     videoPlayerTitle: "Přehrávač videa YouTube",
-                    "welcome.title": "Vítejte v Social Stream Ninja! 🥷",
                     "welcome.intro": "Sjednoťte své živé chaty ze sociálních sítí a další obsah na jednom místě. Tato stránka vás provede prvními kroky.",
                     "welcome.note": "Jakmile přidáte svůj první zdroj, tato uvítací zpráva zmizí.",
                     "welcome.warning": "<strong>Důležité upozornění:</strong> Používání této aplikace může porušovat podmínky služby některých sociálních platforem. Časované příkazy, boti nebo automatizované zprávy v chatech navíc zvyšují riziko dočasného zablokování nebo trvalého zákazu účtu. Používejte aplikaci zodpovědně a před pokračováním si ověřte podmínky každé platformy.",
@@ -503,7 +493,6 @@
                 "ar": {
                     documentTitle: "مرحبًا بك في Social Stream Ninja",
                     videoPlayerTitle: "مشغل فيديو YouTube",
-                    "welcome.title": "مرحبًا بك في Social Stream Ninja! 🥷",
                     "welcome.intro": "اجمع رسائل البث المباشر من مختلف منصات التواصل الاجتماعي والمزيد في مكان واحد. سترشدك هذه الصفحة خلال خطوات البدء الأولى.",
                     "welcome.note": "بمجرد إضافة أول مصدر، ستختفي رسالة الترحيب هذه.",
                     "welcome.warning": "<strong>تنبيه مهم:</strong> قد يؤدي استخدام هذا التطبيق إلى مخالفة شروط الخدمة الخاصة ببعض منصات التواصل الاجتماعي. بالإضافة إلى ذلك، فإن استخدام الأوامر المجدولة أو الروبوتات أو الرسائل التلقائية في الدردشة يزيد من خطر تقييد حسابك مؤقتًا أو حظره نهائيًا من قبل تلك المنصات. يُرجى استخدام التطبيق بمسؤولية والاطلاع على شروط كل منصة قبل المتابعة.",
@@ -543,7 +532,6 @@
                 "th": {
                     documentTitle: "ยินดีต้อนรับสู่ Social Stream Ninja",
                     videoPlayerTitle: "เครื่องเล่นวิดีโอ YouTube",
-                    "welcome.title": "ยินดีต้อนรับสู่ Social Stream Ninja! 🥷",
                     "welcome.intro": "รวมแชตสดจากโซเชียลและเครื่องมืออื่น ๆ ไว้ในที่เดียว หน้านี้จะแนะนำขั้นตอนแรกให้คุณ",
                     "welcome.note": "เมื่อคุณเพิ่มแหล่งแชตแรกแล้ว ข้อความต้อนรับนี้จะหายไป",
                     "welcome.warning": "<strong>ประกาศสำคัญ:</strong> การใช้แอปนี้อาจขัดต่อข้อกำหนดการให้บริการของบางแพลตฟอร์มโซเชียล นอกจากนี้ การใช้คำสั่งตั้งเวลา บอต หรือข้อความอัตโนมัติในแชตอาจเพิ่มความเสี่ยงที่บัญชีของคุณจะถูกบล็อกชั่วคราวหรือถูกแบนถาวร โปรดใช้อย่างรับผิดชอบและตรวจสอบข้อกำหนดของแต่ละแพลตฟอร์มก่อนดำเนินการต่อ",
@@ -580,7 +568,6 @@
                 "zh-CN": {
                     documentTitle: "欢迎使用 Social Stream Ninja",
                     videoPlayerTitle: "YouTube 视频播放器",
-                    "welcome.title": "欢迎使用 Social Stream Ninja！🥷",
                     "welcome.intro": "将你的社交平台直播聊天和更多内容集中到一个地方。本页会带你完成最初的设置步骤。",
                     "welcome.note": "添加第一个来源后，这条欢迎信息会自动消失。",
                     "welcome.warning": "<strong>重要提示：</strong> 使用此应用可能会违反某些社交媒体平台的服务条款。另外，在聊天中使用定时命令、机器人或自动消息，会增加账号被临时限制或永久封禁的风险。请负责任地使用，并在继续前了解各平台的条款。",
@@ -617,7 +604,6 @@
                 "zh-TW": {
                     documentTitle: "歡迎使用 Social Stream Ninja",
                     videoPlayerTitle: "YouTube 影片播放器",
-                    "welcome.title": "歡迎使用 Social Stream Ninja！🥷",
                     "welcome.intro": "將你的社群直播聊天室和更多內容集中在同一個地方。本頁會引導你完成最初的設定步驟。",
                     "welcome.note": "加入第一個來源後，這則歡迎訊息就會消失。",
                     "welcome.warning": "<strong>重要提醒：</strong> 使用此應用程式可能會違反某些社群媒體平台的服務條款。此外，在聊天室使用定時指令、機器人或自動訊息，會增加帳號遭暫時封鎖或永久停權的風險。請負責任地使用，並在繼續前了解各平台條款。",
@@ -654,7 +640,6 @@
                 "tr": {
                     documentTitle: "Social Stream Ninja'ya Hoş Geldiniz",
                     videoPlayerTitle: "YouTube video oynatıcı",
-                    "welcome.title": "Social Stream Ninja'ya hoş geldiniz! 🥷",
                     "welcome.intro": "Canlı sosyal mesaj akışlarınızı ve daha fazlasını tek bir yerde toplayın. Bu sayfa ilk adımlarda size rehberlik eder.",
                     "welcome.note": "İlk kaynağınızı eklediğinizde bu karşılama mesajı kaybolur.",
                     "welcome.warning": "<strong>Önemli uyarı:</strong> Bu uygulamayı kullanmak bazı sosyal medya platformlarının Hizmet Şartlarını ihlal edebilir. Ayrıca sohbetlerde zamanlanmış komutlar, botlar veya otomatik mesajlar kullanmak hesabınızın geçici olarak engellenmesi ya da kalıcı olarak yasaklanması riskini artırır. Lütfen sorumlu kullanın ve devam etmeden önce her platformun şartlarını inceleyin.",
@@ -691,7 +676,6 @@
                 "uk": {
                     documentTitle: "Ласкаво просимо до Social Stream Ninja",
                     videoPlayerTitle: "Відеопрогравач YouTube",
-                    "welcome.title": "Ласкаво просимо до Social Stream Ninja! 🥷",
                     "welcome.intro": "Об'єднуйте живі чати із соціальних платформ та інші потоки в одному місці. Ця сторінка проведе вас першими кроками.",
                     "welcome.note": "Щойно ви додасте перше джерело, це вітальне повідомлення зникне.",
                     "welcome.warning": "<strong>Важливе застереження:</strong> Використання цієї програми може порушувати Умови надання послуг деяких соціальних платформ. Крім того, використання таймерних команд, ботів або автоматизованих повідомлень у чатах підвищує ризик тимчасового блокування або постійного бану вашого облікового запису на цих платформах. Користуйтеся відповідально та ознайомтеся з умовами кожної платформи перед продовженням.",
@@ -728,7 +712,6 @@
                 "test": {
                     documentTitle: "[TEST] Welcome to Social Stream Ninja",
                     videoPlayerTitle: "[TEST] YouTube video player",
-                    "welcome.title": "[TEST] Welcome to Social Stream Ninja! 🥷",
                     "welcome.intro": "[TEST] Consolidate your live social messaging streams and more, all in one place. This page will guide you through the first steps.",
                     "welcome.note": "[TEST] Once you add your first source, this welcome message will disappear.",
                     "welcome.warning": "<strong>[TEST] Important Notice:</strong> Using this application may potentially violate the Terms of Service of some social media platforms.",
@@ -744,7 +727,6 @@
             translations["et"] = {
                 "documentTitle": "Tere tulemast Social Stream Ninjasse",
                 "videoPlayerTitle": "YouTube’i videopleier",
-                "welcome.title": "Tere tulemast Social Stream Ninjasse! 🥷",
                 "welcome.intro": "Koonda oma otseülekannete vestlused ja muud sõnumid ühte kohta. See leht aitab sul alustada.",
                 "welcome.note": "Kui lisad esimese allika, kaob see tervitussõnum.",
                 "welcome.warning": "<strong>Oluline teave:</strong> Selle rakenduse kasutamine võib olla vastuolus mõne sotsiaalmeediaplatvormi kasutustingimustega. Ajastatud käskude, robotite või automaatsõnumite kasutamine vestlustes suurendab ka konto ajutise või püsiva blokeerimise ohtu. Kasuta rakendust vastutustundlikult ja tutvu enne iga platvormi tingimustega.",
