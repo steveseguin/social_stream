@@ -1219,6 +1219,28 @@
 	engine({ id: "christmasday", label: "Snowy Christmas day", colors: ["a8dcff", "ff3b3b", "ffd166"], start: xmasScene("day") });
 	engine({ id: "christmasdusk", label: "Snowy Christmas sunset", colors: ["ffb072", "ff3b3b", "ffd166"], start: xmasScene("dusk") });
 
+	engine({
+		id: "stormfield", label: "Storm Field by Loktar", colors: ["000000", "ffffff", "888888"],
+		credit: { name: "Loktar (@loktar00)", url: "https://x.com/loktar00" },
+		start: function (host, o) {
+			var video = document.createElement("video");
+			video.style.cssText = "display:block;width:100%;height:100%;object-fit:contain;background:#000;";
+			video.autoplay = true;
+			video.loop = true;
+			video.muted = true;
+			video.playsInline = true;
+			video.defaultPlaybackRate = SSO.clamp(o.speed || 1, 0.1, 4);
+			video.src = "videos/storm-field.webm?v=2";
+			host.appendChild(video);
+			return { stop: function () {
+				video.pause();
+				video.removeAttribute("src");
+				video.load();
+				video.remove();
+			} };
+		}
+	});
+
 	// Starts an engine into host; falls back to a plain gradient if it is missing.
 	SSO.startEngine = function (id, host, o) {
 		var e = SSO.ENGINES[id];

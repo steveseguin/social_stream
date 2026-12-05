@@ -12,7 +12,7 @@ const els={
  sd:document.getElementById('stream-details'),stitle:document.getElementById('stream-title'),stags:document.getElementById('stream-tags'),ssave:document.getElementById('save-stream-details'),
  sreload:document.getElementById('reload-stream-details'),sstatus:document.getElementById('stream-details-status'),sprev:document.getElementById('stream-details-preview')
 };
-const st={cfg:{clientId:'',clientSecret:'',channelSlug:'',channelId:'',redirectUri:'',autoReconnect:true,authMethod:'external'},tokens:null,socket:null,sub:false,map:{},settings:{},rt:null,tt:null};
+const st={cfg:{clientId:'',clientSecret:'',channelSlug:'',channelId:'',redirectUri:'',autoReconnect:true,authMethod:'external'},tokens:null,socket:null,sub:false,map:{},detectedChannel:null,settings:{},rt:null,tt:null};
 const R={CONNECTING:0,OPEN:1,CLOSING:2,CLOSED:3};
 const wsProxy={readyState:R.CLOSED,close:()=>disconnect(true),send:(raw)=>{if(!raw)return;let t=''+raw;let i=t.indexOf(' :');send(i>=0?t.slice(i+2):t,true).catch(()=>{});}};
 try{window.websocket=wsProxy;}catch(_){ }
@@ -43,7 +43,12 @@ function appJson(req){const b=(window.ninjafy&&typeof window.ninjafy.fetchJoysti
 async function apiJson(url,o={}){const req={cmd:'joystickFetchJson',url:url,method:o.method||'GET',body:o.body||'',auth:o.auth||'',authType:o.authType||''};const a=appJson(req);if(a)return a;if(ext())return runtimeJson(req);return directJson(url,o);}
 function setStatus(s,msg=''){if(els.status)els.status.textContent=msg; if(!els.schip)return;els.schip.className='chip'; if(s==='connected')els.schip.classList.add('good'); else if(s==='connecting')els.schip.classList.add('warn'); else els.schip.classList.add('bad'); els.schip.textContent=`Socket: ${s}`;}
 function setAuth(){if(!els.achip)return;els.achip.className='chip'; if(st.tokens&&st.tokens.access_token){els.achip.classList.add('good');els.achip.textContent='Token: authorized';}else{els.achip.classList.add('warn');els.achip.textContent='Token: not authorized';}}
-function setChannel(){if(!els.cchip)return;els.cchip.className='chip';const s=(st.cfg.channelSlug||'').trim(),c=(st.cfg.channelId||'').trim();if(s||c){els.cchip.classList.add('good');els.cchip.textContent=`Channel: ${s?`@${s}`:''}${s&&c?' / ':''}${c||''}`;}else els.cchip.textContent='Channel: unknown';}
+function activeChannelId() {
+ if (st.cfg.channelId) return st.cfg.channelId;
+ const detected = st.detectedChannel;
+ return detected && detected.slug === st.cfg.channelSlug ? detected.id : '';
+}
+function setChannel(){if(!els.cchip)return;els.cchip.className='chip';const s=(st.cfg.channelSlug||'').trim(),c=activeChannelId();if(s||c){els.cchip.classList.add('good');els.cchip.textContent=`Channel: ${s?`@${s}`:''}${s&&c?' / ':''}${c||''}`;}else els.cchip.textContent='Channel: unknown';}
 function brand(d){if(st.cfg.sourceName)d.sourceName=st.cfg.sourceName;if(st.cfg.sourceImg)d.sourceImg=st.cfg.sourceImg;return d;}
 function syncCfg(){st.cfg.clientId=(els.cid?.value||'').trim();st.cfg.clientSecret=(els.sec?.value||'').trim();st.cfg.channelSlug=slug(els.slug?.value||'');st.cfg.channelId=(els.chid?.value||'').trim();st.cfg.redirectUri=(els.redir?.value||'').trim()||defaultRedirect();st.cfg.autoReconnect=!!els.ar?.checked;const r=els.method?.querySelector('input[name="joystick-auth-method"]:checked');if(r)st.cfg.authMethod=r.value;try{localStorage.setItem(CK,JSON.stringify(st.cfg));localStorage.setItem(AK,st.cfg.authMethod||'external');}catch(_){ }setChannel();}
 function applyCfg(){if(els.cid)els.cid.value=st.cfg.clientId||'';if(els.sec)els.sec.value=st.cfg.clientSecret||'';if(els.slug)els.slug.value=st.cfg.channelSlug||'';if(els.chid)els.chid.value=st.cfg.channelId||'';if(els.redir)els.redir.value=st.cfg.redirectUri||'';if(els.ar)els.ar.checked=st.cfg.autoReconnect!==false; if(els.method){const show=!!(new URLSearchParams(location.search).has('ssapp')||(window.ninjafy&&typeof window.ninjafy.startJoystickOAuth==='function')||(window.__ssapp&&typeof window.__ssapp.startJoystickOAuth==='function')); els.method.classList.toggle('hidden',!show);els.method.querySelectorAll('input[name="joystick-auth-method"]').forEach(x=>x.checked=x.value===st.cfg.authMethod);}setChannel();}
@@ -121,7 +126,7 @@ async function saveStreamDetails(){
  if(body.tags&&els.stags)els.stags.dataset.current=tagsText;
  sdApply(j);
 }
-function allowMsg(m){if(!m||typeof m!=='object')return false;const cid=m.channelId!=null?String(m.channelId).trim():'';const ms=slug(m?.streamer?.slug||m?.streamer?.username||m?.author?.slug||m?.author?.username||'');if(cid&&ms)st.map[cid]=ms;const fs=slug(st.cfg.channelSlug||''),fc=(st.cfg.channelId||'').trim();
+function allowMsg(m){if(!m||typeof m!=='object')return false;const cid=m.channelId!=null?String(m.channelId).trim():'';const ms=slug(m?.streamer?.slug||m?.streamer?.username||m?.author?.slug||m?.author?.username||'');if(cid&&ms)st.map[cid]=ms;const fs=slug(st.cfg.channelSlug||''),fc=activeChannelId();
  if(fc)return cid===fc; if(fs){if(ms)return ms===fs; if(cid&&st.map[cid])return slug(st.map[cid])===fs; return false;} if(cid&&!st.cfg.channelId){st.cfg.channelId=cid;if(ms&&!st.cfg.channelSlug)st.cfg.channelSlug=ms;applyCfg();syncCfg();log(`Auto-selected channel ${st.cfg.channelId}${st.cfg.channelSlug?` (@${st.cfg.channelSlug})`:''}.`,'success');} return true;
 }
 function toTimestampMs(value) {
@@ -145,7 +150,14 @@ function normalize(m){const e=String(m?.event||'').toLowerCase(),t=String(m?.typ
  if(ev==='donation'){if(amt!=null)dono=`${amt} ${currency}`;if(!dono&&typeof m.text==='string'){const x=m.text.match(/(\d+)\s*token/i);if(x&&x[1]){dono=`${x[1]} tokens`;amt=Number(x[1]);currency='tokens';}}}
  const actor=strip((md&&typeof md==='object'&&(md.who||md.username||md.user))||m.username||m.user?.username||m.author?.username||'');const plain=strip(String(m.text||''))||String(m.type||m.event||'Joystick event');const meta={rawEvent:m.event||'',rawType:m.type||'',channelId:m.channelId||'',createdAt:toTimestampMs(m.createdAt),supporter:actor,amount:amt,currency:amt!=null?currency:'',tipMenuItem:md&&typeof md==='object'?(md.tip_menu_item||''):'',giftName:md&&typeof md==='object'?(md.tip_menu_item||md.prize||''):'',metadata:md||null};const data={type:'joystick',event:ev,chatname:esc(actor||'Joystick'),chatmessage:msg(plain),chatimg:m.author?.signedPhotoThumbUrl||m.author?.signedPhotoUrl||'',hasDonation:dono,membership:'',/* Wire contract: textonly=true means a literal chatmessage string with no app-added HTML; false means HTML for the normal relay sanitization path. */ textonly:!!(st.settings&&st.settings.textonlymode),meta:meta};if(actor){data.username=slug(actor);data.userid=slug(actor);}return brand(data);
 }
-function onMsg(m,p){if(!allowMsg(m))return;const n=normalize(m);if(!n)return;st.cfg.channelId=st.cfg.channelId||String(m.channelId||'').trim();if(st.cfg.channelId&&!st.cfg.channelSlug){const s=slug(m?.streamer?.slug||m?.streamer?.username||m?.author?.slug||m?.author?.username||'');if(s)st.cfg.channelSlug=s;}setChannel();
+function onMsg(m,p){
+ if (!allowMsg(m)) return;
+ const n = normalize(m);
+ if (!n) return;
+ if (!activeChannelId() && st.cfg.channelSlug && m.channelId != null) {
+  st.detectedChannel = { slug: st.cfg.channelSlug, id: String(m.channelId).trim() };
+ }
+ if(st.cfg.channelId&&!st.cfg.channelSlug){const s=slug(m?.streamer?.slug||m?.streamer?.username||m?.author?.slug||m?.author?.username||'');if(s)st.cfg.channelSlug=s;}setChannel();
  st._c=(st._c||0)+1;feed(n.event?`${n.chatname||'Joystick'} (${n.event})`:(n.chatname||'Joystick'),strip(String(n.chatmessage||''))||'[event]',`#${st._c}`);relay({message:n});if(n.event==='new_follower')wss('info','Follower event received',{channelId:String(m.channelId||'')});if(p&&p.identifier)log(`Gateway message: ${m.event||m.type||'event'} (${m.channelId||'unknown channel'})`,'info');
 }
 function socketUrl(){return `${WSH}?token=${encodeURIComponent(b64(`${st.cfg.clientId}:${st.cfg.clientSecret}`))}`;}
@@ -158,13 +170,35 @@ async function connect(){syncCfg(); if(!st.cfg.clientId||!st.cfg.clientSecret)th
  s.addEventListener('error',()=>{if(st.socket!==s)return;setStatus('error','Socket error. Check credentials/network.');wss('error','Joystick websocket error');log('Socket error.','error');});
 }
 function disconnect(manual){if(st.rt){clearTimeout(st.rt);st.rt=null;} const s=st.socket;st.socket=null;st.sub=false; if(s){try{s.close(1000,manual?'manual_disconnect':'disconnect');}catch(_){ }} wsProxy.readyState=R.CLOSED;setStatus('disconnected',manual?'Disconnected.':'Connection reset.');wss('disconnected',manual?'Manual disconnect':'Disconnected');}
-async function send(text,silent){text=(text||'').trim();if(!text)throw new Error('Chat message is empty.');syncCfg();if(!st.socket||st.socket.readyState!==WebSocket.OPEN||!st.sub)throw new Error('Socket is not connected/subscribed.');if(!st.cfg.channelId)throw new Error('Channel ID is required before sending chat. Wait for auto-detection or enter it manually.');
- st.socket.send(JSON.stringify({command:'message',identifier:ID,data:JSON.stringify({action:'send_message',text,channelId:st.cfg.channelId})}));if(!silent){feed('You (bot)',text,'outbound');log(`Sent chat message to channel ${st.cfg.channelId}.`,'success');}}
+async function send(text, silent) {
+ text = (text || '').trim();
+ if (!text) throw new Error('Chat message is empty.');
+ syncCfg();
+ if (!st.socket || st.socket.readyState !== WebSocket.OPEN || !st.sub) throw new Error('Socket is not connected/subscribed.');
+ const channelId = activeChannelId();
+ if (!channelId) throw new Error('Channel ID is required before sending chat. Wait for auto-detection or enter it manually.');
+ const data = JSON.stringify({action: 'send_message', text, channelId});
+ st.socket.send(JSON.stringify({command: 'message', identifier: ID, data}));
+ if (!silent) {
+  feed('You (bot)', text, 'outbound');
+  log(`Sent chat message to channel ${channelId}.`, 'success');
+ }
+}
 function authUrl(){syncCfg();if(!st.cfg.clientId)throw new Error('Client ID is required.');const sn=`${Math.random().toString(36).slice(2,12)}${Date.now().toString(36).slice(-6)}`;try{localStorage.setItem(SK,sn);}catch(_){ }
  const p=new URLSearchParams();p.set('response_type','code');p.set('client_id',st.cfg.clientId);p.set('scope','bot');p.set('state',sn);if(st.cfg.redirectUri)p.set('redirect_uri',st.cfg.redirectUri);return `${H}/api/oauth/authorize?${p.toString()}`;}
 async function extAuth(){const fn=(window.ninjafy&&typeof window.ninjafy.startJoystickOAuth==='function')?window.ninjafy.startJoystickOAuth:((window.__ssapp&&typeof window.__ssapp.startJoystickOAuth==='function')?window.__ssapp.startJoystickOAuth:null);
  if(!fn){window.open(authUrl(),'_blank');log('Opened Joystick authorize URL in external browser tab.','info');return;}syncCfg();if(!st.cfg.clientId)throw new Error('Client ID is required.');const r=await fn({clientId:st.cfg.clientId,scopes:['bot'],redirectUri:st.cfg.redirectUri||defaultRedirect()});
- if(!r)throw new Error('No OAuth result returned.'); if(r.code){if(els.code)els.code.value=r.code;log('Received OAuth code from external helper. Exchange it now.','success');return;} if(r.access_token){sdReset();st.tokens={access_token:r.access_token,token_type:r.token_type||'Bearer',refresh_token:r.refresh_token||'',expires_at:exp(r.expires_in)};saveTokens();scheduleRefresh();log('Received token from external helper.','success');loadStreamDetails().catch(()=>{});return;} throw new Error(r.error||'OAuth flow did not provide code/token.');
+ if(!r)throw new Error('No OAuth result returned.');
+ if (r.code) {
+  if (els.code) {
+   els.code.value = r.code;
+   const options = els.code.closest('details');
+   if (options) options.open = true;
+  }
+  log('Received an authorization code. Select Exchange Code.', 'success');
+  return;
+ }
+ if(r.access_token){sdReset();st.tokens={access_token:r.access_token,token_type:r.token_type||'Bearer',refresh_token:r.refresh_token||'',expires_at:exp(r.expires_in)};saveTokens();scheduleRefresh();log('Received token from external helper.','success');loadStreamDetails().catch(()=>{});return;} throw new Error(r.error||'OAuth flow did not provide code/token.');
 }
 function bridge(){if(ext()){try{chrome.runtime.onMessage.addListener((req,s,cb)=>{try{if(req==='getSource'){cb('joystick');return;}if(req==='focusChat'){if(els.input){els.input.focus();cb(true);return;}cb(false);return;}if(req&&typeof req==='object'){if(req.settings){st.settings=req.settings;cb(true);return;}if(req.type==='SEND_MESSAGE'&&typeof req.message==='string'){send(req.message,false).then(()=>cb(true)).catch(e=>{log(`SEND_MESSAGE failed: ${e.message||e}`,'error');cb(false);});return true;}}}catch(e){log(`Extension bridge error: ${e.message||e}`,'error');}cb(false);});}catch(e){log(`Failed wiring extension bridge: ${e.message||e}`,'warn');}
  try{chrome.runtime.sendMessage(chrome.runtime.id,{getSettings:true},(r)=>{if(chrome.runtime.lastError)return;if(r&&r.settings)st.settings=r.settings;});}catch(_){ }}

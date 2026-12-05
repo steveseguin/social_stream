@@ -818,8 +818,12 @@ class EventFlowEditor {
             <div class="flow-editor-container">
                 <div class="flow-sidebar">
                     <div class="flow-list-container">
-                        <h3>Flows</h3>
+                        <div class="flow-list-heading">
+                            <h3>Flows</h3>
+                            <input type="search" id="flow-search" class="property-input" placeholder="Find a flow" aria-label="Find a saved flow by name" aria-controls="flow-list" hidden>
+                        </div>
                         <div class="flow-list" id="flow-list"></div>
+                        <p id="flow-search-empty" role="status" hidden>No matching flows</p>
                         <button id="new-flow-btn" class="btn"><span style="color: #4CAF50; margin-right: 5px;">+</span>Create New Flow</button>
                         <div class="flow-import-export" style="display: flex; gap: 5px; margin-top: 10px;">
                             <button id="import-flow-btn" class="btn" style="flex: 1; min-width: 0; padding: 8px 12px; font-size: 14px; white-space: nowrap;">📥 Import</button>
@@ -985,6 +989,7 @@ class EventFlowEditor {
     }
 
     initEventListeners() {
+        document.getElementById('flow-search').addEventListener('input', () => this.filterFlowList());
         document.getElementById('new-flow-btn').addEventListener('click', () => this.createNewFlow());
         document.getElementById('save-flow-btn').addEventListener('click', () => this.saveCurrentFlow());
         document.getElementById('duplicate-flow-btn').addEventListener('click', () => this.duplicateCurrentFlow());
@@ -1350,6 +1355,10 @@ class EventFlowEditor {
             `;
             flowListEl.appendChild(emptyState);
         }
+        const search = document.getElementById('flow-search');
+        search.hidden = flows.length < 2;
+        if (search.hidden) search.value = '';
+        this.filterFlowList();
         this.toggleFlowHelpBanner(flows.length === 0);
 
         flowListEl.querySelectorAll('.flow-item-delete').forEach(button => {
@@ -1360,6 +1369,18 @@ class EventFlowEditor {
         });
     }
 	
+    filterFlowList() {
+        const query = document.getElementById('flow-search').value.trim().toLowerCase();
+        const items = document.querySelectorAll('#flow-list .flow-item');
+        let matches = 0;
+        for (const item of items) {
+            const name = item.querySelector('.flow-item-name').textContent;
+            item.hidden = !name.toLowerCase().includes(query);
+            if (!item.hidden) matches++;
+        }
+        document.getElementById('flow-search-empty').hidden = !query || matches > 0;
+    }
+
 	handleFlowDragStart(e) {
         const targetItem = e.target.closest('.flow-item');
         if (!targetItem) return;

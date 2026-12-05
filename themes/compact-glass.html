@@ -15,11 +15,18 @@ URL PARAMETERS:
   password=PASS     optional room password (default false)
   showtime=MS       auto-hide messages after MS ms; 0 = never hide (default 0)
   limit=N           max messages kept on screen (default 50)
+  style=liquid-smoke|liquid-sea|liquid-opal   stacked glass cards (default limit 2)
+  style=kinetic-phase|kinetic-alloy|kinetic-paste|kinetic-timber   animated chat (default limit 24 for Timber Drop, 4 for the others; Timber Drop text grows with a wide source unless font= is set)
+  style=studio-thermal|studio-ferro|studio-switchboard|studio-jacquard|studio-darkroom|studio-blueprint|studio-route|studio-chladni|studio-caustic|studio-windows|studio-theatre|studio-courier
+  motion=off        keep Studio artwork still
+  quality=low       use lighter Studio artwork and the 2D water renderer
+  preview           show sample chat for an animated preset when no session is supplied
   chroma=HEX        solid background colour for chroma keying (e.g. chroma=00FF00)
   font=PX           base font size in px (default 14)
   fontfamily=NAME   chat font family; loads matching Google Font (e.g. fontfamily=Roboto)
   hidebots          hide messages flagged as bots (dock still shows them)
   width=PX          cap the chat column to a fixed px width (default: full window width)
+  physics=0         display Timber Drop blocks without falling (physics is on by default)
   align=left|right  anchor side (default left)
   avatar            show a small inline avatar inside the name pill
   nobadges          hide platform badges
@@ -31,7 +38,7 @@ URL PARAMETERS:
   server / server2  connect via WebSocket instead of (or in addition to) WebRTC
   localserver       use ws://127.0.0.1:3000 (override with localserverport=PORT)
   deleteonlylast    delete commands only remove the most recent match
-  fadezone=PX       distance from the edge where messages start fading (default 120)
+  fadezone=PX       distance from the edge where messages start fading (default 120; Studio fades only overflowing rows, up to 22px by default)
 
 Keep this file Chrome-80 friendly: no <script type="module">, no top-level import/export.
 -->
@@ -51,7 +58,7 @@ Keep this file Chrome-80 friendly: no <script type="module">, no top-level impor
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Compact Glass Chat Overlay</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
-<script src="https://socialstream.ninja/libs/colours.js" type="text/javascript"></script>
+<script src="../libs/colours.js" type="text/javascript"></script>
 
 <meta name="generator" content="Social Stream Ninja - https://github.com/steveseguin/social_stream">
 <style>
@@ -269,6 +276,9 @@ body.ultra .content-img {
 }
 #spacer { width: 100%; padding: 0; margin: 0; border: none; background: transparent; }
 </style>
+<link rel="stylesheet" href="liquid-glass.css">
+<link rel="stylesheet" href="kinetic-chat.css?v=2">
+<script src="kinetic-chat.js?v=2"></script>
 </head>
 <body>
 <div id="chat-container">
@@ -326,6 +336,27 @@ body.ultra .content-img {
     var hideIcon = urlParams.has("noicon");
     var showClock = urlParams.has("time");
     var hideBots = urlParams.has("hidebots");
+    var glassStyle = urlParams.get("style");
+    var kineticStyle = ["kinetic-phase", "kinetic-alloy", "kinetic-paste", "kinetic-timber"].indexOf(glassStyle) !== -1;
+    var studioStyle = /^studio-(thermal|ferro|switchboard|jacquard|darkroom|blueprint|route|chladni|caustic|windows|theatre|courier)$/.test(glassStyle);
+    var stackedCards = kineticStyle || studioStyle || ["liquid-smoke", "liquid-sea", "liquid-opal"].indexOf(glassStyle) !== -1;
+    var timberStyle = glassStyle === "kinetic-timber";
+    var motionQuery = "(prefers-reduced-motion: reduce)";
+    if (timberStyle) motionQuery = urlParams.get("physics") === "0" ? "all" : "not all";
+    if (studioStyle && (urlParams.get("motion") === "off" || urlParams.get("chatart") === "still")) motionQuery = "all";
+    var reducedCardMotion = stackedCards && window.matchMedia(motionQuery);
+    var cardSlide;
+    if (stackedCards) document.body.classList.add("liquid-cards", glassStyle);
+    if (kineticStyle) document.body.classList.add("kinetic-chat");
+    if (studioStyle) {
+        document.body.classList.add("studio-chat");
+        if (motionQuery === "all") document.body.classList.add("studio-still");
+        var studioCss = document.createElement("link");
+        studioCss.rel = "stylesheet";
+        studioCss.href = "studio-chat.css";
+        document.head.appendChild(studioCss);
+    }
+    if (timberStyle && !reducedCardMotion.matches) document.body.classList.add("timber-physics");
 
     if (urlParams.has("light")) { document.body.classList.add("light"); }
     if (urlParams.has("ultra")) { document.body.classList.add("ultra"); }
@@ -367,7 +398,28 @@ body.ultra .content-img {
         chatContainer.classList.add("align-right");
     }
 
-    const MAX_MESSAGES = urlParams.has("limit") ? parseInt(urlParams.get("limit")) : 50;
+    const defaultLimit = timberStyle ? 24 : kineticStyle ? 4 : studioStyle ? 3 : stackedCards ? 2 : 50;
+    const requestedLimit = urlParams.has("limit") ? parseInt(urlParams.get("limit")) : defaultLimit;
+    const MAX_MESSAGES = stackedCards && !(requestedLimit > 0) ? defaultLimit : requestedLimit;
+    var kinetic = kineticStyle && createKineticChat(glassStyle, chatContainer, messageListWrapper, reducedCardMotion, reversed);
+    var kineticPreview = kinetic && urlParams.has("preview") && !urlParams.get("session");
+    var studio = null;
+    var studioPreview = studioStyle && urlParams.has("preview") && !urlParams.get("session");
+    if (studioStyle) {
+        var studioScript = document.createElement("script");
+        studioScript.src = "studio-chat.js";
+        studioScript.onload = function () {
+            studio = createStudioChat(glassStyle.slice(7), messageListWrapper, reducedCardMotion, urlParams.get("quality") === "low" || urlParams.get("chatart") === "low");
+            getOverlayMessages().forEach(function (row) {
+                if (row.studioPayload) {
+                    studio.decorate(row, row.studioPayload);
+                    delete row.studioPayload;
+                }
+            });
+            if (studioPreview) studio.preview(addMessageToOverlay);
+        };
+        document.head.appendChild(studioScript);
+    }
     const showtime = urlParams.has("showtime") ? parseInt(urlParams.get("showtime")) : 0;
     var overlayMessageCounter = 0;
     var localBlockUserList = {};
@@ -377,7 +429,10 @@ body.ultra .content-img {
     const PROXIMITY_FADE_DISTANCE = (function () {
         if (urlParams.has("fadezone")) {
             var parsed = parseInt(urlParams.get("fadezone"), 10);
-            if (!Number.isNaN(parsed) && parsed >= 0) { return parsed; }
+            if (!Number.isNaN(parsed) && parsed >= 0) {
+                if (studioStyle) chatContainer.style.setProperty("--studio-fade", parsed + "px");
+                return parsed;
+            }
         }
         return 120;
     })();
@@ -432,10 +487,14 @@ body.ultra .content-img {
         });
         requestAnimationFrame(updateProximityFade);
     }
-    requestAnimationFrame(updateProximityFade);
+    if (stackedCards) {
+        chatContainer.style.setProperty("--edge-fade", PROXIMITY_FADE_DISTANCE + "px");
+    } else {
+        requestAnimationFrame(updateProximityFade);
+    }
 
     function adjustMessageWrapperScroll() {
-        if (reversed) return;
+        if (reversed || stackedCards) return;
         requestAnimationFrame(function () {
             const wrapperScrollHeight = messageListWrapper.scrollHeight;
             const containerClientHeight = chatContainer.clientHeight;
@@ -559,6 +618,7 @@ body.ultra .content-img {
     }
 
     function clearAllMessages() {
+        if (cardSlide) cardSlide.cancel();
         getOverlayMessages().forEach(removeOverlayMessage);
         topSpacer.style.height = initialSpacerHeight;
         messageListWrapper.style.transform = '';
@@ -677,12 +737,12 @@ body.ultra .content-img {
         var avatarHtml = avatarSrc
             ? "<span class='avatar' style=\"background-image:url('" + escapeCssUrlAttribute(avatarSrc) + "')\"></span>" : "";
         var nameInner = data.chatname
-            ? "<span class='name' style='color:" + nameColor + "'>" + escapeHtml(data.chatname) + "</span>" : "";
+            ? "<span class='name'" + (stackedCards ? "" : " style='color:" + nameColor + "'") + ">" + escapeHtml(data.chatname) + "</span>" : "";
         var pillHtml = data.chatname
             ? "<span class='name-pill" + (avatarHtml ? "" : " no-avatar") + "'>" + avatarHtml + nameInner + "</span>" : "";
         var clockHtml = showClock ? "<span class='timestamp'>" + nowClock() + "</span>" : "";
         var iconHtml = (!hideIcon && safeType)
-            ? "<img class='source-icon' src='https://socialstream.ninja/sources/images/" + safeType + ".png' alt='" + safeType + "' onerror=\"this.style.display='none'\">" : "";
+            ? "<img class='source-icon' src='../sources/images/" + safeType + ".png' alt='" + safeType + "' onerror=\"this.style.display='none'\">" : "";
         var badgesHtml = buildBadges(data);
         var membershipHtml = data.membership ? "<span class='membership'>" + escapeHtml(data.membership) + "</span>" : "";
         // textonly=true means literal chatmessage: use textContent or one HTML-template escape, never HTML decoding/filtering. HTML mode checks a display copy before rendering.
@@ -697,6 +757,12 @@ body.ultra .content-img {
         messageDiv.innerHTML = clockHtml + pillHtml + iconHtml + badgesHtml + membershipHtml +
             textHtml + donationHtml + contentImgHtml;
 
+        // Measure a surviving card before insertion. Its on-screen position includes
+        // any unfinished slide when messages arrive close together.
+        var anchor = reversed ? topSpacer.nextElementSibling : messageListWrapper.lastElementChild;
+        var slide = stackedCards && glassStyle !== "kinetic-timber" && MAX_MESSAGES > 1 && anchor && anchor !== topSpacer &&
+            messageListWrapper.animate && !reducedCardMotion.matches;
+        var before = slide ? messageListWrapper.getBoundingClientRect().top + anchor.offsetTop : 0;
         if (reversed) {
             const firstMessage = messageListWrapper.querySelector('.message');
             if (firstMessage) { messageListWrapper.insertBefore(messageDiv, firstMessage); }
@@ -704,6 +770,9 @@ body.ultra .content-img {
         } else {
             messageListWrapper.appendChild(messageDiv);
         }
+        if (kinetic) kinetic.decorate(messageDiv, donation);
+        if (studio) studio.decorate(messageDiv, data);
+        else if (studioStyle) messageDiv.studioPayload = data;
         void messageDiv.offsetWidth;
         messageDiv.classList.add('visible');
 
@@ -711,7 +780,8 @@ body.ultra .content-img {
         if (messages.length > MAX_MESSAGES) {
             const oldestMessage = reversed ? messages[messages.length - 1] : messages[0];
             if (oldestMessage) {
-                if (!reversed) {
+                if (kinetic) kinetic.evict(oldestMessage);
+                if (!reversed && !stackedCards) {
                     const style = getComputedStyle(oldestMessage);
                     const marginBottom = parseFloat(style.marginBottom) || 0;
                     const space = oldestMessage.offsetHeight + marginBottom;
@@ -722,11 +792,27 @@ body.ultra .content-img {
                 removeOverlayMessage(oldestMessage);
             }
         }
+        if (slide && anchor.parentNode === messageListWrapper) {
+            if (cardSlide) cardSlide.cancel();
+            var shift = before - (messageListWrapper.getBoundingClientRect().top + anchor.offsetTop);
+            // Keep Studio's new line in view while the older rows settle into position.
+            var shiftLimit = studioStyle ? Math.min(chatContainer.clientHeight, (parseFloat(getComputedStyle(messageDiv).fontSize) || 19) * .8) : chatContainer.clientHeight;
+            shift = Math.max(-shiftLimit, Math.min(shiftLimit, shift));
+            var frames = [{ transform: "translateY(" + shift + "px)" }];
+            if (kinetic && donation) frames.push({ transform: "translateY(" + (reversed ? 7 : -7) + "px)", offset: .65 });
+            frames.push({ transform: "none" });
+            cardSlide = messageListWrapper.animate(frames,
+                { duration: kinetic && donation ? 460 : 360, easing: "cubic-bezier(.22,.75,.22,1)" });
+        }
         adjustMessageWrapperScroll();
     }
-
     // --- WebRTC bridge (hidden VDO.Ninja iframe) ---
-    if (!useServerOnlyTransport()) {
+    if (studioPreview) {
+        document.body.classList.add("studio-preview");
+    } else if (kineticPreview) {
+        document.body.classList.add("kinetic-preview");
+        kinetic.preview(addMessageToOverlay);
+    } else if (!useServerOnlyTransport()) {
         var iframe = document.createElement("iframe");
         if (featuredMode) {
             iframe.src = "https://vdo.socialstream.ninja/?ln&password=" + encodeURIComponent(password) + "&salt=vdo.ninja&label=overlay&exclude=" + roomID + "&scene&novideo&noaudio&cleanoutput&room=" + roomID;
@@ -762,7 +848,7 @@ body.ultra .content-img {
             }
         });
     }
-    if (urlParams.has("server") || urlParams.has("server2")) {
+    if (!kineticPreview && !studioPreview && (urlParams.has("server") || urlParams.has("server2"))) {
         serverURL = urlParams.get("server") || urlParams.get("server2") || serverURL;
         socketserver = new WebSocket(serverURL);
         setupSocket();

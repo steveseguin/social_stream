@@ -1,4 +1,16 @@
 {
+  "ui": {
+    "Hello from Toronto!": "Salut de Toronto !",
+    "First time catching you live": "Première fois que je te vois en direct",
+    "That was a new record.": "Nouveau record !",
+    "Replay that last jump!": "Repasse le dernier saut !",
+    "For the victory lap!": "Pour le tour d'honneur !",
+    "The sound is great today": "Le son est super aujourd'hui",
+    "One more round?": "Une autre manche ?",
+    "gg": "Bien joué",
+    "Love the new setup": "J'adore ta nouvelle installation",
+    "Watching from the train": "Je regarde depuis le train"
+  },
   "strings": {
     ", called": ", appelé",
     ", enable loyalty points and the chat commands you want to use.": ", activez les points de fidélité et les commandes de chat souhaitées.",

@@ -400,6 +400,7 @@ In Dock settings → Message Mechanics, enable **Louder built-in beep** and use 
 | `trivialevents` | boolean | Allows background shading for minor events |
 | `showonlyevents` | boolean | Shows only stream events |
 | `hideallevents` | boolean | Hides all stream events |
+| `sourceicons` | URL-encoded JSON | Platform icon visibility, style, size and uploaded artwork. Set these using Customize source icons in the Dock settings. |
 | `hideeventsfrom` | comma-separated sources | Hides event rows from the listed platforms in this dock, e.g. `tiktok,kick`. |
 | `dissolve` | boolean | Stream events fade away after 3s |
 

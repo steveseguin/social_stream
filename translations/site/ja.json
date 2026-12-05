@@ -1,4 +1,16 @@
 {
+  "ui": {
+    "Hello from Toronto!": "トロントからこんにちは！",
+    "First time catching you live": "ライブに来たのは初めてです",
+    "That was a new record.": "今のは新記録だね！",
+    "Replay that last jump!": "最後のジャンプをもう一度見せて！",
+    "For the victory lap!": "ウイニングランに！",
+    "The sound is great today": "今日は音がすごくいいね",
+    "One more round?": "もう一戦どう？",
+    "gg": "ナイスゲーム",
+    "Love the new setup": "新しい配信環境いいね",
+    "Watching from the train": "電車から見てます"
+  },
   "strings": {
     ", called": "（旧称：",
     ", enable loyalty points and the chat commands you want to use.": "で、ロイヤルティポイントと使用したいチャットコマンドを有効にします。",

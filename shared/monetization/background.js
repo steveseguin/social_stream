@@ -16,6 +16,88 @@
 		throneSourceKey = '',
 		throneStatus = 'Disabled';
     var auctionDraft = null;
+    var whatnotBins = null, lastBin = null, binWarning = '', binRevision = 0, seenBinSales = new Set();
+    var showUuid = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
+
+    function saveBins(next) {
+        return new Promise(function (resolve, reject) {
+            chrome.storage.local.set({ whatnotBuyerBins: next }, function () {
+                if (chrome.runtime.lastError) return reject(new Error('Could not save the bin list. Check local storage and try again.'));
+                whatnotBins = next;
+                window.recordWhatnotBinSale = next && next.active ? recordBinSale : null;
+                resolve();
+            });
+        });
+    }
+
+    async function assignBin(name, id, item, fromSale) {
+        name = typeof name === 'string' ? name.trim().replace(/^@/, '') : '';
+        if (!name || name.length > 100 || /[\x00-\x1f\x7f]/.test(name)) throw new Error('Enter a Whatnot buyer username.');
+        var buyers = whatnotBins.buyers, key = name.toLowerCase();
+        var index = id ? buyers.findIndex(function (buyer) { return buyer.id === id; }) : -1;
+        var byName = buyers.findIndex(function (buyer) { return buyer.name.toLowerCase() === key; });
+        if (index >= 0 && byName >= 0 && byName !== index) throw new Error('Two bins match this buyer. Check the username in Seller Hub.');
+        if (index < 0) index = byName;
+        var old = buyers[index];
+        if (old && id && old.id && old.id !== id) throw new Error('Two accounts used this username. Check the buyer in Seller Hub.');
+        if (!old || (id && (old.id !== id || old.name !== name))) {
+            if (!old && buyers.length >= 10000) throw new Error('This show has reached 10,000 bins.');
+            buyers = buyers.slice();
+            if (!old) index = buyers.length;
+            buyers[index] = { name: name, id: id || '' };
+            await saveBins(Object.assign({}, whatnotBins, { buyers: buyers }));
+            binRevision++;
+        }
+        lastBin = { number: index + 1, name: whatnotBins.buyers[index].name, item: item, fromSale: fromSale, at: Date.now() };
+        binWarning = '';
+    }
+
+    function recordBinSale(event) {
+        var m = event.meta, watching = whatnotBins;
+        if (!watching || !watching.active || !isExtensionOn || event.type !== 'whatnot' || event.event !== 'product_sold' ||
+            event.private || event.history || event.replay || event.testMode || event.isTest ||
+            !m || m.transport !== 'websocket') return;
+        var topic = String(m.topic || '').match(/^(?:public_auction|public_livestream|auction|livestream):(.+)$/);
+        var show = String(m.livestreamId || (topic && topic[1]) || '').toLowerCase();
+        if (show !== watching.show || (topic && topic[1].toLowerCase() !== show)) return;
+        var name = event.chatname, item = typeof event.subtitle === 'string' ? event.subtitle.slice(0, 180) : '';
+        var id = typeof event.userid === 'string' || Number.isSafeInteger(event.userid) ? String(event.userid) : '';
+        var saleKey = '';
+        if (m.messageId) saleKey = 'event:' + m.messageId;
+        else if (m.orderId || m.transactionId || (m.productId && m.timestamp)) {
+            saleKey = JSON.stringify([m.orderId, m.transactionId, m.productId, m.auctionId, m.timestamp, item]);
+        }
+        var job = queue.then(async function () {
+            if (!whatnotBins || !whatnotBins.active || whatnotBins.show !== show) return;
+            if (saleKey && seenBinSales.has(saleKey)) return;
+            if (!name) { lastBin = null; binWarning = 'A sale had no buyer username. Check Seller Hub.'; return; }
+            await assignBin(name, id, item, true);
+            if (saleKey) seenBinSales.add(saleKey);
+        });
+        queue = job.catch(function (error) { lastBin = null; binWarning = error.message; });
+    }
+
+    async function controlBins(request) {
+        var op = request.operation, show = String(request.show || '').toLowerCase();
+        if (op === 'start') {
+            if (!showUuid.test(show)) throw new Error('Enter a Whatnot show link or its full show ID.');
+            if (whatnotBins && whatnotBins.show !== show) throw new Error('Finish the current bin list before starting another show.');
+            await saveBins({ show: show, active: true, buyers: whatnotBins ? whatnotBins.buyers : [] });
+        } else if (op !== 'get') {
+            if (!whatnotBins || show !== whatnotBins.show) throw new Error('The selected show changed. Reopen buyer bins.');
+            if (op === 'assign') await assignBin(request.buyer, '', '', false);
+            else if (op === 'pause') await saveBins(Object.assign({}, whatnotBins, { active: false }));
+            else if (op === 'clear' && !whatnotBins.active) {
+                await saveBins(null);
+                lastBin = null;
+                binWarning = '';
+                seenBinSales.clear();
+            } else if (op === 'list') return { names: whatnotBins.buyers.map(function (buyer) { return buyer.name; }) };
+            else throw new Error('Pause tracking before clearing the list.');
+        }
+        return { show: whatnotBins && whatnotBins.show, active: !!(whatnotBins && whatnotBins.active),
+            count: whatnotBins ? whatnotBins.buyers.length : 0, revision: binRevision, last: lastBin, on: !!isExtensionOn, warning: binWarning };
+    }
     var breakAuctionTracker = Object.create(null);
     function isBreakCommand(command) { return typeof SSNBreaks !== 'undefined' && SSNBreaks.commands.indexOf(command) !== -1; }
     async function runBreakCommand(command, data) {
@@ -649,6 +731,7 @@
     }
 	async function action(request) {
 		if (!ready) throw new Error('Settings are still loading.');
+        if (request.action === 'whatnotBuyerBins') return controlBins(request);
 		var c = cfg();
         if (request.action === 'productImport') return importPublicProduct(request);
         if (request.action === 'publishShop' || request.action === 'unpublishShop') {
@@ -808,6 +891,8 @@
 			try {
 				var page = new URL(sender.url), expected = new URL(chrome.runtime.getURL('obs-control-dock.html'));
 				workspace = localBreaks && sender.id === chrome.runtime.id && page.origin === expected.origin && page.pathname === expected.pathname && page.searchParams.has('breaks');
+                if (request.action === 'whatnotBuyerBins' && sender.id === chrome.runtime.id &&
+                    page.href.split(/[?#]/)[0] === chrome.runtime.getURL('popup.html')) workspace = true;
 			} catch (_) {}
 			if (!workspace) return Promise.resolve({ error: 'Use the SSN popup to configure monetization.' });
 		}
@@ -911,7 +996,14 @@
         queue = job.catch(function () {});
         return queue;
     };
-	chrome.storage.local.get(['monetizationPrivate'], function (saved) {
+	chrome.storage.local.get(['monetizationPrivate', 'whatnotBuyerBins'], function (saved) {
+        var bins = saved.whatnotBuyerBins;
+        if (bins && typeof bins.active === 'boolean' && showUuid.test(bins.show) && Array.isArray(bins.buyers) && bins.buyers.every(function (b) {
+            return b && typeof b.name === 'string' && typeof b.id === 'string';
+        })) {
+            whatnotBins = bins;
+            if (bins.active) window.recordWhatnotBinSale = recordBinSale;
+        }
 		var p = saved.monetizationPrivate;
 		if (p && typeof p === 'object') {
             if (p.publicShop && /^[a-f0-9]{64}$/.test(p.publicShop.key || '')) privateState.publicShop = { key: p.publicShop.key, id: /^[a-f0-9]{64}$/.test(p.publicShop.id || '') ? p.publicShop.id : '', published: p.publicShop.published === true, removePending: p.publicShop.removePending === true };

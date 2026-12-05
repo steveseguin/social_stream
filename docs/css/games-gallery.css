@@ -40,3 +40,10 @@ dialog{max-width:1100px;width:95vw;padding:38px 14px 14px;border:1px solid var(-
     .game-actions { gap: 4px; margin-top: 4px; }
     .game-actions a, .game-actions button { padding: 6px 8px; }
 }
+.intro + .gallery-switcher {
+    --site-text: var(--ink);
+    --site-muted: var(--muted);
+    --site-line: var(--line);
+    --site-accent: var(--accent);
+    margin-bottom: 14px;
+}

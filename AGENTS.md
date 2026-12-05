@@ -36,11 +36,10 @@ If you need more context on how Electron wiring differs from the extension boots
 - Event payload vocabulary and field expectations are documented in `docs/event-reference.html`. Update that page whenever a source adds, renames, or re-shapes an event so downstream surfaces stay in sync.
 
 ## Communication
-- VERY IMPORTANT: Be terse and direct. Answer the exact question or state the fix in one sentence first.
-- Answer only what Steve asked. Add context only when needed to prevent a concrete mistake; explain reasoning only when asked.
-- Use plain, everyday language. Include technical details only when needed to understand the issue or make a decision.
+
+- **Stop when the question is answered!** For "Is this reply accurate?", a verified "Yes" is a complete answer. Keep Steve's draft in his own words unless he asks for a rewrite.
 - When asked to explain a proposed change, use short, specific descriptions of the issue, proposed fix, and behavior concern.
-- Validate a proposed fix and its behavior concerns before recommending it when local verification is possible. Report observed results; explicitly identify anything still unverified instead of presenting assumptions as findings.
+- Verify proposed fixes locally when possible. Mention a gap in verification when it affects the answer.
 - Behavior changes mean actual differences. Never list unchanged functionality (for example, "messages should continue working") as a change or concern.
 - Separate intended behavior changes from concrete compatibility risks. Do not invent speculative risks to fill a section; if asked and none are identified, say so briefly.
 - Omit reassurance, analogies, repeated summaries, and testing checklists unless requested or necessary to explain a concrete risk.
@@ -216,7 +215,7 @@ Sample payloads based on the fake test data in [background.js](./background.js):
 
 ## Menu Regression Checks
 
-- SSApp testing is optional. Run it when useful for the task, without requesting separate permission; do not treat it as a mandatory check or routine prerequisite for changes, commits, or pushes. `node tests/popup-search-electron.test.cjs` remains optional and excluded from mandatory test suites and required checks.
+- For popup menus and search, testing in SSApp is optional and needs no separate permission. `node tests/popup-search-electron.test.cjs` is excluded from mandatory test suites and required checks.
 - Run `node tests/popup-search.test.js` when changes affect popup menus or popup search, or when Steve explicitly requests it. It is not a blanket prerequisite for the Git Push Contract.
 - The Electron suite requires the sibling `ssapp` checkout and local Playwright; set `SSAPP_REPO` if the app checkout is elsewhere. It uses an isolated profile and local relay, never live source channels.
 

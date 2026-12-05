@@ -1,4 +1,16 @@
 {
+  "ui": {
+    "Hello from Toronto!": "สวัสดีจากโตรอนโต!",
+    "First time catching you live": "เพิ่งได้ดูไลฟ์ของคุณเป็นครั้งแรก",
+    "That was a new record.": "นั่นเป็นสถิติใหม่เลย",
+    "Replay that last jump!": "ขอดูจังหวะกระโดดสุดท้ายอีกครั้ง!",
+    "For the victory lap!": "สำหรับรอบฉลองชัย!",
+    "The sound is great today": "วันนี้เสียงดีมาก",
+    "One more round?": "อีกสักรอบไหม",
+    "gg": "เล่นได้ดีมาก",
+    "Love the new setup": "ชอบมุมสตรีมใหม่จัง",
+    "Watching from the train": "กำลังดูบนรถไฟ"
+  },
   "strings": {
     ", called": " ซึ่งเรียกว่า",
     ", enable loyalty points and the chat commands you want to use.": " ให้เปิดใช้คะแนนสะสมและคำสั่งแชตที่ต้องการใช้",

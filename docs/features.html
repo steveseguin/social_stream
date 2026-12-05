@@ -34,7 +34,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Live Chat, OBS Overlays and Automation - Social Stream Ninja</title>
     <link rel="stylesheet" href="css/styles.css">
-	<link rel="stylesheet" href="css/featured.css">
+	<link rel="stylesheet" href="css/features-page.css">
+	<link rel="stylesheet" href="css/chat-demo.css">
+	<script src="js/chat-demo.js" defer></script>
     <link rel="icon" href="../icons/favicon.ico" type="image/x-icon">
     <meta name="description" content="Explore Social Stream Ninja features: combined live chat, OBS overlays, text-to-speech, AI cohosts, chat games, moderation and stream automation.">
     <link rel="canonical" href="https://socialstream.ninja/docs/features.html">
@@ -42,25 +44,32 @@
 <script src="../docs/js/site-shell.js"></script>
 </head>
 <body>
-	<header class="site-header"><div class="site-bar"><a class="site-brand" href="../index.html"><img src="../icons/logo.svg" width="32" height="32" alt=""><span>Social Stream Ninja</span></a><nav class="site-nav" id="ssn-site-nav" aria-label="Main navigation"><a href="../index.html">Home</a><a href="../docs/features.html" aria-current="page">Features</a><a href="../docs/inspiration.html" class="site-priority-inspiration">Inspiration</a><a href="../docs/download.html">Download</a><a href="../docs/guides.html">Guides</a><a href="../docs/commands.html">Commands &amp; API</a><a href="../docs/supported-sites.html">Supported Sites</a><a href="../docs/overlay-gallery.html" class="site-priority-gallery">Overlay Gallery</a><a href="../docs/services.html" class="site-priority-hire">Hire</a><a href="../docs/support.html">Support</a></nav><div class="site-actions"><button class="site-theme" type="button" aria-label="Switch theme"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18Z" fill="currentColor" stroke="none"/></svg></button><button class="site-menu" type="button" aria-label="Open navigation menu" aria-expanded="false" aria-controls="ssn-site-nav"><span aria-hidden="true">&#9776;</span></button></div></div></header>
+	<header class="site-header"><div class="site-bar"><a class="site-brand" href="../index.html"><img src="../icons/logo.svg" width="32" height="32" alt=""><span>Social Stream Ninja</span></a><nav class="site-nav" id="ssn-site-nav" aria-label="Main navigation"><a href="../index.html">Home</a><a href="../docs/features.html" aria-current="page">Features</a><a href="../docs/inspiration.html">Inspiration</a><a href="../docs/download.html">Download</a><a href="../docs/guides.html">Guides</a><a href="../docs/supported-sites.html">Supported Sites</a><a href="../docs/overlay-gallery.html">Overlay Gallery</a><a href="../docs/support.html">Support</a></nav><div class="site-actions"><button class="site-theme" type="button" aria-label="Switch theme"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18Z" fill="currentColor" stroke="none"/></svg></button><button class="site-menu" type="button" aria-label="Open navigation menu" aria-expanded="false" aria-controls="ssn-site-nav"><span aria-hidden="true">&#9776;</span></button></div></div></header>
 
-    <section class="page-hero">
-        <div class="container">
-            <h1>Features</h1>
-            <p>Bring your chats together, put your audience on screen, and make each stream your own.</p>
-            <p><a href="inspiration.html">Explore 126 stream ideas</a> · <a href="sticker-gallery.html">Preview sticker rewards</a></p>
-        </div>
-    </section>
-
-    <section class="features-section">
-        <div class="container">
-            <div class="feature-item">
-                <div class="feature-image">
-                    <img src="../media/site/multi.webp" alt="Multi-Platform Support">
+    <main class="features-page">
+        <section class="feature-intro">
+            <div class="container">
+                <div class="feature-intro-copy">
+                    <h1>Features</h1>
+                    <p>Bring your chats together, put your audience on screen, and make each stream your own.</p>
                 </div>
-                <div class="feature-details">
-                    <h2>Multi-Platform Chat Integration</h2>
-                    <p>Connect with viewers across all your streaming platforms simultaneously. Social Stream Ninja consolidates chat messages from dozens of platforms into a single, easy-to-manage dashboard.</p>
+                <div class="feature-intro-links">
+                    <a href="inspiration.html">Explore 126 stream ideas</a>
+                    <a href="sticker-gallery.html">Preview sticker rewards</a>
+                </div>
+            </div>
+        </section>
+        <section class="features-section container">
+            <article class="feature-tile feature-chat">
+                <div class="feature-stage" aria-hidden="true">
+                    <div class="ssn-demo">
+                        <div class="ssn-demo-sources"></div>
+                        <div class="ssn-demo-feed"><img src="images/features/combined-chat.webp" width="540" height="269" alt=""></div>
+                    </div>
+                </div>
+                <div class="feature-copy">
+                    <h2><a href="dock-live-guide.html">Multi-Platform Chat Integration</a></h2>
+                    <p>Combine your supported platform chats in one dock.</p>
                     <ul class="feature-list">
                         <li>Live two-way chat messaging with Facebook, YouTube, Twitch, Zoom, and more</li>
                         <li>No login or API keys needed for most platforms</li>
@@ -68,15 +77,15 @@
                         <li>Automatic message relaying between platforms</li>
                     </ul>
                 </div>
-            </div>
-
-            <div class="feature-item reverse">
-                <div class="feature-image">
-                    <img src="../media/site/featured-chat-overlay.webp" alt="Featured Chat Overlay">
+            </article>
+            <article class="feature-tile feature-featured">
+                <div class="feature-stage">
+                    <img class="stage-scene" src="images/features/stream-bay.webp" width="1280" height="800" alt="" loading="lazy">
+                    <img class="stage-featured" src="images/features/featured-space.webp" width="1152" height="378" alt="" loading="lazy">
                 </div>
-                <div class="feature-details">
-                    <h2>Featured Chat Overlay</h2>
-                    <p>Highlight the best messages from your audience directly on your stream with beautiful, customizable overlays.</p>
+                <div class="feature-copy">
+                    <h2><a href="featured-customization-guide.html">Featured Chat Overlay</a></h2>
+                    <p>Display selected messages on stream with customizable themes and animations.</p>
                     <ul class="feature-list">
                         <li>Select messages via the dockable dashboard</li>
                         <li>Auto or manual message selection</li>
@@ -85,82 +94,16 @@
                         <li>Message queuing for organized highlighting</li>
                     </ul>
                 </div>
-            </div>
-
-            <div class="feature-item">
-                <div class="feature-image">
-                    <img src="../media/site/bot-commands.webp" alt="Bot Commands">
+            </article>
+            <article class="feature-tile feature-styles">
+                <div class="feature-stage">
+                    <img src="images/features/theme-cat.webp" width="1156" height="387" alt="" loading="lazy">
+                    <img src="images/features/theme-dragon.webp" width="1152" height="380" alt="" loading="lazy">
+                    <img src="images/features/theme-forest.webp" width="1171" height="349" alt="" loading="lazy">
                 </div>
-                <div class="feature-details">
-                    <h2>Bot Commands & Auto-Response</h2>
-                    <p>Create automated interactions with your audience through custom commands and responses.</p>
-                    <ul class="feature-list">
-                        <li>Built-in commands for common interactions</li>
-                        <li>Custom command logic with a scriptable plugin file</li>
-                        <li>Automated greetings and responses</li>
-                        <li>Message filtering and moderation</li>
-                    </ul>
-                </div>
-            </div>
-
-            <div class="feature-item reverse">
-                <div class="feature-image">
-                    <img src="../media/site/llm-support.webp" alt="AI & LLM Integration">
-                </div>
-                <div class="feature-details">
-                    <h2>AI & LLM Integration</h2>
-                    <p>Choose a voice cohost, chat bot, browser companion, or focused AI processing tools without locking the rest of your stream into one provider.</p>
-                    <ul class="feature-list">
-                        <li>Voice cohost that can hear you and receive selected live-chat messages</li>
-                        <li>Primary and private chat bots with custom instructions and trigger rules</li>
-                        <li>Local models or cloud providers, including OpenAI, Gemini, xAI, Bedrock, OpenRouter, Groq, and custom compatible APIs</li>
-                        <li>Moderation, translation, summaries, RAG context, and overlay building</li>
-                        <li>Optional ChatGPT browser capture with no API key</li>
-                    </ul>
-                    <a href="ai-modes-guide.html" class="btn btn-text">Compare every AI option &rarr;</a>
-                </div>
-            </div>
-
-            <div class="feature-item">
-                <div class="feature-image">
-                    <img src="../media/site/text-to-speech.webp" alt="Text-to-Speech">
-                </div>
-                <div class="feature-details">
-                    <h2>Text-to-Speech</h2>
-                    <p>Bring chat messages to life with text-to-speech capabilities, making your stream more engaging and accessible.</p>
-                    <ul class="feature-list">
-                        <li>Free system TTS support</li>
-                        <li>Premium TTS services integration (Google Cloud, ElevenLabs, Speechify)</li>
-                        <li>Multi-language support</li>
-                        <li>Customizable voice, pitch, and speaking rate</li>
-                        <li>OBS audio capture support</li>
-                    </ul>
-                </div>
-            </div>
-
-            <div class="feature-item">
-                
-                <div class="feature-details">
-                    <h2>Powerful API</h2>
-                    <p>Extend Social Stream Ninja's capabilities with robust API integration options.</p>
-                    <ul class="feature-list">
-                        <li>Webhook support for third-party integrations</li>
-                        <li>Server API for remote control</li>
-                        <li>Donation integration (<a href="monetization.html#ninjabacker">NinjaBacker: free, 0% platform commission</a>, Stripe, Ko-Fi, Buy Me A Coffee)</li>
-                        <li>MIDI/Streamdeck control</li>
-                        <li>OBS remote scene support</li>
-                    </ul>
-                </div>
-				<div class="feature-image">
-                    <img src="../media/site/powerful-api.webp" alt="API Integration">
-                </div>
-            </div>
-			
-			<div class="feature-item reverse">
-                
-                <div class="feature-details">
-                    <h2>Deep Customization</h2>
-                    <p>Make Social Stream Ninja truly yours with extensive customization options for both functionality and appearance.</p>
+                <div class="feature-copy">
+                    <h2><a href="overlay-customization-guide.html">Deep Customization</a></h2>
+                    <p>Use overlay themes, custom fonts, colors, and CSS to match the show.</p>
                     <ul class="feature-list">
                         <li>CSS styling for complete visual control</li>
                         <li>Pre-styled templates and themes</li>
@@ -169,115 +112,188 @@
                         <li>Source filtering and branding options</li>
                     </ul>
                 </div>
-				<div class="feature-image">
-                    <img src="../media/site/deep-customization.webp" alt="Customization">
+            </article>
+            <article class="feature-tile feature-bot">
+                <div class="feature-stage">
+                    <div class="command-example" aria-hidden="true">
+                        <code>!discord</code>
+                        <div class="command-answer"><img src="../sources/images/discord.png" alt="" width="32" height="32"><code>discord.socialstream.ninja</code></div>
+                    </div>
                 </div>
-            </div>
-			
-			<div class="feature-item">
-				<div class="feature-details">
-					<h2>Advanced Streaming Tools</h2>
-					<p>Take your streams to the next level with our suite of professional tools designed for engagement and interaction.</p>
-					<ul class="feature-list">
-						<li>Interactive mini-games including Battle Royale</li>
-						<li>Giveaway system with queue management</li>
-						<li>Credits roll and tip jar displays</li>
-						<li>Word cloud and custom GIF commands</li>
-						<li>Graphical polling system</li>
-						<li>Chat history database with search</li>
-						<li>Private AI chat bot interface</li>
-						<li>Multimodal AI co-host capabilities</li>
-					</ul>
-				</div>
-				<div class="feature-image">
-					<img src="../media/site/advanced-streaming.webp" alt="Advanced Tools">
-				</div>
-			</div>
-        </div>
-    </section>
+                <div class="feature-copy">
+                    <h2><a href="chatbot-basics-guide.html">Bot Commands & Auto-Response</a></h2>
+                    <p>Create interactive bot commands and automated responses for your chat.</p>
+                    <ul class="feature-list">
+                        <li>Built-in commands for common interactions</li>
+                        <li>Custom command logic with a scriptable plugin file</li>
+                        <li>Automated greetings and responses</li>
+                        <li>Message filtering and moderation</li>
+                    </ul>
+                </div>
+            </article>
+            <article class="feature-tile feature-ai">
+                <div class="feature-stage">
+                    <div class="cohost-example" aria-hidden="true">
+                        <span class="voice-bars"><i></i><i></i><i></i><i></i></span>
+                        <img src="images/features/cohost.webp" width="302" height="302" alt="" loading="lazy">
+                        <span class="voice-bars"><i></i><i></i><i></i><i></i></span>
+                    </div>
+                </div>
+                <div class="feature-copy">
+                    <h2><a href="ai-modes-guide.html">AI & LLM Integration</a></h2>
+                    <p>An AI sidekick you can talk to on stream. It can read your chat too.</p>
+                    <ul class="feature-list">
+                        <li>Voice cohost that can hear you and receive selected live-chat messages</li>
+                        <li>Primary and private chat bots with custom instructions and trigger rules</li>
+                        <li>Local models or cloud providers, including OpenAI, Gemini, xAI, Bedrock, OpenRouter, Groq, and custom compatible APIs</li>
+                        <li>Moderation, translation, summaries, RAG context, and overlay building</li>
+                        <li>Optional ChatGPT browser capture with no API key</li>
+                    </ul>
+                </div>
+            </article>
+            <article class="feature-tile feature-voice">
+                <div class="feature-stage">
+                    <div class="voice-example">
+                        <img src="images/features/riley.webp" width="540" height="134" alt="The sound is great today!" loading="lazy">
+                        <audio controls preload="metadata" aria-label="Text-to-Speech" src="images/features/chat-voice.webm"></audio>
+                    </div>
+                </div>
+                <div class="feature-copy">
+                    <h2><a href="tts-setup-guide.html">Text-to-Speech</a></h2>
+                    <p>Have your chat read aloud on stream. Free, with no account or API key.</p>
+                    <ul class="feature-list">
+                        <li>Free system TTS support</li>
+                        <li>Premium TTS services integration (Google Cloud, ElevenLabs, Speechify)</li>
+                        <li>Multi-language support</li>
+                        <li>Customizable voice, pitch, and speaking rate</li>
+                        <li>OBS audio capture support</li>
+                    </ul>
+                </div>
+            </article>
+            <article class="feature-tile feature-api">
+                <div class="feature-stage">
+                    <img src="images/inspiration/midi-controller.webp" width="832" height="468" alt="" loading="lazy">
+                </div>
+                <div class="feature-copy">
+                    <h2><a href="commands.html">Powerful API</a></h2>
+                    <p>Control the app directly from Stream Deck, MIDI controllers, or keyboard shortcuts.</p>
+                    <ul class="feature-list">
+                        <li>Webhook support for third-party integrations</li>
+                        <li>Server API for remote control</li>
+                        <li>Donation integration (<a href="monetization.html#ninjabacker">NinjaBacker: free, 0% platform commission</a>, Stripe, Ko-Fi, Buy Me A Coffee)</li>
+                        <li>MIDI/Streamdeck control</li>
+                        <li>OBS remote scene support</li>
+                    </ul>
+                </div>
+            </article>
+            <article class="feature-tile feature-games">
+                <div class="feature-stage" aria-hidden="true">
+                    <img class="tool-game" src="images/games/chickenroyale.jpg" width="1280" height="800" alt="" loading="lazy">
+                    <img class="tool-wheel" src="images/features/tool-wheel.webp" width="388" height="376" alt="" loading="lazy">
+                    <img class="tool-cloud" src="images/features/tool-wordcloud.webp" width="565" height="476" alt="" loading="lazy">
+                    <img class="tool-poll" src="images/features/tool-poll.webp" width="656" height="292" alt="" loading="lazy">
+                    <img class="tool-jar" src="images/features/tool-tipjar.webp" width="263" height="688" alt="" loading="lazy">
+                </div>
+                <div class="feature-copy">
+                    <h2><a href="inspiration.html">Advanced Streaming Tools</a></h2>
+                    <p>Create interactive polls, votes, and host giveaways, all with customizable themes.</p>
+                    <ul class="feature-list">
+                        <li><a href="games-gallery.html">Interactive mini-games including Battle Royale</a></li>
+                        <li>Giveaway system with queue management</li>
+                        <li>Credits roll and tip jar displays</li>
+                        <li>Word cloud and custom GIF commands</li>
+                        <li>Graphical polling system</li>
+                        <li>Chat history database with search</li>
+                        <li>Private AI chat bot interface</li>
+                        <li>Multimodal AI co-host capabilities</li>
+                    </ul>
+                </div>
+            </article>
+        </section>
 
     <section id="supported-platforms" class="supported-platforms">
         <div class="container">
             <h2>Supported Platforms</h2>
             <p class="section-subtitle">Social Stream Ninja works with 100+ platforms and services - here's a sample</p>
             
+            <a class="platform-directory" href="../docs/supported-sites.html">See the full supported-platform list</a>
             <div class="platforms-grid">
                 <div class="platform-category">
                     <h3>Major Streaming Platforms</h3>
                     <ul>
-                        <li>YouTube Live</li>
-                        <li>Twitch.tv</li>
-                        <li>Facebook Live</li>
-                        <li>Instagram Live</li>
-                        <li>TikTok Live</li>
-                        <li>X (Twitter) Live</li>
-                        <li>LinkedIn Events</li>
-                        <li>Amazon Live</li>
+                        <li><img src="../sources/images/youtube.png" alt="" width="20" height="20" loading="lazy"><span>YouTube Live</span></li>
+                        <li><img src="../sources/images/twitch.png" alt="" width="20" height="20" loading="lazy"><span>Twitch.tv</span></li>
+                        <li><img src="../sources/images/facebook.png" alt="" width="20" height="20" loading="lazy"><span>Facebook Live</span></li>
+                        <li><img src="../sources/images/instagramlive.png" alt="" width="20" height="20" loading="lazy"><span>Instagram Live</span></li>
+                        <li><img src="../sources/images/tiktok.png" alt="" width="20" height="20" loading="lazy"><span>TikTok Live</span></li>
+                        <li><img src="../sources/images/x.png" alt="" width="20" height="20" loading="lazy"><span>X (Twitter) Live</span></li>
+                        <li><img src="../sources/images/linkedin.png" alt="" width="20" height="20" loading="lazy"><span>LinkedIn Events</span></li>
+                        <li><img src="../sources/images/amazon.png" alt="" width="20" height="20" loading="lazy"><span>Amazon Live</span></li>
                     </ul>
                 </div>
                 
                 <div class="platform-category">
                     <h3>Video Conferencing</h3>
                     <ul>
-                        <li>Zoom.us</li>
-                        <li>Google Meet</li>
-                        <li>Microsoft Teams</li>
-                        <li>Webex</li>
-                        <li>Sessions.us</li>
-                        <li>Amazon Chime</li>
+                        <li><img src="../sources/images/zoom.png" alt="" width="20" height="20" loading="lazy"><span>Zoom.us</span></li>
+                        <li><img src="../sources/images/meet.png" alt="" width="20" height="20" loading="lazy"><span>Google Meet</span></li>
+                        <li><img src="../sources/images/teams.png" alt="" width="20" height="20" loading="lazy"><span>Microsoft Teams</span></li>
+                        <li><img src="../sources/images/webex.png" alt="" width="20" height="20" loading="lazy"><span>Webex</span></li>
+                        <li><img src="../sources/images/sessions.png" alt="" width="20" height="20" loading="lazy"><span>Sessions.us</span></li>
+                        <li><img src="../sources/images/chime.png" alt="" width="20" height="20" loading="lazy"><span>Amazon Chime</span></li>
                     </ul>
                 </div>
                 
                 <div class="platform-category">
                     <h3>Messaging Platforms</h3>
                     <ul>
-                        <li>Discord</li>
-                        <li>Slack</li>
-                        <li>Telegram</li>
-                        <li>WhatsApp Web</li>
-                        <li>IRC (Multiple networks)</li>
+                        <li><img src="../sources/images/discord.png" alt="" width="20" height="20" loading="lazy"><span>Discord</span></li>
+                        <li><img src="../sources/images/slack.png" alt="" width="20" height="20" loading="lazy"><span>Slack</span></li>
+                        <li><img src="../sources/images/telegram.png" alt="" width="20" height="20" loading="lazy"><span>Telegram</span></li>
+                        <li><img src="../sources/images/whatsapp.png" alt="" width="20" height="20" loading="lazy"><span>WhatsApp Web</span></li>
+                        <li><img src="../sources/images/irc.png" alt="" width="20" height="20" loading="lazy"><span>IRC (Multiple networks)</span></li>
                     </ul>
                 </div>
                 
                 <div class="platform-category">
                     <h3>Alternative Streaming</h3>
                     <ul>
-                        <li>Kick.com</li>
-                        <li>Altstream.online</li>
-                        <li>VPZone.tv</li>
-                        <li>Rumble.com</li>
-                        <li>Odysee.com</li>
-                        <li>Picarto.tv</li>
-                        <li>Chzzk.naver.com</li>
-                        <li>Cozy.tv</li>
-						<li>SharePlay.tv</li>
-						<li>Seal Team Sloth</li>
-						<li>Castyr</li>
+                        <li><img src="../sources/images/kick.png" alt="" width="20" height="20" loading="lazy"><span>Kick.com</span></li>
+                        <li><img src="../sources/images/altstream.png" alt="" width="20" height="20" loading="lazy"><span translate="no">Altstream.online</span></li>
+                        <li><img src="../sources/images/vpzone.png" alt="" width="20" height="20" loading="lazy"><span>VPZone.tv</span></li>
+                        <li><img src="../sources/images/rumble.png" alt="" width="20" height="20" loading="lazy"><span>Rumble.com</span></li>
+                        <li><img src="../sources/images/odysee.png" alt="" width="20" height="20" loading="lazy"><span>Odysee.com</span></li>
+                        <li><img src="../sources/images/picarto.png" alt="" width="20" height="20" loading="lazy"><span>Picarto.tv</span></li>
+                        <li><img src="../sources/images/chzzk.png" alt="" width="20" height="20" loading="lazy"><span>Chzzk.naver.com</span></li>
+                        <li><img src="../sources/images/cozy.png" alt="" width="20" height="20" loading="lazy"><span>Cozy.tv</span></li>
+						<li><img src="../sources/images/shareplay.png" alt="" width="20" height="20" loading="lazy"><span>SharePlay.tv</span></li>
+						<li><img src="../sources/images/sealteamsloth.png" alt="" width="20" height="20" loading="lazy"><span>Seal Team Sloth</span></li>
+						<li><img src="../sources/images/castyr.png" alt="" width="20" height="20" loading="lazy"><span>Castyr</span></li>
                     </ul>
                 </div>
                 
                 <div class="platform-category">
                     <h3>International Platforms</h3>
                     <ul>
-                        <li>Bilibili.tv</li>
-                        <li>Bilibili.com</li>
-                        <li>VKPlay.ru</li>
-                        <li>SOOP Live</li>
-                        <li>Nimo.TV</li>
-                        <li>NonOLive</li>
+                        <li><img src="../sources/images/bilibili.png" alt="" width="20" height="20" loading="lazy"><span>Bilibili.tv</span></li>
+                        <li><img src="../sources/images/bilibili.png" alt="" width="20" height="20" loading="lazy"><span>Bilibili.com</span></li>
+                        <li><img src="../sources/images/vkplay.png" alt="" width="20" height="20" loading="lazy"><span>VKPlay.ru</span></li>
+                        <li><img src="../sources/images/sooplive.png" alt="" width="20" height="20" loading="lazy"><span>SOOP Live</span></li>
+                        <li><img src="../sources/images/nimo.png" alt="" width="20" height="20" loading="lazy"><span>Nimo.TV</span></li>
+                        <li><img src="../sources/images/nonolive.png" alt="" width="20" height="20" loading="lazy"><span>NonOLive</span></li>
                     </ul>
                 </div>
                 
                 <div class="platform-category">
                     <h3>Specialized Platforms</h3>
                     <ul>
-                        <li>Owncast</li>
-                        <li>Restream.io Chat</li>
-                        <li>Piczel.tv</li>
-                        <li>Locals.com</li>
-                        <li>Crowdcast.io</li>
-                        <li>Livestorm.io</li>
-						<li><a href="../docs/supported-sites.html">See the full supported-platform list</a></li>
+                        <li><img src="../sources/images/owncast.png" alt="" width="20" height="20" loading="lazy"><span>Owncast</span></li>
+                        <li><img src="../sources/images/restream.png" alt="" width="20" height="20" loading="lazy"><span>Restream.io Chat</span></li>
+                        <li><img src="../sources/images/piczel.png" alt="" width="20" height="20" loading="lazy"><span>Piczel.tv</span></li>
+                        <li><img src="../sources/images/locals.png" alt="" width="20" height="20" loading="lazy"><span>Locals.com</span></li>
+                        <li><img src="../sources/images/crowdcast.png" alt="" width="20" height="20" loading="lazy"><span>Crowdcast.io</span></li>
+                        <li><img src="../sources/images/livestorm.png" alt="" width="20" height="20" loading="lazy"><span>Livestorm.io</span></li>
+
                     </ul>
                 </div>
             </div>
@@ -302,52 +318,52 @@
                     </thead>
                     <tbody>
                         <tr>
-                            <td>Cost</td>
+                            <th scope="row">Cost</th>
                             <td><span class="highlight">Free & Open Source</span></td>
                             <td>$10-50/month subscription</td>
                         </tr>
                         <tr>
-                            <td>Platform Support</td>
+                            <th scope="row">Platform Support</th>
                             <td><span class="highlight">100+ platforms</span></td>
                             <td>1-5 platforms</td>
                         </tr>
                         <tr>
-                            <td>API Keys Required</td>
+                            <th scope="row">API Keys Required</th>
                             <td><span class="highlight">None for most platforms</span></td>
                             <td>Required for most platforms</td>
                         </tr>
                         <tr>
-                            <td>Customization</td>
+                            <th scope="row">Customization</th>
                             <td><span class="highlight">Unlimited with CSS/JS</span></td>
                             <td>Limited templates</td>
                         </tr>
                         <tr>
-                            <td>Two-way Chat</td>
+                            <th scope="row">Two-way Chat</th>
                             <td><span class="highlight">Yes, on most platforms</span></td>
                             <td>Limited or extra cost</td>
                         </tr>
 	                        <tr>
-	                            <td>AI Integration</td>
+	                            <th scope="row">AI Integration</th>
 	                            <td><span class="highlight">Local models, voice cohost, cloud providers, and custom APIs</span></td>
 	                            <td>Limited or nonexistent</td>
 	                        </tr>
                         <tr>
-                            <td>Community Support</td>
+                            <th scope="row">Community Support</th>
                             <td><span class="highlight">Active Discord community</span></td>
                             <td>Varies by provider</td>
                         </tr>
                         <tr>
-                            <td>Extensions</td>
+                            <th scope="row">Extensions</th>
                             <td><span class="highlight">Open for contributions</span></td>
                             <td>Closed ecosystem</td>
                         </tr>
 						<tr>
-							<td>Interactive Games</td>
+							<th scope="row">Interactive Games</th>
 							<td><span class="highlight">Built-in mini-games</span></td>
 							<td>Not available</td>
 						</tr>
 						<tr>
-							<td>AI Co-Host</td>
+							<th scope="row">AI Co-Host</th>
 							<td><span class="highlight">Multimodal AI assistant</span></td>
 							<td>Not available</td>
 						</tr>
@@ -368,7 +384,9 @@
         </div>
     </section>
 
-        <footer>
+    </main>
+
+    <footer>
         <div class="container">
             <div class="footer-columns">
                 <div class="footer-column">

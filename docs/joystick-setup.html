@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="robots" content="index, follow, max-image-preview:large">
+    <link rel="canonical" href="https://socialstream.ninja/docs/joystick-setup.html">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Social Stream Ninja">
+    <meta property="og:locale" content="en_US">
+    <meta property="og:url" content="https://socialstream.ninja/docs/joystick-setup.html">
+    <meta property="og:title" content="Joystick.TV chat setup - Social Stream Ninja">
+    <meta property="og:description" content="Connect Joystick.TV chat to Social Stream Ninja and show it in OBS using Standard or WebSocket mode.">
+    <meta property="og:image" content="https://socialstream.ninja/media/logo.png">
+    <meta property="og:image:width" content="1024">
+    <meta property="og:image:height" content="1024">
+    <meta property="og:image:alt" content="Social Stream Ninja logo">
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:url" content="https://socialstream.ninja/docs/joystick-setup.html">
+    <meta name="twitter:title" content="Joystick.TV chat setup - Social Stream Ninja">
+    <meta name="twitter:description" content="Connect Joystick.TV chat to Social Stream Ninja and show it in OBS using Standard or WebSocket mode.">
+    <meta name="twitter:image" content="https://socialstream.ninja/media/logo.png">
+    <meta name="twitter:image:alt" content="Social Stream Ninja logo">
+    <script>
+        (function() {
+            const savedTheme = localStorage.getItem('darkMode');
+            const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+            if (savedTheme === 'true' || (savedTheme !== 'false' && prefersDark)) {
+                document.documentElement.classList.add('dark-mode');
+            }
+        })();
+    </script>
+
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Joystick.TV chat setup - Social Stream Ninja</title>
+    <link rel="stylesheet" href="css/styles.css">
+    <link rel="stylesheet" href="css/guides.css">
+    <link rel="icon" href="../icons/favicon.ico" type="image/x-icon">
+    <meta name="description" content="Connect Joystick.TV chat to Social Stream Ninja and show it in OBS using Standard or WebSocket mode.">
+<link rel="stylesheet" href="../docs/css/site-shell.css">
+<script src="../docs/js/site-shell.js"></script>
+<link rel="stylesheet" href="css/visual-guides.css">
+</head>
+<body class="visual-guide">
+    <header class="site-header"><div class="site-bar"><a class="site-brand" href="../index.html"><img src="../icons/logo.svg" width="32" height="32" alt=""><span>Social Stream Ninja</span></a><nav class="site-nav" id="ssn-site-nav" aria-label="Main navigation"><a href="../index.html">Home</a><a href="../docs/features.html">Features</a><a href="../docs/inspiration.html">Inspiration</a><a href="../docs/download.html">Download</a><a href="../docs/guides.html">Guides</a><a href="../docs/supported-sites.html">Supported Sites</a><a href="../docs/overlay-gallery.html">Overlay Gallery</a><a href="../docs/support.html">Support</a></nav><div class="site-actions"><button class="site-theme" type="button" aria-label="Switch theme"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18Z" fill="currentColor" stroke="none"/></svg></button><button class="site-menu" type="button" aria-label="Open navigation menu" aria-expanded="false" aria-controls="ssn-site-nav"><span aria-hidden="true">&#9776;</span></button></div></div></header>
+
+    <section class="page-hero">
+        <div class="container">
+            <h1>Joystick.TV chat setup</h1>
+            <p>Start with Standard mode to show chat using your Joystick account.</p>
+        </div>
+    </section>
+
+    <main class="guide-section">
+        <div class="container">
+            <section class="guide-card" id="standard">
+                <h2>Connect your chat in Standard mode</h2>
+                <ol class="guide-list">
+                    <li>Open your channel on Joystick.TV. In <strong>Chat Settings</strong>, select <strong>Popout Chat</strong> and copy the address. It looks like <code>https://joystick.tv/u/CHANNEL/chat</code>.</li>
+                    <li>In the desktop app, choose <strong>Add other source</strong>, paste the popout address and add it. Use <strong>Standard</strong> mode. Sign in to Joystick inside the app and activate the source.</li>
+                </ol>
+                <p>If the desktop source opens the Joystick home page, open your channel in that window. Then stop and reactivate the Joystick source in Social Stream Ninja.</p>
+                <p>Using the Chrome extension? Turn on Social Stream Ninja and keep the signed-in chat popout open in that browser.</p>
+            </section>
+
+            <section class="guide-card" id="overlay">
+                <h2>Show the chat in OBS</h2>
+                <ol class="guide-list">
+                    <li>Open <strong>Main chat overlay &amp; control dock</strong> in Social Stream Ninja. Post a new message on Joystick and check that it appears in the dock.</li>
+                    <li>For scrolling chat, copy that dock link into an OBS Browser Source. If you already use it for other sites, Joystick messages appear in the same feed.</li>
+                </ol>
+                <p>If you use the <strong>Featured chat overlay</strong>, click a message in the dock to put it on screen. <a href="obs-quick-start.html">OBS setup with screenshots</a></p>
+            </section>
+
+            <section class="guide-card" id="websocket">
+                <h2>Connect with a Joystick bot in WebSocket mode</h2>
+                <p>Choose this mode if you want an installed bot to read chat. Replies sent through this source use the bot's name.</p>
+                <ol class="guide-list">
+                    <li>For a new bot, open <a href="https://joystick.tv/applications">Joystick applications</a> and create a confidential client with permission to read chat. Include permission to send chat if you want to reply.</li>
+                    <li>Choose <strong>WebSocket</strong> on your Joystick source in the desktop app and activate it. With the extension, open the <a href="../sources/websocket/joystick.html">Joystick WebSocket source</a>. Enter the bot's <strong>Client ID</strong> and <strong>Client Secret</strong>.</li>
+                    <li>If the bot is new to your channel, match the bot's registered redirect URI to the one in <strong>Channel and authorization options</strong>. Select <strong>Authorize Bot Install</strong> and approve it on Joystick. If you receive a code to enter manually, paste it under the same options and select <strong>Exchange Code</strong>.</li>
+                    <li>Select <strong>Connect WebSocket</strong>. Send a fresh message in your Joystick channel and look for it first in <strong>Live Feed</strong>, then in the main chat dock.</li>
+                </ol>
+                <p>If the socket connects but Live Feed stays empty, check that the bot is installed on the channel you're testing and that any channel filter matches it. <a href="https://support.joystick.tv/developer_support/">Joystick bot permissions and setup</a></p>
+            </section>
+        </div>
+    </main>
+
+    <footer>
+        <div class="container">
+            <div class="footer-bottom">
+                <p>&copy; <span id="current-year">2025</span> Social Stream Ninja. GPLv3.0 License.</p>
+            </div>
+        </div>
+    </footer>
+
+    <script data-copy-markdown src="js/main.js"></script>
+    <script>
+        document.getElementById('current-year').textContent = new Date().getFullYear();
+    </script>
+</body>
+</html>

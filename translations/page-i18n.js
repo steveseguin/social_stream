@@ -31,6 +31,9 @@
 		if (lower === "ko" || lower.indexOf("ko-") === 0) return "ko";
 		if (lower.indexOf("tr") === 0) return "tr";
 		if (lower.indexOf("uk") === 0) return "uk";
+		if (lower === "ru" || lower.indexOf("ru-") === 0) return "ru";
+		var base = lower.split("-")[0];
+		if (["ja", "it", "pl", "id", "vi"].indexOf(base) !== -1) return base;
 		return "en-us";
 	}
 

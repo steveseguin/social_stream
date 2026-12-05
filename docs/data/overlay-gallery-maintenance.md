@@ -23,6 +23,8 @@ Optional capture fields on a catalogue entry (the builder and gallery ignore the
 
 Display fields used by the builder:
 
+- `pickerCropYPercent: [top, bottom]` frames the popup thumbnail by percentage of the visible artwork height. Use it when the automatic crop leaves out part of the design.
+- `sampleChat: true` offers a sample feed on pages that support a standalone `preview` link without a session.
 - `tier: "community"` marks community and early themes. Keep them at the end of the catalogue; their cards are labelled **Community**.
 - `variants`: `[{label, path, image}]` for near-identical styles of one page. The first variant must equal the entry `path`; the card shows a **Variant** picker that swaps the overlay link and preview. Keep each variant image and its `-thumb.webp`.
 

@@ -224,9 +224,9 @@ test('Popup retries incomplete startup replies and keeps its mode switch after g
 	try {
 		const page = await browser.newPage();
 		const html = fs.readFileSync(path.join(root, 'popup.html'), 'utf8');
-		const start = html.indexOf('<details id="monetization-settings"'),
-			end = html.indexOf('</details></div>', html.indexOf('id="money-copy"', start)) + 10;
-		await page.route('https://ssn.test/popup.html', route => route.fulfill({ contentType: 'text/html', body: html.slice(start, end) }));
+		const panel = await page.evaluate(markup => new DOMParser().parseFromString(markup, 'text/html')
+			.getElementById('monetization-settings').outerHTML, html);
+		await page.route('https://ssn.test/popup.html', route => route.fulfill({ contentType: 'text/html', body: panel }));
         await page.goto('https://ssn.test/popup.html');
 		await page.evaluate(() => {
 			window.calls = 0;
@@ -245,7 +245,7 @@ test('Popup retries incomplete startup replies and keeps its mode switch after g
 		await page.waitForFunction(() => document.getElementById('money-current').textContent.includes('Load your wishlist'));
 		assert(await page.evaluate(() => calls >= 2));
 		await page.evaluate(() => {
-			document.getElementById('monetization-settings').open = true;
+			document.getElementById('money-overlays').open = true;
 			document.getElementById('money-mode').onchange = function () {};
 		});
 		await page.locator('#money-mode').selectOption('ninja');

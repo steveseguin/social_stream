@@ -10,6 +10,7 @@ const multiAlertsSource = fs.readFileSync(path.join(repoRoot, "multi-alerts.js")
 const settingsDefinitionsSource = fs.readFileSync(path.join(repoRoot, "shared", "config", "settingsDefinitions.js"), "utf8");
 
 const expectedSettings = {
+	customTikTokFollowMessage: "tiktok-started-following-message",
 	customTwitchFollowMessage: "twitch-started-following-message",
 	customTwitchSubscribedMessage: "twitch-subscribed-message",
 	customTwitchSubscribedAtTierMessage: "twitch-subscribed-at-tier-message",
@@ -17,6 +18,8 @@ const expectedSettings = {
 };
 
 const customUiTranslationKeys = [
+	"custom-tiktok-follow-message",
+	"tiktok-named-follow-message",
 	"custom-event-translations",
 	"custom-event-translations-description",
 	"custom-twitch-follow-message",

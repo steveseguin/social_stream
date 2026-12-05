@@ -43,7 +43,7 @@
 </head>
 <body>
     <a class="skip-link" href="#quick-availability">Skip to event reference</a>
-    <header class="site-header"><div class="site-bar"><a class="site-brand" href="../index.html"><img src="../icons/logo.svg" width="32" height="32" alt=""><span>Social Stream Ninja</span></a><nav class="site-nav" id="ssn-site-nav" aria-label="Main navigation"><a href="../index.html">Home</a><a href="../docs/features.html">Features</a><a href="../docs/inspiration.html" class="site-priority-inspiration">Inspiration</a><a href="../docs/download.html">Download</a><a href="../docs/guides.html">Guides</a><a href="../docs/commands.html">Commands &amp; API</a><a href="../docs/supported-sites.html">Supported Sites</a><a href="../docs/overlay-gallery.html" class="site-priority-gallery">Overlay Gallery</a><a href="../docs/services.html" class="site-priority-hire">Hire</a><a href="../docs/support.html">Support</a></nav><div class="site-actions"><button class="site-theme" type="button" aria-label="Switch theme"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18Z" fill="currentColor" stroke="none"/></svg></button><button class="site-menu" type="button" aria-label="Open navigation menu" aria-expanded="false" aria-controls="ssn-site-nav"><span aria-hidden="true">&#9776;</span></button></div></div></header>
+    <header class="site-header"><div class="site-bar"><a class="site-brand" href="../index.html"><img src="../icons/logo.svg" width="32" height="32" alt=""><span>Social Stream Ninja</span></a><nav class="site-nav" id="ssn-site-nav" aria-label="Main navigation"><a href="../index.html">Home</a><a href="../docs/features.html">Features</a><a href="../docs/inspiration.html">Inspiration</a><a href="../docs/download.html">Download</a><a href="../docs/guides.html">Guides</a><a href="../docs/supported-sites.html">Supported Sites</a><a href="../docs/overlay-gallery.html">Overlay Gallery</a><a href="../docs/support.html">Support</a></nav><div class="site-actions"><button class="site-theme" type="button" aria-label="Switch theme"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18Z" fill="currentColor" stroke="none"/></svg></button><button class="site-menu" type="button" aria-label="Open navigation menu" aria-expanded="false" aria-controls="ssn-site-nav"><span aria-hidden="true">&#9776;</span></button></div></div></header>
 
     <main id="event-reference">
         <div class="events-container">
@@ -88,6 +88,7 @@
                                     <li><a href="#twitch-ws">Twitch EventSub</a></li>
                                     <li><a href="#obs-flow-actions">OBS</a></li>
                                     <li><a href="#captions">Captions</a></li>
+                                    <li><a href="#streamelements">StreamElements</a></li>
                                     <li><a href="#streamlabs-alertbox">Streamlabs</a></li>
                                     <li><a href="#tiktok">TikTok</a></li>
                                     <li><a href="#whatnot">Whatnot</a></li>
@@ -1093,6 +1094,12 @@
                         </tbody>
                     </table>
                 </div>
+                </article>
+
+                <article class="platform-card" id="streamelements">
+                    <h3>StreamElements overlay</h3>
+                    <p>Alerts use the originating provider as <code>type</code>. Follows set <code>event</code> to <code>follow</code>. When available, <code>meta.activityId</code> identifies the alert and <code>meta.messageId</code> identifies a chat message.</p>
+                    <p>To capture StreamElements bot replies through the overlay's Twitch chat widget, add <code>ssnbotchat</code> to the StreamElements source URL. These replies carry <code>type: "twitch"</code> and <code>bot: true</code>.</p>
                 </article>
 
                 <article class="platform-card" id="streamlabs-alertbox">

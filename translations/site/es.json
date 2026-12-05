@@ -1,6 +1,16 @@
 {
   "notice": "Versión piloto en español: inicio, descargas y primeros pasos. Las demás páginas y las capturas de pantalla están en inglés.",
   "ui": {
+    "Hello from Toronto!": "¡Saludos desde Toronto!",
+    "First time catching you live": "Es la primera vez que te veo en directo",
+    "That was a new record.": "Eso fue un nuevo récord.",
+    "Replay that last jump!": "¡Repite ese último salto!",
+    "For the victory lap!": "¡Para la vuelta de la victoria!",
+    "The sound is great today": "Hoy se oye genial",
+    "One more round?": "¿Otra ronda?",
+    "gg": "Buena partida",
+    "Love the new setup": "Me encanta cómo lo has montado",
+    "Watching from the train": "Te veo desde el tren",
     "Switch to light theme": "Cambiar al tema claro",
     "Switch to dark theme": "Cambiar al tema oscuro",
     "Light mode": "Modo claro",

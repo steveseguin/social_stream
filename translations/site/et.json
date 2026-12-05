@@ -1,5 +1,15 @@
 {
   "ui": {
+    "Hello from Toronto!": "Tervitused Torontost!",
+    "First time catching you live": "Näen sind esimest korda otse-eetris",
+    "That was a new record.": "See oli uus rekord.",
+    "Replay that last jump!": "Näita viimast hüpet uuesti!",
+    "For the victory lap!": "Võiduringi terviseks!",
+    "The sound is great today": "Täna on heli väga hea",
+    "One more round?": "Veel üks voor?",
+    "gg": "Hästi mängitud",
+    "Love the new setup": "Uus stuudio meeldib mulle",
+    "Watching from the train": "Vaatan rongist",
     "Switch to light theme": "Lülitu heledale teemale",
     "Switch to dark theme": "Lülitu tumedale teemale",
     "Light mode": "Hele teema",

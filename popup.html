@@ -2722,6 +2722,12 @@ details.wrapper[open] > .collapsible-text {
                 <option value="pt-br">Portuguese - BR</option>
                 <option value="ar" title="Arabic">العربية</option>
                 <option value="uk" title="Ukrainian">Ukrainian</option>
+                <option value="ru">Русский</option>
+                <option value="ja">日本語</option>
+                <option value="it">Italiano</option>
+                <option value="pl">Polski</option>
+                <option value="id">Bahasa Indonesia</option>
+                <option value="vi">Tiếng Việt</option>
                 <option value="tr" title="Turkish">Turkish</option>
                 <option value="cs" title="Czech">Czech</option>
                 <option value="th" title="Thai">Thai</option>
@@ -4203,6 +4209,9 @@ details.wrapper[open] > .collapsible-text {
 									<option value="onyx">Onyx</option>
 									<option value="nova">Nova</option>
 									<option value="shimmer">Shimmer</option>
+									<option value="ballad">Ballad</option>
+									<option value="cedar">Cedar</option>
+									<option value="coral">Coral</option>
 									<option value="custom">Custom</option>
 								</select>
 								<input type="text" id="openaiCustomVoice" class="textInput" style="display:none; margin-left: 10px; width: 150px;" placeholder="Custom voice name" data-textparam1="openaicustomvoice" />
@@ -4217,6 +4226,7 @@ details.wrapper[open] > .collapsible-text {
 									🤖 Model
 									<select id="openaiModelSelect" data-optionparam1="openaimodel">
 										<option value="tts-1" selected>tts-1 (faster)</option>
+										<option value="gpt-realtime-2.1-mini">gpt-realtime-2.1-mini</option>
 										<option value="tts-1-hd">tts-1-hd (higher quality)</option>
 										<option value="custom">Custom</option>
 									</select>
@@ -4336,6 +4346,27 @@ details.wrapper[open] > .collapsible-text {
                                     </label>
                                     <span data-translate="square-source-icons">🔲 Make platform source icons square</span>
                                 </div>
+                                <details id="dock-icon-picker" data-search-row data-search-label="Customize source icons" class="popup-settings-panel popup-subsection" data-keywords="source platform logos icons custom upload png size transparent light dark">
+                                    <summary>Customize source icons</summary>
+                                    <input id="dock-icon-config" type="text" data-textparam1="sourceicons" hidden>
+                                    <div class="dock-icon-form">
+                                        <label>Default style <select id="dock-icon-style"><option value="original">Original</option><option value="dark">Dark</option><option value="light">Light</option><option value="transparent">Transparent</option></select></label>
+                                        <label>Show icons for <select id="dock-icon-mode"><option value="all">All platforms</option><option value="selected">Selected platforms</option></select></label>
+                                        <div id="dock-icon-selection" hidden>
+                                            <div class="add-source-container"><select id="dock-icon-add-source" aria-label="Platform to show"></select><button type="button" id="dock-icon-add">Add</button></div>
+                                            <div id="dock-icon-tags" class="source-list-container"></div>
+                                        </div>
+                                        <label>Customize platform <select id="dock-icon-platform"></select></label>
+                                        <div id="dock-icon-choices" role="group" aria-label="Icon artwork"></div>
+                                        <div class="dock-icon-tools">
+                                            <label>Size <input id="dock-icon-size" type="number" min="25" max="300" value="100"> %</label>
+                                            <img id="dock-icon-preview" alt="Size preview">
+                                            <button id="dock-icon-upload" type="button">Upload PNG</button>
+                                            <button id="dock-icon-reset" type="button" title="Use the default icon and size for this platform">Reset</button>
+                                        </div>
+                                        <span id="dock-icon-status" role="status"></span>
+                                    </div>
+                                </details>
                                 <div>
                                     <label class="switch">
                                         <input type="checkbox" data-param1="showsourcename" />
@@ -5655,6 +5686,9 @@ details.wrapper[open] > .collapsible-text {
 						<optgroup label="Compact">
 							<option value="themes/compact-clean.html">🧼 Compact Clean - Tidy compact cards</option>
 							<option value="themes/compact-glass.html">🪟 Compact Glass - Frosted compact rows</option>
+							<option value="themes/compact-glass.html?style=liquid-smoke">🪟 Liquid Glass - Smoke</option>
+							<option value="themes/compact-glass.html?style=liquid-sea">🌊 Liquid Glass - Sea Glass</option>
+							<option value="themes/compact-glass.html?style=liquid-opal">🫧 Liquid Glass - Opal</option>
 							<option value="themes/compact-classic.html">💬 Compact Classic - Dense Twitch/IRC-style chat</option>
 							<option value="themes/compact-classic.html?ultra">⚡ Compact Ultra - Super dense minimum-height chat</option>
 							<option value="themes/compact-clean.html?style=slate">🌑 Compact Slate</option>
@@ -5666,6 +5700,42 @@ details.wrapper[open] > .collapsible-text {
 							<option value="stream-chat.html?style=moon-dial">🌙 Moon Dial - Brass orbits and shooting stars</option>
 							<option value="stream-chat.html?style=soda-pop">🍒 Soda Pop - Bouncing bubbles and cherry fizz</option>
 							<option value="stream-chat.html?style=mecha-relay">🤖 Mecha Relay - Folding plates and reactor pulses</option>
+						</optgroup>
+						<optgroup label="Animated chat">
+							<option value="themes/compact-glass.html?style=kinetic-timber">🪵 Timber Drop - Wooden block tower</option>
+							<option value="themes/compact-glass.html?style=kinetic-phase">📡 Phase Shift - Pixel teleport</option>
+							<option value="themes/compact-glass.html?style=kinetic-alloy">🪩 Soft Alloy - Spinning 3D lettering</option>
+							<option value="themes/compact-glass.html?style=kinetic-paste">✂️ Paste-Up - Cut-paper names</option>
+						</optgroup>
+						<optgroup label="Materials and motion">
+							<option value="themes/compact-glass.html?style=studio-thermal">🧾 Thermal Roll</option>
+							<option value="themes/compact-glass.html?style=studio-ferro">🧲 Ferrofluid</option>
+							<option value="themes/compact-glass.html?style=studio-switchboard">🔌 Switchboard</option>
+							<option value="themes/compact-glass.html?style=studio-jacquard">🧶 Jacquard</option>
+							<option value="themes/compact-glass.html?style=studio-darkroom">📷 Darkroom</option>
+							<option value="themes/compact-glass.html?style=studio-blueprint">📐 Blueprint Plotter</option>
+							<option value="themes/compact-glass.html?style=studio-route">🚇 Night Route</option>
+							<option value="themes/compact-glass.html?style=studio-chladni">🎛️ Chladni Plate</option>
+							<option value="themes/compact-glass.html?style=studio-caustic">💧 Caustic Pool</option>
+							<option value="themes/compact-glass.html?style=studio-windows">🏢 Apartment Lights</option>
+							<option value="themes/compact-glass.html?style=studio-theatre">🎭 Paper Theatre</option>
+							<option value="themes/compact-glass.html?style=studio-courier">🛩️ Cloud Courier</option>
+						</optgroup>
+						<optgroup label="Pixel art scenes">
+							<option value="themes/compact-clean.html?style=scene-platform">🚃 Last Train Home</option>
+							<option value="themes/compact-clean.html?style=scene-reef">🐟 Reef School</option>
+							<option value="themes/compact-clean.html?style=scene-bakery">🥐 First Batch</option>
+							<option value="themes/compact-clean.html?style=scene-observatory">🔭 Perseid Watch</option>
+							<option value="themes/compact-clean.html?style=scene-canal">⛴️ Canal Ferry</option>
+							<option value="themes/compact-clean.html?style=scene-forge">⚒️ Copper Forge</option>
+						</optgroup>
+						<optgroup label="Light and shaders">
+							<option value="themes/compact-clean.html?style=scene-aurora">🌌 Aurora Sound</option>
+							<option value="themes/compact-clean.html?style=scene-solar">☀️ Solar Limb</option>
+							<option value="themes/compact-clean.html?style=scene-abyss">🪼 Midnight Drifters</option>
+							<option value="themes/compact-clean.html?style=scene-basalt">🌋 Basalt Flow</option>
+							<option value="themes/compact-clean.html?style=scene-horizon">🕳️ Photon Ring</option>
+							<option value="themes/compact-clean.html?style=scene-crystal">💎 Polar Facets</option>
 						</optgroup>
 						<optgroup label="Illustrated">
 							<option value="themes/compact-clean.html?style=art-cat">🐱 Strawberry Cat — Illustrated</option>
@@ -6538,6 +6608,9 @@ details.wrapper[open] > .collapsible-text {
                                     <option value="onyx">Onyx</option>
                                     <option value="nova">Nova</option>
                                     <option value="shimmer">Shimmer</option>
+                                    <option value="ballad">Ballad</option>
+                                    <option value="cedar">Cedar</option>
+                                    <option value="coral">Coral</option>
                                     <option value="custom">Custom</option>
                                 </select>
                                 <input type="text" id="openaiCustomVoice2" class="textInput" style="display:none; margin-left: 10px; width: 150px;" placeholder="Custom voice name" data-textparam2="openaicustomvoice" />
@@ -6552,6 +6625,7 @@ details.wrapper[open] > .collapsible-text {
                                     🤖 Model
                                     <select id="openaiModelSelect2" data-optionparam2="openaimodel">
                                         <option value="tts-1" selected>tts-1 (faster)</option>
+                                        <option value="gpt-realtime-2.1-mini">gpt-realtime-2.1-mini</option>
                                         <option value="tts-1-hd">tts-1-hd (higher quality)</option>
                                         <option value="custom">Custom</option>
                                     </select>
@@ -8263,7 +8337,11 @@ details.wrapper[open] > .collapsible-text {
 					<div class="collapsible-text">
 						<div class="options">
 							<div class="options_group">
-								<small style="display:block; margin-bottom:12px; opacity:0.8;"><span data-translate="custom-event-translations-description">Override Twitch event wording from the selected language. Leave a field blank to use the translated default. Supported placeholders are shown in each label.</span></small>
+								<small style="display:block; margin-bottom:12px; opacity:0.8;"><span data-translate="custom-event-translations-description">Leave a field blank to use the default wording.</span></small>
+								<div class="textInputContainer" style="width: 95%;">
+									<input type="text" id="customTikTokFollowMessage" class="textInput" autocomplete="off" placeholder=" " data-textsetting="customTikTokFollowMessage" />
+									<label for="customTikTokFollowMessage"><span class="popup-control-icon" aria-hidden="true">👤</span><span data-translate="custom-tiktok-follow-message">TikTok follow message ({name})</span></label>
+								</div>
 								<div class="textInputContainer" style="width: 95%;">
 									<input type="text" id="customTwitchFollowMessage" class="textInput" autocomplete="off" placeholder=" " data-textsetting="customTwitchFollowMessage" />
 									<label for="customTwitchFollowMessage"><span class="popup-control-icon" aria-hidden="true">👤</span><span data-translate="custom-twitch-follow-message">Twitch follow message ({name})</span></label>
@@ -9159,6 +9237,16 @@ details.wrapper[open] > .collapsible-text {
 									</span>
 								</p>
 								<hr>
+								<div data-keywords="tv overlay android tv google tv television" title="Send public chat to the IP address and port shown in TvOverlay on your TV.">
+									<label class="switch">
+										<input type="checkbox" data-setting="tvoverlay" aria-label="Send chat to TvOverlay" />
+										<span class="slider round"></span>
+									</label>
+									<div class="textInputContainer" style="display: inline-grid; width: 250px;">
+										<input type="text" id="tvoverlayaddress" class="textInput" autocomplete="off" aria-label="TvOverlay IP address and port" placeholder="192.168.1.50:5001" data-textsetting="tvoverlayaddress" />
+										<label for="tvoverlayaddress"><span class="popup-control-icon" aria-hidden="true">📺</span>Send chat to TvOverlay</label>
+									</div>
+								</div>
                                 <div>
                                     <label class="switch">
                                         <input type="checkbox" data-setting="h2r" />
@@ -11726,6 +11814,9 @@ details.wrapper[open] > .collapsible-text {
 									<option value="onyx">Onyx</option>
 									<option value="nova">Nova</option>
 									<option value="shimmer">Shimmer</option>
+									<option value="ballad">Ballad</option>
+									<option value="cedar">Cedar</option>
+									<option value="coral">Coral</option>
 									<option value="custom">Custom</option>
 								</select>
 								<input type="text" id="openaiCustomVoice10" class="textInput" style="display:none; margin-left: 10px; width: 150px;" placeholder="Custom voice name" data-textparam10="openaicustomvoice" />
@@ -11740,6 +11831,7 @@ details.wrapper[open] > .collapsible-text {
 									🤖 Model
 									<select id="openaiModelSelect10" data-optionparam10="openaimodel">
 										<option value="tts-1" selected>tts-1 (faster)</option>
+										<option value="gpt-realtime-2.1-mini">gpt-realtime-2.1-mini</option>
 										<option value="tts-1-hd">tts-1-hd (higher quality)</option>
 										<option value="custom">Custom</option>
 									</select>
@@ -12460,7 +12552,7 @@ details.wrapper[open] > .collapsible-text {
 				<h2 class="reactions_title">
 					<span class="title-group"><span class="emoji" aria-hidden="true">💖</span><span data-translate="popup-reactions-overlay">Reactions Overlay</span></span>
 					<button type="button" aria-live="polite" class="copy-link rounded_area" title="Copy link to clipboard" data-copy="true"><span data-translate="copy">Copy link</span></button>
-					<button type="button" class="edit-link rounded_area" data-edit-link="reactions" title="Load an existing link for this overlay">Edit link</button>
+					<button type="button" class="edit-link rounded_area" data-edit-link="reactions" title="Load an existing link for this overlay" data-translate="popup-edit-link">Edit link</button>
 					<label for="help-reactions" class="help-link rounded_area" tabindex="0" role="button" title="Click for detailed help">?</label>
 				</h2>
 				<input type="checkbox" id="help-reactions" class="link-help-toggle">
@@ -12604,7 +12696,7 @@ details.wrapper[open] > .collapsible-text {
                 <h2 class="emotes_wall_title">
                     <span class="title-group"><span class="emoji" aria-hidden="true">😄</span><span data-translate="emotes-wall">Emotes wall </span></span>
 					<button type="button" aria-live="polite" class="copy-link rounded_area" title="Copy link to clipboard" data-copy="true"><span data-translate="copy">Copy link</span></button>
-					<button type="button" class="edit-link rounded_area" data-edit-link="emoteswall" title="Load an existing link for this overlay">Edit link</button>
+					<button type="button" class="edit-link rounded_area" data-edit-link="emoteswall" title="Load an existing link for this overlay" data-translate="popup-edit-link">Edit link</button>
 					<label for="help-emotes" class="help-link rounded_area" tabindex="0" role="button" title="Click for detailed help">?</label>
                 </h2>
                 <div id="emoteswall" data-raw="" class="emotes_wall"></div>
@@ -12766,7 +12858,7 @@ details.wrapper[open] > .collapsible-text {
 				<h2 class="hype_mode_title">
 					<span class="title-group"><span class="emoji" aria-hidden="true">🔥</span><span data-translate="viewer-count-and-chat-activity-overlay">Viewer Count &amp; Chat Activity Overlay</span></span>
 					<button type="button" aria-live="polite" class="copy-link rounded_area" title="Copy link to clipboard" data-copy="true"><span data-translate="copy">Copy link</span></button>
-					<button type="button" class="edit-link rounded_area" data-edit-link="hypemeter" title="Load an existing link for this overlay">Edit link</button>
+					<button type="button" class="edit-link rounded_area" data-edit-link="hypemeter" title="Load an existing link for this overlay" data-translate="popup-edit-link">Edit link</button>
 					<label for="help-hype" class="help-link rounded_area" tabindex="0" role="button" title="Click for detailed help">?</label>
                 </h2>
 				<input type="checkbox" id="help-hype" class="link-help-toggle">
@@ -13145,7 +13237,7 @@ details.wrapper[open] > .collapsible-text {
 				<h2 class="meta_mode_title">
 					<span class="title-group"><span class="emoji" aria-hidden="true">📦</span><span data-translate="popup-meta-data-bar">Meta Data Bar</span></span>
 					<button type="button" aria-live="polite" class="copy-link rounded_area" title="Copy link to clipboard" data-copy="true"><span data-translate="copy">Copy link</span></button>
-					<button type="button" class="edit-link rounded_area" data-edit-link="meta" title="Load an existing link for this overlay">Edit link</button>
+					<button type="button" class="edit-link rounded_area" data-edit-link="meta" title="Load an existing link for this overlay" data-translate="popup-edit-link">Edit link</button>
 					<label for="help-meta" class="help-link rounded_area" tabindex="0" role="button" title="Click for detailed help">?</label>
 				</h2>
 				<input type="checkbox" id="help-meta" class="link-help-toggle">
@@ -13515,7 +13607,7 @@ details.wrapper[open] > .collapsible-text {
 				<h2 class="tipjar_title">
 					<span class="title-group"><span class="emoji" aria-hidden="true">💰</span><span data-translate="tipjar">Tip Jar and Goal Meter</span></span>
 					<button type="button" aria-live="polite" class="copy-link rounded_area" title="Copy link to clipboard" data-copy="true"><span data-translate="copy">Copy link</span></button>
-					<button type="button" class="edit-link rounded_area" data-edit-link="tipjar" title="Load an existing link for this overlay">Edit link</button>
+					<button type="button" class="edit-link rounded_area" data-edit-link="tipjar" title="Load an existing link for this overlay" data-translate="popup-edit-link">Edit link</button>
 					<label for="help-tipjar" class="help-link rounded_area" tabindex="0" role="button" title="Click for detailed help">?</label>
                 </h2>
 				<input type="checkbox" id="help-tipjar" class="link-help-toggle">
@@ -14055,7 +14147,7 @@ details.wrapper[open] > .collapsible-text {
                 <h2 class="waitlist_mode_title">
                     <span class="title-group"><span class="emoji" aria-hidden="true">🏆</span><span data-translate="wait-list">Wait List / Winner Draw</span></span>
 					<button type="button" aria-live="polite" class="copy-link rounded_area" title="Copy link to clipboard" data-copy="true"><span data-translate="copy">Copy link</span></button>
-					<button type="button" class="edit-link rounded_area" data-edit-link="waitlist" title="Load an existing link for this overlay">Edit link</button>
+					<button type="button" class="edit-link rounded_area" data-edit-link="waitlist" title="Load an existing link for this overlay" data-translate="popup-edit-link">Edit link</button>
 					<label for="help-waitlist" class="help-link rounded_area" tabindex="0" role="button" title="Click for detailed help">?</label>
                 </h2>
 				<input type="checkbox" id="help-waitlist" class="link-help-toggle">
@@ -14379,7 +14471,7 @@ details.wrapper[open] > .collapsible-text {
                 <h2 class="flowactions_mode_title">
                     <span data-translate="flowactions">🔄 Flow actions</span>
 					<button id="copyFlowActionsObs" type="button" aria-live="polite" class="copy-link rounded_area" data-copy="true"><span data-translate="vt-copy-obs">Copy OBS browser source link</span></button>
-					<button type="button" class="edit-link rounded_area" data-edit-link="flowactions" title="Load an existing link for this overlay">Edit link</button>
+					<button type="button" class="edit-link rounded_area" data-edit-link="flowactions" title="Load an existing link for this overlay" data-translate="popup-edit-link">Edit link</button>
 					<label for="help-flowactions" class="help-link rounded_area" tabindex="0" role="button" title="Click for detailed help">?</label>
                 </h2>
 				<input type="checkbox" id="help-flowactions" class="link-help-toggle">
@@ -14958,6 +15050,9 @@ details.wrapper[open] > .collapsible-text {
                                     <option value="onyx">Onyx</option>
                                     <option value="nova">Nova</option>
                                     <option value="shimmer">Shimmer</option>
+                                    <option value="ballad">Ballad</option>
+                                    <option value="cedar">Cedar</option>
+                                    <option value="coral">Coral</option>
                                     <option value="custom">Custom</option>
                                 </select>
                                 <input type="text" id="openaiCustomVoice18" class="textInput" style="display:none; margin-left: 10px; width: 150px;" placeholder="Custom voice name" data-textparam18="openaicustomvoice" />
@@ -14972,6 +15067,7 @@ details.wrapper[open] > .collapsible-text {
                                     🤖 Model
                                     <select id="openaiModelSelect18" data-optionparam18="openaimodel">
                                         <option value="tts-1" selected>tts-1 (faster)</option>
+                                        <option value="gpt-realtime-2.1-mini">gpt-realtime-2.1-mini</option>
                                         <option value="tts-1-hd">tts-1-hd (higher quality)</option>
                                         <option value="custom">Custom</option>
                                     </select>
@@ -15079,7 +15175,7 @@ details.wrapper[open] > .collapsible-text {
                 <h2 class="giveaway_mode_title">
                     <span class="title-group"><span class="emoji" aria-hidden="true">🎁</span><span data-translate="giveaway">Giveaway Tool</span></span>
 					<button type="button" aria-live="polite" class="copy-link rounded_area" title="Copy link to clipboard" data-copy="true"><span data-translate="copy">Copy link</span></button>
-					<button type="button" class="edit-link rounded_area" data-edit-link="giveaway" title="Load an existing link for this overlay">Edit link</button>
+					<button type="button" class="edit-link rounded_area" data-edit-link="giveaway" title="Load an existing link for this overlay" data-translate="popup-edit-link">Edit link</button>
 					<label for="help-giveaway" class="help-link rounded_area" tabindex="0" role="button" title="Click for detailed help">?</label>
                 </h2>
 				<input type="checkbox" id="help-giveaway" class="link-help-toggle">
@@ -15188,7 +15284,7 @@ details.wrapper[open] > .collapsible-text {
                 <h2 class="poll_mode_title">
                     <span class="title-group"><span class="emoji" aria-hidden="true">🗳️</span><span data-translate="pollmeter">Graphical Poll </span></span>
 					<button type="button" aria-live="polite" class="copy-link rounded_area" title="Copy link to clipboard" data-copy="true"><span data-translate="copy">Copy link</span></button>
-					<button type="button" class="edit-link rounded_area" data-edit-link="poll" title="Load an existing link for this overlay">Edit link</button>
+					<button type="button" class="edit-link rounded_area" data-edit-link="poll" title="Load an existing link for this overlay" data-translate="popup-edit-link">Edit link</button>
 					<label for="help-poll" class="help-link rounded_area" tabindex="0" role="button" title="Click for detailed help">?</label>
                 </h2>
 				<input type="checkbox" id="help-poll" class="link-help-toggle">
@@ -15350,7 +15446,7 @@ details.wrapper[open] > .collapsible-text {
                 <h2 class="map_mode_title">
                     <span class="title-group"><span class="emoji" aria-hidden="true">🗺️</span><span data-translate="mapmeter">User Map </span></span>
 					<button type="button" aria-live="polite" class="copy-link rounded_area" title="Copy link to clipboard" data-copy="true"><span data-translate="copy">Copy link</span></button>
-					<button type="button" class="edit-link rounded_area" data-edit-link="map" title="Load an existing link for this overlay">Edit link</button>
+					<button type="button" class="edit-link rounded_area" data-edit-link="map" title="Load an existing link for this overlay" data-translate="popup-edit-link">Edit link</button>
 					<label for="help-map" class="help-link rounded_area" tabindex="0" role="button" title="Click for detailed help">?</label>
                 </h2>
 				<input type="checkbox" id="help-map" class="link-help-toggle">
@@ -15553,7 +15649,7 @@ details.wrapper[open] > .collapsible-text {
                 <h2 class="credits_mode_title">
                     <span class="title-group"><span class="emoji" aria-hidden="true">🎬</span><span data-translate="creditsmeter">Credits roll</span></span>
 					<button type="button" aria-live="polite" class="copy-link rounded_area" title="Copy link to clipboard" data-copy="true"><span data-translate="copy">Copy link</span></button>
-					<button type="button" class="edit-link rounded_area" data-edit-link="credits" title="Load an existing link for this overlay">Edit link</button>
+					<button type="button" class="edit-link rounded_area" data-edit-link="credits" title="Load an existing link for this overlay" data-translate="popup-edit-link">Edit link</button>
 					<label for="help-credits" class="help-link rounded_area" tabindex="0" role="button" title="Click for detailed help">?</label>
 				</h2>
 				<input type="checkbox" id="help-credits" class="link-help-toggle">
@@ -15799,7 +15895,7 @@ details.wrapper[open] > .collapsible-text {
                 <h2 class="leaderboard_mode_title">
                     <span class="title-group"><span class="emoji" aria-hidden="true">🏅</span><span data-translate="leaderboardmeter">Leaderboard</span></span>
 					<button type="button" aria-live="polite" class="copy-link rounded_area" title="Copy link to clipboard" data-copy="true"><span data-translate="copy">Copy link</span></button>
-					<button type="button" class="edit-link rounded_area" data-edit-link="leaderboard" title="Load an existing link for this overlay">Edit link</button>
+					<button type="button" class="edit-link rounded_area" data-edit-link="leaderboard" title="Load an existing link for this overlay" data-translate="popup-edit-link">Edit link</button>
 					<label for="help-leaderboard" class="help-link rounded_area" tabindex="0" role="button" title="Click for detailed help">?</label>
 				</h2>
 				<input type="checkbox" id="help-leaderboard" class="link-help-toggle">
@@ -16073,7 +16169,7 @@ details.wrapper[open] > .collapsible-text {
 				<h2 class="scoreboard_mode_title">
 					<span class="title-group"><span class="emoji" aria-hidden="true">🧮</span><span data-translate="scoreboard">Scoreboard</span></span>
 					<button type="button" aria-live="polite" class="copy-link rounded_area" title="Copy link to clipboard" data-copy="true"><span data-translate="copy">Copy link</span></button>
-					<button type="button" class="edit-link rounded_area" data-edit-link="scoreboard" title="Load an existing link for this overlay">Edit link</button>
+					<button type="button" class="edit-link rounded_area" data-edit-link="scoreboard" title="Load an existing link for this overlay" data-translate="popup-edit-link">Edit link</button>
 					<label for="help-scoreboard" class="help-link rounded_area" tabindex="0" role="button" title="Click for detailed help">?</label>
 				</h2>
 				<input type="checkbox" id="help-scoreboard" class="link-help-toggle">
@@ -16799,6 +16895,14 @@ details.wrapper[open] > .collapsible-text {
                             </div>
 <div class="overlay-config-section" id="compact-overlay-config" style="display: none;">
 								<h3>💬 <span data-translate="compact-overlay-options">Compact Chat Options</span></h3>
+                                <div class="textInputContainer" id="chat-artwork-option" style="display:none">
+                                    <select class="textInput" id="chat-artwork" data-optionparam30="chatart">
+                                        <option value="">Standard</option>
+                                        <option value="low">Low graphics</option>
+                                        <option value="still">Still artwork</option>
+                                    </select>
+                                    <label for="chat-artwork">Artwork</label>
+                                </div>
                                 <div data-keywords="ultra extra compact rows">
                                     <label class="switch">
                                         <input id="popup-30-ultra" type="checkbox" data-param30="ultra" aria-labelledby="popup-30-ultra-label" />
@@ -17226,16 +17330,28 @@ details.wrapper[open] > .collapsible-text {
 </details>
 <details class="popup-subsection"><summary data-translate="shopify-connection-options">🔧 Connection options</summary><button id="money-shopify-disconnect" type="button"><span class="popup-control-icon" aria-hidden="true">🛍️</span><span data-translate="shopify-disconnect">Disconnect Shopify</span></button></details>
 </details></section>
-<section class="money-platform">
+<section class="money-platform" id="whatnot-orders-section" hidden>
 <details id="money-whatnot-orders"><summary><span class="popup-control-icon" aria-hidden="true">📦</span><span data-translate="whatnot-seller-orders">Whatnot seller orders</span></summary>
+<div class="money-actions"><a href="whatnot-report.html" target="_blank" rel="noopener noreferrer" data-translate="whatnot-open-csv">Open a CSV report</a></div>
+<details id="whatnot-bins" class="popup-subsection"><summary data-translate="whatnot-live-buyer-bins">Live buyer bins</summary>
+<form id="whatnot-bin-start"><label>Whatnot show link or ID<input id="whatnot-bin-show" type="text" required autocomplete="off" spellcheck="false"></label><button type="submit">Start bins</button></form>
+<div id="whatnot-bin-session" hidden>
+<p><span id="whatnot-bin-state"></span> &middot; <a id="whatnot-bin-link" target="_blank" rel="noopener noreferrer">View show</a> <a id="whatnot-bin-tab" href="popup.html#whatnot-bins" target="_blank" rel="noopener" style="margin-inline-start:.75em" hidden>Keep open in a tab</a></p>
+<p role="status" style="overflow-wrap:anywhere"><small id="whatnot-bin-when"></small><strong id="whatnot-bin-current" style="display:block;font-size:1.6em;line-height:1.25"></strong><span id="whatnot-bin-item"></span></p>
+<form id="whatnot-bin-manual"><label>Buyer username<input id="whatnot-bin-buyer" type="text" maxlength="100" required autocomplete="off" spellcheck="false"></label><button type="submit">Find or assign bin</button></form>
+<details id="whatnot-bin-list" style="margin-top:.6em"><summary>Buyer list <span id="whatnot-bin-count"></span></summary><ol id="whatnot-bin-names" style="list-style:decimal;padding-inline-start:3.5em;max-height:14em;overflow:auto;overflow-wrap:anywhere"></ol></details>
+<div class="money-actions"><button id="whatnot-bin-pause" type="button">Pause tracking</button><button id="whatnot-bin-clear" type="button" hidden>Clear bin list</button></div>
+</div><p id="whatnot-bin-status" role="status"></p></details>
 <form id="whatnot-order-form" autocomplete="off">
+<p><strong>Order lookup</strong></p>
 <label><span data-translate="whatnot-read-token">Seller token (read:orders)</span><input id="whatnot-token" type="password" autocomplete="off" spellcheck="false"></label>
-<label><span data-translate="whatnot-order-query">Show link or order number</span><input id="whatnot-query" type="text" autocomplete="off" spellcheck="false"></label>
+<label><span data-translate="whatnot-order-reference">Show link, order link or order number</span><input id="whatnot-query" type="text" autocomplete="off" spellcheck="false"></label>
 <div class="money-actions"><button type="submit" data-translate="whatnot-find-orders">Find orders</button><a href="https://www.whatnot.com/dashboard/developer" target="_blank" rel="noopener noreferrer" data-translate="whatnot-get-token">Get a seller token</a></div>
 </form>
 <button id="whatnot-older" type="button" hidden data-translate="whatnot-older-orders">Check older orders</button>
 <label id="whatnot-order-label" hidden><span data-translate="whatnot-choose-order">Order</span><select id="whatnot-order"></select></label>
 <ul id="whatnot-items" hidden></ul><button id="whatnot-more-items" type="button" hidden data-translate="whatnot-more-items">Load more items</button>
+<a id="whatnot-open-order" target="_blank" rel="noopener noreferrer" hidden>View order in Seller Hub</a>
 <p id="whatnot-order-status" role="status"></p>
 </details></section>
 <section class="money-platform" id="money-provider-section">
@@ -17351,6 +17467,18 @@ details.wrapper[open] > .collapsible-text {
 						<option value="games/fourinarow.html">🔴 Four in a Row - Two teams vote where each piece drops</option>
 						<option value="games/musicalchairs.html">🎶 Musical Chairs - Grab a seat when the music stops</option>
 						<option value="games/redlightgreenlight.html">🚦 Red Light, Green Light - Step on green, freeze on red</option>
+						<option value="games/counterweight.html">Counterweight</option>
+						<option value="games/pocketheadlines.html">Pocket Headlines</option>
+						<option value="games/backseatmanual.html">Backseat Manual</option>
+						<option value="games/starline.html">Starline</option>
+						<option value="games/kiteparade.html">Kite Parade</option>
+						<option value="games/signalbox.html">Signal Box</option>
+						<option value="games/shadowtheatre.html">Shadow Theatre</option>
+						<option value="games/creaturechoir.html">Creature Choir</option>
+						<option value="games/deadletteroffice.html">Dead Letter Office</option>
+						<option value="games/tidemarket.html">Tide Market</option>
+						<option value="games/nightcourier.html">Night Courier</option>
+						<option value="games/prismpress.html">Prism Press</option>
 						<option value="games/dontwakethedragon.html">Don't Wake the Dragon - Grab gold before the dragon wakes</option>
 						<option value="games/spotthechange.html">Spot the Change - Name the changed object</option>
 						<option value="games/chatminigolf.html">Chat Mini Golf - Vote for a putt</option>
@@ -17426,6 +17554,7 @@ details.wrapper[open] > .collapsible-text {
 					</p>
 				</div>
 				<a id="phraseguess-control-link" class="popup-guide-link" style="display: none;" target="_blank" rel="noopener noreferrer" title="Host controls and answers. Show prompts and results with Dock.">💬 Open Phrase Guess host tool</a>
+				<a id="weather-press-host-link" class="popup-guide-link" href="games/backseatmanual-host.html" style="display:none" target="_blank" rel="noopener noreferrer">Open host plate</a>
 			</div>
 
 			<div class="wrapper" id="games-options-wrapper" data-panel-section="games">
@@ -17808,7 +17937,7 @@ details.wrapper[open] > .collapsible-text {
                 <h2 class="ticker_mode_title">
                     <span class="title-group"><span class="emoji" aria-hidden="true">📰</span><span data-translate="tickermeter">Ticker </span></span>
 					<button type="button" aria-live="polite" class="copy-link rounded_area" title="Copy link to clipboard" data-copy="true"><span data-translate="copy">Copy link</span></button>
-					<button type="button" class="edit-link rounded_area" data-edit-link="ticker" title="Load an existing link for this overlay">Edit link</button>
+					<button type="button" class="edit-link rounded_area" data-edit-link="ticker" title="Load an existing link for this overlay" data-translate="popup-edit-link">Edit link</button>
 					<label for="help-ticker" class="help-link rounded_area" tabindex="0" role="button" title="Click for detailed help">?</label>
                 </h2>
 				<input type="checkbox" id="help-ticker" class="link-help-toggle">
@@ -18007,7 +18136,7 @@ details.wrapper[open] > .collapsible-text {
                 <h2 class="wordcloud_mode_title">
                     <span class="title-group"><span class="emoji" aria-hidden="true">☁️</span><span data-translate="wordcloudmeter">Word Cloud </span></span>
 					<button type="button" aria-live="polite" class="copy-link rounded_area" title="Copy link to clipboard" data-copy="true"><span data-translate="copy">Copy link</span></button>
-					<button type="button" class="edit-link rounded_area" data-edit-link="wordcloud" title="Load an existing link for this overlay">Edit link</button>
+					<button type="button" class="edit-link rounded_area" data-edit-link="wordcloud" title="Load an existing link for this overlay" data-translate="popup-edit-link">Edit link</button>
 					<label for="help-wordcloud" class="help-link rounded_area" tabindex="0" role="button" title="Click for detailed help">?</label>
                 </h2>
 				<input type="checkbox" id="help-wordcloud" class="link-help-toggle">
@@ -18103,7 +18232,7 @@ details.wrapper[open] > .collapsible-text {
                 <h2 class="custom_gif_commands_title">
                     <span class="title-group"><span class="emoji" aria-hidden="true">🖼️</span><span data-translate="custom-gif-commands">Custom GIF Commands </span></span>
 					<button type="button" aria-live="polite" class="copy-link rounded_area" title="Copy link to clipboard" data-copy="true"><span data-translate="copy">Copy link</span></button>
-					<button type="button" class="edit-link rounded_area" data-edit-link="custom-gif-commands" title="Load an existing link for this overlay">Edit link</button>
+					<button type="button" class="edit-link rounded_area" data-edit-link="custom-gif-commands" title="Load an existing link for this overlay" data-translate="popup-edit-link">Edit link</button>
 					<label for="help-gif" class="help-link rounded_area" tabindex="0" role="button" title="Click for detailed help">?</label>
 				</h2>
 				<input type="checkbox" id="help-gif" class="link-help-toggle">
@@ -18182,7 +18311,7 @@ details.wrapper[open] > .collapsible-text {
 					<span class="title-group"><span class="emoji" aria-hidden="true">⏳</span><span data-translate="popup-timer">Timer</span></span>
 					<span class="options-link-group" style="float: right; display: inline-flex; gap: 6px; flex-wrap: wrap; align-items: center;">
 						<button type="button" aria-live="polite" class="copy-link rounded_area" title="Copy timer link to clipboard" data-copy="true"><span data-translate="copy">Copy link</span></button>
-					<button type="button" class="edit-link rounded_area" data-edit-link="timer" title="Load an existing link for this overlay">Edit link</button>
+					<button type="button" class="edit-link rounded_area" data-edit-link="timer" title="Load an existing link for this overlay" data-translate="popup-edit-link">Edit link</button>
 						<label for="help-timer" class="help-link rounded_area" tabindex="0" role="button" title="Click for detailed help">?</label>
 					</span>
 				</h2>
@@ -18312,7 +18441,7 @@ details.wrapper[open] > .collapsible-text {
 					<span class="title-group"><span class="emoji" aria-hidden="true">🎵</span><span data-translate="popup-music">Music</span></span>
 					<span class="options-link-group" style="float: right; display: inline-flex; gap: 6px; flex-wrap: wrap; align-items: center;">
 						<button type="button" aria-live="polite" class="copy-link rounded_area" title="Copy overlay link to clipboard" data-copy="true"><span data-translate="copy">Copy link</span></button>
-					<button type="button" class="edit-link rounded_area" data-edit-link="spotify" title="Load an existing link for this overlay">Edit link</button>
+					<button type="button" class="edit-link rounded_area" data-edit-link="spotify" title="Load an existing link for this overlay" data-translate="popup-edit-link">Edit link</button>
 						<label for="help-spotify" class="help-link rounded_area" tabindex="0" role="button" title="Click for detailed help">?</label>
 					</span>
 				</h2>
@@ -18842,12 +18971,15 @@ details.wrapper[open] > .collapsible-text {
 		<!-- Kitten TTS will be loaded dynamically as ES module when needed -->
         <link rel="stylesheet" href="shared/alerts/sound-library.css">
         <script src="shared/utils/hostedAssets.js"></script>
+        <script src="shared/tts/openai-realtime.js"></script>
         <script src="shared/alerts/sound-library.js"></script>
         <script src="shared/commands/core.js?v=f1d3a320b517"></script>
-        <link rel="stylesheet" href="popup-ui.css?v=63cb0638e513">
+        <link rel="stylesheet" href="popup-ui.css?v=0dad6440173a">
         <script src="shared/captions/languages.js"></script>
         <script src="shared/config/chat-overlay-timing.js"></script>
-        <script type="text/javascript" src="popup.js?v=d03f8ffdde9b"></script>
+        <script type="text/javascript" src="popup.js?v=ed202f4a749b"></script>
+        <script src="shared/config/source-icons.js"></script>
+        <script src="shared/config/source-icon-picker.js"></script>
         <script src="js/popup-capture-reminder.js"></script>
         <script src="shared/stickers/catalog.js"></script>
         <script src="shared/stickers/popup.js"></script>

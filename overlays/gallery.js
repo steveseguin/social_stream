@@ -28,8 +28,6 @@
 		$("sort").value = state.sort;
 	}
 	readFilters();
-	var wideFilters = window.innerWidth > 860;
-	$("styleFilters").open = wideFilters || !!state.vibe;
 	window.addEventListener("hashchange", function () { readFilters(); render(); });
 
 	// ---- all cards (built once, rendered per page) ----
@@ -56,24 +54,24 @@
 		});
 	});
 
-	function chip(container, value, label, key) {
-		var b = document.createElement("button");
-		b.type = "button";
-		b.className = "chip";
-		b.textContent = label;
-		b.setAttribute("data-v", value);
-		b.addEventListener("click", function () {
-			state[key] = key === "vibe" && state.vibe === value ? "" : value;
-			if (key === "cat" && state.type && value !== "all" && SSO.get(state.type).category !== value) { state.type = ""; }
+	var quickFilters = document.querySelectorAll(".quick-filters button");
+	quickFilters.forEach(function (button) {
+		button.addEventListener("click", function () {
+			var clear = button.getAttribute("aria-pressed") === "true";
+			state.type = clear ? "" : button.dataset.type || "";
+			state.cat = clear ? "all" : (state.type ? SSO.get(state.type).category : button.dataset.cat);
 			state.page = 1;
 			render();
 		});
-		container.appendChild(b);
-	}
-	chip($("cats"), "all", "All", "cat");
-	SSO.CATEGORIES.forEach(function (c) { chip($("cats"), c.id, c.label, "cat"); });
-	SSO.VIBES.forEach(function (v) { chip($("vibes"), v[0], v[1], "vibe"); });
+	});
+	SSO.VIBES.forEach(function (v) { $("vibe").appendChild(new Option(v[1], v[0])); });
+	$("vibe").addEventListener("change", function () {
+		state.vibe = this.value;
+		state.page = 1;
+		render();
+	});
 	SSO.CATEGORIES.forEach(function (c) {
+		$("category").appendChild(new Option(c.label, c.id));
 		var group = document.createElement("optgroup");
 		group.label = c.label;
 		SSO.list().forEach(function (def) {
@@ -168,7 +166,7 @@
 				render();
 				var current = $("pagerTop").querySelector('[aria-current="page"]');
 				if (current) { current.focus(); }
-				window.scrollTo(0, $("cats").getBoundingClientRect().top + window.pageYOffset - 96);
+				window.scrollTo(0, $("gallery-filters").getBoundingClientRect().top + window.pageYOffset - 96);
 			});
 			el.appendChild(b);
 		}
@@ -184,16 +182,13 @@
 	}
 
 	function render() {
-		var vibe = SSO.VIBES.filter(function (v) { return v[0] === state.vibe; })[0];
-		$("styleSummary").textContent = vibe ? "Style: " + vibe[1] : "Style filters";
+		$("vibe").value = state.vibe;
+		$("category").value = state.cat;
 		$("type").value = state.type;
-		var marks = document.querySelectorAll("#cats .chip, #vibes .chip");
-		for (var i = 0; i < marks.length; i++) {
-			var key = marks[i].parentNode.id === "cats" ? "cat" : "vibe";
-			var selected = state[key] === marks[i].getAttribute("data-v");
-			marks[i].className = "chip" + (selected ? " on" : "");
-			marks[i].setAttribute("aria-pressed", String(selected));
-		}
+		quickFilters.forEach(function (button) {
+			var active = button.dataset.type ? state.type === button.dataset.type : state.cat === button.dataset.cat && !state.type;
+			button.setAttribute("aria-pressed", String(active));
+		});
 		var segs = document.querySelectorAll(".seg button");
 		for (var j = 0; j < segs.length; j++) { segs[j].className = String(cols) === segs[j].getAttribute("data-cols") ? "on" : ""; segs[j].setAttribute("aria-pressed", String(!!segs[j].className)); }
 		document.body.style.setProperty("--cols", cols);
@@ -226,7 +221,16 @@
 			sub.textContent = card.def.name;
 			if (OBS_TEMPLATES.indexOf(card.def.id) !== -1) { sub.insertAdjacentHTML("beforeend", ' <span class="obs-chip" title="Reacts to OBS scene changes / going live">OBS</span>'); }
 			if (card.def.still) { sub.insertAdjacentHTML("beforeend", ' <span class="obs-chip" title="A picture you download, not an OBS link">PNG</span>'); }
-			grid.appendChild(a);
+			if (window.overlayFavouriteButton) {
+				var wrap = document.createElement("div");
+				wrap.className = "studio-card-wrap";
+				wrap.appendChild(a);
+				var star = window.overlayFavouriteButton(function () {
+					return { kind: "studio", path: card.query, name: card.preset.name + " (" + card.def.name + ")" };
+				});
+				wrap.appendChild(star.button);
+				grid.appendChild(wrap);
+			} else { grid.appendChild(a); }
 			var box = a.querySelector(".thumb");
 			box._card = card;
 			if (card.preset.thumbnail) {
@@ -245,6 +249,12 @@
 	var st;
 	$("search").addEventListener("input", function () { clearTimeout(st); st = setTimeout(function () { state.q = $("search").value; state.page = 1; render(); }, 200); });
 	$("sort").addEventListener("change", function () { state.sort = $("sort").value; state.page = 1; if (state.sort === "shuffle") { cards.forEach(function (c) { c.rnd = Math.random(); }); } render(); });
+	$("category").addEventListener("change", function () {
+		state.cat = this.value;
+		if (state.type && state.cat !== "all" && SSO.get(state.type).category !== state.cat) { state.type = ""; }
+		state.page = 1;
+		render();
+	});
 	$("type").addEventListener("change", function () {
 		state.type = $("type").value;
 		if (state.type && state.cat !== "all" && SSO.get(state.type).category !== state.cat) { state.cat = "all"; }
@@ -268,10 +278,6 @@
 	}
 	var rt;
 	window.addEventListener("resize", function () {
-		if (wideFilters !== (window.innerWidth > 860)) {
-			wideFilters = window.innerWidth > 860;
-			$("styleFilters").open = wideFilters || !!state.vibe;
-		}
 		clearTimeout(rt);
 		rt = setTimeout(function () {
 			var frames = document.querySelectorAll(".thumb iframe");

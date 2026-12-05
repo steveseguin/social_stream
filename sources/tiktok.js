@@ -188,6 +188,24 @@
 				}
 				data.chatmessage = message.textContent || "";
 			}
+			if (data.event === "followed") {
+				const template = settings.translation?.innerHTML?.["tiktok-started-following-message"];
+				if (template) data.chatmessage = template.replace(/\{name\}/g, () => data.chatname || "");
+			} else if (settings.translationlanguage?.optionsetting && (data.event === "joined" || data.event === "liked")) {
+				const text = (data.chatmessage || "").trim();
+				// A join can include a Fan Club announcement; a like can include a count.
+				// Only replace a stock notice. Keep the detail in all other source text.
+				if (data.event === "joined" && (/^(?:has )?joined(?: (?:the |this )?(?:live(?: stream)?|stream|chat|room))?[.!]?$/i.test(text) ||
+					(/^[\p{L}\p{M}]+[.!]?$/u.test(text) && JOIN_WORDS.has(normalizeTextForJoinMatching(text))) || JOIN_NON_LATIN_SUBSTRINGS.includes(text))) {
+					data.chatmessage = getTranslation("tiktok-joined-message", text) || text;
+				} else if (data.event === "liked" && /^(?:has )?liked(?: (?:the |this )?(?:live(?: stream)?|stream))?[.!]?$/i.test(text)) {
+					data.chatmessage = getTranslation("tiktok-liked-message", text) || text;
+				} else if (data.event === "liked") {
+					const count = text.match(/^sent ([\d,.]+) likes?[.!]?$/i) || text.match(/^liked the (?:live|stream) ([\d,.]+) times?[.!]?$/i);
+					const template = settings.translation?.innerHTML?.["tiktok-counted-likes-message"];
+					if (count && template) data.chatmessage = template.replace("{count}", () => count[1]);
+				}
+			}
 			var payload = {
 				"message": data
 			};
@@ -374,9 +392,10 @@
 		var meta = data.meta || {};
 		if (!meta.tiktokGiftMessageId || !meta.giftId) return;
 		// An explicit SSN language wins over the capture browser's language.
-		var language = settings.translationlanguage && settings.translationlanguage.optionsetting;
-		language = String(language || navigator.language || "").toLowerCase();
-		if (!/^en(?:[-_]|$)/.test(language)) return;
+		var language = settings.translationlanguage?.optionsetting;
+		var template = language && settings.translation?.innerHTML?.["tiktok-sent-gift-message"];
+		var useEnglish = /^en(?:[-_]|$)/i.test(language || navigator.language || "");
+		if (!template && !useEnglish) return;
 
 		var container = document.createElement("template").content.appendChild(document.createElement("div"));
 		container.innerHTML = data.chatmessage;
@@ -385,8 +404,9 @@
 		var image = images[0];
 		var imageUrl = image.getAttribute("src") || "";
 		if (!/^https:\/\/[^/]*\.tiktokcdn\.com\/img\//i.test(imageUrl)) return;
-		// Match TikTok's native Chinese gift template, never arbitrary viewer text.
-		var match = (container.textContent || "").trim().match(/^送出了\s*(.*?)\s*[x×]\s*(\d+)$/);
+		var text = (container.textContent || "").trim();
+		var match = text.match(/^送出了\s*(.*?)\s*[x×]\s*(\d+)$/);
+		if (!match && template && !useEnglish) match = text.match(/^Sent\s+(.*?)\s*[x×]\s*(\d+)$/i);
 		if (!match || !match[1].trim()) return;
 		if (Number(match[2]) !== Number(meta.tiktokGiftCount)) return;
 
@@ -394,9 +414,10 @@
 		var mapped = giftMapping[meta.giftId] || giftMapping[getIdFromUrl(imageUrl)] ||
 			giftMapping["name:" + nativeName.toLowerCase()];
 		// Native gift names can remain English even when the page labels are Chinese.
-		var name = String(mapped && mapped.name || nativeName).trim();
-		if (!name || /[\u3400-\u9fff]/.test(name)) return;
-		data.chatmessage = "Sent " + escapeHtml(name, true) + " " + image.outerHTML + " ×" + match[2];
+		var name = useEnglish ? String(mapped && mapped.name || nativeName).trim() : match[1].trim();
+		if (!name || (useEnglish && /[\u3400-\u9fff]/.test(name))) return;
+		var gift = escapeHtml(name, true) + " " + image.outerHTML + " ×" + match[2];
+		data.chatmessage = (template || "Sent {gift}").replace("{gift}", () => gift);
 	}
 
 	function sendMetaEvent(eventName, meta) {

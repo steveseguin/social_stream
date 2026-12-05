@@ -1,4 +1,16 @@
 {
+  "ui": {
+    "Hello from Toronto!": "Zdravím z Toronta!",
+    "First time catching you live": "Poprvé tě sleduju živě",
+    "That was a new record.": "To byl nový rekord.",
+    "Replay that last jump!": "Pusť ten poslední skok znovu!",
+    "For the victory lap!": "Na vítězné kolo!",
+    "The sound is great today": "Dnes je skvělý zvuk",
+    "One more round?": "Ještě jedno kolo?",
+    "gg": "Dobrá hra",
+    "Love the new setup": "Ta nová sestava se mi líbí",
+    "Watching from the train": "Koukám z vlaku"
+  },
   "strings": {
     ", called": ", označovaný jako",
     ", enable loyalty points and the chat commands you want to use.": ", zapněte věrnostní body a požadované příkazy chatu.",

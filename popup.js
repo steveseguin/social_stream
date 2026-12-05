@@ -20,6 +20,9 @@ function normalizePopupTranslationLanguage(lang) {
 	if (lower === "ko" || lower.startsWith("ko-")) return "ko";
 	if (lower.startsWith("tr")) return "tr";
 	if (lower.startsWith("uk")) return "uk";
+	if (lower === "ru" || lower.startsWith("ru-")) return "ru";
+	const base = lower.split("-")[0];
+	if (["ja", "it", "pl", "id", "vi"].includes(base)) return base;
 	if (lower.startsWith("ar")) return "ar";
 	return "";
 }
@@ -68,9 +71,11 @@ function applyPopupTranslationLanguageImmediately(lang) {
 			if (latestExternalTranslationApply !== applyToken) return;
 			requestedImmediateTranslationLanguage = "";
 			if (!data) return;
-			translation = data;
+			const saved = lastResponse && lastResponse.settings;
+			translation = desktopPopupLanguage && saved?.translationlanguage?.optionsetting === normalized && saved.translation
+				? saved.translation : data;
 			appliedImmediateTranslationLanguage = normalized;
-			if (lastResponse && lastResponse.settings) {
+			if (!desktopPopupLanguage && saved) {
 				lastResponse.settings.translation = data;
 			}
 			applyPopupTextDirection(normalized);
@@ -116,6 +121,19 @@ function applyExternalTranslationLanguage(lang, options = {}) {
 	const normalized = normalizePopupTranslationLanguage(lang);
 	const languageSelect = document.querySelector('select[data-optionsetting="translationlanguage"]');
 	if (!languageSelect) return false;
+	if (desktopPopupLanguage) {
+		languageSelect.value = desktopPopupLanguage;
+		applyPopupTranslationLanguageImmediately(desktopPopupLanguage);
+		if (lastResponse?.settings && (!reportedDesktopPopupLanguage || options.checkSourceLanguage)) {
+			reportedDesktopPopupLanguage = true;
+			window.parent.postMessage({
+				type: "ssapp:popup-language-ready",
+				language: desktopPopupLanguage,
+				savedLanguage: lastResponse.settings.translationlanguage?.optionsetting || ""
+			}, "*");
+		}
+		return false;
+	}
 	const current = normalizePopupTranslationLanguage(languageSelect.value);
 	if (current === normalized) {
 		if (options.reload !== true) {
@@ -148,7 +166,10 @@ function applyExternalTranslationLanguage(lang, options = {}) {
 window.addEventListener('message', function(event) {
 	if (event.data && event.data.type === 'changeLanguage') {
 		console.log('Received language change message:', event.data.language);
-		applyExternalTranslationLanguage(event.data.language, { reload: false });
+		applyExternalTranslationLanguage(event.data.language, {
+			reload: false,
+			checkSourceLanguage: event.source === window.parent && event.data.checkSourceLanguage === true
+		});
 	}
 });
 
@@ -176,6 +197,9 @@ var ssapp = false;
 if (urlParams.has("ssapp")) {
 	ssapp = true;
 }
+
+const desktopPopupLanguage = ssapp && urlParams.has("desktopLanguage") && normalizePopupTranslationLanguage(urlParams.get("ln"));
+let reportedDesktopPopupLanguage = false;
 
 if (ssapp) {
 	document.documentElement.classList.remove("extension-popup-surface");
@@ -1220,6 +1244,7 @@ function applyImportedGeneratedLink(targetId, parsedUrl) {
 			saveImportedLinkControl(element, textType, setting, importedValue);
 		}
 		handleColorAndPalette(element);
+		if (setting === "sourceicons") element.dispatchEvent(new Event("sourceicons-loaded"));
 		if (commaTagInputs.indexOf(element.id) !== -1) {
 			refreshCommaTagInput(element.id);
 		} else if (userTypes.indexOf(element.id) !== -1) {
@@ -4505,6 +4530,16 @@ function syncChatOverlayTemplateConfig(templatePath) {
   const compactLight = document.getElementById("compact-light-option");
   const compactAvatar = document.getElementById("compact-avatar-option");
   const compactNoAvatar = document.getElementById("compact-noavatar-option");
+  const compactLimit = document.getElementById("popup-30-limit-compact");
+  const selectedLook = new URL(templatePath || DEFAULT_CHAT_OVERLAY_TEMPLATE, baseURL).searchParams.get("style") || "";
+  const hasArtwork = (normalizedPath === "themes/compact-glass.html" && selectedLook.startsWith("studio-")) ||
+    (normalizedPath === "themes/compact-clean.html" && selectedLook.startsWith("scene-"));
+  const artworkOption = document.getElementById("chat-artwork-option");
+  if (artworkOption) artworkOption.style.display = hasArtwork ? "" : "none";
+  if (compactLimit) {
+    const glassStyle = normalizedPath === "themes/compact-glass.html" ? selectedLook : "";
+    compactLimit.placeholder = hasArtwork ? "3" : glassStyle === "kinetic-timber" ? "24" : glassStyle.startsWith("kinetic-") ? "4" : glassStyle.startsWith("liquid-") ? "2" : "";
+  }
   if (compactLight) compactLight.style.display = normalizedPath === "themes/compact-classic.html" ? "none" : "";
   if (compactAvatar) compactAvatar.style.display = normalizedPath === "themes/compact-clean.html" ? "none" : "";
   if (compactNoAvatar) compactNoAvatar.style.display = normalizedPath === "themes/compact-clean.html" ? "" : "none";
@@ -4567,12 +4602,21 @@ function applyChatOverlayTemplatePreset(presetValue, options) {
     templateParams.set("spotlightspeech", "off");
   }
   // The selected collection owns its style; do not carry the previous preset forward.
-  if (["themes/compact-clean.html", "themes/vertical-chat.html", "stream-chat.html"].indexOf(templatePath.split("?")[0]) !== -1) {
+  if (["themes/compact-clean.html", "themes/compact-glass.html", "themes/vertical-chat.html", "stream-chat.html"].indexOf(templatePath.split("?")[0]) !== -1) {
     templateParams.delete("style");
     const selectedStyle = new URL(templatePath, baseURL).searchParams.get("style");
     if (selectedStyle) templateParams.set("style", selectedStyle);
-  } else if (["outline-chat", "broadcast-strip", "pixel-impact", "moon-dial", "soda-pop", "mecha-relay"].includes(templateParams.get("style"))) {
+  } else if (["outline-chat", "broadcast-strip", "pixel-impact", "moon-dial", "soda-pop", "mecha-relay", "liquid-smoke", "liquid-sea", "liquid-opal",
+    "kinetic-timber", "kinetic-phase", "kinetic-alloy", "kinetic-paste"].includes(templateParams.get("style")) ||
+    /^(studio|scene)-/.test(templateParams.get("style") || "") && selector &&
+    Array.from(selector.options).some(option => option.value.endsWith("?style=" + templateParams.get("style")))) {
     templateParams.delete("style");
+  }
+  const artPicker = document.getElementById("chat-artwork");
+  if (/^themes\/compact-(glass|clean)\.html\?style=(studio|scene)-/.test(templatePath) && artPicker && artPicker.value) {
+    templateParams.set("chatart", artPicker.value);
+  } else {
+    templateParams.delete("chatart");
   }
   const autoHide = document.getElementById("theme-auto-hide");
   const showtimeInput = document.getElementById("theme-showtime");
@@ -5086,6 +5130,7 @@ function processObjectSetting(key, settingObj, sync, paramNums, response) { // A
             if (ele) {
                 ele.value = settingObj[textParamKey];
                 updateSettings(ele, sync);
+                if (key === "sourceicons") ele.dispatchEvent(new Event("sourceicons-loaded"));
 
                 const paramEle = document.querySelector(`input[data-param${paramNum}='${key}']`);
                 if (paramEle && paramEle.checked) {
@@ -5569,7 +5614,7 @@ function update(response, sync = true) {
 
 				syncCreditsControlUi();
 
-                if ("translation" in response.settings) {
+                if ("translation" in response.settings && (!desktopPopupLanguage || response.settings.translationlanguage?.optionsetting === desktopPopupLanguage)) {
                     translation = response.settings["translation"];
                     applyPopupTextDirection(
                         response.settings.translationlanguage && response.settings.translationlanguage.optionsetting
@@ -6560,6 +6605,8 @@ var BEGINNER_ADVANCED_OPTION_SELECTORS = {
 		'[data-textsetting="streamerbotendpoint"]',
 		'[data-textsetting="streamerbotpassword"]',
 		'[data-textsetting="streamerbotactionid"]',
+		'[data-setting="tvoverlay"]',
+		'[data-textsetting="tvoverlayaddress"]',
 		'[data-setting="h2r"]',
 		'[data-textsetting="h2rserver"]',
 		'[data-setting="post"]',
@@ -6657,6 +6704,8 @@ var BEGINNER_ADVANCED_OPTION_SELECTORS = {
 		'[data-textsetting="streamerbotendpoint"]',
 		'[data-textsetting="streamerbotpassword"]',
 		'[data-textsetting="streamerbotactionid"]',
+		'[data-setting="tvoverlay"]',
+		'[data-textsetting="tvoverlayaddress"]',
 		'[data-setting="h2r"]',
 		'[data-textsetting="h2rserver"]',
 		'[data-setting="post"]',
@@ -7431,9 +7480,9 @@ function renderBeginnerWelcomeBanner(container) {
     container.classList.add('show', 'beginner-welcome');
     container.innerHTML = `
         <div class="beginner-welcome-card">
-            <strong>${getTranslation("welcome-to-social-stream-ninja", "Welcome to Social Stream Ninja")}</strong>
-            <small>${getTranslation("beginner-mode-description", "You are in beginner mode, so only the most common setup options are shown.")}${videoGuideText}</small>
-            <button type="button" id="beginnerWelcomeAdvanced">${getTranslation("switch-to-full-mode", "Switch to full mode")}</button>
+            <strong data-translate="welcome-to-social-stream-ninja">${getTranslation("welcome-to-social-stream-ninja", "Welcome to Social Stream Ninja")}</strong>
+            <small><span data-translate="beginner-mode-description">${getTranslation("beginner-mode-description", "You are in beginner mode, so only the most common setup options are shown.")}</span>${videoGuideText ? `<span data-translate="beginner-video-guide">${videoGuideText}</span>` : ""}</small>
+            <button type="button" id="beginnerWelcomeAdvanced" data-translate="switch-to-full-mode">${getTranslation("switch-to-full-mode", "Switch to full mode")}</button>
         </div>
     `;
 
@@ -10816,10 +10865,11 @@ async function openHostedMediaUploadForInput(inputElement, popupName = 'uploadMe
         return;
     }
 
-    window.open('https://fileuploads.socialstream.ninja/popup/upload', popupName, 'width=640,height=640');
+    const uploadWindow = window.open('https://fileuploads.socialstream.ninja/popup/upload', popupName, 'width=640,height=640');
 
     const handler = (event) => {
         if (event.origin !== 'https://fileuploads.socialstream.ninja') return;
+        if (uploadWindow && event.source !== uploadWindow) return;
         if (!event.data || event.data.type !== 'media-uploaded' || !event.data.url) return;
 
         applyHostedMediaUploadResult(inputElement, event.data, onUploaded);
@@ -11758,7 +11808,7 @@ const TTSManager = {  // this is for testing the audio I think; not for managing
                         }
                         return openaiModelSelect?.value || getOptionAny(['openaimodel', 'customttsmodel', 'localttsmodel'], 'tts-1');
                     }
-                    return 'tts-1';
+                    return '';
                 })(),
                 speed: getParam('openaispeed') ? getNumber('openaispeed', 1.0) : 1.0,
                 format: getParam('openaiformat') ? getOptionAny(['openaiformat', 'customttsformat', 'localttsformat'], 'mp3') : 'mp3'
@@ -12737,7 +12787,7 @@ const TTSManager = {  // this is for testing the audio I think; not for managing
         }, 'base64');
     },
     
-    openaiTTS(text, settings) {
+    async openaiTTS(text, settings) {
         this.premiumQueueActive = true;
         const url = settings.openai.endpoint || "https://api.openai.com/v1/audio/speech";
         const headers = {
@@ -12745,12 +12795,31 @@ const TTSManager = {  // this is for testing the audio I think; not for managing
         };
         
         const data = {
-            model: settings.openai.model,
+            model: settings.openai.model || "tts-1",
             input: text,
             voice: settings.openai.voice,
             response_format: settings.openai.format,
             speed: settings.openai.speed
         };
+
+        if (/^https:\/\/api\.openai\.com(?::443)?\/v1\/audio\/speech\/?$/i.test(url) &&
+                window.SSNOpenAIRealtime.useRealtime(settings.openai.model, data.voice)) {
+            const request = new AbortController();
+            this.audioFetchToken = request;
+            this.openAIRequest = request;
+            try {
+                const pcm = await window.SSNOpenAIRealtime.synthesize(settings.openai.key, data, request);
+                if (this.audioFetchToken !== request) return;
+                this.playAudio(URL.createObjectURL(this.pcm16ToWav(pcm)), Math.max(1, data.speed / 1.5));
+            } catch (error) {
+                if (this.audioFetchToken !== request) return;
+                this.showFeedback(error.message, 'error');
+                this.finishedAudio();
+            } finally {
+                if (this.openAIRequest === request) this.openAIRequest = null;
+            }
+            return;
+        }
 
         if (settings.openai.key) {
             headers.Authorization = `Bearer ${settings.openai.key}`;
@@ -12816,7 +12885,7 @@ const TTSManager = {  // this is for testing the audio I think; not for managing
 		}
 	},
     
-    playAudio(src) {
+    playAudio(src, playbackRate) {
         const token = this.audioFetchToken;
         if (!this.audio) {
             this.audio = document.createElement("audio");
@@ -12826,6 +12895,7 @@ const TTSManager = {  // this is for testing the audio I think; not for managing
         this.activeAudioElement = this.audio;
         this.activeAudioUrl = src.startsWith('blob:') ? src : null;
         this.audio.src = src;
+        if (playbackRate !== undefined) this.audio.playbackRate = playbackRate;
         this.audio.volume = this.getSettings(this.currentTtsSection || "").volume;
         
         try {
@@ -12868,6 +12938,10 @@ const TTSManager = {  // this is for testing the audio I think; not for managing
     },
 
     finishTtsTest(section = this.currentTtsSection || "", keepCancelFlag = false) {
+        if (this.openAIRequest) {
+            this.openAIRequest.abort();
+            this.openAIRequest = null;
+        }
         this.neuralTest = null;
         this.localPiperTest = null;
         this.audioFetchToken = null;
@@ -15956,6 +16030,7 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 			gamesOptionsWrapper.style.display = configSection ? '' : 'none';
 			battleOptionsWrapper.style.display = battleSelected ? 'block' : 'none';
 			document.getElementById('phraseguess-control-link').style.display = phraseGuessSelected ? '' : 'none';
+			document.getElementById('weather-press-host-link').style.display = this.value === 'games/backseatmanual.html' ? '' : 'none';
 			overlayDiv.style.display = phraseGuessSelected ? 'none' : '';
 			document.querySelector('.games_mode_title [data-copy]').style.display = phraseGuessSelected ? 'none' : '';
 			if (phraseGuessSelected) return;

@@ -54,6 +54,19 @@ body .popup-panel-hidden:not(.popup-enabled-filter-match) { display:none !import
 .popup-settings-panel button:disabled { opacity:.65; cursor:default; }
 .popup-icon-button { background:transparent; }
 .popup-settings-panel summary { cursor:pointer; padding:6px 0; }
+#dock-icon-picker { display:block; }
+#dock-icon-picker [hidden] { display:none !important; }
+#dock-icon-picker .dock-icon-form { display:grid; gap:8px; padding:4px 0; }
+#dock-icon-picker .dock-icon-form > label { display:grid; gap:3px; }
+#dock-icon-picker select { min-width:0; }
+#dock-icon-choices { display:grid; grid-template-columns:repeat(auto-fit,minmax(64px,1fr)); gap:4px; }
+#dock-icon-choices button { display:grid; justify-items:center; gap:4px; padding:5px 2px; font-size:.8em; }
+#dock-icon-choices img { width:28px; height:28px; object-fit:contain; }
+#dock-icon-choices button[aria-pressed="true"] { outline:2px solid var(--color-accent); outline-offset:-2px; }
+#dock-icon-picker .dock-icon-tools, #dock-icon-tags { display:flex; align-items:center; flex-wrap:wrap; gap:6px; }
+#dock-icon-size { width:64px; }
+#dock-icon-preview { object-fit:contain; }
+#dock-icon-status:empty { display:none; }
 .popup-settings-panel .popup-subsection, .popup-subsection { border-top:1px solid var(--collapsible-border-color); margin-top:12px; padding-top:8px; }
 #sticker-rewards-settings, #captureSiteReminder { padding:12px; margin:10px 0; border:1px solid var(--collapsible-border-color); border-radius:4px; background:var(--options-group-background-color); color:var(--default-text-color); }
 .popup-settings-panel .popup-toggle-row { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }

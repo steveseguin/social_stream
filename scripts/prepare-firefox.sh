@@ -49,9 +49,19 @@ rsync -a \
     --include='docs/images/guides/guide-standalone-source-modes.png' \
     --include='docs/images/kick-channel-points-event-flow/event-flow-media-action-values.png' \
     --exclude='docs/***' \
+    --exclude='/translations/site/' \
+    --exclude='/audio/packs/*/*.wav' \
     --exclude='lite/' \
     --exclude='/cloud/' \
     --exclude='/media/creator-pack/' \
+    --exclude='/media/luckyloottube.png' \
+    --exclude='/media/advanced-streaming.png' \
+    --exclude='/media/bot-commands.png' \
+    --exclude='/media/deep-customization.png' \
+    --exclude='/media/featured-chat-overlay.png' \
+    --exclude='/media/message-relay.png' \
+    --exclude='/media/multi.png' \
+    --exclude='/media/powerful-api.png' \
     --exclude='tests/' \
     --exclude='scripts/' \
     --exclude='node_modules/' \
@@ -100,6 +110,14 @@ rsync -a \
     --exclude='.prettierrc' \
     --exclude='.htmlhintrc' \
     ./ "$BUILD_DIR/"
+
+# Keep the local Studio background playable offline at 1080p60.
+video="$BUILD_DIR/overlays/videos/storm-field.webm"
+if [[ -f "$video" ]]; then
+    ffmpeg -nostdin -hide_banner -loglevel error -threads 2 -i "$video" -c:v libvpx-vp9 \
+        -threads 2 -row-mt 1 -cpu-used 4 -b:v 1100k -crf 46 -c:a copy "${video%.webm}.compact.webm"
+    mv "${video%.webm}.compact.webm" "$video"
+fi
 
 echo "Transforming manifest.json for Firefox compatibility..."
 

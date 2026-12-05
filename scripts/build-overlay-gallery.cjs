@@ -11,10 +11,13 @@ const cards=catalog.map(entry=>{
   const variants=entry.variants?`<label class="gallery-variant">Variant <select>${entry.variants.map(v=>`<option value="${escape(v.path)}" data-image="${escape(v.image)}">${escape(v.label)}</option>`).join('')}</select></label>`:'';
   const search=entry.name+' '+entry.description+' '+entry.tags+' '+categories[entry.category]+(community?' community':'')+(entry.variants?' '+entry.variants.map(v=>v.label).join(' '):'');
   const thumb=image.replace(/\.webp$/,'-thumb.webp');
+  const previewAction=entry.sampleChat
+    ? `<a href="../${escape(entry.path + (entry.path.includes('?') ? '&' : '?') + 'preview')}" target="_blank" rel="noopener">Preview with chat</a>`
+    : `<a href="${image}" data-screenshot data-title="${title}">View screenshot</a>`;
   return `<article class="gallery-card"${entry.collection && entry.category === 'featured' ? ` id="pack-${escape(entry.collection)}"` : ''} data-kind="${entry.category}"${entry.collection ? ` data-collection="${escape(entry.collection)}"` : ''} data-path="${escape(entry.path)}"${community ? ' data-tier="community"' : ''} data-search="${escape(search.toLowerCase())}">
   <a class="gallery-preview" href="${image}" data-screenshot data-title="${title}" aria-label="Enlarge ${title} screenshot"><img src="${thumb}" width="800" height="480" loading="lazy" decoding="async" alt="${title} overlay with sample messages"></a>
   <div class="gallery-card-content"><span class="gallery-category">${escape(categories[entry.category])}${community ? '<span class="gallery-tier"> &middot; Community</span>' : ''}</span><h2>${title}</h2><p class="gallery-description">${escape(entry.description)}</p>${variants}
-  <div class="gallery-card-actions"><a class="gallery-open" href="overlay-template-quick-start.html" target="_blank" rel="noopener">Open overlay</a><a href="${image}" data-screenshot data-title="${title}">View screenshot</a>${entry.collection ? '<button type="button" class="gallery-use-set" hidden>Use matching set</button>' : ''}</div></div>
+  <div class="gallery-card-actions"><a class="gallery-open" href="overlay-template-quick-start.html" target="_blank" rel="noopener">Open overlay</a>${previewAction}${entry.collection ? '<button type="button" class="gallery-use-set" hidden>Use matching set</button>' : ''}</div></div>
 </article>`;
 }).join('\n');
 const file=path.join(root,'docs/overlay-gallery.html');

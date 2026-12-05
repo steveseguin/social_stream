@@ -59,13 +59,22 @@ for entry in catalog:
         box = mask.getbbox()
         if box:
             image = image.crop(box)
-            # Frame recent complete rows. Keep single cards and full scenes intact.
-            rows = mask.crop(box).getprojection()[1]
-            ideal_height = image.width / 3
-            starts = [y for y in range(1, image.height) if rows[y] and not rows[y - 1]
-                      and image.height - y >= ideal_height * .75]
-            top = min([0] + starts, key=lambda y: abs(image.height - y - ideal_height))
-            image = image.crop((0, top, image.width, image.height))
+            # Some presets keep their distinctive artwork above the chat, or on a settled row.
+            crop_y = variant.get('pickerCropYPercent')
+            if crop_y is not None:
+                top, bottom = crop_y
+                if not 0 <= top < bottom <= 100:
+                    raise ValueError(f"Invalid pickerCropYPercent on {variant['path']}: {crop_y}")
+                image = image.crop((0, round(image.height * top / 100), image.width, round(image.height * bottom / 100)))
+            else:
+                # Frame recent complete rows. Keep single cards and full scenes intact.
+                rows = mask.crop(box).getprojection()[1]
+                ideal_height = image.width / 3
+                gap = variant.get('pickerRowGap', 1)
+                starts = [y for y in range(gap, image.height) if rows[y] and not any(rows[y-gap:y])
+                          and image.height - y >= ideal_height * .75]
+                top = min([0] + starts, key=lambda y: abs(image.height - y - ideal_height))
+                image = image.crop((0, top, image.width, image.height))
         scale = min(588 / image.width, 188 / image.height)
         image = image.resize((max(1, round(image.width * scale)), max(1, round(image.height * scale))), Image.Resampling.LANCZOS)
         canvas = Image.new('RGB', (600, 200), '#172131')

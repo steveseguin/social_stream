@@ -159,6 +159,7 @@ Multi-alert keys use `{n}` for the alert number. For example, `effect2media` set
 | `center` | Split mode (align overlay to center) | overlay / param2 / overlay |
 | `centerorigin` | Spawn reactions from the center | reactions / param27 / reactions |
 | `chartime=100` | Increase the minimum time messages auto-show for | dock / param1 / dock |
+| `chatart` | Artwork (Standard, Low graphics, Still artwork) | chatoverlaytemplate / optionparam30 / chatoverlaytemplate |
 | `chatbotHistoryTotal` | Number of past user messages to include: | ai / numbersetting |
 | `chatbotRespondToReflections` | Allow replies to host reflections | ai / setting |
 | `chatbotTimestamps` | Include detailed timestamps in the chat history | ai / setting |
@@ -236,6 +237,7 @@ Multi-alert keys use `{n}` for the alert number. For example, `effect2media` set
 | `customtiktokstate` | Tiktok channel name to allow | global / setting |
 | `customtriggers` | Accept custom score fields from Event Flow payloads | scoreboard / param21 / scoreboard |
 | `customtwitchaccount` | Twitch channel name to allow | global / textsetting |
+| `customTikTokFollowMessage` | TikTok follow message ({name}) | global / textsetting |
 | `customTwitchFollowMessage` | Twitch follow message ({name}) | global / textsetting |
 | `customTwitchResubscribedMessage` | Twitch resubscription message ({name}) | global / textsetting |
 | `customtwitchstate` | Twitch channel name to allow | global / setting |
@@ -923,6 +925,7 @@ Multi-alert keys use `{n}` for the alert number. For example, `effect2media` set
 | `sound` | Play sound on donation / Play a sound when there a name selected / Play a sound when the timer completes | timer / param26 / timer • tipjar / param12 / tipjar • waitlist / param5 / waitlist |
 | `soundvolume` | Sound volume 30% | waitlist / numbersetting5, param5 / waitlist |
 | `source` | Overlay input | spotify / optionparam22 / spotify |
+| `sourceicons` | Customize source icons | dock / textparam1 / dock |
 | `sourceids` | Only allow channel/source match(es) | multialerts / textparam25 / multialerts |
 | `sources` | Only allow platform(s) / youtube,twitch,tiktok,etc | eventsdashboard / textparam17 / eventsdashboard • multialerts / textparam25 / multialerts |
 | `speech` | Text-to-speech all incoming messages / Enable text-to-speech | dock / param1 / dock • overlay / param2 / overlay |
@@ -1044,6 +1047,8 @@ Multi-alert keys use `{n}` for the alert number. For example, `effect2media` set
 | `ttsprovider` | Provider | ai / optionparam10 / chatbot • chatoverlaytemplate / optionparam30 / chatoverlaytemplate • dock / optionparam1 / dock • flowactions / optionparam18 / flowactions • overlay / optionparam2 / overlay |
 | `ttsquick` | Read only the first 100-characters / Character limit | chatoverlaytemplate / textparam30 / chatoverlaytemplate • dock / param1 / dock |
 | `ttssources` | Source(s) to allow TTS | dock / textparam1 / dock |
+| `tvoverlay` | Send chat to TvOverlay | global / setting |
+| `tvoverlayaddress` | TvOverlay IP address and port | global / textsetting |
 | `twichadannounce` | Announce when an ad plays/stops in Twitch | global / setting |
 | `twichadmute` | Automatically mute Twitch video ads | global / setting |
 | `twitch_username` | Twitch | global / textsetting |
@@ -1128,7 +1133,12 @@ Find a button by its label, action key or menu section. An action performs an op
 | id | `extensionChangeLog` | Change log | Manual extension update notice |
 | id | `manageViewerTriggers` | Manage viewer triggers | flowactions |
 | id | `globalViewerTriggers` | Manage viewer triggers | global / Commands |
-| form | `whatnot-order-form` | Find orders by Whatnot show link or order number | monetization / Connected platforms / Whatnot seller orders |
+| link | `whatnot-report.html` | Open a local Whatnot CSV report | monetization / Connected platforms / Whatnot seller orders |
+| form | `whatnot-bin-start`, `whatnot-bin-manual` | Start a show's private buyer bins and find or assign a buyer's number | monetization / Connected platforms / Whatnot seller orders / Live buyer bins |
+| link | `whatnot-bin-tab` | Keep the bin list open in a Chrome tab | monetization / Connected platforms / Whatnot seller orders / Live buyer bins |
+| button | `whatnot-bin-pause`, `whatnot-bin-clear` | Pause or resume tracking, or clear a paused bin list | monetization / Connected platforms / Whatnot seller orders / Live buyer bins |
+| form | `whatnot-order-form` | Find orders by show link, Seller Hub order link or order number | monetization / Connected platforms / Whatnot seller orders |
+| link | `whatnot-open-order` | View the selected order in Seller Hub | monetization / Connected platforms / Whatnot seller orders |
 | action | `bigwipe` | Reset all settings | global |
 | action | `clearRag` | Clear all files | ai |
 | action | `cleardock` | Clear All | menu |
