@@ -626,6 +626,8 @@
     "stream-is-now-live": "Le flux est maintenant EN DIRECT",
     "stream-is-now-offline": "Le flux est maintenant HORS LIGNE",
     "rumble-sent-rant-message": "J'ai envoyé un coup de gueule",
+    "tiktok-started-following-message": "Suit désormais la chaîne !",
+    "tiktok-named-follow-message": "{name} suit désormais la chaîne !",
     "rumble-started-following-message": "J'ai commencé à suivre",
     "rumble-subscribed-message": "Abonné",
     "rumble-subscriber-label": "ABONNÉ",

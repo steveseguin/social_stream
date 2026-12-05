@@ -504,6 +504,9 @@
 		if (!shouldEmitMessage(data, meta, messageId)) {
 			return;
 		}
+		if (data.event === "followed") {
+			data.chatmessage = settings.translation?.innerHTML?.["tiktok-started-following-message"] || data.chatmessage;
+		}
 		pushMessage(data);
 	}
 

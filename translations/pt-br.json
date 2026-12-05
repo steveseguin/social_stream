@@ -624,6 +624,8 @@
     "stream-is-now-live": "A stream está AO VIVO",
     "stream-is-now-offline": "A stream está OFFLINE",
     "rumble-sent-rant-message": "Enviou um rant",
+    "tiktok-started-following-message": "Começou a seguir o canal!",
+    "tiktok-named-follow-message": "{name} começou a seguir o canal!",
     "rumble-started-following-message": "Começou a seguir",
     "rumble-subscribed-message": "Inscreveu-se",
     "rumble-subscriber-label": "ASSINANTE",

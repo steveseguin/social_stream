@@ -628,6 +628,8 @@
     "stream-is-now-live": "直播现已开始",
     "stream-is-now-offline": "直播现已离线",
     "rumble-sent-rant-message": "发送了一条 rant",
+    "tiktok-started-following-message": "关注了主播！",
+    "tiktok-named-follow-message": "{name} 关注了主播！",
     "rumble-started-following-message": "开始关注",
     "rumble-subscribed-message": "已订阅",
     "rumble-subscriber-label": "订阅者",

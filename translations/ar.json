@@ -604,6 +604,8 @@
     "stream-is-now-live": "البث مباشر الآن",
     "stream-is-now-offline": "انتهى البث",
     "rumble-sent-rant-message": "أرسل رسالة Rant",
+    "tiktok-started-following-message": "بدأ بمتابعة القناة!",
+    "tiktok-named-follow-message": "بدأ {name} بمتابعة القناة!",
     "rumble-started-following-message": "بدأ المتابعة",
     "rumble-subscribed-message": "اشترك",
     "rumble-subscriber-label": "مشترك",

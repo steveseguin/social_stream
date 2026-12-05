@@ -628,6 +628,8 @@
     "stream-is-now-live": "สตรีมกำลังถ่ายทอดสด",
     "stream-is-now-offline": "สตรีมออฟไลน์แล้ว",
     "rumble-sent-rant-message": "ส่ง rant แล้ว",
+    "tiktok-started-following-message": "เริ่มติดตามช่องแล้ว!",
+    "tiktok-named-follow-message": "{name} เริ่มติดตามช่องแล้ว!",
     "rumble-started-following-message": "เริ่มติดตาม",
     "rumble-subscribed-message": "สมัครสมาชิกแล้ว",
     "rumble-subscriber-label": "ผู้สมัครสมาชิก",

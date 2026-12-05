@@ -795,6 +795,8 @@
     "stream-is-now-live": "Voog on nüüd OTSE",
     "stream-is-now-offline": "Voog on nüüd OFFLINE",
     "rumble-sent-rant-message": "Saatis jonni",
+    "tiktok-started-following-message": "Hakkas kanalit jälgima!",
+    "tiktok-named-follow-message": "{name} hakkas kanalit jälgima!",
     "rumble-started-following-message": "Alustas jälgimist",
     "rumble-subscribed-message": "Tellitud",
     "rumble-subscriber-label": "TELLIJA",

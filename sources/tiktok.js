@@ -188,6 +188,9 @@
 				}
 				data.chatmessage = message.textContent || "";
 			}
+			if (data.event === "followed" && settings.translationlanguage?.optionsetting) {
+				data.chatmessage = getTranslation("tiktok-started-following-message", data.chatmessage) || data.chatmessage;
+			}
 			var payload = {
 				"message": data
 			};

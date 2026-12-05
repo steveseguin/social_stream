@@ -628,6 +628,8 @@
     "stream-is-now-live": "Yayın şu anda CANLI",
     "stream-is-now-offline": "Yayın şu anda ÇEVRİMDIŞI",
     "rumble-sent-rant-message": "Bir rant gönderdi",
+    "tiktok-started-following-message": "Kanalı takip etmeye başladı!",
+    "tiktok-named-follow-message": "{name} kanalı takip etmeye başladı!",
     "rumble-started-following-message": "Takip etmeye başladı",
     "rumble-subscribed-message": "Abone oldu",
     "rumble-subscriber-label": "ABONE",

@@ -796,6 +796,8 @@
     "stream-is-now-live": "Stream is now LIVE",
     "stream-is-now-offline": "Stream is now OFFLINE",
     "rumble-sent-rant-message": "Sent a rant",
+    "tiktok-started-following-message": "Started following!",
+    "tiktok-named-follow-message": "{name} followed!",
     "rumble-started-following-message": "Started following",
     "rumble-subscribed-message": "Subscribed",
     "rumble-subscriber-label": "SUBSCRIBER",

@@ -628,6 +628,8 @@
     "stream-is-now-live": "Стрім зараз У ПРЯМОМУ ЕФІРІ",
     "stream-is-now-offline": "Стрім зараз ОФЛАЙН",
     "rumble-sent-rant-message": "Надіслав rant",
+    "tiktok-started-following-message": "Тепер стежить за каналом!",
+    "tiktok-named-follow-message": "{name} тепер стежить за каналом!",
     "rumble-started-following-message": "Почав стежити",
     "rumble-subscribed-message": "Підписався",
     "rumble-subscriber-label": "ПІДПИСНИК",

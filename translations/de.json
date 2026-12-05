@@ -623,6 +623,8 @@
     "stream-is-now-live": "Der Stream ist jetzt LIVE",
     "stream-is-now-offline": "Der Stream ist jetzt OFFLINE",
     "rumble-sent-rant-message": "Hat einen Rant gesendet",
+    "tiktok-started-following-message": "Folgt jetzt dem Kanal!",
+    "tiktok-named-follow-message": "{name} folgt jetzt dem Kanal!",
     "rumble-started-following-message": "Folgt jetzt",
     "rumble-subscribed-message": "Abonniert",
     "rumble-subscriber-label": "ABONNENT",
