@@ -20,6 +20,11 @@ const localeNames = [
 	"tr",
 	"uk",
 	"ru",
+	"ja",
+	"it",
+	"pl",
+	"id",
+	"vi",
 	"test",
 ];
 const translationSections = ["innerHTML", "titles", "placeholders", "miscellaneous"];
