@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="robots" content="noindex">
+
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>Static Overlay - Social Stream Ninja</title>
+	<meta name="description" content="A static stream overlay from the Social Stream Ninja overlay studio. All settings are in the URL.">
+	<link rel="icon" href="../favicon.ico">
+	<style>
+		html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: transparent; }
+		body { -webkit-font-smoothing: antialiased; }
+		#sso-root { position: relative; width: 100%; height: 100%; }
+		.sso-icon { display: inline-block; width: 1em; height: 1em; vertical-align: -0.14em; flex-shrink: 0; }
+		img.sso-icon { object-fit: contain; }
+		.sso-missing { font: 16px/1.5 system-ui, sans-serif; color: #fff; background: rgba(0,0,0,.75); padding: 16px 20px; margin: 20px; border-radius: 8px; display: inline-block; }
+		.sso-missing a { color: #8ab4f8; }
+		body.sso-preview-checker { background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20'%3E%3Crect width='10' height='10' fill='%23e5e5e5'/%3E%3Crect x='10' y='10' width='10' height='10' fill='%23e5e5e5'/%3E%3C/svg%3E"); }
+	</style>
+</head>
+<body>
+	<div id="sso-root"></div>
+	<script src="frame-governor.js"></script>
+	<script src="core.js?v=26"></script>
+	<template id="overlay-packs">
+	<script src="templates/countries.js?v=15"></script>
+	<script data-types="*" src="templates/engines.js?v=20"></script>
+	<script src="templates/socials.js?v=19"></script>
+	<script data-types="clock worldclocks countdown stopwatch" src="templates/time.js?v=18"></script>
+	<script src="templates/scenes.js?v=21"></script>
+	<script data-types="photo photoframe" src="templates/photo-room-motion.js?v=2"></script>
+	<script data-types="photo photoframe" src="templates/photos.js?v=3"></script>
+	<script src="templates/maps.js?v=18"></script>
+	<script src="templates/fun.js?v=15"></script>
+	<script src="templates/text.js?v=15"></script>
+	<script src="templates/gaming.js?v=17"></script>
+	<script data-types="livetimer status scenename growth ambient scenetimer rundown recap" src="templates/obs.js?v=18"></script>
+	<script src="templates/petrig.js?v=1"></script>
+	<script src="templates/pets.js?v=16"></script>
+	<script src="templates/extra.js?v=24"></script>
+	<script src="templates/themes.js?v=19"></script>
+	<script src="templates/music.js?v=16"></script>
+	<script src="templates/promo.js?v=15"></script>
+	<script src="templates/live.js?v=16"></script>
+	<script src="templates/games.js?v=16"></script>
+	<script src="templates/reef.js?v=16"></script>
+	<script src="templates/kaiju.js?v=17"></script>
+	<script src="templates/party.js?v=17"></script>
+	<script src="templates/cozy.js?v=17"></script>
+	<script src="templates/themebar.js?v=17"></script>
+	<script src="templates/winter.js?v=3"></script>
+	<script src="templates/winterstrip.js?v=2"></script>
+	<script src="templates/winterscenes.js?v=3"></script>
+	<script src="templates/winterfx.js?v=2"></script>
+	<script src="templates/frames2.js?v=2"></script>
+	<script src="templates/lowerfx.js?v=1"></script>
+	<script src="templates/seasons.js?v=1"></script>
+	<script src="templates/seasondecor.js?v=1"></script>
+	<script src="templates/splat.js?v=3"></script>
+	<script src="templates/three3d.js?v=3"></script>
+	<script src="templates/portrait.js?v=3"></script>
+	<script src="templates/celebrate.js?v=4"></script>
+	<script src="templates/moments.js?v=5"></script>
+	<script src="templates/random.js?v=4"></script>
+	<script src="templates/countscreen.js?v=4"></script>
+	<script src="templates/channelart.js?v=2"></script>
+	<script data-types="*" src="templates/fxkit.js?v=2"></script>
+	<script data-types="followburst subforge giftdrop tipchest cheergems" src="templates/rewards.js?v=1"></script>
+	<script data-types="stickerpop neonthanks raidfleet levelup clink" src="templates/thanks.js?v=1"></script>
+	<script data-types="meteor dragon vault launch storm supernova" src="templates/megafx.js?v=1"></script>
+	<script data-types="city" src="templates/cityscapes.js?v=2"></script>
+	<script data-types="wilds" src="templates/wilds.js?v=1"></script>
+	<script data-types="habitats" src="templates/habitats.js?v=1"></script>
+	<script data-types="diorama" src="templates/stackworld.js?v=1"></script>
+	<script data-types="tinyworld" src="templates/tinyworlds.js?v=1"></script>
+	<script data-types="retro8" src="templates/retro8.js?v=1"></script>
+	<script data-types="retro3d" src="templates/retro3d.js?v=1"></script>
+	<script data-types="corners" src="templates/cornerkit.js?v=1"></script>
+	<script data-types="corners" src="templates/corners-harvest.js?v=1"></script>
+	<script data-types="corners" src="templates/corners-xmas.js?v=1"></script>
+	<script data-types="corners" src="templates/corners-winter.js?v=1"></script>
+	<script data-types="corners" src="templates/corners-party.js?v=1"></script>
+	<script data-types="corners" src="templates/corners-cozy.js?v=2"></script>
+	<script data-types="corners" src="templates/corners-love.js?v=1"></script>
+	<script data-types="corners" src="templates/corners-spring.js?v=1"></script>
+	<script data-types="corners" src="templates/corners-tropic.js?v=1"></script>
+	<script data-types="corners" src="templates/corners-crystal.js?v=1"></script>
+	<script data-types="corners" src="templates/corners-haunt.js?v=1"></script>
+	<script data-types="corners" src="templates/corners.js?v=1"></script>
+	<script data-types="seasonalvisitor" src="templates/seasonal-visitors.js?v=3"></script>
+	<script src="templates/seasontags.js?v=1"></script>
+	</template>
+	<script src="view.js"></script>
+</body>
+</html>

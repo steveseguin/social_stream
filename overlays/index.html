@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="robots" content="noindex">
+<script src="../shared/utils/documentation.js"></script>
+
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>Overlay Studio - Social Stream Ninja</title>
+	<meta name="description" content="Free stream overlays for OBS: banners, socials, timers, animated backgrounds, pixel dioramas, celebrations for follows, subs and tips, pets that react to scene changes and more. Customize, copy the link, paste into OBS.">
+
+	<meta property="og:title" content="Overlay Studio - Social Stream Ninja">
+	<meta property="og:description" content="Free stream overlays you can customize and drop into OBS as a browser source.">
+	<link rel="icon" href="../favicon.ico">
+	<link rel="stylesheet" href="../docs/css/site-shell.css">
+	<script src="../docs/js/site-shell.js"></script>
+	<link rel="stylesheet" href="studio.css?v=19">
+</head>
+<body class="site-header-offset studio-index">
+	<a class="studio-skip" href="#gallery">Skip to overlays</a>
+	<header class="site-header"><div class="site-bar"><a class="site-brand" href="../index.html"><img src="../icons/logo.svg" width="32" height="32" alt=""><span>Social Stream Ninja</span></a><nav class="site-nav" id="ssn-site-nav" aria-label="Main navigation"><a href="../index.html">Home</a><a href="../docs/features.html">Features</a><a href="../docs/inspiration.html" class="site-priority-inspiration">Inspiration</a><a href="../docs/download.html">Download</a><a href="../docs/guides.html">Guides</a><a href="../docs/commands.html">Commands &amp; API</a><a href="../docs/supported-sites.html">Supported Sites</a><a href="../docs/overlay-gallery.html" class="site-priority-gallery">Overlay Gallery</a><a href="../docs/services.html" class="site-priority-hire">Hire</a><a href="../docs/support.html">Support</a></nav><div class="site-actions"><button class="site-theme" type="button" aria-label="Switch theme"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18Z" fill="currentColor" stroke="none"/></svg></button><button class="site-menu" type="button" aria-label="Open navigation menu" aria-expanded="false" aria-controls="ssn-site-nav"><span aria-hidden="true">&#9776;</span></button></div></div></header>
+
+	<main id="gallery" tabindex="-1">
+	<section class="hero">
+		<p class="eyebrow">NO SESSION NEEDED</p>
+		<h1>Overlay Studio</h1>
+		<p>Choose a banner, timer, animated background, celebration, pet or gaming overlay. Customize it and paste the link into an OBS <b>Browser Source</b>. Styles marked <span class="obs-chip">OBS</span> react to scene changes and going live.</p>
+		<div class="studio-links"><a href="#cat=worlds">Animated backgrounds</a><a href="#cat=photos">Photo backgrounds &amp; frames</a><a href="#cat=rewards">Follow, sub &amp; tip celebrations</a><a href="#cat=channelart">Channel panels &amp; offline screens</a><a href="../docs/overlay-gallery.html">Chat overlays &amp; alerts</a><a href="../docs/obs-quick-start.html">OBS setup guide</a></div>
+	</section>
+
+	<div class="filters">
+		<div class="chips" id="cats" role="group" aria-label="Category"></div>
+		<details class="vibe-filters" id="styleFilters" open>
+			<summary id="styleSummary">Style filters</summary>
+			<div class="chips vibes" id="vibes" role="group" aria-label="Vibe"></div>
+		</details>
+		<div class="toolbar">
+			<input class="search" id="search" type="search" placeholder="Search overlays…" aria-label="Search overlays">
+			<label class="tool">Type
+				<select id="type"><option value="">All types</option></select>
+			</label>
+			<label class="tool">Sort
+				<select id="sort">
+					<option value="mix">Featured mix</option>
+					<option value="cat">Grouped by type</option>
+					<option value="name">A–Z</option>
+					<option value="shuffle">Surprise me</option>
+				</select>
+			</label>
+			<label class="tool">Preview on
+				<select id="bgpick">
+					<option value="game">Game</option>
+					<option value="dark">Dark</option>
+					<option value="light">Light</option>
+					<option value="checker">Checkerboard</option>
+				</select>
+			</label>
+			<div class="seg" role="group" aria-label="Columns">
+				<button type="button" data-cols="2" title="2 per row (large previews)">2</button>
+				<button type="button" data-cols="3" title="3 per row">3</button>
+				<button type="button" data-cols="4" title="4 per row">4</button>
+			</div>
+			<span class="count" id="count" role="status" aria-live="polite"></span>
+		</div>
+	</div>
+	<nav class="pager" id="pagerTop" aria-label="Pages"></nav>
+	<div class="grid" id="grid"></div>
+	<nav class="pager" id="pagerBottom" aria-label="Pages"></nav>
+
+	<h2 class="section-title">Live overlays that react to chat</h2>
+	<div class="live-list">
+		<a href="../docs/tip-jar-goal-meter.html"><b>Follower, sub & tip goals</b><span>Goal bars that fill from real events. Use <code>&amp;followergoal</code> for a follower goal.</span></a>
+		<a href="../docs/ticker-customization-guide.html"><b>Ticker you control live</b><span>Change the scrolling text from the SSN dashboard while streaming.</span></a>
+		<a href="../docs/poll-customization-guide.html"><b>Chat polls</b><span>Viewers vote from YouTube, Twitch and more at once.</span></a>
+		<a href="../docs/overlay-gallery.html"><b>Chat overlays & alerts</b><span>The full SSN overlay gallery.</span></a>
+	</div>
+
+	</main>
+	<script src="core.js?v=26"></script>
+	<script src="templates/countries.js?v=15"></script>
+	<script src="templates/engines.js?v=20"></script>
+	<script src="templates/socials.js?v=19"></script>
+	<script src="templates/text.js?v=15"></script>
+	<script src="templates/gaming.js?v=17"></script>
+	<script src="templates/time.js?v=18"></script>
+	<script src="templates/scenes.js?v=21"></script>
+	<script src="templates/photo-room-motion.js?v=2"></script>
+	<script src="templates/photos.js?v=3"></script>
+	<script src="templates/maps.js?v=18"></script>
+	<script src="templates/fun.js?v=15"></script>
+	<script src="templates/obs.js?v=18"></script>
+	<script src="templates/petrig.js?v=1"></script>
+	<script src="templates/pets.js?v=16"></script>
+	<script src="templates/extra.js?v=24"></script>
+	<script src="templates/themes.js?v=19"></script>
+	<script src="templates/music.js?v=16"></script>
+	<script src="templates/promo.js?v=15"></script>
+	<script src="templates/live.js?v=16"></script>
+	<script src="templates/games.js?v=16"></script>
+	<script src="templates/reef.js?v=16"></script>
+	<script src="templates/kaiju.js?v=17"></script>
+	<script src="templates/party.js?v=17"></script>
+	<script src="templates/cozy.js?v=17"></script>
+	<script src="templates/themebar.js?v=17"></script>
+	<script src="templates/winter.js?v=3"></script>
+	<script src="templates/winterstrip.js?v=2"></script>
+	<script src="templates/winterscenes.js?v=3"></script>
+	<script src="templates/winterfx.js?v=2"></script>
+	<script src="templates/frames2.js?v=2"></script>
+	<script src="templates/lowerfx.js?v=1"></script>
+	<script src="templates/seasons.js?v=1"></script>
+	<script src="templates/seasondecor.js?v=1"></script>
+	<script src="templates/splat.js?v=3"></script>
+	<script src="templates/three3d.js?v=3"></script>
+	<script src="templates/portrait.js?v=3"></script>
+	<script src="templates/celebrate.js?v=4"></script>
+	<script src="templates/moments.js?v=5"></script>
+	<script src="templates/random.js?v=4"></script>
+	<script src="templates/countscreen.js?v=4"></script>
+	<script src="templates/channelart.js?v=2"></script>
+	<script src="templates/fxkit.js?v=2"></script>
+	<script src="templates/rewards.js?v=1"></script>
+	<script src="templates/thanks.js?v=1"></script>
+	<script src="templates/megafx.js?v=1"></script>
+	<script src="templates/cityscapes.js?v=2"></script>
+	<script src="templates/wilds.js?v=1"></script>
+	<script src="templates/habitats.js?v=1"></script>
+	<script src="templates/stackworld.js?v=1"></script>
+	<script src="templates/tinyworlds.js?v=1"></script>
+	<script src="templates/retro8.js?v=1"></script>
+	<script src="templates/retro3d.js?v=1"></script>
+	<script src="templates/cornerkit.js?v=1"></script>
+	<script src="templates/corners-harvest.js?v=1"></script>
+	<script src="templates/corners-xmas.js?v=1"></script>
+	<script src="templates/corners-winter.js?v=1"></script>
+	<script src="templates/corners-party.js?v=1"></script>
+	<script src="templates/corners-cozy.js?v=2"></script>
+	<script src="templates/corners-love.js?v=1"></script>
+	<script src="templates/corners-spring.js?v=1"></script>
+	<script src="templates/corners-tropic.js?v=1"></script>
+	<script src="templates/corners-crystal.js?v=1"></script>
+	<script src="templates/corners-haunt.js?v=1"></script>
+	<script src="templates/corners.js?v=1"></script>
+	<script src="templates/seasonal-visitors.js?v=3"></script>
+	<script src="templates/seasontags.js?v=1"></script>
+	<script src="gallery.js"></script>
+</body>
+</html>

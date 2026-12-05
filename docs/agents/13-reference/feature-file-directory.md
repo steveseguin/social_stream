@@ -1,0 +1,173 @@
+# Feature and file directory
+
+Use [llms.txt](../../../llms.txt) for a short answer and this directory to find a specific page, guide, setting or desktop component. The feature groups below cover the root HTML and JavaScript files and top-level HTML docs in the shared repository. The collection table points to the actual files for individual sources, templates, games and controls. A file can be a setup page, output, example or diagnostic. Check its connection mode and release channel before recommending it.
+
+## Sources, settings and nested collections
+
+Search the [platform catalog](source-catalog.md) by site name or capture file, the [visual catalog](visual-catalog.md) by design, preset, game or theme, and the [popup control catalog](popup-control-catalog.md) by option, button label or setting key.
+
+| Looking for | Where to look |
+| --- | --- |
+| Browser capture, exact URL or a site's filename | [Supported sites](../../supported-sites.html) uses `docs/js/sites.js` for recognizable names and setup instructions. In `manifest.json`, read the matching `content_scripts` row including its scripts, frames and execution world. The [source implementation map](../08-platform-sources/public-site-implementation-map.md) helps when the platform name and filename differ. |
+| WebSocket/API capture, manual capture or a helper script | Inspect `sources/websocket/` for connection pages, JavaScript and auth helpers. Also check `sources/static/`, `sources/inject/`, `sources/helpers/` and `providers/`. `sources/graveyard/` contains archived code. The platform options offered in SSApp also depend on its source setup and OS-specific files in `settings/`. |
+| Setup from a browser or phone | Lite's entry and guide are in `lite/`. Its implementations are in `lite/plugins/`. Desktop headless hosting has its own [guide](../../headless-server-guide.html). The [SSN Cloud project](https://github.com/steveseguin/ssn-cloud) owns its capture service and portal. |
+| Exact menu label, keyword, setting, URL parameter or default | Search `popup.html` for the visible label and its `data-*` attribute. `popup.js` handles the control and generates links. `docs/js/settings.js` builds the settings reference from the popup and `shared/config/`. The setting attribute and the target URL matter when the same key appears on several controls. Validate page-specific options in the receiving HTML or JS. `settings/options.html` edits the extension session ID and password. `settings/index.html` inspects browser user-agent client hints. |
+| Overlay Studio templates, themes or games | `overlays/index.html`, `overlays/editor.html` and `overlays/view.html` are the gallery, editor and display. Template IDs are registered from `overlays/templates/` with `overlays/core.js`. Browse `themes/` recursively for individual chat, featured and event skins. `docs/data/overlay-gallery.json` gives gallery names and display paths. For individual games and game templates use `games/` and the [games gallery](../../games-gallery.html). |
+| Event Flow editor, action, condition, state or user memory | `actions/index.html`, `actions/EventFlowEditor.js` and `actions/EventFlowSystem.js` define the editor and runtime. The root `actions.html` displays media. [Editor](../../../actions/event-flow-guide.html), [OBS](../../../actions/obs-control-guide.html), [state nodes](../../../actions/state-nodes-guide.html), [user memory](../../../actions/user-memory-guide.html). |
+| Named integrations and optional features | NinjaChatter audience-room pairing and Cheer live in `shared/audience-room/` with a [setup guide](../../ninjachatter-audience.md). [Viewer Triggers](../../chat-commands.md) uses `shared/commands/`. [Role filters](../../role-based-controls.md) cover bots, links and display rules. [Kick rewards](../../kick-channel-points-event-flow.md) can drive Event Flow. The [Stream Deck controls guide](../../../streamdeck/guide.html) accompanies the [plugin repository](https://github.com/steveseguin/ssn-streamdeck). |
+| Global controls without their own page | In `popup.html`, the `global` section contains event translations, history and storage, capture, message processing, connections, points, commands, message visibility and styling, roles, quick-open chats, profiles, import/export and sessions. Search the visible label there, then follow the setting key into `popup.js`, `background.js` or the destination. |
+| Custom rules or a new integration | For a custom Dock or Featured page, start with `custom_sample.js`. For a source adapter, start with the [source development guide](../12-development/adding-a-source.md). For session commands and message listeners use `api.md`, `sampleapi.html` and the [command index](action-command-index.md). |
+| An integration setting stored inside another feature | Look in the owning module under `shared/`, including `ai/`, `aiEventOverlay/`, `aiPrompt/`, `alerts/`, `captions/`, `giveaway/`, `integrations/`, `monetization/`, `stickers/` and `tts/`. For example Patreon membership alerts are in [creator store setup](../../creator-store-setup.html#patreon) and Shopify has a [separate guide](../../shopify-setup.html). |
+| Language strings, translated pages, tests or sample fixtures | Language tooling starts at `translations/index.html`, with site translations under `translations/site/`. Product regression fixtures live in `tests/` and `scripts/`. For cross-repo terminology, see the [glossary](glossary.md). |
+
+## Feature pages and guides
+
+Page and script filenames in this section are relative to the `social_stream` root. Popup section keys are searchable values of `data-panel-section` in `popup.html`.
+
+### Install, choose a source, get help
+
+Use the platform picker for the capture method, then check the event guide for what that method can deliver. Desktop startup, updates and backups have separate guides.
+
+- **Pages** `index.html`, `landing.html`, `beta.html`, `404.html`, `privacy.html`, `TOS.html`.
+- **Guides** [Getting started](../../getting-started.html), [Features](../../features.html), [Platform setup picker](../../platform-setup-picker.html), [Source types](../../source-types-guide.html), [Supported sites](../../supported-sites.html), [Download](../../download.html), [Standalone app](../../ssapp.html), [Standalone app modes](../../standalone-app-modes.html), [Desktop app won't open](../../desktop-app-wont-open.html), [Windows administrator mode](../../windows-administrator-mode.html), [Updates and backups](../../safe-updates-backups.html), [Export settings for support](../../export-settings-for-support.html), [Guide directory](../../guides.html), [Documentation search](../../index.html), [Support knowledge base](../../knowledge-base.html), [Support](../../support.html), [Hire a freelancer](../../services.html), [Inspiration](../../inspiration.html).
+
+### Connect accounts, receive events and send replies
+
+A source may read chat while lacking the account permissions to reply, moderate or report subscriber events. SharePlay's callback returns sign-in to the connector. The manifest loads the adapters under `sources/` for Teams and Vercel. Root files with the same names are separate copies.
+
+- **Pages** `shareplay-callback.html`.
+- **Root scripts** `teams.js`, `vercel.js`.
+- **Guides** [YouTube setup](../../youtube-setup-guide.html), [YouTube API project](../../youtube-project-setup.html), [Twitch EventSub](../../twitch-eventsub-setup.html), [Twitch bot accounts](../../twitch-bot-account-chatbot.html), [Kick sign-in](../../kick-setup-authentication.html), [TikTok quick start](../../tiktok-quick-start.html), [TikTok](../../tiktok-guide.html), [TikTok app modes](../../tiktok-app-modes-guide.html), [TikTok signing](../../tiktok-signing.html), [TikFinity setup](../../tikfinity-setup.html), [StreamElements chat](../../streamelements-chat-guide.html), [Events by platform and capture mode](../../events-alerts-compatibility.html), [Event reference](../../event-reference.html).
+
+### Dock, spotlight, chat roles and moderation
+
+Use the Dock to operate chat and Featured for a chosen message. Spotlight Chat, the chat input bar and Septapus CSS chat each have their own renderer.
+
+- **Pages** `dock.html`, `featured.html`, `stream-chat.html`, `input.html`, `septapus.html`.
+- **Root scripts** `dock-chat-groups.js`, `dock-questions.js`.
+- **Guides** [Using the Dock](../../dock-live-guide.html), [Chat customization](../../chat-customization-guide.html), [Featured customization](../../featured-customization-guide.html), [Channel names in chat](../../channel-names-guide.html), [Name colors](../../name-colors.html), [First-time chatters](../../first-time-chatters.html), [Moderation and filtering](../../moderation-filtering-guide.html), [Chat relay](../../chat-relay-guide.html), [Transparent desktop Dock](../../transparent-dock-non-obs.html), [On-screen chat](../../on-screen-chat-overlay.html).
+- **Popup section keys** `dock`, `overlay`.
+
+### Settings, sessions, history and recovery
+
+The popup builds session links. Use the history browser to find or export messages, replay to play them back, and Recover to recover settings from a saved link.
+
+- **Pages** `popup.html`, `background.html`, `chathistory.html`, `message-ai-export.html`, `replaymessages.html`, `recover.html`, `urleditor.html`.
+- **Root scripts** `background.js`, `dashboard.js`, `loader.js`, `service_worker.js`, `popup.js`, `db.js`, `chathistory.js`, `message-ai-export.js`, `recover.js`, `replaymessages.js`.
+- **Guides** [Settings](../../settings.html), [Sessions passwords relay modes](../../sessions-passwords-relay-modes.html), [Chat history](../../chat-history-guide.html).
+- **Popup section keys** `global`.
+
+### Design, combine, import or generate overlays
+
+Combine layers existing browser sources. The widget importer handles compatible StreamElements/Streamlabs chat skins. The AI builder creates overlays that the AI overlay player displays. The chat-overlay shortcut opens that player.
+
+- **Pages** `combine.html`, `fonts.html`, `streamelements-importer.html`, `aiprompt.html`, `aioverlay.html`, `chat-overlay.html`, `baretempate.html`, `sampleoverlay.html`, `samplefeatured.html`.
+- **Root scripts** `combine.js`, `streamelements-importer.js`, `custom_sample.js`.
+- **Guides** [Overlay template quick start](../../overlay-template-quick-start.html), [Overlay gallery](../../overlay-gallery.html), [Overlay customization](../../overlay-customization-guide.html), [Templates](../../templates.html), [Custom fonts](../../custom-fonts.html), [Multiple overlays](../../multiple-overlays-guide.html), [External overlay sources](../../external-overlay-sources.html), [Animated stream backgrounds](../../animated-stream-backgrounds.html), [AI Overlay Builder](../../ai-overlay-builder-guide.html).
+- **Popup section keys** `chatoverlaytemplate`.
+
+### OBS, camera and stream video
+
+The remote camera link generator and Auto Mixer address camera/video layouts. The OBS control dock drives broadcast controls. The WebSocket tester checks an OBS connection.
+
+- **Pages** `vdo.html`, `automix.html`, `obs-control-dock.html`, `obs-websocket-test.html`.
+- **Guides** [OBS quick start](../../obs-quick-start.html), [OBS Studio](../../obs-studio-guide.html), [OBS troubleshooting](../../obs-troubleshooting.html), [OBS Control Dock](../../obs-control-dock-guide.html), [VDO.Ninja native app](../../vdo-native-social-stream-guide.html), [Incoming bitrate and video stats](../../video-stats-bitrate.html), [Meld Studio](../../meld-guide.html).
+
+### Events, effects, stickers, credits and tickers
+
+Events is an activity feed. Multi-alerts presents alert pop-ups. Minecraft is an alert style. Use the appropriate effects page for GIFs, confetti, reactions, emotes or stickers.
+
+- **Pages** `events.html`, `multi-alerts.html`, `minecraft.html`, `gif.html`, `confetti.html`, `reactions.html`, `emotes.html`, `content.html`, `sampleemote.html`, `stickers.html`, `credits.html`, `ticker.html`.
+- **Root scripts** `multi-alerts.js`.
+- **Guides** [Event overlays](../../event-overlays.html), [Alert effects](../../alert-effects.html), [Alerts customization](../../alerts-customization-guide.html), [Effects customization](../../effects-customization-guide.html), [Sticker gallery](../../sticker-gallery.html), [Stream celebrations](../../stream-celebrations.html), [Credits roll](../../credits-roll-guide.html), [Credits customization](../../credits-customization-guide.html), [Ticker customization](../../ticker-customization-guide.html).
+- **Popup section keys** `eventsdashboard`, `multialerts`, `emoteswall`, `reactions`, `credits`, `ticker`, `custom-gif-commands`.
+
+### Viewer counts, sub goals, points and timers
+
+Hype displays viewer/chatter counts. Tip Jar measures incoming goal events. Meta consumes structured updates. Leaderboard, Scoreboard and Timer have separate inputs.
+
+- **Pages** `hype.html`, `meta.html`, `tipjar.html`, `tipjar-preview.html`, `leaderboard.html`, `scoreboard.html`, `timer.html`.
+- **Root scripts** `currency.js`, `points.js`, `pointsactions.js`.
+- **Guides** [Stats customization](../../stats-customization-guide.html), [Tip Jar and goal meter](../../tip-jar-goal-meter.html), [Goals customization](../../goals-customization-guide.html), [Hype Train top bar](../../hype-train-top-bar.html), [Loyalty points](../../loyalty-points-guide.html), [Timer customization](../../timer-customization-guide.html).
+- **Popup section keys** `hypemeter`, `meta`, `tipjar`, `leaderboard`, `scoreboard`, `timer`.
+
+### Polls, queues, giveaways, word clouds, maps and games
+
+Poll collects votes and Waitlist queues viewers. Giveaways have private controls and audience displays. The root games page is Spam Power. Separate games live under `games/`.
+
+- **Pages** `poll.html`, `waitlist.html`, `giveaway.html`, `giveaway-control.html`, `giveaway-obs-entries.html`, `wordcloud.html`, `map.html`, `games.html`, `battle.html`.
+- **Chat arcade** [Don't Wake the Dragon](../../../games/dontwakethedragon.html), [Spot the Change](../../../games/spotthechange.html), [Chat Mini Golf](../../../games/chatminigolf.html), [Claw Machine](../../../games/clawmachine.html). The full list is in [games/catalog.js](../../../games/catalog.js).
+- **Guides** [Polls giveaways waitlists](../../polls-giveaways-waitlists-guide.html), [Poll customization](../../poll-customization-guide.html), [Waitlist customization](../../waitlist-customization-guide.html), [Giveaway](../../giveaway-guide.html), [Giveaway points and recovery](../../giveaway-points-guide.html), [Giveaway customization](../../giveaway-customization-guide.html), [Community customization](../../community-customization-guide.html), [Games gallery](../../games-gallery.html), [Chat games](../../chat-games.html), [Build a game](../../making-games.html), [Game overlay troubleshooting](../../game-overlay-troubleshooting.html).
+- **Popup section keys** `poll`, `waitlist`, `giveaway`, `wordcloud`, `map`, `games`.
+
+### AI providers, chatbots, co-host and generated event presentations
+
+Use the public bot output, private chatbot or co-host according to who should hear or see the response. AI event setup and its presentation overlay are separate pages.
+
+- **Pages** `ai.html`, `bot.html`, `chatbot.html`, `cohost.html`, `cohost-overlay.html`, `aievent.html`, `aievent-overlay.html`, `local-browser-model-host.html`.
+- **Root scripts** `ai.js`, `local-browser-model-host.js`, `local-browser-model-worker.js`, `cohost-local-qwen-worker.js`.
+- **Guides** [AI modes](../../ai-modes-guide.html), [Chatbot setup](../../chatbot-basics-guide.html), [Chatbot knowledge files](../../chatbot-knowledge-guide.html), [AI co-host](../../ai-cohost-guide.html).
+- **Popup section keys** `ai`.
+
+### Speech, captions, music and sound
+
+TTS reads text. Captions transcribe speech. Desktop Voice Control matches spoken phrases to actions. Spotify has setup and Now Playing pages. The sound library supplies alert audio.
+
+- **Pages** `tts.html`, `captions.html`, `captions-overlay.html`, `voice-control.html`, `spotify.html`, `spotify-overlay.html`, `audio-library.html`.
+- **Root scripts** `tts.js`, `captions.js`, `captions-overlay.js`, `voice-control.js`, `spotify.js`, `spotify-auth-helper.js`, `spotify-callback.js`, `electron-spotify-handler.js`.
+- **Guides** [TTS voices](../../tts.html), [TTS setup](../../tts-setup-guide.html), [Local TTS](../../local-tts.html), [Speechify setup](../../speechify-setup-guide.html), [Chat roles and voices](../../chat-voices.html), [Music](../../music.html), [Media customization](../../media-customization-guide.html).
+- **Popup section keys** `captions`, `spotify`.
+
+### Viewer commands, Event Flow, hardware and external tools
+
+Viewer Triggers runs chat commands. Event Flow runs connected triggers and actions. The Windows thermal-label action uses the desktop print service. MIDI Monitor and the API samples help with external controls.
+
+- **Pages** `commands.html`, `actions.html`, `midimonitor.html`, `streamerbot.html`, `sampleapi.html`, `simple_api_client.html`, `sample_wss_source.html`, `createtestmessage.html`.
+- **Root scripts** `custom_actions.js`.
+- **Guides** [Alerts and chat commands](../../alerts-and-chat-commands.html), [Event Flow recipes](../../event-flow-recipes.html), [Commands](../../commands.html), [Stream Deck and Event Flow](../../streamdeck-event-flow.html), [Thermal printer](../../thermal-printer-guide.html), [Test message](../../test-message-guide.html).
+- **Popup sections** `global` includes **Manage viewer triggers** under **Commands**. `flowactions` includes **Manage viewer triggers** and **Open Event Flow Editor**.
+
+### Shops, products, support links, commerce boards and breaks
+
+Use the creator store to connect products, product controls to feature them, and boards or QR overlays for viewers. Card breaks also have a private operator workspace.
+
+- **Pages** `monetization.html`, `shop.html`, `shop_the_stream.html`, `commerce-board.html`, `affiliate.html`.
+- **Guides** [Monetization](../../monetization.html), [Creator store setup](../../creator-store-setup.html), [Shopify setup](../../shopify-setup.html), [NinjaBacker](../../ninjabacker.html), [Product controls and viewer links](../../product-controls.html), [Commerce boards](../../commerce-boards.html), [Commerce customization](../../commerce-customization-guide.html), [Breaks](../../breaks.html).
+- **Popup section keys** `monetization`.
+- **Whatnot seller orders** [Look up items by show or order number](../../monetization.html#whatnot-orders) in Connected platforms. The lookup runs in `shared/monetization/whatnot-orders.js`.
+
+### Local services, desktop AI control and diagnostics
+
+Choose the chat relay, local media server or desktop control API according to which application connects. The giveaway WebRTC page diagnoses giveaway communication. `eslint.config.js` configures development linting.
+
+- **Pages** `test-giveaway-webrtc.html`.
+- **Root scripts** `eslint.config.js`.
+- **Guides** [Local services](../../local-services-guide.html), [Local WebSocket server](../../local-websocket-server-guide.html), [Local media for Event Flow](../../media-hosting-event-flow.html), [Desktop AI control and MCP](../../llm-control-guide.html), [Headless server](../../headless-server-guide.html).
+
+## Desktop file owners
+
+Paths in this section are relative to [ssn_app](https://github.com/steveseguin/ssn_app), usually checked out as `../ssapp/` from the shared repository. These groups include the top-level JavaScript and HTML files in the desktop root, `resources/` and `tiktok/`. Start with [the desktop app guide](https://github.com/steveseguin/ssn_app/blob/main/docs/DESKTOP_APP.md) for the user workflow.
+
+- **Dashboard, source setup, windows, sessions, history and dialogs** `bootstrap.js`, `main.js`, `index.html`, `renderer.js`, `source-setup.js`, `state.js`, `libs.js`, `thumbnail.js`, `hidden-window-keepalive.js`, `chathistory.html`, `chathistory.js`, `prompt.html`, `resources/app-dialog-service.js`, `resources/app-window-control-service.js`.
+- **Shared-source loading, preloads, sign-in and connection diagnostics** `manifest.js`, `preload.js`, `preload-kick.js`, `preload-kasada.js`, `preload-mock.js`, `resources/signin-origin-rule.js`, `resources/source-basic-auth.html`, `resources/source-basic-auth.js`, `resources/source-basic-auth-preload.js`, `resources/custom-js-page-trust.js`, `resources/background-script-loader.js`, `resources/social-stream-source-mirrors.js`, `websocket-monitor.js`, `resources/connection-diagnostics.js`, `circular-buffer.js`, `error-reporter.js`.
+- **Platform setup and native connections** `discord.js`, `resources/discord-bot-client.js`, `resources/electron-discord-handler.js`, `ebay.js`, `seller-streams.js`, `resources/whatnot-discovery.js`, `youtube.js`, `resources/electron-youtube-handler.js`, `resources/electron-twitch-handler.js`, `resources/electron-kick-handler.js`, `resources/kick-ws-client.js`, `resources/electron-facebook-handler.js`, `resources/electron-instagram-handler.js`, `resources/electron-rumble-handler.js`, `resources/electron-vpzone-handler.js`, `resources/electron-velora-handler.js`, `resources/shareplay-ui.js`, `resources/shareplay-client.js`, `resources/electron-shareplay-handler.js`, `resources/x-live-relay.js`.
+- **TikTok authentication, WebSocket, polling, TikFinity and recovery** `tiktok-auth.js`, `tiktok-badges.js`, `tiktok/connection-manager.js`, `tiktok/node-bootstrap.js`, `tiktok/node-runtime.js`, `tiktok/node-recovery.js`, `tiktok/tikfinity-connection.js`, `resources/tiktok-troubleshooting.js`.
+- **Speech, microphones and local models** `tts-worker.js`, `stt-worker.js`, `voice-capture.html`, `voice-capture.js`, `voice-capture-preload.js`, `voice-control-service.js`, `voice-native-whisper.js`, `download-model.js`, `resources/windows-system-tts.js`, `resources/edge-tts.js`, `resources/edge-tts-token.js`, `resources/local-model-service.js`, `resources/local-model-preload.js`, `resources/llm-request-diagnostics.js`.
+- **Event Flow media, music, thermal printers and local relay** `resources/electron-local-media-server.js`, `resources/electron-media-upload-handler.js`, `resources/electron-music-file.js`, `resources/electron-spotify-handler.js`, `resources/electron-thermal-printer.js`, `resources/local-websocket-config.js`.
+- **Local AI control API, MCP, human viewer and browser controls** `resources/electron-control-api.js`, `resources/mcp-launch-config.js`, `resources/ssapp-mcp.js`, `resources/browser-control-service.js`, `resources/source-observation-service.js`, `resources/human-control-service.js`, `resources/human-control.js`, `resources/human-control.html`.
+- **Settings, encrypted session transfer, portable profiles and restore** `settings-backup.js`, `transfer-backup.js`, `transfer-backup-runner.js`, `transfer-restore-runner.js`, `resources/settings-export-service.js`, `resources/portable-data-paths.js`, `resources/portable-migration-runner.js`.
+- **Packaging hooks and chat-filter diagnostic** `afterPack.js`, `afterSign.js`, `customSign.js`, `test-chat-filter.js`.
+
+For TikTok signing, SSApp also has a `tiktok-signing/` submodule. Read `docs/DISCORD_NATIVE.md`, `docs/SHAREPLAY.md`, `docs/ebay-live-setup.md` or `docs/source-signin-config.md` for the corresponding desktop connection. Read `docs/AUTOMATION.md` for desktop automation, `docs/HUMAN_CONTROL.md` for the human viewer, `docs/CLOUD_HOSTING.md` for headless operation and `RELEASE.md` for packaging.
+
+## Look up a newer addition
+
+From the `social_stream` root, these read-only commands list current tracked paths or find a setting in the implementations that consume it.
+
+```shell
+git ls-files -- ':(top,glob)*.html' ':(top,glob)*.js' ':(top,glob)docs/*.html'
+git ls-files -- sources/ providers/ games/ themes/ overlays/templates/ lite/plugins/
+rg -n -F 'data-panel-section=' popup.html
+rg -n -F 'beepfirsttime' popup.html popup.js dock.html
+git grep -n -F 'Auto-ban senders permanently' origin/main -- sources/websocket/
+```

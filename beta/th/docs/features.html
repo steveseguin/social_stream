@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="th" data-site-root="../../" data-site-language="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="robots" content="noindex, follow">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Social Stream Ninja">
+    <meta property="og:locale" content="th_TH">
+    <meta property="og:url" content="https://socialstream.ninja/beta/th/docs/features.html">
+    <meta property="og:title" content="แชตสด โอเวอร์เลย์ OBS และระบบอัตโนมัติ - Social Stream Ninja">
+    <meta property="og:description" content="สำรวจฟีเจอร์ Social Stream Ninja: แชตสดรวม โอเวอร์เลย์ OBS การแปลงข้อความเป็นเสียงพูด ผู้ช่วยดำเนินรายการ AI เกมแชต การดูแลแชต และระบบอัตโนมัติสตรีม">
+    <meta property="og:image" content="https://socialstream.ninja/media/logo.png">
+    <meta property="og:image:width" content="1024">
+    <meta property="og:image:height" content="1024">
+    <meta property="og:image:alt" content="โลโก้ Social Stream Ninja">
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:url" content="https://socialstream.ninja/beta/th/docs/features.html">
+    <meta name="twitter:title" content="แชตสด โอเวอร์เลย์ OBS และระบบอัตโนมัติ - Social Stream Ninja">
+    <meta name="twitter:description" content="สำรวจฟีเจอร์ Social Stream Ninja: แชตสดรวม โอเวอร์เลย์ OBS การแปลงข้อความเป็นเสียงพูด ผู้ช่วยดำเนินรายการ AI เกมแชต การดูแลแชต และระบบอัตโนมัติสตรีม">
+    <meta name="twitter:image" content="https://socialstream.ninja/media/logo.png">
+    <meta name="twitter:image:alt" content="โลโก้ Social Stream Ninja">
+    <script>
+        // Apply dark mode immediately to prevent flash
+        (function() {
+            const savedTheme = localStorage.getItem('darkMode');
+            const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+
+            if (savedTheme === 'true' || (savedTheme !== 'false' && prefersDark)) {
+                document.documentElement.classList.add('dark-mode');
+            }
+        })();
+    </script>
+
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>แชตสด โอเวอร์เลย์ OBS และระบบอัตโนมัติ - Social Stream Ninja</title>
+    <link rel="stylesheet" href="../../docs/css/styles.css">
+	<link rel="stylesheet" href="../../docs/css/features-page.css">
+	<link rel="stylesheet" href="../../docs/css/chat-demo.css">
+	<script src="../../docs/js/chat-demo.js" defer></script>
+    <link rel="icon" href="../../icons/favicon.ico" type="image/x-icon">
+    <meta name="description" content="สำรวจฟีเจอร์ Social Stream Ninja: แชตสดรวม โอเวอร์เลย์ OBS การแปลงข้อความเป็นเสียงพูด ผู้ช่วยดำเนินรายการ AI เกมแชต การดูแลแชต และระบบอัตโนมัติสตรีม">
+    <link rel="canonical" href="https://socialstream.ninja/beta/th/docs/features.html">
+<link rel="stylesheet" href="../../docs/css/site-shell.css">
+<script src="../../docs/js/site-shell.js"></script>
+
+<meta name="ssn-site-translation" content="th">
+<script id="ssn-site-language" type="application/json">{"language":"th","page":"docs/features.html","pages":["index.html","privacy.html","TOS.html","beta.html","fonts.html","docs/ai-cohost-guide.html","docs/ai-modes-guide.html","docs/ai-overlay-builder-guide.html","docs/alert-effects.html","docs/alerts-and-chat-commands.html","docs/alerts-customization-guide.html","docs/animated-stream-backgrounds.html","docs/breaks.html","docs/channel-names-guide.html","docs/chat-customization-guide.html","docs/chat-games.html","docs/chat-history-guide.html","docs/chat-relay-guide.html","docs/chat-voices.html","docs/chatbot-basics-guide.html","docs/chatbot-knowledge-guide.html","docs/commands.html","docs/commerce-boards.html","docs/commerce-customization-guide.html","docs/community-customization-guide.html","docs/creator-store-setup.html","docs/credits-customization-guide.html","docs/credits-roll-guide.html","docs/custom-fonts.html","docs/desktop-app-wont-open.html","docs/dock-live-guide.html","docs/download.html","docs/effects-customization-guide.html","docs/event-flow-recipes.html","docs/event-overlays.html","docs/event-reference.html","docs/events-alerts-compatibility.html","docs/export-settings-for-support.html","docs/external-overlay-sources.html","docs/featured-customization-guide.html","docs/features.html","docs/first-time-chatters.html","docs/game-overlay-troubleshooting.html","docs/games-gallery.html","docs/getting-started.html","docs/giveaway-customization-guide.html","docs/giveaway-guide.html","docs/giveaway-points-guide.html","docs/goals-customization-guide.html","docs/guides.html","docs/headless-server-guide.html","docs/hype-train-top-bar.html","docs/index.html","docs/inspiration.html","docs/joystick-setup.html","docs/kick-setup-authentication.html","docs/knowledge-base.html","docs/llm-control-guide.html","docs/local-services-guide.html","docs/local-tts.html","docs/local-websocket-server-guide.html","docs/loyalty-points-guide.html","docs/making-games.html","docs/media-customization-guide.html","docs/media-hosting-event-flow.html","docs/meld-guide.html","docs/moderation-filtering-guide.html","docs/monetization.html","docs/multiple-overlays-guide.html","docs/music.html","docs/name-colors.html","docs/ninjabacker.html","docs/obs-control-dock-guide.html","docs/obs-quick-start.html","docs/obs-studio-guide.html","docs/obs-troubleshooting.html","docs/on-screen-chat-overlay.html","docs/overlay-customization-guide.html","docs/overlay-gallery.html","docs/overlay-template-quick-start.html","docs/platform-setup-picker.html","docs/poll-customization-guide.html","docs/polls-giveaways-waitlists-guide.html","docs/product-controls.html","docs/safe-updates-backups.html","docs/services.html","docs/sessions-passwords-relay-modes.html","docs/settings.html","docs/shopify-setup.html","docs/source-types-guide.html","docs/speechify-setup-guide.html","docs/ssapp.html","docs/standalone-app-modes.html","docs/stats-customization-guide.html","docs/sticker-gallery.html","docs/stream-celebrations.html","docs/streamdeck-event-flow.html","docs/streamelements-chat-guide.html","docs/support.html","docs/supported-sites.html","docs/templates.html","docs/test-message-guide.html","docs/thermal-printer-guide.html","docs/ticker-customization-guide.html","docs/tikfinity-setup.html","docs/tiktok-app-modes-guide.html","docs/tiktok-guide.html","docs/tiktok-quick-start.html","docs/tiktok-signing.html","docs/timer-customization-guide.html","docs/tip-jar-goal-meter.html","docs/transparent-dock-non-obs.html","docs/tts-setup-guide.html","docs/tts.html","docs/twitch-bot-account-chatbot.html","docs/twitch-eventsub-setup.html","docs/vdo-native-social-stream-guide.html","docs/video-stats-bitrate.html","docs/waitlist-customization-guide.html","docs/windows-administrator-mode.html","docs/youtube-project-setup.html","docs/youtube-setup-guide.html","actions/event-flow-guide.html","actions/obs-control-guide.html","actions/state-nodes-guide.html","actions/user-memory-guide.html","lite/guide.html","streamdeck/index.html","games/templates/coin-rocket.html","games/templates/support-goal.html","games/templates/event-garden.html"],"ui":{"Hello from Toronto!":"สวัสดีจากโตรอนโต!","First time catching you live":"เพิ่งได้ดูไลฟ์ของคุณเป็นครั้งแรก","That was a new record.":"นั่นเป็นสถิติใหม่เลย","Replay that last jump!":"ขอดูจังหวะกระโดดสุดท้ายอีกครั้ง!","For the victory lap!":"สำหรับรอบฉลองชัย!","The sound is great today":"วันนี้เสียงดีมาก","One more round?":"อีกสักรอบไหม","gg":"เล่นได้ดีมาก","Love the new setup":"ชอบมุมสตรีมใหม่จัง","Watching from the train":"กำลังดูบนรถไฟ","Switch to light theme":"เปลี่ยนเป็นธีมสว่าง","Switch to dark theme":"เปลี่ยนเป็นธีมมืด","Light mode":"โหมดสว่าง","Dark mode":"โหมดมืด","Open navigation menu":"เปิดเมนูนำทาง","Close navigation menu":"ปิดเมนูนำทาง","Copy this document as Markdown to the clipboard":"คัดลอกเอกสารนี้ในรูปแบบ Markdown ไปยังคลิปบอร์ด","Copy Markdown":"คัดลอก Markdown","Copying…":"กำลังคัดลอก…","Markdown copied":"คัดลอก Markdown แล้ว","Copy failed":"คัดลอกไม่สำเร็จ","Copy comprehensive Markdown for an AI assistant":"คัดลอก Markdown ฉบับครบถ้วนสำหรับผู้ช่วย AI","Copy this documentation page as Markdown for an AI assistant":"คัดลอกเอกสารหน้านี้เป็น Markdown สำหรับผู้ช่วย AI"},"strings":{"$10-50/month subscription":"ค่าสมัคร $10-50/เดือน",", Stripe, Ko-Fi, Buy Me A Coffee)":", Stripe, Ko-Fi, Buy Me A Coffee)","1-5 platforms":"1-5 แพลตฟอร์ม","100+ platforms":"กว่า 100 แพลตฟอร์ม","AI & LLM Integration":"การเชื่อมต่อ AI และ LLM","AI Co-Host":"ผู้ช่วยดำเนินรายการ AI","AI Integration":"การเชื่อมต่อ AI","API Keys Required":"ต้องใช้คีย์ API","Active Discord community":"ชุมชน Discord ที่มีการพูดคุยต่อเนื่อง","Advanced Streaming Tools":"เครื่องมือสตรีมขั้นสูง","Alternative Streaming":"แพลตฟอร์มสตรีมทางเลือก","Amazon Chime":"Amazon Chime","Amazon Live":"Amazon Live","An AI sidekick you can talk to on stream. It can read your chat too.":"ผู้ช่วย AI ที่คุยด้วยบนสตรีมได้ และอ่านแชตของคุณได้ด้วย","Animation options including fade and swipe effects":"ตัวเลือกภาพเคลื่อนไหวรวมเอฟเฟกต์จางและเลื่อน","Auto or manual message selection":"เลือกข้อความอัตโนมัติหรือด้วยตนเอง","Automated greetings and responses":"ทักทายและตอบกลับอัตโนมัติ","Automatic message relaying between platforms":"ส่งต่อข้อความระหว่างแพลตฟอร์มอัตโนมัติ","Bilibili.com":"Bilibili.com","Bilibili.tv":"Bilibili.tv","Bluesky":"Bluesky","Bot Commands & Auto-Response":"คำสั่งบอตและตอบกลับอัตโนมัติ","Bring your chats together, put your audience on screen, and make each stream your own.":"รวมแชตของคุณ นำผู้ชมขึ้นหน้าจอ และสร้างเอกลักษณ์ให้ทุกสตรีม","Built-in commands for common interactions":"คำสั่งในตัวสำหรับการโต้ตอบทั่วไป","Built-in mini-games":"มินิเกมในตัว","CSS styling for complete visual control":"ตกแต่งด้วย CSS เพื่อควบคุมภาพได้เต็มที่","Castyr":"Castyr","Chat history database with search":"ฐานข้อมูลประวัติแชตพร้อมค้นหา","Chzzk.naver.com":"Chzzk.naver.com","Closed ecosystem":"ระบบปิด","Combine your supported platform chats in one dock.":"รวมแชตแพลตฟอร์มที่รองรับไว้ในแผงด็อกเดียว","Commands & API":"คำสั่งและ API","Community":"ชุมชน","Community Support":"ความช่วยเหลือจากชุมชน","Competitors":"คู่แข่ง","Consolidates your live social messaging streams and more. Free and open source.":"รวมข้อความโซเชียลสดและอีกมากมาย ฟรีและเป็นโอเพนซอร์ส","Contribute":"ร่วมพัฒนา","Control the app directly from Stream Deck, MIDI controllers, or keyboard shortcuts.":"ควบคุมแอปโดยตรงจาก Stream Deck คอนโทรลเลอร์ MIDI หรือแป้นพิมพ์ลัด","Cost":"ค่าใช้จ่าย","Cozy.tv":"Cozy.tv","Create interactive bot commands and automated responses for your chat.":"สร้างคำสั่งบอตโต้ตอบและคำตอบอัตโนมัติสำหรับแชต","Create interactive polls, votes, and host giveaways, all with customizable themes.":"สร้างโพล ลงคะแนน และจัดกิจกรรมแจกของรางวัล พร้อมธีมที่ปรับแต่งได้","Credits roll and tip jar displays":"แสดงเครดิตเลื่อนและโหลทิป","Crowdcast.io":"Crowdcast.io","Custom JavaScript support":"รองรับ JavaScript กำหนดเอง","Custom command logic with a scriptable plugin file":"ตรรกะคำสั่งกำหนดเองด้วยไฟล์ปลั๊กอินที่เขียนสคริปต์ได้","Customizable voice, pitch, and speaking rate":"ปรับเสียง ระดับเสียงสูงต่ำ และอัตราพูดได้","Customizable with CSS for perfect integration with your stream's aesthetic":"ปรับแต่งด้วย CSS ให้เข้ากับภาพลักษณ์สตรีมของคุณ","Customization":"การปรับแต่ง","Customization Guide":"คู่มือการปรับแต่ง","Deep Customization":"ปรับแต่งได้ละเอียด","Discord":"Discord","Display selected messages on stream with customizable themes and animations.":"แสดงข้อความที่เลือกบนสตรีมด้วยธีมและแอนิเมชันที่ปรับแต่งได้","Don't see your platform?":"ไม่พบแพลตฟอร์มของคุณ?","Donate":"บริจาค","Donation integration (":"การเชื่อมต่อการบริจาค (","Download":"ดาวน์โหลด","Download Now":"ดาวน์โหลดตอนนี้","Explore 126 stream ideas":"สำรวจ 126 ไอเดียสตรีม","Explore Social Stream Ninja features: combined live chat, OBS overlays, text-to-speech, AI cohosts, chat games, moderation and stream automation.":"สำรวจฟีเจอร์ Social Stream Ninja: แชตสดรวม โอเวอร์เลย์ OBS การแปลงข้อความเป็นเสียงพูด ผู้ช่วยดำเนินรายการ AI เกมแชต การดูแลแชต และระบบอัตโนมัติสตรีม","Extensions":"ส่วนขยาย (Extensions)","FAQ":"คำถามที่พบบ่อย","Facebook Live":"Facebook Live","Feature":"แสดงเด่น","Featured Chat Overlay":"โอเวอร์เลย์แชตไฮไลต์","Features":"ฟีเจอร์","Free & Open Source":"ฟรีและโอเพนซอร์ส","Free system TTS support":"รองรับ TTS ของระบบฟรี","GitHub":"GitHub","GitHub Repository":"ที่เก็บโค้ด GitHub","Giveaway system with queue management":"ระบบแจกของรางวัลพร้อมจัดการคิว","Google Meet":"Google Meet","Graphical polling system":"ระบบสำรวจความคิดเห็นแบบกราฟิก","Guides":"คู่มือ","Have your chat read aloud on stream. Free, with no account or API key.":"ให้ระบบอ่านแชตออกเสียงบนสตรีม ฟรี ไม่ต้องมีบัญชีหรือคีย์ API","Home":"หน้าแรก","IRC (Multiple networks)":"IRC (หลายเครือข่าย)","Inspiration":"ไอเดียสร้างสรรค์","Instagram Live":"Instagram Live","Installation Guide":"คู่มือการติดตั้ง","Interactive Games":"เกมโต้ตอบกับผู้ชม","Interactive mini-games including Battle Royale":"มินิเกมโต้ตอบรวม Battle Royal","International Platforms":"แพลตฟอร์มนานาชาติ","Join our Discord":"เข้าร่วม Discord ของเรา","Kick.com":"Kick.com","Limited or extra cost":"จำกัดหรือมีค่าใช้จ่ายเพิ่ม","Limited or nonexistent":"จำกัดหรือไม่มี","Limited templates":"เทมเพลตจำกัด","LinkedIn Events":"LinkedIn Events","Live Chat, OBS Overlays and Automation - Social Stream Ninja":"แชตสด โอเวอร์เลย์ OBS และระบบอัตโนมัติ - Social Stream Ninja","Live two-way chat messaging with Facebook, YouTube, Twitch, Zoom, and more":"รับส่งข้อความแชตสดสองทางกับ Facebook, YouTube, Twitch, Zoom และอื่น ๆ","Livestorm.io":"Livestorm.io","Local models or cloud providers, including OpenAI, Gemini, xAI, Bedrock, OpenRouter, Groq, and custom compatible APIs":"โมเดลในเครื่องหรือผู้ให้บริการคลาวด์ รวม OpenAI, Gemini, xAI, Bedrock, OpenRouter, Groq และ API กำหนดเองที่เข้ากันได้","Local models, voice cohost, cloud providers, and custom APIs":"โมเดลในเครื่อง ผู้ช่วยดำเนินรายการด้วยเสียง ผู้ให้บริการคลาวด์ และ API กำหนดเอง","Locals.com":"Locals.com","MIDI/Streamdeck control":"ควบคุมผ่าน MIDI/Streamdeck","Main navigation":"เมนูหลัก","Major Streaming Platforms":"แพลตฟอร์มสตรีมหลัก","Message filtering and moderation":"กรองและดูแลข้อความ","Message queuing for organized highlighting":"เข้าคิวข้อความเพื่อแสดงเด่นอย่างเป็นระเบียบ","Messaging Platforms":"แพลตฟอร์มข้อความ","Microsoft Teams":"Microsoft Teams","Moderation, translation, summaries, RAG context, and overlay building":"การดูแลแชต การแปล การสรุป บริบท RAG และการสร้างโอเวอร์เลย์","Multi-Platform Chat Integration":"การรวมแชตหลายแพลตฟอร์ม","Multi-channel source icons to differentiate between platforms":"ไอคอนแหล่งข้อมูลหลายช่องเพื่อแยกแพลตฟอร์ม","Multi-language support":"รองรับหลายภาษา","Multimodal AI assistant":"ผู้ช่วย AI หลายสื่อ","Multimodal AI co-host capabilities":"ความสามารถผู้ช่วยดำเนินรายการ AI หลายสื่อ","Nimo.TV":"Nimo.TV","NinjaBacker: free, 0% platform commission":"NinjaBacker: ฟรี ค่าคอมมิชชันแพลตฟอร์ม 0%","No login or API keys needed for most platforms":"แพลตฟอร์มส่วนใหญ่ไม่ต้องเข้าสู่ระบบหรือใช้คีย์ API","NonOLive":"NonOLive","None for most platforms":"ไม่ต้องใช้สำหรับแพลตฟอร์มส่วนใหญ่","Not available":"ไม่มี","OBS audio capture support":"รองรับการจับเสียง OBS","OBS remote scene support":"รองรับควบคุมฉาก OBS ระยะไกล","Odysee.com":"Odysee.com","Open for contributions":"เปิดให้ร่วมพัฒนา","Open navigation menu":"เปิดเมนูนำทาง","Optional ChatGPT browser capture with no API key":"เลือกจับ ChatGPT ในเบราว์เซอร์ได้โดยไม่ใช้คีย์ API","Overlay Gallery":"แกลเลอรีโอเวอร์เลย์","Owncast":"Owncast","Picarto.tv":"Picarto.tv","Piczel.tv":"Piczel.tv","Platform Support":"การรองรับแพลตฟอร์ม","Powerful API":"API ที่ครอบคลุม","Pre-styled templates and themes":"เทมเพลตและธีมตกแต่งสำเร็จ","Premium TTS services integration (Google Cloud, ElevenLabs, Speechify)":"เชื่อมต่อบริการ TTS พรีเมียม (Google Cloud, ElevenLabs, Speechify)","Preview sticker rewards":"ดูตัวอย่างรางวัลสติกเกอร์","Primary and private chat bots with custom instructions and trigger rules":"แชตบอตหลักและส่วนตัวพร้อมคำสั่งและกฎเรียกใช้งานกำหนดเอง","Privacy Policy":"นโยบายความเป็นส่วนตัว","Private AI chat bot interface":"อินเทอร์เฟซแชตบอต AI ส่วนตัว","Quick Links":"ลิงก์ด่วน","Ready to Transform Your Multi-Platform Streaming?":"พร้อมเปลี่ยนการสตรีมหลายแพลตฟอร์มของคุณหรือยัง?","Report an Issue":"รายงานปัญหา","Required for most platforms":"ต้องใช้สำหรับแพลตฟอร์มส่วนใหญ่","Resources":"แหล่งข้อมูลอ้างอิง","Restream.io Chat":"Restream.io Chat","Rumble.com":"Rumble.com","SOOP Live":"SOOP Live","Seal Team Sloth":"Seal Team Sloth","See the full supported-platform list":"ดูรายชื่อแพลตฟอร์มที่รองรับทั้งหมด","Select messages via the dockable dashboard":"เลือกข้อความผ่านแดชบอร์ดที่จัดเป็นแผงด็อกได้","Server API for remote control":"API เซิร์ฟเวอร์สำหรับควบคุมระยะไกล","Sessions.us":"Sessions.us","SharePlay.tv":"SharePlay.tv","Slack":"Slack","Social Stream Ninja":"Social Stream Ninja","Social Stream Ninja logo":"โลโก้ Social Stream Ninja","Social Stream Ninja works with 100+ platforms and services - here's a sample":"Social Stream Ninja ใช้ได้กับกว่า 100 แพลตฟอร์มและบริการ ตัวอย่างมีดังนี้","Social Stream Ninja. GPLv3.0 License. Created by":"Social Stream Ninja สัญญาอนุญาต GPLv3.0 สร้างโดย","Source filtering and branding options":"ตัวกรองแหล่งข้อมูลและตัวเลือกแบรนด์","Specialized Platforms":"แพลตฟอร์มเฉพาะทาง","Start using Social Stream Ninja today and take your audience engagement to the next level.":"เริ่มใช้ Social Stream Ninja วันนี้เพื่อเพิ่มการมีส่วนร่วมของผู้ชม","Steve Seguin":"Steve Seguin","Support":"การสนับสนุน","Supported Platforms":"แพลตฟอร์มที่รองรับ","Supported Sites":"เว็บไซต์ที่รองรับ","Switch theme":"เปลี่ยนธีม","Telegram":"Telegram","Templates":"เทมเพลต","Terms of Service":"ข้อกำหนดการให้บริการ","Text-to-Speech":"การแปลงข้อความเป็นเสียงพูด","The sound is great today!":"วันนี้เสียงดีมาก!","TikTok Live":"TikTok Live","Twitch.tv":"Twitch.tv","Two-way Chat":"แชตสองทาง","URL parameters for easy configuration":"พารามิเตอร์ URL เพื่อตั้งค่าได้ง่าย","Unlimited with CSS/JS":"ไม่จำกัดด้วย CSS/JS","Use overlay themes, custom fonts, colors, and CSS to match the show.":"ใช้ธีมโอเวอร์เลย์ ฟอนต์กำหนดเอง สี และ CSS ให้เข้ากับรายการ","VKPlay.ru":"VKPlay.ru","VPZone.tv":"VPZone.tv","Varies by provider":"ขึ้นอยู่กับผู้ให้บริการ","Video Conferencing":"การประชุมวิดีโอ","View Installation Guide":"ดูคู่มือการติดตั้ง","Voice cohost that can hear you and receive selected live-chat messages":"ผู้ช่วยดำเนินรายการด้วยเสียงที่ได้ยินคุณและรับข้อความแชตสดที่เลือก","Webex":"Webex","Webhook support for third-party integrations":"รองรับ Webhook สำหรับเชื่อมต่อบริการภายนอก","WhatsApp Web":"WhatsApp Web","Why Choose Social Stream Ninja?":"ทำไมต้องเลือก Social Stream Ninja?","Word cloud and custom GIF commands":"เมฆคำและคำสั่ง GIF กำหนดเอง","X (Twitter) Live":"X (Twitter) Live","X.com":"X.com","Yes, on most platforms":"ได้ในแพลตฟอร์มส่วนใหญ่","YouTube Live":"YouTube Live","Zoom.us":"Zoom.us","learn how to add it yourself":"เรียนรู้วิธีเพิ่มด้วยตัวเอง","to request a new integration or":"เพื่อขอการเชื่อมต่อใหม่ หรือ","with contributions from the community.":"ร่วมพัฒนาโดยชุมชน"}}</script>
+<script src="../../docs/js/site-language.js"></script>
+<!-- ssn-languages:start -->
+<link rel="stylesheet" href="../../docs/css/site-language.css">
+<script src="../../docs/js/site-language-links.js" defer></script>
+<link rel="alternate" hreflang="en" href="https://socialstream.ninja/beta/docs/features.html">
+<link rel="alternate" hreflang="x-default" href="https://socialstream.ninja/beta/docs/features.html">
+<link rel="alternate" hreflang="es" href="https://socialstream.ninja/beta/es/docs/features.html">
+<link rel="alternate" hreflang="pt-br" href="https://socialstream.ninja/beta/pt-br/docs/features.html">
+<link rel="alternate" hreflang="ru" href="https://socialstream.ninja/beta/ru/docs/features.html">
+<link rel="alternate" hreflang="fr" href="https://socialstream.ninja/beta/fr/docs/features.html">
+<link rel="alternate" hreflang="de" href="https://socialstream.ninja/beta/de/docs/features.html">
+<link rel="alternate" hreflang="ja" href="https://socialstream.ninja/beta/ja/docs/features.html">
+<link rel="alternate" hreflang="zh-cn" href="https://socialstream.ninja/beta/zh-cn/docs/features.html">
+<link rel="alternate" hreflang="zh-tw" href="https://socialstream.ninja/beta/zh-tw/docs/features.html">
+<link rel="alternate" hreflang="it" href="https://socialstream.ninja/beta/it/docs/features.html">
+<link rel="alternate" hreflang="pl" href="https://socialstream.ninja/beta/pl/docs/features.html">
+<link rel="alternate" hreflang="ko" href="https://socialstream.ninja/beta/ko/docs/features.html">
+<link rel="alternate" hreflang="uk" href="https://socialstream.ninja/beta/uk/docs/features.html">
+<link rel="alternate" hreflang="ar" href="https://socialstream.ninja/beta/ar/docs/features.html">
+<link rel="alternate" hreflang="tr" href="https://socialstream.ninja/beta/tr/docs/features.html">
+<link rel="alternate" hreflang="cs" href="https://socialstream.ninja/beta/cs/docs/features.html">
+<link rel="alternate" hreflang="th" href="https://socialstream.ninja/beta/th/docs/features.html">
+<link rel="alternate" hreflang="et" href="https://socialstream.ninja/beta/et/docs/features.html">
+<!-- ssn-languages:end --></head>
+<body>
+	<header class="site-header"><div class="site-bar"><a class="site-brand" href="../index.html"><img src="../../icons/logo.svg" width="32" height="32" alt=""><span>Social Stream Ninja</span></a><nav class="site-nav" id="ssn-site-nav" aria-label="เมนูหลัก"><a href="../index.html">หน้าแรก</a><a href="features.html" aria-current="page">ฟีเจอร์</a><a href="inspiration.html">ไอเดียสร้างสรรค์</a><a href="download.html">ดาวน์โหลด</a><a href="guides.html">คู่มือ</a><a href="supported-sites.html">เว็บไซต์ที่รองรับ</a><a href="overlay-gallery.html">แกลเลอรีโอเวอร์เลย์</a><a href="support.html">การสนับสนุน</a></nav><div class="site-actions"><!-- ssn-languages:start --><details class="site-language-picker" data-site-language-picker data-copy-markdown-ignore><summary title="ไทย"><span aria-hidden="true">🌐 </span><span lang="th">ไทย</span></summary><div class="site-language-options"><a class="site-language-link" href="../../docs/features.html" lang="en" hreflang="en">English</a><a class="site-language-link" href="../../es/docs/features.html" lang="es" hreflang="es">Español</a><a class="site-language-link" href="../../pt-br/docs/features.html" lang="pt-br" hreflang="pt-br">Português (Brasil)</a><a class="site-language-link" href="../../ru/docs/features.html" lang="ru" hreflang="ru">Русский</a><a class="site-language-link" href="../../fr/docs/features.html" lang="fr" hreflang="fr">Français</a><a class="site-language-link" href="../../de/docs/features.html" lang="de" hreflang="de">Deutsch</a><a class="site-language-link" href="../../ja/docs/features.html" lang="ja" hreflang="ja">日本語</a><a class="site-language-link" href="../../zh-cn/docs/features.html" lang="zh-cn" hreflang="zh-cn">简体中文</a><a class="site-language-link" href="../../zh-tw/docs/features.html" lang="zh-tw" hreflang="zh-tw">繁體中文</a><a class="site-language-link" href="../../it/docs/features.html" lang="it" hreflang="it">Italiano</a><a class="site-language-link" href="../../pl/docs/features.html" lang="pl" hreflang="pl">Polski</a><a class="site-language-link" href="../../ko/docs/features.html" lang="ko" hreflang="ko">한국어</a><a class="site-language-link" href="../../uk/docs/features.html" lang="uk" hreflang="uk">Українська</a><a class="site-language-link" href="../../ar/docs/features.html" lang="ar" hreflang="ar">العربية</a><a class="site-language-link" href="../../tr/docs/features.html" lang="tr" hreflang="tr">Türkçe</a><a class="site-language-link" href="../../cs/docs/features.html" lang="cs" hreflang="cs">Čeština</a><a class="site-language-link" href="features.html" lang="th" hreflang="th" aria-current="true">ไทย</a><a class="site-language-link" href="../../et/docs/features.html" lang="et" hreflang="et">Eesti</a></div></details><!-- ssn-languages:end --><button class="site-theme" type="button" aria-label="เปลี่ยนธีม"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18Z" fill="currentColor" stroke="none"/></svg></button><button class="site-menu" type="button" aria-label="เปิดเมนูนำทาง" aria-expanded="false" aria-controls="ssn-site-nav"><span aria-hidden="true">&#9776;</span></button></div></div></header>
+
+    <main class="features-page">
+        <section class="feature-intro">
+            <div class="container">
+                <div class="feature-intro-copy">
+                    <h1>ฟีเจอร์</h1>
+                    <p>รวมแชตของคุณ นำผู้ชมขึ้นหน้าจอ และสร้างเอกลักษณ์ให้ทุกสตรีม</p>
+                </div>
+                <div class="feature-intro-links">
+                    <a href="inspiration.html">สำรวจ 126 ไอเดียสตรีม</a>
+                    <a href="sticker-gallery.html">ดูตัวอย่างรางวัลสติกเกอร์</a>
+                </div>
+            </div>
+        </section>
+        <section class="features-section container">
+            <article class="feature-tile feature-chat">
+                <div class="feature-stage" aria-hidden="true">
+                    <div class="ssn-demo">
+                        <div class="ssn-demo-sources"></div>
+                        <div class="ssn-demo-feed"><img src="../../docs/images/features/combined-chat.webp" width="540" height="269" alt=""></div>
+                    </div>
+                </div>
+                <div class="feature-copy">
+                    <h2><a href="dock-live-guide.html">การรวมแชตหลายแพลตฟอร์ม</a></h2>
+                    <p>รวมแชตแพลตฟอร์มที่รองรับไว้ในแผงด็อกเดียว</p>
+                    <ul class="feature-list">
+                        <li>รับส่งข้อความแชตสดสองทางกับ Facebook, YouTube, Twitch, Zoom และอื่น ๆ</li>
+                        <li>แพลตฟอร์มส่วนใหญ่ไม่ต้องเข้าสู่ระบบหรือใช้คีย์ API</li>
+                        <li>ไอคอนแหล่งข้อมูลหลายช่องเพื่อแยกแพลตฟอร์ม</li>
+                        <li>ส่งต่อข้อความระหว่างแพลตฟอร์มอัตโนมัติ</li>
+                    </ul>
+                </div>
+            </article>
+            <article class="feature-tile feature-featured">
+                <div class="feature-stage">
+                    <img class="stage-scene" src="../../docs/images/features/stream-bay.webp" width="1280" height="800" alt="" loading="lazy">
+                    <img class="stage-featured" src="../../docs/images/features/featured-space.webp" width="1152" height="378" alt="" loading="lazy">
+                </div>
+                <div class="feature-copy">
+                    <h2><a href="featured-customization-guide.html">โอเวอร์เลย์แชตไฮไลต์</a></h2>
+                    <p>แสดงข้อความที่เลือกบนสตรีมด้วยธีมและแอนิเมชันที่ปรับแต่งได้</p>
+                    <ul class="feature-list">
+                        <li>เลือกข้อความผ่านแดชบอร์ดที่จัดเป็นแผงด็อกได้</li>
+                        <li>เลือกข้อความอัตโนมัติหรือด้วยตนเอง</li>
+                        <li>ปรับแต่งด้วย CSS ให้เข้ากับภาพลักษณ์สตรีมของคุณ</li>
+                        <li>ตัวเลือกภาพเคลื่อนไหวรวมเอฟเฟกต์จางและเลื่อน</li>
+                        <li>เข้าคิวข้อความเพื่อแสดงเด่นอย่างเป็นระเบียบ</li>
+                    </ul>
+                </div>
+            </article>
+            <article class="feature-tile feature-styles">
+                <div class="feature-stage">
+                    <img src="../../docs/images/features/theme-cat.webp" width="1156" height="387" alt="" loading="lazy">
+                    <img src="../../docs/images/features/theme-dragon.webp" width="1152" height="380" alt="" loading="lazy">
+                    <img src="../../docs/images/features/theme-forest.webp" width="1171" height="349" alt="" loading="lazy">
+                </div>
+                <div class="feature-copy">
+                    <h2><a href="overlay-customization-guide.html">ปรับแต่งได้ละเอียด</a></h2>
+                    <p>ใช้ธีมโอเวอร์เลย์ ฟอนต์กำหนดเอง สี และ CSS ให้เข้ากับรายการ</p>
+                    <ul class="feature-list">
+                        <li>ตกแต่งด้วย CSS เพื่อควบคุมภาพได้เต็มที่</li>
+                        <li>เทมเพลตและธีมตกแต่งสำเร็จ</li>
+                        <li>รองรับ JavaScript กำหนดเอง</li>
+                        <li>พารามิเตอร์ URL เพื่อตั้งค่าได้ง่าย</li>
+                        <li>ตัวกรองแหล่งข้อมูลและตัวเลือกแบรนด์</li>
+                    </ul>
+                </div>
+            </article>
+            <article class="feature-tile feature-bot">
+                <div class="feature-stage">
+                    <div class="command-example" aria-hidden="true">
+                        <code>!discord</code>
+                        <div class="command-answer"><img src="../../sources/images/discord.png" alt="" width="32" height="32"><code>discord.socialstream.ninja</code></div>
+                    </div>
+                </div>
+                <div class="feature-copy">
+                    <h2><a href="chatbot-basics-guide.html">คำสั่งบอตและตอบกลับอัตโนมัติ</a></h2>
+                    <p>สร้างคำสั่งบอตโต้ตอบและคำตอบอัตโนมัติสำหรับแชต</p>
+                    <ul class="feature-list">
+                        <li>คำสั่งในตัวสำหรับการโต้ตอบทั่วไป</li>
+                        <li>ตรรกะคำสั่งกำหนดเองด้วยไฟล์ปลั๊กอินที่เขียนสคริปต์ได้</li>
+                        <li>ทักทายและตอบกลับอัตโนมัติ</li>
+                        <li>กรองและดูแลข้อความ</li>
+                    </ul>
+                </div>
+            </article>
+            <article class="feature-tile feature-ai">
+                <div class="feature-stage">
+                    <div class="cohost-example" aria-hidden="true">
+                        <span class="voice-bars"><i></i><i></i><i></i><i></i></span>
+                        <img src="../../docs/images/features/cohost.webp" width="302" height="302" alt="" loading="lazy">
+                        <span class="voice-bars"><i></i><i></i><i></i><i></i></span>
+                    </div>
+                </div>
+                <div class="feature-copy">
+                    <h2><a href="ai-modes-guide.html">การเชื่อมต่อ AI และ LLM</a></h2>
+                    <p>ผู้ช่วย AI ที่คุยด้วยบนสตรีมได้ และอ่านแชตของคุณได้ด้วย</p>
+                    <ul class="feature-list">
+                        <li>ผู้ช่วยดำเนินรายการด้วยเสียงที่ได้ยินคุณและรับข้อความแชตสดที่เลือก</li>
+                        <li>แชตบอตหลักและส่วนตัวพร้อมคำสั่งและกฎเรียกใช้งานกำหนดเอง</li>
+                        <li>โมเดลในเครื่องหรือผู้ให้บริการคลาวด์ รวม OpenAI, Gemini, xAI, Bedrock, OpenRouter, Groq และ API กำหนดเองที่เข้ากันได้</li>
+                        <li>การดูแลแชต การแปล การสรุป บริบท RAG และการสร้างโอเวอร์เลย์</li>
+                        <li>เลือกจับ ChatGPT ในเบราว์เซอร์ได้โดยไม่ใช้คีย์ API</li>
+                    </ul>
+                </div>
+            </article>
+            <article class="feature-tile feature-voice">
+                <div class="feature-stage">
+                    <div class="voice-example">
+                        <img src="../../docs/images/features/riley.webp" width="540" height="134" alt="วันนี้เสียงดีมาก!" loading="lazy">
+                        <audio controls preload="metadata" aria-label="การแปลงข้อความเป็นเสียงพูด" src="../../docs/images/features/chat-voice.webm"></audio>
+                    </div>
+                </div>
+                <div class="feature-copy">
+                    <h2><a href="tts-setup-guide.html">การแปลงข้อความเป็นเสียงพูด</a></h2>
+                    <p>ให้ระบบอ่านแชตออกเสียงบนสตรีม ฟรี ไม่ต้องมีบัญชีหรือคีย์ API</p>
+                    <ul class="feature-list">
+                        <li>รองรับ TTS ของระบบฟรี</li>
+                        <li>เชื่อมต่อบริการ TTS พรีเมียม (Google Cloud, ElevenLabs, Speechify)</li>
+                        <li>รองรับหลายภาษา</li>
+                        <li>ปรับเสียง ระดับเสียงสูงต่ำ และอัตราพูดได้</li>
+                        <li>รองรับการจับเสียง OBS</li>
+                    </ul>
+                </div>
+            </article>
+            <article class="feature-tile feature-api">
+                <div class="feature-stage">
+                    <img src="../../docs/images/inspiration/midi-controller.webp" width="832" height="468" alt="" loading="lazy">
+                </div>
+                <div class="feature-copy">
+                    <h2><a href="commands.html">API ที่ครอบคลุม</a></h2>
+                    <p>ควบคุมแอปโดยตรงจาก Stream Deck คอนโทรลเลอร์ MIDI หรือแป้นพิมพ์ลัด</p>
+                    <ul class="feature-list">
+                        <li>รองรับ Webhook สำหรับเชื่อมต่อบริการภายนอก</li>
+                        <li>API เซิร์ฟเวอร์สำหรับควบคุมระยะไกล</li>
+                        <li>การเชื่อมต่อการบริจาค (<a href="monetization.html#ninjabacker">NinjaBacker: ฟรี ค่าคอมมิชชันแพลตฟอร์ม 0%</a>, Stripe, Ko-Fi, Buy Me A Coffee)</li>
+                        <li>ควบคุมผ่าน MIDI/Streamdeck</li>
+                        <li>รองรับควบคุมฉาก OBS ระยะไกล</li>
+                    </ul>
+                </div>
+            </article>
+            <article class="feature-tile feature-games">
+                <div class="feature-stage" aria-hidden="true">
+                    <img class="tool-game" src="../../docs/images/games/chickenroyale.jpg" width="1280" height="800" alt="" loading="lazy">
+                    <img class="tool-wheel" src="../../docs/images/features/tool-wheel.webp" width="388" height="376" alt="" loading="lazy">
+                    <img class="tool-cloud" src="../../docs/images/features/tool-wordcloud.webp" width="565" height="476" alt="" loading="lazy">
+                    <img class="tool-poll" src="../../docs/images/features/tool-poll.webp" width="656" height="292" alt="" loading="lazy">
+                    <img class="tool-jar" src="../../docs/images/features/tool-tipjar.webp" width="263" height="688" alt="" loading="lazy">
+                </div>
+                <div class="feature-copy">
+                    <h2><a href="inspiration.html">เครื่องมือสตรีมขั้นสูง</a></h2>
+                    <p>สร้างโพล ลงคะแนน และจัดกิจกรรมแจกของรางวัล พร้อมธีมที่ปรับแต่งได้</p>
+                    <ul class="feature-list">
+                        <li><a href="games-gallery.html">มินิเกมโต้ตอบรวม Battle Royal</a></li>
+                        <li>ระบบแจกของรางวัลพร้อมจัดการคิว</li>
+                        <li>แสดงเครดิตเลื่อนและโหลทิป</li>
+                        <li>เมฆคำและคำสั่ง GIF กำหนดเอง</li>
+                        <li>ระบบสำรวจความคิดเห็นแบบกราฟิก</li>
+                        <li>ฐานข้อมูลประวัติแชตพร้อมค้นหา</li>
+                        <li>อินเทอร์เฟซแชตบอต AI ส่วนตัว</li>
+                        <li>ความสามารถผู้ช่วยดำเนินรายการ AI หลายสื่อ</li>
+                    </ul>
+                </div>
+            </article>
+        </section>
+
+    <section id="supported-platforms" class="supported-platforms">
+        <div class="container">
+            <h2>แพลตฟอร์มที่รองรับ</h2>
+            <p class="section-subtitle">Social Stream Ninja ใช้ได้กับกว่า 100 แพลตฟอร์มและบริการ ตัวอย่างมีดังนี้</p>
+            
+            <a class="platform-directory" href="supported-sites.html">ดูรายชื่อแพลตฟอร์มที่รองรับทั้งหมด</a>
+            <div class="platforms-grid">
+                <div class="platform-category">
+                    <h3>แพลตฟอร์มสตรีมหลัก</h3>
+                    <ul>
+                        <li><img src="../../sources/images/youtube.png" alt="" width="20" height="20" loading="lazy"><span>YouTube Live</span></li>
+                        <li><img src="../../sources/images/twitch.png" alt="" width="20" height="20" loading="lazy"><span>Twitch.tv</span></li>
+                        <li><img src="../../sources/images/facebook.png" alt="" width="20" height="20" loading="lazy"><span>Facebook Live</span></li>
+                        <li><img src="../../sources/images/instagramlive.png" alt="" width="20" height="20" loading="lazy"><span>Instagram Live</span></li>
+                        <li><img src="../../sources/images/tiktok.png" alt="" width="20" height="20" loading="lazy"><span>TikTok Live</span></li>
+                        <li><img src="../../sources/images/x.png" alt="" width="20" height="20" loading="lazy"><span>X (Twitter) Live</span></li>
+                        <li><img src="../../sources/images/linkedin.png" alt="" width="20" height="20" loading="lazy"><span>LinkedIn Events</span></li>
+                        <li><img src="../../sources/images/amazon.png" alt="" width="20" height="20" loading="lazy"><span>Amazon Live</span></li>
+                    </ul>
+                </div>
+                
+                <div class="platform-category">
+                    <h3>การประชุมวิดีโอ</h3>
+                    <ul>
+                        <li><img src="../../sources/images/zoom.png" alt="" width="20" height="20" loading="lazy"><span>Zoom.us</span></li>
+                        <li><img src="../../sources/images/meet.png" alt="" width="20" height="20" loading="lazy"><span>Google Meet</span></li>
+                        <li><img src="../../sources/images/teams.png" alt="" width="20" height="20" loading="lazy"><span>Microsoft Teams</span></li>
+                        <li><img src="../../sources/images/webex.png" alt="" width="20" height="20" loading="lazy"><span>Webex</span></li>
+                        <li><img src="../../sources/images/sessions.png" alt="" width="20" height="20" loading="lazy"><span>Sessions.us</span></li>
+                        <li><img src="../../sources/images/chime.png" alt="" width="20" height="20" loading="lazy"><span>Amazon Chime</span></li>
+                    </ul>
+                </div>
+                
+                <div class="platform-category">
+                    <h3>แพลตฟอร์มข้อความ</h3>
+                    <ul>
+                        <li><img src="../../sources/images/discord.png" alt="" width="20" height="20" loading="lazy"><span>Discord</span></li>
+                        <li><img src="../../sources/images/slack.png" alt="" width="20" height="20" loading="lazy"><span>Slack</span></li>
+                        <li><img src="../../sources/images/telegram.png" alt="" width="20" height="20" loading="lazy"><span>Telegram</span></li>
+                        <li><img src="../../sources/images/whatsapp.png" alt="" width="20" height="20" loading="lazy"><span>WhatsApp Web</span></li>
+                        <li><img src="../../sources/images/irc.png" alt="" width="20" height="20" loading="lazy"><span>IRC (หลายเครือข่าย)</span></li>
+                    </ul>
+                </div>
+                
+                <div class="platform-category">
+                    <h3>แพลตฟอร์มสตรีมทางเลือก</h3>
+                    <ul>
+                        <li><img src="../../sources/images/kick.png" alt="" width="20" height="20" loading="lazy"><span>Kick.com</span></li>
+                        <li><img src="../../sources/images/altstream.png" alt="" width="20" height="20" loading="lazy"><span translate="no">Altstream.online</span></li>
+                        <li><img src="../../sources/images/vpzone.png" alt="" width="20" height="20" loading="lazy"><span>VPZone.tv</span></li>
+                        <li><img src="../../sources/images/rumble.png" alt="" width="20" height="20" loading="lazy"><span>Rumble.com</span></li>
+                        <li><img src="../../sources/images/odysee.png" alt="" width="20" height="20" loading="lazy"><span>Odysee.com</span></li>
+                        <li><img src="../../sources/images/picarto.png" alt="" width="20" height="20" loading="lazy"><span>Picarto.tv</span></li>
+                        <li><img src="../../sources/images/chzzk.png" alt="" width="20" height="20" loading="lazy"><span>Chzzk.naver.com</span></li>
+                        <li><img src="../../sources/images/cozy.png" alt="" width="20" height="20" loading="lazy"><span>Cozy.tv</span></li>
+						<li><img src="../../sources/images/shareplay.png" alt="" width="20" height="20" loading="lazy"><span>SharePlay.tv</span></li>
+						<li><img src="../../sources/images/sealteamsloth.png" alt="" width="20" height="20" loading="lazy"><span>Seal Team Sloth</span></li>
+						<li><img src="../../sources/images/castyr.png" alt="" width="20" height="20" loading="lazy"><span>Castyr</span></li>
+                    </ul>
+                </div>
+                
+                <div class="platform-category">
+                    <h3>แพลตฟอร์มนานาชาติ</h3>
+                    <ul>
+                        <li><img src="../../sources/images/bilibili.png" alt="" width="20" height="20" loading="lazy"><span>Bilibili.tv</span></li>
+                        <li><img src="../../sources/images/bilibili.png" alt="" width="20" height="20" loading="lazy"><span>Bilibili.com</span></li>
+                        <li><img src="../../sources/images/vkplay.png" alt="" width="20" height="20" loading="lazy"><span>VKPlay.ru</span></li>
+                        <li><img src="../../sources/images/sooplive.png" alt="" width="20" height="20" loading="lazy"><span>SOOP Live</span></li>
+                        <li><img src="../../sources/images/nimo.png" alt="" width="20" height="20" loading="lazy"><span>Nimo.TV</span></li>
+                        <li><img src="../../sources/images/nonolive.png" alt="" width="20" height="20" loading="lazy"><span>NonOLive</span></li>
+                    </ul>
+                </div>
+                
+                <div class="platform-category">
+                    <h3>แพลตฟอร์มเฉพาะทาง</h3>
+                    <ul>
+                        <li><img src="../../sources/images/owncast.png" alt="" width="20" height="20" loading="lazy"><span>Owncast</span></li>
+                        <li><img src="../../sources/images/restream.png" alt="" width="20" height="20" loading="lazy"><span>Restream.io Chat</span></li>
+                        <li><img src="../../sources/images/piczel.png" alt="" width="20" height="20" loading="lazy"><span>Piczel.tv</span></li>
+                        <li><img src="../../sources/images/locals.png" alt="" width="20" height="20" loading="lazy"><span>Locals.com</span></li>
+                        <li><img src="../../sources/images/crowdcast.png" alt="" width="20" height="20" loading="lazy"><span>Crowdcast.io</span></li>
+                        <li><img src="../../sources/images/livestorm.png" alt="" width="20" height="20" loading="lazy"><span>Livestorm.io</span></li>
+
+                    </ul>
+                </div>
+            </div>
+            
+			<div class="platform-note">
+				<p>ไม่พบแพลตฟอร์มของคุณ? <a href="https://discord.socialstream.ninja" target="_blank">เข้าร่วม Discord ของเรา</a> เพื่อขอการเชื่อมต่อใหม่ หรือ <a href="source-types-guide.html#generic-and-unnamed-sources">เรียนรู้วิธีเพิ่มด้วยตัวเอง</a>.</p>
+			</div>
+        </div>
+    </section>
+
+    <section class="comparison">
+        <div class="container">
+            <h2>ทำไมต้องเลือก Social Stream Ninja?</h2>
+            <div class="comparison-table">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>แสดงเด่น</th>
+                            <th>Social Stream Ninja</th>
+                            <th>คู่แข่ง</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <th scope="row">ค่าใช้จ่าย</th>
+                            <td><span class="highlight">ฟรีและโอเพนซอร์ส</span></td>
+                            <td>ค่าสมัคร $10-50/เดือน</td>
+                        </tr>
+                        <tr>
+                            <th scope="row">การรองรับแพลตฟอร์ม</th>
+                            <td><span class="highlight">กว่า 100 แพลตฟอร์ม</span></td>
+                            <td>1-5 แพลตฟอร์ม</td>
+                        </tr>
+                        <tr>
+                            <th scope="row">ต้องใช้คีย์ API</th>
+                            <td><span class="highlight">ไม่ต้องใช้สำหรับแพลตฟอร์มส่วนใหญ่</span></td>
+                            <td>ต้องใช้สำหรับแพลตฟอร์มส่วนใหญ่</td>
+                        </tr>
+                        <tr>
+                            <th scope="row">การปรับแต่ง</th>
+                            <td><span class="highlight">ไม่จำกัดด้วย CSS/JS</span></td>
+                            <td>เทมเพลตจำกัด</td>
+                        </tr>
+                        <tr>
+                            <th scope="row">แชตสองทาง</th>
+                            <td><span class="highlight">ได้ในแพลตฟอร์มส่วนใหญ่</span></td>
+                            <td>จำกัดหรือมีค่าใช้จ่ายเพิ่ม</td>
+                        </tr>
+	                        <tr>
+	                            <th scope="row">การเชื่อมต่อ AI</th>
+	                            <td><span class="highlight">โมเดลในเครื่อง ผู้ช่วยดำเนินรายการด้วยเสียง ผู้ให้บริการคลาวด์ และ API กำหนดเอง</span></td>
+	                            <td>จำกัดหรือไม่มี</td>
+	                        </tr>
+                        <tr>
+                            <th scope="row">ความช่วยเหลือจากชุมชน</th>
+                            <td><span class="highlight">ชุมชน Discord ที่มีการพูดคุยต่อเนื่อง</span></td>
+                            <td>ขึ้นอยู่กับผู้ให้บริการ</td>
+                        </tr>
+                        <tr>
+                            <th scope="row">ส่วนขยาย (Extensions)</th>
+                            <td><span class="highlight">เปิดให้ร่วมพัฒนา</span></td>
+                            <td>ระบบปิด</td>
+                        </tr>
+						<tr>
+							<th scope="row">เกมโต้ตอบกับผู้ชม</th>
+							<td><span class="highlight">มินิเกมในตัว</span></td>
+							<td>ไม่มี</td>
+						</tr>
+						<tr>
+							<th scope="row">ผู้ช่วยดำเนินรายการ AI</th>
+							<td><span class="highlight">ผู้ช่วย AI หลายสื่อ</span></td>
+							<td>ไม่มี</td>
+						</tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+	
+    <section class="get-started">
+        <div class="container">
+            <h2>พร้อมเปลี่ยนการสตรีมหลายแพลตฟอร์มของคุณหรือยัง?</h2>
+            <p>เริ่มใช้ Social Stream Ninja วันนี้เพื่อเพิ่มการมีส่วนร่วมของผู้ชม</p>
+            <div class="get-started-cta">
+                <a href="download.html" class="btn btn-primary">ดาวน์โหลดตอนนี้</a>
+                <a href="guides.html" class="btn btn-secondary">ดูคู่มือการติดตั้ง</a>
+            </div>
+        </div>
+    </section>
+
+    </main>
+
+    <footer>
+        <div class="container">
+            <div class="footer-columns">
+                <div class="footer-column">
+                    <h3>Social Stream Ninja</h3>
+                    <p>รวมข้อความโซเชียลสดและอีกมากมาย ฟรีและเป็นโอเพนซอร์ส</p>
+                    <div class="social-links">
+                        <a href="https://github.com/steveseguin/social_stream" target="_blank"><img src="../../icons/github.svg" alt="GitHub"></a>
+                        <a href="https://discord.socialstream.ninja" target="_blank"><img src="../../icons/discord.svg" alt="Discord"></a>
+						<a href="https://x.com/ninjafytools" target="_blank"><img src="../../icons/x.svg" alt="X.com"></a>
+					<a href="https://bsky.app/profile/socialstream.ninja" target="_blank"><img src="../../icons/bsky.svg" alt="Bluesky"></a>
+                    </div>
+                </div>
+                <div class="footer-column">
+                    <h3>ลิงก์ด่วน</h3>
+                    <ul>
+                        <li><a href="../index.html">หน้าแรก</a></li>
+                        <li><a href="features.html">ฟีเจอร์</a></li>
+                        <li><a href="download.html">ดาวน์โหลด</a></li>
+                        <li><a href="guides.html">คู่มือ</a></li>
+                        <li><a href="commands.html">คำสั่งและ API</a></li>
+                        <li><a href="supported-sites.html">เว็บไซต์ที่รองรับ</a></li>
+                        <li><a href="templates.html">เทมเพลต</a></li>
+                        <li><a href="support.html">การสนับสนุน</a></li>
+                    </ul>
+                </div>
+                <div class="footer-column">
+                    <h3>แหล่งข้อมูลอ้างอิง</h3>
+                    <ul>
+                        <li><a href="guides.html#extension-getting-started">คู่มือการติดตั้ง</a></li>
+                        <li><a href="guides.html#extension-customization">คู่มือการปรับแต่ง</a></li>
+                        <li><a href="guides.html#faq">คำถามที่พบบ่อย</a></li>
+                        <li><a href="https://github.com/steveseguin/social_stream/issues" target="_blank">รายงานปัญหา</a></li>
+                        <li><a href="../privacy.html">นโยบายความเป็นส่วนตัว</a></li>
+                        <li><a href="../TOS.html">ข้อกำหนดการให้บริการ</a></li>
+                    </ul>
+                </div>
+                <div class="footer-column">
+                    <h3>ชุมชน</h3>
+                    <ul>
+                        <li><a href="https://discord.socialstream.ninja" target="_blank">เข้าร่วม Discord ของเรา</a></li>
+                        <li><a href="https://github.com/steveseguin/social_stream" target="_blank">ที่เก็บโค้ด GitHub</a></li>
+                        <li><a href="support.html#contribute">ร่วมพัฒนา</a></li>
+						<li><a href="https://github.com/sponsors/steveseguin" target="_blank">บริจาค</a></li>
+                    </ul>
+                </div>
+            </div>
+            <div class="footer-bottom">
+                <p>&copy; <span id="current-year">2025</span> Social Stream Ninja สัญญาอนุญาต GPLv3.0 สร้างโดย <a href="https://github.com/steveseguin" target="_blank">Steve Seguin</a> ร่วมพัฒนาโดยชุมชน</p>
+            </div>
+        </div>
+    </footer>
+
+    <script src="../../docs/js/main.js"></script>
+    <script>
+        // Set current year in footer
+        document.getElementById('current-year').textContent = new Date().getFullYear();
+    </script>
+</body>
+</html>

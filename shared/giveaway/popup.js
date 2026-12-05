@@ -1,0 +1,240 @@
+﻿(function() {
+    'use strict';
+    document.addEventListener('DOMContentLoaded', function() {
+        var status = document.getElementById('giveaway-control-status');
+        var idField = document.getElementById('giveaway-id');
+        var state = null, busy = false, refreshing = false, actionVersion = 0, statusError = false;
+        var GAME_KINDS = ['predict', 'derby', 'jackpot', 'crash', 'slots', 'duel'];
+        var GAME_HELP = {
+            predict: 'Viewers type !bet 50 1 to put 50 points on answer 1. When the result is known, pay out the winning answer below: its backers get their points back and share everyone else\'s.',
+            derby: 'Viewers type !bet 50 3 to put 50 points on racer 3. The winner is drawn at random and its backers share the whole pot.',
+            jackpot: 'Viewers type !bet 50 to put 50 points in the pot. One of them wins all of it, and a bigger bet is a bigger chance.',
+            crash: 'Viewers type !bet 50 2.5 to cash out at 2.5x. If the round climbs that far they are paid 2.5 times their bet; if it crashes first the bet is lost.',
+            slots: 'Viewers type !spin 10 to play 10 points. Three matching symbols pay from 2x to 50x.',
+            duel: 'Viewers type !duel @name 50, the other viewer types !accept, and an even flip decides who takes both stakes.'
+        };
+        function gameKind() { var kind = document.getElementById('giveaway-kind').value; return GAME_KINDS.indexOf(kind) !== -1 ? kind : ''; }
+        // Each points game keeps a round of its own, named after the game unless the host typed an ID.
+        function giveawayId() { return idField.value.trim() || gameKind() || 'default'; }
+        function validateGiveawayId(report) {
+            var valid = /^[a-zA-Z0-9_-]{1,64}$/.test(giveawayId());
+            idField.setCustomValidity(valid ? '' : getTranslation('giveaway-id-invalid', 'Use up to 64 characters: A-Z, a-z, 0-9, - or _. No spaces.'));
+            idField.setAttribute('aria-invalid', String(!valid));
+            if (!valid && report) {
+                idField.scrollIntoView({block:'center'});
+                idField.focus();
+                idField.reportValidity();
+            }
+            return valid;
+        }
+        function updateButtons() {
+            var current = state && state.giveawayId === giveawayId() ? state : null;
+            var game = current ? (GAME_KINDS.indexOf(current.config.kind) !== -1 ? current.config.kind : '') : gameKind();
+            var labels = {
+                startgiveaway: [current && current.open, '\u25b6 Open entries', '\u25cf Entries open'],
+                closegiveaway: [current && current.status === 'locked', '\u23f8 Close entries', '\u23f8 Entries closed'],
+                drawgiveaway: [current && current.status === 'completed', '\ud83c\udfc6 Draw winner', '\u2713 Draw complete'],
+                cancelgiveaway: [current && current.status === 'cancelled', '\u25a0 Cancel and refund', '\u25a0 Cancelled']
+            };
+            if (game) {
+                labels.startgiveaway = [current && current.open, '\u25b6 Open game', '\u25cf Game open'];
+                labels.closegiveaway = [current && current.status === 'locked', '\u23f8 Close bets', '\u23f8 Bets closed'];
+                labels.drawgiveaway = [current && current.status === 'completed', game === 'derby' ? '\u25b6 Start the race' : game === 'crash' ? '\u25b6 Launch' : '\ud83c\udfc6 Draw winner', '\u2713 Paid out'];
+            }
+            document.querySelectorAll('[data-giveaway-action]').forEach(function(button) {
+                var label = labels[button.dataset.giveawayAction];
+                button.disabled = busy;
+                button.classList.toggle('giveaway-current', !!(label && label[0]));
+                if (label) button.textContent = label[label[0] ? 2 : 1];
+                // A prediction is paid out by picking its answer; slots and duels pay as they go.
+                if (button.dataset.giveawayAction === 'drawgiveaway') button.style.display = ['predict', 'slots', 'duel'].indexOf(game) !== -1 ? 'none' : '';
+            });
+            status.setAttribute('aria-busy', String(busy));
+            updateOutcomes(current);
+        }
+        function updateFields() {
+            var kind = document.getElementById('giveaway-kind').value;
+            var game = GAME_KINDS.indexOf(kind) !== -1, tickets = document.getElementById('giveaway-cost').closest('details'), repeat = document.querySelector('[data-setting="giveawayRepeatWinners"]').closest('div');
+            document.getElementById('giveaway-trivia-options').hidden = kind !== 'trivia';
+            document.getElementById('giveaway-keyword').parentElement.style.display = kind === 'trivia' || game ? 'none' : '';
+            document.getElementById('giveaway-match').parentElement.style.display = kind === 'trivia' || game ? 'none' : '';
+            document.getElementById('giveaway-duration').parentElement.style.display = ['giveaway', 'trivia', 'predict', 'derby', 'jackpot', 'crash'].indexOf(kind) === -1 ? 'none' : '';
+            document.querySelector('label[for="giveaway-duration"]').textContent = game ? 'Betting time (seconds, 0 = you close it)' : 'Auto-draw after (seconds)';
+            document.getElementById('giveaway-game-options').hidden = !game;
+            document.querySelectorAll('#giveaway-game-options [data-giveaway-for]').forEach(function(row) { row.style.display = row.getAttribute('data-giveaway-for').split(' ').indexOf(kind) === -1 ? 'none' : ''; });
+            document.getElementById('giveaway-game-help').textContent = game ? GAME_HELP[kind] + ' Show it on stream with the page of the same name under Select Game.' : '';
+            // Free entries, tickets and repeat winners belong to giveaways.
+            tickets.style.display = game ? 'none' : '';
+            repeat.style.display = game ? 'none' : '';
+            if (repeat.nextElementSibling && repeat.nextElementSibling.tagName === 'P') repeat.nextElementSibling.style.display = game ? 'none' : '';
+            idField.placeholder = game ? kind : 'default';
+        }
+        document.getElementById('giveaway-kind').addEventListener('change', updateFields);
+        updateFields();
+        function gameStatus(s) {
+            var g = s.game, kind = s.config.kind, text = s.open ? 'Open' : s.status === 'locked' ? 'Bets closed' : s.status === 'completed' ? 'Finished' : s.status === 'cancelled' ? 'Cancelled; every bet was returned' : 'Not started';
+            if (kind === 'slots') return text + ' - ' + (g.staked || 0) + ' points played, ' + (g.paid || 0) + ' paid out.';
+            if (kind === 'duel') return text + ' - ' + (g.pending || []).length + ' waiting for an opponent.';
+            return text + ' - ' + s.count + (s.count === 1 ? ' player, ' : ' players, ') + g.pot + ' points in.' + (g.result ? ' Result: ' + g.result.label + (g.result.refunded ? ' (nobody had it; bets returned).' : '.') : '');
+        }
+        // A prediction is settled by the host choosing the answer that came true. Paying out cannot be undone, so each
+        // button asks once more before it sends.
+        var outcomes = document.createElement('div'), armed = null, armTimer = null;
+        outcomes.className = 'giveaway-actions';
+        outcomes.id = 'giveaway-outcomes';
+        outcomes.style.display = 'none';
+        document.querySelector('[data-giveaway-action="getgiveawaystate"]').parentElement.insertAdjacentElement('afterend', outcomes);
+        function updateOutcomes(current) {
+            var live = current && current.config.kind === 'predict' && (current.open || current.status === 'locked') && current.count ? current : null;
+            var key = live ? live.roundId + '|' + live.config.options.join('|') : '';
+            outcomes.style.display = live ? '' : 'none';
+            if (outcomes.dataset.key !== key) {
+                outcomes.dataset.key = key;
+                outcomes.textContent = '';
+                armed = null;
+                (live ? live.config.options : []).forEach(function(option, index) {
+                    var button = document.createElement('button'), label = 'Pay out ' + (index + 1) + ': ' + option;
+                    button.type = 'button';
+                    button.textContent = label;
+                    button.addEventListener('click', function() {
+                        if (busy) return;
+                        if (armed !== button) {
+                            if (armed) armed.textContent = armed.dataset.label;
+                            armed = button;
+                            button.dataset.label = label;
+                            button.textContent = 'Confirm ' + (index + 1) + ': ' + option + '?';
+                            clearTimeout(armTimer);
+                            armTimer = setTimeout(function() { if (armed === button) { armed = null; button.textContent = label; } }, 5000);
+                            return;
+                        }
+                        armed = null;
+                        actionVersion++;
+                        busy = true;
+                        updateButtons();
+                        chrome.runtime.sendMessage({cmd:'drawgiveaway', value:{giveawayId:live.giveawayId, roundId:live.roundId, outcome:String(index + 1), operationId:Date.now().toString(36) + '-' + Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-')}}, function(response) {
+                            busy = false;
+                            updateButtons();
+                            show(response);
+                        });
+                    });
+                    outcomes.appendChild(button);
+                });
+            }
+            Array.prototype.forEach.call(outcomes.children, function(button) { button.disabled = busy; });
+        }
+        function show(response) {
+            if (!response || !response.ok) { statusError = true; status.classList.add('giveaway-error'); status.textContent = response && response.error || 'Giveaway host is unavailable. Refresh before retrying.'; return; }
+            if (response.giveaway.giveawayId !== giveawayId()) return;
+            state = response.giveaway;
+            updateButtons();
+            statusError = false;
+            status.classList.remove('giveaway-error');
+            status.textContent = (state.open ? 'Entries open' : 'Entries closed') + ' - ' + state.count + ' eligible entries.' +
+                (state.ticketCount ? ' ' + state.ticketCount + ' tickets.' : '') + (state.winners.length ? ' Latest winner: ' + state.winners[0].name : '') +
+                (state.status === 'cancelled' ? ' Cancelled; reserved points refunded.' : '');
+            if (state.game) status.textContent = gameStatus(state);
+            if (state.open && state.endsAt) status.textContent += ' Draw in ' + Math.max(0, Math.ceil((state.endsAt - Date.now()) / 1000)) + 's.';
+        }
+        function refreshStatus() {
+            updateFields();
+            if (busy || refreshing || document.hidden || !status.getClientRects().length) return;
+            if (!statusError && state && state.open && state.endsAt) show({ok:true,giveaway:state});
+            var requestedId = giveawayId(), version = actionVersion;
+            refreshing = true;
+            chrome.runtime.sendMessage({cmd:'listgiveaways'}, function(response) {
+                refreshing = false;
+                if (busy || version !== actionVersion || requestedId !== giveawayId() || !response || !response.ok) return;
+                var current = response.giveaways.find(function(round) { return round.giveawayId === requestedId; });
+                if (current && (!state || state.roundId !== current.roundId || state.revision !== current.revision)) show({ok:true,giveaway:current});
+            });
+        }
+        var refreshTimer = setInterval(refreshStatus, 1000);
+        document.addEventListener('visibilitychange', refreshStatus);
+        window.addEventListener('beforeunload', function() { clearInterval(refreshTimer); });
+        document.querySelectorAll('[data-giveaway-action]').forEach(function(button) {
+            button.addEventListener('click', function() {
+                var action = button.dataset.giveawayAction;
+                if (busy) return;
+                if (!validateGiveawayId(true)) return;
+                actionVersion++;
+                var value = {giveawayId:giveawayId(), operationId:Date.now().toString(36) + '-' + Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-')};
+                if (state && state.giveawayId === value.giveawayId) value.roundId = state.roundId;
+                if (action === 'startgiveaway') value.config = {
+                    keyword: document.getElementById('giveaway-keyword').value,
+                    match: document.getElementById('giveaway-match').value,
+                    membersOnly: document.querySelector('[data-setting="giveawayMembersOnly"]').checked,
+                    removeWinner: !document.querySelector('[data-setting="giveawayRepeatWinners"]').checked,
+                    ticketCost:Number(document.getElementById('giveaway-cost').value), maxTickets:Number(document.getElementById('giveaway-limit').value),
+                    prizePoints:Number(document.getElementById('giveaway-prize').value), winnerCount:Number(document.getElementById('giveaway-winners').value),
+                    kind:document.getElementById('giveaway-kind').value,
+                    durationSeconds:['giveaway','trivia'].indexOf(document.getElementById('giveaway-kind').value) !== -1 ? Number(document.getElementById('giveaway-duration').value) : 0,
+                    triviaQuestion:document.getElementById('giveaway-question').value,
+                    triviaAnswer:document.getElementById('giveaway-answer').value
+                };
+                if (action === 'startgiveaway' && gameKind()) Object.assign(value.config, {
+                    ticketCost:1, winnerCount:1, maxTickets:Number(document.getElementById('giveaway-maxbet').value),
+                    prizePoints:gameKind() === 'jackpot' ? Number(document.getElementById('giveaway-bonus').value) : 0,
+                    durationSeconds:['slots', 'duel'].indexOf(gameKind()) === -1 ? Number(document.getElementById('giveaway-duration').value) : 0,
+                    title:document.getElementById('giveaway-prediction').value, options:document.getElementById('giveaway-options').value,
+                    lanes:Number(document.getElementById('giveaway-lanes').value), rtp:Number(document.getElementById('giveaway-rtp').value), loop:document.querySelector('[data-setting="giveawayLoop"]').checked
+                });
+                busy = true;
+                updateButtons();
+                // One press starts another round of a points game: the finished round is filed away first.
+                if (action === 'startgiveaway' && gameKind() && state && state.giveawayId === value.giveawayId && (state.status === 'completed' || state.status === 'cancelled')) {
+                    chrome.runtime.sendMessage({cmd:'resetgiveaway', value:{giveawayId:value.giveawayId, roundId:value.roundId, operationId:value.operationId + '-new'}}, function(reset) {
+                        if (!reset || !reset.ok) { busy = false; updateButtons(); show(reset); return; }
+                        value.roundId = reset.giveaway.roundId;
+                        chrome.runtime.sendMessage({cmd:action, value:value}, function(response) { busy = false; updateButtons(); show(response); });
+                    });
+                    return;
+                }
+                chrome.runtime.sendMessage({cmd:action, value:value}, function(response) {
+                    busy = false;
+                    updateButtons();
+                    show(response);
+                });
+            });
+        });
+        document.getElementById('giveaway-preview').addEventListener('click', function() {
+            var preview = new URL('giveaway.html', location.href);
+            preview.searchParams.set('session', 'test');
+            preview.searchParams.set('managed', '');
+            preview.searchParams.set('preview', '');
+            preview.searchParams.set('presentation', document.getElementById('giveaway-presentation').value);
+            preview.searchParams.set('theme', document.getElementById('giveaway-theme').value);
+            preview.searchParams.set('title', document.getElementById('giveaway-title').value || 'Giveaway');
+            preview.searchParams.set('backdrop', document.getElementById('giveaway-backdrop').value);
+            window.open(preview.href, '_blank', 'noopener');
+        });
+        document.getElementById('giveaway-manage').addEventListener('click',function() {
+            if (!validateGiveawayId(true)) return;
+            var url = new URL('giveaway-control.html',location.href); url.searchParams.set('giveaway',giveawayId());
+            var raw=document.getElementById('giveaway').raw;
+            if(raw){try{
+                var dock = document.getElementById('dock');
+                var source=new URL(dock && dock.raw || raw);
+                ['session','password','localserver','localserverport','server','server2','server3'].forEach(function(key){
+                    if(source.searchParams.has(key))url.searchParams.set(key,source.searchParams.get(key));
+                });
+                // The audience's server flag does not grant host API permission.
+                url.searchParams.delete('server');
+                if (typeof lastResponse !== 'undefined' && lastResponse && lastResponse.password) url.searchParams.set('password', lastResponse.password);
+            }catch(_) {}}
+            window.open(url.href,'_blank','noopener');
+        });
+        function followId() {
+            actionVersion++;
+            state = null;
+            updateButtons();
+            validateGiveawayId(false);
+            statusError = false;
+            status.classList.remove('giveaway-error');
+            status.textContent = 'Refresh to inspect this giveaway.';
+            refreshStatus();
+        }
+        idField.addEventListener('input', followId);
+        // With no ID typed, choosing another game is choosing another round.
+        document.getElementById('giveaway-kind').addEventListener('change', function() { if (!idField.value.trim()) followId(); });
+    });
+})();
