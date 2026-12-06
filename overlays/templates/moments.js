@@ -702,6 +702,8 @@
 		".mo-head-in{display:block;}",
 		".mo-sub{position:relative;font-size:.27em;font-weight:700;}",
 		".mo-sub-in{display:block;}",
+		".mo-event .mo-sub-in{max-width:24em;line-height:1.22;white-space:normal;overflow-wrap:anywhere;}",
+		".mo-detail{display:block;}",
 	].join("\n");
 	var ART_CSS = [
 		".mo-gf-lid{transform-box:fill-box;transform-origin:18% 100%;}",
@@ -864,6 +866,7 @@
 
 	SSO.register({
 		id: "moment",
+		alertTrigger: function (c) { return !c.kind || c.kind === "raid" ? "raid" : c.kind === "hype" ? "hype" : ""; },
 		name: "Big moment stinger",
 		category: "celebrate",
 		description: "A full-screen announcement for the moments that need one: RAID!, GIVEAWAY TIME, BREAK TIME, AUCTION TIME, SOLD!, NEW ITEM, LAST CALL, HYPE or your own words. Each has its own picture and motion (an alarm light and a charging crowd, a gift box bursting open, a gavel coming down, bid paddles going up) in six looks. Plays when the source is shown, then clears to fully transparent. Works in 16:9 and 9:16.",
@@ -916,7 +919,15 @@
 			card.className = base;
 			card.style.cssText = "font-family:" + SSO.fontStack(font) + ";" + lookVars(a, b, c.fg);
 			card.innerHTML = (artKind !== "none" ? '<div class="mo-art">' + artSVG(artKind, a, b) + "</div>" : "") +
-				bandHTML(c.style, c.headline || K.head, c.showsub ? (c.subline || K.sub) : "", c.fontsize);
+				bandHTML(c.style, c.headline || K.head, c.showsub ? c.subline || K.sub : "", c.fontsize);
+			if (c.showsub && ctx && ctx.alertDetail) {
+				base += " mo-event";
+				card.className = base;
+				var detail = document.createElement("span");
+				detail.className = "mo-detail";
+				detail.textContent = ctx.alertDetail;
+				card.querySelector(".mo-sub-in").appendChild(detail);
+			}
 			var band = card.querySelector(".mo-band"), art = card.querySelector(".mo-art");
 			if (c.style === "stamp") {
 				addStamper(band, a);

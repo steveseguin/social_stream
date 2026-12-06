@@ -39,14 +39,18 @@
 		{ key: "cyclehide", label: "…hide for (seconds)", type: "number", group: "Extras for any overlay", default: 30, min: 1, max: 3600, step: 1, global: true, show: { cycleshow: "!0" } }
 	];
 
+	SSO.alertFor = function (def, cfg) {
+		return typeof def.alertTrigger === "function" ? def.alertTrigger(cfg) : def.alertTrigger || "";
+	};
+	SSO.isDonationTrigger = function (trigger) { return trigger === "donation" || trigger === "bits"; };
 	SSO.register = function (def) {
 		def.fields = def.fields || [];
 		if (def.donations || def.alertTrigger) {
 			var group = def.donations ? "Donation alerts" : "Event alerts";
 			def.alertTrigger = def.alertTrigger || (def.donations === "bits" ? "bits" : "donation");
 			var alerts = [{ key: "session", label: "SSN session ID", type: "text", group: group,
-				help: "Enter your session for " + ({ donation: "donations", bits: "cheers", follow: "new followers", subscription: "new and returning subscribers", giftsub: "gifted subscriptions", raid: "incoming raids" })[def.alertTrigger] + ". Leave blank for manual or OBS triggers." }];
-			if (def.donations) {
+				help: typeof def.alertTrigger === "function" ? "Enter your session to play on the selected event." : "Enter your session for " + ({ donation: "donations", bits: "cheers", follow: "new followers", subscription: "new and returning subscribers", giftsub: "gifted subscriptions", raid: "incoming raids" })[def.alertTrigger] + ". Leave blank for manual or OBS triggers." }];
+			if (def.donations || def.donationThreshold) {
 				alerts.push({ key: "mindonation", label: "Minimum per donation (USD)", type: "number", group: group, default: 0, min: 0, step: 0.01, keep: true, show: { session: "!" } });
 			}
 			alerts.push({ key: "password", label: "Session password (if set)", type: "password", group: group, keep: true, show: { session: "!" } });

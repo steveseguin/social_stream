@@ -606,11 +606,22 @@
 	var RAIN = { confetti: ["🎉", "✨", "🎊"], money: ["💵", "💸", "🪙"], hearts: ["💖", "💜", "💕"], stars: ["⭐", "🌟", "✨"], pizza: ["🍕"] };
 	SSO.register({
 		id: "shoutout",
+		donationThreshold: true,
+		alertDuration: "stay",
+		alertTrigger: function (c) {
+			if (c.playon && c.playon !== "preset") { return c.playon === "manual" ? "" : c.playon; }
+			// Bookmarked cards predate the event setting. Match their exact preset title.
+			var text = c.text == null ? "WELCOME RAIDERS!" : c.text;
+			var preset = this.presets.find(function (p) { return (p.values.text || "WELCOME RAIDERS!") === text; });
+			return preset && preset.values.playon || "";
+		},
 		name: "Shout-out card",
 		category: "socials",
-		description: "Big generic shout-outs you can pop on screen: RAID INCOMING, WELCOME RAIDERS, THANK YOU FOR THE SUPPORT, HYPE… Replays every time you show the source in OBS (or on a timer), with confetti or money rain.",
+		description: "Welcome raiders or thank viewers with confetti, a comic burst or a ribbon. Play on a live event, on a timer or when the source appears in OBS.",
 		size: [1280, 400],
 		fields: [
+			{ key: "playon", label: "Play on", type: "select", group: "Event alerts", default: "preset",
+				options: [["preset", "Match preset"], ["manual", "Manual"], ["raid", "Incoming raid"], ["follow", "New follower"], ["subscription", "Subscription or renewal"], ["donation", "Donation"], ["bits", "Bits / cheers"], ["firstchat", "First-time chatter"], ["hype", "Hype Train level"]] },
 			{ key: "text", label: "Big text", type: "text", group: "Message", default: "WELCOME RAIDERS!" },
 			{ key: "sub", label: "Small text", type: "text", group: "Message", default: "make yourselves at home ♡" },
 			{ key: "style", label: "Style", type: "select", group: "Look", default: "slam", options: [["slam", "Slam in with a shockwave"], ["siren", "Siren lights"], ["neon", "Neon sign"], ["arcade", "Arcade announcement"], ["comic", "Comic burst"], ["elegant", "Elegant gold"], ["glitch", "Glitch"], ["ribbon", "Compact ribbon (lower third)"]] },
@@ -624,26 +635,26 @@
 			{ key: "fontsize", label: "Size", type: "range", group: "Look", default: 110, min: 30, max: 260, step: 2 }
 		],
 		presets: [
-			{ name: "RAID INCOMING", tags: ["gaming", "pro"], values: { text: "RAID INCOMING", sub: "brace yourselves", style: "siren", rain: "", color: "ff2a2a", color2: "2a6dff", font: "Black Ops One" } },
-			{ name: "WELCOME RAIDERS", tags: ["gaming", "cute"], values: {} },
-			{ name: "Thank you for the support", tags: ["elegant", "simple"], values: { text: "Thank you", sub: "for supporting the stream", style: "elegant", rain: "hearts", font: "Great Vibes", fontsize: 150, color: "e8c37a", color2: "ffffff" } },
-			{ name: "Thanks for the tips", tags: ["cute"], values: { text: "THANK YOU!", sub: "every tip means the world", style: "comic", rain: "money", font: "Bangers", color: "ffd400", color2: "e11d48" } },
+			{ name: "RAID INCOMING", tags: ["gaming", "pro"], values: { playon: "raid", text: "RAID INCOMING", sub: "brace yourselves", style: "siren", rain: "", color: "ff2a2a", color2: "2a6dff", font: "Black Ops One" } },
+			{ name: "WELCOME RAIDERS", tags: ["gaming", "cute"], values: { playon: "raid", text: "WELCOME RAIDERS!", sub: "make yourselves at home ♡" } },
+			{ name: "Thank you for the support", tags: ["elegant", "simple"], values: { playon: "donation", text: "Thank you", sub: "for supporting the stream", style: "elegant", rain: "hearts", font: "Great Vibes", fontsize: 150, color: "e8c37a", color2: "ffffff" } },
+			{ name: "Thanks for the tips", tags: ["cute"], values: { playon: "donation", text: "THANK YOU!", sub: "every tip means the world", style: "comic", rain: "money", font: "Bangers", color: "ffd400", color2: "e11d48" } },
 			{ name: "HYPE!", tags: ["gaming", "spicy"], values: { text: "HYPE!", sub: "let's gooo", style: "slam", rain: "stars", font: "Bangers", fontsize: 170, color: "ff6a00", color2: "ffd400" } },
 			{ name: "New challengers", tags: ["retro", "gaming"], values: { text: "NEW CHALLENGERS APPROACH", sub: "welcome to the stream", style: "arcade", rain: "", font: "Press Start 2P", fontsize: 50, color: "ffd400", color2: "ff2a2a" } },
 			{ name: "Welcome new friends", tags: ["cute", "cozy"], values: { text: "welcome new friends!", sub: "grab a seat, get comfy", style: "neon", rain: "hearts", font: "Pacifico", fontsize: 100, color: "ff7eb6", color2: "ffffff" } },
 			{ name: "Lurkers, we see you", tags: ["cute"], values: { text: "LURKERS, WE SEE YOU 👀", sub: "and we appreciate you", style: "glitch", rain: "", font: "Rajdhani", fontsize: 90, color: "00e5ff", color2: "ff00e6" } },
 			{ name: "Thanks mods", tags: ["pro", "simple"], values: { text: "SHOUTOUT TO THE MODS", sub: "the real MVPs", style: "slam", rain: "stars", color: "22c55e", color2: "ffffff" } },
 			{ name: "GG", tags: ["gaming"], values: { text: "GG", sub: "good game everyone", style: "comic", rain: "confetti", font: "Bangers", fontsize: 220, color: "22d3ee", color2: "1e3a8a" } },
-			{ name: "Raid ribbon", tags: ["simple", "pro"], values: { text: "RAID INCOMING", sub: "say hi to our new friends!", style: "ribbon", rain: "", color: "e11d48", color2: "ffe4e6", font: "Rajdhani" } },
-			{ name: "Thank you for the raid", tags: ["cute", "gaming"], values: { text: "THANK YOU FOR THE RAID!", sub: "you're all legends", style: "slam", rain: "confetti", color: "7c3aed", color2: "facc15" } },
-			{ name: "Welcome new followers", tags: ["cute", "simple"], values: { text: "Welcome new followers!", sub: "glad you're here", style: "ribbon", rain: "hearts", color: "0ea5e9", color2: "e0f2fe", font: "Fredoka" } },
-			{ name: "Thanks for the subs", tags: ["gaming", "spicy"], values: { text: "THANK YOU FOR THE SUBS", sub: "the hype is real", style: "neon", rain: "stars", color: "a855f7", color2: "ffffff", font: "Audiowide", fontsize: 80 } },
-			{ name: "Thanks for the bits", tags: ["gaming"], values: { text: "THANKS FOR THE BITS!", sub: "you're a gem", style: "arcade", rain: "stars", font: "Press Start 2P", fontsize: 48, color: "c084fc", color2: "1e1b4b" } },
-			{ name: "Hype train", tags: ["gaming", "spicy"], values: { text: "ALL ABOARD THE HYPE TRAIN", sub: "choo choo!", style: "siren", rain: "confetti", font: "Black Ops One", fontsize: 80, color: "f97316", color2: "facc15" } },
-			{ name: "Make it rain", tags: ["spicy"], values: { text: "MAKE IT RAIN", sub: "thank you for the support", style: "slam", rain: "money", font: "Anton", fontsize: 140, color: "16a34a", color2: "facc15" } },
+			{ name: "Raid ribbon", tags: ["simple", "pro"], values: { playon: "raid", text: "RAID INCOMING", sub: "say hi to our new friends!", style: "ribbon", rain: "", color: "e11d48", color2: "ffe4e6", font: "Rajdhani" } },
+			{ name: "Thank you for the raid", tags: ["cute", "gaming"], values: { playon: "raid", text: "THANK YOU FOR THE RAID!", sub: "you're all legends", style: "slam", rain: "confetti", color: "7c3aed", color2: "facc15" } },
+			{ name: "Welcome new followers", tags: ["cute", "simple"], values: { playon: "follow", text: "Welcome new followers!", sub: "glad you're here", style: "ribbon", rain: "hearts", color: "0ea5e9", color2: "e0f2fe", font: "Fredoka" } },
+			{ name: "Thanks for the subs", tags: ["gaming", "spicy"], values: { playon: "subscription", text: "THANK YOU FOR THE SUBS", sub: "the hype is real", style: "neon", rain: "stars", color: "a855f7", color2: "ffffff", font: "Audiowide", fontsize: 80 } },
+			{ name: "Thanks for the bits", tags: ["gaming"], values: { playon: "bits", text: "THANKS FOR THE BITS!", sub: "you're a gem", style: "arcade", rain: "stars", font: "Press Start 2P", fontsize: 48, color: "c084fc", color2: "1e1b4b" } },
+			{ name: "Hype train", tags: ["gaming", "spicy"], values: { playon: "hype", text: "ALL ABOARD THE HYPE TRAIN", sub: "choo choo!", style: "siren", rain: "confetti", font: "Black Ops One", fontsize: 80, color: "f97316", color2: "facc15" } },
+			{ name: "Make it rain", tags: ["spicy"], values: { playon: "donation", text: "MAKE IT RAIN", sub: "thank you for the support", style: "slam", rain: "money", font: "Anton", fontsize: 140, color: "16a34a", color2: "facc15" } },
 			{ name: "You're amazing", tags: ["cute", "elegant"], values: { text: "you're amazing", sub: "thank you, truly", style: "elegant", rain: "hearts", font: "Pacifico", fontsize: 110, color: "f472b6", color2: "ffffff" } },
 			{ name: "Welcome back", tags: ["cozy", "simple"], values: { text: "WELCOME BACK", sub: "missed you, chat", style: "ribbon", rain: "", color: "111827", color2: "facc15", font: "Bebas Neue", fontsize: 130 } },
-			{ name: "First-time chatters", tags: ["cute"], values: { text: "FIRST TIME HERE?", sub: "say hi, we don't bite", style: "comic", rain: "confetti", font: "Bangers", color: "22d3ee", color2: "f472b6" } },
+			{ name: "First-time chatters", tags: ["cute"], values: { playon: "firstchat", text: "FIRST TIME HERE?", sub: "say hi, we don't bite", style: "comic", rain: "confetti", font: "Bangers", color: "22d3ee", color2: "f472b6" } },
 			{ name: "Pizza party", tags: ["cute"], values: { text: "PIZZA PARTY", sub: "chat earned it", style: "comic", rain: "pizza", font: "Bangers", color: "ffb703", color2: "d62828" } }
 		],
 		css: [
@@ -651,6 +662,12 @@
 			".so-box{position:relative;text-align:center;line-height:1;opacity:0;}",
 			".so-t{font-weight:700;white-space:nowrap;}",
 			".so-s{font-size:.28em;margin-top:.4em;letter-spacing:.06em;color:#fff;text-shadow:0 2px 8px rgba(0,0,0,.6);}",
+			".so[data-live] .so-box{box-sizing:border-box;max-width:95%;}",
+			".so[data-live] .so-s{min-width:0;overflow-wrap:anywhere;line-height:1.2;}",
+			".so[data-live]:not(.ribbon) .so-s{font-size:max(.28em,min(2.5vw,24px));}",
+			".so.comic[data-live] .so-box{padding-left:0;padding-right:0;}",
+			"@media(max-aspect-ratio:1/1){.so.ribbon[data-live] .so-box{flex-direction:column;align-items:center;max-width:95%;padding:.4em 1em;}.so.ribbon[data-live] .so-s{margin:.25em 0 0;max-width:100%;}}",
+			".so.comic[data-live] .so-s{position:relative;display:table;margin:.65em auto 0;padding:.15em .5em;background:#171520;border-radius:.15em;}",
 			".so.on .so-box{opacity:1;}",
 			".so.slam.on .so-box{animation:so-slam .7s cubic-bezier(.2,1.4,.4,1) both;}",
 			"@keyframes so-slam{0%{transform:scale(3);opacity:0}60%{transform:scale(.92);opacity:1}100%{transform:scale(1)}}",
@@ -697,11 +714,13 @@
 		render: function (root, c, ctx) {
 			SSO.loadFont(c.font);
 			var el = document.createElement("div");
+			if (ctx && ctx.studioAlert) { el.setAttribute("data-live", ""); }
+			var sub = [c.sub, ctx && ctx.alertDetail].filter(Boolean).join(" · ");
 			el.className = "so " + c.style;
 			el.style.cssText = "--c1:" + SSO.color(c.color) + ";--c2:" + SSO.color(c.color2) + ";font-family:" + SSO.fontStack(c.font) + ";font-size:" + c.fontsize + "px;";
 			el.innerHTML = (c.style === "siren" ? '<div class="so-light" style="left:0;background:radial-gradient(ellipse at 0 50%,' + SSO.color(c.color) + ',transparent 70%)"></div><div class="so-light" style="right:0;background:radial-gradient(ellipse at 100% 50%,' + SSO.color(c.color2) + ',transparent 70%);animation-delay:.5s"></div>' : "") +
 				(c.style === "slam" ? '<div class="so-ring"></div>' : "") +
-				'<div class="so-box">' + (c.style === "comic" ? '<div class="so-burst"></div>' : "") + '<div class="so-t">' + esc(c.text) + "</div>" + (c.sub ? '<div class="so-s">' + esc(c.sub) + "</div>" : "") + "</div>";
+				'<div class="so-box">' + (c.style === "comic" ? '<div class="so-burst"></div>' : "") + '<div class="so-t">' + esc(c.text) + "</div>" + (sub ? '<div class="so-s">' + esc(sub) + "</div>" : "") + "</div>";
 			root.appendChild(el);
 			var hideT;
 			SSO.onCleanup(root, function () { clearTimeout(hideT); });
@@ -733,7 +752,9 @@
 				clearTimeout(hideT);
 				if (c.stay > 0) { hideT = setTimeout(function () { el.className = "so " + c.style + " on out"; }, c.stay * 1000); }
 			}
+			if (ctx && ctx.studioAlert && !c.stay) { c.stay = 8; }
 			play();
+			if (ctx && ctx.hosted) { return; }
 			if (c.every > 0 || (ctx && ctx.preview)) { setInterval(play, Math.max(c.stay + 2, ctx && ctx.preview ? 10 : c.every) * 1000); }
 			if (c.onshow) { SSO.onCleanup(root, SSO.obs.on("obsSourceVisibleChanged", function (d) { if (d && d.visible) { play(); } })); SSO.onCleanup(root, SSO.obs.on("obsSourceActiveChanged", function (d) { if (d && d.active) { play(); } })); }
 		}

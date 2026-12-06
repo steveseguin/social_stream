@@ -112,7 +112,15 @@
 			for (i = 0; i < 17; i++) {
 				a = rnd() * turn;
 				r = 14 + rnd() * 54;
-				ellipse(g, Math.cos(a) * r, Math.sin(a) * r * 0.6, 2 + rnd() * 3, 1.7, a, i % 3 ? "#ffc772" : "#ff9460");
+				ellipse(
+					g,
+					Math.cos(a) * r,
+					Math.sin(a) * r * 0.6,
+					2 + rnd() * 3,
+					1.7,
+					a,
+					i % 3 ? "#ffc772" : "#ff9460"
+				);
 			}
 		}
 		g.restore();
@@ -226,7 +234,8 @@
 	}
 	function toss(g, t, x, y, radius, hand, art, cocoa) {
 		if (t < 0) return;
-		var age = t - .76, u = clamp(t / .76);
+		var age = t - 0.76,
+			u = clamp(t / 0.76);
 		g.save();
 		g.translate(x, y);
 		if (age >= 0) {
@@ -234,38 +243,80 @@
 			g.save();
 			g.scale(radius, radius);
 			var stain = cocoa ? "#88543d" : "#ed83a2";
-			for (var n = 0; n < 13; n++) {
-				var a = n * turn / 13 + hand * .4;
-				var dy = Math.max(0, age - .32) * Math.max(0, Math.sin(a)) * .08;
-				ellipse(g, .65 * Math.cos(a), .66 * Math.sin(a) + dy, .08 + .035 * (n % 3), .065 + dy * .2, a, stain);
+			// Uneven arcs pick up icing from the high points of the glaze.
+			g.lineCap = "round";
+			for (var n = 0; n < 4; n++) {
+				var start = [-0.78, 0.34, 1.38, 3.0][n] + hand * 0.21,
+					span = [0.68, 0.79, 0.97, 0.55][n];
+				g.beginPath();
+				for (var k = 0; k <= 12; k++) {
+					var a = start + (span * k) / 12,
+						r = 0.65 + 0.027 * Math.sin(a * 11 + hand);
+					var px = r * Math.cos(a),
+						py = r * Math.sin(a);
+					if (k) g.lineTo(px, py);
+					else g.moveTo(px, py);
+				}
+				g.lineWidth = 0.024 + 0.013 * n;
+				g.strokeStyle = stain;
+				g.stroke();
+				var drip = Math.min(0.5, Math.max(0, age - 0.3) * 0.16) * (n === 2 ? 1 : 0.34);
+				ellipse(g, px, py + drip * 0.49, 0.027, 0.03 + drip * 0.54, 0.05, stain);
 			}
 			for (var j = 0; j < 19; j++) {
-				var angle = j * 2.4 + hand, flight = Math.min(age,1.1), distance = .72 + flight * (1.25 + .38 * Math.sin(j));
-				var cx = Math.cos(angle) * distance, cy = Math.sin(angle) * distance + 1.4 * flight * flight;
-				if (age < 1.1) ellipse(g,cx,cy,.028,.015,angle+flight*4,["#e1ac79","#f7df82","#f089a0","#85bfc4"][j%4]);
+				var angle = j * 2.4 + hand,
+					flight = Math.min(age, 1.1),
+					distance = 0.72 + flight * (1.25 + 0.38 * Math.sin(j));
+				var cx = Math.cos(angle) * distance,
+					cy = Math.sin(angle) * distance + 1.4 * flight * flight;
+				if (age < 1.1)
+					ellipse(
+						g,
+						cx,
+						cy,
+						0.028,
+						0.015,
+						angle + flight * 4,
+						["#e1ac79", "#f7df82", "#f089a0", "#85bfc4"][j % 4]
+					);
 			}
 			g.restore();
 		}
 		if (age < 1.5) {
-			var scale = .075 + .925 * Math.pow(u, 2.05), flatten = 1, stretch = 1;
+			var scale = 0.075 + 0.925 * Math.pow(u, 2.05),
+				flatten = 1,
+				stretch = 1;
 			var lift = 0;
 			if (age < 0) {
-				g.translate(hand * radius * 1.6 * (1-u), radius * (.65*(1-u)-1.15*Math.sin(u*Math.PI)));
+				g.translate(hand * radius * 1.6 * (1 - u), radius * (0.65 * (1 - u) - 1.15 * Math.sin(u * Math.PI)));
 			} else {
-				var release = Math.max(0,age-.12), squash = Math.exp(-age*8)*Math.sin(age*29);
-				scale = 1 - .26 * Math.sin(Math.min(1,release/.5)*Math.PI/2);
-				flatten += .17*squash; stretch -= .15*squash;
-				lift = release*release*radius*5.8-release*radius*.92;
-				g.translate(hand*release*radius*.37,lift);
+				var release = Math.max(0, age - 0.12),
+					squash = Math.exp(-age * 8) * Math.sin(age * 29);
+				scale = 1 - 0.26 * Math.sin((Math.min(1, release / 0.5) * Math.PI) / 2);
+				flatten += 0.17 * squash;
+				stretch -= 0.15 * squash;
+				lift = release * release * radius * 5.8 - release * radius * 0.92;
+				g.translate(hand * release * radius * 0.37, lift);
 			}
-			g.rotate(hand * ((1-u)*2.4-.18+Math.max(0,age-.12)*1.35));
-			g.scale(scale*flatten,scale*stretch);
-			var diameter=radius*2.25;
-			if (u >= .96 && art.face.naturalWidth) {
-				g.drawImage(art.face,-diameter/2,-diameter/2,diameter,diameter);
+			g.rotate(hand * ((1 - u) * 2.4 - 0.18 + Math.max(0, age - 0.12) * 1.35));
+			g.scale(scale * flatten, scale * stretch);
+			var diameter = radius * 2.25;
+			if (u >= 0.96 && art.face.naturalWidth) {
+				g.drawImage(art.face, -diameter / 2, -diameter / 2, diameter, diameter);
 			} else if (art.flight.naturalWidth) {
-				var pose=Math.min(17,Math.round(u*17)),tile=art.flight.naturalWidth/6;
-				g.drawImage(art.flight,(pose%6)*tile,Math.floor(pose/6)*tile,tile,tile,-diameter/2,-diameter/2,diameter,diameter);
+				var pose = Math.min(17, Math.round(u * 17)),
+					tile = art.flight.naturalWidth / 6;
+				g.drawImage(
+					art.flight,
+					(pose % 6) * tile,
+					Math.floor(pose / 6) * tile,
+					tile,
+					tile,
+					-diameter / 2,
+					-diameter / 2,
+					diameter,
+					diameter
+				);
 			}
 		}
 		g.restore();
@@ -276,7 +327,8 @@
 		{ id: "donuttoss", name: "Flying donuts", preset: "Pink sprinkle barrage", sound: "sfx-rubber-boing" },
 		{ id: "glassbreak", name: "Breaking glass", preset: "Shop window shatter", sound: "sfx-crystal-notice" }
 	].forEach(function (effect) {
-		var tomatoes = effect.id === "tomatosplat", donuts = effect.id === "donuttoss";
+		var tomatoes = effect.id === "tomatosplat",
+			donuts = effect.id === "donuttoss";
 		SSO.register({
 			id: effect.id,
 			name: effect.name,
@@ -284,18 +336,55 @@
 			donations: "all",
 			size: [1920, 1080],
 			sizeFor: K.stageSize,
-			description: donuts ? "Frosted donuts tumble toward the lens, squash on contact and leave icing and crumbs on the glass." : tomatoes
-				? "Three tomatoes tumble toward the camera and splatter against the screen, leaving seeds and slow drips."
-				: "A star of cracks races across the screen before the glass separates and falls away in glinting shards.",
-			fields: (donuts ? [{ key: "glaze", label: "Glaze", type: "select", group: "Style", default: "berry", options: [["berry","Strawberry"],["cocoa","Chocolate"],["mixed","Mixed box"]] }] : []).concat([
-				{ key: "name", label: "Viewer name", type: "text", group: "Moment", default: "SkyPilot", live: true },
-				{ key: "amount", label: "Amount", type: "text", group: "Moment", default: "$20", live: true },
-				{ key: "caption", label: "Show donor and amount", type: "bool", group: "Moment", default: true },
-				K.CANVAS_FIELD
-			], K.whenFields({ length: 6, min: 4 }), K.soundFields("sound", "Impact sound", effect.sound), [K.VOLUME_FIELD]),
-			presets: donuts ? ["Pink sprinkle barrage","Chocolate donut toss","Mixed dozen"].map(function(name,i){
-				return { name: name, tags: ["gaming","celebrate"], thumbnail: "../docs/images/overlay-studio/donuttoss-"+(i+1)+".webp", values: { glaze: ["berry","cocoa","mixed"][i] } };
-			}) : [{ name: effect.preset, tags: ["gaming", "celebrate"], values: {} }],
+			description: donuts
+				? "Frosted donuts tumble toward the lens, squash on contact and leave icing and crumbs on the glass."
+				: tomatoes
+					? "Three tomatoes tumble toward the camera and splatter against the screen, leaving seeds and slow drips."
+					: "A star of cracks races across the screen before the glass separates and falls away in glinting shards.",
+			fields: (donuts
+				? [
+						{
+							key: "glaze",
+							label: "Glaze",
+							type: "select",
+							group: "Style",
+							default: "berry",
+							options: [
+								["berry", "Strawberry"],
+								["cocoa", "Chocolate"],
+								["mixed", "Mixed box"]
+							]
+						}
+					]
+				: []
+			).concat(
+				[
+					{
+						key: "name",
+						label: "Viewer name",
+						type: "text",
+						group: "Moment",
+						default: "SkyPilot",
+						live: true
+					},
+					{ key: "amount", label: "Amount", type: "text", group: "Moment", default: "$20", live: true },
+					{ key: "caption", label: "Show donor and amount", type: "bool", group: "Moment", default: true },
+					K.CANVAS_FIELD
+				],
+				K.whenFields({ length: 6, min: 4 }),
+				K.soundFields("sound", "Impact sound", effect.sound),
+				[K.VOLUME_FIELD]
+			),
+			presets: donuts
+				? ["Pink sprinkle barrage", "Chocolate donut toss", "Mixed box"].map(function (name, i) {
+						return {
+							name: name,
+							tags: ["gaming", "celebrate"],
+							thumbnail: "scenery/previews/donuttoss-" + (i + 1) + ".webp",
+							values: { glaze: ["berry", "cocoa", "mixed"][i] }
+						};
+					})
+				: [{ name: effect.preset, tags: ["gaming", "celebrate"], values: {} }],
 			render: function (root, c, ctx) {
 				var st = K.stage(root),
 					elapsed = 0,
@@ -304,9 +393,9 @@
 					pieces = effect.id === "glassbreak" ? fracturedPane() : null;
 				var box = [];
 				if (donuts) {
-					for(var i=0;i<(c.glaze==="mixed"?6:3);i++){
-						var chocolate=c.glaze==="cocoa" || (c.glaze==="mixed" && i%2===1);
-						box.push({art:pastry(chocolate?"cocoa":"berry"),cocoa:chocolate});
+					for (var i = 0; i < (c.glaze === "mixed" ? 6 : 3); i++) {
+						var chocolate = c.glaze === "cocoa" || (c.glaze === "mixed" && i % 2 === 1);
+						box.push({ art: pastry(chocolate ? "cocoa" : "berry"), cocoa: chocolate });
 					}
 				}
 				var tag = document.createElement("div");
@@ -319,7 +408,7 @@
 						return false;
 					}
 					elapsed += dt;
-					if (!played && elapsed >= (donuts ? .76 : tomatoes ? 0.65 : 0.17)) {
+					if (!played && elapsed >= (donuts ? 0.76 : tomatoes ? 0.65 : 0.17)) {
 						played = true;
 						K.playSound(c.sound, c.volume, ctx);
 					}
@@ -334,10 +423,20 @@
 					g.save();
 					g.globalAlpha = clamp((c.length - elapsed) / 0.65);
 					if (donuts) {
-						var size = Math.min(st.W,st.H);
-						var xs=[.32,.69,.51,.23,.73,.48], ys=[.40,.34,.51,.56,.57,.28];
-						box.forEach(function(item,i){
-							toss(g,elapsed-i*.33,st.W*xs[i],st.H*ys[i],size*(i%3===2?.142:.105),i%2?-1:1,item.art,item.cocoa);
+						var size = Math.min(st.W, st.H);
+						var xs = [0.32, 0.69, 0.51, 0.23, 0.73, 0.48],
+							ys = [0.4, 0.34, 0.51, 0.56, 0.57, 0.28];
+						box.forEach(function (item, i) {
+							toss(
+								g,
+								elapsed - i * 0.33,
+								st.W * xs[i],
+								st.H * ys[i],
+								size * (i % 3 === 2 ? 0.142 : 0.105),
+								i % 2 ? -1 : 1,
+								item.art,
+								item.cocoa
+							);
 						});
 					} else if (tomatoes) {
 						var scale = Math.min(st.W, st.H) / 690;
