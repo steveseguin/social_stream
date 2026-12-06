@@ -553,7 +553,7 @@
 			var e = K.clamp((S.clock - cur.born) / 0.4, 0, 1), R = L.ring, now = Date.now(), left, urgent, beat, r, total;
 			var t = S.clock - cur.born, d = K.ease((t - 0.75) / 0.45), cx = L.W / 2, cy = L.stage.y + L.stage.h / 2 - 10, s;
 			// The topic lands in the middle of the screen, then takes its place in the corner.
-			if (t < 1.2 && !cur.again) {
+			if (t < 1.2) {
 				s = K.lerp(K.back(t / 0.3), 0.5, d);
 				ctx.globalAlpha = Math.min(1, t * 6) * fade;
 				put(ctx, spr.chipBig, K.lerp(cx, spr.chipW / 2, d), K.lerp(cy, 42, d) - Math.sin(d * 3.1416) * 40, s);
