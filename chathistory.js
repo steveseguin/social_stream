@@ -11,6 +11,7 @@ let db;
 let messages = [];
 let unlimitedDBEnabled = false;
 let isLoading = false;
+let filterRevision = 0;
 let newestTimestamp = null;
 let oldestTimestamp = null;
 let reachedNewest = false;
@@ -21,6 +22,7 @@ let filterDebounceHandle = null;
 const historyUrlParams = new URLSearchParams(window.location.search);
 const snapshotMode = historyUrlParams.get('ssappSnapshot') === '1';
 let snapshotMessages = null;
+let snapshotArchive = null;
 let resolveSnapshot;
 let rejectSnapshot;
 const snapshotReady = new Promise((resolve, reject) => {
@@ -36,16 +38,20 @@ if (snapshotMode) {
         snapshotMessages = Array.isArray(snapshot.messages) ? snapshot.messages : [];
         unlimitedDBEnabled = snapshot.unlimitedDB === true;
         snapshotMessages.sort(compareMessagesNewestFirst);
+        snapshotArchive = Number.isInteger(snapshot.pageSize) && snapshot.pageSize > 0 && !Array.isArray(snapshot.messages) ? {
+            pageSize: snapshot.pageSize, count: snapshot.count,
+            types: snapshot.types, positions: new WeakMap(), cachedIndex: -1, cachedPage: null
+        } : null;
         window.__ssappHistorySnapshotState = {
             active: true,
-            count: snapshotMessages.length,
+            count: snapshotArchive ? snapshotArchive.count : snapshotMessages.length,
             version: snapshot.version || null,
             stores: Array.isArray(snapshot.stores) ? snapshot.stores : []
         };
         clearTimeout(snapshotTimeout);
         resolveSnapshot(window.__ssappHistorySnapshotState);
     });
-    window.parent.postMessage({ type: 'ssapp-chat-history-ready' }, '*');
+    window.parent.postMessage({ type: 'ssapp-chat-history-ready', acceptsPages: true }, '*');
 }
 
 const searchInput = document.getElementById('search-input');
@@ -416,7 +422,60 @@ function fetchSnapshotMessages(direction = 'initial') {
     return step === -1 ? results.reverse() : results;
 }
 
-function fetchMessages(direction = 'initial') {
+function readSnapshotPage(archive, index) {
+    if (archive.cachedIndex !== index) {
+        archive.cachedIndex = index;
+        archive.cachedPage = new Promise((resolve, reject) => {
+            const { port1, port2 } = new MessageChannel();
+            port1.onmessage = event => {
+                port1.close();
+                try {
+                    const rows = JSON.parse(event.data);
+                    if (!Array.isArray(rows) || rows.length !== Math.min(archive.pageSize, archive.count - index * archive.pageSize)) {
+                        throw new Error('Incomplete saved history page.');
+                    }
+                    resolve(rows);
+                } catch (error) { reject(error); }
+            };
+            window.parent.postMessage({ type: 'ssapp-chat-history-page', index }, '*', [port2]);
+        });
+    }
+    return archive.cachedPage;
+}
+
+async function fetchArchivedMessages(archive, direction, revision) {
+    const step = direction === 'up' ? 1 : -1;
+    let position = archive.count - 1;
+    if (direction !== 'initial' && messages.length) {
+        const anchor = step === 1 ? messages[0] : messages[messages.length - 1];
+        const anchorPosition = archive.positions.get(anchor);
+        if (anchorPosition == null) return [];
+        position = anchorPosition + step;
+    }
+
+    const results = [];
+    while (position >= 0 && position < archive.count && results.length < PAGE_SIZE) {
+        const pageIndex = Math.floor(position / archive.pageSize);
+        const page = await readSnapshotPage(archive, pageIndex);
+        if (revision !== filterRevision || archive !== snapshotArchive) return [];
+        const start = pageIndex * archive.pageSize;
+        while (position >= start && position < start + page.length && results.length < PAGE_SIZE) {
+            const message = page[position - start];
+            if (messageMatchesFilters(message)) {
+                archive.positions.set(message, position);
+                results.push(message);
+            }
+            position += step;
+        }
+    }
+    // Remember the end of this frozen archive even if a filter found no rows.
+    if (position < 0) reachedOldest = true;
+    if (position >= archive.count) reachedNewest = true;
+    return step === 1 ? results.reverse() : results;
+}
+
+function fetchMessages(direction = 'initial', revision = filterRevision) {
+    if (snapshotArchive) return fetchArchivedMessages(snapshotArchive, direction, revision);
 	if (snapshotMode) return Promise.resolve(fetchSnapshotMessages(direction));
     return new Promise((resolve, reject) => {
         const transaction = db.transaction([STORE_NAME], 'readonly');
@@ -435,6 +494,10 @@ function fetchMessages(direction = 'initial') {
         const results = [];
         const request = index.openCursor(range, cursorDirection);
         request.onsuccess = event => {
+            if (revision !== filterRevision) {
+                resolve([]);
+                return;
+            }
             const cursor = event.target.result;
             if (!cursor) {
                 resolve(results.sort(compareMessagesNewestFirst));
@@ -514,7 +577,7 @@ function mergeMessages(newMessages, direction) {
         return true;
     });
 
-    if (!fresh.length) return;
+    if (!fresh.length) return fresh;
 
     fresh.sort(compareMessagesNewestFirst);
 
@@ -529,18 +592,35 @@ function mergeMessages(newMessages, direction) {
     updateTypeOptions(fresh);
     trimMessages(direction);
     updateTimestampBoundaries();
+    return fresh;
 }
 
-function renderMessages() {
+function renderMessages(fresh, direction) {
+    if (direction === 'initial' || !messagesContainer.firstElementChild?.classList.contains('message-wrapper')) {
+        messagesContainer.replaceChildren();
+    }
     if (!messages.length) {
         messagesContainer.innerHTML = '<p>No messages match the current filters.</p>';
         return;
     }
 
+    // Keep rows that still belong to the page, including their loaded images.
+    const retained = messages.length - fresh.length;
+    while (messagesContainer.childElementCount > retained) {
+        const row = direction === 'up' ? messagesContainer.lastElementChild : messagesContainer.firstElementChild;
+        row.remove();
+    }
+    const offset = direction === 'up' ? fresh.length : 0;
+    for (let i = 0; i < retained; i++) {
+        const timestamp = messagesContainer.children[i].querySelector('.timestamp');
+        const label = formatTimestamp(messages[offset + i].timestamp);
+        if (timestamp && timestamp.textContent !== label) timestamp.textContent = label;
+    }
+
     // Stored relay HTML comes from the background.js path where non-text-only chat fields are sanitized
     // before persistence. Text-only messages are deliberately stored raw (see background.js), so their
     // chatmessage must be escaped here — matching how the live overlays (featured/dock) render text-only.
-    const html = messages.map(/* History preserves the body format: escape literal text once for this HTML export/template; retain already-sanitized HTML-mode markup. */ message => `
+    const html = fresh.map(/* History preserves the body format: escape literal text once for this HTML export/template; retain already-sanitized HTML-mode markup. */ message => `
         <div class="message-wrapper" id="message-${message.id}">
             <div class="message">
                 <img src="${escapeHtml(message.chatimg || 'https://socialstream.ninja/sources/images/unknown.png')}" alt="Avatar" class="avatar" data-error-hide="message">
@@ -559,10 +639,14 @@ function renderMessages() {
         </div>
     `).join('');
 
-    messagesContainer.innerHTML = html;
-    messagesContainer.querySelectorAll('img').forEach(img => {
+    const template = document.createElement('template');
+    template.innerHTML = html;
+    template.content.querySelectorAll('img').forEach(img => {
         img.addEventListener('error', handleImageError);
     });
+    const rows = Array.from(template.content.children);
+    if (direction === 'up') messagesContainer.prepend(...rows);
+    else messagesContainer.append(...rows);
 }
 
 function ensureContentFillsContainer() {
@@ -575,6 +659,7 @@ function ensureContentFillsContainer() {
 
 async function resetAndLoadMessages() {
     if (!db && !snapshotMode) return;
+    const revision = ++filterRevision;
     isLoading = true;
     messagesContainer.scrollTop = 0;
 
@@ -586,14 +671,16 @@ async function resetAndLoadMessages() {
     reachedOldest = false;
 
     try {
-        const initialMessages = await fetchMessages('initial');
-        mergeMessages(initialMessages, 'initial');
-        renderMessages();
+        const initialMessages = await fetchMessages('initial', revision);
+        if (revision !== filterRevision) return;
+        renderMessages(mergeMessages(initialMessages, 'initial'), 'initial');
     } catch (error) {
         console.error('Error loading messages:', error);
     } finally {
-        isLoading = false;
-        ensureContentFillsContainer();
+        if (revision === filterRevision) {
+            isLoading = false;
+            ensureContentFillsContainer();
+        }
     }
 }
 
@@ -602,6 +689,7 @@ async function loadMoreMessages(direction) {
     if (direction === 'down' && reachedOldest) return;
     if (direction === 'up' && reachedNewest) return;
 
+    const revision = filterRevision;
     isLoading = true;
     // Preserve the visible row even when the 500-row limit removes rows
     // from the opposite end. Total scroll height alone cannot track that.
@@ -611,7 +699,8 @@ async function loadMoreMessages(direction) {
     const anchorTop = scrollAnchor ? scrollAnchor.getBoundingClientRect().top : 0;
 
     try {
-        const newMessages = await fetchMessages(direction);
+        const newMessages = await fetchMessages(direction, revision);
+        if (revision !== filterRevision) return;
         if (!newMessages.length) {
             if (direction === 'down') {
                 reachedOldest = true;
@@ -621,14 +710,10 @@ async function loadMoreMessages(direction) {
             return;
         }
 
-        mergeMessages(newMessages, direction);
-        renderMessages();
+        renderMessages(mergeMessages(newMessages, direction), direction);
 
-        if (scrollAnchor) {
-            const currentAnchor = document.getElementById(scrollAnchor.id);
-            if (currentAnchor) {
-                messagesContainer.scrollTop += currentAnchor.getBoundingClientRect().top - anchorTop;
-            }
+        if (scrollAnchor?.isConnected) {
+            messagesContainer.scrollTop += scrollAnchor.getBoundingClientRect().top - anchorTop;
         }
 
         if (direction === 'down') {
@@ -637,7 +722,7 @@ async function loadMoreMessages(direction) {
     } catch (error) {
         console.error('Error loading more messages:', error);
     } finally {
-        isLoading = false;
+        if (revision === filterRevision) isLoading = false;
     }
 }
 
@@ -704,7 +789,23 @@ function getDateRangeFromTimeframe(timeframe) {
     return { startTimestamp, endTimestamp };
 }
 
-function loadAllMessagesMatchingFilters(activeFilters) {
+async function* matchingArchivePages(archive, activeFilters) {
+    for (let index = Math.ceil(archive.count / archive.pageSize) - 1; index >= 0; index--) {
+        const rows = await readSnapshotPage(archive, index);
+        const matches = [];
+        for (let i = rows.length - 1; i >= 0; i--) {
+            if (messageMatchesFilters(rows[i], activeFilters)) matches.push(rows[i]);
+        }
+        if (matches.length) yield matches;
+    }
+}
+
+async function loadAllMessagesMatchingFilters(activeFilters) {
+    if (snapshotArchive) {
+        const results = [];
+        for await (const rows of matchingArchivePages(snapshotArchive, activeFilters)) results.push(...rows);
+        return results;
+    }
 	if (snapshotMode) {
 		return Promise.resolve((snapshotMessages || []).filter(message => messageMatchesFilters(message, activeFilters)));
 	}
@@ -732,44 +833,62 @@ function loadAllMessagesMatchingFilters(activeFilters) {
     });
 }
 
-function exportMessages(format) {
-    const timeframe = exportTimeframe.value;
-    const { startTimestamp, endTimestamp } = getDateRangeFromTimeframe(timeframe);
+function formatHistoryExportRows(rows, format) {
+    if (format === 'json') {
+        // Strip the array brackets and surrounding newlines. Each nonempty batch
+        // keeps the indentation of a single pretty-printed JSON array.
+        return JSON.stringify(rows, null, 2).slice(2, -2);
+    }
+    if (format === 'tsv') {
+        return rows.map(m => [
+            formatTsvField(m.id),
+            formatTsvField(m.timestamp),
+            formatTsvField(m.chatname),
+            formatTsvField(m.userid),
+            formatTsvField(m.type),
+            formatTsvField(m.chatmessage),
+            formatTsvField(m.hasDonation)
+        ].join('\t')).join('\n');
+    }
+    if (format !== 'html') return '';
+    return rows.map(m => `
+                                <div class="message">
+                                    <span class="username">${(window.SocialStreamChatHTML ? SocialStreamChatHTML.sanitize(m.chatname) : fallbackEscapeHtml(m.chatname))}</span>
+                                    <span class="timestamp">${new Date(m.timestamp).toLocaleString()}</span>
+                                    <p>${m.textonly ? escapeHtml(m.chatmessage || '') : (m.chatmessage || '')}</p>
+                                    ${m.hasDonation ? `<p>Donation: ${escapeHtml(m.hasDonation)}</p>` : ''}
+                                </div>
+                            `).join('');
+}
 
-    const exportFilters = {
-        ...filters,
-        dateFrom: startTimestamp,
-        dateTo: endTimestamp
-    };
+async function exportMessages(format) {
+    const { startTimestamp, endTimestamp } = getDateRangeFromTimeframe(exportTimeframe.value);
+    const exportFilters = { ...filters, dateFrom: startTimestamp, dateTo: endTimestamp };
 
     exportButton.disabled = true;
     exportButton.textContent = 'Exporting...';
+    try {
+        const batches = snapshotArchive ? matchingArchivePages(snapshotArchive, exportFilters)
+            : [(await loadAllMessagesMatchingFilters(exportFilters)).sort((a, b) => b.timestamp - a.timestamp)];
+        const parts = [];
+        let count = 0;
+        for await (const rows of batches) {
+            if (!rows.length) continue;
+            if (count && format === 'json') parts.push(',\n');
+            if (count && format === 'tsv') parts.push('\n');
+            parts.push(new Blob([formatHistoryExportRows(rows, format)]));
+            count += rows.length;
+        }
 
-    loadAllMessagesMatchingFilters(exportFilters)
-        .then(allMessages => {
-            const sorted = allMessages.sort((a, b) => b.timestamp - a.timestamp);
-            let content = '';
-            const filename = `chat_export_${new Date().toISOString()}.${format}`;
-
-            switch (format) {
-                case 'json':
-                    content = JSON.stringify(sorted, null, 2);
-                    break;
-                case 'tsv':
-                    content = 'ID\tTimestamp\tUsername\tUserID\tType\tMessage\tDonation\n' +
-                        sorted.map(m => [
-                            formatTsvField(m.id),
-                            formatTsvField(m.timestamp),
-                            formatTsvField(m.chatname),
-                            formatTsvField(m.userid),
-                            formatTsvField(m.type),
-                            formatTsvField(m.chatmessage),
-                            formatTsvField(m.hasDonation)
-                        ].join('\t')).join('\n');
-                    break;
-                case 'html':
-                    // History preserves the body format: escape literal text once for this HTML export/template; retain already-sanitized HTML-mode markup.
-                    content = `
+        let header = '';
+        let footer = '';
+        if (format === 'json') {
+            header = count ? '[\n' : '[';
+            footer = count ? '\n]' : ']';
+        } else if (format === 'tsv') {
+            header = 'ID\tTimestamp\tUsername\tUserID\tType\tMessage\tDonation\n';
+        } else if (format === 'html') {
+            header = `
                         <html>
                         <head>
                             <style>
@@ -781,35 +900,25 @@ function exportMessages(format) {
                         </head>
                         <body>
                             <h1>Chat Export (${new Date(startTimestamp).toLocaleDateString()} - ${new Date(endTimestamp).toLocaleDateString()})</h1>
-                            <p>Total messages: ${sorted.length}</p>
-                            ${sorted.map(m => `
-                                <div class="message">
-                                    <span class="username">${(window.SocialStreamChatHTML ? SocialStreamChatHTML.sanitize(m.chatname) : fallbackEscapeHtml(m.chatname))}</span>
-                                    <span class="timestamp">${new Date(m.timestamp).toLocaleString()}</span>
-                                    <p>${m.textonly ? escapeHtml(m.chatmessage || '') : (m.chatmessage || '')}</p>
-                                    ${m.hasDonation ? `<p>Donation: ${escapeHtml(m.hasDonation)}</p>` : ''}
-                                </div>
-                            `).join('')}
+                            <p>Total messages: ${count}</p>
+                            `;
+            footer = `
                         </body>
                         </html>
                     `;
-                    break;
-            }
-
-            const blob = new Blob([content], { type: 'text/' + format });
-            const link = document.createElement('a');
-            link.href = URL.createObjectURL(blob);
-            link.download = filename;
-            link.click();
-            URL.revokeObjectURL(link.href);
-        })
-        .catch(error => {
-            console.error('Error exporting messages:', error);
-        })
-        .finally(() => {
-            exportButton.disabled = false;
-            exportButton.textContent = 'Download';
-        });
+        }
+        const blob = new Blob([header, ...parts, footer], { type: 'text/' + format });
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(blob);
+        link.download = `chat_export_${new Date().toISOString()}.${format}`;
+        link.click();
+        URL.revokeObjectURL(link.href);
+    } catch (error) {
+        console.error('Error exporting messages:', error);
+    } finally {
+        exportButton.disabled = false;
+        exportButton.textContent = 'Download';
+    }
 }
 
 function setDefaultExportDates() {
@@ -872,6 +981,7 @@ function requestHistoryClear() {
                     return;
                 }
                 snapshotMessages = [];
+                snapshotArchive = null;
                 if (window.__ssappHistorySnapshotState) window.__ssappHistorySnapshotState.count = 0;
                 resolve({ ok: true });
             };
@@ -984,7 +1094,7 @@ exportTimeframe.addEventListener('change', function () {
 
 const databaseReady = snapshotMode
     ? snapshotReady.then(() => {
-        updateTypeOptions(snapshotMessages || []);
+        updateTypeOptions(snapshotArchive ? snapshotArchive.types.map(type => ({ type })) : snapshotMessages || []);
         return null;
     })
     : initDatabase();
