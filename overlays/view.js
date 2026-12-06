@@ -23,16 +23,18 @@
 	});
 })(function (params, root, type) {
 	var def = SSO.get(type);
+	var cfg = def && SSO.readConfig(def);
+	var trigger = def && SSO.alertFor(def, cfg);
 
 	// The alert box owns the session and plays this viewer through its existing hosted-moment channel.
-	if (def && def.alertTrigger && (params.get("session") || "").trim() && !params.has("preview") && !(params.has("hosted") && window.parent !== window)) {
+	if (trigger && (params.get("session") || "").trim() && !params.has("preview") && !(params.has("hosted") && window.parent !== window)) {
 		var alerts = new URL("../multi-alerts.html", location.href);
 		var effect = new URL(location.href);
 		["session", "password", "server", "server2", "server3", "localserver", "localserverport", "lanonly", "mindonation"].forEach(function (key) {
 			if (params.has(key)) { alerts.searchParams.set(key, params.get(key)); }
 			effect.searchParams.delete(key);
 		});
-		alerts.searchParams.set("studiotrigger", def.alertTrigger);
+		alerts.searchParams.set("studiotrigger", trigger);
 		alerts.searchParams.set("studioeffect", effect.pathname + effect.search);
 		location.replace(alerts.href);
 		return;
@@ -69,7 +71,6 @@
 		return;
 	}
 
-	var cfg = SSO.readConfig(def);
 	if (cfg.font) { SSO.loadFont(cfg.font); }
 	document.body.className = "sso-t-" + def.id;
 	if (def.css) { SSO.addStyle(def.css, "sso-css-" + def.id); }
@@ -162,7 +163,7 @@
 		};
 		SSO.loadScripts(def.libs || [], function () {
 			libsReady = true;
-			tell({ ssoReady: def.id, ssoLength: Number(cfg.length) || 0 });
+			tell({ ssoReady: def.id, ssoLength: Number(cfg[def.alertDuration || "length"]) || 0 });
 		});
 		window.addEventListener("message", function (e) {
 			var d = e.data;
@@ -179,11 +180,16 @@
 			});
 			cfg = SSO.readConfig(def, "?" + live.toString());
 			ctx.studioAlert = d.ssoStudioAlert === true || d.ssoStudioDonation === true;
+			if (ctx.studioAlert && typeof def.alertTrigger === "function") {
+				var values = d.ssoPlay, count = Number(values.count) || 0;
+				var suffix = trigger === "raid" && count ? count + (count === 1 ? " raider" : " raiders") : values.amount;
+				ctx.alertDetail = trigger === "hype" ? (count ? "Level " + count : "") : [values.name, suffix].filter(Boolean).join(" · ");
+			}
 			hostedQuiet(true);
 			ctx.playNow = true;
 			playId = typeof d.ssoId === "number" ? d.ssoId : -1;
 			playStart = performance.now();
-			playLength = Number(cfg.length) || 12;
+			playLength = Number(cfg[def.alertDuration || "length"]) || (def.alertDuration ? 8 : 12);
 			stageBusy = false;
 			draw();
 			tell({ ssoPlaying: playLength, ssoId: playId });

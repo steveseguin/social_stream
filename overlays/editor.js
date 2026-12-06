@@ -48,8 +48,9 @@
 	$("tpl").addEventListener("change", function () {
 		var next = SSO.get($("tpl").value);
 		var target = new URLSearchParams(SSO.presetQuery(next, next.presets[0]));
-		if (def.alertTrigger && next.alertTrigger && (cfg.session || "").trim()) {
-			["session", "password", "mindonation"].forEach(function (key) { if (cfg[key] && (key !== "mindonation" || next.donations)) { target.set(key, cfg[key]); } });
+		var nextTrigger = SSO.alertFor(next, (next.presets[0] && next.presets[0].values) || {});
+		if (SSO.alertFor(def, cfg) && nextTrigger && (cfg.session || "").trim()) {
+			["session", "password", "mindonation"].forEach(function (key) { if (cfg[key] && (key !== "mindonation" || SSO.isDonationTrigger(nextTrigger))) { target.set(key, cfg[key]); } });
 			["server", "server2", "server3", "localserver", "localserverport", "lanonly"].forEach(function (key) {
 				if (extra.has(key)) { target.set(key, extra.get(key)); }
 			});
@@ -96,7 +97,10 @@
 
 	// ---------- form ----------
 	function visible(field) {
-		if (def.alertTrigger && (cfg.session || "").trim()) {
+		var trigger = SSO.alertFor(def, cfg);
+		if (def.alertTrigger && !trigger && ["session", "mindonation", "password"].indexOf(field.key) !== -1) { return false; }
+		if (field.key === "mindonation" && def.alertTrigger && !SSO.isDonationTrigger(trigger)) { return false; }
+		if (trigger && (cfg.session || "").trim()) {
 			if (["onload", "onshow", "every", "replay", "when", "after"].indexOf(field.key) !== -1) { return false; }
 			if (def.id === "coins3d" && field.key === "length") { return true; }
 		}
@@ -437,6 +441,13 @@
 			var el = $("form").querySelector('[data-key="' + f.key + '"]');
 			if (el) { el.style.display = visible(f) ? "" : "none"; }
 		});
+		if (typeof def.alertTrigger === "function") {
+			var session = $("f-session");
+			if (session) {
+				var section = session.closest("fieldset");
+				section.hidden = Array.prototype.every.call(section.querySelectorAll("[data-key]"), function (row) { return row.style.display === "none"; });
+			}
+		}
 	}
 
 	// ---------- preview + output ----------
@@ -488,12 +499,20 @@
 		var s = currentSize();
 		if (document.activeElement !== $("w")) { $("w").value = s[0]; }
 		if (document.activeElement !== $("h")) { $("h").value = s[1]; }
-		var link = SSO.viewerBase() + "?" + query;
+		var trigger = SSO.alertFor(def, cfg), displayQuery = query;
+		if (typeof def.alertTrigger === "function") {
+			var display = new URLSearchParams(query);
+			if (!trigger || !(cfg.session || "").trim()) {
+				["session", "password", "server", "server2", "server3", "localserver", "localserverport", "lanonly", "mindonation"].forEach(function (key) { display.delete(key); });
+			} else if (!SSO.isDonationTrigger(trigger)) { display.delete("mindonation"); }
+			displayQuery = display.toString();
+		}
+		var link = SSO.viewerBase() + "?" + displayQuery;
 		$("url").value = link;
 		$("open").href = link;
 		$("hint").innerHTML = still ? still.hint : "In OBS: <b>Sources → + → Browser</b>, paste the link, and set width <b>" + s[0] + "</b> and height <b>" + s[1] + "</b>. Bookmark this page to edit it later." +
 			// A moment with a name or amount in it can be played by the alert box for real events.
-			(def.alertTrigger ? " The preview uses sample data. Enter your SSN session ID for live " + (def.donations ? "donations." : "events.") : def.fields.some(function (f) { return f.live; }) ? " To play it for real follows, subs and tips with the viewer's name filled in, paste the link into the <b>Media</b> box of an alert under <b>Multi-Stream Alert Box → Event animations &amp; sound effects</b> in Social Stream Ninja." : "");
+			(trigger ? " The preview uses sample data. Enter your SSN session ID for live " + (SSO.isDonationTrigger(trigger) ? "donations." : "events.") : def.fields.some(function (f) { return f.live; }) ? " To play it for real follows, subs and tips with the viewer's name filled in, paste the link into the <b>Media</b> box of an alert under <b>Multi-Stream Alert Box → Event animations &amp; sound effects</b> in Social Stream Ninja." : "");
 		if (def.id === "seasonalvisitor") {
 			var chatLink = document.createElement("a");
 			chatLink.href = "../docs/games-gallery.html#" + (cfg.visitor === "turkey" ? "cranberryturkey" : "christmasmouse");

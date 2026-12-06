@@ -1,6 +1,6 @@
 const { test, before, after } = require('node:test'), assert = require('node:assert/strict'), path = require('node:path'), { pathToFileURL } = require('node:url');
 const { chromium } = require('playwright');
-const GAMES = ['pegdrop', 'keepitup', 'encore', 'towerduel', 'frontrow', 'chatblocks', 'skydrop', 'streamboss', 'chatcrowd', 'podium', 'trivia', 'streambingo', 'marblerace', 'cliffclimb', 'rollcall', 'aquarium', 'groupphoto', 'lastballoon', 'snowballfight', 'trimthetree', 'fourinarow', 'musicalchairs', 'redlightgreenlight', 'grandprix', 'predictions', 'derby', 'jackpot', 'crash', 'slots', 'duel'];
+const GAMES = ['pegdrop', 'keepitup', 'encore', 'towerduel', 'frontrow', 'chatblocks', 'skydrop', 'streamboss', 'chatcrowd', 'podium', 'trivia', 'streambingo', 'marblerace', 'cliffclimb', 'rollcall', 'aquarium', 'groupphoto', 'lastballoon', 'snowballfight', 'trimthetree', 'fourinarow', 'musicalchairs', 'redlightgreenlight', 'grandprix', 'predictions', 'derby', 'jackpot', 'crash', 'slots', 'duel', 'cluedrop', 'sneakpeek', 'emojicharades', 'quiznight'];
 const url = name => pathToFileURL(path.join(__dirname, '../games', name + '.html')).href;
 let browser;
 before(async () => { browser = await chromium.launch(); });
@@ -1552,4 +1552,155 @@ test('Duel display: lists open challenges, plays each settled duel once in the o
 	assert.equal(s.mode, 'waiting'); assert.equal(s.played, 0); assert.deepEqual(s.queued, []); assert.deepEqual(s.recent, ['Ann 50', 'Fay 10', 'Cy 20']);
 	assert.deepEqual(late.problems, []);
 	await late.close();
+});
+
+test('Quiz games: answers are matched kindly but never to a different answer in play', () => {
+	const fs = require('node:fs'), vm = require('node:vm');
+	const c = { window: { SSNArcade: {} }, document: {} };
+	vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../games/quiz-kit.js'), 'utf8'), c);
+	const Q = c.window.SSNQuiz, entry = (answer, also) => { const t = [answer].concat(also || []).map(Q.norm); return { targets: t, squashed: t.map(s => s.replace(/ /g, '')) }; };
+	const known = { austria: 'austria', australia: 'australia', niger: 'niger', nigeria: 'nigeria', northkorea: 'north korea', southkorea: 'south korea', korea: 'korea', guinea: 'guinea', guineabissau: 'guinea bissau', alien: 'alien', aliens: 'aliens' };
+	const cases = [
+		['giraffe', 'Giraffe', [], 2], ['GIRAFFES', 'Giraffe', [], 2], ['girafe', 'Giraffe', [], 2], ['is it a giraffe?', 'Giraffe', [], 2], ['gxxaffe', 'Giraffe', [], 1], ['lion', 'Giraffe', [], 0],
+		['lion king', 'The Lion King', [], 2], ['LionKing', 'The Lion King', [], 2], ['hot-dog', 'Hot dog', [], 2], ['rock & roll', 'Rock and Roll', [], 2], ['pokemon', 'Pok\u00e9mon', [], 2],
+		['australa', 'Australia', [], 2], ['austria', 'Australia', [], 1], ['niger', 'Nigeria', [], 1], ['usa', 'United States', ['usa'], 2],
+		['korea', 'South Korea', ['korea'], 2], ['north korea', 'South Korea', ['korea'], 1], ['is it north korea?', 'South Korea', ['korea'], 0], ['korea', 'North Korea', [], 0],
+		['Guinea-Bissau', 'Guinea', [], 0], ['is it Guinea-Bissau?', 'Guinea', [], 0], ['Guinea', 'Guinea', [], 2],
+		['Aliens', 'Alien', [], 1], ['Alien', 'Aliens', [], 1], ['Aliens', 'Alien', ['Aliens'], 2],
+		['7', '7', [], 2], ['17', '7', [], 0], ['it', 'It', [], 2], ['is it a cat', 'It', [], 0], ['an owl', 'Owl', [], 2], ['', 'Owl', [], 0]
+	];
+	for (const [typed, answer, also, want] of cases) assert.equal(Q.judge(typed, entry(answer, also), known), want, JSON.stringify(typed) + ' for ' + answer);
+});
+
+test('Clue Drop: the first three right answers score in order, the answer stays hidden, and a streak pays extra', async () => {
+	const custom = encodeURIComponent('animals:Giraffe=camelopard|Sleeps very little|Dark tongue|Long neck|Tallest animal;food:Pizza=camelopard|From Naples|Baked hot|By the slice|Round and cheesy');
+	const page = await open('cluedrop', '?time=15&rounds=2&grace=5&custom=' + custom, { width: 1920, height: 1080 });
+	const st = () => state(page, 'SSNClueDrop');
+	await page.waitForFunction(() => SSNClueDrop.state().phase === 'ask', null, { timeout: 10000 });
+	let s = await st();
+	assert.deepEqual([s.number, s.of, s.kind, s.answer, s.prize, s.rounds, s.double], [1, 2, 'clue', '', 500, 2, false], 'the answer is not exposed while the round is open');
+	assert.match(s.pattern, /^_+$/);
+	const first = s.topic, word = first === 'animals' ? 'giraffe' : 'pizza';
+	await say(page, 'Wren', 'hello everyone');
+	await say(page, 'Echo', 'a banana maybe');
+	await say(page, 'Echo', 'this is a long sentence that is clearly not a guess at all');
+	s = await st();
+	assert.deepEqual([s.guessers, s.winners.length], [2, 0], 'chatter is a guess, a long message is not');
+	await say(page, 'River', word === 'giraffe' ? 'girafe' : 'piza');
+	await say(page, 'River', word);
+	await say(page, 'Milo', 'Is it a ' + word.toUpperCase() + '?');
+	await say(page, 'Nova', 'camelopard');
+	await say(page, 'Ava', word);
+	s = await st();
+	assert.deepEqual(s.winners, ['River', 'Milo', 'Nova'], 'a small slip counts, a second answer from the same chatter does not, and there are three places');
+	assert.deepEqual(s.points, [500, 300, 150]);
+	await page.waitForFunction(() => SSNClueDrop.state().phase === 'close', null, { timeout: 8000 });
+	s = await st();
+	assert.equal(s.answer.toLowerCase(), word); assert.equal(s.pattern.toLowerCase(), word);
+	await page.waitForFunction(() => SSNClueDrop.state().phase === 'board', null, { timeout: 10000 });
+	s = await st();
+	assert.deepEqual(s.board, ['River', 'Milo', 'Nova']);
+	assert.deepEqual(s.scores, { River: 500, Milo: 300, Nova: 150 });
+	// Round two: a later clue is worth less, and placing twice running adds a streak bonus.
+	await page.waitForFunction(() => SSNClueDrop.state().phase === 'ask' && SSNClueDrop.state().number === 2 && SSNClueDrop.state().shown >= 2, null, { timeout: 25000 });
+	s = await st();
+	assert.notEqual(s.topic, first, 'a round is not repeated while others are unused');
+	assert.deepEqual([s.prize, s.answer], [400, '']);
+	await say(page, 'Milo', 'camelopard');
+	await say(page, 'Zed', 'camelopard');
+	s = await st();
+	assert.deepEqual([s.winners, s.points], [['Milo', 'Zed'], [450, 240]]);
+	await page.waitForFunction(() => SSNClueDrop.state().phase === 'final', null, { timeout: 20000 });
+	s = await st();
+	assert.deepEqual(s.board, ['Milo', 'River', 'Zed', 'Nova']);
+	assert.deepEqual(s.scores, { River: 500, Milo: 750, Nova: 150, Zed: 240 });
+	assert.deepEqual(page.problems, []);
+	await page.close();
+});
+
+test('Clue Drop: repainting only what changed leaves exactly the picture a whole repaint would', async () => {
+	const custom = encodeURIComponent('animals:Giraffe|Sleeps very little|Dark tongue|Long neck|Tallest animal');
+	const page = await open('cluedrop', '?time=60&grace=20&custom=' + custom, { width: 1920, height: 1080 });
+	// Everything but the top bar (a running clock) and the tray (a bubble that wiggles).
+	const clip = { x: 0, y: 216, width: 1920, height: 648 };
+	const same = async label => {
+		const a = await page.screenshot({ clip });
+		await page.evaluate(() => window.dispatchEvent(new Event('resize')));
+		await page.waitForTimeout(300);
+		assert((await page.screenshot({ clip })).equals(a), label);
+	};
+	await page.waitForFunction(() => SSNClueDrop.state().phase === 'ask', null, { timeout: 10000 });
+	await page.waitForTimeout(1500);
+	await say(page, 'Wren', 'zebra'); await say(page, 'Echo', 'girxxfe');
+	await page.waitForTimeout(2800);
+	await same('after two guesses');
+	await say(page, 'River', 'giraffe'); await say(page, 'Milo', 'giraffe');
+	await page.waitForTimeout(3600);
+	await same('after two winners have landed');
+	assert.deepEqual(page.problems, []);
+	await page.close();
+});
+
+test('Sneak Peek: flags, a chosen way of hiding the picture, a picture that will not load, and a quiet room', async () => {
+	let page = await open('sneakpeek', '?topic=flags&style=tiles&level=easy&time=5&rounds=3', { width: 1080, height: 1920 });
+	await page.waitForFunction(() => SSNSneakPeek.state().phase === 'ask', null, { timeout: 10000 });
+	let s = await state(page, 'SSNSneakPeek');
+	assert.deepEqual([s.kind, s.topic, s.style, s.level, s.answer], ['pic', 'flags', 'tiles', 1, '']);
+	assert(s.rounds >= 15 && s.rounds <= 40, 'only the easy flags are in play, got ' + s.rounds);
+	await page.waitForFunction(() => SSNSneakPeek.state().phase === 'close', null, { timeout: 9000 });
+	s = await state(page, 'SSNSneakPeek');
+	assert(s.answer.length > 2); assert.deepEqual(s.winners, []); assert.equal(s.pattern.replace(/[^A-Z]/g, ''), s.answer.toUpperCase().replace(/[^A-Z]/g, ''));
+	// Two rounds with nobody typing and the show rests until someone does.
+	await page.waitForFunction(() => SSNSneakPeek.state().phase === 'idle', null, { timeout: 30000 });
+	await say(page, 'River', 'hello');
+	assert.equal((await state(page, 'SSNSneakPeek')).phase, 'card');
+	assert.deepEqual(page.problems, []);
+	await page.close();
+
+	// A host's picture that cannot be fetched is dropped and another round is dealt.
+	page = await open('sneakpeek', '?time=6&custom=' + encodeURIComponent('Cat|https://example.invalid/cat.png;Dog|Barks|Wags its tail'), { width: 1920, height: 1080 });
+	await page.waitForFunction(() => SSNSneakPeek.state().phase === 'ask', null, { timeout: 15000 });
+	s = await state(page, 'SSNSneakPeek');
+	assert.deepEqual([s.kind, s.pattern, s.number], ['clue', '___', 1]);
+	assert.deepEqual(page.problems, []);
+	await page.close();
+
+	// Every way of hiding a picture draws without error, in both shapes.
+	for (const style of ['mosaic', 'tiles', 'zoom', 'spot', 'shadow']) {
+		for (const size of [{ width: 1920, height: 1080 }, { width: 720, height: 1280 }]) {
+			page = await open('sneakpeek', '?demo&time=5&topic=animals&style=' + style, size);
+			await page.waitForFunction(() => SSNSneakPeek.state().phase === 'close', null, { timeout: 15000 });
+			s = await state(page, 'SSNSneakPeek');
+			assert.deepEqual([s.kind, s.style], ['pic', style]);
+			assert.deepEqual(page.problems, [], style);
+			await page.close();
+		}
+	}
+});
+
+test('Emoji Charades and Quiz Night: riddles come out one emoji at a time and the show mixes kinds of round', async () => {
+	let page = await open('emojicharades', '?time=8&rounds=2', { width: 1920, height: 1080 });
+	await page.waitForFunction(() => SSNEmojiCharades.state().phase === 'ask' && SSNEmojiCharades.state().shown >= 2, null, { timeout: 12000 });
+	let s = await state(page, 'SSNEmojiCharades');
+	assert.deepEqual([s.kind, s.answer, s.winners.length], ['emoji', '', 0]);
+	assert(s.rounds >= 60, 'the built-in riddles are loaded, got ' + s.rounds);
+	assert.deepEqual(page.problems, []);
+	await page.close();
+
+	page = await open('quiznight', '?time=5&rounds=4&board=0', { width: 1080, height: 1920 });
+	const kinds = [];
+	for (let n = 1; n <= 3; n++) {
+		await page.waitForFunction(k => SSNQuizNight.state().phase === 'ask' && SSNQuizNight.state().number === k, n, { timeout: 20000 });
+		s = await state(page, 'SSNQuizNight');
+		kinds.push(s.kind);
+		assert.equal(s.double, false);
+		await say(page, 'River', 'no idea');
+	}
+	assert.deepEqual(kinds.slice().sort(), ['clue', 'emoji', 'pic'], 'three rounds, three kinds');
+	assert(s.rounds > 400, 'clues, pictures, flags and riddles are all in play, got ' + s.rounds);
+	await page.waitForFunction(() => SSNQuizNight.state().phase === 'ask' && SSNQuizNight.state().number === 4, null, { timeout: 20000 });
+	s = await state(page, 'SSNQuizNight');
+	assert.deepEqual([s.double, s.prize, s.level], [true, 1000, 3], 'the last round is the hardest and counts double');
+	assert.deepEqual(page.problems, []);
+	await page.close();
 });

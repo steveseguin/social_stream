@@ -1338,6 +1338,7 @@ function pickScreenEffectCount(model) {
   const payload = model.payload || {};
   const meta = payload.meta || {};
   if (model.category === ALERT_CATEGORIES.RAID) return Number(model.viewerCount) || 0;
+  if (studioEffect && model.category === ALERT_CATEGORIES.HYPE) return pickHypeLevel(payload);
   const giftEvent = /gift/i.test(model.eventKey || '') || /gift/i.test(meta.eventType || '');
   const gifts = Math.max(pickGiftCount(payload), giftEvent ? Number(meta.total) || Number(meta.totalGifted) || 0 : 0);
   if (gifts > 1) return Math.floor(gifts);
@@ -2356,7 +2357,8 @@ function handlePreviewMessage(previewMessage) {
 
 function alreadyPlayedStudioEvent(entry) {
   // A gift streak can cross the minimum on a later update. Remember it only once it qualifies.
-  const id = [pickTikTokGiftStreakId(entry), entry.meta?.messageId, entry.meta?.webhookId, entry.meta?.eventId, entry.mid, entry.id]
+  const trainLevel = studioTrigger === 'hype' && entry.meta?.id ? ['hype_train', entry.meta.id, pickHypeLevel(entry)] : '';
+  const id = [trainLevel, pickTikTokGiftStreakId(entry), entry.meta?.messageId, entry.meta?.webhookId, entry.meta?.eventId, entry.mid, entry.id]
     .find(value => value != null && value !== '');
   if (id === undefined) return false;
   const key = JSON.stringify([pickSourceKey(entry), collectSourceMatchKeys(entry).exact, id]);
@@ -2369,8 +2371,8 @@ function alreadyPlayedStudioEvent(entry) {
 function handleIncomingPayload(payload) {
   if (studioEffect) {
     flattenPayloads(payload, true).forEach(entry => {
-      const category = inferCategory(entry, true);
       const eventKey = pickEventKey(entry);
+      const category = inferCategory(entry, !(studioTrigger === 'hype' && eventKey === 'hype_train'));
       let amount = '';
       if (studioTrigger === 'donation' || studioTrigger === 'bits') {
         if (studioTrigger === 'bits' && category !== ALERT_CATEGORIES.BITS) return;
@@ -2381,6 +2383,8 @@ function handleIncomingPayload(payload) {
         if (!amount) amount = '$' + value.toFixed(2);
       } else {
         let trigger = category;
+        if (studioTrigger === 'firstchat' && !category && !entry.event && entry.firsttime === true &&
+            normalizeText(entry.chatname) && normalizeText(entry.chatmessage) && !(entry.donoValue > 0)) trigger = 'firstchat';
         if (category === ALERT_CATEGORIES.SUBSCRIPTION) {
           if (eventKey === 'giftredemption' || (eventKey === 'new_subscriber' && (entry.isGift === true || entry.meta?.isGift === true))) return;
           if (['subscription_gift', 'giftpurchase', 'subgift'].includes(eventKey)) trigger = 'giftsub';

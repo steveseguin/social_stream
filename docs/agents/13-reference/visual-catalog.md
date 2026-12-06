@@ -54,7 +54,8 @@ Use the gallery's **SSN input** filter to find donation alerts, live chat, momen
 
 **Shout-out card** (`shoutout`) [Editor](../../../overlays/editor.html?t=shoutout) / [overlays/templates/party.js](../../../overlays/templates/party.js)
 
-- Controls `text`, `sub`, `style`, `rain`, `stay`, `every`, `onshow`, `color`, `color2`, `font`, `fontsize`
+- Raid, follow, subscription, donation, Bits, first-time chat and Hype Train styles can play from a session. Choose Play on to change the event.
+- Controls `playon`, `session`, `password`, `mindonation`, `text`, `sub`, `style`, `rain`, `stay`, `every`, `onshow`, `color`, `color2`, `font`, `fontsize`
 - Presets RAID INCOMING, WELCOME RAIDERS, Thank you for the support, Thanks for the tips, HYPE!, New challengers, Welcome new friends, Lurkers, we see you, Thanks mods, GG, Raid ribbon, Thank you for the raid, Welcome new followers, Thanks for the subs, Thanks for the bits, Hype train, Make it rain, You're amazing, Welcome back, First-time chatters, Pizza party
 
 **Social cycler** (`socialcycle`) [Editor](../../../overlays/editor.html?t=socialcycle) / [overlays/templates/socials.js](../../../overlays/templates/socials.js)
@@ -295,6 +296,12 @@ Use the gallery's **SSN input** filter to find donation alerts, live chat, momen
 
 ### Backgrounds & worlds
 
+| Fixed-camera scene | Variations |
+| --- | --- |
+| [Toronto after midnight](../../../overlays/editor.html?t=nightqueue) | Drizzle, snow flurries and clear pavement after rain. |
+| [Blue hour ferry](../../../overlays/editor.html?t=ferrywatch) | Evening ferry crossing and harbour pilot. |
+| [High orbit](../../../overlays/editor.html?t=orbitaldock) | Cargo transfer, inspection tender, freighter convoy and fleet engagement. |
+
 **8-bit 3D backgrounds** (`retro3d`) [Editor](../../../overlays/editor.html?t=retro3d) / [overlays/templates/retro3d.js](../../../overlays/templates/retro3d.js)
 
 - Controls `liveweather`, `place`, `scene`, `flyover`, `dungeon`, `canyon`, `vector`, `road`, `life`, `c1`, `c2`, `c3`, `speed`, `motion`, `pixels`, `tube`
@@ -485,7 +492,8 @@ Each overlay has pace, screen and canvas controls. The side-view scenes can rota
 
 **Big moment stinger** (`moment`) [Editor](../../../overlays/editor.html?t=moment) / [overlays/templates/moments.js](../../../overlays/templates/moments.js)
 
-- Controls `kind`, `headline`, `subline`, `showsub`, `art`, `style`, `accent`, `accent2`, `fg`, `pos`, `canvas`, `dim`, `effects`, `amount`, `crew`, `font`, `fontsize`, `onload`, `onshow`, `every`, `length`, `after`, `sound`, `volume`
+- The raid and hype kinds accept a session. Raids show the arriving channel and reported viewer count. Hype shows the train level.
+- Controls `session`, `password`, `kind`, `headline`, `subline`, `showsub`, `art`, `style`, `accent`, `accent2`, `fg`, `pos`, `canvas`, `dim`, `effects`, `amount`, `crew`, `font`, `fontsize`, `onload`, `onshow`, `every`, `length`, `after`, `sound`, `volume`
 - Presets Raid incoming, Giveaway time, Sold! stamp, Auction time, Break time, New item drop, Last call, Hype!, Arcade raid, Neon giveaway, Ninja raid (vertical), Sold (vertical), Flash sale, Big news
 
 **Break board (spots & teams)** (`breakboard`) [Editor](../../../overlays/editor.html?t=breakboard) / [overlays/templates/moments.js](../../../overlays/templates/moments.js)
@@ -534,6 +542,10 @@ Each overlay has pace, screen and canvas controls. The side-view scenes can rota
 **Donation banner flyover** (`tipplane`) [Editor](../../../overlays/editor.html?t=tipplane) / [scene](../../../overlays/templates/thanks.js)
 
 - Presets Barnstormer donation flyover and Paper plane thank-you. Choose the aircraft, flight path and banner colours.
+
+**Flying donuts** (`donuttoss`) [Editor](../../../overlays/editor.html?t=donuttoss) / [scene](../../../overlays/templates/impacts.js)
+
+- Presets Pink sprinkle barrage, Chocolate donut toss and Mixed box. Set a minimum donation and choose whether to show the donor and amount.
 
 **Tomato splat** (`tomatosplat`) and **Breaking glass** (`glassbreak`) [Flying tomatoes](../../../overlays/editor.html?t=tomatosplat) / [Shop window shatter](../../../overlays/editor.html?t=glassbreak) / [scenes](../../../overlays/templates/impacts.js)
 

@@ -18,7 +18,7 @@
 
 		['food', 1, 'Pizza', [], ['Dough spun in the air by experts', 'Born in Naples', 'Delivered in a flat square box', 'Round, sliced, topped with cheese']],
 		['food', 1, 'Banana', [], ['Technically a berry', 'Grows in bunches called hands', 'Rich in potassium', 'Long yellow fruit you peel']],
-		['food', 1, 'Honey', [], ['Never spoils if sealed', 'Made from flower nectar', 'Stored in wax combs', 'Sweet golden food made by bees']],
+		['food', 1, 'Honey', [], ['Can keep for thousands of years', 'Made from flower nectar', 'Stored in wax combs', 'Sweet golden food made by bees']],
 		['food', 1, 'Popcorn', [], ['Bursts because of trapped steam', 'Starts as a hard kernel', 'Sold salted, sweet or buttered', 'Classic cinema snack']],
 		['food', 1, 'Chocolate', ['choc'], ['Made from fermented beans', 'Aztecs drank it bitter', 'Comes in dark, milk and white', 'Sweet brown treat made from cacao']],
 		['food', 2, 'Avocado', [], ['Ripens only after picking', 'One large stone in the middle', 'Green and creamy inside', 'Main ingredient of guacamole']],
@@ -50,7 +50,7 @@
 		['science', 2, 'Oxygen', [], ['Makes up about a fifth of the air', 'Fire cannot burn without it', 'Released by plants', 'Gas you breathe in to stay alive']],
 		['science', 2, 'Diamond', [], ['Made of pure carbon', 'Forms deep under great pressure', 'Hardest natural material', 'Sparkling gem in engagement rings']],
 		['science', 2, 'Volcano', [], ['Can build new islands', 'Named after a Roman fire god', 'Has a crater and a magma chamber', 'Mountain that erupts lava']],
-		['science', 2, 'DNA', [], ['Written in the letters A, C, G and T', 'Structure worked out in 1953', 'Shaped like a twisted ladder', 'Carries the genes in every cell']],
+		['science', 2, 'DNA', [], ['Written in the letters A, C, G and T', 'Structure worked out in 1953', 'Shaped like a twisted ladder', 'Carries the genes in your cells']],
 		['science', 3, 'Photosynthesis', [], ['Takes place in chloroplasts', 'Uses carbon dioxide and water', 'Gives off oxygen', 'How plants make food from sunlight']],
 		['science', 3, 'Mitochondria', ['mitochondrion'], ['Has its own separate DNA', 'Inherited from your mother', 'Hundreds in a single cell', 'Powerhouse of the cell']],
 		['science', 3, 'Periodic table', [], ['First drawn up by Mendeleev', 'Has 118 boxes', 'Starts with H and He', 'Chart of all the elements']],
@@ -66,7 +66,7 @@
 		['space', 2, 'Milky Way', [], ['About 100,000 light years across', 'Spiral in shape', 'Andromeda is its big neighbour', 'The galaxy we live in']],
 		['space', 3, 'Supernova', [], ['Briefly outshines a whole galaxy', 'Can leave a neutron star behind', 'Forges many heavy elements', 'Explosion of a dying star']],
 		['space', 3, 'Hubble', ['hubble telescope', 'hubble space telescope'], ['Launched in 1990', 'Needed corrective optics in orbit', 'Named after an American astronomer', 'Famous telescope circling Earth']],
-		['space', 3, 'Neptune', [], ['Found by maths before telescopes', 'Has the fastest winds of any planet', 'Named after a Roman sea god', 'Farthest planet from the Sun']],
+		['space', 3, 'Neptune', [], ['Its position was predicted by maths', 'Has the fastest winds of any planet', 'Named after a Roman sea god', 'Farthest planet from the Sun']],
 
 		['history', 1, 'Pyramid', [], ['Once covered in smooth white stone', 'Built about 4,500 years ago', 'Stands at Giza', 'Pointed tomb of a pharaoh']],
 		['history', 1, 'Viking', ['norseman'], ['Reached North America around 1000', 'Sailed in longships', 'Came from Scandinavia', 'Norse raider wrongly shown with horns']],
@@ -107,7 +107,7 @@
 		['music', 3, 'Didgeridoo', ['didjeridu', 'didgeridu'], ['Traditionally hollowed out by termites', 'Played with circular breathing', 'Makes a deep droning hum', 'Long wooden tube from Australia']],
 		['music', 3, 'Metronome', [], ['Patented in 1815', 'Set in beats per minute', 'Swinging arm goes tick, tock', 'Device that keeps time for musicians']],
 
-		['games', 1, 'Chess', [], ['Has an opening called the Sicilian', 'Played on 64 squares', 'Bishops move diagonally', 'Ends with checkmate']],
+		['games', 1, 'Chess', [], ['Has an opening called the Sicilian', 'Played on 64 squares', 'Bishops move diagonally', 'Won by checkmate']],
 		['games', 1, 'Monopoly', [], ['Mascot wears a top hat', 'Has Chance and Community Chest cards', 'Go to jail, do not pass Go', 'Board game of buying streets and hotels']],
 		['games', 1, 'Pac-Man', ['pacman', 'pac man'], ['Released in arcades in 1980', 'Chased by Blinky, Pinky, Inky and Clyde', 'Eats dots in a maze', 'Yellow circle that gobbles ghosts']],
 		['games', 1, 'Minecraft', [], ['First public version came out in 2009', 'Has a dimension called the Nether', 'Beware the Creeper', 'Dig and build in a world of blocks']],
@@ -120,10 +120,10 @@
 		['games', 3, 'Mahjong', ['mah jong', 'mahjongg'], ['Has winds and dragons', 'Suits include bamboo and circles', 'Played with 144 tiles', 'Chinese tile game for four players']],
 		['games', 3, 'Pong', [], ['Released by Atari in 1972', 'Two paddles and a square ball', 'Based on table tennis', 'One of the first arcade video games']],
 
-		['sports', 1, 'Football', ['soccer', 'association football'], ['Laws first written in London in 1863', 'A match lasts 90 minutes', 'Only the keeper may use hands', 'Eleven a side, with a World Cup']],
+		['sports', 1, 'Football', ['soccer', 'association football'], ['Laws first written in London in 1863', 'A match lasts 90 minutes', 'The keeper can use hands in the box', 'Eleven a side, with a World Cup']],
 		['sports', 1, 'Basketball', [], ['Invented by a teacher in 1891', 'Five players a side on court', 'Has a three-point line', 'Dribble, then shoot through a hoop']],
 		['sports', 1, 'Tennis', [], ['Its modern form began on English lawns', 'Has four Grand Slam events', 'Zero is called love', 'Rackets, a net and a fuzzy yellow ball']],
-		['sports', 1, 'Swimming', [], ['Events include the medley', 'Races start from blocks', 'Butterfly is one of four strokes', 'Racing in a pool wearing goggles']],
+		['sports', 1, 'Swimming', [], ['Events include the medley', 'Most races start from blocks', 'Butterfly is one of four strokes', 'Racing in a pool wearing goggles']],
 		['sports', 1, 'Golf', [], ['Has been played on the Moon', 'One under par is a birdie', 'Players carry up to 14 clubs', 'Hit a small ball into 18 holes']],
 		['sports', 2, 'Marathon', [], ['Named after a town in Greece', 'Runners may hit the wall', 'A little over 42 kilometres', 'Road race of 26.2 miles']],
 		['sports', 2, 'Sumo', ['sumo wrestling'], ['Ring is called a dohyo', 'Salt is thrown before a bout', 'Bouts often last only seconds', 'Japanese wrestling of giants']],
@@ -135,7 +135,7 @@
 
 		['tech', 1, 'Mouse', ['computer mouse'], ['First one was carved from wood', 'Early ones had a rubber ball inside', 'Has a left and a right click', 'Hand-held pointer for a computer']],
 		['tech', 1, 'Keyboard', [], ['Layout dates from typewriters', 'Top row spells QWERTY', 'Has a space bar and a shift', 'Rows of keys you type on']],
-		['tech', 1, 'Email', ['e-mail', 'electronic mail'], ['First sent in 1971', 'Uses the at sign', 'Has an inbox and a spam folder', 'Electronic letters sent online']],
+		['tech', 1, 'Email', ['e-mail', 'electronic mail'], ['Ray Tomlinson sent an early one in 1971', 'Uses the at sign', 'Has an inbox and a spam folder', 'Electronic letters sent online']],
 		['tech', 1, 'Password', ['passcode'], ['Best when long and random', 'Often hidden as dots on screen', '123456 is a terrible one', 'Secret you type to log in']],
 		['tech', 1, 'Emoji', ['emoticon'], ['Word comes from Japanese', 'First sets drawn in the late 1990s', 'Includes a smiley and a thumbs up', 'Tiny pictures used in text messages']],
 		['tech', 2, 'Robot', [], ['Word comes from a 1920 Czech play', 'Builds cars on assembly lines', 'Some vacuum your floor', 'Machine that may look like a human']],

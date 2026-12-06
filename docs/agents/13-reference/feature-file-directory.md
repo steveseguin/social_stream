@@ -66,7 +66,7 @@ Combine layers existing browser sources. The widget importer handles compatible 
 
 - **Pages** `combine.html`, `fonts.html`, `streamelements-importer.html`, `aiprompt.html`, `aioverlay.html`, `chat-overlay.html`, `baretempate.html`, `sampleoverlay.html`, `samplefeatured.html`.
 - **Root scripts** `combine.js`, `streamelements-importer.js`, `custom_sample.js`.
-- **Guides** [Overlay template quick start](../../overlay-template-quick-start.html), [Overlay gallery](../../overlay-gallery.html), [Overlay customization](../../overlay-customization-guide.html), [Templates](../../templates.html), [Custom fonts](../../custom-fonts.html), [Multiple overlays](../../multiple-overlays-guide.html), [External overlay sources](../../external-overlay-sources.html), [Animated stream backgrounds](../../animated-stream-backgrounds.html), [AI Overlay Builder](../../ai-overlay-builder-guide.html).
+- **Guides** [Overlay template quick start](../../overlay-template-quick-start.html), [Overlay gallery](../../overlay-gallery.html), [Overlay customization](../../overlay-customization-guide.html), [Templates](../../templates.html), [Custom fonts](../../custom-fonts.html), [Multiple overlays](../../multiple-overlays-guide.html), [External overlay sources](../../external-overlay-sources.html), [Animated stream backgrounds](../../animated-stream-backgrounds.html) and [fixed-camera scenes](../../animated-stream-backgrounds.html#fixed-scenes), [AI Overlay Builder](../../ai-overlay-builder-guide.html).
 - **Popup section keys** `chatoverlaytemplate`.
 
 ### OBS, camera and stream video
@@ -82,7 +82,7 @@ Events is an activity feed. Multi-alerts presents alert pop-ups. Minecraft is an
 
 - **Pages** `events.html`, `multi-alerts.html`, `minecraft.html`, `gif.html`, `confetti.html`, `reactions.html`, `emotes.html`, `content.html`, `sampleemote.html`, `stickers.html`, `credits.html`, `ticker.html`.
 - **Root scripts** `multi-alerts.js`.
-- **Guides** [Event overlays](../../event-overlays.html), [Alert effects](../../alert-effects.html), [Alerts customization](../../alerts-customization-guide.html), [Effects customization](../../effects-customization-guide.html), [Sticker gallery](../../sticker-gallery.html), [Stream celebrations](../../stream-celebrations.html), [Credits roll](../../credits-roll-guide.html), [Credits customization](../../credits-customization-guide.html), [Ticker customization](../../ticker-customization-guide.html).
+- **Guides** [Event overlays](../../event-overlays.html), [Alert effects](../../alert-effects.html), [Alerts customization](../../alerts-customization-guide.html), [Effects customization](../../effects-customization-guide.html), [Sticker gallery](../../sticker-gallery.html), [Stream celebrations](../../stream-celebrations.html) and [donation screen effects](../../stream-celebrations.html#screen-impacts), [Credits roll](../../credits-roll-guide.html), [Credits customization](../../credits-customization-guide.html), [Ticker customization](../../ticker-customization-guide.html).
 - **Popup section keys** `eventsdashboard`, `multialerts`, `emoteswall`, `reactions`, `credits`, `ticker`, `custom-gif-commands`.
 
 ### Viewer counts, sub goals, points and timers

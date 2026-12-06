@@ -17,14 +17,17 @@
 
 	// ---- Text: how an answer is compared with what chat types ----
 	var MARKS = new RegExp('[' + C(0x300) + '-' + C(0x36F) + ']', 'g'), JUNK = new RegExp('[^a-z0-9' + C(0xC0) + '-' + C(0xFFFF) + ']+', 'g'), QUOTES = new RegExp("['`." + C(0x2019) + ']', 'g'), LETTER;
+	var PUNCT = null;
+	try { PUNCT = new RegExp('[\\p{P}\\p{S}\\s]+', 'gu'); } catch (_) {}
 	try { LETTER = new RegExp('[\\p{L}\\p{N}]', 'u'); }
 	catch (_) { LETTER = new RegExp('[0-9A-Za-z' + C(0xAA) + '-' + C(0x24F) + C(0x370) + '-' + C(0x3FF) + C(0x400) + '-' + C(0x52F) + ']'); }
 	// Lower case, accents folded, punctuation dropped, "and" for "&", and no leading article.
 	function norm(text) {
 		var s = String(text == null ? '' : text).toLowerCase();
-		if (s.normalize) s = s.normalize('NFD').replace(MARKS, '');
-		s = s.replace(/&/g, ' and ').replace(QUOTES, '').replace(JUNK, ' ').trim();
-		return s.replace(/^(the|a|an) (?=.)/, '');
+		if (s.normalize) s = s.normalize('NFD').replace(MARKS, '').normalize('NFC');
+		s = s.replace(/&/g, ' and ').replace(QUOTES, '').replace(JUNK, ' ');
+		if (PUNCT) s = s.replace(PUNCT, ' ');
+		return s.trim().replace(/^(the|a|an) (?=.)/, '');
 	}
 	function squash(s) { return s.replace(/ /g, ''); }
 	// Edit distance with swapped neighbours counted once; gives up past max.
@@ -48,21 +51,34 @@
 	// 2: right. 1: close enough to say so. 0: no. known holds every answer in play, so a slip of the keys is forgiven but
 	// naming a different answer (Austria for Australia) is not.
 	function judge(text, e, known) {
-		var g = norm(text), gs, words, n, t, ts, slack, d, otherAnswer, close = 0;
-		if (!g || g.length > 80) return 0;
-		gs = squash(g); words = g.split(' ').length; otherAnswer = known && known[gs];
+		var g = norm(text), gs, words, n, t, ts, slack, d, close = 0, other;
+		if (!g || g.length > 240) return 0;
+		gs = squash(g); words = g.split(' ').length;
+		other = !!(known && known[gs]);
+		for (n = 0; n < e.targets.length; n++) {
+			ts = e.squashed[n];
+			if (g === e.targets[n] || gs === ts) return 2;
+			if (!other && ts.length >= 4 && (gs === ts + 's' || gs + 's' === ts || gs === ts + 'es')) return 2;
+		}
 		for (n = 0; n < e.targets.length; n++) {
 			t = e.targets[n]; ts = e.squashed[n];
-			if (g === t || gs === ts) return 2;
-			if (!otherAnswer && ts.length >= 4 && (gs === ts + 's' || gs + 's' === ts || gs === ts + 'es')) return 2;
-			if (!otherAnswer && (ts.length >= 4 || (ts.length === 3 && words <= 3)) && words <= t.split(' ').length + 4 && (' ' + g + ' ').indexOf(' ' + t + ' ') >= 0) return 2;
+			if (!other && (ts.length >= 4 || (ts.length === 3 && words <= 3)) && words <= t.split(' ').length + 4 && (' ' + g + ' ').indexOf(' ' + t + ' ') >= 0 && !longer(g, t, known)) return 2;
 			if (ts.length < 5 || /^[0-9]+$/.test(ts)) continue;
 			slack = ts.length >= 9 ? 2 : 1;
 			d = distance(gs, ts, slack + 1);
-			if (d <= slack && !otherAnswer) return 2;
+			if (d <= slack && !other) return 2;
 			if (d <= slack + 1) close = 1;
 		}
 		return close;
+	}
+	// Whether the guess names a longer answer in play that has this one inside it: "north korea" is not "korea".
+	function longer(g, t, known) {
+		var pad = ' ' + g + ' ', k, v;
+		for (k in known) {
+			v = known[k];
+			if (typeof v === 'string' && v.length > t.length && (' ' + v + ' ').indexOf(' ' + t + ' ') >= 0 && pad.indexOf(' ' + v + ' ') >= 0) return true;
+		}
+		return false;
 	}
 	function tidy(text, max) { return Array.from(String(text == null ? '' : text).replace(/[\x00-\x1F\x7F\s]+/g, ' ').trim()).slice(0, max).join('').trim(); }
 	// The answer as a row of cells. Letters and digits are hidden; punctuation is shown from the start.
@@ -113,7 +129,7 @@
 		return (drawable[str] = false);
 	}
 	function topicOf(id) {
-		var t = TOPICS[id], name = t ? t[0] : tidy(id, 16) || 'Quiz';
+		var t = Object.prototype.hasOwnProperty.call(TOPICS, id) ? TOPICS[id] : null, name = t ? t[0] : tidy(id, 16) || 'Quiz';
 		return { id: id, name: name, color: t ? t[1] : '#4c6ef5', icon: t ? glyph(t[2]) : glyph('2753') };
 	}
 
@@ -200,7 +216,7 @@
 		timer = setTimeout(function () { finish([]); if (ctl) ctl.abort(); }, 6000);
 		try {
 			fetch(url, { signal: ctl ? ctl.signal : undefined, credentials: 'omit', cache: 'no-store', referrerPolicy: 'no-referrer' })
-				.then(function (r) { if (!r.ok) throw new Error('status'); return r.text(); })
+				.then(function (r) { if (!r.ok || +r.headers.get('content-length') > 600000) throw new Error('status'); return r.text(); })
 				.then(function (text) { if (text.length > 600000) throw new Error('size'); finish(clean(JSON.parse(text))); })
 				.catch(function () { finish([]); });
 		} catch (_) { finish([]); }
@@ -217,7 +233,7 @@
 		var SECS = K.demo ? { clue: 12, pic: 10, emoji: 9 } : { clue: 40, pic: 30, emoji: 28 }, SHARE = [1, 0.6, 0.3];
 		var T = { CARD: K.demo ? 1.7 : 2, CLOSE: K.demo ? 3.9 : 5.2, BOARD: K.demo ? 5 : 7.2, FINAL: K.demo ? 11.5 : 16, POD: K.demo ? 6 : 8.5 };
 		var S = { phase: 'load', t: 0, clock: 0, number: 0, rounds: ROUNDS, cur: null, board: null, podium: null, quiet: 0, scores: {}, count: 0 };
-		var pool = [], known = Object.create(null), kinds = [], order = [], lastTopic = '', prev = [], script = [], seq = 0, fails = 0, V;
+		var pool = [], known = Object.create(null), kinds = [], order = [], lastTopic = '', prev = [], script = [], seq = 0, V;
 		if (params.has('chroma')) document.body.classList.add('chroma');
 
 		function setPool(list) {
@@ -225,7 +241,7 @@
 			if (want.length) { some = list.filter(function (e) { return want.indexOf(e.topic) >= 0; }); if (some.length) list = some; }
 			if (LEVEL) { some = list.filter(function (e) { return e.level === LEVEL; }); if (some.length) list = some; }
 			pool = list; known = Object.create(null); kinds = [];
-			pool.forEach(function (e) { e.squashed.forEach(function (s) { known[s] = true; }); if (kinds.indexOf(e.kind) < 0) kinds.push(e.kind); });
+			pool.forEach(function (e) { e.squashed.forEach(function (s, n) { known[s] = e.targets[n]; }); if (kinds.indexOf(e.kind) < 0) kinds.push(e.kind); });
 		}
 		function usable(e) {
 			var n;
@@ -235,7 +251,7 @@
 		// The next round of a kind: the wanted level where there is one, a topic other than the last, and nothing twice until all are used.
 		function choose(kind, level) {
 			var tries, live, list, groups, names, e, n, reset = false;
-			for (tries = 0; tries < 60; tries++) {
+			for (tries = 0; tries < pool.length + 2; tries++) {
 				live = pool.filter(function (x) { return x.kind === kind && !x.used && !x.dead; });
 				if (!live.length) {
 					if (reset) return null;
@@ -246,7 +262,7 @@
 				list = live.filter(function (x) { return x.level === level; });
 				if (!list.length) list = live.filter(function (x) { return Math.abs(x.level - level) === 1; });
 				if (!list.length) list = live;
-				groups = {};
+				groups = Object.create(null);
 				list.forEach(function (x) { (groups[x.topic] = groups[x.topic] || []).push(x); });
 				names = Object.keys(groups);
 				if (names.length > 1) names = names.filter(function (t) { return t !== lastTopic; });
@@ -256,14 +272,22 @@
 			}
 			return null;
 		}
-		function prize(cur) { return (5 - cur.stage) * 100 * cur.mult; }
+		// 500 falling to 100 in even steps: one step per clue in a clue round, five steps across the clock otherwise.
+		function prize(cur) { return Math.round((500 - 400 * cur.stage / (cur.steps - 1)) / 10) * 10 * cur.mult; }
+		function tick(cur, now) {
+			var p = cur.p = K.clamp((now - cur.start) / (cur.secs * 1000), 0, 1), stage = Math.min(cur.steps - 1, Math.floor(p * cur.steps));
+			if (stage !== cur.stage) { cur.stage = stage; cur.stageAt = S.clock; }
+			return p;
+		}
 		function rest() {
 			S.scores = {}; S.count = 0; S.number = 0; S.cur = null; S.board = null; S.podium = null; prev = []; script.length = 0;
 			S.phase = 'idle'; S.t = 0;
 			V.idle();
 		}
 		function newGame() {
-			S.scores = {}; S.count = 0; S.number = 0; S.quiet = 0; S.board = null; S.podium = null; prev = []; fails = 0;
+			S.scores = {}; S.count = 0; S.number = 0; S.quiet = 0; S.board = null; S.podium = null; prev = [];
+			// A picture that would not load last game gets another chance in this one.
+			pool.forEach(function (e) { if (e.pic && e.pic.type === 'url') e.dead = false; });
 			order = shuffle(kinds.slice());
 			startRound();
 		}
@@ -280,7 +304,7 @@
 			secs = TIME || SECS[e.kind];
 			cur = S.cur = {
 				e: e, kind: e.kind, topic: topicOf(e.topic), level: e.level, mult: ROUNDS >= 4 && S.number === ROUNDS ? 2 : 1, secs: secs,
-				born: S.clock, asked: 0, start: 0, deadline: 0, p: 0, stage: 0, stageAt: -9,
+				born: S.clock, asked: 0, start: 0, deadline: 0, p: 0, stage: 0, stageAt: -9, steps: e.kind === 'clue' ? e.clues.length + 1 : 5, img: null,
 				cells: cells, hintAt: [], hintOrder: shuffle(hide).slice(0, max), hinted: 0,
 				dropAt: [], dropClock: [], dropped: 0,
 				winners: [], guessers: [], byKey: {}, fullAt: 0, nobody: false, wait: false, v: null
@@ -295,18 +319,17 @@
 		}
 		// A host's picture is fetched when its round comes up. One that will not load is dropped and another round is dealt.
 		function picture(cur) {
-			var e = cur.e, img = e.img, timer;
+			var e = cur.e, img = new Image(), timer;
 			function done(ok) {
 				clearTimeout(timer);
 				if (S.cur !== cur || !cur.wait) return;
 				cur.wait = false;
-				if (ok && img.naturalWidth > 1) { e.img = img; e.pic.ratio = K.clamp(img.naturalWidth / img.naturalHeight, 0.6, 2.4); fails = 0; S.t = 0; cur.born = S.clock; V.round(); return; }
+				if (ok && img.naturalWidth > 0 && img.naturalHeight > 0) { cur.img = img; e.pic.ratio = K.clamp(img.naturalWidth / img.naturalHeight, 0.6, 2.4); S.t = 0; cur.born = S.clock; V.round(); return; }
 				e.dead = true; S.number--;
-				if (++fails > 8) rest(); else startRound();
+				startRound();
 			}
-			if (img && img.naturalWidth > 1) return;
 			cur.wait = true;
-			img = new Image(); img.referrerPolicy = 'no-referrer';
+			img.referrerPolicy = 'no-referrer';
 			img.onload = function () { if (img.decode) img.decode().then(function () { done(true); }, function () { done(true); }); else done(true); };
 			img.onerror = function () { done(false); };
 			timer = setTimeout(function () { done(false); }, 7000);
@@ -370,10 +393,9 @@
 			return { rows: rows, players: all.length };
 		}
 		function afterClose() {
-			var last = S.number >= ROUNDS, all;
-			if (S.quiet >= 2) { rest(); return; }
+			var last = S.number >= ROUNDS, all = last ? ranking() : null;
+			if (S.quiet >= 2 && !(last && all.length)) { rest(); return; }
 			if (last) {
-				all = ranking();
 				if (!all.length) { newGame(); return; }
 				S.board = makeBoard();
 				S.podium = all.slice(0, 3).map(function (s) { return { p: s.p, total: s.total }; });
@@ -386,18 +408,22 @@
 		}
 
 		K.onChat(function (msg) {
-			var cur = S.cur, p = msg.player, g, res;
+			var cur = S.cur, p = msg.player, now = Date.now(), g, res;
 			if (S.phase === 'idle') { if (pool.length) newGame(); return; }
-			if (S.phase !== 'ask' || !msg.lower || msg.text.length > 80 || msg.words.length > 8) return;
+			// A message can land between two frames, so the clock is read here: nothing counts after the round has
+			// closed, and the prize is what it is worth at this moment.
+			if (S.phase !== 'ask' || !msg.lower || msg.text.length > 200 || msg.words.length > 14 || now >= cur.deadline) return;
+			tick(cur, now);
 			g = cur.byKey[p.key];
 			if (g && (g.right || g.n >= 12)) return;
+			res = cur.winners.length < 3 ? judge(msg.text, cur.e, known) : 0;
 			if (!g) {
-				if (cur.guessers.length >= 400) return;
+				// The tray remembers only so many chatters, but a right answer always counts.
+				if (cur.guessers.length >= 400 && res !== 2) return;
 				g = cur.byKey[p.key] = { p: p, at: S.clock, hop: 0, n: 0, warm: -9, miss: -9, right: false };
 				cur.guessers.push(g);
 			}
 			g.n++; g.hop = S.clock;
-			res = cur.winners.length < 3 ? judge(msg.text, cur.e, known) : 0;
 			if (res === 2) win(g);
 			else if (res === 1) g.warm = S.clock;
 			else g.miss = S.clock;
@@ -405,14 +431,13 @@
 		});
 
 		function update(dt) {
-			var now = Date.now(), cur = S.cur, s, n, p, stage;
+			var now = Date.now(), cur = S.cur, s, n, p;
 			S.clock += dt; S.t += dt;
 			while (script.length && now >= script[script.length - 1].at) { s = script.pop(); K.say(s.name, s.text); }
 			if (S.phase === 'card') {
 				if (!cur.wait && S.t >= T.CARD) ask();
 			} else if (S.phase === 'ask') {
-				p = cur.p = K.clamp((now - cur.start) / (cur.secs * 1000), 0, 1); stage = Math.min(4, Math.floor(p * 5));
-				if (stage !== cur.stage) { cur.stage = stage; cur.stageAt = S.clock; }
+				p = tick(cur, now);
 				while (cur.dropped < cur.dropAt.length && p >= cur.dropAt[cur.dropped]) { cur.dropClock[cur.dropped] = S.clock; V.drop(cur.dropped++); }
 				while (cur.hinted < cur.hintAt.length && p >= cur.hintAt[cur.hinted]) { n = cur.hintOrder[cur.hinted++]; cur.cells[n].shown = true; cur.cells[n].at = S.clock; }
 				if (now >= cur.deadline || (cur.winners.length >= 3 && S.clock >= cur.fullAt)) close();

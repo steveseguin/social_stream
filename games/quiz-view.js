@@ -26,13 +26,14 @@
 		var box = { x: 0, y: 0, s: 1 }, rs = 1, M = null, dirty = true, spr = {}, banner = null, flash = 0, pod = null, nextConfetti = 0, podShift = 0;
 		// Most of a round nothing on screen moves, so only the parts that change are repainted, and often nothing at all.
 		// Z holds until when each part is still moving; seen is what was last noticed, to tell when something new happens.
-		var Z = { stage: 0, tiles: 0, slots: 0, tray: 0 }, tail = {}, seen = { phase: '', stageAt: -9, hinted: 0, lifted: -1, photos: -1 }, hold = 2, ringAt = 0, wigAt = -99;
+		var Z = { stage: 0, tiles: 0, slots: 0, tray: 0 }, tail = {}, seen = { phase: '', stageAt: -9, hinted: 0, lifted: -1, photos: -1 }, hold = 2, ringAt = 0, wigAt = -99, drawnAt = 0;
 		// The chat bubble sits still and gives a short wiggle now and then: when a round opens, when someone types, and
 		// every few seconds in between. Its time runs one full turn per wiggle so it ends exactly where it rests.
 		function wiggle() { if (S.clock - wigAt > 1.4) wigAt = S.clock; }
 		function bubbleTime(u) { return u >= 0 && u < 1.4 ? u / 1.4 * 6.2832 : 0; }
-		function touch(name, secs) { Z[name] = Math.max(Z[name], S.clock + secs); }
-		// True while a part is moving, and for one frame after so it is left drawn at rest.
+		function touch(name, secs) { Z[name] = Math.max(Z[name], S.clock + secs); tail[name] = true; }
+		// True while a part is moving, and for one frame after so it is left drawn at rest. A part that was touched
+		// while nothing was being drawn (a hidden source) still gets that one frame.
 		function due(name) {
 			if (S.clock < Z[name]) { tail[name] = true; return true; }
 			if (tail[name]) { tail[name] = false; return true; }
@@ -66,7 +67,7 @@
 			L.z = {
 				ring: { x: L.ring.x - 100, y: L.ring.y - 100, w: 200, h: 194 },
 				stage: { x: L.stage.x - 40, y: L.stage.y - 30, w: L.stage.w + 80, h: L.stage.h + 50 },
-				tiles: { x: L.tiles.x - 40, y: L.tiles.y - 4, w: L.tiles.w + 80, h: L.tiles.h + 24 },
+				tiles: { x: L.tiles.x - 40, y: L.tiles.y - 20, w: L.tiles.w + 80, h: L.tiles.h + 40 },
 				slots: { x: L.slots[0].x - 30, y: L.slots[0].y - 8, w: L.slots[0].w + 60, h: L.slots[2].y + L.slots[2].h - L.slots[0].y + 16 },
 				tray: { x: L.tray.x - 40, y: L.tray.y - 50, w: L.tray.w + 80, h: L.tray.h + 90 },
 				bubble: { x: L.tray.x + 10, y: L.tray.y - 6, w: 100, h: L.tray.h + 10 },
@@ -215,7 +216,7 @@
 			} else {
 				w = p.ratio >= 1 ? 720 : Math.round(720 * p.ratio); h = Math.round(w / p.ratio);
 				cv = K.layer(w, h, function (g) {
-					var img = e.img, iw = img.naturalWidth, ih = img.naturalHeight, sw = Math.min(iw, ih * p.ratio), sh = sw / p.ratio;
+					var img = cur.img, iw = img.naturalWidth, ih = img.naturalHeight, sw = Math.min(iw, ih * p.ratio), sh = sw / p.ratio;
 					g.fillStyle = '#1d2540'; g.fillRect(0, 0, w, h);
 					try { g.drawImage(img, (iw - sw) / 2, (ih - sh) / 2, sw, sh, 0, 0, w, h); } catch (_) {}
 				});
@@ -261,7 +262,10 @@
 			else if (cur.kind === 'pic') buildPic(cur, v);
 			else buildRiddle(cur, v);
 			layoutTiles(cur);
-			for (n = 0; n < cur.winners.length; n++) if (cur.winners[n].landed) spr.filled[n] = fillLayer(cur.winners[n]);
+			for (n = 0; n < cur.winners.length; n++) {
+				if (cur.winners[n].landed) spr.filled[n] = fillLayer(cur.winners[n]);
+				else if (cur.winners[n].from) cur.winners[n].from = trayPos(cur, cur.winners[n].g);
+			}
 		}
 		function buildDots() {
 			var n = S.rounds, gap = Math.min(26, 420 / n), w = gap * (n - 1) + 44;
@@ -523,11 +527,12 @@
 				if (cur.stageAt !== seen.stageAt) { seen.stageAt = cur.stageAt; touch('slots', 0.8); if (cur.kind === 'pic') touch('stage', 0.75); }
 				if (cur.hinted !== seen.hinted) { seen.hinted = cur.hinted; touch('tiles', 0.5); }
 				if (cur.v && cur.v.style === 'tiles') {
-					n = Math.floor(K.clamp((cur.p - 0.04) / 0.96, 0, 1) * cur.v.rank.length * 0.72);
+					n = cur.p < 0.04 ? -2 : Math.floor(K.clamp((cur.p - 0.04) / 0.96, 0, 1) * cur.v.rank.length * 0.72);
 					if (n !== seen.lifted) { seen.lifted = n; touch('stage', 0.5); }
 				}
 				// A chatter's picture that has just arrived shows up wherever their face is.
 				for (n = 0, e = 0; n < cur.guessers.length && n < 60; n++) if (cur.guessers[n].p.photo) e++;
+				for (n = 0; n < cur.winners.length; n++) if (cur.winners[n].p.photo) e += 100;
 				if (e !== seen.photos) { seen.photos = e; touch('slots', 0.05); touch('tray', 0.05); }
 			}
 			if (S.phase === 'final' && pod && S.t < T.POD) {
@@ -548,7 +553,7 @@
 			var e = K.clamp((S.clock - cur.born) / 0.4, 0, 1), R = L.ring, now = Date.now(), left, urgent, beat, r, total;
 			var t = S.clock - cur.born, d = K.ease((t - 0.75) / 0.45), cx = L.W / 2, cy = L.stage.y + L.stage.h / 2 - 10, s;
 			// The topic lands in the middle of the screen, then takes its place in the corner.
-			if (t < 1.2 && !cur.again) {
+			if (t < 1.2) {
 				s = K.lerp(K.back(t / 0.3), 0.5, d);
 				ctx.globalAlpha = Math.min(1, t * 6) * fade;
 				put(ctx, spr.chipBig, K.lerp(cx, spr.chipW / 2, d), K.lerp(cy, 42, d) - Math.sin(d * 3.1416) * 40, s);
@@ -563,7 +568,7 @@
 			beat = urgent && !K.calm ? Math.exp(-7 * (1 - left % 1)) : 0;
 			r = R.r * K.back(e) * (1 + beat * 0.12);
 			ctx.globalAlpha = fade;
-			if (beat > 0.02) K.glow(ctx, R.x, R.y, r * 2.3, '#ff6b6b', beat * 0.6, true);
+			if (beat > 0.02) K.glow(ctx, R.x, R.y, r * 2, '#ff6b6b', beat * 0.6, true);
 			ctx.beginPath(); ctx.arc(R.x, R.y, r + 9, 0, 6.2832); ctx.fillStyle = 'rgba(12,16,28,.95)'; ctx.fill();
 			K.ring(ctx, R.x, R.y, r - 3, Math.min(1, left / Math.max(1, total)), urgent ? '#ff6b6b' : '#ffffff', r * 0.2);
 			K.text(ctx, String(Math.ceil(left)), R.x, R.y + 2, r * 0.84, urgent ? '#ffc9c9' : '#fff', 'center', false);
@@ -935,8 +940,11 @@
 			return t < 2.6 || t > dur - 0.5;
 		}
 		V.draw = function () {
-			var cur = S.cur, round, full, spot, ds, dt, dl, dg, db;
+			var cur = S.cur, now = performance.now(), round, full, spot, ds, dt, dl, dg, db;
 			if (dirty) { build(); hold = 2; }
+			// A source that was hidden or stalled comes back to a whole repaint.
+			if (now - drawnAt > 600) hold = 2;
+			drawnAt = now;
 			if (S.phase !== seen.phase) { seen.phase = S.phase; hold = 2; }
 			round = inRound();
 			full = K.fx.bits.length > 0 || K.fx.sparks.length > 0 || K.fx.labels.length > 0 || st.shake > 0 || flash > 0.02;
