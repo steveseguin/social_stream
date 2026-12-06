@@ -1462,7 +1462,7 @@
 		id: "retroplay",
 		name: "8-bit game that plays itself",
 		category: "worlds",
-		description: "Watch a pixel hero jump gaps, collect gears and battle bosses across eight stages. Pick a hero and a retro machine, or let both change as the game plays.",
+		description: "A self-playing platformer across eight stages. Watch your hero jump gaps, collect gears and battle bosses. Pick a hero and a retro machine, or let both change as the game plays.",
 		size: [1920, 1080],
 		sizeFor: function (c, thumb) { return K.stageSize(c, thumb); },
 		fields: [
@@ -1514,7 +1514,7 @@
 		id: "retrofight",
 		name: "Arcade fighters: winner stays on",
 		category: "worlds",
-		description: "Six arcade fighters clash in a winner-stays-on tournament. Each has a fighting style, a super and a signature finish. Enter your regulars' names to put them on the fight card.",
+		description: "A self-playing arcade fighting game. Six fighters compete in a winner-stays-on tournament, each with a super and a signature finish. Enter your regulars' names to put them on the fight card.",
 		size: [1920, 1080],
 		sizeFor: function (c, thumb) { return K.stageSize(c, thumb); },
 		fields: [

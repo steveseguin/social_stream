@@ -12,8 +12,8 @@
 		{ id: "tmntdam", art: "dam", name: "TMNT Dam Dive", description: "A turtle swims through electric seaweed to disarm the dam's blinking charges.", pace: 82, ambient: 10.8, offset: 1, focus: 6.3,
 			events: [["weed", 1.25], ["lower", 2.65], ["lowgate", 4.6], ["weed", 6.3], ["lowgate", 7.65], ["upper", 9.2]] }
 	];
-	var mission = { id: "tmnt", name: "TMNT Manhattan Mission", description: "A self-playing NES adventure. Cross the rooftops, fight through the sewers and disarm the dam before the next patrol." };
-	var map = { id: "tmntvan", art: "map", name: "TMNT Turtle Van Overworld", description: "Follow the Turtle Van through an overhead New York street map as it picks up the brothers at manholes." };
+	var mission = { id: "tmnt", name: "TMNT Manhattan Mission", description: "The Teenage Mutant Ninja Turtles cross Manhattan rooftops, battle Bebop in the sewers and disarm the dam in one self-playing NES adventure." };
+	var map = { id: "tmntvan", art: "map", name: "TMNT Turtle Van Overworld", description: "Follow the Turtle Van around an overhead map of New York as it picks up the Teenage Mutant Ninja Turtles at manholes." };
 	var LAP = 11.5, HATCH = 10.36;
 	function clamp(x, a, b) { return Math.max(a, Math.min(b, x)); }
 	function mod(x, n) { return (x % n + n) % n; }
@@ -382,15 +382,17 @@
 		var top = hanging ? 0 : y + 7, height = hanging ? y : 180 - top;
 		rect(g, "#242946", x + 1, top, 2, height);
 		rect(g, "#465575", x + 3, top, 1, height);
+		if (!armed) { burst(g, x, y, age - encounters.lower.contact, true); }
 		rect(g, "#080916", x - 6, y - 7, 15, 14);
 		rect(g, "#63718a", x - 5, y - 6, 13, 12);
 		rect(g, "#323958", x - 4, y - 4, 11, 9);
 		rect(g, "#101a32", x - 3, y - 3, 6, 5);
 		rect(g, lamp, x - 2, y - 2, 4, 2);
+		rect(g, "#101a32", x - 6, y - 5, 3, 6);
+		rect(g, "#f2b866", x - 6, y - (armed ? 4 : 1), 3, 2);
 		rect(g, "#bf995c", x + 4, y - 2, 1, 4);
 		rect(g, "#242c46", x - 3, y + 5, 9, 1);
 		if (armed && age > 0) { rect(g, "#a8d8c4", x - 4, y + 3, 1 + Math.floor(7 * age / encounters.lower.contact), 1); }
-		if (!armed) { burst(g, x, y, age - encounters.lower.contact, true); }
 	}
 	// Root the fronds in the bottom rock. Tips and current move on the cartridge's
 	// coarse animation cadence, independently of the diver and the bubble trail.
@@ -442,7 +444,8 @@
 					return;
 				}
 				var hanging = e[0] === "upper", y = hanging ? 62 : 104;
-				if (x > -42 && x < W + 18) { charge(g, x + 16, y, actors ? age : -1, total, hanging); }
+				// The extended hand is 20 pixels ahead of the swimmer. It meets the near switch at x + 26 - 6.
+				if (x > -42 && x < W + 18) { charge(g, x + 26, y, age, total, hanging); }
 				if (room === 0 && actors) {
 					var reach = ease((age + .72) / .72) * (1 - ease((age - .65) / .60));
 					mid += (y - mid) * reach;
