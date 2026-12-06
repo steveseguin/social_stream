@@ -22,7 +22,8 @@
 	function delimiterFor(text) {
 		const counts = new Map([[',', 0], [';', 0], ['\t', 0]]);
 		let quoted = false;
-		for (const char of text) {
+		// Find the header's delimiter even if a spreadsheet prepends blank lines.
+		for (const char of text.replace(/^(?:[ \t]*(?:\r\n?|\n))+/, '')) {
 			if (char === '"') quoted = !quoted;
 			else if (!quoted && (char === '\r' || char === '\n')) break;
 			else if (!quoted && counts.has(char)) counts.set(char, counts.get(char) + 1);
