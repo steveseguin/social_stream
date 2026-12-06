@@ -6,13 +6,16 @@
 	(window.SSNGamesCatalog || []).forEach(function (g) { if (g && /^[a-z0-9]+$/.test(g.id) && g.path === 'games/' + g.id + '.html' && g.id !== 'rotation') catalog[g.id] = g; });
 	var DEFAULT = ['marblerace', 'pegdrop', 'trivia', 'skydrop', 'cliffclimb', 'chatblocks', 'towerduel', 'streambingo', 'keepitup'];
 	var list = (params.get('games') || '').toLowerCase().split(',').map(function (v) { return v.trim(); }).filter(function (id, n, all) { return catalog[id] && all.indexOf(id) === n; });
-	if (!list.length) list = DEFAULT.filter(function (id) { return catalog[id]; });
+	var requestedLineup = window.SSNStreamPacks && window.SSNStreamPacks.get(params.get('lineup'));
+	var lineup = !list.length && requestedLineup;
+	if (!list.length) list = (lineup ? lineup.games : DEFAULT).filter(function (id) { return catalog[id]; });
 	var every = K.demo ? 16 : K.num('every', 5, 0.25, 180) * 60, voting = params.has('vote') && list.length > 2, shuffle = params.has('shuffle') || voting;
 	var VOTE = K.demo ? 9 : 25, DW = 960, DH = 300;
 	var current = null, currentId = '', index = -1, left = every, options = [], votes = [], voters = {}, voterCount = 0, thumbs = {}, picked = -1, clock = 0, st = null, swapping = false;
 	// Everything on this page's address except its own options is handed to each game.
 	var query = new URLSearchParams(location.search);
 	['games', 'every', 'vote', 'shuffle'].forEach(function (name) { query.delete(name); });
+	if (requestedLineup) query.delete('lineup');
 	query = query.toString();
 
 	function frameFor(id) {
@@ -21,7 +24,13 @@
 		f.style.cssText = 'position:fixed;left:0;top:0;width:100%;height:100%;border:0;opacity:0;transition:opacity .6s ease;pointer-events:none;background:transparent';
 		// Dark-themed games use the frame's normal color scheme here so Chromium keeps the background transparent.
 		f.name = 'ssn-game-rotation';
-		f.src = id + '.html' + (query ? '?' + query : '');
+		var childQuery = query;
+		if (lineup && id === 'chatbrain' && !params.has('pack')) {
+			var quizParams = new URLSearchParams(query);
+			quizParams.set('pack', lineup.id);
+			childQuery = quizParams.toString();
+		}
+		f.src = id + '.html' + (childQuery ? '?' + childQuery : '');
 		document.body.appendChild(f);
 		return f;
 	}

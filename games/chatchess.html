@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<meta name="robots" content="noindex">
+	<title>Chat Chess | Social Stream Ninja</title>
+	<link rel="icon" href="../favicon.ico">
+	<link rel="stylesheet" href="arcade.css">
+	<link rel="stylesheet" href="chatchess.css">
+	<script src="../js/local-server-url.js"></script>
+</head>
+<body>
+	<main id="match" aria-label="Chat Chess">
+		<div id="board" role="img" aria-label="Chessboard, White to move"></div>
+		<section class="scoresheet">
+			<h1>Chat Chess</h1>
+			<div class="players"><span><i></i> Chat</span><span><i></i> Computer</span></div>
+			<h2 id="turn" role="status">White to move</h2>
+			<p id="hint"></p>
+			<div class="vote-head"><span>Chat votes</span><b id="clock"></b></div>
+			<ol id="votes" aria-label="Votes by move"></ol>
+			<p id="last" aria-label="Last moves"></p>
+		</section>
+	</main>
+	<script src="../thirdparty/chess-0.10.3.js"></script>
+	<script src="arcade-kit.js?v=0fb6f0d451"></script>
+	<script src="arcade-display.js"></script>
+	<script src="fit-card.js"></script>
+	<script src="chess-board.js"></script>
+	<script src="chatchess.js"></script>
+</body>
+</html>

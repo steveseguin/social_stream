@@ -514,6 +514,7 @@
         const ctx = canvas.getContext('2d');
         let particles = [];
         let animationId = null;
+        let sourceVisible = true;
 
         canvas.width = window.innerWidth;
         canvas.height = window.innerHeight;
@@ -669,6 +670,10 @@
 
         // Animation loop
         function animate() {
+            animationId = requestAnimationFrame(animate);
+            // Respect the fade-out and custom CSS that keeps the background visible.
+            if (!document.body.classList.contains('featured-active') && !document.body.classList.contains('ambient') &&
+                getComputedStyle(canvas).opacity === '0') return;
             ctx.clearRect(0, 0, canvas.width, canvas.height);
             
             if (style === 'matrix') {
@@ -680,9 +685,22 @@
                 particle.update();
                 particle.draw();
             });
-            
-            animationId = requestAnimationFrame(animate);
         }
+
+        function syncParticles() {
+            if (document.hidden || !sourceVisible) {
+                cancelAnimationFrame(animationId);
+                animationId = null;
+            } else if (animationId === null) {
+                animationId = requestAnimationFrame(animate);
+            }
+        }
+        document.addEventListener('visibilitychange', syncParticles);
+        window.addEventListener('obsSourceVisibleChanged', event => {
+            if (!window.obsstudio || !event.detail || typeof event.detail.visible !== 'boolean') return;
+            sourceVisible = event.detail.visible;
+            syncParticles();
+        });
 
         // Create iframe
         function createIframe() {
@@ -883,7 +901,7 @@
         }
 
         initParticles();
-        animate();
+        syncParticles();
         createIframe();
     </script>
 </body>

@@ -592,7 +592,9 @@ function processInput(data) {
         setupIframe();
         connectWebSocket();
         render();
-        setInterval(render, 100);
+        setInterval(function () {
+            if (state.running) { render(); }
+        }, 100);
     </script>
 </body>
 </html>

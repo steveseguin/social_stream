@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<meta name="robots" content="noindex">
+	<title>How Many? | Social Stream Ninja</title>
+	<link rel="icon" href="../favicon.ico">
+	<link rel="stylesheet" href="arcade.css">
+	<link rel="stylesheet" href="chatbrain.css?v=181b8aabf5">
+	<script src="../js/local-server-url.js"></script>
+</head>
+<body class="howmany">
+	<main id="quiz" aria-label="How Many?">
+		<header><h1>How Many?</h1><span id="score">Chat 0 / 0</span></header>
+		<section class="paper" aria-labelledby="question">
+			<div class="topline"><span id="category"></span><span id="clock"></span></div>
+			<div class="timer" aria-hidden="true"><i id="timer-fill"></i></div>
+			<h2 id="question"></h2>
+			<canvas id="tray" width="1024" height="320" role="img" aria-label="Counting tray"></canvas>
+			<ol id="answers" aria-label="Answer options"></ol>
+			<p id="result" role="status"></p>
+			<p id="sample"></p>
+		</section>
+		<footer id="comparison"></footer>
+	</main>
+	<script src="arcade-kit.js?v=0fb6f0d451"></script>
+	<script src="arcade-display.js"></script>
+	<script src="fit-card.js"></script>
+	<script src="group-quiz.js?v=561aaeb0cb"></script>
+	<script src="howmany.js"></script>
+</body>
+</html>

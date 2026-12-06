@@ -1,0 +1,36 @@
+* { box-sizing: border-box; }
+#match { position: absolute; left: 0; top: 0; transform-origin: top left; width: 856px; display: grid; grid-template-columns: 520px 1fr; padding: 16px; gap: 22px; color: #242e23; background: #f8f2df; border-radius: 12px; border: 3px solid #334937; font: 20px system-ui, sans-serif; }
+#board { display: grid; grid-template: repeat(8, 1fr) / repeat(8, 1fr); height: 520px; border: 4px solid #354f3b; }
+.square { position: relative; display: grid; place-items: center; background: #e9e1bf; color: #3c5946; }
+.square.dark { background: #779576; color: #162e1f; }
+.square.last { background: #f4d871; }
+.square.dark.last { background: #c4b455; }
+.square.check { box-shadow: inset 0 0 0 5px #ac3b40; }
+.piece { font: 50px/1 "Segoe UI Symbol", "DejaVu Sans", sans-serif; color: #25392b; text-shadow: 0 1px #e4ddc0; }
+.piece.white { color: #fff9e9; -webkit-text-stroke: 1.6px #273b30; text-shadow: 0 2px 0 #273b30; }
+.rank, .file { position: absolute; font: bold 11px/1 system-ui, sans-serif; }
+.rank { top: 2px; left: 3px; } .file { bottom: 2px; right: 3px; }
+.scoresheet { display: flex; flex-direction: column; min-width: 0; padding: 14px 12px 8px 0; }
+h1, h2, p, ol { margin: 0; }
+h1 { font: bold 40px/1.05 Georgia, serif; letter-spacing: -1.5px; }
+.players { display: flex; gap: 18px; margin: 15px 0 29px; }
+.players span { display: flex; align-items: center; gap: 5px; font-weight: 650; font-size: 16px; }
+.players i { width: 13px; height: 13px; background: #fffdf0; border: 2px solid #324737; border-radius: 50%; }
+.players span + span i { background: #324737; }
+h2 { font: bold 31px/1.07 Georgia, serif; }
+#hint { margin: 7px 0 20px; min-height: 46px; font-size: 17px; line-height: 1.35; }
+.vote-head { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #536a54; padding-bottom: 6px; font-weight: 700; }
+#clock { font-variant-numeric: tabular-nums; }
+#votes { padding: 0; list-style: none; }
+#votes li { display: flex; justify-content: space-between; padding: 7px 1px; border-bottom: 1px solid #c1c8ad; font-variant-numeric: tabular-nums; }
+#last { font: bold 19px/1.4 Georgia, serif; border-top: 1px solid #87997d; margin-top: auto; padding-top: 9px; }
+#last:empty { border: 0; }
+.portrait #match { width: 558px; grid-template-columns: 1fr; gap: 4px; }
+.portrait .scoresheet { padding: 12px 3px 3px; }
+.portrait .players { margin: 8px 0; }
+.portrait #hint { min-height: 0; margin: 5px 0 12px; }
+.portrait #votes { min-height: 96px; }
+#diagram { position: relative; }
+#arrows { position: absolute; left: 4px; top: 4px; width: calc(100% - 8px); height: calc(520px - 8px); pointer-events: none; }
+.mate #votes li { justify-content: flex-start; gap: 16px; }
+.mate #votes .chosen { background: #deddb5; font-weight: bold; }

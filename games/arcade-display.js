@@ -61,22 +61,25 @@
 		};
 	}
 	// A viewer can change their lane until voting closes. Ignore ordinary chat and repeated votes.
-	function ballot(count) {
+	function ballot(count, maxVoters) {
 		var choices = new Map(),
 			totals = Array(count).fill(0);
+		if (maxVoters === undefined) maxVoters = 5000;
+		function cast(msg, n) {
+			if (msg.private || msg.event || !Number.isInteger(n) || n < 0 || n >= count) return false;
+			var key = msg.player.key, old = choices.get(key);
+			if (old === n || (old === undefined && choices.size >= maxVoters)) return false;
+			if (old !== undefined) totals[old]--;
+			choices.set(key, n);
+			totals[n]++;
+			return true;
+		}
 		return {
 			totals: totals,
+			cast: cast,
 			vote: function (msg) {
 				var match = /^(?:!vote\s+)?([1-9])$/.exec(msg.lower);
-				if (!match || msg.private || msg.event) return false;
-				var n = Number(match[1]) - 1,
-					key = msg.player.key,
-					old = choices.get(key);
-				if (n >= count || old === n || (old === undefined && choices.size >= 5000)) return false;
-				if (old !== undefined) totals[old]--;
-				choices.set(key, n);
-				totals[n]++;
-				return true;
+				return !!match && cast(msg, Number(match[1]) - 1);
 			},
 			result: function () {
 				var max = Math.max.apply(null, totals),

@@ -126,6 +126,29 @@
 							[b - 0.5, lintel, cap + s * 0.38],
 							[a + 0.25, lintel, cap + s * 0.38]
 						]);
+						var faceZ = glass + 0.075 * s;
+						var mid = (a + b) / 2;
+						// A dark seat and a passenger interrupt the lit interior behind each pane.
+						if (!bridge && i % 3 !== 1) {
+							face("#85705a", [
+								[mid - 1, sill, faceZ],
+								[mid + 1, sill, faceZ],
+								[mid + 0.7, sill + 2.4, faceZ],
+								[mid - 0.7, sill + 2.4, faceZ]
+							]);
+							face("#60564a", [
+								[mid - 0.44, sill + 2.3, faceZ],
+								[mid + 0.44, sill + 2.3, faceZ],
+								[mid + 0.35, sill + 3.1, faceZ],
+								[mid - 0.35, sill + 3.1, faceZ]
+							]);
+						}
+						face("#697576", [
+							[a + 0.45, lintel - 0.65, faceZ],
+							[b - 0.6, lintel - 0.65, faceZ],
+							[b - 0.55, lintel - 0.15, faceZ],
+							[a + 0.4, lintel - 0.15, faceZ]
+						]);
 						face("#4f5e60", [
 							[a, sill, glass],
 							[b, sill, glass],
@@ -182,6 +205,21 @@
 				box(vx, 16.5, 0, 2, 1.1, 3.6, "#59625b", "#495554", "#849084");
 			}
 			for (var s = -1; s <= 1; s += 2) {
+				// Life rings hang outside the passenger deck, with pale straps over the orange cover.
+				var ringX = pilot ? -8 : -20,
+					ringY = 11.4,
+					ringZ = s * 7.4;
+				for (var arc = 0; arc < 12; arc++) {
+					var a0 = (2 * Math.PI * arc) / 12,
+						a1 = (2 * Math.PI * (arc + 1)) / 12;
+					face(arc % 3 ? "#b05c38" : "#e2d3af", [
+						[ringX + 1.58 * Math.cos(a0), ringY + 1.58 * Math.sin(a0), ringZ],
+						[ringX + 1.58 * Math.cos(a1), ringY + 1.58 * Math.sin(a1), ringZ],
+						[ringX + 0.93 * Math.cos(a1), ringY + 0.93 * Math.sin(a1), ringZ],
+						[ringX + 0.93 * Math.cos(a0), ringY + 0.93 * Math.sin(a0), ringZ]
+					]);
+				}
+				box(12, 19.9, 5.8 * s, 0.85, 0.65, 0.8, s < 0 ? "#a74232" : "#54947d", "#9b9f88", "#d1c7a0");
 				box(-8, 16.4, 4.2 * s, 7, 1.8, 2.4, "#c6c3aa", "#80887c", "#d3d3bd");
 				box(-10, 16.4, 1.8 * s, 2.2, 4.6, 1.8, "#806756", "#57564d", "#363c3c");
 				for (var j = 0; j < 6; j++) {
@@ -264,13 +302,13 @@
 			return true;
 		}
 		var vertex =
-			"attribute vec3 point, pigment; uniform vec4 pose; varying vec3 ink; varying vec3 viewPoint; void main(){float x=point.x*pose.x-point.z*pose.y;float dz=point.x*pose.y+point.z*pose.x;float h=point.y+point.z*pose.w;float up=sqrt(1.-pose.z*pose.z);float y=dz*pose.z-h*up;float depth=dz*up+h*pose.z;gl_Position=vec4(x*3./140.,(85.-104.-y*3.)/85.,-depth/128.,1.);viewPoint=vec3(x,-y,depth);ink=pigment;}";
+			"attribute vec3 point, pigment; uniform vec4 pose; varying vec3 ink; varying vec3 viewPoint; varying vec3 hullPoint; void main(){float x=point.x*pose.x-point.z*pose.y;float dz=point.x*pose.y+point.z*pose.x;float h=point.y+point.z*pose.w;float up=sqrt(1.-pose.z*pose.z);float y=dz*pose.z-h*up;float depth=dz*up+h*pose.z;gl_Position=vec4(x*3./140.,(85.-104.-y*3.)/85.,-depth/128.,1.);viewPoint=vec3(x,-y,depth);ink=pigment;hullPoint=point;}";
 		var hasNormals = gl.getExtension("OES_standard_derivatives");
 		var fragment =
 			(hasNormals ? "#extension GL_OES_standard_derivatives : enable\n" : "") +
-			"precision mediump float;varying vec3 ink;varying vec3 viewPoint;void main(){";
+			"precision mediump float;varying vec3 ink;varying vec3 viewPoint;varying vec3 hullPoint;void main(){";
 		fragment += hasNormals
-			? "vec3 n=normalize(cross(dFdx(viewPoint),dFdy(viewPoint)));if(n.z<0.)n=-n;float light=max(dot(n,normalize(vec3(-.55,.72,.42))),0.);gl_FragColor=vec4(ink*(.69+.34*light)+vec3(.035,.042,.046)*max(n.y,0.),1.);}"
+			? "vec3 n=normalize(cross(dFdx(viewPoint),dFdy(viewPoint)));if(n.z<0.)n=-n;float light=max(dot(n,normalize(vec3(-.55,.72,.42))),0.);float seam=min(fract((hullPoint.x+.1)/4.8),fract((hullPoint.z+.1)/3.6));float plate=.93+.07*smoothstep(.015,.075,seam);float waterline=.78+.22*smoothstep(0.,4.,hullPoint.y);float sky=max(n.y,0.);gl_FragColor=vec4(ink*(.61+.45*light)*plate*waterline+vec3(.032,.043,.06)*sky,1.);}"
 			: "gl_FragColor=vec4(ink,1.);}";
 		if (!compile(gl.VERTEX_SHADER, vertex) || !compile(gl.FRAGMENT_SHADER, fragment)) {
 			dispose();

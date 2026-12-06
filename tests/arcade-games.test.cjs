@@ -1,6 +1,6 @@
 const { test, before, after } = require('node:test'), assert = require('node:assert/strict'), path = require('node:path'), { pathToFileURL } = require('node:url');
 const { chromium } = require('playwright');
-const GAMES = ['pegdrop', 'keepitup', 'encore', 'towerduel', 'frontrow', 'chatblocks', 'skydrop', 'streamboss', 'chatcrowd', 'podium', 'trivia', 'streambingo', 'marblerace', 'cliffclimb', 'rollcall', 'aquarium', 'groupphoto', 'lastballoon', 'snowballfight', 'trimthetree', 'fourinarow', 'musicalchairs', 'redlightgreenlight', 'grandprix', 'predictions', 'derby', 'jackpot', 'crash', 'slots', 'duel', 'cluedrop', 'sneakpeek', 'emojicharades', 'quiznight'];
+const GAMES = ['pegdrop', 'keepitup', 'encore', 'towerduel', 'frontrow', 'chatblocks', 'skydrop', 'streamboss', 'chatcrowd', 'podium', 'trivia', 'streambingo', 'marblerace', 'cliffclimb', 'rollcall', 'aquarium', 'groupphoto', 'lastballoon', 'snowballfight', 'trimthetree', 'fourinarow', 'musicalchairs', 'redlightgreenlight', 'grandprix', 'predictions', 'derby', 'jackpot', 'crash', 'slots', 'duel', 'cluedrop', 'sneakpeek', 'emojicharades', 'quiznight', 'petparade', 'pixelheroes', 'botsquad', 'moonwalkers', 'monstermob', 'bitbunch'];
 const url = name => pathToFileURL(path.join(__dirname, '../games', name + '.html')).href;
 let browser;
 before(async () => { browser = await chromium.launch(); });
@@ -1699,6 +1699,266 @@ test('Emoji Charades and Quiz Night: riddles come out one emoji at a time and th
 	await page.waitForFunction(() => SSNQuizNight.state().phase === 'ask' && SSNQuizNight.state().number === 4, null, { timeout: 20000 });
 	s = await state(page, 'SSNQuizNight');
 	assert.deepEqual([s.double, s.prize, s.level], [true, 1000, 3], 'the last round is the hardest and counts double');
+	assert.deepEqual(page.problems, []);
+	await page.close();
+});
+
+test('Pet Parade: chatters become pets, choose an animal and a hat, do tricks, and race for a ball', async () => {
+	const page = await open('petparade', '?max=6', { width: 1920, height: 1080 });
+	const st = async () => { const s = await state(page, 'SSNPetParade'), by = {}; s.names.forEach((n, i) => { by[n] = { kind: s.kinds[i], hat: s.hats[i], act: s.acts[i] }; }); s.by = by; return s; };
+	await say(page, 'River', '!pet cat');
+	await say(page, 'Milo', 'hello there');
+	await say(page, 'Nova', 'rabbit');
+	let s = await st();
+	assert.equal(s.crowd, 3);
+	assert.deepEqual([s.by.River.kind, s.by.Nova.kind, s.by.River.hat], ['cat', 'bunny', ''], 'a first message can name the animal');
+	assert(['dog', 'cat', 'bunny', 'fox', 'raccoon', 'redpanda', 'capybara'].includes(s.by.Milo.kind));
+	await say(page, 'Milo', '!pet dog');
+	await say(page, 'River', '!hat crown');
+	await say(page, 'River', '!hat nosuchhat');
+	// Tricks wait until the pet has walked in.
+	await page.waitForFunction(() => SSNPetParade.state().acts.every(a => a !== 'arrive'), null, { timeout: 8000 });
+	await say(page, 'River', '!sit');
+	s = await st();
+	assert.deepEqual([s.by.Milo.kind, s.by.River.hat, s.by.River.act], ['dog', 'crown', 'sit']);
+	await say(page, 'Milo', '!fetch');
+	assert.equal((await st()).ball, 'air');
+	await page.waitForFunction(() => SSNPetParade.state().fetches === 1, null, { timeout: 15000 });
+	await say(page, 'Nova', '!duel Milo');
+	assert.equal((await st()).duels, 0, 'pets do not duel');
+	// A full street: the pet whose owner has been quiet longest heads home.
+	for (const name of ['Ava', 'Echo', 'Wren', 'Zed', 'Pixel']) await say(page, name, 'hi');
+	s = await st();
+	assert.equal(s.crowd, 6);
+	assert.deepEqual(page.problems, []);
+	await page.close();
+});
+
+test('Moon Walkers: astronauts flip, plant flags, salute a rocket and bump each other', async () => {
+	const page = await open('moonwalkers', '', { width: 1080, height: 1920 });
+	for (const name of ['River', 'Milo', 'Nova']) await say(page, name, 'hello');
+	await page.waitForFunction(() => SSNMoonWalkers.state().acts.length === 3 && SSNMoonWalkers.state().acts.every(a => a !== 'enter'), null, { timeout: 8000 });
+	await say(page, 'River', '!flag');
+	await say(page, 'Milo', '!flip');
+	await say(page, 'Milo', '!flag');
+	let s = await state(page, 'SSNMoonWalkers');
+	assert.deepEqual([s.crowd, s.flags, s.planted, s.flips, s.rocket], [3, 1, 1, 1, false], 'an astronaut in the air cannot plant a flag');
+	assert(s.acts.includes('plant') && s.acts.includes('jump'));
+	await say(page, 'Nova', 'for the stream', { hasDonation: '$5.00', donoValue: 5 });
+	assert.equal((await state(page, 'SSNMoonWalkers')).rocket, true);
+	await page.waitForFunction(() => SSNMoonWalkers.state().acts.every(a => a === 'walk' || a === 'idle'), null, { timeout: 10000 });
+	await say(page, 'River', '!bump Milo');
+	await page.waitForFunction(() => SSNMoonWalkers.state().duels === 1, null, { timeout: 12000 });
+	await page.waitForFunction(() => !SSNMoonWalkers.state().rocket, null, { timeout: 8000 });
+	assert.deepEqual(page.problems, []);
+	await page.close();
+});
+
+test('Themed crowds: hostile words, a full street and a chatter who comes back are all handled', async () => {
+	const page = await open('petparade', '?max=4', { width: 1920, height: 1080 });
+	// Words that are properties of every object must not be taken for an animal or a trick.
+	await say(page, 'Mallory', '!pet constructor');
+	await say(page, 'Mallory', '!constructor');
+	await say(page, 'Mallory', '!pet __proto__');
+	await say(page, 'Mallory', '!hat toString');
+	let s = await state(page, 'SSNPetParade');
+	assert.equal(s.crowd, 1); assert(['arrive', 'walk', 'idle'].includes(s.acts[0]), s.acts[0]);
+	// A burst far beyond the limit: four stay, and the ones on their way out are bounded too.
+	for (let n = 0; n < 20; n++) await say(page, 'Viewer' + n, 'hi');
+	s = await state(page, 'SSNPetParade');
+	assert.equal(s.crowd, 4);
+	assert(s.names.length <= 10, 'at most six can be leaving at once, got ' + s.names.length);
+	// Someone pushed out who speaks again before they have gone keeps their pet instead of getting a second one.
+	const leaving = s.names[s.acts.indexOf('leave')];
+	await say(page, leaving, 'wait, I am still here');
+	s = await state(page, 'SSNPetParade');
+	assert.equal(s.names.filter(n => n === leaving).length, 1);
+	assert.notEqual(s.acts[s.names.indexOf(leaving)], 'leave');
+	assert.equal(s.crowd, 4, 'someone quieter makes room for the one who came back');
+	await page.setViewportSize({ width: 640, height: 1080 });
+	await page.waitForTimeout(600);
+	await page.setViewportSize({ width: 1920, height: 1080 });
+	await page.waitForTimeout(600);
+	assert.deepEqual(page.problems, []);
+	await page.close();
+});
+
+test('Bot Squad: chatters become robots that beep, scan, dance and zap each other', async () => {
+	const page = await open('botsquad', '', { width: 1920, height: 1080 });
+	const free = () => page.waitForFunction(() => SSNBotSquad.state().acts.length === 4 && SSNBotSquad.state().acts.every(a => a === 'walk' || a === 'idle'), null, { timeout: 12000 });
+	for (const name of ['River', 'Milo', 'Nova', 'Ava']) await say(page, name, 'hello');
+	await free();
+	let s = await state(page, 'SSNBotSquad');
+	assert.equal(s.crowd, 4);
+	for (const shape of s.shapes) assert(['box', 'barrel', 'capsule', 'cone'].includes(shape), shape);
+	for (const drive of s.drives) assert(['wheels', 'tracks', 'hover', 'legs'].includes(drive), drive);
+	await say(page, 'River', '!beep');
+	await say(page, 'Milo', '!scan');
+	await say(page, 'Nova', '!boogie');
+	await say(page, 'Nova', '!beep');
+	s = await state(page, 'SSNBotSquad');
+	assert.deepEqual([s.beeps, s.scans], [1, 1], 'a robot that is busy dancing does not beep');
+	const by = {}; s.names.forEach((n, i) => { by[n] = s.acts[i]; });
+	assert.deepEqual([by.River, by.Milo, by.Nova], ['beep', 'scan', 'dance']);
+	await say(page, 'Ava', 'thanks!', { hasDonation: '$5.00', donoValue: 5 });
+	await free();
+	await say(page, 'Ava', '!zap Milo');
+	await page.waitForFunction(() => SSNBotSquad.state().duels === 1, null, { timeout: 12000 });
+	await page.setViewportSize({ width: 1080, height: 1920 });
+	await page.waitForTimeout(500);
+	assert.deepEqual(page.problems, []);
+	await page.close();
+});
+
+test('Pixel Heroes: chatters pick a class, level up by chatting, and bring a monster down together', async () => {
+	let page = await open('pixelheroes', '', { width: 1920, height: 1080 });
+	const st = async () => { const s = await state(page, 'SSNPixelHeroes'), by = {}; s.names.forEach((n, i) => { by[n] = { cls: s.classes[i], level: s.levels[i], act: s.acts[i] }; }); s.by = by; return s; };
+	await say(page, 'River', '!class mage');
+	await say(page, 'Milo', 'hello');
+	await say(page, 'Nova', 'archer');
+	let s = await st();
+	assert.equal(s.crowd, 3);
+	assert.deepEqual([s.by.River.cls, s.by.Nova.cls, s.by.River.level], ['mage', 'archer', 1], 'a first message can name the class');
+	assert(['knight', 'mage', 'archer', 'rogue', 'healer'].includes(s.by.Milo.cls));
+	await page.waitForFunction(() => SSNPixelHeroes.state().acts.every(a => a !== 'enter'), null, { timeout: 8000 });
+	await say(page, 'Milo', '!class knight');
+	await say(page, 'Milo', '!class constructor');
+	assert.equal((await st()).by.Milo.cls, 'knight');
+	// Chatting earns experience, but not faster than once every two seconds.
+	for (let n = 0; n < 4; n++) { await say(page, 'River', 'gg'); await say(page, 'River', 'gg again'); await page.waitForTimeout(2100); }
+	s = await st();
+	assert.equal(s.by.River.level, 2, 'four counted messages are 40 XP: past the 30 needed for level two, short of level three');
+	assert.equal(s.by.Nova.level, 1);
+	assert.deepEqual(page.problems, []);
+	await page.close();
+
+	// The demo sends monsters often: one arrives, the party attacks, and it falls.
+	page = await open('pixelheroes', '?demo', { width: 1080, height: 1920 });
+	await page.waitForFunction(() => SSNPixelHeroes.state().monster !== '', null, { timeout: 30000 });
+	s = await state(page, 'SSNPixelHeroes');
+	assert(['slime', 'bat', 'mushroom', 'skeleton'].includes(s.monster), s.monster);
+	assert(s.monsterHp > 0);
+	await page.waitForFunction(() => SSNPixelHeroes.state().slain >= 1, null, { timeout: 60000 });
+	assert.deepEqual(page.problems, []);
+	await page.close();
+});
+
+test('Monster Mob: every chatter gets a different monster, and they roar, share cookies, tickle and ride each other', async () => {
+	const page = await open('monstermob', '?max=12', { width: 1920, height: 1080 });
+	const st = async () => { const s = await state(page, 'SSNMonsterMob'), by = {}; s.names.forEach((n, i) => { by[n] = { look: s.looks[i], act: s.acts[i] }; }); s.by = by; return s; };
+	const settle = () => page.waitForFunction(() => SSNMonsterMob.state().acts.every(a => a === 'walk' || a === 'idle'), null, { timeout: 15000 });
+	// A first message can order the parts; words that are properties of every object are not parts.
+	await say(page, 'Mallory', '!monster constructor __proto__ toString');
+	await say(page, 'River', '!monster blue ghost wings');
+	await say(page, 'Wren', '!monster wide stalks orange');
+	await say(page, 'Zed', '!monster wide stalks green');
+	for (const name of ['Milo', 'Nova', 'Ava', 'Echo', 'Pixel', 'Sunny']) await say(page, name, 'hello');
+	let s = await st();
+	assert.equal(s.crowd, 10);
+	assert.match(s.by.River.look, /^ghost blue skin .* wing float none$/);
+	assert.match(s.by.Wren.look, /^lump .* stalks /);
+	assert.match(s.by.Zed.look, /^lump green .* stalks /);
+	const pairs = s.looks.map(l => l.split(' ').slice(0, 2).join(' '));
+	for (const name of ['Milo', 'Nova', 'Ava', 'Echo', 'Pixel', 'Sunny']) assert.equal(pairs.filter(p => p === pairs[s.names.indexOf(name)]).length, 1, name + ' shares a body and a colour with someone: ' + pairs.join(', '));
+	assert(new Set(s.shapes).size >= 6, 'the street is a mix of bodies: ' + s.shapes.join(' '));
+	await settle();
+	// A roar, a cookie thrown to a neighbour, and a new monster to order.
+	await say(page, 'Milo', '!roar');
+	await say(page, 'Nova', '!feed River');
+	await say(page, 'Ava', '!monster red box fuzzy cyclops');
+	await say(page, 'Ava', '!monster nosuchpart');
+	s = await st();
+	assert.deepEqual([s.roars, s.cookies, s.made, s.by.Milo.act], [1, 1, 5, 'roar'], 'a second new monster straight after the first is ignored');
+	assert.match(s.by.Ava.look, /^box red fur .* one /);
+	await page.waitForFunction(() => SSNMonsterMob.state().eaten === 1, null, { timeout: 8000 });
+	await settle();
+	await say(page, 'Echo', '!tickle Pixel');
+	await page.waitForFunction(() => SSNMonsterMob.state().tickles === 1, null, { timeout: 15000 });
+	s = await st();
+	assert.deepEqual([s.by.Echo.act, s.by.Pixel.act], ['tickle', 'giggle']);
+	// One low, wide monster climbs on another, rides about, and hops off when told.
+	await settle();
+	await say(page, 'Zed', '!ride Wren');
+	await page.waitForFunction(() => SSNMonsterMob.state().riding === 1, null, { timeout: 15000 });
+	await say(page, 'Zed', '!roar');
+	await say(page, 'Wren', '!ride');
+	s = await st();
+	assert.deepEqual([s.rides, s.roars, s.by.Zed.act], [1, 1, 'ride'], 'a rider only rides, and a monster with a rider does not climb');
+	await say(page, 'Zed', '!jump');
+	assert.equal((await st()).riding, 0);
+	// A tip rains cookies on the neighbours.
+	await settle();
+	await say(page, 'Sunny', 'for the stream', { hasDonation: '$5.00', donoValue: 5 });
+	assert((await st()).cookies >= 5);
+	await page.waitForFunction(() => { const s = SSNMonsterMob.state(); return s.cookies === 0 && s.eaten >= 5; }, null, { timeout: 10000 });
+	// A crowd far beyond the limit, and a window that changes shape under it.
+	for (let n = 0; n < 20; n++) await say(page, 'Viewer' + n, n % 3 ? 'hi' : '!monster');
+	assert.equal((await st()).crowd, 12);
+	await page.setViewportSize({ width: 640, height: 1080 });
+	await page.waitForTimeout(600);
+	await page.setViewportSize({ width: 1920, height: 1080 });
+	await page.waitForTimeout(600);
+	assert.deepEqual(page.problems, []);
+	await page.close();
+});
+
+test('8-Bit Bunch: every chatter is a different pixel character, and they earn coins, shoot, power up, warp and follow', async () => {
+	const page = await open('bitbunch', '?max=12', { width: 1920, height: 1080 });
+	const st = async () => { const s = await state(page, 'SSNBitBunch'), by = {}; s.names.forEach((n, i) => { by[n] = { kind: s.kinds[i], colour: s.colours[i], coins: s.coins[i], act: s.acts[i] }; }); s.by = by; return s; };
+	const settle = () => page.waitForFunction(() => SSNBitBunch.state().acts.every(a => a === 'walk' || a === 'idle'), null, { timeout: 20000 });
+	// A first message can ask for a character; words that are properties of every object are not characters.
+	await say(page, 'Mallory', '!char constructor __proto__ toString');
+	await say(page, 'River', '!char blue wizard');
+	for (const name of ['Milo', 'Nova', 'Ava', 'Echo', 'Wren', 'Zed', 'Pixel', 'Sunny']) await say(page, name, 'hello');
+	let s = await st();
+	assert.equal(s.crowd, 10);
+	assert.deepEqual([s.by.River.kind, s.by.River.colour], ['wizard', 'blue']);
+	assert.equal(new Set(s.kinds).size, 10, 'ten chatters, ten different characters: ' + s.kinds.join(' '));
+	assert(s.cast >= 30, 'a cast of ' + s.cast);
+	await settle();
+	// Chat earns a coin, but not for every line of a burst.
+	assert.equal((await st()).by.Milo.coins, 1, 'the hello that brought them in counts');
+	await page.waitForTimeout(1600);
+	await say(page, 'Milo', 'gg');
+	await say(page, 'Milo', 'gg again');
+	assert.equal((await st()).by.Milo.coins, 2, 'one more for the burst, not two');
+	await page.waitForFunction(() => SSNBitBunch.state().pops === 0, null, { timeout: 5000 });
+	// A shot lands on the one it was aimed at, and the gun needs a moment before the next.
+	await say(page, 'Nova', '!shoot Ava');
+	await say(page, 'Nova', '!shoot Ava');
+	await page.waitForFunction(() => SSNBitBunch.state().hits === 1, null, { timeout: 8000 });
+	assert.equal((await st()).fired, 1);
+	await say(page, 'Echo', '!power');
+	await say(page, 'Echo', '!power');
+	s = await st();
+	assert.deepEqual([s.powers, s.big], [1, 1]);
+	await settle();
+	await say(page, 'Wren', '!warp');
+	await say(page, 'Ava', '!char red knight');
+	s = await st();
+	assert.deepEqual([s.by.Wren.act, s.warps, s.by.Ava.kind, s.by.Ava.colour], ['warp', 1, 'knight', 'red']);
+	// A line forms behind a leader, and cannot close into a ring.
+	await settle();
+	await say(page, 'Zed', '!follow Pixel');
+	await say(page, 'Sunny', '!follow Zed');
+	await say(page, 'Pixel', '!follow Sunny');
+	s = await st();
+	assert.deepEqual([s.following, s.by.Zed.act, s.by.Sunny.act, s.by.Pixel.act === 'follow'], [2, 'follow', 'follow', false]);
+	await say(page, 'Zed', '!stop');
+	assert.equal((await st()).following, 1);
+	// A tip: a chest, five coins for the tipper and more thrown across the street for whoever gets there.
+	const before = (await st()).earned;
+	await say(page, 'Milo', 'for the stream', { hasDonation: '$5.00', donoValue: 5 });
+	s = await st();
+	assert.deepEqual([s.chests, s.big, s.by.Milo.coins], [1, 2, 8], 'two already, five for the tip and one for the message it came with');
+	await page.waitForFunction(n => { const s = SSNBitBunch.state(); return s.chests === 0 && s.earned >= n + 5 + 6; }, before, { timeout: 15000 });
+	// A crowd far beyond the limit, and a window that changes shape under it.
+	for (let n = 0; n < 20; n++) await say(page, 'Viewer' + n, n % 3 ? 'hi' : '!char');
+	assert.equal((await st()).crowd, 12);
+	await page.setViewportSize({ width: 640, height: 1080 });
+	await page.waitForTimeout(600);
+	await page.setViewportSize({ width: 1920, height: 1080 });
+	await page.waitForTimeout(600);
 	assert.deepEqual(page.problems, []);
 	await page.close();
 });

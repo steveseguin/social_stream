@@ -154,6 +154,15 @@
 	}
 
 	var SCREEN_BACKDROPS = (SSO.ENGINE_LIST || []).concat(BACKDROPS);
+	var MAZES = ["maze", "hedgemaze", "clockmaze", "snowmaze"];
+
+	function startBackground(id, host, options, config) {
+		if ((config.localtime || config.liveweather) && SSO.startLocalBackground) {
+			SSO.startLocalBackground(id, host, options, config);
+		} else {
+			SSO.startEngine(id, host, options);
+		}
+	}
 
 	SSO.register({
 		id: "screen",
@@ -176,6 +185,7 @@
 			{ key: "qr", label: "QR code link (blank = none)", type: "text", group: "Socials", default: "" },
 			{ key: "qrcaption", label: "QR caption", type: "text", group: "Socials", default: "Scan to follow" },
 			{ key: "backdrop", label: "Background", type: "select", group: "Background", default: "nebula", options: SCREEN_BACKDROPS },
+			{ key: "mazetimer", label: "Finish maze with countdown", type: "bool", group: "Background", default: false, show: { backdrop: MAZES } },
 			{ key: "c1", label: "Background colour 1", type: "color", group: "Background", default: "0b0420", show: { backdrop: "!stormfield" } },
 			{ key: "c2", label: "Background colour 2", type: "color", group: "Background", default: "7b2ff7", show: { backdrop: "!stormfield" } },
 			{ key: "c3", label: "Background colour 3", type: "color", group: "Background", default: "00e5ff", show: { backdrop: "!stormfield" } },
@@ -260,6 +270,14 @@
 			".scn.l-top .scn-body{align-items:flex-start;padding-top:6vh;} .scn.l-bottom .scn-body{align-items:flex-end;padding-bottom:7vh;}",
 			".scn.l-split .scn-body{justify-content:space-between;} .scn.l-split .scn-main{align-items:flex-start;text-align:left;flex:1;}",
 			".scn.l-corner .scn-body{align-items:flex-end;justify-content:flex-start;} .scn.l-corner .scn-main{font-size:.55em;align-items:flex-start;text-align:left;}",
+			".scn.maze-caption{display:grid;grid-template-rows:minmax(0,1fr) auto;background:var(--maze-base);}",
+			".maze-caption .scn-bg{position:relative;grid-area:1 / 1;min-width:0;min-height:0;}",
+			".scn.maze-caption .scn-body{position:relative;grid-area:2 / 1;padding:0;}",
+			".scn.maze-caption .scn-main{flex-direction:row;align-items:center;justify-content:space-between;width:100%;min-width:0;box-sizing:border-box;padding:.32em 4vw .38em;border:0;border-top:1px solid rgba(255,232,180,.35);border-radius:0;background:rgba(10,17,19,.76);box-shadow:inset 0 2px 0 rgba(0,0,0,.22);backdrop-filter:none;-webkit-backdrop-filter:none;}",
+			".maze-caption .scn-title{min-width:0;font-size:1.5em;overflow-wrap:break-word;line-height:1.12;}",
+			".maze-caption .scn-countbox{flex-shrink:0;align-items:flex-end;margin:0 0 0 .7em;max-width:48%;text-align:right;}",
+			".maze-caption .scn-count{font-size:.95em;text-shadow:none;overflow-wrap:break-word;max-width:100%;}.maze-caption .scn-countlabel{font-size:.47em;letter-spacing:.15em;}",
+			"@media (min-aspect-ratio:3/1){.scn.maze-caption{grid-template:100% / minmax(0,1fr) minmax(0,24%);}.scn.maze-caption .scn-body{grid-area:1 / 2;align-items:stretch;}.scn.maze-caption .scn-main{flex-direction:column;align-items:flex-start;justify-content:center;padding:.45em 1.6vw;border-top:0;border-left:1px solid rgba(255,232,180,.35);}.maze-caption .scn-countbox{margin:.34em 0 0;align-items:flex-start;text-align:left;max-width:100%;}}",
 			".scn.l-lower-right .scn-body{align-items:flex-end;justify-content:flex-end;padding:4vh 3vw;} .scn.l-lower-right .scn-main{align-items:flex-end;text-align:right;}",
 			".scn-panel{background:rgba(8,8,16,.38);-webkit-backdrop-filter:blur(14px) saturate(1.3);backdrop-filter:blur(14px) saturate(1.3);border:1px solid rgba(255,255,255,.14);border-radius:.25em;padding:.35em .55em .4em;box-shadow:0 30px 80px rgba(0,0,0,.35);}",
 			".scn-title{font-weight:800;line-height:1.02;margin:0;text-shadow:0 .05em .3em rgba(0,0,0,.45);}",
@@ -290,6 +308,14 @@
 			var el = document.createElement("div");
 			el.className = "scn l-" + c.layout + (c.camspot ? " cam-" + c.camspot : "");
 			el.style.cssText = "color:" + SSO.color(c.fg) + ";font-family:" + SSO.fontStack(c.font) + ";font-size:" + c.fontsize + "px;";
+			var newMaze = MAZES.indexOf(c.backdrop) > 0;
+			var fitWidth = newMaze || c.backdrop === "city-rooftop";
+			var caption = newMaze && c.layout === "corner" && c.panel && !c.camspot && !c.subtitle && !c.socials && !c.qr && !c.messages && (c.title || c.minutes > 0 || c.target);
+			if (caption) {
+				el.classList.add("maze-caption");
+				el.style.setProperty("--maze-base", SSO.color(c.c1));
+				if (c.font === "Playfair Display") { el.style.fontFamily = "'Playfair Display', Georgia, serif"; }
+			}
 			if (c.backdrop === "bit-play" && c.layout === "top") {
 				el.classList.add("scn-game-top");
 				el.style.setProperty("--game-title-size", (c.fontsize / 9.6) + "vw");
@@ -299,8 +325,19 @@
 			var bgHost = document.createElement("div");
 			bgHost.className = "scn-bg";
 			el.appendChild(bgHost);
+			var mazeEnd;
 			if (SSO.ENGINES && SSO.ENGINES[c.backdrop]) {
-				SSO.startEngine(c.backdrop, bgHost, { c1: c.c1, c2: c.c2, c3: c.c3, speed: c.speed, words: c.words, font: c.font, count: 8, minutes: 3, country: c.country, mono: c.flagmono, layout: c.layout });
+				var options = { c1: c.c1, c2: c.c2, c3: c.c3, speed: c.speed, words: c.words, font: c.font, count: 8, minutes: 3, country: c.country, mono: c.flagmono, layout: c.layout };
+				if (caption) { options.separateCaption = true; }
+				if (c.mazetimer && MAZES.indexOf(c.backdrop) !== -1) {
+					var target = SSO.parseTarget(c.target);
+					if (target || c.minutes > 0) {
+						options.started = Date.now();
+						mazeEnd = options.deadline = target ? target.getTime() : options.started + c.minutes * 60000;
+					}
+				}
+				startBackground(c.backdrop, bgHost, options, c);
+				if (options.time === "local" || options.weather === "local") { fitWidth = true; }
 			} else if (c.backdrop !== "none") {
 				el.removeChild(bgHost);
 				backdrop(el, c.backdrop, c.c1, c.c2, c.c3);
@@ -347,16 +384,33 @@
 				el.style.fontSize = size + "px";
 				var pad = window.getComputedStyle(body);
 				var room = body.clientHeight - parseFloat(pad.paddingTop) - parseFloat(pad.paddingBottom);
+				var title = fitWidth && body.querySelector(".scn-title");
+				if (title) {
+					var text = document.createRange();
+					text.selectNodeContents(title);
+					var available = body.clientWidth - parseFloat(pad.paddingLeft) - parseFloat(pad.paddingRight);
+					var mainStyle = window.getComputedStyle(title.parentNode);
+					available = Math.min(available, title.parentNode.clientWidth - parseFloat(mainStyle.paddingLeft) - parseFloat(mainStyle.paddingRight));
+					var measured = text.getBoundingClientRect().width;
+					if (available > 0 && measured > available + 1) {
+						size = Math.max(1, Math.floor(size * available / measured));
+						el.style.fontSize = size + "px";
+					}
+				}
 				for (var n = 0; n < 16 && size > 20; n++) {
 					var tallest = 0;
 					for (var k = 0; k < body.children.length; k++) { tallest = Math.max(tallest, body.children[k].offsetHeight); }
-					if (tallest <= room) { break; }
+					if (tallest <= room + (caption ? 1 : 0)) { break; }
 					size = Math.floor(size * 0.93);
 					el.style.fontSize = size + "px";
 				}
 			};
 			fitText();
 			SSO.fontsReady(fitText);
+			if (fitWidth) {
+				window.addEventListener("resize", fitText);
+				SSO.onCleanup(root, function () { window.removeEventListener("resize", fitText); });
+			}
 			var socialsEl = body.querySelector(".scn-socials");
 			if (socialsEl && c.socialsfade > 0) {
 				var shown = true;
@@ -364,8 +418,11 @@
 			}
 			var count = body.querySelector(".scn-count");
 			if (count) {
-				var tgt = SSO.parseTarget(c.target);
-				var end = tgt ? tgt.getTime() : Date.now() + c.minutes * 60000;
+				var end = mazeEnd;
+				if (end == null) {
+					var tgt = SSO.parseTarget(c.target);
+					end = tgt ? tgt.getTime() : Date.now() + c.minutes * 60000;
+				}
 				var timer = setInterval(function () {
 					var left = end - Date.now();
 					if (left <= 0) { count.textContent = c.endtext; clearInterval(timer); return; }
@@ -403,7 +460,7 @@
 			{ key: "speed", label: "Speed", type: "range", group: "Background", default: 1, min: 0.1, max: 4, step: 0.1 },
 			SSO.f.country("country", "us", "Flag country", "Background", { engine: "flag" }),
 			{ key: "flagmono", label: "Black & white flag", type: "bool", group: "Background", default: false, show: { engine: "flag" } },
-			{ key: "minutes", label: "Maze / word game: minutes per round", type: "number", group: "Background", default: 3, min: 0.2, max: 120, step: 0.1, show: { engine: ["maze", "wordgame"] } },
+			{ key: "minutes", label: "Maze / word game: minutes per round", type: "number", group: "Background", default: 3, min: 0.2, max: 120, step: 0.1, show: { engine: MAZES.concat("wordgame") } },
 			{ key: "words", label: "Words (WORD|hint, one per line)", type: "textarea", group: "Background", default: "MINECRAFT|A blocky game\nSPEEDRUN|Gotta go fast", show: { engine: "wordgame" } },
 			{ key: "count", label: "How many fish / jellyfish", type: "range", group: "Background", default: 8, min: 1, max: 30, step: 1, show: { engine: ["aquarium", "jellyfish"] } },
 			{ key: "transparent", label: "Transparent background (fish / jellyfish only)", type: "bool", group: "Background", default: false, show: { engine: ["aquarium", "jellyfish", "wordgame"] } }
@@ -417,7 +474,7 @@
 			var host = document.createElement("div");
 			host.style.cssText = "position:absolute;left:0;top:0;right:0;bottom:0;overflow:hidden;";
 			root.appendChild(host);
-			SSO.startEngine(c.engine, host, { c1: c.c1, c2: c.c2, c3: c.c3, speed: c.speed, minutes: c.minutes, words: c.words, count: c.count, transparent: c.transparent, country: c.country, mono: c.flagmono });
+			startBackground(c.engine, host, { c1: c.c1, c2: c.c2, c3: c.c3, speed: c.speed, minutes: c.minutes, words: c.words, count: c.count, transparent: c.transparent, country: c.country, mono: c.flagmono }, c);
 		}
 	});
 

@@ -312,6 +312,7 @@
 		buymeacoffee: { label: "Buy Me a Coffee", color: "#ffdd00", url: "https://buymeacoffee.com/", mono: { d: "M3 5h15v1.5h1.5a3.5 3.5 0 0 1 0 7H18c-.4 3.4-3.3 6-6.8 6H9.8C6 19.5 3 16.5 3 12.7V5zm15 3.5v3h1.5a1.5 1.5 0 0 0 0-3H18z" } },
 		streamlabs: { label: "Streamlabs tip", color: "#80f5d2", png: "streamlabs.png", url: "https://streamlabs.com/", mono: { d: "M5 4h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM8 9v6h2V9zM12 9v6h4V9z" } },
 		fourthwall: { label: "Merch store", color: "#ffffff", png: "fourthwall.png", url: "", mono: { d: "M8 3l4 2 4-2 5 3-2 4-2-1v12H7V9L5 10 3 6z" } },
+		sponsor: { label: "Sponsor", color: "#ffc879", url: "", mono: { stroke: true, d: "M1 7l3-1 3 7-3 2zM17 12l3-7 3 1-3 8zM6 8l3-1 3 1m6 0-3-1c-1-.3-2 .1-3 1l-3 3c1 1.5 2.2 1.4 3.5.3l1-.8 5 4c1.3 1.2-.3 3-1.7 2l-3-2.3m3.2 2.5c.8 1.4-.9 2.6-2.1 1.7l-2.4-1.8m2.7 2c.3 1.4-1.3 2-2.4 1.2L6.1 14l-.4-1" } },
 		website: { label: "Website", color: "#8ab4f8", url: "", mono: { stroke: true, d: "M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zM2 12h20M12 2c2.8 2.7 4 6.2 4 10s-1.2 7.3-4 10c-2.8-2.7-4-6.2-4-10s1.2-7.3 4-10z" } },
 		email: { label: "Email", color: "#8ab4f8", url: "mailto:", mono: { stroke: true, d: "M3 5h18v14H3zM3 6l9 7 9-7" } },
 		custom: { label: "Link", color: "#8ab4f8", url: "", mono: { stroke: true, d: "M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1" } }

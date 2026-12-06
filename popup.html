@@ -17456,6 +17456,18 @@ details.wrapper[open] > .collapsible-text {
 					</label>
 					<select id="games-preset-select" style="padding: 5px 10px; border-radius: 4px; background: var(--color-accent-subtle); color: var(--default-text-color); border: 1px solid var(--collapsible-border-color);">
 						<option value="">Choose a game...</option>
+						<option value="games/bitbunch.html">🎮 8-Bit Bunch - Chatters become retro pixel characters, no two alike</option>
+						<option value="games/monstermob.html">👾 Monster Mob - Every chatter gets a one-of-a-kind monster</option>
+						<option value="games/petparade.html">🐾 Pet Parade - Chatters become pets with their names overhead</option>
+						<option value="games/pixelheroes.html">🧙 Pixel Heroes - Chatters become pixel heroes who fight monsters</option>
+						<option value="games/botsquad.html">🤖 Bot Squad - Chatters become robots with their picture on screen</option>
+						<option value="games/moonwalkers.html">🌙 Moon Walkers - Chatters become astronauts in low gravity</option>
+						<option value="games/chatchess.html">♟ Chat Chess - Vote for the next move</option>
+						<option value="games/mateinone.html">Mate in One - Find checkmate in five positions</option>
+						<option value="games/chatbrain.html">How Smart Is Chat? - Ten seconds, one team answer</option>
+						<option value="games/chatstreamer.html">Chat vs. the Streamer - Host picks with A-D in OBS Interact</option>
+						<option value="games/howmany.html">How Many? - Guess the count</option>
+						<option value="games/beatyesterday.html">Beat Yesterday's Chat - Five daily puzzles</option>
 						<option value="games/quiznight.html">🧠 Quiz Night - Clues, pictures and emoji riddles in one show</option>
 						<option value="games/cluedrop.html">🔎 Clue Drop - Guess it from four clues</option>
 						<option value="games/sneakpeek.html">🙈 Sneak Peek - Name the hidden picture</option>
@@ -17553,6 +17565,10 @@ details.wrapper[open] > .collapsible-text {
 						<option value="games/dancingparade.html">💃 Dancing Parade - Lower third animation</option>
 						<option value="games/chickenroyale.html">🍗 Chicken Royale - 3D battle royale, last chicken standing</option>
 					</select>
+					<div class="textInputContainer" id="game-stream-pack-row" style="display:none">
+						<select class="textInput" id="game-stream-pack"><option value="">Default</option></select>
+						<label for="game-stream-pack">Stream pack</label>
+					</div>
 					<p class="popup-guide-link">
 						<a id="games_gallery_menu_url" href="https://socialstream.ninja/docs/games-gallery.html" target="_blank" rel="noopener noreferrer"><span aria-hidden="true">🖼️</span> Browse game gallery</a> &middot; <a href="docs/chat-games.html" target="_blank" rel="noopener">Game guide</a>
 					</p>
@@ -18982,6 +18998,7 @@ details.wrapper[open] > .collapsible-text {
         <link rel="stylesheet" href="popup-ui.css?v=0dad6440173a">
         <script src="shared/captions/languages.js"></script>
         <script src="shared/config/chat-overlay-timing.js"></script>
+        <script src="games/stream-packs.js"></script>
         <script type="text/javascript" src="popup.js?v=ed202f4a749b"></script>
         <script src="shared/config/source-icons.js"></script>
         <script src="shared/config/source-icon-picker.js"></script>

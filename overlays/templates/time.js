@@ -297,15 +297,19 @@
 			var units = el.querySelector(".cd-units");
 			var arc = el.querySelector(".arc");
 			var bar = el.querySelector(".cd-bar div");
-			var finished = false;
+			var finished = false, lastFraction = -1, lastSecond = -1;
 			tick(function () {
 				var left = end - Date.now();
 				var frac = SSO.clamp(left / total, 0, 1);
-				if (arc) { arc.setAttribute("stroke-dashoffset", String(276.46 * (1 - frac))); }
-				if (bar) { bar.style.transform = "scaleX(" + frac + ")"; }
+				if (frac !== lastFraction) {
+					if (arc) { arc.setAttribute("stroke-dashoffset", String(276.46 * (1 - frac))); }
+					if (bar) { bar.style.transform = "scaleX(" + frac + ")"; }
+					lastFraction = frac;
+				}
 				if (left <= 0) {
 					if (finished) { return; }
 					finished = true;
+					lastSecond = -1;
 					if (c.hideend) { el.style.opacity = "0"; return; }
 					if (units) { units.innerHTML = '<div class="tm-big">' + esc(c.endtext) + "</div>"; }
 					else { big.textContent = c.endtext; }
@@ -321,6 +325,9 @@
 					SSO.fontsReady(fitEnd);
 					return;
 				}
+				var second = Math.ceil(left / 1000);
+				if (second === lastSecond) { return; }
+				lastSecond = second;
 				if (units) {
 					var p = SSO.splitDuration(left);
 					var parts = [];
@@ -380,7 +387,8 @@
 				if (c.remember && !(ctx && ctx.preview)) { SSO.store.set(key, String(start)); }
 			}
 			tick(function () {
-				big.textContent = SSO.formatDuration(Date.now() - start, { tenths: c.tenths, forceHours: c.hours });
+				var text = SSO.formatDuration(Date.now() - start, { tenths: c.tenths, forceHours: c.hours });
+				if (big.textContent !== text) { big.textContent = text; }
 			}, c.tenths ? 50 : 250);
 		}
 	});

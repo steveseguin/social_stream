@@ -600,6 +600,7 @@ Multi-alert keys use `{n}` for the alert number. For example, `effect2media` set
 | `limitedtwitchmemberchat` | Only Twitch subscription/resub notifications are marked as a membership | global / setting |
 | `limitedyoutubememberchat` | Only monthly featured messages from a YouTube are marked as a membership | global / setting |
 | `lines` | Lines shown | captions / optionparam35 / captionsoverlay |
+| `lineup` | Stream pack | games / game-stream-pack / Game Rotation |
 | `llmsummary` | Include chat summaries to chat bot | ai / setting |
 | `loadlast` | Load last ~30-msgs from the database on load | dock / param1 / dock |
 | `lobby` | Host Starts | games / param20 / games |
@@ -762,6 +763,7 @@ Multi-alert keys use `{n}` for the alert number. For example, `effect2media` set
 | `overlapbeep` | Allow overlapping beeps (experimental) | dock / param1 / dock |
 | `overlayPreset` | Select chat overlay template: | chatoverlaytemplate / optionsetting |
 | `padding` | Padding between messages / Row padding (px) | dock / numbersetting • dock / param1 / dock • eventsdashboard / optionparam17 / eventsdashboard |
+| `pack` | Stream pack | games / game-stream-pack / How Smart Is Chat? and Chat vs. the Streamer |
 | `pagebg` | Solid page background / Page background color / Page background / Custom page background color | credits / param13, textparam13 / credits • emoteswall / param3, textparam3 / emoteswall • eventsdashboard / optionparam17 / eventsdashboard • hypemeter / param4, textparam4 / hypemeter • meta / param29, textparam29 / hypetrain • meta / param24, textparam24 / meta • multialerts / param25, textparam25 / multialerts • reactions / param27, textparam27 / reactions • waitlist / param5, textparam5 / waitlist |
 | `panelopacity` | Panel opacity (0-1) | tipjar / optionparam12 / tipjar |
 | `passtts` | Next TTS message control via chat !pass | dock / param1 / dock |

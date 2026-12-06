@@ -133,12 +133,16 @@
 				});
 				sel.value = item.net;
 				sel.setAttribute("aria-label", "Network");
-				sel.addEventListener("change", function () { item.net = sel.value; save(); });
+				sel.addEventListener("change", function () { item.net = sel.value; labelInput(); save(); });
 				var inp = document.createElement("input");
 				inp.type = "text";
 				inp.value = item.handle;
-				inp.placeholder = "@handle or link";
-				inp.setAttribute("aria-label", "Handle");
+				function labelInput() {
+					var sponsor = item.net === "sponsor";
+					inp.placeholder = sponsor ? "Sponsor name" : "@handle or link";
+					inp.setAttribute("aria-label", sponsor ? "Sponsor name" : "Handle");
+				}
+				labelInput();
 				inp.addEventListener("input", function () { item.handle = inp.value; save(); });
 				var up = document.createElement("button");
 				up.type = "button";
@@ -578,6 +582,19 @@
 		if (this.value) { sendObs(this.value, this.options[this.selectedIndex].text); }
 		this.value = "";
 	});
+	if (def.id === "clover") {
+		var tryReward = document.querySelector(".obs-test");
+		tryReward.innerHTML = '<label for="clover-sample">Try with Clover</label><select id="clover-sample"><option value="">Choose an event</option></select>';
+		var sampleSelect = $("clover-sample");
+		[["donation", "Donation"], ["bits", "Bits"], ["sub", "Subscription"], ["gift", "Gift"], ["follow", "Follow"],
+			["hungry", "Looking for food"], ["bloom", "First bloom"], ["guest", "Weekly visitor"], ["nest", "Hatching day"], ["sleepy", "Nap"]].forEach(function (entry) {
+			sampleSelect.add(new Option(entry[1], entry[0]));
+		});
+		sampleSelect.addEventListener("change", function () {
+			if (this.value) $("preview").contentWindow.postMessage({ ssoCloverSample: this.value }, location.protocol === "file:" ? "*" : location.origin);
+			this.value = "";
+		});
+	}
 	function copyLink(text, message) {
 		var input = $("url");
 		var done = function () { toast(message); };

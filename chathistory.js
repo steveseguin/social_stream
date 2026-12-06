@@ -39,7 +39,7 @@ if (snapshotMode) {
         unlimitedDBEnabled = snapshot.unlimitedDB === true;
         snapshotMessages.sort(compareMessagesNewestFirst);
         snapshotArchive = Number.isInteger(snapshot.pageSize) && snapshot.pageSize > 0 && !Array.isArray(snapshot.messages) ? {
-            pageSize: snapshot.pageSize, count: snapshot.count,
+            pageSize: snapshot.pageSize, count: snapshot.count, pageDateRanges: snapshot.pageDateRanges,
             types: snapshot.types, positions: new WeakMap(), cachedIndex: -1, cachedPage: null
         } : null;
         window.__ssappHistorySnapshotState = {
@@ -443,6 +443,13 @@ function readSnapshotPage(archive, index) {
     return archive.cachedPage;
 }
 
+function archivePageMatchesDates(archive, index, activeFilters) {
+    const range = archive.pageDateRanges?.[index];
+    if (!range) return true; // Snapshots from older settings pages have no date ranges.
+    return (activeFilters.dateFrom == null || range[1] >= activeFilters.dateFrom) &&
+        (activeFilters.dateTo == null || range[0] <= activeFilters.dateTo);
+}
+
 async function fetchArchivedMessages(archive, direction, revision) {
     const step = direction === 'up' ? 1 : -1;
     let position = archive.count - 1;
@@ -456,9 +463,13 @@ async function fetchArchivedMessages(archive, direction, revision) {
     const results = [];
     while (position >= 0 && position < archive.count && results.length < PAGE_SIZE) {
         const pageIndex = Math.floor(position / archive.pageSize);
+        const start = pageIndex * archive.pageSize;
+        if (!archivePageMatchesDates(archive, pageIndex, filters)) {
+            position = step === 1 ? start + archive.pageSize : start - 1;
+            continue;
+        }
         const page = await readSnapshotPage(archive, pageIndex);
         if (revision !== filterRevision || archive !== snapshotArchive) return [];
-        const start = pageIndex * archive.pageSize;
         while (position >= start && position < start + page.length && results.length < PAGE_SIZE) {
             const message = page[position - start];
             if (messageMatchesFilters(message)) {
@@ -791,6 +802,7 @@ function getDateRangeFromTimeframe(timeframe) {
 
 async function* matchingArchivePages(archive, activeFilters) {
     for (let index = Math.ceil(archive.count / archive.pageSize) - 1; index >= 0; index--) {
+        if (!archivePageMatchesDates(archive, index, activeFilters)) continue;
         const rows = await readSnapshotPage(archive, index);
         const matches = [];
         for (let i = rows.length - 1; i >= 0; i--) {

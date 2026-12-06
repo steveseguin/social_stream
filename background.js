@@ -18617,8 +18617,32 @@ async function dispatchRelayMessageToTab(tab, data, options = {}) {
 		if (settings.notiktoklinks) {
 			tiktokMessage = replaceURLsWithSubstring(tiktokMessage, "");
 		}
+		tiktokMessage = limitMessageForPlatform(tiktokMessage, "tiktok");
 
-		await relayAttachAndChatToTab(tab, limitMessageForPlatform(tiktokMessage, "tiktok"), relayTabContext, {
+		if (isSSAPP && data.tiktokSourceReply && data.tid === tab.id && tab.tiktokEulerReplyRoom) {
+			if (settings.limitcharactersstate) {
+				tiktokMessage = limitString(tiktokMessage, settings.limitcharacters?.numbersetting || 200);
+			}
+			const payload = { tabId: tab.id, roomId: tab.tiktokEulerReplyRoom, message: tiktokMessage };
+			const sendReply = async () => {
+				const result = await ipcRenderer.invoke("tiktok-euler-source-reply", payload);
+				if (!result?.success) {
+					warnlog(result?.error || "TikTok command reply failed");
+					return;
+				}
+				messageTimeout[tab.id] = Date.now();
+				lastSentTimestamp = messageTimeout[tab.id];
+				lastSentMessage = sanitizeMessageForTracking(tiktokMessage, false);
+				lastMessageCounter = 0;
+			};
+			relayTabContext.storeMessage(tiktokMessage);
+			const profile = resolveThrottleProfile(tab.id, relayTabContext.throttleProfile, overrideTimeout);
+			if (profile) await scheduleThrottledSend(tab.id, profile, payload, relayTabContext.throttleOptions, sendReply);
+			else await sendReply();
+			relayTabContext.markAutoIfNeeded();
+			return;
+		}
+		await relayAttachAndChatToTab(tab, tiktokMessage, relayTabContext, {
 			middle: true,
 			keypress: true,
 			backspace: false,
@@ -19280,12 +19304,13 @@ function clearThrottleState(tabId) {
 	fakeChatThrottleState.delete(tabId);
 }
 
-function scheduleThrottledSend(tabId, profile, payload, options = {}) {
+function scheduleThrottledSend(tabId, profile, payload, options = {}, send = performGeneralFakeChatSend) {
 	const state = ensureThrottleState(tabId);
 	return new Promise(resolve => {
 		const entry = {
 			profile,
 			payload,
+			send,
 			resolve,
 			queuedAt: Date.now(),
 			commandDeadline: options.commandDeadline,
@@ -19390,7 +19415,7 @@ function processThrottleQueue(tabId) {
 			}
 
 			state.lastSent = Date.now(); // Set BEFORE send so focusChat time counts towards minInterval
-			const sending = performGeneralFakeChatSend(tabId, entry.payload);
+			const sending = entry.send(tabId, entry.payload);
 			sendResult = entry.commandDeadline ? await Promise.race([sending, entry.commandDeadline]) : await sending;
 		} catch (error) {
 			warnlog(`Fake chat throttle send failed for tab ${tabId} (${entry.profile.key}): ${error?.message || error}`);

@@ -42,12 +42,13 @@
 	}
 
 	// Seamless marquee: repeats one group until it covers the viewport, then slides by one group width.
-	function marquee(wrap, track, groupHTML, speed, name, after) {
+	function marquee(wrap, track, groupHTML, speed, name, after, shouldScroll) {
 		function build() {
 			track.style.animation = "none";
 			track.innerHTML = '<span class="sso-mq-group">' + groupHTML + "</span>";
 			var group = track.firstChild;
 			var gw = group.getBoundingClientRect().width || 1;
+			if (shouldScroll && !shouldScroll(gw)) { return; }
 			var copies = Math.max(2, Math.ceil(wrap.clientWidth / gw) + 1);
 			var html = "";
 			for (var i = 0; i < copies; i++) { html += '<span class="sso-mq-group">' + groupHTML + "</span>"; }
@@ -257,8 +258,9 @@
 			".tr-flip .bn-rot{perspective:400px;} .tr-flip .bn-rot > .bn-item{transform:rotateX(-90deg);transform-origin:50% 50% -10px;} .tr-flip .bn-rot > .bn-item.off{transform:rotateX(90deg);}",
 			".bn-rot > .bn-item.on{opacity:1;transform:none;}",
 			".bn-item .sso-icon{width:1.15em;height:1.15em;margin-right:.15em;}",
-			".bn-end{position:relative;display:flex;align-items:center;padding:0 .8em;white-space:nowrap;font-size:.85em;}",
-			".bn-end > span{margin-left:.9em;display:inline-flex;align-items:center;} .bn-end > span:first-child{margin-left:0;}",
+			".bn-end{position:relative;display:flex;align-items:center;min-width:0;overflow:hidden;white-space:nowrap;font-size:.85em;}",
+			".bn-accounts{display:flex;flex:none;} .bn-accounts .sso-mq-group{padding:0 .8em;}",
+			".bn-account{display:inline-flex;align-items:center;} .bn-account + .bn-account{margin-left:.9em;}",
 			".bn-end .sso-icon{margin-right:.3em;}",
 			".bn-mascot{position:absolute;bottom:100%;left:18px;width:64px;height:auto;margin-bottom:-6px;pointer-events:none;}",
 			".bn-deco{position:absolute;left:0;right:0;pointer-events:none;}",
@@ -321,7 +323,7 @@
 			}
 			html += '<div class="bn-view"></div>';
 			if (c.socialsin === "end" && socials.length) {
-				html += '<div class="bn-end">' + socials.map(function (s) { return socialHTML(s, c.icons); }).join("") + "</div>";
+				html += '<div class="bn-end"><div class="bn-accounts"></div></div>';
 			}
 			bar.innerHTML = html;
 			if (c.mascot) {
@@ -336,6 +338,18 @@
 			wrap.appendChild(bar);
 			root.appendChild(wrap);
 			var view = bar.querySelector(".bn-view");
+			var pinned = bar.querySelector(".bn-end");
+			if (pinned) {
+				var accounts = socials.map(function (s) { return socialHTML(s, c.icons, "bn-account"); }).join("");
+				var badge = bar.querySelector(".bn-label");
+				marquee(pinned, pinned.firstChild, accounts, c.speed, "pinned", null, function (width) {
+					var room = bar.clientWidth - (badge ? badge.offsetWidth : 0);
+					var overflow = width > room || (msgs.length && room - width < 1);
+					pinned.style.marginLeft = overflow && msgs.length ? ".5em" : "";
+					pinned.style.maxWidth = Math.max(0, overflow && msgs.length ? room * 0.45 : room) + "px";
+					return overflow;
+				});
+			}
 			var sep = c.sep ? '<span class="bn-sep" style="color:' + SSO.color(c.accent) + '">' + esc(c.sep) + "</span>" : '<span class="bn-sep"></span>';
 
 			if (!msgs.length) { return; }

@@ -483,7 +483,7 @@
 	var emoji;
 	try { emoji = new RegExp('\\p{Extended_Pictographic}|\\p{Regional_Indicator}|[0-9#*]' + String.fromCharCode(0xFE0F) + '?' + String.fromCharCode(0x20E3), 'u'); }
 	catch (_) { emoji = new RegExp('[' + String.fromCharCode(0x2600) + '-' + String.fromCharCode(0x27BF) + ']|[' + String.fromCharCode(0xD83C) + '-' + String.fromCharCode(0xD83E) + '][' + String.fromCharCode(0xDC00) + '-' + String.fromCharCode(0xDFFF) + ']'); }
-	function handle(m) {
+	function handle(m, receivedAt) {
 		if (m && m.content) m = m.content;
 		if (!m || typeof m !== 'object') return;
 		// Captions are the host's own speech shown as text. They are not chat to take part with.
@@ -506,7 +506,7 @@
 		var player = K.player(type + ':' + id.toLowerCase(), name, m.chatimg);
 		player.member = member;
 		var msg = {
-			player: player, text: text, lower: lower, words: words,
+			player: player, text: text, lower: lower, words: words, receivedAt: receivedAt,
 			cmd: (words[0] || '').replace(/^!/, ''), arg: words[1] || '',
 			// donation: a paid message. amount: its value in US dollars when the source gives one, else 0.
 			donation: paid, amount: amount, member: member, mod: m.mod === true,
@@ -518,12 +518,22 @@
 		listeners.forEach(function (fn) { fn(msg); });
 	}
 	// A burst of chat (a raid, a spam wave) is spread over the next frames instead of landing in one.
-	function drain() { while (inbox.length && handled < 150) { handled++; handle(inbox.shift()); } }
+	// Timed votes use arrival at this overlay, even when rendering resumes after the deadline.
+	K.hasQueuedChatBefore = function (deadline) {
+		return inbox.length > 0 && inbox[0].receivedAt < deadline;
+	};
+	function drain() {
+		while (inbox.length && handled < 150) {
+			var entry = inbox.shift();
+			handled++;
+			handle(entry.message, entry.receivedAt);
+		}
+	}
 	function receive(payload) {
-		var batch = Array.isArray(payload) ? payload.slice(0, 100) : [payload], n;
+		var receivedAt = performance.now(), batch = Array.isArray(payload) ? payload.slice(0, 100) : [payload], n;
 		for (n = 0; n < batch.length; n++) {
-			if (handled < 150 && !inbox.length) { handled++; handle(batch[n]); }
-			else if (inbox.length < 600) inbox.push(batch[n]);
+			if (handled < 150 && !inbox.length) { handled++; handle(batch[n], receivedAt); }
+			else if (inbox.length < 600) inbox.push({ message: batch[n], receivedAt: receivedAt });
 		}
 	}
 	// Demo chat is simulated on the page and never opens a session.

@@ -36,7 +36,7 @@
 	function weatherDrops(mode) {
 		var rnd = K.seeded("Spadina after midnight"),
 			snow = mode === "snow",
-			count = snow ? 100 : 64;
+			count = snow ? 115 : 92;
 		return Array.from({ length: count }, function () {
 			return { x: rnd() * 1030, y: rnd() * 600, s: 0.24 + rnd() * 0.76, p: rnd() * TAU };
 		});
@@ -68,8 +68,172 @@
 		[759, 348],
 		[854, 179]
 	];
-	function street(c) {
-		var particles = weatherDrops(c.weather),
+	function sceneImage(name, ready, version) {
+		var image = new Image();
+		image.onload = ready;
+		image.src = "scenery/" + name + ".webp" + (version ? "?v=" + version : "");
+		return image;
+	}
+	function streetTraffic(ready) {
+		var queue = sceneImage("queen-queue", ready);
+		var walkers = [
+			[372, 482],
+			[462, 476],
+			[502, 471],
+			[550, 468]
+		];
+		var cyclist = streetFigure(ready),
+			pedestrian = streetFigure(ready);
+		// The road and sidewalk converge beside the taxi; the patrons give the eye height
+		// (about 1.30 m) from their feet and head positions in the uncut photograph.
+		var focal = 790,
+			eye = 1.3,
+			horizon = 363,
+			vanishingX = 935;
+		function drawPass(g, figure, kind, z, offset, away, cycles, opacity) {
+			var pixelsPerMetre = focal / z,
+				x = vanishingX - offset * pixelsPerMetre;
+			var y = horizon + eye * pixelsPerMetre;
+			var angle = Math.atan((vanishingX - 500) / focal) - Math.atan((x - 500) / focal);
+			if (kind === "bike") {
+				var lampZ = z + (away ? 1.5 : -1.5);
+				if (lampZ > 1) {
+					var lampScale = focal / lampZ;
+					light(
+						g,
+						away ? red : gold,
+						vanishingX - offset * lampScale,
+						horizon + eye * lampScale,
+						lampScale * 0.28,
+						lampScale * 0.045,
+						opacity * (away ? 0.23 : 0.27)
+					);
+				}
+			}
+			figure(g, kind, away, angle, cycles, x, y, pixelsPerMetre, opacity);
+		}
+		function patronMotion(g, t) {
+			if (!queue.naturalWidth) return;
+			var w = queue.naturalWidth,
+				h = queue.naturalHeight / 5;
+			g.drawImage(queue, 0, 0, w, h, 370, 305, 190, 172);
+			walkers.forEach(function (feet, i) {
+				var talk = Math.pow(Math.max(0, Math.sin(t * 0.31 + i * 1.57)), 3);
+				var lean = 0.009 * Math.sin(t * 0.72 + i * 2) + 0.028 * talk * Math.sin(t * 1.73 + i);
+				g.save();
+				g.translate(feet[0], feet[1]);
+				g.transform(1, 0, lean, 1 + 0.005 * Math.sin(t * 1.62 + i), 0, 0);
+				g.drawImage(queue, 0, (i + 1) * h, w, h, 370 - feet[0], 305 - feet[1], 190, 172);
+				g.restore();
+			});
+		}
+		return function (g, t, weather) {
+			patronMotion(g, t);
+			var interval = weather === "snow" ? 43 : 39,
+				walkTime = t + 4.4;
+			var trip = Math.floor(walkTime / interval),
+				walk = walkTime % interval;
+			var away = trip % 3 !== 1,
+				walkLength = 33.5;
+			if (walk < walkLength) {
+				var z = 2.8 + (away ? walk : walkLength - walk) * 1.49;
+				var kind = weather === "clear" || trip % 2 ? "shopper" : "walker";
+				drawPass(g, pedestrian, kind, z, 5.35, away, walk * 0.99, smooth((52.7 - z) / 5));
+			}
+			var headway = weather === "snow" ? 29 : 23,
+				tripTime = t + 8.25;
+			var outbound = Math.floor(tripTime / headway) % 3 === 1,
+				ride = tripTime % headway;
+			if (ride < 13.8) {
+				var depth = 1.45 + (outbound ? ride : 13.8 - ride) * 3.65;
+				// At this gearing one full crank turn carries the bicycle about 4.1 metres.
+				drawPass(
+					g,
+					cyclist,
+					"bike",
+					depth,
+					outbound ? 2.47 : 2.91,
+					outbound,
+					(ride * 3.65) / 4.1,
+					smooth((51.9 - depth) / 5)
+				);
+			}
+		};
+	}
+	// Each atlas contains independent front- or rear-quarter views of the articulated figure.
+	// Blend adjacent bearings so the wheels stay tangent to the lane throughout a pass.
+	function streetFigure(ready) {
+		var key,
+			sheet,
+			stamp = K.canvas(1, 1),
+			paint = stamp.getContext("2d");
+		var anchors = {
+			bike: [
+				[87, 157.4],
+				[88, 157.4]
+			],
+			walker: [
+				[73, 185.4],
+				[33, 185.4]
+			],
+			shopper: [
+				[46, 161.4],
+				[33, 161.4]
+			]
+		};
+		return function (g, kind, away, angle, cycles, x, y, pixelsPerMetre, opacity) {
+			var next = "queen-" + kind + (away ? "-away" : "");
+			if (key !== next) {
+				key = next;
+				sheet = sceneImage(key, ready, "quarter");
+			}
+			if (!sheet.naturalWidth || opacity <= 0) return;
+			var sw = sheet.naturalWidth / 10,
+				sh = sheet.naturalHeight / 16;
+			var sector = Math.max(0, Math.min(7, (angle * 180) / Math.PI / 9)),
+				column = Math.floor(sector);
+			var frame = Math.floor(cycles * 20) % 20,
+				f = sector - column;
+			if (stamp.width !== sw || stamp.height !== sh) {
+				stamp.width = sw;
+				stamp.height = sh;
+			}
+			paint.clearRect(0, 0, sw, sh);
+			function slice(a, alpha) {
+				var index = a * 20 + frame;
+				paint.globalAlpha = alpha;
+				paint.drawImage(sheet, (index % 10) * sw, Math.floor(index / 10) * sh, sw, sh, 0, 0, sw, sh);
+			}
+			paint.globalCompositeOperation = "source-over";
+			slice(column, 1 - f);
+			if (f > 0.001) {
+				paint.globalCompositeOperation = "lighter";
+				slice(column + 1, f);
+			}
+			paint.globalAlpha = 1;
+			var scale = (pixelsPerMetre * 2.2) / 208,
+				anchor = anchors[kind][away ? 1 : 0];
+			g.save();
+			g.translate(x, y);
+			g.scale(scale, scale);
+			g.globalAlpha = opacity;
+			g.fillStyle = "rgba(16,16,22,.33)";
+			g.beginPath();
+			g.ellipse(0, 0, sw * 0.38, sh * 0.026, 0, 0, TAU);
+			g.fill();
+			g.save();
+			g.scale(1, -0.29);
+			g.globalAlpha = opacity * 0.18;
+			g.drawImage(stamp, -anchor[0], -anchor[1]);
+			g.restore();
+			g.drawImage(stamp, -anchor[0], -anchor[1]);
+			g.restore();
+		};
+	}
+
+	function street(c, host, ready) {
+		var traffic = streetTraffic(ready),
+			particles = weatherDrops(c.weather),
 			rnd = K.seeded("Toronto curb");
 		var vapour = K.canvas(100, 64),
 			fog = vapour.getContext("2d");
@@ -124,6 +288,7 @@
 				g.drawImage(vapour, px - w, py - h, 2 * w, 2 * h);
 			}
 			g.globalAlpha = 1;
+			traffic(g, t, c.weather);
 			if (c.weather === "clear") return;
 			var snow = c.weather === "snow";
 			g.lineCap = "round";
@@ -139,11 +304,11 @@
 					g.arc(x, y, 0.38 + p.s * 0.88, 0, TAU);
 					g.fill();
 				} else {
-					g.strokeStyle = "rgba(189,208,221," + (0.085 + 0.14 * p.s) + ")";
+					g.strokeStyle = "rgba(189,208,221," + (0.17 + 0.27 * p.s) + ")";
 					g.lineWidth = 0.4 + p.s * 0.38;
 					g.beginPath();
 					g.moveTo(x, y);
-					g.lineTo(x + 1, y + 4 + p.s * 6);
+					g.lineTo(x + 1, y + 6 + p.s * 10);
 					g.stroke();
 				}
 			});
@@ -159,164 +324,149 @@
 				});
 		};
 	}
-	function water(g, img, t) {
-		// Displace shallow bands of the actual reflections. The stone quay stays fixed.
-		var sx = img.naturalWidth / 1000,
-			sy = img.naturalHeight / H;
-		for (var y = 302; y < H; y += 3) {
-			var depth = (y - 302) / (H - 302),
-				a = depth * (1.45 * Math.sin(t * 1.14 + y * 0.29) + 0.76 * Math.sin(t * 0.81 + y * 0.13));
-			var v = depth * 0.44 * Math.sin(t * 0.93 + y * 0.24),
-				h = Math.min(3, H - y);
-			g.drawImage(
-				img,
-				2 * sx,
-				(y + v) * sy,
-				996 * sx,
-				Math.min(img.naturalHeight - (y + v) * sy, h * sy),
-				2 + a,
-				y,
-				996,
-				h + 0.21
-			);
-		}
-	}
-	function harbour(c, host) {
-		var pilot = c.vessel === "pilot",
-			renderHull = SSO.makeScenicCraft(pilot ? "pilot" : "ferry", host);
-		function position(time, left, right) {
-			// Speed falls to zero alongside the terminal, then builds through a broad turn.
-			var cycle = pilot ? 61 : 78,
-				phase = (((time / cycle + 0.63) % 1) + 1) % 1;
-			var run =
-				phase < 0.085
-					? 0
-					: phase < 0.24
-						? 0.0775 * Math.pow((phase - 0.085) / 0.155, 2)
-						: phase < 0.845
-							? phase - 0.1625
-							: 0.76 - 0.0775 * Math.pow((1 - phase) / 0.155, 2);
-			var a = TAU * (run / 0.76),
-				x = (left + right) / 2 + (right - left) * 0.5 * Math.sin(a),
-				y = 359 - 51 * Math.cos(a);
-			var dx = (right - left) * 0.5 * Math.cos(a),
-				dz = (51 * Math.sin(a)) / 0.34;
-			return {
-				x: x,
-				y: y,
-				yaw: Math.atan2(dz, dx),
-				speed:
-					phase < 0.085 ? 0 : phase < 0.24 ? (phase - 0.085) / 0.155 : phase > 0.845 ? (1 - phase) / 0.155 : 1
-			};
-		}
-		return function (g, t, img, frame) {
-			water(g, img, t);
-			var left = Math.max(97, frame.left + 22),
-				right = Math.min(899, frame.right - 22);
-			var p = position(t, left, right),
-				scale = (0.97 + (p.y - 308) * 0.0052) * (pilot ? 0.65 : 1);
-			var image = renderHull(p.yaw, 0.34, Math.sin(t * 2.1) * 0.017);
-			var trails = [[], []];
-			// Place each ripple where the stern passed, allowing the wake to follow the turn.
-			for (var j = 12; j >= 1; j--) {
-				var age = j * 0.26,
-					h = position(t - age, left, right),
-					sn = Math.sin(h.yaw),
-					cs = Math.cos(h.yaw);
-				var k = (0.97 + (h.y - 308) * 0.0052) * (pilot ? 0.65 : 1);
-				var x = h.x - 35 * k * cs,
-					y = h.y - 35 * k * sn * 0.34;
-				g.strokeStyle = "rgba(204,218,212," + 0.2 * (1 - age / 3.45) * h.speed + ")";
-				g.lineWidth = 0.55 + age * 0.25;
-				g.beginPath();
-				[-1, 1].forEach(function (s) {
-					var span = (6 + age * 3.7) * s * k;
-					var xx = x - sn * span,
-						yy = y + cs * span * 0.34;
-					trails[s < 0 ? 0 : 1].push([xx, yy]);
-					g.moveTo(xx, yy);
-					g.lineTo(xx - 3 * cs - sn * s * 2, yy - cs * 0.3 - sn * 0.9);
-				});
-				g.stroke();
+	function dockArm(ready) {
+		var sheet = sceneImage("dock-jib", ready);
+		return function (g, angle) {
+			var tipX = -187,
+				tipY = 93,
+				hingeX = 595,
+				hingeY = 171;
+			if (sheet.naturalWidth) {
+				var sw = sheet.naturalWidth,
+					sh = sheet.naturalHeight / 2;
+				g.drawImage(sheet, 0, 0, sw, sh, 381, 159, 221, 141);
+				g.save();
+				g.translate(hingeX, hingeY);
+				g.rotate(angle);
+				g.drawImage(sheet, 0, sh, sw, sh, 381 - hingeX, 159 - hingeY, 221, 141);
+				g.restore();
 			}
-			g.save();
-			g.lineJoin = "round";
-			trails.forEach(function (track) {
-				g.beginPath();
-				track.forEach(function (point, i) {
-					if (i) g.lineTo(point[0], point[1]);
-					else g.moveTo(point[0], point[1]);
-				});
-				g.lineWidth = 1.7;
-				g.strokeStyle = "rgba(178,197,196," + 0.24 * p.speed + ")";
-				g.stroke();
-			});
-			g.translate(p.x, p.y + Math.sin(t * 2) * 0.45);
-			g.scale(scale, scale);
-			g.fillStyle = "rgba(21,30,40,.30)";
-			g.beginPath();
-			g.ellipse(0, 1, 8 + 29 * Math.abs(Math.cos(p.yaw)), 2.5 + 7 * Math.abs(Math.sin(p.yaw)), 0, 0, TAU);
-			g.fill();
-			g.save();
-			g.scale(1, -0.44);
-			g.globalAlpha = 0.21;
-			g.drawImage(image, -140 / 3, -104 / 3, 280 / 3, 170 / 3);
-			g.restore();
-			g.drawImage(image, -140 / 3, -104 / 3, 280 / 3, 170 / 3);
-			g.restore();
-			light(g, green, 901, 166, 4.5, 5, 0.32 + 0.25 * Math.sin(t * 1.4));
-			var flash = Math.pow(Math.max(0, Math.cos(t * 0.76)), 22);
-			light(g, white, 701, 60, 8, 3, 0.82 * flash);
+			return {
+				x: hingeX + tipX * Math.cos(angle) - tipY * Math.sin(angle),
+				y: hingeY + tipX * Math.sin(angle) + tipY * Math.cos(angle)
+			};
 		};
 	}
-	function orbital(c, host) {
-		var convoy = c.traffic === "convoy",
+	function freightPod(g, x, y, yaw) {
+		g.save();
+		g.translate(x, y);
+		g.rotate(yaw);
+		g.lineWidth = 1;
+		g.fillStyle = "#6e5642";
+		g.fillRect(-13, -4, 27, 10);
+		g.fillStyle = "#a18d73";
+		g.beginPath();
+		g.moveTo(-13, -4);
+		g.lineTo(-8, -9);
+		g.lineTo(19, -9);
+		g.lineTo(14, -4);
+		g.fill();
+		g.fillStyle = "#353a3d";
+		g.beginPath();
+		g.moveTo(14, -4);
+		g.lineTo(19, -9);
+		g.lineTo(19, 1);
+		g.lineTo(14, 6);
+		g.fill();
+		g.fillStyle = "#bc9868";
+		for (var i = -11; i < 13; i += 6) g.fillRect(i, -4, 1.5, 9);
+		g.fillStyle = "#bfb49e";
+		g.fillRect(-5, -1, 5, 2);
+		g.restore();
+	}
+
+	// Baked views of the hulls from the fleet scene keep panel detail at gallery size.
+	function orbitalHull(kind, host, ready) {
+		var sheet = sceneImage(kind === "cargo" ? "dock-freight" : "dock-tender", ready);
+		var canvas = K.canvas(280, 170),
+			g = canvas.getContext("2d"),
+			last = -1,
+			lastRoll = 0,
+			fallback;
+		sheet.onerror = function () {
+			fallback = SSO.makeScenicCraft(kind, host);
+			ready();
+		};
+		return function (yaw, elevation, roll) {
+			if (fallback) return fallback(yaw, elevation, roll);
+			if (!sheet.naturalWidth) return canvas;
+			var index = Math.round(clamp((yaw + 0.9) / 2) * 47);
+			if (index === last && Math.abs(roll - lastRoll) < 0.016) return canvas;
+			last = index;
+			lastRoll = roll;
+			g.clearRect(0, 0, 280, 170);
+			g.save();
+			g.translate(140, 85);
+			g.rotate(roll * 0.27);
+			g.drawImage(sheet, (index % 8) * 280, Math.floor(index / 8) * 96, 280, 96, -140, -48, 280, 96);
+			g.restore();
+			return canvas;
+		};
+	}
+	function orbital(c, host, ready) {
+		var arm = dockArm(ready),
+			convoy = c.traffic === "convoy",
 			cargo = c.traffic !== "survey",
-			renderCraft = SSO.makeScenicCraft(cargo ? "cargo" : "survey", host);
-		var escort = convoy ? SSO.makeScenicCraft("survey", host) : null;
+			renderCraft = orbitalHull(cargo ? "cargo" : "survey", host, ready);
+		var escort = convoy ? orbitalHull("survey", host, ready) : null;
 		return function (g, t, img, frame) {
 			// Approach the grapple, hold station, then back clear before turning away.
-			var phase = ((t + (cargo ? 28 : 17)) % 64) / 64,
+			var phase = ((t + 9) % 36) / 36,
 				x,
 				y,
 				yaw,
 				scale,
 				thrust;
-			var dock = 402,
-				start = Math.max(-80, frame.left - 65),
-				exit = Math.min(1080, frame.right + 65);
-			if (phase < 0.48) {
-				var u = smooth(phase / 0.48);
-				x = start + (dock - start) * u;
-				y = 342 - 61 * u - 17 * Math.sin(Math.PI * u);
-				yaw = -0.35 + u * 0.46;
-				scale = 0.58 + 0.74 * u;
-				thrust = Math.sin(Math.PI * u);
-			} else if (phase < 0.6) {
-				x = dock;
-				y = 281;
-				yaw = 0.11;
-				scale = 1.32;
-				thrust = 0;
-			} else {
-				var u = smooth((phase - 0.6) / 0.4);
-				x = dock - 49 * Math.sin(Math.PI * Math.min(1, u / 0.52)) + (exit - dock) * smooth((u - 0.22) / 0.78);
-				y = 281 + 72 * u + 13 * Math.sin(Math.PI * u);
-				yaw = 0.11 + 0.83 * Math.sin(Math.PI * u);
-				scale = 1.32 + 0.52 * u;
-				thrust = Math.sin(u * Math.PI);
-			}
+			// Rotate the exposed forearm around the hinge in the station photograph.
+			var sweep = 0.17 * Math.sin(t * 0.23);
+			if (cargo && !convoy)
+				sweep = -0.2 + 0.48 * smooth((phase - 0.4) / 0.18) - 0.48 * smooth((phase - 0.71) / 0.17);
+			var clampPoint = arm(g, sweep),
+				start = Math.max(-140, frame.left - 120),
+				exit = frame.right + 140;
+			var dock = clampPoint.x + 17;
 			if (convoy) {
-				var pass = ((t + 22) % 56) / 56,
+				var pass = ((t + 11) % 32) / 32,
 					span = frame.right - frame.left + 184;
 				x = frame.left - 92 + pass * span;
 				y = 372 - 87 * pass + 9 * Math.sin(pass * Math.PI * 2);
-				scale = 2.05 - 0.83 * pass;
+				scale = 3.0 - 0.97 * pass;
 				yaw = -0.38 + 0.29 * Math.sin(pass * Math.PI);
 				thrust = 0.67;
 				var e = escort(yaw - 0.15, 0.43, 0.13 * Math.sin(t * 0.45));
 				g.drawImage(e, x - 54 * scale, y - 20 * scale, 42 * scale, 25.5 * scale);
 				g.drawImage(e, x - 59 * scale, y + 7 * scale, 31 * scale, 18.8 * scale);
+			} else if (!cargo) {
+				// Inspection craft follows the truss from the elbow to the end effector and back.
+				var inspect = (1 - Math.cos(t * 0.2 + 1.2)) * 0.5;
+				x = 710 - 337 * inspect;
+				y = 216 + 94 * inspect + 14 * Math.sin(0.52 * t);
+				yaw = -0.55 + 0.86 * Math.cos(t * 0.2);
+				scale = 1.68 + 0.49 * inspect;
+				thrust = 0.34;
+			} else if (phase < 0.4) {
+				var approach = smooth(phase / 0.4);
+				x = start + (dock - start) * approach;
+				y = 367 + (clampPoint.y + 24 - 367) * approach;
+				yaw = -0.53 + approach * 0.65;
+				scale = 1.3 + 0.69 * approach;
+				thrust = 0.35 + 0.55 * Math.sin(Math.PI * approach);
+			} else if (phase < 0.62) {
+				x = dock;
+				y = clampPoint.y + 24;
+				yaw = 0.12;
+				scale = 1.99;
+				thrust = 0.05;
+			} else {
+				var depart = smooth((phase - 0.62) / 0.38);
+				// The ship backs away from the load before crossing the camera.
+				var releaseX = 595 - 187 * Math.cos(0.28) - 93 * Math.sin(0.28) + 17;
+				var releaseY = 171 - 187 * Math.sin(0.28) + 93 * Math.cos(0.28) + 24;
+				x = releaseX + (exit - releaseX) * depart;
+				y = releaseY + 107 * depart;
+				yaw = 0.12 + 0.64 * Math.sin(depart * Math.PI);
+				scale = 1.99 + 0.68 * depart;
+				thrust = 0.9 * Math.sin(Math.PI * depart);
 			}
 			var craft = renderCraft(yaw, 0.34, 0.08 * Math.sin(t * 0.45)),
 				cy = y + Math.sin(t * 0.77) * 0.42;
@@ -326,6 +476,19 @@
 			if (thrust > 0.02) light(g, white, -21 * Math.cos(yaw), -3, 5 + thrust * 3, 2, 0.54 * thrust);
 			g.drawImage(craft, -140 / 3, -104 / 3, 280 / 3, 170 / 3);
 			g.restore();
+			if (cargo && !convoy) {
+				// A pallet rides in on the tug, stays on the grapple through its lift, then retracts into the receiver.
+				if (phase < 0.62) freightPod(g, x - 16, y - 20, -0.08);
+				else if (phase < 0.8) {
+					var stow = smooth((phase - 0.65) / 0.15);
+					freightPod(
+						g,
+						clampPoint.x + (583 - clampPoint.x) * stow,
+						clampPoint.y + (172 - clampPoint.y) * stow,
+						-0.08 - stow * 0.37
+					);
+				}
+			}
 			[
 				[527, 231],
 				[620, 196],
@@ -336,13 +499,23 @@
 			].forEach(function (p, i) {
 				light(g, gold, p[0], p[1], 5, 3, 0.23 + 0.1 * Math.sin(t * 0.91 + i));
 			});
-			light(g, red, 407, 248, 3, 2, 0.76 * Math.pow(Math.max(0, Math.cos(t * 2)), 7));
+			light(g, red, clampPoint.x, clampPoint.y - 10, 3, 2, 0.76 * Math.pow(Math.max(0, Math.cos(t * 2)), 7));
 			if (!cargo) {
 				var u = ((t + 3) % 14) / 14;
-				var mx = x - 27 + 7 * Math.cos(u * TAU),
-					my = cy - 17 + 5 * Math.sin(u * TAU);
+				var mx = x - 40 + 18 * Math.cos(u * TAU),
+					my = cy - 25 + 12 * Math.sin(u * TAU);
 				g.fillStyle = "#87949a";
-				g.fillRect(mx - 1.6, my - 1.2, 3.4, 2.5);
+				g.fillRect(mx - 3.2, my - 2, 6.4, 4);
+				var targetX = 694 - 250 * inspect,
+					targetY = 138 + 100 * inspect;
+				light(g, white, targetX, targetY, 20, 11, 0.77);
+				g.beginPath();
+				g.moveTo(mx, my);
+				g.lineTo(targetX - 10, targetY);
+				g.lineTo(targetX + 11, targetY - 6);
+				g.closePath();
+				g.fillStyle = "rgba(172,211,238,.085)";
+				g.fill();
 				light(g, white, mx + 1, my, 2.6, 1.8, 0.65);
 			}
 		};
@@ -351,22 +524,66 @@
 	function wantsStill(mode, device) {
 		return mode === "off" || (mode !== "on" && device.matches && !SSO.obs.available());
 	}
-	function fleetWatch(host, c) {
+	function playFilm(host, c, name, def) {
 		var video = document.createElement("video"),
 			reduced = window.matchMedia("(prefers-reduced-motion: reduce)"),
-			visible = true;
+			visible = true,
+			started = false,
+			release;
 		video.style.cssText = "position:absolute;left:0;top:0;right:0;bottom:0;width:100%;height:100%;object-fit:cover";
 		video.muted = true;
 		video.loop = true;
 		video.playsInline = true;
 		video.preload = "metadata";
-		video.poster = "scenery/fleet-watch.webp";
+		if (def.filmBpm) {
+			video.defaultPlaybackRate = (c.bpm || def.filmBpm) / def.filmBpm;
+			video.playbackRate = video.defaultPlaybackRate;
+		}
+		var suffix = def.mediaVersion || (name === "fleet-watch" ? "?v=broadside" : "");
+		var portrait = def.portraitFilm && window.matchMedia("(orientation: portrait)");
+		var path = "scenery/" + (portrait && portrait.matches ? def.portraitFilm : name);
+		video.poster = path + ".webp" + suffix;
+		video.style.objectPosition = (def.filmFocus || def.focus) + "% 50%";
 		host.appendChild(video);
+		if (portrait) {
+			function changeEdition() {
+				if (release) release();
+				release = null;
+				started = false;
+				path = "scenery/" + (portrait.matches ? def.portraitFilm : name);
+				video.poster = path + ".webp" + suffix;
+				video.removeAttribute("src");
+				video.load();
+				sync();
+			}
+			portrait.addListener(changeEdition);
+			SSO.onCleanup(host, function () { portrait.removeListener(changeEdition); });
+		}
+		if (def.turnInPortrait) {
+			// These abstract compositions can turn with the canvas to keep the entire subject in view.
+			video.style.transformOrigin = "top left";
+			function fitFilm() {
+				var w = host.clientWidth, h = host.clientHeight;
+				var turn = w < h;
+				video.style.width = turn ? h + "px" : "100%";
+				video.style.height = turn ? w + "px" : "100%";
+				video.style.transform = turn ? "translateX(" + w + "px) rotate(90deg)" : "";
+			}
+			fitFilm();
+			window.addEventListener("resize", fitFilm);
+			SSO.onCleanup(host, function () { window.removeEventListener("resize", fitFilm); });
+		}
 		function sync() {
 			if (!visible || document.hidden || wantsStill(c.motion, reduced)) {
 				video.pause();
 				return;
 			}
+			if (!started) {
+				started = true;
+				release = window.loadSceneClip(video, path + ".mp4" + suffix, sync);
+				return;
+			}
+			if (!video.hasAttribute("src")) return;
 			var play = video.play();
 			if (play && play.catch) play.catch(function () {});
 		}
@@ -378,7 +595,6 @@
 		});
 		reduced.addListener(sync);
 		document.addEventListener("visibilitychange", sync);
-		video.src = "scenery/fleet-watch.mp4";
 		sync();
 		SSO.onCleanup(host, function () {
 			off();
@@ -387,6 +603,7 @@
 			video.pause();
 			video.removeAttribute("src");
 			video.load();
+			if (release) release();
 		});
 	}
 	function mount(root, c, def) {
@@ -399,16 +616,30 @@
 			def.focus +
 			"% 50%;";
 		root.appendChild(host);
-		if (c.traffic === "fleet") {
-			fleetWatch(host, c);
+		var film = typeof def.film === "function" ? def.film(c) : def.film;
+		if (film) {
+			if (def.project) def.project(host, c, wantsStill, function () { playFilm(host, c, film, def); });
+			else playFilm(host, c, film, def);
 			return;
 		}
 		host.appendChild(im);
-		var draw = def.paint(c, host),
-			sc = K.scene(host, { transparent: true, maxPixels: 610000, fps: 30, paced: true, maxDelta: 0.16 });
+		var still = false;
+		var draw = def.paint(c, host, function () {
+				still = false;
+			}),
+			sc = K.scene(host, {
+				transparent: true,
+				// Reduce the already capped animation layer under load. The photograph stays sharp.
+				get maxPixels() {
+					var scale = def.paint !== orbital && window.SSO_FRAMES ? window.SSO_FRAMES.scale() : 1;
+					return 610000 * scale * scale;
+				},
+				fps: 30,
+				paced: true,
+				maxDelta: 0.16
+			});
 		im.src = "scenery/" + def.art + ".webp";
-		var reduced = window.matchMedia("(prefers-reduced-motion: reduce)"),
-			still = false;
+		var reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
 		sc.onresize = function () {
 			still = false;
 		};
@@ -435,22 +666,23 @@
 			focus: 49,
 			paint: street,
 			description:
-				"A fixed view of the queue under a Toronto marquee. Bulbs flicker above the ticket window and reflect in the wet curb.",
+				"Cyclists ride past the Rivoli as people wait under its marquee. Choose rain, snow, or wet pavement.",
 			key: "weather",
 			label: "Weather",
 			options: [
 				["rain", "Drizzle"],
 				["snow", "Snow flurries"],
 				["clear", "After the rain"]
-			],
-			names: ["Toronto marquee in the rain", "Snow at last call", "After the rain on Queen Street"]
+			]
 		},
 		{
 			id: "ferrywatch",
 			name: "Blue hour ferry",
-			art: "harbour",
 			focus: 54,
-			paint: harbour,
+			film: function (c) {
+				return c.vessel === "pilot" ? "pilot-patrol" : "harbour-crossing";
+			},
+			previewVersion: "?v=swells",
 			description:
 				"Watch a ferry slow alongside the quay, swing its bow into the channel and leave a curved wake across the harbour lights.",
 			key: "vessel",
@@ -458,17 +690,24 @@
 			options: [
 				["ferry", "Passenger ferry"],
 				["pilot", "Harbour pilot"]
-			],
-			names: ["Evening ferry crossing", "Harbour pilot on patrol"]
+			]
 		},
 		{
 			id: "orbitaldock",
 			name: "High orbit service dock",
 			art: "orbit",
+			filmFocus: 50,
 			focus: 46,
 			paint: orbital,
+			film: function (c) {
+				return c.traffic === "fleet" ? "fleet-watch" : "";
+			},
+			cards: [
+				[0, "High orbit service dock"],
+				[3, "High orbit fleet engagement"]
+			],
 			description:
-				"A fixed watch over Earth's night side. A transfer ship approaches the grapple, holds station and clears the service arm.",
+				"A tug delivers freight to a moving grapple above Earth. Switch to inspection, convoy or the fleet battle.",
 			key: "traffic",
 			label: "Traffic",
 			options: [
@@ -476,16 +715,10 @@
 				["survey", "Inspection tender"],
 				["convoy", "Freighter convoy"],
 				["fleet", "Fleet engagement"]
-			],
-			names: [
-				"High orbit cargo transfer",
-				"Orbital inspection watch",
-				"Convoy over the night side",
-				"High orbit fleet engagement"
 			]
 		}
 	];
-	scenes.forEach(function (d) {
+	function registerFixedScene(d) {
 		SSO.register({
 			id: d.id,
 			name: d.name,
@@ -507,7 +740,7 @@
 					label: "Motion",
 					type: "select",
 					group: "Scene",
-					default: "auto",
+					default: "on",
 					options: [
 						["auto", "Auto (animate in OBS)"],
 						["on", "Always animate"],
@@ -515,20 +748,31 @@
 					]
 				},
 				K.CANVAS_FIELD
-			],
-			presets: d.names.map(function (name, i) {
+			].concat(d.fields || []),
+			presets: (d.cards || [[0, d.name]]).map(function (card) {
+				var i = card[0];
 				var v = {};
 				v[d.key] = d.options[i][0];
+				var stem = "scenery/previews/" + d.id + "-" + (i + 1);
+				var location = d.locations && d.locations[d.options[i][0]];
+				var version =
+					(location && (location.previewVersion || location.mediaVersion)) ||
+					d.previewVersion ||
+					(d.id === "nightqueue" || (d.id === "orbitaldock" && i === 3) ? "?v=perspective" : "");
 				return {
-					name: name,
+					name: card[1],
 					values: v,
-					tags: ["cinematic", "ambient"],
-					thumbnail: "scenery/previews/" + d.id + "-" + (i + 1) + ".webp"
+					tags: ["cinematic", "ambient"].concat(card[2] || []),
+					thumbnail: stem + ".webp" + version,
+					previewClip: stem + ".mp4" + version
 				};
 			}),
 			render: function (root, c) {
-				mount(root, c, d);
+				var location = d.locations ? d.locations[c[d.key]] || d.locations[d.options[0][0]] : d;
+				mount(root, c, location);
 			}
 		});
-	});
+	}
+	SSO.registerFixedScene = registerFixedScene;
+	scenes.forEach(registerFixedScene);
 })();

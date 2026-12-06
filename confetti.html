@@ -284,12 +284,13 @@
 		const confettiWrapper = document.getElementById('confetti-wrapper');
 
 		function createConfetti(num) {
+			const width = confettiWrapper.offsetWidth;
 			for (let i = 0; i < num; i++) {
 				const confetti = document.createElement('div');
 				confetti.className = 'confetti';
 				confetti.style.position = 'absolute';
 				confetti.style.top = '-10px'; // Start above the viewport
-				confetti.style.left = `${Math.random() * confettiWrapper.offsetWidth}px`; // Random start horizontally
+				confetti.style.left = `${Math.random() * width}px`; // Random start horizontally
 				confetti.style.backgroundColor = getRandomColor();
 				confetti.style.transform = `scale(${Math.random() + 0.5})`;
 				confetti.style.opacity = `${Math.random()}`;

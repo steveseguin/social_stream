@@ -443,8 +443,9 @@
 		o = o || {};
 		var c1 = rgb(o.c1 || ("#" + def.colors[0])), d1 = rgb("#" + def.colors[0]), time = String(o.time == null ? "" : o.time), w = String(o.weather || ""), cam = String(o.camera || "");
 		var own1 = !o.auto1 && (Math.abs(c1[0] - d1[0]) + Math.abs(c1[1] - d1[1]) + Math.abs(c1[2] - d1[2]) > 6);
+		if (time === "local" && !SSO.sceneTime) { time = "cycle"; }
 		// Started without a time of day (a "Starting soon" screen): a dark sky colour means night, anything else the passing day.
-		if (time !== "cycle" && time !== "day" && time !== "dusk" && time !== "night") { time = own1 && lum(c1) < 0.2 ? "night" : "cycle"; }
+		if (time !== "cycle" && time !== "day" && time !== "dusk" && time !== "night" && time !== "local") { time = own1 && lum(c1) < 0.2 ? "night" : "cycle"; }
 		return {
 			c1: c1, own1: own1, accent: rgb(o.c2 || ("#" + def.colors[1])), lamp: rgb(o.c3 || ("#" + def.colors[2])), time: time,
 			weather: w === "clear" || w === "rain" || w === "fog" ? w : "", camera: cam === "wide" || cam === "drift" ? cam : "follow",
@@ -477,6 +478,19 @@
 		var ready = false, job = null, slice = { end: 0 }, bakeKey = "", mixCv = null, mixG = null, mixName = "", mixFrame = -1, frameN = 0;
 		host.style.overflow = "hidden";
 		cv.style.transformOrigin = "0 0"; cv.style.willChange = "transform";
+		if (S.time === "local") {
+			SSO.sceneTime(host, "local", function (light) {
+				if (light === "sunset") { phase = new Date().getHours() < 12 ? 0 : FIXED.dusk; }
+				else { phase = FIXED[light]; }
+				X.p = phase;
+			});
+		}
+		if (o.weather === "local" && SSO.sceneWeather) {
+			SSO.sceneWeather(host, o.place, function (kind) {
+				S.weather = kind === "storm" ? "rain" : kind;
+				cv.style.filter = kind === "cloud" ? "saturate(.7) brightness(.85)" : kind === "partly" ? "brightness(.95)" : "";
+			});
+		}
 
 		var V = {
 			W: 640, H: 360, zmin: 1,
@@ -677,8 +691,8 @@
 
 		function weather(dt) {
 			var dawnish = phase > 0.9 || phase < 0.1;
-			if (S.weather === "clear") { wx.rainTo = 0; wx.fogTo = 0; }
-			else if (S.weather === "rain") { wx.rainTo = 0.9; wx.fogTo = 0.12; }
+			if (S.weather === "clear" || S.weather === "cloud" || S.weather === "partly") { wx.rainTo = 0; wx.fogTo = 0; }
+			else if (S.weather === "rain" || S.weather === "snow") { wx.rainTo = 0.9; wx.fogTo = 0.12; }
 			else if (S.weather === "fog") { wx.rainTo = 0; wx.fogTo = 0.85; }
 			else {
 				wx.timer -= dt;
@@ -700,9 +714,10 @@
 			if (!P || amt < 0.02) { return; }
 			x0 = P.x0 || 0; y0 = P.y0 || 0; w = (P.x1 || WW) - x0; h = (P.y1 || WH) - y0;
 			if (!flakes) { flakes = new Float32Array(260 * 3); for (i = 0; i < 260; i++) { flakes[i * 3] = Math.random(); flakes[i * 3 + 1] = Math.random(); flakes[i * 3 + 2] = 0.4 + Math.random() * 0.6; } }
-			n = Math.round((P.kind === "snow" ? 240 : 200) * amt * Math.min(1.2, w * h / 160000));
+			var snow = S.weather === "snow" || P.kind === "snow";
+			n = Math.round((snow ? 240 : 200) * amt * Math.min(1.2, w * h / 160000));
 			if (n > 260) { n = 260; }
-			if (P.kind === "snow") {
+			if (snow) {
 				g.fillStyle = D.shade([255, 255, 255], 0.92);
 				for (i = 0; i < n; i++) {
 					k = flakes[i * 3 + 2];
@@ -834,6 +849,7 @@
 	function addWorld(id, def) {
 		WORLDS[id] = def; ORDER.push(id);
 		K.addEngine({ id: "tiny-" + id, label: "Tiny world: " + def.label, colors: def.colors, start: function (host, o) { return startWorld(id, host, o); } });
+		if (SSO.registerLocalBackground) { SSO.registerLocalBackground("tiny-" + id, true); }
 	}
 
 	// ================================================================ 1. the ski hill
@@ -3250,8 +3266,9 @@
 		sizeFor: function (c, thumb) { return thumb ? [960, 540] : [1920, 1080]; },
 		fields: [
 			{ key: "world", label: "Which world", type: "select", group: "World", default: ORDER[0], options: ORDER.map(function (id) { return [id, NAMES[id] || id]; }) },
-			{ key: "time", label: "Time of day", type: "select", group: "World", default: "cycle", options: [["cycle", "A full day that slowly passes"], ["day", "Always day"], ["dusk", "Always dusk"], ["night", "Always night"]] },
-			{ key: "weather", label: "Weather", type: "select", group: "World", default: "", options: [["", "Comes and goes"], ["clear", "Always clear"], ["rain", "Rain (snow on the ski hill)"], ["fog", "Fog"]] },
+			{ key: "time", label: "Time of day", type: "select", group: "World", default: "cycle", options: [["cycle", "A full day that slowly passes"], ["local", "Follow local time"], ["day", "Always day"], ["dusk", "Always dusk"], ["night", "Always night"]] },
+			{ key: "weather", label: "Weather", type: "select", group: "World", default: "", options: [["", "Comes and goes"], ["local", "Follow local weather"], ["clear", "Always clear"], ["rain", "Rain (snow on the ski hill)"], ["fog", "Fog"]] },
+			SSO.weatherPlaceField && SSO.weatherPlaceField({ weather: "local" }, "World"),
 			{ key: "busy", label: "How busy it is", type: "range", group: "World", default: 1, min: 0.4, max: 2, step: 0.1 },
 			{ key: "camera", label: "Camera", type: "select", group: "Camera", default: "follow", options: [["follow", "Follows the action"], ["wide", "One wide shot"], ["drift", "Slow drift"]] },
 			{ key: "speed", label: "How fast everything moves and the day passes", type: "range", group: "World", default: 1, min: 0.3, max: 3, step: 0.1 },
@@ -3259,7 +3276,7 @@
 			{ key: "c1", label: "Sky colour (blank = automatic)", type: "color", group: "Colours", default: "", help: "The railway and the junction are seen from above, so they show no sky." },
 			{ key: "c2", label: "Accent colour: jackets, roofs, paintwork (blank = automatic)", type: "color", group: "Colours", default: "" },
 			{ key: "c3", label: "Lamp and window light; the fireflies in the ant farm (blank = automatic)", type: "color", group: "Colours", default: "" }
-		],
+		].filter(Boolean),
 		presets: [
 			{ name: "Ski hill, following the skiers", tags: ["winter", "cozy", "retro", "cute"], values: { world: "skihill" } },
 			{ name: "Ski hill, the whole mountain by day", tags: ["winter", "retro", "simple"], values: { world: "skihill", time: "day", weather: "clear", camera: "wide" } },
@@ -3282,7 +3299,7 @@
 			var host = document.createElement("div");
 			host.style.cssText = "position:absolute;left:0;top:0;right:0;bottom:0;overflow:hidden;";
 			root.appendChild(host);
-			SSO.startEngine("tiny-" + c.world, host, { c1: c.c1, c2: c.c2, c3: c.c3, auto1: !c.c1, auto2: !c.c2, auto3: !c.c3, time: c.time, weather: c.weather, busy: c.busy, camera: c.camera, speed: c.speed, quality: c.sharp });
+			SSO.startEngine("tiny-" + c.world, host, { c1: c.c1, c2: c.c2, c3: c.c3, auto1: !c.c1, auto2: !c.c2, auto3: !c.c3, time: c.time, weather: c.weather, place: c.place, busy: c.busy, camera: c.camera, speed: c.speed, quality: c.sharp });
 		}
 	});
 

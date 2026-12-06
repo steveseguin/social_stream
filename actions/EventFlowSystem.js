@@ -4128,6 +4128,7 @@ class EventFlowSystem {
                     // Reply to source: send back to the tab that triggered the event
                     if (message && message.tid !== undefined && message.tid !== null) {
                         sendMsg.tid = message.tid;
+                        if (message.type === 'tiktok') sendMsg.tiktokSourceReply = true;
                         reverse = false;  // Don't exclude source, we're replying to it
                         relayMode = false;  // Not a broadcast
                         //console.log('[SEND MESSAGE - Action] Mode: Reply to source, tid:', message.tid);

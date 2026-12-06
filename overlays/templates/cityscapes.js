@@ -1365,6 +1365,38 @@
 			g.putImageData(img, 0, 0);
 		});
 	}
+	// Small repeating relief maps. The translucent highlights and shadows take on the scene's own lighting.
+	var cityMaterials = {};
+	function cityMaterial(kind) {
+		if (cityMaterials[kind]) { return cityMaterials[kind]; }
+		var size = 128, tile = K.canvas(size, size), g = tile.getContext("2d"), image = g.createImageData(size, size);
+		var d = image.data, x, y, i, row, joint, rough, value, seed = kind === "brick" ? 64 : 109;
+		for (y = 0, i = 0; y < size; y++) {
+			row = Math.floor(y / 8);
+			for (x = 0; x < size; x++, i += 4) {
+				rough = ihash(x, y, seed) - 0.5;
+				if (kind === "brick") {
+					// Staggered courses with chipped mortar and soot under each lip.
+					joint = x + (row % 2) * 16;
+					value = (ihash(Math.floor(joint / 32) % 4, row, seed) - 0.44) * 44 + rough * 29;
+					if (y % 8 === 0 || joint % 32 === 0) { value = -35 + rough * 27; }
+					if (y % 8 === 1 || joint % 32 === 1) { value += 21 * Math.max(0, rough + 0.65); }
+				} else if (kind === "steel") {
+					value = rough * 18 + (ihash(x, 0, seed) - 0.55) * 12;
+					if (y % 8 === 0) { value -= 49; }
+					if (y % 8 === 1) { value += 25; }
+					if (y % 32 < 2 && x % 61 < 2) { value += 45; }
+				} else {
+					value = rough * 35 + (ihash(x >> 2, y >> 2, seed) - 0.5) * 14;
+				}
+				d[i] = value > 0 ? 207 : 5; d[i + 1] = value > 0 ? 181 : 9; d[i + 2] = value > 0 ? 157 : 19;
+				d[i + 3] = Math.min(96, Math.abs(value) * (value > 0 ? 0.85 : 2));
+			}
+		}
+		g.putImageData(image, 0, 0);
+		cityMaterials[kind] = { tile: tile, pixels: new Uint32Array(d.buffer) };
+		return cityMaterials[kind];
+	}
 	function startRain(host, o) {
 		var S = settings(o), sc = scene(host, { fps: 30, quality: S.quality, maxPixels: FULL_HD });
 		var wx = S.weather || "rain", raining = wx === "rain", snowing = wx === "snow", foggy = wx === "fog";
@@ -1377,7 +1409,7 @@
 		var SNOWC = mx([232, 240, 255], c1, 0.1);
 		if (snowing) { glowC = mx(glowC, [214, 226, 255], 0.4); hazeC = mx(hazeC, [150, 166, 204], 0.35); wallC = mx(wallC, [58, 68, 96], 0.25); }
 		var lampC = [255, 196, 120], signs = [c2, c3, tune(c2, -36, 1, 1.05), AMBER, tune(c3, -52, 0.9, 1), mx(c3, WHITE, 0.6)], dark = mul(wallC, 0.4);
-		var REFL = [], lamp = { x: 0, y: 0, gy: 0, s: 1 }, sig = { x: 0, y: 0, gy: 0, s: 1 }, grate = { x: 0, y: 0, s: 1 }, walkY = 0, walkS = 1;
+		var REFL = [], lamp = { x: 0, y: 0, gy: 0, s: 1 }, sig = { x: 0, y: 0, gy: 0, s: 1 }, grate = { x: 0, y: 0, s: 1 };
 		var skyTex = fogTex(71, mx(hazeC, glowC, 0.35), 256, 96, 4, 2, 0.34, 0.8), mistTex = fogTex(83, mx(hazeC, WHITE, 0.25), 384, 96, 5, 2, 0.3, 0.8);
 		var bok = [bokehSprite([255, 240, 214]), bokehSprite([255, 76, 64]), bokehSprite(mx(c2, WHITE, 0.2)), bokehSprite(mx(c3, WHITE, 0.2)), bokehSprite(AMBER)];
 		var sigCols = [[60, 240, 150], [255, 196, 70], [255, 62, 52]], sigGlow = sigCols.map(function (c) { return K.glow(css(c), 64, 0.3); }), sigStreak = sigCols.map(streakSprite);
@@ -1386,18 +1418,130 @@
 			r.addColorStop(0, css(c, 0)); r.addColorStop(0.75, css(c, 0.9)); r.addColorStop(1, css(c, 0));
 			g.fillStyle = r; g.fillRect(0, 0, w, w);
 		});
-		var drop = K.bake(6, 48, function (g, w, h) { var gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, css(lampC, 0)); gr.addColorStop(1, css(mx(lampC, WHITE, 0.6), 1)); g.fillStyle = gr; g.fillRect(1.5, 0, 3, h); });
-		var rain = raining ? makeRain(S.detail, [200, 220, 255]) : null, snow = snowing ? makeSnow(S.detail * 1.2, [255, 255, 255]) : null;
-		var NC = Math.max(2, Math.round(5 * S.detail)), carZ = new Float32Array(NC * 2), NR = 18, rings = new Float32Array(NR * 5), ringAcc = 0, ND = 44, drops = new Float32Array(ND * 2);
+		var snow = snowing ? makeSnow(S.detail * 1.2, [255, 255, 255]) : null;
+		var NC = Math.max(2, Math.round(5 * S.detail)), carZ = new Float32Array(NC * 2);
 		var steam = K.particles(36), puff = K.glow(css(mx(hazeC, WHITE, 0.55)), 96, 0.02), steamAcc = 0;
-		var walk = { on: false, wait: 5 + Math.random() * 6, x: 0, dir: 1, ph: 0, sp: 150, tint: null };
+		var walkZ = 7.8, walkS = M / walkZ, walkY = sy(0, walkZ), passageFront = 6.55, passageBack = 9.15;
+		var walkEdge = XW / passageFront / walkS + 0.85, stride = 1.447;
+		var walk = { on: false, wait: 5 + Math.random() * 6, distance: 0, dir: 1, speed: 1.2, tint: null };
+		var figure = K.canvas(112, 168), figureG = figure.getContext("2d"), figureScale = 76;
+		var streetLights = [], drops = [], firstNear = 0, rainTime = T, rainInk = [], impacts = [], nextImpact = 0;
 		for (i = 0; i < NC * 2; i++) { carZ[i] = 13 + Math.random() * 33; }
-		for (i = 0; i < NR; i++) { rings[i * 5 + 4] = 0; }
-		for (i = 0; i < ND; i++) { drops[i * 2] = Math.random() * 2 - 1; drops[i * 2 + 1] = Math.random(); }
 		function sx(X, z) { return vx + X / z; }
 		function sy(Y, z) { return VY + (E - Y) / z; }
+		function rainBands() {
+			// Each drop falls in metres at a fixed depth. Divide the street at the crossing
+			// so an umbrella hides the rain behind it and the nearer drops pass in front.
+			drops = []; impacts = []; nextImpact = 0; rainTime = T;
+			if (!rainInk.length) {
+				[[196, 215, 233], mx(lampC, WHITE, 0.65), mx(c3, WHITE, 0.72)].forEach(function (col) {
+					rainInk.push(K.bake(4, 32, function (g, w, h) {
+						var grad = g.createLinearGradient(0, 0, 0, h);
+						grad.addColorStop(0, css(col, 0)); grad.addColorStop(0.72, css(col, 0.85)); grad.addColorStop(1, css(col, 0.6));
+						g.fillStyle = grad; g.fillRect(0, 0, w, h);
+					}));
+				});
+			}
+			function band(backZ, frontZ, count, bulb) {
+				for (var j = 0; j < Math.ceil(count * S.detail); j++) {
+					var z = frontZ + (backZ - frontZ) * Math.random(), s = M / z;
+					var ceiling = bulb ? bulb.height + 0.6 + Math.random() * 0.9 : Math.min(19, (VY + 110) / s + 1.6);
+					var drop = { z: z, s: s, floor: sy(0, z), ceiling: ceiling, height: Math.random() * ceiling, speed: 6.4 + Math.random() * 2.4 };
+					drop.left = bulb ? bulb.x - 1.7 : Math.max(-6.05, (-vx - 80) / s);
+					drop.right = bulb ? bulb.x + 1.7 : Math.min(6.05, (sc.W - vx + 80) / s);
+					drop.exposure = 0.033 + 0.023 * Math.random();
+					placeDrop(drop); drops.push(drop);
+				}
+			}
+			band(38, 17, 80); band(17, walkZ, 84);
+			// Sample the small lit volumes too. Uniform rain alone puts very few
+			// visible drops beneath any one of the distant bulbs.
+			for (var j = 0; j < 4; j++) {
+				var bulb = streetLights[j];
+				band(bulb.z + 0.62, bulb.z - 0.62, 22 - j * 3, bulb);
+			}
+			var nearBulb = streetLights[streetLights.length - 1];
+			band(nearBulb.z + 0.45, nearBulb.z - 0.45, 30, nearBulb);
+			band(walkZ, 3.3, 100); band(3.3, 0.85, 76);
+			drops.sort(function (a, b) { return b.z - a.z; });
+			firstNear = drops.findIndex(function (drop) { return drop.z < walkZ; });
+		}
+		function placeDrop(drop) {
+			drop.x = drop.left + Math.random() * (drop.right - drop.left);
+			var closest = Infinity;
+			for (var j = 0; j < streetLights.length; j++) {
+				var bulb = streetLights[j], dx = drop.x - bulb.x, dz = (drop.z - bulb.z) / ZM, dist = dx * dx + dz * dz;
+				if (dist < closest) { closest = dist; drop.bulbHeight = bulb.height; }
+			}
+			drop.lampLight = 1 / (1 + closest * 0.14);
+			drop.shopLight = 0.42 * K.smooth(2.1, 5.95, Math.abs(drop.x)) / (1 + 0.07 * Math.abs(drop.z - 10));
+			drop.ink = drop.lampLight > drop.shopLight || drop.x > 0 ? 1 : 2;
+		}
+		function advanceRain() {
+			var dt = T - rainTime; rainTime = T;
+			for (var j = 0; j < drops.length; j++) {
+				var drop = drops[j];
+				drop.height -= dt * drop.speed;
+				if (drop.height <= 0) {
+					if (Math.abs(drop.x) < 4 && Math.random() < 0.09) {
+						impacts[nextImpact] = { x: vx + drop.x * drop.s, y: drop.floor, s: drop.s, at: T + drop.height / drop.speed, life: 0.29 + Math.random() * 0.21 };
+						nextImpact = (nextImpact + 1) % 28;
+					}
+					drop.height = drop.ceiling + drop.height % drop.ceiling; placeDrop(drop);
+				}
+			}
+		}
+		function streetRain(g, from, to) {
+			var j, drop, s, x, y, length, dy, light, w;
+			g.save(); g.transform(1, 0, -0.085, 1, 0, 0);
+			for (j = from; j < to; j++) {
+				drop = drops[j]; s = drop.s;
+				x = vx + drop.x * s; y = drop.floor - drop.height * s;
+				if (y < -1 || y > 1080 + 100 || drop.x + 0.085 * drop.height > XW / M) { continue; }
+				length = drop.speed * s * drop.exposure;
+				dy = drop.height - drop.bulbHeight;
+				light = drop.lampLight / (1 + Math.abs(dy) * (dy > 0 ? 1.3 : 0.17)) + drop.shopLight / (1 + Math.abs(drop.height - 3) * 0.24);
+				g.globalAlpha = Math.min(0.86, 0.22 + light * 0.64) * Math.min(1, (drop.ceiling - drop.height) * 2.8);
+				w = 1.18 + light * 0.45 + s * 0.003;
+				g.drawImage(rainInk[light > 0.18 ? drop.ink : 0], x + 0.085 * drop.floor - w / 2, y - length, w, length);
+			}
+			g.restore();
+		}
+		function drawImpacts(g) {
+			for (var j = 0; j < impacts.length; j++) {
+				var p = impacts[j], a = (T - p.at) / p.life;
+				if (a >= 1) { continue; }
+				var r = 0.65 + (0.018 + 0.15 * a) * p.s;
+				g.globalAlpha = 0.43 * (1 - a) * (1 - a);
+				g.drawImage(ring, p.x - r, p.y - r * 0.18, 2 * r, 0.36 * r);
+			}
+			g.globalAlpha = 1;
+		}
 		function wallQuad(c, sgn, z0, z1, Y0, Y1) {
 			c.beginPath(); c.moveTo(sx(sgn * XW, z0), sy(Y0, z0)); c.lineTo(sx(sgn * XW, z1), sy(Y0, z1)); c.lineTo(sx(sgn * XW, z1), sy(Y1, z1)); c.lineTo(sx(sgn * XW, z0), sy(Y1, z0)); c.closePath(); c.fill();
+		}
+		// Project the material in wall coordinates so brick courses and shutter ribs converge with the windows.
+		// Only visible pixels in the near facades are sampled while baking the static street layer.
+		function surface(g, sgn, z0, z1, bottom, top, material) {
+			var k = Math.min(1, sc.k), a = sx(sgn * XW, z0), b = sx(sgn * XW, z1);
+			var left = Math.max(0, Math.floor(Math.min(a, b) * k)), right = Math.min(Math.ceil(sc.W * k), Math.ceil(Math.max(a, b) * k));
+			var upper = Math.max(0, Math.floor(Math.min(sy(top, z0), sy(top, z1)) * k));
+			var lower = Math.min(Math.ceil(1080 * k), Math.ceil(Math.max(sy(bottom, z0), sy(bottom, z1)) * k));
+			var w = right - left, h = lower - upper;
+			if (w < 2 || h < 2) { return; }
+			var pixels = cityMaterial(material).pixels, cv = K.canvas(w, h), ctx = cv.getContext("2d");
+			var img = ctx.createImageData(w, h), out = new Uint32Array(img.data.buffer);
+			var scale = 128 / (1.65 * M), x, y, z, u, v, step, first, end;
+			for (x = 0; x < w; x++) {
+				z = XW / Math.abs((left + x + 0.5) / k - vx);
+				u = Math.floor((z - z0) * 128 / (2.8 * ZM)) & 127;
+				first = Math.max(0, Math.ceil(sy(top, z) * k - upper - 0.5));
+				end = Math.min(h, Math.ceil(sy(bottom, z) * k - upper - 0.5));
+				step = scale * z / k;
+				v = (((upper + first + 0.5) / k - VY) * z - E) * scale;
+				for (y = first; y < end; y++, v += step) { out[y * w + x] = pixels[((Math.floor(v) & 127) << 7) + u]; }
+			}
+			ctx.putImageData(img, 0, 0); g.drawImage(cv, left / k, upper / k, w / k, h / k);
 		}
 		function groundQuad(c, X0, X1, z0, z1) {
 			c.beginPath(); c.moveTo(sx(X0, z0), sy(0, z0)); c.lineTo(sx(X1, z0), sy(0, z0)); c.lineTo(sx(X1, z1), sy(0, z1)); c.lineTo(sx(X0, z1), sy(0, z1)); c.closePath(); c.fill();
@@ -1407,6 +1551,7 @@
 				var lc = lightCanvas(g, W, H), R = K.seeded("rainstreet9"), gr, j, x, y, z, s, r, top, gy, hx, n;
 				vx = W * (S.layout === "split" ? 0.62 : 0.5);
 				REFL = [];
+				streetLights = [];
 				// the sky between the roofs: low cloud lit from the street
 				gr = g.createLinearGradient(0, 0, 0, VY + 40);
 				gr.addColorStop(0, css(mul(c1, 0.35))); gr.addColorStop(0.55, css(mx(mul(c1, 0.7), hazeC, 0.35))); gr.addColorStop(1, css(mx(hazeC, glowC, 0.45)));
@@ -1434,7 +1579,6 @@
 				// a crossing, its paint worn
 				g.fillStyle = css(mx(hazeC, WHITE, 0.45), 0.24);
 				for (x = -3.3; x < 3.2; x += 0.95) { groundQuad(g, x * M, (x + 0.5) * M, 3.02, 3.95); }
-				walkS = M / 3.45; walkY = sy(0, 3.45);
 				if (snowing) {
 					// snow lying on the pavements, banked along the kerbs, slush at the road's edges and a dusting down the middle;
 					// the wheel tracks stay dark and wet
@@ -1489,6 +1633,15 @@
 					var zm = (b.z0 + b.z1) / 2, hz = 1 - Math.exp(-zm / 26), wc = mx(mul(wallC, 0.7 + 0.7 * b.tone), hazeC, hz * 0.85), f, zc, st, ci, col, q, zs, wm, Y0, Y1, x0, yy, hh, wpx, qa;
 					var glass = css(mx(wc, mx(hazeC, c3, 0.25), 0.22)), sill = css(mul(wc, 1.5)), near = zm < 16, lit = zm < 8 ? Math.max(b.lit, 0.22) : b.lit, snowCss = css(mx(SNOWC, hazeC, hz * 0.7));
 					g.fillStyle = css(wc); wallQuad(g, sgn, b.z0, b.z1, 0, b.H);
+					if (zm < 18) {
+						surface(g, sgn, b.z0, b.z1, 0, b.H, b.tone > 0.74 ? "stone" : "brick");
+						var stains = K.seeded("runoff" + sgn + b.z0), run, edge;
+						for (run = 0; run < 15; run++) {
+							edge = b.z0 + stains() * (b.z1 - b.z0 - 0.12 * ZM);
+							g.fillStyle = css(dark, 0.09 + stains() * 0.11);
+							wallQuad(g, sgn, edge, edge + (0.03 + stains() * 0.09) * ZM, (1 + stains() * 4) * M, b.H);
+						}
+					}
 					if (zm < 12) {
 						// piers up the wall, and the wash of the street's light across its foot
 						g.fillStyle = css(mul(wc, 1.26));
@@ -1508,6 +1661,10 @@
 							for (zc = b.z0 + 0.5 * ZM; zc + 1.1 * ZM < b.z1 - 0.2 * ZM; zc += 1.75 * ZM) {
 								if (R() < 0.45) { st = R() < lit; } else { R(); }
 								ci = R(); q = R();
+								if (near) {
+									g.fillStyle = css(mul(wc, 0.42)); wallQuad(g, sgn, zc - 0.08 * ZM, zc + 1.19 * ZM, f + 0.73 * M, f + 2.43 * M);
+									g.fillStyle = css(mx(wc, hazeC, 0.35)); wallQuad(g, sgn, zc - 0.12 * ZM, zc + 1.23 * ZM, f + 2.38 * M, f + 2.47 * M);
+								}
 								if (st) {
 									col = mx(ci < 0.6 ? WIN_WARM : ci < 0.8 ? WIN_AMBER : ci < 0.92 ? WIN_COOL : c3, wc, hz * 0.7);
 									lc.fillStyle = css(col, 0.3 + 0.55 * q); wallQuad(lc, sgn, zc, zc + 1.1 * ZM, f + 0.8 * M, f + 2.3 * M);
@@ -1558,6 +1715,18 @@
 						g.fillStyle = css(mul(wc, 0.8)); wallQuad(g, sgn, b.z0 + 0.5 * ZM, b.z1 - 0.5 * ZM, 0.1 * M, 2.9 * M);
 						g.fillStyle = css(mul(wc, 1.25));
 						for (f = 0.3 * M; f < 2.8 * M; f += 0.26 * M) { wallQuad(g, sgn, b.z0 + 0.5 * ZM, b.z1 - 0.5 * ZM, f, f + 0.05 * M); }
+						if (near && b.z1 - b.z0 > ZM) {
+							// A painted enamel band runs through the ribs and catches the adjacent shop's light.
+							col = sgn < 0 ? mx(c3, wc, 0.70) : mx(c2, wc, 0.70);
+							g.fillStyle = css(col, 0.65); wallQuad(g, sgn, b.z0 + 0.5 * ZM, b.z1 - 0.5 * ZM, 0.82 * M, 1.09 * M);
+							g.fillStyle = css(col, 0.45); wallQuad(g, sgn, b.z0 + 0.5 * ZM, b.z1 - 0.5 * ZM, 1.15 * M, 1.19 * M);
+							surface(g, sgn, b.z0 + 0.5 * ZM, b.z1 - 0.5 * ZM, 0.1 * M, 2.9 * M, "steel");
+							// Break long storefronts into separately framed roller doors.
+							for (zc = b.z0 + 0.6 * ZM; zc < b.z1 - 0.65 * ZM; zc += 2.4 * ZM) {
+								g.fillStyle = css(mul(wc, 0.52)); wallQuad(g, sgn, zc, zc + 0.12 * ZM, 0.06 * M, 2.93 * M);
+								g.fillStyle = css(mx(wc, lampC, 0.27)); wallQuad(g, sgn, zc + 0.02 * ZM, zc + 0.045 * ZM, 0.16 * M, 2.85 * M);
+							}
+						}
 						g.fillStyle = css(mx(mul(signs[b.aw], 0.3), wc, 0.45 + hz * 0.4)); wallQuad(g, sgn, b.z0 + 0.3 * ZM, b.z1 - 0.3 * ZM, 2.95 * M, 3.6 * M);
 						g.fillStyle = css(mul(wc, 0.6), 0.45);
 						for (zc = b.z0 + 0.3 * ZM; zc < b.z1 - 0.8 * ZM; zc += ZM) { wallQuad(g, sgn, zc, zc + 0.5 * ZM, 2.95 * M, 3.6 * M); }
@@ -1571,6 +1740,16 @@
 						}
 					}
 					if (snowing && zm < 30) { g.fillStyle = snowCss; wallQuad(g, sgn, b.z0 + 0.25 * ZM, b.z1 - 0.25 * ZM, 3.58 * M, 3.7 * M); }
+					if (near) {
+						// Downpipes cast a narrow shadow past the ledges. Clamps and the rounded wet edge pick up the light.
+						zs = b.z1 - 0.31 * ZM;
+						g.fillStyle = css(dark, 0.75); wallQuad(g, sgn, zs, zs + 0.19 * ZM, 0.1 * M, b.H);
+						g.fillStyle = css(mx(wc, [100, 109, 114], 0.32)); wallQuad(g, sgn, zs, zs + 0.095 * ZM, 0.13 * M, b.H);
+						g.fillStyle = css(mx(wc, lampC, 0.26)); wallQuad(g, sgn, zs + 0.016 * ZM, zs + 0.038 * ZM, 0.14 * M, b.H);
+						for (f = 0.8 * M; f < 8 * M; f += 1.65 * M) {
+							g.fillStyle = css(mul(wc, 0.52)); wallQuad(g, sgn, zs - 0.034 * ZM, zs + 0.136 * ZM, f, f + 0.08 * M);
+						}
+					}
 					q = zm < 34 ? 1 + (R() < 0.55 ? 1 : 0) + (R() < 0.2 ? 1 : 0) : 0;
 					for (f = 0; f < q; f++) {
 						zs = b.z0 + (b.z1 - b.z0) * (0.15 + 0.7 * R()); wm = (0.7 + R() * 0.7) * M; Y0 = (3.9 + R() * 3.2) * M; Y1 = Y0 + (1.6 + R() * 3.4) * M; col = signs[Math.floor(R() * signs.length)];
@@ -1600,6 +1779,94 @@
 					building(sgn, { z0: 0.45, z1: list[0].z0, H: 34 * M, tone: 0.45, shop: 0, lit: 0.1, aw: sgn > 0 ? 2 : 4 });
 					R = m;
 				});
+				// Covered side passages at the crossing. The near jamb also occludes the walker.
+				[-1, 1].forEach(function (side) {
+					var front = passageFront, rear = passageBack, roof = side < 0 ? 3.02 : 3.28;
+					var entry = sx(side * XW, rear), inner = sx(side * (XW + 3.6 * M), rear);
+					var floor = sy(0, rear), scale = M / rear, light = side < 0 ? mx(c3, WHITE, 0.62) : mx(AMBER, WHITE, 0.32);
+					lc.save(); lc.globalCompositeOperation = "destination-out"; lc.fillStyle = "#000";
+					wallQuad(lc, side, front - 0.12, rear + 0.12, -0.03 * M, (roof + 0.2) * M); lc.restore();
+					g.save(); g.fillStyle = css(mx(wallC, hazeC, 0.14));
+					wallQuad(g, side, front, rear, 0, roof * M); g.clip();
+					// The return wall runs away from the main street. Its floor and soffit
+					// continue sideways behind the corner, catching the light inside.
+					g.fillStyle = css(mx(wallC, light, 0.13)); groundQuad(g, side * XW, side * (XW + 5 * M), front, rear);
+					g.fillStyle = css(light, 0.13); groundQuad(g, side * (XW + 0.12 * M), side * (XW + 2.9 * M), rear - 0.58, rear - 0.50);
+					g.fillStyle = css(wallC, 0.7); groundQuad(g, side * (XW + 0.35 * M), side * (XW + 0.40 * M), front, rear);
+					g.save(); g.translate(entry, floor); g.scale(side * scale, scale);
+					var wash = g.createLinearGradient(0, 0, 3.6, 0);
+					wash.addColorStop(0, css(mx(wallC, light, 0.22))); wash.addColorStop(0.42, css(mx(wallC, light, 0.11))); wash.addColorStop(1, css(wallC));
+					g.fillStyle = wash; g.fillRect(0, -roof, 3.6, roof);
+					g.fillStyle = css(wallC, 0.38);
+					for (var row = 0; row < 8; row++) {
+						g.fillRect(0, -0.18 - row * 0.36, 3.6, 0.015);
+						for (var joint = (row % 2) * 0.42; joint < 3.6; joint += 0.84) { g.fillRect(joint, -0.53 - row * 0.36, 0.014, 0.35); }
+					}
+					g.fillStyle = css(wallC, 0.65); g.fillRect(0, -0.17, 3.6, 0.17);
+					g.fillStyle = css(mx(wallC, light, 0.35)); g.fillRect(0, -0.18, 3.6, 0.026);
+					// Backlit glazing in the arcade, a recessed delivery door across the street.
+					var bayX = side < 0 ? 0.44 : 0.76, bayW = side < 0 ? 1.45 : 1.04;
+					g.fillStyle = css(mul(wallC, 0.6)); g.fillRect(bayX, -2.25, bayW, 2.25);
+					g.fillStyle = css(mx(wallC, light, 0.23)); g.fillRect(bayX + 0.04, -2.22, 0.04, 2.20);
+					if (side < 0) {
+						g.fillStyle = css(mx(wallC, AMBER, 0.29)); g.fillRect(bayX + 0.13, -2.11, bayW - 0.26, 1.48);
+						g.fillStyle = css(wallC); g.fillRect(bayX + 0.68, -2.11, 0.05, 1.50); g.fillRect(bayX + 0.1, -1.87, bayW - 0.2, 0.035);
+					} else {
+						g.fillStyle = css(mx(wallC, light, 0.46)); g.fillRect(bayX + 0.19, -1.83, 0.28, 0.40);
+						g.fillStyle = css(wallC); g.fillRect(bayX + 0.19, -1.62, 0.28, 0.025);
+						g.fillStyle = css(mx(wallC, light, 0.30)); g.fillRect(bayX + 0.81, -1.05, 0.10, 0.035);
+					}
+					var bulbX = bayX + bayW * 0.54;
+					var spill = g.createRadialGradient(bulbX, -2.51, 0.02, bulbX, -2.48, 0.8);
+					spill.addColorStop(0, css(light, 0.29)); spill.addColorStop(0.43, css(light, 0.08)); spill.addColorStop(1, css(light, 0));
+					g.fillStyle = spill; g.fillRect(bulbX - 0.83, -roof, 1.66, roof - 1.62);
+					g.fillStyle = css(wallC); g.fillRect(bulbX - 0.21, -2.58, 0.42, 0.10);
+					g.fillStyle = css(mx(light, WHITE, 0.48)); g.fillRect(bulbX - 0.17, -2.50, 0.34, 0.045);
+					g.restore();
+					g.strokeStyle = css(light, 0.27); g.lineWidth = 1.25;
+					g.beginPath(); g.moveTo(entry, floor); g.lineTo(inner, floor); g.stroke();
+					// The overhead beams cross the mouth in perspective and continue into the recess.
+					g.strokeStyle = css(mx(wallC, light, 0.18)); g.lineWidth = 0.06 * scale;
+					for (var beam = 0.15; beam < 3; beam += 1.35) {
+						var bx = side * (XW + beam * M);
+						g.beginPath(); g.moveTo(sx(bx, front), sy(roof * M, front)); g.lineTo(sx(bx, rear), sy(roof * M, rear)); g.stroke();
+					}
+					g.restore();
+					g.fillStyle = css(mx(wallC, hazeC, 0.24));
+					wallQuad(g, side, front - 0.15, front, 0, (roof + 0.17) * M);
+					wallQuad(g, side, front, rear + 0.12, roof * M, (roof + 0.17) * M);
+					g.fillStyle = css(mx(wallC, light, 0.39));
+					wallQuad(g, side, front - 0.018, front, 0, roof * M);
+					wallQuad(g, side, front, rear, roof * M, (roof + 0.028) * M);
+				});
+				// Wheat-pasted prints at eye level on the near shutters, fitted to the same vanishing point as the shop.
+				[-1, 1].forEach(function (side) {
+					var print = K.seeded("streetprints" + side), k, z0, z1, h0, ax, ay, paper, ink, tear;
+					for (k = 0; k < (side < 0 ? 3 : 2); k++) {
+						z0 = (side < 0 ? 3.02 : 3.62) + k * 0.25; z1 = z0 + (0.39 + print() * 0.14) * ZM;
+						h0 = (2.04 - print() * 0.21) * M; ax = sx(side * XW, z0); ay = sy(h0, z0);
+						g.save(); g.transform((sx(side * XW, z1) - ax) / 42, (sy(h0, z1) - ay) / 42, 0, M / z0 * 0.75 / 62, ax, ay);
+						paper = mx([168, 157, 137], hazeC, 0.52);
+						ink = mx(k % 2 ? c2 : c3, wallC, 0.60);
+						g.globalAlpha = 0.83; g.fillStyle = css(paper);
+						g.beginPath(); g.moveTo(0, 1); g.lineTo(41, 0); g.lineTo(42, 56);
+						for (tear = 41; tear >= 0; tear -= 4) { g.lineTo(tear, 62 - print() * (k ? 4 : 12)); }
+						g.closePath(); g.clip(); g.fillRect(0, 0, 42, 62);
+						g.fillStyle = css(ink); g.fillRect(3, 5, 36, 37);
+						g.fillStyle = css(paper); g.strokeStyle = css(paper);
+						if (side > 0) {
+							for (tear = 3; tear < 14; tear += 3) { g.beginPath(); g.arc(21, 23, tear, 0.22, TAU - 0.32); g.stroke(); }
+						} else if (k === 1) {
+							for (tear = 0; tear < 5; tear++) { g.fillRect(7 + tear * 6, 12 + Math.sin(tear) * 5, 3.5, 18 - Math.cos(tear) * 4); }
+						} else {
+							g.beginPath(); g.arc(22, 22, 8, 0, TAU); g.fill();
+							g.fillStyle = css(ink); g.beginPath(); g.moveTo(3, 34); g.lineTo(30, 13); g.lineTo(39, 36); g.fill();
+						}
+						g.fillStyle = css(ink);
+						g.fillRect(4, 46, 32, 2.8); g.fillRect(4, 51, 19, 1.7);
+						g.fillStyle = css(dark, 0.36); g.fillRect(0, 29, 42, 1); g.restore();
+					}
+				});
 				// wires across the street, one strung with lanterns
 				[5.4, 7.6, 10.5, 15].forEach(function (zw, n3) {
 					var Y = (7.2 + n3 * 0.5) * M, xa = sx(-XW, zw), xb = sx(XW, zw), yw = sy(Y, zw), sag = 0.8 * M / zw, m, tt, lx, ly, rr;
@@ -1620,6 +1887,11 @@
 					g.fillStyle = css(mx(dark, hazeC, 1 - Math.exp(-z / 24))); g.fillRect(x - Math.max(0.5, 0.07 * s), top, Math.max(1, 0.14 * s), gy - top);
 					hx = x + (j % 2 ? 1 : -1) * 1.3 * s; g.fillRect(Math.min(x, hx), top, Math.abs(hx - x), Math.max(1, 0.1 * s));
 					lc.fillStyle = css(mx(lampC, WHITE, 0.3)); lc.beginPath(); lc.arc(hx, top + 0.12 * s, Math.max(1.4, 0.24 * s), 0, TAU); lc.fill();
+					if (raining) {
+						streetLights.push({ z: z, x: (hx - vx) / s, height: 5.98 });
+						lc.save(); lc.globalAlpha = 0.17 * Math.exp(-z / 40); lc.translate(hx, top + 0.12 * s); lc.scale(1, -1);
+						lc.drawImage(cone, -2.1 * s, -5.98 * s, 4.2 * s, 5.98 * s); lc.restore();
+					}
 					REFL.push([hx, Math.max(3, 0.6 * s), gy, 6 * s, lampC, 0.5 * Math.exp(-z / 40)]);
 				}
 				// the near lamp, right: post, arm, head; its pool of light on the ground
@@ -1631,7 +1903,10 @@
 				g.fillStyle = css(dark); g.fillRect(hx - 0.4 * s, top - 0.06 * s, 0.8 * s, 0.16 * s);
 				lc.fillStyle = css(mx(lampC, WHITE, 0.6)); lc.beginPath(); lc.ellipse(hx, top + 0.13 * s, 0.3 * s, 0.07 * s, 0, 0, TAU); lc.fill();
 				if (snowing) { g.fillStyle = css(SNOWC); g.fillRect(hx - 0.4 * s, top - 0.13 * s, 0.8 * s, 0.08 * s); g.fillRect(hx + 0.4 * s, top - 0.09 * s, 0.6 * s, 0.045 * s); }
-				lamp.x = hx; lamp.y = top + 0.14 * s; lamp.gy = gy; lamp.s = s;
+				lamp.x = hx; lamp.postX = x; lamp.y = top + 0.14 * s; lamp.gy = gy; lamp.s = s;
+				if (raining) {
+					streetLights.push({ z: z, x: (hx - vx) / s, height: 4.96 }); rainBands();
+				}
 				lc.save(); lc.translate(hx, gy + 0.1 * s); lc.scale(1, 0.24);
 				r = lc.createRadialGradient(0, 0, 0, 0, 0, 3.2 * s); r.addColorStop(0, css(lampC, 0.42)); r.addColorStop(0.5, css(lampC, 0.16)); r.addColorStop(1, css(lampC, 0));
 				lc.fillStyle = r; lc.fillRect(-3.3 * s, -3.3 * s, 6.6 * s, 6.6 * s); lc.restore();
@@ -1645,7 +1920,7 @@
 				g.fillStyle = css(mul(dark, 0.35));
 				for (j = 0; j < 3; j++) { g.beginPath(); g.arc(hx, top + (0.44 + j * 0.42) * s, 0.15 * s, 0, TAU); g.fill(); }
 				if (snowing) { g.fillStyle = css(SNOWC); g.fillRect(hx - 0.27 * s, top + 0.12 * s, 0.54 * s, 0.07 * s); g.fillRect(x + 0.1 * s, top + 0.075 * s, 2 * s, 0.05 * s); }
-				sig.x = hx; sig.y = top; sig.gy = gy; sig.s = s;
+				sig.x = hx; sig.postX = x; sig.y = top; sig.gy = gy; sig.s = s;
 				// lights far down the street, out of focus
 				for (j = 0; j < 34; j++) {
 					x = vx + (R() + R() + R() - 1.5) * Math.min(W, 1500) * 0.15; y = VY - 74 + (R() + R() - 1) * 110; s = 6 + R() * 13;
@@ -1703,34 +1978,158 @@
 			var j, n = 6;
 			for (j = 0; j < n; j++) { g.drawImage(spr, 0, j * 32, 32, 32, x - w / 2 + (1.5 + j * 1.6) * Math.sin(T * 1.7 + j * 1.3 + seed), y + j * h / n, w, h / n + 0.5); }
 		}
-		// someone with an umbrella, drawn from a few shapes; ph is the walking phase
-		function person(g, x, gy, s, ph, dir, canopy, rim) {
-			var sw = Math.sin(ph), cw = Math.cos(ph), bob = Math.abs(cw) * 1.5;
-			g.save(); g.translate(x, gy); g.scale(dir * s, s); g.translate(0, -bob);
-			g.strokeStyle = "#04060b"; g.fillStyle = "#04060b"; g.lineCap = "round"; g.lineJoin = "round";
-			g.lineWidth = 8.5;
-			g.beginPath(); g.moveTo(1, -46); g.quadraticCurveTo(5 + 9 * sw, -24, 16 * sw, bob - 3 - Math.max(0, cw) * 6);
-			g.moveTo(-1, -46); g.quadraticCurveTo(3 - 9 * sw, -24, -16 * sw, bob - 3 - Math.max(0, -cw) * 6); g.stroke();
-			g.lineWidth = 6;
-			g.beginPath(); g.moveTo(16 * sw, bob - 2.5 - Math.max(0, cw) * 6); g.lineTo(16 * sw + 7, bob - 2.5 - Math.max(0, cw) * 6);
-			g.moveTo(-16 * sw, bob - 2.5 - Math.max(0, -cw) * 6); g.lineTo(-16 * sw + 7, bob - 2.5 - Math.max(0, -cw) * 6); g.stroke();
-			// a long coat, a little wider at the hem and swinging with the stride
-			g.beginPath(); g.moveTo(-10, -80); g.quadraticCurveTo(-10, -88, -3, -88); g.lineTo(5, -88); g.quadraticCurveTo(12, -88, 12, -80);
-			g.lineTo(15 + sw * 3, -36); g.quadraticCurveTo(1 + sw * 3, -32, -14 + sw * 3, -36); g.closePath(); g.fill();
-			g.beginPath(); g.arc(1.5, -95, 6.8, 0, TAU); g.fill();
-			g.lineWidth = 6; g.beginPath(); g.moveTo(6, -82); g.lineTo(13, -68); g.stroke();
-			g.beginPath(); g.moveTo(-6, -82); g.quadraticCurveTo(-11 - sw * 4, -66, -8 - sw * 7, -54); g.stroke();
-			g.lineWidth = 1.8; g.beginPath(); g.moveTo(12, -66); g.lineTo(9, -136); g.stroke();
-			g.fillStyle = canopy;
-			g.beginPath(); g.moveTo(-31, -107); g.quadraticCurveTo(9, -150, 49, -107);
-			g.quadraticCurveTo(39, -113, 29, -107); g.quadraticCurveTo(19, -113, 9, -107); g.quadraticCurveTo(-1, -113, -11, -107); g.quadraticCurveTo(-21, -113, -31, -107); g.fill();
-			if (rim) { g.strokeStyle = rim; g.lineWidth = 1.5; g.beginPath(); g.moveTo(-28, -110); g.quadraticCurveTo(9, -148, 46, -110); g.stroke(); }
+		// Side-view landmarks in centimetres, sampled round one walking stride.
+		// Hip, knee, ankle, heel, toe, shoulder, elbow and wrist; each pair is forward, up.
+		// Motion from CMU Graphics Lab, trial 35_01 (mocap.cs.cmu.edu, NSF EIA-0196217).
+		var gait = [
+			[4, 88, 24, 51, 33, 7, 32, 0, 53, 8, 0, 143, -7, 107, 3, 80],
+			[5, 88, 25, 52, 30, 7, 26, 0, 49, 4, 0, 143, -6, 107, 2, 80],
+			[5, 89, 25, 52, 25, 7, 21, 0, 44, 2, 0, 143, -5, 108, 3, 80],
+			[6, 90, 24, 52, 20, 7, 15, 0, 39, 0, 1, 144, -5, 109, 4, 81],
+			[6, 91, 21, 52, 14, 7, 9, 0, 33, 0, 1, 145, -4, 110, 5, 82],
+			[6, 92, 18, 51, 8, 8, 3, 0, 27, 0, 1, 146, -3, 111, 8, 83],
+			[5, 92, 15, 51, 2, 8, -3, 0, 21, 0, 1, 147, -1, 112, 10, 85],
+			[4, 91, 12, 50, -4, 8, -9, 0, 15, 0, 1, 147, 0, 112, 13, 86],
+			[3, 91, 8, 49, -10, 8, -15, 0, 9, 0, 1, 147, 1, 112, 16, 87],
+			[3, 91, 3, 49, -15, 8, -21, 1, 3, 0, 1, 146, 2, 112, 19, 88],
+			[2, 91, -1, 49, -21, 9, -27, 1, -3, 0, 2, 146, 3, 111, 21, 88],
+			[2, 90, -5, 49, -26, 9, -32, 2, -9, 0, 2, 145, 4, 110, 22, 88],
+			[2, 90, -6, 48, -31, 11, -38, 5, -15, 0, 2, 144, 5, 110, 23, 87],
+			[3, 90, -5, 48, -35, 14, -41, 10, -21, 0, 3, 144, 5, 109, 23, 87],
+			[5, 90, -1, 48, -35, 18, -40, 15, -27, 0, 3, 144, 4, 110, 22, 87],
+			[5, 90, 5, 48, -32, 22, -35, 20, -30, 1, 3, 145, 4, 110, 20, 86],
+			[5, 90, 12, 49, -26, 25, -30, 23, -25, 3, 3, 146, 3, 110, 19, 86],
+			[5, 91, 18, 50, -19, 25, -24, 22, -14, 4, 2, 146, 1, 111, 16, 86],
+			[5, 91, 22, 52, -11, 23, -17, 19, -2, 3, 1, 147, -1, 111, 14, 86],
+			[4, 90, 25, 54, -2, 18, -8, 13, 11, 2, 0, 147, -2, 111, 11, 86],
+			[4, 90, 27, 54, 8, 14, 3, 7, 25, 2, 0, 146, -4, 111, 9, 85],
+			[3, 89, 27, 54, 19, 10, 15, 2, 38, 3, 0, 146, -5, 110, 7, 84],
+			[3, 89, 25, 53, 30, 8, 27, 0, 50, 6, -1, 145, -6, 109, 5, 82],
+			[3, 89, 24, 52, 36, 8, 35, 0, 55, 11, 0, 144, -7, 108, 4, 81]
+		];
+		var nearPose = new Float32Array(16), farPose = new Float32Array(16);
+		function sampleGait(phase, pose) {
+			var f = phase * gait.length, index = Math.floor(f), mix = f - index;
+			var a = gait[index], b = gait[(index + 1) % gait.length];
+			for (var j = 0; j < a.length; j++) { pose[j] = (a[j] + (b[j] - a[j]) * mix) * 0.01; }
+		}
+		function paintWalker(phase) {
+			var g = figureG, swing = Math.cos(TAU * phase);
+			sampleGait(phase, nearPose); sampleGait((phase + 0.5) % 1, farPose);
+			g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, figure.width, figure.height);
+			g.setTransform(figureScale, 0, 0, figureScale, 54, 160);
+			g.lineCap = "round"; g.lineJoin = "round";
+			function trouser(p, near) {
+				var hip = p[0], waist = -p[1], knee = p[2], bend = -p[3], ankle = p[4], cuff = -p[5];
+				g.fillStyle = near ? "#2b2d37" : "#1b202b"; g.beginPath();
+				g.moveTo(hip - 0.097, waist); g.quadraticCurveTo(hip - 0.092, waist + 0.17, knee - 0.070, bend);
+				g.quadraticCurveTo(knee - 0.085, bend + 0.12, ankle - 0.057, cuff + 0.024);
+				g.quadraticCurveTo(ankle, cuff + 0.038, ankle + 0.065, cuff + 0.014);
+				g.quadraticCurveTo(ankle + 0.053, cuff - 0.11, knee + 0.068, bend + 0.038);
+				g.quadraticCurveTo(knee + 0.092, bend - 0.014, knee + 0.063, bend - 0.10);
+				g.lineTo(hip + 0.102, waist - 0.025); g.closePath(); g.fill();
+				// Build the sole between its recorded heel and toe contacts so it rolls
+				// off the pavement before the knee brings the foot forward.
+				var dx = p[8] - p[6], dy = p[7] - p[9], sole = Math.sqrt(dx * dx + dy * dy);
+				g.save(); g.translate(p[6], -p[7]); g.rotate(Math.atan2(dy, dx));
+				g.fillStyle = near ? "#29282c" : "#1b1e25"; g.beginPath(); g.moveTo(-0.016, -0.002);
+				g.quadraticCurveTo(-0.018, -0.054, 0.004, -0.104); g.lineTo(0.091, -0.092);
+				g.quadraticCurveTo(0.128, -0.046, sole - 0.026, -0.037);
+				g.quadraticCurveTo(sole + 0.025, -0.032, sole + 0.016, -0.009);
+				g.quadraticCurveTo(sole - 0.009, 0.003, sole * 0.58, -0.005);
+				g.lineTo(0.072, -0.013); g.lineTo(0.058, 0); g.closePath(); g.fill(); g.restore();
+			}
+			trouser(farPose, false); trouser(nearPose, true);
+			g.save();
+			var hipX = (nearPose[0] + farPose[0]) * 0.5, hipY = (nearPose[1] + farPose[1]) * 0.5;
+			var shoulderX = (nearPose[10] + farPose[10]) * 0.5, shoulderY = (nearPose[11] + farPose[11]) * 0.5;
+			g.translate(hipX, -hipY);
+			g.rotate(Math.atan2(shoulderX - hipX, shoulderY - hipY) + 0.06);
+			g.translate(0, 0.89);
+			// A turned-up collar, a bent head and the weight of a wet coat pulling at its hem.
+			g.fillStyle = "#32323b"; g.beginPath(); g.moveTo(0.105, -1.48);
+			g.bezierCurveTo(-0.10, -1.51, -0.137, -1.33, -0.142, -1.13);
+			g.quadraticCurveTo(-0.164, -0.90, -0.205 - swing * 0.023, -0.70);
+			g.quadraticCurveTo(-0.04, -0.64, 0.155, -0.696);
+			g.quadraticCurveTo(0.094, -0.99, 0.145, -1.19); g.quadraticCurveTo(0.17, -1.37, 0.105, -1.48); g.fill();
+			g.fillStyle = "#252934"; g.beginPath(); g.moveTo(-0.044, -1.31);
+			g.quadraticCurveTo(-0.014, -0.96, -0.09 - swing * 0.022, -0.69); g.lineTo(-0.175, -0.71); g.fill();
+			// Side profile in the shade of the canopy.
+			g.fillStyle = "#605148"; g.beginPath(); g.moveTo(0.012, -1.52);
+			g.quadraticCurveTo(-0.011, -1.69, 0.13, -1.685); g.quadraticCurveTo(0.204, -1.672, 0.194, -1.592);
+			g.lineTo(0.218, -1.547); g.lineTo(0.184, -1.54); g.quadraticCurveTo(0.181, -1.465, 0.108, -1.475);
+			g.lineTo(0.089, -1.425); g.lineTo(0.012, -1.465); g.fill();
+			g.fillStyle = "#282a32"; g.beginPath(); g.moveTo(0.013, -1.53); g.quadraticCurveTo(-0.078, -1.72, 0.094, -1.729);
+			g.quadraticCurveTo(0.205, -1.738, 0.205, -1.639); g.quadraticCurveTo(0.111, -1.645, 0.065, -1.573); g.fill();
+			g.fillStyle = "#45424a"; g.beginPath(); g.moveTo(-0.071, -1.461); g.lineTo(-0.077, -1.528);
+			g.lineTo(0.116, -1.462); g.lineTo(0.084, -1.38); g.fill();
+			// The elbow hangs below the hand gripping the shaft.
+			g.strokeStyle = "#292c35"; g.lineWidth = 0.107; g.beginPath(); g.moveTo(0.036, -1.372);
+			g.quadraticCurveTo(0.072, -1.28, 0.104, -1.158); g.quadraticCurveTo(0.178, -1.20, 0.219, -1.263); g.stroke();
+			g.strokeStyle = "#8a8076"; g.lineWidth = 0.012;
+			g.beginPath(); g.moveTo(0.224, -1.225); g.lineTo(0.105, -1.94); g.stroke();
+			g.fillStyle = "#75655b"; g.beginPath(); g.ellipse(0.218, -1.267, 0.029, 0.041, 0.45, 0, TAU); g.fill();
+			g.save(); g.translate(0.109, -1.923); g.rotate(-0.085 + 0.014 * swing);
+			g.fillStyle = walk.tint; g.beginPath(); g.moveTo(-0.515, 0.157);
+			g.bezierCurveTo(-0.451, 0.012, -0.206, -0.095, -0.019, -0.097);
+			g.bezierCurveTo(0.183, -0.102, 0.39, -0.012, 0.50, 0.127);
+			g.quadraticCurveTo(0.35, 0.097, 0.236, 0.135); g.quadraticCurveTo(0.047, 0.111, -0.068, 0.154);
+			g.quadraticCurveTo(-0.29, 0.124, -0.515, 0.157); g.fill();
+			g.fillStyle = "rgba(206,200,180,0.12)"; g.beginPath(); g.moveTo(-0.50, 0.146);
+			g.quadraticCurveTo(-0.305, -0.082, -0.019, -0.097); g.quadraticCurveTo(-0.16, -0.051, -0.273, 0.123); g.fill();
+			g.strokeStyle = "rgba(222,202,176,0.30)"; g.lineWidth = 0.012;
+			g.beginPath(); g.moveTo(-0.34, 0.016); g.quadraticCurveTo(-0.171, -0.106, -0.019, -0.097);
+			g.quadraticCurveTo(0.116, -0.091, 0.212, -0.043); g.stroke(); g.restore();
 			g.restore();
+			// The other hand is free to swing past the coat as the opposite foot advances.
+			var elbowX = nearPose[12], elbowY = -nearPose[13], wristX = nearPose[14], wristY = -nearPose[15];
+			g.fillStyle = "#383740"; g.beginPath(); g.moveTo(nearPose[10] - 0.073, -nearPose[11] + 0.014);
+			g.quadraticCurveTo(nearPose[10] - 0.104, -nearPose[11] + 0.10, elbowX - 0.052, elbowY + 0.03);
+			g.lineTo(wristX - 0.047, wristY - 0.005); g.lineTo(wristX + 0.045, wristY + 0.002);
+			g.quadraticCurveTo(wristX + 0.042, wristY - 0.104, elbowX + 0.057, elbowY);
+			g.quadraticCurveTo(nearPose[10] + 0.107, -nearPose[11] + 0.046, nearPose[10] + 0.044, -nearPose[11]); g.closePath(); g.fill();
+			g.fillStyle = "#584c48"; g.beginPath(); g.ellipse(wristX + 0.008, wristY + 0.040, 0.031, 0.060, -0.12, 0, TAU); g.fill();
+		}
+		function clipPost(g, pole, baseHeight, baseWidth) {
+			if (pole.s <= walkS) { return; }
+			var x = pole.postX, y = pole.gy, top = y - baseHeight * pole.s;
+			var base = baseWidth * pole.s, shaft = 0.08 * pole.s;
+			g.beginPath(); g.rect(0, 0, sc.W, 1080);
+			g.moveTo(x - shaft, pole.y); g.lineTo(x + shaft, pole.y); g.lineTo(x + shaft, top);
+			g.lineTo(x + base, top); g.lineTo(x + base, y); g.lineTo(x - base, y);
+			g.lineTo(x - base, top); g.lineTo(x - shaft, top); g.closePath(); g.clip("evenodd");
+		}
+		function crossing(g, d) {
+			if (!walk.on) {
+				walk.wait -= d;
+				if (walk.wait > 0) { return; }
+				walk.on = true; walk.distance = 0; walk.dir = Math.random() < 0.5 ? 1 : -1;
+				walk.speed = 1.10 + Math.random() * 0.26;
+				walk.tint = css(mx([33, 38, 49], signs[Math.floor(Math.random() * signs.length)], 0.075));
+			}
+			walk.distance += walk.speed * d;
+			if (walk.distance >= 2 * walkEdge) { walk.on = false; walk.wait = (22 + Math.random() * 30) / S.detail; return; }
+			var phase = (walk.distance / stride) % 1, x = vx + walk.dir * (walk.distance - walkEdge) * walkS;
+			paintWalker(phase);
+			g.save();
+			var jamb = XW / passageFront;
+			g.beginPath(); g.rect(vx - jamb, 0, 2 * jamb, 1080); g.clip();
+			clipPost(g, lamp, 0.9, 0.15); clipPost(g, sig, 0.8, 0.14);
+			g.translate(x, walkY); g.scale(walk.dir * walkS / figureScale, walkS / figureScale);
+			// Break the reflected silhouette across the ripples, losing contrast away from the shoes.
+			for (var j = 0; j < 16; j++) {
+				var src = 160 - (j + 1) * 10, spread = j / 16;
+				g.globalAlpha = (snowing ? 0.07 : 0.25) * (1 - 0.8 * spread);
+				g.save(); g.translate(Math.sin(T * 1.8 + j * 2.4) * 2.8 * spread, j * 5.4);
+				g.scale(1, -0.54); g.drawImage(figure, 0, src, 112, 10, -54, -10, 112, 10); g.restore();
+			}
+			g.globalAlpha = 0.19; g.fillStyle = "#141823"; g.beginPath(); g.ellipse(0, 0.3, 19, 2.6, 0, 0, TAU); g.fill();
+			g.globalAlpha = 1; g.drawImage(figure, -54, -160); g.restore();
 		}
 		steam.step = function (p, dt) { p.vx += (16 - p.vx) * dt * 0.3; };
 
 		sc.frame = function (g, dt) {
-			var W = sc.W, k = sc.k, j, z, a, x, y, r, s, ph, cur, nxt, f, inb, q, d = dt * S.speed, p, cw, ch;
+			var j, z, a, x, y, r, s, ph, cur, nxt, f, inb, q, d = dt * S.speed, p, cw, ch;
 			T += d;
 			sc.put(back());
 			g.globalCompositeOperation = "lighter";
@@ -1757,23 +2156,7 @@
 				}
 			}
 			g.globalAlpha = 1;
-			// rings where drops land
-			if (raining) {
-				ringAcc += d * 10 * S.detail;
-				for (j = 0; j < NR; j++) {
-					if (rings[j * 5 + 3] >= rings[j * 5 + 4]) {
-						if (ringAcc < 1) { continue; }
-						ringAcc -= 1; z = 1.25 + Math.random() * Math.random() * 7;
-						rings[j * 5] = sx((Math.random() - 0.5) * 7.6 * M, z); rings[j * 5 + 1] = sy(0, z); rings[j * 5 + 2] = M / z; rings[j * 5 + 3] = 0; rings[j * 5 + 4] = 0.5 + Math.random() * 0.5;
-					}
-					rings[j * 5 + 3] += d; a = rings[j * 5 + 3] / rings[j * 5 + 4];
-					if (a >= 1) { continue; }
-					r = (0.06 + 0.4 * a) * rings[j * 5 + 2];
-					g.globalAlpha = (1 - a) * 0.42; g.drawImage(ring, rings[j * 5] - r, rings[j * 5 + 1] - r * 0.26, r * 2, r * 0.52);
-				}
-				if (ringAcc > 3) { ringAcc = 3; }
-				g.globalAlpha = 1;
-			}
+			if (raining) { advanceRain(); drawImpacts(g); }
 			g.globalCompositeOperation = "source-over";
 			steamAcc += d;
 			if (steamAcc > 0.2) {
@@ -1782,40 +2165,17 @@
 			}
 			steam.update(d); steam.draw(g);
 			g.globalAlpha = foggy ? 0.6 : 0.25; drift(sc, g, "d10", mistTex, T * 10, VY - 150, 2600, 300); g.globalAlpha = 1;
-			// now and then someone crosses with an umbrella, their reflection under them
-			if (walk.on) {
-				walk.x += walk.dir * walk.sp * d; walk.ph += d * walk.sp / (walkS * 0.2);
-				s = walkS * 1.76 / 100;
-				g.save(); g.globalAlpha = 0.3; g.translate(0, walkY * 2); g.scale(1, -1);
-				g.translate(0, walkY * 0.22); g.scale(1, 0.78);
-				person(g, walk.x, walkY, s, walk.ph, walk.dir, walk.tint || "#04060b", null); g.restore(); g.globalAlpha = 1;
-				person(g, walk.x, walkY, s, walk.ph, walk.dir, walk.tint || "#04060b", css(mx(lampC, WHITE, 0.3), 0.55));
-				if (walk.x < -200 || walk.x > W + 200) { walk.on = false; walk.wait = (22 + Math.random() * 30) / S.detail; }
-			} else {
-				walk.wait -= d;
-				if (walk.wait <= 0) {
-					walk.on = true; walk.dir = Math.random() < 0.5 ? 1 : -1; walk.x = walk.dir > 0 ? -160 : W + 160; walk.sp = walkS * (1.1 + Math.random() * 0.35); walk.ph = 0;
-					walk.tint = Math.random() < 0.45 ? css(mx(signs[(Math.random() * signs.length) | 0], [4, 6, 11], 0.62)) : null;
-				}
-			}
+			if (raining) { streetRain(g, 0, firstNear); }
+			crossing(g, d);
 			// the near lamp: its glow, the cone of light under it, and the rain caught in the cone
 			g.globalCompositeOperation = "lighter";
 			s = lamp.s; cw = 5 * s; ch = lamp.gy - lamp.y + 0.5 * s;
 			g.globalAlpha = 0.42;
 			g.save(); g.translate(lamp.x, lamp.y); g.scale(1, -1); g.drawImage(cone, -cw / 2, -ch, cw, ch); g.restore();
 			g.globalAlpha = 0.6 + 0.04 * Math.sin(T * 9); g.drawImage(lampGlow, lamp.x - 1.1 * s, lamp.y - 1.1 * s, 2.2 * s, 2.2 * s);
-			if (raining) {
-				for (j = 0; j < ND; j++) {
-					y = drops[j * 2 + 1] + d * 1.9; x = drops[j * 2];
-					if (y > 1) { y -= 1; x = Math.random() * 2 - 1; drops[j * 2] = x; }
-					drops[j * 2 + 1] = y;
-					g.globalAlpha = (1 - x * x) * (1 - y * 0.7);
-					g.drawImage(drop, lamp.x + x * (0.05 + 0.9 * y) * cw * 0.42, lamp.y + y * ch - 0.5 * s, 0.03 * s + 1.2, 0.5 * s);
-				}
-			}
 			g.globalAlpha = 1; g.globalCompositeOperation = "source-over";
-			if (rain) { rain(g, W, 1080, d, 0.1, 0.85); }
-			if (snow) { snow(g, W, 1080, d, 0.02, 1); }
+			if (raining) { streetRain(g, firstNear, drops.length); }
+			if (snow) { snow(g, sc.W, 1080, d, 0.02, 1); }
 		};
 		return { stop: function () { sc.stop(); } };
 	}
@@ -1827,14 +2187,14 @@
 		var tod = S.time || "dusk", night = tod === "night", dawn = tod === "dawn", early = tod === "sunset" || tod === "golden";
 		var rainy = S.weather === "rain", foggy = S.weather === "fog", snowy = S.weather === "snow";
 		var c1 = rgb(S.c1), c2 = rgb(S.c2), c3 = rgb(S.c3), WHITE = [255, 255, 255], T = Math.random() * 300, flip = S.layout === "split", i;
-		var PY = 776, FY = 838, TOP = 280, plainK = night ? 1 : early || dawn ? 0 : 0.45;
-		var body = mx(mul(c1, 0.36), [9, 9, 13], 0.4), warm = mx(c3, WIN_AMBER, 0.3), rimC = mx(c2, WHITE, 0.15), lampOn = true;
+		var PY = 776, FY = 838, TOP = 280, plainK = night ? 1 : early || dawn ? 0.46 : 0.8;
+		var body = mx(mul(c1, night ? 0.38 : 0.52), [22, 24, 32], 0.42), warm = mx(c3, WIN_AMBER, 0.3), rimC = mx(c2, WHITE, 0.15), lampOn = true;
 		var pal = [WIN_WARM, WIN_AMBER, mx(c3, WHITE, 0.4), WIN_COOL, mx(c2, WHITE, 0.3)];
 		var litC = mul(mx(mx(c2, c3, 0.3), WHITE, 0.12), night ? 0.42 : 0.9), shadeC = mx(mx(c1, c2, 0.16), mul(c1, 0.75), 0.45), cRim = mul(mx(c2, WHITE, 0.4), night ? 0.5 : 1);
 		var clouds = [
-			{ tex: cloudTex(43, 512, 128, 6, 3, rainy ? 0.75 : 0.5, 0.11, mx(litC, WHITE, 0.15), mx(shadeC, c1, 0.3), cRim, 0.6), y: 10, h: 280, bw: 3100, sp: 2.4 },
-			{ tex: cloudTex(57, 640, 160, 6, 3, rainy ? 0.85 : 0.58, 0.08, litC, shadeC, cRim, 0.92), y: 170, h: 330, bw: 2700, sp: 6 },
-			{ tex: cloudTex(69, 512, 96, 5, 2, 0.48, 0.07, mx(c2, c3, 0.3), mx(shadeC, c2, 0.3), cRim, 0.85), y: 430, h: 150, bw: 2300, sp: 1.6 }
+			{ tex: cloudTex(43, 1024, 144, 8, 4, rainy ? 0.75 : 0.44, 0.18, mx(litC, shadeC, 0.6), shadeC, cRim, 0.38), y: -12, h: 225, bw: 2150, sp: 2.4 },
+			{ tex: cloudTex(57, 1024, 192, 7, 4, rainy ? 0.85 : 0.48, 0.14, mx(litC, shadeC, 0.32), shadeC, cRim, 0.66), y: 176, h: 208, bw: 2200, sp: 4 },
+			{ tex: cloudTex(69, 896, 104, 6, 3, 0.52, 0.12, mx(c2, c3, 0.3), mx(shadeC, c2, 0.3), cRim, 0.58), y: 399, h: 105, bw: 1660, sp: 1.6 }
 		];
 		var bok = [bokehSprite(WIN_WARM), bokehSprite(WIN_AMBER), bokehSprite(mx(c3, WHITE, 0.3)), bokehSprite([190, 226, 255]), bokehSprite([255, 96, 84]), bokehSprite(mx(c2, WHITE, 0.2))];
 		var NB = Math.round(34 * S.detail), tw = new Float32Array(NB * 5), NS = night ? 150 : dawn || early ? 26 : 70, stars = new Float32Array(NS * 4), starSpr = K.glow("#ffffff", 16, 0.5);
@@ -1865,26 +2225,51 @@
 				grain(g, W, h, 0.03);
 			}, sc.W, snap(sc, PY + 40));
 		}
-		// the city beyond the roof, out of focus: soft blocks and discs of light
+		// Distant offices soften into the haze. The walk-ups across the alley have readable rooms and iron fire escapes.
 		function city() {
 			return sc.layer("city", function (g, W, h) {
 				var base = h - 26, R = K.seeded("roofcity3"), j, x, y, s, gr;
-				soft(g, sc.k, 0, 0, W, h, 5, function (c) {
+				soft(g, sc.k, 0, 0, W, h, 2, function (c) {
 					var lcx = lightCanvas(c, W, h);
 					skyline(c, lcx, { seed: "rooffar", W: W, x0: -30, x1: W + 30, base: base, hMin: 40, hMax: 250, wMin: 30, wMax: 66, env: function (u) { return 0.6 + 0.4 * Math.sin(u * 9 + 1); }, body: mx(mul(c1, 0.78), c2, 0.3), cell: 8, lit: night ? 0.6 : 0.45, pal: pal });
 					hazeFill(c, { col: mx(c2, c3, 0.2), a0: 0.1, a1: 0.5, y0: base - 260, y1: base }, W, h);
-					skyline(c, lcx, { seed: "roofnear", W: W, x0: -30, x1: W + 30, base: base + 30, hMin: 60, hMax: 330, wMin: 44, wMax: 90, env: function (u) { return 0.5 + 0.5 * Math.sin(u * 6 + 4); }, body: mx(mul(c1, 0.5), c2, 0.14), cell: 10, lit: night ? 0.62 : 0.5, pal: pal });
+					skyline(c, lcx, { seed: "roofnear", W: W, x0: -30, x1: W + 30, base: base + 30, hMin: 100, hMax: 365, wMin: 33, wMax: 84, env: function (u) { return 0.6 + 0.4 * Math.sin(u * 6 + 4); }, heroes: [[0.59, 74, 365, 0.8], [0.68, 70, 248, 0.62], [0.13, 88, 306, 0.58]], body: mx(mul(c1, 0.52), c2, 0.19), cell: 6, lit: night ? 0.58 : 0.36, pal: pal });
 					c.globalAlpha = 0.9; c.drawImage(lcx.canvas, 0, 0, W, h); c.globalAlpha = 1;
 				});
 				g.globalCompositeOperation = "lighter";
-				for (j = 0; j < 120; j++) {
-					x = R() * W; y = base - 10 - Math.pow(R(), 1.5) * 280; s = 8 + R() * R() * 30;
-					g.globalAlpha = (0.1 + R() * 0.32) * (night ? 1.1 : 1); g.drawImage(bok[Math.floor(R() * bok.length)], x - s, y - s, s * 2, s * 2);
+				for (j = 0; j < 80; j++) {
+					x = R() * W; y = base - 5 - Math.pow(R(), 1.5) * 100; s = 2 + R() * R() * 7;
+					g.globalAlpha = 0.08 + R() * 0.18; g.drawImage(bok[Math.floor(R() * bok.length)], x - s, y - s, s * 2, s * 2);
 				}
 				g.globalAlpha = 1; g.globalCompositeOperation = "source-over";
 				gr = g.createLinearGradient(0, base - 150, 0, h);
 				gr.addColorStop(0, css(mx(c2, c3, 0.3), 0)); gr.addColorStop(1, css(mx(c2, c3, 0.3), night ? 0.3 : 0.42));
 				g.fillStyle = gr; g.fillRect(0, base - 150, W, h - base + 150);
+				var bx = -68, iron = mx(body, c2, 0.12);
+				while (bx < W + 10) {
+					var bw = 67 + Math.floor(R() * 79), top = base - 72 - R() * 89 - 34 * Math.cos(bx / 193);
+					var facade = mx(mx(c1, c2, 0.28 + R() * 0.18), body, 0.43), cols = Math.max(3, Math.floor(bw / 17));
+					var pitch = bw / cols, row, col, xx, yy, ex = bx + bw - pitch * 1.9, windowTint;
+					g.fillStyle = css(facade); g.fillRect(bx, top, bw, h - top);
+					g.fillStyle = css(mul(facade, 0.61)); g.fillRect(bx, top + 4, bw, 4); g.fillRect(bx + bw - 8, top, 8, h - top);
+					g.fillStyle = css(mx(facade, c2, 0.45)); g.fillRect(bx - 2, top, bw + 3, 2);
+					g.fillStyle = css(mul(facade, 0.81)); g.fillRect(bx + bw * 0.22, top - 13, 12, 13); g.fillRect(bx + bw * 0.22 - 2, top - 14, 16, 2);
+					for (row = 0, yy = top + 15; yy < h; row++, yy += 21) {
+						for (col = 0; col < cols; col++) {
+							xx = bx + pitch * (col + 0.23); windowTint = R();
+							g.fillStyle = css(mul(facade, 0.53)); g.fillRect(xx - 1, yy - 1, pitch * 0.56 + 2, 13);
+							g.fillStyle = css(windowTint < 0.26 ? mx(warm, WIN_WARM, R() * 0.65) : windowTint < 0.45 ? mx(facade, WIN_COOL, 0.33) : mul(facade, 0.74), 0.86);
+							g.fillRect(xx, yy, pitch * 0.56, 10);
+							g.fillStyle = css(facade); g.fillRect(xx, yy + 4, pitch * 0.56, 1.3); g.fillRect(xx + pitch * 0.26, yy, 1, 10);
+						}
+						if (cols > 4) {
+							g.strokeStyle = css(iron); g.lineWidth = 1.3;
+							g.strokeRect(ex - 2, yy + 6, pitch * 1.55, 5);
+							g.beginPath(); g.moveTo(ex + 2, yy + 12); g.lineTo(ex + pitch, yy + 26); g.stroke();
+						}
+					}
+					bx += bw;
+				}
 			}, sc.W, snap(sc, 430));
 		}
 		// the roof itself and everything standing on it, painted once
@@ -1905,24 +2290,70 @@
 				g.fillStyle = css(mul(body, 0.6)); g.fillRect(0, PY, W, 4);
 				for (x = 60; x < W; x += 190 + R() * 60) { g.fillStyle = css(mul(body, 0.9), 0.5); g.fillRect(x, PY + 4, 1.6, FY - PY - 4); }
 				// the roof floor: felt with seams, paler toward the wall
-				gr = g.createLinearGradient(0, FY, 0, 1080); gr.addColorStop(0, css(mx(mul(body, 1.9), c2, 0.12))); gr.addColorStop(0.4, css(mx(mul(body, 1.45), c1, 0.12))); gr.addColorStop(1, css(mul(body, 0.95)));
+				gr = g.createLinearGradient(0, FY, 0, 1080); gr.addColorStop(0, css(mx(mul(body, 1.9), c2, 0.18))); gr.addColorStop(0.4, css(mx(mul(body, 1.6), c1, 0.16))); gr.addColorStop(1, css(mul(body, 1.12)));
 				g.fillStyle = gr; g.fillRect(0, FY, W, 1080 - FY);
 				g.strokeStyle = css(mul(body, 1.9), 0.3); g.lineWidth = 1.2; g.beginPath();
 				for (j = -8; j <= 8; j++) { g.moveTo(W / 2 + j * 150, FY); g.lineTo(W / 2 + j * 520, 1080); }
 				for (j = 0; j < 4; j++) { y = FY + 14 + j * j * 16 + j * 14; g.moveTo(0, y); g.lineTo(W, y); }
 				g.stroke();
+				g.save(); g.fillStyle = g.createPattern(cityMaterial("stone").tile, "repeat");
+				g.globalAlpha = 0.53; g.scale(1.5, 0.55); g.fillRect(0, FY / 0.55, W / 1.5, (1080 - FY) / 0.55); g.restore();
+				g.fillStyle = g.createPattern(cityMaterial("brick").tile, "repeat"); g.fillRect(0, PY + 4, W, FY - PY - 4);
 				g.fillStyle = css(mul(body, 0.5)); g.fillRect(0, FY, W, 3);
+				// Low decking carries the chairs. Converging side rails, broken plank joints and cast shadows anchor the furniture.
+				var deckX = W * 0.47, deckW = Math.min(W * 0.29, 440), ddy, board, depth, spread;
+				g.save(); g.beginPath(); g.moveTo(deckX - deckW * 0.56, FY + 68); g.lineTo(deckX + deckW * 0.42, FY + 65);
+				g.lineTo(deckX + deckW * 0.7, FY + 200); g.lineTo(deckX - deckW * 0.9, FY + 213); g.closePath(); g.clip();
+				gr = g.createLinearGradient(0, FY + 58, 0, FY + 219);
+				gr.addColorStop(0, css(mx(body, warm, 0.16))); gr.addColorStop(1, css(mx(body, warm, 0.065)));
+				g.fillStyle = gr; g.fillRect(0, FY + 60, W, 160);
+				g.save(); g.globalAlpha = 0.38; g.scale(3, 0.35); g.fillStyle = g.createPattern(cityMaterial("stone").tile, "repeat");
+				g.fillRect(0, (FY + 58) / 0.35, W / 3, 165 / 0.35); g.restore();
+				for (board = 0, ddy = FY + 62; ddy < FY + 220; board++, ddy += 4 + board * 0.53) {
+					depth = (ddy - FY - 60) / 160; spread = deckW * (0.65 + depth * 0.5);
+					g.strokeStyle = css(mul(body, 0.72), 0.85); g.lineWidth = 1.4; g.beginPath(); g.moveTo(deckX - spread, ddy + depth * 11);
+					g.lineTo(deckX + spread, ddy - depth * 9); g.stroke();
+					x = deckX + (board % 3 - 1) * spread * 0.4;
+					g.fillStyle = css(mul(body, 0.66), 0.68); g.fillRect(x, ddy - (x - deckX) * depth * 0.05, 1.8, 4 + board * 0.53);
+				}
+				g.restore();
+				function contact(px, py, radius, squash, opacity) {
+					g.save(); g.translate(px, py); g.scale(1, squash);
+					var shadow = g.createRadialGradient(0, 0, 0, 0, 0, radius);
+					shadow.addColorStop(0, css([7, 9, 17], opacity)); shadow.addColorStop(1, css([7, 9, 17], 0));
+					g.fillStyle = shadow; g.fillRect(-radius, -radius, radius * 2, radius * 2); g.restore();
+				}
+				contact(0.24 * W, FY + 56, 139, 0.23, 0.85); contact(0.385 * W + 53, FY + 36, 84, 0.18, 0.83);
+				contact(0.63 * W + 138, FY + 81, 164, 0.19, 0.86);
+				[-96, 0, 96].forEach(function (shift) { contact(deckX + shift + 5, FY + 169, 55, 0.2, 0.73); });
+				function roofGarden(px, py, spread, flowers) {
+					var green = mx(mx(c1, [43, 82, 70], 0.68), body, night ? 0.47 : 0.17);
+					var i, j, dx, rise, u, xx, yy, leaf, side;
+					for (i = 0; i < 34; i++) {
+						dx = (R() * 2 - 1) * spread; rise = spread * (0.48 + R() * 0.83) * (1 - Math.abs(dx / spread) * 0.35);
+						g.strokeStyle = css(mx(green, rimC, R() * 0.17)); g.lineWidth = 1.5;
+						g.beginPath(); g.moveTo(px + dx * 0.18, py); g.quadraticCurveTo(px + dx * 0.46, py - rise * 0.76, px + dx, py - rise); g.stroke();
+						for (j = 1; j <= 5; j++) {
+							u = j / 5; xx = px + dx * (0.18 + u * 0.82); yy = py - rise * u * (1.38 - 0.38 * u);
+							leaf = spread * (0.12 + R() * 0.14) * (1.1 - 0.4 * u); side = j % 2 ? -1 : 1;
+							g.fillStyle = css(mx(mul(green, 0.6 + R() * 0.65), warm, Math.max(0, -dx / spread) * 0.17));
+							g.beginPath(); g.moveTo(xx, yy); g.quadraticCurveTo(xx + side * leaf * 0.3, yy - leaf * 0.8, xx + side * leaf, yy - leaf * 0.68);
+							g.quadraticCurveTo(xx + side * leaf * 0.69, yy + 1, xx, yy); g.fill();
+						}
+						if (flowers && i % 3 === 0) {
+							for (j = 0; j < 6; j++) {
+								g.fillStyle = css(mx(mul(c2, 0.7), [202, 103, 104], R() * 0.8));
+								g.beginPath(); g.ellipse(px + dx + (R() - 0.5) * 11, py - rise + (R() - 0.5) * 9, 2.5, 1.9, R() * 2, 0, TAU); g.fill();
+							}
+						}
+					}
+				}
 				// pots of green on the wall
 				[0.36, 0.865].forEach(function (u, m) {
-					var px = u * W, k2;
+					var px = u * W;
 					g.fillStyle = css(mx(mul(face, 0.9), [120, 60, 40], 0.2)); g.beginPath(); g.moveTo(px - 17, PY - 36); g.lineTo(px + 17, PY - 36); g.lineTo(px + 13, PY - 9); g.lineTo(px - 13, PY - 9); g.closePath(); g.fill();
 					g.fillStyle = css(mx(face, rimC, 0.35)); g.fillRect(px - 19, PY - 39, 38, 4);
-					g.strokeStyle = css(mx(mul(body, 0.9), [30, 70, 50], 0.35)); g.lineCap = "round";
-					for (k2 = 0; k2 < 9; k2++) {
-						g.lineWidth = 3.4 - k2 * 0.12; g.beginPath(); g.moveTo(px + (R() - 0.5) * 12, PY - 38);
-						g.quadraticCurveTo(px + (R() - 0.5) * 40, PY - 70 - R() * 30, px + (k2 - 4) * (9 + m * 2) + (R() - 0.5) * 10, PY - 62 - R() * 44); g.stroke();
-					}
-					g.lineCap = "butt";
+					roofGarden(px, PY - 37, 30 + 12 * m, !m);
 				});
 				// the cat sits on the wall, watching the lights (its tail is drawn each frame)
 				cat.x = 0.505 * W; cat.y = PY - 9;
@@ -1951,16 +2382,31 @@
 					g.beginPath(); g.moveTo(cx - 40, by - 14); g.lineTo(cx - 38, bot); g.moveTo(cx + 40, by - 14); g.lineTo(cx + 38, bot); g.stroke();
 					g.strokeStyle = css(mul(face, 0.8)); g.lineWidth = 3;
 					g.beginPath(); g.moveTo(cx - 75, by - 20); g.lineTo(cx + 71, bot + 12); g.moveTo(cx + 75, by - 20); g.lineTo(cx - 71, bot + 12); g.moveTo(cx - 74, by - 96); g.lineTo(cx + 74, by - 96); g.stroke();
+					g.strokeStyle = css(mx(face, rimC, 0.27)); g.lineWidth = 1.4;
+					g.beginPath(); g.moveTo(cx - 79, by - 1); g.lineTo(cx - 73, bot); g.moveTo(cx + 73, by); g.lineTo(cx + 67, bot); g.stroke();
+					[-76, 76].forEach(function (dx) {
+						g.fillStyle = css(mul(face, 0.72)); g.fillRect(cx + dx - 9, by - 3, 19, 4);
+						g.fillStyle = css(mx(face, rimC, 0.28)); g.fillRect(cx + dx - 7, by - 3, 12, 1);
+					});
 					box(cx - 94, bot - 4, 188, 12);
 					gr = g.createLinearGradient(cx - bw / 2, 0, cx + bw / 2, 0);
 					gr.addColorStop(0, css(mx(wood, rimC, 0.5))); gr.addColorStop(0.07, css(mul(wood, 1.1))); gr.addColorStop(0.45, css(mul(wood, 0.72))); gr.addColorStop(0.86, css(mx(wood, warm, lampOn ? 0.3 : 0.1))); gr.addColorStop(1, css(mul(wood, 0.8)));
 					g.fillStyle = gr; g.beginPath(); g.moveTo(cx - bw / 2 + 5, bot - 4); g.quadraticCurveTo(cx - bw / 2 - 5, (top + bot) / 2, cx - bw / 2 + 3, top); g.lineTo(cx + bw / 2 - 3, top); g.quadraticCurveTo(cx + bw / 2 + 5, (top + bot) / 2, cx + bw / 2 - 5, bot - 4); g.closePath(); g.fill();
 					g.fillStyle = css(mul(wood, 0.5), 0.4); for (x = cx - bw / 2 + 12; x < cx + bw / 2 - 6; x += 12.5) { g.fillRect(x, top + 2, 1.3, bot - top - 6); }
+					for (j = 0; j < 175; j++) {
+						x = cx + (R() - 0.5) * (bw - 9); y = top + 8 + R() * (bot - top - 24);
+						g.fillStyle = R() < 0.55 ? css(rimC, R() * 0.13) : css(body, 0.38);
+						g.fillRect(x, y, 0.8 + R() * 1.8, Math.min(bot - y - 4, 6 + R() * 48));
+					}
 					g.fillStyle = css(hoop, 0.75); for (j = 0; j < 6; j++) { g.fillRect(cx - bw / 2 - 2, top + 12 + j * (bot - top - 26) / 5, bw + 4, 2.6); }
 					g.fillStyle = css(mul(wood, 0.4), 0.6); g.fillRect(cx - bw / 2, top, bw, 7);
 					g.fillStyle = css(mul(wood, 0.85)); g.beginPath(); g.moveTo(cx - 98, top + 2); g.lineTo(cx, top - 66); g.lineTo(cx + 98, top + 2); g.closePath(); g.fill();
 					g.fillStyle = css(mx(wood, rimC, 0.42)); g.beginPath(); g.moveTo(cx - 98, top + 2); g.lineTo(cx, top - 66); g.lineTo(cx - 22, top + 2); g.closePath(); g.fill();
 					g.fillStyle = css(mul(wood, 0.6)); g.fillRect(cx - 2, top - 80, 4, 16);
+					for (j = -4; j <= 4; j++) {
+						g.strokeStyle = css(j < 0 ? rimC : hoop, j < 0 ? 0.31 : 0.5); g.lineWidth = 1.4;
+						g.beginPath(); g.moveTo(cx, top - 65); g.lineTo(cx + j * 21, top + 1); g.stroke();
+					}
 					// a ladder up its side and the pipe down
 					g.strokeStyle = css(mul(face, 1.1)); g.lineWidth = 2.2; g.beginPath(); g.moveTo(cx + 44, bot + 8); g.lineTo(cx + 44, top + 10); g.moveTo(cx + 62, bot + 8); g.lineTo(cx + 62, top + 10);
 					for (y = bot; y > top + 14; y -= 17) { g.moveTo(cx + 44, y); g.lineTo(cx + 62, y); }
@@ -1972,22 +2418,43 @@
 					var x0 = 0.63 * W, by = FY + 82, w = 236, hh = 262, top = by - hh, brick = mx(mul(body, 1.55), [96, 44, 34], 0.26), k2;
 					gr = g.createLinearGradient(x0, 0, x0 + w, 0); gr.addColorStop(0, css(mx(brick, rimC, 0.25))); gr.addColorStop(0.1, css(brick)); gr.addColorStop(1, css(mul(brick, 0.7)));
 					g.fillStyle = gr; g.fillRect(x0, top, w, hh);
-					g.fillStyle = css(mul(brick, 0.6), 0.35); for (y = top + 12; y < by; y += 11) { g.fillRect(x0, y, w, 1.2); }
+					g.fillStyle = g.createPattern(cityMaterial("brick").tile, "repeat"); g.fillRect(x0, top, w, hh);
+					g.save(); g.transform(1, -0.38, 0, 1, x0 + w, top);
+					g.fillStyle = css(mul(brick, 0.62)); g.fillRect(0, 0, 61, hh);
+					g.globalAlpha = 0.57; g.fillStyle = g.createPattern(cityMaterial("brick").tile, "repeat"); g.fillRect(0, 0, 61, hh);
+					g.globalAlpha = 1; g.fillStyle = css(mx(body, rimC, 0.18)); g.fillRect(-1, -6, 65, 7);
+					g.fillStyle = css(mul(body, 0.54)); g.fillRect(46, 0, 8, hh);
+					g.fillStyle = css(mx(body, rimC, 0.24)); g.fillRect(47, 0, 1.8, hh);
+					for (k2 = 32; k2 < hh; k2 += 57) { g.fillRect(45, k2, 10, 2); }
+					g.restore();
 					g.fillStyle = css(mul(body, 1.2)); g.beginPath(); g.moveTo(x0 - 12, top + 4); g.lineTo(x0 + w + 12, top - 12); g.lineTo(x0 + w + 12, top - 2); g.lineTo(x0 - 12, top + 14); g.closePath(); g.fill();
 					g.fillStyle = css(mx(body, rimC, 0.6)); g.beginPath(); g.moveTo(x0 - 12, top + 4); g.lineTo(x0 + w + 12, top - 12); g.lineTo(x0 + w + 12, top - 9.5); g.lineTo(x0 - 12, top + 6.5); g.closePath(); g.fill();
 					g.fillStyle = css(mul(body, 0.7)); g.fillRect(x0 + 40, by - 176, 82, 176);
 					g.fillStyle = css(mul(body, 1.3)); g.fillRect(x0 + 46, by - 170, 70, 170);
 					g.fillStyle = css(mul(body, 0.8)); g.fillRect(x0 + 104, by - 88, 6, 14);
+					// A hand-painted swallow on the stairwell; the masonry shows through the faded pigments.
+					g.save(); g.translate(x0 + 173, by - 103); g.rotate(-0.14); g.globalAlpha = night ? 0.52 : 0.70;
+					g.fillStyle = css(mx(brick, warm, 0.52)); g.beginPath(); g.arc(9, -10, 26, 0, TAU); g.fill();
+					g.fillStyle = css(mx(c1, [79, 122, 133], 0.69)); g.beginPath();
+					g.moveTo(-14, 4); g.quadraticCurveTo(-38, -13, -43, -44); g.quadraticCurveTo(-25, -22, -6, -18);
+					g.lineTo(10, -5); g.quadraticCurveTo(18, -13, 25, -8); g.lineTo(34, -8); g.lineTo(25, -3);
+					g.quadraticCurveTo(17, 10, -5, 13); g.lineTo(-35, 30); g.lineTo(-22, 14); g.lineTo(-39, 16); g.closePath(); g.fill();
+					g.fillStyle = css(mx(brick, [190, 174, 149], 0.68)); g.beginPath(); g.moveTo(20, -4);
+					g.quadraticCurveTo(9, 11, -7, 9); g.quadraticCurveTo(8, 3, 12, -2); g.fill();
+					g.fillStyle = css(mx(brick, [74, 90, 110], 0.72)); g.beginPath(); g.moveTo(-1, 1); g.quadraticCurveTo(-6, -21, 1, -37);
+					g.quadraticCurveTo(4, -22, 13, -7); g.fill(); g.restore();
 					lampP.x = x0 + 81; lampP.y = by - 198;
 					g.fillStyle = css(mul(body, 0.6)); g.fillRect(lampP.x - 9, lampP.y - 8, 18, 6);
 					if (lampOn) {
-						lc.fillStyle = css(mx(warm, WHITE, 0.35), 0.95); lc.fillRect(x0 + 58, by - 156, 46, 54);
-						lc.fillStyle = css(mul(body, 0.9), 0.85); lc.fillRect(x0 + 80, by - 156, 2.4, 54); lc.fillRect(x0 + 58, by - 130, 46, 2.4);
+						gr = lc.createLinearGradient(0, by - 156, 0, by - 102);
+						gr.addColorStop(0, css(mx(warm, WHITE, 0.32), 0.76)); gr.addColorStop(1, css(mul(warm, 0.61), 0.76));
+						lc.fillStyle = gr; lc.fillRect(x0 + 58, by - 156, 46, 54);
+						lc.clearRect(x0 + 79, by - 156, 4, 54); lc.clearRect(x0 + 58, by - 131, 46, 4);
 						lc.fillStyle = css(mx(warm, WHITE, 0.6)); lc.beginPath(); lc.arc(lampP.x, lampP.y, 5, 0, TAU); lc.fill();
-						soft(lc, sc.k, x0 - 60, lampP.y - 10, 300, by + 50 - lampP.y, 9, function (c) {
-							var q = c.createLinearGradient(0, 10, 0, by + 40 - lampP.y); q.addColorStop(0, css(warm, 0.3)); q.addColorStop(1, css(warm, 0.03));
-							c.fillStyle = q; c.beginPath(); c.moveTo(lampP.x - x0 + 60 - 10, 10); c.lineTo(lampP.x - x0 + 60 + 10, 10); c.lineTo(lampP.x - x0 + 60 + 100, by + 40 - lampP.y); c.lineTo(lampP.x - x0 + 60 - 100, by + 40 - lampP.y); c.closePath(); c.fill();
-						});
+						gr = g.createRadialGradient(lampP.x, lampP.y + 13, 2, lampP.x, lampP.y + 28, 112);
+						gr.addColorStop(0, css(warm, 0.36)); gr.addColorStop(0.4, css(warm, 0.12)); gr.addColorStop(1, css(warm, 0));
+						g.fillStyle = gr; g.fillRect(x0, lampP.y, w, by - lampP.y);
+						g.fillStyle = css(mul(body, 0.5)); g.beginPath(); g.moveTo(lampP.x - 14, lampP.y - 1); g.lineTo(lampP.x - 5, lampP.y - 9); g.lineTo(lampP.x + 6, lampP.y - 9); g.lineTo(lampP.x + 14, lampP.y - 1); g.fill();
 						lc.save(); lc.translate(lampP.x, by + 16); lc.scale(1, 0.22); gr = lc.createRadialGradient(0, 0, 0, 0, 0, 190); gr.addColorStop(0, css(warm, 0.4)); gr.addColorStop(1, css(warm, 0));
 						lc.fillStyle = gr; lc.fillRect(-200, -200, 400, 400); lc.restore();
 					} else { g.fillStyle = css(mx(mul(body, 1.4), c2, 0.3)); g.fillRect(x0 + 58, by - 156, 46, 54); }
@@ -2011,6 +2478,12 @@
 					g.strokeStyle = dk; g.lineWidth = 5; g.lineCap = "round";
 					[-1, 1].forEach(function (d) {
 						var cx = x0 + d * 96;
+						for (j = 0; j < 5; j++) {
+							x = cx + d * (22 + j * 2.8); y = by - 56 - j * 11;
+							g.fillStyle = css(mx(mul(body, 1.22), warm, 0.22 + 0.03 * j)); g.beginPath();
+							g.moveTo(x - 17, y); g.lineTo(x + 15, y - 4); g.lineTo(x + 16, y + 2); g.lineTo(x - 16, y + 6); g.fill();
+						}
+						g.fillStyle = css(mx(body, warm, 0.15)); g.beginPath(); g.moveTo(cx - 30, by - 47); g.lineTo(cx + 16, by - 53); g.lineTo(cx + 28, by - 47); g.lineTo(cx - 23, by - 40); g.fill();
 						g.beginPath(); g.moveTo(cx - d * 26, by - 46); g.lineTo(cx + d * 24, by - 46); g.moveTo(cx + d * 22, by - 46); g.lineTo(cx + d * 34, by - 112);
 						g.moveTo(cx - d * 24, by - 46); g.lineTo(cx + d * 14, by); g.moveTo(cx + d * 20, by - 46); g.lineTo(cx - d * 20, by); g.stroke();
 						g.strokeStyle = css(mx(body, warm, 0.5)); g.lineWidth = 1.6; g.beginPath(); g.moveTo(cx - d * 26, by - 49); g.lineTo(cx + d * 22, by - 49); g.stroke(); g.strokeStyle = dk; g.lineWidth = 5;
@@ -2028,13 +2501,19 @@
 					gr = g.createRadialGradient(0, 0, 0, 0, 0, 640); gr.addColorStop(0, css(warm, 0.22)); gr.addColorStop(1, css(warm, 0));
 					g.fillStyle = gr; g.fillRect(-660, -660, 1320, 1320); g.restore();
 					g.globalCompositeOperation = "source-over";
-					for (j = 0; j < 5; j++) {
-						lc.save(); lc.translate(W * (0.14 + j * 0.18), FY + 80 + (j % 2) * 50); lc.scale(1, 0.2);
-						gr = lc.createRadialGradient(0, 0, 0, 0, 0, 260); gr.addColorStop(0, css(warm, 0.2)); gr.addColorStop(1, css(warm, 0));
-						lc.fillStyle = gr; lc.fillRect(-240, -240, 480, 480); lc.restore();
-					}
 				}
 				g.drawImage(lc.canvas, 0, oy, W, h);
+				// Close planters frame the terrace, leaving the centre clear.
+				[[-28, 1017, 152], [W - 42, 1055, 202]].forEach(function (p, side) {
+					var px = p[0], py = p[1], w = p[2];
+					roofGarden(px - w * 0.25, py, w * 0.48, side === 1);
+					roofGarden(px + w * 0.22, py + 1, w * 0.43, side === 0);
+					g.fillStyle = css(mul(body, 0.65)); g.fillRect(px - w * 0.5, py, w, 80);
+					for (j = 0; j < 5; j++) {
+						g.fillStyle = css(mx(body, warm, 0.12 - j * 0.018)); g.fillRect(px - w * 0.5, py + 2 + j * 14, w, 11);
+					}
+					g.fillStyle = css(mx(body, rimC, 0.34)); g.fillRect(px - w * 0.5 - 3, py - 2, w + 6, 3);
+				});
 				g.setTransform(g.canvas.width / W, 0, 0, g.canvas.height / h, 0, 0);
 				bloom(g, lc.canvas, W, h, 1.15);
 			}, sc.W, snap(sc, 1080 - TOP));
@@ -2061,9 +2540,9 @@
 			// lights in the far city wink
 			g.globalCompositeOperation = "lighter";
 			for (j = 0; j < NB; j++) {
-				a = 0.5 + 0.5 * Math.sin(T * tw[j * 5 + 3] + tw[j * 5 + 2]); s = 9 + ((j * 7) % 22);
-				g.globalAlpha = 0.06 + 0.4 * a * a;
-				g.drawImage(bok[tw[j * 5 + 4]], (0.5 + tw[j * 5] * 0.5) * W - s, PY + 28 - tw[j * 5 + 1] * 250 - s, s * 2, s * 2);
+				a = 0.5 + 0.5 * Math.sin(T * tw[j * 5 + 3] + tw[j * 5 + 2]); s = 2 + ((j * 7) % 5);
+				g.globalAlpha = 0.06 + 0.23 * a * a;
+				g.drawImage(bok[tw[j * 5 + 4]], (0.5 + tw[j * 5] * 0.5) * W - s, PY + 28 - tw[j * 5 + 1] * 115 - s, s * 2, s * 2);
 			}
 			g.globalAlpha = 1; g.globalCompositeOperation = "source-over";
 			if (mist) { g.globalAlpha = 0.8; drift(sc, g, "d12", mist, T * 8, PY - 270, 2600, 330); g.globalAlpha = 1; }
@@ -2091,8 +2570,8 @@
 				for (j = 0; j < nb; j++) {
 					t = (j + 0.5) / nb; u = 1 - t;
 					x = u * u * wire.x0 + 2 * u * t * mx0 + t * t * wire.x1 + 2.5 * Math.sin(T * 1.7 + j * 1.9); y = u * u * wire.y0 + 2 * u * t * my0 + t * t * wire.y1 + 9;
-					g.globalAlpha = 0.95; g.drawImage(bulbGlow, x - 44, y - 44, 88, 88);
-					g.globalAlpha = 0.3; g.drawImage(bulbHalo, x - 120, y - 120, 240, 240);
+					g.globalAlpha = 0.75; g.drawImage(bulbGlow, x - 25, y - 25, 50, 50);
+					g.globalAlpha = 0.18; g.drawImage(bulbHalo, x - 56, y - 56, 112, 112);
 				}
 				// moths round the lamp over the door
 				g.globalAlpha = 0.8;
@@ -2741,7 +3220,7 @@
 				SSO.cleanup(host); host.textContent = "";
 				SSO.startEngine("city-" + c.scene, host, {
 					c1: c.c1 || look[0], c2: c.c2 || look[1], c3: c.c3 || look[2], speed: c.speed, detail: c.detail,
-					weather: weather, time: timed, quality: c.sharp
+					weather: weather, time: timed, quality: c.sharp, layout: c.layout
 				});
 			}
 			SSO.sceneTime(root, TIMED.indexOf(c.scene) === -1 ? "" : c.time, function (phase) {
@@ -2764,6 +3243,19 @@
 	});
 
 	// The same six pictures behind the "Starting soon / BRB / ending" screens, each with a title where the picture is calm.
+	SCENES.forEach(function (scene) {
+		if (!SSO.registerLocalBackground) { return; }
+		var name = scene[0], id = "city-" + name;
+		SSO.registerLocalBackground(id, TIMED.indexOf(name) !== -1, function (host, options) {
+			var config = Object.assign({ scene: name }, options);
+			if (config.time === "local") {
+				["c1", "c2", "c3"].forEach(function (key, i) {
+					if (SSO.color(config[key]) === SSO.color(LOOKS[name][""][i])) { config[key] = ""; }
+				});
+			}
+			SSO.get("city").render(host, config);
+		});
+	});
 	K.addPresets("screen", [
 		{ name: "City: neon megacity, starting soon", tags: ["cyber", "gaming"], values: { backdrop: "city-neon", c1: "0a1438", c2: "ff7a3c", c3: "1fe5c8", title: "Starting soon", subtitle: "the city is waking up", minutes: 5, layout: "top", font: "Orbitron", fontsize: 84, upper: true, accent: "1fe5c8", dim: 0 } },
 		{ name: "City: sunset bay, thanks for watching", tags: ["cozy", "elegant"], values: { backdrop: "city-sunset", c1: "26306f", c2: "ff8a3d", c3: "ffd98a", title: "Thanks for watching", subtitle: "see you next stream", minutes: 0, layout: "bottom", font: "Playfair Display", fontsize: 88, accent: "ffd98a", dim: 0 } },

@@ -814,6 +814,7 @@
 		return run(host, S, { resize: resize, step: step, draw: draw }, c1, c2);
 	}
 	K.addEngine({ id: "bit3d-flyover", label: "8-bit 3D: flight over islands", colors: FLY.day.c, start: startFly });
+	if (SSO.registerPixelBackground) { SSO.registerPixelBackground("bit3d-flyover", function (phase) { return FLY[phase].c; }); }
 
 	// ================================================================ 2. dungeon: a walk through a torch-lit maze
 	// One ray per screen column against a grid map, textured walls, a cast floor and ceiling, light from the torches baked

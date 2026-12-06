@@ -42,3 +42,10 @@ body.studio-showcase { margin: 0; background: var(--site-bg); color: var(--site-
 	.ss-name { padding: 8px 10px; font-size: 13px; }
 }
 @media (prefers-reduced-motion: reduce) { .ss-card { transition: none; } }
+
+.ss-scene-grid { margin-top: 18px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.ss-scene video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; background: #0b0e15; }
+.ss-scene:hover { transform: none; }
+.ss-scene a { color: var(--site-text); font-size: 16px; text-underline-offset: 3px; }
+.ss-scene p { margin: -4px 12px 13px; font-size: 14px; color: var(--site-muted); }
+@media (max-width: 640px) { .ss-scene-grid { grid-template-columns: 1fr; } }

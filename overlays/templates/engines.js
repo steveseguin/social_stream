@@ -596,7 +596,13 @@
 			var col1 = SSO.color(o.c2), col2 = SSO.color(o.c3);
 			return loop(function (t, dt) {
 				var steps = order.length / (total * 0.85);
-				if (phase === 0) { oi = Math.min(order.length, oi + steps * dt * (o.speed || 1)); if (oi >= order.length) { phase = 1; hold = 0; } }
+				var progress;
+				if (o.deadline != null) {
+					var duration = o.deadline - o.started;
+					progress = duration > 0 ? SSO.clamp((Date.now() - o.started) / duration, 0, 1) : 1;
+					oi = Math.min(order.length, order.length * progress / 0.85);
+					phase = progress >= 0.85 ? 1 : 0;
+				} else if (phase === 0) { oi = Math.min(order.length, oi + steps * dt * (o.speed || 1)); if (oi >= order.length) { phase = 1; hold = 0; } }
 				else { hold += dt; if (hold > total * 0.15 + 2) { build(); } }
 				g.fillStyle = SSO.color(o.c1);
 				g.fillRect(0, 0, cv.width, cv.height);
@@ -630,6 +636,7 @@
 				// solution path
 				if (phase === 1) {
 					var n = Math.min(path.length, Math.floor(hold * path.length / 2.5) + 1);
+					if (o.deadline != null) { n = 1 + Math.floor((path.length - 1) * Math.min(1, (progress - 0.85) / 0.15)); }
 					g.strokeStyle = col2;
 					g.lineWidth = cell * 0.35;
 					g.shadowColor = col2; g.shadowBlur = cell * 0.8;

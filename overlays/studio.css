@@ -60,6 +60,7 @@ body[data-cols="4"] .thumb { height: 190px; }
 /* color-scheme must match the overlay page (normal) or Chrome paints an opaque backdrop behind the iframe. */
 .thumb > img { display: block; width: 100%; height: 100%; object-fit: contain; }
 .thumb iframe, .stage iframe { color-scheme: normal; }
+.thumb video { display: block; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
 .thumb iframe { position: absolute; left: 50%; top: 50%; border: 0; pointer-events: none; transform-origin: 0 0; background: transparent; }
 .card .meta { padding: 14px 16px; display: flex; align-items: center; }
 .card .meta div { flex: 1; min-width: 0; }

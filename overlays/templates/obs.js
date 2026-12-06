@@ -666,7 +666,15 @@
 			} else { SSO.obs.scene(function (sc) { if (alive && sc && sc.name) { scene(sc.name); } }); }
 			paint();
 			var beat = 0;
-			setInterval(function () { if (alive) { paint(); if (++beat % 15 === 0) { save(); } } }, 1000);
+			setInterval(function () {
+				if (!alive) { return; }
+				var time = c.showtime && el.querySelector(".rd-item.cur .rd-time");
+				if (time) {
+					var elapsed = SSO.formatDuration(Date.now() - st.since);
+					if (time.textContent !== elapsed) { time.textContent = elapsed; }
+				}
+				if (++beat % 15 === 0) { save(); }
+			}, 1000);
 		}
 	});
 

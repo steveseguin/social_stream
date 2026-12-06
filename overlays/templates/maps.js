@@ -141,6 +141,7 @@
 			});
 
 			var dotCache = null;
+			var lastMinute = null;
 			function draw(land) {
 				var w = el.clientWidth || window.innerWidth, h = el.clientHeight || window.innerHeight;
 				var sun = sunPoint(new Date());
@@ -233,12 +234,16 @@
 				});
 				svg += "</svg>";
 				el.innerHTML = svg;
+				lastMinute = null;
 				updateTimes();
 			}
 			function updateTimes() {
 				if (!c.times) { return; }
-				var spans = el.querySelectorAll(".dn-time");
 				var now = new Date();
+				var minute = Math.floor(now.getTime() / 60000);
+				if (minute === lastMinute) { return; }
+				lastMinute = minute;
+				var spans = el.querySelectorAll(".dn-time");
 				for (var i = 0; i < spans.length; i++) {
 					var pl = places[+spans[i].getAttribute("data-i")];
 					if (!pl.tz) { continue; }
@@ -477,9 +482,59 @@
 		return fetch("https://api.open-meteo.com/v1/forecast?current_weather=true&latitude=" + encodeURIComponent(place.lat) + "&longitude=" + encodeURIComponent(place.lon) + "&timezone=" + encodeURIComponent(place.tz || "auto"))
 			.then(function (r) { return r.json(); });
 	}
-	SSO.weatherPlaceField = function (show) {
-		return { key: "place", label: "Weather location", type: "text", group: "Look", default: "", keep: true, show: show,
+	SSO.weatherPlaceField = function (show, group) {
+		return { key: "place", label: "Weather location", type: "text", group: group || "Look", default: "", keep: true, show: show,
 			help: "Enter a city or latitude,longitude. Weather from Open-Meteo updates every 15 minutes." };
+	};
+	// Screen and backdrop share these lists. Each scenery pack adds just the engines it can draw.
+	var timedBackgrounds = [], weatherBackgrounds = [], localRenderers = {};
+	["screen", "backdrop"].forEach(function (type) {
+		var template = SSO.get(type);
+		if (!template) { return; }
+		var key = type === "screen" ? "backdrop" : "engine";
+		var timeShow = {}, weatherShow = {}, placeShow = { liveweather: true };
+		timeShow[key] = timedBackgrounds;
+		weatherShow[key] = placeShow[key] = weatherBackgrounds;
+		var place = SSO.weatherPlaceField(placeShow, "Background");
+		var index = template.fields.findIndex(function (f) { return f.key === "c1"; });
+		template.fields.splice(index, 0,
+			{ key: "localtime", label: "Follow local time", type: "bool", default: false, group: "Background", show: timeShow },
+			{ key: "liveweather", label: "Follow local weather", type: "bool", default: false, group: "Background", show: weatherShow },
+			place);
+	});
+	SSO.registerLocalBackground = function (id, timed, render) {
+		if (timed) { timedBackgrounds.push(id); }
+		weatherBackgrounds.push(id);
+		if (render) { localRenderers[id] = render; }
+	};
+	SSO.startLocalBackground = function (id, host, options, config) {
+		if (config.localtime && timedBackgrounds.indexOf(id) !== -1) { options.time = "local"; }
+		if (config.liveweather && weatherBackgrounds.indexOf(id) !== -1) {
+			options.weather = "local"; options.place = config.place;
+		}
+		if ((options.time || options.weather) && localRenderers[id]) { localRenderers[id](host, options); }
+		else { SSO.startEngine(id, host, options); }
+	};
+	// The pixel engines build their palette at startup. Replace only the picture when the hour changes.
+	SSO.registerPixelBackground = function (id, paletteFor) {
+		SSO.registerLocalBackground(id, true, function (root, options) {
+			var picture = document.createElement("div");
+			picture.style.cssText = "position:absolute;top:0;bottom:0;left:0;right:0;";
+			root.appendChild(picture);
+			SSO.sceneTime(root, options.time, function (phase) {
+				var draw = Object.assign({}, options);
+				if (phase) {
+					draw.time = draw.look = phase;
+					var palette = paletteFor(phase), defaults = SSO.ENGINES[id].colors;
+					["c1", "c2", "c3"].forEach(function (key, i) {
+						if (!draw[key] || SSO.color(draw[key]) === SSO.color(defaults[i])) { draw[key] = palette[i]; }
+					});
+				}
+				SSO.cleanup(picture); picture.textContent = "";
+				SSO.startEngine(id, picture, draw);
+			});
+			if (options.weather === "local") { SSO.pixelWeather(root, options.place); }
+		});
 	};
 	SSO.sceneWeather = function (root, city, changed) {
 		if (!String(city || "").trim()) { return; }

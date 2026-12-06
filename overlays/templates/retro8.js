@@ -516,6 +516,9 @@
 	function scene(def) {
 		DEFS.push(def);
 		K.addEngine({ id: def.id, label: def.label, colors: def.looks[def.own].keys, start: function (host, o) { return startBit(def, host, o); } });
+		if (SSO.registerPixelBackground) {
+			SSO.registerPixelBackground(def.id, function (phase) { return (def.looks[phase] || def.looks[def.own]).keys; });
+		}
 	}
 	// Which of n animation frames shows at time T, at rate frames a second (ph shifts one sprite against another).
 	function frameOf(T, rate, n, ph) { return ((Math.floor(T * rate + (ph || 0)) % n) + n) % n; }

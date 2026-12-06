@@ -7712,6 +7712,7 @@ async function readSsappHistoryPages(store, count) {
 	if (index.keyPath !== "timestamp" || index.multiEntry) return null;
 
 	const pages = [];
+	const pageDateRanges = [];
 	const types = new Set();
 	let batch = [];
 	let markup = [];
@@ -7719,6 +7720,7 @@ async function readSsappHistoryPages(store, count) {
 
 	function flush() {
 		// Inert JSON in the window's Blob document survives settings and frame reloads.
+		pageDateRanges.push([batch[0].timestamp, batch[batch.length - 1].timestamp]);
 		const json = JSON.stringify(batch).replace(/</g, "\\u003c");
 		markup.push('<script type="application/json" class="history-page">', json, '</script>');
 		// Combining several pages in one Blob avoids a native allocation per page.
@@ -7776,7 +7778,7 @@ async function readSsappHistoryPages(store, count) {
 	if (stored !== count) return null;
 	if (batch.length) flush();
 	if (markup.length) pages.push(new Blob(markup));
-	return { pages, pageSize, count, types: Array.from(types) };
+	return { pages, pageSize, pageDateRanges, count, types: Array.from(types) };
 }
 
 async function readSsappChatHistorySnapshot() {
@@ -16079,6 +16081,11 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 	// Games preset selector handler
 	const gamesSelector = document.getElementById('games-preset-select');
 	if (gamesSelector) {
+		const packSelect = document.getElementById('game-stream-pack');
+		if (packSelect && window.SSNStreamPacks) {
+			window.SSNStreamPacks.addOptions(packSelect);
+			packSelect.onchange = function () { gamesSelector.dispatchEvent(new Event('change')); };
+		}
 		const raceConfig = document.getElementById('grandprix-config');
 		function updateRacePreview() {
 			const preview = new URL('games/grandprix.html?demo', location.href);
@@ -16101,6 +16108,8 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 
 			const battleOptionsWrapper = document.getElementById('battle-options-wrapper');
 			const gamesOptionsWrapper = document.getElementById('games-options-wrapper');
+			const packParam = packSelect && window.SSNStreamPacks && window.SSNStreamPacks.parameterFor(this.value);
+			if (packSelect) document.getElementById('game-stream-pack-row').style.display = packParam ? '' : 'none';
 			const phraseGuessSelected = this.value === 'phraseguess';
 			const battleSelected = this.value === 'battle.html';
 			const gameType = this.value.match(/^games\/(\w+)\.html$/);
@@ -16151,6 +16160,7 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 			const gamePath = this.value || 'games.html';
 			const params = getGameBaseParams(overlayDiv.raw, gamePath);
 			overlayDiv.raw = buildGeneratedUrl(gamePath, params);
+			if (packParam && packSelect.value) overlayDiv.raw = updateURL(packParam + '=' + encodeURIComponent(packSelect.value), overlayDiv.raw);
 			applyCheckedGameParams(battleSelected ? battleOptionsWrapper : configSection);
 			if (raceConfig && configSection === raceConfig) updateRacePreview();
 			setGeneratedLink(overlayDiv, overlayDiv.raw);

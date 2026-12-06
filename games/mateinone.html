@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<meta name="robots" content="noindex">
+	<title>Mate in One | Social Stream Ninja</title>
+	<link rel="icon" href="../favicon.ico">
+	<link rel="stylesheet" href="arcade.css">
+	<link rel="stylesheet" href="chatchess.css">
+	<script src="../js/local-server-url.js"></script>
+</head>
+<body class="mate">
+	<main id="match" aria-label="Mate in One">
+		<div id="diagram"><div id="board" role="img" aria-label="Chessboard, White to move"></div><canvas id="arrows" width="800" height="800" aria-hidden="true"></canvas></div>
+		<section class="scoresheet">
+			<h1>Mate in One</h1>
+			<div class="players"><span id="position"></span><span id="puzzle-score"></span></div>
+			<h2 id="turn" role="status">White to move</h2>
+			<p id="hint"></p>
+			<div class="vote-head"><span>Vote A, B or C</span><b id="clock"></b></div>
+			<ol id="votes" aria-label="Candidate moves"></ol>
+			<p id="last" aria-label="Last moves"></p>
+		</section>
+	</main>
+	<script src="../thirdparty/chess-0.10.3.js"></script>
+	<script src="arcade-kit.js?v=0fb6f0d451"></script>
+	<script src="arcade-display.js"></script>
+	<script src="fit-card.js"></script>
+	<script src="chess-board.js"></script>
+	<script src="mateinone.js"></script>
+</body>
+</html>

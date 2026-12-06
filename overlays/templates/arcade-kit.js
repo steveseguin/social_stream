@@ -265,6 +265,13 @@
 				onEvent(kind, name || "CHAT");
 			}
 		}
+		A.connectFeed(host, cfg, receive, !!onChat);
+		return api;
+	};
+
+	// Read-only session transport. Consumers that inspect batch/filter metadata need the whole relay envelope.
+	A.connectFeed = function (host, cfg, receive, keepEnvelope) {
+		if (!cfg.session || !String(cfg.session).trim()) return;
 		var params = new URLSearchParams(location.search),
 			room = String(cfg.session).trim(),
 			frame,
@@ -295,7 +302,7 @@
 					return;
 				}
 				if (data && (!data.target || data.target === "null" || data.target === "dock")) {
-					receive(onChat ? data : data.overlayNinja || data);
+					receive(keepEnvelope ? data : data.overlayNinja || data);
 				}
 			};
 			socket.onerror = function () {
@@ -341,6 +348,5 @@
 				frame.parentNode.removeChild(frame);
 			}
 		});
-		return api;
 	};
 })();

@@ -1,0 +1,156 @@
+/* Self-playing stories in Overlay Studio. The same display works without a session in OBS. */
+(function () {
+	"use strict";
+	var K = SSO.kit;
+	var worlds = [
+		["northpolelayover", "North Pole Layover", "A stranded bush pilot makes a home under his broken wing. Someone else has been tending the fire.", "winter"],
+		["lastlighthouse", "The Last Lighthouse Keeper", "A keeper goes about his rounds. Some nights a distant light answers.", "ocean"],
+		["lunarcastaway", "Lunar Castaway", "A marooned astronaut salvages a radio from his lander and listens for an answer from Earth.", "space"],
+		["moonjanitor", "The Moon Janitor", "One caretaker, a quiet landing pad and a set of footprints he never made.", "space"]
+	];
+	worlds.forEach(function (world) {
+		var id = world[0], name = world[1];
+		SSO.register({
+			id: id, name: name, category: "worlds", description: world[2],
+			size: [1920, 1080], sizeFor: function (c, thumb) { return K.stageSize(c, thumb); },
+			fields: [
+				{ key: "title", label: "Break message", group: "Scene", type: "text", default: "" },
+				K.CANVAS_FIELD
+			],
+			presets: ["", "Starting soon", "Be right back"].map(function (title, i) {
+				return { name: title ? name + ": " + title.toLowerCase() : name,
+					tags: ["cozy", "retro", world[3]], values: title ? { title: title } : {},
+					thumbnail: "thumbs/" + id + ["", "-start", "-brb"][i] + ".webp" };
+			}),
+			libs: ["overlays/templates/quiet-shifts-art.js?v=2", "overlays/templates/quiet-shifts-stories.js?v=2"],
+			render: function (root, cfg, ctx) { render(root, id, name, cfg, ctx); }
+		});
+	});
+
+	function render(root, id, name, cfg, ctx) {
+		var host = document.createElement("div");
+		host.style.cssText = "position:absolute;inset:0;top:0;right:0;bottom:0;left:0;overflow:hidden;background:#121221";
+		root.appendChild(host);
+		var sc = K.scene(host, { fps: 18, paced: true, maxDelta: 0.15, maxPixels: 1500000 });
+		sc.cv.setAttribute("role", "img"); sc.cv.setAttribute("aria-label", name);
+		if (cfg.title) {
+			var label = document.createElement("div");
+			label.style.cssText = "position:absolute;left:0;right:0;bottom:0;padding:4vmin 1em 2.2vmin;text-align:center;color:#fff2d5;background:linear-gradient(transparent,rgba(9,9,19,.76));font:bold 4.2vmin/1.1 'Courier New',monospace;letter-spacing:.06em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 2px 3px #161421;pointer-events:none";
+			label.textContent = cfg.title; host.appendChild(label);
+		}
+		var ink = SSO.shiftArt, book = SSO.shiftStories[id], key = "ssn.quiet-shifts." + id;
+		function read() {
+			try {
+				var saved = JSON.parse(localStorage.getItem(key));
+				if (saved && typeof saved === "object") return saved;
+			} catch (ignore) {}
+			return {};
+		}
+		var memory = read();
+		if (!memory.seen || typeof memory.seen !== "object") memory.seen = {};
+		if (!Array.isArray(memory.recent)) memory.recent = [];
+		memory.visits = Number(memory.visits) || 0;
+		memory.rounds = Number(memory.rounds) || 0;
+		var state = { id: id, x: book.home, y: book.floor, facing: 1, pose: "idle", seen: memory.seen,
+			fuel: typeof memory.fuel === "number" ? memory.fuel : 82, logs: typeof memory.logs === "number" ? memory.logs : 3,
+			tracks: 0, date: new Date(), visits: 0, time: 0, walk: false, beatTime: 0, progress: 0 };
+		function save() {
+			if (ctx.preview) return;
+			memory.fuel = state.fuel; memory.logs = state.logs; memory.last = Date.now();
+			try {
+				// A second OBS source may have discovered a different visitor since this one opened.
+				var stored = read();
+				if (stored.seen) Object.keys(stored.seen).forEach(function (event) {
+					memory.seen[event] = Math.max(memory.seen[event] || 0, Number(stored.seen[event]) || 0);
+				});
+				localStorage.setItem(key, JSON.stringify(memory));
+			} catch (ignore) {}
+		}
+		function checkDate() {
+			state.date = new Date();
+			var day = [state.date.getFullYear(), state.date.getMonth(), state.date.getDate()].join("-");
+			if (day !== memory.day || !memory.last || Date.now() - memory.last > 45 * 60000) {
+				memory.visits++; memory.day = day;
+			}
+			memory.last = Date.now(); state.visits = memory.visits;
+		}
+		checkDate();
+		var activity, index, arrive, previousCue;
+		function begin(next) {
+			activity = next; index = 0; arrive = false; previousCue = null;
+			state.beatTime = 0; state.progress = 0;
+		}
+		function eligible(a) {
+			return (!a.once || !state.seen[a.id]) && (!a.when || a.when(state));
+		}
+		function pick() {
+			var priority = book.next(state, memory.rounds);
+			if (priority) {
+				var goal = book.activities.find(function (a) { return a.id === priority && eligible(a); });
+				if (goal) return goal;
+			}
+			var roll = Math.random(), tier = roll < 0.006 ? 3 : roll < 0.034 ? 2 : roll < 0.15 ? 1 : 0;
+			var choices = book.activities.filter(function (a) { return a.tier === tier && eligible(a) && memory.recent.indexOf(a.id) < 0; });
+			if (!choices.length) choices = book.activities.filter(function (a) { return !a.tier && eligible(a) && a.id !== activity.id; });
+			return choices[Math.floor(Math.random() * choices.length)];
+		}
+		function advance(dt) {
+			state.time += dt; state.tracks = Math.max(0, state.tracks - dt);
+			if (id === "northpolelayover") state.fuel = Math.max(0, state.fuel - dt);
+			var b = activity.beats[index], dx = b.x - state.x;
+			state.walk = !arrive && Math.abs(dx) > dt * book.speed;
+			if (state.walk) {
+				state.facing = dx > 0 ? 1 : -1; state.x += state.facing * dt * book.speed; state.pose = "walk";
+				state.cue = previousCue; state.progress = 1; return;
+			}
+			if (!arrive) { state.x = b.x; arrive = true; state.beatTime = 0; }
+			state.facing = b.facing; state.pose = b.pose; state.cue = b.cue;
+			state.beatTime += dt; state.progress = Math.min(1, state.beatTime / b.seconds);
+			if (state.beatTime < b.seconds) return;
+			previousCue = b.cue;
+			if (++index < activity.beats.length) { arrive = false; return; }
+			state.seen[activity.id] = (state.seen[activity.id] || 0) + 1;
+			if (activity.finish) activity.finish(state);
+			memory.recent.push(activity.id); memory.recent = memory.recent.slice(-5);
+			memory.rounds++; checkDate(); save();
+			begin(pick());
+		}
+		begin(book.activities[0]);
+		var photo = new Image();
+		photo.src = SSO.assetBase() + "overlays/scenery/quiet-shifts/" + id + ".webp";
+		var camera = book.home, started = false;
+		sc.frame = function (g, dt) {
+			if (!photo.complete || !photo.naturalWidth) return;
+			if (!started) { started = true; save(); }
+			advance(dt);
+			var w = sc.cv.width, h = sc.cv.height;
+			var scale = Math.min(h / 218, Math.max(w / 480, h / 270));
+			var viewWidth = w / scale, focus = book.focus[state.cue];
+			var target = typeof focus === "number" ? (focus + state.x) / 2 : state.x + state.facing * 8;
+			target = viewWidth >= 480 ? 240 : Math.max(viewWidth / 2, Math.min(480 - viewWidth / 2, target));
+			camera += (target - camera) * Math.min(1, dt * .9);
+			var center = viewWidth >= 480 ? 240 : Math.max(viewWidth / 2, Math.min(480 - viewWidth / 2, camera));
+			var left = Math.round(w / 2 - center * scale), top = Math.round((h - 270 * scale) * .46);
+			g.setTransform(scale, 0, 0, scale, left, top); g.imageSmoothingEnabled = true;
+			g.drawImage(photo, 0, 0, 480, 270);
+			// Portrait tracks the action across the full-height painting. Only very wide sources
+			// need more landscape; reflect the outer scenery at its original scale.
+			if (left > 0) {
+				var band = 64, edge = photo.naturalWidth * band / 480;
+				for (var x = 0, strip = 0; x < left / scale + 1; x += band, strip++) {
+					g.save(); g.translate(-x, 0); if (!(strip % 2)) g.scale(-1, 1); else g.translate(-band, 0);
+					g.drawImage(photo, 0, 0, edge, photo.naturalHeight, 0, 0, band, 270); g.restore();
+					g.save(); g.translate(480+x, 0); if (!(strip % 2)) { g.translate(band, 0); g.scale(-1, 1); }
+					g.drawImage(photo, photo.naturalWidth-edge, 0, edge, photo.naturalHeight, 0, 0, band, 270); g.restore();
+				}
+			}
+			g.imageSmoothingEnabled = false;
+			var bounds = { x: -left / scale, y: -top / scale, w: w / scale, h: h / scale };
+			book.scenery(g, state, bounds);
+			var effect = book.effects[state.cue];
+			if (effect) effect(g, state, state.progress, bounds);
+			ink.person(g, book.person, state.x, state.y, state.facing, state.pose, state.time, !!state.seen.openGift);
+			if (book.front) book.front(g, state, bounds);
+		};
+	}
+})();
