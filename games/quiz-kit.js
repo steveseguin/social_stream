@@ -48,18 +48,18 @@
 	// 2: right. 1: close enough to say so. 0: no. known holds every answer in play, so a slip of the keys is forgiven but
 	// naming a different answer (Austria for Australia) is not.
 	function judge(text, e, known) {
-		var g = norm(text), gs, words, n, t, ts, slack, d, close = 0;
+		var g = norm(text), gs, words, n, t, ts, slack, d, otherAnswer, close = 0;
 		if (!g || g.length > 80) return 0;
-		gs = squash(g); words = g.split(' ').length;
+		gs = squash(g); words = g.split(' ').length; otherAnswer = known && known[gs];
 		for (n = 0; n < e.targets.length; n++) {
 			t = e.targets[n]; ts = e.squashed[n];
 			if (g === t || gs === ts) return 2;
-			if (ts.length >= 4 && (gs === ts + 's' || gs + 's' === ts || gs === ts + 'es')) return 2;
-			if ((ts.length >= 4 || (ts.length === 3 && words <= 3)) && words <= t.split(' ').length + 4 && (' ' + g + ' ').indexOf(' ' + t + ' ') >= 0) return 2;
+			if (!otherAnswer && ts.length >= 4 && (gs === ts + 's' || gs + 's' === ts || gs === ts + 'es')) return 2;
+			if (!otherAnswer && (ts.length >= 4 || (ts.length === 3 && words <= 3)) && words <= t.split(' ').length + 4 && (' ' + g + ' ').indexOf(' ' + t + ' ') >= 0) return 2;
 			if (ts.length < 5 || /^[0-9]+$/.test(ts)) continue;
 			slack = ts.length >= 9 ? 2 : 1;
 			d = distance(gs, ts, slack + 1);
-			if (d <= slack && !(known && known[gs])) return 2;
+			if (d <= slack && !otherAnswer) return 2;
 			if (d <= slack + 1) close = 1;
 		}
 		return close;
