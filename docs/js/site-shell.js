@@ -36,7 +36,7 @@
         var readerTheme = document.getElementById('themeToggle');
         if (readerTheme) { readerTheme.textContent = t(dark ? 'Light mode' : 'Dark mode'); readerTheme.setAttribute('aria-pressed', String(dark)); }
     }
-    function defaultDark() { return document.documentElement.classList.contains('gallery-site') || media.matches; }
+    function defaultDark() { return media.matches; }
     var saved = preference(); apply(saved === null ? defaultDark() : saved === 'true', false);
     window.SSNSiteTheme = { apply: apply };
     document.addEventListener('DOMContentLoaded', function () {

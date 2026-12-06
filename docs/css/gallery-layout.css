@@ -1,29 +1,16 @@
-/* The three catalogues share the games gallery's palette and page geometry. */
+/* All three galleries use the public site's theme and navigation. */
 :root.gallery-site {
-  --bg: #11151d;
-  --panel: #1b212c;
-  --ink: #f2f4f8;
-  --muted: #aeb9ca;
-  --line: #343f50;
-  --accent: #c8ed9b;
-  --accent-text: #1a2911;
-  --site-bg: var(--bg);
-  --site-surface: var(--panel);
-  --site-text: var(--ink);
-  --site-muted: var(--muted);
-  --site-line: var(--line);
-  --site-accent: var(--accent);
+  --bg: var(--site-bg);
+  --panel: var(--site-surface);
+  --ink: var(--site-text);
+  --muted: var(--site-muted);
+  --line: var(--site-line);
+  --accent: var(--site-accent);
+  --accent-text: var(--site-on-button);
   color-scheme: dark;
   background: var(--bg);
 }
 :root.gallery-site.light-mode {
-  --bg: #f4f6f3;
-  --panel: #fff;
-  --ink: #19231b;
-  --muted: #526057;
-  --line: #c9d3c9;
-  --accent: #38631c;
-  --accent-text: #fff;
   color-scheme: light;
 }
 .gallery-site body {

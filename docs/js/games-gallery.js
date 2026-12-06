@@ -8,6 +8,8 @@
 
     var grid=document.getElementById('game-grid'),search=document.getElementById('game-search'),category='all';
     var session=document.getElementById('game-session'),password=document.getElementById('game-password'),params=new URLSearchParams(location.search);
+    var crowdAccess=document.getElementById('crowd-access'),crowdIdle=document.getElementById('crowd-idle');
+    var crowds=['chatcrowd','bitbunch','pixelheroes','petparade','monstermob','moonwalkers','botsquad'];
     var packSelect=document.getElementById('game-stream-pack'),packs=window.SSNStreamPacks,pack=packs.get(params.get('pack'));
     packs.addOptions(packSelect,siteText);
     if(pack) packSelect.value=pack.id;
@@ -25,6 +27,11 @@
         var u=new URL(sourceURL('../'+game.path));
         if(preview) u.search='?demo';
         else {u.searchParams.set('session',session.value.trim());if(password.value)u.searchParams.set('password',password.value);}
+        if(crowds.indexOf(game.id)!==-1){
+            if(crowdAccess.value) u.searchParams.set('crowd',crowdAccess.value);
+            var minutes=Number(crowdIdle.value);
+            if(minutes>=1 && minutes<=240 && minutes!==10) u.searchParams.set('idle',String(minutes));
+        }
         var key=packs.parameterFor(game.path);
         if(pack && key) u.searchParams.set(key,pack.id);
         return u.href;
@@ -88,6 +95,7 @@
         });
     }
     session.addEventListener('input',links);password.addEventListener('input',links);
+    crowdAccess.addEventListener('change',links);crowdIdle.addEventListener('input',links);
     links();showPack();
     function filter(){
         var q=search.value.toLowerCase().trim(),count=0;

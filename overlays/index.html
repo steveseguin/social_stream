@@ -13,24 +13,25 @@
 	<meta property="og:description" content="Free stream overlays you can customize and drop into OBS as a browser source.">
 	<link rel="icon" href="../favicon.ico">
 	<link rel="stylesheet" href="../docs/css/site-shell.css">
-	<script src="../docs/js/site-shell.js?v=gallery1"></script>
+	<script src="../docs/js/site-shell.js?v=gallery2"></script>
 	<link rel="stylesheet" href="studio.css?v=52620abfb8">
 	<link rel="stylesheet" href="../docs/css/overlay-favourites.css?v=4">
-  <link rel="stylesheet" href="../docs/css/gallery-layout.css">
+  <link rel="stylesheet" href="../docs/css/gallery-layout.css?v=2">
+	<link rel="stylesheet" href="gallery.css?v=f57e95da31">
 </head>
 <body class="site-header-offset studio-index">
 	<a class="studio-skip" href="#gallery">Skip to overlays</a>
-	<header class="site-header"><div class="site-bar"><a class="site-brand" href="../index.html"><img src="../icons/logo.svg" width="32" height="32" alt=""><span>Social Stream Ninja</span></a><nav class="site-nav" id="ssn-site-nav" aria-label="Main navigation"><a href="../index.html">Home</a><a href="../docs/features.html">Features</a><a href="../docs/inspiration.html">Inspiration</a><a href="../docs/download.html">Download</a><a href="../docs/guides.html">Guides</a><a href="../docs/supported-sites.html">Supported Sites</a><a href="../docs/overlay-gallery.html">Overlay Gallery</a><a href="../docs/support.html">Support</a></nav><div class="site-actions"><button class="site-theme" type="button" aria-label="Switch theme"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18Z" fill="currentColor" stroke="none"/></svg></button><button class="site-menu" type="button" aria-label="Open navigation menu" aria-expanded="false" aria-controls="ssn-site-nav"><span aria-hidden="true">&#9776;</span></button></div></div></header>
+	<header class="site-header"><div class="site-bar"><a class="site-brand" href="../index.html"><img src="../icons/logo.svg" width="32" height="32" alt=""><span>Social Stream Ninja</span></a><nav class="site-nav" id="ssn-site-nav" aria-label="Main navigation"><a href="../index.html">Home</a><a href="../docs/features.html">Features</a><a href="../docs/inspiration.html">Inspiration</a><a href="../docs/download.html">Download</a><a href="../docs/guides.html">Guides</a><a href="../docs/supported-sites.html">Supported Sites</a><a href="../docs/overlay-gallery.html" aria-current="page">Overlay Gallery</a><a href="../docs/support.html">Support</a></nav><div class="site-actions"><button class="site-theme" type="button" aria-label="Switch theme"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18Z" fill="currentColor" stroke="none"/></svg></button><button class="site-menu" type="button" aria-label="Open navigation menu" aria-expanded="false" aria-controls="ssn-site-nav"><span aria-hidden="true">&#9776;</span></button></div></div></header>
 
 	<main id="gallery" tabindex="-1">
     <div class="gallery-switcher" role="navigation" aria-label="Galleries">
         <a href="../docs/overlay-gallery.html">Live overlays</a>
-        <a href="../overlays/" aria-current="page">Standalone overlays</a>
+        <a href="../overlays/" aria-current="page">Overlay Studio</a>
         <a href="../docs/games-gallery.html">Games</a>
       </div>
 
 	<section class="hero">
-		<div class="studio-heading"><div><h1>Standalone overlays</h1><p>Copy a preset into OBS. Add your SSN session to presets marked Donation alerts, Event alerts, or Live chat.</p></div><a href="../docs/obs-quick-start.html">OBS setup guide</a></div>
+		<div class="studio-heading"><div><h1>Overlay Studio</h1><p>Customize a preset and copy its link into OBS.</p></div><a href="../docs/obs-quick-start.html">OBS setup guide</a></div>
 		<details class="overlay-favourites" id="overlay-favourites" open hidden>
         <summary>Favourites</summary>
         <ul></ul>
@@ -39,8 +40,18 @@
 	</section>
 
 	<div class="filters" id="gallery-filters">
+		<nav class="collections" id="collections" aria-label="Overlay collections"></nav>
+		<div class="collection-tools">
+			<label class="mobile-collection">Collection <select id="collection-select"></select></label>
+			<input class="search" id="search" type="search" placeholder="Search overlays" aria-label="Search overlays">
+			<button type="button" id="filter-toggle" aria-expanded="false" aria-controls="filter-panel">Filters</button>
+			<button type="button" id="clear-filters" hidden>Clear filters</button>
+		</div>
+		<div class="scene-groups" id="scene-groups" role="group" aria-label="Background collections" hidden></div>
+		<label id="mobile-group" class="mobile-collection" hidden>Background style <select id="group-select"></select></label>
+		<div id="filter-panel" hidden>
+		<div id="feature-filters" role="group" aria-label="Preset features"></div>
 		<div class="toolbar">
-			<input class="search" id="search" type="search" placeholder="Search standalone overlays" aria-label="Search standalone overlays">
 			<label class="tool">Category <select id="category"><option value="all">All categories</option></select></label>
 			<label class="tool">Type
 				<select id="type"><option value="">All types</option></select>
@@ -49,13 +60,12 @@
 			<label class="tool">Style <select id="vibe"><option value="">All styles</option></select></label>
 		</div>
 		<div class="chips quick-filters" role="group" aria-label="Quick filters">
-			<button type="button" class="chip" data-type="screen">Starting soon &amp; BRB</button>
-			<button type="button" class="chip" data-type="backdrop">Animated backgrounds</button>
 			<button type="button" class="chip" data-cat="socials">Banners &amp; socials</button>
 			<button type="button" class="chip" data-cat="time">Clocks &amp; timers</button>
 			<button type="button" class="chip" data-input="donations">Donation alerts</button>
 			<button type="button" class="chip" data-cat="rewards">Follows, subs &amp; tips</button>
 			<button type="button" class="chip" data-cat="fun">Cute &amp; fun</button>
+		</div>
 		</div>
 		<div class="studio-display">
 			<span class="count" id="count" role="status" aria-live="polite"></span>
@@ -70,6 +80,7 @@
 			<details class="view-options">
 				<summary>View options</summary>
 				<div class="view-controls">
+					<label><input id="group-designs" type="checkbox" checked> Group matching designs</label>
 					<label class="tool">Preview on
 						<select id="bgpick">
 							<option value="game">Game</option>
@@ -150,7 +161,7 @@
 	<script src="templates/megafx.js?v=91d733de39"></script>
 	<script src="templates/harbour-craft.js?v=ffb3344b61"></script>
 	<script src="templates/locked-scenes.js?v=96034b5adb"></script>
-	<script src="templates/future-worlds.js?v=645037cc5e"></script>
+	<script src="templates/future-worlds.js?v=479f907a7d"></script>
 	<script src="templates/cityscapes.js?v=6cd9f2f8f2"></script>
 	<script src="templates/wilds.js?v=1"></script>
 	<script src="templates/habitats.js?v=1"></script>
@@ -163,7 +174,8 @@
 	<script src="../js/local-server-url.js"></script>
 	<script src="templates/arcade-kit.js?v=6f70b64573"></script>
 	<script src="templates/clover.js?v=84123d3763"></script>
-	<script src="templates/giving-tree.js?v=327a11e6a6"></script>
+	<script src="templates/giving-tree.js?v=f8ec0bc147"></script>
+	<script src="templates/seasonal-keepsakes.js?v=7aeb4b0a1c"></script>
 	<script src="templates/starpatrol.js?v=2"></script>
 	<script src="templates/retrofight.js?v=2"></script>
 	<script src="templates/retroplay.js?v=6"></script>
@@ -189,6 +201,7 @@
 	<script src="templates/seasontags.js?v=1"></script>
 	<script src="../docs/js/overlay-favourites.js"></script>
 	<script src="scene-previews.js?v=a6517eb1bf"></script>
-	<script src="gallery.js?v=ce5261ccf6"></script>
+	<script src="gallery-collections.js?v=af14174382"></script>
+	<script src="gallery.js?v=44aab64066"></script>
 </body>
 </html>

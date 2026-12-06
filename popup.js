@@ -16127,6 +16127,7 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 			let configSection = null;
 			if (!this.value) configSection = document.getElementById('general-game-config');
 			else if (this.value === 'games.html') configSection = document.getElementById('game-config');
+			else if (gameType && ['chatcrowd', 'monstermob', 'bitbunch', 'petparade', 'pixelheroes', 'botsquad', 'moonwalkers'].includes(gameType[1])) configSection = document.getElementById('walking-crowd-config');
 			else if (gameType) configSection = document.getElementById(gameType[1] + '-config');
 			if (configSection) configSection.style.display = 'block';
 			gamesOptionsWrapper.style.display = configSection ? '' : 'none';

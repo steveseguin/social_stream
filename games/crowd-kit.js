@@ -132,6 +132,7 @@
 					if (c.p !== msg.player) { c.p = msg.player; c.tagKey = ''; }
 				}
 				c.seen = c.shown = X.clock;
+				c.lastChat = msg.receivedAt;
 				if (msg.donation) { c.big = 22; if (T.tip) T.tip(c, msg, X); else K.fx.burst(c.x, GY - 150, '#ffd43b', 26, 420); }
 				if (c.act === 'enter' || c.act === 'leave' || c.act === 'fly') return;
 				if (cmd && T.command && T.command(c, cmd, msg, X)) return;
@@ -152,7 +153,7 @@
 			});
 
 			function update(dt) {
-				var n, c, o, d, win, lose;
+				var n, c, o, d, win, lose, idleBefore = performance.now() - idleMins * 60000;
 				X.clock += dt; X.dt = dt;
 				// The street changed width: everyone keeps their place along it.
 				if (st.W !== X.W) {
@@ -161,6 +162,7 @@
 				}
 				for (n = crowd.length - 1; n >= 0; n--) {
 					c = crowd[n]; c.t += dt;
+					if (!K.demo && free(c) && c.lastChat <= idleBefore) leave(c);
 					if (c.squash > 0) c.squash = Math.max(0, c.squash - dt * 5);
 					if (c.big > 0) c.big -= dt;
 					// Gravity for anyone off the ground.
@@ -190,7 +192,6 @@
 						}
 					} else if (c.act === 'idle') {
 						if (c.t > (c.wait || 2)) wander(c);
-						if (!K.demo && X.clock - c.seen > idleMins * 60) leave(c);
 					} else if (c.act === 'wave') { if (c.t > 2.2) rest(c, 1); }
 					else if (c.act === 'dance') { if (c.t > 4.5) rest(c, 1); }
 					else if (c.until && X.clock >= c.until) rest(c, 1);
@@ -277,7 +278,7 @@
 				var p = c.p, k = st.k, badge = T.badge ? String(T.badge(c, X) || '').slice(0, 6) : '', key = p.name + '|' + k + '|' + (p.member ? 1 : 0) + '|' + badge, name, w, g, h = 30, bw = 0;
 				if (c.tag && c.tagKey === key && c.tagPhoto === p.photo) return c.tag;
 				c.tagPhoto = p.photo;
-				name = K.short(p.name, 14);
+				name = (K.crowdName || K.short)(p.name, 14);
 				g = st.ctx; g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.font = K.font(17, 800); w = Math.ceil(g.measureText(name).width) + 30 + 14;
 				if (badge) { g.font = K.font(15, 900); bw = Math.ceil(g.measureText(badge).width) + 8; w += bw; }
 				g.restore();

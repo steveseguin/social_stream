@@ -6,7 +6,7 @@
 
 Find the design by its gallery name, preset or `t` value. Use the editor link to generate a browser source URL or download channel art. The implementation link opens the file that registers the template. The keys in each entry come from its editor fields. Overlays other than still images also accept `huecycle`, `scenes`, `replay`, `fadein`, `cycleshow`, `cyclehide`. See [the core registry](../../../overlays/core.js), [editor](../../../overlays/editor.js) and [viewer](../../../overlays/view.js) for field handling.
 
-Use the gallery's **SSN input** filter to find donation alerts, live chat, moments played by Multi-Alerts, or designs that run without SSN input. For a donation alert, enter a session ID, optional password and minimum USD value per donation in its editor.
+Choose a collection in [Overlay Studio](../../../overlays/). Related designs have a preset selector. To browse every preset separately, open **View options** and turn off **Group matching designs**. Under **Filters**, use the **SSN input** filter to find donation alerts, live chat, moments played by Multi-Alerts, or designs that run without SSN input. For a donation alert, enter a session ID, optional password and minimum USD value per donation in its editor.
 
 ### Banners & socials
 
@@ -580,6 +580,12 @@ Each overlay has pace, screen and canvas controls. The side-view scenes can rota
 
 ### Follows, subs & tips
 
+**Gingerbread Lane** ([editor](../../../overlays/editor.html?t=gingerbreadlane)) and **Midnight Atlas** ([editor](../../../overlays/editor.html?t=midnightatlas))
+
+- Add the lane at 460 x 202 or the atlas at 280 x 368. Tips, cheers, subs and gifts build a named cottage or light a star. More gifts from the same viewer improve their existing keepsake. Use the editor to set the clock tower or nova threshold and the group goal for the carousel or fireworks.
+- The gingerbread courier visits the giver's house. Each group of seven stargazers reveals a bear, Orion or a swan. Street lights and the atlas dial show progress toward the stream goal. Earlier streets and constellations return in rotation. Gifts stay in the display browser for 14 hours per SSN session. [Templates](../../../overlays/templates/seasonal-keepsakes.js)
+- Controls `session`, `password`, `major`, `subvalue`, `goalby`, `gifts`, `dollars`, `corner`.
+
 **The Giving Tree** (`givingtree`) [Editor](../../../overlays/editor.html?t=givingtree) / [template](../../../overlays/templates/giving-tree.js)
 
 - Add the display link as a 360 x 448 OBS Browser Source. Tips, Bits, subs and gifts hang named glass baubles. Gifts worth US$5 hang portrait lockets, and gifts worth US$25 also leave a wrapped present. Set both thresholds and the value to use for unpriced subscriptions in the editor.
@@ -977,7 +983,7 @@ The game name, category and chat example come from [the games catalog](../../../
 | Chaos Mode / [games/chaosmode.html](../../../games/chaosmode.html) | Creative (party chaos boom) |  | `chroma`, `darkmode`, `demo`, `password`, `room`, `session`, `transparent` |
 | Chat Blocks / [games/chatblocks.html](../../../games/chatblocks.html) | Cooperative (1 to 8, or spin) | [season.js](../../../games/season.js), [arcade-kit.js](../../../games/arcade-kit.js), [chatblocks.js](../../../games/chatblocks.js) | `align`, `calm`, `chroma`, `demo`, `fps`, `id`, `membersonly`, `password`, `quality`, `room`, `s`, `scale`, `season`, `session`, `showonlymembers`, `subsonly`, `turn` |
 | Chat Campfire / [games/chatcampfire.html](../../../games/chatcampfire.html) | Hype (Say anything in chat) | [hype-engine.js](../../../games/hype-engine.js), [hype-page.js](../../../games/hype-page.js) | `align`, `chroma`, `demo`, `id`, `membersonly`, `password`, `position`, `room`, `s`, `sensitivity`, `session`, `showonlymembers`, `side`, `size`, `skin`, `style`, `subsonly`, `theme` |
-| Chat Crowd / [games/chatcrowd.html](../../../games/chatcrowd.html) | Creative (!jump, !wave, !dance, !hug, !duel) | [season.js](../../../games/season.js), [arcade-kit.js](../../../games/arcade-kit.js), [chatcrowd.js](../../../games/chatcrowd.js) | `align`, `calm`, `chroma`, `demo`, `fps`, `id`, `idle`, `max`, `membersonly`, `password`, `quality`, `room`, `s`, `scale`, `season`, `session`, `showonlymembers`, `subsonly` |
+| Chat Crowd / [games/chatcrowd.html](../../../games/chatcrowd.html) | Creative (!jump, !wave, !dance, !hug, !duel) | [season.js](../../../games/season.js), [arcade-kit.js](../../../games/arcade-kit.js), [crowd-access.js](../../../games/crowd-access.js), [chatcrowd.js](../../../games/chatcrowd.js) | `align`, `calm`, `chroma`, `demo`, `fps`, `crowd`, `id`, `idle`, `max`, `membersonly`, `password`, `quality`, `room`, `s`, `scale`, `season`, `session`, `showonlymembers`, `subsonly` |
 | Chat Garden / [games/chatgarden.html](../../../games/chatgarden.html) | Creative (flower rose tree) |  | `chroma`, `darkmode`, `demo`, `password`, `room`, `session`, `transparent` |
 | Chat Mini Golf / [games/chatminigolf.html](../../../games/chatminigolf.html) | Cooperative (1 to 3) | [season.js](../../../games/season.js), [arcade-kit.js](../../../games/arcade-kit.js), [arcade-display.js](../../../games/arcade-display.js), [chatminigolf.js](../../../games/chatminigolf.js) | `align`, `calm`, `demo`, `fps`, `hidetype`, `id`, `membersonly`, `onlytype`, `password`, `quality`, `room`, `s`, `scale`, `season`, `session`, `showonlymembers`, `subsonly`, `turn` |
 | Chat Chess / [games/chatchess.html](../../../games/chatchess.html) | Cooperative (vote a legal move) | [chess-board.js](../../../games/chess-board.js), [chatchess.js](../../../games/chatchess.js), [chess rules](../../../thirdparty/chess-0.10.3.js), [arcade-kit.js](../../../games/arcade-kit.js), [arcade-display.js](../../../games/arcade-display.js), [fit-card.js](../../../games/fit-card.js) | `align`, `demo`, `hidetype`, `membersonly`, `onlytype`, `password`, `scale`, `session`, `turn` |

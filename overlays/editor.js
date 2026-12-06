@@ -582,21 +582,21 @@
 		if (this.value) { sendObs(this.value, this.options[this.selectedIndex].text); }
 		this.value = "";
 	});
-	if (def.id === "clover" || def.id === "givingtree") {
-		var treeSample = def.id === "givingtree", sampleId = treeSample ? "tree-sample" : "clover-sample";
+	if (def.id === "clover" || def.id === "givingtree" || def.keepsakeSamples) {
+		var treeSample = def.id === "givingtree", sampleId = def.keepsakeSamples ? "keepsake-sample" : treeSample ? "tree-sample" : "clover-sample";
 		var tryReward = document.querySelector(".obs-test");
-		tryReward.title = treeSample ? "Preview decorations on the tree" : "Preview a visit to Clover's meadow";
-		tryReward.innerHTML = '<label for="' + sampleId + '">' + (treeSample ? 'Try the tree' : 'Try with Clover') + '</label><select id="' + sampleId + '"><option value="">Choose an event</option></select>';
+		tryReward.title = def.keepsakeSamples ? "Preview a gift" : treeSample ? "Preview decorations on the tree" : "Preview a visit to Clover's meadow";
+		tryReward.innerHTML = '<label for="' + sampleId + '">' + (def.keepsakeSamples ? 'Try a gift' : treeSample ? 'Try the tree' : 'Try with Clover') + '</label><select id="' + sampleId + '"><option value="">Choose an event</option></select>';
 		var sampleSelect = $(sampleId);
-		var samples = treeSample ? [["small", "Small gift"], ["locket", "Portrait locket"], ["parcel", "Wrapped present"], ["full", "At goal"], ["empty", "Empty tree"]] :
+		var samples = def.keepsakeSamples || (treeSample ? [["small", "Small gift"], ["locket", "Portrait locket"], ["parcel", "Wrapped present"], ["full", "At goal"], ["empty", "Empty tree"]] :
 			[["donation", "Donation"], ["bits", "Bits"], ["sub", "Subscription"], ["gift", "Gift"], ["follow", "Follow"],
 			["hungry", "Looking for food"], ["bloom", "First bloom"], ["guest", "Weekly visitor"], ["nest", "Hatching day"],
-			["radish", "Plush radish"], ["basket", "Basket bed"], ["mended", "Well-loved bed"], ["sleepy", "Nap"]];
+			["radish", "Plush radish"], ["basket", "Basket bed"], ["mended", "Well-loved bed"], ["sleepy", "Nap"]]);
 		samples.forEach(function (entry) {
 			sampleSelect.add(new Option(entry[1], entry[0]));
 		});
 		sampleSelect.addEventListener("change", function () {
-			if (this.value) $("preview").contentWindow.postMessage(treeSample ? { ssoTreeSample: this.value } : { ssoCloverSample: this.value }, location.protocol === "file:" ? "*" : location.origin);
+			if (this.value) $("preview").contentWindow.postMessage(def.keepsakeSamples ? { ssoKeepsakeSample: this.value } : treeSample ? { ssoTreeSample: this.value } : { ssoCloverSample: this.value }, location.protocol === "file:" ? "*" : location.origin);
 			this.value = "";
 		});
 	}

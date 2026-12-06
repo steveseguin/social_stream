@@ -207,6 +207,7 @@ Multi-alert keys use `{n}` for the alert number. For example, `effect2media` set
 | `css` | Custom CSS URL | flowactions / param18, textparam18 / flowactions |
 | `cssb64` | Custom CSS | chatoverlaytemplate / textparam30 / chatoverlaytemplate • dock / textparam1 / dock • overlay / textparam2 / overlay • tipjar / textparam12 / tipjar |
 | `currency` | Show USD conversion for all donations / Currency | chatoverlaytemplate / optionparam30 / chatoverlaytemplate • eventsdashboard / param17 / eventsdashboard |
+| `crowd` | Who can join | games / optionparam20 / walking chat characters |
 | `custom1_url` | Custom URL 1 | global / textsetting |
 | `custom1_url_newwindow` | Open custom URL 1 on new window | global / setting |
 | `custom2_url` | Custom URL 2 | global / textsetting |
@@ -548,6 +549,7 @@ Multi-alert keys use `{n}` for the alert number. For example, `effect2media` set
 | `hypesound` | Hype train sound | multialerts / textparam25 / multialerts |
 | `hypestyle` | Hype train preset | multialerts / optionparam25 / multialerts |
 | `hypetrain` | Show hype train level alerts (Twitch) | multialerts / param25 / multialerts |
+| `idle` | Leave after (minutes) | games / optionparam20 / walking chat characters |
 | `identifyQuestions` | Identify questions in chat messages | global / setting |
 | `ignorealternatives` | Filter out 3rd-party relayed messages | global / setting |
 | `ignorepartibacklog` | Ignore existing Parti chat history (capture only new messages) | global / setting |

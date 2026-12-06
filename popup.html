@@ -17822,6 +17822,22 @@ details.wrapper[open] > .collapsible-text {
 									</div>
 								</div>
 
+								<div class="game-config-section" id="walking-crowd-config" style="display: none;">
+									<h3>Walking chat characters</h3>
+									<div class="textInputContainer">
+										<label for="game-crowd-access">Who can join</label>
+										<select id="game-crowd-access" class="textInput" data-optionparam20="crowd">
+											<option value="">Everyone</option>
+											<option value="donors">Donors</option>
+											<option value="members">Members</option>
+											<option value="supporters">Donors or members</option>
+										</select>
+									</div>
+									<div class="textInputContainer">
+										<label for="game-crowd-idle">Leave after (minutes)</label>
+										<input id="game-crowd-idle" class="textInput" type="number" data-optionparam20="idle" min="1" max="240" step="1" placeholder="10">
+									</div>
+								</div>
 								<div class="game-config-section" id="grandprix-config" style="display: none;">
 									<h3>🏎️ Chat Grand Prix</h3>
 									<div class="textInputContainer">

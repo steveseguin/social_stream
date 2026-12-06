@@ -5,7 +5,7 @@
 		TAU = Math.PI * 2,
 		kineticMedia = "?v=02c4131062",
 		swellMedia = "?v=5c775b8c1c",
-		moonbloomMedia = "?v=2dd5b51279";
+		moonbloomMedia = "?v=ddc007c3f9";
 
 	function asset(name, ready) {
 		var img = new Image();
@@ -603,7 +603,7 @@
 			var scripts = [];
 			if (!SSO.playTunnel) scripts.push("overlays/scenery/tunnel-player.js?v=047e2071f3");
 			if (nacre && !SSO.makeNacreTunnel) scripts.push("overlays/scenery/nacre-drift.js?v=59f65e3573");
-			if (living && !SSO.livingPassages) scripts.push("overlays/scenery/living-passages.js?v=2dd5b51279");
+			if (living && !SSO.livingPassages) scripts.push("overlays/scenery/living-passages.js?v=ddc007c3f9");
 			if (!nacre && !SSO.makeKineticTunnel) scripts.push("overlays/scenery/kinetic-tunnels.js?v=b498817074");
 			SSO.loadScripts(scripts, play);
 		}

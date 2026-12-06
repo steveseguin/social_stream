@@ -101,6 +101,27 @@
         if (!notMoney) result.label = label;
         return result;
     }
+    function supportValue(data, convertUSD, classified) {
+        var w = classified || classify(data), e = w.event, m = w.meta;
+        if (data.reward || w.follow || w.raid || data.membership === "gift_recipient" ||
+            /^(reward|channel_points|giftredemption|gifted_membership|giftfunded|purchase|membermilestone|member_milestone)$/.test(e) ||
+            (e === "new_subscriber" && (data.isGift || m.isGift))) return null;
+        var units = w.gifted || w.subs;
+        if (!units && (/^(subscription_gift|giftpurchase|gift_subscription)$/.test(e) || data.membership === "gift_giver")) return null;
+        var paidGift = /^(gift|gift_sent|subgift|jeweldonation|giftcontribution|superchat|supersticker)$/.test(e);
+        var raw = data.donoValue, override = (typeof raw === "number" || typeof raw === "string" && raw.trim() !== "") && isFinite(Number(String(raw).replace(/,/g, "")));
+        if (!units && !paidGift && !w.bits && !w.label && !override && !/^(tip|donation|cheer|bits|thankyou)$/.test(e)) return null;
+        // Gift counts and subscription tiers are not currency amounts.
+        var payment = w.label ? data : Object.assign({}, data, { hasDonation: w.bits ? w.bits + " bits" : "", donation: "", donationAmount: "" });
+        var usd = Math.max(0, convertUSD(payment));
+        if (!usd && !units && !paidGift) return null;
+        return { usd: !usd && !override && units ? null : usd, subs: units };
+    }
+    function isAnonymousSupporter(data) {
+        var m = data.meta || {};
+        return data.anonymous || data.isAnonymous || data.is_anonymous || m.anonymous || m.isAnonymous || m.is_anonymous ||
+            /^(anonymous([ _-]?(gifter|cheerer|donor|user))?|ananonymousgifter|someone|guest)$/i.test(String(data.chatname || "").trim());
+    }
     // Replayed history must not count again, and control packets are not stream events.
     function isCountable(data) {
         return !!data && typeof data === 'object' && !data.history && !data.replay && !data.action && !data.cmd && !data.callback && data.type !== 'obs';
@@ -568,7 +589,7 @@
     }
 
     var api = {
-        create: create, classify: classify, isCountable: isCountable, parseDuration: parseDuration,
+        create: create, classify: classify, supportValue: supportValue, isAnonymousSupporter: isAnonymousSupporter, isCountable: isCountable, parseDuration: parseDuration,
         parseCounters: parseCounters, createCounters: createCounters, createSubathon: createSubathon, formatClock: formatClock
     };
     if (typeof module !== 'undefined' && module.exports) module.exports = api;
