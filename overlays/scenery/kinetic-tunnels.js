@@ -683,11 +683,33 @@
 					triangles.push(a, b, a + 1, a + 1, b, b + 1);
 				}
 		}
+		// A trumpet needs many more vertices around its outer lip than its throat.
+		// Join unequal rings with triangles sharing both edges, including the seam.
+		function rings(id, kind, segments) {
+			var previous = 0;
+			segments.forEach(function (count, row) {
+				var start = points.length / 4;
+				for (var col = 0; col <= count; col++) points.push(col / count, row / (segments.length - 1), id, kind);
+				if (row) {
+					var last = segments[row - 1], i = 0, j = 0;
+					while (i < last || j < count) {
+						if (j === count || (i < last && (i + 1) * count <= (j + 1) * last)) {
+							triangles.push(previous + i, start + j, previous + i + 1);
+							i++;
+						} else {
+							triangles.push(previous + i, start + j, start + j + 1);
+							j++;
+						}
+					}
+				}
+				previous = start;
+			});
+		}
 		var passage = SSO.livingPassages && SSO.livingPassages[scene];
 		if (passage) {
 			opaqueCount = passage.mesh(grid, function () {
 				return triangles.length;
-			});
+			}, rings);
 		} else if (scene === "counterweave") {
 			for (var bank = 0; bank < 4; bank++)
 				for (var i = 0; i < (bank === 2 ? 12 : 8); i++)
@@ -758,7 +780,7 @@
 		shoal: [shoalPath, shoalVertex, shoalFragment, [0.011, 0.072, 0.098], 1.15],
 		counterweave: [loomPath, loomVertex, loomFragment, [0.069, 0.023, 0.112], 1.08]
 	};
-	SSO.makeKineticTunnel = function (canvas, scene, material) {
+	SSO.makeKineticTunnel = function (canvas, scene, material, detail) {
 		var gl;
 		try {
 			gl = canvas.getContext("webgl", {
@@ -774,6 +796,7 @@
 		if (!gl) return null;
 		var passage = SSO.livingPassages && SSO.livingPassages[scene],
 			def = styles[scene] || (passage && passage.style),
+			period = (passage && passage.period) || 48,
 			shaders = [],
 			buffers = [],
 			program = gl.createProgram(),
@@ -785,11 +808,11 @@
 			instances,
 			fishCount,
 			opaqueCount,
-			texture,
+			textures = [],
 			waterEnd,
 			snowStart;
 		function stop() {
-			if (texture) gl.deleteTexture(texture);
+			textures.forEach(function (texture) { gl.deleteTexture(texture); });
 			buffers.forEach(function (b) {
 				gl.deleteBuffer(b);
 			});
@@ -819,23 +842,29 @@
 			gl.enableVertexAttribArray(loc);
 			gl.vertexAttribPointer(loc, 4, gl.FLOAT, false, 0, 0);
 		}
+		function bindMap(name, image, unit) {
+			var sampler = gl.getUniformLocation(program, name);
+			if (!sampler) return;
+			if (!image) throw new Error("Missing passage texture " + name);
+			var texture = gl.createTexture();
+			textures.push(texture);
+			gl.activeTexture(gl.TEXTURE0 + unit);
+			gl.bindTexture(gl.TEXTURE_2D, texture);
+			gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
+			gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image);
+			gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+			gl.generateMipmap(gl.TEXTURE_2D);
+			gl.uniform1i(sampler, unit);
+		}
 		try {
 			shader(gl.VERTEX_SHADER, vertexHead + def[0] + camera + def[1]);
 			shader(gl.FRAGMENT_SHADER, fragmentHead + def[2]);
 			gl.linkProgram(program);
 			if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program));
 			gl.useProgram(program);
-			var sampler = gl.getUniformLocation(program, "surfaceMap");
-			if (sampler) {
-				if (!material) throw new Error("Missing passage material");
-				texture = gl.createTexture();
-				gl.bindTexture(gl.TEXTURE_2D, texture);
-				gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
-				gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, material);
-				gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
-				gl.generateMipmap(gl.TEXTURE_2D);
-				gl.uniform1i(sampler, 0);
-			}
+			bindMap("surfaceMap", material, 0);
+			if (passage && passage.mothAtlas) bindMap("mothAtlas", detail, 1);
+			else if (passage && passage.spray) bindMap("sprayMap", detail, 1);
 			var mesh = buildMesh(scene);
 			opaqueCount = mesh.opaqueCount;
 			count = mesh.indices.length;
@@ -880,7 +909,7 @@
 				}
 				gl.viewport(0, 0, w, h);
 				var longest = Math.max(w, h),
-					orbit = 2 * Math.PI * ((seconds % 48) / 48);
+					orbit = 2 * Math.PI * ((seconds % period) / period);
 				gl.uniform2f(lens, (def[4] * longest) / w, (def[4] * longest) / h);
 				gl.uniform3f(phase, orbit, orbit, drift);
 				gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);

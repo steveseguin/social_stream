@@ -131,7 +131,8 @@
 			care.supporters = care.supporters.filter(function (p) {
 				while (p.visits.length && p.visits[0] <= now - week) { p.visits.shift(); changed = true; }
 				if (p.name && !(p.until > now)) { p.name = ""; changed = true; }
-				return p.visits.length || p.until > now;
+				if (p.visits.length || p.until > now) return true;
+				changed = true; return false;
 			});
 			return changed;
 		}
@@ -182,6 +183,8 @@
 		function credit(action, kind, price, gifts, token, name) {
 			var now = Date.now();
 			tidy(now);
+			// Saved receipts keep their original meal, visitor and nest slots. New slots hold the item
+			// granted with the event, then the highest TikTok gift tier and its upgrade for other displays.
 			var receipt = [now];
 			if (action === "treat") {
 				// Learn the spacing of actual meals. A night between streams isn't a new feeding schedule.
@@ -193,10 +196,10 @@
 				var newDay = !care.days || date.toDateString() !== new Date(care.meal).toDateString();
 				care.meal = now;
 				// Monday starts a new visiting week. Use civil dates so daylight-saving shifts don't split a week.
-				var week = Math.floor((Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86400000 + 3) / 7);
+				var calendarWeek = Math.floor((Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86400000 + 3) / 7);
 				receipt.push(care.meals++, rememberFeeder(token, now), 0, "");
-				if (!care.weeks || week > care.week) {
-					care.week = week; receipt[4] = deal(care.weeks++, guests, "visitors");
+				if (!care.weeks || calendarWeek > care.week) {
+					care.week = calendarWeek; receipt[4] = deal(care.weeks++, guests, "visitors");
 				}
 				if (!care.growth || now - care.watered >= 45 * minute || new Date(care.watered).toDateString() !== new Date(now).toDateString()) {
 					care.watered = now; care.growth++;
@@ -273,7 +276,9 @@
 
 		SSO.onCleanup(host, function () { closed = true; });
 		if (!ctx.preview) {
-			function expire() { withCare(function () { if (tidy(Date.now())) save(); }); }
+			function expire() {
+				if (care.toy || care.bed || care.supporters.length) withCare(function () { if (tidy(Date.now())) save(); });
+			}
 			expire();
 			var expiryTimer = setInterval(expire, minute);
 			function sync(event) { if (key && event.key === "sso:" + key) load(); }
@@ -331,13 +336,13 @@
 	}
 	SSO.register({
 		id: "clover", name: "Clover the garden bunny", category: "pets", size: [384, 256],
-		description: "Feed Clover to grow wildflowers and help a robin raise her chicks. Clover brings a daisy to returning feeders, and a woodland visitor stops by each week she is fed.",
+		description: "Feed Clover to grow wildflowers and help a robin raise her chicks. She brings daisies to returning feeders and remembers who gave her a favorite toy or a cozy bed.",
 		fields: SSO.arcade.roomFields.concat(triggers.map(function (trigger) {
 			return { key: trigger[0], label: trigger[1], default: trigger[2], type: "select", group: "Viewer rewards", options: rewards };
 		}), [{ key: "names", label: "Show viewer names", type: "bool", default: true, group: "Viewer rewards" },
 			{ key: "hints", label: "Show feeding hints", type: "bool", default: true, group: "Viewer rewards" }]),
 		presets: [{ name: "Clover's meadow", values: {}, tags: ["cute", "cozy"] }],
-		libs: ["shared/session-stats.js", "currency.js", "overlays/scenery/clover/animation.js?v=6c6909cebd"],
+		libs: ["shared/session-stats.js", "currency.js", "overlays/scenery/clover/animation.js?v=0fba98a03c"],
 		render: render
 	});
 })();

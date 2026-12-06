@@ -582,19 +582,34 @@
 		if (this.value) { sendObs(this.value, this.options[this.selectedIndex].text); }
 		this.value = "";
 	});
-	if (def.id === "clover") {
+	if (def.id === "clover" || def.id === "givingtree") {
+		var treeSample = def.id === "givingtree", sampleId = treeSample ? "tree-sample" : "clover-sample";
 		var tryReward = document.querySelector(".obs-test");
-		tryReward.innerHTML = '<label for="clover-sample">Try with Clover</label><select id="clover-sample"><option value="">Choose an event</option></select>';
-		var sampleSelect = $("clover-sample");
-		[["donation", "Donation"], ["bits", "Bits"], ["sub", "Subscription"], ["gift", "Gift"], ["follow", "Follow"],
+		tryReward.title = treeSample ? "Preview decorations on the tree" : "Preview a visit to Clover's meadow";
+		tryReward.innerHTML = '<label for="' + sampleId + '">' + (treeSample ? 'Try the tree' : 'Try with Clover') + '</label><select id="' + sampleId + '"><option value="">Choose an event</option></select>';
+		var sampleSelect = $(sampleId);
+		var samples = treeSample ? [["small", "Small gift"], ["locket", "Portrait locket"], ["parcel", "Wrapped present"], ["full", "At goal"], ["empty", "Empty tree"]] :
+			[["donation", "Donation"], ["bits", "Bits"], ["sub", "Subscription"], ["gift", "Gift"], ["follow", "Follow"],
 			["hungry", "Looking for food"], ["bloom", "First bloom"], ["guest", "Weekly visitor"], ["nest", "Hatching day"],
-			["radish", "Plush radish"], ["basket", "Basket bed"], ["mended", "Well-loved bed"], ["sleepy", "Nap"]].forEach(function (entry) {
+			["radish", "Plush radish"], ["basket", "Basket bed"], ["mended", "Well-loved bed"], ["sleepy", "Nap"]];
+		samples.forEach(function (entry) {
 			sampleSelect.add(new Option(entry[1], entry[0]));
 		});
 		sampleSelect.addEventListener("change", function () {
-			if (this.value) $("preview").contentWindow.postMessage({ ssoCloverSample: this.value }, location.protocol === "file:" ? "*" : location.origin);
+			if (this.value) $("preview").contentWindow.postMessage(treeSample ? { ssoTreeSample: this.value } : { ssoCloverSample: this.value }, location.protocol === "file:" ? "*" : location.origin);
 			this.value = "";
 		});
+	}
+	if (def.id === "clover") {
+		var giftGuide = document.createElement("details");
+		giftGuide.className = "vibe-filters";
+		giftGuide.innerHTML = '<summary>Gift guide</summary><ul>' +
+			'<li><b>Willow ball, 6 hours.</b> Use the toy reward.</li>' +
+			'<li><b>Plush radish, 7 days.</b> US$5, one gifted sub, or three paid visits.</li>' +
+			'<li><b>Patchwork quilt, 7 days.</b> US$15, three gifted subs, or five paid visits.</li>' +
+			'<li><b>Wicker bed, 14 days.</b> US$50 or ten gifted subs.</li></ul>' +
+			'<p>Paid visits count per viewer over seven days. Bits and other currencies use their estimated US dollar value. Gifts stay in this browser for this session ID, even between streams.</p>';
+		$("form").insertAdjacentElement("afterend", giftGuide);
 	}
 	function copyLink(text, message) {
 		var input = $("url");

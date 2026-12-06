@@ -2545,10 +2545,7 @@ function setupSourceSelectTags(inputId) {
     const select = document.getElementById(`new${inputId}Type`);
     miniTranslate(addContainer);
     if (inputId === "captionstargets") container.querySelector("label").htmlFor = select.id;
-    setupLazySourceSelect(select);
-    ensureLazySourcesLoaded(function() {
-        appendSourceOptions(select);
-    });
+    setupLazySourceSelect(select, true);
 
     listContainer.addEventListener('click', function(event) {
         if (event.target.classList.contains('remove-source')) {
@@ -2743,10 +2740,7 @@ function setupCaptionLanguageTags() {
     const add = document.getElementById('captionsLanguageAdd');
     const list = document.getElementById('captionslanguagesList');
     if (!where || !to || !add || !list) return;
-    setupLazySourceSelect(where);
-    ensureLazySourcesLoaded(function() {
-        appendSourceOptions(where);
-    });
+    setupLazySourceSelect(where, true);
     // The languages the captions page can listen in, as plain language codes. The overlay's
     // language picker offers the same ones.
     const seen = {};
@@ -3055,10 +3049,7 @@ function setupViewerCountOrder() {
             if (moved) moved.focus();
         });
 
-        setupLazySourceSelect(select);
-        ensureLazySourcesLoaded(function() {
-            appendSourceOptions(select);
-        });
+        setupLazySourceSelect(select, true);
         select.addEventListener('change', function() {
             const type = select.value.trim().toLowerCase();
             select.value = '';
@@ -3632,6 +3623,7 @@ function appendSourceOptions(select) {
     // A fill made without the manifest holds only the seeded fallback types;
     // leave the select open for a retry so a late manifest load completes it.
     select.dataset.sourceOptionsLoaded = sourcesManifestLoaded ? "true" : "partial";
+    if (sourcesManifestLoaded && visibleSourceSelects) visibleSourceSelects.unobserve(select);
 }
 
 function populateSourceDatalist() {
@@ -3655,20 +3647,36 @@ function populateSourceDatalist() {
     return datalist;
 }
 
+var pendingSourcesList;
 function ensureLazySourcesLoaded(callback) {
     if (sourcesManifestLoaded || loadSourcesListFromRuntimeManifest()) {
         if (callback) callback();
         return Promise.resolve(true);
     }
-    return ensureSourcesListLoaded().then(function(loaded) {
+    if (!pendingSourcesList) {
+        pendingSourcesList = ensureSourcesListLoaded().finally(function() { pendingSourcesList = null; });
+    }
+    return pendingSourcesList.then(function(loaded) {
         if (loaded && callback) callback();
         return loaded;
     });
 }
 
-function setupLazySourceSelect(select) {
-    if (!select || select.dataset.lazySourceSelect === "true") return;
-    select.dataset.lazySourceSelect = "true";
+var visibleSourceSelects;
+function setupLazySourceSelect(select, loadWhenVisible) {
+    if (!select || select.dataset.lazySourceSelect) return;
+    select.dataset.lazySourceSelect = loadWhenVisible ? "section" : "true";
+    if (loadWhenVisible && typeof IntersectionObserver === "function") {
+        if (!visibleSourceSelects) {
+            visibleSourceSelects = new IntersectionObserver(function(entries) {
+                entries.forEach(function(entry) {
+                    if (!entry.isIntersecting) return;
+                    ensureLazySourcesLoaded(function() { appendSourceOptions(entry.target); });
+                });
+            });
+        }
+        visibleSourceSelects.observe(select);
+    }
     const load = function() {
         ensureLazySourcesLoaded(function() {
             appendSourceOptions(select);
@@ -10917,9 +10925,9 @@ try {
 	log(e);
 }
 
-function applyHostedMediaUploadResult(inputElement, uploadData, onUploaded) {
+function applyHostedMediaUploadResult(inputElement, uploadData, onUploaded, acceptUpload) {
     const uploadedUrl = typeof uploadData === 'string' ? uploadData : uploadData && uploadData.url;
-    if (!inputElement || !uploadedUrl) {
+    if (!inputElement || !uploadedUrl || (acceptUpload && !acceptUpload(uploadData))) {
         return false;
     }
 
@@ -10932,7 +10940,7 @@ function applyHostedMediaUploadResult(inputElement, uploadData, onUploaded) {
     return true;
 }
 
-async function openHostedMediaUploadForInput(inputElement, popupName = 'uploadMedia', onUploaded) {
+async function openHostedMediaUploadForInput(inputElement, popupName = 'uploadMedia', onUploaded, acceptUpload) {
     if (!inputElement) {
         return;
     }
@@ -10941,7 +10949,7 @@ async function openHostedMediaUploadForInput(inputElement, popupName = 'uploadMe
         try {
             const result = await window.ninjafy.startMediaUpload({ popupName });
             if (result && result.success && result.url) {
-                applyHostedMediaUploadResult(inputElement, result, onUploaded);
+                applyHostedMediaUploadResult(inputElement, result, onUploaded, acceptUpload);
             }
         } catch (error) {
             console.warn('Hosted media upload failed:', error && error.message ? error.message : error);
@@ -10956,7 +10964,7 @@ async function openHostedMediaUploadForInput(inputElement, popupName = 'uploadMe
         if (uploadWindow && event.source !== uploadWindow) return;
         if (!event.data || event.data.type !== 'media-uploaded' || !event.data.url) return;
 
-        applyHostedMediaUploadResult(inputElement, event.data, onUploaded);
+        applyHostedMediaUploadResult(inputElement, event.data, onUploaded, acceptUpload);
         window.removeEventListener('message', handler);
     };
 
@@ -13495,7 +13503,7 @@ document.addEventListener("DOMContentLoaded", async function(event) {
     setupPopupPanelEditor();
     setupPopupTabs();
     reorderGlobalSettingsSections();
-    loadSourcesListFromRuntimeManifest();
+    ensureLazySourcesLoaded();
 	setupDynamicCustomUrlControls();
 	setupAlertEffectRows();
 	document.getElementById('refreshThermalPrinters')?.addEventListener('click', refreshThermalPrinterList);
@@ -13915,8 +13923,7 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 			container.parentNode.insertBefore(addContainer, listContainer.nextSibling);
 			const sourceInput = document.getElementById(`new${id}Type`);
 			if (input.dataset.userSourceSelect === 'true') {
-				setupLazySourceSelect(sourceInput);
-				ensureLazySourcesLoaded(function() { appendSourceOptions(sourceInput); });
+				setupLazySourceSelect(sourceInput, true);
 			} else {
 				setupLazySourceInput(sourceInput);
 			}
@@ -14245,6 +14252,10 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 			selects.push(select);
 		});
 		selects.forEach(function(select) {
+			// Unopened source pickers still match searches for their platforms.
+			if (select.dataset.lazySourceSelect === "section" && select.dataset.sourceOptionsLoaded !== "true") {
+				addPopupSearchPart(parts, getSortedSourcesList().join(" "));
+			}
 			select.querySelectorAll('option').forEach(function(option) {
 				addPopupSearchPart(parts, option.textContent);
 				addPopupSearchPart(parts, option.value);

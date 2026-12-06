@@ -45,7 +45,9 @@
             var url = new URL(String(value || ''));
             if (url.protocol !== 'https:' || url.username || url.password || url.href.length > 2048) return '';
             // Accept direct media links, not an HTML GIPHY page or executable content.
-            if (!/\.(png|jpe?g|gif|webp|avif)(?:$)/i.test(url.pathname)) return '';
+            var hosted = (url.origin === 'https://fileuploads.socialstream.ninja' || url.origin === 'https://fileuploads.vdo.ninja') &&
+                /^\/media\/[a-zA-Z0-9_-]+$/.test(url.pathname);
+            if (!hosted && !/\.(png|jpe?g|gif|webp|avif)$/i.test(url.pathname)) return '';
             return url.href;
         } catch (_) { return ''; }
     }

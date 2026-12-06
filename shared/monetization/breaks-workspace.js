@@ -145,6 +145,7 @@
 			"<details><summary>Description and private note</summary>" +
 			field("label", "Spot name", "text", 'maxlength="80" required') +
 			field("image", "Image URL (card or team logo)", "url", 'placeholder="https://..." maxlength="2048"') +
+			'<a href="https://fileuploads.socialstream.ninja/popup/upload" target="_blank" rel="noopener noreferrer">Upload an image and copy its URL</a>' +
 			field("description", "Description", "text", 'maxlength="160"') +
 			'<label>Private note<textarea data-field="note" maxlength="500" rows="3"></textarea></label></details>' +
 			"<details><summary>Team code and colors</summary>" +

@@ -324,7 +324,7 @@ Use the gallery's **SSN input** filter to find donation alerts, live chat, momen
 | [Escapement Hall](../../../overlays/editor.html?t=liquidlight&scene=escapement) | Watch rows of brass pendulums fall out of step and swing together again. Each swing is reflected in the dark marble floor. |
 | [Lantern Shoal](../../../overlays/editor.html?t=liquidlight&scene=shoal) | Follow the lights along a lanternfish as striped bannerfish turn, ribbon eels undulate and spotted rays glide over the seabed. |
 | [Counterweave](../../../overlays/editor.html?t=liquidlight&scene=counterweave) | Follow a gold-edged ribbon through a moving weave of crimson and blue silk. The two sets turn in opposite directions. |
-| [Moonflower Passage](../../../overlays/editor.html?t=liquidlight&scene=moonbloom) | Hawk moths hover and unroll their tongues to feed as pale trumpet flowers open along a moonlit vine. |
+| [Moonflower Passage](../../../overlays/editor.html?t=liquidlight&scene=moonbloom) | Hawk moths bank between moonflowers, then hover and uncoil their tongues to feed. |
 | [Inside the Break](../../../overlays/editor.html?t=liquidlight&scene=swell) | Ride inside a curling turquoise wave. Sunlight catches the ripples in the trough as spray peels from the lip. |
 | [Mirrorball Matinee](../../../overlays/editor.html?t=liquidlight&scene=disco) | A mirrorball scatters amber and teal light above the decks. Set the BPM to pace the chasing footlights. |
 | [Velvet Moon Theatre](../../../overlays/editor.html?t=liquidlight&scene=velvet) | A paper sun and moon swing above rolling cutout waves. Place a host or avatar between the curtains. |
@@ -369,10 +369,12 @@ Use the gallery's **SSN input** filter to find donation alerts, live chat, momen
 
 | Overlay | Setting | Editor |
 | --- | --- | --- |
-| North Pole Layover | A bush pilot tends his camp under the wing of a wrecked plane. | [Open editor](../../../overlays/editor.html?t=northpolelayover) |
-| The Last Lighthouse Keeper | A keeper looks after his light and watches for an answering signal. | [Open editor](../../../overlays/editor.html?t=lastlighthouse) |
+| North Pole Layover | A bush pilot splits firewood and warms his hands beneath the aurora. | [Open editor](../../../overlays/editor.html?t=northpolelayover) |
+| The Last Lighthouse Keeper | A keeper polishes his lamp and watches for signals over a moving sea. | [Open editor](../../../overlays/editor.html?t=lastlighthouse) |
 | Lunar Castaway | A stranded astronaut rebuilds a radio in the shadow of his broken lander. | [Open editor](../../../overlays/editor.html?t=lunarcastaway) |
-| The Moon Janitor | A lunar caretaker sweeps a landing pad with mysterious tracks. | [Open editor](../../../overlays/editor.html?t=moonjanitor) |
+| The Moon Janitor | A lunar caretaker sweeps mysterious tracks and wipes dust from the solar array. | [Open editor](../../../overlays/editor.html?t=moonjanitor) |
+| The Rainhouse Botanist | Tend a rain-spattered glasshouse and discover what grows from a mystery seed. | [Open editor](../../../overlays/editor.html?t=rainhouse) |
+| The Starlight Projectionist | Run a rooftop picture house with hand-tinted films and unexpected guests. | [Open editor](../../../overlays/editor.html?t=starlightcinema) |
 
 Each has a scene-only, Starting soon and Be right back preset. Story discoveries carry over in the same display browser.
 
@@ -577,6 +579,13 @@ Each overlay has pace, screen and canvas controls. The side-view scenes can rota
 - Presets Winners podium, Neon stage, Frosted glass, Top gifters, Tournament results, Cute top 3
 
 ### Follows, subs & tips
+
+**The Giving Tree** (`givingtree`) [Editor](../../../overlays/editor.html?t=givingtree) / [template](../../../overlays/templates/giving-tree.js)
+
+- Add the display link as a 360 x 448 OBS Browser Source. Tips, Bits, subs and gifts hang named glass baubles. Gifts worth US$5 hang portrait lockets, and gifts worth US$25 also leave a wrapped present. Set both thresholds and the value to use for unpriced subscriptions in the editor.
+- Choose a contribution count or USD total for the stream. The tree grows and lights up as gifts arrive, with a gold star at goal. New decorations take occupied spots when the tree fills. Earlier donors return to the foreground for dedications.
+- Each gift stays for 14 hours in the display browser for its SSN session. A gifted-sub bundle or cumulative TikTok gift streak counts once toward the contribution goal. A growing streak can upgrade its decoration.
+- Controls `session`, `password`, `locket`, `parcel`, `subvalue`, `avatars`, `goalby`, `gifts`, `dollars`, `corner`.
 
 **A toast: glasses clink** (`clink`) [Editor](../../../overlays/editor.html?t=clink) / [overlays/templates/thanks.js](../../../overlays/templates/thanks.js)
 

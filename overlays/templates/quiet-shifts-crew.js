@@ -2,18 +2,27 @@
 (function () {
 	"use strict";
 	var A = SSO.shiftArt;
-	var visitors;
+	var visitors, props, coolProps;
 	var guestRows = {fox:0, elf:1, gull:2, seal:3, rover:4};
+	function artwork(file) {var img=new Image();img.src=SSO.assetBase()+"overlays/scenery/quiet-shifts/"+file+".webp";return img;}
 	A.visitor = function(g,name,frame,x,y,facing,scale) {
-		if (!visitors) {
-			visitors = new Image(); visitors.src = SSO.assetBase()+"overlays/scenery/quiet-shifts/visitors.webp";
-		}
 		if (!visitors.complete || !visitors.naturalWidth) {
 			A.item(g,name==="fox" && frame===3?"curledFox":name,x,y,facing,scale);return;
 		}
 		var size=(scale || 1)/3;
 		g.save();g.translate(x,y);g.scale(facing*size,size);
 		g.drawImage(visitors,frame*104,guestRows[name]*80,104,80,-52,name==="gull"?-47:-74,104,80);
+		g.restore();
+	};
+	A.campProp = function(g,frame,x,y,light,scale) {
+		if(!props || !props.complete || !props.naturalWidth) return;
+		var u=frame%4*120,v=Math.floor(frame/4)*100;
+		g.save();g.translate(x,y);g.scale((scale||1)/3,(scale||1)/3);
+		g.drawImage(props,u,v,120,100,-60,-94,120,100);
+		if(light>.02){
+			if(!coolProps) coolProps=palette(props,false,true);
+			g.globalAlpha*=light;g.drawImage(coolProps,u,v,120,100,-60,-94,120,100);
+		}
 		g.restore();
 	};
 	var walk = [0,1,2,3], work = [4,5,6,7], wipe = [16,17,18,19];
@@ -34,6 +43,7 @@
 		case "sweep": return loop(work,t / 2);
 		case "polish": return who === "keeper" ? loop(work,t / 2.8) : 16;
 		case "scrub": return 14;
+		case "laundry": return t%5.6<2.8?14:t%5.6<4.25?15:8;
 		case "radio": return who === "pilot" ? (slow < 5.2 ? 19 : 8) : 9;
 		case "signal": return t % 4.8 < 2.9 ? 17 : 16;
 		case "fish": return who === "keeper" ? (t % 6.3 < 4.6 ? 18 : 19) : 12;
@@ -66,21 +76,38 @@
 		if(night) { g.fillStyle="rgba(27,34,75,.43)";g.fillRect(0,0,c.width,c.height); }
 		return c;
 	}
-	SSO.shiftCrew = function(who) {
-		var sheet = new Image(), cold, mittens, coldMittens;
-		sheet.src = SSO.assetBase()+"overlays/scenery/quiet-shifts/"+who+"-poses.webp";
+	SSO.shiftCrew = function(who,book) {
+		var sheet=artwork(who+"-poses"), cold, mittens, coldMittens;
+		if(!book.frames && !visitors) visitors=artwork("visitors");
+		if(!props && (who==="pilot" || who==="keeper")) props=artwork("camp-and-quay");
 		return function(g,s) {
 			if (!sheet.complete || !sheet.naturalWidth) {
-				A.person(g,who,s.x,s.y,s.facing,s.pose,s.time,!!s.seen.openGift); return;
+				if(!book.frames) A.person(g,who,s.x,s.y,s.facing,s.pose,s.time,!!s.seen.openGift);
+				return;
 			}
-			var frame=choose(who,s), t=s.time, depth=s.depth || 1, working=s.pose==="scrub" || s.pose==="cleanPanel";
+			var sequence=book.frames && book.frames[s.pose];
+			var frame=sequence ? loop(sequence[1],s.beatTime/sequence[0]) : choose(who,s);
+			var t=s.time, depth=s.depth || 1, working=s.pose==="scrub" || s.pose==="cleanPanel";
 			var sx=frame%4*176, sy=Math.floor(frame/4)*128, gift=who==="pilot" && s.seen.openGift;
 			var light=s.night || 0, warm=who==="pilot" ? Math.max(0,1-Math.abs(s.x-213)/35)*Math.min(1,s.fuel/22) : 0;
 			var stride=(t*.72)%1, hop=s.walk && who==="janitor" ? 3.8*Math.pow(Math.sin(stride*Math.PI),2) : 0;
 			g.save(); g.translate(s.x,s.y); g.scale(depth,depth);
+			if(book.reflection) {
+				g.save();g.scale(s.facing/2.55,-.31/2.55);
+				for(var band=0;band<7;band++){
+					var y=-16*(band+1);
+					g.globalAlpha=book.reflection*Math.pow(1-band/7,1.4);
+					g.drawImage(sheet,sx,sy+120+y,176,16,-58+band*.25*Math.sin(t*2+band),y,176,16);
+				}
+				g.restore();
+			}
 			A.oval(g,"rgba(24,25,44,.3)",-2,0,10-hop*.5,1.7-hop*.12);
 			g.translate(0,-hop);g.scale(s.facing/2.55,1/2.55);
 			var breath=Math.sin(t*(s.pose==="sleep"?1.35:2.2));
+			if(s.pose==="cleanPanel"){
+				var step=Math.max(0,Math.min(1,((s.progress*3)%1-.52)/.44));
+				g.translate(0,-1.8*Math.sin(step*Math.PI));
+			}
 			var lean=working ? .047*Math.sin(s.beatTime*3.1) : s.pose==="fish" ? .025*Math.sin(t*1.7) : .008*breath;
 			g.transform(1,0,lean,1+breath*.009,0,0);
 			if(gift && !mittens) mittens=palette(sheet,true,false);
@@ -105,6 +132,9 @@
 			if(who==="keeper" && s.pose==="scrub") {
 				var bx=65+13*Math.sin(t*3.1);
 				A.line(g,"#bc9970",2.8,48,-17,bx,-2);A.line(g,"#a89875",5,bx-7,-1,bx+6,-1);
+			}
+			if(who==="keeper" && s.pose==="laundry" && frame!==8) {
+				A.item(g,"sock",frame===14?55:45,frame===14?-3:-75,1,1.9);
 			}
 			if(who==="keeper" && s.pose==="signal") {
 				A.glow(g,frame===17?52:-15,frame===17?-75:-22,15,"255,199,97",.6);

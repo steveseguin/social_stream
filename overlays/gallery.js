@@ -44,7 +44,7 @@
 		(def.presets.length ? def.presets : [{ name: def.name, values: {} }]).forEach(function (preset, idx) {
 			var trigger = SSO.alertFor(def, preset.values || {});
 			var alertMedia = hosted || !!trigger || (def.photoURL && preset.values && preset.values.scene === "fireside-holiday");
-			var input = SSO.isDonationTrigger(trigger) ? "donations" : trigger ? "events" : liveChat ? "chat" : alertMedia ? "hosted" : "none";
+			var input = def.galleryInput || (SSO.isDonationTrigger(trigger) ? "donations" : trigger ? "events" : liveChat ? "chat" : alertMedia ? "hosted" : "none");
 			cards.push({
 				def: def, input: input, hosted: alertMedia,
 				preset: preset,

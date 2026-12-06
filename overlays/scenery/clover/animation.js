@@ -33,6 +33,7 @@
 		var idleMood = "", routine = "", habits = [], idleLength = 0, nextHint = 0, hintUntil = 0;
 		var pose, lift, tilt, stretch, ear, now, status = "", lastGrowth = garden().steps, unfurl = -10;
 		var playingWith = "", toyNudge = 0, tucked = false, memory = "", lastMemory = "", memoryAt = 0, nextMemory = 18;
+		var bubbleRight = true, bubbleY = 0, bubbleLast = -10;
 		function label(value) {
 			if (status === value) return;
 			status = value;
@@ -116,8 +117,13 @@
 			g.save(); g.globalAlpha = Math.min(ease(age / 0.28), ease((3.8 - age) / 0.45));
 			g.font = "italic bold 16px Georgia,serif"; g.textAlign = "left"; g.textBaseline = "middle";
 			var ink = Math.min(117, g.measureText(name).width), w = ink + 35;
-			var right = x < 191, bx = right ? Math.min(378 - w, x + 32) : Math.max(6, x - w - 30);
-			var by = pose === "sleep" || pose === "flop" ? 94 : 39, tail = right ? bx + 10 : bx + w - 10;
+			var low = pose === "sleep" || pose === "flop" || pose === "forage" || pose === "tug" || pose === "land";
+			var targetY = low ? 93 : pose === "coil" ? 70 : 43;
+			if (now - bubbleLast > 0.4) { bubbleRight = x < 191; bubbleY = targetY; }
+			else bubbleY += (targetY - bubbleY) * unit((now - bubbleLast) * 9);
+			bubbleLast = now;
+			var right = bubbleRight, bx = right ? Math.min(378 - w, x + 32) : Math.max(6, x - w - 30);
+			var by = bubbleY, tail = right ? bx + 10 : bx + w - 10;
 			g.fillStyle = "#fff5de"; g.strokeStyle = "#866d50"; g.lineWidth = 1.4;
 			g.beginPath(); g.moveTo(bx + 13, by); g.quadraticCurveTo(bx - 2, by + 1, bx, by + 15);
 			g.quadraticCurveTo(bx + 1, by + 28, bx + 16, by + 28); g.lineTo(bx + w - 15, by + 27);
@@ -434,7 +440,7 @@
 							pose = elapsed < 0.46 ? "listen" : "nuzzle";
 							tilt = -0.055 * Math.sin(elapsed * 4); ear = 0.08 * Math.sin(elapsed * 4);
 							affection(g, elapsed - 0.32); duration = 3.65; break;
-						case "keepsake": duration = 0; break;
+						case "keepsake": duration = 0; showGiver = false; break;
 					}
 					var present = active.gift && (active.gift.bed || (active.action !== "toy" && active.gift.toy));
 					var item = present && (active.gift.bed ? bedItem : toyItem);

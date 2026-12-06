@@ -3,7 +3,9 @@
 	"use strict";
 	var K = SSO.kit,
 		TAU = Math.PI * 2,
-		kineticMedia = "?v=02c4131062";
+		kineticMedia = "?v=02c4131062",
+		swellMedia = "?v=5c775b8c1c",
+		moonbloomMedia = "?v=2dd5b51279";
 
 	function asset(name, ready) {
 		var img = new Image();
@@ -569,7 +571,9 @@
 		var nacre = c.scene === "nacre";
 		var living = c.scene === "moonbloom" || c.scene === "swell";
 		var film = nacre ? "nacre-drift" : c.scene;
-		host.style.background = "#131423 url('scenery/" + film + ".webp" + (nacre || living ? "" : kineticMedia) + "') center / cover no-repeat";
+		var version = nacre ? "" : kineticMedia;
+		if (living) version = c.scene === "moonbloom" ? moonbloomMedia : swellMedia;
+		host.style.background = "#131423 url('scenery/" + film + ".webp" + version + "') center / cover no-repeat";
 		if (c.motion === "off") return;
 		var preference = window.matchMedia("(prefers-reduced-motion: reduce)"), closed = false, requested = false;
 		function play() {
@@ -577,14 +581,21 @@
 			var renderer = nacre ? SSO.makeNacreTunnel : SSO.makeKineticTunnel;
 			if (!renderer || !SSO.playTunnel || (living && !SSO.livingPassages)) { fallback(); return; }
 			if (!living) { SSO.playTunnel(host, c, still, fallback, renderer); return; }
-			var material = new Image();
-			material.onload = function () {
-				if (!closed) SSO.playTunnel(host, c, still, fallback, function (canvas, scene) {
-					return renderer(canvas, scene, material);
+			var passage = SSO.livingPassages[c.scene];
+			function loadMap(name) {
+				return new Promise(function (resolve, reject) {
+					var image = new Image();
+					image.onload = function () { resolve(image); };
+					image.onerror = reject;
+					image.src = "scenery/" + name;
 				});
-			};
-			material.onerror = function () { if (!closed) fallback(); };
-			material.src = "scenery/" + SSO.livingPassages[c.scene].material;
+			}
+			var detail = passage.mothAtlas || passage.spray;
+			Promise.all([loadMap(passage.material), detail ? loadMap(detail) : null]).then(function (maps) {
+				if (!closed) SSO.playTunnel(host, c, still, fallback, function (canvas, scene) {
+					return renderer(canvas, scene, maps[0], maps[1]);
+				});
+			}, function () { if (!closed) fallback(); });
 		}
 		function start() {
 			if (requested || still(c.motion, preference) || document.hidden) return;
@@ -592,8 +603,8 @@
 			var scripts = [];
 			if (!SSO.playTunnel) scripts.push("overlays/scenery/tunnel-player.js?v=047e2071f3");
 			if (nacre && !SSO.makeNacreTunnel) scripts.push("overlays/scenery/nacre-drift.js?v=59f65e3573");
-			if (living && !SSO.livingPassages) scripts.push("overlays/scenery/living-passages.js?v=cd27c30985");
-			if (!nacre && !SSO.makeKineticTunnel) scripts.push("overlays/scenery/kinetic-tunnels.js?v=6825ee74f8");
+			if (living && !SSO.livingPassages) scripts.push("overlays/scenery/living-passages.js?v=2dd5b51279");
+			if (!nacre && !SSO.makeKineticTunnel) scripts.push("overlays/scenery/kinetic-tunnels.js?v=b498817074");
 			SSO.loadScripts(scripts, play);
 		}
 		preference.addListener(start);
@@ -740,11 +751,11 @@
 				tags: ["tunnel", "textile", "psychedelic", "weaving", "3d"]
 			},
 			{
-				value: "moonbloom", title: "Moonflower Passage", film: "moonbloom", focus: 50, project: tunnel,
+				value: "moonbloom", title: "Moonflower Passage", film: "moonbloom", focus: 50, project: tunnel, mediaVersion: moonbloomMedia,
 				tags: ["tunnel", "flowers", "moths", "garden", "ambient", "night", "3d"]
 			},
 			{
-				value: "swell", title: "Inside the Break", film: "swell", focus: 50, project: tunnel,
+				value: "swell", title: "Inside the Break", film: "swell", focus: 50, project: tunnel, mediaVersion: swellMedia,
 				tags: ["tunnel", "ocean", "surf", "wave", "water", "3d"]
 			}
 		],

@@ -24,90 +24,145 @@
 		backdrop +
 		`
 		varying vec3 material;
-		// One continuous sheet runs from the trough up the face, around the lip
-		// and over the back. The two sides meet only along the rounded lip.
-		vec2 section(float angle,float extra,float s){
-			float r=2.26+.12*cos(2.*s+phase.y)+.085*sin(3.*s-2.*angle-phase.y);
-			float h=1.74+.15*sin(2.*s-phase.y+.30*sin(phase.z));
-			return vec2(.07-.35*sin(angle)+(r+extra)*cos(angle),(h+extra)*sin(angle)+.15*cos(angle));
-		}
+		varying vec3 breaker;
 		float curl(float s){
 			float set=sin(s-2.*phase.y+.84)+.39*sin(2.*s+.48*sin(phase.z));
-			return 1.21+2.45*smoothstep(-1.05,.83,set)+.063*sin(14.*s+3.*phase.y)+.031*cos(27.*s-4.*phase.y);
+			float fold=.064*sin(11.*s+2.*phase.y+.74*sin(5.*s))+.033*cos(23.*s-3.*phase.y);
+			return 1.24+2.40*smoothstep(-1.10,.94,set)+fold+.019*sin(43.*s+4.*phase.y+.8*sin(7.*s));
 		}
-		vec3 surface(float u,float z,out vec3 mark){
-			float s=(travel()+z)*tau/48.,end=curl(s),angle,extra=0.,edge=0.,run;
-			vec2 p;
+		vec2 ellipse(float a,float extra,float s){
+			float r=2.26+.12*cos(2.*s+phase.y)+.085*sin(3.*s-2.*a-phase.y);
+			float h=1.74+.15*sin(2.*s-phase.y+.30*sin(phase.z));
+			return vec2(.07-.35*sin(a)+(r+extra)*cos(a),(h+extra)*sin(a)+.15*cos(a));
+		}
+		float chop(float run,float s){
+			return .034*sin(2.*run+7.*s-2.*phase.y)+.019*cos(3.2*run-14.*s+phase.y);
+		}
+		float seaFloor(float x,float s){
+			vec2 base=ellipse(-.25*tau,0.,s);float d=min(0.,x-base.x);
+			float offshore=1.-exp(.20*d);
+			return base.y+.065*d*exp(.48*d)+chop(d,s)
+				+offshore*offshore*(.24+.19*sin(.86*d+3.*s-phase.y)+.088*cos(.62*d+2.*s));
+		}
+		// Water leaves the shoulder on a tangent, then accelerates downwards.
+		// Both sides of the sheet follow its normal around the falling nose.
+		vec2 section(float a,float extra,float s){
+			vec2 body=ellipse(a,extra,s);
+			if(a<1.35)return body;
+			float q=a-1.35,den=1.+.39*q;
+			vec2 jet=ellipse(1.35,0.,s)+vec2(-2.29*q/den,.22*q-.73*q*q);
+			float floorY=seaFloor(jet.x,s)+.21, gap=jet.y-floorY;
+			jet.y=floorY+.5*(gap+sqrt(gap*gap+.010));
+			vec2 outward=normalize(vec2(.22-1.46*q,2.29/(den*den)));
+			return mix(body,jet+extra*outward,smoothstep(1.35,1.67,a));
+		}
+		vec3 foot(float end,float s){
+			vec2 lip=section(end,.015,s);
+			float gap=lip.y-seaFloor(lip.x,s);
+			return vec3(lip.x,lip.y,1.-smoothstep(.14,.98,gap));
+		}
+		float rollerHeight(float dx,float s,float hit){
+			float crest=.5+.5*sin(12.*s-3.*phase.y+.81*sin(7.*s+phase.y));
+			return hit*(.067+.082*crest)*exp(-1.13*abs(dx))*(.60+.40*cos(8.*dx-15.*s+4.*phase.y));
+		}
+		vec3 surface(float u,float z,float s,float end,vec3 impact,out vec3 mark){
+			float a,extra=0.,edge=0.,run;vec2 p;
 			if(u<.20){
-				float f=u/.20; angle=-.25*tau;
-				p=section(angle,0.,s);
-				float x=-42.*(1.-f)*(1.-.76*f);run=x;
-				p+=vec2(x,(1.-f)*(.48+.24*sin(.86*x+3.*s-phase.y))+.09*(1.-cos(.62*x))*(1.-exp(1.9*x)));
-			}else if(u<.65){
-				float f=(u-.20)/.45;angle=mix(-.25*tau,end,f);
-				p=section(angle,0.,s);edge=smoothstep(.64,1.,f);run=2.21*(angle+.25*tau);
-			}else if(u<.70){
-				float f=(u-.65)/.05;angle=end+.035*sin(f*3.141593);
-				extra=.065*(1.-cos(f*3.141593));p=section(angle,extra,s);edge=1.;run=2.21*(end+.25*tau)+.17*f;
-			}else if(u<.90){
-				float f=(u-.70)/.20;angle=end*(1.-f);
-				extra=.13+.88*f*f;p=section(angle,extra,s);edge=1.-smoothstep(0.,.62,f);run=2.21*(end+.25*tau+end*f)+.17;
+				float f=u/.20; a=-.25*tau;run=-42.*(1.-f)*(1.-.76*f);
+				p.x=ellipse(a,0.,s).x+run;
+				p.y=seaFloor(p.x,s)+rollerHeight(p.x-impact.x,s,impact.z)*smoothstep(0.,.85,-run);
 			}else{
-				float f=(u-.90)/.10;angle=0.;p=section(angle,1.01,s);run=2.21*(2.*end+.25*tau)+.17+23.*f;
-				p+=vec2(23.*f,-1.12*(1.-exp(-6.*f))+.15*f*sin(28.*f+3.*s-phase.y));
+				if(u<.65){
+					float f=(u-.20)/.45;a=mix(-.25*tau,end,f);
+					edge=smoothstep(.63,1.,f);run=2.21*(a+.25*tau);
+				}else if(u<.70){
+					float f=(u-.65)/.05;a=end+.019*sin(f*3.141593);
+					extra=.047*(1.-cos(f*3.141593));edge=1.;run=2.21*(end+.25*tau)+.13*f;
+				}else{
+					float f=clamp((u-.70)/.20,0.,1.);a=end*(1.-f);
+					extra=.094+.916*f*f;edge=1.-smoothstep(0.,.60,f);run=2.21*(end+.25*tau+end*f)+.13;
+				}
+				p=section(a,extra,s);
+				vec2 inward=vec2(-cos(a),-sin(a));
+				if(u>.70)inward=normalize(mix(inward,vec2(0.,1.),smoothstep(.70,.90,u)));
+				if(u>.90){
+					float f=(u-.90)/.10;run+=23.*f;
+					p+=vec2(23.*f,-1.12*(1.-exp(-6.*f))+.15*f*sin(28.*f+3.*s-phase.y));
+				}
+				p+=inward*chop(run,s)*(1.-smoothstep(.45,1.,edge));
 			}
-			float swell=.034*sin(2.*run+7.*s-2.*phase.y)+.019*cos(3.2*run-14.*s+phase.y);
-			vec2 inward=vec2(-cos(angle),-sin(angle));
-			if(u>.70)inward=normalize(mix(inward,vec2(0.,1.),smoothstep(.70,.90,u)));
-			p+=swell*inward;
-			mark=vec3(run,s,edge);
-			return vec3(p,z);
+			mark=vec3(run,s,edge);return vec3(p,z);
 		}
+		float depthAt(float v){return -2.5+63.*v*(.29+.71*v);}
 		void main(){
 			float u=part.x,v=part.y,id=part.z,kind=part.w;
-			material=vec3(0.);
+			material=vec3(0.);breaker=vec3(0.);
 			if(kind<.5){skyVertex();return;}
+			float z=depthAt(1.-v),s=(travel()+z)*tau/48.,end=curl(s);
 			if(kind<1.5){
-				float z=-2.5+63.*v;
-				vec3 m,p=surface(u,z,material);
-				vec3 across=surface(u+.00065,z,m)-surface(u-.00065,z,m);
-				vec3 along=surface(u,z+.025,m)-surface(u,z-.025,m);
-				uv=vec2(u,material.y);paint=vec4(kind,p.x,p.y,curl(material.y));
+				// The thinning nose has its own back-to-front translucent pass.
+				u=id<.5?.585*u:(id<1.5?.748+.252*u:.585+.163*u);
+				vec3 m;breaker=foot(end,s);
+				vec3 p=surface(u,z,s,end,breaker,material);
+				vec3 across=surface(u+.00045,z,s,end,breaker,m)-surface(u-.00045,z,s,end,breaker,m);
+				float ds=.026*tau/48.,en=curl(s+ds);
+				vec3 along=surface(u,z+.026,s+ds,en,foot(en,s+ds),m)-p;
+				uv=vec2(u,s);paint=vec4(kind,p.x,p.y,end);
 				project(p,cross(along,across));return;
 			}
-			if(kind>2.5){
-				// Small curtains peel off the lip, with their roots pinned to the
-				// actual surface. Even at full length they clear the trough below.
-				float seed=fract(id*.618034);
-				float z=mod(id*1.173-travel()+2.5,48.)-2.5+(u-.5)*(.28+.48*seed);
-				float s=(travel()+z)*tau/48.,end=curl(s);
-				vec2 root=section(end,.052,s);
-				float length=(.18+.90*seed)*(.68+.32*sin(7.*phase.y+id))*(.79+.21*cos(tau*u));
-				length=min(length,max(.06,root.y+1.35));
-				vec2 p=root+vec2(-.11*v-.15*v*v,-length*v);
-				uv=part.xy;paint=vec4(kind,seed,id,0.);material=vec3(end,s,0.);
-				project(vec3(p,z),vec3(-.77,.16,-.4));return;
+			if(kind<3.5){
+				vec3 impact=foot(end,s);
+				if(kind<2.5){
+					// An aerated fringe grows out of the liquid and thins into rivulets.
+					vec2 root=section(end-.10,0.,s),nose=section(end,.024,s);
+					float stream=.51+.25*sin(37.*s-19.*phase.y+.9*sin(11.*s+4.*phase.y))+.19*cos(57.*s+16.*phase.y);
+					float reach=(.17+.42*stream)*smoothstep(1.32,2.68,end)+.05;
+					reach=min(reach,max(.02,nose.y-seaFloor(nose.x,s)-.012));
+					float fall=smoothstep(.17,1.,u);
+					vec2 p=mix(root,nose,smoothstep(0.,.40,u));
+					p+=vec2(-(.075+.17*stream)*u+.037*fall*sin(23.*s-9.*phase.y),-reach*fall);
+					z+=.052*fall*sin(17.*s+13.*phase.y);
+					uv=vec2(s/tau,u);paint=vec4(kind,stream,impact.z,end);
+					material=vec3(p,z);project(vec3(p,z),vec3(.74,.12,-.20));return;
+				}
+				// A boiling roller spreads from the same moving point as the falling lip.
+				float boil=.52+.26*sin(13.*s-4.*phase.y+.76*sin(7.*s))+.17*sin(33.*s+5.*phase.y);
+				float width=(.38+.62*impact.z)*(.89+.28*boil);
+				float dx=(2.*u-1.)*width-.18*width;
+				float arch=pow(max(0.,sin(3.141593*u)),.84);
+				float height=impact.z*(.25+.37*boil)*arch;
+				float x=impact.x+dx,y=seaFloor(x,s)+rollerHeight(dx,s,impact.z)+height+.018;
+				uv=vec2(s/tau,u);paint=vec4(kind,boil,impact.z,arch);
+				material=vec3(dx,y,z);project(vec3(x,y,z),vec3(.84*(2.*u-1.),.65,-.14));return;
 			}
-			// A plume is born on the moving crest. Its launch position is
-			// continuous while visible; it tapers to zero before the next emission.
-			float seed=fract(id*.618034),rate=12.+mod(id,6.);
-			float age=fract(phase.y/tau*rate+seed),size=sin(3.141593*age);
-			float z=mod(id*.3719-travel()+2.3,48.)-2.3;
-			float s=(z+travel())*tau/48.;
-			float a=min(1.61+.24*sin(id),curl(s));
-			vec2 p=section(a,.08,s);
-			float wind=(.33+.76*seed)*age+.12*v;
-			p.x-=wind;
-			p.y+=(1.35+.60*fract(id*.4142))*age-1.62*age*age+.12*v*(1.-age);
-			float spread=(u-.5)*(.018+.038*seed)*size;
-			p+=vec2(spread,spread*.48);
-			uv=part.xy;paint=vec4(kind,age,seed,size);material=vec3(a,s,1.);
-			project(vec3(p,z+.35*age+.083*v),vec3(0.,.6,-.8));
+			// Breakers throw dense spray at the impact and finer droplets downwind.
+			float seed=fract(id*.618034),rand=fract(id*.41421+.37),salt=fract(id*.75488);
+			float rate=kind<4.5?17.+mod(id,5.):28.+mod(id,7.);
+			float age=fract(rate*phase.y/tau+salt),life=sin(3.141593*age);
+			z=mod(48.*seed-travel()+2.5,48.)-2.5;
+			float source=(z+travel())*tau/48.;end=curl(source);vec3 impact=foot(end,source);
+			float atFoot=step(.34,rand);vec2 birth=atFoot>.5?vec2(impact.x,seaFloor(impact.x,source)+.10):section(end-.07,.02,source);
+			float emission=atFoot>.5?impact.z:smoothstep(1.28,2.35,end);
+			float wind=atFoot>.5?(.64+.36*salt)*cos(5.*id):-(.34+.69*rand);
+			float lift=atFoot>.5?1.35+1.44*salt:.49+.64*salt;
+			vec2 center=birth+vec2(age*wind,age*lift-1.91*age*age);
+			z+=age*(.52*rand-.18);
+			float radius=(kind<4.5?.25+.32*salt:.008+.014*rand)*(.43+.91*age);
+			vec2 corner=2.*part.xy-1.;
+			vec2 plume=corner;
+			if(kind<4.5){
+				plume.y+=.48;
+				plume=rot((.05+.32*age)*(2.*salt-1.)+.16*wind)*plume;
+			}
+			vec2 p=center+plume*radius*vec2(1.08,kind<4.5?.93:1.78);
+			uv=corner;paint=vec4(kind,age,life*emission,rand);material=vec3(floor(8.*salt)+8.*(1.-atFoot),salt,source);
+			project(vec3(p,z),vec3(0.,0.,-1.));
 		}
 	`;
 	var surfFragment = `
-		uniform sampler2D surfaceMap;
+		uniform sampler2D surfaceMap, sprayMap;
 		varying vec3 material;
+		varying vec3 breaker;
 		const vec3 sunlight=vec3(-.245,.13,.961);
 		vec3 skyColor(vec3 ray){
 			float y=ray.y,nearH=exp(-6.*abs(y));
@@ -130,8 +185,12 @@
 				col+=vec3(3.8,2.5,1.25)*smoothstep(.99936,.99976,sun);
 				float coast=texture2D(surfaceMap,vec2(d.x*.79,.72)).a;
 				float headland=.003+.026*coast+.021*exp(-9.*abs(d.x+.45));
-				if(h<headland && h>-.006)col=mix(col,vec3(.29,.42,.44),.68*smoothstep(0.,.014,headland-h));
-				if(h<0.)col=mix(vec3(.27,.46,.46),vec3(.25,.45,.47),smoothstep(0.,.17,-h));
+				vec3 land=mix(vec3(.48,.48,.43),vec3(.27,.38,.39),smoothstep(.002,.023,headland-h));
+				col=mix(col,land,.72*(1.-smoothstep(headland-.010,headland+.001,h)));
+				float horizon=exp(-26.*abs(h));
+				float glitter=exp(-11.*abs(d.x-sunlight.x))*horizon;
+				vec3 farSea=mix(vec3(.19,.36,.39),vec3(.50,.52,.46),horizon)+vec3(.23,.15,.06)*glitter;
+				col=mix(col,farSea,1.-smoothstep(-.004,.001,h));
 			return col;
 		}
 		void main(){
@@ -140,18 +199,42 @@
 				vec3 d=normalize(point);
 				gl_FragColor=vec4(finish(coast(d,t)),1.);return;
 			}
-			if(paint.x>2.5){
-				vec2 drift=vec2(uv.x*.42+paint.y,uv.y*.48+material.y*3.-3.*phase.y/tau);
-				vec4 lace=texture2D(surfaceMap,drift);
-				float threads=smoothstep(.19,.69,lace.b+.36*lace.a-.31*uv.y);
-				float alpha=threads*(1.-smoothstep(.58,1.,uv.y))*sin(3.141593*uv.x);
-				vec3 color=mix(vec3(.30,.72,.65),vec3(1.05,1.24,1.09),lace.b);
-				gl_FragColor=vec4(finish(color),.72*alpha);return;
-			}
 			if(paint.x>1.5){
-				float w=1.-abs(2.*uv.x-1.),drop=w*sin(3.141593*uv.y);
-				vec3 mist=mix(vec3(.54,.86,.81),vec3(1.48,1.35,1.12),paint.z);
-				gl_FragColor=vec4(finish(mist),smoothstep(.04,.61,drop*paint.w)*.70);return;
+				if(paint.x>3.5){
+					if(paint.z<.009)discard;
+					float r=dot(uv,uv);if(paint.x>4.5 && r>1.)discard;
+					if(paint.x>4.5){
+						float drop=1.-smoothstep(.12,1.,r);
+						vec3 light=mix(vec3(.28,.64,.63),vec3(1.85,1.59,1.12),smoothstep(-.8,.7,uv.y-.45*uv.x));
+						gl_FragColor=vec4(finish(light),.68*paint.z*drop*(1.-smoothstep(9.,30.,z)));return;
+					}
+					float tile=floor(material.x+.5);
+					vec2 local=vec2(uv.x*(paint.w>.5?-1.:1.),-uv.y)*.49+.5;
+					vec4 plume=texture2D(sprayMap,(vec2(mod(tile,4.),floor(tile/4.))+local)*.25);
+					float fade=1.-smoothstep(12.,40.,z);
+					vec3 light=mix(vec3(.105,.30,.30),vec3(1.53,1.60,1.39),plume.r);
+					gl_FragColor=vec4(finish(light),plume.a*paint.z*fade*.90);return;
+				}
+				float s=uv.x,v=uv.y;
+				vec2 st=vec2(12.*s-t/tau+.23*sin(3.*tau*s),v*.40-t/tau);
+				vec4 white=texture2D(surfaceMap,st);
+				vec4 speck=texture2D(surfaceMap,st*3.+vec2(-2.,1.)*t/tau);
+				float froth=.66*white.b+.34*speck.b;
+				if(paint.x<2.5){
+					float finger=texture2D(surfaceMap,vec2(23.*s+.05*sin(v*5.+t),v*.11-2.*t/tau)).a;
+					float tip=.38+.41*paint.y+.43*(finger-.35);
+					float holes=smoothstep(.17,.62,white.a+.38*speck.a-.48*v);
+					float veil=(1.-smoothstep(tip-.22,tip+.16,v))*smoothstep(0.,.20,v);
+					float fluid=smoothstep(.17,.80,.48*finger+.76*froth);
+					vec3 tint=mix(vec3(.17,.61,.53),vec3(1.26,1.50,1.30),fluid);
+					gl_FragColor=vec4(finish(tint),veil*holes*(.17+.69*fluid)*(1.-smoothstep(12.,44.,z)));return;
+				}
+				float roll=paint.w,hit=paint.z;
+				float coverage=smoothstep(.08,.71,roll+.62*(white.a-.51)+.34*(froth-.48));
+				float fleck=smoothstep(.17,.88,froth+.19*speck.a);
+				vec3 foam=mix(vec3(.22,.46,.42),vec3(1.52,1.59,1.39),.26+.74*fleck);
+				foam*=.71+.29*roll+.16*(white.a-.47);
+				gl_FragColor=vec4(finish(foam),hit*coverage*(.64+.36*fleck)*(1.-smoothstep(12.,44.,z)));return;
 			}
 			float run=material.x,s=material.y,edge=material.z,x=paint.y,h=paint.z;
 			vec2 flow=vec2(run*.145,3.*s/tau)-vec2(2.*t,t)/tau;
@@ -181,21 +264,45 @@
 			vec3 col=mix(water,reflected,fresnel);
 			float shine=max(0.,dot(bounce,sunlight));
 			col+=vec3(1.8,1.28,.70)*(1.-covered)*(pow(shine,245.)+.105*pow(shine,22.));
-			float drain=smoothstep(.25,.89,edge+.68*(large.a-.46));
-			float froth=clamp(large.b*.77+small.b*.38+smoothstep(.55,.89,small.a)*.31,0.,1.);
-			col=mix(col,mix(vec3(.50,.91,.83),vec3(1.16,1.38,1.23),small.a),drain*(.10+.90*froth));
-			float wash=(1.-smoothstep(.0,.27,abs(uv.x-.16)))*smoothstep(.57,.88,large.a);
-			col+=vec3(.10,.20,.18)*wash*small.b;
+			float lace=clamp(.64*large.b+.47*small.b,0.,1.);
+			float thickness=1.-smoothstep(.59,1.,edge);
+			float rim=smoothstep(.50,1.,edge)*(.56+.44*large.a);
+			col+=vec3(.12,.48,.24)*rim*(.54+.46*light);
+			float air=smoothstep(.54,1.06,edge+.53*(large.a-.40));
+			vec3 bubbles=mix(vec3(.27,.66,.55),vec3(1.25,1.43,1.22),lace);
+			col=mix(col,bubbles,air*(.11+.77*lace)*(1.-.18*thickness));
+			// Entrained air trails across the trough and breaks into small patches
+			// as it moves away from the impact. Its footprint follows the roller.
+			float dx=x-breaker.x,dist=abs(dx+.16);
+			float floorMask=1.-smoothstep(.19,.25,uv.x);
+			float turbulent=breaker.z*floorMask;
+			float wake=exp(-1.16*dist)*turbulent;
+			float eddy=sin(16.*s-5.*t+2.4*dx+.7*sin(9.*dx+3.*t));
+			vec2 trail=vec2(dx*.52-3.*t/tau+.17*eddy,7.*s/tau+.12*sin(6.*dx-t)+.09*cos(8.*s-2.*t));
+			vec4 streak=texture2D(surfaceMap,trail);
+			vec4 fizz=texture2D(surfaceMap,2.*trail+.14*streak.rg);
+			float patches=smoothstep(.22,.82,.64*streak.b+.45*fizz.b+.33*streak.a);
+			float tongues=smoothstep(.27,.83,streak.a+.37*patches+.18*eddy);
+			col=mix(col,mix(vec3(.14,.40,.36),vec3(1.25,1.35,1.19),patches),wake*(.16+.84*tongues));
+			float nose=smoothstep(.585,.648,uv.x)*(1.-smoothstep(.701,.748,uv.x));
+			float clear=clamp(.78-.68*lace+.21*(large.a-.5),.10,.83);
+			float fresnelRim=pow(1.-abs(dot(n,eye)),2.);
+			float alpha=1.-nose*clear*(.91-.42*fresnelRim);
+			col+=nose*vec3(.067,.28,.18)*(.45+.55*large.a);
 			if(z>14.)col=mix(col,coast(normalize(point),t),smoothstep(14.,52.,z));
-			gl_FragColor=vec4(finish(col),1.);
+			gl_FragColor=vec4(finish(col),alpha);
 		}
 	`;
 	function surfMesh(grid, indices) {
 		grid(0, 0, 1, 1);
-		grid(0, 1, 160, 206);
+		grid(0, 1, 80, 260);
+		grid(1, 1, 32, 260);
 		var opaque = indices();
-		for (var sheet = 0; sheet < 90; sheet++) grid(sheet, 3, 8, 5);
-		for (var spray = 0; spray < 490; spray++) grid(spray, 2, 2, 4);
+		grid(2, 1, 22, 260);
+		grid(0, 2, 10, 540);
+		grid(0, 3, 18, 420);
+		for (var puff = 0; puff < 980; puff++) grid(puff, 4, 1, 1);
+		for (var drop = 0; drop < 1250; drop++) grid(drop, 5, 1, 1);
 		return opaque;
 	}
 
@@ -217,10 +324,10 @@
 			float r=3.04+.27*sin(3.*s+rail)+.12*cos(a+s)+.085*sin(7.*s+rail);
 			return vec2(1.15*r*cos(a),r*sin(a));
 		}
-		float station(float id){
-			float rail=mod(id,4.),node=floor(id*.25);
-			return mod(6.*node+1.67*rail+.52*sin(id*4.1)-travel()+2.8,48.)-2.8;
+		float nodeZ(float id){
+			return 6.*floor(id*.25)+1.67*mod(id,4.)+.52*sin(id*4.1);
 		}
+		float station(float id){return mod(nodeZ(id)-travel()+2.8,48.)-2.8;}
 		vec3 stem(vec3 root,vec3 axis,vec3 side,float id,float v){
 			return root+axis*(.52*v)+side*(.17*sin(id*1.42)*v*v)+vec3(0.,-.16*sin(3.141593*v),0.);
 		}
@@ -228,23 +335,229 @@
 			float night=.5+.5*sin(2.*phase.y+id*1.84+.27*sin(phase.y+id)+.23*sin(phase.z));
 			return .033+.967*smoothstep(.10,.84,night);
 		}
-		vec3 petal(float u,float v,float id,float open){
-			float pleat=cos(5.*tau*u),a=tau*u+(1.-open)*2.23*v+.15*sin(5.*tau*u)*v;
-			float rim=pow(v,2.45),strain=.5+.5*sin(id*2.783);
-			float crinkle=sin(10.*tau*u+.65*sin(5.*tau*u)+.61*id);
-			float r=.043+.087*v+rim*(.10+.64*open)*(.92+.13*pleat);
-			r+=.064*(1.-open)*rim*pleat;
-			r*=1.-.78*(1.-smoothstep(.04,.41,open))*smoothstep(.63,1.,v);
-			r*=.86+.31*strain;
-			float lip=smoothstep(.85,1.,v);
-			r+=open*.023*lip*crinkle;
-			float height=.71*v+.16*(1.-open)*v+(.094+.11*strain)*open*rim*pleat-.14*open*rim;
-			height-=.046*open*lip*(.45+.55*crinkle);
-			height+=.028*open*rim*sin(3.*tau*u+.69*id+phase.y);
-			return vec3(r*cos(a),r*sin(a),height);
+		float pleatAngle(float u,float id){
+			float a=tau*u;
+			return 5.*(a+.041*sin(2.*a+.83*id)+.025*cos(3.*a+id));
 		}
+		vec3 petal(float u,float v,float id,float open){
+			float a=tau*u,fold=pleatAngle(u,id),crest=cos(fold);
+			float localOpen=open+.24*open*(1.-open)*sin(2.*a+id+.42*cos(a));
+			float spread=v*v*(.43+.57*v),rim=smoothstep(.74,1.,v);
+			float theta=a+2.46*(1.-localOpen)*v+.15*(1.-v)*sin(fold)+.023*rim*sin(fold);
+			float shoulder=.91+.118*crest-.021*cos(2.*fold);
+			float scallop=.014*sin(2.*fold+.61*id)+.010*sin(3.*fold+.55*sin(2.*a-id));
+			float size=.87+.23*(.5+.5*sin(2.78*id));
+			float r=(.044+.096*v+spread*(.095+.66*localOpen)*shoulder)*size;
+			r+=.056*(1.-localOpen)*spread*crest;
+			r*=1.-.78*(1.-smoothstep(.04,.41,localOpen))*smoothstep(.63,1.,v);
+			r+=localOpen*rim*(scallop-.030*rim*rim);
+			float height=.84*v-.19*localOpen*spread+localOpen*spread*(.115*crest+.044*cos(2.*a+id));
+			height-=localOpen*rim*rim*(.115+.064*crest+.031*sin(2.*fold+id));
+			height+=.025*localOpen*spread*sin(3.*a+.69*id+phase.y);
+			return vec3(r*cos(theta),r*sin(theta),height);
+		}
+		// Closed section of a blade, including its petiole and raised midrib.
+		vec3 leafBlade(float a,float v,float id,float member){
+			float h=-cos(a),skin=sin(a),blade=clamp((v-.13)/.87,0.,1.);
+			float belly=sin(3.141593*blade),seed=id+1.86*member;
+			float width=(.39+.037*sin(seed))*pow(max(0.,sin(3.141593*pow(blade,.70))),.78)+.014*(1.-blade);
+			width*=1.+.083*h*sin(seed)+.024*h*sin(3.*blade+seed);
+			float lobe=.28*h*h*belly*exp(-3.9*blade);
+			float tip=blade*blade;
+			float height=.13*belly-.15*tip+.105*tip*sin(phase.y+seed);
+			height+=width*(.43*h*h+.065*cos(13.*blade+seed)*h*h*h);
+			float midrib=exp(-21.*abs(h));
+			float thick=.0015+.008*(1.-blade)+belly*(.005+.014*midrib);
+			height+=skin*thick;
+			float twist=.18*sin(seed)+(.40*sin(phase.y+seed)+.20)*blade;
+			vec2 crossSection=rot(twist)*vec2(width*h,height);
+			return vec3(crossSection,1.16*v-lobe+.039*belly*h*sin(seed));
+		}
+		mat3 blossomFrame(vec3 root,float id){
+			vec3 inward=vec3(-normalize(root.xy),0.);
+			vec3 axis=normalize(inward*(.99+.21*cos(id))+vec3(.20*sin(id*2.),.16*cos(id*1.9),-.84));
+			vec3 side=normalize(cross(vec3(0,1,0),axis));
+			return mat3(side,cross(axis,side),axis);
+		}
+		struct Blossom { vec3 hover; vec3 nectar; vec3 axis; float open; };
+		Blossom visit(float id){
+			// Unwrap the flight as one piece. Wrapping the two flower positions
+			// individually would send a moth down the entire tunnel at the seam.
+			float z=nodeZ(id)-travel();
+			vec3 root=vec3(vine(mod(id,4.),z),z);
+			mat3 flower=blossomFrame(root,id);
+			vec3 axis=flower[2],base=stem(root,axis,flower[0],id,1.);
+			float open=unfold(id),search=1.-smoothstep(.30,.77,open);
+			float t=phase.y,drift=17.*t+1.91*id;
+			vec3 hover=base+axis*(1.035+.35*search+.018*sin(49.*t+id));
+			hover+=flower[0]*(.043*sin(drift+.63*sin(9.*t+id))+.014*sin(73.*t+id)+.26*search);
+			hover+=flower[1]*(.031*cos(23.*t+.81*id)+.011*sin(61.*t-id));
+			hover.xy-=.15*normalize(root.xy);
+			return Blossom(hover,base+axis*.47,axis,open);
+		}
+		float flowerFor(float insect,float leg){
+			float first=8.*floor(insect*.5)+2.*mod(insect,2.);
+			float stop=mod(leg*(mod(insect,3.)<1.?-1.:1.)+insect,4.);
+			float offset=stop<.5?0.:stop<1.5?4.:stop<2.5?5.:1.;
+			if(mod(insect,3.)>1.5 && stop>.5 && stop<2.5)offset=9.-offset;
+			return first+offset;
+		}
+		vec3 cylindrical(vec3 p,float nearAngle){
+			float a=atan(p.y,p.x)-nearAngle;
+			return vec3(nearAngle+atan(sin(a),cos(a)),length(p.xy),p.z);
+		}
+		vec3 flightPoint(vec3 a,vec3 b,vec3 c,vec3 d,float f,float seed){
+			vec3 ab=mix(a,b,f),bc=mix(b,c,f),cd=mix(c,d,f);
+			vec3 p=mix(mix(ab,bc,f),mix(bc,cd,f),f);
+			float arc=sin(3.141593*f),bell=arc*arc;
+			// A casting pass crosses the flight line and comes back onto it.
+			p.x+=bell*(.12*sin(tau*f+seed)+.046*sin(2.*tau*f-seed));
+			// Clear the lip and neighbouring foliage before crossing the aisle.
+			p.y=mix(p.y,1.00+.13*cos(tau*f+seed),smoothstep(.0,.87,arc));
+			p.z+=bell*(.29*sin(seed+3.*f));
+			return vec3(p.y*vec2(cos(p.x),sin(p.x)),p.z);
+		}
+		vec3 sightline(vec3 from,vec3 to){
+			vec3 dir=normalize(to-from);
+			dir.y=.53*dir.y+.12;
+			return normalize(dir);
+		}
+		struct Flight { vec3 center; mat3 body; vec3 nectar; float probe; float cruising; float bank; };
+		Flight flight(float insect){
+			float seed=insect*2.39996,clock=phase.y/tau*(8.+4.*mod(insect,2.))+.213+insect*.734;
+			clock+=.10*sin(2.*phase.y+seed);
+			float leg=floor(clock),beat=fract(clock);
+			Blossom start=visit(flowerFor(insect,leg)),end=visit(flowerFor(insect,leg+1.));
+			float hold=.095+.22*smoothstep(.28,.79,start.open)+.045*(.5+.5*sin(seed+leg*tau*.25));
+			float f=smoothstep(hold,1.,beat);
+			vec3 a=cylindrical(start.hover,0.),d=cylindrical(end.hover,a.x);
+			float bend=sin(mod(leg,4.)*tau*.25+seed+.12);
+			vec3 b=cylindrical(start.hover+start.axis*.96,a.x);
+			vec3 c=cylindrical(end.hover+end.axis*.84,d.x);
+			b.x+=.12*bend;c.x-=.18*bend;
+			float steer=seed+mod(leg,4.)*1.7;
+			vec3 center=flightPoint(a,b,c,d,f,steer);
+			// Look into the turn on departure and settle the head before probing.
+			float look=clamp(f+.032,.26,.80);
+			vec3 prev=flightPoint(a,b,c,d,look-.105,steer),next=flightPoint(a,b,c,d,look+.105,steer);
+			vec3 mid=flightPoint(a,b,c,d,look,steer);
+			vec3 velocity=normalize(next-prev+.16*(end.hover-start.hover));
+			float depart=smoothstep(.004,.34,f),approach=smoothstep(.66,.989,f);
+			vec3 home=sightline(start.hover,start.nectar),target=sightline(end.hover,end.nectar);
+			// Choose the side of a reversing turn once per leg. Blending opposite
+			// direction vectors would swing the body through vertical during braking.
+			float reference=(d.z<a.z?(bend<0.?-.5:.5):0.)*tau;
+			float angle=atan(velocity.x,velocity.z)-reference;
+			float course=reference+atan(sin(angle),cos(angle));
+			float takeoff=atan(home.x,home.z),landing=atan(target.x,target.z);
+			float yaw=mix(mix(takeoff,course,depart),landing,approach);
+			float pitch=mix(mix(asin(home.y),clamp(asin(velocity.y),-.68,.81),depart),asin(target.y),approach);
+			vec3 nose=vec3(sin(yaw)*cos(pitch),sin(pitch),cos(yaw)*cos(pitch));
+			vec3 side=normalize(cross(nose,vec3(0,1,0))),up=cross(side,nose);
+			vec3 curvature=normalize(next-mid)-normalize(mid-prev);
+			float cruising=depart*(1.-approach);
+			float bank=cruising*clamp(1.9*dot(curvature,side),-.74,.74);
+			bank-=.38*(clamp(course-takeoff,-1.,1.)*sin(3.141593*depart)+clamp(landing-course,-1.,1.)*sin(3.141593*approach));
+			bank+=.054*sin(31.*phase.y+seed)+.07*bend*sin(3.141593*f);
+			float cb=cos(bank),sb=sin(bank);
+			mat3 body=mat3(cb*side-sb*up,sb*side+cb*up,nose);
+			float visiting=step(.5,f),open=mix(start.open,end.open,visiting);
+			float probe=((1.-smoothstep(.003,.095,f))+smoothstep(.92,.997,f))*smoothstep(.36,.74,open);
+			vec3 nectar=mix(start.nectar,end.nectar,visiting);
+			float wrap=48.*floor((center.z+2.8)/48.);
+			center.z-=wrap;nectar.z-=wrap;
+			return Flight(center,body,nectar,probe,cruising,bank);
+		}
+		// The leading edge sweeps forward on the downstroke. The outer wing
+		// twists later, and the hindwing follows the forewing through the reversal.
+		vec3 wing(float u,float v,float hind,float hand,float beat,float travelMode,float bank,out vec3 normal){
+			float span=u*mix(.47,.32,hind),f=span/.47;
+			float socket=smoothstep(0.,.31,f);
+			float lead=mix(.059,.131+.077*sin(3.141593*f)-.29*f*f,socket);
+			float chord=(.16+.127*sin(3.141593*f))*(.24+.76*socket)*pow(max(0.,1.-f),.69)+.003;
+			float seam=lead-chord;
+			float fan=(.072+.16*sin(3.141593*u))*(.32+.68*socket)*pow(max(0.,1.-u),.55);
+			float z=hind>.5?mix(seam-fan,seam+.007*(1.-u),v):mix(seam,lead,v);
+			float trailing=z-(lead-.09*chord);
+			// Both wings share a stroke surface at the coupling. The flexible fan
+			// lags progressively towards its trailing edge.
+			float stroke=beat-.46*f*f+.95*trailing;
+			float elevation=.17+(.81+.13*travelMode+.064*hand*bank)*(sin(stroke)+.092*sin(2.*stroke+.49));
+			float sweep=.14+.38*cos(stroke+.38)-.14*travelMode;
+			float pitch=.12+.68*cos(stroke-.21);
+			z+=trailing*(cos(pitch)-1.);
+			float reach=span*cos(sweep),camber=.024*sin(3.141593*v)*(1.-u);
+			float y=.033+reach*sin(elevation)+trailing*sin(pitch)+camber+.0025*(1.-hind);
+			normal=normalize(vec3(-hand*sin(elevation),cos(elevation),-sin(pitch)));
+			return vec3(hand*(.043+reach*cos(elevation)),y,z-span*sin(sweep));
+		}
+		void mothVertex(float kind,float serial,float u,float v){
+			bool paired=(kind>7.5 && kind<10.5)||kind>14.5;
+			float insect=kind>15.5?floor(serial/6.):paired?floor(serial*.5):serial,hand=mod(serial,2.)<.5?-1.:1.;
+			Flight fly=flight(insect);
+			// Whole wingbeats per garden lap keep the video loop seamless. Modulation
+			// and the different starting phases separate neighbours' wing rhythms.
+			float rate=475.+mod(23.*insect,76.);
+			float beat=rate*phase.y+insect*2.37+.74*sin(9.*phase.y+insect)+.49*sin(23.*phase.y+.82*insect);
+			float a=tau*u;
+			vec3 p,n;
+			botany=vec3(0.);uv=vec2(u,v);paint=vec4(kind,insect,fly.cruising,hand);
+			if(kind<7.5){
+				// Place the last rings closer together to round the face and eyes.
+				v=mix(v,1.-pow(1.-v,1.45),.65);uv.y=v;
+				float abdomen=.064*pow(max(0.,sin(3.141593*min(v/.78,1.))),.76);
+				float thorax=.078*exp(-56.*(v-.625)*(v-.625));
+				float cap=(v-.855)/.145;
+				float head=.055*sqrt(max(0.,1.-cap*cap));
+				float radius=max(abdomen,max(thorax,head));
+				float eye=length(vec2((v-.871)/.067,(asin(sin(a))-.14)/.74));
+				radius+=.012*exp(-1.8*eye*eye);
+				radius*=1.-smoothstep(.99,1.,v);
+				float tail=1.-smoothstep(.02,.61,v);
+				vec3 spine=vec3(-.030*fly.bank*tail,tail*(-.030+.014*sin(15.*phase.y+insect)),-.267+.414*v);
+				float tilt=head>=max(abdomen,thorax)?(.055/.060)*cap/max(.13,head/.055):
+					thorax>abdomen?270.*thorax*(v-.625):-.56*cos(3.141593*min(v/.78,1.));
+				n=normalize(vec3(cos(a),sin(a),tilt));
+				p=spine+radius*vec3(cos(a),.95*sin(a),0.);
+			}else if(kind<9.5){
+				p=wing(u,v,step(8.5,kind),hand,beat,fly.cruising,fly.bank,n);
+			}else if(kind<10.5){
+				float flex=.010*cos(beat-.5)+.024*fly.cruising;
+				p=vec3(hand*(.023+.061*v+.014*v*v*fly.bank)+.004*cos(a),
+					.042+.071*sin(2.17*v)-flex*v*v+.004*sin(a),.081+.114*v+.022*sin(3.141593*v));
+				n=vec3(cos(a),sin(a),0.);
+			}else if(kind<11.5){
+				vec3 mouth=fly.center+fly.body*vec3(0.,-.013,.128);
+				float coil=2.23*3.141593*v;
+				vec3 rest=mouth+fly.body*vec3(.004*v,.014*(cos(coil)-1.),.014*sin(coil)-.014*v);
+				vec3 extended=mix(mouth,fly.nectar,v)-fly.body[1]*(.057*sin(3.141593*v));
+				p=mix(rest,extended,fly.probe)+fly.body*vec3(.0032*cos(a),.0032*sin(a),0.);
+				project(p,fly.body*vec3(cos(a),sin(a),0.));return;
+			}else if(kind<15.5){
+				// A faint continuous sweep at the fast-moving tips softens the
+				// wingbeat when an OBS source samples it at 30 frames per second.
+				float shutter=.87*(2.*v-1.);
+				float sweepPhase=beat+shutter;
+				p=wing(u,.46,0.,hand,sweepPhase,fly.cruising,fly.bank,n);
+				botany.x=abs(cos(sweepPhase))*smoothstep(.17,.94,u);
+			}else{
+				float pair=floor(mod(serial,6.)*.5),hang=fly.probe;
+				float attach=.054-.040*pair,reach=(.037-.027*pair)*hang;
+				vec3 hip=vec3(.036,-.040,attach);
+				vec3 knee=hip+vec3(.017+.009*pair+.022*hang,-.012-.024*hang,reach-.014*pair);
+				vec3 ankle=knee+vec3(-.009+.017*hang,-.008-.036*hang,reach-.052+.014*hang);
+				vec3 foot=ankle+vec3(.005+.007*hang,-.006,.023*hang-.021*pair);
+				float joint=3.*v;
+				p=joint<1.?mix(hip,knee,joint):joint<2.?mix(knee,ankle,joint-1.):mix(ankle,foot,joint-2.);
+				p.x*=hand;p+=vec3(cos(a),sin(a),0.)*(.0056-.0038*v);
+				n=vec3(cos(a),sin(a),.15);
+			}
+			project(fly.center+fly.body*p,fly.body*n);
+		}
+
 		void main(){
 			float u=part.x,v=part.y,id=part.z,k=part.w;
+			if((k>6.5 && k<11.5)||k>14.5){mothVertex(k,id,u,v);return;}
 			botany=vec3(0.);
 			if(k<.5){skyVertex();return;}
 			uv=part.xy;paint=vec4(k,id,0.,0.);
@@ -262,6 +575,9 @@
 			if(k>12.5 && k<13.5){
 				float z=-2.7+52.*v,s=(travel()+z)*tau/48.,a=u*tau;
 				float r=5.20+2.8*id+.44*cos(2.*a+2.*s+id)+.23*sin(3.*a-s);
+				float breeze=sin(3.*a+2.*s+phase.y+.65*sin(s-phase.y));
+				r+=.12*breeze+.048*cos(5.*a-4.*s+2.*phase.y+id);
+				a+=.013*breeze;
 				vec3 p=vec3(r*cos(a),r*.91*sin(a),z);
 				uv=vec2(2.*s/tau+.077*sin(2.*a+s)+.37*id,2.*u+.10*sin(2.*s+a)+.42*id);
 				project(p,vec3(-cos(a),-sin(a),0.));return;
@@ -278,17 +594,22 @@
 			if(k>3.5&&k<4.5){member=mod(id,5.);id=floor(id/5.);}
 			else if(k>4.5&&k<5.5){member=mod(id,6.);id=floor(id/6.);}
 			else if(k>5.5&&k<6.5){member=mod(id,3.);id=floor(id/3.);}
-			else if(k>7.5&&k<10.5){member=mod(id,2.);id=floor(id/2.);}
-			float z=station(id),rail=mod(id,4.);
+			float rail=mod(id,4.);
+			// The nearest two stations on each vine carry the close-up meshes.
+			// Keep the flower identity and all motion anchored to the same vine.
+			if((k>2.5&&k<3.5)||(k>5.5&&k<6.5)){
+				float ahead=k<3.5?2.6:-.6;
+				id=mod(id+4.*floor((travel()-1.67*rail+ahead)/6.),32.);
+			}
+			float z=station(id);
 			if(k>5.5&&k<6.5){
 				float gap=mod(station(mod(id+4.,32.))-z+48.,48.);
 				z=mod(z+1.06+(gap-3.00)*(member+.5)/3.+2.8,48.)-2.8;
 			}
 			vec3 root=vec3(vine(rail,z),z);
 			vec3 inward=normalize(vec3(-normalize(root.xy),0.));
-			vec3 axis=normalize(inward*(.99+.21*cos(id))+vec3(.20*sin(id*2.),.16*cos(id*1.9),-.84));
-			vec3 xAxis=normalize(cross(vec3(0,1,0),axis)),yAxis=cross(axis,xAxis);
-			mat3 flower=mat3(xAxis,yAxis,axis);
+			mat3 flower=blossomFrame(root,id);
+			vec3 xAxis=flower[0],yAxis=flower[1],axis=flower[2];
 			vec3 base=stem(root,axis,xAxis,id,1.),p,n;
 			float a=tau*u,open=unfold(id);paint=vec4(k,id,open,member);
 			if(k>13.5){
@@ -313,74 +634,54 @@
 				p=base+flower*vec3(dir*r+tan*w,-.065+.38*v);
 				n=flower*vec3(dir,.12);
 			}else if(k<5.5){
-				float az=member*tau/5.+.61*id;
-				float center=step(4.5,member);
-				float len=mix(.51+.04*cos(az),.65,center);
-				float r=mix(.022+.145*open*v*v,0.,center);
-				float head=smoothstep(.72,.88,v)*(1.-smoothstep(.92,1.,v));
-				float thick=.010+.019*head;
-				vec2 side=vec2(cos(az),sin(az));
-				vec2 tip=side*r + thick*vec2(cos(a),sin(a))*(1.+head*.31*cos(3.*a));
-				p=base+flower*vec3(tip,.08+len*v);n=flower*vec3(cos(a),sin(a),v>.88?.45:0.);
-				botany.x=head;
+				float az=member*tau/5.+.61*id,center=step(4.5,member);
+				float filament=min(v/.53,1.),cap=clamp((v-.53)/.47,0.,1.);
+				vec2 dir=vec2(cos(az),sin(az)),across=vec2(-dir.y,dir.x);
+				float len=mix(.40+.048*sin(az),.50,center);
+				float bend=mix(.026+.034*filament+.084*open*filament*filament,0.,center);
+				float head=sin(3.141593*cap);
+				float breadth=.009*(1.-cap)+head*mix(.037,.032,center);
+				float height=.092+len*filament+.085*cap;
+				bend+=.093*cap*(1.-center)*open;
+				vec2 anther=across*(breadth*cos(a))+dir*(.70*breadth*sin(a));
+				p=base+flower*vec3(dir*bend+anther,height);
+				n=flower*vec3(across*cos(a)+dir*sin(a),cap>.51?.70*cap:0.);
+				botany=vec3(head,center,cap);
 			}else if(k<6.5){
 				float hand=mod(member+id,2.)<.5?-1.:1.,along=member>1.5?-1.:1.;
 				vec3 tangent=vec3(-inward.y,inward.x,0.);
 				vec3 f=normalize(inward*.39+tangent*(hand*.65)+vec3(0.,.22*sin(id+member*2.1),along*.69));
 				vec3 side=normalize(cross(f,normalize(inward+vec3(.20,.40,.13))));
 				vec3 face=cross(side,f);
-				float blade=clamp((v-.14)/.86,0.,1.),h=2.*u-1.;
-				float width=.39*pow(max(0.,sin(3.141593*pow(blade,.68))),.72)+.011*(1.-blade);
-				float lobes=.27*abs(h)*sin(3.141593*blade)*exp(-4.*blade);
-				float bend=.112*sin(blade*3.141593)*(1.-h*h)+.116*blade*blade*sin(phase.y+id+member);
-				p=root+f*(1.12*v-lobes)+side*(h*width)+face*bend;
-				n=face+side*(.54*h)+f*(-.16*cos(blade*3.141593));uv=vec2(h,blade);
-			}else{
-				// The moth backs away from the same flower it feeds from. Its wings
-				// and antennae use the body's turning frame throughout the approach.
-				float beat=.5+.5*cos(phase.y*2.+id*.81);
-				float outfly=max(smoothstep(.18,.94,beat),1.-smoothstep(.28,.70,open));
-				float orbit=phase.y*3.+id;
-				vec3 perch=base+axis*(.99+.06*(1.-open));
-				vec3 moth=perch+axis*(.72*outfly)+xAxis*(.81*outfly*sin(orbit))+yAxis*(.47*outfly*cos(orbit)+.034*sin(6.*phase.y+id));
-				vec3 nose=normalize(-axis+xAxis*(outfly*.94*cos(orbit))+yAxis*(.32*outfly*sin(orbit)));
-				vec3 side=normalize(cross(nose,vec3(0,1,0))),up=normalize(cross(side,nose));
-				float flap=(.53+.35*outfly)*sin((63.+mod(id,5.))*phase.y+id)+.33;
-				float hand=member<.5?-1.:1.;
-				if(k<7.5){
-					float q=3.141593*v;
-					float rad=sin(q)*(.040+.034*v)+.028*exp(-142.*(v-.66)*(v-.66))+.027*exp(-315.*(v-.87)*(v-.87));
-					n=side*cos(a)+up*sin(a)-nose*.44*cos(q);
-					p=moth+nose*(-.244+.382*v)+rad*(side*cos(a)+up*sin(a));
-				}else if(k<9.5){
-					float hind=step(8.5,k);
-					float span=u*(.445-.146*hind);
-					float chord=(1.-u)*(.195+.20*sin(3.141593*u))+.004;
-					chord*=1.+.081*hind*cos(4.*3.141593*u);
-					float reach=mix(.095,-.067,hind)-.049*u-.22*u*u+(v-.5)*chord;
-					float stroke=flap-.31*u-.16*(1.-v)*min(1.,chord/.21)-.21*hind;
-					p=moth+nose*reach+side*(hand*(.026+span*cos(stroke)))+up*(.031+span*sin(stroke)+.032*sin(3.141593*v)*(1.-u));
-					n=normalize(up*cos(stroke)-side*(hand*sin(stroke))+nose*.12*cos(3.141593*v));
-				}else if(k<10.5){
-					p=moth+nose*(.087+.14*v)+side*(hand*(.020+.068*v)+.005*cos(a))+up*(.043+.090*sin(1.9*v)+.005*sin(a));
-					n=up*sin(a)+side*cos(a);
-				}else{
-					vec3 mouth=moth+nose*.128,nectar=base+axis*.52;
-					vec3 tip=mix(nectar,mouth+nose*.025-up*.047,smoothstep(.01,.19,outfly));
-					p=mix(mouth,tip,v)-up*(.092*sin(3.141593*v))+side*(.004*cos(a))+up*(.004*sin(a));
-					n=up*sin(a)+side*cos(a);
-				}
+				mat3 basis=mat3(side,face,f);
+				p=root+basis*leafBlade(a,v,id,member);
+				vec3 around=leafBlade(a+.008,v,id,member)-leafBlade(a-.008,v,id,member);
+				vec3 lengthwise=leafBlade(a,v+.001,id,member)-leafBlade(a,v-.001,id,member);
+				n=basis*normalize(cross(lengthwise,around)+vec3(0.,.00000001,0.));
+				uv=vec2(-cos(a),clamp((v-.13)/.87,0.,1.));botany.x=sin(a);
 			}
 			project(p,n);
 		}
 	`;
 	var gardenFragment = `
-		uniform sampler2D surfaceMap;
+		uniform sampler2D surfaceMap, mothAtlas;
 		varying vec3 botany;
 		float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*3525.47);}
 		float vein(float d,float width){return exp(-abs(d)/width);}
+		vec3 scales(float insect,float tile,vec2 pos){
+			float morph=mod(floor(insect+.5),4.);
+			vec2 cell=vec2(tile,morph)*.25;
+			return texture2D(mothAtlas,cell+(.014+.972*clamp(pos,0.,1.))*.25).rgb;
+		}
 		void main(){
 			float k=paint.x,id=paint.y,z=point.z;
+			if(k>15.5){
+				gl_FragColor=vec4(finish(mix(vec3(.24,.16,.095),vec3(.034,.069,.097),smoothstep(4.,36.,z))),1.);return;
+			}
+			if(k>14.5){
+				float alpha=.13*botany.x*(1.-smoothstep(.18,1.,abs(2.*uv.y-1.)))*(1.-smoothstep(9.,29.,z));
+				gl_FragColor=vec4(finish(vec3(.43,.31,.23)),alpha);return;
+			}
 			if(k<.5){
 				vec3 ray=normalize(point);float y=ray.y;
 				vec3 color=mix(vec3(.011,.029,.055),vec3(.031,.091,.15),smoothstep(-.7,.93,y));
@@ -401,8 +702,15 @@
 			}
 			if(k>12.5 && k<13.5){
 				vec4 leaf=texture2D(surfaceMap,uv);if(leaf.a<.10)discard;
-				float light=.55+.24*norm.y+.21*cos(phase.y+tau*uv.x);
-				vec3 forest=mix(leaf.rgb*vec3(.49,.68,.64),vec3(.04,.102,.125),.32+.23*id);
+				// Raised midribs and overlapping leaves catch light from the moon
+				// at different angles around the outer canopy.
+				vec2 sun=vec2(.83,.54*norm.x-.23*norm.y);
+				vec4 ahead=texture2D(surfaceMap,uv+.0021*sun),behind=texture2D(surfaceMap,uv-.0021*sun);
+				float relief=clamp(3.4*(ahead.g-behind.g),-.40,.40);
+				float light=.62+.21*norm.y+.15*cos(phase.y+tau*uv.x)+relief;
+				float rim=leaf.a*(1.-ahead.a)*smoothstep(-.35,.64,norm.y+.32*norm.x);
+				vec3 forest=mix(leaf.rgb*vec3(.47,.70,.61),vec3(.04,.102,.125),.23+.26*id);
+				forest+=rim*vec3(.044,.085,.058)*(1.-.55*id);
 				forest=mix(forest*light,vec3(.037,.075,.10),.66*smoothstep(6.,36.,z));
 				gl_FragColor=vec4(finish(forest),smoothstep(.10,.60,leaf.a));return;
 			}
@@ -420,8 +728,10 @@
 				c=mix(vec3(.056,.056,.031),vec3(.18,.23,.10),lit)*(.70+.30*fiber);
 				c+=vec3(.069,.095,.058)*pow(edge,3.);
 			}else if(k<3.5){
-				float pleat=.5+.5*cos(5.*tau*u);
-				float fold=abs(fract(5.*u+.5)-.5)*2.;
+				float az=tau*u;
+				float turns=5.*(az+.041*sin(2.*az+.83*id)+.025*cos(3.*az+id))/tau;
+				float pleat=.5+.5*cos(tau*turns);
+				float fold=abs(fract(turns+.5)-.5)*2.;
 				bool inside=dot(n,eye)<0.;vec3 face=inside?-n:n;
 				vec3 moon=normalize(vec3(.23,.52,.83));
 				float direct=max(0.,dot(face,moon)),back=max(0.,-dot(face,moon));
@@ -429,54 +739,70 @@
 				vec3 ivory=mix(vec3(1.04,.95,.72),vec3(.83,.59,1.02),hue);
 				float throat=smoothstep(.07,.91,v);
 				c=mix(vec3(.18,.31,.087),ivory,throat)*(.45+.29*pleat+.44*direct+.34*back*v);
-				float ribs=vein(fold,.052)*(1.-smoothstep(.24,.84,v));
-				float veinField=abs(fract(12.*v-2.10*fold-.58*fold*fold+.22*sin(4.*v)+.5)-.5);
-				float retic=vein(veinField,.067)*fine*fold*throat*(1.-smoothstep(.92,1.,v));
-				c*=1.-.26*retic;
+				float ribs=vein(fold,.067)*(1.-smoothstep(.38,.94,v));
+				float flute=vein(1.-fold,.18)*smoothstep(.22,.56,v);
+				c*=vec3(1.)-flute*vec3(.12,.16,.12);
+				float halo=exp(-28.*(v-.39)*(v-.39));
+				c+=vec3(.23,.14,.075)*halo*(.34+.66*pleat);
+				// Fine, branching veins fan outward with the folds of the corolla.
+				float grain=sin(17.*v+2.*fold+.8*id)+.49*sin(29.*fold-5.*v+id);
+				float fan=fold*(5.4+3.1*v)+1.2*v+.17*grain;
+				float veins=vein(sin(3.141593*fan),.14);
+				float branches=vein(sin(3.141593*(fan*1.95+1.6*v+.19*sin(9.*v))),.11);
+				c*=1.-fine*throat*(.16*veins+.058*branches)*(.24+.76*fold);
+				float gleam=pow(max(0.,dot(face,normalize(eye+moon))),16.);
+				c+=ivory*(.17*gleam+.14*back*throat*(1.-.42*veins));
 				float throatStar=vein(fold,.10+.28*(1.-v))*smoothstep(.12,.38,v)*(1.-smoothstep(.58,.92,v));
 				c=mix(c,mix(vec3(.97,.68,.49),vec3(.83,.48,.70),hue),.28*throatStar);
 				float pleatedLip=(.5+.5*cos(10.*tau*u+id*.61))*smoothstep(.83,.99,v);
 				c+=ivory*.13*pleatedLip;
-				c+=vec3(.29,.25,.10)*ribs;
-				c+=ivory*(.24*pow(edge,2.)+.30*smoothstep(.95,1.,v));
+				c+=vec3(.34,.35,.18)*ribs;
+				c+=ivory*(.24*pow(edge,2.)+.16*smoothstep(.96,1.,v));
 				c+=vec3(.37,.21,.061)*exp(-6.*(v-.27)*(v-.27))*(.25+.75*pleat);
 				float bud=(1.-smoothstep(.08,.46,paint.z))*smoothstep(.20,.75,v);
 				c=mix(c,mix(vec3(.28,.35,.15),vec3(.77,.51,.59),pleat),.51*bud);
 			}else if(k<4.5)c=mix(vec3(.09,.14,.044),vec3(.26,.38,.11),lit);
-			else if(k<5.5)c=mix(vec3(.63,.62,.32),vec3(1.50,.77,.10),botany.x)*(.61+.46*lit);
+			else if(k<5.5){
+				vec3 pollen=mix(vec3(1.46,.70,.093),vec3(.86,.91,.43),botany.y);
+				float grains=.5+.5*sin(69.*u+6.*sin(24.*v))*cos(49.*v+id);
+				float groove=.24*vein(sin(tau*u),.25)*botany.x;
+				c=mix(vec3(.66,.68,.36),pollen,smoothstep(.02,.52,botany.x))*(.65+.46*lit-groove+.11*grains*botany.x);
+			}
 			else if(k<6.5){
-				float side=abs(u),central=vein(side,.025);
-				float ribs=abs(fract(7.*v-2.25*side+.52*side*side+.5)-.5);
-				c=mix(vec3(.014,.076,.071),vec3(.054,.27,.154),lit*(.66+.34*side));
-				c+=vec3(.09,.16,.062)*(central+.42*vein(ribs,.043)*(1.-side))*fine;
-				float velvet=.5+.5*sin(41.*v+19.*side+4.*sin(13.*v));
-				c*=.89+.13*velvet*fine;
-				c+=vec3(.054,.12,.14)*pow(edge,3.);
-				c=mix(c,vec3(.13,.22,.093),.74*(1.-smoothstep(.0,.031,v)));
+				float side=abs(u),top=smoothstep(-.25,.25,botany.x);
+				vec3 face=dot(n,eye)<0.?-n:n;
+				vec3 moon=normalize(vec3(.30,.64,.70));
+				float turn=7.*v-1.72*side-.64*side*side+.13*sin(5.*v+id)+.14*u;
+				float mid=vein(u,.032)*(1.-.72*v),rib=vein(sin(3.141593*turn),.11)*(1.-side);
+				float net=vein(sin(3.141593*(2.4*turn-2.8*side+.33*sin(10.*v+u))),.083);
+				float mottled=.50+.24*sin(15.*v+4.*u+id)*cos(8.*u-7.*v)+.15*sin(25.*u+11.*v);
+				vec3 cuticle=mix(vec3(.035,.155,.096),vec3(.080,.29,.126),mottled);
+				vec3 underside=mix(vec3(.09,.19,.12),vec3(.135,.30,.164),mottled);
+				float sun=max(0.,dot(face,moon)),trans=max(0.,-dot(face,moon));
+				c=mix(underside,cuticle,top)*(.42+.94*sun+.23*trans);
+				c+=vec3(.089,.19,.065)*trans*(1.-.85*mid-.34*rib);
+				float gloss=pow(max(0.,dot(face,normalize(eye+moon))),19.);
+				c+=vec3(.21,.28,.27)*gloss*(.28+.72*top)*(.75+.25*mottled);
+				c+=vec3(.096,.125,.055)*fine*(.90*mid+.60*rib+.085*net*(1.-side));
+				c+=vec3(.037,.065,.060)*pow(edge,3.);
+				c=mix(c,vec3(.16,.24,.10),.60*(1.-smoothstep(.0,.048,v)));
 			}else if(k<7.5){
-				float bands=.5+.5*cos(40.*v+.64*sin(tau*u)+id);
-				float abdomen=1.-smoothstep(.47,.66,v);
-				c=mix(vec3(.12,.074,.054),vec3(.54,.40,.25),.24*lit+bands*.57*abdomen);
-				float collar=exp(-220.*(v-.64)*(v-.64));
-				c+=vec3(.42,.36,.23)*collar*pow(abs(cos(tau*u)),3.);
-				float fleck=exp(-5.*pow((abs(cos(tau*u))-.86)/.17,2.))*pow(bands,4.);
-				c+=vec3(.44,.44,.37)*abdomen*fleck;
-				float pupil=length(vec2((v-.87)/.085,(abs(cos(tau*u))-.91)/.20));
-				c=mix(c,vec3(.025,.037,.035),1.-smoothstep(.58,1.,pupil));
-				c+=vec3(.37,.47,.44)*exp(-28.*pupil*pupil);
-				c+=vec3(.18,.12,.061)*exp(-205.*(v-.66)*(v-.66))*(.5+.5*cos(39.*tau*u));
+				vec3 fur=scales(id,2.,uv);
+				c=fur*(.44+.74*lit)+vec3(.12,.13,.115)*pow(edge,2.8);
+				vec2 eyeUV=vec2((v-.875)/.052,(asin(sin(tau*u))-.14)/.61);
+				float eyePatch=length(eyeUV),lid=1.-smoothstep(.81,1.,eyePatch);
+				vec3 iris=mix(vec3(.029,.025,.020),vec3(.086,.075,.055),.5+.5*eyeUV.y);
+				iris+=vec3(.23,.26,.20)*exp(-4.*dot(eyeUV-vec2(.36,.38),eyeUV-vec2(.36,.38)));
+				c=mix(c,iris,lid);
 			}else if(k<9.5){
-				float hind=step(8.5,k),line=abs(sin(13.*v+3.7*u+2.2*u*u));
-				float marbling=.48+.19*sin(21.*v-7.*u+.7*sin(17.*u))+.13*cos(33.*v+11.*u)+.12*cos(9.*v);
-				c=mix(vec3(.10,.070,.065),vec3(.71,.58,.39),marbling);
-				c=mix(c,vec3(.83,.31,.37),hind*.86);
-				c=mix(c,vec3(.91,.80,.58),.48*vein(line,.18));
-				float flash=vein(v-.67+.27*u+.10*sin(3.141593*u),.059);
-				c=mix(c,vec3(1.21,1.02,.71),.89*flash*(1.-hind));
-				c=mix(c,vec3(.095,.060,.074),hind*smoothstep(.66,.80,v));
-				c*=1.-.28*vein(abs(fract(7.*v-1.4*u+.5)-.5),.052);
-				c*=.81+.19*cos(37.*v+4.*u)*fine;
-				c*=.77+.23*lit;
+				float hind=step(8.5,k);
+				bool dorsal=dot(n,eye)>.0;
+				vec3 pigment=scales(id,hind>.5?1.:dorsal?0.:3.,uv);
+				vec3 face=dorsal?n:-n,moon=normalize(vec3(.23,.52,.83));
+				float direct=max(0.,dot(face,moon)),back=max(0.,-dot(face,moon));
+				float wax=pow(max(0.,dot(face,normalize(eye+moon))),17.);
+				c=pigment*(.57+.52*direct+.24*back)+vec3(.075,.080,.065)*wax;
+				c+=pigment*.12*pow(edge,2.);
 			}else c=vec3(.48,.36,.21)*(.56+.45*lit);
 			// The outer leaves filter the moonlight onto the near vine and petals.
 			vec3 moonbeam=normalize(vec3(.22,.52,.83));
@@ -492,38 +818,50 @@
 			gl_FragColor=vec4(finish(c),1.);
 		}
 	`;
-	function flowerMesh(grid, indices) {
+	function flowerMesh(grid, indices, rings) {
+		var corollas = [
+			[20, 20, 24, 30, 35, 40, 48, 60, 75, 90, 105, 120, 145, 160, 175, 180],
+			[16, 16, 20, 24, 28, 35, 40, 50, 60, 70, 85, 95, 100],
+			[12, 12, 16, 20, 24, 30, 35, 40, 45, 50, 55]
+		];
 		grid(0, 0, 1, 1);
-		grid(1, 13, 32, 40);
-		grid(0, 13, 32, 40);
-		for (var rail = 0; rail < 4; rail++) grid(rail, 1, 10, 151);
+		grid(1, 13, 32, 34);
+		grid(0, 13, 32, 34);
+		for (var rail = 0; rail < 4; rail++) grid(rail, 1, 9, 130);
 		for (var id = 0; id < 32; id++) {
-			grid(id, 2, 7, 7);
-			grid(id, 3, 45, 12);
-			grid(id, 14, 3, 22);
-			for (var i = 0; i < 5; i++) grid(id * 5 + i, 4, 3, 5);
-			for (var i = 0; i < 6; i++) grid(id * 6 + i, 5, 5, 8);
-			for (var i = 0; i < 3; i++) grid(id * 3 + i, 6, 7, 12);
-			if (id % 3 !== 1) continue;
-			grid(id, 7, 10, 12);
+			var detail = id < 8 ? 0 : id < 16 ? 1 : 2;
+			grid(id, 2, 5, 4);
+			rings(id, 3, corollas[detail]);
+			grid(id, 14, 3, 16);
+			for (var i = 0; i < 5; i++) grid(id * 5 + i, 4, 3, 4);
+			for (var i = 0; i < 6; i++) rings(id * 6 + i, 5, [3, 3, 3, 4, 5, 6, 4]);
+			for (var i = 0; i < 3; i++) grid(id * 3 + i, 6, [20, 12, 10][detail], [15, 11, 8][detail]);
+		}
+		for (var moth = 0; moth < 8; moth++) {
+			rings(moth, 7, [3, 6, 8, 9, 10, 12, 13, 14, 13, 13, 15, 16, 18, 18, 6]);
 			for (var wing = 0; wing < 2; wing++) {
-				grid(id * 2 + wing, 8, 10, 7);
-				grid(id * 2 + wing, 9, 9, 6);
-				grid(id * 2 + wing, 10, 4, 6);
+				grid(moth * 2 + wing, 8, 12, 8);
+				grid(moth * 2 + wing, 9, 10, 6);
+				grid(moth * 2 + wing, 10, 3, 5);
 			}
-			grid(id, 11, 4, 8);
+			grid(moth, 11, 3, 10);
+			for (var leg = 0; leg < 6; leg++) grid(moth * 6 + leg, 16, 3, 3);
 		}
 		var opaque = indices();
+		for (var wing = 0; wing < 16; wing++) grid(wing, 15, 5, 2);
 		for (var spark = 0; spark < 92; spark++) grid(spark, 12, 1, 1);
 		return opaque;
 	}
 	SSO.livingPassages = {
 		swell: {
-			material: "swell-detail.png",
+			material: "swell-detail.png?v=963eb2a42d",
+			spray: "swell-spindrift.png?v=1eb73f5f5a",
 			style: [surfPath, surfVertex, surfFragment, [0.27, 0.46, 0.46], 1.12],
 			mesh: surfMesh
 		},
 		moonbloom: {
+			period: 42,
+			mothAtlas: "moonbloom-moths.webp?v=776ce92052",
 			material: "moonbloom-canopy.png",
 			style: [gardenPath, gardenVertex, gardenFragment, [0.035, 0.069, 0.097], 1.14],
 			mesh: flowerMesh

@@ -6,6 +6,8 @@ Search for the label or the exact key. The section is the menu's `data-panel-sec
 
 The **Retro arcade games and break screens** link opens the [arcade gallery](../../../overlays/#cat=worlds&q=arcade).
 
+Under **Custom images & GIFs**, **Upload image** fills the sticker reward's URL field. The product and wishlist item editors link to the [image uploader](https://fileuploads.socialstream.ninja/popup/upload) beside their optional image URLs.
+
 Multi-alert keys use `{n}` for the alert number. For example, `effect2media` sets the media for alert 2. For URL option values, see [Settings and parameters](../../settings.html) and [parameters.md](../../../parameters.md). For keys read inside individual source adapters, see the [source catalog](source-catalog.md).
 
 | Key or fixed key=value | Label or input hint | Menu section / binding / target |

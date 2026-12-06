@@ -2,21 +2,33 @@
 (function () {
 	"use strict";
 	var K = SSO.kit;
+	SSO.shiftStories = SSO.shiftStories || {};
+	SSO.shiftScript = {
+		beat: function (x, pose, seconds, cue, facing) { return {x:x, pose:pose, seconds:seconds, cue:cue, facing:facing || 1}; },
+		scene: function (id, tier, beats, options) { return Object.assign({id:id, tier:tier, beats:beats}, options); }
+	};
 	var worlds = [
 		["northpolelayover", "North Pole Layover", "A stranded bush pilot makes a home under his broken wing. Someone else has been tending the fire.", "winter"],
 		["lastlighthouse", "The Last Lighthouse Keeper", "A keeper goes about his rounds. Some nights a distant light answers.", "ocean"],
 		["lunarcastaway", "Lunar Castaway", "A marooned astronaut salvages a radio from his lander and listens for an answer from Earth.", "space"],
-		["moonjanitor", "The Moon Janitor", "One caretaker, a quiet landing pad and a set of footprints he never made.", "space"]
+		["moonjanitor", "The Moon Janitor", "One caretaker, a quiet landing pad and a set of footprints he never made.", "space"],
+		["rainhouse", "The Rainhouse Botanist", "A botanist tends her glasshouse in the rain. An unmarked seed envelope turns up among the pots.", "garden", "rainhouse"],
+		["starlightcinema", "The Starlight Projectionist", "A projectionist runs a little rooftop cinema. Even the pigeons bring their own films.", "cinema", "cinema"]
 	];
 	worlds.forEach(function (world) {
 		var id = world[0], name = world[1];
 		var illustrated = id !== "lunarcastaway";
 		var fields = [{ key: "title", label: "Break message", group: "Scene", type: "text", default: "" }];
-		var libs = ["overlays/templates/quiet-shifts-art.js?v=2", "overlays/templates/quiet-shifts-stories.js?v=3"];
+		var libs = ["overlays/templates/quiet-shifts-art.js?v=2"];
+		if (world[4]) {
+			libs.push("overlays/templates/quiet-shifts-workshop.js?v=1","overlays/templates/quiet-shifts-"+world[4]+".js?v=1");
+		} else {
+			libs.push("overlays/templates/quiet-shifts-stories.js?v=5");
+		}
 		if (illustrated) {
 			fields.push({ key: "time", label: "Time of day", group: "Scene", type: "select", default: "cycle",
 				options: [["cycle","Slow cycle"],["local","Local time"],["dawn","Morning"],["day","Day"],["dusk","Dusk"],["night","Night"]] });
-			libs.push("overlays/templates/quiet-shifts-crew.js?v=1","overlays/templates/quiet-shifts-weather.js?v=1");
+			libs.push("overlays/templates/quiet-shifts-crew.js?v=3","overlays/templates/quiet-shifts-weather.js?v=3");
 		}
 		fields.push(K.CANVAS_FIELD);
 		SSO.register({
@@ -26,7 +38,7 @@
 			presets: ["", "Starting soon", "Be right back"].map(function (title, i) {
 				return { name: title ? name + ": " + title.toLowerCase() : name,
 					tags: ["cozy", "retro", world[3]], values: title ? { title: title } : {},
-					thumbnail: "thumbs/" + id + ["", "-start", "-brb"][i] + ".webp" + (illustrated ? "?v=2" : "") };
+					thumbnail: "thumbs/" + id + ["", "-start", "-brb"][i] + ".webp" + (illustrated ? "?v=3" : "") };
 			}),
 			libs: libs,
 			render: function (root, cfg, ctx) { render(root, id, name, cfg, ctx); }
@@ -110,6 +122,7 @@
 			state.time += dt; state.tracks = Math.max(0, state.tracks - dt);
 			if (id === "northpolelayover") state.fuel = Math.max(0, state.fuel - dt);
 			var b = activity.beats[index], dx = b.x - state.x;
+			state.beatIndex = index;
 			state.walk = !arrive && Math.abs(dx) > dt * book.speed;
 			if (state.walk) {
 				state.facing = dx > 0 ? 1 : -1; state.x += state.facing * dt * book.speed; state.pose = "walk";
@@ -118,6 +131,12 @@
 			if (!arrive) { state.x = b.x; arrive = true; state.beatTime = 0; }
 			state.facing = b.facing; state.pose = b.pose; state.cue = b.cue;
 			state.beatTime += dt; state.progress = Math.min(1, state.beatTime / b.seconds);
+			if (b.endX != null) {
+				// Across each solar panel, plant the boots for a wipe, then shuffle to the next patch.
+				var stride = state.progress * 3, count = Math.floor(stride);
+				var step = Math.max(0, Math.min(1, (stride-count-.52)/.44));
+				state.x = b.x + (b.endX-b.x) * (count + step*step*(3-2*step)) / 3;
+			}
 			if (state.beatTime < b.seconds) return;
 			previousCue = b.cue;
 			if (++index < activity.beats.length) { arrive = false; return; }
@@ -131,7 +150,7 @@
 		var photo = new Image();
 		photo.src = SSO.assetBase() + "overlays/scenery/quiet-shifts/" + id + ".webp";
 		var camera = book.home, started = false, landscape;
-		var illustrated = id !== "lunarcastaway", actor = illustrated && SSO.shiftCrew && SSO.shiftCrew(book.person);
+		var illustrated = id !== "lunarcastaway", actor = illustrated && SSO.shiftCrew && SSO.shiftCrew(book.person,book);
 		sc.frame = function (g, dt) {
 			if (!photo.complete || !photo.naturalWidth) return;
 			if (!started) { started = true; save(); }
@@ -146,13 +165,13 @@
 			var center = viewWidth >= 480 ? 240 : Math.max(viewWidth / 2, Math.min(480 - viewWidth / 2, camera));
 			var left = Math.round(w / 2 - center * scale), top = Math.round((h - 270 * scale) * .46);
 			g.setTransform(scale, 0, 0, scale, left, top); g.imageSmoothingEnabled = true;
-			if (illustrated && SSO.shiftLandscape && !landscape) landscape = SSO.shiftLandscape(photo,id);
+			if (illustrated && SSO.shiftLandscape && !landscape) landscape = SSO.shiftLandscape(photo,id,book);
 			if (landscape) landscape(g,state,cfg.time);
 			else g.drawImage(photo, 0, 0, 480, 270);
 			// Portrait tracks the action across the full-height painting. Only very wide sources
 			// need more landscape; reflect the outer scenery at its original scale.
 			if (left > 0) {
-				var band = 64, edge = photo.naturalWidth * band / 480;
+				var band = book.edgeBand || 64, edge = photo.naturalWidth * band / 480;
 				// Reflect the finished landscape so the waves and sky move through the join.
 				var source = landscape ? sc.cv : photo, first = landscape ? left : 0;
 				if (landscape) edge = band * scale;

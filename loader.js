@@ -54,7 +54,7 @@ async function loadScriptsInOrder() {
 		'./actions/EventFlowSystem.js?v=1',
         './shared/utils/hostedAssets.js',
         './shared/alerts/sound-library.js',
-        './actions/EventFlowEditor.js?v=1',
+        './actions/EventFlowEditor.js?v=2',
 		'./actions/interface.js',
 		'./dashboard.js',
         './libs/objects.js?v=2',

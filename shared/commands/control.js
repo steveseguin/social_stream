@@ -747,7 +747,9 @@
                     ]),
                     el('div', { class: 'row' }, [soundLink])
                 ]),
-                el('label', { for: 'img-' + c.id, text: 'Picture' }), image,
+                el('label', { for: 'img-' + c.id, text: 'Picture' }), el('div', { class: 'inline' }, [
+                    image, el('a', { href: 'https://fileuploads.socialstream.ninja/popup/upload', target: '_blank', rel: 'noopener noreferrer', text: 'Upload an image and copy its URL' })
+                ]),
                 view.state.canReply ? el('label', { for: replyText.id, text: 'Chat reply' }) : null, view.state.canReply ? replyText : null,
                 el('label', { for: 'cost-' + c.id, text: 'Own price' }), el('span', { class: 'inline' }, [cost, el('span', { class: 'hint', text: 'points' })])
             ]),

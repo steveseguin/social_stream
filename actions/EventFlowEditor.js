@@ -5075,7 +5075,8 @@ class EventFlowEditor {
                         <input type="text" class="property-input" id="prop-value" 
                             value="${node.config.value || ''}" 
                             placeholder="${propType === 'url' ? 'https://example.com/image.png' : 'Enter value or use {username}, {source}, etc.'}">
-                        <div class="property-help">Can use template variables: {username}, {source}, {message}, {type}</div>`;
+                        <div class="property-help">Can use template variables: {username}, {source}, {message}, {type}</div>
+                        ${propType === 'url' ? '<div class="property-help"><a href="https://fileuploads.socialstream.ninja/popup/upload" target="_blank" rel="noopener noreferrer">Upload an image and copy its URL</a></div>' : ''}`;
                 }
                 
                 html += `</div>
@@ -5612,7 +5613,7 @@ class EventFlowEditor {
 				html += `<div class="property-group">
 						 <label class="property-label">Avatar URL (optional)</label>
 						 <input type="url" class="property-input" id="prop-avatarUrl" value="${node.config.avatarUrl || ''}" placeholder="Leave empty to use message avatar">
-						 <div class="property-help">Override the avatar image. Leave empty to use the sender's avatar (chatimg).</div>
+						 <div class="property-help">Leave empty to use the sender's avatar. <a href="https://fileuploads.socialstream.ninja/popup/upload" target="_blank" rel="noopener noreferrer">Upload an image and copy its URL</a>.</div>
 					 </div>
 					 <div class="property-group">
 						<label class="property-label">Position and Size (%)</label>
