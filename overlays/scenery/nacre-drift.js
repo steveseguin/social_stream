@@ -316,7 +316,7 @@
 		if (SSO.playTunnel) return SSO.playTunnel(host, c, still, fallback, makeRenderer);
 		var closed = false;
 		SSO.onCleanup(host, function () { closed = true; });
-		SSO.loadScripts(["overlays/scenery/tunnel-player.js?v=5f1cb9550b"], function () {
+		SSO.loadScripts(["overlays/scenery/tunnel-player.js?v=047e2071f3"], function () {
 			if (closed) return;
 			if (SSO.playTunnel) SSO.playTunnel(host, c, still, fallback, makeRenderer);
 			else fallback();

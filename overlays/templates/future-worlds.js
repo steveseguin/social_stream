@@ -590,9 +590,9 @@
 			if (requested || still(c.motion, preference) || document.hidden) return;
 			requested = true;
 			var scripts = [];
-			if (!SSO.playTunnel) scripts.push("overlays/scenery/tunnel-player.js?v=5f1cb9550b");
-			if (nacre && !SSO.makeNacreTunnel) scripts.push("overlays/scenery/nacre-drift.js?v=914a3951b2");
-			if (living && !SSO.livingPassages) scripts.push("overlays/scenery/living-passages.js?v=ec060c9396");
+			if (!SSO.playTunnel) scripts.push("overlays/scenery/tunnel-player.js?v=047e2071f3");
+			if (nacre && !SSO.makeNacreTunnel) scripts.push("overlays/scenery/nacre-drift.js?v=59f65e3573");
+			if (living && !SSO.livingPassages) scripts.push("overlays/scenery/living-passages.js?v=cd27c30985");
 			if (!nacre && !SSO.makeKineticTunnel) scripts.push("overlays/scenery/kinetic-tunnels.js?v=6825ee74f8");
 			SSO.loadScripts(scripts, play);
 		}

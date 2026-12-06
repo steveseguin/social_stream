@@ -695,9 +695,11 @@ Each overlay has pace, screen and canvas controls. The side-view scenes can rota
 
 **Clover the garden bunny** (`clover`) [Editor](../../../overlays/editor.html?t=clover) / [template](../../../overlays/templates/clover.js)
 
-- Preset Clover's meadow, a 384 x 256 transparent pet for OBS. Bits and donations feed Clover, gifts bring a willow ball, subscriptions give head rubs and follows get a happy hop. Each reward can be reassigned or turned off.
+- Preset Clover's meadow, a 384 x 256 transparent pet for OBS. Bits and donations feed Clover, gifts bring a toy, subscriptions give head rubs and follows get a happy hop. Each reward can be reassigned or turned off.
 - The first meal plants a seedling. Meals at least 45 minutes after the last growth, or on a new local day, grow buds and flowers in three plots. The first meal of each feeding week brings a woodland visitor. The garden stays in the display browser for that SSN session.
 - Feed Clover on different days to help a robin raise a family. Twigs appear on the third feeding day, blue eggs after 14, and chicks after 21. The young birds try their wings after 35 feeding days. Feeding days can be weeks apart.
+- A willow ball stays for six hours. A gift worth US$5, one gifted sub, or three paid interactions from the same viewer in seven days earns a plush radish. US$15, three gifted subs, or five paid interactions earn a patchwork quilt. The radish and quilt last seven days. US$50 or ten gifted subs earn a wicker bed for fourteen days.
+- Clover plays with her toys, sleeps in her bed and occasionally thinks of a giver by name. The plush and bedding look worn in their final third. A smaller gift leaves the better item in place. Turn off **Show viewer names** to hide dedications and name bubbles.
 - Controls `session`, `password`, `donation`, `bits`, `sub`, `gift`, `follow`, `names`, `hints`
 
 **Nap corner** (`napcorner`) [Editor](../../../overlays/editor.html?t=napcorner) / [overlays/templates/party.js](../../../overlays/templates/party.js)

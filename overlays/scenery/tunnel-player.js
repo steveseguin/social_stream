@@ -96,7 +96,7 @@
 			previewObserver = new MutationObserver(resized);
 			previewObserver.observe(previewFrame, { attributes: true, attributeFilter: ["style"] });
 		}
-		if (governor && governor.onScale) onScale = governor.onScale(resized);
+		if (governor && governor.onScale) onScale = governor.onScale(resized, true);
 		SSO.onCleanup(host, stop);
 		sync();
 	};

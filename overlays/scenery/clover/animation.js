@@ -8,6 +8,8 @@
 	var flowers = ["Bluebells", "Poppies", "Sunflowers", "Clover", "Cosmos", "Daisies"];
 	var nestNotes = ["Someone is collecting twigs", "The robin finished her nest", "Three little blue eggs!", "The first chick hatched!", "Two hungry little beaks", "Someone is trying their wings"];
 	var plots = [[103, 189], [277, 182], [195, 182]];
+	var basketX = 166, toyX = 296;
+	var giftNames = { ball: "A willow ball", radish: "A plush radish", quilt: "A patchwork quilt", basket: "A wicker bed" };
 	var captions = { treat: "A carrot from ", toy: "A ball from ", pet: "A head rub from ", hop: "A hop for " };
 	var plurals = { treat: " treats", toy: " willow balls", pet: " head rubs", hop: " happy hops" };
 	function unit(n) { return Math.min(1, Math.max(0, n)); }
@@ -26,9 +28,11 @@
 		var picnic = new Image(), plants = new Image(), wildlife = new Image();
 		picnic.src = base + "picnic.webp"; plants.src = base + "garden.webp"; wildlife.src = base + "visitors.webp";
 		var nests = new Image(); nests.src = base + "nest.webp";
+		var gifts = new Image(); gifts.src = base + "keepsakes.webp";
 		var queue = [], active, elapsed = 0, idleTime = 0, idleFrom = home, from = home, x = home, facing = 1;
 		var idleMood = "", routine = "", habits = [], idleLength = 0, nextHint = 0, hintUntil = 0;
 		var pose, lift, tilt, stretch, ear, now, status = "", lastGrowth = garden().steps, unfurl = -10;
+		var playingWith = "", toyNudge = 0, tucked = false, memory = "", lastMemory = "", memoryAt = 0, nextMemory = 18;
 		function label(value) {
 			if (status === value) return;
 			status = value;
@@ -39,8 +43,8 @@
 			idleMood = ""; active = scene; from = x;
 			label(scene.action);
 		}
-		function play(action, name, dish, familiar, growth, guest, nest) {
-			var scene = { action: action, name: name, count: 1, dish: dish || "carrot", familiar: familiar, friend: familiar && name, growth: growth, guest: guest, nest: nest };
+		function play(action, name, dish, familiar, growth, guest, nest, gift) {
+			var scene = { action: action, name: name, count: 1, dish: dish || "carrot", familiar: familiar, friend: familiar && name, growth: growth, guest: guest, nest: nest, gift: gift, giver: name };
 			if (!active) { start(scene); return; }
 			// Show individual rewards first. Group a rush of the same reward and credit the whole batch.
 			if (queue.length >= 4) {
@@ -51,6 +55,7 @@
 					if (growth) batch.growth = growth;
 					if (nest != null) batch.nest = nest;
 					if (familiar && !batch.familiar) { batch.familiar = true; batch.friend = name; }
+					if (gift && (!batch.gift || gift.bed || !batch.gift.bed)) { batch.gift = gift; batch.giver = name; }
 					return;
 				}
 			}
@@ -83,6 +88,45 @@
 			// Props rotate around their painted centre inside the bottom-aligned atlas cell.
 			g.translate(0, w * (frame === cel.ball ? 0.23 : 0.26));
 			stamp(g, frame, w); g.restore();
+		}
+		function giftSprite(g, item, px, py, width, angle, rim) {
+			if (item.kind === "ball") { prop(g, cel.ball, px, py - 9, 49, angle); return; }
+			if (!gifts.naturalWidth) return;
+			var cell = 288, col = item.kind === "quilt" ? 0 : item.kind === "basket" ? 1 : 2;
+			var row = Date.now() >= item.since + (item.until - item.since) * 2 / 3 ? 1 : 0;
+			// Draw just the near rim over Clover's paws when she is tucked inside the basket.
+			var band = rim ? 34 : cell, h = width * band / cell;
+			g.save(); g.translate(px, py);
+			if (angle) { g.translate(0, -width / 2); g.rotate(angle); g.translate(0, width / 2); }
+			g.drawImage(gifts, col * cell, row * cell + cell - band, cell, band, -width / 2, -h, width, h);
+			g.restore();
+		}
+		function bedTag(g, item, width) {
+			if (!names || !item.giver || !gifts.naturalWidth) return;
+			var initial = Array.from(item.giver)[0];
+			g.save(); g.translate(basketX + width * 0.39, ground + 1); g.rotate(-0.12);
+			g.beginPath(); g.moveTo(-8, -7); g.lineTo(7, -7); g.lineTo(8, 6); g.quadraticCurveTo(0, 9, -8, 6); g.closePath();
+			g.fillStyle = "#f3dfb8"; g.fill(); g.lineWidth = 1; g.strokeStyle = "#977354"; g.stroke();
+			g.beginPath(); g.moveTo(-6, -5); g.lineTo(-4, -5); g.moveTo(4, -5); g.lineTo(6, -5); g.stroke();
+			g.fillStyle = "#684739"; g.font = "italic bold 12px Georgia,serif"; g.textAlign = "center"; g.textBaseline = "middle";
+			g.fillText(initial, 0, 1, 12); g.restore();
+		}
+		function thought(g, name, age) {
+			if (!names || !name || age < 0 || age >= 3.8) return;
+			g.save(); g.globalAlpha = Math.min(ease(age / 0.28), ease((3.8 - age) / 0.45));
+			g.font = "italic bold 16px Georgia,serif"; g.textAlign = "left"; g.textBaseline = "middle";
+			var ink = Math.min(117, g.measureText(name).width), w = ink + 35;
+			var right = x < 191, bx = right ? Math.min(378 - w, x + 32) : Math.max(6, x - w - 30);
+			var by = pose === "sleep" || pose === "flop" ? 94 : 39, tail = right ? bx + 10 : bx + w - 10;
+			g.fillStyle = "#fff5de"; g.strokeStyle = "#866d50"; g.lineWidth = 1.4;
+			g.beginPath(); g.moveTo(bx + 13, by); g.quadraticCurveTo(bx - 2, by + 1, bx, by + 15);
+			g.quadraticCurveTo(bx + 1, by + 28, bx + 16, by + 28); g.lineTo(bx + w - 15, by + 27);
+			g.quadraticCurveTo(bx + w + 1, by + 26, bx + w, by + 13); g.quadraticCurveTo(bx + w, by, bx + w - 15, by);
+			g.closePath(); g.fill(); g.stroke();
+			oval(g, tail, by + 32, 3.7, 3, "#fff5de"); oval(g, tail + (right ? -6 : 6), by + 38, 2, 1.6, "#fff5de");
+			g.save(); g.beginPath(); g.rect(bx, by, w * ease(age / 0.67), 28); g.clip();
+			g.fillStyle = "#574331"; g.fillText(name, bx + 10, by + 14, ink);
+			heart(g, bx + w - 13, by + 14, 4.2); g.restore(); g.restore();
 		}
 		function hop(t, origin, dest, height) {
 			var p = unit(t), flight = unit((p - 0.17) / 0.67);
@@ -224,8 +268,12 @@
 			var tap = ease((t - 2.7) / 1.2);
 			ballX += direction * 28 * tap;
 			var bounce = 14 * Math.abs(Math.sin(roll * 2 * Math.PI)) * (1 - roll) + 16 * Math.sin(rebound * Math.PI);
-			g.save(); g.globalAlpha = 1 - ease((t - 3.8) / 0.65);
-			prop(g, cel.ball, ballX, ground - 11 - bounce, 53, (ballX - 346) / 14);
+			var kind = active.gift && active.gift.toy || "ball", saved = garden().toy;
+			var stays = saved && saved.kind === kind;
+			if (stays) ballX = mix(ballX, toyX, ease((t - 3.5) / 1));
+			playingWith = kind;
+			g.save(); g.globalAlpha = stays ? 1 : 1 - ease((t - 3.8) / 0.65);
+			giftSprite(g, stays ? saved : { kind: kind }, ballX, ground + 5 - bounce, 37, (ballX - (stays ? toyX : 346)) / (kind === "ball" ? 14 : 62));
 			g.restore();
 			return 4.5;
 		}
@@ -267,6 +315,7 @@
 					habits = ["explore", "wash", "butterfly", "flop", "bowl"];
 					if (garden().guest) habits.push("visitor");
 					if (garden().nest >= 0) habits.push("nest");
+					if (garden().toy) habits.push("keepsake");
 				}
 				var choices = habits.filter(function (item) { return item !== routine; });
 				routine = SSO.kit.pick(choices.length ? choices : habits);
@@ -282,19 +331,26 @@
 			var t = idleTime;
 			if (state === "sleepy") {
 				t -= idleLength - 17;
-				if (t < 0) { nap(g, now); return; }
+				if (t < 0) {
+					if (garden().bed && Math.abs(idleFrom - basketX) > 3 && idleTime < 1) { hop(idleTime, idleFrom, basketX, 15); return; }
+					if (garden().bed) { x = basketX; tucked = true; lift = 8; }
+					nap(g, now); return;
+				}
 				if (t < 1.5) { pose = "flop"; return; }
+				if (garden().bed) idleFrom = basketX;
 				t -= 1.5;
 			}
 			if (state === "bored") { pose = t < 2 ? "listen" : t < 7 ? "wash" : "flop"; return; }
 			var searching = state === "hungry" || routine === "welcome" || (state === "sleepy" && routine === "bowl");
 			var atFlowers = !searching && routine === "butterfly";
-			var dest = searching || routine === "bowl" ? 248 : routine === "nest" ? 138 : atFlowers ? 124 : (idleFrom < home ? 201 : 147);
+			var hasToy = routine === "keepsake" && garden().toy;
+			var dest = searching || routine === "bowl" ? 248 : hasToy ? toyX - 43 : routine === "nest" ? 138 : atFlowers ? 124 : (idleFrom < home ? 201 : 147);
 			if (t < 3) { pose = "sit"; }
 			else if (t < 3.9) { hop((t - 3) / 0.9, idleFrom, dest, 14); }
 			else {
 				x = dest; facing = searching ? 1 : atFlowers ? -1 : facing;
 				if (searching) pose = t % 6 < 3.7 ? "forage" : "listen";
+				else if (hasToy && t < 9) { pose = t < 7 ? "forage" : "nuzzle"; facing = 1; toyNudge = Math.max(0, Math.sin((t - 3.9) * 3)); }
 				else if (routine === "nest") { facing = -1; pose = t < 9 ? "listen" : "nuzzle"; }
 				else if (routine === "visitor" && t < 9.5) { facing = 1; pose = "listen"; visitor(g, garden().guest, t - 3.9, x + 75); }
 				else if (atFlowers && t < 9.9) { pose = "listen"; butterfly(g, t - 3.9); }
@@ -326,6 +382,10 @@
 			if (!atlas.naturalWidth || !meadow.naturalWidth) return;
 			g.drawImage(meadow, 3, 126, 378, 126);
 			flowerBed(g);
+			var meadowItems = garden(), bedItem = meadowItems.bed, toyItem = meadowItems.toy;
+			var bedWidth = bedItem && bedItem.kind === "basket" ? 180 : 157;
+			if (bedItem) { giftSprite(g, bedItem, basketX, ground + 8, bedWidth); bedTag(g, bedItem, bedWidth); }
+			playingWith = ""; toyNudge = 0; tucked = false;
 			pose = "sit"; lift = 0; tilt = 0; stretch = 1; ear = 0;
 			var duration = Infinity, reply = "", showGiver = true;
 			if (active) {
@@ -374,9 +434,29 @@
 							pose = elapsed < 0.46 ? "listen" : "nuzzle";
 							tilt = -0.055 * Math.sin(elapsed * 4); ear = 0.08 * Math.sin(elapsed * 4);
 							affection(g, elapsed - 0.32); duration = 3.65; break;
+						case "keepsake": duration = 0; break;
+					}
+					var present = active.gift && (active.gift.bed || (active.action !== "toy" && active.gift.toy));
+					var item = present && (active.gift.bed ? bedItem : toyItem);
+					if (item && item.kind === present) {
+						var age = elapsed - duration;
+						if (age >= 0) {
+							// Fix the takeoff point once; the preceding action can end in a different spot each time.
+							if (active.takeoff == null) active.takeoff = x;
+							var dest = active.gift.bed ? basketX : toyX - 44;
+							if (age < 0.95) hop(age / 0.95, active.takeoff, dest, 17);
+							else {
+								x = dest; facing = 1;
+								if (active.gift.bed) { tucked = true; lift = 8; nap(g, now); }
+								else { pose = "forage"; toyNudge = Math.max(0, Math.sin((age - 0.95) * 3)); }
+							}
+							reply = giftNames[present] + " for Clover";
+						}
+						duration += 4.6;
 					}
 				}
 			} else { idle(g, dt); }
+			if (toyItem && toyItem.kind !== playingWith) giftSprite(g, toyItem, toyX + 6 * toyNudge, ground + 5 - toyNudge * 2, 37, toyNudge * 0.24);
 
 			if (pose === "sit" && now % 4.65 > 4.45) pose = "blink";
 			var sleeping = pose === "sleep", breath = Math.sin(now * (sleeping ? 2.1 : 3.4));
@@ -391,9 +471,26 @@
 				if (twitch < 0.52) ear += 0.11 * Math.sin(twitch * 16) * Math.sin(Math.PI * twitch / 0.52);
 			}
 			stamp(g, cel[pose], size, ear, pose === "listen" ? 0.46 : 0.36); g.restore();
+			if (tucked && bedItem && bedItem.kind === "basket") {
+				giftSprite(g, bedItem, basketX, ground + 8, bedWidth, 0, true); bedTag(g, bedItem, bedWidth);
+			}
+			if (!active && names && now >= nextMemory) {
+				var wall = Date.now(), remembered = meadowItems.supporters.filter(function (p) { return p.name && p.until > wall; });
+				var other = remembered.filter(function (p) { return p.name !== lastMemory; });
+				var owner = tucked && bedItem ? bedItem.giver : toyNudge && toyItem ? toyItem.giver : "";
+				var chosen = owner && owner !== lastMemory ? owner : remembered.length ? SSO.kit.pick(other.length ? other : remembered).name : owner;
+				if (!chosen) chosen = toyItem && toyItem.giver || bedItem && bedItem.giver;
+				if (chosen) { memory = lastMemory = chosen; memoryAt = now; }
+				nextMemory = now + (chosen ? 82 + Math.random() * 55 : 16);
+			}
+			if (active && active.gift && (active.takeoff != null || active.action === "toy" && active.gift.toy === "radish")) {
+				if (active.thoughtAt == null) active.thoughtAt = now;
+				thought(g, active.giver, now - active.thoughtAt - 0.35);
+			} else if (!active && memory) thought(g, memory, now - memoryAt);
 			if (active && (reply || (showGiver && ((names && active.name) || active.count > 1)))) {
 				var caption = active.action === "treat" ? servings[active.dish] : captions[active.action];
 				var title = active.count > 1 ? active.count + plurals[active.action] + " for Clover" : caption + active.name;
+				if (active.action === "toy" && active.count === 1 && active.gift && active.gift.toy === "radish") title = "A plush radish for Clover";
 				lettering(g, reply || title, Math.min(ease(elapsed / 0.25), ease((duration - elapsed) / 0.5)));
 			} else if (!active && feedHint && hintUntil > now) lettering(g, feedHint, Math.min(ease((now - hintUntil + 4) / 0.3), ease((hintUntil - now) / 0.5)));
 			if (active && elapsed >= duration) {

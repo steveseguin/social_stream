@@ -587,7 +587,8 @@
 		tryReward.innerHTML = '<label for="clover-sample">Try with Clover</label><select id="clover-sample"><option value="">Choose an event</option></select>';
 		var sampleSelect = $("clover-sample");
 		[["donation", "Donation"], ["bits", "Bits"], ["sub", "Subscription"], ["gift", "Gift"], ["follow", "Follow"],
-			["hungry", "Looking for food"], ["bloom", "First bloom"], ["guest", "Weekly visitor"], ["nest", "Hatching day"], ["sleepy", "Nap"]].forEach(function (entry) {
+			["hungry", "Looking for food"], ["bloom", "First bloom"], ["guest", "Weekly visitor"], ["nest", "Hatching day"],
+			["radish", "Plush radish"], ["basket", "Basket bed"], ["mended", "Well-loved bed"], ["sleepy", "Nap"]].forEach(function (entry) {
 			sampleSelect.add(new Option(entry[1], entry[0]));
 		});
 		sampleSelect.addEventListener("change", function () {

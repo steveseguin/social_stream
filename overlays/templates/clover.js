@@ -2,7 +2,7 @@
 (function () {
 	"use strict";
 	var minute = 60000, day = 1440 * minute, week = 7 * day;
-	var rewards = [["treat", "Feed Clover"], ["toy", "Willow ball"], ["pet", "Head rub"], ["hop", "Happy hop"], ["", "Off"]];
+	var rewards = [["treat", "Feed Clover"], ["toy", "Play with a toy"], ["pet", "Head rub"], ["hop", "Happy hop"], ["", "Off"]];
 	var dishes = ["carrot", "berry", "apple", "greens", "tug", "picnic"];
 	var guests = ["robin", "mouse", "hedgehog", "squirrel"];
 	var triggers = [
@@ -49,13 +49,13 @@
 					care.week = Number(saved.week) || 0;
 					care.toy = saved.toy || null;
 					care.bed = saved.bed || null;
-					care.supporters = Array.isArray(saved.supporters) ? saved.supporters.slice(-256) : [];
+					care.supporters = Array.isArray(saved.supporters) ? saved.supporters.slice(-256).filter(function (p) { return p && Array.isArray(p.visits); }) : [];
 					if (Array.isArray(saved.recent)) seen = new Map(saved.recent);
 				}
 			} catch (_) {}
 		}
 		load();
-		seen.forEach(function (receipt, id) { played.set(id, Array.isArray(receipt) ? receipt[0] : receipt); });
+		seen.forEach(function (receipt, id) { played.set(id, [Array.isArray(receipt) ? receipt[0] : receipt, receipt[7] || 0]); });
 		function save() {
 			if (key) SSO.store.set(key, JSON.stringify(Object.assign({ recent: Array.from(seen) }, care)));
 		}
@@ -129,49 +129,57 @@
 				if (care[slot] && !(care[slot].until > now)) { care[slot] = null; changed = true; }
 			});
 			care.supporters = care.supporters.filter(function (p) {
-				if (!p || !Array.isArray(p.visits)) { changed = true; return false; }
 				while (p.visits.length && p.visits[0] <= now - week) { p.visits.shift(); changed = true; }
 				if (p.name && !(p.until > now)) { p.name = ""; changed = true; }
 				return p.visits.length || p.until > now;
 			});
 			return changed;
 		}
-		function giveItem(slot, kind, name, now, duration) {
+		function giveItem(slot, kind, name, now, duration, earnedByVisits) {
 			var current = care[slot];
-			if (current && current.until > now && current.kind !== kind && (current.kind === "basket" || current.kind === "radish")) return "";
+			if (current && current.until > now) {
+				if (current.kind !== kind && (current.kind === "basket" || current.kind === "radish")) return "";
+				if (earnedByVisits && current.kind === kind && current.giver === name && now < current.until - duration / 3) return "";
+			}
 			care[slot] = { kind: kind, giver: name, since: now, until: now + duration };
 			return kind;
 		}
-		function keepsake(action, kind, data, worth, token, name, now) {
-			var price = 0, gifts = worth.gifted, visits = 0, person;
-			if (kind !== "follow") {
-				var payment = data;
-				if (worth.bits && !worth.label) payment = Object.assign({}, data, { hasDonation: worth.bits + " bits" });
-				else if (gifts && !worth.label) payment = Object.assign({}, data, { hasDonation: "", donation: "", donationAmount: "" });
-				price = typeof getDonationValueUSD === "function" ? getDonationValueUSD(payment) : 0;
-				if (token && (price > 0 || kind === "sub" || kind === "gift")) {
-					var idx = care.supporters.findIndex(function (p) { return p.id === token; });
-					person = idx < 0 ? { id: token, visits: [], name: "", until: 0 } : care.supporters.splice(idx, 1)[0];
+		function giftLevel(price, gifts, visits) {
+			if (price >= 50 || gifts >= 10) return 3;
+			if (price >= 15 || gifts >= 3 || visits >= 5) return 2;
+			return price >= 5 || gifts >= 1 || visits >= 3 ? 1 : 0;
+		}
+		function valueOfGift(data, worth) {
+			var payment = data;
+			if (worth.bits && !worth.label) payment = Object.assign({}, data, { hasDonation: worth.bits + " bits" });
+			else if (worth.gifted && !worth.label) payment = Object.assign({}, data, { hasDonation: "", donation: "", donationAmount: "" });
+			return typeof getDonationValueUSD === "function" ? getDonationValueUSD(payment) : 0;
+		}
+		function keepsake(action, kind, price, gifts, token, name, now, streakUpdate) {
+			var visits = 0, person;
+			if (token && (price > 0 || kind === "sub" || kind === "gift")) {
+				var idx = care.supporters.findIndex(function (p) { return p.id === token; });
+				person = idx < 0 ? { id: token, visits: [], name: "", until: 0 } : care.supporters.splice(idx, 1)[0];
+				if (!streakUpdate || !person.visits.length) {
 					person.visits.push(now);
 					if (person.visits.length > 5) person.visits.shift();
-					visits = person.visits.length;
-					care.supporters.push(person);
-					if (care.supporters.length > 256) care.supporters.shift();
 				}
+				visits = person.visits.length;
+				care.supporters.push(person);
+				if (care.supporters.length > 256) care.supporters.shift();
 			}
-			var basket = price >= 50 || gifts >= 10, quilt = price >= 15 || gifts >= 3 || visits >= 5;
-			var plush = price >= 5 || gifts >= 1 || visits >= 3;
+			var level = giftLevel(price, gifts, visits), earnedByVisits = level > giftLevel(price, gifts, 0);
 			var bed = "", toy = "";
-			if (basket || quilt) bed = giveItem("bed", basket ? "basket" : "quilt", name, now, basket ? 2 * week : week);
-			if (action === "toy" || (plush && !quilt && !basket)) {
-				toy = giveItem("toy", plush ? "radish" : "ball", name, now, plush ? week : day / 4);
+			if (level >= 2) bed = giveItem("bed", level === 3 ? "basket" : "quilt", name, now, level === 3 ? 2 * week : week, earnedByVisits);
+			if (action === "toy" || level === 1) {
+				toy = giveItem("toy", level ? "radish" : "ball", name, now, level ? week : day / 4, earnedByVisits);
 			}
-			if (person && (basket || quilt || plush)) {
-				person.name = name; person.until = Math.max(person.until, now + (basket ? 2 * week : week));
+			if (person && level) {
+				person.name = name; person.until = Math.max(person.until, now + (level === 3 ? 2 * week : week));
 			}
 			return bed || toy ? { bed: bed, toy: toy } : null;
 		}
-		function credit(action, kind, data, worth, token, name) {
+		function credit(action, kind, price, gifts, token, name) {
 			var now = Date.now();
 			tidy(now);
 			var receipt = [now];
@@ -200,7 +208,7 @@
 				}
 			}
 			care.visit = now;
-			var item = keepsake(action, kind, data, worth, token, name, now);
+			var item = keepsake(action, kind, price, gifts, token, name, now);
 			if (item) receipt[6] = item;
 			return receipt;
 		}
@@ -227,9 +235,12 @@
 			var identity = id == null || id === "" ? "" : JSON.stringify([data.type, data.videoid || data.sourceName || "", streak ? "streak" : "row", id]);
 			var now = Date.now(), token = supporterId(data);
 			var name = token && typeof data.chatname === "string" ? Array.from(data.chatname.trim()).slice(0, 28).join("") : "";
+			var price = kind === "follow" ? 0 : valueOfGift(data, worth), gifts = kind === "gift" ? worth.gifted : 0;
+			var level = streak ? giftLevel(price, gifts, 0) : 0, prior = played.get(identity);
+			var repeat = prior && now - prior[0] < 30 * minute;
 			if (identity) {
-				if (played.has(identity) && now - played.get(identity) < 30 * minute) return;
-				played.delete(identity); played.set(identity, now);
+				if (repeat && level <= prior[1]) return;
+				played.delete(identity); played.set(identity, [now, level]);
 				if (played.size > 256) played.delete(played.keys().next().value);
 			}
 			// Two OBS sources can show the same bunny. Both act, but an identified gift is credited once.
@@ -237,12 +248,24 @@
 				var receipt = identity && seen.get(identity);
 				var at = Array.isArray(receipt) ? receipt[0] : receipt;
 				if (!receipt || now - at >= 30 * minute) {
-					receipt = credit(action, kind, data, worth, token, name);
+					receipt = credit(action, kind, price, gifts, token, name);
+					if (streak) receipt[7] = level;
 					if (identity) {
 						seen.delete(identity); seen.set(identity, receipt);
 						if (seen.size > 256) seen.delete(seen.keys().next().value);
 					}
 					save();
+				} else if (streak && level > (receipt[7] || 0)) {
+					// The updated amount is the whole streak. Upgrade the item without feeding twice.
+					if (!Array.isArray(receipt)) { receipt = [at]; seen.set(identity, receipt); }
+					receipt[0] = now;
+					receipt[7] = level;
+					receipt[8] = keepsake(action, kind, price, gifts, token, name, now, true);
+					save();
+				}
+				if (repeat) {
+					if (level === receipt[7] && receipt[8]) player.play("keepsake", name, "", false, 0, "", null, receipt[8]);
+					return;
 				}
 				player.play(action, name, action === "treat" ? deal(receipt[1] || 0, dishes, "food") : "", receipt[2], receipt[3], receipt[4], receipt[5], receipt[6]);
 			});
@@ -273,7 +296,7 @@
 				care.meal = Date.now() - 2 * care.interval; care.visit = Date.now();
 			} else if (kind === "bloom") {
 				care.growth += (2 - care.growth % 3); care.watered = 0;
-				var receipt = credit("treat", "donation", samples.donation, SSNSessionStats.classify(samples.donation), supporterId(samples.donation), "Fern");
+				var receipt = credit("treat", "donation", 0, 0, supporterId(samples.donation), "Fern");
 				player.play("treat", "Fern", "picnic", false, receipt[3]);
 			} else if (kind === "guest") {
 				care.weeks++; player.play("treat", "Fern", "berry", false, 0, garden().guest);
@@ -283,6 +306,9 @@
 				var giver = kind === "basket" ? "Fern" : "Pip";
 				giveItem(kind === "basket" ? "bed" : "toy", kind, giver, Date.now(), kind === "basket" ? 2 * week : week);
 				player.play(kind === "basket" ? "pet" : "toy", giver, "", false, 0, "", null, kind === "basket" ? { bed: kind } : { toy: kind });
+			} else if (kind === "mended") {
+				care.bed = { kind: "basket", giver: "Fern", since: Date.now() - 11 * day, until: Date.now() + 3 * day };
+				care.visit = Date.now() - 5 * care.interval;
 			} else if (Object.prototype.hasOwnProperty.call(samples, kind)) {
 				receive(samples[kind]);
 			}
@@ -311,7 +337,7 @@
 		}), [{ key: "names", label: "Show viewer names", type: "bool", default: true, group: "Viewer rewards" },
 			{ key: "hints", label: "Show feeding hints", type: "bool", default: true, group: "Viewer rewards" }]),
 		presets: [{ name: "Clover's meadow", values: {}, tags: ["cute", "cozy"] }],
-		libs: ["shared/session-stats.js", "currency.js", "overlays/scenery/clover/animation.js?v=454c32b5a4"],
+		libs: ["shared/session-stats.js", "currency.js", "overlays/scenery/clover/animation.js?v=6c6909cebd"],
 		render: render
 	});
 })();

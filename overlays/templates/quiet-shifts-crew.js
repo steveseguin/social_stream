@@ -1,7 +1,21 @@
 /* Adventure-game performances. Each atlas frame shares a boot registration point. */
 (function () {
 	"use strict";
-	var A = SSO.shiftArt, TAU = Math.PI * 2;
+	var A = SSO.shiftArt;
+	var visitors;
+	var guestRows = {fox:0, elf:1, gull:2, seal:3, rover:4};
+	A.visitor = function(g,name,frame,x,y,facing,scale) {
+		if (!visitors) {
+			visitors = new Image(); visitors.src = SSO.assetBase()+"overlays/scenery/quiet-shifts/visitors.webp";
+		}
+		if (!visitors.complete || !visitors.naturalWidth) {
+			A.item(g,name==="fox" && frame===3?"curledFox":name,x,y,facing,scale);return;
+		}
+		var size=(scale || 1)/3;
+		g.save();g.translate(x,y);g.scale(facing*size,size);
+		g.drawImage(visitors,frame*104,guestRows[name]*80,104,80,-52,name==="gull"?-47:-74,104,80);
+		g.restore();
+	};
 	var walk = [0,1,2,3], work = [4,5,6,7], wipe = [16,17,18,19];
 	function loop(frames, phase) { return frames[Math.floor((phase % 1) * frames.length)]; }
 	function choose(who, s) {

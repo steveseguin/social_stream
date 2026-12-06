@@ -339,7 +339,7 @@
 				// The moth backs away from the same flower it feeds from. Its wings
 				// and antennae use the body's turning frame throughout the approach.
 				float beat=.5+.5*cos(phase.y*2.+id*.81);
-				float outfly=smoothstep(.18,.94,beat);
+				float outfly=max(smoothstep(.18,.94,beat),1.-smoothstep(.28,.70,open));
 				float orbit=phase.y*3.+id;
 				vec3 perch=base+axis*(.99+.06*(1.-open));
 				vec3 moth=perch+axis*(.72*outfly)+xAxis*(.81*outfly*sin(orbit))+yAxis*(.47*outfly*cos(orbit)+.034*sin(6.*phase.y+id));
