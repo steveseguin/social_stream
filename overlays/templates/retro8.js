@@ -417,7 +417,7 @@
 		return {
 			speed: clamp(num(o.speed, 1), 0, 6), scroll: clamp(num(o.scroll, 1), 0, 4), life: clamp(num(o.life, 1), 0, 3),
 			tube: o.tube === true || o.tube === 1 || o.tube === "1", px: own(PIX, o.pixels) ? PIX[o.pixels] : 6, layout: String(o.layout || ""),
-			pal: own(MODES, o.palette) ? String(o.palette) : "", time: t
+			pal: own(MODES, o.palette) ? String(o.palette) : "", time: t, tv: /^(crt|arcade|vhs|lcd)$/.test(o.tv) ? String(o.tv) : ""
 		};
 	}
 	// What a scene's painter is handed. W x VH is the picture in art pixels; on a source shorter than the scene's own band
@@ -465,6 +465,8 @@
 		// Nothing to draw into: say so before anything is built, so the engine's own failure handling takes over.
 		if (!sc.g) { sc.stop(); throw new Error("8-bit background: no 2D canvas"); }
 		var P = makePalette(def, S, o), AW = 0, AH = 0, B = null, world = null, T = 0, cam = 0, tube = null, vig = null, dark = 1, i, lo = 9, fresh = true, still = false;
+		// an old screen in front of the picture, drawn by the graphics card (nothing, where there is no card for it)
+		var crt = S.tv && K.crt ? K.crt(host, sc.cv, S.tv) : null;
 		for (i = 1; i < P.rgb.length; i++) { if (lum(P.rgb[i]) < lo) { lo = lum(P.rgb[i]); dark = i; } }
 		if (S.tube) {
 			tube = document.createElement("div");
@@ -482,7 +484,7 @@
 			world = def.build(B);
 			if (tube) { fitTube(); B.step(function () { vig = vignette(AW, AH, dark, P.u); if (vig.failed) { B.failed = true; } }); }
 		}
-		function stop() { sc.stop(); if (tube && tube.parentNode) { tube.parentNode.removeChild(tube); } world = null; B = null; }
+		function stop() { if (crt) { crt.stop(); crt = null; } sc.stop(); if (tube && tube.parentNode) { tube.parentNode.removeChild(tube); } world = null; B = null; }
 		// The scanlines follow the size of an art pixel on screen, which changes with the source even when the art grid does not.
 		// A refit also wipes the canvas, so a still picture is drawn again.
 		sc.onresize = function () { still = false; if (tube) { fitTube(); } };
@@ -506,6 +508,7 @@
 			g.setTransform(1, 0, 0, 1, 0, B.yo); g.imageSmoothingEnabled = false; g.globalAlpha = 1; g.globalCompositeOperation = "source-over";
 			world.draw(g, T, cam, d);
 			if (vig) { g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(vig, 0, 0); }
+			if (crt) { crt.draw(); }
 		};
 		return { stop: stop };
 	}
@@ -2018,7 +2021,8 @@
 				B.real(art(["..rrrr..", ".rRRrrr.", "rRRrrrrd", "rRrrrrrd", "kkkkkkkk", "rRrrrrrd", "rrrrrrdd", ".rrrrdd."], { r: C.rl1, R: C.rl0, d: C.rl2, k: C.hk }))
 			];
 			// the cargo: more of it the more is set to move; it rides the belt, which runs left at 8 art pixels a second
-			y = Math.round(9 * Math.min(2, B.life));
+			// (none when a game is played on top of the picture: its own things stand where the belt runs)
+			y = B.game ? 0 : Math.round(9 * Math.min(2, B.life));
 			for (x = 0; x < y; x++) { crates.push(Math.floor(x * KW / y + RA() * 12), x % 3); }
 		});
 		return {
@@ -2583,6 +2587,12 @@
 		}
 	});
 
+	// The scenes and what they are painted with, for a pack that draws on top of these pictures (retroplay.js).
+	SSO.bit8 = {
+		Bm: Bm, art: art, pat: pat, real: real, pack: pack, hx: hx, lum: lum, MODES: MODES, makePalette: makePalette, env: env, defs: DEFS,
+		strip: strip, first: first, frameOf: frameOf, vignette: vignette, earth: earth, turf: turf, boulder: boulder, bricks: bricks, truss: truss, cloud: cloud
+	};
+
 	// ================================================================ the template
 	var SCENES = [
 		["forest", "Forest"], ["city", "City at night"], ["robot", "Robot works"], ["castle", "Castle"],
@@ -2614,7 +2624,12 @@
 		{ name: "Handheld grey castle", tags: ["retro", "gaming", "console"], values: { scene: "castle", palette: "grey" } },
 		{ name: "Old TV: sepia desert", tags: ["retro", "gaming", "console"], values: { scene: "desert", palette: "sepia", tube: true } },
 		{ name: "Old TV: robot factory by day", tags: ["retro", "gaming", "console"], values: { scene: "robot", time: "day", tube: true } },
-		{ name: "Cold blue city by day", tags: ["retro", "gaming", "winter"], values: { scene: "city", time: "day", palette: "blue" } }
+		{ name: "Cold blue city by day", tags: ["retro", "gaming", "winter"], values: { scene: "city", time: "day", palette: "blue" } },
+		{ name: "On a curved TV: city at night", tags: ["retro", "gaming", "cyber", "console"], values: { scene: "city", tv: "crt" } },
+		{ name: "Arcade monitor: robot factory", tags: ["retro", "gaming", "cyber", "console"], values: { scene: "robot", tv: "arcade" } },
+		{ name: "Worn video tape: desert at sunset", tags: ["retro", "gaming", "console"], values: { scene: "desert", time: "sunset", tv: "vhs" } },
+		{ name: "Handheld screen: green forest", tags: ["retro", "gaming", "console"], values: { scene: "forest", palette: "green", tv: "lcd" } },
+		{ name: "On a curved TV: sky islands at sunset", tags: ["retro", "gaming", "cozy", "console"], values: { scene: "sky", time: "sunset", tv: "crt" } }
 	].filter(function (p) { return !!SSO.ENGINES["bit-" + p.values.scene]; });
 	SSO.register({
 		id: "retro8",
@@ -2629,6 +2644,7 @@
 			{ key: "palette", label: "Colours", type: "select", group: "Look", default: "", options: [["", "The scene's own colours"], ["green", "Handheld green, four shades"], ["grey", "Handheld grey, four shades"], ["sepia", "Warm sepia"], ["blue", "Cold night blue"]] },
 			{ key: "pixels", label: "Pixel size", type: "select", group: "Look", default: "standard", options: [["chunky", "Chunky"], ["standard", "Standard"], ["fine", "Fine"]] },
 			{ key: "tube", label: "Old TV look (scanlines and dark corners)", type: "bool", group: "Look", default: false },
+			{ key: "tv", label: "Screen", type: "select", group: "Look", default: "", options: K.CRT_OPTIONS || [["", "Sharp pixels"]], help: "A curved tube, a worn tape or a handheld's screen, drawn by the graphics card. Where OBS has hardware acceleration switched off the picture stays sharp." },
 			{ key: "scroll", label: "Scrolling speed (0 = the picture holds still)", type: "range", group: "Motion", default: 1, min: 0, max: 4, step: 0.25 },
 			{ key: "life", label: "How much is moving (birds, fish, lights)", type: "range", group: "Motion", default: 1, min: 0, max: 2, step: 0.1 },
 			{ key: "speed", label: "Animation speed (0 = a still picture)", type: "range", group: "Motion", default: 1, min: 0, max: 3, step: 0.1 }
@@ -2638,7 +2654,7 @@
 			var host = document.createElement("div");
 			host.style.cssText = "position:absolute;left:0;top:0;right:0;bottom:0;overflow:hidden;background:#000;";
 			root.appendChild(host);
-			SSO.startEngine("bit-" + c.scene, host, { speed: c.speed, scroll: c.scroll, life: c.life, tube: c.tube, pixels: c.pixels, palette: c.palette, time: c.time, fixed: true });
+			SSO.startEngine("bit-" + c.scene, host, { speed: c.speed, scroll: c.scroll, life: c.life, tube: c.tube, tv: c.tv, pixels: c.pixels, palette: c.palette, time: c.time, fixed: true });
 		}
 	});
 

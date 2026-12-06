@@ -268,6 +268,8 @@
 			".scn-countbox{margin-top:.45em;display:flex;flex-direction:column;align-items:inherit;}",
 			".scn-countlabel{font-size:.14em;letter-spacing:.35em;text-transform:uppercase;opacity:.8;margin-bottom:.3em;}",
 			".scn-count{font-size:.55em;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:.04em;text-shadow:0 0 .4em currentColor;}",
+			".scn-game-top .scn-title{font-size:clamp(.65em,var(--game-title-size),2em);}",
+			".scn-game-top .scn-title,.scn-game-top .scn-sub,.scn-game-top .scn-count{text-shadow:-1px -1px #171525,1px -1px #171525,-1px 1px #171525,1px 1px #171525,0 3px #171525;}",
 			".scn-socials{display:flex;flex-wrap:wrap;justify-content:inherit;font-size:.2em;margin-top:1.5em;transition:opacity 1.2s,transform 1.2s;}",
 			".scn.l-split .scn-socials{justify-content:flex-start;}",
 			".scn-socials.hide{opacity:0;transform:translateY(.6em);}",
@@ -288,6 +290,11 @@
 			var el = document.createElement("div");
 			el.className = "scn l-" + c.layout + (c.camspot ? " cam-" + c.camspot : "");
 			el.style.cssText = "color:" + SSO.color(c.fg) + ";font-family:" + SSO.fontStack(c.font) + ";font-size:" + c.fontsize + "px;";
+			if (c.backdrop === "bit-play" && c.layout === "top") {
+				el.classList.add("scn-game-top");
+				el.style.setProperty("--game-title-size", (c.fontsize / 9.6) + "vw");
+				if (c.font === "Press Start 2P") { el.style.fontFamily = "'Press Start 2P', Consolas, monospace"; }
+			}
 			if (c.backdrop === "stormfield" && c.font === "Anton") { el.style.fontFamily = "Anton, Impact, 'Arial Narrow', sans-serif"; }
 			var bgHost = document.createElement("div");
 			bgHost.className = "scn-bg";

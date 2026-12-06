@@ -269,6 +269,7 @@ Find the design by its gallery name, preset or `t` value. Use the editor link to
 - [stackworld.js](../../../overlays/templates/stackworld.js) adds Diorama: island village, starting soon, Diorama: lighthouse, be right back, Diorama: night market, starting soon, Diorama: castle, stream ending, Diorama: streamer's room, BRB, Diorama: campsite, good night.
 - [tinyworlds.js](../../../overlays/templates/tinyworlds.js) adds Tiny world: ski hill, starting soon, Tiny world: harbour, be right back, Tiny world: model railway, intermission, Tiny world: ant farm, loading, Tiny world: city junction at night, ending.
 - [retro8.js](../../../overlays/templates/retro8.js) adds 8-bit: forest, starting soon, 8-bit: city at night, be right back, 8-bit: castle, starting soon, 8-bit: robot factory, loading, 8-bit: sky islands, be right back, 8-bit: desert at sunset, thanks for watching.
+- [retroplay.js](../../../overlays/templates/retroplay.js) adds the 8-bit game starting soon, be right back and thanks for watching screens.
 - [retro3d.js](../../../overlays/templates/retro3d.js) adds 8-bit 3D: flight over islands, starting soon, 8-bit 3D: dungeon walk, be right back, 8-bit 3D: canyon run, starting soon, 8-bit 3D: vector ride, starting soon, 8-bit 3D: open road, thanks for watching.
 
 **Webcam frame** (`frame`) [Editor](../../../overlays/editor.html?t=frame) / [overlays/templates/scenes.js](../../../overlays/templates/scenes.js)
@@ -299,8 +300,30 @@ Find the design by its gallery name, preset or `t` value. Use the editor link to
 
 **8-bit backgrounds** (`retro8`) [Editor](../../../overlays/editor.html?t=retro8) / [overlays/templates/retro8.js](../../../overlays/templates/retro8.js)
 
-- Controls `scene`, `time`, `palette`, `pixels`, `tube`, `scroll`, `life`, `speed`
-- Presets 8-bit forest by day, 8-bit forest at sunset, 8-bit forest at night, fireflies, 8-bit city at night, 8-bit city at sunset, 8-bit robot factory at night, 8-bit robot factory at sunset, 8-bit castle at sunset, 8-bit castle by moonlight, bats, 8-bit castle on a sunny day, 8-bit desert ruins, 8-bit desert at sunset, 8-bit desert under the stars, 8-bit ice peaks, northern lights, 8-bit ice peaks on a bright day, 8-bit ice peaks at sunset, 8-bit under the sea, 8-bit deep sea at night, jellyfish, 8-bit sky islands, 8-bit sky islands at sunset, Still wallpaper: sky islands at night, Handheld green forest, Handheld grey castle, Old TV: sepia desert, Old TV: robot factory by day, Cold blue city by day
+- Controls `scene`, `time`, `palette`, `pixels`, `tube`, `tv`, `scroll`, `life`, `speed`
+- Presets 8-bit forest by day, 8-bit forest at sunset, 8-bit forest at night, fireflies, 8-bit city at night, 8-bit city at sunset, 8-bit robot factory at night, 8-bit robot factory at sunset, 8-bit castle at sunset, 8-bit castle by moonlight, bats, 8-bit castle on a sunny day, 8-bit desert ruins, 8-bit desert at sunset, 8-bit desert under the stars, 8-bit ice peaks, northern lights, 8-bit ice peaks on a bright day, 8-bit ice peaks at sunset, 8-bit under the sea, 8-bit deep sea at night, jellyfish, 8-bit sky islands, 8-bit sky islands at sunset, Still wallpaper: sky islands at night, Handheld green forest, Handheld grey castle, Old TV: sepia desert, Old TV: robot factory by day, Cold blue city by day, On a curved TV: city at night, Arcade monitor: robot factory, Worn video tape: desert at sunset, Handheld screen: green forest, On a curved TV: sky islands at sunset
+
+**8-bit game that plays itself** (`retroplay`) [Editor](../../../overlays/editor.html?t=retroplay) / [overlays/templates/retroplay.js](../../../overlays/templates/retroplay.js)
+
+- Controls `stage`, `era`, `world`, `time`, `hero`, `boss`, `c1`, `c2`, `hud`, `canvas`, `pixels`, `tv`, `speed`
+- Presets 8-bit game that plays itself: the full tour, Robot run on a 16-bit console, Robot against the internet: pop-ups, spam and buffering, Robot run on an 8-bit console, Green handheld: forest run, Home computer: knight at the castle, Ninja on the city rooftops at night, On an old television: the full tour, Curved TV tube: robot works, Arcade cabinet: ninja in the city, Worn video tape: castle at sunset, Handheld screen: green forest, Home computer, bright colours: desert, Office PC in four colours, Under the sea, no score, Ice peaks under the northern lights, Vertical: sky islands run, Vertical: the full tour
+
+**Arcade fighters: winner stays on** (`retrofight`) [Editor](../../../overlays/editor.html?t=retrofight) / [overlays/templates/retrofight.js](../../../overlays/templates/retrofight.js)
+
+- Controls `names`, `stage`, `time`, `era`, `tv`, `canvas`, `pixels`, `speed`
+- Presets Arcade fighters: winner stays on, Arcade cabinet fighters, Fighters on a curved TV, 8-bit console, Neon Wharf fights at night, Iron Chapel fights at sunset, Handheld fighters, green screen, Vertical: fighters
+
+**TMNT overlays** ([gallery](../../../overlays/index.html#q=TMNT), [scene code](../../../overlays/templates/tmnt.js))
+
+| Overlay | Scene | Editor |
+| --- | --- | --- |
+| TMNT Manhattan Mission | One continuous rooftop, sewer and dam patrol with a score panel and weapon icons | [tmnt](../../../overlays/editor.html?t=tmnt) |
+| TMNT Rooftop Patrol | Rainy rooftops, steam vents and Foot soldiers | [tmntrooftop](../../../overlays/editor.html?t=tmntrooftop) |
+| TMNT Sewer Run | Pipe-lined sewers, snapping Mousers and a fight with Bebop | [tmntsewer](../../../overlays/editor.html?t=tmntsewer) |
+| TMNT Dam Dive | Swim through electric seaweed and disarm the charges | [tmntdam](../../../overlays/editor.html?t=tmntdam) |
+| TMNT Turtle Van Overworld | Drive the overhead street map between manholes | [tmntvan](../../../overlays/editor.html?t=tmntvan) |
+
+Each overlay has pace, screen and canvas controls. The side-view scenes can rotate the four turtles, follow one brother or show scenery only. The Turtle Van has an optional Foot patrol.
 
 **City backgrounds** (`city`) [Editor](../../../overlays/editor.html?t=city) / [overlays/templates/cityscapes.js](../../../overlays/templates/cityscapes.js)
 

@@ -89,7 +89,8 @@
 		var seasonal = /\b(fall|autumn|winter|spring|summer|christmas|halloween|thanksgiving|easter)\b/.test(q);
 		var words = q.replace(/\bfall\b/g, "autumn").split(/\s+/);
 		var list = cards.filter(function (c) {
-			return (state.cat === "all" || c.def.category === state.cat) &&
+			return (!c.def.directOnly || state.type === c.def.id) &&
+				(state.cat === "all" || c.def.category === state.cat) &&
 				(!state.type || c.def.id === state.type) &&
 				(!state.vibe || c.tags.indexOf(state.vibe) !== -1) &&
 				(!q || (seasonal ? words.every(function (word) { return c.presetText.indexOf(word) !== -1; }) : c.text.indexOf(q) !== -1));
