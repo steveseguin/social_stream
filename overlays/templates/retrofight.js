@@ -245,6 +245,11 @@
 			for (i = 0; i < list.length * 2; i++) {
 				m = list[cursor++ % list.length];
 				if (m !== other && (m !== retired || list.length < 3) && (!other || m.art !== other.art || i >= list.length)) {
+					if (o.audience && !String(o.names || "").trim()) {
+						var name = o.audience.next(other && other.name);
+						if (!name && other && m.name === other.name) { continue; }
+						if (name && (!retired || name !== retired.name) && (!other || name !== other.name)) { return { name: name, art: m.art }; }
+					}
 					return m;
 				}
 			}
@@ -566,6 +571,13 @@
 			V.lost = l;
 			w.wins++;
 			V.fights++;
+			if (o.audience && !V.board[w.name]) {
+				var ranked = Object.keys(V.board);
+				if (ranked.length >= 100) {
+					var lowest = ranked.reduce(function (a, b) { return V.board[a] <= V.board[b] ? a : b; });
+					delete V.board[lowest];
+				}
+			}
 			V.board[w.name] = (V.board[w.name] || 0) + 1;
 			V.st = timed ? "result" : "finish";
 			V.t = 0;

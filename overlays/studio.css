@@ -93,7 +93,7 @@ fieldset { min-width: 0; border: 1px solid var(--border); border-radius: var(--r
 legend { padding: 0 6px; font-weight: 600; font-size: 13px; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
 .fld { margin-top: 10px; }
 .fld > label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 4px; }
-.fld input[type=text], .fld input[type=number], .fld select, .fld textarea { width: 100%; padding: 7px 9px; border-radius: 7px; border: 1px solid var(--border); background: var(--panel-2); }
+.fld input[type=text], .fld input[type=password], .fld input[type=number], .fld select, .fld textarea { width: 100%; padding: 7px 9px; border-radius: 7px; border: 1px solid var(--border); background: var(--panel-2); }
 .fld textarea { min-height: 76px; resize: vertical; }
 .fld .help { font-size: 12px; color: var(--muted); margin-top: 3px; }
 .fld .row { display: flex; align-items: center; }
@@ -156,6 +156,15 @@ legend { padding: 0 6px; font-weight: 600; font-size: 13px; color: var(--muted);
 .studio-heading a { font-size: 14px; }
 .hero .studio-instruction { font-size: 14px; margin-top: 10px; }
 .studio-index .toolbar .search { max-width: none; }
+@media (min-width: 1000px) {
+	.studio-index .filters > .toolbar { display: grid; grid-template-columns: minmax(165px,1.6fr) repeat(4,minmax(0,1fr)); gap: 10px; margin-bottom: 8px; }
+	.studio-index .toolbar > * { min-width: 0; margin: 0; }
+	.studio-index .toolbar .tool { display: flex; align-items: center; white-space: nowrap; }
+	.studio-index .toolbar .tool select { min-width: 0; flex: 1; }
+}
+[data-key=faces] .soc-row input { min-width: 0; }
+[data-key=faces] details { margin-top: 6px; }
+[data-key=faces] summary { cursor: pointer; }
 @media (max-width: 600px) {
     .studio-index .hero { padding-top: 14px; }
     .filters > .toolbar { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 6px 12px; }

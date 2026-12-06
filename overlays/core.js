@@ -1,5 +1,5 @@
 /* Static overlay core: shared helpers + template registry for overlays/view.html, editor.html and index.html.
-   Static overlays never connect to an SSN session; every setting lives in the URL. Keep this Chrome 80 friendly. */
+   Overlay settings travel in the display URL. Keep this Chrome 80 friendly. */
 (function (global) {
 	"use strict";
 
@@ -41,6 +41,17 @@
 
 	SSO.register = function (def) {
 		def.fields = def.fields || [];
+		if (def.donations || def.alertTrigger) {
+			var group = def.donations ? "Donation alerts" : "Event alerts";
+			def.alertTrigger = def.alertTrigger || (def.donations === "bits" ? "bits" : "donation");
+			var alerts = [{ key: "session", label: "SSN session ID", type: "text", group: group,
+				help: "Enter your session for " + ({ donation: "donations", bits: "cheers", follow: "new followers", subscription: "new and returning subscribers", giftsub: "gifted subscriptions", raid: "incoming raids" })[def.alertTrigger] + ". Leave blank for manual or OBS triggers." }];
+			if (def.donations) {
+				alerts.push({ key: "mindonation", label: "Minimum per donation (USD)", type: "number", group: group, default: 0, min: 0, step: 0.01, keep: true, show: { session: "!" } });
+			}
+			alerts.push({ key: "password", label: "Session password (if set)", type: "password", group: group, keep: true, show: { session: "!" } });
+			def.fields = alerts.concat(def.fields);
+		}
 		def.presets = def.presets || [];
 		def.size = def.size || [800, 200];
 		// A still picture (def.still, channel art) is downloaded, never loaded in OBS, so the OBS extras do not apply.

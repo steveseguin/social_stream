@@ -476,7 +476,7 @@
 		description: "An old console-style block that turns to show the next logo, banner or short message, pausing on each face so it can be read. It can also glide gently or spin non-stop, and a face can carry a big line with smaller lines under it.",
 		size: [480, 360],
 		fields: [
-			{ key: "faces", label: "Faces: an image link or a short message per line", type: "textarea", image: true, group: "Content", default: [SSO.assetBase() + "media/logo.png", "Thanks for watching", "!discord to join"].join("\n") },
+			{ key: "faces", label: "Cube faces", type: "textarea", image: true, group: "Content", default: [SSO.assetBase() + "media/logo.png", "Thanks for watching", "!discord to join"].join("\n") },
 			{ key: "rows", label: "More than one row on a face: split with |", type: "bool", group: "Content", default: false, help: "Big line | smaller line | another smaller line. An image link can go first to put a caption under it." },
 			{ key: "subsize", label: "Smaller rows size (% of the big row)", type: "range", group: "Content", default: 55, min: 20, max: 100, step: 1, show: { rows: true } },
 			{ key: "hold", label: "Seconds on each face", type: "number", group: "Content", default: 5, min: 1, max: 600, step: 0.5 },

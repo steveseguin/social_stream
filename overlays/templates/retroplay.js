@@ -144,8 +144,8 @@
 		}
 		return o;
 	}
-	function buildSprites() {
-		var k, f, bm, x, y, a, r, i, g, rows, n;
+	function buildHeroSprites(only) {
+		var k;
 		// one hero: every pose is a head-and-arms over a pair of legs
 		function cast(pre, H, legRows, w) {
 			var tops = {}, legs = {}, m;
@@ -176,7 +176,7 @@
 			for (m in ART.HERO.legs) { out[m] = ART.HERO.legs[m].map(function (row) { return row.replace(/[6789]/g, function (c) { return map[c] || c; }); }); }
 			return out;
 		}
-		cast("", ART.HERO, ART.HERO.legs, 26);
+		if (!SPR.idle0 && (!only || only === "bit")) { cast("", ART.HERO, ART.HERO.legs, 26); }
 		// (a hero with only a head of its own wears the robot's arms in its own colours)
 		function dress(H) {
 			var out = { head: H.head, eyes: H.eyes, arms: {}, up: null }, m;
@@ -187,7 +187,15 @@
 			out.up = ["kkk" + pad(H.head[11]).slice(3, 17) + "kkk", tint("k98k") + pad(H.head[12]).slice(4, 17) + tint("k89k"), tint("k99kkkkkkkkkkkkkkk99k")].concat(ART.HERO.up.slice(3).map(tint));
 			return out;
 		}
-		for (k in ART.CASTS) { cast(k + "_", ART.CASTS[k].body ? dress(ART.CASTS[k]) : ART.CASTS[k], relegs(ART.CASTS[k].legs), ART.CASTS[k].w || 26); }
+		for (k in ART.CASTS) {
+			if ((!only || only === k) && !SPR[k + "_idle0"]) {
+				cast(k + "_", ART.CASTS[k].body ? dress(ART.CASTS[k]) : ART.CASTS[k], relegs(ART.CASTS[k].legs), ART.CASTS[k].w || 26);
+			}
+		}
+	}
+	function buildSprites() {
+		var k, f, bm, x, y, a, r, i, g, rows, n;
+		buildHeroSprites();
 		// the ninja turns over in the air
 		for (f = 0; f < 4; f++) {
 			bm = new Bm(16, 16); bm.disc(8, 8, 7, CH.k); bm.disc(8, 8, 6, CH.n); bm.disc(7, 7, 3, CH.B); bm.disc(8, 8, 2, CH.n);
@@ -592,7 +600,7 @@
 	// ---------------------------------------------------------------- the game
 	function startPlay(host, o) {
 		o = o || {};
-		var sc = K.scene(host, { fps: 60, pixelated: true, artPixel: own(PIX, o.pixels) ? PIX[o.pixels] : 6 });
+		var sc = K.scene(host, { fps: 60, pixelated: true, fixedGrid: !o.layout, paced: !o.layout, maxDelta: o.layout ? 0.1 : 0.16, artPixel: own(PIX, o.pixels) ? PIX[o.pixels] : 6 });
 		// Nothing to draw into: say so before anything is built, so the engine's own failure handling takes over.
 		if (!sc.g) { sc.stop(); throw new Error("8-bit game: no 2D canvas"); }
 		if (!sheet) { buildSprites(); }
@@ -609,6 +617,14 @@
 			cast: castOf(o.hero) || castOf(dbg.hero) || CASTS[0], castTour: !castOf(o.hero) && !dbg.hero && o.mode !== "versus", castT: dbg.wipe ? 5 : 30 + rnd() * 20, swap: null,
 			boss: null, bosses: o.boss !== false && !dbg.noboss, shake: 0
 		};
+		var sortie = null, supports = [], supplies = [], raids = 0, eventWait = 0;
+		if (o.session) {
+			o.audience = SSO.arcade.audience(host, o, o.mode === "versus" ? null : function (kind, name) {
+				if (kind === "support" && supports.length < 32) { supports.push(name); }
+				if (kind === "follow" && supplies.length < 16) { supplies.push(name); }
+				if (kind === "raid") { raids = Math.min(raids + 6, 24); }
+			});
+		}
 		var ring = o.mode === "versus" ? SSO.arcadeFight.create(G, o, rnd) : null;
 		if (!G.era) { G.era = eraOf(dbg.era) || (ring ? ERAS[0] : ERAS[1]); }
 		var world = dbg.world || o.world || "";
@@ -786,7 +802,7 @@
 		// ------------------------------------------------------------ small things that fly about
 		function part(names, x, y, vx, vy, rate, grav, flip) { G.parts.push({ f: names, x: x, y: y, vx: vx || 0, vy: vy || 0, g: grav || 0, t: 0, rate: rate || 14, flip: !!flip }); }
 		// the points for something, rising from where it was
-		function pop(x, y, str) { if (G.hud) { G.pops.push({ x: x, y: y, t: 0, s: String(str) }); if (G.pops.length > 12) { G.pops.shift(); } } }
+		function pop(x, y, str, named) { if (G.hud) { G.pops.push({ x: x, y: y, t: 0, s: String(str), named: named }); if (G.pops.length > 12) { G.pops.shift(); } } }
 		function orb(x, y, vx, vy, grav) { G.orbs.push({ x: x, y: y, vx: vx, vy: vy, g: grav || 0, t: 0, spr: G.stage.net ? "at" : "orb" }); }
 		// an orb sent straight at the hero
 		function aim(x, y, v) {
@@ -1211,7 +1227,11 @@
 				if (G.shut <= 0) { G.phase = "play"; }
 			} else if (G.phase === "close") {
 				G.shut = Math.min(1, G.pt / 0.45);
-				if (G.shut >= 1) { G.phase = "dark"; G.pt = 0; newStage(); }
+				if (G.shut >= 1) {
+					G.pt = 0;
+					if (o.flight && !ring) { sortie = SSO.arcade.flight(G.stageNo - 1); G.phase = "flight"; }
+					else { G.phase = "dark"; newStage(); }
+				}
 			}
 			if (h.st === "beam") {
 				h.by = Math.min(0, -G.VH + h.t * G.VH * 2.6);
@@ -1248,9 +1268,30 @@
 		function sim(dt) {
 			var h = G.hero, tx, seg;
 			G.T += dt;
+			if (sortie) {
+				sortie.step(dt);
+				if (sortie.finished()) { G.score += sortie.score(); sortie = null; G.phase = "dark"; G.pt = 0; newStage(); }
+				return;
+			}
 			direct(dt);
 			if (ring) { if (G.phase === "play" || G.phase === "open") { ring.step(dt); } return; }
 			if (G.phase === "play" || G.phase === "open" || G.phase === "close") {
+				if (o.audience && G.phase === "play") {
+					eventWait -= dt;
+					if (eventWait <= 0 && supports.length && G.boss && ["fill", "drop", "dead"].indexOf(G.boss.st) < 0) {
+						var boss = G.boss;
+						pop(boss.x, boss.y - boss.h, supports.shift(), true);
+						boss.hp = Math.max(0, boss.hp - 8); boss.hit = .18; G.shake = .15;
+						if (!boss.hp) { boss.st = "dead"; boss.t = 0; }
+						eventWait = .8;
+					} else if (eventWait <= 0 && supplies.length) {
+						var x = Math.min(G.cam + G.W - 12, h.x + 24), y = h.y - 37;
+						G.picks.push({kind:"cap", x:x, y:y, gy:floorAt(x,y), vy:0, t:0});
+						pop(x, y - 5, supplies.shift(), true); eventWait = .55;
+					} else if (eventWait <= 0 && raids > 0 && !G.hold && G.foes.length < 80) {
+						new Seg(G.cam + G.W - 12, 0).foe("drone", 0, 0, -3, 1, 20 + ri(20)); raids--; eventWait = .32;
+					}
+				}
 				heroStep(dt); actors(dt);
 				tx = h.x - G.lead;
 				// (the camera holds still for a boss)
@@ -1337,6 +1378,13 @@
 			shc = skin.sheet(white ? "w" : G.suit);
 			if (h.st === "beam") { put(g, "beam", h.x - cx, h.y + h.by); }
 			else if (h.st === "wait") { /* not here yet */ }
+			else if (h.st === "leave" && o.flight) {
+				var launch = Math.min(1, h.t / .5), pilotX = h.x - cx, pilotY = h.y - 8;
+				var shipX = pilotX - Math.max(0, .45 - launch) * 115 + Math.max(0, launch - .5) * G.W * 2.5;
+				var shipY = pilotY - Math.max(0, launch - .45) * G.H * .65;
+				if (launch < .45) { put(g, c.pre + "jump", pilotX, h.y - 7 * Math.sin(launch / .45 * Math.PI)); }
+				SSO.arcade.drawCraft(g, shipX, shipY, G.T);
+			}
 			else if (h.st === "leave") { put(g, "beam", h.x - cx, h.y - h.t * G.VH * 2.6); }
 			else if (h.st === "form") { put(g, "blob", h.x - cx, h.y); }
 			else if (h.st !== "gone" && (h.inv <= 0 || h.hurt > 0 || (Math.floor(h.t * 20) & 1))) {
@@ -1368,7 +1416,7 @@
 					for (i = 0; i < k; i++) { g.fillStyle = skin.css("R"); g.fillRect(G.W - n * 2 - 5 + i * 2, y0 + 17, 1, 3); g.fillStyle = skin.css("r"); g.fillRect(G.W - n * 2 - 5 + i * 2, y0 + 17, 1, 1); }
 					text(g, b.name, G.W - 4 - b.name.length * 6, y0 + 25);
 				}
-				for (i = 0; i < G.pops.length; i++) { p = G.pops[i]; if (p.t < 0.6 || (Math.floor(p.t * 20) & 1)) { text(g, p.s, Math.round(p.x - cx - p.s.length * 3), Math.round(p.y)); } }
+				for (i = 0; i < G.pops.length; i++) { p = G.pops[i]; if (p.t < 0.6 || (Math.floor(p.t * 20) & 1)) { if (p.named) { text(g, p.s, clamp(p.x - cx, 37, G.W - 37), Math.round(p.y), 1, 72, "center"); } else { text(g, p.s, Math.round(p.x - cx - p.s.length * 3), Math.round(p.y)); } } }
 				k = y0 + Math.round(Math.min(G.H, G.VH) * 0.4);
 				if (h.st === "ready") { text(g, "STAGE " + G.stageNo, (G.W >> 1) - (6 + String(G.stageNo).length) * 3, k - 12); if (Math.floor(h.t * 8) & 1) { text(g, "READY", (G.W >> 1) - 15, k); } }
 				// which machine this now is, for a moment after the change
@@ -1422,7 +1470,7 @@
 		function boot() {
 			G.W = sc.cv.width; G.H = sc.cv.height; vig = null;
 			if (!G.vs) { G.phase = "boot"; G.pt = 0; G.shut = 1; }
-			newStage(G.stage);
+			sortie = null; newStage(G.stage);
 			if (tube) { fitTube(); vig = B8.vignette(G.W, G.H, CH.k, G.skin.P.u); }
 		}
 		sc.onresize = function () { if (tube) { fitTube(); } };
@@ -1439,13 +1487,18 @@
 			n = Math.max(1, Math.ceil(d / 0.034));
 			for (i = 0; i < n; i++) { sim(d / n); }
 			if (!G.skin || G.skin.B.failed) { return; }
-			frame(g, d);
+			if (sortie) { g.setTransform(1,0,0,1,0,0); g.imageSmoothingEnabled = false; sortie.draw(g, G.W, G.H, true); } else { frame(g, d); }
 			if (tv) { if (tvName === "auto") { tv.look(tvLook()); } tv.draw(); }
 		};
 		return { stop: stop, G: G };
 	}
 
 	// For looking at the sprites while drawing them.
+	SSO.heroPose = function (id, pose) {
+		var key = (id === "bit" ? "" : id + "_") + pose;
+		if (!SPR[key]) { buildHeroSprites(id); }
+		return SPR[key].bm;
+	};
 	SSO.rpDev = { sprites: function () { if (!sheet) { buildSprites(); } return { SPR: SPR, sheet: sheet, CH: CH, PAL: ART.PAL }; }, start: startPlay, themes: THEMES, eras: ERAS };
 
 	// ================================================================ the background engine and the template
@@ -1471,6 +1524,7 @@
 			{ key: "world", label: "Who is in it", type: "select", group: "Game", default: "", options: [["", "Turn about: robots, then the internet"], ["classic", "Robots, drones and gun turrets"], ["net", "The internet: pop-ups, spam, cookies, buffering"]] },
 			{ key: "time", label: "Time of day", type: "select", group: "Game", default: "", options: [["", "As it comes"], ["day", "Day"], ["sunset", "Sunset"], ["night", "Night"]] },
 			{ key: "hero", label: "Hero", type: "select", group: "Game", default: "", options: [["", "Changes as it plays"]].concat(CASTS.map(function (c) { return [c.id, c.label]; })) },
+			{ key: "flight", label: "Fly between stages", type: "bool", group: "Game", default: false },
 			{ key: "boss", label: "A boss at the end of every stage", type: "bool", group: "Game", default: true },
 			{ key: "c1", label: "Hero's armour", type: "color", group: "Game", default: "b4c4e4" },
 			{ key: "c2", label: "Hero's trim", type: "color", group: "Game", default: "ffa040" },
@@ -1479,9 +1533,10 @@
 			{ key: "pixels", label: "Pixel size", type: "select", group: "Look", default: "standard", options: [["chunky", "Chunky"], ["standard", "Standard"], ["fine", "Fine (more of the stage in view)"]] },
 			{ key: "tv", label: "Screen", type: "select", group: "Look", default: "", options: [["", "Sharp pixels"], ["auto", "Whatever the machine had"]].concat(K.CRT_OPTIONS.slice(1)).concat([["lines", "Scanlines only (lightest)"]]), help: "The tube, tape and handheld screens are drawn by the graphics card. Where OBS has hardware acceleration switched off they fall back to plain scanlines." },
 			{ key: "speed", label: "Game speed", type: "range", group: "Look", default: 1, min: 0.5, max: 1.5, step: 0.1 }
-		],
+		].concat(SSO.arcade ? SSO.arcade.roomFields : []),
 		presets: [
 			{ name: "8-bit game that plays itself: the full tour", tags: ["retro", "gaming", "console"], values: {} },
+			{ name: "Run and fly: ground stages and orbital patrol", tags: ["retro", "gaming", "arcade"], values: { flight: true } },
 			{ name: "Robot run on a 16-bit console", tags: ["retro", "gaming", "console"], values: { hero: "bit", era: "own", world: "classic" } },
 			{ name: "Robot against the internet: pop-ups, spam and buffering", tags: ["retro", "gaming", "console", "cyber"], values: { hero: "bit", world: "net", era: "own" } },
 			{ name: "Robot run on an 8-bit console", tags: ["retro", "gaming", "console"], values: { hero: "bit", era: "bit8" } },
@@ -1505,7 +1560,7 @@
 			host.style.cssText = "position:absolute;left:0;top:0;right:0;bottom:0;overflow:hidden;background:#000;";
 			root.appendChild(host);
 			if (p) { ["seed", "stage", "time", "era", "seg", "wipe", "short", "hero", "noboss", "fast", "world"].forEach(function (k) { if (p.get("rp" + k)) { dbg[k] = p.get("rp" + k); } }); }
-			var run = startPlay(host, { stage: c.stage, era: c.era, world: c.world, time: c.time, hero: c.hero, boss: c.boss, c1: c.c1, c2: c.c2, hud: c.hud, pixels: c.pixels, tv: c.tv, speed: c.speed, dbg: dbg });
+			var run = startPlay(host, { session: c.session, password: c.password, flight: c.flight, stage: c.stage, era: c.era, world: c.world, time: c.time, hero: c.hero, boss: c.boss, c1: c.c1, c2: c.c2, hud: c.hud, pixels: c.pixels, tv: c.tv, speed: c.speed, dbg: dbg });
 			SSO.onCleanup(root, run.stop);
 		}
 	});
@@ -1518,7 +1573,7 @@
 		size: [1920, 1080],
 		sizeFor: function (c, thumb) { return K.stageSize(c, thumb); },
 		fields: [
-			{ key: "names", label: "Fighter names", type: "text", group: "Fight", default: "", help: "Separate up to 24 names with commas. Long names are shortened on screen. Leave blank to use the cast's names." },
+			{ key: "names", label: "Fighter names", type: "text", group: "Fight", default: "", help: "Separate up to 24 names with commas. Long names are shortened on screen. Leave blank to use chat names when connected, or the cast's names." },
 			{ key: "stage", label: "Where", type: "select", group: "Fight", default: "", options: [["", "A new place every third bout"]].concat(THEMES.map(function (t) { return [t.id, SSO.arcadeFight ? SSO.arcadeFight.venues[t.id] : t.label]; })) },
 			{ key: "time", label: "Time of day", type: "select", group: "Fight", default: "", options: [["", "As it comes"], ["day", "Day"], ["sunset", "Sunset"], ["night", "Night"]] },
 			{ key: "era", label: "Machine", type: "select", group: "Look", default: "", options: [["", "Changes as it plays"]].concat(ERAS.map(function (e) { return [e.id, e.label]; })) },
@@ -1526,7 +1581,7 @@
 			K.CANVAS_FIELD,
 			{ key: "pixels", label: "Pixel size", type: "select", group: "Look", default: "standard", options: [["chunky", "Chunky"], ["standard", "Standard"], ["fine", "Fine"]] },
 			{ key: "speed", label: "Speed", type: "range", group: "Look", default: 1, min: 0.5, max: 1.5, step: 0.1 }
-		],
+		].concat(SSO.arcade ? SSO.arcade.roomFields : []),
 		presets: [
 			{ name: "Arcade fighters: winner stays on", tags: ["retro", "gaming", "console"], values: {} },
 			{ name: "Arcade cabinet fighters", tags: ["retro", "gaming", "console", "cyber"], values: { tv: "arcade", era: "own" } },
@@ -1541,7 +1596,7 @@
 			host.style.cssText = "position:absolute;left:0;top:0;right:0;bottom:0;overflow:hidden;background:#000;";
 			root.appendChild(host);
 			if (p) { ["seed", "stage", "time", "era", "wipe", "fast"].forEach(function (k) { if (p.get("rp" + k)) { dbg[k] = p.get("rp" + k); } }); }
-			var run = startPlay(host, { mode: "versus", names: c.names, stage: c.stage, era: c.era, time: c.time, pixels: c.pixels, tv: c.tv, speed: c.speed, dbg: dbg });
+			var run = startPlay(host, { mode: "versus", session: c.session, password: c.password, names: c.names, stage: c.stage, era: c.era, time: c.time, pixels: c.pixels, tv: c.tv, speed: c.speed, dbg: dbg });
 			SSO.onCleanup(root, run.stop);
 		}
 	});

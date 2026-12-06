@@ -2067,7 +2067,7 @@
 			}
 		};
 	}
-	scene({
+	var robotWorks = {
 		id: "bit-robot", label: "8-bit: robot works", own: "night", build: buildRobot,
 		keys: ["s0", "s1", "s2", "s3", "lt0", "lt1", "lt2", "k0", "k1", "k2", "sm", "e0", "e1", "e2", "e3", "e4", "e5", "hy", "hk", "rl0", "rl1", "rl2", "cy0", "cy1", "cy2", "gl", "cr0", "cr1", "cr2"],
 		groups: { 1: ["s0", "s1", "s2", "s3", "k0", "k1"], 2: ["e0", "e1", "e2", "e3", "e4", "e5"], 3: ["cy0", "cy1", "cy2", "k2"] },
@@ -2090,7 +2090,106 @@
 				c: { s0: "3a78e0", s1: "5a9cf0", s2: "84bcf8", s3: "b4dcfc", lt0: "ffffff", lt1: "fff4c0", lt2: "ffe080", k0: "84a4d0", k1: "a4c0e4", k2: "c8dcf4", sm: "e4eefa" }
 			}
 		}
-	});
+	};
+	scene(robotWorks);
+
+	// Original side-scrolling power station. Far transmission lines and cooling towers pass
+	// behind porcelain insulators and a riveted service deck on the near plane.
+	function buildSubstation(B) {
+		var C = B.c, W = B.W, H = B.VH, deckY = H - B.q(31), skyline, towers, deck, coils;
+		var sky = new Bm(W,H), rnd = B.R;
+		bands(sky, 0, H, [C.s0,C.s1,C.s2,C.s3], [2,2,2,1]);
+		var orbX = Math.round(W*.72), orbY = Math.round(H*.26), radius = B.q(15);
+		if (B.night) {
+			for (var i=0; i<W*H/300; i++) { sky.px(rnd()*W, rnd()*H*.63, C.k1); }
+			moon(sky,orbX,orbY,radius,C.lt0,C.lt1,C.lt2,C.s2,C.s1);
+		} else { sun(sky,orbX,orbY,radius,C.lt0,C.lt1,C.lt2,B.dusk); }
+		skyline = B.real(sky);
+		B.step(function () {
+			var bm = new Bm(384,81,true);
+			for (var x=0; x<384; x+=12) {
+				var h=12+Math.floor(rnd()*22);
+				bm.rect(x,81-h,12,h,C.k0);
+				for (var y=85-h; y<80; y+=5) { bm.rect(x+3,y,2,1,C.k2); }
+			}
+			// Hyperbolic cooling towers and their striped crowns break up the low skyline.
+			[72, 110, 257].forEach(function (center, i) {
+				var height = i === 1 ? 42 : 52;
+				for (var row = 0; row < height; row++) {
+					var u = row / height, half = Math.round(8 + 23 * (u - .31) * (u - .31));
+					var y = 80 - height + row;
+					bm.rect(center-half, y, half*2, 1, C.k0);
+					bm.rect(center+half-4, y, 3, 1, C.k1);
+					if (row < 3 || row === 7) { bm.rect(center-half, y, half*2, 1, C.k1); }
+				}
+			});
+			for (var mast=0; mast<384; mast+=96) {
+				bm.line(mast-10,80,mast,6,C.k0); bm.line(mast,6,mast+10,80,C.k0);
+				for (var j=0;j<3;j++) {
+					var row=13+j*8, span=9+j*3;
+					bm.rect(mast-span,row,2*span+1,2,C.k1);
+					for (var k=0;k<96;k++) {
+						var sag=Math.round(8*Math.sin(Math.PI*k/96));
+						bm.px(mast+span+k,row+2+sag,C.k0);
+					}
+				}
+			}
+			towers=B.real(bm);
+			bm=new Bm(160,68,true);
+			for (var post=18;post<160;post+=80) {
+				bm.rect(post-10,49,20,19,C.e4); bm.rect(post-11,49,22,3,C.e1);
+				bm.rect(post-3,12,6,37,C.e2); bm.rect(post-1,12,2,35,C.e0);
+				for (var n=0;n<5;n++) {
+					var sy=18+n*6; bm.rect(post-7,sy,14,3,C.cy2); bm.rect(post-8,sy-1,16,2,C.cy0);
+				}
+				bm.ellipse(post,12,6,4,C.hy); bm.rect(post-3,9,4,1,C.lt0);
+			}
+			// Ribbed ceramic housings, oil tanks and a warning plate underneath each pair.
+			bm.rect(37,43,45,25,C.e4); bm.rect(36,42,47,3,C.e1);
+			bm.rect(40,47,38,18,C.e3);
+			for (var fin=43;fin<74;fin+=4) {
+				bm.rect(fin,47,2,17,C.e1); bm.rect(fin+1,48,1,15,C.e2);
+			}
+			bm.rect(46,37,27,5,C.e2); bm.rect(49,36,21,2,C.e0);
+			bm.rect(36,62,10,6,C.hy); bm.line(38,66,41,63,C.hk);
+			bm.rect(127,54,16,14,C.e3); bm.rect(126,52,18,3,C.e1);
+			bm.line(133,51,133,31,C.cy2); bm.line(134,50,134,32,C.cy0);
+			bm.rect(130,30,9,3,C.e1); bm.rect(132,27,5,3,C.rl0);
+			coils=B.real(bm);
+			bm=new Bm(96,44,true); bm.rect(0,0,96,44,C.e4); bm.rect(0,0,96,3,C.e0);
+			bm.rect(0,3,96,4,C.e2); bm.rect(0,8,96,1,C.e0);
+			for (var tile=0;tile<96;tile+=32) {
+				bm.rect(tile+1,10,30,30,C.e2); bm.rect(tile+3,12,26,26,C.e3);
+				bm.rect(tile+4,13,24,1,C.e1);
+				for (var v=0;v<3;v++) { bm.rect(tile+8,18+v*5,15,2,C.e5); bm.rect(tile+9,20+v*5,14,1,C.e1); }
+				bm.px(tile+4,34,C.lt0); bm.px(tile+27,34,C.lt0);
+				for (var edge=0;edge<32;edge++) { bm.rect(tile+edge,4,1,2,(edge>>2)%2 ? C.hk : C.hy); }
+			}
+			deck=B.real(bm);
+		});
+		return { draw:function (g,t,cam) {
+			g.drawImage(skyline,0,0);
+			strip(g,towers,cam/6,deckY-80,W);
+			g.save(); g.translate(0,deckY); g.scale(B.hk,B.hk);
+			var span=W/B.hk, offset=cam/B.hk;
+			strip(g,coils,offset,-68,span); strip(g,deck,offset,0,span);
+			if (B.life > 0) {
+				for (var x=first(offset,160,18,80); x<span; x+=160) {
+					var pulse=(t*.45)%1;
+					if (pulse>.5) { continue; }
+					g.fillStyle=B.css(C.cy1);
+					for (var k=0;k<80;k++) {
+						var arc=Math.sin(Math.PI*k/80);
+						var y=-56-Math.round(arc*(5+3*Math.sin(k*.36+t*8)));
+						g.fillRect(x+k,y,1,1);
+						if (Math.abs(k-pulse*160)<4) { g.fillStyle=B.css(C.cy0); g.fillRect(x+k,y-1,1,2); g.fillStyle=B.css(C.cy1); }
+					}
+				}
+			}
+			g.restore();
+		} };
+	}
+	scene(Object.assign({}, robotWorks, { id:"bit-substation", label:"8-bit: sky substation", build:buildSubstation }));
 
 	// ================================================================ 7. under the sea
 	// Light rippling down from the surface in dithered rays, a whale passing far off, a sunken ship and old columns on the
@@ -2595,7 +2694,7 @@
 
 	// ================================================================ the template
 	var SCENES = [
-		["forest", "Forest"], ["city", "City at night"], ["robot", "Robot works"], ["castle", "Castle"],
+		["forest", "Forest"], ["city", "City at night"], ["robot", "Robot works"], ["substation", "Sky substation"], ["castle", "Castle"],
 		["desert", "Desert ruins"], ["ice", "Ice peaks"], ["sea", "Under the sea"], ["sky", "Sky islands"]
 	].filter(function (s) { return !!SSO.ENGINES["bit-" + s[0]]; });
 	var PRESETS = [
@@ -2629,18 +2728,22 @@
 		{ name: "Arcade monitor: robot factory", tags: ["retro", "gaming", "cyber", "console"], values: { scene: "robot", tv: "arcade" } },
 		{ name: "Worn video tape: desert at sunset", tags: ["retro", "gaming", "console"], values: { scene: "desert", time: "sunset", tv: "vhs" } },
 		{ name: "Handheld screen: green forest", tags: ["retro", "gaming", "console"], values: { scene: "forest", palette: "green", tv: "lcd" } },
-		{ name: "On a curved TV: sky islands at sunset", tags: ["retro", "gaming", "cozy", "console"], values: { scene: "sky", time: "sunset", tv: "crt" } }
+		{ name: "On a curved TV: sky islands at sunset", tags: ["retro", "gaming", "cozy", "console"], values: { scene: "sky", time: "sunset", tv: "crt" } },
+		{ name: "8-bit sky substation", tags: ["retro", "gaming", "console"], values: { scene: "substation", time: "day" } },
+		{ name: "8-bit forest by local time", tags: ["retro", "cozy"], values: { scene: "forest", time: "local" } }
 	].filter(function (p) { return !!SSO.ENGINES["bit-" + p.values.scene]; });
 	SSO.register({
 		id: "retro8",
 		name: "8-bit backgrounds",
 		category: "worlds",
-		description: "Full-screen moving pixel scenes in the style of an old games console, to sit behind a title, a camera or a break screen: a forest, a city at night, a robot factory, a castle, desert ruins, ice peaks, under the sea and islands in the sky. Pick the time of day, a whole-picture palette and how much moves.",
+		description: "Full-screen moving pixel scenes in the style of an old games console, to sit behind a title, a camera or a break screen: a forest, a city at night, a robot factory, a sky substation, a castle, desert ruins, ice peaks, under the sea and islands in the sky. Pick the time of day, a whole-picture palette and how much moves.",
 		size: [1920, 1080],
 		sizeFor: function (c, thumb) { return thumb ? [960, 540] : [1920, 1080]; },
 		fields: [
 			{ key: "scene", label: "Scene", type: "select", group: "Scene", default: "forest", options: SCENES },
-			{ key: "time", label: "Time of day", type: "select", group: "Scene", default: "", options: [["", "The scene's own"], ["day", "Day"], ["sunset", "Sunset"], ["night", "Night"]] },
+			{ key: "time", label: "Time of day", type: "select", group: "Look", default: "", options: [["", "The scene's own"], ["local", "Follow local time"], ["day", "Day"], ["sunset", "Sunset"], ["night", "Night"]] },
+			{ key: "liveweather", label: "Follow local weather", type: "bool", group: "Look", default: false },
+			SSO.weatherPlaceField({ liveweather: true }),
 			{ key: "palette", label: "Colours", type: "select", group: "Look", default: "", options: [["", "The scene's own colours"], ["green", "Handheld green, four shades"], ["grey", "Handheld grey, four shades"], ["sepia", "Warm sepia"], ["blue", "Cold night blue"]] },
 			{ key: "pixels", label: "Pixel size", type: "select", group: "Look", default: "standard", options: [["chunky", "Chunky"], ["standard", "Standard"], ["fine", "Fine"]] },
 			{ key: "tube", label: "Old TV look (scanlines and dark corners)", type: "bool", group: "Look", default: false },
@@ -2654,7 +2757,11 @@
 			var host = document.createElement("div");
 			host.style.cssText = "position:absolute;left:0;top:0;right:0;bottom:0;overflow:hidden;background:#000;";
 			root.appendChild(host);
-			SSO.startEngine("bit-" + c.scene, host, { speed: c.speed, scroll: c.scroll, life: c.life, tube: c.tube, tv: c.tv, pixels: c.pixels, palette: c.palette, time: c.time, fixed: true });
+			SSO.sceneTime(root, c.time, function (time) {
+				SSO.cleanup(host); host.textContent = "";
+				SSO.startEngine("bit-" + c.scene, host, { speed: c.speed, scroll: c.scroll, life: c.life, tube: c.tube, tv: c.tv, pixels: c.pixels, palette: c.palette, time: time, fixed: true });
+			});
+			if (c.liveweather) { SSO.pixelWeather(root, c.place); }
 		}
 	});
 

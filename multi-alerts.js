@@ -332,6 +332,12 @@ const SCREEN_EFFECT_PAGES = [
   'https://beta.socialstream.ninja/overlays/view.html'
 ];
 
+// A direct Studio source uses the same event categories, currency conversion and queued player as alert rules.
+const studioEffect = parseScreenEffectUrl(urlParams.get('studioeffect'));
+const studioSeen = studioEffect ? new Set() : null;
+const studioTrigger = studioEffect && (urlParams.get('studiotrigger') ||
+  (new URL(studioEffect).searchParams.get('t') === 'cheergems' ? 'bits' : 'donation'));
+const studioRelay = studioEffect && SocialStreamLocalServer.getChatRelayConfig(urlParams);
 const state = {
   iframe: null,
   socket: null,
@@ -401,11 +407,11 @@ if (settings.previewOnly) {
 }
 
 if (!settings.previewOnly && settings.roomID) {
-  SSNOverlayControl.connect(urlParams, settings.roomID, "alerts", handleIncomingPayload);
-  if (!settings.useServerOnlyTransport) {
+  if (!studioEffect) SSNOverlayControl.connect(urlParams, settings.roomID, "alerts", handleIncomingPayload);
+  if (studioEffect ? !studioRelay.enabled : !settings.useServerOnlyTransport) {
     setupBridgeIframe();
   }
-  if (settings.useSocket) {
+  if (studioEffect ? studioRelay.enabled : settings.useSocket) {
     setupSocket();
   }
 }
@@ -1270,7 +1276,7 @@ function pumpScreenEffect(entry) {
   entry.current = entry.queue.shift();
   entry.frame.style.display = '';
   armScreenEffectTimer(entry, 90000);
-  postScreenEffect(entry, { ssoPlay: entry.current.values, ssoId: entry.current.id });
+  postScreenEffect(entry, { ssoPlay: entry.current.values, ssoId: entry.current.id, ssoStudioAlert: !!studioEffect });
 }
 
 // A frame that never loads (the site was unreachable when the alert box started) is thrown away, with anything
@@ -1324,6 +1330,8 @@ function screenEffectFrame(src) {
   return entry;
 }
 
+if (studioEffect) screenEffectFrame(studioEffect);
+
 // The one number a moment can show: raiders for a raid, how many gifts, or months for a returning subscriber.
 // 0 when the event has none, so a moment hides its counter instead of showing a made-up figure.
 function pickScreenEffectCount(model) {
@@ -1333,6 +1341,10 @@ function pickScreenEffectCount(model) {
   const giftEvent = /gift/i.test(model.eventKey || '') || /gift/i.test(meta.eventType || '');
   const gifts = Math.max(pickGiftCount(payload), giftEvent ? Number(meta.total) || Number(meta.totalGifted) || 0 : 0);
   if (gifts > 1) return Math.floor(gifts);
+  if (studioEffect && model.eventKey === 'giftpurchase' && /^youtube(shorts)?$/.test(payload.type)) {
+    const count = /^(\d+)\s/.exec(normalizeText(payload.subtitle));
+    if (count && Number(count[1]) > 1) return Number(count[1]);
+  }
   if (model.category === ALERT_CATEGORIES.SUBSCRIPTION && !giftEvent) {
     const months = Number(meta.cumulativeMonths || meta.months || meta.streakMonths || meta.duration);
     if (Number.isFinite(months) && months > 1) return Math.floor(months);
@@ -1357,7 +1369,7 @@ function playScreenEffect(model, owner) {
   };
   entry.queue.push(play);
   // A burst of alerts must not leave moments playing long after their cards have gone.
-  while (entry.queue.length > 2) endScreenPlay(entry.queue.shift());
+  while (!studioEffect && entry.queue.length > 2) endScreenPlay(entry.queue.shift());
   pumpScreenEffect(entry);
   return play;
 }
@@ -2217,6 +2229,7 @@ function setupBridgeIframe() {
   state.iframe.src =
     `https://vdo.socialstream.ninja/?ln&salt=vdo.ninja&password=${encodeURIComponent(settings.password)}` +
     `&push&label=alerts&view=${encodeURIComponent(settings.roomID)}&vd=0&ad=0&novideo&noaudio&autostart&cleanoutput&room=${encodeURIComponent(settings.roomID)}`;
+  if (studioEffect && urlParams.has("lanonly")) state.iframe.src += "&lanonly=" + encodeURIComponent(urlParams.get("lanonly"));
   state.iframe.style.cssText = 'width:0;height:0;position:fixed;left:-100px;top:-100px;border:0;';
   document.body.appendChild(state.iframe);
 }
@@ -2233,11 +2246,11 @@ function scheduleSocketReconnect(delay = 1200) {
 
 function setupSocket() {
   teardownSocket();
-  state.socket = new WebSocket(settings.serverURL);
+  state.socket = new WebSocket(studioEffect ? studioRelay.url : settings.serverURL);
 
   state.socket.onopen = () => {
     log('socket connected');
-    state.socket.send(JSON.stringify({ join: settings.roomID, out: 3, in: 4 }));
+    state.socket.send(JSON.stringify({ join: settings.roomID, out: studioEffect ? studioRelay.out : 3, in: studioEffect ? studioRelay.in : 4 }));
   };
 
   state.socket.onmessage = (event) => {
@@ -2247,7 +2260,7 @@ function setupSocket() {
         if (cloudReceipts && (parsed.ssnCloudHello || parsed.ssnCloudDelivery.v === 2)) cloudReceipts.receive(parsed, event.currentTarget);
         return;
       }
-      if (parsed?.overlayNinja !== undefined) {
+      if (!studioEffect && parsed?.overlayNinja !== undefined) {
         handleIncomingPayload(parsed.overlayNinja);
       } else {
         handleIncomingPayload(parsed);
@@ -2341,7 +2354,46 @@ function handlePreviewMessage(previewMessage) {
   updateStatus(`Previewing ${getCategoryLabel(model.category) || 'alert'}`);
 }
 
+function alreadyPlayedStudioEvent(entry) {
+  // A gift streak can cross the minimum on a later update. Remember it only once it qualifies.
+  const id = [pickTikTokGiftStreakId(entry), entry.meta?.messageId, entry.meta?.webhookId, entry.meta?.eventId, entry.mid, entry.id]
+    .find(value => value != null && value !== '');
+  if (id === undefined) return false;
+  const key = JSON.stringify([pickSourceKey(entry), collectSourceMatchKeys(entry).exact, id]);
+  if (studioSeen.has(key)) return true;
+  studioSeen.add(key);
+  if (studioSeen.size > 4096) studioSeen.delete(studioSeen.values().next().value);
+  return false;
+}
+
 function handleIncomingPayload(payload) {
+  if (studioEffect) {
+    flattenPayloads(payload, true).forEach(entry => {
+      const category = inferCategory(entry, true);
+      const eventKey = pickEventKey(entry);
+      let amount = '';
+      if (studioTrigger === 'donation' || studioTrigger === 'bits') {
+        if (studioTrigger === 'bits' && category !== ALERT_CATEGORIES.BITS) return;
+        if (!isValueAlertCategory(category) && (category || entry.event || entry.membership || entry.donoValue == null)) return;
+        amount = pickDonationLabel(entry);
+        const value = pickCashValue(entry, amount, pickSourceKey(entry));
+        if (!(value > 0) || value < settings.minDonationValue) return;
+        if (!amount) amount = '$' + value.toFixed(2);
+      } else {
+        let trigger = category;
+        if (category === ALERT_CATEGORIES.SUBSCRIPTION) {
+          if (eventKey === 'giftredemption' || (eventKey === 'new_subscriber' && (entry.isGift === true || entry.meta?.isGift === true))) return;
+          if (['subscription_gift', 'giftpurchase', 'subgift'].includes(eventKey)) trigger = 'giftsub';
+        }
+        if (studioTrigger !== trigger) return;
+      }
+      if (alreadyPlayedStudioEvent(entry)) return;
+      const viewerCount = pickViewerCount(entry) || (entry.type === 'whatnot' && entry.meta?.numRaiders);
+      playScreenEffect({ screenEffect: studioEffect, payload: entry, category, eventKey, viewerCount,
+        actor: pickActorName(entry), amount });
+    });
+    return;
+  }
   if (!SSNOverlayControl.accept(payload, "alerts")) return;
   if (payload && typeof payload === 'object' && payload.action === 'clearAlerts') {
     clearAlert({ clearQueue: true });
@@ -2370,30 +2422,32 @@ function handleIncomingPayload(payload) {
   });
 }
 
-function flattenPayloads(payload) {
+function flattenPayloads(payload, studioOnly = false) {
+  if (studioOnly && (!payload || typeof payload !== 'object' || payload.private || payload.filtered || payload.delete || payload.action ||
+      (payload.target && !['alerts', 'dock', 'null'].includes(payload.target)))) return [];
   if (payload === undefined || payload === null) {
     return [];
   }
   if (Array.isArray(payload)) {
-    return payload.flatMap((entry) => flattenPayloads(entry));
+    return payload.flatMap((entry) => flattenPayloads(entry, studioOnly));
   }
   if (payload.dataReceived && Object.prototype.hasOwnProperty.call(payload.dataReceived, 'overlayNinja')) {
-    return flattenPayloads(payload.dataReceived.overlayNinja);
+    return flattenPayloads(payload.dataReceived.overlayNinja, studioOnly);
   }
   if (payload.overlayNinja !== undefined) {
-    return flattenPayloads(payload.overlayNinja);
+    return flattenPayloads(payload.overlayNinja, studioOnly);
   }
   if (payload.sendData && Object.prototype.hasOwnProperty.call(payload.sendData, 'overlayNinja')) {
-    return flattenPayloads(payload.sendData.overlayNinja);
+    return flattenPayloads(payload.sendData.overlayNinja, studioOnly);
   }
   if (Array.isArray(payload.messages)) {
-    return payload.messages.flatMap((entry) => flattenPayloads(entry));
+    return payload.messages.flatMap((entry) => flattenPayloads(entry, studioOnly));
   }
   if (payload.message && typeof payload.message === 'object' && !payload.chatmessage) {
-    return flattenPayloads(payload.message);
+    return flattenPayloads(payload.message, studioOnly);
   }
   if (payload.content && typeof payload.content === 'object' && !payload.chatmessage) {
-    return flattenPayloads(payload.content);
+    return flattenPayloads(payload.content, studioOnly);
   }
   return [payload];
 }

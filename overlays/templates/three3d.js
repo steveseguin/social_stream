@@ -1485,6 +1485,7 @@
 
 	SSO.register({
 		id: "coins3d",
+		donations: "all",
 		name: "Raining coins & cash (3D)",
 		category: "3d",
 		description: "Real 3D gold coins, banknotes, cut gems or shiny stars tumbling down the screen (or shooting up like a jackpot fountain), catching the light as they spin. Runs all the time, or as a shower when you show the source in OBS: made for giveaway winners, big tips and hype moments. Transparent.",
@@ -1524,6 +1525,8 @@
 			{ name: "Rainbow star fountain", tags: ["3d", "celebrate", "cute"], values: { kind: "stars", star: "rainbow", mode: "fountain", amount: 140 } }
 		],
 		render: function (root, c, ctx) {
+			var donation = ctx && ctx.studioAlert;
+			if (donation) { c.when = "burst"; c.onshow = false; }
 			var st = stage(root, { fov: 40, preview: ctx && ctx.preview });
 			if (!st) { return; }
 			var T = st.T, camZ = 16, K = Math.tan(st.camera.fov * Math.PI / 360), items = [], i;
@@ -1607,7 +1610,7 @@
 			st.update = function (dt, t) {
 				var sp = c.speed, i2, p, hh;
 				if (c.when === "burst") {
-					if (t >= nextBurst) { startBurst(); nextBurst = t + Math.max(c.every, c.length + 1); }
+					if (t >= nextBurst) { startBurst(); nextBurst = donation ? Infinity : t + Math.max(c.every, c.length + 1); }
 					if (bursting && t > burstEnd) { bursting = false; }
 				}
 				for (i2 = 0; i2 < items.length; i2++) {
@@ -1642,6 +1645,7 @@
 				if (billMesh) { billMesh.instanceMatrix.needsUpdate = true; }
 				if (gemMesh) { gemMesh.instanceMatrix.needsUpdate = true; }
 				if (starMesh) { starMesh.instanceMatrix.needsUpdate = true; }
+				if (donation && SSO.momentState) { SSO.momentState(bursting || items.some(function (item) { return item.on; })); }
 				if (spark) { spark.update(dt, white, 1); }
 			};
 			st.start();

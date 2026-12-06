@@ -2720,8 +2720,9 @@
 		sizeFor: function (c, thumb) { return thumb ? [960, 540] : [1920, 1080]; },
 		fields: [
 			{ key: "scene", label: "Scene", type: "select", group: "Scene", default: "neon", options: SCENES },
-			{ key: "time", label: "Time of day", type: "select", group: "Scene", default: "", options: [["", "The scene's own"], ["dawn", "Dawn"], ["golden", "Golden hour"], ["sunset", "Sunset"], ["dusk", "Dusk"], ["night", "Night"]], show: { scene: TIMED } },
-			{ key: "weather", label: "Weather", type: "select", group: "Scene", default: "", options: [["", "The scene's own"], ["clear", "Clear"], ["rain", "Rain"], ["fog", "Fog"], ["snow", "Snow"]] },
+			{ key: "time", label: "Time of day", type: "select", group: "Scene", default: "", options: [["", "The scene's own"], ["local", "Follow local time"], ["dawn", "Dawn"], ["golden", "Golden hour"], ["sunset", "Sunset"], ["dusk", "Dusk"], ["night", "Night"]], show: { scene: TIMED } },
+			{ key: "weather", label: "Weather", type: "select", group: "Scene", default: "", options: [["", "The scene's own"], ["local", "Follow local weather"], ["clear", "Clear"], ["rain", "Rain"], ["fog", "Fog"], ["snow", "Snow"]] },
+			SSO.weatherPlaceField({ weather: "local" }),
 			{ key: "c1", label: "Sky colour (blank = the scene's own)", type: "color", group: "Colours", default: "" },
 			{ key: "c2", label: "Glow colour (blank = the scene's own)", type: "color", group: "Colours", default: "" },
 			{ key: "c3", label: "Lights colour (blank = the scene's own)", type: "color", group: "Colours", default: "" },
@@ -2732,13 +2733,33 @@
 		presets: PRESETS,
 		render: function (root, c) {
 			var host = document.createElement("div");
-			var looks = LOOKS[c.scene] || {}, timed = TIMED.indexOf(c.scene) !== -1 && looks[c.time] ? c.time : "", look = looks[timed] || looks[""] || [];
+			var looks = LOOKS[c.scene] || {}, time, weather = c.weather === "local" ? "" : c.weather;
 			host.style.cssText = "position:absolute;left:0;top:0;right:0;bottom:0;overflow:hidden;";
 			root.appendChild(host);
-			SSO.startEngine("city-" + c.scene, host, {
-				c1: c.c1 || look[0], c2: c.c2 || look[1], c3: c.c3 || look[2], speed: c.speed, detail: c.detail, weather: c.weather, time: timed,
-				quality: c.sharp
+			function paint() {
+				var timed = looks[time] ? time : "", look = looks[timed] || looks[""];
+				SSO.cleanup(host); host.textContent = "";
+				SSO.startEngine("city-" + c.scene, host, {
+					c1: c.c1 || look[0], c2: c.c2 || look[1], c3: c.c3 || look[2], speed: c.speed, detail: c.detail,
+					weather: weather, time: timed, quality: c.sharp
+				});
+			}
+			SSO.sceneTime(root, TIMED.indexOf(c.scene) === -1 ? "" : c.time, function (phase) {
+				time = phase;
+				if (c.time === "local") {
+					if (phase === "day") { time = "golden"; }
+					if (phase === "sunset" && new Date().getHours() < 12) { time = "dawn"; }
+				}
+				paint();
 			});
+			if (c.weather === "local") {
+				SSO.sceneWeather(root, c.place, function (kind) {
+					var cloudy = kind === "cloud" || kind === "partly";
+					host.style.filter = cloudy ? (kind === "cloud" ? "saturate(.65) brightness(.85)" : "saturate(.9)") : "";
+					var next = kind === "storm" ? "rain" : cloudy ? "clear" : kind;
+					if (next !== weather) { weather = next; paint(); }
+				});
+			}
 		}
 	});
 

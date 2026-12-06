@@ -174,7 +174,7 @@
 	// governor asks for a lower resolution, and the answer is a coarser grid in whole art-pixel steps (6 becomes 8, then 11),
 	// which costs roughly half and a quarter as much. The governor's own frame-rate steps come after that.
 	function run(host, S, def, fallA, fallB) {
-		var GOV = window.SSO_FRAMES || null, opts = { fps: def.fps || 60, pixelated: true, artPixel: S.px }, unhook = null, gave = null;
+		var GOV = window.SSO_FRAMES || null, opts = { fps: def.fps || 60, paced: !!def.fps, maxDelta: def.fps ? 0.16 : 0.1, pixelated: true, artPixel: S.px }, unhook = null, gave = null;
 		function grid(r) { opts.artPixel = Math.max(S.px, Math.round(S.px / Math.max(0.3, r > 0 ? r : 1))); }
 		if (GOV && GOV.scale) { grid(GOV.scale()); }
 		var sc = K.scene(host, opts);
@@ -188,7 +188,7 @@
 			// no canvas for the coarser copy: the plain sky instead, and nothing more is tried
 			if (F.broken) { halt(); gave = failed(host, fallA, fallB); return; }
 			if (!F.img) { return; }
-			dt = Math.min(0.1, Math.max(0, dt || 0));
+			dt = Math.min(opts.maxDelta, Math.max(0, dt || 0));
 			if (def.step) { def.step(dt * S.speed, dt); }
 			def.draw(F);
 			F.show();
@@ -2256,14 +2256,14 @@
 				}
 			}
 		}
-		return run(host, S, { resize: resize, step: step, draw: draw }, c1, c2);
+		return run(host, S, { resize: resize, step: step, draw: draw, fps: o.fps }, c1, c2);
 	}
 	K.addEngine({ id: "bit3d-road", label: "8-bit 3D: open road at sunset", colors: ROAD.coast.c, start: startRoad });
 
 	// ================================================================ the template
 	var SCENES = [["flyover", "Flight over islands"], ["dungeon", "Dungeon walk"], ["canyon", "Canyon run"], ["vector", "Vector space"], ["road", "Open road"]];
 	var LOOKS = {
-		flyover: { list: FLY, opts: [["day", "Sunny day"], ["sunset", "Sunset"], ["night", "Moonlit night"], ["snow", "Winter"]] },
+		flyover: { list: FLY, opts: [["day", "Sunny day"], ["local", "Follow local time"], ["sunset", "Sunset"], ["night", "Moonlit night"], ["snow", "Winter"]] },
 		dungeon: { list: DUN, opts: [["torch", "Torch-lit stone"], ["crypt", "Mossy crypt, ghostly light"], ["ice", "Ice cave"], ["lava", "Fire halls"]] },
 		canyon: { list: CAN, opts: [["sunset", "Sunset"], ["noon", "Midday sun"], ["night", "Moonlit night"], ["alien", "Alien world"]] },
 		vector: { list: VEC, opts: [["neon", "Neon pink and blue"], ["green", "Green screen"], ["amber", "Amber screen"], ["ice", "Ice blue, ringed planet"]] },
@@ -2283,6 +2283,8 @@
 			var L = LOOKS[s[0]];
 			return { key: s[0], label: "Look", type: "select", group: "Scene", default: L.opts[0][0], options: L.opts, show: { scene: s[0] } };
 		})).concat([
+			{ key: "liveweather", label: "Follow local weather", type: "bool", group: "Look", default: false, show: { scene: "flyover" } },
+			SSO.weatherPlaceField({ liveweather: true, scene: "flyover" }),
 			{ key: "life", label: "How much passes by", type: "range", group: "Scene", default: 1, min: 0, max: 2, step: 0.1 },
 			{ key: "c1", label: "Colour 1: sky or stone (blank = the look's own)", type: "color", group: "Colours", default: "" },
 			{ key: "c2", label: "Colour 2: sun, glow or torchlight (blank = the look's own)", type: "color", group: "Colours", default: "" },
@@ -2314,15 +2316,21 @@
 			{ name: "Desert road at noon", tags: ["retro", "3d", "gaming", "summer"], values: { scene: "road", road: "desert" } },
 			{ name: "Snowy mountain pass", tags: ["retro", "3d", "gaming", "winter"], values: { scene: "road", road: "snow" } },
 			{ name: "Old TV: pink dusk flight, big pixels", tags: ["retro", "3d", "cozy", "cute"], values: { scene: "flyover", flyover: "sunset", c1: "22104a", c2: "ff7cc4", c3: "3a2c8c", pixels: "chunky", tube: true } },
-			{ name: "Old TV: teal midnight drive, big pixels", tags: ["retro", "3d", "cyber", "cozy"], values: { scene: "road", road: "city", c1: "021a20", c2: "2cffd2", c3: "ff3c6c", pixels: "chunky", tube: true } }
+			{ name: "Old TV: teal midnight drive, big pixels", tags: ["retro", "3d", "cyber", "cozy"], values: { scene: "road", road: "city", c1: "021a20", c2: "2cffd2", c3: "ff3c6c", pixels: "chunky", tube: true } },
+			{ name: "Flight over islands by local time", tags: ["retro", "3d", "cozy"], values: { scene: "flyover", flyover: "local" } }
 		].filter(function (p) { return LIVE.some(function (s) { return s[0] === p.values.scene; }); }),
 		render: function (root, c) {
-			var host = document.createElement("div"), L = LOOKS[c.scene], look = c[c.scene], cols = L && L.list[look] ? L.list[look].c : [];
+			var host = document.createElement("div"), L = LOOKS[c.scene];
 			host.style.cssText = "position:absolute;left:0;top:0;right:0;bottom:0;overflow:hidden;background:#000;";
 			root.appendChild(host);
-			SSO.startEngine("bit3d-" + c.scene, host, {
-				c1: c.c1 || cols[0], c2: c.c2 || cols[1], c3: c.c3 || cols[2], look: look, speed: c.speed, motion: c.motion, life: c.life, tube: c.tube, pixels: c.pixels
+			SSO.sceneTime(root, c[c.scene], function (look) {
+				var cols = L && L.list[look] ? L.list[look].c : [];
+				SSO.cleanup(host); host.textContent = "";
+				SSO.startEngine("bit3d-" + c.scene, host, {
+					c1: c.c1 || cols[0], c2: c.c2 || cols[1], c3: c.c3 || cols[2], look: look, speed: c.speed, motion: c.motion, life: c.life, tube: c.tube, pixels: c.pixels
+				});
 			});
+			if (c.scene === "flyover" && c.liveweather) { SSO.pixelWeather(root, c.place); }
 		}
 	});
 

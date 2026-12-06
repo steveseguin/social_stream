@@ -6,6 +6,8 @@
 
 Find the design by its gallery name, preset or `t` value. Use the editor link to generate a browser source URL or download channel art. The implementation link opens the file that registers the template. The keys in each entry come from its editor fields. Overlays other than still images also accept `huecycle`, `scenes`, `replay`, `fadein`, `cycleshow`, `cyclehide`. See [the core registry](../../../overlays/core.js), [editor](../../../overlays/editor.js) and [viewer](../../../overlays/view.js) for field handling.
 
+Use the gallery's **SSN input** filter to find donation alerts, live chat, moments played by Multi-Alerts, or designs that run without SSN input. For a donation alert, enter a session ID, optional password and minimum USD value per donation in its editor.
+
 ### Banners & socials
 
 **Contact line** (`socialline`) [Editor](../../../overlays/editor.html?t=socialline) / [overlays/templates/socials.js](../../../overlays/templates/socials.js)
@@ -295,29 +297,40 @@ Find the design by its gallery name, preset or `t` value. Use the editor link to
 
 **8-bit 3D backgrounds** (`retro3d`) [Editor](../../../overlays/editor.html?t=retro3d) / [overlays/templates/retro3d.js](../../../overlays/templates/retro3d.js)
 
-- Controls `scene`, `flyover`, `dungeon`, `canyon`, `vector`, `road`, `life`, `c1`, `c2`, `c3`, `speed`, `motion`, `pixels`, `tube`
-- Presets Flight over islands, sunny day, Flight over islands at sunset, Night flight, moon on the sea, Winter flight over snowy islands, Torch-lit dungeon walk, Mossy crypt, ghostly light, Ice cave walk, Fire halls of the dungeon, Canyon run at sunset, Canyon run at midday, Canyon by moonlight, Alien canyon, ringed sun, Neon vector ride, Green screen vector ride, Amber screen vector ride, Ice-blue vector space, ringed planet, Coast road at sunset, Night city drive, Desert road at noon, Snowy mountain pass, Old TV: pink dusk flight, big pixels, Old TV: teal midnight drive, big pixels
+- Controls `liveweather`, `place`, `scene`, `flyover`, `dungeon`, `canyon`, `vector`, `road`, `life`, `c1`, `c2`, `c3`, `speed`, `motion`, `pixels`, `tube`
+- Presets Flight over islands by local time, Flight over islands, sunny day, Flight over islands at sunset, Night flight, moon on the sea, Winter flight over snowy islands, Torch-lit dungeon walk, Mossy crypt, ghostly light, Ice cave walk, Fire halls of the dungeon, Canyon run at sunset, Canyon run at midday, Canyon by moonlight, Alien canyon, ringed sun, Neon vector ride, Green screen vector ride, Amber screen vector ride, Ice-blue vector space, ringed planet, Coast road at sunset, Night city drive, Desert road at noon, Snowy mountain pass, Old TV: pink dusk flight, big pixels, Old TV: teal midnight drive, big pixels
 
 **8-bit backgrounds** (`retro8`) [Editor](../../../overlays/editor.html?t=retro8) / [overlays/templates/retro8.js](../../../overlays/templates/retro8.js)
 
-- Controls `scene`, `time`, `palette`, `pixels`, `tube`, `tv`, `scroll`, `life`, `speed`
-- Presets 8-bit forest by day, 8-bit forest at sunset, 8-bit forest at night, fireflies, 8-bit city at night, 8-bit city at sunset, 8-bit robot factory at night, 8-bit robot factory at sunset, 8-bit castle at sunset, 8-bit castle by moonlight, bats, 8-bit castle on a sunny day, 8-bit desert ruins, 8-bit desert at sunset, 8-bit desert under the stars, 8-bit ice peaks, northern lights, 8-bit ice peaks on a bright day, 8-bit ice peaks at sunset, 8-bit under the sea, 8-bit deep sea at night, jellyfish, 8-bit sky islands, 8-bit sky islands at sunset, Still wallpaper: sky islands at night, Handheld green forest, Handheld grey castle, Old TV: sepia desert, Old TV: robot factory by day, Cold blue city by day, On a curved TV: city at night, Arcade monitor: robot factory, Worn video tape: desert at sunset, Handheld screen: green forest, On a curved TV: sky islands at sunset
+- Controls `liveweather`, `place`, `scene`, `time`, `palette`, `pixels`, `tube`, `tv`, `scroll`, `life`, `speed`
+- Presets 8-bit sky substation, 8-bit forest by local time, 8-bit forest by day, 8-bit forest at sunset, 8-bit forest at night, fireflies, 8-bit city at night, 8-bit city at sunset, 8-bit robot factory at night, 8-bit robot factory at sunset, 8-bit castle at sunset, 8-bit castle by moonlight, bats, 8-bit castle on a sunny day, 8-bit desert ruins, 8-bit desert at sunset, 8-bit desert under the stars, 8-bit ice peaks, northern lights, 8-bit ice peaks on a bright day, 8-bit ice peaks at sunset, 8-bit under the sea, 8-bit deep sea at night, jellyfish, 8-bit sky islands, 8-bit sky islands at sunset, Still wallpaper: sky islands at night, Handheld green forest, Handheld grey castle, Old TV: sepia desert, Old TV: robot factory by day, Cold blue city by day, On a curved TV: city at night, Arcade monitor: robot factory, Worn video tape: desert at sunset, Handheld screen: green forest, On a curved TV: sky islands at sunset
 
 **8-bit game that plays itself** (`retroplay`) [Editor](../../../overlays/editor.html?t=retroplay) / [overlays/templates/retroplay.js](../../../overlays/templates/retroplay.js)
 
-- Controls `stage`, `era`, `world`, `time`, `hero`, `boss`, `c1`, `c2`, `hud`, `canvas`, `pixels`, `tv`, `speed`
-- Presets 8-bit game that plays itself: the full tour, Robot run on a 16-bit console, Robot against the internet: pop-ups, spam and buffering, Robot run on an 8-bit console, Green handheld: forest run, Home computer: knight at the castle, Ninja on the city rooftops at night, On an old television: the full tour, Curved TV tube: robot works, Arcade cabinet: ninja in the city, Worn video tape: castle at sunset, Handheld screen: green forest, Home computer, bright colours: desert, Office PC in four colours, Under the sea, no score, Ice peaks under the northern lights, Vertical: sky islands run, Vertical: the full tour
+- Controls `stage`, `era`, `world`, `time`, `hero`, `boss`, `flight`, `session`, `password`, `c1`, `c2`, `hud`, `canvas`, `pixels`, `tv`, `speed`
+- Presets 8-bit game that plays itself: the full tour, Run and fly: ground stages and orbital patrol, Robot run on a 16-bit console, Robot against the internet: pop-ups, spam and buffering, Robot run on an 8-bit console, Green handheld: forest run, Home computer: knight at the castle, Ninja on the city rooftops at night, On an old television: the full tour, Curved TV tube: robot works, Arcade cabinet: ninja in the city, Worn video tape: castle at sunset, Handheld screen: green forest, Home computer, bright colours: desert, Office PC in four colours, Under the sea, no score, Ice peaks under the northern lights, Vertical: sky islands run, Vertical: the full tour
 
 **Arcade fighters: winner stays on** (`retrofight`) [Editor](../../../overlays/editor.html?t=retrofight) / [overlays/templates/retrofight.js](../../../overlays/templates/retrofight.js)
 
-- Controls `names`, `stage`, `time`, `era`, `tv`, `canvas`, `pixels`, `speed`
+- Controls `names`, `session`, `password`, `stage`, `time`, `era`, `tv`, `canvas`, `pixels`, `speed`
 - Presets Arcade fighters: winner stays on, Arcade cabinet fighters, Fighters on a curved TV, 8-bit console, Neon Wharf fights at night, Iron Chapel fights at sunset, Handheld fighters, green screen, Vertical: fighters
+
+**Retro arcade worlds and intermissions** ([screenshots](../../animated-stream-backgrounds.html#arcade-worlds))
+
+| Overlay | Presets | Studio editor |
+| --- | --- | --- |
+| Stop the Hordes | Vesper Gate, Frostwatch and Cinder Keep. Connect chat for supplies, named Warden hits and raid waves. | [hordes](../../../overlays/editor.html?t=hordes) |
+| Sky Patrol | Copper rings, Glacier Isles on an arcade monitor and Ember Foundry. Enable **Fly between stages** in the platformer to alternate ground and flight. | [starpatrol](../../../overlays/editor.html?t=starpatrol) |
+| Relic Party | Open with the Moth Regent, Glacial Wyrm or Cinder Stag. The four adventurers continue to the next encounter. | [relicparty](../../../overlays/editor.html?t=relicparty) |
+| Arcade intermission | Starting soon, be right back and ending. Customize the marquee, countdown and blinking prompt. A chat session replaces the house scores with viewer standings. | [arcadebreak](../../../overlays/editor.html?t=arcadebreak) |
+| Quiet retro journeys | Sunset coast drive, night train window and island footpath. | [retrojourney](../../../overlays/editor.html?t=retrojourney) |
 
 **TMNT overlays** ([gallery](../../../overlays/index.html#q=TMNT), [scene code](../../../overlays/templates/tmnt.js))
 
 | Overlay | Scene | Editor |
 | --- | --- | --- |
 | TMNT Manhattan Mission | One continuous rooftop, sewer and dam patrol with a score panel and weapon icons | [tmnt](../../../overlays/editor.html?t=tmnt) |
+| TMNT Manhattan rooftops in the rain | Scenery only, with independent scrolling and rain controls | [Rooftop scenery](../../../overlays/editor.html?t=tmntrooftop&turtle=none) |
 | TMNT Rooftop Patrol | Rainy rooftops, steam vents and Foot soldiers | [tmntrooftop](../../../overlays/editor.html?t=tmntrooftop) |
 | TMNT Sewer Run | Pipe-lined sewers, snapping Mousers and a fight with Bebop | [tmntsewer](../../../overlays/editor.html?t=tmntsewer) |
 | TMNT Dam Dive | Swim through electric seaweed and disarm the charges | [tmntdam](../../../overlays/editor.html?t=tmntdam) |
@@ -327,7 +340,7 @@ Each overlay has pace, screen and canvas controls. The side-view scenes can rota
 
 **City backgrounds** (`city`) [Editor](../../../overlays/editor.html?t=city) / [overlays/templates/cityscapes.js](../../../overlays/templates/cityscapes.js)
 
-- Controls `scene`, `time`, `weather`, `c1`, `c2`, `c3`, `speed`, `detail`, `sharp`
+- Controls `place`, `scene`, `time`, `weather`, `c1`, `c2`, `c3`, `speed`, `detail`, `sharp`
 - Presets Neon megacity at night, Neon megacity in the rain, Neon megacity, teal and amber, Neon megacity in fog, Sunset across the bay, The bay at golden hour, The bay at dusk, The bay at pink dawn, Rainy street at night, Snowy street, red lanterns, Rooftop at dusk, Rooftop on a clear night, Pixel city night, Pixel city at sunset, Pixel city in the snow, Harbour at dawn, Harbour in the morning mist, Harbour at night
 
 **Living places** (`habitats`) [Editor](../../../overlays/editor.html?t=habitats) / [overlays/templates/habitats.js](../../../overlays/templates/habitats.js)
@@ -403,7 +416,7 @@ Each overlay has pace, screen and canvas controls. The side-view scenes can rota
 
 **Raining coins & cash (3D)** (`coins3d`) [Editor](../../../overlays/editor.html?t=coins3d) / [overlays/templates/three3d.js](../../../overlays/templates/three3d.js)
 
-- Controls `kind`, `mode`, `amount`, `size`, `speed`, `when`, `every`, `length`, `onshow`, `metal`, `color`, `symbol`, `bill`, `star`, `starcolor`, `glints`
+- Controls `session`, `password`, `mindonation`, `kind`, `mode`, `amount`, `size`, `speed`, `when`, `every`, `length`, `onshow`, `metal`, `color`, `symbol`, `bill`, `star`, `starcolor`, `glints`
 - Presets Gold coin rain, Making it rain (3D), Jackpot fountain, Gem shower, Winner payout (when shown), Gold and silver, Bitcoin rain, Coin fountain, Heart tokens, Star fountain, Star shower, Rainbow star fountain
 
 **Seasonal island (3D)** (`island3d`) [Editor](../../../overlays/editor.html?t=island3d) / [overlays/templates/three3d.js](../../../overlays/templates/three3d.js)
@@ -492,7 +505,8 @@ Each overlay has pace, screen and canvas controls. The side-view scenes can rota
 
 **Raid welcome** (`raid`) [Editor](../../../overlays/editor.html?t=raid) / [overlays/templates/moments.js](../../../overlays/templates/moments.js)
 
-- Controls `raider`, `count`, `headline`, `tagline`, `countlabel`, `message`, `crew`, `crowd`, `from`, `confetti`, `style`, `accent`, `accent2`, `fg`, `pos`, `canvas`, `dim`, `font`, `fontsize`, `namesize`, `onload`, `onshow`, `every`, `length`, `after`, `sound`, `volume`
+- Optional session. An incoming raid welcomes the channel and shows the reported party size.
+- Controls `session`, `password`, `raider`, `count`, `headline`, `tagline`, `countlabel`, `message`, `crew`, `crowd`, `from`, `confetti`, `style`, `accent`, `accent2`, `fg`, `pos`, `canvas`, `dim`, `font`, `fontsize`, `namesize`, `onload`, `onshow`, `every`, `length`, `after`, `sound`, `volume`
 - Presets Raid welcome, Ninja raid, Royal raid, Robot raid, Cat raid, Ghost raid, Raid welcome (vertical)
 
 **Winner announcement** (`winner`) [Editor](../../../overlays/editor.html?t=winner) / [overlays/templates/celebrate.js](../../../overlays/templates/celebrate.js)
@@ -517,14 +531,23 @@ Each overlay has pace, screen and canvas controls. The side-view scenes can rota
 - Controls `name`, `label`, `drink`, `color`, `ribbon`, `size`, `density`, `pos`, `dim`, `canvas`, `font`, `namesize`, `onload`, `onshow`, `every`, `length`, `sound`, `volume`
 - Presets Champagne flutes, Coffee mugs, Tea cups, Soda with ice, Frothy mugs, Pink champagne (vertical)
 
+**Donation banner flyover** (`tipplane`) [Editor](../../../overlays/editor.html?t=tipplane) / [scene](../../../overlays/templates/thanks.js)
+
+- Presets Barnstormer donation flyover and Paper plane thank-you. Choose the aircraft, flight path and banner colours.
+
+**Tomato splat** (`tomatosplat`) and **Breaking glass** (`glassbreak`) [Flying tomatoes](../../../overlays/editor.html?t=tomatosplat) / [Shop window shatter](../../../overlays/editor.html?t=glassbreak) / [scenes](../../../overlays/templates/impacts.js)
+
+- Both support a donor caption, duration, sound and landscape or vertical canvas.
+
 **Cheers: gem cascade** (`cheergems`) [Editor](../../../overlays/editor.html?t=cheergems) / [overlays/templates/rewards.js](../../../overlays/templates/rewards.js)
 
-- Controls `name`, `amount`, `label`, `tier`, `size`, `density`, `dim`, `canvas`, `font`, `amountsize`, `namesize`, `onload`, `onshow`, `every`, `length`, `sound`, `volume`
+- Controls `session`, `password`, `mindonation`, `name`, `amount`, `label`, `tier`, `size`, `density`, `dim`, `canvas`, `font`, `amountsize`, `namesize`, `onload`, `onshow`, `every`, `length`, `sound`, `volume`
 - Presets Purple gem cascade, Grey sprinkle, Green thousand, Blue five thousand, Red ten thousand, Rainbow jackpot (vertical)
 
 **Gifted subs: parachute gifts** (`giftdrop`) [Editor](../../../overlays/editor.html?t=giftdrop) / [overlays/templates/rewards.js](../../../overlays/templates/rewards.js)
 
-- Controls `name`, `label`, `count`, `wrap`, `size`, `density`, `dim`, `canvas`, `font`, `namesize`, `onload`, `onshow`, `every`, `length`, `sound`, `volume`
+- Optional session. A gift purchase drops presents for the gifter. Gift recipient notices are skipped.
+- Controls `session`, `password`, `name`, `label`, `count`, `wrap`, `size`, `density`, `dim`, `canvas`, `font`, `namesize`, `onload`, `onshow`, `every`, `length`, `sound`, `volume`
 - Presets Classic presents, Festive red and green, Neon drop, Pastel party, Gold foil, Classic presents (vertical)
 
 **Level up: pillar of light** (`levelup`) [Editor](../../../overlays/editor.html?t=levelup) / [overlays/templates/thanks.js](../../../overlays/templates/thanks.js)
@@ -539,32 +562,32 @@ Each overlay has pace, screen and canvas controls. The side-view scenes can rota
 
 **Mega moment: dragon flyby** (`dragon`) [Editor](../../../overlays/editor.html?t=dragon) / [overlays/templates/megafx.js](../../../overlays/templates/megafx.js)
 
-- Controls `name`, `amount`, `label`, `look`, `dim`, `canvas`, `font`, `amountsize`, `namesize`, `intensity`, `onload`, `onshow`, `every`, `length`, `sound`, `volume`
+- Controls `session`, `password`, `mindonation`, `name`, `amount`, `label`, `look`, `dim`, `canvas`, `font`, `amountsize`, `namesize`, `intensity`, `onload`, `onshow`, `every`, `length`, `sound`, `volume`
 - Presets Red fire dragon, Frost dragon, Jade serpent, Shadow dragon, Golden dragon, Red dragon (vertical)
 
 **Mega moment: lightning storm** (`storm`) [Editor](../../../overlays/editor.html?t=storm) / [overlays/templates/megafx.js](../../../overlays/templates/megafx.js)
 
-- Controls `name`, `amount`, `label`, `look`, `rain`, `dim`, `canvas`, `font`, `amountsize`, `namesize`, `intensity`, `onload`, `onshow`, `every`, `length`, `sound`, `volume`
+- Controls `session`, `password`, `mindonation`, `name`, `amount`, `label`, `look`, `rain`, `dim`, `canvas`, `font`, `amountsize`, `namesize`, `intensity`, `onload`, `onshow`, `every`, `length`, `sound`, `volume`
 - Presets White-blue lightning storm, Violet storm, Toxic green storm, Red storm, Golden storm, Lightning storm (vertical)
 
 **Mega moment: meteor strike** (`meteor`) [Editor](../../../overlays/editor.html?t=meteor) / [overlays/templates/megafx.js](../../../overlays/templates/megafx.js)
 
-- Controls `name`, `amount`, `label`, `look`, `from`, `dim`, `canvas`, `font`, `amountsize`, `namesize`, `intensity`, `onload`, `onshow`, `every`, `length`, `sound`, `volume`
+- Controls `session`, `password`, `mindonation`, `name`, `amount`, `label`, `look`, `from`, `dim`, `canvas`, `font`, `amountsize`, `namesize`, `intensity`, `onload`, `onshow`, `every`, `length`, `sound`, `volume`
 - Presets Fire meteor, Ice comet, Emerald meteor, Golden meteor, Void meteor, Fire meteor (vertical)
 
 **Mega moment: rocket launch** (`launch`) [Editor](../../../overlays/editor.html?t=launch) / [overlays/templates/megafx.js](../../../overlays/templates/megafx.js)
 
-- Controls `name`, `amount`, `label`, `look`, `size`, `dim`, `canvas`, `font`, `amountsize`, `namesize`, `intensity`, `onload`, `onshow`, `every`, `length`, `sound`, `volume`
+- Controls `session`, `password`, `mindonation`, `name`, `amount`, `label`, `look`, `size`, `dim`, `canvas`, `font`, `amountsize`, `namesize`, `intensity`, `onload`, `onshow`, `every`, `length`, `sound`, `volume`
 - Presets Classic rocket launch, Retro rocket, Sci-fi launch, Toy rocket, Golden rocket, Classic rocket (vertical)
 
 **Mega moment: supernova** (`supernova`) [Editor](../../../overlays/editor.html?t=supernova) / [overlays/templates/megafx.js](../../../overlays/templates/megafx.js)
 
-- Controls `name`, `amount`, `label`, `look`, `shape`, `dim`, `canvas`, `font`, `amountsize`, `namesize`, `intensity`, `onload`, `onshow`, `every`, `length`, `sound`, `volume`
+- Controls `session`, `password`, `mindonation`, `name`, `amount`, `label`, `look`, `shape`, `dim`, `canvas`, `font`, `amountsize`, `namesize`, `intensity`, `onload`, `onshow`, `every`, `length`, `sound`, `volume`
 - Presets Blue-white supernova, Magenta nebula, Golden starburst, Teal supernova, Rainbow starburst, Blue supernova (vertical)
 
 **Mega moment: the vault opens** (`vault`) [Editor](../../../overlays/editor.html?t=vault) / [overlays/templates/megafx.js](../../../overlays/templates/megafx.js)
 
-- Controls `name`, `amount`, `label`, `look`, `size`, `density`, `dim`, `canvas`, `font`, `amountsize`, `namesize`, `intensity`, `onload`, `onshow`, `every`, `length`, `sound`, `volume`
+- Controls `session`, `password`, `mindonation`, `name`, `amount`, `label`, `look`, `size`, `density`, `dim`, `canvas`, `font`, `amountsize`, `namesize`, `intensity`, `onload`, `onshow`, `every`, `length`, `sound`, `volume`
 - Presets Steel bank vault, Golden vault, Dark bronze vault, Sci-fi vault, Ice vault, Steel vault (vertical)
 
 **Neon thank-you sign** (`neonthanks`) [Editor](../../../overlays/editor.html?t=neonthanks) / [overlays/templates/thanks.js](../../../overlays/templates/thanks.js)
@@ -574,22 +597,25 @@ Each overlay has pace, screen and canvas controls. The side-view scenes can rota
 
 **New follower: heart swarm** (`followburst`) [Editor](../../../overlays/editor.html?t=followburst) / [overlays/templates/rewards.js](../../../overlays/templates/rewards.js)
 
-- Controls `name`, `label`, `shape`, `color`, `color2`, `ribbon`, `size`, `density`, `pos`, `dim`, `canvas`, `font`, `namesize`, `onload`, `onshow`, `every`, `length`, `sound`, `volume`
+- Optional session. A follow plays the heart swarm with the follower's name.
+- Controls `session`, `password`, `name`, `label`, `shape`, `color`, `color2`, `ribbon`, `size`, `density`, `pos`, `dim`, `canvas`, `font`, `namesize`, `onload`, `onshow`, `every`, `length`, `sound`, `volume`
 - Presets Heart swarm, Gold star shower, Big thumbs-up, Paw prints, Snowflake flurry, Purple hearts (vertical)
 
 **New subscriber: badge forge** (`subforge`) [Editor](../../../overlays/editor.html?t=subforge) / [overlays/templates/rewards.js](../../../overlays/templates/rewards.js)
 
-- Controls `name`, `label`, `count`, `emblem`, `metal`, `color`, `size`, `density`, `pos`, `dim`, `canvas`, `font`, `namesize`, `onload`, `onshow`, `every`, `length`, `sound`, `volume`
+- Optional session. A subscription or renewal forges a badge with the subscriber's name and reported months.
+- Controls `session`, `password`, `name`, `label`, `count`, `emblem`, `metal`, `color`, `size`, `density`, `pos`, `dim`, `canvas`, `font`, `namesize`, `onload`, `onshow`, `every`, `length`, `sound`, `volume`
 - Presets Gold shield, Silver star, Rose gold crown, Emerald hexagon, Obsidian shield, red glow, Amethyst crown (vertical)
 
 **Raid: the fleet arrives** (`raidfleet`) [Editor](../../../overlays/editor.html?t=raidfleet) / [overlays/templates/thanks.js](../../../overlays/templates/thanks.js)
 
-- Controls `name`, `label`, `count`, `fleet`, `color`, `color2`, `size`, `density`, `pos`, `dim`, `canvas`, `font`, `namesize`, `onload`, `onshow`, `every`, `length`, `sound`, `volume`
+- Optional session. Incoming raids launch the fleet with the raiding channel and reported party size.
+- Controls `session`, `password`, `name`, `label`, `count`, `fleet`, `color`, `color2`, `size`, `density`, `pos`, `dim`, `canvas`, `font`, `namesize`, `onload`, `onshow`, `every`, `length`, `sound`, `volume`
 - Presets Paper planes, Airships, gold and red, Rocket ships, Pirate galleons, Little UFOs, Blue paper planes (vertical)
 
 **Tip: treasure chest** (`tipchest`) [Editor](../../../overlays/editor.html?t=tipchest) / [overlays/templates/rewards.js](../../../overlays/templates/rewards.js)
 
-- Controls `name`, `amount`, `label`, `chest`, `loot`, `color`, `size`, `density`, `dim`, `canvas`, `font`, `amountsize`, `namesize`, `onload`, `onshow`, `every`, `length`, `sound`, `volume`
+- Controls `session`, `password`, `mindonation`, `name`, `amount`, `label`, `chest`, `loot`, `color`, `size`, `density`, `dim`, `canvas`, `font`, `amountsize`, `namesize`, `onload`, `onshow`, `every`, `length`, `sound`, `volume`
 - Presets Pirate chest of gold, Royal chest of gems, Dark iron hoard, Sci-fi cash crate, Chest full of hearts, Pirate chest (vertical)
 
 ### Maps
@@ -806,7 +832,8 @@ Each overlay has pace, screen and canvas controls. The side-view scenes can rota
 
 **Trivia** (`trivia`) [Editor](../../../overlays/editor.html?t=trivia) / [overlays/templates/live.js](../../../overlays/templates/live.js)
 
-- Controls `category`, `difficulty`, `think`, `reveal`, `pause`, `style`, `font`, `fontsize`
+- Optional session. Viewers can submit a letter or answer text. The reveal names the first correct viewer. Each viewer gets one valid guess per round.
+- Controls `session`, `password`, `category`, `difficulty`, `think`, `reveal`, `pause`, `style`, `font`, `fontsize`
 - Presets Game show, Video game trivia, Music trivia, Chalkboard quiz
 
 ### Channel page art

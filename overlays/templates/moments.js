@@ -977,9 +977,10 @@
 
 	SSO.register({
 		id: "raid",
+		alertTrigger: "raid",
 		name: "Raid welcome",
 		category: "celebrate",
-		description: "A welcome for a raid, built from what you type in: the raiding channel's name and how many came along. An alarm goes up, a crowd of little ninjas, knights, robots, cats or ghosts sprints in from the sides while the counter ticks up to the party size, then everyone jumps and cheers. Not connected to chat - update the name and number in the link (or keep a few sources ready). Clears to fully transparent when it ends.",
+		description: "A welcome for a raid, built from what you type in: the raiding channel's name and how many came along. An alarm goes up, a crowd of little ninjas, knights, robots, cats or ghosts sprints in from the sides while the counter ticks up to the party size, then everyone jumps and cheers. Enter your SSN session to welcome incoming raids automatically. Clears to fully transparent when it ends.",
 		size: [1920, 1080],
 		sizeFor: stageSize,
 		fields: [

@@ -298,7 +298,7 @@
 		rect(g, roof ? "#74505a" : "#426467", x - 12, floor - 3 - lift * 7, lid, 3 + lift * 7);
 		rect(g, roof ? "#cb9080" : "#8ec8bb", x - 12, floor - 3 - lift * 7, lid, 1);
 	}
-	function patrol(g, stage, W, total, cam, t, dist, X, hero, row, actors, touring, im) {
+	function patrol(g, stage, W, total, cam, t, dist, X, hero, row, actors, touring, im, rain) {
 		var floor = stage.floor, roof = stage.art === "roof";
 		// The sheet has a 48-pixel stride sampled every two pixels of ground travel.
 		var pose = 11 + Math.floor(dist / 2) % 24, jump = 0, turn = 0, recoil = 0;
@@ -369,7 +369,7 @@
 				g.restore();
 			}
 		}
-		if (roof) { skyRain(g, W, total, floor); } else { water(g, W, total, cam, floor); }
+		if (!roof) { water(g, W, total, cam, floor); } else if (rain) { skyRain(g, W, total, floor); }
 	}
 	function bubble(g, x, y, large) {
 		if (large) {
@@ -587,7 +587,7 @@
 		}
 	}
 	function drawScene(def, host, c) {
-		var sc = K.scene(host, { artPixel: 6, pixelated: true, fps: 30 });
+		var sc = K.scene(host, { artPixel: 6, pixelated: true, fps: 30, fixedGrid: true, paced: true, maxDelta: 0.16 });
 		var touring = def === mission, isMap = def === map, actors = !isMap && c.turtle !== "none";
 		var levels = touring ? stages : [def], area = 0, visit = 0;
 		var backgrounds = levels.map(function (stage) { return load(stage.art); });
@@ -639,14 +639,14 @@
 				var hatchExit = touring && stage.art !== "dam", end = hatchExit ? HATCH : LAP;
 				var dist = travel(stage, Math.min(t, end));
 				var track = tracking(W, stage, dist, hatchExit ? stage.hatchX : stage.length, hatchExit);
-				var camera = actors ? cycle * track.pan + track.camera : elapsed * stage.ambient;
+				var camera = actors ? cycle * track.pan + track.camera : c.scroll === false ? 0 : elapsed * stage.ambient;
 				if (stage.art === "dam") {
 					backdrop(g, im, W, 0, 180, camera, false, (Math.floor(elapsed * 4) % 6) * 180);
 					dive(g, stage, W, elapsed, camera, t, dist, track.runner, hero, row, actors && ready(hero), touring);
 				} else {
 					backdrop(g, im, W, 0, stage.floor, camera * (stage.art === "roof" ? .39 : 1), false);
 					backdrop(g, im, W, stage.floor, 180 - stage.floor, camera, false);
-					patrol(g, stage, W, elapsed, camera, t, dist, track.runner, hero, row, actors && ready(hero), touring, im);
+					patrol(g, stage, W, elapsed, camera, t, dist, track.runner, hero, row, actors && ready(hero), touring, im, actors || c.rain !== false);
 				}
 				if (touring) {
 					scoreRoom(run, stage, row, t);
@@ -667,6 +667,11 @@
 			? { key: "traffic", label: "Foot patrol", type: "bool", group: "Scene", default: true }
 			: { key: "turtle", label: "Turtle", type: "select", group: "Scene", default: "team", options: turtleOptions };
 		var fields = [cast, { key: "speed", label: "Pace", group: "Scene", type: "range", min: .5, max: 1.5, step: .1, default: 1 }];
+		var rooftop = stage.art === "roof";
+		if (rooftop) {
+			fields.push({ key: "scroll", label: "Scroll rooftops", type: "bool", group: "Scene", default: true, show: { turtle: "none" } },
+				{ key: "rain", label: "Falling rain", type: "bool", group: "Scene", default: true, show: { turtle: "none" } });
+		}
 		if (stage === mission) { fields.push({ key: "hud", label: "Score panel", type: "bool", group: "Look", default: true }); }
 		fields.push({ key: "tv", label: "Screen", group: "Look", type: "select", default: "", options: K.CRT_OPTIONS }, K.CANVAS_FIELD);
 		SSO.register({
@@ -674,7 +679,9 @@
 			directOnly: stages.indexOf(stage) >= 0,
 			size: [1920, 1080], sizeFor: K.stageSize,
 			fields: fields,
-			presets: [{ name: stage.name, tags: ["retro", "gaming", "console"], values: {} }],
+			presets: [{ name: stage.name, tags: ["retro", "gaming", "console"], values: {} }].concat(rooftop ? [
+				{ name: "TMNT Manhattan rooftops in the rain", gallery: true, tags: ["retro", "gaming", "console"], values: { turtle: "none" } }
+			] : []),
 			render: function (root, c) {
 				var host = document.createElement("div");
 				host.style.cssText = "position:absolute;left:0;top:0;right:0;bottom:0;overflow:hidden;background:#080817";

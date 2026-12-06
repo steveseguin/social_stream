@@ -5,9 +5,9 @@
 		$("gallery").focus();
 		window.scrollTo(0, 0);
 	});
-	var OBS_TEMPLATES = ["pets", "status", "scenename", "scenetimer", "rundown", "recap", "livetimer", "growth", "lowerthirdfx", "coins3d", "winner", "fireworks", "namedraw", "podium", "moment", "raid", "numberdraw", "dice", "spinner", "coinflip", "carddraw", "listdraw", "crystalball", "rps", "followburst", "subforge", "giftdrop", "tipchest", "cheergems", "stickerpop", "neonthanks", "raidfleet", "levelup", "clink", "meteor", "dragon", "vault", "launch", "storm", "supernova"];
+	var OBS_TEMPLATES = ["pets", "status", "scenename", "scenetimer", "rundown", "recap", "livetimer", "growth", "lowerthirdfx", "coins3d", "winner", "fireworks", "namedraw", "podium", "moment", "raid", "numberdraw", "dice", "spinner", "coinflip", "carddraw", "listdraw", "crystalball", "rps", "followburst", "subforge", "giftdrop", "tipchest", "cheergems", "stickerpop", "neonthanks", "raidfleet", "levelup", "clink", "meteor", "dragon", "vault", "launch", "storm", "supernova", "tipplane", "tomatosplat", "glassbreak", "donuttoss"];
 	var MAX_LOADING = 4;
-	var state = { cat: "all", type: "", vibe: "", q: "", sort: "mix", page: 1 };
+	var state = { input: "", cat: "all", type: "", vibe: "", q: "", sort: "mix", page: 1 };
 	var cols = parseInt(SSO.store.get("gallery-cols"), 10) || (window.innerWidth < 900 ? 2 : 3);
 	if ([2, 3, 4].indexOf(cols) === -1) { cols = 3; }
 	var bg = SSO.store.get("gallery-bg") || "game";
@@ -18,6 +18,8 @@
 		var hash = new URLSearchParams(location.hash.slice(1));
 		var category = hash.get("cat");
 		var vibe = hash.get("vibe");
+		state.input = ["donations", "events", "chat", "hosted", "none"].indexOf(hash.get("input")) >= 0 ? hash.get("input") : "";
+		$("input").value = state.input;
 		state.cat = SSO.CATEGORIES.some(function (c) { return c.id === category; }) ? category : "all";
 		state.vibe = SSO.VIBES.some(function (v) { return v[0] === vibe; }) ? vibe : "";
 		state.q = hash.get("q") || "";
@@ -37,9 +39,13 @@
 	var typeRank = {}, perCat = {};
 	SSO.list().forEach(function (def) { perCat[def.category] = perCat[def.category] || 0; typeRank[def.id] = perCat[def.category]++; });
 	SSO.list().forEach(function (def, ti) {
+		var hosted = def.fields.some(function (f) { return f.live; });
+		var liveChat = def.fields.some(function (f) { return f.key === "session" && f.group === "Chat"; });
 		(def.presets.length ? def.presets : [{ name: def.name, values: {} }]).forEach(function (preset, idx) {
+			var alertMedia = hosted || !!def.alertTrigger || (def.photoURL && preset.values && preset.values.scene === "fireside-holiday");
+			var input = def.donations ? "donations" : def.alertTrigger ? "events" : liveChat ? "chat" : alertMedia ? "hosted" : "none";
 			cards.push({
-				def: def,
+				def: def, input: input, hosted: alertMedia,
 				preset: preset,
 				query: SSO.presetQuery(def, preset),
 				tags: preset.tags || [],
@@ -59,7 +65,9 @@
 		button.addEventListener("click", function () {
 			var clear = button.getAttribute("aria-pressed") === "true";
 			state.type = clear ? "" : button.dataset.type || "";
-			state.cat = clear ? "all" : (state.type ? SSO.get(state.type).category : button.dataset.cat);
+			state.cat = clear ? "all" : (state.type ? SSO.get(state.type).category : button.dataset.cat || "all");
+			state.input = clear ? "" : button.dataset.input || "";
+			$("input").value = state.input;
 			state.page = 1;
 			render();
 		});
@@ -89,7 +97,8 @@
 		var seasonal = /\b(fall|autumn|winter|spring|summer|christmas|halloween|thanksgiving|easter)\b/.test(q);
 		var words = q.replace(/\bfall\b/g, "autumn").split(/\s+/);
 		var list = cards.filter(function (c) {
-			return (!c.def.directOnly || state.type === c.def.id) &&
+			return (!c.def.directOnly || c.preset.gallery || state.type === c.def.id) &&
+				(!state.input || c.input === state.input || (state.input === "hosted" && c.hosted)) &&
 				(state.cat === "all" || c.def.category === state.cat) &&
 				(!state.type || c.def.id === state.type) &&
 				(!state.vibe || c.tags.indexOf(state.vibe) !== -1) &&
@@ -187,7 +196,7 @@
 		$("category").value = state.cat;
 		$("type").value = state.type;
 		quickFilters.forEach(function (button) {
-			var active = button.dataset.type ? state.type === button.dataset.type : state.cat === button.dataset.cat && !state.type;
+			var active = button.dataset.input ? state.input === button.dataset.input : button.dataset.type ? state.type === button.dataset.type : state.cat === button.dataset.cat && !state.type;
 			button.setAttribute("aria-pressed", String(active));
 		});
 		var segs = document.querySelectorAll(".seg button");
@@ -220,6 +229,12 @@
 			a.querySelector(".name").textContent = card.preset.name;
 			var sub = a.querySelector(".sub");
 			sub.textContent = card.def.name;
+			var labels = { donations: "Donation alerts", events: "Event alerts", chat: "Live chat", hosted: "Via Multi-Alerts" };
+			if (labels[card.input]) {
+				var badge = document.createElement("span");
+				badge.className = "obs-chip"; badge.textContent = labels[card.input];
+				sub.appendChild(document.createTextNode(" ")); sub.appendChild(badge);
+			}
 			if (OBS_TEMPLATES.indexOf(card.def.id) !== -1) { sub.insertAdjacentHTML("beforeend", ' <span class="obs-chip" title="Reacts to OBS scene changes / going live">OBS</span>'); }
 			if (card.def.still) { sub.insertAdjacentHTML("beforeend", ' <span class="obs-chip" title="A picture you download, not an OBS link">PNG</span>'); }
 			if (window.overlayFavouriteButton) {
@@ -250,6 +265,7 @@
 	var st;
 	$("search").addEventListener("input", function () { clearTimeout(st); st = setTimeout(function () { state.q = $("search").value; state.page = 1; render(); }, 200); });
 	$("sort").addEventListener("change", function () { state.sort = $("sort").value; state.page = 1; if (state.sort === "shuffle") { cards.forEach(function (c) { c.rnd = Math.random(); }); } render(); });
+	$("input").addEventListener("change", function () { state.input = this.value; state.page = 1; render(); });
 	$("category").addEventListener("change", function () {
 		state.cat = this.value;
 		if (state.type && state.cat !== "all" && SSO.get(state.type).category !== state.cat) { state.type = ""; }

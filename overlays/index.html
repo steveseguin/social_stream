@@ -14,7 +14,7 @@
 	<link rel="icon" href="../favicon.ico">
 	<link rel="stylesheet" href="../docs/css/site-shell.css">
 	<script src="../docs/js/site-shell.js?v=gallery1"></script>
-	<link rel="stylesheet" href="studio.css?v=21">
+	<link rel="stylesheet" href="studio.css?v=f3a3038297">
 	<link rel="stylesheet" href="../docs/css/overlay-favourites.css?v=4">
   <link rel="stylesheet" href="../docs/css/gallery-layout.css">
 </head>
@@ -30,7 +30,7 @@
       </div>
 
 	<section class="hero">
-		<div class="studio-heading"><div><h1>Standalone overlays</h1><p>Customize a preset and copy its link into OBS. No session needed.</p></div><a href="../docs/obs-quick-start.html">OBS setup guide</a></div>
+		<div class="studio-heading"><div><h1>Standalone overlays</h1><p>Copy a preset into OBS. Add your SSN session to presets marked Donation alerts, Event alerts, or Live chat.</p></div><a href="../docs/obs-quick-start.html">OBS setup guide</a></div>
 		<details class="overlay-favourites" id="overlay-favourites" open hidden>
         <summary>Favourites</summary>
         <ul></ul>
@@ -45,6 +45,7 @@
 			<label class="tool">Type
 				<select id="type"><option value="">All types</option></select>
 			</label>
+			<label class="tool">SSN input <select id="input"><option value="">All overlays</option><option value="donations">Donation alerts</option><option value="events">Event alerts</option><option value="chat">Live chat</option><option value="hosted">Via Multi-Alerts</option><option value="none">No SSN input</option></select></label>
 			<label class="tool">Style <select id="vibe"><option value="">All styles</option></select></label>
 		</div>
 		<div class="chips quick-filters" role="group" aria-label="Quick filters">
@@ -52,6 +53,7 @@
 			<button type="button" class="chip" data-type="backdrop">Animated backgrounds</button>
 			<button type="button" class="chip" data-cat="socials">Banners &amp; socials</button>
 			<button type="button" class="chip" data-cat="time">Clocks &amp; timers</button>
+			<button type="button" class="chip" data-input="donations">Donation alerts</button>
 			<button type="button" class="chip" data-cat="rewards">Follows, subs &amp; tips</button>
 			<button type="button" class="chip" data-cat="fun">Cute &amp; fun</button>
 		</div>
@@ -99,7 +101,7 @@
 	</div>
 
 	</main>
-	<script src="core.js?v=26"></script>
+	<script src="core.js?v=87628e02bd"></script>
 	<script src="templates/countries.js?v=15"></script>
 	<script src="templates/engines.js?v=98469e2bf6"></script>
 	<script src="templates/socials.js?v=19"></script>
@@ -109,16 +111,16 @@
 	<script src="templates/scenes.js?v=ad1751e919"></script>
 	<script src="templates/photo-room-motion.js?v=2"></script>
 	<script src="templates/photos.js?v=3"></script>
-	<script src="templates/maps.js?v=18"></script>
+	<script src="templates/maps.js?v=ce6abc723d"></script>
 	<script src="templates/fun.js?v=15"></script>
 	<script src="templates/obs.js?v=18"></script>
 	<script src="templates/petrig.js?v=1"></script>
 	<script src="templates/pets.js?v=16"></script>
-	<script src="templates/extra.js?v=24"></script>
+	<script src="templates/extra.js?v=cbf495f551"></script>
 	<script src="templates/themes.js?v=19"></script>
 	<script src="templates/music.js?v=16"></script>
 	<script src="templates/promo.js?v=15"></script>
-	<script src="templates/live.js?v=16"></script>
+	<script src="templates/live.js?v=dd2a03161c"></script>
 	<script src="templates/games.js?v=16"></script>
 	<script src="templates/reef.js?v=16"></script>
 	<script src="templates/kaiju.js?v=17"></script>
@@ -134,28 +136,37 @@
 	<script src="templates/seasons.js?v=1"></script>
 	<script src="templates/seasondecor.js?v=1"></script>
 	<script src="templates/splat.js?v=3"></script>
-	<script src="templates/three3d.js?v=3"></script>
+	<script src="templates/three3d.js?v=d1ebe53e8c"></script>
 	<script src="templates/portrait.js?v=3"></script>
 	<script src="templates/celebrate.js?v=4"></script>
-	<script src="templates/moments.js?v=5"></script>
+	<script src="templates/moments.js?v=dd4c73412a"></script>
 	<script src="templates/random.js?v=4"></script>
 	<script src="templates/countscreen.js?v=4"></script>
 	<script src="templates/channelart.js?v=2"></script>
-	<script src="templates/fxkit.js?v=4"></script>
-	<script src="templates/rewards.js?v=1"></script>
-	<script src="templates/thanks.js?v=1"></script>
-	<script src="templates/megafx.js?v=1"></script>
-	<script src="templates/cityscapes.js?v=2"></script>
+	<script src="templates/fxkit.js?v=c6d0ab2bf0"></script>
+	<script src="templates/rewards.js?v=4f7525d91a"></script>
+	<script src="templates/thanks.js?v=971d4542e3"></script>
+	<script src="templates/impacts.js?v=62bdfa6d87"></script>
+	<script src="templates/megafx.js?v=91d733de39"></script>
+	<script src="templates/harbour-craft.js?v=1"></script>
+	<script src="templates/locked-scenes.js?v=1"></script>
+	<script src="templates/cityscapes.js?v=f6113c52d4"></script>
 	<script src="templates/wilds.js?v=1"></script>
 	<script src="templates/habitats.js?v=1"></script>
 	<script src="templates/stackworld.js?v=1"></script>
 	<script src="templates/tinyworlds.js?v=1"></script>
-	<script src="templates/tmnt.js?v=6"></script>
-	<script src="templates/retro8.js?v=3"></script>
-	<script src="templates/retro3d.js?v=1"></script>
+	<script src="templates/tmnt.js?v=6f00854743"></script>
+	<script src="templates/retro8.js?v=4cfd829767"></script>
+	<script src="templates/retro3d.js?v=3821730afa"></script>
 	<script src="templates/retroplay-art.js?v=2"></script>
-	<script src="templates/retrofight.js?v=1"></script>
-	<script src="templates/retroplay.js?v=4"></script>
+	<script src="../js/local-server-url.js"></script>
+	<script src="templates/arcade-kit.js?v=4fa69613c7"></script>
+	<script src="templates/starpatrol.js?v=2"></script>
+	<script src="templates/retrofight.js?v=2"></script>
+	<script src="templates/retroplay.js?v=6"></script>
+	<script src="templates/relicparty.js?v=2"></script>
+	<script src="templates/arcade-breaks.js?v=2"></script>
+	<script src="templates/hordes.js?v=2"></script>
 	<script src="templates/cornerkit.js?v=1"></script>
 	<script src="templates/corners-harvest.js?v=1"></script>
 	<script src="templates/corners-xmas.js?v=1"></script>
@@ -171,6 +182,6 @@
 	<script src="templates/seasonal-visitors.js?v=3"></script>
 	<script src="templates/seasontags.js?v=1"></script>
 	<script src="../docs/js/overlay-favourites.js"></script>
-	<script src="gallery.js?v=6"></script>
+	<script src="gallery.js?v=61bb19be2f"></script>
 </body>
 </html>

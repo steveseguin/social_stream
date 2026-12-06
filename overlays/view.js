@@ -24,6 +24,20 @@
 })(function (params, root, type) {
 	var def = SSO.get(type);
 
+	// The alert box owns the session and plays this viewer through its existing hosted-moment channel.
+	if (def && def.alertTrigger && (params.get("session") || "").trim() && !params.has("preview") && !(params.has("hosted") && window.parent !== window)) {
+		var alerts = new URL("../multi-alerts.html", location.href);
+		var effect = new URL(location.href);
+		["session", "password", "server", "server2", "server3", "localserver", "localserverport", "lanonly", "mindonation"].forEach(function (key) {
+			if (params.has(key)) { alerts.searchParams.set(key, params.get(key)); }
+			effect.searchParams.delete(key);
+		});
+		alerts.searchParams.set("studiotrigger", def.alertTrigger);
+		alerts.searchParams.set("studioeffect", effect.pathname + effect.search);
+		location.replace(alerts.href);
+		return;
+	}
+
 	if (params.has("scale")) {
 		var scale = parseFloat(params.get("scale"));
 		if (isFinite(scale) && scale > 0) {
@@ -115,10 +129,11 @@
 	// stay off. Older moments play "on load", which is what a play request then switches on for one run.
 	function hostedQuiet(playing) {
 		def.fields.forEach(function (field) {
-			if (field.group === "Sound" && field.type === "select") { cfg[field.key] = ""; }
+			if (!ctx.studioAlert && field.group === "Sound" && field.type === "select") { cfg[field.key] = ""; }
 			if (field.group === "When" && field.key === "onload") { cfg.onload = !!playing; }
 			if (field.group === "When" && field.key === "onshow") { cfg.onshow = false; }
 			if (field.group === "When" && field.key === "every") { cfg.every = 0; }
+			if (ctx.studioAlert && field.group === "When" && field.key === "after") { cfg.after = "clear"; }
 		});
 	}
 	function tell(message) { try { window.parent.postMessage(message, "*"); } catch (e) {} }
@@ -163,6 +178,7 @@
 				live.set(field.key, String(d.ssoPlay[from]).slice(0, 300));
 			});
 			cfg = SSO.readConfig(def, "?" + live.toString());
+			ctx.studioAlert = d.ssoStudioAlert === true || d.ssoStudioDonation === true;
 			hostedQuiet(true);
 			ctx.playNow = true;
 			playId = typeof d.ssoId === "number" ? d.ssoId : -1;

@@ -706,6 +706,7 @@
 
 	SSO.register({
 		id: "followburst",
+		alertTrigger: "follow",
 		name: "New follower: heart swarm",
 		category: "rewards",
 		description: "Hundreds of tiny glossy hearts fly in from every edge, swirl together into one big beating heart with the new follower's name on a ribbon, then burst and float away. Comes as hearts, stars, thumbs-up, paw prints or snowflakes. Clears to fully transparent when it ends.",
@@ -1197,6 +1198,7 @@
 
 	SSO.register({
 		id: "subforge",
+		alertTrigger: "subscription",
 		name: "New subscriber: badge forge",
 		category: "rewards",
 		description: "A heavy metal emblem slams into place, still glowing from the forge, with a flash and a shower of sparks. A shine runs across it, laurel branches open either side and the subscriber's name is on a plaque underneath; a small medal shows the months when it is more than one. Shield, star, crown or hexagon, in six metals. Clears to fully transparent when it ends.",
@@ -1688,6 +1690,7 @@
 
 	SSO.register({
 		id: "giftdrop",
+		alertTrigger: "giftsub",
 		name: "Gifted subs: parachute gifts",
 		category: "rewards",
 		description: "Wrapped presents float down on little parachutes, one for every gift, land with a bounce and pop open in a puff of confetti and light. The gifter's name and how many they gave hang on a gift tag. Five wrapping styles. Clears to fully transparent when it ends.",
@@ -2272,6 +2275,7 @@
 
 	SSO.register({
 		id: "tipchest",
+		donations: "all",
 		name: "Tip: treasure chest",
 		category: "rewards",
 		description: "A treasure chest slams down, rattles, then bursts open with a beam of light and a fountain of spinning coins that pile up around it. The amount rides a ribbon above the chest and the tipper's name is on the plate below; at the end the chest swallows its treasure again and leaps away. Coins, gems, banknotes or hearts, from four kinds of chest. Clears to fully transparent when it ends.",
@@ -2683,6 +2687,7 @@
 
 	SSO.register({
 		id: "cheergems",
+		donations: "bits",
 		name: "Cheers: gem cascade",
 		category: "rewards",
 		description: "Cut gems rain down and shatter into coloured shards and flashes of light on a line of glass, while a counter rolls up to the amount cheered. The viewer's name sits underneath. The gems change colour with the size of the cheer: grey, purple, green, blue, red, then rainbow. Clears to fully transparent when it ends.",
