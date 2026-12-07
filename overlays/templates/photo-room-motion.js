@@ -102,14 +102,32 @@
 				'<rect x="' + x + '" y="' + (y - h / 4) + '" width="' + w + '" height="' + h / 4 + '" fill="url(#' + band + ')"><animateTransform attributeName="transform" type="translate" from="0 0" to="0 ' + h * 1.25 + '" dur="5.4s" repeatCount="indefinite"/></rect>');
 	}
 
-	// Displace only the photographed fire. Stove bars, logs and stone stay sharp.
-	function flame(url, outline, x, y, w, h) {
-		return '<defs><filter id="flame-heat" filterUnits="userSpaceOnUse" x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '">' +
-			'<feTurbulence type="fractalNoise" baseFrequency=".031 .061" numOctaves="1" seed="7" result="noise"/>' +
-			'<feDisplacementMap in="SourceGraphic" in2="noise" xChannelSelector="R" yChannelSelector="G" scale="0">' +
-			'<animate attributeName="scale" values="1;9;4;13;6;10;1" dur="1.9s" repeatCount="indefinite"/></feDisplacementMap></filter></defs>' +
-			clip("fire-opening", outline, '<image href="' + url + '" width="1600" height="900" preserveAspectRatio="none" filter="url(#flame-heat)"/>' +
-				'<path d="' + outline + '" fill="#ffd88a"><animate attributeName="opacity" values=".02;.12;.04;.09;.02" dur="2.4s" repeatCount="indefinite"/></path>');
+	// Carry a seamless noise tile upward through the photographed tongues of fire.
+	// The soft edge blends the moving tips into the firebox; the outline excludes the logs.
+	function flame(url, outline, x, y, w, h, strength) {
+		strength = strength || 17;
+		var tile = Math.min(88, h);
+		var bounds = ' x="' + x + '" y="' + y + '" width="' + w + '"';
+		return '<defs><filter id="fire-edge"><feGaussianBlur stdDeviation="2.1"/></filter>' +
+			'<mask id="fire-opening" maskUnits="userSpaceOnUse"' + bounds + ' height="' + h + '"><path d="' + outline + '" fill="white" filter="url(#fire-edge)"/></mask>' +
+			'<filter id="flame-heat" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse"' + bounds + ' height="' + (h + tile) + '">' +
+			'<feTurbulence type="fractalNoise" baseFrequency=".023 .031" numOctaves="2" stitchTiles="stitch" seed="8"' + bounds + ' height="' + tile + '"/>' +
+			'<feTile' + bounds + ' height="' + (h + tile) + '"/><feOffset result="updraft"><animate attributeName="dy" from="0" to="-' + tile + '" dur="1.04s" repeatCount="indefinite"/></feOffset>' +
+			'<feDisplacementMap in="SourceGraphic" in2="updraft" xChannelSelector="R" yChannelSelector="G" scale="' + strength + '">' +
+			'<animate attributeName="scale" values="' + strength + ';' + strength * .72 + ';' + strength * 1.28 + ';' + strength + '" dur="2.57s" repeatCount="indefinite"/></feDisplacementMap></filter></defs>' +
+			'<g mask="url(#fire-opening)"><image href="' + url + '" width="1600" height="900" preserveAspectRatio="none" filter="url(#flame-heat)"/></g>';
+	}
+
+	function fireside(url) {
+		var opening = "M239 518Q262 486 295 487L319 441 348 420 372 420 378 464Q411 456 428 481L464 500 470 563 451 565 442 549 414 549 418 539 381 525 373 549 361 522 290 550 276 556 272 575 250 589Z";
+		var glass = "M746 9L875 41V140L746 118Z M746 125L875 148V242L746 233Z M746 243L875 251V383L746 388Z " +
+			"M912 49L1046 78V163L912 144Z M912 152L1046 170V249L912 242Z M912 252L1046 258V302L1026 297 1000 303 998 383 912 383Z";
+		var cast = '<defs><mask id="hearth"><image href="photos/fireside-glow.webp" width="1600" height="900" preserveAspectRatio="none"/></mask></defs>' +
+			'<rect width="1600" height="900" fill="#ffae54" mask="url(#hearth)"><animate attributeName="opacity" values=".025;.15;.07;.11;.035;.09;.025" dur="2.57s" repeatCount="indefinite"/></rect>';
+		var mullions = "M756 9V389M821 23V386M958 55V383M1006 66V298";
+		return clip("christmas-window", glass, '<defs><mask id="christmas-glass"><rect x="740" y="0" width="315" height="394" fill="white"/><path d="' + mullions + '" stroke="black" stroke-width="5"/></mask></defs><g mask="url(#christmas-glass)">' + snowfall() + '</g>') +
+			flame(url, opening, 228, 414, 249, 185, 66) + cast +
+			candle(url, 154, 179, 17) + candle(url, 636, 690, 28) + risingHeat(url, 770, 594, 43, 52, 24, 3.6);
 	}
 
 	// Two copies of the alpha image cross the opening with the same spacing at the loop boundary.
@@ -206,6 +224,17 @@
 
 	SSO.photoRoomMotion = function () {
 		return {
+			"bay-window": snowyBay,
+			"fireside-holiday": fireside,
+			"blue-mountain": function (url) {
+				var glass = "M274 110L400 8V130Z M491 0H845V130L491 133Z M869 0H1230V129H869Z M1333 0H1351L1453 95 1333 119Z " +
+					"M223 181L399 198V637L355 637 301 644 179 641V522L207 491 215 417 225 381 218 337 229 309 215 278Z " +
+					"M492 203L1230 196V756H541L520 694Q511 686 492 694Z " +
+					"M1336 190L1559 153V402Q1528 392 1514 430L1443 443 1468 477 1390 461 1445 510 1387 522 1440 545 1392 570 1413 603 1400 656 1401 752H1336Z";
+				return clip("chalet-glass", glass, snowfall()) +
+					flame(url, "M0 578L25 565 48 596 58 627 44 640 33 626 28 635 19 631 10 640 0 634Z", 0, 553, 66, 95, 30) +
+					candle(url, 1478, 740, 26) + candlelight(1478, 757, 39, 52, .17);
+			},
 			"rainy-loft-office": function () {
 				var panes = "M0 0H105V147L0 115Z M128 0H259L284 15V205L128 153Z M310 35L369 76V235L310 214Z M387 92L427 121V255L387 242Z M0 141L105 170V390L0 379Z M128 180L284 232V394L128 391Z M310 241L369 259V395H310Z M387 265L427 280V397H387Z";
 				return rain(panes, 0, -35, 432, 432);
@@ -293,7 +322,8 @@
 					glow(324, 601, 22, 31, "#ffd698", .3, 4.9);
 			},
 			"lakeside-campfire": function (url) {
-				return risingHeat(url, 273, 635, 75, 79, 26, 1.6) +
+				var tongues = "M170 724Q197 681 204 653L213 607 236 617 246 566 259 548 277 548 286 576 307 568 320 600 309 627 328 647 330 672 351 700 340 708 302 688 289 689 285 698 276 688 245 697 207 715Z";
+				return flame(url, tongues, 160, 535, 206, 200, 78) +
 					motes("M155 696L177 491 380 391 413 681Z", 198, 624, 142, 74, "#ffb65d", 27, -134, 1.8, 14) +
 					glow(271, 747, 234, 64, "#ffa35b", .24, 2.5);
 			},
