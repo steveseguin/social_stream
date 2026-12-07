@@ -1,0 +1,835 @@
+/* ==================================================================
+   HUNTER'S GUILD — chat theme for Social Stream Ninja (dock.html)
+   ------------------------------------------------------------------
+   Fantasy-RPG "quest" style: lime-green capsules with a gold tribal
+   frame, gold super-chat card, member badge plates, Cinzel names,
+   slide-in / slide-out animations (works with &fadeout).
+
+   USE
+     https://socialstream.ninja/dock.html?session=YOUR_SESSION
+       &scale=0.75&showtime=10000&fadeout
+       &css=https://socialstream.ninja/themes/hunters-guild/hunters-guild.css
+
+   Requires the DEFAULT dock layout: keep large avatar, two lines,
+   split, compact, bubble and horizontal modes OFF.
+   Variant without the top/bottom crests: hunters-guild-no-crests.css
+   ================================================================== */
+
+
+@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=Cormorant+Garamond:ital,wght@1,500;1,600&family=Alegreya+Sans:wght@400;500;700&display=swap');
+
+:root {
+  /* --- verde Quest Complete (mensajes normales) ---
+     Muestreado del banner real: NO es un verde medio translúcido.
+     Es un núcleo oliva casi negro con un glow verde ÁCIDO saturado
+     en los bordes. Por eso el relleno va opaco y oscuro, y toda la
+     saturación vive en el borde, el glow exterior y el avatar. */
+  --qc-green-1:    rgba(102, 128, 22, 0.80);   /* oliva ácido */
+  --qc-green-2:    rgba(16, 22, 4, 0.93);      /* casi negro oliva */
+  --qc-green-edge: rgba(186, 224, 62, 0.80);   /* lima ácido del glow */
+  --qc-green-glow: rgba(160, 214, 34, 0.30);   /* resplandor exterior */
+  --qc-text:       #f6fce0;
+  --qc-text-soft:  #e8f2c4;
+
+  /* --- dorado Quest Complete (miembros / super chat) ---
+     Muestreado del emblema: núcleo caliente casi blanco, cuerpo
+     ámbar saturado, sombras marrón quemado. */
+  --gold-1: #fff6c9;
+  --gold-2: #f7d95e;
+  --gold-3: #dfae2a;
+  --gold-4: #a07414;
+  --gold-5: #56400c;
+  --gold-glow: rgba(255, 214, 84, 0.70);
+
+  /* --- pergamino del super chat (opaco, ámbar quemado) ---
+     Deliberadamente OSCURO: en la imagen el oro brillante está en el
+     marco y el emblema, no en el fondo. Si el relleno va dorado
+     saturado, el texto crema deja de leerse. */
+  --parch-1: rgba(74, 47, 6, 0.96);
+  --parch-2: rgba(146, 105, 20, 0.94);
+  --parch-3: rgba(46, 29, 3, 0.98);
+
+  --f-display: 'Cinzel', 'Trajan Pro', Georgia, serif;
+  --f-quill:   'Cormorant Garamond', Georgia, serif;
+  --f-body:    'Alegreya Sans', 'Inter', -apple-system, 'Segoe UI', sans-serif;
+  --f-emoji:   'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif;
+
+  /* ================================================================
+     ORNAMENTOS SVG tomados del emblema real (ver 00_REFERENCIA_quest_complete.png)
+     Van como background-image en data-URI: siguen siendo CSS puro,
+     así que se pueden inyectar en SSN igual que el resto.
+     ================================================================ */
+
+  /* filigrana de volutas para las esquinas del super chat.
+     Una sola forma, espejada con transform dentro del propio SVG. */
+  --fil-tl: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'><g fill='none' stroke='%23f7d95e' stroke-width='1.5' stroke-linecap='round'><path d='M3 3h13M3 3v13'/><path d='M3 11c9 0 15 6 15 15 0 4-3 6-6 4-2.5-1.6-1.6-5.4 1.4-4.8'/><path d='M11 3c0 9 6 15 15 15 4 0 6-3 4-6-1.6-2.5-5.4-1.6-4.8 1.4'/></g><circle cx='6.5' cy='6.5' r='2.2' fill='%23fff6c9'/><path d='M22 18l2 4-2 4-2-4z' fill='%23f7d95e'/></svg>");
+  --fil-tr: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'><g transform='scale(-1,1) translate(-40,0)'><g fill='none' stroke='%23f7d95e' stroke-width='1.5' stroke-linecap='round'><path d='M3 3h13M3 3v13'/><path d='M3 11c9 0 15 6 15 15 0 4-3 6-6 4-2.5-1.6-1.6-5.4 1.4-4.8'/><path d='M11 3c0 9 6 15 15 15 4 0 6-3 4-6-1.6-2.5-5.4-1.6-4.8 1.4'/></g><circle cx='6.5' cy='6.5' r='2.2' fill='%23fff6c9'/><path d='M22 18l2 4-2 4-2-4z' fill='%23f7d95e'/></g></svg>");
+  --fil-bl: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'><g transform='scale(1,-1) translate(0,-40)'><g fill='none' stroke='%23f7d95e' stroke-width='1.5' stroke-linecap='round'><path d='M3 3h13M3 3v13'/><path d='M3 11c9 0 15 6 15 15 0 4-3 6-6 4-2.5-1.6-1.6-5.4 1.4-4.8'/><path d='M11 3c0 9 6 15 15 15 4 0 6-3 4-6-1.6-2.5-5.4-1.6-4.8 1.4'/></g><circle cx='6.5' cy='6.5' r='2.2' fill='%23fff6c9'/><path d='M22 18l2 4-2 4-2-4z' fill='%23f7d95e'/></g></svg>");
+  --fil-br: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'><g transform='scale(-1,-1) translate(-40,-40)'><g fill='none' stroke='%23f7d95e' stroke-width='1.5' stroke-linecap='round'><path d='M3 3h13M3 3v13'/><path d='M3 11c9 0 15 6 15 15 0 4-3 6-6 4-2.5-1.6-1.6-5.4 1.4-4.8'/><path d='M11 3c0 9 6 15 15 15 4 0 6-3 4-6-1.6-2.5-5.4-1.6-4.8 1.4'/></g><circle cx='6.5' cy='6.5' r='2.2' fill='%23fff6c9'/><path d='M22 18l2 4-2 4-2-4z' fill='%23f7d95e'/></g></svg>");
+
+  /* ================================================================
+     v6 · MARCO TRIBAL
+     ----------------------------------------------------------------
+     El emblema de Quest Complete no tiene líneas finas: es trazo
+     grueso, anguloso, con colmillos en las esquinas y dientes de
+     sierra arriba y abajo, y se lee por su CONTORNO OSCURO, no por
+     el resplandor. Este SVG es ese marco entero, en una sola pieza
+     de 116×116 pensada para border-image (corte a 44): las cuatro
+     esquinas no se deforman y los dientes se repiten solos a lo
+     ancho, mida lo que mida el mensaje.
+     Dos copias: lima (mensaje normal) y oro (miembro / super chat).
+     ================================================================ */
+  /* ORNAMENTOS:INICIO — generado por herramientas/generar.mjs, no editar a mano */
+  --crest-lime-t:   url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='32' viewBox='0 0 120 32'><defs><g id='a'><path d='M60 6L66 15L60 24L54 15Z'/><path d='M38 22C42 12 50 8 55 13C50 12.5 47 15 46 22Z'/><path d='M82 22C78 12 70 8 65 13C70 12.5 73 15 74 22Z'/></g><clipPath id='k'><rect x='0' y='0' width='120' height='18'/></clipPath></defs><g><use href='%23a' clip-path='url(%23k)' fill='%23141a04' stroke='%23141a04' stroke-width='4' stroke-linejoin='round'/><use href='%23a' fill='%23a3ba40'/></g></svg>");
+  --crest-lime-b:   url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='32' viewBox='0 0 120 32'><defs><g id='a'><path d='M60 6L66 15L60 24L54 15Z'/><path d='M38 22C42 12 50 8 55 13C50 12.5 47 15 46 22Z'/><path d='M82 22C78 12 70 8 65 13C70 12.5 73 15 74 22Z'/></g><clipPath id='k'><rect x='0' y='0' width='120' height='18'/></clipPath></defs><g transform='matrix(1 0 0 -1 0 32)'><use href='%23a' clip-path='url(%23k)' fill='%23141a04' stroke='%23141a04' stroke-width='4' stroke-linejoin='round'/><use href='%23a' fill='%23a3ba40'/></g></svg>");
+  --crest-gold-t:   url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='32' viewBox='0 0 120 32'><defs><g id='a'><path d='M60 6L66 15L60 24L54 15Z'/><path d='M38 22C42 12 50 8 55 13C50 12.5 47 15 46 22Z'/><path d='M82 22C78 12 70 8 65 13C70 12.5 73 15 74 22Z'/></g><clipPath id='k'><rect x='0' y='0' width='120' height='18'/></clipPath></defs><g><use href='%23a' clip-path='url(%23k)' fill='%23261702' stroke='%23261702' stroke-width='4' stroke-linejoin='round'/><use href='%23a' fill='%23cfae48'/></g></svg>");
+  --crest-gold-b:   url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='32' viewBox='0 0 120 32'><defs><g id='a'><path d='M60 6L66 15L60 24L54 15Z'/><path d='M38 22C42 12 50 8 55 13C50 12.5 47 15 46 22Z'/><path d='M82 22C78 12 70 8 65 13C70 12.5 73 15 74 22Z'/></g><clipPath id='k'><rect x='0' y='0' width='120' height='18'/></clipPath></defs><g transform='matrix(1 0 0 -1 0 32)'><use href='%23a' clip-path='url(%23k)' fill='%23261702' stroke='%23261702' stroke-width='4' stroke-linejoin='round'/><use href='%23a' fill='%23cfae48'/></g></svg>");
+  --crest-super-t:  url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='48' viewBox='0 0 200 48'><defs><g id='a'><path d='M100 4L108 24L100 40L92 24Z'/><path d='M56 38C62 16 80 6 92 16C84 14 76 20 74 38Z'/><path d='M144 38C138 16 120 6 108 16C116 14 124 20 126 38Z'/><path d='M50 38C46 24 36 18 26 22C34 24 38 30 38 38Z'/><path d='M150 38C154 24 164 18 174 22C166 24 162 30 162 38Z'/><path d='M30 38C27 32 21 29 15 31C20 33 22 35 22 38Z'/><path d='M170 38C173 32 179 29 185 31C180 33 178 35 178 38Z'/></g><clipPath id='k'><rect x='0' y='0' width='200' height='34'/></clipPath></defs><g><use href='%23a' clip-path='url(%23k)' fill='%23261702' stroke='%23261702' stroke-width='4' stroke-linejoin='round'/><use href='%23a' fill='%23cfae48'/></g></svg>");
+  --crest-super-b:  url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='32' viewBox='0 0 120 32'><defs><g id='a'><path d='M60 6L66 15L60 24L54 15Z'/><path d='M38 22C42 12 50 8 55 13C50 12.5 47 15 46 22Z'/><path d='M82 22C78 12 70 8 65 13C70 12.5 73 15 74 22Z'/></g><clipPath id='k'><rect x='0' y='0' width='120' height='18'/></clipPath></defs><g transform='matrix(1 0 0 -1 0 32)'><use href='%23a' clip-path='url(%23k)' fill='%23261702' stroke='%23261702' stroke-width='4' stroke-linejoin='round'/><use href='%23a' fill='%23cfae48'/></g></svg>");
+  --ico-estrella-oro:    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><g fill='%23dfc46a'><path d='M8 0C8.6 4.6 11.4 7.4 16 8C11.4 8.6 8.6 11.4 8 16C7.4 11.4 4.6 8.6 0 8C4.6 7.4 7.4 4.6 8 0Z'/></g></svg>");
+  --ico-estrella-oscura: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><g fill='%233a2c08'><path d='M8 0C8.6 4.6 11.4 7.4 16 8C11.4 8.6 8.6 11.4 8 16C7.4 11.4 4.6 8.6 0 8C4.6 7.4 7.4 4.6 8 0Z'/></g></svg>");
+  --ico-rombo:           url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><g fill='%23dfc46a'><path d='M8 1L13 8L8 15L3 8Z'/></g></svg>");
+  --ico-zarpa:           url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><g fill='%23dfc46a'><path d='M2 1.5C4.4 6 4.4 10 2 14.5C6.4 11 6.4 5 2 1.5Z'/><path d='M6.5 1.5C8.9 6 8.9 10 6.5 14.5C10.9 11 10.9 5 6.5 1.5Z'/><path d='M11 1.5C13.4 6 13.4 10 11 14.5C15.4 11 15.4 5 11 1.5Z'/></g></svg>");
+  /* ORNAMENTOS:FIN */
+
+  /* cresta central superior — el remate de la cartela del logo */
+  --crest: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 84 20'><g fill='none' stroke='%23f7d95e' stroke-width='1.4' stroke-linecap='round'><path d='M42 6c-7 0-10 3-18 4 6 2 13 1 18-2'/><path d='M42 6c7 0 10 3 18 4-6 2-13 1-18-2'/><path d='M22 10c-5 0-7 2-11 2 4 1.4 8 1.4 11-.5'/><path d='M62 10c5 0 7 2 11 2-4 1.4-8 1.4-11-.5'/></g><path d='M42 0l4.5 6.5L42 13l-4.5-6.5z' fill='%23fff6c9' stroke='%2356400c' stroke-width='0.9'/></svg>");
+
+  /* "alas" del banner: el glow verde ácido que sangra por los lados.
+     Con radial-gradient en vez de un triángulo SVG — en la imagen es
+     un resplandor que se afila solo, no una punta sólida. */
+  --wing-l: radial-gradient(ellipse 64px 15px at left  center, rgba(200,234,68,0.60), rgba(200,234,68,0.18) 45%, transparent 72%);
+  --wing-r: radial-gradient(ellipse 64px 15px at right center, rgba(200,234,68,0.60), rgba(200,234,68,0.18) 45%, transparent 72%);
+
+  --p-twitch:   #9147ff;
+  --p-youtube:  #ff0033;
+  --p-facebook: #1877f2;
+  --p-tiktok:   #25f4ee;
+  --p-kick:     #53fc18;
+}
+
+/* ==================================================================
+   0 · LIENZO
+   ================================================================== */
+body {
+  background: transparent !important;
+  font-family: var(--f-body);
+  /* deja aire arriba y abajo para las barras decorativas del bloque 7.
+     Si desactivas ese bloque, pon 0. */
+  padding: 46px 10px 40px !important;
+  box-sizing: border-box;
+}
+
+#output {
+  overflow: visible !important;   /* deja respirar el aura del super chat */
+  padding: 0 14px !important;
+  /* SSN real: #output mide width:100%; sin esto el padding lo desborda */
+  box-sizing: border-box !important;
+
+  /* Si tu Browser Source es muy ancho (1920), el super chat deja un
+     hueco enorme entre el mensaje y el monto. Descomenta para limitar: */
+  /* max-width: 760px; */
+}
+
+/* elementos internos de SSN que este theme no usa */
+#output .queueid,
+#output .time-arrived { display: none !important; }
+
+
+/* ==================================================================
+   1 · CÁPSULA BASE — mensaje normal
+   ================================================================== */
+#output .highlight-chat {
+  position: relative;
+  display: grid !important;
+  grid-template-columns: 44px minmax(0, 1fr) auto;
+  grid-template-areas:
+    "avatar name   amount"
+    "avatar msg    amount"
+    "avatar extra  amount";
+  column-gap: 13px;
+  row-gap: 2px;
+  align-items: center;
+  align-content: center;
+
+  margin: 24px 0 !important;    /* v6 · aire para la cresta */
+  padding: 12px 19px !important;
+  /* v6 · LA LÍNEA DEL MARCO es un borde CSS de verdad, con su contorno
+     oscuro por fuera y por dentro (los dos primeros box-shadow). Es
+     una sola línea continua a cualquier zoom: no hay piezas que casar. */
+  --line: #a3ba40;
+  --line-edge: #141a04;
+  border: 2px solid var(--line) !important;
+  border-radius: 11px !important;
+
+  /* v6 · qué cresta lleva este tipo de mensaje (la variante "sin
+     crestas" solo pone estas dos a none) */
+  --crest-t: var(--crest-lime-t);
+  --crest-b: var(--crest-lime-b);
+
+  background:
+    /* reflejo diagonal superior (sustituye al backdrop-filter) */
+    linear-gradient(160deg, rgba(255,255,255,0.09) 0%, transparent 42%),
+    linear-gradient(115deg, var(--qc-green-1) 0%, var(--qc-green-2) 68%) !important;
+
+  box-shadow:
+    0 0 0 1px var(--line-edge),
+    inset 0 0 0 1px var(--line-edge),
+    0 4px 14px rgba(0,0,0,0.55),
+    0 0 10px rgba(160,214,34,0.10) !important;   /* v6 · menos halo: manda el trazo */
+
+  color: var(--qc-text) !important;
+  overflow: visible !important;
+}
+
+/* v6 · CRESTA
+   Va por encima de la línea, del mismo color: los cuernos nacen de
+   ella y su contorno oscuro empalma con el del marco. */
+#output .highlight-chat::before {
+  content: '';
+  position: absolute;
+  inset: -12px 0;        /* la base de la cresta cae justo sobre la línea */
+  background:
+    var(--crest-t) top    center / 60px 16px no-repeat,
+    var(--crest-b) bottom center / 60px 16px no-repeat;
+  pointer-events: none;
+  z-index: 2;
+}
+
+/* el ::after solo se usa en el super chat (recuadro interior) */
+#output .highlight-chat::after { content: none; }
+
+
+/* ==================================================================
+   2 · AVATAR + ICONO DE PLATAFORMA
+   ================================================================== */
+#output .hl-profile-pic {
+  grid-area: avatar;
+  width: 44px !important;
+  height: 44px !important;
+  min-width: 44px !important;
+  max-width: none !important;    /* SSN real limita .icon a 24px de alto */
+  max-height: none !important;
+  border-radius: 50% !important;
+  object-fit: cover;
+  border: 1.5px solid rgba(186,224,62,0.90) !important;
+  background: linear-gradient(140deg, #c4e650, #5d7a18);
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,0.45),
+    0 0 0 1px rgba(0,0,0,0.55),
+    0 2px 6px rgba(0,0,0,0.50);
+  align-self: center;
+  z-index: 2;
+}
+
+/* el logo de plataforma se ancla como chapa sobre el avatar */
+#output .hl-source-type {
+  position: absolute !important;
+  left: 47px;          /* 19px padding + 44px avatar - 16px solape */
+  top: 50%;
+  transform: translateY(9px);
+  width: 17px !important;
+  height: 17px !important;
+  min-width: 17px !important;
+  padding: 2px;
+  border-radius: 50%;
+  background: #12100a;
+  border: 1px solid var(--gold-5);
+  box-shadow: 0 1px 3px rgba(0,0,0,0.7);
+  z-index: 3;
+}
+
+/* acento del borde del avatar según plataforma */
+#output [data-source-type="twitch"]   .hl-profile-pic { border-color: rgba(145,71,255,0.85) !important; }
+#output [data-source-type="youtube"]  .hl-profile-pic { border-color: rgba(255,0,51,0.80)  !important; }
+#output [data-source-type="facebook"] .hl-profile-pic { border-color: rgba(24,119,242,0.85)!important; }
+#output [data-source-type="tiktok"]   .hl-profile-pic { border-color: rgba(37,244,238,0.80)!important; }
+#output [data-source-type="kick"]     .hl-profile-pic { border-color: rgba(83,252,24,0.80) !important; }
+
+
+/* ==================================================================
+   3 · NOMBRE + BADGES
+   ================================================================== */
+#output .hl-name {
+  grid-area: name;
+  display: flex !important;
+  align-items: center;
+  gap: 7px;
+  margin: 0 !important;
+  min-width: 0;
+
+  font-family: var(--f-display), var(--f-emoji) !important;
+  font-weight: 700 !important;
+  font-size: 15px !important;
+  letter-spacing: 0.4px;
+  /* !important obligatorio: SSN pone style="color:#xxx" inline */
+  color: var(--qc-text) !important;
+  text-shadow: 0 1px 0 rgba(0,0,0,0.75);
+
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  z-index: 2;
+}
+
+#output .hl-badges {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  flex-shrink: 0;
+}
+/* alto explícito: muchos badges son SVG sin tamaño intrínseco y,
+   dentro de un contenedor flex, colapsan a 0 si solo pones max-height */
+#output .hl-badge {
+  height: 16px !important;
+  width: auto !important;
+  max-width: 60px !important;
+  margin: 0 !important;
+  flex: 0 0 auto;
+  filter: drop-shadow(0 1px 1px rgba(0,0,0,0.6));
+}
+
+/* ------------------------------------------------------------------
+   v5 · LA INSIGNIA DE LA PLATAFORMA, MONTADA
+   ------------------------------------------------------------------
+   La antigüedad de un miembro SOLO viaja dentro de esta imagen: SSN
+   nunca manda el texto de la membresía (ver sección 5). A 16px y sobre
+   gameplay, un badge de 3 meses y uno de 3 años no se distinguen.
+   Aquí no se lee su contenido — imposible desde CSS — pero se le da
+   una montura que la separa del fondo y la vuelve legible.
+   Solo dentro de .member: en un mensaje normal el badge de plataforma
+   se queda discreto, como hasta ahora.
+   ------------------------------------------------------------------ */
+#output .highlight-chat[data-member="true"] .hl-badge:not(.textbadge),
+#output .highlight-chat.member             .hl-badge:not(.textbadge) {
+  height: 20px !important;
+  padding: 2px !important;
+  box-sizing: content-box !important;   /* el padding no come la imagen */
+  border-radius: 4px;
+  /* placa deliberadamente oscura: si va dorada, una insignia dorada
+     (fundador, sub) se funde con su propia montura y se pierde */
+  background:
+    linear-gradient(180deg, rgba(255,246,201,0.16), rgba(0,0,0,0.40) 70%),
+    rgba(12,8,2,0.72);
+  box-shadow:
+    inset 0  1px 0 rgba(255,246,201,0.45),
+    inset 0 -1px 0 rgba(0,0,0,0.55),
+    0 0 0 1px var(--gold-5),
+    0 0 9px var(--gold-glow);
+  filter: drop-shadow(0 1px 2px rgba(0,0,0,0.75));
+}
+#output .hl-badge.textbadge {
+  height: 17px;
+  padding: 0 7px;
+  display: inline-flex;
+  align-items: center;
+  border-radius: 3px;
+  background: linear-gradient(180deg, var(--gold-1), var(--gold-3) 60%, var(--gold-4));
+  border: 1px solid var(--gold-5);
+  color: #3a2c08;
+  font-family: var(--f-display);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+  text-shadow: none;
+}
+
+
+/* ==================================================================
+   4 · TEXTO DEL MENSAJE
+   ================================================================== */
+#output .hl-message {
+  grid-area: msg;
+  min-width: 0;
+  margin: 0 !important;
+  padding: 0 !important;
+  background: none !important;
+  border: 0 !important;
+
+  font-family: var(--f-body), var(--f-emoji) !important;
+  font-size: 16px !important;     /* Alegreya Sans corre pequeña: 16 equivale al 14.5 de antes */
+  font-weight: 500;
+  line-height: 1.38 !important;
+  color: var(--qc-text-soft) !important;
+  text-shadow: 0 1px 0 rgba(0,0,0,0.70);
+
+  overflow-wrap: break-word;
+  word-break: break-word;
+  z-index: 2;
+}
+#output .hl-content { color: inherit !important; }
+
+#output .hl-message a {
+  color: #d4f070 !important;
+  text-decoration: underline;
+  text-decoration-color: rgba(212,240,112,0.5);
+  text-underline-offset: 2px;
+}
+
+/* emotes inline */
+#output .hl-message img,
+#output .hl-content img {
+  height: 22px;
+  width: auto;
+  vertical-align: -6px;
+  margin: 0 2px;
+  filter: drop-shadow(0 1px 1px rgba(0,0,0,0.6));
+}
+
+/* SSN marca solo con .larger-emojis los mensajes mayormente emotes.
+   (No se puede detectar "solo emotes" desde CSS; esta es la vía real.) */
+#output .highlight-chat.larger-emojis .hl-message img {
+  height: 56px;
+  vertical-align: middle;
+  margin: 2px 4px;
+  filter:
+    drop-shadow(0 2px 4px rgba(0,0,0,0.7))
+    drop-shadow(0 0 12px rgba(140,180,60,0.35));
+}
+
+/* imagen/sticker adjunto (data.contentimg) */
+#output .hl-imgContent {
+  grid-area: extra;
+  margin-top: 6px !important;
+}
+#output .hl-imgContent img,
+#output .hl-imgContent video {
+  max-height: 92px;
+  max-width: 100%;
+  border-radius: 4px;
+  filter:
+    drop-shadow(0 3px 6px rgba(0,0,0,0.75))
+    drop-shadow(0 0 16px rgba(255,200,90,0.40));
+}
+
+
+/* ==================================================================
+   5 · MIEMBRO / SUSCRIPTOR   (.member  ·  [data-member="true"])
+   ------------------------------------------------------------------
+   OJO: dock.html calcula el texto de la membresía pero NUNCA lo
+   inserta en el DOM (memebershipHTML es código muerto, líneas
+   12013-12021). Lo único que llega es la clase. Por eso el rótulo
+   "MIEMBRO" se pinta aquí con content: — no viene de SSN.
+   ================================================================== */
+#output .highlight-chat.member,
+#output .highlight-chat[data-member="true"] {
+  --line: #cfae48;
+  --line-edge: #261702;
+  --crest-t: var(--crest-gold-t);
+  --crest-b: var(--crest-gold-b);
+  box-shadow:
+    0 0 0 1px var(--line-edge),
+    inset 0 0 0 1px var(--line-edge),
+    0 4px 14px rgba(0,0,0,0.55),
+    0 0 10px rgba(223,174,42,0.12) !important;
+}
+
+#output .highlight-chat[data-member="true"] .hl-profile-pic {
+  border-color: var(--gold-2) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,0.55),
+    0 0 0 1px var(--gold-5),
+    0 0 14px var(--gold-glow);
+}
+
+/* píldora dorada "★ MIEMBRO" generada por CSS */
+#output .highlight-chat[data-member="true"] .hl-name::after {
+  content: 'MIEMBRO';
+  flex-shrink: 0;
+  height: 17px;
+  padding: 0 7px 0 20px;       /* hueco para el icono */
+  display: inline-flex;
+  align-items: center;
+  border-radius: 3px;
+  background:
+    var(--ico-estrella-oscura) 6px center / 9px 9px no-repeat,
+    linear-gradient(180deg, var(--gold-1) 0%, var(--gold-3) 60%, var(--gold-4) 100%);
+  border: 1px solid var(--gold-5);
+  color: #3a2c08;
+  font-family: var(--f-display);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 1.3px;
+  text-shadow: 0 1px 0 rgba(255,240,180,0.45);
+  box-shadow:
+    inset 0  1px 0 rgba(255,255,255,0.60),
+    inset 0 -1px 0 rgba(60,40,8,0.50),
+    0 0 6px rgba(255,220,110,0.35);
+}
+
+/* ------------------------------------------------------------------
+   v5 · LA PÍLDORA CEDE EL PASO CUANDO HAY INSIGNIA REAL
+   ------------------------------------------------------------------
+   Si el usuario trae insignias de la plataforma, "★ MIEMBRO" repite
+   lo que la insignia ya dice, y con la montura nueva compite con ella:
+   dos elementos dorados peleando en la misma fila. Cuando hay badges
+   la píldora se encoge a la estrella sola — se mantiene el acento de
+   oro del theme, se va la redundancia.
+
+   :has() no existe en CEF viejo (OBS con Chromium < 105). Si no lo
+   soporta, la regla entera se ignora y queda la píldora completa de
+   la v4: se degrada al comportamiento anterior, nunca se rompe.
+   .hl-badges siempre está en el DOM aunque venga vacío, de ahí el
+   :not(:empty) en vez de comprobar si existe.
+
+   La estrella queda SIN placa: con la montura nueva, una estrella
+   sobre fondo dorado se lee como una insignia más de la plataforma —
+   un badge falso al final de la fila. Desnuda es lo que debe ser, un
+   remate del theme.
+   ------------------------------------------------------------------ */
+#output .highlight-chat[data-member="true"] .hl-name:has(.hl-badges:not(:empty))::after,
+#output .highlight-chat.member             .hl-name:has(.hl-badges:not(:empty))::after {
+  content: '';
+  width: 13px;
+  height: 13px;
+  padding: 0;
+  letter-spacing: 0;
+  background: var(--ico-estrella-oro) center / 13px 13px no-repeat;
+  filter: drop-shadow(0 1px 1px rgba(0,0,0,0.7));
+  border: none;
+  border-radius: 0;
+  color: var(--gold-2);
+  text-shadow: 0 0 6px var(--gold-glow), 0 1px 1px rgba(0,0,0,0.7);
+  box-shadow: none;
+}
+
+
+/* ==================================================================
+   6 · SUPER CHAT / DONACIÓN   (.donation)
+   ------------------------------------------------------------------
+   Toda la ornamentación cabe en 2 pseudoelementos + capas de fondo:
+     .donation          -> pergamino + reflejo + aura (3 capas bg)
+     .donation::before  -> cinta "SUPER CHAT"
+     .donation::after   -> marco interior + 4 esquinas + 4 gemas +
+                           2 filas de dientes  (10 capas bg)
+   ================================================================== */
+#output .highlight-chat.donation {
+  margin: 44px 0 34px !important;
+  padding: 50px 30px 24px !important;   /* todo el contenido cabe DENTRO del recuadro interior */
+  --line: #cfae48;
+  --line-edge: #261702;
+  border: 3px solid var(--line) !important;
+  border-radius: 20px !important;
+  --crest-t: var(--crest-super-t);
+  --crest-b: var(--crest-super-b);
+
+  background:
+    linear-gradient(160deg, rgba(255,255,255,0.15) 0%, transparent 40%),
+    /* núcleo caliente del emblema: concentrado sobre el sello del
+       avatar, que es donde la imagen tiene el foco de luz */
+    radial-gradient(ellipse 180px 90px at 62px 55%, rgba(255,238,160,0.34), transparent 70%),
+    /* velo oscuro bajo la zona de texto, para que el crema se lea
+       sobre la parte más clara del ámbar */
+    linear-gradient(90deg, transparent 0 78px, rgba(28,17,2,0.42) 130px, rgba(28,17,2,0.42) 74%, transparent 92%),
+    linear-gradient(135deg, var(--parch-1) 0%, var(--parch-2) 46%, var(--parch-3) 100%) !important;
+
+  box-shadow:
+    0 0 0 1px var(--line-edge),
+    inset 0 0 0 1px var(--line-edge),
+    0 6px 22px rgba(0,0,0,0.65),
+    0 0 18px rgba(255,206,60,0.16) !important;   /* aura — v6: contenida */
+}
+
+/* v6 · cresta y rayas del super chat, a su escala (0.75) */
+#output .highlight-chat.donation::before {
+  inset: -30px 0 -18px;   /* arriba cabe la corona grande */
+  background-size: 150px 36px, 90px 24px;
+}
+
+/* v6 · placa "SUPER CHAT" — simétrica, a la izquierda, sobre el nombre.
+   Cada extremo es una punta con dos púas; arriba y abajo, un pico en
+   el centro. El oro no es uniforme: se enciende en el medio y se
+   apaga hacia las puntas.
+   Cuelga del nombre (.hl-name::before) porque el ::before del mensaje
+   lo ocupa la cresta; se posiciona respecto al mensaje entero. */
+#output .highlight-chat.donation .hl-name::before {
+  content: 'SUPER CHAT' !important;
+  position: absolute;
+  top: 16px;
+  left: 26px;            /* a la izquierda, sobre el nombre */
+  height: 27px;
+  margin: 0;
+  padding: 0 28px 0 32px;      /* 4px más a la izquierda: compensa el letter-spacing */
+  display: flex;
+  align-items: center;
+  -webkit-text-stroke: 0;
+
+  background:
+    linear-gradient(180deg, rgba(255,246,201,0.38) 0%, transparent 46%, rgba(40,25,2,0.40) 100%),
+    linear-gradient(90deg, #6e500e 0%, #b8922e 20%, #e6cb72 50%, #b8922e 80%, #6e500e 100%);
+  clip-path: polygon(
+    14px 4px, calc(50% - 10px) 4px, 50% 0, calc(50% + 10px) 4px, calc(100% - 14px) 4px,
+    calc(100% - 9px) 0, calc(100% - 10px) 36%, 100% 50%, calc(100% - 10px) 64%, calc(100% - 9px) 100%,
+    calc(100% - 14px) calc(100% - 4px), calc(50% + 10px) calc(100% - 4px), 50% 100%, calc(50% - 10px) calc(100% - 4px), 14px calc(100% - 4px),
+    9px 100%, 10px 64%, 0 50%, 10px 36%, 9px 0);
+
+  font-family: var(--f-display);
+  font-weight: 900;
+  font-size: 10.5px;
+  letter-spacing: 4px;
+  color: #2a1e06;
+  text-shadow: 0 1px 0 rgba(255,240,180,0.45);
+  filter: drop-shadow(0 1px 0 rgba(20,12,1,0.9)) drop-shadow(0 2px 3px rgba(0,0,0,0.5));
+  z-index: 4;
+}
+
+/* v6 · recuadro interior: una línea fina y continua, paralela al marco */
+#output .highlight-chat.donation::after {
+  content: '';
+  position: absolute;
+  inset: 7px;
+  border: 1.5px solid rgba(207,174,72,0.80);
+  border-radius: 11px;
+  pointer-events: none;
+  z-index: 1;
+}
+
+/* sello dorado alrededor del avatar */
+#output .highlight-chat.donation .hl-profile-pic {
+  width: 58px !important;
+  height: 58px !important;
+  min-width: 58px !important;
+  border: 2px solid var(--gold-5) !important;
+  background: linear-gradient(140deg, #fff4c2, #c9961e);
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,0.70),
+    0 0 0 4px var(--gold-3),
+    0 0 0 5px var(--gold-5),
+    0 0 26px rgba(255,200,80,0.65) !important;
+}
+#output .highlight-chat.donation { grid-template-columns: 58px minmax(0,1fr) auto; }
+/* SSN real pone position:relative en el nombre; la placa "SUPER CHAT"
+   se ancla al mensaje, no al nombre, y no debe recortarse */
+#output .highlight-chat.donation .hl-name {
+  position: static !important;
+  overflow: visible !important;
+}
+#output .highlight-chat.donation .hl-source-type {
+  left: 72px;
+  transform: translateY(22px);
+}
+
+/* lettering del logo: crema con contorno quemado y doble halo
+   (oro caliente por dentro, verde ácido por fuera) */
+#output .highlight-chat.donation .hl-name {
+  font-size: 16.5px !important;
+  font-weight: 900 !important;
+  letter-spacing: 1.1px;
+  color: #fff8dc !important;
+  /* contorno quemado grueso + paint-order para que el trazo quede
+     POR DEBAJO del relleno y no se coma la letra */
+  -webkit-text-stroke: 1px rgba(38,23,2,0.95);
+  paint-order: stroke fill;
+  text-shadow:
+    0 2px 3px  rgba(30,18,2,0.95),
+    0 0 10px   rgba(255,238,150,0.55),
+    0 0 22px   rgba(190,220,50,0.35);
+}
+
+#output .highlight-chat.donation .hl-message {
+  font-family: var(--f-quill), var(--f-emoji) !important;
+  font-size: 16.5px !important;
+  font-style: italic;
+  font-weight: 500;
+  color: #fff4d2 !important;
+  text-shadow: 0 1px 0 rgba(60,40,8,0.75);
+  margin-top: 3px !important;
+}
+
+/* el monto */
+#output .hl-donation,
+#output .donationAmount {
+  grid-area: amount;
+  align-self: center;
+  justify-self: end;
+  white-space: nowrap;
+  padding: 6px 12px 6px 14px;
+  margin-left: 6px;
+
+
+  font-family: var(--f-display) !important;
+  font-weight: 900;
+  font-size: 21px;
+  letter-spacing: 1.2px;
+  color: #fff8d9 !important;
+  text-shadow:
+    0 1px 0 rgba(60,40,8,0.85),
+    0 -1px 0 rgba(255,240,180,0.40),
+    0 0 12px rgba(255,220,110,0.60);
+  z-index: 2;
+}
+#output .hl-donation::before {
+  content: '';
+  display: inline-block;
+  width: 9px;
+  height: 13px;
+  margin-right: 8px;
+  vertical-align: 1px;
+  background: var(--ico-rombo) center / 100% 100% no-repeat;
+}
+
+/* donación en un mensaje que NO es super chat (bits, tips pequeños):
+   SSN igual pone .donation, así que esto ya queda cubierto arriba. */
+
+/* pregunta destacada / primer mensaje */
+#output .highlight-chat.special {
+  border-color: rgba(120,200,255,0.55) !important;
+}
+#output .highlight-chat.firsttime:not(.donation) .hl-name::before {
+  content: '';
+  flex: 0 0 auto;
+  width: 12px;
+  height: 12px;
+  background: var(--ico-zarpa) center / 12px 12px no-repeat;   /* marca de zarpa */
+}
+
+
+/* ==================================================================
+   7 · BARRAS DECORATIVAS (cabecera / pie)
+   ------------------------------------------------------------------
+   Puramente CSS, fijas al viewport del Browser Source.
+   Si no las quieres: borra este bloque Y pon  padding: 0  en body.
+
+   LIMITACIÓN: el chip "Latest drop" del prototipo v3.1 NO se puede
+   reproducir. Requeriría leer el último super chat del DOM, y SSN
+   solo admite inyección de CSS (params ?css= / ?base64css=), nunca JS.
+   ================================================================== */
+body::before {
+  content: 'HUNTER\'S GUILD CHAT';
+  position: fixed;
+  top: 0; left: 0; right: 0;
+  height: 34px;
+  display: flex;
+  align-items: center;
+  padding: 0 22px 0 46px;      /* hueco para el icono */
+
+  font-family: var(--f-display);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 4px;
+  color: rgba(217,181,69,0.90);
+  text-shadow: 0 1px 2px rgba(0,0,0,0.9);
+
+  background:
+    var(--ico-estrella-oro) 22px center / 13px 13px no-repeat,
+    linear-gradient(180deg, rgba(10,8,4,0.88), rgba(10,8,4,0.30) 70%, transparent);
+  border-bottom: 1px solid rgba(217,181,69,0.30);
+  z-index: 50;
+  pointer-events: none;
+}
+
+body::after {
+  content: 'SOCIAL STREAM NINJA  ·  HUNTER\'S GUILD';
+  position: fixed;
+  bottom: 0; left: 0; right: 0;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  padding: 0 22px;
+
+  font-family: var(--f-display);
+  font-size: 9.5px;
+  letter-spacing: 3.5px;
+  color: rgba(217,181,69,0.70);
+  text-shadow: 0 1px 2px rgba(0,0,0,0.9);
+
+  background: linear-gradient(0deg, rgba(10,8,4,0.88), rgba(10,8,4,0.30) 70%, transparent);
+  border-top: 1px solid rgba(217,181,69,0.22);
+  z-index: 50;
+  pointer-events: none;
+}
+
+/* punto "en vivo" pulsante, colgado del contenedor #output */
+#output::before {
+  content: '';
+  position: fixed;
+  top: 14px;
+  right: 22px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #6cd96c;
+  z-index: 51;
+  animation: qc-pulse 1.4s ease-in-out infinite;
+  pointer-events: none;
+}
+@keyframes qc-pulse {
+  0%, 100% { box-shadow: 0 0 0 2px rgba(108,217,108,0.18), 0 0 8px  rgba(108,217,108,0.70); }
+  50%      { box-shadow: 0 0 0 6px rgba(108,217,108,0.00), 0 0 14px rgba(108,217,108,0.95); }
+}
+
+
+/* ==================================================================
+   8 · ANIMACIÓN DE ENTRADA
+   ================================================================== */
+/* Entrada: la cápsula llega desde la derecha (el chat va pegado a ese
+   lado), se asienta con un pequeño rebote y el marco destella una vez. */
+#output .highlight-chat {
+  animation: qc-in 620ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes qc-in {
+  0%   { opacity: 0; transform: translateX(70px) scale(0.96); filter: brightness(1.6); }
+  60%  { opacity: 1; transform: translateX(-6px) scale(1.01); filter: brightness(1.25); }
+  100% { opacity: 1; transform: none; filter: none; }
+}
+
+/* el super chat entra con destello dorado */
+#output .highlight-chat.donation {
+  animation: qc-in-super 900ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes qc-in-super {
+  0%   { opacity: 0; transform: translateX(70px) scale(0.88); filter: brightness(2.4); }
+  50%  { opacity: 1; transform: translateX(-8px) scale(1.03); filter: brightness(1.6); }
+  100% { opacity: 1; transform: none; filter: none; }
+}
+
+/* Salida: cuando SSN da por terminado el mensaje (&showtime + &fadeout)
+   le pone la clase .fadeout y lo borra a los 1,5 s. La cápsula se
+   desliza hacia la derecha y se apaga en ese tiempo. Sin !important la
+   animación de entrada de arriba taparía la de SSN. */
+#output .highlight-chat.fadeout,
+#output .highlight-chat.donation.fadeout {
+  animation: qc-out 1100ms cubic-bezier(0.55, 0, 0.75, 0.2) forwards !important;
+  transition: none !important;
+  pointer-events: none;
+}
+@keyframes qc-out {
+  0%   { opacity: 1; transform: none; filter: none; }
+  25%  { opacity: 1; transform: translateX(-10px); filter: brightness(1.3); }
+  100% { opacity: 0; transform: translateX(110px) scale(0.94); filter: brightness(0.6); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #output .highlight-chat,
+  #output .highlight-chat.donation { animation: none; }
+  #output .highlight-chat.fadeout { animation: none !important; opacity: 0; }
+  #output::before { animation: none; }
+}
+
+/* ==================================================================
+   AJUSTES PARA EL SSN REAL (medidos dentro de OBS 33 + dock.html)
+   ================================================================== */
+/* SSN pone contain:paint en cada mensaje y eso recorta todo lo que
+   sobresale del marco (crestas, aura). */
+#output .highlight-chat { contain: none !important; }
+/* SSN da width:100% a cada mensaje; sin border-box el padding y el
+   borde lo sacan por la derecha del Browser Source. */
+#output .highlight-chat { box-sizing: border-box !important; }
+/* SSN limita el nombre a 220px y eso recorta la píldora MIEMBRO. */
+#output .hl-name { max-width: 100% !important; }
+
+
+/* ==================================================================
+   VARIANTE SIN CRESTAS — única diferencia con v6_ssn_theme.css
+   ================================================================== */
+#output .highlight-chat,
+#output .highlight-chat.member,
+#output .highlight-chat[data-member="true"],
+#output .highlight-chat.donation {
+  --crest-t: none !important;
+  --crest-b: none !important;
+}
+/* sin crestas no hace falta tanto aire entre mensajes */
+#output .highlight-chat { margin: 14px 0 !important; }
+#output .highlight-chat.donation { margin: 30px 0 26px !important; }
