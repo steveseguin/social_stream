@@ -954,7 +954,7 @@ These scripts load with the gallery and provide helpers, presets, tags or effect
 - [overlays/templates/frames2.js](../../../overlays/templates/frames2.js)
 - [overlays/templates/fxkit.js](../../../overlays/templates/fxkit.js)
 - [overlays/templates/games.js](../../../overlays/templates/games.js)
-- [overlays/templates/petrig.js](../../../overlays/templates/petrig.js)
+- [games/petrig.js](../../../games/petrig.js)
 - [overlays/templates/photo-room-motion.js](../../../overlays/templates/photo-room-motion.js)
 - [overlays/templates/reef.js](../../../overlays/templates/reef.js)
 - [overlays/templates/seasons.js](../../../overlays/templates/seasons.js)
