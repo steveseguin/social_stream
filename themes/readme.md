@@ -36,6 +36,7 @@ These themes include readme files, sample photos, and guides:
 - [Deuk's Theme](./deuks_overlay/readme.md)
 - [Windows3.1 Theme](https://socialstream.ninja/themes/Windows3.1)
 - [Neutron Theme](./Neutron/readme.md)
+- [Hunter's Guild (CSS for dock.html)](./hunters-guild/readme.md) - fantasy-RPG quest style; add `&css=https://socialstream.ninja/themes/hunters-guild/hunters-guild.css` to your dock link
 
 ### Layout & Welcome Overlays
 Add `?session=XXXXXXX` to these URLs. Both accept `&style=` with any matching collection; the welcome card also accepts the illustrated `art-*` styles.
