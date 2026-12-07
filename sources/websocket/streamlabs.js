@@ -279,7 +279,7 @@
     const messages = Array.isArray(payload.message) ? payload.message : [payload.message];
     const events = [];
 
-    messages.forEach((entryRaw) => {
+    messages.forEach((entryRaw, index) => {
       if (!entryRaw) return;
       const entry = typeof entryRaw === 'object' ? entryRaw : {};
       const type = normalizeEventType(baseType, entry);
@@ -313,6 +313,11 @@
         alertId: entry.id || entry._id || payload.event_id || null,
         createdAt: toTimestampMs(payload.created_at || entry.created_at)
       });
+      if (baseType === 'donation') {
+        // Donation IDs identify payments. An envelope ID alone can cover several identical tips.
+        if (entry.id != null && entry.id !== '') meta.messageId = JSON.stringify(['streamlabs', platformTag, 'donation', String(entry.id)]);
+        else if (payload.event_id) meta.messageId = JSON.stringify(['streamlabs', platformTag, 'batch', String(payload.event_id), index]);
+      }
 
       const normalized = {
         type,

@@ -1105,6 +1105,7 @@
                 <article class="platform-card" id="streamlabs-alertbox">
                     <h3>Streamlabs Alert Box</h3>
                     <p>Socket alerts identify Streamlabs with <code>meta.platform: "streamlabs"</code>. The alert kind stays in <code>type</code> and <code>event</code>; <code>meta.sourcePlatform</code> identifies the upstream service when supplied.</p>
+                    <p>Socket donations carry a stable <code>meta.messageId</code> when Streamlabs supplies a donation ID or event ID. Donations that share only a batch event ID use their position in the batch to distinguish them.</p>
                     <p class="source-note">Implementation: <code>sources/streamlabs.js</code> (alert-box DOM); optional socket bridge at <code>sources/websocket/streamlabs.html</code></p>
                     <ul class="requirements">
                         <li>Keep your Streamlabs alert box open in a tab or browser source so alerts render; the content script reads the alert DOM for message/image/tokens.</li>

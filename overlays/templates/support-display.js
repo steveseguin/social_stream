@@ -96,9 +96,9 @@
 				if (stamp > 1000000000 && stamp < 10000000000) stamp *= 1000;
 				var at = stamp >= 1000000000000 ? Math.min(now, stamp) : now;
 				if (at <= now - lifetime) return;
-				var name = SSNSessionStats.isAnonymousSupporter(data) ? "" : Array.from(String(data.chatname || "").trim()).slice(0, 48).join("");
+				var name = SSNSessionStats.isAnonymousSupporter(data) ? "" : String(data.chatname || "").trim();
 				var ref = tree && name && data.chatimg ? JSON.stringify([data.type || "", data.userid || m.userId || name]) : "";
-				row = { id: id, at: at, order: ++sequence, name: name, usd: paid.usd, subs: paid.subs, photo: ref };
+				row = { id: id, at: at, order: ++sequence, name: Array.from(name).slice(0, 48).join(""), usd: paid.usd, subs: paid.subs, photo: ref };
 				if (!tree && name) row.giver = JSON.stringify([data.type || "", data.userid || name]);
 				changed = true;
 			} else if (streak && paid.usd > (row.usd || 0)) {

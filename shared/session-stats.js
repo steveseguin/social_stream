@@ -84,6 +84,20 @@
     function classify(data) {
         var meta = metaOf(data), event = eventOf(data);
         var membership = String(data.membership || '').toLowerCase();
+        var widgetCount = 0, legacyWidgetCount = false;
+        if (data.type === 'streamlabs' && event === 'gift') {
+            if (Number.isSafeInteger(meta.count) && meta.count > 0) widgetCount = meta.count;
+            else if (data.donoValue == null && /^\d[\d,]*$/.test(data.hasDonation)) {
+                // Older widgets repeated the membership quantity in the amount field and the alert text.
+                var line = String(data.chatmessage || '');
+                if (!data.textonly) line = line.replace(/<[^>]*>/g, '');
+                var match = line.match(/\b(\d[\d,]*)\s+(?:gifted\s+)?(?:memberships?|subs(?:criptions?)?)\b/i);
+                if (match && match[1] === String(data.hasDonation)) {
+                    widgetCount = total(match[1].replace(/,/g, ''));
+                    legacyWidgetCount = widgetCount > 0;
+                }
+            }
+        }
         var result = {
             event: event, meta: meta, subs: 0, gifted: 0, bits: bitCount(data, meta), follow: FOLLOW_EVENTS.indexOf(event) !== -1, label: '', tier: tierOf(data, meta),
             raid: event === 'raid', raiders: raiderCount(data, meta)
@@ -91,13 +105,14 @@
         // A gift counts once, on the purchase. Twitch EventSub also sends a notice for each recipient.
         var isRecipient = event === 'giftredemption' || membership === 'gift_recipient' || data.isGift === true || meta.isGift === true;
         if (!isRecipient) {
-            if (GIFT_EVENTS.indexOf(event) !== -1 || membership === 'gift_giver' || ((meta.platform || data.platform) === 'streamlabs' && event === 'gift')) result.gifted = giftCount(data, meta);
+            if (widgetCount) result.gifted = widgetCount;
+            else if (GIFT_EVENTS.indexOf(event) !== -1 || membership === 'gift_giver' || ((meta.platform || data.platform) === 'streamlabs' && event === 'gift')) result.gifted = giftCount(data, meta);
             else if (SUB_EVENTS.indexOf(event) !== -1 || (event === 'true' && membership)) result.subs = 1;
         }
         var label = data.hasDonation || data.donation || data.donationAmount || '';
         // Channel points, reward redemptions and gift counts are in the donation field but are not money.
         var notMoney = event === 'giftpurchase' || event === 'giftredemption' || event === 'channel_points' || event === 'reward' ||
-            !!data.reward || /\b(?:points?|gifted)\b/i.test(String(label));
+            legacyWidgetCount || !!data.reward || /\b(?:points?|gifted)\b/i.test(String(label));
         if (!notMoney) result.label = label;
         return result;
     }
