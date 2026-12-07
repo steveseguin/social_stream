@@ -554,7 +554,7 @@
 
 		// ---- Drawing a round ----
 		function drawTop(ctx, cur, fade) {
-			var e = K.clamp((S.clock - cur.born) / 0.4, 0, 1), R = L.ring, now = Date.now(), left, urgent, beat, r, total;
+			var e = K.clamp((S.clock - cur.born) / 0.4, 0, 1), R = L.ring, now = performance.now(), left, urgent, beat, r, total;
 			var t = S.clock - cur.born, d = K.ease((t - 0.75) / 0.45), cx = L.W / 2, cy = L.stage.y + L.stage.h / 2 - 10, s;
 			// The topic lands in the middle of the screen, then takes its place in the corner.
 			if (t < 1.2) {
@@ -963,7 +963,7 @@
 				ds = due('stage') || spot; dt = due('tiles'); dl = due('slots'); dg = due('tray');
 				db = S.clock - wigAt < 1.4; if (db) tail.bubble = true; else if (tail.bubble) { tail.bubble = false; db = true; }
 				// The clock ring creeps, so five paints a second is plenty, except as it pops in and in the last five seconds.
-				if (S.phase === 'ask' && (ds || dt || dl || dg || db || S.t < 0.5 || S.clock - ringAt >= 0.2 || (!K.calm && cur.deadline - Date.now() < 5300))) { ringAt = S.clock; part(L.z.ring); }
+				if (S.phase === 'ask' && (ds || dt || dl || dg || db || S.t < 0.5 || S.clock - ringAt >= 0.2 || (!K.calm && cur.deadline - now < 5300))) { ringAt = S.clock; part(L.z.ring); }
 				if (ds) part(L.z.stage);
 				if (dt) part(L.z.tiles);
 				if (dl) part(L.z.slots);

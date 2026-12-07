@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="robots" content="index, follow, max-image-preview:large">
+    <link rel="canonical" href="https://socialstream.ninja/docs/video-restreaming.html">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Social Stream Ninja">
+    <meta property="og:locale" content="en_US">
+    <meta property="og:url" content="https://socialstream.ninja/docs/video-restreaming.html">
+    <meta property="og:title" content="Multistream video to YouTube, Twitch and Kick - Social Stream Ninja">
+    <meta property="og:description" content="Send one OBS stream to multiple platforms or relay an existing YouTube broadcast with the Social Stream Ninja standalone app.">
+    <meta property="og:image" content="https://socialstream.ninja/media/logo.png">
+    <meta property="og:image:width" content="1024">
+    <meta property="og:image:height" content="1024">
+    <meta property="og:image:alt" content="Social Stream Ninja logo">
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:url" content="https://socialstream.ninja/docs/video-restreaming.html">
+    <meta name="twitter:title" content="Multistream video to YouTube, Twitch and Kick - Social Stream Ninja">
+    <meta name="twitter:description" content="Send one OBS stream to multiple platforms or relay an existing YouTube broadcast with the Social Stream Ninja standalone app.">
+    <meta name="twitter:image" content="https://socialstream.ninja/media/logo.png">
+    <meta name="twitter:image:alt" content="Social Stream Ninja logo">
+    <script>
+        (function() {
+            var savedTheme = localStorage.getItem("darkMode");
+            var prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+            if (savedTheme === "true" || (savedTheme !== "false" && prefersDark)) {
+                document.documentElement.classList.add("dark-mode");
+            }
+        })();
+    </script>
+
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Multistream video to YouTube, Twitch and Kick - Social Stream Ninja</title>
+    <link rel="stylesheet" href="css/styles.css">
+    <link rel="stylesheet" href="css/guides.css">
+    <link rel="icon" href="../icons/favicon.ico" type="image/x-icon">
+    <meta name="description" content="Send one OBS stream to multiple platforms or relay an existing YouTube broadcast with the Social Stream Ninja standalone app.">
+<link rel="stylesheet" href="../docs/css/site-shell.css">
+<script src="../docs/js/site-shell.js"></script>
+<link rel="stylesheet" href="css/visual-guides.css">
+</head>
+<body class="visual-guide">
+    <header class="site-header"><div class="site-bar"><a class="site-brand" href="../index.html"><img src="../icons/logo.svg" width="32" height="32" alt=""><span>Social Stream Ninja</span></a><nav class="site-nav" id="ssn-site-nav" aria-label="Main navigation"><a href="../index.html">Home</a><a href="../docs/features.html">Features</a><a href="../docs/inspiration.html">Inspiration</a><a href="../docs/download.html">Download</a><a href="../docs/guides.html">Guides</a><a href="../docs/supported-sites.html">Supported Sites</a><a href="../docs/overlay-gallery.html">Overlay Gallery</a><a href="../docs/support.html">Support</a></nav><div class="site-actions"><button class="site-theme" type="button" aria-label="Switch theme"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18Z" fill="currentColor" stroke="none"/></svg></button><button class="site-menu" type="button" aria-label="Open navigation menu" aria-expanded="false" aria-controls="ssn-site-nav"><span aria-hidden="true">&#9776;</span></button></div></div></header>
+
+    <section class="page-hero">
+        <div class="container">
+            <h1>Multistream video to YouTube, Twitch and Kick</h1>
+            <p>Video capture and restreaming require the <strong>standalone desktop app</strong> (v0.4.57 or later). If you use the Chrome extension, <a href="download.html#standalone">download the standalone app</a> for these steps.</p>
+        </div>
+    </section>
+
+    <main class="guide-section">
+        <div class="container">
+            <nav class="guide-jump-links" aria-label="On this page">
+                <a href="#obs-input">Stream directly from OBS</a>
+                <a href="#youtube-feed">Relay a live YouTube broadcast</a>
+                <a href="#destinations">Add destinations</a>
+                <a href="#two-qualities">Use two video qualities</a>
+            </nav>
+
+            <section class="guide-card">
+                <h2 id="obs-input">Stream directly from OBS with one video encode</h2>
+                <div class="guide-step-layout">
+                    <div>
+                        <p>Use this when all your channels can take the same picture and sound. OBS encodes once, and the app sends a copy to each destination.</p>
+                        <ol>
+                            <li>On the same computer as OBS, open <strong>File &gt; RTMP Input...</strong> in the standalone app and turn on <strong>Enable RTMP input</strong>.</li>
+                            <li>In OBS, open <strong>Settings &gt; Stream</strong> and choose <strong>Custom...</strong>. Use the app's <strong>Copy server URL</strong> and <strong>Copy stream key</strong> buttons to fill in the matching OBS fields.</li>
+                            <li>Use H.264 video and AAC audio. For example, use 1920 &times; 1080 at 60 fps, 6,000 kbps CBR and a 2-second keyframe interval for YouTube, Twitch and Kick.</li>
+                            <li>Click <strong>Start Streaming</strong> in OBS. When the app shows <strong>Receiving</strong>, <a href="#destinations">add your destinations</a> in that window.</li>
+                        </ol>
+                    </div>
+                    <figure class="guide-shot">
+                        <img src="images/guides/restream-rtmp-input.png" width="580" height="229" alt="RTMP Input enabled, with the local OBS server address and buttons to copy the server URL and stream key.">
+                    </figure>
+                </div>
+            </section>
+
+            <section class="guide-card">
+                <h2 id="youtube-feed">Relay an existing YouTube broadcast to Twitch and Kick</h2>
+                <div class="guide-step-layout">
+                    <div>
+                        <p>Keep streaming from OBS to YouTube as usual. The app can forward YouTube's H.264/AAC playback to Twitch and Kick without another video encode on your computer.</p>
+                        <ol>
+                            <li>Once live, click <strong>YouTube &gt; Paste a video link or ID</strong> in the app. Paste this broadcast's watch link and select <strong>Standard</strong> on the source card.</li>
+                            <li>Open the source's gear menu, check <strong>Local video feed</strong>, then click <strong>Activate source</strong>. Choose <strong>Show feed player</strong> in the gear menu to check playback.</li>
+                            <li>If YouTube asks you to sign in, click <strong>Sign-in</strong> on the source card, finish signing in, then reopen the player. If playback is still blocked, use <a href="#obs-input">direct OBS input</a>.</li>
+                            <li>Open <strong>Restream...</strong> in the same gear menu and <a href="#destinations">add Twitch and Kick</a>. Keep the YouTube source active while streaming.</li>
+                        </ol>
+                    </div>
+                    <figure class="guide-shot">
+                        <img src="images/guides/restream-source-menu.png" width="279" height="211" loading="lazy" alt="YouTube source gear menu with Local video feed checked and the Restream and Show feed player controls beneath it.">
+                    </figure>
+                </div>
+                <p>YouTube supplies the playback quality. To set an exact Twitch and Kick bitrate while keeping a higher-quality YouTube stream, use <a href="#two-qualities">two OBS outputs</a>.</p>
+            </section>
+
+            <section class="guide-card">
+                <h2 id="destinations">Add destinations and go live</h2>
+                <div class="guide-step-layout">
+                    <div>
+                        <p>In <strong>RTMP Input</strong> or the source's <strong>Restream</strong> window, choose <strong>Add destination...</strong> for each channel.</p>
+                        <ul class="guide-list">
+                            <li><strong>Twitch</strong> needs your stream key. The app fills in the server.</li>
+                            <li><strong>Kick</strong> needs the server URL and key from <strong>Creator Dashboard &gt; Channel &gt; Stream URL and Key</strong>.</li>
+                            <li><strong>YouTube</strong> uses <strong>Custom RTMP</strong>. Enter a name, then the stream URL and key from YouTube Studio. Skip YouTube here if OBS already sends to it.</li>
+                        </ul>
+                        <p>If prompted, click <strong>Choose FFmpeg...</strong> and select your installed FFmpeg executable (<code>ffmpeg.exe</code> on Windows). <a href="https://ffmpeg.org/download.html">Get FFmpeg</a>.</p>
+                        <p>Click <strong>Start</strong> beside each destination. Look for <strong>Streaming</strong> and check picture and sound in each channel's preview. <strong>Stop</strong> ends just that destination.</p>
+                    </div>
+                    <figure class="guide-shot">
+                        <img src="images/guides/restream-destinations.png" width="626" height="551" loading="lazy" alt="Restream window showing separate Start buttons for Kick and Twitch, Add destination and Choose FFmpeg.">
+                    </figure>
+                </div>
+            </section>
+
+            <section class="guide-card">
+                <h2 id="two-qualities">Keep YouTube at 1440p60 and Twitch and Kick at 1080p60</h2>
+                <p>For a fixed 6,000 kbps output to Twitch and Kick, use two OBS video encodes. The standalone app shares the 1080p encode between both channels.</p>
+                <ol>
+                    <li>Keep your main OBS output pointed at YouTube with your existing 2560 &times; 1440, 60 fps, H.265 and 10,000 kbps settings.</li>
+                    <li>Enable <strong>File &gt; RTMP Input...</strong> in the standalone app. In your OBS multistream plugin, create one extra output with the app's server URL and key. In <a href="https://obsproject.com/forum/resources/aitum-multistream.1991/">Aitum Multistream</a>, choose <strong>Main Outputs &gt; Add Output &gt; Other Service</strong>.</li>
+                    <li>In that output's <strong>Advanced Settings</strong>, select a hardware H.264 encoder, enable <strong>Rescale Output</strong> and set 1920 &times; 1080 at 60 fps. Use 6,000 kbps CBR, a 2-second keyframe interval and AAC audio.</li>
+                    <li>Start both OBS outputs. When <strong>RTMP Input</strong> shows <strong>Receiving</strong>, start Twitch and Kick there. If either is already streaming from the YouTube source, stop that destination on the source first.</li>
+                </ol>
+                <p>Allow more than 22 Mbps of upload capacity for this setup. The three video uploads use about 10 + 6 + 6 Mbps, plus audio and network overhead.</p>
+            </section>
+        </div>
+    </main>
+
+    <footer>
+        <div class="container">
+            <div class="footer-bottom">
+                <p>&copy; <span id="current-year">2026</span> Social Stream Ninja. GPLv3.0 License.</p>
+            </div>
+        </div>
+    </footer>
+
+    <script data-copy-markdown src="js/main.js"></script>
+    <script>
+        document.getElementById("current-year").textContent = new Date().getFullYear();
+    </script>
+</body>
+</html>

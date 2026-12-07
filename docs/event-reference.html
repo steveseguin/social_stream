@@ -522,7 +522,7 @@
                       <li><code>video_stats</code> uses a structured <code>meta</code> object for external encoder/server health, including <code>provider</code>, <code>label</code>, <code>online</code>, <code>bitrateKbps</code>, <code>rttMs</code>, <code>bufferMs</code>, packet loss/drop counters, and optional codec details.</li>
                     <li>Donation-style events may include a descriptive object: for example <code>{ amount, currency, supporter }</code> for Kick, <code>{ bits }</code> for Twitch cheers. Membership events have their own source-specific metadata; they are not automatically monetary donations.</li>
                     <li>Normalized Stripe, Ko-fi, Buy Me a Coffee, and Fourthwall webhook messages include provider-scoped <code>meta.webhookId</code>, copied from the provider's stable event identifier, so downstream pages can suppress retry and mixed-transport duplicates.</li>
-                    <li>Twitch raids pass <code>{ fromId, fromLogin, viewers }</code>. Other sources differ: Whatnot uses <code>meta.numRaiders</code>, while SharePlay uses optional <code>meta.fromLogin</code>/<code>meta.viewers</code>. Check the source-specific row before reading raid metadata.</li>
+                    <li>Twitch raids use <code>meta.viewers</code> for the raid size when known. EventSub also provides <code>meta.fromId</code> and <code>meta.fromLogin</code>. Whatnot uses <code>meta.numRaiders</code>, while SharePlay uses optional <code>meta.fromLogin</code> and <code>meta.viewers</code>.</li>
                     <li>Twitch EventSub reward redemptions expose <code>meta.rewardId</code>, <code>cost</code>, <code>rewardTitle</code>, <code>redemptionId</code>, and a legacy <code>alias</code> alongside the prepared message. DOM reward cards and other sources may supply fewer or different fields.</li>
                     <li><code>user_banned</code> is metadata-only for moderation widgets. It intentionally omits <code>chatname</code> and <code>chatmessage</code>; use <code>meta.username</code>, <code>meta.displayName</code>, <code>meta.avatarUrl</code>, and <code>meta.profileUrl</code>.</li>
                     <li>Chat transports that support source-control delete sync should expose the platform-native chat identifier as <code>meta.messageId</code> instead of relying on the dock's internal <code>data-mid</code> value. Loco prefixes the message ID with the stream ID so that a moderator's deletion matches only that stream.</li>
@@ -901,7 +901,7 @@
                             <tr>
                                 <td><code>raid</code></td>
                                 <td>EventSub <code>channel.raid</code> or USERNOTICE <code>msg-id=raid</code>.</td>
-                                <td><code>meta</code> = { fromId, fromLogin, viewers }. Cloud Lightweight's opt-in IRC raid alerts use these fields and preserve the native notice ID.</td>
+                                <td>WebSocket IRC reports the numeric raid size in <code>meta.viewers</code> when Twitch supplies it. EventSub also includes <code>meta.fromId</code> and <code>meta.fromLogin</code>. Cloud Lightweight's opt-in IRC raid alerts preserve the sender fields and native notice ID.</td>
                             </tr>
 							<tr>
 								<td><code>watch_streak</code></td>

@@ -2501,7 +2501,7 @@ async function ensureChatClientInstance() {
 			'display-name': payload.chatname || '',
 			'system-msg': payload.chatmessage || '',
 			'msg-id': payload.event || 'raid',
-			'msg-param-viewerCount': payload.viewers || ''
+			'msg-param-viewerCount': payload.viewers ?? ''
 		};
 		const notice = {
 			tags,
@@ -4064,7 +4064,12 @@ async function ensureChatClientInstance() {
 		
 		switch(msgId) {
 			case 'raid':
-				const raidViewerCount = parsedMessage.tags['msg-param-viewerCount'] || '0';
+				const viewerTag = parsedMessage.tags['msg-param-viewerCount'];
+				const raidViewerCount = viewerTag || '0';
+				const viewers = Number(viewerTag);
+				if (viewerTag != null && viewerTag !== '' && Number.isSafeInteger(viewers) && viewers >= 0) {
+					eventData.meta = { viewers };
+				}
 				const raidMessage = formatTranslation('twitch-raid-with-viewers', '{name} is raiding with {viewers} viewers!', {
 					name: displayName,
 					viewers: raidViewerCount

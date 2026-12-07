@@ -277,9 +277,10 @@
 			return null;
 		}
 		// 500 falling to 100 in even steps: one step per clue in a clue round, five steps across the clock otherwise.
-		function prize(cur) { return Math.round((500 - 400 * cur.stage / (cur.steps - 1)) / 10) * 10 * cur.mult; }
+		function stageFor(cur, progress) { return Math.min(cur.steps - 1, Math.floor(progress * cur.steps)); }
+		function prize(cur, stage = cur.stage) { return Math.round((500 - 400 * stage / (cur.steps - 1)) / 10) * 10 * cur.mult; }
 		function tick(cur, now) {
-			var p = cur.p = K.clamp((now - cur.start) / (cur.secs * 1000), 0, 1), stage = Math.min(cur.steps - 1, Math.floor(p * cur.steps));
+			var p = cur.p = K.clamp((now - cur.start) / (cur.secs * 1000), 0, 1), stage = stageFor(cur, p);
 			if (stage !== cur.stage) { cur.stage = stage; cur.stageAt = S.clock; }
 			return p;
 		}
@@ -342,7 +343,7 @@
 		function ask() {
 			var cur = S.cur;
 			S.phase = 'ask'; S.t = 0; cur.asked = S.clock;
-			cur.start = Date.now(); cur.deadline = cur.start + cur.secs * 1000;
+			cur.start = performance.now(); cur.deadline = cur.start + cur.secs * 1000;
 			if (K.demo) plan(cur);
 		}
 		// Demo chat: a few wrong guesses, a near miss, then up to three right answers.
@@ -360,11 +361,12 @@
 			}
 			script.sort(function (a, b) { return b.at - a.at; });
 		}
-		function win(g) {
+		function win(g, receivedAt) {
 			var cur = S.cur, slot = cur.winners.length, s = S.scores[g.p.key], pts, bonus, w;
 			if (!s) { if (S.count >= 4000) return; s = S.scores[g.p.key] = { p: g.p, total: 0, streak: 0, last: 0, since: 0, seq: seq++ }; S.count++; }
 			g.right = true;
-			pts = Math.round(prize(cur) * SHARE[slot] / 10) * 10;
+			var stage = stageFor(cur, (receivedAt - cur.start) / (cur.secs * 1000));
+			pts = Math.round(prize(cur, stage) * SHARE[slot] / 10) * 10;
 			// A chatter who places two rounds running is on a streak, which is worth a little extra.
 			s.streak = s.last > 0 && s.last === S.number - 1 ? s.streak + 1 : 1; s.last = S.number;
 			bonus = s.streak >= 2 ? 50 : 0;
@@ -372,7 +374,7 @@
 			w = { p: g.p, g: g, pts: pts, bonus: bonus, streak: s.streak, at: S.clock, slot: slot, landAt: 0, landed: false, from: null };
 			cur.winners.push(w);
 			// Once someone has it the rest of chat can read it, so the other two places stay open only a few seconds more.
-			if (slot === 0) cur.deadline = Math.min(cur.deadline, Date.now() + GRACE * 1000);
+			if (slot === 0) cur.deadline = Math.min(cur.deadline, receivedAt + GRACE * 1000);
 			if (cur.winners.length === 3) cur.fullAt = S.clock + 1.1;
 			V.win(w);
 		}
@@ -413,12 +415,10 @@
 
 		K.onChat(function (msg) {
 			if (msg.private) return;
-			var cur = S.cur, p = msg.player, now = Date.now(), g, res;
+			var cur = S.cur, p = msg.player, g, res;
 			if (S.phase === 'idle') { if (pool.length) newGame(); return; }
-			// A message can land between two frames, so the clock is read here: nothing counts after the round has
-			// closed, and the prize is what it is worth at this moment.
-			if (S.phase !== 'ask' || !msg.lower || msg.text.length > 200 || msg.words.length > 14 || now >= cur.deadline) return;
-			tick(cur, now);
+			if (S.phase !== 'ask' || !msg.lower || msg.text.length > 200 || msg.words.length > 14 ||
+				msg.receivedAt < cur.start || msg.receivedAt >= cur.deadline) return;
 			g = cur.byKey[p.key];
 			if (g && (g.right || g.n >= 12)) return;
 			res = cur.winners.length < 3 ? judge(msg.text, cur.e, known) : 0;
@@ -429,14 +429,14 @@
 				cur.guessers.push(g);
 			}
 			g.n++; g.hop = S.clock;
-			if (res === 2) win(g);
+			if (res === 2) win(g, msg.receivedAt);
 			else if (res === 1) g.warm = S.clock;
 			else g.miss = S.clock;
 			V.guess(res);
 		});
 
 		function update(dt) {
-			var now = Date.now(), cur = S.cur, s, n, p;
+			var now = performance.now(), cur = S.cur, s, n, p;
 			S.clock += dt; S.t += dt;
 			while (script.length && now >= script[script.length - 1].at) { s = script.pop(); K.say(s.name, s.text); }
 			if (S.phase === 'card') {
@@ -445,7 +445,7 @@
 				p = tick(cur, now);
 				while (cur.dropped < cur.dropAt.length && p >= cur.dropAt[cur.dropped]) { cur.dropClock[cur.dropped] = S.clock; V.drop(cur.dropped++); }
 				while (cur.hinted < cur.hintAt.length && p >= cur.hintAt[cur.hinted]) { n = cur.hintOrder[cur.hinted++]; cur.cells[n].shown = true; cur.cells[n].at = S.clock; }
-				if (now >= cur.deadline || (cur.winners.length >= 3 && S.clock >= cur.fullAt)) close();
+				if ((now >= cur.deadline && !K.hasQueuedChatBefore(cur.deadline)) || (cur.winners.length >= 3 && S.clock >= cur.fullAt)) close();
 			} else if (S.phase === 'close') {
 				if (S.t >= T.CLOSE) afterClose();
 			} else if (S.phase === 'board') {

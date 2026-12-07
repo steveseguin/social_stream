@@ -255,7 +255,8 @@
 				var receipt = identity && seen.get(identity);
 				var at = Array.isArray(receipt) ? receipt[0] : receipt;
 				if (!receipt || now - at >= 30 * minute) {
-					receipt = credit(action, kind, price, gifts, token, name);
+					// A completed crowdfund can play the gift action. Its contributions already earned supporter credit.
+					receipt = credit(action, kind, price, gifts, worth.event === "giftfunded" ? "" : token, name);
 					if (streak) receipt[7] = level;
 					if (identity) {
 						seen.delete(identity); seen.set(identity, receipt);

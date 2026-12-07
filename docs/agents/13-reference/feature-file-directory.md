@@ -74,7 +74,7 @@ Combine layers existing browser sources. The widget importer handles compatible 
 The remote camera link generator and Auto Mixer address camera/video layouts. The OBS control dock drives broadcast controls. The WebSocket tester checks an OBS connection.
 
 - **Pages** `vdo.html`, `automix.html`, `obs-control-dock.html`, `obs-websocket-test.html`.
-- **Guides** [OBS quick start](../../obs-quick-start.html), [OBS Studio](../../obs-studio-guide.html), [OBS troubleshooting](../../obs-troubleshooting.html), [OBS Control Dock](../../obs-control-dock-guide.html), [VDO.Ninja native app](../../vdo-native-social-stream-guide.html), [Incoming bitrate and video stats](../../video-stats-bitrate.html), [Meld Studio](../../meld-guide.html).
+- **Guides** [OBS quick start](../../obs-quick-start.html), [OBS Studio](../../obs-studio-guide.html), [Multistream video with the standalone app](../../video-restreaming.html), [OBS troubleshooting](../../obs-troubleshooting.html), [OBS Control Dock](../../obs-control-dock-guide.html), [VDO.Ninja native app](../../vdo-native-social-stream-guide.html), [Incoming bitrate and video stats](../../video-stats-bitrate.html), [Meld Studio](../../meld-guide.html).
 
 ### Events, effects, stickers, credits and tickers
 
