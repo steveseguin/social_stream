@@ -655,6 +655,9 @@
             }
 
             if (window.location.protocol === 'https:' && /^ws:\/\//i.test(wsUrl || '')) {
+                if (/^ws:\/\/127\.0\.0\.1:4455\/?$/i.test(String(wsUrl || ''))) {
+                    hints.push('If Chrome asks whether to let this trusted site access apps on this computer, allow it to connect to OBS. Then use Connect in the OBS WebSocket Tester to retry if needed.');
+                }
                 hints.push('Some external browsers block ws:// from an https:// page. If that happens, run the overlay inside OBS Browser Source or use a secure websocket endpoint.');
             }
 
