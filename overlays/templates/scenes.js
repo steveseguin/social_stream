@@ -157,8 +157,8 @@
 		})(last);
 	}
 
-	var SCREEN_BACKDROPS = (SSO.ENGINE_LIST || []).concat(BACKDROPS, [["copper-griffin", "The Copper Griffin"], ["moonvault", "Moonvault observatory"], ["night-heron", "Night heron marsh"], ["emerald-fanlight", "Emerald cinema"], ["palm-run", "Palm Run motor inn"], ["aftershift-garage", "Aftershift garage"], ["switchback-lookout", "Switchback lookout"], ["spoke-check", "Spoke Check BMX"], ["gravel-hour", "Gravel Hour night rally"]]);
-	var PHOTO_SCREENS = ["copper-griffin", "moonvault", "emerald-fanlight", "palm-run", "aftershift-garage", "switchback-lookout", "spoke-check", "gravel-hour"];
+	var SCREEN_BACKDROPS = (SSO.ENGINE_LIST || []).concat(BACKDROPS, [["copper-griffin", "The Copper Griffin"], ["moonvault", "Moonvault observatory"], ["night-heron", "Night heron marsh"], ["emerald-fanlight", "Emerald cinema"], ["palm-run", "Palm Run motor inn"], ["aftershift-garage", "Aftershift garage"], ["switchback-lookout", "Switchback lookout"], ["spoke-check", "Spoke Check BMX"], ["gravel-hour", "Gravel Hour night rally"], ["button-room", "Button Room poker"], ["rouge-hour", "Rouge Hour cabaret"], ["variation-board", "The Variation chessboard"]]);
+	var PHOTO_SCREENS = ["copper-griffin", "moonvault", "emerald-fanlight", "palm-run", "aftershift-garage", "switchback-lookout", "spoke-check", "gravel-hour", "rouge-hour", "button-room"];
 	var MAZES = ["maze", "hedgemaze", "clockmaze", "snowmaze"];
 
 	function startBackground(id, host, options, config) {
@@ -191,6 +191,9 @@
 			{ key: "qrcaption", label: "QR caption", type: "text", group: "Socials", default: "Scan to follow" },
 			{ key: "backdrop", label: "Background", type: "select", group: "Background", default: "nebula", options: SCREEN_BACKDROPS },
 			{ key: "motion", label: "Motion", type: "bool", group: "Background", default: true, show: { backdrop: PHOTO_SCREENS } },
+			{ key: "ante", label: "Ante", type: "text", group: "Content", default: "", show: { backdrop: "button-room" } },
+			{ key: "fen", label: "Chess position (FEN)", type: "text", group: "Content", default: "6k1/5ppp/8/8/8/8/4RPPP/6K1 w - - 0 1", show: { backdrop: "variation-board" } },
+			{ key: "solution", label: "Move at zero (SAN)", type: "text", group: "Content", default: "", help: "Enter a legal move such as Re8# to reveal it when the countdown ends.", show: { backdrop: "variation-board" } },
 			{ key: "ticketshop", label: "Shop name", type: "text", group: "Content", default: "Aftershift Motor Works", show: { backdrop: "aftershift-garage", layout: "split", panel: false } },
 			{ key: "mazetimer", label: "Finish maze with countdown", type: "bool", group: "Background", default: false, show: { backdrop: MAZES } },
 			{ key: "c1", label: "Background colour 1", type: "color", group: "Background", default: "0b0420", show: { backdrop: "!stormfield" } },
@@ -331,6 +334,11 @@
 			".scn-countbox{margin-top:.45em;display:flex;flex-direction:column;align-items:inherit;}",
 			".scn-countlabel{font-size:.14em;letter-spacing:.35em;text-transform:uppercase;opacity:.8;margin-bottom:.3em;}",
 			".scn-count{font-size:.55em;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:.04em;text-shadow:0 0 .4em currentColor;}",
+			".scn-button .scn-main:before,.scn-rouge .scn-main:before{display:none;}.scn-button.l-split .scn-main,.scn-rouge.l-split .scn-main,.scn-study.l-split .scn-main{max-width:44%;}.scn-button .scn-sub,.scn-rouge .scn-sub,.scn-study .scn-sub{order:-1;font:700 .18em/1.3 Arial,sans-serif;text-transform:uppercase;letter-spacing:.16em;margin:0 0 1em;opacity:1;}.scn-button .scn-sub:before{content:'\\2666';color:var(--spot);display:inline-block;margin-right:.5em;}.scn-button .scn-title{font-size:1.04em;letter-spacing:-.02em;font-weight:800;line-height:1;font-variant-numeric:tabular-nums;}.scn-ante{order:-1;margin-bottom:.45em;border:1px solid currentColor;border-radius:4em;padding:.12em .64em;font:700 .2em/1.1 Consolas,monospace;text-transform:uppercase;}.scn-ante span{font-weight:400;}",
+			".scn-button .scn-countbox,.scn-study .scn-countbox{border-top:1px solid currentColor;align-items:flex-start;padding-top:.17em;margin-top:.23em;}.scn-button .scn-count,.scn-study .scn-count{font:700 .47em/1.05 Consolas,monospace;letter-spacing:-.035em;text-shadow:none;}.scn-button .scn-countlabel,.scn-study .scn-countlabel{font:700 .13em/1.1 Arial,sans-serif;letter-spacing:.14em;}.scn-button .scn-returned .scn-countlabel,.scn-study .scn-returned .scn-countlabel,.scn-rouge .scn-returned .scn-countlabel{display:none;}",
+			".scn-rouge.l-split .scn-main{align-items:center;text-align:center;}.scn-rouge .scn-title{font-size:1.04em;line-height:1.05;font-weight:500;font-style:italic;letter-spacing:-.05em;}.scn-rouge .scn-sub{font-size:.17em;letter-spacing:.29em;border-top:3px double var(--spot);padding-top:.8em;}.scn-rouge .scn-countbox{align-items:center;}.scn-rouge .scn-count{font:italic .42em/1.1 Georgia,serif;letter-spacing:.02em;text-shadow:none;}.scn-rouge .scn-countlabel{font:700 .13em/1.2 Arial,sans-serif;letter-spacing:.18em;}.scn.settle>.scn-bg{transform-origin:75% center;animation:scn-night-settle var(--drift) ease-in-out infinite alternate;}@keyframes scn-night-settle{to{transform:scale(1.04);}}@media(prefers-reduced-motion:reduce){.scn.settle>.scn-bg{animation:none;}}",
+			".scn-study{background:radial-gradient(ellipse at 73% 40%,#483638,#211b22 68%);}.scn-study.l-split .scn-main{flex:0 1 42%;}.scn-study .scn-title{font-weight:500;font-style:italic;font-size:1.12em;line-height:1.03;}.scn-study .scn-sub{color:#e8b583;}.study-sheet{position:absolute;right:6%;top:50%;transform:translateY(-50%);width:min(44vw,75vh);color:#251d22;box-shadow:.6vmin .85vmin 0 #120f1480;background:#e4d6be;border:.55vmin solid #e4d6be;font:400 min(5.1vw,8.5vh)/1 'Segoe UI Symbol','DejaVu Sans',serif;}.study-grid{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));}.study-grid .square{position:relative;display:flex;align-items:center;justify-content:center;height:min(5.5vw,9.375vh);background:#ece2ce;}.study-grid .dark{background:#a17b68;}.study-grid .piece{position:relative;z-index:1;color:#29222a;text-shadow:0 1px 0 #ddd0b3;}.study-grid .piece.white{color:#fffaf0;text-shadow:-.023em 0 #28222a,.023em 0 #28222a,0 -.023em #28222a,0 .032em #28222a;}.study-grid .square.last{box-shadow:inset 0 0 0 .055em #917013;background:#efcc75;}.study-grid small{position:absolute;font:700 .15em/1 Arial,sans-serif;}.study-grid .rank{top:4%;left:4%;}.study-grid .file{bottom:4%;right:4%;}.study-note{font:700 .22em/1.3 Arial,sans-serif;letter-spacing:.13em;text-transform:uppercase;padding:.55em .45em .32em;}",
+			"@media(max-aspect-ratio:1/1){.scn-button.l-split>.scn-bg,.scn-rouge.l-split>.scn-bg{bottom:27%;background-position:81% center;}.scn.scn-button.l-split .scn-body,.scn.scn-rouge.l-split .scn-body{padding:4vh 7vw;background:linear-gradient(0deg,#0b1411 0 30%,transparent 56%);}.scn.scn-rouge.l-split .scn-body{background:linear-gradient(0deg,#210c15 0 30%,transparent 56%);align-items:center;}.scn.scn-button.l-split .scn-main,.scn.scn-rouge.l-split .scn-main{max-width:100%;}.scn-button .scn-title,.scn-rouge .scn-title{font-size:1.3em;}.scn-study.l-split .scn-body{top:calc(min(79vw,48vh) + 9vh);flex-direction:column;align-items:flex-start;justify-content:center;padding:2vh 7vw;}.scn-study.l-split .scn-main{flex:none;max-width:100%;}.scn-study .scn-sub{margin:0 0 .42em;}.study-sheet{width:min(79vw,48vh);top:5%;right:50%;transform:translateX(50%);font-size:min(9vw,5.55vh);}.study-grid .square{height:min(9.875vw,6vh);}}",
 			".scn-game-top .scn-title{font-size:clamp(.65em,var(--game-title-size),2em);}",
 			".scn-game-top .scn-title,.scn-game-top .scn-sub,.scn-game-top .scn-count{text-shadow:-1px -1px #171525,1px -1px #171525,-1px 1px #171525,1px 1px #171525,0 3px #171525;}",
 			".scn-socials{display:flex;flex-wrap:wrap;justify-content:inherit;font-size:.2em;margin-top:1.5em;transition:opacity 1.2s,transform 1.2s;}",
@@ -359,7 +367,9 @@
 			var lookout = c.backdrop === "switchback-lookout";
 			var spoke = c.backdrop === "spoke-check";
 			var gravel = c.backdrop === "gravel-hour";
-			var fitWidth = newMaze || spoke || gravel || c.backdrop === "city-rooftop";
+			var poker = c.backdrop === "button-room", cabaret = c.backdrop === "rouge-hour", study = c.backdrop === "variation-board";
+			var editorial = poker || cabaret || study;
+			var fitWidth = newMaze || editorial || spoke || gravel || c.backdrop === "city-rooftop";
 			var caption = newMaze && c.layout === "corner" && c.panel && !c.camspot && !c.subtitle && !c.socials && !c.qr && !c.messages && (c.title || c.minutes > 0 || c.target);
 			if (caption) {
 				el.classList.add("maze-caption");
@@ -376,7 +386,10 @@
 			bgHost.className = "scn-bg";
 			el.appendChild(bgHost);
 			var mazeEnd;
-			if (marsh) {
+			if (study) {
+				el.classList.add("scn-study");
+				if (c.font === "Playfair Display") el.style.fontFamily = "'Playfair Display', Georgia, serif";
+			} else if (marsh) {
 				el.classList.add("scn-marsh");
 				if (c.font === "Cinzel") el.style.fontFamily = "'Cinzel', Georgia, serif";
 				bgHost.style.background = SSO.color(c.c1);
@@ -386,6 +399,13 @@
 				});
 			} else if (PHOTO_SCREENS.indexOf(c.backdrop) !== -1) {
 				el.classList.add("scn-tabletop");
+				if (poker || cabaret) {
+					el.classList.add(poker ? "scn-button" : "scn-rouge");
+					if (c.motion) el.classList.add("settle");
+					el.style.setProperty("--drift", (18 / c.speed) + "s");
+					el.style.setProperty("--spot", SSO.color(c.accent));
+					if (cabaret && c.font === "Playfair Display") el.style.fontFamily = "'Playfair Display', Georgia, serif";
+				}
 				if (cinema) el.classList.add("scn-cinema");
 				if (motel) el.classList.add("scn-coast");
 				if (garage) el.classList.add("scn-garage");
@@ -450,13 +470,14 @@
 			var socialHTML = socials.length ? '<div class="scn-socials">' + socials.map(function (s) { return "<span>" + SSO.iconHTML(s.net, c.icons) + esc(s.handle) + "</span>"; }).join("") + "</div>" : "";
 			var qrHTML = c.qr ? '<div class="scn-qr"><div class="scn-qr-box"></div>' + (c.qrcaption ? '<div class="scn-qr-cap">' + esc(c.qrcaption) + "</div>" : "") + "</div>" : "";
 			var split = c.layout === "split";
-			var showTitle = (c.backdrop !== "stormfield" && !garage && !lookout && !spoke && !gravel) || c.title.trim();
+			var showTitle = (c.backdrop !== "stormfield" && !garage && !lookout && !spoke && !gravel && !editorial) || c.title.trim();
 			var paceNote = gravel && split ? '<svg class="scn-pace" viewBox="0 0 70 48" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="3"><circle cx="8" cy="39" r="4"/><path d="M12 39h9l9-9-11-7 13-13h14l8 9 9-10"/></g><path d="M55 7h10v10z" fill="currentColor"/></svg>' : "";
 			var mainContent = (showTitle ? '<h1 class="scn-title" style="' + (c.upper ? "text-transform:uppercase;letter-spacing:.04em;" : "") + '"><span class="scn-tt">' + SSO.fxHTML(c.title, c.fx) + "</span></h1>" : "") +
 				(c.subtitle ? '<div class="scn-sub">' + esc(c.subtitle) + "</div>" : "") +
 				(c.minutes > 0 || c.target ? '<div class="scn-countbox">' + paceNote + (c.countlabel ? '<div class="scn-countlabel">' + esc(c.countlabel) + "</div>" : "") + '<div class="scn-count" style="color:' + SSO.color(c.accent) + '"></div></div>' : "") +
 				(split ? "" : socialHTML + qrHTML) +
 				(msgs.length ? '<div class="scn-msg">' + msgs.map(function (m) { return "<span>" + esc(m) + "</span>"; }).join("") + "</div>" : "");
+			if (poker && c.ante.trim()) mainContent += '<div class="scn-ante"><span>Ante</span> ' + esc(c.ante) + '</div>';
 			var ticket = garage && split && !c.panel && (mainContent || c.ticketshop);
 			if (ticket && c.ticketshop) {
 				var wheel = '<svg viewBox="0 0 56 28" aria-hidden="true"><path fill="currentColor" d="M0 4h16l4 4H5zm7 7h10l2 3h-8zm49-7H40l-4 4h15zm-7 7H39l-2 3h8z"/><g fill="none" stroke="currentColor"><circle cx="28" cy="14" r="11" stroke-width="3"/><circle cx="28" cy="14" r="6" stroke-width="2"/><path d="m21 8 4 4m6 4 5 4m-12 1 3-4m4-7 3-4"/></g></svg>';
@@ -469,6 +490,37 @@
 			body.innerHTML = main + side;
 			el.appendChild(body);
 			root.appendChild(el);
+			var chessBoard, game, studyNote, timeUp = false;
+			function drawStudy() {
+				if (!window.Chess || !window.SSNChessBoard || !root.contains(el)) return;
+				game = new window.Chess();
+				var fen = c.fen.trim(), placement = fen.split(/\s+/)[0];
+				var valid = game.load(fen) && placement.split("k").length === 2 && placement.split("K").length === 2;
+				if (!valid && !(ctx && ctx.preview)) return;
+				var sheet = document.createElement("div");
+				sheet.className = "study-sheet";
+				sheet.innerHTML = '<div class="study-grid"></div><div class="study-note"></div>';
+				bgHost.appendChild(sheet);
+				if (!valid) { sheet.lastChild.textContent = "Enter a FEN position with both kings."; return; }
+				chessBoard = window.SSNChessBoard(sheet.firstChild, game);
+				studyNote = sheet.lastChild;
+				chessBoard.draw();
+				studyNote.textContent = game.in_checkmate() ? "Checkmate" : game.in_stalemate() ? "Stalemate" : game.turn() === "w" ? "White to move" : "Black to move";
+				if (timeUp) revealStudy();
+			}
+			function revealStudy() {
+				timeUp = true;
+				if (!chessBoard || !c.solution.trim()) return;
+				var move = game.move(c.solution.trim());
+				if (move) {
+					chessBoard.draw(move);
+					studyNote.textContent = "Solution  /  " + move.san;
+				}
+			}
+			if (study) {
+				if (window.Chess && window.SSNChessBoard) drawStudy();
+				else SSO.loadScripts(["thirdparty/chess-0.10.3.js", "games/chess-board.js"], drawStudy);
+			}
 			if (showTitle && c.fx && c.fx !== "ransom") { SSO.applyFX(body.querySelector(".scn-tt"), c.fx, c.fx1, c.fx2, c.fx3); }
 			var qrBox = body.querySelector(".scn-qr-box");
 			if (qrBox && window.QRCode) {
@@ -478,7 +530,7 @@
 			// A long title or a big size would otherwise run off the top and bottom of the scene.
 			var fitText = function () {
 				var size = c.fontsize;
-				if (marsh || cinema || motel || garage || lookout || spoke || gravel) {
+				if (marsh || cinema || motel || garage || lookout || spoke || gravel || editorial) {
 					var designWidth = root.clientWidth < root.clientHeight ? 1100 : 1920;
 					size *= Math.min(root.clientWidth / designWidth, root.clientHeight / 1080);
 				}
@@ -528,7 +580,8 @@
 					var left = end - Date.now();
 					if (left <= 0) {
 						count.textContent = c.endtext;
-						if (ticket || lookout || spoke || gravel) count.parentNode.classList.add("scn-returned");
+						if (study) revealStudy();
+						if (ticket || lookout || spoke || gravel || editorial) count.parentNode.classList.add("scn-returned");
 						clearInterval(timer);
 						return;
 					}
@@ -597,7 +650,8 @@
 			{ key: "social", label: "Social handle (optional)", type: "text", group: "Content", default: "", help: "Format: twitch:yourname" },
 			{ key: "flag", label: "Flag next to the name", type: "select", group: "Content", default: "", options: [["", "None"]].concat(SSO.COUNTRIES.map(function (k) { return [k[0], k[1]]; })) },
 			SSO.f.iconStyle("mono"),
-			{ key: "style", label: "Style", type: "select", group: "Style", default: "slab", options: [["slab", "Two-tone slab"], ["split", "Split tag"], ["underline", "Underline"], ["bubble", "Rounded bubble"], ["minimal", "Text only"], ["plaque", "Character plaque"], ["slate", "Director's slate"], ["marina", "Marina radio"], ["southpaw", "Southpaw fight bill"]] },
+			{ key: "style", label: "Style", type: "select", group: "Style", default: "slab", options: [["slab", "Two-tone slab"], ["split", "Split tag"], ["underline", "Underline"], ["bubble", "Rounded bubble"], ["minimal", "Text only"], ["plaque", "Character plaque"], ["slate", "Director's slate"], ["marina", "Marina radio"], ["southpaw", "Southpaw fight bill"], ["microom", "Close Mic podcast"], ["wordrack", "Double Letter rack"]] },
+			{ key: "showname", label: "Podcast name", type: "text", group: "Content", default: "", show: { style: "microom" } },
 			{ key: "seed", label: "Player number", type: "text", group: "Content", default: "", show: { style: "southpaw" } },
 			{ key: "vhfchannel", label: "Radio channel", type: "number", group: "Content", default: 16, min: 1, max: 88, step: 1, show: { style: "marina" } },
 			{ key: "bg", label: "Main colour", type: "color", group: "Style", default: "111827" },
@@ -652,6 +706,8 @@
 			".lt.plaque .lt-name,.lt.plaque .lt-tag{max-width:100%;padding:0;white-space:normal;overflow-wrap:anywhere;} .lt.plaque .lt-name{line-height:1.08;} .lt.plaque .lt-tag{display:block;margin-top:.18em;font:600 .41em/1.2 Georgia,serif;letter-spacing:.065em;} .lt.plaque.out{opacity:0;}",
 			".lt.southpaw{position:relative;isolation:isolate;box-sizing:border-box;display:grid;align-items:center;align-content:center;grid-template-columns:auto auto;column-gap:.27em;min-height:2.07em;padding:.16em .64em .15em 2.54em;flex:none;transition:opacity .22s ease-out;}.lt.southpaw.out{opacity:0;}.lt.southpaw:before{content:'';position:absolute;z-index:-1;top:.14em;right:0;bottom:.03em;left:.29em;background:var(--board);clip-path:polygon(2% 12%,99% 0,96% 55%,100% 54%,94% 90%,61% 94%,66% 95%,0 100%,1% 62%,0 65%);}.lt.southpaw:after{content:'';position:absolute;z-index:-1;left:.13em;bottom:.09em;width:2.22em;height:1.8em;background:var(--trim);clip-path:polygon(0 62%,96% 0,57% 43%,100% 27%,16% 88%,51% 52%,0 87%);}",
 			".lt.southpaw .lt-name{grid-area:1/1;font-size:1.09em;font-weight:800;font-style:italic;letter-spacing:.005em!important;padding:0 .13em .04em .05em;line-height:1.11;text-shadow:.032em .038em 0 #101018!important;}.lt.southpaw .lt-tag{grid-area:2/1;justify-self:start;align-self:start;margin:.1em 0 0;padding:.18em .68em .20em .5em;font:900 .29em/1 Arial,sans-serif;letter-spacing:.12em;transform:skew(-7deg);text-transform:uppercase;background:var(--trim);text-shadow:none!important;}.lt.southpaw .lt-seed{grid-area:1/2/3/3;align-self:center;padding:0 .23em 0 .22em;border-left:.025em solid var(--trim);font-weight:900;font-style:italic;font-size:.92em;line-height:1;letter-spacing:-.035em;color:var(--trim);}.lt-panther{position:absolute;z-index:1;left:0;top:-1%;width:2.48em;height:100%;background:url('scenery/southpaw-cat.webp') 50% 50%/contain no-repeat;pointer-events:none;}@media(prefers-reduced-motion:reduce){.lt.southpaw,.lt.southpaw>*{transition:none!important;}}",
+			".lt.microom{position:relative;isolation:isolate;box-sizing:border-box;align-items:flex-start;min-height:2.55em;padding:.23em .65em .22em 2.02em;flex:none;}.lt.microom:before{content:'';position:absolute;z-index:-1;top:8%;bottom:7%;right:0;left:.54em;background:linear-gradient(90deg,transparent 0 96%,#ffffff10 96%),var(--stock);border-bottom:.055em solid var(--trim);border-right:.08em solid var(--trim);}.lt.microom:after{content:'';position:absolute;top:0;left:0;width:1.91em;height:100%;background:url('scenery/close-mic.webp') center/contain no-repeat;}.lt-show{color:var(--trim);font:700 .25em/1.15 Consolas,monospace;letter-spacing:.13em;text-transform:uppercase;}.lt-show:before{content:'';display:inline-block;margin-right:.5em;width:1.65em;height:.85em;background:currentColor;clip-path:polygon(0 44%,17% 44%,23% 22%,32% 75%,43% 0,55% 64%,62% 29%,70% 44%,100% 44%,100% 63%,76% 63%,64% 50%,54% 86%,44% 35%,31% 100%,20% 53%,18% 63%,0 63%);}.lt.microom .lt-name{padding:.04em 0 0;line-height:1;letter-spacing:-.015em;font-weight:800;}.lt.microom .lt-tag{padding:.17em 0 0;font:600 .37em/1.12 Arial,sans-serif;letter-spacing:.018em;}",
+			".lt.wordrack{position:relative;align-items:stretch;flex:none;}.lt.wordrack .lt-name{display:flex;align-items:center;gap:.055em;padding:.13em .16em .21em;overflow:visible;background:linear-gradient(0deg,#240e0b,transparent 14%,var(--trim) 17%,var(--stock) 28%,var(--stock) 81%,transparent 82%);border-radius:0 0 .08em .08em;}.lt-tile{display:inline-flex;position:relative;align-items:center;justify-content:center;box-sizing:border-box;width:1.05em;height:1.11em;padding:0 .06em .09em 0;font-weight:700;font-size:1em;background:linear-gradient(109deg,#f8e8bf,#d8b47e);border-radius:.07em;box-shadow:inset .025em .035em #fff5db,inset -.025em -.08em #987851,0 .06em .04em #190d09;line-height:1;text-shadow:none;}.lt-tile:nth-child(3n+1){transform:rotate(-1.5deg);}.lt-tile small{position:absolute;bottom:.53em;right:.3em;font:700 .22em/1 Arial,sans-serif;}.lt.wordrack .lt-tag{align-self:center;padding:.28em 1em .39em;background:var(--stock);border-bottom:.12em solid var(--trim);font:700 .32em/1.05 Arial,sans-serif;letter-spacing:.09em;text-transform:uppercase;}.lt.microom.out,.lt.wordrack.out{opacity:0;}@media(prefers-reduced-motion:reduce){.lt.microom>*,.lt.wordrack>*{transition:none;}}",
 			".lt > *{transition:transform .65s cubic-bezier(.2,.9,.2,1),opacity .5s,clip-path .7s cubic-bezier(.6,0,.2,1);}",
 			".lt.a-slide.out .lt-name{transform:translateX(-120%);opacity:0;} .lt.a-slide.out .lt-tag{transform:translateX(-140%);opacity:0;transition-delay:.08s;}",
 			".lt.a-wipe > *{clip-path:inset(0 0 0 0);} .lt.a-wipe.out > *{clip-path:inset(0 100% 0 0);}",
@@ -699,6 +755,30 @@
 				el.insertAdjacentHTML("afterbegin", '<div class="lt-radio-face"><span class="lt-radio-ch">VHF CH</span><b class="lt-radio-digits"></b><i class="lt-radio-grille"></i><i class="lt-radio-knob"></i><i class="lt-radio-lamp"></i></div>');
 				el.querySelector(".lt-radio-digits").textContent = SSO.pad(c.vhfchannel);
 			}
+			if (c.style === "microom" || c.style === "wordrack") {
+				el.style.setProperty("--stock", SSO.color(c.bg));
+				el.style.setProperty("--trim", SSO.color(c.accent));
+				if (c.style === "microom" && c.showname) {
+					var mast = document.createElement("div");
+					mast.className = "lt-show";
+					mast.textContent = c.showname;
+					el.insertBefore(mast, el.firstChild);
+				}
+				if (c.style === "wordrack") {
+					var rack = el.querySelector(".lt-name");
+					if (rack.lastChild && rack.lastChild.nodeType === 3) rack.removeChild(rack.lastChild); // Keep an optional flag before the tiles.
+					var points = { A:1, B:3, C:3, D:2, E:1, F:4, G:2, H:4, I:1, J:8, K:5, L:1, M:3, N:1, O:1, P:3, Q:10, R:1, S:1, T:1, U:1, V:4, W:4, X:8, Y:4, Z:10 };
+					Array.from(c.name.toUpperCase()).forEach(function (ch) {
+						var tile = document.createElement("span");
+						tile.className = "lt-tile";
+						tile.textContent = ch === "?" ? "" : ch;
+						var value = document.createElement("small");
+						value.textContent = points[ch] || "";
+						tile.appendChild(value);
+						rack.appendChild(tile);
+					});
+				}
+			}
 			if (c.style === "southpaw") {
 				if (c.font === "Barlow Condensed") el.style.fontFamily = "'Barlow Condensed', 'Arial Narrow', Arial, sans-serif";
 				el.style.setProperty("--board", SSO.color(c.bg));
@@ -713,7 +793,7 @@
 			}
 			wrap.appendChild(el);
 			root.appendChild(wrap);
-			if (c.style === "slate" || c.style === "marina" || c.style === "southpaw") {
+			if (c.style === "slate" || c.style === "marina" || c.style === "southpaw" || c.style === "microom" || c.style === "wordrack") {
 				function fitNameplate() {
 					var unit = Math.min(c.fontsize * root.clientWidth / 900, root.clientHeight / 2.8);
 					var inset = Math.min(24, root.clientWidth * .028);

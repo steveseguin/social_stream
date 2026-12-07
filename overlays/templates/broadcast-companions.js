@@ -102,4 +102,38 @@
 		name: "Sidecut dubplate track ID", thumbnail: "thumbs/gallery/sidecut.webp", tags: ["music", "retro", "punk"],
 		values: { style: "sidecut", tracks: "Yard Echo - Pressure Drop Dub\nCut Relay - Needle Return", label: "On the decks", hold: 18, bg: "132c29", bgopacity: 1, fg: "fff3cf", accent: "8dedb5", font: "Barlow Condensed", fontsize: 38 }
 	});
+	if (names) names.presets.push({
+		name: "Close Mic podcast guest", thumbnail: "thumbs/gallery/close-mic.webp", tags: ["podcast", "music", "pro"],
+		values: { style: "microom", name: "Maya Brooks", tagline: "Producer / Guest", showname: "Room Tone", font: "Barlow Condensed", bg: "1e2023", fg: "fff6e8", accent: "fd694f", fg2: "fce8d1", fontsize: 58, upper: false }
+	});
+	var newsBanner = SSO.get("banner");
+	if (newsBanner) newsBanner.presets.push({
+		name: "Press Wire news desk", thumbnail: "thumbs/gallery/press-wire.webp", tags: ["news", "pro"],
+		values: { bgstyle: "wirepress", label: "The Wire", newsdesk: "CITY DESK", stationclock: "local", messages: "Night service returns to the East Line\nPublic gallery opens its doors on Friday\nWeekend markets move to the riverside", socialsin: "off", socials: "", hold: 6, transition: "fade", bg: "fff6dd", bgopacity: 1, fg: "162b29", accent: "ffc24c", radius: 0, height: 90, font: "Barlow Condensed", fontsize: 40, shadow: false }
+	});
+	var scoreCard = SSO.get("infocard");
+	if (scoreCard) scoreCard.presets.push({
+		name: "Touchline sports scorebug", thumbnail: "thumbs/gallery/touchline.webp", tags: ["sports", "pro", "gaming"],
+		values: { layout: "touchline", title: "Derby night", period: "2nd half", rows: "North End|2\nAthletic|1", icon: "", bg: "122324", bgopacity: 1, fg: "f4fff0", accent: "c1fa50", radius: 0, font: "Barlow Condensed", fontsize: 34 }
+	});
+	if (names) names.presets.push({
+		name: "Double Letter Scrabble rack", thumbnail: "thumbs/gallery/double-letter.webp", tags: ["tabletop", "scrabble", "gaming"],
+		values: { style: "wordrack", name: "QUAVERS", tagline: "Word of the round", font: "Barlow Condensed", bg: "3a211e", accent: "cb7855", fg: "23191a", fg2: "fce5c7", fontsize: 57, anim: "wipe" }
+	});
+	if (screens) screens.presets.push({
+		name: "The Variation chess study", thumbnail: "thumbs/gallery/variation-board.webp", tags: ["chess", "tabletop", "gaming"],
+		values: { backdrop: "variation-board", title: "Mate in one", subtitle: "The Variation", countlabel: "Study time", minutes: 1, endtext: "Time", layout: "split", font: "Playfair Display", fontsize: 116, fg: "f6ebd4", accent: "ebaf71", dim: 0, fen: "6k1/5ppp/8/8/8/8/4RPPP/6K1 w - - 0 1", solution: "Re8#" }
+	});
+	if (screens) screens.presets.push({
+		name: "Button Room poker blind clock", thumbnail: "thumbs/gallery/button-room.webp", tags: ["poker", "tabletop", "gaming"],
+		values: { backdrop: "button-room", layout: "split", title: "100 / 200", subtitle: "Level 03", countlabel: "Blinds rise in", minutes: 15, endtext: "Level complete", ante: "25", dim: 0, font: "Barlow Condensed", fontsize: 156, fg: "fff4d9", accent: "e8ba66" }
+	});
+	if (shoutout) shoutout.presets.push({
+		name: "Last Reel slots celebration", thumbnail: "thumbs/gallery/last-reel.webp", tags: ["slots", "retro", "celebrate"],
+		values: { style: "lastreel", text: "Jackpot!", sub: "Lucky sevens", rain: "", stay: 7, color: "fff0ae", color2: "fb3d39", font: "Bangers", fontsize: 110 }
+	});
+	if (screens) screens.presets.push({
+		name: "Rouge Hour after-dark cabaret", thumbnail: "thumbs/gallery/rouge-hour.webp", tags: ["adult", "cabaret", "spicy", "elegant"],
+		values: { backdrop: "rouge-hour", title: "After hours", subtitle: "Midnight cabaret", countlabel: "Curtain in", minutes: 3, endtext: "Curtain up", layout: "split", font: "Playfair Display", fontsize: 140, dim: 0, fg: "fff2d6", accent: "ffb192" }
+	});
 })();

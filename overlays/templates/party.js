@@ -628,7 +628,7 @@
 				options: [["preset", "Match preset"], ["manual", "Manual"], ["raid", "Incoming raid"], ["follow", "New follower"], ["subscription", "Subscription or renewal"], ["donation", "Donation"], ["bits", "Bits / cheers"], ["firstchat", "First-time chatter"], ["hype", "Hype Train level"]] },
 			{ key: "text", label: "Big text", type: "text", group: "Message", default: "WELCOME RAIDERS!" },
 			{ key: "sub", label: "Small text", type: "text", group: "Message", default: "make yourselves at home ♡" },
-			{ key: "style", label: "Style", type: "select", group: "Look", default: "slam", options: [["slam", "Slam in with a shockwave"], ["siren", "Siren lights"], ["neon", "Neon sign"], ["arcade", "Arcade announcement"], ["comic", "Comic burst"], ["elegant", "Elegant gold"], ["glitch", "Glitch"], ["ribbon", "Compact ribbon (lower third)"], ["peelclub", "Peel Club sticker"], ["gatecrash", "Gatecrash monster print"]] },
+			{ key: "style", label: "Style", type: "select", group: "Look", default: "slam", options: [["slam", "Slam in with a shockwave"], ["siren", "Siren lights"], ["neon", "Neon sign"], ["arcade", "Arcade announcement"], ["comic", "Comic burst"], ["elegant", "Elegant gold"], ["glitch", "Glitch"], ["ribbon", "Compact ribbon (lower third)"], ["peelclub", "Peel Club sticker"], ["gatecrash", "Gatecrash monster print"], ["lastreel", "Last Reel slots"]] },
 			{ key: "rain", label: "Things falling", type: "select", group: "Look", default: "confetti", options: [["", "Nothing"], ["confetti", "Confetti"], ["money", "Money"], ["hearts", "Hearts"], ["stars", "Stars"], ["pizza", "Pizza"]] },
 			{ key: "stay", label: "Stay on screen (seconds, 0 = stay)", type: "number", group: "Timing", default: 8, min: 0, max: 600, step: 1 },
 			{ key: "every", label: "Repeat every (seconds, 0 = only when shown)", type: "number", group: "Timing", default: 0, min: 0, max: 3600, step: 5 },
@@ -722,6 +722,9 @@
 			".so.gatecrash .so-box{isolation:isolate;box-sizing:border-box;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;text-align:left;width:max-content;max-width:95%;min-height:2.6em;padding:.32em .55em .39em 2.95em;font-size:min(.92em,8.3vw,28vh);}.so.gatecrash .so-box:before{content:'';position:absolute;z-index:-1;top:12%;bottom:6%;left:13%;right:0;background:radial-gradient(ellipse at center,var(--c2) 23%,transparent 28%) right top/.09em .09em repeat-y,linear-gradient(-5deg,var(--c2) 0 12%,#171222 12% 88%,var(--c2) 88%);clip-path:polygon(0 11%,38% 5%,43% 7%,86% 1%,84% 5%,100% 0,96% 25%,99% 23%,95% 55%,99% 51%,96% 87%,74% 91%,76% 93%,7% 100%);}.so.gatecrash .so-box:after{content:'';position:absolute;left:0;top:50%;width:3em;height:2.65em;background:url('scenery/gatecrash.webp') center/contain no-repeat;transform:translateY(-50%) rotate(-4deg);}",
 			".so.gatecrash .so-t{color:var(--c1);font-size:1em;font-weight:400;white-space:normal;overflow-wrap:anywhere;line-height:1.02;letter-spacing:.012em;max-width:100%;text-transform:uppercase;transform:rotate(-3deg);text-shadow:.028em .032em 0 #110e19,.055em .055em 0 var(--c2);}.so.gatecrash .so-s,.so.gatecrash[data-live]:not(.ribbon) .so-s{color:#fff8ec;font:700 .245em/1.2 Arial,sans-serif;letter-spacing:.035em;max-width:100%;margin:.7em 0 0;overflow-wrap:anywhere;text-shadow:none;}",
 			".so.gatecrash.on .so-box{animation:gate-bill .38s cubic-bezier(.16,.86,.28,1) both;}.so.gatecrash.on .so-box:after{animation:gate-bite .58s cubic-bezier(.14,.84,.28,1) both;}@keyframes gate-bill{from{opacity:0;transform:translateX(-5%) scale(.94);}to{opacity:1;transform:none;}}@keyframes gate-bite{0%{transform:translate(-14%,-43%) rotate(-12deg) scale(.76);}65%{transform:translate(1%,-51%) rotate(-2deg) scale(1.035);}100%{transform:translateY(-50%) rotate(-4deg);}}@media(prefers-reduced-motion:reduce){.so.gatecrash.on .so-box,.so.gatecrash.on .so-box:after{animation:none;}}",
+			".so.lastreel .so-box{isolation:isolate;box-sizing:border-box;color:var(--c1);position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;width:max-content;max-width:90%;min-width:5.1em;padding:.12em .46em .22em;border:.043em solid #efc882;border-radius:42% 42% .25em .25em / .38em .38em .24em .24em;background:linear-gradient(115deg,#490e19,#8c1926 33%,#4b1221 68%,#2a111b);box-shadow:inset 0 0 0 .044em #371d20,inset 0 0 0 .075em #a67943,.045em .065em .04em #1e1115ad;font-size:min(.76em,14.6vw,27vh);}.so.lastreel .so-box:before,.so.lastreel .so-box:after{content:'';position:absolute;top:35%;bottom:12%;width:.11em;background:radial-gradient(circle,var(--c1) 0 30%,#c7803e 42% 54%,transparent 64%) center top/100% .23em repeat-y;}.so.lastreel .so-box:before{left:.15em;}.so.lastreel .so-box:after{right:.15em;}",
+			".so.lastreel .so-t{font-size:.65em;max-width:100%;margin-bottom:.1em;white-space:normal;overflow-wrap:anywhere;letter-spacing:.075em;line-height:1.04;text-transform:uppercase;color:var(--c1);font-weight:400;text-shadow:.026em .045em 0 #561013,.04em .07em 0 #db7f39;}.so-reels{position:relative;display:flex;gap:.045em;padding:.09em;background:linear-gradient(#ffe1a2,#7c5b40 14%,#26232b 35%,#bbb9ab 75%,#655339 87%,#ebc88c);border-radius:.14em;box-shadow:0 .025em 0 #07080c;}.so-reel{width:1.02em;height:.99em;overflow:hidden;position:relative;background:#f1e2b9;border-radius:.06em;}.so-reel:after{content:'';position:absolute;top:0;right:0;bottom:0;left:0;pointer-events:none;background:linear-gradient(#43332d8a,transparent 26%,#ffffeb60 42%,transparent 54%,#5f40266b 99%);}.so-strip{transform:translateY(-75%);}.so-strip i{height:.99em;display:flex;align-items:center;justify-content:center;font:italic 900 1em/1 Arial,sans-serif;font-variant-numeric:lining-nums;color:var(--c2);text-shadow:.022em .025em 0 #fff4c9,.043em .043em 0 #5f1c20;}.so-strip .slot-bar{font:900 .4em/1 Arial,sans-serif;height:2.475em;background:#292b2a;color:#fbe7bb;}.so.lastreel .so-s,.so.lastreel[data-live]:not(.ribbon) .so-s{font:700 .17em/1.2 Arial,sans-serif;letter-spacing:.14em;text-transform:uppercase;overflow-wrap:anywhere;max-width:100%;color:var(--c1);margin:.75em 0 0;}",
+			".so.lastreel.on .so-strip{animation:slot-stop .85s cubic-bezier(.19,.5,.24,1) both;}.so.lastreel.on .so-reel:nth-child(2) .so-strip{animation-duration:1.13s;}.so.lastreel.on .so-reel:nth-child(3) .so-strip{animation-duration:1.43s;}@keyframes slot-stop{0%{transform:translateY(0);}83%{transform:translateY(-75%);}91%{transform:translateY(-73%);}100%{transform:translateY(-75%);}}@media(prefers-reduced-motion:reduce){.so.lastreel.on .so-strip{animation:none;}}",
 			"@keyframes so-fall{0%{transform:translateY(0) rotate(0)}100%{transform:translateY(130vh) rotate(540deg)}}"
 		].join("\n"),
 		render: function (root, c, ctx) {
@@ -732,7 +735,7 @@
 			el.className = "so " + c.style;
 			el.style.cssText = "--c1:" + SSO.color(c.color) + ";--c2:" + SSO.color(c.color2) + ";font-family:" + SSO.fontStack(c.font) + ";font-size:" + c.fontsize + "px;";
 			var cardText = c.text, eyebrow = "";
-			var illustrated = c.style === "peelclub" || c.style === "gatecrash";
+			var illustrated = c.style === "peelclub" || c.style === "gatecrash" || c.style === "lastreel";
 			if (c.style === "gatecrash" && c.font === "Bangers") el.style.fontFamily = "Bangers, Impact, 'Arial Narrow', sans-serif";
 			if (c.style === "peelclub") {
 				el.style.setProperty("--peel-ink", SSO.kit.lum(SSO.color(c.color)) > .59 ? "#412337" : "#fff3d3");
@@ -747,6 +750,21 @@
 				(c.style === "slam" ? '<div class="so-ring"></div>' : "") +
 				'<div class="so-box">' + (c.style === "comic" ? '<div class="so-burst"></div>' : "") + eyebrow + '<div class="so-t">' + esc(cardText) + "</div>" + (sub ? '<div class="so-s">' + esc(sub) + "</div>" : "") + "</div>";
 			root.appendChild(el);
+			if (c.style === "lastreel") {
+				var reels = document.createElement("div");
+				reels.className = "so-reels";
+				reels.setAttribute("aria-label", "Three sevens");
+				var stops = [["BAR","\u2666","\u2605"], ["\u2605","BAR","\u2666"], ["\u2666","\u2605","BAR"]];
+				stops.forEach(function (strip) {
+					var windowEl = document.createElement("div");
+					windowEl.className = "so-reel";
+					windowEl.innerHTML = '<div class="so-strip" aria-hidden="true">' + strip.concat("7").map(function (symbol) {
+						return '<i' + (symbol === "BAR" ? ' class="slot-bar"' : '') + '>' + symbol + '</i>';
+					}).join("") + '</div>';
+					reels.appendChild(windowEl);
+				});
+				el.querySelector(".so-box").insertBefore(reels, el.querySelector(".so-s"));
+			}
 			var hideT;
 			function fitSticker() {
 				var box = el.querySelector(".so-box");

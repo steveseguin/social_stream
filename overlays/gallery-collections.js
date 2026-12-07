@@ -263,6 +263,29 @@
 		"under-the-sea-no-score|retroplay--15-under-the-sea-no-score.webp",
 		"ice-peaks-under-the-northern-lights|retroplay--16-ice-peaks-under-the-northern-lights.webp"
 	]);
+	addPictures("pixelscenes", [
+		"morning-at-the-swimming-dock",
+		"five-more-minutes",
+		"under-the-beach-umbrella",
+		"one-more-episode",
+		"the-kitchen-window",
+		"sunday-rain-delay",
+		"the-empty-terminal",
+		"the-old-exclusion-zone",
+		"the-mall-atrium",
+		"the-dead-interchange",
+		"reserved-parking",
+		"lane-three",
+		"the-putting-green",
+		"the-crt-repair-shop",
+		"the-old-watermill",
+		"low-tide-at-the-causeway",
+		"first-batch-at-the-bakery",
+		"the-fire-lookout",
+		"the-book-barge",
+		"the-hilltop-radio-station",
+		"the-last-chairlift"
+	]);
 	addPictures("screen", [
 		"8-bit-game-starting-soon|screen--154-8-bit-game-starting-soon.webp",
 		"8-bit-game-be-right-back|screen--155-8-bit-game-be-right-back.webp",

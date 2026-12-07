@@ -38,7 +38,7 @@ Browse all presets or choose a collection in [Overlay Studio](../../../overlays/
 **Message banner** (`banner`) [Editor](../../../overlays/editor.html?t=banner) / [overlays/templates/socials.js](../../../overlays/templates/socials.js)
 
 - Controls `messages`, `socials`, `socialsin`, `icons`, `mode`, `hold`, `transition`, `speed`, `label`, `align`, `bg`, `bgopacity`, `fg`, `accent`, `border`, `radius`, `height`, `blur`, `shadow`, `bgstyle`, `channelno`, `newsdesk`, `stationclock`, `country`, `flagmono`, `flagdark`, `flagwave`, `bg2`, `deco`, `tilt`, `glow`, `mascot`, `font`, `fontsize`, `weight`, `upper`, `sep`, `fx`, `fx1`, `fx2`, `fx3`
-- [Cape Signal 86 news desk](../../../overlays/#q=Cape%20Signal) rotates roleplay headlines beside an editable station number and optional local or time-zone clock.
+- [Cape Signal 86 news desk](../../../overlays/#q=Cape%20Signal) rotates roleplay headlines beside an editable station number and optional local or time-zone clock. [Press Wire news desk](../../../overlays/#q=Press%20Wire) rotates headlines beside a newspaper masthead.
 - Presets Under-cam black, Under-cam white, Breaking news, Neon, Frosted glass, Cat café, Retro pixel, Bold label, Spicy flames, Punk xerox, Ransom note, Metal studs, Blocky dirt, Console blue, Console green, Handheld red, Kawaii pastel, Cozy cocoa, Vaporwave, Hacker terminal, Spooky drips, Gold luxe, Cyber glitch, Comic pow, Patriot black & white, Patriot white, Stars & stripes, Canada pride, Mexico pride, Brazil pride, Argentina pride, Colombia pride, United Kingdom pride, Ireland pride, France pride, Germany pride, Italy pride, Spain pride, Portugal pride, Netherlands pride, Sweden pride, Norway pride, Poland pride, Ukraine pride, India pride, Philippines pride, Japan pride, South Korea pride, Australia pride, New Zealand pride, South Africa pride, Nigeria pride, Jamaica pride, Puerto Rico pride, Spooky cobwebs, Bat flight, Pumpkin spice, Christmas lights, Snowy pine, New Year gold, Countdown party, DJ now spinning, Afterhours neon, Y2K chrome, Emo night, Rainbow rave
 - [themes.js](../../../overlays/templates/themes.js) adds Patriot black & white, Patriot white, Stars & stripes, Canada pride, Mexico pride, Brazil pride, Argentina pride, Colombia pride, United Kingdom pride, Ireland pride, France pride, Germany pride, Italy pride, Spain pride, Portugal pride, Netherlands pride, Sweden pride, Norway pride, Poland pride, Ukraine pride, India pride, Philippines pride, Japan pride, South Korea pride, Australia pride, New Zealand pride, South Africa pride, Nigeria pride, Jamaica pride, Puerto Rico pride, Spooky cobwebs, Bat flight, Pumpkin spice, Christmas lights, Snowy pine, New Year gold, Countdown party.
 - [music.js](../../../overlays/templates/music.js) adds DJ now spinning, Afterhours neon, Y2K chrome, Emo night, Rainbow rave.
@@ -57,7 +57,7 @@ Browse all presets or choose a collection in [Overlay Studio](../../../overlays/
 
 - Raid, follow, subscription, donation, Bits, first-time chat and Hype Train styles can play from a session. Choose Play on to change the event.
 - Controls `playon`, `session`, `password`, `mindonation`, `text`, `sub`, `style`, `rain`, `stay`, `every`, `onshow`, `color`, `color2`, `font`, `fontsize`
-- Presets RAID INCOMING, WELCOME RAIDERS, Thank you for the support, Thanks for the tips, HYPE!, New challengers, Welcome new friends, Lurkers, we see you, Thanks mods, GG, Raid ribbon, Thank you for the raid, Welcome new followers, Thanks for the subs, Thanks for the bits, Hype train, Make it rain, You're amazing, Welcome back, First-time chatters, Pizza party, Peel Club follower sticker, Gatecrash raid alert
+- Presets RAID INCOMING, WELCOME RAIDERS, Thank you for the support, Thanks for the tips, HYPE!, New challengers, Welcome new friends, Lurkers, we see you, Thanks mods, GG, Raid ribbon, Thank you for the raid, Welcome new followers, Thanks for the subs, Thanks for the bits, Hype train, Make it rain, You're amazing, Welcome back, First-time chatters, Pizza party, Peel Club follower sticker, Gatecrash raid alert, Last Reel slots celebration
 
 **Social cycler** (`socialcycle`) [Editor](../../../overlays/editor.html?t=socialcycle) / [overlays/templates/socials.js](../../../overlays/templates/socials.js)
 
@@ -111,7 +111,7 @@ Browse all presets or choose a collection in [Overlay Studio](../../../overlays/
 **Info card** (`infocard`) [Editor](../../../overlays/editor.html?t=infocard) / [overlays/templates/text.js](../../../overlays/templates/text.js)
 
 - Controls `title`, `rows`, `mode`, `hold`, `icon`, `bg`, `bgopacity`, `fg`, `accent`, `radius`, `divider`, `font`, `fontsize`
-- Presets PC specs, Chat rules, Commands, Now playing (rotating), Minecraft panel, DJ gear list, Genres
+- Presets PC specs, Chat rules, Commands, Now playing (rotating), Minecraft panel, DJ gear list, Genres, Touchline sports scorebug
 - [music.js](../../../overlays/templates/music.js) adds DJ gear list, Genres.
 
 **Name sign** (`streamername`) [Editor](../../../overlays/editor.html?t=streamername) / [overlays/templates/promo.js](../../../overlays/templates/promo.js)
@@ -254,7 +254,7 @@ Browse all presets or choose a collection in [Overlay Studio](../../../overlays/
 - Presets Broadcast slab, Tabletop character nameplate, Split tag, Clean underline, Playful bubble, Text only, Gamer tag, Punk sticker, Blocky sign, Elegant gold, Spicy, Patriot, Canadian, Brazilian, German, Halloween, Christmas, DJ lineup
 - [themes.js](../../../overlays/templates/themes.js) adds Patriot, Canadian, Brazilian, German, Halloween, Christmas.
 - [music.js](../../../overlays/templates/music.js) adds DJ lineup.
-- [Broadcast companions](../../../overlays/templates/broadcast-companions.js) adds Director's slate guest nameplate and Marina dispatch RP - GTA 6. The marina radio has an editable channel number. [Southpaw walkout nameplate](../../../overlays/#q=Southpaw) has an optional player number.
+- [Broadcast companions](../../../overlays/templates/broadcast-companions.js) adds Director's slate guest nameplate and Marina dispatch RP - GTA 6. The marina radio has an editable channel number. [Southpaw walkout nameplate](../../../overlays/#q=Southpaw) has an optional player number. [Close Mic podcast guest](../../../overlays/#q=Close%20Mic) shows the guest and podcast names. [Double Letter Scrabble rack](../../../overlays/#q=Double%20Letter) displays a word with English tile values. Use ? for a blank tile.
 
 **Starting soon / BRB / ending** (`screen`) [Editor](../../../overlays/editor.html?t=screen) / [overlays/templates/scenes.js](../../../overlays/templates/scenes.js)
 
@@ -264,7 +264,7 @@ Browse all presets or choose a collection in [Overlay Studio](../../../overlays/
 - [themes.js](../../../overlays/templates/themes.js) adds Patriot - starting soon, Patriot - be right back, Patriot - ending, Canada - starting soon, United States - starting soon, Mexico - starting soon, Brazil - starting soon, Argentina - starting soon, Colombia - starting soon, United Kingdom - starting soon, Ireland - starting soon, France - starting soon, Germany - starting soon, Italy - starting soon, Spain - starting soon, Portugal - starting soon, Netherlands - starting soon, Sweden - starting soon, Norway - starting soon, Halloween - starting soon, Halloween - BRB, Christmas - starting soon, Christmas - ending, New Year's Eve countdown, Happy New Year.
 - [music.js](../../../overlays/templates/music.js) adds DJ set starts soon - lasers, DJ - equalizer wall, Afterhours - ending, Vinyl session BRB, Throwback night.
 - [Night heron BRB](../../../overlays/#q=Night%20heron) has a moonlit marsh and an optional return timer.
-- [Emerald fanlight sign-off](../../../overlays/#q=Emerald%20fanlight) closes the show in a cinema. [Palm Run Starting Soon](../../../overlays/#q=Palm%20Run) counts down outside a neon motel. [Aftershift garage BRB](../../../overlays/#q=Aftershift%20garage) puts the return timer on a service ticket with an editable shop name. [Switchback lookout BRB](../../../overlays/#q=Switchback%20lookout) counts down beside a mountain fire lookout. [Spoke Check BMX break](../../../overlays/#q=Spoke%20Check) pairs a BMX print with a return countdown. [Gravel Hour starting grid](../../../overlays/#q=Gravel%20Hour) counts down to a night rally. These scenes support the Motion control.
+- [Emerald fanlight sign-off](../../../overlays/#q=Emerald%20fanlight) closes the show in a cinema. [Palm Run Starting Soon](../../../overlays/#q=Palm%20Run) counts down outside a neon motel. [Aftershift garage BRB](../../../overlays/#q=Aftershift%20garage) puts the return timer on a service ticket with an editable shop name. [Switchback lookout BRB](../../../overlays/#q=Switchback%20lookout) counts down beside a mountain fire lookout. [Spoke Check BMX break](../../../overlays/#q=Spoke%20Check) pairs a BMX print with a return countdown. [Gravel Hour starting grid](../../../overlays/#q=Gravel%20Hour) counts down to a night rally. These scenes support the Motion control. [Button Room poker blind clock](../../../overlays/#q=Button%20Room) shows blinds, ante and time left in the level. [Rouge Hour after-dark cabaret](../../../overlays/#q=Rouge%20Hour) counts down to curtain up. [The Variation chess study](../../../overlays/#q=The%20Variation) shows a FEN position and can play a legal move when the timer expires.
 - [games.js](../../../overlays/templates/games.js) adds Snake BRB, Pong BRB, Plinko starting soon.
 - [reef.js](../../../overlays/templates/reef.js) adds Reef BRB, Reef ending.
 - [cozy.js](../../../overlays/templates/cozy.js) adds Fireside starting soon, Fireside BRB, Christmas by the fire, Haunted hearth, Snowy night starting, Snowy night BRB, Autumn starting soon, Autumn ending.
@@ -411,6 +411,11 @@ Each overlay has pace, screen and canvas controls. The side-view scenes can rota
 
 - Controls `scene`, `time`, `turn`, `zoom`, `tilt`, `c1`, `c2`, `c3`, `transparent`, `life`, `sharp`
 - Presets Floating island village, Lighthouse rock at dusk, Neon night market, Castle keep at golden hour, Streamer's room at night, Campsite in the pines, Village by lamplight, Village at golden hour, Lighthouse on a bright day, Castle under the moon, Market at dusk, close up, The desk, close up, Corner decoration: island, no sky, Corner decoration: campfire, no sky
+
+**Quiet pixel scenes** (`pixelscenes`) [Editor](../../../overlays/editor.html?t=pixelscenes) / [overlays/templates/pixelscenes.js](../../../overlays/templates/pixelscenes.js)
+
+- Controls `scene`, `life`, `speed`
+- Presets Morning at the swimming dock, Five more minutes, Under the beach umbrella, One more episode, The kitchen window, Sunday rain delay, The empty terminal, The old exclusion zone, The mall atrium, The dead interchange, Reserved parking, Lane three, The putting green, The CRT repair shop, The old watermill, Low tide at the causeway, First batch at the bakery, The fire lookout, The book barge, The hilltop radio station, The last chairlift
 
 **Tiny living worlds** (`tinyworld`) [Editor](../../../overlays/editor.html?t=tinyworld) / [overlays/templates/tinyworlds.js](../../../overlays/templates/tinyworlds.js)
 

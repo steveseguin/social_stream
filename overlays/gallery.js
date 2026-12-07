@@ -10,7 +10,7 @@
 	var MAX_LOADING = 2;
 	var collectionPicks = {
 		breaks: ["lastlighthouse", "arcadebreak", "screen", "vscreen", "rainhouse", "countscreen"],
-		backgrounds: ["lastlighthouse", "retroplay", "liquidlight", "backdrop", "photo", "tinyworld", "city", "retrofight"],
+		backgrounds: ["lastlighthouse", "pixelscenes", "retroplay", "liquidlight", "backdrop", "photo", "tinyworld", "city", "retrofight"],
 		arcade: ["retroplay", "tmnt", "retrofight", "hordes", "starpatrol", "relicparty", "arcadebreak"],
 		frames: ["frame", "clover", "corners", "photoframe"], alerts: ["donuttoss", "givingtree", "meteor", "raid"],
 		activities: ["clover", "dice", "trivia", "spinner"], shops: ["givingtree", "merch", "tipmenu", "vshop"],

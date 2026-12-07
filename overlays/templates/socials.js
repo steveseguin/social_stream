@@ -181,7 +181,7 @@
 		category: "socials",
 		description: "A bar of rotating or scrolling messages with your socials. Great under a webcam.",
 		size: [640, 60],
-		sizeFor: function (c, thumb) { var h = c.height + bannerExtra(c).top + bannerExtra(c).bottom; if (c.bgstyle === "coastcast") return [960, h]; return thumb ? [380, Math.max(100, h + 10)] : [640, h]; },
+		sizeFor: function (c, thumb) { var h = c.height + bannerExtra(c).top + bannerExtra(c).bottom; if (c.bgstyle === "coastcast" || c.bgstyle === "wirepress") return [960, h]; return thumb ? [380, Math.max(100, h + 10)] : [640, h]; },
 		fields: [
 			{ key: "messages", label: "Messages (one per line)", type: "textarea", group: "Content", default: "Thanks for hanging out! Drop a follow 💜\nLike the stream and say hi in chat 👋", help: "Put {youtube}, {twitch}, {discord}… in a message to show that icon." },
 			SSO.f.socials(),
@@ -202,10 +202,10 @@
 			{ key: "height", label: "Bar height", type: "range", group: "Style", default: 52, min: 24, max: 200, step: 1 },
 			{ key: "blur", label: "Frosted glass blur", type: "range", group: "Style", default: 0, min: 0, max: 30, step: 1 },
 			{ key: "shadow", label: "Drop shadow", type: "bool", group: "Style", default: true },
-			{ key: "bgstyle", label: "Background pattern", type: "select", group: "Style", default: "solid", options: [["solid", "Solid"], ["gradient", "Gradient"], ["stripes", "Hazard stripes"], ["paper", "Torn paper"], ["grunge", "Xerox grunge"], ["blocks", "Blocky dirt & grass"], ["glossy", "Glossy"], ["scanlines", "CRT scanlines"], ["flag", "Country flag"], ["coastcast", "Cape Signal television"]] },
+			{ key: "bgstyle", label: "Background pattern", type: "select", group: "Style", default: "solid", options: [["solid", "Solid"], ["gradient", "Gradient"], ["stripes", "Hazard stripes"], ["paper", "Torn paper"], ["grunge", "Xerox grunge"], ["blocks", "Blocky dirt & grass"], ["glossy", "Glossy"], ["scanlines", "CRT scanlines"], ["flag", "Country flag"], ["coastcast", "Cape Signal television"], ["wirepress", "Press Wire newsroom"]] },
 			{ key: "channelno", label: "Channel number", type: "number", group: "Content", default: 86, min: 1, max: 99, step: 1, show: { bgstyle: "coastcast" } },
-			{ key: "newsdesk", label: "Desk or location", type: "text", group: "Content", default: "", show: { bgstyle: "coastcast" } },
-			{ key: "stationclock", label: "Broadcast clock", type: "select", group: "Content", default: "off", options: [["off", "Off"], ["local", SSO.TIMEZONES[0][1]]].concat(SSO.TIMEZONES.slice(1)), show: { bgstyle: "coastcast" } },
+			{ key: "newsdesk", label: "Desk or location", type: "text", group: "Content", default: "", show: { bgstyle: ["coastcast", "wirepress"] } },
+			{ key: "stationclock", label: "Broadcast clock", type: "select", group: "Content", default: "off", options: [["off", "Off"], ["local", SSO.TIMEZONES[0][1]]].concat(SSO.TIMEZONES.slice(1)), show: { bgstyle: ["coastcast", "wirepress"] } },
 			SSO.f.country("country", "us", "Flag", "Style", { bgstyle: "flag" }),
 			{ key: "flagmono", label: "Black & white flag", type: "bool", group: "Style", default: false, show: { bgstyle: "flag" } },
 			{ key: "flagdark", label: "Darken the flag", type: "range", group: "Style", default: 0.55, min: 0, max: 0.95, step: 0.05, show: { bgstyle: "flag" } },
@@ -255,6 +255,7 @@
 			".cast-symbol{position:relative;display:flex;align-items:center;width:82%;height:67%;justify-content:center;}.cast-symbol svg{position:absolute;left:0;top:0;width:56%;height:100%;}.cast-symbol b{position:relative;font:italic 900 1.66em/.86 'Arial Black',Arial,sans-serif;letter-spacing:-.13em;margin-left:.27em;color:#fff7e7;text-shadow:.035em .045em 0 #17394a;}",
 			".cast-call{max-width:95%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font:800 .34em/1.25 Arial,sans-serif;letter-spacing:.22em;text-transform:uppercase;color:#ffebca;}.cast-desk{position:absolute;left:23.4%;right:20%;top:11%;color:var(--ink);font:800 .36em/1.05 Arial,sans-serif;letter-spacing:.15em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-transform:uppercase;}.cast-desk:before{content:'';display:inline-block;width:1.55em;height:.64em;margin-right:.6em;background:repeating-linear-gradient(115deg,var(--station) 0 .34em,transparent .35em .52em);}",
 			".coastcast .bn-view{margin:0 2.3% 0 1.4%;}.coastcast.has-desk .bn-view,.coastcast.has-desk .bn-end{margin-top:.46em;}.coastcast .bn-rot>.bn-item,.coastcast .bn-static{padding:0;}.coastcast .bn-t{line-height:1.08;}.cast-clock{position:relative;align-self:stretch;display:flex;flex:none;align-items:center;justify-content:center;flex-direction:column;box-sizing:border-box;min-width:15%;padding:0 .38em .08em .60em;background:#183343;color:#fff5df;clip-path:polygon(9% 0,100% 0,100% 100%,0 100%);}.cast-clock b{font:700 .86em/1 Consolas,monospace;letter-spacing:-.05em;}.cast-clock span{margin-top:.42em;color:#c8d8d4;font:700 .32em/1.1 Arial,sans-serif;letter-spacing:.15em;}",
+			".bn.wirepress .bn-bg{border-top:1px solid var(--ink);border-bottom:.09em solid var(--ink);}.bn.wirepress .bn-bg:after{display:none;}.bn.wirepress .bn-label{flex-basis:23%;max-width:25%;flex-direction:row;justify-content:flex-start;padding:0 .22em;color:#142824;background:var(--station);clip-path:none;border-right:.12em double var(--ink);}.wire-globe{width:1.06em;height:1.06em;flex:none;margin-right:.12em;}.bn.wirepress .bn-label b{min-width:0;overflow:hidden;text-overflow:ellipsis;font:italic 700 .69em/1 Georgia,serif;letter-spacing:-.06em;}.wirepress .cast-desk:before{width:.55em;height:.55em;background:var(--ink);border-radius:50%;}.wirepress .cast-desk{left:24.7%;font:700 .31em/1.1 Consolas,monospace;letter-spacing:.19em;}.bn.wirepress .bn-view{margin-left:1.7%;}.wirepress .cast-clock{border-left:.08em double var(--ink);clip-path:none;color:var(--ink);background:transparent;min-width:13%;padding:.08em .25em;}.wirepress .cast-clock span{color:var(--ink);}.wirepress .bn-t{font-weight:700;}",
 			".bn-bg{position:absolute;left:0;top:0;right:0;bottom:0;border-radius:inherit;}",
 			".bn-label{position:relative;display:flex;align-items:center;padding:0 .8em;font-weight:800;letter-spacing:.06em;white-space:nowrap;border-radius:inherit;border-top-right-radius:0;border-bottom-right-radius:0;}",
 			".bn-view{position:relative;flex:1;overflow:hidden;min-width:0;}",
@@ -331,6 +332,8 @@
 			var html = '<div class="bn-bg" style="' + bgStyle + '">' + (c.bgstyle === "blocks" ? '<div class="bn-grass" style="background:' + pixelPattern("grass") + '"></div>' : "") + (c.bgstyle === "flag" ? '<div class="bn-flag"></div>' : "") + "</div>";
 			if (c.bgstyle === "coastcast") {
 				html += '<div class="bn-label"><span class="cast-symbol"><svg aria-hidden="true" viewBox="0 0 80 76"><circle cx="38" cy="35" r="28" fill="#ffcf78"/><path d="M2 44q20-20 45-9t31-6q-10 21-34 16T2 49z" fill="#f08d70"/><path d="M4 57q19-17 41-9t31-4q-7 17-32 12T4 61z" fill="#72c5b6"/><path d="M12 68q15-12 32-7t26-4q-7 13-24 10t-34 4z" fill="#ebdfaf"/></svg><b>' + esc(String(c.channelno)) + '</b></span>' + (c.label ? '<span class="cast-call">' + esc(c.label) + '</span>' : "") + '</div>';
+			} else if (c.bgstyle === "wirepress") {
+				html += '<div class="bn-label"><svg class="wire-globe" viewBox="0 0 56 56" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><g transform="rotate(-21 28 28)"><circle cx="28" cy="28" r="22"/><ellipse cx="28" cy="28" rx="10" ry="22"/><path d="M7 23q21 9 42 0M9 40q18 0 38-8M13 12q12 9 31 4M28 6v44"/></g></svg>' + (c.label ? '<b>' + esc(c.label) + '</b>' : '') + '</div>';
 			} else if (c.label) {
 				var badgeInk = c.bgstyle === "flag" ? SSO.kit.inkOn(SSO.color(c.accent)) : SSO.color(c.bg);
 				html += '<div class="bn-label" style="background:' + SSO.color(c.accent) + ";color:" + badgeInk + '">' + esc(c.label) + "</div>";
@@ -339,8 +342,10 @@
 			if (c.socialsin === "end" && socials.length) {
 				html += '<div class="bn-end"><div class="bn-accounts"></div></div>';
 			}
-			if (c.bgstyle === "coastcast") {
+			var newsroom = c.bgstyle === "coastcast" || c.bgstyle === "wirepress";
+			if (newsroom) {
 				bar.classList.add("coastcast");
+				if (c.bgstyle === "wirepress") bar.classList.add("wirepress");
 				bar.style.setProperty("--station", SSO.color(c.accent));
 				bar.style.setProperty("--ink", SSO.color(c.fg));
 				bar.style.height = "min(100%, " + c.height + "px, " + (c.height / 9.6) + "vw)";
@@ -419,7 +424,7 @@
 					for (var i = 0; i < nodes.length; i++) {
 						var n = nodes[i];
 						n.style.fontSize = "";
-						var headline = c.bgstyle === "coastcast" && c.mode === "rotate" && n.querySelector(".bn-t");
+						var headline = newsroom && c.mode === "rotate" && n.querySelector(".bn-t");
 						if (headline) headline.style.whiteSpace = "";
 						var room = n.clientWidth, need = n.scrollWidth;
 						if (need > room && room > 0) {
