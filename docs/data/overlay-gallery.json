@@ -972,6 +972,25 @@
   },
   {
     "sampleChat": true,
+    "id": "chat-wayfarer",
+    "path": "themes/compact-glass.html?style=studio-wayfarer",
+    "name": "Wayfarer's Journal",
+    "category": "chat",
+    "description": "A tabletop campaign journal with parchment pages, ribbon bookmarks for members and wax seals for tips and cheers.",
+    "tags": "fantasy tabletop RPG campaign adventure dice parchment illustrated chat",
+    "image": "images/overlay-gallery/chat-wayfarer.webp",
+    "width": 540,
+    "height": 465,
+    "zoom": 1.17,
+    "fixtures": [
+      {"id":"wayfarer-1","chatname":"Rowan","chatmessage":"The map ends at the old watchtower.","type":"twitch","textonly":true},
+      {"id":"wayfarer-2","chatname":"Juniper","chatmessage":"I light my lantern and take the first watch.","type":"youtube","membership":"Member","textonly":true},
+      {"id":"wayfarer-3","chatname":"Bramble","chatmessage":"For the party's next round at the inn!","type":"twitch","hasDonation":"100 Bits","textonly":true}
+    ],
+    "expect": "Bramble"
+  },
+  {
+    "sampleChat": true,
     "id": "themes-compact-clean-html-style-scene-platform",
     "path": "themes/compact-clean.html?style=scene-platform",
     "name": "Last Train Home",
