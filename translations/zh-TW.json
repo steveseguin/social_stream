@@ -1,5 +1,25 @@
 {
   "innerHTML": {
+    "whatnot-seller-orders": "Whatnot 賣家訂單",
+    "whatnot-open-csv": "開啟 CSV 報表",
+    "whatnot-live-buyer-bins": "直播買家分揀箱",
+    "whatnot-read-token": "賣家權杖 (read:orders)",
+    "whatnot-order-reference": "直播連結、訂單連結或訂單編號",
+    "whatnot-find-orders": "尋找訂單",
+    "whatnot-get-token": "取得賣家權杖",
+    "whatnot-older-orders": "查看舊訂單",
+    "whatnot-choose-order": "訂單",
+    "whatnot-more-items": "載入更多商品",
+    "popup-retro-arcade": "復古街機遊戲與休息畫面",
+    "popup-keep-artwork-and-lettering-still": "⏸️ 讓圖案和文字保持靜止",
+    "popup-arc-strike": "電弧衝擊",
+    "popup-signal-decode": "訊號解碼",
+    "popup-afterburn": "後燃器",
+    "popup-gravity-well": "重力井",
+    "popup-instant-photo": "拍立得照片",
+    "popup-split-flap": "翻頁式顯示板",
+    "popup-pinball": "彈珠台",
+    "popup-koi-pond": "錦鯉池",
     "vt-points-count": "{count} 點",
     "vt-plays-sound": "播放音效",
     "vt-aliases": "別名 {names}",
@@ -2559,6 +2579,10 @@
     "popup-platform-badge-beside-alert-title": "將平台徽章放在提醒標題旁"
   },
   "titles": {
+    "use-the-default-icon-and-size-for-this-platform": "使用此平台的預設圖示及大小",
+    "pause-the-artwork-and-lettering-in-animated-presets-the-alert-timer-keeps-running": "暫停動態預設中的圖案和文字。提醒計時器會繼續運作。",
+    "send-public-chat-to-the-ip-address-and-port-shown-in-tvoverlay-on-your-tv": "將公開聊天傳送至電視上 TvOverlay 顯示的 IP 位址和連接埠。",
+    "upload-a-sticker-image-to-social-stream-ninja-and-use-its-hosted-url": "將貼圖上傳至 Social Stream Ninja，並使用產生的網址。",
     "use-pure-black-for-oled-displays-or-pick-another-color": "OLED 螢幕可使用純黑色，也可以選擇其他顏色。",
     "relayed-messages-lose-the--in-commands-like-sound-to-keep-it-turn-on-forward-chat-commands-for-the-platform-where-your-bot-listens": "轉送訊息時，!sound 等指令開頭的 ! 會被移除。若要保留它，請為機器人監聽的平台開啟聊天室 !指令轉送。",
     "send-commands-like-sound-from-other-chats-to-twitch-with-the--intact-works-with-relay-all-messages-turned-off": "將其他聊天室的 !sound 等指令轉送到 Twitch，並保留開頭的 !。即使關閉轉送所有訊息，仍可使用此功能。",
@@ -3176,6 +3200,7 @@
     "counts-follows-only-1-each-labelled-followers-add-sub-or-donation-points-above-to-mix-them-in": "僅計數跟隨者，每個 1，標記為“跟隨者”。在上面添加子點或捐贈點以將它們混合在一起。"
   },
   "placeholders": {
+    "1921681505001": "192.168.1.50:5001",
     "yes-no": "是, 否",
     "segoe-ui": "Segoe UI",
     "00ff00": "00ff00",

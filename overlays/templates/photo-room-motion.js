@@ -323,6 +323,13 @@
 					glow(814, 258, 32, 51, "#ffb54c", .39, 4.3 / speed) +
 					glow(630, 728, 33, 142, "#f1a146", .16, 4.3 / speed);
 			},
+			"aftershift-garage": function (url, speed) {
+				speed = speed || 1;
+				// The lift and parked car break up the light from the open bay.
+				return glow(1032, 106, 175, 85, "#ffb26c", .17, 16 / speed) +
+					glow(953, 810, 65, 29, "#ffc480", .23, 16 / speed) +
+					glow(1410, 581, 97, 4, "#ffe1ae", .28, 16 / speed);
+			},
 			"palm-run": function (url, speed) {
 				speed = speed || 1;
 				var drive = (17 / speed) + "s";

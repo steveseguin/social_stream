@@ -1,5 +1,25 @@
 {
   "innerHTML": {
+    "whatnot-seller-orders": "คำสั่งซื้อของผู้ขายบน Whatnot",
+    "whatnot-open-csv": "เปิดรายงาน CSV",
+    "whatnot-live-buyer-bins": "กล่องแยกสินค้าตามผู้ซื้อระหว่างไลฟ์",
+    "whatnot-read-token": "โทเคนผู้ขาย (read:orders)",
+    "whatnot-order-reference": "ลิงก์ไลฟ์ ลิงก์คำสั่งซื้อ หรือหมายเลขคำสั่งซื้อ",
+    "whatnot-find-orders": "ค้นหาคำสั่งซื้อ",
+    "whatnot-get-token": "รับโทเคนผู้ขาย",
+    "whatnot-older-orders": "ตรวจสอบคำสั่งซื้อเก่า",
+    "whatnot-choose-order": "คำสั่งซื้อ",
+    "whatnot-more-items": "โหลดสินค้าเพิ่มเติม",
+    "popup-retro-arcade": "เกมอาร์เคดย้อนยุคและหน้าจอพักเบรก",
+    "popup-keep-artwork-and-lettering-still": "⏸️ หยุดภาพและตัวอักษรให้อยู่นิ่ง",
+    "popup-arc-strike": "ประกายอาร์กไฟฟ้า",
+    "popup-signal-decode": "ถอดรหัสสัญญาณ",
+    "popup-afterburn": "สันดาปท้าย",
+    "popup-gravity-well": "หลุมแรงโน้มถ่วง",
+    "popup-instant-photo": "ภาพถ่ายทันใจ",
+    "popup-split-flap": "ป้ายพลิก",
+    "popup-pinball": "พินบอล",
+    "popup-koi-pond": "บ่อปลาคาร์ป",
     "vt-points-count": "{count} คะแนน",
     "vt-plays-sound": "เล่นเสียง",
     "vt-aliases": "ใช้ชื่อ {names} ได้ด้วย",
@@ -2559,6 +2579,10 @@
     "popup-platform-badge-beside-alert-title": "แสดงตราแพลตฟอร์มข้างชื่อการแจ้งเตือน"
   },
   "titles": {
+    "use-the-default-icon-and-size-for-this-platform": "ใช้ไอคอนและขนาดเริ่มต้นของแพลตฟอร์มนี้",
+    "pause-the-artwork-and-lettering-in-animated-presets-the-alert-timer-keeps-running": "หยุดภาพและตัวอักษรในพรีเซ็ตเคลื่อนไหวชั่วคราว ตัวจับเวลาการแจ้งเตือนยังคงทำงาน",
+    "send-public-chat-to-the-ip-address-and-port-shown-in-tvoverlay-on-your-tv": "ส่งแชตสาธารณะไปยังที่อยู่ IP และพอร์ตที่แสดงใน TvOverlay บนทีวีของคุณ",
+    "upload-a-sticker-image-to-social-stream-ninja-and-use-its-hosted-url": "อัปโหลดภาพสติกเกอร์ไปยัง Social Stream Ninja แล้วใช้ URL ของภาพ",
     "use-pure-black-for-oled-displays-or-pick-another-color": "ใช้สีดำสนิทสำหรับจอ OLED หรือเลือกสีอื่น",
     "relayed-messages-lose-the--in-commands-like-sound-to-keep-it-turn-on-forward-chat-commands-for-the-platform-where-your-bot-listens": "เมื่อส่งต่อข้อความ เครื่องหมาย ! หน้าคำสั่งอย่าง !sound จะหายไป หากต้องการเก็บไว้ ให้เปิดการส่งต่อคำสั่งแชตที่ขึ้นต้นด้วย ! สำหรับแพลตฟอร์มที่บอตของคุณอ่านแชต",
     "send-commands-like-sound-from-other-chats-to-twitch-with-the--intact-works-with-relay-all-messages-turned-off": "ส่งคำสั่งอย่าง !sound จากแชตอื่นไปยัง Twitch โดยเก็บเครื่องหมาย ! ไว้ ใช้งานได้แม้ปิดการส่งต่อข้อความทั้งหมด",
@@ -3176,6 +3200,7 @@
     "counts-follows-only-1-each-labelled-followers-add-sub-or-donation-points-above-to-mix-them-in": "นับตามหลังเท่านั้น อย่างละ 1 อัน มีป้ายกำกับว่า 'ผู้ติดตาม' เพิ่มคะแนนย่อยหรือคะแนนบริจาคด้านบนเพื่อผสมเข้าด้วยกัน"
   },
   "placeholders": {
+    "1921681505001": "192.168.1.50:5001",
     "yes-no": "ใช่, ไม่ใช่",
     "segoe-ui": "Segoe UI",
     "00ff00": "00ff00",

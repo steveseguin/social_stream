@@ -214,12 +214,12 @@
 		return SSO.buildQuery(def, cfg);
 	};
 
-	// Static overlays are hosted on the website; extension/app copies still hand out the public URL.
+	// A full local checkout can contain designs available only on the beta site.
 	SSO.viewerBase = function () {
 		if (/^https?:$/.test(global.location.protocol)) {
 			return global.location.href.split("?")[0].split("#")[0].replace(/[^\/]*$/, "") + "view.html";
 		}
-		return "https://socialstream.ninja/overlays/view.html";
+		return "https://socialstream.ninja/beta/overlays/view.html";
 	};
 
 	// ---------- fonts ----------

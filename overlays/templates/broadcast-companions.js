@@ -27,4 +27,17 @@
 	});
 	pair("screen", "Palm Run motel frame - GTA 6", "Starting Soon screen", { name: "Palm Run Starting Soon - GTA 6", thumbnail: "thumbs/gallery/palm-run-start.webp", tags: ["gta6", "gaming", "retro"], values: { backdrop: "palm-run", title: "Starting soon", subtitle: "", endtext: "Starting shortly", layout: "split", fg: "ffe7c4", accent: "76f3e7", dim: 0, font: "Barlow Condensed", fontsize: 146, upper: true } });
 	pair("lowerthird", "Shortwave dial", "Roleplay nameplate", { name: "Marina dispatch RP - GTA 6", thumbnail: "thumbs/gallery/marina-dispatch.webp", tags: ["gta6", "gaming", "retro", "roleplay"], values: { style: "marina", name: "Lena Cruz", tagline: "Port dispatch  /  Night shift", vhfchannel: 12, font: "Barlow Condensed", fontsize: 51, upper: false, bg: "203c37", fg: "ffe0a5", fg2: "bfd1b0", accent: "ffc477" } });
+	if (frames) frames.presets.push({
+		name: "Palm Run roadside marquee - GTA 6", tags: ["gta6", "gaming", "retro"], thumbnail: "thumbs/frames/palm-postcard.webp",
+		companion: { type: "screen", name: "Palm Run Starting Soon - GTA 6", label: "Starting Soon screen" },
+		values: { style: "cam-palmpostcard", color: "7fe3d6", color2: "f07c69", width: 8, radius: 16, inset: 8, tag: "Palm Run", tagpos: "bottom-center", tagbg: "204747", tagfg: "ffe7b7", font: "Pacifico", fontsize: 26 }
+	});
+	pair("banner", "Pocket rangefinder", "News strip", {
+		name: "Cape Signal 86 news desk - GTA 6", thumbnail: "thumbs/gallery/cape-signal-86.webp", tags: ["gta6", "roleplay", "pro", "retro"],
+		values: { bgstyle: "coastcast", label: "Cape Signal", newsdesk: "Harbor desk", stationclock: "America/New_York", messages: "Night market opens on Pier Nine\nFerries return to the south quay\nRace night moves to the boardwalk", socialsin: "off", socials: "", hold: 7, transition: "fade", bg: "f4ede0", bgopacity: 1, fg: "173343", accent: "c56b48", radius: 0, height: 86, font: "Barlow Condensed", fontsize: 41, shadow: false }
+	});
+	pair("screen", "Slipstream GT", "BRB screen", {
+		name: "Aftershift garage BRB - GTA 6", thumbnail: "thumbs/gallery/aftershift-garage.webp", tags: ["gta6", "gaming", "retro"],
+		values: { backdrop: "aftershift-garage", title: "Pit stop", subtitle: "Be right back", countlabel: "Estimated return", endtext: "Back shortly", minutes: 5, layout: "split", font: "Barlow Condensed", fontsize: 134, fg: "243e3d", accent: "96422e", dim: 0 }
+	});
 })();

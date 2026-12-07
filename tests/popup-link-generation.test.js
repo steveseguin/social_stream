@@ -160,13 +160,13 @@ assert.ok(
 
 {
   const start = popupSource.indexOf("const sourceTypes = ['relaytargets','eventsSources','ttssources'];");
-  const end = popupSource.indexOf('// Function to handle custom JS file upload', start);
+  const end = popupSource.indexOf('function formatSourceLabel(', start);
   assert.notStrictEqual(start, -1, 'source catalog start marker is missing');
   assert.notStrictEqual(end, -1, 'source catalog end marker is missing');
 
   const sandbox = vm.createContext({ URL, console, Set, window: {}, chrome: undefined });
   vm.runInContext(
-    popupSource.slice(start, end) +
+    popupSource.slice(start, end) + extractFunction('collectSourcesFromManifest') +
       '\nthis.catalog = { sourceTypes, sourcesList, collectSourcesFromManifest };',
     sandbox
   );
@@ -712,6 +712,7 @@ console.log("PASS popup link generation regressions");
     const provider = { dataset: { ['optionparam' + num]: 'ttsprovider', ['optionsetting' + num]: 'ttsProvider' }, value: 'google', tagName: 'SELECT', options: [{value:'system', defaultSelected:true}, {value:'google'}] };
     const preset = {dataset: {}, value: 'themes/featured-styles/featured-modern.html?style=glass'};
     let visibleProvider;
+    let alertPreviewUpdates = 0;
     let classicSelected = false;
     const selectors = {
       ['input[data-param' + num + ']']: [flag],
@@ -721,7 +722,7 @@ console.log("PASS popup link generation regressions");
     };
     const { functions } = loadFunctions([
       'applyImportedGeneratedLink', 'normalizeParamKey', 'getImportedParamCheckboxState',
-      'getImportedControlDefaultValue', 'findImportedOptionValue', 'saveImportedLinkControl'
+      'getImportedControlDefaultValue', 'findImportedOptionValue', 'saveImportedLinkControl', 'ensureAlertEffectForKey'
     ], {
       getTargetMap: configFunctions.getTargetMap,
       document: {
@@ -733,6 +734,7 @@ console.log("PASS popup link generation regressions");
       },
       chrome: { runtime: {sendMessage: msg => saved.push(msg)} },
       updateRangeDisplay: () => {}, handleColorAndPalette: () => {}, ensureSelectValueOption: () => {},
+      syncMultiAlertsPreview: () => { alertPreviewUpdates++; },
       commaTagInputs: [], userTypes: [],
       handleTTSProvider2Visibility: value => { visibleProvider = value; },
       handleTTSProvider18Visibility: value => { visibleProvider = value; },
@@ -741,6 +743,7 @@ console.log("PASS popup link generation regressions");
     });
     const url = new URL('https://socialstream.ninja/' + config.path + '?session=imported&password=secret&enabled&duration=45&label=Hello&style=new&unknown=keep#fragment');
     functions.applyImportedGeneratedLink(targetId, url);
+    assert.equal(alertPreviewUpdates, targetId === 'multialerts' ? 1 : 0);
     assert.equal(flag.checked, true, targetId);
     assert.equal(number.value, '45', targetId);
     assert.equal(absent.value, '1', targetId);

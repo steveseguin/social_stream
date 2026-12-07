@@ -181,7 +181,7 @@
 		category: "socials",
 		description: "A bar of rotating or scrolling messages with your socials. Great under a webcam.",
 		size: [640, 60],
-		sizeFor: function (c, thumb) { var h = c.height + bannerExtra(c).top + bannerExtra(c).bottom; return thumb ? [380, Math.max(100, h + 10)] : [640, h]; },
+		sizeFor: function (c, thumb) { var h = c.height + bannerExtra(c).top + bannerExtra(c).bottom; if (c.bgstyle === "coastcast") return [960, h]; return thumb ? [380, Math.max(100, h + 10)] : [640, h]; },
 		fields: [
 			{ key: "messages", label: "Messages (one per line)", type: "textarea", group: "Content", default: "Thanks for hanging out! Drop a follow 💜\nLike the stream and say hi in chat 👋", help: "Put {youtube}, {twitch}, {discord}… in a message to show that icon." },
 			SSO.f.socials(),
@@ -202,7 +202,10 @@
 			{ key: "height", label: "Bar height", type: "range", group: "Style", default: 52, min: 24, max: 200, step: 1 },
 			{ key: "blur", label: "Frosted glass blur", type: "range", group: "Style", default: 0, min: 0, max: 30, step: 1 },
 			{ key: "shadow", label: "Drop shadow", type: "bool", group: "Style", default: true },
-			{ key: "bgstyle", label: "Background pattern", type: "select", group: "Style", default: "solid", options: [["solid", "Solid"], ["gradient", "Gradient"], ["stripes", "Hazard stripes"], ["paper", "Torn paper"], ["grunge", "Xerox grunge"], ["blocks", "Blocky dirt & grass"], ["glossy", "Glossy"], ["scanlines", "CRT scanlines"], ["flag", "Country flag"]] },
+			{ key: "bgstyle", label: "Background pattern", type: "select", group: "Style", default: "solid", options: [["solid", "Solid"], ["gradient", "Gradient"], ["stripes", "Hazard stripes"], ["paper", "Torn paper"], ["grunge", "Xerox grunge"], ["blocks", "Blocky dirt & grass"], ["glossy", "Glossy"], ["scanlines", "CRT scanlines"], ["flag", "Country flag"], ["coastcast", "Cape Signal television"]] },
+			{ key: "channelno", label: "Channel number", type: "number", group: "Content", default: 86, min: 1, max: 99, step: 1, show: { bgstyle: "coastcast" } },
+			{ key: "newsdesk", label: "Desk or location", type: "text", group: "Content", default: "", show: { bgstyle: "coastcast" } },
+			{ key: "stationclock", label: "Broadcast clock", type: "select", group: "Content", default: "off", options: [["off", "Off"], ["local", SSO.TIMEZONES[0][1]]].concat(SSO.TIMEZONES.slice(1)), show: { bgstyle: "coastcast" } },
 			SSO.f.country("country", "us", "Flag", "Style", { bgstyle: "flag" }),
 			{ key: "flagmono", label: "Black & white flag", type: "bool", group: "Style", default: false, show: { bgstyle: "flag" } },
 			{ key: "flagdark", label: "Darken the flag", type: "range", group: "Style", default: 0.55, min: 0, max: 0.95, step: 0.05, show: { bgstyle: "flag" } },
@@ -247,6 +250,11 @@
 		css: [
 			".bn-wrap{position:absolute;left:0;right:0;bottom:0;top:0;display:flex;align-items:flex-end;justify-content:center;}",
 			".bn{position:relative;display:flex;align-items:stretch;width:100%;box-sizing:border-box;}",
+			".bn.coastcast{align-items:stretch;isolation:isolate;}.coastcast .bn-bg{border-bottom:.14em solid var(--station);box-sizing:border-box;overflow:hidden;}.coastcast .bn-bg:after{content:'';position:absolute;bottom:0;right:0;width:22%;height:.12em;background:repeating-linear-gradient(120deg,var(--station) 0 .35em,transparent .36em .55em);}",
+			".coastcast .bn-label{flex:0 0 22%;display:flex;flex-direction:column;align-items:center;justify-content:center;box-sizing:border-box;min-width:0;max-width:24%;padding:0 .44em 0 .18em;background:linear-gradient(114deg,#17384b 0%,#234756 60%,#102c3e 100%);clip-path:polygon(0 0,100% 0,91% 100%,0 100%);color:white;line-height:1;overflow:hidden;}",
+			".cast-symbol{position:relative;display:flex;align-items:center;width:82%;height:67%;justify-content:center;}.cast-symbol svg{position:absolute;left:0;top:0;width:56%;height:100%;}.cast-symbol b{position:relative;font:italic 900 1.66em/.86 'Arial Black',Arial,sans-serif;letter-spacing:-.13em;margin-left:.27em;color:#fff7e7;text-shadow:.035em .045em 0 #17394a;}",
+			".cast-call{max-width:95%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font:800 .34em/1.25 Arial,sans-serif;letter-spacing:.22em;text-transform:uppercase;color:#ffebca;}.cast-desk{position:absolute;left:23.4%;right:20%;top:11%;color:var(--ink);font:800 .36em/1.05 Arial,sans-serif;letter-spacing:.15em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-transform:uppercase;}.cast-desk:before{content:'';display:inline-block;width:1.55em;height:.64em;margin-right:.6em;background:repeating-linear-gradient(115deg,var(--station) 0 .34em,transparent .35em .52em);}",
+			".coastcast .bn-view{margin:0 2.3% 0 1.4%;}.coastcast.has-desk .bn-view,.coastcast.has-desk .bn-end{margin-top:.46em;}.coastcast .bn-rot>.bn-item,.coastcast .bn-static{padding:0;}.coastcast .bn-t{line-height:1.08;}.cast-clock{position:relative;align-self:stretch;display:flex;flex:none;align-items:center;justify-content:center;flex-direction:column;box-sizing:border-box;min-width:15%;padding:0 .38em .08em .60em;background:#183343;color:#fff5df;clip-path:polygon(9% 0,100% 0,100% 100%,0 100%);}.cast-clock b{font:700 .86em/1 Consolas,monospace;letter-spacing:-.05em;}.cast-clock span{margin-top:.42em;color:#c8d8d4;font:700 .32em/1.1 Arial,sans-serif;letter-spacing:.15em;}",
 			".bn-bg{position:absolute;left:0;top:0;right:0;bottom:0;border-radius:inherit;}",
 			".bn-label{position:relative;display:flex;align-items:center;padding:0 .8em;font-weight:800;letter-spacing:.06em;white-space:nowrap;border-radius:inherit;border-top-right-radius:0;border-bottom-right-radius:0;}",
 			".bn-view{position:relative;flex:1;overflow:hidden;min-width:0;}",
@@ -321,7 +329,9 @@
 			var bgStyle = "background:" + SSO.rgba(c.bg, c.bgopacity) + ";" + (c.border ? "box-shadow:inset 0 0 0 1px " + SSO.color(c.border) + (c.shadow ? ",0 4px 14px rgba(0,0,0,.35)" : "") + ";" : (c.shadow ? "box-shadow:0 4px 14px rgba(0,0,0,.35);" : "")) + (c.blur ? "-webkit-backdrop-filter:blur(" + c.blur + "px);backdrop-filter:blur(" + c.blur + "px);" : "");
 			bgStyle += bannerPattern(c);
 			var html = '<div class="bn-bg" style="' + bgStyle + '">' + (c.bgstyle === "blocks" ? '<div class="bn-grass" style="background:' + pixelPattern("grass") + '"></div>' : "") + (c.bgstyle === "flag" ? '<div class="bn-flag"></div>' : "") + "</div>";
-			if (c.label) {
+			if (c.bgstyle === "coastcast") {
+				html += '<div class="bn-label"><span class="cast-symbol"><svg aria-hidden="true" viewBox="0 0 80 76"><circle cx="38" cy="35" r="28" fill="#ffcf78"/><path d="M2 44q20-20 45-9t31-6q-10 21-34 16T2 49z" fill="#f08d70"/><path d="M4 57q19-17 41-9t31-4q-7 17-32 12T4 61z" fill="#72c5b6"/><path d="M12 68q15-12 32-7t26-4q-7 13-24 10t-34 4z" fill="#ebdfaf"/></svg><b>' + esc(String(c.channelno)) + '</b></span>' + (c.label ? '<span class="cast-call">' + esc(c.label) + '</span>' : "") + '</div>';
+			} else if (c.label) {
 				var badgeInk = c.bgstyle === "flag" ? SSO.kit.inkOn(SSO.color(c.accent)) : SSO.color(c.bg);
 				html += '<div class="bn-label" style="background:' + SSO.color(c.accent) + ";color:" + badgeInk + '">' + esc(c.label) + "</div>";
 			}
@@ -329,7 +339,31 @@
 			if (c.socialsin === "end" && socials.length) {
 				html += '<div class="bn-end"><div class="bn-accounts"></div></div>';
 			}
+			if (c.bgstyle === "coastcast") {
+				bar.classList.add("coastcast");
+				bar.style.setProperty("--station", SSO.color(c.accent));
+				bar.style.setProperty("--ink", SSO.color(c.fg));
+				bar.style.height = "min(100%, " + c.height + "px, " + (c.height / 9.6) + "vw)";
+				bar.style.fontSize = "min(" + c.fontsize + "px, " + (c.fontsize / 9.6) + "vw, " + (c.fontsize * 100 / c.height) + "vh)";
+				if (c.newsdesk) {
+					bar.classList.add("has-desk");
+					html += '<span class="cast-desk">' + esc(c.newsdesk) + '</span>';
+				}
+				if (c.stationclock !== "off") html += '<div class="cast-clock"><b></b><span></span></div>';
+			}
 			bar.innerHTML = html;
+			var stationClock = bar.querySelector(".cast-clock");
+			if (stationClock) {
+				var clockTimer;
+				function updateStationClock() {
+					var now = new Date(), parts = SSO.zonedParts(now, c.stationclock === "local" ? "" : c.stationclock);
+					stationClock.firstChild.textContent = SSO.pad(parts.h) + ":" + SSO.pad(parts.m);
+					stationClock.lastChild.textContent = ["JAN","FEB","MAR","APR","MAY","JUN","JUL","AUG","SEP","OCT","NOV","DEC"][parts.mo - 1] + " " + SSO.pad(parts.d);
+					clockTimer = setTimeout(updateStationClock, 60000 - now.getTime() % 60000);
+				}
+				updateStationClock();
+				SSO.onCleanup(root, function () { clearTimeout(clockTimer); });
+			}
 			if (c.mascot) {
 				var cat = document.createElement("div");
 				cat.className = "bn-mascot";
@@ -347,7 +381,7 @@
 				var accounts = socials.map(function (s) { return socialHTML(s, c.icons, "bn-account"); }).join("");
 				var badge = bar.querySelector(".bn-label");
 				marquee(pinned, pinned.firstChild, accounts, c.speed, "pinned", null, function (width) {
-					var room = bar.clientWidth - (badge ? badge.offsetWidth : 0);
+					var room = bar.clientWidth - (badge ? badge.offsetWidth : 0) - (stationClock ? stationClock.offsetWidth : 0);
 					var overflow = width > room || (msgs.length && room - width < 1);
 					pinned.style.marginLeft = overflow && msgs.length ? ".5em" : "";
 					pinned.style.maxWidth = Math.max(0, overflow && msgs.length ? room * 0.45 : room) + "px";
@@ -385,8 +419,15 @@
 					for (var i = 0; i < nodes.length; i++) {
 						var n = nodes[i];
 						n.style.fontSize = "";
+						var headline = c.bgstyle === "coastcast" && c.mode === "rotate" && n.querySelector(".bn-t");
+						if (headline) headline.style.whiteSpace = "";
 						var room = n.clientWidth, need = n.scrollWidth;
-						if (need > room && room > 0) { n.style.fontSize = Math.max(0.55, room / need * 0.98) + "em"; }
+						if (need > room && room > 0) {
+							if (headline && room / need < .75) {
+								headline.style.whiteSpace = "normal";
+								n.style.fontSize = Math.min(.75, Math.max(.55, room * 1.75 / need)) + "em";
+							} else n.style.fontSize = Math.max(0.55, room / need * 0.98) + "em";
+						}
 					}
 				}
 				fit();

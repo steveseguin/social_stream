@@ -283,12 +283,12 @@
 .studio-griffin {
     --stock: #29231b; --ink: #fff0d4; --byline: #ffd391; --member: #b5efd3; --money: #ffdc92;
     --rule: #996238; --pad: .51em .9em .6em 1.05em; --gap: 2px;
-    --scene: url("../overlays/photos/thumbs/copper-griffin.webp"); --heading-ink: #fff1c8;
+    --scene: url("scenes/copper-griffin.webp"); --heading-ink: #fff1c8;
 }
 .studio-moonvault {
     --stock: #181a31; --ink: #f5f2ff; --byline: #c5edff; --member: #dfcbff; --money: #ffe1a5;
     --rule: #79708e; --pad: .5em .9em .58em 1.75em; --gap: 0px;
-    --scene: url("../overlays/photos/thumbs/moonvault.webp"); --heading-ink: #f5e3ba;
+    --scene: url("scenes/moonvault.webp"); --heading-ink: #f5e3ba;
 }
 .campaign-heading {
     position: relative; isolation: isolate; overflow: hidden; padding: 1em 40% .62em .65em;

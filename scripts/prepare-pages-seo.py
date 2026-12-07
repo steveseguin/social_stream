@@ -9,6 +9,7 @@ import html
 import json
 import os
 import re
+import subprocess
 from collections import Counter
 from html.parser import HTMLParser
 from pathlib import Path
@@ -345,7 +346,17 @@ def sitemap(records):
 def prepare(root, check=False, base_url=ORIGIN):
     base_url = site_url(base_url)
     records, changed = [], []
-    for path in sorted(root.rglob("*.html")):
+    if (root / ".git").exists():
+        # The source checkout can contain private projects and generated site editions.
+        names = subprocess.check_output(["git", "-C", str(root), "ls-files", "-z",
+                                         "--cached", "--others", "--exclude-standard", "--", "*.html"])
+        pages = (root / os.fsdecode(name) for name in names.split(b"\0") if name)
+    else:
+        # A Pages payload includes all generated translations, even those ignored in Git.
+        pages = root.rglob("*.html")
+    for path in sorted(pages):
+        if not path.is_file():
+            continue
         if not eligible(path.relative_to(root)):
             continue
         updated, record = prepare_page(root, path, base_url)

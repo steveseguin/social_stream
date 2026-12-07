@@ -1035,7 +1035,7 @@ function createStudioChat(style, list, motion, lowQuality) {
             if (n % samples.length === 2) data.meta.reply = { messageId: "native-" + (n - 2) };
             if (item[4]) data.membership = item[4];
             if (style === "darkroom" && n % samples.length === 1)
-                data.contentimg = "../overlays/thumbs/storm-field.webp";
+                data.contentimg = "./scenes/storm-field.webp";
             render(data, "preview");
         }
         next();

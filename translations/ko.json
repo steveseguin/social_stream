@@ -1,5 +1,25 @@
 {
   "innerHTML": {
+    "whatnot-seller-orders": "Whatnot 판매자 주문",
+    "whatnot-open-csv": "CSV 보고서 열기",
+    "whatnot-live-buyer-bins": "라이브 구매자별 분류함",
+    "whatnot-read-token": "판매자 토큰 (read:orders)",
+    "whatnot-order-reference": "방송 링크, 주문 링크 또는 주문 번호",
+    "whatnot-find-orders": "주문 찾기",
+    "whatnot-get-token": "판매자 토큰 받기",
+    "whatnot-older-orders": "이전 주문 확인",
+    "whatnot-choose-order": "주문",
+    "whatnot-more-items": "상품 더 불러오기",
+    "popup-retro-arcade": "레트로 아케이드 게임과 휴식 화면",
+    "popup-keep-artwork-and-lettering-still": "⏸️ 그림과 글자를 정지 상태로 유지",
+    "popup-arc-strike": "아크 방전",
+    "popup-signal-decode": "신호 해독",
+    "popup-afterburn": "애프터버너",
+    "popup-gravity-well": "중력 우물",
+    "popup-instant-photo": "즉석 사진",
+    "popup-split-flap": "플랩 안내판",
+    "popup-pinball": "핀볼",
+    "popup-koi-pond": "비단잉어 연못",
     "vt-points-count": "{count}포인트",
     "vt-plays-sound": "소리 재생",
     "vt-aliases": "다른 명령어 이름 {names}",
@@ -2558,6 +2578,10 @@
     "popup-platform-badge-beside-alert-title": "알림 제목 옆에 플랫폼 배지 표시"
   },
   "titles": {
+    "use-the-default-icon-and-size-for-this-platform": "이 플랫폼의 기본 아이콘과 크기를 사용합니다",
+    "pause-the-artwork-and-lettering-in-animated-presets-the-alert-timer-keeps-running": "애니메이션 프리셋의 그림과 글자를 멈춥니다. 알림 타이머는 계속 작동합니다.",
+    "send-public-chat-to-the-ip-address-and-port-shown-in-tvoverlay-on-your-tv": "TV의 TvOverlay에 표시된 IP 주소와 포트로 공개 채팅을 보냅니다.",
+    "upload-a-sticker-image-to-social-stream-ninja-and-use-its-hosted-url": "스티커 이미지를 Social Stream Ninja에 업로드하고 발급된 URL을 사용합니다.",
     "use-pure-black-for-oled-displays-or-pick-another-color": "OLED 화면에는 완전한 검은색을 사용하거나 다른 색을 선택하세요.",
     "relayed-messages-lose-the--in-commands-like-sound-to-keep-it-turn-on-forward-chat-commands-for-the-platform-where-your-bot-listens": "메시지를 중계하면 !sound 같은 명령어 앞의 !가 사라집니다. 유지하려면 봇이 채팅을 읽는 플랫폼에서 채팅 !명령어 전달을 켜세요.",
     "send-commands-like-sound-from-other-chats-to-twitch-with-the--intact-works-with-relay-all-messages-turned-off": "다른 채팅의 !sound 같은 명령어를 !를 유지한 채 Twitch로 보냅니다. 모든 메시지 중계가 꺼져 있어도 작동합니다.",
@@ -3175,6 +3199,7 @@
     "only-reply-to-users-marked-as-members-by-their-source-including-summary-requests-if-moderators-only-is-also-on-users-must-be-both": "!summary 요청을 포함하여 소스에서 멤버로 표시된 사용자에게만 답변합니다. 관리자 전용 옵션도 켜져 있으면 사용자가 멤버이면서 관리자여야 합니다."
   },
   "placeholders": {
+    "1921681505001": "192.168.1.50:5001",
     "yes-no": "예, 아니요",
     "segoe-ui": "Segoe UI",
     "00ff00": "00ff00",

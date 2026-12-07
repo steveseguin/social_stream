@@ -353,7 +353,8 @@
 		var ctx = st.ctx, k = st.k, top0 = by - 181, bl = (bx - BW / 2 - 4) * k, br = (bx + BW / 2 + 4) * k, bt = (by - 186) * k, bb = (by + 222) * k;
 		var art, n, d, p, j, len, ai, x0, y0, x1, y1, s;
 		// Confetti and the podium go anywhere, so they get whole frames.
-		if (phase === 'result' || K.fx.bits.length || K.fx.labels.length) full = true;
+		var hasFullScreenEffects = phase === 'result' || K.fx.bits.length > 0 || K.fx.labels.length > 0;
+		if (hasFullScreenEffects) full = true;
 		// Nothing has moved since the last frame drawn: leave it standing.
 		if (!full && !need && !active) return;
 		need = false; art = track();
@@ -424,7 +425,8 @@
 			rects.push((x0 - 8) * k, (y0 - 8) * k, (x1 - x0 + 16) * k, (y1 - y0 + 16) * k);
 		}
 		K.fx.draw(ctx);
-		full = false;
+		// Clear the last effect frame before returning to partial redraws.
+		full = hasFullScreenEffects;
 	}
 
 	st.onresize = function () { build(); full = true; };

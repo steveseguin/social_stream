@@ -1,5 +1,16 @@
 {
   "innerHTML": {
+    "whatnot-seller-orders": "Whatnot seller orders",
+    "whatnot-open-csv": "Open a CSV report",
+    "whatnot-live-buyer-bins": "Live buyer bins",
+    "whatnot-read-token": "Seller token (read:orders)",
+    "whatnot-order-reference": "Show link, order link or order number",
+    "whatnot-find-orders": "Find orders",
+    "whatnot-get-token": "Get a seller token",
+    "whatnot-older-orders": "Check older orders",
+    "whatnot-choose-order": "Order",
+    "whatnot-more-items": "Load more items",
+    "popup-retro-arcade": "Retro arcade games and break screens",
     "vt-points-count": "{count} pts",
     "vt-plays-sound": "plays a sound",
     "vt-aliases": "also {names}",
@@ -2567,6 +2578,10 @@
     "popup-extension-loading": "🔌 Extension Loading"
   },
   "titles": {
+    "use-the-default-icon-and-size-for-this-platform": "Use the default icon and size for this platform",
+    "pause-the-artwork-and-lettering-in-animated-presets-the-alert-timer-keeps-running": "Pause the artwork and lettering in animated presets. The alert timer keeps running.",
+    "send-public-chat-to-the-ip-address-and-port-shown-in-tvoverlay-on-your-tv": "Send public chat to the IP address and port shown in TvOverlay on your TV.",
+    "upload-a-sticker-image-to-social-stream-ninja-and-use-its-hosted-url": "Upload a sticker image to Social Stream Ninja and use its hosted URL",
     "use-pure-black-for-oled-displays-or-pick-another-color": "Use pure black for OLED displays or pick another colour.",
     "relayed-messages-lose-the--in-commands-like-sound-to-keep-it-turn-on-forward-chat-commands-for-the-platform-where-your-bot-listens": "Relayed messages lose the ! in commands like !sound. To keep it, turn on Forward chat !commands for the platform where your bot listens.",
     "send-commands-like-sound-from-other-chats-to-twitch-with-the--intact-works-with-relay-all-messages-turned-off": "Send commands like !sound from other chats to Twitch with the ! intact. Works with Relay all messages turned off.",
@@ -3184,6 +3199,7 @@
     "counts-follows-only-1-each-labelled-followers-add-sub-or-donation-points-above-to-mix-them-in": "Counts follows only, 1 each, labelled 'followers'. Add sub or donation points above to mix them in."
   },
   "placeholders": {
+    "1921681505001": "192.168.1.50:5001",
     "yes-no": "Yes, No",
     "segoe-ui": "Segoe UI",
     "00ff00": "00ff00",

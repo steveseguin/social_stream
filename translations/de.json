@@ -1,5 +1,25 @@
 {
   "innerHTML": {
+    "whatnot-seller-orders": "Whatnot-Verkäuferbestellungen",
+    "whatnot-open-csv": "CSV-Bericht öffnen",
+    "whatnot-live-buyer-bins": "Live-Sortierfächer für Käufer",
+    "whatnot-read-token": "Verkäufer-Token (read:orders)",
+    "whatnot-order-reference": "Show-Link, Bestelllink oder Bestellnummer",
+    "whatnot-find-orders": "Bestellungen suchen",
+    "whatnot-get-token": "Verkäufer-Token anfordern",
+    "whatnot-older-orders": "Ältere Bestellungen prüfen",
+    "whatnot-choose-order": "Bestellung",
+    "whatnot-more-items": "Weitere Artikel laden",
+    "popup-retro-arcade": "Retro-Arcadespiele und Pausenbildschirme",
+    "popup-keep-artwork-and-lettering-still": "⏸️ Grafik und Schrift anhalten",
+    "popup-arc-strike": "Lichtbogenschlag",
+    "popup-signal-decode": "Signal entschlüsseln",
+    "popup-afterburn": "Nachbrenner",
+    "popup-gravity-well": "Gravitationstrichter",
+    "popup-instant-photo": "Sofortbild",
+    "popup-split-flap": "Fallblattanzeige",
+    "popup-pinball": "Flipper",
+    "popup-koi-pond": "Koiteich",
     "vt-points-count": "{count} Pkt.",
     "vt-plays-sound": "spielt einen Ton ab",
     "vt-aliases": "reagiert auch auf {names}",
@@ -2579,6 +2599,10 @@
     "popup-platform-badge-beside-alert-title": "Plattformabzeichen neben dem Titel der Benachrichtigung anzeigen"
   },
   "titles": {
+    "use-the-default-icon-and-size-for-this-platform": "Standardsymbol und Standardgröße für diese Plattform verwenden",
+    "pause-the-artwork-and-lettering-in-animated-presets-the-alert-timer-keeps-running": "Grafik und Schrift in animierten Vorlagen anhalten. Der Alarmtimer läuft weiter.",
+    "send-public-chat-to-the-ip-address-and-port-shown-in-tvoverlay-on-your-tv": "Öffentlichen Chat an die IP-Adresse und den Port senden, die TvOverlay auf deinem Fernseher anzeigt.",
+    "upload-a-sticker-image-to-social-stream-ninja-and-use-its-hosted-url": "Ein Stickerbild auf Social Stream Ninja hochladen und die bereitgestellte URL verwenden.",
     "use-pure-black-for-oled-displays-or-pick-another-color": "Für OLED-Bildschirme reines Schwarz verwenden oder eine andere Farbe wählen.",
     "relayed-messages-lose-the--in-commands-like-sound-to-keep-it-turn-on-forward-chat-commands-for-the-platform-where-your-bot-listens": "Bei weitergeleiteten Nachrichten entfällt das ! in Befehlen wie !sound. Damit es erhalten bleibt, aktiviere die Weiterleitung von !Befehlen für die Plattform, auf der dein Bot mitliest.",
     "send-commands-like-sound-from-other-chats-to-twitch-with-the--intact-works-with-relay-all-messages-turned-off": "Befehle wie !sound aus anderen Chats mit dem ! an Twitch senden. Das funktioniert auch bei ausgeschalteter Weiterleitung aller Nachrichten.",
@@ -3206,6 +3230,7 @@
     "counts-follows-only-1-each-labelled-followers-add-sub-or-donation-points-above-to-mix-them-in": "Zählt nur Follower, jeweils 1, mit der Bezeichnung „Follower“. Fügen Sie oben Abo- oder Spendenpunkte hinzu, um sie einzumischen."
   },
   "placeholders": {
+    "1921681505001": "192.168.1.50:5001",
     "yes-no": "Ja, Nein",
     "segoe-ui": "Segoe UI",
     "00ff00": "00ff00",

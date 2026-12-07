@@ -87,6 +87,10 @@ jobs:
                   shutil.make_archive(str(skills / 'control-social-stream'), 'zip', skills, 'control-social-stream')
           PY
           for checkout in main-content beta-content; do
+            # Older cached Studio pages still request the rig at its original URL.
+            if [ -f "$checkout/games/petrig.js" ] && [ ! -f "$checkout/overlays/templates/petrig.js" ]; then
+              cp "$checkout/games/petrig.js" "$checkout/overlays/templates/petrig.js"
+            fi
             if grep -q 'shared/alerts/event-board.js' "$checkout/multi-alerts.html"; then
               test -f "$checkout/shared/alerts/event-board.js"
               test -f "$checkout/shared/alerts/event-board.css"

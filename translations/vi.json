@@ -1,5 +1,25 @@
 {
   "innerHTML": {
+    "whatnot-seller-orders": "Đơn hàng của người bán trên Whatnot",
+    "whatnot-open-csv": "Mở báo cáo CSV",
+    "whatnot-live-buyer-bins": "Ngăn phân loại theo người mua khi phát trực tiếp",
+    "whatnot-read-token": "Mã truy cập của người bán (read:orders)",
+    "whatnot-order-reference": "Liên kết buổi phát, liên kết đơn hàng hoặc mã đơn hàng",
+    "whatnot-find-orders": "Tìm đơn hàng",
+    "whatnot-get-token": "Lấy mã truy cập của người bán",
+    "whatnot-older-orders": "Kiểm tra đơn cũ",
+    "whatnot-choose-order": "Đơn hàng",
+    "whatnot-more-items": "Tải thêm sản phẩm",
+    "popup-retro-arcade": "Trò chơi điện tử thùng cổ điển và màn hình nghỉ",
+    "popup-keep-artwork-and-lettering-still": "⏸️ Giữ hình ảnh và chữ đứng yên",
+    "popup-arc-strike": "Phóng hồ quang",
+    "popup-signal-decode": "Giải mã tín hiệu",
+    "popup-afterburn": "Đốt sau",
+    "popup-gravity-well": "Giếng hấp dẫn",
+    "popup-instant-photo": "Ảnh lấy liền",
+    "popup-split-flap": "Bảng lật chữ",
+    "popup-pinball": "Bi sắt pinball",
+    "popup-koi-pond": "Hồ cá koi",
     "vt-points-count": "{count} điểm",
     "vt-plays-sound": "Bật âm thanh.",
     "vt-aliases": "cũng {names}",
@@ -2558,6 +2578,10 @@
     "popup-extension-loading": "🔌 Đang tải tiện ích"
   },
   "titles": {
+    "use-the-default-icon-and-size-for-this-platform": "Dùng biểu tượng và kích thước mặc định cho nền tảng này",
+    "pause-the-artwork-and-lettering-in-animated-presets-the-alert-timer-keeps-running": "Dừng hình ảnh và chữ trong các mẫu động. Bộ đếm thời gian cảnh báo vẫn chạy.",
+    "send-public-chat-to-the-ip-address-and-port-shown-in-tvoverlay-on-your-tv": "Gửi cuộc trò chuyện công khai tới địa chỉ IP và cổng hiển thị trong TvOverlay trên TV của bạn.",
+    "upload-a-sticker-image-to-social-stream-ninja-and-use-its-hosted-url": "Tải ảnh nhãn dán lên Social Stream Ninja và dùng URL được cung cấp.",
     "use-pure-black-for-oled-displays-or-pick-another-color": "Sử dụng màu đen cho màn hình OLED, hoặc chọn màu khác.",
     "relayed-messages-lose-the--in-commands-like-sound-to-keep-it-turn-on-forward-chat-commands-for-the-platform-where-your-bot-listens": "Các tin nhắn được nhắn lại mất đi các mệnh lệnh như!sound để giữ nó, bật lên video!commands cho nền tảng nơi robot của bạn lắng nghe.",
     "send-commands-like-sound-from-other-chats-to-twitch-with-the--intact-works-with-relay-all-messages-turned-off": "Gửi lệnh như “!sound” từ các chat khác đến Twitch, vẫn giữ nguyên dấu “!”. Chế độ này hoạt động tốt khi tất cả các tin nhắn đều được tắt.",
@@ -3175,6 +3199,7 @@
     "counts-follows-only-1-each-labelled-followers-add-sub-or-donation-points-above-to-mix-them-in": "Số đếm chỉ theo sau, 1 mỗi, nhãn « kẻ đi theo ». Thêm các điểm phụ hay đóng góp ở trên để trộn chúng vào."
   },
   "placeholders": {
+    "1921681505001": "192.168.1.50:5001",
     "yes-no": "Có, Không",
     "segoe-ui": "Đánh giá UI",
     "00ff00": "00ff00",

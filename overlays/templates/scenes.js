@@ -157,8 +157,8 @@
 		})(last);
 	}
 
-	var SCREEN_BACKDROPS = (SSO.ENGINE_LIST || []).concat(BACKDROPS, [["copper-griffin", "The Copper Griffin"], ["moonvault", "Moonvault observatory"], ["night-heron", "Night heron marsh"], ["emerald-fanlight", "Emerald cinema"], ["palm-run", "Palm Run motor inn"]]);
-	var PHOTO_SCREENS = ["copper-griffin", "moonvault", "emerald-fanlight", "palm-run"];
+	var SCREEN_BACKDROPS = (SSO.ENGINE_LIST || []).concat(BACKDROPS, [["copper-griffin", "The Copper Griffin"], ["moonvault", "Moonvault observatory"], ["night-heron", "Night heron marsh"], ["emerald-fanlight", "Emerald cinema"], ["palm-run", "Palm Run motor inn"], ["aftershift-garage", "Aftershift garage"]]);
+	var PHOTO_SCREENS = ["copper-griffin", "moonvault", "emerald-fanlight", "palm-run", "aftershift-garage"];
 	var MAZES = ["maze", "hedgemaze", "clockmaze", "snowmaze"];
 
 	function startBackground(id, host, options, config) {
@@ -191,6 +191,7 @@
 			{ key: "qrcaption", label: "QR caption", type: "text", group: "Socials", default: "Scan to follow" },
 			{ key: "backdrop", label: "Background", type: "select", group: "Background", default: "nebula", options: SCREEN_BACKDROPS },
 			{ key: "motion", label: "Motion", type: "bool", group: "Background", default: true, show: { backdrop: PHOTO_SCREENS } },
+			{ key: "ticketshop", label: "Shop name", type: "text", group: "Content", default: "Aftershift Motor Works", show: { backdrop: "aftershift-garage", layout: "split", panel: false } },
 			{ key: "mazetimer", label: "Finish maze with countdown", type: "bool", group: "Background", default: false, show: { backdrop: MAZES } },
 			{ key: "c1", label: "Background colour 1", type: "color", group: "Background", default: "0b0420", show: { backdrop: "!stormfield" } },
 			{ key: "c2", label: "Background colour 2", type: "color", group: "Background", default: "7b2ff7", show: { backdrop: "!stormfield" } },
@@ -297,6 +298,11 @@
 			"@media(max-aspect-ratio:1/1){.scn.scn-cinema.l-split .scn-body{padding:5vh 6vw;align-items:center;justify-content:flex-end;background:linear-gradient(0deg,#100e0beb,transparent 52%);}.scn.scn-cinema.l-split .scn-main{flex:0 1 auto;max-width:100%;}.scn-cinema .scn-title{font-size:min(1em,10vw);}}",
 			".scn-coast{background:#0b232a;}.scn-coast.l-split .scn-body{padding:6vh 6.7vw;background:linear-gradient(90deg,#06162280,transparent 58%);}.scn.scn-coast.l-split .scn-main{flex:0 1 44%;max-width:44%;}.scn-coast .scn-main:before{content:'';width:.94em;height:.1em;transform:skewX(-22deg);background:repeating-linear-gradient(90deg,currentColor 0 24%,transparent 24% 33%);opacity:.85;}.scn-coast .scn-title{font-size:1em;line-height:.92;font-style:italic;font-weight:800;text-shadow:0 .035em 0 #0b272e;}.scn-coast .scn-countbox{margin:.24em 0 0;padding:.09em .21em;border-left:.045em solid currentColor;background:#0a212ad9;}.scn-coast .scn-count{font-family:Consolas,monospace;font-size:.45em;line-height:1.12;letter-spacing:.04em;text-shadow:none;font-variant-numeric:tabular-nums;}",
 			"@media(max-aspect-ratio:1/1){.scn-coast>.scn-bg{height:64%;bottom:auto;background-position:93% center;}.scn-coast .scn-bg svg{width:max(100%,113.778vh);left:93%;transform:translate(-93%,-50%);}.scn.scn-coast.l-split .scn-body{align-items:flex-start;justify-content:flex-end;padding:5vh 8vw;background:linear-gradient(0deg,#0b232a 0 34%,transparent 56%);}.scn.scn-coast.l-split .scn-main{flex:0 1 auto;max-width:100%;}.scn-coast .scn-title{font-size:min(1em,12vw);}}",
+			".scn.scn-garage.l-split .scn-body{padding:4vh 2.8vw;}.scn.scn-garage.l-split .scn-ticket{position:relative;box-sizing:border-box;flex:0 0 28.5vw;max-width:28.5vw;padding:.39em .27em .31em;transform:rotate(-2deg);background:linear-gradient(110deg,#faf2d9,#e9ddba);box-shadow:.045em .06em 0 #a98f70,.07em .09em 0 #5c6661,.12em .17em .14em #0613189c;}",
+			".scn-garage .scn-ticket.dark-stock{background:linear-gradient(110deg,#283d40,#192d32);}.scn-garage .scn-ticket:before{position:absolute;top:-.08em;left:36%;width:28%;height:.16em;margin:0;opacity:1;background:linear-gradient(#3b4647,#d3d4b8 32%,#93988b 37%,#535e5c 70%,#c9c5a7);border-radius:.04em;box-shadow:0 .02em .025em #44382f99;}.scn-ticket:after{content:'';position:absolute;bottom:.085em;left:4%;width:92%;height:.055em;background:radial-gradient(circle,#968c76 28%,transparent 40%) left center/.095em .055em repeat-x;}",
+			".scn-ticketshop{width:100%;display:flex;align-items:center;gap:.42em;padding:0 0 .42em;border-bottom:.18em double currentColor;box-sizing:border-box;font:700 .22em/1.03 'Arial Narrow',Arial,sans-serif;text-transform:uppercase;letter-spacing:.045em;overflow-wrap:anywhere;}.scn-ticketshop svg{width:1.82em;height:1em;flex:none;}.scn-ticket .scn-title{font-size:.97em;line-height:.98;font-weight:800;letter-spacing:-.035em;padding:.2em 0 .025em;text-shadow:none;}.scn-ticket .scn-sub{margin:0;font:italic .28em/1.25 Georgia,serif;letter-spacing:0;text-shadow:none;}",
+			".scn-ticket .scn-countbox{box-sizing:border-box;width:100%;margin:.25em 0 0;border-top:1px dashed #988d72;padding:.12em 0 0;}.scn-ticket .scn-countlabel{font:700 .16em/1.3 Arial,sans-serif;text-transform:uppercase;letter-spacing:.1em;opacity:1;}.scn-ticket .scn-count{max-width:100%;padding-top:.04em;font:700 .59em/1.04 Consolas,'Courier New',monospace;letter-spacing:-.04em;text-shadow:none;overflow-wrap:anywhere;}.scn-ticket .scn-returned .scn-countlabel{display:none;}.scn-ticket .scn-returned .scn-count{font-size:.39em;}",
+			"@media(max-aspect-ratio:1/1){.scn-garage{background:#122530;}.scn-garage>.scn-bg{height:65%;bottom:auto;background-position:86% center;}.scn-garage .scn-bg svg{width:max(100%,115.556vh);left:86%;transform:translate(-86%,-50%);}.scn.scn-garage.l-split .scn-body{padding:3.6vh 7vw;background:linear-gradient(0deg,#122530 0 33%,transparent 50%);}.scn.scn-garage.l-split .scn-ticket{flex:0 0 auto;width:78%;max-width:90%;}.scn-ticket .scn-title{font-size:1em;}}",
 			".scn.l-corner .scn-body{align-items:flex-end;justify-content:flex-start;} .scn.l-corner .scn-main{font-size:.55em;align-items:flex-start;text-align:left;}",
 			".scn.maze-caption{display:grid;grid-template-rows:minmax(0,1fr) auto;background:var(--maze-base);}",
 			".maze-caption .scn-bg{position:relative;grid-area:1 / 1;min-width:0;min-height:0;}",
@@ -338,7 +344,7 @@
 			el.style.cssText = "color:" + SSO.color(c.fg) + ";font-family:" + SSO.fontStack(c.font) + ";font-size:" + c.fontsize + "px;";
 			var newMaze = MAZES.indexOf(c.backdrop) > 0;
 			var marsh = c.backdrop === "night-heron";
-			var cinema = c.backdrop === "emerald-fanlight", motel = c.backdrop === "palm-run";
+			var cinema = c.backdrop === "emerald-fanlight", motel = c.backdrop === "palm-run", garage = c.backdrop === "aftershift-garage";
 			var fitWidth = newMaze || c.backdrop === "city-rooftop";
 			var caption = newMaze && c.layout === "corner" && c.panel && !c.camspot && !c.subtitle && !c.socials && !c.qr && !c.messages && (c.title || c.minutes > 0 || c.target);
 			if (caption) {
@@ -368,6 +374,7 @@
 				el.classList.add("scn-tabletop");
 				if (cinema) el.classList.add("scn-cinema");
 				if (motel) el.classList.add("scn-coast");
+				if (garage) el.classList.add("scn-garage");
 				bgHost.style.backgroundImage = "url(photos/" + c.backdrop + ".webp)";
 				if (c.motion && SSO.photoRoomMotion) {
 					var light = SSO.photoRoomMotion()[c.backdrop];
@@ -415,13 +422,18 @@
 			var socialHTML = socials.length ? '<div class="scn-socials">' + socials.map(function (s) { return "<span>" + SSO.iconHTML(s.net, c.icons) + esc(s.handle) + "</span>"; }).join("") + "</div>" : "";
 			var qrHTML = c.qr ? '<div class="scn-qr"><div class="scn-qr-box"></div>' + (c.qrcaption ? '<div class="scn-qr-cap">' + esc(c.qrcaption) + "</div>" : "") + "</div>" : "";
 			var split = c.layout === "split";
-			var showTitle = c.backdrop !== "stormfield" || c.title.trim();
+			var showTitle = (c.backdrop !== "stormfield" && !garage) || c.title.trim();
 			var mainContent = (showTitle ? '<h1 class="scn-title" style="' + (c.upper ? "text-transform:uppercase;letter-spacing:.04em;" : "") + '"><span class="scn-tt">' + SSO.fxHTML(c.title, c.fx) + "</span></h1>" : "") +
 				(c.subtitle ? '<div class="scn-sub">' + esc(c.subtitle) + "</div>" : "") +
 				(c.minutes > 0 || c.target ? '<div class="scn-countbox">' + (c.countlabel ? '<div class="scn-countlabel">' + esc(c.countlabel) + "</div>" : "") + '<div class="scn-count" style="color:' + SSO.color(c.accent) + '"></div></div>' : "") +
 				(split ? "" : socialHTML + qrHTML) +
 				(msgs.length ? '<div class="scn-msg">' + msgs.map(function (m) { return "<span>" + esc(m) + "</span>"; }).join("") + "</div>" : "");
-			var main = '<div class="scn-main' + (c.panel && mainContent ? " scn-panel" : "") + '">' + mainContent + "</div>";
+			var ticket = garage && split && !c.panel && (mainContent || c.ticketshop);
+			if (ticket && c.ticketshop) {
+				var wheel = '<svg viewBox="0 0 56 28" aria-hidden="true"><path fill="currentColor" d="M0 4h16l4 4H5zm7 7h10l2 3h-8zm49-7H40l-4 4h15zm-7 7H39l-2 3h8z"/><g fill="none" stroke="currentColor"><circle cx="28" cy="14" r="11" stroke-width="3"/><circle cx="28" cy="14" r="6" stroke-width="2"/><path d="m21 8 4 4m6 4 5 4m-12 1 3-4m4-7 3-4"/></g></svg>';
+				mainContent = '<div class="scn-ticketshop">' + wheel + '<span>' + esc(c.ticketshop) + '</span></div>' + mainContent;
+			}
+			var main = '<div class="scn-main' + (ticket ? (SSO.kit.lum(SSO.color(c.fg)) > .58 ? " scn-ticket dark-stock" : " scn-ticket") : "") + (c.panel && mainContent ? " scn-panel" : "") + '">' + mainContent + "</div>";
 			var side = split && (socialHTML || qrHTML) ? '<div class="scn-side' + (c.panel ? " scn-panel" : "") + '">' + socialHTML + qrHTML + "</div>" : "";
 			var body = document.createElement("div");
 			body.className = "scn-body";
@@ -437,7 +449,7 @@
 			// A long title or a big size would otherwise run off the top and bottom of the scene.
 			var fitText = function () {
 				var size = c.fontsize;
-				if (marsh || cinema || motel) {
+				if (marsh || cinema || motel || garage) {
 					var designWidth = root.clientWidth < root.clientHeight ? 1100 : 1920;
 					size *= Math.min(root.clientWidth / designWidth, root.clientHeight / 1080);
 				}
@@ -467,7 +479,7 @@
 			};
 			fitText();
 			SSO.fontsReady(fitText);
-			if (fitWidth || marsh || cinema || motel) {
+			if (fitWidth || marsh || cinema || motel || garage) {
 				window.addEventListener("resize", fitText);
 				SSO.onCleanup(root, function () { window.removeEventListener("resize", fitText); });
 			}
@@ -485,7 +497,12 @@
 				}
 				var timer = setInterval(function () {
 					var left = end - Date.now();
-					if (left <= 0) { count.textContent = c.endtext; clearInterval(timer); return; }
+					if (left <= 0) {
+						count.textContent = c.endtext;
+						if (ticket) count.parentNode.classList.add("scn-returned");
+						clearInterval(timer);
+						return;
+					}
 					count.textContent = SSO.formatDuration(left, { ceil: true });
 				}, 200);
 				count.textContent = SSO.formatDuration(Math.max(0, end - Date.now()), { ceil: true });

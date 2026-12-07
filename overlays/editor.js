@@ -9,6 +9,23 @@ document.addEventListener("DOMContentLoaded", function () {
 	var gallery = document.querySelector(".studio-breadcrumb a").hash.slice(1);
 	var def = SSO.get(params.get("t")) || SSO.list()[0];
 	var cfg = SSO.readConfig(def);
+	var viewerBase = SSO.viewerBase();
+	if (!def.still && !/^https?:$/.test(location.protocol)) {
+		// Only check the public design ID. Session details and edited settings stay local.
+		var stableStudio = "https://socialstream.ninja/overlays/";
+		fetch(stableStudio + encodeURIComponent(def.id) + "/", { credentials: "omit", referrerPolicy: "no-referrer" })
+			.then(function (response) { return response.ok ? response.text() : ""; })
+			.then(function (html) {
+				if (!html) return;
+				var head = new DOMParser().parseFromString(html.split(/<\/head>/i)[0] + "</head>", "text/html").head;
+				var marker = head.querySelector('meta[name="ssn-overlay-design"]');
+				var robots = head.querySelector('meta[name="robots"]');
+				if (!marker || marker.content !== def.id || (robots && /\b(noindex|none)\b/i.test(robots.content))) return;
+				viewerBase = stableStudio + "view.html";
+				var link = new URL($("url").value);
+				$("open").href = $("url").value = viewerBase + link.search;
+			}).catch(function () { /* The beta link also works when the stable check is unavailable. */ });
+	}
 	// Settings can sit after the # in the link, so the skip link must not put "#form" in their place.
 	document.querySelector(".studio-skip").addEventListener("click", function (event) { event.preventDefault(); $("form").focus(); });
 	// A still picture (channel art) is downloaded as PNG files; it has no OBS link, size or events.
@@ -518,7 +535,7 @@ document.addEventListener("DOMContentLoaded", function () {
 			} else if (!SSO.isDonationTrigger(trigger)) { display.delete("mindonation"); }
 			displayQuery = display.toString();
 		}
-		var link = SSO.viewerBase() + "?" + displayQuery;
+		var link = viewerBase + "?" + displayQuery;
 		$("url").value = link;
 		$("open").href = link;
 		$("hint").innerHTML = still ? still.hint : "In OBS: <b>Sources → + → Browser</b>, paste the link, and set width <b>" + s[0] + "</b> and height <b>" + s[1] + "</b>. Bookmark this page to edit it later." +

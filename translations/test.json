@@ -1,5 +1,9 @@
 {
   "titles": {
+    "use-the-default-icon-and-size-for-this-platform": "[TEST] Use the default icon and size for this platform",
+    "pause-the-artwork-and-lettering-in-animated-presets-the-alert-timer-keeps-running": "[TEST] Pause the artwork and lettering in animated presets. The alert timer keeps running.",
+    "send-public-chat-to-the-ip-address-and-port-shown-in-tvoverlay-on-your-tv": "[TEST] Send public chat to the IP address and port shown in TvOverlay on your TV.",
+    "upload-a-sticker-image-to-social-stream-ninja-and-use-its-hosted-url": "[TEST] Upload a sticker image to Social Stream Ninja and use its hosted URL",
     "use-pure-black-for-oled-displays-or-pick-another-color": "[Use pure black for OLED displays or pick another color.]",
     "relayed-messages-lose-the--in-commands-like-sound-to-keep-it-turn-on-forward-chat-commands-for-the-platform-where-your-bot-listens": "[Relayed messages lose the ! in commands like !sound. To keep it, turn on Forward chat !commands for the platform where your bot listens.]",
     "send-commands-like-sound-from-other-chats-to-twitch-with-the--intact-works-with-relay-all-messages-turned-off": "[Send commands like !sound from other chats to Twitch with the ! intact. Works with Relay all messages turned off.]",
@@ -618,6 +622,26 @@
     "counts-follows-only-1-each-labelled-followers-add-sub-or-donation-points-above-to-mix-them-in": "[TEST] Counts follows only, 1 each, labelled 'followers'. Add sub or donation points above to mix them in."
   },
   "innerHTML": {
+    "whatnot-seller-orders": "[TEST] Whatnot seller orders",
+    "whatnot-open-csv": "[TEST] Open a CSV report",
+    "whatnot-live-buyer-bins": "[TEST] Live buyer bins",
+    "whatnot-read-token": "[TEST] Seller token (read:orders)",
+    "whatnot-order-reference": "[TEST] Show link, order link or order number",
+    "whatnot-find-orders": "[TEST] Find orders",
+    "whatnot-get-token": "[TEST] Get a seller token",
+    "whatnot-older-orders": "[TEST] Check older orders",
+    "whatnot-choose-order": "[TEST] Order",
+    "whatnot-more-items": "[TEST] Load more items",
+    "popup-retro-arcade": "[TEST] Retro arcade games and break screens",
+    "popup-keep-artwork-and-lettering-still": "[TEST] ⏸️ Keep artwork and lettering still",
+    "popup-arc-strike": "[TEST] Arc Strike",
+    "popup-signal-decode": "[TEST] Signal Decode",
+    "popup-afterburn": "[TEST] Afterburn",
+    "popup-gravity-well": "[TEST] Gravity Well",
+    "popup-instant-photo": "[TEST] Instant Photo",
+    "popup-split-flap": "[TEST] Split-Flap Board",
+    "popup-pinball": "[TEST] Pinball",
+    "popup-koi-pond": "[TEST] Koi Pond",
     "vt-points-count": "[TEST] {count} pts",
     "vt-plays-sound": "[TEST] plays a sound",
     "vt-aliases": "[TEST] also {names}",
@@ -3178,6 +3202,7 @@
     "popup-extension-loading": "[TEST] 🔌 Extension Loading"
   },
   "placeholders": {
+    "1921681505001": "192.168.1.50:5001",
     "yes-no": "[Yes, No]",
     "segoe-ui": "[Segoe UI]",
     "00ff00": "[00ff00]",

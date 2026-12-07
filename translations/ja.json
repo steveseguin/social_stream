@@ -1,5 +1,25 @@
 {
   "innerHTML": {
+    "whatnot-seller-orders": "Whatnotの販売者向け注文",
+    "whatnot-open-csv": "CSVレポートを開く",
+    "whatnot-live-buyer-bins": "ライブ配信中の購入者別仕分け箱",
+    "whatnot-read-token": "販売者トークン (read:orders)",
+    "whatnot-order-reference": "配信リンク、注文リンク、または注文番号",
+    "whatnot-find-orders": "注文を検索",
+    "whatnot-get-token": "販売者トークンを取得",
+    "whatnot-older-orders": "過去の注文を確認",
+    "whatnot-choose-order": "注文",
+    "whatnot-more-items": "商品をさらに読み込む",
+    "popup-retro-arcade": "レトロなアーケードゲームと休憩画面",
+    "popup-keep-artwork-and-lettering-still": "⏸️ 絵と文字の動きを止める",
+    "popup-arc-strike": "アーク放電",
+    "popup-signal-decode": "信号解読",
+    "popup-afterburn": "アフターバーナー",
+    "popup-gravity-well": "重力の井戸",
+    "popup-instant-photo": "インスタント写真",
+    "popup-split-flap": "パタパタ表示板",
+    "popup-pinball": "ピンボール",
+    "popup-koi-pond": "鯉の池",
     "vt-points-count": "{count}ポイント",
     "vt-plays-sound": "音声を再生する",
     "vt-aliases": "または{names}",
@@ -2558,6 +2578,10 @@
     "popup-extension-loading": "🔌 拡張機能を読み込み中"
   },
   "titles": {
+    "use-the-default-icon-and-size-for-this-platform": "このプラットフォームの既定のアイコンとサイズを使います",
+    "pause-the-artwork-and-lettering-in-animated-presets-the-alert-timer-keeps-running": "アニメーションプリセットの絵と文字を停止します。アラートのタイマーは動き続けます。",
+    "send-public-chat-to-the-ip-address-and-port-shown-in-tvoverlay-on-your-tv": "テレビのTvOverlayに表示されているIPアドレスとポートに公開チャットを送信します。",
+    "upload-a-sticker-image-to-social-stream-ninja-and-use-its-hosted-url": "ステッカー画像をSocial Stream Ninjaにアップロードし、そのURLを使用します。",
     "use-pure-black-for-oled-displays-or-pick-another-color": "OLEDディスプレイには純黑を使用するか、他の色を選択してください。",
     "relayed-messages-lose-the--in-commands-like-sound-to-keep-it-turn-on-forward-chat-commands-for-the-platform-where-your-bot-listens": "!soundのようなコマンドでは！が省略されます。そのまま残すには、ボットが聞くプラットフォームで「Forward chat !commands」をオンにしてください。",
     "send-commands-like-sound-from-other-chats-to-twitch-with-the--intact-works-with-relay-all-messages-turned-off": "!soundのようなコマンドを他のチャットからTwitchに送信する場合、!はそのまま保持されます。Relayではすべてのメッセージをオフにしても問題ありません。",
@@ -3175,6 +3199,7 @@
     "counts-follows-only-1-each-labelled-followers-add-sub-or-donation-points-above-to-mix-them-in": "フォローのみをカウントし、1つずつ「フォロワー」として表示します。サブフォローや寄付ポイントを上に追加して混在させることができます。"
   },
   "placeholders": {
+    "1921681505001": "192.168.1.50:5001",
     "yes-no": "はい, いいえ",
     "segoe-ui": "セゴエ UI",
     "00ff00": "00ff00の",

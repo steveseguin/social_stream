@@ -4,6 +4,8 @@
 /.github export-ignore
 /.githooks export-ignore
 /lite export-ignore
+/overlays export-ignore
+/thirdparty/johnny-reborn export-ignore
 /cloud export-ignore
 /media/creator-pack export-ignore
 /audio/packs/**/*.wav export-ignore
@@ -29,7 +31,7 @@
 /docs/images -export-ignore
 /docs/images/chat-voices -export-ignore
 /docs/images/chat-voices/*.png -export-ignore
-# Game Rotation and Overlay Studio load game previews from the local archive.
+# Game Rotation loads these previews from the local archive.
 /docs/images/games -export-ignore
 /docs/images/games/*.jpg -export-ignore
 

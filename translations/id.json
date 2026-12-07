@@ -1,5 +1,25 @@
 {
   "innerHTML": {
+    "whatnot-seller-orders": "Pesanan penjual Whatnot",
+    "whatnot-open-csv": "Buka laporan CSV",
+    "whatnot-live-buyer-bins": "Kotak sortir pembeli saat siaran",
+    "whatnot-read-token": "Token penjual (read:orders)",
+    "whatnot-order-reference": "Tautan siaran, tautan pesanan, atau nomor pesanan",
+    "whatnot-find-orders": "Cari pesanan",
+    "whatnot-get-token": "Dapatkan token penjual",
+    "whatnot-older-orders": "Periksa pesanan lama",
+    "whatnot-choose-order": "Pesanan",
+    "whatnot-more-items": "Muat lebih banyak barang",
+    "popup-retro-arcade": "Game arkade retro dan layar jeda",
+    "popup-keep-artwork-and-lettering-still": "⏸️ Diamkan gambar dan tulisan",
+    "popup-arc-strike": "Sambaran busur listrik",
+    "popup-signal-decode": "Dekode sinyal",
+    "popup-afterburn": "Pembakar lanjut",
+    "popup-gravity-well": "Sumur gravitasi",
+    "popup-instant-photo": "Foto instan",
+    "popup-split-flap": "Papan mekanis berbilah",
+    "popup-pinball": "Pinball",
+    "popup-koi-pond": "Kolam koi",
     "vt-points-count": "{count} poin",
     "vt-plays-sound": "Memainkan suara.",
     "vt-aliases": "juga {names}",
@@ -2558,6 +2578,10 @@
     "popup-extension-loading": "🔌 Memuat ekstensi"
   },
   "titles": {
+    "use-the-default-icon-and-size-for-this-platform": "Gunakan ikon dan ukuran bawaan untuk platform ini",
+    "pause-the-artwork-and-lettering-in-animated-presets-the-alert-timer-keeps-running": "Menjeda gambar dan tulisan pada preset animasi. Pengatur waktu peringatan tetap berjalan.",
+    "send-public-chat-to-the-ip-address-and-port-shown-in-tvoverlay-on-your-tv": "Kirim obrolan publik ke alamat IP dan porta yang ditampilkan di TvOverlay pada TV Anda.",
+    "upload-a-sticker-image-to-social-stream-ninja-and-use-its-hosted-url": "Unggah gambar stiker ke Social Stream Ninja dan gunakan URL yang diberikan.",
     "use-pure-black-for-oled-displays-or-pick-another-color": "Gunakan warna hitam murni untuk layar OLED, atau pilih warna lainnya.",
     "relayed-messages-lose-the--in-commands-like-sound-to-keep-it-turn-on-forward-chat-commands-for-the-platform-where-your-bot-listens": "Pesan yang diteruskan akan kehilangan tanda “!” dalam perintah seperti “!sound”. Untuk mempertahankannya, aktifkan fitur Forward Chat !commands di platform tempat bot Anda mendengarkan pesan.",
     "send-commands-like-sound-from-other-chats-to-twitch-with-the--intact-works-with-relay-all-messages-turned-off": "Kirimkan perintah seperti “!sound” dari chat lain ke Twitch, dengan tanda “!” tetap utuh. Fitur ini berfungsi dengan Relay, tetapi semua pesan harus dimatikan.",
@@ -3175,6 +3199,7 @@
     "counts-follows-only-1-each-labelled-followers-add-sub-or-donation-points-above-to-mix-them-in": "Hitung hanya follow, 1 per follow, dengan label ‘follower’. Tambahkan poin sub atau donasi di atasnya untuk menggabungkannya."
   },
   "placeholders": {
+    "1921681505001": "192.168.1.50:5001",
     "yes-no": "Ya, Tidak",
     "segoe-ui": "Pembangunan UI",
     "00ff00": "00: 00",

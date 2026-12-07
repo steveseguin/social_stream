@@ -1,5 +1,25 @@
 {
   "innerHTML": {
+    "whatnot-seller-orders": "طلبات البائع على Whatnot",
+    "whatnot-open-csv": "فتح تقرير CSV",
+    "whatnot-live-buyer-bins": "صناديق فرز المشترين أثناء البث",
+    "whatnot-read-token": "رمز البائع (read:orders)",
+    "whatnot-order-reference": "رابط البث أو رابط الطلب أو رقم الطلب",
+    "whatnot-find-orders": "البحث عن الطلبات",
+    "whatnot-get-token": "الحصول على رمز البائع",
+    "whatnot-older-orders": "مراجعة الطلبات السابقة",
+    "whatnot-choose-order": "الطلب",
+    "whatnot-more-items": "تحميل المزيد من السلع",
+    "popup-retro-arcade": "ألعاب أركيد كلاسيكية وشاشات الاستراحة",
+    "popup-keep-artwork-and-lettering-still": "⏸️ تثبيت الرسومات والكتابة",
+    "popup-arc-strike": "ضربة القوس الكهربائي",
+    "popup-signal-decode": "فك ترميز الإشارة",
+    "popup-afterburn": "الحارق اللاحق",
+    "popup-gravity-well": "بئر الجاذبية",
+    "popup-instant-photo": "صورة فورية",
+    "popup-split-flap": "لوحة ببطاقات قلابة",
+    "popup-pinball": "الكرة والدبابيس",
+    "popup-koi-pond": "بركة أسماك الكوي",
     "vt-points-count": "النقاط ({count})",
     "vt-plays-sound": "يشغّل صوتًا",
     "vt-aliases": "يستجيب أيضًا إلى {names}",
@@ -2561,6 +2581,10 @@
     "popup-extension-loading": "🔌 جارٍ تحميل الإضافة"
   },
   "titles": {
+    "use-the-default-icon-and-size-for-this-platform": "استخدام الأيقونة والحجم الافتراضيين لهذه المنصة",
+    "pause-the-artwork-and-lettering-in-animated-presets-the-alert-timer-keeps-running": "إيقاف حركة الرسومات والكتابة في الإعدادات المسبقة المتحركة. يستمر مؤقت التنبيه في العمل.",
+    "send-public-chat-to-the-ip-address-and-port-shown-in-tvoverlay-on-your-tv": "إرسال الدردشة العامة إلى عنوان IP والمنفذ المعروضين في TvOverlay على التلفزيون.",
+    "upload-a-sticker-image-to-social-stream-ninja-and-use-its-hosted-url": "ارفع صورة ملصق إلى Social Stream Ninja واستخدم رابطها بعد الرفع.",
     "use-pure-black-for-oled-displays-or-pick-another-color": "استخدم الأسود الخالص لشاشات OLED أو اختر لونا آخر.",
     "relayed-messages-lose-the--in-commands-like-sound-to-keep-it-turn-on-forward-chat-commands-for-the-platform-where-your-bot-listens": "تفقد الأوامر مثل !sound علامة التعجب عند ترحيل الرسائل. للاحتفاظ بها، فعّل إعادة توجيه أوامر الدردشة التي تبدأ بعلامة ! للمنصة التي يراقبها البوت.",
     "send-commands-like-sound-from-other-chats-to-twitch-with-the--intact-works-with-relay-all-messages-turned-off": "أرسل أوامر مثل !sound من الدردشات الأخرى إلى Twitch مع الإبقاء على علامة !. يعمل هذا حتى عند إيقاف ترحيل كل الرسائل.",
@@ -3178,6 +3202,7 @@
     "counts-follows-only-1-each-labelled-followers-add-sub-or-donation-points-above-to-mix-them-in": "عدد المتابعين فقط، 1 لكل منهما، يسمى \"المتابعين\". أضف نقاط فرعية أو نقاط تبرع أعلاه لمزجها."
   },
   "placeholders": {
+    "1921681505001": "192.168.1.50:5001",
     "yes-no": "نعم, لا",
     "segoe-ui": "Segoe UI",
     "00ff00": "00ff00",

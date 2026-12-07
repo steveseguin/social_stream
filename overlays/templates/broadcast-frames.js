@@ -898,8 +898,79 @@
 		tag.style[side[0]] = "calc(" + inset + " + .06em)";
 		if (side[1] !== "center") tag.style[side[1]] = "calc(" + inset + " + 3.5%)";
 	}
+	// The postcard front, chrome spear and sun medallion are one casting. Keep it at
+	// the camera's foot even when the source changes from landscape to portrait.
+	function marqueeShell(g, G, st, c) {
+		g.save();
+		cameraSpace(g, G, st, c);
+		var w = st.w, h = st.h, edge = 2.4 + st.weight * 1.4, corner = 6 + st.cut;
+		var brass = finish(g, 0, 0, w, h, [[0, "#ffda98"], [.28, "#775d51"], [.62, "#d6ad78"], [1, "#edc586"]]);
+		g.lineJoin = g.lineCap = "round";
+		cutRect(g, w, h, edge, corner);
+		g.strokeStyle = "#1b373a"; g.lineWidth = edge * 2; g.stroke();
+		g.strokeStyle = brass; g.lineWidth = edge * .78; g.stroke();
+		cutRect(g, w, h, edge * 1.82, corner);
+		g.strokeStyle = G.col; g.lineWidth = Math.max(1, edge * .34); g.stroke();
+
+		g.translate(0, h);
+		if (c.camtrim !== "lower") {
+			g.save(); g.translate(w, -h);
+			ink(g, "M-116 1H-13L-1 13V45L-11 23L-41 16L-66 17L-56 12Z", brass);
+			ink(g, "M-106 3H-14L-4 14V32L-11 20L-45 13L-61 14L-52 10Z", G.col2);
+			ink(g, "M-93 5L-20 6L-12 12L-39 9Z", "#ffe7ba");
+			ink(g, "M-67 18L-44 17L-20 23L-31 23Z", G.col);
+			g.restore();
+		}
+		// The continuous sweep contrasts with the stepped, chrome tail fins.
+		plate(g, [2,-11, w*.52,-17, w-7,-9, w-13,-1, 12,-1], brass);
+		plate(g, [7,-10, w*.52,-14, w-10,-8, w-15,-4, 14,-4], "#204c4d");
+		plate(g, [w*.53,-14, w-9,-10, w-33,-7, w*.55,-10], G.col);
+		plate(g, [w*.64,-10, w-48,-7, w-61,-5, w*.66,-8], "#ffe4aa");
+		for (var i = 0; i < 3; i++) {
+			var end = w - 6 - i * 8, y = -15 - i * 4;
+			plate(g, [end-68+i*10,y+2,end-9,y-3,end,y-7,end-3,y,end-54,y+4], i === 1 ? G.col2 : brass);
+		}
+
+		var k = c.camtrim === "lower" ? Math.min(.8, (17 + 20 * st.weight) / 61) : 1;
+		g.scale(k, k);
+		// Lacquered roadside arrow, with a separate bright bevel on its upper edge.
+		ink(g, "M2 -37L53 -50 118 -41 154 -52 142 -32 113 -22 124 -17 29 -3 8 -9Z", brass);
+		ink(g, "M5 -35L54 -47 119 -38 147 -47 139 -34 105 -22 115 -17 29 -6 11 -11Z", "#123c41");
+		ink(g, "M53 -45L119 -37 146 -46 139 -36 118 -29 123 -34 75 -34Z", G.col2);
+		ink(g, "M81 -31L117 -28 105 -24 71 -25Z", "#f5d5a2");
+		ink(g, "M54 -18L102 -20 90 -15 52 -9Z", G.col);
+		g.translate(39, -32);
+		g.beginPath(); g.arc(0, 0, 27, 0, Math.PI * 2); g.fillStyle = "#173b3b"; g.fill(); g.strokeStyle = brass; g.lineWidth = 2.7; g.stroke();
+		g.save(); g.beginPath(); g.arc(0, 0, 23.4, 0, Math.PI * 2); g.clip();
+		g.fillStyle = finish(g, 0, -24, 5, 25, [[0, "#ffe6a0"], [.41, "#ffb878"], [.77, G.col2], [1, "#b95c65"]]);
+		g.fillRect(-25,-25,50,50);
+		g.fillStyle = "#854956"; g.fillRect(-26,10,52,1.2); g.fillRect(-26,14,52,2);
+		ink(g,"M-27 17Q-15 11 -8 14Q0 16 8 15Q14 14 26 17V27H-27Z M-5 16Q-4 5 -9 -7Q-1 2 -1 14Z M6 17Q10 9 13 1Q12 10 10 17Z","#163d3c");
+		ink(g,"M-9 -7Q-20 -17 -24 -6Q-19 -10 -10 -5Q-21 -6 -21 2Q-16 -4 -8 -4Q-15 0 -13 6Q-9 -1 -6 -5Q4 -10 7 -4Q4 -12 -6 -8Q-1 -17 5 -17Q-5 -18 -9 -9Q-10 -19 -16 -19Q-12 -14 -9 -7Z M13 1Q7 -6 3 -1Q8 -3 12 2Q4 1 5 6Q9 3 13 3Q17 -2 22 1Q19 -5 14 0Q16 -6 20 -8Q14 -7 13 1Z","#163d3c");
+		g.restore();
+		g.restore();
+	}
+
+	function marqueeBulbs(g, G, st, t, c) {
+		g.save(); cameraSpace(g, G, st, c); g.translate(0, st.h);
+		var k = c.camtrim === "lower" ? Math.min(.8, (17 + 20 * st.weight) / 61) : 1;
+		g.scale(k, k);
+		for (var i = 0; i < 7; i++) {
+			var x = 63 + 7 * i, y = -12 - (x - 63) * .14;
+			g.fillStyle = Math.cos(t * 2.1 - i * .86) > .12 ? "#fff0b2" : "#946a52";
+			g.beginPath(); g.arc(x, y, 1.25, 0, Math.PI * 2); g.fill();
+		}
+		g.restore();
+	}
+
+	function marqueeTag(tag, c) {
+		motelTag(tag, c);
+		if (c.tagpos === "bottom-left") tag.style.left = "calc(min(" + c.inset + "px,20vmin) + " + (c.camtrim === "lower" ? 14 : 20) + "vmin)";
+		tag.style.cssText += ";border-radius:.2em .8em .2em .8em;padding:.06em .96em .26em;letter-spacing:.015em;font-style:normal;font-weight:400;text-transform:none;line-height:1.24;text-shadow:.05em .07em 0 #133336;font-size:min(" + c.fontsize + "px,8.5vmin);box-shadow:inset 0 -.1em 0 " + SSO.color(c.color) + ",0 .08em 0 #966c4f";
+	}
 	SSO.addBroadcastFrames = function (register, loop, def) {
 		var presets = [];
+		register("cam-palmpostcard", "Palm Run roadside marquee", { build: cameraGeometry, still: marqueeShell, frame: marqueeBulbs, fps: 9, tag: marqueeTag });
 		register("cam-palmrun", "Palm Run motor inn", { build: cameraGeometry, still: motelShell, frame: motelLamps, fps: 12, tag: motelTag });
 		register("cam-marshal", "Grid marshal", { build: cameraGeometry, still: marshalShell, frame: marshalMotion, fps: 16, tag: mountPlate });
 		presets.push({
@@ -978,7 +1049,7 @@
 				type: "select",
 				group: "Style",
 				default: "full",
-				show: { style: ["cam-marshal", "cam-velvetfm", "cam-nightheron", "cam-palmrun"] },
+				show: { style: ["cam-marshal", "cam-velvetfm", "cam-nightheron", "cam-palmrun", "cam-palmpostcard"] },
 				options: [
 					["full", "Full surround"],
 					["open", "Open sides"],

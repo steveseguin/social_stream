@@ -1,5 +1,25 @@
 {
   "innerHTML": {
+    "whatnot-seller-orders": "Whatnot satıcı siparişleri",
+    "whatnot-open-csv": "CSV raporu aç",
+    "whatnot-live-buyer-bins": "Canlı yayında alıcılara göre ayırma kutuları",
+    "whatnot-read-token": "Satıcı belirteci (read:orders)",
+    "whatnot-order-reference": "Yayın bağlantısı, sipariş bağlantısı veya sipariş numarası",
+    "whatnot-find-orders": "Sipariş bul",
+    "whatnot-get-token": "Satıcı belirteci al",
+    "whatnot-older-orders": "Eski siparişleri kontrol et",
+    "whatnot-choose-order": "Sipariş",
+    "whatnot-more-items": "Daha fazla ürün yükle",
+    "popup-retro-arcade": "Retro atari oyunları ve mola ekranları",
+    "popup-keep-artwork-and-lettering-still": "⏸️ Görselleri ve yazıları sabit tut",
+    "popup-arc-strike": "Ark deşarjı",
+    "popup-signal-decode": "Sinyal çözme",
+    "popup-afterburn": "Art yakıcı",
+    "popup-gravity-well": "Yerçekimi kuyusu",
+    "popup-instant-photo": "Şipşak fotoğraf",
+    "popup-split-flap": "Yapraklı pano",
+    "popup-pinball": "Pinball",
+    "popup-koi-pond": "Koi havuzu",
     "vt-points-count": "{count} puan",
     "vt-plays-sound": "ses çalar",
     "vt-aliases": "{names} adlarına da yanıt verir",
@@ -2559,6 +2579,10 @@
     "popup-platform-badge-beside-alert-title": "Platform rozetini uyarı başlığının yanına yerleştir"
   },
   "titles": {
+    "use-the-default-icon-and-size-for-this-platform": "Bu platformun varsayılan simgesini ve boyutunu kullan",
+    "pause-the-artwork-and-lettering-in-animated-presets-the-alert-timer-keeps-running": "Animasyonlu ön ayarlarda görselleri ve yazıları duraklatır. Uyarı sayacı çalışmaya devam eder.",
+    "send-public-chat-to-the-ip-address-and-port-shown-in-tvoverlay-on-your-tv": "Herkese açık sohbeti TV'nizdeki TvOverlay uygulamasında gösterilen IP adresine ve bağlantı noktasına gönderin.",
+    "upload-a-sticker-image-to-social-stream-ninja-and-use-its-hosted-url": "Social Stream Ninja'ya bir çıkartma resmi yükleyin ve oluşturulan URL'yi kullanın.",
     "use-pure-black-for-oled-displays-or-pick-another-color": "OLED ekranlar için tam siyah kullanın veya başka bir renk seçin.",
     "relayed-messages-lose-the--in-commands-like-sound-to-keep-it-turn-on-forward-chat-commands-for-the-platform-where-your-bot-listens": "Mesajlar aktarılırken !sound gibi komutların başındaki ! kaldırılır. Korumak için botunuzun dinlediği platformda sohbet !komutlarını iletmeyi açın.",
     "send-commands-like-sound-from-other-chats-to-twitch-with-the--intact-works-with-relay-all-messages-turned-off": "Diğer sohbetlerdeki !sound gibi komutları başındaki ! ile birlikte Twitch'e gönderin. Tüm mesajları aktarma seçeneği kapalıyken de çalışır.",
@@ -3176,6 +3200,7 @@
     "counts-follows-only-1-each-labelled-followers-add-sub-or-donation-points-above-to-mix-them-in": "Yalnızca takip edenlerin sayısı, her biri 1 adet, 'takipçiler' olarak etiketlendi. Bunları karıştırmak için yukarıya alt veya bağış noktaları ekleyin."
   },
   "placeholders": {
+    "1921681505001": "192.168.1.50:5001",
     "yes-no": "Evet, Hayır",
     "segoe-ui": "Segoe UI",
     "00ff00": "00ff00",
