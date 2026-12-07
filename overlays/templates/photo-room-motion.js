@@ -28,6 +28,73 @@
 			'<animate attributeName="opacity" values="0;' + peak * .55 + ';' + peak * .3 + ';' + peak + ';' + peak * .7 + ';0" dur="' + duration + 's" repeatCount="indefinite"/></ellipse>';
 	}
 
+	// Each depth has several currents. The second copy enters from above on the exact
+	// trajectory of the first, so flakes can cross a whole pane without fading or jumping.
+	function snowfall() {
+		var random = SSO.seeded("snow outside"), layers = "";
+		var defs = '<radialGradient id="soft-flake"><stop stop-color="white"/><stop offset=".42" stop-color="#f2f8ff" stop-opacity=".86"/><stop offset="1" stop-color="#edf6ff" stop-opacity="0"/></radialGradient>';
+		var counts = [94, 51, 18], radii = [1.25, 2.45, 5.4], speeds = [49, 93, 165];
+		for (var depth = 0; depth < 3; depth++) {
+			for (var current = 0; current < 4; current++) {
+				var id = "flakes-" + depth + "-" + current;
+				var drift = Math.round(65 + random() * 145), gust = Math.round((6 + 7 * depth) * (1 + random()));
+				var fall = (920 / (speeds[depth] * (.82 + random() * .36))).toFixed(2);
+				var dots = "";
+				for (var i = 0; i < counts[depth]; i++) {
+					var r = radii[depth] * (.62 + .8 * random());
+					dots += '<ellipse cx="' + Math.round(random() * 2180 - 290) + '" cy="' + Math.round(random() * 920) +
+						'" rx="' + r.toFixed(1) + '" ry="' + (r * (1.04 + random() * .44)).toFixed(1) + '" opacity="' + (.34 + random() * .6).toFixed(2) + '"/>';
+				}
+				defs += '<g id="' + id + '" fill="' + (depth === 2 ? 'url(#soft-flake)' : '#f0f6ff') + '">' + dots + '</g>';
+				layers += '<g><animateTransform attributeName="transform" type="translate" values="' + -gust + ' 0;' + gust + ' 0;' + -gust +
+					' 0" dur="' + (4 + random() * 5).toFixed(2) + 's" begin="-' + current + 's" calcMode="spline" keySplines=".42 0 .58 1;.42 0 .58 1" repeatCount="indefinite"/><g>' +
+					'<animateTransform attributeName="transform" type="translate" from="0 0" to="' + drift + ' 920" dur="' + fall + 's" begin="-' + (random() * fall).toFixed(2) + 's" repeatCount="indefinite"/>' +
+					'<use href="#' + id + '"/><use href="#' + id + '" x="-' + drift + '" y="-920"/></g></g>';
+			}
+		}
+		return '<defs>' + defs + '</defs>' + layers;
+	}
+
+	function snowyBay(url) {
+		// The old glass matte also cut holes over dark outdoor branches. Use it only
+		// around the indoor needles; let fresh snow pass in front of the outdoor trees.
+		var panes = "M150 -12L431 52V517L407 524 345 503 266 486 223 506 149 520Z " +
+			"M530 65L1142 63V710H764Q741 631 705 550Q699 541 689 550L609 575 548 564Q540 486 529 486Z " +
+			"M1244 49L1420 0H1552V497Q1502 501 1450 533L1360 497Q1341 489 1331 512L1284 713H1244Z";
+		var bars = "M240 -4V367M348 26V507M149 189L437 230M150 381L437 405 " +
+			"M715 59V711M941 59V712M526 241L1146 238M526 409L1146 408 " +
+			"M1326 21V701M1449 -2V546M1239 230L1556 176M1239 406L1556 383M1240 571L1320 574";
+		var needles = "M148 211Q184 192 214 233L213 290 293 237 322 243 279 325 330 339 372 390 320 414 276 404 293 430 346 452 365 503 273 488 217 543H147Z";
+		var glass = '<defs><clipPath id="bay-needles"><path d="' + needles + '"/></clipPath>' +
+			'<mask id="bay-panes" maskUnits="userSpaceOnUse" x="0" y="0" width="1600" height="720">' +
+			'<path fill="white" d="' + panes + '"/><path d="' + needles + '"/><image href="photos/bay-window-glass.webp" width="1600" height="900" preserveAspectRatio="none" clip-path="url(#bay-needles)"/>' +
+			'<path d="' + bars + '" fill="none" stroke="black" stroke-width="9"/></mask></defs>';
+		// Suppress isolated bright specks in the plate before adding airborne snow.
+		var outside = '<defs><filter id="settled-snow" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse" x="139" y="0" width="1424" height="722">' +
+			'<feMorphology operator="erode" radius="2.5"/><feMorphology operator="dilate" radius="2.5"/>' +
+			'<feComposite in="SourceGraphic" operator="arithmetic" k2=".16" k3=".84"/></filter></defs>' +
+			'<image href="' + url + '" width="1600" height="900" preserveAspectRatio="none" filter="url(#settled-snow)"/>';
+		return glass + '<g mask="url(#bay-panes)">' + outside + snowfall() + '</g>' +
+			candle(url, 233, 676, 35) + candlelight(234, 694, 59, 75, .20) + candlelight(234, 830, 63, 19, .24);
+	}
+
+	// Resample the flame and the glass immediately behind it about the wick.
+	// Including that glass lets a leaning or shortening flame uncover its old tip.
+	function candle(url, x, y, height) {
+		var image = '<g transform="translate(' + x + ' ' + y + ')"><g>' +
+			'<animateTransform attributeName="transform" type="skewX" values="-3;8;3;-9;-1;5;-3" dur="1.73s" repeatCount="indefinite"/><g>' +
+			'<animateTransform attributeName="transform" type="scale" values=".92 1.07;1.14 .76;.89 1.12;1.02 .92;.95 1.05;1.1 .83;.92 1.07" dur="1.21s" repeatCount="indefinite"/>' +
+			'<image href="' + url + '" x="' + -x + '" y="' + -y + '" width="1600" height="900" preserveAspectRatio="none"/></g></g></g>';
+		return softPatch("wick-" + x, x, y - height * .53, height * .65, height * 1.08, 0, image);
+	}
+
+	function candlelight(x, y, rx, ry, peak) {
+		var id = "cast-" + x + "-" + y;
+		return '<defs><radialGradient id="' + id + '"><stop stop-color="#ffcb76"/><stop offset="1" stop-color="#ffa532" stop-opacity="0"/></radialGradient></defs>' +
+			'<ellipse cx="' + x + '" cy="' + y + '" rx="' + rx + '" ry="' + ry + '" fill="url(#' + id + ')" opacity="' + peak + '">' +
+			'<animate attributeName="fill-opacity" values=".93;.16;1;.57;.89;.31;.93" dur="1.21s" repeatCount="indefinite"/></ellipse>';
+	}
+
 	function screen(id, outline, x, y, w, h, color) {
 		var band = id + "-band";
 		return '<defs><linearGradient id="' + band + '" x2="0" y2="1"><stop stop-color="' + color + '" stop-opacity="0"/><stop offset=".65" stop-color="' + color + '" stop-opacity=".22"/><stop offset="1" stop-color="' + color + '" stop-opacity="0"/></linearGradient></defs>' +

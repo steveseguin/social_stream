@@ -27,12 +27,52 @@
     "image": "images/overlay-gallery/multi-alerts-html-followstyle-twitch-substyle-twitch-donostyle-twitch-bitsstyle-twitch-raidstyle-twitch-auctionstyle-twitch-hypestyle-twitch.webp"
   },
   {
+    "id": "alerts-arc-strike",
+    "path": "multi-alerts.html?followstyle=arc-strike&likestyle=arc-strike&substyle=arc-strike&donostyle=arc-strike&purchasestyle=arc-strike&bitsstyle=arc-strike&raidstyle=arc-strike&auctionstyle=arc-strike&hypestyle=arc-strike",
+    "name": "Arc Strike",
+    "category": "alerts",
+    "description": "Lightning snaps the name into place. A follow sends a second arc back over the letters.",
+    "tags": "animated alert electric lightning bolt zap cyan follow",
+    "sampleAlerts": true,
+    "image": "images/overlay-gallery/alerts-arc-strike.webp"
+  },
+  {
+    "id": "alerts-signal-decode",
+    "path": "multi-alerts.html?followstyle=signal-decode&likestyle=signal-decode&substyle=signal-decode&donostyle=signal-decode&purchasestyle=signal-decode&bitsstyle=signal-decode&raidstyle=signal-decode&auctionstyle=signal-decode&hypestyle=signal-decode",
+    "name": "Signal Decode",
+    "category": "alerts",
+    "description": "A scan line resolves scrambled characters into the viewer's name and reveals their message.",
+    "tags": "animated alert compile terminal decode scan lime green",
+    "sampleAlerts": true,
+    "image": "images/overlay-gallery/alerts-signal-decode.webp"
+  },
+  {
+    "id": "alerts-afterburn",
+    "path": "multi-alerts.html?followstyle=afterburn&likestyle=afterburn&substyle=afterburn&donostyle=afterburn&purchasestyle=afterburn&bitsstyle=afterburn&raidstyle=afterburn&auctionstyle=afterburn&hypestyle=afterburn",
+    "name": "Afterburn",
+    "category": "alerts",
+    "description": "Italic lettering brakes against three exhaust trails as the message slides in.",
+    "tags": "animated alert speed racing slide trails drift",
+    "sampleAlerts": true,
+    "image": "images/overlay-gallery/alerts-afterburn.webp"
+  },
+  {
+    "id": "alerts-gravity-well",
+    "path": "multi-alerts.html?followstyle=gravity-well&likestyle=gravity-well&substyle=gravity-well&donostyle=gravity-well&purchasestyle=gravity-well&bitsstyle=gravity-well&raidstyle=gravity-well&auctionstyle=gravity-well&hypestyle=gravity-well",
+    "name": "Gravity Well",
+    "category": "alerts",
+    "description": "Letters spin in from opposite directions and settle between two starlit orbits.",
+    "tags": "animated alert orbit stars space spiral spin purple",
+    "sampleAlerts": true,
+    "image": "images/overlay-gallery/alerts-gravity-well.webp"
+  },
+  {
     "id": "alerts-instant-photo",
     "path": "multi-alerts.html?followstyle=instant-photo&likestyle=instant-photo&substyle=instant-photo&donostyle=instant-photo&purchasestyle=instant-photo&bitsstyle=instant-photo&raidstyle=instant-photo&auctionstyle=instant-photo&hypestyle=instant-photo",
     "name": "Instant Photo",
     "category": "alerts",
-    "description": "A vintage camera prints the viewer's portrait as the alert arrives.",
-    "tags": "animated alert photography instant film portrait camera",
+    "description": "The name tumbles into focus as a camera flashes and prints the viewer's portrait.",
+    "tags": "animated alert photography instant film shutter",
     "sampleAlerts": true,
     "image": "images/overlay-gallery/alerts-instant-photo.webp"
   },
@@ -41,8 +81,8 @@
     "path": "multi-alerts.html?followstyle=split-flap&likestyle=split-flap&substyle=split-flap&donostyle=split-flap&purchasestyle=split-flap&bitsstyle=split-flap&raidstyle=split-flap&auctionstyle=split-flap&hypestyle=split-flap",
     "name": "Split-Flap Board",
     "category": "alerts",
-    "description": "Mechanical station tiles flip into place above the viewer's name.",
-    "tags": "animated alert station departures railway mechanical flip",
+    "description": "The top and bottom halves of each letter fold into the viewer's name.",
+    "tags": "animated alert station departures flip type amber",
     "sampleAlerts": true,
     "image": "images/overlay-gallery/alerts-split-flap.webp"
   },
@@ -51,8 +91,8 @@
     "path": "multi-alerts.html?followstyle=pinball&likestyle=pinball&substyle=pinball&donostyle=pinball&purchasestyle=pinball&bitsstyle=pinball&raidstyle=pinball&auctionstyle=pinball&hypestyle=pinball",
     "name": "Pinball",
     "category": "alerts",
-    "description": "A chrome ball lights two bumpers on a space-themed pinball table.",
-    "tags": "animated alert arcade bumper space game",
+    "description": "The name bounces as a chrome ball ricochets between two illuminated bumpers.",
+    "tags": "animated alert arcade bumper bounce score",
     "sampleAlerts": true,
     "image": "images/overlay-gallery/alerts-pinball.webp"
   },
@@ -61,8 +101,8 @@
     "path": "multi-alerts.html?followstyle=koi-pond&likestyle=koi-pond&substyle=koi-pond&donostyle=koi-pond&purchasestyle=koi-pond&bitsstyle=koi-pond&raidstyle=koi-pond&auctionstyle=koi-pond&hypestyle=koi-pond",
     "name": "Koi Pond",
     "category": "alerts",
-    "description": "A watercolor koi swims past the alert, leaving ripples among the lily pads.",
-    "tags": "animated alert fish water garden watercolor",
+    "description": "A brushstroke reveals the message while a watercolor koi swims beneath the name.",
+    "tags": "animated alert fish water garden ink brush watercolor",
     "sampleAlerts": true,
     "image": "images/overlay-gallery/alerts-koi-pond.webp"
   },

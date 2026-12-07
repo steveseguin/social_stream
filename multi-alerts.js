@@ -11,7 +11,7 @@ const ALERT_CATEGORIES = Object.freeze({
 });
 
 const DEFAULT_ALERT_STYLE = 'twitch';
-const MOTION_ALERT_STYLES = new Set(['instant-photo', 'split-flap', 'pinball', 'koi-pond']);
+const MOTION_ALERT_STYLES = new Set(['instant-photo', 'split-flap', 'pinball', 'koi-pond', 'arc-strike', 'signal-decode', 'afterburn', 'gravity-well']);
 
 const ANIMATION_STYLES = new Set(['slidedown', 'slideup', 'pop', 'fade', 'none']);
 
@@ -2729,70 +2729,82 @@ function clearAlert({ clearQueue = false, preserveCooldown = false } = {}) {
 
 function decorateMotionAlert(style, model, shell, header, copy) {
   if (header.parentNode) copy.insertBefore(header, copy.firstChild);
+  const actor = copy.querySelector('.alert-actor');
+  if (actor.textContent.length > 20) shell.classList.add('long-name');
+  const headline = actor.parentNode;
+  const stage = document.createElement('span');
+  stage.className = 'name-stage';
+  headline.insertBefore(stage, actor);
+  stage.appendChild(actor);
+
+  if (style === 'split-flap' || style === 'signal-decode' || style === 'gravity-well') {
+    buildMotionLetters(actor);
+  }
+  if (style === 'signal-decode') {
+    const message = copy.querySelector('.alert-message');
+    if (message && !message.childElementCount && message.textContent.length <= 220) {
+      const words = message.textContent.split(/(\s+)/);
+      message.textContent = '';
+      words.forEach((word, index) => {
+        if (!word.trim()) {
+          message.appendChild(document.createTextNode(word));
+          return;
+        }
+        const piece = document.createElement('span');
+        piece.className = 'signal-word';
+        piece.style.setProperty('--word-delay', Math.round(180 + 400 * index / words.length) + 'ms');
+        piece.textContent = word;
+        message.appendChild(piece);
+      });
+    }
+  }
+  const artwork = document.getElementById('motion-' + style);
+  if (artwork) stage.appendChild(artwork.content.cloneNode(true));
+
   const avatar = shell.querySelector('.alert-avatar');
   if (style === 'instant-photo') {
-    const printer = document.createElement('div');
-    printer.className = 'photo-printer';
-    printer.setAttribute('aria-hidden', 'true');
-    printer.innerHTML = '<div class="photo-chute"><div class="photo-print"><div class="photo-emulsion"><span class="photo-symbol"></span></div></div></div>';
+    const printer = stage.querySelector('.photo-printer');
     const symbol = printer.querySelector('.photo-symbol');
     symbol.textContent = { like: '♥', follow: '♥', subscription: '★', donation: '✦', purchase: '✦', bits: '♦', raid: '⚑', auction: '★', hype: 'ϟ' }[model.category] || '★';
     if (avatar) symbol.parentNode.insertBefore(avatar, symbol);
-    copy.insertBefore(printer, copy.firstChild);
-  } else {
-    if (avatar) {
-      const headline = copy.querySelector('.alert-headline');
-      const byline = document.createElement('div');
-      byline.className = 'motion-byline';
-      copy.insertBefore(byline, headline);
-      byline.appendChild(avatar);
-      byline.appendChild(headline);
-    }
-    if (style === 'split-flap') {
-      const title = header.querySelector('.alert-title');
-      if (title) buildFlapTitle(title);
-    } else {
-      const scene = document.createElement('div');
-      scene.setAttribute('aria-hidden', 'true');
-      if (style === 'pinball') {
-        scene.className = 'pin-field';
-        scene.innerHTML = '<span class="pin-bumpers"></span><span class="pin-ball"></span>';
-        copy.insertBefore(scene, copy.firstChild);
-      } else {
-        scene.className = 'koi-water';
-        scene.innerHTML = '<span class="koi-wake"></span><span class="koi-swim"></span>';
-        shell.appendChild(scene);
-      }
-    }
+  } else if (avatar) {
+    if (header.parentNode) header.insertBefore(avatar, header.firstChild);
+    else headline.insertBefore(avatar, stage);
+  }
+
+  // Give the actual displayed amount its own animation, including translated sentences.
+  const amount = copy.querySelector('.alert-amount');
+  const tail = copy.querySelector('.alert-tail');
+  if (amount && model.amount && tail.textContent.includes(model.amount)) {
+    const row = amount.parentNode;
+    const sentence = tail.textContent;
+    const at = sentence.indexOf(model.amount);
+    tail.textContent = sentence.slice(0, at);
+    tail.appendChild(amount);
+    tail.appendChild(document.createTextNode(sentence.slice(at + model.amount.length)));
+    if (!row.childElementCount) row.remove();
   }
 }
 
-function buildFlapTitle(title) {
-  const label = title.textContent;
-  // Keep joined scripts and combining marks together on a single hinged plate.
-  if (!/^[A-Z0-9 ]{1,48}$/.test(label)) {
-    title.classList.add('flap-plate');
-    return;
-  }
-  title.textContent = '';
+function buildMotionLetters(actor) {
+  const label = actor.textContent;
+  // Shaped scripts, emoji sequences and long names animate as one intact run.
+  if (!/^[A-Za-z0-9_. !'-]{1,40}$/.test(label)) return;
+  actor.classList.add('has-motion-letters');
+  actor.textContent = '';
   const accessible = document.createElement('span');
-  accessible.className = 'flap-label';
+  accessible.className = 'motion-label';
   accessible.textContent = label;
-  title.appendChild(accessible);
-  let index = 0;
-  label.split(' ').forEach(word => {
-    const group = document.createElement('span');
-    group.className = 'flap-word';
-    group.setAttribute('aria-hidden', 'true');
-    for (const letter of word) {
-      const tile = document.createElement('span');
-      tile.className = 'flap-tile';
-      tile.dataset.letter = letter;
-      tile.style.setProperty('--flap-delay', Math.min(index++, 18) * 36 + 'ms');
-      group.appendChild(tile);
-    }
-    title.appendChild(group);
-  });
+  actor.appendChild(accessible);
+  for (let i = 0; i < label.length; i++) {
+    const glyph = document.createElement('span');
+    glyph.className = 'motion-letter';
+    glyph.setAttribute('aria-hidden', 'true');
+    glyph.dataset.letter = label[i] === ' ' ? '\u00a0' : label[i];
+    glyph.dataset.cipher = '89AF30E1'[(i + label.charCodeAt(i)) % 8];
+    glyph.style.setProperty('--letter-delay', Math.round(460 * i / Math.max(10, label.length - 1)) + 'ms');
+    actor.appendChild(glyph);
+  }
 }
 
 function renderAlert(model) {

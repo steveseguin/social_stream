@@ -962,10 +962,14 @@ Choose a preset for each alert type in the Multi-Stream Alert Box. [Browse the a
 
 | Preset | URL style value | Animation |
 | --- | --- | --- |
-| Instant Photo | `instant-photo` | A vintage camera prints the viewer's portrait as the alert arrives. |
-| Split-Flap Board | `split-flap` | Mechanical station tiles flip into place above the viewer's name. |
-| Pinball | `pinball` | A chrome ball lights two bumpers on a space-themed pinball table. |
-| Koi Pond | `koi-pond` | A watercolor koi swims past the alert, leaving ripples among the lily pads. |
+| Arc Strike | `arc-strike` | Lightning snaps the name into place. A follow sends a second arc back over the letters. |
+| Signal Decode | `signal-decode` | A scan line resolves scrambled characters into the viewer's name and reveals their message. |
+| Afterburn | `afterburn` | Italic lettering brakes against three exhaust trails as the message slides in. |
+| Gravity Well | `gravity-well` | Letters spin in from opposite directions and settle between two starlit orbits. |
+| Instant Photo | `instant-photo` | The name tumbles into focus as a camera flashes and prints the viewer's portrait. |
+| Split-Flap Board | `split-flap` | The top and bottom halves of each letter fold into the viewer's name. |
+| Pinball | `pinball` | The name bounces as a chrome ball ricochets between two illuminated bumpers. |
+| Koi Pond | `koi-pond` | A brushstroke reveals the message while a watercolor koi swims beneath the name. |
 
 ## Games and themes
 

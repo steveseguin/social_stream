@@ -3703,9 +3703,41 @@ function setupLazySourceInput(input) {
     input.addEventListener("keydown", load);
 }
 
+// The eight alert types share these built-in presets. Imported extra options belong only to their own picker.
+const alertPresetSection = document.getElementById("wrapper-multi-alert-variants-options")?.closest(".wrapper");
+let pendingAlertPresets = alertPresetSection?.querySelectorAll("select[data-alert-presets]");
+let visibleAlertPresets;
+function populateAlertPresets() {
+    if (!pendingAlertPresets) return;
+    const preset = document.getElementById("multi-alert-followstyle");
+    pendingAlertPresets.forEach(function(select) {
+        const value = select.value;
+        for (const option of preset.options) {
+            if (!option.defaultSelected && !option.dataset.lazyStoredValue) select.appendChild(option.cloneNode(true));
+        }
+        select.value = value;
+        delete select.dataset.alertPresets;
+    });
+    pendingAlertPresets = null;
+    if (visibleAlertPresets) visibleAlertPresets.disconnect();
+}
+
+if (pendingAlertPresets?.length) {
+    alertPresetSection.addEventListener("focusin", populateAlertPresets, { once: true });
+    alertPresetSection.addEventListener("pointerdown", populateAlertPresets, { once: true });
+    alertPresetSection.addEventListener("change", populateAlertPresets, { once: true });
+    if (typeof IntersectionObserver === "function") {
+        visibleAlertPresets = new IntersectionObserver(function(entries) {
+            if (entries.some(entry => entry.isIntersecting)) populateAlertPresets();
+        });
+        visibleAlertPresets.observe(document.getElementById("multi-alert-followstyle"));
+    }
+}
+
 function ensureSelectValueOption(select, value, label) {
     if (!select || !select.options || value === undefined || value === null || value === "") return;
     value = String(value);
+    if (select.hasAttribute("data-alert-presets") && value !== select.value) populateAlertPresets();
     for (let i = 0; i < select.options.length; i++) {
         if (select.options[i].value === value) return;
     }
@@ -9693,6 +9725,7 @@ function attachMultiAlertSoundLibrary(inputId, alertType) {
     inputRow.insertAdjacentElement('beforebegin', custom);
     custom.appendChild(inputRow);
     const picker = window.SSNSoundLibrary.attach({
+        deferQuickPicks: true,
         get recommendFor() {
             const type = typeof alertType === 'string' ? alertType : alertType && alertType.value;
             if (isAmountAlertEffect(type)) return 'donation';
@@ -14263,33 +14296,6 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 		});
 	}
 
-	function getPopupSearchText(element) {
-		var parts = [];
-		if (!element) {
-			return '';
-		}
-		addPopupSearchVisibleText(parts, element);
-		addPopupSearchAttributes(parts, element);
-		if (/^(input|select|textarea)$/i.test(element.tagName || '')) {
-			// Some fields have a label beside them rather than a dedicated row.
-			Array.prototype.forEach.call(element.labels || [], function(label) {
-				addPopupSearchVisibleText(parts, label);
-			});
-			var previous = element.previousElementSibling;
-			if (previous && /^(label|span)$/i.test(previous.tagName) && !isPopupSearchExplicitlyHidden(previous)) {
-				addPopupSearchVisibleText(parts, previous);
-			}
-		}
-
-		var searchable = element.querySelectorAll('[title], [aria-label], [alt], [data-keywords], [data-search], input, textarea, select, label, img');
-		searchable.forEach(function(child) {
-			addPopupSearchAttributes(parts, child);
-		});
-		addPopupSearchSelectOptions(parts, element);
-		addPopupSearchSynonyms(parts);
-		return parts.join(' ');
-	}
-
 	function getPopupSectionSearchText(wrapper) {
 		var parts = [];
 		var label = wrapper ? wrapper.querySelector('.collapsible-label') : null;
@@ -14760,6 +14766,46 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 	}
 
 	function createPopupSearchIndex() {
+		populateAlertPresets();
+		// Sounds in unopened sections must match by name and URL too.
+		if (window.SSNSoundLibrary && window.SSNSoundLibrary.prepareQuickPicks) window.SSNSoundLibrary.prepareQuickPicks();
+		// Resolve explicit and wrapping labels once, in document order, for this search.
+		var labelsByControl = new Map();
+		document.querySelectorAll('label').forEach(function(label) {
+			var control = label.control;
+			if (!control) return;
+			var labels = labelsByControl.get(control);
+			if (labels) labels.push(label);
+			else labelsByControl.set(control, [label]);
+		});
+
+		function getPopupSearchText(element) {
+			var parts = [];
+			if (!element) {
+				return '';
+			}
+			addPopupSearchVisibleText(parts, element);
+			addPopupSearchAttributes(parts, element);
+			if (/^(input|select|textarea)$/i.test(element.tagName || '')) {
+				// Some fields have a label beside them rather than a dedicated row.
+				(labelsByControl.get(element) || []).forEach(function(label) {
+					addPopupSearchVisibleText(parts, label);
+				});
+				var previous = element.previousElementSibling;
+				if (previous && /^(label|span)$/i.test(previous.tagName) && !isPopupSearchExplicitlyHidden(previous)) {
+					addPopupSearchVisibleText(parts, previous);
+				}
+			}
+
+			var searchable = element.querySelectorAll('[title], [aria-label], [alt], [data-keywords], [data-search], input, textarea, select, label, img');
+			searchable.forEach(function(child) {
+				addPopupSearchAttributes(parts, child);
+			});
+			addPopupSearchSelectOptions(parts, element);
+			addPopupSearchSynonyms(parts);
+			return parts.join(' ');
+		}
+
 		var index = {
 			links: [],
 			wrappers: [],

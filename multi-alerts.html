@@ -888,6 +888,29 @@
 <link rel="stylesheet" href="shared/alerts/event-board.css">
 </head>
 <body data-align="left">
+  <template id="motion-instant-photo">
+    <span class="photo-printer" aria-hidden="true"><span class="photo-chute"><span class="photo-print"><span class="photo-emulsion"><span class="photo-symbol"></span></span></span></span></span>
+  </template>
+  <template id="motion-arc-strike">
+    <svg class="arc-trace" viewBox="0 0 300 80" preserveAspectRatio="none" aria-hidden="true" focusable="false" fill="none" stroke-linejoin="miter">
+      <path class="arc-main" pathLength="1" d="M-7 58l23-18-7 16 28-15-8 12 28-8 14 4 24-9-12 12 39-9 14 6 31-11-13 14 43-11-9 9 26-7 10 3 28-14-8 11 31-12 14-14-5 11 28-12"/>
+      <path class="arc-fork" pathLength="1" d="M26 49l10-19-2 10 17-21m59 27 13 13-2-8 18 10m72-16 13-21-3 10 17-17m38 12 9-15-1 7 12-13"/>
+      <path class="arc-return" pathLength="1" d="M298 14l-25 8 6-7-27 8-17-4-22 3 8-7-31 6-11-5-36 7 10-9-35 8-13-3-29 6 5-7-30 12-12-1-25 13"/>
+    </svg>
+  </template>
+  <template id="motion-pinball">
+    <span class="pin-field" aria-hidden="true"><span class="pin-bumpers"></span><span class="pin-ball"></span></span>
+  </template>
+  <template id="motion-koi-pond">
+    <span class="koi-water" aria-hidden="true"><span class="koi-wake"></span><span class="koi-swim"></span></span>
+  </template>
+  <template id="motion-gravity-well">
+    <svg class="gravity-orbit" viewBox="0 0 300 110" preserveAspectRatio="none" aria-hidden="true" focusable="false" fill="none">
+      <path class="orbit-far" pathLength="1" d="M3 83C-5 53 166 -6 247 4c60 8 35 29 7 45"/>
+      <path class="orbit-near" pathLength="1" d="M295 24c13 19-46 45-123 65S12 117 3 89c-1-4 2-9 7-14"/>
+      <path class="orbit-star" fill="currentColor" d="m249 0 2.3 6.8 6.7 2.2-6.7 2.3-2.3 6.7-2.3-6.7-6.7-2.3 6.7-2.2zM25 89l1.8 5.2L32 96l-5.2 1.8L25 103l-1.8-5.2L18 96l5.2-1.8z"/>
+    </svg>
+  </template>
   <div id="alert-stage" aria-live="polite" aria-atomic="true"></div>
   <div id="alert-status" class="status-chip">Waiting for alerts</div>
   <audio id="custom-alert-audio" preload="auto"></audio>

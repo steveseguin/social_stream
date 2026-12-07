@@ -7,6 +7,8 @@ const destinations = [
     ['Download', 'docs/download.html'], ['Guides', 'docs/guides.html'], ['Supported Sites', 'docs/supported-sites.html'],
     ['Overlay Gallery', 'docs/overlay-gallery.html'], ['Support', 'docs/support.html']
 ];
+// The three gallery pages share one menu entry and mark their own page in the tabs below it.
+const gallerySection = ['docs/overlay-gallery.html', 'docs/games-gallery.html', 'overlays/index.html'];
 test('Site headers have the same links in the same order', () => {
     const pages = ['.', 'docs', 'overlays'].flatMap(directory =>
         fs.readdirSync(path.join(root, directory)).filter(file => file.endsWith('.html'))
@@ -21,7 +23,8 @@ test('Site headers have the same links in the same order', () => {
         const links = [...menus[0][1].matchAll(/<a href="([^"]+)"([^>]*)>([^<]+)<\/a>/g)];
         assert.deepEqual(links.map(([, href, attrs, label]) => {
             const target = path.posix.join(path.posix.dirname(file), href);
-            assert.equal(attrs.includes('aria-current="page"'), file === target, file + ' ' + target);
+            const current = file === target || (target === gallerySection[0] && gallerySection.includes(file));
+            assert.equal(attrs.includes('aria-current="page"'), current, file + ' ' + target);
             return [label, target];
         }), destinations, file);
     }
