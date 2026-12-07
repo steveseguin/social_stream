@@ -979,6 +979,7 @@
     "description": "A tabletop campaign journal with parchment pages, ribbon bookmarks for members and wax seals for tips and cheers.",
     "tags": "fantasy tabletop RPG campaign adventure dice parchment illustrated chat",
     "image": "images/overlay-gallery/chat-wayfarer.webp",
+    "pickerCropYPercent": [0, 45],
     "width": 540,
     "height": 465,
     "zoom": 1.17,

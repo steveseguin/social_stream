@@ -238,7 +238,7 @@
     background: url("scenes/wayfarer-watchtower.webp") right bottom / contain no-repeat;
     mix-blend-mode: multiply; pointer-events: none; z-index: -1;
 }
-.studio-wayfarer .message {
+.studio-wayfarer .message, .studio-wayfarer.ultra .message {
     border: solid #a3875c; border-width: 0 1px 1px; border-radius: 0;
     background: var(--binding), linear-gradient(95deg, #dfc89d 0%, #f6ebd0 15%, #f7edd4 68%, #e9d8b6);
     box-shadow: inset -3px 0 #cfbb98, inset -4px 0 #f8edce;
@@ -273,6 +273,7 @@
 }
 .studio-wayfarer.light { --ink: #30261c; --byline: #692d26; }
 .studio-wayfarer.light .message { background-color: #fff6df; background-image: var(--binding); }
+.studio-wayfarer .timestamp { color: var(--ink); }
 @media (max-width: 270px) {
     .studio-wayfarer .wayfarer-bookplate { padding-right: 25%; font-size: 1.12em; }
     .studio-wayfarer .wayfarer-bookplate::before { width: 24%; }

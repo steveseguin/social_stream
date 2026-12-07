@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <!-- Copyright (c) Social Stream Ninja contributors. https://socialstream.ninja/
+       SPDX-License-Identifier: GPL-3.0-only
+       When redistributing the code, retain the copyright, license and warranty notices. Mark and date modifications. -->
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="ssn-overlay-design" content="{{id}}">
+  <title>{{title}}</title>
+  <meta name="description" content="{{description}}">
+  <meta name="author" content="Social Stream Ninja contributors">
+  <link rel="author" href="https://socialstream.ninja/">
+  <link rel="license" href="https://www.gnu.org/licenses/gpl-3.0.html">
+  <link rel="canonical" href="{{canonical}}">
+  <link rel="image_src" href="{{picture}}" data-width="{{width}}" data-height="{{height}}" title="{{alt}}">
+  <meta name="robots" content="index, follow, max-image-preview:large">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Social Stream Ninja">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:url" content="{{canonical}}">
+  <meta property="og:title" content="{{title}}">
+  <meta property="og:description" content="{{description}}">
+  <meta property="og:image" content="{{sharePicture}}">
+  <meta property="og:image:width" content="{{width}}">
+  <meta property="og:image:height" content="{{height}}">
+  <meta property="og:image:alt" content="{{alt}}">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:url" content="{{canonical}}">
+  <meta name="twitter:title" content="{{title}}">
+  <meta name="twitter:description" content="{{description}}">
+  <meta name="twitter:image" content="{{sharePicture}}">
+  <meta name="twitter:image:alt" content="{{alt}}">
+  <link rel="icon" href="../../favicon.ico">
+  <link rel="stylesheet" href="../../docs/css/site-shell.css">
+  <link rel="stylesheet" href="../studio.css">
+  <link rel="stylesheet" href="../design-page.css">
+  <script src="../../docs/js/site-shell.js"></script>
+  <script src="../../shared/utils/documentation.js"></script>
+</head>
+<body class="site-header-offset">
+  {{header}}
+  <main class="design">
+    <nav class="design-crumb" aria-label="Breadcrumb"><a href="../index.html">Overlay Studio</a> / {{category}}</nav>
+    <div class="design-intro">
+      <figure><img src="{{picture}}" width="{{width}}" height="{{height}}" alt="{{alt}}"><figcaption>{{preset}}</figcaption></figure>
+      <section class="design-info">
+        <h1>{{name}}</h1>
+        <p>{{description}}</p>
+        <a class="btn primary" href="../editor.html?{{query}}">Customize in Overlay Studio</a>
+        <p class="design-credit">Overlay code by Social Stream Ninja contributors<br>
+          <a href="../templates/{{source}}">Source code</a> &middot; <a href="https://www.gnu.org/licenses/gpl-3.0.html" rel="license">GPLv3 license</a></p>
+      </section>
+    </div>
+    {{presets}}
+  </main>
+</body>
+</html>

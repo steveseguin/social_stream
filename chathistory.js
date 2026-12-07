@@ -845,6 +845,15 @@ async function loadAllMessagesMatchingFilters(activeFilters) {
     });
 }
 
+// Bound the temporary formatted string when the database or an older snapshot
+// supplies all matching rows at once. Preserve their existing export order.
+function* historyExportBatches(rows) {
+    const batchSize = 256;
+    for (let start = 0; start < rows.length; start += batchSize) {
+        yield rows.slice(start, start + batchSize);
+    }
+}
+
 function formatHistoryExportRows(rows, format) {
     if (format === 'json') {
         // Strip the array brackets and surrounding newlines. Each nonempty batch
@@ -881,7 +890,7 @@ async function exportMessages(format) {
     exportButton.textContent = 'Exporting...';
     try {
         const batches = snapshotArchive ? matchingArchivePages(snapshotArchive, exportFilters)
-            : [(await loadAllMessagesMatchingFilters(exportFilters)).sort((a, b) => b.timestamp - a.timestamp)];
+            : historyExportBatches((await loadAllMessagesMatchingFilters(exportFilters)).sort((a, b) => b.timestamp - a.timestamp));
         const parts = [];
         let count = 0;
         for await (const rows of batches) {
