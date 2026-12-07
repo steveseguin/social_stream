@@ -2929,10 +2929,13 @@ function renderAlert(model) {
   }
 
   if (model.viewerCount) {
-    const viewers = document.createElement('span');
-    viewers.className = 'alert-pill';
-    viewers.textContent = formatTranslation('alert-viewer-count', '{count} viewers', { count: model.viewerCount });
-    metaRow.appendChild(viewers);
+    const viewerText = formatTranslation('alert-viewer-count', '{count} viewers', { count: model.viewerCount });
+    if (!motionStyle || !tail.textContent.includes(viewerText)) {
+      const viewers = document.createElement('span');
+      viewers.className = 'alert-pill';
+      viewers.textContent = viewerText;
+      metaRow.appendChild(viewers);
+    }
   }
 
   if (metaRow.childNodes.length) {

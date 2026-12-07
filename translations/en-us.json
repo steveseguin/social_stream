@@ -2262,6 +2262,7 @@
     "popup-when-enabled-event-messages-follows-subs-raids-etc-are-sent-only-to-the-mul": "When enabled, event messages (follows, subs, raids, etc.) are sent only to the multi-alert overlay and not to dock.html. Normal chat messages are unaffected.",
     "popup-variants-presets": "🎨 Variants / Presets",
     "popup-keep-illustrated-characters-still": "⏸️ Keep illustrated characters still",
+    "popup-keep-artwork-and-lettering-still": "⏸️ Keep artwork and lettering still",
     "popup-follow-preset": "💚 Follow preset",
     "popup-twitch-style": "Twitch Style",
     "popup-classic": "Classic",

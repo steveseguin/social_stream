@@ -4,7 +4,7 @@
 
 Search for the label or the exact key. The section is the menu's `data-panel-section`. Each binding is an attribute on the control in [popup.html](../../../popup.html), shown without the `data-` prefix. The target is the control's named destination or the numbered destination from `getTargetMap()` in [popup.js](../../../popup.js). Some controls save a setting and also change an overlay link. Copy the updated link into OBS when changing a URL option.
 
-The **Retro arcade games and break screens** link opens the [arcade gallery](../../../overlays/#cat=worlds&q=arcade).
+Under **More free resources**, open the [break screens](../../../overlays/#collection=breaks) or [arcade gallery](../../../overlays/#collection=backgrounds&group=arcade). Select tags to narrow either collection.
 
 Under **Custom images & GIFs**, **Upload image** fills the sticker reward's URL field. The product and wishlist item editors link to the [image uploader](https://fileuploads.socialstream.ninja/popup/upload) beside their optional image URLs.
 
@@ -964,7 +964,7 @@ Multi-alert keys use `{n}` for the alert number. For example, `effect2media` set
 | `stack` | Old messages stay and stack (WIP) (I'd suggest you use the dock link instead for stacking multiple messages) / Show multiple alerts | multialerts / param25 / multialerts • overlay / param2 / overlay |
 | `startamount` | Starting amount: | tipjar / optionparam12 / tipjar |
 | `startstop` | Allow privileged users to !start or !stop OBS | dock / param1 / dock |
-| `staticart` | Keep illustrated characters still | chatoverlaytemplate / param30 / chatoverlaytemplate • multialerts / param25 / multialerts • overlay / param2 / overlay |
+| `staticart` | Keep artwork and lettering still (Multi-Alerts), Keep illustrated characters still | chatoverlaytemplate / param30 / chatoverlaytemplate • multialerts / param25 / multialerts • overlay / param2 / overlay |
 | `staticemotes` | Freeze animated emotes | dock / param1 / dock |
 | `stats` | Stats to show | meta / optionparam24 / meta |
 | `statsreset` | Reset totals | meta / optionparam24 / meta |

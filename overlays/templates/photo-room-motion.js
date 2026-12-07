@@ -33,7 +33,7 @@
 	function snowfall() {
 		var random = SSO.seeded("snow outside"), layers = "";
 		var defs = '<radialGradient id="soft-flake"><stop stop-color="white"/><stop offset=".42" stop-color="#f2f8ff" stop-opacity=".86"/><stop offset="1" stop-color="#edf6ff" stop-opacity="0"/></radialGradient>';
-		var counts = [94, 51, 18], radii = [1.25, 2.45, 5.4], speeds = [49, 93, 165];
+		var counts = [110, 62, 22], radii = [1.25, 2.75, 5.8], speeds = [49, 93, 165];
 		for (var depth = 0; depth < 3; depth++) {
 			for (var current = 0; current < 4; current++) {
 				var id = "flakes-" + depth + "-" + current;
@@ -45,7 +45,7 @@
 					dots += '<ellipse cx="' + Math.round(random() * 2180 - 290) + '" cy="' + Math.round(random() * 920) +
 						'" rx="' + r.toFixed(1) + '" ry="' + (r * (1.04 + random() * .44)).toFixed(1) + '" opacity="' + (.34 + random() * .6).toFixed(2) + '"/>';
 				}
-				defs += '<g id="' + id + '" fill="' + (depth === 2 ? 'url(#soft-flake)' : '#f0f6ff') + '">' + dots + '</g>';
+				defs += '<g id="' + id + '" fill="' + (depth ? 'url(#soft-flake)' : '#f0f6ff') + '">' + dots + '</g>';
 				layers += '<g><animateTransform attributeName="transform" type="translate" values="' + -gust + ' 0;' + gust + ' 0;' + -gust +
 					' 0" dur="' + (4 + random() * 5).toFixed(2) + 's" begin="-' + current + 's" calcMode="spline" keySplines=".42 0 .58 1;.42 0 .58 1" repeatCount="indefinite"/><g>' +
 					'<animateTransform attributeName="transform" type="translate" from="0 0" to="' + drift + ' 920" dur="' + fall + 's" begin="-' + (random() * fall).toFixed(2) + 's" repeatCount="indefinite"/>' +
@@ -69,30 +69,32 @@
 			'<mask id="bay-panes" maskUnits="userSpaceOnUse" x="0" y="0" width="1600" height="720">' +
 			'<path fill="white" d="' + panes + '"/><path d="' + needles + '"/><image href="photos/bay-window-glass.webp" width="1600" height="900" preserveAspectRatio="none" clip-path="url(#bay-needles)"/>' +
 			'<path d="' + bars + '" fill="none" stroke="black" stroke-width="9"/></mask></defs>';
-		// Suppress isolated bright specks in the plate before adding airborne snow.
-		var outside = '<defs><filter id="settled-snow" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse" x="139" y="0" width="1424" height="722">' +
-			'<feMorphology operator="erode" radius="2.5"/><feMorphology operator="dilate" radius="2.5"/>' +
-			'<feComposite in="SourceGraphic" operator="arithmetic" k2=".16" k3=".84"/></filter></defs>' +
-			'<image href="' + url + '" width="1600" height="900" preserveAspectRatio="none" filter="url(#settled-snow)"/>';
+		// The matte picks out isolated bright flecks so the snow-covered branches keep their texture.
+		var outside = '<defs><mask id="old-flakes" maskUnits="userSpaceOnUse" x="0" y="0" width="1600" height="720">' +
+			'<image href="photos/layers/bay-window-snow-matte.webp" width="1600" height="900" preserveAspectRatio="none"/></mask>' +
+			'<filter id="settled-snow" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse" x="139" y="0" width="1424" height="722">' +
+			'<feGaussianBlur stdDeviation="2.8"/><feBlend in2="SourceGraphic" mode="darken"/><feGaussianBlur stdDeviation="2.5"/></filter></defs>' +
+			'<image href="' + url + '" width="1600" height="900" preserveAspectRatio="none" mask="url(#old-flakes)" filter="url(#settled-snow)"/>';
 		return glass + '<g mask="url(#bay-panes)">' + outside + snowfall() + '</g>' +
-			candle(url, 233, 676, 35) + candlelight(234, 694, 59, 75, .20) + candlelight(234, 830, 63, 19, .24);
+			candle(url, 233, 676, 35) + candlelight(233, 694, 59, 75, .16) + candlelight(233, 830, 63, 19, .22);
 	}
 
 	// Resample the flame and the glass immediately behind it about the wick.
 	// Including that glass lets a leaning or shortening flame uncover its old tip.
 	function candle(url, x, y, height) {
+		var phase = ' begin="-' + (x % 17 * .13).toFixed(2) + 's"';
 		var image = '<g transform="translate(' + x + ' ' + y + ')"><g>' +
-			'<animateTransform attributeName="transform" type="skewX" values="-3;8;3;-9;-1;5;-3" dur="1.73s" repeatCount="indefinite"/><g>' +
-			'<animateTransform attributeName="transform" type="scale" values=".92 1.07;1.14 .76;.89 1.12;1.02 .92;.95 1.05;1.1 .83;.92 1.07" dur="1.21s" repeatCount="indefinite"/>' +
+			'<animateTransform attributeName="transform" type="skewX" values="-3;8;3;-9;-1;5;-3" dur="1.73s"' + phase + ' repeatCount="indefinite"/><g>' +
+			'<animateTransform attributeName="transform" type="scale" values=".92 1.07;1.14 .76;.89 1.12;1.02 .92;.95 1.05;1.1 .83;.92 1.07" dur="1.21s"' + phase + ' repeatCount="indefinite"/>' +
 			'<image href="' + url + '" x="' + -x + '" y="' + -y + '" width="1600" height="900" preserveAspectRatio="none"/></g></g></g>';
 		return softPatch("wick-" + x, x, y - height * .53, height * .65, height * 1.08, 0, image);
 	}
 
 	function candlelight(x, y, rx, ry, peak) {
 		var id = "cast-" + x + "-" + y;
-		return '<defs><radialGradient id="' + id + '"><stop stop-color="#ffcb76"/><stop offset="1" stop-color="#ffa532" stop-opacity="0"/></radialGradient></defs>' +
-			'<ellipse cx="' + x + '" cy="' + y + '" rx="' + rx + '" ry="' + ry + '" fill="url(#' + id + ')" opacity="' + peak + '">' +
-			'<animate attributeName="fill-opacity" values=".93;.16;1;.57;.89;.31;.93" dur="1.21s" repeatCount="indefinite"/></ellipse>';
+		return '<defs><radialGradient id="' + id + '"><stop stop-color="#ffcb76"><animate attributeName="stop-color" values="#ffdc8f;#713619;#ffe4a2;#cd853f;#ffce77;#915025;#ffdc8f" dur="1.21s" begin="-' +
+			(x % 17 * .13).toFixed(2) + 's" repeatCount="indefinite"/></stop><stop offset="1" stop-color="#ffa532" stop-opacity="0"/></radialGradient></defs>' +
+			'<ellipse cx="' + x + '" cy="' + y + '" rx="' + rx + '" ry="' + ry + '" fill="url(#' + id + ')" opacity="' + peak + '"/>';
 	}
 
 	function screen(id, outline, x, y, w, h, color) {
@@ -111,8 +113,9 @@
 		return '<defs><filter id="fire-edge"><feGaussianBlur stdDeviation="2.1"/></filter>' +
 			'<mask id="fire-opening" maskUnits="userSpaceOnUse"' + bounds + ' height="' + h + '"><path d="' + outline + '" fill="white" filter="url(#fire-edge)"/></mask>' +
 			'<filter id="flame-heat" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse"' + bounds + ' height="' + (h + tile) + '">' +
-			'<feTurbulence type="fractalNoise" baseFrequency=".023 .031" numOctaves="2" stitchTiles="stitch" seed="8"' + bounds + ' height="' + tile + '"/>' +
-			'<feTile' + bounds + ' height="' + (h + tile) + '"/><feOffset result="updraft"><animate attributeName="dy" from="0" to="-' + tile + '" dur="1.04s" repeatCount="indefinite"/></feOffset>' +
+			'<feTurbulence type="fractalNoise" baseFrequency=".026 .016" numOctaves="2" stitchTiles="stitch" seed="8"' + bounds + ' height="' + tile + '"/>' +
+			'<feTile' + bounds + ' height="' + (h + tile) + '"/><feOffset><animate attributeName="dy" from="0" to="-' + tile + '" dur="1.04s" repeatCount="indefinite"/></feOffset>' +
+			'<feComponentTransfer result="updraft"><feFuncR type="linear" slope=".56" intercept=".22"/></feComponentTransfer>' +
 			'<feDisplacementMap in="SourceGraphic" in2="updraft" xChannelSelector="R" yChannelSelector="G" scale="' + strength + '">' +
 			'<animate attributeName="scale" values="' + strength + ';' + strength * .72 + ';' + strength * 1.28 + ';' + strength + '" dur="2.57s" repeatCount="indefinite"/></feDisplacementMap></filter></defs>' +
 			'<g mask="url(#fire-opening)"><image href="' + url + '" width="1600" height="900" preserveAspectRatio="none" filter="url(#flame-heat)"/></g>';
@@ -126,7 +129,7 @@
 			'<rect width="1600" height="900" fill="#ffae54" mask="url(#hearth)"><animate attributeName="opacity" values=".025;.15;.07;.11;.035;.09;.025" dur="2.57s" repeatCount="indefinite"/></rect>';
 		var mullions = "M756 9V389M821 23V386M958 55V383M1006 66V298";
 		return clip("christmas-window", glass, '<defs><mask id="christmas-glass"><rect x="740" y="0" width="315" height="394" fill="white"/><path d="' + mullions + '" stroke="black" stroke-width="5"/></mask></defs><g mask="url(#christmas-glass)">' + snowfall() + '</g>') +
-			flame(url, opening, 228, 414, 249, 185, 66) + cast +
+			flame(url, opening, 228, 414, 249, 185, 58) + cast +
 			candle(url, 154, 179, 17) + candle(url, 636, 690, 28) + risingHeat(url, 770, 594, 43, 52, 24, 3.6);
 	}
 
@@ -323,7 +326,7 @@
 			},
 			"lakeside-campfire": function (url) {
 				var tongues = "M170 724Q197 681 204 653L213 607 236 617 246 566 259 548 277 548 286 576 307 568 320 600 309 627 328 647 330 672 351 700 340 708 302 688 289 689 285 698 276 688 245 697 207 715Z";
-				return flame(url, tongues, 160, 535, 206, 200, 78) +
+				return flame(url, tongues, 160, 535, 206, 200, 66) +
 					motes("M155 696L177 491 380 391 413 681Z", 198, 624, 142, 74, "#ffb65d", 27, -134, 1.8, 14) +
 					glow(271, 747, 234, 64, "#ffa35b", .24, 2.5);
 			},

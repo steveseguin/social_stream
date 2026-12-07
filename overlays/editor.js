@@ -1,6 +1,12 @@
 (function () {
+	var gallery = new URLSearchParams(location.hash.slice(1)).get("gallery") || (history.state && history.state.studioGallery);
+	if (gallery) document.querySelector(".studio-breadcrumb a").href = "index.html#" + gallery;
+})();
+
+document.addEventListener("DOMContentLoaded", function () {
 	var $ = function (id) { return document.getElementById(id); };
 	var params = new URLSearchParams(location.search);
+	var gallery = document.querySelector(".studio-breadcrumb a").hash.slice(1);
 	var def = SSO.get(params.get("t")) || SSO.list()[0];
 	var cfg = SSO.readConfig(def);
 	// Settings can sit after the # in the link, so the skip link must not put "#form" in their place.
@@ -55,7 +61,7 @@
 				if (extra.has(key)) { target.set(key, extra.get(key)); }
 			});
 		}
-		location.href = "editor.html?" + target.toString();
+		location.href = "editor.html?" + target.toString() + (gallery ? "#gallery=" + encodeURIComponent(gallery) : "");
 	});
 	$("name").textContent = def.name;
 	$("desc").textContent = def.description || "";
@@ -553,17 +559,14 @@
 			pageLink = "editor.html?" + head + tail;
 			frameLink = "view.html?" + head + "&preview" + (strip ? "&row=1" : "") + tail;
 		}
-		try { history.replaceState(null, "", pageLink); } catch (e) {}
+		try { history.replaceState(gallery ? { studioGallery: gallery } : history.state, "", pageLink); } catch (e) {}
 		fit();
 		clearTimeout(timer);
 		timer = setTimeout(function () {
 			var frame = $("preview");
-			// A still picture's preview is swapped in place. Setting src would add an entry to the browser's history on
-			// every change, and Back would then step the preview to an older design while the form stayed on this one.
-			if (still) {
-				try { frame.contentWindow.location.replace(new URL(frameLink, location.href).href); return; } catch (e) {}
-			}
-			frame.src = frameLink;
+			// Preview edits belong to the current editor entry in browser history.
+			try { frame.contentWindow.location.replace(new URL(frameLink, location.href).href); }
+			catch (e) { frame.src = frameLink; }
 		}, now ? 0 : 300);
 	}
 	$("replay").addEventListener("click", function () { update(true); });
@@ -838,4 +841,4 @@
 
 	buildForm();
 	update(true);
-})();
+});

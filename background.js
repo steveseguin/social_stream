@@ -1191,20 +1191,30 @@ function isProfanity(word) {
 	return Boolean(words[wordLower]);
 }
 
+// Each built-in or uploaded list gets a new table. Keep its multi-word phrases in masking order.
+var profanityPhraseLists = new WeakMap();
+function getProfanityPhrases(table) {
+	let phrases = profanityPhraseLists.get(table);
+	if (!phrases) {
+		phrases = Object.values(table)
+			.flatMap(bucket => Object.keys(bucket))
+			.filter(word => word.includes(" "))
+			.sort((a, b) => b.length - a.length);
+		profanityPhraseLists.set(table, phrases);
+	}
+	return phrases;
+}
+
 function filterProfanity(sentence) {
 	let filteredSentence = sentence;
 
 	// Handle multi-word phrases first
 	if (profanityHashTable) {
-		Object.values(profanityHashTable)
-			.flatMap(obj => Object.keys(obj))
-			.filter(word => word.includes(" "))
-			.sort((a, b) => b.length - a.length)
-			.forEach(phrase => {
-				const escapedPhrase = phrase.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-				const phraseRegex = new RegExp(escapedPhrase, "gi");
-				filteredSentence = filteredSentence.replace(phraseRegex, match => "*".repeat(match.length));
-			});
+		getProfanityPhrases(profanityHashTable).forEach(phrase => {
+			const escapedPhrase = phrase.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+			const phraseRegex = new RegExp(escapedPhrase, "gi");
+			filteredSentence = filteredSentence.replace(phraseRegex, match => "*".repeat(match.length));
+		});
 	}
 
 	// Handle single words
@@ -1229,12 +1239,10 @@ function containsProfanity(sentence) {
 	}
 
 	// Check multi-word phrases first
-	const phrases = Object.values(profanityHashTable)
-		.flatMap(obj => Object.keys(obj))
-		.filter(word => word.includes(" "));
-
+	const phrases = getProfanityPhrases(profanityHashTable);
+	const lowerSentence = sentence.toLowerCase();
 	for (const phrase of phrases) {
-		if (sentence.toLowerCase().includes(phrase.toLowerCase())) {
+		if (lowerSentence.includes(phrase)) {
 			return true;
 		}
 	}

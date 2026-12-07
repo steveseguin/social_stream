@@ -17,7 +17,7 @@
 	<link rel="stylesheet" href="studio.css?v=52620abfb8">
 	<link rel="stylesheet" href="../docs/css/overlay-favourites.css?v=4">
   <link rel="stylesheet" href="../docs/css/gallery-layout.css?v=2">
-	<link rel="stylesheet" href="gallery.css?v=f57e95da31">
+	<link rel="stylesheet" href="gallery.css?v=44544258bb">
 </head>
 <body class="site-header-offset studio-index">
 	<a class="studio-skip" href="#gallery">Skip to overlays</a>
@@ -47,6 +47,11 @@
 			<button type="button" id="filter-toggle" aria-expanded="false" aria-controls="filter-panel">Filters</button>
 			<button type="button" id="clear-filters" hidden>Clear filters</button>
 		</div>
+		<div class="studio-tags" role="group" aria-label="Filter by tags">
+			<span>Tags</span>
+			<div id="tag-buttons"></div>
+			<select id="more-tags" aria-label="Add another tag"><option value="">More tags</option></select>
+		</div>
 		<div class="scene-groups" id="scene-groups" role="group" aria-label="Background collections" hidden></div>
 		<label id="mobile-group" class="mobile-collection" hidden>Background style <select id="group-select"></select></label>
 		<div id="filter-panel" hidden>
@@ -57,7 +62,6 @@
 				<select id="type"><option value="">All types</option></select>
 			</label>
 			<label class="tool">SSN input <select id="input"><option value="">All overlays</option><option value="donations">Donation alerts</option><option value="events">Event alerts</option><option value="chat">Live chat</option><option value="hosted">Via Multi-Alerts</option><option value="none">No SSN input</option></select></label>
-			<label class="tool">Style <select id="vibe"><option value="">All styles</option></select></label>
 		</div>
 		<div class="chips quick-filters" role="group" aria-label="Quick filters">
 			<button type="button" class="chip" data-cat="socials">Banners &amp; socials</button>
@@ -120,8 +124,8 @@
 	<script src="templates/gaming.js?v=17"></script>
 	<script src="templates/time.js?v=c39e7b94dc"></script>
 	<script src="templates/scenes.js?v=c1be179d46"></script>
-	<script src="templates/photo-room-motion.js?v=2"></script>
-	<script src="templates/photos.js?v=3"></script>
+	<script src="templates/photo-room-motion.js?v=3"></script>
+	<script src="templates/photos.js?v=4"></script>
 	<script src="templates/maps.js?v=ca1cf6071b"></script>
 	<script src="templates/fun.js?v=15"></script>
 	<script src="templates/obs.js?v=f72177a7ef"></script>
@@ -199,9 +203,9 @@
 	<script src="templates/seasonal-visitors.js?v=3"></script>
 	<script src="templates/mazes.js?v=d00561c40b"></script>
 	<script src="templates/seasontags.js?v=1"></script>
-	<script src="../docs/js/overlay-favourites.js"></script>
+	<script src="../docs/js/overlay-favourites.js?v=5453ab78b0"></script>
 	<script src="scene-previews.js?v=a6517eb1bf"></script>
 	<script src="gallery-collections.js?v=a5f2a2855d"></script>
-	<script src="gallery.js?v=44aab64066"></script>
+	<script src="gallery.js?v=bdc4b5acae"></script>
 </body>
 </html>

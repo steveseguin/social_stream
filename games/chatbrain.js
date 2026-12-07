@@ -9,7 +9,7 @@
 		row.appendChild(document.createTextNode(label));
 		row.appendChild(bar);
 		row.appendChild(value);
-		return { row: row, set: function (pct) { fill.style.width = pct + '%'; value.nodeValue = pct + '%'; } };
+		return { row: row, set: function (pct) { fill.style.width = (pct || 0) + '%'; value.nodeValue = pct === undefined ? '' : pct + '%'; } };
 	}
 	function compare(chat, survey) {
 		var box = ui.get('comparison');
@@ -19,7 +19,7 @@
 			box.appendChild(meters[1].row);
 			void box.offsetWidth;
 		}
-		box.setAttribute('aria-label', 'Science rounds. Chat ' + chat + '%. US ages 18-24 averaged ' + survey + '%.');
+		if (chat !== undefined) box.setAttribute('aria-label', 'Science rounds. Chat ' + chat + '%. US ages 18-24 averaged ' + survey + '%.');
 		meters[0].set(chat);
 		meters[1].set(survey);
 	}
@@ -40,5 +40,6 @@
 		ui.hold(4800, start);
 	});
 	function start() { ui.show(window.SSNChatBrainQuestion()); ui.open(); }
+	compare();
 	start();
 })();

@@ -13,7 +13,9 @@
   max-width: min(800px, 100%);
 }
 .motion-alert.compact { --name-size: clamp(29px, 4.8vw, 48px); width: fit-content; max-width: min(630px, 100%); }
-.motion-alert .long-name { --name-size: clamp(27px, 5.5vw, 58px); }
+.stack-alerts .motion-alert { max-width: min(100%, var(--board-width, 800px)); }
+.stack-alerts .motion-alert.compact { max-width: min(100%, var(--board-width, 630px)); }
+.motion-alert .long-name { --name-size: clamp(27px, 5.5vw, 58px); --name-in: ink-wash; }
 .motion-alert.compact .long-name { --name-size: clamp(24px, 4vw, 38px); }
 body[data-align="right"] .motion-alert { margin-left: auto; }
 body[data-align="center"] .motion-alert { margin-left: auto; margin-right: auto; }
@@ -130,6 +132,8 @@ body.custom-cardbg .motion-alert.collection .alert-shell { background: var(--car
   clip-path: polygon(0 80%,32% 43%,27% 78%,66% 18%,60% 55%,100% 0,61% 88%,65% 51%,25% 100%,29% 64%);
 }
 .arc-trace { position: absolute; overflow: visible; left: -5%; top: -14%; width: 111%; height: 130%; pointer-events: none; z-index: 2; }
+.long-name .arc-trace { overflow: hidden; left: 0; top: auto; bottom: 0; width: 100%; height: 1.1em; }
+.theme-arc-strike .long-name, .theme-afterburn .long-name { --line-in: line-rise; }
 .arc-trace path {
   opacity: 0; stroke: #e3ffff; stroke-width: 2.5; vector-effect: non-scaling-stroke; stroke-dasharray: 1;
   filter: drop-shadow(0 0 2px #10ffff) drop-shadow(0 0 4px #296eff);
@@ -159,7 +163,7 @@ body.custom-cardbg .motion-alert.collection .alert-shell { background: var(--car
   content: attr(data-cipher); position: absolute; left: 0; top: 0; color: #e5ffda; opacity: 0;
   animation: var(--scene-animation, decode-cipher) .39s var(--letter-delay) both;
 }
-@keyframes scan-beam { 0% { left: 0; opacity: 0; } 12% { opacity: .95; } 82% { left: 100%; opacity: .9; } 100% { left: 102%; opacity: 0; } }
+@keyframes scan-beam { 0% { left: 0; opacity: 0; } 12% { opacity: .95; } 82% { opacity: .9; } 100% { left: calc(100% - 3px); opacity: 0; } }
 @keyframes decode-final { 0%,60% { opacity: 0; transform: translateY(.18em); } 100% { opacity: 1; transform: none; } }
 @keyframes decode-cipher { 0% { opacity: 0; transform: translateY(-.46em) scaleY(.3); } 22%,55% { opacity: 1; transform: translateY(0) scaleY(1); } 80%,100% { opacity: 0; transform: translateY(.18em) scaleY(.6); } }
 @keyframes scan-open { from { opacity: .1; clip-path: inset(0 100% 0 0); } to { opacity: 1; clip-path: inset(-6px -6px -6px -6px); } }
@@ -180,6 +184,7 @@ body.custom-cardbg .motion-alert.collection .alert-shell { background: var(--car
 }
 @keyframes brake-in { 0% { opacity: 0; transform: translateX(-1.65em) skewX(-34deg) scaleX(1.28); } 40% { opacity: 1; transform: translateX(.18em) skewX(13deg) scaleX(.91); } 70% { transform: translateX(-.035em) skewX(-4deg); } 100% { transform: none; } }
 @keyframes exhaust { 0% { opacity: 0; transform: scaleX(.1); } 21% { opacity: .95; transform: scaleX(1.25); } 52% { opacity: .85; } 100% { opacity: 0; transform: scaleX(.4); } }
+.theme-afterburn .long-name .name-stage::before { left: 0; width: 100%; height: .75em; }
 
 /* Gravity Well: individual letters orbit into place; the two arcs pass behind them. */
 .theme-gravity-well { --collection-accent: #f3dcff; --ink: #251534; --money: #ffccea; --lettering: Georgia, 'DM Serif Text', serif; --name-in: gravity-turn; }
@@ -259,14 +264,14 @@ body.custom-cardbg .motion-alert.collection .alert-shell { background: var(--car
 /* Koi Pond: a brush of water follows the fish and reveals the lettering. */
 .theme-koi-pond { --collection-accent: #ffdfb4; --money: #ffce88; --ink: #203d3d; --lettering: Georgia, 'DM Serif Text', serif; --name-in: ink-wash; --line-in: ink-wash; }
 .theme-koi-pond .alert-actor { font-style: italic; text-shadow: var(--outline), 1px 3px 0 #407471; }
-.theme-koi-pond .name-stage { margin-bottom: .24em; }
+.theme-koi-pond .name-stage { min-width: 1.7em; margin-bottom: .24em; }
 .koi-water { position: absolute; z-index: 2; left: 0; bottom: -.34em; height: .52em; width: 100%; pointer-events: none; }
-.koi-water::before { content: ''; position: absolute; left: 2%; bottom: 0; width: 100%; height: .36em; background: url(pond.webp) 67% 85% / cover; -webkit-mask-image: radial-gradient(ellipse closest-side, black 33%, transparent); mask-image: radial-gradient(ellipse closest-side, black 33%, transparent); transform: rotate(-3deg); }
-.koi-swim { position: absolute; left: 63%; bottom: 0; width: 1.25em; height: .62em; background: url(koi.webp) center / contain no-repeat; filter: drop-shadow(0 1px 1px #24443f); transform: rotate(-8deg); animation: var(--scene-animation, koi-pass) 1.85s ease-out both; }
+.koi-water::before { content: ''; position: absolute; left: 2%; bottom: 0; width: 96%; height: .36em; background: url(pond.webp) 67% 85% / cover; -webkit-mask-image: radial-gradient(ellipse closest-side, black 33%, transparent); mask-image: radial-gradient(ellipse closest-side, black 33%, transparent); transform: rotate(-3deg); }
+.koi-swim { --rest: min(63%, calc(100% - 1.25em)); position: absolute; left: var(--rest); bottom: 0; width: 1.25em; height: .62em; background: url(koi.webp) center / contain no-repeat; filter: drop-shadow(0 1px 1px #24443f); transform: rotate(-8deg); animation: var(--scene-animation, koi-pass) 1.85s ease-out both; }
 .koi-wake::before, .koi-wake::after { content: ''; position: absolute; left: 24%; bottom: 0; width: .7em; height: .17em; border: 1.5px solid #c3ffee; border-radius: 50%; opacity: 0; animation: var(--scene-animation, water-ring) 1.12s .38s both; }
 .koi-wake::after { left: 52%; animation-delay: .82s; }
 @keyframes ink-wash { 0% { opacity: 0; clip-path: polygon(-4% -10%,-3% -10%,-8% 110%,-4% 110%); } 65% { opacity: 1; } 100% { opacity: 1; clip-path: polygon(-4% -10%,114% -10%,103% 110%,-4% 110%); } }
-@keyframes koi-pass { 0% { opacity: 0; left: -8%; transform: translateY(.09em) rotate(-18deg); } 18% { opacity: 1; } 43% { left: 28%; transform: translateY(-.09em) rotate(7deg); } 71% { left: 49%; transform: rotate(-12deg); } 100% { left: 63%; transform: rotate(-8deg); } }
+@keyframes koi-pass { 0% { opacity: 0; left: -8%; transform: translateY(.09em) rotate(-18deg); } 18% { opacity: 1; } 43% { left: min(28%, var(--rest)); transform: translateY(-.09em) rotate(7deg); } 71% { left: min(49%, var(--rest)); transform: rotate(-12deg); } 100% { left: var(--rest); transform: rotate(-8deg); } }
 @keyframes water-ring { 0% { opacity: 0; transform: scale(.3); } 20% { opacity: .9; } 100% { opacity: 0; transform: scale(2); } }
 
 @media (max-width: 520px) {

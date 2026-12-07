@@ -6,6 +6,7 @@
   var list = shelf.querySelector('ul');
   var status = document.getElementById('favourites-status');
   var saved = [];
+  var studioReturn = '';
   var memoryOnly = false;
 
   function read() {
@@ -32,7 +33,7 @@
     saved.forEach(function (item, index) {
       var row = document.createElement('li');
       var link = document.createElement('a');
-      if (item.kind === 'studio') link.href = '../overlays/editor.html?' + item.path;
+      if (item.kind === 'studio') link.href = '../overlays/editor.html?' + item.path + studioReturn;
       else {
         var livePage = document.getElementById('gallery-session') ? '' : '../docs/overlay-gallery.html';
         link.href = livePage + '#overlay=' + encodeURIComponent(item.path);
@@ -85,6 +86,12 @@
     return { button: button, update: update };
   };
   function refresh() { read(); draw(); }
+  window.setStudioFavouriteReturn = function (filters) {
+    var fragment = '#gallery=' + encodeURIComponent(filters);
+    if (fragment === studioReturn) return;
+    studioReturn = fragment;
+    if (saved.length) draw();
+  };
   window.addEventListener('storage', function (event) {
     if (event.key === key || event.key === null) refresh();
   });
