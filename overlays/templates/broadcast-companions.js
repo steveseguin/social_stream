@@ -1,0 +1,30 @@
+/*! Copyright (c) Social Stream Ninja contributors. https://socialstream.ninja/
+ * SPDX-License-Identifier: GPL-3.0-only
+ * When redistributing, retain the copyright, license and warranty notices. Mark and date modifications.
+ */
+(function () {
+	"use strict";
+	// Append after the preset packs so existing gallery return links keep their indices.
+	function pair(type, frameName, label, preset) {
+		var design = SSO.get(type), frames = SSO.get("frame");
+		if (!design) return;
+		design.presets.push(preset);
+		if (!frames) return;
+		var frame = frames.presets.find(function (item) { return item.name === frameName; });
+		if (!frame) return;
+		frame.companion = { type: type, name: preset.name, label: label };
+		preset.companion = { type: "frame", name: frame.name, label: "Matching webcam frame" };
+	}
+	pair("countscreen", "Grid marshal", "Starting Soon screen", { name: "Grid marshal Starting Soon", thumbnail: "thumbs/gallery/grid-marshal.webp", tags: ["gaming", "retro", "pro"], values: { style: "marshal", title: "Starting soon", endtext: "Starting shortly", accent: "ff724b", fg: "f6eacb", c1: "111e20", c2: "243736", dim: 0, urgent: false, font: "Barlow Condensed" } });
+	pair("nowplaying", "Velvet FM", "Now Playing card", { name: "Velvet FM Now Playing", thumbnail: "thumbs/gallery/velvet-fm.webp", tags: ["music", "retro", "elegant"], values: { style: "velvetfm", tracks: "Mara Vale - After Hours\nEast Window - A Light on the Dial", font: "Inter", fontsize: 32, bg: "173633", bgopacity: 0.95, fg: "fff1d3", accent: "ffa17d" } });
+	pair("screen", "Night heron", "BRB screen", { name: "Night heron BRB", thumbnail: "thumbs/gallery/night-heron.webp", tags: ["cozy", "elegant", "nature"], values: { backdrop: "night-heron", title: "Be right back", subtitle: "", minutes: 0, endtext: "Back shortly", layout: "split", font: "Cinzel", fontsize: 114, fg: "fff1d3", accent: "f2d6a0", c1: "253c48", c2: "567c75", c3: "ead9af", dim: 0 } });
+	pair("lowerthird", "Director's slate", "Guest nameplate", { name: "Director's slate guest nameplate", thumbnail: "thumbs/gallery/directors-slate-guest.webp", tags: ["retro", "pro"], values: { style: "slate", name: "Maya Park", tagline: "Guest  /  Film editor", bg: "263235", fg: "fff4d6", fg2: "e4ca87", accent: "eabc57", fontsize: 54 } });
+	pair("screen", "Emerald fanlight", "Stream ending screen", { name: "Emerald fanlight sign-off", thumbnail: "thumbs/gallery/emerald-signoff.webp", tags: ["retro", "elegant"], values: { backdrop: "emerald-fanlight", title: "Fin", subtitle: "Thank you for watching", minutes: 0, layout: "split", fg: "ffedc2", accent: "e5b965", dim: 0, font: "Cinzel", fontsize: 142 } });
+	var frames = SSO.get("frame");
+	if (frames) frames.presets.push({
+		name: "Palm Run motel frame - GTA 6", tags: ["gta6", "gaming", "retro"], thumbnail: "thumbs/frames/palm-run.webp",
+		values: { style: "cam-palmrun", color: "54efe2", color2: "ff816e", width: 8, radius: 12, inset: 9, tag: "Palm Run", tagpos: "bottom-center", tagbg: "173139", tagfg: "ffedc8", font: "Barlow Condensed", fontsize: 21 }
+	});
+	pair("screen", "Palm Run motel frame - GTA 6", "Starting Soon screen", { name: "Palm Run Starting Soon - GTA 6", thumbnail: "thumbs/gallery/palm-run-start.webp", tags: ["gta6", "gaming", "retro"], values: { backdrop: "palm-run", title: "Starting soon", subtitle: "", endtext: "Starting shortly", layout: "split", fg: "ffe7c4", accent: "76f3e7", dim: 0, font: "Barlow Condensed", fontsize: 146, upper: true } });
+	pair("lowerthird", "Shortwave dial", "Roleplay nameplate", { name: "Marina dispatch RP - GTA 6", thumbnail: "thumbs/gallery/marina-dispatch.webp", tags: ["gta6", "gaming", "retro", "roleplay"], values: { style: "marina", name: "Lena Cruz", tagline: "Port dispatch  /  Night shift", vhfchannel: 12, font: "Barlow Condensed", fontsize: 51, upper: false, bg: "203c37", fg: "ffe0a5", fg2: "bfd1b0", accent: "ffc477" } });
+})();

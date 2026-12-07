@@ -168,6 +168,19 @@ def description_for(relative, title, head):
     return f"{subject}. Part of the Social Stream Ninja toolkit for managing live chat, stream overlays and audience interactions."
 
 
+def design_marker_matches(head, design_id):
+    marker = head.meta("ssn-overlay-design")
+    return bool(marker and marker[0][3].get("content") == design_id)
+
+
+def published_studio_design(path):
+    if not path.is_file():
+        return False
+    head = PageHead(path.read_bytes().decode("utf-8"))
+    return design_marker_matches(head, path.parent.name) and not any(
+        re.search(r"\b(noindex|none)\b", tag[3].get("content") or "", re.I) for tag in head.meta("robots"))
+
+
 def prepare_page(root, path, base_url=ORIGIN):
     relative = path.relative_to(root)
     beta = relative.parts[0] == "beta"
@@ -181,10 +194,9 @@ def prepare_page(root, path, base_url=ORIGIN):
     changes, additions = [], []
     # A design page is public only when both its directory and its catalog ID match.
     # The shared editor, OBS viewer and asset directories keep their existing rules.
-    marker = head.meta("ssn-overlay-design")
     design = (len(logical.parts) == 3 and logical.parts[0] == "overlays" and
-              logical.name == "index.html" and marker and marker[0][3].get("content") == logical.parent.name)
-    public = is_public(logical) or bool(design)
+              logical.name == "index.html" and design_marker_matches(head, logical.parent.name))
+    public = is_public(logical) or design
     language = logical.parts[0] if logical.parts[0] in LANGUAGE_LOCALES and head.meta("ssn-site-translation") else None
     if language:
         public = is_public(Path(*logical.parts[1:]))
@@ -220,7 +232,7 @@ def prepare_page(root, path, base_url=ORIGIN):
     elif not head.meta("robots"):
         meta("robots", "index, follow, max-image-preview:large")
     canonical = canonical_url(logical, base_url)
-    if language and beta:
+    if beta and (language or (design and not published_studio_design(root / logical))):
         canonical = canonical_url(relative, base_url)
     replace_tags(head.links("canonical"), '<link rel="canonical" href="' + html.escape(canonical, quote=True) + '">' if public else "")
 
@@ -262,9 +274,12 @@ def prepare_page(root, path, base_url=ORIGIN):
         # shared by its translations. The picture must be in the package; every other page uses the brand logo.
         original = Path(*logical.parts[1:]) if language else logical
         share = OVERRIDES.get(original.as_posix(), {}).get("image")
-        if design and head.links("image_src"):
-            picture = head.links("image_src")[0][3]
-            asset = local_asset(root, path, picture["href"])
+        pictures = head.links("image_src") if design else []
+        if pictures:
+            picture = pictures[0][3]
+            # Hosted cards are excluded from extension ZIPs. Older Studio pages use a relative poster.
+            asset = (local_asset(content_root, path, "/" + picture["data-asset"])
+                     if picture.get("data-asset") else local_asset(root, path, picture["href"]))
             if asset and asset.is_relative_to(content_root):
                 share = {"path": asset.relative_to(content_root).as_posix(), "width": picture["data-width"],
                          "height": picture["data-height"], "alt": picture["title"]}
@@ -273,6 +288,11 @@ def prepare_page(root, path, base_url=ORIGIN):
         image_base = base_url + "/beta" if design and beta and share else base_url
         image = image_base + "/" + (quote(share["path"], safe="/") if share else "media/logo.png")
         image_alt = share["alt"] if share else "Social Stream Ninja logo"
+        if pictures and picture.get("data-asset"):
+            replace_tags(pictures,
+                         '<link rel="image_src" href="' + html.escape(image) + '" data-asset="' + html.escape(picture["data-asset"]) +
+                         '" data-width="' + html.escape(picture["data-width"]) + '" data-height="' + html.escape(picture["data-height"]) +
+                         '" title="' + html.escape(picture["title"]) + '">')
         for key, value in {
             "og:type": "website", "og:site_name": BRAND, "og:locale": LANGUAGE_LOCALES.get(language, "en_US"),
             "og:url": canonical, "og:title": title, "og:description": description,

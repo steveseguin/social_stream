@@ -10,7 +10,7 @@ function createStudioChat(style, list, motion, lowQuality) {
         jacquard: "Jacquard", darkroom: "Darkroom", blueprint: "Blueprint Plotter",
         route: "Night Route", chladni: "Chladni Plate", caustic: "Caustic Pool",
         windows: "Apartment Lights", theatre: "Paper Theatre", courier: "Cloud Courier",
-        wayfarer: "Wayfarer's Journal"
+        wayfarer: "Wayfarer's Journal", griffin: "The Copper Griffin", moonvault: "Moonvault"
     };
     document.title = titles[style] + " | Social Stream Ninja";
     var sequence = 0,
@@ -666,10 +666,10 @@ function createStudioChat(style, list, motion, lowQuality) {
         block(g, "#7ba1a2", 0, h - 4, w, 1);
     }
     function makeHeader() {
-        if (style === "wayfarer") {
+        if (style === "wayfarer" || style === "griffin" || style === "moonvault") {
             var bookplate = document.createElement("div");
-            bookplate.className = "studio-panorama wayfarer-bookplate";
-            bookplate.textContent = titles.wayfarer;
+            bookplate.className = "studio-panorama " + (style === "wayfarer" ? "wayfarer-bookplate" : "campaign-heading");
+            bookplate.textContent = titles[style];
             list.insertBefore(bookplate, list.firstChild);
             return;
         }
@@ -850,6 +850,10 @@ function createStudioChat(style, list, motion, lowQuality) {
             case "wayfarer":
                 row.classList.toggle("wayfarer-member", !!(data.membership || data.hasMembership));
                 break;
+            case "griffin":
+            case "moonvault":
+                row.classList.toggle("campaign-member", !!(data.membership || data.hasMembership));
+                break;
             case "thermal":
                 row.style.setProperty("--register", (sequence % 7) * 4 + "px");
                 break;
@@ -995,6 +999,20 @@ function createStudioChat(style, list, motion, lowQuality) {
                 ["Juniper", "youtube", "I light my lantern and take the first watch.", "", "Member"],
                 ["Bramble", "twitch", "For the party's next round at the inn!", "100 Bits"],
                 ["Wren", "kick", "I rolled a twenty. What do I see?"]
+            ];
+        } else if (style === "griffin") {
+            samples = [
+                ["Fen", "twitch", "I ask the innkeeper who left the lantern burning."],
+                ["Juniper", "youtube", "There's a map tucked under our mugs.", "", "Member"],
+                ["Pip", "twitch", "First round is on me!", "100 Bits"],
+                ["Rowan", "kick", "I'll keep an eye on the door."]
+            ];
+        } else if (style === "moonvault") {
+            samples = [
+                ["Lyra", "youtube", "Those stars weren't there last night."],
+                ["River", "twitch", "I turn the brass ring until the moons align.", "", "Subscriber"],
+                ["Sol", "youtube", "One more roll under the stars!", "$5.00"],
+                ["Wren", "kick", "Does the blue crystal cast a shadow?"]
             ];
         }
         if (lines[style])

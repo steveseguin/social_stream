@@ -808,8 +808,99 @@
 		}
 		g.restore();
 	}
+	// Bent neon tubes follow the motel sign's metal backing. Cache the metalwork and
+	// glass, then repaint only the little bulbs' highlights on the animation pass.
+	function motelShell(g, G, st, c) {
+		g.save();
+		cameraSpace(g, G, st, c);
+		var w = st.w, h = st.h, k = st.weight, bend = 6 + st.cut * .55;
+		var edge = 4.4 + k * 2.1;
+		var nickel = finish(g, 0, 0, w, h, [[0, "#ecc6a0"], [.23, "#81574f"], [.45, "#dfb48b"], [.72, "#556465"], [1, "#cf9e82"]]);
+		function rail(inset, width, color) {
+			cutRect(g, w, h, inset, bend);
+			g.lineWidth = width;
+			g.strokeStyle = color;
+			g.stroke();
+		}
+		g.lineJoin = "round";
+		rail(edge + 1, edge * 2 + 1, nickel);
+		rail(edge + 1, edge * 2 - 1, "#1d3940");
+		rail(edge, edge * 1.3, "#0b292e");
+		g.shadowBlur = 3;
+		g.shadowColor = G.col;
+		rail(edge * .68, 1.2 + k, G.col);
+		g.shadowBlur = 0;
+		rail(edge * .68, .65, "#d2fff4");
+		rail(edge * 1.63, .9, G.col2);
+
+		// The chrome fins disappear under the enamel wherever the sign overlaps them.
+		function fins(x, y, reverse) {
+			g.save();
+			g.translate(x, y);
+			if (reverse) g.rotate(Math.PI);
+			for (var i = 0; i < 3; i++) {
+				var length = 38 - i * 8;
+				plate(g, [0, i * 3.4, length, i * 3.4, length - 4, i * 3.4 + 2.1, 0, i * 3.4 + 2.1], i === 1 ? G.col2 : nickel);
+			}
+			g.restore();
+		}
+		fins(10, 8, false);
+		fins(w - 72, h - 6, true);
+
+		// Cast star with a raised centre and one highlight on each enamel ray.
+		if (c.camtrim !== "lower") {
+			g.save();
+			g.translate(w - 23, 23);
+			g.rotate(.12);
+			for (var j = 0; j < 8; j++) {
+				var reach = j % 2 ? 13 : j % 4 ? 18 : 22;
+				plate(g, [-4, 2, 0, -reach, 4, 2], "#713d39");
+				plate(g, [-3, 1, 0, -reach + 1, 2, 1], G.col2);
+				plate(g, [-1, 0, 0, -reach + 3, 1, 0], "#ffdec1");
+				g.rotate(Math.PI / 4);
+			}
+			g.beginPath(); g.arc(0, 0, 3, 0, Math.PI * 2); g.fillStyle = "#ffe4c0"; g.fill();
+			g.restore();
+		}
+
+		// Small sunset medallion and an enamel arrow on the lower fascia.
+		var left = w - 78, base = h - 29;
+		g.translate(left, base);
+		plate(g, [-5, 11, 63, 0, 70, 20, 7, 29, -3, 24], "#a77a63");
+		plate(g, [-3, 12, 62, 2, 67, 18, 8, 26, 0, 23], "#173438");
+		g.save();
+		g.translate(21, 15);
+		g.beginPath(); g.arc(0, 0, 8, 0, Math.PI * 2);
+		g.fillStyle = finish(g, 0, -8, 0, 7, [[0, "#ffdf99"], [.48, G.col2], [1, "#c26575"]]); g.fill();
+		ink(g, "M-14 10Q-5 4 5 7L14 8L12 10Z M-5 8Q-3 1-5-3L-4-4Q-1 0-2 8Z M-5-3Q-10-9-12-4Q-8-5-5-2Q-11-3-11 1Q-7-2-4-2Q-3-7 2-6Q-1-6-3-3Q2-6 5-2Q1-4-3-1Z", "#173438");
+		g.restore();
+		ink(g, "M38 12l12-2-2-3 10 3-7 7-1-3-12 2z", G.col);
+		g.restore();
+	}
+
+	function motelLamps(g, G, st, t, c) {
+		g.save();
+		cameraSpace(g, G, st, c);
+		for (var i = 0; i < 5; i++) {
+			var intensity = .26 + .74 * Math.pow((1 + Math.cos(t * 2.3 - i * .72)) / 2, 3);
+			g.globalAlpha = intensity;
+			g.fillStyle = "#ffe7ae"; g.shadowColor = G.col2; g.shadowBlur = 3;
+			g.beginPath(); g.arc(st.w - 66 + i * 10.5, st.h - 6.7 - i * 1.54, 1.05, 0, Math.PI * 2); g.fill();
+		}
+		g.restore();
+	}
+
+	function motelTag(tag, c) {
+		var side = c.tagpos.split("-");
+		var inset = "min(" + c.inset + "px,20vmin)";
+		tag.style.cssText += ";box-sizing:border-box;max-width:62%;overflow:hidden;text-overflow:ellipsis;text-transform:uppercase;font-style:italic;font-weight:800;letter-spacing:.11em;padding:.1em .88em .18em;line-height:1.13;border-radius:.16em;border:1px solid " +
+			SSO.color(c.color) + ";box-shadow:inset 0 0 0 2px " + SSO.color(c.tagbg) + ",inset 0 -.12em 0 " + SSO.color(c.color2) + ";font-size:min(" + c.fontsize + "px,6vmin);background-image:radial-gradient(circle at .35em 51%,#f3d0a2 0 1px,transparent 1.5px),radial-gradient(circle at calc(100% - .35em) 51%,#f3d0a2 0 1px,transparent 1.5px),linear-gradient(165deg,#ffffff16,transparent 60%);";
+		tag.style[side[0]] = "calc(" + inset + " + .06em)";
+		if (side[1] !== "center") tag.style[side[1]] = "calc(" + inset + " + 3.5%)";
+	}
 	SSO.addBroadcastFrames = function (register, loop, def) {
 		var presets = [];
+		register("cam-palmrun", "Palm Run motor inn", { build: cameraGeometry, still: motelShell, frame: motelLamps, fps: 12, tag: motelTag });
 		register("cam-marshal", "Grid marshal", { build: cameraGeometry, still: marshalShell, frame: marshalMotion, fps: 16, tag: mountPlate });
 		presets.push({
 			name: "Grid marshal",
@@ -887,7 +978,7 @@
 				type: "select",
 				group: "Style",
 				default: "full",
-				show: { style: ["cam-marshal", "cam-velvetfm", "cam-nightheron"] },
+				show: { style: ["cam-marshal", "cam-velvetfm", "cam-nightheron", "cam-palmrun"] },
 				options: [
 					["full", "Full surround"],
 					["open", "Open sides"],

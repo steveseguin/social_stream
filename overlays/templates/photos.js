@@ -28,6 +28,8 @@
 		["mechanics-garage", "After hours at the garage", "creative workshop retro"],
 		["candlelit-tavern", "Candlelit stone tavern", "fantasy cozy"],
 		["wizards-study", "The wizard's study", "fantasy library"],
+		["copper-griffin", "The Copper Griffin taproom", "tabletop fantasy rpg dnd cozy"],
+		["moonvault", "Moonvault observatory", "tabletop fantasy rpg dnd space"],
 		["underwater-station", "Underwater research station", "sci-fi ocean"],
 		["blue-hour-rooftop", "Blue hour on the rooftop", "outdoors city"],
 		["lakeside-campfire", "Campfire by the lake", "outdoors summer"],

@@ -39,6 +39,7 @@
 	function words(text) {
 		return String(text || "").toLowerCase().replace(/be right back/g, "brb").replace(/\bfall\b/g, "autumn")
 			.replace(/\b(?:web\s+cam|face\s?cam)\b/g, "webcam")
+			.replace(/\b(?:grand theft auto|gta)\s*(?:vi|6)\b/g, "gta6")
 			.replace(/animated backgrounds?/g, "backgrounds").replace(/camera frame|webcam border/g, "webcam frame")
 			.replace(/[-_:/&]+/g, " ").replace(/\s+/g, " ").trim();
 	}
@@ -68,7 +69,7 @@
 			var caption = String(value("title") || "") + " " + name;
 			if (backdrop || (isStory && !title)) mode = "Background";
 			else if (/be right back|\bbrb\b|bathroom break|intermission/i.test(caption)) mode = "Be right back";
-			else if (/end(ing)?\b|thanks for watching|good night/i.test(caption)) mode = "Ending";
+			else if (/end(ing)?\b|\bsign[- ]off\b|thanks for watching|good night/i.test(caption)) mode = "Ending";
 			else if (screen || id === "vscreen" || /starting soon|countdown/i.test(caption)) mode = "Starting soon";
 		}
 		var details;
@@ -93,7 +94,7 @@
 				if (flags.indexOf(flag) < 0) flags.push(flag);
 			});
 			var specific = words([name, id, mode, engine, values.scene, values.world, values.title,
-				info.group && groups[info.group], tags.join(" "), flags.map(function (k) { return features[k]; }).join(" "),
+				info.group && groups[info.group], tags.join(" "), tags.indexOf("gta6") >= 0 ? "grand theft auto" : "", flags.map(function (k) { return features[k]; }).join(" "),
 				flags.indexOf("weather") >= 0 ? "weather sync" : "", flags.indexOf("time") >= 0 ? "time sync" : ""].join(" "));
 			var styles = SSO.VIBES.filter(function (style) { return tags.indexOf(style[0]) >= 0; });
 			// The screen template's name enumerates all modes. Only the preset knows which it uses.

@@ -417,6 +417,20 @@
 		p.fill("M12 9L14 17L18 11L15 6Z", p.b);
 	};
 
+	// A faceted lens suspended inside two engraved brass orbits.
+	drawings.moonvault = function (p) {
+		p.fill("M0 0H121L102 5H65L51 14L35 16L20 36L8 50H0Z", p.ink);
+		p.line("M2 46L17 32M48 11L64 3H106", p.a, 2);
+		p.line("M7 28C-2 18 7 6 23 4S49 6 46 18S23 39 12 33Z", p.a, 2.4);
+		p.fill("M12 20L19 10L30 8L37 17L29 28L19 30Z", p.b);
+		p.fill("M19 10L30 8L26 17L12 20Z", p.hi);
+		p.fill("M26 17L37 17L29 28L19 30Z", p.mid);
+		p.line("M6 26C9 33 23 28 34 20S50 3 44 2S28 5 18 12S5 22 6 26Z", p.a, 1.7);
+		p.dot(61, 6, 2, p.hi);
+		p.line("M68 8L78 5L88 8L99 4", p.mid, 1);
+		p.dot(88, 8, 1.7, p.hi);
+	};
+
 	// Instrument bezels. The markings are part of the equipment rather than labels for the streamer.
 	function reel(p, x, y, r) {
 		p.dot(x, y, r + 1.5, p.ink);
@@ -543,6 +557,7 @@
 			["koi", "Porcelain koi", "76aaba", "f4875e", 0],
 			["escapement", "Watchmaker's bench", "e6b66e", "a38183", 1],
 			["astrolabe", "Mariner's astrolabe", "e7c580", "58b5b5", 0, true],
+			["moonvault", "Moonvault tabletop frame", "ddb97b", "559f9d", 3, false, ["tabletop", "fantasy", "dnd"]],
 			["deco", "Midnight Deco", "eac783", "66aca4", 3]
 		],
 		studio: [
@@ -768,6 +783,21 @@
 				}
 			});
 		} else if (family === "enamel") {
+			if (id === "moonvault") {
+				// A graduated brass arc either side of the meridian pointer.
+				p.fill("M35 1H565L542 9H350Q300 32 250 9H58Z", p.ink);
+				p.line("M36 2H564 M58 8H250Q300 30 350 8H542", p.a, 1.6);
+				for (var tick = 0; tick < 15; tick++) {
+					var x = 78 + tick * 11, depth = tick % 5 === 0 ? 5.2 : 2.8;
+					p.box(x, 2, 1.5, depth, p.mid);
+					p.box(600 - x, 2, 1.5, depth, p.mid);
+				}
+				p.line("M254 9Q300 19 346 9 M270 9Q300 23 330 9", p.mid, 1.1);
+				p.fill("M300 3L308 12L300 22L292 12Z", p.a);
+				p.fill("M300 6L305 12L300 19L295 12Z", p.b);
+				p.line("M296 12L300 7L303 11", p.hi, 1.1);
+				return;
+			}
 			var filigree =
 				id === "deco" || id === "fanlight"
 					? "M0 5H70L83 16H112L121 9H169L175 5H246L254 10H273L281 5H319L327 10H346L354 5H425L431 9H479L488 16H517L530 5H600"
@@ -935,7 +965,7 @@
 				register(id, d[1], art);
 				presets.push({
 					name: d[1],
-					tags: spec.tags.slice(),
+					tags: spec.tags.concat(d[6] || []),
 					thumbnail: "thumbs/frames/" + d[0] + ".webp",
 					motionPreview: !!d[5],
 					values: { style: id, color: d[2], color2: d[3], width: spec.width, radius: spec.radius, inset: 8 }

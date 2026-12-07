@@ -22,6 +22,7 @@
 	var tagLabels = Object.create(null);
 	SSO.VIBES.forEach(function (style) { tagLabels[style[0]] = style[1]; });
 	tagLabels.cyber = "Neon / cyber";
+	tagLabels.gta6 = "GTA 6";
 	tagLabels["pixel-art"] = "Pixel art";
 	var cols = parseInt(SSO.store.get("gallery-cols"), 10) || (window.innerWidth < 900 ? 2 : 3);
 	if ([2, 3, 4].indexOf(cols) === -1) { cols = 3; }
@@ -603,7 +604,7 @@
 		a.className = "card";
 		a.innerHTML = '<div class="thumb"></div><div class="meta"><div><div class="name"></div><div class="sub"></div></div><span class="btn small">Customize</span></div>';
 		wrap.appendChild(a);
-		var box = a.querySelector(".thumb"), star, play;
+		var box = a.querySelector(".thumb"), star, play, companion;
 		if (variants.length > 1) {
 			var label = document.createElement("label");
 			label.className = "design-variants";
@@ -648,10 +649,23 @@
 			if (play) { play.remove(); play = null; }
 			if (star) star.update();
 			var scene = card.info.uses.some(function (k) { return k === "breaks" || k === "backgrounds" || k === "art"; });
-			wrap.classList.toggle("scene-card", scene || (card.def.id === "frame" && !!card.preset.thumbnail));
+			wrap.classList.toggle("scene-card", scene || (card.def.id === "frame" && !!card.preset.thumbnail) || !!card.preset.companion);
 			wrap.classList.toggle("wide-artwork", !!card.preset.thumbnail && card.info.describe().size[0] / card.info.describe().size[1] <= 2);
 			box.className = "thumb bg-" + thumbBg(card);
-			a.href = "editor.html?" + query(card) + "#gallery=" + encodeURIComponent(galleryFilters + "&pick=" + card.def.id + "." + card.index);
+			var back = "#gallery=" + encodeURIComponent(galleryFilters + "&pick=" + card.def.id + "." + card.index);
+			a.href = "editor.html?" + query(card) + back;
+			if (companion) { companion.remove(); companion = null; }
+			var match = card.preset.companion;
+			var other = match && SSO.get(match.type);
+			var matchingPreset = other && other.presets.find(function (item) { return item.name === match.name; });
+			if (matchingPreset) {
+				companion = document.createElement("a");
+				companion.className = "companion-link";
+				companion.href = "editor.html?" + SSO.presetQuery(other, matchingPreset) + back;
+				companion.textContent = match.label;
+				companion.setAttribute("aria-label", match.label + " for " + card.preset.name);
+				wrap.appendChild(companion);
+			}
 			a.querySelector(".name").textContent = card.preset.name;
 			var sub = a.querySelector(".sub");
 			sub.textContent = card.def.name === card.preset.name ? catalog.groups[card.info.group] || catalog.collections[card.info.uses[0]] : card.def.name;

@@ -95,6 +95,37 @@ class MetadataTests(unittest.TestCase):
         self.assertEqual(head.links("canonical")[0][3]["href"], "https://socialstream.ninja/docs/example.html")
         self.assertEqual(SEO.local_asset(self.root, path, head.links("icon")[0][3]["href"]), self.root / "beta/icons/favicon.ico")
 
+    def test_beta_only_design_uses_its_published_address_until_promotion(self):
+        base = "https://example.org/project"
+        card = "docs/images/overlay-studio/share/clover.jpg"
+        marker = '<meta name="ssn-overlay-design" content="clover">'
+        picture = (f'<link rel="image_src" href="https://socialstream.ninja/{card}" data-asset="{card}" '
+                   'data-width="1200" data-height="630" title="Clover preview">')
+        self.write("beta/" + card, "beta card")
+        beta = self.page("beta/overlays/clover/index.html", marker + picture)
+        for stable_head, expected_channel in [
+            (None, "beta/"),
+            ('<meta name="ssn-overlay-design" content="other">', "beta/"),
+            (marker + '<meta name="robots" content="noindex, follow">', "beta/"),
+            (marker, ""),
+        ]:
+            with self.subTest(stable_head=stable_head):
+                if stable_head is not None:
+                    self.page("overlays/clover/index.html", stable_head)
+                updated, record = SEO.prepare_page(self.root, beta, base)
+                beta.write_text(updated, encoding="utf-8", newline="")
+                head = SEO.PageHead(updated)
+                expected = base + "/" + expected_channel + "overlays/clover/"
+                self.assertEqual(head.links("canonical")[0][3]["href"], expected)
+                for key in ("og:url", "twitter:url"):
+                    self.assertEqual(head.meta(key)[0][3]["content"], expected)
+                for key in ("og:image", "twitter:image"):
+                    self.assertEqual(head.meta(key)[0][3]["content"], base + "/beta/" + card)
+                self.assertEqual(head.links("image_src")[0][3]["href"], base + "/beta/" + card)
+                self.assertFalse(record["indexable"])
+                self.assertIn("noindex", head.meta("robots")[0][3]["content"])
+                self.assertEqual(SEO.prepare_page(self.root, beta, base)[0], updated)
+
     def test_public_authored_noindex_is_respected(self):
         path = self.page("docs/private.html", '<meta name="robots" content="noindex,nofollow"><title>Private</title>')
         _, head, record = self.prepare(path)

@@ -279,6 +279,66 @@
     .studio-wayfarer .wayfarer-bookplate::before { width: 24%; }
 }
 
+/* Painted inn sign above oak panels; chart frontispiece above a trail of stars. */
+.studio-griffin {
+    --stock: #29231b; --ink: #fff0d4; --byline: #ffd391; --member: #b5efd3; --money: #ffdc92;
+    --rule: #996238; --pad: .51em .9em .6em 1.05em; --gap: 2px;
+    --scene: url("../overlays/photos/thumbs/copper-griffin.webp"); --heading-ink: #fff1c8;
+}
+.studio-moonvault {
+    --stock: #181a31; --ink: #f5f2ff; --byline: #c5edff; --member: #dfcbff; --money: #ffe1a5;
+    --rule: #79708e; --pad: .5em .9em .58em 1.75em; --gap: 0px;
+    --scene: url("../overlays/photos/thumbs/moonvault.webp"); --heading-ink: #f5e3ba;
+}
+.campaign-heading {
+    position: relative; isolation: isolate; overflow: hidden; padding: 1em 40% .62em .65em;
+    box-sizing: border-box; border: 1px solid var(--rule); border-radius: 4px 4px 0 0;
+    background: #181722; color: var(--heading-ink); font: bold 1.37em/1.07 Georgia, serif;
+    text-shadow: 0 2px 4px #120f12;
+}
+.campaign-heading::before {
+    content: ""; position: absolute; z-index: -1; top: 0; bottom: 0; right: 0; width: 61%;
+    background: var(--scene) right 42% / cover no-repeat;
+    -webkit-mask-image: linear-gradient(90deg,transparent,black 43%);
+    mask-image: linear-gradient(90deg,transparent,black 43%);
+}
+.studio-griffin .campaign-heading { background-color: #211b12; font-style: italic; border-bottom: 3px double #b18659; }
+.studio-griffin .message, .studio-griffin.ultra .message {
+    border-left: 3px solid var(--rule); border-right: 1px solid var(--rule);
+    background: repeating-linear-gradient(2deg,transparent 0 5px,#b0855510 6px,transparent 7px 16px),
+        linear-gradient(102deg,#ffffff08,transparent 60%), var(--stock);
+    box-shadow: inset 0 -1px #9b774849;
+}
+.studio-griffin .message .name { font: bold 1.03em/1.17 Georgia, serif; }
+.studio-griffin .message.campaign-member { border-left-color: #6abca3; }
+.studio-griffin .message.studio-paid { border-left-color: #e7ae64; background-image: linear-gradient(110deg,#b16a2c30,transparent 78%); }
+.studio-griffin .message .donation {
+    border: 3px double #755327; border-radius: 1em; padding: .13em .65em;
+    color: #392712; background: linear-gradient(155deg,#ffe7a8,#d6ab63 65%,#efcf8d);
+}
+.studio-moonvault .campaign-heading { letter-spacing: .055em; font-variant: small-caps; }
+.studio-moonvault .message, .studio-moonvault.ultra .message {
+    border: solid var(--rule); border-width: 0 1px;
+    background: linear-gradient(90deg,transparent .78em,#897eab .78em .83em,transparent .83em),
+        linear-gradient(120deg,#a680d416,transparent 70%), var(--stock);
+    box-shadow: inset 0 -1px #9d91ba39;
+}
+.studio-moonvault .message::before {
+    content: ""; position: absolute; left: .58em; top: .82em; width: .48em; height: .48em;
+    background: #bca5e2; transform: rotate(45deg); box-shadow: 0 0 0 2px var(--stock);
+}
+.studio-moonvault .campaign-member::before { border-radius: 50%; background: #baebe4; box-shadow: 0 0 0 2px var(--stock), 0 0 0 3px #72aba3; }
+.studio-moonvault .studio-paid::before { background: #ffdc94; box-shadow: 0 0 0 2px var(--stock), 0 0 7px #d7ae65; }
+.studio-moonvault .message .name { font: bold 1em/1.18 Georgia, serif; letter-spacing: .025em; }
+.studio-moonvault .message .donation { border: 0; border-bottom: 1px solid currentColor; border-radius: 0; padding: .18em 0; }
+.studio-griffin .message .donation, .studio-moonvault .message .donation,
+.studio-griffin .message .membership, .studio-moonvault .message .membership {
+    max-width: 100%; box-sizing: border-box; white-space: normal; overflow-wrap: anywhere;
+}
+.studio-griffin.light { --stock: #f4e4c5; --ink: #35291f; --byline: #663721; --member: #244e40; --money: #68370f; }
+.studio-moonvault.light { --stock: #e9e5f4; --ink: #272539; --byline: #42315c; --member: #354667; --money: #65400b; }
+.studio-griffin .timestamp, .studio-moonvault .timestamp { color: var(--ink); }
+
 /* Keep the material legible in the optional light palette. */
 .studio-chat.light.studio-switchboard { --ink:#222d25; --member:#3c5535; --money:#684020; }
 .studio-chat.light.studio-switchboard .message { background:linear-gradient(110deg,#adae98,#d8d7bf 48%,#b7beab); }

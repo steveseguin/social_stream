@@ -317,6 +317,37 @@
 				return flame(url, "M254 593Q251 575 267 558Q278 576 271 593Z M306 637Q302 619 315 604Q326 623 320 637Z", 249, 551, 84, 93) +
 					glow(280, 632, 88, 109, "#ffa14f", .29, 3.4) + glow(302, 747, 113, 37, "#ffba6e", .22, 3.4);
 			},
+			"copper-griffin": function (url, speed) {
+				speed = speed || 1;
+				return glow(1309, 492, 96, 112, "#ffa52e", .39, 3.7 / speed) +
+					glow(814, 258, 32, 51, "#ffb54c", .39, 4.3 / speed) +
+					glow(630, 728, 33, 142, "#f1a146", .16, 4.3 / speed);
+			},
+			"palm-run": function (url, speed) {
+				speed = speed || 1;
+				var drive = (17 / speed) + "s";
+				var traffic = '<g opacity="0"><animate attributeName="opacity" values="0;.86;.8;0;0" keyTimes="0;.12;.56;.7;1" dur="' + drive + '" repeatCount="indefinite"/>' +
+					'<animateMotion path="M696 750 Q462 785 312 816 T-18 885" keyPoints="0;.34;1;1" keyTimes="0;.4;.7;1" calcMode="linear" dur="' + drive + '" repeatCount="indefinite"/>' +
+					'<path d="M-6 0h3m4 0h3" stroke="#ffd8a2" stroke-width="2.4" stroke-linecap="round"/><ellipse cy="4.5" rx="7" ry="1.4" fill="#ffbe83" opacity=".52"/></g>';
+				return traffic + glow(1497, 100, 52, 46, "#ff7359", .55, 5.6 / speed) +
+					glow(1006, 645, 55, 12, "#44f1dc", .46, 8 / speed);
+			},
+			"emerald-fanlight": function (url, speed) {
+				speed = speed || 1;
+				return glow(1181, 311, 245, 98, "#ffca73", .28, 9 / speed) +
+					glow(797, 383, 35, 65, "#ffd38c", .38, 7.3 / speed) +
+					glow(1560, 372, 33, 62, "#ffe29a", .36, 8.1 / speed);
+			},
+			"moonvault": function (url, speed) {
+				speed = speed || 1;
+				var light = glow(1294, 302, 44, 47, "#a7ffff", .36, 8.8 / speed);
+				// Anchor the glints to stars already in the sky.
+				[[463,66], [816,42], [730,159], [688,86], [916,33], [589,38]].forEach(function (star, i) {
+					light += '<g transform="translate(' + star.join(" ") + ')"><path d="M0 -4L.75 -.8 3.4 0 .75 .7 0 4.2 -.7 .7 -3.4 0 -.7 -.8Z" fill="#e7eaff">' +
+						'<animate attributeName="opacity" values=".04;.85;.12;.04" keyTimes="0;.35;.58;1" dur="' + (5.3 + i * .73) / speed + 's" begin="-' + i * 1.2 + 's" repeatCount="indefinite"/></path></g>';
+				});
+				return light;
+			},
 			"wizards-study": function () {
 				return mist("M1427 336a82 74 0 1 0 164 0a82 74 0 1 0 -164 0Z", 1424, 275, 173, 116, .4, 18) +
 					glow(1506, 340, 112, 102, "#8ad5ff", .33, 6.4);

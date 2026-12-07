@@ -6,6 +6,7 @@ const {fileURLToPath, pathToFileURL} = require('node:url');
 const studio = path.join(__dirname, '../overlays');
 const root = path.dirname(studio);
 const site = 'https://socialstream.ninja/';
+const shareDir = path.join(root, 'docs/images/overlay-studio/share');
 const escape = value => String(value).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#x27;');
 const relative = (from, to) => path.relative(from, to).split(path.sep).join('/');
 
@@ -100,13 +101,58 @@ async function pictureFor(design, folder, browser, gallery) {
     image = path.join(folder, 'preview.jpg');
     if (!fs.existsSync(image) || process.argv.includes('--refresh-previews')) await capture(browser, design, sample, image);
   }
-  const [width, height] = await gallery.evaluate(src => new Promise((resolve, reject) => {
+  const {width, height, cardPath} = await writeShareCard(gallery, design, image);
+  return {sample, href: relative(folder, image), cardPath, width, height};
+}
+
+async function writeShareCard(gallery, design, image) {
+  // Use the local poster bytes so the gallery can draw file:// artwork on a canvas.
+  const ext = path.extname(image).toLowerCase();
+  const mime = {'.jpg': 'image/jpeg', '.svg': 'image/svg+xml'}[ext] || 'image/' + ext.slice(1);
+  const poster = 'data:' + mime + ';base64,' + fs.readFileSync(image).toString('base64');
+  const {width, height, card} = await gallery.evaluate(async ({poster, name}) => {
     const img = new Image();
-    img.onload = () => resolve([img.naturalWidth, img.naturalHeight]);
-    img.onerror = () => reject(new Error('Could not read design preview: ' + src));
-    img.src = src;
-  }), pathToFileURL(image).href);
-  return {sample, href: relative(folder, image), url: site + relative(path.dirname(studio), image), width, height};
+    img.src = poster;
+    await img.decode();
+    const canvas = document.createElement('canvas');
+    canvas.width = 1200;
+    canvas.height = 630;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#222733';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    const artHeight = 534;
+    const scale = Math.min(canvas.width / img.naturalWidth, artHeight / img.naturalHeight);
+    const w = img.naturalWidth * scale, h = img.naturalHeight * scale;
+    ctx.drawImage(img, (canvas.width - w) / 2, (artHeight - h) / 2, w, h);
+    ctx.fillStyle = '#171c27';
+    ctx.fillRect(0, artHeight, canvas.width, canvas.height - artHeight);
+    ctx.textBaseline = 'middle';
+    ctx.font = 'bold 36px Arial, sans-serif';
+    ctx.fillStyle = '#f0f2f8';
+    ctx.fillText(name, 32, 583, 840);
+    ctx.textAlign = 'right';
+    ctx.font = '26px Arial, sans-serif';
+    ctx.fillStyle = '#cfbaff';
+    ctx.fillText('socialstream.ninja', 1168, 583);
+    return {width: img.naturalWidth, height: img.naturalHeight, card: canvas.toDataURL('image/jpeg', 0.89).split(',')[1]};
+  }, {poster, name: design.name});
+  const cardFile = path.join(shareDir, design.id + '.jpg');
+  const bytes = Buffer.from(card, 'base64');
+  if (!fs.existsSync(cardFile) || !fs.readFileSync(cardFile).equals(bytes)) fs.writeFileSync(cardFile, bytes);
+  return {cardPath: relative(root, cardFile), width, height};
+}
+
+function unlistWithdrawnDesigns(designs) {
+  const active = new Set(designs.map(design => design.id));
+  for (const dir of fs.readdirSync(studio, {withFileTypes: true})) {
+    if (!dir.isDirectory() || active.has(dir.name)) continue;
+    const file = path.join(studio, dir.name, 'index.html');
+    if (!fs.existsSync(file)) continue;
+    const saved = fs.readFileSync(file, 'utf8');
+    if (!saved.includes(`<meta name="ssn-overlay-design" content="${dir.name}">`)) continue;
+    const unlisted = saved.replace(/(<meta name="robots" content=")index\b/, '$1noindex');
+    if (unlisted !== saved) fs.writeFileSync(file, unlisted);
+  }
 }
 
 module.exports = async function buildStudioDesigns(designs, browser, gallery) {
@@ -114,6 +160,7 @@ module.exports = async function buildStudioDesigns(designs, browser, gallery) {
   const galleryHTML = fs.readFileSync(path.join(studio, 'index.html'), 'utf8');
   const header = galleryHTML.match(/<header class="site-header">[\s\S]*?<\/header>/)[0]
     .replace(/((?:href|src)=")\.\.\//g, '$1../../').replace(/ aria-current="page"/g, '');
+  fs.mkdirSync(shareDir, {recursive: true});
   for (const design of designs) {
     if (!/^[a-z0-9][a-z0-9-]*$/.test(design.id)) throw new Error('Invalid Studio design ID: ' + design.id);
     if (!design.source || !fs.existsSync(path.join(studio, 'templates', design.source))) throw new Error('Missing template source for ' + design.id);
@@ -130,13 +177,17 @@ module.exports = async function buildStudioDesigns(designs, browser, gallery) {
     const fields = {
       id: design.id, title: design.name + ' | Social Stream Ninja Overlay Studio', name: design.name,
       description: design.description, category: design.category, canonical: site + 'overlays/' + design.id + '/',
-      picture: picture.href, sharePicture: picture.url, width: picture.width, height: picture.height,
+      picture: picture.href, sharePicture: site + picture.cardPath, cardPath: picture.cardPath, width: picture.width, height: picture.height,
       alt: picture.sample.name === design.name ? design.name + ' preview' : picture.sample.name + ' preset for ' + design.name,
-      query: picture.sample.query, preset: picture.sample.name, source: design.source
+      query: picture.sample.query, preset: picture.sample.name, source: design.source,
+      credit: design.id === 'johnnycastaway' ? 'Studio integration' : 'Overlay code'
     };
-    const sections = {header, presets: links.length > 1 ?
+    const upstream = design.id === 'johnnycastaway'
+      ? '<p class="design-credit">Original screensaver by Dynamix, published by Sierra On-Line. Johnny Reborn by Jeremie Guillaume, with the browser port by Gil.<br><a href="../../thirdparty/johnny-reborn/NOTICE.md">Credits and notices</a> &middot; <a href="../../thirdparty/johnny-reborn/source.zip">Player source (ZIP)</a></p>' : '';
+    const sections = {header, upstream, presets: links.length > 1 ?
       `<details class="design-presets"><summary>Presets (${links.length})</summary><ul>\n${links.join('\n')}\n</ul></details>` : ''};
     const html = template.replace(/\{\{(\w+)\}\}/g, (_, key) => key in sections ? sections[key] : escape(fields[key]));
     if (html !== existing) fs.writeFileSync(file, html);
   }
+  unlistWithdrawnDesigns(designs);
 };

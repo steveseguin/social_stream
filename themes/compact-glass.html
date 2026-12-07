@@ -17,7 +17,7 @@ URL PARAMETERS:
   limit=N           max messages kept on screen (default 50)
   style=liquid-smoke|liquid-sea|liquid-opal   stacked glass cards (default limit 2)
   style=kinetic-phase|kinetic-alloy|kinetic-paste|kinetic-timber   animated chat (default limit 24 for Timber Drop, 4 for the others; Timber Drop text grows with a wide source unless font= is set)
-  style=studio-thermal|studio-ferro|studio-switchboard|studio-jacquard|studio-darkroom|studio-blueprint|studio-route|studio-chladni|studio-caustic|studio-windows|studio-theatre|studio-courier|studio-wayfarer
+  style=studio-thermal|studio-ferro|studio-switchboard|studio-jacquard|studio-darkroom|studio-blueprint|studio-route|studio-chladni|studio-caustic|studio-windows|studio-theatre|studio-courier|studio-wayfarer|studio-griffin|studio-moonvault
   motion=off        keep Studio artwork still
   quality=low       use lighter Studio artwork and the 2D water renderer
   preview           show sample chat for an animated preset when no session is supplied
@@ -347,7 +347,7 @@ body.ultra .content-img {
     var hideBots = urlParams.has("hidebots");
     var glassStyle = urlParams.get("style");
     var kineticStyle = ["kinetic-phase", "kinetic-alloy", "kinetic-paste", "kinetic-timber"].indexOf(glassStyle) !== -1;
-    var studioStyle = /^studio-(thermal|ferro|switchboard|jacquard|darkroom|blueprint|route|chladni|caustic|windows|theatre|courier|wayfarer)$/.test(glassStyle);
+    var studioStyle = /^studio-(thermal|ferro|switchboard|jacquard|darkroom|blueprint|route|chladni|caustic|windows|theatre|courier|wayfarer|griffin|moonvault)$/.test(glassStyle);
     var stackedCards = kineticStyle || studioStyle || ["liquid-smoke", "liquid-sea", "liquid-opal"].indexOf(glassStyle) !== -1;
     var timberStyle = glassStyle === "kinetic-timber";
     var motionQuery = "(prefers-reduced-motion: reduce)";
@@ -362,7 +362,7 @@ body.ultra .content-img {
         if (motionQuery === "all") document.body.classList.add("studio-still");
         var studioCss = document.createElement("link");
         studioCss.rel = "stylesheet";
-        studioCss.href = "studio-chat.css";
+        studioCss.href = "studio-chat.css?v=643e8d8dc8";
         document.head.appendChild(studioCss);
     }
     if (timberStyle && !reducedCardMotion.matches) document.body.classList.add("timber-physics");
@@ -416,7 +416,7 @@ body.ultra .content-img {
     var studioPreview = studioStyle && urlParams.has("preview") && !urlParams.get("session");
     if (studioStyle) {
         var studioScript = document.createElement("script");
-        studioScript.src = "studio-chat.js";
+        studioScript.src = "studio-chat.js?v=e69b3d394e";
         studioScript.onload = function () {
             studio = createStudioChat(glassStyle.slice(7), messageListWrapper, reducedCardMotion, urlParams.get("quality") === "low" || urlParams.get("chatart") === "low");
             getOverlayMessages().forEach(function (row) {

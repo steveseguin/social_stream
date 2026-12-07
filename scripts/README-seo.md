@@ -38,6 +38,10 @@ for a subdirectory deployment, add its sitemap address to the host's root
   identifies saved editor and OBS links. Keep it when changing a display name.
   Pages reuse a preset poster or capture the viewer's sample output on first build.
   Add `--refresh-previews` to refresh the captured posters after visual changes.
+  The builder also creates 1200 x 630 share images in `docs/images/overlay-studio/share/`.
+  Beta design pages share their beta address until the matching design is public on stable.
+  Withdrawing the last public preset of a direct-only design, or removing the design
+  from the registry, keeps its existing page available with `noindex`.
   Run the page metadata builder above to update the sitemap.
 - The sitemap is generated from indexable pages only, using the same canonical
   URLs as their heads. It does not invent modification dates. The legacy

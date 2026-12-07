@@ -992,6 +992,46 @@
   },
   {
     "sampleChat": true,
+    "id": "chat-copper-griffin",
+    "path": "themes/compact-glass.html?style=studio-griffin",
+    "name": "The Copper Griffin",
+    "category": "chat",
+    "description": "Chat beneath a griffin lantern, with green edges for members and brass tokens for tips and cheers.",
+    "tags": "tabletop fantasy rpg dnd illustrated chat",
+    "image": "images/overlay-gallery/chat-copper-griffin.webp",
+    "pickerCropYPercent": [0, 47],
+    "width": 540,
+    "height": 510,
+    "zoom": 1.17,
+    "fixtures": [
+      {"id":"griffin-1","chatname":"Fen","chatmessage":"I ask the innkeeper who left the lantern burning.","type":"twitch","textonly":true},
+      {"id":"griffin-2","chatname":"Juniper","chatmessage":"There's a map tucked under our mugs.","type":"youtube","membership":"Member","textonly":true},
+      {"id":"griffin-3","chatname":"Pip","chatmessage":"First round is on me!","type":"twitch","hasDonation":"100 Bits","textonly":true}
+    ],
+    "expect": "Pip"
+  },
+  {
+    "sampleChat": true,
+    "id": "chat-moonvault",
+    "path": "themes/compact-glass.html?style=studio-moonvault",
+    "name": "Moonvault",
+    "category": "chat",
+    "description": "A brass observatory above a violet star chart. Chat follows a trail of stars, with circled member markers and gold paid messages.",
+    "tags": "tabletop fantasy rpg dnd illustrated chat",
+    "image": "images/overlay-gallery/chat-moonvault.webp",
+    "pickerCropYPercent": [0, 47],
+    "width": 540,
+    "height": 465,
+    "zoom": 1.17,
+    "fixtures": [
+      {"id":"moonvault-1","chatname":"Lyra","chatmessage":"Those stars weren't there last night.","type":"youtube","textonly":true},
+      {"id":"moonvault-2","chatname":"River","chatmessage":"I turn the brass ring until the moons align.","type":"twitch","membership":"Subscriber","textonly":true},
+      {"id":"moonvault-3","chatname":"Sol","chatmessage":"One more roll under the stars!","type":"youtube","hasDonation":"$5.00","textonly":true}
+    ],
+    "expect": "Sol"
+  },
+  {
+    "sampleChat": true,
     "id": "themes-compact-clean-html-style-scene-platform",
     "path": "themes/compact-clean.html?style=scene-platform",
     "name": "Last Train Home",

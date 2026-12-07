@@ -439,18 +439,82 @@
 		}
 	});
 
+	// The tuner uses the same typed track list and hold time as the other players.
+	function velvetReceiver(root, c, tracks) {
+		var wrap = document.createElement("div");
+		wrap.className = "np-wrap fm-wrap";
+		wrap.innerHTML = '<div class="np velvetfm"><div class="fm-face"><div class="fm-glass"><header><b class="fm-brand">Velvet <i>FM</i></b><span class="fm-station"></span></header><div class="fm-text fm-title"><span></span></div><div class="fm-text fm-artist"><span></span></div><div class="fm-scale" aria-hidden="true"><i></i></div><div class="fm-frequencies" aria-hidden="true"><span>88</span><span>92</span><span>96</span><span>100</span><span>104</span><span>108</span></div></div><div class="fm-controls" aria-hidden="true"><div class="fm-meter"><i></i></div><div class="fm-knob"><i></i></div></div></div></div>';
+		root.appendChild(wrap);
+		var face = wrap.querySelector(".velvetfm"), glass = wrap.querySelector(".fm-glass");
+		wrap.querySelector(".fm-station").textContent = c.label;
+		face.style.setProperty("--glass", SSO.rgba(c.bg, c.bgopacity));
+		face.style.setProperty("--ink", SSO.color(c.fg));
+		face.style.setProperty("--coral", SSO.color(c.accent));
+		face.style.setProperty("--tempo", (120 / c.bpm) + "s");
+		face.style.setProperty("--textsize", (c.fontsize / 10) + "em");
+		if (c.art) {
+			var cover = new Image();
+			cover.alt = "";
+			cover.className = "fm-cover";
+			cover.onload = function () { if (alive) { glass.classList.add("has-cover"); fitText(); } };
+			cover.onerror = function () { glass.classList.remove("has-cover"); };
+			glass.appendChild(cover);
+			cover.src = c.art;
+		}
+		var title = wrap.querySelector(".fm-title span"), artist = wrap.querySelector(".fm-artist span");
+		var needle = wrap.querySelector(".fm-scale i"), knob = wrap.querySelector(".fm-knob i");
+		title.style.fontFamily = artist.style.fontFamily = SSO.fontStack(c.font);
+		var index = 0, tracksTimer, animations = [], alive = true;
+		function fitText() {
+			animations.forEach(function (a) { a.cancel(); });
+			animations = [];
+			[title, artist].forEach(function (line) {
+				var overflow = line.offsetWidth - line.parentNode.clientWidth;
+				if (overflow <= 1) return;
+				var end = "translateX(-" + overflow + "px)";
+				animations.push(line.animate([{ transform: "translateX(0)", offset: 0 }, { transform: "translateX(0)", offset: .12 }, { transform: end, offset: .86 }, { transform: end, offset: 1 }], { duration: c.hold * 1000, iterations: Infinity }));
+			});
+		}
+		function fit() {
+			if (!alive) return;
+			var unit = Math.min((root.clientWidth || 620) / 620, (root.clientHeight || 170) / 170);
+			face.style.fontSize = (10 * unit) + "px";
+			fitText();
+		}
+		function show() {
+			var song = tracks[index] || { t: "", a: "" };
+			title.textContent = song.t;
+			artist.textContent = song.a;
+			var position = 14 + (index * 37) % 74;
+			needle.style.left = position + "%";
+			knob.style.transform = "rotate(" + (position * 2.6 - 125) + "deg)";
+			fitText();
+		}
+		show();
+		fit();
+		SSO.fontsReady(fit);
+		window.addEventListener("resize", fit);
+		if (tracks.length > 1) tracksTimer = setInterval(function () { index = (index + 1) % tracks.length; show(); }, c.hold * 1000);
+		SSO.onCleanup(root, function () {
+			alive = false;
+			clearInterval(tracksTimer);
+			window.removeEventListener("resize", fit);
+			animations.forEach(function (a) { a.cancel(); });
+		});
+	}
+
 	// ---------------------------------------------------------------- now playing / track ID
 	SSO.register({
 		id: "nowplaying",
 		name: "Now playing / track ID",
 		category: "music",
-		description: "A now-playing card with a spinning record or cassette, rotating through a track list you type in, with a little equalizer and progress bar.",
+		description: "Show songs and artists from your track list on a spinning record, cassette, FM receiver or text card.",
 		size: [620, 170],
 		fields: [
 			{ key: "tracks", label: "Tracks (Artist - Title, one per line)", type: "textarea", group: "Tracks", default: "ID - ID\nTrack IDs - ask in chat" },
 			{ key: "hold", label: "Seconds per track", type: "number", group: "Tracks", default: 20, min: 2, max: 3600, step: 1 },
 			{ key: "label", label: "Small label", type: "text", group: "Tracks", default: "NOW PLAYING" },
-			{ key: "style", label: "Style", type: "select", group: "Look", default: "vinyl", options: [["vinyl", "Spinning vinyl"], ["cassette", "Cassette tape"], ["glass", "Glass card"], ["minimal", "Minimal text"]] },
+			{ key: "style", label: "Style", type: "select", group: "Look", default: "vinyl", options: [["vinyl", "Spinning vinyl"], ["cassette", "Cassette tape"], ["glass", "Glass card"], ["minimal", "Minimal text"], ["velvetfm", "Velvet FM receiver"]] },
 			{ key: "art", label: "Cover image link (optional)", type: "text", image: true, group: "Look", default: "" },
 			{ key: "bpm", label: "BPM (equalizer)", type: "range", group: "Look", default: 124, min: 60, max: 200, step: 1 },
 			{ key: "bg", label: "Card colour", type: "color", group: "Look", default: "0e0f14" },
@@ -468,6 +532,26 @@
 			{ name: "Throwback neon", tags: ["music", "retro", "cyber"], values: { accent: "ff00e6", bg: "0a0014", font: "Audiowide", fontsize: 18, tracks: "80s / 90s / 2000s throwbacks\nRequests open in chat" } }
 		],
 		css: [
+			".fm-wrap.np-wrap{padding:0;}",
+			".np.velvetfm{box-sizing:border-box;width:61em;height:16em;flex:none;padding:.6em;border:.18em solid #503633;border-radius:.85em;background:repeating-linear-gradient(1deg,#392729 0,#6f463a .15em,#6b4439 .26em,#895841 .39em,#52352d .58em);box-shadow:inset 0 .2em .15em #bb9168,inset 0 -.22em .2em #291c1c;}",
+			".fm-face{box-sizing:border-box;width:100%;height:100%;display:flex;align-items:stretch;padding:.67em .84em;position:relative;border-radius:.33em;background:repeating-linear-gradient(0deg,#fff1 0 .09em,transparent .09em .21em),linear-gradient(#ddc9a5,#bfa988 48%,#ac987c);border:.15em solid #4f4b42;box-shadow:inset 0 .15em .06em #f0dfbe,inset 0 -.16em .1em #7c7767;}",
+			".fm-glass{position:relative;flex:1;min-width:0;overflow:hidden;padding:.65em 1.4em .35em;border:.33em solid #313b36;border-radius:.4em;background:linear-gradient(113deg,transparent 28%,#e2ffdd09 28%,#e2ffdd09 46%,transparent 46%),linear-gradient(165deg,#23352d,var(--glass) 64%,#0c2424);box-shadow:inset 0 .45em .7em #061814aa,0 .12em .08em #ffe2bb;color:var(--ink);}",
+			".fm-glass header,.fm-frequencies{display:flex;justify-content:space-between;align-items:baseline;}",
+			".fm-brand{font:italic bold 1.65em/1 Georgia,serif;color:#f7dcb5;letter-spacing:-.04em;}.fm-brand i{font:700 .62em Arial,sans-serif;letter-spacing:.05em;}",
+			".fm-station{max-width:66%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#abdbc7;font:700 1em/1.2 Arial,sans-serif;letter-spacing:.17em;}",
+			".fm-text{position:absolute;left:1.4em;right:1.4em;overflow:hidden;white-space:nowrap;}.fm-text span{display:inline-block;white-space:pre;vertical-align:top;}",
+			".fm-title{top:2.65em;line-height:1.05;}.fm-title span{font-weight:750;font-size:min(var(--textsize),3.7em);}.fm-artist{top:6.45em;line-height:1;}.fm-artist span{font-size:1.75em;color:#c7e2cc;}",
+			".fm-scale{position:absolute;left:1.4em;right:1.4em;bottom:1.88em;height:.8em;border-bottom:.1em solid #a4c5af;background:repeating-linear-gradient(90deg,#98b9a4 0 .09em,transparent .09em 2.5%) bottom/100% 50% no-repeat,repeating-linear-gradient(90deg,#bbc9ac 0 .13em,transparent .13em 10%);}",
+			".fm-scale i{position:absolute;bottom:-.2em;width:.32em;height:1.9em;background:var(--coral);box-shadow:0 0 .43em var(--coral);transition:left .85s cubic-bezier(.24,.8,.25,1);}",
+			".fm-frequencies{position:absolute;left:1.25em;right:1.25em;bottom:.28em;color:#bad6ba;font:600 1.14em/1 monospace;}",
+			".fm-controls{width:8.2em;flex:none;display:flex;align-items:center;justify-content:space-between;flex-direction:column;padding:.43em 0 .18em 1em;}",
+			".fm-meter{position:relative;width:6.4em;height:2.9em;overflow:hidden;box-sizing:border-box;border:.25em solid #4d4b40;border-radius:.28em;background:repeating-conic-gradient(from -55deg at 50% 140%,transparent 0deg 11deg,#5c513b 11deg 13deg,transparent 13deg 15deg) center .42em/86% 40% no-repeat,linear-gradient(#dbc59e,#f9e1ac 55%,#e1c394);box-shadow:inset 0 .2em .3em #55482d88;}",
+			".fm-meter i{position:absolute;bottom:-.5em;left:50%;width:.14em;height:2.7em;background:#9f412b;transform-origin:bottom center;animation:fm-meter var(--tempo) ease-in-out infinite alternate;}@keyframes fm-meter{0%,100%{transform:rotate(-29deg)}55%{transform:rotate(18deg)}78%{transform:rotate(4deg)}}",
+			".fm-knob{position:relative;width:6.7em;height:6.7em;border:.23em solid #4d4c41;border-radius:50%;background:repeating-conic-gradient(#584c3e 0deg 3deg,#dbccb0 3deg 5deg,#948575 5deg 8deg);box-shadow:.15em .35em .37em #4b463d99;}",
+			".fm-knob i{position:absolute;left:7%;top:7%;width:86%;height:86%;border-radius:50%;background:conic-gradient(from 35deg,#c3b9a0,#f2e6c6,#ac9f87,#ddd3b8,#a99d86,#c3b9a0);box-shadow:inset 0 0 0 .12em #c9baa2;transition:transform .85s ease;}",
+			".fm-knob i:after{content:'';position:absolute;left:48%;top:5%;width:.25em;height:24%;border-radius:.15em;background:#563e30;}",
+			".fm-cover{display:none;position:absolute;right:1.25em;top:2.7em;width:5.4em;height:5.4em;object-fit:cover;}.has-cover .fm-cover{display:block;}.has-cover .fm-text{right:8em;}",
+			"@media(prefers-reduced-motion:reduce){.fm-meter i{animation:none;}.fm-scale i,.fm-knob i{transition:none;}}",
 			".np-wrap{position:absolute;left:0;top:0;right:0;bottom:0;display:flex;align-items:center;justify-content:center;padding:8px;box-sizing:border-box;}",
 			".np{display:flex;align-items:center;width:100%;height:100%;box-sizing:border-box;padding:.6em .9em;border-radius:.7em;overflow:hidden;}",
 			".np.glass{-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.18);}",
@@ -492,6 +576,7 @@
 		render: function (root, c) {
 			SSO.loadFont(c.font);
 			var tracks = SSO.lines(c.tracks).map(function (l) { var b = l.split(/\s+[-–—]\s+/); return { a: b.length > 1 ? b[0] : "", t: b.length > 1 ? b.slice(1).join(" - ") : b[0] }; });
+			if (c.style === "velvetfm") { velvetReceiver(root, c, tracks); return; }
 			var acc = SSO.color(c.accent);
 			var art = c.style === "cassette"
 				? '<div class="np-art"><div class="np-cass"><div class="lb" style="background:' + acc + '"></div><div class="win"></div><div class="reel" style="left:26%"></div><div class="reel" style="right:26%"></div></div></div>'

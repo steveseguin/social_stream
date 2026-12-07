@@ -69,6 +69,7 @@
 .studio-index .bg-game {
   background: #253344 url("thumbs/gallery/game-background.webp") center / cover no-repeat !important;
 }
+.companion-link { display: inline-block; margin: 0 14px 10px; padding: 2px 0; font-size: 13px; color: var(--accent); text-decoration: underline; text-underline-offset: 2px; }
 .design-variants { display: flex; align-items: center; gap: 8px; padding: 0 14px 12px; color: var(--muted); font-size: 13px; }
 .design-variants select { flex: 1; width: 0; padding: 5px; }
 .motion-preview {
