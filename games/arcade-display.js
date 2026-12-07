@@ -71,7 +71,7 @@
 		if (maxVoters === undefined) maxVoters = 5000;
 		function cast(msg, n) {
 			if (msg.private || msg.event || !Number.isInteger(n) || n < 0 || n >= count) return false;
-			var key = msg.player.key, old = choices.get(key);
+			var key = msg.voterKey || msg.player.key, old = choices.get(key);
 			if (old === n || (old === undefined && choices.size >= maxVoters)) return false;
 			if (old !== undefined) totals[old]--;
 			choices.set(key, n);

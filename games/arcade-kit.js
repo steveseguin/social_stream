@@ -510,11 +510,14 @@
 		if (typeof m.chatmessage === 'string' && m.chatmessage.length <= 2000) text = m.textonly ? m.chatmessage : plain(m.chatmessage);
 		text = text.replace(/\s+/g, ' ').trim();
 		var lower = text.toLowerCase(), words = lower ? lower.split(' ') : [];
-		var id = m.userid !== undefined && m.userid !== null && m.userid !== '' ? String(m.userid) : K.crowdGift ? name : nameOnTag;
+		var hasUserId = m.userid !== undefined && m.userid !== null && m.userid !== '';
+		var id = hasUserId ? String(m.userid) : K.crowdGift ? name : nameOnTag;
 		var amount = typeof m.donoValue === 'number' && isFinite(m.donoValue) && m.donoValue > 0 ? m.donoValue : 0;
 		var player = K.player(type + ':' + id.toLowerCase(), nameOnTag, m.chatimg);
 		player.member = member;
 		var msg = {
+			// Ballots use the full identity. Season scores keep their existing player keys.
+			voterKey: type + (hasUserId ? ':id:' + id : ':name:' + name.toLowerCase()),
 			player: player, text: text, lower: lower, words: words, receivedAt: receivedAt,
 			cmd: (words[0] || '').replace(/^!/, ''), arg: words[1] || '',
 			// Paid messages carry the source's USD value. Crowd gifts can also use the shared USD estimate.

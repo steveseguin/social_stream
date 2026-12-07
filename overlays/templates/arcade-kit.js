@@ -217,7 +217,12 @@
 			var ev = typeof data.event === "string" ? data.event.toLowerCase() : "";
 			var name = typeof data.chatname === "string" ? Array.from(data.chatname.trim()).slice(0, 32).join("") : "";
 			var kind = "";
-			if (ev === "new_follower" || ev === "follow" || ev === "followed") {
+			var hasChat = name && typeof data.chatmessage === "string" && data.chatmessage.trim();
+			var paidChat = (ev === "superchat" && /^youtube(shorts)?$/.test(data.type)) ||
+				(data.type === "twitch" && (!data.event || ev === "cheer"));
+			if (onChat && hasChat && paidChat) {
+				kind = "chat";
+			} else if (ev === "new_follower" || ev === "follow" || ev === "followed") {
 				kind = "follow";
 			} else if (ev === "raid" || ev === "incoming_raid") {
 				kind = "raid";
@@ -229,7 +234,7 @@
 				Number(data.donoValue) > 0
 			) {
 				kind = "support";
-			} else if (!data.event && name && typeof data.chatmessage === "string" && data.chatmessage.trim()) {
+			} else if (!data.event && hasChat) {
 				kind = "chat";
 			}
 			if (!kind) {

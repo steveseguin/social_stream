@@ -24,6 +24,8 @@
 	}
 	function alpha(col, a) { return "rgba(" + rgb(col).join(",") + "," + a + ")"; }
 	function mix(a, b, k) { var x = rgb(a), y = rgb(b); return "rgb(" + x.map(function (v, i) { return Math.round(v + (y[i] - v) * k); }).join(",") + ")"; }
+	// The same hue pushed further from grey, for a charm that should stand out from the frame it sits on.
+	function vivid(col, k) { var c = rgb(col), m = (c[0] + c[1] + c[2]) / 3; return "rgb(" + c.map(function (v) { return Math.round(clamp(m + (v - m) * k, 0, 255)); }).join(",") + ")"; }
 	function lum(col) { var c = rgb(col); return (c[0] * 0.299 + c[1] * 0.587 + c[2] * 0.114) / 255; }
 
 	// ---------------------------------------------------------------- geometry
@@ -68,6 +70,7 @@
 		place(root);
 		function again() { if (tag.parentNode) { place(tag.parentNode); } }
 		window.addEventListener("resize", again);
+		if (SSO.fontsReady) { SSO.fontsReady(again); }
 		if (SSO.onCleanup && root) { SSO.onCleanup(root, function () { window.removeEventListener("resize", again); }); }
 	}
 	function sourceSize(root) { return [root.clientWidth || window.innerWidth, root.clientHeight || window.innerHeight]; }
@@ -271,7 +274,9 @@
 					s.background = "transparent"; s.boxShadow = "none"; s.borderRadius = "0"; s.padding = "0"; s.fontSize = fs + "px";
 					s.webkitWritingMode = s.writingMode = "vertical-rl"; s.transform = "rotate(180deg)"; s.lineHeight = D.bar + "px"; s.width = D.bar + "px";
 					s.textTransform = "uppercase"; s.letterSpacing = ".08em"; s.fontWeight = "800"; s.overflow = "hidden"; s.textAlign = "left";
-					s.maxHeight = Math.max(0, D.h - D.bar * 1.9) + "px"; s.top = "auto"; s.bottom = D.inset + D.bar * 0.42 + "px";
+					var room = Math.max(0, D.h - D.bar * 1.9); s.maxHeight = "none";
+					if (tag.offsetHeight > room && room > 0) { s.fontSize = Math.max(fs * 0.5, fs * room / tag.offsetHeight) + "px"; }
+					s.maxHeight = room + "px"; s.top = "auto"; s.bottom = D.inset + D.bar * 0.42 + "px";
 					s.left = D.right ? "auto" : D.inset + "px"; s.right = D.right ? D.inset + "px" : "auto";
 				});
 			}
@@ -281,7 +286,7 @@
 			fps: 20,
 			build: function (G) {
 				var u = Math.max(8, G.wd), size = clamp(u * 1.5, 16, 64);
-				return { u: u, size: size, star: puff(size, G.d, G.col2, starPath), heart: puff(size, G.d, mix(G.col, "#ff2f7d", 0.4), heartPath) };
+				return { u: u, size: size, star: puff(size, G.d, G.col2, starPath), heart: puff(size, G.d, vivid(G.col, 1.7), heartPath) };
 			},
 			still: function (b, G, st) {
 				var u = st.u, m = u / 2, deep = mix(G.col, "#3a1040", 0.5);

@@ -8,11 +8,6 @@
 	"use strict";
 	var esc = SSO.esc;
 
-	// ---------------------------------------------------------------- extra fonts for themes
-	[["UnifrakturMaguntia", "Unifraktur (blackletter)"], ["Pirata One", "Pirata One (metal)"], ["Sniglet", "Sniglet (cute)"], ["Dancing Script", "Dancing Script (love)"], ["Amatic SC", "Amatic SC (autumn)"], ["Eater", "Eater (creepy)"], ["Cinzel Decorative", "Cinzel Decorative"]].forEach(function (f) {
-		if (!SSO.FONTS.some(function (x) { return x[0] === f[0]; })) { SSO.FONTS.push(f); }
-	});
-
 	// ---------------------------------------------------------------- WebGL fire
 	// SSO.fireGL(host, { sources: function (W, H) -> [[x, yFromBottom, width, height], ...] (CSS px, up to 8;
 	//   a negative width makes that flame calm like a candle), palette, speed, quality }) -> { stop } or null without WebGL.

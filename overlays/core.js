@@ -267,7 +267,14 @@
 		["Saira Stencil One", "Saira Stencil (military)"],
 		["Mountains of Christmas", "Mountains of Christmas"],
 		["Butcherman", "Butcherman (Halloween)"],
-		["Great Vibes", "Great Vibes (script)"]
+		["Great Vibes", "Great Vibes (script)"],
+		["UnifrakturMaguntia", "Unifraktur (blackletter)"],
+		["Pirata One", "Pirata One (metal)"],
+		["Sniglet", "Sniglet (cute)"],
+		["Dancing Script", "Dancing Script (love)"],
+		["Amatic SC", "Amatic SC (autumn)"],
+		["Eater", "Eater (creepy)"],
+		["Cinzel Decorative", "Cinzel Decorative"]
 	];
 	var loadedFonts = {};
 	SSO.loadFont = function (name) {

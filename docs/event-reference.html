@@ -1140,7 +1140,7 @@
                             <tr>
                                 <td><code>gift</code></td>
                                 <td>Gifted memberships/subs.</td>
-                                <td><code>meta.tokens.amount</code> may show gift count; <code>meta.tokens.levelName</code> can hold tier.</td>
+                                <td>For a widget gift announcement, <code>meta.count</code> is the number of memberships when the widget supplies a count. <code>meta.tokens.levelName</code> can hold the tier. When the widget identifies both the recipient and the giver, the recipient's alert carries <code>membership: "gift_recipient"</code>.</td>
                             </tr>
                             <tr>
                                 <td><code>follow</code></td>
@@ -1150,7 +1150,7 @@
                             <tr>
                                 <td><code>raid</code></td>
                                 <td>Raid alerts.</td>
-                                <td><code>meta.tokens.count</code> holds the raider count when present.</td>
+                                <td><code>meta.viewers</code> gives the numeric raider count when available. The widget also keeps the original count in <code>meta.tokens.count</code>.</td>
                             </tr>
                             <tr>
                                 <td><code>redeem</code></td>

@@ -81,6 +81,12 @@
     return 'event';
   }
 
+  function widgetCount(value) {
+    if (!/^(?:\d+|\d{1,3}(?:,\d{3})+)$/.test(value)) return 0;
+    const count = Number(String(value).replace(/,/g, ''));
+    return Number.isSafeInteger(count) ? count : 0;
+  }
+
   function deriveDonation(tokens, messageText, eventType) {
     const amountToken = sanitizeText(tokens?.amount || tokens?.currency || '');
     const currencyToken = sanitizeText(tokens?.currency || '');
@@ -114,7 +120,10 @@
     );
     const eventType = detectEventType(messageText || messageTemplate || '', tokens);
     const nameToken = sanitizeText(tokens?.name || tokens?.gifter || '');
-    const { hasDonation, donoValue } = deriveDonation(tokens, messageTemplate || messageText, eventType);
+    const recipient = eventType === 'gift' && tokens?.name && tokens?.gifter && tokens.name !== tokens.gifter;
+    // The widget uses its amount token for the number of gifted memberships as well as for money.
+    const giftCount = eventType === 'gift' && !recipient && !tokens?.currency ? widgetCount(tokens?.amount) : 0;
+    const donation = recipient || giftCount ? null : deriveDonation(tokens, messageTemplate || messageText, eventType);
 
     const filteredTokens = {};
     Object.entries(tokens || {}).forEach(([key, value]) => {
@@ -124,6 +133,9 @@
     });
 
     const meta = {};
+    if (giftCount) meta.count = giftCount;
+    const viewers = eventType === 'raid' ? widgetCount(tokens?.count) : 0;
+    if (viewers) meta.viewers = viewers;
     if (Object.keys(filteredTokens).length) {
       meta.tokens = filteredTokens;
     }
@@ -137,13 +149,14 @@
       // Wire contract: textonly=true means a literal chatmessage string with no app-added HTML; false means HTML for the normal relay sanitization path.
       textonly: textOnlyActive
     };
+    if (recipient) payload.membership = 'gift_recipient';
     if (Object.keys(meta).length) {
       payload.meta = meta;
     }
-    if (hasDonation) {
-      payload.hasDonation = hasDonation;
-      if (donoValue !== null) {
-        payload.donoValue = donoValue;
+    if (donation?.hasDonation) {
+      payload.hasDonation = donation.hasDonation;
+      if (donation.donoValue !== null) {
+        payload.donoValue = donation.donoValue;
       }
     }
     return payload;
@@ -221,7 +234,7 @@
       payload.chatname,
       payload.contentimg,
       payload.event,
-      payload.hasDonation || ''
+      payload.hasDonation || payload.meta?.count || ''
     ]);
     if (signature === lastSignature) return;
     lastSignature = signature;

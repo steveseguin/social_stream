@@ -2389,9 +2389,23 @@ function alreadyPlayedStudioEvent(entry) {
   return false;
 }
 
+// Older SSN captures of the Streamlabs widget put membership quantities in hasDonation and raid sizes in meta.tokens.count.
+function streamlabsWidgetCount(value) {
+  if (!/^(?:\d+|\d{1,3}(?:,\d{3})+)$/.test(value)) return 0;
+  const count = Number(String(value).replace(/,/g, ''));
+  return Number.isSafeInteger(count) ? count : 0;
+}
+
 function handleIncomingPayload(payload) {
   if (studioEffect) {
     flattenPayloads(payload, true).forEach(entry => {
+      if (entry.type === 'streamlabs' && entry.event === 'gift' && entry.donoValue == null) {
+        // Only the gift announcement carries a quantity. The widget also reports each recipient.
+        const count = streamlabsWidgetCount(entry.meta?.count ?? entry.hasDonation);
+        if (count) {
+          entry = { ...entry, event: 'subscription_gift', meta: { ...entry.meta, count } };
+        }
+      }
       const eventKey = pickEventKey(entry);
       const category = inferCategory(entry, !(studioTrigger === 'hype' && eventKey === 'hype_train'));
       let amount = '';
@@ -2407,13 +2421,17 @@ function handleIncomingPayload(payload) {
         if (studioTrigger === 'firstchat' && !category && !entry.event && entry.firsttime === true &&
             normalizeText(entry.chatname) && normalizeText(entry.chatmessage) && !(entry.donoValue > 0)) trigger = 'firstchat';
         if (category === ALERT_CATEGORIES.SUBSCRIPTION) {
+          if (eventKey === 'membermilestone' && /^youtube(shorts)?$/.test(entry.type)) return;
           if (eventKey === 'giftredemption' || (eventKey === 'new_subscriber' && (entry.isGift === true || entry.meta?.isGift === true))) return;
           if (['subscription_gift', 'giftpurchase', 'subgift'].includes(eventKey)) trigger = 'giftsub';
         }
         if (studioTrigger !== trigger) return;
       }
       if (alreadyPlayedStudioEvent(entry)) return;
-      const viewerCount = pickViewerCount(entry) || (entry.type === 'whatnot' && entry.meta?.numRaiders);
+      let viewerCount = pickViewerCount(entry) || (entry.type === 'whatnot' && entry.meta?.numRaiders);
+      if (!viewerCount && entry.type === 'streamlabs' && eventKey === 'raid') {
+        viewerCount = streamlabsWidgetCount(entry.meta?.tokens?.count);
+      }
       playScreenEffect({ screenEffect: studioEffect, payload: entry, category, eventKey, viewerCount,
         actor: pickActorName(entry), amount });
     });

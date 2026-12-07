@@ -36,7 +36,8 @@
 		if (!SSNSessionStats.isCountable(data) || data.filtered || data.private || data.delete || SSNSessionStats.isAnonymousSupporter(data)) return false;
 		var flags = SSNSessionStats.classify(data), event = flags.event, meta = flags.meta;
 		if (arguments.length < 3) paid = SSNSessionStats.supportValue(data, getDonationValueUSD, flags);
-		var redemption = event === 'giftredemption' || data.membership === 'gift_recipient';
+		var redemption = event === 'giftredemption' || data.membership === 'gift_recipient' ||
+			(data.type === 'twitch' && event === 'new_subscriber' && (data.isGift === true || meta.isGift === true));
 		var chat = !event || event === 'chat' || event === 'message';
 		var member = !!flags.subs || redemption || (chat && data.membership !== 'gift_giver' && (!!data.membership || meta.subscriber === true));
 		if (!paid && !member && !chat) return false;

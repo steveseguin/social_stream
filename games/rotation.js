@@ -43,8 +43,21 @@
 		var next = frameFor(id), old = current, done = false;
 		function reveal() {
 			if (done) return; done = true;
-			if (old) { old.style.opacity = '0'; setTimeout(function () { if (old.parentNode) old.parentNode.removeChild(old); }, 650); }
-			setTimeout(function () { next.style.opacity = '1'; swapping = false; }, old ? 560 : 60);
+			if (old) {
+				old.style.opacity = '0';
+				old.style.pointerEvents = 'none'; old.tabIndex = -1;
+				if (document.activeElement === old) old.blur();
+				old.setAttribute('aria-hidden', 'true');
+				setTimeout(function () { if (old.parentNode) old.parentNode.removeChild(old); }, 650);
+			}
+			setTimeout(function () {
+				next.style.opacity = '1'; swapping = false;
+				if (id === 'chatstreamer') {
+					next.removeAttribute('aria-hidden'); next.title = catalog[id].title;
+					next.tabIndex = 0; next.style.pointerEvents = 'auto';
+					if (!K.demo && document.hasFocus()) next.contentWindow.focus();
+				}
+			}, old ? 560 : 60);
 		}
 		swapping = true; current = next; currentId = id;
 		next.addEventListener('load', function () { setTimeout(reveal, 250); });
@@ -74,7 +87,7 @@
 
 	if (voting) {
 		st = K.stage({ place: function (ww, wh) { var s = Math.min(ww * (wh > ww ? 0.94 : 0.5) / DW, wh * 0.3 / DH) * K.scale, w = DW * s, h = DH * s; return { x: (ww - w) / 2, y: wh - h - Math.min(ww, wh) * 0.03, w: w, h: h, s: s }; } });
-		st.canvas.style.zIndex = '5';
+		st.canvas.style.zIndex = '5'; st.canvas.style.pointerEvents = 'none';
 		K.onChat(function (msg) {
 			var n = msg.words.length === 1 ? parseInt(msg.cmd, 10) : msg.cmd === 'vote' ? parseInt(msg.arg, 10) : 0, key = msg.player.key, was;
 			if (!options.length || !(n >= 1 && n <= options.length) || String(n) !== (msg.words.length === 1 ? msg.cmd : msg.arg)) return;

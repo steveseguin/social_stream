@@ -106,6 +106,13 @@
         if (data.reward || w.follow || w.raid || data.membership === "gift_recipient" ||
             /^(reward|channel_points|giftredemption|gifted_membership|giftfunded|purchase|membermilestone|member_milestone)$/.test(e) ||
             (e === "new_subscriber" && (data.isGift || m.isGift))) return null;
+        // Older widget captures kept the recipient's alert line without a membership marker.
+        if (data.type === 'streamlabs' && e === 'gift' && !m.count && !w.label && data.donoValue == null && data.chatname) {
+            var line = String(data.chatmessage || '');
+            if (!data.textonly) line = line.replace(/<[^>]*>/g, '');
+            line = line.trim();
+            if (line.indexOf(data.chatname) === 0 && /^\s+(?:just\s+)?received a gifted membership\b/i.test(line.slice(data.chatname.length))) return null;
+        }
         var units = w.gifted || w.subs;
         if (!units && (/^(subscription_gift|giftpurchase|gift_subscription)$/.test(e) || data.membership === "gift_giver")) return null;
         var paidGift = /^(gift|gift_sent|subgift|jeweldonation|giftcontribution|superchat|supersticker)$/.test(e);
