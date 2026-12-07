@@ -36,7 +36,12 @@ async function buildDirectories() {
     const designs = await page.evaluate(() => SSO.list().map(def => {
       const presets = def.presets.filter(preset => !def.directOnly || preset.gallery).map(preset => {
         const query = new URLSearchParams(SSO.presetQuery(def, preset));
-        query.delete('session');
+        // These four random draws use "session" as a local draw-history name.
+        // Only the name authored in the public preset belongs in its link.
+        if (!['numberdraw', 'spinner', 'carddraw', 'listdraw'].includes(def.id) ||
+            !preset.values || query.get('session') !== preset.values.session) {
+          query.delete('session');
+        }
         query.delete('password');
         return { name: preset.name, query: query.toString(),
           image: preset.thumbnail || StudioCollections.poster(def.id, preset.name),
