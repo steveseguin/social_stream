@@ -1,3 +1,7 @@
+/*! Copyright (c) Social Stream Ninja contributors. https://socialstream.ninja/
+ * SPDX-License-Identifier: GPL-3.0-only
+ * When redistributing, retain the copyright, license and warranty notices. Mark and date modifications.
+ */
 /* Moments pack: big announcement stingers (raid, giveaway, break, auction, sold...), a raid welcome with a running
    crowd, a giveaway card, a live-selling auction card and a card-break board.
    Nothing here talks to chat: every name, number and price is typed into the link. Stingers and the raid welcome are

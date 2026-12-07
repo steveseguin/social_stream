@@ -1,3 +1,7 @@
+/*! Copyright (c) Social Stream Ninja contributors. https://socialstream.ninja/
+ * SPDX-License-Identifier: GPL-3.0-only
+ * When redistributing, retain the copyright, license and warranty notices. Mark and date modifications.
+ */
 /* Artwork for the Studio presets. The compact chat page owns the messages, transport and moderation. */
 function createStudioChat(style, list, motion, lowQuality) {
     "use strict";
@@ -5,7 +9,8 @@ function createStudioChat(style, list, motion, lowQuality) {
         thermal: "Thermal Roll", ferro: "Ferrofluid", switchboard: "Switchboard",
         jacquard: "Jacquard", darkroom: "Darkroom", blueprint: "Blueprint Plotter",
         route: "Night Route", chladni: "Chladni Plate", caustic: "Caustic Pool",
-        windows: "Apartment Lights", theatre: "Paper Theatre", courier: "Cloud Courier"
+        windows: "Apartment Lights", theatre: "Paper Theatre", courier: "Cloud Courier",
+        wayfarer: "Wayfarer's Journal"
     };
     document.title = titles[style] + " | Social Stream Ninja";
     var sequence = 0,
@@ -661,6 +666,13 @@ function createStudioChat(style, list, motion, lowQuality) {
         block(g, "#7ba1a2", 0, h - 4, w, 1);
     }
     function makeHeader() {
+        if (style === "wayfarer") {
+            var bookplate = document.createElement("div");
+            bookplate.className = "studio-panorama wayfarer-bookplate";
+            bookplate.textContent = titles.wayfarer;
+            list.insertBefore(bookplate, list.firstChild);
+            return;
+        }
         if (style === "ferro") {
             vessel = document.createElement("div");
             vessel.className = "studio-vessel";
@@ -835,6 +847,9 @@ function createStudioChat(style, list, motion, lowQuality) {
         row.style.setProperty("--signal", yarn[seed % yarn.length]);
         list.classList.add("studio-live");
         switch (style) {
+            case "wayfarer":
+                row.classList.toggle("wayfarer-member", !!(data.membership || data.hasMembership));
+                break;
             case "thermal":
                 row.style.setProperty("--register", (sequence % 7) * 4 + "px");
                 break;
@@ -974,6 +989,14 @@ function createStudioChat(style, list, motion, lowQuality) {
                 "The windsock says we're clear to land."
             ]
         };
+        if (style === "wayfarer") {
+            samples = [
+                ["Rowan", "twitch", "The map ends at the old watchtower."],
+                ["Juniper", "youtube", "I light my lantern and take the first watch.", "", "Member"],
+                ["Bramble", "twitch", "For the party's next round at the inn!", "100 Bits"],
+                ["Wren", "kick", "I rolled a twenty. What do I see?"]
+            ];
+        }
         if (lines[style])
             lines[style].forEach(function (line, i) {
                 samples[i][2] = line;
@@ -992,6 +1015,7 @@ function createStudioChat(style, list, motion, lowQuality) {
                     meta: { messageId: "native-" + n }
                 };
             if (n % samples.length === 2) data.meta.reply = { messageId: "native-" + (n - 2) };
+            if (item[4]) data.membership = item[4];
             if (style === "darkroom" && n % samples.length === 1)
                 data.contentimg = "../overlays/thumbs/storm-field.webp";
             render(data, "preview");

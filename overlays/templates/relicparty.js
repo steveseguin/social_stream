@@ -1,3 +1,7 @@
+/*! Copyright (c) Social Stream Ninja contributors. https://socialstream.ninja/
+ * SPDX-License-Identifier: GPL-3.0-only
+ * When redistributing, retain the copyright, license and warranty notices. Mark and date modifications.
+ */
 /* A four-person, turn-based party using the platformer's pose and palette atlas. */
 (function () {
 	"use strict";

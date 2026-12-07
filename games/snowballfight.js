@@ -1,3 +1,7 @@
+/*! Copyright (c) Social Stream Ninja contributors. https://socialstream.ninja/
+ * SPDX-License-Identifier: GPL-3.0-only
+ * When redistributing, retain the copyright, license and warranty notices. Mark and date modifications.
+ */
 // Snowball Fight: chat is split into two teams behind snow forts at either end of a strip along the bottom of the stream.
 // Every message throws a snowball at the other fort; knock all of its blocks off to win the round. A snowball in the face
 // puts a chatter out of action for a moment, a tip is a giant snowball, and a team with nobody on it is held by a snowman.

@@ -135,7 +135,7 @@ test('WebSocket mode joins the existing relay protocol and drives a complete que
 test('Word Chain retains its word validation, combo scoring, timer bonus and readable trail', async () => {
     const {chromium}=require('playwright'), browser=await chromium.launch({headless:true});
     try {
-        const page=await browser.newPage(); await page.route('https://**',route=>route.abort());
+        const page=await browser.newPage(); await page.route(/^https:/,route=>route.abort());
         await page.goto(pathToFileURL(path.join(root,'games/wordchain.html')).href+'?session=isolated-fixture');
         await page.evaluate(()=>{processData({chatname:'A',type:'youtube',chatmessage:'ORANGE',textonly:true});processData({chatname:'A',type:'youtube',chatmessage:'ELEPHANT',textonly:true});});
         assert.equal(await page.locator('#word-display').innerText(),'ELEPHANT');

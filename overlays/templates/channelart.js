@@ -1,3 +1,7 @@
+/*! Copyright (c) Social Stream Ninja contributors. https://socialstream.ninja/
+ * SPDX-License-Identifier: GPL-3.0-only
+ * When redistributing, retain the copyright, license and warranty notices. Mark and date modifications.
+ */
 /* Channel art: still pictures for a channel page. The panels in the About section, an offline screen, a profile banner.
    Everything is drawn on a canvas so the editor can hand each picture out as a PNG file. None of this is an OBS source,
    and like every Studio overlay it stores nothing: the words live in the link. */

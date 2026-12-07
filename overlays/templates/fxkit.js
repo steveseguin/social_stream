@@ -1,3 +1,7 @@
+/*! Copyright (c) Social Stream Ninja contributors. https://socialstream.ninja/
+ * SPDX-License-Identifier: GPL-3.0-only
+ * When redistributing, retain the copyright, license and warranty notices. Mark and date modifications.
+ */
 /* Shared kit for the reward, world and diorama packs (rewards.js, megafx.js, cityscapes.js, wilds.js, stackworld.js,
    tinyworlds.js). Colour and easing helpers, value noise, baked sprites, a pooled sprite-particle system, the two-canvas
    stage for transparent moments, a capped-resolution scene loop for full-screen pictures, and the "when to play" and

@@ -6,7 +6,7 @@
 
 Find the design by its gallery name, preset or `t` value. Use the editor link to generate a browser source URL or download channel art. The implementation link opens the file that registers the template. The keys in each entry come from its editor fields. Overlays other than still images also accept `huecycle`, `scenes`, `replay`, `fadein`, `cycleshow`, `cyclehide`. See [the core registry](../../../overlays/core.js), [editor](../../../overlays/editor.js) and [viewer](../../../overlays/view.js) for field handling.
 
-Choose a collection in [Overlay Studio](../../../overlays/). Related designs have a preset selector. To browse every preset separately, open **View options** and turn off **Group matching designs**. Under **Filters**, use the **SSN input** filter to find donation alerts, live chat, moments played by Multi-Alerts, or designs that run without SSN input. For a donation alert, enter a session ID, optional password and minimum USD value per donation in its editor.
+Browse all presets or choose a collection in [Overlay Studio](../../../overlays/). To put related presets on one card, turn on **Group matching designs** under **View options**. Under **Filters**, use the **SSN input** filter to find donation alerts, live chat, moments played by Multi-Alerts, or designs that run without SSN input. For a donation alert, enter a session ID, optional password and minimum USD value per donation in its editor.
 
 ### Banners & socials
 
@@ -279,10 +279,12 @@ Choose a collection in [Overlay Studio](../../../overlays/). Related designs hav
 
 **Webcam frame** (`frame`) [Editor](../../../overlays/editor.html?t=frame) / [overlays/templates/scenes.js](../../../overlays/templates/scenes.js)
 
-- Controls `style`, `color`, `color2`, `wintitle`, `winfg`, `width`, `radius`, `inset`, `motion`, `tag`, `tagpos`, `tagbg`, `tagfg`, `font`, `fontsize`, `cat`
+- Controls `style`, `camtrim`, `camfreq`, `color`, `color2`, `wintitle`, `winfg`, `width`, `radius`, `inset`, `motion`, `tag`, `tagpos`, `tagbg`, `tagfg`, `font`, `fontsize`, `cat`
 - Presets Clean white, Retro app window, Browser window, Neon, Gradient, Corner brackets, Gamer RGB, On fire, Blocky, Taped punk, Kawaii, Photo print + cat, Patriot frame, Spooky frame, Festive frame, Running light, Frosted glass, Ornate gold, HUD scanner, Marquee lights, Comic book, Holographic foil, Marching ants, Pencil sketch, Chalkboard, Film strip, Offset shadow, Postage stamp, Autumn leaves, Cherry blossoms, Tropical bamboo, Winter frost, Cobwebs & bats, String of hearts
 - [themes.js](../../../overlays/templates/themes.js) adds Patriot frame, Spooky frame, Festive frame.
 - [frames2.js](../../../overlays/templates/frames2.js) adds Running light, Frosted glass, Ornate gold, HUD scanner, Marquee lights, Comic book, Holographic foil, Marching ants, Pencil sketch, Chalkboard, Film strip, Offset shadow, Postage stamp, Autumn leaves, Cherry blossoms, Tropical bamboo, Winter frost, Cobwebs & bats, String of hearts.
+- [facecam-art.js](../../../overlays/templates/facecam-art.js) adds Slipstream GT, Pit wall checkers, Obsidian blade, Vector sprint, Airlock latch, Crimson rapier, Violet horizon, Night line interchange, Rooftop afterglow, Stereo pulse, Afterhours ribbon, Orbital neon, Starport departure, Ghost run, Three hearts left, Coin hill, Spruce pass, Moonstone keep, Fern fronds, Citrus grove, Mushroom glade, Wisteria canopy, Velvet moth, Water lily, Emerald fanlight, Lunar almanac, Porcelain koi, Watchmaker's bench, Mariner's astrolabe, Midnight Deco, Mixtape deck, Director's slate, Contact sheet, Four track mixer, Pocket rangefinder, Shortwave dial.
+- [broadcast-frames.js](../../../overlays/templates/broadcast-frames.js) adds Grid marshal, Velvet FM and Night heron. Select a full surround, open sides or a lower rail with `camtrim`. Velvet FM sets the dial with `camfreq`.
 
 ### Corner decorations
 

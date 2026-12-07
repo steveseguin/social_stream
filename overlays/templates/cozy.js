@@ -1,3 +1,7 @@
+/*! Copyright (c) Social Stream Ninja contributors. https://socialstream.ninja/
+ * SPDX-License-Identifier: GPL-3.0-only
+ * When redistributing, retain the copyright, license and warranty notices. Mark and date modifications.
+ */
 /* Cozy pack: a realistic WebGL fire shared by every fire overlay, fireplace / snowy night / autumn scenes,
    and leaf + snowflake sprites reused by the falling-things overlays. */
 (function () {

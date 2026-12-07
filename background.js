@@ -1209,12 +1209,20 @@ function filterProfanity(sentence) {
 	let filteredSentence = sentence;
 
 	// Handle multi-word phrases first
-	if (profanityHashTable) {
-		getProfanityPhrases(profanityHashTable).forEach(phrase => {
+	if (profanityHashTable && sentence.includes(" ")) {
+		let lowerSentence = sentence.toLowerCase();
+		for (const phrase of getProfanityPhrases(profanityHashTable)) {
+			// A missing ASCII literal cannot match with /i. Unicode phrases need the regex case rules.
+			if (!lowerSentence.includes(phrase) && !/[^\x00-\x7f]/.test(phrase)) continue;
+
 			const escapedPhrase = phrase.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 			const phraseRegex = new RegExp(escapedPhrase, "gi");
-			filteredSentence = filteredSentence.replace(phraseRegex, match => "*".repeat(match.length));
-		});
+			const masked = filteredSentence.replace(phraseRegex, match => "*".repeat(match.length));
+			if (masked !== filteredSentence) {
+				filteredSentence = masked;
+				lowerSentence = masked.toLowerCase();
+			}
+		}
 	}
 
 	// Handle single words
@@ -1239,11 +1247,12 @@ function containsProfanity(sentence) {
 	}
 
 	// Check multi-word phrases first
-	const phrases = getProfanityPhrases(profanityHashTable);
 	const lowerSentence = sentence.toLowerCase();
-	for (const phrase of phrases) {
-		if (lowerSentence.includes(phrase)) {
-			return true;
+	if (lowerSentence.includes(" ")) {
+		for (const phrase of getProfanityPhrases(profanityHashTable)) {
+			if (lowerSentence.includes(phrase)) {
+				return true;
+			}
 		}
 	}
 

@@ -1,3 +1,7 @@
+/*! Copyright (c) Social Stream Ninja contributors. https://socialstream.ninja/
+ * SPDX-License-Identifier: GPL-3.0-only
+ * When redistributing, retain the copyright, license and warranty notices. Mark and date modifications.
+ */
 /* City backgrounds pack: animated skylines, streets and rooftops. Built on fxkit.js. Keep this Chrome 80 friendly and ASCII only.
    Six always-on pictures, each a background engine ("city-neon", "city-sunset", "city-rain", "city-rooftop", "city-pixel",
    "city-harbor") so the "Starting soon / BRB" screens and the "Animated background" template can use them too, plus one

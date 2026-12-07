@@ -1,3 +1,7 @@
+/*! Copyright (c) Social Stream Ninja contributors. https://socialstream.ninja/
+ * SPDX-License-Identifier: GPL-3.0-only
+ * When redistributing, retain the copyright, license and warranty notices. Mark and date modifications.
+ */
 // Roll Call: a starting-soon wall of faces. A chatter's first message pops their face onto a honeycomb that grows in rings
 // around the countdown; at zero a wave, a sweep of light and confetti run through the wall. Fills any window shape.
 (function () {

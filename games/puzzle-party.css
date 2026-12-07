@@ -1,3 +1,7 @@
+/*! Copyright (c) Social Stream Ninja contributors. https://socialstream.ninja/games/puzzle-party.css
+ * SPDX-License-Identifier: GPL-3.0-only
+ * When redistributing, retain the copyright, license and warranty notices. Mark and date modifications.
+ */
 body[data-game="memory"]{background:#201b30;--panel:#342c46;--accent:#e0c5ff;--muted:#c1b3d0;}
 body[data-game="odd"]{background:#14282b;--panel:#203c3e;--accent:#b9eed3;--muted:#adcac5;}
 body[data-game="sum"]{background:#252237;--panel:#38344c;--accent:#ffd8a8;--muted:#c3bbd3;}

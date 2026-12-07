@@ -1,3 +1,7 @@
+/*! Copyright (c) Social Stream Ninja contributors. https://socialstream.ninja/
+ * SPDX-License-Identifier: GPL-3.0-only
+ * When redistributing, retain the copyright, license and warranty notices. Mark and date modifications.
+ */
 /* Kaiju city: a 3D night city (three.js) with your socials as neon signs, slowly flattened by a wandering monster.
    Buildings rebuild themselves so it loops forever. three.js is loaded on demand. */
 (function () {

@@ -1,3 +1,7 @@
+/*! Copyright (c) Social Stream Ninja contributors. https://socialstream.ninja/
+ * SPDX-License-Identifier: GPL-3.0-only
+ * When redistributing, retain the copyright, license and warranty notices. Mark and date modifications.
+ */
 /* Animated lower third: motion-graphics name straps. Each style is a little choreography - bars, lines and
    masks arrive in sequence, hold, then leave the same way - built from CSS keyframes so it costs nothing while idle.
    Every animated element carries its own timing as custom properties:

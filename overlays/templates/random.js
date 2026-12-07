@@ -1,3 +1,7 @@
+/*! Copyright (c) Social Stream Ninja contributors. https://socialstream.ninja/
+ * SPDX-License-Identifier: GPL-3.0-only
+ * When redistributing, retain the copyright, license and warranty notices. Mark and date modifications.
+ */
 /* Randomizers: number draws, dice, a spinning wheel, coin flips, card draws and list pickers.
    Every result is a real random draw made in the browser at the moment the overlay is triggered (crypto-grade
    random numbers with rejection sampling, so every outcome is equally likely); nothing is decided by the URL.

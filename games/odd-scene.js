@@ -1,3 +1,7 @@
+/*! Copyright (c) Social Stream Ninja contributors. https://socialstream.ninja/
+ * SPDX-License-Identifier: GPL-3.0-only
+ * When redistributing, retain the copyright, license and warranty notices. Mark and date modifications.
+ */
 // Odd One Out, drawn: a question on a banner, three numbered tiles, and every chatter's face gathers by the tile they picked.
 // The rules live in puzzle-party-engine.js and chat arrives through audience-page.js; this file only draws what the engine reports.
 (function () {

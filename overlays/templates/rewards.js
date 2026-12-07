@@ -1,3 +1,7 @@
+/*! Copyright (c) Social Stream Ninja contributors. https://socialstream.ninja/
+ * SPDX-License-Identifier: GPL-3.0-only
+ * When redistributing, retain the copyright, license and warranty notices. Mark and date modifications.
+ */
 /* Thank-you moments pack: full-screen, transparent moments for a new follower (followburst), a new subscriber (subforge),
    gifted subs (giftdrop), a tip (tipchest) and cheers (cheergems). Built on fxkit.js. Every moment plays a short story and
    leaves the frame clear; the viewer's name, amount and count are the only words. Everything is painted once into sprites

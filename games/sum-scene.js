@@ -1,3 +1,7 @@
+/*! Copyright (c) Social Stream Ninja contributors. https://socialstream.ninja/
+ * SPDX-License-Identifier: GPL-3.0-only
+ * When redistributing, retain the copyright, license and warranty notices. Mark and date modifications.
+ */
 // Sum Squad, drawn: chat drops numbered blocks into a glass tube to land exactly on each target line, three targets in a row.
 // The rules live in puzzle-party-engine.js and chat arrives through audience-page.js; this file only draws what the engine reports.
 (function () {

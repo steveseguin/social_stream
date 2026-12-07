@@ -1,3 +1,7 @@
+/*! Copyright (c) Social Stream Ninja contributors. https://socialstream.ninja/
+ * SPDX-License-Identifier: GPL-3.0-only
+ * When redistributing, retain the copyright, license and warranty notices. Mark and date modifications.
+ */
 /* Winter strip: a short, full-width band of Christmas town or snow-day life for the very bottom of a stream.
    The strip is a row of small "vignettes" (a cottage, a snowball fight, a skating pond...) laid out left to right
    from a seed, with people wandering through in front. K.strip() is also reused, bigger, as the foreground of

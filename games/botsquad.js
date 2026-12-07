@@ -1,3 +1,7 @@
+/*! Copyright (c) Social Stream Ninja contributors. https://socialstream.ninja/
+ * SPDX-License-Identifier: GPL-3.0-only
+ * When redistributing, retain the copyright, license and warranty notices. Mark and date modifications.
+ */
 // Bot Squad: everyone who chats becomes a small robot along the bottom of the stream. Its head is a monitor showing their
 // picture, and their name floats over the antenna. Robots roll, hover or stomp about, flash their owner's emoji on the
 // screen, and obey: !jump, !wave, !dance, !hug, !duel, !beep, !scan, !spin and !charge. A tip charges one up with lightning.

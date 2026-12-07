@@ -17,7 +17,7 @@ URL PARAMETERS:
   limit=N           max messages kept on screen (default 50)
   style=liquid-smoke|liquid-sea|liquid-opal   stacked glass cards (default limit 2)
   style=kinetic-phase|kinetic-alloy|kinetic-paste|kinetic-timber   animated chat (default limit 24 for Timber Drop, 4 for the others; Timber Drop text grows with a wide source unless font= is set)
-  style=studio-thermal|studio-ferro|studio-switchboard|studio-jacquard|studio-darkroom|studio-blueprint|studio-route|studio-chladni|studio-caustic|studio-windows|studio-theatre|studio-courier
+  style=studio-thermal|studio-ferro|studio-switchboard|studio-jacquard|studio-darkroom|studio-blueprint|studio-route|studio-chladni|studio-caustic|studio-windows|studio-theatre|studio-courier|studio-wayfarer
   motion=off        keep Studio artwork still
   quality=low       use lighter Studio artwork and the 2D water renderer
   preview           show sample chat for an animated preset when no session is supplied
@@ -45,7 +45,16 @@ Keep this file Chrome-80 friendly: no <script type="module">, no top-level impor
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="description" content="Compact Glass Chat Overlay: a Social Stream Ninja chat overlay for OBS. Use your session link to display live messages from your connected chat sources.">
+    <!-- Copyright (c) Social Stream Ninja contributors. https://socialstream.ninja/
+         Social Stream Ninja code is licensed under GPLv3. When redistributing, retain the copyright, license and warranty notices. Mark and date modifications. -->
+    <meta name="dcterms.source" content="https://socialstream.ninja/themes/compact-glass.html">
+    <meta name="author" content="Social Stream Ninja contributors">
+    <link rel="author" href="https://socialstream.ninja/">
+    <link rel="license" href="https://www.gnu.org/licenses/gpl-3.0.html">
+    <meta property="og:site_name" content="Social Stream Ninja">
+    <meta property="og:title" content="Compact Glass Overlay | Social Stream Ninja">
+    <meta property="og:description" content="Show live chat in compact, translucent glass rows over your OBS scene.">
+    <meta name="description" content="Show live chat in compact, translucent glass rows over your OBS scene.">
     <meta name="robots" content="noindex">
     <link rel="icon" href="../icons/favicon.ico" type="image/x-icon">
 <script src="../libs/objects.js"></script>
@@ -338,7 +347,7 @@ body.ultra .content-img {
     var hideBots = urlParams.has("hidebots");
     var glassStyle = urlParams.get("style");
     var kineticStyle = ["kinetic-phase", "kinetic-alloy", "kinetic-paste", "kinetic-timber"].indexOf(glassStyle) !== -1;
-    var studioStyle = /^studio-(thermal|ferro|switchboard|jacquard|darkroom|blueprint|route|chladni|caustic|windows|theatre|courier)$/.test(glassStyle);
+    var studioStyle = /^studio-(thermal|ferro|switchboard|jacquard|darkroom|blueprint|route|chladni|caustic|windows|theatre|courier|wayfarer)$/.test(glassStyle);
     var stackedCards = kineticStyle || studioStyle || ["liquid-smoke", "liquid-sea", "liquid-opal"].indexOf(glassStyle) !== -1;
     var timberStyle = glassStyle === "kinetic-timber";
     var motionQuery = "(prefers-reduced-motion: reduce)";

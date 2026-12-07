@@ -1,3 +1,7 @@
+/*! Copyright (c) Social Stream Ninja contributors. https://socialstream.ninja/
+ * SPDX-License-Identifier: GPL-3.0-only
+ * When redistributing, retain the copyright, license and warranty notices. Mark and date modifications.
+ */
 // Chat Crowd: everyone who chats becomes a little character with their own face, strolling along the bottom of the stream.
 // They react when their owner talks and obey a few commands: !jump, !wave, !dance, !hug and !duel. A strip across the bottom edge.
 (function () {

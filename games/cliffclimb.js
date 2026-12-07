@@ -1,3 +1,7 @@
+/*! Copyright (c) Social Stream Ninja contributors. https://socialstream.ninja/
+ * SPDX-License-Identifier: GPL-3.0-only
+ * When redistributing, retain the copyright, license and warranty notices. Mark and date modifications.
+ */
 // Cliff Climb: every chatter is a climber on one of two rock walls at the sides of the screen. Each message is a hop up,
 // and the first to the summit flag wins. The middle stays empty so a 9:16 video can sit between the walls.
 (function () {

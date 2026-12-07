@@ -1,3 +1,7 @@
+/*! Copyright (c) Social Stream Ninja contributors. https://socialstream.ninja/
+ * SPDX-License-Identifier: GPL-3.0-only
+ * When redistributing, retain the copyright, license and warranty notices. Mark and date modifications.
+ */
 // Pet Parade: everyone who chats becomes a pet trotting along the bottom of the stream, with their name over its head.
 // Pets sit, nap and sniff about on their own, perk up when their owner talks, and know a few tricks: !sit, !beg, !paw,
 // !spin, !jump, !nap, !dig, !zoomies, !hug and !fetch. !pet cat picks the animal and !hat party puts a hat on it.

@@ -1,3 +1,7 @@
+/*! Copyright (c) Social Stream Ninja contributors. https://socialstream.ninja/
+ * SPDX-License-Identifier: GPL-3.0-only
+ * When redistributing, retain the copyright, license and warranty notices. Mark and date modifications.
+ */
 // Jackpot: chat buys tickets with loyalty points, every ticket goes into one pot, and one ticket wins all of it. This page
 // only shows the game: the pot growing, who holds tickets and how many, then a light that runs round the holders and
 // stops on the winner the host already drew. Tickets, the draw and the payout all come from Social Stream through points-kit.js.

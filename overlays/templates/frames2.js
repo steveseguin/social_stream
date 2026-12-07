@@ -1,3 +1,7 @@
+/*! Copyright (c) Social Stream Ninja contributors. https://socialstream.ninja/
+ * SPDX-License-Identifier: GPL-3.0-only
+ * When redistributing, retain the copyright, license and warranty notices. Mark and date modifications.
+ */
 /* More styles for the "Webcam frame" template (scenes.js): line effects (marching ants, running light, HUD, sketch),
    materials (glass, gold, film, chalk, foil, marquee bulbs) and seasonal borders (autumn leaves, blossoms, bamboo,
    frost, cobwebs, hearts). Each new style is drawn on one canvas that sits behind the name tag and the cat;
@@ -1086,6 +1090,8 @@
 	});
 
 	// ---------------------------------------------------------------- hook into the frame template
+	var facecamPresets = SSO.addFacecamDesigns ? SSO.addFacecamDesigns(style, loop, mix) : [];
+	if (SSO.addBroadcastFrames) facecamPresets = facecamPresets.concat(SSO.addBroadcastFrames(style, loop, def));
 	var ANIMATED = ORDER.filter(function (id) { return !!STYLES[id].frame; });
 	def.fields.forEach(function (f) {
 		if (f.key === "style") { ORDER.forEach(function (id) { f.options.push([id, STYLES[id].label]); }); }
@@ -1114,7 +1120,7 @@
 		{ name: "Winter frost", tags: ["winter", "elegant", "cozy"], values: { style: "frost", color: "ffffff", width: 10, radius: 16, tag: "stay warm", tagbg: "e8f4ff", tagfg: "1c4f82", font: "Comfortaa", fontsize: 18 } },
 		{ name: "Cobwebs & bats", tags: ["halloween", "spooky"], values: { style: "webs", color: "ff7a18", color2: "b6ff3b", width: 7, radius: 6, tag: "boo!", tagbg: "ff7a18", tagfg: "1a0b00", font: "Creepster", fontsize: 26 } },
 		{ name: "String of hearts", tags: ["cute", "holiday"], values: { style: "hearts", color: "ff4d8d", color2: "ff9ec0", width: 12, radius: 24, inset: 20, tag: "love you, chat", tagbg: "ffffff", tagfg: "d6336c", font: "Dancing Script", fontsize: 26 } }
-	]);
+	], facecamPresets);
 
 	function paint(root, c) {
 		var S = STYLES[c.style], host = document.createElement("div");

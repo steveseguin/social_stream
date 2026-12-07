@@ -1,3 +1,7 @@
+/*! Copyright (c) Social Stream Ninja contributors. https://socialstream.ninja/
+ * SPDX-License-Identifier: GPL-3.0-only
+ * When redistributing, retain the copyright, license and warranty notices. Mark and date modifications.
+ */
 // Winners' Podium: the stream's top chatters across every game, counted in the stars the games award (see season.js).
 // An end-of-show scene: the top three stand on the podium with their faces and the runners-up line up below. !stars shows a chatter their own total.
 (function () {

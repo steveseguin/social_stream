@@ -1,3 +1,7 @@
+/*! Copyright (c) Social Stream Ninja contributors. https://socialstream.ninja/
+ * SPDX-License-Identifier: GPL-3.0-only
+ * When redistributing, retain the copyright, license and warranty notices. Mark and date modifications.
+ */
 /* Country list, flag images and a waving-flag renderer shared by banners, screens, cards and the flag overlay.
    Flags come from flagcdn.com (SVG, CORS-enabled); if it can't be reached the flag falls back to the theme colours. */
 (function () {

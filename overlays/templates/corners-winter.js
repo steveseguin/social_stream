@@ -1,3 +1,7 @@
+/*! Copyright (c) Social Stream Ninja contributors. https://socialstream.ninja/
+ * SPDX-License-Identifier: GPL-3.0-only
+ * When redistributing, retain the copyright, license and warranty notices. Mark and date modifications.
+ */
 /* Corner decorations: winter frost. Icicles hanging from a lip of snow, frost creeping over the glass and a snowy branch
    for the top corners; a snow drift with firs, frosted berries and a lantern for the bottom ones. Needs cornerkit.js.
    Chrome 80 friendly, ASCII only. */

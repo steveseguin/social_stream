@@ -1,3 +1,7 @@
+/*! Copyright (c) Social Stream Ninja contributors. https://socialstream.ninja/
+ * SPDX-License-Identifier: GPL-3.0-only
+ * When redistributing, retain the copyright, license and warranty notices. Mark and date modifications.
+ */
 /* 8-bit backgrounds pack: side-on scrolling pixel scenes in an old console style. Built on fxkit.js. Keep this Chrome 80
    friendly and ASCII only.
    Eight always-on pictures, each a background engine ("bit-forest", "bit-city", "bit-robot", "bit-castle", "bit-desert",

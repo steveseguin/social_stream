@@ -1,3 +1,7 @@
+/*! Copyright (c) Social Stream Ninja contributors. https://socialstream.ninja/
+ * SPDX-License-Identifier: GPL-3.0-only
+ * When redistributing, retain the copyright, license and warranty notices. Mark and date modifications.
+ */
 /* Original arcade fighter for Overlay Studio. The simulation runs in arena coordinates,
    independently of the browser source's aspect ratio and pixel size. */
 (function () {

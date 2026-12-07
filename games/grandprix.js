@@ -1,3 +1,7 @@
+/*! Copyright (c) Social Stream Ninja contributors. https://socialstream.ninja/
+ * SPDX-License-Identifier: GPL-3.0-only
+ * When redistributing, retain the copyright, license and warranty notices. Mark and date modifications.
+ */
 // Chat Grand Prix: one lap of a circuit that fills the scene. Every point a viewer earns is a burst of speed for their
 // car, and the first to the points target takes the chequered flag. The streamer chooses what earns a point: a chat
 // message, a message with an emote, the !boost command or a donation. The five leaders are listed on the ground inside

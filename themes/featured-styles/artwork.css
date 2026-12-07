@@ -1,3 +1,7 @@
+/*! Copyright (c) Social Stream Ninja contributors. https://socialstream.ninja/themes/featured-styles/artwork.css
+ * SPDX-License-Identifier: GPL-3.0-only
+ * When redistributing, retain the copyright, license and warranty notices. Mark and date modifications.
+ */
 /* Original illustrated featured-chat pack. Only the selected mascot is loaded. */
 .art-featured { --art-bg: #fff4ee; --art-text: #4a313b; --art-accent: #b54b70; }
 .art-featured #container { max-width: 940px; padding: 30px; }

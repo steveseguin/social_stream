@@ -1,3 +1,7 @@
+/*! Copyright (c) Social Stream Ninja contributors. https://socialstream.ninja/
+ * SPDX-License-Identifier: GPL-3.0-only
+ * When redistributing, retain the copyright, license and warranty notices. Mark and date modifications.
+ */
 /* Read only the island data and named WAVE resources from Sierra's downloadable edition. */
 (function () {
 	"use strict";
@@ -96,7 +100,8 @@
 
 	async function unpack(buffer) {
 		if (buffer.byteLength !== packageSize) throw Error("Unexpected Johnny Castaway edition");
-		var zip = await JSZip.loadAsync(buffer);
+		// The editor's file picker can supply an ArrayBuffer from the parent window.
+		var zip = await JSZip.loadAsync(new Uint8Array(buffer));
 		var files = await Promise.all(["RESOURCE.MAP", "RESOURCE.00$", "SCRANTIC.SC$"].map(function (name) {
 			return zip.file(name).async("uint8array");
 		}));

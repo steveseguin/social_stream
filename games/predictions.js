@@ -1,3 +1,7 @@
+/*! Copyright (c) Social Stream Ninja contributors. https://socialstream.ninja/
+ * SPDX-License-Identifier: GPL-3.0-only
+ * When redistributing, retain the copyright, license and warranty notices. Mark and date modifications.
+ */
 // Predictions: the host asks a question about the stream and chat bets loyalty points on the answer. This page only shows
 // the game: the question, a bar for every answer with its share of the pot, what it would pay and who is on it, then the
 // result the host picks and who won what. Bets, results and payouts all come from Social Stream through points-kit.js.

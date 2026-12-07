@@ -1,3 +1,7 @@
+/*! Copyright (c) Social Stream Ninja contributors. https://socialstream.ninja/
+ * SPDX-License-Identifier: GPL-3.0-only
+ * When redistributing, retain the copyright, license and warranty notices. Mark and date modifications.
+ */
 /* Self-playing mini games to leave viewers with: snake, pong and plinko. Registered as background engines,
    so they work behind starting / BRB screens and in the animated background overlay. */
 (function () {

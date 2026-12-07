@@ -1,3 +1,7 @@
+/*! Copyright (c) Social Stream Ninja contributors. https://socialstream.ninja/
+ * SPDX-License-Identifier: GPL-3.0-only
+ * When redistributing, retain the copyright, license and warranty notices. Mark and date modifications.
+ */
 // Moon Walkers: everyone who chats becomes a little astronaut bounding along the bottom of the stream in low gravity,
 // with their own picture in the visor and their name overhead. They float when they jump, moonwalk when they dance, and
 // know a few tricks: !jump, !flip, !float, !wave, !dance, !hug, !bump and !flag, which plants a flag in their colour.

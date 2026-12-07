@@ -22,7 +22,7 @@ LANGUAGE_LOCALES = {"es": "es_ES", "pt-br": "pt_BR", "ru": "ru_RU", "fr": "fr_FR
                     "ko": "ko_KR", "uk": "uk_UA", "ar": "ar_AR", "tr": "tr_TR", "cs": "cs_CZ", "th": "th_TH", "et": "et_EE"}
 PUBLIC_ROOT_PAGES = {
     "index.html", "landing.html", "beta.html", "fonts.html", "privacy.html",
-    "TOS.html", "streamelements-importer.html", "streamerbot.html",
+    "TOS.html", "streamelements-importer.html", "streamerbot.html", "overlays/index.html",
 }
 PUBLIC_GUIDE_FOLDERS = {"docs", "lite", "streamdeck"}
 SKIP_DIRECTORIES = {
@@ -179,7 +179,12 @@ def prepare_page(root, path, base_url=ORIGIN):
         return source, None  # Fragments are not standalone pages.
     body_tail = source[head.head_end:]
     changes, additions = [], []
-    public = is_public(logical)
+    # A design page is public only when both its directory and its catalog ID match.
+    # The shared editor, OBS viewer and asset directories keep their existing rules.
+    marker = head.meta("ssn-overlay-design")
+    design = (len(logical.parts) == 3 and logical.parts[0] == "overlays" and
+              logical.name == "index.html" and marker and marker[0][3].get("content") == logical.parent.name)
+    public = is_public(logical) or bool(design)
     language = logical.parts[0] if logical.parts[0] in LANGUAGE_LOCALES and head.meta("ssn-site-translation") else None
     if language:
         public = is_public(Path(*logical.parts[1:]))
@@ -257,9 +262,16 @@ def prepare_page(root, path, base_url=ORIGIN):
         # shared by its translations. The picture must be in the package; every other page uses the brand logo.
         original = Path(*logical.parts[1:]) if language else logical
         share = OVERRIDES.get(original.as_posix(), {}).get("image")
+        if design and head.links("image_src"):
+            picture = head.links("image_src")[0][3]
+            asset = local_asset(root, path, picture["href"])
+            if asset and asset.is_relative_to(content_root):
+                share = {"path": asset.relative_to(content_root).as_posix(), "width": picture["data-width"],
+                         "height": picture["data-height"], "alt": picture["title"]}
         if share and not (content_root / share["path"]).is_file():
             share = None
-        image = base_url + "/" + (quote(share["path"], safe="/") if share else "media/logo.png")
+        image_base = base_url + "/beta" if design and beta and share else base_url
+        image = image_base + "/" + (quote(share["path"], safe="/") if share else "media/logo.png")
         image_alt = share["alt"] if share else "Social Stream Ninja logo"
         for key, value in {
             "og:type": "website", "og:site_name": BRAND, "og:locale": LANGUAGE_LOCALES.get(language, "en_US"),

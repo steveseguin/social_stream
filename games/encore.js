@@ -1,3 +1,7 @@
+/*! Copyright (c) Social Stream Ninja contributors. https://socialstream.ninja/
+ * SPDX-License-Identifier: GPL-3.0-only
+ * When redistributing, retain the copyright, license and warranty notices. Mark and date modifications.
+ */
 // Encore: an end-of-show fireworks send-off. Every chat message launches a rocket that bursts into that chatter's face.
 // When enough different people join in at once, the sky fills for a finale. Fills any window shape; fully transparent.
 (function () {

@@ -1,3 +1,7 @@
+/*! Copyright (c) Social Stream Ninja contributors. https://socialstream.ninja/
+ * SPDX-License-Identifier: GPL-3.0-only
+ * When redistributing, retain the copyright, license and warranty notices. Mark and date modifications.
+ */
 /* Pets: little animals that live along the bottom of the screen. They nap, play with a toy, a butterfly, each other
    and a line of social tags, and they react to OBS on their own: scene changes (and what the scene is called), going
    live, ending the stream, recording, saved replays, the virtual camera, and how long you have been live.

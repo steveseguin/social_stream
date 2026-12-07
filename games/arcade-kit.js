@@ -1,3 +1,7 @@
+/*! Copyright (c) Social Stream Ninja contributors. https://socialstream.ninja/
+ * SPDX-License-Identifier: GPL-3.0-only
+ * When redistributing, retain the copyright, license and warranty notices. Mark and date modifications.
+ */
 // Shared base for the canvas chat games: window-fitting stage, frame loop with a load governor, chat input, player faces
 // and drawing helpers. Each game is a script that uses window.SSNArcade and draws only itself: no buttons, no status text.
 (function () {

@@ -1,3 +1,7 @@
+/*! Copyright (c) Social Stream Ninja contributors. https://socialstream.ninja/
+ * SPDX-License-Identifier: GPL-3.0-only
+ * When redistributing, retain the copyright, license and warranty notices. Mark and date modifications.
+ */
 function createTimberTower(container, list, motion, reversed, ready) {
     "use strict";
     // Coordinates are relative to the bottom of the tower. A growing OBS window

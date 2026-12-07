@@ -1,3 +1,7 @@
+/*! Copyright (c) Social Stream Ninja contributors. https://socialstream.ninja/
+ * SPDX-License-Identifier: GPL-3.0-only
+ * When redistributing, retain the copyright, license and warranty notices. Mark and date modifications.
+ */
 /* Animated background engines shared by screens and backdrops.
    WebGL fragment shaders for the premium looks (nebula, fractal zoom, tunnel…) and canvas 2D for the
    characterful scenes (jellyfish, aquarium, maze, city drive, flappy bird…). Each engine: start(host, o) -> { stop }.

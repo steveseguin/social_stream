@@ -1,3 +1,7 @@
+/*! Copyright (c) Social Stream Ninja contributors. https://socialstream.ninja/themes/kinetic-chat.css
+ * SPDX-License-Identifier: GPL-3.0-only
+ * When redistributing, retain the copyright, license and warranty notices. Mark and date modifications.
+ */
 /* Each effect decorates the existing chat row, including its emotes and original tip amount. */
 .kinetic-chat { font-size: 18px; }
 .kinetic-preview { background: radial-gradient(ellipse at 35% 60%, #38424c, transparent 65%), #19212e; }

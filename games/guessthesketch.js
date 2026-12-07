@@ -1,3 +1,7 @@
+/*! Copyright (c) Social Stream Ninja contributors. https://socialstream.ninja/
+ * SPDX-License-Identifier: GPL-3.0-only
+ * When redistributing, retain the copyright, license and warranty notices. Mark and date modifications.
+ */
 (function () {
 	'use strict';
 	var K = window.SSNArcade, W = 344, H = 300, bag = [], previous, picture, lines, distance;

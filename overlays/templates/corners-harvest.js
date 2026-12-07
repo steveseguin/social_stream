@@ -1,3 +1,7 @@
+/*! Copyright (c) Social Stream Ninja contributors. https://socialstream.ninja/
+ * SPDX-License-Identifier: GPL-3.0-only
+ * When redistributing, retain the copyright, license and warranty notices. Mark and date modifications.
+ */
 /* Corner decorations: autumn harvest. Boughs of turning leaves with berries and acorns for the top corners; pumpkins,
    a gourd, a wheat sheaf and a candle for the bottom ones. Needs cornerkit.js. Chrome 80 friendly, ASCII only. */
 (function () {

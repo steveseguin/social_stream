@@ -1,3 +1,7 @@
+/*! Copyright (c) Social Stream Ninja contributors. https://socialstream.ninja/themes/studio-chat.css
+ * SPDX-License-Identifier: GPL-3.0-only
+ * When redistributing, retain the copyright, license and warranty notices. Mark and date modifications.
+ */
 /* Studio surfaces retain the compact overlay's real chat rows and controls. */
 .studio-chat { font-size: 19px; --stock: #222c32; --ink: #fbf4de; --byline: #fce3a5; --money: #efc071; --member: #d6d4ae; --gap: 7px; --pad: .62em .85em; }
 .studio-chat #chat-container { max-width: 445px; padding: 0; }

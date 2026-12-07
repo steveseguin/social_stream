@@ -1,3 +1,7 @@
+/*! Copyright (c) Social Stream Ninja contributors. https://socialstream.ninja/
+ * SPDX-License-Identifier: GPL-3.0-only
+ * When redistributing, retain the copyright, license and warranty notices. Mark and date modifications.
+ */
 // Keep It Up: a break-time game. Every chat message sends that chatter jumping up to bump the balloon.
 // The count on the balloon is the rally; it pops when it touches the floor. Fills any window shape.
 (function () {

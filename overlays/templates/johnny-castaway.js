@@ -1,3 +1,7 @@
+/*! Copyright (c) Social Stream Ninja contributors. https://socialstream.ninja/
+ * SPDX-License-Identifier: GPL-3.0-only
+ * When redistributing, retain the copyright, license and warranty notices. Mark and date modifications.
+ */
 /* Johnny Castaway for Overlay Studio. The original 640x480 picture always fits in the source. */
 (function () {
 	"use strict";
@@ -77,6 +81,7 @@
 		document.addEventListener("visibilitychange", visibility);
 		SSO.onCleanup(host, function () {
 			alive = false;
+			removeRecovery();
 			if (observer) observer.disconnect();
 			else if (cfg.extend) window.removeEventListener("resize", resize);
 			cancelAnimationFrame(frame);
@@ -90,8 +95,17 @@
 			read: function () { try { return localStorage.getItem(key); } catch (e) { return null; } },
 			write: function (value) { if (!context.preview) { try { localStorage.setItem(key, value); } catch (e) {} } }
 		};
+		var panel;
+		function removeRecovery(event) {
+			if (!panel || (event && event.persisted)) return;
+			panel.remove();
+			panel = null;
+			window.removeEventListener("pagehide", removeRecovery);
+		}
 		async function start(file) {
+			removeRecovery();
 			host.setAttribute("aria-busy", "true");
+			host.classList.remove("castaway-offline");
 			try {
 				var data = await CastawayData.load(file);
 				if (!alive) return;
@@ -106,32 +120,41 @@
 				host.setAttribute("aria-busy", "false");
 				if (audio) { audio.stop(); audio = null; }
 				console.warn("Johnny Castaway could not start", error);
-				var panel = document.createElement("div");
-				panel.className = "castaway-retry";
-				var message = document.createElement("p");
+				host.classList.add("castaway-offline");
+				var preview = context.preview && window.frameElement;
+				if (!preview || !preview.matches(".studio-editor #stage #preview")) return;
+				var editor = preview.ownerDocument;
+				panel = editor.createElement("div");
+				panel.className = "ed-tools";
+				var message = editor.createElement("span");
+				message.className = "grp";
+				message.setAttribute("role", "status");
 				message.textContent = file ? "Choose the original johncast.exe freeware download." : "Could not load Johnny Castaway.";
 				panel.appendChild(message);
-				var retry = document.createElement("button");
+				var retry = editor.createElement("button");
+				retry.className = "btn small";
 				retry.textContent = "Retry";
 				retry.onclick = function () {
 					if (!window.CastawayData || !window.JSZip || !window.JohnnyReborn) { location.reload(); return; }
-					panel.remove(); start();
+					start();
 				};
 				panel.appendChild(retry);
 				if (window.CastawayData && window.JSZip && window.JohnnyReborn && window.crypto && crypto.subtle) {
-					var browse = document.createElement("button"), input = document.createElement("input");
+					var browse = editor.createElement("button"), input = editor.createElement("input");
+					browse.className = "btn small";
 					browse.textContent = "Open johncast.exe";
 					input.type = "file";
 					input.hidden = true;
 					input.accept = ".exe";
 					browse.onclick = function () { input.click(); };
 					input.onchange = function () {
-						if (input.files.length) { panel.remove(); start(input.files[0]); }
+						if (input.files.length) start(input.files[0]);
 					};
 					panel.appendChild(browse);
 					panel.appendChild(input);
 				}
-				host.appendChild(panel);
+				preview.closest("#stage").before(panel);
+				window.addEventListener("pagehide", removeRecovery);
 			}
 		}
 		start();
@@ -158,16 +181,14 @@
 			{ name: "Johnny Castaway: starting soon", tags: tags, values: { title: "Starting soon" }, thumbnail: "thumbs/johnnycastaway-start.webp?v=3" },
 			{ name: "Johnny Castaway: be right back", tags: tags, values: { title: "Be right back" }, thumbnail: "thumbs/johnnycastaway-brb.webp?v=3" }
 		],
-		libs: ["thirdparty/jszip.min.js", "thirdparty/johnny-reborn/engine.js?v=3", "overlays/templates/castaway-data.js"],
+		libs: ["thirdparty/jszip.min.js", "thirdparty/johnny-reborn/engine.js?v=3", "overlays/templates/castaway-data.js?v=2"],
 		css: ".castaway-stage{position:absolute;top:0;right:0;bottom:0;left:0;display:flex;flex-direction:column;align-items:stretch;background:#000;overflow:hidden}" +
 			".castaway-picture{position:relative;z-index:0;flex:1 1 0;min-height:0;overflow:hidden}" +
 			".castaway-picture canvas{position:absolute;top:0;left:0;width:100%;height:100%;image-rendering:pixelated}" +
 			".castaway-picture canvas:not([width='640']),.castaway-picture canvas:not([height='480']){object-fit:cover;image-rendering:auto}" +
 			".castaway-original{z-index:1;object-fit:contain}" +
-			".castaway-stage[aria-busy=true] .castaway-original{background:center/contain no-repeat url(thumbs/johnnycastaway.webp?v=3)}" +
-			".castaway-caption{flex:none;align-self:center;box-sizing:border-box;max-width:96%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:.55em 0 .65em;color:#fff5cf;font:bold 5vmin/1.1 'Courier New',monospace;letter-spacing:.08em;text-align:center}" +
-			".castaway-retry{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);color:white;text-align:center;font:16px/1.4 sans-serif}" +
-			".castaway-retry button{margin:.25em;padding:.5em .8em;cursor:pointer}",
+			".castaway-stage[aria-busy=true] .castaway-original,.castaway-offline .castaway-original{background:center/contain no-repeat url(thumbs/johnnycastaway.webp?v=3)}" +
+			".castaway-caption{flex:none;align-self:center;box-sizing:border-box;max-width:96%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:.55em 0 .65em;color:#fff5cf;font:bold 5vmin/1.1 'Courier New',monospace;letter-spacing:.08em;text-align:center}",
 		render: render
 	});
 })();

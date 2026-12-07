@@ -1,3 +1,7 @@
+/*! Copyright (c) Social Stream Ninja contributors. https://socialstream.ninja/
+ * SPDX-License-Identifier: GPL-3.0-only
+ * When redistributing, retain the copyright, license and warranty notices. Mark and date modifications.
+ */
 /* Corner decorations: birthday party. A bunch of balloons pressed up into the top corners with paper bunting along the
    edges; a two-tier cake with lit candles, wrapped presents, party hats and a popper in the bottom ones. Needs
    cornerkit.js. Chrome 80 friendly, ASCII only. */

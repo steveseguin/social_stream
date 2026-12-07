@@ -1,3 +1,7 @@
+/*! Copyright (c) Social Stream Ninja contributors. https://socialstream.ninja/
+ * SPDX-License-Identifier: GPL-3.0-only
+ * When redistributing, retain the copyright, license and warranty notices. Mark and date modifications.
+ */
 /* Activities are little silent scenes. Beats start after the character reaches the mark.
    Tier 0 is ordinary life, 1 is occasional, 2 is rare and 3 is an exceptionally rare visit. */
 (function () {

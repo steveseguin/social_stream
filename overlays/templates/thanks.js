@@ -1,3 +1,7 @@
+/*! Copyright (c) Social Stream Ninja contributors. https://socialstream.ninja/
+ * SPDX-License-Identifier: GPL-3.0-only
+ * When redistributing, retain the copyright, license and warranty notices. Mark and date modifications.
+ */
 /* Small thank-you moments pack: a corner-sized sticker pop for likes and shares (stickerpop), a neon thank-you sign
    (neonthanks), a raid fleet (raidfleet), a level-up pillar of light (levelup) and a toast with clinking glasses (clink).
    Built on fxkit.js. Every moment plays a short story and leaves the frame clear; the viewer's name, a small caption and a

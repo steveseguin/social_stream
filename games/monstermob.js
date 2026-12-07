@@ -1,3 +1,7 @@
+/*! Copyright (c) Social Stream Ninja contributors. https://socialstream.ninja/
+ * SPDX-License-Identifier: GPL-3.0-only
+ * When redistributing, retain the copyright, license and warranty notices. Mark and date modifications.
+ */
 // Monster Mob: everyone who chats becomes a little monster ambling along the bottom of the stream with their name overhead,
 // and no two are alike. A monster is put together from its owner's name: one of fourteen bodies, sixteen colours, fur or
 // skin, a pattern, eyes, a mouth, horns or ears, arms, legs and a tail. Of the few monsters a name could be, a newcomer

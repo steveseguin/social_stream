@@ -59,6 +59,10 @@
 		return out;
 	}
 	function install(config, types) {
+		/*! Social Stream Ninja starter code. Copyright (c) Social Stream Ninja contributors. https://socialstream.ninja/
+		 * SPDX-License-Identifier: GPL-3.0-only
+		 * When redistributing, retain copyright, license and warranty notices. Mark and date modifications.
+		 */
 		var canvas = document.getElementById("ssn-layout"), queues = [], timers = new Map(), queueTimer = null;
 		canvas.className = "ssn-layout-" + config.layout + " ssn-theme-" + config.theme + " ssn-motion-" + config.motion;
 		if (config.alertPosition === "center") canvas.classList.add("ssn-alert-center");

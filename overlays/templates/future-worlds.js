@@ -1,4 +1,8 @@
-﻿/* Fixed viewpoints. The background and all moving parts share a 1000 x 562.5 composition. */
+﻿/*! Copyright (c) Social Stream Ninja contributors. https://socialstream.ninja/
+ * SPDX-License-Identifier: GPL-3.0-only
+ * When redistributing, retain the copyright, license and warranty notices. Mark and date modifications.
+ */
+/* Fixed viewpoints. The background and all moving parts share a 1000 x 562.5 composition. */
 (function () {
 	"use strict";
 	var K = SSO.kit,

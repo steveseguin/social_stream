@@ -69,6 +69,24 @@ class MetadataTests(unittest.TestCase):
         self.assertEqual(icon["id"], "favicon")
         self.assertEqual(SEO.local_asset(self.root, path, icon["href"]), self.root / "icons/favicon.ico")
 
+    def test_studio_design_requires_matching_id_and_uses_its_own_preview(self):
+        markup = ('<meta name="ssn-overlay-design" content="clover">'
+                  '<link rel="image_src" href="preview.jpg" data-width="960" data-height="540" title="Clover in a meadow">')
+        base = "https://example.org/ssn"
+        for channel in ("", "beta/"):
+            self.write(channel + "overlays/clover/preview.jpg", "poster")
+            page = self.page(channel + "overlays/clover/index.html", markup)
+            updated, record = SEO.prepare_page(self.root, page, base)
+            head = SEO.PageHead(updated)
+            self.assertEqual(record["indexable"], not channel)
+            self.assertEqual(record["canonical"], base + "/overlays/clover/")
+            image = base + "/" + channel + "overlays/clover/preview.jpg"
+            self.assertEqual(head.meta("og:image")[0][3]["content"], image)
+            self.assertEqual(head.meta("twitter:image")[0][3]["content"], image)
+        for path in ("overlays/view.html", "overlays/editor.html", "overlays/scenery/index.html"):
+            _, _, record = self.prepare(self.page(path, markup))
+            self.assertFalse(record["indexable"], path)
+
     def test_beta_uses_stable_canonical_but_local_beta_favicon(self):
         path = self.page("beta/docs/example.html", '<title>Beta guide</title>')
         _, head, record = self.prepare(path)
@@ -151,6 +169,30 @@ class MetadataTests(unittest.TestCase):
 
 
 class RepositoryTests(unittest.TestCase):
+    def test_overlay_source_and_license_notices(self):
+        gallery = json.loads((ROOT / "docs/data/overlay-gallery.json").read_text(encoding="utf-8"))
+        games = (ROOT / "games/catalog.js").read_text(encoding="utf-8")
+        games = json.loads(games[games.index("["):games.rindex("]") + 1])
+        community = {e["path"].split("?")[0] for e in gallery if e.get("tier") == "community"}
+        pages = {e["path"].split("?")[0] for e in gallery + games}
+        pages.update(("overlays/view.html", "overlays/editor.html", "overlays/index.html"))
+        for page in sorted(pages):
+            with self.subTest(page=page):
+                source = (ROOT / page).read_text(encoding="utf-8")
+                head = SEO.PageHead(source)
+                self.assertEqual(head.meta("dcterms.source")[0][3]["content"],
+                                 SEO.canonical_url(Path(page)))
+                if page in community:
+                    self.assertIn("Community overlay distributed by Social Stream Ninja", source)
+                else:
+                    self.assertIn("Copyright (c) Social Stream Ninja contributors.", source)
+                    self.assertEqual(head.links("license")[0][3]["href"], "https://www.gnu.org/licenses/gpl-3.0.html")
+        for pack in (ROOT / "overlays/templates").glob("*.js"):
+            with self.subTest(pack=pack.name):
+                header = pack.read_text(encoding="utf-8-sig").split("*/", 1)[0]
+                self.assertIn("https://socialstream.ninja/", header)
+                self.assertIn("SPDX-License-Identifier:", header)
+
     def test_every_page_has_metadata_and_resolvable_packaged_icons(self):
         changed, records = SEO.prepare(ROOT, check=True)
         self.assertEqual(changed, [], "Run python scripts/prepare-pages-seo.py --root .")

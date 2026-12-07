@@ -1,3 +1,7 @@
+/*! Copyright (c) Social Stream Ninja contributors. https://socialstream.ninja/
+ * SPDX-License-Identifier: GPL-3.0-only
+ * When redistributing, retain the copyright, license and warranty notices. Mark and date modifications.
+ */
 // Crowd kit: the shared street behind the themed chat crowds (Monster Mob, Pet Parade, Pixel Heroes, Bot Squad, Moon Walkers).
 // Everyone who chats becomes a little character walking along the bottom of the stream with their name over their head.
 // The kit keeps the crowd: who is here, where they stand, walking, jumping, meeting, name tags and speech bubbles. A theme

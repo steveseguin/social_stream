@@ -66,6 +66,7 @@ document.addEventListener("DOMContentLoaded", function () {
 	$("name").textContent = def.name;
 	$("desc").textContent = def.description || "";
 	document.title = def.name + " - Overlay Editor - Social Stream Ninja";
+	SSO.describeDesign(def);
 
 	// Sample words come with the overlay: its defaults, and the words its styles bring. Anything else in a text box is
 	// the viewer's own.

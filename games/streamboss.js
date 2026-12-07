@@ -1,3 +1,7 @@
+/*! Copyright (c) Social Stream Ninja contributors. https://socialstream.ninja/
+ * SPDX-License-Identifier: GPL-3.0-only
+ * When redistributing, retain the copyright, license and warranty notices. Mark and date modifications.
+ */
 // Stream Boss: a boss with a health bar that the whole chat fights. Every message is a hit; tips, subs and raids hit hard.
 // Whoever lands the final blow becomes the next boss, with their own face in the frame. A compact widget for any corner.
 (function () {

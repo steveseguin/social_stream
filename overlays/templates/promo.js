@@ -1,3 +1,7 @@
+/*! Copyright (c) Social Stream Ninja contributors. https://socialstream.ninja/
+ * SPDX-License-Identifier: GPL-3.0-only
+ * When redistributing, retain the copyright, license and warranty notices. Mark and date modifications.
+ */
 /* Promo overlays: socials lists, streamer name signs, tip requests, merch, wishlists, next-stream calendar.
    Movement is deliberately slow — these sit on screen for hours. */
 (function () {

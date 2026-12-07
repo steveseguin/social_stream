@@ -1,3 +1,7 @@
+/*! Copyright (c) Social Stream Ninja contributors. https://socialstream.ninja/
+ * SPDX-License-Identifier: GPL-3.0-only
+ * When redistributing, retain the copyright, license and warranty notices. Mark and date modifications.
+ */
 // Beacon Relay, drawn: chat carries a flame up a mountain path, one lantern per pass, to light the beacon at the top.
 // The rules live in teamplay-engine.js and chat arrives through audience-page.js; this file only draws what the engine reports.
 (function () {

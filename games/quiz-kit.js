@@ -1,3 +1,7 @@
+/*! Copyright (c) Social Stream Ninja contributors. https://socialstream.ninja/
+ * SPDX-License-Identifier: GPL-3.0-only
+ * When redistributing, retain the copyright, license and warranty notices. Mark and date modifications.
+ */
 // Quiz kit: the show behind Clue Drop, Sneak Peek, Emoji Charades and Quiz Night. Chat types the answer. The first three
 // right answers take the prize in order, and the prize shrinks as the clues come out. A top ten is shown between rounds.
 // quiz-view.js draws it. Rounds come from quiz-clues.js, quiz-emoji.js and quiz-flags.js, from the page address

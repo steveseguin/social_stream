@@ -1,3 +1,7 @@
+/*! Copyright (c) Social Stream Ninja contributors. https://socialstream.ninja/
+ * SPDX-License-Identifier: GPL-3.0-only
+ * When redistributing, retain the copyright, license and warranty notices. Mark and date modifications.
+ */
 /* Transparent layers use the same 1600 x 900 coordinates as the room photographs. */
 (function () {
 	"use strict";
@@ -76,7 +80,7 @@
 			'<feGaussianBlur stdDeviation="2.8"/><feBlend in2="SourceGraphic" mode="darken"/><feGaussianBlur stdDeviation="2.5"/></filter></defs>' +
 			'<image href="' + url + '" width="1600" height="900" preserveAspectRatio="none" mask="url(#old-flakes)" filter="url(#settled-snow)"/>';
 		return glass + '<g mask="url(#bay-panes)">' + outside + snowfall() + '</g>' +
-			candle(url, 233, 676, 35) + candlelight(233, 694, 59, 75, .16) + candlelight(233, 830, 63, 19, .22);
+			'<image href="photos/layers/bay-lantern.webp" x="165.55" y="624.55" width="131.10" height="231.46" preserveAspectRatio="none"/>';
 	}
 
 	// Resample the flame and the glass immediately behind it about the wick.

@@ -1,3 +1,7 @@
+/*! Copyright (c) Social Stream Ninja contributors. https://socialstream.ninja/
+ * SPDX-License-Identifier: GPL-3.0-only
+ * When redistributing, retain the copyright, license and warranty notices. Mark and date modifications.
+ */
 /* Corner decorations: the kit. Load it after fxkit.js and before the corners-*.js theme files and corners.js.
 
    Artwork that sits in the corners of the frame. It is painted once, a little at a time so that loading never stalls the

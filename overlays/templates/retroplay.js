@@ -1,3 +1,7 @@
+/*! Copyright (c) Social Stream Ninja contributors. https://socialstream.ninja/
+ * SPDX-License-Identifier: GPL-3.0-only
+ * When redistributing, retain the copyright, license and warranty notices. Mark and date modifications.
+ */
 /* The 8-bit game that plays itself: a small robot runs, jumps and shoots its way through the 8-bit backgrounds (retro8.js),
    stage after stage, a boss at the end of each, for as long as the source is up. Nobody plays it; it is there to be watched on a break screen.
    Built on fxkit.js, retro8.js (SSO.bit8: the scenes, their indexed bitmaps and painters) and retroplay-art.js (sprites).

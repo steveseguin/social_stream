@@ -1,3 +1,7 @@
+/*! Copyright (c) Social Stream Ninja contributors. https://socialstream.ninja/
+ * SPDX-License-Identifier: GPL-3.0-only
+ * When redistributing, retain the copyright, license and warranty notices. Mark and date modifications.
+ */
 // 8-Bit Bunch: everyone who chats becomes a small pixel character from an 8-bit game that never existed, walking along
 // the bottom of the stream with their name overhead. There are knights and wizards, bats and slimes, a crab, a golem, a
 // witch on a broom: every one its own shape, and a newcomer gets a kind nobody on the street has yet. Chatting earns

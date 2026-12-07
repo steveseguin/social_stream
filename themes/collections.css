@@ -1,3 +1,7 @@
+/*! Copyright (c) Social Stream Ninja contributors. https://socialstream.ninja/themes/collections.css
+ * SPDX-License-Identifier: GPL-3.0-only
+ * When redistributing, retain the copyright, license and warranty notices. Mark and date modifications.
+ */
 /* Matching chat, featured and alert collections. Packaged CSS; no remote assets. */
 .style-cute, .theme-cute { --collection-bg: #fff1f6; --collection-text: #452b47; --collection-accent: #b83d76; --collection-radius: 20px; }
 .style-cozy, .theme-cozy { --collection-bg: #faf1df; --collection-text: #493a2c; --collection-accent: #82623a; --collection-radius: 14px; }

@@ -1,3 +1,7 @@
+/*! Copyright (c) Social Stream Ninja contributors. https://socialstream.ninja/
+ * SPDX-License-Identifier: GPL-3.0-only
+ * When redistributing, retain the copyright, license and warranty notices. Mark and date modifications.
+ */
 // Sky Drop: chat types !jump to parachute out of the airship, then left / right to steer onto the target raft.
 // No board: the stream is the sky. Built for portrait (9:16); in a wide window the play area keeps its shape (&align=left|center|right).
 (function () {

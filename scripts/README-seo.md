@@ -31,6 +31,14 @@ for a subdirectory deployment, add its sitemap address to the host's root
 - Session-based overlays, source connectors, controls, tests served at the site
   root and all `/beta/` copies get `noindex`. Beta guides reference stable
   canonical URLs. An authored public `noindex` remains in effect.
+- The public Overlay Studio and game galleries include static directories.
+  Rebuild their directories and individual Studio design pages after catalog changes
+  with `node scripts/build-overlay-gallery.cjs --directories` (requires Playwright Chromium).
+  Each public Studio design uses `overlays/<design ID>/index.html`. The ID also
+  identifies saved editor and OBS links. Keep it when changing a display name.
+  Pages reuse a preset poster or capture the viewer's sample output on first build.
+  Add `--refresh-previews` to refresh the captured posters after visual changes.
+  Run the page metadata builder above to update the sitemap.
 - The sitemap is generated from indexable pages only, using the same canonical
   URLs as their heads. It does not invent modification dates. The legacy
   `landing.html` consolidates to the homepage; `beta.html` is the public download

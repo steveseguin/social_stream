@@ -26,70 +26,22 @@ window.SSNGroupQuiz = function (onClose, draw) {
 		voting = false;
 	var next, shownSecond, barStep, dots;
 	var still = !!K.calm || !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-	// The faces of the people who have voted. Their choices stay hidden until the reveal.
-	var FACES = 6,
-		FACE = 40,
-		STEP = 27,
-		DENSITY = 3;
 	var foot = make('div', 'foot'),
 		said = make('div', 'said'),
-		crowd = make('div', 'crowd off'),
-		facebox = make('div', 'facebox'),
-		faces = make('canvas'),
 		tally = make('span', 'tally'),
-		pen = faces.getContext('2d');
-	var voters = new Map(),
-		shown = [],
-		order = 0,
-		news = false,
-		newsDue = 0,
-		stale = true,
+		tallyDirty = false,
 		lastScore = score.textContent;
 	paper.insertBefore(foot, result);
 	said.appendChild(result);
 	said.appendChild(get('sample'));
 	foot.appendChild(said);
-	facebox.appendChild(faces);
-	crowd.appendChild(facebox);
-	crowd.appendChild(tally);
-	crowd.setAttribute('aria-hidden', 'true');
-	foot.appendChild(crowd);
-	faces.width = ((FACES - 1) * STEP + FACE) * DENSITY;
-	faces.height = FACE * DENSITY;
+	foot.appendChild(tally);
 	if (still) quiz.classList.add('calm');
 	function restart(el, name) {
 		el.classList.remove(name);
 		if (still) return;
 		void el.offsetWidth;
 		el.classList.add(name);
-	}
-	function paintFaces() {
-		if (!stale) return;
-		stale = false;
-		var list = shown.slice(-FACES),
-			r = FACE / 2;
-		pen.setTransform(DENSITY, 0, 0, DENSITY, 0, 0);
-		pen.clearRect(0, 0, faces.width, faces.height);
-		for (var i = 0; i < list.length; i++) K.face(pen, list[i], r + i * STEP, r, r);
-	}
-	function showCrowd(first, text) {
-		var n = Math.min(FACES, shown.length),
-			label = make('span');
-		facebox.style.width = (n ? (n - 1) * STEP + FACE : 0) + 'px';
-		tally.textContent = '';
-		if (first) {
-			var who = make('b');
-			who.textContent = first;
-			tally.appendChild(who);
-		}
-		label.textContent = text;
-		tally.appendChild(label);
-		crowd.classList.remove('off');
-		stale = true;
-	}
-	function countCrowd() {
-		news = false;
-		if (voters.size) showCrowd('', voters.size + (voters.size === 1 ? ' vote' : ' votes'));
 	}
 	function stop() {
 		voting = false;
@@ -105,12 +57,8 @@ window.SSNGroupQuiz = function (onClose, draw) {
 		stop();
 		question = q;
 		ballot = window.SSNArcadeDisplay.ballot(q.choices.length, Infinity);
-		voters = new Map();
-		shown = [];
-		order = 0;
-		news = false;
-		stale = true;
-		crowd.classList.add('off');
+		tallyDirty = false;
+		tally.textContent = '';
 		quiz.classList.remove('revealed');
 		get('category').textContent = q.category;
 		get('question').textContent = q.prompt;
@@ -149,8 +97,6 @@ window.SSNGroupQuiz = function (onClose, draw) {
 		quiz.classList.toggle('urgent', seconds > 0 && seconds <= 3);
 		get('clock').textContent = seconds ? seconds + 's' : 'Counting votes';
 		if (still || !seconds) timer.style.transform = 'scaleX(' + seconds / answerSeconds + ')';
-		// A profile photo may have finished loading since the strip was last painted.
-		stale = true;
 	}
 	// The bar and the waiting dots move a few times a second from here. A CSS animation would have the browser
 	// work on every frame, which costs the most where a browser source is drawn without a GPU.
@@ -208,21 +154,6 @@ window.SSNGroupQuiz = function (onClose, draw) {
 			result.appendChild(tag);
 		}
 	}
-	// The reveal names the first voter with the right answer and shows who else found it.
-	function credit() {
-		var right = [];
-		voters.forEach(function (voter) {
-			if (voter.choice === question.correct) right.push(voter);
-		});
-		if (!right.length) return;
-		right.sort(function (a, b) {
-			return a.order - b.order;
-		});
-		shown = right.slice(0, FACES).map(function (voter) {
-			return voter.player;
-		});
-		showCrowd(right[0].player.name, (right.length > 1 ? ' +' + (right.length - 1) : '') + ' got it');
-	}
 	function burst(row) {
 		var box = make('div', 'burst'),
 			colors = ['#2f7a4a', '#e0a93b', '#cf6538', '#1f5f8b', '#9c3b35'];
@@ -250,7 +181,6 @@ window.SSNGroupQuiz = function (onClose, draw) {
 		}, 0);
 		quiz.classList.add('revealed');
 		rows.children[question.correct].classList.add('correct');
-		countCrowd();
 		if (winner < 0) {
 			result.textContent = 'No votes. The answer was ' + question.choices[question.correct] + '.';
 			return;
@@ -278,7 +208,6 @@ window.SSNGroupQuiz = function (onClose, draw) {
 				'). ' +
 				(right ? 'Correct!' : 'The answer was ' + question.choices[question.correct] + '.')
 		);
-		credit();
 		if (right && !still) burst(rows.children[winner]);
 	}
 	function hold(ms, fn) {
@@ -288,15 +217,7 @@ window.SSNGroupQuiz = function (onClose, draw) {
 	}
 	K.onChat(function (msg) {
 		if (!voting || msg.receivedAt < openedAt || msg.receivedAt >= deadline) return;
-		var choice = index(msg.text);
-		if (!ballot.cast(msg, choice)) return;
-		var fresh = !voters.has(msg.player.key);
-		// A changed vote moves that voter to the back of the line.
-		voters.set(msg.player.key, { player: msg.player, choice: choice, order: ++order });
-		if (!fresh) return;
-		shown.push(msg.player);
-		if (shown.length > FACES * 2) shown.shift();
-		news = true;
+		if (ballot.cast(msg, index(msg.text))) tallyDirty = true;
 	});
 	function tick() {
 		if (score.textContent !== lastScore) {
@@ -306,10 +227,10 @@ window.SSNGroupQuiz = function (onClose, draw) {
 		if (!deadline) return;
 		var now = performance.now(),
 			left = deadline - now;
-		// A busy chat updates the strip of faces four times a second, not once for every vote.
-		if (news && now >= newsDue) {
-			newsDue = now + 250;
-			countCrowd();
+		if (tallyDirty) {
+			var total = ballot.totals.reduce(function (a, b) { return a + b; }, 0);
+			tally.textContent = total + (total === 1 ? ' vote' : ' votes');
+			tallyDirty = false;
 		}
 		if (voting) {
 			setClock(Math.max(0, Math.ceil((left - deliveryMs) / 1000)));
@@ -336,10 +257,8 @@ window.SSNGroupQuiz = function (onClose, draw) {
 			760
 		);
 	window.SSNFitCard(get('quiz'), K.params);
-	K.loop(tick, function () {
-		paintFaces();
-		if (draw) draw();
-	});
+	// The kit ticks hidden games when update and draw are separate.
+	K.loop(tick, draw || function () {});
 	K.start();
 	return { show: show, open: open, reveal: reveal, hold: hold, stop: stop, get: get };
 };

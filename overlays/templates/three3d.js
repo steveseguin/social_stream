@@ -1,3 +1,7 @@
+/*! Copyright (c) Social Stream Ninja contributors. https://socialstream.ninja/
+ * SPDX-License-Identifier: GPL-3.0-only
+ * When redistributing, retain the copyright, license and warranty notices. Mark and date modifications.
+ */
 /* 3D pack: scenes built with three.js (r149, vendored in thirdparty/three and loaded only by these templates).
    A seasonal floating-island diorama, a spinning trophy, raining 3D coins, sky lanterns and a disco ball.
    Everything is modelled in code, so nothing else is downloaded. Keep this Chrome 80 friendly. */

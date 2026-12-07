@@ -1,3 +1,7 @@
+/*! Copyright (c) Social Stream Ninja contributors. https://socialstream.ninja/
+ * SPDX-License-Identifier: GPL-3.0-only
+ * When redistributing, retain the copyright, license and warranty notices. Mark and date modifications.
+ */
 /* Sprites, colours and lettering for the 8-bit game that plays itself (retroplay.js). Load this before it. ASCII only.
    Every sprite is a list of text rows: one character per art pixel, "." is see-through, and each other character names a
    colour in PAL below. Characters 5 6 7 are the hero's armour (light, mid, dark) and 8 9 the trim, which the game recolours.

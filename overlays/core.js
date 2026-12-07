@@ -1,3 +1,7 @@
+/*! Copyright (c) Social Stream Ninja contributors. https://socialstream.ninja/
+ * SPDX-License-Identifier: GPL-3.0-only
+ * When redistributing, retain the copyright, license and warranty notices. Mark and date modifications.
+ */
 /* Static overlay core: shared helpers + template registry for overlays/view.html, editor.html and index.html.
    Overlay settings travel in the display URL. Keep this Chrome 80 friendly. */
 (function (global) {
@@ -66,6 +70,22 @@
 		templateMap[def.id] = def;
 	};
 	SSO.list = function () { return templates.slice(); };
+
+	// Use catalog text only. Custom messages and session settings stay out of page metadata.
+	SSO.describeDesign = function (def) {
+		var title = document.querySelector('meta[property="og:title"]');
+		if (title) { title.content = def.name + " | Social Stream Ninja"; }
+		var source = document.querySelector('meta[name="dcterms.source"]');
+		if (source) {
+			var publicDesign = !def.directOnly || def.presets.some(function (preset) { return preset.gallery; });
+			source.content = "https://socialstream.ninja/overlays/" + (publicDesign ? encodeURIComponent(def.id) + "/" : "editor.html?t=" + encodeURIComponent(def.id));
+		}
+		if (def.description) {
+			document.querySelectorAll('meta[name="description"],meta[property="og:description"]').forEach(function (tag) {
+				tag.content = def.description;
+			});
+		}
+	};
 
 	// Governed frames can be more than 50ms apart. Keep their elapsed time, but
 	// retain each animation's pause limit after a hidden tab or a long stall.

@@ -8,7 +8,6 @@
 	var OBS_TEMPLATES = ["pets", "status", "scenename", "scenetimer", "rundown", "recap", "livetimer", "growth", "lowerthirdfx", "coins3d", "winner", "fireworks", "namedraw", "podium", "moment", "raid", "numberdraw", "dice", "spinner", "coinflip", "carddraw", "listdraw", "crystalball", "rps", "followburst", "subforge", "giftdrop", "tipchest", "cheergems", "stickerpop", "neonthanks", "raidfleet", "levelup", "clink", "meteor", "dragon", "vault", "launch", "storm", "supernova", "tipplane", "tomatosplat", "glassbreak", "donuttoss"];
 	var catalog = window.StudioCollections;
 	var MAX_LOADING = 2;
-	var firstPicks = ["lastlighthouse", "donuttoss", "retroplay", "photo", "clover", "banner", "frame", "liquidlight", "arcadebreak", "clock", "givingtree", "lowerthird"];
 	var collectionPicks = {
 		breaks: ["lastlighthouse", "arcadebreak", "screen", "vscreen", "rainhouse", "countscreen"],
 		backgrounds: ["lastlighthouse", "retroplay", "liquidlight", "backdrop", "photo", "tinyworld", "city", "retrofight"],
@@ -23,6 +22,7 @@
 	var tagLabels = Object.create(null);
 	SSO.VIBES.forEach(function (style) { tagLabels[style[0]] = style[1]; });
 	tagLabels.cyber = "Neon / cyber";
+	tagLabels["pixel-art"] = "Pixel art";
 	var cols = parseInt(SSO.store.get("gallery-cols"), 10) || (window.innerWidth < 900 ? 2 : 3);
 	if ([2, 3, 4].indexOf(cols) === -1) { cols = 3; }
 	var bg = SSO.store.get("gallery-bg") || "game";
@@ -43,11 +43,7 @@
 		state.collection = Object.prototype.hasOwnProperty.call(catalog.collections, hash.get("collection")) ? hash.get("collection") : "";
 		state.group = state.collection === "backgrounds" && Object.prototype.hasOwnProperty.call(catalog.groups, hash.get("group")) ? hash.get("group") : "";
 		state.features = (hash.get("features") || "").split(",").filter(function (key) { return Object.prototype.hasOwnProperty.call(catalog.features, key); }).join(",");
-		var legacy = ["cat", "type", "input", "vibe", "sort", "page"].some(function (k) { return hash.has(k); });
-		state.view = hash.get("view");
-		if (state.view !== "designs" && state.view !== "presets") {
-			state.view = !state.collection && !state.features && !hash.has("tags") && legacy || SSO.store.get("gallery-view") === "presets" ? "presets" : "designs";
-		}
+		state.view = hash.get("view") === "designs" ? "designs" : "presets";
 		state.type = SSO.get(hash.get("type") || "") ? hash.get("type") : "";
 		state.sort = ["mix", "cat", "name", "shuffle"].indexOf(hash.get("sort")) !== -1 ? hash.get("sort") : "mix";
 		state.seed = state.sort === "shuffle" ? hash.get("seed") || Math.random().toString(36).slice(2) : "";
@@ -83,12 +79,59 @@
 				tags: preset.tags || [],
 				index: idx,
 				order: catOrder.indexOf(def.category) * 100000 + ti * 100 + idx,
-				// Featured mix: the first style of every type, one category after another, then the second
-				// styles, and so on. The first page shows the range instead of sixty banners in a row.
 				mix: idx * 1000000 + typeRank[def.id] * 1000 + catOrder.indexOf(def.category)
 			});
 		});
 	});
+
+	// Rank the whole catalog once so grouping, filtering and paging all draw from the same order.
+	function rankFeatured() {
+		var essentials = [], showcases = [];
+		var framePicks = [
+			"Grid marshal", "Night heron", "Velvet FM", "Starport departure", "Slipstream GT", "Emerald fanlight",
+			"Violet horizon", "Fern fronds", "Mixtape deck",
+			"Obsidian blade", "Cherry blossoms", "Rooftop afterglow", "Three hearts left", "Midnight Deco", "Four track mixer"
+		];
+		var frames = cards.filter(function (card) { return card.def.id === "frame"; });
+		function framePriority(card) {
+			var pick = framePicks.indexOf(card.preset.name);
+			if (pick >= 0) return pick;
+			if (card.preset.name === "Clean white") return framePicks.length + frames.length;
+			return framePicks.length + card.index;
+		}
+		frames.sort(function (a, b) { return framePriority(a) - framePriority(b); });
+		frames.forEach(function (card, rank) { card.frameOrder = rank; });
+		var firstEssentials = [
+			"countscreen/Neon ring", "frame/" + framePicks[0], "lowerthird/Broadcast slab", "nextstream/Next stream card",
+			"photo/Rainy loft office", "screen/Thanks + QR", "vscreen/Starting soon (vertical)", "giveaway/Giveaway ticket",
+			"socialline/Clean white line", "raid/Raid welcome", "qrcard/Discord card", "banner/Under-cam black"
+		];
+		var firstShowcases = [
+			"screen/Garden hedge maze BRB", "lastlighthouse/The Last Lighthouse Keeper", "liquidlight/Moonflower Passage",
+			"clover/Clover's meadow", "retroplay/8-bit game that plays itself: the full tour", "donuttoss/Pink sprinkle barrage"
+		];
+		cards.forEach(function (card) {
+			if (card.def.directOnly && !card.preset.gallery) return;
+			var key = card.def.id + "/" + card.preset.name;
+			var showcase = firstShowcases.indexOf(key) >= 0 || ["worlds", "3d", "pets", "fun"].indexOf(card.def.category) >= 0;
+			var picks = showcase ? firstShowcases : firstEssentials;
+			var priority = picks.indexOf(key);
+			// Spread a template's variations through the list, including those with many dozens of presets.
+			var index = card.def.id === "frame" ? card.frameOrder : card.index;
+			var position = priority >= 0 ? priority - picks.length : index / Math.max(1, card.def.presets.length);
+			(showcase ? showcases : essentials).push({ card: card, position: position });
+		});
+		function compare(a, b) { return a.position - b.position || a.card.mix - b.card.mix; }
+		essentials.sort(compare);
+		showcases.sort(compare);
+		var total = essentials.length + showcases.length, shown = 0;
+		for (var i = 0; i < total; i++) {
+			var show = Math.round((i + 1) * showcases.length / total) > shown;
+			var entry = show ? showcases[shown++] : essentials[i - shown];
+			entry.card.featuredOrder = i;
+		}
+	}
+	rankFeatured();
 
 	function query(card) {
 		return card.query || (card.query = SSO.presetQuery(card.def, card.preset));
@@ -160,8 +203,7 @@
 	};
 	$("group-designs").onchange = function () {
 		state.view = this.checked ? "designs" : "presets";
-		SSO.store.set("gallery-view", state.view);
-		state.page = 1; render();
+		state.page = 1; render(true);
 	};
 	var quickFilters = document.querySelectorAll(".quick-filters button");
 	quickFilters.forEach(function (button) {
@@ -185,7 +227,8 @@
 		state.page = 1;
 		render();
 	}
-	quickTags.concat(otherTags).forEach(function (tag) {
+	var tagBox = $("tag-buttons"), moreTags = $("more-tags");
+	var tagButtons = quickTags.concat(otherTags).map(function (tag) {
 		var button = document.createElement("button");
 		button.type = "button";
 		button.className = "chip";
@@ -193,26 +236,58 @@
 		button.textContent = tagLabels[tag];
 		button.onclick = function () {
 			toggleTag(tag);
-			if (button.hidden) $("more-tags").focus();
 		};
-		$("tag-buttons").appendChild(button);
+		tagBox.appendChild(button);
+		return button;
 	});
-	$("more-tags").onchange = function () { if (this.value) toggleTag(this.value); };
+	moreTags.onchange = function () {
+		if (this.value) toggleTag(this.value);
+	};
+	function fitTags() {
+		var focused = document.activeElement, chosen = moreTags.value;
+		tagButtons.forEach(function (button) {
+			button.hidden = button.disabled && quickTags.indexOf(button.dataset.tag) < 0;
+		});
+		var space = tagBox.getBoundingClientRect().width, gap = parseFloat(getComputedStyle(tagBox).columnGap) || 0;
+		// Measure before hiding any chips. Keep active filters reachable first, then fill the row with available tags.
+		var chips = tagButtons.filter(function (button) { return !button.hidden; }).map(function (button) {
+			var selected = button.getAttribute("aria-pressed") === "true";
+			return { button: button, width: button.getBoundingClientRect().width, priority: selected ? 0 : button.disabled ? 2 : 1 };
+		});
+		chips.sort(function (a, b) { return a.priority - b.priority; });
+		chips.forEach(function (chip) {
+			chip.button.hidden = chip.width > space;
+			if (!chip.button.hidden) space -= chip.width + gap;
+		});
+		moreTags.length = 1;
+		tagButtons.forEach(function (button) {
+			if (!button.hidden || button.disabled) return;
+			var label = button.textContent;
+			if (button.getAttribute("aria-pressed") === "true") label = "Remove " + label;
+			moreTags.add(new Option(label, button.dataset.tag));
+		});
+		moreTags.disabled = moreTags.length === 1;
+		if ((tagBox.contains(focused) && focused.hidden) || (focused === moreTags && moreTags.disabled)) {
+			var next = moreTags;
+			if (moreTags.disabled) {
+				next = tagButtons.find(function (b) { return b.dataset.tag === chosen && !b.hidden && !b.disabled; })
+					|| tagBox.querySelector("button:not([hidden]):not(:disabled)") || $("search");
+			}
+			next.focus();
+		}
+	}
+	if (window.ResizeObserver) new ResizeObserver(fitTags).observe(tagBox);
+	else window.addEventListener("resize", fitTags);
+	if (document.fonts) document.fonts.ready.then(fitTags);
 	function showTags(presets) {
 		var available = Object.create(null);
 		presets.forEach(function (card) { card.tags.forEach(function (tag) { available[tag] = true; }); });
-		$("tag-buttons").querySelectorAll("button").forEach(function (button) {
+		tagButtons.forEach(function (button) {
 			var tag = button.dataset.tag, selected = state.tags.indexOf(tag) >= 0;
-			button.hidden = !selected && quickTags.indexOf(tag) < 0;
 			button.disabled = !selected && !available[tag];
 			button.setAttribute("aria-pressed", String(selected));
 		});
-		var more = $("more-tags");
-		more.length = 1;
-		otherTags.forEach(function (tag) {
-			if (available[tag] && state.tags.indexOf(tag) < 0) more.add(new Option(tagLabels[tag], tag));
-		});
-		more.disabled = more.length === 1;
+		fitTags();
 	}
 	SSO.CATEGORIES.forEach(function (c) {
 		$("category").appendChild(new Option(c.label, c.id));
@@ -259,12 +334,12 @@
 				return contains(c.info.describe().text + " " + catalog.words(c.def.description));
 			});
 		}
-		var featured = state.sort === "mix" && state.view === "designs" && !state.type && state.cat === "all" && !q;
-		var picks = collectionPicks[state.group] || collectionPicks[state.collection] || firstPicks;
+		var picks = collectionPicks[state.group] || collectionPicks[state.collection];
+		var featured = picks && state.sort === "mix" && !state.type && state.cat === "all" && !q;
 		var first = Object.create(null);
 		if (featured) list.forEach(function (card) {
 			var id = card.def.id;
-			if (!first[id]) first[id] = card;
+			if (!first[id] || (id === "frame" && card.frameOrder < first[id].frameOrder)) first[id] = card;
 			var rank = picks.indexOf(id);
 			card.featuredRank = first[id] === card && rank >= 0 ? rank : picks.length;
 		});
@@ -273,7 +348,10 @@
 			if (featured && a.featuredRank !== b.featuredRank) return a.featuredRank - b.featuredRank;
 			if (state.sort === "name") { return a.preset.name.localeCompare(b.preset.name); }
 			if (state.sort === "shuffle") { return a.rnd - b.rnd; }
-			if (state.sort === "mix") { return a.mix - b.mix; }
+			if (state.sort === "mix") {
+				if (state.type === "frame") return a.frameOrder - b.frameOrder;
+				return state.type ? a.mix - b.mix : a.featuredOrder - b.featuredOrder;
+			}
 			return a.order - b.order;
 		});
 		return list;
@@ -399,7 +477,7 @@
 			if (current) { b.setAttribute("aria-current", "page"); }
 			b.addEventListener("click", function () {
 				state.page = page;
-				render();
+				render(true);
 				var current = $("pagerTop").querySelector('[aria-current="page"]');
 				if (current) { current.focus(); }
 				window.scrollTo(0, $("gallery-filters").getBoundingClientRect().top + window.pageYOffset - 96);
@@ -417,7 +495,7 @@
 		btn("Next ›", state.page + 1, state.page >= pages);
 	}
 
-	function saveFilters() {
+	function saveFilters(push) {
 		var params = new URLSearchParams();
 		["input", "cat", "type", "q", "sort", "seed", "page", "collection", "group", "features"].forEach(function (key) {
 			var value = state[key];
@@ -425,18 +503,22 @@
 			params.set(key, value);
 		});
 		if (state.tags.length) params.set("tags", state.tags.join(","));
-		var legacy = !state.collection && !state.features && !state.tags.length && ["cat", "type", "input", "sort", "page"].some(function (key) { return params.has(key); });
-		if (state.view !== (legacy ? "presets" : "designs") || !legacy && (state.page > 1 || SSO.store.get("gallery-view") === "presets")) params.set("view", state.view);
-		var hash = "#" + params.toString();
-		if (hash !== location.hash && (hash !== "#" || location.hash)) {
-			try { history.replaceState(null, "", hash); } catch (e) {}
+		if (state.view === "designs") params.set("view", "designs");
+		var filters = params.toString();
+		var hash = filters ? "#" + filters : "";
+		if (hash !== location.hash || location.href.slice(-1) === "#") {
+			var url = location.pathname + location.search + hash;
+			try {
+				if (push) history.pushState(null, "", url);
+				else history.replaceState(null, "", url);
+			} catch (e) {}
 		}
 		params.set("view", state.view);
 		galleryFilters = params.toString();
 		if (window.setStudioFavouriteReturn) window.setStudioFavouriteReturn(galleryFilters);
 	}
 
-	function render() {
+	function render(push) {
 		$("input").value = state.input;
 		$("collection-select").value = state.collection;
 		$("scene-groups").hidden = state.collection !== "backgrounds";
@@ -499,7 +581,7 @@
 		if (!slice.length) {
 			grid.innerHTML = '<div class="empty">No overlays match these filters.</div>';
 		}
-		saveFilters();
+		saveFilters(push);
 		var pickedLink;
 		slice.forEach(function (variants) {
 			var selected = pickedCard ? variants.indexOf(pickedCard) : -1;
@@ -566,7 +648,7 @@
 			if (play) { play.remove(); play = null; }
 			if (star) star.update();
 			var scene = card.info.uses.some(function (k) { return k === "breaks" || k === "backgrounds" || k === "art"; });
-			wrap.classList.toggle("scene-card", scene);
+			wrap.classList.toggle("scene-card", scene || (card.def.id === "frame" && !!card.preset.thumbnail));
 			wrap.classList.toggle("wide-artwork", !!card.preset.thumbnail && card.info.describe().size[0] / card.info.describe().size[1] <= 2);
 			box.className = "thumb bg-" + thumbBg(card);
 			a.href = "editor.html?" + query(card) + "#gallery=" + encodeURIComponent(galleryFilters + "&pick=" + card.def.id + "." + card.index);
@@ -591,7 +673,7 @@
 				if (previewObserver) { img.dataset.src = poster; previewObserver.observe(box); } else img.src = poster;
 				box.appendChild(img);
 			} else useLive();
-			if (poster && !card.def.still) {
+			if (poster && !card.def.still && card.preset.motionPreview !== false) {
 				play = document.createElement("button");
 				play.type = "button"; play.className = "motion-preview"; play.textContent = "Play preview";
 				play.setAttribute("aria-label", "Motion preview of " + card.preset.name);

@@ -1,3 +1,7 @@
+/*! Copyright (c) Social Stream Ninja contributors. https://socialstream.ninja/
+ * SPDX-License-Identifier: GPL-3.0-only
+ * When redistributing, retain the copyright, license and warranty notices. Mark and date modifications.
+ */
 /* Pet rig: the animals used by the pets overlay.
    Each animal is a small side-view skeleton (hips, chest, head, four two-bone legs, a tail chain, ears) that is posed
    by a handful of numbers and painted on a canvas. Everything in a layer shares one outline, so legs and head merge

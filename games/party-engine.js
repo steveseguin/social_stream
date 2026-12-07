@@ -1,3 +1,7 @@
+/*! Copyright (c) Social Stream Ninja contributors. https://socialstream.ninja/
+ * SPDX-License-Identifier: GPL-3.0-only
+ * When redistributing, retain the copyright, license and warranty notices. Mark and date modifications.
+ */
 (function (root) {
     'use strict';
     var words = ('lantern garden planet melody puzzle rocket velvet picnic sunset forest candle winter summer spring autumn marble copper silver ribbon pocket pillow dragon castle island ocean meadow blossom thunder rainbow feather notebook compass telescope cinnamon butterfly waterfall sunflower snowflake starlight firefly').split(' ');

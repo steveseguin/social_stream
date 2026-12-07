@@ -1,3 +1,7 @@
+/*! Copyright (c) Social Stream Ninja contributors. https://socialstream.ninja/
+ * SPDX-License-Identifier: GPL-3.0-only
+ * When redistributing, retain the copyright, license and warranty notices. Mark and date modifications.
+ */
 // Quiz view: everything the quiz games draw. quiz-kit.js runs the show and calls in here; nothing in this file decides anything.
 // A wide and a tall layout in their own design units, painted into layers once per round and copied to the canvas each frame.
 (function () {

@@ -1,3 +1,7 @@
+/*! Copyright (c) Social Stream Ninja contributors. https://socialstream.ninja/
+ * SPDX-License-Identifier: GPL-3.0-only
+ * When redistributing, retain the copyright, license and warranty notices. Mark and date modifications.
+ */
 /* 8-bit 3D backgrounds pack: old-console style scenes with depth, each worked out pixel by pixel on a small grid and
    enlarged with hard edges. Five always-on pictures, each a background engine so the "Starting soon / BRB" screens can use
    them too ("bit3d-flyover", "bit3d-dungeon", "bit3d-canyon", "bit3d-vector", "bit3d-road"), plus one template ("retro3d")

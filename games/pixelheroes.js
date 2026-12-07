@@ -1,3 +1,7 @@
+/*! Copyright (c) Social Stream Ninja contributors. https://socialstream.ninja/
+ * SPDX-License-Identifier: GPL-3.0-only
+ * When redistributing, retain the copyright, license and warranty notices. Mark and date modifications.
+ */
 // Pixel Heroes: everyone who chats becomes a little 16-bit hero walking along the bottom of the stream, name over head.
 // A hero is a knight, mage, archer, rogue or healer: picked from the chatter, or chosen with !class mage. Chatting earns
 // XP and levels. Now and then a monster wanders in, and anyone who chats (or types !attack) runs over and hits it.

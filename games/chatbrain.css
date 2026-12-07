@@ -1,3 +1,7 @@
+/*! Copyright (c) Social Stream Ninja contributors. https://socialstream.ninja/games/chatbrain.css
+ * SPDX-License-Identifier: GPL-3.0-only
+ * When redistributing, retain the copyright, license and warranty notices. Mark and date modifications.
+ */
 * { box-sizing: border-box; }
 #quiz { position: absolute; left: 0; top: 0; transform-origin: top left; width: 750px; padding: 18px; border: 3px solid #26365d; border-radius: 16px; background: #233254; color: #fff8e8; font: 20px system-ui, sans-serif; box-shadow: 0 5px 12px rgba(6, 10, 22, .32); }
 h1, h2, p, ol { margin: 0; }
@@ -14,13 +18,12 @@ h1 { font: bold 32px/1.1 Georgia, serif; letter-spacing: -.7px; }
 .timer { margin: 8px 0 16px; height: 6px; border-radius: 3px; background: #d9d6c8; overflow: hidden; }
 .timer i { display: block; height: 100%; border-radius: 3px; background: #cf6538; transform-origin: left; transform: scaleX(0); }
 .urgent .timer i { background: #c0432b; }
-.collecting #clock { color: #5a6680; }
+.collecting #clock { position: absolute; top: 50%; left: 0; right: 0; transform: translateY(-50%); text-align: center; color: #5a6680; }
 .collecting #clock::after { content: '...'; display: inline-block; width: 1.1em; text-align: left; }
 #quiz[data-dots="0"] #clock::after { clip-path: inset(0 100% 0 0); }
 #quiz[data-dots="1"] #clock::after { clip-path: inset(0 66% 0 0); }
 #quiz[data-dots="2"] #clock::after { clip-path: inset(0 33% 0 0); }
-.collecting #answers li { opacity: .5; }
-.collecting .hint { visibility: hidden; }
+.collecting #question, .collecting #answers, .collecting #tray, .collecting #result { visibility: hidden; }
 h2 { display: flex; align-items: center; min-height: 110px; font: bold 37px/1.16 Georgia, serif; }
 #answers { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 14px 0 10px; padding: 0; list-style: none; min-height: 120px; align-content: center; }
 #answers li { position: relative; z-index: 0; overflow: hidden; display: flex; align-items: center; min-height: 56px; padding: 8px 12px; border: 2px solid #b9b9aa; border-radius: 8px; background: #f3efdf; box-shadow: 0 2px 0 #cfccbb; font-weight: 650; line-height: 1.15; transition: background-color .3s, border-color .3s, box-shadow .3s, opacity .25s; }
@@ -61,14 +64,7 @@ h2 { display: flex; align-items: center; min-height: 110px; font: bold 37px/1.16
 .stamp.bad { background: #b24a35; }
 .stamp.bad::before { content: '\2715'; }
 .note { margin-left: 10px; font-size: 16px; font-weight: 700; color: #5a6680; animation: quiz-fade .4s .9s both; }
-.crowd { display: flex; align-items: center; flex-shrink: 0; max-width: 68%; margin-left: 14px; }
-.crowd.off { visibility: hidden; }
-.revealed .crowd { animation: quiz-fade .4s .9s both; }
-.facebox { flex-shrink: 0; width: 0; height: 40px; overflow: hidden; }
-.facebox canvas { display: block; width: 175px; height: 40px; }
-.tally { display: flex; min-width: 0; margin-left: 8px; font-size: 17px; font-weight: 700; color: #46556a; white-space: pre; }
-.tally b { overflow: hidden; color: #202d48; text-overflow: ellipsis; }
-.tally span { flex-shrink: 0; }
+.tally { margin-left: 12px; font-size: 17px; font-weight: 700; color: #46556a; white-space: nowrap; }
 .burst { position: absolute; width: 0; height: 0; pointer-events: none; }
 .burst i { position: absolute; left: -5px; top: -4px; width: 10px; height: 8px; border-radius: 2px; opacity: 0; animation: quiz-burst .95s .6s cubic-bezier(.15, .7, .3, 1) forwards; }
 .enter #question, .enter #tray, .enter #answers li { animation: quiz-rise .35s backwards; }
@@ -98,9 +94,6 @@ body[data-stream-pack="newyear"] .timer i { background: #c79a3d; }
 .portrait .paper { padding: 18px 20px 12px; }
 .portrait h2 { font-size: 32px; min-height: 118px; }
 .portrait #answers { grid-template-columns: 1fr; gap: 8px; }
-.portrait .foot { display: block; min-height: 0; }
-.portrait .said { min-height: 52px; }
-.portrait .crowd { max-width: none; min-height: 40px; margin: 8px 0 0; }
 .portrait .vs { margin-right: 14px; }
 .portrait .vs i { width: 70px; }
 .portrait.chatstreamer h1 { font-size: 22px; }

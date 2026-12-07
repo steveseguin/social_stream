@@ -1,3 +1,7 @@
+/*! Copyright (c) Social Stream Ninja contributors. https://socialstream.ninja/
+ * SPDX-License-Identifier: GPL-3.0-only
+ * When redistributing, retain the copyright, license and warranty notices. Mark and date modifications.
+ */
 /* Corner decorations: spring blossom. A flowering cherry bough with clusters of blossom, buds, fresh leaves and a resting
    butterfly for the top corners; a strip of spring garden with tulips, daffodils and small flowers in the grass (and, at
    Easter, a nest of painted eggs) for the bottom ones. Needs cornerkit.js. Chrome 80 friendly, ASCII only. */

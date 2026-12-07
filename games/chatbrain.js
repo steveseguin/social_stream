@@ -1,3 +1,7 @@
+/*! Copyright (c) Social Stream Ninja contributors. https://socialstream.ninja/
+ * SPDX-License-Identifier: GPL-3.0-only
+ * When redistributing, retain the copyright, license and warranty notices. Mark and date modifications.
+ */
 (function () {
 	'use strict';
 	var correct = 0, answered = 0, surveyCount = 0, surveyCorrect = 0, surveyExpected = 0, meters;
@@ -9,7 +13,7 @@
 		row.appendChild(document.createTextNode(label));
 		row.appendChild(bar);
 		row.appendChild(value);
-		return { row: row, set: function (pct) { fill.style.width = (pct || 0) + '%'; value.nodeValue = pct === undefined ? '' : pct + '%'; } };
+		return { row: row, set: function (pct) { fill.style.width = pct + '%'; value.nodeValue = pct + '%'; } };
 	}
 	function compare(chat, survey) {
 		var box = ui.get('comparison');
@@ -19,7 +23,7 @@
 			box.appendChild(meters[1].row);
 			void box.offsetWidth;
 		}
-		if (chat !== undefined) box.setAttribute('aria-label', 'Science rounds. Chat ' + chat + '%. US ages 18-24 averaged ' + survey + '%.');
+		box.setAttribute('aria-label', 'Science rounds. Chat ' + chat + '%. US ages 18-24 averaged ' + survey + '%.');
 		meters[0].set(chat);
 		meters[1].set(survey);
 	}
@@ -40,6 +44,5 @@
 		ui.hold(4800, start);
 	});
 	function start() { ui.show(window.SSNChatBrainQuestion()); ui.open(); }
-	compare();
 	start();
 })();

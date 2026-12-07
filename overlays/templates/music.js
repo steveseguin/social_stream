@@ -1,3 +1,7 @@
+/*! Copyright (c) Social Stream Ninja contributors. https://socialstream.ninja/
+ * SPDX-License-Identifier: GPL-3.0-only
+ * When redistributing, retain the copyright, license and warranty notices. Mark and date modifications.
+ */
 /* Music & DJ overlays: animated decks, beat-synced visualizers, BPM counter, now playing, plus rules and tip menu.
    Browser sources can't hear the stream, so everything is driven by a BPM clock (Date.now based, so separate
    overlays with the same BPM stay in step). */

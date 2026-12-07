@@ -1,3 +1,7 @@
+/*! Copyright (c) Social Stream Ninja contributors. https://socialstream.ninja/
+ * SPDX-License-Identifier: GPL-3.0-only
+ * When redistributing, retain the copyright, license and warranty notices. Mark and date modifications.
+ */
 /* Corner decorations: cozy nook. A pothos trailing out of a hanging pot, a string of pearls further along and warm
    globe lights draped along the edge for the top corners; a stack of books with a hot mug on it, a candle in a jar, a
    succulent and a sleeping cat for the bottom ones. Not tied to any season. Needs cornerkit.js. Chrome 80 friendly,

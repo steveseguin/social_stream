@@ -1,3 +1,7 @@
+/*! Copyright (c) Social Stream Ninja contributors. https://socialstream.ninja/
+ * SPDX-License-Identifier: GPL-3.0-only
+ * When redistributing, retain the copyright, license and warranty notices. Mark and date modifications.
+ */
 // Game Rotation: one browser source that plays a list of games in turn, cross-fading between them.
 // &games=pegdrop,marblerace picks the list, &every=5 the minutes each stays, &shuffle the order, and &vote lets chat choose the next one by typing 1, 2 or 3.
 (function () {

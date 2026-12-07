@@ -1,3 +1,7 @@
+/*! Copyright (c) Social Stream Ninja contributors. https://socialstream.ninja/
+ * SPDX-License-Identifier: GPL-3.0-only
+ * When redistributing, retain the copyright, license and warranty notices. Mark and date modifications.
+ */
 // Shared by the points game displays (predictions, derby, jackpot, crash, slots, duel). These pages show a game the host
 // runs: bets, results and payouts are decided and stored by Social Stream itself, and arrive here as "giveaway_state"
 // updates. This script finds the page's own game on that feed and hands each new state to the page. It never decides

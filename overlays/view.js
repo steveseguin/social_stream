@@ -1,8 +1,17 @@
+/*! Copyright (c) Social Stream Ninja contributors. https://socialstream.ninja/
+ * SPDX-License-Identifier: GPL-3.0-only
+ * When redistributing, retain the copyright, license and warranty notices. Mark and date modifications.
+ */
 (function (showOverlay) {
 	var params = new URLSearchParams(location.search);
 	var root = document.getElementById("sso-root");
 	var type = params.get("t") || "";
 	var packs = Array.prototype.slice.call(document.getElementById("overlay-packs").content.querySelectorAll("script"));
+	packs = packs.filter(function (pack) {
+		if (!pack.dataset.styles || type === "*") return true;
+		return (pack.dataset.types || "").split(" ").indexOf(type) !== -1 &&
+			pack.dataset.styles.split(" ").indexOf(params.get("style")) !== -1;
+	});
 	var selected = type && type !== "*" ? packs.filter(function (pack) {
 		return (pack.dataset.types || "").split(" ").indexOf(type) !== -1;
 	}) : [];
@@ -71,6 +80,7 @@
 		return;
 	}
 
+	SSO.describeDesign(def);
 	if (cfg.font) { SSO.loadFont(cfg.font); }
 	document.body.className = "sso-t-" + def.id;
 	if (def.css) { SSO.addStyle(def.css, "sso-css-" + def.id); }

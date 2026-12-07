@@ -643,6 +643,7 @@
 		return marker && !marker.closest(".chat-line__status") ? marker : null;
 	}
 
+	const KNOCK_QUEUE_SELECTOR = "[data-a-target='chat-alert-queue']";
 	const KNOCK_PRIMARY_PATTERNS = [/wants to collaborate/i];
 	const KNOCK_FALLBACK_PATTERNS = [/stream together/i, /co-?stream/i];
 	
@@ -943,6 +944,11 @@
 		if (!node || node.nodeType !== 1) {
 			return null;
 		}
+		// The loop can find a queue above the search area or inside a newly inserted subtree.
+		const searchRoot = node.parentNode?.parentNode || node.parentNode || node;
+		if (searchRoot.closest && !searchRoot.closest(KNOCK_QUEUE_SELECTOR) && !searchRoot.querySelector(KNOCK_QUEUE_SELECTOR)) {
+			return null;
+		}
 		let anchor = null;
 		let current = node;
 		for (let depth = 0; depth < 3 && current; depth++) {
@@ -957,7 +963,7 @@
 		if (!anchor) {
 			return null;
 		}
-		const queueRoot = anchor.closest?.("[data-a-target='chat-alert-queue']");
+		const queueRoot = anchor.closest?.(KNOCK_QUEUE_SELECTOR);
 		if (!queueRoot) {
 			return null;
 		}
@@ -976,6 +982,23 @@
 
 		const messageMatch = extractKnockMessage(container);
 		if (!messageMatch || !messageMatch.text) {
+			// Twitch can insert the invitation shell before its text. Watch only that shell.
+			container.dataset.ignore = "pending-knock";
+			const observer = new MutationObserver(function () {
+				const queue = container.closest(KNOCK_QUEUE_SELECTOR) || container.querySelector(KNOCK_QUEUE_SELECTOR);
+				if (!queue || !container.isConnected || container.dataset.ignore !== "pending-knock" ||
+					!twitchChatObserverTarget?.contains(container) || !isExtensionOn || isEmbeddedPopout()) {
+					observer.disconnect();
+					return;
+				}
+				const match = extractKnockMessage(container);
+				if (!match || !queue.contains(match.node)) return;
+				observer.disconnect();
+				delete container.dataset.ignore;
+				checkList.push([processKnockAlert, container]);
+				checkNextList(container);
+			});
+			observer.observe(container, { childList: true, subtree: true, characterData: true });
 			return;
 		}
 		const messageText = messageMatch.text.trim();

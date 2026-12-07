@@ -1,3 +1,7 @@
+/*! Copyright (c) Social Stream Ninja contributors. https://socialstream.ninja/
+ * SPDX-License-Identifier: GPL-3.0-only
+ * When redistributing, retain the copyright, license and warranty notices. Mark and date modifications.
+ */
 // Trivia: a quiz show for chat. A question and four lettered answers appear; chat types a, b, c or d and fast right answers score most.
 // Fills any window with its own wide and tall layouts. Questions come from trivia-packs.js, or from a host's own file with &questions=.
 (function () {

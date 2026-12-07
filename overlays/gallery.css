@@ -29,10 +29,10 @@
 .collection-tools .search { flex: 1; }
 .mobile-collection { display: none; }
 .scene-groups { margin: 8px 0; }
-.studio-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: 8px 0; color: var(--muted); font-size: 14px; }
+.studio-tags { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; column-gap: 4px; margin: 8px 0; color: var(--muted); font-size: 14px; }
 .studio-tags > span { margin-right: 4px; }
-#tag-buttons { display: contents; }
-.studio-tags .chip { margin: 0; padding: 3px 9px; min-height: 30px; }
+#tag-buttons { display: grid; grid-auto-flow: column; grid-auto-columns: max-content; justify-content: start; align-items: center; column-gap: 4px; }
+.studio-tags .chip { margin: 0; padding: 3px 9px; min-height: 30px; white-space: nowrap; }
 .studio-tags .chip[aria-pressed="true"]::before { content: "\2713\00a0"; }
 .studio-tags button:disabled { opacity: .55; cursor: default; }
 .studio-tags select { width: 7.5em; min-height: 30px; border: 1px solid var(--line); border-radius: 7px; font: inherit; }

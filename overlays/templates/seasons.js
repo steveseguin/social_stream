@@ -1,3 +1,7 @@
+/*! Copyright (c) Social Stream Ninja contributors. https://socialstream.ninja/
+ * SPDX-License-Identifier: GPL-3.0-only
+ * When redistributing, retain the copyright, license and warranty notices. Mark and date modifications.
+ */
 /* Seasons pack: full-screen animated scenes for spring, summer, autumn and the holidays the winter set does not cover.
    Built like the winter scenes: the still picture is painted once per size and only the moving parts are drawn each
    frame. They show up anywhere a background can be picked (Animated background, Starting soon / BRB / ending). */

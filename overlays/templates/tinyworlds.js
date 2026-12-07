@@ -1,3 +1,7 @@
+/*! Copyright (c) Social Stream Ninja contributors. https://socialstream.ninja/
+ * SPDX-License-Identifier: GPL-3.0-only
+ * When redistributing, retain the copyright, license and warranty notices. Mark and date modifications.
+ */
 /* Tiny living worlds pack: small simulated places that run themselves (a ski hill, a working harbour, a model railway, an
    ant farm, a city junction). Each is a background engine ("tiny-skihill", "tiny-harbor", "tiny-railway", "tiny-antfarm",
    "tiny-junction"), so the "Starting soon / BRB" screens and the "Animated background" template can use them too, plus

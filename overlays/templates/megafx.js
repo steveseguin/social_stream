@@ -1,3 +1,7 @@
+/*! Copyright (c) Social Stream Ninja contributors. https://socialstream.ninja/
+ * SPDX-License-Identifier: GPL-3.0-only
+ * When redistributing, retain the copyright, license and warranty notices. Mark and date modifications.
+ */
 /* Big-moment pack: full-screen takeovers for very large donations and other once-a-stream moments (meteor, dragon, vault,
    launch, storm, supernova). Built on fxkit.js. Each one tells a short story with a build-up, a peak and a clean exit,
    shows the viewer's name and the amount, then leaves the frame clear. Everything repeated is painted once into sprites

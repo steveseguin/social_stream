@@ -1,3 +1,7 @@
+/*! Copyright (c) Social Stream Ninja contributors. https://socialstream.ninja/
+ * SPDX-License-Identifier: GPL-3.0-only
+ * When redistributing, retain the copyright, license and warranty notices. Mark and date modifications.
+ */
 /* Winter drawing kit shared by the winter strip, the winter scenes and the Christmas effects:
    pines, snowy cottages, bundled-up little people, snowmen, gifts, reindeer, a sleigh, glow lights and snowfall.
    Everything is canvas 2D and Chrome 80 friendly. Nothing in the winter pack connects to chat. */

@@ -1,4 +1,8 @@
-﻿/* Self-playing TMNT scenes for the Overlay Studio. All stage positions are NES art pixels. */
+﻿/*! Copyright (c) Social Stream Ninja contributors. https://socialstream.ninja/
+ * SPDX-License-Identifier: GPL-3.0-only
+ * When redistributing, retain the copyright, license and warranty notices. Mark and date modifications.
+ */
+/* Self-playing TMNT scenes for the Overlay Studio. All stage positions are NES art pixels. */
 (function () {
 	"use strict";
 	var K = SSO.kit, base = new URL("../turtles/", document.currentScript.src).href;

@@ -1,3 +1,7 @@
+/*! Copyright (c) Social Stream Ninja contributors. https://socialstream.ninja/
+ * SPDX-License-Identifier: GPL-3.0-only
+ * When redistributing, retain the copyright, license and warranty notices. Mark and date modifications.
+ */
 /* Celebration pack: winner announcement, fireworks show, winner reveal (prize wheel / name reel) and a podium.
    Shared pieces: a firework shell simulator, confetti / bills / coins / balloons, stage spotlights, a two-canvas
    stage (effects behind and in front of the text) and the "when to play" + sound helpers.

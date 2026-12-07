@@ -1,7 +1,16 @@
 <html lang="en">
 	<head>
     <meta content="text/html;charset=utf-8" http-equiv="Content-Type" />
-    <meta name="description" content="Dashboard. Part of the Social Stream Ninja toolkit for managing live chat, stream overlays and audience interactions.">
+    <!-- Copyright (c) Social Stream Ninja contributors. https://socialstream.ninja/
+         Social Stream Ninja code is licensed under GPLv3. When redistributing, retain the copyright, license and warranty notices. Mark and date modifications. -->
+    <meta name="dcterms.source" content="https://socialstream.ninja/dock.html">
+    <meta name="author" content="Social Stream Ninja contributors">
+    <link rel="author" href="https://socialstream.ninja/">
+    <link rel="license" href="https://www.gnu.org/licenses/gpl-3.0.html">
+    <meta property="og:site_name" content="Social Stream Ninja">
+    <meta property="og:title" content="Live Chat Dock and Overlay | Social Stream Ninja">
+    <meta property="og:description" content="Read chat from your connected platforms in one feed or display the rolling chat as an OBS overlay.">
+    <meta name="description" content="Read chat from your connected platforms in one feed or display the rolling chat as an OBS overlay.">
   <script type="text/javascript" src="./js/local-server-url.js"></script>
 		<meta name="viewport" content="width=device-width,initial-scale=1" />
 
@@ -6963,6 +6972,7 @@
 			}
 
 			function selectDockNodesForPruning(nodes, limit, fromBottom) {
+				if (nodes.length <= limit) return [];
 				var visibleNodes = [];
 				var hiddenNodes = [];
 				Array.prototype.forEach.call(nodes, function(node) {
@@ -8418,6 +8428,8 @@
 			var CROSS_TRANSPORT_DEDUPE_TTL_MS = 12000;
 			var IDLESS_CROSS_TRANSPORT_DEDUPE_TTL_MS = 1000;
 			var recentTransportDeliveries = new Map();
+			var lastTransportDeliveryAt = 0;
+			var lastUnorderedTransportAt = -Infinity;
 			var recentIdlessTransportDeliveries = new Map();
 			function stableTransportStringify(value, isRoot) {
 				if (value === null || typeof value !== "object") {
@@ -8503,15 +8515,22 @@
 					return isDuplicateIdlessTransportDelivery(key, source);
 				}
 				var now = Date.now();
-				recentTransportDeliveries.forEach(function (seenSources, seenKey) {
+				// If the clock moves back, scan all entries until the out-of-order timestamps expire.
+				if (now < lastTransportDeliveryAt) {
+					lastUnorderedTransportAt = Math.max(lastUnorderedTransportAt, lastTransportDeliveryAt);
+				}
+				lastTransportDeliveryAt = now;
+				for (const [seenKey, seenSources] of recentTransportDeliveries) {
 					var newestSeenAt = 0;
 					Object.keys(seenSources).forEach(function (seenSource) {
 						newestSeenAt = Math.max(newestSeenAt, seenSources[seenSource]);
 					});
 					if (now - newestSeenAt > CROSS_TRANSPORT_DEDUPE_TTL_MS) {
 						recentTransportDeliveries.delete(seenKey);
+					} else if (now - lastUnorderedTransportAt > CROSS_TRANSPORT_DEDUPE_TTL_MS) {
+						break;
 					}
-				});
+				}
 				var seenSources = recentTransportDeliveries.get(key) || {};
 				var duplicate = Object.keys(seenSources).some(function (seenSource) {
 					return seenSource !== source && now - seenSources[seenSource] <= CROSS_TRANSPORT_DEDUPE_TTL_MS;
@@ -8521,6 +8540,8 @@
 					return true;
 				}
 				seenSources[source] = now;
+				// Move a refreshed key to the back so pruning can stop at the first live entry.
+				recentTransportDeliveries.delete(key);
 				recentTransportDeliveries.set(key, seenSources);
 				return false;
 			}
@@ -13441,27 +13462,14 @@
 						var nameEle = node.querySelector(".hl-name"); // we're going to resize long names to be smaller if they are longer than the message's height
 						if (nameEle) {
 							var parentFontSize = parseFloat(window.getComputedStyle(nameEle.parentElement).fontSize);
-							if (hlMessage && hlMessage.innerText) {
-								var ccc = 0;
-								while (hlMessage.clientHeight < nameEle.clientHeight || nameEle.clientHeight < nameEle.scrollHeight || nameEle.clientWidth < nameEle.scrollWidth) {
-									var fontsize = parseInt(window.getComputedStyle(nameEle).fontSize);
-									if (!(parentFontSize > 0)) break;
-									nameEle.style.fontSize = (100 * (fontsize - 1) / parentFontSize) + "%";
-									ccc += 1;
-									if (ccc > 8) {
-										break;
-									}
-								}
-							} else {
-								var ccc = 0;
-								while (hlMessage.clientHeight < nameEle.clientHeight || nameEle.clientWidth < nameEle.scrollWidth || nameEle.clientHeight < nameEle.scrollHeight) {
-									var fontsize = parseInt(window.getComputedStyle(nameEle).fontSize);
-									if (!(parentFontSize > 0)) break;
-									nameEle.style.fontSize = (100 * (fontsize - 1) / parentFontSize) + "%";
-									ccc += 1;
-									if (ccc > 8) {
-										break;
-									}
+							var ccc = 0;
+							while (hlMessage.clientHeight < nameEle.clientHeight || nameEle.clientHeight < nameEle.scrollHeight || nameEle.clientWidth < nameEle.scrollWidth) {
+								var fontsize = parseInt(window.getComputedStyle(nameEle).fontSize);
+								if (!(parentFontSize > 0)) break;
+								nameEle.style.fontSize = (100 * (fontsize - 1) / parentFontSize) + "%";
+								ccc += 1;
+								if (ccc > 8) {
+									break;
 								}
 							}
 						}

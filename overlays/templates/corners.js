@@ -1,3 +1,7 @@
+/*! Copyright (c) Social Stream Ninja contributors. https://socialstream.ninja/
+ * SPDX-License-Identifier: GPL-3.0-only
+ * When redistributing, retain the copyright, license and warranty notices. Mark and date modifications.
+ */
 /* Corner decorations: the overlay itself. Load it after cornerkit.js and every corners-*.js theme file; it turns the
    themes that registered themselves into one template with a style per look. Keep it Chrome 80 friendly and ASCII only. */
 (function () {

@@ -1,3 +1,7 @@
+/*! Copyright (c) Social Stream Ninja contributors. https://socialstream.ninja/
+ * SPDX-License-Identifier: GPL-3.0-only
+ * When redistributing, retain the copyright, license and warranty notices. Mark and date modifications.
+ */
 /* Countdown screen: a full-screen countdown in several clock styles (ring, flip clock, LED, glass blocks, big numbers, radar).
    The clock only touches the page when the second changes, and everything that moves in between is a CSS transform,
    so it costs next to nothing while a stream is running. Keep this Chrome 80 friendly. */

@@ -38,8 +38,8 @@
 	function has(list, id) { return (" " + list + " ").indexOf(" " + id + " ") !== -1; }
 	function words(text) {
 		return String(text || "").toLowerCase().replace(/be right back/g, "brb").replace(/\bfall\b/g, "autumn")
+			.replace(/\b(?:web\s+cam|face\s?cam)\b/g, "webcam")
 			.replace(/animated backgrounds?/g, "backgrounds").replace(/camera frame|webcam border/g, "webcam frame")
-			.replace(/web\s+cam/g, "webcam")
 			.replace(/[-_:/&]+/g, " ").replace(/\s+/g, " ").trim();
 	}
 	function metadata(def, preset, defaults, liveChat) {

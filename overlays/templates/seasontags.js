@@ -1,3 +1,7 @@
+/*! Copyright (c) Social Stream Ninja contributors. https://socialstream.ninja/
+ * SPDX-License-Identifier: GPL-3.0-only
+ * When redistributing, retain the copyright, license and warranty notices. Mark and date modifications.
+ */
 /* Loaded last. Adds the season / celebration vibe tags to presets that were written before those filters existed,
    so "Winter" or "Autumn" in the gallery shows the older snowy and leafy styles next to the new ones.
    Rules look at the overlay type, the style name and the look it picks; presets that already carry a tag keep it. */
