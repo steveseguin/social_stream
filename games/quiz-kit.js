@@ -58,12 +58,12 @@
 		var g = norm(text), gs, words, n, t, ts, slack, d, close = 0, other;
 		if (!g || g.length > 240) return 0;
 		gs = squash(g); words = g.split(' ').length;
+		other = !!(known && known[gs]);
 		for (n = 0; n < e.targets.length; n++) {
 			ts = e.squashed[n];
 			if (g === e.targets[n] || gs === ts) return 2;
-			if (ts.length >= 4 && (gs === ts + 's' || gs + 's' === ts || gs === ts + 'es')) return 2;
+			if (!other && ts.length >= 4 && (gs === ts + 's' || gs + 's' === ts || gs === ts + 'es')) return 2;
 		}
-		other = !!(known && known[gs]);
 		for (n = 0; n < e.targets.length; n++) {
 			t = e.targets[n]; ts = e.squashed[n];
 			if (!other && (ts.length >= 4 || (ts.length === 3 && words <= 3)) && words <= t.split(' ').length + 4 && (' ' + g + ' ').indexOf(' ' + t + ' ') >= 0 && !longer(g, t, known)) return 2;

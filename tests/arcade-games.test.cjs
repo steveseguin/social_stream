@@ -1559,12 +1559,14 @@ test('Quiz games: answers are matched kindly but never to a different answer in 
 	const c = { window: { SSNArcade: {} }, document: {} };
 	vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../games/quiz-kit.js'), 'utf8'), c);
 	const Q = c.window.SSNQuiz, entry = (answer, also) => { const t = [answer].concat(also || []).map(Q.norm); return { targets: t, squashed: t.map(s => s.replace(/ /g, '')) }; };
-	const known = { austria: 'austria', australia: 'australia', niger: 'niger', nigeria: 'nigeria', northkorea: 'north korea', southkorea: 'south korea', korea: 'korea' };
+	const known = { austria: 'austria', australia: 'australia', niger: 'niger', nigeria: 'nigeria', northkorea: 'north korea', southkorea: 'south korea', korea: 'korea', guinea: 'guinea', guineabissau: 'guinea bissau', alien: 'alien', aliens: 'aliens' };
 	const cases = [
 		['giraffe', 'Giraffe', [], 2], ['GIRAFFES', 'Giraffe', [], 2], ['girafe', 'Giraffe', [], 2], ['is it a giraffe?', 'Giraffe', [], 2], ['gxxaffe', 'Giraffe', [], 1], ['lion', 'Giraffe', [], 0],
 		['lion king', 'The Lion King', [], 2], ['LionKing', 'The Lion King', [], 2], ['hot-dog', 'Hot dog', [], 2], ['rock & roll', 'Rock and Roll', [], 2], ['pokemon', 'Pok\u00e9mon', [], 2],
 		['australa', 'Australia', [], 2], ['austria', 'Australia', [], 1], ['niger', 'Nigeria', [], 1], ['usa', 'United States', ['usa'], 2],
 		['korea', 'South Korea', ['korea'], 2], ['north korea', 'South Korea', ['korea'], 1], ['is it north korea?', 'South Korea', ['korea'], 0], ['korea', 'North Korea', [], 0],
+		['Guinea-Bissau', 'Guinea', [], 0], ['is it Guinea-Bissau?', 'Guinea', [], 0], ['Guinea', 'Guinea', [], 2],
+		['Aliens', 'Alien', [], 1], ['Alien', 'Aliens', [], 1], ['Aliens', 'Alien', ['Aliens'], 2],
 		['7', '7', [], 2], ['17', '7', [], 0], ['it', 'It', [], 2], ['is it a cat', 'It', [], 0], ['an owl', 'Owl', [], 2], ['', 'Owl', [], 0]
 	];
 	for (const [typed, answer, also, want] of cases) assert.equal(Q.judge(typed, entry(answer, also), known), want, JSON.stringify(typed) + ' for ' + answer);
