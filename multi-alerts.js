@@ -11,6 +11,7 @@ const ALERT_CATEGORIES = Object.freeze({
 });
 
 const DEFAULT_ALERT_STYLE = 'twitch';
+const MOTION_ALERT_STYLES = new Set(['instant-photo', 'split-flap', 'pinball', 'koi-pond']);
 
 const ANIMATION_STYLES = new Set(['slidedown', 'slideup', 'pop', 'fade', 'none']);
 
@@ -2161,6 +2162,13 @@ function readVerticalAlign() {
 }
 
 function applyPagePresentation() {
+  if (Object.values(settings.styles).some(style => MOTION_ALERT_STYLES.has(style))) {
+    const sheet = document.createElement('link');
+    sheet.rel = 'stylesheet';
+    const path = './themes/alert-styles/motion.css';
+    sheet.href = window.SSNHostedAssetURL ? SSNHostedAssetURL(path) : path;
+    document.head.appendChild(sheet);
+  }
   document.documentElement.style.setProperty('--overlay-scale', String(settings.scale));
   document.documentElement.style.setProperty('--media-scale', String(settings.mediaScale));
   document.documentElement.style.setProperty('--headline-scale', String(settings.headlineScale));
@@ -2719,13 +2727,83 @@ function clearAlert({ clearQueue = false, preserveCooldown = false } = {}) {
   }
 }
 
+function decorateMotionAlert(style, model, shell, header, copy) {
+  if (header.parentNode) copy.insertBefore(header, copy.firstChild);
+  const avatar = shell.querySelector('.alert-avatar');
+  if (style === 'instant-photo') {
+    const printer = document.createElement('div');
+    printer.className = 'photo-printer';
+    printer.setAttribute('aria-hidden', 'true');
+    printer.innerHTML = '<div class="photo-chute"><div class="photo-print"><div class="photo-emulsion"><span class="photo-symbol"></span></div></div></div>';
+    const symbol = printer.querySelector('.photo-symbol');
+    symbol.textContent = { like: '♥', follow: '♥', subscription: '★', donation: '✦', purchase: '✦', bits: '♦', raid: '⚑', auction: '★', hype: 'ϟ' }[model.category] || '★';
+    if (avatar) symbol.parentNode.insertBefore(avatar, symbol);
+    copy.insertBefore(printer, copy.firstChild);
+  } else {
+    if (avatar) {
+      const headline = copy.querySelector('.alert-headline');
+      const byline = document.createElement('div');
+      byline.className = 'motion-byline';
+      copy.insertBefore(byline, headline);
+      byline.appendChild(avatar);
+      byline.appendChild(headline);
+    }
+    if (style === 'split-flap') {
+      const title = header.querySelector('.alert-title');
+      if (title) buildFlapTitle(title);
+    } else {
+      const scene = document.createElement('div');
+      scene.setAttribute('aria-hidden', 'true');
+      if (style === 'pinball') {
+        scene.className = 'pin-field';
+        scene.innerHTML = '<span class="pin-bumpers"></span><span class="pin-ball"></span>';
+        copy.insertBefore(scene, copy.firstChild);
+      } else {
+        scene.className = 'koi-water';
+        scene.innerHTML = '<span class="koi-wake"></span><span class="koi-swim"></span>';
+        shell.appendChild(scene);
+      }
+    }
+  }
+}
+
+function buildFlapTitle(title) {
+  const label = title.textContent;
+  // Keep joined scripts and combining marks together on a single hinged plate.
+  if (!/^[A-Z0-9 ]{1,48}$/.test(label)) {
+    title.classList.add('flap-plate');
+    return;
+  }
+  title.textContent = '';
+  const accessible = document.createElement('span');
+  accessible.className = 'flap-label';
+  accessible.textContent = label;
+  title.appendChild(accessible);
+  let index = 0;
+  label.split(' ').forEach(word => {
+    const group = document.createElement('span');
+    group.className = 'flap-word';
+    group.setAttribute('aria-hidden', 'true');
+    for (const letter of word) {
+      const tile = document.createElement('span');
+      tile.className = 'flap-tile';
+      tile.dataset.letter = letter;
+      tile.style.setProperty('--flap-delay', Math.min(index++, 18) * 36 + 'ms');
+      group.appendChild(tile);
+    }
+    title.appendChild(group);
+  });
+}
+
 function renderAlert(model) {
   const article = document.createElement('article');
   const styleKey = settings.styles[model.category] || DEFAULT_ALERT_STYLE;
   const accentRgb = toAccentRgbTriplet(model.accent);
   const eventClass = normalizeCssToken(model.eventKey);
   article.className = `alert-card theme-${styleKey} category-${model.category} event-${eventClass}`;
-  if (['cute', 'cozy', 'cats', 'music', 'arcade', 'slate', 'paper', 'micro', 'spring', 'summer', 'hearts', 'lunar'].indexOf(styleKey) !== -1) {
+  const motionStyle = MOTION_ALERT_STYLES.has(styleKey);
+  if (motionStyle) article.classList.add('motion-alert');
+  if (motionStyle || ['cute', 'cozy', 'cats', 'music', 'arcade', 'slate', 'paper', 'micro', 'spring', 'summer', 'hearts', 'lunar'].indexOf(styleKey) !== -1) {
     article.classList.add('collection');
     if (settings.accent || settings.categoryAccents[model.category] || settings.colorByPlatform) {
       article.classList.add('custom-accent');
@@ -2863,6 +2941,7 @@ function renderAlert(model) {
     article.appendChild(header);
   }
   article.appendChild(shell);
+  if (motionStyle) decorateMotionAlert(styleKey, model, shell, header, copy);
 
   const progress = document.createElement('div');
   progress.className = 'alert-progress';

@@ -27,6 +27,46 @@
     "image": "images/overlay-gallery/multi-alerts-html-followstyle-twitch-substyle-twitch-donostyle-twitch-bitsstyle-twitch-raidstyle-twitch-auctionstyle-twitch-hypestyle-twitch.webp"
   },
   {
+    "id": "alerts-instant-photo",
+    "path": "multi-alerts.html?followstyle=instant-photo&likestyle=instant-photo&substyle=instant-photo&donostyle=instant-photo&purchasestyle=instant-photo&bitsstyle=instant-photo&raidstyle=instant-photo&auctionstyle=instant-photo&hypestyle=instant-photo",
+    "name": "Instant Photo",
+    "category": "alerts",
+    "description": "A vintage camera prints the viewer's portrait as the alert arrives.",
+    "tags": "animated alert photography instant film portrait camera",
+    "sampleAlerts": true,
+    "image": "images/overlay-gallery/alerts-instant-photo.webp"
+  },
+  {
+    "id": "alerts-split-flap",
+    "path": "multi-alerts.html?followstyle=split-flap&likestyle=split-flap&substyle=split-flap&donostyle=split-flap&purchasestyle=split-flap&bitsstyle=split-flap&raidstyle=split-flap&auctionstyle=split-flap&hypestyle=split-flap",
+    "name": "Split-Flap Board",
+    "category": "alerts",
+    "description": "Mechanical station tiles flip into place above the viewer's name.",
+    "tags": "animated alert station departures railway mechanical flip",
+    "sampleAlerts": true,
+    "image": "images/overlay-gallery/alerts-split-flap.webp"
+  },
+  {
+    "id": "alerts-pinball",
+    "path": "multi-alerts.html?followstyle=pinball&likestyle=pinball&substyle=pinball&donostyle=pinball&purchasestyle=pinball&bitsstyle=pinball&raidstyle=pinball&auctionstyle=pinball&hypestyle=pinball",
+    "name": "Pinball",
+    "category": "alerts",
+    "description": "A chrome ball lights two bumpers on a space-themed pinball table.",
+    "tags": "animated alert arcade bumper space game",
+    "sampleAlerts": true,
+    "image": "images/overlay-gallery/alerts-pinball.webp"
+  },
+  {
+    "id": "alerts-koi-pond",
+    "path": "multi-alerts.html?followstyle=koi-pond&likestyle=koi-pond&substyle=koi-pond&donostyle=koi-pond&purchasestyle=koi-pond&bitsstyle=koi-pond&raidstyle=koi-pond&auctionstyle=koi-pond&hypestyle=koi-pond",
+    "name": "Koi Pond",
+    "category": "alerts",
+    "description": "A watercolor koi swims past the alert, leaving ripples among the lily pads.",
+    "tags": "animated alert fish water garden watercolor",
+    "sampleAlerts": true,
+    "image": "images/overlay-gallery/alerts-koi-pond.webp"
+  },
+  {
     "id": "stream-chat-html",
     "path": "stream-chat.html",
     "name": "Spotlight Chat",

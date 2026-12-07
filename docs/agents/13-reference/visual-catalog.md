@@ -956,6 +956,17 @@ These scripts load with the gallery and provide helpers, presets, tags or effect
 - [overlays/templates/winter.js](../../../overlays/templates/winter.js)
 - [overlays/templates/winterscenes.js](../../../overlays/templates/winterscenes.js)
 
+## Animated Multi-Alerts presets
+
+Choose a preset for each alert type in the Multi-Stream Alert Box. [Browse the animated alert gallery](../../overlay-gallery.html?search=animated%20alert).
+
+| Preset | URL style value | Animation |
+| --- | --- | --- |
+| Instant Photo | `instant-photo` | A vintage camera prints the viewer's portrait as the alert arrives. |
+| Split-Flap Board | `split-flap` | Mechanical station tiles flip into place above the viewer's name. |
+| Pinball | `pinball` | A chrome ball lights two bumpers on a space-themed pinball table. |
+| Koi Pond | `koi-pond` | A watercolor koi swims past the alert, leaving ripples among the lily pads. |
+
 ## Games and themes
 
 The game name, category and chat example come from [the games catalog](../../../games/catalog.js). The scripts column lists local JavaScript in the same collection loaded directly by the page. The options column shows literal URL keys in that page or those scripts read through the URL parser or arcade option helpers. Shared session and transport options are described in [parameters.md](../../../parameters.md).
