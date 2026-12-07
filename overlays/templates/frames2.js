@@ -1092,6 +1092,9 @@
 	// ---------------------------------------------------------------- hook into the frame template
 	var facecamPresets = SSO.addFacecamDesigns ? SSO.addFacecamDesigns(style, loop, mix) : [];
 	if (SSO.addBroadcastFrames) facecamPresets = facecamPresets.concat(SSO.addBroadcastFrames(style, loop, def));
+	// Moonvault joined after the original art and broadcast packs. Their gallery indices are in saved links.
+	var moonvault = facecamPresets.findIndex(function (preset) { return preset.values.style === "cam-moonvault"; });
+	if (moonvault >= 0) facecamPresets.push(facecamPresets.splice(moonvault, 1)[0]);
 	var ANIMATED = ORDER.filter(function (id) { return !!STYLES[id].frame; });
 	def.fields.forEach(function (f) {
 		if (f.key === "style") { ORDER.forEach(function (id) { f.options.push([id, STYLES[id].label]); }); }

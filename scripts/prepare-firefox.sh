@@ -115,6 +115,8 @@ rsync -a \
     --exclude='.htmlhintrc' \
     ./ "$BUILD_DIR/"
 
+sed -i "s/^const studioPackageRevision = .*;/const studioPackageRevision = 'firefox';/" "$BUILD_DIR/multi-alerts.js"
+
 echo "Transforming manifest.json for Firefox compatibility..."
 
 jq '

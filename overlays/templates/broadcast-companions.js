@@ -40,4 +40,21 @@
 		name: "Aftershift garage BRB - GTA 6", thumbnail: "thumbs/gallery/aftershift-garage.webp", tags: ["gta6", "gaming", "retro"],
 		values: { backdrop: "aftershift-garage", title: "Pit stop", subtitle: "Be right back", countlabel: "Estimated return", endtext: "Back shortly", minutes: 5, layout: "split", font: "Barlow Condensed", fontsize: 134, fg: "243e3d", accent: "96422e", dim: 0 }
 	});
+	var countdown = SSO.get("countscreen");
+	if (countdown) countdown.presets.push({
+		name: "Splitline match countdown", thumbnail: "thumbs/gallery/splitline.webp", tags: ["gaming", "pro", "elegant"],
+		values: { style: "splitline", title: "Match starts in", subtitle: "Open series / Finals", endtext: "Match time", font: "Barlow Condensed", fg: "f5f3ed", accent: "ff794b", c1: "111215", c2: "26292e", dim: 0, urgent: false }
+	});
+	var shoutout = SSO.get("shoutout");
+	if (shoutout) shoutout.presets.push({
+		name: "Peel Club follower sticker", thumbnail: "thumbs/gallery/peel-follow.webp", tags: ["cute", "retro", "gaming"],
+		companion: { type: "manualgoal", name: "Peel Club stamp goal", label: "Matching goal card" },
+		values: { style: "peelclub", playon: "follow", text: "Welcome new followers!", sub: "Peel Club", rain: "", font: "Bangers", fontsize: 100, color: "f8e3ab", color2: "205d54", stay: 6 }
+	});
+	var goal = SSO.get("manualgoal");
+	if (goal) goal.presets.push({
+		name: "Peel Club stamp goal", thumbnail: "thumbs/gallery/peel-goal.webp", tags: ["cute", "retro", "cozy"],
+		companion: { type: "shoutout", name: "Peel Club follower sticker", label: "Matching follower alert" },
+		values: { style: "peelclub", label: "Skate night goal", current: 6, goal: 10, bg: "fae5b9", fg: "422639", fill: "e17535", fill2: "235a53", font: "Bangers", fontsize: 23 }
+	});
 })();

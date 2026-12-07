@@ -142,26 +142,51 @@ async function writeShareCard(gallery, design, image) {
   return {cardPath: relative(root, cardFile), width, height};
 }
 
-function unlistWithdrawnDesigns(designs) {
-  const active = new Set(designs.map(design => design.id));
+function unlistWithdrawnDesigns(publicDesigns, registered) {
+  const active = new Set(publicDesigns.map(design => design.id));
   for (const dir of fs.readdirSync(studio, {withFileTypes: true})) {
     if (!dir.isDirectory() || active.has(dir.name)) continue;
     const file = path.join(studio, dir.name, 'index.html');
     if (!fs.existsSync(file)) continue;
     const saved = fs.readFileSync(file, 'utf8');
     if (!saved.includes(`<meta name="ssn-overlay-design" content="${dir.name}">`)) continue;
-    const unlisted = saved.replace(/(<meta name="robots" content=")index\b/, '$1noindex');
+    let unlisted = saved.replace(/(<meta name="robots" content=")index\b/, '$1noindex');
+    const browse = '<a class="btn primary" href="../index.html">Browse Overlay Studio</a>';
+    if (registered.has(dir.name)) {
+      unlisted = unlisted.replace(browse, `<a class="btn primary" href="../editor.html?t=${dir.name}">Customize in Overlay Studio</a>`);
+    } else {
+      unlisted = unlisted.replace(/<a class="btn primary" href="\.\.\/editor\.html\?[^"]*">[^<]*<\/a>/, browse)
+        .replace(/\s*<details class="design-presets">[\s\S]*?<\/details>/, '')
+        .replace(/<a href="\.\.\/templates\/([\w-]+\.js)">Source code<\/a> &middot; /, (link, source) =>
+          fs.existsSync(path.join(studio, 'templates', source)) ? link : '');
+    }
     if (unlisted !== saved) fs.writeFileSync(file, unlisted);
   }
 }
 
-module.exports = async function buildStudioDesigns(designs, browser, gallery) {
+function stampViewerVersion() {
+  // File and extension editors can promote links when stable serves the same viewer and template code.
+  const viewer = fs.readFileSync(path.join(studio, 'view.html'), 'utf8').replace(/\r\n/g, '\n');
+  const hash = require('node:crypto').createHash('sha256').update(viewer);
+  for (const script of viewer.matchAll(/<script\b[^>]*\bsrc="([^"?]+)(?:\?[^"]*)?"/g)) {
+    hash.update('\0').update(fs.readFileSync(path.resolve(studio, script[1]), 'utf8').replace(/\r\n/g, '\n'));
+  }
+  const viewerVersion = hash.digest('hex');
+  const editorFile = path.join(studio, 'editor.html');
+  const editor = fs.readFileSync(editorFile, 'utf8');
+  const versioned = editor.replace(/<meta name="ssn-studio-viewer" content="[^"]*">/, `<meta name="ssn-studio-viewer" content="${viewerVersion}">`);
+  if (editor !== versioned) fs.writeFileSync(editorFile, versioned);
+  return viewerVersion;
+}
+
+module.exports = async function buildStudioDesigns(publicDesigns, registered, browser, gallery) {
+  const viewerVersion = stampViewerVersion();
   const template = fs.readFileSync(path.join(__dirname, 'studio-design-page.html'), 'utf8');
   const galleryHTML = fs.readFileSync(path.join(studio, 'index.html'), 'utf8');
   const header = galleryHTML.match(/<header class="site-header">[\s\S]*?<\/header>/)[0]
     .replace(/((?:href|src)=")\.\.\//g, '$1../../').replace(/ aria-current="page"/g, '');
   fs.mkdirSync(shareDir, {recursive: true});
-  for (const design of designs) {
+  for (const design of publicDesigns) {
     if (!/^[a-z0-9][a-z0-9-]*$/.test(design.id)) throw new Error('Invalid Studio design ID: ' + design.id);
     if (!design.source || !fs.existsSync(path.join(studio, 'templates', design.source))) throw new Error('Missing template source for ' + design.id);
     const folder = path.join(studio, design.id);
@@ -175,7 +200,7 @@ module.exports = async function buildStudioDesigns(designs, browser, gallery) {
     const links = design.presets.map(preset =>
       `<li><a href="../editor.html?${escape(preset.query)}">${escape(preset.name)}</a></li>`);
     const fields = {
-      id: design.id, title: design.name + ' | Social Stream Ninja Overlay Studio', name: design.name,
+      id: design.id, viewerVersion, title: design.name + ' | Social Stream Ninja Overlay Studio', name: design.name,
       description: design.description, category: design.category, canonical: site + 'overlays/' + design.id + '/',
       picture: picture.href, sharePicture: site + picture.cardPath, cardPath: picture.cardPath, width: picture.width, height: picture.height,
       alt: picture.sample.name === design.name ? design.name + ' preview' : picture.sample.name + ' preset for ' + design.name,
@@ -189,5 +214,5 @@ module.exports = async function buildStudioDesigns(designs, browser, gallery) {
     const html = template.replace(/\{\{(\w+)\}\}/g, (_, key) => key in sections ? sections[key] : escape(fields[key]));
     if (html !== existing) fs.writeFileSync(file, html);
   }
-  unlistWithdrawnDesigns(designs);
+  unlistWithdrawnDesigns(publicDesigns, registered);
 };

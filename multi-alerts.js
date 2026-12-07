@@ -336,6 +336,8 @@ const SCREEN_EFFECT_PAGES = [
   'https://socialstream.ninja/beta/overlays/view.html',
   'https://beta.socialstream.ninja/overlays/view.html'
 ];
+// Git source ZIPs expand the revision here. Firefox staging supplies its own package marker.
+const studioPackageRevision = '$Format:%H$';
 
 // A direct Studio source uses the same event categories, currency conversion and queued player as alert rules.
 const studioEffect = parseScreenEffectUrl(urlParams.get('studioeffect'));
@@ -1212,6 +1214,9 @@ function parseScreenEffectUrl(url) {
   parsed.searchParams.delete('preview');
   parsed.searchParams.set('hosted', '1');
   parsed.hash = '';
+  if (local && studioPackageRevision.charAt(0) !== '$' && SCREEN_EFFECT_PAGES.indexOf(parsed.origin + parsed.pathname) === -1) {
+    return 'https://socialstream.ninja/beta/overlays/view.html' + parsed.search;
+  }
   return parsed.href;
 }
 

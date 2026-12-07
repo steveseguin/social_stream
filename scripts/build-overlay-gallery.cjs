@@ -57,7 +57,7 @@ async function buildDirectories() {
     if (!designs.length || !games.length) throw new Error('Missing overlay or game catalog');
     const byName = (a, b) => a.name.localeCompare(b.name, 'en');
     const publicDesigns = designs.filter(d => !d.directOnly || d.presets.length).sort(byName);
-    await require('./build-studio-designs.cjs')(publicDesigns, browser, page);
+    await require('./build-studio-designs.cjs')(publicDesigns, new Set(designs.map(d => d.id)), browser, page);
     const designRows = publicDesigns.map(d => {
       const links = d.presets.map(p => `<a href="editor.html?${escape(p.query)}">${escape(p.name)}</a>`).join(', ');
       return `<li id="design-${escape(d.id)}"><a href="editor.html?t=${encodeURIComponent(d.id)}"><b>${escape(d.name)}</b></a> &middot; ${escape(d.description)} <a href="${encodeURIComponent(d.id)}/index.html" aria-label="${escape(d.name)} design page">Design page</a>${links ? '<br>' + links : ''}</li>`;

@@ -57,7 +57,7 @@ Browse all presets or choose a collection in [Overlay Studio](../../../overlays/
 
 - Raid, follow, subscription, donation, Bits, first-time chat and Hype Train styles can play from a session. Choose Play on to change the event.
 - Controls `playon`, `session`, `password`, `mindonation`, `text`, `sub`, `style`, `rain`, `stay`, `every`, `onshow`, `color`, `color2`, `font`, `fontsize`
-- Presets RAID INCOMING, WELCOME RAIDERS, Thank you for the support, Thanks for the tips, HYPE!, New challengers, Welcome new friends, Lurkers, we see you, Thanks mods, GG, Raid ribbon, Thank you for the raid, Welcome new followers, Thanks for the subs, Thanks for the bits, Hype train, Make it rain, You're amazing, Welcome back, First-time chatters, Pizza party
+- Presets RAID INCOMING, WELCOME RAIDERS, Thank you for the support, Thanks for the tips, HYPE!, New challengers, Welcome new friends, Lurkers, we see you, Thanks mods, GG, Raid ribbon, Thank you for the raid, Welcome new followers, Thanks for the subs, Thanks for the bits, Hype train, Make it rain, You're amazing, Welcome back, First-time chatters, Pizza party, Peel Club follower sticker
 
 **Social cycler** (`socialcycle`) [Editor](../../../overlays/editor.html?t=socialcycle) / [overlays/templates/socials.js](../../../overlays/templates/socials.js)
 
@@ -106,7 +106,7 @@ Browse all presets or choose a collection in [Overlay Studio](../../../overlays/
 **Goal bar (manual)** (`manualgoal`) [Editor](../../../overlays/editor.html?t=manualgoal) / [overlays/templates/text.js](../../../overlays/templates/text.js)
 
 - Controls `label`, `current`, `goal`, `unit`, `style`, `bg`, `fill`, `fill2`, `fg`, `font`, `fontsize`
-- Presets Green bar, XP bar, Pixel hearts, Thin line
+- Presets Green bar, XP bar, Pixel hearts, Thin line, Peel Club stamp goal
 
 **Info card** (`infocard`) [Editor](../../../overlays/editor.html?t=infocard) / [overlays/templates/text.js](../../../overlays/templates/text.js)
 
@@ -189,8 +189,8 @@ Browse all presets or choose a collection in [Overlay Studio](../../../overlays/
 
 **Countdown screen** (`countscreen`) [Editor](../../../overlays/editor.html?t=countscreen) / [overlays/templates/countscreen.js](../../../overlays/templates/countscreen.js)
 
-- Controls `title`, `subtitle`, `minutes`, `target`, `remember`, `endtext`, `hideend`, `style`, `channelplate`, `accent`, `fg`, `urgent`, `clocksize`, `font`, `backdrop`, `c1`, `c2`, `dim`
-- Presets Neon ring, Flip clock, LED scoreboard, Glass blocks on aurora, Big numbers, Radar pulse, Ring over your stream, Flip clock over your stream, LED over your stream, Glass blocks on nebula, Break timer, Bathroom break timer, Hourglass countdown, New Year's countdown, Radar over your stream, Grid marshal Starting Soon
+- Controls `title`, `subtitle`, `minutes`, `target`, `remember`, `endtext`, `hideend`, `style`, `motion`, `channelplate`, `accent`, `fg`, `urgent`, `clocksize`, `font`, `backdrop`, `c1`, `c2`, `dim`
+- Presets Neon ring, Flip clock, LED scoreboard, Glass blocks on aurora, Big numbers, Radar pulse, Ring over your stream, Flip clock over your stream, LED over your stream, Glass blocks on nebula, Break timer, Bathroom break timer, Hourglass countdown, New Year's countdown, Radar over your stream, Grid marshal Starting Soon, Splitline match countdown
 
 **Live for… timer** (`livetimer`) [Editor](../../../overlays/editor.html?t=livetimer) / [overlays/templates/obs.js](../../../overlays/templates/obs.js)
 

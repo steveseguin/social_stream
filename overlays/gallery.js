@@ -550,7 +550,7 @@
 		var presets = filtered(), list = [], families = Object.create(null), pickedCard;
 		showTags(presets);
 		presets.forEach(function (card) {
-			if (state.pick && state.pick === card.def.id + "." + card.index) pickedCard = card;
+			if (state.pick === card.def.id + "." + card.index || (card.def.id === "frame" && state.pick === "frame:" + card.preset.name)) pickedCard = card;
 			var family = state.view === "designs" && card.info.family;
 			if (family && families[family]) {
 				if (state.collection === "backgrounds" && card.info.mode === "Background" && !state.q) families[family].unshift(card);
@@ -652,7 +652,8 @@
 			wrap.classList.toggle("scene-card", scene || (card.def.id === "frame" && !!card.preset.thumbnail) || !!card.preset.companion);
 			wrap.classList.toggle("wide-artwork", !!card.preset.thumbnail && card.info.describe().size[0] / card.info.describe().size[1] <= 2);
 			box.className = "thumb bg-" + thumbBg(card);
-			var back = "#gallery=" + encodeURIComponent(galleryFilters + "&pick=" + card.def.id + "." + card.index);
+			var pick = card.def.id === "frame" ? "frame:" + card.preset.name : card.def.id + "." + card.index;
+			var back = "#gallery=" + encodeURIComponent(galleryFilters + "&pick=" + encodeURIComponent(pick));
 			a.href = "editor.html?" + query(card) + back;
 			if (companion) { companion.remove(); companion = null; }
 			var match = card.preset.companion;

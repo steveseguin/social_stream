@@ -9,6 +9,19 @@ document.addEventListener("DOMContentLoaded", function () {
 	var gallery = document.querySelector(".studio-breadcrumb a").hash.slice(1);
 	var def = SSO.get(params.get("t")) || SSO.list()[0];
 	var cfg = SSO.readConfig(def);
+	// Older editor bookmarks carry the actual frame settings as well as a numeric gallery position.
+	if (gallery && def.id === "frame") {
+		var filters = new URLSearchParams(gallery);
+		if (/^frame\.\d+$/.test(filters.get("pick"))) {
+			var original = SSO.buildQuery(def, cfg);
+			var frame = def.presets.find(function (preset) { return SSO.presetQuery(def, preset) === original; });
+			if (frame) {
+				filters.set("pick", "frame:" + frame.name);
+				gallery = filters.toString();
+				document.querySelector(".studio-breadcrumb a").href = "index.html#" + gallery;
+			}
+		}
+	}
 	var viewerBase = SSO.viewerBase();
 	if (!def.still && !/^https?:$/.test(location.protocol)) {
 		// Only check the public design ID. Session details and edited settings stay local.
@@ -21,6 +34,9 @@ document.addEventListener("DOMContentLoaded", function () {
 				var marker = head.querySelector('meta[name="ssn-overlay-design"]');
 				var robots = head.querySelector('meta[name="robots"]');
 				if (!marker || marker.content !== def.id || (robots && /\b(noindex|none)\b/i.test(robots.content))) return;
+				var stable = head.querySelector('meta[name="ssn-studio-viewer"]');
+				var local = document.querySelector('meta[name="ssn-studio-viewer"]');
+				if (!stable || !local || !local.content || stable.content !== local.content) return;
 				viewerBase = stableStudio + "view.html";
 				var link = new URL($("url").value);
 				$("open").href = $("url").value = viewerBase + link.search;

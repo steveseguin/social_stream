@@ -356,7 +356,7 @@
 			{ key: "current", label: "Current", type: "number", group: "Content", default: 37, min: 0, max: 100000000, step: 1 },
 			{ key: "goal", label: "Goal", type: "number", group: "Content", default: 50, min: 1, max: 100000000, step: 1 },
 			{ key: "unit", label: "Unit (shown after the numbers)", type: "text", group: "Content", default: "" },
-			{ key: "style", label: "Style", type: "select", group: "Style", default: "bar", options: [["bar", "Rounded bar"], ["pixel", "Pixel hearts"], ["xp", "XP bar"], ["thin", "Thin line"]] },
+			{ key: "style", label: "Style", type: "select", group: "Style", default: "bar", options: [["bar", "Rounded bar"], ["pixel", "Pixel hearts"], ["xp", "XP bar"], ["thin", "Thin line"], ["peelclub", "Peel Club stamp card"]] },
 			{ key: "bg", label: "Track colour", type: "color", group: "Style", default: "1f2937" },
 			{ key: "fill", label: "Fill colour", type: "color", group: "Style", default: "22c55e" },
 			{ key: "fill2", label: "Fill colour 2 (gradient)", type: "color", group: "Style", default: "a3e635" },
@@ -378,6 +378,8 @@
 			".mg-fill{height:100%;border-radius:inherit;transition:width 1s;}",
 			".mg.xp .mg-track{border-radius:0;height:.9em;border:2px solid #000;} .mg.xp .mg-fill{border-radius:0;}",
 			".mg.thin .mg-track{height:4px;box-shadow:none;}",
+			".mg-wrap.peel-goal{padding:0 2%;}.mg.peelclub{position:relative;isolation:isolate;box-sizing:border-box;display:flex;align-items:center;min-height:3.7em;max-width:32em;padding:.38em 1.15em .42em 4.65em;}.mg.peelclub:before{position:absolute;content:'';z-index:-1;left:1.5em;right:0;top:.1em;bottom:.04em;border-radius:.26em .75em .66em .22em;background:var(--paper);border:.125em solid #fff3d3;box-shadow:inset 0 0 0 1px var(--ink),.06em .11em 0 #462938;transform:skewX(-4deg);}.mg.peelclub:after{position:absolute;content:'';left:.05em;top:50%;width:4.42em;height:4.42em;background:url('scenery/peel-club.webp') center/contain no-repeat;transform:translateY(-50%) rotate(-7deg);}",
+			".mg-ticket{flex:1;min-width:0;}.mg.peelclub .mg-top{align-items:baseline;color:var(--ink);text-shadow:none;margin:0 0 .21em;padding-bottom:.15em;border-bottom:1px dashed var(--ink);}.mg.peelclub .mg-top span:first-child{min-width:0;overflow-wrap:anywhere;font-size:1.26em;font-weight:700;line-height:1.05;}.mg.peelclub .mg-top span:last-child{max-width:52%;margin-left:.5em;font:700 .86em/1.1 'Courier New',monospace;letter-spacing:-.035em;text-align:right;overflow-wrap:anywhere;}.mg-stamps{height:1.53em;display:flex;align-items:center;justify-content:space-between;}.mg-stamps svg{display:block;width:1.55em;height:100%;min-width:0;}.mg-stamps svg:nth-child(3n+1){transform:rotate(-9deg);}.mg-stamps svg:nth-child(3n){transform:rotate(12deg);}",
 			".mg-hearts{display:flex;flex-wrap:wrap;}",
 			".mg-hearts span{font-size:1.4em;margin-right:.1em;filter:drop-shadow(0 2px 0 rgba(0,0,0,.5));}"
 		].join("\n"),
@@ -391,7 +393,23 @@
 			var pct = SSO.clamp(c.current / c.goal, 0, 1);
 			var nums = (c.unit === "$" ? "$" : "") + c.current + " / " + (c.unit === "$" ? "$" : "") + c.goal + (c.unit && c.unit !== "$" ? " " + c.unit : "");
 			var html = '<div class="mg-top"><span>' + esc(c.label) + "</span><span>" + esc(nums) + "</span></div>";
-			if (c.style === "pixel") {
+			if (c.style === "peelclub") {
+				wrap.classList.add("peel-goal");
+				el.style.fontSize = "min(" + c.fontsize + "px," + c.fontsize / 6.4 + "vw,5.5vw,21vh)";
+				el.style.setProperty("--paper", SSO.color(c.bg));
+				el.style.setProperty("--ink", SSO.color(c.fg));
+				// Keep the exact count above the stamps. For large targets each stamp is a tenth.
+				var stamps = Math.max(1, Math.min(10, Math.ceil(c.goal)));
+				var slices = '<path fill="none" stroke="' + SSO.color(c.bg) + '" stroke-width="1.35" stroke-linecap="round" d="m12 5 .1 5m6.3-2.1-4.5 3m5 4-4.9-1.9m-1.4 6.4-.4-5.2m-6.9 2.4 4.7-3.4m-5-4.1 5.1 2"/>';
+				html = '<div class="mg-ticket">' + html + '<div class="mg-stamps" aria-hidden="true">';
+				for (var j = 0; j < stamps; j++) {
+					var width = 24 * SSO.clamp(pct * stamps - j, 0, 1);
+					html += '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="none" stroke="' + SSO.color(c.fg) + '" stroke-opacity=".5" stroke-dasharray="1.5 2.2"/>';
+					if (width > 0) html += '<svg width="' + width + '" height="24" overflow="hidden"><circle cx="12" cy="12" r="10.4" fill="' + SSO.color(c.fill2) + '"/><circle cx="12" cy="12" r="8.7" fill="' + SSO.color(c.fill) + '" stroke="' + SSO.color(c.bg) + '" stroke-width="1"/>' + slices + '</svg>';
+					html += '</svg>';
+				}
+				html += '</div></div>';
+			} else if (c.style === "pixel") {
 				var n = Math.min(40, Math.round(c.goal));
 				var full = Math.round(pct * n);
 				html += '<div class="mg-hearts">';

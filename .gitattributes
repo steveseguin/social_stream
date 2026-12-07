@@ -5,6 +5,7 @@
 /.githooks export-ignore
 /lite export-ignore
 /overlays export-ignore
+/multi-alerts.js export-subst
 /thirdparty/johnny-reborn export-ignore
 /cloud export-ignore
 /media/creator-pack export-ignore
