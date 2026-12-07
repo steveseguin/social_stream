@@ -357,13 +357,14 @@
 		category: "socials",
 		description: "A scannable QR code for your Discord, store, tip page or link-in-bio, with a title and optional scanning animation.",
 		size: [420, 520],
+		sizeFor: function (c) { return c.style === "willcall" ? [Math.round(462 + 1.38 * c.qrsize), Math.max(240, c.qrsize + 2 * Math.ceil(c.qrsize * .16) + 38)] : [420, 520]; },
 		libs: ["thirdparty/qrcode.min.js"],
 		fields: [
 			{ key: "link", label: "Link the QR opens", type: "text", group: "Content", default: "https://socialstream.ninja" },
 			{ key: "title", label: "Title", type: "text", group: "Content", default: "Join the Discord" },
 			{ key: "caption", label: "Caption", type: "text", group: "Content", default: "point your phone camera here" },
 			{ key: "net", label: "Network badge", type: "select", group: "Content", default: "discord", options: [["", "None"]].concat(Object.keys(SSO.NETWORKS).map(function (k) { return [k, SSO.NETWORKS[k].label]; })) },
-			{ key: "style", label: "Style", type: "select", group: "Style", default: "card", options: [["card", "Clean card"], ["neon", "Neon frame"], ["sticker", "Sticker"], ["pixel", "Pixel"], ["minimal", "QR only"]] },
+			{ key: "style", label: "Style", type: "select", group: "Style", default: "card", options: [["card", "Clean card"], ["neon", "Neon frame"], ["sticker", "Sticker"], ["pixel", "Pixel"], ["minimal", "QR only"], ["willcall", "Will Call ticket"]] },
 			{ key: "scan", label: "Animated scan line", type: "bool", group: "Style", default: true },
 			{ key: "bg", label: "Card colour", type: "color", group: "Style", default: "ffffff" },
 			{ key: "fg", label: "Text colour", type: "color", group: "Style", default: "111111" },
@@ -393,6 +394,11 @@
 			".qc.neon{border-radius:18px;box-shadow:0 0 0 2px var(--acc),0 0 24px var(--acc),inset 0 0 24px rgba(255,255,255,.05);} .qc.neon .qc-t{text-shadow:0 0 12px var(--acc);} .qc.neon .qc-code{border-radius:10px;box-shadow:0 0 18px var(--acc);}",
 			".qc.sticker{border-radius:26px;border:6px solid #fff;box-shadow:0 8px 0 rgba(0,0,0,.18),0 18px 30px rgba(0,0,0,.25);transform:rotate(-3deg);} .qc.sticker .qc-code{border-radius:16px;}",
 			".qc.pixel{border:6px solid #000;box-shadow:inset 0 0 0 4px var(--acc),8px 8px 0 #000;} .qc.pixel .qc-code{border:4px solid #000;}",
+			".qc.willcall{box-sizing:border-box;display:grid;grid-template-columns:170em minmax(0,1fr) auto;grid-template-rows:minmax(0,1fr);width:var(--bill-width);height:var(--bill-height);align-items:center;padding:14em 18em 14em 12em;text-align:left;isolation:isolate;clip-path:polygon(0 4%,1.5% 0,98.5% 0,100% 4%,100% 44%,98.6% 50%,100% 56%,100% 96%,98.5% 100%,1.5% 100%,0 96%,0 56%,1.4% 50%,0 44%);background-image:repeating-linear-gradient(0deg,#7452250b 0 1px,transparent 1px 3px)!important;}.qc.willcall:before{content:'';position:absolute;z-index:-1;left:10em;right:10em;top:8em;bottom:8em;border:1.4em solid currentColor;opacity:.7;}.qc.willcall:after{content:'';position:absolute;z-index:-1;left:14em;right:14em;top:13em;bottom:13em;border-top:3em double currentColor;border-bottom:3em double currentColor;opacity:.68;}",
+			".wc-illustration{height:94%;background:url('scenery/will-call-swallow.webp') 50% 50%/contain no-repeat;}.wc-copy{min-width:0;min-height:0;align-self:stretch;display:flex;flex-direction:column;justify-content:center;line-height:1.05;padding:0 14em 0 5em;}.qc.willcall .qc-t{display:block;max-width:100%;font-size:var(--bill-title);font-weight:800;line-height:.98;letter-spacing:-.02em;text-transform:uppercase;overflow-wrap:anywhere;}.qc.willcall .qc-t .sso-icon{width:.56em;height:.56em;vertical-align:middle;}.qc.willcall .qc-c{margin:.75em 0 0;padding-top:.48em;border-top:1px solid currentColor;font:700 var(--bill-caption,16em)/1.22 Arial,sans-serif;letter-spacing:.035em;opacity:1;overflow-wrap:anywhere;}.wc-lettering:before{content:'';display:block;width:42em;height:8em;margin-bottom:12em;transform:skewX(-20deg);background:repeating-linear-gradient(90deg,var(--acc) 0 6em,transparent 6em 10em);}",
+			".wc-stub{position:relative;align-self:stretch;display:flex;align-items:center;padding:0 8em 0 14em;margin:0 0 0 3em;border-left:2em dashed currentColor;}.qc.willcall .qc-code{box-sizing:content-box;width:var(--bill-code);height:var(--bill-code);padding:var(--bill-margin);}.qc.willcall .qc-code canvas,.qc.willcall .qc-code img{width:100%!important;height:100%!important;image-rendering:pixelated;}.qc.willcall .qc-scan{opacity:.07;}.qc.willcall.no-link{grid-template-columns:32% 1fr;}.qc.willcall.no-link .wc-stub{display:none;}",
+			"@media(max-aspect-ratio:4/5){.qc.willcall{width:var(--bill-pw);height:var(--bill-ph);font-size:var(--bill-portrait)!important;grid-template-columns:35% minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;padding:16em;}.qc.willcall .wc-illustration{height:85%;}.qc.willcall .wc-copy{padding:0 4em 0 7em;}.qc.willcall .wc-stub{grid-column:1/-1;justify-content:center;align-self:center;padding:7em 0 0;margin:3em 0 0;border-left:0;border-top:2em dashed currentColor;}.qc.willcall.no-link{height:210em;grid-template-rows:1fr;}}",
+			"@media(prefers-reduced-motion:reduce){.qc.willcall .qc-scan{display:none;}}",
 			".qc.minimal{padding:0;background:none !important;} .qc.minimal .qc-code{border-radius:8px;}"
 		].join("\n"),
 		render: function (root, c) {
@@ -402,14 +408,52 @@
 			var el = document.createElement("div");
 			el.className = "qc " + c.style;
 			el.style.cssText = "background:" + SSO.color(c.bg) + ";color:" + SSO.color(c.fg) + ";font-family:" + SSO.fontStack(c.font) + ";font-size:" + c.fontsize + "px;--acc:" + SSO.color(c.accent) + ";";
-			el.innerHTML = (c.title ? '<div class="qc-t">' + (c.net ? SSO.iconHTML(c.net, "brand") : "") + esc(c.title) + "</div>" : "") +
-				(c.caption ? '<div class="qc-c">' + esc(c.caption) + "</div>" : "") +
-				'<div class="qc-code">' + (c.scan ? '<div class="qc-scan"></div>' : "") + "</div>";
+			var lettering = (c.title ? '<div class="qc-t">' + (c.net ? SSO.iconHTML(c.net, "brand") : "") + esc(c.title) + "</div>" : "") +
+				(c.caption ? '<div class="qc-c">' + esc(c.caption) + "</div>" : "");
+			var code = '<div class="qc-code">' + (c.scan ? '<div class="qc-scan"></div>' : "") + "</div>";
+			if (c.style === "willcall") {
+				var size = SSO.get("qrcard").sizeFor(c);
+				var margin = Math.ceil(c.qrsize * .16), stub = c.qrsize + 2 * margin;
+				var pw = Math.max(352, stub + 40), ph = Math.max(190, c.fontsize * 3.9) + stub + 44;
+				el.style.setProperty("--bill-width", size[0] + "em");
+				el.style.setProperty("--bill-height", size[1] + "em");
+				el.style.setProperty("--bill-pw", pw + "em");
+				el.style.setProperty("--bill-ph", ph + "em");
+				el.style.setProperty("--bill-portrait", "min(1px," + 96 / pw + "vw," + 95 / ph + "vh)");
+				el.style.fontSize = "min(1px," + (96 / size[0]) + "vw," + (95 / size[1]) + "vh)";
+				el.style.setProperty("--bill-title", c.fontsize + "em");
+				el.style.setProperty("--bill-code", c.qrsize + "em");
+				el.style.setProperty("--bill-margin", margin + "em");
+				el.innerHTML = '<div class="wc-illustration" aria-hidden="true"></div><div class="wc-copy"><div class="wc-lettering">' + lettering + '</div></div><div class="wc-stub">' + code + '</div>';
+				if (!c.link) el.classList.add("no-link");
+			} else el.innerHTML = lettering + code;
 			wrap.appendChild(el);
 			root.appendChild(wrap);
 			var box = el.querySelector(".qc-code");
+			if (c.style === "willcall") {
+				var copy = el.querySelector(".wc-copy"), heading = copy.querySelector(".qc-t");
+				var fitTicket = function () {
+					var scale = 1;
+					if (heading) heading.style.overflowWrap = /\S{24}/.test(c.title) ? "anywhere" : "normal";
+					for (var attempt = 0; attempt < 10; attempt++) {
+						el.style.setProperty("--bill-title", c.fontsize * scale + "em");
+						el.style.setProperty("--bill-caption", 16 * scale + "em");
+						if (!copy.clientHeight || (copy.firstChild.offsetHeight <= copy.clientHeight && (!heading || heading.scrollWidth <= heading.clientWidth + 1))) break;
+						scale *= .83;
+					}
+				};
+				fitTicket(); SSO.fontsReady(fitTicket);
+				window.addEventListener("resize", fitTicket);
+				SSO.onCleanup(root, function () { window.removeEventListener("resize", fitTicket); });
+			}
 			if (window.QRCode && c.link) {
-				new window.QRCode(box, { text: c.link, width: c.qrsize, height: c.qrsize, colorDark: SSO.color(c.dark), colorLight: "#ffffff" });
+				var qrOptions = { text: c.link, width: c.qrsize, height: c.qrsize, colorDark: SSO.color(c.dark), colorLight: "#ffffff" };
+				if (c.style === "willcall") {
+					// The ticket scales down with the source. Sample the modules above display resolution.
+					qrOptions.width = qrOptions.height = Math.min(1024, Math.max(512, 2 * c.qrsize));
+					qrOptions.correctLevel = window.QRCode.CorrectLevel.M;
+				}
+				new window.QRCode(box, qrOptions);
 			}
 		}
 	});

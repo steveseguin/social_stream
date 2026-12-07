@@ -514,7 +514,7 @@
 			{ key: "tracks", label: "Tracks (Artist - Title, one per line)", type: "textarea", group: "Tracks", default: "ID - ID\nTrack IDs - ask in chat" },
 			{ key: "hold", label: "Seconds per track", type: "number", group: "Tracks", default: 20, min: 2, max: 3600, step: 1 },
 			{ key: "label", label: "Small label", type: "text", group: "Tracks", default: "NOW PLAYING" },
-			{ key: "style", label: "Style", type: "select", group: "Look", default: "vinyl", options: [["vinyl", "Spinning vinyl"], ["cassette", "Cassette tape"], ["glass", "Glass card"], ["minimal", "Minimal text"], ["velvetfm", "Velvet FM receiver"]] },
+			{ key: "style", label: "Style", type: "select", group: "Look", default: "vinyl", options: [["vinyl", "Spinning vinyl"], ["cassette", "Cassette tape"], ["glass", "Glass card"], ["minimal", "Minimal text"], ["velvetfm", "Velvet FM receiver"], ["sidecut", "Sidecut dubplate"]] },
 			{ key: "art", label: "Cover image link (optional)", type: "text", image: true, group: "Look", default: "" },
 			{ key: "bpm", label: "BPM (equalizer)", type: "range", group: "Look", default: 124, min: 60, max: 200, step: 1 },
 			{ key: "bg", label: "Card colour", type: "color", group: "Look", default: "0e0f14" },
@@ -571,27 +571,67 @@
 			".np-a{opacity:.75;font-size:.8em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:opacity .4s,transform .4s;}",
 			".np-bar{height:3px;border-radius:3px;background:rgba(255,255,255,.15);margin-top:.5em;overflow:hidden;}",
 			".np-bar i{display:block;height:100%;transform-origin:0 50%;}",
-			".np.swap .np-t,.np.swap .np-a{opacity:0;transform:translateY(.3em);}"
+			".np.swap .np-t,.np.swap .np-a{opacity:0;transform:translateY(.3em);}",
+			".np-wrap.sidecut-wrap{padding:0;}.np.sidecut{width:60.5em;height:15.6em;overflow:visible;position:relative;isolation:isolate;flex:none;padding:.8em 2.4em .9em .1em;line-height:1;}.np.sidecut:before{content:'';position:absolute;z-index:-1;left:7.8em;right:0;top:.7em;bottom:.5em;border-radius:0 .16em .16em 0;background:repeating-radial-gradient(circle at 126% 140%,transparent 0 1.08em,#f6ffe016 1.1em 1.21em),var(--stock);box-shadow:inset 0 .19em var(--spot),inset 0 -.19em var(--spot);}.side-cut{position:relative;width:20em;height:100%;margin-right:1em;flex:none;}.side-wax{box-sizing:border-box;position:absolute;width:13.7em;height:13.7em;top:.25em;left:.25em;border-radius:50%;border:.16em solid #403e38;background:repeating-radial-gradient(circle,transparent 0 .26em,#bac3b644 .29em .34em,transparent .37em .46em),conic-gradient(from 28deg,#0b0e10 10%,#93998f 16%,#222323 24%,#08090b 49%,#7d827b 65%,#1c1e1e 72%,#0b0c0e 88%);}.side-label{position:absolute;left:25%;top:25%;width:50%;height:50%;border-radius:50%;background:radial-gradient(circle at center,#141c18 0 6%,#ecdec4 7% 9%,transparent 10%),repeating-linear-gradient(155deg,transparent 0 .65em,#122e27 .68em .96em,transparent .98em 1.4em) 20% 50%/38% 100% no-repeat,linear-gradient(90deg,var(--spot) 0 50%,#f3e5c1 50%);animation:dk-spin 1.333s linear infinite;}.side-jacket{position:absolute;right:.1em;top:.08em;width:14.1em;height:14.1em;border:.12em solid #e2d2aa;background:#cfdfc9 url('scenery/sidecut-sleeve.webp') center/cover;box-shadow:-.19em .35em .36em #080f0dcf;transform:rotate(-4deg);overflow:hidden;}.side-jacket img{width:100%;height:100%;display:block;object-fit:cover;}",
+			".np.sidecut .np-txt{position:relative;max-height:12.5em;}.np.sidecut .np-lab{font:700 1.23em/1.15 Consolas,monospace;letter-spacing:.09em;text-transform:uppercase;}.np-side-number{float:right;position:absolute;right:0;top:0;color:var(--spot);font:700 1.12em/1.2 Consolas,monospace;}.np.sidecut .np-lab{padding-right:3.5em;}.np.sidecut .np-t,.np.sidecut .np-a{white-space:normal;overflow-wrap:anywhere;overflow:visible;text-overflow:clip;}.np.sidecut .np-t{font-size:var(--side-type);line-height:.99;font-weight:800;letter-spacing:-.012em;margin:.08em 0;}.np.sidecut .np-a{font-size:calc(var(--side-type) * .52);font-weight:600;line-height:1.07;opacity:1;}.np.sidecut .np-bar{height:.28em;margin-top:.57em;border-radius:0;background:#bfd5bd4d;}.np.sidecut .np-eq{height:.86em;}.np.sidecut .np-eq b{border-radius:0;}@media(prefers-reduced-motion:reduce){.side-label{animation:none;}.np.sidecut .np-t,.np.sidecut .np-a{transition:none;}.np.sidecut .np-eq{display:none;}}"
 		].join("\n"),
 		render: function (root, c) {
 			SSO.loadFont(c.font);
 			var tracks = SSO.lines(c.tracks).map(function (l) { var b = l.split(/\s+[-–—]\s+/); return { a: b.length > 1 ? b[0] : "", t: b.length > 1 ? b.slice(1).join(" - ") : b[0] }; });
 			if (c.style === "velvetfm") { velvetReceiver(root, c, tracks); return; }
 			var acc = SSO.color(c.accent);
+			var sidecut = c.style === "sidecut";
 			var art = c.style === "cassette"
 				? '<div class="np-art"><div class="np-cass"><div class="lb" style="background:' + acc + '"></div><div class="win"></div><div class="reel" style="left:26%"></div><div class="reel" style="right:26%"></div></div></div>'
 				: c.style === "minimal" ? "" : '<div class="np-art"><div class="np-vinyl"><i style="background:' + (c.art ? "url(" + esc(c.art) + ")" : "radial-gradient(circle," + acc + "," + SSO.rgba(c.accent, 0.6) + ")") + '"></i></div></div>';
 			var eq = '<span class="np-eq">' + [0, 1, 2, 3].map(function () { return '<b style="background:' + acc + '"></b>'; }).join("") + "</span>";
 			var wrap = document.createElement("div");
-			wrap.className = "np-wrap";
+			if (sidecut) art = '<div class="side-cut" aria-hidden="true"><div class="side-wax"><i class="side-label"></i></div><div class="side-jacket"></div></div>';
+			wrap.className = sidecut ? "np-wrap sidecut-wrap" : "np-wrap";
 			wrap.innerHTML = '<div class="np ' + c.style + '" style="background:' + (c.bgopacity > 0 ? SSO.rgba(c.bg, c.bgopacity) : "transparent") + ";color:" + SSO.color(c.fg) + ";font-family:" + SSO.fontStack(c.font) + ";font-size:" + c.fontsize + "px;" + (c.bgopacity > 0 ? "box-shadow:0 12px 30px rgba(0,0,0,.35);" : "text-shadow:0 2px 8px rgba(0,0,0,.7);") + '">' + art +
 				'<div class="np-txt"><div class="np-lab" style="color:' + acc + '">' + esc(c.label) + eq + '</div><div class="np-t"></div><div class="np-a"></div><div class="np-bar"><i style="background:' + acc + '"></i></div></div></div>';
 			root.appendChild(wrap);
 			var card = wrap.querySelector(".np"), tEl = wrap.querySelector(".np-t"), aEl = wrap.querySelector(".np-a"), bar = wrap.querySelector(".np-bar i"), bars = wrap.querySelectorAll(".np-eq b");
+			var counter, copy;
+			if (sidecut) {
+				card.style.background = "transparent";
+				card.style.boxShadow = card.style.textShadow = "none";
+				card.style.fontSize = "min(1.62vw,5.9vh)";
+				card.style.setProperty("--stock", SSO.rgba(c.bg, c.bgopacity));
+				card.style.setProperty("--spot", acc);
+				copy = wrap.querySelector(".np-txt");
+				if (tracks.length > 1) {
+					counter = document.createElement("span");
+					counter.className = "np-side-number";
+					copy.appendChild(counter);
+				}
+				if (c.art) {
+					var cover = new Image();
+					cover.alt = "";
+					cover.onerror = function () { cover.remove(); };
+					wrap.querySelector(".side-jacket").appendChild(cover);
+					cover.src = c.art;
+				}
+				window.addEventListener("resize", fitSleeve);
+				SSO.onCleanup(root, function () { window.removeEventListener("resize", fitSleeve); });
+				SSO.fontsReady(fitSleeve);
+			}
+			function fitSleeve() {
+				var size = c.fontsize / 10;
+				copy.style.setProperty("--side-type", size + "em");
+				while (copy.scrollHeight > copy.clientHeight + 1 && size > .55) {
+					size *= .88;
+					copy.style.setProperty("--side-type", size + "em");
+				}
+			}
 			var idx = 0, shownAt = Date.now();
 			function show() {
 				var tr = tracks[idx % tracks.length] || { a: "", t: "" };
 				tEl.textContent = tr.t; aEl.textContent = tr.a; aEl.style.display = tr.a ? "" : "none";
+				if (sidecut) {
+					if (counter) counter.textContent = SSO.pad(idx % tracks.length + 1) + "/" + SSO.pad(tracks.length);
+					fitSleeve();
+				}
 				shownAt = Date.now();
 			}
 			show();

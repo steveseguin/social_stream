@@ -8568,6 +8568,10 @@ async function sendToDestinations(message, individualLikeAlreadyRouted, pendingC
 	try {
 		if (!excludeFromDockAsAlert) {
 			sendDataP2P(message);
+		} else if (settings.server2 && isExtensionOn && !settings.disablehost && socketserverDock && socketserverDock.readyState === 1 &&
+			!message.private && !message.filtered && !message.delete && !message.action) {
+			// Studio still needs public alerts when the host omits them from the Dock feed on channel 4.
+			socketserverDock.send(JSON.stringify({ out: 7, target: "alerts", overlayNinja: getOverlayDisplayPayload(message) }));
 		}
 	} catch (e) {
 		console.error(e);

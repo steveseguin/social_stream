@@ -682,13 +682,12 @@
 		{
 			id: "ferrywatch",
 			name: "Blue hour ferry",
-			focus: 54,
-			film: function (c) {
-				return c.vessel === "pilot" ? "pilot-patrol" : "harbour-crossing";
+			locations: {
+				ferry: { film: "harbour-crossing", focus: 82, mediaVersion: "?v=moored" },
+				pilot: { film: "pilot-patrol", focus: 54 }
 			},
-			previewVersion: "?v=swells",
 			description:
-				"Watch a ferry slow alongside the quay, swing its bow into the channel and leave a curved wake across the harbour lights.",
+				"A passenger ferry rocks at its moorings as small waves break up the cabin lights reflected in the harbour.",
 			key: "vessel",
 			label: "Vessel",
 			options: [

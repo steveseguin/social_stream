@@ -628,7 +628,7 @@
 				options: [["preset", "Match preset"], ["manual", "Manual"], ["raid", "Incoming raid"], ["follow", "New follower"], ["subscription", "Subscription or renewal"], ["donation", "Donation"], ["bits", "Bits / cheers"], ["firstchat", "First-time chatter"], ["hype", "Hype Train level"]] },
 			{ key: "text", label: "Big text", type: "text", group: "Message", default: "WELCOME RAIDERS!" },
 			{ key: "sub", label: "Small text", type: "text", group: "Message", default: "make yourselves at home ♡" },
-			{ key: "style", label: "Style", type: "select", group: "Look", default: "slam", options: [["slam", "Slam in with a shockwave"], ["siren", "Siren lights"], ["neon", "Neon sign"], ["arcade", "Arcade announcement"], ["comic", "Comic burst"], ["elegant", "Elegant gold"], ["glitch", "Glitch"], ["ribbon", "Compact ribbon (lower third)"], ["peelclub", "Peel Club sticker"]] },
+			{ key: "style", label: "Style", type: "select", group: "Look", default: "slam", options: [["slam", "Slam in with a shockwave"], ["siren", "Siren lights"], ["neon", "Neon sign"], ["arcade", "Arcade announcement"], ["comic", "Comic burst"], ["elegant", "Elegant gold"], ["glitch", "Glitch"], ["ribbon", "Compact ribbon (lower third)"], ["peelclub", "Peel Club sticker"], ["gatecrash", "Gatecrash monster print"]] },
 			{ key: "rain", label: "Things falling", type: "select", group: "Look", default: "confetti", options: [["", "Nothing"], ["confetti", "Confetti"], ["money", "Money"], ["hearts", "Hearts"], ["stars", "Stars"], ["pizza", "Pizza"]] },
 			{ key: "stay", label: "Stay on screen (seconds, 0 = stay)", type: "number", group: "Timing", default: 8, min: 0, max: 600, step: 1 },
 			{ key: "every", label: "Repeat every (seconds, 0 = only when shown)", type: "number", group: "Timing", default: 0, min: 0, max: 3600, step: 5 },
@@ -719,6 +719,9 @@
 			".so.peelclub .so-t{z-index:1;font-size:1em;line-height:1.03;padding:.02em 0 .015em;max-width:100%;white-space:normal;overflow-wrap:anywhere;color:var(--peel-ink);font-weight:700;transform:rotate(-1.5deg);transform-origin:left center;}.so.peelclub .so-s,.so.peelclub[data-live] .so-s{margin:.22em 0 0;max-width:100%;font:700 .28em/1.12 Arial,sans-serif;color:var(--peel-ink);letter-spacing:.035em;text-shadow:none;overflow-wrap:anywhere;}.so.peelclub .so-s:before{content:'';display:inline-block;width:1.35em;height:.58em;transform:skewX(-20deg);margin-right:.48em;background:repeating-linear-gradient(90deg,currentColor 0 22%,transparent 22% 37%);}",
 			".so.peelclub.on .so-box{animation:so-peel-in .62s cubic-bezier(.18,.85,.3,1) both;}.so.peelclub.on .so-box:after{animation:so-peel-skate .7s ease-out both;}@keyframes so-peel-in{0%{opacity:0;transform:translateX(-12%) rotate(-3deg)}70%{opacity:1;transform:translateX(1%) rotate(.5deg)}100%{opacity:1;transform:none}}@keyframes so-peel-skate{0%{transform:translate(-30%,-44%) rotate(-21deg)}65%{transform:translate(2%,-52%) rotate(-2deg)}100%{transform:translateY(-50%) rotate(-6deg)}}",
 			"@media(prefers-reduced-motion:reduce){.so.peelclub.on .so-box,.so.peelclub.on .so-box:after{animation:none;}}",
+			".so.gatecrash .so-box{isolation:isolate;box-sizing:border-box;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;text-align:left;width:max-content;max-width:95%;min-height:2.6em;padding:.32em .55em .39em 2.95em;font-size:min(.92em,8.3vw,28vh);}.so.gatecrash .so-box:before{content:'';position:absolute;z-index:-1;top:12%;bottom:6%;left:13%;right:0;background:radial-gradient(ellipse at center,var(--c2) 23%,transparent 28%) right top/.09em .09em repeat-y,linear-gradient(-5deg,var(--c2) 0 12%,#171222 12% 88%,var(--c2) 88%);clip-path:polygon(0 11%,38% 5%,43% 7%,86% 1%,84% 5%,100% 0,96% 25%,99% 23%,95% 55%,99% 51%,96% 87%,74% 91%,76% 93%,7% 100%);}.so.gatecrash .so-box:after{content:'';position:absolute;left:0;top:50%;width:3em;height:2.65em;background:url('scenery/gatecrash.webp') center/contain no-repeat;transform:translateY(-50%) rotate(-4deg);}",
+			".so.gatecrash .so-t{color:var(--c1);font-size:1em;font-weight:400;white-space:normal;overflow-wrap:anywhere;line-height:1.02;letter-spacing:.012em;max-width:100%;text-transform:uppercase;transform:rotate(-3deg);text-shadow:.028em .032em 0 #110e19,.055em .055em 0 var(--c2);}.so.gatecrash .so-s,.so.gatecrash[data-live]:not(.ribbon) .so-s{color:#fff8ec;font:700 .245em/1.2 Arial,sans-serif;letter-spacing:.035em;max-width:100%;margin:.7em 0 0;overflow-wrap:anywhere;text-shadow:none;}",
+			".so.gatecrash.on .so-box{animation:gate-bill .38s cubic-bezier(.16,.86,.28,1) both;}.so.gatecrash.on .so-box:after{animation:gate-bite .58s cubic-bezier(.14,.84,.28,1) both;}@keyframes gate-bill{from{opacity:0;transform:translateX(-5%) scale(.94);}to{opacity:1;transform:none;}}@keyframes gate-bite{0%{transform:translate(-14%,-43%) rotate(-12deg) scale(.76);}65%{transform:translate(1%,-51%) rotate(-2deg) scale(1.035);}100%{transform:translateY(-50%) rotate(-4deg);}}@media(prefers-reduced-motion:reduce){.so.gatecrash.on .so-box,.so.gatecrash.on .so-box:after{animation:none;}}",
 			"@keyframes so-fall{0%{transform:translateY(0) rotate(0)}100%{transform:translateY(130vh) rotate(540deg)}}"
 		].join("\n"),
 		render: function (root, c, ctx) {
@@ -729,6 +732,8 @@
 			el.className = "so " + c.style;
 			el.style.cssText = "--c1:" + SSO.color(c.color) + ";--c2:" + SSO.color(c.color2) + ";font-family:" + SSO.fontStack(c.font) + ";font-size:" + c.fontsize + "px;";
 			var cardText = c.text, eyebrow = "";
+			var illustrated = c.style === "peelclub" || c.style === "gatecrash";
+			if (c.style === "gatecrash" && c.font === "Bangers") el.style.fontFamily = "Bangers, Impact, 'Arial Narrow', sans-serif";
 			if (c.style === "peelclub") {
 				el.style.setProperty("--peel-ink", SSO.kit.lum(SSO.color(c.color)) > .59 ? "#412337" : "#fff3d3");
 				el.style.setProperty("--peel-on-accent", SSO.kit.inkOn(SSO.color(c.color2)));
@@ -752,7 +757,7 @@
 					box.style.fontSize = (px * room / box.offsetHeight) + "px";
 				}
 			}
-			if (c.style === "peelclub") {
+			if (illustrated) {
 				window.addEventListener("resize", fitSticker);
 				SSO.onCleanup(root, function () { window.removeEventListener("resize", fitSticker); });
 			}
@@ -780,7 +785,7 @@
 				void el.offsetWidth;
 				el.className = "so " + c.style + " on";
 				var t = el.querySelector(".so-t");
-				SSO.fontsReady(c.style === "peelclub" ? fitSticker : function () { var room = (root.clientWidth || 1280) * 0.92; if (t.scrollWidth > room) { el.style.fontSize = Math.max(20, c.fontsize * room / t.scrollWidth) + "px"; } });
+				SSO.fontsReady(illustrated ? fitSticker : function () { var room = (root.clientWidth || 1280) * 0.92; if (t.scrollWidth > room) { el.style.fontSize = Math.max(20, c.fontsize * room / t.scrollWidth) + "px"; } });
 				rain();
 				clearTimeout(hideT);
 				if (c.stay > 0) { hideT = setTimeout(function () { el.className = "so " + c.style + " on out"; }, c.stay * 1000); }

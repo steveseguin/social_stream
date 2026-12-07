@@ -968,8 +968,98 @@
 		if (c.tagpos === "bottom-left") tag.style.left = "calc(min(" + c.inset + "px,20vmin) + " + (c.camtrim === "lower" ? 14 : 20) + "vmin)";
 		tag.style.cssText += ";border-radius:.2em .8em .2em .8em;padding:.06em .96em .26em;letter-spacing:.015em;font-style:normal;font-weight:400;text-transform:none;line-height:1.24;text-shadow:.05em .07em 0 #133336;font-size:min(" + c.fontsize + "px,8.5vmin);box-shadow:inset 0 -.1em 0 " + SSO.color(c.color) + ",0 .08em 0 #966c4f";
 	}
+	function vesperShell(g, G, st, c) {
+		g.save();
+		cameraSpace(g, G, st, c);
+		var w = st.w, h = st.h, edge = 2 + 1.65 * st.weight;
+		var brass = finish(g, 0, 0, w, h, [[0, "#c39254"], [.19, "#fff0bd"], [.48, "#896441"], [.76, "#d7ad6b"], [1, "#ffdfa0"]]);
+		var glass = finish(g, 0, 0, w, h, [[0, G.col], [.48, "#ebe3c9"], [1, G.col2]]);
+		g.lineJoin = "round";
+		cutRect(g, w, h, edge, 6 + st.cut);
+		g.lineWidth = edge * 2; g.strokeStyle = "#39302b"; g.stroke();
+		g.lineWidth = edge * 1.35; g.strokeStyle = brass; g.stroke();
+		g.lineWidth = edge * .69; g.strokeStyle = glass; g.stroke();
+		for (var i = 0; i < 4; i++) {
+			g.save();
+			g.translate(i % 2 ? w : 0, i > 1 ? h : 0);
+			g.scale(i % 2 ? -1 : 1, i > 1 ? -1 : 1);
+			var scale = Math.min(1.18, .78 + st.weight * .22);
+			g.scale(scale, scale);
+			// Brass leading separates the three curved panes and doubles back into the stile.
+			ink(g, "M1 2H117C78 5 73 20 46 14Q21 9 14 29Q6 47 4 72L1 80Z", "#45392e", brass, 1.5);
+			ink(g, "M8 6Q27 3 49 9Q32 10 17 19Q12 13 8 6Z", G.col, brass, 1.3);
+			ink(g, "M21 6Q49 3 80 6Q63 17 46 12Z", G.col2, brass, 1.25);
+			ink(g, "M6 11Q17 21 10 36L5 54Z", "#e6dbb7", brass, 1.15);
+			ink(g, "M5 64Q17 20 42 18Q59 17 83 24Q65 18 48 21Q23 22 13 44Z", brass);
+			ink(g, "M54 19Q70 16 77 23Q64 27 54 19Z", G.col, brass, 1);
+			g.restore();
+		}
+		g.restore();
+	}
+	function vesperTag(tag, c) {
+		tag.style.cssText += ";box-sizing:border-box;border:.08em solid #e1c38a;border-radius:1em .16em;padding:.13em .96em .19em;line-height:1.1;letter-spacing:.05em;max-width:66%;overflow:hidden;text-overflow:ellipsis;font-size:min(" + c.fontsize + "px,6.7vmin);box-shadow:inset 0 0 0 .1em " + SSO.color(c.tagbg) + ",inset 0 0 0 .15em " + SSO.color(c.color) + ";";
+	}
+	function pirateShell(g, G, st, c) {
+		g.save();
+		cameraSpace(g, G, st, c);
+		var w = st.w, h = st.h, edge = 2 + st.weight * 2.5, black = "#100e10";
+		g.lineJoin = "bevel";
+		cutRect(g, w, h, edge, st.cut + 1);
+		g.lineWidth = edge * 2;
+		g.strokeStyle = black;
+		g.stroke();
+		g.lineWidth = edge * .46;
+		g.strokeStyle = G.col2;
+		g.stroke();
+		// The two runs of ink break up into dry brush streaks at different lengths.
+		function swash(length, depth) {
+			plate(g, [0,0, length,0, length*.62,depth*.24, length*.85,depth*.28, length*.32,depth*.59, length*.56,depth*.6, 0,depth], G.col);
+			for (var i = 0; i < 16; i++) {
+				var x = G.R() * length * .55, y = G.R() * depth * .5;
+				plate(g, [x,y,x+length*(.025+G.R()*.11),y-.6,x+1,y+1], black);
+			}
+		}
+		swash(w * .58, 24 + st.weight * 4);
+		g.save();
+		g.translate(w, h);
+		g.scale(-1,-1);
+		swash(w * .66, 27 + st.weight * 5);
+		g.restore();
+		// A broken aerial and two lightning bolts share the skull's printed silhouette.
+		if (c.camtrim !== "lower") {
+			g.save();
+			g.translate(2, 2);
+			var mark = 1.02 + .13 * st.weight;
+			g.scale(mark, mark);
+			ink(g, "M0 2L73 0 66 9 87 5 69 18 79 17 49 37 39 51 25 51 18 43 7 44 14 27 0 32 7 18Z", black);
+			ink(g, "M8 15L0 10 22 11 13 3 33 8 30 13 18 13 24 20Z M48 10L58 2 53 10 69 5 55 17 46 17Z", G.col);
+			ink(g, "M18 23Q19 13 34 12Q49 10 54 18L51 27 46 29 45 34 40 36 37 42 33 41 33 37 30 42 26 40 27 36 23 39 21 36 23 31 18 30Z", G.col2);
+			ink(g, "M20 22L32 25 28 30 22 28Z M37 24L50 18 47 26 39 28Z M34 28L36 33 30 33Z M35 13L31 19 35 18 32 23 40 16 36 17 40 12Z", black);
+			g.restore();
+		}
+		// A piece of the broadcast waveform is reversed out of the lower ink pass.
+		g.save();
+		g.translate(w - 108, h - 11);
+		g.beginPath();
+		g.moveTo(-8, 4);
+		var samples = [4,4,2,6,-2,9,-7,2,1,-13,9,-2,5,-5,5,3,4,3,4];
+		for (var j = 0; j < samples.length; j++) g.lineTo(j * 4.2, samples[j]);
+		g.lineWidth = 4.6; g.strokeStyle = black; g.stroke();
+		g.lineWidth = 1.7; g.strokeStyle = G.col2; g.stroke();
+		g.restore();
+		g.restore();
+	}
+	function pirateTag(tag, c) {
+		var pos = c.tagpos.split("-");
+		tag.style.cssText += ";box-sizing:border-box;max-width:65%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border-radius:0;padding:.12em .72em .16em .47em;line-height:1.02;font-weight:700;text-transform:uppercase;letter-spacing:.025em;box-shadow:none;text-shadow:none;border-left:.18em solid " + SSO.color(c.color2) + ";clip-path:polygon(0 0,100% 0,96% 100%,0 96%);font-size:min(" + c.fontsize + "px,7.4vmin)";
+		if (c.font === "Roboto Mono") tag.style.fontFamily = "'Roboto Mono',Consolas,monospace";
+		tag.style[pos[0]] = "min(" + c.inset + "px,25vmin)";
+		if (pos[1] !== "center") tag.style[pos[1]] = "calc(min(" + c.inset + "px,25vmin) + " + (pos[0] === "top" && pos[1] === "left" ? "16" : "2") + "vmin)";
+	}
 	SSO.addBroadcastFrames = function (register, loop, def) {
 		var presets = [];
+		register("cam-pirateair", "Pirate Air", { build: cameraGeometry, still: pirateShell, tag: pirateTag });
+		register("cam-vesper", "Vesper stained glass", { build: cameraGeometry, still: vesperShell, tag: vesperTag });
 		register("cam-palmpostcard", "Palm Run roadside marquee", { build: cameraGeometry, still: marqueeShell, frame: marqueeBulbs, fps: 9, tag: marqueeTag });
 		register("cam-palmrun", "Palm Run motor inn", { build: cameraGeometry, still: motelShell, frame: motelLamps, fps: 12, tag: motelTag });
 		register("cam-marshal", "Grid marshal", { build: cameraGeometry, still: marshalShell, frame: marshalMotion, fps: 16, tag: mountPlate });
@@ -1049,7 +1139,7 @@
 				type: "select",
 				group: "Style",
 				default: "full",
-				show: { style: ["cam-marshal", "cam-velvetfm", "cam-nightheron", "cam-palmrun", "cam-palmpostcard"] },
+				show: { style: ["cam-marshal", "cam-velvetfm", "cam-nightheron", "cam-palmrun", "cam-palmpostcard", "cam-vesper", "cam-pirateair"] },
 				options: [
 					["full", "Full surround"],
 					["open", "Open sides"],

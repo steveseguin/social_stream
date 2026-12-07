@@ -57,4 +57,49 @@
 		companion: { type: "shoutout", name: "Peel Club follower sticker", label: "Matching follower alert" },
 		values: { style: "peelclub", label: "Skate night goal", current: 6, goal: 10, bg: "fae5b9", fg: "422639", fill: "e17535", fill2: "235a53", font: "Bangers", fontsize: 23 }
 	});
+	var screens = SSO.get("screen");
+	if (screens) screens.presets.push({
+		name: "Switchback lookout BRB", thumbnail: "thumbs/gallery/switchback-lookout.webp", tags: ["nature", "retro", "cozy"],
+		values: { backdrop: "switchback-lookout", layout: "split", title: "Trail break", subtitle: "Switchback Lookout", countlabel: "Back in", minutes: 3, endtext: "Back shortly", dim: 0, font: "Oswald", upper: true, fontsize: 148, fg: "fff0cb", accent: "ffce86" }
+	});
+	if (frames) frames.presets.push({
+		name: "Vesper stained glass", thumbnail: "thumbs/frames/vesper-glass.webp", tags: ["fantasy", "elegant", "nature"],
+		values: { style: "cam-vesper", color: "8dc8b3", color2: "ae92b6", width: 7, radius: 17, inset: 8, tag: "Vesper", tagpos: "bottom-center", tagbg: "253d3d", tagfg: "ffebc7", font: "Playfair Display", fontsize: 22 }
+	});
+	var qrCard = SSO.get("qrcard");
+	if (qrCard) qrCard.presets.push({
+		name: "Will Call community pass", thumbnail: "thumbs/gallery/will-call.webp", tags: ["music", "retro", "punk"],
+		values: { style: "willcall", title: "Backstage pass", caption: "Scan to join the Discord", net: "", link: "https://discord.socialstream.ninja", scan: false, bg: "f3dca8", fg: "242941", accent: "a64536", dark: "192338", font: "Oswald", fontsize: 48, qrsize: 160 }
+	});
+	var rundown = SSO.get("rundown");
+	if (rundown) rundown.presets.push({
+		name: "Cue Desk show rundown", thumbnail: "thumbs/gallery/cue-desk.webp", tags: ["pro", "retro"],
+		values: { layout: "cuedesk", title: "Studio rundown", items: "Cold open|intro, cold open\nIn conversation|interview, guest\nListener mail|mail, questions\nSign-off|outro, ending", bg: "233630", bgopacity: 0.98, fg: "fff1cf", accent: "f7be68", dim: 0.79, radius: 7, font: "Barlow Condensed", fontsize: 26 }
+	});
+	if (screens) screens.presets.push({
+		name: "Spoke Check BMX break", thumbnail: "thumbs/gallery/spoke-check.webp", tags: ["punk", "retro", "sports"],
+		values: { backdrop: "spoke-check", title: "BRB", subtitle: "Session break", minutes: 3, countlabel: "Back in", endtext: "Dropping in", layout: "split", dim: 0, font: "Anton", fontsize: 278, fg: "11110e", accent: "12130e" }
+	});
+	if (frames) frames.presets.push({
+		name: "Pirate Air webcam", thumbnail: "thumbs/frames/pirate-air.webp", tags: ["punk", "music", "gaming"],
+		values: { style: "cam-pirateair", color: "ff332e", color2: "f5f1dd", width: 8, inset: 5, radius: 2, tag: "Dead Air FM", tagpos: "bottom-left", tagbg: "ff332e", tagfg: "0c0b0c", font: "Roboto Mono", fontsize: 21 }
+	});
+	var names = SSO.get("lowerthird");
+	if (names) names.presets.push({
+		name: "Southpaw walkout nameplate", thumbnail: "thumbs/gallery/southpaw.webp", tags: ["esports", "sports", "gaming"],
+		values: { style: "southpaw", name: "Jett Reyes", tagline: "Challenger", seed: "07", font: "Barlow Condensed", fontsize: 64, bg: "173bf2", fg: "fff9ef", accent: "f4ff51", fg2: "10131c", anim: "wipe" }
+	});
+	if (screens) screens.presets.push({
+		name: "Gravel Hour starting grid", thumbnail: "thumbs/gallery/gravel-hour.webp", tags: ["sports", "gaming", "retro"],
+		values: { backdrop: "gravel-hour", layout: "split", title: "Gravel hour", subtitle: "Starting soon", minutes: 5, countlabel: "Stage start", endtext: "Go live", dim: 0, fg: "fffaf1", accent: "ff624f", font: "Barlow Condensed", fontsize: 190, upper: true }
+	});
+	if (shoutout) shoutout.presets.push({
+		name: "Gatecrash raid alert", thumbnail: "thumbs/gallery/gatecrash.webp", tags: ["punk", "gaming", "spooky"],
+		values: { style: "gatecrash", text: "RAID INCOMING", sub: "Welcome, raiders", playon: "raid", rain: "", stay: 7, color: "fff0c5", color2: "ed288a", font: "Bangers", fontsize: 128 }
+	});
+	var player = SSO.get("nowplaying");
+	if (player) player.presets.push({
+		name: "Sidecut dubplate track ID", thumbnail: "thumbs/gallery/sidecut.webp", tags: ["music", "retro", "punk"],
+		values: { style: "sidecut", tracks: "Yard Echo - Pressure Drop Dub\nCut Relay - Needle Return", label: "On the decks", hold: 18, bg: "132c29", bgopacity: 1, fg: "fff3cf", accent: "8dedb5", font: "Barlow Condensed", fontsize: 38 }
+	});
 })();

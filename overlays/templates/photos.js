@@ -100,6 +100,7 @@
 			options: list.map(function (item) { return [item[0], item[1]]; }) }];
 		if (!frame) {
 			fields.push({ key: "motion", label: "Motion", type: "bool", group: "Photo", default: true, show: { scene: Object.keys(motion) } });
+			fields.push({ key: "playrain", label: "Play rain with reduced motion", type: "bool", group: "Photo", default: false, show: { scene: "rainy-loft-office", motion: true } });
 			fields.push({ key: "length", label: "Alert twinkle (seconds)", type: "number", group: "Photo", default: 4, min: 2, max: 15, step: 1, show: { scene: "fireside-holiday" } });
 		}
 		SSO.register({
@@ -113,19 +114,31 @@
 				var url = photoURL(cfg.scene);
 				var twinkle = cfg.scene === "fireside-holiday" && ctx.hosted;
 				var reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
+				var stopClip;
 				function draw() {
+					if (stopClip) { stopClip(); stopClip = null; }
 					var layers = twinkle ? "" : picture(url);
-					if (!reduced.matches) {
+					if (!reduced.matches || (cfg.scene === "rainy-loft-office" && cfg.playrain)) {
 						if (twinkle) { layers = christmasLights(cfg.length); }
 						else if (cfg.motion && motion[cfg.scene]) { layers += motion[cfg.scene](url); }
 					}
 					root.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%" viewBox="0 0 1600 900" aria-hidden="true">' +
 						'<svg width="1600" height="900" overflow="hidden">' + layers + '</svg></svg>';
+					var clip = root.querySelector("video[data-scene-clip]");
+					if (clip) {
+						stopClip = window.loadSceneClip(clip, clip.dataset.sceneClip, function () {
+							var playing = clip.play();
+							if (playing) playing.catch(function () {});
+						});
+					}
 				}
 				draw();
 				if (twinkle || (cfg.motion && motion[cfg.scene])) {
 					reduced.addListener(draw);
-					SSO.onCleanup(root, function () { reduced.removeListener(draw); });
+					SSO.onCleanup(root, function () {
+						reduced.removeListener(draw);
+						if (stopClip) stopClip();
+					});
 				}
 			}
 		});

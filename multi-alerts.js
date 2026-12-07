@@ -414,7 +414,9 @@ if (settings.previewOnly) {
 }
 
 if (!settings.previewOnly && settings.roomID) {
-  if (!studioEffect) SSNOverlayControl.connect(urlParams, settings.roomID, "alerts", handleIncomingPayload);
+  if (!studioEffect || (studioRelay.in === 4 && studioTrigger !== 'firstchat')) {
+    SSNOverlayControl.connect(urlParams, settings.roomID, "alerts", handleIncomingPayload, { studioEvents: !!studioEffect });
+  }
   if (studioEffect ? !studioRelay.enabled : !settings.useServerOnlyTransport) {
     setupBridgeIframe();
   }
@@ -661,6 +663,7 @@ function pickSourceKey(payload = {}) {
 
 function pickEventKey(payload = {}) {
   const directEvent = normalizeEventKey(payload.event);
+  if (directEvent === 'subscribe' && payload.type === 'tiktok') return 'new_subscriber';
   if (directEvent) return directEvent;
 
   const payloadType = normalizeEventKey(payload.type);
@@ -2243,10 +2246,11 @@ function attachWindowListeners() {
 }
 
 function setupBridgeIframe() {
+  const label = studioTrigger === 'firstchat' ? 'dock' : 'alerts';
   state.iframe = document.createElement('iframe');
   state.iframe.src =
     `https://vdo.socialstream.ninja/?ln&salt=vdo.ninja&password=${encodeURIComponent(settings.password)}` +
-    `&push&label=alerts&view=${encodeURIComponent(settings.roomID)}&vd=0&ad=0&novideo&noaudio&autostart&cleanoutput&room=${encodeURIComponent(settings.roomID)}`;
+    `&push&label=${label}&view=${encodeURIComponent(settings.roomID)}&vd=0&ad=0&novideo&noaudio&autostart&cleanoutput&room=${encodeURIComponent(settings.roomID)}`;
   if (studioEffect && urlParams.has("lanonly")) state.iframe.src += "&lanonly=" + encodeURIComponent(urlParams.get("lanonly"));
   state.iframe.style.cssText = 'width:0;height:0;position:fixed;left:-100px;top:-100px;border:0;';
   document.body.appendChild(state.iframe);

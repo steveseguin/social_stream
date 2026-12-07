@@ -46,7 +46,7 @@ Browse all presets or choose a collection in [Overlay Studio](../../../overlays/
 **QR code card** (`qrcard`) [Editor](../../../overlays/editor.html?t=qrcard) / [overlays/templates/extra.js](../../../overlays/templates/extra.js)
 
 - Controls `link`, `title`, `caption`, `net`, `style`, `scan`, `bg`, `fg`, `accent`, `dark`, `font`, `fontsize`, `qrsize`
-- Presets Discord card, Neon QR, Tip jar sticker, Pixel QR, Just the code
+- Presets Discord card, Neon QR, Tip jar sticker, Pixel QR, Just the code, Will Call community pass
 
 **Rotating logo cube** (`logocube`) [Editor](../../../overlays/editor.html?t=logocube) / [overlays/templates/extra.js](../../../overlays/templates/extra.js)
 
@@ -57,7 +57,7 @@ Browse all presets or choose a collection in [Overlay Studio](../../../overlays/
 
 - Raid, follow, subscription, donation, Bits, first-time chat and Hype Train styles can play from a session. Choose Play on to change the event.
 - Controls `playon`, `session`, `password`, `mindonation`, `text`, `sub`, `style`, `rain`, `stay`, `every`, `onshow`, `color`, `color2`, `font`, `fontsize`
-- Presets RAID INCOMING, WELCOME RAIDERS, Thank you for the support, Thanks for the tips, HYPE!, New challengers, Welcome new friends, Lurkers, we see you, Thanks mods, GG, Raid ribbon, Thank you for the raid, Welcome new followers, Thanks for the subs, Thanks for the bits, Hype train, Make it rain, You're amazing, Welcome back, First-time chatters, Pizza party, Peel Club follower sticker
+- Presets RAID INCOMING, WELCOME RAIDERS, Thank you for the support, Thanks for the tips, HYPE!, New challengers, Welcome new friends, Lurkers, we see you, Thanks mods, GG, Raid ribbon, Thank you for the raid, Welcome new followers, Thanks for the subs, Thanks for the bits, Hype train, Make it rain, You're amazing, Welcome back, First-time chatters, Pizza party, Peel Club follower sticker, Gatecrash raid alert
 
 **Social cycler** (`socialcycle`) [Editor](../../../overlays/editor.html?t=socialcycle) / [overlays/templates/socials.js](../../../overlays/templates/socials.js)
 
@@ -254,7 +254,7 @@ Browse all presets or choose a collection in [Overlay Studio](../../../overlays/
 - Presets Broadcast slab, Tabletop character nameplate, Split tag, Clean underline, Playful bubble, Text only, Gamer tag, Punk sticker, Blocky sign, Elegant gold, Spicy, Patriot, Canadian, Brazilian, German, Halloween, Christmas, DJ lineup
 - [themes.js](../../../overlays/templates/themes.js) adds Patriot, Canadian, Brazilian, German, Halloween, Christmas.
 - [music.js](../../../overlays/templates/music.js) adds DJ lineup.
-- [Broadcast companions](../../../overlays/templates/broadcast-companions.js) adds Director's slate guest nameplate and Marina dispatch RP - GTA 6. The marina radio has an editable channel number.
+- [Broadcast companions](../../../overlays/templates/broadcast-companions.js) adds Director's slate guest nameplate and Marina dispatch RP - GTA 6. The marina radio has an editable channel number. [Southpaw walkout nameplate](../../../overlays/#q=Southpaw) has an optional player number.
 
 **Starting soon / BRB / ending** (`screen`) [Editor](../../../overlays/editor.html?t=screen) / [overlays/templates/scenes.js](../../../overlays/templates/scenes.js)
 
@@ -264,7 +264,7 @@ Browse all presets or choose a collection in [Overlay Studio](../../../overlays/
 - [themes.js](../../../overlays/templates/themes.js) adds Patriot - starting soon, Patriot - be right back, Patriot - ending, Canada - starting soon, United States - starting soon, Mexico - starting soon, Brazil - starting soon, Argentina - starting soon, Colombia - starting soon, United Kingdom - starting soon, Ireland - starting soon, France - starting soon, Germany - starting soon, Italy - starting soon, Spain - starting soon, Portugal - starting soon, Netherlands - starting soon, Sweden - starting soon, Norway - starting soon, Halloween - starting soon, Halloween - BRB, Christmas - starting soon, Christmas - ending, New Year's Eve countdown, Happy New Year.
 - [music.js](../../../overlays/templates/music.js) adds DJ set starts soon - lasers, DJ - equalizer wall, Afterhours - ending, Vinyl session BRB, Throwback night.
 - [Night heron BRB](../../../overlays/#q=Night%20heron) has a moonlit marsh and an optional return timer.
-- [Emerald fanlight sign-off](../../../overlays/#q=Emerald%20fanlight) closes the show in a cinema. [Palm Run Starting Soon](../../../overlays/#q=Palm%20Run) counts down outside a neon motel. [Aftershift garage BRB](../../../overlays/#q=Aftershift%20garage) puts the return timer on a service ticket with an editable shop name. All three support the Motion control.
+- [Emerald fanlight sign-off](../../../overlays/#q=Emerald%20fanlight) closes the show in a cinema. [Palm Run Starting Soon](../../../overlays/#q=Palm%20Run) counts down outside a neon motel. [Aftershift garage BRB](../../../overlays/#q=Aftershift%20garage) puts the return timer on a service ticket with an editable shop name. [Switchback lookout BRB](../../../overlays/#q=Switchback%20lookout) counts down beside a mountain fire lookout. [Spoke Check BMX break](../../../overlays/#q=Spoke%20Check) pairs a BMX print with a return countdown. [Gravel Hour starting grid](../../../overlays/#q=Gravel%20Hour) counts down to a night rally. These scenes support the Motion control.
 - [games.js](../../../overlays/templates/games.js) adds Snake BRB, Pong BRB, Plinko starting soon.
 - [reef.js](../../../overlays/templates/reef.js) adds Reef BRB, Reef ending.
 - [cozy.js](../../../overlays/templates/cozy.js) adds Fireside starting soon, Fireside BRB, Christmas by the fire, Haunted hearth, Snowy night starting, Snowy night BRB, Autumn starting soon, Autumn ending.
@@ -288,7 +288,7 @@ Browse all presets or choose a collection in [Overlay Studio](../../../overlays/
 - [themes.js](../../../overlays/templates/themes.js) adds Patriot frame, Spooky frame, Festive frame.
 - [frames2.js](../../../overlays/templates/frames2.js) adds Running light, Frosted glass, Ornate gold, HUD scanner, Marquee lights, Comic book, Holographic foil, Marching ants, Pencil sketch, Chalkboard, Film strip, Offset shadow, Postage stamp, Autumn leaves, Cherry blossoms, Tropical bamboo, Winter frost, Cobwebs & bats, String of hearts.
 - [facecam-art.js](../../../overlays/templates/facecam-art.js) adds Slipstream GT, Pit wall checkers, Obsidian blade, Vector sprint, Airlock latch, Crimson rapier, Violet horizon, Night line interchange, Rooftop afterglow, Stereo pulse, Afterhours ribbon, Orbital neon, Starport departure, Ghost run, Three hearts left, Coin hill, Spruce pass, Moonstone keep, Fern fronds, Citrus grove, Mushroom glade, Wisteria canopy, Velvet moth, Water lily, Emerald fanlight, Lunar almanac, Porcelain koi, Watchmaker's bench, Mariner's astrolabe, Moonvault tabletop frame, Midnight Deco, Mixtape deck, Director's slate, Contact sheet, Four track mixer, Pocket rangefinder, Shortwave dial.
-- [broadcast-frames.js](../../../overlays/templates/broadcast-frames.js) adds Grid marshal, Velvet FM, Night heron and the Palm Run motel and roadside marquee frames for GTA 6. Select a full surround, open sides or a lower rail with `camtrim`. Velvet FM sets the dial with `camfreq`.
+- [broadcast-frames.js](../../../overlays/templates/broadcast-frames.js) adds Grid marshal, Velvet FM, Night heron, Vesper stained glass and Pirate Air, plus the Palm Run motel and roadside marquee frames for GTA 6. Select a full surround, open sides or a lower rail with `camtrim`. Velvet FM sets the dial with `camfreq`.
 
 ### Corner decorations
 
@@ -307,7 +307,7 @@ Browse all presets or choose a collection in [Overlay Studio](../../../overlays/
 | Fixed-camera scene | Variations |
 | --- | --- |
 | [Toronto after midnight](../../../overlays/editor.html?t=nightqueue) | A cyclist and pedestrians pass the marquee in rain, snow or clearing weather. |
-| [Blue hour ferry](../../../overlays/editor.html?t=ferrywatch) | A ferry crossing and a pilot patrol with gulls and a channel buoy. |
+| [Blue hour ferry](../../../overlays/editor.html?t=ferrywatch) | A moored passenger ferry and a pilot patrol with gulls and a channel buoy. |
 | [High orbit](../../../overlays/editor.html?t=orbitaldock) | Cargo transfer, inspection tender, freighter convoy and fleet engagement. |
 | [Enceladus plume survey](../../../overlays/editor.html?t=deepspace&scene=plumewatch) | Ice vents erupt beneath Saturn as a survey lander crosses the valley. |
 | [Umbra lunar relay](../../../overlays/editor.html?t=deepspace&scene=umbrastation) | Watch a lunar rover cross the crater as the sun slips into eclipse. |
@@ -426,7 +426,7 @@ Each overlay has pace, screen and canvas controls. The side-view scenes can rota
 
 **Photo background** (`photo`) [Editor](../../../overlays/editor.html?t=photo) / [overlays/templates/photos.js](../../../overlays/templates/photos.js)
 
-- Controls `scene`, `motion`, `length`
+- Controls `scene`, `motion`, `playrain`, `length`
 - Presets Snowy bay window, Rainy loft office, Basement arcade, Attic reading nook, Stadium press box, Starship observation lounge, Walnut hillside office, Late-night radio booth, Retro console den, Garage pool room, Cedar lakeside cabin, Midnight cafe booth, Esports presenter booth, Esports commentary desk, Drummer's view of the main stage, Backstage at soundcheck, Analog producer's studio, Sunlit painter's loft, Electronics workbench, After hours at the garage, Candlelit stone tavern, The wizard's study, The Copper Griffin taproom, Moonvault observatory, Underwater research station, Blue hour on the rooftop, Campfire by the lake, Thunderstorm on the porch, Fireside Christmas, Rainy winter bookstore, Morning cafe, Alpine lake at sunrise, Clouds over the rooftops, Christmas with a sleeping puppy, Blue Mountain chalet, Blue-lit winter square, Heartland winter sunset, Moonlit winter canyon, Autumn pumpkin path, Coyote in the moonlight, Milkweed at twilight, Sunlit prism reading nook, Quiet horizon, Moonlit winter hillside
 
 **Photo foreground frame** (`photoframe`) [Editor](../../../overlays/editor.html?t=photoframe) / [overlays/templates/photos.js](../../../overlays/templates/photos.js)
@@ -760,7 +760,7 @@ Each overlay has pace, screen and canvas controls. The side-view scenes can rota
 **Show rundown** (`rundown`) [Editor](../../../overlays/editor.html?t=rundown) / [overlays/templates/obs.js](../../../overlays/templates/obs.js)
 
 - Controls `title`, `items`, `ticks`, `showtime`, `layout`, `dim`, `bg`, `bgopacity`, `fg`, `accent`, `radius`, `font`, `fontsize`, `align`
-- Presets Today's show, Progress row, Podcast segments, Game night levels, Cozy to-do
+- Presets Today's show, Progress row, Podcast segments, Game night levels, Cozy to-do, Cue Desk show rundown
 
 **Slow colour drift** (`ambient`) [Editor](../../../overlays/editor.html?t=ambient) / [overlays/templates/obs.js](../../../overlays/templates/obs.js)
 
@@ -887,7 +887,7 @@ Each overlay has pace, screen and canvas controls. The side-view scenes can rota
 **Now playing / track ID** (`nowplaying`) [Editor](../../../overlays/editor.html?t=nowplaying) / [overlays/templates/music.js](../../../overlays/templates/music.js)
 
 - Controls `tracks`, `hold`, `label`, `style`, `art`, `bpm`, `bg`, `bgopacity`, `fg`, `accent`, `font`, `fontsize`
-- Presets Spinning vinyl, Mixtape cassette, Glass card, Minimal track ID, Throwback neon, Velvet FM Now Playing
+- Presets Spinning vinyl, Mixtape cassette, Glass card, Minimal track ID, Throwback neon, Velvet FM Now Playing, Sidecut dubplate track ID
 
 ### Live data & trivia
 

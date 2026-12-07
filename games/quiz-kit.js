@@ -412,6 +412,7 @@
 		}
 
 		K.onChat(function (msg) {
+			if (msg.private) return;
 			var cur = S.cur, p = msg.player, now = Date.now(), g, res;
 			if (S.phase === 'idle') { if (pool.length) newGame(); return; }
 			// A message can land between two frames, so the clock is read here: nothing counts after the round has

@@ -243,8 +243,10 @@
 					candle(url, 1478, 740, 26) + candlelight(1478, 757, 39, 52, .17);
 			},
 			"rainy-loft-office": function () {
-				var panes = "M0 0H105V147L0 115Z M128 0H259L284 15V205L128 153Z M310 35L369 76V235L310 214Z M387 92L427 121V255L387 242Z M0 141L105 170V390L0 379Z M128 180L284 232V394L128 391Z M310 241L369 259V395H310Z M387 265L427 280V397H387Z";
-				return rain(panes, 0, -35, 432, 432);
+				// Only decode the window crop. The matte puts the original frames, leaves and stems in front.
+				return '<foreignObject width="432" height="650"><video xmlns="http://www.w3.org/1999/xhtml" muted="" loop="" playsinline="" ' +
+					'style="display:block;width:100%;height:100%;-webkit-mask:url(photos/layers/rainy-loft-panes.png) center/100% 100% no-repeat;mask:url(photos/layers/rainy-loft-panes.png) center/100% 100% no-repeat" ' +
+					'poster="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" data-scene-clip="photos/layers/rainy-loft-glass.mp4"></video></foreignObject>';
 			},
 			"basement-arcade": function () {
 				return screen("left-crt", "M64 234L194 263 225 422 103 427Z", 60, 230, 168, 201, "#ab9aff") +
@@ -322,6 +324,15 @@
 				return glow(1309, 492, 96, 112, "#ffa52e", .39, 3.7 / speed) +
 					glow(814, 258, 32, 51, "#ffb54c", .39, 4.3 / speed) +
 					glow(630, 728, 33, 142, "#f1a146", .16, 4.3 / speed);
+			},
+			"switchback-lookout": function (url, speed) {
+				var birds = "";
+				// Two distant raptors bank in the band of open sky above the ridge.
+				for (var i = 0; i < 2; i++) {
+					var duration = (32 + i * 8) / (speed || 1) + "s";
+					birds += '<g><animateMotion path="M875 142 Q992 94 1089 135 T875 142Z" dur="' + duration + '" begin="-' + (i * 17) + 's" repeatCount="indefinite"/><g transform="scale(' + (i ? .65 : 1) + ')"><path d="M-12 -3Q-6 -3 0 .5Q5 -4 12 -5L7 -1 1 2 -1 2 -7 0Z" fill="#49594a"><animateTransform attributeName="transform" type="scale" values="1 1;.48 .6;1 1" dur="' + duration + '" repeatCount="indefinite"/></path></g></g>';
+				}
+				return birds;
 			},
 			"aftershift-garage": function (url, speed) {
 				speed = speed || 1;

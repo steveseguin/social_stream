@@ -608,7 +608,7 @@ function mergeMessages(newMessages, direction) {
 
 function renderMessages(fresh, direction) {
     if (direction === 'initial' || !messagesContainer.firstElementChild?.classList.contains('message-wrapper')) {
-        messagesContainer.replaceChildren();
+        messagesContainer.textContent = '';
     }
     if (!messages.length) {
         messagesContainer.innerHTML = '<p>No messages match the current filters.</p>';
