@@ -633,9 +633,14 @@
 			cb(null);
 		}
 	};
+	// Browsers can report a local file frame's message origin as "null" even when location.origin is "file://".
+	SSO.isPreviewMessageFrom = function (event, frame) {
+		return event.source === frame && (event.origin === global.location.origin ||
+			(frame !== global && global.location.protocol === "file:" && event.origin === "null"));
+	};
 	global.addEventListener("message", function (e) {
 		var d = e.data;
-		if (new URLSearchParams(global.location.search).has("preview") && e.source === global.parent && e.origin === global.location.origin &&
+		if (new URLSearchParams(global.location.search).has("preview") && SSO.isPreviewMessageFrom(e, global.parent) &&
 			d && typeof d.ssoObsEvent === "string" && /^obs(?:SceneChanged|Source(?:Visible|Active)Changed|Streaming(?:Starting|Started|Stopping|Stopped)|Recording(?:Starting|Started|Paused|Unpaused|Stopping|Stopped)|Replaybuffer(?:Started|Saved|Stopped)|Virtualcam(?:Started|Stopped))$/.test(d.ssoObsEvent)) {
 			var ev;
 			try { ev = new CustomEvent(d.ssoObsEvent, { detail: d.detail || {} }); } catch (err) { ev = document.createEvent("CustomEvent"); ev.initCustomEvent(d.ssoObsEvent, false, false, d.detail || {}); }

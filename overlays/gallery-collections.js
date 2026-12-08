@@ -2,7 +2,7 @@
 (function () {
 	"use strict";
 	var collections = {
-		breaks: "Break screens", backgrounds: "Backgrounds & worlds", frames: "Frames & decorations",
+		kits: "Matching sets", breaks: "Break screens", backgrounds: "Backgrounds & worlds", frames: "Frames & decorations",
 		widgets: "Banners & widgets", alerts: "Alerts & celebrations", activities: "Audience activities",
 		shops: "Shops & support", art: "Channel art"
 	};
@@ -58,6 +58,7 @@
 		if (id === "clover" || id === "givingtree") uses.push("activities");
 		if (id === "givingtree" || id === "gingerbreadlane" || id === "midnightatlas") uses.push("shops");
 		if (id === "namedraw" || id === "giveaway") uses.push("alerts");
+		if (preset.kit) uses.push("kits");
 		if (id === "photo") group = "photos";
 		else if (/maze$/.test(engine)) group = "mazes";
 		else if (has(arcade, id) || /^(bit-play|flappy|pong|snake|plinko|wordgame)$/.test(engine)) group = "arcade";

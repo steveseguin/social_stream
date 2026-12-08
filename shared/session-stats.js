@@ -87,14 +87,15 @@
         var widgetCount = 0, legacyWidgetCount = false;
         if (data.type === 'streamlabs' && event === 'gift') {
             if (Number.isSafeInteger(meta.count) && meta.count > 0) widgetCount = meta.count;
-            else if (data.donoValue == null && /^\d[\d,]*$/.test(data.hasDonation)) {
+            else if (data.donoValue == null && /^(?:\d+|\d{1,3}(?:,\d{3})+)$/.test(data.hasDonation)) {
                 // Older widgets repeated the membership quantity in the amount field and the alert text.
                 var line = String(data.chatmessage || '');
                 if (!data.textonly) line = line.replace(/<[^>]*>/g, '');
                 var match = line.match(/\b(\d[\d,]*)\s+(?:gifted\s+)?(?:memberships?|subs(?:criptions?)?)\b/i);
-                if (match && match[1] === String(data.hasDonation)) {
-                    widgetCount = total(match[1].replace(/,/g, ''));
-                    legacyWidgetCount = widgetCount > 0;
+                var count = Number(String(data.hasDonation).replace(/,/g, ''));
+                if (match && match[1] === String(data.hasDonation) && Number.isSafeInteger(count) && count > 0) {
+                    widgetCount = count;
+                    legacyWidgetCount = true;
                 }
             }
         }

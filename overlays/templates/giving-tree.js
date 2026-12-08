@@ -19,6 +19,6 @@
 			{ key: "corner", label: "Corner", type: "select", default: "left", options: [["left","Bottom left"],["right","Bottom right"]], group: "Placement" }
 		]),
 		presets: [{ name: "The Giving Tree", tags: ["christmas", "cozy", "festive"], values: {} }],
-		libs: ["shared/session-stats.js?v=499180daac", "currency.js", "overlays/templates/support-display.js?v=908ac99702", "overlays/scenery/giving-tree/paint.js?v=4414456dee"], render: function (root, cfg, ctx) { SSO.renderSupportDisplay(root, cfg, ctx, "givingtree", SSO.givingTreeScene); }
+		libs: ["shared/session-stats.js?v=0c5926f5f9", "currency.js", "overlays/templates/support-display.js?v=39179fc2e0", "overlays/scenery/giving-tree/paint.js?v=4414456dee"], render: function (root, cfg, ctx) { SSO.renderSupportDisplay(root, cfg, ctx, "givingtree", SSO.givingTreeScene); }
 	});
 })();

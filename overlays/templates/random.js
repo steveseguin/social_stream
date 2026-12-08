@@ -310,7 +310,7 @@
 	function isThumb(ctx) {
 		if (!(ctx && ctx.preview)) { return false; }
 		try {
-			if (window.parent === window) { return true; }
+			if (window.parent === window || (ctx.params && ctx.params.get("preview") === "gallery")) { return true; }
 			var fe = window.frameElement;
 			return !!(fe && fe.getAttribute("aria-hidden") === "true");
 		} catch (e) { return false; }

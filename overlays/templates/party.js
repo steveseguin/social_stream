@@ -411,15 +411,21 @@
 			};
 			var pool = c.theme && themes[c.theme] ? TYPES.filter(function (t) { return themes[c.theme].indexOf(t.n) !== -1; }) : TYPES;
 			// Remember who already walked by (for ~6 hours) so repeats are rare.
-			var seen = {};
-			try { seen = JSON.parse(SSO.store.get("parade-seen") || "{}"); } catch (e) { seen = {}; }
+			var seen = {}, preview = ctx && ctx.preview;
+			if (!preview) {
+				try { seen = JSON.parse(SSO.store.get("parade-seen") || "{}"); } catch (e) { seen = {}; }
+			}
 			var cutoff = Date.now() - 6 * 3600000;
 			Object.keys(seen).forEach(function (k) { if (seen[k] < cutoff) { delete seen[k]; } });
 			function freshKey() {
 				for (var tries = 0; tries < 40; tries++) {
 					var t = rand(pool), seed = Math.floor(Math.random() * 1e9), adj = rand(ADJ), act = rand(ACTIONS);
 					var key = t.n + "|" + adj + "|" + act + "|" + (seed % 97);
-					if (!seen[key]) { seen[key] = Date.now(); SSO.store.set("parade-seen", JSON.stringify(seen)); return { t: t, seed: seed, adj: adj, act: act }; }
+					if (!seen[key]) {
+						seen[key] = Date.now();
+						if (!preview) { SSO.store.set("parade-seen", JSON.stringify(seen)); }
+						return { t: t, seed: seed, adj: adj, act: act };
+					}
 				}
 				var t2 = rand(pool);
 				return { t: t2, seed: Math.random() * 1e9, adj: rand(ADJ), act: rand(ACTIONS) };
@@ -474,7 +480,7 @@
 					requestAnimationFrame(step);
 				})(last);
 			}
-			if (ctx && ctx.preview) { for (var p0 = 0; p0 < c.count; p0++) { spawn((p0 + 0.5) / c.count); } } else { spawn(); }
+			if (preview) { for (var p0 = 0; p0 < c.count; p0++) { spawn((p0 + 0.5) / c.count); } } else { spawn(); }
 			setInterval(spawn, Math.max(2, c.gap) * 1000);
 		}
 	});

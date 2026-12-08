@@ -393,7 +393,6 @@ body.ultra .content-img {
     var overlayMessageCounter = 0;
     var localBlockUserList = {};
     var timedOutUsers = {};
-    const messageTimestamps = new Map();
     const MAX_SPACER_HEIGHT_BEFORE_RESET = 18000000;
     const PROXIMITY_FADE_DISTANCE = (function () {
         if (urlParams.has("fadezone")) {
@@ -493,20 +492,13 @@ body.ultra .content-img {
 
     function removeOverlayMessage(message) {
         if (!message) { return; }
-        messageTimestamps.delete(message.id);
         if (message.parentNode) { message.parentNode.removeChild(message); }
-    }
-
-    function getNewestMessage(messages) {
-        return messages.reduce(function (newest, message) {
-            return (messageTimestamps.get(newest.id) || 0) > (messageTimestamps.get(message.id) || 0) ? newest : message;
-        });
     }
 
     function removeMatchingMessages(matches, onlyLast) {
         const messages = getOverlayMessages().filter(matches);
         if (!messages.length) { return false; }
-        if (onlyLast) { removeOverlayMessage(getNewestMessage(messages)); }
+        if (onlyLast) { removeOverlayMessage(reversed ? messages[0] : messages[messages.length - 1]); }
         else { messages.forEach(removeOverlayMessage); }
         adjustMessageWrapperScroll();
         return true;
@@ -523,13 +515,19 @@ body.ultra .content-img {
     function deleteMessages(data, onlyLast) {
         if (!data.delete || typeof data.delete !== "object") { return false; }
         const d = data.delete;
+        const nativeId = d.meta && d.meta.messageId;
+        const channel = d.type === "vpzone" && d.meta && d.meta.streamUsername;
         return removeMatchingMessages(function (message) {
+            if (d.type && message.dataset.sourceType !== String(d.type)) { return false; }
+            if (channel && message.dataset.streamUsername !== String(channel).toLowerCase()) { return false; }
+            if (nativeId !== undefined && nativeId !== null && nativeId !== "") {
+                return message.dataset.nativeMessageId === String(nativeId);
+            }
             if (d.id !== undefined && d.id !== null && d.id !== "") {
                 const idString = String(d.id);
                 return message.dataset.mid === idString || message.id === idString;
             }
             if (d.chatname && message.dataset.chatname !== String(d.chatname)) { return false; }
-            if (d.type && message.dataset.sourceType !== String(d.type)) { return false; }
             // Without a message ID, match the supplied user or platform. A platform alone intentionally matches all its messages.
             return !!(d.chatname || d.type);
         }, onlyLast || d.onlyLast);
@@ -613,8 +611,7 @@ body.ultra .content-img {
         if (!(showtime > 0)) { return; }
         const now = Date.now();
         getOverlayMessages().forEach(function (message) {
-            const ts = messageTimestamps.get(message.id);
-            if (ts && (now - ts) > showtime && !message.classList.contains('fading')) {
+            if ((now - message.receivedAt) > showtime && !message.classList.contains('fading')) {
                 message.classList.add('fading');
                 setTimeout(function () {
                     removeOverlayMessage(message);
@@ -684,9 +681,16 @@ body.ultra .content-img {
         const messageId = getPayloadMessageId(data);
         messageDiv.id = messageId;
         messageDiv.dataset.mid = messageId;
+        const meta = data.meta || {};
+        const nativeId = [data.messageId, data.message_id, meta.messageId, meta.message_id, data.nativeMessageId, data.native_message_id]
+            .find(function (id) { return id !== undefined && id !== null && id !== ""; });
+        if (nativeId !== undefined) { messageDiv.dataset.nativeMessageId = String(nativeId); }
+        if (data.type === "vpzone" && meta.streamUsername) {
+            messageDiv.dataset.streamUsername = String(meta.streamUsername).toLowerCase();
+        }
         if (data.chatname) { messageDiv.dataset.chatname = data.chatname; }
         if (data.type) { messageDiv.dataset.sourceType = data.type; }
-        messageTimestamps.set(messageId, Date.now());
+        messageDiv.receivedAt = Date.now();
 
         var nameColor = sanitizeRelayCssColor(data.nameColor);
         if (!nameColor && typeof getColorFromType === 'function' && data.type) {

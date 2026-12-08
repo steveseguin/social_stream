@@ -513,11 +513,12 @@
 		var hasUserId = m.userid !== undefined && m.userid !== null && m.userid !== '';
 		var id = hasUserId ? String(m.userid) : K.crowdGift ? name : nameOnTag;
 		var amount = typeof m.donoValue === 'number' && isFinite(m.donoValue) && m.donoValue > 0 ? m.donoValue : 0;
-		var player = K.player(type + ':' + id.toLowerCase(), nameOnTag, m.chatimg);
+		var voterKey = type + (hasUserId ? ':id:' + id : ':name:' + name.toLowerCase());
+		var player = K.player(K.useVoterFaces ? voterKey : type + ':' + id.toLowerCase(), nameOnTag, m.chatimg);
 		player.member = member;
 		var msg = {
 			// Ballots use the full identity. Season scores keep their existing player keys.
-			voterKey: type + (hasUserId ? ':id:' + id : ':name:' + name.toLowerCase()),
+			voterKey: voterKey,
 			player: player, text: text, lower: lower, words: words, receivedAt: receivedAt,
 			cmd: (words[0] || '').replace(/^!/, ''), arg: words[1] || '',
 			// Paid messages carry the source's USD value. Crowd gifts can also use the shared USD estimate.

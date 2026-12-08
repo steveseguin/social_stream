@@ -115,7 +115,7 @@
 		['music', 1, 'Trumpet', [], '1F3BA'],
 		['music', 2, 'Saxophone', ['sax'], '1F3B7'],
 		['music', 1, 'Violin', ['fiddle', 'cello', 'viola'], '1F3BB'],
-		['music', 1, 'Drum', ['snare drum', 'snare'], '1F941'],
+		['music', 1, 'Drum', ['drums', 'snare drum', 'snare'], '1F941'],
 		['music', 1, 'Microphone', ['mic', 'mike'], '1F3A4'],
 		['music', 1, 'Headphones', ['headset', 'earphones'], '1F3A7'],
 

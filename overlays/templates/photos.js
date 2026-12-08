@@ -100,7 +100,7 @@
 			options: list.map(function (item) { return [item[0], item[1]]; }) }];
 		if (!frame) {
 			fields.push({ key: "motion", label: "Motion", type: "bool", group: "Photo", default: true, show: { scene: Object.keys(motion) } });
-			fields.push({ key: "playrain", label: "Play rain with reduced motion", type: "bool", group: "Photo", default: false, show: { scene: "rainy-loft-office", motion: true } });
+			fields.push({ key: "playrain", label: "Play rain with reduced motion", type: "bool", group: "Photo", default: true, show: { scene: "rainy-loft-office", motion: true } });
 			fields.push({ key: "length", label: "Alert twinkle (seconds)", type: "number", group: "Photo", default: 4, min: 2, max: 15, step: 1, show: { scene: "fireside-holiday" } });
 		}
 		SSO.register({
@@ -113,12 +113,15 @@
 			render: function (root, cfg, ctx) {
 				var url = photoURL(cfg.scene);
 				var twinkle = cfg.scene === "fireside-holiday" && ctx.hosted;
-				var reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
+				var reduced;
+				if (twinkle || (cfg.scene === "rainy-loft-office" && cfg.motion && !cfg.playrain)) {
+					reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
+				}
 				var stopClip;
 				function draw() {
 					if (stopClip) { stopClip(); stopClip = null; }
 					var layers = twinkle ? "" : picture(url);
-					if (!reduced.matches || (cfg.scene === "rainy-loft-office" && cfg.playrain)) {
+					if (!reduced || !reduced.matches) {
 						if (twinkle) { layers = christmasLights(cfg.length); }
 						else if (cfg.motion && motion[cfg.scene]) { layers += motion[cfg.scene](url); }
 					}
@@ -133,10 +136,10 @@
 					}
 				}
 				draw();
-				if (twinkle || (cfg.motion && motion[cfg.scene])) {
-					reduced.addListener(draw);
+				if (reduced) reduced.addListener(draw);
+				if (reduced || stopClip) {
 					SSO.onCleanup(root, function () {
-						reduced.removeListener(draw);
+						if (reduced) reduced.removeListener(draw);
 						if (stopClip) stopClip();
 					});
 				}

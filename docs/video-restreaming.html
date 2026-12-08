@@ -46,24 +46,96 @@
     <section class="page-hero">
         <div class="container">
             <h1>Multistream video to YouTube, Twitch and Kick</h1>
-            <p>Video capture and restreaming require the <strong>standalone desktop app</strong> (v0.4.57 or later). If you use the Chrome extension, <a href="download.html#standalone">download the standalone app</a> for these steps.</p>
+            <p>Keep streaming to YouTube from OBS. Social Stream Ninja can pick up the live picture and sound and send them to your Twitch and Kick channels from the same computer.</p>
+            <p>For watch links, use the <a href="download.html#standalone">standalone desktop app</a> v0.4.59 or later. <a href="SSN-App-OBS-YouTube-Twitch-Kick.pdf">Download the illustrated setup guide (PDF)</a>.</p>
         </div>
     </section>
 
     <main class="guide-section">
         <div class="container">
             <nav class="guide-jump-links" aria-label="On this page">
-                <a href="#obs-input">Stream directly from OBS</a>
-                <a href="#youtube-feed">Relay a live YouTube broadcast</a>
-                <a href="#destinations">Add destinations</a>
+                <a href="#youtube-feed">Open your live broadcast</a>
+                <a href="#playback">Read the playback status</a>
+                <a href="#destinations">Go live on Twitch and Kick</a>
+                <a href="#obs-input">Send video directly from OBS</a>
                 <a href="#two-qualities">Use two video qualities</a>
             </nav>
+
+            <section class="guide-card">
+                <h2 id="youtube-feed">Open your live YouTube broadcast</h2>
+                <p>Start your usual OBS stream to YouTube. You can keep your existing 1440p60 settings. SSN reads a playback version from YouTube, so OBS only has to encode this stream once. YouTube supplies the playback quality.</p>
+                <img alt="OBS sends the original stream to YouTube. SSN App reads it from YouTube and sends a copy to Twitch and another to Kick." height="88" src="images/guides/restream-youtube-flow.svg" style="display:block;width:100%;max-width:74rem;height:auto;margin:1.4rem 0" width="552">
+                <div class="guide-step-layout">
+                    <div>
+                        <h3>1. Open the File menu</h3>
+                        <p>In SSN App, choose <strong>File &gt; Restream video...</strong>.</p>
+                        <figure class="guide-shot">
+                            <a href="images/guides/restream-file-menu.png"><img alt="Open File and select Restream video, immediately above RTMP Input." height="412" loading="lazy" src="images/guides/restream-file-menu.png" width="535"></a>
+                        </figure>
+                    </div>
+                    <div>
+                        <h3>2. Paste your broadcast link</h3>
+                        <p>Paste your YouTube watch link or chat popout link and click <strong>Open stream</strong>. With a chat link, SSN opens the matching video in its own player. Twitch and Kick links work here too.</p>
+                        <figure class="guide-shot">
+                            <a href="images/guides/restream-open-link.png"><img alt="Restream video dialog with a YouTube watch link in the Stream or chat popout link field and the Open stream button." height="540" loading="lazy" src="images/guides/restream-open-link.png" width="1422"></a>
+                        </figure>
+                    </div>
+                </div>
+                <h3 id="playback">Can SSN play the video?</h3>
+                <div class="guide-step-layout">
+                    <div>
+                        <p>Look below the player buttons. <strong>Ready to restream</strong> means SSN found your live video. Skip sign-in and <a href="#destinations">add your destinations</a>. Twitch and Kick start receiving video when you press <strong>Start</strong> beside their names.</p>
+                        <p>Use <strong>Sign in to YouTube...</strong> only if YouTube asks for an account to watch the broadcast.</p>
+                    </div>
+                    <figure class="guide-shot">
+                        <a href="images/guides/restream-youtube-playback.png"><img alt="YouTube input showing Sign in to YouTube and Show feed player above the green Ready to restream status." height="441" loading="lazy" src="images/guides/restream-youtube-playback.png" width="1035"></a>
+                        <figcaption>A public broadcast playing while signed out.</figcaption>
+                    </figure>
+                </div>
+                <details>
+                    <summary>The video is still waiting, or YouTube wants me to sign in</summary>
+                    <p>Confirm your broadcast is live, then choose <strong>Show feed player</strong> to see what YouTube is showing. If you see a Play button, press it. Return to SSN and choose <strong>Retry playback</strong> if it appears.</p>
+                    <p>If YouTube requests a login, choose <strong>Sign in to YouTube...</strong> in SSN. Use a Google account that can watch this broadcast. Close the sign-in window when finished. SSN checks the video again using that account.</p>
+                </details>
+                <details><summary>I'm already capturing chat from this source</summary><p>Open the source's gear and choose <strong>Restream video...</strong> to use its link and browser session. For a YouTube channel with several live broadcasts, choose the one to send.</p></details>
+                <details><summary>My File menu only has RTMP Input</summary><p>Update to v0.4.59 or later to use <strong>File &gt; Restream video...</strong>. In v0.4.57 and v0.4.58, add the individual live broadcast as a Standard source, enable <strong>Local video feed</strong> in its gear menu, and activate it. Open <strong>Restream...</strong> from that gear and keep the source active while sending video. For YouTube, use <strong>Paste a video link or ID</strong> when adding the broadcast.</p></details>
+                <details><summary>I have a Meshcast viewer link</summary><p>Choose <strong>Add other source</strong> and paste the Meshcast viewer link. In the source gear, enable <strong>Local video feed</strong> and choose <strong>Restream...</strong>. Use <strong>Copy stream URL</strong> if you also want to open the local feed in a media player.</p></details>
+            </section>
+
+            <section class="guide-card">
+                <h2 id="destinations">Go live on Twitch and Kick</h2>
+                <p>Each destination is a channel you want to broadcast to. Its <strong>stream key</strong> gives SSN permission to send video to that channel.</p>
+                <div class="guide-step-layout">
+                    <div>
+                        <h3>Save your channels</h3>
+                        <ol>
+                            <li>Choose <strong>Twitch</strong> in the destination form. In your Twitch Creator Dashboard, open <strong>Settings &gt; Stream</strong> and copy your primary stream key. Paste it into SSN and click <strong>Save destination</strong>. <a href="https://help.twitch.tv/s/article/twitch-stream-key-faq?language=en_US">Twitch stream key help</a>.</li>
+                            <li>Click <strong>Add destination...</strong> and choose <strong>Kick</strong>. Copy the server URL and stream key from <strong>Channel &gt; Stream URL and Key</strong> in your Kick dashboard. Paste both into SSN and save. <a href="https://help.kick.com/en/articles/14994318-obs-or-streamlabs-not-connecting-to-kick">Kick stream key help</a>.</li>
+                        </ol>
+                        <p>If SSN asks for FFmpeg, click <strong>Choose FFmpeg...</strong> and select the executable (<code>ffmpeg.exe</code> on Windows). <a href="https://ffmpeg.org/download.html">Download FFmpeg</a>.</p>
+                    </div>
+                    <figure class="guide-shot">
+                        <a href="images/guides/restream-destinations.png"><img alt="Twitch destination form with Name, Stream key and Save destination." height="906" loading="lazy" src="images/guides/restream-destinations.png" width="1410"></a>
+                    </figure>
+                </div>
+                <div class="guide-step-layout">
+                    <div>
+                        <h3>Start each broadcast</h3>
+                        <p>Click <strong>Start</strong> beside each channel you want live. Look for <strong>Streaming</strong>, then check picture and sound in that channel's dashboard preview.</p>
+                        <p>Keep SSN App running. You can close the panel and keep using chat. To stop one channel, reopen <strong>File &gt; Restream video...</strong>, select the active input and click <strong>Stop</strong> beside that channel.</p>
+                    </div>
+                    <figure class="guide-shot">
+                        <a href="images/guides/restream-start-channels.png"><img alt="A separate Start button beside each saved Twitch and Kick destination." height="390" loading="lazy" src="images/guides/restream-start-channels.png" width="1398"></a>
+                    </figure>
+                </div>
+                <details><summary>I also want to send a direct OBS input to YouTube</summary><p>Choose <strong>Custom RTMP</strong> and use the server URL and stream key from YouTube Studio. Skip this destination if OBS already sends that broadcast to YouTube.</p></details>
+            </section>
 
             <section class="guide-card">
                 <h2 id="obs-input">Stream directly from OBS with one video encode</h2>
                 <div class="guide-step-layout">
                     <div>
-                        <p>Use this when all your channels can take the same picture and sound. OBS encodes once, and the app sends a copy to each destination.</p>
+                        <p>Use this route when all your channels can take the same picture and sound. It works in the standalone app v0.4.57 or later. OBS encodes once, and the app sends a copy to each destination.</p>
                         <ol>
                             <li>On the same computer as OBS, open <strong>File &gt; RTMP Input...</strong> in the standalone app and turn on <strong>Enable RTMP input</strong>.</li>
                             <li>In OBS, open <strong>Settings &gt; Stream</strong> and choose <strong>Custom...</strong>. Use the app's <strong>Copy server URL</strong> and <strong>Copy stream key</strong> buttons to fill in the matching OBS fields.</li>
@@ -72,47 +144,7 @@
                         </ol>
                     </div>
                     <figure class="guide-shot">
-                        <img src="images/guides/restream-rtmp-input.png" width="580" height="229" alt="RTMP Input enabled, with the local OBS server address and buttons to copy the server URL and stream key.">
-                    </figure>
-                </div>
-            </section>
-
-            <section class="guide-card">
-                <h2 id="youtube-feed">Relay an existing YouTube broadcast to Twitch and Kick</h2>
-                <div class="guide-step-layout">
-                    <div>
-                        <p>Keep streaming from OBS to YouTube as usual. The app can forward YouTube's H.264/AAC playback to Twitch and Kick without another video encode on your computer.</p>
-                        <ol>
-                            <li>In v0.4.59 or later, open <strong>File &gt; Restream video...</strong>. Paste a watch link or chat popout link and click <strong>Open stream</strong>. Twitch and Kick links work here too.</li>
-                            <li>If the source is already in the app, choose <strong>Restream video...</strong> from its gear instead. A YouTube channel opens its live broadcast or lets you choose one when several are live.</li>
-                            <li>If you need an account to watch, click <strong>Sign in</strong> for that platform and close the sign-in window when finished. For YouTube, <strong>Show feed player</strong> opens the player for playback prompts.</li>
-                            <li>When you see <strong>Ready to restream</strong>, <a href="#destinations">save and start your destinations</a>. You can close the panel or stop chat while they run. Reopen the File menu to manage them.</li>
-                        </ol>
-                    </div>
-                    <figure class="guide-shot">
-                        <img src="images/guides/restream-source-menu.png" width="556" height="441" loading="lazy" alt="A Twitch chat popout source with WebSocket selected and Restream video directly beneath the gear.">
-                    </figure>
-                </div>
-                <p>YouTube supplies the playback quality. To set an exact Twitch and Kick bitrate while keeping a higher-quality YouTube stream, use <a href="#two-qualities">two OBS outputs</a>.</p>
-                <details><summary>My File menu only has RTMP Input</summary><p>In v0.4.57 and v0.4.58, add the individual live broadcast as a Standard source, enable <strong>Local video feed</strong> in its gear menu, and activate it. Open <strong>Restream...</strong> from that gear and keep the source active while sending video. For YouTube, use <strong>Paste a video link or ID</strong> when adding the broadcast.</p></details>
-                <details><summary>I have a Meshcast viewer link</summary><p>Choose <strong>Add other source</strong> and paste the Meshcast viewer link. In the source gear, enable <strong>Local video feed</strong> and choose <strong>Restream...</strong>. Use <strong>Copy stream URL</strong> if you also want to open the local feed in a media player.</p></details>
-            </section>
-
-            <section class="guide-card">
-                <h2 id="destinations">Add destinations and go live</h2>
-                <div class="guide-step-layout">
-                    <div>
-                        <p>Fill in the first destination form and click <strong>Save destination</strong> (<strong>Add destination</strong> in older versions). For each additional channel, click <strong>Add destination...</strong> to open another form.</p>
-                        <ul class="guide-list">
-                            <li><strong>Twitch</strong> needs your stream key. The app fills in the server.</li>
-                            <li><strong>Kick</strong> needs the server URL and key from <strong>Creator Dashboard &gt; Channel &gt; Stream URL and Key</strong>.</li>
-                            <li><strong>YouTube</strong> uses <strong>Custom RTMP</strong>. Enter a name, then the stream URL and key from YouTube Studio. Skip YouTube here if OBS already sends to it.</li>
-                        </ul>
-                        <p>If prompted, click <strong>Choose FFmpeg...</strong> and select your installed FFmpeg executable (<code>ffmpeg.exe</code> on Windows). <a href="https://ffmpeg.org/download.html">Get FFmpeg</a>.</p>
-                        <p>Click <strong>Start</strong> beside each destination. Look for <strong>Streaming</strong> and check picture and sound in each channel's preview. <strong>Stop</strong> ends just that destination.</p>
-                    </div>
-                    <figure class="guide-shot">
-                        <img src="images/guides/restream-destinations.png" width="564" height="368" loading="lazy" alt="The first destination form with Twitch selected, a stream key field and the Save destination button.">
+                        <a href="images/guides/restream-rtmp-input.png"><img src="images/guides/restream-rtmp-input.png" width="1404" height="570" alt="RTMP Input enabled and waiting for an encoder, with buttons to copy the server URL and stream key."></a>
                     </figure>
                 </div>
             </section>
@@ -120,9 +152,8 @@
             <section class="guide-card">
                 <h2 id="two-qualities">Keep YouTube at 1440p60 and Twitch and Kick at 1080p60</h2>
                 <p>For a fixed 6,000 kbps output to Twitch and Kick, use two OBS video encodes. The standalone app shares the 1080p encode between both channels.</p>
-                <p><a href="SSN-App-OBS-YouTube-Twitch-Kick.pdf">Download the two-page setup guide for YouTube, Twitch and Kick (PDF)</a>.</p>
                 <ol>
-                    <li>Keep your main OBS output pointed at YouTube with your existing 2560 &times; 1440, 60 fps, H.265 and 10,000 kbps settings.</li>
+                    <li>For example, send 2560 &times; 1440 at 60 fps to YouTube using H.265 at 10,000 kbps on the main OBS output.</li>
                     <li>Enable <strong>File &gt; RTMP Input...</strong> in the standalone app. In your OBS multistream plugin, create one extra output with the app's server URL and key. In <a href="https://obsproject.com/forum/resources/aitum-multistream.1991/">Aitum Multistream</a>, choose <strong>Main Outputs &gt; Add Output &gt; Other Service</strong>.</li>
                     <li>In that output's <strong>Advanced Settings</strong>, select a hardware H.264 encoder, enable <strong>Rescale Output</strong> and set 1920 &times; 1080 at 60 fps. Use 6,000 kbps CBR, a 2-second keyframe interval and AAC audio.</li>
                     <li>Start both OBS outputs. When <strong>RTMP Input</strong> shows <strong>Receiving</strong>, start Twitch and Kick there. If either is already streaming from the YouTube source, stop that destination on the source first.</li>

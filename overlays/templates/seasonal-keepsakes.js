@@ -17,7 +17,7 @@
 				{ key: "corner", label: "Corner", type: "select", group: "Placement", default: "left", options: [["left","Bottom left"],["right","Bottom right"]] }
 			]),
 			presets: [{name: name, tags: tags, thumbnail: "scenery/seasonal-keepsakes/" + id + "-preview.webp?v=2", values: {}}],
-			libs: ["shared/session-stats.js?v=499180daac", "currency.js", "overlays/templates/support-display.js?v=908ac99702", "overlays/scenery/seasonal-keepsakes/paint.js?v=c5dc349d92"],
+			libs: ["shared/session-stats.js?v=0c5926f5f9", "currency.js", "overlays/templates/support-display.js?v=39179fc2e0", "overlays/scenery/seasonal-keepsakes/paint.js?v=c5dc349d92"],
 			render: function (root, cfg, ctx) {
 				SSO.renderSupportDisplay(root, cfg, ctx, id, function (host, config, rows) {
 					return SSO.seasonalKeepsake(host, config, rows, id);

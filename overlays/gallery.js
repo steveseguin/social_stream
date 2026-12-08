@@ -7,6 +7,9 @@
 	});
 	var OBS_TEMPLATES = ["pets", "status", "scenename", "scenetimer", "rundown", "recap", "livetimer", "growth", "lowerthirdfx", "coins3d", "winner", "fireworks", "namedraw", "podium", "moment", "raid", "numberdraw", "dice", "spinner", "coinflip", "carddraw", "listdraw", "crystalball", "rps", "followburst", "subforge", "giftdrop", "tipchest", "cheergems", "stickerpop", "neonthanks", "raidfleet", "levelup", "clink", "meteor", "dragon", "vault", "launch", "storm", "supernova", "tipplane", "tomatosplat", "glassbreak", "donuttoss"];
 	var catalog = window.StudioCollections;
+	// One look carried across several templates; looks.js lists them.
+	var kits = SSO.kits || [];
+	function kitById(id) { return kits.filter(function (kit) { return kit.id === id; })[0]; }
 	var MAX_LOADING = 2;
 	var collectionPicks = {
 		breaks: ["lastlighthouse", "arcadebreak", "screen", "vscreen", "rainhouse", "countscreen"],
@@ -43,6 +46,7 @@
 		state.q = hash.get("q") || "";
 		state.collection = Object.prototype.hasOwnProperty.call(catalog.collections, hash.get("collection")) ? hash.get("collection") : "";
 		state.group = state.collection === "backgrounds" && Object.prototype.hasOwnProperty.call(catalog.groups, hash.get("group")) ? hash.get("group") : "";
+		state.kit = state.collection === "kits" && kitById(hash.get("kit")) ? hash.get("kit") : "";
 		state.features = (hash.get("features") || "").split(",").filter(function (key) { return Object.prototype.hasOwnProperty.call(catalog.features, key); }).join(",");
 		state.view = hash.get("view") === "designs" ? "designs" : "presets";
 		state.type = SSO.get(hash.get("type") || "") ? hash.get("type") : "";
@@ -84,6 +88,14 @@
 			});
 		});
 	});
+
+	// Inside a set the pieces run in the order a stream meets them.
+	var kitPieces = ["frame", "lowerthird", "countscreen", "nowplaying", "shoutout", "manualgoal", "infocard", "qrcard"];
+	cards.forEach(function (card) {
+		var at = kits.indexOf(kitById(card.preset.kit)), piece = kitPieces.indexOf(card.def.id);
+		card.kitOrder = at * 100000 + (piece < 0 ? kitPieces.length : piece) * 1000 + card.index;
+	});
+	function setsView() { return state.collection === "kits" && state.sort === "mix"; }
 
 	// Rank the whole catalog once so grouping, filtering and paging all draw from the same order.
 	function rankFeatured() {
@@ -161,6 +173,7 @@
 	function chooseCollection(key) {
 		state.collection = key;
 		state.group = "";
+		state.kit = "";
 		state.cat = "all";
 		state.type = "";
 		state.page = 1;
@@ -177,6 +190,7 @@
 		});
 	}
 	var collections = Object.assign({ "": "All overlays" }, catalog.collections);
+	if (!kits.length) delete collections.kits;
 	choices($("collections"), collections, "data-collection", chooseCollection);
 	Object.keys(collections).forEach(function (key) { $("collection-select").add(new Option(collections[key], key)); });
 	$("collection-select").onchange = function () { chooseCollection(this.value); };
@@ -187,6 +201,27 @@
 	choices($("scene-groups"), groups, "data-group", chooseGroup);
 	Object.keys(groups).forEach(function (key) { $("group-select").add(new Option(groups[key], key)); });
 	$("group-select").onchange = function () { chooseGroup(this.value); };
+	var kitNames = { "": "All sets" };
+	kits.forEach(function (kit) { kitNames[kit.id] = kit.name; });
+	function chooseKit(key) {
+		state.kit = key; state.page = 1; render();
+	}
+	function kitColors(el, kit) {
+		el.style.setProperty("--kit-a", kit.colors[0]);
+		el.style.setProperty("--kit-b", kit.colors[1]);
+	}
+	choices($("kit-groups"), kitNames, "data-kit", chooseKit);
+	kits.forEach(function (kit) { kitColors($("kit-groups").querySelector('[data-kit="' + kit.id + '"]'), kit); });
+	Object.keys(kitNames).forEach(function (key) { $("kit-select").add(new Option(kitNames[key], key)); });
+	$("kit-select").onchange = function () { chooseKit(this.value); };
+	function showKit(kit) {
+		state.q = state.input = state.type = state.features = state.group = "";
+		state.tags = [];
+		state.cat = "all"; state.sort = "mix"; state.collection = "kits"; state.kit = kit.id; state.page = 1;
+		$("search").value = ""; $("sort").value = "mix";
+		render(true);
+		window.scrollTo(0, $("gallery-filters").getBoundingClientRect().top + window.pageYOffset - 96);
+	}
 	choices($("feature-filters"), catalog.features, "data-feature", function (key) {
 		var flags = state.features ? state.features.split(",") : [];
 		var pos = flags.indexOf(key);
@@ -210,7 +245,7 @@
 	quickFilters.forEach(function (button) {
 		button.addEventListener("click", function () {
 			var clear = button.getAttribute("aria-pressed") === "true";
-			if (!clear) { state.collection = ""; state.group = ""; }
+			if (!clear) { state.collection = ""; state.group = ""; state.kit = ""; }
 			state.type = clear ? "" : button.dataset.type || "";
 			state.cat = clear ? "all" : (state.type ? SSO.get(state.type).category : button.dataset.cat || "all");
 			state.input = clear ? "" : button.dataset.input || "";
@@ -320,6 +355,7 @@
 				state.tags.every(function (tag) { return c.tags.indexOf(tag) !== -1; }) &&
 				(!state.collection || c.info.uses.indexOf(state.collection) >= 0) &&
 				(!state.group || c.info.group === state.group) &&
+				(!state.kit || c.preset.kit === state.kit) &&
 				flags.every(function (flag) { return c.info.describe().features.indexOf(flag) >= 0; });
 		});
 		function contains(text) { return words.every(function (word) { return text.indexOf(word) >= 0; }); }
@@ -337,7 +373,7 @@
 		}
 		var picks = collectionPicks[state.group] || collectionPicks[state.collection];
 		var featured = picks && state.sort === "mix" && !state.type && state.cat === "all" && !q;
-		var first = Object.create(null);
+		var first = Object.create(null), sets = setsView();
 		if (featured) list.forEach(function (card) {
 			var id = card.def.id;
 			if (!first[id] || (id === "frame" && card.frameOrder < first[id].frameOrder)) first[id] = card;
@@ -345,6 +381,7 @@
 			card.featuredRank = first[id] === card && rank >= 0 ? rank : picks.length;
 		});
 		list.sort(function (a, b) {
+			if (sets) return a.kitOrder - b.kitOrder;
 			if (q && state.sort === "mix" && a.score !== b.score) return b.score - a.score;
 			if (featured && a.featuredRank !== b.featuredRank) return a.featuredRank - b.featuredRank;
 			if (state.sort === "name") { return a.preset.name.localeCompare(b.preset.name); }
@@ -389,7 +426,7 @@
 		button.textContent = "Stop preview";
 		button.setAttribute("aria-pressed", "true");
 		if (!useVideo) {
-			media.src = "view.html?" + query(card) + "&preview";
+			media.src = "view.html?" + query(card) + "&preview=gallery";
 			media._card = card;
 			media.onload = function () { if (activeClip === clip) box.classList.add("live-motion"); };
 			box.appendChild(media);
@@ -444,7 +481,7 @@
 				item.box._finish = finish;
 				frame.onload = function () { settle = setTimeout(finish, 250); };
 				timeout = setTimeout(finish, 4000);
-				frame.src = "view.html?" + query(item.card) + "&preview";
+				frame.src = "view.html?" + query(item.card) + "&preview=gallery";
 				frame._card = item.card;
 				item.box.appendChild(frame);
 				size(item.box, frame, item.card);
@@ -498,7 +535,7 @@
 
 	function saveFilters(push) {
 		var params = new URLSearchParams();
-		["input", "cat", "type", "q", "sort", "seed", "page", "collection", "group", "features"].forEach(function (key) {
+		["input", "cat", "type", "q", "sort", "seed", "page", "collection", "group", "kit", "features"].forEach(function (key) {
 			var value = state[key];
 			if (!value || key === "cat" && value === "all" || key === "page" && value === 1 || key === "sort" && value === "mix") return;
 			params.set(key, value);
@@ -525,6 +562,8 @@
 		$("scene-groups").hidden = state.collection !== "backgrounds";
 		$("mobile-group").hidden = state.collection !== "backgrounds";
 		$("group-select").value = state.group;
+		$("kit-groups").hidden = $("mobile-kit").hidden = state.collection !== "kits";
+		$("kit-select").value = state.kit;
 		$("group-designs").checked = state.view === "designs";
 		var flags = state.features ? state.features.split(",") : [];
 		var filterCount = flags.length + [state.input, state.type, state.cat !== "all"].filter(Boolean).length;
@@ -535,6 +574,7 @@
 		}
 		markButtons("#collections button", "data-collection", [state.collection]);
 		markButtons("#scene-groups button", "data-group", [state.group]);
+		markButtons("#kit-groups button", "data-kit", [state.kit]);
 		markButtons("#feature-filters button", "data-feature", flags);
 		$("category").value = state.cat;
 		$("type").value = state.type;
@@ -561,7 +601,8 @@
 			list.push(variants);
 			if (family) families[family] = variants;
 		});
-		var per = cols * 4;
+		// A set is small and belongs together, so the sets are never split across pages.
+		var sets = setsView(), per = sets ? Math.max(1, list.length) : cols * 4;
 		var pages = Math.max(1, Math.ceil(list.length / per));
 		if (pickedCard) {
 			var position = list.findIndex(function (variants) { return variants.indexOf(pickedCard) >= 0; });
@@ -583,8 +624,17 @@
 			grid.innerHTML = '<div class="empty">No overlays match these filters.</div>';
 		}
 		saveFilters(push);
-		var pickedLink;
+		var pickedLink, lastKit = "";
 		slice.forEach(function (variants) {
+			var kit = sets && !state.kit && kitById(variants[0].preset.kit);
+			if (kit && kit.id !== lastKit) {
+				lastKit = kit.id;
+				var heading = document.createElement("h2");
+				heading.className = "kit-heading";
+				heading.textContent = kit.name;
+				kitColors(heading, kit);
+				grid.appendChild(heading);
+			}
 			var selected = pickedCard ? variants.indexOf(pickedCard) : -1;
 			var link = drawCard(variants, selected);
 			if (selected >= 0) pickedLink = link;
@@ -649,14 +699,15 @@
 			if (play) { play.remove(); play = null; }
 			if (star) star.update();
 			var scene = card.info.uses.some(function (k) { return k === "breaks" || k === "backgrounds" || k === "art"; });
-			wrap.classList.toggle("scene-card", scene || (card.def.id === "frame" && !!card.preset.thumbnail) || !!card.preset.companion);
+			wrap.classList.toggle("scene-card", scene || (card.def.id === "frame" && !!card.preset.thumbnail) || !!card.preset.companion || !!card.preset.kit);
 			wrap.classList.toggle("wide-artwork", !!card.preset.thumbnail && card.info.describe().size[0] / card.info.describe().size[1] <= 2);
 			box.className = "thumb bg-" + thumbBg(card);
 			var pick = card.def.id === "frame" ? "frame:" + card.preset.name : card.def.id + "." + card.index;
 			var back = "#gallery=" + encodeURIComponent(galleryFilters + "&pick=" + encodeURIComponent(pick));
 			a.href = "editor.html?" + query(card) + back;
 			if (companion) { companion.remove(); companion = null; }
-			var match = card.preset.companion;
+			var kit = kitById(card.preset.kit);
+			var match = !kit && card.preset.companion;
 			var other = match && SSO.get(match.type);
 			var matchingPreset = other && other.presets.find(function (item) { return item.name === match.name; });
 			if (matchingPreset) {
@@ -665,6 +716,15 @@
 				companion.href = "editor.html?" + SSO.presetQuery(other, matchingPreset) + back;
 				companion.textContent = match.label;
 				companion.setAttribute("aria-label", match.label + " for " + card.preset.name);
+				wrap.appendChild(companion);
+			}
+			// A piece of a set points at the whole set, which is already on screen inside the sets view.
+			if (kit && state.collection !== "kits") {
+				companion = document.createElement("a");
+				companion.className = "companion-link";
+				companion.href = "#collection=kits&kit=" + kit.id;
+				companion.textContent = "See the full " + kit.name + " set";
+				companion.onclick = function (event) { event.preventDefault(); showKit(kit); };
 				wrap.appendChild(companion);
 			}
 			a.querySelector(".name").textContent = card.preset.name;
@@ -726,7 +786,10 @@
 		bg = $("bgpick").value;
 		SSO.store.set("gallery-bg", bg);
 		var thumbs = document.querySelectorAll(".thumb");
-		for (var i = 0; i < thumbs.length; i++) { thumbs[i].className = "thumb bg-" + thumbBg(thumbs[i]._card); }
+		for (var i = 0; i < thumbs.length; i++) {
+			thumbs[i].classList.remove("bg-game", "bg-dark", "bg-light", "bg-checker");
+			thumbs[i].classList.add("bg-" + thumbBg(thumbs[i]._card));
+		}
 	});
 	var segs = document.querySelectorAll(".seg button");
 	for (var k = 0; k < segs.length; k++) {

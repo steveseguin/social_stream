@@ -583,7 +583,7 @@
 			var sidecut = c.style === "sidecut";
 			var art = c.style === "cassette"
 				? '<div class="np-art"><div class="np-cass"><div class="lb" style="background:' + acc + '"></div><div class="win"></div><div class="reel" style="left:26%"></div><div class="reel" style="right:26%"></div></div></div>'
-				: c.style === "minimal" ? "" : '<div class="np-art"><div class="np-vinyl"><i style="background:' + (c.art ? "url(" + esc(c.art) + ")" : "radial-gradient(circle," + acc + "," + SSO.rgba(c.accent, 0.6) + ")") + '"></i></div></div>';
+				: c.style === "minimal" ? "" : '<div class="np-art"><div class="np-vinyl"><i style="background-image:radial-gradient(circle,' + acc + ',' + SSO.rgba(c.accent, 0.6) + ')"></i></div></div>';
 			var eq = '<span class="np-eq">' + [0, 1, 2, 3].map(function () { return '<b style="background:' + acc + '"></b>'; }).join("") + "</span>";
 			var wrap = document.createElement("div");
 			if (sidecut) art = '<div class="side-cut" aria-hidden="true"><div class="side-wax"><i class="side-label"></i></div><div class="side-jacket"></div></div>';
@@ -592,6 +592,8 @@
 				'<div class="np-txt"><div class="np-lab" style="color:' + acc + '">' + esc(c.label) + eq + '</div><div class="np-t"></div><div class="np-a"></div><div class="np-bar"><i style="background:' + acc + '"></i></div></div></div>';
 			root.appendChild(wrap);
 			var card = wrap.querySelector(".np"), tEl = wrap.querySelector(".np-t"), aEl = wrap.querySelector(".np-a"), bar = wrap.querySelector(".np-bar i"), bars = wrap.querySelectorAll(".np-eq b");
+			var recordLabel = wrap.querySelector(".np-vinyl i");
+			if (recordLabel && c.art) { recordLabel.style.backgroundImage = "url(" + JSON.stringify(c.art) + ")"; }
 			var counter, copy;
 			if (sidecut) {
 				card.style.background = "transparent";

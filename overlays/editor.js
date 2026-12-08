@@ -281,7 +281,7 @@ document.addEventListener("DOMContentLoaded", function () {
 	}
 
 	window.addEventListener("message", function (event) {
-		if (event.source !== $("preview").contentWindow || event.origin !== location.origin || !event.data ||
+		if (!SSO.isPreviewMessageFrom(event, $("preview").contentWindow) || !event.data ||
 			typeof event.data.ssoWeather !== "string" || event.data.place !== cfg.place) { return; }
 		var field = $("form").querySelector('[data-key="place"] .help');
 		if (field) { field.textContent = event.data.ssoWeather; }
@@ -591,7 +591,7 @@ document.addEventListener("DOMContentLoaded", function () {
 			if (typed) { tail += (tail ? "&" : "") + "mine=" + typed; }
 			if (tail) { tail = "#" + tail; }
 			pageLink = "editor.html?" + head + tail;
-			frameLink = "view.html?" + head + "&preview" + (strip ? "&row=1" : "") + tail;
+			frameLink = "view.html?" + head + "&preview=editor" + (strip ? "&row=1" : "") + tail;
 		}
 		try { history.replaceState(gallery ? { studioGallery: gallery } : history.state, "", pageLink); } catch (e) {}
 		fit();

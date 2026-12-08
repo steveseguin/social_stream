@@ -86,15 +86,17 @@
 	}
 
 	if (voting) {
+		K.useVoterFaces = true;
 		st = K.stage({ place: function (ww, wh) { var s = Math.min(ww * (wh > ww ? 0.94 : 0.5) / DW, wh * 0.3 / DH) * K.scale, w = DW * s, h = DH * s; return { x: (ww - w) / 2, y: wh - h - Math.min(ww, wh) * 0.03, w: w, h: h, s: s }; } });
 		st.canvas.style.zIndex = '5'; st.canvas.style.pointerEvents = 'none';
 		K.onChat(function (msg) {
-			var n = msg.words.length === 1 ? parseInt(msg.cmd, 10) : msg.cmd === 'vote' ? parseInt(msg.arg, 10) : 0, key = msg.player.key, was;
-			if (!options.length || !(n >= 1 && n <= options.length) || String(n) !== (msg.words.length === 1 ? msg.cmd : msg.arg)) return;
-			was = voters[key];
-			if (was === undefined) { if (voterCount >= 5000) return; voterCount++; }
-			else votes[was].splice(votes[was].indexOf(msg.player), 1);
-			voters[key] = n - 1; votes[n - 1].push(msg.player);
+			var n = msg.words.length === 1 ? parseInt(msg.cmd, 10) : msg.cmd === 'vote' ? parseInt(msg.arg, 10) : 0, key = msg.voterKey || msg.player.key;
+			if (picked >= 0 || !options.length || !(n >= 1 && n <= options.length) || String(n) !== (msg.words.length === 1 ? msg.cmd : msg.arg)) return;
+			var previous = voters[key];
+			if (previous) votes[previous.choice].splice(votes[previous.choice].indexOf(previous.player), 1);
+			else { if (voterCount >= 5000) return; voterCount++; }
+			voters[key] = { choice: n - 1, player: msg.player };
+			votes[n - 1].push(msg.player);
 		});
 	}
 

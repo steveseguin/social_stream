@@ -389,6 +389,8 @@ function messageMatchesFilters(message, activeFilters = filters) {
 function compareMessagesNewestFirst(a, b) {
     const timestampDifference = (Number(b && b.timestamp) || 0) - (Number(a && a.timestamp) || 0);
     if (timestampDifference) return timestampDifference;
+    // A timestamp cursor breaks ties by its IndexedDB primary key, including legacy text IDs.
+    if (!snapshotMode && a.id != null && b.id != null) return indexedDB.cmp(b.id, a.id);
     return (Number(b && b.id) || 0) - (Number(a && a.id) || 0);
 }
 
@@ -783,7 +785,7 @@ function getDateRangeFromTimeframe(timeframe) {
             startDate.setMonth(now.getMonth() - 1);
             break;
         case 'custom':
-            if (dateFilterFrom.value) {
+            if (dateFilterFrom.value || dateFilterTo.value) {
                 const fromTs = parseDateInput(dateFilterFrom.value, false);
                 const toTs = dateFilterTo.value ? parseDateInput(dateFilterTo.value, true) : now.getTime();
                 return { startTimestamp: fromTs, endTimestamp: toTs };
@@ -792,7 +794,7 @@ function getDateRangeFromTimeframe(timeframe) {
             break;
         case 'all':
         default:
-            startDate.setFullYear(startDate.getFullYear() - 10);
+            return { startTimestamp: null, endTimestamp: now.getTime() };
     }
 
     const startTimestamp = startDate.setHours(0, 0, 0, 0);
@@ -909,6 +911,8 @@ async function exportMessages(format) {
         } else if (format === 'tsv') {
             header = 'ID\tTimestamp\tUsername\tUserID\tType\tMessage\tDonation\n';
         } else if (format === 'html') {
+            const endLabel = new Date(endTimestamp).toLocaleDateString();
+            const rangeLabel = startTimestamp == null ? 'Through ' + endLabel : new Date(startTimestamp).toLocaleDateString() + ' - ' + endLabel;
             header = `
                         <html>
                         <head>
@@ -920,7 +924,7 @@ async function exportMessages(format) {
                             </style>
                         </head>
                         <body>
-                            <h1>Chat Export (${new Date(startTimestamp).toLocaleDateString()} - ${new Date(endTimestamp).toLocaleDateString()})</h1>
+                            <h1>Chat Export (${rangeLabel})</h1>
                             <p>Total messages: ${count}</p>
                             `;
             footer = `

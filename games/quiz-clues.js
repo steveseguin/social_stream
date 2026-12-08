@@ -96,7 +96,7 @@
 
 		['music', 1, 'Piano', [], ['Has over 200 strings inside', 'Hammers strike when you press', 'Has 88 keys', 'Black and white keyboard instrument']],
 		['music', 1, 'Guitar', [], ['Has a nut, a neck and a bridge', 'Played with a pick', 'Comes in acoustic and electric kinds', 'Six strings, strummed in rock bands']],
-		['music', 1, 'Drums', ['drum kit', 'drum set'], ['Includes a snare and a hi-hat', 'Player sits on a throne', 'Keeps the beat for the band', 'Hit with sticks']],
+		['music', 1, 'Drums', ['drum', 'drum kit', 'drum set'], ['Includes a snare and a hi-hat', 'Player sits on a throne', 'Keeps the beat for the band', 'Hit with sticks']],
 		['music', 1, 'The Beatles', [], ['Started out in Liverpool clubs', 'Crossed Abbey Road on a famous cover', 'Sang Hey Jude and Yellow Submarine', 'John, Paul, George and Ringo']],
 		['music', 1, 'Violin', ['fiddle'], ['Bow is strung with horsehair', 'Stradivari made famous ones', 'Smallest of the orchestra strings', 'Held under the chin and bowed']],
 		['music', 2, 'Saxophone', ['sax'], ['Invented by a Belgian in the 1840s', 'Made of brass but counted as woodwind', 'A jazz favourite', 'Curved horn played by Lisa Simpson']],
