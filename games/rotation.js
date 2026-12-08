@@ -16,6 +16,7 @@
 	var every = K.demo ? 16 : K.num('every', 5, 0.25, 180) * 60, voting = params.has('vote') && list.length > 2, shuffle = params.has('shuffle') || voting;
 	var VOTE = K.demo ? 9 : 25, DW = 960, DH = 300;
 	var current = null, currentId = '', index = -1, left = every, options = [], votes = [], voters = {}, voterCount = 0, thumbs = {}, picked = -1, clock = 0, st = null, swapping = false;
+	var voteOpenedAt, voteClosedAt;
 	// Everything on this page's address except its own options is handed to each game.
 	var query = new URLSearchParams(location.search);
 	['games', 'every', 'vote', 'shuffle'].forEach(function (name) { query.delete(name); });
@@ -74,6 +75,7 @@
 	}
 	function openVote() {
 		var pool = list.filter(function (id) { return id !== currentId; }), n, at;
+		voteOpenedAt = performance.now(); voteClosedAt = null;
 		options = [];
 		for (n = 0; n < 3 && pool.length; n++) { at = Math.floor(Math.random() * pool.length); options.push(pool[at]); pool.splice(at, 1); }
 		votes = options.map(function () { return []; }); voters = {}; voterCount = 0;
@@ -91,7 +93,8 @@
 		st.canvas.style.zIndex = '5'; st.canvas.style.pointerEvents = 'none';
 		K.onChat(function (msg) {
 			var n = msg.words.length === 1 ? parseInt(msg.cmd, 10) : msg.cmd === 'vote' ? parseInt(msg.arg, 10) : 0, key = msg.voterKey || msg.player.key;
-			if (picked >= 0 || !options.length || !(n >= 1 && n <= options.length) || String(n) !== (msg.words.length === 1 ? msg.cmd : msg.arg)) return;
+			if (picked >= 0 || !options.length || msg.receivedAt < voteOpenedAt || (voteClosedAt !== null && msg.receivedAt >= voteClosedAt)) return;
+			if (!(n >= 1 && n <= options.length) || String(n) !== (msg.words.length === 1 ? msg.cmd : msg.arg)) return;
 			var previous = voters[key];
 			if (previous) votes[previous.choice].splice(votes[previous.choice].indexOf(previous.player), 1);
 			else { if (voterCount >= 5000) return; voterCount++; }
@@ -107,6 +110,9 @@
 		left -= dt;
 		if (voting && !options.length && left <= VOTE) openVote();
 		if (options.length && left <= 1.6 && picked < 0) {
+			// Chat bursts are processed over several frames. Count the ballots that arrived before this cutoff.
+			if (voteClosedAt === null) voteClosedAt = performance.now();
+			if (K.hasQueuedChatBefore(voteClosedAt)) return;
 			for (n = 1; n < options.length; n++) if (votes[n].length > votes[best].length) best = n;
 			// With no votes at all the rotation simply moves on.
 			picked = votes[best].length ? best : Math.floor(Math.random() * options.length);

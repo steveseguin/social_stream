@@ -214,6 +214,7 @@
 	kits.forEach(function (kit) { kitColors($("kit-groups").querySelector('[data-kit="' + kit.id + '"]'), kit); });
 	Object.keys(kitNames).forEach(function (key) { $("kit-select").add(new Option(kitNames[key], key)); });
 	$("kit-select").onchange = function () { chooseKit(this.value); };
+	function narrowed() { return !!(state.q || state.input || state.type || state.features || state.group || state.tags.length || state.cat !== "all"); }
 	function showKit(kit) {
 		state.q = state.input = state.type = state.features = state.group = "";
 		state.tags = [];
@@ -380,7 +381,15 @@
 			var rank = picks.indexOf(id);
 			card.featuredRank = first[id] === card && rank >= 0 ? rank : picks.length;
 		});
+		// A search inside the sets keeps each set together and leads with the set holding the best match.
+		var best = Object.create(null);
+		if (sets && q) list.forEach(function (card) { var k = card.preset.kit; if (!(k in best) || card.score > best[k]) best[k] = card.score; });
 		list.sort(function (a, b) {
+			if (sets && q) {
+				var ka = a.preset.kit, kb = b.preset.kit;
+				if (ka !== kb && best[ka] !== best[kb]) return best[kb] - best[ka];
+				if (ka === kb && a.score !== b.score) return b.score - a.score;
+			}
 			if (sets) return a.kitOrder - b.kitOrder;
 			if (q && state.sort === "mix" && a.score !== b.score) return b.score - a.score;
 			if (featured && a.featuredRank !== b.featuredRank) return a.featuredRank - b.featuredRank;
@@ -718,13 +727,16 @@
 				companion.setAttribute("aria-label", match.label + " for " + card.preset.name);
 				wrap.appendChild(companion);
 			}
-			// A piece of a set points at the whole set, which is already on screen inside the sets view.
-			if (kit && state.collection !== "kits") {
+			// A piece of a set points at the whole set, unless the whole set is what is on screen.
+			if (kit && (!setsView() || narrowed())) {
 				companion = document.createElement("a");
 				companion.className = "companion-link";
 				companion.href = "#collection=kits&kit=" + kit.id;
 				companion.textContent = "See the full " + kit.name + " set";
-				companion.onclick = function (event) { event.preventDefault(); showKit(kit); };
+				companion.onclick = function (event) {
+					if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button) return;
+					event.preventDefault(); showKit(kit);
+				};
 				wrap.appendChild(companion);
 			}
 			a.querySelector(".name").textContent = card.preset.name;

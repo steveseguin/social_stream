@@ -161,7 +161,8 @@ function escapeHtml(value) {
 }
 
 function formatTsvField(value) {
-    const normalized = String(value || '').replace(/\t/g, ' ').replace(/\r?\n/g, ' ');
+    if (value === 0) return '0';
+    const normalized = String(value || '').replace(/\t|\r\n?|\n/g, ' ');
     return /^\s*[=+\-@]/.test(normalized) ? `'${normalized}` : normalized;
 }
 
@@ -192,6 +193,10 @@ function parseDateInput(value, endOfDay = false) {
         parsed.setHours(0, 0, 0, 0);
     }
     return parsed.getTime();
+}
+
+function isEmptyDateRange({ dateFrom, dateTo }) {
+    return dateFrom != null && dateTo != null && dateFrom > dateTo;
 }
 
 function createRange(lower, upper, options = {}) {
@@ -490,6 +495,7 @@ async function fetchArchivedMessages(archive, direction, revision) {
 }
 
 function fetchMessages(direction = 'initial', revision = filterRevision) {
+    if (isEmptyDateRange(filters)) return Promise.resolve([]);
     if (snapshotArchive) return fetchArchivedMessages(snapshotArchive, direction, revision);
 	if (snapshotMode) return Promise.resolve(fetchSnapshotMessages(direction));
     return new Promise((resolve, reject) => {
@@ -688,6 +694,7 @@ async function resetAndLoadMessages() {
     try {
         const initialMessages = await fetchMessages('initial', revision);
         if (revision !== filterRevision) return;
+        if (!initialMessages.length) reachedOldest = true;
         renderMessages(mergeMessages(initialMessages, 'initial'), 'initial');
     } catch (error) {
         console.error('Error loading messages:', error);
@@ -811,6 +818,7 @@ function getDateRangeFromTimeframe(timeframe) {
 }
 
 async function* matchingArchivePages(archive, activeFilters) {
+    if (isEmptyDateRange(activeFilters)) return;
     for (let index = Math.ceil(archive.count / archive.pageSize) - 1; index >= 0; index--) {
         if (!archivePageMatchesDates(archive, index, activeFilters)) continue;
         const rows = await readSnapshotPage(archive, index);
@@ -823,6 +831,7 @@ async function* matchingArchivePages(archive, activeFilters) {
 }
 
 async function loadAllMessagesMatchingFilters(activeFilters) {
+    if (isEmptyDateRange(activeFilters)) return [];
     if (snapshotArchive) {
         const results = [];
         for await (const rows of matchingArchivePages(snapshotArchive, activeFilters)) results.push(...rows);
@@ -924,6 +933,7 @@ async function exportMessages(format) {
             header = `
                         <html>
                         <head>
+                            <meta charset="utf-8">
                             <style>
                                 body { font-family: Arial, sans-serif; }
                                 .message { border-bottom: 1px solid #ccc; padding: 10px; }

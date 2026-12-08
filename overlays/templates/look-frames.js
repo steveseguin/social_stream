@@ -178,7 +178,7 @@
 					s.textTransform = "uppercase"; s.letterSpacing = ".05em"; s.fontWeight = "800"; s.overflow = "hidden"; s.textOverflow = "ellipsis";
 					s.fontSize = Math.min(c.fontsize, D.bar * 0.6) + "px"; s.height = s.lineHeight = D.bar + "px";
 					s.top = D.top ? D.inset + "px" : "auto"; s.bottom = D.top ? "auto" : D.inset + "px"; s.right = "auto";
-					s.left = D.inset + pad + "px"; s.width = Math.max(0, D.w - pad * (center ? 2 : 1) - D.bar * 0.4) + "px"; s.textAlign = center ? "center" : "left";
+					s.left = D.inset + pad + "px"; s.width = Math.max(0, D.w - pad * (center ? 2 : 1) - D.bar * 0.4) + "px"; s.textAlign = center ? "center" : tagSide(c)[1] === "right" ? "right" : "left";
 				});
 			}
 		});
@@ -202,7 +202,7 @@
 			},
 			tag: function (tag, c) {
 				var s = tag.style, dot = document.createElement("i");
-				s.background = "rgba(12,14,30,.74)"; s.webkitBackdropFilter = s.backdropFilter = "blur(10px)"; s.border = "1px solid rgba(255,255,255,.3)";
+				s.background = alpha(SSO.color(c.tagbg, "#0c0e1e"), 0.74); s.webkitBackdropFilter = s.backdropFilter = "blur(10px)"; s.border = "1px solid rgba(255,255,255,.3)";
 				s.borderRadius = "999px"; s.padding = ".34em 1em .34em .8em"; s.fontWeight = "600"; s.boxShadow = "0 .3em 1em rgba(0,0,0,.35)";
 				dot.style.cssText = "display:inline-block;width:.62em;height:.62em;margin-right:.5em;border-radius:50%;vertical-align:.02em;background:linear-gradient(135deg," + SSO.color(c.color, "#7c5cff") + "," + SSO.color(c.color2, "#22e3c4") + ");";
 				tag.insertBefore(dot, tag.firstChild);

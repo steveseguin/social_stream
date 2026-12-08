@@ -39,13 +39,24 @@
 		if (m) { c = "#" + m[1].replace(/./g, "$&$&"); }
 		return /^#[0-9a-f]{6}/i.test(c) ? c.slice(0, 7) : fallback;
 	}
-	function parts(col) { var n = parseInt(col.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; }
+	function parts(col) {
+		var m = /^rgb\((\d+),(\d+),(\d+)\)$/.exec(col), n = m ? 0 : parseInt(col.slice(1), 16);
+		return m ? [+m[1], +m[2], +m[3]] : [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+	}
 	function lum(col) { var p = parts(col); return (p[0] * 0.299 + p[1] * 0.587 + p[2] * 0.114) / 255; }
 	function inkOn(col) { return lum(col) > 0.6 ? "#12131a" : "#ffffff"; }
 	function mix(a, b, k) { var x = parts(a), y = parts(b); return "rgb(" + x.map(function (v, i) { return Math.round(v + (y[i] - v) * k); }).join(",") + ")"; }
 	function alpha(col, a) { return "rgba(" + parts(col).join(",") + "," + a + ")"; }
 	function vars(el, map) { Object.keys(map).forEach(function (k) { el.style.setProperty("--" + k, map[k]); }); }
 	function div(cls) { var d = document.createElement("div"); d.className = cls; return d; }
+	// A web font can land long after the first fit (cold cache, slow line), so every later arrival fits again.
+	function fontsFit(root, fit) {
+		var set = document.fonts && document.fonts.addEventListener ? document.fonts : null;
+		SSO.fontsReady(fit);
+		if (!set) { return; }
+		set.addEventListener("loadingdone", fit);
+		SSO.onCleanup(root, function () { set.removeEventListener("loadingdone", fit); });
+	}
 	var NOT_WORD = new RegExp("[^0-9A-Za-z" + String.fromCharCode(192) + "-" + String.fromCharCode(65535) + " ]+", "g");
 	function initials(name) {
 		var words = String(name || "").replace(NOT_WORD, " ").trim().split(/\s+/).filter(Boolean).slice(0, 2);
@@ -160,11 +171,11 @@
 			el.style.fontFamily = SSO.fontStack(c.font);
 			vars(el, {
 				bg: bg, ac: ac, ac2: ac2, fg: SSO.color(c.fg, "#ffffff"), fg2: SSO.color(c.fg2, "#ffffff"), ink: inkOn(ac),
-				glass: alpha(bg, look === "neon" ? 0.62 : 0.7), deep: alpha(mix(bg, "#3a1040", 0.6), 0.3), soft: alpha(ac, 0.45),
+				glass: alpha(bg, look === "neon" ? 0.62 : 0.7), deep: alpha("#000000", 0.3), soft: alpha(ac, 0.45),
 				tube: mix(ac, "#ffffff", 0.72), tube2: mix(ac2, "#ffffff", 0.72), chev: chevrons(ac)
 			});
 			var social = SSO.parseSocials(c.social)[0];
-			var name = c.name ? '<div class="lk-name' + (c.upper ? " up" : "") + '">' + (c.flag && SSO.flagURL ? '<img class="lk-flag" src="' + SSO.flagURL(c.flag) + '" alt="">' : "") + esc(c.name) + "</div>" : "";
+			var name = c.name || c.flag ? '<div class="lk-name' + (c.upper ? " up" : "") + '">' + (c.flag && SSO.flagURL ? '<img class="lk-flag" src="' + SSO.flagURL(c.flag) + '" alt="">' : "") + esc(c.name) + "</div>" : "";
 			var tag = c.tagline || social ? '<div class="lk-tag">' + (c.tagline ? "<span>" + esc(c.tagline) + "</span>" : "") + (social ? SSO.iconHTML(social.net, c.icons) + esc(social.handle) : "") + "</div>" : "";
 			el.innerHTML = LT_BUILD[look](name, tag, c);
 			wrap.appendChild(el);
@@ -177,14 +188,14 @@
 				if (el.offsetWidth > room && room > 0) { el.style.fontSize = unit * room / el.offsetWidth + "px"; }
 			}
 			fit();
-			SSO.fontsReady(fit);
+			fontsFit(root, fit);
 			window.addEventListener("resize", fit);
-			var timers = [];
-			SSO.onCleanup(root, function () { window.removeEventListener("resize", fit); timers.forEach(function (t) { clearTimeout(t); clearInterval(t); }); });
+			var timers = [], hide = 0;
+			SSO.onCleanup(root, function () { window.removeEventListener("resize", fit); clearTimeout(hide); timers.forEach(function (t) { clearTimeout(t); clearInterval(t); }); });
 			if (c.anim === "none") { return; }
 			function show() {
 				el.classList.remove("out");
-				if (c.every > 0) { timers.push(setTimeout(function () { el.classList.add("out"); }, c.stay * 1000)); }
+				if (c.every > 0) { clearTimeout(hide); hide = setTimeout(function () { el.classList.add("out"); }, c.stay * 1000); }
 			}
 			timers.push(setTimeout(show, 300));
 			if (c.every > 0) { timers.push(setInterval(show, Math.max(c.every, c.stay + 2) * 1000)); }
@@ -253,7 +264,7 @@
 		".cs[data-look=riso] .cs-body{width:82%;align-items:flex-start;text-align:left;}",
 		".cs[data-look=riso] .cs-title{font-size:15em;font-weight:400;letter-spacing:.005em;line-height:.96;margin:0 0 .3em;max-width:7em;text-shadow:.05em .05em 0 var(--ac);transform:rotate(-3deg);transform-origin:0 100%;}",
 		".cs[data-look=riso] .cs-clock{background:var(--ac2);color:var(--ink2);margin-left:5em;padding:1.6em 3.6em 2.2em;box-shadow:1.3em 1.3em 0 var(--f);transform:rotate(1.6deg);}",
-		".cs.cs-urgent[data-look=riso] .cs-clock{animation:lkc-beat-r 1s ease-out infinite;}@keyframes lkc-beat-r{0%{transform:rotate(1.6deg) scale(1.04)}100%{transform:rotate(1.6deg) scale(1)}}",
+		".cs.cs-urgent[data-look=riso] .cs-clock{animation:lkc-beat-r 1s ease-out infinite;background:var(--w);color:#fff;}@keyframes lkc-beat-r{0%{transform:rotate(1.6deg) scale(1.04)}100%{transform:rotate(1.6deg) scale(1)}}",
 		".cs[data-look=riso] .cs-bar{font-size:.62em;align-items:stretch;}",
 		".cs[data-look=riso] .cs-bar .num{font-weight:400;letter-spacing:.02em;}",
 		".cs[data-look=riso] .cs-bar .ln{width:auto;height:1.6em;border-radius:0;margin-top:2em;background:rgba(255,255,255,.25);}.cs[data-look=riso] .cs-bar .ln i{border-radius:0;background:var(--ac);}",
@@ -313,7 +324,7 @@
 		".cs[data-look=neon] .cs-body:after{right:-2.8em;bottom:-2.8em;border-left:0;border-top:0;border-radius:0 0 6em 0;animation:lk-flick 11s linear infinite;}",
 		".cs[data-look=neon] .cs-title{font-size:8em;font-weight:400;letter-spacing:.02em;text-transform:none;margin:0 0 .3em;text-shadow:0 0 .1em var(--ac),0 0 .45em var(--ac),0 0 1.1em var(--ac);animation:lk-flick 8s linear infinite;}",
 		".cs[data-look=neon] .cs-bar{font-size:.8em;}",
-		".cs[data-look=neon] .cs-bar .num{font-weight:400;letter-spacing:.03em;text-shadow:0 0 .04em var(--ac2),0 0 .16em var(--ac2),0 0 .45em var(--ac2);}",
+		".cs[data-look=neon] .cs-bar .num{font-weight:400;letter-spacing:.03em;text-shadow:0 0 .04em var(--ac2),0 0 .16em var(--ac2),0 0 .45em var(--ac2);}.cs.cs-urgent[data-look=neon] .cs-bar .num{text-shadow:0 0 .04em var(--w),0 0 .16em var(--w),0 0 .45em var(--w);}",
 		".cs[data-look=neon] .cs-bar .ln{width:72em;height:.6em;margin-top:2.6em;overflow:visible;background:rgba(255,255,255,.1);}.cs[data-look=neon] .cs-bar .ln i{background:var(--tube2);box-shadow:0 0 .8em var(--ac2),0 0 2.4em var(--ac2);}",
 		".cs[data-look=neon] .cs-end{font-size:9.5em;max-width:9.6em;line-height:1.16;text-shadow:0 0 .08em var(--ac2),0 0 .35em var(--ac2);}",
 		".cs[data-look=neon] .cs-sub{font-size:3em;letter-spacing:.2em;text-transform:uppercase;text-shadow:0 0 .5em var(--ac),0 0 1.2em var(--ac);}",
@@ -335,8 +346,8 @@
 			if (c.backdrop !== "plain") { el.setAttribute("data-bare", ""); }
 			vars(el, {
 				ac: ac, ac2: ac2, ink: inkOn(ac), ink2: inkOn(ac2), hc: mix(ac, "#ff2f7d", 0.35), rule: alpha(fg, 0.16), tint: alpha(ac, 0.2),
-				acA: alpha(ac, 0.6), ac2A: alpha(ac2, 0.5), pinkA: alpha(mix(ac, "#ff5fa8", 0.6), 0.35), glass: alpha(hex(c.c1, "#0a0816"), 0.62),
-				paper: hex(c.c1, "#f4f3ee"), deep: alpha(mix(ac, "#3a1040", 0.55), 0.55), shade: alpha(mix(ac, "#7a3fa0", 0.3), 0.4), soft: alpha(ac, 0.42),
+				acA: alpha(ac, 0.6), ac2A: alpha(ac2, 0.5), pinkA: alpha("#000000", 0.35), glass: alpha(hex(c.c1, "#0a0816"), 0.62),
+				paper: hex(c.c1, "#f4f3ee"), deep: alpha("#000000", 0.55), shade: alpha("#000000", 0.4), soft: alpha(ac, 0.42),
 				tube: mix(ac, "#ffffff", 0.72), tube2: mix(ac2, "#ffffff", 0.72), chev: chevrons(ac)
 			});
 			var decor = div("lkc-decor");
@@ -351,10 +362,12 @@
 			}
 			function wordsOf(end) { var range = document.createRange(); range.selectNodeContents(end); return range; }
 			function crowded(end, W, H) {
-				var page = el.getBoundingClientRect(), frame = body.getBoundingClientRect();
+				var page = el.getBoundingClientRect(), frame = body.getBoundingClientRect(), zoom = page.width / W || 1;
+				// Rectangles come back in screen pixels, so under &scale= the limits move to the same units.
+				W *= zoom; H *= zoom;
 				if (end.scrollWidth > end.clientWidth + 1 || frame.height > H * 0.9 || frame.width > W * 0.96) { return true; }
 				if (bare) { return false; }
-				var box = end.getBoundingClientRect(), k = box.width / end.offsetWidth || 1, t = settled(wordsOf(end), box, k), slab = clock.getBoundingClientRect(), gap = W * 0.02, wide = W > H;
+				var box = end.getBoundingClientRect(), k = box.width / end.offsetWidth / zoom || 1, t = settled(wordsOf(end), box, k), slab = clock.getBoundingClientRect(), gap = W * 0.02, wide = W > H;
 				var thing = look === "swiss" ? decor.querySelector(".lkc-dot") : look === "riso" ? decor.querySelector(".lkc-sun") : null, o = thing && thing.getBoundingClientRect(), on = look === "riso" ? slab : t;
 				if (o && o.width && on.right > o.left - gap && on.left < o.right + gap && on.top < o.bottom + gap && on.bottom > o.top - gap) { return true; }
 				// the slanted panels: how far right the words may reach depends on how low they go
@@ -378,7 +391,7 @@
 			}
 			if (clock && window.MutationObserver) { watch = new MutationObserver(fitEnd); watch.observe(clock, { childList: true }); }
 			fitEnd();
-			SSO.fontsReady(fitEnd);
+			fontsFit(root, fitEnd);
 			window.addEventListener("resize", fitEnd);
 			SSO.onCleanup(root, function () { window.removeEventListener("resize", fitEnd); if (watch) { watch.disconnect(); } });
 		});
@@ -474,6 +487,7 @@
 	].join("");
 
 	// Record size in em, and how much of the card height it may take.
+	var NP_DASH = new RegExp("\\s+[-" + String.fromCharCode(8211, 8212) + "]\\s+");
 	var NP_DISC = { signal: [4.3, 0.7], aurora: [5.4, 0.97], riso: [4.7, 0.9], swiss: [4.9, 0.78], puffy: [5, 0.94], apex: [4.6, 0.86], neon: [4.9, 0.97] };
 	(function () {
 		var def = extend("nowplaying", "style", NP, NP_CSS, function (root, c, ctx, draw) {
@@ -486,7 +500,7 @@
 			var look = c.style.slice(3);
 			vars(card, {
 				ac: ac, ac2: ac2, ink: fg, solid: bg, on: inkOn(ac), on2: inkOn(ac2), glass: alpha(bg, Math.min(see, look === "neon" ? 0.7 : 0.8)), card: alpha(bg, see), soft: alpha(ac, 0.45), rule: alpha(fg, 0.16),
-				tube: mix(ac, "#ffffff", 0.72), tube2: mix(ac2, "#ffffff", 0.72), groove: look === "puffy" ? mix(bg, "#3a1040", 0.36) : mix(bg, "#ffffff", 0.16), deep: alpha(mix(bg, "#3a1040", 0.6), 0.32), tagink: mix(bg, "#3a1040", 0.5), chev: chevrons(ac)
+				tube: mix(ac, "#ffffff", 0.72), tube2: mix(ac2, "#ffffff", 0.72), groove: look === "puffy" ? mix(bg, "#3a1040", 0.36) : mix(bg, "#ffffff", 0.16), deep: alpha("#000000", 0.32), tagink: mix(bg, "#3a1040", 0.5), chev: chevrons(ac)
 			});
 			if (look === "puffy") { card.insertAdjacentHTML("beforeend", '<i class="lkn-charm">' + STAR + "</i>"); }
 			if (look === "apex") { card.insertAdjacentHTML("beforeend", '<i class="lkn-chev"><b></b></i>'); }
@@ -495,11 +509,14 @@
 			var label = card.querySelector(".np-vinyl i");
 			if (label && !c.art) { label.style.background = ""; label.className = "hole"; }
 			// The card keeps its proportions when the source is resized; the words give way before they leave the card.
-			var txt = card.querySelector(".np-txt"), disc = NP_DISC[look];
+			var txt = card.querySelector(".np-txt"), disc = NP_DISC[look], artist = card.querySelector(".np-a");
+			// One size for the whole playlist: if any track names an artist, every track is measured with that line in place.
+			var credited = !!artist && SSO.lines(c.tracks).some(function (l) { return NP_DASH.test(l); });
 			function fit() {
 				var W = root.clientWidth, H = root.clientHeight;
 				if (!W || !H || !txt) { return; }
-				var size = Math.min(c.fontsize * W / 620, c.fontsize * H / 170);
+				var size = Math.min(c.fontsize * W / 620, c.fontsize * H / 170), spare = credited && artist.style.display === "none";
+				if (spare) { artist.style.display = ""; artist.textContent = "A"; }
 				for (var i = 0; i < 4; i++) {
 					s.fontSize = size + "px";
 					var cs = getComputedStyle(card), room = card.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
@@ -508,9 +525,10 @@
 					if (room <= 0 || need <= room + 1) { break; }
 					size *= room / need;
 				}
+				if (spare) { artist.style.display = "none"; artist.textContent = ""; }
 			}
 			fit();
-			SSO.fontsReady(fit);
+			fontsFit(root, fit);
 			window.addEventListener("resize", fit);
 			SSO.onCleanup(root, function () { window.removeEventListener("resize", fit); });
 		});
@@ -614,10 +632,11 @@
 		var el = root.querySelector(".so"), box = el && el.querySelector(".so-box");
 		if (!box) { return; }
 		var tag = box.querySelector(".so-s");
-		if (detail && tag) { if (c.text || c.sub) { tag.textContent = c.text || c.sub; } else { box.removeChild(tag); } }
+		var words = [c.text, c.sub].filter(Boolean).join(" " + String.fromCharCode(183) + " ");
+		if (detail && tag) { if (words) { tag.textContent = words; } else { box.removeChild(tag); } }
 		var c1 = hex(c.color, "#ff3ec8"), c2 = hex(c.color2, "#00e5ff"), look = c.style.slice(3);
 		vars(el, {
-			on1: inkOn(c1), on2: inkOn(c2), c1d: mix(c1, "#3a1040", 0.35), deep: alpha(mix(c1, "#3a1040", 0.6), 0.32), ac: c2, hc: mix(c1, "#ffffff", 0.55), chev: chevrons(c1),
+			on1: inkOn(c1), on2: inkOn(c2), c1d: mix(c1, "#3a1040", 0.35), deep: alpha("#000000", 0.32), ac: c2, hc: mix(c1, "#ffffff", 0.55), chev: chevrons(c1),
 			tube: mix(c1, "#ffffff", 0.72), tube2: mix(c2, "#ffffff", 0.72), soft: alpha(c1, 0.45), tint: mix(c2, "#ffffff", 0.45), hair: alpha(c2, 0.55)
 		});
 		var extra = look === "riso" ? '<i class="lka-in lka-burst"><b></b></i><i class="lka-in lka-dots"></i>'
@@ -638,10 +657,24 @@
 			if (wide > room) { box.style.fontSize = (size * room / wide) + "px"; }
 		}
 		fit();
-		SSO.fontsReady(fit);
+		fontsFit(root, fit);
 		window.addEventListener("resize", fit);
 		SSO.onCleanup(root, function () { window.removeEventListener("resize", fit); });
 	});
+
+	// A bookmarked card from before "Play on" existed borrows its event from the preset with the same words.
+	// Only a card in one of these looks may borrow from a set; a stock card keeps the answer it always had.
+	(function () {
+		var def = SSO.get("shoutout"), borrow = def && def.alertTrigger;
+		if (typeof borrow !== "function") { return; }
+		def.alertTrigger = function (c) {
+			var all = def.presets, out;
+			if (/^lk-/.test(c.style || "")) { return borrow.call(def, c); }
+			def.presets = all.filter(function (p) { return !p.kit; });
+			try { out = borrow.call(def, c); } finally { def.presets = all; }
+			return out;
+		};
+	})();
 
 	// ---------------------------------------------------------------- goal bars
 	var MG = [["lk-signal", "Signal slab"], ["lk-aurora", "Aurora glass"], ["lk-riso", "Two-ink print"], ["lk-swiss", "Swiss rule"], ["lk-puffy", "Marshmallow candy bar"], ["lk-apex", "Apex segments"], ["lk-neon", "Neon tube"]];
@@ -711,7 +744,7 @@
 		track.style.background = ""; bar.style.background = "";
 		if (pct <= 0) { bar.style.display = "none"; }
 		vars(el, {
-			fill: fill, fill2: fill2, track: bg, glass: alpha(bg, 0.72), on: inkOn(fill), on2: inkOn(fill2), glow: alpha(fill2, 0.6), deep: alpha(mix(fill, "#3a1040", 0.6), 0.34), ac: hex(c.fill2, "#ffd95a"),
+			fill: fill, fill2: fill2, track: bg, glass: alpha(bg, 0.72), on: inkOn(fill), on2: inkOn(fill2), glow: alpha(fill2, 0.6), deep: alpha("#000000", 0.34), ac: hex(c.fill2, "#ffd95a"),
 			rule: alpha(fg, 0.16), inkc: fg, trough: mix(bg, fg, 0.1), tube: mix(fill, "#ffffff", 0.72), tube2: mix(fill2, "#ffffff", 0.72), soft: alpha(fill, 0.45)
 		});
 		if (c.style === "lk-puffy") {
@@ -726,7 +759,7 @@
 			if (H && px && tall > H * most) { el.style.fontSize = (px * H * most / tall) + "px"; }
 		}
 		fit();
-		SSO.fontsReady(fit);
+		fontsFit(root, fit);
 		window.addEventListener("resize", fit);
 		SSO.onCleanup(root, function () { window.removeEventListener("resize", fit); });
 	});
@@ -801,8 +834,8 @@
 			var wrap = div("lk-sbw"), el = div("lk-sb lk-sb-" + look), rotating = c.mode === "rotate" && rows.length > 1, led = lead >= 0 && !tie;
 			el.style.fontFamily = SSO.fontStack(c.font);
 			vars(el, {
-				bg: alpha(bg, c.bgopacity > 0 ? Math.max(c.bgopacity, 0.5) : 1), fg: fg, ac: ac, ac2: ac2, ink: inkOn(ac), ink2: inkOn(ac2), rule: alpha(fg, 0.14), tile: alpha(fg, 0.12),
-				glass: alpha(bg, Math.min(c.bgopacity > 0 ? c.bgopacity : 1, look === "neon" ? 0.66 : 0.74)), deep: alpha(mix(bg, "#3a1040", 0.6), 0.32), tagink: mix(bg, "#3a1040", 0.5),
+				bg: alpha(bg, c.bgopacity), fg: fg, ac: ac, ac2: ac2, ink: inkOn(ac), ink2: inkOn(ac2), rule: alpha(fg, 0.14), tile: alpha(fg, 0.12),
+				glass: alpha(bg, Math.min(c.bgopacity, look === "neon" ? 0.66 : 0.74)), deep: alpha("#000000", 0.32), tagink: mix(bg, "#3a1040", 0.5),
 				tube: mix(ac, "#ffffff", 0.72), tube2: mix(ac2, "#ffffff", 0.72), soft: alpha(ac, 0.45)
 			});
 			el.innerHTML = (c.title || c.period ? '<div class="lk-sb-head"><span class="lk-sb-title">' + (c.icon ? esc(c.icon) + " " : "") + esc(c.title) + "</span>" + (c.period ? '<span class="lk-sb-period">' + esc(c.period) + "</span>" : "") + "</div>" : "") +
@@ -821,7 +854,7 @@
 				if (k < 1) { el.style.fontSize = size * k + "px"; }
 			}
 			fit();
-			SSO.fontsReady(fit);
+			fontsFit(root, fit);
 			window.addEventListener("resize", fit);
 			var timer = 0, shown = 0;
 			if (rotating) {
@@ -833,7 +866,12 @@
 			var n = c.mode === "rotate" ? 1 : SSO.lines(c.rows).length;
 			return [520, n > 2 ? Math.min(184 + (n - 2) * 60, 600) : 184];
 		});
-		var period = def && field(def, "period");
+		var period = def && field(def, "period"), layouts = def && field(def, "layout");
+		// These looks set their own corners and row rules, so those two stock controls step aside for them.
+		if (layouts) {
+			var stock = layouts.options.map(function (o) { return o instanceof Array ? o[0] : o; }).filter(function (id) { return ids(SB).indexOf(id) < 0; });
+			["radius", "divider"].forEach(function (k) { var f = field(def, k); if (f && !f.show) { f.show = { layout: stock }; } });
+		}
 		if (period && period.show) { period.show.layout = ["touchline"].concat(ids(SB)); }
 		if (def) { addField(def, "accent", { key: "accent2", label: "Second accent", type: "color", group: "Style", default: "22e3c4", show: { layout: ["lk-aurora", "lk-riso", "lk-puffy", "lk-neon"] } }); }
 	})();
@@ -923,7 +961,7 @@
 			el.style.background = "";
 			vars(el, {
 				card: bg, ink: fg, ac: ac, ac2: ac2, on: inkOn(ac), on2: inkOn(ac2), glass: alpha(bg, look === "neon" ? 0.66 : 0.74), soft: alpha(ac, 0.5), qr: (c.qrsize / c.fontsize).toFixed(3) + "em",
-				deep: alpha(mix(bg, "#3a1040", 0.6), 0.32), tagink: mix(bg, "#3a1040", 0.5), tube: mix(ac, "#ffffff", 0.72), tube2: mix(ac2, "#ffffff", 0.72), chev: chevrons(ac), hc: ac2
+				deep: alpha("#000000", 0.32), tagink: mix(bg, "#3a1040", 0.5), tube: mix(ac, "#ffffff", 0.72), tube2: mix(ac2, "#ffffff", 0.72), chev: chevrons(ac), hc: ac2
 			});
 			if (look === "swiss") {
 				var body = div("lkq-body");
@@ -987,7 +1025,7 @@
 				if (k < 1) { el.style.fontSize = (c.fontsize * k) + "px"; }
 			}
 			fit();
-			SSO.fontsReady(fit);
+			fontsFit(root, fit);
 			window.addEventListener("resize", fit);
 			SSO.onCleanup(root, function () { window.removeEventListener("resize", fit); });
 		});

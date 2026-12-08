@@ -143,6 +143,7 @@
 		tray.setAttribute('aria-label', objects.length + ' ' + styles[kind].item + ' grouped in tens');
 		ui.hold(5500, start);
 	}, frame);
+	var still = ui.get('quiz').classList.contains('calm');
 	function start() {
 		kind = (kind + 1) % styles.length;
 		var count = Math.floor(K.rand(17, 58)),
@@ -175,7 +176,7 @@
 			paint(0);
 			tray.setAttribute('aria-label', 'Objects covered');
 		} else if (phase === 'sort') {
-			var t = K.calm ? 1 : K.ease(Math.min(1, age / 1150));
+			var t = still ? 1 : K.ease(Math.min(1, age / 1150));
 			if (t !== painted) {
 				paint(t);
 				painted = t;
