@@ -3282,22 +3282,22 @@
 			{ key: "c3", label: "Lamp and window light; the fireflies in the ant farm (blank = automatic)", type: "color", group: "Colours", default: "" }
 		].filter(Boolean),
 		presets: [
-			{ name: "Ski hill, following the skiers", tags: ["winter", "cozy", "retro", "cute"], values: { world: "skihill" } },
-			{ name: "Ski hill, the whole mountain by day", tags: ["winter", "retro", "simple"], values: { world: "skihill", time: "day", weather: "clear", camera: "wide" } },
-			{ name: "Ski hill under the floodlights", tags: ["winter", "cozy", "christmas"], values: { world: "skihill", time: "night", weather: "rain", camera: "wide" } },
-			{ name: "Harbour, following the work", tags: ["cozy", "retro", "summer", "cute"], values: { world: "harbor" } },
-			{ name: "Harbour at sunset, the whole quay", tags: ["cozy", "elegant", "summer"], values: { world: "harbor", time: "dusk", weather: "clear", camera: "wide" } },
-			{ name: "Harbour at night, lighthouse and rain", tags: ["cozy", "retro", "spooky"], values: { world: "harbor", time: "night", weather: "rain", camera: "wide" } },
-			{ name: "Harbour in the morning fog", tags: ["cozy", "simple", "autumn"], values: { world: "harbor", time: "day", weather: "fog", camera: "drift" } },
+			{ name: "Ski hill, following the skiers", tags: ["winter", "cozy", "retro", "cute", "snow", "nature"], values: { world: "skihill" } },
+			{ name: "Ski hill, the whole mountain by day", tags: ["winter", "retro", "simple", "snow", "nature"], values: { world: "skihill", time: "day", weather: "clear", camera: "wide" } },
+			{ name: "Ski hill under the floodlights", tags: ["winter", "cozy", "christmas", "snow", "nature", "night"], values: { world: "skihill", time: "night", weather: "rain", camera: "wide" } },
+			{ name: "Harbour, following the work", tags: ["cozy", "retro", "summer", "cute", "ocean"], values: { world: "harbor" } },
+			{ name: "Harbour at sunset, the whole quay", tags: ["cozy", "elegant", "summer", "ocean", "sunset"], values: { world: "harbor", time: "dusk", weather: "clear", camera: "wide" } },
+			{ name: "Harbour at night, lighthouse and rain", tags: ["cozy", "retro", "spooky", "ocean", "night", "rain"], values: { world: "harbor", time: "night", weather: "rain", camera: "wide" } },
+			{ name: "Harbour in the morning fog", tags: ["cozy", "simple", "autumn", "ocean", "fog"], values: { world: "harbor", time: "day", weather: "fog", camera: "drift" } },
 			{ name: "Model railway, the whole layout", tags: ["retro", "cute", "spring"], values: { world: "railway", time: "day", weather: "clear", camera: "wide" } },
 			{ name: "Model railway, riding with the trains", tags: ["retro", "cozy", "gaming"], values: { world: "railway" } },
-			{ name: "Model railway by lamplight", tags: ["cozy", "retro", "elegant"], values: { world: "railway", time: "night", weather: "clear", camera: "wide" } },
-			{ name: "Ant farm, the whole nest", tags: ["cute", "retro", "summer"], values: { world: "antfarm", time: "day", weather: "clear", camera: "wide" } },
-			{ name: "Ant farm, down among the ants", tags: ["cute", "cozy", "gaming"], values: { world: "antfarm" } },
-			{ name: "Ant farm at night, fireflies above", tags: ["cozy", "spooky", "cute"], values: { world: "antfarm", time: "night", weather: "clear", camera: "wide" } },
-			{ name: "City junction, a busy day from above", tags: ["retro", "gaming", "pro"], values: { world: "junction", time: "day", weather: "clear", camera: "wide", busy: 1.5 } },
-			{ name: "City junction on a rainy night", tags: ["cyber", "cozy", "retro"], values: { world: "junction", time: "night", weather: "rain" } },
-			{ name: "City junction at dusk, drifting over", tags: ["cozy", "retro", "elegant"], values: { world: "junction", time: "dusk", weather: "clear", camera: "drift" } }
+			{ name: "Model railway by lamplight", tags: ["cozy", "retro", "elegant", "night"], values: { world: "railway", time: "night", weather: "clear", camera: "wide" } },
+			{ name: "Ant farm, the whole nest", tags: ["cute", "retro", "summer", "nature"], values: { world: "antfarm", time: "day", weather: "clear", camera: "wide" } },
+			{ name: "Ant farm, down among the ants", tags: ["cute", "cozy", "gaming", "nature"], values: { world: "antfarm" } },
+			{ name: "Ant farm at night, fireflies above", tags: ["cozy", "spooky", "cute", "nature", "night"], values: { world: "antfarm", time: "night", weather: "clear", camera: "wide" } },
+			{ name: "City junction, a busy day from above", tags: ["retro", "gaming", "pro", "city"], values: { world: "junction", time: "day", weather: "clear", camera: "wide", busy: 1.5 } },
+			{ name: "City junction on a rainy night", tags: ["cyber", "cozy", "retro", "city", "night", "rain"], values: { world: "junction", time: "night", weather: "rain" } },
+			{ name: "City junction at dusk, drifting over", tags: ["cozy", "retro", "elegant", "city"], values: { world: "junction", time: "dusk", weather: "clear", camera: "drift" } }
 		].filter(function (p) { return !!WORLDS[p.values.world]; }),
 		render: function (root, c) {
 			var host = document.createElement("div");
@@ -3313,6 +3313,6 @@
 		{ name: "Tiny world: harbour, be right back", tags: ["cozy", "retro", "summer"], values: { backdrop: "tiny-harbor", c1: "79bfe8", c2: "d9483f", c3: "ffd98a", title: "Be right back", subtitle: "the next boat is due any minute", minutes: 0, layout: "top", font: "VT323", fontsize: 132, fg: "ffffff", accent: "fff2a8", fx: "pixel", fx2: "ffffff", fx3: "1d4f86", dim: 0 } },
 		{ name: "Tiny world: model railway, intermission", tags: ["retro", "cute", "cozy"], values: { backdrop: "tiny-railway", c1: "8fc7ee", c2: "c8372d", c3: "ffd98a", title: "Intermission", subtitle: "the next train is on its way", minutes: 10, countlabel: "back in", endtext: "all aboard", layout: "bottom", panel: true, font: "Silkscreen", fontsize: 76, fg: "ffffff", accent: "ffd98a", dim: 0 } },
 		{ name: "Tiny world: ant farm, loading", tags: ["cute", "retro", "gaming"], values: { backdrop: "tiny-antfarm", c1: "8ed0f0", c2: "e8842c", c3: "e2ff8c", title: "Getting ready", subtitle: "everyone is busy underground", minutes: 5, layout: "corner", panel: true, font: "Press Start 2P", fontsize: 72, fg: "ffffff", accent: "ffc46b", dim: 0 } },
-		{ name: "Tiny world: city junction at night, ending", tags: ["cyber", "retro", "cozy"], values: { backdrop: "tiny-junction", c1: "0a1030", c2: "e5483f", c3: "ffd98a", title: "Thanks for watching", subtitle: "get home safe", minutes: 0, layout: "top", panel: true, font: "VT323", fontsize: 104, fg: "ffffff", accent: "5adcff", dim: 0 } }
+		{ name: "Tiny world: city junction at night, ending", tags: ["cyber", "retro", "cozy", "night"], values: { backdrop: "tiny-junction", c1: "0a1030", c2: "e5483f", c3: "ffd98a", title: "Thanks for watching", subtitle: "get home safe", minutes: 0, layout: "top", panel: true, font: "VT323", fontsize: 104, fg: "ffffff", accent: "5adcff", dim: 0 } }
 	].filter(function (p) { return !!SSO.ENGINES[p.values.backdrop]; }));
 })();

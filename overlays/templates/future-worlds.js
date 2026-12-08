@@ -679,8 +679,8 @@
 		"Follow a lander over the ice vents of Enceladus or watch an eclipse from a lunar relay.",
 		"Station",
 		[
-			location("plumewatch", "Enceladus plume survey", 49, ice),
-			location("umbrastation", "Umbra lunar relay", 58, relay)
+			Object.assign(location("plumewatch", "Enceladus plume survey", 49, ice), { tags: ["space"] }),
+			Object.assign(location("umbrastation", "Umbra lunar relay", 58, relay), { tags: ["space"] })
 		]
 	);
 	register(
@@ -689,8 +689,8 @@
 		"Ride out the rain beneath the Lantern Line or watch three machines turn at the neighbourhood laundromat.",
 		"Location",
 		[
-			location("railmarket", "Lantern Line night market", 49, market),
-			location("washhouse", "Last wash, 2077", 61, laundry)
+			Object.assign(location("railmarket", "Lantern Line night market", 49, market), { tags: ["city", "night", "rain"] }),
+			Object.assign(location("washhouse", "Last wash, 2077", 61, laundry), { tags: ["city", "night"] })
 		]
 	);
 	register(
@@ -699,8 +699,8 @@
 		"Watch airships pass a Venus weather station or follow a school of fish through a Pacific observatory window.",
 		"Location",
 		[
-			location("cloudport", "Venus weather port", 43, port),
-			location("deepreef", "Pacific listening room", 50, abyss)
+			Object.assign(location("cloudport", "Venus weather port", 43, port), { tags: ["space"] }),
+			Object.assign(location("deepreef", "Pacific listening room", 50, abyss), { tags: ["ocean"] })
 		]
 	);
 	register(

@@ -3175,24 +3175,24 @@
 	].filter(function (s) { return !!SSO.ENGINES["city-" + s[0]]; });
 	var TIMED = ["sunset", "rooftop", "pixel", "harbor"];
 	var PRESETS = [
-		{ name: "Neon megacity at night", tags: ["cyber", "gaming"], values: { scene: "neon" } },
-		{ name: "Neon megacity in the rain", tags: ["cyber", "gaming"], values: { scene: "neon", weather: "rain", c1: "06101f", c2: "3d7bff", c3: "ff3fa4" } },
-		{ name: "Neon megacity, teal and amber", tags: ["cyber", "elegant"], values: { scene: "neon", c1: "062a3a", c2: "ffa63d", c3: "19d3c5" } },
-		{ name: "Neon megacity in fog", tags: ["cyber", "spooky"], values: { scene: "neon", weather: "fog", c1: "10131c", c2: "8fa3c8", c3: "ff3b5c" } },
-		{ name: "Sunset across the bay", tags: ["cozy", "elegant", "summer"], values: { scene: "sunset" } },
-		{ name: "The bay at golden hour", tags: ["cozy", "summer"], values: { scene: "sunset", time: "golden" } },
-		{ name: "The bay at dusk", tags: ["cozy", "elegant"], values: { scene: "sunset", time: "dusk" } },
-		{ name: "The bay at pink dawn", tags: ["cozy", "cute", "spring"], values: { scene: "sunset", time: "dawn" } },
-		{ name: "Rainy street at night", tags: ["cozy", "cyber"], values: { scene: "rain" } },
-		{ name: "Snowy street, red lanterns", tags: ["cozy", "winter"], values: { scene: "rain", weather: "snow", c1: "12203c", c2: "ff4f55", c3: "9fd6ff" } },
-		{ name: "Rooftop at dusk", tags: ["cozy", "cute"], values: { scene: "rooftop" } },
-		{ name: "Rooftop on a clear night", tags: ["cozy", "elegant"], values: { scene: "rooftop", time: "night" } },
-		{ name: "Pixel city night", tags: ["retro", "gaming"], values: { scene: "pixel" } },
-		{ name: "Pixel city at sunset", tags: ["retro", "gaming", "summer"], values: { scene: "pixel", time: "sunset" } },
-		{ name: "Pixel city in the snow", tags: ["retro", "winter", "christmas"], values: { scene: "pixel", weather: "snow", c1: "0e1a3a", c2: "5f7fb8", c3: "ffd98a" } },
-		{ name: "Harbour at dawn", tags: ["cozy", "elegant"], values: { scene: "harbor" } },
-		{ name: "Harbour in the morning mist", tags: ["cozy", "simple"], values: { scene: "harbor", weather: "fog", c1: "4a6078", c2: "e8c9b8", c3: "fff0d0" } },
-		{ name: "Harbour at night", tags: ["elegant", "pro"], values: { scene: "harbor", time: "night" } }
+		{ name: "Neon megacity at night", tags: ["cyber", "gaming", "city", "night"], values: { scene: "neon" } },
+		{ name: "Neon megacity in the rain", tags: ["cyber", "gaming", "city", "rain", "night"], values: { scene: "neon", weather: "rain", c1: "06101f", c2: "3d7bff", c3: "ff3fa4" } },
+		{ name: "Neon megacity, teal and amber", tags: ["cyber", "elegant", "city", "night"], values: { scene: "neon", c1: "062a3a", c2: "ffa63d", c3: "19d3c5" } },
+		{ name: "Neon megacity in fog", tags: ["cyber", "spooky", "city", "fog", "night"], values: { scene: "neon", weather: "fog", c1: "10131c", c2: "8fa3c8", c3: "ff3b5c" } },
+		{ name: "Sunset across the bay", tags: ["cozy", "elegant", "summer", "city", "sunset"], values: { scene: "sunset" } },
+		{ name: "The bay at golden hour", tags: ["cozy", "summer", "city"], values: { scene: "sunset", time: "golden" } },
+		{ name: "The bay at dusk", tags: ["cozy", "elegant", "city"], values: { scene: "sunset", time: "dusk" } },
+		{ name: "The bay at pink dawn", tags: ["cozy", "cute", "spring", "city", "sunrise"], values: { scene: "sunset", time: "dawn" } },
+		{ name: "Rainy street at night", tags: ["cozy", "cyber", "city", "rain", "night"], values: { scene: "rain" } },
+		{ name: "Snowy street, red lanterns", tags: ["cozy", "winter", "city", "snow", "night"], values: { scene: "rain", weather: "snow", c1: "12203c", c2: "ff4f55", c3: "9fd6ff" } },
+		{ name: "Rooftop at dusk", tags: ["cozy", "cute", "city"], values: { scene: "rooftop" } },
+		{ name: "Rooftop on a clear night", tags: ["cozy", "elegant", "city", "night"], values: { scene: "rooftop", time: "night" } },
+		{ name: "Pixel city night", tags: ["retro", "gaming", "city", "night"], values: { scene: "pixel" } },
+		{ name: "Pixel city at sunset", tags: ["retro", "gaming", "summer", "city", "sunset"], values: { scene: "pixel", time: "sunset" } },
+		{ name: "Pixel city in the snow", tags: ["retro", "winter", "christmas", "city", "snow", "night"], values: { scene: "pixel", weather: "snow", c1: "0e1a3a", c2: "5f7fb8", c3: "ffd98a" } },
+		{ name: "Harbour at dawn", tags: ["cozy", "elegant", "city", "ocean", "sunrise"], values: { scene: "harbor" } },
+		{ name: "Harbour in the morning mist", tags: ["cozy", "simple", "city", "ocean", "fog", "sunrise"], values: { scene: "harbor", weather: "fog", c1: "4a6078", c2: "e8c9b8", c3: "fff0d0" } },
+		{ name: "Harbour at night", tags: ["elegant", "pro", "city", "ocean", "night"], values: { scene: "harbor", time: "night" } }
 	].filter(function (p) { return !!SSO.ENGINES["city-" + p.values.scene]; });
 	SSO.register({
 		id: "city",
@@ -3261,11 +3261,11 @@
 		});
 	});
 	K.addPresets("screen", [
-		{ name: "City: neon megacity, starting soon", tags: ["cyber", "gaming"], values: { backdrop: "city-neon", c1: "0a1438", c2: "ff7a3c", c3: "1fe5c8", title: "Starting soon", subtitle: "the city is waking up", minutes: 5, layout: "top", font: "Orbitron", fontsize: 84, upper: true, accent: "1fe5c8", dim: 0 } },
-		{ name: "City: sunset bay, thanks for watching", tags: ["cozy", "elegant"], values: { backdrop: "city-sunset", c1: "26306f", c2: "ff8a3d", c3: "ffd98a", title: "Thanks for watching", subtitle: "see you next stream", minutes: 0, layout: "bottom", font: "Playfair Display", fontsize: 88, accent: "ffd98a", dim: 0 } },
-		{ name: "City: rainy street, be right back", tags: ["cozy", "cyber"], values: { backdrop: "city-rain", c1: "0a1a2c", c2: "ff6a3d", c3: "2fd6e8", title: "Be right back", subtitle: "waiting out the rain", minutes: 0, layout: "top", font: "Special Elite", fontsize: 84, accent: "2fd6e8", dim: 0 } },
+		{ name: "City: neon megacity, starting soon", tags: ["cyber", "gaming", "night"], values: { backdrop: "city-neon", c1: "0a1438", c2: "ff7a3c", c3: "1fe5c8", title: "Starting soon", subtitle: "the city is waking up", minutes: 5, layout: "top", font: "Orbitron", fontsize: 84, upper: true, accent: "1fe5c8", dim: 0 } },
+		{ name: "City: sunset bay, thanks for watching", tags: ["cozy", "elegant", "sunset"], values: { backdrop: "city-sunset", c1: "26306f", c2: "ff8a3d", c3: "ffd98a", title: "Thanks for watching", subtitle: "see you next stream", minutes: 0, layout: "bottom", font: "Playfair Display", fontsize: 88, accent: "ffd98a", dim: 0 } },
+		{ name: "City: rainy street, be right back", tags: ["cozy", "cyber", "rain", "night"], values: { backdrop: "city-rain", c1: "0a1a2c", c2: "ff6a3d", c3: "2fd6e8", title: "Be right back", subtitle: "waiting out the rain", minutes: 0, layout: "top", font: "Special Elite", fontsize: 84, accent: "2fd6e8", dim: 0 } },
 		{ name: "City: rooftop at dusk, intermission", tags: ["cozy", "cute"], values: { backdrop: "city-rooftop", c1: "16224f", c2: "ff9a5c", c3: "ffc46b", title: "Intermission", subtitle: "stretch, hydrate, back shortly", minutes: 10, countlabel: "resuming in", endtext: "resuming now", layout: "top", font: "Caveat", fontsize: 124, accent: "ffc46b", dim: 0 } },
-		{ name: "City: pixel city, loading", tags: ["retro", "gaming"], values: { backdrop: "city-pixel", c1: "10133a", c2: "a8508c", c3: "ffd76a", title: "Loading stream", subtitle: "press start in a moment", minutes: 5, layout: "top", font: "Press Start 2P", fontsize: 52, upper: true, accent: "ffd76a", dim: 0 } },
-		{ name: "City: harbour at dawn, good morning", tags: ["cozy", "elegant", "pro"], values: { backdrop: "city-harbor", c1: "3b4d8c", c2: "ffa582", c3: "ffe2a6", title: "Good morning", subtitle: "the stream is about to begin", minutes: 5, layout: "top", font: "Montserrat", fontsize: 96, accent: "ffe2a6", dim: 0 } }
+		{ name: "City: pixel city, loading", tags: ["retro", "gaming", "night"], values: { backdrop: "city-pixel", c1: "10133a", c2: "a8508c", c3: "ffd76a", title: "Loading stream", subtitle: "press start in a moment", minutes: 5, layout: "top", font: "Press Start 2P", fontsize: 52, upper: true, accent: "ffd76a", dim: 0 } },
+		{ name: "City: harbour at dawn, good morning", tags: ["cozy", "elegant", "pro", "sunrise"], values: { backdrop: "city-harbor", c1: "3b4d8c", c2: "ffa582", c3: "ffe2a6", title: "Good morning", subtitle: "the stream is about to begin", minutes: 5, layout: "top", font: "Montserrat", fontsize: 96, accent: "ffe2a6", dim: 0 } }
 	]);
 })();

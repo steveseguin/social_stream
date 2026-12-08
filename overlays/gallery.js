@@ -609,11 +609,13 @@
 		var backgrounds = state.collection === "backgrounds";
 		if (!backgrounds) {
 			state.motion = state.daytime = "";
-			flags = flags.filter(function (key) { return key !== "transparent"; });
+			flags = flags.filter(function (key) { return !Object.prototype.hasOwnProperty.call(catalog.backgroundFeatures, key); });
 			state.features = flags.join(",");
 		}
 		$("motion-filter").hidden = $("daytime-filter").hidden = !backgrounds;
-		$("feature-filters").querySelector('[data-feature="transparent"]').hidden = !backgrounds;
+		Object.keys(catalog.backgroundFeatures).forEach(function (key) {
+			$("feature-filters").querySelector('[data-feature="' + key + '"]').hidden = !backgrounds;
+		});
 		$("motion").value = state.motion;
 		$("daytime").value = state.daytime;
 		var filterCount = flags.length + [state.input, state.type, state.motion, state.daytime, state.cat !== "all"].filter(Boolean).length;

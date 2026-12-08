@@ -666,6 +666,7 @@
 		{
 			id: "nightqueue",
 			name: "Toronto after midnight",
+			cards: [[0, "Toronto after midnight", ["rain", "city", "night"]]],
 			art: "toronto",
 			focus: 49,
 			paint: street,
@@ -706,8 +707,8 @@
 				return c.traffic === "fleet" ? "fleet-watch" : "";
 			},
 			cards: [
-				[0, "High orbit service dock"],
-				[3, "High orbit fleet engagement"]
+				[0, "High orbit service dock", ["space"]],
+				[3, "High orbit fleet engagement", ["space"]]
 			],
 			description:
 				"A tug delivers freight to a moving grapple above Earth. Switch to inspection, convoy or the fleet battle.",
