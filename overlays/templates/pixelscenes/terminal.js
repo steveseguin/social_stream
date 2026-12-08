@@ -1113,8 +1113,10 @@
 	function critters(P, S) {
 		var fc = hazeCols({ body: [0x5e3a2a, 0x96603e, 0xc08458], far: [0x4a3024, 0x6e4a34, 0x8a5e40], belly: 0xd4b690, legIn: 0xa88464, cream: 0xe2ccaa, white: 0xf2ecdc, dark: 0x2a1c16, ear: 0xc89a78, hoof: 0x3a2a22, k: FAWN.k, spots: 1 }, 13);
 		fc.k = FAWN.k; fc.spots = 1;
-		S.fawn = [];
-		[0, 1, 4, 5].forEach(function (n) { S.fawn.push(P.sprite(DW, DH, function (Q) { deerPose(Q, POSES[n], fc); })); });
+		S.fawn = {};
+		["graze", "nibble", "raise", "alert", "listen"].forEach(function (name) {
+			S.fawn[name] = P.sprite(DW, DH, function (Q) { deerPose(Q, POSES[poseIndex(name)], fc); });
+		});
 		var pg = { g: 0x7a7e8c, d: 0x3e4250, h: 0x5e6272, k: 0x4e7e72, m: 0x7a5a8a, b: 0x2a2a2e, f: 0xc06a6a, w: 0x9094a2 };
 		S.pigeon = [
 			P.sprite(["....hh.", "...hhhb", "..km...", ".wggggg", "ddwgggg", "d..ggg.", "...f.f."], pg),
@@ -1320,11 +1322,15 @@
 			}
 		}
 		function fawnStep(dt) {
-			var j;
+			var pose;
 			fawn.tm += dt;
-			if (deer.fawnAlert >= 0) { deer.fawnAlert -= dt; if (deer.fawnAlert < 0) { fawn.alert = 5 + r() * 2; deer.fawnAlert = -1; } }
-			if (fawn.alert > 0) { fawn.alert -= dt; j = fawn.alert > 2.5 && fawn.alert < 3.6 ? 3 : 2; } else { j = Math.floor(fawn.tm * 1.9) % 4 === 3 ? 1 : 0; }
-			spr(S.fawn[j], fawn.x - DOX, fawn.y - DOY, true, fawn.z);
+			if (deer.fawnAlert >= 0) { deer.fawnAlert -= dt; if (deer.fawnAlert < 0) { fawn.alert = 5 + r() * 2; fawn.tm = 0; deer.fawnAlert = -1; } }
+			if (fawn.alert > 0) {
+				fawn.alert -= dt;
+				pose = fawn.alert > 2.5 && fawn.alert < 3.6 ? "listen" : "alert";
+				if (fawn.tm < 0.2 || fawn.alert < 0.3) { pose = "raise"; }
+			} else { pose = Math.floor(fawn.tm * 1.9) % 4 === 3 ? "nibble" : "graze"; }
+			spr(S.fawn[pose], fawn.x - DOX, fawn.y - DOY, true, fawn.z);
 		}
 		function deerDraw(lev) {
 			// the deer, sunlit where the shaft reaches it, its shadow on the lit ground

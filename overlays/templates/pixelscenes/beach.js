@@ -421,11 +421,17 @@
 	var BIRD_POSES = {
 		stand: ["..........hh...", ".........hhhg..", ".........wkhgkk", "....hhhhhwwwg..", "..hhgggggwwwW..", "hhgdGGGGgwwwW..", ".GdGGGGgwwwwW..", "..GGWwwwwwwW...", "....WWWWWWW....", "......k..k.....", ".....kk.kk....."],
 		look: [".........hh....", "........hhhg...", "........wkhgkk.", "....hhhhwwwg...", "..hhgggggwwW...", "hhgdGGGGgwwwW..", ".GdGGGGgwwwwW..", "..GGWwwwwwwW...", "....WWWWWWW....", "......k..k.....", ".....kk.kk....."],
-		run1: ["...............", "..........hh...", ".........hhhg..", ".........wkhgkk", "....hhhhhwwwg..", "..hhgggggwwwW..", "hhgdGGGGgwwwW..", ".GdGGGGgwwwwW..", "..GGWwwwwwwW...", "...bWWkWWkW....", "..b...b...bb..."],
-		run2: ["..........hh...", ".........hhhg..", ".........wkhgkk", "....hhhhhwwwg..", "..hhgggggwwwW..", "hhgdGGGGgwwwW..", ".GdGGGGgwwwwW..", "..GGWwwwwwwW...", "....WWWWWWW....", ".....b.kk.b....", "....b..kk..b..."],
 		peck1: ["...............", "...............", "..hh...........", ".hhhhhhh.hh....", "hgdgggghhhhg...", ".GdGGGGgwwkhg..", "..GGGgwwwwwwg..", "...WWwwwwwwW.k.", "....WWWWWWW..k.", "......k..k.....", ".....kk.kk....."],
 		peck2: ["...............", "...............", "...............", "..hh...........", "hhhhhhhh.......", "hgdggggghhh....", ".GdGGGGgwhhhg..", "..GGGgwwwwkhg..", "...WWWwwwwwWW..", "......k..k..k..", ".....kk.kk..k.."]
 	};
+	// Four foot positions under the same plumage: reach, pass, opposite reach and pass.
+	var BIRD_RUN = ["run1", "run2", "run3", "run4"];
+	var BIRD_LEGS = [
+		["......d..k.....", ".....d....k....", "....dd....kk..."],
+		["......d..k.....", "......dd.k.....", ".......kkk....."],
+		["......k..d.....", ".....k....dd...", "....kk........."],
+		["......k..d.....", "......kkd......", "........dd....."]
+	];
 	// a ghost crab, the colour of the dry sand, seen from above and in front
 	var CRAB = { k: 0x1e1a1a, s: 0xf6e2b8, m: 0xcaa678, d: 0x8e6c4c, C: 0xf0d6a8, c: 0xb08a62, l: 0x9a7650 };
 	var CRAB_POSES = {
@@ -455,6 +461,7 @@
 		}
 		S.bird = {};
 		for (n in BIRD_POSES) { if (BIRD_POSES.hasOwnProperty(n)) { S.bird[n] = P.sprite(BIRD_POSES[n], BIRD); } }
+		for (k = 0; k < BIRD_RUN.length; k++) { S.bird[BIRD_RUN[k]] = P.sprite(BIRD_POSES.stand.slice(0, 9).concat(BIRD_LEGS[k]), BIRD); }
 		S.crab = {};
 		for (n in CRAB_POSES) { if (CRAB_POSES.hasOwnProperty(n)) { S.crab[n] = P.sprite(CRAB_POSES[n], CRAB); } }
 		S.gull = [P.sprite(GULL_POSES.up, GULL), P.sprite(GULL_POSES.mid, GULL), P.sprite(GULL_POSES.down, GULL)];
@@ -738,10 +745,10 @@
 		var cFr = [R.col(0xf8eedc), R.col(0xe4524a), R.col(0xd2c2ae)], cFlag = [R.col(0xe4524a), R.col(0xffffff)], cPole = R.col(0x8a6a4a);
 		// The sanderling works the edge of the water: it runs down after a wave as it slides back, pecks, and runs back up
 		// ahead of the next one. y is the row its feet are on.
-		var bird = { x: 196, y: 180, st: 0, tm: 0, face: 1, f: 0, pk: 0, n: 0, last: 0 };
+		var bird = { x: 196, y: 180, st: 0, tm: 0, face: 1, stride: 0, pk: 0, n: 0, last: 0 };
 		var BST_PECK = 0, BST_FLEE = 1, BST_FOLLOW = 2, BST_LOOK = 3;
 		// the prints its feet leave in the wet sand, until a wave smooths them away
-		var prints = [], np = 0, stepT = 0;
+		var prints = [], np = 0;
 		for (k = 0; k < 48; k++) { prints.push({ on: false, x: 0, y: 0 }); }
 		var cPrint = R.col(0xa48a68), flagPh = 0;
 		var crab = { st: 0, tm: 0, wait: 9 + r() * 8, x: 424, y: 214, dir: -1, go: 0 };
@@ -782,16 +789,16 @@
 			if (b.x < lo) { b.x = lo; b.face = 1; } else if (b.x > hi) { b.x = hi; b.face = -1; }
 			b.last = wr;
 		}
-		function birdPose(t) {
+		function birdPose() {
 			var b = bird, ph;
-			if (b.st === BST_FLEE || b.st === BST_FOLLOW) { return Math.floor(t * 16) % 2 ? S.bird.run1 : S.bird.run2; }
-			if (b.st === BST_LOOK) { if (b.tm > 0.9) { b.st = BST_PECK; b.tm = 0; b.n = 1 + ((r() * 3) | 0); } return S.bird.look; }
+			if (b.st === BST_FLEE || b.st === BST_FOLLOW) { return BIRD_RUN[Math.floor(b.stride / 2)]; }
+			if (b.st === BST_LOOK) { if (b.tm > 0.9) { b.st = BST_PECK; b.tm = 0; b.n = 1 + ((r() * 3) | 0); } return "look"; }
 			// pecking: a quick jab or two, a pause, again
 			ph = b.tm % 1.1;
-			if (ph < 0.12) { return S.bird.peck1; }
-			if (ph < 0.32) { return S.bird.peck2; }
-			if (ph < 0.42) { return S.bird.peck1; }
-			return S.bird.stand;
+			if (ph < 0.12) { return "peck1"; }
+			if (ph < 0.32) { return "peck2"; }
+			if (ph < 0.42) { return "peck1"; }
+			return "stand";
 		}
 		function crabStep(dt) {
 			var c = crab;
@@ -914,18 +921,20 @@
 				spr(S.dog[Math.floor(walk.t * 6) % 2], Math.round(walk.x + walk.dx) - 2, Math.round(HZ + DD[a] / (walk.pause > 0 ? 0.97 : 0.9)) - 3, oDog);
 			}
 		}
-		function birdLife(dt, t) {
-			var sp, bx = 0, by = 0, x2 = 0, f, j = 0;
+		function birdLife(dt) {
+			var pose, bx, by, x2, f, j, dx = bird.x, dy = bird.y, lastFoot = Math.floor(bird.stride / 4);
 			// the sanderling, its shadow and, on wet sand, its reflection
 			birdStep(dt);
-			sp = birdPose(t);
-			bx = Math.round(bird.x) - 7; by = Math.round(bird.y) - 10;
+			dx = bird.x - dx; dy = bird.y - dy;
+			bird.stride = (bird.stride + Math.sqrt(dx * dx + dy * dy)) % 8;
+			pose = birdPose();
+			bx = Math.round(bird.x) - 7; by = Math.round(bird.y) + 1 - S.bird[pose].h;
 			oBird.flip = bird.face < 0; oBirdR.flip = oBird.flip;
 			x2 = clamp(Math.round(bird.x), 0, 479);
-			if (bird.y < HZ + DD[x2] / WET[x2] + 1 || bird.y < lipAt[x2] + 1) { spr(birdRef[sp === S.bird.run1 ? "run1" : sp === S.bird.run2 ? "run2" : sp === S.bird.stand ? "stand" : sp === S.bird.look ? "look" : sp === S.bird.peck1 ? "peck1" : "peck2"], bx, by + 11, oBirdR); }
-			if (bird.st === BST_FLEE || bird.st === BST_FOLLOW) {
-				stepT += dt;
-				if (stepT > 0.11 && bird.y < HZ + DD[x2] / WET[x2] - 1) { stepT = 0; f = prints[np]; np = (np + 1) % prints.length; f.on = true; f.x = Math.round(bird.x) + (np % 2 ? -1 : 1); f.y = Math.round(bird.y); }
+			if (bird.y < HZ + DD[x2] / WET[x2] + 1 || bird.y < lipAt[x2] + 1) { spr(birdRef[pose], bx, by + S.bird[pose].h, oBirdR); }
+			if (Math.floor(bird.stride / 4) !== lastFoot && bird.y < HZ + DD[x2] / WET[x2] - 1) {
+				f = prints[np]; np = (np + 1) % prints.length; f.on = true;
+				f.x = Math.round(bird.x) + (lastFoot ? 3 : -2) * bird.face; f.y = Math.round(bird.y);
 			}
 			for (j = 0; j < prints.length; j++) {
 				f = prints[j];
@@ -934,7 +943,7 @@
 				dot(f.x, f.y, cPrint, Z_SAND); dot(f.x + 1, f.y, cPrint, Z_SAND);
 			}
 			blob(bird.x + 2, bird.y + 0.5, 4, 1, tShadow, Z_SAND);
-			spr(sp, bx, by, oBird);
+			spr(S.bird[pose], bx, by, oBird);
 		}
 		function crabLife(dt) {
 			var sp;
@@ -1002,7 +1011,7 @@
 			wind.step(dt);
 			skyLife(dt, t); dolphins(dt); walkStep(dt);
 			wavesStep(dt, t); walkDraw();
-			birdLife(dt, t); crabLife(dt); breeze(dt, t); feetLife(dt, t); cloudShadow(dt);
+			birdLife(dt); crabLife(dt); breeze(dt, t); feetLife(dt, t); cloudShadow(dt);
 		};
 	}
 

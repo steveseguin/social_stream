@@ -900,7 +900,9 @@
 				// the kestrel
 				kes.tm += dt;
 				if (kes.st === "hover") {
-					kes.f = ((t * 13) | 0) % 3;
+					// Pass through level wings on both the downstroke and the upstroke.
+					kes.f = ((t * 17) | 0) % 4;
+					if (kes.f === 3) { kes.f = 1; }
 					y2 = kes.y + Math.sin(t * 2.1) * 0.6;
 					if (kes.tm > kes.len) { kes.st = "glide"; kes.tm = 0; kes.tx = 60 + r() * 340; kes.ty = 24 + r() * 40; }
 					if (kes.x + 8 > R.x0 && kes.x - 8 < R.x1) { R.spr(S.kes[kes.f], Math.floor(kes.x - 6.5) | 0, Math.floor(y2 - 2.5) | 0, kes.tx < kes.x ? oKesL : oKes); }

@@ -574,81 +574,79 @@
 	}
 
 	// ---------------------------------------------------------------- the people, the dog, the baker
-	var C_SKIN = [0x9a5444, 0xd08a6c, 0xf4b898], C_COAT = [0x3e2c2c, 0x7a5638, 0xb08858], C_TROUS = [0x14141e, 0x22222e, 0x383848], C_BOOT = [0x1a120e, 0x34241a, 0x5a4230];
-	var C_SCARF = [0x6a1a1e, 0xb02c2c, 0xe05246];
-	// the customer's head in profile, facing right: bobble hat, hair at the back, red nose, scarf to the chin
-	var HEAD = [
-		[
-			"......bb.....",
-			".....bbbB....",
-			".....BbBB....",
-			"...TTTTTtt...",
-			"..TTTtttttt..",
-			".TTttttttttu.",
-			".tttttttttuu.",
-			".cccccccccCC.",
-			".CccccccccCC.",
-			".hhhsSSSSs...",
-			".hhhssSSeSs..",
-			".hhhdsssSSrs.",
-			".hhddssrsss..",
-			"..kKKKKKKk...",
-			".kKKKKKKKKk..",
-			".qkkkkkkkkq..",
-			"..qqqqqqqq..."
-		],
-		[
-			".......bb....",
-			"......bbbB...",
-			"......BbBB...",
-			"...TTTTTTt...",
-			"..TTTTtttttt.",
-			".TTttttttttu.",
-			".tttttttttuu.",
-			".cccccccccCC.",
-			".CccccccccCc.",
-			".hhhsSSSeSs..",
-			".hhhssSSSSrs.",
-			".hhhdssssss..",
-			".hhddsssss...",
-			"..kKKKKKKk...",
-			".kKKKKKKKKk..",
-			".qkkkkkkkkq..",
-			"..qqqqqqqq..."
-		]
+	// The customer, drawn by hand a pixel at a time, facing the shop: a bobble hat pulled down to the brows, a scarf to
+	// the chin with its end down the back, a camel coat to the knee with the hands deep in its pockets. Two lights: the
+	// window and the door's glass on everything that faces right, the street lamp on what faces up and on the back.
+	var CMAP = {
+		b: 0xeee6d2, B: 0xb4ac96, T: 0x4a9690, t: 0x2c6a66, u: 0x1a4644, c: 0xe0d6be, C: 0xa49c84, h: 0x5a3422, a: 0xb86a54,
+		S: 0xf4b898, s: 0xd08a6c, d: 0x9a5444, e: 0x2a1a14, r: 0xe86a5a, R: 0xe89880, l: 0x7a3a34,
+		K: 0xe05246, k: 0xb02c2c, q: 0x6a1a1e, f: 0xe8dcc0,
+		O: 0xb08858, o: 0x7a5638, n: 0x5c4034, m: 0x3e2c2c, M: 0x2a1c20, w: 0xdcb07a, y: 0xf0c090,
+		p: 0x383848, P: 0x22222e, g: 0x14141e, x: 0x5a4230, X: 0x34241a, z: 0x1a120e, W: 0xe6eefc, v: 0xb4c2e2
+	};
+	var C_HEAD = [
+		".....bb.......",
+		"....bbbB......",
+		"....bbBB......",
+		"...TTTttt.....",
+		".yTTTttttttT..",
+		".yTTtttuuttT..",
+		"cccccccccccc..",
+		"CCcccccccccc..",
+		".hhsasSSeSS...",
+		".hhdssSSSSSS..",
+		".hddssSRSSSr..",
+		"..ddssSSSdS...",
+		"..dddsSSSS....",
+		"...ddsss......"
 	];
-	var HEADMAP = { b: 0xeee6d2, B: 0xb4ac96, T: 0x4a9690, t: 0x2c6a66, u: 0x1a4644, c: 0xe0d6be, C: 0xa49c84, h: 0x5a3422, s: 0xd08a6c, S: 0xf4b898, d: 0x9a5444, e: 0x2a1a14, r: 0xe86a5a, k: 0xb02c2c, K: 0xe05246, q: 0x6a1a1e };
-	// f: 0 standing, 1 near foot up, 2 far foot up
-	function custBody(Q, f) {
-		var nu = f === 1 ? 2 : 0, fu = f === 2 ? 2 : 0;
-		// legs and boots, far one darker
-		A.limb(Q, [CX - 1, 214, CX - 1.5, 223 - fu, CX - 1.5, 229.5 - fu * 1.4], 4.2, 3.6, [0x0e0e16, 0x181822, 0x262634], { light: 1 });
-		A.limb(Q, [CX + 3, 214, CX + 4, 223 - nu, CX + 4.5, 229.5 - nu * 1.4], 4.4, 3.8, C_TROUS, { light: 1 });
-		boot(Q, CX - 2, 231 - fu * 1.4, true); boot(Q, CX + 4, 231 - nu * 1.4, false);
-		// the coat to the knee, buttoned, a belt
-		solid(Q, C_COAT, function (L) { L.poly([CX - 7, 191, CX - 1, 188.5, CX + 5, 189, CX + 8, 194, CX + 8.4, 205, CX + 10.5, 221, CX - 8.6, 221, CX - 7.8, 206, CX - 7.6, 196], 1); }, { hi: 1, lo: 2, light: 1 });
-		Q.rect(CX - 8, 220, 19, 1, C_COAT[0]);
-		Q.px(CX + 7, 197, 0x2a1a14); Q.px(CX + 7, 202, 0x2a1a14); Q.px(CX + 8, 208, 0x2a1a14); Q.px(CX + 8, 214, 0x2a1a14);
-		Q.line(CX + 6, 190, CX + 7, 220, mix(C_COAT[1], C_COAT[0], 0.5));
-		Q.rect(CX - 7, 205, 15, 1, C_COAT[0]);
-		// the near arm, its hand deep in the pocket
-		// the lapel and the split of the coat, a pocket flap
-		Q.line(CX + 1, 190, CX + 5, 196, C_COAT[0]); Q.line(CX + 5, 196, CX + 6, 204, mix(C_COAT[0], C_COAT[1], 0.5));
-		Q.line(CX + 7, 208, CX + 9, 220, C_COAT[0]);
-		A.limb(Q, [CX + 0.5, 192, CX - 2, 200.5, CX + 3.5, 206], 4.8, 4.4, [0x2e201a, 0x664830, 0x9a7650], { light: 1 });
-		Q.line(CX - 4, 194, CX - 4, 200, 0x2e201a); Q.line(CX - 3, 201, CX + 1, 205, 0x2e201a);
-		Q.rect(CX + 1, 205, 7, 2, C_COAT[0]); Q.rect(CX + 1, 205, 7, 1, C_COAT[2]); Q.px(CX + 7, 206, C_COAT[1]);
-		// the end of the scarf hanging down the back
-		solid(Q, C_SCARF, function (L) { L.poly([CX - 6, 189, CX - 2.6, 189, CX - 4.6, 203, CX - 7.6, 202], 1); }, { hi: 1, lo: 1, light: 1 });
-		Q.px(CX - 7, 203, C_SCARF[1]); Q.px(CX - 5, 204, C_SCARF[1]); Q.rect(CX - 7, 199, 3, 1, 0xe8dcc0);
-		// the lamp behind and above puts a warm rim on the shoulders
-		Q.px(CX - 6, 190, 0xf0c090); Q.px(CX - 5, 189, 0xf0c090); Q.px(CX - 7, 192, 0xd8a070);
-	}
-	function boot(Q, x, y, far) {
-		var c = far ? [0x100a08, 0x22160e, 0x3a2818] : C_BOOT;
-		Q.rect(x - 2, y - 2, 6, 2, c[1]); Q.rect(x - 2, y - 2, 6, 1, c[2]); Q.rect(x + 4, y - 1, 1, 1, c[1]); Q.rect(x - 2, y, 7, 1, c[0]);
-		Q.px(x + 3, y - 3, SNOW[2]); Q.px(x + 4, y - 2, SNOW[1]);
-	}
+	var C_BODY = [
+		"..........dssd..........",
+		"........qkKKKKKKk.......",
+		".......qkkKKKKKKKK......",
+		"......yqkkkKKKKKKKk.....",
+		".....yoqqkkkkkKKKKk.....",
+		"...qKKkmqqqqkkkkkkq.....",
+		"...qKKkmOOOOOnoOOw......",
+		"...qKKkmoOOOOnoOOw......",
+		"...qKkkmmoOOOnooOw......",
+		"...qKkkmmooOOnooOw......",
+		"...qfffmmooOOnoMOw......",
+		"...qKkkmooOOnnooOw......",
+		"...qkkkmooOOnoooOw......",
+		"....qkqmooOOnoooOw......",
+		"....k.kmnoOOnoooOw......",
+		"......mnoOOnnooMOw......",
+		".....mmnoOOMnoooOw......",
+		".....mmnooOOMnooOw......",
+		"......mmnooOOMnoOw......",
+		"......nmmnooOOMoOw......",
+		"......mnmmnooOOMOw......",
+		"......mnnmmnooOOMw......",
+		".....mnoonmmnooOMOw.....",
+		".....mnooonmmnoMoOw.....",
+		".....mnoooonmmMooOw.....",
+		".....mnooooonnoooOw.....",
+		".....mnoooooooooOOw.....",
+		"....mnooooonooooMOw.....",
+		"....mnooooonoooooOw.....",
+		"....mnoooooonooooOw.....",
+		"....mnoooooonoooOOw.....",
+		"...mnnooooooonoooOOw....",
+		"...mnnooooooonoooOOw....",
+		"...mnnoooooooooooOOw....",
+		"...mmnnnnnnnnnnnooOw....",
+		"...MmmmmmmmmmmmmmmnM...."
+	];
+	// The coat hides the tops of both legs as each boot lifts off the snow.
+	var C_FAR_BOOT = [
+		".gPP....", ".gPP....", ".gPP....", ".gPP....", ".gPP....", ".gPP....", "xXXX....",
+		"zXXx....", "zXXx....", "zXXx....", "zXXXx...", "zXXXxv..", "zzzzzzz.", "........"
+	];
+	var C_NEAR_BOOT = [
+		".gPp....", ".gPp....", ".gPp....", ".gPp....", ".gPp....", ".gPp....", "xxXx....",
+		"zXXx....", "zXXx....", "zXXx....", "zXXXx...", "zXWWXxv.", "zXXXXxxz", "zzzzzzzz"
+	];
 	// warm light from the shop on the side of a figure turned to it: the last n pixels of each row on the right
 	function rimRight(L, y0, y1, col, k0, k1) {
 		var x, y, i, c, w = L.w;
@@ -750,9 +748,9 @@
 	}
 	function figures(P, S) {
 		var k, L;
-		S.cust = []; S.head = []; S.dogSit = []; S.dogStand = []; S.baker = {};
-		for (k = 0; k < 3; k++) { L = new Surface(32, 52, CX - 14, 184); custBody(L, k); rimRight(L, 188, 222, 0xffc890, 0.42, 0.16); S.cust.push(P.sprite(L.trim())); }
-		for (k = 0; k < 2; k++) { L = new Surface(15, 18, CX - 6, 174); L.put(PX.grid(HEAD[k], HEADMAP), CX - 6, 174); rimRight(L, 174, 192, 0xffc890, 0.35, 0); S.head.push(P.sprite(L.trim())); }
+		S.dogSit = []; S.dogStand = []; S.baker = {};
+		S.cBody = P.sprite(C_BODY, CMAP); S.cHead = P.sprite(C_HEAD, CMAP);
+		S.cFarBoot = P.sprite(C_FAR_BOOT, CMAP); S.cNearBoot = P.sprite(C_NEAR_BOOT, CMAP);
 		for (k = 0; k < 6; k++) { L = new Surface(44, 36, 100 + DGX, 200); dogSit(L, k % 3, k >= 3 ? 1 : 0, 0); rimRight(L, 200, 234, 0xffc890, 0.4, 0.14); S.dogSit.push(P.sprite(L.trim())); }
 		L = new Surface(44, 36, 100 + DGX, 200); dogSit(L, 0, 0, 1); rimRight(L, 200, 234, 0xffc890, 0.4, 0.14); S.dogSit.push(P.sprite(L.trim()));
 		for (k = 0; k < 2; k++) { L = new Surface(48, 40, 98 + DGX, 198); dogStand(L, k); rimRight(L, 198, 234, 0xffc890, 0.4, 0.14); S.dogStand.push(P.sprite(L.trim())); }
@@ -957,13 +955,19 @@
 			// ---- the customer
 			stamp.next -= dt;
 			if (stamp.left <= 0 && stamp.next <= 0) { stamp.left = 4 + ((R.rnd() * 3) | 0) * 2; stamp.t = 0; stamp.next = 6 + R.rnd() * 6; }
-			f = 0;
-			if (stamp.left > 0) { stamp.t += dt; if (stamp.t > 0.34) { stamp.t = 0; stamp.left--; } f = stamp.left > 0 ? (stamp.t < 0.2 ? 1 + (stamp.left & 1) : 0) : 0; }
+			var lift = 0;
+			if (stamp.left > 0) {
+				stamp.t += dt;
+				if (stamp.t >= 0.34) { stamp.t -= 0.34; stamp.left--; }
+				if (stamp.left > 0) { lift = Math.round(3 * clamp(Math.min(stamp.t / 0.10, (0.25 - stamp.t) / 0.07), 0, 1)); }
+			}
 			if (b.st >= 2 && b.st <= 6) { look = 3; }
 			if (look > 0) { look -= dt; }
-			R.spr(S.cust[f], S.cust[f].x, S.cust[f].y, null);
+			R.spr(S.cFarBoot, CX - 5, 218 - ((stamp.left & 1) ? lift : 0), null);
+			R.spr(S.cNearBoot, CX, 218 - ((stamp.left & 1) ? 0 : lift), null);
+			R.spr(S.cBody, CX - 12, 184, null);
 			k = look > 0 ? 1 : 0;
-			R.spr(S.head[k], S.head[k].x, S.head[k].y, null);
+			R.spr(S.cHead, CX - 6 + k, 172 - k, null);
 			// ---- the dog: stands and wags at the smell of the oven, then sits again
 			if (dog.stand > 0) {
 				dog.stand -= dt;

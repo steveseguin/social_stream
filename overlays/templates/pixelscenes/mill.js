@@ -721,7 +721,7 @@
 	}
 	function kfPose(Q, p) {
 		if (p.dive) { kfDive(Q); return; }
-		var tilt = p.tilt || 0, cs = Math.cos(tilt * 1), sn = Math.sin(tilt), hd = p.head || 0;
+		var tilt = p.tilt || 0, cs = Math.cos(tilt), sn = -Math.sin(tilt), hd = p.head || 0;
 		function T(x, y) { return [KOX + (x * cs - y * sn) * KS, KOY + (x * sn + y * cs) * KS]; }
 		var bodyC = T(0.8, -4.6), headC = T(-2.2 - hd * 0.5, -8.6 + hd * 0.6), tailE = T(4.6 + (p.tail || 0) * 0.4, 0.4 - (p.tail || 0) * 3.2), bt = T(-7.6 - hd * 0.5, -7.9 + hd * 0.7), bk = T(-4.0 - hd * 0.5, -9.1 + hd * 0.6), bl = T(-4.0 - hd * 0.5, -7.6 + hd * 0.6), wa;
 		// tail and back in blue

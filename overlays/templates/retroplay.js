@@ -1539,25 +1539,25 @@
 			{ key: "speed", label: "Game speed", type: "range", group: "Look", default: 1, min: 0.5, max: 1.5, step: 0.1 }
 		].concat(SSO.arcade ? SSO.arcade.roomFields : []),
 		presets: [
-			{ name: "8-bit game that plays itself: the full tour", tags: ["retro", "gaming", "console"], values: {} },
-			{ name: "Run and fly: ground stages and orbital patrol", tags: ["retro", "gaming", "arcade"], values: { flight: true } },
-			{ name: "Robot run on a 16-bit console", tags: ["retro", "gaming", "console"], values: { hero: "bit", era: "own", world: "classic" } },
-			{ name: "Robot against the internet: pop-ups, spam and buffering", tags: ["retro", "gaming", "console", "cyber"], values: { hero: "bit", world: "net", era: "own" } },
-			{ name: "Robot run on an 8-bit console", tags: ["retro", "gaming", "console"], values: { hero: "bit", era: "bit8" } },
-			{ name: "Green handheld: forest run", tags: ["retro", "gaming", "console"], values: { era: "green", stage: "forest" } },
-			{ name: "Home computer: knight at the castle", tags: ["retro", "gaming", "console"], values: { era: "c64", stage: "castle", hero: "knight" } },
-			{ name: "Ninja on the city rooftops at night", tags: ["retro", "gaming", "cyber"], values: { stage: "city", hero: "ninja", era: "own", time: "night" } },
-			{ name: "On an old television: the full tour", tags: ["retro", "gaming", "console"], values: { tv: "auto" } },
-			{ name: "Curved TV tube: robot works", tags: ["retro", "gaming", "console"], values: { stage: "robot", hero: "bit", era: "bit8", tv: "crt" } },
-			{ name: "Arcade cabinet: ninja in the city", tags: ["retro", "gaming", "cyber"], values: { stage: "city", hero: "ninja", era: "own", tv: "arcade" } },
-			{ name: "Worn video tape: castle at sunset", tags: ["retro", "gaming", "console"], values: { stage: "castle", era: "bit8", tv: "vhs" } },
-			{ name: "Handheld screen: green forest", tags: ["retro", "gaming", "console"], values: { stage: "forest", era: "green", tv: "lcd" } },
-			{ name: "Home computer, bright colours: desert", tags: ["retro", "gaming", "console"], values: { era: "zx", stage: "desert" } },
-			{ name: "Office PC in four colours", tags: ["retro", "gaming", "console"], values: { era: "cga" } },
-			{ name: "Under the sea, no score", tags: ["retro", "gaming", "cute", "summer"], values: { stage: "sea", era: "own", hud: false } },
-			{ name: "Ice peaks under the northern lights", tags: ["retro", "gaming", "winter"], values: { stage: "ice", era: "own", time: "night" } },
-			{ name: "Vertical: sky islands run", tags: ["retro", "gaming", "vertical", "cute"], values: { canvas: "tall", stage: "sky", era: "own" } },
-			{ name: "Vertical: the full tour", tags: ["retro", "gaming", "vertical", "console"], values: { canvas: "tall" } }
+			{ name: "8-bit game that plays itself: the full tour", tags: ["pixel-art", "retro", "gaming", "console"], values: {} },
+			{ name: "Run and fly: ground stages and orbital patrol", tags: ["pixel-art", "retro", "gaming", "arcade"], values: { flight: true } },
+			{ name: "Robot run on a 16-bit console", tags: ["pixel-art", "retro", "gaming", "console"], values: { hero: "bit", era: "own", world: "classic" } },
+			{ name: "Robot against the internet: pop-ups, spam and buffering", tags: ["pixel-art", "retro", "gaming", "console", "cyber"], values: { hero: "bit", world: "net", era: "own" } },
+			{ name: "Robot run on an 8-bit console", tags: ["pixel-art", "retro", "gaming", "console"], values: { hero: "bit", era: "bit8" } },
+			{ name: "Green handheld: forest run", tags: ["pixel-art", "retro", "gaming", "console"], values: { era: "green", stage: "forest" } },
+			{ name: "Home computer: knight at the castle", tags: ["pixel-art", "retro", "gaming", "console"], values: { era: "c64", stage: "castle", hero: "knight" } },
+			{ name: "Ninja on the city rooftops at night", tags: ["pixel-art", "retro", "gaming", "cyber"], values: { stage: "city", hero: "ninja", era: "own", time: "night" } },
+			{ name: "On an old television: the full tour", tags: ["pixel-art", "retro", "gaming", "console"], values: { tv: "auto" } },
+			{ name: "Curved TV tube: robot works", tags: ["pixel-art", "retro", "gaming", "console"], values: { stage: "robot", hero: "bit", era: "bit8", tv: "crt" } },
+			{ name: "Arcade cabinet: ninja in the city", tags: ["pixel-art", "retro", "gaming", "cyber"], values: { stage: "city", hero: "ninja", era: "own", tv: "arcade" } },
+			{ name: "Worn video tape: castle at sunset", tags: ["pixel-art", "retro", "gaming", "console"], values: { stage: "castle", era: "bit8", tv: "vhs" } },
+			{ name: "Handheld screen: green forest", tags: ["pixel-art", "retro", "gaming", "console"], values: { stage: "forest", era: "green", tv: "lcd" } },
+			{ name: "Home computer, bright colours: desert", tags: ["pixel-art", "retro", "gaming", "console"], values: { era: "zx", stage: "desert" } },
+			{ name: "Office PC in four colours", tags: ["pixel-art", "retro", "gaming", "console"], values: { era: "cga" } },
+			{ name: "Under the sea, no score", tags: ["pixel-art", "retro", "gaming", "cute", "summer"], values: { stage: "sea", era: "own", hud: false } },
+			{ name: "Ice peaks under the northern lights", tags: ["pixel-art", "retro", "gaming", "winter"], values: { stage: "ice", era: "own", time: "night" } },
+			{ name: "Vertical: sky islands run", tags: ["pixel-art", "retro", "gaming", "vertical", "cute"], values: { canvas: "tall", stage: "sky", era: "own" } },
+			{ name: "Vertical: the full tour", tags: ["pixel-art", "retro", "gaming", "vertical", "console"], values: { canvas: "tall" } }
 		],
 		render: function (root, c, ctx) {
 			var host = document.createElement("div"), p = ctx && ctx.params, dbg = {};
@@ -1587,13 +1587,13 @@
 			{ key: "speed", label: "Speed", type: "range", group: "Look", default: 1, min: 0.5, max: 1.5, step: 0.1 }
 		].concat(SSO.arcade ? SSO.arcade.roomFields : []),
 		presets: [
-			{ name: "Arcade fighters: winner stays on", tags: ["retro", "gaming", "console"], values: {} },
-			{ name: "Arcade cabinet fighters", tags: ["retro", "gaming", "console", "cyber"], values: { tv: "arcade", era: "own" } },
-			{ name: "Fighters on a curved TV, 8-bit console", tags: ["retro", "gaming", "console"], values: { tv: "crt", era: "bit8" } },
-			{ name: "Neon Wharf fights at night", tags: ["retro", "gaming", "cyber"], values: { stage: "city", time: "night", era: "own", tv: "arcade" } },
-			{ name: "Iron Chapel fights at sunset", tags: ["retro", "gaming", "elegant"], values: { stage: "castle", time: "sunset", era: "own" } },
-			{ name: "Handheld fighters, green screen", tags: ["retro", "gaming", "console"], values: { era: "green", tv: "lcd" } },
-			{ name: "Vertical: fighters", tags: ["retro", "gaming", "vertical", "console"], values: { canvas: "tall" } }
+			{ name: "Arcade fighters: winner stays on", tags: ["pixel-art", "retro", "gaming", "console"], values: {} },
+			{ name: "Arcade cabinet fighters", tags: ["pixel-art", "retro", "gaming", "console", "cyber"], values: { tv: "arcade", era: "own" } },
+			{ name: "Fighters on a curved TV, 8-bit console", tags: ["pixel-art", "retro", "gaming", "console"], values: { tv: "crt", era: "bit8" } },
+			{ name: "Neon Wharf fights at night", tags: ["pixel-art", "retro", "gaming", "cyber"], values: { stage: "city", time: "night", era: "own", tv: "arcade" } },
+			{ name: "Iron Chapel fights at sunset", tags: ["pixel-art", "retro", "gaming", "elegant"], values: { stage: "castle", time: "sunset", era: "own" } },
+			{ name: "Handheld fighters, green screen", tags: ["pixel-art", "retro", "gaming", "console"], values: { era: "green", tv: "lcd" } },
+			{ name: "Vertical: fighters", tags: ["pixel-art", "retro", "gaming", "vertical", "console"], values: { canvas: "tall" } }
 		],
 		render: function (root, c, ctx) {
 			var host = document.createElement("div"), p = ctx && ctx.params, dbg = {};
@@ -1607,8 +1607,8 @@
 
 	// The game behind the "Starting soon / BRB / ending" screens: no score or energy bar, the title across the top.
 	K.addPresets("screen", [
-		{ name: "8-bit game: starting soon", tags: ["retro", "gaming", "console"], values: { backdrop: "bit-play", c1: "5088ec", c2: "b4c4e4", c3: "ffa040", title: "Starting soon", subtitle: "the game plays itself", minutes: 5, layout: "top", font: "Press Start 2P", fontsize: 54, upper: true, fg: "ffffff", accent: "ffe040", dim: 0 } },
-		{ name: "8-bit game: be right back", tags: ["retro", "gaming", "console"], values: { backdrop: "bit-play", c1: "5088ec", c2: "b4c4e4", c3: "ffa040", title: "Be right back", subtitle: "insert coin", minutes: 0, layout: "top", font: "Press Start 2P", fontsize: 54, upper: true, fg: "ffffff", accent: "3ce0f0", dim: 0 } },
-		{ name: "8-bit game: thanks for watching", tags: ["retro", "gaming", "console"], values: { backdrop: "bit-play", c1: "5088ec", c2: "b4c4e4", c3: "ffa040", title: "Thanks for watching", subtitle: "game over... for today", minutes: 0, layout: "top", font: "Press Start 2P", fontsize: 40, upper: true, fg: "ffffff", accent: "ff6a8a", dim: 0 } }
+		{ name: "8-bit game: starting soon", tags: ["pixel-art", "retro", "gaming", "console"], values: { backdrop: "bit-play", c1: "5088ec", c2: "b4c4e4", c3: "ffa040", title: "Starting soon", subtitle: "the game plays itself", minutes: 5, layout: "top", font: "Press Start 2P", fontsize: 54, upper: true, fg: "ffffff", accent: "ffe040", dim: 0 } },
+		{ name: "8-bit game: be right back", tags: ["pixel-art", "retro", "gaming", "console"], values: { backdrop: "bit-play", c1: "5088ec", c2: "b4c4e4", c3: "ffa040", title: "Be right back", subtitle: "insert coin", minutes: 0, layout: "top", font: "Press Start 2P", fontsize: 54, upper: true, fg: "ffffff", accent: "3ce0f0", dim: 0 } },
+		{ name: "8-bit game: thanks for watching", tags: ["pixel-art", "retro", "gaming", "console"], values: { backdrop: "bit-play", c1: "5088ec", c2: "b4c4e4", c3: "ffa040", title: "Thanks for watching", subtitle: "game over... for today", minutes: 0, layout: "top", font: "Press Start 2P", fontsize: 40, upper: true, fg: "ffffff", accent: "ff6a8a", dim: 0 } }
 	]);
 })();

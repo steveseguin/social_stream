@@ -59,7 +59,7 @@
 			{ key: "life", label: "How much is moving (birds, ripples, weather)", type: "range", group: "Motion", default: 1, min: 0, max: 2, step: 0.1 },
 			{ key: "speed", label: "Animation speed (0 = a still picture)", type: "range", group: "Motion", default: 1, min: 0, max: 2, step: 0.1 }
 		],
-		presets: LIST.map(function (s) { return { name: s[1], tags: ["pixel", "cozy", "retro"].concat(s[4] || []), values: { scene: s[0] } }; }),
+		presets: LIST.map(function (s) { return { name: s[1], tags: ["pixel-art", "cozy", "retro"].concat(s[4] || []), values: { scene: s[0] } }; }),
 		render: function (root, c) {
 			var host = document.createElement("div"), ok = false, i;
 			host.style.cssText = "position:absolute;left:0;top:0;right:0;bottom:0;overflow:hidden;background:#000;";

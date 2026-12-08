@@ -137,6 +137,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
 	// ---------- form ----------
 	function visible(field) {
+		if (def.id === "frame" && field.key === "tagbg" && ["lk-signal", "lk-swiss", "lk-neon"].indexOf(cfg.style) !== -1) { return false; }
 		var trigger = SSO.alertFor(def, cfg);
 		if (def.alertTrigger && !trigger && ["session", "mindonation", "password"].indexOf(field.key) !== -1) { return false; }
 		if (field.key === "mindonation" && def.alertTrigger && !SSO.isDonationTrigger(trigger)) { return false; }

@@ -16,7 +16,7 @@
 	// The camera: the eye is EYE m above the sand, looking out to sea. A point X m to the right, Y m above the eye and
 	// Z m ahead lands at column CX + F * X / Z, row HZ - F * Y / Z; the sand Z m ahead is on row HZ + EYE * F / Z.
 	var HZ = 118, CX = 240, F = 250, EYE = 0.8;
-	var Z_SKY = 1, Z_HILL = 3, Z_SEA = 6, Z_SAND = 10, Z_TOWEL = 14, Z_PROP = 20, Z_CANOPY = 50, Z_POLE = 60;
+	var Z_SKY = 1, Z_HILL = 3, Z_SEA = 6, Z_SAND = 10, Z_FAR = 11, Z_TOWEL = 14, Z_PROP = 20, Z_CANOPY = 50, Z_POLE = 60;
 	// rows of sand beyond the edge of the shade whose sunlit colours are kept, so the edge can move; rows the umbrella's
 	// hanging edge can grow by when it flaps
 	var BAND = 7, RET = 3, NONE = 30000;
@@ -127,7 +127,7 @@
 	// ---------------------------------------------------------------- sky and the far hills
 	var SKY = [[0, 0xa6d0ec], [0.55, 0xc6e3f0], [0.88, 0xe0f0f2], [1, 0xf2f7ee]];
 	function sky(P, S) {
-		var L;
+		var L, k, x, y, w;
 		P.z = Z_SKY;
 		A.sky(P, SKY, HZ, 0x8cc0e6);
 		// the sun is high, ahead and to the left: the sky is bleached white on that side
@@ -141,8 +141,12 @@
 			if (py + 0.5 >= far) { return py + 0.5 < far + 1.5 ? 0xd4e2e0 : 0xc4d8d6; }
 			return -1;
 		});
+		// (houses: a white wall or two under a tiled roof, in loose rows up the slope)
 		L.lock = true;
-		L.speckle(4, HZ - 12, 80, 12, function (px, py) { return hash(px, py, 25) < 0.5 ? 0xf6f4ec : 0xe0a890; }, 0.1, 24);
+		for (k = 0; k < 26; k++) {
+			x = 3 + Math.floor(hash(k, 1, 25) * 84); y = HZ - 2 - Math.floor(hash(k, 2, 25) * hash(k, 3, 25) * (4 + (88 - x) * 0.07)); w = 2 + (hash(k, 4, 25) < 0.4 ? 1 : 0);
+			L.rect(x, y, w, 2, 0xfaf8f0); L.rect(x, y - 1, w, 1, 0xdc9c84); L.px(x + w - 1, y + 1, 0xcdd6da);
+		}
 		L.lock = false;
 		L.wash(0, HZ - 26, 140, 27, 0xe4eeec, 0.5, 0.2);
 		P.put(L);
@@ -227,45 +231,123 @@
 	}
 
 	// ---------------------------------------------------------------- far along the beach
-	// the top half of an ellipse: an umbrella's dome
-	function dome(P, cx, cy, rx, ry, c) {
-		P.rect(cx - rx - 1, cy - ry - 1, rx * 2 + 2, ry + 2, function (px, py) { var dx = (px + 0.5 - cx) / rx, dy = (py + 0.5 - cy) / ry; return dy < 0.35 && dx * dx + dy * dy < 1 ? (dy > -0.1 ? PX.mul(c, 0xc8c0c8) : c) : -1; });
+	// The far end of the beach is drawn by hand, at the sizes distance gives things: on the sand row y a standing adult
+	// is FOLKH * (y - HZ) rows tall and an umbrella PARW * (y - HZ) columns across. Letters: h hair, s skin, c and b what
+	// they wear, t the towel they sit on.
+	var FOLKH = 1.7 / EYE, PARW = 1.9 / EYE, FARSH = 0xc2b5b7;
+	var STAND = [
+		[".hh.", ".hs.", ".cc.", "sccs", "sccs", "sbbs", ".bb.", ".ss.", ".ss.", ".s.s", ".s.s"],
+		[".h.", ".s.", "ccc", "scs", "sbs", ".b.", ".s.", ".s.", ".s."],
+		[".h.", ".s.", "ccc", ".c.", ".b.", ".s.", ".s."],
+		["h", "c", "c", "s", "s"],
+		["h", "c", "s"]
+	];
+	var SIT = [
+		[".hh....", ".hs....", ".cc....", "scc....", "tbbssst"],
+		[".h...", ".c...", "tbsst"],
+		["h..", "cst"]
+	];
+	// the one flying the kite, an arm up to the line; two wading
+	var FLYER = [".h..s", ".s.s.", "ccc..", "scs..", ".b...", ".b...", ".s...", ".s...", ".s..."];
+	var WADE = [[".h.", ".s.", "scs", ".c."], ["h", "s", "c"]];
+	var SKINS = [0xdc9870, 0xa9694a], HAIRS = [0x382238, 0x664b48, 0x22222a];
+	// what they wear and the umbrellas' colours, each with its tone in shade
+	var BRIGHT = [0xe8483c, 0x3a7ad8, 0xf6c83c, 0x48aac1, 0xf0508a, 0xffffff, 0xf06a4c, 0x2a52a8], DULL = [0xb13a46, 0x2f67ba, 0xcaa78a, 0x4099b6, 0xc44446, 0xb4c3ca, 0xc97b6d, 0x30337e];
+	// a figure from its grid, its bottom row on row y and its left column at x
+	function stamp(P, rows, x, y, map, flip) {
+		var j, i, ch, w = rows[0].length;
+		for (j = 0; j < rows.length; j++) {
+			for (i = 0; i < w; i++) {
+				ch = rows[j].charAt(flip ? w - 1 - i : i);
+				if (ch !== ".") { P.px(x + i, y - rows.length + 1 + j, map[ch]); }
+			}
+		}
 	}
+	// who: [skin, hair, top, bottom, towel] as numbers into the lists
+	function folk(P, rows, x, y, who, flip) {
+		stamp(P, rows, x, y, { h: HAIRS[who[1]], s: SKINS[who[0]], c: BRIGHT[who[2]], b: BRIGHT[who[3]], t: BRIGHT[who[4] || 0] }, flip);
+	}
+	function tier(list, y, per) { var h = FOLKH * (y - HZ) * per, k; for (k = 0; k < list.length - 1; k++) { if (list[k].length <= h + 0.6) { break; } } return list[k]; }
+	// a beach umbrella: a dome in one colour or two with its rim in shade, a pole, its shade on the sand
+	function parasol(P, x, y, c, c2) {
+		var w = Math.max(3, Math.round(PARW * (y - HZ))), rx = w / 2, ry = Math.max(2, Math.round(w * 0.36)), ph = Math.max(2, Math.round(w * 0.62)), cy = Math.round(y) - ph, cx = x + 0.5, n = w > 8 ? 6 : 4;
+		y = Math.round(y);
+		P.rect(x - Math.round(rx * 0.7), y, Math.round(rx * 1.5) + 1, 1, FARSH);
+		P.rect(x, cy, 1, ph + 1, 0xa0a0ab);
+		P.rect(Math.floor(cx - rx) - 1, cy - ry, w + 3, ry, function (px, py) {
+			var dx = (px + 0.5 - cx) / rx, dy = (py + 0.5 - cy) / ry, k;
+			if (dx * dx + dy * dy >= 1) { return -1; }
+			k = c2 >= 0 && (Math.floor((Math.asin(dx) / Math.PI + 0.5) * n) & 1) ? c2 : c;
+			return py === cy - 1 && ry > 2 ? DULL[k] : BRIGHT[k];
+		});
+		if (w > 7) { P.px(x, cy - ry - 1, 0xb4c3ca); }
+	}
+	// The lifeguard's chair, lit from above and seen against the light: a tall white frame, a seat with the lifeguard on
+	// it under a red roof, the pole of a flag
+	var CHAIR = [
+		".........p....",
+		".........p....",
+		".........p....",
+		".........p....",
+		".RRRRRRRRp....",
+		"rrrrrrrrrrr...",
+		"..g.....gp....",
+		"..g.hh..g.....",
+		"..g.hs..g.....",
+		"..g.cc..g.....",
+		"..gsccs.g.....",
+		".WWWWWWWWW....",
+		".ggssgggggg...",
+		"..g.ss..g.....",
+		"..gg.s.gg.....",
+		"..g.g.g.g.....",
+		"..g..g..g.....",
+		"..g.g.g.g.....",
+		"..gg...gg.....",
+		".gWWWWWWWg....",
+		".g.......g....",
+		".g.......g....",
+		".g.......g....",
+		".g.......g....",
+		"gg.......gg..."
+	];
+	var CHAIRC = { p: 0xb4c3ca, R: 0xf06a4c, r: 0xb13a46, W: 0xffffff, g: 0xa0a0ab, h: 0x382238, s: 0xdc9870, c: 0xe8483c };
 	function far(P, S) {
-		var r = PX.rng(57), k, s, Z, X, x, y, w, h, c, cols = [0xe8483c, 0x3a8ad8, 0xf6c43c, 0x2fb0a0, 0xf08cb0, 0xffffff, 0xf08a30];
-		P.z = Z_SAND;
-		// umbrellas as small coloured domes, nearer ones bigger, each with a dot of shade under it
-		for (k = 0; k < 22; k++) {
-			s = 0.3 + Math.pow(r(), 0.7) * 2.6; Z = 8 + 52 * s; X = 5 - 35 * s - 3 - r() * 22;
-			x = colX(X, Z); y = rowG(Z); w = Math.max(2, F * 1.9 / Z); h = Math.max(1, w * 0.4);
-			if (x < -10 || x > 200) { continue; }
-			c = cols[k % cols.length];
-			P.rect(x - w * 0.45, y - 0.2, w * 0.9, 1, 0xd8c8b0);
-			if (w > 4) { P.rect(Math.round(x), y - h * 2.2, 1, h * 2.2, 0xc8c0b8); }
-			dome(P, x, y - h * 2.2, w / 2, h, c);
-			if (w > 5) { P.px(x - w * 0.25, y - h * 2.2 - h * 0.5, 0xffffff); }
-			// someone beside it
-			if (r() < 0.5) { P.rect(x + w * 0.6, y - Math.max(2, w * 0.45), 1, Math.max(2, w * 0.45), r() < 0.5 ? 0xc08060 : 0x8a5a40); }
+		var k, a, x, y, w;
+		// camps along the beach, far ones first: [column of the pole, row of the sand, colour, second colour or -1]
+		var camps = [[58, 119.9, 4, -1], [38, 120.2, 5, 1], [92, 120.4, 6, -1], [72, 121.3, 2, -1], [84, 122.5, 0, 5], [8, 122.8, 3, 5], [50, 123.4, 1, -1]];
+		// who is with each: [columns from the pole, sitting (0) or standing (2), [skin, hair, top, bottom, towel], flip]
+		var crowd = [
+			[[2, 2, [0, 0, 1, 1]]], [[-2, 2, [1, 1, 0, 0]]], [[2, 2, [0, 0, 5, 1]]], [[-4, 0, [0, 0, 3, 3, 0]], [3, 2, [1, 2, 5, 0]]],
+			[[-5, 0, [0, 1, 1, 1, 2]], [5, 2, [0, 0, 2, 7]]], [[-5, 0, [1, 2, 6, 6, 1], true], [5, 2, [0, 1, 4, 1]]],
+			[[-6, 0, [0, 1, 0, 0, 5]], [7, 2, [1, 0, 5, 3]], [10, 2, [0, 1, 2, 0], true]]
+		];
+		// people out in the sun between them, far off
+		var loose = [[20, 120.6, [0, 0, 0, 0]], [29, 119.9, [0, 0, 1, 1]], [66, 120.1, [1, 2, 2, 2]], [79, 120.0, [0, 1, 5, 5]], [16, 119.6, [0, 0, 3, 3]], [46, 119.7, [0, 0, 2, 0]]];
+		P.z = Z_FAR;
+		for (k = 0; k < loose.length; k++) { folk(P, tier(STAND, loose[k][1], 1), loose[k][0], Math.round(loose[k][1]), loose[k][2], false); }
+		for (k = 0; k < camps.length; k++) {
+			x = camps[k][0]; y = camps[k][1];
+			for (a = 0; a < crowd[k].length; a++) { w = crowd[k][a]; if (w[1] === 2) { P.rect(x + w[0] + 1, Math.round(y), 3, 1, FARSH); } }
+			parasol(P, x, y, camps[k][2], camps[k][3]);
+			for (a = 0; a < crowd[k].length; a++) {
+				w = crowd[k][a];
+				folk(P, w[1] ? tier(STAND, y, a > 1 ? 0.7 : 1) : tier(SIT, y, 0.5), x + w[0], Math.round(y), w[2], w[3]);
+			}
 		}
-		// the lifeguard's chair: a tall white frame with a seat, a little roof and a red flag
-		Z = 34; X = -18; x = Math.round(colX(X, Z)); y = Math.round(rowG(Z));
-		P.rect(x - 4, y - 12, 1, 12, 0xfcfcf4); P.rect(x + 3, y - 12, 1, 12, 0xd6dce0); P.rect(x - 1, y - 11, 1, 11, 0xe4e8e8);
-		P.line(x - 4, y - 4, x + 3, y - 7, 0xe8ecec); P.line(x - 4, y - 8, x + 3, y - 4, 0xe8ecec);
-		P.rect(x - 5, y - 14, 10, 2, 0xffffff); P.rect(x - 5, y - 12, 10, 1, 0xc4ccd4);
-		P.rect(x - 4, y - 17, 8, 3, 0xe8483c); P.rect(x - 4, y - 17, 8, 1, 0xff7a64);
-		P.rect(x - 3, y - 16, 2, 2, 0xd89070);
-		P.rect(x + 4, y - 23, 1, 9, 0xd0d4d8);
-		S.flag = [x + 5, y - 23];
-		P.rect(x - 4, y, 9, 1, 0xd8c8b0);
-		// a few people at the water's edge, far off
-		for (k = 0; k < 12; k++) {
-			s = 0.9 + r() * 1.8; Z = 8 + 52 * s; X = 5 - 35 * s - 1 - r() * 9;
-			x = Math.round(colX(X, Z)); y = Math.round(rowG(Z)); h = Math.max(3, Math.round(F * 1.7 / Z));
-			if (x < 0 || x > 220) { continue; }
-			P.rect(x, y - h, 1, h, k % 3 ? 0xd8986c : 0xa86c4c);
-			P.rect(x, y - h + Math.round(h * 0.35), 1, Math.max(1, Math.round(h * 0.25)), cols[(k * 3) % cols.length]);
-			if (h > 5) { P.px(x, y - h, 0x5a3a2a); }
-		}
+		// the one with the kite
+		P.rect(27, 122, 3, 1, FARSH);
+		folk(P, FLYER, 26, 122, [0, 0, 5, 1], false);
+		S.hand = [30, 114];
+		// two walking the water's edge, two in the shallows
+		P.rect(129, 123, 9, 1, 0xa0a0ab);
+		folk(P, STAND[0], 128, 123, [1, 2, 5, 1], false); folk(P, STAND[1], 133, 123, [0, 1, 0, 3], true);
+		folk(P, WADE[0], 116, 121, [0, 0, 2, 2], false); folk(P, WADE[1], 97, 119, [1, 2, 0, 0], false);
+		// the lifeguard's chair
+		x = Math.round(colX(-18, 34)); y = Math.round(rowG(34));
+		P.rect(x - 4, y, 11, 1, FARSH);
+		stamp(P, CHAIR, x - 6, y, CHAIRC, false);
+		S.flag = [x + 4, y - 24];
 	}
 
 	// ---------------------------------------------------------------- the sunlit sand between us and the water
@@ -871,7 +953,7 @@
 		oLady.table = R.table(function (c) { return mix(shadeC(c, 2), c, 0.45); });
 		// far swimmers, the kite, the boat and the plane
 		var sw = [[262, 124, 0], [281, 127, 1.7], [372, 126, 3.1], [394, 131, 4.4]], swT = [0, 0, 0, 0];
-		var kite = { x: 44, y: 91 }, oKite = { z: Z_SKY + 2, table: null }, KA = [34, 122];
+		var kite = { x: 44, y: 91 }, oKite = { z: Z_SKY + 2, table: null }, KA = S.hand;
 		var boat = { t: -1, wait: 60 + r() * 50, x: 0, v: 0 }, oBoat = { z: Z_SEA, flip: false }, plane = { t: -1, wait: 90 + r() * 60, x: 0 }, oPlane = { z: Z_SKY };
 		var drop = { t: -1, wait: 3 + r() * 3, x: 0 }, flagPh = 0;
 		var waves = [0, 0.34, 0.68], moved = false;
@@ -1153,7 +1235,7 @@
 
 	PX.scene({
 		id: "umbrella", name: "Under the Beach Umbrella", bg: 0xc6e3f0, focus: [0.56, 0.5], tall: 0.4,
-		palette: { keys: [0xffffff, 0xe8483c, 0xf06a4c, 0x2a52a8, 0x2c4690, 0xf2c43a, 0x22222a, 0xe2302c, 0x141010, 0xf6c83c, 0x3a7ad8, 0xe8463a, 0x96d04a, 0xf0508a, 0xd84e48, 0xe8cc9e, 0x6a6698, 0x8a86b6], size: 72 },
+		palette: { keys: [0xdc9870, 0xa9694a, 0xffffff, 0xe8483c, 0xf06a4c, 0x2a52a8, 0x2c4690, 0xf2c43a, 0x22222a, 0xe2302c, 0x141010, 0xf6c83c, 0x3a7ad8, 0xe8463a, 0x96d04a, 0xf0508a, 0xd84e48, 0xe8cc9e, 0x6a6698, 0x8a86b6], size: 72 },
 		paint: [sky, sea, groundRows(HZ, 180), groundRows(180, 240), groundRows(240, 310), groundRows(310, 9999), far, middle, towel, props, canopyRows(-9999, 30), canopyRows(30, HZ), ribs, pole, sprites],
 		start: start
 	});

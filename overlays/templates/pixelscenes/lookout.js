@@ -26,8 +26,8 @@
 	var F = 253, FH = 293.5, DB = 2.26, DW = 2.38, TW = 0.8, TD = 0.9, FLOORH = -0.437;
 	// the low sun, and the shadows it throws on the table: sideways drift and length per unit of height
 	var SUNX = 262, SUNY = 85, SDX = -0.087, SLEN = 2.5;
-	// the map: centre, size, turn; the free corner's legs along its front and right edges
-	var MX = 0.0, MZ = 0.43, MW = 1.34, MH = 0.68, MA = -0.035, CW = 0.22, CH = 0.16;
+	// the map: centre, size, turn; the free corner's legs along its front and right edges when the gust has all of it up
+	var MX = 0.0, MZ = 0.43, MW = 1.34, MH = 0.68, MA = -0.035, CW = 0.34, CH = 0.24;
 	// the brass sighting ring (centred on the map); the smoke circled on the map, which its sights are set on
 	var RR0 = 0.265, RR1 = 0.3, CIRC = [0.24, 0.3];
 	// the lantern hangs from the tie beam at (LX, LPY) on a chain LLEN long; the wind vane turns on its pole at (VNX, VNY)
@@ -70,8 +70,9 @@
 		}
 		return c;
 	}
-	// the free corner of the map: 0 on the fold it lifts about, 1 at the corner (less than 0 is not in it)
-	function cornerT(mu, mv) { return 1 - ((1 - mu) * MW / CW + (1 - mv) * MH / CH); }
+	// the free corner of the map: 0 on the line it leaves the table along, 1 at the corner (less than 0 is not in it);
+	// k: how much of the whole corner is up (0..1)
+	function cornerT(mu, mv, k) { return 1 - ((1 - mu) * MW / (CW * k) + (1 - mv) * MH / (CH * k)); }
 	// the side walls' lines meet the back wall's corners and go toward (VX, VY)
 	function sideL(y0, x) { return y0 + (y0 - VY) * (POSTL[0] - x) / (VX - POSTL[0]); }
 	function sideR(y0, x) { return y0 + (y0 - VY) * (x - POSTR[1]) / (POSTR[1] - VX); }
@@ -578,14 +579,16 @@
 		];
 	}
 	function inRing(X, Z, r0, r1) { var dx = X - MX, dz = Z - MZ, d = Math.sqrt(dx * dx + dz * dz); return d >= r0 && d <= r1; }
+	// 1 where the shadow of one of the window's posts lies across the table at (X, Z)
+	function postShade(X, Z) {
+		var k, s = SDX * (Z - (DB - DW));
+		for (k = 0; k < MUL.length; k++) { if (X >= (MUL[k][0] - VX) * DW / F + s && X < (MUL[k][1] - VX) * DW / F + s) { return 1; } }
+		return 0;
+	}
 	// 1 where the sun reaches the table top at (X, Z), 0 in shadow
 	function sunAt(S, X, Z) {
-		var k, x0, x1, s = SDX * (Z - (DB - DW)), sh = S.shadows;
-		if (Z < 0.035) { return 0; }
-		for (k = 0; k < MUL.length; k++) {
-			x0 = (MUL[k][0] - VX) * DW / F + s; x1 = (MUL[k][1] - VX) * DW / F + s;
-			if (X >= x0 && X < x1) { return 0; }
-		}
+		var k, sh = S.shadows;
+		if (Z < 0.035 || postShade(X, Z)) { return 0; }
 		for (k = 0; k < sh.length; k++) { if (inPoly(sh[k], X, Z)) { return 0; } }
 		if (inRing(X - SDX * 0.05, Z - 0.05, RR0, RR1)) { return 0; }
 		return 1;
@@ -672,14 +675,15 @@
 		g = noise(X * 9 + b0 * 7, (DB - d0) * 90, 13);
 		return g > 0.62 ? 0x84503a : g < 0.3 ? 0x6a3c2c : (hash(b0, 3, 7) < 0.5 ? 0x7a4632 : 0x764430);
 	}
-	// The colour of a pixel of the table top (the map, the wood, the light and the shadows), or -1 off it. corner: false
-	// leaves out the map's free corner (the wood under it shows); dark: in a shadow whatever the sun does.
+	// The colour of a pixel of the table top (the map, the wood, the light and the shadows), or -1 off it. corner: 0 for
+	// the whole map, or how much of its free corner to leave out (0..1: the wood under it shows); dark: in a shadow
+	// whatever the sun does.
 	function topCol(S, x, y, corner, dark) {
 		var d = FH / (y + 0.5 - VY), X = (x + 0.5 - VX) * d / F, Z = DB - d, mu, mv, c, l1, l2, onMap, tl;
 		if (Z < 0 || Z > TD || Math.abs(X) > TW) { return -1; }
 		if (FH / (y + 1.5 - VY) < DB - TD) { return 0xe8a060; }
 		mu = mapU(X, Z); mv = mapV(X, Z);
-		onMap = mu >= 0 && mu <= 1 && mv >= 0 && mv <= 1 && (corner || cornerT(mu, mv) < 0);
+		onMap = mu >= 0 && mu <= 1 && mv >= 0 && mv <= 1 && (!corner || cornerT(mu, mv, corner) < 0);
 		c = onMap ? mapCol(S, mu, mv, x, y) : woodCol(X, Z, x, y);
 		if (dark) { tl = 0; } else {
 			l1 = sunAt(S, (x + 0.25 - VX) * d / F, Z + 0.002); l2 = sunAt(S, (x + 0.75 - VX) * d / F, Z - 0.002);
@@ -693,7 +697,7 @@
 		var sc = S.sunC, top = P.top;
 		P.z = Z_TABLE;
 		P.rect(TBX, TBY, TBW, TBH, function (x, y) {
-			var c = topCol(S, x, y, true, false);
+			var c = topCol(S, x, y, 0, false);
 			if (c >= 0 && S.tl) { sc[(y - top) * 480 + x] = c | 0x1000000; }
 			return c;
 		});
@@ -951,70 +955,111 @@
 		Q.rect(Math.round(w * 0.14), h, Math.round(w * 0.66), 1, under);
 		Q.rect(Math.round(w * 0.3), h + 1, Math.round(w * 0.3), 1, mix(under, body, 0.4));
 	}
-	// The map's free corner lifted: three poses, each a picture of the whole patch of table round it (the paper curled
-	// up, its printed side or its underside toward us, the wood it uncovers, and its shadow thrown toward us).
+	// The map's free corner. At rest it lies with a slight curl (painted into the picture); the breeze lifts it through
+	// FLAPN more poses, each a picture of the patch of table round it: the paper bending up from the line where it leaves
+	// the table (further back the higher it goes), its printed side or its glowing underside toward us, the window post's
+	// shadow carried up across it, the wood it uncovers, and its own shadow thrown toward us.
+	var FLAPN = 11, FLAP0 = 0.09, CSTEP = 0.0015;
 	function corners(P, S) {
-		var poses = [[0.2, 3], [0.5, 5], [1.0, 6]], k, x0 = 999, x1 = -999, y0 = 999, y1 = -999, mu, mv, d, X, Z, box;
+		var k, x0 = 999, x1 = -999, y0 = 999, y1 = -999, mu, mv, d, X, Z, box, nu = Math.ceil(CW / CSTEP) + 1, nv = Math.ceil(CH / CSTEP) + 1, flat = new Int32Array(nu * nv), iu, iv;
+		var poses = [], n, any, i, L, q, c, x, y, lit, bw, sc = S.sunC, top = P.top;
 		P.z = Z_ONMAP;
 		for (k = 0; k < 3; k++) {
 			mu = k === 1 ? 1 - CW / MW : 1; mv = k === 2 ? 1 - CH / MH : 1;
 			X = mapX(mu, mv); Z = mapZ(mu, mv); d = DB - Z;
 			x0 = Math.min(x0, sx(X, d)); x1 = Math.max(x1, sx(X, d)); y0 = Math.min(y0, sy(0, d)); y1 = Math.max(y1, sy(0, d));
 		}
-		box = [Math.floor(x0) - 6, Math.floor(y0) - 30, Math.ceil(x1 - x0) + 14, Math.ceil(y1 - y0) + 48];
+		box = [Math.floor(x0) - 8, Math.floor(y0) - 34, Math.ceil(x1 - x0) + 16, Math.ceil(y1 - y0) + 54];
+		bw = box[2]; n = bw * box[3]; any = new Uint8Array(n);
+		// the corner's print, once: the map's colour at (MW - CW + iu CSTEP, MH - CH + iv CSTEP)
+		for (iv = 0; iv < nv; iv++) {
+			for (iu = 0; iu < nu; iu++) {
+				mu = Math.min(1, (MW - CW + iu * CSTEP) / MW); mv = Math.min(1, (MH - CH + iv * CSTEP) / MH);
+				d = DB - mapZ(mu, mv);
+				flat[iv * nu + iu] = mapCol(S, mu, mv, Math.floor(sx(mapX(mu, mv), d)), Math.floor(sy(0, d)));
+			}
+		}
+		// every pose first (any: the pixels that differ from the flat map in at least one of them), then their pictures
+		for (k = 0; k <= FLAPN; k++) { poses.push(cornerPose(S, FLAP0 + (1 - FLAP0) * k / FLAPN, box, flat, nu, nv, any)); }
 		S.flap = [];
-		for (k = 0; k < poses.length; k++) { S.flap.push(P.sprite(cornerPose(P, S, poses[k][0], poses[k][1], box))); }
+		for (k = 0; k <= FLAPN; k++) {
+			q = poses[k]; L = P.layer(box[0], box[1], box[2], box[3]);
+			for (i = 0; i < n; i++) {
+				if (!any[i]) { continue; }
+				x = box[0] + i % bw; y = box[1] + ((i / bw) | 0);
+				c = q.col[i]; lit = q.lit[i];
+				if (c < 0) { c = topCol(S, x, y, q.ck, q.sh[i] === 1); lit = S.tl; }
+				if (c < 0) { continue; }
+				L.px(x, y, c);
+				if (!k) { sc[(y - top) * 480 + x] = lit ? c | 0x1000000 : 0; }
+			}
+			if (k) { S.flap.push(P.sprite(L.trim())); } else { P.put(L); }
+		}
 	}
-	function cornerPose(P, S, a0, kap, box) {
-		var L = P.layer(box[0], box[1], box[2], box[3]), bw = box[2], bh = box[3], n = bw * bh, dist = new Float32Array(n), col = new Int32Array(n), sh = new Uint8Array(n);
-		var nl = Math.sqrt(CW * CW + CH * CH), nu = CH / nl, nv = CW / nl, au = MW - CW, av = MH, nX = nu * MCA - nv * MSA, nZ = nu * MSA + nv * MCA;
-		var lx = -SDX * SLEN, ly = 1, lz = -SLEN, ll = Math.sqrt(lx * lx + ly * ly + lz * lz), flat = ly / ll, eyeH = FH / F, STEP = 0.0014;
-		var u, v, s, th, U, H, fu, fv, mu, mv, X, Z, d, x, y, i, NX, NY, NZ, vx, vy, vz, kf, c, X0, Z0, d0, j, e;
+	function cornerPose(S, lift, box, flatC, nu, nv, any) {
+		var bw = box[2], bh = box[3], n = bw * bh, dist = new Float32Array(n), col = new Int32Array(n), sh = new Uint8Array(n), lit = new Uint8Array(n), free = new Uint8Array(n);
+		var ck = 0.5 + 0.5 * Math.pow(lift, 0.7), cw = CW * ck, ch = CH * ck, nl = Math.sqrt(cw * cw + ch * ch), mu2 = ch / nl, mv2 = cw / nl, sm = cw * ch / nl, tipA = 1.85 * lift;
+		var au = MW - cw, nX = mu2 * MCA - mv2 * MSA, nZ = mu2 * MSA + mv2 * MCA, lx = -SDX * SLEN, ly = 1, lz = -SLEN, ll = Math.sqrt(lx * lx + ly * ly + lz * lz), eyeH = FH / F;
+		var NT = 96, Ut = new Float32Array(NT + 1), Ht = new Float32Array(NT + 1), iu, iv, u, v, s, th, U, H, f, j, mu, mv, X, Z, d, x, y, i, NX, NY, NZ, kf, c, X0, Z0, d0, e, sun, ck2;
 		lx /= ll; ly /= ll; lz /= ll;
+		// how the paper bends: flat where it leaves the table, steepest at the corner. Ut, Ht: how far out and how high a
+		// point s along it has come
+		for (j = 1; j <= NT; j++) {
+			th = tipA * (1 - Math.pow(1 - (j - 0.5) / NT, 1.7));
+			Ut[j] = Ut[j - 1] + Math.cos(th) * sm / NT; Ht[j] = Ht[j - 1] + Math.sin(th) * sm / NT;
+		}
 		for (i = 0; i < n; i++) { dist[i] = 99; col[i] = -1; }
-		for (u = MW - CW; u <= MW; u += STEP) {
-			for (v = MH - CH; v <= MH; v += STEP) {
-				s = (u - au) * nu + (v - av) * nv;
+		for (iv = 0; iv < nv; iv++) {
+			v = Math.min(MH, MH - CH + iv * CSTEP);
+			for (iu = 0; iu < nu; iu++) {
+				u = Math.min(MW, MW - CW + iu * CSTEP);
+				s = (u - au) * mu2 + (v - MH) * mv2;
 				if (s <= 0) { continue; }
-				th = a0 + kap * s; U = (Math.sin(th) - Math.sin(a0)) / kap; H = (Math.cos(a0) - Math.cos(th)) / kap;
-				fu = u - s * nu + U * nu; fv = v - s * nv + U * nv;
-				mu = fu / MW; mv = fv / MH; X = mapX(mu, mv); Z = mapZ(mu, mv); d = DB - Z;
+				f = Math.min(1, s / sm); th = tipA * (1 - Math.pow(1 - f, 1.7));
+				f *= NT; j = Math.min(NT - 1, Math.floor(f)); f -= j;
+				U = Ut[j] + (Ut[j + 1] - Ut[j]) * f; H = Ht[j] + (Ht[j + 1] - Ht[j]) * f;
+				mu = (u + (U - s) * mu2) / MW; mv = (v + (U - s) * mv2) / MH; X = mapX(mu, mv); Z = mapZ(mu, mv); d = DB - Z;
 				// its shadow on the table
 				X0 = X + SDX * SLEN * H; Z0 = Z + SLEN * H; d0 = DB - Z0;
 				x = Math.floor(sx(X0, d0)) - box[0]; y = Math.floor(sy(0, d0)) - box[1];
-				for (j = 0; j < 2; j++) { if (x >= 0 && x < bw && y + j >= 0 && y + j < bh) { sh[(y + j) * bw + x] = 1; } }
+				if (x >= 0 && x < bw && y >= 0 && y < bh) { sh[y * bw + x] = 1; }
 				// the paper itself: nearest to the eye wins
 				x = Math.floor(sx(X, d)) - box[0]; y = Math.floor(sy(H, d)) - box[1];
 				if (x < 0 || x >= bw || y < 0 || y >= bh) { continue; }
-				vx = -X; vy = eyeH - H; vz = DB - Z; e = vx * vx + vy * vy + vz * vz;
+				e = X * X + (eyeH - H) * (eyeH - H) + d * d;
 				i = y * bw + x;
 				if (e >= dist[i]) { continue; }
 				dist[i] = e;
 				NX = -nX * Math.sin(th); NY = Math.cos(th); NZ = -nZ * Math.sin(th);
 				kf = NX * lx + NY * ly + NZ * lz;
-				c = mapCol(S, u / MW, v / MH, Math.floor(sx(mapX(u / MW, v / MH), DB - mapZ(u / MW, v / MH))), Math.floor(sy(0, DB - mapZ(u / MW, v / MH))));
-				if (NX * vx + NY * vy + NZ * vz > 0) {
-					col[i] = kf > 0 ? scale(mul(c, 0xffe2b8), 1.24 * clamp(kf / flat, 0.7, 1.5)) : shaded(c);
-				} else {
-					col[i] = kf > 0 ? scale(mul(mix(0xf2e4c8, c, 0.2), 0xffd49c), 1.08) : sunlit(0xe8dcc0, 1.1);
-				}
+				// the sun is on it unless it has turned its back to it, or stands in the window post's shadow
+				sun = kf > 0.03 && !postShade(X0, Z0);
+				c = flatC[iv * nu + iu];
+				if (-NX * X + NY * (eyeH - H) + NZ * d > 0) { col[i] = sun ? scale(mul(c, 0xffe2b8), 1.24 * clamp(kf / ly, 0.8, 1.3)) : shaded(c); }
+				else { col[i] = sun ? scale(mul(mix(0xf2e4c8, c, 0.2), 0xffd49c), 1.08) : shaded(mix(0xe8dcc0, c, 0.15)); }
+				lit[i] = sun ? 1 : 0;
+				free[i] = MW - u < 0.009 || MH - v < 0.009 ? 1 : 0;
 			}
 		}
+		ck2 = ck;
 		for (y = 0; y < bh; y++) {
 			for (x = 0; x < bw; x++) {
 				i = y * bw + x;
 				if (col[i] >= 0) {
-					c = col[i];
-					// the curled edge's underside, a thin dark line where it stands off the table
-					if (y + 1 < bh && col[i + bw] < 0 && dist[i] < 90) { c = mix(c, 0x6a4a3a, 0.45); }
-					L.px(box[0] + x, box[1] + y, c);
+					any[i] = 1;
+					// the paper's free edge: a thin dark line under it where it stands off the table, a line of light along its top
+					if (free[i] && y + 1 < bh && col[i + bw] < 0) { col[i] = mix(col[i], 0x6a4a3a, 0.45); }
+					else if (free[i] && lit[i] && y > 0 && col[i - bw] < 0) { col[i] = mix(col[i], 0xfffbe6, 0.7); }
 					continue;
 				}
-				c = topCol(S, box[0] + x, box[1] + y, false, sh[i] === 1);
-				if (c >= 0) { L.px(box[0] + x, box[1] + y, c); }
+				if (sh[i]) { any[i] = 1; continue; }
+				// the wood it uncovers
+				d = FH / (box[1] + y + 0.5 - VY); X = (box[0] + x + 0.5 - VX) * d / F; Z = DB - d;
+				mu = mapU(X, Z); mv = mapV(X, Z);
+				if (mu <= 1 && mv <= 1 && cornerT(mu, mv, ck2) >= 0) { any[i] = 1; }
 			}
 		}
-		return L;
+		return { col: col, sh: sh, lit: lit, ck: ck };
 	}
 	function lastly(P, S) {
 		var sc = S.sunC, top = P.top, i, n = sc.length;

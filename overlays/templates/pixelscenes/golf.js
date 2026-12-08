@@ -690,7 +690,7 @@
 	}
 	// the near arm: shoulder to elbow to hand. pose 0, 1: resting (hands folded, breathing out and in), 2 .. 4 lifting to the
 	// hat brim
-	var ARMS = [[[71, 26], [63, 33.5], [54, 23]], [[71, 26], [63, 33.5], [54, 22]], [[71, 26], [63.5, 31], [60, 21]], [[71, 26], [65, 27.5], [67, 18]], [[71, 25.5], [65.5, 22.5], [74.5, 17.5]]];
+	var ARMS = [[[71, 26], [63, 33.5], [54, 23]], [[71, 26], [63, 33.5], [54, 22]], [[71, 26], [63.5, 31], [60, 21]], [[71, 26], [65, 27.5], [67, 20]], [[71, 25.5], [65.5, 23.5], [74.5, 23]]];
 	function arm(Q, pose) {
 		var p = ARMS[pose], s = p[0], e = p[1], h = p[2];
 		A.limb(Q, [s[0], s[1], e[0], e[1], h[0], h[1]], 4.2, 3.2, SKIN, LIM);
@@ -986,7 +986,8 @@
 			sl.tm += dt; a = sl.tm;
 			// lift the hand to the brim, tip the hat down, lay the hand back, the knee rocks, settle
 			sl.arm = a < 0.2 ? 2 : a < 0.4 ? 3 : a < 1.5 ? 4 : a < 1.7 ? 3 : a < 1.9 ? 2 : 0;
-			if (a >= 0.9 && sl.hat < 2) { sl.hat = 2; sl.creep = 14 + r() * 8; }
+			if (a >= 0.8 && sl.hat === 0) { sl.hat = 1; }
+			if (a >= 0.95 && sl.hat < 2) { sl.hat = 2; sl.creep = 14 + r() * 8; }
 			sl.knee = a > 2.1 && a < 2.9 ? 1 : 0;
 			if (a > 3.6) { sl.on = false; }
 		}

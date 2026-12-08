@@ -389,9 +389,10 @@
 		P.dith = 0;
 		x = Wn.x0; y = Wn.y0;
 		// foam panels on the back wall, a clock, a poster, a pendant lamp, the record shelves
-		for (k = 0; k < 4; k++) { P.rect(x + 2 + k * 6, y + 2, 5, 6, 0x7a3c2a); P.rect(x + 2 + k * 6, y + 2, 5, 1, 0x9a5236); P.px(x + 4 + k * 6, y + 4, 0x6a3222); P.px(x + 3 + k * 6, y + 6, 0x6a3222); }
+		// (the wall behind the mic and the presenter's head is left bare, so both read against it)
+		for (k = 0; k < 3; k++) { P.rect(x + 2 + k * 6, y + 2, 5, 6, 0x7a3c2a); P.rect(x + 2 + k * 6, y + 2, 5, 1, 0x9a5236); P.px(x + 4 + k * 6, y + 4, 0x6a3222); P.px(x + 3 + k * 6, y + 6, 0x6a3222); }
 		P.circle(x + 30.5, y + 4.5, 2.2, 0xf4e6c8); P.px(x + 30, y + 3, 0x3a2a2a); P.px(x + 30, y + 4, 0x3a2a2a); P.px(x + 31, y + 4, 0x3a2a2a);
-		P.rect(x + 35, y + 1, 6, 8, 0x2a4a6a); P.rect(x + 36, y + 2, 4, 3, 0xe8b04a); P.rect(x + 36, y + 6, 4, 1, 0xf4e6c8);
+		P.rect(x + 21, y + 1, 6, 8, 0x2a4a6a); P.rect(x + 22, y + 2, 4, 3, 0xe8b04a); P.rect(x + 22, y + 6, 4, 1, 0xf4e6c8);
 		P.line(x + 52, y, x + 52, y + 2, 0x3a2a2a); P.poly([x + 49.5, y + 4.5, x + 50.5, y + 2, x + 53.5, y + 2, x + 54.5, y + 4.5], 0x2a4a5a); P.rect(x + 51, y + 4, 3, 1, 0xfff4cc);
 		for (k = 0; k < 2; k++) { P.rect(x + 55, y + 6 + k * 6, 9, 1, 0x5a3424); }
 		for (k = 0; k < 16; k++) { P.rect(x + 55 + (k % 8) + (k > 7 ? 0 : 0), y + 1 + (k > 7 ? 6 : 0), 1, 5, [0xc83a3a, 0x2a5a8a, 0xe8c050, 0x3a7a5a, 0x1a1a22, 0xd87040, 0x8a4a9a, 0xe8e0d0][(k * 5) % 8]); }
@@ -413,7 +414,8 @@
 		S.meter = [x + 32, x + 35, y + 13];
 		// the mic on its boom arm
 		P.z = Z_DESK + 1;
-		P.line(x + 31, y, x + 35.5, y + 5, 0x2a2a34, 1); P.line(x + 35.5, y + 5, x + 36.5, y + 8.5, 0x1a1a22, 2); P.px(x + 36, y + 6, 0x8a8a98);
+		P.line(x + 32, y, x + 36, y + 4, 0x2a2a34, 1);
+		P.rect(x + 36, y + 5, 2, 4, 0x3a3a48); P.rect(x + 37, y + 6, 1, 2, 0x8a8a98); P.rect(x + 36, y + 8, 2, 1, 0xc8c8d4); P.px(x + 37, y + 8, 0xe8e8f0);
 		// the frame, the sill
 		P.z = Z_BLD;
 		P.rect(Wn.x0 - 2, Wn.y0 - 2, Wn.x1 - Wn.x0 + 4, 2, 0x26223a); P.rect(Wn.x0 - 2, Wn.y0, 2, Wn.y1 - Wn.y0, 0x26223a); P.rect(Wn.x1, Wn.y0, 2, Wn.y1 - Wn.y0, 0x1e1a30);

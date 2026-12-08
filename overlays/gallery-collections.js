@@ -12,8 +12,10 @@
 	};
 	var features = {
 		vertical: "Vertical 9:16", seasonal: "Seasonal", chat: "Reacts to chat",
-		time: "Local time", weather: "Local weather"
+		time: "Supports local time", weather: "Local weather", matching: "Has matching pieces", transparent: "Transparent background"
 	};
+	var motions = { still: "Still", subtle: "Subtle motion", full: "Full animation" };
+	var times = { local: "Follows local time", cycle: "Repeats a day/night cycle" };
 	var byCategory = {
 		socials: "widgets", text: "widgets", gaming: "widgets", time: "widgets", scenes: "frames",
 		corners: "frames", worlds: "backgrounds", photos: "backgrounds", vertical: "widgets",
@@ -34,10 +36,13 @@
 	var arcade = "tmnt tmntvan tmntrooftop tmntsewer tmntdam retroplay retrofight hordes relicparty starpatrol arcadebreak";
 	var story = "johnnycastaway northpolelayover lastlighthouse lunarcastaway moonjanitor rainhouse starlightcinema";
 	var abstractEngines = "nebula mandelbrot julia tunnel warp galaxy aurora lava lasers equalizer grid waves bokeh matrix";
+	var subtleEngines = "hearth hearthxmas fireflies frostwindow night-heron springpark harvest autumnpath hanukkah tropicsunset springrain";
+	var subtleScenes = { city: "sunset rooftop harbor", wilds: "valley dunes", habitats: "forest" };
 	var seasons = "halloween christmas newyear autumn winter spring summer holiday";
 	function has(list, id) { return (" " + list + " ").indexOf(" " + id + " ") !== -1; }
 	function words(text) {
 		return String(text || "").toLowerCase().replace(/be right back/g, "brb").replace(/\bfall\b/g, "autumn")
+			.replace(/\bnewyear\b/g, "new year")
 			.replace(/\b(?:web\s+cam|face\s?cam)\b/g, "webcam")
 			.replace(/\b(?:grand theft auto|gta)\s*(?:vi|6)\b/g, "gta6")
 			.replace(/animated backgrounds?/g, "backgrounds").replace(/camera frame|webcam border/g, "webcam frame")
@@ -46,6 +51,12 @@
 	function metadata(def, preset, defaults, liveChat) {
 		var id = def.id, values = preset.values || {}, tags = preset.tags || [];
 		function value(k) { return Object.prototype.hasOwnProperty.call(values, k) ? values[k] : defaults[k]; }
+		function applies(field) {
+			return !field.show || Object.keys(field.show).every(function (key) {
+				var expected = field.show[key];
+				return Array.isArray(expected) ? expected.indexOf(value(key)) >= 0 : value(key) === expected;
+			});
+		}
 		var screen = id === "screen", backdrop = id === "backdrop", engine = screen ? value("backdrop") : backdrop ? value("engine") : "";
 		var title = String(values.title || ""), name = preset.name, family = "", group = "", mode = "";
 		var isStory = has(story, id);
@@ -59,25 +70,50 @@
 		if (id === "givingtree" || id === "gingerbreadlane" || id === "midnightatlas") uses.push("shops");
 		if (id === "namedraw" || id === "giveaway") uses.push("alerts");
 		if (preset.kit) uses.push("kits");
-		if (id === "photo") group = "photos";
+		if (id === "photo" || screen && has("palm-run aftershift-garage emerald-fanlight", engine)) group = "photos";
+		else if (screen && engine === "night-heron") group = "living";
 		else if (/maze$/.test(engine)) group = "mazes";
 		else if (has(arcade, id) || /^(bit-play|flappy|pong|snake|plinko|wordgame)$/.test(engine)) group = "arcade";
 		else if (id === "liquidlight" || (engine && has(abstractEngines, engine))) group = "abstract";
 		else if (collection === "backgrounds") group = "living";
 		if (group && (backdrop || screen) && uses.indexOf("backgrounds") < 0) uses.push("backgrounds");
-		if (isStory) family = "world-" + id;
-		if (uses.indexOf("breaks") >= 0 || family || backdrop) {
+		var captionScene = isStory || has("fireplace island3d splat", id);
+		if (captionScene) {
+			var scene = Object.assign({}, values);
+			["title", "subtitle", "textpos", "font", "fontsize", "fg"].forEach(function (key) { delete scene[key]; });
+			family = SSO.buildQuery(def, scene);
+			// A fireplace using its room's default appearance also has a plain animated backdrop.
+			if (id === "fireplace" && family === SSO.buildQuery(def, { decor: value("decor") })) {
+				family = SSO.buildQuery(SSO.get("backdrop"), { engine: value("decor") });
+			}
+		} else if (backdrop) family = SSO.buildQuery(def, values);
+		else if (screen && engine === "bit-play") family = "screen-bit-play";
+		if (uses.indexOf("breaks") >= 0 || family) {
 			var caption = String(value("title") || "") + " " + name;
-			if (backdrop || (isStory && !title)) mode = "Background";
+			if (backdrop || (captionScene && !title && !value("subtitle"))) mode = "Background";
 			else if (/be right back|\bbrb\b|bathroom break|intermission/i.test(caption)) mode = "Be right back";
 			else if (/end(ing)?\b|\bsign[- ]off\b|thanks for watching|good night/i.test(caption)) mode = "Ending";
 			else if (screen || id === "vscreen" || /starting soon|countdown/i.test(caption)) mode = "Starting soon";
+		}
+		function backgroundMotion() {
+			if (id === "photo") {
+				var movingDetail = def.fields.some(function (field) { return field.key === "motion" && applies(field); });
+				return value("motion") && movingDetail ? "subtle" : "still";
+			}
+			if (value("motion") === "off" || (id === "retro8" && value("speed") === 0)) return "still";
+			if (id === "diorama" && value("turn") === 0 || id === "lanterns3d" && value("motion") === "hang") return "subtle";
+			if (subtleScenes[id] && has(subtleScenes[id], value("scene"))) return "subtle";
+			if ((isStory && id !== "johnnycastaway") || info.group === "photos" || has(subtleEngines, engine) ||
+				has("pixelscenes fireplace ferrywatch world2077", id)) return "subtle";
+			return "full";
 		}
 		var details;
 		// Most visits only need collection and family membership to draw the first page.
 		function describe() {
 			if (details) return details;
-			var flags = [];
+			var flags = [], motion = "", daytime = "";
+			var background = uses.indexOf("backgrounds") >= 0;
+			if (preset.kit || preset.companion) flags.push("matching");
 			if (has("daynight sunpath skylight weather clock worldclocks", id)) flags.push("time");
 			if (id === "weather" || id === "skylight") flags.push("weather");
 			var size = def.sizeFor ? def.sizeFor(Object.assign({}, defaults, values), true) : def.size;
@@ -87,19 +123,30 @@
 			if (liveChat) flags.push("chat");
 			def.fields.forEach(function (field) {
 				var local = field.key === "liveweather" || field.key === "localtime" || Array.isArray(field.options) && field.options.some(function (o) { return o[0] === "local"; });
-				if (!local || field.show && !Object.keys(field.show).every(function (key) {
-					var expected = field.show[key];
-					return Array.isArray(expected) ? expected.indexOf(value(key)) >= 0 : value(key) === expected;
-				})) return;
+				if (!local || !applies(field)) return;
 				var flag = /weather/i.test(field.key) ? "weather" : "time";
 				if (flags.indexOf(flag) < 0) flags.push(flag);
+				if (background && flag === "time") {
+					var setting = value(field.key);
+					if (setting === "local" || field.key === "localtime" && setting === true) daytime = "local";
+					else if (setting === "cycle") daytime = "cycle";
+				}
 			});
+			if (background) {
+				// The original island alternates day and night on its own eight-hour schedule.
+				if (id === "johnnycastaway") daytime = "cycle";
+				if (id === "fishtank" || value("transparent") === true || value("sky") === "clear" || id === "splat" && value("bg") === "none") flags.push("transparent");
+				motion = backgroundMotion();
+			}
+			var kit = preset.kit && SSO.kits && SSO.kits.find(function (item) { return item.id === preset.kit; });
 			var specific = words([name, id, mode, engine, values.scene, values.world, values.title,
+				motions[motion], times[daytime], daytime === "local" ? "daylight sync" : "", kit && kit.name,
+				preset.companion && preset.companion.name,
 				info.group && groups[info.group], tags.join(" "), tags.indexOf("gta6") >= 0 ? "grand theft auto" : "", flags.map(function (k) { return features[k]; }).join(" "),
 				flags.indexOf("weather") >= 0 ? "weather sync" : "", flags.indexOf("time") >= 0 ? "time sync" : ""].join(" "));
 			var styles = SSO.VIBES.filter(function (style) { return tags.indexOf(style[0]) >= 0; });
 			// The screen template's name enumerates all modes. Only the preset knows which it uses.
-			details = { features: flags, size: size,
+			details = { features: flags, size: size, motion: motion, daytime: daytime,
 				specific: specific, text: specific + " " + words([screen || id === "vscreen" ? "screen" : def.name, def.category,
 					styles.map(function (v) { return v[1]; }).join(" "), uses.map(function (k) { return collections[k]; }).join(" ")].join(" ")) };
 			return details;
@@ -450,5 +497,5 @@
 		var key = id + "/" + name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 		return pictures[key] || "";
 	}
-	window.StudioCollections = { collections: collections, groups: groups, features: features, metadata: metadata, words: words, poster: poster };
+	window.StudioCollections = { collections: collections, groups: groups, features: features, motions: motions, times: times, metadata: metadata, words: words, poster: poster };
 })();

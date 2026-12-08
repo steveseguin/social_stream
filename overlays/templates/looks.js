@@ -647,14 +647,46 @@
 			: look === "puffy" ? '<i class="lka-in lka-charm a">' + STAR + '</i><i class="lka-in lka-charm b">' + HEART + '</i><i class="lka-in lka-charm c">' + STAR + "</i>"
 			: '<i class="lka-in lka-chev"><b></b></i>';
 		box.insertAdjacentHTML("afterbegin", extra);
+		var fitCaption = detail && words && tag && (look === "riso" || look === "puffy" || look === "apex");
+		function resetCaption() {
+			if (tag.textContent !== words) { tag.textContent = words; }
+			tag.style.width = tag.style.maxWidth = tag.style.whiteSpace = "";
+			tag.style.overflowWrap = tag.style.fontSize = tag.style.marginTop = "";
+		}
+		function fitClippedCaption(room, height) {
+			var originalWidth = tag.offsetWidth, style = getComputedStyle(tag), available = room;
+			if (look !== "puffy") {
+				// The tape extends from the right of the name on Two-ink, and from the left on Apex.
+				var inset = parseFloat(look === "riso" ? style.right : style.left) || 0;
+				available = Math.min(room, (room + box.offsetWidth) / 2 - inset);
+			}
+			if (available <= 0) { return; }
+			tag.style.width = "max-content";
+			tag.style.maxWidth = available + "px";
+			if (c.text && c.sub && tag.scrollWidth > tag.clientWidth + 1) {
+				tag.textContent = c.text + "\n" + c.sub;
+				tag.style.whiteSpace = "pre-line";
+			} else { tag.style.whiteSpace = "normal"; }
+			tag.style.overflowWrap = "break-word";
+			// Allow for the rise of the rotated tape as it gets wider.
+			if (look === "riso") { tag.style.marginTop = Math.max(0, tag.offsetWidth - originalWidth) * 0.08 + "px"; }
+			var bottom = (height + box.offsetHeight) / 2 - height * 0.02, fontSize = parseFloat(style.fontSize);
+			for (var i = 0; i < 4 && tag.offsetTop + tag.offsetHeight > bottom; i++) {
+				fontSize *= 0.84;
+				tag.style.fontSize = fontSize + "px";
+			}
+			if (tag.offsetTop + tag.offsetHeight > bottom) { resetCaption(); }
+		}
 		// The card is sized here (the template only narrows its own headline), so it always fits the source.
 		function fit() {
 			var W = root.clientWidth, H = root.clientHeight;
 			if (!W || !H) { return; }
 			var size = Math.min(c.fontsize, H * SO_ROOM[look]);
 			box.style.fontSize = size + "px";
-			var tagNow = box.querySelector(".so-s"), wide = Math.max(box.offsetWidth, tagNow ? tagNow.offsetWidth : 0), room = W * 0.84;
+			if (fitCaption) { resetCaption(); }
+			var wide = Math.max(box.offsetWidth, tag ? tag.offsetWidth : 0), room = W * 0.84;
 			if (wide > room) { box.style.fontSize = (size * room / wide) + "px"; }
+			if (fitCaption && tag.scrollWidth > tag.clientWidth + 1) { fitClippedCaption(room, H); }
 		}
 		fit();
 		fontsFit(root, fit);
@@ -771,6 +803,7 @@
 		".lk-sb{display:inline-flex;flex-direction:column;flex:none;min-width:8.6em;line-height:1.1;white-space:nowrap;filter:drop-shadow(0 .08em .16em rgba(0,0,0,.45));}",
 		".lk-sb-head{display:flex;align-items:stretch;justify-content:space-between;font-size:.42em;font-weight:800;letter-spacing:.08em;text-transform:uppercase;background:var(--ac);color:var(--ink);}",
 		".lk-sb-title{padding:.5em 1.2em .46em 1em;overflow:hidden;text-overflow:ellipsis;}.lk-sb-period{flex:none;padding:.5em 1em .46em;background:var(--fg);color:var(--bg);}",
+		".lk-sb-signal .lk-sb-period{color:var(--period-ink);}",
 		".lk-sb-rows{background:var(--bg);color:var(--fg);}.lk-sb-rows.rot{display:grid;}.lk-sb-rows.rot .lk-sb-row{grid-area:1/1;opacity:0;transition:opacity .45s;}.lk-sb-rows.rot .lk-sb-row.on{opacity:1;}",
 		".lk-sb-row{display:flex;align-items:stretch;}.lk-sb-row+.lk-sb-row{border-top:.04em solid var(--rule);}.lk-sb-rows.rot .lk-sb-row+.lk-sb-row{border-top:0;}",
 		".lk-sb-chip{flex:none;align-self:center;width:.34em;height:.34em;margin:0 .32em 0 .5em;border-radius:50%;background:var(--fg);}.lk-sb-row:first-child .lk-sb-chip{background:var(--ac);}",
@@ -834,7 +867,7 @@
 			var wrap = div("lk-sbw"), el = div("lk-sb lk-sb-" + look), rotating = c.mode === "rotate" && rows.length > 1, led = lead >= 0 && !tie;
 			el.style.fontFamily = SSO.fontStack(c.font);
 			vars(el, {
-				bg: alpha(bg, c.bgopacity), fg: fg, ac: ac, ac2: ac2, ink: inkOn(ac), ink2: inkOn(ac2), rule: alpha(fg, 0.14), tile: alpha(fg, 0.12),
+				bg: alpha(bg, c.bgopacity), "period-ink": bg, fg: fg, ac: ac, ac2: ac2, ink: inkOn(ac), ink2: inkOn(ac2), rule: alpha(fg, 0.14), tile: alpha(fg, 0.12),
 				glass: alpha(bg, Math.min(c.bgopacity, look === "neon" ? 0.66 : 0.74)), deep: alpha("#000000", 0.32), tagink: mix(bg, "#3a1040", 0.5),
 				tube: mix(ac, "#ffffff", 0.72), tube2: mix(ac2, "#ffffff", 0.72), soft: alpha(ac, 0.45)
 			});
@@ -951,7 +984,8 @@
 	var QR_ROOM = { riso: [0.84, 0.86], puffy: [0.8, 0.84], apex: [0.9, 0.95], neon: [0.88, 0.9] };
 	(function () {
 		var def = extend("qrcard", "style", QR, QR_CSS, function (root, c, ctx, draw) {
-			draw(c);
+			// Let the set render the QR code once at its higher resolution below.
+			draw(Object.assign({}, c, { link: "" }));
 			var el = root.querySelector(".qc"), box = el && el.querySelector(".qc-code");
 			if (!box) { return; }
 			var look = c.style.slice(3), bg = hex(c.bg, "#ffffff"), fg = hex(c.fg, "#111111"), ac = hex(c.accent, "#5865f2"), ac2 = hex(c.accent2, "#22e3c4");
@@ -1013,7 +1047,6 @@
 			}
 			// The card can be shown smaller than it was made, so the code is drawn with dots to spare.
 			if (window.QRCode && c.link) {
-				for (var i = box.childNodes.length - 1; i >= 0; i--) { var n = box.childNodes[i]; if (!n.classList || !n.classList.contains("qc-scan")) { box.removeChild(n); } }
 				var dots = Math.min(1024, Math.max(512, 2 * c.qrsize));
 				new window.QRCode(box, { text: c.link, width: dots, height: dots, colorDark: SSO.color(c.dark), colorLight: "#ffffff", correctLevel: window.QRCode.CorrectLevel.M });
 			}
