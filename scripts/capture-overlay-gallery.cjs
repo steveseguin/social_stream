@@ -45,8 +45,8 @@ async function capture(entry) {
     Object.keys(entry.params||{}).forEach(key=>url.searchParams.set(key,entry.params[key]));
     await win.loadURL(url.href);
     if(entry.path.indexOf('themes/Neutron/')===0) {
-      // A fixed fixture clock keeps screenshots deterministic without loading the remote clock library.
-      await win.webContents.executeJavaScript('window.dayjs=function(){return {format:function(){return "PM 10:42:00";}}}; void 0;');
+      // Keep the theme's local clock fixed for the screenshot.
+      await win.webContents.executeJavaScript('window.Date = class extends Date { constructor(...args) { super(...(args.length ? args : [2000, 0, 1, 22, 42, 0])); } }; void 0;');
     }
     if(entry.path.startsWith('multi-alerts')) {
       await win.webContents.executeJavaScript('window.__multiAlertsOverlay.sendPayload('+JSON.stringify({...fixtures[1],event:'superchat',hasDonation:'$10.00',donoValue:10,chatmessage:'Thanks for the wonderful stream!'})+')');

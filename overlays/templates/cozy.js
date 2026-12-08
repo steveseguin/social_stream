@@ -1,13 +1,12 @@
+/*! Copyright (c) Social Stream Ninja contributors. https://socialstream.ninja/
+ * SPDX-License-Identifier: GPL-3.0-only
+ * When redistributing, retain the copyright, license and warranty notices. Mark and date modifications.
+ */
 /* Cozy pack: a realistic WebGL fire shared by every fire overlay, fireplace / snowy night / autumn scenes,
    and leaf + snowflake sprites reused by the falling-things overlays. */
 (function () {
 	"use strict";
 	var esc = SSO.esc;
-
-	// ---------------------------------------------------------------- extra fonts for themes
-	[["UnifrakturMaguntia", "Unifraktur (blackletter)"], ["Pirata One", "Pirata One (metal)"], ["Sniglet", "Sniglet (cute)"], ["Dancing Script", "Dancing Script (love)"], ["Amatic SC", "Amatic SC (autumn)"], ["Eater", "Eater (creepy)"], ["Cinzel Decorative", "Cinzel Decorative"]].forEach(function (f) {
-		if (!SSO.FONTS.some(function (x) { return x[0] === f[0]; })) { SSO.FONTS.push(f); }
-	});
 
 	// ---------------------------------------------------------------- WebGL fire
 	// SSO.fireGL(host, { sources: function (W, H) -> [[x, yFromBottom, width, height], ...] (CSS px, up to 8;

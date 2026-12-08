@@ -55,6 +55,14 @@
     };
     if (typeof lastResponse !== 'undefined' && lastResponse && lastResponse.settings) window.updateStickerRewardSettings(lastResponse.settings);
     panel.addEventListener('change', function (event) { if (!event.target.closest('#sticker-custom-form')) save(); });
+    var uploadButton = document.getElementById('uploadStickerImageBtn');
+    if (uploadButton) uploadButton.addEventListener('click', function () {
+        openHostedMediaUploadForInput(document.getElementById('sticker-custom-url'), 'uploadStickerImage', null, function (file) {
+            if (SSNStickers.mediaUrl(file.url) && (!file.contentType || /^image\/(png|jpeg|gif|webp|avif)$/i.test(file.contentType))) return true;
+            status.textContent = 'Choose a PNG, JPEG, GIF, WebP or AVIF sticker.';
+            return false;
+        });
+    });
     document.getElementById('sticker-custom-add').addEventListener('click', function () {
         if (!ready) return;
         var name = document.getElementById('sticker-custom-name').value.trim();

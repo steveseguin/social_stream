@@ -1,3 +1,7 @@
+/*! Copyright (c) Social Stream Ninja contributors. https://socialstream.ninja/
+ * SPDX-License-Identifier: GPL-3.0-only
+ * When redistributing, retain the copyright, license and warranty notices. Mark and date modifications.
+ */
 // Chat Grand Prix: one lap of a circuit that fills the scene. Every point a viewer earns is a burst of speed for their
 // car, and the first to the points target takes the chequered flag. The streamer chooses what earns a point: a chat
 // message, a message with an emote, the !boost command or a donation. The five leaders are listed on the ground inside
@@ -349,7 +353,8 @@
 		var ctx = st.ctx, k = st.k, top0 = by - 181, bl = (bx - BW / 2 - 4) * k, br = (bx + BW / 2 + 4) * k, bt = (by - 186) * k, bb = (by + 222) * k;
 		var art, n, d, p, j, len, ai, x0, y0, x1, y1, s;
 		// Confetti and the podium go anywhere, so they get whole frames.
-		if (phase === 'result' || K.fx.bits.length || K.fx.labels.length) full = true;
+		var hasFullScreenEffects = phase === 'result' || K.fx.bits.length > 0 || K.fx.labels.length > 0;
+		if (hasFullScreenEffects) full = true;
 		// Nothing has moved since the last frame drawn: leave it standing.
 		if (!full && !need && !active) return;
 		need = false; art = track();
@@ -420,7 +425,8 @@
 			rects.push((x0 - 8) * k, (y0 - 8) * k, (x1 - x0 + 16) * k, (y1 - y0 + 16) * k);
 		}
 		K.fx.draw(ctx);
-		full = false;
+		// Clear the last effect frame before returning to partial redraws.
+		full = hasFullScreenEffects;
 	}
 
 	st.onresize = function () { build(); full = true; };

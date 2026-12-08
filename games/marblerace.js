@@ -1,3 +1,7 @@
+/*! Copyright (c) Social Stream Ninja contributors. https://socialstream.ninja/
+ * SPDX-License-Identifier: GPL-3.0-only
+ * When redistributing, retain the copyright, license and warranty notices. Mark and date modifications.
+ */
 // Marble Race: chat types !play, each face becomes a marble, and the field races down a random obstacle course.
 // Built for portrait (9:16). In a wide window the machine keeps its shape; place it with &align=left|center|right.
 (function () {

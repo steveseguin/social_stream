@@ -1,3 +1,7 @@
+/*! Copyright (c) Social Stream Ninja contributors. https://socialstream.ninja/
+ * SPDX-License-Identifier: GPL-3.0-only
+ * When redistributing, retain the copyright, license and warranty notices. Mark and date modifications.
+ */
 /* Corner decorations: Christmas garland. A fir garland with glass baubles, a big ribbon bow, pine cones, holly and
    fairy lights for the top corners; a stack of wrapped presents, a lit lantern, candy canes and baubles for the bottom
    ones. Needs cornerkit.js. Chrome 80 friendly, ASCII only. */

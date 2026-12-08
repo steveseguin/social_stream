@@ -1,3 +1,7 @@
+/*! Copyright (c) Social Stream Ninja contributors. https://socialstream.ninja/
+ * SPDX-License-Identifier: GPL-3.0-only
+ * When redistributing, retain the copyright, license and warranty notices. Mark and date modifications.
+ */
 /* Corner decorations: crystal cavern. A cluster of crystals growing down out of a crust of rock, with glowing vines and
    drops of crystal hanging beside it, for the top corners; crystals standing on a rocky floor among glowing mushrooms,
    loose gems and an old sword left in the stone for the bottom ones. Needs cornerkit.js. Chrome 80 friendly, ASCII only. */

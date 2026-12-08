@@ -1,0 +1,143 @@
+/* All three galleries use the public site's theme and navigation. */
+:root.gallery-site {
+  --bg: var(--site-bg);
+  --panel: var(--site-surface);
+  --ink: var(--site-text);
+  --muted: var(--site-muted);
+  --line: var(--site-line);
+  --accent: var(--site-accent);
+  --accent-text: var(--site-on-button);
+  color-scheme: dark;
+  background: var(--bg);
+}
+:root.gallery-site.light-mode {
+  color-scheme: light;
+}
+.gallery-site body {
+  --background-light: var(--bg);
+  --card-background: var(--panel);
+  --background-card: var(--panel);
+  --panel-2: var(--panel);
+  --text: var(--ink);
+  --text-primary: var(--ink);
+  --text-secondary: var(--muted);
+  --border: var(--line);
+  --border-color: var(--line);
+  --border-strong: var(--line);
+  --primary-color: var(--accent);
+  --primary-dark: var(--accent);
+  --primary-light: var(--accent);
+  --on-primary: var(--accent-text);
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+.gallery-site main {
+  box-sizing: border-box;
+  max-width: 1288px;
+  margin: auto;
+  padding: 20px 24px 48px;
+}
+.studio-index main > .hero, .studio-index main > .filters,
+.studio-index main > .grid, .studio-index main > .pager,
+.studio-index main > .section-title, .studio-index main > .live-list {
+  padding-left: 0;
+  padding-right: 0;
+}
+.gallery-site .gallery-switcher { margin: 0; }
+.gallery-site .gallery-heading, .gallery-site .studio-heading, .gallery-site .intro {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  margin: 24px 0 16px;
+}
+.gallery-site .hero { padding-top: 0; }
+.gallery-site main h1 {
+  color: var(--ink);
+  font: 700 clamp(32px, 4vw, 52px)/1.1 system-ui, sans-serif;
+  letter-spacing: -.045em;
+  margin: 0 0 6px;
+}
+.gallery-heading > div > p, .studio-heading p { margin: 0; color: var(--muted); }
+.gallery-site main select, .gallery-site main input:not([type="checkbox"]) {
+  color: var(--ink);
+  background-color: var(--panel);
+  border-color: var(--line);
+}
+.gallery-site .gallery-card, .gallery-site .card { box-shadow: none; }
+.gallery-site .gallery-preview { padding: 0; background: #090c12; }
+.gallery-site .gallery-preview img { aspect-ratio: 8 / 5; height: auto; }
+.gallery-site .gallery-card-content, .gallery-site .card .meta { padding: 18px; }
+.gallery-site .gallery-card h2, .gallery-site .card .name {
+  color: var(--ink);
+  font: 700 21px/1.2 system-ui, sans-serif;
+  letter-spacing: -.025em;
+}
+.gallery-site .gallery-card-actions { gap: 8px; }
+.gallery-site .gallery-card-actions a {
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  color: var(--ink);
+  font-size: 12px;
+}
+.gallery-site .gallery-open, .gallery-site .card .btn, .gallery-site .game-actions .use-game,
+.gallery-site main button[aria-pressed="true"] { background: var(--accent); color: var(--accent-text); }
+.gallery-site .gallery-card-actions .gallery-open { color: var(--accent-text); }
+.gallery-site .gallery-filters button { border-radius: 8px; background: var(--panel); }
+.gallery-site .gallery-filters button[aria-pressed="true"] { background: var(--accent); }
+.studio-display, .view-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 14px; }
+.studio-display { margin: 6px 0; color: var(--muted); font-size: 14px; }
+.studio-display #count { margin: 0 auto 0 0 !important; }
+.view-options { position: relative; }
+.view-options summary { cursor: pointer; padding: 5px 0; }
+.view-controls {
+  position: absolute;
+  z-index: 5;
+  top: 100%;
+  right: 0;
+  width: max-content;
+  max-width: 85vw;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+}
+@media (max-width: 480px) {
+  .gallery-site body.site-header-offset { padding-top: 0; }
+  .gallery-site .site-header.site-header { position: relative; height: 48px; }
+  .gallery-site .site-header nav.site-nav { top: 100%; max-height: calc(100vh - 48px); }
+  .gallery-site main { padding: 8px 12px 32px; }
+  .gallery-site .gallery-heading, .gallery-site .studio-heading, .gallery-site .intro { margin: 12px 0 10px; }
+  .gallery-site main h1 { font-size: 23px; margin: 0; }
+  .gallery-heading > div > p, .studio-heading p { display: none; }
+  .gallery-site .gallery-grid, .studio-index .grid { gap: 10px; }
+  .gallery-site .gallery-card, .studio-index .card {
+    display: grid;
+    grid-template-columns: 72px minmax(0, 1fr);
+    align-content: start;
+    gap: 4px 10px;
+    padding: 10px;
+  }
+  .gallery-card .gallery-preview, .studio-index[data-cols] .thumb {
+    grid-area: 1 / 1 / 3 / 2;
+    align-self: start;
+    height: 48px;
+    border-radius: 5px;
+    overflow: hidden;
+  }
+  .gallery-site .gallery-preview img { width: 100%; height: 100%; object-fit: contain; }
+  .gallery-site .gallery-card-content, .studio-index .card .meta, .studio-index .card .meta > div { display: contents; }
+  .gallery-card .gallery-category, .studio-index .card .sub { grid-area: 1 / 2; padding-right: 32px; }
+  .gallery-site .gallery-card h2, .studio-index .card .name { grid-area: 2 / 2; font-size: 16px; margin: 0; padding-right: 32px; overflow-wrap: anywhere; }
+  .gallery-card .gallery-description, .gallery-card .gallery-card-actions, .gallery-card .gallery-variant { grid-column: 1 / -1; margin: 4px 0 0; }
+  .studio-index .card .btn { grid-column: 2; justify-self: start; }
+  .gallery-site button.overlay-star { width: 32px; height: 32px; top: 6px; right: 6px; font-size: 21px; }
+  .studio-index .filters > .toolbar { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .studio-display { gap: 6px 10px; }
+  .studio-display #count, .studio-display .tool, .view-options summary { font-size: 13px; }
+  .studio-index .pg { min-width: 30px; margin-right: 4px; padding: 5px 7px; }
+}

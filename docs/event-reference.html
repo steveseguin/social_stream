@@ -43,7 +43,7 @@
 </head>
 <body>
     <a class="skip-link" href="#quick-availability">Skip to event reference</a>
-    <header class="site-header"><div class="site-bar"><a class="site-brand" href="../index.html"><img src="../icons/logo.svg" width="32" height="32" alt=""><span>Social Stream Ninja</span></a><nav class="site-nav" id="ssn-site-nav" aria-label="Main navigation"><a href="../index.html">Home</a><a href="../docs/features.html">Features</a><a href="../docs/inspiration.html" class="site-priority-inspiration">Inspiration</a><a href="../docs/download.html">Download</a><a href="../docs/guides.html">Guides</a><a href="../docs/commands.html">Commands &amp; API</a><a href="../docs/supported-sites.html">Supported Sites</a><a href="../docs/overlay-gallery.html" class="site-priority-gallery">Overlay Gallery</a><a href="../docs/services.html" class="site-priority-hire">Hire</a><a href="../docs/support.html">Support</a></nav><div class="site-actions"><button class="site-theme" type="button" aria-label="Switch theme"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18Z" fill="currentColor" stroke="none"/></svg></button><button class="site-menu" type="button" aria-label="Open navigation menu" aria-expanded="false" aria-controls="ssn-site-nav"><span aria-hidden="true">&#9776;</span></button></div></div></header>
+    <header class="site-header"><div class="site-bar"><a class="site-brand" href="../index.html"><img src="../icons/logo.svg" width="32" height="32" alt=""><span>Social Stream Ninja</span></a><nav class="site-nav" id="ssn-site-nav" aria-label="Main navigation"><a href="../index.html">Home</a><a href="../docs/features.html">Features</a><a href="../docs/inspiration.html">Inspiration</a><a href="../docs/download.html">Download</a><a href="../docs/guides.html">Guides</a><a href="../docs/supported-sites.html">Supported Sites</a><a href="../docs/overlay-gallery.html">Overlay Gallery</a><a href="../docs/support.html">Support</a></nav><div class="site-actions"><button class="site-theme" type="button" aria-label="Switch theme"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18Z" fill="currentColor" stroke="none"/></svg></button><button class="site-menu" type="button" aria-label="Open navigation menu" aria-expanded="false" aria-controls="ssn-site-nav"><span aria-hidden="true">&#9776;</span></button></div></div></header>
 
     <main id="event-reference">
         <div class="events-container">
@@ -88,6 +88,7 @@
                                     <li><a href="#twitch-ws">Twitch EventSub</a></li>
                                     <li><a href="#obs-flow-actions">OBS</a></li>
                                     <li><a href="#captions">Captions</a></li>
+                                    <li><a href="#streamelements">StreamElements</a></li>
                                     <li><a href="#streamlabs-alertbox">Streamlabs</a></li>
                                     <li><a href="#tiktok">TikTok</a></li>
                                     <li><a href="#whatnot">Whatnot</a></li>
@@ -521,7 +522,7 @@
                       <li><code>video_stats</code> uses a structured <code>meta</code> object for external encoder/server health, including <code>provider</code>, <code>label</code>, <code>online</code>, <code>bitrateKbps</code>, <code>rttMs</code>, <code>bufferMs</code>, packet loss/drop counters, and optional codec details.</li>
                     <li>Donation-style events may include a descriptive object: for example <code>{ amount, currency, supporter }</code> for Kick, <code>{ bits }</code> for Twitch cheers. Membership events have their own source-specific metadata; they are not automatically monetary donations.</li>
                     <li>Normalized Stripe, Ko-fi, Buy Me a Coffee, and Fourthwall webhook messages include provider-scoped <code>meta.webhookId</code>, copied from the provider's stable event identifier, so downstream pages can suppress retry and mixed-transport duplicates.</li>
-                    <li>Twitch raids pass <code>{ fromId, fromLogin, viewers }</code>. Other sources differ: Whatnot uses <code>meta.numRaiders</code>, while SharePlay uses optional <code>meta.fromLogin</code>/<code>meta.viewers</code>. Check the source-specific row before reading raid metadata.</li>
+                    <li>Twitch raids use <code>meta.viewers</code> for the raid size when known. EventSub also provides <code>meta.fromId</code> and <code>meta.fromLogin</code>. Whatnot uses <code>meta.numRaiders</code>, while SharePlay uses optional <code>meta.fromLogin</code> and <code>meta.viewers</code>.</li>
                     <li>Twitch EventSub reward redemptions expose <code>meta.rewardId</code>, <code>cost</code>, <code>rewardTitle</code>, <code>redemptionId</code>, and a legacy <code>alias</code> alongside the prepared message. DOM reward cards and other sources may supply fewer or different fields.</li>
                     <li><code>user_banned</code> is metadata-only for moderation widgets. It intentionally omits <code>chatname</code> and <code>chatmessage</code>; use <code>meta.username</code>, <code>meta.displayName</code>, <code>meta.avatarUrl</code>, and <code>meta.profileUrl</code>.</li>
                     <li>Chat transports that support source-control delete sync should expose the platform-native chat identifier as <code>meta.messageId</code> instead of relying on the dock's internal <code>data-mid</code> value. Loco prefixes the message ID with the stream ID so that a moderator's deletion matches only that stream.</li>
@@ -900,7 +901,7 @@
                             <tr>
                                 <td><code>raid</code></td>
                                 <td>EventSub <code>channel.raid</code> or USERNOTICE <code>msg-id=raid</code>.</td>
-                                <td><code>meta</code> = { fromId, fromLogin, viewers }. Cloud Lightweight's opt-in IRC raid alerts use these fields and preserve the native notice ID.</td>
+                                <td>WebSocket IRC reports the numeric raid size in <code>meta.viewers</code> when Twitch supplies it. EventSub also includes <code>meta.fromId</code> and <code>meta.fromLogin</code>. Cloud Lightweight's opt-in IRC raid alerts preserve the sender fields and native notice ID.</td>
                             </tr>
 							<tr>
 								<td><code>watch_streak</code></td>
@@ -1095,9 +1096,16 @@
                 </div>
                 </article>
 
+                <article class="platform-card" id="streamelements">
+                    <h3>StreamElements overlay</h3>
+                    <p>Alerts use the originating provider as <code>type</code>. Follows set <code>event</code> to <code>follow</code>. When available, <code>meta.activityId</code> identifies the alert and <code>meta.messageId</code> identifies a chat message.</p>
+                    <p>To capture StreamElements bot replies through the overlay's Twitch chat widget, add <code>ssnbotchat</code> to the StreamElements source URL. These replies carry <code>type: "twitch"</code> and <code>bot: true</code>.</p>
+                </article>
+
                 <article class="platform-card" id="streamlabs-alertbox">
                     <h3>Streamlabs Alert Box</h3>
                     <p>Socket alerts identify Streamlabs with <code>meta.platform: "streamlabs"</code>. The alert kind stays in <code>type</code> and <code>event</code>; <code>meta.sourcePlatform</code> identifies the upstream service when supplied.</p>
+                    <p>Socket donations carry a stable <code>meta.messageId</code> when Streamlabs supplies a donation ID or event ID. Donations that share only a batch event ID use their position in the batch to distinguish them.</p>
                     <p class="source-note">Implementation: <code>sources/streamlabs.js</code> (alert-box DOM); optional socket bridge at <code>sources/websocket/streamlabs.html</code></p>
                     <ul class="requirements">
                         <li>Keep your Streamlabs alert box open in a tab or browser source so alerts render; the content script reads the alert DOM for message/image/tokens.</li>
@@ -1133,7 +1141,7 @@
                             <tr>
                                 <td><code>gift</code></td>
                                 <td>Gifted memberships/subs.</td>
-                                <td><code>meta.tokens.amount</code> may show gift count; <code>meta.tokens.levelName</code> can hold tier.</td>
+                                <td>For a widget gift announcement, <code>meta.count</code> is the number of memberships when the widget supplies a count. <code>meta.tokens.levelName</code> can hold the tier. When the widget identifies both the recipient and the giver, the recipient's alert carries <code>membership: "gift_recipient"</code>.</td>
                             </tr>
                             <tr>
                                 <td><code>follow</code></td>
@@ -1143,7 +1151,7 @@
                             <tr>
                                 <td><code>raid</code></td>
                                 <td>Raid alerts.</td>
-                                <td><code>meta.tokens.count</code> holds the raider count when present.</td>
+                                <td><code>meta.viewers</code> gives the numeric raider count when available. The widget also keeps the original count in <code>meta.tokens.count</code>.</td>
                             </tr>
                             <tr>
                                 <td><code>redeem</code></td>

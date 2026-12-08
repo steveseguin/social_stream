@@ -1,3 +1,7 @@
+/*! Copyright (c) Social Stream Ninja contributors. https://socialstream.ninja/
+ * SPDX-License-Identifier: GPL-3.0-only
+ * When redistributing, retain the copyright, license and warranty notices. Mark and date modifications.
+ */
 /* Stacked dioramas pack: slowly turning pixel-art worlds built from stacks of flat slices ("sprite stacking").
    Every object is written as a rule for what fills each little cube of a grid. The grid is lit once, in world space
    (a low sun, a cool sky, shadows, lamps), and cut into flat slices; a frame is nothing but drawImage calls, lowest slice

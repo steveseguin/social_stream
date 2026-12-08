@@ -1,3 +1,7 @@
+/*! Copyright (c) Social Stream Ninja contributors. https://socialstream.ninja/
+ * SPDX-License-Identifier: GPL-3.0-only
+ * When redistributing, retain the copyright, license and warranty notices. Mark and date modifications.
+ */
 /* Small thank-you moments pack: a corner-sized sticker pop for likes and shares (stickerpop), a neon thank-you sign
    (neonthanks), a raid fleet (raidfleet), a level-up pillar of light (levelup) and a toast with clinking glasses (clink).
    Built on fxkit.js. Every moment plays a short story and leaves the frame clear; the viewer's name, a small caption and a
@@ -1495,6 +1499,35 @@
 				g.strokeStyle = ink; g.lineWidth = 2; g.beginPath(); g.moveTo(N[0], N[1]); g.lineTo(B[0], B[1]); g.stroke();
 			}
 		},
+		biplane: {
+			w: 310, h: 160, cx: 150, cy: 79, k: 1.45, a: "#c94137", b: "#ffdb82", tail: [22, 82], tow: [24, 84], ribbons: 0, font: "Fredoka",
+			paint: function (g, C) {
+				var ink = "#382c39";
+				function shape(points, fill) { rfPoly(g, points, fill, ink, 2.4); }
+				function oval(x, y, rx, ry, fill) {
+					g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, TAU); g.fillStyle = fill; g.fill();
+					g.strokeStyle = ink; g.lineWidth = 2; g.stroke();
+				}
+				// Landing gear, rudder, lacquered fuselage and open cockpit.
+				shape([[145,96],[164,135],[192,99]], "#92776b");
+				oval(166,135,12,13,ink); oval(166,135,5,5,"#aaadb2");
+				shape([[22,82],[15,40],[34,42],[66,79]], C.a);
+				oval(135,83,112,20,rfGrad(g,0,64,0,106,[0,C.a,.35,C.a,1,K.shade(C.a,.45)]));
+				shape([[26,82],[218,80],[221,86],[57,87]], C.b);
+				oval(137,66,18,6,ink); oval(143,60,7,9,"#a77044");
+				shape([[151,63],[155,50],[165,62]],"#b8e6ee");
+				// Two cambered wings tied together by struts and crossing wires.
+				shape([[69,96],[203,97],[226,107],[91,108]], C.a);
+				g.strokeStyle = ink; g.lineWidth = 3;
+				[[92,43,104,97],[181,42,191,98],[104,97,181,42]].forEach(function (s) {
+					g.beginPath(); g.moveTo(s[0],s[1]); g.lineTo(s[2],s[3]); g.stroke();
+				});
+				shape([[58,37],[203,36],[231,45],[78,48]], C.a);
+				shape([[61,38],[201,37],[207,39],[67,41]], C.b);
+				oval(238,82,11,19,"#dfba83");
+				oval(250,80,3,36,"rgba(209,232,237,.7)"); oval(250,82,6,6,ink);
+			}
+		},
 		airships: {
 			w: 350, h: 212, cx: 175, cy: 96, k: 1.4, a: "#c8323a", b: "#f2b53a", tail: [16, 72], tow: [20, 80], lamp: [176, 186], ribbons: 1, font: "Cinzel",
 			paint: function (g, C) {
@@ -2052,6 +2085,7 @@
 
 	SSO.register({
 		id: "raidfleet",
+		alertTrigger: "raid",
 		name: "Raid: the fleet arrives",
 		category: "rewards",
 		description: "A fleet sweeps in from the left in formation, ribbons streaming, and the lead craft tows a long banner with the raiding channel's name while a counter ticks up to the number of raiders. Then it runs off, comes back once the other way further off, and is gone. Paper planes, airships, rockets, pirate galleons on a strip of sea or little UFOs. Clears to fully transparent when it ends.",
@@ -2081,6 +2115,26 @@
 			{ name: "Blue paper planes (vertical)", tags: ["celebrate", "vertical", "cute"], values: { canvas: "tall", color: "2f8bff", color2: "ffffff", count: 88, name: "StarGazer" } }
 		],
 		render: function (root, c, ctx) { runMoment(root, c, ctx, { id: "raidfleet", thumb: 8, min: 8 }, raidScene); }
+	});
+
+	SSO.register({
+		id: "tipplane", name: "Donation banner flyover", category: "rewards", donations: "all",
+		description: "A biplane tows the donor's name and amount across the stream on a rippling banner.",
+		size: [1920, 1080], sizeFor: K.stageSize,
+		fields: [
+			{ key: "name", label: "Viewer name", type: "text", group: "Banner", default: "SkyPilot", live: true },
+			{ key: "amount", label: "Amount", type: "text", group: "Banner", default: "$20", live: true },
+			{ key: "fleet", label: "Aircraft", type: "select", group: "Look", default: "biplane", options: [["biplane", "Vintage biplane"], ["planes", "Paper planes"]] },
+			{ key: "pos", label: "Flight path", type: "select", group: "Look", default: "upper", options: [["upper", "Upper screen"], ["center", "Middle"], ["lower", "Lower screen"]] },
+			{ key: "color", label: "Aircraft colour", type: "color", group: "Look", default: "" },
+			{ key: "color2", label: "Banner colour", type: "color", group: "Look", default: "" }, K.CANVAS_FIELD
+		].concat(tailFields(10, "sfx-quick-swish", 8)),
+		presets: [{ name: "Barnstormer donation flyover", tags: ["retro", "celebrate"], values: {} },
+			{ name: "Paper plane thank-you", tags: ["cute", "celebrate"], values: { fleet: "planes", pos: "center" } }],
+		render: function (root, c, ctx) {
+			var flight = Object.assign({}, c, { label: c.amount, count: 0, size: 1, namesize: 110, density: 0.3, dim: 0 });
+			runMoment(root, flight, ctx, { id: "tipplane", thumb: 8, min: 8 }, raidScene);
+		}
 	});
 
 	// ================================================================ level up: pillar of light

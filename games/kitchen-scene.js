@@ -1,3 +1,7 @@
+/*! Copyright (c) Social Stream Ninja contributors. https://socialstream.ninja/
+ * SPDX-License-Identifier: GPL-3.0-only
+ * When redistributing, retain the copyright, license and warranty notices. Mark and date modifications.
+ */
 // Crew Kitchen, drawn: chat cooks four orders together by tossing each recipe's three ingredients into the pot.
 // The rules live in teamplay-engine.js and chat arrives through audience-page.js; this file only draws what the engine reports.
 (function () {

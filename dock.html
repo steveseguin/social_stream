@@ -1,7 +1,16 @@
 <html lang="en">
 	<head>
     <meta content="text/html;charset=utf-8" http-equiv="Content-Type" />
-    <meta name="description" content="Dashboard. Part of the Social Stream Ninja toolkit for managing live chat, stream overlays and audience interactions.">
+    <!-- Copyright (c) Social Stream Ninja contributors. https://socialstream.ninja/
+         Social Stream Ninja code is licensed under GPLv3. When redistributing, retain the copyright, license and warranty notices. Mark and date modifications. -->
+    <meta name="dcterms.source" content="https://socialstream.ninja/dock.html">
+    <meta name="author" content="Social Stream Ninja contributors">
+    <link rel="author" href="https://socialstream.ninja/">
+    <link rel="license" href="https://www.gnu.org/licenses/gpl-3.0.html">
+    <meta property="og:site_name" content="Social Stream Ninja">
+    <meta property="og:title" content="Live Chat Dock and Overlay | Social Stream Ninja">
+    <meta property="og:description" content="Read chat from your connected platforms in one feed or display the rolling chat as an OBS overlay.">
+    <meta name="description" content="Read chat from your connected platforms in one feed or display the rolling chat as an OBS overlay.">
   <script type="text/javascript" src="./js/local-server-url.js"></script>
 		<meta name="viewport" content="width=device-width,initial-scale=1" />
 
@@ -14,6 +23,7 @@
 		<script type="text/javascript" src="currency.js"></script>
 		<script type="text/javascript" src="./libs/objects.js"></script>
 <script src="./shared/utils/chatBadges.js"></script>
+<script src="./shared/config/source-icons.js"></script>
 <script src="./shared/utils/chatHtml.js"></script>
 <link data-dock-style rel="stylesheet" href="./shared/utils/chatBadges.css">
 		<script src="./shared/utils/contentImage.js"></script>
@@ -3636,6 +3646,37 @@
 			var tainted = false;
 
 			var urlParams = new URLSearchParams(window.location.search);
+			var dockIcons = urlParams.has("sourceicons") && window.SSNSourceIcons ? SSNSourceIcons.read(urlParams.get("sourceicons")) : null;
+
+			function renderPlatformIcon(type, onAvatar) {
+				if (dockIcons && dockIcons.only && !dockIcons.only.includes(type)) return "";
+				var original = "./sources/images/" + type + ".png";
+				var src = original;
+				var attributes = "";
+				if (dockIcons) {
+					var entry = dockIcons.sources[type] || {};
+					var style = entry.style || dockIcons.style;
+					if (style) {
+						original = SSNSourceIcons.imageURL(type, "original");
+						src = SSNSourceIcons.imageURL(type, style, entry);
+					}
+					if (src !== original) attributes += ' data-icon-fallback="' + escapeAttributeValue(original) + '"';
+					if (entry.size) attributes += ' style="zoom:' + (entry.size / 100) + '"';
+				}
+				return '<img src="' + escapeAttributeValue(src) + '" class="icon hl-source-type' + (onAvatar ? ' avatar-badge' : '') + '" data-icon-name="' + escapeAttributeValue(type) + '"' + attributes + ' />';
+			}
+
+			document.addEventListener("error", function(event) {
+				var img = event.target;
+				if (!img.matches || !img.matches("img.hl-source-type[data-icon-name]")) return;
+				if (img.hasAttribute("data-icon-fallback")) {
+					var original = img.dataset.iconFallback;
+					img.removeAttribute("data-icon-fallback");
+					img.src = original;
+				} else {
+					img.style.display = "none";
+				}
+			}, true);
 			if (urlParams.has("hidescrollbar")) {
 				document.documentElement.classList.add("hidescrollbar");
 			}
@@ -6186,6 +6227,14 @@
 						
 
 						window.obsstudio.getStatus(function (obsStatus) {
+							// OBS injects the Browser Source stylesheet after the page finishes loading.
+							if (document.readyState !== "complete") {
+								var rootStyle = document.documentElement.style;
+								rootStyle.setProperty("--obs-loading-background", "transparent");
+								window.addEventListener("load", function () {
+									rootStyle.removeProperty("--obs-loading-background");
+								}, { once: true });
+							}
 							getById("menu").style.display = "none";
 							hardFilter=true;
 							getById("output").style.marginBottom = "0";
@@ -6283,7 +6332,7 @@
 
 			if (window.obsstudio) {
 				bindObsBrowserSourceEvents();
-				document.documentElement.style.setProperty("--background-color", "#2B2E38");
+				document.documentElement.style.setProperty("--background-color", "var(--obs-loading-background, #2B2E38)");
 				document.documentElement.style.setProperty("--menu-background-color", "#191B26");
 			} else if (isMELD){
 				document.documentElement.style.setProperty("--background-color", "#0000");
@@ -6474,6 +6523,7 @@
 
 			var hideEmojiOnly = false;
 			var hideNotQueued = false;
+			var queueOpenedAtLiveEdge = false;
 
 			if (urlParams.has("queueonly")) {
 				hideNotQueued = true;
@@ -6930,6 +6980,7 @@
 			}
 
 			function selectDockNodesForPruning(nodes, limit, fromBottom) {
+				if (nodes.length <= limit) return [];
 				var visibleNodes = [];
 				var hiddenNodes = [];
 				Array.prototype.forEach.call(nodes, function(node) {
@@ -7822,7 +7873,8 @@
 				}
 				historyReturnSyncPending = false;
 				historyReturnSyncTimedOut = false;
-				if (!reloadRecentHistory) {
+				// A cleared dock ignores saved history. Resume from its live buffer immediately.
+				if (!reloadRecentHistory || historyViewCleared) {
 					waitingForRecentHistory = false;
 					flushMissedLiveBuffer();
 					jumptoBottom2();
@@ -8384,6 +8436,8 @@
 			var CROSS_TRANSPORT_DEDUPE_TTL_MS = 12000;
 			var IDLESS_CROSS_TRANSPORT_DEDUPE_TTL_MS = 1000;
 			var recentTransportDeliveries = new Map();
+			var lastTransportDeliveryAt = 0;
+			var lastUnorderedTransportAt = -Infinity;
 			var recentIdlessTransportDeliveries = new Map();
 			function stableTransportStringify(value, isRoot) {
 				if (value === null || typeof value !== "object") {
@@ -8469,15 +8523,22 @@
 					return isDuplicateIdlessTransportDelivery(key, source);
 				}
 				var now = Date.now();
-				recentTransportDeliveries.forEach(function (seenSources, seenKey) {
+				// If the clock moves back, scan all entries until the out-of-order timestamps expire.
+				if (now < lastTransportDeliveryAt) {
+					lastUnorderedTransportAt = Math.max(lastUnorderedTransportAt, lastTransportDeliveryAt);
+				}
+				lastTransportDeliveryAt = now;
+				for (const [seenKey, seenSources] of recentTransportDeliveries) {
 					var newestSeenAt = 0;
 					Object.keys(seenSources).forEach(function (seenSource) {
 						newestSeenAt = Math.max(newestSeenAt, seenSources[seenSource]);
 					});
 					if (now - newestSeenAt > CROSS_TRANSPORT_DEDUPE_TTL_MS) {
 						recentTransportDeliveries.delete(seenKey);
+					} else if (now - lastUnorderedTransportAt > CROSS_TRANSPORT_DEDUPE_TTL_MS) {
+						break;
 					}
-				});
+				}
 				var seenSources = recentTransportDeliveries.get(key) || {};
 				var duplicate = Object.keys(seenSources).some(function (seenSource) {
 					return seenSource !== source && now - seenSources[seenSource] <= CROSS_TRANSPORT_DEDUPE_TTL_MS;
@@ -8487,6 +8548,8 @@
 					return true;
 				}
 				seenSources[source] = now;
+				// Move a refreshed key to the back so pruning can stop at the first live entry.
+				recentTransportDeliveries.delete(key);
 				recentTransportDeliveries.set(key, seenSources);
 				return false;
 			}
@@ -8856,6 +8919,7 @@
 					historyReturnSyncTimedOut = false;
 					//console.log(data);
 					setTimeout(()=>{
+						if (historyViewCleared) return;
 						var recentMessages = prependRecentHistory ? data.recentHistory : data.recentHistory.slice().reverse();
 						recentMessages.forEach(function(msg) {
 							//console.log({contents:msg});
@@ -10846,6 +10910,10 @@
 				// #show_only_queue
 				var ele = getById("show_only_queue");
 				if (ele.dataset.state == "0") {
+					var scroller = alignbottom || fadetop ? mainOutputWindow : document.scrollingElement;
+					queueOpenedAtLiveEdge = !manualScrollMode && !horizontal && !reversed &&
+						!historyBrowsing && !historyReturnSyncPending && scroller &&
+						scroller.scrollHeight - scroller.clientHeight - scroller.scrollTop <= 2;
 					ele.dataset.state = "1";
 					//document.documentElement.style.setProperty("--show-queue-only", "none");
 					hideNotQueued = true;
@@ -10859,6 +10927,9 @@
 					ele.title = "Queue — 📑 Show only the messages in queue";
 				}
 				redoOdd();
+				if (!hideNotQueued && queueOpenedAtLiveEdge && !historyBrowsing && !historyReturnSyncPending) {
+					jumptoBottom2();
+				}
 				if (historyMode && historyScrollContainer) {
 					// Filtering can collapse the list; its scroll event is not a request to browse history.
 					historyLastScrollTop = historyScrollContainer.scrollTop;
@@ -12826,14 +12897,9 @@
 						chatImg = "";
 					}
 
-					if (largeavatar && showType && showsource) {
+					if (showType && showsource) {
 						var sourceNameText = showSourceName ? '<span class="source-name">' + escapeHtml(showType.charAt(0).toUpperCase() + showType.slice(1)) + '</span>' : '';
-						var safeShowType = escapeAttributeValue(showType);
-						showType = '<img src="./sources/images/' + safeShowType + '.png" class="icon hl-source-type avatar-badge" data-icon-name="' + safeShowType + '" onerror="this.style.display=\'none\'" />' + sourceNameText;
-					} else if (showType && showsource) {
-						var sourceNameText = showSourceName ? '<span class="source-name">' + escapeHtml(showType.charAt(0).toUpperCase() + showType.slice(1)) + '</span>' : '';
-						var safeShowType = escapeAttributeValue(showType);
-						showType = '<img src="./sources/images/' + safeShowType + '.png" class="icon hl-source-type" data-icon-name="' + safeShowType + '" onerror="this.style.display=\'none\'" />' + sourceNameText;
+						showType = renderPlatformIcon(showType, largeavatar) + sourceNameText;
 					} else {
 						showType = "";
 					}
@@ -13404,27 +13470,14 @@
 						var nameEle = node.querySelector(".hl-name"); // we're going to resize long names to be smaller if they are longer than the message's height
 						if (nameEle) {
 							var parentFontSize = parseFloat(window.getComputedStyle(nameEle.parentElement).fontSize);
-							if (hlMessage && hlMessage.innerText) {
-								var ccc = 0;
-								while (hlMessage.clientHeight < nameEle.clientHeight || nameEle.clientHeight < nameEle.scrollHeight || nameEle.clientWidth < nameEle.scrollWidth) {
-									var fontsize = parseInt(window.getComputedStyle(nameEle).fontSize);
-									if (!(parentFontSize > 0)) break;
-									nameEle.style.fontSize = (100 * (fontsize - 1) / parentFontSize) + "%";
-									ccc += 1;
-									if (ccc > 8) {
-										break;
-									}
-								}
-							} else {
-								var ccc = 0;
-								while (hlMessage.clientHeight < nameEle.clientHeight || nameEle.clientWidth < nameEle.scrollWidth || nameEle.clientHeight < nameEle.scrollHeight) {
-									var fontsize = parseInt(window.getComputedStyle(nameEle).fontSize);
-									if (!(parentFontSize > 0)) break;
-									nameEle.style.fontSize = (100 * (fontsize - 1) / parentFontSize) + "%";
-									ccc += 1;
-									if (ccc > 8) {
-										break;
-									}
+							var ccc = 0;
+							while (hlMessage.clientHeight < nameEle.clientHeight || nameEle.clientHeight < nameEle.scrollHeight || nameEle.clientWidth < nameEle.scrollWidth) {
+								var fontsize = parseInt(window.getComputedStyle(nameEle).fontSize);
+								if (!(parentFontSize > 0)) break;
+								nameEle.style.fontSize = (100 * (fontsize - 1) / parentFontSize) + "%";
+								ccc += 1;
+								if (ccc > 8) {
+									break;
 								}
 							}
 						}
@@ -14707,6 +14760,7 @@
 				odd = false;
 				if (historyMode) {
 					historyViewCleared = true;
+					historyMissedLiveBuffer = [];
 					historyBrowsing = false;
 					isLoadingHistory = false;
 					waitingForRecentHistory = false;

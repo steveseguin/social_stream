@@ -763,6 +763,8 @@ try {
 	var checkingMissingChat = false;
 	const quotaPausedUntil = new Map();
 	var tokenRefreshPromise = null;
+	var authRetryTimer = null;
+	var authRetryDelay = 5000;
 	const DEFAULT_QUOTA_WARNING_TEXT = "We've hit the default YouTube API quota. In the desktop app, you can add your own YouTube project to use your own quota.";
 	const INNERTUBE_EMOJI_CACHE_TTL = 14 * 24 * 60 * 60 * 1000;
 	
@@ -3439,6 +3441,9 @@ function enableBackgroundKeepAlive() {
 		}
 		setStoredAuthSource(authSource || YT_AUTH_SOURCE_HOSTED);
 	}function clearStoredToken() {
+		clearTimeout(authRetryTimer);
+		authRetryTimer = null;
+		authRetryDelay = 5000;
 		localStorage.removeItem('youtubeOAuthToken');
 		localStorage.removeItem('youtubeOAuthExpiry');
 		localStorage.removeItem('youtubeRefreshToken');
@@ -4039,7 +4044,7 @@ function enableBackgroundKeepAlive() {
 			return;
 		}
 		if (error && error.ytStatus === 401) {
-			await refreshAccessToken(localStorage.getItem('youtubeRefreshToken'));
+			if (!await refreshToken()) return;
 			if (!isCurrentLiveChatConnection(connection) || liveChatStreamAbortController || liveChatStreamActive) return;
 			scheduleAuthRetry();
 			return;
@@ -4087,7 +4092,7 @@ function enableBackgroundKeepAlive() {
 			return;
 		}
 		if (error && error.ytStatus === 401) {
-			await refreshAccessToken(localStorage.getItem('youtubeRefreshToken'));
+			if (!await refreshToken()) return;
 			if (!isCurrentLiveChatConnection(connection)) return;
 			scheduleAuthRetry();
 			return;
@@ -5398,14 +5403,56 @@ function enableBackgroundKeepAlive() {
 		}
 	}
 
-	function verifyAndUseToken(token) {
+	function useRenewedYouTubeToken(refresh) {
+		if (!refresh || refresh !== localStorage.getItem('youtubeRefreshToken')) return false;
+		const token = localStorage.getItem('youtubeOAuthToken');
+		if (!token || !(Number(localStorage.getItem('youtubeOAuthExpiry')) > Date.now())) return false;
+		verifyAndUseToken(token, true);
+		return true;
+	}
+
+	function scheduleYouTubeAuthRetry(retry) {
+		if (authRetryTimer !== null) return;
+		const token = localStorage.getItem('youtubeOAuthToken');
+		const refresh = localStorage.getItem('youtubeRefreshToken');
+		const delay = authRetryDelay;
+		authRetryDelay = Math.min(delay * 2, 60000);
+		authRetryTimer = setTimeout(() => {
+			authRetryTimer = null;
+			if (refresh !== localStorage.getItem('youtubeRefreshToken')) return;
+			if (token === localStorage.getItem('youtubeOAuthToken')) retry();
+			else useRenewedYouTubeToken(refresh);
+		}, delay);
+		const message = 'Retrying YouTube connection in ' + delay / 1000 + 's';
+		showSocketInterface();
+		if (!liveChatId) updateHeaderInfo(username || 'Saved sign-in', message);
+		notifyYouTubeWssStatus('warn', message);
+	}
+
+	function isTemporaryYouTubeAuthError(error) {
+		const status = Number(error.status || error.ytStatus);
+		if (error.payload?.error === 'temporarily_unavailable' || error.payload?.error === 'server_error') return true;
+		if (status) return status === 408 || status === 429 || status >= 500;
+		return error.name === 'TypeError' || error.name === 'AbortError' ||
+			/network|fetch failed|failed to fetch|timed? ?out|temporarily[ _]unavailable|service unavailable|ECONNRESET|ENOTFOUND|EAI_AGAIN/i.test(error.message);
+	}
+
+	function verifyAndUseToken(token, justRenewed = false) {
+		if (token !== localStorage.getItem('youtubeOAuthToken')) return;
+		clearTimeout(authRetryTimer);
+		authRetryTimer = null;
 		try {
 			getUserInfo(token).then(async userInfo => {
+				if (token !== localStorage.getItem('youtubeOAuthToken')) return;
+				authRetryDelay = 5000;
 				if (userInfo && userInfo.items && userInfo.items.length > 0) {
 					const userItem = userInfo.items[0];
 					authenticatedChannelId = userItem.id || "";
 					if (youtubeAutoBan) youtubeAutoBan.refresh();
 					username = userItem.snippet.title;
+					// An established chat may have stopped reading while its access token was being renewed.
+					if (justRenewed && liveChatId && !fetchTimeout && !liveChatStreamActive &&
+						!liveChatStreamAbortController && !liveChatPollingActive && !checkingMissingChat) scheduleAuthRetry(0);
 					if (userItem.snippet.thumbnails && userItem.snippet.thumbnails.default) {
 						const avatarContainer = document.getElementById('user-avatar');
 						if (avatarContainer) {
@@ -5454,14 +5501,15 @@ function enableBackgroundKeepAlive() {
 						document.getElementById('likes-count').textContent = '-';
 						updateLookForYouTubeStreamsButton();
 					}
-					showSocketInterface();
+					if (token === localStorage.getItem('youtubeOAuthToken')) showSocketInterface();
 				} else {
 					console.warn('Authenticated but unable to load YouTube profile from channels?mine=true');
 					showSocketInterface();
 					updateHeaderInfo(username || 'Signed in', 'Quota exceeded');
 					showQuotaAuthFailure(getPostSignInQuotaMessage());
 				}
-			}).catch(error => {
+			}, error => {
+				if (token !== localStorage.getItem('youtubeOAuthToken')) return;
 				if (isQuotaError(error)) {
 					console.error('Quota exceeded while validating YouTube account after sign-in:', error);
 					showSocketInterface();
@@ -5469,20 +5517,21 @@ function enableBackgroundKeepAlive() {
 					showQuotaAuthFailure(getPostSignInQuotaMessage());
 					return;
 				}
-				if (error.message && error.message.includes('401')) {
-					refreshAccessToken(localStorage.getItem('youtubeRefreshToken'));
+				if (error.ytStatus === 401) {
+					if (justRenewed && localStorage.getItem('youtubeRefreshToken')) scheduleYouTubeAuthRetry(refreshToken);
+					else refreshToken();
+				} else if (error.name === 'SyntaxError' || isTemporaryYouTubeAuthError(error)) {
+					scheduleYouTubeAuthRetry(() => verifyAndUseToken(token, justRenewed));
 				} else {
 					console.error('Error validating token:', error);
-					clearStoredToken();
-					showAuthButton();
 					const reason = String(error?.ytMessage || error?.ytReason || error?.message || 'Unknown validation error');
 					showOAuthFailure(`Sign-in succeeded, but account validation failed: ${reason}`);
 				}
+			}).catch(error => {
+				if (token === localStorage.getItem('youtubeOAuthToken')) console.error('Error opening signed-in YouTube chat:', error);
 			});
 		} catch (error) {
 			console.error('Error in verifyAndUseToken:', error);
-			clearStoredToken();
-			showAuthButton();
 		}
 	}
 	function parseFragment(hash) {
@@ -5505,7 +5554,8 @@ function enableBackgroundKeepAlive() {
 		if (tokenRefreshPromise) {
 			return tokenRefreshPromise;
 		}
-		tokenRefreshPromise = (async () => {
+		if (authRetryTimer !== null) return false;
+		tokenRefreshPromise = Promise.resolve().then(() => {
 			console.log('Attempting to refresh token or re-authenticate.');
 			const storedRefreshToken = localStorage.getItem('youtubeRefreshToken');
 			if (storedRefreshToken) {
@@ -5514,7 +5564,7 @@ function enableBackgroundKeepAlive() {
 			clearStoredToken();
 			showAuthButton();
 			return false;
-		})().finally(() => {
+		}).finally(() => {
 			tokenRefreshPromise = null;
 		});
 		return tokenRefreshPromise;
@@ -5591,20 +5641,27 @@ function enableBackgroundKeepAlive() {
 	}
 	async function postHostedYouTubeAuthJson(path, payload) {
 		async function postToBase(baseUrl) {
-			const response = await fetch(baseUrl + path, {
-				method: 'POST',
-				headers: { 'Content-Type': 'application/json' },
-				body: JSON.stringify(payload)
-			});
-			const data = await response.json().catch(() => ({}));
-			if (!response.ok) {
-				const msg = data?.error_description || data?.error || `HTTP error! status: ${response.status}`;
-				const error = new Error(msg);
-				error.status = response.status;
-				error.payload = data;
-				throw error;
+			const controller = path === '/refresh' ? new AbortController() : null;
+			const timeout = controller && setTimeout(() => controller.abort(), 10000);
+			try {
+				const response = await fetch(baseUrl + path, {
+					method: 'POST',
+					headers: { 'Content-Type': 'application/json' },
+					body: JSON.stringify(payload),
+					signal: controller ? controller.signal : undefined
+				});
+				const data = await response.json().catch(() => ({}));
+				if (!response.ok) {
+					const msg = data?.error_description || data?.error || `HTTP error! status: ${response.status}`;
+					const error = new Error(msg);
+					error.status = response.status;
+					error.payload = data;
+					throw error;
+				}
+				return data;
+			} finally {
+				clearTimeout(timeout);
 			}
-			return data;
 		}
 		try {
 			return await postToBase(AUTH_BASE_URL);
@@ -5651,22 +5708,31 @@ function enableBackgroundKeepAlive() {
 				});
 			}
 			// Another window can sign out, sign in or refresh this account while the request is pending.
-			if (!sameSession()) return !!localStorage.getItem('youtubeOAuthToken');
+			if (!sameSession()) return useRenewedYouTubeToken(refreshTokenValue);
 			if (!data || !data.access_token) {
-				throw new Error('Token refresh response did not include access_token.');
+				console.warn('Token refresh response did not include an access token.');
+				scheduleYouTubeAuthRetry(refreshToken);
+				return false;
 			}
 			const granted = data.scope == null ? getYouTubeTokenAccessLevel() : getYouTubeGrantedAccessLevel(getYouTubeAccessLevel(), data.scope);
 			setStoredToken(data.access_token, data.expires_in, data.refresh_token || refreshTokenValue, authSource, granted);
 			syncWriteAccessControls();
 			setTimeout(() => {
-				if (localStorage.getItem('youtubeOAuthToken') === data.access_token) verifyAndUseToken(data.access_token);
+				if (localStorage.getItem('youtubeOAuthToken') === data.access_token) verifyAndUseToken(data.access_token, true);
 			}, 500);
 			return true;
 		} catch (error) {
-			if (!sameSession()) return !!localStorage.getItem('youtubeOAuthToken');
+			if (!sameSession()) return useRenewedYouTubeToken(refreshTokenValue);
 			console.error('Error refreshing token:', error);
-			clearStoredToken();
-			showAuthButton();
+			if (isTemporaryYouTubeAuthError(error)) {
+				scheduleYouTubeAuthRetry(refreshToken);
+			} else if (error.payload?.error === 'invalid_grant' ||
+				(!error.status && /\binvalid_grant\b|\btoken has been expired or revoked\b/i.test(error.message))) {
+				clearStoredToken();
+				showAuthButton();
+			} else {
+				showOAuthFailure(error.message);
+			}
 			return false;
 		}
 	}
@@ -5894,11 +5960,9 @@ function enableBackgroundKeepAlive() {
 	}
     async function getUserInfo(token) {
         try {
-            const response = await fetchWithTimeout('https://www.googleapis.com/youtube/v3/channels?part=snippet&mine=true', 5000,
-                { 'Authorization': `Bearer ${token}` }
+            return await fetchWithTimeout('https://www.googleapis.com/youtube/v3/channels?part=snippet&mine=true', 5000,
+                { 'Authorization': `Bearer ${token}` }, true
             );
-            if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
-            return await response.json();
         } catch (error) {
             console.error('Error fetching user info:', error);
             throw error;
@@ -6118,7 +6182,9 @@ function enableBackgroundKeepAlive() {
 			// A pending reply belongs to the chat that requested it, even during token refresh.
 			if (!isCurrentLiveChatConnection(connection) || connection.videoId !== ((currentStream && currentStream.id) || videoId)) return null;
 			if (!token) {
-				throw new Error('Sign in to YouTube again, then retry.');
+				throw new Error(localStorage.getItem('youtubeRefreshToken')
+					? 'YouTube could not renew the connection. Try sending again after it reconnects.'
+					: 'Sign in to YouTube again, then retry.');
 			}
 			if (!hasYouTubeWriteAccess()) {
 				throw new Error(getWriteAccessRequiredMessage());
@@ -6946,7 +7012,7 @@ function enableBackgroundKeepAlive() {
 		if (!token) {
 			releaseYouTubeBroadcastMonitorLease();
 			console.error('No token available for connect');
-			showAuthButton();
+			if (!localStorage.getItem('youtubeRefreshToken')) showAuthButton();
 			return;
 		}
 		const channelToUse = channel;
@@ -8349,6 +8415,7 @@ function enableBackgroundKeepAlive() {
 	
 	function cleanupResources() {
 		console.log('Cleaning up resources...');
+		clearTimeout(authRetryTimer);
 		
 		// Clear all intervals
 		if (streamStatsInterval) clearInterval(streamStatsInterval);
@@ -8696,9 +8763,14 @@ function enableBackgroundKeepAlive() {
 		setupSettingsListener();
 		const storedToken = getStoredToken();
 		if (storedToken) {
+			showSocketInterface();
+			updateHeaderInfo(username || 'Saved sign-in', 'Checking YouTube account');
 			verifyAndUseToken(storedToken);
 		} else if (window.location.hash && window.location.hash.includes('access_token')) {
 			parseFragment(window.location.hash);
+		} else if (localStorage.getItem('youtubeRefreshToken')) {
+			showSocketInterface();
+			updateHeaderInfo(username || 'Saved sign-in', 'Refreshing YouTube connection');
 		} else {
 			showAuthButton();
 			if (shouldAutoStartYouTubeAuth() && !youtubeAuthAutoStartAttempted) {
@@ -8885,7 +8957,7 @@ function enableBackgroundKeepAlive() {
 		try { localStorage.setItem(key, String(until)); } catch (_) {}
 	}
 
-	async function fetchWithTimeout(URL, timeout = 8000, headers = false) {
+	async function fetchWithTimeout(URL, timeout = 8000, headers = false, readJson = false) {
 		const requestUrl = applyApiKeyOverride(URL);
 		const quotaKey = getYouTubeQuotaKey(requestUrl);
 		checkYouTubeQuota(quotaKey);
@@ -8921,7 +8993,7 @@ function enableBackgroundKeepAlive() {
 			}
 			//console.log('Fetching:', requestUrl, options);
 			const response = await fetch(requestUrl, options);
-			clearTimeout(timeout_id);
+			if (!readJson) clearTimeout(timeout_id);
 			//console.log('Response status:', response.status, response.statusText);
 			if (!response.ok) {
 				// Try to parse error for quota/rate limit signals
@@ -8953,6 +9025,7 @@ function enableBackgroundKeepAlive() {
 				rememberDailyQuotaError(quotaKey, err);
 				throw err;
 			}
+			if (readJson) return await response.json();
 			return response;
 		} catch (e) {
 			clearTimeout(timeout_id);

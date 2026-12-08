@@ -8,7 +8,7 @@
 	var raf = window.requestAnimationFrame, ric = window.requestIdleCallback, query = new URLSearchParams(location.search), asked = query.get("fps"), want = parseInt(asked, 10);
 	if (!raf || asked === "full") { return; }
 	var fixedFps = want > 0 ? Math.max(15, Math.min(60, want)) : 0, fixedRes = parseFloat(query.get("quality")), fixed = fixedFps > 0 || fixedRes > 0;
-	var level = 0, res = 1, hold = 0, frameMs = 0, nextDraw = null, scalers = [];
+	var level = 0, res = 1, hold = 0, frameMs = 0, nextDraw = null, scalers = [], timedSources = 0;
 	var queue = [], active = [], nextId = 1, pending = false, prev = 0, gap = 16.7, ran = false, winStart = 0, renders = 0, drawnGaps = [], spent = 0, idle = 0, idleAsked = false, calm = 0, retry = 12, lastUp = -99;
 	var KEY = "sso:load:v2:" + location.pathname + location.search;
 	// With a resolution to give up, that goes first (levels 1-2) and frames after (3-5); without one, frames straight away (1-3).
@@ -30,6 +30,9 @@
 	// load: share of the main thread that was not idle (drawing, painting). slow: share of drawn frames delayed beyond the normal source interval.
 	function judge(t) {
 		var span = t - winStart, load = Math.max(0, Math.min(1, ric ? 1 - idle / span : spent / span)), secs = t / 1000, was = level;
+		// OBS can grant a long idle deadline even after a tunnel used most of the
+		// frame. Its measured render time is a lower bound on main-thread usage.
+		if (timedSources) { load = Math.max(load, spent / span); }
 		// The lower quartile estimates the source's normal frame interval despite occasional stalls.
 		drawnGaps.sort(function (a, b) { return a - b; });
 		var slowAfter = Math.max(40, 1.5 * (drawnGaps[Math.floor(drawnGaps.length / 4)] || 0));
@@ -95,10 +98,17 @@
 		scale: function () { return res; },
 		// For overlays that draw in their own units and so look the same at any canvas resolution: fn(scale) is called
 		// whenever the scale changes. Returns a function that stops the calls.
-		onScale: function (fn) {
+		onScale: function (fn, measureRenderTime) {
 			scalers.push(fn);
+			if (measureRenderTime) { timedSources++; }
 			plan();
-			return function () { var i = scalers.indexOf(fn); if (i >= 0) { scalers.splice(i, 1); } };
+			return function () {
+				var i = scalers.indexOf(fn);
+				if (i >= 0) {
+					scalers.splice(i, 1);
+					if (measureRenderTime) { timedSources--; }
+				}
+			};
 		},
 		set: function (n) { level = Math.max(0, Math.min(top(), n | 0)); plan(); }
 	};

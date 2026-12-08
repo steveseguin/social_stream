@@ -1,8 +1,17 @@
+/*! Copyright (c) Social Stream Ninja contributors. https://socialstream.ninja/
+ * SPDX-License-Identifier: GPL-3.0-only
+ * When redistributing, retain the copyright, license and warranty notices. Mark and date modifications.
+ */
 (function (showOverlay) {
 	var params = new URLSearchParams(location.search);
 	var root = document.getElementById("sso-root");
 	var type = params.get("t") || "";
 	var packs = Array.prototype.slice.call(document.getElementById("overlay-packs").content.querySelectorAll("script"));
+	packs = packs.filter(function (pack) {
+		if (!pack.dataset.styles || type === "*") return true;
+		return (pack.dataset.types || "").split(" ").indexOf(type) !== -1 &&
+			pack.dataset.styles.split(" ").indexOf(params.get("style")) !== -1;
+	});
 	var selected = type && type !== "*" ? packs.filter(function (pack) {
 		return (pack.dataset.types || "").split(" ").indexOf(type) !== -1;
 	}) : [];
@@ -23,6 +32,22 @@
 	});
 })(function (params, root, type) {
 	var def = SSO.get(type);
+	var cfg = def && SSO.readConfig(def);
+	var trigger = def && SSO.alertFor(def, cfg);
+
+	// The alert box owns the session and plays this viewer through its existing hosted-moment channel.
+	if (trigger && (params.get("session") || "").trim() && !params.has("preview") && !(params.has("hosted") && window.parent !== window)) {
+		var alerts = new URL("../multi-alerts.html", location.href);
+		var effect = new URL(location.href);
+		["session", "password", "server", "server2", "server3", "localserver", "localserverport", "lanonly", "mindonation"].forEach(function (key) {
+			if (params.has(key)) { alerts.searchParams.set(key, params.get(key)); }
+			effect.searchParams.delete(key);
+		});
+		alerts.searchParams.set("studiotrigger", trigger);
+		alerts.searchParams.set("studioeffect", effect.pathname + effect.search);
+		location.replace(alerts.href);
+		return;
+	}
 
 	if (params.has("scale")) {
 		var scale = parseFloat(params.get("scale"));
@@ -55,7 +80,7 @@
 		return;
 	}
 
-	var cfg = SSO.readConfig(def);
+	SSO.describeDesign(def);
 	if (cfg.font) { SSO.loadFont(cfg.font); }
 	document.body.className = "sso-t-" + def.id;
 	if (def.css) { SSO.addStyle(def.css, "sso-css-" + def.id); }
@@ -115,10 +140,11 @@
 	// stay off. Older moments play "on load", which is what a play request then switches on for one run.
 	function hostedQuiet(playing) {
 		def.fields.forEach(function (field) {
-			if (field.group === "Sound" && field.type === "select") { cfg[field.key] = ""; }
+			if (!ctx.studioAlert && field.group === "Sound" && field.type === "select") { cfg[field.key] = ""; }
 			if (field.group === "When" && field.key === "onload") { cfg.onload = !!playing; }
 			if (field.group === "When" && field.key === "onshow") { cfg.onshow = false; }
 			if (field.group === "When" && field.key === "every") { cfg.every = 0; }
+			if (ctx.studioAlert && field.group === "When" && field.key === "after") { cfg.after = "clear"; }
 		});
 	}
 	function tell(message) { try { window.parent.postMessage(message, "*"); } catch (e) {} }
@@ -147,7 +173,7 @@
 		};
 		SSO.loadScripts(def.libs || [], function () {
 			libsReady = true;
-			tell({ ssoReady: def.id, ssoLength: Number(cfg.length) || 0 });
+			tell({ ssoReady: def.id, ssoLength: Number(cfg[def.alertDuration || "length"]) || 0 });
 		});
 		window.addEventListener("message", function (e) {
 			var d = e.data;
@@ -163,11 +189,17 @@
 				live.set(field.key, String(d.ssoPlay[from]).slice(0, 300));
 			});
 			cfg = SSO.readConfig(def, "?" + live.toString());
+			ctx.studioAlert = d.ssoStudioAlert === true || d.ssoStudioDonation === true;
+			if (ctx.studioAlert && typeof def.alertTrigger === "function") {
+				var values = d.ssoPlay, count = Number(values.count) || 0;
+				var suffix = trigger === "raid" && count ? count + (count === 1 ? " raider" : " raiders") : values.amount;
+				ctx.alertDetail = trigger === "hype" ? (count ? "Level " + count : "") : [values.name, suffix].filter(Boolean).join(" · ");
+			}
 			hostedQuiet(true);
 			ctx.playNow = true;
 			playId = typeof d.ssoId === "number" ? d.ssoId : -1;
 			playStart = performance.now();
-			playLength = Number(cfg.length) || 12;
+			playLength = Number(cfg[def.alertDuration || "length"]) || (def.alertDuration ? 8 : 12);
 			stageBusy = false;
 			draw();
 			tell({ ssoPlaying: playLength, ssoId: playId });

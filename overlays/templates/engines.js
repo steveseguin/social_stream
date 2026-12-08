@@ -1,3 +1,7 @@
+/*! Copyright (c) Social Stream Ninja contributors. https://socialstream.ninja/
+ * SPDX-License-Identifier: GPL-3.0-only
+ * When redistributing, retain the copyright, license and warranty notices. Mark and date modifications.
+ */
 /* Animated background engines shared by screens and backdrops.
    WebGL fragment shaders for the premium looks (nebula, fractal zoom, tunnel…) and canvas 2D for the
    characterful scenes (jellyfish, aquarium, maze, city drive, flappy bird…). Each engine: start(host, o) -> { stop }.
@@ -596,7 +600,13 @@
 			var col1 = SSO.color(o.c2), col2 = SSO.color(o.c3);
 			return loop(function (t, dt) {
 				var steps = order.length / (total * 0.85);
-				if (phase === 0) { oi = Math.min(order.length, oi + steps * dt * (o.speed || 1)); if (oi >= order.length) { phase = 1; hold = 0; } }
+				var progress;
+				if (o.deadline != null) {
+					var duration = o.deadline - o.started;
+					progress = duration > 0 ? SSO.clamp((Date.now() - o.started) / duration, 0, 1) : 1;
+					oi = Math.min(order.length, order.length * progress / 0.85);
+					phase = progress >= 0.85 ? 1 : 0;
+				} else if (phase === 0) { oi = Math.min(order.length, oi + steps * dt * (o.speed || 1)); if (oi >= order.length) { phase = 1; hold = 0; } }
 				else { hold += dt; if (hold > total * 0.15 + 2) { build(); } }
 				g.fillStyle = SSO.color(o.c1);
 				g.fillRect(0, 0, cv.width, cv.height);
@@ -630,6 +640,7 @@
 				// solution path
 				if (phase === 1) {
 					var n = Math.min(path.length, Math.floor(hold * path.length / 2.5) + 1);
+					if (o.deadline != null) { n = 1 + Math.floor((path.length - 1) * Math.min(1, (progress - 0.85) / 0.15)); }
 					g.strokeStyle = col2;
 					g.lineWidth = cell * 0.35;
 					g.shadowColor = col2; g.shadowBlur = cell * 0.8;
@@ -1218,6 +1229,28 @@
 	engine({ id: "christmas", label: "Snowy Christmas night", colors: ["0b1a3a", "ff3b3b", "ffd166"], start: xmasScene("night") });
 	engine({ id: "christmasday", label: "Snowy Christmas day", colors: ["a8dcff", "ff3b3b", "ffd166"], start: xmasScene("day") });
 	engine({ id: "christmasdusk", label: "Snowy Christmas sunset", colors: ["ffb072", "ff3b3b", "ffd166"], start: xmasScene("dusk") });
+
+	engine({
+		id: "stormfield", label: "Storm Field by Loktar", colors: ["000000", "ffffff", "888888"],
+		credit: { name: "Loktar (@loktar00)", url: "https://x.com/loktar00" },
+		start: function (host, o) {
+			var video = document.createElement("video");
+			video.style.cssText = "display:block;width:100%;height:100%;object-fit:contain;background:#000;";
+			video.autoplay = true;
+			video.loop = true;
+			video.muted = true;
+			video.playsInline = true;
+			video.defaultPlaybackRate = SSO.clamp(o.speed || 1, 0.1, 4);
+			video.src = "videos/storm-field.webm?v=2";
+			host.appendChild(video);
+			return { stop: function () {
+				video.pause();
+				video.removeAttribute("src");
+				video.load();
+				video.remove();
+			} };
+		}
+	});
 
 	// Starts an engine into host; falls back to a plain gradient if it is missing.
 	SSO.startEngine = function (id, host, o) {

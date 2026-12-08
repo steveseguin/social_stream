@@ -1,3 +1,7 @@
+/*! Copyright (c) Social Stream Ninja contributors. https://socialstream.ninja/
+ * SPDX-License-Identifier: GPL-3.0-only
+ * When redistributing, retain the copyright, license and warranty notices. Mark and date modifications.
+ */
 /* Wild places pack: animated landscapes built on light, air and weather. Built on fxkit.js. Keep this Chrome 80 friendly and ASCII only.
    Four always-on pictures, each a background engine ("wild-valley", "wild-cloudsea", "wild-storm", "wild-dunes") so the
    "Starting soon / BRB" screens and the "Animated background" template can use them too, plus one template ("wilds").

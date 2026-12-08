@@ -6,6 +6,8 @@
     var catalogPromise = null;
     var browserClose = null;
     var starterCount = 17;
+    var visibleQuickPicks;
+    var deferredQuickPicks = new WeakMap();
     var sounds = [
         ['applause', 'Applause', 'Effects'], ['drumroll', 'Drumroll', 'Effects'],
         ['whoosh', 'Whoosh', 'Effects'], ['cash-register', 'Cash register', 'Effects'],
@@ -86,7 +88,10 @@
         }
         function receive(event) {
             var data = event.data;
-            if (event.source !== frame.contentWindow || event.origin !== url.origin || !data || data.token !== token) return;
+            if (event.source !== frame.contentWindow || !data || data.token !== token) return;
+            // Local Electron files can send messages with an opaque origin.
+            if (event.origin !== url.origin && !(url.protocol === 'file:' && event.origin === 'null' &&
+                frame.contentDocument && frame.contentDocument.URL === url.href)) return;
             if (data.type === 'ssn-audio-close') close();
             if (data.type === 'ssn-audio-ready') { cancel.hidden = true; frame.focus(); }
             if (data.type !== 'ssn-audio-select' && data.type !== 'ssn-audio-choices') return;
@@ -126,18 +131,29 @@
         placeholder.value = '';
         placeholder.textContent = 'Quick picks…';
         select.appendChild(placeholder);
-        var groups = {};
-        sounds.slice(0, starterCount).forEach(function (sound) {
-            if (!groups[sound.group]) {
-                groups[sound.group] = document.createElement('optgroup');
-                groups[sound.group].label = sound.group;
-                select.appendChild(groups[sound.group]);
-            }
-            var option = document.createElement('option');
-            option.value = sound.url;
-            option.textContent = sound.name;
-            groups[sound.group].appendChild(option);
-        });
+        var choicesReady = false;
+        function addChoices() {
+            choicesReady = true;
+            if (visibleQuickPicks) visibleQuickPicks.unobserve(select);
+            deferredQuickPicks.delete(select);
+            var groups = {};
+            sounds.slice(0, starterCount).forEach(function (sound) {
+                if (!groups[sound.group]) {
+                    groups[sound.group] = document.createElement('optgroup');
+                    groups[sound.group].label = sound.group;
+                    select.appendChild(groups[sound.group]);
+                }
+                var option = document.createElement('option');
+                option.value = sound.url;
+                option.textContent = sound.name;
+                groups[sound.group].appendChild(option);
+            });
+        }
+        function prepareChoices() {
+            if (choicesReady) return;
+            addChoices();
+            sync();
+        }
         var button = document.createElement('button');
         button.type = 'button';
         button.id = options.id + '-listen';
@@ -161,6 +177,10 @@
             var selectedSound = sounds.find(function (sound) { return sound.url === value; });
             if (!catalogPromise && (tag || (!selectedSound && /^\.\/audio\/(?:catalog|packs)\//.test(value)))) {
                 loadCatalog().then(syncAll).catch(function () {});
+            }
+            if (!choicesReady) {
+                if (!value) return;
+                addChoices();
             }
             if (lastTag !== tag && global.SSNAudioCatalog) {
                 lastTag = tag;
@@ -225,8 +245,23 @@
         });
         row.appendChild(label); row.appendChild(select); row.appendChild(browseButton); row.appendChild(button); row.appendChild(status);
         options.container.appendChild(row);
+        if (options.deferQuickPicks) {
+            deferredQuickPicks.set(select, prepareChoices);
+            if (typeof IntersectionObserver === 'function') {
+                if (!visibleQuickPicks) visibleQuickPicks = new IntersectionObserver(function (entries) {
+                    entries.forEach(function (entry) {
+                        var prepare = deferredQuickPicks.get(entry.target);
+                        if (entry.isIntersecting && prepare) prepare();
+                    });
+                });
+                visibleQuickPicks.observe(select);
+            }
+            select.addEventListener('focus', prepareChoices, { once: true });
+            select.addEventListener('pointerdown', prepareChoices, { once: true });
+            select.addEventListener('keydown', prepareChoices, { once: true });
+        } else addChoices();
         sync();
-        widgets.push({element: row, sync: sync});
+        widgets.push({element: row, sync: sync, prepareChoices: prepareChoices});
         if (options.input) {
             var changed = function () { if (active && active.row === row) stop(); sync(); };
             options.input.addEventListener('input', changed);
@@ -240,5 +275,7 @@
         widgets.forEach(function (widget) {widget.sync();});
     }
     document.addEventListener('toggle', syncAll, true);
-    global.SSNSoundLibrary = { sounds: sounds, attach: attach, stop: stop, syncAll: syncAll };
+    global.SSNSoundLibrary = { sounds: sounds, attach: attach, stop: stop, syncAll: syncAll,
+        prepareQuickPicks: function () { widgets.forEach(function (widget) { widget.prepareChoices(); }); }
+    };
 })(window);

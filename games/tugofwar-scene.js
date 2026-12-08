@@ -1,3 +1,7 @@
+/*! Copyright (c) Social Stream Ninja contributors. https://socialstream.ninja/
+ * SPDX-License-Identifier: GPL-3.0-only
+ * When redistributing, retain the copyright, license and warranty notices. Mark and date modifications.
+ */
 // Tug of War, drawn: two teams of chatters, each with their own face, haul a rope across a mud pit.
 // The rules live in tug-engine.js and chat arrives through audience-page.js; this file only draws what the engine reports.
 (function () {

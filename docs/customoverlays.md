@@ -4,6 +4,8 @@ For downloading existing overlays, session IDs, opening files directly in OBS, a
 
 Already have a StreamElements or Streamlabs custom chat skin? Follow the [chat widget import guide](streamelements-chat-guide.html) to preview it and download an OBS HTML file.
 
+You can edit, rename and use Social Stream Ninja overlays on monetized streams under GPLv3. When distributing copies of the code, include the license and keep the copyright, license and warranty notices. For a modified version, identify and date your changes and distribute the covered code under GPLv3. Check the credits for any third-party artwork or widgets you reuse. [Project license](https://github.com/steveseguin/social_stream/blob/beta/LICENSE).
+
 Building a game or reward from gifts and chat? See [Build games and rewards](making-games.html) for platform amounts, gift streaks, and three editable starters.
 
 ## 1\. Introduction

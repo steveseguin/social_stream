@@ -2722,6 +2722,12 @@ details.wrapper[open] > .collapsible-text {
                 <option value="pt-br">Portuguese - BR</option>
                 <option value="ar" title="Arabic">العربية</option>
                 <option value="uk" title="Ukrainian">Ukrainian</option>
+                <option value="ru">Русский</option>
+                <option value="ja">日本語</option>
+                <option value="it">Italiano</option>
+                <option value="pl">Polski</option>
+                <option value="id">Bahasa Indonesia</option>
+                <option value="vi">Tiếng Việt</option>
                 <option value="tr" title="Turkish">Turkish</option>
                 <option value="cs" title="Czech">Czech</option>
                 <option value="th" title="Thai">Thai</option>
@@ -4203,6 +4209,9 @@ details.wrapper[open] > .collapsible-text {
 									<option value="onyx">Onyx</option>
 									<option value="nova">Nova</option>
 									<option value="shimmer">Shimmer</option>
+									<option value="ballad">Ballad</option>
+									<option value="cedar">Cedar</option>
+									<option value="coral">Coral</option>
 									<option value="custom">Custom</option>
 								</select>
 								<input type="text" id="openaiCustomVoice" class="textInput" style="display:none; margin-left: 10px; width: 150px;" placeholder="Custom voice name" data-textparam1="openaicustomvoice" />
@@ -4217,6 +4226,7 @@ details.wrapper[open] > .collapsible-text {
 									🤖 Model
 									<select id="openaiModelSelect" data-optionparam1="openaimodel">
 										<option value="tts-1" selected>tts-1 (faster)</option>
+										<option value="gpt-realtime-2.1-mini">gpt-realtime-2.1-mini</option>
 										<option value="tts-1-hd">tts-1-hd (higher quality)</option>
 										<option value="custom">Custom</option>
 									</select>
@@ -4336,6 +4346,27 @@ details.wrapper[open] > .collapsible-text {
                                     </label>
                                     <span data-translate="square-source-icons">🔲 Make platform source icons square</span>
                                 </div>
+                                <details id="dock-icon-picker" data-search-row data-search-label="Customize source icons" class="popup-settings-panel popup-subsection" data-keywords="source platform logos icons custom upload png size transparent light dark">
+                                    <summary>Customize source icons</summary>
+                                    <input id="dock-icon-config" type="text" data-textparam1="sourceicons" hidden>
+                                    <div class="dock-icon-form">
+                                        <label>Default style <select id="dock-icon-style"><option value="original">Original</option><option value="dark">Dark</option><option value="light">Light</option><option value="transparent">Transparent</option></select></label>
+                                        <label>Show icons for <select id="dock-icon-mode"><option value="all">All platforms</option><option value="selected">Selected platforms</option></select></label>
+                                        <div id="dock-icon-selection" hidden>
+                                            <div class="add-source-container"><select id="dock-icon-add-source" aria-label="Platform to show"></select><button type="button" id="dock-icon-add">Add</button></div>
+                                            <div id="dock-icon-tags" class="source-list-container"></div>
+                                        </div>
+                                        <label>Customize platform <select id="dock-icon-platform"></select></label>
+                                        <div id="dock-icon-choices" role="group" aria-label="Icon artwork"></div>
+                                        <div class="dock-icon-tools">
+                                            <label>Size <input id="dock-icon-size" type="number" min="25" max="300" value="100"> %</label>
+                                            <img id="dock-icon-preview" alt="Size preview">
+                                            <button id="dock-icon-upload" type="button">Upload PNG</button>
+                                            <button id="dock-icon-reset" type="button" title="Use the default icon and size for this platform">Reset</button>
+                                        </div>
+                                        <span id="dock-icon-status" role="status"></span>
+                                    </div>
+                                </details>
                                 <div>
                                     <label class="switch">
                                         <input type="checkbox" data-param1="showsourcename" />
@@ -5655,6 +5686,9 @@ details.wrapper[open] > .collapsible-text {
 						<optgroup label="Compact">
 							<option value="themes/compact-clean.html">🧼 Compact Clean - Tidy compact cards</option>
 							<option value="themes/compact-glass.html">🪟 Compact Glass - Frosted compact rows</option>
+							<option value="themes/compact-glass.html?style=liquid-smoke">🪟 Liquid Glass - Smoke</option>
+							<option value="themes/compact-glass.html?style=liquid-sea">🌊 Liquid Glass - Sea Glass</option>
+							<option value="themes/compact-glass.html?style=liquid-opal">🫧 Liquid Glass - Opal</option>
 							<option value="themes/compact-classic.html">💬 Compact Classic - Dense Twitch/IRC-style chat</option>
 							<option value="themes/compact-classic.html?ultra">⚡ Compact Ultra - Super dense minimum-height chat</option>
 							<option value="themes/compact-clean.html?style=slate">🌑 Compact Slate</option>
@@ -5666,6 +5700,45 @@ details.wrapper[open] > .collapsible-text {
 							<option value="stream-chat.html?style=moon-dial">🌙 Moon Dial - Brass orbits and shooting stars</option>
 							<option value="stream-chat.html?style=soda-pop">🍒 Soda Pop - Bouncing bubbles and cherry fizz</option>
 							<option value="stream-chat.html?style=mecha-relay">🤖 Mecha Relay - Folding plates and reactor pulses</option>
+						</optgroup>
+						<optgroup label="Animated chat">
+							<option value="themes/compact-glass.html?style=kinetic-timber">🪵 Timber Drop - Wooden block tower</option>
+							<option value="themes/compact-glass.html?style=kinetic-phase">📡 Phase Shift - Pixel teleport</option>
+							<option value="themes/compact-glass.html?style=kinetic-alloy">🪩 Soft Alloy - Spinning 3D lettering</option>
+							<option value="themes/compact-glass.html?style=kinetic-paste">✂️ Paste-Up - Cut-paper names</option>
+						</optgroup>
+						<optgroup label="Materials and motion">
+							<option value="themes/compact-glass.html?style=studio-thermal">🧾 Thermal Roll</option>
+							<option value="themes/compact-glass.html?style=studio-ferro">🧲 Ferrofluid</option>
+							<option value="themes/compact-glass.html?style=studio-switchboard">🔌 Switchboard</option>
+							<option value="themes/compact-glass.html?style=studio-jacquard">🧶 Jacquard</option>
+							<option value="themes/compact-glass.html?style=studio-darkroom">📷 Darkroom</option>
+							<option value="themes/compact-glass.html?style=studio-blueprint">📐 Blueprint Plotter</option>
+							<option value="themes/compact-glass.html?style=studio-route">🚇 Night Route</option>
+							<option value="themes/compact-glass.html?style=studio-chladni">🎛️ Chladni Plate</option>
+							<option value="themes/compact-glass.html?style=studio-caustic">💧 Caustic Pool</option>
+							<option value="themes/compact-glass.html?style=studio-windows">🏢 Apartment Lights</option>
+							<option value="themes/compact-glass.html?style=studio-theatre">🎭 Paper Theatre</option>
+							<option value="themes/compact-glass.html?style=studio-courier">🛩️ Cloud Courier</option>
+							<option value="themes/compact-glass.html?style=studio-wayfarer">📜 Wayfarer's Journal</option>
+							<option value="themes/compact-glass.html?style=studio-griffin">🏮 The Copper Griffin</option>
+							<option value="themes/compact-glass.html?style=studio-moonvault">🔭 Moonvault</option>
+						</optgroup>
+						<optgroup label="Pixel art scenes">
+							<option value="themes/compact-clean.html?style=scene-platform">🚃 Last Train Home</option>
+							<option value="themes/compact-clean.html?style=scene-reef">🐟 Reef School</option>
+							<option value="themes/compact-clean.html?style=scene-bakery">🥐 First Batch</option>
+							<option value="themes/compact-clean.html?style=scene-observatory">🔭 Perseid Watch</option>
+							<option value="themes/compact-clean.html?style=scene-canal">⛴️ Canal Ferry</option>
+							<option value="themes/compact-clean.html?style=scene-forge">⚒️ Copper Forge</option>
+						</optgroup>
+						<optgroup label="Light and shaders">
+							<option value="themes/compact-clean.html?style=scene-aurora">🌌 Aurora Sound</option>
+							<option value="themes/compact-clean.html?style=scene-solar">☀️ Solar Limb</option>
+							<option value="themes/compact-clean.html?style=scene-abyss">🪼 Midnight Drifters</option>
+							<option value="themes/compact-clean.html?style=scene-basalt">🌋 Basalt Flow</option>
+							<option value="themes/compact-clean.html?style=scene-horizon">🕳️ Photon Ring</option>
+							<option value="themes/compact-clean.html?style=scene-crystal">💎 Polar Facets</option>
 						</optgroup>
 						<optgroup label="Illustrated">
 							<option value="themes/compact-clean.html?style=art-cat">🐱 Strawberry Cat — Illustrated</option>
@@ -6538,6 +6611,9 @@ details.wrapper[open] > .collapsible-text {
                                     <option value="onyx">Onyx</option>
                                     <option value="nova">Nova</option>
                                     <option value="shimmer">Shimmer</option>
+                                    <option value="ballad">Ballad</option>
+                                    <option value="cedar">Cedar</option>
+                                    <option value="coral">Coral</option>
                                     <option value="custom">Custom</option>
                                 </select>
                                 <input type="text" id="openaiCustomVoice2" class="textInput" style="display:none; margin-left: 10px; width: 150px;" placeholder="Custom voice name" data-textparam2="openaicustomvoice" />
@@ -6552,6 +6628,7 @@ details.wrapper[open] > .collapsible-text {
                                     🤖 Model
                                     <select id="openaiModelSelect2" data-optionparam2="openaimodel">
                                         <option value="tts-1" selected>tts-1 (faster)</option>
+                                        <option value="gpt-realtime-2.1-mini">gpt-realtime-2.1-mini</option>
                                         <option value="tts-1-hd">tts-1-hd (higher quality)</option>
                                         <option value="custom">Custom</option>
                                     </select>
@@ -7530,11 +7607,19 @@ details.wrapper[open] > .collapsible-text {
 					<div class="collapsible-text">
 						<div class="options">
 							<div class="options_group">
-								<div title="Illustrated themes only; other animations keep their existing settings."><label class="switch"><input type="checkbox" data-param25="staticart" aria-label="Keep illustrated characters still" /><span class="slider round"></span></label><span data-translate="popup-keep-illustrated-characters-still">⏸️ Keep illustrated characters still</span></div>
+								<div title="Pause the artwork and lettering in animated presets. The alert timer keeps running."><label class="switch"><input type="checkbox" data-param25="staticart" aria-label="Keep artwork and lettering still" /><span class="slider round"></span></label><span data-translate="popup-keep-artwork-and-lettering-still">⏸️ Keep artwork and lettering still</span></div>
 <div>
 									<label for="multi-alert-followstyle" data-translate="popup-follow-preset">💚 Follow preset</label>
 									<select id="multi-alert-followstyle" data-optionparam25="followstyle" class="textInput popup-reviewed-control">
 										<option value="twitch" selected data-translate="popup-twitch-style">Twitch Style</option>
+										<option value="arc-strike" data-translate="popup-arc-strike">Arc Strike</option>
+										<option value="signal-decode" data-translate="popup-signal-decode">Signal Decode</option>
+										<option value="afterburn" data-translate="popup-afterburn">Afterburn</option>
+										<option value="gravity-well" data-translate="popup-gravity-well">Gravity Well</option>
+										<option value="instant-photo" data-translate="popup-instant-photo">Instant Photo</option>
+										<option value="split-flap" data-translate="popup-split-flap">Split-Flap Board</option>
+										<option value="pinball" data-translate="popup-pinball">Pinball</option>
+										<option value="koi-pond" data-translate="popup-koi-pond">Koi Pond</option>
 										<option value="classic" data-translate="popup-classic">Classic</option>
 										<option value="minimal" data-translate="popup-minimal">Minimal</option>
 										<option value="solid" data-translate="popup-solid-flat">Solid / Flat</option>
@@ -7562,206 +7647,45 @@ details.wrapper[open] > .collapsible-text {
 								</div>
 <div>
 									<label for="multi-alert-likestyle" data-translate="popup-like-preset">♥ Like preset</label>
-									<select id="multi-alert-likestyle" data-optionparam25="likestyle" class="textInput popup-reviewed-control">
+									<select id="multi-alert-likestyle" data-optionparam25="likestyle" class="textInput popup-reviewed-control" data-alert-presets>
 										<option value="twitch" selected data-translate="popup-twitch-style">Twitch Style</option>
-										<option value="classic" data-translate="popup-classic">Classic</option>
-										<option value="minimal" data-translate="popup-minimal">Minimal</option>
-										<option value="solid" data-translate="popup-solid-flat">Solid / Flat</option>
-									<option value="cute" data-translate="popup-pastel-pop">🍬 Pastel Pop</option>
-<option value="cozy" data-translate="popup-cozy-cafe">☕ Cozy Cafe</option>
-<option value="art-cat" data-translate="popup-strawberry-cat-illustrated">🐱 Strawberry Cat — Illustrated</option>
-<option value="art-dog" data-translate="popup-good-company-illustrated">🐶 Good Company — Illustrated</option>
-<option value="art-halloween" data-translate="popup-pumpkin-haunt-illustrated">🎃 Pumpkin Haunt — Illustrated</option>
-<option value="art-christmas" data-translate="popup-merry-little-reindeer-illustrated">🎄 Merry Little Reindeer — Illustrated</option>
-<option value="art-music" data-translate="popup-midnight-mixtape-illustrated">🎵 Midnight Mixtape — Illustrated</option>
-<option value="art-forest" data-translate="popup-moss-mushrooms-illustrated">🍄 Moss &amp; Mushrooms — Illustrated</option>
-<option value="art-space" data-translate="popup-moon-bunny-illustrated">🌙 Moon Bunny — Illustrated</option>
-<option value="art-dragon" data-translate="popup-crystal-guardian-illustrated">🐉 Crystal Guardian — Illustrated</option>
-<option value="cats" data-translate="popup-cat-cafe">🐱 Cat Cafe</option>
-<option value="music" data-translate="popup-studio-sessions">🎵 Studio Sessions</option>
-<option value="arcade" data-translate="popup-pocket-arcade">🕹️ Pocket Arcade</option>
-<option value="slate" data-translate="popup-compact-slate">🌑 Compact Slate</option>
-<option value="paper" data-translate="popup-compact-paper">📄 Compact Paper</option>
-<option value="micro" data-translate="popup-micro-line">➖ Micro Line</option>
-<option value="spring" data-translate="popup-spring-bloom">🌸 Spring Bloom</option>
-<option value="summer" data-translate="popup-summer-splash">🌊 Summer Splash</option>
-<option value="hearts" data-translate="popup-sweetheart">💖 Sweetheart</option>
-<option value="lunar" data-translate="popup-lunar-lantern">🏮 Lunar Lantern</option>
-<option value="broadcast" data-translate="popup-broadcast-bars">Broadcast bars</option><option value="outline" data-translate="popup-outlined">Outlined</option><option value="pills" data-translate="popup-rounded-pills">Rounded pills</option><option value="neon" data-translate="popup-neon">Neon</option></select>
+									</select>
 								</div>
 								<div>
 									<label for="multi-alert-substyle" data-translate="popup-subscription-preset">💜 Subscription preset</label>
-									<select id="multi-alert-substyle" data-optionparam25="substyle" class="textInput popup-reviewed-control">
+									<select id="multi-alert-substyle" data-optionparam25="substyle" class="textInput popup-reviewed-control" data-alert-presets>
 										<option value="twitch" selected data-translate="popup-twitch-style">Twitch Style</option>
-										<option value="classic" data-translate="popup-classic">Classic</option>
-										<option value="minimal" data-translate="popup-minimal">Minimal</option>
-										<option value="solid" data-translate="popup-solid-flat">Solid / Flat</option>
-									<option value="cute" data-translate="popup-pastel-pop">🍬 Pastel Pop</option>
-<option value="cozy" data-translate="popup-cozy-cafe">☕ Cozy Cafe</option>
-<option value="art-cat" data-translate="popup-strawberry-cat-illustrated">🐱 Strawberry Cat — Illustrated</option>
-<option value="art-dog" data-translate="popup-good-company-illustrated">🐶 Good Company — Illustrated</option>
-<option value="art-halloween" data-translate="popup-pumpkin-haunt-illustrated">🎃 Pumpkin Haunt — Illustrated</option>
-<option value="art-christmas" data-translate="popup-merry-little-reindeer-illustrated">🎄 Merry Little Reindeer — Illustrated</option>
-<option value="art-music" data-translate="popup-midnight-mixtape-illustrated">🎵 Midnight Mixtape — Illustrated</option>
-<option value="art-forest" data-translate="popup-moss-mushrooms-illustrated">🍄 Moss &amp; Mushrooms — Illustrated</option>
-<option value="art-space" data-translate="popup-moon-bunny-illustrated">🌙 Moon Bunny — Illustrated</option>
-<option value="art-dragon" data-translate="popup-crystal-guardian-illustrated">🐉 Crystal Guardian — Illustrated</option>
-<option value="cats" data-translate="popup-cat-cafe">🐱 Cat Cafe</option>
-<option value="music" data-translate="popup-studio-sessions">🎵 Studio Sessions</option>
-<option value="arcade" data-translate="popup-pocket-arcade">🕹️ Pocket Arcade</option>
-<option value="slate" data-translate="popup-compact-slate">🌑 Compact Slate</option>
-<option value="paper" data-translate="popup-compact-paper">📄 Compact Paper</option>
-<option value="micro" data-translate="popup-micro-line">➖ Micro Line</option>
-<option value="spring" data-translate="popup-spring-bloom">🌸 Spring Bloom</option>
-<option value="summer" data-translate="popup-summer-splash">🌊 Summer Splash</option>
-<option value="hearts" data-translate="popup-sweetheart">💖 Sweetheart</option>
-<option value="lunar" data-translate="popup-lunar-lantern">🏮 Lunar Lantern</option>
-<option value="broadcast" data-translate="popup-broadcast-bars">Broadcast bars</option><option value="outline" data-translate="popup-outlined">Outlined</option><option value="pills" data-translate="popup-rounded-pills">Rounded pills</option><option value="neon" data-translate="popup-neon">Neon</option></select>
+									</select>
 								</div>
 								<div>
 									<label for="multi-alert-donostyle" data-translate="popup-donation-preset">💛 Donation preset</label>
-									<select id="multi-alert-donostyle" data-optionparam25="donostyle" class="textInput popup-reviewed-control">
+									<select id="multi-alert-donostyle" data-optionparam25="donostyle" class="textInput popup-reviewed-control" data-alert-presets>
 										<option value="twitch" selected data-translate="popup-twitch-style">Twitch Style</option>
-										<option value="classic" data-translate="popup-classic">Classic</option>
-										<option value="minimal" data-translate="popup-minimal">Minimal</option>
-										<option value="solid" data-translate="popup-solid-flat">Solid / Flat</option>
-									<option value="cute" data-translate="popup-pastel-pop">🍬 Pastel Pop</option>
-<option value="cozy" data-translate="popup-cozy-cafe">☕ Cozy Cafe</option>
-<option value="art-cat" data-translate="popup-strawberry-cat-illustrated">🐱 Strawberry Cat — Illustrated</option>
-<option value="art-dog" data-translate="popup-good-company-illustrated">🐶 Good Company — Illustrated</option>
-<option value="art-halloween" data-translate="popup-pumpkin-haunt-illustrated">🎃 Pumpkin Haunt — Illustrated</option>
-<option value="art-christmas" data-translate="popup-merry-little-reindeer-illustrated">🎄 Merry Little Reindeer — Illustrated</option>
-<option value="art-music" data-translate="popup-midnight-mixtape-illustrated">🎵 Midnight Mixtape — Illustrated</option>
-<option value="art-forest" data-translate="popup-moss-mushrooms-illustrated">🍄 Moss &amp; Mushrooms — Illustrated</option>
-<option value="art-space" data-translate="popup-moon-bunny-illustrated">🌙 Moon Bunny — Illustrated</option>
-<option value="art-dragon" data-translate="popup-crystal-guardian-illustrated">🐉 Crystal Guardian — Illustrated</option>
-<option value="cats" data-translate="popup-cat-cafe">🐱 Cat Cafe</option>
-<option value="music" data-translate="popup-studio-sessions">🎵 Studio Sessions</option>
-<option value="arcade" data-translate="popup-pocket-arcade">🕹️ Pocket Arcade</option>
-<option value="slate" data-translate="popup-compact-slate">🌑 Compact Slate</option>
-<option value="paper" data-translate="popup-compact-paper">📄 Compact Paper</option>
-<option value="micro" data-translate="popup-micro-line">➖ Micro Line</option>
-<option value="spring" data-translate="popup-spring-bloom">🌸 Spring Bloom</option>
-<option value="summer" data-translate="popup-summer-splash">🌊 Summer Splash</option>
-<option value="hearts" data-translate="popup-sweetheart">💖 Sweetheart</option>
-<option value="lunar" data-translate="popup-lunar-lantern">🏮 Lunar Lantern</option>
-<option value="broadcast" data-translate="popup-broadcast-bars">Broadcast bars</option><option value="outline" data-translate="popup-outlined">Outlined</option><option value="pills" data-translate="popup-rounded-pills">Rounded pills</option><option value="neon" data-translate="popup-neon">Neon</option></select>
+									</select>
 								</div>
 								<div>
 									<label for="multi-alert-bitsstyle" data-translate="popup-bits-cheer-preset">💙 Bits/Cheer preset</label>
-									<select id="multi-alert-bitsstyle" data-optionparam25="bitsstyle" class="textInput popup-reviewed-control">
+									<select id="multi-alert-bitsstyle" data-optionparam25="bitsstyle" class="textInput popup-reviewed-control" data-alert-presets>
 										<option value="twitch" selected data-translate="popup-twitch-style">Twitch Style</option>
-										<option value="classic" data-translate="popup-classic">Classic</option>
-										<option value="minimal" data-translate="popup-minimal">Minimal</option>
-										<option value="solid" data-translate="popup-solid-flat">Solid / Flat</option>
-									<option value="cute" data-translate="popup-pastel-pop">🍬 Pastel Pop</option>
-<option value="cozy" data-translate="popup-cozy-cafe">☕ Cozy Cafe</option>
-<option value="art-cat" data-translate="popup-strawberry-cat-illustrated">🐱 Strawberry Cat — Illustrated</option>
-<option value="art-dog" data-translate="popup-good-company-illustrated">🐶 Good Company — Illustrated</option>
-<option value="art-halloween" data-translate="popup-pumpkin-haunt-illustrated">🎃 Pumpkin Haunt — Illustrated</option>
-<option value="art-christmas" data-translate="popup-merry-little-reindeer-illustrated">🎄 Merry Little Reindeer — Illustrated</option>
-<option value="art-music" data-translate="popup-midnight-mixtape-illustrated">🎵 Midnight Mixtape — Illustrated</option>
-<option value="art-forest" data-translate="popup-moss-mushrooms-illustrated">🍄 Moss &amp; Mushrooms — Illustrated</option>
-<option value="art-space" data-translate="popup-moon-bunny-illustrated">🌙 Moon Bunny — Illustrated</option>
-<option value="art-dragon" data-translate="popup-crystal-guardian-illustrated">🐉 Crystal Guardian — Illustrated</option>
-<option value="cats" data-translate="popup-cat-cafe">🐱 Cat Cafe</option>
-<option value="music" data-translate="popup-studio-sessions">🎵 Studio Sessions</option>
-<option value="arcade" data-translate="popup-pocket-arcade">🕹️ Pocket Arcade</option>
-<option value="slate" data-translate="popup-compact-slate">🌑 Compact Slate</option>
-<option value="paper" data-translate="popup-compact-paper">📄 Compact Paper</option>
-<option value="micro" data-translate="popup-micro-line">➖ Micro Line</option>
-<option value="spring" data-translate="popup-spring-bloom">🌸 Spring Bloom</option>
-<option value="summer" data-translate="popup-summer-splash">🌊 Summer Splash</option>
-<option value="hearts" data-translate="popup-sweetheart">💖 Sweetheart</option>
-<option value="lunar" data-translate="popup-lunar-lantern">🏮 Lunar Lantern</option>
-<option value="broadcast" data-translate="popup-broadcast-bars">Broadcast bars</option><option value="outline" data-translate="popup-outlined">Outlined</option><option value="pills" data-translate="popup-rounded-pills">Rounded pills</option><option value="neon" data-translate="popup-neon">Neon</option></select>
+									</select>
 								</div>
 								<div>
 									<label for="multi-alert-raidstyle" data-translate="popup-raid-preset">🧡 Raid preset</label>
-									<select id="multi-alert-raidstyle" data-optionparam25="raidstyle" class="textInput popup-reviewed-control">
+									<select id="multi-alert-raidstyle" data-optionparam25="raidstyle" class="textInput popup-reviewed-control" data-alert-presets>
 										<option value="twitch" selected data-translate="popup-twitch-style">Twitch Style</option>
-										<option value="classic" data-translate="popup-classic">Classic</option>
-										<option value="minimal" data-translate="popup-minimal">Minimal</option>
-										<option value="solid" data-translate="popup-solid-flat">Solid / Flat</option>
-									<option value="cute" data-translate="popup-pastel-pop">🍬 Pastel Pop</option>
-<option value="cozy" data-translate="popup-cozy-cafe">☕ Cozy Cafe</option>
-<option value="art-cat" data-translate="popup-strawberry-cat-illustrated">🐱 Strawberry Cat — Illustrated</option>
-<option value="art-dog" data-translate="popup-good-company-illustrated">🐶 Good Company — Illustrated</option>
-<option value="art-halloween" data-translate="popup-pumpkin-haunt-illustrated">🎃 Pumpkin Haunt — Illustrated</option>
-<option value="art-christmas" data-translate="popup-merry-little-reindeer-illustrated">🎄 Merry Little Reindeer — Illustrated</option>
-<option value="art-music" data-translate="popup-midnight-mixtape-illustrated">🎵 Midnight Mixtape — Illustrated</option>
-<option value="art-forest" data-translate="popup-moss-mushrooms-illustrated">🍄 Moss &amp; Mushrooms — Illustrated</option>
-<option value="art-space" data-translate="popup-moon-bunny-illustrated">🌙 Moon Bunny — Illustrated</option>
-<option value="art-dragon" data-translate="popup-crystal-guardian-illustrated">🐉 Crystal Guardian — Illustrated</option>
-<option value="cats" data-translate="popup-cat-cafe">🐱 Cat Cafe</option>
-<option value="music" data-translate="popup-studio-sessions">🎵 Studio Sessions</option>
-<option value="arcade" data-translate="popup-pocket-arcade">🕹️ Pocket Arcade</option>
-<option value="slate" data-translate="popup-compact-slate">🌑 Compact Slate</option>
-<option value="paper" data-translate="popup-compact-paper">📄 Compact Paper</option>
-<option value="micro" data-translate="popup-micro-line">➖ Micro Line</option>
-<option value="spring" data-translate="popup-spring-bloom">🌸 Spring Bloom</option>
-<option value="summer" data-translate="popup-summer-splash">🌊 Summer Splash</option>
-<option value="hearts" data-translate="popup-sweetheart">💖 Sweetheart</option>
-<option value="lunar" data-translate="popup-lunar-lantern">🏮 Lunar Lantern</option>
-<option value="broadcast" data-translate="popup-broadcast-bars">Broadcast bars</option><option value="outline" data-translate="popup-outlined">Outlined</option><option value="pills" data-translate="popup-rounded-pills">Rounded pills</option><option value="neon" data-translate="popup-neon">Neon</option></select>
+									</select>
 								</div>
 								<div>
 									<label for="multi-alert-auctionstyle" data-translate="popup-auction-win-preset">🏆 Auction win preset</label>
-									<select id="multi-alert-auctionstyle" data-optionparam25="auctionstyle" class="textInput popup-reviewed-control">
+									<select id="multi-alert-auctionstyle" data-optionparam25="auctionstyle" class="textInput popup-reviewed-control" data-alert-presets>
 										<option value="twitch" selected data-translate="popup-twitch-style">Twitch Style</option>
-										<option value="classic" data-translate="popup-classic">Classic</option>
-										<option value="minimal" data-translate="popup-minimal">Minimal</option>
-										<option value="solid" data-translate="popup-solid-flat">Solid / Flat</option>
-									<option value="cute" data-translate="popup-pastel-pop">🍬 Pastel Pop</option>
-<option value="cozy" data-translate="popup-cozy-cafe">☕ Cozy Cafe</option>
-<option value="art-cat" data-translate="popup-strawberry-cat-illustrated">🐱 Strawberry Cat — Illustrated</option>
-<option value="art-dog" data-translate="popup-good-company-illustrated">🐶 Good Company — Illustrated</option>
-<option value="art-halloween" data-translate="popup-pumpkin-haunt-illustrated">🎃 Pumpkin Haunt — Illustrated</option>
-<option value="art-christmas" data-translate="popup-merry-little-reindeer-illustrated">🎄 Merry Little Reindeer — Illustrated</option>
-<option value="art-music" data-translate="popup-midnight-mixtape-illustrated">🎵 Midnight Mixtape — Illustrated</option>
-<option value="art-forest" data-translate="popup-moss-mushrooms-illustrated">🍄 Moss &amp; Mushrooms — Illustrated</option>
-<option value="art-space" data-translate="popup-moon-bunny-illustrated">🌙 Moon Bunny — Illustrated</option>
-<option value="art-dragon" data-translate="popup-crystal-guardian-illustrated">🐉 Crystal Guardian — Illustrated</option>
-<option value="cats" data-translate="popup-cat-cafe">🐱 Cat Cafe</option>
-<option value="music" data-translate="popup-studio-sessions">🎵 Studio Sessions</option>
-<option value="arcade" data-translate="popup-pocket-arcade">🕹️ Pocket Arcade</option>
-<option value="slate" data-translate="popup-compact-slate">🌑 Compact Slate</option>
-<option value="paper" data-translate="popup-compact-paper">📄 Compact Paper</option>
-<option value="micro" data-translate="popup-micro-line">➖ Micro Line</option>
-<option value="spring" data-translate="popup-spring-bloom">🌸 Spring Bloom</option>
-<option value="summer" data-translate="popup-summer-splash">🌊 Summer Splash</option>
-<option value="hearts" data-translate="popup-sweetheart">💖 Sweetheart</option>
-<option value="lunar" data-translate="popup-lunar-lantern">🏮 Lunar Lantern</option>
-<option value="broadcast" data-translate="popup-broadcast-bars">Broadcast bars</option><option value="outline" data-translate="popup-outlined">Outlined</option><option value="pills" data-translate="popup-rounded-pills">Rounded pills</option><option value="neon" data-translate="popup-neon">Neon</option></select>
+									</select>
 								</div>
 								<div>
 									<label for="multi-alert-hypestyle" data-translate="popup-hype-train-preset">🚂 Hype train preset</label>
-									<select id="multi-alert-hypestyle" data-optionparam25="hypestyle" class="textInput popup-reviewed-control">
+									<select id="multi-alert-hypestyle" data-optionparam25="hypestyle" class="textInput popup-reviewed-control" data-alert-presets>
 										<option value="twitch" selected data-translate="popup-twitch-style">Twitch Style</option>
-										<option value="classic" data-translate="popup-classic">Classic</option>
-										<option value="minimal" data-translate="popup-minimal">Minimal</option>
-										<option value="solid" data-translate="popup-solid-flat">Solid / Flat</option>
-									<option value="cute" data-translate="popup-pastel-pop">🍬 Pastel Pop</option>
-<option value="cozy" data-translate="popup-cozy-cafe">☕ Cozy Cafe</option>
-<option value="art-cat" data-translate="popup-strawberry-cat-illustrated">🐱 Strawberry Cat — Illustrated</option>
-<option value="art-dog" data-translate="popup-good-company-illustrated">🐶 Good Company — Illustrated</option>
-<option value="art-halloween" data-translate="popup-pumpkin-haunt-illustrated">🎃 Pumpkin Haunt — Illustrated</option>
-<option value="art-christmas" data-translate="popup-merry-little-reindeer-illustrated">🎄 Merry Little Reindeer — Illustrated</option>
-<option value="art-music" data-translate="popup-midnight-mixtape-illustrated">🎵 Midnight Mixtape — Illustrated</option>
-<option value="art-forest" data-translate="popup-moss-mushrooms-illustrated">🍄 Moss &amp; Mushrooms — Illustrated</option>
-<option value="art-space" data-translate="popup-moon-bunny-illustrated">🌙 Moon Bunny — Illustrated</option>
-<option value="art-dragon" data-translate="popup-crystal-guardian-illustrated">🐉 Crystal Guardian — Illustrated</option>
-<option value="cats" data-translate="popup-cat-cafe">🐱 Cat Cafe</option>
-<option value="music" data-translate="popup-studio-sessions">🎵 Studio Sessions</option>
-<option value="arcade" data-translate="popup-pocket-arcade">🕹️ Pocket Arcade</option>
-<option value="slate" data-translate="popup-compact-slate">🌑 Compact Slate</option>
-<option value="paper" data-translate="popup-compact-paper">📄 Compact Paper</option>
-<option value="micro" data-translate="popup-micro-line">➖ Micro Line</option>
-<option value="spring" data-translate="popup-spring-bloom">🌸 Spring Bloom</option>
-<option value="summer" data-translate="popup-summer-splash">🌊 Summer Splash</option>
-<option value="hearts" data-translate="popup-sweetheart">💖 Sweetheart</option>
-<option value="lunar" data-translate="popup-lunar-lantern">🏮 Lunar Lantern</option>
-<option value="broadcast" data-translate="popup-broadcast-bars">Broadcast bars</option><option value="outline" data-translate="popup-outlined">Outlined</option><option value="pills" data-translate="popup-rounded-pills">Rounded pills</option><option value="neon" data-translate="popup-neon">Neon</option></select>
+									</select>
 								</div>
 								<div>
 									<label><span class="popup-control-icon" aria-hidden="true">✨</span><span data-translate="popup-entrance-animation">Entrance animation</span></label>
@@ -8263,7 +8187,11 @@ details.wrapper[open] > .collapsible-text {
 					<div class="collapsible-text">
 						<div class="options">
 							<div class="options_group">
-								<small style="display:block; margin-bottom:12px; opacity:0.8;"><span data-translate="custom-event-translations-description">Override Twitch event wording from the selected language. Leave a field blank to use the translated default. Supported placeholders are shown in each label.</span></small>
+								<small style="display:block; margin-bottom:12px; opacity:0.8;"><span data-translate="custom-event-translations-description">Leave a field blank to use the default wording.</span></small>
+								<div class="textInputContainer" style="width: 95%;">
+									<input type="text" id="customTikTokFollowMessage" class="textInput" autocomplete="off" placeholder=" " data-textsetting="customTikTokFollowMessage" />
+									<label for="customTikTokFollowMessage"><span class="popup-control-icon" aria-hidden="true">👤</span><span data-translate="custom-tiktok-follow-message">TikTok follow message ({name})</span></label>
+								</div>
 								<div class="textInputContainer" style="width: 95%;">
 									<input type="text" id="customTwitchFollowMessage" class="textInput" autocomplete="off" placeholder=" " data-textsetting="customTwitchFollowMessage" />
 									<label for="customTwitchFollowMessage"><span class="popup-control-icon" aria-hidden="true">👤</span><span data-translate="custom-twitch-follow-message">Twitch follow message ({name})</span></label>
@@ -9159,6 +9087,16 @@ details.wrapper[open] > .collapsible-text {
 									</span>
 								</p>
 								<hr>
+								<div data-keywords="tv overlay android tv google tv television" title="Send public chat to the IP address and port shown in TvOverlay on your TV.">
+									<label class="switch">
+										<input type="checkbox" data-setting="tvoverlay" aria-label="Send chat to TvOverlay" />
+										<span class="slider round"></span>
+									</label>
+									<div class="textInputContainer" style="display: inline-grid; width: 250px;">
+										<input type="text" id="tvoverlayaddress" class="textInput" autocomplete="off" aria-label="TvOverlay IP address and port" placeholder="192.168.1.50:5001" data-textsetting="tvoverlayaddress" />
+										<label for="tvoverlayaddress"><span class="popup-control-icon" aria-hidden="true">📺</span>Send chat to TvOverlay</label>
+									</div>
+								</div>
                                 <div>
                                     <label class="switch">
                                         <input type="checkbox" data-setting="h2r" />
@@ -9303,11 +9241,11 @@ details.wrapper[open] > .collapsible-text {
                                     <div class="popup-toggle-row"><label class="switch"><input type="checkbox" name="sticker-replies" id="sticker-replies" data-enabled-filter-requires="sticker-enabled" checked><span class="slider round"></span></label><label for="sticker-replies"><span class="popup-control-icon" aria-hidden="true">🖼️</span>Reply to sticker commands</label></div></details>
                                     <details id="sticker-custom-form" style="margin-top:12px;">
                                         <summary>🖼️ Custom images &amp; GIFs</summary>
-                                        <small>Use a direct HTTPS image or GIF link.</small>
                                         <div style="display:grid;gap:8px;">
                                             <label><span class="popup-control-icon" aria-hidden="true">👤</span>Name <input type="text" id="sticker-custom-name" maxlength="60"></label>
                                             <label><span class="popup-control-icon" aria-hidden="true">💬</span>Short chat code <input type="text" id="sticker-custom-code" maxlength="32" pattern="[a-z0-9-]+"></label>
                                             <label><span class="popup-control-icon" aria-hidden="true">🔗</span>Direct HTTPS image / GIF URL <input type="url" id="sticker-custom-url" maxlength="2048" style="width:95%"></label>
+                                            <button type="button" id="uploadStickerImageBtn" class="button" title="Upload a sticker image to Social Stream Ninja and use its hosted URL">Upload image</button>
                                             <label><span class="popup-control-icon" aria-hidden="true">🪙</span>Points <input type="number" id="sticker-custom-cost" min="1" max="1000000" value="100"></label>
                                             <button type="button" id="sticker-custom-add" class="button">＋ Add sticker</button>
                                         </div>
@@ -11726,6 +11664,9 @@ details.wrapper[open] > .collapsible-text {
 									<option value="onyx">Onyx</option>
 									<option value="nova">Nova</option>
 									<option value="shimmer">Shimmer</option>
+									<option value="ballad">Ballad</option>
+									<option value="cedar">Cedar</option>
+									<option value="coral">Coral</option>
 									<option value="custom">Custom</option>
 								</select>
 								<input type="text" id="openaiCustomVoice10" class="textInput" style="display:none; margin-left: 10px; width: 150px;" placeholder="Custom voice name" data-textparam10="openaicustomvoice" />
@@ -11740,6 +11681,7 @@ details.wrapper[open] > .collapsible-text {
 									🤖 Model
 									<select id="openaiModelSelect10" data-optionparam10="openaimodel">
 										<option value="tts-1" selected>tts-1 (faster)</option>
+										<option value="gpt-realtime-2.1-mini">gpt-realtime-2.1-mini</option>
 										<option value="tts-1-hd">tts-1-hd (higher quality)</option>
 										<option value="custom">Custom</option>
 									</select>
@@ -12460,7 +12402,7 @@ details.wrapper[open] > .collapsible-text {
 				<h2 class="reactions_title">
 					<span class="title-group"><span class="emoji" aria-hidden="true">💖</span><span data-translate="popup-reactions-overlay">Reactions Overlay</span></span>
 					<button type="button" aria-live="polite" class="copy-link rounded_area" title="Copy link to clipboard" data-copy="true"><span data-translate="copy">Copy link</span></button>
-					<button type="button" class="edit-link rounded_area" data-edit-link="reactions" title="Load an existing link for this overlay">Edit link</button>
+					<button type="button" class="edit-link rounded_area" data-edit-link="reactions" title="Load an existing link for this overlay" data-translate="popup-edit-link">Edit link</button>
 					<label for="help-reactions" class="help-link rounded_area" tabindex="0" role="button" title="Click for detailed help">?</label>
 				</h2>
 				<input type="checkbox" id="help-reactions" class="link-help-toggle">
@@ -12604,7 +12546,7 @@ details.wrapper[open] > .collapsible-text {
                 <h2 class="emotes_wall_title">
                     <span class="title-group"><span class="emoji" aria-hidden="true">😄</span><span data-translate="emotes-wall">Emotes wall </span></span>
 					<button type="button" aria-live="polite" class="copy-link rounded_area" title="Copy link to clipboard" data-copy="true"><span data-translate="copy">Copy link</span></button>
-					<button type="button" class="edit-link rounded_area" data-edit-link="emoteswall" title="Load an existing link for this overlay">Edit link</button>
+					<button type="button" class="edit-link rounded_area" data-edit-link="emoteswall" title="Load an existing link for this overlay" data-translate="popup-edit-link">Edit link</button>
 					<label for="help-emotes" class="help-link rounded_area" tabindex="0" role="button" title="Click for detailed help">?</label>
                 </h2>
                 <div id="emoteswall" data-raw="" class="emotes_wall"></div>
@@ -12766,7 +12708,7 @@ details.wrapper[open] > .collapsible-text {
 				<h2 class="hype_mode_title">
 					<span class="title-group"><span class="emoji" aria-hidden="true">🔥</span><span data-translate="viewer-count-and-chat-activity-overlay">Viewer Count &amp; Chat Activity Overlay</span></span>
 					<button type="button" aria-live="polite" class="copy-link rounded_area" title="Copy link to clipboard" data-copy="true"><span data-translate="copy">Copy link</span></button>
-					<button type="button" class="edit-link rounded_area" data-edit-link="hypemeter" title="Load an existing link for this overlay">Edit link</button>
+					<button type="button" class="edit-link rounded_area" data-edit-link="hypemeter" title="Load an existing link for this overlay" data-translate="popup-edit-link">Edit link</button>
 					<label for="help-hype" class="help-link rounded_area" tabindex="0" role="button" title="Click for detailed help">?</label>
                 </h2>
 				<input type="checkbox" id="help-hype" class="link-help-toggle">
@@ -13145,7 +13087,7 @@ details.wrapper[open] > .collapsible-text {
 				<h2 class="meta_mode_title">
 					<span class="title-group"><span class="emoji" aria-hidden="true">📦</span><span data-translate="popup-meta-data-bar">Meta Data Bar</span></span>
 					<button type="button" aria-live="polite" class="copy-link rounded_area" title="Copy link to clipboard" data-copy="true"><span data-translate="copy">Copy link</span></button>
-					<button type="button" class="edit-link rounded_area" data-edit-link="meta" title="Load an existing link for this overlay">Edit link</button>
+					<button type="button" class="edit-link rounded_area" data-edit-link="meta" title="Load an existing link for this overlay" data-translate="popup-edit-link">Edit link</button>
 					<label for="help-meta" class="help-link rounded_area" tabindex="0" role="button" title="Click for detailed help">?</label>
 				</h2>
 				<input type="checkbox" id="help-meta" class="link-help-toggle">
@@ -13515,7 +13457,7 @@ details.wrapper[open] > .collapsible-text {
 				<h2 class="tipjar_title">
 					<span class="title-group"><span class="emoji" aria-hidden="true">💰</span><span data-translate="tipjar">Tip Jar and Goal Meter</span></span>
 					<button type="button" aria-live="polite" class="copy-link rounded_area" title="Copy link to clipboard" data-copy="true"><span data-translate="copy">Copy link</span></button>
-					<button type="button" class="edit-link rounded_area" data-edit-link="tipjar" title="Load an existing link for this overlay">Edit link</button>
+					<button type="button" class="edit-link rounded_area" data-edit-link="tipjar" title="Load an existing link for this overlay" data-translate="popup-edit-link">Edit link</button>
 					<label for="help-tipjar" class="help-link rounded_area" tabindex="0" role="button" title="Click for detailed help">?</label>
                 </h2>
 				<input type="checkbox" id="help-tipjar" class="link-help-toggle">
@@ -14055,7 +13997,7 @@ details.wrapper[open] > .collapsible-text {
                 <h2 class="waitlist_mode_title">
                     <span class="title-group"><span class="emoji" aria-hidden="true">🏆</span><span data-translate="wait-list">Wait List / Winner Draw</span></span>
 					<button type="button" aria-live="polite" class="copy-link rounded_area" title="Copy link to clipboard" data-copy="true"><span data-translate="copy">Copy link</span></button>
-					<button type="button" class="edit-link rounded_area" data-edit-link="waitlist" title="Load an existing link for this overlay">Edit link</button>
+					<button type="button" class="edit-link rounded_area" data-edit-link="waitlist" title="Load an existing link for this overlay" data-translate="popup-edit-link">Edit link</button>
 					<label for="help-waitlist" class="help-link rounded_area" tabindex="0" role="button" title="Click for detailed help">?</label>
                 </h2>
 				<input type="checkbox" id="help-waitlist" class="link-help-toggle">
@@ -14379,7 +14321,7 @@ details.wrapper[open] > .collapsible-text {
                 <h2 class="flowactions_mode_title">
                     <span data-translate="flowactions">🔄 Flow actions</span>
 					<button id="copyFlowActionsObs" type="button" aria-live="polite" class="copy-link rounded_area" data-copy="true"><span data-translate="vt-copy-obs">Copy OBS browser source link</span></button>
-					<button type="button" class="edit-link rounded_area" data-edit-link="flowactions" title="Load an existing link for this overlay">Edit link</button>
+					<button type="button" class="edit-link rounded_area" data-edit-link="flowactions" title="Load an existing link for this overlay" data-translate="popup-edit-link">Edit link</button>
 					<label for="help-flowactions" class="help-link rounded_area" tabindex="0" role="button" title="Click for detailed help">?</label>
                 </h2>
 				<input type="checkbox" id="help-flowactions" class="link-help-toggle">
@@ -14958,6 +14900,9 @@ details.wrapper[open] > .collapsible-text {
                                     <option value="onyx">Onyx</option>
                                     <option value="nova">Nova</option>
                                     <option value="shimmer">Shimmer</option>
+                                    <option value="ballad">Ballad</option>
+                                    <option value="cedar">Cedar</option>
+                                    <option value="coral">Coral</option>
                                     <option value="custom">Custom</option>
                                 </select>
                                 <input type="text" id="openaiCustomVoice18" class="textInput" style="display:none; margin-left: 10px; width: 150px;" placeholder="Custom voice name" data-textparam18="openaicustomvoice" />
@@ -14972,6 +14917,7 @@ details.wrapper[open] > .collapsible-text {
                                     🤖 Model
                                     <select id="openaiModelSelect18" data-optionparam18="openaimodel">
                                         <option value="tts-1" selected>tts-1 (faster)</option>
+                                        <option value="gpt-realtime-2.1-mini">gpt-realtime-2.1-mini</option>
                                         <option value="tts-1-hd">tts-1-hd (higher quality)</option>
                                         <option value="custom">Custom</option>
                                     </select>
@@ -15079,7 +15025,7 @@ details.wrapper[open] > .collapsible-text {
                 <h2 class="giveaway_mode_title">
                     <span class="title-group"><span class="emoji" aria-hidden="true">🎁</span><span data-translate="giveaway">Giveaway Tool</span></span>
 					<button type="button" aria-live="polite" class="copy-link rounded_area" title="Copy link to clipboard" data-copy="true"><span data-translate="copy">Copy link</span></button>
-					<button type="button" class="edit-link rounded_area" data-edit-link="giveaway" title="Load an existing link for this overlay">Edit link</button>
+					<button type="button" class="edit-link rounded_area" data-edit-link="giveaway" title="Load an existing link for this overlay" data-translate="popup-edit-link">Edit link</button>
 					<label for="help-giveaway" class="help-link rounded_area" tabindex="0" role="button" title="Click for detailed help">?</label>
                 </h2>
 				<input type="checkbox" id="help-giveaway" class="link-help-toggle">
@@ -15188,7 +15134,7 @@ details.wrapper[open] > .collapsible-text {
                 <h2 class="poll_mode_title">
                     <span class="title-group"><span class="emoji" aria-hidden="true">🗳️</span><span data-translate="pollmeter">Graphical Poll </span></span>
 					<button type="button" aria-live="polite" class="copy-link rounded_area" title="Copy link to clipboard" data-copy="true"><span data-translate="copy">Copy link</span></button>
-					<button type="button" class="edit-link rounded_area" data-edit-link="poll" title="Load an existing link for this overlay">Edit link</button>
+					<button type="button" class="edit-link rounded_area" data-edit-link="poll" title="Load an existing link for this overlay" data-translate="popup-edit-link">Edit link</button>
 					<label for="help-poll" class="help-link rounded_area" tabindex="0" role="button" title="Click for detailed help">?</label>
                 </h2>
 				<input type="checkbox" id="help-poll" class="link-help-toggle">
@@ -15350,7 +15296,7 @@ details.wrapper[open] > .collapsible-text {
                 <h2 class="map_mode_title">
                     <span class="title-group"><span class="emoji" aria-hidden="true">🗺️</span><span data-translate="mapmeter">User Map </span></span>
 					<button type="button" aria-live="polite" class="copy-link rounded_area" title="Copy link to clipboard" data-copy="true"><span data-translate="copy">Copy link</span></button>
-					<button type="button" class="edit-link rounded_area" data-edit-link="map" title="Load an existing link for this overlay">Edit link</button>
+					<button type="button" class="edit-link rounded_area" data-edit-link="map" title="Load an existing link for this overlay" data-translate="popup-edit-link">Edit link</button>
 					<label for="help-map" class="help-link rounded_area" tabindex="0" role="button" title="Click for detailed help">?</label>
                 </h2>
 				<input type="checkbox" id="help-map" class="link-help-toggle">
@@ -15553,7 +15499,7 @@ details.wrapper[open] > .collapsible-text {
                 <h2 class="credits_mode_title">
                     <span class="title-group"><span class="emoji" aria-hidden="true">🎬</span><span data-translate="creditsmeter">Credits roll</span></span>
 					<button type="button" aria-live="polite" class="copy-link rounded_area" title="Copy link to clipboard" data-copy="true"><span data-translate="copy">Copy link</span></button>
-					<button type="button" class="edit-link rounded_area" data-edit-link="credits" title="Load an existing link for this overlay">Edit link</button>
+					<button type="button" class="edit-link rounded_area" data-edit-link="credits" title="Load an existing link for this overlay" data-translate="popup-edit-link">Edit link</button>
 					<label for="help-credits" class="help-link rounded_area" tabindex="0" role="button" title="Click for detailed help">?</label>
 				</h2>
 				<input type="checkbox" id="help-credits" class="link-help-toggle">
@@ -15799,7 +15745,7 @@ details.wrapper[open] > .collapsible-text {
                 <h2 class="leaderboard_mode_title">
                     <span class="title-group"><span class="emoji" aria-hidden="true">🏅</span><span data-translate="leaderboardmeter">Leaderboard</span></span>
 					<button type="button" aria-live="polite" class="copy-link rounded_area" title="Copy link to clipboard" data-copy="true"><span data-translate="copy">Copy link</span></button>
-					<button type="button" class="edit-link rounded_area" data-edit-link="leaderboard" title="Load an existing link for this overlay">Edit link</button>
+					<button type="button" class="edit-link rounded_area" data-edit-link="leaderboard" title="Load an existing link for this overlay" data-translate="popup-edit-link">Edit link</button>
 					<label for="help-leaderboard" class="help-link rounded_area" tabindex="0" role="button" title="Click for detailed help">?</label>
 				</h2>
 				<input type="checkbox" id="help-leaderboard" class="link-help-toggle">
@@ -16073,7 +16019,7 @@ details.wrapper[open] > .collapsible-text {
 				<h2 class="scoreboard_mode_title">
 					<span class="title-group"><span class="emoji" aria-hidden="true">🧮</span><span data-translate="scoreboard">Scoreboard</span></span>
 					<button type="button" aria-live="polite" class="copy-link rounded_area" title="Copy link to clipboard" data-copy="true"><span data-translate="copy">Copy link</span></button>
-					<button type="button" class="edit-link rounded_area" data-edit-link="scoreboard" title="Load an existing link for this overlay">Edit link</button>
+					<button type="button" class="edit-link rounded_area" data-edit-link="scoreboard" title="Load an existing link for this overlay" data-translate="popup-edit-link">Edit link</button>
 					<label for="help-scoreboard" class="help-link rounded_area" tabindex="0" role="button" title="Click for detailed help">?</label>
 				</h2>
 				<input type="checkbox" id="help-scoreboard" class="link-help-toggle">
@@ -16799,6 +16745,14 @@ details.wrapper[open] > .collapsible-text {
                             </div>
 <div class="overlay-config-section" id="compact-overlay-config" style="display: none;">
 								<h3>💬 <span data-translate="compact-overlay-options">Compact Chat Options</span></h3>
+                                <div class="textInputContainer" id="chat-artwork-option" style="display:none">
+                                    <select class="textInput" id="chat-artwork" data-optionparam30="chatart">
+                                        <option value="">Standard</option>
+                                        <option value="low">Low graphics</option>
+                                        <option value="still">Still artwork</option>
+                                    </select>
+                                    <label for="chat-artwork">Artwork</label>
+                                </div>
                                 <div data-keywords="ultra extra compact rows">
                                     <label class="switch">
                                         <input id="popup-30-ultra" type="checkbox" data-param30="ultra" aria-labelledby="popup-30-ultra-label" />
@@ -17191,6 +17145,7 @@ details.wrapper[open] > .collapsible-text {
 <label><span class="popup-control-icon" aria-hidden="true">🔗</span><span data-translate="commerce-url">Public HTTPS link</span><input id="money-commerce-url" type="url" placeholder="https://"></label>
 <button type="button" id="money-product-import"><span class="popup-control-icon" aria-hidden="true">🔗</span><span data-translate="commerce-quick-import">Load details from link</span></button>
 <label><span class="popup-control-icon" aria-hidden="true">🔗</span><span data-translate="commerce-image">Image URL (optional)</span><input id="money-commerce-image" type="url" placeholder="https://"></label>
+<a href="https://fileuploads.socialstream.ninja/popup/upload" target="_blank" rel="noopener noreferrer">Upload an image and copy its URL</a>
 <label><span class="popup-control-icon" aria-hidden="true">💵</span><span data-translate="commerce-price">Price (optional)</span><input id="money-commerce-price" type="number" min="0" step="any"></label>
 <label><span class="popup-control-icon" aria-hidden="true">💵</span><span data-translate="commerce-currency">Currency</span><select id="money-commerce-currency"><option>USD</option><option>EUR</option><option>GBP</option><option>CAD</option><option>AUD</option><option>JPY</option></select></label>
 <label><span class="popup-control-icon" aria-hidden="true">🔗</span><span data-translate="commerce-purpose">Link purpose</span><select id="money-commerce-purpose"><option value="shop" data-translate="commerce-shop">Shop</option><option value="gift" data-translate="commerce-gift">Gift</option><option value="support" data-translate="commerce-support">Support</option><option value="membership" data-translate="commerce-join">Join</option></select></label>
@@ -17226,16 +17181,28 @@ details.wrapper[open] > .collapsible-text {
 </details>
 <details class="popup-subsection"><summary data-translate="shopify-connection-options">🔧 Connection options</summary><button id="money-shopify-disconnect" type="button"><span class="popup-control-icon" aria-hidden="true">🛍️</span><span data-translate="shopify-disconnect">Disconnect Shopify</span></button></details>
 </details></section>
-<section class="money-platform">
+<section class="money-platform" id="whatnot-orders-section" hidden>
 <details id="money-whatnot-orders"><summary><span class="popup-control-icon" aria-hidden="true">📦</span><span data-translate="whatnot-seller-orders">Whatnot seller orders</span></summary>
+<div class="money-actions"><a href="whatnot-report.html" target="_blank" rel="noopener noreferrer" data-translate="whatnot-open-csv">Open a CSV report</a></div>
+<details id="whatnot-bins" class="popup-subsection"><summary data-translate="whatnot-live-buyer-bins">Live buyer bins</summary>
+<form id="whatnot-bin-start"><label>Whatnot show link or ID<input id="whatnot-bin-show" type="text" required autocomplete="off" spellcheck="false"></label><button type="submit">Start bins</button></form>
+<div id="whatnot-bin-session" hidden>
+<p><span id="whatnot-bin-state"></span> &middot; <a id="whatnot-bin-link" target="_blank" rel="noopener noreferrer">View show</a> <a id="whatnot-bin-tab" href="popup.html#whatnot-bins" target="_blank" rel="noopener" style="margin-inline-start:.75em" hidden>Keep open in a tab</a></p>
+<p role="status" style="overflow-wrap:anywhere"><small id="whatnot-bin-when"></small><strong id="whatnot-bin-current" style="display:block;font-size:1.6em;line-height:1.25"></strong><span id="whatnot-bin-item"></span></p>
+<form id="whatnot-bin-manual"><label>Buyer username<input id="whatnot-bin-buyer" type="text" maxlength="100" required autocomplete="off" spellcheck="false"></label><button type="submit">Find or assign bin</button></form>
+<details id="whatnot-bin-list" style="margin-top:.6em"><summary>Buyer list <span id="whatnot-bin-count"></span></summary><ol id="whatnot-bin-names" style="list-style:decimal;padding-inline-start:3.5em;max-height:14em;overflow:auto;overflow-wrap:anywhere"></ol></details>
+<div class="money-actions"><button id="whatnot-bin-pause" type="button">Pause tracking</button><button id="whatnot-bin-clear" type="button" hidden>Clear bin list</button></div>
+</div><p id="whatnot-bin-status" role="status"></p></details>
 <form id="whatnot-order-form" autocomplete="off">
+<p><strong>Order lookup</strong></p>
 <label><span data-translate="whatnot-read-token">Seller token (read:orders)</span><input id="whatnot-token" type="password" autocomplete="off" spellcheck="false"></label>
-<label><span data-translate="whatnot-order-query">Show link or order number</span><input id="whatnot-query" type="text" autocomplete="off" spellcheck="false"></label>
+<label><span data-translate="whatnot-order-reference">Show link, order link or order number</span><input id="whatnot-query" type="text" autocomplete="off" spellcheck="false"></label>
 <div class="money-actions"><button type="submit" data-translate="whatnot-find-orders">Find orders</button><a href="https://www.whatnot.com/dashboard/developer" target="_blank" rel="noopener noreferrer" data-translate="whatnot-get-token">Get a seller token</a></div>
 </form>
 <button id="whatnot-older" type="button" hidden data-translate="whatnot-older-orders">Check older orders</button>
 <label id="whatnot-order-label" hidden><span data-translate="whatnot-choose-order">Order</span><select id="whatnot-order"></select></label>
 <ul id="whatnot-items" hidden></ul><button id="whatnot-more-items" type="button" hidden data-translate="whatnot-more-items">Load more items</button>
+<a id="whatnot-open-order" target="_blank" rel="noopener noreferrer" hidden>View order in Seller Hub</a>
 <p id="whatnot-order-status" role="status"></p>
 </details></section>
 <section class="money-platform" id="money-provider-section">
@@ -17254,7 +17221,7 @@ details.wrapper[open] > .collapsible-text {
 </details></section>
 <section class="money-platform"><div class="popup-toggle-row"><label class="switch"><input id="money-wishlist-enabled" type="checkbox" aria-labelledby="money-wishlist-title"><span class="slider round"></span></label><label id="money-wishlist-title" for="money-wishlist-enabled">🎁 <span data-translate="money-amazon-wishlist-rank-up">Amazon Wishlist Rank-Up</span></label></div><details id="money-wishlist-panel"><summary><span data-translate="shopify-setup">⚙️ Setup</span></summary><label><span class="popup-control-icon" aria-hidden="true">🔗</span><span data-translate="money-public-wishlist-url">Public wishlist URL</span><input id="money-wishlist-url" type="url" placeholder="https://www.amazon.com/hz/wishlist/ls/..."></label><button id="money-load" type="button"><span class="popup-control-icon" aria-hidden="true">🛍️</span><span data-translate="money-load-wishlist">Load wishlist</span></button>
 <p id="money-current"></p><div id="money-items"></div><label><span class="popup-control-icon" aria-hidden="true">👤</span><span data-translate="money-buyer-name-if-known">Buyer name, if known</span><input id="money-buyer" type="text" maxlength="60" placeholder="Optional"></label><div class="money-actions"><button id="money-complete" type="button" disabled><span class="popup-control-icon" aria-hidden="true">✅</span><span data-translate="money-confirm-current-item-bought">Confirm current item bought</span></button><button id="money-undo" type="button" disabled><span class="popup-control-icon" aria-hidden="true">↩️</span><span data-translate="money-undo-last-confirmation">Undo last confirmation</span></button></div>
-<details><summary>＋ <span data-translate="money-add-an-item-manually">Add an item manually</span></summary><label><span class="popup-control-icon" aria-hidden="true">👤</span><span data-translate="money-item-name">Item name</span><input id="money-item-name" type="text" maxlength="180"></label><label><span class="popup-control-icon" aria-hidden="true">💵</span><span data-translate="money-price">Price</span> <input id="money-item-price" type="number" min="0.01" step="0.01"> <select id="money-item-currency" aria-label="Currency"><option>USD</option><option>CAD</option><option>GBP</option><option>EUR</option><option>AUD</option><option>JPY</option><option>INR</option></select></label><label><span class="popup-control-icon" aria-hidden="true">🔗</span><span data-translate="money-wishlist-item-link-optional">Wishlist item link (optional)</span><input id="money-item-url" type="url"></label><label><span class="popup-control-icon" aria-hidden="true">🔗</span><span data-translate="commerce-image">Image URL (optional)</span><input id="money-item-image" type="url"></label><button id="money-add" type="button"><span class="popup-control-icon" aria-hidden="true">➕</span><span data-translate="money-add-item">Add item</span></button></details>
+<details><summary>＋ <span data-translate="money-add-an-item-manually">Add an item manually</span></summary><label><span class="popup-control-icon" aria-hidden="true">👤</span><span data-translate="money-item-name">Item name</span><input id="money-item-name" type="text" maxlength="180"></label><label><span class="popup-control-icon" aria-hidden="true">💵</span><span data-translate="money-price">Price</span> <input id="money-item-price" type="number" min="0.01" step="0.01"> <select id="money-item-currency" aria-label="Currency"><option>USD</option><option>CAD</option><option>GBP</option><option>EUR</option><option>AUD</option><option>JPY</option><option>INR</option></select></label><label><span class="popup-control-icon" aria-hidden="true">🔗</span><span data-translate="money-wishlist-item-link-optional">Wishlist item link (optional)</span><input id="money-item-url" type="url"></label><label><span class="popup-control-icon" aria-hidden="true">🔗</span><span data-translate="commerce-image">Image URL (optional)</span><input id="money-item-image" type="url"></label><a href="https://fileuploads.socialstream.ninja/popup/upload" target="_blank" rel="noopener noreferrer">Upload an image and copy its URL</a> <button id="money-add" type="button"><span class="popup-control-icon" aria-hidden="true">➕</span><span data-translate="money-add-item">Add item</span></button></details>
 <details class="popup-subsection"><summary>🎨 <span data-translate="money-overlay-announcements">Overlay &amp; announcements</span></summary><div class="popup-toggle-row"><label class="switch"><input type="checkbox" id="money-wishlist-qr" data-enabled-filter-requires="money-wishlist-enabled" checked aria-labelledby="money-wishlist-qr-label"><span class="slider round"></span></label><span id="money-wishlist-qr-label"><span class="popup-control-icon" aria-hidden="true">📱</span><span data-translate="commerce-qr">Show QR code</span></span></div><label><span class="popup-control-icon" aria-hidden="true">📐</span><span data-translate="commerce-corner">Overlay corner</span> <select id="money-wishlist-position"><option value="br" data-translate="commerce-br">Bottom right</option><option value="tl" data-translate="commerce-tl">Top left</option></select></label><div class="popup-toggle-row"><label class="switch"><input type="checkbox" id="money-wishlist-announce" aria-labelledby="money-wishlist-announce-label"><span class="slider round"></span></label><span id="money-wishlist-announce-label"><span class="popup-control-icon" aria-hidden="true">📣</span><span data-translate="money-announce-purchases-and-the-next-item-in-chat">Announce purchases and the next item in chat</span></span></div><div class="popup-toggle-row"><label class="switch"><input type="checkbox" id="money-wishlist-interval" aria-labelledby="money-wishlist-interval-label"><span class="slider round"></span></label><span id="money-wishlist-interval-label"><span class="popup-control-icon" aria-hidden="true">🔗</span><span data-translate="money-repeat-the-link-every">Repeat the link every</span> <input id="money-wishlist-minutes" type="number" min="5" max="120" value="15" aria-label="Announcement interval in minutes"> <span data-translate="money-minutes">minutes</span></span></div></details></details></section>
 <section class="money-platform"><div class="popup-toggle-row"><label class="switch"><input id="money-ninja-enabled" type="checkbox" aria-labelledby="money-ninja-title"><span class="slider round"></span></label><label id="money-ninja-title" for="money-ninja-enabled">🥷 <span data-translate="money-ninjabacker-donations">NinjaBacker donations</span></label></div><details id="money-ninja-panel"><summary><span data-translate="shopify-setup">⚙️ Setup</span></summary><p><span data-translate="money-free-tipping-from-the-creators-of-social-stream-ninja-and-vdo-ninja-ninjabacker-takes-0-platform-commission-stripe-processing-fees-apply-connect-your-own-stripe-account-to-receive-tips-directly">Free tipping from the creators of Social Stream Ninja and VDO.Ninja. NinjaBacker takes 0% platform commission; Stripe processing fees apply. Connect your own Stripe account to receive tips directly.</span></p><label><span class="popup-control-icon" aria-hidden="true">👤</span><span data-translate="money-ninjabacker-username">NinjaBacker username</span><input id="money-ninja-username" type="text" maxlength="50" placeholder="Your username"></label><label><span class="popup-control-icon" aria-hidden="true">💵</span><span data-translate="money-private-tip-id-for-alerts">Private Tip ID, for alerts</span><input id="money-ninja-token" type="password" autocomplete="off" maxlength="128" placeholder="From your NinjaBacker dashboard"></label><div class="popup-toggle-row"><label class="switch"><input id="money-ninja-clear-token" type="checkbox" aria-labelledby="money-ninja-clear-token-label"><span class="slider round"></span></label><span id="money-ninja-clear-token-label"><span class="popup-control-icon" aria-hidden="true">🗑️</span><span data-translate="money-clear-saved-tip-id">Clear saved Tip ID</span></span></div><label><span class="popup-control-icon" aria-hidden="true">🔌</span><span data-translate="money-delivery">Delivery</span> <select id="money-ninja-delivery"><option value="live" data-translate="money-live-feed-simple">Live feed (simple)</option><option value="reliable" data-translate="money-reliable-webhook">Reliable webhook</option></select></label><p id="money-ninja-live-help"><span data-translate="money-live-alerts-only-tips-received-while-disconnected-are-not-replayed">Live alerts only: tips received while disconnected are not replayed.</span></p><div id="money-ninja-reliable-panel" hidden><label><span class="popup-control-icon" aria-hidden="true">🔑</span><span data-translate="money-ninjabacker-signing-secret">NinjaBacker signing secret</span><input id="money-ninja-secret" type="password" autocomplete="off" maxlength="256" placeholder="Generate in the NinjaBacker dashboard"></label><p><span data-translate="money-save-setup-then-paste-this-receiver-url-into-ninjabacker-s-webhook-setting-and-send-a-dashboard-test-tip">Save setup, then paste this receiver URL into NinjaBacker's Webhook setting and send a dashboard test tip.</span></p><label><span class="popup-control-icon" aria-hidden="true">🔗</span><span data-translate="shopify-webhook">Receiver URL</span><input id="money-ninja-webhook" type="text" readonly placeholder="Save setup to generate"></label><div class="money-actions"><button type="button" id="money-ninja-copy" disabled><span data-translate="ninja-copy-receiver">Copy receiver URL</span></button></div><small><span data-translate="money-switching-to-live-feed-deletes-queued-tips-remove-the-old-webhook-too">Switching to Live feed deletes queued tips. Remove the old webhook too.</span></small></div><p><a id="money-ninja-guide" href="https://socialstream.ninja/docs/ninjabacker.html" target="_blank" rel="noopener noreferrer"><span data-translate="ninja-setup-guide">Setup guide</span></a> &middot; <a href="https://ninjabacker.com/dashboard" target="_blank" rel="noopener noreferrer"><span data-translate="money-open-ninjabacker-dashboard">Open NinjaBacker dashboard</span></a></p><label>🔗 <span data-translate="money-public-tip-link">Public tip link</span><input id="money-ninja-link" type="text" readonly></label><p id="money-ninja-status" role="status"></p><details class="popup-subsection"><summary>🎨 <span data-translate="money-overlay-announcements">Overlay &amp; announcements</span></summary><div class="popup-toggle-row"><label class="switch"><input type="checkbox" id="money-ninja-qr" data-enabled-filter-requires="money-ninja-enabled" aria-labelledby="money-ninja-qr-label"><span class="slider round"></span></label><span id="money-ninja-qr-label"><span class="popup-control-icon" aria-hidden="true">📱</span><span data-translate="commerce-qr">Show QR code</span></span></div><label><span class="popup-control-icon" aria-hidden="true">📐</span><span data-translate="commerce-corner">Overlay corner</span> <select id="money-ninja-position"><option value="br" data-translate="commerce-br">Bottom right</option><option value="tl" data-translate="commerce-tl">Top left</option></select></label><div class="popup-toggle-row"><label class="switch"><input type="checkbox" id="money-ninja-announce" aria-labelledby="money-ninja-announce-label"><span class="slider round"></span></label><span id="money-ninja-announce-label"><span class="popup-control-icon" aria-hidden="true">💵</span><span data-translate="money-announce-the-tip-link-when-enabled">Announce the tip link when enabled</span></span></div><div class="popup-toggle-row"><label class="switch"><input type="checkbox" id="money-ninja-interval" aria-labelledby="money-ninja-interval-label"><span class="slider round"></span></label><span id="money-ninja-interval-label"><span class="popup-control-icon" aria-hidden="true">🔗</span><span data-translate="money-repeat-the-link-every">Repeat the link every</span> <input id="money-ninja-minutes" type="number" min="5" max="120" value="15" aria-label="Announcement interval in minutes"> <span data-translate="money-minutes">minutes</span></span></div></details></details></section>
 <section class="money-platform"><div class="popup-toggle-row"><label class="switch"><input id="money-ebay-enabled" type="checkbox" aria-labelledby="money-ebay-title"><span class="slider round"></span></label><label id="money-ebay-title" for="money-ebay-enabled">🛍️ <span data-translate="money-ebay-products-sale-alerts">eBay products &amp; sale alerts</span></label></div><details id="money-ebay-panel"><summary><span data-translate="shopify-setup">⚙️ Setup</span></summary>
@@ -17340,6 +17307,22 @@ details.wrapper[open] > .collapsible-text {
 					</label>
 					<select id="games-preset-select" style="padding: 5px 10px; border-radius: 4px; background: var(--color-accent-subtle); color: var(--default-text-color); border: 1px solid var(--collapsible-border-color);">
 						<option value="">Choose a game...</option>
+						<option value="games/bitbunch.html">🎮 8-Bit Bunch - Chatters become retro pixel characters, no two alike</option>
+						<option value="games/monstermob.html">👾 Monster Mob - Every chatter gets a one-of-a-kind monster</option>
+						<option value="games/petparade.html">🐾 Pet Parade - Chatters become pets with their names overhead</option>
+						<option value="games/pixelheroes.html">🧙 Pixel Heroes - Chatters become pixel heroes who fight monsters</option>
+						<option value="games/botsquad.html">🤖 Bot Squad - Chatters become robots with their picture on screen</option>
+						<option value="games/moonwalkers.html">🌙 Moon Walkers - Chatters become astronauts in low gravity</option>
+						<option value="games/chatchess.html">♟ Chat Chess - Vote for the next move</option>
+						<option value="games/mateinone.html">Mate in One - Find checkmate in five positions</option>
+						<option value="games/chatbrain.html">How Smart Is Chat? - Ten seconds, one team answer</option>
+						<option value="games/chatstreamer.html">Chat vs. the Streamer - Host picks with A-D in OBS Interact</option>
+						<option value="games/howmany.html">How Many? - Guess the count</option>
+						<option value="games/beatyesterday.html">Beat Yesterday's Chat - Five daily puzzles</option>
+						<option value="games/quiznight.html">🧠 Quiz Night - Clues, pictures and emoji riddles in one show</option>
+						<option value="games/cluedrop.html">🔎 Clue Drop - Guess it from four clues</option>
+						<option value="games/sneakpeek.html">🙈 Sneak Peek - Name the hidden picture</option>
+						<option value="games/emojicharades.html">🎭 Emoji Charades - Read the emoji, type the answer</option>
 						<option value="games/predictions.html">🔮 Predictions - Viewers bet points on your question (run it from Giveaway Options)</option>
 						<option value="games/derby.html">🏁 Derby - Viewers bet points on a race (run it from Giveaway Options)</option>
 						<option value="games/jackpot.html">💰 Jackpot - One player wins the whole pot (run it from Giveaway Options)</option>
@@ -17351,6 +17334,18 @@ details.wrapper[open] > .collapsible-text {
 						<option value="games/fourinarow.html">🔴 Four in a Row - Two teams vote where each piece drops</option>
 						<option value="games/musicalchairs.html">🎶 Musical Chairs - Grab a seat when the music stops</option>
 						<option value="games/redlightgreenlight.html">🚦 Red Light, Green Light - Step on green, freeze on red</option>
+						<option value="games/counterweight.html">Counterweight</option>
+						<option value="games/pocketheadlines.html">Pocket Headlines</option>
+						<option value="games/backseatmanual.html">Backseat Manual</option>
+						<option value="games/starline.html">Starline</option>
+						<option value="games/kiteparade.html">Kite Parade</option>
+						<option value="games/signalbox.html">Signal Box</option>
+						<option value="games/shadowtheatre.html">Shadow Theatre</option>
+						<option value="games/creaturechoir.html">Creature Choir</option>
+						<option value="games/deadletteroffice.html">Dead Letter Office</option>
+						<option value="games/tidemarket.html">Tide Market</option>
+						<option value="games/nightcourier.html">Night Courier</option>
+						<option value="games/prismpress.html">Prism Press</option>
 						<option value="games/dontwakethedragon.html">Don't Wake the Dragon - Grab gold before the dragon wakes</option>
 						<option value="games/spotthechange.html">Spot the Change - Name the changed object</option>
 						<option value="games/chatminigolf.html">Chat Mini Golf - Vote for a putt</option>
@@ -17421,11 +17416,16 @@ details.wrapper[open] > .collapsible-text {
 						<option value="games/dancingparade.html">💃 Dancing Parade - Lower third animation</option>
 						<option value="games/chickenroyale.html">🍗 Chicken Royale - 3D battle royale, last chicken standing</option>
 					</select>
+					<div class="textInputContainer" id="game-stream-pack-row" style="display:none">
+						<select class="textInput" id="game-stream-pack"><option value="">Default</option></select>
+						<label for="game-stream-pack">Stream pack</label>
+					</div>
 					<p class="popup-guide-link">
 						<a id="games_gallery_menu_url" href="https://socialstream.ninja/docs/games-gallery.html" target="_blank" rel="noopener noreferrer"><span aria-hidden="true">🖼️</span> Browse game gallery</a> &middot; <a href="docs/chat-games.html" target="_blank" rel="noopener">Game guide</a>
 					</p>
 				</div>
 				<a id="phraseguess-control-link" class="popup-guide-link" style="display: none;" target="_blank" rel="noopener noreferrer" title="Host controls and answers. Show prompts and results with Dock.">💬 Open Phrase Guess host tool</a>
+				<a id="weather-press-host-link" class="popup-guide-link" href="games/backseatmanual-host.html" style="display:none" target="_blank" rel="noopener noreferrer">Open host plate</a>
 			</div>
 
 			<div class="wrapper" id="games-options-wrapper" data-panel-section="games">
@@ -17672,6 +17672,22 @@ details.wrapper[open] > .collapsible-text {
 									</div>
 								</div>
 
+								<div class="game-config-section" id="walking-crowd-config" style="display: none;">
+									<h3>Walking chat characters</h3>
+									<div class="textInputContainer">
+										<label for="game-crowd-access">Who can join</label>
+										<select id="game-crowd-access" class="textInput" data-optionparam20="crowd">
+											<option value="">Everyone</option>
+											<option value="donors">Donors</option>
+											<option value="members">Members</option>
+											<option value="supporters">Donors or members</option>
+										</select>
+									</div>
+									<div class="textInputContainer">
+										<label for="game-crowd-idle">Leave after (minutes)</label>
+										<input id="game-crowd-idle" class="textInput" type="number" data-optionparam20="idle" min="1" max="240" step="1" placeholder="10">
+									</div>
+								</div>
 								<div class="game-config-section" id="grandprix-config" style="display: none;">
 									<h3>🏎️ Chat Grand Prix</h3>
 									<div class="textInputContainer">
@@ -17808,7 +17824,7 @@ details.wrapper[open] > .collapsible-text {
                 <h2 class="ticker_mode_title">
                     <span class="title-group"><span class="emoji" aria-hidden="true">📰</span><span data-translate="tickermeter">Ticker </span></span>
 					<button type="button" aria-live="polite" class="copy-link rounded_area" title="Copy link to clipboard" data-copy="true"><span data-translate="copy">Copy link</span></button>
-					<button type="button" class="edit-link rounded_area" data-edit-link="ticker" title="Load an existing link for this overlay">Edit link</button>
+					<button type="button" class="edit-link rounded_area" data-edit-link="ticker" title="Load an existing link for this overlay" data-translate="popup-edit-link">Edit link</button>
 					<label for="help-ticker" class="help-link rounded_area" tabindex="0" role="button" title="Click for detailed help">?</label>
                 </h2>
 				<input type="checkbox" id="help-ticker" class="link-help-toggle">
@@ -18007,7 +18023,7 @@ details.wrapper[open] > .collapsible-text {
                 <h2 class="wordcloud_mode_title">
                     <span class="title-group"><span class="emoji" aria-hidden="true">☁️</span><span data-translate="wordcloudmeter">Word Cloud </span></span>
 					<button type="button" aria-live="polite" class="copy-link rounded_area" title="Copy link to clipboard" data-copy="true"><span data-translate="copy">Copy link</span></button>
-					<button type="button" class="edit-link rounded_area" data-edit-link="wordcloud" title="Load an existing link for this overlay">Edit link</button>
+					<button type="button" class="edit-link rounded_area" data-edit-link="wordcloud" title="Load an existing link for this overlay" data-translate="popup-edit-link">Edit link</button>
 					<label for="help-wordcloud" class="help-link rounded_area" tabindex="0" role="button" title="Click for detailed help">?</label>
                 </h2>
 				<input type="checkbox" id="help-wordcloud" class="link-help-toggle">
@@ -18103,7 +18119,7 @@ details.wrapper[open] > .collapsible-text {
                 <h2 class="custom_gif_commands_title">
                     <span class="title-group"><span class="emoji" aria-hidden="true">🖼️</span><span data-translate="custom-gif-commands">Custom GIF Commands </span></span>
 					<button type="button" aria-live="polite" class="copy-link rounded_area" title="Copy link to clipboard" data-copy="true"><span data-translate="copy">Copy link</span></button>
-					<button type="button" class="edit-link rounded_area" data-edit-link="custom-gif-commands" title="Load an existing link for this overlay">Edit link</button>
+					<button type="button" class="edit-link rounded_area" data-edit-link="custom-gif-commands" title="Load an existing link for this overlay" data-translate="popup-edit-link">Edit link</button>
 					<label for="help-gif" class="help-link rounded_area" tabindex="0" role="button" title="Click for detailed help">?</label>
 				</h2>
 				<input type="checkbox" id="help-gif" class="link-help-toggle">
@@ -18182,7 +18198,7 @@ details.wrapper[open] > .collapsible-text {
 					<span class="title-group"><span class="emoji" aria-hidden="true">⏳</span><span data-translate="popup-timer">Timer</span></span>
 					<span class="options-link-group" style="float: right; display: inline-flex; gap: 6px; flex-wrap: wrap; align-items: center;">
 						<button type="button" aria-live="polite" class="copy-link rounded_area" title="Copy timer link to clipboard" data-copy="true"><span data-translate="copy">Copy link</span></button>
-					<button type="button" class="edit-link rounded_area" data-edit-link="timer" title="Load an existing link for this overlay">Edit link</button>
+					<button type="button" class="edit-link rounded_area" data-edit-link="timer" title="Load an existing link for this overlay" data-translate="popup-edit-link">Edit link</button>
 						<label for="help-timer" class="help-link rounded_area" tabindex="0" role="button" title="Click for detailed help">?</label>
 					</span>
 				</h2>
@@ -18312,7 +18328,7 @@ details.wrapper[open] > .collapsible-text {
 					<span class="title-group"><span class="emoji" aria-hidden="true">🎵</span><span data-translate="popup-music">Music</span></span>
 					<span class="options-link-group" style="float: right; display: inline-flex; gap: 6px; flex-wrap: wrap; align-items: center;">
 						<button type="button" aria-live="polite" class="copy-link rounded_area" title="Copy overlay link to clipboard" data-copy="true"><span data-translate="copy">Copy link</span></button>
-					<button type="button" class="edit-link rounded_area" data-edit-link="spotify" title="Load an existing link for this overlay">Edit link</button>
+					<button type="button" class="edit-link rounded_area" data-edit-link="spotify" title="Load an existing link for this overlay" data-translate="popup-edit-link">Edit link</button>
 						<label for="help-spotify" class="help-link rounded_area" tabindex="0" role="button" title="Click for detailed help">?</label>
 					</span>
 				</h2>
@@ -18790,11 +18806,12 @@ details.wrapper[open] > .collapsible-text {
 
 					<a href="https://socialstream.ninja/overlays/" target="_blank">🎨 Overlay Studio (everything)</a>
 
-					<a href="https://socialstream.ninja/overlays/#cat=socials" target="_blank">📣 Banners &amp; socials bars</a>
+					<a href="https://socialstream.ninja/overlays/#cat=socials" target="_blank">📣 Banners &amp; social bars</a>
 
-					<a href="https://socialstream.ninja/overlays/#cat=scenes" target="_blank">🎬 Starting soon, BRB &amp; ending screens</a>
+					<a href="https://socialstream.ninja/overlays/#collection=breaks" target="_blank">🎬 Starting soon, BRB &amp; ending screens</a>
 
-					<a href="https://socialstream.ninja/overlays/#cat=worlds" target="_blank">🌆 <span data-translate="popup-animated-worlds">Animated backgrounds and little worlds</span></a>
+					<a href="https://socialstream.ninja/overlays/#collection=backgrounds&amp;group=arcade" target="_blank">&#127918; <span data-translate="popup-retro-arcade">Retro arcade games and break screens</span></a>
+					<a href="https://socialstream.ninja/overlays/#collection=backgrounds" target="_blank">🌆 <span data-translate="popup-animated-worlds">Animated backgrounds and little worlds</span></a>
 
 					<a href="https://socialstream.ninja/overlays/#cat=photos" target="_blank">&#128247; Photo backgrounds &amp; frames</a>
 
@@ -18814,7 +18831,7 @@ details.wrapper[open] > .collapsible-text {
 
 					<a href="https://socialstream.ninja/overlays/#cat=fun" target="_blank">✨ Cute &amp; fun</a>
 
-					<a href="https://socialstream.ninja/overlays/#cat=channelart" target="_blank">📋 Channel page panels &amp; offline screen</a>
+					<a href="https://socialstream.ninja/overlays/#collection=art" target="_blank">📋 Channel page panels &amp; offline screen</a>
 
 				</div>
 
@@ -18842,12 +18859,16 @@ details.wrapper[open] > .collapsible-text {
 		<!-- Kitten TTS will be loaded dynamically as ES module when needed -->
         <link rel="stylesheet" href="shared/alerts/sound-library.css">
         <script src="shared/utils/hostedAssets.js"></script>
+        <script src="shared/tts/openai-realtime.js"></script>
         <script src="shared/alerts/sound-library.js"></script>
         <script src="shared/commands/core.js?v=f1d3a320b517"></script>
-        <link rel="stylesheet" href="popup-ui.css?v=63cb0638e513">
+        <link rel="stylesheet" href="popup-ui.css?v=0dad6440173a">
         <script src="shared/captions/languages.js"></script>
         <script src="shared/config/chat-overlay-timing.js"></script>
-        <script type="text/javascript" src="popup.js?v=d03f8ffdde9b"></script>
+        <script src="games/stream-packs.js"></script>
+        <script type="text/javascript" src="popup.js?v=e340d172cf92"></script>
+        <script src="shared/config/source-icons.js"></script>
+        <script src="shared/config/source-icon-picker.js"></script>
         <script src="js/popup-capture-reminder.js"></script>
         <script src="shared/stickers/catalog.js"></script>
         <script src="shared/stickers/popup.js"></script>

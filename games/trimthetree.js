@@ -1,3 +1,7 @@
+/*! Copyright (c) Social Stream Ninja contributors. https://socialstream.ninja/
+ * SPDX-License-Identifier: GPL-3.0-only
+ * When redistributing, retain the copyright, license and warranty notices. Mark and date modifications.
+ */
 // Trim the Tree: a corner piece for the holidays. Everyone who chats hangs a bauble with their own picture on the tree, and
 // the string lights come on a few at a time as more people join in. When enough have, the star lights up. A tip leaves a
 // present under the tree with the tipper's picture on its tag. Nothing to type and nothing to read.

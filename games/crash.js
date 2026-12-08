@@ -1,3 +1,7 @@
+/*! Copyright (c) Social Stream Ninja contributors. https://socialstream.ninja/
+ * SPDX-License-Identifier: GPL-3.0-only
+ * When redistributing, retain the copyright, license and warranty notices. Mark and date modifications.
+ */
 // Crash (display): viewers bet points and pick the multiplier they will bail out at. The rocket's multiplier climbs until it
 // blows up; anyone who bailed out first is paid their stake times their multiplier, everyone still aboard loses theirs.
 // The host decides the crash point and pays everyone before this page shows a thing: the page only replays the result.

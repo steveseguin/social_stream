@@ -1,3 +1,7 @@
+/*! Copyright (c) Social Stream Ninja contributors. https://socialstream.ninja/
+ * SPDX-License-Identifier: GPL-3.0-only
+ * When redistributing, retain the copyright, license and warranty notices. Mark and date modifications.
+ */
 /* Corner decorations: hearts and roses. A swag of roses tied with a satin bow, with hearts of glass and gold hanging on
    threads below it, for the top corners; a bowl of roses, a heart-shaped box with its lid ajar and candles among loose
    petals for the bottom ones. Needs cornerkit.js. Chrome 80 friendly, ASCII only. */

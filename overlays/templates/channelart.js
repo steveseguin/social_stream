@@ -1,3 +1,7 @@
+/*! Copyright (c) Social Stream Ninja contributors. https://socialstream.ninja/
+ * SPDX-License-Identifier: GPL-3.0-only
+ * When redistributing, retain the copyright, license and warranty notices. Mark and date modifications.
+ */
 /* Channel art: still pictures for a channel page. The panels in the About section, an offline screen, a profile banner.
    Everything is drawn on a canvas so the editor can hand each picture out as a PNG file. None of this is an OBS source,
    and like every Studio overlay it stores nothing: the words live in the link. */
@@ -1248,8 +1252,11 @@
 		drawBanner(g, c, B.w, B.h);
 		return cv;
 	}
-	function inEditor() {
-		try { return window.parent !== window && /\bstudio-editor\b/.test(window.parent.document.body.className); } catch (e) { return false; }
+	function inEditor(ctx) {
+		if (window.parent === window) { return false; }
+		// A local file preview cannot read the editor's document.
+		if (ctx && ctx.params && ctx.params.get("preview") === "editor") { return true; }
+		try { return /\bstudio-editor\b/.test(window.parent.document.body.className); } catch (e) { return false; }
 	}
 
 	SSO.register({
@@ -1283,7 +1290,7 @@
 			{ name: "YouTube banner (kawaii)", tags: ["cute"], values: { kind: "youtube", theme: "kawaii", title: "Your name", sub: "Cozy streams every week", lines: "" } }
 		],
 		css: BOARD_CSS,
-		render: function (root, c) {
+		render: function (root, c, ctx) {
 			var host = boardHost(root), B = BANNERS[c.kind] || BANNERS.offline;
 			keepPainted(root, c, function () {
 				var s = Math.min(host.clientWidth / B.w, host.clientHeight / B.h);
@@ -1292,7 +1299,7 @@
 				host.innerHTML = "";
 				cv.style.cssText = "left:" + ox + "px;top:" + oy + "px;width:" + (B.w * s) + "px;height:" + (B.h * s) + "px;";
 				host.appendChild(cv);
-				if (c.kind !== "youtube" || !inEditor()) { return; }
+				if (c.kind !== "youtube" || !inEditor(ctx)) { return; }
 				// What YouTube really shows of the picture; only the editor draws these, never the download.
 				[[2560, 423, "Computers show this strip"], [1546, 423, "Phones show only this part"]].forEach(function (box) {
 					var el = document.createElement("div");

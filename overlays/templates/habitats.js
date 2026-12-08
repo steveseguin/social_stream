@@ -1,3 +1,7 @@
+/*! Copyright (c) Social Stream Ninja contributors. https://socialstream.ninja/
+ * SPDX-License-Identifier: GPL-3.0-only
+ * When redistributing, retain the copyright, license and warranty notices. Mark and date modifications.
+ */
 /* Habitats pack: animated places with something living or moving in them. Built on fxkit.js. Keep this Chrome 80 friendly and ASCII only.
    Four always-on pictures, each a background engine ("hab-forest", "hab-koi", "hab-lava", "hab-planetrise") so the
    "Starting soon / BRB" screens and the "Animated background" template can use them too, plus one template ("habitats")

@@ -1,4 +1,16 @@
 {
+  "ui": {
+    "Hello from Toronto!": "Toronto'dan selam!",
+    "First time catching you live": "İlk kez canlı yayınına denk geldim",
+    "That was a new record.": "Bu yeni bir rekordu.",
+    "Replay that last jump!": "Son atlayışı tekrar göster!",
+    "For the victory lap!": "Zafer turu için!",
+    "The sound is great today": "Bugün ses çok iyi",
+    "One more round?": "Bir tur daha mı?",
+    "gg": "Güzel oyundu",
+    "Love the new setup": "Yeni düzeni çok sevdim",
+    "Watching from the train": "Trenden izliyorum"
+  },
   "strings": {
     ", called": ", eski adıyla",
     ", enable loyalty points and the chat commands you want to use.": ", sadakat puanlarını ve kullanmak istediğiniz sohbet komutlarını etkinleştirin.",

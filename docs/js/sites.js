@@ -126,6 +126,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 <ul>
                     <li>URL format: tiktok.com/*/live</li>
                     <li>The chat must be left open/visible if using the extension version</li>
+                    <li>Chrome extension: <a href="../sources/websocket/tiktok.html" target="_blank" rel="noopener">Connect TikTok via Euler</a> to capture chat and viewer counts in a background tab.</li>
                 </ul>
             `
         },
@@ -304,12 +305,12 @@ document.addEventListener('DOMContentLoaded', function() {
         {
             name: 'Joystick Bot WebSocket',
             icon: 'joystick.png',
-            description: 'WebSocket connection using your own Joystick bot credentials.',
-            type: 'websocket',
+            description: 'Read Joystick chat through a bot authorized for your channel.',
+            type: 'websocket', guide: 'joystick-setup.html#websocket',
             instructions: `
                 <ul>
-                    <li>URL: https://socialstream.ninja/sources/websocket/joystick</li>
-                    <li>Enter your bot client ID/client secret, then connect to GatewayChannel</li>
+                    <li>In the desktop app, select WebSocket on your Joystick source. With the extension, open the <a href="../sources/websocket/joystick.html">Joystick WebSocket source</a>.</li>
+                    <li>Enter your bot's Client ID and Client Secret. Once the bot is installed on your channel, select <strong>Connect WebSocket</strong>.</li>
                 </ul>
             `
         },
@@ -788,8 +789,8 @@ document.addEventListener('DOMContentLoaded', function() {
 			type: 'popout',
 			instructions: `
 				<ul>
-					<li>Pop out chat</li>
-					<li>URL: https://fansly.com/chatroom/*</li>
+					<li>Open your stream chat on Fansly and pop it out. Copy the address from the chat window. It starts with <code>https://fansly.com/chatroom/</code>.</li>
+					<li>In the desktop app, paste that address into <strong>Add other source</strong> and activate it. With the extension, keep the popout open.</li>
 				</ul>
 			`
 		},
@@ -918,8 +919,8 @@ document.addEventListener('DOMContentLoaded', function() {
 			type: 'standard',
 			instructions: `
 				<ul>
-					<li>URL: https://chaturbate.com/*/</li>
-					<li>No pop out needed</li>
+					<li>Open the broadcaster's room with chat visible. Its address looks like <code>https://chaturbate.com/CHANNEL/</code>.</li>
+					<li>In the desktop app, paste the room address into <strong>Add other source</strong> and activate it. With the extension, keep the room open.</li>
 				</ul>
 			`
 		},
@@ -1477,11 +1478,12 @@ document.addEventListener('DOMContentLoaded', function() {
 		{
 			name: 'Joystick.tv',
 			icon: 'joystick.png',
-			description: 'Adult streaming platform.',
-			type: 'standard',
+			description: 'Read chat from the Joystick popout using your Joystick account.',
+			type: 'standard', guide: 'joystick-setup.html',
 			instructions: `
 				<ul>
-					<li>URL: https://joystick.tv/u/*/chat</li>
+					<li>Open <strong>Chat Settings</strong> in the Joystick channel and select <strong>Popout Chat</strong>. Copy the address, which looks like <code>https://joystick.tv/u/CHANNEL/chat</code>.</li>
+					<li>In the desktop app, use <strong>Add other source</strong>, paste the address and select Standard mode. Sign in to Joystick inside the app. With the extension, keep the signed-in popout open.</li>
 				</ul>
 			`
 		},
@@ -1809,6 +1811,7 @@ document.addEventListener('DOMContentLoaded', function() {
 				<ul>
 					<li>Open your https://streamelements.com/overlay/* page</li>
 					<li>Keep the overlay page open while streaming</li>
+					<li>To capture StreamElements bot replies from the overlay's Twitch chat widget, add <code>?ssnbotchat</code> to the StreamElements URL (or <code>&amp;ssnbotchat</code> if it already contains <code>?</code>). Leave this off if another source already captures those replies.</li>
 				</ul>
 			`
 		},

@@ -1,3 +1,7 @@
+/*! Copyright (c) Social Stream Ninja contributors. https://socialstream.ninja/games/teamplay.css
+ * SPDX-License-Identifier: GPL-3.0-only
+ * When redistributing, retain the copyright, license and warranty notices. Mark and date modifications.
+ */
 body[data-game="kitchen"] {background:#241d25;--accent:#ffd3a1;--panel:#382d36;--muted:#c2b4bc;}
 body[data-game="relay"] {background:#0d2030;--accent:#ffe4a3;--panel:#183348;--muted:#a4bfce;}
 body[data-game="shield"] {background:#171c32;--accent:#b6dcff;--panel:#252e4b;--muted:#b2bfd8;}

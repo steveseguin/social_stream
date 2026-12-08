@@ -37,7 +37,16 @@ Keep this file Chrome-80 friendly: no <script type="module">, no top-level impor
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="description" content="Compact Classic Chat Overlay: a Social Stream Ninja chat overlay for OBS. Use your session link to display live messages from your connected chat sources.">
+    <!-- Copyright (c) Social Stream Ninja contributors. https://socialstream.ninja/
+         Social Stream Ninja code is licensed under GPLv3. When redistributing, retain the copyright, license and warranty notices. Mark and date modifications. -->
+    <meta name="dcterms.source" content="https://socialstream.ninja/themes/compact-classic.html">
+    <meta name="author" content="Social Stream Ninja contributors">
+    <link rel="author" href="https://socialstream.ninja/">
+    <link rel="license" href="https://www.gnu.org/licenses/gpl-3.0.html">
+    <meta property="og:site_name" content="Social Stream Ninja">
+    <meta property="og:title" content="Compact Classic Overlay | Social Stream Ninja">
+    <meta property="og:description" content="Fit a busy chat in a narrow OBS panel with dense, IRC-style rows.">
+    <meta name="description" content="Fit a busy chat in a narrow OBS panel with dense, IRC-style rows.">
     <meta name="robots" content="noindex">
     <link rel="icon" href="../icons/favicon.ico" type="image/x-icon">
 <script src="../libs/objects.js"></script>
@@ -384,7 +393,6 @@ body.ultra .content-img {
     var overlayMessageCounter = 0;
     var localBlockUserList = {};
     var timedOutUsers = {};
-    const messageTimestamps = new Map();
     const MAX_SPACER_HEIGHT_BEFORE_RESET = 18000000;
     const PROXIMITY_FADE_DISTANCE = (function () {
         if (urlParams.has("fadezone")) {
@@ -484,20 +492,13 @@ body.ultra .content-img {
 
     function removeOverlayMessage(message) {
         if (!message) { return; }
-        messageTimestamps.delete(message.id);
         if (message.parentNode) { message.parentNode.removeChild(message); }
-    }
-
-    function getNewestMessage(messages) {
-        return messages.reduce(function (newest, message) {
-            return (messageTimestamps.get(newest.id) || 0) > (messageTimestamps.get(message.id) || 0) ? newest : message;
-        });
     }
 
     function removeMatchingMessages(matches, onlyLast) {
         const messages = getOverlayMessages().filter(matches);
         if (!messages.length) { return false; }
-        if (onlyLast) { removeOverlayMessage(getNewestMessage(messages)); }
+        if (onlyLast) { removeOverlayMessage(reversed ? messages[0] : messages[messages.length - 1]); }
         else { messages.forEach(removeOverlayMessage); }
         adjustMessageWrapperScroll();
         return true;
@@ -514,13 +515,19 @@ body.ultra .content-img {
     function deleteMessages(data, onlyLast) {
         if (!data.delete || typeof data.delete !== "object") { return false; }
         const d = data.delete;
+        const nativeId = d.meta && d.meta.messageId;
+        const channel = d.type === "vpzone" && d.meta && d.meta.streamUsername;
         return removeMatchingMessages(function (message) {
+            if (d.type && message.dataset.sourceType !== String(d.type)) { return false; }
+            if (channel && message.dataset.streamUsername !== String(channel).toLowerCase()) { return false; }
+            if (nativeId !== undefined && nativeId !== null && nativeId !== "") {
+                return message.dataset.nativeMessageId === String(nativeId);
+            }
             if (d.id !== undefined && d.id !== null && d.id !== "") {
                 const idString = String(d.id);
                 return message.dataset.mid === idString || message.id === idString;
             }
             if (d.chatname && message.dataset.chatname !== String(d.chatname)) { return false; }
-            if (d.type && message.dataset.sourceType !== String(d.type)) { return false; }
             // Without a message ID, match the supplied user or platform. A platform alone intentionally matches all its messages.
             return !!(d.chatname || d.type);
         }, onlyLast || d.onlyLast);
@@ -604,8 +611,7 @@ body.ultra .content-img {
         if (!(showtime > 0)) { return; }
         const now = Date.now();
         getOverlayMessages().forEach(function (message) {
-            const ts = messageTimestamps.get(message.id);
-            if (ts && (now - ts) > showtime && !message.classList.contains('fading')) {
+            if ((now - message.receivedAt) > showtime && !message.classList.contains('fading')) {
                 message.classList.add('fading');
                 setTimeout(function () {
                     removeOverlayMessage(message);
@@ -675,9 +681,16 @@ body.ultra .content-img {
         const messageId = getPayloadMessageId(data);
         messageDiv.id = messageId;
         messageDiv.dataset.mid = messageId;
+        const meta = data.meta || {};
+        const nativeId = [data.messageId, data.message_id, meta.messageId, meta.message_id, data.nativeMessageId, data.native_message_id]
+            .find(function (id) { return id !== undefined && id !== null && id !== ""; });
+        if (nativeId !== undefined) { messageDiv.dataset.nativeMessageId = String(nativeId); }
+        if (data.type === "vpzone" && meta.streamUsername) {
+            messageDiv.dataset.streamUsername = String(meta.streamUsername).toLowerCase();
+        }
         if (data.chatname) { messageDiv.dataset.chatname = data.chatname; }
         if (data.type) { messageDiv.dataset.sourceType = data.type; }
-        messageTimestamps.set(messageId, Date.now());
+        messageDiv.receivedAt = Date.now();
 
         var nameColor = sanitizeRelayCssColor(data.nameColor);
         if (!nameColor && typeof getColorFromType === 'function' && data.type) {

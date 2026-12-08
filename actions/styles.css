@@ -372,6 +372,28 @@ label {
     margin-bottom: 15px;
 }
 
+.flow-list-heading {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+}
+.flow-list-heading h3 {
+    flex: 1;
+}
+#flow-search {
+    width: 56%;
+    min-width: 0;
+    padding: 3px 7px;
+    user-select: text;
+}
+.flow-item[hidden] {
+    display: none;
+}
+#flow-search-empty {
+    color: var(--text-secondary);
+    font-size: 0.85rem;
+}
+
 .flow-list {
     margin-bottom: 10px;
 }

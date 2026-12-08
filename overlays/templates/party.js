@@ -1,3 +1,7 @@
+/*! Copyright (c) Social Stream Ninja contributors. https://socialstream.ninja/
+ * SPDX-License-Identifier: GPL-3.0-only
+ * When redistributing, retain the copyright, license and warranty notices. Mark and date modifications.
+ */
 /* Party pack: compact tip bar, character parade, campfire / fireplace / candles, and generic shout-out cards
    (raids, welcomes, thank-yous) that replay when you show the source in OBS. */
 (function () {
@@ -407,15 +411,21 @@
 			};
 			var pool = c.theme && themes[c.theme] ? TYPES.filter(function (t) { return themes[c.theme].indexOf(t.n) !== -1; }) : TYPES;
 			// Remember who already walked by (for ~6 hours) so repeats are rare.
-			var seen = {};
-			try { seen = JSON.parse(SSO.store.get("parade-seen") || "{}"); } catch (e) { seen = {}; }
+			var seen = {}, preview = ctx && ctx.preview;
+			if (!preview) {
+				try { seen = JSON.parse(SSO.store.get("parade-seen") || "{}"); } catch (e) { seen = {}; }
+			}
 			var cutoff = Date.now() - 6 * 3600000;
 			Object.keys(seen).forEach(function (k) { if (seen[k] < cutoff) { delete seen[k]; } });
 			function freshKey() {
 				for (var tries = 0; tries < 40; tries++) {
 					var t = rand(pool), seed = Math.floor(Math.random() * 1e9), adj = rand(ADJ), act = rand(ACTIONS);
 					var key = t.n + "|" + adj + "|" + act + "|" + (seed % 97);
-					if (!seen[key]) { seen[key] = Date.now(); SSO.store.set("parade-seen", JSON.stringify(seen)); return { t: t, seed: seed, adj: adj, act: act }; }
+					if (!seen[key]) {
+						seen[key] = Date.now();
+						if (!preview) { SSO.store.set("parade-seen", JSON.stringify(seen)); }
+						return { t: t, seed: seed, adj: adj, act: act };
+					}
 				}
 				var t2 = rand(pool);
 				return { t: t2, seed: Math.random() * 1e9, adj: rand(ADJ), act: rand(ACTIONS) };
@@ -470,7 +480,7 @@
 					requestAnimationFrame(step);
 				})(last);
 			}
-			if (ctx && ctx.preview) { for (var p0 = 0; p0 < c.count; p0++) { spawn((p0 + 0.5) / c.count); } } else { spawn(); }
+			if (preview) { for (var p0 = 0; p0 < c.count; p0++) { spawn((p0 + 0.5) / c.count); } } else { spawn(); }
 			setInterval(spawn, Math.max(2, c.gap) * 1000);
 		}
 	});
@@ -606,14 +616,25 @@
 	var RAIN = { confetti: ["🎉", "✨", "🎊"], money: ["💵", "💸", "🪙"], hearts: ["💖", "💜", "💕"], stars: ["⭐", "🌟", "✨"], pizza: ["🍕"] };
 	SSO.register({
 		id: "shoutout",
+		donationThreshold: true,
+		alertDuration: "stay",
+		alertTrigger: function (c) {
+			if (c.playon && c.playon !== "preset") { return c.playon === "manual" ? "" : c.playon; }
+			// Bookmarked cards predate the event setting. Match their exact preset title.
+			var text = c.text == null ? "WELCOME RAIDERS!" : c.text;
+			var preset = this.presets.find(function (p) { return (p.values.text || "WELCOME RAIDERS!") === text; });
+			return preset && preset.values.playon || "";
+		},
 		name: "Shout-out card",
 		category: "socials",
-		description: "Big generic shout-outs you can pop on screen: RAID INCOMING, WELCOME RAIDERS, THANK YOU FOR THE SUPPORT, HYPE… Replays every time you show the source in OBS (or on a timer), with confetti or money rain.",
+		description: "Welcome raiders or thank viewers with confetti, a comic burst or a ribbon. Play on a live event, on a timer or when the source appears in OBS.",
 		size: [1280, 400],
 		fields: [
+			{ key: "playon", label: "Play on", type: "select", group: "Event alerts", default: "preset",
+				options: [["preset", "Match preset"], ["manual", "Manual"], ["raid", "Incoming raid"], ["follow", "New follower"], ["subscription", "Subscription or renewal"], ["donation", "Donation"], ["bits", "Bits / cheers"], ["firstchat", "First-time chatter"], ["hype", "Hype Train level"]] },
 			{ key: "text", label: "Big text", type: "text", group: "Message", default: "WELCOME RAIDERS!" },
 			{ key: "sub", label: "Small text", type: "text", group: "Message", default: "make yourselves at home ♡" },
-			{ key: "style", label: "Style", type: "select", group: "Look", default: "slam", options: [["slam", "Slam in with a shockwave"], ["siren", "Siren lights"], ["neon", "Neon sign"], ["arcade", "Arcade announcement"], ["comic", "Comic burst"], ["elegant", "Elegant gold"], ["glitch", "Glitch"], ["ribbon", "Compact ribbon (lower third)"]] },
+			{ key: "style", label: "Style", type: "select", group: "Look", default: "slam", options: [["slam", "Slam in with a shockwave"], ["siren", "Siren lights"], ["neon", "Neon sign"], ["arcade", "Arcade announcement"], ["comic", "Comic burst"], ["elegant", "Elegant gold"], ["glitch", "Glitch"], ["ribbon", "Compact ribbon (lower third)"], ["peelclub", "Peel Club sticker"], ["gatecrash", "Gatecrash monster print"], ["lastreel", "Last Reel slots"]] },
 			{ key: "rain", label: "Things falling", type: "select", group: "Look", default: "confetti", options: [["", "Nothing"], ["confetti", "Confetti"], ["money", "Money"], ["hearts", "Hearts"], ["stars", "Stars"], ["pizza", "Pizza"]] },
 			{ key: "stay", label: "Stay on screen (seconds, 0 = stay)", type: "number", group: "Timing", default: 8, min: 0, max: 600, step: 1 },
 			{ key: "every", label: "Repeat every (seconds, 0 = only when shown)", type: "number", group: "Timing", default: 0, min: 0, max: 3600, step: 5 },
@@ -624,26 +645,26 @@
 			{ key: "fontsize", label: "Size", type: "range", group: "Look", default: 110, min: 30, max: 260, step: 2 }
 		],
 		presets: [
-			{ name: "RAID INCOMING", tags: ["gaming", "pro"], values: { text: "RAID INCOMING", sub: "brace yourselves", style: "siren", rain: "", color: "ff2a2a", color2: "2a6dff", font: "Black Ops One" } },
-			{ name: "WELCOME RAIDERS", tags: ["gaming", "cute"], values: {} },
-			{ name: "Thank you for the support", tags: ["elegant", "simple"], values: { text: "Thank you", sub: "for supporting the stream", style: "elegant", rain: "hearts", font: "Great Vibes", fontsize: 150, color: "e8c37a", color2: "ffffff" } },
-			{ name: "Thanks for the tips", tags: ["cute"], values: { text: "THANK YOU!", sub: "every tip means the world", style: "comic", rain: "money", font: "Bangers", color: "ffd400", color2: "e11d48" } },
+			{ name: "RAID INCOMING", tags: ["gaming", "pro"], values: { playon: "raid", text: "RAID INCOMING", sub: "brace yourselves", style: "siren", rain: "", color: "ff2a2a", color2: "2a6dff", font: "Black Ops One" } },
+			{ name: "WELCOME RAIDERS", tags: ["gaming", "cute"], values: { playon: "raid", text: "WELCOME RAIDERS!", sub: "make yourselves at home ♡" } },
+			{ name: "Thank you for the support", tags: ["elegant", "simple"], values: { playon: "donation", text: "Thank you", sub: "for supporting the stream", style: "elegant", rain: "hearts", font: "Great Vibes", fontsize: 150, color: "e8c37a", color2: "ffffff" } },
+			{ name: "Thanks for the tips", tags: ["cute"], values: { playon: "donation", text: "THANK YOU!", sub: "every tip means the world", style: "comic", rain: "money", font: "Bangers", color: "ffd400", color2: "e11d48" } },
 			{ name: "HYPE!", tags: ["gaming", "spicy"], values: { text: "HYPE!", sub: "let's gooo", style: "slam", rain: "stars", font: "Bangers", fontsize: 170, color: "ff6a00", color2: "ffd400" } },
 			{ name: "New challengers", tags: ["retro", "gaming"], values: { text: "NEW CHALLENGERS APPROACH", sub: "welcome to the stream", style: "arcade", rain: "", font: "Press Start 2P", fontsize: 50, color: "ffd400", color2: "ff2a2a" } },
 			{ name: "Welcome new friends", tags: ["cute", "cozy"], values: { text: "welcome new friends!", sub: "grab a seat, get comfy", style: "neon", rain: "hearts", font: "Pacifico", fontsize: 100, color: "ff7eb6", color2: "ffffff" } },
 			{ name: "Lurkers, we see you", tags: ["cute"], values: { text: "LURKERS, WE SEE YOU 👀", sub: "and we appreciate you", style: "glitch", rain: "", font: "Rajdhani", fontsize: 90, color: "00e5ff", color2: "ff00e6" } },
 			{ name: "Thanks mods", tags: ["pro", "simple"], values: { text: "SHOUTOUT TO THE MODS", sub: "the real MVPs", style: "slam", rain: "stars", color: "22c55e", color2: "ffffff" } },
 			{ name: "GG", tags: ["gaming"], values: { text: "GG", sub: "good game everyone", style: "comic", rain: "confetti", font: "Bangers", fontsize: 220, color: "22d3ee", color2: "1e3a8a" } },
-			{ name: "Raid ribbon", tags: ["simple", "pro"], values: { text: "RAID INCOMING", sub: "say hi to our new friends!", style: "ribbon", rain: "", color: "e11d48", color2: "ffe4e6", font: "Rajdhani" } },
-			{ name: "Thank you for the raid", tags: ["cute", "gaming"], values: { text: "THANK YOU FOR THE RAID!", sub: "you're all legends", style: "slam", rain: "confetti", color: "7c3aed", color2: "facc15" } },
-			{ name: "Welcome new followers", tags: ["cute", "simple"], values: { text: "Welcome new followers!", sub: "glad you're here", style: "ribbon", rain: "hearts", color: "0ea5e9", color2: "e0f2fe", font: "Fredoka" } },
-			{ name: "Thanks for the subs", tags: ["gaming", "spicy"], values: { text: "THANK YOU FOR THE SUBS", sub: "the hype is real", style: "neon", rain: "stars", color: "a855f7", color2: "ffffff", font: "Audiowide", fontsize: 80 } },
-			{ name: "Thanks for the bits", tags: ["gaming"], values: { text: "THANKS FOR THE BITS!", sub: "you're a gem", style: "arcade", rain: "stars", font: "Press Start 2P", fontsize: 48, color: "c084fc", color2: "1e1b4b" } },
-			{ name: "Hype train", tags: ["gaming", "spicy"], values: { text: "ALL ABOARD THE HYPE TRAIN", sub: "choo choo!", style: "siren", rain: "confetti", font: "Black Ops One", fontsize: 80, color: "f97316", color2: "facc15" } },
-			{ name: "Make it rain", tags: ["spicy"], values: { text: "MAKE IT RAIN", sub: "thank you for the support", style: "slam", rain: "money", font: "Anton", fontsize: 140, color: "16a34a", color2: "facc15" } },
+			{ name: "Raid ribbon", tags: ["simple", "pro"], values: { playon: "raid", text: "RAID INCOMING", sub: "say hi to our new friends!", style: "ribbon", rain: "", color: "e11d48", color2: "ffe4e6", font: "Rajdhani" } },
+			{ name: "Thank you for the raid", tags: ["cute", "gaming"], values: { playon: "raid", text: "THANK YOU FOR THE RAID!", sub: "you're all legends", style: "slam", rain: "confetti", color: "7c3aed", color2: "facc15" } },
+			{ name: "Welcome new followers", tags: ["cute", "simple"], values: { playon: "follow", text: "Welcome new followers!", sub: "glad you're here", style: "ribbon", rain: "hearts", color: "0ea5e9", color2: "e0f2fe", font: "Fredoka" } },
+			{ name: "Thanks for the subs", tags: ["gaming", "spicy"], values: { playon: "subscription", text: "THANK YOU FOR THE SUBS", sub: "the hype is real", style: "neon", rain: "stars", color: "a855f7", color2: "ffffff", font: "Audiowide", fontsize: 80 } },
+			{ name: "Thanks for the bits", tags: ["gaming"], values: { playon: "bits", text: "THANKS FOR THE BITS!", sub: "you're a gem", style: "arcade", rain: "stars", font: "Press Start 2P", fontsize: 48, color: "c084fc", color2: "1e1b4b" } },
+			{ name: "Hype train", tags: ["gaming", "spicy"], values: { playon: "hype", text: "ALL ABOARD THE HYPE TRAIN", sub: "choo choo!", style: "siren", rain: "confetti", font: "Black Ops One", fontsize: 80, color: "f97316", color2: "facc15" } },
+			{ name: "Make it rain", tags: ["spicy"], values: { playon: "donation", text: "MAKE IT RAIN", sub: "thank you for the support", style: "slam", rain: "money", font: "Anton", fontsize: 140, color: "16a34a", color2: "facc15" } },
 			{ name: "You're amazing", tags: ["cute", "elegant"], values: { text: "you're amazing", sub: "thank you, truly", style: "elegant", rain: "hearts", font: "Pacifico", fontsize: 110, color: "f472b6", color2: "ffffff" } },
 			{ name: "Welcome back", tags: ["cozy", "simple"], values: { text: "WELCOME BACK", sub: "missed you, chat", style: "ribbon", rain: "", color: "111827", color2: "facc15", font: "Bebas Neue", fontsize: 130 } },
-			{ name: "First-time chatters", tags: ["cute"], values: { text: "FIRST TIME HERE?", sub: "say hi, we don't bite", style: "comic", rain: "confetti", font: "Bangers", color: "22d3ee", color2: "f472b6" } },
+			{ name: "First-time chatters", tags: ["cute"], values: { playon: "firstchat", text: "FIRST TIME HERE?", sub: "say hi, we don't bite", style: "comic", rain: "confetti", font: "Bangers", color: "22d3ee", color2: "f472b6" } },
 			{ name: "Pizza party", tags: ["cute"], values: { text: "PIZZA PARTY", sub: "chat earned it", style: "comic", rain: "pizza", font: "Bangers", color: "ffb703", color2: "d62828" } }
 		],
 		css: [
@@ -651,6 +672,12 @@
 			".so-box{position:relative;text-align:center;line-height:1;opacity:0;}",
 			".so-t{font-weight:700;white-space:nowrap;}",
 			".so-s{font-size:.28em;margin-top:.4em;letter-spacing:.06em;color:#fff;text-shadow:0 2px 8px rgba(0,0,0,.6);}",
+			".so[data-live] .so-box{box-sizing:border-box;max-width:95%;}",
+			".so[data-live] .so-s{min-width:0;overflow-wrap:anywhere;line-height:1.2;}",
+			".so[data-live]:not(.ribbon) .so-s{font-size:max(.28em,min(2.5vw,24px));}",
+			".so.comic[data-live] .so-box{padding-left:0;padding-right:0;}",
+			"@media(max-aspect-ratio:1/1){.so.ribbon[data-live] .so-box{flex-direction:column;align-items:center;max-width:95%;padding:.4em 1em;}.so.ribbon[data-live] .so-s{margin:.25em 0 0;max-width:100%;}}",
+			".so.comic[data-live] .so-s{position:relative;display:table;margin:.65em auto 0;padding:.15em .5em;background:#171520;border-radius:.15em;}",
 			".so.on .so-box{opacity:1;}",
 			".so.slam.on .so-box{animation:so-slam .7s cubic-bezier(.2,1.4,.4,1) both;}",
 			"@keyframes so-slam{0%{transform:scale(3);opacity:0}60%{transform:scale(.92);opacity:1}100%{transform:scale(1)}}",
@@ -692,18 +719,72 @@
 			".so.ribbon.on .so-box{animation:so-rib .9s cubic-bezier(.2,1.2,.3,1) both;}",
 			"@keyframes so-rib{from{transform:translateX(-120vw)}to{transform:none}}",
 			".so.ribbon.out .so-box{transition:transform .7s ease-in,opacity .7s;transform:translateX(120vw);}",
+			".so.peelclub .so-box{isolation:isolate;box-sizing:border-box;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;width:max-content;min-width:min(9.6em,93%);max-width:min(12.6em,93%);min-height:2.92em;font-size:min(.84em,7.2vw,24vh);padding:.34em .75em .36em 3.05em;text-align:left;}",
+			".so.peelclub .so-box:before{content:'';position:absolute;z-index:-1;top:4%;left:11%;right:0;bottom:4%;background:repeating-linear-gradient(117deg,transparent 0 .12em,#54384155 .13em .22em) right .17em bottom .14em/.80em .23em no-repeat,radial-gradient(ellipse at 112% 35%,transparent 56%,#fff4 57%,transparent 59%) right center/34% 100% no-repeat,linear-gradient(130deg,#fff3,transparent 62%),var(--c1);border:.07em solid #fff6da;border-radius:.3em .8em .32em .22em;box-shadow:inset 0 0 0 .035em #52293a,.045em .09em 0 #482238;transform:skewX(-4deg);}",
+			".so.peelclub .so-box:after{content:'';position:absolute;left:0;top:50%;width:3.15em;height:3.15em;background:url('scenery/peel-club.webp') center/contain no-repeat;transform:translateY(-50%) rotate(-6deg);}.so-peel-type{max-width:100%;font:800 .235em/1.25 Arial,sans-serif;letter-spacing:.105em;text-transform:uppercase;background:var(--c2);color:var(--peel-on-accent);border-radius:.2em;padding:.32em .7em;overflow-wrap:anywhere;}",
+			".so.peelclub .so-t{z-index:1;font-size:1em;line-height:1.03;padding:.02em 0 .015em;max-width:100%;white-space:normal;overflow-wrap:anywhere;color:var(--peel-ink);font-weight:700;transform:rotate(-1.5deg);transform-origin:left center;}.so.peelclub .so-s,.so.peelclub[data-live] .so-s{margin:.22em 0 0;max-width:100%;font:700 .28em/1.12 Arial,sans-serif;color:var(--peel-ink);letter-spacing:.035em;text-shadow:none;overflow-wrap:anywhere;}.so.peelclub .so-s:before{content:'';display:inline-block;width:1.35em;height:.58em;transform:skewX(-20deg);margin-right:.48em;background:repeating-linear-gradient(90deg,currentColor 0 22%,transparent 22% 37%);}",
+			".so.peelclub.on .so-box{animation:so-peel-in .62s cubic-bezier(.18,.85,.3,1) both;}.so.peelclub.on .so-box:after{animation:so-peel-skate .7s ease-out both;}@keyframes so-peel-in{0%{opacity:0;transform:translateX(-12%) rotate(-3deg)}70%{opacity:1;transform:translateX(1%) rotate(.5deg)}100%{opacity:1;transform:none}}@keyframes so-peel-skate{0%{transform:translate(-30%,-44%) rotate(-21deg)}65%{transform:translate(2%,-52%) rotate(-2deg)}100%{transform:translateY(-50%) rotate(-6deg)}}",
+			"@media(prefers-reduced-motion:reduce){.so.peelclub.on .so-box,.so.peelclub.on .so-box:after{animation:none;}}",
+			".so.gatecrash .so-box{isolation:isolate;box-sizing:border-box;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;text-align:left;width:max-content;max-width:95%;min-height:2.6em;padding:.32em .55em .39em 2.95em;font-size:min(.92em,8.3vw,28vh);}.so.gatecrash .so-box:before{content:'';position:absolute;z-index:-1;top:12%;bottom:6%;left:13%;right:0;background:radial-gradient(ellipse at center,var(--c2) 23%,transparent 28%) right top/.09em .09em repeat-y,linear-gradient(-5deg,var(--c2) 0 12%,#171222 12% 88%,var(--c2) 88%);clip-path:polygon(0 11%,38% 5%,43% 7%,86% 1%,84% 5%,100% 0,96% 25%,99% 23%,95% 55%,99% 51%,96% 87%,74% 91%,76% 93%,7% 100%);}.so.gatecrash .so-box:after{content:'';position:absolute;left:0;top:50%;width:3em;height:2.65em;background:url('scenery/gatecrash.webp') center/contain no-repeat;transform:translateY(-50%) rotate(-4deg);}",
+			".so.gatecrash .so-t{color:var(--c1);font-size:1em;font-weight:400;white-space:normal;overflow-wrap:anywhere;line-height:1.02;letter-spacing:.012em;max-width:100%;text-transform:uppercase;transform:rotate(-3deg);text-shadow:.028em .032em 0 #110e19,.055em .055em 0 var(--c2);}.so.gatecrash .so-s,.so.gatecrash[data-live]:not(.ribbon) .so-s{color:#fff8ec;font:700 .245em/1.2 Arial,sans-serif;letter-spacing:.035em;max-width:100%;margin:.7em 0 0;overflow-wrap:anywhere;text-shadow:none;}",
+			".so.gatecrash.on .so-box{animation:gate-bill .38s cubic-bezier(.16,.86,.28,1) both;}.so.gatecrash.on .so-box:after{animation:gate-bite .58s cubic-bezier(.14,.84,.28,1) both;}@keyframes gate-bill{from{opacity:0;transform:translateX(-5%) scale(.94);}to{opacity:1;transform:none;}}@keyframes gate-bite{0%{transform:translate(-14%,-43%) rotate(-12deg) scale(.76);}65%{transform:translate(1%,-51%) rotate(-2deg) scale(1.035);}100%{transform:translateY(-50%) rotate(-4deg);}}@media(prefers-reduced-motion:reduce){.so.gatecrash.on .so-box,.so.gatecrash.on .so-box:after{animation:none;}}",
+			".so.lastreel .so-box{isolation:isolate;box-sizing:border-box;color:var(--c1);position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;width:max-content;max-width:90%;min-width:5.1em;padding:.12em .46em .22em;border:.043em solid #efc882;border-radius:42% 42% .25em .25em / .38em .38em .24em .24em;background:linear-gradient(115deg,#490e19,#8c1926 33%,#4b1221 68%,#2a111b);box-shadow:inset 0 0 0 .044em #371d20,inset 0 0 0 .075em #a67943,.045em .065em .04em #1e1115ad;font-size:min(.76em,14.6vw,27vh);}.so.lastreel .so-box:before,.so.lastreel .so-box:after{content:'';position:absolute;top:35%;bottom:12%;width:.11em;background:radial-gradient(circle,var(--c1) 0 30%,#c7803e 42% 54%,transparent 64%) center top/100% .23em repeat-y;}.so.lastreel .so-box:before{left:.15em;}.so.lastreel .so-box:after{right:.15em;}",
+			".so.lastreel .so-t{font-size:.65em;max-width:100%;margin-bottom:.1em;white-space:normal;overflow-wrap:anywhere;letter-spacing:.075em;line-height:1.04;text-transform:uppercase;color:var(--c1);font-weight:400;text-shadow:.026em .045em 0 #561013,.04em .07em 0 #db7f39;}.so-reels{position:relative;display:flex;gap:.045em;padding:.09em;background:linear-gradient(#ffe1a2,#7c5b40 14%,#26232b 35%,#bbb9ab 75%,#655339 87%,#ebc88c);border-radius:.14em;box-shadow:0 .025em 0 #07080c;}.so-reel{width:1.02em;height:.99em;overflow:hidden;position:relative;background:#f1e2b9;border-radius:.06em;}.so-reel:after{content:'';position:absolute;top:0;right:0;bottom:0;left:0;pointer-events:none;background:linear-gradient(#43332d8a,transparent 26%,#ffffeb60 42%,transparent 54%,#5f40266b 99%);}.so-strip{transform:translateY(-75%);}.so-strip i{height:.99em;display:flex;align-items:center;justify-content:center;font:italic 900 1em/1 Arial,sans-serif;font-variant-numeric:lining-nums;color:var(--c2);text-shadow:.022em .025em 0 #fff4c9,.043em .043em 0 #5f1c20;}.so-strip .slot-bar{font:900 .4em/1 Arial,sans-serif;height:2.475em;background:#292b2a;color:#fbe7bb;}.so.lastreel .so-s,.so.lastreel[data-live]:not(.ribbon) .so-s{font:700 .17em/1.2 Arial,sans-serif;letter-spacing:.14em;text-transform:uppercase;overflow-wrap:anywhere;max-width:100%;color:var(--c1);margin:.75em 0 0;}",
+			".so.lastreel.on .so-strip{animation:slot-stop .85s cubic-bezier(.19,.5,.24,1) both;}.so.lastreel.on .so-reel:nth-child(2) .so-strip{animation-duration:1.13s;}.so.lastreel.on .so-reel:nth-child(3) .so-strip{animation-duration:1.43s;}@keyframes slot-stop{0%{transform:translateY(0);}83%{transform:translateY(-75%);}91%{transform:translateY(-73%);}100%{transform:translateY(-75%);}}@media(prefers-reduced-motion:reduce){.so.lastreel.on .so-strip{animation:none;}}",
 			"@keyframes so-fall{0%{transform:translateY(0) rotate(0)}100%{transform:translateY(130vh) rotate(540deg)}}"
 		].join("\n"),
 		render: function (root, c, ctx) {
 			SSO.loadFont(c.font);
 			var el = document.createElement("div");
+			if (ctx && ctx.studioAlert) { el.setAttribute("data-live", ""); }
+			var sub = [c.sub, ctx && ctx.alertDetail].filter(Boolean).join(" · ");
 			el.className = "so " + c.style;
 			el.style.cssText = "--c1:" + SSO.color(c.color) + ";--c2:" + SSO.color(c.color2) + ";font-family:" + SSO.fontStack(c.font) + ";font-size:" + c.fontsize + "px;";
+			var cardText = c.text, eyebrow = "";
+			var illustrated = c.style === "peelclub" || c.style === "gatecrash" || c.style === "lastreel";
+			if (c.style === "gatecrash" && c.font === "Bangers") el.style.fontFamily = "Bangers, Impact, 'Arial Narrow', sans-serif";
+			if (c.style === "peelclub") {
+				el.style.setProperty("--peel-ink", SSO.kit.lum(SSO.color(c.color)) > .59 ? "#412337" : "#fff3d3");
+				el.style.setProperty("--peel-on-accent", SSO.kit.inkOn(SSO.color(c.color2)));
+				if (ctx && ctx.alertDetail) {
+					cardText = ctx.alertDetail;
+					eyebrow = c.text ? '<div class="so-peel-type">' + esc(c.text) + '</div>' : "";
+					sub = c.sub;
+				}
+			}
 			el.innerHTML = (c.style === "siren" ? '<div class="so-light" style="left:0;background:radial-gradient(ellipse at 0 50%,' + SSO.color(c.color) + ',transparent 70%)"></div><div class="so-light" style="right:0;background:radial-gradient(ellipse at 100% 50%,' + SSO.color(c.color2) + ',transparent 70%);animation-delay:.5s"></div>' : "") +
 				(c.style === "slam" ? '<div class="so-ring"></div>' : "") +
-				'<div class="so-box">' + (c.style === "comic" ? '<div class="so-burst"></div>' : "") + '<div class="so-t">' + esc(c.text) + "</div>" + (c.sub ? '<div class="so-s">' + esc(c.sub) + "</div>" : "") + "</div>";
+				'<div class="so-box">' + (c.style === "comic" ? '<div class="so-burst"></div>' : "") + eyebrow + '<div class="so-t">' + esc(cardText) + "</div>" + (sub ? '<div class="so-s">' + esc(sub) + "</div>" : "") + "</div>";
 			root.appendChild(el);
+			if (c.style === "lastreel") {
+				var reels = document.createElement("div");
+				reels.className = "so-reels";
+				reels.setAttribute("aria-label", "Three sevens");
+				var stops = [["BAR","\u2666","\u2605"], ["\u2605","BAR","\u2666"], ["\u2666","\u2605","BAR"]];
+				stops.forEach(function (strip) {
+					var windowEl = document.createElement("div");
+					windowEl.className = "so-reel";
+					windowEl.innerHTML = '<div class="so-strip" aria-hidden="true">' + strip.concat("7").map(function (symbol) {
+						return '<i' + (symbol === "BAR" ? ' class="slot-bar"' : '') + '>' + symbol + '</i>';
+					}).join("") + '</div>';
+					reels.appendChild(windowEl);
+				});
+				el.querySelector(".so-box").insertBefore(reels, el.querySelector(".so-s"));
+			}
 			var hideT;
+			function fitSticker() {
+				var box = el.querySelector(".so-box");
+				box.style.fontSize = "";
+				var room = root.clientHeight * .9;
+				if (room && box.offsetHeight > room) {
+					var px = parseFloat(getComputedStyle(box).fontSize);
+					box.style.fontSize = (px * room / box.offsetHeight) + "px";
+				}
+			}
+			if (illustrated) {
+				window.addEventListener("resize", fitSticker);
+				SSO.onCleanup(root, function () { window.removeEventListener("resize", fitSticker); });
+			}
 			SSO.onCleanup(root, function () { clearTimeout(hideT); });
 			function rain() {
 				var set = RAIN[c.rain];
@@ -728,12 +809,14 @@
 				void el.offsetWidth;
 				el.className = "so " + c.style + " on";
 				var t = el.querySelector(".so-t");
-				SSO.fontsReady(function () { var room = (root.clientWidth || 1280) * 0.92; if (t.scrollWidth > room) { el.style.fontSize = Math.max(20, c.fontsize * room / t.scrollWidth) + "px"; } });
+				SSO.fontsReady(illustrated ? fitSticker : function () { var room = (root.clientWidth || 1280) * 0.92; if (t.scrollWidth > room) { el.style.fontSize = Math.max(20, c.fontsize * room / t.scrollWidth) + "px"; } });
 				rain();
 				clearTimeout(hideT);
 				if (c.stay > 0) { hideT = setTimeout(function () { el.className = "so " + c.style + " on out"; }, c.stay * 1000); }
 			}
+			if (ctx && ctx.studioAlert && !c.stay) { c.stay = 8; }
 			play();
+			if (ctx && ctx.hosted) { return; }
 			if (c.every > 0 || (ctx && ctx.preview)) { setInterval(play, Math.max(c.stay + 2, ctx && ctx.preview ? 10 : c.every) * 1000); }
 			if (c.onshow) { SSO.onCleanup(root, SSO.obs.on("obsSourceVisibleChanged", function (d) { if (d && d.visible) { play(); } })); SSO.onCleanup(root, SSO.obs.on("obsSourceActiveChanged", function (d) { if (d && d.active) { play(); } })); }
 		}

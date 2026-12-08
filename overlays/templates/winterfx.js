@@ -1,3 +1,7 @@
+/*! Copyright (c) Social Stream Ninja contributors. https://socialstream.ninja/
+ * SPDX-License-Identifier: GPL-3.0-only
+ * When redistributing, retain the copyright, license and warranty notices. Mark and date modifications.
+ */
 /* Christmas effects that sit over a stream: a festive webcam frame, falling (or hanging) presents and ornaments,
    and Santa's sleigh flying past now and then. All transparent, all canvas, none of them read chat. */
 (function () {

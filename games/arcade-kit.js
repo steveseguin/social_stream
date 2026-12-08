@@ -1,3 +1,7 @@
+/*! Copyright (c) Social Stream Ninja contributors. https://socialstream.ninja/
+ * SPDX-License-Identifier: GPL-3.0-only
+ * When redistributing, retain the copyright, license and warranty notices. Mark and date modifications.
+ */
 // Shared base for the canvas chat games: window-fitting stage, frame loop with a load governor, chat input, player faces
 // and drawing helpers. Each game is a script that uses window.SSNArcade and draws only itself: no buttons, no status text.
 (function () {
@@ -483,7 +487,8 @@
 	var emoji;
 	try { emoji = new RegExp('\\p{Extended_Pictographic}|\\p{Regional_Indicator}|[0-9#*]' + String.fromCharCode(0xFE0F) + '?' + String.fromCharCode(0x20E3), 'u'); }
 	catch (_) { emoji = new RegExp('[' + String.fromCharCode(0x2600) + '-' + String.fromCharCode(0x27BF) + ']|[' + String.fromCharCode(0xD83C) + '-' + String.fromCharCode(0xD83E) + '][' + String.fromCharCode(0xDC00) + '-' + String.fromCharCode(0xDFFF) + ']'); }
-	function handle(m) {
+	function handle(m, receivedAt) {
+		var envelope = m;
 		if (m && m.content) m = m.content;
 		if (!m || typeof m !== 'object') return;
 		// Captions are the host's own speech shown as text. They are not chat to take part with.
@@ -492,24 +497,32 @@
 		if ((only.length && only.indexOf(type) < 0) || hide.indexOf(type) >= 0) return;
 		if (typeof m.chatname !== 'string' || !m.chatname || m.chatname.length > 400) return;
 		var member = !!m.membership, paid = !!m.hasDonation;
-		if (K.membersOnly && !member && !paid) return;
+		var crowdGift = K.crowdGift && K.crowdGift(m, envelope);
+		if (K.allowCrowdMessage) {
+			if (!K.allowCrowdMessage(m, envelope, crowdGift)) return;
+		} else if (K.membersOnly && !member && !paid) return;
 		var name = plain(m.chatname).replace(/\s+/g, ' ').trim();
 		if (!name) return;
-		name = K.short(name, 24);
+		// The street shortens the name tag. Two people may share every letter that fits on it.
+		var nameOnTag = (K.crowdName || K.short)(name, 24);
 		var text = '';
 		/* Preserve the chatmessage format: textonly=true is literal text, without HTML parsing/filtering; false/missing permits HTML checked at its ingress boundary. */
 		if (typeof m.chatmessage === 'string' && m.chatmessage.length <= 2000) text = m.textonly ? m.chatmessage : plain(m.chatmessage);
 		text = text.replace(/\s+/g, ' ').trim();
 		var lower = text.toLowerCase(), words = lower ? lower.split(' ') : [];
-		var id = m.userid !== undefined && m.userid !== null && m.userid !== '' ? String(m.userid) : name;
+		var hasUserId = m.userid !== undefined && m.userid !== null && m.userid !== '';
+		var id = hasUserId ? String(m.userid) : K.crowdGift ? name : nameOnTag;
 		var amount = typeof m.donoValue === 'number' && isFinite(m.donoValue) && m.donoValue > 0 ? m.donoValue : 0;
-		var player = K.player(type + ':' + id.toLowerCase(), name, m.chatimg);
+		var voterKey = type + (hasUserId ? ':id:' + id : ':name:' + name.toLowerCase());
+		var player = K.player(K.useVoterFaces ? voterKey : type + ':' + id.toLowerCase(), nameOnTag, m.chatimg);
 		player.member = member;
 		var msg = {
-			player: player, text: text, lower: lower, words: words,
+			// Ballots use the full identity. Season scores keep their existing player keys.
+			voterKey: voterKey,
+			player: player, text: text, lower: lower, words: words, receivedAt: receivedAt,
 			cmd: (words[0] || '').replace(/^!/, ''), arg: words[1] || '',
-			// donation: a paid message. amount: its value in US dollars when the source gives one, else 0.
-			donation: paid, amount: amount, member: member, mod: m.mod === true,
+			// Paid messages carry the source's USD value. Crowd gifts can also use the shared USD estimate.
+			donation: paid || !!crowdGift, amount: amount || (crowdGift && crowdGift.usd) || 0, member: member, mod: m.mod === true,
 			// event: the name of a follow, raid or other event; 'event' where the source only marks that it is one.
 			event: typeof m.event === 'string' ? m.event.toLowerCase() : m.event ? 'event' : '', type: type,
 			// emote: the message has an emote picture or an emoji in it. private: a whisper or direct message.
@@ -518,12 +531,22 @@
 		listeners.forEach(function (fn) { fn(msg); });
 	}
 	// A burst of chat (a raid, a spam wave) is spread over the next frames instead of landing in one.
-	function drain() { while (inbox.length && handled < 150) { handled++; handle(inbox.shift()); } }
+	// Timed votes use arrival at this overlay, even when rendering resumes after the deadline.
+	K.hasQueuedChatBefore = function (deadline) {
+		return inbox.length > 0 && inbox[0].receivedAt < deadline;
+	};
+	function drain() {
+		while (inbox.length && handled < 150) {
+			var entry = inbox.shift();
+			handled++;
+			handle(entry.message, entry.receivedAt);
+		}
+	}
 	function receive(payload) {
-		var batch = Array.isArray(payload) ? payload.slice(0, 100) : [payload], n;
+		var receivedAt = performance.now(), batch = Array.isArray(payload) ? payload.slice(0, 100) : [payload], n;
 		for (n = 0; n < batch.length; n++) {
-			if (handled < 150 && !inbox.length) { handled++; handle(batch[n]); }
-			else if (inbox.length < 600) inbox.push(batch[n]);
+			if (handled < 150 && !inbox.length) { handled++; handle(batch[n], receivedAt); }
+			else if (inbox.length < 600) inbox.push({ message: batch[n], receivedAt: receivedAt });
 		}
 	}
 	// Demo chat is simulated on the page and never opens a session.

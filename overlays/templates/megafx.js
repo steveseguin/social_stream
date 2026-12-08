@@ -1,3 +1,7 @@
+/*! Copyright (c) Social Stream Ninja contributors. https://socialstream.ninja/
+ * SPDX-License-Identifier: GPL-3.0-only
+ * When redistributing, retain the copyright, license and warranty notices. Mark and date modifications.
+ */
 /* Big-moment pack: full-screen takeovers for very large donations and other once-a-stream moments (meteor, dragon, vault,
    launch, storm, supernova). Built on fxkit.js. Each one tells a short story with a build-up, a peak and a clean exit,
    shows the viewer's name and the amount, then leaves the frame clear. Everything repeated is painted once into sprites
@@ -976,6 +980,7 @@
 	}
 	SSO.register({
 		id: "meteor",
+		donations: "all",
 		name: "Mega moment: meteor strike",
 		category: "rewards",
 		description: "For the biggest donation of the night. A point of light swells in the sky, then a burning meteor tears down across the screen and hits: a flash, a shock ring, flying debris and a glowing crater along the bottom. The amount rises out of the impact white-hot and cools into solid metal, with the viewer's name beneath. Fire, ice comet, emerald, gold or void. Clears to fully transparent when it ends.",
@@ -1594,6 +1599,7 @@
 	}
 	SSO.register({
 		id: "dragon",
+		donations: "all",
 		name: "Mega moment: dragon flyby",
 		category: "rewards",
 		description: "A huge dragon crosses the sky, turns, and on its second pass breathes a river of fire across the screen. The fire burns the amount and the viewer's name into view; they glow, then char and crumble into sparks. Red fire dragon, frost dragon, jade serpent, shadow dragon or golden dragon. Clears to fully transparent when it ends.",
@@ -2388,6 +2394,7 @@
 	}
 	SSO.register({
 		id: "vault",
+		donations: "all",
 		name: "Mega moment: the vault opens",
 		category: "rewards",
 		description: "A massive round vault door fills the screen. The wheel spins, the bolts pull back one by one, and the door swings open: light floods out and gold bars, coins and banknotes pour out into a heap while the amount counts up on a display, with the viewer's name on a plaque. Steel, gold, bronze, sci-fi or ice. Clears to fully transparent when it ends.",
@@ -2806,6 +2813,7 @@
 	}
 	SSO.register({
 		id: "launch",
+		donations: "all",
 		name: "Mega moment: rocket launch",
 		category: "rewards",
 		description: "A rocket with the viewer's name on its side stands on the pad. The countdown lamps light one by one, the engines catch, smoke rolls out along the ground and it climbs out of the top of the screen. Then a huge firework bursts with the amount inside it and the name beneath, while more shells go off around it. Classic white, retro red and white, sci-fi, toy or golden. Clears to fully transparent when it ends.",
@@ -3208,6 +3216,7 @@
 	}
 	SSO.register({
 		id: "storm",
+		donations: "all",
 		name: "Mega moment: lightning storm",
 		category: "rewards",
 		description: "Dark clouds roll in along the top, rain comes down and forks of lightning stab at the ground, lighting the clouds from inside. Then one giant bolt hits the middle of the screen and leaves the viewer's name there in crackling electric letters, with the amount beneath. White-blue, violet, toxic green, red or gold. Clears to fully transparent when it ends.",
@@ -3474,6 +3483,7 @@
 	}
 	SSO.register({
 		id: "supernova",
+		donations: "all",
 		name: "Mega moment: supernova",
 		category: "rewards",
 		description: "A star swells in the middle of the screen, falls in on itself, and after a beat of darkness goes off: a blinding flash, a racing shock ring, a slower ring of glowing gas and hundreds of stars thrown outward. The amount appears in the afterglow with the viewer's name beneath while the gas drifts and fades. Five colours and three shapes of cloud. Clears to fully transparent when it ends.",

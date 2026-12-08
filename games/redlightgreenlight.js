@@ -1,3 +1,7 @@
+/*! Copyright (c) Social Stream Ninja contributors. https://socialstream.ninja/
+ * SPDX-License-Identifier: GPL-3.0-only
+ * When redistributing, retain the copyright, license and warranty notices. Mark and date modifications.
+ */
 // Red Light, Green Light: a race along a strip at the bottom of the stream. While the light is green every chat message is
 // a step toward the flag; a message sent on red sends that chatter tumbling back. A ring around the lamp shows how long
 // the light has left, so nobody has to guess, and the first three across the line take the round.

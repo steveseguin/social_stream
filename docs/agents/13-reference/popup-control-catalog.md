@@ -4,6 +4,10 @@
 
 Search for the label or the exact key. The section is the menu's `data-panel-section`. Each binding is an attribute on the control in [popup.html](../../../popup.html), shown without the `data-` prefix. The target is the control's named destination or the numbered destination from `getTargetMap()` in [popup.js](../../../popup.js). Some controls save a setting and also change an overlay link. Copy the updated link into OBS when changing a URL option.
 
+Under **More free resources**, open the [break screens](../../../overlays/#collection=breaks) or [arcade gallery](../../../overlays/#collection=backgrounds&group=arcade). Select tags to narrow either collection.
+
+Under **Custom images & GIFs**, **Upload image** fills the sticker reward's URL field. The product and wishlist item editors link to the [image uploader](https://fileuploads.socialstream.ninja/popup/upload) beside their optional image URLs.
+
 Multi-alert keys use `{n}` for the alert number. For example, `effect2media` sets the media for alert 2. For URL option values, see [Settings and parameters](../../settings.html) and [parameters.md](../../../parameters.md). For keys read inside individual source adapters, see the [source catalog](source-catalog.md).
 
 | Key or fixed key=value | Label or input hint | Menu section / binding / target |
@@ -159,6 +163,7 @@ Multi-alert keys use `{n}` for the alert number. For example, `effect2media` set
 | `center` | Split mode (align overlay to center) | overlay / param2 / overlay |
 | `centerorigin` | Spawn reactions from the center | reactions / param27 / reactions |
 | `chartime=100` | Increase the minimum time messages auto-show for | dock / param1 / dock |
+| `chatart` | Artwork (Standard, Low graphics, Still artwork) | chatoverlaytemplate / optionparam30 / chatoverlaytemplate |
 | `chatbotHistoryTotal` | Number of past user messages to include: | ai / numbersetting |
 | `chatbotRespondToReflections` | Allow replies to host reflections | ai / setting |
 | `chatbotTimestamps` | Include detailed timestamps in the chat history | ai / setting |
@@ -202,6 +207,7 @@ Multi-alert keys use `{n}` for the alert number. For example, `effect2media` set
 | `css` | Custom CSS URL | flowactions / param18, textparam18 / flowactions |
 | `cssb64` | Custom CSS | chatoverlaytemplate / textparam30 / chatoverlaytemplate • dock / textparam1 / dock • overlay / textparam2 / overlay • tipjar / textparam12 / tipjar |
 | `currency` | Show USD conversion for all donations / Currency | chatoverlaytemplate / optionparam30 / chatoverlaytemplate • eventsdashboard / param17 / eventsdashboard |
+| `crowd` | Who can join | games / optionparam20 / walking chat characters |
 | `custom1_url` | Custom URL 1 | global / textsetting |
 | `custom1_url_newwindow` | Open custom URL 1 on new window | global / setting |
 | `custom2_url` | Custom URL 2 | global / textsetting |
@@ -236,6 +242,7 @@ Multi-alert keys use `{n}` for the alert number. For example, `effect2media` set
 | `customtiktokstate` | Tiktok channel name to allow | global / setting |
 | `customtriggers` | Accept custom score fields from Event Flow payloads | scoreboard / param21 / scoreboard |
 | `customtwitchaccount` | Twitch channel name to allow | global / textsetting |
+| `customTikTokFollowMessage` | TikTok follow message ({name}) | global / textsetting |
 | `customTwitchFollowMessage` | Twitch follow message ({name}) | global / textsetting |
 | `customTwitchResubscribedMessage` | Twitch resubscription message ({name}) | global / textsetting |
 | `customtwitchstate` | Twitch channel name to allow | global / setting |
@@ -542,6 +549,7 @@ Multi-alert keys use `{n}` for the alert number. For example, `effect2media` set
 | `hypesound` | Hype train sound | multialerts / textparam25 / multialerts |
 | `hypestyle` | Hype train preset | multialerts / optionparam25 / multialerts |
 | `hypetrain` | Show hype train level alerts (Twitch) | multialerts / param25 / multialerts |
+| `idle` | Leave after (minutes) | games / optionparam20 / walking chat characters |
 | `identifyQuestions` | Identify questions in chat messages | global / setting |
 | `ignorealternatives` | Filter out 3rd-party relayed messages | global / setting |
 | `ignorepartibacklog` | Ignore existing Parti chat history (capture only new messages) | global / setting |
@@ -596,6 +604,7 @@ Multi-alert keys use `{n}` for the alert number. For example, `effect2media` set
 | `limitedtwitchmemberchat` | Only Twitch subscription/resub notifications are marked as a membership | global / setting |
 | `limitedyoutubememberchat` | Only monthly featured messages from a YouTube are marked as a membership | global / setting |
 | `lines` | Lines shown | captions / optionparam35 / captionsoverlay |
+| `lineup` | Stream pack | games / game-stream-pack / Game Rotation |
 | `llmsummary` | Include chat summaries to chat bot | ai / setting |
 | `loadlast` | Load last ~30-msgs from the database on load | dock / param1 / dock |
 | `lobby` | Host Starts | games / param20 / games |
@@ -758,6 +767,7 @@ Multi-alert keys use `{n}` for the alert number. For example, `effect2media` set
 | `overlapbeep` | Allow overlapping beeps (experimental) | dock / param1 / dock |
 | `overlayPreset` | Select chat overlay template: | chatoverlaytemplate / optionsetting |
 | `padding` | Padding between messages / Row padding (px) | dock / numbersetting • dock / param1 / dock • eventsdashboard / optionparam17 / eventsdashboard |
+| `pack` | Stream pack | games / game-stream-pack / How Smart Is Chat? and Chat vs. the Streamer |
 | `pagebg` | Solid page background / Page background color / Page background / Custom page background color | credits / param13, textparam13 / credits • emoteswall / param3, textparam3 / emoteswall • eventsdashboard / optionparam17 / eventsdashboard • hypemeter / param4, textparam4 / hypemeter • meta / param29, textparam29 / hypetrain • meta / param24, textparam24 / meta • multialerts / param25, textparam25 / multialerts • reactions / param27, textparam27 / reactions • waitlist / param5, textparam5 / waitlist |
 | `panelopacity` | Panel opacity (0-1) | tipjar / optionparam12 / tipjar |
 | `passtts` | Next TTS message control via chat !pass | dock / param1 / dock |
@@ -923,6 +933,7 @@ Multi-alert keys use `{n}` for the alert number. For example, `effect2media` set
 | `sound` | Play sound on donation / Play a sound when there a name selected / Play a sound when the timer completes | timer / param26 / timer • tipjar / param12 / tipjar • waitlist / param5 / waitlist |
 | `soundvolume` | Sound volume 30% | waitlist / numbersetting5, param5 / waitlist |
 | `source` | Overlay input | spotify / optionparam22 / spotify |
+| `sourceicons` | Customize source icons | dock / textparam1 / dock |
 | `sourceids` | Only allow channel/source match(es) | multialerts / textparam25 / multialerts |
 | `sources` | Only allow platform(s) / youtube,twitch,tiktok,etc | eventsdashboard / textparam17 / eventsdashboard • multialerts / textparam25 / multialerts |
 | `speech` | Text-to-speech all incoming messages / Enable text-to-speech | dock / param1 / dock • overlay / param2 / overlay |
@@ -953,7 +964,7 @@ Multi-alert keys use `{n}` for the alert number. For example, `effect2media` set
 | `stack` | Old messages stay and stack (WIP) (I'd suggest you use the dock link instead for stacking multiple messages) / Show multiple alerts | multialerts / param25 / multialerts • overlay / param2 / overlay |
 | `startamount` | Starting amount: | tipjar / optionparam12 / tipjar |
 | `startstop` | Allow privileged users to !start or !stop OBS | dock / param1 / dock |
-| `staticart` | Keep illustrated characters still | chatoverlaytemplate / param30 / chatoverlaytemplate • multialerts / param25 / multialerts • overlay / param2 / overlay |
+| `staticart` | Keep artwork and lettering still (Multi-Alerts), Keep illustrated characters still | chatoverlaytemplate / param30 / chatoverlaytemplate • multialerts / param25 / multialerts • overlay / param2 / overlay |
 | `staticemotes` | Freeze animated emotes | dock / param1 / dock |
 | `stats` | Stats to show | meta / optionparam24 / meta |
 | `statsreset` | Reset totals | meta / optionparam24 / meta |
@@ -1044,6 +1055,8 @@ Multi-alert keys use `{n}` for the alert number. For example, `effect2media` set
 | `ttsprovider` | Provider | ai / optionparam10 / chatbot • chatoverlaytemplate / optionparam30 / chatoverlaytemplate • dock / optionparam1 / dock • flowactions / optionparam18 / flowactions • overlay / optionparam2 / overlay |
 | `ttsquick` | Read only the first 100-characters / Character limit | chatoverlaytemplate / textparam30 / chatoverlaytemplate • dock / param1 / dock |
 | `ttssources` | Source(s) to allow TTS | dock / textparam1 / dock |
+| `tvoverlay` | Send chat to TvOverlay | global / setting |
+| `tvoverlayaddress` | TvOverlay IP address and port | global / textsetting |
 | `twichadannounce` | Announce when an ad plays/stops in Twitch | global / setting |
 | `twichadmute` | Automatically mute Twitch video ads | global / setting |
 | `twitch_username` | Twitch | global / textsetting |
@@ -1128,7 +1141,12 @@ Find a button by its label, action key or menu section. An action performs an op
 | id | `extensionChangeLog` | Change log | Manual extension update notice |
 | id | `manageViewerTriggers` | Manage viewer triggers | flowactions |
 | id | `globalViewerTriggers` | Manage viewer triggers | global / Commands |
-| form | `whatnot-order-form` | Find orders by Whatnot show link or order number | monetization / Connected platforms / Whatnot seller orders |
+| link | `whatnot-report.html` | Open a local Whatnot CSV report | monetization / Connected platforms / Whatnot seller orders |
+| form | `whatnot-bin-start`, `whatnot-bin-manual` | Start a show's private buyer bins and find or assign a buyer's number | monetization / Connected platforms / Whatnot seller orders / Live buyer bins |
+| link | `whatnot-bin-tab` | Keep the bin list open in a Chrome tab | monetization / Connected platforms / Whatnot seller orders / Live buyer bins |
+| button | `whatnot-bin-pause`, `whatnot-bin-clear` | Pause or resume tracking, or clear a paused bin list | monetization / Connected platforms / Whatnot seller orders / Live buyer bins |
+| form | `whatnot-order-form` | Find orders by show link, Seller Hub order link or order number | monetization / Connected platforms / Whatnot seller orders |
+| link | `whatnot-open-order` | View the selected order in Seller Hub | monetization / Connected platforms / Whatnot seller orders |
 | action | `bigwipe` | Reset all settings | global |
 | action | `clearRag` | Clear all files | ai |
 | action | `cleardock` | Clear All | menu |

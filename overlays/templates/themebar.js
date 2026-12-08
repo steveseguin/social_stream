@@ -1,3 +1,7 @@
+/*! Copyright (c) Social Stream Ninja contributors. https://socialstream.ninja/
+ * SPDX-License-Identifier: GPL-3.0-only
+ * When redistributing, retain the copyright, license and warranty notices. Mark and date modifications.
+ */
 /* Themed surfaces: full-width header / footer bars (name + message + socials) and a rotating info panel
    (socials -> rules -> schedule -> messages). Both share one theme system so every look exists for both. */
 (function () {

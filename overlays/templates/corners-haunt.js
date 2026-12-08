@@ -1,3 +1,7 @@
+/*! Copyright (c) Social Stream Ninja contributors. https://socialstream.ninja/
+ * SPDX-License-Identifier: GPL-3.0-only
+ * When redistributing, retain the copyright, license and warranty notices. Mark and date modifications.
+ */
 /* Corner decorations: Halloween. A dewy cobweb with a big spider on a thread, hanging bats and little lights for the
    top corners; carved pumpkins lit from inside, dripping candles, a black cat and a leaning headstone for the bottom
    ones. Needs cornerkit.js and corners-harvest.js (it borrows the pumpkins and leaves). Chrome 80 friendly, ASCII only. */

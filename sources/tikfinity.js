@@ -504,8 +504,30 @@
 		if (!shouldEmitMessage(data, meta, messageId)) {
 			return;
 		}
+		// Keep replay detection independent of the current display language.
+		const labels = settings.translation?.innerHTML;
+		if (labels) {
+			const key = eventLabels[data.event];
+			if (key && labels[key]) data.chatmessage = labels[key].replace(/\{name\}/g, () => data.chatname);
+			if (data.event === "gift" && !meta.giftName && labels["commerce-gift"]) {
+				data.chatmessage = escapeHtml(labels["commerce-gift"] + (meta.repeatCount > 1 ? " x" + meta.repeatCount : ""));
+			}
+			if (data.event === "subscribe" && labels.subscriber) data.membership = labels.subscriber;
+			if (data.event === "envelope" && labels["tiktok-treasure-chest-message"]) {
+				data.chatmessage = labels["tiktok-treasure-chest-message"].replace(/\{(coins|canOpen)\}/g, function(token, field) {
+					return String(meta[field]);
+				});
+			}
+		}
 		pushMessage(data);
 	}
+
+	const eventLabels = {
+		followed: "tiktok-started-following-message",
+		shared: "tiktok-shared-message",
+		subscribe: "tiktok-subscribed-message",
+		joined: "tiktok-joined-message"
+	};
 
 	function processPayloadMessage(rawType, payload) {
 		if (!payload || typeof payload !== "object" || !isExtensionOn) {

@@ -1,3 +1,7 @@
+/*! Copyright (c) Social Stream Ninja contributors. https://socialstream.ninja/
+ * SPDX-License-Identifier: GPL-3.0-only
+ * When redistributing, retain the copyright, license and warranty notices. Mark and date modifications.
+ */
 // Derby: chat bets loyalty points on a race between little round racers. This page only shows the game: who is backing
 // which racer and what each would pay, then a race that ends in the order the host already decided, and who won what.
 // Bets, the result and the payouts all come from Social Stream through points-kit.js.

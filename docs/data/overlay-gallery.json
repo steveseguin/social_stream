@@ -27,6 +27,86 @@
     "image": "images/overlay-gallery/multi-alerts-html-followstyle-twitch-substyle-twitch-donostyle-twitch-bitsstyle-twitch-raidstyle-twitch-auctionstyle-twitch-hypestyle-twitch.webp"
   },
   {
+    "id": "alerts-arc-strike",
+    "path": "multi-alerts.html?followstyle=arc-strike&likestyle=arc-strike&substyle=arc-strike&donostyle=arc-strike&purchasestyle=arc-strike&bitsstyle=arc-strike&raidstyle=arc-strike&auctionstyle=arc-strike&hypestyle=arc-strike",
+    "name": "Arc Strike",
+    "category": "alerts",
+    "description": "Lightning snaps the name into place. A follow sends a second arc back over the letters.",
+    "tags": "animated alert electric lightning bolt zap cyan follow",
+    "sampleAlerts": true,
+    "image": "images/overlay-gallery/alerts-arc-strike.webp"
+  },
+  {
+    "id": "alerts-signal-decode",
+    "path": "multi-alerts.html?followstyle=signal-decode&likestyle=signal-decode&substyle=signal-decode&donostyle=signal-decode&purchasestyle=signal-decode&bitsstyle=signal-decode&raidstyle=signal-decode&auctionstyle=signal-decode&hypestyle=signal-decode",
+    "name": "Signal Decode",
+    "category": "alerts",
+    "description": "A scan line resolves scrambled characters into the viewer's name and reveals their message.",
+    "tags": "animated alert compile terminal decode scan lime green",
+    "sampleAlerts": true,
+    "image": "images/overlay-gallery/alerts-signal-decode.webp"
+  },
+  {
+    "id": "alerts-afterburn",
+    "path": "multi-alerts.html?followstyle=afterburn&likestyle=afterburn&substyle=afterburn&donostyle=afterburn&purchasestyle=afterburn&bitsstyle=afterburn&raidstyle=afterburn&auctionstyle=afterburn&hypestyle=afterburn",
+    "name": "Afterburn",
+    "category": "alerts",
+    "description": "Italic lettering brakes against three exhaust trails as the message slides in.",
+    "tags": "animated alert speed racing slide trails drift",
+    "sampleAlerts": true,
+    "image": "images/overlay-gallery/alerts-afterburn.webp"
+  },
+  {
+    "id": "alerts-gravity-well",
+    "path": "multi-alerts.html?followstyle=gravity-well&likestyle=gravity-well&substyle=gravity-well&donostyle=gravity-well&purchasestyle=gravity-well&bitsstyle=gravity-well&raidstyle=gravity-well&auctionstyle=gravity-well&hypestyle=gravity-well",
+    "name": "Gravity Well",
+    "category": "alerts",
+    "description": "Letters spin in from opposite directions and settle between two starlit orbits.",
+    "tags": "animated alert orbit stars space spiral spin purple",
+    "sampleAlerts": true,
+    "image": "images/overlay-gallery/alerts-gravity-well.webp"
+  },
+  {
+    "id": "alerts-instant-photo",
+    "path": "multi-alerts.html?followstyle=instant-photo&likestyle=instant-photo&substyle=instant-photo&donostyle=instant-photo&purchasestyle=instant-photo&bitsstyle=instant-photo&raidstyle=instant-photo&auctionstyle=instant-photo&hypestyle=instant-photo",
+    "name": "Instant Photo",
+    "category": "alerts",
+    "description": "The name tumbles into focus as a camera flashes and prints the viewer's portrait.",
+    "tags": "animated alert photography instant film shutter",
+    "sampleAlerts": true,
+    "image": "images/overlay-gallery/alerts-instant-photo.webp"
+  },
+  {
+    "id": "alerts-split-flap",
+    "path": "multi-alerts.html?followstyle=split-flap&likestyle=split-flap&substyle=split-flap&donostyle=split-flap&purchasestyle=split-flap&bitsstyle=split-flap&raidstyle=split-flap&auctionstyle=split-flap&hypestyle=split-flap",
+    "name": "Split-Flap Board",
+    "category": "alerts",
+    "description": "The top and bottom halves of each letter fold into the viewer's name.",
+    "tags": "animated alert station departures flip type amber",
+    "sampleAlerts": true,
+    "image": "images/overlay-gallery/alerts-split-flap.webp"
+  },
+  {
+    "id": "alerts-pinball",
+    "path": "multi-alerts.html?followstyle=pinball&likestyle=pinball&substyle=pinball&donostyle=pinball&purchasestyle=pinball&bitsstyle=pinball&raidstyle=pinball&auctionstyle=pinball&hypestyle=pinball",
+    "name": "Pinball",
+    "category": "alerts",
+    "description": "The name bounces as a chrome ball ricochets between two illuminated bumpers.",
+    "tags": "animated alert arcade bumper bounce score",
+    "sampleAlerts": true,
+    "image": "images/overlay-gallery/alerts-pinball.webp"
+  },
+  {
+    "id": "alerts-koi-pond",
+    "path": "multi-alerts.html?followstyle=koi-pond&likestyle=koi-pond&substyle=koi-pond&donostyle=koi-pond&purchasestyle=koi-pond&bitsstyle=koi-pond&raidstyle=koi-pond&auctionstyle=koi-pond&hypestyle=koi-pond",
+    "name": "Koi Pond",
+    "category": "alerts",
+    "description": "A brushstroke reveals the message while a watercolor koi swims beneath the name.",
+    "tags": "animated alert fish water garden ink brush watercolor",
+    "sampleAlerts": true,
+    "image": "images/overlay-gallery/alerts-koi-pond.webp"
+  },
+  {
     "id": "stream-chat-html",
     "path": "stream-chat.html",
     "name": "Spotlight Chat",
@@ -658,6 +738,723 @@
     "width": 640,
     "height": 560,
     "zoom": 1.5
+  },
+  {
+    "sampleChat": true,
+    "id": "themes-compact-glass-html-style-studio-thermal",
+    "path": "themes/compact-glass.html?style=studio-thermal",
+    "name": "Thermal Roll",
+    "category": "chat",
+    "description": "Viewer comments feed out of a receipt printer on a continuous roll.",
+    "tags": "animated material chat",
+    "image": "images/overlay-gallery/themes-compact-glass-html-style-studio-thermal.webp",
+    "width": 560,
+    "height": 420,
+    "zoom": 1.26,
+    "delay": 2500
+  },
+  {
+    "sampleChat": true,
+    "id": "themes-compact-glass-html-style-studio-ferro",
+    "path": "themes/compact-glass.html?style=studio-ferro",
+    "name": "Ferrofluid",
+    "category": "chat",
+    "description": "Magnetic black fluid gathers in polished spikes beside the newest message.",
+    "tags": "animated material chat",
+    "image": "images/overlay-gallery/themes-compact-glass-html-style-studio-ferro.webp",
+    "width": 560,
+    "height": 420,
+    "zoom": 1.26,
+    "delay": 2500
+  },
+  {
+    "sampleChat": true,
+    "id": "themes-compact-glass-html-style-studio-switchboard",
+    "path": "themes/compact-glass.html?style=studio-switchboard",
+    "name": "Switchboard",
+    "category": "chat",
+    "description": "Patch cords connect replies to their original messages while both are on screen.",
+    "tags": "animated material chat",
+    "image": "images/overlay-gallery/themes-compact-glass-html-style-studio-switchboard.webp",
+    "width": 560,
+    "height": 420,
+    "zoom": 1.26,
+    "delay": 2500,
+    "fixtures": [
+      {
+        "id": "sw1",
+        "type": "kick",
+        "chatname": "Maple",
+        "chatmessage": "What made that ticking sound?",
+        "textonly": true,
+        "meta": {
+          "messageId": "native-a"
+        }
+      },
+      {
+        "id": "sw2",
+        "type": "kick",
+        "chatname": "Juniper",
+        "chatmessage": "I heard it too!",
+        "textonly": true,
+        "meta": {
+          "messageId": "native-b"
+        }
+      },
+      {
+        "id": "sw3",
+        "type": "kick",
+        "chatname": "River",
+        "chatmessage": "The old relay under the desk.",
+        "textonly": true,
+        "meta": {
+          "messageId": "native-c",
+          "reply": {
+            "messageId": "native-a"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "sampleChat": true,
+    "id": "themes-compact-glass-html-style-studio-jacquard",
+    "path": "themes/compact-glass.html?style=studio-jacquard",
+    "name": "Jacquard",
+    "category": "chat",
+    "description": "A weaving shuttle carries each speaker's repeating pattern along the fabric edge.",
+    "tags": "animated material chat",
+    "image": "images/overlay-gallery/themes-compact-glass-html-style-studio-jacquard.webp",
+    "width": 560,
+    "height": 420,
+    "zoom": 1.26,
+    "delay": 2500
+  },
+  {
+    "sampleChat": true,
+    "id": "themes-compact-glass-html-style-studio-darkroom",
+    "path": "themes/compact-glass.html?style=studio-darkroom",
+    "name": "Darkroom",
+    "category": "chat",
+    "description": "Film frames develop incoming images beside the photographer's notes.",
+    "tags": "animated material chat",
+    "image": "images/overlay-gallery/themes-compact-glass-html-style-studio-darkroom.webp",
+    "width": 560,
+    "height": 420,
+    "zoom": 1.26,
+    "delay": 2500,
+    "fixtures": [
+      {
+        "id": "dark1",
+        "type": "twitch",
+        "chatname": "Maple",
+        "chatmessage": "Hold this frame.",
+        "textonly": true
+      },
+      {
+        "id": "dark2",
+        "type": "youtube",
+        "chatname": "Juniper",
+        "chatmessage": "The light on that ridge!",
+        "textonly": true,
+        "contentimg": "https://socialstream.ninja/overlays/thumbs/storm-field.webp"
+      },
+      {
+        "id": "dark3",
+        "type": "kick",
+        "chatname": "River",
+        "chatmessage": "Beautiful shot.",
+        "textonly": true
+      }
+    ]
+  },
+  {
+    "sampleChat": true,
+    "id": "themes-compact-glass-html-style-studio-blueprint",
+    "path": "themes/compact-glass.html?style=studio-blueprint",
+    "name": "Blueprint Plotter",
+    "category": "chat",
+    "description": "A drawing head traces construction lines around each incoming comment.",
+    "tags": "animated material chat",
+    "image": "images/overlay-gallery/themes-compact-glass-html-style-studio-blueprint.webp",
+    "width": 560,
+    "height": 420,
+    "zoom": 1.26,
+    "delay": 2500
+  },
+  {
+    "sampleChat": true,
+    "id": "themes-compact-glass-html-style-studio-route",
+    "path": "themes/compact-glass.html?style=studio-route",
+    "name": "Night Route",
+    "category": "chat",
+    "description": "Messages become transit stops, with a separate line and symbol for each chat source.",
+    "tags": "animated material chat",
+    "image": "images/overlay-gallery/themes-compact-glass-html-style-studio-route.webp",
+    "width": 560,
+    "height": 420,
+    "zoom": 1.26,
+    "delay": 2500
+  },
+  {
+    "sampleChat": true,
+    "id": "themes-compact-glass-html-style-studio-chladni",
+    "path": "themes/compact-glass.html?style=studio-chladni",
+    "name": "Chladni Plate",
+    "category": "chat",
+    "description": "Sand settles into a geometric vibration pattern for each speaker.",
+    "tags": "animated material chat",
+    "image": "images/overlay-gallery/themes-compact-glass-html-style-studio-chladni.webp",
+    "pickerCropYPercent": [31, 65],
+    "width": 560,
+    "height": 420,
+    "zoom": 1.26,
+    "delay": 2500
+  },
+  {
+    "sampleChat": true,
+    "id": "themes-compact-glass-html-style-studio-caustic",
+    "path": "themes/compact-glass.html?style=studio-caustic",
+    "name": "Caustic Pool",
+    "category": "chat",
+    "description": "Refracted light ripples across a shallow pool alongside the conversation.",
+    "tags": "animated material chat",
+    "image": "images/overlay-gallery/themes-compact-glass-html-style-studio-caustic.webp",
+    "width": 560,
+    "height": 420,
+    "zoom": 1.26,
+    "delay": 2500
+  },
+  {
+    "sampleChat": true,
+    "id": "themes-compact-glass-html-style-studio-windows",
+    "path": "themes/compact-glass.html?style=studio-windows",
+    "name": "Apartment Lights",
+    "category": "chat",
+    "description": "Windows light up across a pixel-art apartment facade as viewers speak.",
+    "tags": "animated material chat",
+    "image": "images/overlay-gallery/themes-compact-glass-html-style-studio-windows.webp",
+    "pickerCropYPercent": [0, 46],
+    "width": 560,
+    "height": 420,
+    "zoom": 1.26,
+    "delay": 2500
+  },
+  {
+    "sampleChat": true,
+    "id": "themes-compact-glass-html-style-studio-theatre",
+    "path": "themes/compact-glass.html?style=studio-theatre",
+    "name": "Paper Theatre",
+    "category": "chat",
+    "description": "Layered paper scenery opens around the incoming chat.",
+    "tags": "animated material chat",
+    "image": "images/overlay-gallery/themes-compact-glass-html-style-studio-theatre.webp",
+    "pickerCropYPercent": [0, 45],
+    "width": 560,
+    "height": 420,
+    "zoom": 1.26,
+    "delay": 2500
+  },
+  {
+    "sampleChat": true,
+    "id": "themes-compact-glass-html-style-studio-courier",
+    "path": "themes/compact-glass.html?style=studio-courier",
+    "name": "Cloud Courier",
+    "category": "chat",
+    "description": "A pixel courier plane crosses a bank of clouds beside incoming messages.",
+    "tags": "animated material chat",
+    "image": "images/overlay-gallery/themes-compact-glass-html-style-studio-courier.webp",
+    "pickerCropYPercent": [0, 41],
+    "width": 560,
+    "height": 420,
+    "zoom": 1.26,
+    "delay": 2500
+  },
+  {
+    "sampleChat": true,
+    "id": "chat-wayfarer",
+    "path": "themes/compact-glass.html?style=studio-wayfarer",
+    "name": "Wayfarer's Journal",
+    "category": "chat",
+    "description": "A tabletop campaign journal with parchment pages, ribbon bookmarks for members and wax seals for tips and cheers.",
+    "tags": "fantasy tabletop RPG campaign adventure dice parchment illustrated chat",
+    "image": "images/overlay-gallery/chat-wayfarer.webp",
+    "pickerCropYPercent": [0, 45],
+    "width": 540,
+    "height": 465,
+    "zoom": 1.17,
+    "fixtures": [
+      {"id":"wayfarer-1","chatname":"Rowan","chatmessage":"The map ends at the old watchtower.","type":"twitch","textonly":true},
+      {"id":"wayfarer-2","chatname":"Juniper","chatmessage":"I light my lantern and take the first watch.","type":"youtube","membership":"Member","textonly":true},
+      {"id":"wayfarer-3","chatname":"Bramble","chatmessage":"For the party's next round at the inn!","type":"twitch","hasDonation":"100 Bits","textonly":true}
+    ],
+    "expect": "Bramble"
+  },
+  {
+    "sampleChat": true,
+    "id": "chat-copper-griffin",
+    "path": "themes/compact-glass.html?style=studio-griffin",
+    "name": "The Copper Griffin",
+    "category": "chat",
+    "description": "Chat beneath a griffin lantern, with green edges for members and brass tokens for tips and cheers.",
+    "tags": "tabletop fantasy rpg dnd illustrated chat",
+    "image": "images/overlay-gallery/chat-copper-griffin.webp",
+    "pickerCropYPercent": [0, 47],
+    "width": 540,
+    "height": 510,
+    "zoom": 1.17,
+    "fixtures": [
+      {"id":"griffin-1","chatname":"Fen","chatmessage":"I ask the innkeeper who left the lantern burning.","type":"twitch","textonly":true},
+      {"id":"griffin-2","chatname":"Juniper","chatmessage":"There's a map tucked under our mugs.","type":"youtube","membership":"Member","textonly":true},
+      {"id":"griffin-3","chatname":"Pip","chatmessage":"First round is on me!","type":"twitch","hasDonation":"100 Bits","textonly":true}
+    ],
+    "expect": "Pip"
+  },
+  {
+    "sampleChat": true,
+    "id": "chat-moonvault",
+    "path": "themes/compact-glass.html?style=studio-moonvault",
+    "name": "Moonvault",
+    "category": "chat",
+    "description": "A brass observatory above a violet star chart. Chat follows a trail of stars, with circled member markers and gold paid messages.",
+    "tags": "tabletop fantasy rpg dnd illustrated chat",
+    "image": "images/overlay-gallery/chat-moonvault.webp",
+    "pickerCropYPercent": [0, 47],
+    "width": 540,
+    "height": 465,
+    "zoom": 1.17,
+    "fixtures": [
+      {"id":"moonvault-1","chatname":"Lyra","chatmessage":"Those stars weren't there last night.","type":"youtube","textonly":true},
+      {"id":"moonvault-2","chatname":"River","chatmessage":"I turn the brass ring until the moons align.","type":"twitch","membership":"Subscriber","textonly":true},
+      {"id":"moonvault-3","chatname":"Sol","chatmessage":"One more roll under the stars!","type":"youtube","hasDonation":"$5.00","textonly":true}
+    ],
+    "expect": "Sol"
+  },
+  {
+    "sampleChat": true,
+    "id": "themes-compact-clean-html-style-scene-platform",
+    "path": "themes/compact-clean.html?style=scene-platform",
+    "name": "Last Train Home",
+    "category": "chat",
+    "description": "A lantern-lit mountain platform with a passenger train that moves when someone speaks.",
+    "tags": "pixel art illustrated chat",
+    "image": "images/overlay-gallery/themes-compact-clean-html-style-scene-platform.webp",
+    "width": 560,
+    "height": 420,
+    "zoom": 1.26,
+    "delay": 2500
+  },
+  {
+    "sampleChat": true,
+    "id": "themes-compact-clean-html-style-scene-reef",
+    "path": "themes/compact-clean.html?style=scene-reef",
+    "name": "Reef School",
+    "category": "chat",
+    "description": "A school of tiny fish swims past fan corals beneath the conversation.",
+    "tags": "pixel art illustrated chat",
+    "image": "images/overlay-gallery/themes-compact-clean-html-style-scene-reef.webp",
+    "width": 560,
+    "height": 420,
+    "zoom": 1.26,
+    "delay": 2500
+  },
+  {
+    "sampleChat": true,
+    "id": "themes-compact-clean-html-style-scene-bakery",
+    "path": "themes/compact-clean.html?style=scene-bakery",
+    "name": "First Batch",
+    "category": "chat",
+    "description": "Steam rises in a warm bakery window below cream-colored recipe cards.",
+    "tags": "pixel art illustrated chat",
+    "image": "images/overlay-gallery/themes-compact-clean-html-style-scene-bakery.webp",
+    "width": 560,
+    "height": 420,
+    "zoom": 1.26,
+    "delay": 2500
+  },
+  {
+    "sampleChat": true,
+    "id": "themes-compact-clean-html-style-scene-observatory",
+    "path": "themes/compact-clean.html?style=scene-observatory",
+    "name": "Perseid Watch",
+    "category": "chat",
+    "description": "A meteor streaks past a mountaintop observatory beneath the latest chat.",
+    "tags": "pixel art illustrated chat",
+    "image": "images/overlay-gallery/themes-compact-clean-html-style-scene-observatory.webp",
+    "width": 560,
+    "height": 420,
+    "zoom": 1.26,
+    "delay": 2500
+  },
+  {
+    "sampleChat": true,
+    "id": "themes-compact-clean-html-style-scene-canal",
+    "path": "themes/compact-clean.html?style=scene-canal",
+    "name": "Canal Ferry",
+    "category": "chat",
+    "description": "A painted passenger boat leaves a wake beneath the canal-side chat.",
+    "tags": "pixel art illustrated chat",
+    "image": "images/overlay-gallery/themes-compact-clean-html-style-scene-canal.webp",
+    "width": 560,
+    "height": 420,
+    "zoom": 1.26,
+    "delay": 2500
+  },
+  {
+    "sampleChat": true,
+    "id": "themes-compact-clean-html-style-scene-forge",
+    "path": "themes/compact-clean.html?style=scene-forge",
+    "name": "Copper Forge",
+    "category": "chat",
+    "description": "New messages stir sparks from glowing coals in a pixel-art workshop.",
+    "tags": "pixel art illustrated chat",
+    "image": "images/overlay-gallery/themes-compact-clean-html-style-scene-forge.webp",
+    "width": 560,
+    "height": 420,
+    "zoom": 1.26,
+    "delay": 2500
+  },
+  {
+    "sampleChat": true,
+    "id": "themes-compact-clean-html-style-scene-aurora",
+    "path": "themes/compact-clean.html?style=scene-aurora",
+    "name": "Aurora Sound",
+    "category": "chat",
+    "description": "Curtains of green and violet light move over a northern ridgeline.",
+    "tags": "shader light chat",
+    "image": "images/overlay-gallery/themes-compact-clean-html-style-scene-aurora.webp",
+    "width": 560,
+    "height": 420,
+    "zoom": 1.26,
+    "delay": 2500
+  },
+  {
+    "sampleChat": true,
+    "id": "themes-compact-clean-html-style-scene-solar",
+    "path": "themes/compact-clean.html?style=scene-solar",
+    "name": "Solar Limb",
+    "category": "chat",
+    "description": "A turbulent stellar surface and loops of plasma glow beneath the latest messages.",
+    "tags": "shader light chat",
+    "image": "images/overlay-gallery/themes-compact-clean-html-style-scene-solar.webp",
+    "width": 560,
+    "height": 420,
+    "zoom": 1.26,
+    "delay": 2500
+  },
+  {
+    "sampleChat": true,
+    "id": "themes-compact-clean-html-style-scene-abyss",
+    "path": "themes/compact-clean.html?style=scene-abyss",
+    "name": "Midnight Drifters",
+    "category": "chat",
+    "description": "Translucent jellyfish drift through a deep blue illuminated tank.",
+    "tags": "shader light chat",
+    "image": "images/overlay-gallery/themes-compact-clean-html-style-scene-abyss.webp",
+    "width": 560,
+    "height": 420,
+    "zoom": 1.26,
+    "delay": 2500
+  },
+  {
+    "sampleChat": true,
+    "id": "themes-compact-clean-html-style-scene-basalt",
+    "path": "themes/compact-clean.html?style=scene-basalt",
+    "name": "Basalt Flow",
+    "category": "chat",
+    "description": "Bright seams of molten rock move between faceted basalt plates.",
+    "tags": "shader light chat",
+    "image": "images/overlay-gallery/themes-compact-clean-html-style-scene-basalt.webp",
+    "width": 560,
+    "height": 420,
+    "zoom": 1.26,
+    "delay": 2500
+  },
+  {
+    "sampleChat": true,
+    "id": "themes-compact-clean-html-style-scene-horizon",
+    "path": "themes/compact-clean.html?style=scene-horizon",
+    "name": "Photon Ring",
+    "category": "chat",
+    "description": "A luminous accretion disk bends around the silhouette of a black hole.",
+    "tags": "shader light chat",
+    "image": "images/overlay-gallery/themes-compact-clean-html-style-scene-horizon.webp",
+    "width": 560,
+    "height": 420,
+    "zoom": 1.26,
+    "delay": 2500
+  },
+  {
+    "sampleChat": true,
+    "id": "themes-compact-clean-html-style-scene-crystal",
+    "path": "themes/compact-clean.html?style=scene-crystal",
+    "name": "Polar Facets",
+    "category": "chat",
+    "description": "A moving band of prismatic light crosses cut crystal beneath the feed.",
+    "tags": "shader light chat",
+    "image": "images/overlay-gallery/themes-compact-clean-html-style-scene-crystal.webp",
+    "width": 560,
+    "height": 420,
+    "zoom": 1.26,
+    "delay": 2500
+  },
+  {
+    "id": "themes-compact-glass-html-style-kinetic-timber",
+    "path": "themes/compact-glass.html?style=kinetic-timber",
+    "name": "Timber Drop",
+    "category": "chat",
+    "description": "Messages fall as wooden blocks. Widen the browser source to let blocks land side by side. Tips land harder.",
+    "tags": "animated chat motion tips donations timber drop",
+    "image": "images/overlay-gallery/themes-compact-glass-html-style-kinetic-timber.webp",
+    "width": 900,
+    "height": 340,
+    "fixtures": [
+      {
+        "id": "a",
+        "chatname": "Nova",
+        "type": "twitch",
+        "chatmessage": "Did you see that landing?",
+        "textonly": true
+      },
+      {
+        "id": "b",
+        "chatname": "Mika",
+        "type": "youtube",
+        "chatmessage": "Replay that last jump!",
+        "textonly": true
+      },
+      {
+        "id": "c",
+        "chatname": "Orbit",
+        "type": "kick",
+        "chatmessage": "For the victory lap! That replay deserves another round.",
+        "hasDonation": "$25",
+        "donoValue": 25,
+        "textonly": true
+      },
+      {
+        "id": "d",
+        "chatname": "Sol",
+        "type": "youtube",
+        "chatmessage": "One more?",
+        "textonly": true
+      },
+      {
+        "id": "e",
+        "chatname": "Juniper",
+        "type": "twitch",
+        "chatmessage": "Count me in!",
+        "textonly": true
+      }
+    ],
+    "gap": 450,
+    "delay": 3400,
+    "expect": "victory lap"
+  },
+  {
+    "id": "themes-compact-glass-html-style-kinetic-phase",
+    "path": "themes/compact-glass.html?style=kinetic-phase",
+    "name": "Phase Shift",
+    "category": "chat",
+    "description": "A moving front of pixel static reconstructs each message. Tips arrive with a gold impact.",
+    "tags": "animated chat motion tips donations phase shift",
+    "image": "images/overlay-gallery/themes-compact-glass-html-style-kinetic-phase.webp",
+    "width": 410,
+    "height": 418,
+    "fixtures": [
+      {
+        "id": "a",
+        "chatname": "Nova",
+        "type": "twitch",
+        "chatmessage": "Did you see that landing?",
+        "textonly": true
+      },
+      {
+        "id": "b",
+        "chatname": "Mika",
+        "type": "youtube",
+        "chatmessage": "Replay that last jump!",
+        "textonly": true
+      },
+      {
+        "id": "c",
+        "chatname": "Orbit",
+        "type": "kick",
+        "chatmessage": "For the victory lap!",
+        "hasDonation": "$25",
+        "donoValue": 25,
+        "textonly": true
+      }
+    ],
+    "gap": 450,
+    "delay": 3400,
+    "expect": "victory lap"
+  },
+  {
+    "id": "themes-compact-glass-html-style-kinetic-alloy",
+    "path": "themes/compact-glass.html?style=kinetic-alloy",
+    "name": "Soft Alloy",
+    "pickerRowGap": 14,
+    "category": "chat",
+    "description": "Rounded metal lettering catches the light as the latest name turns. Tips land as oversized cards.",
+    "tags": "animated chat motion tips donations soft alloy",
+    "image": "images/overlay-gallery/themes-compact-glass-html-style-kinetic-alloy.webp",
+    "width": 410,
+    "height": 418,
+    "fixtures": [
+      {
+        "id": "a",
+        "chatname": "Nova",
+        "type": "twitch",
+        "chatmessage": "Did you see that landing?",
+        "textonly": true
+      },
+      {
+        "id": "b",
+        "chatname": "Mika",
+        "type": "youtube",
+        "chatmessage": "Replay that last jump!",
+        "textonly": true
+      },
+      {
+        "id": "c",
+        "chatname": "Orbit",
+        "type": "kick",
+        "chatmessage": "For the victory lap!",
+        "hasDonation": "$25",
+        "donoValue": 25,
+        "textonly": true
+      }
+    ],
+    "gap": 450,
+    "delay": 3400,
+    "expect": "victory lap"
+  },
+  {
+    "id": "themes-compact-glass-html-style-kinetic-paste",
+    "path": "themes/compact-glass.html?style=kinetic-paste",
+    "name": "Paste-Up",
+    "category": "chat",
+    "description": "Torn paper messages land at an angle. Names use individually cut letters and tips get a bold ink stamp.",
+    "tags": "animated chat motion tips donations paste-up",
+    "image": "images/overlay-gallery/themes-compact-glass-html-style-kinetic-paste.webp",
+    "width": 410,
+    "height": 418,
+    "fixtures": [
+      {
+        "id": "a",
+        "chatname": "Nova",
+        "type": "twitch",
+        "chatmessage": "Did you see that landing?",
+        "textonly": true
+      },
+      {
+        "id": "b",
+        "chatname": "Mika",
+        "type": "youtube",
+        "chatmessage": "Replay that last jump!",
+        "textonly": true
+      },
+      {
+        "id": "c",
+        "chatname": "Orbit",
+        "type": "kick",
+        "chatmessage": "For the victory lap!",
+        "hasDonation": "$25",
+        "donoValue": 25,
+        "textonly": true
+      }
+    ],
+    "gap": 450,
+    "delay": 3400,
+    "expect": "victory lap"
+  },
+  {
+    "id": "themes-compact-glass-html-style-liquid-smoke",
+    "path": "themes/compact-glass.html?style=liquid-smoke",
+    "name": "Liquid Glass - Smoke",
+    "category": "chat",
+    "description": "Smoky charcoal cards with a frosted name tag and a bright glass rim.",
+    "tags": "liquid glass stacked chat transparent smooth scroll one two messages",
+    "image": "images/overlay-gallery/themes-compact-glass-html-style-liquid-smoke.webp",
+    "width": 396,
+    "height": 286,
+    "fixtures": [
+      {
+        "id": "glass-1",
+        "chatname": "@Juniper",
+        "type": "youtube",
+        "textonly": true,
+        "chatmessage": "Where was that last photo taken?"
+      },
+      {
+        "id": "glass-2",
+        "chatname": "@Maple",
+        "type": "twitch",
+        "textonly": true,
+        "chatmessage": "That last shot with the city lights is my favorite."
+      }
+    ],
+    "delay": 1700,
+    "script": "document.documentElement.style.background = 'radial-gradient(ellipse at 12% 12%, #a97692, transparent 40%), linear-gradient(127deg, #523d62, #343349 38%, #966279 43%, #39445c 55%, #447582 75%, #35445b)'"
+  },
+  {
+    "id": "themes-compact-glass-html-style-liquid-sea",
+    "path": "themes/compact-glass.html?style=liquid-sea",
+    "name": "Liquid Glass - Sea Glass",
+    "category": "chat",
+    "description": "Deep teal glass with a mint name pill and a curved speech-bubble corner.",
+    "tags": "liquid glass stacked chat transparent smooth scroll one two messages",
+    "image": "images/overlay-gallery/themes-compact-glass-html-style-liquid-sea.webp",
+    "width": 396,
+    "height": 286,
+    "fixtures": [
+      {
+        "id": "glass-1",
+        "chatname": "@Juniper",
+        "type": "youtube",
+        "textonly": true,
+        "chatmessage": "Where was that last photo taken?"
+      },
+      {
+        "id": "glass-2",
+        "chatname": "@Maple",
+        "type": "twitch",
+        "textonly": true,
+        "chatmessage": "That last shot with the city lights is my favorite."
+      }
+    ],
+    "delay": 1700,
+    "script": "document.documentElement.style.background = 'radial-gradient(ellipse at 12% 12%, #a97692, transparent 40%), linear-gradient(127deg, #523d62, #343349 38%, #966279 43%, #39445c 55%, #447582 75%, #35445b)'"
+  },
+  {
+    "id": "themes-compact-glass-html-style-liquid-opal",
+    "path": "themes/compact-glass.html?style=liquid-opal",
+    "name": "Liquid Glass - Opal",
+    "category": "chat",
+    "description": "Violet glass with a pearly two-tone name tag and a lavender rim.",
+    "tags": "liquid glass stacked chat transparent smooth scroll one two messages",
+    "image": "images/overlay-gallery/themes-compact-glass-html-style-liquid-opal.webp",
+    "width": 396,
+    "height": 286,
+    "fixtures": [
+      {
+        "id": "glass-1",
+        "chatname": "@Juniper",
+        "type": "youtube",
+        "textonly": true,
+        "chatmessage": "Where was that last photo taken?"
+      },
+      {
+        "id": "glass-2",
+        "chatname": "@Maple",
+        "type": "twitch",
+        "textonly": true,
+        "chatmessage": "That last shot with the city lights is my favorite."
+      }
+    ],
+    "delay": 1700,
+    "script": "document.documentElement.style.background = 'radial-gradient(ellipse at 12% 12%, #a97692, transparent 40%), linear-gradient(127deg, #523d62, #343349 38%, #966279 43%, #39445c 55%, #447582 75%, #35445b)'"
   },
   {
     "id": "themes-compact-glass-html",

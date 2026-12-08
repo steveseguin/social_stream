@@ -1,3 +1,7 @@
+/*! Copyright (c) Social Stream Ninja contributors. https://socialstream.ninja/
+ * SPDX-License-Identifier: GPL-3.0-only
+ * When redistributing, retain the copyright, license and warranty notices. Mark and date modifications.
+ */
 /* Countdown screen: a full-screen countdown in several clock styles (ring, flip clock, LED, glass blocks, big numbers, radar).
    The clock only touches the page when the second changes, and everything that moves in between is a CSS transform,
    so it costs next to nothing while a stream is running. Keep this Chrome 80 friendly. */
@@ -18,8 +22,52 @@
 	function sizeFor(str, sizes) { return sizes[str.length <= 5 ? 0 : str.length <= 8 ? 1 : 2] + "em"; }
 	function nodes(host, sel) { return Array.prototype.slice.call(host.querySelectorAll(sel)); }
 
+	// Fit user lettering inside the sign after fonts load and when OBS resizes the source.
+	function fitBoardText(node, maxWidth, maxHeight) {
+		if (!node || !maxWidth || !maxHeight) return;
+		var ratio = Math.min(maxWidth / Math.max(1, node.scrollWidth), maxHeight / Math.max(1, node.scrollHeight));
+		if (ratio < 1) node.style.fontSize = (parseFloat(getComputedStyle(node).fontSize) * ratio * .99) + "px";
+	}
+
 	// Each style: build(host) -> { set(parts, fractionLeft, fractionLeftInOneSecond) }
 	var STYLES = {
+		splitline: function (host) {
+			var digits = document.createElement("strong");
+			digits.className = "sl-time";
+			host.appendChild(digits);
+			var fill = host.parentNode.querySelector(".sl-remaining"), length = 0;
+			function fit() {
+				digits.style.fontSize = sizeFor(digits.textContent, [29.5, 20, 14]);
+				fitBoardText(digits, host.clientWidth, host.clientHeight);
+			}
+			return {
+				fit: fit,
+				set: function (parts, fraction) {
+					var value = label(parts);
+					digits.textContent = value;
+					fill.style.transform = "scaleX(" + fraction + ")";
+					if (value.length !== length) { length = value.length; fit(); }
+				}
+			};
+		},
+		marshal: function (host) {
+			var digits = document.createElement("strong");
+			host.appendChild(digits);
+			var lamps = nodes(host.parentNode, ".cs-start-lamps i"), length = 0;
+			function fit() {
+				digits.style.fontSize = sizeFor(digits.textContent, [18, 12, 8.8]);
+				fitBoardText(digits, host.clientWidth, host.clientHeight);
+			}
+			return {
+				fit: fit,
+				set: function (p) {
+					var value = label(p);
+					digits.textContent = value;
+					if (length !== value.length) { length = value.length; fit(); }
+					lamps.forEach(function (lamp, i) { lamp.classList.toggle("lit", p.total <= 5 - i); });
+				}
+			};
+		},
 		ring: function (host) {
 			var CIRC = 2 * Math.PI * 92, ticks = "", i;
 			for (i = 0; i < 60; i++) {
@@ -136,13 +184,13 @@
 			return { set: function (p) { num.textContent = label(p); num.style.fontSize = sizeFor(num.textContent, [21, 15, 10.5]); } };
 		}
 	};
-	var STYLE_OPTIONS = [["ring", "Progress ring"], ["flip", "Flip clock"], ["led", "LED digits"], ["blocks", "Glass blocks"], ["bar", "Big numbers and a line"], ["pulse", "Radar pulse"]];
+	var STYLE_OPTIONS = [["ring", "Progress ring"], ["flip", "Flip clock"], ["led", "LED digits"], ["blocks", "Glass blocks"], ["bar", "Big numbers and a line"], ["pulse", "Radar pulse"], ["marshal", "Grid marshal"], ["splitline", "Splitline"]];
 
 	SSO.register({
 		id: "countscreen",
 		name: "Countdown screen",
 		category: "time",
-		description: "A full-screen countdown in six clock styles: progress ring, flip clock, LED digits, glass blocks, big numbers with a line, or a radar pulse. Sits over your stream, on a colour wash, or on any animated background, and can turn red for the last ten seconds.",
+		description: "Choose a countdown with a progress ring, flip clock, LED digits, glass blocks, big numbers, radar pulse or Grid marshal timing board. Sits over your stream, on a colour wash, or on any animated background, and can turn red for the last ten seconds.",
 		size: [1920, 1080],
 		sizeFor: function (c, thumb) { return thumb ? [960, 540] : [1920, 1080]; },
 		fields: [
@@ -154,6 +202,8 @@
 			{ key: "endtext", label: "Words when it reaches zero", type: "text", group: "Content", default: "Here we go!" },
 			{ key: "hideend", label: "Fade everything out at zero", type: "bool", group: "Content", default: false },
 			{ key: "style", label: "Clock style", type: "select", group: "Style", default: "ring", options: STYLE_OPTIONS },
+			{ key: "motion", label: "Sculpture motion", type: "bool", group: "Style", default: true, show: { style: "splitline" } },
+			{ key: "channelplate", label: "Channel plate", type: "text", group: "Content", default: "Pit lane", show: { style: "marshal" } },
 			{ key: "accent", label: "Accent colour", type: "color", group: "Style", default: "22d3ee" },
 			{ key: "fg", label: "Text colour", type: "color", group: "Style", default: "ffffff" },
 			{ key: "urgent", label: "Turn red and beat for the last 10 seconds", type: "bool", group: "Style", default: true },
@@ -182,6 +232,28 @@
 			{ name: "Radar over your stream", tags: ["cyber", "simple"], values: { style: "pulse", backdrop: "none", accent: "f472b6", font: "Audiowide" } }
 		],
 		css: [
+			".cs[data-splitline] .cs-body{width:100%;height:100%;display:block;text-align:left;isolation:isolate;}.cs[data-splitline] .cs-body:before{content:'';position:absolute;left:6%;right:6%;top:16%;height:1px;background:var(--f);opacity:.38;}",
+			".sl-sculpt{position:absolute;right:2%;top:18%;width:48%;height:74%;background:url('scenery/splitline-alloy.webp') center/contain no-repeat;transform:rotate(-8deg);}.sl-course{position:absolute;right:0;bottom:0;width:56%;height:84%;color:var(--f);opacity:.13;pointer-events:none;}.sl-course path{stroke:currentColor;stroke-width:1;fill:none;}",
+			".cs[data-splitline] .cs-sub{position:absolute;top:7%;left:6%;right:6%;margin:0;display:flex;align-items:center;font:700 3.55em/1.1 Arial,sans-serif;letter-spacing:.17em;text-transform:uppercase;opacity:1;text-shadow:none;overflow-wrap:anywhere;}.cs[data-splitline] .cs-sub:before{content:'';display:inline-block;flex:none;width:1.35em;height:.63em;transform:skewX(-27deg);background:repeating-linear-gradient(90deg,var(--a) 0 23%,transparent 23% 36%);margin-right:.7em;}",
+			".cs[data-splitline] .cs-title{position:absolute;left:6%;width:42%;top:30%;margin:0;font-size:6.8em;font-style:italic;font-weight:800;letter-spacing:.012em;line-height:1.08;text-shadow:none;overflow-wrap:anywhere;}.cs[data-splitline] .cs-clock{position:absolute;left:5.6%;top:39%;width:45%;height:27%;justify-content:flex-start;}.sl-time{display:block;font-weight:800;white-space:nowrap;line-height:1;letter-spacing:-.045em;}.cs[data-splitline] .cs-end{max-width:100%;font-size:10em;overflow-wrap:anywhere;line-height:1;text-shadow:none;}",
+			".sl-gauge{position:absolute;top:72%;left:6%;width:41%;height:2.1%;border-bottom:1px solid currentColor;background:repeating-linear-gradient(90deg,currentColor 0 1px,transparent 1px 5%) bottom left/100% 42% no-repeat;}.sl-track,.sl-remaining{position:absolute;left:0;right:0;top:0;height:38%;background:var(--f);opacity:.24;}.sl-remaining{background:var(--a);opacity:1;transform-origin:left;transition:transform .45s linear;}.cs[data-splitline][data-finished] .sl-remaining{transform:scaleX(0)!important;}.cs[data-splitline] .cs-cap{position:absolute;left:6%;width:44%;top:65%;margin:0;font:600 1.8em/1.1 Arial,sans-serif;letter-spacing:.1em;}",
+			"@media(max-aspect-ratio:1/1){.sl-sculpt{right:5%;top:14%;width:90%;height:42%;}.sl-course{width:100%;top:12%;height:43%;}.cs[data-splitline] .cs-sub{top:6.5%;font-size:2.55em;}.cs[data-splitline] .cs-body:before{top:12%;}.cs[data-splitline] .cs-title{width:88%;top:60%;font-size:5.8em;}.cs[data-splitline] .cs-clock{left:5.4%;top:66%;width:88%;height:18%;}.cs[data-splitline] .cs-cap{top:84%;width:86%;}.cs[data-splitline] .sl-gauge{width:88%;top:91%;}}",
+			".cs[data-bank] .sl-sculpt{animation:sl-bank 12s ease-in-out infinite alternate;}@keyframes sl-bank{from{transform:translateY(.8%) rotate(-8deg)}to{transform:translateY(-1.8%) rotate(-4deg)}}.cs[data-bank][data-finished] .sl-sculpt{animation-play-state:paused;}",
+			"@media(prefers-reduced-motion:reduce){.cs[data-splitline] .cs-clock,.cs[data-splitline] .cs-end,.cs[data-bank] .sl-sculpt{animation:none;}.sl-remaining{transition:none;}}",
+			".cs[data-board] .cs-body{display:block;width:160em;height:90em;flex:none;background:url('scenery/grid-marshal.svg') center/100% 100% no-repeat;text-align:left;}",
+			".cs[data-board] .cs-title,.cs[data-board] .cs-clock,.cs[data-board] .cs-cap,.cs[data-board] .cs-sub,.cs-plate,.cs-start-lamps{position:absolute;left:9.6em;}",
+			".cs[data-board] .cs-title{left:6%;top:27%;width:49%;margin:0;font-size:7.5em;line-height:1.02;font-weight:800;letter-spacing:.015em;overflow-wrap:anywhere;text-shadow:none;}",
+			".cs[data-board] .cs-clock{left:5.7%;top:38%;width:51%;height:24%;justify-content:flex-start;color:var(--a);}",
+			".cs[data-board] .cs-clock strong{font-family:'Arial Black',Arial,sans-serif;font-style:italic;letter-spacing:-.025em;line-height:.95;}",
+			".cs[data-board][data-finished] .cs-title{display:none;}",
+			".cs[data-board] .cs-end{font-size:7.8em;letter-spacing:-.025em;max-width:100%;overflow-wrap:anywhere;animation:none;text-shadow:none;}",
+			".cs[data-board] .cs-sub,.cs[data-board] .cs-cap{left:6%;top:62%;width:44%;margin:0;font-size:2.7em;letter-spacing:.04em;overflow-wrap:anywhere;}",
+			".cs[data-board] .cs-cap:not(:empty)+.cs-sub{top:66%;}",
+			".cs-plate{left:6%;top:16%;max-width:47%;padding:.14em .64em .18em;box-sizing:border-box;font:700 2.8em/1.2 'Arial Narrow',Arial,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#172d2c;background:#e8dec3;border-left:.32em solid var(--a);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}",
+			".cs-start-lamps{top:74%;display:flex;padding:.82em 1.14em;border:.16em solid #576761;border-radius:.7em;background:#0c191b;box-shadow:inset 0 .23em .2em #0008,0 .35em .45em #071011;}",
+			".cs-start-lamps i{box-sizing:border-box;width:4.1em;height:4.1em;margin:0 .4em;border-radius:50%;border:.3em solid #192425;background:repeating-linear-gradient(135deg,transparent 0 .18em,#0002 .2em .34em),radial-gradient(at 37% 31%,#855148,#57362f 56%,#352721);box-shadow:0 0 0 .13em #5e6861;}",
+			"@media(max-aspect-ratio:1/1){.cs[data-board] .cs-body{width:100%;height:100%;background:none;}.cs[data-board] .cs-body:after{content:'';position:absolute;left:6%;right:6%;bottom:5%;height:42%;background:#192b2b url('scenery/grid-marshal.svg') 96% 48%/auto 135% no-repeat;border-top:2px solid #b6aa8b;border-bottom:2px solid #b6aa8b;}.cs[data-board] .cs-plate{top:6%;max-width:86%;}.cs[data-board] .cs-title{top:16%;width:88%;}.cs[data-board] .cs-clock{top:24%;height:15%;width:88%;}.cs[data-board] .cs-sub,.cs[data-board] .cs-cap{top:38%;width:88%;}.cs[data-board] .cs-cap:not(:empty)+.cs-sub{top:41%;}.cs[data-board] .cs-start-lamps{left:6%;top:45%;}}",
+			".cs-start-lamps .lit{background:radial-gradient(at 40% 32%,#ffe3a5,#ff713e 43%,#e24221 78%);box-shadow:0 0 1.3em #ff572f;}",
 			".cs{position:absolute;left:0;top:0;right:0;bottom:0;overflow:hidden;display:flex;align-items:center;justify-content:center;transition:opacity 1.2s ease;--w:#ff5252;--a:var(--a0);}",
 			".cs-bg,.cs-dim{position:absolute;left:0;top:0;right:0;bottom:0;overflow:hidden;pointer-events:none;}",
 			".cs-body{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;}",
@@ -269,14 +341,51 @@
 			var body = document.createElement("div");
 			body.className = "cs-body";
 			body.innerHTML = (c.title ? '<div class="cs-title">' + esc(c.title) + "</div>" : "") + '<div class="cs-clock"></div><div class="cs-cap"></div>' + (c.subtitle ? '<div class="cs-sub">' + esc(c.subtitle) + "</div>" : "");
+			if (c.style === "splitline") {
+				el.setAttribute("data-splitline", "");
+				if (c.motion) el.setAttribute("data-bank", "");
+				// Parallel banked turns recede behind the timing sculpture.
+				var turns = "";
+				for (var lane = 0; lane < 9; lane++) {
+					turns += '<path transform="translate(' + lane * 13 + ' ' + lane * 7 + ')" d="M-80 572L210 289C400 104 682 86 739 222S590 489 413 575"/>';
+				}
+				body.insertAdjacentHTML("afterbegin", '<svg class="sl-course" viewBox="0 0 800 600" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' + turns + '</svg><div class="sl-sculpt" aria-hidden="true"></div>');
+				body.insertAdjacentHTML("beforeend", '<div class="sl-gauge" aria-hidden="true"><i class="sl-track"></i><i class="sl-remaining"></i></div>');
+			}
+			if (c.style === "marshal") {
+				el.setAttribute("data-board", "");
+				if (c.channelplate) {
+					var plate = document.createElement("div");
+					plate.className = "cs-plate";
+					plate.textContent = c.channelplate;
+					body.appendChild(plate);
+				}
+				body.insertAdjacentHTML("beforeend", '<div class="cs-start-lamps" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>');
+			}
 			el.appendChild(body);
 			root.appendChild(el);
 			var clock = body.querySelector(".cs-clock"), cap = body.querySelector(".cs-cap"), capText = "";
 			// 1em is 10px on a 1080p source, so a small preview and a full-screen source look the same.
-			function fit() { el.style.fontSize = (Math.min((root.clientWidth || window.innerWidth) / 1920, (root.clientHeight || window.innerHeight) / 1080) * c.clocksize * 10).toFixed(3) + "px"; }
+			function fit() {
+				var width = root.clientWidth || window.innerWidth, height = root.clientHeight || window.innerHeight;
+				var unit = Math.min(width / ((c.style === "marshal" || c.style === "splitline") && width <= height ? 850 : 1920), height / 1080) * 10;
+				el.style.fontSize = (unit * (c.style === "marshal" ? 1.2 : c.clocksize)).toFixed(3) + "px";
+				if (c.style === "marshal" || c.style === "splitline") {
+					if (c.style === "marshal") clock.style.fontSize = c.clocksize + "em";
+					if (c.style === "splitline") {
+						var series = body.querySelector(".cs-sub");
+						if (series) { series.style.fontSize = ""; fitBoardText(series, series.clientWidth, body.clientHeight * .07); }
+					}
+					var heading = body.querySelector(".cs-title"), ending = clock.querySelector(".cs-end");
+					if (heading) { heading.style.fontSize = ""; fitBoardText(heading, heading.clientWidth, body.clientHeight * .11); }
+					if (ending) { ending.style.fontSize = ""; fitBoardText(ending, clock.clientWidth, clock.clientHeight); }
+					else if (view && view.fit) view.fit();
+				}
+			}
 			fit();
+			if (c.style === "marshal" || c.style === "splitline") SSO.fontsReady(fit);
 			window.addEventListener("resize", fit);
-			SSO.onCleanup(root, function () { clearTimeout(fadeTimer); window.removeEventListener("resize", fit); });
+			SSO.onCleanup(root, function () { clearInterval(timer); clearTimeout(fadeTimer); window.removeEventListener("resize", fit); });
 
 			var now = Date.now(), start = now, end, target = SSO.parseTarget(c.target), keep = c.remember && !preview, key = "countscreen:" + (c.target || c.minutes) + ":" + c.title;
 			if (target) {
@@ -295,6 +404,11 @@
 				var left = end - Date.now(), p = partsOf(left);
 				if (left <= 0) {
 					done = true;
+					if (c.style === "splitline") el.setAttribute("data-finished", "");
+					if (c.style === "marshal") {
+						el.setAttribute("data-finished", "");
+						nodes(body, ".cs-start-lamps .lit").forEach(function (lamp) { lamp.classList.remove("lit"); });
+					}
 					clearInterval(timer);
 					el.className = "cs";
 					if (c.hideend) {
@@ -304,7 +418,7 @@
 							el.style.display = "none";
 						}, 1200);
 					}
-					else { clock.innerHTML = '<div class="cs-end">' + esc(c.endtext) + "</div>"; cap.textContent = ""; }
+					else { clock.innerHTML = '<div class="cs-end">' + esc(c.endtext) + "</div>"; cap.textContent = ""; if (c.style === "marshal" || c.style === "splitline") fit(); }
 					return;
 				}
 				if (p.total === lastTotal) { return; }

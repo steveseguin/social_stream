@@ -2,6 +2,7 @@
 """Validate local links, assets, viewer targets, anchors, and IDs in docs HTML."""
 
 import argparse
+import json
 import re
 import sys
 from collections import Counter, defaultdict
@@ -28,9 +29,11 @@ MARKDOWN_LINK_PATTERN = re.compile(r"!?\[[^\]]*\]\(([^)]+)\)")
 
 
 class LinkParser(HTMLParser):
-    def __init__(self):
+    def __init__(self, overlay_gallery=False):
         super().__init__(convert_charrefs=True)
         self.ids = Counter()
+        self.overlay_gallery = overlay_gallery
+        self.overlay_paths = set()
         self.links = []
 
     def handle_starttag(self, tag, attrs):
@@ -39,12 +42,25 @@ class LinkParser(HTMLParser):
             self.ids[attributes["id"]] += 1
         if tag.lower() == "a" and attributes.get("name"):
             self.ids[attributes["name"]] += 1
+        if self.overlay_gallery:
+            if tag == "article" and "gallery-card" in attributes.get("class", "").split() and attributes.get("data-path"):
+                self.overlay_paths.add(attributes["data-path"])
+            if tag == "option" and attributes.get("data-image") and attributes.get("value"):
+                self.overlay_paths.add(attributes["value"])
         for attribute in ("href", "src"):
             if attributes.get(attribute):
                 self.links.append((self.getpos()[0], attribute, attributes[attribute]))
 
     def handle_startendtag(self, tag, attrs):
         self.handle_starttag(tag, attrs)
+
+    def has_fragment(self, raw_fragment):
+        if unquote(raw_fragment) in self.ids:
+            return True
+        if self.overlay_gallery:
+            path = parse_qs(raw_fragment).get("overlay", [None])[0]
+            return path in self.overlay_paths
+        return False
 
 
 def resolve_target(repo_root, source, raw_path):
@@ -68,12 +84,17 @@ def validate(repo_root, docs_root):
     inbound_public_links = defaultdict(set)
 
     for path in sorted(docs_root.rglob("*.html")):
-        parser = LinkParser()
+        parser = LinkParser(overlay_gallery=path == docs_root / "overlay-gallery.html")
         parser.feed(path.read_text(encoding="utf-8", errors="replace"))
         pages[path.resolve()] = parser
         for anchor_id, count in parser.ids.items():
             if count > 1:
                 errors.add((path, 0, f'duplicate id "{anchor_id}"'))
+        # The game gallery builds its card IDs from the packaged game catalog.
+        if path == docs_root / "games-gallery.html":
+            catalog = (repo_root / "games" / "catalog.js").read_text(encoding="utf-8")
+            entries = json.loads(catalog.split("=", 1)[1].strip().rstrip(";"))
+            parser.ids.update(game["id"] for game in entries)
 
     generated_skill_zip = (docs_root / "skills" / "control-social-stream.zip").resolve()
     generated_paths = {generated_skill_zip}
@@ -127,8 +148,18 @@ def validate(repo_root, docs_root):
             fragment = unquote(parts.fragment)
             if fragment and fragment.lower() != "top" and target.suffix.lower() == ".html":
                 target_parser = pages.get(target)
-                if target_parser and fragment not in target_parser.ids:
+                if target_parser and not target_parser.has_fragment(parts.fragment):
                     errors.add((source, line, f'missing anchor "#{fragment}" in "{value}"'))
+
+    # The site's homepage also links readers to public documentation.
+    homepage = repo_root / "index.html"
+    if homepage.is_file():
+        home_links = LinkParser()
+        home_links.feed(homepage.read_text(encoding="utf-8"))
+        for _, attribute, value in home_links.links:
+            parts = urlsplit(value)
+            if attribute == "href" and parts.path and not parts.netloc and not parts.scheme:
+                inbound_public_links[resolve_target(repo_root, homepage, parts.path)].add(homepage)
 
     public_pages = sorted(docs_root.glob("*.html"))
     for public_page in public_pages:
@@ -171,7 +202,7 @@ def validate(repo_root, docs_root):
             fragment = unquote(parts.fragment)
             if fragment and target.suffix.lower() == ".html":
                 target_parser = pages.get(target)
-                if target_parser and fragment not in target_parser.ids:
+                if target_parser and not target_parser.has_fragment(parts.fragment):
                     errors.add((source, line, f'missing anchor "#{fragment}" in "{value}"'))
 
     return (

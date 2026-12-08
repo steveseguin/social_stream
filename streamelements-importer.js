@@ -1286,6 +1286,9 @@
 				return [
 					"<!--",
 					"Social Stream Ninja imported overlay",
+					"Compatibility code copyright (c) Social Stream Ninja contributors. https://socialstream.ninja/",
+					"SSN code is licensed under GPLv3 (https://www.gnu.org/licenses/gpl-3.0.html). Preserve its notices when redistributing.",
+					"The imported widget and its artwork retain their own credits and license terms.",
 					"Live use: add this file as an OBS Browser Source with Local file enabled. The session is embedded; no URL editing is needed.",
 					"Optional overrides: &limit=30, &direction=top, &direction=bottom, &hideAfter=20.",
 					"Demo use: open this file with ?demo to show sample messages without SSN traffic.",

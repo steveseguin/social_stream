@@ -1,12 +1,17 @@
 /* Most platform icons have a circular tile. Crop that tile to a square. */
-body.square-source-icons .icon[data-icon-name] {
+body.square-source-icons .icon[data-icon-name]:not([data-icon-fallback]) {
 	border-radius: 0;
 	clip-path: var(--square-icon-clip, inset(14.65%));
 	transform: var(--square-icon-transform, scale(1.4142));
 }
 
-body.square-source-icons .icon[data-icon-name="tiktok"] {
+body.square-source-icons .icon[data-icon-name="tiktok"]:not([data-icon-fallback]) {
 	content: url("./sources/images/tiktok-square.svg");
+}
+
+img.icon.hl-source-type[data-icon-fallback] {
+	border-radius: 0;
+	object-fit: contain;
 }
 
 /* These marks already fill the image. Keep their full shape at the badge size. */

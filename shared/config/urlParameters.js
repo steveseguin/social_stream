@@ -2683,6 +2683,15 @@ export const URL_PARAMETER_GROUPS = Object.freeze([
             "description": "Hides all stream events"
           },
           {
+            "key": "sourceicons",
+            "displayName": "sourceicons",
+            "aliases": [
+              "sourceicons"
+            ],
+            "values": "URL-encoded JSON",
+            "description": "Platform icon visibility, style, size and uploaded artwork. Set these using Customize source icons in the Dock settings."
+          },
+          {
             "key": "hideeventsfrom",
             "displayName": "hideeventsfrom",
             "aliases": [

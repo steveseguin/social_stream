@@ -2,7 +2,16 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="description" content="Confetti Celebration. Part of the Social Stream Ninja toolkit for managing live chat, stream overlays and audience interactions.">
+    <!-- Copyright (c) Social Stream Ninja contributors. https://socialstream.ninja/
+         Social Stream Ninja code is licensed under GPLv3. When redistributing, retain the copyright, license and warranty notices. Mark and date modifications. -->
+    <meta name="dcterms.source" content="https://socialstream.ninja/confetti.html">
+    <meta name="author" content="Social Stream Ninja contributors">
+    <link rel="author" href="https://socialstream.ninja/">
+    <link rel="license" href="https://www.gnu.org/licenses/gpl-3.0.html">
+    <meta property="og:site_name" content="Social Stream Ninja">
+    <meta property="og:title" content="Confetti Celebration | Social Stream Ninja">
+    <meta property="og:description" content="Celebrate on stream with a confetti effect in OBS.">
+    <meta name="description" content="Celebrate on stream with a confetti effect in OBS.">
     <meta name="robots" content="noindex">
     <link rel="icon" href="icons/favicon.ico" type="image/x-icon">
   <script type="text/javascript" src="./js/local-server-url.js"></script>
@@ -284,12 +293,13 @@
 		const confettiWrapper = document.getElementById('confetti-wrapper');
 
 		function createConfetti(num) {
+			const width = confettiWrapper.offsetWidth;
 			for (let i = 0; i < num; i++) {
 				const confetti = document.createElement('div');
 				confetti.className = 'confetti';
 				confetti.style.position = 'absolute';
 				confetti.style.top = '-10px'; // Start above the viewport
-				confetti.style.left = `${Math.random() * confettiWrapper.offsetWidth}px`; // Random start horizontally
+				confetti.style.left = `${Math.random() * width}px`; // Random start horizontally
 				confetti.style.backgroundColor = getRandomColor();
 				confetti.style.transform = `scale(${Math.random() + 0.5})`;
 				confetti.style.opacity = `${Math.random()}`;

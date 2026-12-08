@@ -1,3 +1,7 @@
+/*! Copyright (c) Social Stream Ninja contributors. https://socialstream.ninja/
+ * SPDX-License-Identifier: GPL-3.0-only
+ * When redistributing, retain the copyright, license and warranty notices. Mark and date modifications.
+ */
 // Duel (display): one viewer puts up a stake and calls somebody out, or leaves the spot open. When the challenge is
 // accepted both stakes ride on the toss of a coin with a face on each side, and the winner takes the loser's stake.
 // The host matches the pair, tosses and pays before this page hears of it: the page only shows who is waiting and

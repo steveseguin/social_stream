@@ -2,7 +2,16 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="description" content="Featured Message - Dynamic Physics: a Social Stream Ninja chat overlay for OBS. Use your session link to display live messages from your connected chat sources.">
+    <!-- Copyright (c) Social Stream Ninja contributors. https://socialstream.ninja/
+         Social Stream Ninja code is licensed under GPLv3. When redistributing, retain the copyright, license and warranty notices. Mark and date modifications. -->
+    <meta name="dcterms.source" content="https://socialstream.ninja/themes/featured-styles/featured-dynamic.html">
+    <meta name="author" content="Social Stream Ninja contributors">
+    <link rel="author" href="https://socialstream.ninja/">
+    <link rel="license" href="https://www.gnu.org/licenses/gpl-3.0.html">
+    <meta property="og:site_name" content="Social Stream Ninja">
+    <meta property="og:title" content="Featured Message - Dynamic Physics | Social Stream Ninja">
+    <meta property="og:description" content="Bring featured messages into OBS with elastic, gravity, magnetic and spring animations.">
+    <meta name="description" content="Bring featured messages into OBS with elastic, gravity, magnetic and spring animations.">
     <meta name="robots" content="noindex">
 <script src="../../libs/objects.js"></script>
 <script src="../../shared/utils/chatHtml.js"></script>
@@ -377,6 +386,7 @@
                 transform: rotate(10deg);
             }
             100% {
+                opacity: 1;
                 transform: rotate(0deg);
             }
         }
@@ -399,6 +409,7 @@
                 transform: translateY(-10px) rotate(5deg);
             }
             100% {
+                opacity: 1;
                 transform: translateY(0) rotate(0deg);
             }
         }
@@ -429,6 +440,7 @@
                 transform: scale(0.95) translateX(-10px) rotate(370deg);
             }
             100% {
+                opacity: 1;
                 transform: scale(1) translateX(0) rotate(360deg);
             }
         }

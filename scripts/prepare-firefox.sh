@@ -32,6 +32,8 @@ rsync -a \
     --include='docs/images/' \
     --include='docs/images/chat-voices/' \
     --include='docs/images/chat-voices/*.png' \
+    --include='docs/images/games/' \
+    --include='docs/images/games/*.jpg' \
     --include='docs/chat-voices.html' \
     --include='docs/css/site-shell.css' \
     --include='docs/css/visual-guides.css' \
@@ -49,9 +51,21 @@ rsync -a \
     --include='docs/images/guides/guide-standalone-source-modes.png' \
     --include='docs/images/kick-channel-points-event-flow/event-flow-media-action-values.png' \
     --exclude='docs/***' \
+    --exclude='/translations/site/' \
+    --exclude='/audio/packs/*/*.wav' \
     --exclude='lite/' \
+    --exclude='/overlays/' \
+    --exclude='/thirdparty/johnny-reborn/' \
     --exclude='/cloud/' \
     --exclude='/media/creator-pack/' \
+    --exclude='/media/luckyloottube.png' \
+    --exclude='/media/advanced-streaming.png' \
+    --exclude='/media/bot-commands.png' \
+    --exclude='/media/deep-customization.png' \
+    --exclude='/media/featured-chat-overlay.png' \
+    --exclude='/media/message-relay.png' \
+    --exclude='/media/multi.png' \
+    --exclude='/media/powerful-api.png' \
     --exclude='tests/' \
     --exclude='scripts/' \
     --exclude='node_modules/' \
@@ -101,6 +115,8 @@ rsync -a \
     --exclude='.htmlhintrc' \
     ./ "$BUILD_DIR/"
 
+sed -i "s/^const studioPackageRevision = .*;/const studioPackageRevision = 'firefox';/" "$BUILD_DIR/multi-alerts.js"
+
 echo "Transforming manifest.json for Firefox compatibility..."
 
 jq '
@@ -135,14 +151,16 @@ import sys
 
 root = Path(sys.argv[1])
 # Firefox extension pages load packaged scripts from files.
-tipjar = root / 'tipjar.html'
-page = tipjar.read_text(encoding='utf-8')
-scripts = re.findall(r'<script>(.*?)</script>', page, flags=re.DOTALL)
-if len(scripts) != 1:
-    raise SystemExit('Expected one inline script in tipjar.html')
-(root / 'tipjar.js').write_bytes(scripts[0].encode('utf-8'))
-tipjar.write_bytes(page.replace('<script>' + scripts[0] + '</script>',
-                                '<script src="./tipjar.js"></script>').encode('utf-8'))
+for name in ('tipjar.html', 'themes/compact-glass.html'):
+    path = root / name
+    page = path.read_text(encoding='utf-8')
+    scripts = re.findall(r'<script>(.*?)</script>', page, flags=re.DOTALL)
+    if len(scripts) != 1:
+        raise SystemExit(f'Expected one inline script in {name}')
+    script = path.with_suffix('.js')
+    script.write_bytes(scripts[0].encode('utf-8'))
+    path.write_bytes(page.replace('<script>' + scripts[0] + '</script>',
+                                  f'<script src="./{script.name}"></script>').encode('utf-8'))
 
 # The legacy eSpeak loader evaluates a constant expression to create Module.
 # Initialize it directly in Firefox staging without relaxing extension CSP.

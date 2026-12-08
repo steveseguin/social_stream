@@ -1191,20 +1191,38 @@ function isProfanity(word) {
 	return Boolean(words[wordLower]);
 }
 
+// Each built-in or uploaded list gets a new table. Keep its multi-word phrases in masking order.
+var profanityPhraseLists = new WeakMap();
+function getProfanityPhrases(table) {
+	let phrases = profanityPhraseLists.get(table);
+	if (!phrases) {
+		phrases = Object.values(table)
+			.flatMap(bucket => Object.keys(bucket))
+			.filter(word => word.includes(" "))
+			.sort((a, b) => b.length - a.length);
+		profanityPhraseLists.set(table, phrases);
+	}
+	return phrases;
+}
+
 function filterProfanity(sentence) {
 	let filteredSentence = sentence;
 
 	// Handle multi-word phrases first
-	if (profanityHashTable) {
-		Object.values(profanityHashTable)
-			.flatMap(obj => Object.keys(obj))
-			.filter(word => word.includes(" "))
-			.sort((a, b) => b.length - a.length)
-			.forEach(phrase => {
-				const escapedPhrase = phrase.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-				const phraseRegex = new RegExp(escapedPhrase, "gi");
-				filteredSentence = filteredSentence.replace(phraseRegex, match => "*".repeat(match.length));
-			});
+	if (profanityHashTable && sentence.includes(" ")) {
+		let lowerSentence = sentence.toLowerCase();
+		for (const phrase of getProfanityPhrases(profanityHashTable)) {
+			// A missing ASCII literal cannot match with /i. Unicode phrases need the regex case rules.
+			if (!lowerSentence.includes(phrase) && !/[^\x00-\x7f]/.test(phrase)) continue;
+
+			const escapedPhrase = phrase.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+			const phraseRegex = new RegExp(escapedPhrase, "gi");
+			const masked = filteredSentence.replace(phraseRegex, match => "*".repeat(match.length));
+			if (masked !== filteredSentence) {
+				filteredSentence = masked;
+				lowerSentence = masked.toLowerCase();
+			}
+		}
 	}
 
 	// Handle single words
@@ -1229,13 +1247,12 @@ function containsProfanity(sentence) {
 	}
 
 	// Check multi-word phrases first
-	const phrases = Object.values(profanityHashTable)
-		.flatMap(obj => Object.keys(obj))
-		.filter(word => word.includes(" "));
-
-	for (const phrase of phrases) {
-		if (sentence.toLowerCase().includes(phrase.toLowerCase())) {
-			return true;
+	const lowerSentence = sentence.toLowerCase();
+	if (lowerSentence.includes(" ")) {
+		for (const phrase of getProfanityPhrases(profanityHashTable)) {
+			if (lowerSentence.includes(phrase)) {
+				return true;
+			}
 		}
 	}
 
@@ -2037,6 +2054,7 @@ var miscTranslations = {
 };
 
 const CUSTOM_TRANSLATION_SETTINGS = Object.freeze({
+	customTikTokFollowMessage: "tiktok-started-following-message",
 	customTwitchFollowMessage: "twitch-started-following-message",
 	customTwitchSubscribedMessage: "twitch-subscribed-message",
 	customTwitchSubscribedAtTierMessage: "twitch-subscribed-at-tier-message",
@@ -2049,6 +2067,7 @@ function getCustomTranslationOverrides() {
 		const value = settings[settingKey]?.textsetting;
 		if (typeof value === "string" && value.trim()) {
 			overrides[CUSTOM_TRANSLATION_SETTINGS[settingKey]] = value.trim();
+			if (settingKey === "customTikTokFollowMessage") overrides["tiktok-named-follow-message"] = value.trim();
 		}
 	});
 	return overrides;
@@ -3102,14 +3121,15 @@ async function changeLg(lang) {
 }
 //////
 function checkIntervalState(intervalIndex) {
-	if (intervalMessages[intervalIndex]) {
-		clearInterval(intervalMessages[intervalIndex]);
-	}
+	if (!intervalIndex) return;
+	clearInterval(intervalMessages[intervalIndex]);
 
-	if (!isExtensionOn) {
+	if (!settings["timemessageevent" + intervalIndex] || !settings["timemessagecommand" + intervalIndex]?.textsetting) {
+		delete intervalMessages[intervalIndex];
 		return;
 	}
-	if (!intervalIndex) {
+	if (!isExtensionOn) {
+		intervalMessages[intervalIndex] = null;
 		return;
 	}
 
@@ -3124,6 +3144,7 @@ function checkIntervalState(intervalIndex) {
 
 			if ("timemessageinterval" + currentIndex in settings) {
 				if (settings["timemessageinterval" + currentIndex].numbersetting == 0) {
+					delete intervalMessages[currentIndex]; // A completed one-shot must not restart on resume.
 					if (!isExtensionOn) {
 						return;
 					}
@@ -4242,7 +4263,7 @@ function YouTubeGetID(url) {
 	return ID;
 }
 
-var intervalMessages = {};
+var intervalMessages = {}; // Timer handle while running, null while paused.
 
 function updateExtensionState(sync = true) {
 	log("updateExtensionState", isExtensionOn);
@@ -4262,6 +4283,9 @@ function updateExtensionState(sync = true) {
 		}
 		setupSocket();
 		setupSocketDock();
+		for (const index in intervalMessages) {
+			if (intervalMessages[index] === null) checkIntervalState(index);
+		}
 	} else {
 		// document.title = "Idle - Social Stream Ninja";
 
@@ -4283,10 +4307,9 @@ function updateExtensionState(sync = true) {
 			socketserverDock.close();
 		}
 
-		if (intervalMessages) {
-			for (i in intervalMessages) {
-				clearInterval(intervalMessages[i]);
-			}
+		for (const index in intervalMessages) {
+			clearInterval(intervalMessages[index]);
+			intervalMessages[index] = null;
 		}
 		if (chrome.browserAction && chrome.browserAction.setIcon) {
 			chrome.browserAction.setIcon({ path: "/icons/off.png" });
@@ -5847,6 +5870,7 @@ async function processCapturedMessage(message, sender, pendingCapture) {
 		}
 
         if (message.event === 'purchase' && window.recordCommercePurchase) window.recordCommercePurchase(message);
+        if (message.type === 'whatnot' && message.event === 'product_sold' && window.recordWhatnotBinSale) window.recordWhatnotBinSale(message);
         if (message.event === 'auction_update' && (message.type === 'whatnot' || message.type === 'ebay') && window.recordCommerceAuction) window.recordCommerceAuction(message);
         if ((message.type === 'whatnot' || message.type === 'ebay') && window.recordBreaksAuction &&
             ['auction_started', 'new_bid', 'auction_ended', 'auction_update'].indexOf(message.event) !== -1) window.recordBreaksAuction(message);
@@ -6729,34 +6753,8 @@ async function handleRuntimeMessage(request, sender, sendResponseReal) {
 
 			// Note: translationlanguage is handled earlier with storage callback to prevent race condition
 
-			if (request.setting.startsWith("timemessage")) {
-				if (request.setting.startsWith("timemessageevent")) {
-					const timeMessageIndex = parseInt(request.setting.split("timemessageevent")[1]);
-					if (timeMessageIndex) {
-						if (!request.value) {
-							// turn off
-							if (intervalMessages[timeMessageIndex]) {
-								clearInterval(intervalMessages[timeMessageIndex]);
-								delete intervalMessages[timeMessageIndex];
-							}
-						} else {
-							checkIntervalState(timeMessageIndex);
-						}
-					}
-				} else {
-					let timeMessageIndex = 0;
-					if (request.setting.startsWith("timemessageoffset")) {
-						timeMessageIndex = parseInt(request.setting.split("timemessageoffset")[1]);
-					} else if (request.setting.startsWith("timemessagecommand")) {
-						timeMessageIndex = parseInt(request.setting.split("timemessagecommand")[1]);
-					} else if (request.setting.startsWith("timemessageinterval")) {
-						timeMessageIndex = parseInt(request.setting.split("timemessageinterval")[1]);
-					}
-					if (timeMessageIndex) {
-						checkIntervalState(timeMessageIndex);
-					}
-				}
-			}
+			const timedMessageSetting = /^timemessage(?:event|command|interval|offset)(\d+)$/.exec(request.setting);
+			if (timedMessageSetting) checkIntervalState(Number(timedMessageSetting[1]));
 
 			if (isExtensionOn) {
 				if (request.setting == "blacklistuserstoggle" || request.setting == "blacklistusers") {
@@ -8570,6 +8568,10 @@ async function sendToDestinations(message, individualLikeAlreadyRouted, pendingC
 	try {
 		if (!excludeFromDockAsAlert) {
 			sendDataP2P(message);
+		} else if (settings.server2 && isExtensionOn && !settings.disablehost && socketserverDock && socketserverDock.readyState === 1 &&
+			!message.private && !message.filtered && !message.delete && !message.action) {
+			// Studio still needs public alerts when the host omits them from the Dock feed on channel 4.
+			socketserverDock.send(JSON.stringify({ out: 7, target: "alerts", overlayNinja: getOverlayDisplayPayload(message) }));
 		}
 	} catch (e) {
 		console.error(e);
@@ -8650,6 +8652,7 @@ async function sendToDestinations(message, individualLikeAlreadyRouted, pendingC
 	}
 
 	sendToDisk(message);
+	if (getSettingFlag("tvoverlay")) sendToTvOverlay(message);
 	sendToH2R(message);
 	sendToPost(message);
 	sendToDiscord(message); // donos only
@@ -8874,6 +8877,49 @@ function escapeHtml(unsafe) {
 		);
 	} catch (e) {
 		return "";
+	}
+}
+
+async function sendToTvOverlay(data) {
+	if (data.event || data.private || data.delete || typeof data.chatmessage !== "string") return;
+	let address = String(getSettingField("tvoverlayaddress", "textsetting", "")).trim();
+	if (!address || !data.chatmessage.trim()) return;
+
+	try {
+		// A bare TV hostname or IP uses TvOverlay's standard port. A full URL keeps its specified port.
+		if (/^(?:[\w.-]+|\[[\da-f:]+\])$/i.test(address)) address += ":5001";
+		const endpoint = new URL("/notify", address.includes("://") ? address : "http://" + address);
+		if (endpoint.protocol !== "http:" && endpoint.protocol !== "https:") return;
+
+		const message = data.textonly ? data.chatmessage : decodeAndCleanHtml(data.chatmessage, true);
+		if (!message.trim()) return;
+		const payload = { title: data.chatname || "Chat", message, source: data.type };
+		if (payload.title.includes("&")) {
+			const name = document.createElement("textarea");
+			payload.title = payload.title.replace(/&(?:amp|lt|gt|quot|apos|#\d+|#x[\da-f]+);/gi, entity => {
+				name.innerHTML = entity;
+				return name.value;
+			});
+		}
+		if (data.chatimg) {
+			if (/^data:image\//i.test(data.chatimg)) {
+				// TvOverlay accepts the base64 bitmap without the data URL prefix.
+				payload.largeIcon = data.chatimg.slice(data.chatimg.indexOf(",") + 1);
+			} else {
+				try {
+					const avatar = new URL(data.chatimg, "https://socialstream.ninja/");
+					if (avatar.protocol === "https:" || avatar.protocol === "http:") payload.largeIcon = avatar.href;
+				} catch (_) { /* Send the chat even if the avatar URL is invalid. */ }
+			}
+		}
+		if (data.type) payload.smallIcon = "https://socialstream.ninja/sources/images/" + encodeURIComponent(data.type) + ".png";
+		const headers = { "Content-Type": "application/json" };
+		const response = fetchNodeAsync
+			? await fetchNodeAsync(endpoint.href, headers, "POST", payload, null, 5000)
+			: await fetchWithTimeout(endpoint.href, { method: "POST", headers, body: JSON.stringify(payload), credentials: "omit" }, 5000);
+		if (response.status < 200 || response.status >= 300) console.warn("[TvOverlay] Notification failed:", response.status);
+	} catch (error) {
+		console.warn("[TvOverlay] Notification failed:", error.message);
 	}
 }
 
@@ -18592,8 +18638,32 @@ async function dispatchRelayMessageToTab(tab, data, options = {}) {
 		if (settings.notiktoklinks) {
 			tiktokMessage = replaceURLsWithSubstring(tiktokMessage, "");
 		}
+		tiktokMessage = limitMessageForPlatform(tiktokMessage, "tiktok");
 
-		await relayAttachAndChatToTab(tab, limitMessageForPlatform(tiktokMessage, "tiktok"), relayTabContext, {
+		if (isSSAPP && data.tiktokSourceReply && data.tid === tab.id && tab.tiktokEulerReplyRoom) {
+			if (settings.limitcharactersstate) {
+				tiktokMessage = limitString(tiktokMessage, settings.limitcharacters?.numbersetting || 200);
+			}
+			const payload = { tabId: tab.id, roomId: tab.tiktokEulerReplyRoom, message: tiktokMessage };
+			const sendReply = async () => {
+				const result = await ipcRenderer.invoke("tiktok-euler-source-reply", payload);
+				if (!result?.success) {
+					warnlog(result?.error || "TikTok command reply failed");
+					return;
+				}
+				messageTimeout[tab.id] = Date.now();
+				lastSentTimestamp = messageTimeout[tab.id];
+				lastSentMessage = sanitizeMessageForTracking(tiktokMessage, false);
+				lastMessageCounter = 0;
+			};
+			relayTabContext.storeMessage(tiktokMessage);
+			const profile = resolveThrottleProfile(tab.id, relayTabContext.throttleProfile, overrideTimeout);
+			if (profile) await scheduleThrottledSend(tab.id, profile, payload, relayTabContext.throttleOptions, sendReply);
+			else await sendReply();
+			relayTabContext.markAutoIfNeeded();
+			return;
+		}
+		await relayAttachAndChatToTab(tab, tiktokMessage, relayTabContext, {
 			middle: true,
 			keypress: true,
 			backspace: false,
@@ -19255,12 +19325,13 @@ function clearThrottleState(tabId) {
 	fakeChatThrottleState.delete(tabId);
 }
 
-function scheduleThrottledSend(tabId, profile, payload, options = {}) {
+function scheduleThrottledSend(tabId, profile, payload, options = {}, send = performGeneralFakeChatSend) {
 	const state = ensureThrottleState(tabId);
 	return new Promise(resolve => {
 		const entry = {
 			profile,
 			payload,
+			send,
 			resolve,
 			queuedAt: Date.now(),
 			commandDeadline: options.commandDeadline,
@@ -19365,7 +19436,7 @@ function processThrottleQueue(tabId) {
 			}
 
 			state.lastSent = Date.now(); // Set BEFORE send so focusChat time counts towards minInterval
-			const sending = performGeneralFakeChatSend(tabId, entry.payload);
+			const sending = entry.send(tabId, entry.payload);
 			sendResult = entry.commandDeadline ? await Promise.race([sending, entry.commandDeadline]) : await sending;
 		} catch (error) {
 			warnlog(`Fake chat throttle send failed for tab ${tabId} (${entry.profile.key}): ${error?.message || error}`);

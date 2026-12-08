@@ -1,3 +1,7 @@
+/*! Copyright (c) Social Stream Ninja contributors. https://socialstream.ninja/
+ * SPDX-License-Identifier: GPL-3.0-only
+ * When redistributing, retain the copyright, license and warranty notices. Mark and date modifications.
+ */
 // Tower Duel: chat is split into two teams, one on each side of the screen. Every message drops a crate from that
 // team's crane; first tower to reach the flag wins. The middle stays empty so a 9:16 video can sit between the towers.
 (function () {

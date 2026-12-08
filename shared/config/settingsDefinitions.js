@@ -1685,6 +1685,11 @@ const SETTINGS_DEFINITIONS = Object.freeze({
     category: "miscellaneous",
     description: "Choose a different translation. Note: Re-open menu to apply any langugage changes to it."
   },
+  "customTikTokFollowMessage": {
+    type: "text",
+    category: "miscellaneous",
+    description: "Override the TikTok follow message. Supports {name}."
+  },
   "customTwitchFollowMessage": {
     type: "text",
     category: "miscellaneous",

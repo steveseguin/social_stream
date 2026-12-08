@@ -1,3 +1,7 @@
+/*! Copyright (c) Social Stream Ninja contributors. https://socialstream.ninja/
+ * SPDX-License-Identifier: GPL-3.0-only
+ * When redistributing, retain the copyright, license and warranty notices. Mark and date modifications.
+ */
 /* Gaussian splat pack: a small WebGL gaussian-splat renderer (anisotropic 3D gaussians drawn as depth-sorted,
    alpha-blended screen-space ellipses) and a set of splat scenes that are grown in code, so there are no data files.
    It can also show the first part of a .splat file from a link. Keep this Chrome 80 friendly. */

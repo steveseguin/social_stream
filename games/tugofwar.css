@@ -1,3 +1,7 @@
+/*! Copyright (c) Social Stream Ninja contributors. https://socialstream.ninja/games/tugofwar.css
+ * SPDX-License-Identifier: GPL-3.0-only
+ * When redistributing, retain the copyright, license and warranty notices. Mark and date modifications.
+ */
 body[data-game="tug"] { background:#101e29; --accent:#ffe2a2; --muted:#a8bdc9; }
 
 .tug-board { background:radial-gradient(ellipse at 50% 50%,#294651,#192e3b 75%); border:0; border-radius:0; overflow:hidden; position:relative; }

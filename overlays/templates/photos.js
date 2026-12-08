@@ -1,3 +1,7 @@
+/*! Copyright (c) Social Stream Ninja contributors. https://socialstream.ninja/
+ * SPDX-License-Identifier: GPL-3.0-only
+ * When redistributing, retain the copyright, license and warranty notices. Mark and date modifications.
+ */
 /* Photo backgrounds and transparent foregrounds share the gallery, editor and OBS viewer. */
 (function () {
 	"use strict";
@@ -24,6 +28,8 @@
 		["mechanics-garage", "After hours at the garage", "creative workshop retro"],
 		["candlelit-tavern", "Candlelit stone tavern", "fantasy cozy"],
 		["wizards-study", "The wizard's study", "fantasy library"],
+		["copper-griffin", "The Copper Griffin taproom", "tabletop fantasy rpg dnd cozy"],
+		["moonvault", "Moonvault observatory", "tabletop fantasy rpg dnd space"],
 		["underwater-station", "Underwater research station", "sci-fi ocean"],
 		["blue-hour-rooftop", "Blue hour on the rooftop", "outdoors city"],
 		["lakeside-campfire", "Campfire by the lake", "outdoors summer"],
@@ -58,23 +64,6 @@
 	function picture(url) {
 		return '<image href="' + url + '" width="1600" height="900" preserveAspectRatio="none"/>';
 	}
-	function snow() {
-		var flakes = "";
-		for (var i = 0; i < 64; i++) {
-			var radius = 1.3 + (i % 5) * 0.45;
-			var duration = 19 / radius;
-			flakes += '<circle cx="' + (i * 397 % 1600) + '" r="' + radius + '" fill="#eef7ff" opacity=".72">' +
-				'<animateTransform attributeName="transform" type="translate" values="0 -8;14 443;38 910" dur="' +
-				duration + 's" begin="-' + (i * 0.618 % 1) * duration + 's" repeatCount="indefinite"/></circle>';
-		}
-		return '<defs><mask id="glass" maskUnits="userSpaceOnUse" x="0" y="0" width="1600" height="900">' + picture(photoURL("bay-window-glass")) + '</mask></defs><g mask="url(#glass)">' + flakes + '</g>';
-	}
-
-	function firelight() {
-		return '<defs><mask id="hearth">' + picture(photoURL("fireside-glow")) + '</mask></defs>' +
-			'<rect width="1600" height="900" fill="#ffc278" mask="url(#hearth)">' +
-			'<animate attributeName="opacity" values=".05;.21;.13;.28;.09;.16;.05" dur="2.7s" repeatCount="indefinite"/></rect>';
-	}
 	function christmasLights(seconds) {
 		var bulbs = [[328,212],[115,55],[245,248],[378,160],[1278,225],[1500,78],[1300,285],[1395,265],[1168,400],[585,272],[412,235],[65,190]];
 		var lights = '<defs><radialGradient id="bulb"><stop stop-color="#fff5ce"/><stop offset=".22" stop-color="#ffdb86" stop-opacity=".85"/><stop offset="1" stop-color="#ffa830" stop-opacity="0"/></radialGradient></defs>';
@@ -99,8 +88,6 @@
 			'<image href="' + url + '" x="-' + distance + '" width="' + (1600 + distance * 2) + '" height="900" preserveAspectRatio="none"/></g></g>';
 	}
 	var motion = {
-		"bay-window": snow,
-		"fireside-holiday": firelight,
 		"bookstore-street": function (url) { return movingDetail(url, "street"); },
 		"alpine-lake": function (url) { return movingDetail(url, "lake"); },
 		"rooftop-clouds": function (url) { return movingDetail(url, "sky"); }
@@ -113,6 +100,7 @@
 			options: list.map(function (item) { return [item[0], item[1]]; }) }];
 		if (!frame) {
 			fields.push({ key: "motion", label: "Motion", type: "bool", group: "Photo", default: true, show: { scene: Object.keys(motion) } });
+			fields.push({ key: "playrain", label: "Play rain with reduced motion", type: "bool", group: "Photo", default: true, show: { scene: "rainy-loft-office", motion: true } });
 			fields.push({ key: "length", label: "Alert twinkle (seconds)", type: "number", group: "Photo", default: 4, min: 2, max: 15, step: 1, show: { scene: "fireside-holiday" } });
 		}
 		SSO.register({
@@ -125,20 +113,35 @@
 			render: function (root, cfg, ctx) {
 				var url = photoURL(cfg.scene);
 				var twinkle = cfg.scene === "fireside-holiday" && ctx.hosted;
-				var reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
+				var reduced;
+				if (twinkle || (cfg.scene === "rainy-loft-office" && cfg.motion && !cfg.playrain)) {
+					reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
+				}
+				var stopClip;
 				function draw() {
+					if (stopClip) { stopClip(); stopClip = null; }
 					var layers = twinkle ? "" : picture(url);
-					if (!reduced.matches) {
+					if (!reduced || !reduced.matches) {
 						if (twinkle) { layers = christmasLights(cfg.length); }
 						else if (cfg.motion && motion[cfg.scene]) { layers += motion[cfg.scene](url); }
 					}
 					root.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%" viewBox="0 0 1600 900" aria-hidden="true">' +
 						'<svg width="1600" height="900" overflow="hidden">' + layers + '</svg></svg>';
+					var clip = root.querySelector("video[data-scene-clip]");
+					if (clip) {
+						stopClip = window.loadSceneClip(clip, clip.dataset.sceneClip, function () {
+							var playing = clip.play();
+							if (playing) playing.catch(function () {});
+						});
+					}
 				}
 				draw();
-				if (twinkle || (cfg.motion && motion[cfg.scene])) {
-					reduced.addListener(draw);
-					SSO.onCleanup(root, function () { reduced.removeListener(draw); });
+				if (reduced) reduced.addListener(draw);
+				if (reduced || stopClip) {
+					SSO.onCleanup(root, function () {
+						if (reduced) reduced.removeListener(draw);
+						if (stopClip) stopClip();
+					});
 				}
 			}
 		});

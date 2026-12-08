@@ -39,7 +39,16 @@ Keep this file Chrome-80 friendly: no <script type="module">, no top-level impor
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="description" content="Compact Clean Chat Overlay: a Social Stream Ninja chat overlay for OBS. Use your session link to display live messages from your connected chat sources.">
+    <!-- Copyright (c) Social Stream Ninja contributors. https://socialstream.ninja/
+         Social Stream Ninja code is licensed under GPLv3. When redistributing, retain the copyright, license and warranty notices. Mark and date modifications. -->
+    <meta name="dcterms.source" content="https://socialstream.ninja/themes/compact-clean.html">
+    <meta name="author" content="Social Stream Ninja contributors">
+    <link rel="author" href="https://socialstream.ninja/">
+    <link rel="license" href="https://www.gnu.org/licenses/gpl-3.0.html">
+    <meta property="og:site_name" content="Social Stream Ninja">
+    <meta property="og:title" content="Compact Clean Overlay | Social Stream Ninja">
+    <meta property="og:description" content="Show each chat message on a compact card with the viewer&#x27;s avatar and a platform-colored accent.">
+    <meta name="description" content="Show each chat message on a compact card with the viewer&#x27;s avatar and a platform-colored accent.">
     <meta name="robots" content="noindex">
     <link rel="icon" href="../icons/favicon.ico" type="image/x-icon">
 <script src="../libs/objects.js"></script>
@@ -274,6 +283,19 @@ body.ultra .content-img {
 </style>
 <link rel="stylesheet" href="./collections.css">
 <link rel="stylesheet" href="./featured-styles/artwork.css">
+<script>
+    var sceneStyle = new URLSearchParams(location.search).get('style') || '';
+    var sceneChat = /^scene-(platform|reef|bakery|observatory|canal|forge|aurora|solar|abyss|basalt|horizon|crystal)$/.test(sceneStyle);
+    if (sceneChat) {
+        var sceneSheet = document.createElement('link');
+        sceneSheet.rel = 'stylesheet';
+        sceneSheet.href = 'scene-chat.css';
+        document.head.appendChild(sceneSheet);
+        var sceneScript = document.createElement('script');
+        sceneScript.src = 'scene-chat.js';
+        document.head.appendChild(sceneScript);
+    }
+</script>
 <script src="../shared/utils/hostedAssets.js" data-asset-stylesheet></script>
 </head>
 <body>
@@ -285,6 +307,8 @@ body.ultra .content-img {
 <script>
     var urlParams = new URLSearchParams(window.location.search);
     var collectionStyle = urlParams.get('style');
+    if (sceneChat) document.body.classList.add('scene-chat', sceneStyle);
+    var scenePreview = sceneChat && urlParams.has('preview') && !urlParams.get('session');
     if (['art-cat', 'art-dog', 'art-halloween', 'art-christmas', 'art-music', 'art-forest', 'art-space', 'art-dragon'].indexOf(collectionStyle) !== -1) {
         document.body.classList.add('art-chat', 'style-' + collectionStyle);
     }
@@ -382,12 +406,13 @@ body.ultra .content-img {
         chatContainer.classList.add("align-right");
     }
 
-    const MAX_MESSAGES = urlParams.has("limit") ? parseInt(urlParams.get("limit")) : 40;
+    const requestedLimit = parseInt(urlParams.get("limit"), 10);
+    const MAX_MESSAGES = sceneChat ? (requestedLimit > 0 ? requestedLimit : 3) :
+        urlParams.has("limit") ? parseInt(urlParams.get("limit")) : 40;
     const showtime = urlParams.has("showtime") ? parseInt(urlParams.get("showtime")) : 0;
     var overlayMessageCounter = 0;
     var localBlockUserList = {};
     var timedOutUsers = {};
-    const messageTimestamps = new Map();
     const MAX_SPACER_HEIGHT_BEFORE_RESET = 18000000;
     const PROXIMITY_FADE_DISTANCE = (function () {
         if (urlParams.has("fadezone")) {
@@ -447,10 +472,10 @@ body.ultra .content-img {
         });
         requestAnimationFrame(updateProximityFade);
     }
-    requestAnimationFrame(updateProximityFade);
+    if (!sceneChat) requestAnimationFrame(updateProximityFade);
 
     function adjustMessageWrapperScroll() {
-        if (reversed) return;
+        if (reversed || sceneChat) return;
         requestAnimationFrame(function () {
             const wrapperScrollHeight = messageListWrapper.scrollHeight;
             const containerClientHeight = chatContainer.clientHeight;
@@ -486,20 +511,13 @@ body.ultra .content-img {
 
     function removeOverlayMessage(message) {
         if (!message) { return; }
-        messageTimestamps.delete(message.id);
         if (message.parentNode) { message.parentNode.removeChild(message); }
-    }
-
-    function getNewestMessage(messages) {
-        return messages.reduce(function (newest, message) {
-            return (messageTimestamps.get(newest.id) || 0) > (messageTimestamps.get(message.id) || 0) ? newest : message;
-        });
     }
 
     function removeMatchingMessages(matches, onlyLast) {
         const messages = getOverlayMessages().filter(matches);
         if (!messages.length) { return false; }
-        if (onlyLast) { removeOverlayMessage(getNewestMessage(messages)); }
+        if (onlyLast) { removeOverlayMessage(reversed ? messages[0] : messages[messages.length - 1]); }
         else { messages.forEach(removeOverlayMessage); }
         adjustMessageWrapperScroll();
         return true;
@@ -516,13 +534,19 @@ body.ultra .content-img {
     function deleteMessages(data, onlyLast) {
         if (!data.delete || typeof data.delete !== "object") { return false; }
         const d = data.delete;
+        const nativeId = d.meta && d.meta.messageId;
+        const channel = d.type === "vpzone" && d.meta && d.meta.streamUsername;
         return removeMatchingMessages(function (message) {
+            if (d.type && message.dataset.sourceType !== String(d.type)) { return false; }
+            if (channel && message.dataset.streamUsername !== String(channel).toLowerCase()) { return false; }
+            if (nativeId !== undefined && nativeId !== null && nativeId !== "") {
+                return message.dataset.nativeMessageId === String(nativeId);
+            }
             if (d.id !== undefined && d.id !== null && d.id !== "") {
                 const idString = String(d.id);
                 return message.dataset.mid === idString || message.id === idString;
             }
             if (d.chatname && message.dataset.chatname !== String(d.chatname)) { return false; }
-            if (d.type && message.dataset.sourceType !== String(d.type)) { return false; }
             // Without a message ID, match the supplied user or platform. A platform alone intentionally matches all its messages.
             return !!(d.chatname || d.type);
         }, onlyLast || d.onlyLast);
@@ -606,8 +630,7 @@ body.ultra .content-img {
         if (!(showtime > 0)) { return; }
         const now = Date.now();
         getOverlayMessages().forEach(function (message) {
-            const ts = messageTimestamps.get(message.id);
-            if (ts && (now - ts) > showtime && !message.classList.contains('fading')) {
+            if ((now - message.receivedAt) > showtime && !message.classList.contains('fading')) {
                 message.classList.add('fading');
                 setTimeout(function () {
                     removeOverlayMessage(message);
@@ -677,9 +700,16 @@ body.ultra .content-img {
         const messageId = getPayloadMessageId(data);
         messageDiv.id = messageId;
         messageDiv.dataset.mid = messageId;
+        const meta = data.meta || {};
+        const nativeId = [data.messageId, data.message_id, meta.messageId, meta.message_id, data.nativeMessageId, data.native_message_id]
+            .find(function (id) { return id !== undefined && id !== null && id !== ""; });
+        if (nativeId !== undefined) { messageDiv.dataset.nativeMessageId = String(nativeId); }
+        if (data.type === "vpzone" && meta.streamUsername) {
+            messageDiv.dataset.streamUsername = String(meta.streamUsername).toLowerCase();
+        }
         if (data.chatname) { messageDiv.dataset.chatname = data.chatname; }
         if (data.type) { messageDiv.dataset.sourceType = data.type; }
-        messageTimestamps.set(messageId, Date.now());
+        messageDiv.receivedAt = Date.now();
 
         // Payload colours, types and media URLs are plain text; only validated values reach markup.
         var accent = (data.nameColor && typeof sanitizeRelayCssColor === 'function' ? sanitizeRelayCssColor(data.nameColor) : '') || (document.body.classList.contains('art-chat') ? 'var(--art-accent)' : '');
@@ -687,12 +717,12 @@ body.ultra .content-img {
         if (!accent && typeof getColorFromType === 'function' && data.type) {
             try { accent = getColorFromType(data.type); } catch (e) {}
         }
-        if (accent) { messageDiv.style.borderLeftColor = accent; }
+        if (accent && !sceneChat) { messageDiv.style.borderLeftColor = accent; }
 
         var avatarHtml = (!hideAvatar && data.chatimg)
             ? "<span class='avatar' style=\"background-image:url('" + escapeCssUrlAttribute(data.chatimg) + "')\"></span>" : "";
         var iconHtml = (!hideIcon && sourceType)
-            ? "<img class='source-icon' src='https://socialstream.ninja/sources/images/" + sourceType + ".png' alt='" + sourceType + "' onerror=\"this.style.display='none'\">" : "";
+            ? "<img class='source-icon' src='" + (sceneChat ? "../sources/images/" : "https://socialstream.ninja/sources/images/") + sourceType + ".png' alt='" + sourceType + "' onerror=\"this.style.display='none'\">" : "";
         var badgesHtml = buildBadges(data);
         var clockHtml = showClock ? "<span class='timestamp'>" + nowClock() + "</span>" : "";
         var nameHtml = data.chatname
@@ -728,7 +758,7 @@ body.ultra .content-img {
         if (messages.length > MAX_MESSAGES) {
             const oldestMessage = reversed ? messages[messages.length - 1] : messages[0];
             if (oldestMessage) {
-                if (!reversed) {
+                if (!reversed && !sceneChat) {
                     const style = getComputedStyle(oldestMessage);
                     const marginBottom = parseFloat(style.marginBottom) || 0;
                     const space = oldestMessage.offsetHeight + marginBottom;
@@ -743,7 +773,7 @@ body.ultra .content-img {
     }
 
     // --- WebRTC bridge (hidden VDO.Ninja iframe) ---
-    if (!useServerOnlyTransport()) {
+    if (!scenePreview && !useServerOnlyTransport()) {
         var iframe = document.createElement("iframe");
         if (featuredMode) {
             iframe.src = "https://vdo.socialstream.ninja/?ln&password=" + encodeURIComponent(password) + "&salt=vdo.ninja&label=overlay&exclude=" + roomID + "&scene&novideo&noaudio&cleanoutput&room=" + roomID;
@@ -779,10 +809,27 @@ body.ultra .content-img {
             }
         });
     }
-    if (urlParams.has("server") || urlParams.has("server2")) {
+    if (!scenePreview && (urlParams.has("server") || urlParams.has("server2"))) {
         serverURL = urlParams.get("server") || urlParams.get("server2") || serverURL;
         socketserver = new WebSocket(serverURL);
         setupSocket();
+    }
+    if (scenePreview) {
+        var sceneSamples = [
+            ['Nova', 'twitch', 'Hey everyone! Just in time.'],
+            ['River', 'youtube', 'Look at the light in that last one.'],
+            ['Juniper', 'kick', 'One more before the break?'],
+            ['Mika', 'twitch', 'That was worth staying up for.'],
+            ['Robin', 'youtube', 'Thanks for sharing this with us!']
+        ];
+        var sceneSampleIndex = 0;
+        function showSceneSample() {
+            if (document.hidden) return;
+            var sample = sceneSamples[sceneSampleIndex++ % sceneSamples.length];
+            addMessageToOverlay({id:'scene-preview-' + sceneSampleIndex, chatname:sample[0], type:sample[1], chatmessage:sample[2], textonly:true}, 'preview');
+        }
+        showSceneSample();
+        setInterval(showSceneSample, 2600);
     }
 </script>
 </body>

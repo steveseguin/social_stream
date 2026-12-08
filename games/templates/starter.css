@@ -1,3 +1,7 @@
+/*! Copyright (c) Social Stream Ninja contributors. https://socialstream.ninja/games/templates/starter.css
+ * SPDX-License-Identifier: GPL-3.0-only
+ * When redistributing, retain the copyright, license and warranty notices. Mark and date modifications.
+ */
 :root { color-scheme: dark; font-family: system-ui, sans-serif; color: #f2f6fb; background: #121b29; --site-text: #f2f6fb; --site-surface: #1b293b; --site-line: #405268; --site-accent: #95e7da; }
 * { box-sizing: border-box; }
 body { margin: 0; padding: 32px; }

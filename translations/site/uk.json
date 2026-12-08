@@ -1,4 +1,16 @@
 {
+  "ui": {
+    "Hello from Toronto!": "Привіт із Торонто!",
+    "First time catching you live": "Уперше дивлюся твій ефір",
+    "That was a new record.": "Це був новий рекорд.",
+    "Replay that last jump!": "Покажи останній стрибок ще раз!",
+    "For the victory lap!": "На коло пошани!",
+    "The sound is great today": "Сьогодні чудовий звук",
+    "One more round?": "Ще раунд?",
+    "gg": "Гарна гра",
+    "Love the new setup": "Класна нова студія",
+    "Watching from the train": "Дивлюся з потяга"
+  },
   "strings": {
     ", called": ", який називався",
     ", enable loyalty points and the chat commands you want to use.": ", увімкніть бали лояльності та потрібні команди чату.",

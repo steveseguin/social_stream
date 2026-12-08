@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="description" content="Whatnot sales report. Part of the Social Stream Ninja toolkit for managing live chat, stream overlays and audience interactions.">
+
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src 'self'; form-action 'none'; base-uri 'none'">
+	<meta name="referrer" content="no-referrer">
+	<meta name="robots" content="noindex">
+	<title>Whatnot sales report | Social Stream Ninja</title>
+	<link rel="icon" href="sources/images/whatnot.png">
+	<style>
+		:root { color-scheme:light dark; --bg:#f5f7f9; --paper:#fff; --text:#21272e; --muted:#515e6a; --line:#ccd4db; --accent:#075d94; --tint:#eef5fa; }
+		@media(prefers-color-scheme:dark) { :root { --bg:#11151b; --paper:#1a2029; --text:#edf1f5; --muted:#afbbc7; --line:#3b4756; --accent:#91ccfa; --tint:#212e3b; } }
+		* { box-sizing:border-box; }
+		[hidden] { display:none !important; }
+		body { margin:0; background:var(--bg); color:var(--text); font:15px/1.45 system-ui,sans-serif; }
+		main { max-width:1000px; margin:auto; padding:32px 24px; }
+		header, .actions, nav { display:flex; align-items:center; flex-wrap:wrap; gap:10px; }
+		header { justify-content:space-between; margin-bottom:20px; }
+		h1 { display:flex; align-items:center; gap:10px; margin:0; font-size:clamp(22px,4vw,30px); line-height:1.2; }
+		h1 img { width:32px; height:32px; border-radius:6px; }
+		h2 { font-size:18px; margin:0 0 6px; }
+		p { margin:0; }
+		button,input,select { font:inherit; color:inherit; }
+		input,select,button { border:1px solid var(--line); border-radius:5px; background:var(--paper); padding:7px 11px; }
+		input,select { width:100%; min-width:0; }
+		button { cursor:pointer; }
+		button:disabled { opacity:.5; cursor:default; }
+		a,summary { color:var(--accent); }
+		summary { cursor:pointer; width:fit-content; }
+		:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+		#open-file { background:var(--text); border-color:var(--text); color:var(--paper); font-weight:600; }
+		#filename, .sub, #range, #message { color:var(--muted); }
+		#sort-buyer { display:inline; width:auto; margin:0 5px 0 0; vertical-align:middle; }
+		#sort-option { cursor:pointer; }
+		.row-filter { border:0; padding:0; color:var(--accent); background:none; font:inherit; text-align:left; overflow-wrap:anywhere; text-decoration:underline; text-underline-offset:2px; }
+		#clear-filter { max-width:100%; overflow-wrap:anywhere; background:var(--tint); margin-top:8px; text-align:left; }
+		#filename { overflow-wrap:anywhere; margin-top:5px; }
+		#empty { padding:24px; border:1px dashed var(--line); border-radius:8px; background:var(--paper); }
+		#empty p { margin:4px 0 10px; }
+		#message:not(:empty) { margin:12px 0; }
+		#filters,#column-fields { display:grid; gap:12px; grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr)); }
+		label { font-size:13px; font-weight:600; }
+		label input,label select { display:block; margin-top:4px; font-weight:400; font-size:15px; }
+		details { font-size:13px; margin:10px 0; }
+		#column-fields { margin:8px 0 16px; }
+		table { width:100%; border-spacing:0; table-layout:fixed; background:var(--paper); border:1px solid var(--line); border-radius:6px; }
+		th,td { text-align:left; padding:9px 12px; overflow-wrap:anywhere; vertical-align:top; }
+		th { background:var(--tint); font-size:13px; }
+		td { border-top:1px solid var(--line); }
+		th:first-child { width:31%; }
+		th:last-child,td:last-child { width:54px; text-align:right; font-variant-numeric:tabular-nums; }
+		.sub { display:block; font-size:13px; }
+		.cancelled { color:#94380d; }
+		@media(prefers-color-scheme:dark) { .cancelled { color:#ffb58e; } }
+		nav { justify-content:space-between; margin:8px 0; font-size:14px; }
+		@media(max-width:500px) { main { padding:18px 12px; } header { align-items:flex-start; } th,td { padding:8px; } th:first-child { width:40%; } #empty { padding:16px; } }
+	</style>
+	<script src="shared/monetization/whatnot-report.js" defer></script>
+</head>
+<body>
+	<main>
+		<header>
+			<div><h1><img src="sources/images/whatnot.png" alt="">Whatnot sales report</h1><p id="filename"></p></div>
+			<div class="actions"><button id="open-file" type="button">Open CSV</button><button id="close-file" type="button" hidden>Close file</button></div>
+		</header>
+		<input id="file" type="file" accept=".csv,text/csv" hidden>
+		<section id="empty">
+			<h2>Find items from a show</h2>
+			<p>Choose a Whatnot CSV to search by buyer, item, order number or SKU. The file stays in this window.</p>
+			<a href="https://help.whatnot.com/hc/en-us/articles/36107067835533-Export-a-Show-Report-CSV" target="_blank" rel="noopener noreferrer">How to download a Show Report</a>
+		</section>
+		<p id="message" role="status"></p>
+		<section id="report" aria-label="Report rows" hidden>
+			<div id="filters">
+				<label>Search report<input id="search" type="search" placeholder="Buyer, item, order or SKU" autocomplete="off"></label>
+				<label id="show-filter" hidden>Show<select id="shows"></select></label>
+			</div>
+			<button id="clear-filter" type="button" hidden></button>
+			<details id="columns"><summary>Match columns</summary><div id="column-fields"></div></details>
+			<nav aria-label="Report pages"><div class="actions"><p id="range" role="status"></p><label id="sort-option" hidden><input id="sort-buyer" type="checkbox">Sort by buyer</label></div><div class="actions" id="pages"><button id="previous" type="button">Previous</button><button id="next" type="button">Next</button></div></nav>
+			<table id="results" aria-label="Matching report rows"><thead><tr><th scope="col">Buyer / order</th><th scope="col">Item</th><th scope="col">Qty</th></tr></thead><tbody></tbody></table>
+		</section>
+	</main>
+</body>
+</html>

@@ -2,11 +2,20 @@
 <html lang="en">
 <head>
     <meta charset="utf-8">
+    <!-- Copyright (c) Social Stream Ninja contributors. https://socialstream.ninja/
+         Social Stream Ninja code is licensed under GPLv3. When redistributing, retain the copyright, license and warranty notices. Mark and date modifications. -->
+    <meta name="dcterms.source" content="https://socialstream.ninja/overlays/view.html">
+    <meta name="author" content="Social Stream Ninja contributors">
+    <link rel="author" href="https://socialstream.ninja/">
+    <link rel="license" href="https://www.gnu.org/licenses/gpl-3.0.html">
+    <meta property="og:site_name" content="Social Stream Ninja">
+    <meta property="og:title" content="Overlay Studio - Social Stream Ninja">
+    <meta property="og:description" content="A custom OBS overlay from Social Stream Ninja Overlay Studio.">
     <meta name="robots" content="noindex">
 
 	<meta name="viewport" content="width=device-width, initial-scale=1">
-	<title>Static Overlay - Social Stream Ninja</title>
-	<meta name="description" content="A static stream overlay from the Social Stream Ninja overlay studio. All settings are in the URL.">
+	<title>Overlay Studio - Social Stream Ninja</title>
+	<meta name="description" content="A custom OBS overlay from Social Stream Ninja Overlay Studio.">
 	<link rel="icon" href="../favicon.ico">
 	<style>
 		html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: transparent; }
@@ -21,61 +30,84 @@
 </head>
 <body>
 	<div id="sso-root"></div>
-	<script src="frame-governor.js"></script>
-	<script src="core.js?v=26"></script>
+	<script src="frame-governor.js?v=7b55f80d80"></script>
+	<script src="core.js?v=8328c1ba85"></script>
 	<template id="overlay-packs">
-	<script src="templates/countries.js?v=15"></script>
-	<script data-types="*" src="templates/engines.js?v=20"></script>
-	<script src="templates/socials.js?v=19"></script>
-	<script data-types="clock worldclocks countdown stopwatch" src="templates/time.js?v=18"></script>
-	<script src="templates/scenes.js?v=21"></script>
-	<script data-types="photo photoframe" src="templates/photo-room-motion.js?v=2"></script>
-	<script data-types="photo photoframe" src="templates/photos.js?v=3"></script>
-	<script src="templates/maps.js?v=18"></script>
-	<script src="templates/fun.js?v=15"></script>
-	<script src="templates/text.js?v=15"></script>
+	<script data-types="frame" src="templates/countries.js?v=15"></script>
+	<script data-types="*" src="templates/engines.js?v=b5363ecbc5"></script>
+	<script data-types="frame" src="templates/socials.js?v=c0e54c50cf"></script>
+	<script data-types="clock worldclocks countdown stopwatch" src="templates/time.js?v=c39e7b94dc"></script>
+	<script data-types="frame" src="templates/scenes.js?v=3dea9a89e5"></script>
+	<script data-types="photo photoframe" src="templates/photo-room-motion.js?v=f5ee76a8c4"></script>
+	<script data-types="photo photoframe" src="templates/photos.js?v=88b9689c2d"></script>
+	<script data-types="retro8 retro3d city tinyworld retroplay retrofight relicparty retrojourney" src="templates/maps.js?v=ca1cf6071b"></script>
+	<script data-types="frame" src="templates/fun.js?v=15"></script>
+	<script src="templates/text.js?v=955e00a770"></script>
 	<script src="templates/gaming.js?v=17"></script>
-	<script data-types="livetimer status scenename growth ambient scenetimer rundown recap" src="templates/obs.js?v=18"></script>
-	<script src="templates/petrig.js?v=1"></script>
+	<script data-types="livetimer status scenename growth ambient scenetimer rundown recap" src="templates/obs.js?v=91484fa117"></script>
+	<script src="../games/petrig.js?v=1"></script>
 	<script src="templates/pets.js?v=16"></script>
-	<script src="templates/extra.js?v=24"></script>
-	<script src="templates/themes.js?v=19"></script>
-	<script src="templates/music.js?v=16"></script>
+	<script src="templates/extra.js?v=5ef05af7bf"></script>
+	<script data-types="frame" src="templates/themes.js?v=19"></script>
+	<script src="templates/music.js?v=0e0bc052d0"></script>
 	<script src="templates/promo.js?v=15"></script>
-	<script src="templates/live.js?v=16"></script>
+	<script data-types="trivia" src="templates/live.js?v=dd2a03161c"></script>
 	<script src="templates/games.js?v=16"></script>
 	<script src="templates/reef.js?v=16"></script>
 	<script src="templates/kaiju.js?v=17"></script>
-	<script src="templates/party.js?v=17"></script>
-	<script src="templates/cozy.js?v=17"></script>
+	<script src="templates/party.js?v=971511cadf"></script>
+	<script data-types="frame" src="templates/cozy.js?v=dcfc1cef32"></script>
 	<script src="templates/themebar.js?v=17"></script>
 	<script src="templates/winter.js?v=3"></script>
 	<script src="templates/winterstrip.js?v=2"></script>
 	<script src="templates/winterscenes.js?v=3"></script>
 	<script src="templates/winterfx.js?v=2"></script>
-	<script src="templates/frames2.js?v=2"></script>
+	<script data-types="frame" src="templates/facecam-art.js?v=891063ab28"></script>
+	<script data-types="frame" data-styles="cam-marshal cam-velvetfm cam-nightheron cam-palmrun cam-palmpostcard cam-vesper cam-pirateair" src="templates/broadcast-frames.js?v=0ac665839c"></script>
+	<script data-types="frame" data-styles="lk-signal lk-aurora lk-riso lk-swiss lk-puffy lk-apex lk-neon" src="templates/look-frames.js?v=221781f324"></script>
+	<script data-types="frame" src="templates/frames2.js?v=a3d32c9b89"></script>
 	<script src="templates/lowerfx.js?v=1"></script>
 	<script src="templates/seasons.js?v=1"></script>
 	<script src="templates/seasondecor.js?v=1"></script>
 	<script src="templates/splat.js?v=3"></script>
-	<script src="templates/three3d.js?v=3"></script>
+	<script src="templates/three3d.js?v=d1ebe53e8c"></script>
 	<script src="templates/portrait.js?v=3"></script>
 	<script src="templates/celebrate.js?v=4"></script>
-	<script src="templates/moments.js?v=5"></script>
-	<script src="templates/random.js?v=4"></script>
-	<script src="templates/countscreen.js?v=4"></script>
-	<script src="templates/channelart.js?v=2"></script>
-	<script data-types="*" src="templates/fxkit.js?v=2"></script>
-	<script data-types="followburst subforge giftdrop tipchest cheergems" src="templates/rewards.js?v=1"></script>
-	<script data-types="stickerpop neonthanks raidfleet levelup clink" src="templates/thanks.js?v=1"></script>
-	<script data-types="meteor dragon vault launch storm supernova" src="templates/megafx.js?v=1"></script>
-	<script data-types="city" src="templates/cityscapes.js?v=2"></script>
+	<script src="templates/moments.js?v=56a648b2ab"></script>
+	<script src="templates/random.js?v=f68742c9eb"></script>
+	<script src="templates/countscreen.js?v=5ba473a2e3"></script>
+	<script src="templates/channelart.js?v=c5fa21092a"></script>
+	<script data-types="*" src="templates/fxkit.js?v=c6d0ab2bf0"></script>
+	<script data-types="followburst subforge giftdrop tipchest cheergems" src="templates/rewards.js?v=4f7525d91a"></script>
+	<script data-types="stickerpop neonthanks raidfleet levelup clink tipplane" src="templates/thanks.js?v=971d4542e3"></script>
+	<script data-types="tomatosplat glassbreak donuttoss" src="templates/impacts.js?v=f4a357ce35"></script>
+	<script data-types="meteor dragon vault launch storm supernova" src="templates/megafx.js?v=91d733de39"></script>
+	<script data-types="photo orbitaldock ferrywatch liquidlight" src="scene-previews.js?v=a6517eb1bf"></script>
+	<script data-types="orbitaldock" src="templates/harbour-craft.js?v=ffb3344b61"></script>
+	<script data-types="nightqueue ferrywatch orbitaldock deepspace world2077 world2277 liquidlight" src="templates/locked-scenes.js?v=f6ce4c030d"></script>
+	<script data-types="deepspace world2077 world2277 liquidlight" src="templates/future-worlds.js?v=479f907a7d"></script>
+	<script data-types="city" src="templates/cityscapes.js?v=6cd9f2f8f2"></script>
 	<script data-types="wilds" src="templates/wilds.js?v=1"></script>
 	<script data-types="habitats" src="templates/habitats.js?v=1"></script>
 	<script data-types="diorama" src="templates/stackworld.js?v=1"></script>
-	<script data-types="tinyworld" src="templates/tinyworlds.js?v=1"></script>
-	<script data-types="retro8" src="templates/retro8.js?v=1"></script>
-	<script data-types="retro3d" src="templates/retro3d.js?v=1"></script>
+	<script data-types="tinyworld" src="templates/tinyworlds.js?v=0d277047fd"></script>
+	<script data-types="tmnt tmntrooftop tmntsewer tmntdam tmntvan" src="templates/tmnt.js?v=6f00854743"></script>
+	<script data-types="retro8 retroplay retrofight relicparty" src="templates/retro8.js?v=60d16cc9ce"></script>
+	<script data-types="retro3d retrojourney" src="templates/retro3d.js?v=b0878a036a"></script>
+	<script data-types="retroplay retrofight hordes starpatrol relicparty arcadebreak retrojourney" src="templates/retroplay-art.js?v=2"></script>
+	<script data-types="gingerbreadlane midnightatlas givingtree clover trivia retrofight retroplay hordes arcadebreak" src="../js/local-server-url.js"></script>
+	<script data-types="gingerbreadlane midnightatlas givingtree clover trivia retroplay retrofight hordes starpatrol relicparty arcadebreak retrojourney" src="templates/arcade-kit.js?v=99c1bf4d00"></script>
+	<script data-types="clover" src="templates/clover.js?v=2aafc13571"></script>
+	<script data-types="givingtree" src="templates/giving-tree.js?v=5e1e103b34"></script>
+	<script data-types="gingerbreadlane midnightatlas" src="templates/seasonal-keepsakes.js?v=6f3ac6b50b"></script>
+	<script data-types="starpatrol retroplay" src="templates/starpatrol.js?v=2"></script>
+	<script data-types="retrofight" src="templates/retrofight.js?v=2"></script>
+	<script data-types="retroplay retrofight relicparty" src="templates/retroplay.js?v=6"></script>
+	<script data-types="relicparty" src="templates/relicparty.js?v=2"></script>
+	<script data-types="arcadebreak retrojourney" src="templates/arcade-breaks.js?v=2"></script>
+	<script data-types="johnnycastaway" src="templates/johnny-castaway.js?v=5"></script>
+	<script data-types="northpolelayover lastlighthouse moonjanitor lunarcastaway rainhouse starlightcinema" src="templates/quiet-shifts.js?v=5"></script>
+	<script data-types="hordes" src="templates/hordes.js?v=2"></script>
 	<script data-types="corners" src="templates/cornerkit.js?v=1"></script>
 	<script data-types="corners" src="templates/corners-harvest.js?v=1"></script>
 	<script data-types="corners" src="templates/corners-xmas.js?v=1"></script>
@@ -89,8 +121,14 @@
 	<script data-types="corners" src="templates/corners-haunt.js?v=1"></script>
 	<script data-types="corners" src="templates/corners.js?v=1"></script>
 	<script data-types="seasonalvisitor" src="templates/seasonal-visitors.js?v=3"></script>
+	<script src="templates/mazes.js?v=d00561c40b"></script>
+	<script src="templates/broadcast-companions.js?v=f0dd657aa4"></script>
+	<script src="templates/looks.js?v=7cb2bedae9"></script>
+	<script data-types="pixelscenes" src="templates/pixelkit.js?v=4b404ba3b8"></script>
+	<script data-types="pixelscenes" src="templates/pixelart.js?v=4b404ba3b8"></script>
+	<script data-types="pixelscenes" src="templates/pixelscenes.js?v=4b404ba3b8"></script>
 	<script src="templates/seasontags.js?v=1"></script>
 	</template>
-	<script src="view.js"></script>
+	<script src="view.js?v=e305f3b711"></script>
 </body>
 </html>

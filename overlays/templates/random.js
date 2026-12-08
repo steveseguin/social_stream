@@ -1,3 +1,7 @@
+/*! Copyright (c) Social Stream Ninja contributors. https://socialstream.ninja/
+ * SPDX-License-Identifier: GPL-3.0-only
+ * When redistributing, retain the copyright, license and warranty notices. Mark and date modifications.
+ */
 /* Randomizers: number draws, dice, a spinning wheel, coin flips, card draws and list pickers.
    Every result is a real random draw made in the browser at the moment the overlay is triggered (crypto-grade
    random numbers with rejection sampling, so every outcome is equally likely); nothing is decided by the URL.
@@ -160,7 +164,10 @@
 		g.beginPath(); g.moveTo(x + r, y); g.lineTo(x + w - r, y); g.quadraticCurveTo(x + w, y, x + w, y + r); g.lineTo(x + w, y + h - r);
 		g.quadraticCurveTo(x + w, y + h, x + w - r, y + h); g.lineTo(x + r, y + h); g.quadraticCurveTo(x, y + h, x, y + h - r); g.lineTo(x, y + r); g.quadraticCurveTo(x, y, x + r, y); g.closePath();
 	}
-	function setFont(g, c, px, weight) { g.font = (weight || 700) + " " + Math.max(1, px).toFixed(1) + "px " + SSO.fontStack(c.font); }
+	function setFont(g, c, px, weight) {
+		var family = c.look === "jade" && c.font === "Cinzel" ? "'Cinzel', Georgia, serif" : SSO.fontStack(c.font);
+		g.font = (weight || 700) + " " + Math.max(1, px).toFixed(1) + "px " + family;
+	}
 	// Sets the font, shrinking it until the text fits maxW; returns the size used.
 	function fitFont(g, c, text, px, maxW, weight) {
 		setFont(g, c, px, weight);
@@ -303,7 +310,7 @@
 	function isThumb(ctx) {
 		if (!(ctx && ctx.preview)) { return false; }
 		try {
-			if (window.parent === window) { return true; }
+			if (window.parent === window || (ctx.params && ctx.params.get("preview") === "gallery")) { return true; }
 			var fe = window.frameElement;
 			return !!(fe && fe.getAttribute("aria-hidden") === "true");
 		} catch (e) { return false; }
@@ -933,6 +940,7 @@
 		neon: { body: "#0c0e1a", ink: "#39ff88", alpha: 0.9, neon: true },
 		wood: { body: "#a8743f", ink: "#2c1607", alpha: 1, wood: true },
 		gem: { body: "#6d28d9", ink: "#ffe9a8", alpha: 0.86, glass: true, gem: true },
+		jade: { body: "#205946", ink: "#ffe6af", alpha: 1, inlay: true },
 		onyx: { body: "#1b1c22", ink: "#f6c544", alpha: 1 }
 	};
 	var DIE_LIGHT = vnorm([-0.45, 0.66, 0.6]);
@@ -958,21 +966,50 @@
 				path(o.f);
 				if (!pass) { g.globalAlpha = 0.5; g.fillStyle = shade(body, 0.42); g.fill(); g.globalAlpha = 1; continue; }
 				var diff = Math.max(0, vdot(o.n, DIE_LIGHT)), lit = look.gem ? 0.5 + 0.95 * diff : look.neon ? 0.8 + 0.5 * diff : 0.64 + 0.52 * diff, col = shade(body, lit);
-				g.globalAlpha = look.alpha; g.fillStyle = col; g.fill(); g.globalAlpha = 1;
+				g.fillStyle = col;
+				if (look.inlay) {
+					var polish = g.createLinearGradient(x - size * .8, y - size, x + size * .7, y + size);
+					polish.addColorStop(0, shade(body, lit + .2));
+					polish.addColorStop(.48, col);
+					polish.addColorStop(1, shade(body, lit * .52));
+					g.fillStyle = polish;
+				}
+				g.globalAlpha = look.alpha; g.fill(); g.globalAlpha = 1;
 				if (look.alpha >= 1) { g.lineWidth = size * 0.07; g.strokeStyle = col; g.stroke(); }
 				if (look.glass) { g.fillStyle = "rgba(255,255,255," + (Math.pow(diff, 5) * 0.4).toFixed(3) + ")"; g.fill(); }
-				if (o.i === hot && hotAmount > 0) { g.fillStyle = "rgba(255,255,255," + (0.16 * hotAmount).toFixed(3) + ")"; g.fill(); }
+				if (!look.inlay && o.i === hot && hotAmount > 0) { g.fillStyle = "rgba(255,255,255," + (0.16 * hotAmount).toFixed(3) + ")"; g.fill(); }
 				g.save();
 				if (look.neon) { g.lineWidth = Math.max(2, size * 0.1); g.strokeStyle = rgba(ink, 0.2); g.stroke(); g.lineWidth = Math.max(1, size * 0.03); g.strokeStyle = ink; }
 				else { g.lineWidth = Math.max(0.6, size * 0.014); g.strokeStyle = look.glass ? "rgba(255,255,255,.4)" : lum(body) > 0.5 ? "rgba(0,0,0,.14)" : "rgba(255,255,255,.2)"; }
 				g.stroke();
-				if (o.i === hot && hotAmount > 0 && labels) { g.shadowColor = "#ffffff"; g.shadowBlur = size * 0.12 * st.k * hotAmount; g.lineWidth = Math.max(1, size * 0.03); g.strokeStyle = "rgba(255,255,255," + (0.85 * hotAmount).toFixed(3) + ")"; g.stroke(); }
+				if (!look.inlay && o.i === hot && hotAmount > 0 && labels) { g.shadowColor = "#ffffff"; g.shadowBlur = size * 0.12 * st.k * hotAmount; g.lineWidth = Math.max(1, size * 0.03); g.strokeStyle = "rgba(255,255,255," + (0.85 * hotAmount).toFixed(3) + ")"; g.stroke(); }
 				g.restore();
 				// the face's own flat coordinate system, 100 units = the die's radius
 				var ex = mVec(R, o.f.right), ey = mVec(R, o.f.up), cen = mVec(R, o.f.cen), k = size / 100, value = poly.value[o.i];
 				g.save();
 				g.clip();
+				if (look.inlay) {
+					var cx = x + cen[0] * size, cy = y - cen[1] * size;
+					g.save();
+					g.translate(cx, cy); g.scale(.82, .82); g.translate(-cx, -cy);
+					path(o.f);
+					g.lineWidth = Math.max(.85, size * .015);
+					g.strokeStyle = rgba(ink, .78); g.stroke();
+					g.restore();
+				}
 				g.transform(ex[0] * k, -ex[1] * k, -ey[0] * k, ey[1] * k, x + cen[0] * size, y - cen[1] * size);
+				if (look.inlay) {
+					// Stone veins follow the face as the die turns.
+					var radius = o.f.inr * 100;
+					g.save();
+					g.scale(radius, radius);
+					g.rotate(o.i * 1.9);
+					g.beginPath(); g.moveTo(-2, -.79); g.bezierCurveTo(-.9, -.5, -.85, -.89, -.29, -.62); g.bezierCurveTo(.45, -.25, .9, -.63, 2, -.36);
+					g.strokeStyle = rgba(ink, .21); g.lineWidth = .033; g.stroke();
+					g.beginPath(); g.moveTo(-.76, -.65); g.quadraticCurveTo(-.5, -.94, .19, -1.04);
+					g.lineWidth = .02; g.stroke();
+					g.restore();
+				}
 				if (look.wood) {
 					g.strokeStyle = "rgba(60,30,8,.22)"; g.lineWidth = 1.6;
 					for (var w = -4; w <= 4; w++) {
@@ -995,9 +1032,10 @@
 					var text = labels(value), fpx = o.f.inr * 100 * (text.length === 1 ? 1.28 : text.length === 2 ? 1.02 : 0.76);
 					setFont(g, c, fpx, 800);
 					g.textAlign = "center"; g.textBaseline = "middle";
+					if (look.inlay) { g.lineWidth = fpx * .075; g.strokeStyle = shade(body, .38); g.strokeText(text, 0, fpx * .05); }
 					if (look.neon) { g.lineJoin = "round"; g.lineWidth = fpx * 0.22; g.strokeStyle = rgba(ink, 0.22); g.strokeText(text, 0, fpx * 0.05); }
 					if (look.wood) { g.fillStyle = "rgba(255,225,170,.25)"; g.fillText(text, 0.8, fpx * 0.05 + 1.2); }
-					g.fillStyle = ink;
+					g.fillStyle = look.inlay && o.i !== hot ? rgba(ink, 1 - .5 * hotAmount) : ink;
 					g.fillText(text, 0, fpx * 0.05);
 					if (poly.sides > 6 && (text === "6" || text === "9")) { var uw = g.measureText(text).width * 0.8; g.fillRect(-uw / 2, fpx * 0.5, uw, Math.max(1.5, fpx * 0.08)); }
 				}
@@ -1011,7 +1049,7 @@
 		id: "dice",
 		name: "Dice roll",
 		category: "random",
-		description: "Rolls real dice on your stream: one to six d4, d6, d8, d10, d12, d20 or percentile dice tumble in, bounce and settle on a truly random result, with the total, an optional modifier and a flourish for a natural 20 or a natural 1. Ivory, casino red, neon, wood, gemstone or onyx. Every roll is made fresh in the browser." + HOW,
+		description: "Rolls real dice on your stream: one to six d4, d6, d8, d10, d12, d20 or percentile dice tumble in, bounce and settle on a truly random result, with the total, an optional modifier and a flourish for a natural 20 or a natural 1. Ivory, casino red, neon, wood, gemstone, onyx or gilded jade. Every roll is made fresh in the browser." + HOW,
 		size: [900, 600],
 		sizeFor: sizeFor,
 		fields: [
@@ -1020,7 +1058,7 @@
 			{ key: "mod", label: "Add to the total (modifier)", type: "number", group: "Dice", default: 0, min: -999, max: 999, step: 1 },
 			{ key: "total", label: "Show the total", type: "bool", group: "Dice", default: true },
 			{ key: "crit", label: "Flourish on a natural 20 or natural 1", type: "bool", group: "Dice", default: true, show: { kind: "d20" } },
-			{ key: "look", label: "Style", type: "select", group: "Look", default: "ivory", options: [["ivory", "Classic ivory"], ["casino", "Casino red (see-through)"], ["neon", "Neon"], ["wood", "Wood"], ["gem", "Gemstone"], ["onyx", "Onyx and gold"]] },
+			{ key: "look", label: "Style", type: "select", group: "Look", default: "ivory", options: [["ivory", "Classic ivory"], ["casino", "Casino red (see-through)"], ["neon", "Neon"], ["wood", "Wood"], ["gem", "Gemstone"], ["onyx", "Onyx and gold"], ["jade", "Gilded jade"]] },
 			{ key: "body", label: "Dice colour (blank = the style's own)", type: "color", group: "Look", default: "" },
 			{ key: "ink", label: "Pip / number colour (blank = the style's own)", type: "color", group: "Look", default: "" },
 			{ key: "label", label: "Label above (blank = none)", type: "text", group: "Text", default: "" },
@@ -1028,11 +1066,12 @@
 		].concat(TEXT_FIELDS, [FORMAT_FIELD], whenFields({ roll: 2.4 }), soundFields("Sound when the dice are thrown", "Sound when they settle")),
 		presets: [
 			{ name: "Pair of dice", tags: ["gaming", "simple"], values: {} },
-			{ name: "Roll for initiative (d20)", tags: ["gaming", "elegant"], values: { kind: "d20", count: 1, look: "gem", label: "Roll for initiative", font: "Cinzel" } },
+			{ name: "Roll for initiative (d20)", tags: ["gaming", "elegant", "tabletop", "dnd"], values: { kind: "d20", count: 1, look: "gem", label: "Roll for initiative", font: "Cinzel" } },
 			{ name: "Casino craps", tags: ["spicy", "celebrate"], values: { look: "casino", label: "Come on, lucky seven", font: "Bebas Neue" } },
 			{ name: "Neon d20", tags: ["cyber", "gaming"], values: { kind: "d20", count: 1, look: "neon", font: "Orbitron" } },
 			{ name: "Five dice", tags: ["gaming", "retro"], values: { count: 5, look: "ivory", label: "Five of a kind?" } },
-			{ name: "Damage roll 2d8 + 3", tags: ["gaming"], values: { kind: "d8", count: 2, mod: 3, look: "onyx", label: "Damage", font: "Cinzel" } },
+			{ name: "Damage roll 2d8 + 3", tags: ["gaming", "tabletop", "dnd"], values: { kind: "d8", count: 2, mod: 3, look: "onyx", label: "Damage", font: "Cinzel" } },
+			{ name: "Healing draught (2d4 + 2)", tags: ["gaming", "tabletop", "fantasy", "dnd"], values: { kind: "d4", count: 2, mod: 2, look: "jade", fg: "ffe7ad", label: "Healing draught", font: "Cinzel" } },
 			{ name: "Percentile dice", tags: ["gaming", "pro"], values: { kind: "d100", count: 1, look: "gem", body: "0f766e", label: "Percent chance" } },
 			{ name: "Wooden d12", tags: ["cozy", "gaming"], values: { kind: "d12", count: 1, look: "wood", font: "Kalam" } },
 			{ name: "Tiny pyramids (3d4)", tags: ["gaming", "cute"], values: { kind: "d4", count: 3, look: "casino", body: "2563eb" } },
@@ -1044,8 +1083,10 @@
 			var look = DICE_LOOK[c.look] || DICE_LOOK.ivory, body = pickCol(c.body, look.body), ink = pickCol(c.ink, look.ink);
 			var sides = DICE_SIDES[c.kind] || 6, pair = sides === 100, poly = polyFor(pair ? 10 : sides);
 			var dice = [], values = [], total = 0, mod = Math.round(c.mod) || 0;
-			var tilt = (poly.sides === 6 ? 25 : poly.sides === 4 ? 27 : poly.sides === 10 ? 20 : 14) * Math.PI / 180;
-			var D = [0, Math.sin(tilt), Math.cos(tilt)], Y = vnorm([0, 1 - D[1] * D[1], -D[1] * D[2]]), X = vcross(Y, D);
+			var tilt = (poly.sides === 6 ? 25 : poly.sides === 4 ? (look.inlay ? 43 : 27) : poly.sides === 10 ? 20 : 14) * Math.PI / 180;
+			var azimuth = look.inlay && poly.sides === 4 ? .36 : 0;
+			var D = [Math.sin(tilt) * Math.sin(azimuth), Math.sin(tilt) * Math.cos(azimuth), Math.cos(tilt)];
+			var Y = vnorm([-D[0] * D[1], 1 - D[1] * D[1], -D[1] * D[2]]), X = vcross(Y, D);
 			function labelFn(role) {
 				if (role === "tens") { return function (v) { return (v - 1) + "0"; }; }
 				if (role === "ones") { return function (v) { return String(v - 1); }; }
@@ -1098,7 +1139,8 @@
 					var st = S.st, BW = st.BW, BH = st.BH, T = S.T, n = values.length, i;
 					var top = c.label ? BH * 0.2 : BH * 0.06, bottom = c.total ? BH * 0.76 : BH * 0.95;
 					if (c.label) { drawLabel(g, st, c, c.label, BW / 2, BH * 0.105, BH * 0.085, BW * 0.9); }
-					var ax = BW * 0.05, aw = BW * 0.9, grid = gridFor(n, aw, bottom - top, pair ? 1.9 : 1), r = Math.min(grid.sc * (pair ? 0.4 : 0.42), BH * 0.25);
+					var aw = BW * (look.inlay && n === 2 && !pair && BW > BH ? .76 : .9), ax = (BW - aw) / 2;
+					var grid = gridFor(n, aw, bottom - top, pair ? 1.9 : 1), r = Math.min(grid.sc * (pair ? 0.4 : 0.42), BH * 0.25);
 					var natural = c.crit && sides === 20 && n === 1 ? values[0] : 0, landed = S.phase !== "roll", since = T - S.dur;
 					var spots = [];
 					for (i = 0; i < n; i++) {
@@ -1133,7 +1175,7 @@
 					});
 					state.sort(function (a, b) { return a.gy - b.gy; }).forEach(function (s) { drawDie(g, st, c, poly, s.d.labels, s.x, s.y, r * s.sc, s.R, look, body, ink, s.d.face, clamp01((T - s.d.land - 0.15) / 0.3)); });
 					if (c.total && landed) {
-						var text, o = null;
+						var text, o = look.inlay ? { bg: shade(body, .42), border: rgba(ink, .83) } : null;
 						if (natural === 20) { text = "NATURAL 20!"; o = { bg: "rgba(120,78,6,.92)", border: "rgba(255,226,140,.8)", fg: "#fff3c4" }; }
 						else if (natural === 1) { text = "NATURAL 1..."; o = { bg: "rgba(110,12,24,.92)", border: "rgba(255,150,160,.6)", fg: "#ffe1e4" }; }
 						else if (n === 1 && !mod) { text = String(total); }

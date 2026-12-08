@@ -1,3 +1,7 @@
+/*! Copyright (c) Social Stream Ninja contributors. https://socialstream.ninja/
+ * SPDX-License-Identifier: GPL-3.0-only
+ * When redistributing, retain the copyright, license and warranty notices. Mark and date modifications.
+ */
 // Chat Crowd: everyone who chats becomes a little character with their own face, strolling along the bottom of the stream.
 // They react when their owner talks and obey a few commands: !jump, !wave, !dance, !hug and !duel. A strip across the bottom edge.
 (function () {
@@ -21,14 +25,19 @@
 		return best;
 	}
 	function wander(c) { c.act = 'walk'; c.tx = spot(c); c.speed = K.rand(38, 70); }
+	// Make space for a new arrival or someone who turns back before reaching the edge.
+	function makeRoom(keep) {
+		var quiet = null, active = 0;
+		crowd.forEach(function (c) {
+			if (c === keep || c.act === 'leave') return;
+			active++;
+			if (!quiet || c.seen < quiet.seen) quiet = c;
+		});
+		if (quiet && active >= Math.min(maxCrowd, Math.max(6, Math.floor(st.W / 62)))) leave(quiet);
+	}
 	function add(p) {
-		var c, n, quiet = -1;
-		// A narrow window holds fewer people before they start standing on each other.
-		if (crowd.length >= Math.min(maxCrowd, Math.max(6, Math.floor(st.W / 62)))) {
-			// A full street: whoever has been silent longest heads home.
-			for (n = 0; n < crowd.length; n++) if (crowd[n].act !== 'leave' && (quiet < 0 || crowd[n].seen < crowd[quiet].seen)) quiet = n;
-			if (quiet >= 0) leave(crowd[quiet]);
-		}
+		var c, n;
+		makeRoom(null);
 		c = { p: p, x: spot(null), y: -SH, vy: 0, depth: Math.random(), act: 'enter', t: 0, tx: 0, speed: 50, dir: Math.random() < 0.5 ? -1 : 1, step: Math.random() * 6, seen: clock, shown: clock, bubble: null, bubbleAt: -9, squash: 0, mate: null, spin: 0, rot: 0, big: 0, duelAt: -99, armT: 0 };
 		c.k = 0.8 + c.depth * 0.25;
 		crowd.push(c); byKey[p.key] = c;
@@ -36,7 +45,7 @@
 		for (n = 0; n < crowd.length; n++) crowd[n].row = n % 2;
 		return c;
 	}
-	function leave(c) { if (c.act === 'leave') return; if (c.mate) { c.mate.mate = null; if (!free(c.mate)) wander(c.mate); c.mate = null; } c.act = 'leave'; c.tx = c.x < st.W / 2 ? -120 : st.W + 120; c.speed = 110; delete byKey[c.p.key]; }
+	function leave(c) { if (c.act === 'leave') return; if (c.mate) { c.mate.mate = null; if (!free(c.mate)) wander(c.mate); c.mate = null; } c.act = 'leave'; c.tx = c.x < st.W / 2 ? -120 : st.W + 120; c.speed = 110; }
 	function nearest(c, name) {
 		var best = null, n, o, d;
 		for (n = 0; n < crowd.length; n++) {
@@ -62,7 +71,10 @@
 	K.onChat(function (msg) {
 		var c = byKey[msg.player.key], cmd = msg.words.length && msg.text.charAt(0) === '!' ? msg.cmd : '';
 		if (!c) { c = add(msg.player); cmd = ''; }
+		else if (c.act === 'leave') { makeRoom(c); wander(c); }
+		c.p = msg.player;
 		c.seen = c.shown = clock;
+		c.lastChat = msg.receivedAt;
 		if (msg.donation) { c.big = 22; K.fx.burst(c.x, GY - 150, '#ffd43b', 26, 420); }
 		if (c.act === 'enter' || c.act === 'leave' || c.act === 'fly') return;
 		if (cmd === 'jump' && c.y >= 0 && free(c)) { c.vy = -620; c.act = 'jump'; return; }
@@ -77,10 +89,11 @@
 	});
 
 	function update(dt) {
-		var n, c, o, d, win, lose;
+		var n, c, o, d, win, lose, idleBefore = performance.now() - idleMins * 60000;
 		clock += dt;
 		for (n = crowd.length - 1; n >= 0; n--) {
 			c = crowd[n]; c.t += dt;
+			if (!K.demo && free(c) && c.lastChat <= idleBefore) leave(c);
 			if (c.squash > 0) c.squash = Math.max(0, c.squash - dt * 5);
 			if (c.big > 0) c.big -= dt;
 			// Gravity for anyone off the ground.
@@ -97,12 +110,11 @@
 				if (Math.abs(d) < c.speed * dt + 1) {
 					c.x = c.tx;
 					if (c.act === 'walk') { c.act = 'idle'; c.t = 0; c.wait = K.rand(1, 4.5); }
-					else if (c.act === 'leave') { crowd.splice(n, 1); continue; }
+					else if (c.act === 'leave') { crowd.splice(n, 1); delete byKey[c.p.key]; continue; }
 					else { c.met = true; c.t = 0; }
 				} else { c.dir = d > 0 ? 1 : -1; c.x += c.dir * c.speed * c.k * dt; c.step += dt * c.speed * 0.11; }
 			} else if (c.act === 'idle') {
 				if (c.t > (c.wait || 2)) wander(c);
-				if (!K.demo && clock - c.seen > idleMins * 60) leave(c);
 			} else if (c.act === 'wave') { if (c.t > 2.2) { c.act = 'idle'; c.t = 0; c.wait = 1; } }
 			else if (c.act === 'dance') { if (c.t > 4.5) { c.act = 'idle'; c.t = 0; c.wait = 1; } }
 			if ((c.act === 'hug' || c.act === 'duel') && c.lead && c.met && c.mate && c.mate.met) {
@@ -185,7 +197,7 @@
 		age = clock - c.shown;
 		if (crowd.length <= 12 || age < 6) {
 			ctx.globalAlpha = crowd.length <= 12 ? 1 : K.clamp(6 - age, 0, 1);
-			K.label(ctx, K.short(c.p.name, 12), c.x, gy + 20 + (c.row ? 17 : 0), 19, '#ffffff');
+			K.label(ctx, (K.crowdName || K.short)(c.p.name, 12), c.x, gy + 20 + (c.row ? 17 : 0), 19, '#ffffff');
 			ctx.globalAlpha = 1;
 		}
 		// A speech bubble: their emoji, or three dots.

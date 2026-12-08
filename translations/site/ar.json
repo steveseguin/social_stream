@@ -1,4 +1,16 @@
 {
+  "ui": {
+    "Hello from Toronto!": "مرحباً من تورونتو!",
+    "First time catching you live": "هذه أول مرة أتابع فيها بثك المباشر",
+    "That was a new record.": "كان ذلك رقماً قياسياً جديداً.",
+    "Replay that last jump!": "أعد عرض القفزة الأخيرة!",
+    "For the victory lap!": "من أجل لفة النصر!",
+    "The sound is great today": "الصوت رائع اليوم",
+    "One more round?": "جولة أخرى؟",
+    "gg": "لعب جميل",
+    "Love the new setup": "أعجبني التجهيز الجديد",
+    "Watching from the train": "أتابعك من القطار"
+  },
   "strings": {
     ", called": "، الذي كان يُسمّى",
     ", enable loyalty points and the chat commands you want to use.": "، فعّل نقاط الولاء وأوامر الدردشة التي تريد استخدامها.",

@@ -1,3 +1,7 @@
+/*! Copyright (c) Social Stream Ninja contributors. https://socialstream.ninja/
+ * SPDX-License-Identifier: GPL-3.0-only
+ * When redistributing, retain the copyright, license and warranty notices. Mark and date modifications.
+ */
 // Musical Chairs: chatters join with !join and walk round a ring of chairs while a record plays. When the record stops, any
 // message from a player sits them on the nearest free chair. There are always fewer chairs than players, so whoever is left
 // standing is out, and the last player with a seat wins. Typing while the music is still playing makes a player dizzy, and a

@@ -1,3 +1,7 @@
+/*! Copyright (c) Social Stream Ninja contributors. https://socialstream.ninja/
+ * SPDX-License-Identifier: GPL-3.0-only
+ * When redistributing, retain the copyright, license and warranty notices. Mark and date modifications.
+ */
 // Rock Paper Showdown and Minority Club, drawn: three big choices, and every chatter's face gathers under the one they picked.
 // The rules live in party-engine.js and chat arrives through audience-page.js; this file only draws what the engine reports.
 (function () {

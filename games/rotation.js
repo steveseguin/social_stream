@@ -1,3 +1,7 @@
+/*! Copyright (c) Social Stream Ninja contributors. https://socialstream.ninja/
+ * SPDX-License-Identifier: GPL-3.0-only
+ * When redistributing, retain the copyright, license and warranty notices. Mark and date modifications.
+ */
 // Game Rotation: one browser source that plays a list of games in turn, cross-fading between them.
 // &games=pegdrop,marblerace picks the list, &every=5 the minutes each stays, &shuffle the order, and &vote lets chat choose the next one by typing 1, 2 or 3.
 (function () {
@@ -6,13 +10,17 @@
 	(window.SSNGamesCatalog || []).forEach(function (g) { if (g && /^[a-z0-9]+$/.test(g.id) && g.path === 'games/' + g.id + '.html' && g.id !== 'rotation') catalog[g.id] = g; });
 	var DEFAULT = ['marblerace', 'pegdrop', 'trivia', 'skydrop', 'cliffclimb', 'chatblocks', 'towerduel', 'streambingo', 'keepitup'];
 	var list = (params.get('games') || '').toLowerCase().split(',').map(function (v) { return v.trim(); }).filter(function (id, n, all) { return catalog[id] && all.indexOf(id) === n; });
-	if (!list.length) list = DEFAULT.filter(function (id) { return catalog[id]; });
+	var requestedLineup = window.SSNStreamPacks && window.SSNStreamPacks.get(params.get('lineup'));
+	var lineup = !list.length && requestedLineup;
+	if (!list.length) list = (lineup ? lineup.games : DEFAULT).filter(function (id) { return catalog[id]; });
 	var every = K.demo ? 16 : K.num('every', 5, 0.25, 180) * 60, voting = params.has('vote') && list.length > 2, shuffle = params.has('shuffle') || voting;
 	var VOTE = K.demo ? 9 : 25, DW = 960, DH = 300;
 	var current = null, currentId = '', index = -1, left = every, options = [], votes = [], voters = {}, voterCount = 0, thumbs = {}, picked = -1, clock = 0, st = null, swapping = false;
+	var voteOpenedAt, voteClosedAt;
 	// Everything on this page's address except its own options is handed to each game.
 	var query = new URLSearchParams(location.search);
 	['games', 'every', 'vote', 'shuffle'].forEach(function (name) { query.delete(name); });
+	if (requestedLineup) query.delete('lineup');
 	query = query.toString();
 
 	function frameFor(id) {
@@ -21,7 +29,13 @@
 		f.style.cssText = 'position:fixed;left:0;top:0;width:100%;height:100%;border:0;opacity:0;transition:opacity .6s ease;pointer-events:none;background:transparent';
 		// Dark-themed games use the frame's normal color scheme here so Chromium keeps the background transparent.
 		f.name = 'ssn-game-rotation';
-		f.src = id + '.html' + (query ? '?' + query : '');
+		var childQuery = query;
+		if (lineup && id === 'chatbrain' && !params.has('pack')) {
+			var quizParams = new URLSearchParams(query);
+			quizParams.set('pack', lineup.id);
+			childQuery = quizParams.toString();
+		}
+		f.src = id + '.html' + (childQuery ? '?' + childQuery : '');
 		document.body.appendChild(f);
 		return f;
 	}
@@ -30,8 +44,21 @@
 		var next = frameFor(id), old = current, done = false;
 		function reveal() {
 			if (done) return; done = true;
-			if (old) { old.style.opacity = '0'; setTimeout(function () { if (old.parentNode) old.parentNode.removeChild(old); }, 650); }
-			setTimeout(function () { next.style.opacity = '1'; swapping = false; }, old ? 560 : 60);
+			if (old) {
+				old.style.opacity = '0';
+				old.style.pointerEvents = 'none'; old.tabIndex = -1;
+				if (document.activeElement === old) old.blur();
+				old.setAttribute('aria-hidden', 'true');
+				setTimeout(function () { if (old.parentNode) old.parentNode.removeChild(old); }, 650);
+			}
+			setTimeout(function () {
+				next.style.opacity = '1'; swapping = false;
+				if (id === 'chatstreamer') {
+					next.removeAttribute('aria-hidden'); next.title = catalog[id].title;
+					next.tabIndex = 0; next.style.pointerEvents = 'auto';
+					if (!K.demo && document.hasFocus()) next.contentWindow.focus();
+				}
+			}, old ? 560 : 60);
 		}
 		swapping = true; current = next; currentId = id;
 		next.addEventListener('load', function () { setTimeout(reveal, 250); });
@@ -48,6 +75,7 @@
 	}
 	function openVote() {
 		var pool = list.filter(function (id) { return id !== currentId; }), n, at;
+		voteOpenedAt = performance.now(); voteClosedAt = null;
 		options = [];
 		for (n = 0; n < 3 && pool.length; n++) { at = Math.floor(Math.random() * pool.length); options.push(pool[at]); pool.splice(at, 1); }
 		votes = options.map(function () { return []; }); voters = {}; voterCount = 0;
@@ -60,15 +88,18 @@
 	}
 
 	if (voting) {
+		K.useVoterFaces = true;
 		st = K.stage({ place: function (ww, wh) { var s = Math.min(ww * (wh > ww ? 0.94 : 0.5) / DW, wh * 0.3 / DH) * K.scale, w = DW * s, h = DH * s; return { x: (ww - w) / 2, y: wh - h - Math.min(ww, wh) * 0.03, w: w, h: h, s: s }; } });
-		st.canvas.style.zIndex = '5';
+		st.canvas.style.zIndex = '5'; st.canvas.style.pointerEvents = 'none';
 		K.onChat(function (msg) {
-			var n = msg.words.length === 1 ? parseInt(msg.cmd, 10) : msg.cmd === 'vote' ? parseInt(msg.arg, 10) : 0, key = msg.player.key, was;
-			if (!options.length || !(n >= 1 && n <= options.length) || String(n) !== (msg.words.length === 1 ? msg.cmd : msg.arg)) return;
-			was = voters[key];
-			if (was === undefined) { if (voterCount >= 5000) return; voterCount++; }
-			else votes[was].splice(votes[was].indexOf(msg.player), 1);
-			voters[key] = n - 1; votes[n - 1].push(msg.player);
+			var n = msg.words.length === 1 ? parseInt(msg.cmd, 10) : msg.cmd === 'vote' ? parseInt(msg.arg, 10) : 0, key = msg.voterKey || msg.player.key;
+			if (picked >= 0 || !options.length || msg.receivedAt < voteOpenedAt || (voteClosedAt !== null && msg.receivedAt >= voteClosedAt)) return;
+			if (!(n >= 1 && n <= options.length) || String(n) !== (msg.words.length === 1 ? msg.cmd : msg.arg)) return;
+			var previous = voters[key];
+			if (previous) votes[previous.choice].splice(votes[previous.choice].indexOf(previous.player), 1);
+			else { if (voterCount >= 5000) return; voterCount++; }
+			voters[key] = { choice: n - 1, player: msg.player };
+			votes[n - 1].push(msg.player);
 		});
 	}
 
@@ -79,6 +110,9 @@
 		left -= dt;
 		if (voting && !options.length && left <= VOTE) openVote();
 		if (options.length && left <= 1.6 && picked < 0) {
+			// Chat bursts are processed over several frames. Count the ballots that arrived before this cutoff.
+			if (voteClosedAt === null) voteClosedAt = performance.now();
+			if (K.hasQueuedChatBefore(voteClosedAt)) return;
 			for (n = 1; n < options.length; n++) if (votes[n].length > votes[best].length) best = n;
 			// With no votes at all the rotation simply moves on.
 			picked = votes[best].length ? best : Math.floor(Math.random() * options.length);

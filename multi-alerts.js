@@ -1,3 +1,7 @@
+/*! Copyright (c) Social Stream Ninja contributors. https://socialstream.ninja/
+ * SPDX-License-Identifier: GPL-3.0-only
+ * When redistributing, retain the copyright, license and warranty notices. Mark and date modifications.
+ */
 const ALERT_CATEGORIES = Object.freeze({
   LIKE: 'like',
   FOLLOW: 'follow',
@@ -11,6 +15,7 @@ const ALERT_CATEGORIES = Object.freeze({
 });
 
 const DEFAULT_ALERT_STYLE = 'twitch';
+const MOTION_ALERT_STYLES = new Set(['instant-photo', 'split-flap', 'pinball', 'koi-pond', 'arc-strike', 'signal-decode', 'afterburn', 'gravity-well']);
 
 const ANIMATION_STYLES = new Set(['slidedown', 'slideup', 'pop', 'fade', 'none']);
 
@@ -331,7 +336,15 @@ const SCREEN_EFFECT_PAGES = [
   'https://socialstream.ninja/beta/overlays/view.html',
   'https://beta.socialstream.ninja/overlays/view.html'
 ];
+// Git source ZIPs expand the revision here. Firefox staging supplies its own package marker.
+const studioPackageRevision = '$Format:%H$';
 
+// A direct Studio source uses the same event categories, currency conversion and queued player as alert rules.
+const studioEffect = parseScreenEffectUrl(urlParams.get('studioeffect'));
+const studioSeen = studioEffect ? new Set() : null;
+const studioTrigger = studioEffect && (urlParams.get('studiotrigger') ||
+  (new URL(studioEffect).searchParams.get('t') === 'cheergems' ? 'bits' : 'donation'));
+const studioRelay = studioEffect && SocialStreamLocalServer.getChatRelayConfig(urlParams);
 const state = {
   iframe: null,
   socket: null,
@@ -401,11 +414,13 @@ if (settings.previewOnly) {
 }
 
 if (!settings.previewOnly && settings.roomID) {
-  SSNOverlayControl.connect(urlParams, settings.roomID, "alerts", handleIncomingPayload);
-  if (!settings.useServerOnlyTransport) {
+  if (!studioEffect || (studioRelay.in === 4 && studioTrigger !== 'firstchat')) {
+    SSNOverlayControl.connect(urlParams, settings.roomID, "alerts", handleIncomingPayload, { studioEvents: !!studioEffect });
+  }
+  if (studioEffect ? !studioRelay.enabled : !settings.useServerOnlyTransport) {
     setupBridgeIframe();
   }
-  if (settings.useSocket) {
+  if (studioEffect ? studioRelay.enabled : settings.useSocket) {
     setupSocket();
   }
 }
@@ -648,6 +663,7 @@ function pickSourceKey(payload = {}) {
 
 function pickEventKey(payload = {}) {
   const directEvent = normalizeEventKey(payload.event);
+  if (directEvent === 'subscribe' && payload.type === 'tiktok') return 'new_subscriber';
   if (directEvent) return directEvent;
 
   const payloadType = normalizeEventKey(payload.type);
@@ -1201,6 +1217,9 @@ function parseScreenEffectUrl(url) {
   parsed.searchParams.delete('preview');
   parsed.searchParams.set('hosted', '1');
   parsed.hash = '';
+  if (local && studioPackageRevision.charAt(0) !== '$' && SCREEN_EFFECT_PAGES.indexOf(parsed.origin + parsed.pathname) === -1) {
+    return 'https://socialstream.ninja/beta/overlays/view.html' + parsed.search;
+  }
   return parsed.href;
 }
 
@@ -1270,7 +1289,7 @@ function pumpScreenEffect(entry) {
   entry.current = entry.queue.shift();
   entry.frame.style.display = '';
   armScreenEffectTimer(entry, 90000);
-  postScreenEffect(entry, { ssoPlay: entry.current.values, ssoId: entry.current.id });
+  postScreenEffect(entry, { ssoPlay: entry.current.values, ssoId: entry.current.id, ssoStudioAlert: !!studioEffect });
 }
 
 // A frame that never loads (the site was unreachable when the alert box started) is thrown away, with anything
@@ -1324,15 +1343,22 @@ function screenEffectFrame(src) {
   return entry;
 }
 
+if (studioEffect) screenEffectFrame(studioEffect);
+
 // The one number a moment can show: raiders for a raid, how many gifts, or months for a returning subscriber.
 // 0 when the event has none, so a moment hides its counter instead of showing a made-up figure.
 function pickScreenEffectCount(model) {
   const payload = model.payload || {};
   const meta = payload.meta || {};
   if (model.category === ALERT_CATEGORIES.RAID) return Number(model.viewerCount) || 0;
+  if (studioEffect && model.category === ALERT_CATEGORIES.HYPE) return pickHypeLevel(payload);
   const giftEvent = /gift/i.test(model.eventKey || '') || /gift/i.test(meta.eventType || '');
   const gifts = Math.max(pickGiftCount(payload), giftEvent ? Number(meta.total) || Number(meta.totalGifted) || 0 : 0);
   if (gifts > 1) return Math.floor(gifts);
+  if (studioEffect && model.eventKey === 'giftpurchase' && /^youtube(shorts)?$/.test(payload.type)) {
+    const count = /^(\d+)\s/.exec(normalizeText(payload.subtitle));
+    if (count && Number(count[1]) > 1) return Number(count[1]);
+  }
   if (model.category === ALERT_CATEGORIES.SUBSCRIPTION && !giftEvent) {
     const months = Number(meta.cumulativeMonths || meta.months || meta.streakMonths || meta.duration);
     if (Number.isFinite(months) && months > 1) return Math.floor(months);
@@ -1357,7 +1383,7 @@ function playScreenEffect(model, owner) {
   };
   entry.queue.push(play);
   // A burst of alerts must not leave moments playing long after their cards have gone.
-  while (entry.queue.length > 2) endScreenPlay(entry.queue.shift());
+  while (!studioEffect && entry.queue.length > 2) endScreenPlay(entry.queue.shift());
   pumpScreenEffect(entry);
   return play;
 }
@@ -2148,6 +2174,13 @@ function readVerticalAlign() {
 }
 
 function applyPagePresentation() {
+  if (Object.values(settings.styles).some(style => MOTION_ALERT_STYLES.has(style))) {
+    const sheet = document.createElement('link');
+    sheet.rel = 'stylesheet';
+    const path = './themes/alert-styles/motion.css';
+    sheet.href = window.SSNHostedAssetURL ? SSNHostedAssetURL(path) : path;
+    document.head.appendChild(sheet);
+  }
   document.documentElement.style.setProperty('--overlay-scale', String(settings.scale));
   document.documentElement.style.setProperty('--media-scale', String(settings.mediaScale));
   document.documentElement.style.setProperty('--headline-scale', String(settings.headlineScale));
@@ -2213,10 +2246,12 @@ function attachWindowListeners() {
 }
 
 function setupBridgeIframe() {
+  const label = studioTrigger === 'firstchat' ? 'dock' : 'alerts';
   state.iframe = document.createElement('iframe');
   state.iframe.src =
     `https://vdo.socialstream.ninja/?ln&salt=vdo.ninja&password=${encodeURIComponent(settings.password)}` +
-    `&push&label=alerts&view=${encodeURIComponent(settings.roomID)}&vd=0&ad=0&novideo&noaudio&autostart&cleanoutput&room=${encodeURIComponent(settings.roomID)}`;
+    `&push&label=${label}&view=${encodeURIComponent(settings.roomID)}&vd=0&ad=0&novideo&noaudio&autostart&cleanoutput&room=${encodeURIComponent(settings.roomID)}`;
+  if (studioEffect && urlParams.has("lanonly")) state.iframe.src += "&lanonly=" + encodeURIComponent(urlParams.get("lanonly"));
   state.iframe.style.cssText = 'width:0;height:0;position:fixed;left:-100px;top:-100px;border:0;';
   document.body.appendChild(state.iframe);
 }
@@ -2233,11 +2268,11 @@ function scheduleSocketReconnect(delay = 1200) {
 
 function setupSocket() {
   teardownSocket();
-  state.socket = new WebSocket(settings.serverURL);
+  state.socket = new WebSocket(studioEffect ? studioRelay.url : settings.serverURL);
 
   state.socket.onopen = () => {
     log('socket connected');
-    state.socket.send(JSON.stringify({ join: settings.roomID, out: 3, in: 4 }));
+    state.socket.send(JSON.stringify({ join: settings.roomID, out: studioEffect ? studioRelay.out : 3, in: studioEffect ? studioRelay.in : 4 }));
   };
 
   state.socket.onmessage = (event) => {
@@ -2247,7 +2282,7 @@ function setupSocket() {
         if (cloudReceipts && (parsed.ssnCloudHello || parsed.ssnCloudDelivery.v === 2)) cloudReceipts.receive(parsed, event.currentTarget);
         return;
       }
-      if (parsed?.overlayNinja !== undefined) {
+      if (!studioEffect && parsed?.overlayNinja !== undefined) {
         handleIncomingPayload(parsed.overlayNinja);
       } else {
         handleIncomingPayload(parsed);
@@ -2341,7 +2376,67 @@ function handlePreviewMessage(previewMessage) {
   updateStatus(`Previewing ${getCategoryLabel(model.category) || 'alert'}`);
 }
 
+function alreadyPlayedStudioEvent(entry) {
+  // A gift streak can cross the minimum on a later update. Remember it only once it qualifies.
+  const trainLevel = studioTrigger === 'hype' && entry.meta?.id ? ['hype_train', entry.meta.id, pickHypeLevel(entry)] : '';
+  const id = [trainLevel, pickTikTokGiftStreakId(entry), entry.meta?.messageId, entry.meta?.webhookId, entry.meta?.eventId, entry.mid, entry.id]
+    .find(value => value != null && value !== '');
+  if (id === undefined) return false;
+  const key = JSON.stringify([pickSourceKey(entry), collectSourceMatchKeys(entry).exact, id]);
+  if (studioSeen.has(key)) return true;
+  studioSeen.add(key);
+  if (studioSeen.size > 4096) studioSeen.delete(studioSeen.values().next().value);
+  return false;
+}
+
+// Older SSN captures of the Streamlabs widget put membership quantities in hasDonation and raid sizes in meta.tokens.count.
+function streamlabsWidgetCount(value) {
+  if (!/^(?:\d+|\d{1,3}(?:,\d{3})+)$/.test(value)) return 0;
+  const count = Number(String(value).replace(/,/g, ''));
+  return Number.isSafeInteger(count) ? count : 0;
+}
+
 function handleIncomingPayload(payload) {
+  if (studioEffect) {
+    flattenPayloads(payload, true).forEach(entry => {
+      if (entry.type === 'streamlabs' && entry.event === 'gift' && entry.donoValue == null) {
+        // Only the gift announcement carries a quantity. The widget also reports each recipient.
+        const count = streamlabsWidgetCount(entry.meta?.count ?? entry.hasDonation);
+        if (count) {
+          entry = { ...entry, event: 'subscription_gift', meta: { ...entry.meta, count } };
+        }
+      }
+      const eventKey = pickEventKey(entry);
+      const category = inferCategory(entry, !(studioTrigger === 'hype' && eventKey === 'hype_train'));
+      let amount = '';
+      if (studioTrigger === 'donation' || studioTrigger === 'bits') {
+        if (studioTrigger === 'bits' && category !== ALERT_CATEGORIES.BITS) return;
+        if (!isValueAlertCategory(category) && (category || entry.event || entry.membership || entry.donoValue == null)) return;
+        amount = pickDonationLabel(entry);
+        const value = pickCashValue(entry, amount, pickSourceKey(entry));
+        if (!(value > 0) || value < settings.minDonationValue) return;
+        if (!amount) amount = '$' + value.toFixed(2);
+      } else {
+        let trigger = category;
+        if (studioTrigger === 'firstchat' && !category && !entry.event && entry.firsttime === true &&
+            normalizeText(entry.chatname) && normalizeText(entry.chatmessage) && !(entry.donoValue > 0)) trigger = 'firstchat';
+        if (category === ALERT_CATEGORIES.SUBSCRIPTION) {
+          if (eventKey === 'membermilestone' && /^youtube(shorts)?$/.test(entry.type)) return;
+          if (eventKey === 'giftredemption' || (eventKey === 'new_subscriber' && (entry.isGift === true || entry.meta?.isGift === true))) return;
+          if (['subscription_gift', 'giftpurchase', 'subgift'].includes(eventKey)) trigger = 'giftsub';
+        }
+        if (studioTrigger !== trigger) return;
+      }
+      if (alreadyPlayedStudioEvent(entry)) return;
+      let viewerCount = pickViewerCount(entry) || (entry.type === 'whatnot' && entry.meta?.numRaiders);
+      if (!viewerCount && entry.type === 'streamlabs' && eventKey === 'raid') {
+        viewerCount = streamlabsWidgetCount(entry.meta?.tokens?.count);
+      }
+      playScreenEffect({ screenEffect: studioEffect, payload: entry, category, eventKey, viewerCount,
+        actor: pickActorName(entry), amount });
+    });
+    return;
+  }
   if (!SSNOverlayControl.accept(payload, "alerts")) return;
   if (payload && typeof payload === 'object' && payload.action === 'clearAlerts') {
     clearAlert({ clearQueue: true });
@@ -2370,30 +2465,32 @@ function handleIncomingPayload(payload) {
   });
 }
 
-function flattenPayloads(payload) {
+function flattenPayloads(payload, studioOnly = false) {
+  if (studioOnly && (!payload || typeof payload !== 'object' || payload.private || payload.filtered || payload.delete || payload.action ||
+      (payload.target && !['alerts', 'dock', 'null'].includes(payload.target)))) return [];
   if (payload === undefined || payload === null) {
     return [];
   }
   if (Array.isArray(payload)) {
-    return payload.flatMap((entry) => flattenPayloads(entry));
+    return payload.flatMap((entry) => flattenPayloads(entry, studioOnly));
   }
   if (payload.dataReceived && Object.prototype.hasOwnProperty.call(payload.dataReceived, 'overlayNinja')) {
-    return flattenPayloads(payload.dataReceived.overlayNinja);
+    return flattenPayloads(payload.dataReceived.overlayNinja, studioOnly);
   }
   if (payload.overlayNinja !== undefined) {
-    return flattenPayloads(payload.overlayNinja);
+    return flattenPayloads(payload.overlayNinja, studioOnly);
   }
   if (payload.sendData && Object.prototype.hasOwnProperty.call(payload.sendData, 'overlayNinja')) {
-    return flattenPayloads(payload.sendData.overlayNinja);
+    return flattenPayloads(payload.sendData.overlayNinja, studioOnly);
   }
   if (Array.isArray(payload.messages)) {
-    return payload.messages.flatMap((entry) => flattenPayloads(entry));
+    return payload.messages.flatMap((entry) => flattenPayloads(entry, studioOnly));
   }
   if (payload.message && typeof payload.message === 'object' && !payload.chatmessage) {
-    return flattenPayloads(payload.message);
+    return flattenPayloads(payload.message, studioOnly);
   }
   if (payload.content && typeof payload.content === 'object' && !payload.chatmessage) {
-    return flattenPayloads(payload.content);
+    return flattenPayloads(payload.content, studioOnly);
   }
   return [payload];
 }
@@ -2661,13 +2758,95 @@ function clearAlert({ clearQueue = false, preserveCooldown = false } = {}) {
   }
 }
 
+function decorateMotionAlert(style, model, shell, header, copy) {
+  if (header.parentNode) copy.insertBefore(header, copy.firstChild);
+  const actor = copy.querySelector('.alert-actor');
+  if (actor.textContent.length > 20) shell.classList.add('long-name');
+  const headline = actor.parentNode;
+  const stage = document.createElement('span');
+  stage.className = 'name-stage';
+  headline.insertBefore(stage, actor);
+  stage.appendChild(actor);
+
+  if (style === 'split-flap' || style === 'signal-decode' || style === 'gravity-well') {
+    buildMotionLetters(actor);
+  }
+  if (style === 'signal-decode') {
+    const message = copy.querySelector('.alert-message');
+    if (message && !message.childElementCount && message.textContent.length <= 220) {
+      const words = message.textContent.split(/(\s+)/);
+      message.textContent = '';
+      words.forEach((word, index) => {
+        if (!word.trim()) {
+          message.appendChild(document.createTextNode(word));
+          return;
+        }
+        const piece = document.createElement('span');
+        piece.className = 'signal-word';
+        piece.style.setProperty('--word-delay', Math.round(180 + 400 * index / words.length) + 'ms');
+        piece.textContent = word;
+        message.appendChild(piece);
+      });
+    }
+  }
+  const artwork = document.getElementById('motion-' + style);
+  if (artwork) stage.appendChild(artwork.content.cloneNode(true));
+
+  const avatar = shell.querySelector('.alert-avatar');
+  if (style === 'instant-photo') {
+    const printer = stage.querySelector('.photo-printer');
+    const symbol = printer.querySelector('.photo-symbol');
+    symbol.textContent = { like: '♥', follow: '♥', subscription: '★', donation: '✦', purchase: '✦', bits: '♦', raid: '⚑', auction: '★', hype: 'ϟ' }[model.category] || '★';
+    if (avatar) symbol.parentNode.insertBefore(avatar, symbol);
+  } else if (avatar) {
+    if (header.parentNode) header.insertBefore(avatar, header.firstChild);
+    else headline.insertBefore(avatar, stage);
+  }
+
+  // Give the actual displayed amount its own animation, including translated sentences.
+  const amount = copy.querySelector('.alert-amount');
+  const tail = copy.querySelector('.alert-tail');
+  if (amount && model.amount && tail.textContent.includes(model.amount)) {
+    const row = amount.parentNode;
+    const sentence = tail.textContent;
+    const at = sentence.indexOf(model.amount);
+    tail.textContent = sentence.slice(0, at);
+    tail.appendChild(amount);
+    tail.appendChild(document.createTextNode(sentence.slice(at + model.amount.length)));
+    if (!row.childElementCount) row.remove();
+  }
+}
+
+function buildMotionLetters(actor) {
+  const label = actor.textContent;
+  // Shaped scripts, emoji sequences and long names animate as one intact run.
+  if (!/^[A-Za-z0-9_. !'-]{1,40}$/.test(label)) return;
+  actor.classList.add('has-motion-letters');
+  actor.textContent = '';
+  const accessible = document.createElement('span');
+  accessible.className = 'motion-label';
+  accessible.textContent = label;
+  actor.appendChild(accessible);
+  for (let i = 0; i < label.length; i++) {
+    const glyph = document.createElement('span');
+    glyph.className = 'motion-letter';
+    glyph.setAttribute('aria-hidden', 'true');
+    glyph.dataset.letter = label[i] === ' ' ? '\u00a0' : label[i];
+    glyph.dataset.cipher = '89AF30E1'[(i + label.charCodeAt(i)) % 8];
+    glyph.style.setProperty('--letter-delay', Math.round(460 * i / Math.max(10, label.length - 1)) + 'ms');
+    actor.appendChild(glyph);
+  }
+}
+
 function renderAlert(model) {
   const article = document.createElement('article');
   const styleKey = settings.styles[model.category] || DEFAULT_ALERT_STYLE;
   const accentRgb = toAccentRgbTriplet(model.accent);
   const eventClass = normalizeCssToken(model.eventKey);
   article.className = `alert-card theme-${styleKey} category-${model.category} event-${eventClass}`;
-  if (['cute', 'cozy', 'cats', 'music', 'arcade', 'slate', 'paper', 'micro', 'spring', 'summer', 'hearts', 'lunar'].indexOf(styleKey) !== -1) {
+  const motionStyle = MOTION_ALERT_STYLES.has(styleKey);
+  if (motionStyle) article.classList.add('motion-alert');
+  if (motionStyle || ['cute', 'cozy', 'cats', 'music', 'arcade', 'slate', 'paper', 'micro', 'spring', 'summer', 'hearts', 'lunar'].indexOf(styleKey) !== -1) {
     article.classList.add('collection');
     if (settings.accent || settings.categoryAccents[model.category] || settings.colorByPlatform) {
       article.classList.add('custom-accent');
@@ -2781,10 +2960,13 @@ function renderAlert(model) {
   }
 
   if (model.viewerCount) {
-    const viewers = document.createElement('span');
-    viewers.className = 'alert-pill';
-    viewers.textContent = formatTranslation('alert-viewer-count', '{count} viewers', { count: model.viewerCount });
-    metaRow.appendChild(viewers);
+    const viewerText = formatTranslation('alert-viewer-count', '{count} viewers', { count: model.viewerCount });
+    if (!motionStyle || !tail.textContent.includes(viewerText)) {
+      const viewers = document.createElement('span');
+      viewers.className = 'alert-pill';
+      viewers.textContent = viewerText;
+      metaRow.appendChild(viewers);
+    }
   }
 
   if (metaRow.childNodes.length) {
@@ -2805,6 +2987,7 @@ function renderAlert(model) {
     article.appendChild(header);
   }
   article.appendChild(shell);
+  if (motionStyle) decorateMotionAlert(styleKey, model, shell, header, copy);
 
   const progress = document.createElement('div');
   progress.className = 'alert-progress';

@@ -1,3 +1,7 @@
+/*! Copyright (c) Social Stream Ninja contributors. https://socialstream.ninja/
+ * SPDX-License-Identifier: GPL-3.0-only
+ * When redistributing, retain the copyright, license and warranty notices. Mark and date modifications.
+ */
 /* Map static overlay templates. */
 (function () {
 	"use strict";
@@ -141,6 +145,7 @@
 			});
 
 			var dotCache = null;
+			var lastMinute = null;
 			function draw(land) {
 				var w = el.clientWidth || window.innerWidth, h = el.clientHeight || window.innerHeight;
 				var sun = sunPoint(new Date());
@@ -233,12 +238,16 @@
 				});
 				svg += "</svg>";
 				el.innerHTML = svg;
+				lastMinute = null;
 				updateTimes();
 			}
 			function updateTimes() {
 				if (!c.times) { return; }
-				var spans = el.querySelectorAll(".dn-time");
 				var now = new Date();
+				var minute = Math.floor(now.getTime() / 60000);
+				if (minute === lastMinute) { return; }
+				lastMinute = minute;
+				var spans = el.querySelectorAll(".dn-time");
 				for (var i = 0; i < spans.length; i++) {
 					var pl = places[+spans[i].getAttribute("data-i")];
 					if (!pl.tz) { continue; }
@@ -429,9 +438,164 @@
 			.then(function (r) { return r.json(); })
 			.then(function (d) {
 				var hit = d && d.results && d.results[0];
-				done(hit ? { label: String(text).trim(), lat: hit.latitude, lon: hit.longitude, tz: tz || hit.timezone || "" } : null);
+				done(hit ? { label: String(text).trim(), resolved: [hit.name, hit.admin1, hit.country].filter(Boolean).join(", "), lat: hit.latitude, lon: hit.longitude, tz: tz || hit.timezone || "" } : null);
 			}).catch(function () { done(null); });
 	}
+	function precipitation(root, fxHost, getKind, pixel) {
+		// rain / snow particles
+		var cv = document.createElement("canvas");
+		cv.style.cssText = "position:absolute;left:0;top:0;width:100%;height:100%;";
+		if (pixel) { cv.style.imageRendering = "pixelated"; }
+		fxHost.appendChild(cv);
+		var g = cv.getContext("2d"), drops = [];
+		function fit() {
+			var scale = pixel ? Math.max(1, Math.round(Math.min(window.innerWidth, window.innerHeight) / 240)) : 1;
+			cv.width = Math.ceil((cv.clientWidth || window.innerWidth) / scale);
+			cv.height = Math.ceil((cv.clientHeight || window.innerHeight) / scale);
+		}
+		fit();
+		window.addEventListener("resize", fit);
+		var alive = true, frameId, last = performance.now();
+		SSO.onCleanup(root, function () { alive = false; cancelAnimationFrame(frameId); window.removeEventListener("resize", fit); });
+		for (var i = 0; i < (pixel ? 68 : 260); i++) { drops.push({ x: Math.random(), y: Math.random(), v: 0.6 + Math.random(), s: Math.random() }); }
+		(function anim(now) {
+			if (!alive) { return; }
+			var step = SSO.frameDelta(now - last) * 60; last = now;
+			g.clearRect(0, 0, cv.width, cv.height);
+			var kind = getKind();
+			if (kind === "rain" || kind === "storm" || kind === "snow") {
+				drops.forEach(function (d) {
+					if (kind === "snow") {
+						d.y += d.v * 0.0012 * step; d.x += Math.sin(d.y * 20 + d.s * 10) * 0.0006 * step;
+						g.fillStyle = "rgba(255,255,255," + (0.5 + d.s * 0.5) + ")";
+						g.beginPath(); g.arc(d.x * cv.width, d.y * cv.height, 1 + d.s * 2.5, 0, 6.283); g.fill();
+					} else {
+						d.y += d.v * 0.012 * step; d.x -= 0.001 * step;
+						g.strokeStyle = "rgba(200,220,255," + (0.25 + d.s * 0.35) + ")";
+						g.lineWidth = 1 + d.s;
+						g.beginPath(); g.moveTo(d.x * cv.width, d.y * cv.height); g.lineTo(d.x * cv.width - 3, d.y * cv.height + 14 + d.s * 10); g.stroke();
+					}
+					if (d.y > 1) { d.y = -0.05; d.x = Math.random() * 1.1; }
+				});
+			}
+			frameId = requestAnimationFrame(anim);
+		})(last);
+	}
+	// Reuse the weather widget's city lookup and forecast for outdoor scenery.
+	function forecast(place) {
+		return fetch("https://api.open-meteo.com/v1/forecast?current_weather=true&latitude=" + encodeURIComponent(place.lat) + "&longitude=" + encodeURIComponent(place.lon) + "&timezone=" + encodeURIComponent(place.tz || "auto"))
+			.then(function (r) { return r.json(); });
+	}
+	SSO.weatherPlaceField = function (show, group) {
+		return { key: "place", label: "Weather location", type: "text", group: group || "Look", default: "", keep: true, show: show,
+			help: "Enter a city or latitude,longitude. Weather from Open-Meteo updates every 15 minutes." };
+	};
+	// Screen and backdrop share these lists. Each scenery pack adds just the engines it can draw.
+	var timedBackgrounds = [], weatherBackgrounds = [], localRenderers = {};
+	["screen", "backdrop"].forEach(function (type) {
+		var template = SSO.get(type);
+		if (!template) { return; }
+		var key = type === "screen" ? "backdrop" : "engine";
+		var timeShow = {}, weatherShow = {}, placeShow = { liveweather: true };
+		timeShow[key] = timedBackgrounds;
+		weatherShow[key] = placeShow[key] = weatherBackgrounds;
+		var place = SSO.weatherPlaceField(placeShow, "Background");
+		var index = template.fields.findIndex(function (f) { return f.key === "c1"; });
+		template.fields.splice(index, 0,
+			{ key: "localtime", label: "Follow local time", type: "bool", default: false, group: "Background", show: timeShow },
+			{ key: "liveweather", label: "Follow local weather", type: "bool", default: false, group: "Background", show: weatherShow },
+			place);
+	});
+	SSO.registerLocalBackground = function (id, timed, render) {
+		if (timed) { timedBackgrounds.push(id); }
+		weatherBackgrounds.push(id);
+		if (render) { localRenderers[id] = render; }
+	};
+	SSO.startLocalBackground = function (id, host, options, config) {
+		if (config.localtime && timedBackgrounds.indexOf(id) !== -1) { options.time = "local"; }
+		if (config.liveweather && weatherBackgrounds.indexOf(id) !== -1) {
+			options.weather = "local"; options.place = config.place;
+		}
+		if ((options.time || options.weather) && localRenderers[id]) { localRenderers[id](host, options); }
+		else { SSO.startEngine(id, host, options); }
+	};
+	// The pixel engines build their palette at startup. Replace only the picture when the hour changes.
+	SSO.registerPixelBackground = function (id, paletteFor) {
+		SSO.registerLocalBackground(id, true, function (root, options) {
+			var picture = document.createElement("div");
+			picture.style.cssText = "position:absolute;top:0;bottom:0;left:0;right:0;";
+			root.appendChild(picture);
+			SSO.sceneTime(root, options.time, function (phase) {
+				var draw = Object.assign({}, options);
+				if (phase) {
+					draw.time = draw.look = phase;
+					var palette = paletteFor(phase), defaults = SSO.ENGINES[id].colors;
+					["c1", "c2", "c3"].forEach(function (key, i) {
+						if (!draw[key] || SSO.color(draw[key]) === SSO.color(defaults[i])) { draw[key] = palette[i]; }
+					});
+				}
+				SSO.cleanup(picture); picture.textContent = "";
+				SSO.startEngine(id, picture, draw);
+			});
+			if (options.weather === "local") { SSO.pixelWeather(root, options.place); }
+		});
+	};
+	SSO.sceneWeather = function (root, city, changed) {
+		if (!String(city || "").trim()) { return; }
+		var alive = true, pending = false, place, previous;
+		var preview = window.parent !== window && new URLSearchParams(location.search).has("preview");
+		function report(message) {
+			if (alive && preview) { window.parent.postMessage({ ssoWeather: message, place: city }, "*"); }
+		}
+		function update() {
+			if (pending) { return; }
+			pending = true;
+			function read(found) {
+				place = found;
+				if (!alive || !place) {
+					pending = false; report("Location unavailable. Try a city name or latitude,longitude."); return;
+				}
+				forecast(place).then(function (data) {
+					if (!alive) { return; }
+					if (!data.current_weather || typeof data.current_weather.weathercode !== "number") { throw new Error("No current weather"); }
+					var conditions = WEATHER(data.current_weather.weathercode), kind = conditions.kind;
+					report((place.resolved || place.label || city) + " / " + conditions.text);
+					if (kind !== previous) { previous = kind; changed(kind); }
+				}).catch(function () { report("Weather unavailable. The scene will retry automatically."); }).then(function () { pending = false; });
+			}
+			if (place) { read(place); } else { locateWeatherPlace(city, "", read); }
+		}
+		update();
+		var timer = setInterval(update, 15 * 60000);
+		SSO.onCleanup(root, function () { alive = false; clearInterval(timer); });
+	};
+	SSO.pixelWeather = function (root, city) {
+		var layer;
+		SSO.sceneWeather(root, city, function (kind) {
+			if (layer) { SSO.cleanup(layer); layer.remove(); }
+			layer = document.createElement("div");
+			layer.style.cssText = "position:absolute;inset:0;top:0;bottom:0;left:0;right:0;pointer-events:none";
+			root.appendChild(layer);
+			if (kind === "clear") { return; }
+			layer.style.background = kind === "fog" ? "linear-gradient(0deg,rgba(191,207,226,.42),rgba(200,216,229,.16))" :
+				kind === "partly" ? "rgba(102,120,148,.08)" : "rgba(67,83,112,.23)";
+			if (kind === "rain" || kind === "storm" || kind === "snow") {
+				precipitation(layer, layer, function () { return kind; }, true);
+			}
+		});
+	};
+	SSO.sceneTime = function (root, selected, paint) {
+		if (selected !== "local") { paint(selected); return; }
+		var previous;
+		function check() {
+			var hour = new Date().getHours();
+			var phase = hour < 5 || hour >= 20 ? "night" : hour < 7 || hour >= 17 ? "sunset" : "day";
+			if (phase !== previous) { previous = phase; paint(phase); }
+		}
+		check();
+		var timer = setInterval(check, 30000);
+		SSO.onCleanup(root, function () { clearInterval(timer); });
+	};
 	SSO.register({
 		id: "weather",
 		name: "Weather & local time",
@@ -500,8 +664,7 @@
 			}
 			function fetchWeather() {
 				if (!place) { return; }
-				fetch("https://api.open-meteo.com/v1/forecast?current_weather=true&latitude=" + encodeURIComponent(place.lat) + "&longitude=" + encodeURIComponent(place.lon) + "&timezone=" + encodeURIComponent(place.tz || "auto"))
-					.then(function (r) { return r.json(); })
+				forecast(place)
 					.then(function (d) {
 						if (!d || !d.current_weather) { return; }
 						if (!place.tz && typeof d.timezone === "string") place.tz = d.timezone;
@@ -571,39 +734,7 @@
 			flash.className = "sk-flash";
 			el.appendChild(flash);
 
-			// rain / snow particles
-			var cv = document.createElement("canvas");
-			cv.style.cssText = "position:absolute;left:0;top:0;width:100%;height:100%;";
-			fxHost.appendChild(cv);
-			var g = cv.getContext("2d"), drops = [];
-			function fit() { cv.width = cv.clientWidth || window.innerWidth; cv.height = cv.clientHeight || window.innerHeight; }
-			fit();
-			window.addEventListener("resize", fit);
-			var alive = true, frameId, last = performance.now();
-			SSO.onCleanup(root, function () { alive = false; cancelAnimationFrame(frameId); window.removeEventListener("resize", fit); });
-			for (var i = 0; i < 260; i++) { drops.push({ x: Math.random(), y: Math.random(), v: 0.6 + Math.random(), s: Math.random() }); }
-			(function anim(now) {
-				if (!alive) { return; }
-				var step = SSO.frameDelta(now - last) * 60; last = now;
-				g.clearRect(0, 0, cv.width, cv.height);
-				var kind = wx && wx.kind;
-				if (kind === "rain" || kind === "storm" || kind === "snow") {
-					drops.forEach(function (d) {
-						if (kind === "snow") {
-							d.y += d.v * 0.0012 * step; d.x += Math.sin(d.y * 20 + d.s * 10) * 0.0006 * step;
-							g.fillStyle = "rgba(255,255,255," + (0.5 + d.s * 0.5) + ")";
-							g.beginPath(); g.arc(d.x * cv.width, d.y * cv.height, 1 + d.s * 2.5, 0, 6.283); g.fill();
-						} else {
-							d.y += d.v * 0.012 * step; d.x -= 0.001 * step;
-							g.strokeStyle = "rgba(200,220,255," + (0.25 + d.s * 0.35) + ")";
-							g.lineWidth = 1 + d.s;
-							g.beginPath(); g.moveTo(d.x * cv.width, d.y * cv.height); g.lineTo(d.x * cv.width - 3, d.y * cv.height + 14 + d.s * 10); g.stroke();
-						}
-						if (d.y > 1) { d.y = -0.05; d.x = Math.random() * 1.1; }
-					});
-				}
-				frameId = requestAnimationFrame(anim);
-			})(last);
+			precipitation(root, fxHost, function () { return wx && wx.kind; });
 			if (c.style === "window" && stars) {
 				stars.width = stars.clientWidth || window.innerWidth;
 				stars.height = stars.clientHeight || window.innerHeight;

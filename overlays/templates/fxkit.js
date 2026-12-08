@@ -1,3 +1,7 @@
+/*! Copyright (c) Social Stream Ninja contributors. https://socialstream.ninja/
+ * SPDX-License-Identifier: GPL-3.0-only
+ * When redistributing, retain the copyright, license and warranty notices. Mark and date modifications.
+ */
 /* Shared kit for the reward, world and diorama packs (rewards.js, megafx.js, cityscapes.js, wilds.js, stackworld.js,
    tinyworlds.js). Colour and easing helpers, value noise, baked sprites, a pooled sprite-particle system, the two-canvas
    stage for transparent moments, a capped-resolution scene loop for full-screen pictures, and the "when to play" and
@@ -212,7 +216,7 @@
 	K.VOLUME_FIELD = { key: "volume", label: "Sound volume", type: "range", group: "Sound", default: 0.8, min: 0, max: 1, step: 0.05 };
 	// Silent in previews, and when an alert box hosts the overlay (the alert box plays its own sound).
 	K.playSound = function (id, vol, ctx) {
-		if (!id || (ctx && (ctx.preview || ctx.hosted))) { return; }
+		if (!id || (ctx && (ctx.preview || (ctx.hosted && !ctx.studioAlert)))) { return; }
 		if (!K.SOUND_CLIPS.some(function (s) { return s[0] === id; })) { return; }
 		K.stopSound();
 		try {
@@ -405,7 +409,7 @@
 		cv.style.cssText = "position:absolute;left:0;top:0;width:100%;height:100%;display:block;" + (o.pixelated ? "image-rendering:pixelated;" : "");
 		host.appendChild(cv);
 		var GOV = window.SSO_FRAMES || null, alive = true, last = null, frameId, minGap = 1000 / (o.fps || 30) - 3, layers = {}, refit = false;
-		var sourceVisible = true;
+		var sourceVisible = true, period = 1000 / (o.fps || 30), nextPaint = null;
 		var sc = { host: host, cv: cv, g: g, W: 1920, H: 1080, k: 1, top: 0, time: 0, frame: null, onresize: null, hostW: 0, hostH: 0, quality: o.quality || 1 };
 		function fit(force) {
 			var w = host.clientWidth || window.innerWidth, h = host.clientHeight || window.innerHeight;
@@ -455,9 +459,14 @@
 			frameId = requestAnimationFrame(frame);
 			if (last === null) { last = now - 33; }
 			var gap = now - last;
-			if (gap < minGap) { return; }
+			if (o.paced) {
+				// Keep the deadline across refresh ticks. At 40 or 75 Hz, restarting it on
+				// every paint would halve the frame rate on otherwise inexpensive scenes.
+				if (nextPaint !== null && now < nextPaint - 1) { return; }
+				nextPaint = nextPaint === null || now - nextPaint >= period ? now + period : nextPaint + period;
+			} else if (gap < minGap) { return; }
 			last = now;
-			var dt = Math.min(0.1, Math.max(0, gap / 1000));
+			var dt = Math.min(o.maxDelta || 0.1, Math.max(0, gap / 1000));
 			sc.time += dt;
 			fit(refit); refit = false;
 			if (sc.frame && g) {
@@ -470,7 +479,7 @@
 		}
 		function syncVisibility() {
 			if (frameId != null) { cancelAnimationFrame(frameId); frameId = null; }
-			last = null;
+			last = null; nextPaint = null;
 			if (alive && sourceVisible && !document.hidden) { frameId = requestAnimationFrame(frame); }
 		}
 		var stopVisibility = SSO.obs.on("obsSourceVisibleChanged", function (event) {
@@ -483,7 +492,7 @@
 		fit(true);
 		syncVisibility();
 		// As in K.stage: the resize is done at the start of the next drawn frame, never between frames.
-		var unhook = GOV && GOV.onScale ? GOV.onScale(function () { refit = true; }) : null;
+		var unhook = !o.fixedGrid && GOV && GOV.onScale ? GOV.onScale(function () { refit = true; }) : null;
 		sc.stop = function () {
 			if (!alive) { return; }
 			alive = false; cancelAnimationFrame(frameId);
@@ -497,6 +506,132 @@
 		SSO.onCleanup(host, sc.stop);
 		return sc;
 	};
+
+	// ---------------------------------------------------------------- an old screen in front of a pixel picture
+	// K.crt(host, src, look) puts a WebGL canvas over src (a small canvas a scene draws its pixels into, which is then
+	// hidden) and shows each frame of src through a shader, so the work is the graphics card's: the glass bulges, the beam
+	// leaves dark lines between the rows, the colours sit in stripes, bright things glow. Looks: "crt" (a curved television),
+	// "arcade" (a flatter, sharper cabinet monitor), "vhs" (a worn tape: colours smeared sideways, a band of tearing
+	// rolling through) and "lcd" (a handheld's grid of cells). Call .draw() after every frame drawn into src, .look(name)
+	// to change look (it eases across), .stop() to take it away. Gives null where there is no graphics card to do it on
+	// (OBS with hardware acceleration off): fall back to something plainer then.
+	//            bulge  lines mask  glow  dark  grain soft  tape  grid
+	var CRT_LOOKS = {
+		crt: [0.075, 0.5, 0.2, 0.34, 0.5, 0.018, 0.5, 0, 0],
+		arcade: [0.03, 0.42, 0.3, 0.24, 0.3, 0.012, 0.85, 0, 0],
+		vhs: [0.045, 0.3, 0.08, 0.3, 0.45, 0.04, 0.34, 1, 0],
+		lcd: [0, 0, 0, 0.06, 0.14, 0.008, 1.3, 0, 0.62]
+	};
+	var CRT_FRAG = [
+		"#ifdef GL_FRAGMENT_PRECISION_HIGH", "precision highp float;", "#else", "precision mediump float;", "#endif",
+		"uniform sampler2D tex; uniform vec2 src, res; uniform float time, grid; uniform vec4 a, b; varying vec2 uv;",
+		"float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }",
+		// one pixel of the picture, its edges kept crisp however much it is enlarged (b.z: how crisp)
+		"vec3 pix(vec2 u) { vec2 t = u * src - 0.5, i = floor(t), f = t - i; f = clamp((f - 0.5) * max(res / src * b.z, vec2(1.0)) + 0.5, 0.0, 1.0); return texture2D(tex, (i + 0.5 + f) / src).rgb; }",
+		"void main() {",
+		"	vec2 c = uv * 2.0 - 1.0; c *= 1.0 + a.x * c.yx * c.yx; vec2 u = c * 0.5 + 0.5;",
+		"	float row = floor(u.y * src.y);",
+		"	float roll = 1.0 - smoothstep(0.0, 0.07, abs(fract(u.y + time * 0.09) - 0.5));",
+		"	u.x += b.w * ((hash(vec2(row, floor(time * 30.0))) - 0.5) * 0.0016 + roll * (hash(vec2(row, floor(time * 60.0))) - 0.5) * 0.011);",
+		"	vec3 col = pix(u);",
+		"	if (b.w > 0.0) { float s = 1.5 / src.x; col = mix(col, vec3(pix(u + vec2(s, 0.0)).r, col.g, pix(u - vec2(s, 0.0)).b), b.w); col = mix(col, vec3(dot(col, vec3(0.3, 0.59, 0.11))), 0.12 * b.w) * (1.0 - 0.05 * b.w) + 0.035 * b.w; }",
+		"	vec2 d = 1.6 / src;",
+		"	vec3 glow = (texture2D(tex, u + vec2(d.x, 0.0)).rgb + texture2D(tex, u - vec2(d.x, 0.0)).rgb + texture2D(tex, u + vec2(0.0, d.y)).rgb + texture2D(tex, u - vec2(0.0, d.y)).rgb",
+		"		+ texture2D(tex, u + d * 1.8).rgb + texture2D(tex, u - d * 1.8).rgb + texture2D(tex, u + vec2(d.x, -d.y) * 1.8).rgb + texture2D(tex, u + vec2(-d.x, d.y) * 1.8).rgb) * 0.125;",
+		"	col += glow * glow * a.w;",
+		"	float y = fract(u.y * src.y) - 0.5;",
+		"	col *= mix(1.0, exp(-y * y * mix(14.0, 5.0, dot(col, vec3(0.3, 0.59, 0.11)))) * 1.24, a.y);",
+		"	float m = mod(gl_FragCoord.x, 3.0); vec3 mask = vec3(1.0 - a.z);",
+		"	if (m < 1.0) { mask.r = 1.0; } else if (m < 2.0) { mask.g = 1.0; } else { mask.b = 1.0; }",
+		"	col *= mask * (1.0 + a.z * 0.9);",
+		"	vec2 f = fract(u * src);",
+		"	col *= mix(1.0, 0.55 + 0.5 * smoothstep(0.0, 0.16, f.x) * smoothstep(0.0, 0.16, 1.0 - f.y), grid);",
+		"	col *= clamp(1.0 - b.x * pow(dot(c * 0.72, c * 0.72), 1.7), 0.0, 1.0);",
+		"	col += (hash(gl_FragCoord.xy + fract(time) * 61.0) - 0.5) * b.y;",
+		"	vec2 e = smoothstep(vec2(0.0), vec2(0.004, 0.006), u) * smoothstep(vec2(0.0), vec2(0.004, 0.006), 1.0 - u);",
+		"	gl_FragColor = vec4(col * e.x * e.y, 1.0);",
+		"}"
+	].join("\n");
+	K.crt = function (host, src, look) {
+		var cv = document.createElement("canvas"), gl = null, prog = null, tex = null, U = {}, alive = true, lost = false, t0 = performance.now();
+		var want = (CRT_LOOKS[look] || CRT_LOOKS.crt).slice(), p = want.slice(), sw = 0, sh = 0, cw = 0, ch = 0;
+		var previewFrame = null, previewScale = 1, previewObserver = null;
+		// (a card that would only pretend, drawing on the processor, is refused: that would cost more than it is worth)
+		try { gl = cv.getContext("webgl", { alpha: false, antialias: false, depth: false, stencil: false, failIfMajorPerformanceCaveat: true }); } catch (e) { gl = null; }
+		if (!gl) { return null; }
+		function shader(type, text) { var s = gl.createShader(type); gl.shaderSource(s, text); gl.compileShader(s); return gl.getShaderParameter(s, gl.COMPILE_STATUS) ? s : null; }
+		function setup() {
+			var vs = shader(gl.VERTEX_SHADER, "attribute vec2 pos; varying vec2 uv; void main() { uv = pos * 0.5 + 0.5; gl_Position = vec4(pos, 0.0, 1.0); }"), fs = shader(gl.FRAGMENT_SHADER, CRT_FRAG), buf;
+			if (!vs || !fs) { return false; }
+			prog = gl.createProgram(); gl.attachShader(prog, vs); gl.attachShader(prog, fs); gl.linkProgram(prog);
+			if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) { return false; }
+			gl.useProgram(prog);
+			// one big triangle that covers the picture
+			buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+			gl.enableVertexAttribArray(gl.getAttribLocation(prog, "pos")); gl.vertexAttribPointer(gl.getAttribLocation(prog, "pos"), 2, gl.FLOAT, false, 0, 0);
+			tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tex);
+			gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+			gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+			gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+			["tex", "src", "res", "time", "grid", "a", "b"].forEach(function (n) { U[n] = gl.getUniformLocation(prog, n); });
+			gl.uniform1i(U.tex, 0);
+			sw = sh = cw = ch = 0;
+			return true;
+		}
+		if (!setup()) { return null; }
+		cv.style.cssText = "position:absolute;left:0;top:0;display:none;";
+		host.appendChild(cv);
+		function onLost(e) { e.preventDefault(); lost = true; src.style.visibility = ""; cv.style.display = "none"; }
+		function onBack() { if (alive && setup()) { lost = false; api.draw(); } }
+		cv.addEventListener("webglcontextlost", onLost, false);
+		cv.addEventListener("webglcontextrestored", onBack, false);
+		var api = {
+			look: function (name) { if (CRT_LOOKS[name]) { want = CRT_LOOKS[name]; } },
+			draw: function () {
+				var w = src.clientWidth || host.clientWidth, h = src.clientHeight || host.clientHeight, d, dw, dh, i, lines;
+				if (!alive || lost || !w || !h) { return; }
+				// Draw the phosphor mask at the displayed resolution. Downsampling a full-size mask creates coloured bands.
+				d = Math.min((window.devicePixelRatio || 1) * previewScale, 2);
+				d = Math.min(d, Math.sqrt(2300000 / (w * h)));
+				dw = Math.max(2, Math.round(w * d)); dh = Math.max(2, Math.round(h * d));
+				if (w !== cw || h !== ch || dw !== cv.width || dh !== cv.height) {
+					cw = w; ch = h;
+					cv.style.width = w + "px"; cv.style.height = h + "px";
+					cv.width = dw; cv.height = dh;
+					gl.viewport(0, 0, cv.width, cv.height);
+				}
+				for (i = 0; i < p.length; i++) { p[i] += (want[i] - p[i]) * 0.12; }
+				gl.bindTexture(gl.TEXTURE_2D, tex);
+				try { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, src); } catch (err) { src.style.visibility = ""; cv.style.display = "none"; return; }
+				sw = src.width; sh = src.height;
+				// dark lines between the rows only where a row is tall enough on screen to have a gap in it
+				lines = p[1] * K.clamp((cv.height / sh - 1.6) / 1.8, 0, 1);
+				gl.uniform2f(U.src, sw, sh); gl.uniform2f(U.res, cv.width, cv.height);
+				gl.uniform1f(U.time, ((performance.now() - t0) / 1000) % 600); gl.uniform1f(U.grid, p[8] * K.clamp((cv.height / sh - 2) / 2, 0, 1));
+				gl.uniform4f(U.a, p[0], lines, p[2] * K.clamp((cv.height / sh - 1.6) / 1.8, 0, 1), p[3]); gl.uniform4f(U.b, p[4], p[5], p[6], p[7]);
+				gl.drawArrays(gl.TRIANGLES, 0, 3);
+				if (cv.style.display !== "block") { cv.style.display = "block"; src.style.visibility = "hidden"; }
+			},
+			stop: function () {
+				if (!alive) { return; }
+				alive = false;
+				if (previewObserver) { previewObserver.disconnect(); }
+				cv.removeEventListener("webglcontextlost", onLost, false); cv.removeEventListener("webglcontextrestored", onBack, false);
+				src.style.visibility = "";
+				if (cv.parentNode) { cv.parentNode.removeChild(cv); }
+				try { var ext = gl.getExtension("WEBGL_lose_context"); if (ext) { ext.loseContext(); } } catch (e) {}
+			}
+		};
+		if (new URLSearchParams(location.search).has("preview")) { previewFrame = window.frameElement; }
+		if (previewFrame && previewFrame.offsetWidth) {
+			function fitPreview() { previewScale = previewFrame.getBoundingClientRect().width / previewFrame.offsetWidth || 1; }
+			fitPreview();
+			previewObserver = new MutationObserver(function () { fitPreview(); api.draw(); });
+			previewObserver.observe(previewFrame, { attributes: true, attributeFilter: ["style"] });
+		}
+		return api;
+	};
+	K.CRT_OPTIONS = [["", "Sharp pixels"], ["crt", "Curved television tube"], ["arcade", "Arcade cabinet monitor"], ["vhs", "Worn video tape"], ["lcd", "Handheld screen"]];
 
 	// Registers a background so it shows up in the "Starting soon / BRB" screens and the "Animated background" template too.
 	// def: { id, label, colors: [c1, c2, c3], start: function (host, o) -> { stop } }

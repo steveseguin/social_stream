@@ -1,3 +1,7 @@
+/*! Copyright (c) Social Stream Ninja contributors. https://socialstream.ninja/
+ * SPDX-License-Identifier: GPL-3.0-only
+ * When redistributing, retain the copyright, license and warranty notices. Mark and date modifications.
+ */
 /* Overlays that react to the OBS browser source API (window.obsstudio events), plus slow "over the stream" effects. */
 (function () {
 	"use strict";
@@ -584,6 +588,7 @@
 		size: [420, 330],
 		sizeFor: function (c) {
 			var lines = SSO.lines(c.items), n = Math.max(1, lines.length);
+			if (c.layout === "cuedesk") return [Math.round(c.fontsize * 20 + 24), Math.round(c.fontsize * (n * 2.04 + (c.title ? 3.4 : 1.6)) + 12)];
 			// A row is as wide as its words (about 0.62 of the font size per letter), plus a tick and a gap for every part and
 			// room for the clock on the one in progress. Counting parts alone left the last one cut off.
 			var letters = lines.reduce(function (sum, line) { return sum + String(line).split("|")[0].trim().length; }, 0);
@@ -594,7 +599,7 @@
 			{ key: "items", label: "Parts of the show (Name|scene name contains, one per line)", type: "textarea", group: "Content", default: "Starting soon|start\nJust chatting|chat\nGameplay|game\nBe right back|brb, be right back, break\nEnding|end", help: "A part lights up when the OBS scene name contains its keyword (several keywords: separate with commas). Leave the keyword off to match the part's own name." },
 			{ key: "ticks", label: "Tick off finished parts", type: "bool", group: "Content", default: true },
 			{ key: "showtime", label: "Show the time on the current part", type: "bool", group: "Content", default: true },
-			{ key: "layout", label: "Layout", type: "select", group: "Style", default: "list", options: [["list", "List"], ["row", "Row along the screen"]] },
+			{ key: "layout", label: "Layout", type: "select", group: "Style", default: "list", options: [["list", "List"], ["row", "Row along the screen"], ["cuedesk", "Cue Desk"]] },
 			{ key: "dim", label: "Brightness of the other parts", type: "range", group: "Style", default: 0.6, min: 0.15, max: 1, step: 0.05 }
 		].concat(lookFields({ fontsize: 22, font: "Inter", bgopacity: 0.6, accent: "ffd23f", radius: 14 })),
 		presets: [
@@ -605,6 +610,9 @@
 			{ name: "Cozy to-do", tags: ["cozy", "cute"], values: { title: "today's plan", font: "Kalam", fontsize: 26, accent: "f5b971", bg: "3b2a20", bgopacity: 0.8, fg: "fff3dc", radius: 22 } }
 		],
 		css: [
+			".rd.cuedesk{position:relative;box-sizing:border-box;width:20em;max-width:100%;min-width:0;border:.075em solid #748681;box-shadow:inset 0 .08em 0 #ffffff3d,inset 0 -.14em 0 #0006;}.rd.cuedesk .rd-title{position:relative;display:flex;align-items:center;justify-content:space-between;gap:1em;margin:.1em 0 .55em;padding:.15em .12em .48em;border-bottom:2px solid currentColor;font-size:1.08em;font-weight:700;line-height:1;opacity:1;letter-spacing:.035em;overflow-wrap:anywhere;}.rd.cuedesk .rd-title:after{content:'';flex:0 0 2.4em;height:.54em;background:radial-gradient(circle,currentColor 0 .06em,transparent .075em) 0 0/.28em .25em;opacity:.68;}",
+			".rd.cuedesk .rd-item{position:relative;box-sizing:border-box;min-height:1.82em;padding:.16em .36em .16em .2em;border-radius:.15em;white-space:normal;line-height:1.08;border-bottom:1px solid #93a19e66;transform:none;}.rd.cuedesk .rd-name{font-weight:600;overflow-wrap:anywhere;min-width:0;}.rd.cuedesk .rd-mark{box-sizing:border-box;width:2em;height:1.26em;margin-right:.55em;display:flex;align-items:center;justify-content:center;border-radius:.16em;box-shadow:inset 0 0 0 1px #a2aba8,inset 0 -.15em 0 #0003;font:700 .76em/1 Consolas,monospace;opacity:1;}.rd.cuedesk .rd-mark:before{content:attr(data-cue);}.rd.cuedesk .cur .rd-mark{animation:none;color:var(--rd-key-ink)!important;box-shadow:inset 0 .12em 0 #fff5,inset 0 -.14em 0 #0003!important;}.rd.cuedesk .done .rd-mark:before{content:none;}.rd.cuedesk .done .rd-mark:after{left:.78em;top:.24em;}.rd.cuedesk .cur .rd-name:before{content:'';display:inline-block;margin-right:.4em;border-left:.36em solid var(--rd-key);border-top:.25em solid transparent;border-bottom:.25em solid transparent;}.rd.cuedesk .rd-time{font:700 .84em/1 Consolas,monospace;opacity:1;margin-left:.5em;}.rd.cuedesk .rd-time:not(:empty){padding:.25em .34em;border:1px solid currentColor;border-radius:.15em;}",
+			".rd.cuedesk .rd-item:not(.cur) .rd-mark{background:linear-gradient(160deg,#dddcc7,#9bab9f);color:#243933;border:1px solid #182c27;box-shadow:inset 0 .1em 0 #fff8,0 .07em .05em #071a16;}.rd.cuedesk .rd-time:not(:empty){background:#152621;color:var(--rd-key);border-color:#182d24;box-shadow:inset 0 .11em .19em #0008,0 1px 0 #c3cbb255;}.rd.cuedesk .rd-item.cur{box-shadow:inset .11em 0 0 var(--rd-key);}.rd.cuedesk .rd-item.cur .rd-mark{margin-left:.16em;margin-right:.39em;}",
 			".rd{display:inline-block;text-align:left;min-width:11em;}",
 			".rd-title{font-size:.7em;letter-spacing:.14em;text-transform:uppercase;opacity:.8;margin:0 .5em .5em;}",
 			".rd-list{display:flex;flex-direction:column;}",
@@ -622,16 +630,25 @@
 		].join("\n"),
 		render: function (root, c, ctx) {
 			SSO.loadFont(c.font);
-			var el = panel(root, c, "rd" + (c.layout === "row" ? " row" : "")), preview = ctx && ctx.preview, alive = true;
+			var el = panel(root, c, "rd" + (c.layout === "row" ? " row" : c.layout === "cuedesk" ? " cuedesk" : "")), preview = ctx && ctx.preview, alive = true;
 			var accent = SSO.color(c.accent), key = "rundown:" + (c.title || "show");
+			if (c.layout === "cuedesk") {
+				el.style.setProperty("--rd-key", accent);
+				el.style.setProperty("--rd-key-ink", SSO.kit.inkOn(accent));
+			}
 			var parts = SSO.lines(c.items).map(function (line) {
 				var b = line.split("|"), name = b[0].trim();
 				return { name: name, keys: words(b.length > 1 && b[1].trim() ? b.slice(1).join("|") : name) };
 			}).filter(function (p) { return p.name; });
-			el.innerHTML = (c.title ? '<div class="rd-title">' + esc(c.title) + "</div>" : "") + '<div class="rd-list">' + parts.map(function (p) {
-				return '<div class="rd-item"><span class="rd-mark"></span><span class="rd-name">' + esc(p.name) + '</span><span class="rd-time"></span></div>';
+			el.innerHTML = (c.title ? '<div class="rd-title">' + esc(c.title) + "</div>" : "") + '<div class="rd-list">' + parts.map(function (p, i) {
+				var cue = c.layout === "cuedesk" ? ' data-cue="' + SSO.pad(i + 1) + '"' : "";
+				return '<div class="rd-item"><span class="rd-mark"' + cue + '></span><span class="rd-name">' + esc(p.name) + '</span><span class="rd-time"></span></div>';
 			}).join("") + "</div>";
 			var rows = el.querySelectorAll(".rd-item");
+			if (c.layout === "cuedesk") {
+				var unitsHigh = Math.max(1, rows.length) * 2.04 + (c.title ? 3.4 : 1.6);
+				el.style.fontSize = "min(" + c.fontsize + "px,4.6vw," + 96 / unitsHigh + "vh)";
+			}
 			// Remembered for a few hours, so a source that reloads on every scene switch keeps its ticks.
 			var st = { cur: -1, since: Date.now(), done: [], seen: 0 };
 			if (!preview) { try { var saved = JSON.parse(SSO.store.get(key) || "null"); if (saved && Date.now() - saved.seen < 4 * 3600000 && saved.n === parts.length) { st = saved; } } catch (e) {} }
@@ -666,7 +683,15 @@
 			} else { SSO.obs.scene(function (sc) { if (alive && sc && sc.name) { scene(sc.name); } }); }
 			paint();
 			var beat = 0;
-			setInterval(function () { if (alive) { paint(); if (++beat % 15 === 0) { save(); } } }, 1000);
+			setInterval(function () {
+				if (!alive) { return; }
+				var time = c.showtime && el.querySelector(".rd-item.cur .rd-time");
+				if (time) {
+					var elapsed = SSO.formatDuration(Date.now() - st.since);
+					if (time.textContent !== elapsed) { time.textContent = elapsed; }
+				}
+				if (++beat % 15 === 0) { save(); }
+			}, 1000);
 		}
 	});
 

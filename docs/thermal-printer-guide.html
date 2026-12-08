@@ -64,7 +64,7 @@
 <link rel="stylesheet" href="css/visual-guides.css">
 </head>
 <body class="visual-guide">
-	<header class="site-header"><div class="site-bar"><a class="site-brand" href="../index.html"><img src="../icons/logo.svg" width="32" height="32" alt=""><span>Social Stream Ninja</span></a><nav class="site-nav" id="ssn-site-nav" aria-label="Main navigation"><a href="../index.html">Home</a><a href="../docs/features.html">Features</a><a href="../docs/inspiration.html" class="site-priority-inspiration">Inspiration</a><a href="../docs/download.html">Download</a><a href="../docs/guides.html">Guides</a><a href="../docs/commands.html">Commands &amp; API</a><a href="../docs/supported-sites.html">Supported Sites</a><a href="../docs/overlay-gallery.html" class="site-priority-gallery">Overlay Gallery</a><a href="../docs/services.html" class="site-priority-hire">Hire</a><a href="../docs/support.html">Support</a></nav><div class="site-actions"><button class="site-theme" type="button" aria-label="Switch theme"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18Z" fill="currentColor" stroke="none"/></svg></button><button class="site-menu" type="button" aria-label="Open navigation menu" aria-expanded="false" aria-controls="ssn-site-nav"><span aria-hidden="true">&#9776;</span></button></div></div></header>
+	<header class="site-header"><div class="site-bar"><a class="site-brand" href="../index.html"><img src="../icons/logo.svg" width="32" height="32" alt=""><span>Social Stream Ninja</span></a><nav class="site-nav" id="ssn-site-nav" aria-label="Main navigation"><a href="../index.html">Home</a><a href="../docs/features.html">Features</a><a href="../docs/inspiration.html">Inspiration</a><a href="../docs/download.html">Download</a><a href="../docs/guides.html">Guides</a><a href="../docs/supported-sites.html">Supported Sites</a><a href="../docs/overlay-gallery.html">Overlay Gallery</a><a href="../docs/support.html">Support</a></nav><div class="site-actions"><button class="site-theme" type="button" aria-label="Switch theme"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18Z" fill="currentColor" stroke="none"/></svg></button><button class="site-menu" type="button" aria-label="Open navigation menu" aria-expanded="false" aria-controls="ssn-site-nav"><span aria-hidden="true">&#9776;</span></button></div></div></header>
 
 	<section class="page-hero"><div class="container"><h1>Thermal Printers And Stream Labels</h1><p>Turn purchases, donations, and chat events into physical receipts, stickers, tickets, or pickup tags.</p></div></section>
 
@@ -140,7 +140,7 @@
 				<details class="guide-extra">
 					<summary>For flow builders: print results and buyer numbers</summary>
 					<p>The action adds <code>meta.thermalPrintResult.success</code>, plus an error or code when something fails, for later steps. Success means the job was sent to Windows, not that paper came out. Check the Windows print queue before retrying, or you may get duplicate labels.</p>
-					<p>A Counter numbers purchases, not unique buyers. Giving the same number to every purchase by one buyer needs a separate buyer-to-number list, reset at the start of each stream. User Memory's reason field is plain text, not a buyer-number counter.</p>
+					<p>A Counter gives each purchase a new number. To sort Whatnot items into the same physical bin for a returning buyer, open the private <a href="monetization.html#whatnot-buyer-bins">Live buyer bins</a> list during your show. The example labels identify the buyer by username.</p>
 				</details>
 			</div>
 
@@ -154,7 +154,7 @@
 					<li>Turn the flow on and save. It imports turned off.</li>
 					<li>Keep your Whatnot source open with stream-event capture on.</li>
 				</ol>
-				<div class="warning-note"><strong>A sale label doesn't mean it's paid.</strong> Each notice prints as it arrives. The flow doesn't wait for payment, fix an earlier label, or give out buyer numbers. Missing fields print blank. A failure notice with no buyer, item, or order details can't tell you which label it belongs to.</div>
+				<div class="warning-note"><strong>A sale label doesn't mean it's paid.</strong> Each notice prints as it arrives. The flow doesn't wait for payment or fix an earlier label. Missing fields print blank. If a failure notice has no buyer, item, or order details, check Seller Hub.</div>
 				<details class="guide-extra">
 					<summary>How the example flow works</summary>
 					<p>It uses <strong>Event Type (Advanced) &rarr; Custom Event</strong> for <code>product_sold</code> and <code>payment_failed</code>, filtered to Whatnot. Bids and auction-ending notices don't print. See the <a href="event-reference.html#whatnot">Whatnot event fields</a>.</p>

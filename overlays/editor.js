@@ -1,8 +1,47 @@
 (function () {
+	var gallery = new URLSearchParams(location.hash.slice(1)).get("gallery") || (history.state && history.state.studioGallery);
+	if (gallery) document.querySelector(".studio-breadcrumb a").href = "index.html#" + gallery;
+})();
+
+document.addEventListener("DOMContentLoaded", function () {
 	var $ = function (id) { return document.getElementById(id); };
 	var params = new URLSearchParams(location.search);
+	var gallery = document.querySelector(".studio-breadcrumb a").hash.slice(1);
 	var def = SSO.get(params.get("t")) || SSO.list()[0];
 	var cfg = SSO.readConfig(def);
+	// Older editor bookmarks carry the actual frame settings as well as a numeric gallery position.
+	if (gallery && def.id === "frame") {
+		var filters = new URLSearchParams(gallery);
+		if (/^frame\.\d+$/.test(filters.get("pick"))) {
+			var original = SSO.buildQuery(def, cfg);
+			var frame = def.presets.find(function (preset) { return SSO.presetQuery(def, preset) === original; });
+			if (frame) {
+				filters.set("pick", "frame:" + frame.name);
+				gallery = filters.toString();
+				document.querySelector(".studio-breadcrumb a").href = "index.html#" + gallery;
+			}
+		}
+	}
+	var viewerBase = SSO.viewerBase();
+	if (!def.still && !/^https?:$/.test(location.protocol)) {
+		// Only check the public design ID. Session details and edited settings stay local.
+		var stableStudio = "https://socialstream.ninja/overlays/";
+		fetch(stableStudio + encodeURIComponent(def.id) + "/", { credentials: "omit", referrerPolicy: "no-referrer" })
+			.then(function (response) { return response.ok ? response.text() : ""; })
+			.then(function (html) {
+				if (!html) return;
+				var head = new DOMParser().parseFromString(html.split(/<\/head>/i)[0] + "</head>", "text/html").head;
+				var marker = head.querySelector('meta[name="ssn-overlay-design"]');
+				var robots = head.querySelector('meta[name="robots"]');
+				if (!marker || marker.content !== def.id || (robots && /\b(noindex|none)\b/i.test(robots.content))) return;
+				var stable = head.querySelector('meta[name="ssn-studio-viewer"]');
+				var local = document.querySelector('meta[name="ssn-studio-viewer"]');
+				if (!stable || !local || !local.content || stable.content !== local.content) return;
+				viewerBase = stableStudio + "view.html";
+				var link = new URL($("url").value);
+				$("open").href = $("url").value = viewerBase + link.search;
+			}).catch(function () { /* The beta link also works when the stable check is unavailable. */ });
+	}
 	// Settings can sit after the # in the link, so the skip link must not put "#form" in their place.
 	document.querySelector(".studio-skip").addEventListener("click", function (event) { event.preventDefault(); $("form").focus(); });
 	// A still picture (channel art) is downloaded as PNG files; it has no OBS link, size or events.
@@ -24,7 +63,11 @@
 	var mine = readMine();
 	var sizeTouched = !still && (params.has("w") || params.has("h"));
 	var extra = new URLSearchParams();
-	["css", "b64css", "cssb64", "scale"].forEach(function (key) { if (params.has(key)) { extra.set(key, params.get(key)); } });
+	var extraKeys = ["css", "b64css", "cssb64", "scale"];
+	if (def.fields.some(function (field) { return field.key === "session"; })) {
+		extraKeys = extraKeys.concat(["server", "server2", "server3", "localserver", "localserverport", "lanonly"]);
+	}
+	extraKeys.forEach(function (key) { if (params.has(key)) { extra.set(key, params.get(key)); } });
 	var size = still ? [0, 0] : [parseInt(params.get("w"), 10) || 0, parseInt(params.get("h"), 10) || 0];
 
 	// template picker
@@ -42,11 +85,21 @@
 	});
 	$("tpl").value = def.id;
 	$("tpl").addEventListener("change", function () {
-		location.href = "editor.html?" + SSO.presetQuery(SSO.get($("tpl").value), SSO.get($("tpl").value).presets[0]);
+		var next = SSO.get($("tpl").value);
+		var target = new URLSearchParams(SSO.presetQuery(next, next.presets[0]));
+		var nextTrigger = SSO.alertFor(next, (next.presets[0] && next.presets[0].values) || {});
+		if (SSO.alertFor(def, cfg) && nextTrigger && (cfg.session || "").trim()) {
+			["session", "password", "mindonation"].forEach(function (key) { if (cfg[key] && (key !== "mindonation" || SSO.isDonationTrigger(nextTrigger))) { target.set(key, cfg[key]); } });
+			["server", "server2", "server3", "localserver", "localserverport", "lanonly"].forEach(function (key) {
+				if (extra.has(key)) { target.set(key, extra.get(key)); }
+			});
+		}
+		location.href = "editor.html?" + target.toString() + (gallery ? "#gallery=" + encodeURIComponent(gallery) : "");
 	});
 	$("name").textContent = def.name;
 	$("desc").textContent = def.description || "";
 	document.title = def.name + " - Overlay Editor - Social Stream Ninja";
+	SSO.describeDesign(def);
 
 	// Sample words come with the overlay: its defaults, and the words its styles bring. Anything else in a text box is
 	// the viewer's own.
@@ -84,6 +137,13 @@
 
 	// ---------- form ----------
 	function visible(field) {
+		var trigger = SSO.alertFor(def, cfg);
+		if (def.alertTrigger && !trigger && ["session", "mindonation", "password"].indexOf(field.key) !== -1) { return false; }
+		if (field.key === "mindonation" && def.alertTrigger && !SSO.isDonationTrigger(trigger)) { return false; }
+		if (trigger && (cfg.session || "").trim()) {
+			if (["onload", "onshow", "every", "replay", "when", "after"].indexOf(field.key) !== -1) { return false; }
+			if (def.id === "coins3d" && field.key === "length") { return true; }
+		}
 		if (!field.show) { return true; }
 		return Object.keys(field.show).every(function (k) {
 			var want = field.show[k];
@@ -113,12 +173,16 @@
 				});
 				sel.value = item.net;
 				sel.setAttribute("aria-label", "Network");
-				sel.addEventListener("change", function () { item.net = sel.value; save(); });
+				sel.addEventListener("change", function () { item.net = sel.value; labelInput(); save(); });
 				var inp = document.createElement("input");
 				inp.type = "text";
 				inp.value = item.handle;
-				inp.placeholder = "@handle or link";
-				inp.setAttribute("aria-label", "Handle");
+				function labelInput() {
+					var sponsor = item.net === "sponsor";
+					inp.placeholder = sponsor ? "Sponsor name" : "@handle or link";
+					inp.setAttribute("aria-label", sponsor ? "Sponsor name" : "Handle");
+				}
+				labelInput();
 				inp.addEventListener("input", function () { item.handle = inp.value; save(); });
 				var up = document.createElement("button");
 				up.type = "button";
@@ -163,15 +227,16 @@
 		apply(event.data);
 	});
 
-	function imageUploadButton(input) {
+	function imageUploadButton(input, face) {
 		var button = document.createElement("button");
 		var products = def.id === "merch" && input.id === "f-products";
 		button.type = "button";
 		button.className = "btn small";
-		button.textContent = "Upload image";
+		button.textContent = face ? "Upload" : "Upload image";
+		if (face) { button.setAttribute("aria-label", "Upload image for face " + face); }
 		if (products) { button.title = "Upload an image for the product on the current line"; }
 		button.addEventListener("click", function () {
-			var line, original;
+			var line, original, initialFace = face && input.value;
 			if (products) {
 				line = input.value.slice(0, input.selectionStart).split("\n").length - 1;
 				original = input.value.split("\n")[line];
@@ -189,6 +254,10 @@
 					parts[2] = result.url;
 					lines[line] = parts.join("|");
 					input.value = lines.join("\n");
+				} else if (face) {
+					if (input.value !== initialFace) { toast("This face changed. Choose the image again."); return; }
+					var caption = cfg.rows ? input.value.indexOf("|") : -1;
+					input.value = result.url + (caption >= 0 ? " " + input.value.slice(caption) : "");
 				} else if (input.tagName === "TEXTAREA") {
 					input.value += (input.value && !input.value.endsWith("\n") ? "\n" : "") + result.url;
 				} else {
@@ -209,6 +278,49 @@
 			pendingUploads.set(popup, apply);
 		});
 		return button;
+	}
+
+	window.addEventListener("message", function (event) {
+		if (!SSO.isPreviewMessageFrom(event, $("preview").contentWindow) || !event.data ||
+			typeof event.data.ssoWeather !== "string" || event.data.place !== cfg.place) { return; }
+		var field = $("form").querySelector('[data-key="place"] .help');
+		if (field) { field.textContent = event.data.ssoWeather; }
+	});
+
+	function cubeFaces(wrap, text) {
+		var holder = document.createElement("div");
+		var bulk = document.createElement("details");
+		var summary = document.createElement("summary");
+		summary.textContent = "Edit as text";
+		bulk.appendChild(summary); bulk.appendChild(text); bulk.appendChild(imageUploadButton(text));
+		wrap.appendChild(holder); wrap.appendChild(bulk);
+		function draw() {
+			holder.textContent = "";
+			var faces = SSO.lines(text.value);
+			function row(value, index) {
+				var box = document.createElement("div");
+				box.className = "soc-row";
+				var input = document.createElement("input");
+				input.type = "text"; input.value = value;
+				input.placeholder = "Image link or text";
+				input.setAttribute("aria-label", "Face " + (index + 1));
+				input.addEventListener("input", function () {
+					faces[index] = input.value; text.value = faces.join("\n");
+					cfg.faces = text.value; mine.faces = true; update();
+				});
+				box.appendChild(input); box.appendChild(imageUploadButton(input, index + 1));
+				holder.appendChild(box);
+				return input;
+			}
+			faces.forEach(row);
+			var add = document.createElement("button");
+			add.type = "button"; add.className = "btn small"; add.textContent = "+ Add face";
+			add.addEventListener("click", function () {
+				faces.push(""); var input = row("", faces.length - 1); holder.appendChild(add); input.focus();
+			});
+			holder.appendChild(add);
+		}
+		text.addEventListener("input", draw); draw();
 	}
 
 	function control(field) {
@@ -255,8 +367,12 @@
 				ta.id = id;
 				ta.value = value;
 				ta.addEventListener("input", function () { cfg[field.key] = ta.value; mine[field.key] = true; update(); });
-				wrap.appendChild(ta);
-				if (field.image) { wrap.appendChild(imageUploadButton(ta)); }
+				if (def.id === "logocube" && field.key === "faces") {
+					label.removeAttribute("for"); cubeFaces(wrap, ta);
+				} else {
+					wrap.appendChild(ta);
+					if (field.image) { wrap.appendChild(imageUploadButton(ta)); }
+				}
 			} else if (field.type === "range") {
 				var row = document.createElement("div");
 				row.className = "row";
@@ -306,7 +422,8 @@
 				wrap.appendChild(crow);
 			} else {
 				var inp = document.createElement("input");
-				inp.type = field.type === "number" ? "number" : "text";
+				inp.type = field.type === "number" || field.type === "password" ? field.type : "text";
+				if (field.type === "password") { inp.autocomplete = "off"; }
 				inp.id = id;
 				if (field.type === "number") {
 					if (field.min != null) { inp.min = field.min; }
@@ -368,6 +485,13 @@
 			var el = $("form").querySelector('[data-key="' + f.key + '"]');
 			if (el) { el.style.display = visible(f) ? "" : "none"; }
 		});
+		if (typeof def.alertTrigger === "function") {
+			var session = $("f-session");
+			if (session) {
+				var section = session.closest("fieldset");
+				section.hidden = Array.prototype.every.call(section.querySelectorAll("[data-key]"), function (row) { return row.style.display === "none"; });
+			}
+		}
 	}
 
 	// ---------- preview + output ----------
@@ -419,18 +543,34 @@
 		var s = currentSize();
 		if (document.activeElement !== $("w")) { $("w").value = s[0]; }
 		if (document.activeElement !== $("h")) { $("h").value = s[1]; }
-		var link = SSO.viewerBase() + "?" + query;
+		var trigger = SSO.alertFor(def, cfg), displayQuery = query;
+		if (typeof def.alertTrigger === "function") {
+			var display = new URLSearchParams(query);
+			if (!trigger || !(cfg.session || "").trim()) {
+				["session", "password", "server", "server2", "server3", "localserver", "localserverport", "lanonly", "mindonation"].forEach(function (key) { display.delete(key); });
+			} else if (!SSO.isDonationTrigger(trigger)) { display.delete("mindonation"); }
+			displayQuery = display.toString();
+		}
+		var link = viewerBase + "?" + displayQuery;
 		$("url").value = link;
 		$("open").href = link;
 		$("hint").innerHTML = still ? still.hint : "In OBS: <b>Sources → + → Browser</b>, paste the link, and set width <b>" + s[0] + "</b> and height <b>" + s[1] + "</b>. Bookmark this page to edit it later." +
 			// A moment with a name or amount in it can be played by the alert box for real events.
-			(def.fields.some(function (f) { return f.live; }) ? " To play it for real follows, subs and tips with the viewer's name filled in, paste the link into the <b>Media</b> box of an alert under <b>Multi-Stream Alert Box → Event animations &amp; sound effects</b> in Social Stream Ninja." : "");
+			(trigger ? " The preview uses sample data. Enter your SSN session ID for live " + (SSO.isDonationTrigger(trigger) ? "donations." : "events.") : def.fields.some(function (f) { return f.live; }) ? " To play it for real follows, subs and tips with the viewer's name filled in, paste the link into the <b>Media</b> box of an alert under <b>Multi-Stream Alert Box → Event animations &amp; sound effects</b> in Social Stream Ninja." : "");
 		if (def.id === "seasonalvisitor") {
 			var chatLink = document.createElement("a");
 			chatLink.href = "../docs/games-gallery.html#" + (cfg.visitor === "turkey" ? "cranberryturkey" : "christmasmouse");
 			chatLink.textContent = "Use with the !visit chat command";
 			$("hint").appendChild(document.createTextNode(" "));
 			$("hint").appendChild(chatLink);
+		}
+		var engine = SSO.ENGINES && SSO.ENGINES[cfg.backdrop || cfg.engine];
+		if (engine && engine.credit && (!cfg.look || cfg.look === "engine")) {
+			var artist = document.createElement("a");
+			artist.href = engine.credit.url;
+			artist.textContent = engine.credit.name;
+			$("hint").appendChild(document.createTextNode(" Animation by "));
+			$("hint").appendChild(artist);
 		}
 		if (def.photoURL) {
 			var downloadPhoto = $("photoDownload");
@@ -451,19 +591,16 @@
 			if (typed) { tail += (tail ? "&" : "") + "mine=" + typed; }
 			if (tail) { tail = "#" + tail; }
 			pageLink = "editor.html?" + head + tail;
-			frameLink = "view.html?" + head + "&preview" + (strip ? "&row=1" : "") + tail;
+			frameLink = "view.html?" + head + "&preview=editor" + (strip ? "&row=1" : "") + tail;
 		}
-		try { history.replaceState(null, "", pageLink); } catch (e) {}
+		try { history.replaceState(gallery ? { studioGallery: gallery } : history.state, "", pageLink); } catch (e) {}
 		fit();
 		clearTimeout(timer);
 		timer = setTimeout(function () {
 			var frame = $("preview");
-			// A still picture's preview is swapped in place. Setting src would add an entry to the browser's history on
-			// every change, and Back would then step the preview to an older design while the form stayed on this one.
-			if (still) {
-				try { frame.contentWindow.location.replace(new URL(frameLink, location.href).href); return; } catch (e) {}
-			}
-			frame.src = frameLink;
+			// Preview edits belong to the current editor entry in browser history.
+			try { frame.contentWindow.location.replace(new URL(frameLink, location.href).href); }
+			catch (e) { frame.src = frameLink; }
 		}, now ? 0 : 300);
 	}
 	$("replay").addEventListener("click", function () { update(true); });
@@ -482,6 +619,35 @@
 		if (this.value) { sendObs(this.value, this.options[this.selectedIndex].text); }
 		this.value = "";
 	});
+	if (def.id === "clover" || def.id === "givingtree" || def.keepsakeSamples) {
+		var treeSample = def.id === "givingtree", sampleId = def.keepsakeSamples ? "keepsake-sample" : treeSample ? "tree-sample" : "clover-sample";
+		var tryReward = document.querySelector(".obs-test");
+		tryReward.title = def.keepsakeSamples ? "Preview a gift" : treeSample ? "Preview decorations on the tree" : "Preview a visit to Clover's meadow";
+		tryReward.innerHTML = '<label for="' + sampleId + '">' + (def.keepsakeSamples ? 'Try a gift' : treeSample ? 'Try the tree' : 'Try with Clover') + '</label><select id="' + sampleId + '"><option value="">Choose an event</option></select>';
+		var sampleSelect = $(sampleId);
+		var samples = def.keepsakeSamples || (treeSample ? [["small", "Small gift"], ["locket", "Portrait locket"], ["parcel", "Wrapped present"], ["full", "At goal"], ["empty", "Empty tree"]] :
+			[["donation", "Donation"], ["bits", "Bits"], ["sub", "Subscription"], ["gift", "Gift"], ["follow", "Follow"],
+			["hungry", "Looking for food"], ["bloom", "First bloom"], ["guest", "Weekly visitor"], ["nest", "Hatching day"],
+			["radish", "Plush radish"], ["basket", "Basket bed"], ["mended", "Well-loved bed"], ["sleepy", "Nap"]]);
+		samples.forEach(function (entry) {
+			sampleSelect.add(new Option(entry[1], entry[0]));
+		});
+		sampleSelect.addEventListener("change", function () {
+			if (this.value) $("preview").contentWindow.postMessage(def.keepsakeSamples ? { ssoKeepsakeSample: this.value } : treeSample ? { ssoTreeSample: this.value } : { ssoCloverSample: this.value }, location.protocol === "file:" ? "*" : location.origin);
+			this.value = "";
+		});
+	}
+	if (def.id === "clover") {
+		var giftGuide = document.createElement("details");
+		giftGuide.className = "vibe-filters";
+		giftGuide.innerHTML = '<summary>Gift guide</summary><ul>' +
+			'<li><b>Willow ball, 6 hours.</b> Use the toy reward.</li>' +
+			'<li><b>Plush radish, 7 days.</b> US$5, one gifted sub, or three paid visits.</li>' +
+			'<li><b>Patchwork quilt, 7 days.</b> US$15, three gifted subs, or five paid visits.</li>' +
+			'<li><b>Wicker bed, 14 days.</b> US$50 or ten gifted subs.</li></ul>' +
+			'<p>Paid visits count per viewer over seven days. Bits and other currencies use their estimated US dollar value. Gifts stay in this browser for this session ID, even between streams.</p>';
+		$("form").insertAdjacentElement("afterend", giftGuide);
+	}
 	function copyLink(text, message) {
 		var input = $("url");
 		var done = function () { toast(message); };
@@ -709,4 +875,4 @@
 
 	buildForm();
 	update(true);
-})();
+});

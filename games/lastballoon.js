@@ -1,3 +1,7 @@
+/*! Copyright (c) Social Stream Ninja contributors. https://socialstream.ninja/
+ * SPDX-License-Identifier: GPL-3.0-only
+ * When redistributing, retain the copyright, license and warranty notices. Mark and date modifications.
+ */
 // Last Balloon: chat guesses a hidden word one letter at a time. Typing a letter is a vote for it; the most wanted letter is
 // played. A wrong letter pops one of the balloons holding the rider above the pool, and when the last one goes the rider is
 // dunked. Whoever does most to solve a word rides the balloons for the next one. Typing the whole answer solves it at once.

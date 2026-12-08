@@ -1,5 +1,9 @@
+/*! Copyright (c) Social Stream Ninja contributors. https://socialstream.ninja/
+ * SPDX-License-Identifier: GPL-3.0-only
+ * When redistributing, retain the copyright, license and warranty notices. Mark and date modifications.
+ */
 /* Static overlay core: shared helpers + template registry for overlays/view.html, editor.html and index.html.
-   Static overlays never connect to an SSN session; every setting lives in the URL. Keep this Chrome 80 friendly. */
+   Overlay settings travel in the display URL. Keep this Chrome 80 friendly. */
 (function (global) {
 	"use strict";
 
@@ -39,8 +43,23 @@
 		{ key: "cyclehide", label: "…hide for (seconds)", type: "number", group: "Extras for any overlay", default: 30, min: 1, max: 3600, step: 1, global: true, show: { cycleshow: "!0" } }
 	];
 
+	SSO.alertFor = function (def, cfg) {
+		return typeof def.alertTrigger === "function" ? def.alertTrigger(cfg) : def.alertTrigger || "";
+	};
+	SSO.isDonationTrigger = function (trigger) { return trigger === "donation" || trigger === "bits"; };
 	SSO.register = function (def) {
 		def.fields = def.fields || [];
+		if (def.donations || def.alertTrigger) {
+			var group = def.donations ? "Donation alerts" : "Event alerts";
+			def.alertTrigger = def.alertTrigger || (def.donations === "bits" ? "bits" : "donation");
+			var alerts = [{ key: "session", label: "SSN session ID", type: "text", group: group,
+				help: typeof def.alertTrigger === "function" ? "Enter your session to play on the selected event." : "Enter your session for " + ({ donation: "donations", bits: "cheers", follow: "new followers", subscription: "new and returning subscribers", giftsub: "gifted subscriptions", raid: "incoming raids" })[def.alertTrigger] + ". Leave blank for manual or OBS triggers." }];
+			if (def.donations || def.donationThreshold) {
+				alerts.push({ key: "mindonation", label: "Minimum per donation (USD)", type: "number", group: group, default: 0, min: 0, step: 0.01, keep: true, show: { session: "!" } });
+			}
+			alerts.push({ key: "password", label: "Session password (if set)", type: "password", group: group, keep: true, show: { session: "!" } });
+			def.fields = alerts.concat(def.fields);
+		}
 		def.presets = def.presets || [];
 		def.size = def.size || [800, 200];
 		// A still picture (def.still, channel art) is downloaded, never loaded in OBS, so the OBS extras do not apply.
@@ -51,6 +70,22 @@
 		templateMap[def.id] = def;
 	};
 	SSO.list = function () { return templates.slice(); };
+
+	// Use catalog text only. Custom messages and session settings stay out of page metadata.
+	SSO.describeDesign = function (def) {
+		var title = document.querySelector('meta[property="og:title"]');
+		if (title) { title.content = def.name + " | Social Stream Ninja"; }
+		var source = document.querySelector('meta[name="dcterms.source"]');
+		if (source) {
+			var publicDesign = !def.directOnly || def.presets.some(function (preset) { return preset.gallery; });
+			source.content = "https://socialstream.ninja/overlays/" + (publicDesign ? encodeURIComponent(def.id) + "/" : "editor.html?t=" + encodeURIComponent(def.id));
+		}
+		if (def.description) {
+			document.querySelectorAll('meta[name="description"],meta[property="og:description"]').forEach(function (tag) {
+				tag.content = def.description;
+			});
+		}
+	};
 
 	// Governed frames can be more than 50ms apart. Keep their elapsed time, but
 	// retain each animation's pause limit after a hidden tab or a long stall.
@@ -179,12 +214,12 @@
 		return SSO.buildQuery(def, cfg);
 	};
 
-	// Static overlays are hosted on the website; extension/app copies still hand out the public URL.
+	// A full local checkout can contain designs available only on the beta site.
 	SSO.viewerBase = function () {
 		if (/^https?:$/.test(global.location.protocol)) {
 			return global.location.href.split("?")[0].split("#")[0].replace(/[^\/]*$/, "") + "view.html";
 		}
-		return "https://socialstream.ninja/overlays/view.html";
+		return "https://socialstream.ninja/beta/overlays/view.html";
 	};
 
 	// ---------- fonts ----------
@@ -232,7 +267,14 @@
 		["Saira Stencil One", "Saira Stencil (military)"],
 		["Mountains of Christmas", "Mountains of Christmas"],
 		["Butcherman", "Butcherman (Halloween)"],
-		["Great Vibes", "Great Vibes (script)"]
+		["Great Vibes", "Great Vibes (script)"],
+		["UnifrakturMaguntia", "Unifraktur (blackletter)"],
+		["Pirata One", "Pirata One (metal)"],
+		["Sniglet", "Sniglet (cute)"],
+		["Dancing Script", "Dancing Script (love)"],
+		["Amatic SC", "Amatic SC (autumn)"],
+		["Eater", "Eater (creepy)"],
+		["Cinzel Decorative", "Cinzel Decorative"]
 	];
 	var loadedFonts = {};
 	SSO.loadFont = function (name) {
@@ -297,6 +339,7 @@
 		buymeacoffee: { label: "Buy Me a Coffee", color: "#ffdd00", url: "https://buymeacoffee.com/", mono: { d: "M3 5h15v1.5h1.5a3.5 3.5 0 0 1 0 7H18c-.4 3.4-3.3 6-6.8 6H9.8C6 19.5 3 16.5 3 12.7V5zm15 3.5v3h1.5a1.5 1.5 0 0 0 0-3H18z" } },
 		streamlabs: { label: "Streamlabs tip", color: "#80f5d2", png: "streamlabs.png", url: "https://streamlabs.com/", mono: { d: "M5 4h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM8 9v6h2V9zM12 9v6h4V9z" } },
 		fourthwall: { label: "Merch store", color: "#ffffff", png: "fourthwall.png", url: "", mono: { d: "M8 3l4 2 4-2 5 3-2 4-2-1v12H7V9L5 10 3 6z" } },
+		sponsor: { label: "Sponsor", color: "#ffc879", url: "", mono: { stroke: true, d: "M1 7l3-1 3 7-3 2zM17 12l3-7 3 1-3 8zM6 8l3-1 3 1m6 0-3-1c-1-.3-2 .1-3 1l-3 3c1 1.5 2.2 1.4 3.5.3l1-.8 5 4c1.3 1.2-.3 3-1.7 2l-3-2.3m3.2 2.5c.8 1.4-.9 2.6-2.1 1.7l-2.4-1.8m2.7 2c.3 1.4-1.3 2-2.4 1.2L6.1 14l-.4-1" } },
 		website: { label: "Website", color: "#8ab4f8", url: "", mono: { stroke: true, d: "M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zM2 12h20M12 2c2.8 2.7 4 6.2 4 10s-1.2 7.3-4 10c-2.8-2.7-4-6.2-4-10s1.2-7.3 4-10z" } },
 		email: { label: "Email", color: "#8ab4f8", url: "mailto:", mono: { stroke: true, d: "M3 5h18v14H3zM3 6l9 7 9-7" } },
 		custom: { label: "Link", color: "#8ab4f8", url: "", mono: { stroke: true, d: "M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1" } }
@@ -590,9 +633,14 @@
 			cb(null);
 		}
 	};
+	// Browsers can report a local file frame's message origin as "null" even when location.origin is "file://".
+	SSO.isPreviewMessageFrom = function (event, frame) {
+		return event.source === frame && (event.origin === global.location.origin ||
+			(frame !== global && global.location.protocol === "file:" && event.origin === "null"));
+	};
 	global.addEventListener("message", function (e) {
 		var d = e.data;
-		if (new URLSearchParams(global.location.search).has("preview") && e.source === global.parent && e.origin === global.location.origin &&
+		if (new URLSearchParams(global.location.search).has("preview") && SSO.isPreviewMessageFrom(e, global.parent) &&
 			d && typeof d.ssoObsEvent === "string" && /^obs(?:SceneChanged|Source(?:Visible|Active)Changed|Streaming(?:Starting|Started|Stopping|Stopped)|Recording(?:Starting|Started|Paused|Unpaused|Stopping|Stopped)|Replaybuffer(?:Started|Saved|Stopped)|Virtualcam(?:Started|Stopped))$/.test(d.ssoObsEvent)) {
 			var ev;
 			try { ev = new CustomEvent(d.ssoObsEvent, { detail: d.detail || {} }); } catch (err) { ev = document.createEvent("CustomEvent"); ev.initCustomEvent(d.ssoObsEvent, false, false, d.detail || {}); }

@@ -23,9 +23,14 @@
         #search-container {
             padding: 10px;
             background-color: #f0f0f0;
+            box-sizing: border-box;
+            max-height: 75vh;
+            overflow-y: auto;
+            flex-shrink: 0;
         }
         #search-input {
             width: 100%;
+            box-sizing: border-box;
             padding: 5px;
             font-size: 16px;
             margin-bottom: 10px;
@@ -108,8 +113,15 @@
         }
         .export-container {
             display: inline-flex;
+            flex-wrap: wrap;
             align-items: center;
             gap: 5px;
+        }
+        .export-container label {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            white-space: nowrap;
         }
         #export-button {
             padding: 5px 10px;
@@ -134,7 +146,8 @@
         }
         #date-filter-container {
             display: none;
-            margin-left: 5px;
+            flex-wrap: wrap;
+            gap: 5px;
         }
         .filter-label {
             font-weight: bold;
@@ -180,27 +193,27 @@
                 <button id="clear-filters" type="button">Reset Filters</button>
             </div>
             <div class="export-container">
-                <label class="filter-label" for="export-format">Format:</label>
-                <select id="export-format">
-                    <option value="json">JSON</option>
-                    <option value="tsv">TSV</option>
-                    <option value="html">HTML</option>
-                </select>
+                <label class="filter-label" for="export-format">Format:
+                    <select id="export-format">
+                        <option value="json">JSON</option>
+                        <option value="tsv">TSV</option>
+                        <option value="html">HTML</option>
+                    </select>
+                </label>
                 
-                <label class="filter-label" for="export-timeframe">Time Range:</label>
-                <select id="export-timeframe">
-                    <option value="all">All Time</option>
-                    <option value="day">Last 24 Hours</option>
-                    <option value="week">Last Week</option>
-                    <option value="month">Last Month</option>
-                    <option value="custom">Custom Range</option>
-                </select>
+                <label class="filter-label" for="export-timeframe">Time Range:
+                    <select id="export-timeframe">
+                        <option value="all">All Time</option>
+                        <option value="day">Last 24 Hours</option>
+                        <option value="week">Last Week</option>
+                        <option value="month">Last Month</option>
+                        <option value="custom">Custom Range</option>
+                    </select>
+                </label>
                 
                 <div id="date-filter-container">
-                    <label class="filter-label" for="date-filter-from">From:</label>
-                    <input type="date" id="date-filter-from">
-                    <label class="filter-label" for="date-filter-to">To:</label>
-                    <input type="date" id="date-filter-to">
+                    <label class="filter-label" for="date-filter-from">From: <input type="date" id="date-filter-from"></label>
+                    <label class="filter-label" for="date-filter-to">To: <input type="date" id="date-filter-to"></label>
                 </div>
 
                 <button id="export-button">Download</button>
@@ -209,6 +222,6 @@
         </div>
     </div>
     <div id="messages-container" role="region" aria-label="Saved messages" tabindex="0"></div>
-    <script type="text/javascript" src="./chathistory.js?v=2"></script>
+    <script type="text/javascript" src="./chathistory.js?v=5"></script>
 </body>
 </html>

@@ -1,3 +1,7 @@
+/*! Copyright (c) Social Stream Ninja contributors. https://socialstream.ninja/
+ * SPDX-License-Identifier: GPL-3.0-only
+ * When redistributing, retain the copyright, license and warranty notices. Mark and date modifications.
+ */
 // Chat Aquarium: a calm break screen where every chatter is a fish wearing their own face. Chatting makes a fish dart and
 // blow bubbles; a paid message drops food or a treasure chest and the whole tank rushes over. Fills any window shape.
 (function () {

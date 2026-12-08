@@ -144,7 +144,7 @@
 			var receipt = data.ssnCloudDelivery;
 			var payload = data.ssnCloudMessage;
 			var remoteType = remoteCloudReceipts && payload && (["twitch", "youtube", "chaturbate"].indexOf(payload.delete ? payload.delete.type : payload.type) !== -1 ||
-				receipt.v === 2 && ["kick", "tiktok", "cam4", "stripchat", "rumble", "whatnot", "chzzk", "sooplive", "bongacams", "camsoda", "streamate", "bilibili", "picarto", "piczel", "goodgame", "mixcloud", "nicovideo", "telegram", "vkvideo", "socialstreamchat", "rutube", "steam", "mixlr", "chatango", "nimo", "owncast", "vaughn", "pilled", "vpzone", "altstream", "starvios", "robotstreamer", "odysee", "nostr", "zapstream", "stageten", "irc", "kiwiirc", "streamplace", "pumpfun", "fc2", "peertube"].indexOf(payload.delete ? payload.delete.type : payload.type) !== -1);
+				receipt.v === 2 && ["kick", "tiktok", "cam4", "stripchat", "rumble", "whatnot", "chzzk", "sooplive", "bongacams", "camsoda", "streamate", "bilibili", "picarto", "piczel", "goodgame", "mixcloud", "nicovideo", "telegram", "vkvideo", "socialstreamchat", "rutube", "steam", "mixlr", "chatango", "nimo", "owncast", "vaughn", "pilled", "vpzone", "altstream", "starvios", "robotstreamer", "odysee", "nostr", "zapstream", "stageten", "irc", "kiwiirc", "streamplace", "pumpfun", "fc2", "peertube", "livejasmin"].indexOf(payload.delete ? payload.delete.type : payload.type) !== -1);
 			var remoteReceipt = receipt.v === 2 && remoteType;
 			if (remoteReceipt && (!remoteCloudReceiver || receipt.receiver !== remoteCloudReceiver.id)) return true;
 			if ((!remoteReceipt && (receipt.v !== 1 || remoteType)) || !/^[a-f0-9]{32}$/.test(receipt.stream || "") ||

@@ -21,6 +21,7 @@
   <url><loc>https://socialstream.ninja/docs/chat-games.html</loc></url>
   <url><loc>https://socialstream.ninja/docs/chat-history-guide.html</loc></url>
   <url><loc>https://socialstream.ninja/docs/chat-relay-guide.html</loc></url>
+  <url><loc>https://socialstream.ninja/docs/chat-voices.html</loc></url>
   <url><loc>https://socialstream.ninja/docs/chatbot-basics-guide.html</loc></url>
   <url><loc>https://socialstream.ninja/docs/chatbot-knowledge-guide.html</loc></url>
   <url><loc>https://socialstream.ninja/docs/commands.html</loc></url>
@@ -55,6 +56,7 @@
   <url><loc>https://socialstream.ninja/docs/headless-server-guide.html</loc></url>
   <url><loc>https://socialstream.ninja/docs/hype-train-top-bar.html</loc></url>
   <url><loc>https://socialstream.ninja/docs/inspiration.html</loc></url>
+  <url><loc>https://socialstream.ninja/docs/joystick-setup.html</loc></url>
   <url><loc>https://socialstream.ninja/docs/kick-setup-authentication.html</loc></url>
   <url><loc>https://socialstream.ninja/docs/knowledge-base.html</loc></url>
   <url><loc>https://socialstream.ninja/docs/llm-control-guide.html</loc></url>
@@ -117,6 +119,7 @@
   <url><loc>https://socialstream.ninja/docs/twitch-bot-account-chatbot.html</loc></url>
   <url><loc>https://socialstream.ninja/docs/twitch-eventsub-setup.html</loc></url>
   <url><loc>https://socialstream.ninja/docs/vdo-native-social-stream-guide.html</loc></url>
+  <url><loc>https://socialstream.ninja/docs/video-restreaming.html</loc></url>
   <url><loc>https://socialstream.ninja/docs/video-stats-bitrate.html</loc></url>
   <url><loc>https://socialstream.ninja/docs/waitlist-customization-guide.html</loc></url>
   <url><loc>https://socialstream.ninja/docs/windows-administrator-mode.html</loc></url>
@@ -125,6 +128,182 @@
   <url><loc>https://socialstream.ninja/fonts.html</loc></url>
   <url><loc>https://socialstream.ninja/lite/</loc></url>
   <url><loc>https://socialstream.ninja/lite/guide.html</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/ambient/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/arcadebreak/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/auction/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/backdrop/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/banner/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/bounce/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/bpm/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/breakboard/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/campfire/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/carddraw/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/cat/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/channelbanner/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/cheergems/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/city/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/clink/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/clock/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/clover/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/coinflip/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/coins3d/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/corners/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/countdown/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/countscreen/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/crypto/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/crystalball/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/cta/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/dadjoke/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/daynight/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/decks/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/deepspace/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/dice/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/diorama/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/disco3d/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/donuttoss/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/dragon/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/ferrywatch/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/fireplace/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/fireworks/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/fishtank/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/flag/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/floaties/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/followburst/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/frame/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/gamepad/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/garland/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/giftdrop/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/gingerbreadlane/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/giveaway/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/givingtree/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/glassbreak/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/growth/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/habitats/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/headerbar/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/hordes/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/hotbar/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/infocard/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/infocycle/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/island3d/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/johnnycastaway/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/kaiju/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/lanterns3d/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/lastlighthouse/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/launch/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/levelup/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/liquidlight/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/listdraw/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/livetimer/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/logocube/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/logostrip/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/lowerthird/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/lowerthirdfx/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/lunarcastaway/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/manualgoal/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/merch/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/meteor/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/midnightatlas/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/moment/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/moonjanitor/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/namedraw/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/napcorner/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/neonthanks/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/newsticker/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/nextstream/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/nightqueue/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/northpolelayover/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/note/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/nowplaying/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/numberdraw/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/orbitaldock/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/panels/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/parade/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/pets/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/photo/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/photoframe/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/pixelscenes/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/playercard/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/podium/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/pomodoro/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/prompt/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/qrcard/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/raid/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/raidfleet/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/rainhouse/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/recap/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/relicparty/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/remotedata/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/retro3d/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/retro8/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/retrofight/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/retrojourney/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/retroplay/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/rps/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/rules/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/rundown/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/scenename/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/scenetimer/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/schedule/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/screen/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/seasonal/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/seasonalvisitor/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/seasonfx/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/seasonstrip/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/shoutout/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/sidepanels/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/skyfall/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/skylight/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/sleighflyby/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/slideshow/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/socialcard/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/socialcycle/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/socialline/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/sociallist/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/spinner/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/splat/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/starlightcinema/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/starpatrol/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/status/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/stickerpop/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/stopwatch/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/storm/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/streamername/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/subforge/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/sunpath/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/supernova/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/terminal/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/tinyworld/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/tipbar/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/tipchest/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/tipcta/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/tipmenu/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/tipplane/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/title/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/tmnt/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/tmntrooftop/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/tmntvan/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/toast/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/tomatosplat/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/topbottom/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/topsongs/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/trivia/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/trophy3d/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/vault/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/visualizer/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/vkit/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/vscreen/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/vshop/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/weather/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/wilds/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/winner/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/winterstrip/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/wishlist/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/world2077/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/world2277/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/worldclocks/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/xmasfall/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/xmasframe/</loc></url>
   <url><loc>https://socialstream.ninja/privacy.html</loc></url>
   <url><loc>https://socialstream.ninja/streamdeck/</loc></url>
   <url><loc>https://socialstream.ninja/streamdeck/guide.html</loc></url>

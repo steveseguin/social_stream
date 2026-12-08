@@ -11,7 +11,16 @@ This overlay creates a particle-based floating message system with:
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="description" content="Particle System Chat Overlay: a Social Stream Ninja chat overlay for OBS. Use your session link to display live messages from your connected chat sources.">
+    <!-- Copyright (c) Social Stream Ninja contributors. https://socialstream.ninja/
+         Social Stream Ninja code is licensed under GPLv3. When redistributing, retain the copyright, license and warranty notices. Mark and date modifications. -->
+    <meta name="dcterms.source" content="https://socialstream.ninja/themes/overlay-particles.html">
+    <meta name="author" content="Social Stream Ninja contributors">
+    <link rel="author" href="https://socialstream.ninja/">
+    <link rel="license" href="https://www.gnu.org/licenses/gpl-3.0.html">
+    <meta property="og:site_name" content="Social Stream Ninja">
+    <meta property="og:title" content="Particle System Overlay | Social Stream Ninja">
+    <meta property="og:description" content="Turn incoming chat messages into floating particles in OBS.">
+    <meta name="description" content="Turn incoming chat messages into floating particles in OBS.">
     <meta name="robots" content="noindex">
     <link rel="icon" href="../icons/favicon.ico" type="image/x-icon">
 <script src="../libs/objects.js"></script>
@@ -482,7 +491,29 @@ body {
     const canvas = document.getElementById('particle-canvas');
     const ctx = canvas.getContext('2d');
     let particles = [];
-    let animationId;
+    let animationId = null;
+    let sourceVisible = true;
+    let particleGeneration = 0;
+
+    function particlesVisible() { return sourceVisible && !document.hidden; }
+
+    function discardHiddenParticles() {
+        if (particlesVisible()) return;
+        particleGeneration++;
+        if (animationId !== null) {
+            cancelAnimationFrame(animationId);
+            animationId = null;
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+        }
+        particles.length = 0;
+        document.querySelectorAll('body > .message-particle.particle-trail').forEach(trail => trail.remove());
+    }
+    document.addEventListener('visibilitychange', discardHiddenParticles);
+    window.addEventListener('obsSourceVisibleChanged', event => {
+        if (!window.obsstudio || !event.detail || typeof event.detail.visible !== 'boolean') return;
+        sourceVisible = event.detail.visible;
+        discardHiddenParticles();
+    });
 
     function resizeCanvas() {
         canvas.width = window.innerWidth;
@@ -542,6 +573,7 @@ body {
                 color
             ));
         }
+        if (animationId === null) animationId = requestAnimationFrame(animateParticles);
     }
 
     function updateParticles() {
@@ -553,12 +585,16 @@ body {
     }
 
     function animateParticles() {
+        animationId = null;
         ctx.clearRect(0, 0, canvas.width, canvas.height);
+        if (!particles.length) return;
         updateParticles();
+        // One last clear removes the last particle's pixels, then the canvas sleeps.
         animationId = requestAnimationFrame(animateParticles);
     }
 
-    function createMessageParticles(messageElement) {
+    function createMessageParticles(messageElement, generation) {
+        if (generation !== particleGeneration || !particlesVisible()) return;
         const rect = messageElement.getBoundingClientRect();
         const centerX = rect.left + rect.width / 2;
         const centerY = rect.top + rect.height / 2;
@@ -578,6 +614,7 @@ body {
         // Create floating particles around the message
         for (let i = 0; i < 8; i++) {
             setTimeout(() => {
+                if (generation !== particleGeneration || !particlesVisible()) return;
                 const particle = document.createElement('div');
                 particle.className = 'message-particle particle-trail';
                 particle.style.left = (rect.left + Math.random() * rect.width) + 'px';
@@ -627,7 +664,7 @@ body {
                 }
                 
                 // Create occasional ambient particles
-                if (Math.random() < 0.02) {
+                if (particlesVisible() && Math.random() < 0.02) {
                     const rect = message.getBoundingClientRect();
                     createParticles(
                         rect.left + Math.random() * rect.width,
@@ -775,9 +812,10 @@ body {
         messageDiv.classList.add('visible');
         
         // Create particles when message appears
-        setTimeout(() => {
-            createMessageParticles(messageDiv);
-        }, 200);
+        if (particlesVisible()) {
+            const generation = particleGeneration;
+            setTimeout(() => createMessageParticles(messageDiv, generation), 200);
+        }
         
         const messages = Array.from(messageListWrapper.children).filter(
             child => child.id !== 'spacer' && child.classList.contains('message') 
@@ -812,7 +850,6 @@ body {
     // Initialize
     resizeCanvas();
     window.addEventListener('resize', resizeCanvas);
-    animateParticles();
 
     // Standard Social Stream messaging setup
     if (!useServerOnlyTransport()) {

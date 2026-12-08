@@ -1,3 +1,7 @@
+/*! Copyright (c) Social Stream Ninja contributors. https://socialstream.ninja/
+ * SPDX-License-Identifier: GPL-3.0-only
+ * When redistributing, retain the copyright, license and warranty notices. Mark and date modifications.
+ */
 // Group Photo: the stream's class picture for the end of a show. Everyone who chats walks onto the risers, the camera counts
 // 3-2-1 and flashes, and the picture drops into the corner as an instant print. Fills any window shape.
 (function () {

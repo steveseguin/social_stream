@@ -1,3 +1,7 @@
+/*! Copyright (c) Social Stream Ninja contributors. https://socialstream.ninja/
+ * SPDX-License-Identifier: GPL-3.0-only
+ * When redistributing, retain the copyright, license and warranty notices. Mark and date modifications.
+ */
 (function(){'use strict';
 var params=new URLSearchParams(location.search),demo=params.has('demo'),game=new SSNQuickCall({now:function(){return performance.now();}}),revision=-1;
 SSNFitCard(document.querySelector('main'),params);

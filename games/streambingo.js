@@ -1,3 +1,7 @@
+/*! Copyright (c) Social Stream Ninja contributors. https://socialstream.ninja/
+ * SPDX-License-Identifier: GPL-3.0-only
+ * When redistributing, retain the copyright, license and warranty notices. Mark and date modifications.
+ */
 // Stream Bingo: one shared card of stream moments for the whole chat. Type a square's number when it happens; enough callers stamp it.
 // A full row, column or diagonal is a bingo. The card is a boxed, nearly square stage: park it with &align= and &scale=.
 (function () {

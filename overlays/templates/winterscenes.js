@@ -1,3 +1,7 @@
+/*! Copyright (c) Social Stream Ninja contributors. https://socialstream.ninja/
+ * SPDX-License-Identifier: GPL-3.0-only
+ * When redistributing, retain the copyright, license and warranty notices. Mark and date modifications.
+ */
 /* Winter scenes: full-screen animated backgrounds built from the winter kit. They show up anywhere a background
    can be picked (Animated background, Starting soon / BRB / ending). Each keeps a calm snowy band along the bottom
    so characters or chat layered over it still have somewhere to stand. */

@@ -1,3 +1,7 @@
+/*! Copyright (c) Social Stream Ninja contributors. https://socialstream.ninja/
+ * SPDX-License-Identifier: GPL-3.0-only
+ * When redistributing, retain the copyright, license and warranty notices. Mark and date modifications.
+ */
 /* Vertical pack: overlays for 9:16 streams (TikTok LIVE, Shorts, live selling) and panels that fill the empty bars
    when a vertical video sits in a 16:9 canvas (or a wide video sits in a 9:16 canvas).
    Static like the rest of the studio: every value is typed into the link, nothing talks to chat. */

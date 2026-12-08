@@ -1,3 +1,7 @@
+/*! Copyright (c) Social Stream Ninja contributors. https://socialstream.ninja/
+ * SPDX-License-Identifier: GPL-3.0-only
+ * When redistributing, retain the copyright, license and warranty notices. Mark and date modifications.
+ */
 /* Live data overlays from free, key-less, CORS-enabled sources: news, crypto, charts, trivia, jokes,
    plus a generic "data from a link" overlay (Google Sheets CSV, JSON, plain text). Refresh rates are gentle. */
 (function () {
@@ -230,9 +234,11 @@
 		id: "trivia",
 		name: "Trivia",
 		category: "live",
-		description: "A trivia question with four answers, a countdown, then the answer is revealed. Questions come from the free Open Trivia Database. Viewers can shout answers in chat.",
+		description: "A trivia question with four answers, a countdown, then the answer is revealed. Questions come from the free Open Trivia Database. Add your SSN session to reveal the first correct chat answer with the viewer's name.",
 		size: [960, 420],
 		fields: [
+			{ key: "session", label: "SSN session ID", type: "text", group: "Chat", help: "Each viewer gets one answer per question. The reveal names the first correct viewer." },
+			{ key: "password", label: "Session password (if set)", type: "password", group: "Chat", keep: true, show: { session: "!" } },
 			{ key: "category", label: "Category", type: "select", group: "Trivia", default: "", options: [["", "Any"], ["9", "General knowledge"], ["15", "Video games"], ["12", "Music"], ["11", "Film"], ["14", "Television"], ["17", "Science & nature"], ["22", "Geography"], ["23", "History"], ["21", "Sports"], ["27", "Animals"], ["31", "Anime & manga"], ["18", "Computers"]] },
 			{ key: "difficulty", label: "Difficulty", type: "select", group: "Trivia", default: "", options: [["", "Any"], ["easy", "Easy"], ["medium", "Medium"], ["hard", "Hard"]] },
 			{ key: "think", label: "Seconds to think", type: "number", group: "Trivia", default: 15, min: 5, max: 120, step: 1 },
@@ -261,16 +267,35 @@
 			".tv.clean .tv-a{background:#eef1f6;} .tv.show .tv-a{background:rgba(0,0,0,.3);border:2px solid rgba(245,197,66,.5);}",
 			".tv-a b{margin-right:.5em;opacity:.7;}",
 			".tv-a.right{background:#22c55e !important;color:#fff;transform:scale(1.03);} .tv-a.wrong{opacity:.35;}",
+			".tv-result{margin:.65em 0 0;font-size:.7em;line-height:1.25;overflow-wrap:anywhere;}",
 			".tv-bar{height:6px;border-radius:6px;background:rgba(255,255,255,.15);margin-top:.8em;overflow:hidden;} .tv.clean .tv-bar{background:#e6e9ef;}",
 			".tv-bar i{display:block;height:100%;background:#f5c542;transform-origin:0 50%;}"
 		].join("\n"),
-		render: function (root, c) {
+		render: function (root, c, ctx) {
 			SSO.loadFont(c.font);
 			var el = card(root, "tv " + c.style);
 			el.style.cssText += "font-family:" + SSO.fontStack(c.font) + ";font-size:" + c.fontsize + "px;";
 			el.innerHTML = '<div class="tv-top"><span class="tv-cat">Trivia</span><span class="tv-diff"></span></div><div class="tv-q">Loading questions…</div><div class="tv-as"></div><div class="tv-bar"><i></i></div>';
 			var qEl = el.querySelector(".tv-q"), aEl = el.querySelector(".tv-as"), bar = el.querySelector(".tv-bar i"), cat = el.querySelector(".tv-cat"), diff = el.querySelector(".tv-diff");
-			var queue = [];
+			var queue = [], result, guesses, correctIndex, roundAnswers, deadline, winner;
+			if (String(c.session || "").trim()) {
+				result = document.createElement("div");
+				result.className = "tv-result";
+				result.setAttribute("aria-live", "polite");
+				el.appendChild(result);
+				if (!ctx.preview && !ctx.hosted) {
+					SSO.arcade.audience(root, c, null, function (name, row) {
+						if (!guesses || winner || performance.now() >= deadline) { return; }
+						var answer = (row.textonly ? row.chatmessage : strip(row.chatmessage)).trim().toLowerCase();
+						var index = /^[a-d]$/.test(answer) ? "abcd".indexOf(answer) : roundAnswers.indexOf(answer);
+						if (index < 0) { return; }
+						var viewer = JSON.stringify([row.type || "", row.userid || row.chatname]);
+						if (guesses.has(viewer)) { return; }
+						guesses.add(viewer);
+						if (index === correctIndex) { winner = name; }
+					});
+				}
+			}
 			// Built-in questions keep things going if the trivia service is busy or offline.
 			var BANK = [
 				["Which planet is known as the Red Planet?", "Mars", ["Venus", "Jupiter", "Mercury"]],
@@ -313,6 +338,13 @@
 				var q = queue.shift();
 				var right = dec(q.correct_answer);
 				var answers = q.incorrect_answers.map(dec).concat([right]).sort(function () { return Math.random() - 0.5; });
+				if (result) {
+					guesses = new Set(); winner = "";
+					roundAnswers = answers.map(function (a) { return a.trim().toLowerCase(); });
+					correctIndex = answers.indexOf(right);
+					deadline = performance.now() + c.think * 1000;
+					result.textContent = "Answer in chat with A, B, C or D";
+				}
 				cat.textContent = dec(q.category);
 				diff.textContent = dec(q.difficulty);
 				qEl.textContent = dec(q.question);
@@ -321,6 +353,10 @@
 				void bar.offsetWidth;
 				bar.style.transition = "transform " + c.think + "s linear"; bar.style.transform = "scaleX(0)";
 				revealAnswer = setTimeout(function () {
+					if (result) {
+						guesses = null;
+						result.textContent = winner ? "First correct: " + winner : "";
+					}
 					var opts = aEl.querySelectorAll(".tv-a");
 					for (var k = 0; k < opts.length; k++) { opts[k].className = "tv-a " + (opts[k].getAttribute("data-r") === "1" ? "right" : "wrong"); }
 					nextQuestion = setTimeout(ask, (c.reveal + c.pause) * 1000);

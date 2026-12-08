@@ -1,3 +1,7 @@
+/*! Copyright (c) Social Stream Ninja contributors. https://socialstream.ninja/
+ * SPDX-License-Identifier: GPL-3.0-only
+ * When redistributing, retain the copyright, license and warranty notices. Mark and date modifications.
+ */
 // Meteor Shield, drawn: meteors fall in three coloured lanes and chatters power the matching shield to save the ship.
 // The rules live in teamplay-engine.js and chat arrives through audience-page.js; this file only draws what the engine reports.
 (function () {

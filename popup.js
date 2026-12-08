@@ -20,6 +20,9 @@ function normalizePopupTranslationLanguage(lang) {
 	if (lower === "ko" || lower.startsWith("ko-")) return "ko";
 	if (lower.startsWith("tr")) return "tr";
 	if (lower.startsWith("uk")) return "uk";
+	if (lower === "ru" || lower.startsWith("ru-")) return "ru";
+	const base = lower.split("-")[0];
+	if (["ja", "it", "pl", "id", "vi"].includes(base)) return base;
 	if (lower.startsWith("ar")) return "ar";
 	return "";
 }
@@ -68,9 +71,11 @@ function applyPopupTranslationLanguageImmediately(lang) {
 			if (latestExternalTranslationApply !== applyToken) return;
 			requestedImmediateTranslationLanguage = "";
 			if (!data) return;
-			translation = data;
+			const saved = lastResponse && lastResponse.settings;
+			translation = desktopPopupLanguage && saved?.translationlanguage?.optionsetting === normalized && saved.translation
+				? saved.translation : data;
 			appliedImmediateTranslationLanguage = normalized;
-			if (lastResponse && lastResponse.settings) {
+			if (!desktopPopupLanguage && saved) {
 				lastResponse.settings.translation = data;
 			}
 			applyPopupTextDirection(normalized);
@@ -116,6 +121,19 @@ function applyExternalTranslationLanguage(lang, options = {}) {
 	const normalized = normalizePopupTranslationLanguage(lang);
 	const languageSelect = document.querySelector('select[data-optionsetting="translationlanguage"]');
 	if (!languageSelect) return false;
+	if (desktopPopupLanguage) {
+		languageSelect.value = desktopPopupLanguage;
+		applyPopupTranslationLanguageImmediately(desktopPopupLanguage);
+		if (lastResponse?.settings && (!reportedDesktopPopupLanguage || options.checkSourceLanguage)) {
+			reportedDesktopPopupLanguage = true;
+			window.parent.postMessage({
+				type: "ssapp:popup-language-ready",
+				language: desktopPopupLanguage,
+				savedLanguage: lastResponse.settings.translationlanguage?.optionsetting || ""
+			}, "*");
+		}
+		return false;
+	}
 	const current = normalizePopupTranslationLanguage(languageSelect.value);
 	if (current === normalized) {
 		if (options.reload !== true) {
@@ -148,7 +166,10 @@ function applyExternalTranslationLanguage(lang, options = {}) {
 window.addEventListener('message', function(event) {
 	if (event.data && event.data.type === 'changeLanguage') {
 		console.log('Received language change message:', event.data.language);
-		applyExternalTranslationLanguage(event.data.language, { reload: false });
+		applyExternalTranslationLanguage(event.data.language, {
+			reload: false,
+			checkSourceLanguage: event.source === window.parent && event.data.checkSourceLanguage === true
+		});
 	}
 });
 
@@ -176,6 +197,9 @@ var ssapp = false;
 if (urlParams.has("ssapp")) {
 	ssapp = true;
 }
+
+const desktopPopupLanguage = ssapp && urlParams.has("desktopLanguage") && normalizePopupTranslationLanguage(urlParams.get("ln"));
+let reportedDesktopPopupLanguage = false;
 
 if (ssapp) {
 	document.documentElement.classList.remove("extension-popup-surface");
@@ -1220,6 +1244,7 @@ function applyImportedGeneratedLink(targetId, parsedUrl) {
 			saveImportedLinkControl(element, textType, setting, importedValue);
 		}
 		handleColorAndPalette(element);
+		if (setting === "sourceicons") element.dispatchEvent(new Event("sourceicons-loaded"));
 		if (commaTagInputs.indexOf(element.id) !== -1) {
 			refreshCommaTagInput(element.id);
 		} else if (userTypes.indexOf(element.id) !== -1) {
@@ -2520,10 +2545,7 @@ function setupSourceSelectTags(inputId) {
     const select = document.getElementById(`new${inputId}Type`);
     miniTranslate(addContainer);
     if (inputId === "captionstargets") container.querySelector("label").htmlFor = select.id;
-    setupLazySourceSelect(select);
-    ensureLazySourcesLoaded(function() {
-        appendSourceOptions(select);
-    });
+    setupLazySourceSelect(select, true);
 
     listContainer.addEventListener('click', function(event) {
         if (event.target.classList.contains('remove-source')) {
@@ -2718,10 +2740,7 @@ function setupCaptionLanguageTags() {
     const add = document.getElementById('captionsLanguageAdd');
     const list = document.getElementById('captionslanguagesList');
     if (!where || !to || !add || !list) return;
-    setupLazySourceSelect(where);
-    ensureLazySourcesLoaded(function() {
-        appendSourceOptions(where);
-    });
+    setupLazySourceSelect(where, true);
     // The languages the captions page can listen in, as plain language codes. The overlay's
     // language picker offers the same ones.
     const seen = {};
@@ -3030,10 +3049,7 @@ function setupViewerCountOrder() {
             if (moved) moved.focus();
         });
 
-        setupLazySourceSelect(select);
-        ensureLazySourcesLoaded(function() {
-            appendSourceOptions(select);
-        });
+        setupLazySourceSelect(select, true);
         select.addEventListener('change', function() {
             const type = select.value.trim().toLowerCase();
             select.value = '';
@@ -3607,6 +3623,7 @@ function appendSourceOptions(select) {
     // A fill made without the manifest holds only the seeded fallback types;
     // leave the select open for a retry so a late manifest load completes it.
     select.dataset.sourceOptionsLoaded = sourcesManifestLoaded ? "true" : "partial";
+    if (sourcesManifestLoaded && visibleSourceSelects) visibleSourceSelects.unobserve(select);
 }
 
 function populateSourceDatalist() {
@@ -3630,20 +3647,36 @@ function populateSourceDatalist() {
     return datalist;
 }
 
+var pendingSourcesList;
 function ensureLazySourcesLoaded(callback) {
     if (sourcesManifestLoaded || loadSourcesListFromRuntimeManifest()) {
         if (callback) callback();
         return Promise.resolve(true);
     }
-    return ensureSourcesListLoaded().then(function(loaded) {
+    if (!pendingSourcesList) {
+        pendingSourcesList = ensureSourcesListLoaded().finally(function() { pendingSourcesList = null; });
+    }
+    return pendingSourcesList.then(function(loaded) {
         if (loaded && callback) callback();
         return loaded;
     });
 }
 
-function setupLazySourceSelect(select) {
-    if (!select || select.dataset.lazySourceSelect === "true") return;
-    select.dataset.lazySourceSelect = "true";
+var visibleSourceSelects;
+function setupLazySourceSelect(select, loadWhenVisible) {
+    if (!select || select.dataset.lazySourceSelect) return;
+    select.dataset.lazySourceSelect = loadWhenVisible ? "section" : "true";
+    if (loadWhenVisible && typeof IntersectionObserver === "function") {
+        if (!visibleSourceSelects) {
+            visibleSourceSelects = new IntersectionObserver(function(entries) {
+                entries.forEach(function(entry) {
+                    if (!entry.isIntersecting) return;
+                    ensureLazySourcesLoaded(function() { appendSourceOptions(entry.target); });
+                });
+            });
+        }
+        visibleSourceSelects.observe(select);
+    }
     const load = function() {
         ensureLazySourcesLoaded(function() {
             appendSourceOptions(select);
@@ -3670,9 +3703,41 @@ function setupLazySourceInput(input) {
     input.addEventListener("keydown", load);
 }
 
+// The eight alert types share these built-in presets. Imported extra options belong only to their own picker.
+const alertPresetSection = document.getElementById("wrapper-multi-alert-variants-options")?.closest(".wrapper");
+let pendingAlertPresets = alertPresetSection?.querySelectorAll("select[data-alert-presets]");
+let visibleAlertPresets;
+function populateAlertPresets() {
+    if (!pendingAlertPresets) return;
+    const preset = document.getElementById("multi-alert-followstyle");
+    pendingAlertPresets.forEach(function(select) {
+        const value = select.value;
+        for (const option of preset.options) {
+            if (!option.defaultSelected && !option.dataset.lazyStoredValue) select.appendChild(option.cloneNode(true));
+        }
+        select.value = value;
+        delete select.dataset.alertPresets;
+    });
+    pendingAlertPresets = null;
+    if (visibleAlertPresets) visibleAlertPresets.disconnect();
+}
+
+if (pendingAlertPresets?.length) {
+    alertPresetSection.addEventListener("focusin", populateAlertPresets, { once: true });
+    alertPresetSection.addEventListener("pointerdown", populateAlertPresets, { once: true });
+    alertPresetSection.addEventListener("change", populateAlertPresets, { once: true });
+    if (typeof IntersectionObserver === "function") {
+        visibleAlertPresets = new IntersectionObserver(function(entries) {
+            if (entries.some(entry => entry.isIntersecting)) populateAlertPresets();
+        });
+        visibleAlertPresets.observe(document.getElementById("multi-alert-followstyle"));
+    }
+}
+
 function ensureSelectValueOption(select, value, label) {
     if (!select || !select.options || value === undefined || value === null || value === "") return;
     value = String(value);
+    if (select.hasAttribute("data-alert-presets") && value !== select.value) populateAlertPresets();
     for (let i = 0; i < select.options.length; i++) {
         if (select.options[i].value === value) return;
     }
@@ -4505,6 +4570,16 @@ function syncChatOverlayTemplateConfig(templatePath) {
   const compactLight = document.getElementById("compact-light-option");
   const compactAvatar = document.getElementById("compact-avatar-option");
   const compactNoAvatar = document.getElementById("compact-noavatar-option");
+  const compactLimit = document.getElementById("popup-30-limit-compact");
+  const selectedLook = new URL(templatePath || DEFAULT_CHAT_OVERLAY_TEMPLATE, baseURL).searchParams.get("style") || "";
+  const hasArtwork = (normalizedPath === "themes/compact-glass.html" && selectedLook.startsWith("studio-")) ||
+    (normalizedPath === "themes/compact-clean.html" && selectedLook.startsWith("scene-"));
+  const artworkOption = document.getElementById("chat-artwork-option");
+  if (artworkOption) artworkOption.style.display = hasArtwork ? "" : "none";
+  if (compactLimit) {
+    const glassStyle = normalizedPath === "themes/compact-glass.html" ? selectedLook : "";
+    compactLimit.placeholder = hasArtwork ? "3" : glassStyle === "kinetic-timber" ? "24" : glassStyle.startsWith("kinetic-") ? "4" : glassStyle.startsWith("liquid-") ? "2" : "";
+  }
   if (compactLight) compactLight.style.display = normalizedPath === "themes/compact-classic.html" ? "none" : "";
   if (compactAvatar) compactAvatar.style.display = normalizedPath === "themes/compact-clean.html" ? "none" : "";
   if (compactNoAvatar) compactNoAvatar.style.display = normalizedPath === "themes/compact-clean.html" ? "" : "none";
@@ -4567,12 +4642,21 @@ function applyChatOverlayTemplatePreset(presetValue, options) {
     templateParams.set("spotlightspeech", "off");
   }
   // The selected collection owns its style; do not carry the previous preset forward.
-  if (["themes/compact-clean.html", "themes/vertical-chat.html", "stream-chat.html"].indexOf(templatePath.split("?")[0]) !== -1) {
+  if (["themes/compact-clean.html", "themes/compact-glass.html", "themes/vertical-chat.html", "stream-chat.html"].indexOf(templatePath.split("?")[0]) !== -1) {
     templateParams.delete("style");
     const selectedStyle = new URL(templatePath, baseURL).searchParams.get("style");
     if (selectedStyle) templateParams.set("style", selectedStyle);
-  } else if (["outline-chat", "broadcast-strip", "pixel-impact", "moon-dial", "soda-pop", "mecha-relay"].includes(templateParams.get("style"))) {
+  } else if (["outline-chat", "broadcast-strip", "pixel-impact", "moon-dial", "soda-pop", "mecha-relay", "liquid-smoke", "liquid-sea", "liquid-opal",
+    "kinetic-timber", "kinetic-phase", "kinetic-alloy", "kinetic-paste"].includes(templateParams.get("style")) ||
+    /^(studio|scene)-/.test(templateParams.get("style") || "") && selector &&
+    Array.from(selector.options).some(option => option.value.endsWith("?style=" + templateParams.get("style")))) {
     templateParams.delete("style");
+  }
+  const artPicker = document.getElementById("chat-artwork");
+  if (/^themes\/compact-(glass|clean)\.html\?style=(studio|scene)-/.test(templatePath) && artPicker && artPicker.value) {
+    templateParams.set("chatart", artPicker.value);
+  } else {
+    templateParams.delete("chatart");
   }
   const autoHide = document.getElementById("theme-auto-hide");
   const showtimeInput = document.getElementById("theme-showtime");
@@ -5086,6 +5170,7 @@ function processObjectSetting(key, settingObj, sync, paramNums, response) { // A
             if (ele) {
                 ele.value = settingObj[textParamKey];
                 updateSettings(ele, sync);
+                if (key === "sourceicons") ele.dispatchEvent(new Event("sourceicons-loaded"));
 
                 const paramEle = document.querySelector(`input[data-param${paramNum}='${key}']`);
                 if (paramEle && paramEle.checked) {
@@ -5569,7 +5654,7 @@ function update(response, sync = true) {
 
 				syncCreditsControlUi();
 
-                if ("translation" in response.settings) {
+                if ("translation" in response.settings && (!desktopPopupLanguage || response.settings.translationlanguage?.optionsetting === desktopPopupLanguage)) {
                     translation = response.settings["translation"];
                     applyPopupTextDirection(
                         response.settings.translationlanguage && response.settings.translationlanguage.optionsetting
@@ -6560,6 +6645,8 @@ var BEGINNER_ADVANCED_OPTION_SELECTORS = {
 		'[data-textsetting="streamerbotendpoint"]',
 		'[data-textsetting="streamerbotpassword"]',
 		'[data-textsetting="streamerbotactionid"]',
+		'[data-setting="tvoverlay"]',
+		'[data-textsetting="tvoverlayaddress"]',
 		'[data-setting="h2r"]',
 		'[data-textsetting="h2rserver"]',
 		'[data-setting="post"]',
@@ -6657,6 +6744,8 @@ var BEGINNER_ADVANCED_OPTION_SELECTORS = {
 		'[data-textsetting="streamerbotendpoint"]',
 		'[data-textsetting="streamerbotpassword"]',
 		'[data-textsetting="streamerbotactionid"]',
+		'[data-setting="tvoverlay"]',
+		'[data-textsetting="tvoverlayaddress"]',
 		'[data-setting="h2r"]',
 		'[data-textsetting="h2rserver"]',
 		'[data-setting="post"]',
@@ -7431,9 +7520,9 @@ function renderBeginnerWelcomeBanner(container) {
     container.classList.add('show', 'beginner-welcome');
     container.innerHTML = `
         <div class="beginner-welcome-card">
-            <strong>${getTranslation("welcome-to-social-stream-ninja", "Welcome to Social Stream Ninja")}</strong>
-            <small>${getTranslation("beginner-mode-description", "You are in beginner mode, so only the most common setup options are shown.")}${videoGuideText}</small>
-            <button type="button" id="beginnerWelcomeAdvanced">${getTranslation("switch-to-full-mode", "Switch to full mode")}</button>
+            <strong data-translate="welcome-to-social-stream-ninja">${getTranslation("welcome-to-social-stream-ninja", "Welcome to Social Stream Ninja")}</strong>
+            <small><span data-translate="beginner-mode-description">${getTranslation("beginner-mode-description", "You are in beginner mode, so only the most common setup options are shown.")}</span>${videoGuideText ? `<span data-translate="beginner-video-guide">${videoGuideText}</span>` : ""}</small>
+            <button type="button" id="beginnerWelcomeAdvanced" data-translate="switch-to-full-mode">${getTranslation("switch-to-full-mode", "Switch to full mode")}</button>
         </div>
     `;
 
@@ -7646,6 +7735,92 @@ function readSsappUnlimitedDBSetting() {
 	});
 }
 
+function historyDatabaseRequest(request) {
+	return new Promise((resolve, reject) => {
+		request.onsuccess = () => resolve(request.result);
+		request.onerror = () => reject(request.error);
+	});
+}
+
+// Read one immutable snapshot within the caller's readonly transaction. The timestamp
+// index supplies the same (timestamp, id) order used by the Message Browser.
+async function readSsappHistoryPages(store, count) {
+	const pageSize = 256;
+	const readSize = 1024;
+	if (count <= pageSize || store.keyPath !== "id" || !store.indexNames.contains("timestamp")) return null;
+	const index = store.index("timestamp");
+	if (index.keyPath !== "timestamp" || index.multiEntry) return null;
+
+	const pages = [];
+	const pageDateRanges = [];
+	const types = new Set();
+	let batch = [];
+	let markup = [];
+	let stored = 0;
+
+	function flush() {
+		// Inert JSON in the window's Blob document survives settings and frame reloads.
+		pageDateRanges.push([batch[0].timestamp, batch[batch.length - 1].timestamp]);
+		const json = JSON.stringify(batch).replace(/</g, "\\u003c");
+		markup.push('<script type="application/json" class="history-page">', json, '</script>');
+		// Combining several pages in one Blob avoids a native allocation per page.
+		if (markup.length >= 3 * 16) {
+			pages.push(new Blob(markup));
+			markup = [];
+		}
+		batch = [];
+	}
+	function add(row) {
+		batch.push(row);
+		if (row.type) types.add(row.type.toLowerCase());
+		if (batch.length === pageSize) flush();
+		stored++;
+	}
+	function supported(row) {
+		return Number.isFinite(row.timestamp) && Number.isFinite(row.id) && (row.type == null || typeof row.type === "string");
+	}
+
+	let range;
+	while (true) {
+		const rows = await historyDatabaseRequest(index.getAll(range, readSize + 1));
+		if (!rows.every(supported)) return null;
+		if (rows.length <= readSize) {
+			rows.forEach(add);
+			break;
+		}
+		const boundary = rows[readSize].timestamp;
+		const end = rows.findIndex(row => row.timestamp === boundary);
+		if (end > 0) {
+			for (let i = 0; i < end; i++) add(rows[i]);
+			range = IDBKeyRange.lowerBound(boundary);
+		} else {
+			// A burst can fill more than a page at one timestamp. Walk just that group
+			// by primary key before advancing the timestamp range.
+			const complete = await new Promise((resolve, reject) => {
+				const request = index.openCursor(IDBKeyRange.only(boundary));
+				request.onsuccess = () => {
+					const cursor = request.result;
+					if (!cursor) return resolve(true);
+					try {
+						if (!supported(cursor.value)) return resolve(false);
+						add(cursor.value);
+						cursor.continue();
+					} catch (error) { reject(error); }
+				};
+				request.onerror = () => reject(request.error);
+			});
+			if (!complete) return null;
+			range = IDBKeyRange.lowerBound(boundary, true);
+		}
+	}
+
+	// Older stores can contain records without an indexable timestamp.
+	if (stored !== count) return null;
+	if (batch.length) flush();
+	if (markup.length) pages.push(new Blob(markup));
+	return { pages, pageSize, pageDateRanges, count, types: Array.from(types) };
+}
+
 async function readSsappChatHistorySnapshot() {
 	const unlimitedDB = await readSsappUnlimitedDBSetting();
 	const databases = typeof indexedDB.databases === "function" ? await indexedDB.databases() : null;
@@ -7653,39 +7828,25 @@ async function readSsappChatHistorySnapshot() {
 		return { messages: [], version: null, stores: [], unlimitedDB };
 	}
 
-	return new Promise((resolve, reject) => {
-		const request = indexedDB.open("chatMessagesDB_v3");
-		request.onerror = () => reject(request.error || new Error("Unable to open the local message database."));
-		request.onsuccess = () => {
-			const database = request.result;
-			const stores = Array.from(database.objectStoreNames);
-			if (!database.objectStoreNames.contains("messages")) {
-				database.close();
-				reject(new Error("The local message database does not contain the messages store."));
-				return;
-			}
-
-			const allMessages = database.transaction("messages", "readonly").objectStore("messages").getAll();
-			allMessages.onerror = () => {
-				database.close();
-				reject(allMessages.error || new Error("Unable to read saved messages."));
-			};
-			allMessages.onsuccess = () => {
-				const snapshot = {
-					messages: Array.isArray(allMessages.result) ? allMessages.result : [],
-					version: database.version,
-					stores,
-					unlimitedDB
-				};
-				database.close();
-				resolve(snapshot);
-			};
+	const database = await historyDatabaseRequest(indexedDB.open("chatMessagesDB_v3"));
+	try {
+		const stores = Array.from(database.objectStoreNames);
+		if (!stores.includes("messages")) throw new Error("The local message database does not contain the messages store.");
+		const store = database.transaction("messages", "readonly").objectStore("messages");
+		const count = await historyDatabaseRequest(store.count());
+		const snapshot = await readSsappHistoryPages(store, count);
+		return {
+			...(snapshot || { messages: await historyDatabaseRequest(store.getAll()) }),
+			version: database.version, stores, unlimitedDB
 		};
-	});
+	} finally {
+		database.close();
+	}
 }
 
 function createSsappChatHistorySnapshotDocument(historyUrl, snapshot) {
-	const snapshotJson = JSON.stringify(snapshot);
+	const { pages = [], ...metadata } = snapshot;
+	const snapshotJson = JSON.stringify(metadata);
 	const snapshotLiteral = JSON.stringify(snapshotJson).replace(/</g, "\\u003c");
 	const historyUrlLiteral = JSON.stringify(historyUrl.toString()).replace(/</g, "\\u003c");
 	let targetOrigin = "*";
@@ -7693,7 +7854,7 @@ function createSsappChatHistorySnapshotDocument(historyUrl, snapshot) {
 		if (historyUrl.protocol === "http:" || historyUrl.protocol === "https:") targetOrigin = historyUrl.origin;
 	} catch (_) {}
 
-	return `<!doctype html>
+	return new Blob([`<!doctype html>
 		<html>
 		<head>
 			<meta charset="utf-8">
@@ -7704,19 +7865,32 @@ function createSsappChatHistorySnapshotDocument(historyUrl, snapshot) {
 			</style>
 		</head>
 		<body>
-			<iframe id="history-frame" title="Message Browser"></iframe>
+			<iframe id="history-frame" title="Message Browser"></iframe>`, ...pages, `
 			<script>
 				const snapshot = JSON.parse(${snapshotLiteral});
 				const frame = document.getElementById("history-frame");
 				const targetOrigin = ${JSON.stringify(targetOrigin)};
-				const sendSnapshot = () => frame.contentWindow && frame.contentWindow.postMessage({
-					type: "ssapp-chat-history-snapshot",
-					snapshot
-				}, targetOrigin);
+				const pages = document.querySelectorAll("script.history-page");
+				const sendSnapshot = acceptsPages => {
+					let data = snapshot;
+					if (pages.length && !acceptsPages) {
+						// A cached Message Browser may still expect a messages array.
+						const messages = [];
+						for (const page of pages) messages.push(...JSON.parse(page.textContent));
+						data = { ...snapshot, messages };
+					}
+					frame.contentWindow.postMessage({ type: "ssapp-chat-history-snapshot", snapshot: data }, targetOrigin);
+				};
 				window.addEventListener("message", event => {
 					if (event.source !== frame.contentWindow || !event.data) return;
 					if (event.data.type === "ssapp-chat-history-ready") {
-						sendSnapshot();
+						sendSnapshot(event.data.acceptsPages === true);
+					} else if (event.data.type === "ssapp-chat-history-page" && event.ports[0]) {
+						if (targetOrigin !== "*" && event.origin !== targetOrigin) return;
+						const index = event.data.index;
+						const page = Number.isInteger(index) && index >= 0 && index < pages.length ? pages[index] : null;
+						event.ports[0].postMessage(page ? page.textContent : null);
+						event.ports[0].close();
 					} else if (event.data.type === "ssapp-chat-history-clear") {
 						let ok = false;
 						try {
@@ -7738,7 +7912,7 @@ function createSsappChatHistorySnapshotDocument(historyUrl, snapshot) {
 				frame.src = ${historyUrlLiteral};
 			</script>
 		</body>
-		</html>`;
+		</html>`], { type: "text/html" });
 }
 
 function setupSsappChatHistoryPanel() {
@@ -7778,8 +7952,7 @@ function setupSsappChatHistoryPanel() {
 		clickedLink.setAttribute("aria-busy", "true");
 		try {
 			const snapshot = await readSsappChatHistorySnapshot();
-			const html = createSsappChatHistorySnapshotDocument(historyUrl, snapshot);
-			const blobUrl = URL.createObjectURL(new Blob([html], { type: "text/html" }));
+			const blobUrl = URL.createObjectURL(createSsappChatHistorySnapshotDocument(historyUrl, snapshot));
 			window.open(blobUrl, "_blank");
 			setTimeout(() => URL.revokeObjectURL(blobUrl), 300000);
 		} catch (error) {
@@ -9552,6 +9725,7 @@ function attachMultiAlertSoundLibrary(inputId, alertType) {
     inputRow.insertAdjacentElement('beforebegin', custom);
     custom.appendChild(inputRow);
     const picker = window.SSNSoundLibrary.attach({
+        deferQuickPicks: true,
         get recommendFor() {
             const type = typeof alertType === 'string' ? alertType : alertType && alertType.value;
             if (isAmountAlertEffect(type)) return 'donation';
@@ -10784,9 +10958,9 @@ try {
 	log(e);
 }
 
-function applyHostedMediaUploadResult(inputElement, uploadData, onUploaded) {
+function applyHostedMediaUploadResult(inputElement, uploadData, onUploaded, acceptUpload) {
     const uploadedUrl = typeof uploadData === 'string' ? uploadData : uploadData && uploadData.url;
-    if (!inputElement || !uploadedUrl) {
+    if (!inputElement || !uploadedUrl || (acceptUpload && !acceptUpload(uploadData))) {
         return false;
     }
 
@@ -10799,7 +10973,7 @@ function applyHostedMediaUploadResult(inputElement, uploadData, onUploaded) {
     return true;
 }
 
-async function openHostedMediaUploadForInput(inputElement, popupName = 'uploadMedia', onUploaded) {
+async function openHostedMediaUploadForInput(inputElement, popupName = 'uploadMedia', onUploaded, acceptUpload) {
     if (!inputElement) {
         return;
     }
@@ -10808,7 +10982,7 @@ async function openHostedMediaUploadForInput(inputElement, popupName = 'uploadMe
         try {
             const result = await window.ninjafy.startMediaUpload({ popupName });
             if (result && result.success && result.url) {
-                applyHostedMediaUploadResult(inputElement, result, onUploaded);
+                applyHostedMediaUploadResult(inputElement, result, onUploaded, acceptUpload);
             }
         } catch (error) {
             console.warn('Hosted media upload failed:', error && error.message ? error.message : error);
@@ -10816,13 +10990,14 @@ async function openHostedMediaUploadForInput(inputElement, popupName = 'uploadMe
         return;
     }
 
-    window.open('https://fileuploads.socialstream.ninja/popup/upload', popupName, 'width=640,height=640');
+    const uploadWindow = window.open('https://fileuploads.socialstream.ninja/popup/upload', popupName, 'width=640,height=640');
 
     const handler = (event) => {
         if (event.origin !== 'https://fileuploads.socialstream.ninja') return;
+        if (uploadWindow && event.source !== uploadWindow) return;
         if (!event.data || event.data.type !== 'media-uploaded' || !event.data.url) return;
 
-        applyHostedMediaUploadResult(inputElement, event.data, onUploaded);
+        applyHostedMediaUploadResult(inputElement, event.data, onUploaded, acceptUpload);
         window.removeEventListener('message', handler);
     };
 
@@ -11758,7 +11933,7 @@ const TTSManager = {  // this is for testing the audio I think; not for managing
                         }
                         return openaiModelSelect?.value || getOptionAny(['openaimodel', 'customttsmodel', 'localttsmodel'], 'tts-1');
                     }
-                    return 'tts-1';
+                    return '';
                 })(),
                 speed: getParam('openaispeed') ? getNumber('openaispeed', 1.0) : 1.0,
                 format: getParam('openaiformat') ? getOptionAny(['openaiformat', 'customttsformat', 'localttsformat'], 'mp3') : 'mp3'
@@ -12737,7 +12912,7 @@ const TTSManager = {  // this is for testing the audio I think; not for managing
         }, 'base64');
     },
     
-    openaiTTS(text, settings) {
+    async openaiTTS(text, settings) {
         this.premiumQueueActive = true;
         const url = settings.openai.endpoint || "https://api.openai.com/v1/audio/speech";
         const headers = {
@@ -12745,12 +12920,31 @@ const TTSManager = {  // this is for testing the audio I think; not for managing
         };
         
         const data = {
-            model: settings.openai.model,
+            model: settings.openai.model || "tts-1",
             input: text,
             voice: settings.openai.voice,
             response_format: settings.openai.format,
             speed: settings.openai.speed
         };
+
+        if (/^https:\/\/api\.openai\.com(?::443)?\/v1\/audio\/speech\/?$/i.test(url) &&
+                window.SSNOpenAIRealtime.useRealtime(settings.openai.model, data.voice)) {
+            const request = new AbortController();
+            this.audioFetchToken = request;
+            this.openAIRequest = request;
+            try {
+                const pcm = await window.SSNOpenAIRealtime.synthesize(settings.openai.key, data, request);
+                if (this.audioFetchToken !== request) return;
+                this.playAudio(URL.createObjectURL(this.pcm16ToWav(pcm)), Math.max(1, data.speed / 1.5));
+            } catch (error) {
+                if (this.audioFetchToken !== request) return;
+                this.showFeedback(error.message, 'error');
+                this.finishedAudio();
+            } finally {
+                if (this.openAIRequest === request) this.openAIRequest = null;
+            }
+            return;
+        }
 
         if (settings.openai.key) {
             headers.Authorization = `Bearer ${settings.openai.key}`;
@@ -12816,7 +13010,7 @@ const TTSManager = {  // this is for testing the audio I think; not for managing
 		}
 	},
     
-    playAudio(src) {
+    playAudio(src, playbackRate) {
         const token = this.audioFetchToken;
         if (!this.audio) {
             this.audio = document.createElement("audio");
@@ -12826,6 +13020,7 @@ const TTSManager = {  // this is for testing the audio I think; not for managing
         this.activeAudioElement = this.audio;
         this.activeAudioUrl = src.startsWith('blob:') ? src : null;
         this.audio.src = src;
+        if (playbackRate !== undefined) this.audio.playbackRate = playbackRate;
         this.audio.volume = this.getSettings(this.currentTtsSection || "").volume;
         
         try {
@@ -12868,6 +13063,10 @@ const TTSManager = {  // this is for testing the audio I think; not for managing
     },
 
     finishTtsTest(section = this.currentTtsSection || "", keepCancelFlag = false) {
+        if (this.openAIRequest) {
+            this.openAIRequest.abort();
+            this.openAIRequest = null;
+        }
         this.neuralTest = null;
         this.localPiperTest = null;
         this.audioFetchToken = null;
@@ -13337,7 +13536,7 @@ document.addEventListener("DOMContentLoaded", async function(event) {
     setupPopupPanelEditor();
     setupPopupTabs();
     reorderGlobalSettingsSections();
-    loadSourcesListFromRuntimeManifest();
+    ensureLazySourcesLoaded();
 	setupDynamicCustomUrlControls();
 	setupAlertEffectRows();
 	document.getElementById('refreshThermalPrinters')?.addEventListener('click', refreshThermalPrinterList);
@@ -13757,8 +13956,7 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 			container.parentNode.insertBefore(addContainer, listContainer.nextSibling);
 			const sourceInput = document.getElementById(`new${id}Type`);
 			if (input.dataset.userSourceSelect === 'true') {
-				setupLazySourceSelect(sourceInput);
-				ensureLazySourcesLoaded(function() { appendSourceOptions(sourceInput); });
+				setupLazySourceSelect(sourceInput, true);
 			} else {
 				setupLazySourceInput(sourceInput);
 			}
@@ -14087,38 +14285,15 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 			selects.push(select);
 		});
 		selects.forEach(function(select) {
+			// Unopened source pickers still match searches for their platforms.
+			if (select.dataset.lazySourceSelect === "section" && select.dataset.sourceOptionsLoaded !== "true") {
+				addPopupSearchPart(parts, getSortedSourcesList().join(" "));
+			}
 			select.querySelectorAll('option').forEach(function(option) {
 				addPopupSearchPart(parts, option.textContent);
 				addPopupSearchPart(parts, option.value);
 			});
 		});
-	}
-
-	function getPopupSearchText(element) {
-		var parts = [];
-		if (!element) {
-			return '';
-		}
-		addPopupSearchVisibleText(parts, element);
-		addPopupSearchAttributes(parts, element);
-		if (/^(input|select|textarea)$/i.test(element.tagName || '')) {
-			// Some fields have a label beside them rather than a dedicated row.
-			Array.prototype.forEach.call(element.labels || [], function(label) {
-				addPopupSearchVisibleText(parts, label);
-			});
-			var previous = element.previousElementSibling;
-			if (previous && /^(label|span)$/i.test(previous.tagName) && !isPopupSearchExplicitlyHidden(previous)) {
-				addPopupSearchVisibleText(parts, previous);
-			}
-		}
-
-		var searchable = element.querySelectorAll('[title], [aria-label], [alt], [data-keywords], [data-search], input, textarea, select, label, img');
-		searchable.forEach(function(child) {
-			addPopupSearchAttributes(parts, child);
-		});
-		addPopupSearchSelectOptions(parts, element);
-		addPopupSearchSynonyms(parts);
-		return parts.join(' ');
 	}
 
 	function getPopupSectionSearchText(wrapper) {
@@ -14591,6 +14766,46 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 	}
 
 	function createPopupSearchIndex() {
+		populateAlertPresets();
+		// Sounds in unopened sections must match by name and URL too.
+		if (window.SSNSoundLibrary && window.SSNSoundLibrary.prepareQuickPicks) window.SSNSoundLibrary.prepareQuickPicks();
+		// Resolve explicit and wrapping labels once, in document order, for this search.
+		var labelsByControl = new Map();
+		document.querySelectorAll('label').forEach(function(label) {
+			var control = label.control;
+			if (!control) return;
+			var labels = labelsByControl.get(control);
+			if (labels) labels.push(label);
+			else labelsByControl.set(control, [label]);
+		});
+
+		function getPopupSearchText(element) {
+			var parts = [];
+			if (!element) {
+				return '';
+			}
+			addPopupSearchVisibleText(parts, element);
+			addPopupSearchAttributes(parts, element);
+			if (/^(input|select|textarea)$/i.test(element.tagName || '')) {
+				// Some fields have a label beside them rather than a dedicated row.
+				(labelsByControl.get(element) || []).forEach(function(label) {
+					addPopupSearchVisibleText(parts, label);
+				});
+				var previous = element.previousElementSibling;
+				if (previous && /^(label|span)$/i.test(previous.tagName) && !isPopupSearchExplicitlyHidden(previous)) {
+					addPopupSearchVisibleText(parts, previous);
+				}
+			}
+
+			var searchable = element.querySelectorAll('[title], [aria-label], [alt], [data-keywords], [data-search], input, textarea, select, label, img');
+			searchable.forEach(function(child) {
+				addPopupSearchAttributes(parts, child);
+			});
+			addPopupSearchSelectOptions(parts, element);
+			addPopupSearchSynonyms(parts);
+			return parts.join(' ');
+		}
+
 		var index = {
 			links: [],
 			wrappers: [],
@@ -15923,6 +16138,11 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 	// Games preset selector handler
 	const gamesSelector = document.getElementById('games-preset-select');
 	if (gamesSelector) {
+		const packSelect = document.getElementById('game-stream-pack');
+		if (packSelect && window.SSNStreamPacks) {
+			window.SSNStreamPacks.addOptions(packSelect);
+			packSelect.onchange = function () { gamesSelector.dispatchEvent(new Event('change')); };
+		}
 		const raceConfig = document.getElementById('grandprix-config');
 		function updateRacePreview() {
 			const preview = new URL('games/grandprix.html?demo', location.href);
@@ -15945,17 +16165,21 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 
 			const battleOptionsWrapper = document.getElementById('battle-options-wrapper');
 			const gamesOptionsWrapper = document.getElementById('games-options-wrapper');
+			const packParam = packSelect && window.SSNStreamPacks && window.SSNStreamPacks.parameterFor(this.value);
+			if (packSelect) document.getElementById('game-stream-pack-row').style.display = packParam ? '' : 'none';
 			const phraseGuessSelected = this.value === 'phraseguess';
 			const battleSelected = this.value === 'battle.html';
 			const gameType = this.value.match(/^games\/(\w+)\.html$/);
 			let configSection = null;
 			if (!this.value) configSection = document.getElementById('general-game-config');
 			else if (this.value === 'games.html') configSection = document.getElementById('game-config');
+			else if (gameType && ['chatcrowd', 'monstermob', 'bitbunch', 'petparade', 'pixelheroes', 'botsquad', 'moonwalkers'].includes(gameType[1])) configSection = document.getElementById('walking-crowd-config');
 			else if (gameType) configSection = document.getElementById(gameType[1] + '-config');
 			if (configSection) configSection.style.display = 'block';
 			gamesOptionsWrapper.style.display = configSection ? '' : 'none';
 			battleOptionsWrapper.style.display = battleSelected ? 'block' : 'none';
 			document.getElementById('phraseguess-control-link').style.display = phraseGuessSelected ? '' : 'none';
+			document.getElementById('weather-press-host-link').style.display = this.value === 'games/backseatmanual.html' ? '' : 'none';
 			overlayDiv.style.display = phraseGuessSelected ? 'none' : '';
 			document.querySelector('.games_mode_title [data-copy]').style.display = phraseGuessSelected ? 'none' : '';
 			if (phraseGuessSelected) return;
@@ -15994,6 +16218,7 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 			const gamePath = this.value || 'games.html';
 			const params = getGameBaseParams(overlayDiv.raw, gamePath);
 			overlayDiv.raw = buildGeneratedUrl(gamePath, params);
+			if (packParam && packSelect.value) overlayDiv.raw = updateURL(packParam + '=' + encodeURIComponent(packSelect.value), overlayDiv.raw);
 			applyCheckedGameParams(battleSelected ? battleOptionsWrapper : configSection);
 			if (raceConfig && configSection === raceConfig) updateRacePreview();
 			setGeneratedLink(overlayDiv, overlayDiv.raw);

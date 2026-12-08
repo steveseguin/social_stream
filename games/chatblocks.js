@@ -1,3 +1,7 @@
+/*! Copyright (c) Social Stream Ninja contributors. https://socialstream.ninja/
+ * SPDX-License-Identifier: GPL-3.0-only
+ * When redistributing, retain the copyright, license and warranty notices. Mark and date modifications.
+ */
 // Chat Blocks: chat votes for a column (1-8), the hovering piece drops into the favourite and "spin" turns it. Full rows clear.
 // Built for portrait (9:16). In a wide window the board keeps its shape; place it with &align=left|center|right.
 (function () {

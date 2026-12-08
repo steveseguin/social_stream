@@ -1,3 +1,7 @@
+/*! Copyright (c) Social Stream Ninja contributors. https://socialstream.ninja/
+ * SPDX-License-Identifier: GPL-3.0-only
+ * When redistributing, retain the copyright, license and warranty notices. Mark and date modifications.
+ */
 /* Seasonal decor pack: a scene strip for the bottom edge of the stream (spring garden, summer beach, autumn harvest,
    Halloween graveyard, Easter meadow, Valentine's, St. Patrick's) and full-frame seasonal effects (blossom branches,
    butterflies, fireflies, sun rays, lanterns...). All canvas 2D, transparent and Chrome 80 friendly; nothing here

@@ -108,6 +108,8 @@ tests/*
 !tests/custom-translation-overrides.test.js
 !tests/all-translations.test.js
 scripts/*
+!scripts/build-studio-designs.cjs
+!scripts/studio-design-page.html
 !scripts/seo-pages.json
 !scripts/README-seo.md
 !scripts/build-public-shop.py
@@ -190,6 +192,8 @@ tests/fixtures/*
 !tests/overlay-gallery.test.cjs
 !tests/overlay-studio-obs.test.cjs
 !tests/overlay-studio-hosted.test.cjs
+!tests/overlay-studio-retroplay.test.cjs
+!tests/overlay-studio-pixelscenes.test.cjs
 !tests/overlay-payload-safety.e2e.cjs
 !scripts/electron-overlay-gallery-e2e.cjs
 !scripts/capture-overlay-gallery.cjs

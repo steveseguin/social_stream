@@ -1,3 +1,7 @@
+/*! Copyright (c) Social Stream Ninja contributors. https://socialstream.ninja/
+ * SPDX-License-Identifier: GPL-3.0-only
+ * When redistributing, retain the copyright, license and warranty notices. Mark and date modifications.
+ */
 // Memory Parade, drawn: four numbered pads play a sequence, it is covered, and chat types it back from memory.
 // The rules live in puzzle-party-engine.js and chat arrives through audience-page.js; this file only draws what the engine reports.
 (function () {

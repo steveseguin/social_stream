@@ -2,7 +2,7 @@
 	"name": "Social Stream Ninja",
 	"description": "Capture live chat from 100+ supported sites and consolidate it into a single dashboard for live production workflows",
 	"manifest_version": 3,
-	"version": "3.50.23",
+	"version": "3.50.24",
 	"homepage_url": "http://socialstream.ninja/",
 	"browser_specific_settings": {
 		"gecko": {
@@ -830,6 +830,10 @@
 			"matches": ["https://www.tiktok.com/*live*", "https://livecenter.tiktok.com/*", "http://localhost:8080/*/fav.html", "http://localhost:8181/*/fav.html"]
 		},
 		{
+			"js": ["./sources/websocket/tiktok.js"],
+			"matches": ["https://socialstream.ninja/sources/websocket/tiktok.html*", "https://socialstream.ninja/beta/sources/websocket/tiktok.html*", "https://beta.socialstream.ninja/sources/websocket/tiktok.html*"]
+		},
+		{
 			"js": ["./sources/tikfinity.js"],
 			"matches": ["https://tikfinity.zerody.one/widget/activity-feed*", "https://tikfinity.zerody.one/widget/vite/src/activity-feed/*", "https://widgets.tikfinity.com/*", "https://44d4d505-b6f1-46fe-94e3-8b61a456f875.tikfinity-browser-source.com/*"],
 			"all_frames": true
@@ -896,6 +900,13 @@
 		{
 			"js": ["./sources/streamlabs.js"],
 			"matches": ["https://streamlabs.com/alert-box/*", "https://streamlabs.com/widgets/frame/alertbox/*"],
+			"all_frames": true
+		},
+		{
+			"js": ["./sources/inject/streamelements-ws.js"],
+			"matches": ["https://streamelements.com/overlay/*"],
+			"run_at": "document_start",
+			"world": "MAIN",
 			"all_frames": true
 		},
 		{

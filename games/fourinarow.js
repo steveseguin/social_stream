@@ -1,3 +1,7 @@
+/*! Copyright (c) Social Stream Ninja contributors. https://socialstream.ninja/
+ * SPDX-License-Identifier: GPL-3.0-only
+ * When redistributing, retain the copyright, license and warranty notices. Mark and date modifications.
+ */
 // Four in a Row: two teams of chatters take turns dropping a disc into a board seven columns wide and six rows deep.
 // A chatter joins the smaller team with their first vote and stays on it. The team to move votes for a column by typing its
 // number; the most wanted column is played, and the disc that falls wears the face of the first chatter who asked for it.

@@ -62,7 +62,7 @@ const server = http.createServer((req, res) => {
                 } else {
                     assert.equal(await page.locator('#copy-markdown').count(), 0);
                 }
-                assert.equal(await page.locator('#ssn-site-nav .site-language-link').getAttribute('href'), origin + prefix + '/' + file);
+                assert.equal(await page.locator('.site-actions .site-language-link').getAttribute('href'), origin + prefix + '/' + file);
                 const themeBefore = await page.locator('html').getAttribute('class');
                 await page.locator('.site-theme').click();
                 assert.notEqual(await page.locator('html').getAttribute('class'), themeBefore);
@@ -73,10 +73,10 @@ const server = http.createServer((req, res) => {
                 for (const width of [320, 390, 768, 1100, 1440]) {
                     await page.setViewportSize({ width, height: 900 });
                     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), true, file + ' horizontal overflow at ' + width);
-                    if (width < 1051) {
+                    if (await page.locator('.site-menu').isVisible()) {
                         await page.locator('.site-menu').click();
                         assert.equal(await page.locator('.site-menu').getAttribute('aria-label'), 'Cerrar el menú de navegación');
-                        assert.equal(await page.locator('#ssn-site-nav .site-language-link').isVisible(), true);
+                        assert.equal(await page.locator('.site-actions .site-language-link').isVisible(), true);
                         await page.keyboard.press('Escape');
                         assert.equal(await page.locator('.site-menu').getAttribute('aria-expanded'), 'false');
                     } else {
@@ -124,11 +124,11 @@ const server = http.createServer((req, res) => {
             await page.locator('a[href="#manual-install"]').click();
             await page.locator('.tab-btn[data-tab="standalone"]').click();
             assert.equal(await page.locator('.tab-content.active').getAttribute('id'), 'standalone');
-            await page.locator('#ssn-site-nav .site-language-link').click();
+            await page.locator('.site-actions .site-language-link').click();
             await page.waitForURL(origin + prefix + '/docs/download.html?pilot=1#standalone');
             assert.equal(await page.locator('html').getAttribute('lang'), 'en');
             assert.equal(await page.locator('.tab-content.active').getAttribute('id'), 'standalone');
-            await page.locator('#ssn-site-nav .site-language-link').click();
+            await page.locator('.site-actions .site-language-link').click();
             await page.waitForURL(origin + prefix + '/es/docs/download.html?pilot=1#standalone');
             await page.locator('.tab-btn[data-tab="lite"]').click();
             await page.locator('.site-language-notice .site-language-link').click();
@@ -151,7 +151,7 @@ const server = http.createServer((req, res) => {
             assert.equal(await page.locator('html').getAttribute('lang'), 'en');
             for (const [file] of pages) {
                 await page.goto(origin + prefix + '/' + file);
-                assert.equal(await page.locator('#ssn-site-nav .site-language-link').textContent(), 'Español');
+                assert.equal(await page.locator('.site-actions .site-language-link').textContent(), 'Español');
                 for (const width of [320, 390, 768, 1100, 1440]) {
                     await page.setViewportSize({ width, height: 900 });
                     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), true, 'English ' + file + ' overflow at ' + width);

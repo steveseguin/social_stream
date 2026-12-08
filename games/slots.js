@@ -1,3 +1,7 @@
+/*! Copyright (c) Social Stream Ninja contributors. https://socialstream.ninja/
+ * SPDX-License-Identifier: GPL-3.0-only
+ * When redistributing, retain the copyright, license and warranty notices. Mark and date modifications.
+ */
 // Slots (display): a viewer stakes points on one spin. Three of a kind on the line pays the stake times that symbol's
 // multiplier; anything else loses it. The host rolls every spin and pays it before this page hears of it: the page only
 // plays the spins back, oldest first, as they arrive.

@@ -1,3 +1,7 @@
+/*! Copyright (c) Social Stream Ninja contributors. https://socialstream.ninja/
+ * SPDX-License-Identifier: GPL-3.0-only
+ * When redistributing, retain the copyright, license and warranty notices. Mark and date modifications.
+ */
 /* Corner decorations: tropical summer. Palm fronds, monstera and banana leaves with hibiscus, plumeria and a hovering
    hummingbird for the top corners; a strip of beach with a pineapple, a coconut drink, a beach ball, shells, a starfish
    and the surf creeping in for the bottom ones, lit by tiki torches at night. Needs cornerkit.js. Chrome 80 friendly,

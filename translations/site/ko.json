@@ -1,4 +1,16 @@
 {
+  "ui": {
+    "Hello from Toronto!": "토론토에서 인사해요!",
+    "First time catching you live": "생방송은 처음 봐요",
+    "That was a new record.": "방금 신기록이었어요.",
+    "Replay that last jump!": "마지막 점프 다시 보여 주세요!",
+    "For the victory lap!": "우승 세리머니를 위해!",
+    "The sound is great today": "오늘 소리 정말 좋네요",
+    "One more round?": "한 판 더 할까요?",
+    "gg": "좋은 경기였어요",
+    "Love the new setup": "새 방송 세팅 멋져요",
+    "Watching from the train": "기차에서 보고 있어요"
+  },
   "strings": {
     ", called": "(이전 명칭:",
     ", enable loyalty points and the chat commands you want to use.": "에서 충성도 포인트와 사용할 채팅 명령을 활성화하세요.",

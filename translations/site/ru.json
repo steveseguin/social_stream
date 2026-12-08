@@ -1,5 +1,15 @@
 {
   "ui": {
+    "Hello from Toronto!": "Привет из Торонто!",
+    "First time catching you live": "Впервые смотрю твой эфир",
+    "That was a new record.": "Это был новый рекорд.",
+    "Replay that last jump!": "Покажи последний прыжок ещё раз!",
+    "For the victory lap!": "На круг почёта!",
+    "The sound is great today": "Сегодня отличный звук",
+    "One more round?": "Ещё раунд?",
+    "gg": "Отличная игра",
+    "Love the new setup": "Классная новая студия",
+    "Watching from the train": "Смотрю из поезда",
     "Switch to light theme": "Переключиться на светлую тему",
     "Switch to dark theme": "Переключиться на тёмную тему",
     "Light mode": "Светлая тема",

@@ -51,6 +51,10 @@
             socket.onmessage = function (event) {
                 try {
                     var data = JSON.parse(event.data), control = data && data.ssnControl;
+                    if (options && options.studioEvents) {
+                        if (data && !control && data.target === target && data.overlayNinja) receive(data);
+                        return;
+                    }
                     if (!control || control.target !== target || (control.client && control.client !== client)) return;
                     // A restarted host can lose collection while this relay connection stays open.
                     if (target === 'hype' && options && options.viewerCounts &&
