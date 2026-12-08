@@ -5520,7 +5520,7 @@ function enableBackgroundKeepAlive() {
 				if (error.ytStatus === 401) {
 					if (justRenewed && localStorage.getItem('youtubeRefreshToken')) scheduleYouTubeAuthRetry(refreshToken);
 					else refreshToken();
-				} else if (isTemporaryYouTubeAuthError(error)) {
+				} else if (error.name === 'SyntaxError' || isTemporaryYouTubeAuthError(error)) {
 					scheduleYouTubeAuthRetry(() => verifyAndUseToken(token, justRenewed));
 				} else {
 					console.error('Error validating token:', error);
@@ -5960,11 +5960,9 @@ function enableBackgroundKeepAlive() {
 	}
     async function getUserInfo(token) {
         try {
-            const response = await fetchWithTimeout('https://www.googleapis.com/youtube/v3/channels?part=snippet&mine=true', 5000,
-                { 'Authorization': `Bearer ${token}` }
+            return await fetchWithTimeout('https://www.googleapis.com/youtube/v3/channels?part=snippet&mine=true', 5000,
+                { 'Authorization': `Bearer ${token}` }, true
             );
-            if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
-            return await response.json();
         } catch (error) {
             console.error('Error fetching user info:', error);
             throw error;
@@ -8959,7 +8957,7 @@ function enableBackgroundKeepAlive() {
 		try { localStorage.setItem(key, String(until)); } catch (_) {}
 	}
 
-	async function fetchWithTimeout(URL, timeout = 8000, headers = false) {
+	async function fetchWithTimeout(URL, timeout = 8000, headers = false, readJson = false) {
 		const requestUrl = applyApiKeyOverride(URL);
 		const quotaKey = getYouTubeQuotaKey(requestUrl);
 		checkYouTubeQuota(quotaKey);
@@ -8995,7 +8993,7 @@ function enableBackgroundKeepAlive() {
 			}
 			//console.log('Fetching:', requestUrl, options);
 			const response = await fetch(requestUrl, options);
-			clearTimeout(timeout_id);
+			if (!readJson) clearTimeout(timeout_id);
 			//console.log('Response status:', response.status, response.statusText);
 			if (!response.ok) {
 				// Try to parse error for quota/rate limit signals
@@ -9027,6 +9025,7 @@ function enableBackgroundKeepAlive() {
 				rememberDailyQuotaError(quotaKey, err);
 				throw err;
 			}
+			if (readJson) return await response.json();
 			return response;
 		} catch (e) {
 			clearTimeout(timeout_id);

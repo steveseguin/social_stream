@@ -89,7 +89,9 @@ function initDatabase() {
 
         detectRequest.onsuccess = event => {
             const detectedDb = event.target.result;
-            const currentVersion = detectedDb.version;
+            // A first versionless open creates an empty v1 database. The writer uses v4.
+            const currentVersion = detectedDb.objectStoreNames.contains(STORE_NAME)
+                ? detectedDb.version : Math.max(4, detectedDb.version);
             detectedDb.close();
 
             const request = indexedDB.open(DB_NAME, currentVersion);
@@ -771,9 +773,16 @@ function formatTimestamp(timestamp) {
     return messageDate.toLocaleDateString();
 }
 
+function oneMonthBefore(date) {
+    const previous = new Date(date);
+    previous.setDate(0); // Last day of the previous month.
+    previous.setDate(Math.min(date.getDate(), previous.getDate()));
+    return previous;
+}
+
 function getDateRangeFromTimeframe(timeframe) {
     const now = new Date();
-    const startDate = new Date(now);
+    let startDate = new Date(now);
 
     switch (timeframe) {
         case 'day':
@@ -781,16 +790,15 @@ function getDateRangeFromTimeframe(timeframe) {
         case 'week':
             startDate.setDate(now.getDate() - 7);
             break;
-        case 'month':
-            startDate.setMonth(now.getMonth() - 1);
-            break;
         case 'custom':
             if (dateFilterFrom.value || dateFilterTo.value) {
                 const fromTs = parseDateInput(dateFilterFrom.value, false);
                 const toTs = dateFilterTo.value ? parseDateInput(dateFilterTo.value, true) : now.getTime();
                 return { startTimestamp: fromTs, endTimestamp: toTs };
             }
-            startDate.setMonth(now.getMonth() - 1);
+            // An empty custom range uses the same dates as Last Month.
+        case 'month':
+            startDate = oneMonthBefore(now);
             break;
         case 'all':
         default:
@@ -948,8 +956,7 @@ async function exportMessages(format) {
 
 function setDefaultExportDates() {
     const today = new Date();
-    const lastMonth = new Date(today);
-    lastMonth.setMonth(today.getMonth() - 1);
+    const lastMonth = oneMonthBefore(today);
 
     // valueAsDate uses UTC and can select tomorrow late in the local evening.
     const localDateValue = date => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
@@ -1114,7 +1121,7 @@ exportButton.addEventListener('click', () => {
 
 exportTimeframe.addEventListener('change', function () {
     const dateFilterContainer = document.getElementById('date-filter-container');
-    dateFilterContainer.style.display = this.value === 'custom' ? 'inline-block' : 'none';
+    dateFilterContainer.style.display = this.value === 'custom' ? 'flex' : 'none';
 });
 
 const databaseReady = snapshotMode

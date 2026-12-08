@@ -211,7 +211,7 @@
 		".lkc-decor{position:absolute;left:0;top:0;right:0;bottom:0;overflow:hidden;pointer-events:none;}.lkc-decor i,.lkc-decor b{position:absolute;display:block;}",
 		".cs[data-bare] .lkc-fill{display:none;}",
 		".cs[data-look] .cs-title,.cs[data-look] .cs-sub,.cs[data-look] .cs-cap,.cs[data-look] .cs-bar .num,.cs[data-look] .cs-end{text-shadow:none;}",
-		".cs[data-look] .cs-end{max-width:100%;overflow-wrap:break-word;}",
+		".cs[data-look] .cs-end{max-width:100%;overflow-wrap:break-word;}.cs[data-look][data-noend] .cs-clock{display:none;}",
 		"@media(max-aspect-ratio:1/1){.cs[data-look] .cs-body{font-size:1.7em;}}",
 
 		".cs[data-look=signal] .cs-body{width:84%;align-items:flex-start;text-align:left;}",
@@ -261,7 +261,7 @@
 		".cs[data-look=riso] .cs-sub{font-size:4em;font-weight:400;letter-spacing:.06em;text-transform:uppercase;margin:1.4em 0 0 1.6em;opacity:1;}",
 
 		"@media(max-aspect-ratio:1/1){.cs[data-look=riso] .lkc-sun{top:7%;right:8%;width:50vmin;height:50vmin;}}",
-		".cs[data-bare][data-look=riso] .cs-title{max-width:none;padding:.02em .2em .04em;background:var(--paper);border:.05em solid var(--f);box-shadow:.1em .1em 0 var(--ac);text-shadow:.035em .035em 0 var(--ac);}",
+		".cs[data-bare][data-look=riso] .cs-sub{display:inline-block;padding:.24em .6em .2em;background:var(--paper);border:.05em solid var(--f);}.cs[data-bare][data-look=riso] .cs-title{max-width:none;padding:.02em .2em .04em;background:var(--paper);border:.05em solid var(--f);box-shadow:.1em .1em 0 var(--ac);text-shadow:.035em .035em 0 var(--ac);}",
 		".cs[data-look=swiss] .cs-body{width:86%;height:78%;align-items:flex-start;justify-content:flex-end;text-align:left;}",
 		".cs[data-look=swiss] .cs-title{position:absolute;left:0;top:0;font-size:5em;font-weight:700;letter-spacing:-.015em;text-transform:none;line-height:1.08;margin:0;max-width:11em;}",
 		".cs[data-look=swiss] .cs-clock{width:100%;justify-content:flex-start;}",
@@ -288,7 +288,7 @@
 		".cs[data-look=puffy] .cs-bar .num{font-weight:700;letter-spacing:.01em;}",
 		".cs[data-look=puffy] .cs-bar .ln{width:62em;height:2.2em;margin-top:1.8em;background:var(--tint);box-shadow:inset 0 .35em .5em rgba(60,20,70,.16);}.cs[data-look=puffy] .cs-bar .ln i{background:linear-gradient(rgba(255,255,255,.55),rgba(255,255,255,0) 55%),var(--a);}",
 		".cs[data-look=puffy] .cs-end{font-size:10em;max-width:9em;line-height:1.08;}",
-		".cs[data-look=puffy] .cs-sub{font-size:3.8em;font-weight:700;opacity:1;text-shadow:0 .06em 0 var(--deep),0 .1em .3em rgba(60,20,70,.3);}",
+		".cs[data-look=puffy] .cs-sub{display:inline-block;padding:.22em 1em .3em;border-radius:999px;background:var(--deep);font-size:3.8em;font-weight:700;opacity:1;}",
 
 		".cs[data-look=apex] .lkc-slab{right:-12%;top:-20%;width:48%;height:140%;background:var(--ac);transform:skewX(-14deg);}.cs[data-look=apex] .lkc-slab.b{right:39.5%;width:2.2%;opacity:.5;}",
 		".cs[data-look=apex] .lkc-big{right:7%;top:50%;width:44vmin;height:28vmin;margin-top:-14vmin;}",
@@ -364,7 +364,10 @@
 			}
 			function fitEnd() {
 				var end = body.querySelector(".cs-end"), W = el.clientWidth, H = el.clientHeight;
-				if (!end || !W || !H) { return; }
+				if (!end) { return; }
+				// Nothing to say at the end: the look's box round the words goes too.
+				if (!end.textContent.replace(/\s+/g, "")) { el.setAttribute("data-noend", ""); return; }
+				if (!W || !H) { return; }
 				end.style.fontSize = "";
 				end.style.width = "";
 				var px = parseFloat(getComputedStyle(end).fontSize);
@@ -809,9 +812,11 @@
 				}).join("") + "</div>";
 			wrap.appendChild(el);
 			root.appendChild(wrap);
+			var taped = look === "riso" && el.querySelector(".lk-sb-period") ? [el.querySelector(".lk-sb-title"), el.querySelector(".lk-sb-period")] : null;
 			function fit() {
 				var W = root.clientWidth, H = root.clientHeight, size = Math.min(c.fontsize * W / 520, H / 3.4);
 				el.style.fontSize = size + "px";
+				if (taped) { taped[0].style.paddingRight = (taped[1].offsetWidth / (parseFloat(getComputedStyle(taped[0]).fontSize) || 1) + 1.7).toFixed(2) + "em"; }
 				var k = Math.min(W * 0.96 / Math.max(1, el.offsetWidth), H * (look === "riso" ? 0.8 : look === "puffy" ? 0.84 : look === "neon" ? 0.9 : 0.94) / Math.max(1, el.offsetHeight));
 				if (k < 1) { el.style.fontSize = size * k + "px"; }
 			}
@@ -824,7 +829,10 @@
 				timer = setInterval(function () { list[shown].classList.remove("on"); shown = (shown + 1) % list.length; list[shown].classList.add("on"); }, Math.max(1, c.hold) * 1000);
 			}
 			SSO.onCleanup(root, function () { window.removeEventListener("resize", fit); clearInterval(timer); });
-		}, function () { return [520, 184]; });
+		}, function (c) {
+			var n = c.mode === "rotate" ? 1 : SSO.lines(c.rows).length;
+			return [520, n > 2 ? Math.min(184 + (n - 2) * 60, 600) : 184];
+		});
 		var period = def && field(def, "period");
 		if (period && period.show) { period.show.layout = ["touchline"].concat(ids(SB)); }
 		if (def) { addField(def, "accent", { key: "accent2", label: "Second accent", type: "color", group: "Style", default: "22e3c4", show: { layout: ["lk-aurora", "lk-riso", "lk-puffy", "lk-neon"] } }); }
@@ -1043,7 +1051,7 @@
 	pair("Aurora glass", "manualgoal", "Goal bar", { name: "Aurora glass goal", thumbnail: "thumbs/gallery/look-aurora-goal.webp", tags: ["elegant", "cyber"], values: { style: "lk-aurora", label: "Follower goal", current: 370, goal: 500, bg: "0c0e1e", fill: "7c5cff", fill2: "22e3c4", fg: "ffffff", font: "Poppins", fontsize: 19 } });
 	pair("Apex cut corners", "manualgoal", "Goal bar", { name: "Apex segment goal", thumbnail: "thumbs/gallery/look-apex-goal.webp", tags: ["gaming", "pro"], values: { style: "lk-apex", label: "Sub goal", current: 37, goal: 50, bg: "12131a", fill: "ff3d2e", fill2: "ff8a3d", fg: "ffffff", font: "Teko", fontsize: 26 } });
 	pair("Signal name bar", "infocard", "Scorebug", { name: "Signal scorebug", thumbnail: "thumbs/gallery/look-signal-scorebug.webp", tags: ["pro", "simple"], values: { layout: "lk-signal", title: "Friday league", period: "2nd half", rows: "North Quay|2\nRovers|1", icon: "", bg: "0b1020", bgopacity: 1, fg: "ffffff", accent: "2f6bff", font: "Montserrat", fontsize: 46 } });
-	pair("Apex cut corners", "infocard", "Scorebug", { name: "Apex scorebug", thumbnail: "thumbs/gallery/look-apex-scorebug.webp", tags: ["gaming", "pro"], values: { layout: "lk-apex", title: "Grand final", period: "Map 3", rows: "Night Owls|11\nRedline|9", icon: "", bg: "12131a", bgopacity: 1, fg: "ffffff", accent: "ff3d2e", font: "Teko", fontsize: 54 } });
+	pair("Apex cut corners", "infocard", "Scorebug", { name: "Apex scorebug", thumbnail: "thumbs/gallery/look-apex-scorebug.webp", tags: ["gaming", "pro"], values: { layout: "lk-apex", title: "Grand final", period: "Map 3", rows: "Night Owls|11\nRedline|9", icon: "", bg: "12131a", bgopacity: 1, fg: "ffffff", accent: "ff3d2e", font: "Teko", fontsize: 48 } });
 	pair("Swiss side bar", "qrcard", "QR card", { name: "Swiss QR poster", thumbnail: "thumbs/gallery/look-swiss-qr.webp", tags: ["simple", "pro"], values: { style: "lk-swiss", title: "Join the Discord", caption: "Point your phone camera here", net: "discord", bg: "ffffff", fg: "111111", accent: "ff3b30", dark: "111111", font: "Inter", fontsize: 28, qrsize: 300 } });
 	pair("Two-ink print", "qrcard", "QR card", { name: "Two-ink QR sticker", thumbnail: "thumbs/gallery/look-riso-qr.webp", tags: ["punk", "retro"], values: { style: "lk-riso", title: "Get the merch", caption: "Scan to shop", net: "fourthwall", bg: "f6f5f0", fg: "12131a", accent: "ff4f8b", accent2: "2437ff", dark: "12131a", font: "Anton", fontsize: 28, qrsize: 270 } });
 	pair("Aurora glass", "qrcard", "QR card", { name: "Aurora QR card", thumbnail: "thumbs/gallery/look-aurora-qr.webp", tags: ["elegant", "cyber"], values: { style: "lk-aurora", title: "Scan for my socials", caption: "Point your phone camera here", net: "linktree", bg: "0c0e1e", fg: "ffffff", accent: "7c5cff", accent2: "22e3c4", dark: "0c0e1e", font: "Poppins", fontsize: 28, qrsize: 290 } });

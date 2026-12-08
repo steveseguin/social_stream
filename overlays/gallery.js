@@ -217,7 +217,7 @@
 	function showKit(kit) {
 		state.q = state.input = state.type = state.features = state.group = "";
 		state.tags = [];
-		state.cat = "all"; state.sort = "mix"; state.collection = "kits"; state.kit = kit.id; state.page = 1;
+		state.cat = "all"; state.sort = "mix"; state.seed = ""; state.collection = "kits"; state.kit = kit.id; state.page = 1;
 		$("search").value = ""; $("sort").value = "mix";
 		render(true);
 		window.scrollTo(0, $("gallery-filters").getBoundingClientRect().top + window.pageYOffset - 96);

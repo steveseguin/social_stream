@@ -1113,7 +1113,7 @@
 		// false while the host has no size (a hidden source): there is nothing to bake or draw for yet
 		function layout() {
 			var hw = host.clientWidth, hh = host.clientHeight, a, s, w, h, extra, tp, fx = def.focus ? def.focus[0] : 0.5, fy = def.focus ? def.focus[1] : 0.5, v;
-			if (!hw || !hh) { return !!view; }
+			if (!hw || !hh) { return false; }
 			if (want && hw === want.hw && hh === want.hh) { return true; }
 			a = hw / hh;
 			if (a >= 16 / 9) { s = hw / AW; w = AW; h = clamp(Math.ceil(hh / s - 0.001), 1, AH); extra = 0; }
@@ -1229,7 +1229,7 @@
 		if (SSO.onCleanup) { SSO.onCleanup(host, stop); }
 		// for tests and screenshots: run the picture forward by so many seconds at once
 		api.advance = function (sec) {
-			if (!alive || !layout()) { return; }
+			if (!alive || (!layout() && !view)) { return; }
 			while (bake && !bake.done) { bake.work(50); }
 			if (bake && bake.done && bake !== B) { adopt(); }
 			if (!R) { return; }
