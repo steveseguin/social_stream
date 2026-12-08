@@ -773,25 +773,143 @@
 		L.line(x - 4, y - 5, x - 2, y - 7, mix(SOCK_BAND, 0x402010, 0.3));
 		L.lock = false;
 	}
-	var BX = 276, BY = 108, AX = 259, AY = 133;
-	// a closed eye: the lid over the eye where profileHead put it (the same turn and scale), a lash line under it
-	function shut(L, o) {
-		var ca = Math.cos(o.rot), sa = Math.sin(o.rot), x = Math.round(o.x + (5.6 * ca + 0.8 * sa) * o.s), y = Math.round(o.y + (5.6 * sa - 0.8 * ca) * o.s);
-		var w = Math.max(1, Math.round(o.s));
-		L.rect(x, y, w, 1, o.skin[1]); L.rect(x - 1, y + 1, w + 1, 1, mix(o.skin[0], 0x1e1418, 0.45));
+	// ---- the two heads, drawn a pixel at a time. Each has a second grid the same size that says how the screen lights
+	// it: 1 = the planes turned toward the set, 2 = the edges that catch it most (brow, nose, lips, chin).
+	// him: k K c e hair (e = the lamp on the back of it), d f h i skin, g m the glasses, j the glint on a lens
+	var HIMC = { k: 0x100e13, K: 0x181419, c: 0x251a1b, e: 0x3b313b, d: 0x4a2c23, f: 0x5e3628, h: 0x8e5c40, i: 0xbc8254, g: 0x544244, j: 0xdfeaff };
+	var HEAD_B = [
+		".......eeeee.........",
+		"...eeeeeccccce.......",
+		"...eccccccccccc......",
+		"..eecckkkkkkkkkc.....",
+		".eecccccccckkkckk....",
+		"eecccccccckkhhhf.....",
+		"eccccccccckhhhhhf....",
+		"ecckkkkkkkkkhhhhhf...",
+		"ecccccccckhhcckkkkkk.",
+		"ecccccciiccchhhKfjk..",
+		"eccccccihfhhhhhdfjk..",
+		"ecccccKihfhhhhgggggf.",
+		"ecKKKKcihfhhhhhhhhhhf",
+		"eccccKKiffhhhhhhhhhhf",
+		".KKKKKhhhhhhhhhhhhhff",
+		"..ihhhhhhhhhhhhhhdf..",
+		"...hhhhfhhhhhhhhhhf..",
+		"....ffhffhhhhhhhddd..",
+		"......hfffhhhhhhhhf..",
+		".....hhfffhhhhhhhf...",
+		".....hffffffhhhhhf...",
+		".....hfffffffffff....",
+		".....hffffffdd.......",
+		".....hffffffd........",
+		".....hffffffd........",
+		".....hddddddd........"
+	];
+	var LIT_B = [
+		".....................",
+		".....................",
+		".....................",
+		".....................",
+		".....................",
+		".............112.....",
+		"............11122....",
+		"............111122...",
+		".....................",
+		"................1....",
+		"................1....",
+		"...................2.",
+		".............11111122",
+		".............11111122",
+		".............1111112.",
+		"..............111.2..",
+		"..............11112..",
+		"...............1.....",
+		"...............1112..",
+		"..............1112...",
+		"...............112...",
+		".....................",
+		".....................",
+		".....................",
+		".....................",
+		"....................."
+	];
+	// her: K the eye, k c e hair (e = the lamp on it), f g h skin, r the cheek, p the lips, t the tie round her bun
+	var HERC = { K: 0x181419, k: 0x2b1314, c: 0x5e3628, e: 0x8a4734, f: 0xa05e4c, g: 0xdc9c7a, h: 0xf1ca8d, r: 0xc88a78, p: 0x8a4a40, t: 0xf2c14e };
+	var HEAD_A = [
+		"..eee................",
+		".ecccce..............",
+		"ecckkcc..eeeeee......",
+		"eckccccteecccccce....",
+		"eccccckteccckkkkkk...",
+		".eccckkcccckkgggg....",
+		"..ekkccccccckggggg...",
+		"..eccccccccckggggg...",
+		"..cccccccckkkggccc...",
+		"..ccckkkkcckgggkKg...",
+		"..eccccccchhgggffgg..",
+		"..ecccccchhfkggggggg.",
+		"..ecccccchgfkggrrgggg",
+		"..ecccccchgfcgggggfg.",
+		"...cccckkcffcggggggg.",
+		"...eckkcckkfcgggggpp.",
+		"...ecccckkgfgggggggg.",
+		"....cckkggffgggggfgg.",
+		".....kk.ffffffggggg..",
+		".........ggfffffff...",
+		".........gfffffff....",
+		".........gffffffe....",
+		".........gfffffff....",
+		"..........fffffffe...",
+		"..........gfffeeee...",
+		"..........geeee......"
+	];
+	var LIT_A = [
+		".....................",
+		".....................",
+		".....................",
+		".....................",
+		".....................",
+		"..............112....",
+		"..............1122...",
+		"..............1122...",
+		".....................",
+		".................2...",
+		"...............1112..",
+		"...............11122.",
+		"..............1111222",
+		"..............111112.",
+		"..............111122.",
+		"...............11111.",
+		"...............11122.",
+		"...............11122.",
+		"...............1112..",
+		".....................",
+		".....................",
+		".....................",
+		".....................",
+		".....................",
+		".....................",
+		"....................."
+	];
+	// a grid as a layer with its top left at (x, y)
+	function grid(rows, map, x, y) { var G = PX.grid(rows, map); G.ox = x; G.oy = y; return G; }
+	// the pixels of a grid where its light map holds a digit from lo up
+	function zone(G, lit, lo) {
+		var F = G.layer(), x, y, v;
+		for (y = 0; y < lit.length; y++) {
+			for (x = 0; x < lit[y].length; x++) { v = lit[y].charCodeAt(x) - 48; if (v >= lo && v <= 9 && G.get(G.ox + x, G.oy + y) >= 0) { F.px(G.ox + x, G.oy + y, G.get(G.ox + x, G.oy + y)); } }
+		}
+		return F;
 	}
-	function headB(P, blink) {
-		var L = P.layer(BX - 22, BY - 24, 46, 48);
-		profileHead(L, { x: BX, y: BY, s: 1.06, rot: 0.04, skin: SKB, hair: HAIRB, style: "short", glasses: true });
-		if (blink) { shut(L, { x: BX, y: BY, s: 1.06, rot: 0.04, skin: SKB }); }
-		return { s: P.sprite(L.trim()), f: P.sprite(faceFront(L, 2, BY + 10, 0.16).trim()), g: P.sprite(faceFront(L, 5, BY + 10, 0.16).trim()) };
+	// a head as three sprites: all of it, the part the screen lights, the part it lights most. edits: [x, y, letter] pixels
+	// changed first (a closed eye)
+	function head(P, rows, map, lit, x, y, edits) {
+		var G = grid(rows, map, x, y), k;
+		for (k = 0; edits && k < edits.length; k++) { G.px(x + edits[k][0], y + edits[k][1], map[edits[k][2]]); }
+		return { s: P.sprite(G.trim()), g: P.sprite(zone(G, lit, 1).trim()), f: P.sprite(zone(G, lit, 2).trim()) };
 	}
-	function headA(P, blink) {
-		var L = P.layer(AX - 22, AY - 24, 46, 48);
-		profileHead(L, { x: AX, y: AY, s: 1.0, rot: -0.16, skin: SKA, hair: HAIRA, style: "bun", brow: 0x5a2a1c });
-		if (blink) { shut(L, { x: AX, y: AY, s: 1.0, rot: -0.16, skin: SKA }); }
-		return { s: P.sprite(L.trim()), f: P.sprite(faceFront(L, 2, AY + 9, 0.3).trim()), g: P.sprite(faceFront(L, 5, AY + 9, 0.3).trim()) };
-	}
+	function headB(P, blink) { return head(P, HEAD_B, HIMC, LIT_B, 267, 98, blink ? [[15, 9, "h"], [15, 10, "d"], [14, 10, "d"]] : null); }
+	function headA(P, blink) { return head(P, HEAD_A, HERC, LIT_A, 248, 123, blink ? [[16, 8, "g"], [16, 9, "k"], [15, 9, "k"]] : null); }
 	function lights(P, S) {
 		// the pixels of the screen as the finished picture shows them, so leaves in front of it are left alone
 		var list = [], x, y;

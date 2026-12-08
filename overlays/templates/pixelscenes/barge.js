@@ -454,18 +454,31 @@
 	}
 	// shelves of books behind a window: rows of spines in many colours, lit by lamp to the amount k (0..1) at x = lx
 	var SPINES = [0x8a2a2a, 0x2a4a7a, 0xc8a040, 0x3a6a4a, 0x6a3a6a, 0xd8c8a8, 0xa85a2a, 0x2a2a3a, 0x9a7a4a, 0x4a7a8a];
-	function shelves(L, w, lx, ly, k, seed) {
-		var x, y, c, s, d, lit;
+	// hood: the lamp hangs under a shade at (lx, ly), so its light falls below it in a wide cone and the shelves above
+	// stay dim; the books there are wider and quieter, a background for whoever sits in front of them
+	function shelves(L, w, lx, ly, k, seed, hood) {
+		var x, y, c, s, d, lit, row, X;
 		for (y = w[2]; y < w[3]; y++) {
 			for (x = w[0]; x < w[1]; x++) {
-				s = (y - w[2]) % 6;
+				s = (y - w[2]) % 6; row = Math.floor((y - w[2]) / 6);
+				X = hood && hash(x >> 1, row, seed + 7) < 0.6 ? x >> 1 << 1 : x;
 				if (s === 5) { c = 0x4a3020; }
 				else if (s === 0) { c = 0x2a1c16; }
-				else { c = SPINES[Math.floor(hash(x, Math.floor((y - w[2]) / 6), seed) * SPINES.length)]; if (s === 1 && hash(x, y, seed + 1) < 0.3) { c = 0x2a1c16; } }
+				else {
+					// (under the hood no two neighbours are the same colour: a run of one colour reads as a hole in the shelf)
+					c = SPINES[hood ? (Math.floor(hash(X, row, seed) * 3) + X * 3) % SPINES.length : Math.floor(hash(x, row, seed) * SPINES.length)];
+					if (s === 1 && hash(X, hood ? row : y, seed + 1) < 0.3) { c = 0x2a1c16; }
+				}
 				d = Math.sqrt((x - lx) * (x - lx) + (y - ly) * (y - ly) * 1.6);
-				lit = k * clamp(1.15 - d / 22, 0, 1);
-				lit = lit > 0.66 ? 1 : lit > 0.33 ? 0.6 : lit > 0.05 ? 0.3 : 0;
-				c = mix(mul(c, 0x8a7a6a), scale(mul(c, 0xffd8a0), 1.25), lit);
+				if (hood) {
+					lit = clamp(1.25 - d / 17, 0, 1) * clamp((y - ly + 2 + Math.abs(x - lx) * 0.25) / 3, 0.12, 1);
+					lit = lit > 0.7 ? 0.8 : lit > 0.4 ? 0.5 : lit > 0.12 ? 0.25 : 0;
+					c = mix(mul(c, 0x807064), mul(c, 0xffd8a0), lit);
+				} else {
+					lit = k * clamp(1.15 - d / 22, 0, 1);
+					lit = lit > 0.66 ? 1 : lit > 0.33 ? 0.6 : lit > 0.05 ? 0.3 : 0;
+					c = mix(mul(c, 0x8a7a6a), scale(mul(c, 0xffd8a0), 1.25), lit);
+				}
 				L.px(x, y, c);
 			}
 		}
@@ -553,38 +566,69 @@
 		fenders(L);
 		S.body = P.sprite(L);
 	}
-	// the big window's inside: shelves, the reader's armchair, the lamp hanging from the cabin top. a: the lamp's swing
+	// the big window's inside: the shelves, and the reading lamp hanging from the cabin top on its flex, just inside the
+	// top of the window. a: how far (px) its swing has carried it
+	var LAMP = [293, 175];
 	function insidePaint(P, a) {
-		var L = P.layer(W3[0], W3[2], W3[1] - W3[0], W3[3] - W3[2]), lx = 296 + a * 3, ly = W3[2] + 9, k;
-		shelves(L, W3, lx, ly + 2, 1, 6);
-		// the armchair: deep red velvet, its wing and arm
-		A.solid(L, [0x4a1418, 0x7a2426, 0xa83a34], function (Q) { Q.rect(273, 175, 11, 12, 1); Q.ellipse(278, 176, 6, 4, 1); Q.rect(272, 182, 15, 5, 1); }, { w: 20, h: 16, x: 270, y: 171 });
-		// the lamp: its flex from the ceiling, a brass shade, the warm bulb
-		L.line(296, W3[2], Math.round(lx), Math.round(ly - 2), 0x2a2420);
-		A.solid(L, [0x7a5a2a, 0xb88a3a, 0xe8c070], function (Q) { Q.poly([lx - 4, ly + 2, lx + 4, ly + 2, lx + 2, ly - 2, lx - 2, ly - 2], 1); }, { w: 14, h: 10, x: Math.round(lx) - 7, y: ly - 4 });
-		L.rect(Math.round(lx) - 2, ly + 2, 4, 1, 0xfff0b0); L.px(Math.round(lx), ly + 3, 0xffe8a0);
+		var L = P.layer(W3[0], W3[2], W3[1] - W3[0], W3[3] - W3[2]), lx = LAMP[0] + a, ly = LAMP[1];
+		shelves(L, W3, lx, ly, 1, 6, true);
+		// its flex, the brass shade (the room's light on its left, its rim catching the bulb), the glow under it
+		L.line(LAMP[0] + Math.round(a * 0.6), W3[2], lx, ly - 4, 0x1a1614);
+		L.px(lx, ly - 4, 0x7a5a2a);
+		L.rect(lx - 1, ly - 3, 3, 1, 0xb88a3a); L.px(lx - 1, ly - 3, 0xe8c070);
+		L.rect(lx - 2, ly - 2, 5, 1, 0xb88a3a); L.px(lx - 2, ly - 2, 0xe8c070); L.px(lx + 2, ly - 2, 0x7a5a2a);
+		L.rect(lx - 3, ly - 1, 7, 1, 0x8a6a30); L.px(lx - 3, ly - 1, 0xc89a48);
+		L.rect(lx - 2, ly, 5, 1, 0xffe8a0); L.px(lx, ly, 0xfffbe0);
+		L.px(lx, ly + 1, 0xffe8a0);
 		return L;
 	}
-	function readerPaint(Q, f) {
-		// the reader in the armchair, seen side on, facing right: grey hair, a mustard cardigan, the open book
-		var x = 4, y = 2;
-		A.solid(Q, [0x6a4a1a, 0xb08a2a, 0xd8b04a], function (L) { L.rect(x + 2, y + 5, 7, 8, 1); L.ellipse(x + 5, y + 6, 4, 2, 1); }, { w: 16, h: 16, x: 0, y: 0 });
-		A.solid(Q, [0x9a6a4a, 0xd8a07a, 0xf0c098], function (L) { L.ellipse(x + 5, y + 2.5, 2.6, 2.8, 1); L.px(x + 8, y + 3, 1); }, { w: 14, h: 10, x: 0, y: 0 });
-		Q.rect(x + 2, y, 4, 2, 0xb8b4ac); Q.rect(x + 2, y + 2, 2, 2, 0xb8b4ac); Q.px(x + 7, y + 2, 0x2a2020);
-		// the book held up: its pages, and a page in mid-turn
-		Q.rect(x + 8, y + 6, 4, 4, 0xf0e8d0); Q.rect(x + 8, y + 10, 4, 1, 0x6a3a2a); Q.px(x + 10, y + 6, 0xb8b0a0);
-		if (f === 1) { Q.rect(x + 10, y + 4, 2, 3, 0xfff8e8); }
-		if (f === 2) { Q.rect(x + 7, y + 5, 2, 3, 0xfff8e8); }
-		// the hand on the book
-		Q.rect(x + 8, y + 9, 2, 1, 0xd8a07a);
+	// The reader, drawn by hand: sunk in a wing-backed armchair of red velvet, seen side on and facing right, silver hair,
+	// a mustard cardigan, the open book held in the lamp's light. The far wing of the chair is the dark ground the face
+	// stands on; the lamp is up on the right, so the brow, the nose, the chest and the tops of the arms take its light.
+	var RD = { v: 0x3e1016, r: 0x6e2024, R: 0x9a3430, T: 0xc45a44, g: 0x86847e, G: 0xbcb8ae, W: 0xe4e0d4, s: 0xa8705a, S: 0xd89c76, L: 0xf4c8a0, k: 0x2a2020, e: 0x5a3a2a, c: 0xe8dcc0, m: 0x6a4a1a, M: 0xb08428, Y: 0xe8c458, b: 0x28406a, u: 0x9a8a6a, p: 0xcfc2a2, P: 0xfff6dc };
+	var READER = [
+		"..vvvvrrrrrr............",
+		"vvvvvrrrrrrrrR..........",
+		"vvvvrrrrrrrrrrR.........",
+		"vvvvrrrrgGGWrrrR........",
+		"vvvvrrrgGGGGGrrR........",
+		"vvvvrrrgGGSSLrrR........",
+		"vvvvrgGggsSeLrrR........",
+		"vvvvrggrgsSSLLrR........",
+		"vvvvrrmMYYsSSrR..PP.PP..",
+		"vvvvrmMMYYmYcc..pPPuPPp.",
+		"vvvvrmMMMYmYYY..LPPuPPs.",
+		"vvvvrmmMMYYYYYYSSbbbbbb.",
+		"vvvvrmmmMMMMMMms........",
+		"vvvvrRRRRRRRRRRRRRTTR...",
+		"vvvrrrrrrrrrrrrrrvRRRr..",
+		"vvvrrrrrrrrrrrrrrvrRrr..",
+		"vvvvrrrrrrrrrrrrrvrrrr.."
+	];
+	// the head lifted from the book: first the eyes, then the head
+	var R_PEEK = [6, "vvvvrgGggsSkLLrR........", 7, "vvvvrggrgsSSLrrR........"];
+	var R_UP = [2, "vvvvrrrrgGGWrrR.........", 3, "vvvvrrrgGGGGGrrR........", 4, "vvvvrrrgGGSSLrrR........", 5, "vvvvrgGggsSkLLrR........", 6, "vvvvrggrgsSSLrrR........", 7, "vvvvrrrrrrsSSrrR........", 8, "vvvvrrmMYYsScR...PP.PP.."];
+	// a page turned: its corner lifts on the right, it stands, goes over, and settles on the left
+	var R_TURN = [
+		[8, "vvvvrrmMYYsSSrR..PP.PPP.", 9, "vvvvrmMMYYmYcc..pPPuPPs."],
+		[7, "vvvvrggrgsSSLLrR.....P..", 8, "vvvvrrmMYYsSSrR..PP.Pp.."],
+		[6, "vvvvrgGggsSeLrrR...P....", 7, "vvvvrggrgsSSLLrR...P...."],
+		[7, "vvvvrggrgsSSLLrR.P......"],
+		[8, "vvvvrrmMYYsSSrR.PPP.PP.."]
+	];
+	// a copy of the rows with some of them changed: [row, text, row, text, ...]
+	function redraw(rows, ch) {
+		var out = rows.slice(), k;
+		for (k = 0; k < ch.length; k += 2) { out[ch[k]] = ch[k + 1]; }
+		return out;
 	}
 	function sprites(P, S) {
 		var k, a;
 		P.z = Z_BOAT;
 		S.inside = [];
-		for (k = 0; k < 5; k++) { S.inside.push(P.sprite(insidePaint(P, k - 2))); }
-		S.reader = [];
-		for (k = 0; k < 3; k++) { S.reader.push(P.sprite(18, 16, (function (f) { return function (Q) { readerPaint(Q, f); }; })(k))); }
+		for (k = 0; k < 7; k++) { S.inside.push(P.sprite(insidePaint(P, k - 3))); }
+		S.reader = { read: P.sprite(READER, RD), peek: P.sprite(redraw(READER, R_PEEK), RD), up: P.sprite(redraw(READER, R_UP), RD), turn: [] };
+		for (k = 0; k < R_TURN.length; k++) { S.reader.turn.push(P.sprite(redraw(READER, R_TURN[k]), RD)); }
 		// the cat on the roof, sitting facing us: as it sits, licking a paw, washing behind an ear, looking round, its
 		// tail's tip up
 		a = { o: 0xc87434, d: 0x8a4a20, l: 0xeeaa5c, w: 0xf2ece0, k: 0x1e2416, n: 0xd88a7a, e: 0x5a3a1a };
@@ -596,7 +640,7 @@
 			look: P.sprite([".l.....l..", ".ol...lo..", ".olllllo..", ".oddoddo..", ".okoooko..", ".oownwoo..", "..owwwo...", ".oowwwoo..", "ooowwwoood", "ooowwwooo.", "oooowoooo.", ".ww...ww.."], a)
 		};
 		for (k in S.cat) { if (S.cat.hasOwnProperty(k)) { S.cat[k].x = 290; S.cat[k].y = 148; } }
-		for (k = 0; k < 3; k++) { S.reader[k].x = 270; S.reader[k].y = 170; }
+		S.reader.turn.concat([S.reader.read, S.reader.peek, S.reader.up]).forEach(function (s) { s.x = W3[0]; s.y = W3[2]; });
 		// a pair of mallards, swimming left: the drake, the duck
 		a = { g: 0x2a5a3a, h: 0x3a7a4a, y: 0xd8b040, w: 0xf0ece0, b: 0x6a3a2a, s: 0x9a9890, t: 0x2a2a2a, k: 0x0e0e0e, m: 0x8a6a4a, n: 0x6a4a32, o: 0xd88a2a };
 		S.duck = [
@@ -677,7 +721,7 @@
 		// how far the water picture is pushed sideways by the wake, by position along its slanting crests (LOFS: index of 0)
 		var LOFS = 200, LOFF = new Int8Array(900), loffOn = false;
 		// the lamp's swing; the reader's page; the cat's wash
-		var lTh = 0, lW = 0, pageDue = R.every(9, 18), pageAt = -9, catDue = R.every(5, 11), catAct = 0, catAt = -9, catLen = 0;
+		var lTh = 0, lW = 0, pageDue = R.every(2, 2), pageAt = -9, lookDue = R.every(40, 90), lookTo = -9, rdUp = 0, catDue = R.every(5, 11), catAct = 0, catAt = -9, catLen = 0;
 		// visitors: the ducks, the cyclist, the rooks (each next start is set when one begins)
 		var dStart = -1, dNext = 14, dDir = -1, cyStart = -1, cyNext = 9, cyDir = 1, rkStart = -1, rkNext = 24, rkDir = 1, rkY = 40, rkN = 4, cRook = R.col(0x2e2a2a);
 		// drizzle comes and goes
@@ -1002,11 +1046,15 @@
 		function boat(dt, t) {
 			var f, cs;
 			// inside the big window: the lamp's light where its swing has it, the reader and the page
-			f = Math.round(lTh / 0.12) + 2; f = f < 0 ? 0 : f > 4 ? 4 : f;
+			f = Math.round(lTh / 0.08) + 3; f = f < 0 ? 0 : f > 6 ? 6 : f;
 			boatSpr(S.inside[f], false);
-			if (pageDue(dt)) { pageAt = t; }
-			f = t - pageAt < 0.35 ? 1 : t - pageAt < 0.7 ? 2 : 0;
-			boatSpr(S.reader[f], false);
+			// the reader looks up from the book a moment after the barge begins to rock, and once in a long while anyway
+			if (lookDue(dt)) { lookTo = t + 2.5 + 3 * r(); }
+			f = (tau > 5.4 && tau < 11) || t < lookTo ? 1 : 0;
+			if (t - pageAt > 1) { rdUp = clamp(rdUp + (f ? dt : -dt) / 0.3, 0, 1); }
+			if (pageDue(dt) && rdUp === 0) { pageAt = t; }
+			f = Math.floor((t - pageAt) / 0.12);
+			boatSpr(f < S.reader.turn.length ? S.reader.turn[f] : rdUp > 0.6 ? S.reader.up : rdUp > 0.2 ? S.reader.peek : S.reader.read, false);
 			boatSpr(S.body, true);
 			// the cat: washes now and then, sits still and watches while the barge rocks
 			if (catDue(dt) && t - catAt > catLen) { catAt = t; catLen = 2.5 + r() * 3; catAct = r() < 0.5 ? 0 : 1; }
@@ -1052,7 +1100,7 @@
 
 	PX.scene({
 		id: "barge", name: "The Book Barge", bg: 0x3a3a30, focus: [0.625, 0.6], tall: 0.5,
-		palette: { keys: [0x1e4634, 0x9a2a22, 0xf0d890, 0xc89a48, 0xffe8a0, 0xd07a36, 0xd8a038], size: 72 },
+		palette: { keys: [0x1e4634, 0x9a2a22, 0xf0d890, 0xc89a48, 0xffe8a0, 0xd07a36, 0xd8a038, 0xa8705a, 0xf4c8a0], size: 74 },
 		paint: [sky, farTrees, trees, treesR, bridge, bank, water, nearBank, branch, boatPaint, sprites],
 		start: start
 	});

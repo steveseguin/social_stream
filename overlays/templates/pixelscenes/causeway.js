@@ -454,7 +454,7 @@
 		for (s = SEND - 1.4; s <= SEND + 0.001; s += 0.05) {
 			u = uAt(s); k = cycSize(F * u);
 			for (d = 0; d < 2; d++) {
-				for (f = 0; f < 4; f++) {
+				for (f = 0; f < CF; f++) {
 					sp = S.cyc[d][k][f]; q = sp.src.m;
 					x = Math.round(rX(u) - S.cycA[d][k][0]); y = Math.round(rY(u) - S.cycA[d][k][1]);
 					for (yy = 0; yy < sp.h; yy++) {
@@ -772,91 +772,400 @@
 	}
 
 	// ---------------------------------------------------------------- the postie's bicycle
-	// The rider on a bicycle seen from the side, going right, drawn to k pixels a metre, its length shortened to fx of
-	// itself as the road turns away from us; tilt: how far down the picture it goes for each pixel forward (the road
-	// climbs the picture: below 0 riding out, above 0 for the ride back, which is drawn mirrored); ph: the turn of the
-	// pedals in quarters. Returns where on the sprite the middle of the bicycle meets the road.
-	function rider(Q, k, ph, W, H, fx, tilt) {
-		var ox = 2, oy = H - 1.5 - (tilt > 0 ? 1.76 * k * fx * tilt : 0), a = ph * Math.PI / 2 + 0.6, cr = 0.17;
-		function X(m) { return ox + m * k * fx; }
-		function Y(mx, my) { return oy - my * k + mx * k * fx * tilt; }
-		function L(p, q, col, w) { Q.line(X(p[0]), Y(p[0], p[1]), X(q[0]), Y(q[0], q[1]), col, w || 1); }
-		var rw = [0.36, 0.36], fw = [1.42, 0.36], bb = [0.84, 0.3], sad = [0.66, 0.96], ht = [1.28, 0.9], hb = [1.24, 1.06], hip = [0.62, 1.02], sh = [0.98, 1.5], hd = [1.1, 1.7], fork = [1.34, 0.72];
-		var p1 = [bb[0] + Math.cos(a) * cr, bb[1] + Math.sin(a) * cr], p2 = [bb[0] - Math.cos(a) * cr, bb[1] - Math.sin(a) * cr];
-		function leg(p, col, sock) {
-			var dx = p[0] - hip[0], dy = p[1] - hip[1], d = Math.sqrt(dx * dx + dy * dy), l = 0.48, hh, kn;
-			d = Math.min(d, l * 2 - 0.01); hh = Math.sqrt(l * l - d * d / 4);
-			kn = [hip[0] + dx / 2 + (-dy / Math.sqrt(dx * dx + dy * dy)) * -hh, hip[1] + dy / 2 + (dx / Math.sqrt(dx * dx + dy * dy)) * -hh];
-			if (kn[0] < hip[0] + dx / 2) { kn = [hip[0] + dx / 2 - (-dy / Math.sqrt(dx * dx + dy * dy)) * -hh, hip[1] + dy / 2 - (dx / Math.sqrt(dx * dx + dy * dy)) * -hh]; }
-			L(hip, kn, col, k > 9 ? 2 : 1); L(kn, p, col, 1);
-			Q.line(X(p[0]) - (k > 8 ? 1 : 0), Y(p[0], p[1]), X(p[0]) + (k > 6 ? 1.5 : 0.5), Y(p[0], p[1]), sock, 1);
-		}
-		function wheel(c) {
-			var rx = 0.34 * k * fx, ry = 0.34 * k, cx = X(c[0]), cy = Y(c[0], c[1]), th = k > 9 ? 1.4 : 1, j, sa;
-			Q.ellipse(cx, cy, rx, ry, 0x22242a);
-			Q.eraser = true; Q.ellipse(cx, cy, Math.max(0.5, rx - th), Math.max(0.6, ry - th), 1); Q.eraser = false;
-			if (k > 5.5) {
-				for (j = 0; j < 2; j++) { sa = ph * Math.PI / 8 + j * Math.PI / 2; Q.line(cx - Math.cos(sa) * (rx - 1), cy - Math.sin(sa) * (ry - 1), cx + Math.cos(sa) * (rx - 1), cy + Math.sin(sa) * (ry - 1), 0x9aa0a8, 1); }
-			}
-			Q.px(cx, cy, 0xc8ccd0);
-		}
-		// the far leg, behind the bicycle
-		leg(p2, JACK[0], 0x1a1a20);
-		wheel(rw); wheel(fw);
-		// the red frame
-		L(rw, bb, BIKE[1]); L(bb, sad, BIKE[1]); L(sad, rw, BIKE[0]); L(bb, fork, BIKE[1], k > 10 ? 2 : 1); L([sad[0], sad[1] - 0.06], ht, BIKE[2]); L(fork, fw, BIKE[0]); L(ht, fork, BIKE[1]);
-		L(hb, ht, 0x3a3a40);
-		Q.line(X(sad[0]) - 1, Y(sad[0], sad[1] + 0.03), X(sad[0]) + 1, Y(sad[0], sad[1] + 0.03), 0x1a1a20, 1);
-		// the carrier over the front wheel with the post bag on it
-		if (k > 4.5) {
-			Q.rect(X(1.36), Y(1.36, 0.98), Math.max(2, 0.34 * k * fx), Math.max(1.5, 0.2 * k), SATCH[1]);
-			Q.rect(X(1.36), Y(1.36, 0.98), Math.max(2, 0.34 * k * fx), 1, SATCH[2]);
-			if (k > 9) { Q.px(X(1.5), Y(1.5, 0.88), 0xf0e8d8); }
-		}
-		// the body in its dark jacket, the satchel at the hip on its strap
-		Q.line(X(hip[0]), Y(hip[0], hip[1]), X(sh[0]), Y(sh[0], sh[1]), JACK[1], Math.max(1, Math.round(0.3 * k)));
-		L([hip[0] - 0.02, hip[1] + 0.08], [sh[0] - 0.06, sh[1] + 0.06], JACK[2]);
-		Q.rect(X(0.48), Y(0.48, 1.14), Math.max(2, 0.26 * k * fx), Math.max(2, 0.24 * k), SATCH[1]);
-		Q.px(X(0.48), Y(0.48, 1.14), SATCH[2]);
-		if (k > 8) { L([0.6, 1.12], [0.96, 1.48], SATCH[0]); Q.rect(X(0.48), Y(0.48, 1.14), Math.max(2, 0.26 * k * fx), 1, SATCH[2]); }
-		// head, cap, the arm to the handlebar
-		Q.circle(X(hd[0]), Y(hd[0], hd[1]), Math.max(0.8, 0.12 * k), SKIN[1]);
-		if (k > 6) { Q.px(X(hd[0]) - 1, Y(hd[0], hd[1]), SKIN[0]); }
-		Q.rect(X(hd[0] - 0.13), Y(hd[0], hd[1] + 0.13), Math.max(1.5, 0.26 * k * fx), Math.max(1, 0.08 * k), JACK[0]);
-		Q.rect(X(hd[0] + 0.08), Y(hd[0], hd[1] + 0.08), Math.max(1, 0.12 * k * fx), 1, JACK[0]);
-		L(sh, [1.18, 1.26], JACK[1]); L([1.18, 1.26], hb, JACK[2]);
-		Q.px(X(hb[0]), Y(hb[0], hb[1]), SKIN[1]);
-		// the near leg, over the frame
-		leg(p1, JACK[1], 0x1a1a20);
-		return [X(0.89), Y(0.89, 0)];
-	}
-	// the sizes the bicycle is drawn at (pixels a metre), and the nearest of them to a size
-	var KS = [19, 16.5, 14.4, 12.6, 11, 9.6, 8.4, 7.3, 6.4, 5.6, 4.9, 4.3, 3.8];
+	// The postie on the red bicycle, riding to the right: drawn by hand, a pixel at a time, once for every size the ride is
+	// seen at (k: pixels a metre), each narrower for its height than the last as the road turns away from us and the
+	// bicycle is seen more from behind. The light is the sky's, from above: the cap, the shoulders and the leaning back
+	// catch it, the chest and what is under the arm are in shade. Only the legs are worked out, hip to knee to the foot on
+	// its pedal, in CF turns of the cranks. The same drawings, mirrored, ride back (the face then shows a little more).
+	// rows: the rider and the frame; wheel: one wheel, put at rw and fw; tilt: how many pixels the road lifts the wheel
+	// ahead over the one behind; hip, bb: the hip and the bottom bracket; cr: the crank's length; ph: a part turn added
+	// to the cranks (so the pedal's eight places make an even ring of pixels); l: thigh and shin; w: their widths;
+	// an: the ankle from the pedal; shoe: where the shoe starts from the pedal, and its length; spoke: the size of the
+	// wheel inside its tyre, where the spokes turn
+	var PC = { k: 0x22242a, g: 0x9aa0a8, G: 0x3a3a40, r: BIKE[1], R: BIKE[2], d: BIKE[0], n: JACK[0], j: JACK[1], J: JACK[2], s: SKIN[1], S: SKIN[0], f: SKIN[0], h: 0x3a2a24, e: 0x2a1c1c, b: SATCH[1], B: SATCH[2], t: SATCH[0], w: 0xf0e8d8 };
+	var CF = 8;
+	var POST = [{
+		k: 16.5, rw: [2, 21], fw: [18, 21], tilt: 2, hip: [12, 15.5], bb: [14, 27], cr: 3, ph: 0, l: [7.4, 7.6], w: [3, 2], an: [-1.5, -1], shoe: [-2, 4], spoke: 9,
+		wheel: [
+			"...rrrrr...",
+			".dr.....kk.",
+			".d.......k.",
+			"d.........k",
+			"k.........k",
+			"k....g....k",
+			"k.........k",
+			"k.........k",
+			".k.......k.",
+			".kk.....kk.",
+			"...kkkkk..."],
+		rows: [
+			".................JJJJ.........",
+			"................jjjjjj........",
+			"................nnnnnnn.......",
+			"................hsses.........",
+			"................hSssss........",
+			".................Ssss.........",
+			"..............JJjSS...........",
+			".............JJjjj............",
+			".............JJtjJ............",
+			"............JJtjnjJ...........",
+			"............JtjjnjJ...........",
+			".......BBBBJjjjn.jJ...........",
+			"......bbbbbJjjjn..jj..........",
+			"......bbBbbjjjn...jJ..........",
+			"......tbbbtjjjn....ssG..ww....",
+			".......tttnnnn.......G.BBBBBB.",
+			".........kkkkk.......r.bbbbbb.",
+			"............g....RRRRr.bbtbbb.",
+			"............RRRRR....r.tttttt.",
+			"...........dr........rGGGGGGG.",
+			"...........dr........r........",
+			"..........d..r......r.r.......",
+			".........d...r.....r..r.......",
+			".........d...r....r...r.......",
+			"........d....r...r.....d......",
+			"........d.....r.r......d......",
+			"........ddd...rr..............",
+			"...........dddg...............",
+			"..............................",
+			"..............................",
+			"..............................",
+			".............................."]
+	}, {
+		k: 14.7, rw: [1, 19], fw: [15, 19], tilt: 2, hip: [10.5, 13.5], bb: [12, 24], cr: 2.4, ph: 0.5, l: [6.6, 6.8], w: [3, 2], an: [-1.5, -1], shoe: [-1, 3], spoke: 8,
+		wheel: [
+			"...rrrr...",
+			".dr....kk.",
+			".d......k.",
+			"d........k",
+			"k........k",
+			"k........k",
+			"k........k",
+			".k......k.",
+			".kk....kk.",
+			"...kkkk..."],
+		rows: [
+			"..............JJJJ........",
+			"..............nnnnnn......",
+			"..............hses........",
+			"..............hSsss.......",
+			"...............Sss........",
+			"............JJjS..........",
+			"...........JJjjj..........",
+			"...........JJtjJ..........",
+			"..........JJtjnjJ.........",
+			"..........JtjjnjJ.........",
+			".....BBBBJjjjn.jj.........",
+			"....bbBbbjjjn...jJ........",
+			"....tbbbtjjjn...ssG..ww...",
+			".....tttnnnn......G.BBBBB.",
+			"........kkkk......r.bbbbb.",
+			"..........g...RRRRr.bbtbb.",
+			"..........RRRR....r.ttttt.",
+			".........dr.......rGGGGGG.",
+			".........d.r......rr......",
+			"........d..r.....r.r......",
+			"........d..r....r..r......",
+			".......d...r...r....d.....",
+			".......d....r.r.....d.....",
+			".......dd...rr............",
+			".........dddg.............",
+			"..........................",
+			"..........................",
+			"..........................",
+			".........................."]
+	}, {
+		k: 13.2, rw: [1, 17], fw: [13, 17], tilt: 2, hip: [9, 12.5], bb: [10, 22], cr: 2.2, ph: 0.5, l: [5.9, 6.1], w: [2, 2], an: [-1, -1], shoe: [-1, 3], spoke: 7,
+		wheel: [
+			"..rrrrr..",
+			".d.....k.",
+			"d.......k",
+			"d.......k",
+			"k...g...k",
+			"k.......k",
+			"k.......k",
+			".k.....k.",
+			"..kkkkk.."],
+		rows: [
+			"............JJJJ........",
+			"............nnnnnn......",
+			"............hses........",
+			"............hSsss.......",
+			".............Sss........",
+			"..........JJjS..........",
+			".........JJjtj..........",
+			".........JJtjJ..........",
+			"........JJtjnjJ.........",
+			"....BBBJjjjn.jJ.........",
+			"...bbBbjjjn...jj........",
+			"...tbbtjjn....ssG.ww....",
+			"....ttnnnn......G.BBBB..",
+			".......kkkk.....r.bbbb..",
+			".........g..RRRRr.btbb..",
+			".........RRR....r.tttt..",
+			"........dr......rGGGGG..",
+			"........dr.....rr.......",
+			".......d.r....r.r.......",
+			".......d..r..r...d......",
+			"......d...r.r....d......",
+			"......dd..rr............",
+			"........ddg.............",
+			"........................",
+			"........................",
+			"........................"]
+	}, {
+		k: 11.8, rw: [1, 15], fw: [12, 15], tilt: 2, hip: [7, 10.5], bb: [9, 19], cr: 2, ph: 0, l: [5.3, 5.4], w: [2, 1], an: [-1, -1], shoe: [-1, 3], spoke: 0,
+		wheel: [
+			"..rrr..",
+			".d...k.",
+			"d.....k",
+			"k.....k",
+			"k.....k",
+			"k.....k",
+			".k...k.",
+			"..kkk.."],
+		rows: [
+			"..........JJJ.......",
+			"..........nnnnn.....",
+			"..........hses......",
+			"...........Sss......",
+			"........JJjS........",
+			".......JJjtj........",
+			".......JJtjJ........",
+			"...BBBJJtjnjJ.......",
+			"..bBbbJjjn..j.......",
+			"..tbtjjjn...sG..ww..",
+			".....nnnn....G.BBBB.",
+			".....kkkk....r.btbb.",
+			".......g..RRRr.tttt.",
+			".......RRR...rGGGGG.",
+			"......dr....r.r.....",
+			"......d.r...r.r.....",
+			".....d..r..r..d.....",
+			".....d..r.r....d....",
+			".........rr.........",
+			".....ddddg..........",
+			"....................",
+			"....................",
+			"...................."]
+	}, {
+		k: 10.3, rw: [1, 13], fw: [10, 13], tilt: 1, hip: [5.5, 9.5], bb: [7, 16], cr: 1.8, ph: 0, l: [4.6, 4.75], w: [2, 1], an: [-1, -1], shoe: [-1, 2], spoke: 0,
+		wheel: [
+			".rrrr.",
+			"d....k",
+			"k....k",
+			"k....k",
+			"k....k",
+			"k....k",
+			".kkkk."],
+		rows: [
+			"........jjjn.....",
+			"........hss......",
+			".........Ss......",
+			".......JjS.......",
+			"......JJtj.......",
+			"......JtjnJ......",
+			"..BBBJjjn.j......",
+			".bBbbJjjn.j......",
+			".tttjjjn..sG.ww..",
+			"....nnnn...G.BBB.",
+			"....kkkk...r.ttt.",
+			"......RRRRRrGGGG.",
+			".....dr....r.....",
+			".....dr...rr.....",
+			"....d.r..r..d....",
+			"....d..rr...d....",
+			".....ddg.........",
+			".................",
+			".................",
+			"................."]
+	}, {
+		k: 8.8, rw: [1, 11], fw: [8, 11], tilt: 1, hip: [5, 7.5], bb: [6, 14], cr: 1.4, ph: 0, l: [3.95, 4.05], w: [2, 1], an: [-0.5, -1], shoe: [-1, 2], spoke: 0,
+		wheel: [
+			".rrr.",
+			"d...k",
+			"k...k",
+			"k...k",
+			"k...k",
+			".kkk."],
+		rows: [
+			".......jjn....",
+			".......hf.....",
+			".......Ss.....",
+			".....JJj......",
+			".....JtjJ.....",
+			"..BBJjn.j.....",
+			".tbbjjn.sG..w.",
+			"....nnn..G.BBB",
+			"....kkk..r.ttt",
+			".....RRRRrGGGG",
+			"....dr...r....",
+			"....dr..rr....",
+			"...d..r.r.d...",
+			"......rr......",
+			"....ddg.......",
+			"..............",
+			".............."]
+	}, {
+		k: 7.4, rw: [1, 10], fw: [6, 10], tilt: 1, hip: [4, 6.5], bb: [5, 12], cr: 1.2, ph: 0, l: [3.3, 3.4], w: [2, 1], an: [0, -1], shoe: [-1, 2], spoke: 0,
+		wheel: [
+			".kk.",
+			"k..k",
+			"k..k",
+			"k..k",
+			".kk."],
+		rows: [
+			".....jjn...",
+			".....Sf....",
+			"....JJj....",
+			"....JtjJ...",
+			".BBJjn.j...",
+			".tbjjn.sG..",
+			"...nnn..GBB",
+			"...kkk..rtt",
+			"....RRRRrGG",
+			"...dr...r..",
+			".....r.rr..",
+			".....rr.d..",
+			".....g.....",
+			"...........",
+			"..........."]
+	}, {
+		k: 6.2, rw: [1, 8], fw: [5, 8], tilt: 0, hip: [3, 5.5], bb: [4, 9], cr: 1, ph: 0, l: [2.4, 2.4], w: [1, 1], an: [0, -1], shoe: [0, 1], spoke: 0,
+		wheel: [
+			".k.",
+			"k.k",
+			"k.k",
+			".k."],
+		rows: [
+			"....jjn...",
+			"....Sf....",
+			"...JJj....",
+			".BBJjnJ...",
+			".tbjn.sG..",
+			"..nnn..rBB",
+			"..kkk..rtt",
+			"...RRRRr..",
+			"...r.r.d..",
+			"....g.....",
+			"..........",
+			".........."]
+	}, {
+		k: 5.2, rw: [1, 7], fw: [4, 7], tilt: 0, hip: [2.5, 4.5], bb: [3, 7], cr: 1, ph: 0, l: [2.2, 2.2], w: [1, 1], an: [0, -1], shoe: [0, 1], spoke: 0,
+		wheel: [
+			"kk",
+			"kk",
+			"kk"],
+		rows: [
+			"...jj...",
+			"...Sf...",
+			"..JJj...",
+			".BJjj...",
+			".bjjnsB.",
+			"..nn.rt.",
+			"..RRRr..",
+			"...g....",
+			"........",
+			"........"]
+	}, {
+		k: 4.4, rw: [1, 6], fw: [3, 6], tilt: 0, hip: [1.5, 4.5], bb: [2, 6], cr: 1, ph: 0, l: [1.8, 1.8], w: [1, 1], an: [0, -1], shoe: [0, 1], spoke: 0,
+		wheel: [
+			"kk",
+			"kk",
+			"kk"],
+		rows: [
+			"..jj..",
+			"..Sf..",
+			".JJj..",
+			"BJjj..",
+			"bjnsB.",
+			".nnrt.",
+			"..g...",
+			"......",
+			"......"]
+	}, {
+		k: 3.8, rw: [1, 5], fw: [3, 5], tilt: 0, hip: [1.5, 3.5], bb: [2, 6], cr: 1, ph: 0, l: [1.6, 1.6], w: [1, 1], an: [0, 0], shoe: [0, 1], spoke: 0,
+		wheel: [
+			"k",
+			"k",
+			"k"],
+		rows: [
+			"..j..",
+			"..f..",
+			".Jj..",
+			"bJjs.",
+			".nnB.",
+			"..r..",
+			".....",
+			"....."]
+	}];
 	function cycSize(k) {
 		var j, best = 0, d, bd = 99;
-		for (j = 0; j < KS.length; j++) { d = Math.abs(KS[j] - k); if (d < bd) { bd = d; best = j; } }
+		for (j = 0; j < POST.length; j++) { d = Math.abs(POST[j].k - k); if (d < bd) { bd = d; best = j; } }
 		return best;
 	}
-	// every size, four turns of the pedals, riding out and riding back; S.cycA: where each meets the road
+	// rows of letters put on a surface with their top left at x, y
+	function letters(Q, rows, x, y, map) {
+		var i, j, c;
+		for (j = 0; j < rows.length; j++) {
+			for (i = 0; i < rows[j].length; i++) {
+				if (rows[j].charAt(i) === ".") { continue; }
+				c = map[rows[j].charAt(i)];
+				if (c == null) { throw new Error("causeway: no colour for '" + rows[j].charAt(i) + "'"); }
+				Q.px(x + i, y + j, c);
+			}
+		}
+	}
+	// one leg, from the hip to the foot on its pedal, a being the turn of that pedal's crank; near: the leg on our side,
+	// lit along its top (the far one is thinner and in the bicycle's shade)
+	function postLeg(Q, o, a, near) {
+		var px = o.bb[0] + Math.round(Math.cos(a) * o.cr), py = o.bb[1] + Math.round(Math.sin(a) * o.cr), ax = px + o.an[0], ay = py + o.an[1];
+		var dx = ax - o.hip[0], dy = ay - o.hip[1], n = Math.sqrt(dx * dx + dy * dy), d = Math.min(n, o.l[0] + o.l[1] - 0.01), m = (o.l[0] * o.l[0] - o.l[1] * o.l[1] + d * d) / (2 * d), h = Math.sqrt(Math.max(0, o.l[0] * o.l[0] - m * m));
+		// the knee is always ahead of the line from hip to ankle
+		var kx = o.hip[0] + (dx * m + dy * h) / n, ky = o.hip[1] + (dy * m - dx * h) / n, L = new PX.Surface(Q.w, Q.h, 0, 0), thin = near ? 0 : 1;
+		L.line(o.hip[0], o.hip[1], kx, ky, near ? JACK[1] : JACK[0], Math.max(1, o.w[0] - thin)); L.line(kx, ky, ax, ay, near ? JACK[1] : JACK[0], Math.max(1, o.w[1] - thin));
+		if (near && o.w[0] > 1) { L.edge(0, -1, JACK[2], 1); }
+		if (o.cr > 1.5) { Q.line(o.bb[0], o.bb[1], px, py, PC.G, 1); }
+		Q.put(L);
+		Q.rect(px + o.shoe[0], py, o.shoe[1], 1, 0x16161c);
+	}
+	// one drawing of the ride: f, the turn of the cranks; back: riding home (the wheel ahead is then the lower one)
+	function postFrame(Q, o, f, back) {
+		var a = (f + o.ph) / CF * 6.2832, up = back ? -1 : 1, dr = o.tilt > 1 ? up : 0, df = o.tilt > 0 ? -up : 0;
+		PC.f = back ? SKIN[1] : SKIN[0];
+		postLeg(Q, o, a + Math.PI, false);
+		letters(Q, o.wheel, o.rw[0], o.rw[1] + dr, PC); letters(Q, o.wheel, o.fw[0], o.fw[1] + df, PC);
+		letters(Q, o.rows, 0, 0, PC);
+		postLeg(Q, o, a, true);
+	}
+	// every size, every turn of the cranks, riding out and riding back; S.cycA: where each meets the road (the middle of
+	// the bicycle, under its tyres); S.spoke: the spokes of a wheel in four turns, S.cycW: where they go on each drawing
 	function riders(P, S) {
-		var d, i, f, k, W, H, fx, lx, perp, tilt, at = null;
+		var d, i, f, o, W, H, up, dr, df;
 		P.z = 0;
-		S.cyc = [[], []]; S.cycA = [[], []];
+		S.cyc = [[], []]; S.cycA = [[], []]; S.cycW = [[], []]; S.spoke = [];
 		for (d = 0; d < 2; d++) {
-			tilt = (d ? -1 : 1) * BY / AX;
-			for (i = 0; i < KS.length; i++) {
-				// the bicycle is shortened by how far the road turns away from the line we see it along
-				k = KS[i]; lx = (rX(k / F) - 240) / F;
-				perp = Math.abs(DX - DZ * lx) / Math.sqrt(1 + lx * lx);
-				fx = clamp(0.35 + perp * 0.7, 0.55, 0.92);
-				W = Math.ceil(1.9 * k * fx) + 5; H = Math.ceil(2.05 * k + 0.2 * k * fx) + 4;
+			for (i = 0; i < POST.length; i++) {
+				o = POST[i]; W = o.rows[0].length; H = o.rows.length + 1;
 				S.cyc[d].push([]);
-				for (f = 0; f < 4; f++) {
-					(function (kk, ff, ww, hh, fxx, tt, dd, ii) {
-						S.cyc[dd][ii].push(P.sprite(ww, hh, function (Q) { at = rider(Q, kk, ff, ww, hh, fxx, tt); }));
-					})(k, f, W, H, fx, tilt, d, i);
+				for (f = 0; f < CF; f++) {
+					(function (oo, ff, dd, ii) { S.cyc[dd][ii].push(P.sprite(W, H, function (Q) { postFrame(Q, oo, ff, dd === 1); })); })(o, f, d, i);
 				}
-				S.cycA[d].push(d ? [W - 1 - at[0], at[1]] : at);
+				f = (o.rw[0] + o.fw[0] + o.wheel[0].length) / 2;
+				S.cycA[d].push([d ? W - f : f, o.rows.length - 0.5]);
+				up = d ? -1 : 1; dr = o.tilt > 1 ? up : 0; df = o.tilt > 0 ? -up : 0;
+				S.cycW[d].push(d ? [W - o.rw[0] - 1 - o.spoke, o.rw[1] + 1 + dr, W - o.fw[0] - 1 - o.spoke, o.fw[1] + 1 + df] : [o.rw[0] + 1, o.rw[1] + 1 + dr, o.fw[0] + 1, o.fw[1] + 1 + df]);
+			}
+		}
+		for (i = 0; i < POST.length; i++) {
+			S.spoke.push([]);
+			for (f = 0; f < 4 && POST[i].spoke; f++) {
+				(function (n, ff) {
+					S.spoke[i].push(P.sprite(n, n, function (Q) {
+						var j, sa, c = (n - 1) / 2;
+						for (j = 0; j < 2; j++) { sa = ff * Math.PI / 8 + j * Math.PI / 2; Q.line(c - Math.cos(sa) * c, c - Math.sin(sa) * c, c + Math.cos(sa) * c, c + Math.sin(sa) * c, 0x9aa0a8, 1); }
+					}));
+				})(POST[i].spoke, f);
 			}
 		}
 	}
@@ -1146,7 +1455,8 @@
 			var u, ki, d, s, x, y, f, at;
 			if (post.st === "home" || post.st === "isle") { return; }
 			u = uAt(post.s); ki = cycSize(F * u); d = post.dir < 0 ? 1 : 0;
-			f = Math.floor(post.dist / 0.55) & 3;
+			// the cranks go round once in 4.4 m
+			f = Math.floor(post.dist / 4.4 * CF) % CF;
 			s = S.cyc[d][ki][f]; at = S.cycA[d][ki];
 			x = Math.floor(rX(u) - at[0] + 0.5); y = Math.floor(rY(u) - at[1] + 0.5);
 			// its depth is the road's where its lower wheel touches: the posts along the kerb are a step nearer
@@ -1233,6 +1543,15 @@
 		}
 		return function (dt, t) {
 			var c, s, i, n, list, w, x, y, f;
+			if (window.SSO_DBG) {
+				R.rect(0, R.top, 480, R.bot - R.top, R.col(window.SSO_DBG === 2 ? 0x8898a2 : 0xbec8c6));
+				y = 2;
+				for (i = 0; i < POST.length; i++) {
+					for (f = 0; f < CF; f++) { R.spr(S.cyc[0][i][f], 2 + f * (S.cyc[0][i][0].w + 2), y, null); oCyc.z = -1; oCyc.flip = true; R.spr(S.cyc[1][i][f], 242 + f * (S.cyc[0][i][0].w + 2), y, oCyc); }
+					y += S.cyc[0][i][0].h + 1;
+				}
+				return;
+			}
 			wind.step(dt);
 			// the clouds, their reflections in the wet sand and their shadows going over it
 			for (j = 0; j < clouds.length; j++) {

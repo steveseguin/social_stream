@@ -453,7 +453,7 @@
 		P.rect(wx0 + 2, wy0 + 9, 5, 6, 0xf2e6cc); P.rect(wx0 + 2, wy0 + 9, 5, 1, 0xb8483a);
 		P.rect(wx0 + 18, wy0, 1, 2, 0x5a3a2a); P.rect(wx0 + 16, wy0 + 2, 5, 2, 0x6e3a26); P.rect(wx0 + 17, wy0 + 2, 3, 1, 0x9a5432); P.rect(wx0 + 17, wy0 + 4, 3, 1, 0xfff4cc);
 		// a clock on the back wall
-		P.circle(wx1 - 3.5, wy0 + 4.5, 2.5, 0xf4ead0); P.px(wx1 - 4, wy0 + 3, 0x3a2a2a); P.px(wx1 - 4, wy0 + 4, 0x3a2a2a); P.px(wx1 - 3, wy0 + 4, 0x3a2a2a);
+		P.circle(wx0 + 10.5, wy0 + 11.5, 2.5, 0xf4ead0); P.px(wx0 + 10, wy0 + 10, 0x3a2a2a); P.px(wx0 + 10, wy0 + 11, 0x3a2a2a); P.px(wx0 + 11, wy0 + 11, 0x3a2a2a);
 		// the sill inside and the counter
 		P.rect(wx0, wy1 - 3, wx1 - wx0, 3, 0x7a4a30); P.rect(wx0, wy1 - 3, wx1 - wx0, 1, 0xb07448);
 		P.z = zq(hz);
@@ -622,105 +622,191 @@
 			p = R([-7.2, 16]); L.ellipse(p[0], p[1], 2.6 * s, 1.3 * s, 1);
 		}, o);
 	}
-	// ------------------------------------------------------------------ the fox, side on, facing right, painted from a few
-	// joints. In the sprite's own pixels (44 x 22): the body from x 12 to 30, the head round (hx, hy), the paws on row 18.
-	var FOXO = [0x9a3d22, 0xd2602a, 0xf28c46], FOXF = [0x6a2a1e, 0x9e4428, 0xbe5e34], FOXW = 0xf4eeee, FOXK = 0x2a2026;
-	function foxPaint(Q, o) {
-		var b = (o.bob || 0) + 1, hx = 32 + (o.hx || 0), hy = 4 + b + (o.hy || 0), a = o.head || 0, ca = Math.cos(a), sa = Math.sin(a), tl = o.tail || 0, L, q;
-		function rp(list) { var out = [], i, px2, py2; for (i = 0; i < list.length; i += 2) { px2 = list[i] - hx; py2 = list[i + 1] - hy; out.push(hx + px2 * ca - py2 * sa, hy + px2 * sa + py2 * ca); } return out; }
-		function leg(l, far, front) {
-			var dk = far ? 0x1a1418 : FOXK;
-			if (front) { Q.line(l[0], l[1], l[2], l[3], far ? FOXF[0] : FOXO[0], 1); Q.line(l[0] + 1, l[1], l[2] + 1, l[3] - 1, far ? FOXF[1] : FOXO[2], 1); Q.line(l[2], l[3], l[4], l[5], dk, 1); }
-			else { A.solid(Q, far ? FOXF : FOXO, function (L2) { L2.line(l[0], l[1], l[2], l[3], 1, 3); }, { w: 44, h: 27, y: -3 }); Q.line(l[2], l[3], l[4], l[5], dk, 1); }
-			Q.rect(Math.round(l[4]), Math.round(l[5]), 2, 1, dk);
-		}
-		leg(o.legs[0], true, false); leg(o.legs[1], true, true);
-		// the brush: big, held low behind, its tip white
-		L = A.solid(null, FOXO, function (L2) { L2.curve([13.5, 9 + b, 9, 9.8 + b - tl, 5, 11.4 + b - tl * 1.5, 1.5, 13.6 + b - tl * 2], 1, function (t) { return 1.6 + 3.4 * Math.sin(Math.PI * (0.12 + 0.78 * t)); }); }, { w: 44, h: 27, y: -3, keep: true });
-		L.lock = true;
-		L.rect(0, 0, 5, 24, function (px, py) { var e = 5.6 - (py - 11 - b + tl * 1.6) * 0.5; return px + 0.5 < e ? (py > 13 + b - tl * 2 ? 0xd4cad6 : FOXW) : -1; });
-		L.lock = false;
-		Q.put(L);
-		// body: deep chest, tucked belly, round haunch; the neck up to the head
-		A.solid(Q, FOXO, function (L2) {
-			L2.poly([12, 9.6 + b, 14, 7.2 + b, 19, 6.8 + b, 24, 6.4 + b, 27.5, 7 + b, 30, 9.5 + b, 29.5, 12.8 + b, 25.5, 13.2 + b, 21.5, 11.8 + b, 16.5, 11.6 + b, 13, 12 + b], 1);
-			L2.poly([25.5, 7.5 + b, hx - 3.2, hy - 1.4, hx + 1.4, hy + 1.8, 30.4, 12.5 + b], 1);
-		}, { w: 44, h: 27, y: -3, lo: 1 });
-		// the white bib from the throat to the chest
-		Q.poly([28.2, 9.4 + b, hx - 1.2, hy + 1.2, hx + 1.4, hy + 2.6, 30.6, 11 + b, 29.8, 13 + b, 28, 12.8 + b], FOXW);
-		Q.rect(17, 11.6 + b, 8, 1, FOXO[0]);
-		// the head: skull, long snout, white cheek and muzzle, black nose, ears with black backs
-		A.solid(Q, FOXO, function (L2) { L2.ellipse(hx, hy, 3.2, 2.7, 1); L2.poly(rp([hx + 1.5, hy - 1.5, hx + 7, hy + 0.6, hx + 6.6, hy + 1.8, hx + 1.5, hy + 2.5]), 1); }, { w: 44, h: 27, y: -3 });
-		Q.poly(rp([hx - 0.6, hy + 0.6, hx + 2.5, hy + 0.4, hx + 6.6, hy + 1.3, hx + 6.2, hy + 2.2, hx - 0.4, hy + 2.8]), FOXW);
-		Q.poly(rp([hx - 2, hy - 1.2, hx - 1.2, hy - 6, hx + 0.6, hy - 1.8]), FOXK);
-		Q.poly(rp([hx, hy - 1.8, hx + 1.4, hy - 6.4, hx + 3.2, hy - 1.4]), FOXO[1]);
-		q = rp([hx, hy - 1.8, hx + 1.4, hy - 6.4]); Q.line(q[0], q[1], q[2], q[3], FOXK);
-		q = rp([hx + 1.4, hy - 6.4]); Q.px(q[0], q[1], FOXK);
-		q = rp([hx + 6.9, hy + 0.8]); Q.px(q[0], q[1], FOXK);
-		q = rp([hx + 2.4, hy - 0.6]); Q.px(q[0], q[1], 0x1a1216);
-		leg(o.legs[2], false, false); leg(o.legs[3], false, true);
-	}
-	// the legs for a pose: p = phase of the trot (radians), or null to stand
-	function foxLegs(p, b) {
-		var out = [], k, hipx, hipy = 12 + b, ph, ang, lift, fx, fy, far, front;
-		for (k = 0; k < 4; k++) {
-			far = k < 2; front = k % 2 === 1;
-			hipx = front ? 27 : 14.5;
-			if (far) { hipx += 1.5; }
-			ph = p == null ? 0 : p + ((k === 0 || k === 3) ? 0 : Math.PI);
-			ang = p == null ? (front ? 0.05 : -0.08) * (far ? -1 : 1) : 0.4 * Math.sin(ph);
-			lift = p == null ? 0 : Math.max(0, Math.cos(ph)) * 1.8;
-			fx = hipx + Math.sin(ang) * 10; fy = Math.min(21, hipy + Math.cos(ang) * 10) - lift;
-			out.push(front ? [hipx, hipy + 1, (hipx + fx) / 2 + 0.3, (hipy + fy) / 2 + 1, fx, fy] : [hipx, hipy, (hipx + fx) / 2 + 1.4, (hipy + fy) / 2 - 0.2, fx, fy]);
-		}
+	// ------------------------------------------------------------------ the fox, side on, facing right, drawn by hand in a
+	// cell of 46 x 26 pixels with its paws on row 24. The trunk, the brush and the head with its neck are separate grids, so
+	// the head can lift and drop, the brush can hang, and each can ride the trot a beat behind the trunk. The legs are thin
+	// and never still, so they are drawn from their joints. The light is the pale sky: the back is lit, the belly in shade.
+	var FOXC = { O: 0xd2602a, L: 0xf28c46, D: 0x9a3d22, W: 0xf4eeee, w: 0xd4cad6, K: 0x2a2026 }, FOXFAR = 0x7a3020, FOXGY = 24;
+	var FOXBODY = { x: 12, y: 10, g: [
+		"...LLLL........LLLLL..",
+		"..LLLLLLLLLLLLLLLLLLL.",
+		".OOOLLOOOOOOOOOOLLOOOO",
+		"OOOOOOOOOOOOOOOOOOOOOO",
+		"OOOOOOOOOOOOOOOOOOOOOO",
+		".OOOOOODDDDDDDDOOOOOOO",
+		"..OOOOD........DOOOOO.",
+		"..DOOD..........DDDD.."
+	] };
+	// the brush: 0 streaming behind at the trot, 1 its tip dipping, 2 hanging low while it stands
+	var FOXTAIL = [{ x: 0, y: 11, g: [
+		"........LLLL..",
+		"....LLLLOOOOOO",
+		".WWLOOOOOOOOOO",
+		"WWWOOOOOOOOOO.",
+		"WWwDOOOOODDD..",
+		".wwDDDDDD.....",
+		"...DDD........"
+	] }];
+	// the head on its neck: 0 carried level at the trot
+	var FOXHEAD = [{ x: 28, y: 2, g: [
+		"........K..K......",
+		"........KL.KK.....",
+		".......KOLKKO.....",
+		".......OOLLOO.....",
+		"......LOOOLOKOO...",
+		".....LLDOOWWWOOK..",
+		"....LLOODWWWWWW...",
+		"...LLOOOOWWW......",
+		"..LLOOOOWWW.......",
+		".LOOOOOOWW........",
+		".OOOOOOWWW........",
+		"..OOOOOWW.........",
+		"...OOOOWW.........",
+		"....DDDww........."
+	] }];
+	// Where a two-boned leg bends: from a to the toe t, bones l1 and l2 long, the joint on the side dir (1: behind, a hock;
+	// -1: in front, a wrist). A toe out of reach gets a straight leg.
+	function foxBend(ax, ay, tx, ty, l1, l2, dir, out) {
+		var dx = tx - ax, dy = ty - ay, d = Math.sqrt(dx * dx + dy * dy) || 1, u, h;
+		if (d >= l1 + l2) { out[0] = ax + dx * l1 / (l1 + l2); out[1] = ay + dy * l1 / (l1 + l2); return out; }
+		u = (l1 * l1 - l2 * l2 + d * d) / (2 * d); h = Math.sqrt(Math.max(0, l1 * l1 - u * u));
+		out[0] = ax + dx * u / d - dir * h * dy / d; out[1] = ay + dy * u / d + dir * h * dx / d;
 		return out;
 	}
-	// a fox sprite: 44 x 24 with three spare rows on top for the ears of the look-up pose (drawn 3 rows higher)
-	function foxSprite(P, fn) { var Q = new PX.Surface(44, 27, 0, -3); fn(Q); return P.sprite(Q); }
+	// The toe of a leg at step i of the 16-step trot, x0 being where it lands: eight steps on the snow, sliding back one
+	// pixel a step (the fox moves one pixel a step, so a planted paw stays where it is), then eight in the air.
+	var FOXSWX = [-8, -8, -7, -5, -3, -1, 0, 1], FOXSWY = [1, 2, 3, 4, 4, 3, 2, 1];
+	function foxToe(i, x0, out) {
+		i &= 15;
+		if (i < 8) { out[0] = x0 - i; out[1] = FOXGY; } else { out[0] = x0 + FOXSWX[i - 8]; out[1] = FOXGY - FOXSWY[i - 8]; }
+		return out;
+	}
+	// One leg: a (where it leaves the trunk) and the toe t. The top of it is in the coat's colour, the rest a black stocking.
+	function foxLeg(Q, ax, ay, tx, ty, hind, far) {
+		var j = foxBend(ax, ay, tx, ty, hind ? 4.4 : 4, hind ? 3.8 : 3.6, hind ? 1 : -1, [0, 0]), coat = far ? FOXFAR : FOXC.O, k = hind ? 0.75 : 0.5;
+		var mx = ax + (j[0] - ax) * k, my = ay + (j[1] - ay) * k;
+		Q.line(ax, ay, j[0], j[1], FOXC.K); Q.line(j[0], j[1], tx, ty, FOXC.K);
+		Q.line(ax, ay, mx, my, coat, hind ? 2 : 1); if (!hind) { Q.line(ax - 1, ay, mx - 1, my, coat, 1); }
+		// the paw points forward when it is down or nearly
+		if (ty >= FOXGY - 1) { Q.px(tx + 1, ty, FOXC.K); }
+	}
+	// A whole fox. o: { head, tail: which grid, step: the trot step (or null to stand), bob, hb, tb: how far the trunk, the
+	// head and the brush ride up, lift: 0, or 1 / 2 to hold one diagonal pair of paws off the snow by lh }
+	function foxSprite(P, o) {
+		return P.sprite(46, 26, function (Q) {
+			var b = o.bob || 0, t = [0, 0], k, far, hind, ph, ax, x0, H = FOXHEAD[o.head || 0], T = FOXTAIL[o.tail || 0], G;
+			function legs(farSide) {
+				for (k = 0; k < 2; k++) {
+					hind = k === 0; far = farSide;
+					ax = (hind ? 17 : 30) + (far ? 1 : 0); x0 = (hind ? 20 : 34) + (far ? 1 : 0);
+					// near fore and far hind move together, the other two half a stride later
+					ph = (hind !== far) ? 8 : 0;
+					if (o.step == null) { t[0] = x0 - 4 + (far ? 0 : 0); t[1] = FOXGY - (o.lift && (ph ? 2 : 1) === o.lift ? o.lh : 0); }
+					else { foxToe(o.step + ph, x0, t); }
+					foxLeg(Q, ax, 17 - b, t[0], t[1], hind, far);
+				}
+			}
+			legs(true);
+			G = PX.grid(T.g, FOXC); Q.put(G, T.x, T.y - (o.tb || 0));
+			G = PX.grid(FOXBODY.g, FOXC); Q.put(G, FOXBODY.x, FOXBODY.y - b);
+			legs(false);
+			G = PX.grid(H.g, FOXC); Q.put(G, H.x, H.y - (o.hb || 0));
+		});
+	}
 	function foxSprites(P, S) {
-		var k, p, b;
-		S.fox = { trot: [], stand: null, look: null, sniff: null };
-		for (k = 0; k < 6; k++) {
-			p = k / 6 * Math.PI * 2; b = k % 3 === 1 ? -1 : 0;
-			(function (p, b) { S.fox.trot.push(foxSprite(P, function (Q) { foxPaint(Q, { legs: foxLegs(p, b), bob: b, tail: 0.6 + 0.4 * Math.sin(p) }); })); })(p, b);
-		}
-		S.fox.stand = foxSprite(P, function (Q) { foxPaint(Q, { legs: foxLegs(null, 0), tail: 0.2 }); });
-		S.fox.look = foxSprite(P, function (Q) { foxPaint(Q, { legs: foxLegs(null, 0), head: -0.62, hy: -1.5, hx: 0.5, tail: -0.2 }); });
-		S.fox.sniff = foxSprite(P, function (Q) { foxPaint(Q, { legs: foxLegs(null, 0), head: 0.55, hy: 6, hx: 1.5, tail: 0.3 }); });
+		var k, T = S.fox = { trot: [], stand: null };
+		function up(i) { i &= 7; return i === 7 || i < 2 ? 1 : 0; }
+		for (k = 0; k < 16; k++) { T.trot.push(foxSprite(P, { step: k, bob: up(k), hb: up(k - 1), tb: up(k - 2) })); }
+		T.stand = foxSprite(P, {});
 	}
 
-	// ------------------------------------------------------------------ the attendant behind the window, facing the lift. Sprite
-	// pixels start at the window's right pane (ATT); the counter top is row 18.
-	var ATT = [405, 163], ATSKIN = [0xa8604e, 0xe09a72, 0xf8c49a], ATTOP = [0x16263a, 0x24405a, 0x3c6082], HAT = [0x1a1c2c, 0x2a2e44, 0x4a5070];
-	var ATPOSE = { head: [11.5, 8], sh: [12, 13.4], hip: [12.6, 22], face: -1, armF: [15, 18.5, 11, 18] };
-	var ATLOOK = { skin: ATSKIN, top: ATTOP, sleeve: 1, hair: [0x6a5e5e, 0x9a8e8a, 0xc8bcb4], style: "short", size: 3.1, light: 1 };
-	function attHead(Q, up) {
-		var J = { head: [11.5 + up * 0.5, 8 - up], sh: ATPOSE.sh, hip: ATPOSE.hip, face: -1 };
-		A.person(Q, J, ATLOOK, "head");
-		// a grey beard and a knitted hat with a bobble
-		Q.rect(9 + up * 0.5, 10.4 - up, 3, 1, 0xc8bcb6); Q.px(10 + up * 0.5, 11.4 - up, 0xa89c98);
-		A.solid(Q, HAT, function (L) { L.ellipse(12 + up * 0.5, 4.8 - up, 3.4, 2.1, 1); L.rect(8.4 + up * 0.5, 4.8 - up, 7.2, 1.4, 1); }, { w: 20, h: 21, light: 1 });
-		Q.rect(8.4 + up * 0.5, 5.8 - up, 7, 1, 0x3a4060); Q.rect(12 + up * 0.5, 1.6 - up, 2, 2, 0xf4f0f0);
+	// ------------------------------------------------------------------ the attendant behind the window: an old lift man in a
+	// green knitted hat with a bobble, a grey beard and a blue anorak, sitting at the counter and looking out at the lift (to
+	// the left). Drawn by hand in the pixels of the window's right pane: 18 x 16, ATT is its top left corner, the counter is
+	// under row 15. The lamp hangs to his left, so what faces left is lit and his back is in shade.
+	var ATT = [406, 165];
+	var ATC = { R: 0x2a6454, r: 0x183e3a, o: 0x44886c, W: 0xffffff, w: 0xf2e8d4, v: 0xc9b9a6, l: 0xf8c49a, s: 0xe09a72, d: 0xa8604e, k: 0x2e2230,
+		g: 0xe9e1da, G: 0xb7aba8, h: 0x857a7c, b: 0x5a86ac, M: 0x3a6088, N: 0x2a4a68, n: 0x182c42 };
+	// the body without its near arm: a rounded back, the chest leaning on the counter
+	var ATBODY = [
+		"..................",
+		"..................",
+		"..................",
+		"..................",
+		"..................",
+		"..................",
+		"..................",
+		"..................",
+		"...........NNNn...",
+		"..........bNNNNn..",
+		".........bNNNNNNn.",
+		".........bNNNNNNn.",
+		".........bNNNNNNn.",
+		".........bNNNNNn..",
+		".........bNNNNNn..",
+		".........bNNNNNn.."
+	];
+	// the head, looking out; and tipped back (to drink, or to look up at a chair)
+	var ATHEAD = [
+		"..................",
+		"...........WW.....",
+		"..........oRRr....",
+		".........oRRRRr...",
+		".........wwwwvv...",
+		"..........lksdh...",
+		".........llssdh...",
+		"..........gggGd...",
+		"...........gGG...."
+	];
+	var ATHEADUP = [
+		"..................",
+		"............WW....",
+		"...........oRRr...",
+		"..........oRRRRr..",
+		"..........wwwwvv..",
+		".........llksdh...",
+		"..........lssdh...",
+		"..........gggGd...",
+		"...........gGG...."
+	];
+	// The near arm is the one piece of him that moves: shoulder to elbow to hand, two pixels thick, lit along its top.
+	// sh, el: top left of the two-pixel dot at the shoulder and the elbow; hd: top left of the hand.
+	function attArm(Q, sh, el, hd) {
+		var L = Q.layer();
+		L.line(sh[0], sh[1], el[0], el[1], 1, 2); L.line(el[0], el[1], hd[0] + (hd[0] < el[0] ? 1 : -1), hd[1], 1, 2);
+		L.lock = true; L.rect(0, 0, 18, 16, ATC.M); L.lock = false;
+		L.edge(0, 1, ATC.N); L.edge(0, -1, ATC.b);
+		Q.put(L);
+		Q.rect(hd[0], hd[1], 2, 2, ATC.s); Q.px(hd[0], hd[1], ATC.l);
 	}
-	// the near forearm from the elbow to the hand, with whatever it holds
-	function attArm(Q, el, hd) { A.limb(Q, [ATPOSE.sh[0] - 0.5, ATPOSE.sh[1] + 1.4, el[0], el[1], hd[0], hd[1]], 2.6, 2.2, ATTOP, { light: 1 }); Q.rect(Math.round(hd[0]) - 1, Math.round(hd[1]) - 1, 2, 2, ATSKIN[1]); }
+	// the vacuum flask, standing (x, y: its top left) or tipped to pour (x, y: its base, the mouth 4 right and 4 down)
 	function flask(Q, x, y, tilt) {
-		if (!tilt) { Q.rect(x, y, 2, 7, 0x2f6a5a); Q.rect(x + 1, y, 1, 7, 0x4f9a80); Q.rect(x, y - 1, 2, 1, 0xc8ccd4); Q.rect(x, y + 2, 2, 1, 0x1f4a40); return; }
-		Q.line(x, y, x + 4, y + 3, 0x2f6a5a, 2); Q.line(x + 1, y - 1, x + 5, y + 2, 0x4f9a80, 1); Q.px(x - 1, y - 1, 0xc8ccd4);
+		if (!tilt) { Q.rect(x, y, 2, 7, 0x2f6a5a); Q.rect(x, y, 1, 7, 0x4f9a80); Q.rect(x, y - 1, 2, 1, 0xc8ccd4); Q.rect(x, y + 2, 2, 1, 0x1f4a40); return; }
+		Q.line(x, y, x + 3, y + 3, 0x2f6a5a, 2); Q.line(x, y, x + 3, y + 3, 0x4f9a80, 1); Q.px(x + 5, y + 4, 0xc8ccd4);
 	}
-	function mug(Q, x, y) { Q.rect(x, y, 3, 3, 0xe8e4dc); Q.rect(x, y, 3, 1, 0xc8323a); Q.px(x + 3, y + 1, 0xe8e4dc); Q.px(x + 2, y + 2, 0xb8b0a8); }
+	function mug(Q, x, y) { Q.rect(x, y, 3, 3, 0xe8e4dc); Q.rect(x, y, 3, 1, 0xc8323a); Q.px(x + 2, y + 2, 0xb8b0a8); }
 	function attSprites(P, S) {
-		var T = S.att = {};
-		T.body = P.sprite(20, 21, function (Q) { A.person(Q, ATPOSE, ATLOOK, "armF torso"); });
-		T.head = P.sprite(20, 21, function (Q) { attHead(Q, 0); });
-		T.headUp = P.sprite(20, 21, function (Q) { attHead(Q, 1); });
-		T.flask = P.sprite(20, 21, function (Q) { flask(Q, 3, 11, false); });
-		T.mug = P.sprite(20, 21, function (Q) { mug(Q, 6, 15); });
-		T.rest = P.sprite(20, 21, function (Q) { attArm(Q, [12, 18.5], [8.5, 16.5]); });
-		T.reach = P.sprite(20, 21, function (Q) { attArm(Q, [10, 17.5], [5, 14]); });
-		T.lift = P.sprite(20, 21, function (Q) { flask(Q, 3, 8, false); attArm(Q, [10, 16], [5, 11]); });
-		T.pour = P.sprite(20, 21, function (Q) { flask(Q, 4.5, 10, true); attArm(Q, [10.5, 16], [7.5, 12.5]); });
-		T.drink = P.sprite(20, 21, function (Q) { attArm(Q, [10.5, 16.5], [9, 10.5]); mug(Q, 6, 9); });
+		var T = S.att = {}, SH = [13, 9], SHL = [12, 9];
+		function arm(sh, el, hd, extra) { return P.sprite(18, 16, function (Q) { if (extra) { extra(Q); } attArm(Q, sh, el, hd); }); }
+		T.body = P.sprite(ATBODY, ATC);
+		T.head = P.sprite(ATHEAD, ATC);
+		T.headUp = P.sprite(ATHEADUP, ATC);
+		T.flask = P.sprite(18, 16, function (Q) { flask(Q, 2, 9, false); });
+		T.mug = P.sprite(18, 16, function (Q) { mug(Q, 5, 13); });
+		// 0 at rest on the counter, 1 reaching, 2 a hand on the flask, 3 and 4 lifting it, 5 pouring; 6 a hand on the mug,
+		// 7 and 8 raising it, 9 at his lips
+		T.arm = [
+			arm(SH, [13, 13], [8, 14]),
+			arm(SH, [12, 13], [6, 13]),
+			arm(SHL, [9, 12], [4, 11]),
+			arm(SHL, [9, 11], [4, 10], function (Q) { flask(Q, 2, 8, false); }),
+			arm(SHL, [9, 11], [5, 9], function (Q) { flask(Q, 3, 7, false); }),
+			arm(SHL, [9, 11], [4, 8], function (Q) { flask(Q, 1, 7, true); }),
+			arm(SH, [13, 13], [8, 13]),
+			arm(SH, [13, 13], [8, 11], function (Q) { mug(Q, 5, 10); }),
+			arm(SH, [12, 12], [9, 9], function (Q) { mug(Q, 6, 7); }),
+			arm(SH, [12, 12], [9, 7], function (Q) { mug(Q, 7, 5); })
+		];
 	}
 
 	// ------------------------------------------------------------------ a mountain hare in its white winter coat (black ear
@@ -908,37 +994,50 @@
 			R.disc(f.x + f.dir * 2, FOXY + 0.5, 13, 1.4, foxShade, 1, 199);
 			R.spr(sp, Math.round(f.x) - 22, FOXY - 24, f.dir < 0 ? oFoxL : oFoxR);
 		}
-		// The attendant: sits looking out; every so often reaches for the flask, pours, puts it back, and drinks; sips now and
-		// then while the tea is hot (steam rises from the mug).
-		var at = { st: 0, t: 0, next: 9, hot: 0, sip: 6 }, AT = S.att, steamC = R.col(0xfff4e4), stream = R.col(0xb8702a), ZW = S.hutZ - 3, oW = { z: ZW };
+		// The attendant: sits looking out; every so often reaches for the flask, pours, puts it back and drinks; sips now and
+		// then while the tea is hot (steam rises from the mug); between times he tips his head back to watch a chair go over.
+		// An act is a list of steps: [arm, head (0 looking out, 1 tipped back, 2 bent to his hands), lean, seconds, flask on
+		// the counter, mug on the counter]. The short steps are the in-betweens, so the arm eases out of one hold into the next.
+		var POUR = [[1, 0, 0, 0.13, 1, 1], [2, 2, 1, 0.45, 1, 1], [3, 2, 1, 0.13, 0, 1], [4, 2, 1, 0.3, 0, 1], [5, 2, 1, 2.6, 0, 1], [4, 2, 1, 0.3, 0, 1], [3, 2, 1, 0.13, 0, 1], [2, 2, 1, 0.4, 1, 1], [1, 0, 0, 0.13, 1, 1], [0, 0, 0, 1.4, 1, 1]];
+		var SIP = [[6, 2, 0, 0.35, 1, 1], [7, 0, 0, 0.12, 1, 0], [8, 0, 0, 0.12, 1, 0], [9, 1, 0, 1.7, 1, 0], [8, 0, 0, 0.14, 1, 0], [7, 0, 0, 0.12, 1, 0], [6, 2, 0, 0.4, 1, 1]];
+		var REST = [0, 0, 0, 0, 1, 1];
+		var at = { act: null, i: 0, t: 0, next: 9, hot: 0, sip: 6, look: 5, up: 0 }, AT = S.att, steamC = R.col(0xffe6bc), stream = R.col(0xb8702a), ZW = S.hutZ - 3, oW = { z: ZW };
 		function attDraw(dt, t) {
-			var a = at, x = ATT[0], y = ATT[1], arm = AT.rest, flaskOn = true, mugOn = true, head = AT.head, k;
-			a.t += dt; a.next -= dt;
-			if (a.st === 0) {
-				a.sip -= dt;
+			var a = at, x = ATT[0], y = ATT[1], st = REST, head, k, u;
+			a.next -= dt; a.hot = Math.max(0, a.hot - dt);
+			if (!a.act) {
+				a.sip -= dt; a.look -= dt; a.up -= dt;
 				// a pour every 25 to 40 s, counted from the start of the last one
-				if (a.next <= 0) { a.st = 1; a.t = 0; a.next = 25 + R.rnd() * 15; }
-				else if (a.hot > 0 && a.sip <= 0) { a.st = 6; a.t = 0; a.sip = 7 + R.rnd() * 6; }
+				if (a.next <= 0) { a.act = POUR; a.i = 0; a.t = 0; a.next = 25 + R.rnd() * 15; a.up = 0; }
+				else if (a.hot > 0 && a.sip <= 0) { a.act = SIP; a.i = 0; a.t = 0; a.sip = 7 + R.rnd() * 6; a.up = 0; }
+				else if (a.look <= 0) { a.look = 8 + R.rnd() * 9; a.up = 1.6 + R.rnd() * 1.8; }
 			}
-			// 1 reach, 2 lift, 3 pour, 4 put back, 5 rest a moment then drink, 6 drink, back to 0
-			if (a.st === 1) { arm = AT.reach; if (a.t > 0.6) { a.st = 2; a.t = 0; } }
-			else if (a.st === 2) { arm = AT.lift; flaskOn = false; if (a.t > 0.5) { a.st = 3; a.t = 0; } }
-			else if (a.st === 3) { arm = AT.pour; flaskOn = false; if (a.t > 2.6) { a.st = 4; a.t = 0; a.hot = 26; } }
-			else if (a.st === 4) { arm = a.t < 0.5 ? AT.lift : AT.reach; flaskOn = a.t >= 0.5; if (a.t > 1.1) { a.st = 5; a.t = 0; } }
-			else if (a.st === 5) { if (a.t > 1.4) { a.st = 6; a.t = 0; } }
-			else if (a.st === 6) {
-				if (a.t > 0.5 && a.t < 2.8) { arm = AT.drink; mugOn = false; head = a.t > 0.8 && a.t < 2.5 ? AT.headUp : AT.head; }
-				if (a.t > 3.3) { a.st = 0; a.t = 0; }
+			if (a.act) {
+				a.t += dt;
+				while (a.act && a.t >= a.act[a.i][3]) {
+					a.t -= a.act[a.i][3]; a.i++;
+					if (a.i >= a.act.length) {
+						// the tea is poured: it stays hot for a while, and the first sip follows
+						if (a.act === POUR) { a.act = SIP; a.i = 0; a.hot = 26; } else { a.act = null; }
+					}
+				}
+				if (a.act) { st = a.act[a.i]; }
 			}
-			a.hot = Math.max(0, a.hot - dt);
-			R.spr(AT.body, x, y + (Math.sin(t * 1.1) > 0.7 ? 1 : 0), oW);
-			R.spr(head, x, y + (Math.sin(t * 1.1) > 0.7 ? 1 : 0), oW);
-			if (flaskOn) { R.spr(AT.flask, x, y, oW); }
-			if (mugOn) { R.spr(AT.mug, x, y, oW); }
-			R.spr(arm, x, y, oW);
-			if (a.st === 3 && a.t > 0.3 && a.t < 2.3) { R.rect(x + 7, y + 13, 1, 2, stream, ZW); }
-			// steam off the mug while the tea is hot
-			if (a.hot > 0 && mugOn) { for (k = 0; k < 3; k++) { if (Math.sin(t * 2.1 + k * 2.1) > 0.1) { R.px(x + 7 + Math.round(Math.sin(t * 1.7 + k * 1.3)), y + 14 - k * 2 - ((t * 3 + k) % 2 | 0), steamC, ZW); } } }
+			head = a.act ? st[1] : a.up > 0 ? 1 : 0;
+			R.spr(AT.body, x - st[2], y, oW);
+			R.spr(head === 1 ? AT.headUp : AT.head, x - st[2], y + (head === 2 ? 1 : 0), oW);
+			if (st[4]) { R.spr(AT.flask, x, y, oW); }
+			if (st[5]) { R.spr(AT.mug, x, y, oW); }
+			R.spr(AT.arm[st[0]], x, y, oW);
+			// the tea running into the mug
+			if (st[0] === 5 && a.t > 0.3 && a.t < st[3] - 0.3) { R.rect(x + 6, y + 12, 1, 2, stream, ZW); }
+			// steam off the mug while the tea is hot: three wisps that rise in turn, curl and thin out
+			if (a.hot > 0 && st[5]) {
+				for (k = 0; k < 3; k++) {
+					u = (t * 0.4 + k / 3) % 1;
+					if (u < Math.min(0.8, a.hot / 5)) { R.rect(x + 6 + Math.round(Math.sin(u * 5 + k * 2.1) * 0.9), y + 11 - Math.floor(u * 6), 1, u < 0.45 ? 2 : 1, steamC, ZW); }
+				}
+			}
 		}
 		// Surprises. A hare hops across the apron, sitting up twice to look round; a raven flies over; snow slides off one of
 		// the big fir's boughs in a powdery puff; the fog thins and the sun's glow spreads, then closes in again.
@@ -1065,10 +1164,11 @@
 			b = Math.max(0, Math.sin(t * 1.3));
 			R.lit(S.beacon, b);
 			R.rect(S.beaconXY[0], S.beaconXY[1], 3, 2, b > 0.5 ? beaconOn : beaconOff);
-			attDraw(dt, t);
 			foxDraw(dt);
 			hareDraw(dt, t);
 			R.lit(S.winLight, 0.85 + 0.15 * Math.sin(t * 5.3) * Math.sin(t * 1.7));
+			// the attendant after the lamplight, so its dither stays off his few pixels
+			attDraw(dt, t);
 			wind.step(dt);
 			for (k = 0; k < grass.length; k++) { q = grass[k]; sp = q[clamp(2 + Math.round(wind.at(q[2].x) * 2), 0, 4)]; R.spr(sp, sp.x, sp.y); }
 			slideDraw(dt);

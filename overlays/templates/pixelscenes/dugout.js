@@ -614,33 +614,41 @@
 				S.flags[k].push(P.sprite(L.trim()));
 			}
 		}
-		// the groundskeeper in a yellow poncho: standing, two steps, looking up
+		// the groundskeeper, far off on the warning track, facing right: a hooded head with a face, a yellow poncho that
+		// flares to its hem, dark legs half his height. Standing, four steps of a walk, and looking up with a hand held out
 		S.keeper = [];
+		var KC = { h: 0xb89a30, Y: 0xe6cc5a, y: 0xd8b83c, o: 0xa88a2a, s: 0xc8a080, d: 0x2e3434, e: 0x485250 };
 		var KP = [
-			["..h..", ".hyh.", ".yyy.", "yyyyy", "yyyyy", ".yyy.", ".d.d.", ".d.d."],
-			["..h..", ".hyh.", ".yyy.", "yyyyy", "yyyyy", ".yyy.", ".d..d", "d...."],
-			["..h..", ".hyh.", ".yyy.", "yyyyy", "yyyyy", ".yyy.", "..dd.", "..d.d"],
-			[".hh..", ".hyh.", ".yyy.", "yyyyy", "yyyyy", ".yyy.", ".d.d.", ".d.d."]
+			["..h...", ".hhs..", ".YYy..", ".yyyy.", "yyyyo.", ".d.e..", ".d.e..", ".d.ee."],
+			["..h...", ".hhs..", ".YYy..", ".yyyy.", "yyyyo.", "..dd..", ".e.d..", ".e..d."],
+			["..h...", ".hhs..", ".YYy..", ".yyyy.", "yyyyo.", "..d...", "..d...", "..dd.."],
+			["..h...", ".hhs..", ".YYy..", ".yyyy.", "yyyyo.", "..dd..", ".d.e..", ".d..e."],
+			["..h...", ".hhs..", ".YYy..", ".yyyy.", "yyyyo.", "..e...", "..e...", "..ee.."],
+			["..hs..", ".hh...", ".YYy..", ".yyyys", "yyyyo.", ".d.e..", ".d.e..", ".d.ee."]
 		];
-		for (f = 0; f < 4; f++) {
-			L = P.layer(0, 0, 5, 8);
-			for (y = 0; y < 8; y++) { for (x = 0; x < 5; x++) { i = KP[f][y].charAt(x); if (i !== ".") { L.px(x, y, i === "y" ? (x > 2 ? 0xb89a30 : 0xd8b83c) : i === "h" ? 0xa88a2a : 0x2e3434); } } }
-			if (f === 3) { L.px(2, 1, 0xc8a080); }
-			S.keeper.push(P.sprite(L));
-		}
-		// sparrows: standing, pecking, hopping
+		for (f = 0; f < KP.length; f++) { S.keeper.push(P.sprite(KP[f], KC)); }
+		// the sparrows, facing right, every frame 12 x 9 with the feet in columns 5 .. 8 of the bottom row: standing, drawn
+		// up tall, looking back over a shoulder, crouched, in the air of a hop, two of a peck, wings up, wings down, fluffed
+		// out. A cock (grey crown, chestnut nape, white cheek, black bib) and a plainer hen from the same frames.
 		S.spar = [];
-		var SP = [
-			[".....gg..", "...bbgcek", "tbdbdblk.", "t.bdbbll.", "...blll..", "....y.y.."],
-			[".........", "..bbbb...", "tbdbdbgg.", "t.bdblcce", "...blllkk", "....y.y.."],
-			[".....gg..", "...bbgcek", "tbdwdblk.", "t.bdbbll.", "...blll..", "........."]
+		var SPR = [
+			["............", "......ggg...", ".....nnegk..", "....bnwwx...", "..dbdbwlx...", ".tbdbdlll...", "tt.uullll...", ".....y.y....", ".....yy.yy.."],
+			["......ggg...", ".....nnegk..", ".....nwwx...", "....bbwlx...", "...dbdlll...", "..bdbdlll...", ".ttuulll....", "t....y.y....", ".....yy.yy.."],
+			["............", ".....ggg....", "....kgenn...", "....xwwnb...", "..dbdbbll...", ".tbdbdlll...", "tt.uullll...", ".....y.y....", ".....yy.yy.."],
+			["............", "............", "......ggg...", ".....nnegk..", "....bnwwx...", "..dbdbwlx...", ".tbdbdlll...", "tt.uullll...", ".....yy.yy.."],
+			["............", "......ggg...", ".....nnegk..", "....bnwwx...", ".tdbdbwlx...", "ttbdbdlll...", "...uullll...", "....y.y.....", "............"],
+			["............", "............", "............", ".t..........", ".tbdbb.gg...", "..bdbdbnegk.", "...ulllwwx..", ".....y.yl...", ".....yy.yy.."],
+			["............", "............", "t...........", "tt..........", ".tbdbb......", "..bdbdbb....", "...ullllnng.", ".....y.ywegg", ".....yy.y.xk"],
+			["....dd......", "....bdb.....", "....bbd.ggg.", ".ttbbbbnnegk", "tt.bdbbwwx..", "....ullll...", "............", "............", "............"],
+			["............", "............", "........ggg.", ".ttbdbbnnegk", "tt.bbbbwwx..", "...ubbdll...", "....bbd.....", ".....dd.....", "............"],
+			["............", "............", "......ggg...", "....bnnegk..", "..dbbnwwxl..", ".dbdbdlllll.", "ttbdbdlllll.", "...uuullll..", ".....yy.yy.."]
 		];
-		var SPC = { b: 0x8a6440, d: 0x4a3424, g: 0x8c8c86, c: 0xd8d0c0, e: 0x181410, k: 0x2a2018, l: 0xc4b494, t: 0x5a402c, y: 0x9a7a5a, w: 0xb09068 };
-		for (f = 0; f < 3; f++) {
-			L = P.layer(0, 0, 9, 6);
-			for (y = 0; y < 6; y++) { for (x = 0; x < 9; x++) { i = SP[f][y].charAt(x); if (i !== ".") { L.px(x, y, SPC[i]); } } }
-			S.spar.push(P.sprite(L));
-		}
+		var SPC = [
+			{ g: 0x86888a, n: 0x8a4a2c, w: 0xd8d4c8, e: 0x14100e, x: 0x241c18, k: 0x3a3028, b: 0x9a6c40, d: 0x4e3422, l: 0xb8ac94, u: 0x8a8070, t: 0x5a4230, y: 0x80644c },
+			{ g: 0x8a7658, n: 0x9a7e56, w: 0xb8a482, e: 0x14100e, x: 0xb0a084, k: 0x8a7050, b: 0x94704a, d: 0x54402c, l: 0xb0a48c, u: 0x847a68, t: 0x5a4632, y: 0x80644c }
+		];
+		for (k = 0; k < 2; k++) { for (f = 0; f < SPR.length; f++) { S.spar.push(P.sprite(SPR[f], SPC[k])); } }
+		S.sparN = SPR.length;
 		// the roof edge's broken curtain: where the streams fall, above the step (not over the end wall)
 		xs = [];
 		for (x = Math.ceil(fx(XL, DR)) + 4; x < 480; x += 13 + Math.floor(hash(x, 1, 71) * 24)) { xs.push(x); }

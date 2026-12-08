@@ -193,30 +193,70 @@
 			S.reeds.push(P.sprite(L.trim()));
 		}
 	}
-	var SKIN = [0xa5625f, 0xdc9274, 0xf6bf95], FARSKIN = [0x86505a, 0xb5746a, 0xcc8a72], SUIT = [0x8a2c44, 0xcf4a48, 0xf07c5e];
-	// The swimmer, seated, facing the sun. Joints in the sprite's own pixels: the hip is at (12.5, 31.5), the boards under it.
-	var POSE = { head: [15, 7], sh: [12.5, 15], hip: [13.5, 31.5], face: 1, armN: [6.5, 23, 5, 32.5], armF: [9, 24, 8, 32], legN: [26.5, 31], legF: [25, 29.5] };
-	var LOOK = { skin: SKIN, top: SUIT, bottom: SUIT, hair: [0xa8a5c4, 0xe6e3ea, 0xffffff], style: "cap", light: 1 };
-	function body(Q) {
-		A.person(Q, POSE, LOOK, "armF legF torso legN armN");
-		Q.rect(3, 32, 5, 2, 0xdc9274); Q.rect(6, 32, 2, 1, 0xf6bf95);
-		// swimsuit straps over the shoulder
-		Q.rect(11, 13, 2, 3, 0xcf4a48); Q.px(12, 13, 0xf07c5e);
-	}
+	var SKIN = [0xa5625f, 0xdc9274, 0xf6bf95], FARSKIN = [0x86505a, 0xb5746a, 0xcc8a72];
+	// The swimmer, seated on the last plank and facing the sun: drawn by hand, a pixel at a time. The sun is low on the
+	// right, so every edge that faces it is warm and her back is in shade. The boards are under row 33 of the body.
+	var FIG = { S: 0x86505a, s: 0xa5625f, m: 0xdc9274, l: 0xf6bf95, L: 0xffdcb0, d: 0x8a2c44, r: 0xcf4a48, o: 0xf07c5e, c: 0xa8a5c4, w: 0xe6e3ea, W: 0xffffff, g: 0x2b3550, G: 0x7fd0d6, k: 0x2e2230, p: 0xb5525a };
+	var BODY = [
+		"............................",
+		"............................",
+		"............................",
+		"............................",
+		"............................",
+		"............................",
+		"............................",
+		"............................",
+		".............Ssmm...........",
+		".............Ssmm...........",
+		".............Ssmm...........",
+		"............SssmmL..........",
+		"..........Ssmrrmml..........",
+		".........Ssmmlrmmml.........",
+		".........Ssmmlrrrrol........",
+		".........SsmmlrrrrroL.......",
+		".........Ssmmlrrrrro........",
+		".........Ssmldrrrrro........",
+		".........smmldrrrro.........",
+		".........smmldrrrro.........",
+		".........smldrrrro..........",
+		".........smldrrrro..........",
+		"........smmldrrrro..........",
+		"........smldrrrrro..........",
+		"........smldrrrrro..........",
+		"........smldrrrrro..........",
+		"........smldrrrrrro.........",
+		".......smlddrrrrLLLLLLLLLL..",
+		".......smlddrrrllllllllllllL",
+		".......smlSddrmmmmmmmmmmmmml",
+		".......smlSddmmmmmmmmmmmmmml",
+		"......smmlSddssmmmmmmmmmmmm.",
+		".....smmmlSddsssssssssssss.."
+	];
 	// the head is its own sprite so it can rise and fall with her breathing: swim cap, goggles pushed up
-	function head(Q) {
-		A.person(Q, POSE, LOOK, "head");
-		Q.rect(10, 5, 8, 1, 0x2b3550); Q.rect(16, 3, 3, 2, 0x2b3550); Q.px(17, 3, 0x7fd0d6);
-		Q.px(18, 10, 0xb5525a);
-	}
-	// a lower leg hanging from the knee at (6, 1), swung by the angle a; it is cut off where it meets the water
+	var HEAD = [
+		"............wWWW............",
+		"..........cwWWWWW...........",
+		".........cwwWWWWWW..........",
+		".........cgggggggGG.........",
+		".........cwwwwmmmml.........",
+		".........cwwwsmmmkl.........",
+		"..........cwSsmmmmlL........",
+		"...........cSsmmmmp.........",
+		"............Ssmmmml.........",
+		".............Sssmm.........."
+	];
+	// a lower leg hanging from the knee at (6, 2), swung by the angle a; it is cut off where it meets the water
 	function shin(Q, a, cols) {
-		A.limb(Q, [6, 1, 6 + Math.sin(a) * 11, 1 + Math.cos(a) * 11, 6 + Math.sin(a * 1.25) * 25, 1 + Math.cos(a * 1.25) * 25], 5, 3.4, cols, { light: 1 });
+		var ex = 6 + Math.sin(a) * 26, ey = 2 + Math.cos(a) * 26;
+		A.solid(Q, cols, function (L) {
+			L.circle(6.5, 2.5, 2.6, 1);
+			L.curve([6, 2, ex, ey], 1, function (t) { return 4.6 + (2.8 - 4.6) * t + 0.7 * Math.sin(Math.min(1, t * 2.6) * Math.PI); });
+		}, { light: 1, hi: 1, lo: 1, ly: 0.2 });
 	}
 	function sprites(P, S) {
 		var k, ang = [-0.2, -0.1, 0, 0.1, 0.2, 0.3, 0.4];
-		S.body = P.sprite(34, 36, body);
-		S.head = P.sprite(34, 36, head);
+		S.body = P.sprite(BODY, FIG);
+		S.head = P.sprite(HEAD, FIG);
 		S.near = []; S.farLeg = [];
 		for (k = 0; k < ang.length; k++) {
 			(function (a) {
@@ -238,7 +278,8 @@
 			// an oar shipped across the seats
 			Q.line(14, 2, 52, 0, 0xc59a6b); Q.rect(8, 1, 7, 2, 0xe9c896); Q.px(30, 4, 0x2b3550); Q.px(31, 3, 0x8e98b3);
 		});
-		S.loon = P.sprite(["......kk.", ".....kkkw", "..kkkkk..", "kkwkwkkk.", ".kkkkkk.."], { k: 0x232a45, w: 0xd9dcec });
+		// a loon, low in the water: dagger bill, white collar, checkered back
+		S.loon = P.sprite(["........kk..", ".......kkkkb", ".......kwk..", "..kkkkkkkk..", "kkwkwkwkww..", ".kkkkkkkk..."], { k: 0x232a45, w: 0xd9dcec, b: 0x8e98b3 });
 		S.dragon = P.sprite(["wbw", ".b."], { w: 0xdfe9f2, b: 0x4fc3c8 });
 		S.dragon2 = P.sprite([".b.", "wbw"], { w: 0xdfe9f2, b: 0x4fc3c8 });
 	}
@@ -278,8 +319,8 @@
 			if (loon.wait < 0) {
 				loon.x += loon.v * dt;
 				if (loon.v > 0 ? loon.x > 500 : loon.x < -30) { loon.v = -loon.v; loon.wait = 12 + R.rnd() * 25; }
-				R.spr(S.loon, loon.x, HZ + 19, loon.v < 0 ? oLoonBack : oLoon);
-				for (j = 2; j < 16; j += 2) { R.px(loon.x + (loon.v > 0 ? -j : 9 + j), HZ + 23 + ((j / 5) | 0), wake, Z_WATER); R.px(loon.x + (loon.v > 0 ? -j - 1 : 10 + j), HZ + 24 - ((j / 9) | 0), wake, Z_WATER); }
+				R.spr(S.loon, loon.x, HZ + 18, loon.v < 0 ? oLoonBack : oLoon);
+				for (j = 2; j < 16; j += 2) { R.px(loon.x + (loon.v > 0 ? -j : 12 + j), HZ + 23 + ((j / 5) | 0), wake, Z_WATER); R.px(loon.x + (loon.v > 0 ? -j - 1 : 13 + j), HZ + 24 - ((j / 9) | 0), wake, Z_WATER); }
 			}
 			// the rope from the last post to the bow, and the boat riding on it
 			sag = 4 + Math.round(bob);

@@ -48,7 +48,8 @@
 		state.group = state.collection === "backgrounds" && Object.prototype.hasOwnProperty.call(catalog.groups, hash.get("group")) ? hash.get("group") : "";
 		state.kit = state.collection === "kits" && kitById(hash.get("kit")) ? hash.get("kit") : "";
 		state.features = (hash.get("features") || "").split(",").filter(function (key) { return Object.prototype.hasOwnProperty.call(catalog.features, key); }).join(",");
-		state.view = hash.get("view") === "designs" ? "designs" : "presets";
+		var view = hash.get("view");
+		state.view = view === "designs" || view === "presets" ? view : "";
 		state.type = SSO.get(hash.get("type") || "") ? hash.get("type") : "";
 		state.sort = ["mix", "cat", "name", "shuffle"].indexOf(hash.get("sort")) !== -1 ? hash.get("sort") : "mix";
 		state.seed = state.sort === "shuffle" ? hash.get("seed") || Math.random().toString(36).slice(2) : "";
@@ -165,7 +166,7 @@
 			});
 			if (screens.length !== 1) return;
 			var screen = screens[0];
-			screen.info.family = background.info.family = "engine-" + engine + "-" + background.index;
+			screen.info.family = background.info.family;
 			screen.info.group = background.info.group;
 			if (screen.info.uses.indexOf("backgrounds") < 0) screen.info.uses.push("backgrounds");
 		});
@@ -550,7 +551,7 @@
 			params.set(key, value);
 		});
 		if (state.tags.length) params.set("tags", state.tags.join(","));
-		if (state.view === "designs") params.set("view", "designs");
+		if (state.view) params.set("view", state.view);
 		var filters = params.toString();
 		var hash = filters ? "#" + filters : "";
 		if (hash !== location.hash || location.href.slice(-1) === "#") {
@@ -560,8 +561,7 @@
 				else history.replaceState(null, "", url);
 			} catch (e) {}
 		}
-		params.set("view", state.view);
-		galleryFilters = params.toString();
+		galleryFilters = filters || "view=presets";
 		if (window.setStudioFavouriteReturn) window.setStudioFavouriteReturn(galleryFilters);
 	}
 
@@ -573,7 +573,9 @@
 		$("group-select").value = state.group;
 		$("kit-groups").hidden = $("mobile-kit").hidden = state.collection !== "kits";
 		$("kit-select").value = state.kit;
-		$("group-designs").checked = state.view === "designs";
+		if (state.view === "presets" && state.collection !== "backgrounds") state.view = "";
+		var view = state.view || (state.collection === "backgrounds" ? "designs" : "presets");
+		$("group-designs").checked = view === "designs";
 		var flags = state.features ? state.features.split(",") : [];
 		var filterCount = flags.length + [state.input, state.type, state.cat !== "all"].filter(Boolean).length;
 		$("filter-toggle").textContent = filterCount ? "Filters (" + filterCount + ")" : "Filters";
@@ -600,7 +602,7 @@
 		showTags(presets);
 		presets.forEach(function (card) {
 			if (state.pick === card.def.id + "." + card.index || (card.def.id === "frame" && state.pick === "frame:" + card.preset.name)) pickedCard = card;
-			var family = state.view === "designs" && card.info.family;
+			var family = view === "designs" && card.info.family;
 			if (family && families[family]) {
 				if (state.collection === "backgrounds" && card.info.mode === "Background" && !state.q) families[family].unshift(card);
 				else families[family].push(card);
@@ -673,7 +675,11 @@
 			variants.forEach(function (c, i) {
 				var mode = c.info.mode;
 				var unique = mode && variants.filter(function (v) { return v.info.mode === mode; }).length === 1;
-				var option = new Option(unique ? mode : c.preset.name, i);
+				var optionLabel = unique ? mode : c.preset.name;
+				if (!unique && variants.some(function (v) { return v !== c && v.preset.name === c.preset.name; })) {
+					optionLabel = c.preset.name + " (" + c.def.name + ")";
+				}
+				var option = new Option(optionLabel, i);
 				option.title = c.preset.name;
 				select.add(option);
 			});

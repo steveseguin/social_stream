@@ -90,7 +90,8 @@
 			return v;
 		});
 	}
-	// glass: what lies behind the polygon is tinted toward col by a, where it is farther than the glass
+	// glass: what lies behind the polygon is tinted toward col by a, where it is farther than the glass (col may be a
+	// function of the place and the colour behind, giving the colour seen)
 	function glassFace(P, S, pts, col, a) {
 		var q = clipNear(pts), n = q.length / 3, scr = [], i, top = P.top, DD = S.D, ax = pts[0], ah = pts[1], ad = pts[2];
 		var ux = pts[3] - ax, uh = pts[4] - ah, ud = pts[5] - ad, vx = pts[6] - ax, vh = pts[7] - ah, vd = pts[8] - ad;
@@ -101,7 +102,7 @@
 		P.poly(scr, function (x, y) {
 			var rx = (x + 0.5 - VX) / F, rh = -(y + 0.5 - HZ) / F, den = nx * rx + nh * rh + nd, D = Math.abs(den) < 1e-9 ? 60 : (c - nh * EYE) / den, i2 = (y - top) * 480 + x, j = i2 * 3;
 			if (DD[i2] > 0 && DD[i2] < D - 0.01) { return -1; }
-			return mix(P.c[j] << 16 | P.c[j + 1] << 8 | P.c[j + 2], typeof col === "function" ? col(rx * D, EYE + rh * D, D, x, y) : col, a);
+			return typeof col === "function" ? col(rx * D, EYE + rh * D, D, P.c[j] << 16 | P.c[j + 1] << 8 | P.c[j + 2]) : mix(P.c[j] << 16 | P.c[j + 1] << 8 | P.c[j + 2], col, a);
 		});
 		P.lock = false;
 	}
@@ -921,10 +922,13 @@
 	}
 	function balustrades(P, S) {
 		var side, path, i, a, h, a2, h2, b, k, cA = -FLAT - 0.5, cB = ERUN + FLAT + 0.5, R0 = 0.42;
-		function glassCol(X, H, D) {
+		function glassCol(X, H, D, c) {
 			var a = ea(X, D), v = H - nose(a);
-			// streaks of reflected light run across the panes
-			return frac((a + v * 1.6) / 2.6) < 0.09 ? 0xeef8f4 : 0x9fd2cc;
+			// clear glass, a little green: a bright edge under the handrail, a thin streak of reflected light across each
+			// pane, a darker line where two panes meet
+			if (v > 0.95) { return mix(c, 0xe4f4f0, 0.4); }
+			if (a > 0 && a < ERUN && frac((a - 0.3) / 1.6) < 0.035) { return mix(c, 0x4a6a70, 0.3); }
+			return frac((a + v * 1.6) / 2.6) < 0.05 ? mix(c, 0xeef8f4, 0.3) : mix(c, 0x9fd2cc, 0.13);
 		}
 		function rubber(X, H, D) { return shade(0x2a2c34, H, D, false); }
 		function rubberTop(X, H, D) { return shade(0x575c68, H, D, false); }
@@ -954,7 +958,7 @@
 				a = path[i]; h = path[i + 1]; a2 = path[i + 2]; h2 = path[i + 3];
 				face(P, S, [ex(a, b - side * 0.06), h + 0.11, ed(a, b - side * 0.06), ex(a2, b - side * 0.06), h2 + 0.11, ed(a2, b - side * 0.06), ex(a2, b - side * 0.06), h2, ed(a2, b - side * 0.06), ex(a, b - side * 0.06), h, ed(a, b - side * 0.06)], rubber, K_METAL);
 				face(P, S, [ex(a, b + side * 0.06), h + 0.11, ed(a, b + side * 0.06), ex(a2, b + side * 0.06), h2 + 0.11, ed(a2, b + side * 0.06), ex(a2, b + side * 0.06), h2, ed(a2, b + side * 0.06), ex(a, b + side * 0.06), h, ed(a, b + side * 0.06)], rubber, K_METAL);
-				if (i > 18 && i < path.length - 22) { face(P, S, [ex(a, b - 0.06), h + 0.11, ed(a, b - 0.06), ex(a2, b - 0.06), h2 + 0.11, ed(a2, b - 0.06), ex(a2, b + 0.06), h2 + 0.11, ed(a2, b + 0.06), ex(a, b + 0.06), h + 0.11, ed(a, b + 0.06)], rubberTop, K_UP); }
+				if (i > 18 && i < path.length - 22) { face(P, S, [ex(a, b - 0.06), h + 0.11, ed(a, b - 0.06), ex(a2, b - 0.06), h2 + 0.11, ed(a2, b - 0.06), ex(a2, b + 0.06), h2 + 0.11, ed(a2, b + 0.06), ex(a, b + 0.06), h + 0.11, ed(a, b + 0.06)], rubberTop, K_METAL); }
 			}
 		}
 	}
@@ -1116,7 +1120,7 @@
 	// (in four bands of rows, so no step is long; a water pixel only ever mirrors pixels that are not water, so the bands
 	// can be done in any order straight into the picture)
 	function waterRows(P, S, part) {
-		var top = P.top, rows = P.bot - top, i, x, y, D, dy, yy, Dr, j, Ds, c, rx, rh, X, Hq, wet, hit, X2, D2, gl;
+		var top = P.top, rows = P.bot - top, i, x, y, D, dy, yy, Dr, Dp, tol, kk, j, Ds, c, rx, rh, X, Hq, wet, hit, X2, D2, gl;
 		var cc = P.c, ya, yb, W, tot, acc, n;
 		if (!S.src) {
 			S.src = new Int32Array(480 * rows);
@@ -1135,13 +1139,17 @@
 				D = S.D[i]; dy = y + 0.5 - HZ; rx = (x + 0.5 - VX) / F; rh = -dy / F;
 				X = rx * D; Hq = EYE + rh * D;
 				hit = -1; c = -1;
+				Dp = D;
 				for (yy = y - 1; yy >= top; yy--) {
 					if (yy + 0.5 - HZ + dy <= 0) { break; }
 					Dr = 2 * D * dy / (yy + 0.5 - HZ + dy);
-					j = (yy - top) * 480 + x; Ds = S.D[j];
-					if (S.K[j] === K_WATER) { continue; }
+					j = (yy - top) * 480 + x; Ds = S.D[j]; kk = S.K[j];
+					// how far behind a thing the ray may pass and still be taken to have met it: a rail or a frond is thin
+					// (the ray goes by behind it), a wall or the escalator's body is not
+					tol = Math.max(kk === K_METAL ? 0.22 : kk === K_LEAF ? 0.5 : 2.5, (Dr - Dp) * 1.5); Dp = Dr;
+					if (kk === K_WATER) { continue; }
 					if (!(Ds > 0)) { hit = j; break; }
-					if (Ds <= Dr + 0.05 && Ds > Dr - 2.5) { hit = j; break; }
+					if (Ds <= Dr + 0.05 && Ds > Dr - tol) { hit = j; break; }
 				}
 				if (hit >= 0) { c = cc[hit * 3] << 16 | cc[hit * 3 + 1] << 8 | cc[hit * 3 + 2]; S.src[i] = hit + 1; }
 				else {

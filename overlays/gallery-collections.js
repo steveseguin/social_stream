@@ -65,10 +65,20 @@
 		else if (id === "liquidlight" || (engine && has(abstractEngines, engine))) group = "abstract";
 		else if (collection === "backgrounds") group = "living";
 		if (group && (backdrop || screen) && uses.indexOf("backgrounds") < 0) uses.push("backgrounds");
-		if (isStory) family = "world-" + id;
-		if (uses.indexOf("breaks") >= 0 || family || backdrop) {
+		var captionScene = isStory || has("fireplace island3d splat", id);
+		if (captionScene) {
+			var scene = Object.assign({}, values);
+			["title", "subtitle", "textpos", "font", "fontsize", "fg"].forEach(function (key) { delete scene[key]; });
+			family = SSO.buildQuery(def, scene);
+			// A fireplace using its room's default appearance also has a plain animated backdrop.
+			if (id === "fireplace" && family === SSO.buildQuery(def, { decor: value("decor") })) {
+				family = SSO.buildQuery(SSO.get("backdrop"), { engine: value("decor") });
+			}
+		} else if (backdrop) family = SSO.buildQuery(def, values);
+		else if (screen && engine === "bit-play") family = "screen-bit-play";
+		if (uses.indexOf("breaks") >= 0 || family) {
 			var caption = String(value("title") || "") + " " + name;
-			if (backdrop || (isStory && !title)) mode = "Background";
+			if (backdrop || (captionScene && !title && !value("subtitle"))) mode = "Background";
 			else if (/be right back|\bbrb\b|bathroom break|intermission/i.test(caption)) mode = "Be right back";
 			else if (/end(ing)?\b|\bsign[- ]off\b|thanks for watching|good night/i.test(caption)) mode = "Ending";
 			else if (screen || id === "vscreen" || /starting soon|countdown/i.test(caption)) mode = "Starting soon";

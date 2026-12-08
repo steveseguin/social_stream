@@ -6,7 +6,7 @@
 
 Find the design by its gallery name, preset or `t` value. Use the editor link to generate a browser source URL or download channel art. The implementation link opens the file that registers the template. The keys in each entry come from its editor fields. Overlays other than still images also accept `huecycle`, `scenes`, `replay`, `fadein`, `cycleshow`, `cyclehide`. See [the core registry](../../../overlays/core.js), [editor](../../../overlays/editor.js) and [viewer](../../../overlays/view.js) for field handling.
 
-Browse all presets or choose a collection in [Overlay Studio](../../../overlays/). To put related presets on one card, turn on **Group matching designs** under **View options**. Under **Filters**, use the **SSN input** filter to find donation alerts, live chat, moments played by Multi-Alerts, or designs that run without SSN input. For a donation alert, enter a session ID, optional password and minimum USD value per donation in its editor.
+Browse all presets or choose a collection in [Overlay Studio](../../../overlays/). Backgrounds & worlds groups matching designs on one card. Choose a preset on the card, or turn off **Group matching designs** under **View options** to browse each preset separately. Under **Filters**, use the **SSN input** filter to find donation alerts, live chat, moments played by Multi-Alerts, or designs that run without SSN input. For a donation alert, enter a session ID, optional password and minimum USD value per donation in its editor.
 
 ### Banners & socials
 

@@ -233,83 +233,125 @@
 	A.limb = function (S, pts, w0, w1, cols, o) {
 		return A.solid(S, cols, function (L) { L.curve(pts, 1, function (t) { return w0 + (w1 - w0) * t; }); }, o);
 	};
-	function part(pts, f) {
-		// the first share f (0..1) of a three-point limb, as points
-		var ax = pts[0], ay = pts[1], bx = pts[2], by = pts[3], cx = pts[4], cy = pts[5], t;
-		if (f <= 0.5) { t = f * 2; return [ax, ay, ax + (bx - ax) * t, ay + (by - ay) * t]; }
-		t = (f - 0.5) * 2;
-		return [ax, ay, bx, by, bx + (cx - bx) * t, by + (cy - by) * t];
-	}
 	// A person from the side (or from behind), drawn from joints so any pose is a few numbers. All in the surface's
 	// coordinates. J: { head: [x, y] (centre), sh: [x, y] (shoulder), hip: [x, y], face: 1 (looks right), -1 (left) or
 	//   0 (seen from behind), armN, armF: [elbowX, elbowY, handX, handY] (near and far arm), legN, legF: [kneeX, kneeY,
-	//   footX, footY] (give only the knee to stop at the knee) }
+	//   footX, footY] (give only the knee to stop at the knee; the foot point is the ankle), tilt: radians the head is
+	//   tipped (positive = chin down) }
 	// look: { skin, top, bottom: [shade, mid, light] each, sleeve: 0..1 how much of the arm the top covers, trouser: 0..1
 	//   how much of the leg, shoe: [shade, mid, light] or null (bare feet), hair: [shade, mid, light] or null,
 	//   style: "short" | "long" | "bun" | "cap", size: head radius (default 4.6, a figure about 62 px tall standing),
-	//   light: 1 if the light is on the right }
+	//   light: 1 if the light is on the right, eye, lip: colours, build: 1 = average (0.85 slight .. 1.2 heavy) }
 	// only: optional list of the parts to draw, e.g. "legN" or "torso head armN" (parts: armF legF torso head legN armN)
+	// Limbs are two straight bones that meet at a joint, with a hand or a foot on the end; a foot lies flat when the shin
+	// is near upright and square to the shin otherwise (someone lying down has their toes in the air).
+	var HEAD_FACE = [[2, -4.4], [3.7, -3.1], [4.3, -1.7], [4.1, -0.8], [4.6, 0.3], [5.6, 1.7], [5.4, 2.3], [4.7, 2.5], [4.9, 3], [4.6, 3.5], [4.8, 3.8], [4.4, 4.3], [4.6, 5], [3.9, 5.7], [2, 5.6], [0.2, 4.5], [-1, 2.4], [0, 0]];
+	var HEAD_HAIR = {
+		short: [[-5.1, 0.3], [-4.9, -2.4], [-3.3, -4.6], [-0.7, -5.5], [2, -5.3], [3.9, -4], [4.3, -3], [3, -3.3], [1.7, -2.9], [0.9, -2], [0.5, -0.6], [0.4, 1.3], [-0.4, 2.2], [-1.5, 2.6], [-3.3, 3.3], [-4.6, 2.4]],
+		bun: [[-5.2, 0.6], [-5, -2.4], [-3.5, -4.6], [-0.8, -5.6], [2, -5.3], [4, -4], [4.4, -3], [2.9, -3.3], [1.9, -2.9], [1.4, -2.1], [0.9, -0.7], [0.8, 1], [0.1, 2.4], [-1.5, 3.3], [-3.8, 4.2], [-4.9, 2.9]],
+		long: [[-5.2, 0.3], [-4.9, -2.4], [-3.3, -4.6], [-0.7, -5.5], [2, -5.3], [3.9, -4], [4.3, -3], [3, -3.3], [1.7, -2.9], [0.9, -2], [0.5, -0.6], [0.5, 2], [-0.2, 4.4], [-0.6, 7.2], [-1.6, 9.4], [-4.6, 9.6], [-5.6, 6.4], [-5.5, 3]],
+		cap: [[-4.9, 1.7], [-5, -1.6], [-3.6, -4.4], [-0.9, -5.5], [1.9, -5.3], [3.8, -4.1], [4.5, -2.6], [4.3, -1.7], [1.2, -1.3], [-0.6, 0.3], [-1.6, 2.2], [-3.4, 2.9]]
+	};
 	A.person = function (Q, J, look, only) {
-		var s = (look.size || 4.6) / 4.6, o = { light: look.light, hi: Math.max(1, Math.round(s)), lo: Math.max(1, Math.round(s * 1.3)) }, face = J.face == null ? 1 : J.face, fs = face || 1;
+		var s = (look.size || 4.6) / 4.6, face = J.face == null ? 1 : J.face, fs = face || 1, bd = look.build || 1;
 		var skin = look.skin, top = look.top || skin, bottom = look.bottom || top, hair = look.hair, want = only ? " " + only + " " : null;
 		function dim(c) { return [mix(c[0], 0x141428, 0.25), mix(c[1], c[0], 0.65), mix(c[2], c[1], 0.7)]; }
 		function has(n) { return !want || want.indexOf(" " + n + " ") >= 0; }
-		function limb(a, j, w0, w1, bare, cloth, cover, farSide, foot) {
-			var pts = [a[0], a[1], j[0], j[1]], sk = farSide ? dim(bare) : bare, cl = farSide ? dim(cloth) : cloth, ex, ey;
-			if (j.length > 3) { pts.push(j[2], j[3]); }
-			A.limb(Q, pts, w0 * s, w1 * s, sk, o);
-			if (cover > 0 && j.length > 3) { A.limb(Q, part(pts, Math.min(1, cover)), w0 * s + 0.6, (w0 + (w1 - w0) * cover) * s + 0.6, cl, o); }
-			else if (cover > 0) { ex = Math.min(1, cover * 2); A.limb(Q, [a[0], a[1], a[0] + (j[0] - a[0]) * ex, a[1] + (j[1] - a[1]) * ex], w0 * s + 0.6, (w0 + (w1 - w0) * ex) * s + 0.6, cl, o); }
-			if (foot && j.length > 3) {
-				ex = j[2]; ey = j[3];
-				A.solid(Q, look.shoe ? (farSide ? dim(look.shoe) : look.shoe) : sk, function (L) { L.poly([ex - 1.6 * s, ey - 1.2 * s, ex + fs * 4.6 * s, ey + 0.2 * s, ex + fs * 4.6 * s, ey + 2 * s, ex - 1.6 * s, ey + 2 * s], 1); }, o);
+		// how a shape w pixels thick is shaded: a thin limb gets no highlight line (three stripes read as a tube)
+		function tone(w) { w *= s; return { light: look.light, hi: w >= 4.3 ? 1 : 0, lo: w >= 9 ? 2 : 1 }; }
+		// a straight bone from a to b, w0 thick tapering to w1, swelling by bulge near its start (a calf, a forearm)
+		function bone(L, ax, ay, bx, by, w0, w1, bulge) {
+			if (Math.abs(bx - ax) + Math.abs(by - ay) < 0.5) { return; }
+			L.curve([ax, ay, bx, by], 1, function (t) { return (w0 + (w1 - w0) * t + (bulge ? bulge * Math.sin(Math.min(1, t * 2.4) * Math.PI) : 0)) * s; });
+		}
+		function limb(a, j, arm, bare, cloth, cover, farSide, foot) {
+			var two = j.length > 3, sk = farSide ? dim(bare) : bare, cl = farSide ? dim(cloth) : cloth, k = farSide ? 0.94 : 1;
+			var W = arm ? [3.7 * k * bd, 3.1 * k * bd, 2.3 * k] : [6.4 * k * bd, 4.8 * k * bd, 3 * k], ex = two ? j[2] : j[0], ey = two ? j[3] : j[1];
+			var lx = ex - j[0], ly = ey - j[1], ll = Math.sqrt(lx * lx + ly * ly) || 1, hand = arm && two ? 1.75 * s : 0, f, g, tx, ty;
+			A.solid(Q, sk, function (L) {
+				bone(L, a[0], a[1], j[0], j[1], W[0], W[1], 0);
+				if (two) { bone(L, j[0], j[1], ex, ey, W[1], W[2], arm ? 0.25 : 0.55); }
+				if (hand) { L.ellipse(ex + lx / ll * 0.5 * s, ey + ly / ll * 0.5 * s, hand, hand * 0.92, 1); }
+			}, tone(W[1]));
+			if (cover > 0) {
+				A.solid(Q, cl, function (L) {
+					f = Math.min(1, cover * 2);
+					bone(L, a[0], a[1], a[0] + (j[0] - a[0]) * f, a[1] + (j[1] - a[1]) * f, W[0] + 0.8, W[0] + (W[1] - W[0]) * f + 0.8, 0);
+					if (two && cover > 0.5) {
+						// a full sleeve stops at the wrist, a full trouser leg at the ankle
+						g = Math.min((cover - 0.5) * 2, arm ? Math.max(0, 1 - 2.4 * s / ll) : 1);
+						bone(L, j[0], j[1], j[0] + lx * g, j[1] + ly * g, W[1] + 0.8, W[1] + (W[2] - W[1]) * g + 0.8, arm ? 0.2 : 0.4);
+					}
+				}, tone(W[1] + 0.8));
+			}
+			if (foot && two) {
+				// the sole is 2 px beyond the ankle; toes point the way the person faces
+				lx /= ll; ly /= ll;
+				if (ly > 0.8) { lx = 0; ly = 1; }
+				tx = fs * ly; ty = -fs * lx;
+				A.solid(Q, look.shoe ? (farSide ? dim(look.shoe) : look.shoe) : sk, function (L) {
+					var p = look.shoe ? [-2.1, -0.9, 1.2, -1.5, 3.4, -0.1, 5.4, 0.5, 5.6, 2.2, -2.1, 2.2] : [-1.9, -0.7, 1.2, -1.4, 3.2, 0, 5, 0.9, 5.2, 2.1, -1.9, 2.1], out = [], i;
+					for (i = 0; i < p.length; i += 2) { out.push(ex + (tx * p[i] + lx * p[i + 1]) * s, ey + (ty * p[i] + ly * p[i + 1]) * s); }
+					L.poly(out, 1);
+				}, tone(3));
 			}
 		}
-		var sh = J.sh, hip = J.hip, dx = hip[0] - sh[0], dy = hip[1] - sh[1], len = Math.sqrt(dx * dx + dy * dy) || 1, nx = -dy / len * (fs > 0 ? -1 : 1) * -1, ny = dx / len * (fs > 0 ? -1 : 1) * -1;
+		var sh = J.sh, hip = J.hip, dx = hip[0] - sh[0], dy = hip[1] - sh[1], len = Math.sqrt(dx * dx + dy * dy) || 1, nx = -dy / len, ny = dx / len;
 		// (nx, ny) is square to the spine and points the way the person faces
 		if ((nx * fs) < 0) { nx = -nx; ny = -ny; }
-		function at(t, k) { return [sh[0] + dx * t + nx * k * s, sh[1] + dy * t + ny * k * s]; }
-		if (J.armF && has("armF")) { limb(face ? sh : [sh[0] - 5 * s, sh[1] + 1.2 * s], J.armF, 3.2, 2.6, skin, top, look.sleeve || 0, face !== 0); }
-		if (J.legF && has("legF")) { limb(hip, J.legF, 5.6, 3.6, skin, bottom, look.trouser || 0, true, true); }
+		function at(t, k) { return [sh[0] + dx * t + nx * k * s * bd, sh[1] + dy * t + ny * k * s * bd]; }
+		function shape(L, list) { var p = [], i; for (i = 0; i < list.length; i++) { p.push(list[i][0], list[i][1]); } L.poly(p, 1); }
+		if (J.armF && has("armF")) { limb(face ? [sh[0] + nx * 0.8 * s, sh[1] + ny * 0.8 * s + 1.4 * s] : [sh[0] - 5 * s, sh[1] + 1.2 * s], J.armF, true, skin, top, look.sleeve || 0, face !== 0); }
+		if (J.legF && has("legF")) { limb([hip[0] + nx * 0.6 * s, hip[1] + ny * 0.6 * s], J.legF, false, skin, bottom, look.trouser || 0, true, true); }
 		if (has("torso")) {
 			A.solid(Q, top, function (L) {
-				var a = face ? [at(-0.04, -3.8), at(0, 3.5), at(0.3, 4.9), at(0.7, 4.2), at(1.04, 4.4), at(1.04, -4), at(0.5, -4.1)] : [at(-0.04, -5.6), at(-0.04, 5.6), at(0.5, 4.6), at(1.04, 5), at(1.04, -5), at(0.5, -4.6)], p = [], i;
-				for (i = 0; i < a.length; i++) { p.push(a[i][0], a[i][1]); }
-				L.poly(p, 1);
-			}, { light: look.light, hi: Math.max(1, Math.round(1.6 * s)), lo: Math.max(1, Math.round(2 * s)) });
+				// from the side: the back of the neck, shoulder blade, the hollow of the back, seat; then belly, chest, collar
+				shape(L, face ? [at(-0.07, -2.2), at(0.05, -4), at(0.28, -4.5), at(0.6, -3.7), at(0.86, -4.2), at(1.06, -4.5), at(1.06, 4.2), at(0.82, 4.1), at(0.58, 3.9), at(0.3, 5), at(0.1, 4.4), at(-0.07, 2.6)]
+					: [at(-0.06, -3.4), at(0, -5.9), at(0.16, -6.2), at(0.5, -4.9), at(0.8, -4.9), at(1.05, -5.3), at(1.05, 5.3), at(0.8, 4.9), at(0.5, 4.9), at(0.16, 6.2), at(0, 5.9), at(-0.06, 3.4)]);
+			}, { light: look.light, hi: Math.max(1, Math.round(1.2 * s)), lo: Math.max(1, Math.round(2 * s)) });
 			if (bottom !== top) {
 				A.solid(Q, bottom, function (L) {
-					var a = face ? [at(0.78, 4.3), at(1.06, 4.5), at(1.06, -4.1), at(0.78, -4.1)] : [at(0.78, 4.8), at(1.06, 5.1), at(1.06, -5.1), at(0.78, -4.8)], p = [], i;
-					for (i = 0; i < a.length; i++) { p.push(a[i][0], a[i][1]); }
-					L.poly(p, 1);
-				}, o);
+					shape(L, face ? [at(0.78, 4.2), at(1.07, 4.4), at(1.07, -4.6), at(0.78, -4.1)] : [at(0.78, 5), at(1.07, 5.4), at(1.07, -5.4), at(0.78, -5)]);
+				}, tone(8));
 			}
 		}
 		if (J.head && has("head")) {
-			var hx = J.head[0], hy = J.head[1];
-			A.limb(Q, [hx - fs * 0.8 * s, hy + 3.6 * s, sh[0] + nx * 0.4 * s, sh[1] - 0.6 * s], 3.6 * s, 4 * s, skin, o);
-			A.solid(Q, skin, function (L) {
-				L.ellipse(hx, hy, 4.6 * s, 5.2 * s, 1);
-				if (face) { L.rect(Math.round(hx + (face > 0 ? 3.4 * s : -5.2 * s)), Math.round(hy), Math.ceil(2 * s), Math.ceil(2 * s), 1); L.rect(Math.round(hx + (face > 0 ? 1.2 * s : -3.2 * s)), Math.round(hy + 3 * s), Math.ceil(2.2 * s), Math.ceil(2.2 * s), 1); }
-			}, o);
-			if (face) { Q.rect(Math.round(hx + face * 2.4 * s - (face < 0 ? Math.ceil(s) - 1 : 0)), Math.round(hy - 0.6 * s), Math.max(1, Math.round(s)), Math.max(1, Math.round(s)), look.eye == null ? 0x2e2230 : look.eye); }
+			var hx = J.head[0], hy = J.head[1], ca = Math.cos(J.tilt || 0), sa = Math.sin(J.tilt || 0);
+			// a point of the head, in head units from its centre, facing right
+			var H = function (px, py) { return [hx + fs * (px * ca - py * sa) * s, hy + (px * sa + py * ca) * s]; };
+			var hpts = function (list) { var p = [], i, q; for (i = 0; i < list.length; i++) { q = H(list[i][0], list[i][1]); p.push(q[0], q[1]); } return p; };
+			var dot = function (px, py, c, w, h) { var q = H(px, py); Q.rect(Math.floor(q[0]) - (fs < 0 ? (w || 1) - 1 : 0), Math.floor(q[1]), w || 1, h || 1, c); };
+			var st = look.style || "short", q0 = H(-0.6, 3.2), q1, big = s >= 0.85;
+			// the neck, in the shade of the jaw
+			A.solid(Q, [mix(skin[0], 0x1a1020, 0.2), mix(skin[1], skin[0], 0.55), skin[1]], function (L) { L.curve([q0[0], q0[1], sh[0] + nx * 0.5 * s, sh[1] - 0.4 * s], 1, function (t) { return (3.5 + 1 * t) * s * (0.5 + 0.5 * bd); }); }, tone(3.6));
+			if (face) {
+				A.solid(Q, skin, function (L) { L.ellipse(hx, hy, 4.6 * s, 4.9 * s, 1); L.poly(hpts(HEAD_FACE), 1); }, { light: look.light, hi: 1, lo: 1 });
+				dot(3.1, -0.7, look.eye == null ? 0x2e2230 : look.eye, Math.max(1, Math.round(s * 0.8)), Math.max(1, Math.round(s * 0.8)));
+				if (big) {
+					dot(2.3, -2, hair ? hair[0] : mix(skin[0], 0x201418, 0.5), Math.max(2, Math.round(1.7 * s)), 1);
+					dot(3.7, 3.3, look.lip == null ? mix(skin[0], 0x7a2430, 0.45) : look.lip, 1, 1);
+					dot(4.3, 1.9, mix(skin[1], skin[0], 0.6));
+				}
+			} else {
+				A.solid(Q, skin, function (L) { L.ellipse(hx, hy, 4.6 * s, 5.2 * s, 1); }, { light: look.light, hi: 1, lo: 1 });
+			}
 			if (hair) {
 				A.solid(Q, hair, function (L) {
-					var st = look.style || "short";
-					L.ellipse(hx - face * 0.6 * s, hy - 1 * s, 5 * s, 4.9 * s, 1);
-					if (st === "long") { L.rect(Math.round(hx - (face >= 0 ? 5 * s : -1 * s)), Math.round(hy), Math.ceil(4 * s), Math.ceil(8.5 * s), 1); if (!face) { L.rect(Math.round(hx - 5 * s), Math.round(hy), Math.ceil(10 * s), Math.ceil(8 * s), 1); } }
-					if (st === "bun") { L.circle(hx - fs * 4.4 * s, hy - 3.6 * s, 2.4 * s, 1); }
 					if (face) {
-						L.eraser = true;
-						L.rect(face > 0 ? Math.round(hx + 0.6 * s) : Math.round(hx - 6 * s), Math.round(hy - (st === "cap" ? 0.2 : 1.6) * s), Math.ceil(5.6 * s), Math.ceil(9 * s), 1);
-						if (st !== "long") { L.rect(Math.round(hx - 6 * s), Math.round(hy + (st === "cap" ? 1.8 : 2.4) * s), Math.ceil(12 * s), Math.ceil(6 * s), 1); }
-						L.eraser = false;
+						L.poly(hpts(HEAD_HAIR[st] || HEAD_HAIR.short), 1);
+						if (st === "bun") { q1 = H(-4.6, -3.6); L.circle(q1[0], q1[1], 2.3 * s, 1); }
+					} else {
+						L.ellipse(hx, hy - 1 * s, 5 * s, 4.9 * s, 1);
+						if (st === "long") { L.rect(Math.round(hx - 5 * s), Math.round(hy), Math.ceil(10 * s), Math.ceil(8 * s), 1); }
+						if (st === "bun") { L.circle(hx, hy - 5.4 * s, 2.4 * s, 1); }
 					}
-				}, o);
+				}, { light: look.light, hi: 1, lo: 1 });
 			}
+			// the ear, in front of the hair
+			if (face && big && st !== "long" && st !== "cap") { dot(-0.9, 0, mix(skin[1], skin[2], 0.4), Math.max(1, Math.round(1.2 * s)), Math.max(2, Math.round(1.9 * s))); dot(-0.9, 0.2, skin[0], 1, Math.max(1, Math.round(s))); }
 		}
-		if (J.legN && has("legN")) { limb(hip, J.legN, 6, 3.8, skin, bottom, look.trouser || 0, false, true); }
-		if (J.armN && has("armN")) { limb(face ? [sh[0] - nx * 0.6 * s, sh[1] + 1.2 * s] : [sh[0] + 5 * s, sh[1] + 1.2 * s], J.armN, 3.4, 2.8, skin, top, look.sleeve || 0, false); }
+		if (J.legN && has("legN")) { limb([hip[0] - nx * 0.4 * s, hip[1] - ny * 0.4 * s], J.legN, false, skin, bottom, look.trouser || 0, false, true); }
+		if (J.armN && has("armN")) { limb(face ? [sh[0] - nx * 0.6 * s, sh[1] + 1.2 * s] : [sh[0] + 5 * s, sh[1] + 1.2 * s], J.armN, true, skin, top, look.sleeve || 0, false); }
 	};
 	// A distant wood as a band of tree shapes standing on row y. o: { x0, x1, h, col, rim (lit edge colour), seed,
 	//   kind: "pine" | "round" | "mixed", fill: rows filled solid below y, gap: share of gaps (0..1) }
