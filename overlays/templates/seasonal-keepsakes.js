@@ -30,5 +30,5 @@
 		"Clock tower from (USD)", "Open the carousel by", [["small","Open a cottage"],["return","Deliver more candy"],["parcel","Build a clock tower"],["full","Open the carousel"],["empty","Empty street"]], ["christmas","cozy","bakery"]);
 	register("midnightatlas", "Midnight Atlas", [280, 368],
 		"Each supporter lights a star. Seven supporters reveal an engraved sky figure. Return gifts brighten their stars, and the stream goal sets off fireworks.",
-		"Nova from (USD)", "Set off fireworks by", [["small","Light a star"],["return","Brighten the same star"],["parcel","Light a nova"],["chart","Complete a constellation"],["full","Celebrate the goal"],["empty","Clear sky"]], ["new year","stars","winter"]);
+		"Nova from (USD)", "Set off fireworks by", [["small","Light a star"],["return","Brighten the same star"],["parcel","Light a nova"],["chart","Complete a constellation"],["full","Celebrate the goal"],["empty","Clear sky"]], ["newyear","stars","winter"]);
 })();

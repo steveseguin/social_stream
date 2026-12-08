@@ -721,7 +721,7 @@
 		// how far the water picture is pushed sideways by the wake, by position along its slanting crests (LOFS: index of 0)
 		var LOFS = 200, LOFF = new Int8Array(900), loffOn = false;
 		// the lamp's swing; the reader's page; the cat's wash
-		var lTh = 0, lW = 0, pageDue = R.every(2, 2), pageAt = -9, lookDue = R.every(40, 90), lookTo = -9, rdUp = 0, catDue = R.every(5, 11), catAct = 0, catAt = -9, catLen = 0;
+		var lTh = 0, lW = 0, pageDue = R.every(9, 18), pageAt = -9, lookDue = R.every(40, 90), lookTo = -9, rdUp = 0, catDue = R.every(5, 11), catAct = 0, catAt = -9, catLen = 0;
 		// visitors: the ducks, the cyclist, the rooks (each next start is set when one begins)
 		var dStart = -1, dNext = 14, dDir = -1, cyStart = -1, cyNext = 9, cyDir = 1, rkStart = -1, rkNext = 24, rkDir = 1, rkY = 40, rkN = 4, cRook = R.col(0x2e2a2a);
 		// drizzle comes and goes

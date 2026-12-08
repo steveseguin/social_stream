@@ -514,9 +514,9 @@
 			L.px(305 + (k - 1) * 3, 81, CAT[0]);
 			S.tail.push(P.sprite(L.trim()));
 		}
-		// someone passing under an umbrella, four steps of a walk
+		// Two steps under the umbrella, including the passing and landing poses.
 		S.walker = [];
-		for (k = 0; k < 4; k++) { S.walker.push(walker(P, k)); }
+		for (k = 0; k < 8; k++) { S.walker.push(walker(P, k)); }
 	}
 	function flame(L, k) {
 		var x, h;
@@ -543,12 +543,13 @@
 		L.rect(x - 3, y - 1, 3, 1, CAT[2]);
 		return P.sprite(L.trim());
 	}
-	// someone walking, facing right, under a yellow umbrella. step: 0..3
+	// The planted foot moves back two pixels per frame, matching the walk past the window.
+	var WALK_FOOT = [4, 2, 0, -2, -4, -2, 1, 3], WALK_LIFT = [0, 0, 0, 0, 0, 2, 3, 1];
 	function walker(P, step) {
-		var L = P.layer(0, 70, 30, 52), x = 14, y = 116, p = step / 4 * Math.PI * 2, s = Math.sin(p), c = Math.cos(p), bob = Math.abs(c) > 0.7 ? 0 : -1;
+		var L = P.layer(0, 70, 30, 52), x = 14, y = 116, other = (step + 4) % 8, nx = WALK_FOOT[step], fx = WALK_FOOT[other], nl = WALK_LIFT[step], fl = WALK_LIFT[other], bob = (step % 4 === 2) ? -1 : 0;
 		A.person(L, { head: [x + 1, y - 27 + bob], sh: [x, y - 23 + bob], hip: [x, y - 13 + bob], face: 1,
-			armN: [x + 2, y - 18 + bob, x + 4, y - 21 + bob], armF: [x - 1 - s * 2, y - 18 + bob, x - 1 - s * 3, y - 14 + bob],
-			legN: [x + s * 2.5, y - 7, x + s * 4.5, y], legF: [x - s * 2.5, y - 7, x - s * 4.5, y] },
+			armN: [x + 2, y - 18 + bob, x + 4, y - 21 + bob], armF: [x - 1 + nx * 0.3, y - 18 + bob, x - 1 + nx * 0.65, y - 14 + bob],
+			legN: [x + nx * 0.5 + nl, y - 7 - nl * 0.5, x + nx, y - nl], legF: [x + fx * 0.5 + fl, y - 7 - fl * 0.5, x + fx, y - fl] },
 			{ skin: [0x8a5a48, 0xc08a68, 0xe0aa84], top: [0x1e3a4a, 0x2e5a6a, 0x4a7a8a], bottom: [0x1a1c22, 0x2a2c34, 0x3e404a], sleeve: 1, trouser: 1, shoe: [0x1a1414, 0x3a2a24, 0x5a4434], hair: [0x2a1a14, 0x4a3024, 0x6a4a34], style: "short", size: 2.4, light: 1 });
 		// the umbrella: its shaft from the hand, a yellow dome with ribs and points
 		L.line(x + 4, y - 21 + bob, x + 3, y - 33 + bob, 0x2a2420);
@@ -617,7 +618,7 @@
 			if (walk >= 0) {
 				walk += dt; x = wdir > 0 ? GX0 - 30 + walk * 17 : GX1 + 4 - walk * 17;
 				if (wdir > 0 ? x > GX1 + 6 : x < GX0 - 34) { walk = -1; }
-				else if (x + 30 > R.x0 && x < R.x1) { oWalk.flip = wdir < 0; f = Math.floor(walk * 7) % 4; R.spr(S.walker[f], Math.round(x), S.walker[f].y, oWalk); }
+				else if (x + 30 > R.x0 && x < R.x1) { oWalk.flip = wdir < 0; f = Math.floor(walk * 17 / 2) % S.walker.length; R.spr(S.walker[f], Math.round(x), S.walker[f].y, oWalk); }
 			}
 			// rain rings in the puddles, while rain is falling
 			if (R.life > 0 && rainRing(dt)) { if (R.rnd() < 0.6) { rings.add(206 + R.rnd() * 34, 125 + R.rnd() * 2, 3, 0.7); } else { rings.add(DRX - 5 + R.rnd() * 10, PDY + 1, 2, 0.5); } }

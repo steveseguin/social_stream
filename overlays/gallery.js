@@ -42,12 +42,18 @@
 		state.cat = SSO.CATEGORIES.some(function (c) { return c.id === category; }) ? category : "all";
 		var tags = (hash.get("tags") || "").split(",");
 		if (vibe) tags.push(vibe);
+		tags = tags.map(function (tag) {
+			if (tag === "pixel" || tag === "pixel art") return "pixel-art";
+			return tag === "new year" ? "newyear" : tag;
+		});
 		state.tags = tags.filter(function (tag, index) { return tagLabels[tag] && tags.indexOf(tag) === index; });
 		state.q = hash.get("q") || "";
 		state.collection = Object.prototype.hasOwnProperty.call(catalog.collections, hash.get("collection")) ? hash.get("collection") : "";
 		state.group = state.collection === "backgrounds" && Object.prototype.hasOwnProperty.call(catalog.groups, hash.get("group")) ? hash.get("group") : "";
 		state.kit = state.collection === "kits" && kitById(hash.get("kit")) ? hash.get("kit") : "";
 		state.features = (hash.get("features") || "").split(",").filter(function (key) { return Object.prototype.hasOwnProperty.call(catalog.features, key); }).join(",");
+		state.motion = Object.prototype.hasOwnProperty.call(catalog.motions, hash.get("motion")) ? hash.get("motion") : "";
+		state.daytime = Object.prototype.hasOwnProperty.call(catalog.times, hash.get("daytime")) ? hash.get("daytime") : "";
 		var view = hash.get("view");
 		state.view = view === "designs" || view === "presets" ? view : "";
 		state.type = SSO.get(hash.get("type") || "") ? hash.get("type") : "";
@@ -97,6 +103,20 @@
 		card.kitOrder = at * 100000 + (piece < 0 ? kitPieces.length : piece) * 1000 + card.index;
 	});
 	function setsView() { return state.collection === "kits" && state.sort === "mix"; }
+
+	// Keep the authored link label and include pieces that point back to this card.
+	cards.forEach(function (card) {
+		var match = card.preset.companion;
+		if (!match || card.preset.kit) return;
+		var other = cards.find(function (item) { return item.def.id === match.type && item.preset.name === match.name; });
+		if (!other) return;
+		if (!card.matches) card.matches = [];
+		card.matches.unshift({ card: other, label: match.label });
+		var back = other.preset.companion;
+		if (back && back.type === card.def.id && back.name === card.preset.name) return;
+		if (!other.matches) other.matches = [];
+		other.matches.push({ card: card, label: card.preset.name });
+	});
 
 	// Rank the whole catalog once so grouping, filtering and paging all draw from the same order.
 	function rankFeatured() {
@@ -215,7 +235,14 @@
 	kits.forEach(function (kit) { kitColors($("kit-groups").querySelector('[data-kit="' + kit.id + '"]'), kit); });
 	Object.keys(kitNames).forEach(function (key) { $("kit-select").add(new Option(kitNames[key], key)); });
 	$("kit-select").onchange = function () { chooseKit(this.value); };
-	function narrowed() { return !!(state.q || state.input || state.type || state.features || state.group || state.tags.length || state.cat !== "all"); }
+	function sceneFilter(id, labels) {
+		var select = $(id);
+		Object.keys(labels).forEach(function (key) { select.add(new Option(labels[key], key)); });
+		select.onchange = function () { state[id] = this.value; state.page = 1; render(); };
+	}
+	sceneFilter("motion", catalog.motions);
+	sceneFilter("daytime", catalog.times);
+	function narrowed() { return !!(state.q || state.input || state.type || state.features || state.group || state.motion || state.daytime || state.tags.length || state.cat !== "all"); }
 	function showKit(kit) {
 		state.q = state.input = state.type = state.features = state.group = "";
 		state.tags = [];
@@ -235,7 +262,7 @@
 		this.setAttribute("aria-expanded", String(!$("filter-panel").hidden));
 	};
 	$("clear-filters").onclick = function () {
-		state.q = state.input = state.type = state.features = "";
+		state.q = state.input = state.type = state.features = state.motion = state.daytime = "";
 		state.tags = [];
 		state.cat = "all"; state.page = 1; $("search").value = ""; render();
 	};
@@ -358,6 +385,8 @@
 				(!state.collection || c.info.uses.indexOf(state.collection) >= 0) &&
 				(!state.group || c.info.group === state.group) &&
 				(!state.kit || c.preset.kit === state.kit) &&
+				(!state.motion || c.info.describe().motion === state.motion) &&
+				(!state.daytime || c.info.describe().daytime === state.daytime) &&
 				flags.every(function (flag) { return c.info.describe().features.indexOf(flag) >= 0; });
 		});
 		function contains(text) { return words.every(function (word) { return text.indexOf(word) >= 0; }); }
@@ -545,7 +574,7 @@
 
 	function saveFilters(push) {
 		var params = new URLSearchParams();
-		["input", "cat", "type", "q", "sort", "seed", "page", "collection", "group", "kit", "features"].forEach(function (key) {
+		["input", "cat", "type", "q", "sort", "seed", "page", "collection", "group", "kit", "features", "motion", "daytime"].forEach(function (key) {
 			var value = state[key];
 			if (!value || key === "cat" && value === "all" || key === "page" && value === 1 || key === "sort" && value === "mix") return;
 			params.set(key, value);
@@ -577,7 +606,17 @@
 		var view = state.view || (state.collection === "backgrounds" ? "designs" : "presets");
 		$("group-designs").checked = view === "designs";
 		var flags = state.features ? state.features.split(",") : [];
-		var filterCount = flags.length + [state.input, state.type, state.cat !== "all"].filter(Boolean).length;
+		var backgrounds = state.collection === "backgrounds";
+		if (!backgrounds) {
+			state.motion = state.daytime = "";
+			flags = flags.filter(function (key) { return key !== "transparent"; });
+			state.features = flags.join(",");
+		}
+		$("motion-filter").hidden = $("daytime-filter").hidden = !backgrounds;
+		$("feature-filters").querySelector('[data-feature="transparent"]').hidden = !backgrounds;
+		$("motion").value = state.motion;
+		$("daytime").value = state.daytime;
+		var filterCount = flags.length + [state.input, state.type, state.motion, state.daytime, state.cat !== "all"].filter(Boolean).length;
 		$("filter-toggle").textContent = filterCount ? "Filters (" + filterCount + ")" : "Filters";
 		$("clear-filters").hidden = !filterCount && !state.q && !state.tags.length;
 		function markButtons(selector, attr, keys) {
@@ -665,7 +704,7 @@
 		a.className = "card";
 		a.innerHTML = '<div class="thumb"></div><div class="meta"><div><div class="name"></div><div class="sub"></div></div><span class="btn small">Customize</span></div>';
 		wrap.appendChild(a);
-		var box = a.querySelector(".thumb"), star, play, companion;
+		var box = a.querySelector(".thumb"), star, play;
 		if (variants.length > 1) {
 			var label = document.createElement("label");
 			label.className = "design-variants";
@@ -720,22 +759,19 @@
 			var pick = card.def.id === "frame" ? "frame:" + card.preset.name : card.def.id + "." + card.index;
 			var back = "#gallery=" + encodeURIComponent(galleryFilters + "&pick=" + encodeURIComponent(pick));
 			a.href = "editor.html?" + query(card) + back;
-			if (companion) { companion.remove(); companion = null; }
+			wrap.querySelectorAll(".companion-link").forEach(function (link) { link.remove(); });
 			var kit = kitById(card.preset.kit);
-			var match = !kit && card.preset.companion;
-			var other = match && SSO.get(match.type);
-			var matchingPreset = other && other.presets.find(function (item) { return item.name === match.name; });
-			if (matchingPreset) {
-				companion = document.createElement("a");
-				companion.className = "companion-link";
-				companion.href = "editor.html?" + SSO.presetQuery(other, matchingPreset) + back;
-				companion.textContent = match.label;
-				companion.setAttribute("aria-label", match.label + " for " + card.preset.name);
-				wrap.appendChild(companion);
-			}
+			(card.matches || []).forEach(function (match) {
+				var link = document.createElement("a");
+				link.className = "companion-link";
+				link.href = "editor.html?" + query(match.card) + back;
+				link.textContent = match.label;
+				link.setAttribute("aria-label", match.label + " for " + card.preset.name);
+				wrap.appendChild(link);
+			});
 			// A piece of a set points at the whole set, unless the whole set is what is on screen.
 			if (kit && (!setsView() || narrowed())) {
-				companion = document.createElement("a");
+				var companion = document.createElement("a");
 				companion.className = "companion-link";
 				companion.href = "#collection=kits&kit=" + kit.id;
 				companion.textContent = "See the full " + kit.name + " set";
@@ -766,7 +802,7 @@
 				if (previewObserver) { img.dataset.src = poster; previewObserver.observe(box); } else img.src = poster;
 				box.appendChild(img);
 			} else useLive();
-			if (poster && !card.def.still && card.preset.motionPreview !== false) {
+			if (poster && !card.def.still && card.preset.motionPreview !== false && card.info.describe().motion !== "still") {
 				play = document.createElement("button");
 				play.type = "button"; play.className = "motion-preview"; play.textContent = "Play preview";
 				play.setAttribute("aria-label", "Motion preview of " + card.preset.name);

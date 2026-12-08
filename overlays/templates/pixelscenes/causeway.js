@@ -1132,18 +1132,29 @@
 	// one drawing of the ride: f, the turn of the cranks; back: riding home (the wheel ahead is then the lower one)
 	function postFrame(Q, o, f, back) {
 		var a = (f + o.ph) / CF * 6.2832, up = back ? -1 : 1, dr = o.tilt > 1 ? up : 0, df = o.tilt > 0 ? -up : 0;
+		function wheel(x, y) {
+			var radius = (o.spoke - 1) / 2, cx = x + 1 + radius, cy = y + 1 + radius, j, angle, dx, dy;
+			if (o.spoke) {
+				for (j = 0; j < 2; j++) {
+					angle = (f % 4) * Math.PI / 8 + j * Math.PI / 2;
+					dx = Math.cos(angle) * radius; dy = Math.sin(angle) * radius;
+					Q.line(cx - dx, cy - dy, cx + dx, cy + dy, PC.g, 1);
+				}
+			}
+			letters(Q, o.wheel, x, y, PC);
+		}
 		PC.f = back ? SKIN[1] : SKIN[0];
 		postLeg(Q, o, a + Math.PI, false);
-		letters(Q, o.wheel, o.rw[0], o.rw[1] + dr, PC); letters(Q, o.wheel, o.fw[0], o.fw[1] + df, PC);
+		wheel(o.rw[0], o.rw[1] + dr); wheel(o.fw[0], o.fw[1] + df);
 		letters(Q, o.rows, 0, 0, PC);
 		postLeg(Q, o, a, true);
 	}
 	// every size, every turn of the cranks, riding out and riding back; S.cycA: where each meets the road (the middle of
-	// the bicycle, under its tyres); S.spoke: the spokes of a wheel in four turns, S.cycW: where they go on each drawing
+	// the bicycle, under its tyres). The spokes are baked into the rider so the reflection uses the same pose.
 	function riders(P, S) {
-		var d, i, f, o, W, H, up, dr, df;
+		var d, i, f, o, W, H;
 		P.z = 0;
-		S.cyc = [[], []]; S.cycA = [[], []]; S.cycW = [[], []]; S.spoke = [];
+		S.cyc = [[], []]; S.cycA = [[], []];
 		for (d = 0; d < 2; d++) {
 			for (i = 0; i < POST.length; i++) {
 				o = POST[i]; W = o.rows[0].length; H = o.rows.length + 1;
@@ -1153,19 +1164,6 @@
 				}
 				f = (o.rw[0] + o.fw[0] + o.wheel[0].length) / 2;
 				S.cycA[d].push([d ? W - f : f, o.rows.length - 0.5]);
-				up = d ? -1 : 1; dr = o.tilt > 1 ? up : 0; df = o.tilt > 0 ? -up : 0;
-				S.cycW[d].push(d ? [W - o.rw[0] - 1 - o.spoke, o.rw[1] + 1 + dr, W - o.fw[0] - 1 - o.spoke, o.fw[1] + 1 + df] : [o.rw[0] + 1, o.rw[1] + 1 + dr, o.fw[0] + 1, o.fw[1] + 1 + df]);
-			}
-		}
-		for (i = 0; i < POST.length; i++) {
-			S.spoke.push([]);
-			for (f = 0; f < 4 && POST[i].spoke; f++) {
-				(function (n, ff) {
-					S.spoke[i].push(P.sprite(n, n, function (Q) {
-						var j, sa, c = (n - 1) / 2;
-						for (j = 0; j < 2; j++) { sa = ff * Math.PI / 8 + j * Math.PI / 2; Q.line(c - Math.cos(sa) * c, c - Math.sin(sa) * c, c + Math.cos(sa) * c, c + Math.sin(sa) * c, 0x9aa0a8, 1); }
-					}));
-				})(POST[i].spoke, f);
 			}
 		}
 	}
@@ -1542,16 +1540,7 @@
 			b.probe = Math.max(0, b.probe - dt);
 		}
 		return function (dt, t) {
-			var c, s, i, n, list, w, x, y, f;
-			if (window.SSO_DBG) {
-				R.rect(0, R.top, 480, R.bot - R.top, R.col(window.SSO_DBG === 2 ? 0x8898a2 : 0xbec8c6));
-				y = 2;
-				for (i = 0; i < POST.length; i++) {
-					for (f = 0; f < CF; f++) { R.spr(S.cyc[0][i][f], 2 + f * (S.cyc[0][i][0].w + 2), y, null); oCyc.z = -1; oCyc.flip = true; R.spr(S.cyc[1][i][f], 242 + f * (S.cyc[0][i][0].w + 2), y, oCyc); }
-					y += S.cyc[0][i][0].h + 1;
-				}
-				return;
-			}
+			var c, s, i, n, list, w, x;
 			wind.step(dt);
 			// the clouds, their reflections in the wet sand and their shadows going over it
 			for (j = 0; j < clouds.length; j++) {

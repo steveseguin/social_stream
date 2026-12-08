@@ -955,7 +955,6 @@
 		var crow = { st: "perch", tm: 0, len: 24 + r() * 20, x: perch[0], y: perch[1], face: -1, spr: null, act: 0, caws: 0, vx: 0, vy: 0, preen: 0 };
 		var ducks = { on: false, x: 0, y: 0, v: 0, due: R.every(60, 140), first: 22 + r() * 20 };
 		var fishDue = R.every(12, 26), jump = { a: -1, x: 0, y: 0 };
-		S._dbg = { her: her, crow: crow, ducks: ducks, jump: jump, sheet: null }; // DBG
 		// a few leaves floating on the near water drift slowly along with the current
 		// (the leaves' and the seeds' numbers live in typed arrays: place, speed, phase)
 		var k, nLf = Math.round(3 * life), LX = new Float64Array(nLf), LY = new Float64Array(nLf), LV = new Float64Array(nLf), LP = new Float64Array(nLf), oLeaf = { z: Z_WATER + 1, flip: false };
@@ -1191,7 +1190,6 @@
 				R.px(x, y, seedA);
 				if (SB[j]) { R.px(x - 1, y, seedB); R.px(x + 1, y, seedB); R.px(x, y - 1, seedB); }
 			}
-			if (S._dbg.sheet) { S._dbg.sheet(R, S); } // DBG
 		};
 	}
 

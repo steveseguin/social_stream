@@ -637,7 +637,7 @@
 		"..OOOOD........DOOOOO.",
 		"..DOOD..........DDDD.."
 	] };
-	// the brush: 0 streaming behind at the trot, 1 its tip dipping, 2 hanging low while it stands
+	// The brush streams behind the fox at the trot.
 	var FOXTAIL = [{ x: 0, y: 11, g: [
 		"........LLLL..",
 		"....LLLLOOOOOO",
@@ -647,7 +647,7 @@
 		".wwDDDDDD.....",
 		"...DDD........"
 	] }];
-	// the head on its neck: 0 carried level at the trot
+	// The neck meets the same shoulder when trotting, watching a chair or sniffing the snow.
 	var FOXHEAD = [{ x: 28, y: 2, g: [
 		"........K..K......",
 		"........KL.KK.....",
@@ -663,6 +663,35 @@
 		"..OOOOOWW.........",
 		"...OOOOWW.........",
 		"....DDDww........."
+	] }, { x: 29, y: 0, g: [
+		".....K..K........",
+		".....KL.KK....K..",
+		".....KOLLO..OOK..",
+		".....LOLOKOOWW...",
+		"....LOOOOWWWW....",
+		"....LOOOOWWW.....",
+		"...LLOOOWW.......",
+		"...LOOOOWW.......",
+		"..LLOOOWWW.......",
+		"..LOOOOWWW.......",
+		".LOOOOOWW........",
+		".OOOOOOWW........",
+		".OOOOODww........",
+		"..OOODDw.........",
+		"..DDDDw.........."
+	] }, { x: 28, y: 11, g: [
+		"......K..K.......",
+		"......KL.KL......",
+		"...LLLOLOOL......",
+		"..LLOOOLOOLL.....",
+		".LOOOOOOOLOO.....",
+		".OOOOOWOOOOOO....",
+		".OOOOwwWWOOKO....",
+		"..OODwwWWWWOOL...",
+		"...DDwwWWWWWOOO..",
+		".......wWWWWWOOO.",
+		".........wWWWWOOK",
+		"............wwWK."
 	] }];
 	// Where a two-boned leg bends: from a to the toe t, bones l1 and l2 long, the joint on the side dir (1: behind, a hock;
 	// -1: in front, a wrist). A toe out of reach gets a straight leg.
@@ -690,8 +719,7 @@
 		// the paw points forward when it is down or nearly
 		if (ty >= FOXGY - 1) { Q.px(tx + 1, ty, FOXC.K); }
 	}
-	// A whole fox. o: { head, tail: which grid, step: the trot step (or null to stand), bob, hb, tb: how far the trunk, the
-	// head and the brush ride up, lift: 0, or 1 / 2 to hold one diagonal pair of paws off the snow by lh }
+	// The head, body and brush bob at slightly different times during the trot.
 	function foxSprite(P, o) {
 		return P.sprite(46, 26, function (Q) {
 			var b = o.bob || 0, t = [0, 0], k, far, hind, ph, ax, x0, H = FOXHEAD[o.head || 0], T = FOXTAIL[o.tail || 0], G;
@@ -701,7 +729,7 @@
 					ax = (hind ? 17 : 30) + (far ? 1 : 0); x0 = (hind ? 20 : 34) + (far ? 1 : 0);
 					// near fore and far hind move together, the other two half a stride later
 					ph = (hind !== far) ? 8 : 0;
-					if (o.step == null) { t[0] = x0 - 4 + (far ? 0 : 0); t[1] = FOXGY - (o.lift && (ph ? 2 : 1) === o.lift ? o.lh : 0); }
+					if (o.step == null) { t[0] = x0 - (far ? 6 : 3); t[1] = FOXGY; }
 					else { foxToe(o.step + ph, x0, t); }
 					foxLeg(Q, ax, 17 - b, t[0], t[1], hind, far);
 				}
@@ -718,6 +746,8 @@
 		function up(i) { i &= 7; return i === 7 || i < 2 ? 1 : 0; }
 		for (k = 0; k < 16; k++) { T.trot.push(foxSprite(P, { step: k, bob: up(k), hb: up(k - 1), tb: up(k - 2) })); }
 		T.stand = foxSprite(P, {});
+		T.look = foxSprite(P, { head: 1 });
+		T.sniff = foxSprite(P, { head: 2 });
 	}
 
 	// ------------------------------------------------------------------ the attendant behind the window: an old lift man in a
@@ -981,10 +1011,10 @@
 					if (f.dir > 0 ? f.x > 540 : f.x < -60) { f.st = 0; f.gone = 6; return; }
 				}
 				f.x += f.v * f.dir * dt;
-				f.ph += f.v * dt / 15 * Math.PI * 2;
+				f.ph = (f.ph + f.v * dt) % S.fox.trot.length;
 				f.trav += f.v * dt;
-				if (f.trav > 7.5) { f.trav -= 7.5; f.pr ^= 1; prX[prN] = Math.round(f.x + f.dir * 6); prY[prN] = FOXY + f.pr; prA[prN] = 0; prN = (prN + 1) % NPR; }
-				fr = ((f.ph / (Math.PI * 2) * 6) | 0) % 6;
+				if (f.trav >= 8) { f.trav -= 8; f.pr ^= 1; prX[prN] = Math.round(f.x + f.dir * 6); prY[prN] = FOXY + f.pr; prA[prN] = 0; prN = (prN + 1) % NPR; }
+				fr = Math.floor(f.ph);
 				sp = S.fox.trot[fr];
 			} else {
 				f.t += dt;

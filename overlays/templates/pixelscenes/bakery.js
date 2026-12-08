@@ -638,40 +638,14 @@
 		"...mmnnnnnnnnnnnooOw....",
 		"...MmmmmmmmmmmmmmmnM...."
 	];
-	// the legs under the coat: 0 standing; 1, 2 the near foot coming up; 3, 4 the far one
-	var C_LEGS = [
-		[
-			".........gPPpgPp........",
-			".........gPPpgPp........",
-			".........gPPpgPp........",
-			".........gPPpgPp........",
-			".........gPPpgPp........",
-			".........gPPpgPp........",
-			"........xxxxxxXx........",
-			"........zXXXxzXx........",
-			"........zXXXxzXx........",
-			"........zXXXxzXx........",
-			"........zXXXxzXXx.......",
-			"........zXXXXxWWXxv.....",
-			"........zXXXXXXxxzzz....",
-			"........zzzzzzzzz......."
-		],
-		[
-			".........gPPpgPp........",
-			".........gPPpgPp........",
-			".........gPPpgPp........",
-			".........gPPpgPp........",
-			".........gPPpgPp........",
-			".........gPPpgPp........",
-			"........xxxxxxXx........",
-			"........zXXXxzXx........",
-			"........zXXXxzXx........",
-			"........zXXXxzXx........",
-			"........zXXXxzXXx.......",
-			"........zXXXXxWWXxv.....",
-			"........zXXXXXXxxzzz....",
-			"........zzzzzzzzz......."
-		]
+	// The coat hides the tops of both legs as each boot lifts off the snow.
+	var C_FAR_BOOT = [
+		".gPP....", ".gPP....", ".gPP....", ".gPP....", ".gPP....", ".gPP....", "xXXX....",
+		"zXXx....", "zXXx....", "zXXx....", "zXXXx...", "zXXXxv..", "zzzzzzz.", "........"
+	];
+	var C_NEAR_BOOT = [
+		".gPp....", ".gPp....", ".gPp....", ".gPp....", ".gPp....", ".gPp....", "xxXx....",
+		"zXXx....", "zXXx....", "zXXx....", "zXXXx...", "zXWWXxv.", "zXXXXxxz", "zzzzzzzz"
 	];
 	// warm light from the shop on the side of a figure turned to it: the last n pixels of each row on the right
 	function rimRight(L, y0, y1, col, k0, k1) {
@@ -775,8 +749,8 @@
 	function figures(P, S) {
 		var k, L;
 		S.dogSit = []; S.dogStand = []; S.baker = {};
-		S.cBody = P.sprite(C_BODY, CMAP); S.cHead = P.sprite(C_HEAD, CMAP); S.cLegs = [];
-		for (k = 0; k < C_LEGS.length; k++) { S.cLegs.push(P.sprite(C_LEGS[k], CMAP)); }
+		S.cBody = P.sprite(C_BODY, CMAP); S.cHead = P.sprite(C_HEAD, CMAP);
+		S.cFarBoot = P.sprite(C_FAR_BOOT, CMAP); S.cNearBoot = P.sprite(C_NEAR_BOOT, CMAP);
 		for (k = 0; k < 6; k++) { L = new Surface(44, 36, 100 + DGX, 200); dogSit(L, k % 3, k >= 3 ? 1 : 0, 0); rimRight(L, 200, 234, 0xffc890, 0.4, 0.14); S.dogSit.push(P.sprite(L.trim())); }
 		L = new Surface(44, 36, 100 + DGX, 200); dogSit(L, 0, 0, 1); rimRight(L, 200, 234, 0xffc890, 0.4, 0.14); S.dogSit.push(P.sprite(L.trim()));
 		for (k = 0; k < 2; k++) { L = new Surface(48, 40, 98 + DGX, 198); dogStand(L, k); rimRight(L, 198, 234, 0xffc890, 0.4, 0.14); S.dogStand.push(P.sprite(L.trim())); }
@@ -981,11 +955,16 @@
 			// ---- the customer
 			stamp.next -= dt;
 			if (stamp.left <= 0 && stamp.next <= 0) { stamp.left = 4 + ((R.rnd() * 3) | 0) * 2; stamp.t = 0; stamp.next = 6 + R.rnd() * 6; }
-			f = 0;
-			if (stamp.left > 0) { stamp.t += dt; if (stamp.t > 0.34) { stamp.t = 0; stamp.left--; } f = stamp.left > 0 ? (stamp.t < 0.2 ? 1 + (stamp.left & 1) : 0) : 0; }
+			var lift = 0;
+			if (stamp.left > 0) {
+				stamp.t += dt;
+				if (stamp.t >= 0.34) { stamp.t -= 0.34; stamp.left--; }
+				if (stamp.left > 0) { lift = Math.round(3 * clamp(Math.min(stamp.t / 0.10, (0.25 - stamp.t) / 0.07), 0, 1)); }
+			}
 			if (b.st >= 2 && b.st <= 6) { look = 3; }
 			if (look > 0) { look -= dt; }
-			R.spr(S.cLegs[0], CX - 12, 218, null);
+			R.spr(S.cFarBoot, CX - 5, 218 - ((stamp.left & 1) ? lift : 0), null);
+			R.spr(S.cNearBoot, CX, 218 - ((stamp.left & 1) ? 0 : lift), null);
 			R.spr(S.cBody, CX - 12, 184, null);
 			k = look > 0 ? 1 : 0;
 			R.spr(S.cHead, CX - 6 + k, 172 - k, null);

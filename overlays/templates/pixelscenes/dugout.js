@@ -908,25 +908,28 @@
 					step = 5 * dt * (mood > 0.5 ? 0.3 : 1);
 					if (Math.abs(kTo - kx) <= step) { kx = kTo; kOn = false; }
 					else {
-						kx += kTo > kx ? step : -step; kF += dt * 3;
+						kx += kTo > kx ? step : -step; kF += step;
 						if (rnd() < dt * 0.06) { kWait = 2 + rnd() * 3; }
 					}
 				}
 			}
 			x = Math.floor(kx + 0.5) | 0;
 			if (x + 3 <= R.x0 || x - 2 >= R.x1) { return; }
-			s = S.keeper[kOn && kWait <= 0 && mood <= 0.5 ? 1 + ((kF | 0) & 1) : mood > 0.5 ? 3 : 0];
+			s = S.keeper[kOn && kWait <= 0 && mood <= 0.5 ? 1 + ((kF | 0) & 3) : mood > 0.5 ? 5 : 0];
 			R.spr(s, x - 2, 93, kOpt[kTo < kx ? 1 : 0]);
 		}
 		// the sparrows hop about under the bench, pecking; each hop arrives where it was going (u reaches 1)
 		function sparrows(dt) {
-			var k2, f, x, y, h;
+			var k2, f, x, y, h, u, idle, sprite;
 			if (R.life <= 0) { return; }
 			for (k2 = 0; k2 < SPN; k2++) {
 				if (spu[k2] < 1) {
 					spu[k2] = Math.min(1, spu[k2] + dt / 0.22);
 					spx[k2] = sp0[k2] + (spa[k2] - sp0[k2]) * spu[k2]; spy[k2] = sp1[k2] + (spb[k2] - sp1[k2]) * spu[k2];
-					f = 2;
+					u = spu[k2];
+					f = 4;
+					if (Math.abs(spa[k2] - sp0[k2]) > 5) { f = u < 0.45 ? 7 : 8; }
+					if (u >= 1) { f = 3; }
 				} else {
 					spT[k2] -= dt;
 					if (spT[k2] <= 0) {
@@ -934,12 +937,20 @@
 						spa[k2] = clamp(spx[k2] + (rnd() - 0.5) * 16, 190, 330); spb[k2] = clamp(spy[k2] + (rnd() - 0.5) * 6, SPY0, SPY1);
 						spFlip[k2] = spa[k2] < spx[k2] ? 1 : 0; spu[k2] = 0; spT[k2] = 0.4 + rnd() * 1.6;
 					}
-					f = ((T * 3 + k2 * 1.7) % 2) < 0.6 ? 1 : 0;
+					// Peck, glance up and settle between hops. Each bird keeps its own rhythm.
+					idle = (T + k2 * 1.7) % 4.4;
+					f = 0;
+					if (idle < 0.36) { f = idle > 0.1 && idle < 0.25 ? 6 : 5; }
+					else if (idle < 0.85) { f = 1; }
+					else if (idle > 2 && idle < 2.5) { f = 2; }
+					else if (idle > 3.25 && idle < 3.7) { f = 9; }
+					if (spT[k2] < 0.1 || spu[k2] === 0) { f = 3; }
 				}
 				x = Math.floor(spx[k2] + 0.5) | 0; y = Math.floor(spy[k2] + 0.5) | 0;
-				if (x + 9 <= R.x0 || x >= R.x1) { continue; }
+				sprite = S.spar[k2 * S.sparN + f];
+				if (x + sprite.w <= R.x0 || x >= R.x1) { continue; }
 				h = spu[k2] < 1 ? Math.round(Math.sin(spu[k2] * Math.PI) * 2) : 0;
-				R.spr(S.spar[f], x, y - 6 - h, spOpt[spFlip[k2]]);
+				R.spr(sprite, x, y - sprite.h - h, spOpt[spFlip[k2]]);
 			}
 		}
 		// the patch of sunlight: an ellipse on the ground (13 m across, 52 m deep, centred 80 m out at X = pX) lighting the
