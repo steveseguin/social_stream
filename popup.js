@@ -1303,6 +1303,7 @@ function applyImportedGeneratedLink(targetId, parsedUrl) {
 	if (targetId === 'multialerts') syncMultiAlertsPreview();
 	if (targetId === "dock") {
 		syncChatOverlayTemplateLinkFromDock();
+		updateStreamElementsImporterLink();
 	}
 
 	return loadedControlCount;
@@ -4732,6 +4733,29 @@ function updatePhraseGuessLink() {
   link.href = buildGeneratedUrl('games/phraseguess.html', params);
 }
 
+function updateStreamElementsImporterLink() {
+  const link = document.getElementById("streamelements_importer_link");
+  if (!link) return;
+  const session = document.getElementById("sessionid").value;
+  if (!session) return;
+  const password = document.getElementById("sessionpassword").value;
+  const params = new URLSearchParams("session=" + encodeURIComponent(session) + getPopupVersionParam());
+  if (password) params.set("password", password);
+  if (isBothParamChecked("server2")) {
+    const dock = document.getElementById("dock");
+    // A pasted Dock link can belong to a different session. Only inherit this session's relay address.
+    if (dock && dock.raw) {
+      const dockParams = new URL(dock.raw, baseURL).searchParams;
+      if ((dockParams.get("session") || dockParams.get("room")) === session) {
+        appendMissingGeneratedParams(params, dock.raw, ["server2", "localserver", "localserverport"]);
+      }
+    }
+    if (!params.has("server2")) params.set("server2", "");
+  }
+  const localDefaults = params.has("localserver") ? "" : getLocalServerConnectionParams();
+  link.href = buildGeneratedUrl("streamelements-importer.html", params.toString() + localDefaults);
+}
+
 function setupPageLinks(hideLinks, baseURL, streamID, password) {
   const tipjarPreview = document.getElementById('tipjar-style-preview');
   if (tipjarPreview) tipjarPreview.href = new URL('tipjar-preview.html', baseURL).href;
@@ -4872,10 +4896,7 @@ function setupPageLinks(hideLinks, baseURL, streamID, password) {
     captionsCnUrl.href = buildCaptionNinjaLinkedUrl(streamID, password);
   }
 
-	const streamElementsImporterUrl = document.getElementById("streamelements_importer_link");
-	if (streamElementsImporterUrl) {
-		streamElementsImporterUrl.href = buildGeneratedUrl("streamelements-importer.html", `session=${encodeURIComponent(streamID)}${password}`, baseURL);
-	}
+  updateStreamElementsImporterLink();
 
   if (window.updateMonetizationLinks) window.updateMonetizationLinks();
   syncAllOverlayPreviews();
@@ -10693,6 +10714,7 @@ function refreshLinks(){
   syncChatOverlayTemplateLinkFromDock();
   updatePhraseGuessLink();
   updateViewerTriggerLinks();
+  updateStreamElementsImporterLink();
   try {
     const linkIdToDivIdMap = {
       'docklink': 'dock',

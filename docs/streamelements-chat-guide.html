@@ -61,7 +61,7 @@
             </section>
             <section class="guide-card" aria-labelledby="import">
                 <h2 id="import">2. Open the importer</h2>
-                <p>In the SSN menu, below the section <strong>Pre-styled chat overlays</strong>, look for the option <strong>Import StreamElements / Streamlabs chat skin</strong>. This fills in your current session. You can also search the menu for <strong>StreamElements</strong> or <a href="../streamelements-importer.html">open the importer directly</a>.</p>
+                <p>In the SSN menu, search for <strong>Import StreamElements / Streamlabs chat skin</strong> to open the importer with your session and chat connection settings. If you use the default connection, you can also <a href="../streamelements-importer.html">open the importer directly</a> and enter your session ID.</p>
                 <p>Use <strong>Choose ZIP</strong>, <strong>Choose Files</strong> or <strong>Choose Folder</strong>. A demo preview loads after the files are processed. Check any import warnings; use <strong>Advanced file selection</strong> if the wrong source files were detected.</p>
                 <figure class="guide-figure">
                     <img class="guide-image" src="images/guides/streamelements-importer-setup.png" width="1280" height="1000" loading="lazy" alt="Chat importer showing the three setup steps beside sample chat messages, with Demo Preview, Live Preview and Download OBS HTML controls.">
@@ -83,7 +83,7 @@
                 <h2 id="obs">4. Download and add to OBS</h2>
                 <ol class="guide-steps">
                     <li>Click <strong>Download OBS HTML</strong> and save it somewhere permanent.</li>
-                    <li>In OBS, add a <strong>Browser Source</strong>, enable <strong>Local file</strong>, and browse to that HTML file.</li>
+                    <li>In OBS, add a <strong>Browser Source</strong>. For a password-protected direct connection, open the HTML in your browser, copy its <code>file:///</code> address, leave <strong>Local file</strong> unchecked and paste the address into <strong>URL</strong>. For other connections, enable <strong>Local file</strong> and select the HTML.</li>
                     <li>Set the width and height for your chat area, then send another message to check it.</li>
                 </ol>
                 <p>Your session is already embedded; <strong>no URL editing is needed in OBS</strong>. Use the downloaded file as the Browser Source. Keep SSN and your chat capture sources running; you can close the importer and StreamElements.</p>

@@ -50,12 +50,39 @@
 		var side = image.naturalHeight;
 		g.save(); g.translate(x, y); g.rotate(angle || 0);
 		if (half) {
-			g.beginPath(); g.rect(half < 0 ? -size / 2 : 0, -size / 2, size / 2, size); g.clip();
+			// The same torn edge belongs to both pieces, even while they rotate apart.
+			var edge = size * half / 2;
+			g.beginPath(); g.moveTo(edge, -size / 2); g.lineTo(0, -size / 2);
+			for (var i = 0; i <= 16; i++) {
+				g.lineTo((noise(i) - .5) * size * .1, size * (i / 16 - .5));
+			}
+			g.lineTo(edge, size / 2); g.closePath(); g.clip();
 		}
 		g.drawImage(image, cell * side, 0, side, side, -size / 2, -size / 2, size, size);
 		g.restore();
 	}
-	function ufo(g, art, t) {
+	// Local artwork pivots let the painted limbs rotate at their joints.
+	function part(g, atlas, cell, x, y, w, h, pivotX, pivotY, angle) {
+		var side = atlas.naturalWidth / 4;
+		if (!side || w <= 0 || h <= 0) { return; }
+		g.save(); g.translate(x, y); g.rotate(angle || 0);
+		g.drawImage(atlas, cell % 4 * side + 2, Math.floor(cell / 4) * side + 2, side - 4, side - 4,
+			-w * pivotX, -h * pivotY, w, h);
+		g.restore();
+	}
+	function calf(g, p, lift, t, seconds) {
+		var pedal = Math.sin(seconds * 6.8), alarm = ease(t, 1.05, 1.85);
+		var swing = .06 * Math.sin(seconds * 2) + alarm * (.16 + .55 * pedal);
+		part(g, p, 4, 34, -4, 47, 51, .10, .93, -.13 + .26 * Math.sin(seconds * 4.6));
+		part(g, p, 3, 28, 5, 29, 54, .49, .12, -swing);
+		part(g, p, 2, -27, 7, 24, 52, .65, .12, swing);
+		part(g, p, 1, 0, 0, 100, 62, .5, .55, -.04 * pedal * alarm);
+		part(g, p, 3, 29, 6, 31, 57, .50, .12, swing);
+		part(g, p, 2, -26, 8, 24, 53, .64, .12, -swing);
+		part(g, p, 5, -36, -8, 12, 21, .48, .08, swing * .8);
+		part(g, p, 0, -31, -17, 67, 54, .75, .65, .09 * Math.sin(seconds * 2.4) + .27 * alarm - .1 * lift);
+	}
+	function ufo(g, art, t, p, seconds) {
 		var arrive = ease(t, 0, 1.25), leave = ease(t, 4.5, 5.85);
 		var x = -650 * (1 - arrive) + 690 * leave, y = -90 - 85 * (1 - arrive) - 165 * leave + 5 * Math.sin(t * 4);
 		var lift = ease(t, 1.65, 4.15), beam = ease(t, 1.15, 1.75) * (1 - ease(t, 3.85, 4.45));
@@ -66,43 +93,140 @@
 			g.fillStyle = glow; g.beginPath(); g.moveTo(x - 32, y + 32); g.lineTo(x + 32, y + 32);
 			g.lineTo(x + 115, 142); g.quadraticCurveTo(x, 171, x - 115, 142); g.fill();
 			for (var i = 0; i < 4; i++) {
-				var p = (i / 4 + 1 - t * .42 % 1) % 1;
-				oval(g, x, y + 44 + 204 * p, 35 + 76 * p, 4 + 6 * p, "rgba(172,255,230,.5)", 2);
+				var ring = (i / 4 + 1 - t * .42 % 1) % 1;
+				oval(g, x, y + 44 + 204 * ring, 35 + 76 * ring, 4 + 6 * ring, "rgba(172,255,230,.5)", 2);
 			}
 			g.restore();
 		}
 		var cowY = 99 * (1 - lift) + (y + 105) * lift;
-		sprite(g, art, 1, 19 * Math.sin(lift * tau), cowY, 162 * (1 - lift), -.42 * Math.sin(lift * Math.PI));
-		sprite(g, art, 0, x, y, 308, -.25 * (1 - arrive) - .32 * leave);
+		if (p.naturalWidth && lift < 1) {
+			g.save(); g.translate(19 * Math.sin(lift * tau), cowY); g.rotate(-.34 * Math.sin(lift * Math.PI));
+			g.scale(1.13 * (1 - lift), 1.13 * (1 - lift)); calf(g, p, lift, t, seconds); g.restore();
+		} else { sprite(g, art, 1, 19 * Math.sin(lift * tau), cowY, 162 * (1 - lift)); }
+		g.save(); g.translate(x, y); g.rotate(-.25 * (1 - arrive) - .32 * leave);
+		sprite(g, art, 0, 0, 0, 308);
+		// Chase the running lights around the rim while the tractor beam is powered.
+		for (var lamp = 0; lamp < 5; lamp++) {
+			var a = (lamp - 2) * .65;
+			var glow = .5 + .5 * Math.cos(seconds * 6.2 - lamp * 1.1);
+			oval(g, 135 * Math.sin(a), 48 + 14 * Math.cos(a), 3 + 2 * glow, 2.4, "rgba(255,228,138," + (.23 + .65 * glow) + ")");
+		}
+		g.restore();
 	}
-	function raccoon(g, art, t) {
-		var approach = ease(t, .15, 2.35), escape = ease(t, 3.05, 5.95);
-		var x = -530 + 529 * approach + 640 * escape;
-		var hop = Math.abs(Math.sin(t * 9)) * (1 - ease(t, 2, 2.42) + ease(t, 3.1, 3.6)) * 20;
-		var caught = ease(t, 2.22, 2.57);
-		var cookieX = 122 * (1 - caught) + (x + 122) * caught;
-		for (var i = 0; i < 18; i++) {
-			var p = progress(t, 2.3 + i * .018, 3.55 + i * .028);
-			if (p > 0 && p < 1) {
-				oval(g, 120 - 135 * p + 170 * noise(i) * p, 16 - 160 * p + 225 * p * p, 4 * (1 - p), 3 * (1 - p), "#efab5d");
+	// Place the joint between two painted bones while keeping the foot or paw on its target.
+	function bend(x, y, tipX, tipY, upper, lower, side) {
+		var dx = tipX - x, dy = tipY - y;
+		var d = Math.max(.01, Math.sqrt(dx * dx + dy * dy));
+		var reach = Math.min(upper + lower - .01, Math.max(Math.abs(upper - lower) + .01, d));
+		var along = (upper * upper - lower * lower + reach * reach) / (2 * reach);
+		var across = side * Math.sqrt(Math.max(0, upper * upper - along * along));
+		return { x: x + (dx * along - dy * across) / d, y: y + (dy * along + dx * across) / d };
+	}
+	function leg(g, p, phase, hip, ground, far) {
+		var stance = .57, swing = Math.max(0, (phase - stance) / (1 - stance));
+		var ankleX = (phase < stance ? 30 - 60 * phase / stance : -30 + 60 * ease(swing, 0, 1)) + (far ? -10 : 1);
+		var ankleY = ground - 11 - 28 * Math.sin(Math.PI * swing);
+		var hx = far ? -14 : -5, k = bend(hx, hip, ankleX, ankleY, 42, 44, -1);
+		part(g, p, 6, hx, hip, 38, 59, .48, .15, Math.atan2(k.y - hip, k.x - hx) - Math.PI / 2);
+		part(g, p, 7, k.x, k.y, 21, 53, .49, .11, Math.atan2(ankleY - k.y, ankleX - k.x) - Math.PI / 2);
+		part(g, p, 8, ankleX, ankleY, 37, 21, .20, .37, -.32 * Math.sin(swing * tau));
+	}
+	function arm(g, p, sx, sy, handX, handY) {
+		var elbow = bend(sx, sy, handX, handY, 34, 44, 1);
+		part(g, p, 3, sx, sy, 48, 23, .18, .44, Math.atan2(elbow.y - sy, elbow.x - sx));
+		part(g, p, 4, elbow.x, elbow.y, 53, 23, .14, .52, Math.atan2(handY - elbow.y, handX - elbow.x));
+	}
+	function raccoon(g, art, t, p, seconds) {
+		var x = -480 + 398 * ease(t, 0, 1.38) + 82 * ease(t, 1.8, 2.74) + 620 * ease(t, 4.05, 5.95);
+		var phase = ((x + 500) / 105 + .27) % 1, gather = ease(t, 2.13, 2.8);
+		var nibble = ease(t, 2.85, 3.28) - ease(t, 3.77, 4.05);
+		var bob = 5 * Math.cos(phase * tau * 2) + 1.4 * Math.sin(seconds * 3);
+		var hip = 49 + bob, shoulder = -11 + bob + 8 * gather;
+		var cookieX = 103 * (1 - gather) + (x + 83 - 29 * nibble) * gather;
+		var cookieY = 20 * (1 - gather) + (shoulder + 12 - 40 * nibble) * gather;
+		var handX = 24 + 28 * Math.sin(phase * tau) * (1 - gather);
+		var handY = shoulder + 42;
+		var frontX = handX * (1 - gather) + (cookieX - x - 22) * gather;
+		var frontY = handY * (1 - gather) + (cookieY + 14) * gather;
+		g.save(); g.translate(x, 0);
+		if (p.naturalWidth) {
+			part(g, p, 2, -27, hip - 1, 111, 66, .92, .62, .1 + .26 * Math.sin(phase * tau - .65) + .12 * Math.sin(seconds * 2));
+			leg(g, p, (phase + .5) % 1, hip, 133, true);
+			arm(g, p, 5, shoulder, 35 - 23 * Math.sin(phase * tau) * (1 - gather) + 35 * gather, frontY - 9);
+			leg(g, p, phase, hip + 2, 136, false);
+			part(g, p, 1, -4, hip + 5, 82, 111, .50, .88, .10 + .08 * Math.sin(phase * tau));
+			part(g, p, 0, 2, shoulder - 27, 111, 96, .46, .88, -.04 + .11 * Math.sin(phase * tau) + .16 * nibble);
+		} else { sprite(g, art, 0, 0, 20, 272); }
+		g.save(); g.translate(cookieX - x, cookieY);
+		if (t > 3.31) {
+			g.beginPath(); g.rect(-52, -52, 104, 104);
+			g.moveTo(-11, -24); g.arc(-23, -24, 12, 0, tau);
+			if (t > 3.58) { g.moveTo(-21, -10); g.arc(-31, -10, 10, 0, tau); }
+			g.clip("evenodd");
+		}
+		sprite(g, art, 1, 0, 0, 75, .08); g.restore();
+		if (p.naturalWidth) { arm(g, p, 9, shoulder, frontX, frontY); }
+		for (var i = 0; i < 14; i++) {
+			var age = t - (i % 2 ? 3.31 : 3.58) - noise(i) * .08;
+			if (age > 0 && age < .65) {
+				oval(g, 32 + (noise(i + 4) - .35) * age * 106, -47 - age * 60 + 235 * age * age, 3 * (1 - age), 2.6 * (1 - age), "#df9a4f");
 			}
 		}
-		sprite(g, art, 0, x, 25 - hop, 284, -.05 * Math.sin(t * 9));
-		sprite(g, art, 1, cookieX, 30 - (18 + hop) * caught, 102, .09 * t - .65 * caught);
+		g.restore();
 	}
-	function popcorn(g, art, t) {
+	function popcorn(g, art, t, parts, seconds) {
 		var land = ease(t, 0, .85), leave = ease(t, 4.9, 6);
-		var jolt = Math.sin(t * 14) * ease(t, .65, 1.35) * (1 - ease(t, 3.8, 4.7));
-		sprite(g, art, 0, -12 + 250 * leave, 61 - 355 * (1 - land) + 300 * leave, 258, .075 * jolt + .65 * leave);
+		var heat = ease(t, .78, 1.45) * (1 - ease(t, 4.32, 4.86));
+		var jolt = heat * Math.sin(seconds * 17);
+		var bounce = Math.sin(progress(t, .72, 1.15) * Math.PI);
+		g.save(); g.translate(-12 + 250 * leave, 61 - 355 * (1 - land) + 300 * leave);
+		g.rotate(.038 * jolt + .65 * leave); g.translate(0, 118);
+		g.scale(1 + .11 * bounce + .035 * jolt, 1 - .16 * bounce - .043 * jolt); g.translate(0, -118);
+		if (parts.naturalWidth) {
+			var rattle = heat * (4 + 6 * Math.sin(seconds * 13));
+			part(g, parts, 0, 0, 5 - rattle, 258, 258 + rattle, .5, .5, .012 * jolt);
+			part(g, parts, 1, 0, 0, 258, 258, .5, .5, 0);
+		} else { sprite(g, art, 0, 0, 0, 258); }
+		g.restore();
 		for (var i = 0; i < 49; i++) {
-			var age = t - .88 - i * .074, vx = (noise(i) - .5) * 370, vy = 210 + 180 * noise(i + 60);
+			// A few kernels pop first, followed by three successively fuller bursts.
+			var launch = i < 3 ? 1.05 + i * .19 : 1.64 + Math.floor((i - 3) / 16) * .99 + noise(i + 12) * .63;
+			var age = t - launch, vx = (noise(i) - .5) * 370, vy = 210 + 180 * noise(i + 60);
 			if (age < 0) { continue; }
-			sprite(g, art, 1, vx * age, -36 - vy * age + 198 * age * age,
-				(22 + 25 * noise(i + 90)) * ease(age, 0, .12), age * (noise(i + 20) - .5) * 8);
+			var px = -12 + 83 * (noise(i + 40) - .5) + vx * age, py = -26 - vy * age + 198 * age * age;
+			var pop = progress(age, .11, .20), size = 20 + 25 * noise(i + 90);
+			g.save(); g.translate(px, py); g.rotate(age * (noise(i + 20) - .5) * 8);
+			if (pop < 1) { oval(g, 0, 0, 5, 7, "#bd7d29"); }
+			if (pop > 0) {
+				var spin = Math.cos(age * (2.7 + noise(i) * 3) + i);
+				g.scale(.64 + .36 * Math.abs(spin), 1);
+				sprite(g, art, 1, 0, 0, size * pop * (1 + .18 * Math.sin(Math.PI * pop)));
+			}
+			g.restore();
 		}
 	}
-	function kraken(g, art, t) {
+	// Shear adjoining bands of the same painting. Motion travels from the attached base to the loose tip.
+	function flex(g, atlas, cell, width, height, anchor, phase, amplitude) {
+		var side = atlas.naturalWidth / 4, span = side - 4, steps = 12, dx = 0;
+		for (var j = 0; j < steps; j++) {
+			var v = (j + 1) / steps, next = amplitude * v * v * Math.sin(phase - v * 3.6);
+			var row = height / steps, srcY = span * j / steps;
+			var overlap = j + 1 < steps ? .6 : 0;
+			g.save(); g.translate(dx, j * row); g.transform(1, 0, (next - dx) / row, 1, 0, 0);
+			g.drawImage(atlas, cell % 4 * side + 2, Math.floor(cell / 4) * side + 2 + srcY, span, span / steps + overlap,
+				-width * anchor, 0, width, row + overlap * height / span);
+			g.restore(); dx = next;
+		}
+	}
+	var arms = [[2.15, 119, 50], [-2.08, 115, 54], [1.38, 123, 57], [-1.38, 125, 57],
+		[.92, 108, 64], [-.86, 111, 61], [.31, 93, 67], [-.32, 88, 61]];
+	function kraken(g, art, t, parts, seconds) {
 		var rise = ease(t, 0, 1.3), dive = ease(t, 3.7, 4.95);
+		var recoil = 0;
+		for (var k = 0; k < 3; k++) {
+			var beat = t - (1.55 + .65 * k);
+			recoil += .08 * Math.sin(Math.PI * progress(beat, -.22, 0)) - .12 * Math.sin(Math.PI * progress(beat, 0, .26));
+		}
 		for (var i = 0; i < 3; i++) {
 			var p = (t * .48 + i / 3) % 1;
 			oval(g, -52, 103 + p * 6, 74 + 137 * p, 8 + 16 * p, "rgba(53,215,207," + (.8 * (1 - p) * (1 - dive)) + ")", 4);
@@ -110,28 +234,60 @@
 		// Only the part above the near edge of the ripple has broken the surface.
 		g.save(); g.beginPath(); g.moveTo(-275, -190); g.lineTo(140, -190); g.lineTo(140, 98);
 		g.quadraticCurveTo(-52, 130, -275, 98); g.closePath(); g.clip();
-		sprite(g, art, 0, -68, -14 + (1 - rise + dive) * 300, 263, .08 * Math.sin(t * 4));
+		var baseY = 11 + (1 - rise + dive) * 300 + 4 * Math.sin(seconds * 2.2);
+		if (parts.naturalWidth) {
+			g.translate(-65, baseY);
+			for (i = 0; i < arms.length; i++) {
+				var armPose = arms[i], offset = seconds * 3.2 + i * 1.47;
+				g.save(); g.translate(i % 2 ? 14 : -14, -4);
+				g.rotate(armPose[0] + .19 * Math.sin(offset) + recoil * (i % 2 ? -2 : 2));
+				flex(g, parts, 1 + i % 2, armPose[2], armPose[1], i % 2 ? .61 : .40, offset, 24); g.restore();
+			}
+			var breath = .025 * Math.sin(seconds * 3.4) + recoil;
+			part(g, parts, 0, 0, 8, 141 * (1 + breath), 147 * (1 - breath), .5, .92, .045 * Math.sin(seconds * 2));
+		} else { sprite(g, art, 0, -68, baseY - 25, 263); }
 		g.restore();
 		for (i = 0; i < 3; i++) {
-			var impact = ease(t, 1.65 + .43 * i, 2.11 + .43 * i);
+			var shot = t - (1.55 + .65 * i), travel = ease(shot, 0, .26), impact = ease(shot, .26, .44);
 			var sx = [64, -187, 188][i], sy = [-14, -74, 92][i];
-			var drip = ease(t, 2.1 + i * .43, 5.7);
+			if (shot > 0 && shot < .29 && parts.naturalWidth) {
+				part(g, parts, 3, -59 + (sx + 59) * travel, baseY - 40 + (sy - baseY + 40) * travel - 23 * Math.sin(travel * Math.PI),
+					8 + 26 * travel, 13 + 28 * travel, .5, .5, sx > 0 ? -1 : .8);
+			}
+			var drip = ease(shot, .40, 2.7);
 			if (drip) {
 				g.lineCap = "round"; line(g, sx + 12, sy + 13, sx + 12, sy + 13 + 76 * drip, 6, "#53155c");
 				oval(g, sx + 12, sy + 14 + 76 * drip, 4.3, 7, "#53155c");
 			}
-			sprite(g, art, 1, -43 + (sx + 43) * impact, 20 + (sy - 20) * impact, [205, 119, 93][i] * impact, i * 1.7 - .23 * impact);
+			sprite(g, art, 1, sx, sy, [205, 119, 93][i] * impact * (1 + .19 * Math.sin(Math.PI * impact)), i * 1.7 - .23 * impact);
 		}
 	}
-	function clock(g, art, t) {
+	function clock(g, art, t, parts, seconds) {
 		var arrival = ease(t, 0, 1.1), exit = ease(t, 4.92, 6);
 		g.save(); g.translate(-40, -358 * (1 - arrival + exit)); g.rotate(.055 * Math.sin(t * 4));
 		line(g, 0, -650, 0, -97, 4, "#ae8755");
-		var swing = Math.sin(t * 4) * 35;
+		var swing = Math.sin(seconds * 4) * 35;
 		line(g, 0, 47, swing, 137, 6, "#935528"); oval(g, swing, 139, 17, 22, "#faca62");
 		sprite(g, art, 0, 0, -20, 273);
+		var open = ease(t, .95, 1.47) - ease(t, 4.75, 5.12);
+		for (var side = -1; side <= 1; side += 2) {
+			g.save(); g.translate(side * 20, -67); g.scale(-side * (1 - open * .95), 1);
+			g.fillStyle = "#845027"; g.fillRect(0, -15, 20, 33);
+			g.strokeStyle = "#d19a50"; g.lineWidth = 1.3; g.strokeRect(3, -11, 14, 24);
+			oval(g, 16, 5, 1.8, 2.1, "#ffd783"); g.restore();
+		}
 		var emerge = ease(t, 1.32, 2.08), home = ease(t, 4.2, 4.83), flight = emerge - home;
-		sprite(g, art, 1, 16 + 134 * flight, -67 - 20 * Math.sin(flight * Math.PI) + 7 * flight * Math.sin(t * 8), 103 * flight, -.12 + .09 * Math.sin(t * 7));
+		var birdX = 6 + 140 * flight, birdY = -66 - 24 * Math.sin(flight * Math.PI) + 5 * flight * Math.sin(seconds * 5);
+		var flap = Math.sin(seconds * 10), call = Math.sin(Math.PI * progress((t - 2 + .36) % .36, .04, .25));
+		if (parts.naturalWidth && flight > 0) {
+			g.save(); g.translate(birdX, birdY); g.scale(flight, flight);
+			part(g, parts, 2, -15, 9, 52, 27, .93, .51, -.13 + .18 * flap);
+			part(g, parts, 1, -2, 0, 64, 39, .94, .58, .46 + .72 * flap);
+			part(g, parts, 0, 0, 0, 76, 64, .50, .50, 0);
+			part(g, parts, 3, 28, -15, 15, 4.7, .12, .64, t >= 2 && t <= 4 ? .52 * call : .04);
+			part(g, parts, 1, 0, 4, 67, 43, .94, .58, .23 + .84 * flap);
+			g.restore();
+		} else { sprite(g, art, 1, birdX, birdY, 103 * flight); }
 		for (var i = 0; i < 5; i++) {
 			var p = progress(t, 2 + .36 * i, 3.2 + .36 * i);
 			if (p <= 0 || p >= 1) { continue; }
@@ -141,14 +297,36 @@
 		}
 		g.restore();
 	}
-	function potion(g, art, t) {
+	function flask(g, parts, x, y, angle, tilt, t, seconds) {
+		g.save(); g.translate(x, y); g.rotate(angle); g.save();
+		g.beginPath(); g.moveTo(-26, -104); g.lineTo(-24, -50);
+		g.bezierCurveTo(-28, -30, -83, -24, -84, 42); g.bezierCurveTo(-88, 139, 87, 139, 84, 42);
+		g.bezierCurveTo(83, -17, 33, -32, 25, -50); g.lineTo(26, -104); g.closePath(); g.clip();
+		g.rotate(-angle);
+		var drained = ease(t, 2.46, 4.48), level = -8 + 26 * tilt + 53 * drained;
+		var wave = (4 + 8 * Math.sin(tilt * Math.PI)) * Math.sin(seconds * 4.3);
+		var liquid = g.createLinearGradient(0, level - 5, 12, level + 102);
+		liquid.addColorStop(0, "#fc85db"); liquid.addColorStop(.13, "#f52faf"); liquid.addColorStop(.64, "#a40e83"); liquid.addColorStop(1, "#5b135f");
+		g.beginPath(); g.moveTo(-180, level);
+		g.bezierCurveTo(-85, level + wave * 2, -4, level - wave * 2, 52, level + wave * .4);
+		g.quadraticCurveTo(115, level + wave, 180, level); g.lineTo(180, 190); g.lineTo(-180, 190); g.closePath();
+		g.fillStyle = liquid; g.fill(); g.clip();
+		for (var i = 0; i < 10; i++) {
+			var cycle = (seconds * (.20 + noise(i) * .15) + i * .37) % 1;
+			var bx = -75 + 150 * noise(i + 6) + 7 * Math.sin(cycle * tau + i), by = 129 - 155 * cycle;
+			oval(g, bx, by, 1.7 + 3 * cycle, 2.1 + 3 * cycle, "rgba(255,208,242,.69)", 1.3);
+		}
+		g.restore(); part(g, parts, 0, 0, 0, 243, 243, .5, .5, 0); g.restore();
+	}
+	function potion(g, art, t, parts, seconds) {
 		var arrive = ease(t, 0, .92), tilt = ease(t, 1.75, 2.65) * (1 - ease(t, 4.2, 5));
 		var x = -67 - 350 * (1 - arrive), y = 29 + 7 * Math.sin(t * 4) + 300 * ease(t, 5, 6);
 		var angle = 1.86 * tilt;
 		var pool = ease(t, 2.62, 3.4) * (1 - ease(t, 4.85, 5.63));
 		if (pool > 0) {
 			oval(g, 116, 108, 69 * pool, 11 * pool, "#d550b4");
-			oval(g, 110, 105, 26 * pool, 2 * pool, "#ff9ade");
+			var ripple = (seconds * 1.4) % 1;
+			oval(g, 116, 106, (8 + ripple * 38) * pool, (1.5 + 4 * ripple) * pool, "rgba(255,196,230," + (.8 * (1 - ripple)) + ")", 1.5);
 		}
 		var head = progress(t, 2.32, 2.67), tail = progress(t, 4.48, 4.83);
 		if (head > tail) {
@@ -168,32 +346,67 @@
 			var r = (6 + noise(i + 32) * 12) * Math.sin(age * Math.PI / 2);
 			oval(g, bx, by, r, r, "rgba(254,120,211,.51)"); oval(g, bx, by, r, r, "#ffd0fa", 2);
 		}
-		sprite(g, art, 0, x, y, 243, angle);
+		if (parts.naturalWidth) { flask(g, parts, x, y, angle, tilt, t, seconds); }
+		else { sprite(g, art, 0, x, y, 243, angle); }
 		var pop = progress(t, 1.17, 2.75);
 		sprite(g, art, 1, x - 178 * pop, y - 102 - 395 * pop + 612 * pop * pop, 51 * (1 - ease(t, 2.2, 2.75)), -pop * 5);
 	}
-	function claw(g, art, t) {
-		var descend = ease(t, .65, 2.22), lift = ease(t, 2.6, 3.78);
-		var x = -334 * (1 - ease(t, 0, 1.02)) + 384 * ease(t, 4.1, 5.92);
-		var y = -201 + 210 * descend - 135 * lift, sway = Math.sin(t * 4) * .06;
+	// These pieces retain the original positions of the pins in the 320-unit drawing.
+	function hinge(g, parts, cell, x, y, angle) {
+		part(g, parts, cell, x, y, 320, 320, x / 320, y / 320, angle);
+	}
+	function claw(g, art, t, parts, seconds) {
+		var descend = ease(t, .65, 2.22), lift = ease(t, 2.7, 3.72);
+		var carry = ease(t, 3.64, 4.65), release = ease(t, 4.7, 5.03);
+		var x = -334 * (1 - ease(t, 0, 1.02)) + 183 * carry + 85 * ease(t, 5.1, 6);
+		var y = -201 + 210 * descend - 135 * lift - 205 * ease(t, 5, 6);
+		var grip = ease(t, 2.08, 2.63) - release, sway = .04 * Math.sin(seconds * 3.2) + .11 * Math.sin(carry * tau);
 		line(g, x, -1200, x, y - 63, 8, "#373a53"); line(g, x - 1, -1200, x - 1, y - 63, 2, "#c7e9ed");
-		var grabbed = t >= 2.22;
-		sprite(g, art, 1, grabbed ? x + 5 * Math.sin(t * 4) * lift : 0, 111 - 135 * lift, 153, grabbed ? sway : .03);
-		sprite(g, art, 0, x, y, 175, sway);
+		var drop = Math.max(0, t - 4.84);
+		var plushX = 183 * carry - 49 * sway * lift + 19 * drop;
+		var plushY = 111 - 135 * lift + 695 * drop * drop;
+		if (parts.naturalWidth) {
+			g.save(); g.translate(plushX, plushY); g.rotate(sway * lift + .37 * drop);
+			g.scale(.49 * (1 - .075 * grip), .49 * (1 + .065 * grip)); g.translate(-160, -160);
+			hinge(g, parts, 6, 236, 229, .08 * Math.sin(seconds * 3.4) + .18 * Math.sin(carry * tau));
+			hinge(g, parts, 5, 158, 179, .055 * Math.sin(seconds * 2.3) * lift);
+			hinge(g, parts, 4, 156, 181, -.025 * Math.sin(seconds * 3) - .075 * grip);
+			g.restore();
+			g.save(); g.translate(x, y); g.rotate(sway); g.scale(175 / 320, 175 / 320); g.translate(-160, -160);
+			var jaw = .29 - .57 * grip;
+			hinge(g, parts, 1, 94, 169, jaw);
+			hinge(g, parts, 2, 209, 169, -jaw);
+			part(g, parts, 3, 0, -28 * (1 - grip), 320, 320, 0, 0, 0);
+			part(g, parts, 0, 0, 0, 320, 320, 0, 0, 0); g.restore();
+		} else { sprite(g, art, 1, plushX, plushY, 153, sway); sprite(g, art, 0, x, y, 175, sway); }
 		var shine = Math.sin(progress(t, 2.25, 3.1) * Math.PI);
 		if (shine > .01) {
 			star(g, x + 83, y + 76, 19 * shine, "#ffd46d"); star(g, x - 64, y + 38, 12 * shine, "#fff2b0");
 		}
 	}
-	function pinata(g, art, t) {
+	function pinata(g, art, t, parts, seconds) {
 		var phase = Math.sin(Math.min(t, 2.32) * 3.4);
-		var swing = .13 * phase, x = -44 * phase, age = Math.max(0, t - 2.32);
+		var tug = Math.sin(Math.PI * progress(t, .98, 1.32)) + Math.sin(Math.PI * progress(t, 1.64, 2.02)) + .85 * Math.sin(Math.PI * progress(t, 2.12, 2.36));
+		var swing = .13 * phase + .07 * tug, x = -44 * phase, age = Math.max(0, t - 2.32);
 		var y = -16 - 335 * (1 - ease(t, 0, 1.08)), fall = age * age * 127;
+		y += 13 * tug;
 		// Follow the painted loop on the piñata's back as it swings.
 		var loopX = x - 25 * Math.cos(swing) + 38 * Math.sin(swing);
 		var loopY = y - 25 * Math.sin(swing) - 38 * Math.cos(swing);
 		line(g, 0, -950, loopX, loopY - ease(t, 2.32, 3.1) * 455, 4, "#bb985c");
-		if (age === 0) { sprite(g, art, 0, x, y, 285, swing); }
+		if (age < .9) {
+			// Pull-string pinata: the paper star takes the tension before the belly tears.
+			var stringX = x + 8 + 21 * Math.sin(seconds * 2.8), endY = y + 148 + 32 * tug + 360 * age * age;
+			g.strokeStyle = "#ffc345"; g.lineWidth = 3; g.beginPath(); g.moveTo(x + 7, y + 34 + fall);
+			g.quadraticCurveTo(x + 11 - 15 * Math.sin(seconds * 2.8), y + 95 + fall, stringX, endY); g.stroke();
+			star(g, stringX, endY, 10 + 2 * tug, "#ffce5e");
+		}
+		if (age === 0 && parts.naturalWidth) {
+			g.save(); g.translate(x, y); g.rotate(swing); g.translate(0, -142.5);
+			flex(g, parts, 2, 285, 285, .5, seconds * 4.1 - .8, 7 + 10 * tug);
+			flex(g, parts, 1, 285, 285, .5, seconds * 4.1 - .4, 5 + 8 * tug);
+			part(g, parts, 0, 0, 0, 285, 285, .5, 0, 0); g.restore();
+		} else if (age === 0) { sprite(g, art, 0, x, y, 285, swing); }
 		else {
 			for (var half = -1; half <= 1; half += 2) {
 				sprite(g, art, 0, x + half * age * 108, y + fall, 285, swing + half * age * .91, half);
@@ -202,7 +415,11 @@
 				var a = age - i * .018;
 				if (a <= 0) { continue; }
 				var px = x + (noise(i) - .5) * a * 410, py = y - a * (160 + noise(i + 5) * 190) + 142 * a * a;
-				if (i % 3 === 0) { sprite(g, art, 1, px, py, 29 + 19 * noise(i + 15), a * 4 + i); }
+				if (i % 3 === 0) {
+					g.save(); g.translate(px, py); g.rotate(a * 3 + i);
+					g.scale(.58 + .42 * Math.abs(Math.cos(a * 5 + i)), 1);
+					sprite(g, art, 1, 0, 0, 29 + 19 * noise(i + 15)); g.restore();
+				}
 				else {
 					g.save(); g.translate(px, py); g.rotate(i + a * 5);
 					g.fillStyle = ["#ffb436", "#46dfcf", "#f25b97", "#a889ff"][i % 4]; g.fillRect(-4, -7, 8, 14); g.restore();
@@ -224,7 +441,7 @@
 	effects.forEach(function (effect) {
 		var id = effect.id, name = effect.name;
 		// The alert receiver parks its viewer before the first donation.
-		if (selected.has("hosted") && selected.get("t") === id) { sheetFor(id); }
+		if (selected.has("hosted") && selected.get("t") === id) { sheetFor(id); sheetFor(id + "-parts"); }
 		SSO.register({
 			id: id, name: name, description: effect.description, category: "rewards", donations: "all",
 			size: [1920, 1080], sizeFor: K.stageSize,
@@ -233,10 +450,10 @@
 				{ key: "amount", label: "Amount", type: "text", group: "Moment", default: "$20", live: true },
 				{ key: "caption", label: "Show donor and amount", type: "bool", group: "Moment", default: true },
 				K.CANVAS_FIELD
-			].concat(K.whenFields({ length: 6, min: 4 }), K.soundFields("sound", "Effect sound", effect.sound), [K.VOLUME_FIELD]),
+			].concat(K.whenFields({ length: 12, min: 4 }), K.soundFields("sound", "Effect sound", effect.sound), [K.VOLUME_FIELD]),
 			presets: [{ name: name, tags: ["gaming", "celebrate"], thumbnail: "scenery/previews/" + id + "-1.webp", values: {} }],
 			render: function (root, c, ctx) {
-				var art = sheetFor(id);
+				var art = sheetFor(id), parts = sheetFor(id + "-parts");
 				var st = K.stage(root), elapsed = 0, active = false, sounded = false, scale = 1;
 				var calm = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 				var caption = document.createElement("div");
@@ -268,7 +485,7 @@
 					var t = elapsed * 6 / c.length;
 					g.save(); g.translate(st.W / 2, st.H * .44); g.scale(scale, scale);
 					g.globalAlpha = ease(t, 0, .34) * (1 - ease(t, 5.15, 5.95));
-					effect.draw(g, art, calm ? effect.pose : t);
+					effect.draw(g, art, calm ? effect.pose : t, parts, calm ? effect.pose * 2 : elapsed);
 					g.restore();
 				};
 				K.bindTriggers(root, c, ctx, function () { elapsed = 0; sounded = false; active = true; }, c.length);
