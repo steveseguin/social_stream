@@ -47,7 +47,8 @@
         <div class="container">
             <h1>Multistream video to YouTube, Twitch and Kick</h1>
             <p>Keep streaming to YouTube from OBS. Social Stream Ninja can pick up the live picture and sound and send them to your Twitch and Kick channels from the same computer.</p>
-            <p>For watch links, use the <a href="download.html#standalone">standalone desktop app</a> v0.4.59 or later. <a href="SSN-App-OBS-YouTube-Twitch-Kick.pdf">Download the illustrated setup guide (PDF)</a>.</p>
+            <p>For watch links, use the <a href="download.html#standalone">standalone desktop app</a> v0.4.59 or later. Direct OBS input needs v0.4.57 or later.</p>
+            <p>Check the <a href="https://github.com/steveseguin/social_stream/releases">desktop release downloads</a> for your operating system. As of December 9, 2026, the newest macOS download is v0.4.54, which predates both options. <a href="SSN-App-OBS-YouTube-Twitch-Kick.pdf">Download the illustrated setup guide (PDF)</a>.</p>
         </div>
     </section>
 
@@ -98,7 +99,7 @@
                     <p>If YouTube requests a login, choose <strong>Sign in to YouTube...</strong> in SSN. Use a Google account that can watch this broadcast. Close the sign-in window when finished. SSN checks the video again using that account.</p>
                 </details>
                 <details><summary>I'm already capturing chat from this source</summary><p>Open the source's gear and choose <strong>Restream video...</strong> to use its link and browser session. For a YouTube channel with several live broadcasts, choose the one to send.</p></details>
-                <details><summary>My File menu only has RTMP Input</summary><p>Update to v0.4.59 or later to use <strong>File &gt; Restream video...</strong>. In v0.4.57 and v0.4.58, add the individual live broadcast as a Standard source, enable <strong>Local video feed</strong> in its gear menu, and activate it. Open <strong>Restream...</strong> from that gear and keep the source active while sending video. For YouTube, use <strong>Paste a video link or ID</strong> when adding the broadcast.</p></details>
+                <details><summary>My File menu only has RTMP Input</summary><p>If a download for your operating system is available, update to v0.4.59 or later to use <strong>File &gt; Restream video...</strong>. In v0.4.57 and v0.4.58, add the individual live broadcast as a Standard source, enable <strong>Local video feed</strong> in its gear menu, and activate it. Open <strong>Restream...</strong> from that gear and keep the source active while sending video. For YouTube, use <strong>Paste a video link or ID</strong> when adding the broadcast.</p></details>
                 <details><summary>I have a Meshcast viewer link</summary><p>Choose <strong>Add other source</strong> and paste the Meshcast viewer link. In the source gear, enable <strong>Local video feed</strong> and choose <strong>Restream...</strong>. Use <strong>Copy stream URL</strong> if you also want to open the local feed in a media player.</p></details>
             </section>
 
@@ -110,7 +111,7 @@
                         <h3>Save your channels</h3>
                         <ol>
                             <li>Choose <strong>Twitch</strong> in the destination form. In your Twitch Creator Dashboard, open <strong>Settings &gt; Stream</strong> and copy your primary stream key. Paste it into SSN and click <strong>Save destination</strong>. <a href="https://help.twitch.tv/s/article/twitch-stream-key-faq?language=en_US">Twitch stream key help</a>.</li>
-                            <li>Click <strong>Add destination...</strong> and choose <strong>Kick</strong>. Copy the server URL and stream key from <strong>Channel &gt; Stream URL and Key</strong> in your Kick dashboard. Paste both into SSN and save. <a href="https://help.kick.com/en/articles/14994318-obs-or-streamlabs-not-connecting-to-kick">Kick stream key help</a>.</li>
+                            <li>Click <strong>Add destination...</strong> and choose <strong>Kick</strong>. Copy the server URL and stream key from <strong>Channel &gt; Stream URL and Key</strong> in your Kick dashboard. Paste them into their separate SSN fields and save. With the <strong>Kick</strong> preset, v0.4.62 can add the missing <code>/app</code> when the dashboard gives you a bare host. On earlier versions or with <strong>Custom RTMP</strong>, use Kick’s <a href="https://help.kick.com/en/articles/7135578-how-to-connect-your-kick-stream-to-restream-service">full server URL</a> ending in <code>:443/app</code> and keep the key in its own field.</li>
                         </ol>
                         <p>If SSN asks for FFmpeg, click <strong>Choose FFmpeg...</strong> and select the executable (<code>ffmpeg.exe</code> on Windows). <a href="https://ffmpeg.org/download.html">Download FFmpeg</a>.</p>
                     </div>
