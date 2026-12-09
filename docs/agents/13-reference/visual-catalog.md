@@ -983,6 +983,19 @@ Choose a preset for each alert type in the Multi-Stream Alert Box. [Browse the a
 | Pinball | `pinball` | The name bounces as a chrome ball ricochets between two illuminated bumpers. |
 | Koi Pond | `koi-pond` | A brushstroke reveals the message while a watercolor koi swims beneath the name. |
 
+## Illustrated Featured Chat and alert packs
+
+Choose a pack in Featured Chat or use its per-event artwork in Multi-Alerts. [Preview all six packs](../../overlay-gallery.html?search=illustrated%20theme%20pack).
+
+| Preset | URL style value | Alert artwork |
+| --- | --- | --- |
+| Riff Riot | `riff-riot` | Backstage passes, gold records and a wall of speakers. |
+| Kraken Call | `kraken-call` | A captain for follows, a treasure coin for tips and a pirate ship for raids. |
+| Treasure Crit | `treasure-crit` | Heart potions, loot bags and a twenty-sided die. |
+| Moon Express | `moon-express` | Heart satellites, orbiting gold and a fleet of flying saucers. |
+| Honey Rush | `honey-rush` | A queen bee for subscribers, honey jars for tips and a buzzing swarm for raids. |
+| Phantom Waltz | `phantom-waltz` | Spectral lockets, masquerade masks and a candlelit finale. |
+
 ## Games and themes
 
 The game name, category and chat example come from [the games catalog](../../../games/catalog.js). The scripts column lists local JavaScript in the same collection loaded directly by the page. The options column shows literal URL keys in that page or those scripts read through the URL parser or arcade option helpers. Shared session and transport options are described in [parameters.md](../../../parameters.md).

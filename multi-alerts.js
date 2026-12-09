@@ -15,7 +15,8 @@ const ALERT_CATEGORIES = Object.freeze({
 });
 
 const DEFAULT_ALERT_STYLE = 'twitch';
-const MOTION_ALERT_STYLES = new Set(['instant-photo', 'split-flap', 'pinball', 'koi-pond', 'arc-strike', 'signal-decode', 'afterburn', 'gravity-well']);
+const ILLUSTRATED_PACKS = new Set(['riff-riot', 'kraken-call', 'treasure-crit', 'moon-express', 'honey-rush', 'phantom-waltz']);
+const MOTION_ALERT_STYLES = new Set(['instant-photo', 'split-flap', 'pinball', 'koi-pond', 'arc-strike', 'signal-decode', 'afterburn', 'gravity-well', ...ILLUSTRATED_PACKS]);
 
 const ANIMATION_STYLES = new Set(['slidedown', 'slideup', 'pop', 'fade', 'none']);
 
@@ -1048,6 +1049,8 @@ function pickSubtitle(payload = {}) {
 }
 
 function buildAlertSubtitle(category, payload = {}, eventKey = '', actor = '') {
+  // The purchase headline already names the item.
+  if (eventKey === 'purchase') return '';
   if (category === ALERT_CATEGORIES.AUCTION) {
     return pickFirstText([
       payload.meta?.bidsText,
@@ -1672,7 +1675,8 @@ function buildBodyText(category, payload, viewerCount, format = {}) {
     return rawMessage;
   }
   const subtitle = pickSubtitle(payload);
-  if (eventKey === 'giftfunded' || eventKey === 'giftcontribution' || eventKey === 'purchase') return rawMessage ? chatBody() : subtitle;
+  if (eventKey === 'purchase') return rawMessage && rawMessage !== subtitle ? chatBody() : '';
+  if (eventKey === 'giftfunded' || eventKey === 'giftcontribution') return rawMessage ? chatBody() : subtitle;
 
   if (category === ALERT_CATEGORIES.AUCTION) {
     const itemTitle = normalizeText(payload.meta?.title);
@@ -1868,6 +1872,9 @@ function createMockAlertPayload(category, overrides = {}) {
           tier: '1'
         })
       };
+      break;
+    case ALERT_CATEGORIES.PURCHASE:
+      payload = { ...common, type: 'ebay', platform: 'ebay', event: 'purchase', subtitle: 'a sticker pack' };
       break;
     case ALERT_CATEGORIES.DONATION:
       payload = {
@@ -2178,6 +2185,13 @@ function applyPagePresentation() {
     const sheet = document.createElement('link');
     sheet.rel = 'stylesheet';
     const path = './themes/alert-styles/motion.css';
+    sheet.href = window.SSNHostedAssetURL ? SSNHostedAssetURL(path) : path;
+    document.head.appendChild(sheet);
+  }
+  if (Object.values(settings.styles).some(style => ILLUSTRATED_PACKS.has(style))) {
+    const sheet = document.createElement('link');
+    sheet.rel = 'stylesheet';
+    const path = './themes/illustrated-packs/spotlight.css';
     sheet.href = window.SSNHostedAssetURL ? SSNHostedAssetURL(path) : path;
     document.head.appendChild(sheet);
   }
@@ -2759,6 +2773,14 @@ function clearAlert({ clearQueue = false, preserveCooldown = false } = {}) {
 }
 
 function decorateMotionAlert(style, model, shell, header, copy) {
+  if (ILLUSTRATED_PACKS.has(style)) {
+    const illustration = document.createElement('span');
+    illustration.className = 'pack-illustration';
+    illustration.setAttribute('aria-hidden', 'true');
+    shell.insertBefore(illustration, shell.firstChild);
+    const media = shell.querySelector('.alert-media');
+    if (media) copy.appendChild(media);
+  }
   if (header.parentNode) copy.insertBefore(header, copy.firstChild);
   const actor = copy.querySelector('.alert-actor');
   if (actor.textContent.length > 20) shell.classList.add('long-name');
@@ -2846,6 +2868,7 @@ function renderAlert(model) {
   article.className = `alert-card theme-${styleKey} category-${model.category} event-${eventClass}`;
   const motionStyle = MOTION_ALERT_STYLES.has(styleKey);
   if (motionStyle) article.classList.add('motion-alert');
+  if (ILLUSTRATED_PACKS.has(styleKey)) article.dataset.pack = styleKey;
   if (motionStyle || ['cute', 'cozy', 'cats', 'music', 'arcade', 'slate', 'paper', 'micro', 'spring', 'summer', 'hearts', 'lunar'].indexOf(styleKey) !== -1) {
     article.classList.add('collection');
     if (settings.accent || settings.categoryAccents[model.category] || settings.colorByPlatform) {

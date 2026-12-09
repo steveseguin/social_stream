@@ -74,7 +74,7 @@ app.whenReady().then(async()=>{
   assert.strictEqual(columns.split(' ').length,1);
   fs.writeFileSync(path.join(output,'mobile.png'),(await win.webContents.capturePage()).toPNG());
   // Matching sets share credentials, never open connections until a link is followed.
-  assert.strictEqual(await run('document.querySelectorAll(".gallery-use-set:not([hidden])").length'),24);
+  assert.strictEqual(await run('document.querySelectorAll(".gallery-use-set:not([hidden])").length'),36);
   await run('document.getElementById("gallery-session").value=""; document.getElementById("gallery-session").dispatchEvent(new Event("input")); document.querySelector("[data-collection=cat] .gallery-use-set").click();');
   assert(await run('document.getElementById("gallery-setup").open && document.activeElement.id==="gallery-session"'));
   assert.strictEqual(await run('document.querySelectorAll(".gallery-set-row button:disabled").length'),3);
@@ -93,6 +93,18 @@ app.whenReady().then(async()=>{
       assert(!target.searchParams.has('staticart'));
       if(link.kind==='alerts')for(const type of ['follow','sub','dono','bits','raid','auction','hype'])assert.strictEqual(target.searchParams.get(type+'style'),'art-'+key);
       else assert.strictEqual(target.searchParams.get('style'),'art-'+key);
+    }
+  }
+  for(const slug of ['riff-riot','kraken-call','treasure-crit','moon-express','honey-rush','phantom-waltz']) {
+    await run('document.querySelector("[data-collection='+slug.replace(/-/g,'')+'] .gallery-use-set").click();');
+    const links=await run('Array.from(document.querySelectorAll(".gallery-set-row")).map(row=>[row.dataset.kind,row.querySelector("a").href])');
+    assert.deepStrictEqual(links.map(link=>link[0]),['featured','alerts']);
+    for(const [kind,href] of links) {
+      const url=new URL(href);
+      assert.strictEqual(url.searchParams.get('session'),'set & room');
+      assert.strictEqual(url.searchParams.get('password'),'pa&ss=+#');
+      const keys=kind==='featured'?['style']:['followstyle','likestyle','substyle','donostyle','purchasestyle','bitsstyle','raidstyle','auctionstyle','hypestyle'];
+      for(const key of keys)assert.strictEqual(url.searchParams.get(key),slug);
     }
   }
   await run('document.getElementById("gallery-set-motion").click();');
@@ -129,7 +141,7 @@ app.whenReady().then(async()=>{
   assert.strictEqual(variant.path,variant.value);
   assert.strictEqual(new URL(variant.href).searchParams.get('style'),new URLSearchParams(variant.value.split('?')[1]).get('style'));
   assert.strictEqual(variant.img,variant.image.replace('.webp','-thumb.webp'));
-  console.log('PASS matching sets: eight themes, three links, credentials, motion, copy/fallback, focus and responsive previews');
+  console.log('PASS matching sets: eight three-overlay themes and six Featured/Alerts pairs, credentials, motion, copy/fallback, focus and responsive previews');
   console.log('PASS gallery filters, search, images, modal keyboard/focus, encoded links, empty state, theme and mobile layout');
   console.log('Screenshots: '+output);
   win.destroy();server.close();app.exit(0);

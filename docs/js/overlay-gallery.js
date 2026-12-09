@@ -57,7 +57,7 @@
       else link.removeAttribute('href');
       link.setAttribute('aria-disabled', String(!ready));
     });
-    setStatus.textContent = ready ? 'Ready to copy into OBS.' : 'Enter your session ID above to create the three links.';
+    setStatus.textContent = ready ? 'Ready to copy into OBS.' : 'Enter your session ID above to create the links.';
   }
   function copyLink(input, status, notice, trigger) {
     var value = input.value;
@@ -163,7 +163,7 @@
   cards.forEach(function (card) {
     var button = card.querySelector('.gallery-use-set');
     var group = collections[card.dataset.collection];
-    if (!button || !group || !group.chat || !group.featured || !group.alerts) return;
+    if (!button || !group || !group.featured || !group.alerts) return;
     button.hidden = false;
     button.addEventListener('click', function () {
       closeSessionForm();
@@ -171,6 +171,7 @@
       matchingTitle.textContent = group.featured.querySelector('h2').textContent;
       setLinks.textContent = '';
       ['chat', 'featured', 'alerts'].forEach(function (kind) {
+        if (!group[kind]) return;
         var label = {chat: 'Chat', featured: 'Featured message', alerts: 'Alerts'}[kind];
         var row = document.createElement('div');
         row.className = 'gallery-set-row';
@@ -300,16 +301,19 @@
   var stage = document.getElementById('gallery-sample-stage');
   var sampleActions = document.getElementById('gallery-sample-actions');
   var testFollow = document.getElementById('gallery-test-follow');
-  function playFollow() {
+  var eventLabel = document.getElementById('gallery-event-label');
+  var previewEvent = document.getElementById('gallery-preview-event');
+  function playEvent() {
     var frame = stage.querySelector('iframe');
     if (!frame) return;
     var origin = new URL(frame.src).origin;
     frame.contentWindow.postMessage({multiAlertsPreview: {
       __multiAlertsPreviewEnvelope: true, silent: true,
-      payload: {category: 'follow', overrides: {type: 'twitch', chatname: 'Skybolt', chatmessage: siteText('Thanks for joining the community.')}}
+      payload: previewEvent.value === 'follow' ? {category: 'follow', overrides: {type: 'twitch', chatname: 'Skybolt', chatmessage: siteText('Thanks for joining the community.')}} : {category: previewEvent.value, overrides: {contentimg: ''}}
     }}, origin === 'null' ? '*' : origin);
   }
-  testFollow.addEventListener('click', playFollow);
+  testFollow.addEventListener('click', playEvent);
+  previewEvent.addEventListener('change', playEvent);
   function closeDialog() {
     stage.textContent = '';
     dialog.hidden = true;
@@ -335,15 +339,18 @@
         var url = new URL(sourceURL('../' + card.dataset.path));
         url.searchParams.set('preview', '');
         testFollow.hidden = !alertPreview;
+        eventLabel.hidden = !alertPreview;
         if (alertPreview) {
           frame.className = 'gallery-alert-sample';
           url.searchParams.set('valign', 'middle');
           url.searchParams.set('align', 'center');
-          testFollow.disabled = true;
+          ['likealerts', 'auctionwins', 'hypetrain'].forEach(function (key) { url.searchParams.set(key, ''); });
+          previewEvent.value = 'follow';
+          previewEvent.disabled = testFollow.disabled = true;
           frame.onload = function () {
             if (frame.parentNode !== stage) return;
-            testFollow.disabled = false;
-            playFollow();
+            previewEvent.disabled = testFollow.disabled = false;
+            playEvent();
           };
         }
         frame.title = siteText('{0} preview', [title]);

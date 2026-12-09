@@ -379,7 +379,8 @@ Multi-alert keys use `{n}` for the alert number. For example, `effect2media` set
 | `followertts` | Only confirmed followers | dock / param1 / dock |
 | `followpoints` | Follow/subscribe points: | tipjar / optionparam12 / tipjar |
 | `followsound` | Follow sound | multialerts / textparam25 / multialerts |
-| `followstyle` | Follow preset | multialerts / optionparam25 / multialerts |
+| `purchasestyle` | Purchase preset (Test Alert Overlay includes Purchase) | multialerts / optionparam25 / multialerts |
+| `followstyle` | Follow preset (Use Follow preset for all copies it to every alert type) | multialerts / optionparam25 / multialerts |
 | `font` | Font Family / Font size (px) / Text size (px) | chatoverlaytemplate / textparam30 / chatoverlaytemplate • credits / optionparam13 / credits • dock / optionparam1 / dock • eventsdashboard / optionparam17 / eventsdashboard • hypemeter / optionparam4 / hypemeter • overlay / optionparam2 / overlay • scoreboard / optionparam21 / scoreboard • ticker / optionparam6 / ticker • waitlist / optionparam5 / waitlist • wordcloud / optionparam7 / wordcloud |
 | `fontcolor` | Message font color | dock / textparam1 / dock |
 | `fontfamily` | Font family | chatoverlaytemplate / optionparam30, textparam30 / chatoverlaytemplate |

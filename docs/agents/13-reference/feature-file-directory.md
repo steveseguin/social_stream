@@ -82,7 +82,7 @@ The remote camera link generator and Auto Mixer address camera/video layouts. Th
 Events is an activity feed. Multi-alerts presents alert pop-ups. Minecraft is an alert style. Use the appropriate effects page for GIFs, confetti, reactions, emotes or stickers.
 
 - **Pages** `events.html`, `multi-alerts.html`, `minecraft.html`, `gif.html`, `confetti.html`, `reactions.html`, `emotes.html`, `content.html`, `sampleemote.html`, `stickers.html`, `credits.html`, `ticker.html`.
-- **Root scripts** `multi-alerts.js`.
+- **Root scripts** `multi-alerts.js`. Featured and Multi-Alerts share the artwork and lettering in [themes/illustrated-packs](../../../themes/illustrated-packs).
 - **Guides** [Event overlays](../../event-overlays.html), [Alert effects](../../alert-effects.html), [Alerts customization](../../alerts-customization-guide.html), [Effects customization](../../effects-customization-guide.html), [Sticker gallery](../../sticker-gallery.html), [Stream celebrations](../../stream-celebrations.html) and [donation screen effects](../../stream-celebrations.html#screen-impacts), [Credits roll](../../credits-roll-guide.html), [Credits customization](../../credits-customization-guide.html), [Ticker customization](../../ticker-customization-guide.html).
 - **Popup section keys** `eventsdashboard`, `multialerts`, `emoteswall`, `reactions`, `credits`, `ticker`, `custom-gif-commands`.
 

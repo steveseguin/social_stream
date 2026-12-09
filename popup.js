@@ -3703,9 +3703,10 @@ function setupLazySourceInput(input) {
     input.addEventListener("keydown", load);
 }
 
-// The eight alert types share these built-in presets. Imported extra options belong only to their own picker.
+// The alert types share these built-in presets. Imported extra options belong only to their own picker.
 const alertPresetSection = document.getElementById("wrapper-multi-alert-variants-options")?.closest(".wrapper");
-let pendingAlertPresets = alertPresetSection?.querySelectorAll("select[data-alert-presets]");
+const alertPresetPickers = alertPresetSection?.querySelectorAll("select[data-alert-presets]");
+let pendingAlertPresets = alertPresetPickers;
 let visibleAlertPresets;
 function populateAlertPresets() {
     if (!pendingAlertPresets) return;
@@ -3721,6 +3722,21 @@ function populateAlertPresets() {
     pendingAlertPresets = null;
     if (visibleAlertPresets) visibleAlertPresets.disconnect();
 }
+
+document.getElementById("multi-alert-apply-preset")?.addEventListener("click", function() {
+    populateAlertPresets();
+    const follow = document.getElementById("multi-alert-followstyle");
+    if (follow.selectedOptions[0]?.dataset.lazyStoredValue) {
+        showPopupToast("info", "Select a built-in preset", "Imported presets apply to their own alert type.");
+        return;
+    }
+    alertPresetPickers.forEach(function(select) {
+        if (select.value === follow.value) return;
+        select.value = follow.value;
+        select.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+    showPopupToast("success", "Alert presets updated", follow.selectedOptions[0].textContent.trim());
+});
 
 if (pendingAlertPresets?.length) {
     alertPresetSection.addEventListener("focusin", populateAlertPresets, { once: true });
@@ -10325,6 +10341,8 @@ function buildMultiAlertPreviewDescriptor(category, amount) {
         : `${profile.chatname} has subscribed`;
 
     switch (category) {
+        case 'purchase':
+            return { category, overrides: { chatname: profile.chatname, chatimg: commonOverrides.chatimg } };
         case 'cheers-kicks':
             if (Number.isFinite(amount)) commonOverrides.donoValue = amount;
             return { category, overrides: commonOverrides };
@@ -13911,6 +13929,7 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 		{ id: 'multi-alert-preview-follow', descriptor: () => buildMultiAlertPreviewDescriptor('follow') },
 		{ id: 'multi-alert-preview-sub', descriptor: () => buildMultiAlertPreviewDescriptor('subscription') },
 		{ id: 'multi-alert-preview-dono', descriptor: () => buildMultiAlertPreviewDescriptor('donation') },
+		{ id: 'multi-alert-preview-purchase', descriptor: () => buildMultiAlertPreviewDescriptor('purchase') },
 		{ id: 'multi-alert-preview-bits', descriptor: () => buildMultiAlertPreviewDescriptor('bits') },
 		{ id: 'multi-alert-preview-raid', descriptor: () => buildMultiAlertPreviewDescriptor('raid') },
 		{ id: 'multi-alert-preview-auction', descriptor: () => buildMultiAlertPreviewDescriptor('auction') },

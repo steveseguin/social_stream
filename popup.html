@@ -5827,6 +5827,14 @@ details.wrapper[open] > .collapsible-text {
                     </label>
                     <select id="featured-preset-select" data-optionsetting="featuredOverlayStyle" style="padding: 5px 10px; border-radius: 4px; background: var(--color-accent-subtle); color: var(--default-text-color); border: 1px solid var(--collapsible-border-color);">
                         <option value="">Classic (Full Customization)</option>
+                        <optgroup label="Illustrated theme packs">
+                            <option value="themes/featured-styles/featured-modern.html?style=riff-riot">Riff Riot</option>
+                            <option value="themes/featured-styles/featured-modern.html?style=kraken-call">Kraken Call</option>
+                            <option value="themes/featured-styles/featured-modern.html?style=treasure-crit">Treasure Crit</option>
+                            <option value="themes/featured-styles/featured-modern.html?style=moon-express">Moon Express</option>
+                            <option value="themes/featured-styles/featured-modern.html?style=honey-rush">Honey Rush</option>
+                            <option value="themes/featured-styles/featured-modern.html?style=phantom-waltz">Phantom Waltz</option>
+                        </optgroup>
                         <option value="themes/featured-styles/featured-modern.html?style=art-cat">🐱 Strawberry Cat — Illustrated</option>
                         <option value="themes/featured-styles/featured-modern.html?style=art-dog">🐶 Good Company — Illustrated</option>
                         <option value="themes/featured-styles/featured-modern.html?style=art-halloween">🎃 Pumpkin Haunt — Illustrated</option>
@@ -7613,6 +7621,12 @@ details.wrapper[open] > .collapsible-text {
 									<label for="multi-alert-followstyle" data-translate="popup-follow-preset">💚 Follow preset</label>
 									<select id="multi-alert-followstyle" data-optionparam25="followstyle" class="textInput popup-reviewed-control">
 										<option value="twitch" selected data-translate="popup-twitch-style">Twitch Style</option>
+										<option value="riff-riot">Riff Riot</option>
+										<option value="kraken-call">Kraken Call</option>
+										<option value="treasure-crit">Treasure Crit</option>
+										<option value="moon-express">Moon Express</option>
+										<option value="honey-rush">Honey Rush</option>
+										<option value="phantom-waltz">Phantom Waltz</option>
 										<option value="arc-strike" data-translate="popup-arc-strike">Arc Strike</option>
 										<option value="signal-decode" data-translate="popup-signal-decode">Signal Decode</option>
 										<option value="afterburn" data-translate="popup-afterburn">Afterburn</option>
@@ -7647,7 +7661,10 @@ details.wrapper[open] > .collapsible-text {
 <option value="broadcast" data-translate="popup-broadcast-bars">Broadcast bars</option><option value="outline" data-translate="popup-outlined">Outlined</option><option value="pills" data-translate="popup-rounded-pills">Rounded pills</option><option value="neon" data-translate="popup-neon">Neon</option></select>
 								</div>
 <div>
-									<label for="multi-alert-likestyle" data-translate="popup-like-preset">♥ Like preset</label>
+									<button type="button" id="multi-alert-apply-preset" class="overlayButton" title="Use the Follow preset for all nine alert types" data-translate="popup-use-follow-preset-for-all">Use Follow preset for all</button>
+                                </div>
+                                <div>
+                                    <label for="multi-alert-likestyle" data-translate="popup-like-preset">♥ Like preset</label>
 									<select id="multi-alert-likestyle" data-optionparam25="likestyle" class="textInput popup-reviewed-control" data-alert-presets>
 										<option value="twitch" selected data-translate="popup-twitch-style">Twitch Style</option>
 									</select>
@@ -7665,7 +7682,13 @@ details.wrapper[open] > .collapsible-text {
 									</select>
 								</div>
 								<div>
-									<label for="multi-alert-bitsstyle" data-translate="popup-bits-cheer-preset">💙 Bits/Cheer preset</label>
+									<label for="multi-alert-purchasestyle"><span class="popup-control-icon" aria-hidden="true">&#128717;</span><span data-translate="popup-purchase-preset">Purchase preset</span></label>
+                                    <select id="multi-alert-purchasestyle" data-optionparam25="purchasestyle" class="textInput popup-reviewed-control" data-alert-presets>
+                                        <option value="twitch" selected data-translate="popup-twitch-style">Twitch Style</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label for="multi-alert-bitsstyle" data-translate="popup-bits-cheer-preset">💙 Bits/Cheer preset</label>
 									<select id="multi-alert-bitsstyle" data-optionparam25="bitsstyle" class="textInput popup-reviewed-control" data-alert-presets>
 										<option value="twitch" selected data-translate="popup-twitch-style">Twitch Style</option>
 									</select>
@@ -8154,7 +8177,8 @@ details.wrapper[open] > .collapsible-text {
 									<button type="button" id="multi-alert-preview-follow" class="overlayButton" style="flex: 1 1 75px; min-width: max-content; white-space: nowrap;"><span class="popup-control-icon" aria-hidden="true">👤</span><span data-translate="popup-follow">Follow</span></button>
 									<button type="button" id="multi-alert-preview-sub" class="overlayButton" style="flex: 1 1 75px; min-width: max-content; white-space: nowrap;"><span class="popup-control-icon" aria-hidden="true">⭐</span><span data-translate="popup-sub">Sub</span></button>
 									<button type="button" id="multi-alert-preview-dono" class="overlayButton" style="flex: 1 1 75px; min-width: max-content; white-space: nowrap;"><span class="popup-control-icon" aria-hidden="true">💵</span><span data-translate="popup-donation">Donation</span></button>
-									<button type="button" id="multi-alert-preview-bits" class="overlayButton" style="flex: 1 1 75px; min-width: max-content; white-space: nowrap;"><span class="popup-control-icon" aria-hidden="true">💎</span><span data-translate="popup-bits">Bits</span></button>
+									<button type="button" id="multi-alert-preview-purchase" class="overlayButton" style="flex: 1 1 75px; min-width: max-content; white-space: nowrap;"><span class="popup-control-icon" aria-hidden="true">&#128717;</span><span data-translate="commerce-alert-purchase">Purchase</span></button>
+                                    <button type="button" id="multi-alert-preview-bits" class="overlayButton" style="flex: 1 1 75px; min-width: max-content; white-space: nowrap;"><span class="popup-control-icon" aria-hidden="true">💎</span><span data-translate="popup-bits">Bits</span></button>
 									<button type="button" id="multi-alert-preview-raid" class="overlayButton" style="flex: 1 1 75px; min-width: max-content; white-space: nowrap;"><span class="popup-control-icon" aria-hidden="true">👥</span><span data-translate="popup-raid">Raid</span></button>
 									<button type="button" id="multi-alert-preview-auction" class="overlayButton" style="flex: 1 1 75px; min-width: max-content; white-space: nowrap;"><span class="popup-control-icon" aria-hidden="true">🏆</span><span data-translate="money-overlay-auction">Auction</span></button>
 									<button type="button" id="multi-alert-preview-hype" class="overlayButton" style="flex: 1 1 75px; min-width: max-content; white-space: nowrap;"><span class="popup-control-icon" aria-hidden="true">🚂</span><span data-translate="popup-hype">Hype</span></button>
