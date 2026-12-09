@@ -9,6 +9,21 @@
     "image": "images/overlay-gallery/dock-html-transparent-hidemenu.webp"
   },
   {
+    "id": "homepage-chat",
+    "path": "themes/compact-glass.html?style=homepage",
+    "name": "Homepage Chat",
+    "category": "chat",
+    "description": "The homepage's scrolling chat cards, with round avatars and a platform icon that lights up as each message arrives.",
+    "tags": "homepage demo combined chat dark rounded cards platform icons",
+    "sampleChat": true,
+    "image": "images/overlay-gallery/homepage-chat.webp",
+    "width": 520,
+    "height": 415,
+    "params": { "preview": "", "session": "" },
+    "delay": 1200,
+    "expect": "Hello from Toronto"
+  },
+  {
     "id": "featured-html",
     "path": "featured.html",
     "name": "Classic (Full Customization)",

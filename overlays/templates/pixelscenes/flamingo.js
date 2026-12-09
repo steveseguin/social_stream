@@ -419,14 +419,13 @@
 	function floatAt(i) { var th = -TH + i * TH * 2 / (NA - 1), s = th / TH; return { th: th, c: Math.cos(th), s: Math.sin(th), cx: -10 + 6 * Math.abs(s), cy: 6 * s }; }
 	function pj(f, u, v, h) { var X = f.cx + u * f.c - v * f.s, Y = f.cy + u * f.s + v * f.c; return [PCX + X, WY + Y * SQ - h]; }
 	function pj2(f, a, b) { return a.concat(b); }
-	var LOOK = { skin: SKIN, top: SUIT, bottom: SUIT, sleeve: 0, trouser: 0, hair: HAIR, style: "bun", size: 5.1, light: 1 };
+	var LOOK = { skin: SKIN, top: SUIT, size: 5.1, light: 1 };
 	function joints(f, push) {
 		return {
 			head: pj(f, -25, 0, 31), sh: pj(f, -20, 0, 21), hip: pj(f, 0, 0, 4), face: 1,
-			armF: pj2(f, pj(f, -10, -12, 15), pj(f, 4, -18, 15)),
-			armN: pj2(f, pj(f, -8, 12, 13), pj(f, 2, 18, 14)),
-			legF: pj2(f, pj(f, 23, -5, 15), pj(f, 42, -5, 5)),
-			legN: push === 2 ? pj2(f, pj(f, 30, 7, 14), pj(f, 57, 9, 7)) : push === 1 ? pj2(f, pj(f, 21, 7, 25), pj(f, 39, 8, 14)) : pj2(f, pj(f, 24, 5, 15), pj(f, 44, 5, 4))
+			armF: pj2(f, pj(f, -12, -10, 6), pj(f, 4, -15, 7)),
+			legF: pj2(f, pj(f, 21, -5, 12), pj(f, 40, -5, 5)),
+			legN: push === 2 ? pj2(f, pj(f, 30, 7, 14), pj(f, 57, 9, 7)) : push === 1 ? pj2(f, pj(f, 21, 7, 25), pj(f, 39, 8, 14)) : pj2(f, pj(f, 23, 5, 19), pj(f, 44, 5, 4))
 		};
 	}
 	function ring(P, L, x, y, part) {
@@ -461,54 +460,103 @@
 	function shades(Q, hx, hy) {
 		var x = Math.round(hx), y = Math.round(hy);
 		Q.rect(x + 1, y - 2, 6, 2, 0x18161e); Q.rect(x + 1, y - 3, 6, 1, 0xffffff); Q.px(x + 7, y - 4, 0xffffff); Q.px(x + 4, y - 2, 0x6ab8f0);
-		Q.px(x + 4, y + 2, 0xd83a50);
+	}
+	var BATHER_FACE = [
+		"..hhhhhhhhh...", ".hhhhaasssss..", ".hhhaassmmml..", "hhkkasmmmmmll.",
+		"hhkkamlsmmmlll", "hhhkasmmsmmms.", ".hkkhsmmmmmpp.", "..kkhssmmmml..",
+		".....assssml..", "......sssmm..."
+	];
+	function batherHead(Q, J) {
+		var x = Math.round(J.head[0]), y = Math.round(J.head[1]), sx = J.sh[0], sy = J.sh[1];
+		Q.poly([x - 2, y + 3, x + 2, y + 4, sx + 1, sy - 1, sx - 2, sy + 1, x - 4, y + 6], SKIN[0]);
+		Q.poly([x + 1, y + 4, x + 3, y + 4, sx + 2, sy, sx - 1, sy - 1], SKIN[1]);
+		Q.put(PX.grid(BATHER_FACE, { k: HAIR[0], h: HAIR[1], a: HAIR[2], s: SKIN[0], m: SKIN[1], l: SKIN[2], p: 0xbb584b }), x - 7, y - 3);
+		sunhat(Q, x, y); shades(Q, x, y);
 	}
 	// the lemonade: a tall glass, ice, a lemon slice on the rim, a striped straw and a paper umbrella
-	function drink(Q, x, y, sip) {
+	function drink(Q, x, y, lift) {
 		x = Math.round(x); y = Math.round(y);
 		Q.rect(x - 2, y - 9, 5, 10, 0xe8f4f8); Q.rect(x - 2, y - 6, 5, 7, 0xfff0a0); Q.rect(x - 2, y - 6, 5, 1, 0xffffff); Q.px(x - 1, y - 4, 0xffffff); Q.px(x + 1, y - 2, 0xffffff); Q.rect(x + 2, y - 9, 1, 10, 0xffffff);
 		Q.rect(x - 4, y - 10, 3, 3, 0xf8d838); Q.px(x - 3, y - 9, 0xfff8c0);
-		if (sip) { Q.line(x - 1, y - 9, x - 4, y - 13, 0xff6a6a); Q.px(x - 3, y - 12, 0xffffff); }
-		else { Q.line(x + 1, y - 9, x + 3, y - 16, 0xff6a6a); Q.px(x + 2, y - 12, 0xffffff); Q.px(x + 3, y - 15, 0xffffff); }
+		Q.line(x + 1 - 2 * lift, y - 9, x + 3 - 7 * lift, y - 16 + 3 * lift, 0xff6a6a);
+		Q.px(x + 2 - 5 * lift, y - 12, 0xffffff);
+		if (lift < 0.5) { Q.px(x + 3 - 7 * lift, y - 15 + 3 * lift, 0xffffff); }
 		Q.poly([x - 1, y - 12, x + 4, y - 16, x + 7, y - 11], 0x3a8ae8); Q.line(x - 1, y - 12, x + 7, y - 11, 0x1e5aa8); Q.line(x + 3, y - 12, x + 3, y - 9, 0xf4f0e0);
-		Q.rect(x - 3, y - 2, 2, 3, SKIN[1]); Q.px(x - 3, y - 2, SKIN[2]);
+		Q.rect(x - 3, y - 2, 2, 3, SKIN[1]); Q.line(x - 3, y - 2, x - 1, y - 3, SKIN[2]);
+		Q.line(x - 2, y, x, y, SKIN[0]);
+	}
+	function swimsuit(L, f) {
+		// Side profile in the same coordinates as the float, so the neckline and leg opening turn with it.
+		function panel(coords, depth, col) {
+			var points = [], j, p;
+			for (j = 0; j < coords.length; j += 2) { p = pj(f, coords[j], depth, coords[j + 1]); points.push(p[0], p[1]); }
+			L.poly(points, col);
+		}
+		panel([-24, 24, -21, 26, -17, 23, -14, 21, -13, 18, -12, 16, -17, 12, -23, 17], 0, SKIN[1]);
+		panel([-21, 25, -19, 25, -15, 22, -15, 20, -18, 21], 0, SKIN[2]);
+		panel([-23, 22, -20, 24, -18, 24, -17, 22, -15, 21, -12, 22, -10, 21, -9, 19, -9, 17, -7, 14, -6, 13, -2, 13, 2, 12, 5, 9, 6, 5, 4, 1, -2, 0, -8, 2, -14, 6, -17, 11, -21, 14, -24, 18], 0, SUIT[0]);
+		panel([-20, 23, -18, 23, -17, 21, -15, 20, -12, 21, -10, 20, -10, 17, -8, 14, -6, 12, -2, 12, 2, 11, 4, 9, 5, 6, 1, 6, -4, 5, -7, 3, -11, 6, -14, 11, -20, 15], 0, SUIT[1]);
+		panel([-18, 23, -15, 21, -12, 22, -10, 21, -10, 20, -13, 21, -16, 20], 0, SUIT[2]);
+		panel([-11, 8, -7, 9, -3, 8, -7, 7], 0, SUIT[0]);
+		panel([-5, 3, -1, 6, 3, 6, 2, 5, -1, 5], 1, SUIT[2]);
+	}
+	function restingLeg(L, hip, leg, far) {
+		var hx = hip[0], hy = hip[1], kx = leg[0], ky = leg[1], ax = leg[2], ay = leg[3];
+		var dx = kx - hx, dy = ky - hy, thigh = Math.sqrt(dx * dx + dy * dy), nx = dy / thigh, ny = -dx / thigh;
+		var sx = ax - kx, sy = ay - ky, shin = Math.sqrt(sx * sx + sy * sy), mx = sy / shin, my = -sx / shin;
+		var tone = far ? [0x8e4d49, 0xc67f69, 0xe7a287] : SKIN;
+		A.solid(L, tone, function (Q) {
+			Q.poly([hx + nx * 4, hy + ny * 4, hx + dx * 0.38 + nx * 4.4, hy + dy * 0.38 + ny * 4.4,
+				kx + nx * 2.5, ky + ny * 2.5, kx + 1.6, ky - 1.6, kx + sx * 0.35 + mx * 2.1, ky + sy * 0.35 + my * 2.1,
+				ax + mx, ay + my, ax + 1, ay - 1, ax + 3, ay, ax + 6, ay, ax + 7, ay + 1, ax + 6, ay + 2, ax + 2, ay + 2, ax, ay + 3, ax - 2, ay + 2,
+				kx + sx * 0.39 - mx * 3.2, ky + sy * 0.39 - my * 3.2, kx - mx * 2.1, ky - my * 2.1,
+				hx + dx * 0.3 - nx * 4.1, hy + dy * 0.3 - ny * 4.1, hx - nx * 3.4, hy - ny * 3.4], 1);
+		}, { light: 1, hi: 1, lo: 1 });
+		L.line(kx - 2, ky - 1, kx, ky - 2, tone[2]);
+		L.px(ax + 1, ay, tone[2]);
 	}
 	function floatSprite(P, f, push) {
 		var L = P.layer(PCX - 70, WY - 72, 150, 96), J = joints(f, push), rc = pj(f, 0, 0, 0);
 		ring(P, L, Math.round(rc[0]), Math.round(rc[1]), 0);
 		tail(L, f);
 		neck(L, f);
-		A.person(L, J, LOOK, "armF torso head");
-		sunhat(L, J.head[0], J.head[1]); shades(L, J.head[0], J.head[1]);
+		A.person(L, J, LOOK, "armF");
+		swimsuit(L, f);
+		batherHead(L, J);
 		ring(P, L, Math.round(rc[0]), Math.round(rc[1]), 1);
-		A.person(L, J, LOOK, "legF legN");
+		restingLeg(L, pj(f, 0, -3, 4), J.legF, true);
+		restingLeg(L, pj(f, 1, 3, 4), J.legN, false);
 		return P.sprite(L.trim());
 	}
-	// a one-pixel shadow cast down and to the left of a shape onto whatever it lies on (the sun is up to the right)
-	function castUnder(L, col) {
-		var x, y, hit = [];
-		for (y = L.oy; y < L.oy + L.h; y++) { for (x = L.ox; x < L.ox + L.w; x++) { if (L.get(x, y) < 0 && (L.get(x + 1, y - 1) >= 0 || L.get(x, y - 1) >= 0)) { hit.push(x, y); } } }
-		for (x = 0; x < hit.length; x += 2) { L.px(hit[x], hit[x + 1], col); }
-	}
-	function armSprite(P, f, sip) {
-		var L = P.layer(PCX - 70, WY - 72, 150, 96), J = joints(f, 0), h;
-		if (sip) { J.armN = pj2(f, pj(f, -6, 11, 19), pj(f, -18, 5, 26)); }
-		A.person(L, J, LOOK, "armN");
-		h = J.armN; drink(L, h[2] + 1, h[3] + 1, sip);
-		castUnder(L, 0x8a2a4e);
-		return P.sprite(L.trim());
+	var SIP_STEPS = 7;
+	function armSprite(P, f, lift) {
+		var L = P.layer(PCX - 50, WY - 60, 76, 70), sh = pj(f, -20, 3, 21), elbow = pj(f, -12 + 5 * lift, 9 + 2 * lift, 7 + 11 * lift);
+		var hand = pj(f, 2 - 20 * lift, 18 - 13 * lift, 14 + 12 * lift), sprite;
+		var dx = hand[0] - elbow[0], dy = hand[1] - elbow[1], len = Math.sqrt(dx * dx + dy * dy) || 1;
+		A.solid(L, SKIN, function (Q) {
+			Q.ellipse(sh[0], sh[1], 3.1, 3.5, 1);
+			Q.curve([sh[0], sh[1] + 1, elbow[0], elbow[1]], 1, function (t) { return 5.1 - 1.6 * t; });
+			Q.curve([elbow[0], elbow[1], hand[0], hand[1]], 1, function (t) { return 3.4 - 1.3 * t + 1.1 * Math.sin(Math.PI * t); });
+			Q.ellipse(hand[0], hand[1] + 1, 2.3, 1.7, 1);
+		}, { light: 1, hi: 0, lo: 1 });
+		L.line(sh[0], sh[1] - 2, sh[0] + 1, sh[1] - 2, SKIN[2]);
+		L.line(elbow[0] + dx * 0.32 + dy / len, elbow[1] + dy * 0.32 - dx / len,
+			elbow[0] + dx * 0.59 + dy / len, elbow[1] + dy * 0.59 - dx / len, SKIN[2]);
+		drink(L, hand[0] + 1, hand[1] + 1, lift);
+		L = L.trim();
+		// The two resting poses set the palette. The in-between frames use those same colours.
+		sprite = lift === 0 || lift === 1 ? P.sprite(L) : { x: L.ox, y: L.oy, w: L.w, h: L.h, src: L };
+		return { sprite: sprite, rim: pj(f, 3 - 19 * lift, 18 - 13 * lift, 26 + 11 * lift) };
 	}
 	function floats(from, to) {
 		return function floatSet(P, S) {
-			var i, f;
-			if (!S.body) { S.body = []; S.arm = []; S.sipArm = []; S.drinkAt = []; S.sipAt = []; S.rc = []; S.wl = []; S.toe = []; }
+			var i, f, step;
+			if (!S.body) { S.body = []; S.arm = []; S.rc = []; S.wl = []; S.toe = []; }
 			for (i = from; i < to; i++) {
 				f = floatAt(i);
 				S.body[i] = floatSprite(P, f, 0);
-				S.arm[i] = armSprite(P, f, false);
-				S.sipArm[i] = armSprite(P, f, true);
-				S.drinkAt[i] = pj(f, 3, 18, 26);
-				S.sipAt[i] = pj(f, -16, 5, 37);
+				S.arm[i] = [];
+				for (step = 0; step <= SIP_STEPS; step++) { S.arm[i].push(armSprite(P, f, step / SIP_STEPS)); }
 				S.rc[i] = pj(f, 0, 0, 0);
 				S.wl[i] = Math.round(WY + f.cy * SQ + 12);
 			}
@@ -612,7 +660,13 @@
 		return out;
 	}
 	function start(R, S) {
-		var r = R.rnd, top = R.top, lf = Math.max(0.5, R.life), k;
+		var r = R.rnd, top = R.top, lf = Math.max(0.5, R.life), k, step, sprite;
+		for (k = 0; k < S.arm.length; k++) {
+			for (step = 1; step < SIP_STEPS; step++) {
+				sprite = S.arm[k][step].sprite;
+				if (sprite.src) { sprite.q = R.pal.quantize(sprite.src); sprite.src = null; }
+			}
+		}
 		var oSky = { z: Z_SKY + 1 }, oLine = { z: Z_LINE }, oFloat = { z: Z_FLOAT }, oSwing = { z: Z_SPR - 1 };
 		var tRefl = R.tint(0x2a90b4, 0.2), tSmoke = R.tint(0xe8dcd0, 0.3);
 		var oDog = { z: Z_DOG }, oDogL = { z: Z_DOG, flip: true };
@@ -635,7 +689,6 @@
 		var sp = { ph: r() * 6 };
 		var pup = { st: 0, t: 0, lap: 0, tail: 0, tailT: 3 }, pupDue = R.every(50 / lf, 100 / lf);
 		var bee = { on: false, t: 0, x: 0, y: 0 }, beeDue = R.every(35 / lf, 80 / lf);
-		S.sipping = false; S.dk = 0; S.dy = 0; S.at = 0;
 		var plane = { on: false, x: 0, y: 0, x0: 0, fade: 0 }, planeDue = R.every(60 / lf, 120 / lf);
 		function drop(x, g, h, vx, vg, vh) { var i = nd; nd = (nd + 1) % NDROP; DX[i] = x; DG[i] = g; DH[i] = h; VX[i] = vx; VG[i] = vg; VH[i] = vh; LIVE[i] = 1; }
 		function inWater(x, g) { var dx = (x - PCX) / WR, dy = (g - GY) / (WR * SQ); return dx * dx + dy * dy < 1; }
@@ -658,7 +711,7 @@
 		}
 		// the sunbather's float: turn, come to rest against the wall, push off with a foot, turn back
 		function float(dt, t) {
-			var i, s, a, e, k;
+			var i, s, a, e, k, hand;
 			fl.t += dt;
 			if (fl.st === 0) {
 				fl.v += (0.07 - fl.v) * dt * 0.5;
@@ -697,10 +750,11 @@
 			// a sip now and then, while it is turning
 			if (sip.t < 0) { sip.wait -= dt; if (sip.wait < 0 && fl.st === 0 && Math.abs(fl.th) < 0.3) { sip.t = 0; } }
 			else { sip.t += dt; if (sip.t > 2.6) { sip.t = -1; sip.wait = 10 + r() * 12; } }
-			S.sipping = sip.t > 0.3 && sip.t < 2.3;
-			s = S.sipping ? S.sipArm[i] : S.arm[i];
+			e = clamp(Math.min(sip.t, 2.6 - sip.t) / 0.55, 0, 1);
+			hand = S.arm[i][Math.round(PX.ease.io(e) * SIP_STEPS)];
+			s = hand.sprite;
 			R.spr(s, s.x + k, s.y + a, oFloat);
-			S.at = i; S.dy = a; S.dk = k;
+			sip.rim = hand.rim; sip.dx = k; sip.dy = a;
 		}
 		// the dog: asleep in the shade; now and then it gets up, goes for a drink at the pool and comes back to sleep
 		var DOGX = 54, DOGY = 262 - 24, DRX = 166, DRY = 242 - 24;
@@ -736,10 +790,10 @@
 		function buzz(dt, t) {
 			var d, tx, ty, f;
 			if (!bee.on) { if (R.life > 0 && beeDue(dt)) { bee.on = true; bee.t = 0; bee.x = 60 + r() * 60; bee.y = 150; } return; }
-			bee.t += dt; d = S.sipping ? S.sipAt[S.at] : S.drinkAt[S.at];
+			bee.t += dt; d = sip.rim;
 			if (bee.t < 4) { tx = 90 + Math.sin(bee.t * 1.7) * 40; ty = 150 + Math.sin(bee.t * 3.1) * 8; }
-			else if (bee.t < 9) { tx = d[0] + S.dk + Math.sin(bee.t * 5) * 3; ty = d[1] + S.dy - 8 + Math.sin(bee.t * 7.3) * 2; }
-			else if (bee.t < 11) { tx = d[0] + S.dk + 1; ty = d[1] - 4 + S.dy; }
+			else if (bee.t < 9) { tx = d[0] + sip.dx + Math.sin(bee.t * 5) * 3; ty = d[1] + sip.dy - 8 + Math.sin(bee.t * 7.3) * 2; }
+			else if (bee.t < 11) { tx = d[0] + sip.dx + 1; ty = d[1] - 4 + sip.dy; }
 			else { f = bee.t - 11; tx = d[0] + f * 60; ty = d[1] - 10 - f * 36; if (bee.x > R.x1 + 6 || bee.y < top - 6) { bee.on = false; return; } }
 			f = Math.min(1, dt * (bee.t < 9 ? 3 : 8)); bee.x += (tx - bee.x) * f; bee.y += (ty - bee.y) * f;
 			R.spr(S.bee[bee.t >= 9 && bee.t < 11 ? 0 : Math.floor(t * 20) & 1], Math.round(bee.x) - 2, Math.round(bee.y) - 2, oFloat);

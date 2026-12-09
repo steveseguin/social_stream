@@ -46,8 +46,15 @@ body.gallery-page { overflow: visible; overflow-x: clip; }
 .gallery-variant { display: flex; align-items: center; gap: 10px; margin: 0 0 14px; font-size: 13px; font-weight: 650; }
 .gallery-page .gallery-variant select { width: auto; flex: 1; padding: 7px 10px; font-size: 13px; }
 .gallery-card-actions { display: flex; gap: 18px; align-items: center; flex-wrap: wrap; font-size: 13px; font-weight: 650; }
-.gallery-card-actions .gallery-open { border-radius: 7px; padding: 7px 12px; color: var(--on-primary); background: var(--primary-color); text-decoration: none; }
-.gallery-card-actions .gallery-open:hover { background: var(--primary-light); }
+.gallery-card-actions .gallery-copy { padding: 8px 10px; background: var(--primary-color); color: var(--on-primary); border-color: var(--primary-color); font-weight: 650; }
+.gallery-page .gallery-card-actions.session-form-open .gallery-copy { background: var(--background-light); color: var(--text-primary); border-color: var(--border-color); }
+.gallery-card-actions .gallery-share { margin-left: auto; }
+.gallery-share span { display: block; width: 16px; height: 16px; background: currentColor; -webkit-mask: url("../../icons/link.svg") center/contain no-repeat; mask: url("../../icons/link.svg") center/contain no-repeat; }
+.gallery-card-extra { grid-column: 1 / -1; margin-top: 10px; font-size: 13px; }
+#gallery-copy-setup { scroll-margin-block: 12px; }
+#gallery-copy-setup .gallery-session-fields { gap: 8px; margin-bottom: 10px; }
+#gallery-copy-setup label { flex-basis: 135px; min-width: 0; }
+.gallery-private-url { -webkit-text-security: disc; }
 .gallery-card-actions .gallery-use-set { width: 100%; font-size: 13px; background: var(--background-light); border-color: var(--primary-color); color: var(--primary-color); }
 .gallery-main .gallery-matching { border-top: 1px solid var(--border-color); margin-top: 24px; padding-top: 20px; }
 .gallery-matching-heading { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px; }
@@ -59,7 +66,7 @@ body.gallery-page { overflow: visible; overflow-x: clip; }
 .gallery-set-row { display: grid; grid-template-columns: 144px minmax(0, 1fr) auto; align-items: center; gap: 16px; padding: 12px; border: 1px solid var(--border-color); border-radius: 10px; background: var(--background-light); }
 .gallery-set-row img { width: 144px; height: 86px; object-fit: contain; background: #172131; border-radius: 6px; }
 .gallery-set-row label { min-width: 0; font-size: 14px; font-weight: 650; }
-.gallery-set-row input { display: block; box-sizing: border-box; margin-top: 8px; font-size: 12px; }
+.gallery-set-row input { display: block; box-sizing: border-box; margin-top: 8px; font-size: 12px; -webkit-text-security: disc; }
 .gallery-set-actions { display: flex; gap: 12px; align-items: center; font-size: 13px; }
 .gallery-set-actions button:disabled, .gallery-set-actions a[aria-disabled="true"] { opacity: .5; cursor: default; }
 @media(max-width:600px) {
@@ -73,12 +80,16 @@ body.gallery-page { overflow: visible; overflow-x: clip; }
 #gallery-close { float: right; }
 .gallery-lightbox h2 { font-size: 21px; margin: 8px 100px 18px 0; }
 .gallery-lightbox img { width: 100%; max-height: 72vh; object-fit: contain; background: #172131; }
+/* Match the transparent overlays' default color scheme so the browser paints the preview backdrop. */
+#gallery-sample-stage iframe { display: block; width: 100%; height: min(58vh, 540px); border: 0; color-scheme: light; background: #172131; pointer-events: none; }
+#gallery-sample-actions { display: flex; gap: 16px; align-items: center; margin-top: 12px; }
 .gallery-lightbox p { margin: 10px 0 0; font-size: 13px; color: var(--text-secondary); }
 .gallery-skip { position: absolute; top: -100px; left: 12px; z-index: 10001; padding: 12px; background: var(--background-light); }
 .gallery-skip:focus { top: 8px; }
 @media(max-width:1000px) { .gallery-grid { grid-template-columns: repeat(2,minmax(0,1fr)); } .gallery-topbar { align-items: flex-start; } }
 @media(max-width:600px) { .gallery-grid { grid-template-columns: minmax(0,1fr); } .gallery-main { padding: 0 16px 32px; } .gallery-topbar { padding: 16px; flex-direction: column; gap: 12px; } .gallery-lightbox { padding: 8px; } .gallery-preview img { height: 225px; } }
 @media(max-width:600px) {
+  #gallery-sample-stage .gallery-alert-sample { height: min(60vw, 55vh); }
   .gallery-topbar nav { gap: 10px; }
   .gallery-topbar nav a { font-size: 12px; }
   #gallery-theme { font-size: 12px; padding: 6px 8px; }

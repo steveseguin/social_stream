@@ -16,6 +16,7 @@ URL PARAMETERS:
   showtime=MS       auto-hide messages after MS ms; 0 = never hide (default 0)
   limit=N           max messages kept on screen (default 50)
   style=liquid-smoke|liquid-sea|liquid-opal   stacked glass cards (default limit 2)
+  style=homepage      homepage chat cards with avatars and an active platform rail
   style=kinetic-phase|kinetic-alloy|kinetic-paste|kinetic-timber   animated chat (default limit 24 for Timber Drop, 4 for the others; Timber Drop text grows with a wide source unless font= is set)
   style=studio-thermal|studio-ferro|studio-switchboard|studio-jacquard|studio-darkroom|studio-blueprint|studio-route|studio-chladni|studio-caustic|studio-windows|studio-theatre|studio-courier|studio-wayfarer|studio-griffin|studio-moonvault
   motion=off        keep Studio artwork still
@@ -346,9 +347,10 @@ body.ultra .content-img {
     var showClock = urlParams.has("time");
     var hideBots = urlParams.has("hidebots");
     var glassStyle = urlParams.get("style");
+    var homepageStyle = glassStyle === "homepage";
     var kineticStyle = ["kinetic-phase", "kinetic-alloy", "kinetic-paste", "kinetic-timber"].indexOf(glassStyle) !== -1;
     var studioStyle = /^studio-(thermal|ferro|switchboard|jacquard|darkroom|blueprint|route|chladni|caustic|windows|theatre|courier|wayfarer|griffin|moonvault)$/.test(glassStyle);
-    var stackedCards = kineticStyle || studioStyle || ["liquid-smoke", "liquid-sea", "liquid-opal"].indexOf(glassStyle) !== -1;
+    var stackedCards = homepageStyle || kineticStyle || studioStyle || ["liquid-smoke", "liquid-sea", "liquid-opal"].indexOf(glassStyle) !== -1;
     var timberStyle = glassStyle === "kinetic-timber";
     var motionQuery = "(prefers-reduced-motion: reduce)";
     if (timberStyle) motionQuery = urlParams.get("physics") === "0" ? "all" : "not all";
@@ -407,7 +409,24 @@ body.ultra .content-img {
         chatContainer.classList.add("align-right");
     }
 
-    const defaultLimit = timberStyle ? 24 : kineticStyle ? 4 : studioStyle ? 3 : stackedCards ? 2 : 50;
+    if (homepageStyle) {
+        var homepageCss = document.createElement("link");
+        homepageCss.rel = "stylesheet";
+        homepageCss.href = "homepage-chat.css";
+        document.head.appendChild(homepageCss);
+        var stack = document.createElement("div");
+        stack.className = "ssn-demo homepage-stack";
+        chatContainer.appendChild(stack);
+        if (!hideIcon) {
+            var rail = document.createElement("div");
+            rail.className = "ssn-demo-sources";
+            rail.setAttribute("aria-hidden", "true");
+            stack.appendChild(rail);
+            new MutationObserver(updateHomepageSources).observe(messageListWrapper, {childList: true});
+        }
+        stack.appendChild(messageListWrapper);
+    }
+    const defaultLimit = homepageStyle ? 6 : timberStyle ? 24 : kineticStyle ? 4 : studioStyle ? 3 : stackedCards ? 2 : 50;
     const requestedLimit = urlParams.has("limit") ? parseInt(urlParams.get("limit")) : defaultLimit;
     const MAX_MESSAGES = stackedCards && !(requestedLimit > 0) ? defaultLimit : requestedLimit;
     var kinetic = kineticStyle && createKineticChat(glassStyle, chatContainer, messageListWrapper, reducedCardMotion, reversed);
@@ -518,6 +537,32 @@ body.ultra .content-img {
     function getOverlayMessages() {
         return Array.from(messageListWrapper.children).filter(function (child) {
             return child.id !== 'spacer' && child.classList.contains('message');
+        });
+    }
+
+    function updateHomepageSources() {
+        var rows = getOverlayMessages();
+        if (!reversed) rows.reverse();
+        var sources = [];
+        rows.some(function (row) {
+            var type = row.dataset.sourceType;
+            if (type && sources.indexOf(type) < 0 && row.querySelector('.source-icon')) sources.push(type);
+            return sources.length === 6;
+        });
+        Array.from(rail.children).forEach(function (chip) {
+            if (sources.indexOf(chip.dataset.type) < 0) chip.remove();
+        });
+        sources.slice().reverse().forEach(function (type) {
+            var chip = Array.from(rail.children).find(function (item) { return item.dataset.type === type; });
+            if (!chip) {
+                chip = document.createElement("span");
+                chip.className = "ssn-demo-source";
+                chip.dataset.type = type;
+                var icon = rows.find(function (row) { return row.dataset.sourceType === type; }).querySelector(".source-icon");
+                chip.appendChild(icon.cloneNode(false));
+                rail.appendChild(chip);
+            }
+            chip.classList.toggle("is-active", type === sources[0]);
         });
     }
 
@@ -767,8 +812,32 @@ body.ultra .content-img {
         var contentImgHtml = contentImgSrc
             ? "<img class='content-img' src='" + fallbackEscapeHtml(contentImgSrc) + "' alt='' onerror=\"this.style.display='none'\">" : "";
 
-        messageDiv.innerHTML = clockHtml + pillHtml + iconHtml + badgesHtml + membershipHtml +
-            textHtml + donationHtml + contentImgHtml;
+        if (homepageStyle) {
+            messageDiv.classList.add("ssn-demo-row");
+            var face = document.createElement("span");
+            face.className = "ssn-demo-avatar";
+            var sender = String(data.chatname || "");
+            face.textContent = Array.from(sender)[0] || "";
+            var tints = ["#7c5cff", "#e2557a", "#1f9d8b", "#d9822b", "#3f7fe0", "#b0559f"];
+            face.style.backgroundColor = tints[(sender.charCodeAt(0) || 0) % tints.length];
+            var photo = sanitizeRelayUrl(data.chatimg, true);
+            if (photo) {
+                var img = document.createElement("img");
+                img.alt = "";
+                img.onerror = function () { img.remove(); };
+                img.src = photo;
+                face.appendChild(img);
+            }
+            var body = document.createElement("div");
+            body.className = "ssn-demo-body";
+            body.innerHTML = "<div class='ssn-demo-head'>" + clockHtml + nameInner + iconHtml + badgesHtml +
+                membershipHtml + donationHtml + "</div>" + textHtml + contentImgHtml;
+            messageDiv.appendChild(face);
+            messageDiv.appendChild(body);
+        } else {
+            messageDiv.innerHTML = clockHtml + pillHtml + iconHtml + badgesHtml + membershipHtml +
+                textHtml + donationHtml + contentImgHtml;
+        }
 
         // Measure a surviving card before insertion. Its on-screen position includes
         // any unfinished slide when messages arrive close together.
@@ -820,7 +889,13 @@ body.ultra .content-img {
         adjustMessageWrapperScroll();
     }
     // --- WebRTC bridge (hidden VDO.Ninja iframe) ---
-    if (studioPreview) {
+    var homepagePreview = homepageStyle && urlParams.has("preview") && !urlParams.get("session");
+    if (homepagePreview) {
+        var sample = document.createElement("script");
+        sample.src = "../docs/js/chat-demo.js";
+        sample.onload = function () { window.previewHomepageChat(addMessageToOverlay); };
+        document.head.appendChild(sample);
+    } else if (studioPreview) {
         document.body.classList.add("studio-preview");
     } else if (kineticPreview) {
         document.body.classList.add("kinetic-preview");
@@ -861,7 +936,7 @@ body.ultra .content-img {
             }
         });
     }
-    if (!kineticPreview && !studioPreview && (urlParams.has("server") || urlParams.has("server2"))) {
+    if (!homepagePreview && !kineticPreview && !studioPreview && (urlParams.has("server") || urlParams.has("server2"))) {
         serverURL = urlParams.get("server") || urlParams.get("server2") || serverURL;
         socketserver = new WebSocket(serverURL);
         setupSocket();

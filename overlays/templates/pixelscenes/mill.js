@@ -402,7 +402,11 @@
 				q = PIT[k]; a = ((x2 + 0.5 - q[0]) / q[2]) * ((x2 + 0.5 - q[0]) / q[2]) + ((y2 + 0.5 - q[1]) / q[3]) * ((y2 + 0.5 - q[1]) / q[3]) + (noise(x2 / 2.5, y2 / 1.5, 18) - 0.5) * 0.6;
 				if (a < 1) { f = y2 + 0.5 < q[1] + q[3] * 0.25 ? 2 : Math.max(f, 1); }
 			}
-			if (f) { return f === 2 ? 0xe4f2ee : 0x8ab8b4; }
+			if (f) {
+				var eddy = noise(x2 / 3.7, y2 / 1.4, 27);
+				if (eddy < 0.27) { return 0x44746e; }
+				return f === 2 && eddy > 0.47 ? 0xe4f2ee : 0x8ab8b4;
+			}
 			return noise(x2 / 6, y2 / 2, 17) > 0.62 ? 0x2a504a : 0x16302c;
 		});
 		S.pit = { x0: 160, x1: 236, y: 188 };
@@ -629,13 +633,13 @@
 			x0 = c + ca * (R1 + 1); y0 = c + sa * (R1 + 1); x1 = c + ca * (R0 - 1); y1 = c + sa * (R0 - 1);
 			ang = ((a % 6.2832) + 6.2832) % 6.2832;
 			// the side that goes down (the left) carries water in its buckets
-			full = ang > 1.9 && ang < 4.5;
+			full = ang > 2.32 && ang < 4.35;
 			Q.poly([x0, y0, x1, y1, x1 + fx, y1 + fy, x0 + fx, y0 + fy], sa < -0.3 ? wood[3] : wood[2]);
 			// water held in the bucket ahead of this paddle on the down side
 			if (full) {
-				var bx = c + Math.cos(a - 0.2) * (R1 + 4), by = c + Math.sin(a - 0.2) * (R1 + 4), wl = ang < 3.4 ? 0xdcf0ee : 0x8ac0c0;
-				Q.line(bx - ca * 2, by - sa * 2, bx + ca * 4, by + sa * 4, wl, 1);
-				Q.px(Math.round(bx + ca * 2 + 1), Math.round(by + sa * 2), 0x6aa0a4);
+				var bx = c + Math.cos(a - 0.19) * (R1 + 5), by = c + Math.sin(a - 0.19) * (R1 + 5), level = Math.min(1, (ang - 2.32) / 0.65);
+				Q.poly([bx - 3 * level, by, bx + 3 * level, by - 1, bx + 2 * level, by + 2, bx - level, by + 2], 0x527e77);
+				Q.line(bx - 2 * level, by, bx + 2 * level, by - 0.5, 0x98bcb2);
 			}
 			Q.line(x0, y0, x1, y1, wood[1], 2);
 			Q.line(x0 + ca * 0.5 - sa * 0.8, y0 + sa * 0.5 + ca * 0.8, x1 - sa * 0.8, y1 + ca * 0.8, sa < 0.2 ? wood[4] : wood[3], 1);
@@ -666,36 +670,57 @@
 		// a wet shine high on the near rim
 		Q.px(c - 16, c - 35, 0xeef6f0); Q.px(c - 15, c - 35, 0xc8dcd4); Q.px(c - 24, c - 30, 0xc8dcd4);
 	}
+	// Water clears the lip almost level, then turns down into the upper buckets.
+	function sluiceWater(Q, phase) {
+		var i, u, x, y, lastX = 183, lastY = 101;
+		for (i = 1; i <= 16; i++) {
+			u = i / 16; x = 183 - 12 * u; y = 101 + 2 * u + 14 * u * u;
+			Q.line(lastX, lastY + 1, x, y + 1, 0x567c78, 4);
+			Q.line(lastX, lastY, x, y, 0x92bcb2, 2);
+			if ((u - phase + 1) % 0.5 < 0.19) { Q.line(lastX, lastY - 0.5, x, y - 0.5, 0xe0efdf); }
+			lastX = x; lastY = y;
+		}
+	}
+	// Each strip starts at the lip of a descending bucket. Water lower down left that lip a little earlier.
+	function paddleWater(Q, phase) {
+		var pitch = Math.PI / 8, omega = pitch / 0.8, p, j, n, age, a, flow, x, y, lx, ly, lit;
+		var shades = [0x53827d, 0x97bfb5, 0xb9d9ce];
+		for (p = -1; p < 3; p++) {
+			for (j = 0; j < 3; j++) {
+				lx = null;
+				for (n = 0; n <= 27; n++) {
+					age = n * 0.021;
+					a = Math.PI - (p + phase) * pitch + omega * age;
+					flow = Math.min((Math.PI + 0.04 - a) / 0.23, (a - 2.32) / 0.38, 1);
+					if (flow <= 0.05 + j * 0.12) { lx = null; continue; }
+					x = WX + Math.cos(a) * (WR - 0.5) + j * 1.7 + (omega * WR * Math.sin(a) - 6 + j * 2.8) * age;
+					y = WY + Math.sin(a) * (WR - 0.5) - j * 0.7 - omega * WR * Math.cos(a) * age + 128 * age * age;
+					if (y > 189 + j * 0.5) { break; }
+					// Thin edges break into drops; the darker middle stays attached to the wood.
+					lit = (age / 0.8 - phase + j * 0.18 + 4) % 0.5;
+					x += Math.sin(lit * Math.PI * 4) * age * 1.8;
+					if (lx !== null && (j < 2 || age < 0.18 || lit < flow * 0.32)) {
+						Q.line(lx, ly, x, y, j && lit < 0.16 ? 0xe4f2e7 : shades[j], j < 2 && flow > 0.48 ? 2 : 1);
+					}
+					lx = x; ly = y;
+				}
+			}
+		}
+	}
 	function wheelSprites(P, S) {
-		var k, out = [];
+		var k, out = [], L, sp;
 		for (k = 0; k < WFR; k++) {
 			(function (rot) { out.push(P.sprite(WS, WS, function (Q) { wheelFrame(Q, rot); })); })(-k * (Math.PI / 4) / WFR);
 		}
 		S.wheel = out;
-		// water pouring from the flume's gate onto the top of the wheel, and the broken sheet falling off the paddles on the
-		// down side, each a few frames that run on a loop
 		S.pour = []; S.sheet = [];
-		for (k = 0; k < 4; k++) {
-			(function (f) {
-				S.pour.push(P.sprite(20, 20, function (Q) {
-					var j, t, x, y;
-					for (j = 0; j < 7; j++) {
-						for (t = 0; t < 1; t += 0.06) {
-							x = 13 - j * 0.6 - t * t * 8; y = 2 + t * 16;
-							if (((t * 16 + f * 1.6 + j * 2.3) % 5) < 3.1) { Q.px(Math.round(x), Math.round(y), j === 2 || j === 3 ? 0xf6fcfa : j % 2 ? 0xb8dcdc : 0xe0f0ee); }
-						}
-					}
-				}));
-				S.sheet.push(P.sprite(26, 50, function (Q) {
-					var j, y, x, len, r = PX.rng(30 + f);
-					for (j = 0; j < 16; j++) {
-						x = 3 + j * 1.2 + (r() - 0.5) * 2; len = 5 + r() * 9;
-						for (y = (f * 4 + j * 7) % 12; y < 48; y += 12 + ((r() * 4) | 0)) {
-							Q.rect(Math.round(x - y * 0.06), y, 1, Math.round(len), j % 3 ? 0xc8e4e2 : 0xf2faf8);
-						}
-					}
-				}));
-			})(k);
+		for (k = 0; k < 12; k++) {
+			L = P.layer(168, 97, 20, 25); sluiceWater(L, k / 24);
+			sp = P.sprite(L.trim()); sp.reusePalette = k > 0; S.pour.push(sp);
+		}
+		for (k = 0; k < 24; k++) {
+			L = P.layer(WX - WR - 5, WY - 3, 38, 48); paddleWater(L, k / 24);
+			sp = P.sprite(L.trim()); sp.reusePalette = k % 6 !== 0; S.sheet.push(sp);
 		}
 	}
 
@@ -843,7 +868,7 @@
 		var r = R.rnd, k, j, t0;
 		var wind = FX.wind(R, { base: 0.1, gust: 0.7, speed: 0.6 });
 		var smoke = FX.puffs(R, { x: S.smoke[0], y: S.smoke[1], col: 0xb8c0b0, rate: 2.2, rise: 6, drift: 4, life: 5, r0: 1.5, r1: 6, wind: wind, z: Z_MILL - 1 });
-		var spray = FX.puffs(R, { x: 168, y: 188, col: 0xe8f4f2, rate: 7, rise: 10, drift: 2, life: 0.8, r0: 0.8, r1: 2.4, spread: 12, z: Z_PIT + 4 });
+		var spray = FX.puffs(R, { x: 163, y: 189, col: 0xc6e3d8, rate: 7, rise: 13, drift: 4, life: 0.55, r0: 0.7, r1: 1.3, spread: 8, z: Z_WATER });
 		var rings = FX.rings(R, { col: 0x9ac8c4, z: Z_WATER, flat: 0.3 });
 		// Glints that slide and stretch on the water: the kit's ripples, kept in flat arrays so the one drawing function
 		// below serves all three stretches of water and makes nothing while it runs
@@ -964,7 +989,19 @@
 		}
 		function churnStep(t) {
 			// churning white water in the pit
-			var k, q, x, y;
+			var k, q, x, y, age, side;
+			for (k = 0; k < 7; k++) {
+				age = (t / 0.8 + k * 0.37) % 1;
+				side = k % 2 ? 1 : -1;
+				x = 162 + k % 3 + side * (2 + k % 4) * age;
+				y = 189 - (3 + k % 3) * 4 * age * (1 - age);
+				if (age < 0.78) { R.px(x, y, churnC[k % 2], Z_WATER); }
+			}
+			for (k = 0; k < 3; k++) {
+				age = (t / 1.6 + k / 3) % 1;
+				x = 161 + age * 15; y = 189 + age * 3;
+				R.line(x, y, x + 1 + age * 4, y, churnC[age < 0.45 ? 0 : 1], Z_WATER);
+			}
 			for (k = 0; k < 30; k++) {
 				q = PIT[k % PIT.length]; x = q[0] + (hash(k, 1, 3) - 0.5) * q[2] * 2.2; y = q[1] + (hash(k, 2, 3) < 0.5 ? -q[3] : q[3]) * 0.9;
 				if (Math.sin(t * (3 + k % 5) + k) > 0.2) { R.px(x, y, churnC[k % 2], Z_WATER); }
@@ -1104,8 +1141,9 @@
 			// the wheel turns, water pours onto it and sheets off the paddles on the down side
 			SPIN[0] += dt * 7.5;
 			R.spr(S.wheel[Math.floor(SPIN[0]) % WFR], WX - WS / 2, WY - WS / 2, oWheel);
-			R.spr(S.sheet[Math.floor(t * 11) % 4], WX - 42, WY + 2, oSheet);
-			R.spr(S.pour[Math.floor(t * 12) % 4], 170, 98, oPour);
+			var sheet = S.sheet[Math.floor(SPIN[0] * 4) % S.sheet.length], pour = S.pour[Math.floor(t * 24) % S.pour.length];
+			R.spr(sheet, sheet.x, sheet.y, oSheet);
+			R.spr(pour, pour.x, pour.y, oPour);
 			churnStep(t);
 			spray.draw(dt);
 			// the pool mirrors the wheel and the mill

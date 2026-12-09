@@ -511,7 +511,7 @@
 		// profile along the beach. Times: TA the swell coming in, TB breaking, TU running up, TH standing, TD sliding back.
 		function mkWave() { return { on: false, t: 0, F: 0, prof: new Float32Array(480), mr: new Float32Array(480), lc: new Float32Array(NL), lw: new Float32Array(NL), la: new Float32Array(NL), ld: new Float32Array(NL), TA: 3, TB: 0.5, TU: 2, TH: 0.3, TD: 3, seed: 0, end: 0, toes: false }; }
 		// the tongue that reaches you: rounded lobes over the sheet, [middle, half width, the row its tip reaches, delay]
-		var NL = 6, LOBES = [[314, 52, 259, 0], [268, 38, 236, 0.3], [362, 40, 247, 0.15], [228, 36, 211, 0.5], [404, 34, 220, 0.6], [186, 32, 190, 0.7]], LG = new Float32Array(NL), TX = new Float32Array(480), WA = new Float32Array(480);
+		var NL = 6, LOBES = [[314, 105, 259, 0], [268, 80, 227, 0.3], [362, 86, 230, 0.15], [228, 67, 205, 0.5], [404, 62, 199, 0.6], [186, 51, 188, 0.7]], LG = new Float32Array(NL), TX = new Float32Array(480), WA = new Float32Array(480);
 		var waves = [mkWave(), mkWave(), mkWave()], nextWave = 0.6, count = 0, toesIn = 24 + r() * 6;
 		function freeSlot() { var j; for (j = 0; j < waves.length; j++) { if (!waves[j].on) { return true; } } return false; }
 		function spawn(F, toes) {

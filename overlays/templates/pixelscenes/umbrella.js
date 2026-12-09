@@ -1129,7 +1129,7 @@
 		}
 		// the gull: in from the right, creeping into the shade toward the sandwich, startled back by the breeze
 		function gullStep(dt) {
-			var a, x2, y2, sp;
+			var a, x2, y2, ground, lift, sp;
 			if (gull.st === 0) { gull.wait -= dt; if (gull.wait < 0 && R.life > 0) { gull.st = 1; gull.x = 500; gull.tries = 0; gull.tm = 0; } return; }
 			gull.tm += dt;
 			sp = S.gull[0];
@@ -1157,8 +1157,10 @@
 				gull.x += 11 * dt; sp = S.gull[1 + (Math.floor(gull.tm * 6) & 1)];
 				if (gull.x > 505) { gull.st = 0; gull.wait = 40 + r() * 35; }
 			}
-			x2 = Math.round(gull.x); y2 = Math.round(GY + (GX - gull.x) * 0.09 - (gull.st === 4 ? Math.sin(Math.PI * gull.hop) * 7 : 0));
-			if (gull.st !== 4 && y2 < SEn[Math.max(0, Math.min(479, x2))]) { R.disc(x2, y2 + 0.5, 6, 1.3, tSunShadow, 1, Z_SAND); }
+			x2 = Math.round(gull.x); ground = GY + (GX - gull.x) * 0.09;
+			lift = gull.st === 4 ? Math.sin(Math.PI * gull.hop) : 0;
+			y2 = Math.round(ground - lift * 7);
+			if (Math.round(ground) < SEn[Math.max(0, Math.min(479, x2))]) { R.disc(x2, Math.round(ground) + 0.5, 6 - 2 * lift, 1.3, tSunShadow, 1, Z_SAND); }
 			gullDraw(sp, x2 - 14, y2 - 23, gull.st === 5);
 		}
 		// on the towel and round it: the ladybird, the hat, the book, the drink, the radio's aerial

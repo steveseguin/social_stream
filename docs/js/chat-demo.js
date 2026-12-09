@@ -19,6 +19,17 @@
     ];
     var still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)');
 
+    window.previewHomepageChat = function (render) {
+        var next = 0;
+        function add() {
+            var item = chat[next % chat.length];
+            render({id: 'preview-' + next++, chatname: item[0], type: item[1], chatmessage: item[2],
+                chatimg: item[3] ? root + item[3] : '', hasDonation: item[4] || '', textonly: true});
+        }
+        for (var i = 0; i < 6; i++) add();
+        setInterval(function () { if (!document.hidden && !(still && still.matches)) add(); }, 2300);
+    };
+
     function element(tag, className, text) {
         var node = document.createElement(tag);
         node.className = className;

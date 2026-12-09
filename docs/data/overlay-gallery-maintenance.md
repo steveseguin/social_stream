@@ -32,6 +32,6 @@ Catalogue order is gallery order: primary overlays first, then matching sets, th
 
 Set `GALLERY_CATALOG=<draft.json>` for both the capture and image scripts to work from a draft catalogue before merging it.
 
-No platform channels, user sessions or external services are contacted during capture. The gallery itself opens an overlay connection only when a visitor enters their session and follows an overlay link. Session/password fields are never persisted by the gallery.
+No platform channels, user sessions or external services are contacted during capture. Live overlay links use the session entered by the visitor or passed from the SSN popup. A popup session lasts for the gallery tab. Previews and favourites use public preset paths.
 
 Matching artwork sets use the same `collection` key on exactly three catalogue entries: chat, featured, and alerts. The builder adds **Use matching set** to those cards; the panel reuses their paths and previews. Keep all alert-category style parameters in the alerts entry. The gallery checks cover complete sets, encoded credentials, shared character motion, copying and narrow layouts.

@@ -24,6 +24,16 @@ app.whenReady().then(async()=>{
   assert((await run('document.getElementById("gallery-count").textContent')).includes(catalogCount+' of '+catalogCount));
   assert(await run('Array.from(document.querySelectorAll(".gallery-preview img")).slice(0,3).every(i=>i.complete&&i.naturalWidth>0)'));
   fs.writeFileSync(path.join(output,'desktop.png'),(await win.webContents.capturePage()).toPNG());
+  await run(`
+    const layout = document.getElementById("gallery-event-layout");
+    layout.value = "layout=rotate";
+    layout.dispatchEvent(new Event("change"));
+    document.querySelector("[data-category=chat]").click();
+  `);
+  assert.strictEqual(await run('document.getElementById("gallery-event-layout").value'), '');
+  assert.strictEqual(await run('document.querySelectorAll(".gallery-card:not([hidden])").length'),
+    await run('document.querySelectorAll(".gallery-card[data-kind=chat]").length'));
+  await run('document.querySelector("[data-category=all]").click();');
   await run('document.getElementById("gallery-search").value="Cat Cafe"; document.getElementById("gallery-search").dispatchEvent(new Event("input"));');
   assert.strictEqual(await run('Array.from(document.querySelectorAll(".gallery-card:not([hidden]) h2")).filter(h=>h.textContent==="Cat Cafe").length'),3);
   await run('document.querySelector("[data-category=featured]").click();');
@@ -33,9 +43,21 @@ app.whenReady().then(async()=>{
   await run('document.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape"}));');
   assert(await run('document.getElementById("gallery-lightbox").hidden && document.activeElement.hasAttribute("data-screenshot")'));
   await run('document.querySelector(".gallery-card:not([hidden]) .gallery-open").click();');
-  assert(await run('document.getElementById("gallery-setup").open && document.activeElement.id==="gallery-session"'));
-  await run('document.getElementById("gallery-session").value="test & room"; document.getElementById("gallery-password").value="pa&ss=+#"; document.getElementById("gallery-password").dispatchEvent(new Event("input"));');
+  assert(await run('document.activeElement === document.querySelector(".gallery-card:not([hidden]) form [name=session]")'));
+  const opened = new Promise(resolve => {
+    win.webContents.setWindowOpenHandler(({url}) => {
+      resolve(url);
+      return {action: 'deny'};
+    });
+  });
+  await run(`
+    const form = document.getElementById("gallery-copy-setup");
+    form.elements.session.value = "test & room";
+    form.elements.password.value = "pa&ss=+#";
+    form.querySelector("[type=submit]").click();
+  `);
   const href=await run('document.querySelector(".gallery-card:not([hidden]) .gallery-open").href');
+  assert.strictEqual(await Promise.race([opened,delay(3000).then(()=>null)]),href);
   const url=new URL(href);
   assert.strictEqual(url.searchParams.get('session'),'test & room');
   assert.strictEqual(url.searchParams.get('password'),'pa&ss=+#');

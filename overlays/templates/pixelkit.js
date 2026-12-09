@@ -831,7 +831,8 @@
 			var list, keys = (def.palette && def.palette.keys) || [];
 			hist = new Hist();
 			list = slices(P.m.length, function (from, to) { hist.surface(P, 1, from, to); });
-			list.push(function () { var k; for (k = 0; k < B.sprites.length; k++) { hist.surface(B.sprites[k].src, 3); } });
+			// In-between poses can reuse the scene palette without giving the same costume extra weight.
+			list.push(function () { var k; for (k = 0; k < B.sprites.length; k++) { if (!B.sprites[k].reusePalette) { hist.surface(B.sprites[k].src, 3); } } });
 			B.variants.forEach(function (Vr) {
 				list.push(function () { var V = Vr.src, i2, j; for (i2 = 0, j = 0; i2 < V.m.length; i2++, j += 3) { if (V.m[i2] && (V.c[j] !== P.c[j] || V.c[j + 1] !== P.c[j + 1] || V.c[j + 2] !== P.c[j + 2])) { hist.add(V.c[j], V.c[j + 1], V.c[j + 2], 1); } } });
 			});

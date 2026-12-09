@@ -4646,7 +4646,7 @@ function applyChatOverlayTemplatePreset(presetValue, options) {
     templateParams.delete("style");
     const selectedStyle = new URL(templatePath, baseURL).searchParams.get("style");
     if (selectedStyle) templateParams.set("style", selectedStyle);
-  } else if (["outline-chat", "broadcast-strip", "pixel-impact", "moon-dial", "soda-pop", "mecha-relay", "liquid-smoke", "liquid-sea", "liquid-opal",
+  } else if (["outline-chat", "broadcast-strip", "pixel-impact", "moon-dial", "soda-pop", "mecha-relay", "homepage", "liquid-smoke", "liquid-sea", "liquid-opal",
     "kinetic-timber", "kinetic-phase", "kinetic-alloy", "kinetic-paste"].includes(templateParams.get("style")) ||
     /^(studio|scene)-/.test(templateParams.get("style") || "") && selector &&
     Array.from(selector.options).some(option => option.value.endsWith("?style=" + templateParams.get("style")))) {
@@ -7991,16 +7991,34 @@ if (generatedLinkBaseOverride) {
 }
 
 // Studio and gallery links follow the overlay host so beta users can see new presets.
+function openGalleryWithSession(event) {
+	var link = event.currentTarget;
+	if (event.button > 1 || !lastResponse || !lastResponse.streamID) return;
+	var url = new URL(link.href);
+	if (url.origin !== "https://socialstream.ninja" && url.origin !== "https://beta.socialstream.ninja") return;
+	if (["/overlays/", "/overlays/index.html", "/docs/overlay-gallery.html"].indexOf(url.pathname) < 0) return;
+	var publicUrl = url.href;
+	var fragment = new URLSearchParams(url.hash.slice(1));
+	fragment.set("session", lastResponse.streamID);
+	if (lastResponse.password) fragment.set("password", lastResponse.password);
+	url.hash = fragment.toString();
+	// Let the browser open the link normally. Hover and Copy link address use the public URL.
+	link.href = url.href;
+	setTimeout(function () { if (link.href === url.href) link.href = publicUrl; }, 0);
+}
+
 function updateStudioLinks() {
 	var betaStudio = baseURL.indexOf("https://beta.socialstream.ninja/") === 0;
-	var links = document.querySelectorAll('.misc-links a[href*="socialstream.ninja/overlays/"], a.studio-link, #overlay-gallery-link');
+	var links = document.querySelectorAll('.misc-links a[href*="socialstream.ninja/overlays/"], a.studio-link, #overlay-gallery-link, #footer-overlay-gallery-link');
 	for (var i = 0; i < links.length; i++) {
 		var link = links[i];
-		if (link.hostname !== "socialstream.ninja" && link.hostname !== "beta.socialstream.ninja") continue;
+		if (link.origin !== "https://socialstream.ninja" && link.origin !== "https://beta.socialstream.ninja") continue;
 		link.hostname = betaStudio ? "beta.socialstream.ninja" : "socialstream.ninja";
 		if (link.pathname === "/overlays/" || link.pathname === "/overlays/index.html") {
 			link.pathname = betaStudio ? "/overlays/index.html" : "/overlays/";
 		}
+		link.addEventListener("click", openGalleryWithSession);
+		link.addEventListener("auxclick", openGalleryWithSession);
 	}
 }
 updateStudioLinks();

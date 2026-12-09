@@ -26,6 +26,11 @@
   var setStatus = document.getElementById('gallery-set-status');
   var collections = Object.create(null);
   var selectedSet = null;
+  var sessionForm = document.getElementById('gallery-copy-setup');
+  var formHome = sessionForm.parentNode;
+  var copyResult = document.getElementById('gallery-copy-result');
+  var copyValue = document.getElementById('gallery-copy-value');
+  var pendingAction = null;
   cards.forEach(function (card) {
     if (!card.dataset.collection) return;
     var key = card.dataset.collection;
@@ -37,7 +42,7 @@
     url.searchParams.set('session', session.value.trim());
     if (password.value) url.searchParams.set('password', password.value);
     if (still) url.searchParams.set('staticart', '');
-    else url.searchParams.delete('staticart');
+    else if (still === false) url.searchParams.delete('staticart');
     return url.href;
   }
   function updateSetLinks() {
@@ -54,26 +59,114 @@
     });
     setStatus.textContent = ready ? 'Ready to copy into OBS.' : 'Enter your session ID above to create the three links.';
   }
-  function copySetLink(input) {
+  function copyLink(input, status, notice, trigger) {
     var value = input.value;
     function fallback() {
+      if (!input.isConnected || input.value !== value) return;
+      var wasHidden = input.hidden;
+      input.hidden = false;
       input.focus();
       input.select();
       var copied = false;
       try { copied = document.execCommand('copy'); } catch (error) {}
-      setStatus.textContent = copied ? 'Link copied.' : 'Link selected. Press Ctrl+C (Command+C on Mac) to copy.';
+      if (copied && wasHidden) {
+        input.hidden = true;
+        trigger.focus({preventScroll: true});
+      }
+      status.textContent = copied ? notice : siteText('Link selected. Press Ctrl+C (Command+C on Mac) to copy.');
     }
     if (!value) return;
     if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(value).then(function () { setStatus.textContent = 'Link copied.'; }, fallback);
+      navigator.clipboard.writeText(value).then(function () {
+        if (input.isConnected && input.value === value) status.textContent = notice;
+      }, fallback);
     } else fallback();
   }
+  function copySelectedText(event) {
+    // Chromium otherwise copies the masking dots, including with execCommand.
+    if (!event.clipboardData) return;
+    var input = event.currentTarget;
+    event.clipboardData.setData('text/plain', input.value.slice(input.selectionStart, input.selectionEnd));
+    event.preventDefault();
+  }
+  copyValue.addEventListener('copy', copySelectedText);
+
+  function closeSessionForm() {
+    if (!pendingAction) return;
+    pendingAction.hidden = false;
+    pendingAction.parentNode.classList.remove('session-form-open');
+    sessionForm.hidden = true;
+    sessionForm.reset();
+    formHome.appendChild(sessionForm);
+    pendingAction = null;
+  }
+  function showSessionForm(card, action) {
+    copyResult.hidden = true;
+    if (card.contains(pendingAction)) {
+      pendingAction.hidden = false;
+    } else {
+      closeSessionForm();
+      sessionForm.elements.password.value = password.value;
+      card.querySelector('.gallery-card-content').appendChild(sessionForm);
+    }
+    pendingAction = action;
+    action.hidden = true;
+    action.parentNode.classList.add('session-form-open');
+    var label = action.classList.contains('gallery-open')
+      ? siteText('Open {0} overlay', [card.querySelector('h2').textContent]) : action.textContent;
+    sessionForm.querySelector('[type="submit"]').textContent = label;
+    sessionForm.setAttribute('aria-label', action.getAttribute('aria-label') || label);
+    sessionForm.hidden = false;
+    sessionForm.elements.session.focus();
+    sessionForm.scrollIntoView({block: 'nearest'});
+  }
+  function copyCardLink(card, share) {
+    var returning = card.contains(pendingAction);
+    closeSessionForm();
+    var trigger = card.querySelector(share ? '.gallery-share' : '.gallery-copy');
+    if (returning) trigger.focus({preventScroll: true});
+    card.querySelector('.gallery-card-content').appendChild(copyResult);
+    copyResult.hidden = false;
+    copyValue.hidden = true;
+    copyValue.classList.toggle('gallery-private-url', !share);
+    copyValue.value = share ? trigger.href : overlayURL(card);
+    var status = document.getElementById('gallery-copy-status');
+    status.textContent = '';
+    copyLink(copyValue, status, share ? siteText('Public preset link copied.') : siteText('Copied. Paste into an OBS Browser Source.'), trigger);
+  }
+  sessionForm.addEventListener('submit', function (event) {
+    event.preventDefault();
+    if (!pendingAction) return;
+    var entered = sessionForm.elements.session.value.trim();
+    if (!entered) { sessionForm.elements.session.focus(); return; }
+    var action = pendingAction;
+    session.value = entered;
+    password.value = sessionForm.elements.password.value;
+    session.dispatchEvent(new Event('input'));
+    if (action.classList.contains('gallery-open')) {
+      closeSessionForm();
+      action.focus({preventScroll: true});
+      action.click();
+    } else {
+      copyCardLink(action.closest('.gallery-card'), false);
+    }
+  });
+  function cancelSessionForm() {
+    var action = pendingAction;
+    closeSessionForm();
+    if (action) action.focus();
+  }
+  document.getElementById('gallery-copy-cancel').addEventListener('click', cancelSessionForm);
+  sessionForm.addEventListener('keydown', function (event) {
+    if (event.key === 'Escape') cancelSessionForm();
+  });
   cards.forEach(function (card) {
     var button = card.querySelector('.gallery-use-set');
     var group = collections[card.dataset.collection];
     if (!button || !group || !group.chat || !group.featured || !group.alerts) return;
     button.hidden = false;
     button.addEventListener('click', function () {
+      closeSessionForm();
       selectedSet = group;
       matchingTitle.textContent = group.featured.querySelector('h2').textContent;
       setLinks.textContent = '';
@@ -91,13 +184,14 @@
         input.type = 'text'; input.readOnly = true;
         input.spellcheck = false;
         input.placeholder = 'Enter your session ID above';
+        input.addEventListener('copy', copySelectedText);
         field.appendChild(input);
         var actions = document.createElement('div');
         actions.className = 'gallery-set-actions';
         var copy = document.createElement('button');
         copy.type = 'button'; copy.textContent = 'Copy link';
         copy.setAttribute('aria-label', siteText('Copy {0} link', [siteText(label)]));
-        copy.addEventListener('click', function () { copySetLink(input); });
+        copy.addEventListener('click', function () { copyLink(input, setStatus, siteText('Link copied.'), copy); });
         var open = document.createElement('a');
         open.textContent = 'Open'; open.target = '_blank'; open.rel = 'noopener';
         open.setAttribute('aria-label', siteText('Open {0} overlay', [siteText(label)]));
@@ -129,34 +223,56 @@
       card.hidden = !match;
       if (match) visible++;
     });
+    if (pendingAction && pendingAction.closest('.gallery-card').hidden) closeSessionForm();
     count.textContent = siteText('{0} of {1} overlays', [visible, cards.length]);
     document.getElementById('gallery-empty').hidden = visible !== 0;
     filters.forEach(function (button) { button.setAttribute('aria-pressed', String(button.dataset.category === category)); });
   }
-  filters.forEach(function (button) { button.addEventListener('click', function () { category = button.dataset.category; filterCards(); }); });
+  filters.forEach(function (button) {
+    button.addEventListener('click', function () {
+      category = button.dataset.category;
+      if (eventLayout && category !== 'alerts') eventLayout.value = '';
+      filterCards();
+    });
+  });
   search.addEventListener('input', filterCards);
   if (eventLayout) eventLayout.addEventListener('change', function () { category = eventLayout.value ? 'alerts' : category; filterCards(); });
   function updateLinks() {
+    copyResult.hidden = true;
+    copyValue.value = '';
     cards.forEach(function (card) {
       var link = card.querySelector('.gallery-open');
       if (!session.value.trim()) { link.href = '#gallery-setup'; return; }
-      var url = new URL(sourceURL('../' + card.dataset.path));
-      url.searchParams.set('session', session.value.trim());
-      if (password.value) url.searchParams.set('password', password.value);
-      link.href = url.href;
+      link.href = overlayURL(card);
     });
     updateSetLinks();
   }
   session.addEventListener('input', updateLinks);
   password.addEventListener('input', updateLinks);
   cards.forEach(function (card) {
-    card.querySelector('.gallery-open').addEventListener('click', function (event) {
-      if (session.value.trim()) return;
-      event.preventDefault();
-      setup.open = true;
-      session.focus();
-      session.scrollIntoView({ block: 'center' });
+    var copy = card.querySelector('.gallery-copy');
+    copy.hidden = false;
+    copy.addEventListener('click', function () {
+      if (session.value.trim()) { copyCardLink(card, false); return; }
+      showSessionForm(card, copy);
     });
+    var share = card.querySelector('.gallery-share');
+    if (!/^https?:$/.test(location.protocol)) {
+      share.href = document.querySelector('link[rel="canonical"]').href + share.hash;
+    }
+    share.addEventListener('click', function (event) {
+      if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      copyCardLink(card, true);
+    });
+    var open = card.querySelector('.gallery-open');
+    function requestOpen(event) {
+      if (session.value.trim() || event.button > 1) return;
+      event.preventDefault();
+      showSessionForm(card, open);
+    }
+    open.addEventListener('click', requestOpen);
+    open.addEventListener('auxclick', requestOpen);
   });
   cards.forEach(function (card) {
     var variant = card.querySelector('.gallery-variant select');
@@ -169,29 +285,77 @@
     if (star) card.appendChild(star.button);
     if (!variant) return;
     variant.addEventListener('change', function () {
+      if (card.contains(pendingAction)) closeSessionForm();
       var option = variant.options[variant.selectedIndex];
       var image = option.getAttribute('data-image');
       card.dataset.path = option.value;
+      var share = card.querySelector('.gallery-share');
+      share.hash = 'overlay=' + encodeURIComponent(option.value);
       Array.prototype.forEach.call(card.querySelectorAll('[data-screenshot]'), function (link) { link.href = image; });
       card.querySelector('.gallery-preview img').src = image.slice(0, -'.webp'.length) + '-thumb.webp';
       if (star) star.update();
       updateLinks();
     });
   });
+  var stage = document.getElementById('gallery-sample-stage');
+  var sampleActions = document.getElementById('gallery-sample-actions');
+  var testFollow = document.getElementById('gallery-test-follow');
+  function playFollow() {
+    var frame = stage.querySelector('iframe');
+    if (!frame) return;
+    var origin = new URL(frame.src).origin;
+    frame.contentWindow.postMessage({multiAlertsPreview: {
+      __multiAlertsPreviewEnvelope: true, silent: true,
+      payload: {category: 'follow', overrides: {type: 'twitch', chatname: 'Skybolt', chatmessage: siteText('Thanks for joining the community.')}}
+    }}, origin === 'null' ? '*' : origin);
+  }
+  testFollow.addEventListener('click', playFollow);
   function closeDialog() {
+    stage.textContent = '';
     dialog.hidden = true;
     document.body.style.overflow = '';
     if (lastFocus) lastFocus.focus();
   }
-  Array.prototype.forEach.call(document.querySelectorAll('[data-screenshot]'), function (link) {
+  Array.prototype.forEach.call(document.querySelectorAll('[data-screenshot], [data-sample]'), function (link) {
     link.addEventListener('click', function (event) {
       if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
       event.preventDefault();
       lastFocus = link;
+      var card = link.closest('.gallery-card');
+      var artwork = card.querySelector('.gallery-preview');
+      var sample = card.querySelector('[data-sample]');
+      var title = card.querySelector('h2').textContent;
       var image = document.getElementById('gallery-full-image');
-      image.src = link.href;
-      image.alt = siteText('{0} overlay showing sample messages', [siteText(link.dataset.title)]);
-      document.getElementById('gallery-lightbox-title').textContent = siteText(link.dataset.title);
+      image.hidden = !!sample;
+      sampleActions.hidden = !sample;
+      if (sample) {
+        document.getElementById('gallery-sample-screenshot').href = artwork.href;
+        var frame = document.createElement('iframe');
+        var alertPreview = sample.dataset.sample === 'alert';
+        var url = new URL(sourceURL('../' + card.dataset.path));
+        url.searchParams.set('preview', '');
+        testFollow.hidden = !alertPreview;
+        if (alertPreview) {
+          frame.className = 'gallery-alert-sample';
+          url.searchParams.set('valign', 'middle');
+          url.searchParams.set('align', 'center');
+          testFollow.disabled = true;
+          frame.onload = function () {
+            if (frame.parentNode !== stage) return;
+            testFollow.disabled = false;
+            playFollow();
+          };
+        }
+        frame.title = siteText('{0} preview', [title]);
+        frame.tabIndex = -1;
+        frame.referrerPolicy = 'no-referrer';
+        frame.src = url.href;
+        stage.appendChild(frame);
+      } else {
+        image.src = artwork.href;
+        image.alt = siteText('{0} overlay showing sample messages', [title]);
+      }
+      document.getElementById('gallery-lightbox-title').textContent = title;
       dialog.hidden = false;
       document.body.style.overflow = 'hidden';
       close.focus();
@@ -202,7 +366,11 @@
   document.addEventListener('keydown', function (event) {
     if (dialog.hidden) return;
     if (event.key === 'Escape') closeDialog();
-    if (event.key === 'Tab') { event.preventDefault(); close.focus(); }
+    if (event.key === 'Tab') {
+      var last = sampleActions.hidden ? close : document.getElementById('gallery-sample-screenshot');
+      if (event.shiftKey && document.activeElement === close) { event.preventDefault(); last.focus(); }
+      else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); close.focus(); }
+    }
   });
   updateLinks();
   search.value = new URLSearchParams(window.location.search).get('search') || search.value;
@@ -227,7 +395,7 @@
       if (eventLayout) eventLayout.value = '';
       filterCards();
     }
-    card.querySelector('.gallery-open').focus({preventScroll: true});
+    card.querySelector('.gallery-copy').focus({preventScroll: true});
     card.scrollIntoView({block: 'center'});
   }
   var shelf = document.getElementById('overlay-favourites');

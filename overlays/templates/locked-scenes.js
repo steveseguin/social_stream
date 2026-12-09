@@ -356,9 +356,13 @@
 		g.translate(x, y);
 		g.rotate(yaw);
 		g.lineWidth = 1;
-		g.fillStyle = "#6e5642";
+		var panel = g.createLinearGradient(0, -4, 0, 6);
+		panel.addColorStop(0, "#998e76");
+		panel.addColorStop(0.22, "#686758");
+		panel.addColorStop(1, "#30373c");
+		g.fillStyle = panel;
 		g.fillRect(-13, -4, 27, 10);
-		g.fillStyle = "#a18d73";
+		g.fillStyle = "#c7bd9f";
 		g.beginPath();
 		g.moveTo(-13, -4);
 		g.lineTo(-8, -9);
@@ -372,11 +376,53 @@
 		g.lineTo(19, 1);
 		g.lineTo(14, 6);
 		g.fill();
-		g.fillStyle = "#bc9868";
-		for (var i = -11; i < 13; i += 6) g.fillRect(i, -4, 1.5, 9);
-		g.fillStyle = "#bfb49e";
-		g.fillRect(-5, -1, 5, 2);
+		for (var i = -11; i < 13; i += 6) {
+			g.fillStyle = "#292c30";
+			g.fillRect(i, -4, 2.2, 9);
+			g.fillStyle = "#c2bba7";
+			g.fillRect(i, -4, 0.7, 8);
+			g.fillStyle = "#877d69";
+			g.beginPath();
+			g.moveTo(i, -4);
+			g.lineTo(i + 5, -9);
+			g.lineTo(i + 7, -9);
+			g.lineTo(i + 2, -4);
+			g.fill();
+		}
+		g.fillStyle = "#d1cbbc";
+		g.fillRect(-7, -2.5, 3, 1.6);
 		g.restore();
+	}
+
+	function orbitalSky(ready) {
+		var earth = sceneImage("dock-earth", ready);
+		// These stars are registration points in the station photograph.
+		var stars = [
+			[24.2, 52.9], [88.2, 30.8], [146.2, 20.6], [342.4, 28.4], [483, 69.1], [396.8, 112.1],
+			[465, 140.3], [157, 174.9], [458.4, 170.2], [43.4, 299.9], [124.1, 268.2], [236.5, 286.8],
+			[356.2, 301.7], [451.3, 342.4], [526.6, 310.7], [681.5, 296.9], [839.4, 369.9], [965.6, 417.8]
+		];
+		return function (g, t) {
+			if (earth.naturalWidth) {
+				// Overlapping longitude sectors turn around the centre of the photographed limb.
+				var pitch = 0.211, rotation = (t * 0.00036) % pitch;
+				for (var i = -2; i <= 1; i++) {
+					var angle = rotation + i * pitch;
+					if (angle + 0.262 < 0.025 || angle + 0.03 > 0.3) continue;
+					g.save();
+					g.translate(-116.329, 4432.652);
+					g.rotate(angle);
+					g.translate(116.329, -4432.652);
+					g.drawImage(earth, -20, 352, 1000, 365);
+					g.restore();
+				}
+			}
+			stars.forEach(function (p, i) {
+				var pulse = 0.5 + 0.5 * Math.sin(t * (0.57 + (i % 5) * 0.17) + i * 2.4);
+				var radius = 1.15 + (i % 4) * 0.24;
+				light(g, white, p[0], p[1], radius, radius, 0.12 + 0.67 * pulse * pulse);
+			});
+		};
 	}
 
 	// Baked views of the hulls from the fleet scene keep panel detail at gallery size.
@@ -409,13 +455,43 @@
 	}
 	function orbital(c, host, ready) {
 		var arm = dockArm(ready),
+			sky = orbitalSky(ready),
 			convoy = c.traffic === "convoy",
-			cargo = c.traffic !== "survey",
-			renderCraft = orbitalHull(cargo ? "cargo" : "survey", host, ready);
-		var escort = convoy ? orbitalHull("survey", host, ready) : null;
+			cargo = c.traffic !== "survey";
+		// Each berth height puts the pallet just above that hull's deck at docking scale.
+		var hulls = [{ name: "tug", width: 70, berthHeight: 9 }, { name: "tanker", width: 88, berthHeight: 21 }, { name: "shuttle", width: 76, berthHeight: 22 }];
+		if (!cargo) hulls = [hulls[2]];
+		var visitors = hulls.map(function (hull) {
+			var name = hull.name;
+			var ship = sceneImage("dock-" + name, ready), backup;
+			ship.onerror = function () {
+				backup = orbitalHull(name === "shuttle" ? "survey" : "cargo", host, ready);
+				ready();
+			};
+			return function (g, x, y, scale, yaw, roll, thrust) {
+				g.save();
+				g.translate(x, y);
+				g.scale(scale, scale);
+				g.rotate(roll);
+				if (ship.naturalWidth) {
+					var width = hull.width;
+					var height = width * ship.naturalHeight / ship.naturalWidth;
+					width *= 0.8 + 0.2 * Math.cos(yaw);
+					if (thrust > 0.02) light(g, white, -width / 2, height * 0.09, 3 + thrust * 3, 1.5, 0.64 * thrust);
+					g.drawImage(ship, -width / 2, -height / 2, width, height);
+				} else if (backup) {
+					g.drawImage(backup(yaw, 0.34, roll), -140 / 3, -104 / 3, 280 / 3, 170 / 3);
+				}
+				g.restore();
+			};
+		});
 		return function (g, t, img, frame) {
+			sky(g, t);
 			// Approach the grapple, hold station, then back clear before turning away.
-			var phase = ((t + 9) % 36) / 36,
+			var trip = convoy ? (t + 11) / 32 : (t + 9) / 36,
+				visitor = Math.floor(trip) % visitors.length,
+				berthHeight = hulls[visitor].berthHeight,
+				phase = trip % 1,
 				x,
 				y,
 				yaw,
@@ -430,16 +506,15 @@
 				exit = frame.right + 140;
 			var dock = clampPoint.x + 17;
 			if (convoy) {
-				var pass = ((t + 11) % 32) / 32,
-					span = frame.right - frame.left + 184;
-				x = frame.left - 92 + pass * span;
+				var pass = phase,
+					span = frame.right - frame.left + 300;
+				x = frame.left - 150 + pass * span;
 				y = 372 - 87 * pass + 9 * Math.sin(pass * Math.PI * 2);
 				scale = 3.0 - 0.97 * pass;
 				yaw = -0.38 + 0.29 * Math.sin(pass * Math.PI);
 				thrust = 0.67;
-				var e = escort(yaw - 0.15, 0.43, 0.13 * Math.sin(t * 0.45));
-				g.drawImage(e, x - 54 * scale, y - 20 * scale, 42 * scale, 25.5 * scale);
-				g.drawImage(e, x - 59 * scale, y + 7 * scale, 31 * scale, 18.8 * scale);
+				visitors[(visitor + 1) % 3](g, x - 35 * scale, y - 16 * scale, 0.47 * scale, yaw - 0.15, -0.03, 0.4);
+				visitors[(visitor + 2) % 3](g, x - 46 * scale, y + 13 * scale, 0.39 * scale, yaw, 0.02, 0.3);
 			} else if (!cargo) {
 				// Inspection craft follows the truss from the elbow to the end effector and back.
 				var inspect = (1 - Math.cos(t * 0.2 + 1.2)) * 0.5;
@@ -451,13 +526,13 @@
 			} else if (phase < 0.4) {
 				var approach = smooth(phase / 0.4);
 				x = start + (dock - start) * approach;
-				y = 367 + (clampPoint.y + 24 - 367) * approach;
+				y = 367 + (clampPoint.y + berthHeight - 367) * approach;
 				yaw = -0.53 + approach * 0.65;
 				scale = 1.3 + 0.69 * approach;
 				thrust = 0.35 + 0.55 * Math.sin(Math.PI * approach);
 			} else if (phase < 0.62) {
 				x = dock;
-				y = clampPoint.y + 24;
+				y = clampPoint.y + berthHeight;
 				yaw = 0.12;
 				scale = 1.99;
 				thrust = 0.05;
@@ -465,25 +540,24 @@
 				var depart = smooth((phase - 0.62) / 0.38);
 				// The ship backs away from the load before crossing the camera.
 				var releaseX = 595 - 187 * Math.cos(0.28) - 93 * Math.sin(0.28) + 17;
-				var releaseY = 171 - 187 * Math.sin(0.28) + 93 * Math.cos(0.28) + 24;
+				var releaseY = 171 - 187 * Math.sin(0.28) + 93 * Math.cos(0.28) + berthHeight;
 				x = releaseX + (exit - releaseX) * depart;
-				y = releaseY + 107 * depart;
+				y = releaseY + 18 * smooth((phase - 0.62) / 0.09) + 89 * depart;
 				yaw = 0.12 + 0.64 * Math.sin(depart * Math.PI);
 				scale = 1.99 + 0.68 * depart;
 				thrust = 0.9 * Math.sin(Math.PI * depart);
 			}
-			var craft = renderCraft(yaw, 0.34, 0.08 * Math.sin(t * 0.45)),
-				cy = y + Math.sin(t * 0.77) * 0.42;
-			g.save();
-			g.translate(x, cy);
-			g.scale(scale, scale);
-			if (thrust > 0.02) light(g, white, -21 * Math.cos(yaw), -3, 5 + thrust * 3, 2, 0.54 * thrust);
-			g.drawImage(craft, -140 / 3, -104 / 3, 280 / 3, 170 / 3);
-			g.restore();
+			var cy = y + thrust * Math.sin(t * 0.77) * 0.42;
+			visitors[visitor](g, x, cy, scale, yaw, -0.045 * yaw + thrust * 0.025 * Math.sin(t * 0.45), thrust);
 			if (cargo && !convoy) {
 				// A pallet rides in on the tug, stays on the grapple through its lift, then retracts into the receiver.
-				if (phase < 0.62) freightPod(g, x - 16, y - 20, -0.08);
-				else if (phase < 0.8) {
+				if (phase < 0.62) {
+					g.save();
+					g.translate(x, cy);
+					g.scale(scale / 1.99, scale / 1.99);
+					freightPod(g, -17, -berthHeight, -0.08);
+					g.restore();
+				} else if (phase < 0.8) {
 					var stow = smooth((phase - 0.65) / 0.15);
 					freightPod(
 						g,
@@ -711,7 +785,7 @@
 				[3, "High orbit fleet engagement", ["space"]]
 			],
 			description:
-				"A tug delivers freight to a moving grapple above Earth. Switch to inspection, convoy or the fleet battle.",
+				"A yard tug, tanker and shuttle take turns at the grapple as Earth rotates below. Choose cargo, inspection, convoy or fleet traffic.",
 			key: "traffic",
 			label: "Traffic",
 			options: [
@@ -759,7 +833,7 @@
 				v[d.key] = d.options[i][0];
 				var stem = "scenery/previews/" + d.id + "-" + (i + 1);
 				var location = d.locations && d.locations[d.options[i][0]];
-				var version =
+				var version = (d.id === "orbitaldock" && i === 0 && "?v=service-ships") ||
 					(location && (location.previewVersion || location.mediaVersion)) ||
 					d.previewVersion ||
 					(d.id === "nightqueue" || (d.id === "orbitaldock" && i === 3) ? "?v=perspective" : "");
