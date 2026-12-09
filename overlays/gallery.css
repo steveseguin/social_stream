@@ -79,7 +79,8 @@
 @supports not (aspect-ratio: 16 / 9) {
   .studio-index[data-cols] .thumb::before { content: ""; display: block; padding-top: 43.75%; }
   .studio-index[data-cols] .scene-card .thumb::before { padding-top: 56.25%; }
-  .studio-index .thumb > img { position: absolute; top: 0; }
+  .studio-index .thumb > .preview-unavailable { position: absolute; inset: 0; display: grid; place-content: center; padding: 4px; text-align: center; font-size: 12px; color: #eee; background: #242a34; }
+.thumb > img { position: absolute; top: 0; }
 }
 @media (max-width: 700px) {
   .studio-index .collections { display: none; }
