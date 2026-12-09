@@ -45,11 +45,10 @@
 		g.closePath(); g.fillStyle = color; g.fill();
 	}
 	// Each sheet holds two independently trimmed, square cells. Pinata halves share the same pivot.
-	function sprite(g, image, cell, x, y, size, angle, flip, half) {
+	function sprite(g, image, cell, x, y, size, angle, half) {
 		if (!image.naturalHeight || size <= 0) { return; }
 		var side = image.naturalHeight;
 		g.save(); g.translate(x, y); g.rotate(angle || 0);
-		if (flip) { g.scale(-1, 1); }
 		if (half) {
 			g.beginPath(); g.rect(half < 0 ? -size / 2 : 0, -size / 2, size / 2, size); g.clip();
 		}
@@ -72,23 +71,24 @@
 			}
 			g.restore();
 		}
-		sprite(g, art, 1, 19 * Math.sin(lift * tau), 99 - 202 * lift, 162 * (1 - lift), -.42 * Math.sin(lift * Math.PI));
+		var cowY = 99 * (1 - lift) + (y + 105) * lift;
+		sprite(g, art, 1, 19 * Math.sin(lift * tau), cowY, 162 * (1 - lift), -.42 * Math.sin(lift * Math.PI));
 		sprite(g, art, 0, x, y, 308, -.25 * (1 - arrive) - .32 * leave);
 	}
 	function raccoon(g, art, t) {
-		var approach = ease(t, .15, 2.35), retreat = ease(t, 3.15, 5.95);
-		var x = -530 + 529 * approach - 550 * retreat;
+		var approach = ease(t, .15, 2.35), escape = ease(t, 3.05, 5.95);
+		var x = -530 + 529 * approach + 640 * escape;
 		var hop = Math.abs(Math.sin(t * 9)) * (1 - ease(t, 2, 2.42) + ease(t, 3.1, 3.6)) * 20;
-		var turn = ease(t, 2.85, 3.38), paws = 1 - 2 * turn;
-		var caught = ease(t, 2.22, 2.57), cookieX = 115 * (1 - caught) + (x + 103 * paws) * caught;
+		var caught = ease(t, 2.22, 2.57);
+		var cookieX = 122 * (1 - caught) + (x + 122) * caught;
 		for (var i = 0; i < 18; i++) {
 			var p = progress(t, 2.3 + i * .018, 3.55 + i * .028);
 			if (p > 0 && p < 1) {
-				oval(g, 101 - 135 * p + 170 * noise(i) * p, 36 - 160 * p + 225 * p * p, 4 * (1 - p), 3 * (1 - p), "#efab5d");
+				oval(g, 120 - 135 * p + 170 * noise(i) * p, 16 - 160 * p + 225 * p * p, 4 * (1 - p), 3 * (1 - p), "#efab5d");
 			}
 		}
-		sprite(g, art, 0, x, 25 - hop, 284, -.05 * Math.sin(t * 9), turn > .5);
-		sprite(g, art, 1, cookieX, 45 - hop * caught - 12 * Math.sin(Math.PI * caught), 102, .09 * t - .65 * caught);
+		sprite(g, art, 0, x, 25 - hop, 284, -.05 * Math.sin(t * 9));
+		sprite(g, art, 1, cookieX, 30 - (18 + hop) * caught, 102, .09 * t - .65 * caught);
 	}
 	function popcorn(g, art, t) {
 		var land = ease(t, 0, .85), leave = ease(t, 4.9, 6);
@@ -96,7 +96,7 @@
 		sprite(g, art, 0, -12 + 250 * leave, 61 - 355 * (1 - land) + 300 * leave, 258, .075 * jolt + .65 * leave);
 		for (var i = 0; i < 49; i++) {
 			var age = t - .88 - i * .074, vx = (noise(i) - .5) * 370, vy = 210 + 180 * noise(i + 60);
-			if (age < 0 || age > 2.1) { continue; }
+			if (age < 0) { continue; }
 			sprite(g, art, 1, vx * age, -36 - vy * age + 198 * age * age,
 				(22 + 25 * noise(i + 90)) * ease(age, 0, .12), age * (noise(i + 20) - .5) * 8);
 		}
@@ -107,16 +107,20 @@
 			var p = (t * .48 + i / 3) % 1;
 			oval(g, -52, 103 + p * 6, 74 + 137 * p, 8 + 16 * p, "rgba(53,215,207," + (.8 * (1 - p) * (1 - dive)) + ")", 4);
 		}
-		sprite(g, art, 0, -68, 15 + (1 - rise + dive) * 300, 263, .08 * Math.sin(t * 4));
+		// Only the part above the near edge of the ripple has broken the surface.
+		g.save(); g.beginPath(); g.moveTo(-275, -190); g.lineTo(140, -190); g.lineTo(140, 98);
+		g.quadraticCurveTo(-52, 130, -275, 98); g.closePath(); g.clip();
+		sprite(g, art, 0, -68, -14 + (1 - rise + dive) * 300, 263, .08 * Math.sin(t * 4));
+		g.restore();
 		for (i = 0; i < 3; i++) {
 			var impact = ease(t, 1.65 + .43 * i, 2.11 + .43 * i);
 			var sx = [64, -187, 188][i], sy = [-14, -74, 92][i];
-			sprite(g, art, 1, -43 + (sx + 43) * impact, 20 + (sy - 20) * impact, [205, 119, 93][i] * impact, i * 1.7 - .23 * impact);
 			var drip = ease(t, 2.1 + i * .43, 5.7);
 			if (drip) {
-				g.lineCap = "round"; line(g, sx + 12, sy + 13, sx + 12, sy + 13 + 76 * drip, 6, "#8137b2");
-				oval(g, sx + 12, sy + 14 + 76 * drip, 4.3, 7, "#8137b2");
+				g.lineCap = "round"; line(g, sx + 12, sy + 13, sx + 12, sy + 13 + 76 * drip, 6, "#53155c");
+				oval(g, sx + 12, sy + 14 + 76 * drip, 4.3, 7, "#53155c");
 			}
+			sprite(g, art, 1, -43 + (sx + 43) * impact, 20 + (sy - 20) * impact, [205, 119, 93][i] * impact, i * 1.7 - .23 * impact);
 		}
 	}
 	function clock(g, art, t) {
@@ -140,23 +144,33 @@
 	function potion(g, art, t) {
 		var arrive = ease(t, 0, .92), tilt = ease(t, 1.75, 2.65) * (1 - ease(t, 4.2, 5));
 		var x = -67 - 350 * (1 - arrive), y = 29 + 7 * Math.sin(t * 4) + 300 * ease(t, 5, 6);
-		if (tilt > .02) {
-			g.beginPath(); g.moveTo(x + 84 * tilt, y - 100 + 60 * tilt);
-			g.bezierCurveTo(x + 165 * tilt, y - 115, 103, 19, 116, 106);
-			g.lineCap = "round"; g.strokeStyle = "#962f9a"; g.lineWidth = 13 * tilt; g.stroke();
-			g.strokeStyle = "#ff7ccd"; g.lineWidth = 5 * tilt; g.stroke();
-			oval(g, 116, 108, 69 * tilt, 11 * tilt, "#d550b4");
+		var angle = 1.86 * tilt;
+		var pool = ease(t, 2.62, 3.4) * (1 - ease(t, 4.85, 5.63));
+		if (pool > 0) {
+			oval(g, 116, 108, 69 * pool, 11 * pool, "#d550b4");
+			oval(g, 110, 105, 26 * pool, 2 * pool, "#ff9ade");
+		}
+		var head = progress(t, 2.32, 2.67), tail = progress(t, 4.48, 4.83);
+		if (head > tail) {
+			// A falling strand starts at the lower lip of the rotating bottle.
+			var lipX = x + 20 * Math.cos(angle) + 108 * Math.sin(angle);
+			var lipY = y + 20 * Math.sin(angle) - 108 * Math.cos(angle);
+			var dx = 116 - lipX, dy = 106 - lipY;
+			g.beginPath(); g.moveTo(lipX + dx * tail, lipY + dy * tail * tail);
+			g.quadraticCurveTo(lipX + dx * (head + tail) / 2, lipY + dy * tail * head, lipX + dx * head, lipY + dy * head * head);
+			g.lineCap = "round"; g.strokeStyle = "#962f9a"; g.lineWidth = 10 * tilt; g.stroke();
+			g.strokeStyle = "#ff7ccd"; g.lineWidth = 4 * tilt; g.stroke();
 		}
 		for (var i = 0; i < 24; i++) {
-			var age = t - 2.3 - .083 * i;
+			var age = t - 2.67 - .075 * i;
 			if (age < 0 || age > 2) { continue; }
 			var bx = 106 + (noise(i) - .5) * age * 137, by = 101 - age * (80 + noise(i + 8) * 80);
 			var r = (6 + noise(i + 32) * 12) * Math.sin(age * Math.PI / 2);
 			oval(g, bx, by, r, r, "rgba(254,120,211,.51)"); oval(g, bx, by, r, r, "#ffd0fa", 2);
 		}
-		sprite(g, art, 0, x, y, 243, 1.15 * tilt);
+		sprite(g, art, 0, x, y, 243, angle);
 		var pop = progress(t, 1.17, 2.75);
-		sprite(g, art, 1, x + 148 * pop, y - 102 - 395 * pop + 612 * pop * pop, 51 * (1 - ease(t, 2.2, 2.75)), pop * 5);
+		sprite(g, art, 1, x - 178 * pop, y - 102 - 395 * pop + 612 * pop * pop, 51 * (1 - ease(t, 2.2, 2.75)), -pop * 5);
 	}
 	function claw(g, art, t) {
 		var descend = ease(t, .65, 2.22), lift = ease(t, 2.6, 3.78);
@@ -172,18 +186,22 @@
 		}
 	}
 	function pinata(g, art, t) {
-		var swing = .13 * Math.sin(t * 3.4), x = -44 * Math.sin(t * 3.4), age = Math.max(0, t - 2.32);
+		var phase = Math.sin(Math.min(t, 2.32) * 3.4);
+		var swing = .13 * phase, x = -44 * phase, age = Math.max(0, t - 2.32);
 		var y = -16 - 335 * (1 - ease(t, 0, 1.08)), fall = age * age * 127;
-		line(g, 0, -950, x, y - 103 - ease(t, 2.32, 3.1) * 455, 4, "#bb985c");
+		// Follow the painted loop on the piñata's back as it swings.
+		var loopX = x - 25 * Math.cos(swing) + 38 * Math.sin(swing);
+		var loopY = y - 25 * Math.sin(swing) - 38 * Math.cos(swing);
+		line(g, 0, -950, loopX, loopY - ease(t, 2.32, 3.1) * 455, 4, "#bb985c");
 		if (age === 0) { sprite(g, art, 0, x, y, 285, swing); }
 		else {
 			for (var half = -1; half <= 1; half += 2) {
-				sprite(g, art, 0, -44 * Math.sin(2.32 * 3.4) + half * age * 108, y + fall, 285, .13 * Math.sin(2.32 * 3.4) + half * age * .91, false, half);
+				sprite(g, art, 0, x + half * age * 108, y + fall, 285, swing + half * age * .91, half);
 			}
 			for (var i = 0; i < 45; i++) {
 				var a = age - i * .018;
 				if (a <= 0) { continue; }
-				var px = x * .35 + (noise(i) - .5) * a * 410, py = y - a * (160 + noise(i + 5) * 190) + 142 * a * a;
+				var px = x + (noise(i) - .5) * a * 410, py = y - a * (160 + noise(i + 5) * 190) + 142 * a * a;
 				if (i % 3 === 0) { sprite(g, art, 1, px, py, 29 + 19 * noise(i + 15), a * 4 + i); }
 				else {
 					g.save(); g.translate(px, py); g.rotate(i + a * 5);
