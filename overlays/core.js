@@ -55,7 +55,9 @@
 			var alerts = [{ key: "session", label: "SSN session ID", type: "text", group: group,
 				help: typeof def.alertTrigger === "function" ? "Enter your session to play on the selected event." : "Enter your session for " + ({ donation: "donations", bits: "cheers", follow: "new followers", subscription: "new and returning subscribers", giftsub: "gifted subscriptions", raid: "incoming raids" })[def.alertTrigger] + ". Leave blank for manual or OBS triggers." }];
 			if (def.donations || def.donationThreshold) {
-				alerts.push({ key: "mindonation", label: "Minimum per donation (USD)", type: "number", group: group, default: 0, min: 0, step: 0.01, keep: true, show: { session: "!" } });
+				alerts.push({ key: "donationmatch", label: "Trigger on donations of", type: "select", group: group, default: "minimum",
+					options: [["minimum", "At least"], ["exact", "Exactly"]], keep: true, show: { session: "!" } });
+				alerts.push({ key: "mindonation", label: "Amount per donation (USD)", type: "number", group: group, default: 0, min: 0, step: 0.01, keep: true, show: { session: "!" } });
 			}
 			alerts.push({ key: "password", label: "Session password (if set)", type: "password", group: group, keep: true, show: { session: "!" } });
 			def.fields = alerts.concat(def.fields);

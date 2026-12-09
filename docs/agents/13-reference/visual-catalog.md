@@ -324,7 +324,7 @@ Browse all presets or choose a collection in [Overlay Studio](../../../overlays/
 | [Acid Subway](../../../overlays/editor.html?t=liquidlight&scene=subway) | Ride a corkscrewing tunnel of enamel chevrons and jewel-coloured lamps. |
 | [Mercury Orchard](../../../overlays/editor.html?t=liquidlight&scene=mercury) | A chrome sculpture sheds and gathers silver droplets under a ringed planet. |
 | [Spore Choir](../../../overlays/editor.html?t=liquidlight&scene=grove) | Luna moths weave between blacklight mushrooms as spores fall from their gills. |
-| [Phosphor Loom](../../../overlays/editor.html?t=liquidlight&scene=loom) | Light chases along a braided knot as its ribbons twist through one another. |
+| [Phosphor Loom](../../../overlays/editor.html?t=liquidlight&scene=loom) | Braided light ribbons with an optional transparent background. |
 | [Paper Sun](../../../overlays/editor.html?t=liquidlight&scene=paper) | Birds cross a tangerine sun above rolling layers of striped printer's ink. |
 | [The Eye Electric](../../../overlays/editor.html?t=liquidlight&scene=mesmer) | Fly through a moth's folding wings, a spiral shell and a working shutter in a collection of 256 animated subjects. Choose the original three-scene film under Reel. |
 | [Nacre Drift](../../../overlays/editor.html?t=liquidlight&scene=nacre) | Drift through a winding pearl-lined tunnel. Amber and turquoise light slide over ridges etched with Julia-set spirals. |
@@ -616,7 +616,9 @@ Each overlay has pace, screen and canvas controls. The side-view scenes can rota
 
 **Flying donuts** (`donuttoss`) [Editor](../../../overlays/editor.html?t=donuttoss) / [scene](../../../overlays/templates/impacts.js)
 
-- Presets Pink sprinkle barrage, Chocolate donut toss and Mixed box. Set a minimum donation and choose whether to show the donor and amount.
+- Presets Pink sprinkle barrage, Chocolate donut toss and Mixed box. Choose an exact or minimum donation and whether to show the donor and amount.
+
+**Illustrated donation animations** [UFO cattle call](../../../overlays/editor.html?t=ufopickup), [Cookie heist](../../../overlays/editor.html?t=cookieheist), [Popcorn panic](../../../overlays/editor.html?t=popcornpanic), [Kraken ink](../../../overlays/editor.html?t=krakenink), [Cuckoo call](../../../overlays/editor.html?t=cuckoocall), [Potion spill](../../../overlays/editor.html?t=potionspill), [Arcade prize claw](../../../overlays/editor.html?t=prizeclaw), [Piñata party](../../../overlays/editor.html?t=pinataparty). [Scenes](../../../overlays/templates/donation-effects.js)
 
 **Tomato splat** (`tomatosplat`) and **Breaking glass** (`glassbreak`) [Flying tomatoes](../../../overlays/editor.html?t=tomatosplat) / [Shop window shatter](../../../overlays/editor.html?t=glassbreak) / [scenes](../../../overlays/templates/impacts.js)
 

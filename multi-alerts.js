@@ -2428,7 +2428,10 @@ function handleIncomingPayload(payload) {
         if (!isValueAlertCategory(category) && (category || entry.event || entry.membership || entry.donoValue == null)) return;
         amount = pickDonationLabel(entry);
         const value = pickCashValue(entry, amount, pickSourceKey(entry));
-        if (!(value > 0) || value < settings.minDonationValue) return;
+        if (!(value > 0)) return;
+        if (urlParams.get('donationmatch') === 'exact') {
+          if (!(settings.minDonationValue > 0) || Math.round(value * 100) !== Math.round(settings.minDonationValue * 100)) return;
+        } else if (value < settings.minDonationValue) return;
         if (!amount) amount = '$' + value.toFixed(2);
       } else {
         let trigger = category;

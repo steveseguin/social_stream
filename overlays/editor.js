@@ -89,7 +89,11 @@ document.addEventListener("DOMContentLoaded", function () {
 		var target = new URLSearchParams(SSO.presetQuery(next, next.presets[0]));
 		var nextTrigger = SSO.alertFor(next, (next.presets[0] && next.presets[0].values) || {});
 		if (SSO.alertFor(def, cfg) && nextTrigger && (cfg.session || "").trim()) {
-			["session", "password", "mindonation"].forEach(function (key) { if (cfg[key] && (key !== "mindonation" || SSO.isDonationTrigger(nextTrigger))) { target.set(key, cfg[key]); } });
+			["session", "password"].forEach(function (key) { if (cfg[key]) target.set(key, cfg[key]); });
+			if (SSO.isDonationTrigger(nextTrigger)) {
+				if (cfg.mindonation) target.set("mindonation", cfg.mindonation);
+				if (cfg.donationmatch === "exact") target.set("donationmatch", "exact");
+			}
 			["server", "server2", "server3", "localserver", "localserverport", "lanonly"].forEach(function (key) {
 				if (extra.has(key)) { target.set(key, extra.get(key)); }
 			});
@@ -139,8 +143,8 @@ document.addEventListener("DOMContentLoaded", function () {
 	function visible(field) {
 		if (def.id === "frame" && field.key === "tagbg" && ["lk-signal", "lk-swiss", "lk-neon"].indexOf(cfg.style) !== -1) { return false; }
 		var trigger = SSO.alertFor(def, cfg);
-		if (def.alertTrigger && !trigger && ["session", "mindonation", "password"].indexOf(field.key) !== -1) { return false; }
-		if (field.key === "mindonation" && def.alertTrigger && !SSO.isDonationTrigger(trigger)) { return false; }
+		if (def.alertTrigger && !trigger && ["session", "password"].indexOf(field.key) !== -1) { return false; }
+		if ((field.key === "mindonation" || field.key === "donationmatch") && !SSO.isDonationTrigger(trigger)) { return false; }
 		if (trigger && (cfg.session || "").trim()) {
 			if (["onload", "onshow", "every", "replay", "when", "after"].indexOf(field.key) !== -1) { return false; }
 			if (def.id === "coins3d" && field.key === "length") { return true; }
@@ -548,16 +552,27 @@ document.addEventListener("DOMContentLoaded", function () {
 		if (typeof def.alertTrigger === "function") {
 			var display = new URLSearchParams(query);
 			if (!trigger || !(cfg.session || "").trim()) {
-				["session", "password", "server", "server2", "server3", "localserver", "localserverport", "lanonly", "mindonation"].forEach(function (key) { display.delete(key); });
-			} else if (!SSO.isDonationTrigger(trigger)) { display.delete("mindonation"); }
+				["session", "password", "server", "server2", "server3", "localserver", "localserverport", "lanonly", "mindonation", "donationmatch"].forEach(function (key) { display.delete(key); });
+			} else if (!SSO.isDonationTrigger(trigger)) {
+				display.delete("mindonation");
+				display.delete("donationmatch");
+			}
 			displayQuery = display.toString();
 		}
 		var link = viewerBase + "?" + displayQuery;
 		$("url").value = link;
 		$("open").href = link;
+		var liveAlert = trigger && (cfg.session || "").trim();
+		if (def.alertTrigger) $("open").textContent = liveAlert ? "Open live alert" : "Open";
+		var alertHint = "";
+		if (liveAlert) {
+			alertHint = " The live alert stays clear until a matching event arrives. Use Replay to see a sample.";
+		} else if (trigger) {
+			alertHint = " The preview uses sample data. Enter your SSN session ID for live " + (SSO.isDonationTrigger(trigger) ? "donations." : "events.");
+		}
 		$("hint").innerHTML = still ? still.hint : "In OBS: <b>Sources → + → Browser</b>, paste the link, and set width <b>" + s[0] + "</b> and height <b>" + s[1] + "</b>. Bookmark this page to edit it later." +
 			// A moment with a name or amount in it can be played by the alert box for real events.
-			(trigger ? " The preview uses sample data. Enter your SSN session ID for live " + (SSO.isDonationTrigger(trigger) ? "donations." : "events.") : def.fields.some(function (f) { return f.live; }) ? " To play it for real follows, subs and tips with the viewer's name filled in, paste the link into the <b>Media</b> box of an alert under <b>Multi-Stream Alert Box → Event animations &amp; sound effects</b> in Social Stream Ninja." : "");
+			(trigger ? alertHint : def.fields.some(function (f) { return f.live; }) ? " To play it for real follows, subs and tips with the viewer's name filled in, paste the link into the <b>Media</b> box of an alert under <b>Multi-Stream Alert Box → Event animations &amp; sound effects</b> in Social Stream Ninja." : "");
 		if (def.id === "seasonalvisitor") {
 			var chatLink = document.createElement("a");
 			chatLink.href = "../docs/games-gallery.html#" + (cfg.visitor === "turkey" ? "cranberryturkey" : "christmasmouse");
