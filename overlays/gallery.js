@@ -518,8 +518,25 @@
 					pump();
 				}
 				item.box._finish = finish;
-				frame.onload = function () { settle = setTimeout(finish, 250); };
-				timeout = setTimeout(finish, 4000);
+				frame.onload = function () {
+					if (item.box._finish !== finish || frame.parentNode !== item.box) return;
+					frame.onload = null;
+					clearTimeout(timeout);
+					settle = setTimeout(finish, 250);
+				};
+				timeout = setTimeout(function () {
+					var box = item.box;
+					if (box._finish !== finish) return;
+					if (frame.parentNode === box) {
+						frame.remove();
+						// Keep the existing Customize link usable, and don't requeue while still visible.
+						var fallback = document.createElement("span");
+						fallback.className = "preview-unavailable";
+						fallback.textContent = "Preview unavailable";
+						box.appendChild(fallback);
+					}
+					finish();
+				}, 4000);
 				frame.src = "view.html?" + query(item.card) + "&preview=gallery";
 				frame._card = item.card;
 				item.box.appendChild(frame);
