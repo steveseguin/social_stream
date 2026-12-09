@@ -23,12 +23,31 @@ const source = original.slice(0, bootstrap) + `
 })();`;
 const catalog = file => '{name:"r+toast",is_subs_only:false,position:0,file:"https://example.com/' + file + '.gif"}';
 
-function fixture() {
+function fixture(transport = 'direct') {
     const catalogRequests = [], batches = [], delivered = [];
     const timers = new Map(), window = {};
     let id = 0, now = 100000;
+    let aborts = 0;
+    const request = (url, signal) => new Promise((resolve, reject) => {
+        catalogRequests.push({url, finish: file => {
+            const html = catalog(file);
+            resolve({ok: true, html, text: async () => html});
+        }});
+        if (signal) signal.addEventListener('abort', () => {
+            aborts++;
+            reject(new Error('aborted'));
+        });
+    });
+    if (transport === 'electron') window.ninjafy = { fetchRumbleHtml: url => request(url) };
+    const chrome = transport === 'extension' ? {runtime: {
+        id: 'fixture',
+        sendMessage(_id, envelope, callback) {
+            assert.equal(envelope.data.cmd, 'rumbleFetchHtml');
+            request(envelope.data.url).then(callback);
+        }
+    }} : undefined;
     const context = vm.createContext({
-        window, URL, URLSearchParams, AbortController,
+        window, chrome, URL, URLSearchParams, AbortController,
         Date: class extends Date { static now() { return now; } },
         setTimeout(fn, delay) {
             timers.set(++id, { fn, at: now + delay });
@@ -43,10 +62,9 @@ function fixture() {
             events.push({type: 'messages', data: {messages: [msg]}});
             return {events, serverTime: now};
         },
-        fetch(url) {
-            return new Promise(resolve => catalogRequests.push({
-                url, finish: file => resolve({ok: true, text: async () => catalog(file)})
-            }));
+        fetch(url, options) {
+            assert.equal(transport, 'direct');
+            return request(url, options.signal);
         }
     });
     vm.runInContext(source, context);
@@ -62,7 +80,7 @@ function fixture() {
         }
         for (let i = 0; i < 25; i++) await Promise.resolve();
     }
-    return { state, syncSseForStream, stopSseLoop, catalogRequests, batches, delivered, advance };
+    return { state, syncSseForStream, stopSseLoop, catalogRequests, batches, delivered, advance, aborts: () => aborts };
 }
 
 test('Rumble chat and initial-history handling continue while the emote catalog waits', async () => {
@@ -101,3 +119,33 @@ test('a late old-stream catalog never decorates current-stream messages', async 
     assert.match(f.delivered.at(-1).text, /example\.com\/current\.gif/);
     assert.ok(f.delivered.every(x => !x.text.includes('stale.gif')));
 });
+
+for (const transport of ['direct', 'electron', 'extension']) {
+    test(transport + ': chat keeps moving through timeout and cooldown', async () => {
+        const f = fixture(transport);
+        f.syncSseForStream({id: '123'});
+        await f.advance(0);
+        for (let i = 0; i < 39; i++) await f.advance(250);
+        assert.equal(f.batches.length, 40);
+        assert.equal(f.delivered.length, 41); // 40 live, one seeded
+        assert.equal(f.catalogRequests.length, 1);
+        assert.equal(f.state.sseEmoteCatalogRetryAfter, 0);
+        await f.advance(250);
+        assert.equal(f.state.sseEmoteCatalogRetryAfter, 140000);
+        assert.equal(f.aborts(), transport === 'direct' ? 1 : 0);
+        assert.equal(f.state.sseActive, true);
+        for (let i = 0; i < 119; i++) await f.advance(250);
+        assert.equal(f.catalogRequests.length, 1);
+        assert.equal(f.batches.length, 160);
+        await f.advance(250);
+        assert.equal(f.catalogRequests.length, 2);
+        f.catalogRequests[0].finish('late');
+        f.catalogRequests[1].finish('recovered');
+        await f.advance(0);
+        await f.advance(250);
+        assert.equal(f.delivered.length, 163); // 162 live, one seeded
+        assert.equal(new Set(f.delivered.map(x => x.msg.id)).size, 163);
+        assert.ok(f.delivered.slice(1, -1).every(x => x.text === ':r+toast:'));
+        assert.match(f.delivered.at(-1).text, /example\.com\/recovered\.gif/);
+    });
+}
