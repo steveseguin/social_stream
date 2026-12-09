@@ -27,6 +27,7 @@
 			var fileList = document.getElementById("fileList");
 			var previewFrame = document.getElementById("previewFrame");
 			var emptyPreview = document.getElementById("emptyPreview");
+			var livePreviewHint = document.getElementById("livePreviewHint");
 			var previewBtn = document.getElementById("previewBtn");
 			var livePreviewBtn = document.getElementById("livePreviewBtn");
 			var exportBtn = document.getElementById("exportBtn");
@@ -101,11 +102,13 @@
 
 			previewBtn.addEventListener("click", function () {
 				renderPreview();
+				revealPreview();
 			});
 
 			if (livePreviewBtn) {
 				livePreviewBtn.addEventListener("click", function () {
 					renderLivePreview();
+					revealPreview();
 				});
 			}
 
@@ -115,6 +118,7 @@
 
 			clearBtn.addEventListener("click", function () {
 				resetState();
+				document.querySelector('[data-file-input="zipInput"]').focus();
 			});
 
 			if (copyPromptBtn && fallbackPromptText) {
@@ -190,6 +194,7 @@
 				fileInput.value = "";
 				folderInput.value = "";
 				document.getElementById("previewModeLabel").textContent = "Widget preview";
+				livePreviewHint.hidden = true;
 				emptyPreview.style.display = "";
 				statusBox.textContent = "Waiting for overlay files.";
 				fileList.innerHTML = "";
@@ -243,7 +248,7 @@
 						sessionInput.value = querySession;
 						saveSession();
 					}
-					if (queryPassword && passwordInput && !passwordInput.value) {
+					if (queryPassword && queryPassword !== "false" && passwordInput && !passwordInput.value) {
 						passwordInput.value = queryPassword;
 					}
 					if (querySession) return;
@@ -392,7 +397,7 @@
 				var lines = [
 					"Social Stream Ninja Imported Overlay",
 					"",
-					"Works with the Social Stream Ninja Windows desktop app and Chrome extension.",
+					"Works with the Social Stream Ninja desktop app and Chrome extension.",
 					"Keep your chosen SSN version running while streaming.",
 					"Use the exported HTML file as an OBS Browser Source; do not use the original zip or importer page.",
 					"",
@@ -558,9 +563,7 @@
 					state.remoteAssetsEmbedded = stats.embedded;
 					state.remoteAssetsFailed = stats.failed;
 					state.processing = false;
-					updateFileList(detected, [(sessionInput.value || "").trim()
-						? "Ready. Demo Preview is loaded. Click Live Preview to test real SSN chat, then download the OBS HTML."
-						: "Ready. Demo Preview is loaded. Paste your SSN session ID next so Live Preview and the downloaded file can receive chat."]);
+					updateFileList(detected, ["Ready. Widget files loaded."]);
 					refreshButtons();
 					renderPreview();
 				}).catch(function (error) {
@@ -775,7 +778,7 @@
 				var warnings = [];
 				var combined = [html || "", css || "", js || ""].join("\n");
 				addWarningIf(warnings, /\bSE_API\b|streamelements\.com\/api|api\.streamelements\.com/i.test(combined), "StreamElements account APIs may require manual replacement.");
-				addWarningIf(warnings, /\bStreamlabs\b|streamlabs\.com\/api/i.test(combined), "Streamlabs account APIs may require manual replacement.");
+				addWarningIf(warnings, /streamlabs\.com\/api/i.test(combined) || /\b(?:window\.Streamlabs\b|typeof\s+Streamlabs\b|Streamlabs\s*\.(?!com\b))/i.test(js), "Streamlabs account APIs may require manual replacement.");
 				addWarningIf(warnings, /\bTwitch\.ext\b|extension\.twitch\.tv/i.test(combined), "Twitch extension APIs are not available in standalone OBS overlays.");
 				addWarningIf(warnings, /\b(localStorage|sessionStorage)\b/i.test(combined), "Widget store state may not match StreamElements overlay-store behavior.");
 				addWarningIf(warnings, /(\$|jQuery)\.fn\.|\.slick\(|\.select2\(|\.draggable\(|\.resizable\(/i.test(combined), "Custom jQuery plugins are not bundled by the importer.");
@@ -1184,9 +1187,17 @@
 				return value.toLowerCase();
 			}
 
+			function revealPreview() {
+				if (window.matchMedia("(max-width: 900px)").matches) {
+					document.querySelector(".main").scrollIntoView({ block: "start" });
+					document.getElementById("previewModeLabel").focus({ preventScroll: true });
+				}
+			}
+
 			function renderPreview() {
 				if (state.processing || !(state.html || state.css || state.js)) return;
 				state.previewMode = "demo";
+				livePreviewHint.hidden = true;
 				document.getElementById("previewModeLabel").textContent = "Demo preview · sample messages";
 				previewFrame.srcdoc = buildExportHTML({ preview: true });
 				emptyPreview.style.display = "none";
@@ -1200,10 +1211,10 @@
 					return;
 				}
 				state.previewMode = "live";
+				livePreviewHint.hidden = false;
 				document.getElementById("previewModeLabel").textContent = "Live preview · SSN chat";
 				previewFrame.srcdoc = buildExportHTML({ preview: false });
 				emptyPreview.style.display = "none";
-				updateFileList(state.detected, ["Give Live Preview a moment to connect, then send a new chat message."]);
 			}
 
 			function exportOverlay() {
@@ -1267,8 +1278,8 @@
 					"<title>" + escapeHTML(title) + "</title>",
 					"<meta name=\"generator\" content=\"Social Stream Ninja SE Widget Importer\">",
 					extraHead,
+					"<style>html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:transparent;}</style>",
 					"<style>",
-					"html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:transparent;}",
 					safeStyleText(state.css),
 					"</style>",
 					"</head>",

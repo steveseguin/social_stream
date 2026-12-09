@@ -75,7 +75,7 @@
                     </div>
                     <div>
                         <h3>2. Paste your broadcast link</h3>
-                        <p>Paste your YouTube watch link or chat popout link and click <strong>Open stream</strong>. With a chat link, SSN opens the matching video in its own player. Twitch and Kick links work here too.</p>
+                        <p>Paste the link you use to watch your live broadcast and click <strong>Open stream</strong>. YouTube, Twitch and Kick chat popout links also open the matching video.</p>
                         <figure class="guide-shot">
                             <a href="images/guides/restream-open-link.png"><img alt="Restream video dialog with a YouTube watch link in the Stream or chat popout link field and the Open stream button." height="540" loading="lazy" src="images/guides/restream-open-link.png" width="1422"></a>
                         </figure>
@@ -93,9 +93,10 @@
                     </figure>
                 </div>
                 <details>
-                    <summary>The video is still waiting, or YouTube wants me to sign in</summary>
+                    <summary>YouTube playback is waiting or stopped</summary>
                     <p>Confirm your broadcast is live, then choose <strong>Show feed player</strong> to see what YouTube is showing. If you see a Play button, press it. Return to SSN and choose <strong>Retry playback</strong> if it appears.</p>
                     <p>If YouTube requests a login, choose <strong>Sign in to YouTube...</strong> in SSN. Use a Google account that can watch this broadcast. Close the sign-in window when finished. SSN checks the video again using that account.</p>
+                    <p>After a playback error, wait for <strong>Ready to restream</strong> and click <strong>Start</strong> beside each destination again. If YouTube repeatedly stops your own broadcast, <a href="#obs-input">send the video directly from OBS</a>.</p>
                 </details>
                 <details><summary>I'm already capturing chat from this source</summary><p>Open the source's gear and choose <strong>Restream video...</strong> to use its link and browser session. For a YouTube channel with several live broadcasts, choose the one to send.</p></details>
                 <details><summary>My File menu only has RTMP Input</summary><p>Update to v0.4.59 or later to use <strong>File &gt; Restream video...</strong>. In v0.4.57 and v0.4.58, add the individual live broadcast as a Standard source, enable <strong>Local video feed</strong> in its gear menu, and activate it. Open <strong>Restream...</strong> from that gear and keep the source active while sending video. For YouTube, use <strong>Paste a video link or ID</strong> when adding the broadcast.</p></details>
@@ -104,7 +105,7 @@
 
             <section class="guide-card">
                 <h2 id="destinations">Go live on Twitch and Kick</h2>
-                <p>Each destination is a channel you want to broadcast to. Its <strong>stream key</strong> gives SSN permission to send video to that channel.</p>
+                <p>Each destination is a channel you want to broadcast to. Its <strong>stream key</strong> gives SSN permission to send video to that channel. Passthrough is automatic. Each channel receives a copy of the encoded video and audio from your input.</p>
                 <div class="guide-step-layout">
                     <div>
                         <h3>Save your channels</h3>
@@ -129,6 +130,7 @@
                     </figure>
                 </div>
                 <details><summary>I also want to send a direct OBS input to YouTube</summary><p>Choose <strong>Custom RTMP</strong> and use the server URL and stream key from YouTube Studio. Skip this destination if OBS already sends that broadcast to YouTube.</p></details>
+                <details><summary>Kick connects in OBS but fails in SSN</summary><p>If the Kick server URL ends at <code>.global-contribute.live-video.net</code>, use <code>/app</code> after the hostname. Enter the stream key in its own field, save the destination and click <strong>Start</strong>.</p></details>
             </section>
 
             <section class="guide-card">

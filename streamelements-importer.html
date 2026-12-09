@@ -190,6 +190,8 @@
 			color: #8fc5ff;
 		}
 
+		.preview-back { display: none; }
+
 		.drop-zone {
 			border: 1px dashed var(--line);
 			border-radius: 8px;
@@ -566,9 +568,11 @@
 			}
 
 			.main {
-				height: 70vh;
+				height: 100vh;
+				height: 100dvh;
 			}
 			.toolbar { flex-wrap: wrap; }
+			.preview-back { display: inline; }
 		}
 	</style>
 </head>
@@ -576,7 +580,7 @@
 	<div class="app">
 		<aside class="sidebar">
 			<h1 class="brand"><span class="dot" aria-hidden="true"></span><span>StreamElements Chat Importer</span></h1>
-			<div class="hint">Bring a custom chat skin to Social Stream Ninja and download an OBS overlay. Works with the SSN Windows desktop app and Chrome extension.</div>
+			<div class="hint">Preview a chat widget with the SSN desktop app or Chrome extension and download it for OBS.</div>
 			<a class="guide-link" href="./docs/streamelements-chat-guide.html" target="_blank" rel="noopener">Setup guide &amp; supported widgets ↗</a>
 
 
@@ -625,7 +629,7 @@
 			<details class="session-help">
 				<summary>Where do I find this?</summary>
 				<ol>
-					<li>Open the Social Stream Ninja Windows app or Chrome extension popup.</li>
+					<li>Open the Social Stream Ninja desktop app or Chrome extension popup.</li>
 					<li>Open <strong>Session Options</strong>.</li>
 					<li>Copy the value under <strong>Your unique session ID is below</strong>.</li>
 					<li>If it was not filled automatically, paste it here. It is the same value used in overlay URLs after <code>?session=</code>.</li>
@@ -757,9 +761,10 @@ Test viewer, VIP/mod/subscriber, donation, badge, media, delete, clear, empty-me
 		<main class="main">
 			<div class="toolbar">
 				<div>
-					<div class="toolbar-title" id="previewModeLabel" role="status">Widget preview</div>
-					<div class="hint">Demo Preview shows sample messages. Live Preview listens to the SSN app or extension.</div>
+					<div class="toolbar-title" id="previewModeLabel" role="status" tabindex="-1">Widget preview</div>
+					<div class="hint" id="livePreviewHint" hidden>Send a new chat message and check that it appears in the SSN dock.</div>
 				</div>
+				<a class="guide-link preview-back" href="#previewStep">Back to setup</a>
 				<button id="clearBtn" type="button">Clear import</button>
 			</div>
 			<div class="preview-wrap">

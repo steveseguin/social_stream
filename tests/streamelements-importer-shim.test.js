@@ -21,7 +21,7 @@ async function run() {
 		}));
 		await page.goto(pathToFileURL(path.join(root, "streamelements-importer.html")).href + "?session=test-session&password=test-password&server2=" + encodeURIComponent(relayURL));
 		const setupText = await page.locator("body").innerText();
-		assert.ok(setupText.includes("Windows desktop app"), "importer should name desktop-app support");
+		assert.ok(setupText.includes("SSN desktop app"), "importer should name desktop-app support");
 		assert.ok(setupText.includes("Chrome extension"), "importer should name extension support");
 		assert.ok(setupText.includes("OBS Browser Source setup appears after download"), "importer should direct users to setup for their connection");
 		assert.strictEqual(await page.locator("#previewBtn").innerText(), "Demo Preview");
@@ -43,7 +43,7 @@ async function run() {
 			{
 				name: "css.txt",
 				mimeType: "text/plain",
-				buffer: Buffer.from(".chat-row img { width: 24px; height: 24px; }")
+				buffer: Buffer.from('@import url("data:text/css,%23chat-container%7Bpadding-left%3A7px%7D");\n.chat-row img { width: 24px; height: 24px; }')
 			},
 			{
 				name: "fields.txt",
@@ -93,6 +93,7 @@ async function run() {
 		assert.ok((await page.locator("#statusBox").innerText()).startsWith("Ready."), "successful import should state the next step first");
 		const frame = page.frames().find(candidate => candidate !== page.mainFrame());
 		await frame.waitForFunction(() => window.SSNSECompat && document.getElementById("chat-container"));
+		await frame.waitForFunction(() => getComputedStyle(document.getElementById("chat-container")).paddingLeft === "7px");
 		assert.strictEqual(await frame.locator("iframe").count(), 0, "Demo Preview must not connect to live chat");
 		assert.strictEqual(await frame.evaluate(() => window.SSN_SE_COMPAT_CONFIG.session), "", "demo code must not contain the session ID");
 		assert.strictEqual(await frame.evaluate(() => window.SSN_SE_COMPAT_CONFIG.password), "", "demo code must not contain the session password");
@@ -295,7 +296,7 @@ async function checkImportLifecycle(page) {
 
 const publicGuide = fs.readFileSync(path.join(root, "docs", "templates.html"), "utf8");
 assert.ok(publicGuide.includes('id="streamelements-importer-guide"'), "templates page should contain the public importer guide");
-assert.ok(publicGuide.includes("This works with both the SSN Windows desktop app and Chrome extension"));
+assert.ok(publicGuide.includes("This works with both the SSN desktop app and Chrome extension"));
 
 const popup = fs.readFileSync(path.join(root, "popup.html"), "utf8");
 assert.ok(popup.includes("Import StreamElements / Streamlabs chat skin"), "popup should name the importer clearly");
