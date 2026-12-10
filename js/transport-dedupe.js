@@ -1,4 +1,4 @@
-(function (global) {
+(function installTransportDedupe(global) {
 	"use strict";
 
 	var DEFAULT_ID_TTL_MS = 12000;
@@ -104,6 +104,7 @@
 				});
 				if (now - newestSeenAt > idTtl) recentIds.delete(seenKey);
 			});
+			if (options.suppressIdReplays && recentIds.has(key)) return true;
 			var seenSources = recentIds.get(key) || {};
 			var duplicate = Object.keys(seenSources).some(function (seenSource) {
 				return seenSource !== source && now - seenSources[seenSource] <= idTtl;
@@ -120,6 +121,7 @@
 
 	global.SocialStreamTransportDedupe = {
 		create: create,
-		stableStringify: stableStringify
+		stableStringify: stableStringify,
+		getRuntimeSource: function () { return "(" + String(installTransportDedupe) + ")(window);"; }
 	};
 })(typeof window !== "undefined" ? window : this);

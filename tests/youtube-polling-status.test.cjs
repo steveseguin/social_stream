@@ -21,7 +21,7 @@ function fixture(fallback) {
     const context = vm.createContext({
         console, Date,
         document: { getElementById: id => id === 'poll-time' ? status : { setAttribute() {} } },
-        liveChatId: 'fixture-chat', liveChatConnectionGeneration: 0, fetchTimeout: null,
+        liveChatId: 'fixture-chat', liveChatConnectionGeneration: 0, waitingForChatAfter503: false, fetchTimeout: null,
         liveChatStreamActive: false, liveChatStreamAbortController: null,
         liveChatPollingFallbackActive: fallback, isPageVisible: true,
         setTrackedTimeout(callback, delay) { timers.push({ callback, delay }); return timers.length; },

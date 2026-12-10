@@ -12,19 +12,25 @@ async function run() {
 	await page.route(/^https?:/, route => route.abort());
 
 	try {
-		await page.goto(pathToFileURL(path.join(root, "streamelements-importer.html")).href + "?session=test-session&password=test-password");
+		const relayURL = "wss://relay.example.test/chat?room=1&mode=live";
+		await page.routeWebSocket(relayURL, socket => socket.onMessage(raw => {
+			const join = JSON.parse(raw);
+			if (join.join === "test-session" && join.in === 4) {
+				socket.send(JSON.stringify({ id: 42, chatname: "Viewer", chatmessage: "Custom relay message" }));
+			}
+		}));
+		await page.goto(pathToFileURL(path.join(root, "streamelements-importer.html")).href + "?session=test-session&password=test-password&server2=" + encodeURIComponent(relayURL));
 		const setupText = await page.locator("body").innerText();
-		assert.ok(setupText.includes("Windows desktop app"), "importer should name desktop-app support");
+		assert.ok(setupText.includes("SSN desktop app"), "importer should name desktop-app support");
 		assert.ok(setupText.includes("Chrome extension"), "importer should name extension support");
-		assert.ok(setupText.includes("enable Local file"), "importer should explain the OBS local-file step");
-		assert.ok(setupText.includes("choose the downloaded HTML"), "importer should explain which file goes into OBS");
+		assert.ok(setupText.includes("OBS Browser Source setup appears after download"), "importer should direct users to setup for their connection");
 		assert.strictEqual(await page.locator("#previewBtn").innerText(), "Demo Preview");
 		assert.strictEqual(await page.locator("#livePreviewBtn").innerText(), "Live Preview");
 		assert.strictEqual(await page.locator("#sessionInput").getAttribute("value"), null);
 		assert.strictEqual(await page.locator("#sessionInput").evaluate(element => element.value), "test-session");
 		assert.strictEqual(await page.locator("#passwordInput").evaluate(element => element.value), "test-password");
 		assert.strictEqual(
-			await page.locator('.guide-link[href="./docs/streamelements-chat-guide.html"]').count(),
+			await page.locator('.guide-link[href="https://socialstream.ninja/docs/streamelements-chat-guide.html"]').count(),
 			1,
 			"importer should link to the full checklist"
 		);
@@ -37,7 +43,7 @@ async function run() {
 			{
 				name: "css.txt",
 				mimeType: "text/plain",
-				buffer: Buffer.from(".chat-row img { width: 24px; height: 24px; }")
+				buffer: Buffer.from('@import url("data:text/css,%23chat-container%7Bpadding-left%3A7px%7D");\n.chat-row img { width: 24px; height: 24px; }')
 			},
 			{
 				name: "fields.txt",
@@ -87,9 +93,11 @@ async function run() {
 		assert.ok((await page.locator("#statusBox").innerText()).startsWith("Ready."), "successful import should state the next step first");
 		const frame = page.frames().find(candidate => candidate !== page.mainFrame());
 		await frame.waitForFunction(() => window.SSNSECompat && document.getElementById("chat-container"));
+		await frame.waitForFunction(() => getComputedStyle(document.getElementById("chat-container")).paddingLeft === "7px");
 		assert.strictEqual(await frame.locator("iframe").count(), 0, "Demo Preview must not connect to live chat");
 		assert.strictEqual(await frame.evaluate(() => window.SSN_SE_COMPAT_CONFIG.session), "", "demo code must not contain the session ID");
 		assert.strictEqual(await frame.evaluate(() => window.SSN_SE_COMPAT_CONFIG.password), "", "demo code must not contain the session password");
+		assert.ok(!(await frame.evaluate(() => window.SSN_SE_COMPAT_CONFIG.relayParams)), "demo should not embed a relay address");
 		await frame.waitForTimeout(1800);
 		await frame.evaluate(() => window.SSNSECompat.receive({ action: "clear" }));
 
@@ -135,12 +143,14 @@ async function run() {
 		const exportedHTML = fs.readFileSync(await download.path(), "utf8");
 		assert.ok(exportedHTML.includes('"session":"test-session"'), "export should embed the session supplied by the popup URL");
 		assert.ok(exportedHTML.includes('"password":"test-password"'), "export should embed the optional session password");
+		const exportConfig = JSON.parse(exportedHTML.match(/window\.SSN_SE_COMPAT_CONFIG=(.+?);<\/script>/)[1]);
+		assert.strictEqual(new URLSearchParams(exportConfig.relayParams).get("server2"), relayURL, "the local OBS file must retain the selected chat relay");
 		assert.ok(exportedHTML.includes('"autoRemoveAfterSeconds":0'), "export should preserve the user's disabled auto-hide setting");
 		assert.ok(exportedHTML.includes('"maxMessages":20'), "export should preserve the user's message-limit setting");
 		assert.ok(exportedHTML.includes("window.SSNSECompat.start()"), "export should include and start the compatibility runtime");
 		assert.ok(await page.locator("#exportModal").evaluate(element => element.classList.contains("open")), "export should show the OBS handoff steps");
 		assert.ok((await page.locator("#exportModal").innerText()).includes("Enable Local file"));
-		assert.ok((await page.locator("#exportModal").innerText()).includes("do not need to paste a session ID or edit a URL in OBS"));
+		assert.ok((await page.locator("#exportModal").innerText()).includes("Your SSN session is already saved inside the downloaded file."));
 		assert.strictEqual(await page.locator("#exportSessionHint").count(), 0, "simple OBS handoff should not show a URL override");
 
 		await page.keyboard.press("Tab");
@@ -176,6 +186,11 @@ async function run() {
 		assert.strictEqual(await page.locator("#messageDuration").isEnabled(), true);
 
 		await checkImportLifecycle(page);
+
+		await page.goto(pathToFileURL(path.join(root, "streamelements-importer.html")).href + "?session=test-session&password=test-password");
+		await page.setInputFiles("#fileInput", [{ name: "widget.html", mimeType: "text/html", buffer: Buffer.from('<div id="log"></div>') }]);
+		await page.locator("#exportBtn").click();
+		assert.ok((await page.locator("#exportSessionMessage").innerText()).includes("file:///"), "password-protected direct connections need a local file URL in OBS");
 
 		console.log("StreamElements importer shim regression tests passed");
 	} finally {
@@ -218,6 +233,14 @@ async function checkImportLifecycle(page) {
 	await page.locator("#livePreviewBtn").click();
 	await frame.waitForFunction(() => window.SSN_SE_COMPAT_CONFIG && window.SSN_SE_COMPAT_CONFIG.preview === false && document.querySelector("iframe"));
 	assert.ok((await frame.locator("iframe").getAttribute("src")).includes("room=test-session"), "live preview must use the chosen session");
+	await frame.getByText("Custom relay message", { exact: true }).waitFor();
+	await frame.evaluate(() => {
+		const message = { chatname: "Viewer", chatmessage: "Same text" };
+		["server", "server", "p2p", "p2p"].forEach(source => window.SSNSECompat.receive(message, source));
+		window.SSNSECompat.receive({ id: 42, chatname: "Viewer", chatmessage: "Custom relay message" }, "server");
+	});
+	assert.strictEqual(await frame.getByText("Same text", { exact: true }).count(), 2, "pair mirrored messages without collapsing repeated chat");
+	assert.strictEqual(await frame.getByText("Custom relay message", { exact: true }).count(), 1, "ignore a replay of the same message ID");
 	await page.locator("#previewBtn").click();
 	await frame.waitForFunction(() => window.SSN_SE_COMPAT_CONFIG && window.SSN_SE_COMPAT_CONFIG.preview === true);
 	assert.strictEqual(await frame.locator("iframe").count(), 0, "switching back to Demo must remove the live bridge");
@@ -273,7 +296,7 @@ async function checkImportLifecycle(page) {
 
 const publicGuide = fs.readFileSync(path.join(root, "docs", "templates.html"), "utf8");
 assert.ok(publicGuide.includes('id="streamelements-importer-guide"'), "templates page should contain the public importer guide");
-assert.ok(publicGuide.includes("This works with both the SSN Windows desktop app and Chrome extension"));
+assert.ok(publicGuide.includes("This works with both the SSN desktop app and Chrome extension"));
 
 const popup = fs.readFileSync(path.join(root, "popup.html"), "utf8");
 assert.ok(popup.includes("Import StreamElements / Streamlabs chat skin"), "popup should name the importer clearly");

@@ -184,7 +184,7 @@ div > span {
   vertical-align: top;
   display: block;
 }
-[data-viewers] {
+[data-viewers], [data-likes] {
   font-size: calc(30% * var(--scale));
   margin: 0;
   line-height: 1.2;
@@ -199,7 +199,7 @@ div > span {
   display:none!important;
 }
 [data-viewers]::before {
-  content: "views: "; /* YouTube's API requires "views" instead of "👁️" */
+  content: var(--viewer-prefix, "views: "); /* YouTube's API requires "views" instead of "👁️" */
 }
 
 [data-chatters] {
@@ -295,7 +295,7 @@ span.zero-width-parent img.zero-width-emote {
 .align-center .sourceStatHolder {
   justify-content: center;
 }
-.align-center [data-viewers],
+.align-center [data-viewers], .align-center [data-likes],
 .align-center [data-chatters] {
   text-align: center !important;
   justify-content: center;
@@ -345,7 +345,7 @@ span.zero-width-parent img.zero-width-emote {
   gap: calc(4px * var(--scale));
   min-width:unset;
 }
-.style-compact [data-viewers],
+.style-compact [data-viewers], .style-compact [data-likes],
 .style-compact [data-chatters] {
   font-size: calc(12px * var(--scale));
   margin: 0;
@@ -404,7 +404,7 @@ span.zero-width-parent img.zero-width-emote {
 	top: -1px;
 	position: relative;
 }
-.style-modern [data-viewers], 
+.style-modern [data-viewers], .style-modern [data-likes],
 .style-modern [data-chatters] {
   font-size: calc(19px * var(--scale));
   margin: 0;
@@ -439,7 +439,7 @@ span.zero-width-parent img.zero-width-emote {
   gap: calc(1px * var(--scale));
   min-width: unset;
 }
-.style-minimal [data-viewers],
+.style-minimal [data-viewers], .style-minimal [data-likes],
 .style-minimal [data-chatters] {
   font-size: calc(11px * var(--scale));
   margin-right: 2px;
@@ -523,7 +523,7 @@ span.zero-width-parent img.zero-width-emote {
   padding: 0;
   margin-left: calc(4px * var(--scale));
 }
-.style-topbar [data-viewers], .style-topbar [data-chatters] {
+.style-topbar [data-viewers], .style-topbar [data-likes], .style-topbar [data-chatters] {
   font-size: calc(22px * var(--scale));
   margin: 0;
   padding-left: calc(5px * var(--scale));
@@ -547,7 +547,9 @@ span.zero-width-parent img.zero-width-emote {
 	margin-left: 11px;
 	margin-bottom: 5px;
 }
-	</style>
+
+[data-likes]::before { content: "\2665\fe0e "; margin-right: .18em; }
+</style>
 	<link rel="stylesheet" href="hype-layout.css" />
 	<script src="js/hype-layout.js"></script>
 </head>
@@ -670,6 +672,10 @@ function loadTranslationFromUrl() {
             if (data) {
                 translation = data;
                 applyHypeTitle();
+                if (showLikes) {
+                    if (showViewers) document.documentElement.style.setProperty("--viewer-prefix", JSON.stringify(getTranslation("hype-views-label", "views") + ": "));
+                    renderAggregatedViewerSnapshot();
+                }
             }
         })
         .catch(function(e) {
@@ -682,6 +688,7 @@ function getHypeTitleText() {
     if (customTitle) {
         return customTitle;
     }
+    if (showLikes) return showViewers ? getTranslation("hype-title-viewers-and-likes", "Viewers and likes") : getTranslation("hype-title-likes", "Likes");
     if (showViewers && showChatters) {
         return getTranslation("hype-title-chatters-and-viewers", "Active chatters and viewers in the last 5 minutes");
     }
@@ -979,6 +986,8 @@ if (urlParams.has("nooutline")) {
 }
 var showViewers = true;
 var showChatters = true;
+var counterMode = urlParams.get("counter");
+var showLikes = counterMode === "likes" || counterMode === "both";
 if (urlParams.has("viewersonly")) {
     showViewers = true;
     showChatters = false;
@@ -992,6 +1001,11 @@ if (urlParams.has("chattersonly")) {
     if (hypeContainer) {
         hypeContainer.classList.add("short");
     }
+}
+if (showLikes) {
+    showViewers = counterMode === "both";
+    showChatters = false;
+    hypeContainer.classList.toggle("short", !showViewers);
 }
 applyHypeTitle();
 loadTranslationFromUrl();
@@ -1116,6 +1130,7 @@ var lastUpdated = {};
 var hasViewerCount = {};
 var activeChatters = {};
 var aggregatedViewers = {};
+var platformLikes = Object.create(null);
 // Platform order: the app's shared setting, or &viewercountorder on this link.
 // Alphabetical stays the default, and is how unlisted platforms are arranged.
 var viewerCountOrder = SSNViewerCountOrder.create(urlParams);
@@ -1141,7 +1156,7 @@ function applyViewerCountOrder(container) {
 }
 
 function renderAggregatedViewerSnapshot() {
-    if (!showViewers || !aggregatedViewers || typeof aggregatedViewers !== "object") {
+    if ((!showViewers && !showLikes) || !aggregatedViewers || typeof aggregatedViewers !== "object") {
         return;
     }
     const hypeEl = document.getElementById("hype");
@@ -1150,7 +1165,14 @@ function renderAggregatedViewerSnapshot() {
         return;
     }
 
-    const types = sortSourceTypes(Object.keys(aggregatedViewers));
+    const likes = Object.create(null);
+    if (showLikes) {
+        Object.keys(platformLikes).forEach(function(type) {
+            const key = combineAll ? "global" : combineYouTube && type === "youtubeshorts" ? "youtube" : type;
+            likes[key] = (likes[key] || 0) + platformLikes[type];
+        });
+    }
+    const types = sortSourceTypes(Array.from(new Set((showViewers ? Object.keys(aggregatedViewers) : []).concat(Object.keys(likes)))));
     const visibleTypes = new Set(types);
 
     types.forEach(function(type) {
@@ -1168,7 +1190,7 @@ function renderAggregatedViewerSnapshot() {
             holder.appendChild(img);
         }
 
-        if (showViewers && !holder.querySelector("span[data-viewers][data-type='" + type + "']")) {
+        if (showViewers && type in aggregatedViewers && !holder.querySelector("span[data-viewers][data-type='" + type + "']")) {
             const v = document.createElement("span");
             v.dataset.viewers = "true";
             v.dataset.type = type;
@@ -1185,7 +1207,20 @@ function renderAggregatedViewerSnapshot() {
 
         const viewerSpan = holder.querySelector("span[data-viewers][data-type='" + type + "']");
         if (viewerSpan) {
-            viewerSpan.textContent = String(aggregatedViewers[type]);
+            if (type in aggregatedViewers) viewerSpan.textContent = String(aggregatedViewers[type]);
+            else viewerSpan.remove();
+        }
+        if (showLikes) {
+            let likeSpan = holder.querySelector("[data-likes]");
+            if (type in likes) {
+                if (!likeSpan) {
+                    likeSpan = document.createElement("span");
+                    likeSpan.dataset.likes = "true";
+                    holder.appendChild(likeSpan);
+                }
+                likeSpan.textContent = String(likes[type]);
+                likeSpan.setAttribute("aria-label", getTranslation("hype-title-likes", "Likes") + " · " + likes[type]);
+            } else if (likeSpan) likeSpan.remove();
         }
 
         hypeEl.appendChild(holder);
@@ -1208,6 +1243,7 @@ function handleClearAction(clearAction) {
     if (!clearAction || !clearAction.action) return;
     if (clearAction.action === "refreshSources") {
         aggregatedViewers = {};
+        platformLikes = Object.create(null);
         activeChatters = {};
         hasViewerCount = {};
         lastUpdated = {};
@@ -1220,19 +1256,36 @@ function handleClearAction(clearAction) {
     }
 }
 
+function setViewerSnapshot(snapshot) {
+    aggregatedViewers = Object.create(null);
+    Object.keys(snapshot).forEach(function(source) {
+        if (showLikes && !/^[\w-]+$/.test(source)) return;
+        let type = getSourceImage(source);
+        if (combineAll) type = "global";
+        else if (combineYouTube && type === "youtubeshorts") type = "youtube";
+        aggregatedViewers[type] = (aggregatedViewers[type] || 0) + (parseInt(snapshot[source], 10) || 0);
+    });
+}
+
+function storeLikeTotal(type, value) {
+    if (typeof type !== "string" || !/^[a-z0-9_]+$/i.test(type)) return;
+    if (typeof value !== "number" && !(typeof value === "string" && value.trim())) return;
+    const n = Number(value);
+    if (Number.isSafeInteger(n) && n >= 0) platformLikes[type] = n;
+}
+
 function processInput(data) {
     if (!SSNOverlayControl.accept(data, "hype")) return;
 
+    if (showLikes && data && data.event === "likes_update") {
+        storeLikeTotal(data.type, data.meta);
+        renderAggregatedViewerSnapshot();
+        return;
+    }
     if (data && data.event === "viewer_updates" && data.meta && typeof data.meta === "object") {
         if (!showViewers) return;
         viewerCountOrder.setAppOrder(data.order);
-        aggregatedViewers = {};
-        Object.keys(data.meta).forEach(function(platform) {
-            let type = getSourceImage(platform);
-            if (combineAll) type = "global";
-            else if (combineYouTube && type === "youtubeshorts") type = "youtube";
-            aggregatedViewers[type] = (aggregatedViewers[type] || 0) + (parseInt(data.meta[platform], 10) || 0);
-        });
+        setViewerSnapshot(data.meta);
         renderAggregatedViewerSnapshot();
         return;
     }
@@ -1259,6 +1312,17 @@ function processInput(data) {
     }
     viewerCountOrder.setAppOrder(data.hype.order);
     const viewerSources = (data.hype.viewers && typeof data.hype.viewers === "object") ? data.hype.viewers : {};
+    if (showLikes) {
+        if (data.hype.likes && typeof data.hype.likes === "object") {
+            platformLikes = Object.create(null);
+            Object.keys(data.hype.likes).forEach(function(type) { storeLikeTotal(type, data.hype.likes[type]); });
+        }
+        if (showViewers && data.hype.viewers) {
+            setViewerSnapshot(viewerSources);
+        }
+        renderAggregatedViewerSnapshot();
+        return;
+    }
     const chatterSources = (data.hype.chatters && typeof data.hype.chatters === "object") ? data.hype.chatters : {};
     let combinedData = data.hype.combined || {};
 

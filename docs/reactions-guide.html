@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Reactions Overlay guide - Social Stream Ninja</title>
+    <meta name="description" content="Show floating reactions in OBS, trigger a burst after ten TikTok taps and display live like totals. Find the right connection for your source.">
+    <link rel="canonical" href="https://socialstream.ninja/docs/reactions-guide.html">
+    <meta property="og:title" content="Reactions Overlay guide - Social Stream Ninja">
+    <meta property="og:description" content="Set up floating likes, TikTok combos and on-screen counters.">
+    <meta property="og:image" content="https://socialstream.ninja/docs/images/guides/reactions-picker.webp">
+    <link rel="icon" href="../icons/favicon.ico">
+    <link rel="stylesheet" href="css/styles.css">
+    <link rel="stylesheet" href="css/guides.css">
+    <link rel="stylesheet" href="css/site-shell.css">
+    <link rel="stylesheet" href="css/visual-guides.css">
+    <script src="js/site-shell.js"></script>
+</head>
+<body class="visual-guide">
+<header class="site-header"><div class="site-bar">
+<a class="site-brand" href="../index.html"><img src="../icons/logo.svg" width="32" height="32" alt=""><span>Social Stream Ninja</span></a>
+<nav class="site-nav" id="ssn-site-nav" aria-label="Main navigation">
+<a href="../index.html">Home</a>
+<a href="../docs/features.html">Features</a>
+<a href="../docs/inspiration.html">Inspiration</a>
+<a href="../docs/download.html">Download</a>
+<a href="../docs/guides.html">Guides</a>
+<a href="../docs/supported-sites.html">Supported Sites</a>
+<a href="../docs/overlay-gallery.html">Overlay Gallery</a>
+<a href="../docs/support.html">Support</a>
+</nav><div class="site-actions">
+<button class="site-theme" type="button" aria-label="Switch theme"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18Z" fill="currentColor" stroke="none"/></svg></button>
+<button class="site-menu" type="button" aria-label="Open navigation menu" aria-expanded="false" aria-controls="ssn-site-nav"><span aria-hidden="true">&#9776;</span></button>
+</div></div></header>
+<section class="page-hero"><div class="container">
+    <h1>Reactions Overlay</h1>
+    <p>Float hearts and emoji over your stream, celebrate a TikTok tap combo, or show a running like count.</p>
+</div></section>
+<main class="guide-section"><div class="container">
+    <nav class="guide-jump-links" aria-label="On this page">
+        <a href="#setup">OBS setup</a><a href="#combo">TikTok combos</a><a href="#connections">TikTok connections</a><a href="#platforms">Other platforms</a><a href="#counter">Like counters</a>
+    </nav>
+
+    <section class="guide-card" aria-labelledby="setup">
+        <h2 id="setup">Show reactions in OBS</h2>
+        <div class="guide-step-layout">
+            <ol>
+                <li>In Social Stream Ninja, open <strong>Alerts → Reactions Overlay</strong>. If it is hidden, search for <strong>Reactions Overlay</strong> to open it once. To keep it in Alerts, open the wrench (<strong>Customize panel</strong>), select <strong>Reactions Overlay</strong> and choose <strong>Save</strong>.</li>
+                <li>Pick a <strong>Like style</strong> and choose <strong>Copy link</strong>. In OBS, add a <strong>Browser Source</strong>, paste the URL and place it above your video.</li>
+                <li>With the browser source open, select <strong>Send test reaction</strong>. To compare platforms, open <strong>Test source reactions</strong> and choose a sample. After changing a style or setting, paste the updated link into OBS.</li>
+            </ol>
+            <figure class="guide-shot">
+                <img src="images/guides/reactions-picker.webp" width="515" height="210" alt="Platform reaction selected, with TikTok hearts, YouTube thumbs-up and Zoom applause in the preview.">
+                <figcaption>Classic hearts is the default. Choose Platform reaction for the source's artwork or matching emoji. The dock's floating reactions use this style automatically.</figcaption>
+            </figure>
+        </div>
+        <details class="guide-extra">
+            <summary>Compare source samples and like styles</summary>
+            <figure class="guide-shot guide-shot-compact">
+                <img src="images/guides/reactions-source-tests.webp" width="513" height="342" loading="lazy" alt="Source test buttons for TikTok likes and tap combos, YouTube emoji, Zoom applause, celebration and stars, eBay Live and MeetMe hearts, and Instagram post likes.">
+                <figcaption>Each button updates the labeled popup preview and requests a test in your open overlay. To check delivery, watch the overlay in OBS. You can try the samples before connecting a live source.</figcaption>
+            </figure>
+            <p>For likes, choose Classic hearts, Pixel hearts, Neon hearts, Bubble hearts, Comic pop, Gold stars or Emoji mix. Choose <strong>Platform reaction</strong> to use the reaction sent by the source. A supplied reaction image takes priority. If an image is missing or fails to load, the overlay uses the reported emoji or reaction name. TikTok taps use a pink heart and Instagram likes use a red heart.</p>
+        </details>
+    </section>
+
+    <section class="guide-card" aria-labelledby="combo">
+        <h2 id="combo">Trigger a burst after 10 TikTok taps</h2>
+        <p>In Standard mode, keep the TikTok LIVE page open. It captures tap counts automatically when TikTok supplies them.</p>
+        <p>Open <strong>Customize reactions overlay</strong>. Enable <strong>Minimum likes per combo</strong> and enter <strong>10</strong>. One viewer sending 4 taps and then 6 triggers one effect. Taps from different viewers stay separate. A 10-second pause starts a new combo for that viewer.</p>
+        <figure class="guide-shot guide-shot-compact">
+            <img src="images/guides/reactions-combo.webp" width="401" height="57" loading="lazy" alt="Minimum likes per combo switched on with a threshold of 10.">
+        </figure>
+        <p>To try this without a live stream, choose <strong>Test source reactions</strong> and click <strong>10 taps (4 + 6)</strong>. With the minimum set to 10, the second batch triggers the effect. The <strong>1 tap</strong> button lets you build up taps yourself. <strong>Page like</strong> simulates a Standard notice without a tap count.</p>
+        <p>For a fountain from the bottom right, enable <strong>Align reactions to</strong> and choose <strong>Right corner</strong>. Enable <strong>Layout style</strong> and choose <strong>Fountain burst</strong>. Set <strong>Direction</strong> to <strong>Fall</strong> to release from the top right instead. Use <strong>Quantity</strong> for one icon or a burst and <strong>Burst count</strong> for the number of icons in a burst.</p>
+    </section>
+
+    <section class="guide-card" aria-labelledby="connections">
+        <h2 id="connections">Choose a TikTok connection</h2>
+        <p>A floating like needs a like event. A combo also needs the viewer's identity and tap count. The room total is a separate number supplied by TikTok. To stop likes and totals while keeping chat, turn on <strong>Disable TikTok like capture</strong> in Global Settings.</p>
+        <table class="guide-table guide-table-stack" aria-labelledby="connections">
+            <thead><tr><th scope="col">Connection</th><th scope="col">Floating likes</th><th scope="col">Tap combos</th><th scope="col">Room total</th></tr></thead>
+            <tbody>
+                <tr><td data-label="Connection"><strong>Standard TikTok LIVE page</strong><br>Chrome extension or desktop app</td><td data-label="Floating likes">On by default. Uses visible notices if the live event feed is unavailable.</td><td data-label="Tap combos">When the page supplies tap counts</td><td data-label="Room total">Also enable <strong>Send platform like totals</strong></td></tr>
+                <tr><td data-label="Connection"><strong>TikTok via Euler</strong><br>Chrome extension, WebSocket</td><td data-label="Floating likes">On by default</td><td data-label="Tap combos">Yes</td><td data-label="Room total">Yes</td></tr>
+                <tr><td data-label="Connection"><strong>TikTok WebSocket</strong><br>Desktop app, including Auto on WebSocket, Compatibility, Local Signer, Euler Proxy and Euler Signing</td><td data-label="Floating likes">Yes</td><td data-label="Tap combos"><a href="#desktop-version">See desktop version</a></td><td data-label="Room total">When supplied</td></tr>
+                <tr><td data-label="Connection"><strong>TikFinity Desktop local API</strong><br>Desktop app with TikFinity open and connected to LIVE</td><td data-label="Floating likes">Yes</td><td data-label="Tap combos"><a href="#desktop-version">See desktop version</a></td><td data-label="Room total">When supplied</td></tr>
+                <tr><td data-label="Connection"><strong>TikFinity Activity Feed / OBS Dock URL</strong><br>Page capture</td><td data-label="Floating likes">Use the local API</td><td data-label="Tap combos">No</td><td data-label="Room total">No</td></tr>
+            </tbody>
+        </table>
+        <div class="guide-step-layout">
+            <div>
+                <h3>Using the Chrome extension</h3>
+                <p>Open <strong>TikTok via Euler</strong>, enter the LIVE username and your Euler API key, then select <strong>Connect</strong> and keep the tab open. You can leave individual likes out of your main chat.</p>
+                <p><a href="../sources/websocket/tiktok.html">Open TikTok via Euler</a></p>
+            </div>
+            <figure class="guide-shot">
+                <img src="images/guides/reactions-euler.webp" width="774" height="414" loading="lazy" alt="TikTok via Euler connection form with Send like reactions checked above Connect.">
+            </figure>
+        </div>
+        <h3 id="desktop-version">Which version do I need?</h3>
+        <p>The original floating-hearts overlay appeared in the <strong>3.48.3</strong> extension source. For the newer styles and combos, look for <strong>Like style</strong> and <strong>Minimum likes per combo</strong>. Both older and updated menus can show <strong>3.50.24</strong>.</p>
+        <p>If the beta preview works but OBS still shows classic hearts, copy the Reactions Overlay link from the beta menu into OBS. Keep the beta address, including <code>beta.socialstream.ninja</code> or the <code>/beta/</code> path.</p>
+        <p>The packaged <a href="https://github.com/steveseguin/social_stream/releases/tag/v0.4.62">SSApp v0.4.62</a> sends ordinary TikTok likes. Its built-in connector omits the per-viewer tap count. For combos on that release, use the updated Chrome Euler connection above. Native desktop combos require a build containing the <a href="https://github.com/steveseguin/ssn_app/commit/ff83c516a5a0f9173ef539958f07bc4e86bf7075">TikTok tap-count update</a>.</p>
+        <details class="guide-extra">
+            <summary>Using SSN Lite?</summary>
+            <p>The default Lite menu hides its TikTok proxy source. Use the Chrome Euler connection for an ordinary setup. If your Lite installation already exposes the proxy, reactions are on by default. Clear <strong>Relay like streaks</strong> to stop them. Enable <strong>Relay like totals</strong> for the counter.</p>
+        </details>
+        <p><a href="tiktok-app-modes-guide.html">Desktop connection modes</a> · <a href="tikfinity-setup.html">TikFinity setup</a></p>
+    </section>
+
+    <section class="guide-card" aria-labelledby="platforms">
+        <h2 id="platforms">Reactions from other platforms</h2>
+        <p>Standard capture means opening the supported page in Chrome with the extension enabled, or adding it as a Standard source in the desktop app.</p>
+        <table class="guide-table guide-table-stack" aria-labelledby="platforms">
+            <thead><tr><th scope="col">Platform</th><th scope="col">Connection</th><th scope="col">What reaches your stream</th></tr></thead>
+            <tbody>
+                <tr><td data-label="Platform"><strong>YouTube Live / Shorts</strong></td><td data-label="Connection">Standard live chat</td><td data-label="What reaches your stream">The live reaction picker's emoji, including thumbs-up and hearts, and supported custom reaction images.</td></tr>
+                <tr><td data-label="Platform"><strong>YouTube Live / Shorts</strong></td><td data-label="Connection">YouTube WebSocket / API in Chrome or the desktop app</td><td data-label="What reaches your stream">Video like totals for counters. Use Standard live chat for floating emoji.</td></tr>
+                <tr><td data-label="Platform"><strong>Twitch and Kick</strong></td><td data-label="Connection">Standard or WebSocket chat</td><td data-label="What reaches your stream">In Social Stream Ninja, open <strong>Emotes wall</strong> and copy its link into OBS to show native emotes sent in chat. These connections do not send individual stream likes to the Reactions Overlay.</td></tr>
+                <tr><td data-label="Platform"><strong>Facebook Live</strong></td><td data-label="Connection">Standard, Facebook Graph or Lite</td><td data-label="What reaches your stream">Use Standard for live comments. The Facebook connectors do not send individual Facebook reactions. A custom input can send an image or a name such as <code>LOVE</code>, <code>HAHA</code> or <code>WOW</code>.</td></tr>
+                <tr><td data-label="Platform"><strong>Zoom</strong></td><td data-label="Connection">Standard, Zoom web client</td><td data-label="What reaches your stream">The meeting's displayed reaction graphic. Applause and celebration are standard. For a star, enable <a href="https://support.zoom.com/hc/en/article?id=zm_kb&amp;sysparm_article=KB0058404">all emoji reactions in Zoom</a>.</td></tr>
+                <tr><td data-label="Platform"><strong>eBay Live</strong></td><td data-label="Connection">Standard, live event page</td><td data-label="What reaches your stream">Floating hearts use the page's heart image when supplied. These arrive without viewer names.</td></tr>
+                <tr><td data-label="Platform"><strong>MeetMe</strong></td><td data-label="Connection">Standard, live page with its built-in WebSocket feed</td><td data-label="What reaches your stream">Named likes and anonymous heart reactions.</td></tr>
+                <tr><td data-label="Platform"><strong>Instagram</strong></td><td data-label="Connection">Standard, signed-in account</td><td data-label="What reaches your stream">Account notifications for likes on posts or comments. On a live page, these are available when watching your own live.</td></tr>
+            </tbody>
+        </table>
+        <p>For paid support such as Facebook Stars or KICKs gifts, use <a href="event-overlays.html">Multi-Alerts</a>. An emoji typed into ordinary chat appears in your chat overlay.</p>
+    </section>
+
+    <section class="guide-card" aria-labelledby="counter">
+        <h2 id="counter">Show a like counter</h2>
+        <ul>
+            <li>For a counter <strong>beside pre-styled chat</strong>, enable <strong>Send platform like totals</strong> in Global Settings. Choose <strong>Outline Chat</strong> in <strong>Pre-styled chat overlays</strong>. Under <strong>Overlay Theme Options</strong>, set <strong>Stats strip</strong> to <strong>Likes</strong> or <strong>Viewers and likes</strong>. Enable <strong>Per-platform likes</strong> for a separate count beside the combined total.</li>
+            <li>In the <strong>chat dock</strong>, enable <strong>Float reactions from the bottom left</strong> for hearts and other reactions. Enable <strong>Show like totals per source</strong> for the latest platform total at the top right, alongside viewer counts when enabled. You can use either option or both.</li>
+            <li>For a <strong>standalone counter</strong>, open <strong>Viewer Count</strong>. Under <strong>Like counter</strong>, choose <strong>Likes only</strong> or <strong>Viewers and likes</strong>. Copy that overlay's link into OBS.</li>
+        </ul>
+        <p>The dock and Viewer Count controls enable <strong>Send platform like totals</strong> automatically. Copy the updated link into OBS. The number appears when a supported source reports its total. To send individual likes to API listeners, enable <strong>Include individual likes in the event feed</strong>.</p>
+        <figure class="guide-shot guide-shot-compact">
+            <img src="images/guides/reactions-chat-counter.webp" width="580" height="152" loading="lazy" alt="Outline Chat shows a combined like total beneath a chat message, with separate totals for TikTok and YouTube.">
+        </figure>
+        <h3>If a test works but live likes are missing</h3>
+        <p>Leave <strong>Hide stream events</strong> off. Temporarily turn off <strong>Minimum likes per combo</strong>, copy the updated link into OBS and try a real like. If it appears, check the Tap combos column above. If you use TikTok, check that <strong>Disable TikTok like capture</strong> is off.</p>
+    </section>
+</div></main>
+</body>
+</html>

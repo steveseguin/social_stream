@@ -55,7 +55,12 @@
 			var alerts = [{ key: "session", label: "SSN session ID", type: "text", group: group,
 				help: typeof def.alertTrigger === "function" ? "Enter your session to play on the selected event." : "Enter your session for " + ({ donation: "donations", bits: "cheers", follow: "new followers", subscription: "new and returning subscribers", giftsub: "gifted subscriptions", raid: "incoming raids" })[def.alertTrigger] + ". Leave blank for manual or OBS triggers." }];
 			if (def.donations || def.donationThreshold) {
-				alerts.push({ key: "mindonation", label: "Minimum per donation (USD)", type: "number", group: group, default: 0, min: 0, step: 0.01, keep: true, show: { session: "!" } });
+				alerts.push({ key: "donationmatch", label: "Trigger on donations of", type: "select", group: group, default: "minimum",
+					options: [["minimum", "At least"], ["exact", "Exactly"]], keep: true, show: { session: "!" } });
+				alerts.push({ key: "mindonation", label: "Amount per donation (USD)", type: "number", group: group, default: 0, min: 0, step: 0.01, keep: true, show: { session: "!" } });
+				// The limit is the next tier's own amount, so two links can never both play, or both skip, the same donation.
+				alerts.push({ key: "maxdonation", label: "But less than (USD, 0 = no limit)", type: "number", group: group, default: 0, min: 0, step: 0.01, keep: true, show: { session: "!", donationmatch: "minimum" },
+					help: "Gives each amount its own animation: at least 1 but less than 2 on one link, at least 2 on the next." });
 			}
 			alerts.push({ key: "password", label: "Session password (if set)", type: "password", group: group, keep: true, show: { session: "!" } });
 			def.fields = alerts.concat(def.fields);
@@ -656,6 +661,12 @@
 	};
 
 	// ---------- DOM ----------
+	// True when the page is the overlay itself, not a preview of it in the gallery or the editor. A streaming app
+	// takes on the operator's desktop "reduce motion" setting, which says nothing about the audience, so an
+	// animation someone triggered must not be swapped for a still picture there.
+	SSO.onStream = function () {
+		return SSO.obs.available() || !new URLSearchParams(global.location.search).has("preview");
+	};
 	SSO.addStyle = function (css, id) {
 		if (id && document.getElementById(id)) { return; }
 		var style = document.createElement("style");

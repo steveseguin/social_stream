@@ -207,7 +207,12 @@ const SETTINGS_DEFINITIONS = Object.freeze({
   "capturelikeevent": {
     type: "boolean",
     category: "custom_injection",
-    description: "Include individual 'liked' events from supported platforms in the main chat/events feed"
+    description: "Include individual 'liked' events in the main event feed and API"
+  },
+  "disabletiktoklikes": {
+    type: "boolean",
+    category: "miscellaneous_options_for_sites",
+    description: "Stop capturing TikTok likes and like totals while keeping chat"
   },
   "captureliketotals": {
     type: "boolean",

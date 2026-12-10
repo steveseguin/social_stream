@@ -496,6 +496,17 @@
         const showtime = parseInt(urlParams.get('showtime') || urlParams.get('timer') || '30000');
         const pseudodock = urlParams.has('autoshow'); // Enable pseudodock mode for dock compatibility
         
+        const illustratedPack = ['riff-riot', 'kraken-call', 'treasure-crit', 'moon-express', 'honey-rush', 'phantom-waltz'].indexOf(style) !== -1;
+        const sample = illustratedPack && urlParams.has('preview') && !['session', 'room', 'roomid'].some(key => urlParams.get(key));
+        if (illustratedPack) {
+            document.body.dataset.pack = style;
+            const sheet = document.createElement('link');
+            sheet.rel = 'stylesheet';
+            const path = '../illustrated-packs/spotlight.css';
+            sheet.href = window.SSNHostedAssetURL ? SSNHostedAssetURL(path) : path;
+            document.head.appendChild(sheet);
+        }
+
         // Apply selected style
         document.body.className = `style-${style}`;
         if (['cute', 'cozy', 'cats', 'music', 'arcade', 'slate', 'paper', 'micro', 'spring', 'summer', 'hearts', 'lunar'].indexOf(style) !== -1) {
@@ -639,10 +650,12 @@
                 // Username and badges
                 const header = document.createElement('div');
                 header.className = 'username';
+                if (illustratedPack && message.firstChild) header.appendChild(message.firstChild);
                 
                 if (content.chatname) {
                     const name = document.createElement('span');
                     name.textContent = content.chatname;
+                    if (illustratedPack && name.textContent.length > 20) header.classList.add('long-name');
                     if (content.nameColor) {
                         name.style.color = content.nameColor;
                     }
@@ -731,7 +744,7 @@
 
                 // Auto-hide after showtime
                 if (messageTimeout) clearTimeout(messageTimeout);
-                if (showtime > 0) {
+                if (!sample && showtime > 0) {
                     messageTimeout = setTimeout(() => {
                         hideMessage();
                     }, showtime);
@@ -771,8 +784,12 @@
             });
         }
 
-        // Initialize iframe connection
-        createIframe();
+        if (sample) {
+            showMessage({ chatname: 'Juniper', type: 'twitch', textonly: true,
+                chatmessage: 'That last-second save was unreal!' });
+        } else {
+            createIframe();
+        }
     </script>
 </body>
 </html>

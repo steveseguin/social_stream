@@ -187,7 +187,8 @@
 		S.reeds = [];
 		P.z = Z_FRONT;
 		for (k = 0; k < 4; k++) {
-			L = P.layer(398 + k * 24 - 44, bot - 96, 92, 102);
+			// The tips stay at lake level as the stems extend to the bottom of a tall view.
+			L = P.layer(398 + k * 24 - 44, 174, 92, bot + 6 - 174);
 			A.reeds(L, 398 + k * 24, bot + 4, { n: k ? 8 : 5, h: [(k ? 46 : 28) + (bot - 270), (k ? 84 : 46) + (bot - 270)], stem: k % 2 ? 0x16212f : 0x1b2a38, head: 0x2b2330, spread: 30, seed: 12 + k });
 			L.edge(1, 0, 0xcf8c60, 0.6);
 			S.reeds.push(P.sprite(L.trim()));
@@ -207,30 +208,30 @@
 		"............................",
 		"............................",
 		".............Ssmm...........",
-		".............Ssmm...........",
-		".............Ssmm...........",
-		"............SssmmL..........",
-		"..........Ssmrrmml..........",
-		".........Ssmmlrmmml.........",
-		".........Ssmmlrrrrol........",
-		".........SsmmlrrrrroL.......",
-		".........Ssmmlrrrrro........",
-		".........Ssmldrrrrro........",
-		".........smmldrrrro.........",
-		".........smmldrrrro.........",
-		".........smldrrrro..........",
-		".........smldrrrro..........",
-		"........smmldrrrro..........",
-		"........smldrrrrro..........",
-		"........smldrrrrro..........",
-		"........smldrrrrro..........",
-		"........smldrrrrrro.........",
-		".......smlddrrrrLLLLLLLLLL..",
-		".......smlddrrrllllllllllllL",
-		".......smlSddrmmmmmmmmmmmmml",
-		".......smlSddmmmmmmmmmmmmmml",
-		"......smmlSddssmmmmmmmmmmmm.",
-		".....smmmlSddsssssssssssss.."
+		".............Ssmml..........",
+		"............Sssmml..........",
+		"...........Ssmmmrml.........",
+		"..........smmllmrrml........",
+		".........smmlllmrroml.......",
+		".........smmmlmddrroll......",
+		".........smmmlmddrrroo......",
+		"..........smmlsddrrrro......",
+		"..........smmlsddrrrro......",
+		"..........ssmlsddrrro.......",
+		"...........smmsddrrro.......",
+		"...........smmlsdrrro.......",
+		"..........smmmlsdrrro.......",
+		"..........smmlsddrrrro......",
+		".........smmlsddrrrroo......",
+		".........smmlsddrrrroo......",
+		"........smml.dddrrrrooll....",
+		"........sml..ddrrrromlllll..",
+		".......smml.ddrrrrommllllll.",
+		".......sml..ddrrrommmmllllll",
+		"......smml.Sdddrrsmmmmmmmmml",
+		"......sml..Sdddssmmmmmmmmssl",
+		"....ssmml..Sddsssssmmmmss...",
+		"...smmlll..SSsssssssss......"
 	];
 	// the head is its own sprite so it can rise and fall with her breathing: swim cap, goggles pushed up
 	var HEAD = [
@@ -238,12 +239,12 @@
 		"..........cwWWWWW...........",
 		".........cwwWWWWWW..........",
 		".........cgggggggGG.........",
-		".........cwwwwmmmml.........",
-		".........cwwwsmmmkl.........",
-		"..........cwSsmmmmlL........",
-		"...........cSsmmmmp.........",
-		"............Ssmmmml.........",
-		".............Sssmm.........."
+		".........cwwcsmmmml.........",
+		".........ccmslmmkml.........",
+		"..........ccssmmmmmL........",
+		"...........cssmmmlp.........",
+		"............Sssmmml.........",
+		".............Ssmmm.........."
 	];
 	// a lower leg hanging from the knee at (6, 2), swung by the angle a; it is cut off where it meets the water
 	function shin(Q, a, cols) {

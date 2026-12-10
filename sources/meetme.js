@@ -598,6 +598,7 @@ function toDataURL(url, callback) {
 		for (var key in data) {
 			base[key] = data[key];
 		}
+		if (base.event === "liked") delete base.chatmessage;
 		pushMessage(base, target);
 	}
 
@@ -767,7 +768,6 @@ function toDataURL(url, callback) {
 		}
 		emitWsData({
 			chatname: formatOutputText(name),
-			chatmessage: formatOutputText(getTranslation("meetme-sent-heart-message", "sent a heart")),
 			chatimg: getWsImage(obj),
 			event: "liked",
 			meta: cleanMeta(meta)

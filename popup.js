@@ -1145,6 +1145,11 @@ function applyImportedGeneratedLink(targetId, parsedUrl) {
 	}
 
 	var params = parsedUrl.searchParams;
+	if (targetId === 'reactions') {
+		var minInput = document.getElementById('reactions-minlikes');
+		var minimum = validReactionMinimum(minInput, params.has('minlikes') ? params.get('minlikes') : minInput.defaultValue);
+		if (params.has('minlikes') && minimum !== params.get('minlikes')) params.set('minlikes', minimum);
+	}
 	if (targetId === 'multialerts') params.forEach(function(value, key) { ensureAlertEffectForKey(key); });
 	var paramType = "param" + paramNum;
 	var numberType = paramNum === 1 ? "numbersetting" : "numbersetting" + paramNum;
@@ -1301,8 +1306,10 @@ function applyImportedGeneratedLink(targetId, parsedUrl) {
 
 	setGeneratedLink(targetElement, parsedUrl.href);
 	if (targetId === 'multialerts') syncMultiAlertsPreview();
+	if (targetId === 'reactions') syncReactionStylePreview();
 	if (targetId === "dock") {
 		syncChatOverlayTemplateLinkFromDock();
+		updateStreamElementsImporterLink();
 	}
 
 	return loadedControlCount;
@@ -1561,6 +1568,8 @@ function miniTranslate(ele, ident = false, direct=false) {
 	}
 	if (ele === document.body) {
 		ele.querySelectorAll(".source-list-container .remove-source[data-source-type]").forEach(translateSourceRemoveButton);
+		syncReactionStylePreview();
+		updateReactionSampleStatus();
 	}
 	var obsTransparentNotes = ele.querySelectorAll('.obs-transparent-note');
 	obsTransparentNotes.forEach(function(ele2) {
@@ -3703,9 +3712,10 @@ function setupLazySourceInput(input) {
     input.addEventListener("keydown", load);
 }
 
-// The eight alert types share these built-in presets. Imported extra options belong only to their own picker.
+// The alert types share these built-in presets. Imported extra options belong only to their own picker.
 const alertPresetSection = document.getElementById("wrapper-multi-alert-variants-options")?.closest(".wrapper");
-let pendingAlertPresets = alertPresetSection?.querySelectorAll("select[data-alert-presets]");
+const alertPresetPickers = alertPresetSection?.querySelectorAll("select[data-alert-presets]");
+let pendingAlertPresets = alertPresetPickers;
 let visibleAlertPresets;
 function populateAlertPresets() {
     if (!pendingAlertPresets) return;
@@ -3721,6 +3731,21 @@ function populateAlertPresets() {
     pendingAlertPresets = null;
     if (visibleAlertPresets) visibleAlertPresets.disconnect();
 }
+
+document.getElementById("multi-alert-apply-preset")?.addEventListener("click", function() {
+    populateAlertPresets();
+    const follow = document.getElementById("multi-alert-followstyle");
+    if (follow.selectedOptions[0]?.dataset.lazyStoredValue) {
+        showPopupToast("info", "Select a built-in preset", "Imported presets apply to their own alert type.");
+        return;
+    }
+    alertPresetPickers.forEach(function(select) {
+        if (select.value === follow.value) return;
+        select.value = follow.value;
+        select.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+    showPopupToast("success", "Alert presets updated", follow.selectedOptions[0].textContent.trim());
+});
 
 if (pendingAlertPresets?.length) {
     alertPresetSection.addEventListener("focusin", populateAlertPresets, { once: true });
@@ -4646,7 +4671,7 @@ function applyChatOverlayTemplatePreset(presetValue, options) {
     templateParams.delete("style");
     const selectedStyle = new URL(templatePath, baseURL).searchParams.get("style");
     if (selectedStyle) templateParams.set("style", selectedStyle);
-  } else if (["outline-chat", "broadcast-strip", "pixel-impact", "moon-dial", "soda-pop", "mecha-relay", "liquid-smoke", "liquid-sea", "liquid-opal",
+  } else if (["outline-chat", "broadcast-strip", "pixel-impact", "moon-dial", "soda-pop", "mecha-relay", "homepage", "liquid-smoke", "liquid-sea", "liquid-opal",
     "kinetic-timber", "kinetic-phase", "kinetic-alloy", "kinetic-paste"].includes(templateParams.get("style")) ||
     /^(studio|scene)-/.test(templateParams.get("style") || "") && selector &&
     Array.from(selector.options).some(option => option.value.endsWith("?style=" + templateParams.get("style")))) {
@@ -4714,6 +4739,29 @@ function updatePhraseGuessLink() {
   const dock = document.getElementById('dock');
   appendMissingGeneratedParams(params, dock && dock.raw, ['lanonly']);
   link.href = buildGeneratedUrl('games/phraseguess.html', params);
+}
+
+function updateStreamElementsImporterLink() {
+  const link = document.getElementById("streamelements_importer_link");
+  if (!link) return;
+  const session = document.getElementById("sessionid").value;
+  if (!session) return;
+  const password = document.getElementById("sessionpassword").value;
+  const params = new URLSearchParams("session=" + encodeURIComponent(session) + getPopupVersionParam());
+  if (password) params.set("password", password);
+  if (isBothParamChecked("server2")) {
+    const dock = document.getElementById("dock");
+    // A pasted Dock link can belong to a different session. Only inherit this session's relay address.
+    if (dock && dock.raw) {
+      const dockParams = new URL(dock.raw, baseURL).searchParams;
+      if ((dockParams.get("session") || dockParams.get("room")) === session) {
+        appendMissingGeneratedParams(params, dock.raw, ["server2", "localserver", "localserverport"]);
+      }
+    }
+    if (!params.has("server2")) params.set("server2", "");
+  }
+  const localDefaults = params.has("localserver") ? "" : getLocalServerConnectionParams();
+  link.href = buildGeneratedUrl("streamelements-importer.html", params.toString() + localDefaults);
 }
 
 function setupPageLinks(hideLinks, baseURL, streamID, password) {
@@ -4856,10 +4904,7 @@ function setupPageLinks(hideLinks, baseURL, streamID, password) {
     captionsCnUrl.href = buildCaptionNinjaLinkedUrl(streamID, password);
   }
 
-	const streamElementsImporterUrl = document.getElementById("streamelements_importer_link");
-	if (streamElementsImporterUrl) {
-		streamElementsImporterUrl.href = buildGeneratedUrl("streamelements-importer.html", `session=${encodeURIComponent(streamID)}${password}`, baseURL);
-	}
+  updateStreamElementsImporterLink();
 
   if (window.updateMonetizationLinks) window.updateMonetizationLinks();
   syncAllOverlayPreviews();
@@ -7991,16 +8036,34 @@ if (generatedLinkBaseOverride) {
 }
 
 // Studio and gallery links follow the overlay host so beta users can see new presets.
+function openGalleryWithSession(event) {
+	var link = event.currentTarget;
+	if (event.button > 1 || !lastResponse || !lastResponse.streamID) return;
+	var url = new URL(link.href);
+	if (url.origin !== "https://socialstream.ninja" && url.origin !== "https://beta.socialstream.ninja") return;
+	if (["/overlays/", "/overlays/index.html", "/docs/overlay-gallery.html"].indexOf(url.pathname) < 0) return;
+	var publicUrl = url.href;
+	var fragment = new URLSearchParams(url.hash.slice(1));
+	fragment.set("session", lastResponse.streamID);
+	if (lastResponse.password) fragment.set("password", lastResponse.password);
+	url.hash = fragment.toString();
+	// Let the browser open the link normally. Hover and Copy link address use the public URL.
+	link.href = url.href;
+	setTimeout(function () { if (link.href === url.href) link.href = publicUrl; }, 0);
+}
+
 function updateStudioLinks() {
 	var betaStudio = baseURL.indexOf("https://beta.socialstream.ninja/") === 0;
-	var links = document.querySelectorAll('.misc-links a[href*="socialstream.ninja/overlays/"], a.studio-link, #overlay-gallery-link');
+	var links = document.querySelectorAll('.misc-links a[href*="socialstream.ninja/overlays/"], a.studio-link, #overlay-gallery-link, #footer-overlay-gallery-link');
 	for (var i = 0; i < links.length; i++) {
 		var link = links[i];
-		if (link.hostname !== "socialstream.ninja" && link.hostname !== "beta.socialstream.ninja") continue;
+		if (link.origin !== "https://socialstream.ninja" && link.origin !== "https://beta.socialstream.ninja") continue;
 		link.hostname = betaStudio ? "beta.socialstream.ninja" : "socialstream.ninja";
 		if (link.pathname === "/overlays/" || link.pathname === "/overlays/index.html") {
 			link.pathname = betaStudio ? "/overlays/index.html" : "/overlays/";
 		}
+		link.addEventListener("click", openGalleryWithSession);
+		link.addEventListener("auxclick", openGalleryWithSession);
 	}
 }
 updateStudioLinks();
@@ -8208,6 +8271,11 @@ function handleElementParam(ele, targetId, paramType, sync, value = null) {
     const valueInAttr = parts.length > 1 ? parts[1] : undefined; // e.g., '0.77' or undefined
     const effectiveKey = normalizeParamKey(keyOnly);
     const isDockChroma = paramType === 'param1' && effectiveKey === 'chroma';
+    if (targetId === 'reactions' && keyOnly === 'minlikes' && ele.checked) {
+        const input = document.getElementById('reactions-minlikes');
+        input.value = validReactionMinimum(input, input.value);
+    }
+    if (targetId === 'reactions') syncReactionStylePreview();
 
     syncDuplicateParamCheckboxes(ele, paramType, paramValue);
 
@@ -8620,6 +8688,12 @@ function handleOptionParam(ele, targetId, paramType, sync) {
     
     const paramValue = ele.dataset[paramType];
     if (!paramValue) return false;
+    if (sync && targetId === 'reactions' && paramValue === 'likestyle' && ele.value !== 'platform' && reactionPreviewSample && !reactionPreviewSample.isLike) reactionPreviewSample = null;
+    if (targetId === 'reactions') syncReactionStylePreview();
+    if (sync && targetId === 'hypemeter' && paramValue === 'counter' && ['both', 'likes'].includes(ele.value)) {
+        const capture = document.querySelector('input[data-setting="captureliketotals"]');
+        if (capture && !capture.checked) capture.click();
+    }
 
     syncDuplicateParamValues(ele, paramType, paramValue);
     
@@ -9244,6 +9318,10 @@ function handleNumberSetting(ele, sync) {
         
         const settingValue = ele.dataset[settingType];
 
+        if (settingType === 'numbersetting27') {
+            if (settingValue === 'minlikes') ele.value = validReactionMinimum(ele, ele.value);
+            syncReactionStylePreview();
+        }
         syncDuplicateParamValues(ele, settingType, settingValue);
         
         if (sync) {
@@ -10307,11 +10385,13 @@ function buildMultiAlertPreviewDescriptor(category, amount) {
         : `${profile.chatname} has subscribed`;
 
     switch (category) {
+        case 'purchase':
+            return { category, overrides: { chatname: profile.chatname, chatimg: commonOverrides.chatimg } };
         case 'cheers-kicks':
             if (Number.isFinite(amount)) commonOverrides.donoValue = amount;
             return { category, overrides: commonOverrides };
         case 'like':
-            return { category, overrides: { ...commonOverrides, event: 'liked', chatmessage: 'liked the stream' } };
+            return { category, overrides: { ...commonOverrides, event: 'liked' } };
         case 'follow':
             return {
                 category,
@@ -10527,12 +10607,260 @@ function attachTipJarTestDonationButtons() {
     });
 }
 
+var reactionPreviewSample = null;
+var reactionTestFeedback = null;
+
+function reactionSampleLabel(sample) {
+    // Keep a Latin platform name separate from a translated label beginning with a number.
+    const label = (source, name) => source + ' · ' + (document.documentElement.dir === 'rtl' ? '\u2068' + name + '\u2069' : name);
+    if (sample.button) {
+        const source = sample.button.closest('.reaction-sample-row').querySelector('strong').textContent.trim();
+        return label(source, sample.button.textContent.trim());
+    }
+    if (sample.type === 'youtube') return label('YouTube Live', getTranslation('reaction-thumb', 'Thumbs-up'));
+    const count = sample.taps[0];
+    return label('TikTok', count ? formatPopupTranslation('reaction-taps', 'Taps: {count}', { count }) : getTranslation('reaction-page', 'Page like'));
+}
+
+function reactionSampleCaption(sample, minimum) {
+    const label = reactionSampleLabel(sample);
+    if (!minimum || sample.type !== 'tiktok' || !sample.isLike) return label;
+    const previous = sample.previousTaps || 0;
+    const taps = sample.taps.reduce((sum, batch) => sum + batch, previous);
+    if (!taps) return label + ' · ' + getTranslation('reaction-needs-count', 'Requires counted taps');
+    if (taps < minimum) return label + ' · ' + formatPopupTranslation('reaction-taps', 'Taps: {count}', { count: taps + '/' + minimum });
+    if (previous >= minimum) return label + ' · ' + getTranslation('reaction-triggered', 'Combo already triggered');
+    return label;
+}
+
+function updateReactionSampleStatus() {
+    const status = document.getElementById('reactions-sample-status');
+    if (!status || !reactionTestFeedback) return;
+    const { sample, minimum, sent } = reactionTestFeedback;
+    const message = sent ? getTranslation('reaction-sent', 'Test requested for your open overlay.')
+        : getTranslation('reaction-enable', 'Turn on Social Stream Ninja to test the open overlay.');
+    const feedback = reactionSampleCaption(sample, minimum) + ' · ' + message;
+    if (status.textContent !== feedback) status.textContent = feedback;
+}
+
+function validReactionMinimum(input, raw) {
+    const count = Number(raw);
+    if (Number.isInteger(count) && count >= Number(input.min) && count <= Number(input.max)) {
+        input.dataset.validMinimum = String(count);
+    }
+    return input.dataset.validMinimum || input.defaultValue;
+}
+
+function syncReactionStylePreview() {
+    const motion = document.getElementById('reactions-motion-preview');
+    if (!motion) return;
+    const checked = key => document.querySelector('input[data-param27="' + key + '"]').checked;
+    const number = (key, fallback) => checked(key) ? Number(document.querySelector('[data-numbersetting27="' + key + '"]').value) || fallback : fallback;
+    const minimum = number('minlikes', 0);
+    const sample = reactionPreviewSample || { isLike: true, type: 'tiktok', taps: [minimum], icon: '❤️' };
+    const select = document.getElementById('reactions-like-style');
+    const option = select.options[select.selectedIndex] || select.options[0];
+    const quantity = document.getElementById('reactions-quantity').value;
+    const configuredBurst = Math.floor(number('burst', 6));
+    const burst = configuredBurst > 0 ? configuredBurst : 6;
+    const configuredLimit = Math.floor(number('limit', 60));
+    const limit = configuredLimit >= 10 ? configuredLimit : 60;
+    let taps = sample.previousTaps || 0;
+    let count = 0;
+    for (const batch of sample.taps) {
+        const previous = taps;
+        taps += batch;
+        const filtered = minimum && sample.type === 'tiktok' && sample.isLike;
+        if (filtered && (previous >= minimum || taps < minimum)) continue;
+        count += getReactionIconCount(sample.isLike, filtered ? taps : 0, quantity, burst, checked('triple'), limit);
+    }
+    const caption = document.getElementById('reactions-preview-source');
+    const platformExamples = option.value === 'platform' && !reactionPreviewSample && !minimum && count >= 3
+        ? [{ type: 'tiktok', name: 'TikTok', icon: '❤️' }, { type: 'youtube', name: 'YouTube Live', icon: '👍' }, { type: 'zoom', name: 'Zoom', icon: '👏' }]
+        : null;
+    const label = platformExamples ? platformExamples.map(example => example.name).join(' · ') : reactionSampleCaption(sample, minimum);
+    caption.textContent = label;
+    const fall = document.getElementById('reactions-direction').value === 'fall';
+    const align = checked('align') ? document.getElementById('reactions-align-select').value : '';
+    const corner = align === 'left-corner' || align === 'right-corner';
+    const layout = checked('layout') ? document.getElementById('reactions-layout-select').value : 'spread';
+    const center = checked('centerorigin');
+    const scale = number('scale', 1), speed = number('speed', 1);
+    const style = sample.isLike ? option.value : 'platform';
+    const key = JSON.stringify([label, count, style, sample.icon, fall, align, layout, center, scale, speed, limit]);
+    const description = [label, formatPopupTranslation('reaction-icons', 'Icons: {count}', { count }),
+        document.getElementById('reactions-direction').selectedOptions[0].textContent];
+    if (corner) description.push(document.getElementById('reactions-align-select').selectedOptions[0].textContent);
+    motion.setAttribute('aria-label', description.join(' · '));
+    if (motion.dataset.previewKey === key) return;
+    motion.dataset.previewKey = key;
+    motion.dataset.direction = fall ? 'fall' : 'rise';
+    motion.toggleAttribute('data-corner', corner);
+    motion.style.setProperty('--preview-size', (24 * scale) + 'px');
+    motion.style.setProperty('--preview-duration', (2.6 / speed) + 's');
+    const stage = motion.firstElementChild;
+    stage.textContent = '';
+    const icons = style === 'emoji' ? ['❤️', '🎉', '👏', '🔥', '👍', '✨'] : ['❤️', '🧡', '💛', '💚', '💙', '💖'];
+    const anchor = align === 'left' ? 20 : align === 'right' ? 80 : 50;
+    const spread = center ? 0 : layout === 'spread' ? (align ? 26 : 75) : 12;
+    // The thumbnail shows the visible part of the burst. Imported links can specify larger limits.
+    const visible = Math.min(count, limit, 90);
+    for (let i = 0; i < visible; i++) {
+        const icon = document.createElement('span');
+        if (style === 'platform') {
+            const example = platformExamples ? platformExamples[i % platformExamples.length] : sample;
+            icon.textContent = example.icon;
+            const heartSource = getReactionHeartSource(example.type, example.icon);
+            if (heartSource) icon.dataset.heartSource = heartSource;
+        }
+        else if (option.hasAttribute('data-art')) {
+            icon.className = 'reaction-art';
+            icon.dataset.art = style;
+        } else if (style === 'pixel') icon.className = 'pixel-heart';
+        else icon.textContent = icons[i % icons.length];
+        const part = (i * 0.618 + 0.15) % 1;
+        let left = center ? 50 : anchor;
+        if (corner) left = align === 'right-corner' ? 95 : 5;
+        else if (visible > 1) left += (part - 0.5) * spread;
+        icon.style.left = left + '%';
+        const drift = corner ? (align === 'right-corner' ? -1 : 1) * (8 + part * (layout === 'column' ? 8 : 54)) : (part - 0.5) * (layout === 'fountain' ? 75 : 16);
+        icon.style.setProperty('--preview-drift', drift + 'px');
+        const stillY = visible === 1 ? 50 : 20 + (i * 37) % 60;
+        icon.style.setProperty('--preview-still-y', (fall ? 100 - stillY : stillY) + '%');
+        icon.style.animationDelay = (-(0.8 + (i * 0.32) % 2.6) / speed) + 's';
+        stage.appendChild(icon);
+    }
+    motion.hidden = false;
+}
+
+function reactionSampleImage(emoji) {
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 72;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return '';
+    ctx.font = '60px "Segoe UI Emoji", "Apple Color Emoji", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(emoji, 36, 38);
+    return canvas.toDataURL('image/png');
+}
+
+function attachReactionSourceTests() {
+    const panel = document.getElementById('wrapper-reactions-samples');
+    if (!panel) return;
+    let tapViewer;
+    let lastTapAt = 0, tapCount = 0;
+    let lastTapMinimum;
+    let latestSample;
+    panel.addEventListener('click', function(event) {
+        const button = event.target.closest('button[data-reaction-sample]');
+        if (!button) return;
+        const sample = button.dataset.reactionSample;
+        const id = nextOverlayPreviewId('reaction-test');
+        const type = sample.split('-')[0];
+        const message = { id, type, event: 'liked', chatname: 'Test viewer', textonly: true, meta: { source: 'popup_test' } };
+        let messages = [message];
+        let icon = '❤️';
+        let previousTaps = 0;
+        switch (sample) {
+            case 'tiktok-page':
+                break;
+            case 'tiktok-tap':
+            case 'tiktok-combo': {
+                const combo = sample === 'tiktok-combo';
+                if (!combo && !tapViewer) tapViewer = id;
+                if (!combo) {
+                    const now = Date.now();
+                    const minimum = document.querySelector('input[data-param27="minlikes"]').checked ? document.getElementById('reactions-minlikes').value : '';
+                    previousTaps = minimum === lastTapMinimum && now - lastTapAt < 10000 ? tapCount : 0;
+                    tapCount = previousTaps + 1;
+                    lastTapAt = now;
+                    lastTapMinimum = minimum;
+                }
+                messages = (combo ? [4, 6] : [1]).map(function(count, i) {
+                    const batchId = id + '-' + i;
+                    return { ...message, id: batchId, userid: combo ? id : tapViewer,
+                        meta: { ...message.meta, roomId: 'ssn-reaction-samples', messageId: batchId, likeCount: count } };
+                });
+                break;
+            }
+            case 'youtube-like':
+            case 'youtube-heart':
+            case 'zoom-clap':
+            case 'zoom-celebrate':
+            case 'zoom-star': {
+                const youtube = type === 'youtube';
+                const emoji = { 'youtube-like': '👍', 'youtube-heart': '❤️', 'zoom-clap': '👏', 'zoom-celebrate': '🎉', 'zoom-star': '⭐' }[sample];
+                icon = emoji;
+                const image = reactionSampleImage(emoji);
+                message.event = 'reaction';
+                message.chatname = youtube ? 'YouTube Live' : '';
+                message.textonly = !image;
+                message.chatmessage = image ? '<img src="' + image + '" alt="' + emoji + '">' : emoji;
+                if (youtube) {
+                    message.contentimg = image;
+                    message.meta.reactionType = emoji;
+                    message.meta.reactionImage = image;
+                }
+                break;
+            }
+            case 'ebay-heart':
+            case 'meetme-heart':
+                message.event = 'reaction';
+                message.chatname = type === 'ebay' ? 'eBay Live' : 'MeetMe';
+                message.meta.reactionType = 'heart';
+                break;
+            case 'meetme-liked':
+                message.meta.reactionType = 'heart';
+                break;
+            case 'instagram-like':
+                break;
+            default:
+                return;
+        }
+        const preview = { button, type, icon, previousTaps,
+            isLike: message.event === 'liked', taps: messages.map(payload => payload.meta.likeCount || 0) };
+        reactionPreviewSample = preview;
+        syncReactionStylePreview();
+        const minimum = document.querySelector('input[data-param27="minlikes"]').checked ? Number(document.getElementById('reactions-minlikes').value) : 0;
+        latestSample = id;
+        messages.forEach(function(payload) {
+            chrome.runtime.sendMessage({ target: 'reactions', message: payload }, function(response) {
+                const error = chrome.runtime.lastError;
+                if (latestSample !== id) return;
+                const sent = !error && !!response && response.state !== false;
+                if (!sent) latestSample = null;
+                reactionTestFeedback = { sample: preview, minimum, sent };
+                updateReactionSampleStatus();
+            });
+        });
+    });
+}
+
 function attachReactionTestButton() {
     var button = document.getElementById('test-reaction-button');
     if (!button) {
         return;
     }
+    syncReactionStylePreview();
     button.addEventListener('click', function() {
+        const minLikes = document.querySelector('input[data-param27="minlikes"]');
+        const style = document.getElementById('reactions-like-style');
+        const previewLike = style && style.value !== 'platform' &&
+            (style.value || document.getElementById('reactions-quantity').value || document.getElementById('reactions-direction').value);
+        if ((minLikes && minLikes.checked) || previewLike) {
+            const count = minLikes && minLikes.checked ? Number(document.getElementById('reactions-minlikes').value) : 1;
+            reactionPreviewSample = { type: 'tiktok', isLike: true, taps: [count], icon: '❤️' };
+            syncReactionStylePreview();
+            const sample = Date.now().toString();
+            chrome.runtime.sendMessage({ target: 'reactions', message: {
+                type: 'tiktok', event: 'liked', chatname: 'Test viewer', userid: 'sample-' + sample,
+                meta: { source: 'popup_test', likeCount: count, messageId: sample }
+            } }, function() {});
+            return;
+        }
+        reactionPreviewSample = { type: 'youtube', isLike: false, taps: [0], icon: '👍' };
+        syncReactionStylePreview();
         chrome.runtime.sendMessage({
             message: {
                 chatname: 'YouTube Live',
@@ -10657,6 +10985,7 @@ function refreshLinks(){
   syncChatOverlayTemplateLinkFromDock();
   updatePhraseGuessLink();
   updateViewerTriggerLinks();
+  updateStreamElementsImporterLink();
   try {
     const linkIdToDivIdMap = {
       'docklink': 'dock',
@@ -13893,6 +14222,7 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 		{ id: 'multi-alert-preview-follow', descriptor: () => buildMultiAlertPreviewDescriptor('follow') },
 		{ id: 'multi-alert-preview-sub', descriptor: () => buildMultiAlertPreviewDescriptor('subscription') },
 		{ id: 'multi-alert-preview-dono', descriptor: () => buildMultiAlertPreviewDescriptor('donation') },
+		{ id: 'multi-alert-preview-purchase', descriptor: () => buildMultiAlertPreviewDescriptor('purchase') },
 		{ id: 'multi-alert-preview-bits', descriptor: () => buildMultiAlertPreviewDescriptor('bits') },
 		{ id: 'multi-alert-preview-raid', descriptor: () => buildMultiAlertPreviewDescriptor('raid') },
 		{ id: 'multi-alert-preview-auction', descriptor: () => buildMultiAlertPreviewDescriptor('auction') },
@@ -13901,6 +14231,7 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 	]);
 	attachTipJarTestDonationButtons();
 	attachReactionTestButton();
+	attachReactionSourceTests();
 
 	var previewPlatformSelect = document.getElementById('multi-alert-preview-platform');
 	if (previewPlatformSelect) {
@@ -14368,6 +14699,7 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 	}
 
 	function getPopupSearchResultLabel(element) {
+		if (element && element.dataset.translate === 'popup-reactions-overlay') return element.textContent.trim();
 		if (element && (element.id === 'manageViewerTriggers' || element.id === 'copyFlowActionsObs')) return element.textContent.trim();
 		if (!element) {
 			return 'Open matching option';
@@ -14506,7 +14838,7 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 			button.textContent = getPopupSearchResultLabel(record.element);
 			var sectionText = getPopupSearchResultSection(record.wrapper);
 			var panelSection = getPopupPanelSection(record.element);
-			if (panelSection && panelSection.heading) {
+			if (panelSection && panelSection.heading && record.element.dataset.translate !== 'popup-reactions-overlay') {
 				sectionText = getPopupPanelSectionLabel(panelSection) + (sectionText ? ' · ' + sectionText : '');
 			}
 			if (panelSection && record.element.id !== 'manageViewerTriggers' && !isPopupPanelSectionShown(panelSection)) {
@@ -14928,6 +15260,11 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 			matches.push({element: element, wrapper: wrapper || null});
 		}
 
+		var reactionsTitle = document.querySelector('[data-translate="popup-reactions-overlay"]');
+		if (reactionsTitle && normalizePopupSearchText(value) === normalizePopupSearchText(reactionsTitle.textContent)
+			&& !isPopupPanelSectionShown(getPopupPanelSection(reactionsTitle))) {
+			addResult(reactionsTitle, null);
+		}
 		// The editor can open directly even when the full-mode overlay section is hidden.
 		var manager = document.getElementById('manageViewerTriggers');
 		if (manager && manager.href) {

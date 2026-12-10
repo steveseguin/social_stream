@@ -603,7 +603,7 @@
                             <tr>
                                 <td class="status-event"><code>reaction</code></td>
                                 <td>YouTube reports anonymous live reactions. SSApp Standard capture reads the chat response; extension capture watches the emoji fountain.</td>
-                                <td>Sent directly to the dedicated reactions target, with a distinct <code>id</code> for each occurrence. The emoji and image are preserved in <code>chatmessage</code>/<code>contentimg</code> and under <code>meta.reactionType</code>/<code>reactionImage</code>. Images may be local data URLs. Known live variants include ❤, 😄, 🎉, 😳, and 💯.</td>
+                                <td>Sent directly to the dedicated reactions target, with a distinct <code>id</code> for each occurrence. The emoji and image are preserved in <code>chatmessage</code>/<code>contentimg</code> and under <code>meta.reactionType</code>/<code>reactionImage</code>. Images may be local data URLs. Known live variants include ❤, 😄, 🎉, 😳, and 💯. The Platform reaction style and dock floating reactions prefer the image. A custom sender can also supply an image in <code>meta.reactionImage</code> or a named reaction in <code>meta.reactionType</code>.</td>
                             </tr>
                             <tr>
                                 <td class="donation-event"><code>thankyou</code></td>
@@ -1231,13 +1231,13 @@
                             </tr>
                             <tr>
                                 <td><code>liked</code></td>
-                                <td>Like storm summaries triggered by TikTok social cards.</td>
-                                <td><code>chatname</code> is included when TikTok exposes it; anonymous/system like cards may still emit. TikTok sends this through the normal background path. The background routes one copy to the Reactions Overlay, then continues to the main chat/events pipeline only when <code>capturelikeevent</code> is enabled.</td>
+                                <td>Individual like notices and per-viewer tap batches.</td>
+                                <td>Standard page capture, SSApp connectors, the Chrome Euler source and Lite include <code>meta.likeCount</code> when TikTok reports the number of taps in a viewer's batch. When available, <code>meta.messageId</code> identifies the native batch. SSApp connectors and Chrome Euler supply a local <code>meta.likeBatchId</code> when that ID is missing. <code>meta.roomId</code> identifies the room when available. The Reactions Overlay uses counted batches from identified viewers for its optional combo threshold. Like events omit <code>chatmessage</code>. Enable <code>capturelikeevent</code> to also send them to the main event feed and API listeners. The dock can animate individual likes with <code>floatinglikes</code> and display reported totals with <code>showlikecount</code>. Anonymous like cards can appear without a name.</td>
                             </tr>
                             <tr>
                                 <td class="status-event"><code>likes_update</code></td>
-                                <td>SSApp receives an authoritative cumulative TikTok LIVE total while <code>captureliketotals</code> is enabled.</td>
-                                <td><code>meta</code> is the current total integer. SSApp sends the first value immediately, coalesces bursts to at most one update every five seconds, repeats the latest value about every 90 seconds, and sends zero when the stream ends. This is separate from viewer-specific <code>liked</code> events.</td>
+                                <td>Enable <code>captureliketotals</code> for Standard, the SSApp connectors or Chrome Euler. TikTok capture is on by default. <code>disabletiktoklikes</code> stops both individual likes and room totals in the extension and desktop app. The optional Lite proxy adapter uses its own <strong>Relay like totals</strong> setting.</td>
+                                <td><code>meta</code> is the current total integer. Standard combines updates over two seconds. The SSApp connectors send the first value immediately, combine bursts over five seconds, repeat the latest value about every 90 seconds, and send zero when the stream ends.</td>
                             </tr>
                             <tr>
                                 <td><code>true</code> (boolean)</td>
@@ -1370,7 +1370,7 @@
                             <tr>
                                 <td class="status-event"><code>reaction</code></td>
                                 <td>When eBay Live renders a heart/reaction animation.</td>
-                                <td>Sent directly to the dedicated reactions target. <code>meta.reactionType</code> is <code>heart</code>; eBay does not expose a per-user name for these DOM animations.</td>
+                                <td>Sent directly to the dedicated reactions target. <code>meta.reactionType</code> is <code>heart</code>. When the animation exposes an image, <code>contentimg</code> carries its URL. The event is anonymous.</td>
                             </tr>
                         </tbody>
                     </table>

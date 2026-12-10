@@ -190,6 +190,8 @@
 			color: #8fc5ff;
 		}
 
+		.preview-back { display: none; }
+
 		.drop-zone {
 			border: 1px dashed var(--line);
 			border-radius: 8px;
@@ -566,9 +568,11 @@
 			}
 
 			.main {
-				height: 70vh;
+				height: 100vh;
+				height: 100dvh;
 			}
 			.toolbar { flex-wrap: wrap; }
+			.preview-back { display: inline; }
 		}
 	</style>
 </head>
@@ -576,7 +580,7 @@
 	<div class="app">
 		<aside class="sidebar">
 			<h1 class="brand"><span class="dot" aria-hidden="true"></span><span>StreamElements Chat Importer</span></h1>
-			<div class="hint">Bring a custom chat skin to Social Stream Ninja and download an OBS overlay. Works with the SSN Windows desktop app and Chrome extension.</div>
+			<div class="hint">Preview a chat widget with the SSN desktop app or Chrome extension and download it for OBS.</div>
 			<a class="guide-link" href="./docs/streamelements-chat-guide.html" target="_blank" rel="noopener">Setup guide &amp; supported widgets ↗</a>
 
 
@@ -625,7 +629,7 @@
 			<details class="session-help">
 				<summary>Where do I find this?</summary>
 				<ol>
-					<li>Open the Social Stream Ninja Windows app or Chrome extension popup.</li>
+					<li>Open the Social Stream Ninja desktop app or Chrome extension popup.</li>
 					<li>Open <strong>Session Options</strong>.</li>
 					<li>Copy the value under <strong>Your unique session ID is below</strong>.</li>
 					<li>If it was not filled automatically, paste it here. It is the same value used in overlay URLs after <code>?session=</code>.</li>
@@ -646,7 +650,7 @@
 				<button class="primary" id="exportBtn" type="button" disabled>Download OBS HTML</button>
 			</div>
 			<div class="hint">Demo Preview uses sample messages. Live Preview listens to your real SSN session and requires the session ID above.</div>
-			<p class="hint">In OBS: add a Browser Source, enable <strong>Local file</strong>, then choose the downloaded HTML. Keep SSN running.</p>
+			<p class="hint">Keep SSN running. OBS Browser Source setup appears after download.</p>
 			<p class="hint">The downloaded file contains your session ID and password, if set. Keep it private.</p>
 			<details class="info-panel">
 				<summary>Export file name</summary>
@@ -669,7 +673,7 @@
 					<li>Check the <strong>SSN Session ID / Stream ID</strong> below. It is filled automatically when you open this importer from SSN and saved inside the downloaded file.</li>
 					<li>Use <strong>Demo Preview</strong> to check the design, then <strong>Live Preview</strong> to check real chat.</li>
 					<li>Click <strong>Download OBS HTML</strong>.</li>
-					<li>In OBS, add a <strong>Browser Source</strong>, enable <strong>Local file</strong>, and select the downloaded HTML file. <strong>Do not add the session ID in OBS.</strong></li>
+					<li>In OBS, add a <strong>Browser Source</strong> and follow the file setup shown after download. Your session is saved in the HTML.</li>
 				</ol>
 				<div style="margin-top: 8px;">Keep the SSN app or extension running while streaming. You may close this importer and StreamElements after downloading.</div>
 			</details>
@@ -678,7 +682,7 @@
 				<summary>If something is blank</summary>
 				<ul>
 					<li><strong>Demo Preview is blank:</strong> check the detected files below or use Advanced file selection.</li>
-					<li><strong>Demo works but Live Preview is blank:</strong> confirm chat reaches the SSN dock and the session ID/password exactly match.</li>
+					<li>If <strong>Live Preview is blank</strong>, send a new message and check that it appears in the SSN dock. Open the importer from the SSN menu to use the same session, password and chat connection.</li>
 					<li><strong>Live Preview works but OBS is blank:</strong> select the downloaded HTML—not this importer or the original zip—and refresh the OBS Browser Source.</li>
 					<li><strong>Fonts or artwork are missing:</strong> check the export summary for remote assets; some widgets still require internet access.</li>
 				</ul>
@@ -757,9 +761,10 @@ Test viewer, VIP/mod/subscriber, donation, badge, media, delete, clear, empty-me
 		<main class="main">
 			<div class="toolbar">
 				<div>
-					<div class="toolbar-title" id="previewModeLabel" role="status">Widget preview</div>
-					<div class="hint">Demo Preview shows sample messages. Live Preview listens to the SSN app or extension.</div>
+					<div class="toolbar-title" id="previewModeLabel" role="status" tabindex="-1">Widget preview</div>
+					<div class="hint" id="livePreviewHint" hidden>Send a new chat message and check that it appears in the SSN dock.</div>
 				</div>
+				<a class="guide-link preview-back" href="#previewStep">Back to setup</a>
 				<button id="clearBtn" type="button">Clear import</button>
 			</div>
 			<div class="preview-wrap">
@@ -772,14 +777,13 @@ Test viewer, VIP/mod/subscriber, donation, badge, media, delete, clear, empty-me
 	<div class="modal-backdrop" id="exportModal" role="dialog" aria-modal="true" aria-labelledby="exportModalTitle">
 		<div class="export-modal">
 			<h2 id="exportModalTitle">Exported HTML is ready</h2>
-			<p class="plain-note"><strong>Your SSN session is already saved inside the downloaded file.</strong> You do not need to paste a session ID or edit a URL in OBS.</p>
+			<p class="plain-note"><strong>Your SSN session is already saved inside the downloaded file.</strong></p>
 			<ol>
 				<li>Keep Social Stream Ninja running and confirm chat appears in its dock.</li>
 				<li>In OBS, add a new <strong>Browser Source</strong>.</li>
-				<li>Enable <strong>Local file</strong> and browse to the downloaded HTML file.</li>
+				<li id="exportSessionMessage"></li>
 				<li>Set the source size for your layout, then click OK.</li>
 			</ol>
-			<p id="exportSessionMessage"></p>
 			<p>For a quick visual test without live chat, open the file with <code>?demo</code>.</p>
 			<div class="export-summary" id="exportSummary"></div>
 			<div class="modal-actions">
@@ -792,6 +796,7 @@ Test viewer, VIP/mod/subscriber, donation, badge, media, delete, clear, empty-me
 	<script src="./thirdparty/jszip.min.js"></script>
 	<script src="./libs/objects.js"></script>
 	<script src="./shared/utils/chatHtml.js"></script>
+	<script src="./js/transport-dedupe.js?v=2"></script>
 	<script src="./streamelements-importer.js"></script>
 </body>
 </html>

@@ -680,6 +680,7 @@ var urlParams = new URLSearchParams(window.location.search);
 var devmode = urlParams.has("devmode") || false;
 
 var FacebookDupes = "";
+var facebookLastCommentId = "";
 var FacebookDupesTime = null;
 
 var fetchNode = false;
@@ -5829,6 +5830,8 @@ function cancelPendingModeratedCaptures(deletion) {
 }
 
 async function processIncomingMessage(message, sender = null) {
+	// Older desktop connectors can still send TikTok likes after the source setting changes.
+	if (message && message.type === "tiktok" && (isIndividualLikeEvent(message) || message.event === "likes_update") && getSettingFlag("disabletiktoklikes")) return;
 	if (message && (message.chatname || message.chatmessage) && !message.id) {
 		messageCounter += 1;
 		message.id = messageCounter;
@@ -5998,13 +6001,17 @@ async function processCapturedMessage(message, sender, pendingCapture) {
 			// since Facebook dupes are a common issue
 			if (sender?.tab?.url) {
 				if (message.chatname && message.chatmessage) {
-					clearInterval(FacebookDupesTime);
-					if (FacebookDupes == message.chatname + ":" + message.chatmessage) {
+					const commentId = /^\d+$/.test(message.meta?.messageId) ? String(message.meta.messageId) : "";
+					const textKey = message.chatname + ":" + message.chatmessage;
+					if (commentId && facebookLastCommentId ? commentId === facebookLastCommentId : FacebookDupes === textKey) {
 						return;
 					} else {
-						FacebookDupes = message.chatname + ":" + message.chatmessage;
+						clearTimeout(FacebookDupesTime);
+						FacebookDupes = textKey;
+						facebookLastCommentId = commentId;
 						FacebookDupesTime = setTimeout(function () {
 							FacebookDupes = "";
+							facebookLastCommentId = "";
 						}, 15000);
 					}
 				}
@@ -6659,10 +6666,16 @@ async function handleRuntimeMessage(request, sender, sendResponseReal) {
 			if (request.setting == "nosubcolor") {
 				pushSettingChange();
 			}
-			if (request.setting == "capturejoinedevent") {
+			if (request.setting == "capturejoinedevent" || request.setting == "disabletiktoklikes") {
 				pushSettingChange();
 			}
 			if (request.setting == "captureliketotals" || request.setting == "captureyoutubelikes") {
+				if (!request.value) hypeLikeSources.clear();
+				if (!request.value && hypeLikeTotals.size) {
+					hypeLikeTotals.clear();
+					hypeLikeSources.clear();
+					sendHypeP2P(Object.assign(combineHypeData(), { likes: {} }));
+				}
 				pushSettingChange();
 			}
 			if (request.setting == "bttv") {
@@ -8578,6 +8591,14 @@ async function sendToDestinations(message, individualLikeAlreadyRouted, pendingC
 	}
 	try {
 		if (hasTargetedMetaPayload(message)) {
+			if (message.event === "likes_update" && typeof message.type === "string" && !message.private && !message.filtered) {
+				const count = typeof message.meta === "number" || (typeof message.meta === "string" && message.meta.trim()) ? Number(message.meta) : NaN;
+				if (Number.isSafeInteger(count) && count >= 0 && checkIfAllowed(message.type)) {
+					const total = sumHypeLikes(message.type, message.sourceName, count, message.tid);
+					hypeLikeTotals.set(message.type, { session: streamID, count: total, at: Date.now() });
+					sendTargetP2P(total === count ? message : Object.assign({}, message, { meta: total }), "hype");
+				}
+			}
 			sendTargetP2P(message, "meta");
 			sendTargetP2P(message, "aioverlay");
 		}
@@ -13845,10 +13866,13 @@ function updateViewerCount(data) {
 	sendHypeP2P(combinedData);
 }
 
-function processHype2() {
+function processHype2(peer) {
 	if (!settings.hypemode) {
 		if (hypeInterval) clearInterval(hypeInterval);
 		hypeInterval = null;
+		if (peer && hypeLikeTotals.size && (getSettingFlag("captureliketotals") || getSettingFlag("captureyoutubelikes"))) {
+			sendHypeP2P(combineHypeData(), peer);
+		}
 		return;
 	}
 
@@ -13896,8 +13920,45 @@ function processHype2() {
 	sendHypeP2P(combinedData);
 }
 
+const hypeLikeTotals = new Map();
+// Two channels live on one site each report their own like total. Totals from channels with different names are
+// added together; a channel that has stopped reporting drops out after a few missed updates. Updates without a
+// channel name share one slot, so the same stream open in two tabs is never counted twice.
+const hypeLikeSources = new Map();
+// tab: the page the count came from. A page that moves to another channel takes the one it left out of the total,
+// unless another page is still reporting it.
+function sumHypeLikes(type, channel, count, tab) {
+	const now = Date.now();
+	let sources = hypeLikeSources.get(type);
+	if (!sources || sources.session !== streamID) {
+		sources = { session: streamID, counts: new Map(), tabs: new Map() };
+		hypeLikeSources.set(type, sources);
+	}
+	const key = typeof channel === "string" ? channel.trim().toLowerCase() : "";
+	if (tab !== undefined && tab !== null) {
+		const left = sources.tabs.get(tab);
+		sources.tabs.set(tab, key);
+		if (left !== undefined && left !== key && !Array.from(sources.tabs.values()).includes(left)) sources.counts.delete(left);
+	}
+	sources.counts.set(key, { count, at: now });
+	let total = 0;
+	sources.counts.forEach((entry, key) => {
+		if (now - entry.at > 300000) sources.counts.delete(key);
+		else total += entry.count;
+	});
+	return total;
+}
+
 function combineHypeData() {
 	const result = { chatters: Object.create(null), viewers: Object.create(null), combined: Object.create(null) };
+	if (getSettingFlag("captureliketotals") || getSettingFlag("captureyoutubelikes")) {
+		result.likes = Object.create(null);
+		const now = Date.now();
+		hypeLikeTotals.forEach((entry, type) => {
+			if (entry.session !== streamID || now - entry.at > 200000) hypeLikeTotals.delete(type); // two missed 90 s updates
+			else if (checkIfAllowed(type)) result.likes[type] = entry.count;
+		});
+	}
 
 	// Copy active chatters data (only from opted-in sources)
 	for (const sourceType in hype) {
@@ -16004,7 +16065,7 @@ async function initializeTransport(roomStreamID, pass, sdkEnabled, generation) {
 					// Call initializers similar to iframe message handling
 					if (label === "hype") {
 						try {
-							processHype2();
+							processHype2(uuid);
 						} catch (e) {}
 					} else if (label === "ticker") {
 						try {
@@ -16058,7 +16119,7 @@ async function initializeTransport(roomStreamID, pass, sdkEnabled, generation) {
 						if (!uuid || !label) return;
 						if (label === "hype") {
 							try {
-								processHype2();
+								processHype2(uuid);
 							} catch (e) {}
 						} else if (label === "ticker") {
 							try {
@@ -17481,7 +17542,7 @@ eventer(messageEvent, async function (e) {
 					connectedPeers[e.data.UUID] = e.data.value.label;
 					markP2PPeerConnected(e.data.UUID, connectedPeers[e.data.UUID]);
 					if (connectedPeers[e.data.UUID] == "hype") {
-						processHype2();
+						processHype2(e.data.UUID);
 					} else if (connectedPeers[e.data.UUID] == "ticker") {
 						processTicker();
 					} else if (connectedPeers[e.data.UUID] == "waitlist") {
@@ -17513,7 +17574,7 @@ eventer(messageEvent, async function (e) {
 					connectedPeers[e.data.UUID] = e.data.value.label;
 					markP2PPeerConnected(e.data.UUID, connectedPeers[e.data.UUID]);
 					if (connectedPeers[e.data.UUID] == "hype") {
-						processHype2();
+						processHype2(e.data.UUID);
 					} else if (connectedPeers[e.data.UUID] == "ticker") {
 						processTicker();
 					} else if (connectedPeers[e.data.UUID] == "waitlist") {
@@ -20308,7 +20369,7 @@ async function applyBotActions(data, tab = false, userFiltersOnly = false) {
 
 		if (settings.removeContentImage) {
 			data.contentimg = "";
-			if (!data.chatmessage && !data.hasDonation && !(data.event && "meta" in data)) {
+			if (!data.chatmessage && !data.hasDonation && !(data.event && "meta" in data) && !isIndividualLikeEvent(data)) {
 				// there's no content worth sending I'm assuming
 				return false;
 			}

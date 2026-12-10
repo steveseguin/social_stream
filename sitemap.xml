@@ -148,12 +148,14 @@
   <url><loc>https://socialstream.ninja/overlays/clover/</loc></url>
   <url><loc>https://socialstream.ninja/overlays/coinflip/</loc></url>
   <url><loc>https://socialstream.ninja/overlays/coins3d/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/cookieheist/</loc></url>
   <url><loc>https://socialstream.ninja/overlays/corners/</loc></url>
   <url><loc>https://socialstream.ninja/overlays/countdown/</loc></url>
   <url><loc>https://socialstream.ninja/overlays/countscreen/</loc></url>
   <url><loc>https://socialstream.ninja/overlays/crypto/</loc></url>
   <url><loc>https://socialstream.ninja/overlays/crystalball/</loc></url>
   <url><loc>https://socialstream.ninja/overlays/cta/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/cuckoocall/</loc></url>
   <url><loc>https://socialstream.ninja/overlays/dadjoke/</loc></url>
   <url><loc>https://socialstream.ninja/overlays/daynight/</loc></url>
   <url><loc>https://socialstream.ninja/overlays/decks/</loc></url>
@@ -188,6 +190,7 @@
   <url><loc>https://socialstream.ninja/overlays/island3d/</loc></url>
   <url><loc>https://socialstream.ninja/overlays/johnnycastaway/</loc></url>
   <url><loc>https://socialstream.ninja/overlays/kaiju/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/krakenink/</loc></url>
   <url><loc>https://socialstream.ninja/overlays/lanterns3d/</loc></url>
   <url><loc>https://socialstream.ninja/overlays/lastlighthouse/</loc></url>
   <url><loc>https://socialstream.ninja/overlays/launch/</loc></url>
@@ -222,10 +225,14 @@
   <url><loc>https://socialstream.ninja/overlays/pets/</loc></url>
   <url><loc>https://socialstream.ninja/overlays/photo/</loc></url>
   <url><loc>https://socialstream.ninja/overlays/photoframe/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/pinataparty/</loc></url>
   <url><loc>https://socialstream.ninja/overlays/pixelscenes/</loc></url>
   <url><loc>https://socialstream.ninja/overlays/playercard/</loc></url>
   <url><loc>https://socialstream.ninja/overlays/podium/</loc></url>
   <url><loc>https://socialstream.ninja/overlays/pomodoro/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/popcornpanic/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/potionspill/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/prizeclaw/</loc></url>
   <url><loc>https://socialstream.ninja/overlays/prompt/</loc></url>
   <url><loc>https://socialstream.ninja/overlays/qrcard/</loc></url>
   <url><loc>https://socialstream.ninja/overlays/raid/</loc></url>
@@ -289,6 +296,7 @@
   <url><loc>https://socialstream.ninja/overlays/topsongs/</loc></url>
   <url><loc>https://socialstream.ninja/overlays/trivia/</loc></url>
   <url><loc>https://socialstream.ninja/overlays/trophy3d/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/ufopickup/</loc></url>
   <url><loc>https://socialstream.ninja/overlays/vault/</loc></url>
   <url><loc>https://socialstream.ninja/overlays/visualizer/</loc></url>
   <url><loc>https://socialstream.ninja/overlays/vkit/</loc></url>

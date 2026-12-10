@@ -5,7 +5,7 @@
 		$("gallery").focus();
 		window.scrollTo(0, 0);
 	});
-	var OBS_TEMPLATES = ["pets", "status", "scenename", "scenetimer", "rundown", "recap", "livetimer", "growth", "lowerthirdfx", "coins3d", "winner", "fireworks", "namedraw", "podium", "moment", "raid", "numberdraw", "dice", "spinner", "coinflip", "carddraw", "listdraw", "crystalball", "rps", "followburst", "subforge", "giftdrop", "tipchest", "cheergems", "stickerpop", "neonthanks", "raidfleet", "levelup", "clink", "meteor", "dragon", "vault", "launch", "storm", "supernova", "tipplane", "tomatosplat", "glassbreak", "donuttoss"];
+	var OBS_TEMPLATES = ["pets", "status", "scenename", "scenetimer", "rundown", "recap", "livetimer", "growth", "lowerthirdfx", "coins3d", "winner", "fireworks", "namedraw", "podium", "moment", "raid", "numberdraw", "dice", "spinner", "coinflip", "carddraw", "listdraw", "crystalball", "rps", "followburst", "subforge", "giftdrop", "tipchest", "cheergems", "stickerpop", "neonthanks", "raidfleet", "levelup", "clink", "meteor", "dragon", "vault", "launch", "storm", "supernova", "tipplane", "tomatosplat", "glassbreak", "donuttoss", "ufopickup", "cookieheist", "popcornpanic", "krakenink", "cuckoocall", "potionspill", "prizeclaw", "pinataparty"];
 	var catalog = window.StudioCollections;
 	// One look carried across several templates; looks.js lists them.
 	var kits = SSO.kits || [];
@@ -609,11 +609,13 @@
 		var backgrounds = state.collection === "backgrounds";
 		if (!backgrounds) {
 			state.motion = state.daytime = "";
-			flags = flags.filter(function (key) { return key !== "transparent"; });
+			flags = flags.filter(function (key) { return !Object.prototype.hasOwnProperty.call(catalog.backgroundFeatures, key); });
 			state.features = flags.join(",");
 		}
 		$("motion-filter").hidden = $("daytime-filter").hidden = !backgrounds;
-		$("feature-filters").querySelector('[data-feature="transparent"]').hidden = !backgrounds;
+		Object.keys(catalog.backgroundFeatures).forEach(function (key) {
+			$("feature-filters").querySelector('[data-feature="' + key + '"]').hidden = !backgrounds;
+		});
 		$("motion").value = state.motion;
 		$("daytime").value = state.daytime;
 		var filterCount = flags.length + [state.input, state.type, state.motion, state.daytime, state.cat !== "all"].filter(Boolean).length;

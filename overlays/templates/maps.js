@@ -569,6 +569,18 @@
 		var timer = setInterval(update, 15 * 60000);
 		SSO.onCleanup(root, function () { alive = false; clearInterval(timer); });
 	};
+	// Overcast as a thin grey-blue veil over a moving picture. A CSS filter on the picture greys it more exactly, but the
+	// browser then reworks every pixel of every frame: about half a processor core where there is no graphics card.
+	SSO.cloudVeil = function (host, kind) {
+		var veil = host.ssoCloudVeil;
+		if (!veil) {
+			veil = host.ssoCloudVeil = document.createElement("div");
+			veil.style.cssText = "position:absolute;left:0;top:0;right:0;bottom:0;pointer-events:none;";
+		}
+		veil.style.background = kind === "cloud" ? "rgba(58,68,88,.3)" : kind === "partly" ? "rgba(84,96,118,.1)" : "";
+		if (kind !== "cloud" && kind !== "partly") { if (veil.parentNode) { veil.parentNode.removeChild(veil); } }
+		else if (host.lastChild !== veil) { host.appendChild(veil); }
+	};
 	SSO.pixelWeather = function (root, city) {
 		var layer;
 		SSO.sceneWeather(root, city, function (kind) {
@@ -590,7 +602,9 @@
 		function check() {
 			var hour = new Date().getHours();
 			var phase = hour < 5 || hour >= 20 ? "night" : hour < 7 || hour >= 17 ? "sunset" : "day";
-			if (phase !== previous) { previous = phase; paint(phase); }
+			// Dawn and dusk share a name but not a look, so a PC that slept from one to the other still repaints.
+			var now = phase === "sunset" && hour < 12 ? "dawn" : phase;
+			if (now !== previous) { previous = now; paint(phase); }
 		}
 		check();
 		var timer = setInterval(check, 30000);

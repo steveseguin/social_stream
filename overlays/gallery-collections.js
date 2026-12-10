@@ -10,10 +10,11 @@
 		living: "Living scenes", arcade: "Self-playing arcade", mazes: "Mazes",
 		abstract: "Abstract & light shows", photos: "Photo rooms"
 	};
-	var features = {
+	var backgroundFeatures = { transparent: "Transparent background", "no-text": "No overlay text", "fixed-camera": "Fixed camera" };
+	var features = Object.assign({
 		vertical: "Vertical 9:16", seasonal: "Seasonal", chat: "Reacts to chat",
-		time: "Supports local time", weather: "Local weather", matching: "Has matching pieces", transparent: "Transparent background"
-	};
+		time: "Supports local time", weather: "Supports local weather", matching: "Has matching pieces"
+	}, backgroundFeatures);
 	var motions = { still: "Still", subtle: "Subtle motion", full: "Full animation" };
 	var times = { local: "Follows local time", cycle: "Repeats a day/night cycle" };
 	var byCategory = {
@@ -107,6 +108,19 @@
 				has("pixelscenes fireplace ferrywatch world2077", id)) return "subtle";
 			return "full";
 		}
+		function noOverlayText() {
+			if (value("title") || value("subtitle") || value("label")) return false;
+			if (backdrop) return info.group !== "arcade";
+			return captionScene || has("photo pixelscenes fishtank lanterns3d nightqueue ferrywatch orbitaldock deepspace world2077 world2277 liquidlight city wilds habitats diorama tinyworld retro8 retro3d retrojourney tmntrooftop", id);
+		}
+		function fixedCamera() {
+			if (has("photo pixelscenes fireplace fishtank nightqueue ferrywatch orbitaldock deepspace world2077 world2277", id)) return true;
+			if (id === "tinyworld") return value("camera") === "wide";
+			if (id === "diorama") return value("turn") === 0;
+			if (id === "splat") return value("move") === "still";
+			if (id === "retro8") return value("scroll") === 0 || value("speed") === 0;
+			return has("hearth hearthxmas hearthcat hearthspooky hearthlove maze hedgemaze clockmaze snowmaze fireflies frostwindow palm-run aftershift-garage emerald-fanlight", engine);
+		}
 		var details;
 		// Most visits only need collection and family membership to draw the first page.
 		function describe() {
@@ -136,6 +150,8 @@
 				// The original island alternates day and night on its own eight-hour schedule.
 				if (id === "johnnycastaway") daytime = "cycle";
 				if (id === "fishtank" || value("transparent") === true || value("sky") === "clear" || id === "splat" && value("bg") === "none") flags.push("transparent");
+				if (noOverlayText()) flags.push("no-text");
+				if (fixedCamera()) flags.push("fixed-camera");
 				motion = backgroundMotion();
 			}
 			var kit = preset.kit && SSO.kits && SSO.kits.find(function (item) { return item.id === preset.kit; });
@@ -497,5 +513,5 @@
 		var key = id + "/" + name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 		return pictures[key] || "";
 	}
-	window.StudioCollections = { collections: collections, groups: groups, features: features, motions: motions, times: times, metadata: metadata, words: words, poster: poster };
+	window.StudioCollections = { collections: collections, groups: groups, features: features, backgroundFeatures: backgroundFeatures, motions: motions, times: times, metadata: metadata, words: words, poster: poster };
 })();
