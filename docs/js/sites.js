@@ -1420,12 +1420,12 @@ document.addEventListener('DOMContentLoaded', function() {
 		{
 			name: 'MegaphoneTV',
 			icon: 'megaphonetv.png',
-			description: 'Interactive streaming platform.',
+			description: 'MegaChatter live chat and Studio UGC comments.',
 			type: 'standard',
 			instructions: `
 				<ul>
-					<li>In Studio, select UGC, then open Recent messages</li>
-					<li>URL: https://apps.megaphonetv.com/socialharvest/live/*</li>
+					<li>For MegaChatter, open the event's mega.page chat link. In the desktop app, choose Add other source, paste the link and activate the source.</li>
+					<li>For Studio comments, select UGC and open Recent messages (https://apps.megaphonetv.com/socialharvest/live/*).</li>
 				</ul>
 			`
 		},

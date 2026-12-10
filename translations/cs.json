@@ -1,5 +1,14 @@
 {
   "innerHTML": {
+    "spotify-ai-policy": "Spotify zakazuje ovládání přehrávání pomocí asistentů AI.",
+    "spotify-credit": "Zobrazit logo Spotify",
+    "spotify-track-link": "Odkázat z názvu skladby na Spotify",
+    "spotify-reconnect": "Znovu připojit ke Spotify",
+    "spotify-quota": "Byl dosažen limit Spotify. Zkuste to znovu po {time}.",
+    "spotify-retry-login": "Spotify je dočasně nedostupné. Zkuste to za chvíli znovu.",
+    "spotify-premium-playback": "K ovládání přehrávání je potřeba Premium na účtu používaném k poslechu Spotify.",
+    "spotify-personal-access": "Vlastník osobní aplikace musí mít Premium a může přidat až pět dalších účtů Spotify.",
+    "spotify-personal-quota": "Můžete vytvořit až 25 osobních aplikací se společným limitem požadavků. Diváci mohou žádat o skladby v chatu i bez účtu Spotify.",
     "disable-tiktok-like-capture": "Vypnout zachytávání lajků na TikToku",
     "hype-title-viewers-and-likes": "Diváci a lajky",
     "hype-views-label": "Zhlédnutí",

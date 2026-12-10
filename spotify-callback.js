@@ -136,9 +136,32 @@ function showAuthCallback() {
     }
 }
 
-// Decide what to show based on URL parameters
-if (code || error) {
-    showAuthCallback();
+if (urlParams.has('code') || urlParams.has('error')) {
+    document.getElementById('guide-container').style.display = 'none';
+    document.getElementById('callback-container').style.display = 'block';
+    if (code || error) showAuthCallback();
+    else showSetupInstructions();
 } else {
-    showSetupInstructions();
+    const translations = document.createElement('script');
+    translations.src = 'translations/page-i18n.js';
+    translations.setAttribute('data-interface-language-only', '');
+    translations.setAttribute('data-preserve-document-language', '');
+    document.body.appendChild(translations);
+
+    document.querySelectorAll('[data-copy]').forEach((button) => {
+        button.addEventListener('click', () => {
+            const uri = button.parentElement.querySelector('[data-uri]').textContent.trim();
+            navigator.clipboard.writeText(uri).then(() => {
+                button.textContent = 'Copied!';
+                setTimeout(() => button.textContent = 'Copy', 1600);
+            }).catch(() => {
+                alert('Press Ctrl+C (Cmd+C on Mac) to copy the highlighted text.');
+                const range = document.createRange();
+                range.selectNode(button.parentElement.querySelector('[data-uri]'));
+                const selection = window.getSelection();
+                selection.removeAllRanges();
+                selection.addRange(range);
+            });
+        });
+    });
 }

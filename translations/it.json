@@ -1,5 +1,14 @@
 {
   "innerHTML": {
+    "spotify-ai-policy": "Spotify vieta agli assistenti IA di controllare la riproduzione.",
+    "spotify-credit": "Mostra il logo di Spotify",
+    "spotify-track-link": "Collega il titolo a Spotify",
+    "spotify-reconnect": "Riconnetti a Spotify",
+    "spotify-quota": "Quota Spotify raggiunta. Riprova dopo {time}.",
+    "spotify-retry-login": "Spotify è temporaneamente non disponibile. Riprova tra poco.",
+    "spotify-premium-playback": "Per controllare la riproduzione serve Premium sull'account usato per ascoltare Spotify.",
+    "spotify-personal-access": "Il titolare di un'app personale deve avere Premium e può aggiungere fino a cinque altri account Spotify.",
+    "spotify-personal-quota": "Puoi creare fino a 25 app personali con una quota di richieste condivisa. Gli spettatori possono richiedere brani in chat senza un account Spotify.",
     "disable-tiktok-like-capture": "Disattiva la raccolta dei Mi piace di TikTok",
     "hype-title-viewers-and-likes": "Spettatori e Mi piace",
     "hype-views-label": "Visualizzazioni",

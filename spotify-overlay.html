@@ -106,6 +106,8 @@ body {
   min-width: 0;
 }
 
+.title[href] { color: inherit; text-decoration: underline; text-underline-offset: 0.14em; }
+#spotifyCredit { flex: 0 0 auto; }
 .title {
   font-size: 1.2rem;
   font-weight: 700;
@@ -371,7 +373,8 @@ body {
 		<div class="art" id="artWrap"><img id="art" alt="Album artwork"></div>
 		<div class="meta">
 			<div class="title-row">
-				<div class="title" id="title">Waiting for Spotify…</div>
+				<img id="spotifyCredit" alt="Spotify" width="24" height="24" hidden>
+				<a class="title" id="title" target="_blank" rel="noopener noreferrer">Waiting for Spotify…</a>
 				<div class="status" id="status">Idle</div>
 			</div>
 			<div class="details">
@@ -443,6 +446,8 @@ body {
 	const hideInactive = urlParams.has('hideoffline') || urlParams.has('hideinactive');
 	const hideWhenNoSong = hideInactive || urlParams.has('hidenosong');
 	const hideArt = urlParams.has('hideart');
+	const showCredit = urlParams.has('spotifycredit');
+	const linkTitle = urlParams.has('spotifytracklink');
 	const hideAlbum = urlParams.has('hidealbum');
 	const hideProgress = urlParams.has('hideprogress');
 	const hideDevice = urlParams.has('hidedevice');
@@ -604,6 +609,17 @@ body {
 	function render() {
 		const { track, status, isPlaying, device } = state;
 
+		const spotifyTrack = track && status !== 'error' && (!musicMode || state.source === 'spotify');
+		if (showCredit) {
+			const credit = document.getElementById('spotifyCredit');
+			credit.hidden = !spotifyTrack;
+			if (spotifyTrack && !credit.hasAttribute('src')) credit.src = './sources/images/spotify.png';
+		}
+		if (linkTitle) {
+			if (spotifyTrack && /^[a-zA-Z0-9]{22}$/.test(track.id)) titleEl.href = 'https://open.spotify.com/track/' + track.id;
+			else titleEl.removeAttribute('href');
+		}
+
 		const shouldHide = (!track && hideWhenNoSong) ||
 			(status === 'paused' && hidePaused) ||
 			((status === 'stopped' || (musicMode && ['offline', 'stale', 'error', 'idle'].includes(status))) && hideInactive);
@@ -682,6 +698,7 @@ function processPayload(raw) {
 
 		state = {
 			...state,
+			source: payload.source,
 			track: payload.track || null,
 			status: payload.status || (payload.isPlaying ? 'playing' : (payload.track ? 'paused' : 'idle')),
 			isPlaying: !!payload.isPlaying,

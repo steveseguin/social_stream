@@ -1,5 +1,14 @@
 {
   "innerHTML": {
+    "spotify-ai-policy": "Spotify prohibits AI assistants from controlling playback.",
+    "spotify-credit": "Show Spotify credit",
+    "spotify-track-link": "Link song title to Spotify",
+    "spotify-reconnect": "Reconnect to Spotify",
+    "spotify-quota": "Spotify quota reached. Try again after {time}.",
+    "spotify-retry-login": "Spotify is temporarily unavailable. Try again shortly.",
+    "spotify-premium-playback": "Spotify playback controls require Premium on the listening account.",
+    "spotify-personal-access": "Personal apps need a Premium owner. The owner can add up to five other Spotify accounts.",
+    "spotify-personal-quota": "You can create up to 25 Personal apps. They share one request quota. Viewers who request songs in chat do not need a Spotify account.",
     "disable-tiktok-like-capture": "Disable TikTok like capture",
     "hype-title-viewers-and-likes": "Viewers and likes",
     "hype-views-label": "views",

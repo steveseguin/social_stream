@@ -1,5 +1,14 @@
 {
   "innerHTML": {
+    "spotify-ai-policy": "Spotify cấm trợ lý AI điều khiển trình phát nhạc.",
+    "spotify-credit": "Hiện logo Spotify",
+    "spotify-track-link": "Gắn liên kết Spotify vào tên bài hát",
+    "spotify-reconnect": "Kết nối lại với Spotify",
+    "spotify-quota": "Đã đạt hạn mức Spotify. Hãy thử lại sau {time}.",
+    "spotify-retry-login": "Spotify tạm thời không khả dụng. Vui lòng thử lại sau ít phút.",
+    "spotify-premium-playback": "Tài khoản dùng để nghe nhạc trên Spotify cần có Premium để điều khiển trình phát.",
+    "spotify-personal-access": "Chủ sở hữu ứng dụng cá nhân cần có Premium và có thể thêm tối đa năm tài khoản Spotify khác.",
+    "spotify-personal-quota": "Bạn có thể tạo tối đa 25 ứng dụng cá nhân dùng chung hạn mức yêu cầu. Người xem không cần tài khoản Spotify để yêu cầu bài hát trong cuộc trò chuyện.",
     "disable-tiktok-like-capture": "Tắt ghi nhận lượt thích TikTok",
     "hype-title-viewers-and-likes": "Người xem và lượt thích",
     "hype-views-label": "Lượt xem",

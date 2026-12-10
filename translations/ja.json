@@ -1,5 +1,14 @@
 {
   "innerHTML": {
+    "spotify-ai-policy": "Spotify は AI アシスタントによる再生操作を禁止しています。",
+    "spotify-credit": "Spotify ロゴを表示",
+    "spotify-track-link": "曲名に Spotify へのリンクを付ける",
+    "spotify-reconnect": "Spotify に再接続",
+    "spotify-quota": "Spotify の利用上限に達しました。{time} 以降にもう一度お試しください。",
+    "spotify-retry-login": "現在 Spotify を利用できません。しばらくしてからもう一度お試しください。",
+    "spotify-premium-playback": "再生操作には、音楽を聴く Spotify アカウントで Premium に加入している必要があります。",
+    "spotify-personal-access": "個人用アプリの所有者には Premium が必要です。他に最大 5 件の Spotify アカウントを追加できます。",
+    "spotify-personal-quota": "個人用アプリは最大 25 個まで作成でき、リクエスト上限は全アプリで共通です。視聴者がチャットで曲をリクエストするのに Spotify アカウントは必要ありません。",
     "disable-tiktok-like-capture": "TikTokのいいねの取得を無効にする",
     "hype-title-viewers-and-likes": "視聴者数といいね",
     "hype-views-label": "視聴数",

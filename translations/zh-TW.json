@@ -1,5 +1,14 @@
 {
   "innerHTML": {
+    "spotify-ai-policy": "Spotify 禁止 AI 助理控制播放。",
+    "spotify-credit": "顯示 Spotify 標誌",
+    "spotify-track-link": "將歌名連結到 Spotify",
+    "spotify-reconnect": "重新連接 Spotify",
+    "spotify-quota": "已達 Spotify 配額。請在 {time} 後重試。",
+    "spotify-retry-login": "Spotify 暫時無法使用，請稍後再試。",
+    "spotify-premium-playback": "用來聽歌的 Spotify 帳戶必須訂閱 Premium 才能使用播放控制。",
+    "spotify-personal-access": "個人應用程式的擁有者需要訂閱 Premium，還可以加入最多五個其他 Spotify 帳戶。",
+    "spotify-personal-quota": "你最多可建立 25 個個人應用程式，共用同一份請求配額。觀眾在聊天室點歌不需要 Spotify 帳戶。",
     "disable-tiktok-like-capture": "關閉 TikTok 按讚擷取",
     "hype-title-viewers-and-likes": "觀眾人數與按讚",
     "hype-views-label": "觀看數",

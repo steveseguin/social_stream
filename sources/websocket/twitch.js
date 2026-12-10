@@ -1961,6 +1961,7 @@ function ensureClientFactory() {
 	}
 
 	function pushDeleteMessage(data, username) {
+		twitchAutoBan?.forgetSplit?.(data.id);
 		// Deletes can arrive while profile lookups, moderation delay, or PluralMind are pending.
 		pendingTwitchMessages.forEach(function(message) {
 			if (data.id ? message.id === data.id : !username || message.username === normalizeTwitchLogin(username)) {
@@ -2308,6 +2309,7 @@ async function ensureChatClientInstance() {
 	}
 
 	function handleChatStatusEvent({ status, meta = {} }) {
+		if (status !== TWITCH_CHAT_STATUS.CONNECTED) twitchAutoBan?.forgetSplit?.();
 		switch (status) {
 			case TWITCH_CHAT_STATUS.CONNECTING:
 				setWebsocketReadyState(WEBSOCKET_READY_STATE.CONNECTING);
@@ -2436,9 +2438,12 @@ async function ensureChatClientInstance() {
 	}
 
 	function checkTwitchAutoBan(payload) {
-		if (!twitchAutoBan || !twitchAutoBan.enabled || !payload || payload.isSelf || payload.isModerator || payload.isOwner ||
-			!['chat', 'message', 'action'].includes(payload.event)) return;
+		if (!twitchAutoBan || !twitchAutoBan.enabled || !payload || !['chat', 'message', 'action'].includes(payload.event)) return;
 		const tags = payload.raw && payload.raw.tags;
+		if (payload.isSelf || payload.isModerator || payload.isOwner || (tags && String(tags.mod) === '1')) {
+			if (tags && String(tags['room-id']) === String(currentChannelId)) twitchAutoBan.ignoreSplitSender?.(tags['user-id']);
+			return;
+		}
 		if (!tags || ![false, 0, '0'].includes(tags.mod)) return;
 		const room = String(tags['room-id'] || ''), sender = String(tags['user-id'] || '');
 		if (!room || room !== String(currentChannelId) || !/^\d+$/.test(sender) || sender === room ||

@@ -959,6 +959,8 @@ Multi-alert keys use `{n}` for the alert number. For example, `effect2media` set
 | `spotifyBotName` | Bot name for messages | spotify / textsetting |
 | `spotifyClientId` | Spotify Client ID | spotify / textsetting |
 | `spotifyClientSecret` | Spotify Client Secret | spotify / textsetting |
+| `spotifycredit` | Show Spotify credit | spotify / param22 |
+| `spotifytracklink` | Link song title to Spotify | spotify / param22 |
 | `spotifyEnabled` | Enable Spotify integration | spotify / setting |
 | `spotifyManagedQueue` | Use managed queue for song requests (enables !revoke) | spotify / setting |
 | `spotifyPollingInterval` | Polling interval (seconds): | spotify / numbersetting |

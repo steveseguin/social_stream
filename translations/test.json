@@ -633,6 +633,15 @@
     "counts-follows-only-1-each-labelled-followers-add-sub-or-donation-points-above-to-mix-them-in": "[TEST] Counts follows only, 1 each, labelled 'followers'. Add sub or donation points above to mix them in."
   },
   "innerHTML": {
+    "spotify-ai-policy": "[TEST] Spotify prohibits AI assistants from controlling playback.",
+    "spotify-credit": "[TEST] Show Spotify credit",
+    "spotify-track-link": "[TEST] Link song title to Spotify",
+    "spotify-reconnect": "[TEST] Reconnect to Spotify",
+    "spotify-quota": "[TEST] Spotify quota reached. Try again after {time}.",
+    "spotify-retry-login": "[TEST] Spotify is temporarily unavailable. Try again shortly.",
+    "spotify-premium-playback": "[TEST] Spotify playback controls require Premium on the listening account.",
+    "spotify-personal-access": "[TEST] Personal apps need a Premium owner. The owner can add up to five other Spotify accounts.",
+    "spotify-personal-quota": "[TEST] You can create up to 25 Personal apps. They share one request quota. Viewers who request songs in chat do not need a Spotify account.",
     "disable-tiktok-like-capture": "[TEST] Disable TikTok like capture",
     "hype-title-viewers-and-likes": "[TEST] Viewers and likes",
     "hype-views-label": "[TEST] views",

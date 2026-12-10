@@ -8134,6 +8134,7 @@ async function handleRuntimeMessage(request, sender, sendResponseReal) {
 			if (window.musicService) window.musicService.spotify({ status: "idle", track: null });
 
 			// Clear Spotify tokens from settings synchronously first
+			delete settings.spotifyReconnectNeeded;
 			delete settings.spotifyAccessToken;
 			delete settings.spotifyRefreshToken;
 			delete settings.spotifyTokenExpiry;
@@ -8143,11 +8144,7 @@ async function handleRuntimeMessage(request, sender, sendResponseReal) {
 				spotify.accessToken = null;
 				spotify.refreshToken = null;
 				spotify.tokenExpiry = null;
-				spotify.isPolling = false;
-				if (spotify.pollInterval) {
-					clearInterval(spotify.pollInterval);
-					spotify.pollInterval = null;
-				}
+				spotify.stopPolling();
 				// Update the Spotify instance's settings reference
 				// This ensures it sees the cleared tokens
 				if (spotify.settings) {
@@ -10677,6 +10674,16 @@ function initializeSpotify() {
 
 		// Set up callbacks
 		const callbacks = {
+			onConnectionSettings: async changes => {
+				for (const [key, value] of Object.entries(changes)) {
+					if (value === null) delete settings[key];
+					else settings[key] = value;
+				}
+				await chrome.storage.local.set({ settings });
+				try {
+					chrome.runtime.sendMessage({ forPopup: { spotifyConnectionChanged: true } }, () => void chrome.runtime.lastError);
+				} catch (_) {}
+			},
 			onNewTrack: track => {
 				if (settings.spotifyAnnounceNewTrack) {
 					const message = settings.spotifyAnnounceFormat?.textsetting || "🎵 Now playing: {song} by {artist}";

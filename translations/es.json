@@ -1,5 +1,14 @@
 {
   "innerHTML": {
+    "spotify-ai-policy": "Spotify prohíbe que los asistentes de IA controlen la reproducción.",
+    "spotify-credit": "Mostrar el logo de Spotify",
+    "spotify-track-link": "Enlazar el título a Spotify",
+    "spotify-reconnect": "Volver a conectar con Spotify",
+    "spotify-quota": "Se alcanzó la cuota de Spotify. Vuelve a intentarlo después de {time}.",
+    "spotify-retry-login": "Spotify no está disponible por el momento. Inténtalo de nuevo en unos minutos.",
+    "spotify-premium-playback": "La cuenta que reproduce la música necesita Premium para usar los controles de Spotify.",
+    "spotify-personal-access": "El propietario de una aplicación personal necesita Premium y puede añadir hasta cinco cuentas de Spotify más.",
+    "spotify-personal-quota": "Puedes crear hasta 25 aplicaciones personales que comparten una cuota de solicitudes. Los espectadores pueden pedir canciones en el chat sin una cuenta de Spotify.",
     "disable-tiktok-like-capture": "Desactivar la captura de Me gusta de TikTok",
     "hype-title-viewers-and-likes": "Espectadores y Me gusta",
     "hype-views-label": "Vistas",

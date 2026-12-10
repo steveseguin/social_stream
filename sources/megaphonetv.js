@@ -187,6 +187,13 @@ function toDataURL(url, callback) {
 	}
 	
 	var settings = {};
+	var megaChatter = /(^|\.)mega\.page$/.test(location.hostname);
+	var megaChatterActive = false;
+	function setMegaChatterActive(active) {
+		if (megaChatterActive === active) return;
+		megaChatterActive = active;
+		if (active) document.dispatchEvent(new Event("ssn-megachatter-read"));
+	}
 	// textonlymode capture contract: literal chatmessage string, no app-added markup; render as text, not HTML.
 	// settings.captureevents
 	
@@ -197,18 +204,25 @@ function toDataURL(url, callback) {
 		if ("settings" in response){
 			settings = response.settings;
 		}
+		if (megaChatter) setMegaChatterActive(response.state !== false);
 	});
 
 	chrome.runtime.onMessage.addListener(
 		function (request, sender, sendResponse) {
 			try{
-				if ("getSource" == request){sendResponse("metaphonetv");	return;	}
+				if ("getSource" == request){sendResponse(megaChatter ? "megaphonetv" : "metaphonetv");	return;	}
 				if ("focusChat" == request){ // if (prev.querySelector('[id^="message-username-"]')){ //slateTextArea-
-					document.querySelector('#chat-input').focus();
+					document.querySelector(megaChatter ? "message-input textarea" : "#chat-input").focus();
 					sendResponse(true);
 					return;
 				}
 				if (typeof request === "object"){
+					if (megaChatter && typeof request.state === "boolean") {
+						if (request.settings) settings = request.settings;
+						setMegaChatterActive(request.state);
+						sendResponse(true);
+						return;
+					}
 					if ("settings" in request){
 						settings = request.settings;
 						sendResponse(true);
@@ -219,6 +233,50 @@ function toDataURL(url, callback) {
 			sendResponse(false);
 		}
 	);
+
+	if (megaChatter) {
+		// An old message can return as featured. Remember its native ID for the
+		// tab's lifetime, including reloads, without rewriting the entire history.
+		var unsavedIds = new Set();
+		function isNewMessage(id) {
+			if (unsavedIds.has(id)) return false;
+			try {
+				var key = "ssn-megachatter:" + id;
+				if (sessionStorage.getItem(key)) return false;
+				sessionStorage.setItem(key, "1");
+			} catch (e) {
+				unsavedIds.add(id);
+			}
+			return true;
+		}
+		document.addEventListener("ssn-megachatter-messages", function (event) {
+			if (!megaChatterActive || typeof event.detail !== "string") return;
+			var messages;
+			try { messages = JSON.parse(event.detail); } catch (e) { return; }
+			if (!Array.isArray(messages)) return;
+			messages.filter(function (message) {
+				return message && typeof message.id === "string" && message.id &&
+					typeof message.text === "string" && message.text.trim();
+			}).reverse().sort(function (a, b) {
+				return Date.parse(a.created) - Date.parse(b.created);
+			}).forEach(function (message) {
+				if (!isNewMessage(message.id)) return;
+				var data = {
+					type: "megaphonetv",
+					chatname: typeof message.name === "string" ? message.name : "",
+					chatmessage: formatChatMessageText(message.text),
+					textonly: !!settings.textonlymode,
+					chatimg: /^https?:\/\//i.test(message.avatar || "") ? message.avatar : "",
+					meta: { messageId: message.id }
+				};
+				var timestamp = Date.parse(message.created);
+				if (Number.isFinite(timestamp)) data.timestamp = timestamp;
+				pushMessage(data);
+			});
+		});
+		if (megaChatterActive) document.dispatchEvent(new Event("ssn-megachatter-read"));
+		return;
+	}
 
 	var lastURL =  "";
 	var observer = null;

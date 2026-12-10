@@ -149,6 +149,19 @@
                         </label>
                         <label for="auto-ban-words">Ban words (one per line)</label>
                         <textarea id="auto-ban-words" rows="2" maxlength="4000" disabled></textarea>
+                        <label class="admin-toggle" title="Match common substitutions, styled letters and separators within words, such as sp4m or s.p.a.m.">
+                            <input type="checkbox" id="auto-ban-spellings" disabled>
+                            <span>Match disguised spellings</span>
+                        </label>
+                        <label class="admin-toggle" title="Match a whole word spelled in short, consecutive messages from the same sender, up to 3 seconds apart.">
+                            <input type="checkbox" id="auto-ban-split" disabled>
+                            <span>Match across messages</span>
+                        </label>
+                        <div>
+                            <label for="auto-ban-test">Test message</label>
+                            <textarea id="auto-ban-test" rows="2" maxlength="4000" placeholder="One message per line" aria-describedby="auto-ban-result" disabled></textarea>
+                            <output id="auto-ban-result" for="auto-ban-test auto-ban-words auto-ban-spellings auto-ban-split"></output>
+                        </div>
                         <label class="admin-toggle" title="Permanently ban a matching sender in this channel. Requires moderation permission.">
                             <input type="checkbox" id="auto-ban-sender" disabled>
                             <span>Auto-ban senders permanently</span>

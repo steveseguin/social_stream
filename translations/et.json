@@ -1,5 +1,14 @@
 {
   "innerHTML": {
+    "spotify-ai-policy": "Spotify keelab tehisaru abilistel taasesitust juhtida.",
+    "spotify-credit": "Näita Spotify logo",
+    "spotify-track-link": "Lisa loo pealkirjale Spotify link",
+    "spotify-reconnect": "Ühenda Spotify uuesti",
+    "spotify-quota": "Spotify päringulimiit on täis. Proovi uuesti pärast {time}.",
+    "spotify-retry-login": "Spotify pole ajutiselt saadaval. Proovi veidi aja pärast uuesti.",
+    "spotify-premium-playback": "Taasesituse juhtimiseks peab muusika kuulamiseks kasutataval Spotify kontol olema Premium.",
+    "spotify-personal-access": "Isikliku rakenduse omanikul peab olema Premium. Omanik saab lisada kuni viis teist Spotify kontot.",
+    "spotify-personal-quota": "Saad luua kuni 25 isiklikku rakendust, millel on ühine päringulimiit. Vestluses lugude soovimiseks pole vaatajatel Spotify kontot vaja.",
     "disable-tiktok-like-capture": "Keela TikToki meeldimiste kogumine",
     "hype-title-viewers-and-likes": "Vaatajad ja meeldimised",
     "hype-views-label": "Vaatamisi",

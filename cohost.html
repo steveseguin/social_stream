@@ -341,6 +341,12 @@
 				text-decoration: none;
 			}
 
+			#cohost-spotify-policy {
+				margin-inline-start: 28px;
+				margin-bottom: 5px;
+				text-wrap: pretty;
+			}
+
 			.api-key-info a:hover {
 				text-decoration: underline;
 			}
@@ -1442,7 +1448,8 @@
 				}
 			}
 		</style>
-</head>
+	<script defer src="translations/page-i18n.js" data-interface-language-only data-preserve-document-language></script>
+	</head>
 	<body>
 		<h1 class="visually-hidden">Social Stream Ninja AI Co-host</h1>
 		<div class="left-panel">
@@ -1616,7 +1623,8 @@
 
 				<details class="control-group" id="cohostToolPermissions">
 					<summary class="control-group-header">Co-host Stream Controls</summary>
-					<label class="checkbox-label" for="cohostSessionSpotify"><input type="checkbox" id="cohostSessionSpotify" /> Allow Spotify control</label>
+					<label class="checkbox-label" for="cohostSessionSpotify"><input type="checkbox" id="cohostSessionSpotify" aria-describedby="cohost-spotify-policy" /> Allow Spotify control</label>
+					<div class="api-key-info" id="cohost-spotify-policy"><a href="https://developer.spotify.com/policy#iii-some-prohibited-applications" target="_blank" rel="noopener noreferrer" data-page-translate="spotify-ai-policy">Spotify prohibits AI assistants from controlling playback.</a></div>
 					<label class="checkbox-label" for="cohostSessionObs"><input type="checkbox" id="cohostSessionObs" /> Allow OBS scene changes</label>
 					<label class="checkbox-label" for="cohostSessionFeaturedChat"><input type="checkbox" id="cohostSessionFeaturedChat" /> Allow feature / clear chat</label>
 					<div class="api-key-info">OpenAI Realtime supports all three controls. SSN Configured LLM currently supports Spotify only.</div>

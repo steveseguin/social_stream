@@ -156,7 +156,7 @@ class SpotifyIntegration {
     }
 
     getDevelopmentModePolicyGuidance() {
-        return 'Spotify Development Mode changes (new apps from February 11, 2026; existing apps from March 9, 2026) require an active Premium subscription for the app owner, allow one Development Mode Client ID per developer, and limit each client to up to five authorized users. This playback-based integration is effectively Premium-only.';
+        return this.text('spotify-personal-access', 'Personal apps need a Premium owner. The owner can add up to five other Spotify accounts.');
     }
 
     setAuthWarning(warning) {
@@ -224,16 +224,11 @@ class SpotifyIntegration {
         }
 
         try {
-            const response = await fetch('https://api.spotify.com/v1/me/player/currently-playing', {
+            const response = await this.apiRequest('https://api.spotify.com/v1/me/player/currently-playing', {
                 headers: {
                     'Authorization': `Bearer ${this.accessToken}`
                 }
             });
-
-            if (response.status === 401) {
-                await this.refreshAccessToken();
-                return null;
-            }
 
             if (response.status === 403) {
                 return this.parsePlaybackError(
@@ -244,6 +239,7 @@ class SpotifyIntegration {
 
             return null;
         } catch (error) {
+            if (error.code === 'SPOTIFY_QUOTA') return error.message;
             console.warn('Spotify eligibility check failed:', error);
             return null;
         }
@@ -624,58 +620,104 @@ class SpotifyIntegration {
 	        });
 	    }
 
-    async refreshAccessToken() {
-        if (!this.refreshToken || !this.settings.spotifyClientId?.textsetting || !this.settings.spotifyClientSecret?.textsetting) {
-            return;
+    text(key, fallback) {
+        return this.settings?.translation?.innerHTML?.[key] || fallback;
+    }
+
+    saveConnectionSettings(changes) {
+        for (const [key, value] of Object.entries(changes)) {
+            if (value === null) delete this.settings[key];
+            else this.settings[key] = value;
         }
+        return this.callbacks.onConnectionSettings?.(changes);
+    }
 
+    async refreshAccessToken() {
+        if (this.refreshInFlight) return this.refreshInFlight;
+        if (Date.now() < this.refreshRetryAt) return false;
+        this.refreshInFlight = this.refreshSession();
         try {
-            const authString = btoa(`${this.settings.spotifyClientId.textsetting}:${this.settings.spotifyClientSecret.textsetting}`);
-            
-            const response = await fetch('https://accounts.spotify.com/api/token', {
-                method: 'POST',
-                headers: {
-                    'Authorization': `Basic ${authString}`,
-                    'Content-Type': 'application/x-www-form-urlencoded'
-                },
-                body: `grant_type=refresh_token&refresh_token=${this.refreshToken}`
-            });
-
-            const data = await response.json();
-            
-            if (data.access_token) {
-                this.accessToken = data.access_token;
-                this.tokenExpiry = Date.now() + (data.expires_in * 1000) - 60000; // Refresh 1 minute before expiry
-                if (data.refresh_token) {
-                    this.refreshToken = data.refresh_token;
-                }
-
-                this.settings.spotifyAccessToken = this.accessToken;
-                this.settings.spotifyRefreshToken = this.refreshToken;
-                this.settings.spotifyTokenExpiry = this.tokenExpiry;
-                
-                // Save tokens to settings object
-                chrome.storage.local.get(['settings'], async (result) => {
-                    const settings = result.settings || {};
-                    settings.spotifyAccessToken = this.accessToken;
-                    settings.spotifyRefreshToken = this.refreshToken;
-                    settings.spotifyTokenExpiry = this.tokenExpiry;
-                    
-                    await chrome.storage.local.set({ settings: settings });
-                    console.log('Refreshed Spotify tokens saved to settings');
-                });
-            }
-        } catch (error) {
-            console.warn('Spotify token refresh error:', error);
+            return await this.refreshInFlight;
+        } finally {
+            this.refreshInFlight = null;
         }
     }
 
-    startPolling() {
-        if (this.pollingInterval) {
-            clearInterval(this.pollingInterval);
+    async refreshSession() {
+        const token = this.refreshToken;
+        if (!token || !this.settings.spotifyClientId?.textsetting || !this.settings.spotifyClientSecret?.textsetting) return false;
+        try {
+            const credentials = btoa(this.settings.spotifyClientId.textsetting + ':' + this.settings.spotifyClientSecret.textsetting);
+            const response = await fetch('https://accounts.spotify.com/api/token', {
+                method: 'POST',
+                headers: { Authorization: 'Basic ' + credentials, 'Content-Type': 'application/x-www-form-urlencoded' },
+                body: new URLSearchParams({ grant_type: 'refresh_token', refresh_token: token }).toString()
+            });
+            const data = await response.json();
+            if (this.refreshToken !== token) return false;
+            if (response.status === 400 && data.error === 'invalid_grant') {
+                this.stopPolling();
+                this.accessToken = this.refreshToken = this.tokenExpiry = this.currentTrack = null;
+                await this.saveConnectionSettings({
+                    spotifyAccessToken: null, spotifyRefreshToken: null, spotifyTokenExpiry: null, spotifyReconnectNeeded: true
+                });
+                this.callbacks.onTrackUpdate?.({ status: 'idle', track: null, queue: [] });
+                return false;
+            }
+            if (!data.access_token) throw new Error('Spotify token refresh returned ' + response.status);
+            this.accessToken = data.access_token;
+            this.refreshToken = data.refresh_token || token;
+            this.tokenExpiry = Date.now() + data.expires_in * 1000 - 60000;
+            await this.saveConnectionSettings({
+                spotifyAccessToken: this.accessToken, spotifyRefreshToken: this.refreshToken, spotifyTokenExpiry: this.tokenExpiry
+            });
+            return true;
+        } catch (error) {
+            this.refreshRetryAt = Date.now() + 30000;
+            console.warn('Spotify token refresh error:', error);
+            return false;
         }
+    }
 
-        if (!this.settings?.spotifyEnabled) {
+    // Spotify does not publish quota bucket membership. Only block an endpoint
+    // after it actually reports QUOTA_EXCEEDED for this app.
+    async apiRequest(url, options, refreshOn401 = true) {
+        const path = new URL(url).pathname;
+        const clientId = this.settings?.spotifyClientId?.textsetting || '';
+        const limits = this.settings?.spotifyQuotaLimits;
+        const until = limits?.clientId === clientId && limits.endpoints?.[path];
+        if (until > Date.now()) throw this.quotaError(until);
+        let response = await fetch(url, options);
+        if (refreshOn401 && response.status === 401 && await this.refreshAccessToken()) {
+            options.headers.Authorization = 'Bearer ' + this.accessToken;
+            response = await fetch(url, options);
+        }
+        if (response.status === 429) {
+            const body = await response.clone().json().catch(() => null);
+            if (body?.error?.reason === 'QUOTA_EXCEEDED' || body?.reason === 'QUOTA_EXCEEDED') {
+                const retryAt = Date.now() + (Number(response.headers.get('Retry-After')) || 30) * 1000;
+                const current = this.settings.spotifyQuotaLimits;
+                const endpoints = current?.clientId === clientId ? { ...current.endpoints } : {};
+                endpoints[path] = retryAt;
+                await this.saveConnectionSettings({ spotifyQuotaLimits: { clientId, endpoints } });
+                throw this.quotaError(retryAt);
+            }
+        }
+        return response;
+    }
+
+    quotaError(until) {
+        const message = this.text('spotify-quota', 'Spotify quota reached. Try again after {time}.')
+            .replace('{time}', new Date(until).toLocaleString());
+        const error = new Error(message);
+        error.code = 'SPOTIFY_QUOTA';
+        return error;
+    }
+
+    startPolling() {
+        this.stopPolling();
+
+        if (!this.settings?.spotifyEnabled || !this.accessToken) {
             return;
         }
 
@@ -710,20 +752,21 @@ class SpotifyIntegration {
     }
 
     stopPolling() {
+        clearTimeout(this.pollRetryTimer);
         if (this.pollingInterval) {
             clearInterval(this.pollingInterval);
             this.pollingInterval = null;
         }
     }
 
-    async getCurrentTrack(isRetry = false) {
+    async getCurrentTrack() {
         this.managedQueueEnabled = !!(this.settings?.spotifyManagedQueue?.setting ?? this.settings?.spotifyManagedQueue);
         if (!this.accessToken) {
             return null;
         }
 
         try {
-            const response = await fetch('https://api.spotify.com/v1/me/player/currently-playing', {
+            const response = await this.apiRequest('https://api.spotify.com/v1/me/player/currently-playing', {
                 headers: {
                     'Authorization': `Bearer ${this.accessToken}`
                 }
@@ -738,19 +781,13 @@ class SpotifyIntegration {
                 this.stopPolling();
                 
                 // Resume after the retry period
-                setTimeout(() => {
+                this.pollRetryTimer = setTimeout(() => {
                     if (this.settings?.spotifyEnabled) {
                         this.startPolling();
                     }
                 }, parseInt(retryAfter) * 1000);
                 
                 return null;
-            }
-
-            if (response.status === 401 && !isRetry) {
-                await this.refreshAccessToken();
-                // After refresh, retry once to get the track immediately
-                return this.getCurrentTrack(true);
             }
 
             if (response.status === 204) {
@@ -834,7 +871,10 @@ class SpotifyIntegration {
                 return newTrack;
             }
         } catch (error) {
-            console.warn('Spotify API error:', error);
+            if (error.code === 'SPOTIFY_QUOTA') {
+                this.stopPolling();
+                this.callbacks.onTrackUpdate?.({ status: 'error', track: null, message: error.message });
+            } else console.warn('Spotify API error:', error);
         }
 
         return null;
@@ -853,9 +893,10 @@ class SpotifyIntegration {
             const policyGuidance = this.getDevelopmentModePolicyGuidance();
 
             if (lower.includes('premium')) {
-                return `Spotify Premium is required for this Spotify Development Mode integration. ${policyGuidance}`;
+                return this.text('spotify-premium-playback', 'Spotify playback controls require Premium on the listening account.');
             }
             if (
+                lower.includes('personal tier') ||
                 lower.includes('development mode') ||
                 lower.includes('authorized user') ||
                 lower.includes('not authorized') ||
@@ -863,7 +904,7 @@ class SpotifyIntegration {
                 lower.includes('whitelist') ||
                 lower.includes('quota mode')
             ) {
-                return `This Spotify account is not allowed for this app's Development Mode. ${policyGuidance}`;
+                return policyGuidance;
             }
             if (lower.includes('scope')) {
                 return "Spotify permissions issue. Try disconnecting and reconnecting Spotify.";
@@ -895,7 +936,7 @@ class SpotifyIntegration {
         }
 
         try {
-            const response = await fetch('https://api.spotify.com/v1/me/player/next', {
+            const response = await this.apiRequest('https://api.spotify.com/v1/me/player/next', {
                 method: 'POST',
                 headers: {
                     'Authorization': `Bearer ${this.accessToken}`
@@ -904,9 +945,6 @@ class SpotifyIntegration {
 
             if (response.status === 204 || response.ok) {
                 return { success: true, message: "⏭️ Skipped to next track" };
-            } else if (response.status === 401) {
-                await this.refreshAccessToken();
-                return this.skip();
             } else if (response.status === 404) {
                 return { success: false, message: "No active Spotify device found. Open Spotify and start playing something first." };
             } else {
@@ -915,7 +953,7 @@ class SpotifyIntegration {
             }
         } catch (error) {
             console.warn('Spotify skip error:', error);
-            return { success: false, message: "Error skipping track" };
+            return { success: false, message: error.code === 'SPOTIFY_QUOTA' ? error.message : "Error skipping track" };
         }
     }
 
@@ -925,7 +963,7 @@ class SpotifyIntegration {
         }
 
         try {
-            const response = await fetch('https://api.spotify.com/v1/me/player/previous', {
+            const response = await this.apiRequest('https://api.spotify.com/v1/me/player/previous', {
                 method: 'POST',
                 headers: {
                     'Authorization': `Bearer ${this.accessToken}`
@@ -934,9 +972,6 @@ class SpotifyIntegration {
 
             if (response.status === 204 || response.ok) {
                 return { success: true, message: "⏮️ Playing previous track" };
-            } else if (response.status === 401) {
-                await this.refreshAccessToken();
-                return this.previous();
             } else if (response.status === 404) {
                 return { success: false, message: "No active Spotify device found. Open Spotify and start playing something first." };
             } else {
@@ -945,7 +980,7 @@ class SpotifyIntegration {
             }
         } catch (error) {
             console.warn('Spotify previous error:', error);
-            return { success: false, message: "Error going to previous track" };
+            return { success: false, message: error.code === 'SPOTIFY_QUOTA' ? error.message : "Error going to previous track" };
         }
     }
 
@@ -955,7 +990,7 @@ class SpotifyIntegration {
         }
 
         try {
-            const response = await fetch('https://api.spotify.com/v1/me/player/pause', {
+            const response = await this.apiRequest('https://api.spotify.com/v1/me/player/pause', {
                 method: 'PUT',
                 headers: {
                     'Authorization': `Bearer ${this.accessToken}`
@@ -964,9 +999,6 @@ class SpotifyIntegration {
 
             if (response.status === 204 || response.ok) {
                 return { success: true, message: "⏸️ Playback paused" };
-            } else if (response.status === 401) {
-                await this.refreshAccessToken();
-                return this.pause();
             } else if (response.status === 404) {
                 return { success: false, message: "No active Spotify device found. Open Spotify and start playing something first." };
             } else {
@@ -975,7 +1007,7 @@ class SpotifyIntegration {
             }
         } catch (error) {
             console.warn('Spotify pause error:', error);
-            return { success: false, message: "Error pausing playback" };
+            return { success: false, message: error.code === 'SPOTIFY_QUOTA' ? error.message : "Error pausing playback" };
         }
     }
 
@@ -985,7 +1017,7 @@ class SpotifyIntegration {
         }
 
         try {
-            const response = await fetch('https://api.spotify.com/v1/me/player/play', {
+            const response = await this.apiRequest('https://api.spotify.com/v1/me/player/play', {
                 method: 'PUT',
                 headers: {
                     'Authorization': `Bearer ${this.accessToken}`
@@ -994,9 +1026,6 @@ class SpotifyIntegration {
 
             if (response.status === 204 || response.ok) {
                 return { success: true, message: "▶️ Playback resumed" };
-            } else if (response.status === 401) {
-                await this.refreshAccessToken();
-                return this.resume();
             } else if (response.status === 404) {
                 return { success: false, message: "No active Spotify device found. Open Spotify and start playing something first." };
             } else {
@@ -1005,7 +1034,7 @@ class SpotifyIntegration {
             }
         } catch (error) {
             console.warn('Spotify resume error:', error);
-            return { success: false, message: "Error resuming playback" };
+            return { success: false, message: error.code === 'SPOTIFY_QUOTA' ? error.message : "Error resuming playback" };
         }
     }
 
@@ -1017,7 +1046,7 @@ class SpotifyIntegration {
         const volume = Math.max(0, Math.min(100, parseInt(percent) || 50));
 
         try {
-            const response = await fetch(`https://api.spotify.com/v1/me/player/volume?volume_percent=${volume}`, {
+            const response = await this.apiRequest(`https://api.spotify.com/v1/me/player/volume?volume_percent=${volume}`, {
                 method: 'PUT',
                 headers: {
                     'Authorization': `Bearer ${this.accessToken}`
@@ -1026,9 +1055,6 @@ class SpotifyIntegration {
 
             if (response.status === 204 || response.ok) {
                 return { success: true, message: `🔊 Volume set to ${volume}%` };
-            } else if (response.status === 401) {
-                await this.refreshAccessToken();
-                return this.setVolume(percent);
             } else if (response.status === 404) {
                 return { success: false, message: "No active Spotify device found. Open Spotify and start playing something first." };
             } else {
@@ -1037,7 +1063,7 @@ class SpotifyIntegration {
             }
         } catch (error) {
             console.warn('Spotify volume error:', error);
-            return { success: false, message: "Error setting volume" };
+            return { success: false, message: error.code === 'SPOTIFY_QUOTA' ? error.message : "Error setting volume" };
         }
     }
 
@@ -1048,21 +1074,17 @@ class SpotifyIntegration {
 
         try {
             // Get current playback state
-            const stateResponse = await fetch('https://api.spotify.com/v1/me/player', {
+            const stateResponse = await this.apiRequest('https://api.spotify.com/v1/me/player', {
                 headers: {
                     'Authorization': `Bearer ${this.accessToken}`
                 }
             });
 
-            if (stateResponse.status === 401) {
-                await this.refreshAccessToken();
-                return this.toggle();
-            }
-
             if (stateResponse.status === 204 || stateResponse.status === 404) {
                 return { success: false, message: "No active Spotify device found. Open Spotify and start playing something first." };
             }
 
+            if (!stateResponse.ok) return { success: false, message: await this.parsePlaybackError(stateResponse, "Could not read playback state.") };
             const state = await stateResponse.json();
             const isPlaying = state.is_playing;
 
@@ -1074,7 +1096,7 @@ class SpotifyIntegration {
             }
         } catch (error) {
             console.warn('Spotify toggle error:', error);
-            return { success: false, message: "Error toggling playback" };
+            return { success: false, message: error.code === 'SPOTIFY_QUOTA' ? error.message : "Error toggling playback" };
         }
     }
 
@@ -1086,26 +1108,22 @@ class SpotifyIntegration {
         try {
             // If state not specified, toggle current state
             if (state === null) {
-                const stateResponse = await fetch('https://api.spotify.com/v1/me/player', {
+                const stateResponse = await this.apiRequest('https://api.spotify.com/v1/me/player', {
                     headers: {
                         'Authorization': `Bearer ${this.accessToken}`
                     }
                 });
 
-                if (stateResponse.status === 401) {
-                    await this.refreshAccessToken();
-                    return this.shuffle(state);
-                }
-
                 if (stateResponse.status === 204 || stateResponse.status === 404) {
                     return { success: false, message: "No active Spotify device found. Open Spotify and start playing something first." };
                 }
 
+                if (!stateResponse.ok) return { success: false, message: await this.parsePlaybackError(stateResponse, "Could not read playback state.") };
                 const playerState = await stateResponse.json();
                 state = !playerState.shuffle_state;
             }
 
-            const response = await fetch(`https://api.spotify.com/v1/me/player/shuffle?state=${state}`, {
+            const response = await this.apiRequest(`https://api.spotify.com/v1/me/player/shuffle?state=${state}`, {
                 method: 'PUT',
                 headers: {
                     'Authorization': `Bearer ${this.accessToken}`
@@ -1114,9 +1132,6 @@ class SpotifyIntegration {
 
             if (response.status === 204 || response.ok) {
                 return { success: true, message: state ? "🔀 Shuffle enabled" : "➡️ Shuffle disabled" };
-            } else if (response.status === 401) {
-                await this.refreshAccessToken();
-                return this.shuffle(state);
             } else if (response.status === 404) {
                 return { success: false, message: "No active Spotify device found. Open Spotify and start playing something first." };
             } else {
@@ -1125,7 +1140,7 @@ class SpotifyIntegration {
             }
         } catch (error) {
             console.warn('Spotify shuffle error:', error);
-            return { success: false, message: "Error setting shuffle" };
+            return { success: false, message: error.code === 'SPOTIFY_QUOTA' ? error.message : "Error setting shuffle" };
         }
     }
 
@@ -1141,7 +1156,7 @@ class SpotifyIntegration {
         }
 
         try {
-            const response = await fetch(`https://api.spotify.com/v1/me/player/repeat?state=${mode}`, {
+            const response = await this.apiRequest(`https://api.spotify.com/v1/me/player/repeat?state=${mode}`, {
                 method: 'PUT',
                 headers: {
                     'Authorization': `Bearer ${this.accessToken}`
@@ -1152,9 +1167,6 @@ class SpotifyIntegration {
                 const modeEmoji = mode === 'track' ? '🔂' : mode === 'context' ? '🔁' : '➡️';
                 const modeText = mode === 'track' ? 'Repeat track' : mode === 'context' ? 'Repeat playlist' : 'Repeat off';
                 return { success: true, message: `${modeEmoji} ${modeText}` };
-            } else if (response.status === 401) {
-                await this.refreshAccessToken();
-                return this.setRepeat(mode);
             } else if (response.status === 404) {
                 return { success: false, message: "No active Spotify device found. Open Spotify and start playing something first." };
             } else {
@@ -1163,7 +1175,7 @@ class SpotifyIntegration {
             }
         } catch (error) {
             console.warn('Spotify repeat error:', error);
-            return { success: false, message: "Error setting repeat mode" };
+            return { success: false, message: error.code === 'SPOTIFY_QUOTA' ? error.message : "Error setting repeat mode" };
         }
     }
 
@@ -1181,11 +1193,13 @@ class SpotifyIntegration {
                     track: track
                 };
             } else {
-                return { success: false, message: "No song currently playing", track: null };
+                const limits = this.settings?.spotifyQuotaLimits;
+                const until = limits?.clientId === this.settings?.spotifyClientId?.textsetting && limits?.endpoints['/v1/me/player/currently-playing'];
+                return { success: false, message: until > Date.now() ? this.quotaError(until).message : "No song currently playing", track: null };
             }
         } catch (error) {
             console.warn('Spotify now playing error:', error);
-            return { success: false, message: "Error getting current track", track: null };
+            return { success: false, message: error.code === 'SPOTIFY_QUOTA' ? error.message : "Error getting current track", track: null };
         }
     }
 
@@ -1200,7 +1214,7 @@ class SpotifyIntegration {
 
         try {
             // First search for the track
-            const searchResponse = await fetch(
+            const searchResponse = await this.apiRequest(
                 `https://api.spotify.com/v1/search?q=${encodeURIComponent(query)}&type=track&limit=1`,
                 {
                     headers: {
@@ -1208,11 +1222,6 @@ class SpotifyIntegration {
                     }
                 }
             );
-
-            if (searchResponse.status === 401) {
-                await this.refreshAccessToken();
-                return this.addToQueue(query);
-            }
 
             const searchData = await searchResponse.json();
 
@@ -1226,7 +1235,7 @@ class SpotifyIntegration {
             const trackArtist = track.artists.map(a => a.name).join(', ');
 
             // Add to queue
-            const queueResponse = await fetch(
+            const queueResponse = await this.apiRequest(
                 `https://api.spotify.com/v1/me/player/queue?uri=${encodeURIComponent(trackUri)}`,
                 {
                     method: 'POST',
@@ -1246,7 +1255,7 @@ class SpotifyIntegration {
             }
         } catch (error) {
             console.warn('Spotify queue error:', error);
-            return { success: false, message: "Error adding to queue" };
+            return { success: false, message: error.code === 'SPOTIFY_QUOTA' ? error.message : "Error adding to queue" };
         }
     }
 
@@ -1289,7 +1298,7 @@ class SpotifyIntegration {
 
         try {
             // Search for the track
-            const searchResponse = await fetch(
+            const searchResponse = await this.apiRequest(
                 `https://api.spotify.com/v1/search?q=${encodeURIComponent(query)}&type=track&limit=1`,
                 {
                     headers: {
@@ -1297,11 +1306,6 @@ class SpotifyIntegration {
                     }
                 }
             );
-
-            if (searchResponse.status === 401) {
-                await this.refreshAccessToken();
-                return this.addToManagedQueue(query, requesterData);
-            }
 
             const searchData = await searchResponse.json();
 
@@ -1351,7 +1355,7 @@ class SpotifyIntegration {
             };
         } catch (error) {
             console.warn('Spotify managed queue error:', error);
-            return { success: false, message: "Error adding to queue" };
+            return { success: false, message: error.code === 'SPOTIFY_QUOTA' ? error.message : "Error adding to queue" };
         }
     }
 
@@ -1402,7 +1406,7 @@ class SpotifyIntegration {
      * Push the next pending song to Spotify's actual queue
      * Maintains a buffer of 1 song in Spotify's queue
      */
-    async pushNextToSpotify() {
+    async pushNextToSpotify(retried = false) {
         if (!this.accessToken) return { success: false, message: "Not connected to Spotify" };
 
         // Count how many songs are currently queued in Spotify
@@ -1417,14 +1421,15 @@ class SpotifyIntegration {
 
         try {
             // Add to Spotify's queue
-            const queueResponse = await fetch(
+            const queueResponse = await this.apiRequest(
                 `https://api.spotify.com/v1/me/player/queue?uri=${encodeURIComponent(nextEntry.trackUri)}`,
                 {
                     method: 'POST',
                     headers: {
                         'Authorization': `Bearer ${this.accessToken}`
                     }
-                }
+                },
+                false
             );
 
             if (queueResponse.status === 204 || queueResponse.ok) {
@@ -1432,9 +1437,9 @@ class SpotifyIntegration {
                 nextEntry.queuedAt = Date.now();
                 console.log(`[Spotify] Pushed to queue: ${nextEntry.trackName}`);
                 return { success: true };
-            } else if (queueResponse.status === 401) {
-                await this.refreshAccessToken();
-                return this.pushNextToSpotify();
+            } else if (queueResponse.status === 401 && !retried && await this.refreshAccessToken()) {
+                // The streamer may have revoked a pending request during refresh.
+                return this.pushNextToSpotify(true);
             } else if (queueResponse.status === 404) {
                 console.warn(`[Spotify] No active device found`);
                 return { success: false, message: "No active Spotify device found. Open Spotify and start playing something first." };
@@ -1445,7 +1450,7 @@ class SpotifyIntegration {
             }
         } catch (error) {
             console.warn('[Spotify] Error pushing to queue:', error);
-            return { success: false, message: "Error adding to Spotify queue" };
+            return { success: false, message: error.code === 'SPOTIFY_QUOTA' ? error.message : "Error adding to Spotify queue" };
         }
     }
 
@@ -1780,15 +1785,17 @@ class SpotifyIntegration {
                 console.log("Token expired, refreshing...");
                 await this.refreshAccessToken();
             }
-            const eligibilityWarning = await this.checkDevelopmentModeEligibility();
-            this.setAuthWarning(eligibilityWarning);
-            // Return success with indicator that we're already connected
-            return {
-                success: true,
-                alreadyConnected: true,
-                warning: eligibilityWarning || undefined,
-                message: eligibilityWarning || undefined
-            };
+            if (this.accessToken && Date.now() >= this.tokenExpiry) {
+                throw new Error(this.text('spotify-retry-login', 'Spotify is temporarily unavailable. Try again shortly.'));
+            }
+            if (this.accessToken) {
+                const warning = await this.checkDevelopmentModeEligibility();
+                if (this.accessToken) {
+                    this.setAuthWarning(warning);
+                    if (!warning && !this.pollingInterval) this.startPolling();
+                    return { success: true, alreadyConnected: true, warning: warning || undefined, message: warning || undefined };
+                }
+            }
         }
 
 		const generateSecureAuthState = () => {
@@ -2012,22 +2019,13 @@ class SpotifyIntegration {
                 this.refreshToken = data.refresh_token;
                 this.tokenExpiry = Date.now() + (data.expires_in * 1000) - 60000;
 
-                this.settings.spotifyAccessToken = this.accessToken;
-                this.settings.spotifyRefreshToken = this.refreshToken;
-                this.settings.spotifyTokenExpiry = this.tokenExpiry;
-                
-                // Save tokens to settings object
-                chrome.storage.local.get(['settings'], async (result) => {
-                    const settings = result.settings || {};
-                    settings.spotifyAccessToken = this.accessToken;
-                    settings.spotifyRefreshToken = this.refreshToken;
-                    settings.spotifyTokenExpiry = this.tokenExpiry;
-                    
-                    await chrome.storage.local.set({ settings: settings });
-                    console.log('Spotify tokens saved to settings successfully');
+                this.refreshRetryAt = 0;
+                await this.saveConnectionSettings({
+                    spotifyAccessToken: this.accessToken, spotifyRefreshToken: this.refreshToken,
+                    spotifyTokenExpiry: this.tokenExpiry, spotifyReconnectNeeded: null
                 });
-                
-	                console.log('Spotify tokens saved successfully');
+
+                console.log('Spotify tokens saved successfully');
 	                if (this.settings?.spotifyEnabled) {
 	                    this.startPolling();
 	                }

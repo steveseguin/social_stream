@@ -1,5 +1,14 @@
 {
   "innerHTML": {
+    "spotify-ai-policy": "Spotify는 AI 비서의 재생 제어를 금지합니다.",
+    "spotify-credit": "Spotify 로고 표시",
+    "spotify-track-link": "곡 제목에 Spotify 링크 추가",
+    "spotify-reconnect": "Spotify 다시 연결",
+    "spotify-quota": "Spotify 요청 한도에 도달했습니다. {time} 이후에 다시 시도하세요.",
+    "spotify-retry-login": "현재 Spotify를 이용할 수 없습니다. 잠시 후 다시 시도하세요.",
+    "spotify-premium-playback": "재생을 제어하려면 음악을 듣는 Spotify 계정에 Premium 구독이 필요합니다.",
+    "spotify-personal-access": "개인 앱 소유자는 Premium을 구독해야 하며 Spotify 계정을 최대 5개 더 추가할 수 있습니다.",
+    "spotify-personal-quota": "개인 앱은 최대 25개까지 만들 수 있으며 요청 한도를 공유합니다. 시청자는 Spotify 계정 없이도 채팅에서 곡을 신청할 수 있습니다.",
     "disable-tiktok-like-capture": "TikTok 좋아요 수집 끄기",
     "hype-title-viewers-and-likes": "시청자 수와 좋아요",
     "hype-views-label": "조회수",

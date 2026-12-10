@@ -117,6 +117,7 @@
 
 	// Native IDs belong in meta.messageId; id is the dock's internal row ID.
 	function pushDelete(payload) {
+		if (vpzoneAutoBan && vpzoneAutoBan.forgetSplit) vpzoneAutoBan.forgetSplit(payload && payload.meta && payload.meta.messageId);
 		if (!state.isExtensionOn) return;
 		var deletion = Object.assign({ type: "vpzone" }, payload || {});
 		deletion.meta = Object.assign({ streamUsername: state.currentChannel }, deletion.meta || {});
@@ -1658,15 +1659,18 @@
 		if (state.socket !== live.socket || sent == null || sent < live.since || mapEventName(ev.eventType || ev.type) !== "chat_message" ||
 			!/^[a-z0-9_-]{1,100}$/.test(sender) || sender === "system" || sender === channel ||
 			(ev.streamUsername && normalizeChannel(ev.streamUsername) !== channel) ||
-			(ev.metadata && ev.metadata.source && ev.metadata.source !== "vpzone") ||
-			eventFlag(ev, ["is_owner", "isOwner", "owner", "broadcaster", "is_moderator", "isModerator", "moderator", "mod", "admin"]) ||
-			/^(mod|moderator|owner|broadcaster|admin)$/i.test(ev.metadata && ev.metadata.actorRank)) return;
+			(ev.metadata && ev.metadata.source && ev.metadata.source !== "vpzone")) return;
+		if (eventFlag(ev, ["is_owner", "isOwner", "owner", "broadcaster", "is_moderator", "isModerator", "moderator", "mod", "admin"]) ||
+			/^(mod|moderator|owner|broadcaster|admin)$/i.test(ev.metadata && ev.metadata.actorRank)) {
+			if (vpzoneAutoBan.ignoreSplitSender) vpzoneAutoBan.ignoreSplitSender(sender);
+			return;
+		}
 		vpzoneAutoBan.check(channel, eventMessageId(ev), sender, ev.message || ev.text || ev.body || ev.content, sent, async function (stillEnabled) {
 			if (!stillEnabled() || state.socket !== live.socket || state.cfg.token !== token || sender === normalizeChannel(state.meUsername)) return;
 			if (!state.meUsername) return false;
 			await apiBanUser(channel, sender, token);
 			return true;
-		});
+		}, live.socket);
 	}
 
 	function handleEvent(ev, live) {
@@ -1792,6 +1796,7 @@
 	}
 
 	function closeSocket() {
+		if (vpzoneAutoBan && vpzoneAutoBan.forgetSplit) vpzoneAutoBan.forgetSplit();
 		if (!state.socket) return;
 		try {
 			state.socket.onopen = null;

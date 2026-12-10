@@ -353,7 +353,13 @@
 		},
 		{
 			"js": ["./sources/megaphonetv.js"],
-			"matches": ["https://apps.megaphonetv.com/socialharvest/live/*"],
+			"matches": ["https://apps.megaphonetv.com/socialharvest/live/*", "https://*.mega.page/*"],
+			"all_frames": true
+		},
+		{
+			"js": ["./sources/inject/megaphonetv.js"],
+			"matches": ["https://*.mega.page/*"],
+			"world": "MAIN",
 			"all_frames": true
 		},
 		{

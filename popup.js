@@ -390,7 +390,7 @@ function getSpotifyAuthTroubleshootingText(result = null) {
 		+ '1. Spotify integration is enabled\n'
 		+ '2. Client ID and Secret are filled in\n'
 		+ '3. Your redirect URIs are configured in Spotify app settings\n'
-		+ '4. The app owner has active Premium, the playback account is Premium, and that account is listed as an authorized Development Mode user (new app limits began February 11, 2026; existing app limits began March 9, 2026).';
+		+ '4. ' + getTranslation('spotify-personal-access', 'Personal apps need a Premium owner. The owner can add up to five other Spotify accounts.');
 	if (result?.errorCode) {
 		text += `\n5. OAuth error code: ${result.errorCode}`;
 	}
@@ -408,6 +408,33 @@ function getSpotifyAuthErrorMessage(result) {
 		return 'Unknown error';
 	}
 	return result.message || result.error || 'Unknown error';
+}
+
+let spotifyQuotaNoticeTimer;
+
+function renderSpotifyQuotaNotice(until) {
+	const notice = document.getElementById('spotifyQuotaNotice');
+	const remaining = until - Date.now();
+	clearTimeout(spotifyQuotaNoticeTimer);
+	notice.hidden = !(remaining > 0);
+	if (notice.hidden) return;
+	notice.textContent = getTranslation('spotify-quota', 'Spotify quota reached. Try again after {time}.')
+		.replace('{time}', new Date(until).toLocaleString());
+	spotifyQuotaNoticeTimer = setTimeout(() => renderSpotifyQuotaNotice(until), Math.min(remaining, 2147483647));
+}
+
+function updateSpotifyConnectionStatus(saved) {
+	const button = document.getElementById('spotifyAuthButton');
+	if (!button || !saved) return;
+	const connected = !!saved.spotifyAccessToken;
+	document.getElementById('spotifyAuthStatus').style.display = connected ? 'inline' : 'none';
+	document.getElementById('spotifySignOutButton').style.display = connected ? 'inline-block' : 'none';
+	if (!button.disabled && (connected || saved.spotifyReconnectNeeded)) {
+		button.querySelector('span').textContent = getTranslation('spotify-reconnect', 'Reconnect to Spotify');
+	}
+	const limits = saved.spotifyQuotaLimits;
+	renderSpotifyQuotaNotice(connected && limits && limits.clientId === saved.spotifyClientId?.textsetting
+		? Math.max(0, ...Object.values(limits.endpoints || {})) : 0);
 }
 
 function handleSpotifyAuthResultFromBackground(result) {
@@ -467,7 +494,7 @@ function handleSpotifyAuthResultFromBackground(result) {
 	spotifyAuthButton.disabled = false;
 	if (spotifyAuthButton.querySelector('span')) {
 		spotifyAuthButton.querySelector('span').textContent = result?.success
-			? '🔄 Reconnect to Spotify'
+			? getTranslation('spotify-reconnect', 'Reconnect to Spotify')
 			: '🔗 Connect to Spotify';
 	}
 
@@ -6204,6 +6231,7 @@ function hydratePopupFromStartupSettings(response) {
 		return true;
 	}
 	popupStartupSettingsHydrated = true;
+	updateSpotifyConnectionStatus(response.settings);
 	update(response, false);
 	return true;
 }
@@ -11263,6 +11291,11 @@ try {
 				mergeHandleStatusFromBackground(request.forPopup.handleStatus);
 			}
 
+			if (request.forPopup.spotifyConnectionChanged) {
+				chrome.runtime.sendMessage({ cmd: "getOnOffState" }, response => {
+					if (!chrome.runtime.lastError) updateSpotifyConnectionStatus(response?.settings);
+				});
+			}
 			if (request.forPopup.spotifyAuthResult) {
 				handleSpotifyAuthResultFromBackground(request.forPopup.spotifyAuthResult);
 			}
@@ -16071,17 +16104,7 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 	const spotifySignOutButton = document.getElementById('spotifySignOutButton');
 	
 	if (spotifyAuthButton) {
-		// Check if already authenticated (tokens are stored in settings object)
-		chrome.storage.local.get(['settings'], function(result) {
-			if (result.settings && result.settings.spotifyAccessToken) {
-				spotifyAuthStatus.style.display = 'inline';
-				spotifyAuthButton.querySelector('span').textContent = '🔄 Reconnect';
-				if (spotifySignOutButton) {
-					spotifySignOutButton.style.display = 'inline-block';
-				}
-			}
-		});
-		
+
 		// Manual callback helper (SSAPP primary, extension fallback when chrome.identity is unavailable)
 		const callbackDiv = document.createElement('div');
 		callbackDiv.style.marginTop = '10px';
@@ -16122,7 +16145,7 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 						console.log("Manual callback result:", response);
 						if (response && response.success) {
 							spotifyAuthStatus.style.display = 'inline';
-							spotifyAuthButton.querySelector('span').textContent = '🔄 Reconnect';
+							spotifyAuthButton.querySelector('span').textContent = getTranslation('spotify-reconnect', 'Reconnect to Spotify');
 						if (spotifySignOutButton) {
 							spotifySignOutButton.style.display = 'inline-block';
 							}
@@ -16192,7 +16215,7 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 
 					if (response && response.success) {
 						spotifyAuthStatus.style.display = 'inline';
-						spotifyAuthButton.querySelector('span').textContent = '🔄 Reconnect';
+						spotifyAuthButton.querySelector('span').textContent = getTranslation('spotify-reconnect', 'Reconnect to Spotify');
 						if (spotifySignOutButton) {
 							spotifySignOutButton.style.display = 'inline-block';
 						}
@@ -16313,6 +16336,8 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 						spotifySignOutButton.style.display = 'none';
 						spotifyAuthButton.querySelector('span').textContent = '🔗 Connect to Spotify';
 						
+						updateSpotifyConnectionStatus({});
+
 						// Clear any manual callback inputs if present
 						const callbackDiv = document.getElementById('spotifyCallbackDiv');
 						if (callbackDiv) {
@@ -16338,7 +16363,7 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 	if (spotifySetupGuide) {
 		spotifySetupGuide.addEventListener('click', function() {
 			// Open spotify.html in a new tab to show setup instructions
-			const spotifyGuideUrl = chrome.runtime.getURL('spotify.html');
+			const spotifyGuideUrl = chrome.runtime.getURL('spotify.html') + getSelectedTranslationLinkParam().replace(/^&/, '?');
 			chrome.tabs.create({ url: spotifyGuideUrl });
 		});
 	}

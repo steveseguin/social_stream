@@ -1,5 +1,14 @@
 {
   "innerHTML": {
+    "spotify-ai-policy": "يحظر Spotify على مساعدي الذكاء الاصطناعي التحكم في التشغيل.",
+    "spotify-credit": "عرض شعار Spotify",
+    "spotify-track-link": "ربط عنوان الأغنية بـ Spotify",
+    "spotify-reconnect": "إعادة الاتصال بـ Spotify",
+    "spotify-quota": "تم بلوغ حصة طلبات Spotify. حاول مجددا بعد {time}.",
+    "spotify-retry-login": "Spotify غير متاح مؤقتا. حاول مجددا بعد قليل.",
+    "spotify-premium-playback": "يلزم اشتراك Premium على حساب Spotify المستخدم للاستماع كي تتمكن من التحكم في التشغيل.",
+    "spotify-personal-access": "يلزم مالك التطبيق الشخصي اشتراك Premium. ويمكنه إضافة ما يصل إلى خمسة حسابات Spotify أخرى.",
+    "spotify-personal-quota": "يمكنك إنشاء ما يصل إلى 25 تطبيقا شخصيا تشترك في حصة طلبات واحدة. لا يحتاج المشاهدون إلى حساب Spotify لطلب الأغاني في الدردشة.",
     "disable-tiktok-like-capture": "إيقاف التقاط إعجابات TikTok",
     "hype-title-viewers-and-likes": "المشاهدون والإعجابات",
     "hype-views-label": "المشاهدات",

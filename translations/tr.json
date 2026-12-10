@@ -1,5 +1,14 @@
 {
   "innerHTML": {
+    "spotify-ai-policy": "Spotify, yapay zekâ asistanlarının çalmayı kontrol etmesini yasaklar.",
+    "spotify-credit": "Spotify logosunu göster",
+    "spotify-track-link": "Şarkı adını Spotify'a bağla",
+    "spotify-reconnect": "Spotify'a yeniden bağlan",
+    "spotify-quota": "Spotify kotası doldu. {time} sonrasında tekrar deneyin.",
+    "spotify-retry-login": "Spotify geçici olarak kullanılamıyor. Biraz sonra tekrar deneyin.",
+    "spotify-premium-playback": "Çalmayı kontrol etmek için müzik dinlenen Spotify hesabında Premium üyeliği gerekir.",
+    "spotify-personal-access": "Kişisel uygulama sahibinin Premium üyeliği olmalıdır. En fazla beş başka Spotify hesabı ekleyebilir.",
+    "spotify-personal-quota": "Ortak bir istek kotasını kullanan en fazla 25 kişisel uygulama oluşturabilirsiniz. İzleyicilerin sohbetten şarkı istemek için Spotify hesabına ihtiyacı yoktur.",
     "disable-tiktok-like-capture": "TikTok beğenilerini almayı durdur",
     "hype-title-viewers-and-likes": "İzleyiciler ve beğeniler",
     "hype-views-label": "Görüntüleme",

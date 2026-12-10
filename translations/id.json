@@ -1,5 +1,14 @@
 {
   "innerHTML": {
+    "spotify-ai-policy": "Spotify melarang asisten AI mengontrol pemutaran.",
+    "spotify-credit": "Tampilkan logo Spotify",
+    "spotify-track-link": "Tautkan judul lagu ke Spotify",
+    "spotify-reconnect": "Hubungkan kembali ke Spotify",
+    "spotify-quota": "Kuota Spotify tercapai. Coba lagi setelah {time}.",
+    "spotify-retry-login": "Spotify sementara tidak tersedia. Coba lagi sebentar lagi.",
+    "spotify-premium-playback": "Akun Spotify yang digunakan untuk mendengarkan musik harus memiliki Premium agar pemutaran dapat dikontrol.",
+    "spotify-personal-access": "Pemilik aplikasi pribadi harus memiliki Premium dan dapat menambahkan hingga lima akun Spotify lain.",
+    "spotify-personal-quota": "Anda dapat membuat hingga 25 aplikasi pribadi dengan kuota permintaan bersama. Penonton tidak memerlukan akun Spotify untuk meminta lagu di chat.",
     "disable-tiktok-like-capture": "Nonaktifkan pengambilan suka TikTok",
     "hype-title-viewers-and-likes": "Penonton dan suka",
     "hype-views-label": "Tayangan",

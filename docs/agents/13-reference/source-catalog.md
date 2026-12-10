@@ -74,7 +74,7 @@ Find the name shown in [Supported sites](../../supported-sites.html). The setup 
 | Loco.gg | standard | [loco.js](../../../sources/loco.js) |  |
 | Lumni | websocket | [websocket/lumni.html](../../../sources/websocket/lumni.html) |  |
 | MeetMe | standard | [meetme.js](../../../sources/meetme.js) |  |
-| MegaphoneTV | standard | [megaphonetv.js](../../../sources/megaphonetv.js) |  |
+| MegaphoneTV | standard | [megaphonetv.js](../../../sources/megaphonetv.js) | MegaChatter event pages and Studio UGC Recent messages |
 | Microsoft Teams | toggle | [teams.js](../../../sources/teams.js) |  |
 | Minnit Chat | standard | [minnit.js](../../../sources/minnit.js) |  |
 | Mixcloud Live | popout | [mixcloud.js](../../../sources/mixcloud.js) |  |
@@ -243,7 +243,7 @@ The host column lists hosts from extension registrations in [manifest.json](../.
 | [sources/loco.js](../../../sources/loco.js) | `*.loco.com`, `*.loco.gg`, `loco.com`, `loco.gg` | `textonlymode` |
 | [sources/meetme.js](../../../sources/meetme.js) | `*.meetme.com`, `api.gateway.meetme-live.com`, `meetme.com` | `capturejoinedevent`, `hideevents`, `hypemode`, `showviewercount`, `textonlymode` |
 | [sources/meets.js](../../../sources/meets.js) | `meet.google.com` | `hostnamesext`, `textonlymode` |
-| [sources/megaphonetv.js](../../../sources/megaphonetv.js) | `apps.megaphonetv.com` | `textonlymode` |
+| [sources/megaphonetv.js](../../../sources/megaphonetv.js) | `apps.megaphonetv.com`, `*.mega.page` | `textonlymode` |
 | [sources/minnit.js](../../../sources/minnit.js) | `*.minnit.chat`, `minnit.chat` | `textonlymode` |
 | [sources/mixcloud.js](../../../sources/mixcloud.js) | `www.mixcloud.com` | `textonlymode` |
 | [sources/mixlr.js](../../../sources/mixlr.js) | `*.mixlr.com` | `textonlymode` |

@@ -3926,6 +3926,7 @@ function clearPusherConnectTimer() {
 }
 
 function disconnectPusherSocket() {
+    if (state.socket.pusherWs) kickAutoBan?.forgetSplit?.();
     state.socket.pusherConnectAttempt += 1;
     if (state.socket.pusherConfigController) {
         state.socket.pusherConfigController.abort();
@@ -5496,7 +5497,10 @@ function checkKickAutoBan(body, room) {
     if (!account || userId === String(account) || !/^\d+$/.test(userId) || userId === owner || sender.is_anonymous ||
         sender.is_broadcaster || sender.is_owner || hasKickModeratorFlag(sender) ||
         sender.identity?.is_moderator || !Array.isArray(badges) ||
-        badges.concat(sender.roles || []).some(b => /^(mod|moderator|broadcaster|owner)$/i.test(b && (b.type || b.name || b)))) return;
+        badges.concat(sender.roles || []).some(b => /^(mod|moderator|broadcaster|owner)$/i.test(b && (b.type || b.name || b)))) {
+        kickAutoBan.ignoreSplitSender?.(userId);
+        return;
+    }
     const messageId = body.message_id || body.id;
     kickAutoBan.check(owner, messageId, userId, body.content, toTimestampMs(body.created_at), async stillEnabled => {
         if (room && !(verifiedKickRoom && verifiedKickRoom.room === room && verifiedKickRoom.owner === owner)) {
@@ -5513,7 +5517,7 @@ function checkKickAutoBan(body, room) {
             (room && room !== String(state.socket.chatroomId)) ||
             String(account) !== String(getAuthenticatedKickChannelIdentity().userId)) return;
         return (await postKickBan(token, owner, userId, 'Channel auto-ban word match')).ok;
-    });
+    }, room || state.bridge.source);
 }
 
 function postKickBan(token, channelId, userId, reason) {
@@ -6571,6 +6575,7 @@ function connectBridge() {
                 // Ignore close errors; we'll replace the source during retry.
             }
             if (state.bridge.source === source) {
+                kickAutoBan?.forgetSplit?.();
                 state.bridge.source = null;
             }
             scheduleBridgeRetry();
@@ -6604,6 +6609,7 @@ function disconnectBridge() {
         state.bridge.retryTimer = null;
     }
     if (state.bridge.source) {
+        kickAutoBan?.forgetSplit?.();
         state.bridge.source.close();
         state.bridge.source = null;
     }
@@ -9167,6 +9173,7 @@ function pushMessage(data) {
 }
 
 function pushDeleteMessage(data) {
+    kickAutoBan?.forgetSplit?.(data.id);
     pendingKickMessages.forEach(function(message) {
         if (data.id ? message.id === String(data.id) : !data.chatname || message.chatname === data.chatname) {
             message.deleted = true;

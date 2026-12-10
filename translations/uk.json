@@ -1,5 +1,14 @@
 {
   "innerHTML": {
+    "spotify-ai-policy": "Spotify забороняє ШІ-асистентам керувати відтворенням.",
+    "spotify-credit": "Показувати логотип Spotify",
+    "spotify-track-link": "Додати посилання на Spotify до назви пісні",
+    "spotify-reconnect": "Знову підключити Spotify",
+    "spotify-quota": "Досягнуто ліміту Spotify. Спробуйте після {time}.",
+    "spotify-retry-login": "Spotify тимчасово недоступний. Спробуйте трохи згодом.",
+    "spotify-premium-playback": "Щоб керувати відтворенням, потрібен Premium на тому обліковому записі Spotify, з якого слухають музику.",
+    "spotify-personal-access": "Власнику особистого застосунку потрібен Premium. Він може додати до п'яти інших облікових записів Spotify.",
+    "spotify-personal-quota": "Можна створити до 25 особистих застосунків зі спільним лімітом запитів. Глядачам не потрібен обліковий запис Spotify, щоб замовляти пісні в чаті.",
     "disable-tiktok-like-capture": "Вимкнути збір вподобань TikTok",
     "hype-title-viewers-and-likes": "Глядачі та вподобання",
     "hype-views-label": "Перегляди",

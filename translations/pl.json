@@ -1,5 +1,14 @@
 {
   "innerHTML": {
+    "spotify-ai-policy": "Spotify zabrania sterowania odtwarzaniem przez asystentów AI.",
+    "spotify-credit": "Pokaż logo Spotify",
+    "spotify-track-link": "Dodaj link do Spotify w tytule",
+    "spotify-reconnect": "Połącz ponownie ze Spotify",
+    "spotify-quota": "Osiągnięto limit Spotify. Spróbuj ponownie po {time}.",
+    "spotify-retry-login": "Spotify jest tymczasowo niedostępne. Spróbuj ponownie za chwilę.",
+    "spotify-premium-playback": "Sterowanie odtwarzaniem wymaga Premium na koncie używanym do słuchania Spotify.",
+    "spotify-personal-access": "Właściciel aplikacji osobistej musi mieć Premium. Może dodać do pięciu innych kont Spotify.",
+    "spotify-personal-quota": "Możesz utworzyć do 25 aplikacji osobistych ze wspólnym limitem zapytań. Widzowie mogą zamawiać utwory na czacie bez konta Spotify.",
     "disable-tiktok-like-capture": "Wyłącz zbieranie polubień z TikToka",
     "hype-title-viewers-and-likes": "Widzowie i polubienia",
     "hype-views-label": "Wyświetlenia",

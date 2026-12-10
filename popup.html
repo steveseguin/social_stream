@@ -1427,6 +1427,10 @@ h2 {
     gap: 3px;
     min-width: 0;
 }
+.spotify-policy-link {
+    align-self: flex-start;
+    text-wrap: pretty;
+}
 .cohost-tool-title {
     font-weight: 600;
 }
@@ -12057,7 +12061,7 @@ details.wrapper[open] > .collapsible-text {
 										</label>
 										<div class="cohost-tool-copy">
 											<span class="cohost-tool-title" id="cohostSpotifyControlLabel">Spotify controls</span>
-											<span class="cohost-tool-note" id="cohostSpotifyControlDescription">Allow the co-host to pause, resume, skip, queue, and check songs when Spotify is enabled and connected.</span>
+											<a class="cohost-tool-note spotify-policy-link" id="cohostSpotifyControlDescription" href="https://developer.spotify.com/policy#iii-some-prohibited-applications" target="_blank" rel="noopener noreferrer"><span data-translate="spotify-ai-policy">Spotify prohibits AI assistants from controlling playback.</span></a>
 										</div>
 									</div>
 									<div class="cohost-tool-row">
@@ -18569,7 +18573,8 @@ details.wrapper[open] > .collapsible-text {
                                     <button id="spotifySignOutButton" class="glowingButton" style="margin-left: 10px; display: none; background: #d32f2f; color: white;" title="Sign out of Spotify">
                                         <span>🚪 Sign Out</span>
                                     </button>
-                                    <span id="spotifyAuthStatus" style="margin-left: 10px; color: var(--success-color); display: none;">✓ Connected</span>
+                                    <span id="spotifyAuthStatus" style="margin-left: 10px; color: var(--success-color); display: none; white-space: nowrap;">✓ Connected</span>
+                                    <div id="spotifyQuotaNotice" role="status" hidden></div>
                                 </div>
 
                             </div>
@@ -18653,6 +18658,20 @@ details.wrapper[open] > .collapsible-text {
 										<span class="slider round"></span>
 									</label>
 									<span><span class="popup-control-icon" aria-hidden="true">👁️</span>Hide album art</span>
+								</div>
+								<div>
+									<label class="switch">
+										<input type="checkbox" data-param22="spotifycredit" aria-labelledby="spotify-credit-label" />
+										<span class="slider round"></span>
+									</label>
+									<span id="spotify-credit-label" data-translate="spotify-credit">Show Spotify credit</span>
+								</div>
+								<div>
+									<label class="switch">
+										<input type="checkbox" data-param22="spotifytracklink" aria-labelledby="spotify-track-link-label" />
+										<span class="slider round"></span>
+									</label>
+									<span id="spotify-track-link-label" data-translate="spotify-track-link">Link song title to Spotify</span>
 								</div>
 								<div>
 									<label class="switch">

@@ -1,5 +1,14 @@
 {
   "innerHTML": {
+    "spotify-ai-policy": "Spotify ห้ามผู้ช่วย AI ควบคุมการเล่นเพลง",
+    "spotify-credit": "แสดงโลโก้ Spotify",
+    "spotify-track-link": "เพิ่มลิงก์ Spotify ที่ชื่อเพลง",
+    "spotify-reconnect": "เชื่อมต่อ Spotify อีกครั้ง",
+    "spotify-quota": "ใช้โควตา Spotify ครบแล้ว ลองอีกครั้งหลัง {time}",
+    "spotify-retry-login": "Spotify ไม่พร้อมใช้งานชั่วคราว โปรดลองอีกครั้งในอีกสักครู่",
+    "spotify-premium-playback": "บัญชี Spotify ที่ใช้ฟังเพลงต้องมี Premium จึงจะควบคุมการเล่นได้",
+    "spotify-personal-access": "เจ้าของแอปส่วนบุคคลต้องมี Premium และเพิ่มบัญชี Spotify อื่นได้อีกสูงสุด 5 บัญชี",
+    "spotify-personal-quota": "คุณสร้างแอปส่วนบุคคลได้สูงสุด 25 แอปโดยใช้โควตาคำขอร่วมกัน ผู้ชมไม่จำเป็นต้องมีบัญชี Spotify เพื่อขอเพลงในแชต",
     "disable-tiktok-like-capture": "ปิดการเก็บยอดไลก์ TikTok",
     "hype-title-viewers-and-likes": "ผู้ชมและยอดถูกใจ",
     "hype-views-label": "ยอดชม",

@@ -1,5 +1,14 @@
 {
   "innerHTML": {
+    "spotify-ai-policy": "Spotify untersagt die Wiedergabesteuerung durch KI-Assistenten.",
+    "spotify-credit": "Spotify-Logo anzeigen",
+    "spotify-track-link": "Songtitel mit Spotify verlinken",
+    "spotify-reconnect": "Erneut mit Spotify verbinden",
+    "spotify-quota": "Spotify-Kontingent erreicht. Versuche es nach {time} erneut.",
+    "spotify-retry-login": "Spotify ist vorübergehend nicht verfügbar. Versuche es gleich noch einmal.",
+    "spotify-premium-playback": "Für die Wiedergabesteuerung braucht das Konto, das die Musik abspielt, Spotify Premium.",
+    "spotify-personal-access": "Für eine persönliche App braucht der Inhaber Premium. Er kann bis zu fünf weitere Spotify-Konten hinzufügen.",
+    "spotify-personal-quota": "Du kannst bis zu 25 persönliche Apps erstellen. Sie teilen sich ein Anfragekontingent. Für Musikwünsche im Chat brauchen Zuschauer kein Spotify-Konto.",
     "disable-tiktok-like-capture": "TikTok-Likes nicht erfassen",
     "hype-title-viewers-and-likes": "Zuschauer und Likes",
     "hype-views-label": "Aufrufe",
