@@ -10,7 +10,7 @@
 	// The rounded end of the stick meets the drum. The shoulder and elbow follow the wrist.
 	function drummerArm(g, p, side, lift, flourish) {
 		var shoulderX = side * 33, shoulderY = -38;
-		var handX = side * (53 + 12 * lift + 5 * flourish), handY = 9 - 28 * lift - 34 * flourish;
+		var handX = side * (53 + 12 * lift + 5 * flourish), handY = 24 - 42 * lift - 36 * flourish;
 		var dx = handX - shoulderX, dy = handY - shoulderY, dist = Math.sqrt(dx * dx + dy * dy);
 		var bend = Math.sqrt(Math.max(0, 33 * 33 - dist * dist / 4));
 		var elbowX = (shoulderX + handX) / 2 + side * dy / dist * bend;
@@ -20,7 +20,7 @@
 		part(g, p, 3, shoulderX, shoulderY, 27, 43, .5, .13, upperAngle);
 		part(g, p, 4, elbowX, elbowY, 17, 42, .5, .12, foreAngle);
 		g.save(); g.translate(handX, handY); g.scale(-side, 1);
-		part(g, p, 5, 0, 0, 67, 7, .16, .5, .33 - 1.17 * lift - .97 * flourish);
+		part(g, p, 5, 0, 0, 67, 7, .16, .5, .38 - 1.21 * lift - .97 * flourish);
 		g.restore();
 	}
 	function nutcracker(g, art, t, p, seconds) {
@@ -42,7 +42,7 @@
 		g.rotate(-.035 * sin(step) * walk + .07 * bow);
 		part(g, p, 1, 0, -51, 82, 111, .5, 0, 0);
 		var nod = .027 * sin(rhythm) * playing + .17 * bow;
-		g.save(); g.translate(0, -44 + 5 * bow); g.rotate(nod);
+		g.save(); g.translate(0, -44 + 5 * bow); g.rotate(nod); g.scale(1, 1 - .12 * bow);
 		part(g, p, 0, 0, 0, 86, 118, .5, 1, 0);
 		part(g, p, 2, 0, -10 + 3 * (.5 + .5 * sin(rhythm)) * playing, 26, 27, .5, .20, 0);
 		g.restore();
@@ -52,7 +52,7 @@
 			var lift = .27 + .13 * side * sin(step) * walk + playing * (.26 + .47 * side * cos(rhythm));
 			drummerArm(g, p, side, lift, flourish);
 			var hit = Math.max(0, -side * cos(rhythm) - .79) * playing;
-			if (hit > 0) { fx.star(g, side * 11, 26, hit * 30, "#ffe5a0"); }
+			if (hit > 0) { fx.star(g, side * 5, 36, hit * 30, "#ffe5a0"); }
 		}
 		g.restore();
 	}
@@ -62,18 +62,25 @@
 		var x = trainPosition(t), angle = x / 21, rolling = 1 - ease(t, .87, 1.60) + ease(t, 4.23, 5.33);
 		var rail = ease(t, 0, .59) * (1 - ease(t, 5.18, 6));
 		g.save(); g.globalAlpha *= rail;
-		for (var i = -6; i <= 6; i++) { fx.line(g, i * 33 - 6, 109, i * 33 + 5, 102, 5, "#916447"); }
-		fx.line(g, -217, 100, 217, 100, 4, "#b7bfce");
-		part(g, p, 8, 180, 99, 36, 116, .5, 1, 0); g.restore();
+		for (var i = -7; i <= 7; i++) { fx.line(g, i * 31 - 6, 107, i * 31 + 6, 99, 5, "#916447"); }
+		fx.line(g, -234, 101, 234, 101, 4, "#6c7182");
+		fx.line(g, -234, 99, 234, 99, 1.5, "#cdd3d9");
+		part(g, p, 8, 208, 99, 36, 116, .5, 1, 0);
+		g.globalAlpha *= ease(t, 3.86, 4.04);
+		part(g, p, 9, 208, 99, 36, 116, .5, 1, 0); g.restore();
 		// Each puff retains the chimney position where it was emitted.
 		for (var n = 0; n < 29; n++) {
 			var born = n * .216, age = t - born;
 			if (age <= 0 || age >= 1.16) { continue; }
-			var px = trainPosition(born) + 153 - age * 49, py = -56 - age * 51;
+			var px = trainPosition(born) + 142 - age * 49, py = -47 - age * 57;
 			g.save(); g.globalAlpha *= .46 * sin(pi * age / 1.16);
 			for (var j = 0; j < 3; j++) {
 				var r = 5 + age * 13;
-				fx.oval(g, px + (j - 1) * r * .63, py - (j % 2) * r * .6, r, r * .83, "#dfebea");
+				var sx = px + (j - 1) * r * .69 + 4 * sin(n + age * 2.1), sy = py - (j % 2) * r * .61;
+				var mist = g.createRadialGradient(sx, sy, 0, sx, sy, r);
+				mist.addColorStop(0, "rgba(244,245,233,.88)"); mist.addColorStop(.56, "rgba(224,234,234,.63)");
+				mist.addColorStop(1, "rgba(194,213,222,0)");
+				fx.oval(g, sx, sy, r, r, mist);
 			}
 			g.restore();
 		}
@@ -116,10 +123,13 @@
 		g.save(); g.globalAlpha *= 1 - ease(age, .50, 1.12);
 		for (var i = 0; i < 27; i++) {
 			var a = i * tau / 27 + seed, speed = 47 + 52 * fx.noise(i + seed);
-			var past = Math.max(0, age - .12);
+			var past = Math.max(0, age - .23);
 			var vx = speed * cos(a), vy = speed * sin(a);
 			var px = x + vx * age, py = y + vy * age + age * age * 35;
-			fx.line(g, x + vx * past, y + vy * past + past * past * 35, px, py, 1.8, color);
+			var tailX = x + vx * past, tailY = y + vy * past + past * past * 35;
+			g.save(); g.globalAlpha *= .35;
+			fx.line(g, tailX, tailY, px, py, 3.1, color); g.restore();
+			fx.line(g, tailX * .56 + px * .44, tailY * .56 + py * .44, px, py, 1.3, color);
 			if (!(i % 3)) { fx.star(g, px, py, 2.6, "#fff3cf"); }
 		}
 		g.restore();
@@ -186,7 +196,7 @@
 		fx.shadow(g, x, 138, 92, .55);
 		g.save(); g.translate(x, bob);
 		var bx = -100 + 9 * sin(seconds * 1.7) - 18 * walking, by = -103 + 6 * sin(seconds * 2);
-		g.strokeStyle = "#e0bc8d"; g.lineWidth = 1.6; g.beginPath(); g.moveTo(bx, by + 32);
+		g.strokeStyle = "#e0bc8d"; g.lineWidth = 1.6; g.beginPath(); g.moveTo(bx, by + 23);
 		g.bezierCurveTo(bx - 18, by + 95, -56, 3, -45, 49); g.stroke();
 		part(g, p, 8, bx, by, 70, 73, .5, .54, .09 * sin(seconds * 1.8));
 		for (var s = -1; s <= 1; s += 2) {
@@ -201,8 +211,8 @@
 		part(g, p, 0, 0, 0, 117, 104, .52, .91, 0);
 		part(g, p, 2, -13, -79, 63, 74, .5, .91, -.13 + .055 * sin(seconds * 3.8 - .4));
 		var blow = ease(t, 2.51, 2.75) - ease(t, 3.11, 3.42) + .88 * (ease(t, 3.47, 3.67) - ease(t, 3.91, 4.17));
-		part(g, p, 6, 46, -35, 29, 10, 0, .5, -.10);
-		g.save(); g.translate(73, -38); g.rotate(-.10);
+		part(g, p, 6, 46, -35, 29, 10, 0, .5, .34);
+		g.save(); g.translate(73, -25); g.rotate(.34);
 		var len = 7 + 54 * blow;
 		for (var n = 0; n < 12; n++) {
 			var a = n / 12, b = (n + 1) / 12;
@@ -240,7 +250,7 @@
 			g.save(); g.translate(side * 74 + stride * 10, 125 - 12 * Math.max(0, stride)); g.scale(side, 1);
 			part(g, p, 6, 0, 0, 39, 50, .46, 1, -.13 * braced - .19 * stride); g.restore();
 		}
-		var lidY = 25 - 89 * jaw, tilt = -.11 * jaw;
+		var lidY = 56 - 120 * jaw, tilt = -.11 * jaw;
 		// The leather lining unfolds between the back hinge and the top jaw.
 		g.beginPath(); g.moveTo(-93, 30); g.lineTo(-87, lidY - 12); g.quadraticCurveTo(-4, lidY - 39, 90, lidY - 19);
 		g.lineTo(91, 32); g.quadraticCurveTo(3, 72, -93, 30); g.fillStyle = "#301629"; g.fill();
@@ -248,11 +258,11 @@
 		if (jaw > .04) {
 			g.save(); g.globalAlpha *= ease(jaw, .04, .36);
 			var tongue = Math.max(0, jaw * (1 - .48 * pulse(t, 3.02, 3.49)));
-			part(g, p, 4, 3, lidY + 12, 58 * tongue, 116 * tongue, .47, .03, -.23 + .17 * sin(seconds * 4));
+			part(g, p, 4, 3, lidY + 6, 58 * tongue, 116 * tongue, .47, .03, -.23 + .17 * sin(seconds * 4));
 			g.restore();
 		}
 		g.save(); g.translate(0, lidY); g.rotate(tilt);
-		part(g, p, 3, 0, -2, 193, 8 + 35 * jaw, .5, .08, 0);
+		part(g, p, 3, 0, -18, 193, 8 + 42 * jaw, .5, .08, 0);
 		part(g, p, 1, 0, 4, 225, 95 - 23 * jaw, .5, 1, 0);
 		part(g, p, 2, 0, -69 + 20 * jaw, 81, 59, .5, .73, .10 * sin(seconds * 4.6) * jaw);
 		g.save(); g.globalAlpha *= ease(t, 1.12, 1.45) - ease(t, 4.50, 4.84);
