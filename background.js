@@ -8131,7 +8131,9 @@ async function handleRuntimeMessage(request, sender, sendResponseReal) {
 		} else if (request.cmd && request.cmd === "spotifySignOut") {
 			// Handle Spotify sign out
 			console.log("Spotify sign out request received");
-			if (window.musicService) window.musicService.spotify({ status: "idle", track: null });
+			const idle = { status: "idle", track: null, queue: [] };
+			sendSpotifyOverlay(idle);
+			if (window.musicService) window.musicService.spotify(idle);
 
 			// Clear Spotify tokens from settings synchronously first
 			delete settings.spotifyReconnectNeeded;
@@ -8144,7 +8146,7 @@ async function handleRuntimeMessage(request, sender, sendResponseReal) {
 				spotify.accessToken = null;
 				spotify.refreshToken = null;
 				spotify.tokenExpiry = null;
-				spotify.stopPolling();
+				spotify.cleanup();
 				// Update the Spotify instance's settings reference
 				// This ensures it sees the cleared tokens
 				if (spotify.settings) {

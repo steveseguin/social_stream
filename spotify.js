@@ -6,6 +6,7 @@ class SpotifyIntegration {
 		this.refreshToken = null;
 		this.tokenExpiry = null;
 		this.currentTrack = null;
+		this.playbackController = null;
 		this.pollingInterval = null;
 		this.settings = null;
 		this.callbacks = {
@@ -656,8 +657,8 @@ class SpotifyIntegration {
             const data = await response.json();
             if (this.refreshToken !== token) return false;
             if (response.status === 400 && data.error === 'invalid_grant') {
-                this.stopPolling();
-                this.accessToken = this.refreshToken = this.tokenExpiry = this.currentTrack = null;
+                this.cleanup();
+                this.accessToken = this.refreshToken = this.tokenExpiry = null;
                 await this.saveConnectionSettings({
                     spotifyAccessToken: null, spotifyRefreshToken: null, spotifyTokenExpiry: null, spotifyReconnectNeeded: true
                 });
@@ -765,12 +766,16 @@ class SpotifyIntegration {
             return null;
         }
 
+        if (!this.playbackController) this.playbackController = new AbortController();
+        const signal = this.playbackController.signal;
         try {
             const response = await this.apiRequest('https://api.spotify.com/v1/me/player/currently-playing', {
+                signal,
                 headers: {
                     'Authorization': `Bearer ${this.accessToken}`
                 }
             });
+            if (signal.aborted) return null;
 
             // Handle rate limiting
             if (response.status === 429) {
@@ -811,7 +816,7 @@ class SpotifyIntegration {
                     response,
                     'Spotify blocked playback status for this account.'
                 );
-                this.reportPolicyRestriction(message, 'spotify_playback_403');
+                if (!signal.aborted) this.reportPolicyRestriction(message, 'spotify_playback_403');
                 return null;
             }
 
@@ -871,6 +876,7 @@ class SpotifyIntegration {
                 return newTrack;
             }
         } catch (error) {
+            if (signal.aborted) return null;
             if (error.code === 'SPOTIFY_QUOTA') {
                 this.stopPolling();
                 this.callbacks.onTrackUpdate?.({ status: 'error', track: null, message: error.message });
@@ -2046,6 +2052,9 @@ class SpotifyIntegration {
 
     cleanup() {
         this.stopPolling();
+        if (this.playbackController) this.playbackController.abort();
+        this.playbackController = null;
+        this.currentTrack = null;
     }
 }
 
