@@ -964,24 +964,48 @@
 
 	// Every chat has its own queue, its own clock and one send at a time, so spacing and length
 	// limits apply to each real post. A queue holds entries, oldest first:
-	//   { text }                         a caption waiting to be posted
-	//   { text, alone: true }            text that must go out as its own post
+	//   { text, targetTag }              a caption waiting to be posted
+	//   { text, spans, targetTag }       the remainder of a post already started
 	//   { text, alone: true, tabs: [] }  a post that some chat tabs were too busy to take; it is
 	//                                    sent again, unchanged, to those tabs only
+	function discardOldPostLanguages(queue, targetTag) {
+		for (var i = queue.waiting.length - 1; i >= 0; i--) {
+			var entry = queue.waiting[i];
+			if (entry.tabs || entry.spans || entry.targetTag === targetTag) {
+				continue;
+			}
+			queue.waiting.splice(i, 1);
+			entry.obsoleteLanguage = true;
+			if (!entry.dropped) {
+				skipped += 1;
+			}
+		}
+	}
+
 	function queuePosts(text, targets, id, from, translations) {
+		var tags = languageTags();
+		var spokenTag = base(from);
 		targets.forEach(function (target) {
 			var queue = queues[target] || (queues[target] = { waiting: [], timer: null, sending: false, continued: false, lastPostAt: 0, retryAt: 0 });
-			var entry = { text: text, ids: [id] };
-			var to = translateTo(target, from);
+			var targetTag = tags[target] || "";
+			discardOldPostLanguages(queue, targetTag);
+			var entry = { text: text, ids: [id], targetTag: targetTag };
+			var to = targetTag !== spokenTag ? targetTag : "";
 			if (to) {
 				// A chat tagged with a language gets that language or nothing, never the spoken words.
 				if (!pairReady(from, to)) {
+					postNext(target);
 					return;
 				}
 				// It takes its place in the queue now and is filled in when the translation arrives, so
 				// nothing said after it can be posted before it.
 				entry.translating = true;
 				translated(text, from, to, translations).then(function (words) {
+					discardOldPostLanguages(queue, languageTags()[target] || "");
+					if (entry.obsoleteLanguage) {
+						postNext(target);
+						return;
+					}
 					entry.translating = false;
 					if (words) {
 						entry.text = words;
@@ -1026,6 +1050,7 @@
 			queue.continued = false;
 			return;
 		}
+		discardOldPostLanguages(queue, languageTags()[target] || "");
 		// A caption whose translation failed is left out. One still being translated holds its place.
 		while (queue.waiting.length && queue.waiting[0].dropped) {
 			queue.waiting.shift();
@@ -1095,7 +1120,10 @@
 		if (head.tabs || head.alone || !gap) {
 			take();
 		} else {
-			while (queue.waiting.length && !queue.waiting[0].alone && !queue.waiting[0].translating) {
+			// A previously started length-split remainder can retain the former tag.
+			// Finish it separately rather than attaching words for the new language.
+			while (queue.waiting.length && !queue.waiting[0].alone && !queue.waiting[0].translating &&
+				queue.waiting[0].targetTag === head.targetTag) {
 				if (queue.waiting[0].dropped) {
 					queue.waiting.shift();
 					continue;
@@ -1123,7 +1151,7 @@
 		}
 		var ids = cut.ids;
 		if (part[1]) {
-			queue.waiting.unshift({ text: part[1], alone: !gap, ids: idsOf(cut.rest), spans: cut.rest });
+			queue.waiting.unshift({ text: part[1], alone: !gap, ids: idsOf(cut.rest), spans: cut.rest, targetTag: head.targetTag });
 		}
 		var clockBefore = queue.lastPostAt;
 		if (!head.tabs) {
