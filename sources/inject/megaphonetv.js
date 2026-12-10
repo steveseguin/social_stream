@@ -24,7 +24,18 @@
 			});
 			document.dispatchEvent(new CustomEvent("ssn-megachatter-messages", { detail: JSON.stringify(messages) }));
 		}
-		injector.get("$rootScope").$on("Megachatter_Message_Update", publish);
+		var root = injector.get("$rootScope");
+		root.$on("Megachatter_Message_Update", publish);
+		document.addEventListener("ssn-megachatter-read-viewers", function () {
+			var connection = root.controller && root.controller.orbiter;
+			if (!connection || !connection.isReady() || !document.querySelector("message-list")) return;
+			// Megaphone sets numPlayers from its spectator update for this event page.
+			var count = root.numPlayers;
+			if (typeof count === "string" && /^\d+$/.test(count)) count = Number(count);
+			if (Number.isSafeInteger(count) && count >= 0) {
+				document.dispatchEvent(new CustomEvent("ssn-megachatter-viewers", { detail: count }));
+			}
+		});
 		document.addEventListener("ssn-megachatter-read", publish);
 		publish();
 	}

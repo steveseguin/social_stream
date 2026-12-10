@@ -1425,6 +1425,7 @@ document.addEventListener('DOMContentLoaded', function() {
 			instructions: `
 				<ul>
 					<li>For MegaChatter, open the event's mega.page chat link. In the desktop app, choose Add other source, paste the link and activate the source.</li>
+					<li>The optional viewer count shows how many visitors are connected to the MegaChatter event page.</li>
 					<li>For Studio comments, select UGC and open Recent messages (https://apps.megaphonetv.com/socialharvest/live/*).</li>
 				</ul>
 			`

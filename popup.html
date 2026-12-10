@@ -9744,6 +9744,25 @@ details.wrapper[open] > .collapsible-text {
 
 								<h3><span class="popup-control-icon" aria-hidden="true">🔎</span><span data-translate="swear-words">Other filters</span></h3>
 
+                                <details class="popup-subsection" data-keywords="global word filter bad words ban spam vertical split messages disguised spellings">
+                                    <summary data-translate="custom-word-filter">Custom word filter</summary>
+                                    <div title="Block matching chat across Social Stream Ninja before it reaches overlays or triggers actions.">
+                                        <label class="switch"><input id="blocklistedwords" type="checkbox" data-setting="blocklistedwords"><span class="slider round"></span></label>
+                                        <label for="blocklistedwords" data-translate="block-listed-words">Block listed words</label>
+                                    </div>
+                                    <div>
+                                        <label for="listedwords" data-translate="words-and-phrases">Words and phrases</label>
+                                        <textarea id="listedwords" class="textInput" rows="3" data-textsetting="listedwords" placeholder="One word or phrase per line"></textarea>
+                                    </div>
+                                    <div title="Also match spellings such as sp4m or s.p.a.m for spam.">
+                                        <label class="switch"><input id="listedwordspellings" type="checkbox" data-setting="listedwordspellings"><span class="slider round"></span></label>
+                                        <label for="listedwordspellings" data-translate="match-disguised-spellings">Match disguised spellings</label>
+                                    </div>
+                                    <div title="Hold short messages from one sender in one chat until they pause for three seconds. Block the pieces if together they spell a listed word.">
+                                        <label class="switch"><input id="listedwordsplit" type="checkbox" data-setting="listedwordsplit"><span class="slider round"></span></label>
+                                        <label for="listedwordsplit" data-translate="match-across-messages">Match across messages</label>
+                                    </div>
+                                </details>
                                 <div title="Censor common bad words with asterixis. Create badwords.txt to make your own blocklist." data-keywords="bad words swear profanity curse cuss censor filter blacklist blocklist ban">
                                     <label class="switch">
                                         <input type="checkbox" data-setting="blacklist" />

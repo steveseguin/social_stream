@@ -128,6 +128,7 @@ Multi-alert keys use `{n}` for the alert number. For example, `effect2media` set
 | `blacklistuserstoggle` | Blocked users | global / setting |
 | `blockChannelPointRelays` | Block channel point redemptions from relays | global / setting |
 | `blockedwords` | Contains text or name | dock / param1, textparam1 / dock |
+| `blocklistedwords` | Block listed words | global / setting |
 | `blockpremiumshorts` | Block donos/memberships from Youtube Shorts | global / setting |
 | `blockrelayaccountroles` | Do not relay through these SSApp account roles | global / textsetting |
 | `blur` | Just blur messages from hidden sources | dock / param1 / dock |
@@ -603,6 +604,9 @@ Multi-alert keys use `{n}` for the alert number. For example, `effect2media` set
 | `likealerts` | Like alerts | multialerts / param25 / multialerts |
 | `likesound` | Like sound | multialerts / textparam25 / multialerts |
 | `likestyle` | Like preset / Like style | multialerts / optionparam25 / multialerts • reactions / optionparam27 / reactions |
+| `listedwords` | Words and phrases | global / textsetting |
+| `listedwordspellings` | Match disguised spellings | global / setting |
+| `listedwordsplit` | Match across messages | global / setting |
 | `limit` | Limit total messages to / Message limit / Visible alerts / Maximum visible reactions: / Limit emotes shown: | chatoverlaytemplate / optionparam30, textparam30 / chatoverlaytemplate • dock / numbersetting • dock / param1 / dock • emoteswall / numbersetting3, param3 / emoteswall • multialerts / optionparam25 / multialerts • overlay / optionparam2 / overlay • reactions / numbersetting27, param27 / reactions |
 | `limitbadges=2` | Show just the first 2 badges | dock / param1 / dock |
 | `limitcharacters` | Max length of dock/relayed chat | global / numbersetting |

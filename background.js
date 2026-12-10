@@ -5829,7 +5829,83 @@ function cancelPendingModeratedCaptures(deletion) {
 	matches.forEach(function (pending) { pending.cancelled = true; });
 }
 
-async function processIncomingMessage(message, sender = null) {
+let globalWordPolicy = null;
+const heldWordMessages = new Set();
+
+function getGlobalWordPolicy() {
+	const words = getSettingFlag("blocklistedwords") && getSettingField("listedwords", "textsetting", "");
+	const disguised = getSettingFlag("listedwordspellings");
+	const split = getSettingFlag("listedwordsplit");
+	if (globalWordPolicy && globalWordPolicy.words === words && globalWordPolicy.disguised === disguised && globalWordPolicy.split === split) return globalWordPolicy;
+	if (globalWordPolicy?.tracker) globalWordPolicy.tracker.forget();
+	globalWordPolicy = null;
+	if (typeof words !== "string" || !words.trim()) return null;
+	const match = window.SSNWordFilter.compile(words, disguised);
+	globalWordPolicy = { words, disguised, split, match, tracker: split && window.SSNWordFilter.trackSplitWords(words, disguised, true) };
+	return globalWordPolicy;
+}
+
+// Register fragments on arrival, before a slow command or an ordered batch can separate them.
+function checkGlobalWordFilter(message, tab) {
+	if (!getSettingFlag("blocklistedwords") || !message || typeof message.chatmessage !== "string" || !message.chatmessage) return false;
+	const policy = getGlobalWordPolicy();
+	if (!policy?.match) return false;
+	const text = !message.textonly && /[<&]/.test(message.chatmessage) ? decodeAndCleanHtml(message.chatmessage, true) : message.chatmessage;
+	const hit = !!policy.match(text);
+	if (!policy.tracker || !message.type || message.event) return hit;
+	const handle = message.username || message.meta?.actorUsername ||
+		(["youtube", "youtubeshorts"].includes(message.type) && /^@\S+$/.test(message.chatname) ? message.chatname : "");
+	const author = message.userid || handle;
+	const tabId = tab?.id ?? message.tid;
+	const channel = message.meta?.streamUsername || message.meta?.channelId || message.channelId || message.sourceName;
+	const stream = message.videoid || message.videoId || message.meta?.videoId || message.meta?.liveChatId;
+	if (!author || (tabId == null && !tab?.url && !channel && !stream)) return hit;
+	const scope = JSON.stringify([message.type, tabId, tab?.url, channel, stream]);
+	// Display names and default avatars can be shared by unrelated accounts.
+	const senderKey = JSON.stringify([scope, message.userid ? "id" : "handle", String(author)]);
+	const id = JSON.stringify([scope, message.meta?.messageId != null ? "native" : "ssn", message.meta?.messageId ?? message.id]);
+	// Polling and batch capture can deliver messages written several minutes apart together.
+	const stamp = Number(message.timestamp || message.meta?.createdAt);
+	const sent = stamp >= 1e15 ? stamp / 1000 : stamp >= 1e12 ? stamp : stamp >= 1e9 ? stamp * 1000 : 0;
+	const now = Date.now();
+	const decision = policy.tracker.push(senderKey, id, text, sent && sent <= now + 5000 ? sent : now, scope, false);
+	if (hit || !decision) return hit;
+	const held = { message, tabId, id, tracker: policy.tracker, deleted: false };
+	heldWordMessages.add(held);
+	return decision.then(block => {
+		heldWordMessages.delete(held);
+		return held.deleted || (block && getGlobalWordPolicy() === policy);
+	});
+}
+
+function forgetHeldWordMessages(deletion, tab) {
+	const matches = [];
+	for (const held of heldWordMessages) {
+		const msg = held.message;
+		if ((deletion.type && deletion.type !== msg.type) || (tab?.id != null && held.tabId !== tab.id)) continue;
+		if (deletion.meta?.streamUsername && deletion.meta.streamUsername !== msg.meta?.streamUsername) continue;
+		if (deletion.meta?.messageId != null) {
+			if (String(deletion.meta.messageId) !== String(msg.meta?.messageId)) continue;
+		} else if (deletion.id != null) {
+			if (String(deletion.id) !== String(msg.id)) continue;
+		} else if (deletion.userid != null) {
+			if (String(deletion.userid) !== String(msg.userid)) continue;
+		} else if (deletion.username ? deletion.username !== msg.username : deletion.chatname && deletion.chatname !== msg.chatname) continue;
+		matches.push(held);
+	}
+	for (const held of deletion.onlyLast ? matches.slice(-1) : matches) {
+		held.deleted = true;
+		held.tracker.forget(held.id);
+	}
+}
+
+function prepareIncomingWordFilter(message, sender) {
+	if (!isExtensionOn || !message?.type || !getSettingFlag("blocklistedwords") || !checkIfAllowed(message.type)) return false;
+	if (!message.id && message.chatmessage) message.id = ++messageCounter;
+	return checkGlobalWordFilter(message, sender?.tab);
+}
+
+async function processIncomingMessage(message, sender = null, wordDecision) {
 	// Older desktop connectors can still send TikTok likes after the source setting changes.
 	if (message && message.type === "tiktok" && (isIndividualLikeEvent(message) || message.event === "likes_update") && getSettingFlag("disabletiktoklikes")) return;
 	if (message && (message.chatname || message.chatmessage) && !message.id) {
@@ -5841,17 +5917,19 @@ async function processIncomingMessage(message, sender = null) {
 		? { message: Object.assign({}, message), cancelled: false } : null;
 	if (pendingCapture) pendingModeratedCaptures.add(pendingCapture);
 	try {
-		return await processCapturedMessage(message, sender, pendingCapture);
+		if (wordDecision === undefined) wordDecision = prepareIncomingWordFilter(message, sender);
+		return await processCapturedMessage(message, sender, pendingCapture, wordDecision);
 	} finally {
 		if (pendingCapture) pendingModeratedCaptures.delete(pendingCapture);
 	}
 }
 
-async function processCapturedMessage(message, sender, pendingCapture) {
+async function processCapturedMessage(message, sender, pendingCapture, wordDecision) {
 	// Before anything else can hold this message (waiting on another part of the app, a bot action, a saved flow): note which
 	// giveaway rounds are open as it arrives. Whatever it later does to a giveaway is done to the round its sender saw.
 	if (message && typeof message === "object" && (message.chatname || message.chatmessage)) {
 		try { await holdGiveawayArrival(message); } catch (error) { console.warn("Giveaway arrival not recorded", error); }
+		if (wordDecision && await wordDecision) return;
 		if (pendingCapture && pendingCapture.cancelled) return;
 	}
 	// Carry chatmessage and textonly together through processing: true is a literal string,
@@ -6054,7 +6132,7 @@ async function processCapturedMessage(message, sender, pendingCapture) {
 				if (pendingCapture && pendingCapture.cancelled) return;
 			}
 			try {
-				message = await applyBotActions(message, sender?.tab); // perform any immediate actions
+				message = await applyBotActions(message, sender?.tab, false, true); // perform any immediate actions
 			} catch (e) {
 				console.warn(e);
 			}
@@ -6334,6 +6412,7 @@ async function handleRuntimeMessage(request, sender, sendResponseReal) {
 				settings[request.setting] = request.value;
 			}
 
+			if (globalWordPolicy && ["blocklistedwords", "listedwords", "listedwordspellings", "listedwordsplit"].includes(request.setting)) getGlobalWordPolicy();
 			if (request.setting === "captureliketotals" || request.setting === "captureyoutubelikes") {
 				syncLikeTotalSettings(settings, !!request.value);
 			}
@@ -6794,6 +6873,7 @@ async function handleRuntimeMessage(request, sender, sendResponseReal) {
 			// Forward platform-only deletes: the sender can request a platform clear without a message ID or user.
 			if (isExtensionOn && (request.delete.type || request.delete.chatname || request.delete.id)) {
 				forgetLocalCensorMessages(request.delete, sender?.tab);
+				if (heldWordMessages.size) forgetHeldWordMessages(request.delete, sender?.tab);
 				cancelPendingModeratedCaptures(request.delete);
 				sendToDestinations({ delete: request.delete });
 			}
@@ -6836,9 +6916,11 @@ async function handleRuntimeMessage(request, sender, sendResponseReal) {
 			sendResponse({ state: isExtensionOn });
 			if (Array.isArray(request.messages)) {
 				if (getSettingFlag("firsttimers") && !getSettingFlag("disableDB")) {
-					for (const message of request.messages) {
+					const decisions = getSettingFlag("blocklistedwords") && getSettingFlag("listedwordsplit")
+						? request.messages.map(message => prepareIncomingWordFilter(message, sender)) : null;
+					for (const [index, message] of request.messages.entries()) {
 						try {
-							await processIncomingMessage(message, sender);
+							await processIncomingMessage(message, sender, decisions?.[index]);
 						} catch (error) {
 							console.error("Error processing message:", error);
 						}
@@ -20202,12 +20284,14 @@ function findExistingEvents(eventType, response) {
 }
 
 // expects an object; not False/Null/undefined
-async function applyBotActions(data, tab = false, userFiltersOnly = false) {
+async function applyBotActions(data, tab = false, userFiltersOnly = false, wordFilterChecked = false) {
 	if (!userFiltersOnly && !data.id) {
 		messageCounter += 1;
 		data.id = messageCounter;
 	}
+	const wordDecision = !wordFilterChecked && !userFiltersOnly && checkGlobalWordFilter(data, tab);
 	if (!userFiltersOnly) { try { await holdGiveawayArrival(data); } catch (error) { console.warn("Giveaway arrival not recorded", error); } } // must never stand in the way of the message itself
+	if (wordDecision && await wordDecision) return false;
 	const originalChatMessage = typeof data.chatmessage === "string" && data.chatmessage.trim() !== "" ? data.chatmessage : null;
 
 	// Normalize to seconds for last activity comparisons (accept sec/ms/micro inputs)

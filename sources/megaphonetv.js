@@ -235,6 +235,18 @@ function toDataURL(url, callback) {
 	);
 
 	if (megaChatter) {
+		function viewerCountsEnabled() {
+			return megaChatterActive && (settings.showviewercount || settings.hypemode);
+		}
+		document.addEventListener("ssn-megachatter-viewers", function (event) {
+			if (viewerCountsEnabled() && Number.isSafeInteger(event.detail) && event.detail >= 0) {
+				pushMessage({ type: "megaphonetv", event: "viewer_update", meta: event.detail });
+			}
+		});
+		setInterval(function () {
+			if (viewerCountsEnabled()) document.dispatchEvent(new Event("ssn-megachatter-read-viewers"));
+		}, 10000);
+
 		// An old message can return as featured. Remember its native ID for the
 		// tab's lifetime, including reloads, without rewriting the entire history.
 		var unsavedIds = new Set();

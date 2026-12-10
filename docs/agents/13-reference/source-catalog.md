@@ -243,7 +243,7 @@ The host column lists hosts from extension registrations in [manifest.json](../.
 | [sources/loco.js](../../../sources/loco.js) | `*.loco.com`, `*.loco.gg`, `loco.com`, `loco.gg` | `textonlymode` |
 | [sources/meetme.js](../../../sources/meetme.js) | `*.meetme.com`, `api.gateway.meetme-live.com`, `meetme.com` | `capturejoinedevent`, `hideevents`, `hypemode`, `showviewercount`, `textonlymode` |
 | [sources/meets.js](../../../sources/meets.js) | `meet.google.com` | `hostnamesext`, `textonlymode` |
-| [sources/megaphonetv.js](../../../sources/megaphonetv.js) | `apps.megaphonetv.com`, `*.mega.page` | `textonlymode` |
+| [sources/megaphonetv.js](../../../sources/megaphonetv.js) | `apps.megaphonetv.com`, `*.mega.page` | `textonlymode`, plus `showviewercount` and `hypemode` on MegaChatter |
 | [sources/minnit.js](../../../sources/minnit.js) | `*.minnit.chat`, `minnit.chat` | `textonlymode` |
 | [sources/mixcloud.js](../../../sources/mixcloud.js) | `www.mixcloud.com` | `textonlymode` |
 | [sources/mixlr.js](../../../sources/mixlr.js) | `*.mixlr.com` | `textonlymode` |

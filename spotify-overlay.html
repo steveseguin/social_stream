@@ -69,11 +69,12 @@ body {
   background: linear-gradient(120deg, rgba(12, 18, 14, 0.92), rgba(8, 103, 53, 0.8));
   box-shadow: var(--shadow);
   max-width: min(900px, 95vw);
-  transition: opacity 200ms ease, transform 200ms ease;
+  transition: opacity 200ms ease, transform 200ms ease, visibility 200ms;
 }
 
 .hidden-state {
   opacity: 0;
+  visibility: hidden;
   transform: translateY(6px);
   pointer-events: none;
 }
@@ -94,6 +95,7 @@ body {
 
 .meta {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 8px;
   min-width: 0;
   width: 100%;
@@ -183,7 +185,7 @@ body {
   gap: 6px;
 }
 
-.queue-list {
+.queue-list:not([hidden]) {
   display: grid;
   gap: 8px;
   margin-top: 4px;
@@ -200,6 +202,10 @@ body {
 .show-queue .queue-list {
   grid-column: 1 / -1;
   width: 100%;
+}
+
+.show-queue .art[hidden] + .meta {
+  grid-column: 1 / -1;
 }
 
 .queue-row {
@@ -500,7 +506,7 @@ body {
 		tickerLine.hidden = false;
 		progressRow.style.display = 'none';
 	}
-	if (hideArt) document.getElementById('artWrap').style.display = 'none';
+	if (hideArt) document.getElementById('artWrap').hidden = true;
 	if (hideAlbum) albumEl.style.display = 'none';
 	if (hideProgress) progressRow.style.display = 'none';
 	if (hideDevice) deviceEl.style.display = 'none';
