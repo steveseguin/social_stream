@@ -475,10 +475,13 @@
 		{ id: "pinataparty", name: "Piñata party", description: "A swinging piñata splits open and scatters wrapped candy and confetti.", draw: pinata, sound: "sfx-confetti-pop", cue: 2.32, pose: 2.88 }
 	];
 	var selected = new URLSearchParams(location.search);
-	effects.forEach(function (effect) {
+	function register(effect) {
 		var id = effect.id, name = effect.name;
 		// The alert receiver parks its viewer before the first donation.
-		if (selected.has("hosted") && selected.get("t") === id) { sheetFor(id); sheetFor(id + "-parts"); }
+		if (selected.has("hosted") && selected.get("t") === id) {
+			if (!effect.partsOnly) { sheetFor(id); }
+			sheetFor(id + "-parts");
+		}
 		SSO.register({
 			id: id, name: name, description: effect.description, category: "rewards", donations: "all",
 			size: [1920, 1080], sizeFor: K.stageSize,
@@ -488,9 +491,9 @@
 				{ key: "caption", label: "Show donor and amount", type: "bool", group: "Moment", default: true },
 				K.CANVAS_FIELD
 			].concat(K.whenFields({ length: 12, min: 4 }), K.soundFields("sound", "Effect sound", effect.sound), [K.VOLUME_FIELD]),
-			presets: [{ name: name, tags: ["gaming", "celebrate"], thumbnail: "scenery/previews/" + id + "-1.webp", values: {} }],
+			presets: [{ name: name, tags: effect.tags || ["gaming", "celebrate"], thumbnail: "scenery/previews/" + id + "-1.webp", values: {} }],
 			render: function (root, c, ctx) {
-				var art = sheetFor(id), parts = sheetFor(id + "-parts");
+				var art = effect.partsOnly ? null : sheetFor(id), parts = sheetFor(id + "-parts");
 				var st = K.stage(root), elapsed = 0, active = false, sounded = false, scale = 1;
 				// One pose for a visitor who asked for less motion. On stream the donor's animation always plays.
 				var calm = !SSO.onStream() && window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -529,5 +532,8 @@
 				K.bindTriggers(root, c, ctx, function () { elapsed = 0; sounded = false; active = true; }, c.length);
 			}
 		});
-	});
+	}
+	effects.forEach(register);
+	K.donationEffects = { register: register, part: part, ease: ease, progress: progress, noise: noise,
+		oval: oval, line: line, star: star, shadow: contactShadow };
 })();

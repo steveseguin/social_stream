@@ -68,7 +68,7 @@
     }, true);
   }
 
-  if (window.chrome && chrome.runtime && chrome.runtime.id && chrome.storage && chrome.storage.sync) {
+  if (typeof chrome !== 'undefined' && chrome && chrome.runtime && chrome.runtime.id && chrome.storage && chrome.storage.sync) {
     // The extension knows the session as soon as the page starts, and hears when it changes in the popup.
     var saved = {};
     chrome.storage.sync.get(['streamID', 'password'], function (values) {

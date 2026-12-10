@@ -620,6 +620,8 @@ Each overlay has pace, screen and canvas controls. The side-view scenes can rota
 
 **Illustrated donation animations** [UFO cattle call](../../../overlays/editor.html?t=ufopickup), [Cookie heist](../../../overlays/editor.html?t=cookieheist), [Popcorn panic](../../../overlays/editor.html?t=popcornpanic), [Kraken ink](../../../overlays/editor.html?t=krakenink), [Cuckoo call](../../../overlays/editor.html?t=cuckoocall), [Potion spill](../../../overlays/editor.html?t=potionspill), [Arcade prize claw](../../../overlays/editor.html?t=prizeclaw), [Piñata party](../../../overlays/editor.html?t=pinataparty). [Scenes](../../../overlays/templates/donation-effects.js)
 
+**Holiday donation alerts** [Nutcracker drumroll](../../../overlays/editor.html?t=nutcrackerdrum), [North Pole parcel express](../../../overlays/editor.html?t=northpoleparcel), [Midnight ball drop](../../../overlays/editor.html?t=midnightspire), [Penguin's midnight toast](../../../overlays/editor.html?t=penguintoast), [Frostbite mimic](../../../overlays/editor.html?t=frostmimic). [Scenes](../../../overlays/templates/holiday-donations.js)
+
 **Tomato splat** (`tomatosplat`) and **Breaking glass** (`glassbreak`) [Flying tomatoes](../../../overlays/editor.html?t=tomatosplat) / [Shop window shatter](../../../overlays/editor.html?t=glassbreak) / [scenes](../../../overlays/templates/impacts.js)
 
 - Both support a donor caption, duration, sound and landscape or vertical canvas.
