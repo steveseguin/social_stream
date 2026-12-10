@@ -296,19 +296,6 @@
                     </label>
                     <label for="auto-ban-words">Ban words (one per line)</label>
                     <textarea id="auto-ban-words" rows="2" maxlength="4000" disabled></textarea>
-                    <label class="auth-method-option" title="Match common substitutions, styled letters and separators within words, such as sp4m or s.p.a.m.">
-                        <input type="checkbox" id="auto-ban-spellings" disabled>
-                        <span>Match disguised spellings</span>
-                    </label>
-                    <label class="auth-method-option" title="Match a whole word spelled in short, consecutive messages from the same sender, up to 3 seconds apart.">
-                        <input type="checkbox" id="auto-ban-split" disabled>
-                        <span>Match across messages</span>
-                    </label>
-                    <div>
-                        <label for="auto-ban-test">Test message</label>
-                        <textarea id="auto-ban-test" rows="2" maxlength="4000" placeholder="One message per line" aria-describedby="auto-ban-result" disabled></textarea>
-                        <output id="auto-ban-result" for="auto-ban-test auto-ban-words auto-ban-spellings auto-ban-split"></output>
-                    </div>
                     <label class="auth-method-option" title="Permanently ban a matching sender in this channel. Requires moderation permission.">
                         <input type="checkbox" id="auto-ban-sender" disabled>
                         <span>Auto-ban senders permanently</span>
@@ -4496,7 +4483,6 @@ function enableBackgroundKeepAlive() {
 		if (deletedYouTubeMessageIds.size > 2000) deletedYouTubeMessageIds.delete(deletedYouTubeMessageIds.values().next().value);
 	}
 	function forwardYouTubeDelete(data) {
-		youtubeAutoBan?.forgetSplit?.(data.meta && data.meta.messageId);
 		if (data.meta && data.meta.messageId) {
 			rememberDeletedYouTubeMessage(data.meta.messageId);
 		}
@@ -4660,7 +4646,7 @@ function enableBackgroundKeepAlive() {
 					if (!isBacklogMessage && !isSpecialEvent) {
 						const textMessageDetails = item.snippet.textMessageDetails || {};
 						if (youtubeAutoBan && youtubeAutoBan.enabled && item.snippet.type === 'textMessageEvent') {
-							checkYouTubeAutoBan(item, connection, messageTime, shouldScheduleNextPoll);
+							checkYouTubeAutoBan(item, connection, messageTime);
 						}
 						const messageReplyDetails = textMessageDetails.messageReplyDetails || null;
 						const normalizedReplyDetails = messageReplyDetails
@@ -4888,9 +4874,6 @@ function enableBackgroundKeepAlive() {
 
 		nextPageToken = data.nextPageToken || nextPageToken;
 		const itemCount = normalizedItems.length;
-		if (shouldScheduleNextPoll && itemCount < LIVE_CHAT_MAX_RESULTS) {
-			youtubeAutoBan?.pollComplete?.(lastPollingTime, connection.generation);
-		}
 
 		if (initialBacklogProcessing && itemCount < LIVE_CHAT_MAX_RESULTS) {
 			initialBacklogProcessing = false;
@@ -6551,18 +6534,16 @@ function enableBackgroundKeepAlive() {
 	var youtubeAutoBan = window.createSourceAutoBan && window.createSourceAutoBan('youtube',
 		() => authenticatedChannelId && liveChatId && currentStream && hasYouTubeWriteAccess() && currentStream.channelId, addEvent);
 
-	function checkYouTubeAutoBan(item, connection, messageTime, polled) {
+	function checkYouTubeAutoBan(item, connection, messageTime) {
 		const author = item.authorDetails, account = authenticatedChannelId;
-		if (!currentStream || !author || !author.channelId || (item.snippet.liveChatId && item.snippet.liveChatId !== connection.chatId)) return;
-		if (author.isChatOwner || author.isChatModerator || author.channelId === account || author.channelId === currentStream.channelId) {
-			youtubeAutoBan.ignoreSplitSender?.(author.channelId);
-			return;
-		}
+		if (!currentStream || !author || !author.channelId || author.isChatOwner || author.isChatModerator ||
+			author.channelId === account || author.channelId === currentStream.channelId ||
+			(item.snippet.liveChatId && item.snippet.liveChatId !== connection.chatId)) return;
 		const details = item.snippet.textMessageDetails;
 		youtubeAutoBan.check(currentStream.channelId, item.id, author.channelId, details && details.messageText, messageTime, stillEnabled => {
 			if (!stillEnabled() || account !== authenticatedChannelId || !isCurrentLiveChatConnection(connection)) return;
 			return banLiveChatAuthor({ userid: author.channelId });
-		}, connection.generation, polled);
+		});
 	}
 
 	async function runYouTubeBanCommand(payload) {
@@ -6869,7 +6850,6 @@ function enableBackgroundKeepAlive() {
 		updateYouTubePrivacyWarning('');
 		// Reconnecting to the same video also invalidates requests from the previous connection.
 		liveChatConnectionGeneration++;
-		youtubeAutoBan?.forgetSplit?.();
 		missingLiveChatCount = 0;
 		checkingMissingChat = false;
 		const preserveBroadcastMonitorLease = !!(options && options.preserveBroadcastMonitorLease);
