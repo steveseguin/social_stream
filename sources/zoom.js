@@ -510,10 +510,12 @@
 				lastImage = "";
 			}
 
+			// Treat every container discovered in this first poll as initial history.
+			// Later list rebuilds still use the accumulated message IDs.
+			const initialAttachment = !chatInitialized;
 			const processChatContainer = container => {
 				if (!container) return;
-				// Exclude history only on first attachment, not every list rebuild.
-				processChatNode(container, !chatInitialized);
+				processChatNode(container, initialAttachment);
 				chatInitialized = true;
 				onElementInserted(container);
 			};
