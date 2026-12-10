@@ -17,11 +17,12 @@
   <script src="./shared/overlay-control-transport.js"></script>
   <script src="./libs/objects.js"></script>
   <script src="./shared/utils/chatHtml.js"></script>
+  <script src="./js/reaction-count.js?v=7a4b2f24cc07"></script>
 
 	<meta name="viewport" content="width=device-width,initial-scale=1">
 	<title>Social Stream - Reactions Overlay</title>
 	<link rel="icon" href="./favicon.ico">
-	<link rel="stylesheet" href="themes/reaction-styles.css">
+	<link rel="stylesheet" href="themes/reaction-styles.css?v=3aa365ee3144">
 	<style>
 html, body {
 	margin: 0;
@@ -69,6 +70,9 @@ body {
 	bottom: auto;
 	--travel: 116vh;
 }
+
+#stage[data-align$="-corner"][data-direction="rise"] .reaction { bottom: 0; }
+#stage[data-align$="-corner"][data-direction="fall"] .reaction { top: 0; }
 
 .reaction-content img,
 .reaction-content svg {
@@ -123,6 +127,30 @@ body {
 		opacity: 0;
 		transform: translate3d(var(--drift, 0vw), var(--travel, -116vh), 0) scale(1.18) rotate(var(--spin, 0deg));
 	}
+}
+
+#stage[data-dock-layer] .reaction {
+	animation-name: dock-float;
+	animation-timing-function: cubic-bezier(0.22, 0.38, 0.44, 1);
+}
+
+@keyframes dock-float {
+	0% { opacity: 0; transform: translate3d(0, 0, 0) scale(0.78); }
+	9%, 56% { opacity: 1; }
+	100% { opacity: 0; transform: translate3d(var(--drift), -82vh, 0) scale(1.04) rotate(var(--spin)); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+	#stage[data-dock-layer] .reaction {
+		animation-name: dock-fade;
+		animation-duration: 1s !important;
+	}
+	#stage[data-dock-layer] .reaction-content { animation: none; }
+}
+
+@keyframes dock-fade {
+	0%, 100% { opacity: 0; }
+	15%, 65% { opacity: 1; }
 }
 
 @keyframes sway {
@@ -198,15 +226,19 @@ body {
 	var COMBO_PAUSE_MS = 10000;
 	var likeCombos = comboEnabled ? new Map() : null;
 	var recentComboBatches = comboEnabled ? new Map() : null;
+	var dockLayer = window.parent !== window && urlParams.has("docklayer");
+	var dockOrigin = location.protocol === "file:" ? "*" : location.origin;
 	var limitSetting = parseInt(urlParams.get("limit") || "60", 10);
 	var pageBackground = urlParams.get("pagebg");
 	var alignSetting = normalizeAlign(urlParams.get("align"));
+	var cornerOrigin = alignSetting === "left-corner" || alignSetting === "right-corner";
 	var layoutSetting = normalizeLayout(urlParams.get("layout"));
-	var centerOriginSetting = readBooleanParam("centerorigin");
+	var centerOriginSetting = !cornerOrigin && readBooleanParam("centerorigin");
 	var tripleSetting = readBooleanParam("triple");
 	var stage = document.getElementById("stage");
 	var setupNote = document.getElementById("setup-note");
 	var recentMessages = [];
+	var dockBatchIds = dockLayer ? new Set() : null;
 	var spawnHistory = [];
 
 	if (!isFinite(outChannel)) {
@@ -237,6 +269,7 @@ body {
 	stage.setAttribute("data-align", alignSetting || "full");
 	stage.setAttribute("data-layout", layoutSetting);
 	stage.setAttribute("data-direction", direction);
+	if (dockLayer) stage.setAttribute("data-dock-layer", "");
 
 	function clamp(value, min, max) {
 		return Math.max(min, Math.min(max, value));
@@ -263,7 +296,7 @@ body {
 
 	function normalizeAlign(value) {
 		value = typeof value === "string" ? value.toLowerCase() : "";
-		if (value === "left" || value === "center" || value === "right") {
+		if (value === "left" || value === "center" || value === "right" || value === "left-corner" || value === "right-corner") {
 			return value;
 		}
 		return "";
@@ -319,6 +352,7 @@ body {
 		var meta = payload.meta || {};
 		var id = payload.id || "";
 		if (payload.type === "tiktok" && (event === "liked" || event === "like")) id = meta.messageId || meta.likeBatchId || id;
+		if (dockLayer && (meta.messageId || meta.likeBatchId || id)) return JSON.stringify([event, payload.type, meta.roomId || "", meta.messageId || meta.likeBatchId || id]);
 		return [
 			event,
 			payload && payload.type ? payload.type : "",
@@ -332,6 +366,13 @@ body {
 	function wasSeenRecently(payload) {
 		var now = Date.now();
 		var signature = buildSignature(payload);
+		// A targeted animation can arrive well before the copy on a delayed main feed.
+		if (dockBatchIds && (payload.id || (payload.meta && (payload.meta.messageId || payload.meta.likeBatchId)))) {
+			if (dockBatchIds.has(signature)) return true;
+			dockBatchIds.add(signature);
+			if (dockBatchIds.size > 4096) dockBatchIds.delete(dockBatchIds.values().next().value);
+			return false;
+		}
 		var i;
 
 		for (i = recentMessages.length - 1; i >= 0; i--) {
@@ -381,7 +422,11 @@ body {
 		var durationMax = kind === "like" ? 5.8 : 4.9;
 		var spinRange = 18;
 
-		if (centerOriginSetting) {
+		if (cornerOrigin) {
+			left = alignSetting === "right-corner" ? 100 : 0;
+			driftMin = layoutSetting === "column" ? 1 : 8;
+			driftMax = layoutSetting === "column" ? 4 : (layoutSetting === "fountain" ? 36 : 22);
+		} else if (centerOriginSetting) {
 			left = 50;
 			if (layoutSetting === "column") {
 				driftMin = -4;
@@ -435,9 +480,14 @@ body {
 			}
 		}
 
+		if (dockLayer) {
+			durationMin = 2.2;
+			durationMax = 2.8;
+		}
+
 		return {
-			left: clamp(left, 4, 96),
-			drift: randomBetween(driftMin, driftMax),
+			left: cornerOrigin ? left : clamp(left, 4, 96),
+			drift: randomBetween(driftMin, driftMax) * (alignSetting === "right-corner" ? -1 : 1),
 			spin: randomBetween(-spinRange, spinRange),
 			duration: Math.max(1.4, randomBetween(durationMin, durationMax) / speedSetting)
 		};
@@ -470,7 +520,7 @@ body {
 		var item = document.createElement("div");
 		var content = document.createElement("div");
 		var size = clamp(options.size || 48, 18, 240);
-		var left = clamp(options.left || 50, -5, 105);
+		var left = clamp(typeof options.left === "number" ? options.left : 50, -5, 105);
 		var duration = Math.max(1.4, options.duration || 4.5);
 		var drift = options.drift || 0;
 		var spin = options.spin || 0;
@@ -480,7 +530,9 @@ body {
 		item.style.height = size + "px";
 		item.style.fontSize = size + "px";
 		item.style.left = left + "vw";
-		if (centerOriginSetting) {
+		if (alignSetting === "right-corner") {
+			item.style.marginLeft = -size + "px";
+		} else if (centerOriginSetting) {
 			item.style.marginLeft = (-size / 2) + "px";
 		}
 		item.style.animationDuration = duration + "s";
@@ -495,6 +547,13 @@ body {
 		content.className = "reaction-content" + (className ? " " + className : "");
 		content.innerHTML = markup;
 		forceMediaToFill(content);
+		if (options.payload) {
+			content.querySelectorAll("img").forEach(function (img) {
+				img.addEventListener("error", function () {
+					if (img.parentNode) img.outerHTML = fallbackReactionMarkup(options.payload, options.event === "liked", img.alt);
+				}, { once: true });
+			});
+		}
 		item.appendChild(content);
 
 		recordSpawn({
@@ -549,20 +608,10 @@ body {
 		return "<span class='reaction-heart'>" + hearts[index % hearts.length] + "</span>";
 	}
 
-	function getReleaseMultiplier() {
-		return tripleSetting ? 3 : 1;
-	}
-
 	function spawnLikeBurst(payload, comboCount) {
 		var likeCount = comboCount || extractLikeCount(payload);
-		var total = burstSetting;
+		var total = getReactionIconCount(true, likeCount, quantity, burstSetting, tripleSetting, limitSetting);
 		var i;
-
-		if (likeCount && quantity !== "burst" && quantity !== "single") {
-			total = clamp(Math.round(Math.log(likeCount + 1) * 4), Math.max(4, burstSetting), 20);
-		}
-
-		total = quantity === "single" ? 1 : clamp(total * getReleaseMultiplier(), 1, Math.max(limitSetting, 60));
 		var platformMarkup = likeStyle === "platform" ? reactionMarkup(payload, true) : "";
 
 		for (i = 0; i < total; i++) {
@@ -575,36 +624,26 @@ body {
 						duration: motion.duration,
 						drift: motion.drift,
 						spin: motion.spin,
-						event: "liked"
+						event: "liked",
+						payload: platformMarkup ? payload : null
 					});
 				}, index * randomBetween(45, 110));
 			})(i);
 		}
 	}
 
-	function fallbackReactionMarkup(payload, isLike) {
+	function fallbackReactionMarkup(payload, isLike, imageAlt) {
 		var type = payload.meta && payload.meta.reactionType;
 		var body = payload.textonly ? String(payload.chatmessage || "").trim() : decodeHtmlText(payload.chatmessage);
-		var names = { heart: "❤️", love: "❤️", thumbs_up: "👍", thumbsup: "👍", thumbs_down: "👎", thumbsdown: "👎", star: "⭐", clap: "👏", fire: "🔥" };
-		var candidates = [type, body];
-		for (var i = 0; i < candidates.length; i++) {
-			if (typeof candidates[i] !== "string") continue;
-			var token = candidates[i].trim();
-			var name = token.toLowerCase().replace(/[ -]+/g, "_");
-			if (Object.prototype.hasOwnProperty.call(names, name)) token = names[name];
-			if (/^(?:\p{Extended_Pictographic}[\uFE0E\uFE0F\p{Emoji_Modifier}]*(?:\u200D\p{Extended_Pictographic}[\uFE0E\uFE0F\p{Emoji_Modifier}]*)*|\p{Regional_Indicator}{2}|[\d#*]\uFE0F?\u20E3)$/u.test(token)) {
-				return "<span class='reaction-heart'>" + token + "</span>";
-			}
+		var genericLike = /^(like|liked)$/i.test(typeof type === "string" ? type.trim() : "") || /^(like|liked)$/i.test(body);
+		var icon = getNamedReactionEmoji(type) || getNamedReactionEmoji(imageAlt) || getNamedReactionEmoji(body);
+		if (!icon) {
+			if (/thumbs?[ _-]?down/i.test(body)) icon = "👎";
+			else if (/thumb/i.test(body) || ((isLike || genericLike) && /^(youtube|youtubeshorts|facebook)$/.test(payload.type))) icon = "👍";
+			else icon = isLike || genericLike || /heart|like/i.test(body) ? "❤️" : "✨";
 		}
-		var text = body.toLowerCase();
-		if (text.indexOf("thumb") !== -1) {
-			return "<span class='reaction-heart'>&#128077;</span>";
-		}
-		if (isLike && /^(youtube|youtubeshorts|facebook)$/.test(payload.type)) return "<span class='reaction-heart'>&#128077;</span>";
-		if (isLike || text.indexOf("heart") !== -1 || text.indexOf("like") !== -1) {
-			return "<span class='reaction-heart'>&#10084;&#65039;</span>";
-		}
-		return "<span class='reaction-heart'>&#10024;</span>";
+		var heartSource = likeStyle === "platform" && getReactionHeartSource(payload.type, icon);
+		return "<span class='reaction-heart'" + (heartSource ? " data-heart-source='" + heartSource + "'" : "") + ">" + icon + "</span>";
 	}
 
 	function escapeReactionAttribute(value) {
@@ -621,26 +660,25 @@ body {
 
 	function reactionMarkup(payload, isLike) {
 		var markup = typeof payload.chatmessage === "string" ? payload.chatmessage : "";
-		if (!markup || markup.indexOf("<") === -1 || (isLike && (payload.textonly || !/<(?:img|svg)\b/i.test(markup)))) {
-			if (payload && typeof payload.contentimg === "string" && payload.contentimg) {
-				markup = "<img alt='reaction' src='" + escapeReactionAttribute(payload.contentimg) + "'>";
-			} else {
-				markup = fallbackReactionMarkup(payload, isLike);
-			}
-		} else if (payload.textonly) {
-			// textonly=true means a literal chatmessage string, never HTML.
-			markup = fallbackEscapeHtml(markup);
-		} else {
-			markup = window.SocialStreamChatHTML ? SocialStreamChatHTML.sanitize(markup) : fallbackEscapeHtml(markup);
+		// Preserve image sources supported by existing senders, including inline SVG artwork in an img.
+		var image = typeof payload.contentimg === "string" && payload.contentimg || sanitizeXSSUrl(payload.meta && payload.meta.reactionImage, true);
+		if (image) {
+			var label = payload.meta && typeof payload.meta.reactionType === "string" ? payload.meta.reactionType : "reaction";
+			return "<img alt='" + escapeReactionAttribute(label) + "' src='" + escapeReactionAttribute(image) + "'>";
 		}
-
-		return markup;
+		if (!payload.textonly && /<(?:img|svg)\b/i.test(markup)) {
+			return window.SocialStreamChatHTML ? SocialStreamChatHTML.sanitize(markup) : fallbackEscapeHtml(markup);
+		}
+		// Some older reaction senders wrap the glyph or its artwork in styled HTML.
+		if (!isLike && !payload.textonly && markup.indexOf("<") !== -1 && window.SocialStreamChatHTML) {
+			return SocialStreamChatHTML.sanitize(markup);
+		}
+		return fallbackReactionMarkup(payload, isLike);
 	}
 
 	function spawnSingleReaction(payload) {
 		var markup = reactionMarkup(payload, false);
-		var total = quantity === "single" ? 1 : getReleaseMultiplier();
-		if (quantity === "burst") total = clamp(burstSetting * getReleaseMultiplier(), 1, Math.max(limitSetting, 60));
+		var total = getReactionIconCount(false, 0, quantity, burstSetting, tripleSetting, limitSetting);
 		for (var i = 0; i < total; i++) {
 			(function (index) {
 				setTimeout(function () {
@@ -651,7 +689,8 @@ body {
 						duration: motion.duration,
 						drift: motion.drift,
 						spin: motion.spin,
-						event: "reaction"
+						event: "reaction",
+						payload: payload
 					});
 				}, index * randomBetween(30, 80));
 			})(i);
@@ -688,7 +727,23 @@ body {
 		return true;
 	}
 
-    if (label === 'reactions') SSNOverlayControl.connect(urlParams, sessionId, 'reactions', processPayload);
+	// An embedded dock already receives public chat. Use its filters for both direct and targeted reactions.
+	function receiveReaction(raw) {
+		if (!dockLayer) return processPayload(raw);
+		var payload = raw && (raw.overlayNinja || raw);
+		if (!payload || ["like", "liked", "reaction"].indexOf(payload.event) === -1) return false;
+		window.parent.postMessage({ dockReaction: payload }, dockOrigin);
+		return true;
+	}
+	if (dockLayer) {
+		window.addEventListener("message", function(event) {
+			if (event.source === window.parent && (dockOrigin === "*" || event.origin === dockOrigin) && event.data && event.data.drawDockReaction) {
+				processPayload(event.data.drawDockReaction);
+			}
+		});
+		window.parent.postMessage({ dockReactionsReady: true }, dockOrigin);
+	}
+	if (label === 'reactions') SSNOverlayControl.connect(urlParams, sessionId, 'reactions', receiveReaction);
 	function processPayload(raw) {
 		var payload = raw;
 		var eventName;
@@ -737,6 +792,7 @@ body {
 			stage.removeChild(stage.firstChild);
 		}
 		recentMessages.length = 0;
+		if (dockBatchIds) dockBatchIds.clear();
 		spawnHistory.length = 0;
 	}
 
@@ -748,7 +804,7 @@ body {
 		}
 
 		iframe = document.createElement("iframe");
-		iframe.src = "https://vdo.socialstream.ninja/?ln&salt=vdo.ninja&password=" + encodeURIComponent(password) + "&solo&view=" + encodeURIComponent(sessionId) + "&novideo&noaudio&label=" + encodeURIComponent(label) + "&cleanoutput&room=" + encodeURIComponent(sessionId);
+		iframe.src = "https://vdo.socialstream.ninja/?ln&salt=vdo.ninja&password=" + encodeURIComponent(password) + (urlParams.has("lanonly") ? "&lanonly" : "") + "&solo&view=" + encodeURIComponent(sessionId) + "&novideo&noaudio&label=" + encodeURIComponent(label) + "&cleanoutput&room=" + encodeURIComponent(sessionId);
 		iframe.style.cssText = "width:0;height:0;border:0;position:absolute;left:-200px;top:-200px;";
 		document.body.appendChild(iframe);
 
@@ -757,7 +813,7 @@ body {
 				return;
 			}
 			if (event.data && event.data.dataReceived && event.data.dataReceived.overlayNinja) {
-				processPayload(event.data.dataReceived.overlayNinja);
+				receiveReaction(event.data.dataReceived.overlayNinja);
 			}
 		});
 	}
@@ -854,7 +910,7 @@ body {
 	setupBridge();
 
 	var socketURL = resolveSocketURL();
-	if (sessionId && socketURL) {
+	if (!dockLayer && sessionId && socketURL) {
 		setupSocket(socketURL);
 	}
 })();

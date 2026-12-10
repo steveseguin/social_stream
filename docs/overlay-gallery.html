@@ -26,12 +26,12 @@
   <link rel="canonical" href="https://socialstream.ninja/docs/overlay-gallery.html">
   <link rel="icon" href="../icons/favicon.ico">
   <link rel="stylesheet" href="css/styles.css">
-  <link rel="stylesheet" href="css/overlay-gallery.css?v=7">
+  <link rel="stylesheet" href="css/overlay-gallery.css?v=8">
   <link rel="stylesheet" href="css/overlay-favourites.css?v=4">
   <script src="js/overlay-favourites.js" defer></script>
-  <script src="js/gallery-session.js"></script>
-  <script src="js/gallery-autofill.js"></script>
-  <script src="js/overlay-gallery.js?v=7" defer></script>
+  <script src="js/gallery-session.js?v=2"></script>
+  <script src="js/gallery-autofill.js?v=2"></script>
+  <script src="js/overlay-gallery.js?v=8" defer></script>
 <link rel="stylesheet" href="../docs/css/site-shell.css">
 <script src="../docs/js/site-shell.js?v=gallery2"></script>
   <link rel="stylesheet" href="css/gallery-layout.css?v=3">
@@ -49,7 +49,7 @@
     <div class="gallery-heading">
       <div><h1>Live overlays</h1><p>Bring chat, featured messages, and alerts into OBS.</p></div>
     <details class="gallery-setup" id="gallery-setup">
-      <summary>Session setup</summary>
+      <summary>Session setup <span class="gallery-session-note" id="gallery-session-note" role="status" hidden>Your session ID was filled in for you.</span></summary>
       <p>Your session ID is the private code that connects an overlay to your chat and alerts. In SSN, click <strong>Copy ID</strong> beside <strong>Main chat overlay &amp; control dock</strong> to copy it.</p>
       <div class="gallery-session-fields">
         <label>Session ID <input id="gallery-session" type="password" autocomplete="off" spellcheck="false" placeholder="Your session ID"></label>

@@ -2919,12 +2919,19 @@ details.wrapper[open] > .collapsible-text {
 									<input type="text" id="viewerCountOrder" class="hidden" autocomplete="off" tabindex="-1" aria-hidden="true" data-textsetting="viewerCountOrder" />
 									<div class="viewer-count-order" data-viewer-count-order data-search-row data-search-label="Viewer count order" data-keywords="viewer count platform source order sort reorder arrange drag icons"></div>
 								</div>
+								<div class="popup-toggle-row dock-floating-likes-option" data-keywords="hearts likes floating reactions animation bottom left">
+									<label class="switch">
+										<input id="dock-floating-likes" type="checkbox" data-param1="floatinglikes" />
+										<span class="slider round"></span>
+									</label>
+									<label for="dock-floating-likes"><span class="popup-control-icon" aria-hidden="true">💞</span><span data-translate="dock-floating-likes">Float reactions from the bottom left</span></label>
+								</div>
 								<div data-keywords="like count likes reactions stats analytics tally" title="Enabling this also enables Send platform like totals in Global Settings.">
 									<label class="switch">
 										<input type="checkbox" data-param1="showlikecount" />
 										<span class="slider round"></span>
 									</label>
-									<span><span class="icon" style="display: inline-block;" aria-hidden="true">❤️</span> Show like totals per source; top-right</span>
+									<span><span class="icon" style="display: inline-block;" aria-hidden="true">❤️</span> <span data-translate="reaction-dock-totals">Show like totals per source; top-right</span></span>
 								</div>
 								<div data-keywords="viewer count reserve space top bar overlap chat">
                                     <label class="switch">
@@ -8733,12 +8740,20 @@ details.wrapper[open] > .collapsible-text {
                                     <span class="icon" style="display: inline-block;">🚪</span>
                                     <span data-translate="capture-joined-events"> Capture "joined" stream events </span>
                                 </div>
-                                <div title="Show individual like events from supported platforms in the main chat/events feed. The Reactions Overlay receives them independently unless stream events are globally filtered.">
+                                <div title="Send individual likes to the main event feed and API listeners.">
                                     <label class="switch">
                                         <input type="checkbox" data-setting="capturelikeevent" />
                                         <span class="slider round"></span>
                                     </label>
-                                    <span><span class="popup-control-icon" aria-hidden="true">👁️</span> Show individual likes in main chat/events. </span>
+                                    <span><span class="popup-control-icon" aria-hidden="true">👁️</span> <span data-translate="reaction-show-individual">Include individual likes in the event feed</span> </span>
+                                </div>
+                                <div class="popup-toggle-row" style="display:flex; align-items:center; gap:4px" title="Stop capturing TikTok likes and like totals. Chat stays on.">
+                                    <label class="switch">
+                                        <input type="checkbox" id="disable-tiktok-likes" data-setting="disabletiktoklikes" />
+                                        <span class="slider round"></span>
+                                    </label>
+                                    <img class="icon" src="./sources/images/tiktok.png" alt="" />
+                                    <label for="disable-tiktok-likes" id="disable-tiktok-likes-label" data-translate="disable-tiktok-like-capture">Disable TikTok like capture</label>
                                 </div>
                                 <div title="Send current platform like totals to docks, WebSocket, and custom consumers. This is required for YouTube WebSocket like totals. YouTube uses API polling; SSApp TikTok updates are throttled.">
                                     <label class="switch">
@@ -8747,7 +8762,7 @@ details.wrapper[open] > .collapsible-text {
                                     </label>
                                     <img class="icon" src="./sources/images/youtube.png" style="display: inline-block;" />
                                     <img class="icon" src="./sources/images/tiktok.png" style="display: inline-block;" />
-                                    <span> Send platform like totals </span>
+                                    <span> <span data-translate="reaction-send-totals">Send platform like totals</span> </span>
                                 </div>
 								<div title="Do not treat coin-bought items as gifts on Tiktok, such as roses">
                                     <label class="switch">
@@ -12432,60 +12447,92 @@ details.wrapper[open] > .collapsible-text {
 				</h2>
 				<input type="checkbox" id="help-reactions" class="link-help-toggle">
 				<div class="link-help-content">
-					<strong>Reaction-only overlay for floating hearts and other quick reactions.</strong>
-					<p>Use this when you want likes, hearts, thumbs-up, and similar reaction bursts on their own page instead of mixed into chat or the events dashboard.</p>
-					<ul>
-						<li>Zoom and YouTube reactions can use the original reaction graphic.</li>
-						<li>Choose Platform reaction to show the source icon. Set the quantity and direction in Customize. For TikTok, Minimum likes per combo waits for one viewer to reach your tap count.</li>
-						<li>Transparent background so you can place it anywhere in OBS</li>
-						<li>Optional URL params: <code>&amp;align=right</code>, <code>&amp;layout=fountain</code>, <code>&amp;centerorigin</code>, <code>&amp;scale=1.2</code>, <code>&amp;burst=8</code>, <code>&amp;speed=1.1</code>, <code>&amp;triple</code>, <code>&amp;pagebg=%23000000</code></li>
-					</ul>
+					<p data-translate="reaction-help">Show floating hearts, likes, and other reactions on a transparent OBS overlay.</p>
+					<p><span data-translate="reaction-params">Optional URL parameters</span><br><code>&amp;align=right</code>, <code>&amp;layout=fountain</code>, <code>&amp;centerorigin</code>, <code>&amp;scale=1.2</code>, <code>&amp;burst=8</code>, <code>&amp;speed=1.1</code>, <code>&amp;triple</code>, <code>&amp;pagebg=%23000000</code></p>
 				</div>
 				<div id="reactions" data-raw="" class="single_message"><a href="" id="reactionslink"></a></div>
 				<div id="reactions-edit-status" class="link-edit-status" role="status" aria-live="polite"></div>
 				<div class="template-selector reactions-style-picker">
-					<label for="reactions-like-style">Like style</label>
+					<label for="reactions-like-style" data-translate="reaction-style">Like style</label>
 					<select id="reactions-like-style" class="textInput" data-optionparam27="likestyle">
-						<option value="">Classic hearts</option>
-						<option value="pixel">Pixel hearts</option>
-						<option value="emoji">Emoji mix</option>
-						<option value="platform" title="Use the source's reaction icon, such as a TikTok heart or YouTube thumbs-up.">Platform reaction</option>
-						<option value="neon" data-art>Neon hearts</option>
-						<option value="bubble" data-art>Bubble hearts</option>
-						<option value="comic" data-art>Comic pop</option>
-						<option value="gold" data-art>Gold stars</option>
+						<option value="" data-translate="reaction-classic">Classic hearts</option>
+						<option value="pixel" data-translate="reaction-pixel">Pixel hearts</option>
+						<option value="emoji" data-translate="reaction-emoji">Emoji mix</option>
+						<option value="platform" title="Use the source's reaction icon, such as a TikTok heart or YouTube thumbs-up." data-translate="reaction-platform">Platform reaction</option>
+						<option value="neon" data-art data-translate="reaction-neon">Neon hearts</option>
+						<option value="bubble" data-art data-translate="reaction-bubble">Bubble hearts</option>
+						<option value="comic" data-art data-translate="reaction-comic">Comic pop</option>
+						<option value="gold" data-art data-translate="reaction-gold">Gold stars</option>
 					</select>
 					<button type="button" id="test-reaction-button" class="glowingButton" title="Open the Reactions Overlay link first, then send a test reaction.">
-						<span>Send test reaction</span>
+						<span data-translate="reaction-test">Send test reaction</span>
 					</button>
-					<picture class="reactions-style-preview">
-						<source media="(prefers-reduced-motion: reduce)" srcset="themes/previews/reactions/classic-still.webp">
-						<img id="reactions-style-preview" src="themes/previews/reactions/classic.webp" width="300" height="100" loading="lazy" alt="Classic hearts floating up the screen">
-					</picture>
 					<div id="reactions-motion-preview" class="reactions-style-preview" role="img" hidden><div></div></div>
+					<small id="reactions-preview-source"></small>
+					<span class="popup-guide-link"><a class="popup-launch-link" href="https://socialstream.ninja/beta/docs/reactions-guide.html" target="_blank" rel="noopener" data-translate="reaction-guide">Reactions guide</a></span>
 				</div>
 			</div>
 			<a href="" id="reactions-options" data-panel-section="reactions"></a>
 
+			<details class="wrapper" id="wrapper-reactions-samples" data-panel-section="reactions">
+				<summary class="collapsible-label"><span aria-hidden="true">🧪</span> <span data-translate="reaction-samples">Test source reactions</span></summary>
+				<div class="collapsible-text"><div class="options"><div class="options_group">
+					<p data-translate="reaction-sample-help">Choose a sample to preview it here and in your open overlay.</p>
+					<div class="reaction-sample-row" role="group" aria-labelledby="rx-test-tiktok">
+						<strong id="rx-test-tiktok"><img src="sources/images/tiktok.png" alt="">TikTok</strong>
+						<button type="button" class="tts-test-button" data-reaction-sample="tiktok-page" title="Standard capture sends a visible like notice without a tap count." data-translate="reaction-page">Page like</button>
+						<button type="button" class="tts-test-button" data-reaction-sample="tiktok-tap" title="Send one counted tap from the same sample viewer on each click." data-translate="reaction-tap">1 tap</button>
+						<button type="button" class="tts-test-button" data-reaction-sample="tiktok-combo" title="Send batches of 4 and 6 taps from one viewer, as on a counted WebSocket connection." data-translate="reaction-combo">10 taps (4 + 6)</button>
+					</div>
+					<div class="reaction-sample-row" role="group" aria-labelledby="rx-test-youtube">
+						<strong id="rx-test-youtube"><img src="sources/images/youtube.png" alt="">YouTube Live</strong>
+						<button type="button" class="tts-test-button" data-reaction-sample="youtube-like">👍 <span data-translate="reaction-thumb">Thumbs-up</span></button>
+						<button type="button" class="tts-test-button" data-reaction-sample="youtube-heart">❤️ <span data-translate="reaction-heart">Heart</span></button>
+					</div>
+					<div class="reaction-sample-row" role="group" aria-labelledby="rx-test-zoom">
+						<strong id="rx-test-zoom"><img src="sources/images/zoom.png" alt="">Zoom</strong>
+						<button type="button" class="tts-test-button" data-reaction-sample="zoom-clap">👏 <span data-translate="reaction-applause">Applause</span></button>
+						<button type="button" class="tts-test-button" data-reaction-sample="zoom-celebrate">🎉 <span data-translate="reaction-celebrate">Celebrate</span></button>
+						<button type="button" class="tts-test-button" data-reaction-sample="zoom-star" title="An example for meetings that allow all emoji reactions.">⭐ <span data-translate="reaction-star">Star</span></button>
+					</div>
+					<div class="reaction-sample-row" role="group" aria-labelledby="rx-test-ebay">
+						<strong id="rx-test-ebay"><img src="sources/images/ebay.png" alt="">eBay Live</strong>
+						<button type="button" class="tts-test-button" data-reaction-sample="ebay-heart" data-translate="reaction-floating">Floating heart</button>
+					</div>
+					<div class="reaction-sample-row" role="group" aria-labelledby="rx-test-meetme">
+						<strong id="rx-test-meetme"><img src="sources/images/meetme.png" alt="">MeetMe</strong>
+						<button type="button" class="tts-test-button" data-reaction-sample="meetme-liked" data-translate="reaction-viewer">Viewer like</button>
+						<button type="button" class="tts-test-button" data-reaction-sample="meetme-heart" data-translate="reaction-anonymous">Anonymous heart</button>
+					</div>
+					<div class="reaction-sample-row" role="group" aria-labelledby="rx-test-instagram">
+						<strong id="rx-test-instagram"><img src="sources/images/instagram.png" alt="">Instagram</strong>
+						<button type="button" class="tts-test-button" data-reaction-sample="instagram-like" data-translate="reaction-post">Post like</button>
+					</div>
+					<p id="reactions-sample-status" role="status"></p>
+				</div></div></div>
+			</details>
+
 			<div class="wrapper" data-panel-section="reactions">
 				<div class="collapsible">
 					<input type="checkbox" class="collapsible-input" id="wrapper-reactions-options" />
-					<label class="collapsible-label" for="wrapper-reactions-options"><span>💖 Customize reactions overlay</span></label>
+					<label class="collapsible-label" for="wrapper-reactions-options"><span>💖 <span data-translate="reaction-customize">Customize reactions overlay</span></span></label>
 					<div class="collapsible-text">
 						<div class="options">
 							<div class="options_group reactions_overlay">
-								<h3><span class="popup-control-icon" aria-hidden="true">📐</span>Release Area</h3>
+								<h3><span class="popup-control-icon" aria-hidden="true">📐</span><span data-translate="reaction-origin">Release Area</span></h3>
 								<div>
 									<label class="switch">
 										<input type="checkbox" data-param27="align" />
 										<span class="slider round"></span>
 									</label>
 									<span>
-										📍 Align reactions to
+										📍 <span data-translate="reaction-align">Align reactions to</span>
 										<select id="reactions-align-select" data-optionparam27="align">
-											<option value="center">Center</option>
-											<option value="left">Left</option>
-											<option value="right">Right</option>
+											<option value="center" data-translate="captions-center">Center</option>
+											<option value="left" data-translate="popup-left">Left</option>
+											<option value="right" data-translate="popup-right">Right</option>
+											<option value="left-corner" data-translate="reaction-left-corner">Left corner</option>
+											<option value="right-corner" data-translate="reaction-right-corner">Right corner</option>
 										</select>
 									</span>
 								</div>
@@ -12495,52 +12542,52 @@ details.wrapper[open] > .collapsible-text {
 										<span class="slider round"></span>
 									</label>
 									<span>
-										🪄 Layout style
+										🪄 <span data-translate="reaction-layout">Layout style</span>
 										<select id="reactions-layout-select" data-optionparam27="layout">
-											<option value="spread">Spread out</option>
-											<option value="column">Tight column</option>
-											<option value="fountain">Fountain burst</option>
+											<option value="spread" data-translate="reaction-spread">Spread out</option>
+											<option value="column" data-translate="reaction-column">Tight column</option>
+											<option value="fountain" data-translate="reaction-fountain">Fountain burst</option>
 										</select>
 									</span>
 								</div>
-								<div title="Release reactions from the horizontal center of the screen.">
+								<div title="Release reactions from the horizontal center. A selected corner takes priority.">
 									<label class="switch">
 										<input type="checkbox" id="reactions-center-origin-toggle" data-param27="centerorigin" />
 										<span class="slider round"></span>
 									</label>
-									<span><span class="popup-control-icon" aria-hidden="true">📐</span>Spawn reactions from the center</span>
+									<span><span class="popup-control-icon" aria-hidden="true">📐</span><span data-translate="reaction-center-origin">Spawn reactions from the center</span></span>
 								</div>
 								<div>
 									<label class="switch">
 										<input type="checkbox" id="reactions-triple-toggle" data-param27="triple" />
 										<span class="slider round"></span>
 									</label>
-									<span><span class="popup-control-icon" aria-hidden="true">📣</span>3x reactions released for each reaction event</span>
+									<span><span class="popup-control-icon" aria-hidden="true">📣</span><span data-translate="reaction-triple">3x reactions released for each reaction event</span></span>
 								</div>
 
-								<h3><span class="popup-control-icon" aria-hidden="true">✨</span>Motion &amp; Density</h3>
+								<h3><span class="popup-control-icon" aria-hidden="true">✨</span><span data-translate="reaction-motion">Motion &amp; Density</span></h3>
 								<div class="textInputContainer">
 									<select class="textInput" id="reactions-quantity" data-optionparam27="quantity">
-										<option value="">Automatic</option>
-										<option value="single">Single</option>
-										<option value="burst">Burst</option>
+										<option value="" data-translate="tts-neural-automatic">Automatic</option>
+										<option value="single" data-translate="reaction-single">Single</option>
+										<option value="burst" data-translate="reaction-burst">Burst</option>
 									</select>
-									<label for="reactions-quantity" title="Automatic uses bursts for likes and individual icons for other reactions. Single releases exactly one icon per qualifying event.">Quantity</label>
+									<label for="reactions-quantity" title="Automatic uses bursts for likes and individual icons for other reactions. Single releases exactly one icon per qualifying event." data-translate="reaction-quantity">Quantity</label>
 								</div>
 								<div class="textInputContainer">
 									<select class="textInput" id="reactions-direction" data-optionparam27="direction">
-										<option value="">Rise</option>
-										<option value="fall">Fall</option>
+										<option value="" data-translate="reaction-rise">Rise</option>
+										<option value="fall" data-translate="reaction-fall">Fall</option>
 									</select>
-									<label for="reactions-direction">Direction</label>
+									<label for="reactions-direction" data-translate="reaction-direction">Direction</label>
 								</div>
 								<div title="Burst once when one TikTok viewer reaches this many taps. A 10-second pause starts a new combo. Requires a source that reports taps per viewer.">
 									<label class="switch">
 										<input type="checkbox" data-param27="minlikes" aria-labelledby="reactions-minlikes-label">
 										<span class="slider round"></span>
 									</label>
-									<label id="reactions-minlikes-label" for="reactions-minlikes">Minimum likes per combo</label>
-									<input type="number" id="reactions-minlikes" class="numberInput" min="2" max="1000" value="10" data-numbersetting27="minlikes">
+									<label id="reactions-minlikes-label" for="reactions-minlikes" data-translate="reaction-min">Minimum likes per combo</label>
+									<input type="number" id="reactions-minlikes" class="numberInput" min="2" max="1000" value="10" title="Enter a whole number from 2 to 1000." data-numbersetting27="minlikes">
 								</div>
 								<div>
 									<label class="switch">
@@ -12548,9 +12595,11 @@ details.wrapper[open] > .collapsible-text {
 										<span class="slider round"></span>
 									</label>
 									<span>
-										🔍 Emoji scale
-										<input type="range" id="reactions-scale-range" min="0.3" max="4" step="0.05" value="1" style="width: 150px;" data-numbersetting27="scale" data-range-display="reactions-scale-display" data-range-suffix="x" />
-										<span class="range-value" id="reactions-scale-display">1.00x</span>
+										🔍 <span data-translate="reaction-scale">Emoji scale</span>
+										<span class="reaction-range">
+											<input type="range" id="reactions-scale-range" min="0.3" max="4" step="0.05" value="1" style="width: 150px;" data-numbersetting27="scale" data-range-display="reactions-scale-display" data-range-suffix="x" />
+											<span class="range-value" id="reactions-scale-display">1.00x</span>
+										</span>
 									</span>
 								</div>
 								<div>
@@ -12559,9 +12608,11 @@ details.wrapper[open] > .collapsible-text {
 										<span class="slider round"></span>
 									</label>
 									<span>
-										⏩ Float speed
-										<input type="range" id="reactions-speed-range" min="0.5" max="2.5" step="0.05" value="1" style="width: 150px;" data-numbersetting27="speed" data-range-display="reactions-speed-display" data-range-suffix="x" />
-										<span class="range-value" id="reactions-speed-display">1.00x</span>
+										⏩ <span data-translate="reaction-speed">Float speed</span>
+										<span class="reaction-range">
+											<input type="range" id="reactions-speed-range" min="0.5" max="2.5" step="0.05" value="1" style="width: 150px;" data-numbersetting27="speed" data-range-display="reactions-speed-display" data-range-suffix="x" />
+											<span class="range-value" id="reactions-speed-display">1.00x</span>
+										</span>
 									</span>
 								</div>
 								<div>
@@ -12569,7 +12620,7 @@ details.wrapper[open] > .collapsible-text {
 										<input type="checkbox" data-param27="burst" />
 										<span class="slider round"></span>
 									</label>
-									<span><span class="popup-control-icon" aria-hidden="true">📣</span>Burst count per like event:</span>
+									<span><span class="popup-control-icon" aria-hidden="true">📣</span><span data-translate="reaction-per-like">Burst count per like event:</span></span>
 									<input type="number" id="reactionBurst" class="numberInput" min="1" max="30" value="6" data-numbersetting27="burst">
 								</div>
 								<div>
@@ -12577,28 +12628,26 @@ details.wrapper[open] > .collapsible-text {
 										<input type="checkbox" data-param27="limit" />
 										<span class="slider round"></span>
 									</label>
-									<span><span class="popup-control-icon" aria-hidden="true">🔎</span>Maximum visible reactions:</span>
+									<span><span class="popup-control-icon" aria-hidden="true">🔎</span><span data-translate="reaction-limit">Maximum visible reactions:</span></span>
 									<input type="number" id="reactionLimit" class="numberInput" min="10" max="300" value="60" data-numbersetting27="limit">
 								</div>
 
-								<h3><span class="popup-control-icon" aria-hidden="true">🎨</span>Background</h3>
+								<h3><span class="popup-control-icon" aria-hidden="true">🎨</span><span data-translate="reaction-background">Background</span></h3>
 								<div title="Set the page background color instead of using transparency. Supports hex, rgba, and named colors.">
 									<label class="switch">
 										<input type="checkbox" data-param27="pagebg" />
 										<span class="slider round"></span>
 									</label>
-									<span>🎨 Custom page background color</span>
+									<span>🎨 <span data-translate="reaction-custom-bg">Custom page background color</span></span>
 								</div>
 								<div class="colorInputRow">
-									<div class="textInputContainer" style="width: 95%;" title="Examples: #111111, #1f2937, rgba(20,20,20,0.95)">
-										<input type="text" id="reactions_pagebg" class="textInput instant" autocomplete="off" placeholder="e.g. #111111 or rgba(20,20,20,0.95)" data-textparam27="pagebg" data-palette="reactions_pagebg_palette" />
-										<label id="reactions_pagebg_label" for="reactions_pagebg"><span class="popup-control-icon" aria-hidden="true">🎨</span>Page background color</label>
+									<div class="textInputContainer" style="width: 95%;">
+										<input type="text" id="reactions_pagebg" dir="ltr" class="textInput instant" autocomplete="off" placeholder="#111111 / rgba(20,20,20,0.95)" data-textparam27="pagebg" data-palette="reactions_pagebg_palette" />
+										<label id="reactions_pagebg_label" for="reactions_pagebg"><span class="popup-control-icon" aria-hidden="true">🎨</span><span data-translate="popup-page-background-color">Page background color</span></label>
 									</div>
 									<input type="color" aria-labelledby="reactions_pagebg_label" data-color="reactions_pagebg" id="reactions_pagebg_palette" class="colorPicker" title="Pick a page background color" />
 								</div>
-								<div>
-									<small>Every enabled control here is added to the <code>reactions.html</code> URL as a matching parameter.</small>
-								</div>
+								<div><small data-translate="reaction-link-settings">Enabled settings are included in the overlay link.</small></div>
 							</div>
 						</div>
 					</div>
@@ -12814,11 +12863,11 @@ details.wrapper[open] > .collapsible-text {
 								<h3><span class="popup-control-icon" aria-hidden="true">⚙️</span><span data-translate="other-customization-options">Other customization options</span></h3>
 								<div class="textInputContainer" title="Selecting a like counter enables Send platform like totals.">
 									<select class="textInput" id="hype-like-counter" data-optionparam4="counter">
-										<option value="">Off</option>
-										<option value="likes">Likes only</option>
-										<option value="both">Viewers and likes</option>
+										<option value="" data-translate="popup-stream-off">Off</option>
+										<option value="likes" data-translate="reaction-likes-only">Likes only</option>
+										<option value="both" data-translate="reaction-both">Viewers and likes</option>
 									</select>
-									<label for="hype-like-counter">Like counter</label>
+									<label for="hype-like-counter" data-translate="reaction-counter">Like counter</label>
 								</div>
                                 <div>
                                     <label class="switch">
@@ -18935,12 +18984,13 @@ details.wrapper[open] > .collapsible-text {
         <script src="shared/tts/openai-realtime.js"></script>
         <script src="shared/alerts/sound-library.js"></script>
         <script src="shared/commands/core.js?v=f1d3a320b517"></script>
-        <link rel="stylesheet" href="themes/reaction-styles.css">
-        <link rel="stylesheet" href="popup-ui.css?v=2a8cdcd17ce6">
+        <link rel="stylesheet" href="themes/reaction-styles.css?v=3aa365ee3144">
+        <link rel="stylesheet" href="popup-ui.css?v=03852d826726">
         <script src="shared/captions/languages.js"></script>
         <script src="shared/config/chat-overlay-timing.js"></script>
+        <script src="js/reaction-count.js?v=7a4b2f24cc07"></script>
         <script src="games/stream-packs.js"></script>
-        <script type="text/javascript" src="popup.js?v=14cceee88617"></script>
+        <script type="text/javascript" src="popup.js?v=f32debbb7954"></script>
         <script src="shared/config/source-icons.js"></script>
         <script src="shared/config/source-icon-picker.js"></script>
         <script src="js/popup-capture-reminder.js"></script>

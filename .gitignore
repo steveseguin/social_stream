@@ -109,6 +109,7 @@ tests/*
 !tests/all-translations.test.js
 scripts/*
 !scripts/build-studio-designs.cjs
+!scripts/stamp-studio-scripts.cjs
 !scripts/studio-design-page.html
 !scripts/seo-pages.json
 !scripts/README-seo.md
@@ -195,6 +196,9 @@ tests/fixtures/*
 !tests/overlay-studio-retroplay.test.cjs
 !tests/overlay-studio-pixelscenes.test.cjs
 !tests/overlay-studio-donation-tiers.test.cjs
+!tests/overlay-studio-live-triggers.test.cjs
+!tests/overlay-studio-script-tags.test.cjs
+!tests/overlay-studio-scene-motion.test.cjs
 !tests/overlay-payload-safety.e2e.cjs
 !scripts/electron-overlay-gallery-e2e.cjs
 !scripts/capture-overlay-gallery.cjs

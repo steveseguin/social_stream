@@ -6,6 +6,8 @@ Search for the label or the exact key. The section is the menu's `data-panel-sec
 
 Under **More free resources**, open [Live chat & alerts](../../overlay-gallery.html) with your SSN session. For Overlay Studio, open the [break screens](../../../overlays/#collection=breaks) or [arcade gallery](../../../overlays/#collection=backgrounds&group=arcade). Select tags to narrow either collection.
 
+In **Reactions Overlay**, **Test source reactions** previews the chosen source's like notice, counted taps or native emoji and requests a test in the open overlay. An exact-name search opens the hidden Reactions Overlay section temporarily. [Reactions guide](../../reactions-guide.html)
+
 Under **Custom images & GIFs**, **Upload image** fills the sticker reward's URL field. The product and wishlist item editors link to the [image uploader](https://fileuploads.socialstream.ninja/popup/upload) beside their optional image URLs.
 
 Multi-alert keys use `{n}` for the alert number. For example, `effect2media` sets the media for alert 2. For URL option values, see [Settings and parameters](../../settings.html) and [parameters.md](../../../parameters.md). For keys read inside individual source adapters, see the [source catalog](source-catalog.md).
@@ -150,8 +152,9 @@ Multi-alert keys use `{n}` for the alert number. For example, `effect2media` set
 | `captionslanguages` | Translate for a chat or dock | captions / textsetting |
 | `captionstargets` | Only post to these chats | captions / textsetting |
 | `capturejoinedevent` | Capture "joined" stream events | global / setting |
-| `capturelikeevent` | Show individual likes in main chat/events. | global / setting |
+| `capturelikeevent` | Include individual likes in the event feed | global / setting |
 | `captureliketotals` | Send platform like totals | global / setting |
+| `disabletiktoklikes` | Disable TikTok like capture | global / setting |
 | `cardbg` | Card background color / Card / row background | eventsdashboard / optionparam17 / eventsdashboard • multialerts / textparam25 / multialerts |
 | `cardopacity` | Card background opacity (%) | eventsdashboard / optionparam17 / eventsdashboard • multialerts / optionparam25 / multialerts |
 | `cards` | Show each message as a card | dock / param1 / dock |
@@ -911,6 +914,7 @@ Multi-alert keys use `{n}` for the alert number. For example, `effect2media` set
 | `showdeleted` | Show deleted messages / Show deletions | chatoverlaytemplate / param30 / chatoverlaytemplate • dock / param1 / dock |
 | `showdisplaynameusername` | Show display name (username) | global / setting |
 | `showdocksentmessages` | Show my sent messages in the dock | global / setting |
+| `floatinglikes` | Float reactions from the bottom left | dock / param1 / dock |
 | `showlikecount` | Show like totals per source; top-right | dock / param1 / dock |
 | `showmenu` | Force Show menu bar (using MELD?) | dock / param1 / dock |
 | `showonlydonos` | Only show if includes a donation / Tips only | chatoverlaytemplate / param30 / chatoverlaytemplate • dock / param1 / dock |

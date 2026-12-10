@@ -18,7 +18,7 @@
 	const seenLikes = new Set();
 	const likeReactions = document.getElementById('like-reactions');
 	if (likeReactions) {
-		likeReactions.checked = localStorage.getItem('ssn.euler.likeReactions') === '1';
+		likeReactions.checked = localStorage.getItem('ssn.euler.likeReactions') !== '0';
 		likeReactions.addEventListener('change', function () { localStorage.setItem('ssn.euler.likeReactions', likeReactions.checked ? '1' : '0'); });
 	}
 	let room = '';
@@ -52,7 +52,7 @@
 	}
 
 	function wantsLikeTotal() {
-		return enabled && (flag('captureliketotals') || flag('captureyoutubelikes'));
+		return enabled && !flag('disabletiktoklikes') && (flag('captureliketotals') || flag('captureyoutubelikes'));
 	}
 
 	function publishLikes() {
@@ -128,7 +128,8 @@
 			publishViewers();
 			if (likes !== null && likeTimer === null && Date.now() - lastLikeSentAt >= 60000) publishLikes();
 		} else if (event.type === 'WebcastLikeMessage') {
-			const wantReactions = (likeReactions && likeReactions.checked) || flag('capturelikeevent');
+			if (flag('disabletiktoklikes')) return;
+			const wantReactions = likeReactions && likeReactions.checked;
 			if (!wantReactions && !wantsLikeTotal()) return;
 			const id = data.common && data.common.msgId;
 			if (id && id !== '0') {
@@ -151,7 +152,7 @@
 			if (id && id !== '0') meta.messageId = id;
 			else meta.likeBatchId = Date.now().toString(36) + '-' + (++likeSequence);
 			send({ message: { type: 'tiktok', event: 'liked', userid: user.userId || '', username: user.uniqueId || '',
-				chatname: user.nickname || user.uniqueId || '', chatmessage: 'Liked the stream', textonly: true, meta: meta } });
+				chatname: user.nickname || user.uniqueId || '', textonly: true, meta: meta } });
 		} else if (event.type === 'WebcastChatMessage') {
 			const user = data.user || {};
 			if (typeof data.comment !== 'string' || !data.comment || !(user.nickname || user.uniqueId)) return;
@@ -220,6 +221,8 @@
 		if (!response) return;
 		const hadTotals = wantsLikeTotal();
 		if (response.settings) settings = response.settings;
+		if (likeReactions) likeReactions.disabled = flag('disabletiktoklikes');
+		if (flag('disabletiktoklikes')) resetLikes();
 		if (typeof response.state === 'boolean') enabled = response.state;
 		if (!enabled) {
 			stop('Turn on Social Stream Ninja in the Chrome extension.');

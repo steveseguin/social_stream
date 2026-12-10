@@ -16,6 +16,7 @@ body.gallery-page { overflow: visible; overflow-x: clip; }
 .gallery-setup { font-size: 14px; }
 .gallery-setup[open] { width: 100%; padding: 12px 16px; border: 1px solid var(--border-color); border-radius: 8px; background: var(--background-card); }
 .gallery-setup summary { cursor: pointer; font-weight: 650; }
+.gallery-session-note { margin-left: 8px; font-weight: 400; color: var(--text-secondary); }
 .gallery-session-fields { display: flex; gap: 20px; flex-wrap: wrap; }
 .gallery-session-fields label, .gallery-search { display: flex; flex-direction: column; gap: 7px; font-size: 13px; font-weight: 650; }
 .gallery-page input, .gallery-page select { font: inherit; border: 1px solid var(--border-strong); border-radius: 8px; padding: 11px 13px; background: var(--background-light); color: var(--text-primary); width: 100%; }

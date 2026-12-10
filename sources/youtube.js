@@ -2672,7 +2672,8 @@
 					if (!emoji || !Number.isSafeInteger(count) || count <= 0) return;
 					// A local emoji image also works in text-only mode and when YouTube's
 					// signed-out chat omits the emoji picker and animation components.
-					var imageUrl = youtubeReactionImages.get(emoji);
+					var imageKey = emoji.replace(/\uFE0F/g, "");
+					var imageUrl = youtubeReactionImages.get(imageKey);
 					if (!imageUrl) {
 						var canvas = document.createElement("canvas");
 						canvas.width = canvas.height = 72;
@@ -2682,7 +2683,7 @@
 						context.textBaseline = "middle";
 						context.fillText(emoji === "\u2764" ? "\u2764\uFE0F" : emoji, 36, 38);
 						imageUrl = canvas.toDataURL("image/png");
-						youtubeReactionImages.set(emoji, imageUrl);
+						youtubeReactionImages.set(imageKey, imageUrl);
 					}
 					for (var i = 0; i < count; i++) {
 						sendYouTubeReaction(emoji, imageUrl, batchId + ":" + bucketIndex + ":" + reactionIndex + ":" + i);
@@ -2730,12 +2731,23 @@
 
 	observeYouTubeReactionResponses();
 
+	function rememberYouTubeReactionImage(imageNode) {
+		var emoji = (imageNode.getAttribute("alt") || "").trim();
+		var url = normalizeYouTubeEffectImageUrl(imageNode.getAttribute("src") || "");
+		if (url && /^\p{Extended_Pictographic}[\uFE0E\uFE0F\p{Emoji_Modifier}]*$/u.test(emoji)) {
+			youtubeReactionImages.set(emoji.replace(/\uFE0F/g, ""), url);
+		}
+	}
+
 	function emitYouTubeReactionImage(imageNode) {
 		if (!imageNode) {
 			return;
 		}
-		// Custom emotes carry a native data-emoji-id; keep their existing image path.
-		if (youtubeNetworkReactions && !imageNode.getAttribute("data-emoji-id")) return;
+		// Network batches supply the counts. Keep the matching artwork seen in the fountain.
+		if (youtubeNetworkReactions && !imageNode.getAttribute("data-emoji-id")) {
+			rememberYouTubeReactionImage(imageNode);
+			return;
+		}
 		var sourceAttribute = imageNode.getAttribute("src");
 		var imageUrl = normalizeYouTubeEffectImageUrl(sourceAttribute === null ? (imageNode.src || "") : sourceAttribute);
 		if (!imageUrl) {
@@ -2786,6 +2798,7 @@
 				if (type === "gift" && node.querySelector("img[src]")) {
 					node.youtubeSocialStreamHandled = true;
 				} else if (type !== "gift") {
+					if (youtubeNetworkReactions && !node.getAttribute("data-emoji-id")) rememberYouTubeReactionImage(node);
 					var sourceAttribute = node.getAttribute("src");
 					node.youtubeSocialStreamHandledUrl = normalizeYouTubeEffectImageUrl(sourceAttribute === null ? (node.src || "") : sourceAttribute);
 				}

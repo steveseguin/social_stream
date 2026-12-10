@@ -262,6 +262,59 @@
 		lc.lineCap = "butt";
 	}
 
+	// ---------------------------------------------------------------- the hour, for the two night scenes
+	// The megacity and the rainy street are painted as night pictures. A time of day turns whatever palette they were given
+	// instead of replacing it, so chosen colours keep their character while the hour changes. For each hour: sky = the
+	// colour overhead, low = the sky at the horizon, sun = the sun or its afterglow, up = how high it stands (0 = on the
+	// horizon, under 0 = gone), day = how much daylight falls on walls and haze, beam = how much the sun itself still
+	// lights what faces it, lamps = how much windows, signs and street lights still count, stars = how many are out,
+	// vivid = how far the bands between run through violet and rose rather than paling, mist = extra haze.
+	// Night is the pictures as they were painted, so it has no entry.
+	var HOURS = {
+		dawn: { sky: [100, 124, 196], low: [255, 180, 162], sun: [255, 196, 170], up: -0.05, day: 0.66, beam: 0.5, lamps: 0.5, stars: 0, vivid: 0.3, mist: 0.05 },
+		golden: { sky: [88, 146, 222], low: [255, 222, 150], sun: [255, 222, 150], up: 0.32, day: 1, beam: 1, lamps: 0.2, stars: 0, vivid: 0, mist: 0 },
+		sunset: { sky: [58, 66, 140], low: [255, 138, 72], sun: [255, 170, 96], up: 0.05, day: 0.5, beam: 0.9, lamps: 0.65, stars: 0, vivid: 0.8, mist: 0 },
+		dusk: { sky: [38, 58, 146], low: [236, 128, 100], sun: [236, 128, 100], up: -0.12, day: 0.28, beam: 0.25, lamps: 0.92, stars: 0.3, vivid: 0.6, mist: 0 }
+	};
+	// A colour's own hue, made as light as another colour. keep = how much of its saturation stays.
+	function relit(col, like, keep) { var x = toHsl(col), y = toHsl(like); return fromHsl(x[0], x[1] * keep, y[2]); }
+	// The hour as a scene needs it: the sky worked out for this palette and weather. Nothing by default or at night.
+	function hour(time, c1, c2, weather) {
+		var N = HOURS[time], W = [255, 255, 255], dull, sky, low, sun, v;
+		if (!N) { return null; }
+		dull = weather === "rain" ? 0.5 : weather === "fog" || weather === "snow" ? 0.4 : 0;
+		// the chosen sky keeps its hue and the hour sets how light it is; the chosen glow tints what is left of a sunset
+		sky = toHsl(c1)[1] < 0.06 ? N.sky : mx(relit(c1, N.sky, 0.8), N.sky, 0.4);
+		low = mx(N.low, c2, 0.3 * (1 - N.day));
+		// Under cloud the sky overhead is greyer and heavier. By day the light under it is the cold white of the cloud
+		// itself; at the ends of the day it still comes in low and coloured, under the cloud's edge.
+		v = (sky[0] + sky[1] + sky[2]) / 3;
+		sky = mul(mx(sky, [v * 0.96, v, v * 1.08], dull * 0.8), 1 - 0.5 * dull);
+		v = Math.min(1, dull * 1.2 * N.day * N.day);
+		low = mx(low, mx(sky, W, 0.5), v); sun = mx(N.sun, mx(sky, W, 0.7), v * 0.6);
+		// Cloud takes a share of the daylight when the sun is low and none when it is high: a wet dawn is dimmer than a
+		// dry one, while an overcast afternoon is still broad daylight. The share is the same for every low hour, so dusk
+		// is not pushed into night.
+		return {
+			sky: sky, low: low, sun: sun, up: N.up, day: N.day * (1 - dull * 0.38 * Math.max(0, Math.min(1, 1 - N.up / 0.3))), beam: N.beam * (1 - dull * 1.2 * N.day * N.day), lamps: N.lamps + (1 - N.lamps) * dull * 0.6,
+			stars: N.stars * (1 - dull), mist: N.mist, dull: dull,
+			band: function (t) { var p = mx(sky, low, t); return N.vivid ? mx(p, hueMix(sky, low, t), N.vivid) : p; }
+		};
+	}
+	// The low sun and the glow round it, wider than it is tall. Painted once into a backdrop. disc 0..1 = how clearly the
+	// sun itself shows (0 = only its glow: it is under the horizon, or lost in fog).
+	function lowSun(g, x, y, rad, col, reach, a, disc) {
+		var W = [255, 255, 255], r;
+		g.save(); g.translate(x, y); g.scale(1.7, 1);
+		r = g.createRadialGradient(0, 0, 0, 0, 0, reach);
+		r.addColorStop(0, css(mx(col, W, 0.5), a)); r.addColorStop(0.18, css(mx(col, W, 0.2), a * 0.55)); r.addColorStop(0.5, css(col, a * 0.17)); r.addColorStop(1, css(col, 0));
+		g.fillStyle = r; g.fillRect(-reach, -reach, 2 * reach, 2 * reach); g.restore();
+		if (disc <= 0) { return; }
+		r = g.createRadialGradient(x, y, 0, x, y, rad * 2.6);
+		r.addColorStop(0, css(W, disc)); r.addColorStop(0.34, css(mx(col, W, 0.85), disc)); r.addColorStop(0.385, css(mx(col, W, 0.6), disc * 0.55)); r.addColorStop(0.6, css(mx(col, W, 0.4), disc * 0.2)); r.addColorStop(1, css(col, 0));
+		g.fillStyle = r; g.fillRect(x - rad * 2.6, y - rad * 2.6, rad * 5.2, rad * 5.2);
+	}
+
 	// ---------------------------------------------------------------- megacity towers
 	var WIN_WARM = [255, 216, 156], WIN_AMBER = [255, 176, 92], WIN_COOL = [198, 233, 255];
 	// Paints one depth layer of towers into a strip. P describes the layer; the strip is wu x hu units and its top edge
@@ -484,6 +537,24 @@
 		var neon = [c3, tune(c2, -30, 1.1, 1.02), [255, 204, 92], tune(c3, 48, 1, 1.05), c2, mx(c3, WHITE, 0.5)];
 		var pal = [WIN_WARM, WIN_AMBER, WIN_COOL, mx(c3, WHITE, 0.4), mx(tune(c2, -30, 1, 1), WHITE, 0.3)];
 		var hazeAdd = foggy ? 0.2 : rainy ? 0.07 : snowy ? 0.05 : 0, bloomK = foggy ? 1.7 : rainy ? 1.45 : 1;
+		// The hour. By default and at night there is none, and everything below is as it was painted: the light of the
+		// city's heart and on the towers' sides is the glow colour, every lamp counts in full.
+		var hr = hour(S.time, c1, c2, S.weather), heartC = c2, sideC = c2, sideK = 0.17, lampA = 1, litK = 1, glowK = 1, beamK = 1, laneK = 1, air;
+		var smogC = hzB, smogA = 0.5, rainC = [205, 225, 255], nStars = 150;
+		if (hr) {
+			skyTop = mul(hr.sky, 0.8); hzA = hr.band(0.28); hzB = hr.band(0.66); hzC = mx(hr.low, WHITE, 0.12 * hr.day);
+			// the haze of the streets takes the day's light and keeps the colour of their own glow, more of it the darker it gets
+			air = mx(hr.low, hr.sky, 0.3); fogC = mx(fogC, mx(relit(fogC, air, 0.6), air, 0.4), 0.75 * hr.day); deep = mx(mul(fogC, 0.36 + 0.34 * hr.day), hzB, 0.35);
+			hzTop = mx(mx(hzA, hzB, 0.5), WHITE, 0.13);
+			// walls stand in the light of the sky, and the side turned to the sun catches it
+			body = mx(body, mx(mul(hr.sky, 0.5), [40, 36, 52], 0.25), hr.day);
+			heartC = mx(c2, hr.sun, 0.3 + 0.6 * hr.beam); sideC = mx(c2, mx(hr.sun, WHITE, 0.25), 0.4 + 0.6 * hr.beam); sideK = 0.17 + 0.21 * hr.beam; hazeAdd += hr.mist;
+			// lamps pale as the day comes up: fewer windows lit, and what is lit is mostly the sun in the glass
+			lampA = 0.45 + 0.55 * hr.lamps; litK = hr.lamps; glowK = hr.lamps * hr.lamps; bloomK *= glowK; beamK = K.clamp(hr.lamps * 1.5 - 0.5, 0, 1); laneK = 1 - 0.6 * hr.day;
+			pal = pal.map(function (c) { return mx(c, mx(hr.sun, WHITE, 0.45), 0.6 * hr.day); });
+			smogC = mx(mx(hzB, hr.sun, 0.4), WHITE, 0.3 * hr.day); smogA = 0.5 + 0.25 * hr.day;
+			rainC = mx(rainC, [150, 164, 190], 0.6 * hr.day); nStars = Math.round(150 * hr.stars);
+		}
 		var lay = S.layout, lu = lay === "split" ? 0.72 : lay === "center" ? 0.5 : 0.61, vw = lay === "center" ? 0.25 : 0.16;
 		var lift = lay === "top" ? 0.74 : 1, mtTop = lay === "top" ? 400 : 286, SWAY = 30, T = Math.random() * 500, twAcc = 0, i;
 		function env(u) {
@@ -493,9 +564,9 @@
 		}
 		function LP(id, s, f, hi, lo, a0, a1, rows, lit, signs, twMax, wMin, wMax) {
 			return {
-				id: id, seed: "neon7" + id, s: s, f: f, hi: hi, lo: lo, y0: Math.floor(hi - 200 * s - 30), rows: rows, lit: lit, signs: signs,
+				id: id, seed: "neon7" + id, s: s, f: f, hi: hi, lo: lo, y0: Math.floor(hi - 200 * s - 30), rows: rows, lit: lit * litK, signs: signs,
 				a0: Math.min(0.97, a0 + hazeAdd * (1 - a0) * 2.2), a1: Math.min(0.985, a1 + hazeAdd * 0.4), hy0: 520, hy1: 1080, hzTop: hzTop, hzBot: fogC, hzDeep: deep,
-				body: body, glow: c2, sideLit: 0.17, backHaze: 0.2, pal: pal, neon: neon, lightA: 1, bloom: bloomK * (0.7 + 0.5 * s),
+				body: body, glow: sideC, sideLit: sideK, backHaze: 0.2, pal: pal, neon: neon, lightA: lampA, bloom: bloomK * (0.7 + 0.5 * s),
 				twMax: twMax, twP: 0.05, gap0: 0.78, gap1: 0.62, ef: 9, ep: 0, panes: false, hotMax: 0, screenMax: 0, wMin: wMin || 70, wMax: wMax || 170, env: env, lu: lu, margin: Math.ceil(SWAY * 1.6 * f) + 2,
 				tw: [], beacons: [], hot: [], screens: [], tx: 0, ty: 0, ctx: null, W: 1920
 			};
@@ -513,12 +584,12 @@
 			{ tex: fogTex(23, mx(fogC, WHITE, 0.1), 384, 96, 5, 2, 0.3, 0.78), y: 660, h: 300, bw: 2700, sp: -11, a: 0.55, f: 0.3 },
 			{ tex: fogTex(37, mx(fogC, WHITE, 0.18), 384, 96, 4, 2, 0.3, 0.8), y: 790, h: 330, bw: 3100, sp: 16, a: 0.5, f: 0.55 }
 		];
-		var smog = fogTex(51, hzB, 384, 96, 5, 2, 0.36, 0.82), beam = beamTex(mx(c3, WHITE, 0.55));
+		var smog = fogTex(51, smogC, 384, 96, 5, 2, 0.36, 0.82), beam = beamTex(mx(c3, WHITE, 0.55));
 		var cars = [], flips = [], carCols = [[255, 236, 200], [255, 84, 72], mx(c3, WHITE, 0.3), [255, 190, 90]];
 		carCols.forEach(function (c) { cars.push(carSprite(c, false)); flips.push(carSprite(c, true)); });
 		var beaconSpr = K.glow("#ff3b3b", 48, 0.3), crownSpr = K.glow(css(mx(c3, WHITE, 0.35)), 256, 0.18), hotSpr = neon.map(function (c) { return K.glow(css(c), 128, 0.05); });
 		var screens = [screenTex("s1", neon[0], neon[1], neon[3]), screenTex("s2", neon[1], neon[2], neon[0]), screenTex("s3", neon[3], neon[0], neon[1])];
-		var rain = rainy ? makeRain(S.detail, [205, 225, 255]) : null, snow = snowy ? makeSnow(S.detail, [255, 255, 255]) : null;
+		var rain = rainy ? makeRain(S.detail, rainC) : null, snow = snowy ? makeSnow(S.detail, [255, 255, 255]) : null;
 		var steam = K.particles(40), puff = K.glow(css(mx(fogC, WHITE, 0.45)), 96, 0.02), steamAcc = 0;
 
 		function lane(after, y, s, dir, n, speed, amp, slope, f, mixKind) {
@@ -557,9 +628,11 @@
 				// the light source: the glow of the city's heart, low on the horizon
 				g.save(); g.translate(lx, 800); g.scale(1.9, 1);
 				r = g.createRadialGradient(0, 0, 0, 0, 0, 520);
-				r.addColorStop(0, css(mx(c2, WHITE, 0.45), 0.85)); r.addColorStop(0.22, css(mx(c2, WHITE, 0.15), 0.5)); r.addColorStop(0.6, css(c2, 0.14)); r.addColorStop(1, css(c2, 0));
+				r.addColorStop(0, css(mx(heartC, WHITE, 0.45), 0.85)); r.addColorStop(0.22, css(mx(heartC, WHITE, 0.15), 0.5)); r.addColorStop(0.6, css(heartC, 0.14)); r.addColorStop(1, css(heartC, 0));
 				g.fillStyle = r; g.fillRect(-560, -560, 1120, 1120); g.restore();
-				for (j = 0; j < 150; j++) {
+				// the sun stands a little to one side of the far spire, low enough at sunset for the skyline to bite into it
+				if (hr) { x = lx > 230 ? lx - 150 : lx + 150; lowSun(g, x, 742 - 900 * hr.up, hr.up > 0.2 ? 32 : 44, hr.sun, 560, 0.9 - 0.4 * hr.dull, hr.up <= 0 || foggy ? 0 : 1 - hr.dull); }
+				for (j = 0; j < nStars; j++) {
 					x = R() * W; y = R() * R() * 520; a = (0.2 + R() * 0.65) * (1 - y / 560);
 					g.fillStyle = css(mx(WHITE, c3, R() * 0.4), a); r = R() < 0.1 ? 1.5 : 0.9; g.fillRect(x, y, r, r);
 				}
@@ -613,8 +686,8 @@
 				gr = g.createLinearGradient(0, 0, bw, 0);
 				gr.addColorStop(0, css(mul(bc, 0.7))); gr.addColorStop(1, css(mul(bc, 1.25)));
 				g.fillStyle = gr; g.fillRect(0, 0, bw, h);
-				g.fillStyle = css(mx(mul(bc, 1.3), c2, 0.12)); g.fillRect(bw - sideW, 0, sideW, h);
-				g.fillStyle = css(mx(bc, c2, 0.5)); g.fillRect(bw - 2.2, 0, 2.2, h);
+				g.fillStyle = css(mx(mul(bc, 1.3), sideC, 0.12)); g.fillRect(bw - sideW, 0, sideW, h);
+				g.fillStyle = css(mx(bc, sideC, 0.5)); g.fillRect(bw - 2.2, 0, 2.2, h);
 				for (f = 0; f * fh < h; f++) {
 					y = 12 * ks + f * fh;
 					if (f % 7 === 6) {
@@ -622,7 +695,7 @@
 						g.fillStyle = css(mul(bc, 2.1)); g.fillRect(0, y + wh * 0.3, bw - sideW, 2.4 * ks); g.fillStyle = css(mul(bc, 0.45)); g.fillRect(0, y + wh * 0.3 + 2.4 * ks, bw - sideW, 5 * ks);
 						continue;
 					}
-					if (zone <= 0) { zone = 2 + Math.floor(R() * 6); zoneOn = R() < 0.3 ? 0.04 : 0.12 + 0.4 * R() * R(); }
+					if (zone <= 0) { zone = 2 + Math.floor(R() * 6); zoneOn = (R() < 0.3 ? 0.04 : 0.12 + 0.4 * R() * R()) * litK; }
 					zone--;
 					st = R() < zoneOn;
 					for (x = 9 * ks; x + ww < bw - sideW - 4 * ks; x += cw) {
@@ -642,7 +715,7 @@
 				signBoard(g, lc, R, bw - 6 * ks, 86, 42 * ks, 118 * ks, neon[2], mul(bc, 0.55));
 				lc.fillStyle = css(neon[3]); lc.fillRect(bw - sideW - 2.6, 0, 2.6, h);
 				g.setTransform(g.canvas.width / w, 0, 0, g.canvas.height / h, 0, 0);
-				g.drawImage(lc.canvas, 0, 0, w, h);
+				g.globalAlpha = lampA; g.drawImage(lc.canvas, 0, 0, w, h); g.globalAlpha = 1;
 				gr = g.createLinearGradient(0, 640, 0, 1080);
 				gr.addColorStop(0, css(fogC, 0)); gr.addColorStop(0.75, css(fogC, 0.34 + hazeAdd)); gr.addColorStop(1, css(deep, 0.4 + hazeAdd));
 				g.globalCompositeOperation = "source-atop"; g.fillStyle = gr; g.fillRect(0, 0, w, h); g.globalCompositeOperation = "source-over";
@@ -702,8 +775,8 @@
 				// thin aerials further along
 				n = Math.max(2, Math.round(W / 480));
 				for (j = 0; j < n; j++) { x = m + W * (0.04 + 0.92 * R()); g.fillStyle = css(bc); g.fillRect(x, base - 26 - R() * 56, 1.8, 90); }
-				g.drawImage(lc.canvas, 0, 0, w, h);
-				bloom(g, lc.canvas, w, h, 1.3);
+				g.globalAlpha = lampA; g.drawImage(lc.canvas, 0, 0, w, h); g.globalAlpha = 1;
+				bloom(g, lc.canvas, w, h, 1.3 * glowK);
 			}, snap(sc, W + 2 * m), snap(sc, 210));
 		}
 		function toggle() {
@@ -716,6 +789,7 @@
 		}
 		function extras(g, P, L, ox, oy, k) {
 			var j, q, tex, off, h1, b, a;
+			g.globalAlpha = lampA;
 			for (j = 0; j < P.screens.length; j++) {
 				q = P.screens[j]; tex = screens[(j + (P === P1 ? 0 : 2)) % 3]; off = ((T * (9 + j * 3)) % 384 + 384) % 384;
 				h1 = Math.min(384 - off, 384 * 0.42);
@@ -727,7 +801,7 @@
 			for (j = 0; j < P.hot.length; j++) {
 				b = P.hot[j]; a = 0.16 + 0.1 * Math.sin(T * 1.3 + b[5]) * Math.sin(T * 0.37 + b[5] * 2);
 				if (Math.sin(T * 0.23 + b[5]) > 0.985) { a *= 0.3 + 0.7 * Math.random(); }
-				g.globalAlpha = a;
+				g.globalAlpha = a * glowK;
 				g.drawImage(hotSpr[neon.indexOf(b[4])] || hotSpr[0], ox + b[0] - b[2] * 2.2, oy + b[1] - b[3] * 0.85, b[2] * 4.4, b[3] * 1.7);
 			}
 			for (j = 0; j < P.beacons.length; j++) {
@@ -749,22 +823,22 @@
 			sc.put(backdrop());
 			if (!sc.prepare(skylineLayers)) { return; }
 			// thin lit cloud drifting high up
-			g.globalAlpha = 0.5; drift(sc, g, "d0", smog, T * 3.2, 330, 2500, 300); g.globalAlpha = 1;
+			g.globalAlpha = smogA; drift(sc, g, "d0", smog, T * 3.2, 330, 2500, 300); g.globalAlpha = 1;
 			g.globalCompositeOperation = "lighter";
 			// the top of the far spire breathes
 			a = 0.5 + 0.5 * Math.sin(T * 0.7);
-			g.globalAlpha = 0.5 + 0.35 * a; j = 150 + 50 * a;
+			g.globalAlpha = (0.5 + 0.35 * a) * glowK; j = 150 + 50 * a;
 			g.drawImage(crownSpr, lu * W - j / 2, mtTop - 96 - j / 2, j, j);
 			// searchlights sweeping from behind the skyline
-			for (j = 0; j < 3; j++) {
+			for (j = beamK ? 0 : 3; j < 3; j++) {
 				bx = W * (j === 0 ? (lu > 0.55 ? 0.2 : 0.14) : j === 1 ? lu - 0.17 : (lu > 0.66 ? 0.94 : 0.86));
-				g.globalAlpha = 0.3 + 0.08 * Math.sin(T * 0.21 + j * 2);
+				g.globalAlpha = (0.3 + 0.08 * Math.sin(T * 0.21 + j * 2)) * beamK;
 				g.save(); g.translate(bx, 690); g.rotate((j === 1 ? -0.1 : j ? -0.35 : 0.4) + 0.3 * Math.sin(T * (0.11 + j * 0.027) + j * 2.1));
 				g.drawImage(beam, -70, -780, 140, 780); g.restore();
 			}
-			g.globalAlpha = 1;
+			g.globalAlpha = laneK;
 			drawLanes(g, 0, W, sway);
-			g.globalCompositeOperation = "source-over";
+			g.globalAlpha = 1; g.globalCompositeOperation = "source-over";
 			for (j = 0; j < 3; j++) {
 				F = fogs[j]; P = STRIPS[j];
 				g.globalAlpha = Math.min(0.95, F.a * (foggy ? 1.5 : 1)); drift(sc, g, "fg" + j, F.tex, T * F.sp - sway * F.f, F.y, F.bw, F.h); g.globalAlpha = 1;
@@ -773,9 +847,9 @@
 				put(g, L, k, ox, 1080 - L.hu);
 				P.tx = 0; P.ty = 0;
 				extras(g, P, L, ox, 1080 - L.hu, k);
-				g.globalCompositeOperation = "lighter";
+				g.globalCompositeOperation = "lighter"; g.globalAlpha = laneK;
 				drawLanes(g, j + 1, W, sway);
-				g.globalCompositeOperation = "source-over";
+				g.globalAlpha = 1; g.globalCompositeOperation = "source-over";
 			}
 			if (foggy) { g.globalAlpha = 0.5; drift(sc, g, "d2", fogs[2].tex, T * 21 + 900, 420, 3400, 520); g.globalAlpha = 1; }
 			// the foreground
@@ -1409,6 +1483,17 @@
 		// ZM one metre along the street in depth units, XW the walls and XC the kerbs (to each side of the middle)
 		var VY = 548, E = 640, M = 400, ZM = 0.385, XW = 6.2 * M, XC = 4 * M, vx = 960, T = Math.random() * 200, i;
 		var glowC = mx(mx(c2, AMBER, 0.45), WHITE, 0.14), hazeC = mx(mx(mul(c1, 1.5), glowC, 0.3), [110, 122, 150], 0.14), wallC = mx(mul(c1, 0.6), [7, 8, 12], 0.3);
+		// The hour. By default and at night there is none: sky and road take their dark from the sky colour, and every lamp,
+		// window and reflection counts in full.
+		var hr = hour(S.time, c1, c2, wx), gnd = c1, skyA = mul(c1, 0.35), skyB = mul(c1, 0.7), sunC = WHITE, lampA = 1, lampK = 1, litK = 1, glowK = 1, reflK = 1, carK = 1, vig = 0.5, shine = 0, wash = 0;
+		if (hr) {
+			// the far end of the street faces the low sun: its light and the day's air take over from the glow of the lamps
+			sunC = mx(hr.sun, WHITE, 0.15); glowC = mx(glowC, sunC, 0.9 * hr.beam); hazeC = mx(hazeC, mx(hr.low, hr.sky, 0.4), 0.2 + 0.7 * hr.day);
+			// walls and the wet road stand in the light of the sky, and the upper floors catch the sun
+			wallC = mx(wallC, mx(mul(hr.sky, 0.7), [124, 108, 100], 0.5), hr.day); gnd = mx(c1, mul(mx(hr.sky, [150, 150, 160], 0.5), 1.5), hr.day);
+			skyA = mul(hr.sky, 0.82); skyB = hr.band(0.3); shine = hr.beam; wash = 0.6 * hr.beam; vig = 0.5 - 0.28 * hr.day; carK = 1 - 0.6 * hr.day;
+			lampA = 0.45 + 0.55 * hr.lamps; lampK = K.clamp(hr.lamps * 1.6 - 0.45, 0, 1); litK = hr.lamps; glowK = hr.lamps * hr.lamps; reflK = 0.15 + 0.85 * hr.lamps;
+		}
 		// Snow lies pale on everything and throws the light about: cooler, lighter air, paler walls, softer reflections.
 		var SNOWC = mx([232, 240, 255], c1, 0.1);
 		if (snowing) { glowC = mx(glowC, [214, 226, 255], 0.4); hazeC = mx(hazeC, [150, 166, 204], 0.35); wallC = mx(wallC, [58, 68, 96], 0.25); }
@@ -1477,7 +1562,7 @@
 				var bulb = streetLights[j], dx = drop.x - bulb.x, dz = (drop.z - bulb.z) / ZM, dist = dx * dx + dz * dz;
 				if (dist < closest) { closest = dist; drop.bulbHeight = bulb.height; }
 			}
-			drop.lampLight = 1 / (1 + closest * 0.14);
+			drop.lampLight = lampK / (1 + closest * 0.14);
 			drop.shopLight = 0.42 * K.smooth(2.1, 5.95, Math.abs(drop.x)) / (1 + 0.07 * Math.abs(drop.z - 10));
 			drop.ink = drop.lampLight > drop.shopLight || drop.x > 0 ? 1 : 2;
 		}
@@ -1558,7 +1643,7 @@
 				streetLights = [];
 				// the sky between the roofs: low cloud lit from the street
 				gr = g.createLinearGradient(0, 0, 0, VY + 40);
-				gr.addColorStop(0, css(mul(c1, 0.35))); gr.addColorStop(0.55, css(mx(mul(c1, 0.7), hazeC, 0.35))); gr.addColorStop(1, css(mx(hazeC, glowC, 0.45)));
+				gr.addColorStop(0, css(skyA)); gr.addColorStop(0.55, css(mx(skyB, hazeC, 0.35))); gr.addColorStop(1, css(mx(hazeC, glowC, 0.45)));
 				g.fillStyle = gr; g.fillRect(0, 0, W, H);
 				g.globalAlpha = 0.5; g.drawImage(skyTex, vx - 900, -60, 1800, VY + 40); g.globalAlpha = 1;
 				// towers far beyond the end of the street, pale in the rain
@@ -1568,16 +1653,18 @@
 					g.fillRect(x - s * 0.3, top - s * 0.3, s * 0.6, s * 0.3 + 1); g.fillRect(x - 1, top - s * 0.9, 2, s * 0.9);
 					for (n = 0; n < 40; n++) { lc.fillStyle = css(WIN_WARM, 0.06 + R() * 0.16); lc.fillRect(x - s / 2 + 2 + Math.floor(R() * (s - 6) / 4) * 4, top + 8 + Math.floor(R() * (VY - top - 20) / 6) * 6, 2, 3); }
 				}
+				// the sun stands down the street, a little off its line, so the right-hand wall takes more of it
+				if (hr) { lowSun(g, vx - 40, VY - 34 - 620 * hr.up, 30, hr.sun, 400, 0.85 - 0.4 * hr.dull, hr.up <= 0 || foggy ? 0 : 1 - 1.4 * hr.dull); }
 				r = g.createRadialGradient(vx, VY - 26, 0, vx, VY - 26, 340);
 				r.addColorStop(0, css(mx(glowC, WHITE, 0.25), 0.8)); r.addColorStop(0.3, css(glowC, 0.38)); r.addColorStop(1, css(glowC, 0));
 				g.fillStyle = r; g.fillRect(vx - 350, VY - 380, 700, 700);
 				// the road: dark and wet, paler into the distance
 				gr = g.createLinearGradient(0, VY, 0, H);
-				gr.addColorStop(0, css(mx(hazeC, glowC, 0.4))); gr.addColorStop(0.06, css(mx(mul(c1, 0.5), hazeC, 0.4))); gr.addColorStop(0.3, css(mul(c1, 0.36))); gr.addColorStop(1, css(mul(c1, 0.2)));
+				gr.addColorStop(0, css(mx(hazeC, glowC, 0.4))); gr.addColorStop(0.06, css(mx(mul(gnd, 0.5), hazeC, 0.4))); gr.addColorStop(0.3, css(mul(gnd, 0.36))); gr.addColorStop(1, css(mul(gnd, 0.2)));
 				g.fillStyle = gr; g.fillRect(0, VY, W, H - VY);
-				g.fillStyle = css(mx(c1, hazeC, 0.3), 0.22); groundQuad(g, -XW, -XC, 1.05, 80); groundQuad(g, XC, XW, 1.05, 80);
+				g.fillStyle = css(mx(gnd, hazeC, 0.3), 0.22); groundQuad(g, -XW, -XC, 1.05, 80); groundQuad(g, XC, XW, 1.05, 80);
 				g.fillStyle = css(mx(hazeC, WHITE, 0.2), 0.4); groundQuad(g, -XC, -XC + 0.18 * M, 1.05, 80); groundQuad(g, XC - 0.18 * M, XC, 1.05, 80);
-				g.fillStyle = css(mul(c1, 0.12), 0.7); groundQuad(g, -XC + 0.18 * M, -XC + 0.5 * M, 1.05, 80); groundQuad(g, XC - 0.5 * M, XC - 0.18 * M, 1.05, 80);
+				g.fillStyle = css(mul(gnd, 0.12), 0.7); groundQuad(g, -XC + 0.18 * M, -XC + 0.5 * M, 1.05, 80); groundQuad(g, XC - 0.5 * M, XC - 0.18 * M, 1.05, 80);
 				g.fillStyle = css(mx(AMBER, hazeC, 0.5), 0.3);
 				for (z = 2.2; z < 40; z += 6 * ZM) { groundQuad(g, -0.06 * M, 0.06 * M, z, z + 3 * ZM); }
 				// a crossing, its paint worn
@@ -1619,7 +1706,7 @@
 				}
 				// a grate in the road that steams
 				z = 4.7; grate.x = sx(-1.9 * M, z); grate.y = sy(0, z); grate.s = M / z;
-				g.fillStyle = css(mul(c1, 0.1)); g.beginPath(); g.ellipse(grate.x, grate.y, 0.42 * grate.s, 0.1 * grate.s, 0, 0, TAU); g.fill();
+				g.fillStyle = css(mul(gnd, 0.1)); g.beginPath(); g.ellipse(grate.x, grate.y, 0.42 * grate.s, 0.1 * grate.s, 0, 0, TAU); g.fill();
 				// a sign painted flat on a wall, its characters leaning with the wall
 				function wallSign(sgn, z0, z1, Y0, Y1, col, fade) {
 					var zc, ax, ay, bx, by, cy, n2 = Math.max(1, Math.floor((z1 - z0) / (0.8 * ZM))), step = (z1 - z0) / n2, t = 0.07 * M;
@@ -1635,7 +1722,7 @@
 				}
 				function building(sgn, b) {
 					var zm = (b.z0 + b.z1) / 2, hz = 1 - Math.exp(-zm / 26), wc = mx(mul(wallC, 0.7 + 0.7 * b.tone), hazeC, hz * 0.85), f, zc, st, ci, col, q, zs, wm, Y0, Y1, x0, yy, hh, wpx, qa;
-					var glass = css(mx(wc, mx(hazeC, c3, 0.25), 0.22)), sill = css(mul(wc, 1.5)), near = zm < 16, lit = zm < 8 ? Math.max(b.lit, 0.22) : b.lit, snowCss = css(mx(SNOWC, hazeC, hz * 0.7));
+					var glass = css(mx(wc, mx(hazeC, c3, 0.25), 0.22)), sill = css(mul(wc, 1.5)), near = zm < 16, lit = (zm < 8 ? Math.max(b.lit, 0.22) : b.lit) * litK, snowCss = css(mx(SNOWC, hazeC, hz * 0.7));
 					g.fillStyle = css(wc); wallQuad(g, sgn, b.z0, b.z1, 0, b.H);
 					if (zm < 18) {
 						surface(g, sgn, b.z0, b.z1, 0, b.H, b.tone > 0.74 ? "stone" : "brick");
@@ -1738,9 +1825,9 @@
 						if (zm < 9) {
 							zs = (b.z0 + b.z1) / 2; x0 = sx(sgn * XW, zs); yy = sy(4.1 * M, zs); hh = M / zs;
 							g.fillStyle = css(dark); g.fillRect(x0 - 0.13 * hh, yy - 0.22 * hh, 0.26 * hh, 0.16 * hh);
-							gr = g.createRadialGradient(x0, yy + 0.6 * hh, 0, x0, yy + 0.6 * hh, 2.6 * hh); gr.addColorStop(0, css(lampC, 0.26)); gr.addColorStop(1, css(lampC, 0));
+							gr = g.createRadialGradient(x0, yy + 0.6 * hh, 0, x0, yy + 0.6 * hh, 2.6 * hh); gr.addColorStop(0, css(lampC, 0.26 * lampK)); gr.addColorStop(1, css(lampC, 0));
 							g.fillStyle = gr; wallQuad(g, sgn, Math.max(b.z0, zs - 2.6 * ZM), Math.min(b.z1, zs + 2.6 * ZM), 0.1 * M, 7 * M);
-							lc.fillStyle = css(mx(lampC, WHITE, 0.55)); lc.beginPath(); lc.arc(x0, yy, Math.max(1.6, 0.085 * hh), 0, TAU); lc.fill();
+							lc.globalAlpha = lampK; lc.fillStyle = css(mx(lampC, WHITE, 0.55)); lc.beginPath(); lc.arc(x0, yy, Math.max(1.6, 0.085 * hh), 0, TAU); lc.fill(); lc.globalAlpha = 1;
 						}
 					}
 					if (snowing && zm < 30) { g.fillStyle = snowCss; wallQuad(g, sgn, b.z0 + 0.25 * ZM, b.z1 - 0.25 * ZM, 3.58 * M, 3.7 * M); }
@@ -1753,6 +1840,12 @@
 						for (f = 0.8 * M; f < 8 * M; f += 1.65 * M) {
 							g.fillStyle = css(mul(wc, 0.52)); wallQuad(g, sgn, zs - 0.034 * ZM, zs + 0.136 * ZM, f, f + 0.08 * M);
 						}
+					}
+					if (wash) {
+						// the low sun on the upper floors, the street below still in shade
+						gr = g.createLinearGradient(0, sy(b.H, zm), 0, sy(2.6 * M, zm));
+						gr.addColorStop(0, css(sunC, wash * (sgn > 0 ? 1 : 0.45) * (1 - hz * 0.6))); gr.addColorStop(1, css(sunC, 0));
+						g.fillStyle = gr; wallQuad(g, sgn, b.z0, b.z1, 2.6 * M, b.H);
 					}
 					q = zm < 34 ? 1 + (R() < 0.55 ? 1 : 0) + (R() < 0.2 ? 1 : 0) : 0;
 					for (f = 0; f < q; f++) {
@@ -1886,6 +1979,7 @@
 					}
 				});
 				// street lamps down both kerbs, small with distance
+				lc.globalAlpha = lampK;
 				for (j = 0; j < 9; j++) {
 					z = 8.5 + j * 5.2; s = M / z; x = sx((j % 2 ? -1 : 1) * (XC + 0.25 * M), z); gy = sy(0, z); top = sy(6.1 * M, z);
 					g.fillStyle = css(mx(dark, hazeC, 1 - Math.exp(-z / 24))); g.fillRect(x - Math.max(0.5, 0.07 * s), top, Math.max(1, 0.14 * s), gy - top);
@@ -1893,10 +1987,10 @@
 					lc.fillStyle = css(mx(lampC, WHITE, 0.3)); lc.beginPath(); lc.arc(hx, top + 0.12 * s, Math.max(1.4, 0.24 * s), 0, TAU); lc.fill();
 					if (raining) {
 						streetLights.push({ z: z, x: (hx - vx) / s, height: 5.98 });
-						lc.save(); lc.globalAlpha = 0.17 * Math.exp(-z / 40); lc.translate(hx, top + 0.12 * s); lc.scale(1, -1);
+						lc.save(); lc.globalAlpha = 0.17 * lampK * Math.exp(-z / 40); lc.translate(hx, top + 0.12 * s); lc.scale(1, -1);
 						lc.drawImage(cone, -2.1 * s, -5.98 * s, 4.2 * s, 5.98 * s); lc.restore();
 					}
-					REFL.push([hx, Math.max(3, 0.6 * s), gy, 6 * s, lampC, 0.5 * Math.exp(-z / 40)]);
+					REFL.push([hx, Math.max(3, 0.6 * s), gy, 6 * s, lampC, 0.5 * lampK * Math.exp(-z / 40)]);
 				}
 				// the near lamp, right: post, arm, head; its pool of light on the ground
 				z = Math.max(3.3, XC / Math.max(60, W - vx - 46)); s = M / z; x = sx(XC + 0.25 * M, z); gy = sy(0, z); top = sy(5.1 * M, z); hx = x - 1.5 * s;
@@ -1914,7 +2008,7 @@
 				lc.save(); lc.translate(hx, gy + 0.1 * s); lc.scale(1, 0.24);
 				r = lc.createRadialGradient(0, 0, 0, 0, 0, 3.2 * s); r.addColorStop(0, css(lampC, 0.42)); r.addColorStop(0.5, css(lampC, 0.16)); r.addColorStop(1, css(lampC, 0));
 				lc.fillStyle = r; lc.fillRect(-3.3 * s, -3.3 * s, 6.6 * s, 6.6 * s); lc.restore();
-				REFL.push([hx, 0.8 * s, gy, 6.2 * s, lampC, 0.6]);
+				REFL.push([hx, 0.8 * s, gy, 6.2 * s, lampC, 0.6 * lampK]);
 				// the crossing signal, left: post, arm over the road, a head of three lamps (lit each frame)
 				z = Math.max(4.1, XC / Math.max(60, vx - 60)); s = M / z; x = sx(-XC - 0.2 * M, z); gy = sy(0, z); top = sy(5.7 * M, z); hx = x + 2.5 * s;
 				g.fillStyle = css(dark); g.fillRect(x - 0.08 * s, top, 0.16 * s, gy - top); g.fillRect(x, top + 0.12 * s, 2.5 * s, 0.1 * s); g.fillRect(x - 0.14 * s, gy - 0.8 * s, 0.28 * s, 0.8 * s);
@@ -1931,14 +2025,14 @@
 					lc.globalAlpha = 0.08 + R() * 0.24; lc.drawImage(bok[Math.floor(R() * bok.length)], x - s, y - s, s * 2, s * 2);
 				}
 				lc.globalAlpha = 1;
-				g.drawImage(lc.canvas, 0, 0, W, H);
-				bloom(g, lc.canvas, W, H, foggy ? 1.6 : 1.1);
+				g.globalAlpha = lampA; g.drawImage(lc.canvas, 0, 0, W, H); g.globalAlpha = 1;
+				bloom(g, lc.canvas, W, H, (foggy ? 1.6 : 1.1) * glowK);
 				// wet air: a veil of glare round the far light, and darker corners
 				g.save(); g.translate(vx, VY - 20); g.scale(1.5, 1);
-				r = g.createRadialGradient(0, 0, 0, 0, 0, 480); r.addColorStop(0, css(glowC, foggy ? 0.45 : 0.22)); r.addColorStop(1, css(glowC, 0));
+				r = g.createRadialGradient(0, 0, 0, 0, 0, 480); r.addColorStop(0, css(glowC, (foggy ? 0.45 : 0.22) + 0.1 * shine)); r.addColorStop(1, css(glowC, 0));
 				g.fillStyle = r; g.fillRect(-500, -500, 1000, 1000); g.restore();
 				r = g.createRadialGradient(W / 2, H * 0.52, H * 0.45, W / 2, H * 0.52, Math.max(W, H) * 0.75);
-				r.addColorStop(0, "rgba(0,0,0,0)"); r.addColorStop(1, "rgba(0,0,6,0.5)");
+				r.addColorStop(0, "rgba(0,0,0,0)"); r.addColorStop(1, "rgba(0,0,6," + vig + ")");
 				g.fillStyle = r; g.fillRect(0, 0, W, H);
 			});
 		}
@@ -1946,7 +2040,7 @@
 		function refl() {
 			back();
 			return sc.layer("refl", function (g, Wm, h) {
-				var W = sc.W, dull = snowing ? 0.55 : 1;
+				var W = sc.W, dull = snowing ? 0.55 : 1, rk = dull * reflK;
 				g.translate(RM, 0);
 				function pass(div, wk, ak) {
 					soft(g, sc.k, -RM, 0, Wm, h, div, function (c) {
@@ -1956,14 +2050,14 @@
 						for (j = 0; j < REFL.length; j++) {
 							q = REFL[j]; y0 = q[2] - VY; len = Math.max(30, q[3] * 2.3);
 							gr = c.createLinearGradient(0, y0, 0, y0 + len);
-							gr.addColorStop(0, css(q[4], 0)); gr.addColorStop(0.1, css(q[4], q[5] * ak * dull)); gr.addColorStop(0.5, css(q[4], q[5] * ak * dull * 0.45)); gr.addColorStop(1, css(q[4], 0));
+							gr.addColorStop(0, css(q[4], 0)); gr.addColorStop(0.1, css(q[4], q[5] * ak * rk)); gr.addColorStop(0.5, css(q[4], q[5] * ak * rk * 0.45)); gr.addColorStop(1, css(q[4], 0));
 							c.fillStyle = gr; c.fillRect(q[0] - q[1] * wk / 2, y0, q[1] * wk, len);
 						}
 					});
 				}
 				g.globalCompositeOperation = "lighter";
 				pass(6, snowing ? 2 : 1.5, 0.5); pass(3, 0.6, snowing ? 0.3 : 0.55);
-				lightRoad(g, sc.k, W, h, vx, mx(glowC, WHITE, 0.1), 22, 230, 0.55 * dull, 0.06);
+				lightRoad(g, sc.k, W, h, vx, mx(mx(glowC, sunC, 0.6 * shine), WHITE, 0.1), 22 + 20 * shine, 230 + 240 * shine, (0.55 + 0.25 * shine) * dull, 0.06 + 0.08 * shine);
 				// broken by the rough of the road: dark dashes eaten out of the smears
 				g.globalCompositeOperation = "destination-out";
 				var R = K.seeded("roadbreak"), j, v, bw;
@@ -2155,8 +2249,8 @@
 				carZ[j] = z; a = K.smooth(13, 17, z) * (1 - K.smooth(40, 46, z)); r = 7 + 90 / z;
 				for (q = -1; q <= 1; q += 2) {
 					x = sx(((inb ? -1.7 : 1.7) + q * 0.72) * M, z); y = sy(0.72 * M, z);
-					g.globalAlpha = a * 0.5; g.drawImage(bok[inb ? 0 : 1], x - r, y - r, r * 2, r * 2);
-					g.globalAlpha = a * 0.18; g.drawImage(bok[inb ? 0 : 1], x - r * 0.8, sy(0, z) + r * 0.2, r * 1.6, r * 4.5);
+					g.globalAlpha = a * 0.5 * carK; g.drawImage(bok[inb ? 0 : 1], x - r, y - r, r * 2, r * 2);
+					g.globalAlpha = a * 0.18 * carK; g.drawImage(bok[inb ? 0 : 1], x - r * 0.8, sy(0, z) + r * 0.2, r * 1.6, r * 4.5);
 				}
 			}
 			g.globalAlpha = 1;
@@ -2174,9 +2268,11 @@
 			// the near lamp: its glow, the cone of light under it, and the rain caught in the cone
 			g.globalCompositeOperation = "lighter";
 			s = lamp.s; cw = 5 * s; ch = lamp.gy - lamp.y + 0.5 * s;
-			g.globalAlpha = 0.42;
-			g.save(); g.translate(lamp.x, lamp.y); g.scale(1, -1); g.drawImage(cone, -cw / 2, -ch, cw, ch); g.restore();
-			g.globalAlpha = 0.6 + 0.04 * Math.sin(T * 9); g.drawImage(lampGlow, lamp.x - 1.1 * s, lamp.y - 1.1 * s, 2.2 * s, 2.2 * s);
+			if (lampK) {
+				g.globalAlpha = 0.42 * lampK;
+				g.save(); g.translate(lamp.x, lamp.y); g.scale(1, -1); g.drawImage(cone, -cw / 2, -ch, cw, ch); g.restore();
+				g.globalAlpha = (0.6 + 0.04 * Math.sin(T * 9)) * lampK; g.drawImage(lampGlow, lamp.x - 1.1 * s, lamp.y - 1.1 * s, 2.2 * s, 2.2 * s);
+			}
 			g.globalAlpha = 1; g.globalCompositeOperation = "source-over";
 			if (raining) { streetRain(g, firstNear, drops.length); }
 			if (snow) { snow(g, sc.W, 1080, d, 0.02, 1); }
@@ -3173,7 +3269,11 @@
 		["neon", "Neon megacity at night"], ["sunset", "Skyline across the bay"], ["rain", "Rainy street at night"],
 		["rooftop", "Rooftop at dusk"], ["pixel", "Pixel-art city"], ["harbor", "Harbour city"]
 	].filter(function (s) { return !!SSO.ENGINES["city-" + s[0]]; });
-	var TIMED = ["sunset", "rooftop", "pixel", "harbor"];
+	var TIMED = ["neon", "sunset", "rain", "rooftop", "pixel", "harbor"];
+	// The megacity and the rainy street keep one palette all day: their engines turn it with the hour.
+	["neon", "rain"].forEach(function (name) {
+		["dawn", "golden", "sunset", "dusk", "night"].forEach(function (time) { LOOKS[name][time] = LOOKS[name][time] || LOOKS[name][""]; });
+	});
 	var PRESETS = [
 		{ name: "Neon megacity at night", tags: ["cyber", "gaming", "city", "night"], values: { scene: "neon" } },
 		{ name: "Neon megacity in the rain", tags: ["cyber", "gaming", "city", "rain", "night"], values: { scene: "neon", weather: "rain", c1: "06101f", c2: "3d7bff", c3: "ff3fa4" } },
@@ -3238,7 +3338,7 @@
 			if (c.weather === "local") {
 				SSO.sceneWeather(root, c.place, function (kind) {
 					var cloudy = kind === "cloud" || kind === "partly";
-					host.style.filter = cloudy ? (kind === "cloud" ? "saturate(.65) brightness(.85)" : "saturate(.9)") : "";
+					SSO.cloudVeil(root, kind);
 					var next = kind === "storm" ? "rain" : cloudy ? "clear" : kind;
 					if (next !== weather) { weather = next; paint(); }
 				});

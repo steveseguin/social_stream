@@ -492,7 +492,8 @@
 			render: function (root, c, ctx) {
 				var art = sheetFor(id), parts = sheetFor(id + "-parts");
 				var st = K.stage(root), elapsed = 0, active = false, sounded = false, scale = 1;
-				var calm = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+				// One pose for a visitor who asked for less motion. On stream the donor's animation always plays.
+				var calm = !SSO.onStream() && window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 				var caption = document.createElement("div");
 				caption.style.cssText = "position:absolute;left:5%;width:90%;display:flex;justify-content:center;align-items:baseline;white-space:nowrap;font:800 4.6vmin/1.13 system-ui,sans-serif;font:800 clamp(16px,4.6vmin,72px)/1.13 system-ui,sans-serif;color:#fff9ea;text-shadow:0 2px 0 #242130,2px 0 0 #242130,-2px 0 0 #242130,0 -2px 0 #242130,0 3px 7px #181423;opacity:0";
 				var donor = document.createElement("span"), amount = document.createElement("span");

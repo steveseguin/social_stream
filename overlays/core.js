@@ -661,6 +661,12 @@
 	};
 
 	// ---------- DOM ----------
+	// True when the page is the overlay itself, not a preview of it in the gallery or the editor. A streaming app
+	// takes on the operator's desktop "reduce motion" setting, which says nothing about the audience, so an
+	// animation someone triggered must not be swapped for a still picture there.
+	SSO.onStream = function () {
+		return SSO.obs.available() || !new URLSearchParams(global.location.search).has("preview");
+	};
 	SSO.addStyle = function (css, id) {
 		if (id && document.getElementById(id)) { return; }
 		var style = document.createElement("style");

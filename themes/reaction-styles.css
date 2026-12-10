@@ -1,4 +1,7 @@
 /* Artwork shared by the Reactions Overlay and its live style preview. */
+/* TikTok taps and Instagram likes carry no image. Tint only their fallback hearts. */
+[data-heart-source="tiktok"] { filter: brightness(0) saturate(100%) invert(30%) sepia(97%) saturate(3528%) hue-rotate(329deg) brightness(102%); }
+[data-heart-source="instagram"] { filter: brightness(0) saturate(100%) invert(30%) sepia(99%) saturate(4390%) hue-rotate(339deg) brightness(111%); }
 .reaction-art {
 	position: relative;
 	display: inline-flex;

@@ -492,7 +492,7 @@
 		if (o.weather === "local" && SSO.sceneWeather) {
 			SSO.sceneWeather(host, o.place, function (kind) {
 				S.weather = kind === "storm" ? "rain" : kind;
-				cv.style.filter = kind === "cloud" ? "saturate(.7) brightness(.85)" : kind === "partly" ? "brightness(.95)" : "";
+				SSO.cloudVeil(host, kind);
 			});
 		}
 

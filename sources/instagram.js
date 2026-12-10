@@ -606,7 +606,6 @@
 			// Wire contract: textonly=true means a literal chatmessage string with no app-added HTML; false means HTML for the normal relay sanitization path.
 			data.textonly = settings.textonlymode || false;
 			data.type = "instagram";
-			data.chatmessage = escapeHtml(text);
 
 			if (/follow_request/i.test(notifName)){
 				data.event = "follow_request";
@@ -622,6 +621,7 @@
 				data.event = "notification";
 				data.meta = { notifName: notifName, storyType: story.story_type };
 			}
+			if (data.event !== "liked") data.chatmessage = escapeHtml(text);
 			if (settings.hideevents && data.event){ return; }
 			if (!data.chatmessage && !data.event){ return; }
 			sendOut(data, null, null, key ? "instagram-inbox::" + key : null);

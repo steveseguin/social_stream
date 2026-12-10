@@ -772,7 +772,8 @@
 			}
 		],
 		[
-			{ key: "transparent", label: "Transparent background", type: "bool", group: "Scene", default: false, show: { scene: "loom" } },
+			{ key: "transparent", label: "Transparent background", type: "bool", group: "Scene", default: false, show: { scene: "loom" },
+				help: "Works the computer harder when the streaming app runs without a graphics card." },
 			{ key: "reel", label: "Reel", type: "select", group: "Scene", default: "collection",
 				options: [["collection", "Full collection"], ["original", "Original eye, moth and eclipse"]], show: { scene: "mesmer" } },
 			{ key: "bpm", label: "BPM", type: "range", group: "Scene", default: 120, min: 80, max: 160, step: 1, show: { scene: "disco" } }

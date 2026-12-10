@@ -38,8 +38,9 @@ document.addEventListener("DOMContentLoaded", function () {
 				var local = document.querySelector('meta[name="ssn-studio-viewer"]');
 				if (!stable || !local || !local.content || stable.content !== local.content) return;
 				viewerBase = stableStudio + "view.html";
-				var link = new URL($("url").value);
-				$("open").href = $("url").value = viewerBase + link.search;
+				liveLink = viewerBase + new URL(liveLink).search;
+				$("open").href = liveLink;
+				$("url").value = shownLink = hideSession(liveLink);
 			}).catch(function () { /* The beta link also works when the stable check is unavailable. */ });
 	}
 	// Settings can sit after the # in the link, so the skip link must not put "#form" in their place.
@@ -89,7 +90,10 @@ document.addEventListener("DOMContentLoaded", function () {
 		var target = new URLSearchParams(SSO.presetQuery(next, next.presets[0]));
 		var nextTrigger = SSO.alertFor(next, (next.presets[0] && next.presets[0].values) || {});
 		if (SSO.alertFor(def, cfg) && nextTrigger && (cfg.session || "").trim()) {
-			["session", "password"].forEach(function (key) { if (cfg[key]) target.set(key, cfg[key]); });
+			// A session the next page fills in by itself stays out of its address.
+			if (knownSession().get("session") !== cfg.session) {
+				["session", "password"].forEach(function (key) { if (cfg[key]) target.set(key, cfg[key]); });
+			}
 			if (SSO.isDonationTrigger(nextTrigger)) {
 				if (cfg.mindonation) target.set("mindonation", cfg.mindonation);
 				if (cfg.donationmatch === "exact") target.set("donationmatch", "exact");
@@ -329,13 +333,49 @@ document.addEventListener("DOMContentLoaded", function () {
 		text.addEventListener("input", draw); draw();
 	}
 
-	// The SSN session this tab already knows: handed over by the SSN popup (docs/js/gallery-session.js owns the key and
-	// its format), or typed into an editor earlier in the visit. It is offered, never filled in unasked: a blank session
-	// is a real choice (manual or OBS triggers), and the link on this page shows whatever is in the box. A session that
-	// arrived in this page's own link is not remembered, because a shared editor link can carry someone else's.
+	// The SSN session for this page. In order: the one in the page's own link; the one this history entry had (a reload
+	// or the back button); then the one this tab knows, handed over by SSN (the popup's link, the extension or the app:
+	// docs/js/gallery-session.js owns the key and its format) or typed into an editor earlier in the visit. A known
+	// session is filled in without asking, and the page says so under the box. This page is often on a stream, so the
+	// box, the link shown on the page and the page's own address never show the session or its password.
+	// A blank session is still a real choice (manual or OBS triggers): once the visitor has typed in the box or emptied
+	// it, nothing is filled in again until "Use my session ID" is pressed. A session that arrived in this page's own
+	// link is not remembered for other pages, because a shared editor link can carry someone else's.
 	var SESSION_KEY = "ssn-gallery-session";
 	// "session" is also the name of a saved draw list in the wheels and decks; the SSN one comes with a password box.
 	var ssnSession = def.fields.some(function (f) { return f.key === "password" && f.type === "password"; });
+	// sessionFilled: the session that was filled in for the visitor. sessionOwn: the visitor, or the page's link, chose
+	// what is in the box. sessionFilling: the page is writing to the box itself. sessionNews: run when SSN has news.
+	var sessionFilled = "", sessionOwn = false, sessionFilling = false, sessionNews = null;
+	// liveLink is the working overlay link; shownLink is what the link box shows in its place.
+	var liveLink = "", shownLink = "";
+	function hideSession(link) {
+		return ssnSession ? link.replace(/([?&](?:session|password)=)[^&#]*/g, "$1********") : link;
+	}
+	function takeKnownSession() {
+		var known = knownSession();
+		if (!known.get("session")) { return false; }
+		cfg.session = known.get("session");
+		// The session and its password are one pair: a password left from another session would stop it connecting.
+		cfg.password = known.get("password") || "";
+		sessionFilled = cfg.session;
+		return true;
+	}
+	if (ssnSession) {
+		var entry = history.state && typeof history.state.ssn === "string" ? new URLSearchParams(history.state.ssn) : new URLSearchParams();
+		if (params.has("session")) {
+			sessionOwn = true;
+		} else if (entry.get("from") !== "filled" && (entry.get("session") || entry.has("cleared"))) {
+			cfg.session = entry.get("session") || "";
+			cfg.password = entry.get("password") || "";
+			sessionOwn = true;
+		} else if (!takeKnownSession() && entry.get("session")) {
+			// Filled in before this reload, and the tab has since lost what it knew.
+			cfg.session = sessionFilled = entry.get("session");
+			cfg.password = entry.get("password") || "";
+		}
+	}
+	document.addEventListener("ssn-session-offer", function () { if (sessionNews) { sessionNews(); } });
 	function knownSession() {
 		try { return new URLSearchParams(sessionStorage.getItem(SESSION_KEY) || ""); } catch (e) { return new URLSearchParams(); }
 	}
@@ -347,31 +387,56 @@ document.addEventListener("DOMContentLoaded", function () {
 		try { sessionStorage.setItem(SESSION_KEY, known.toString()); } catch (e) {}
 	}
 	function sessionButton(input) {
-		var button = document.createElement("button");
+		var parts = document.createDocumentFragment(), button = document.createElement("button"), note = document.createElement("div");
 		button.type = "button";
-		button.className = "btn small";
+		// docs/js/gallery-autofill.js looks for this class: in the app, which keeps its session until asked, it answers
+		// the press.
+		button.className = "btn small ssn-session-offer";
 		button.textContent = "Use my session ID";
-		function offer() {
-			var own = knownSession().get("session") || "";
-			button.style.display = own && input.value.trim() !== own ? "" : "none";
-		}
-		button.addEventListener("click", function () {
-			var known = knownSession(), password = $("f-password");
-			if (!known.get("session")) { offer(); return; }
-			input.value = known.get("session");
+		note.className = "help ssn-session-note";
+		note.setAttribute("role", "status");
+		note.textContent = "Your session ID was filled in for you.";
+		function passwordNow() { return $("f-password") ? $("f-password").value : ""; }
+		function put(known) {
+			var password = $("f-password");
+			sessionFilled = known.get("session");
+			sessionOwn = false;
+			sessionFilling = true;
+			input.value = sessionFilled;
 			input.dispatchEvent(new Event("input", { bubbles: true }));
 			// The session and its password are one pair: a password left from another session would stop it connecting.
 			if (password && password.value !== (known.get("password") || "")) {
 				password.value = known.get("password") || "";
 				password.dispatchEvent(new Event("input", { bubbles: true }));
 			}
+			sessionFilling = false;
+		}
+		function offer() {
+			var own = knownSession().get("session") || "", typed = input.value.trim();
+			// The app says it has a session but keeps it until asked, so it can only fill an empty box.
+			var waiting = !typed && document.documentElement.getAttribute("data-ssn-session") === "offered";
+			button.style.display = (own && typed !== own) || waiting ? "" : "none";
+			note.style.display = typed && typed === sessionFilled ? "" : "none";
+		}
+		// SSN's session can arrive after the form is drawn (the extension reads it a moment after the page starts) and
+		// can change while the page is open. Either way it goes into a box the visitor has not made their own.
+		sessionNews = function () {
+			var known = knownSession();
+			if (!sessionOwn && known.get("session") && (known.get("session") !== input.value || (known.get("password") || "") !== passwordNow())) { put(known); }
+			offer();
+		};
+		button.addEventListener("click", function () {
+			var known = knownSession();
+			if (known.get("session")) { put(known); }
 			offer();
 			input.focus();
 		});
 		input.addEventListener("input", offer);
 		input.addEventListener("change", function () { rememberSession(); offer(); });
 		offer();
-		return button;
+		parts.appendChild(button);
+		parts.appendChild(note);
+		return parts;
 	}
 
 	function control(field) {
@@ -473,8 +538,9 @@ document.addEventListener("DOMContentLoaded", function () {
 				wrap.appendChild(crow);
 			} else {
 				var inp = document.createElement("input");
-				inp.type = field.type === "number" || field.type === "password" ? field.type : "text";
-				if (field.type === "password") { inp.autocomplete = "off"; }
+				var secret = field.type === "password" || (ssnSession && field.key === "session");
+				inp.type = field.type === "number" ? "number" : secret ? "password" : "text";
+				if (secret) { inp.autocomplete = "off"; inp.spellcheck = false; }
 				inp.id = id;
 				if (field.type === "number") {
 					if (field.min != null) { inp.min = field.min; }
@@ -494,6 +560,7 @@ document.addEventListener("DOMContentLoaded", function () {
 					} else {
 						cfg[field.key] = inp.value;
 						mine[field.key] = true;
+						if (ssnSession && !sessionFilling && (field.key === "session" || field.key === "password")) { sessionOwn = true; }
 					}
 					update();
 					refreshVisibility();
@@ -609,7 +676,8 @@ document.addEventListener("DOMContentLoaded", function () {
 			displayQuery = display.toString();
 		}
 		var link = viewerBase + "?" + displayQuery;
-		$("url").value = link;
+		liveLink = link;
+		$("url").value = shownLink = hideSession(link);
 		$("open").href = link;
 		var liveAlert = trigger && (cfg.session || "").trim();
 		if (def.alertTrigger) $("open").textContent = liveAlert ? "Open live alert" : "Open";
@@ -628,6 +696,11 @@ document.addEventListener("DOMContentLoaded", function () {
 		$("hint").innerHTML = still ? still.hint : "In OBS: <b>Sources → + → Browser</b>, paste the link, and set width <b>" + s[0] + "</b> and height <b>" + s[1] + "</b>. Bookmark this page to edit it later." +
 			// A moment with a name or amount in it can be played by the alert box for real events.
 			(trigger ? alertHint : def.fields.some(function (f) { return f.live; }) ? " To play it for real follows, subs and tips with the viewer's name filled in, paste the link into the <b>Media</b> box of an alert under <b>Multi-Stream Alert Box → Event animations &amp; sound effects</b> in Social Stream Ninja." : "");
+		if (shownLink !== liveLink) {
+			var hidden = document.createElement("span");
+			hidden.innerHTML = " Your session ID is hidden in the link above. <b>Copy link</b> copies the working link.";
+			$("hint").appendChild(hidden);
+		}
 		if (def.id === "seasonalvisitor") {
 			var chatLink = document.createElement("a");
 			chatLink.href = "../docs/games-gallery.html#" + (cfg.visitor === "turkey" ? "cranberryturkey" : "christmasmouse");
@@ -664,7 +737,22 @@ document.addEventListener("DOMContentLoaded", function () {
 			pageLink = "editor.html?" + head + tail;
 			frameLink = "view.html?" + head + "&preview=editor" + (strip ? "&row=1" : "") + tail;
 		}
-		try { history.replaceState(gallery ? { studioGallery: gallery } : history.state, "", pageLink); } catch (e) {}
+		var entryState = gallery ? { studioGallery: gallery } : history.state;
+		if (ssnSession) {
+			// The session stays with this history entry, not in its address: a reload or the back button brings it back.
+			var kept = new URLSearchParams();
+			if (String(cfg.session || "").trim()) {
+				kept.set("session", cfg.session);
+				if (cfg.password) { kept.set("password", cfg.password); }
+				if (cfg.session === sessionFilled) { kept.set("from", "filled"); }
+			} else if (sessionOwn) {
+				kept.set("cleared", "1");
+			}
+			entryState = { ssn: kept.toString() };
+			if (gallery) { entryState.studioGallery = gallery; }
+			pageLink = pageLink.replace(/&(?:session|password)=[^&#]*/g, "");
+		}
+		try { history.replaceState(entryState, "", pageLink); } catch (e) {}
 		fit();
 		clearTimeout(timer);
 		timer = setTimeout(function () {
@@ -738,7 +826,13 @@ document.addEventListener("DOMContentLoaded", function () {
 			fallback();
 		}
 	}
-	$("copy").addEventListener("click", function () { copyLink($("url").value, "Link copied. Paste it into an OBS Browser Source."); });
+	$("copy").addEventListener("click", function () { copyLink(liveLink, "Link copied. Paste it into an OBS Browser Source."); });
+	// Selecting the link by hand and copying it gives the working link too, not the one with the session hidden.
+	$("url").addEventListener("copy", function (event) {
+		if (!event.clipboardData || shownLink === liveLink || $("url").value !== shownLink) { return; }
+		event.clipboardData.setData("text/plain", liveLink);
+		event.preventDefault();
+	});
 
 	// ---------- still pictures (channel art): downloads in place of an OBS link ----------
 	var stillRow = null, stillWarn = null, stillKey = null, stillBusy = false, crcTable = null, checkSeq = 0, checkTimer = 0, lateChecks = 0;

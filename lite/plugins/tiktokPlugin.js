@@ -245,7 +245,7 @@ export class TikTokPlugin extends BasePlugin {
     includeLikes.className = 'checkbox';
     const includeLikesInput = document.createElement('input');
     includeLikesInput.type = 'checkbox';
-    includeLikesInput.checked = storage.get(INCLUDE_LIKES_KEY, false);
+    includeLikesInput.checked = storage.get(INCLUDE_LIKES_KEY, true);
     includeLikesInput.addEventListener('change', () => {
       storage.set(INCLUDE_LIKES_KEY, includeLikesInput.checked);
     });
@@ -610,7 +610,7 @@ export class TikTokPlugin extends BasePlugin {
         }
       }
     }
-    if (!storage.get(INCLUDE_LIKES_KEY, false)) return;
+    if (!storage.get(INCLUDE_LIKES_KEY, true)) return;
 
     const user = payload.user || payload.sender || payload;
     const displayName = user?.nickname || user?.uniqueId || payload.nickname || payload.username || 'TikTok viewer';
@@ -633,12 +633,10 @@ export class TikTokPlugin extends BasePlugin {
       username: user.uniqueId || payload.uniqueId || payload.username || '',
       meta,
       chatname: displayName,
-      chatmessage: likeCount ? `sent ${likeCount} likes` : 'sent likes',
       chatimg: avatar || '',
       timestamp: Date.now(),
       event: 'like',
       raw: payload,
-      // textonly=true declares a literal chatmessage string, not HTML; preserve its characters and keep display formatting out of the payload.
       textonly: true
     };
 

@@ -199,7 +199,7 @@ div > span {
   display:none!important;
 }
 [data-viewers]::before {
-  content: "views: "; /* YouTube's API requires "views" instead of "👁️" */
+  content: var(--viewer-prefix, "views: "); /* YouTube's API requires "views" instead of "👁️" */
 }
 
 [data-chatters] {
@@ -672,6 +672,10 @@ function loadTranslationFromUrl() {
             if (data) {
                 translation = data;
                 applyHypeTitle();
+                if (showLikes) {
+                    if (showViewers) document.documentElement.style.setProperty("--viewer-prefix", JSON.stringify(getTranslation("hype-views-label", "views") + ": "));
+                    renderAggregatedViewerSnapshot();
+                }
             }
         })
         .catch(function(e) {
@@ -1215,7 +1219,7 @@ function renderAggregatedViewerSnapshot() {
                     holder.appendChild(likeSpan);
                 }
                 likeSpan.textContent = String(likes[type]);
-                likeSpan.setAttribute("aria-label", likes[type] + " likes");
+                likeSpan.setAttribute("aria-label", getTranslation("hype-title-likes", "Likes") + " · " + likes[type]);
             } else if (likeSpan) likeSpan.remove();
         }
 

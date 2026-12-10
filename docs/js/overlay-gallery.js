@@ -142,6 +142,8 @@
     var action = pendingAction;
     session.value = entered;
     password.value = sessionForm.elements.password.value;
+    // Typed here by the visitor: no longer the session the page was given.
+    session.removeAttribute('data-ssn-filled');
     session.dispatchEvent(new Event('input'));
     if (action.classList.contains('gallery-open')) {
       closeSessionForm();
@@ -268,7 +270,17 @@
     });
     var open = card.querySelector('.gallery-open');
     function requestOpen(event) {
-      if (session.value.trim() || event.button > 1) return;
+      if (event.button > 1) return;
+      if (session.value.trim()) {
+        // The new tab shows a live overlay, which is an empty page until something happens in chat.
+        closeSessionForm();
+        card.querySelector('.gallery-card-content').appendChild(copyResult);
+        copyValue.hidden = true;
+        copyValue.value = '';
+        document.getElementById('gallery-copy-status').textContent = siteText('Opened in a new tab. A live overlay stays empty until a chat message or alert arrives.');
+        copyResult.hidden = false;
+        return;
+      }
       event.preventDefault();
       showSessionForm(card, open);
     }

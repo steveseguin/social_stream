@@ -428,6 +428,7 @@
 					var light = SSO.photoRoomMotion()[c.backdrop];
 					if (light) {
 						bgHost.innerHTML = '<svg viewBox="0 0 1600 900" aria-hidden="true">' + light("", c.speed) + '</svg>';
+						if (SSO.photoRoomLayers) { SSO.photoRoomLayers(bgHost); }
 					}
 				}
 				if (c.font === "Playfair Display" || c.font === "Cinzel") el.style.fontFamily = "'" + c.font + "', Georgia, serif";

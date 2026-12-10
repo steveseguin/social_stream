@@ -39,7 +39,10 @@
 				"https://socialstream.ninja/docs/overlay-gallery.html*",
 				"https://socialstream.ninja/*/docs/overlay-gallery.html*",
 				"https://beta.socialstream.ninja/docs/overlay-gallery.html*",
-				"https://beta.socialstream.ninja/*/docs/overlay-gallery.html*"
+				"https://beta.socialstream.ninja/*/docs/overlay-gallery.html*",
+				"https://socialstream.ninja/overlays/editor.html*",
+				"https://socialstream.ninja/beta/overlays/editor.html*",
+				"https://beta.socialstream.ninja/overlays/editor.html*"
 			],
 			"js": ["docs/js/gallery-autofill.js"],
 			"run_at": "document_start"

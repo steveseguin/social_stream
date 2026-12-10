@@ -121,12 +121,15 @@
 				function draw() {
 					if (stopClip) { stopClip(); stopClip = null; }
 					var layers = twinkle ? "" : picture(url);
-					if (!reduced || !reduced.matches) {
+					// The lights are played on stream for a follow, where the desktop setting is the operator's own.
+					// The rain keeps its switch: "Play rain with reduced motion" off is a choice made for that setting.
+					if (!reduced || !reduced.matches || (twinkle && SSO.onStream())) {
 						if (twinkle) { layers = christmasLights(cfg.length); }
 						else if (cfg.motion && motion[cfg.scene]) { layers += motion[cfg.scene](url); }
 					}
 					root.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%" viewBox="0 0 1600 900" aria-hidden="true">' +
 						'<svg width="1600" height="900" overflow="hidden">' + layers + '</svg></svg>';
+					if (SSO.photoRoomLayers) { SSO.photoRoomLayers(root); }
 					var clip = root.querySelector("video[data-scene-clip]");
 					if (clip) {
 						stopClip = window.loadSceneClip(clip, clip.dataset.sceneClip, function () {

@@ -810,12 +810,16 @@
 
 	SSO.register({
 		id: "stickerpop",
+		alertTrigger: function (c) { return c.playon || ""; },
 		name: "Likes & shares: sticker pop",
 		category: "rewards",
 		description: "A small glossy sticker slaps into a corner with a bounce and a ring of sparks, the viewer's name on a tab under it, then peels off and flutters away. Made for the little things that happen often: a like, a share, a first message. Eight stickers (heart, thumbs-up, share arrow, star, speech bubble, paw, flame, waving hand), six places to put it. Quick, light and fully transparent again in about four seconds.",
 		size: [1920, 1080],
 		sizeFor: K.stageSize,
 		fields: [
+			{ key: "playon", label: "Play on", type: "select", group: "Event alerts", default: "",
+				options: [["", "Manual, a timer or OBS"], ["like", "Like"], ["share", "Share"], ["firstchat", "First-time chatter"], ["follow", "New follower"]],
+				help: "Likes with a name come from TikTok, Instagram and MeetMe; shares from TikTok through TikFinity. Other sites do not say who liked or shared: use First-time chatter there." },
 			{ key: "name", label: "Viewer name", type: "text", group: "Moment", default: "CoolViewer", live: true },
 			{ key: "label", label: "Small caption (blank = none)", type: "text", group: "Moment", default: "THANKS!" },
 			{ key: "art", label: "Sticker", type: "select", group: "Style", default: "heart", options: [["heart", "Heart"], ["thumb", "Thumbs-up"], ["share", "Share arrow"], ["star", "Star"], ["bubble", "Speech bubble"], ["paw", "Paw print"], ["flame", "Flame"], ["wave", "Waving hand"]] },

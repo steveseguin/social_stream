@@ -974,6 +974,8 @@ These scripts load with the gallery and provide helpers, presets, tags or effect
 
 Choose a **Like style** beside the preview. The choices are Classic hearts, Pixel hearts, Emoji mix, Platform reaction, Neon hearts, Bubble hearts, Comic pop and Gold stars. Use **Quantity** for a single icon or burst and **Direction** to rise or fall. Use **Minimum likes per combo** to release the effect when a TikTok viewer reaches the selected number of taps. Ten seconds between batches starts a new combo. [Reactions Overlay](../../../reactions.html)
 
+Select **Left corner** or **Right corner** under **Align reactions to** for a fixed launch point. **Rise** starts at the bottom and **Fall** starts at the top. Open **Test source reactions** to compare examples from TikTok, YouTube Live, Zoom, eBay Live, MeetMe and Instagram. [Reactions guide](../../reactions-guide.html)
+
 In **Viewer Count & Chat Activity**, choose **Like counter** to show platform totals alone or beside viewers. [Viewer Count overlay](../../../hype.html)
 
 ## Animated Multi-Alerts presets

@@ -418,6 +418,12 @@ if (!settings.previewOnly && settings.roomID) {
   if (!studioEffect || (studioRelay.in === 4 && studioTrigger !== 'firstchat')) {
     SSNOverlayControl.connect(urlParams, settings.roomID, "alerts", handleIncomingPayload, { studioEvents: !!studioEffect });
   }
+  if (studioEffect && studioTrigger === 'like' && studioRelay.enabled) {
+    // On a relay, single likes travel as a control packet for the reactions overlay, not on the chat channel.
+    SSNOverlayControl.connect(urlParams, settings.roomID, "reactions", function (data) {
+      if (SSNOverlayControl.accept(data, "reactions")) handleIncomingPayload(data);
+    });
+  }
   if (studioEffect ? !studioRelay.enabled : !settings.useServerOnlyTransport) {
     setupBridgeIframe();
   }
@@ -1386,7 +1392,11 @@ function playScreenEffect(model, owner) {
   };
   entry.queue.push(play);
   // A burst of alerts must not leave moments playing long after their cards have gone.
-  while (!studioEffect && entry.queue.length > 2) endScreenPlay(entry.queue.shift());
+  // A live Studio alert has no card. Paid events wait their turn up to the queue limit; a wave of follows,
+  // raids or first-time chatters keeps only about half a minute of the newest names.
+  const waiting = !studioEffect ? 2 : ['donation', 'bits', 'subscription', 'giftsub'].includes(studioTrigger) ? settings.maxQueue :
+    Math.max(2, Math.floor(30 / (entry.seconds || 8)));
+  while (entry.queue.length > waiting) endScreenPlay(entry.queue.shift());
   pumpScreenEffect(entry);
   return play;
 }
@@ -2260,7 +2270,8 @@ function attachWindowListeners() {
 }
 
 function setupBridgeIframe() {
-  const label = studioTrigger === 'firstchat' ? 'dock' : 'alerts';
+  // Every named like goes to the reactions feed; the alerts feed carries likes only when the host has like alerts on.
+  const label = studioTrigger === 'firstchat' ? 'dock' : studioTrigger === 'like' ? 'reactions' : 'alerts';
   state.iframe = document.createElement('iframe');
   state.iframe.src =
     `https://vdo.socialstream.ninja/?ln&salt=vdo.ninja&password=${encodeURIComponent(settings.password)}` +
@@ -2447,6 +2458,7 @@ function handleIncomingPayload(payload) {
           if (eventKey === 'giftredemption' || (eventKey === 'new_subscriber' && (entry.isGift === true || entry.meta?.isGift === true))) return;
           if (['subscription_gift', 'giftpurchase', 'subgift'].includes(eventKey)) trigger = 'giftsub';
         }
+        if (studioTrigger === 'share' && (eventKey === 'shared' || eventKey === 'share') && normalizeText(entry.chatname)) trigger = 'share';
         if (studioTrigger !== trigger) return;
       }
       if (alreadyPlayedStudioEvent(entry)) return;

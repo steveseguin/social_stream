@@ -1,29 +1,50 @@
 /* Popup-wide control styles. Keep provider panels on these same tokens. */
-#chat-template-preview, #reactions-style-preview { display:block; width:300px; max-width:100%; height:auto; margin:8px auto 0; border-radius:4px; }
+.options_group .dock-floating-likes-option { display:flex; align-items:center; gap:4px; }
+.dock-floating-likes-option label[for] { display:flex; align-items:baseline; gap:4px; }
+#chat-template-preview { display:block; width:300px; max-width:100%; height:auto; margin:8px auto 0; border-radius:4px; }
 .link > .reactions-style-picker { display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:6px; padding:8px; max-height:none; overflow:visible; word-break:normal; }
 .link .reactions-style-picker select.textInput { width:auto; height:auto; }
 .reactions-style-picker .glowingButton { width:auto; min-width:0; margin:0; }
 .reactions-style-preview { flex-basis:100%; min-width:0; }
 .reactions-style-preview[hidden] { display:none; }
+.reaction-sample-row { display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin:8px 0; }
+.reaction-sample-row strong { display:inline-flex; gap:6px; align-items:center; min-width:8em; }
+.reaction-sample-row strong img { width:18px; height:18px; object-fit:contain; }
+.reaction-sample-row .tts-test-button { margin:0; }
+.reactions_overlay .reaction-range { display:inline-flex; align-items:center; gap:4px; max-width:100%; vertical-align:middle; }
+.reaction-range input[type="range"] { min-width:0; }
+.reaction-range .range-value { white-space:nowrap; direction:ltr; }
+#reactions-sample-status:empty { display:none; }
+#reactions-preview-source { flex-basis:100%; text-align:center; }
+#reactions-motion-preview { max-height:none; padding:0; background:transparent; overflow:visible; }
 #reactions-motion-preview > div {
-    position:relative; overflow:hidden; width:300px; max-width:100%; height:100px;
+    box-sizing:border-box; position:relative; overflow:hidden; width:300px; max-width:100%; height:100px; max-height:none; padding:0;
     margin:8px auto 0; border-radius:4px; background:#252734;
 }
 #reactions-motion-preview span {
-    position:absolute; top:42%; font-size:24px; line-height:1;
-    animation:reaction-preview-travel 2.6s linear infinite;
+    position:absolute; top:42%; font-size:var(--preview-size,24px); line-height:1;
+    animation:reaction-preview-travel var(--preview-duration,2.6s) linear infinite;
 }
 #reactions-motion-preview[data-direction="fall"] span { animation-direction:reverse; }
+#reactions-motion-preview[data-corner] span { animation-name:reaction-preview-corner; animation-direction:normal; }
+#reactions-motion-preview[data-corner][data-direction="fall"] { --preview-start:-40px; --preview-end:60px; }
 #reactions-motion-preview .pixel-heart {
-    width:23px; height:21px; background:linear-gradient(135deg,#ffb6cd 25%,#ff4277 25%,#ff4277 65%,#bf1853 65%);
+    width:.96em; height:.88em; background:linear-gradient(135deg,#ffb6cd 25%,#ff4277 25%,#ff4277 65%,#bf1853 65%);
     clip-path:polygon(0 14%,14% 14%,14% 0,43% 0,43% 14%,57% 14%,57% 0,86% 0,86% 14%,100% 14%,100% 43%,86% 43%,86% 57%,71% 57%,71% 71%,57% 71%,57% 86%,43% 86%,43% 71%,29% 71%,29% 57%,14% 57%,14% 43%,0 43%);
 }
 @keyframes reaction-preview-travel {
     from { transform:translate(-50%,64px) scale(.82); }
-    to { transform:translate(-50%,-70px) scale(1.12); }
+    to { transform:translate(calc(-50% + var(--preview-drift,0px)),-70px) scale(1.12); }
+}
+@keyframes reaction-preview-corner {
+    from { transform:translate(-50%,var(--preview-start,36px)) scale(.82); }
+    to { transform:translate(calc(-50% + var(--preview-drift)),var(--preview-end,-60px)) scale(1.12); }
 }
 @media (prefers-reduced-motion: reduce) {
-    #reactions-motion-preview span { animation-play-state:paused; }
+    #reactions-motion-preview span { animation:none; top:var(--preview-still-y,50%); transform:translate(calc(-50% + var(--preview-drift,0px) * .5),-50%); }
+}
+@media (max-width:420px) {
+    .reaction-sample-row strong { flex-basis:100%; }
 }
 /* SSApp embeds this menu in panels narrower than the extension popup. */
 body.ssapp { min-width:0; }
