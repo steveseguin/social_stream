@@ -93,6 +93,7 @@ document.addEventListener("DOMContentLoaded", function () {
 			if (SSO.isDonationTrigger(nextTrigger)) {
 				if (cfg.mindonation) target.set("mindonation", cfg.mindonation);
 				if (cfg.donationmatch === "exact") target.set("donationmatch", "exact");
+				else if (cfg.maxdonation) target.set("maxdonation", cfg.maxdonation);
 			}
 			["server", "server2", "server3", "localserver", "localserverport", "lanonly"].forEach(function (key) {
 				if (extra.has(key)) { target.set(key, extra.get(key)); }
@@ -144,7 +145,7 @@ document.addEventListener("DOMContentLoaded", function () {
 		if (def.id === "frame" && field.key === "tagbg" && ["lk-signal", "lk-swiss", "lk-neon"].indexOf(cfg.style) !== -1) { return false; }
 		var trigger = SSO.alertFor(def, cfg);
 		if (def.alertTrigger && !trigger && ["session", "password"].indexOf(field.key) !== -1) { return false; }
-		if ((field.key === "mindonation" || field.key === "donationmatch") && !SSO.isDonationTrigger(trigger)) { return false; }
+		if (["mindonation", "maxdonation", "donationmatch"].indexOf(field.key) !== -1 && !SSO.isDonationTrigger(trigger)) { return false; }
 		if (trigger && (cfg.session || "").trim()) {
 			if (["onload", "onshow", "every", "replay", "when", "after"].indexOf(field.key) !== -1) { return false; }
 			if (def.id === "coins3d" && field.key === "length") { return true; }
@@ -328,6 +329,51 @@ document.addEventListener("DOMContentLoaded", function () {
 		text.addEventListener("input", draw); draw();
 	}
 
+	// The SSN session this tab already knows: handed over by the SSN popup (docs/js/gallery-session.js owns the key and
+	// its format), or typed into an editor earlier in the visit. It is offered, never filled in unasked: a blank session
+	// is a real choice (manual or OBS triggers), and the link on this page shows whatever is in the box. A session that
+	// arrived in this page's own link is not remembered, because a shared editor link can carry someone else's.
+	var SESSION_KEY = "ssn-gallery-session";
+	// "session" is also the name of a saved draw list in the wheels and decks; the SSN one comes with a password box.
+	var ssnSession = def.fields.some(function (f) { return f.key === "password" && f.type === "password"; });
+	function knownSession() {
+		try { return new URLSearchParams(sessionStorage.getItem(SESSION_KEY) || ""); } catch (e) { return new URLSearchParams(); }
+	}
+	function rememberSession() {
+		var session = String(cfg.session || "").trim(), known = new URLSearchParams();
+		if (!session) { return; }
+		known.set("session", session);
+		if (cfg.password) { known.set("password", cfg.password); }
+		try { sessionStorage.setItem(SESSION_KEY, known.toString()); } catch (e) {}
+	}
+	function sessionButton(input) {
+		var button = document.createElement("button");
+		button.type = "button";
+		button.className = "btn small";
+		button.textContent = "Use my session ID";
+		function offer() {
+			var own = knownSession().get("session") || "";
+			button.style.display = own && input.value.trim() !== own ? "" : "none";
+		}
+		button.addEventListener("click", function () {
+			var known = knownSession(), password = $("f-password");
+			if (!known.get("session")) { offer(); return; }
+			input.value = known.get("session");
+			input.dispatchEvent(new Event("input", { bubbles: true }));
+			// The session and its password are one pair: a password left from another session would stop it connecting.
+			if (password && password.value !== (known.get("password") || "")) {
+				password.value = known.get("password") || "";
+				password.dispatchEvent(new Event("input", { bubbles: true }));
+			}
+			offer();
+			input.focus();
+		});
+		input.addEventListener("input", offer);
+		input.addEventListener("change", function () { rememberSession(); offer(); });
+		offer();
+		return button;
+	}
+
 	function control(field) {
 		var wrap = document.createElement("div");
 		wrap.className = "fld" + (field.type === "bool" ? " bool" : "");
@@ -454,6 +500,8 @@ document.addEventListener("DOMContentLoaded", function () {
 				});
 				wrap.appendChild(inp);
 				if (field.image) { wrap.appendChild(imageUploadButton(inp)); }
+				if (ssnSession && field.key === "session") { wrap.appendChild(sessionButton(inp)); }
+				if (ssnSession && field.key === "password") { inp.addEventListener("change", rememberSession); }
 			}
 		}
 		if (field.help) {
@@ -552,9 +600,10 @@ document.addEventListener("DOMContentLoaded", function () {
 		if (typeof def.alertTrigger === "function") {
 			var display = new URLSearchParams(query);
 			if (!trigger || !(cfg.session || "").trim()) {
-				["session", "password", "server", "server2", "server3", "localserver", "localserverport", "lanonly", "mindonation", "donationmatch"].forEach(function (key) { display.delete(key); });
+				["session", "password", "server", "server2", "server3", "localserver", "localserverport", "lanonly", "mindonation", "maxdonation", "donationmatch"].forEach(function (key) { display.delete(key); });
 			} else if (!SSO.isDonationTrigger(trigger)) {
 				display.delete("mindonation");
+				display.delete("maxdonation");
 				display.delete("donationmatch");
 			}
 			displayQuery = display.toString();
@@ -567,6 +616,12 @@ document.addEventListener("DOMContentLoaded", function () {
 		var alertHint = "";
 		if (liveAlert) {
 			alertHint = " The live alert stays clear until a matching event arrives. Use Replay to see a sample.";
+			// Amount settings that no donation can meet would leave the alert silent with nothing to show why.
+			if (SSO.isDonationTrigger(trigger) && cfg.donationmatch === "exact" && !(cfg.mindonation > 0)) {
+				alertHint += " <b>Enter an amount:</b> \"Exactly\" 0 matches no donation.";
+			} else if (SSO.isDonationTrigger(trigger) && cfg.donationmatch !== "exact" && cfg.maxdonation > 0 && cfg.maxdonation <= cfg.mindonation) {
+				alertHint += " <b>Raise the limit:</b> \"less than\" must be above the amount, or no donation matches.";
+			}
 		} else if (trigger) {
 			alertHint = " The preview uses sample data. Enter your SSN session ID for live " + (SSO.isDonationTrigger(trigger) ? "donations." : "events.");
 		}

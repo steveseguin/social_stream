@@ -3203,8 +3203,8 @@
 		sizeFor: function (c, thumb) { return thumb ? [960, 540] : [1920, 1080]; },
 		fields: [
 			{ key: "scene", label: "Scene", type: "select", group: "Scene", default: "neon", options: SCENES },
-			{ key: "time", label: "Time of day", type: "select", group: "Scene", default: "", options: [["", "The scene's own"], ["local", "Follow local time"], ["dawn", "Dawn"], ["golden", "Golden hour"], ["sunset", "Sunset"], ["dusk", "Dusk"], ["night", "Night"]], show: { scene: TIMED } },
-			{ key: "weather", label: "Weather", type: "select", group: "Scene", default: "", options: [["", "The scene's own"], ["local", "Follow local weather"], ["clear", "Clear"], ["rain", "Rain"], ["fog", "Fog"], ["snow", "Snow"]] },
+			{ key: "time", label: "Time of day", type: "select", group: "Scene", default: "", options: [["", "Scene default"], ["local", "Follow local time"], ["dawn", "Dawn"], ["golden", "Golden hour"], ["sunset", "Sunset"], ["dusk", "Dusk"], ["night", "Night"]], show: { scene: TIMED } },
+			{ key: "weather", label: "Weather", type: "select", group: "Scene", default: "", options: [["", "Scene default"], ["local", "Follow local weather"], ["clear", "Clear"], ["rain", "Rain"], ["fog", "Fog"], ["snow", "Snow"]] },
 			SSO.weatherPlaceField({ weather: "local" }),
 			{ key: "c1", label: "Sky colour (blank = the scene's own)", type: "color", group: "Colours", default: "" },
 			{ key: "c2", label: "Glow colour (blank = the scene's own)", type: "color", group: "Colours", default: "" },

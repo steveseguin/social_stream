@@ -2431,7 +2431,12 @@ function handleIncomingPayload(payload) {
         if (!(value > 0)) return;
         if (urlParams.get('donationmatch') === 'exact') {
           if (!(settings.minDonationValue > 0) || Math.round(value * 100) !== Math.round(settings.minDonationValue * 100)) return;
-        } else if (value < settings.minDonationValue) return;
+        } else {
+          if (value < settings.minDonationValue) return;
+          // The limit is compared the same way as the amount, so the next tier starts exactly where this one stops.
+          const limit = parseCashValue(urlParams.get('maxdonation'));
+          if (limit > 0 && value >= limit) return;
+        }
         if (!amount) amount = '$' + value.toFixed(2);
       } else {
         let trigger = category;

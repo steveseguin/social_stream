@@ -2748,7 +2748,7 @@
 		sizeFor: function (c, thumb) { return thumb ? [960, 540] : [1920, 1080]; },
 		fields: [
 			{ key: "scene", label: "Scene", type: "select", group: "Scene", default: "forest", options: SCENES },
-			{ key: "time", label: "Time of day", type: "select", group: "Look", default: "", options: [["", "The scene's own"], ["local", "Follow local time"], ["day", "Day"], ["sunset", "Sunset"], ["night", "Night"]] },
+			{ key: "time", label: "Time of day", type: "select", group: "Look", default: "", options: [["", "Scene default"], ["local", "Follow local time"], ["day", "Day"], ["sunset", "Sunset"], ["night", "Night"]] },
 			{ key: "liveweather", label: "Follow local weather", type: "bool", group: "Look", default: false },
 			SSO.weatherPlaceField({ liveweather: true }),
 			{ key: "palette", label: "Colours", type: "select", group: "Look", default: "", options: [["", "The scene's own colours"], ["green", "Handheld green, four shades"], ["grey", "Handheld grey, four shades"], ["sepia", "Warm sepia"], ["blue", "Cold night blue"]] },

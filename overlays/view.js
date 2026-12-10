@@ -39,7 +39,7 @@
 	if (trigger && (params.get("session") || "").trim() && !params.has("preview") && !(params.has("hosted") && window.parent !== window)) {
 		var alerts = new URL("../multi-alerts.html", location.href);
 		var effect = new URL(location.href);
-		["session", "password", "server", "server2", "server3", "localserver", "localserverport", "lanonly", "mindonation", "donationmatch"].forEach(function (key) {
+		["session", "password", "server", "server2", "server3", "localserver", "localserverport", "lanonly", "mindonation", "maxdonation", "donationmatch"].forEach(function (key) {
 			if (params.has(key)) { alerts.searchParams.set(key, params.get(key)); }
 			effect.searchParams.delete(key);
 		});
