@@ -200,6 +200,7 @@ Multi-alert keys use `{n}` for the alert number. For example, `effect2media` set
 | `confetti` | Drop confetti when a name is selected | waitlist / param5 / waitlist |
 | `controls` | Show control panel | tipjar / param12 / tipjar |
 | `cooldown` | Cooldown between alerts ms / Cooldown between alerts | multialerts / numbersetting25, param25 / multialerts |
+| `counter` | Like counter | hypemeter / optionparam4 / hypemeter |
 | `counterall` | Allow viewer adds | meta / param24 / meta |
 | `counters` | Counter definitions | meta / textparam24 / meta |
 | `countgiftredemptions` | Count individual gift recipients too | tipjar / param12 / tipjar |
@@ -270,6 +271,7 @@ Multi-alert keys use `{n}` for the alert number. For example, `effect2media` set
 | `detailscale` | Detail text size 1.00x / Detail text size | multialerts / numbersetting25, param25 / multialerts |
 | `detweet` | Use Twitter branding instead of X | global / setting |
 | `dice` | Respond with a random dice roll on !dice | global / setting |
+| `direction` | Direction | reactions / optionparam27 / reactions |
 | `disableAutoLiveYoutube` | Do not auto-select Live Chat in YouTube Popout | global / setting |
 | `disablebits` | Skip bits/cheer alerts | multialerts / param25 / multialerts |
 | `disableDB` | Disable the local message database | global / setting |
@@ -597,7 +599,7 @@ Multi-alert keys use `{n}` for the alert number. For example, `effect2media` set
 | `lightmode` | Light mode - White page background / Use light theme instead of dark / Light mode / Light mode - Black text, white outline | dock / param1 / dock • emoteswall / param3 / emoteswall • eventsdashboard / param17 / eventsdashboard • hypemeter / param4 / hypemeter • waitlist / param5 / waitlist |
 | `likealerts` | Like alerts | multialerts / param25 / multialerts |
 | `likesound` | Like sound | multialerts / textparam25 / multialerts |
-| `likestyle` | Like preset | multialerts / optionparam25 / multialerts |
+| `likestyle` | Like preset / Like style | multialerts / optionparam25 / multialerts • reactions / optionparam27 / reactions |
 | `limit` | Limit total messages to / Message limit / Visible alerts / Maximum visible reactions: / Limit emotes shown: | chatoverlaytemplate / optionparam30, textparam30 / chatoverlaytemplate • dock / numbersetting • dock / param1 / dock • emoteswall / numbersetting3, param3 / emoteswall • multialerts / optionparam25 / multialerts • overlay / optionparam2 / overlay • reactions / numbersetting27, param27 / reactions |
 | `limitbadges=2` | Show just the first 2 badges | dock / param1 / dock |
 | `limitcharacters` | Max length of dock/relayed chat | global / numbersetting |
@@ -643,6 +645,7 @@ Multi-alert keys use `{n}` for the alert number. For example, `effect2media` set
 | `midiOutputChannel` |  | global / optionsetting |
 | `midiOutputDevice` |  | global / optionsetting |
 | `mindonation` | Minimum donation / bits value (USD) | multialerts / textparam25 / multialerts |
+| `minlikes` | Minimum likes per combo | reactions / numbersetting27, param27 / reactions |
 | `minpoints` | Minimum points threshold | scoreboard / textparam21 / scoreboard |
 | `mintime` | Minimum length-based time ms / Minimum length-based time | ai / numbersetting10, param10 / chatbot |
 | `minvalue=5` | Hide donations under $5 | eventsdashboard / param17 / eventsdashboard |
@@ -824,6 +827,7 @@ Multi-alert keys use `{n}` for the alert number. For example, `effect2media` set
 | `pronounscombined` | Show combined Twitch pronouns when available (example: She/They) | global / setting |
 | `pumpTheNumbers` | Multiply viewer count by 1.75x | global / setting |
 | `putserver` | Send bot replies to a PUT server | ai / param10, textparam10 / chatbot |
+| `quantity` | Quantity | reactions / optionparam27 / reactions |
 | `questionhighlightcolor` | Question highlight color | dock / textparam1 / dock |
 | `questionKeywords` | Custom question keywords | global / setting, textsetting |
 | `queue` | Queue overlapping alerts | multialerts / param25 / multialerts |

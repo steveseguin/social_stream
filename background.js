@@ -680,6 +680,7 @@ var urlParams = new URLSearchParams(window.location.search);
 var devmode = urlParams.has("devmode") || false;
 
 var FacebookDupes = "";
+var facebookLastCommentId = "";
 var FacebookDupesTime = null;
 
 var fetchNode = false;
@@ -5998,13 +5999,17 @@ async function processCapturedMessage(message, sender, pendingCapture) {
 			// since Facebook dupes are a common issue
 			if (sender?.tab?.url) {
 				if (message.chatname && message.chatmessage) {
-					clearInterval(FacebookDupesTime);
-					if (FacebookDupes == message.chatname + ":" + message.chatmessage) {
+					const commentId = /^\d+$/.test(message.meta?.messageId) ? String(message.meta.messageId) : "";
+					const textKey = message.chatname + ":" + message.chatmessage;
+					if (commentId && facebookLastCommentId ? commentId === facebookLastCommentId : FacebookDupes === textKey) {
 						return;
 					} else {
-						FacebookDupes = message.chatname + ":" + message.chatmessage;
+						clearTimeout(FacebookDupesTime);
+						FacebookDupes = textKey;
+						facebookLastCommentId = commentId;
 						FacebookDupesTime = setTimeout(function () {
 							FacebookDupes = "";
+							facebookLastCommentId = "";
 						}, 15000);
 					}
 				}
@@ -6663,6 +6668,10 @@ async function handleRuntimeMessage(request, sender, sendResponseReal) {
 				pushSettingChange();
 			}
 			if (request.setting == "captureliketotals" || request.setting == "captureyoutubelikes") {
+				if (!request.value && hypeLikeTotals.size) {
+					hypeLikeTotals.clear();
+					sendHypeP2P(Object.assign(combineHypeData(), { likes: {} }));
+				}
 				pushSettingChange();
 			}
 			if (request.setting == "bttv") {
@@ -8578,6 +8587,13 @@ async function sendToDestinations(message, individualLikeAlreadyRouted, pendingC
 	}
 	try {
 		if (hasTargetedMetaPayload(message)) {
+			if (message.event === "likes_update" && typeof message.type === "string" && !message.private && !message.filtered) {
+				const count = typeof message.meta === "number" || (typeof message.meta === "string" && message.meta.trim()) ? Number(message.meta) : NaN;
+				if (Number.isSafeInteger(count) && count >= 0 && checkIfAllowed(message.type)) {
+					hypeLikeTotals.set(message.type, { session: streamID, count, at: Date.now() });
+					sendTargetP2P(message, "hype");
+				}
+			}
 			sendTargetP2P(message, "meta");
 			sendTargetP2P(message, "aioverlay");
 		}
@@ -13845,10 +13861,13 @@ function updateViewerCount(data) {
 	sendHypeP2P(combinedData);
 }
 
-function processHype2() {
+function processHype2(peer) {
 	if (!settings.hypemode) {
 		if (hypeInterval) clearInterval(hypeInterval);
 		hypeInterval = null;
+		if (peer && hypeLikeTotals.size && (getSettingFlag("captureliketotals") || getSettingFlag("captureyoutubelikes"))) {
+			sendHypeP2P(combineHypeData(), peer);
+		}
 		return;
 	}
 
@@ -13896,8 +13915,18 @@ function processHype2() {
 	sendHypeP2P(combinedData);
 }
 
+const hypeLikeTotals = new Map();
+
 function combineHypeData() {
 	const result = { chatters: Object.create(null), viewers: Object.create(null), combined: Object.create(null) };
+	if (getSettingFlag("captureliketotals") || getSettingFlag("captureyoutubelikes")) {
+		result.likes = Object.create(null);
+		const now = Date.now();
+		hypeLikeTotals.forEach((entry, type) => {
+			if (entry.session !== streamID || now - entry.at > 130000) hypeLikeTotals.delete(type);
+			else if (checkIfAllowed(type)) result.likes[type] = entry.count;
+		});
+	}
 
 	// Copy active chatters data (only from opted-in sources)
 	for (const sourceType in hype) {
@@ -16004,7 +16033,7 @@ async function initializeTransport(roomStreamID, pass, sdkEnabled, generation) {
 					// Call initializers similar to iframe message handling
 					if (label === "hype") {
 						try {
-							processHype2();
+							processHype2(uuid);
 						} catch (e) {}
 					} else if (label === "ticker") {
 						try {
@@ -16058,7 +16087,7 @@ async function initializeTransport(roomStreamID, pass, sdkEnabled, generation) {
 						if (!uuid || !label) return;
 						if (label === "hype") {
 							try {
-								processHype2();
+								processHype2(uuid);
 							} catch (e) {}
 						} else if (label === "ticker") {
 							try {
@@ -17481,7 +17510,7 @@ eventer(messageEvent, async function (e) {
 					connectedPeers[e.data.UUID] = e.data.value.label;
 					markP2PPeerConnected(e.data.UUID, connectedPeers[e.data.UUID]);
 					if (connectedPeers[e.data.UUID] == "hype") {
-						processHype2();
+						processHype2(e.data.UUID);
 					} else if (connectedPeers[e.data.UUID] == "ticker") {
 						processTicker();
 					} else if (connectedPeers[e.data.UUID] == "waitlist") {
@@ -17513,7 +17542,7 @@ eventer(messageEvent, async function (e) {
 					connectedPeers[e.data.UUID] = e.data.value.label;
 					markP2PPeerConnected(e.data.UUID, connectedPeers[e.data.UUID]);
 					if (connectedPeers[e.data.UUID] == "hype") {
-						processHype2();
+						processHype2(e.data.UUID);
 					} else if (connectedPeers[e.data.UUID] == "ticker") {
 						processTicker();
 					} else if (connectedPeers[e.data.UUID] == "waitlist") {

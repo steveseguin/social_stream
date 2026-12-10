@@ -1,0 +1,78 @@
+/* Artwork shared by the Reactions Overlay and its live style preview. */
+.reaction-art {
+	position: relative;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 1em;
+	height: 1em;
+	box-sizing: border-box;
+	font-family: "Segoe UI Symbol", "Arial", sans-serif;
+	line-height: 1;
+}
+
+.reaction-art[data-art="neon"]::before {
+	content: "\2665\FE0E";
+	color: transparent;
+	-webkit-text-stroke: .036em #fff1fa;
+	filter: drop-shadow(0 0 .025em #ff268d) drop-shadow(0 0 .075em #ff008c) drop-shadow(.035em .045em .01em #81144e);
+}
+
+.reaction-art[data-art="bubble"] {
+	width: .96em;
+	height: .96em;
+	border-radius: 50%;
+	background:
+		radial-gradient(ellipse 18% 9% at 29% 20%, #fff 15%, rgba(255, 255, 255, 0) 100%),
+		radial-gradient(circle at 73% 81%, #f5b3f2, transparent 24%),
+		radial-gradient(circle at 38% 35%, rgba(255, 255, 255, .12) 28%, rgba(91, 222, 255, .32) 65%, #8ca8f5 91%);
+	box-shadow: inset .035em .045em .065em #dcffff, inset -.03em -.04em .08em #a391e0;
+}
+.reaction-art[data-art="bubble"]::before {
+	content: "\2665\FE0E";
+	font-size: .6em;
+	color: #ff72ac;
+	-webkit-text-stroke: .025em #fff0f8;
+	text-shadow: 0 .04em .07em #ad4383;
+}
+
+.reaction-art[data-art="comic"] {
+	--burst-shape: polygon(47% 0, 57% 20%, 78% 5%, 75% 28%, 99% 24%, 85% 44%, 100% 54%, 80% 61%, 90% 83%, 68% 77%, 64% 99%, 49% 83%, 34% 100%, 32% 78%, 7% 88%, 18% 64%, 0 58%, 15% 44%, 2% 27%, 26% 28%, 23% 7%, 39% 20%);
+}
+.reaction-art[data-art="comic"]::before,
+.reaction-art[data-art="comic"]::after {
+	content: "";
+	position: absolute;
+	width: 100%;
+	height: 100%;
+	clip-path: var(--burst-shape);
+	background: #291634;
+}
+.reaction-art[data-art="comic"]::after {
+	content: "!";
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	transform: scale(.85);
+	background: radial-gradient(circle, #f69538 19%, transparent 21%) 0 0 / .18em .18em, linear-gradient(140deg, #fff595 20%, #ffc427 70%);
+	color: #2a1535;
+	font: italic 900 .68em/1 Arial, sans-serif;
+	text-shadow: .035em .035em #fff;
+}
+
+.reaction-art[data-art="gold"] {
+	--star-shape: polygon(50% 0, 62% 34%, 99% 36%, 70% 60%, 80% 97%, 50% 76%, 20% 97%, 30% 60%, 1% 36%, 38% 34%);
+}
+.reaction-art[data-art="gold"]::before,
+.reaction-art[data-art="gold"]::after {
+	content: "";
+	position: absolute;
+	width: 100%;
+	height: 100%;
+	clip-path: var(--star-shape);
+	background: #784315;
+}
+.reaction-art[data-art="gold"]::after {
+	transform: scale(.92);
+	background: conic-gradient(from 0deg at 50% 54%, #fff5aa 0deg 36deg, #ffdc62 36deg 70deg, #dc8b1d 70deg 108deg, #ffca42 108deg 144deg, #ad641d 144deg 180deg, #ed9d20 180deg 216deg, #ffd455 216deg 252deg, #ffed8a 252deg 288deg, #ffc13b 288deg 324deg, #fff9c9 324deg);
+}

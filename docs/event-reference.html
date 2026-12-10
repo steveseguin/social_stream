@@ -1232,11 +1232,11 @@
                             <tr>
                                 <td><code>liked</code></td>
                                 <td>Like storm summaries triggered by TikTok social cards.</td>
-                                <td><code>chatname</code> is included when TikTok exposes it; anonymous/system like cards may still emit. TikTok sends this through the normal background path. The background routes one copy to the Reactions Overlay, then continues to the main chat/events pipeline only when <code>capturelikeevent</code> is enabled.</td>
+                                <td>SSApp, the Chrome Euler source and Lite include <code>meta.likeCount</code> when the connector reports the number of taps in a viewer's batch. When available, <code>meta.messageId</code> identifies the native batch. SSApp and Chrome Euler supply a local <code>meta.likeBatchId</code> when that ID is missing. <code>meta.roomId</code> identifies the room when available. The Reactions Overlay uses counted batches from identified viewers for its optional combo threshold. Enable <code>capturelikeevent</code> to also send individual likes to main chat/events. Anonymous like cards can appear without a name.</td>
                             </tr>
                             <tr>
                                 <td class="status-event"><code>likes_update</code></td>
-                                <td>SSApp receives an authoritative cumulative TikTok LIVE total while <code>captureliketotals</code> is enabled.</td>
+                                <td>SSApp and Chrome Euler relay the reported room total with <code>captureliketotals</code>. The optional Lite proxy adapter uses its own <strong>Relay like totals</strong> setting.</td>
                                 <td><code>meta</code> is the current total integer. SSApp sends the first value immediately, coalesces bursts to at most one update every five seconds, repeats the latest value about every 90 seconds, and sends zero when the stream ends. This is separate from viewer-specific <code>liked</code> events.</td>
                             </tr>
                             <tr>

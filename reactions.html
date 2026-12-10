@@ -21,6 +21,7 @@
 	<meta name="viewport" content="width=device-width,initial-scale=1">
 	<title>Social Stream - Reactions Overlay</title>
 	<link rel="icon" href="./favicon.ico">
+	<link rel="stylesheet" href="themes/reaction-styles.css">
 	<style>
 html, body {
 	margin: 0;
@@ -63,6 +64,12 @@ body {
 	animation: sway 1.1s ease-in-out infinite alternate;
 }
 
+#stage[data-direction="fall"] .reaction {
+	top: -14vh;
+	bottom: auto;
+	--travel: 116vh;
+}
+
 .reaction-content img,
 .reaction-content svg {
 	width: 100% !important;
@@ -77,6 +84,13 @@ body {
 	line-height: 1;
 	font-size: 1em;
 	text-shadow: 0 6px 16px rgba(0, 0, 0, 0.35);
+}
+
+.pixel-heart {
+	width: 0.85em;
+	height: 0.75em;
+	background: linear-gradient(135deg, #ffb6cd 25%, #ff4277 25%, #ff4277 65%, #bf1853 65%);
+	clip-path: polygon(0 14%, 14% 14%, 14% 0, 43% 0, 43% 14%, 57% 14%, 57% 0, 86% 0, 86% 14%, 100% 14%, 100% 43%, 86% 43%, 86% 57%, 71% 57%, 71% 71%, 57% 71%, 57% 86%, 43% 86%, 43% 71%, 29% 71%, 29% 57%, 14% 57%, 14% 43%, 0 43%);
 }
 
 .setup-note {
@@ -107,7 +121,7 @@ body {
 	}
 	100% {
 		opacity: 0;
-		transform: translate3d(var(--drift, 0vw), -116vh, 0) scale(1.18) rotate(var(--spin, 0deg));
+		transform: translate3d(var(--drift, 0vw), var(--travel, -116vh), 0) scale(1.18) rotate(var(--spin, 0deg));
 	}
 }
 
@@ -176,6 +190,14 @@ body {
 	var scaleSetting = parseFloat(urlParams.get("scale") || "1");
 	var speedSetting = parseFloat(urlParams.get("speed") || "1");
 	var burstSetting = parseInt(urlParams.get("burst") || "6", 10);
+	var likeStyle = urlParams.get("likestyle") || "classic";
+	var quantity = urlParams.get("quantity");
+	var direction = urlParams.get("direction") === "fall" ? "fall" : "rise";
+	var minLikes = Number(urlParams.get("minlikes"));
+	var comboEnabled = Number.isSafeInteger(minLikes) && minLikes >= 2 && minLikes <= 1000;
+	var COMBO_PAUSE_MS = 10000;
+	var likeCombos = comboEnabled ? new Map() : null;
+	var recentComboBatches = comboEnabled ? new Map() : null;
 	var limitSetting = parseInt(urlParams.get("limit") || "60", 10);
 	var pageBackground = urlParams.get("pagebg");
 	var alignSetting = normalizeAlign(urlParams.get("align"));
@@ -214,6 +236,7 @@ body {
 
 	stage.setAttribute("data-align", alignSetting || "full");
 	stage.setAttribute("data-layout", layoutSetting);
+	stage.setAttribute("data-direction", direction);
 
 	function clamp(value, min, max) {
 		return Math.max(min, Math.min(max, value));
@@ -292,12 +315,17 @@ body {
 	}
 
 	function buildSignature(payload) {
+		var event = normalizeEventName(payload && payload.event);
+		var meta = payload.meta || {};
+		var id = payload.id || "";
+		if (payload.type === "tiktok" && (event === "liked" || event === "like")) id = meta.messageId || meta.likeBatchId || id;
 		return [
-			normalizeEventName(payload && payload.event),
+			event,
 			payload && payload.type ? payload.type : "",
 			(payload && (payload.userid || payload.username || payload.chatname)) || "",
 			payload && payload.chatmessage ? payload.chatmessage : "",
-			payload && payload.id ? payload.id : ""
+			id,
+			event === "reaction" || likeStyle === "platform" ? meta.reactionType || payload.contentimg || "" : ""
 		].join("|");
 	}
 
@@ -502,6 +530,14 @@ body {
 	}
 
 	function createHeartMarkup(index) {
+		if (likeStyle === "neon" || likeStyle === "bubble" || likeStyle === "comic" || likeStyle === "gold") {
+			return "<span class='reaction-art' data-art='" + likeStyle + "'></span>";
+		}
+		if (likeStyle === "pixel") return "<span class='pixel-heart'></span>";
+		if (likeStyle === "emoji") {
+			var emoji = ["❤️", "🎉", "👏", "🔥", "👍", "✨"];
+			return "<span class='reaction-heart'>" + emoji[index % emoji.length] + "</span>";
+		}
 		var hearts = [
 			"&#10084;&#65039;",
 			"&#x1F9E1;",
@@ -517,22 +553,23 @@ body {
 		return tripleSetting ? 3 : 1;
 	}
 
-	function spawnLikeBurst(payload) {
-		var likeCount = extractLikeCount(payload);
+	function spawnLikeBurst(payload, comboCount) {
+		var likeCount = comboCount || extractLikeCount(payload);
 		var total = burstSetting;
 		var i;
 
-		if (likeCount) {
+		if (likeCount && quantity !== "burst" && quantity !== "single") {
 			total = clamp(Math.round(Math.log(likeCount + 1) * 4), Math.max(4, burstSetting), 20);
 		}
 
-		total = clamp(total * getReleaseMultiplier(), 1, Math.max(limitSetting, 60));
+		total = quantity === "single" ? 1 : clamp(total * getReleaseMultiplier(), 1, Math.max(limitSetting, 60));
+		var platformMarkup = likeStyle === "platform" ? reactionMarkup(payload, true) : "";
 
 		for (i = 0; i < total; i++) {
 			(function (index) {
 				setTimeout(function () {
 					var motion = getMotion("like");
-					createReaction(createHeartMarkup(index), "", {
+					createReaction(platformMarkup || createHeartMarkup(index), "", {
 						size: randomBetween(28, 56) * scaleSetting,
 						left: motion.left,
 						duration: motion.duration,
@@ -545,12 +582,26 @@ body {
 		}
 	}
 
-	function fallbackReactionMarkup(payload) {
-		var text = decodeHtmlText(payload && payload.chatmessage).toLowerCase();
+	function fallbackReactionMarkup(payload, isLike) {
+		var type = payload.meta && payload.meta.reactionType;
+		var body = payload.textonly ? String(payload.chatmessage || "").trim() : decodeHtmlText(payload.chatmessage);
+		var names = { heart: "❤️", love: "❤️", thumbs_up: "👍", thumbsup: "👍", thumbs_down: "👎", thumbsdown: "👎", star: "⭐", clap: "👏", fire: "🔥" };
+		var candidates = [type, body];
+		for (var i = 0; i < candidates.length; i++) {
+			if (typeof candidates[i] !== "string") continue;
+			var token = candidates[i].trim();
+			var name = token.toLowerCase().replace(/[ -]+/g, "_");
+			if (Object.prototype.hasOwnProperty.call(names, name)) token = names[name];
+			if (/^(?:\p{Extended_Pictographic}[\uFE0E\uFE0F\p{Emoji_Modifier}]*(?:\u200D\p{Extended_Pictographic}[\uFE0E\uFE0F\p{Emoji_Modifier}]*)*|\p{Regional_Indicator}{2}|[\d#*]\uFE0F?\u20E3)$/u.test(token)) {
+				return "<span class='reaction-heart'>" + token + "</span>";
+			}
+		}
+		var text = body.toLowerCase();
 		if (text.indexOf("thumb") !== -1) {
 			return "<span class='reaction-heart'>&#128077;</span>";
 		}
-		if (text.indexOf("heart") !== -1 || text.indexOf("like") !== -1) {
+		if (isLike && /^(youtube|youtubeshorts|facebook)$/.test(payload.type)) return "<span class='reaction-heart'>&#128077;</span>";
+		if (isLike || text.indexOf("heart") !== -1 || text.indexOf("like") !== -1) {
 			return "<span class='reaction-heart'>&#10084;&#65039;</span>";
 		}
 		return "<span class='reaction-heart'>&#10024;</span>";
@@ -568,16 +619,13 @@ body {
 		});
 	}
 
-	function spawnSingleReaction(payload) {
+	function reactionMarkup(payload, isLike) {
 		var markup = typeof payload.chatmessage === "string" ? payload.chatmessage : "";
-		var total = getReleaseMultiplier();
-		var i;
-
-		if (!markup || markup.indexOf("<") === -1) {
+		if (!markup || markup.indexOf("<") === -1 || (isLike && (payload.textonly || !/<(?:img|svg)\b/i.test(markup)))) {
 			if (payload && typeof payload.contentimg === "string" && payload.contentimg) {
 				markup = "<img alt='reaction' src='" + escapeReactionAttribute(payload.contentimg) + "'>";
 			} else {
-				markup = fallbackReactionMarkup(payload);
+				markup = fallbackReactionMarkup(payload, isLike);
 			}
 		} else if (payload.textonly) {
 			// textonly=true means a literal chatmessage string, never HTML.
@@ -586,7 +634,14 @@ body {
 			markup = window.SocialStreamChatHTML ? SocialStreamChatHTML.sanitize(markup) : fallbackEscapeHtml(markup);
 		}
 
-		for (i = 0; i < total; i++) {
+		return markup;
+	}
+
+	function spawnSingleReaction(payload) {
+		var markup = reactionMarkup(payload, false);
+		var total = quantity === "single" ? 1 : getReleaseMultiplier();
+		if (quantity === "burst") total = clamp(burstSetting * getReleaseMultiplier(), 1, Math.max(limitSetting, 60));
+		for (var i = 0; i < total; i++) {
 			(function (index) {
 				setTimeout(function () {
 					var motion = getMotion("reaction");
@@ -601,6 +656,36 @@ body {
 				}, index * randomBetween(30, 80));
 			})(i);
 		}
+	}
+
+	function processTikTokCombo(payload) {
+		var count = payload.meta && payload.meta.likeCount;
+		var viewer = payload.userid && String(payload.userid) !== "0" ? payload.userid : payload.username;
+		if (!viewer || !Number.isSafeInteger(count) || count <= 0) return false;
+		var key = JSON.stringify([payload.tid || "", payload.meta.roomId || "", viewer]);
+		var now = Date.now();
+		var messageId = payload.meta.messageId || payload.meta.likeBatchId || payload.msgId || payload.id || (payload.ssnControl && payload.ssnControl.id);
+		if (messageId) {
+			// Keep replay protection across the pause between combos. Relay copies share the batch ID.
+			for (var entry of recentComboBatches) {
+				if (entry[1] > now) break;
+				recentComboBatches.delete(entry[0]);
+			}
+			var batchKey = JSON.stringify([key, messageId]);
+			if (recentComboBatches.has(batchKey)) return false;
+			recentComboBatches.set(batchKey, now + 60000);
+			if (recentComboBatches.size > 10000) recentComboBatches.delete(recentComboBatches.keys().next().value);
+		}
+		var combo = likeCombos.get(key);
+		if (combo) clearTimeout(combo.timer);
+		if (!combo || now - combo.last >= COMBO_PAUSE_MS) combo = { count: 0 };
+		var previous = combo.count;
+		combo.count += count;
+		combo.last = now;
+		combo.timer = setTimeout(function () { likeCombos.delete(key); }, COMBO_PAUSE_MS);
+		likeCombos.set(key, combo);
+		if (previous < minLikes && combo.count >= minLikes) spawnLikeBurst(payload, combo.count);
+		return true;
 	}
 
     if (label === 'reactions') SSNOverlayControl.connect(urlParams, sessionId, 'reactions', processPayload);
@@ -626,6 +711,9 @@ body {
 		if (eventName !== "reaction" && eventName !== "liked" && eventName !== "like") {
 			return false;
 		}
+		if (comboEnabled && payload.type === "tiktok" && eventName !== "reaction") {
+			return processTikTokCombo(payload);
+		}
 		if (wasSeenRecently(payload)) {
 			return false;
 		}
@@ -640,6 +728,11 @@ body {
 	}
 
 	function clearStage() {
+		if (comboEnabled) {
+			likeCombos.forEach(function (combo) { clearTimeout(combo.timer); });
+			likeCombos.clear();
+			recentComboBatches.clear();
+		}
 		while (stage.firstChild) {
 			stage.removeChild(stage.firstChild);
 		}
@@ -739,6 +832,9 @@ body {
 				scale: scaleSetting,
 				speed: speedSetting,
 				burst: burstSetting,
+				quantity: quantity || "auto",
+				direction: direction,
+				likeStyle: likeStyle,
 				limit: limitSetting,
 				pageBackground: pageBackground || "",
 				align: alignSetting || "full",

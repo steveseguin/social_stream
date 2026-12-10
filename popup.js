@@ -1301,6 +1301,7 @@ function applyImportedGeneratedLink(targetId, parsedUrl) {
 
 	setGeneratedLink(targetElement, parsedUrl.href);
 	if (targetId === 'multialerts') syncMultiAlertsPreview();
+	if (targetId === 'reactions') syncReactionStylePreview();
 	if (targetId === "dock") {
 		syncChatOverlayTemplateLinkFromDock();
 		updateStreamElementsImporterLink();
@@ -8675,6 +8676,11 @@ function handleOptionParam(ele, targetId, paramType, sync) {
     
     const paramValue = ele.dataset[paramType];
     if (!paramValue) return false;
+    if (targetId === 'reactions' && ['likestyle', 'quantity', 'direction'].includes(paramValue)) syncReactionStylePreview();
+    if (sync && targetId === 'hypemeter' && paramValue === 'counter' && ['both', 'likes'].includes(ele.value)) {
+        const capture = document.querySelector('input[data-setting="captureliketotals"]');
+        if (capture && !capture.checked) capture.click();
+    }
 
     syncDuplicateParamValues(ele, paramType, paramValue);
     
@@ -10584,12 +10590,69 @@ function attachTipJarTestDonationButtons() {
     });
 }
 
+function syncReactionStylePreview() {
+    const select = document.getElementById('reactions-like-style');
+    const preview = document.getElementById('reactions-style-preview');
+    const motion = document.getElementById('reactions-motion-preview');
+    if (!select || !preview || !motion) return;
+    const selected = select.options[select.selectedIndex] || select.options[0];
+    const style = selected.value || 'classic';
+    const quantity = document.getElementById('reactions-quantity').value;
+    const single = quantity === 'single' || (!quantity && style === 'platform');
+    const fall = document.getElementById('reactions-direction').value === 'fall';
+    const hasArtwork = selected.hasAttribute('data-art');
+    const animated = hasArtwork || style === 'platform' || single || fall;
+    motion.hidden = !animated;
+    preview.parentElement.hidden = animated;
+    if (animated) {
+        const icons = style === 'emoji' ? ['❤️', '🎉', '👏', '🔥', '👍', '✨'] :
+            style === 'platform' ? ['👍'] : ['❤️', '🧡', '💛', '💚', '💙', '💖'];
+        const description = selected.textContent + ', ' + (single ? 'one icon' : 'a burst') + (fall ? ' falling' : ' rising');
+        if (motion.getAttribute('aria-label') === description) return;
+        motion.setAttribute('aria-label', description);
+        motion.dataset.direction = fall ? 'fall' : 'rise';
+        const stage = motion.firstElementChild;
+        stage.textContent = '';
+        const positions = single ? [50] : [24, 52, 74, 36, 65, 43];
+        positions.forEach(function(left, i) {
+            const icon = document.createElement('span');
+            if (hasArtwork) {
+                icon.className = 'reaction-art';
+                icon.dataset.art = style;
+            } else if (style === 'pixel') icon.className = 'pixel-heart';
+            else icon.textContent = icons[i % icons.length];
+            icon.style.left = left + '%';
+            icon.style.animationDelay = (-0.8 - i * 0.32) + 's';
+            stage.appendChild(icon);
+        });
+        return;
+    }
+    const path = 'themes/previews/reactions/' + style;
+    if (preview.getAttribute('src') === path + '.webp') return;
+    preview.previousElementSibling.srcset = path + '-still.webp';
+    preview.src = path + '.webp';
+    preview.alt = selected.textContent + ' floating up the screen';
+}
+
 function attachReactionTestButton() {
     var button = document.getElementById('test-reaction-button');
     if (!button) {
         return;
     }
     button.addEventListener('click', function() {
+        const minLikes = document.querySelector('input[data-param27="minlikes"]');
+        const style = document.getElementById('reactions-like-style');
+        const previewLike = style && style.value !== 'platform' &&
+            (style.value || document.getElementById('reactions-quantity').value || document.getElementById('reactions-direction').value);
+        if ((minLikes && minLikes.checked) || previewLike) {
+            const count = minLikes && minLikes.checked ? Number(document.getElementById('reactions-minlikes').value) : 1;
+            const sample = Date.now().toString();
+            chrome.runtime.sendMessage({ target: 'reactions', message: {
+                type: 'tiktok', event: 'liked', chatname: 'Test viewer', userid: 'sample-' + sample,
+                chatmessage: 'Liked the stream', meta: { source: 'popup_test', likeCount: count, messageId: sample }
+            } }, function() {});
+            return;
+        }
         chrome.runtime.sendMessage({
             message: {
                 chatname: 'YouTube Live',

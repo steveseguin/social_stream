@@ -12435,18 +12435,34 @@ details.wrapper[open] > .collapsible-text {
 					<strong>Reaction-only overlay for floating hearts and other quick reactions.</strong>
 					<p>Use this when you want likes, hearts, thumbs-up, and similar reaction bursts on their own page instead of mixed into chat or the events dashboard.</p>
 					<ul>
-						<li>Zoom reaction icons float up directly from the captured reaction graphic</li>
-						<li>TikTok like events become floating heart bursts</li>
+						<li>Zoom and YouTube reactions can use the original reaction graphic.</li>
+						<li>Choose Platform reaction to show the source icon. Set the quantity and direction in Customize. For TikTok, Minimum likes per combo waits for one viewer to reach your tap count.</li>
 						<li>Transparent background so you can place it anywhere in OBS</li>
 						<li>Optional URL params: <code>&amp;align=right</code>, <code>&amp;layout=fountain</code>, <code>&amp;centerorigin</code>, <code>&amp;scale=1.2</code>, <code>&amp;burst=8</code>, <code>&amp;speed=1.1</code>, <code>&amp;triple</code>, <code>&amp;pagebg=%23000000</code></li>
 					</ul>
 				</div>
 				<div id="reactions" data-raw="" class="single_message"><a href="" id="reactionslink"></a></div>
 				<div id="reactions-edit-status" class="link-edit-status" role="status" aria-live="polite"></div>
-				<div style="margin: 8px 0 12px;">
-					<button type="button" id="test-reaction-button" class="glowingButton" style="width: 190px; margin-left: 0;" title="Open the Reactions Overlay link first, then send a test reaction.">
+				<div class="template-selector reactions-style-picker">
+					<label for="reactions-like-style">Like style</label>
+					<select id="reactions-like-style" class="textInput" data-optionparam27="likestyle">
+						<option value="">Classic hearts</option>
+						<option value="pixel">Pixel hearts</option>
+						<option value="emoji">Emoji mix</option>
+						<option value="platform" title="Use the source's reaction icon, such as a TikTok heart or YouTube thumbs-up.">Platform reaction</option>
+						<option value="neon" data-art>Neon hearts</option>
+						<option value="bubble" data-art>Bubble hearts</option>
+						<option value="comic" data-art>Comic pop</option>
+						<option value="gold" data-art>Gold stars</option>
+					</select>
+					<button type="button" id="test-reaction-button" class="glowingButton" title="Open the Reactions Overlay link first, then send a test reaction.">
 						<span>Send test reaction</span>
 					</button>
+					<picture class="reactions-style-preview">
+						<source media="(prefers-reduced-motion: reduce)" srcset="themes/previews/reactions/classic-still.webp">
+						<img id="reactions-style-preview" src="themes/previews/reactions/classic.webp" width="300" height="100" loading="lazy" alt="Classic hearts floating up the screen">
+					</picture>
+					<div id="reactions-motion-preview" class="reactions-style-preview" role="img" hidden><div></div></div>
 				</div>
 			</div>
 			<a href="" id="reactions-options" data-panel-section="reactions"></a>
@@ -12487,7 +12503,7 @@ details.wrapper[open] > .collapsible-text {
 										</select>
 									</span>
 								</div>
-								<div title="Make every reaction appear from the same point at the bottom-center of the screen.">
+								<div title="Release reactions from the horizontal center of the screen.">
 									<label class="switch">
 										<input type="checkbox" id="reactions-center-origin-toggle" data-param27="centerorigin" />
 										<span class="slider round"></span>
@@ -12503,6 +12519,29 @@ details.wrapper[open] > .collapsible-text {
 								</div>
 
 								<h3><span class="popup-control-icon" aria-hidden="true">✨</span>Motion &amp; Density</h3>
+								<div class="textInputContainer">
+									<select class="textInput" id="reactions-quantity" data-optionparam27="quantity">
+										<option value="">Automatic</option>
+										<option value="single">Single</option>
+										<option value="burst">Burst</option>
+									</select>
+									<label for="reactions-quantity" title="Automatic uses bursts for likes and individual icons for other reactions. Single releases exactly one icon per qualifying event.">Quantity</label>
+								</div>
+								<div class="textInputContainer">
+									<select class="textInput" id="reactions-direction" data-optionparam27="direction">
+										<option value="">Rise</option>
+										<option value="fall">Fall</option>
+									</select>
+									<label for="reactions-direction">Direction</label>
+								</div>
+								<div title="Burst once when one TikTok viewer reaches this many taps. A 10-second pause starts a new combo. Requires a source that reports taps per viewer.">
+									<label class="switch">
+										<input type="checkbox" data-param27="minlikes" aria-labelledby="reactions-minlikes-label">
+										<span class="slider round"></span>
+									</label>
+									<label id="reactions-minlikes-label" for="reactions-minlikes">Minimum likes per combo</label>
+									<input type="number" id="reactions-minlikes" class="numberInput" min="2" max="1000" value="10" data-numbersetting27="minlikes">
+								</div>
 								<div>
 									<label class="switch">
 										<input type="checkbox" data-param27="scale" />
@@ -12773,6 +12812,14 @@ details.wrapper[open] > .collapsible-text {
                                     <span data-translate="viewer-overlay-track-chatters">🚦 Track active chatters</span>
                                 </div>
 								<h3><span class="popup-control-icon" aria-hidden="true">⚙️</span><span data-translate="other-customization-options">Other customization options</span></h3>
+								<div class="textInputContainer" title="Selecting a like counter enables Send platform like totals.">
+									<select class="textInput" id="hype-like-counter" data-optionparam4="counter">
+										<option value="">Off</option>
+										<option value="likes">Likes only</option>
+										<option value="both">Viewers and likes</option>
+									</select>
+									<label for="hype-like-counter">Like counter</label>
+								</div>
                                 <div>
                                     <label class="switch">
                                         <input type="checkbox" data-param4="alignright" />
@@ -18888,11 +18935,12 @@ details.wrapper[open] > .collapsible-text {
         <script src="shared/tts/openai-realtime.js"></script>
         <script src="shared/alerts/sound-library.js"></script>
         <script src="shared/commands/core.js?v=f1d3a320b517"></script>
-        <link rel="stylesheet" href="popup-ui.css?v=0dad6440173a">
+        <link rel="stylesheet" href="themes/reaction-styles.css">
+        <link rel="stylesheet" href="popup-ui.css?v=2a8cdcd17ce6">
         <script src="shared/captions/languages.js"></script>
         <script src="shared/config/chat-overlay-timing.js"></script>
         <script src="games/stream-packs.js"></script>
-        <script type="text/javascript" src="popup.js?v=e340d172cf92"></script>
+        <script type="text/javascript" src="popup.js?v=14cceee88617"></script>
         <script src="shared/config/source-icons.js"></script>
         <script src="shared/config/source-icon-picker.js"></script>
         <script src="js/popup-capture-reminder.js"></script>

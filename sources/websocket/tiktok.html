@@ -25,12 +25,13 @@
 </head>
 <body>
 	<h1><img src="../images/tiktok.png" alt="">TikTok via Euler</h1>
-	<p>Connect a live channel to the Social Stream Ninja Chrome extension. Keep this tab open for chat and viewer counts.</p>
+	<p>Connect a live channel to the Social Stream Ninja Chrome extension. Keep this tab open for chat and live counts.</p>
 	<form id="tiktok-euler">
 		<label for="channel">TikTok username</label>
 		<input id="channel" placeholder="@username" required autocomplete="off" spellcheck="false" disabled>
 		<label for="key">Euler API key</label>
 		<input id="key" type="password" required autocomplete="off" disabled>
+		<label><input id="like-reactions" type="checkbox" style="display:inline;width:auto;margin:0"> Send like reactions</label>
 		<button id="connect" type="submit" disabled>Connect</button>
 		<button id="disconnect" type="button" hidden>Disconnect</button>
 		<a href="https://www.eulerstream.com/dashboard" target="_blank" rel="noopener noreferrer">Get an Euler key</a>

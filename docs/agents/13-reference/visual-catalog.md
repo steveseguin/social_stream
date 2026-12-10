@@ -970,6 +970,12 @@ These scripts load with the gallery and provide helpers, presets, tags or effect
 - [overlays/templates/winter.js](../../../overlays/templates/winter.js)
 - [overlays/templates/winterscenes.js](../../../overlays/templates/winterscenes.js)
 
+## Reactions Overlay
+
+Choose a **Like style** beside the preview. The choices are Classic hearts, Pixel hearts, Emoji mix, Platform reaction, Neon hearts, Bubble hearts, Comic pop and Gold stars. Use **Quantity** for a single icon or burst and **Direction** to rise or fall. Use **Minimum likes per combo** to release the effect when a TikTok viewer reaches the selected number of taps. Ten seconds between batches starts a new combo. [Reactions Overlay](../../../reactions.html)
+
+In **Viewer Count & Chat Activity**, choose **Like counter** to show platform totals alone or beside viewers. [Viewer Count overlay](../../../hype.html)
+
 ## Animated Multi-Alerts presets
 
 Choose a preset for each alert type in the Multi-Stream Alert Box. [Browse the animated alert gallery](../../overlay-gallery.html?search=animated%20alert).

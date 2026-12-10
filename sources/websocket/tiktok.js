@@ -15,6 +15,12 @@
 	const connect = document.getElementById('connect');
 	const disconnect = document.getElementById('disconnect');
 	const seen = new Map();
+	const seenLikes = new Set();
+	const likeReactions = document.getElementById('like-reactions');
+	if (likeReactions) {
+		likeReactions.checked = localStorage.getItem('ssn.euler.likeReactions') === '1';
+		likeReactions.addEventListener('change', function () { localStorage.setItem('ssn.euler.likeReactions', likeReactions.checked ? '1' : '0'); });
+	}
 	let room = '';
 	let account = '';
 	let socket = null;
@@ -23,6 +29,10 @@
 	let enabled = false;
 	let settings = {};
 	let viewers = null;
+	let likes = null;
+	let likeTimer = null;
+	let lastLikeSentAt = 0;
+	let likeSequence = 0;
 
 	function flag(name) {
 		const setting = settings[name];
@@ -41,6 +51,26 @@
 		}
 	}
 
+	function wantsLikeTotal() {
+		return enabled && (flag('captureliketotals') || flag('captureyoutubelikes'));
+	}
+
+	function publishLikes() {
+		likeTimer = null;
+		if (likes !== null && wantsLikeTotal()) {
+			lastLikeSentAt = Date.now();
+			send({ message: { type: 'tiktok', event: 'likes_update', meta: likes } });
+		}
+	}
+
+	function resetLikes() {
+		clearTimeout(likeTimer);
+		likeTimer = null;
+		if (likes !== null && wantsLikeTotal()) send({ message: { type: 'tiktok', event: 'likes_update', meta: 0 } });
+		likes = null;
+		lastLikeSentAt = 0;
+	}
+
 	function send(request) {
 		chrome.runtime.sendMessage(chrome.runtime.id, request, function () { void chrome.runtime.lastError; });
 	}
@@ -53,6 +83,7 @@
 	}
 
 	function stop(message) {
+		resetLikes();
 		clearTimeout(retryTimer);
 		retryTimer = null;
 		const previous = socket;
@@ -72,21 +103,55 @@
 		if (seen.size > 5000) seen.delete(seen.keys().next().value);
 	}
 
+	function setRoom(id) {
+		if (!id || String(id) === '0' || room === String(id)) return;
+		// History can arrive before roomInfo. Only a switch from a known room starts a new ledger.
+		if (room) {
+			resetLikes();
+			seenLikes.clear();
+			seen.clear();
+		}
+		room = String(id);
+	}
+
 	function handleEvent(event) {
 		const data = event.data;
 		if (!data || !enabled) return;
+		if (event.type === 'WebcastChatMessage' || event.type === 'WebcastLikeMessage') setRoom(data.common && data.common.roomId);
 		if (event.type === 'roomInfo') {
-			const id = data.roomInfo && data.roomInfo.id;
-			if (id && room !== String(id)) {
-				room = String(id);
-				seen.clear();
-			}
+			setRoom(data.roomInfo && data.roomInfo.id);
 			status.textContent = 'Connected to @' + account + '.';
 			retries = 0;
 		} else if (event.type === 'WebcastRoomUserSeqMessage') {
 			if (!Number.isSafeInteger(data.viewerCount) || data.viewerCount < 0) return;
 			viewers = data.viewerCount;
 			publishViewers();
+			if (likes !== null && likeTimer === null && Date.now() - lastLikeSentAt >= 60000) publishLikes();
+		} else if (event.type === 'WebcastLikeMessage') {
+			const wantReactions = (likeReactions && likeReactions.checked) || flag('capturelikeevent');
+			if (!wantReactions && !wantsLikeTotal()) return;
+			const id = data.common && data.common.msgId;
+			if (id && id !== '0') {
+				if (seenLikes.has(id)) return;
+				seenLikes.add(id);
+				if (seenLikes.size > 5000) seenLikes.delete(seenLikes.values().next().value);
+			}
+			if (Number.isSafeInteger(data.totalLikeCount) && data.totalLikeCount >= 0) {
+				likes = data.totalLikeCount;
+				if (wantsLikeTotal() && likeTimer === null) {
+					const delay = 5000 - (Date.now() - lastLikeSentAt);
+					if (delay > 0) likeTimer = setTimeout(publishLikes, delay);
+					else publishLikes();
+				}
+			}
+			if (!wantReactions) return;
+			const user = data.user || {};
+			const meta = { roomId: (data.common && data.common.roomId) || room || account };
+			if (Number.isSafeInteger(data.likeCount) && data.likeCount > 0) meta.likeCount = data.likeCount;
+			if (id && id !== '0') meta.messageId = id;
+			else meta.likeBatchId = Date.now().toString(36) + '-' + (++likeSequence);
+			send({ message: { type: 'tiktok', event: 'liked', userid: user.userId || '', username: user.uniqueId || '',
+				chatname: user.nickname || user.uniqueId || '', chatmessage: 'Liked the stream', textonly: true, meta: meta } });
 		} else if (event.type === 'WebcastChatMessage') {
 			const user = data.user || {};
 			if (typeof data.comment !== 'string' || !data.comment || !(user.nickname || user.uniqueId)) return;
@@ -153,6 +218,7 @@
 
 	function applySettings(response) {
 		if (!response) return;
+		const hadTotals = wantsLikeTotal();
 		if (response.settings) settings = response.settings;
 		if (typeof response.state === 'boolean') enabled = response.state;
 		if (!enabled) {
@@ -164,6 +230,7 @@
 			if (status.textContent.indexOf('Social Stream Ninja') !== -1) status.textContent = 'Ready to connect.';
 		} else {
 			publishViewers();
+			if (!hadTotals && wantsLikeTotal() && likeTimer === null) publishLikes();
 		}
 	}
 
@@ -179,7 +246,7 @@
 			status.textContent = 'This channel is excluded by your TikTok channel setting in SSN.';
 			return;
 		}
-		if (account !== name) { room = ''; seen.clear(); }
+		if (account !== name) { room = ''; seen.clear(); seenLikes.clear(); }
 		account = name;
 		retries = 0;
 		controls(true);

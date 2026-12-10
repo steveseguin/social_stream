@@ -1,5 +1,30 @@
 /* Popup-wide control styles. Keep provider panels on these same tokens. */
-#chat-template-preview { display:block; width:300px; max-width:100%; height:auto; margin:8px auto 0; border-radius:4px; }
+#chat-template-preview, #reactions-style-preview { display:block; width:300px; max-width:100%; height:auto; margin:8px auto 0; border-radius:4px; }
+.link > .reactions-style-picker { display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:6px; padding:8px; max-height:none; overflow:visible; word-break:normal; }
+.link .reactions-style-picker select.textInput { width:auto; height:auto; }
+.reactions-style-picker .glowingButton { width:auto; min-width:0; margin:0; }
+.reactions-style-preview { flex-basis:100%; min-width:0; }
+.reactions-style-preview[hidden] { display:none; }
+#reactions-motion-preview > div {
+    position:relative; overflow:hidden; width:300px; max-width:100%; height:100px;
+    margin:8px auto 0; border-radius:4px; background:#252734;
+}
+#reactions-motion-preview span {
+    position:absolute; top:42%; font-size:24px; line-height:1;
+    animation:reaction-preview-travel 2.6s linear infinite;
+}
+#reactions-motion-preview[data-direction="fall"] span { animation-direction:reverse; }
+#reactions-motion-preview .pixel-heart {
+    width:23px; height:21px; background:linear-gradient(135deg,#ffb6cd 25%,#ff4277 25%,#ff4277 65%,#bf1853 65%);
+    clip-path:polygon(0 14%,14% 14%,14% 0,43% 0,43% 14%,57% 14%,57% 0,86% 0,86% 14%,100% 14%,100% 43%,86% 43%,86% 57%,71% 57%,71% 71%,57% 71%,57% 86%,43% 86%,43% 71%,29% 71%,29% 57%,14% 57%,14% 43%,0 43%);
+}
+@keyframes reaction-preview-travel {
+    from { transform:translate(-50%,64px) scale(.82); }
+    to { transform:translate(-50%,-70px) scale(1.12); }
+}
+@media (prefers-reduced-motion: reduce) {
+    #reactions-motion-preview span { animation-play-state:paused; }
+}
 /* SSApp embeds this menu in panels narrower than the extension popup. */
 body.ssapp { min-width:0; }
 .timer-playback { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:12px; }
