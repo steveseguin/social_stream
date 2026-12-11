@@ -7089,8 +7089,10 @@ async function forwardChatMessage(evt, bridgeMeta) {
         }
         if (nativeMessageId) {
             messagePayload.meta = { messageId: nativeMessageId };
-            const sentAt = toTimestampMs(message.created_at || payload.created_at);
-            if (sentAt > 0) messagePayload.meta.createdAt = sentAt;
+            if (isSettingEnabled('blocklistedwords') && isSettingEnabled('listedwordsplit')) {
+                const sentAt = toTimestampMs(message.created_at || payload.created_at);
+                if (sentAt > 0) messagePayload.meta.createdAt = sentAt;
+            }
         }
         if (ids?.userId) {
             messagePayload.userid = ids.userId;

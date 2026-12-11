@@ -5830,6 +5830,7 @@ function cancelPendingModeratedCaptures(deletion) {
 }
 
 let globalWordPolicy = null;
+let wordFilterLoading = null;
 const heldWordMessages = new Set();
 
 function getGlobalWordPolicy() {
@@ -5848,6 +5849,16 @@ function getGlobalWordPolicy() {
 // Register fragments on arrival, before a slow command or an ordered batch can separate them.
 function checkGlobalWordFilter(message, tab) {
 	if (!getSettingFlag("blocklistedwords") || !message || typeof message.chatmessage !== "string" || !message.chatmessage) return false;
+	if (!window.SSNWordFilter) {
+		const words = getSettingField("listedwords", "textsetting", "");
+		if (typeof words !== "string" || !words.trim()) return false;
+		if (!wordFilterLoading) {
+			wordFilterLoading = loadScript("./shared/utils/sourceAutoBan.js").then(() => {
+				if (!window.SSNWordFilter) throw new Error("Could not load the custom word filter");
+			}).finally(() => { wordFilterLoading = null; });
+		}
+		return wordFilterLoading.then(() => checkGlobalWordFilter(message, tab));
+	}
 	const policy = getGlobalWordPolicy();
 	if (!policy?.match) return false;
 	const text = !message.textonly && /[<&]/.test(message.chatmessage) ? decodeAndCleanHtml(message.chatmessage, true) : message.chatmessage;
@@ -6880,7 +6891,9 @@ async function handleRuntimeMessage(request, sender, sendResponseReal) {
 			// Forward platform-only deletes: the sender can request a platform clear without a message ID or user.
 			if (isExtensionOn && (request.delete.type || request.delete.chatname || request.delete.id)) {
 				forgetLocalCensorMessages(request.delete, sender?.tab);
-				if (heldWordMessages.size) forgetHeldWordMessages(request.delete, sender?.tab);
+				// Apply deletions after earlier fragments register during the first matcher load.
+				if (wordFilterLoading) wordFilterLoading.then(() => forgetHeldWordMessages(request.delete, sender?.tab), () => {});
+				else if (heldWordMessages.size) forgetHeldWordMessages(request.delete, sender?.tab);
 				cancelPendingModeratedCaptures(request.delete);
 				sendToDestinations({ delete: request.delete });
 			}
@@ -6946,6 +6959,7 @@ async function handleRuntimeMessage(request, sender, sendResponseReal) {
 			}
 		} else if (request.cmd === "youtubeWordFilterPoll") {
 			sendResponse({ state: isExtensionOn });
+			if (wordFilterLoading) await wordFilterLoading;
 			if (isExtensionOn && globalWordPolicy?.tracker && typeof request.connection === "string" && Number.isFinite(request.through)) {
 				globalWordPolicy.tracker.pollComplete(Math.min(request.through, Date.now()), "youtube-ws:" + request.connection);
 			}

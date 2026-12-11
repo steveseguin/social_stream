@@ -13,7 +13,7 @@
 	};
 	var worlds = [
 		["northpolelayover", "North Pole Layover", "A stranded bush pilot makes a home under his broken wing. Someone else has been tending the fire.", "winter"],
-		["lastlighthouse", "The Last Lighthouse Keeper", "A keeper goes about his rounds. Some nights a distant light answers.", "ocean"],
+		["lastlighthouse", "The Last Lighthouse Keeper", "A keeper goes about his rounds. Some nights a distant light answers.", "ocean", "lighthouse"],
 		["lunarcastaway", "Lunar Castaway", "A marooned astronaut salvages a radio from his lander and listens for an answer from Earth.", "space"],
 		["moonjanitor", "The Moon Janitor", "One caretaker, a quiet landing pad and a set of footprints he never made.", "space"],
 		["rainhouse", "The Rainhouse Botanist", "A botanist tends her glasshouse in the rain. An unmarked seed envelope turns up among the pots.", "garden", "rainhouse"],
@@ -27,12 +27,12 @@
 		if (world[4]) {
 			libs.push("overlays/templates/quiet-shifts-workshop.js?v=1","overlays/templates/quiet-shifts-"+world[4]+".js?v=1");
 		} else {
-			libs.push("overlays/templates/quiet-shifts-stories.js?v=5");
+			libs.push("overlays/templates/quiet-shifts-stories.js?v=6");
 		}
 		if (illustrated) {
 			fields.push({ key: "time", label: "Time of day", group: "Scene", type: "select", default: "cycle",
 				options: [["cycle","Slow cycle"],["local","Local time"],["dawn","Morning"],["day","Day"],["dusk","Dusk"],["night","Night"]] });
-			libs.push("overlays/templates/quiet-shifts-crew.js?v=3","overlays/templates/quiet-shifts-weather.js?v=3");
+			libs.push("overlays/templates/quiet-shifts-crew.js?v=4","overlays/templates/quiet-shifts-weather.js?v=3");
 		}
 		fields.push(K.CANVAS_FIELD);
 		SSO.register({
@@ -123,6 +123,8 @@
 			return choices[Math.floor(Math.random() * choices.length)];
 		}
 		function advance(dt) {
+			// Finish drawing the keeper's catch or handoff before starting his next activity.
+			if (index === activity.beats.length) begin(pick());
 			state.time += dt; state.tracks = Math.max(0, state.tracks - dt);
 			if (id === "northpolelayover") state.fuel = Math.max(0, state.fuel - dt);
 			var b = activity.beats[index], dx = b.x - state.x;
@@ -148,7 +150,7 @@
 			if (activity.finish) activity.finish(state);
 			memory.recent.push(activity.id); memory.recent = memory.recent.slice(-5);
 			memory.rounds++; checkDate(); save();
-			begin(pick());
+			if (id !== "lastlighthouse") begin(pick());
 		}
 		begin(book.activities[0]);
 		var photo = new Image();

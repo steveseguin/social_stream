@@ -4590,8 +4590,9 @@ function enableBackgroundKeepAlive() {
 		// Scope split-word decisions to this source page and connection across relay batches.
 		const blockListed = settings.blocklistedwords === true || settings.blocklistedwords?.setting === true;
 		const splitWords = settings.listedwordsplit === true || settings.listedwordsplit?.setting === true;
-		const wordFilterConnection = blockListed && splitWords && connection.videoId && document.documentElement.hasAttribute('data-ss-youtube-word-poll')
+		const wordFilterConnection = blockListed && splitWords && connection.videoId
 			? JSON.stringify([wordFilterPageId, connection.generation, connection.videoId]) : null;
+		const confirmWordPoll = shouldScheduleNextPoll && wordFilterConnection && document.documentElement.hasAttribute('data-ss-youtube-word-poll');
 		const awaitRichChatSync = options.awaitRichChatSync === true;
 		const recommendedInterval = data.pollingIntervalMillis || youtubeRecommendedInterval || 5000;
 		youtubeRecommendedInterval = recommendedInterval;
@@ -4682,7 +4683,7 @@ function enableBackgroundKeepAlive() {
 							messageId: item.id,
 							videoId: richChatVideoId,
 							wordFilterConnection,
-							polled: shouldScheduleNextPoll,
+							polled: confirmWordPoll,
 							authorName: item.authorDetails.displayName.replace(/^@/, ''),
 							message: item.snippet.displayMessage || item.snippet.textMessageDetails?.messageText || '',
 							plainTextMessage: textMessageDetails.messageText || '',
@@ -4899,7 +4900,7 @@ function enableBackgroundKeepAlive() {
 		const itemCount = normalizedItems.length;
 		if (shouldScheduleNextPoll && itemCount < LIVE_CHAT_MAX_RESULTS) {
 			youtubeAutoBan?.pollComplete?.(lastPollingTime, connection.generation);
-			if (wordFilterConnection) {
+			if (confirmWordPoll) {
 				// Chat awaiting badge or emoji resolution can still continue a word.
 				let through = pollStartedAt;
 				for (const pending of pendingYouTubeMessages) {
@@ -7477,10 +7478,10 @@ function enableBackgroundKeepAlive() {
 					} else if (messageData.messageId) {
 						outgoingMessage.meta = { messageId: String(messageData.messageId) };
 					}
-					const sentAt = messageData.publishedAt && new Date(messageData.publishedAt).getTime();
-					if (sentAt > 0 && outgoingMessage.meta) {
-						outgoingMessage.meta.createdAt = sentAt;
-						if (messageData.wordFilterConnection) {
+					if (messageData.wordFilterConnection && outgoingMessage.meta) {
+						const sentAt = messageData.publishedAt && new Date(messageData.publishedAt).getTime();
+						if (sentAt > 0) {
+							outgoingMessage.meta.createdAt = sentAt;
 							outgoingMessage.meta.youtubeWordFilterConnection = messageData.wordFilterConnection;
 							if (messageData.polled) outgoingMessage.meta.youtubeWordFilterPolled = true;
 						}

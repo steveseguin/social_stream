@@ -45,12 +45,10 @@
 		case "chop": return loop([4,4,5,5,6,7,7,4],t / 2.15);
 		case "cleanPanel": return loop(wipe,t / 2.4);
 		case "sweep": return loop(work,t / 2);
-		case "polish": return who === "keeper" ? loop(work,t / 2.8) : 16;
-		case "scrub": return 14;
-		case "laundry": return t%5.6<2.8?14:t%5.6<4.25?15:8;
+		case "polish": return 16;
 		case "radio": return who === "pilot" ? (slow < 5.2 ? 19 : 8) : 9;
 		case "signal": return t % 4.8 < 2.9 ? 17 : 16;
-		case "fish": return who === "keeper" ? (t % 6.3 < 4.6 ? 18 : 19) : 12;
+		case "fish": return 12;
 		case "warm": return t % 4.2 < 3.4 ? 17 : 16;
 		case "repair": return who === "pilot" && s.cue === "spark" ? 18 : 14;
 		case "inspect": return who === "janitor" && slow > 3.7 ? 9 : 14;
@@ -82,11 +80,12 @@
 	}
 	SSO.shiftCrew = function(who,book) {
 		var sheet=artwork(who+"-poses"), cold, mittens, coldMittens;
-		if(!book.frames && !visitors) visitors=artwork("visitors");
+		if((!book.frames || who==="keeper") && !visitors) visitors=artwork("visitors");
 		if(!props && (who==="pilot" || who==="keeper")) props=artwork("camp-and-quay");
 		return function(g,s) {
 			if (!sheet.complete || !sheet.naturalWidth) {
-				if(!book.frames) A.person(g,who,s.x,s.y,s.facing,s.pose,s.time,!!s.seen.openGift);
+				if(book.fallback && sheet.complete) book.fallback(g,s);
+				else if(!book.frames) A.person(g,who,s.x,s.y,s.facing,s.pose,s.time,!!s.seen.openGift);
 				return;
 			}
 			var sequence=book.frames && book.frames[s.pose];
@@ -113,7 +112,9 @@
 				g.translate(0,-1.8*Math.sin(step*Math.PI));
 			}
 			var lean=working ? .047*Math.sin(s.beatTime*3.1) : s.pose==="fish" ? .025*Math.sin(t*1.7) : .008*breath;
-			g.transform(1,0,lean,1+breath*.009,0,0);
+			// Keep line ends registered to the water and the washing line.
+			if(!book.fixedHands || !book.fixedHands[s.pose])
+				g.transform(1,0,lean,1+breath*.009,0,0);
 			if(gift && !mittens) mittens=palette(sheet,true,false);
 			g.drawImage(gift?mittens:sheet,sx,sy,176,128,-58,-120,176,128);
 			if(light>.02) {
@@ -129,22 +130,10 @@
 				A.line(g,"#86552e",2.7,20,-31,56,-57+lift);A.line(g,"#c1a178",1.8,56,-57+lift,70,-60+lift);
 				A.line(g,"rgba(207,228,231,.76)",1,70,-60+lift,64,3);
 			}
-			if(who==="keeper" && s.pose==="fish") {
-				var tip=frame===18 ? [73,-72] : [76,-95];
-				A.line(g,"rgba(208,222,219,.7)",1,tip[0],tip[1],tip[0]+10+2*Math.sin(t),-5);
-			}
-			if(who==="keeper" && s.pose==="scrub") {
-				var bx=65+13*Math.sin(t*3.1);
-				A.line(g,"#bc9970",2.8,48,-17,bx,-2);A.line(g,"#a89875",5,bx-7,-1,bx+6,-1);
-			}
-			if(who==="keeper" && s.pose==="laundry" && frame!==8) {
-				A.item(g,"sock",frame===14?55:45,frame===14?-3:-75,1,1.9);
-			}
-			if(who==="keeper" && s.pose==="signal") {
-				A.glow(g,frame===17?52:-15,frame===17?-75:-22,15,"255,199,97",.6);
-			}
+			if(book.handProps) book.handProps(g,s,frame);
 			if((who==="pilot" || who==="keeper") && s.pose==="cup") {
 				var cx=frame===9?21:23, cy=frame===9?-58:-76;
+				if(who==="keeper") {cx=frame===9?27:29;cy=frame===9?-69:-89;}
 				for(var i=0;i<3;i++){
 					var u=(t*.4+i/3)%1;
 					A.oval(g,"rgba(247,233,208,"+(.42*(1-u))+")",cx+Math.sin(u*5+i)*3-u*4,cy-u*17,1.2+u*2.4,2+u*2);
