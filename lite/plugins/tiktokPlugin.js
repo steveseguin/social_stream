@@ -10,6 +10,7 @@ const SESSION_ID_KEY = 'tiktok.sessionId';
 const INCLUDE_GIFTS_KEY = 'tiktok.includeGifts';
 const INCLUDE_FOLLOWS_KEY = 'tiktok.includeFollows';
 const INCLUDE_LIKES_KEY = 'tiktok.includeLikes';
+const INCLUDE_LIKE_TOTALS_KEY = 'tiktok.includeLikeTotals';
 
 // TODO: Remove the lite/vendor fallback once all deployments ship shared/vendor/socket.io.min.js.
 const SOCKET_IO_SOURCES = [
@@ -37,6 +38,12 @@ function normalizeServerUrl(value) {
 function toNumber(value) {
   const num = Number(value);
   return Number.isFinite(num) ? num : null;
+}
+
+function readLikeCount(value) {
+  if (typeof value !== 'number' && !(typeof value === 'string' && /^\d+$/.test(value))) return null;
+  const count = Number(value);
+  return Number.isSafeInteger(count) && count >= 0 ? count : null;
 }
 
 function normalizeScriptOverride(value) {
@@ -121,6 +128,8 @@ export class TikTokPlugin extends BasePlugin {
     this.includeGiftsInput = null;
     this.includeFollowsInput = null;
     this.includeLikesInput = null;
+    this.likeTotal = null;
+    this.likeTotalTimer = null;
     this.statusLabel = null;
 
     this.connector = null;
@@ -236,7 +245,7 @@ export class TikTokPlugin extends BasePlugin {
     includeLikes.className = 'checkbox';
     const includeLikesInput = document.createElement('input');
     includeLikesInput.type = 'checkbox';
-    includeLikesInput.checked = storage.get(INCLUDE_LIKES_KEY, false);
+    includeLikesInput.checked = storage.get(INCLUDE_LIKES_KEY, true);
     includeLikesInput.addEventListener('change', () => {
       storage.set(INCLUDE_LIKES_KEY, includeLikesInput.checked);
     });
@@ -244,7 +253,17 @@ export class TikTokPlugin extends BasePlugin {
     includeLikesSpan.textContent = 'Relay like streaks';
     includeLikes.append(includeLikesInput, includeLikesSpan);
 
-    toggles.append(includeGifts, includeFollows, includeLikes);
+    const likeTotals = document.createElement('label');
+    likeTotals.className = 'checkbox';
+    const totalsInput = document.createElement('input');
+    totalsInput.type = 'checkbox';
+    totalsInput.checked = storage.get(INCLUDE_LIKE_TOTALS_KEY, false);
+    totalsInput.addEventListener('change', () => {
+      if (!totalsInput.checked) this.resetLikeTotal();
+      storage.set(INCLUDE_LIKE_TOTALS_KEY, totalsInput.checked);
+    });
+    likeTotals.append(totalsInput, document.createTextNode('Relay like totals'));
+    toggles.append(includeGifts, includeFollows, includeLikes, likeTotals);
 
     container.append(idRow, serverRow, sessionRow, scriptRow, toggles);
 
@@ -324,18 +343,20 @@ export class TikTokPlugin extends BasePlugin {
     });
 
     addListener('tiktokDisconnected', (reason) => {
+      this.resetLikeTotal();
       this.log(`TikTok disconnected: ${reason}`);
       this.setState('idle');
     });
 
     addListener('streamEnd', () => {
+      this.resetLikeTotal();
       this.log('TikTok stream ended');
     });
 
     addListener('chat', (data) => this.handleChatEvent(data));
     addListener('gift', (data) => this.handleGiftEvent(data));
     addListener('social', (data) => this.handleFollowEvent(data));
-    addListener('like', (data) => this.handleLikeEvent(data));
+    addListener('like', (data) => this.handleLikeEvent(data, uniqueId));
   }
 
   buildConnectOptions() {
@@ -575,37 +596,64 @@ export class TikTokPlugin extends BasePlugin {
     this.publish(message, { silent: true, preview: 'TikTok social event', previewDetail: message });
   }
 
-  handleLikeEvent(payload) {
-    if (!storage.get(INCLUDE_LIKES_KEY, false)) {
-      return;
+  handleLikeEvent(payload, channel) {
+    if (!payload) return;
+    if (storage.get(INCLUDE_LIKE_TOTALS_KEY, false)) {
+      const total = readLikeCount(payload.totalLikeCount ?? payload.total);
+      if (total !== null) {
+        this.likeTotal = total;
+        if (this.likeTotalTimer === null) {
+          this.likeTotalTimer = setTimeout(() => {
+            this.likeTotalTimer = null;
+            this.publish({ type: 'tiktok', event: 'likes_update', meta: this.likeTotal }, { silent: true });
+          }, 5000);
+        }
+      }
     }
-    if (!payload) {
-      return;
-    }
+    if (!storage.get(INCLUDE_LIKES_KEY, true)) return;
 
     const user = payload.user || payload.sender || payload;
     const displayName = user?.nickname || user?.uniqueId || payload.nickname || payload.username || 'TikTok viewer';
     const avatar = user?.profilePictureUrl || user?.avatarThumb || payload.profilePictureUrl || '';
 
-    const likeCount = toNumber(payload.likeCount || payload.totalLikeCount || payload.count || payload.combo_count);
+    const likeCount = readLikeCount(payload.likeCount ?? payload.count ?? payload.combo_count);
+    const messageId = payload.msgId || payload.msg_id || payload.common?.msgId || payload.id;
+    const nativeId = messageId && String(messageId) !== '0' ? String(messageId) : '';
+    const room = payload.roomId || payload.common?.roomId;
+    const roomId = room && String(room) !== '0' ? room : channel;
+    const meta = {};
+    if (likeCount) meta.likeCount = likeCount;
+    if (roomId) meta.roomId = String(roomId);
+    if (nativeId) meta.messageId = nativeId;
 
     const message = {
-      id: `tiktok-like-${payload.id || Date.now()}`,
+      id: `tiktok-like-${nativeId || 'local-' + BasePlugin.nextMessageId()}`,
       type: 'tiktok',
+      userid: user.userId || payload.userId || payload.user?.id || payload.sender?.id || '',
+      username: user.uniqueId || payload.uniqueId || payload.username || '',
+      meta,
       chatname: displayName,
-      chatmessage: likeCount ? `sent ${likeCount} likes` : 'sent likes',
       chatimg: avatar || '',
       timestamp: Date.now(),
       event: 'like',
       raw: payload,
-      // textonly=true declares a literal chatmessage string, not HTML; preserve its characters and keep display formatting out of the payload.
       textonly: true
     };
 
     this.publish(message, { silent: true, preview: 'TikTok like streak', previewDetail: message });
   }
 
+  resetLikeTotal() {
+    if (this.likeTotalTimer != null) clearTimeout(this.likeTotalTimer);
+    this.likeTotalTimer = null;
+    if (this.likeTotal != null) {
+      this.likeTotal = null;
+      this.publish({ type: 'tiktok', event: 'likes_update', meta: 0 }, { silent: true });
+    }
+  }
+
   cleanupConnector() {
+    this.resetLikeTotal();
     if (Array.isArray(this.connectorRemovers) && this.connectorRemovers.length) {
       this.connectorRemovers.forEach((fn) => {
         try {

@@ -47,6 +47,7 @@ rsync -a \
     --include='docs/css/guides.css' \
     --include='docs/css/styles.css' \
     --include='docs/js/main.js' \
+    --include='docs/js/gallery-autofill.js' \
     --include='docs/images/guides/guide-event-flow-overview.png' \
     --include='docs/images/guides/guide-standalone-source-modes.png' \
     --include='docs/images/kick-channel-points-event-flow/event-flow-media-action-values.png' \
@@ -211,6 +212,7 @@ required_files=(
     "popup.html"
     "popup.js"
     "settings/options.html"
+    "docs/js/gallery-autofill.js"
     "thirdparty/NotoColorEmoji.ttf"
     "thirdparty/espeak-ng-real.js"
     "thirdparty/espeakng-simple.js"

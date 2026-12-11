@@ -995,6 +995,20 @@ export const URL_PARAMETER_GROUPS = Object.freeze([
             "description": "Shows the current viewer count indicator"
           },
           {
+            "key": "floatinglikes",
+            "displayName": "floatinglikes",
+            "aliases": ["floatinglikes"],
+            "values": "boolean",
+            "description": "Floats incoming likes and reactions from the bottom left of the dock"
+          },
+          {
+            "key": "showlikecount",
+            "displayName": "showlikecount",
+            "aliases": ["showlikecount"],
+            "values": "boolean",
+            "description": "Shows reported platform like totals beside the viewer counts"
+          },
+          {
             "key": "viewercountorder",
             "displayName": "viewercountorder",
             "aliases": [

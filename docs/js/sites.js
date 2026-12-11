@@ -50,6 +50,7 @@ document.addEventListener('DOMContentLoaded', function() {
             type: 'standard',
             instructions: `
                 <ul>
+                    <li>In the desktop app, choose Facebook and use Standard mode. Enter a username or paste a profile, Page, or Gaming creator link to open that creator's live video.</li>
                     <li>Works with guest view, publisher view, or the producer's pop-up chat on the web</li>
                     <li>No need to pop out the chat</li>
                 </ul>

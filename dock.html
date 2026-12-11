@@ -2853,6 +2853,16 @@
 			overflow: visible;
 			white-space: nowrap;
 		}
+		#topbar.with-like-totals {
+			max-width: 100%;
+			flex-wrap: wrap;
+			justify-content: flex-end;
+		}
+		.dock-platform-counts { display: inline-flex; align-items: center; }
+		.dock-platform-counts > [data-type] + [data-like-count] {
+			background-image: none !important;
+			padding-left: 0;
+		}
 		#topbar:empty {
 			display:none;
 		}
@@ -3019,7 +3029,20 @@
 			transform: rotate(90deg);
 		}
 
-		</style>
+		.dock-floating-likes {
+			position: fixed;
+			left: 0;
+			bottom: 0;
+			width: min(220px, 55vw);
+			height: min(270px, 65vh);
+			border: 0;
+			pointer-events: none;
+			z-index: 10;
+			background: transparent;
+			-webkit-mask-image: linear-gradient(to bottom, transparent, black 20%);
+			mask-image: linear-gradient(to bottom, transparent, black 20%);
+		}
+	</style>
 	<link data-dock-style rel="stylesheet" href="dock-questions.css">
 	<link data-dock-style rel="stylesheet" href="source-icons.css">
 </head>
@@ -6557,7 +6580,7 @@
 
 			// Only plain dock links use name fitting. New URL options must keep the previous layout by default.
 			var dockConnectionParams = ["session", "s", "id", "password", "v", "ln", "label", "server", "server2", "server3", "localserver", "localserverport", "lanonly"];
-			var stockNameColumn = Array.from(urlParams.keys()).every(key => dockConnectionParams.includes(key)) && hasStockDockStyles();
+			var stockNameColumn = Array.from(urlParams.keys()).every(key => key === "floatinglikes" || dockConnectionParams.includes(key)) && hasStockDockStyles();
 
 			if (stockNameColumn) {
 				let refitTimer;
@@ -7358,6 +7381,7 @@
 			var followers = {};
 			
 			var topBarElement = getById("topbar");
+			if (showlikecount) topBarElement.classList.add("with-like-totals");
 
 			if (reserveviewercountspace && topBarElement) {
 				var viewerBarSpaceUpdatePending = false;
@@ -7431,6 +7455,31 @@
 				return true;
 			}
 
+			function placeDockCounter(ele, type) {
+				var order = viewerCountOrder.cssOrder(type);
+				if (!showviewercount || !showlikecount) {
+					ele.style.order = order;
+					topBarElement.prepend(ele);
+					return;
+				}
+				var group = topBarElement.querySelector(dataAttributeSelector("data-count-source", type));
+				if (!group) {
+					group = document.createElement("div");
+					group.className = "dock-platform-counts";
+					group.dataset.countSource = type;
+					group.style.order = order;
+					topBarElement.prepend(group);
+				}
+				if (ele.dataset.likeCount) group.append(ele);
+				else group.prepend(ele);
+			}
+
+			function removeDockCounter(ele) {
+				var group = ele.parentElement;
+				ele.remove();
+				if (group && group.classList.contains("dock-platform-counts") && !group.children.length) group.remove();
+			}
+
 			function updateViewerCountIcon(type, count){
 				let ele = topBarElement.querySelector(dataAttributeSelector("data-type", type));
 				if (!ele){
@@ -7439,17 +7488,17 @@
 					ele.classList.add("viewerIcons");
 					ele.title = "Viewer count for "+type;
 					ele.style.backgroundImage = "url(./sources/images/"+type+".png)";
-					ele.style.order = viewerCountOrder.cssOrder(type);
-					topBarElement.prepend(ele);
+					placeDockCounter(ele, type);
 				}
 				ele.innerText = count;
 				clearTimeout(ele.timeout);
-				ele.timeout = setTimeout(() => ele.remove(), 130000);
+				ele.timeout = setTimeout(removeDockCounter, 130000, ele);
 			}
 
 			function applyViewerCountOrder(){
-				topBarElement.querySelectorAll(".viewerIcons[data-type]").forEach(ele => {
-					ele.style.order = viewerCountOrder.cssOrder(ele.dataset.type);
+				Array.from(topBarElement.children).forEach(ele => {
+					var type = ele.dataset.countSource || ele.dataset.type || ele.dataset.likeCount;
+					if (type) ele.style.order = viewerCountOrder.cssOrder(type);
 				});
 			}
 
@@ -7475,13 +7524,11 @@
 							ele.classList.add("viewerIcons");
 							ele.title = (likeType == "youtube" ? "YouTube video" : likeType == "tiktok" ? "TikTok LIVE" : likeType) + " likes";
 							ele.style.backgroundImage = "url(./sources/images/"+likeType+".png)";
-							topBarElement.prepend(ele);
+							placeDockCounter(ele, likeType);
 						}
 						ele.innerText = "♥ " + likeCount;
 						clearTimeout(ele.timeout);
-						ele.timeout = setTimeout(function(ele){
-							if (ele) ele.remove();
-						}, 130000, ele);
+						ele.timeout = setTimeout(removeDockCounter, 130000, ele);
 						return true;
 					} else if (data.type && data.event == "viewer_update"){
 						viewers[data.type] = parseInt(data.meta) || 0;
@@ -7500,7 +7547,7 @@
 								topBarElement.querySelectorAll(".viewerIcons[data-type]").forEach(ele => {
 									if (!data.meta.hasOwnProperty(ele.dataset.type)) {
 										clearTimeout(ele.timeout);
-										ele.remove();
+										removeDockCounter(ele);
 									}
 								});
 								
@@ -8563,11 +8610,35 @@
 				}
 			}
 
+			var dockReactionLayers;
+			function displayDockReaction(data, layer) {
+				if (!dockReactionLayers || !isDockReaction(data) || pauseState || historyBrowsing || data.history || data.replay || data.filtered || data.private) return;
+				if ((hideTwitch && data.type === "twitch") || (onlyTwitch && data.type !== "twitch") ||
+					hideFrom.includes(data.type) || (onlyFrom.length && !onlyFrom.includes(data.type)) ||
+					(hideEventsFrom && hideEventsFrom.has(String(data.type).toLowerCase()))) return;
+				layer = layer || dockReactionLayers.values().next().value;
+				if (!layer) return;
+				if (layer.pendingReactions) {
+					// The layer displays at most 16 icons at once, including arrivals during startup.
+					if (layer.pendingReactions.length >= 16) layer.pendingReactions.shift();
+					layer.pendingReactions.push(data);
+				} else {
+					layer.contentWindow.postMessage({ drawDockReaction: data }, dockReactionOrigin);
+				}
+			}
+			function isDockReaction(data) {
+				return data && (data.event === "like" || data.event === "liked" || data.event === "reaction");
+			}
+
 			function processInput(data, force=false, allowRawDonationFallback=false) {
 				if (!data) {
 					return featuredMode ? true : false;
 				}
 				var ttsOriginalMessage = data.content || data;
+				if (!data.action && isDockReaction(ttsOriginalMessage)) {
+					displayDockReaction(ttsOriginalMessage);
+					return true;
+				}
 				rememberDockTtsArrival(ttsOriginalMessage);
 				// Prefer background.js normalization, but retain a delayed direct-server fallback for
 				// users whose saved Dock URL predates the remote API requirement.
@@ -9855,6 +9926,10 @@
 								dockChatGroups.rememberRoom(remotePayload, room);
 							}
 							if (!isDuplicateTransportDelivery(remotePayload, "p2p")) {
+								if (dockReactionLayers && isDockReaction(remotePayload)) {
+									displayDockReaction(remotePayload, dockReactionLayers.get(room));
+									return;
+								}
 								var remoteExecution = executeRemoteControlDockRequest(remotePayload);
 								if (!remoteExecution.skip && isVersionedRemoteControlRequest(remotePayload) && remotePayload.get) {
 									send2Extension(
@@ -9989,6 +10064,46 @@
 			function openOBSControlModal() {
 			  modal.classList.remove('hidden');
 			 // modal.style.display = "block";
+			}
+
+			var dockReactionOrigin = location.protocol === "file:" ? "*" : location.origin;
+			if (urlParams.has("floatinglikes") && !hideAllEvents && !privateOnly && !featuredMode) {
+				dockReactionLayers = new Map();
+				window.addEventListener("message", function(event) {
+					if (!event.data || (!event.data.dockReaction && !event.data.dockReactionsReady) || (dockReactionOrigin !== "*" && event.origin !== dockReactionOrigin)) return;
+					for (var frame of dockReactionLayers.values()) {
+						if (event.source === frame.contentWindow) {
+							if (event.data.dockReactionsReady && frame.pendingReactions) {
+								var pending = frame.pendingReactions;
+								frame.pendingReactions = null;
+								pending.forEach(function(data) { displayDockReaction(data, frame); });
+							} else {
+								displayDockReaction(event.data.dockReaction, frame);
+							}
+							return;
+						}
+					}
+				});
+				roomID.split(",").forEach(function(room) {
+					var link = new URL("reactions.html", location.href);
+					link.searchParams.set("session", room.trim());
+					link.searchParams.set("docklayer", "1");
+					link.searchParams.set("align", "left-corner");
+					link.searchParams.set("likestyle", "platform");
+					link.searchParams.set("quantity", "single");
+					link.searchParams.set("limit", "16");
+					["password", "v", "server2", "localserver", "localserverport", "lanonly"].forEach(function(key) {
+						if (urlParams.has(key)) link.searchParams.set(key, urlParams.get(key));
+					});
+					var layer = document.createElement("iframe");
+					layer.pendingReactions = [];
+					layer.className = "dock-floating-likes";
+					layer.setAttribute("aria-hidden", "true");
+					layer.tabIndex = -1;
+					dockReactionLayers.set(room.trim(), layer);
+					layer.src = link.href;
+					document.body.appendChild(layer);
+				});
 			}
 
 			if (!useServerOnlyTransport()) {
@@ -12377,6 +12492,7 @@
 				}
 				if (data.contents) {
 					data = data.contents;
+					if (isDockReaction(data)) return;
 					var ttsPauseSerial = dockTtsArrivals.has(data) ? dockTtsArrivals.get(data) : TTS.pauseSerial;
 
 					// Temporary Web Store ad-announcement workaround; remove on 2026-10-07 (one week).

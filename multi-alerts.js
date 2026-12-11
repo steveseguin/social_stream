@@ -15,7 +15,8 @@ const ALERT_CATEGORIES = Object.freeze({
 });
 
 const DEFAULT_ALERT_STYLE = 'twitch';
-const MOTION_ALERT_STYLES = new Set(['instant-photo', 'split-flap', 'pinball', 'koi-pond', 'arc-strike', 'signal-decode', 'afterburn', 'gravity-well']);
+const ILLUSTRATED_PACKS = new Set(['riff-riot', 'kraken-call', 'treasure-crit', 'moon-express', 'honey-rush', 'phantom-waltz']);
+const MOTION_ALERT_STYLES = new Set(['instant-photo', 'split-flap', 'pinball', 'koi-pond', 'arc-strike', 'signal-decode', 'afterburn', 'gravity-well', ...ILLUSTRATED_PACKS]);
 
 const ANIMATION_STYLES = new Set(['slidedown', 'slideup', 'pop', 'fade', 'none']);
 
@@ -416,6 +417,12 @@ if (settings.previewOnly) {
 if (!settings.previewOnly && settings.roomID) {
   if (!studioEffect || (studioRelay.in === 4 && studioTrigger !== 'firstchat')) {
     SSNOverlayControl.connect(urlParams, settings.roomID, "alerts", handleIncomingPayload, { studioEvents: !!studioEffect });
+  }
+  if (studioEffect && studioTrigger === 'like' && studioRelay.enabled) {
+    // On a relay, single likes travel as a control packet for the reactions overlay, not on the chat channel.
+    SSNOverlayControl.connect(urlParams, settings.roomID, "reactions", function (data) {
+      if (SSNOverlayControl.accept(data, "reactions")) handleIncomingPayload(data);
+    });
   }
   if (studioEffect ? !studioRelay.enabled : !settings.useServerOnlyTransport) {
     setupBridgeIframe();
@@ -1048,6 +1055,8 @@ function pickSubtitle(payload = {}) {
 }
 
 function buildAlertSubtitle(category, payload = {}, eventKey = '', actor = '') {
+  // The purchase headline already names the item.
+  if (eventKey === 'purchase') return '';
   if (category === ALERT_CATEGORIES.AUCTION) {
     return pickFirstText([
       payload.meta?.bidsText,
@@ -1383,7 +1392,11 @@ function playScreenEffect(model, owner) {
   };
   entry.queue.push(play);
   // A burst of alerts must not leave moments playing long after their cards have gone.
-  while (!studioEffect && entry.queue.length > 2) endScreenPlay(entry.queue.shift());
+  // A live Studio alert has no card. Paid events wait their turn up to the queue limit; a wave of follows,
+  // raids or first-time chatters keeps only about half a minute of the newest names.
+  const waiting = !studioEffect ? 2 : ['donation', 'bits', 'subscription', 'giftsub'].includes(studioTrigger) ? settings.maxQueue :
+    Math.max(2, Math.floor(30 / (entry.seconds || 8)));
+  while (entry.queue.length > waiting) endScreenPlay(entry.queue.shift());
   pumpScreenEffect(entry);
   return play;
 }
@@ -1672,7 +1685,8 @@ function buildBodyText(category, payload, viewerCount, format = {}) {
     return rawMessage;
   }
   const subtitle = pickSubtitle(payload);
-  if (eventKey === 'giftfunded' || eventKey === 'giftcontribution' || eventKey === 'purchase') return rawMessage ? chatBody() : subtitle;
+  if (eventKey === 'purchase') return rawMessage && rawMessage !== subtitle ? chatBody() : '';
+  if (eventKey === 'giftfunded' || eventKey === 'giftcontribution') return rawMessage ? chatBody() : subtitle;
 
   if (category === ALERT_CATEGORIES.AUCTION) {
     const itemTitle = normalizeText(payload.meta?.title);
@@ -1868,6 +1882,9 @@ function createMockAlertPayload(category, overrides = {}) {
           tier: '1'
         })
       };
+      break;
+    case ALERT_CATEGORIES.PURCHASE:
+      payload = { ...common, type: 'ebay', platform: 'ebay', event: 'purchase', subtitle: 'a sticker pack' };
       break;
     case ALERT_CATEGORIES.DONATION:
       payload = {
@@ -2181,6 +2198,13 @@ function applyPagePresentation() {
     sheet.href = window.SSNHostedAssetURL ? SSNHostedAssetURL(path) : path;
     document.head.appendChild(sheet);
   }
+  if (Object.values(settings.styles).some(style => ILLUSTRATED_PACKS.has(style))) {
+    const sheet = document.createElement('link');
+    sheet.rel = 'stylesheet';
+    const path = './themes/illustrated-packs/spotlight.css';
+    sheet.href = window.SSNHostedAssetURL ? SSNHostedAssetURL(path) : path;
+    document.head.appendChild(sheet);
+  }
   document.documentElement.style.setProperty('--overlay-scale', String(settings.scale));
   document.documentElement.style.setProperty('--media-scale', String(settings.mediaScale));
   document.documentElement.style.setProperty('--headline-scale', String(settings.headlineScale));
@@ -2246,7 +2270,8 @@ function attachWindowListeners() {
 }
 
 function setupBridgeIframe() {
-  const label = studioTrigger === 'firstchat' ? 'dock' : 'alerts';
+  // Every named like goes to the reactions feed; the alerts feed carries likes only when the host has like alerts on.
+  const label = studioTrigger === 'firstchat' ? 'dock' : studioTrigger === 'like' ? 'reactions' : 'alerts';
   state.iframe = document.createElement('iframe');
   state.iframe.src =
     `https://vdo.socialstream.ninja/?ln&salt=vdo.ninja&password=${encodeURIComponent(settings.password)}` +
@@ -2414,7 +2439,15 @@ function handleIncomingPayload(payload) {
         if (!isValueAlertCategory(category) && (category || entry.event || entry.membership || entry.donoValue == null)) return;
         amount = pickDonationLabel(entry);
         const value = pickCashValue(entry, amount, pickSourceKey(entry));
-        if (!(value > 0) || value < settings.minDonationValue) return;
+        if (!(value > 0)) return;
+        if (urlParams.get('donationmatch') === 'exact') {
+          if (!(settings.minDonationValue > 0) || Math.round(value * 100) !== Math.round(settings.minDonationValue * 100)) return;
+        } else {
+          if (value < settings.minDonationValue) return;
+          // The limit is compared the same way as the amount, so the next tier starts exactly where this one stops.
+          const limit = parseCashValue(urlParams.get('maxdonation'));
+          if (limit > 0 && value >= limit) return;
+        }
         if (!amount) amount = '$' + value.toFixed(2);
       } else {
         let trigger = category;
@@ -2425,6 +2458,7 @@ function handleIncomingPayload(payload) {
           if (eventKey === 'giftredemption' || (eventKey === 'new_subscriber' && (entry.isGift === true || entry.meta?.isGift === true))) return;
           if (['subscription_gift', 'giftpurchase', 'subgift'].includes(eventKey)) trigger = 'giftsub';
         }
+        if (studioTrigger === 'share' && (eventKey === 'shared' || eventKey === 'share') && normalizeText(entry.chatname)) trigger = 'share';
         if (studioTrigger !== trigger) return;
       }
       if (alreadyPlayedStudioEvent(entry)) return;
@@ -2759,6 +2793,14 @@ function clearAlert({ clearQueue = false, preserveCooldown = false } = {}) {
 }
 
 function decorateMotionAlert(style, model, shell, header, copy) {
+  if (ILLUSTRATED_PACKS.has(style)) {
+    const illustration = document.createElement('span');
+    illustration.className = 'pack-illustration';
+    illustration.setAttribute('aria-hidden', 'true');
+    shell.insertBefore(illustration, shell.firstChild);
+    const media = shell.querySelector('.alert-media');
+    if (media) copy.appendChild(media);
+  }
   if (header.parentNode) copy.insertBefore(header, copy.firstChild);
   const actor = copy.querySelector('.alert-actor');
   if (actor.textContent.length > 20) shell.classList.add('long-name');
@@ -2846,6 +2888,7 @@ function renderAlert(model) {
   article.className = `alert-card theme-${styleKey} category-${model.category} event-${eventClass}`;
   const motionStyle = MOTION_ALERT_STYLES.has(styleKey);
   if (motionStyle) article.classList.add('motion-alert');
+  if (ILLUSTRATED_PACKS.has(styleKey)) article.dataset.pack = styleKey;
   if (motionStyle || ['cute', 'cozy', 'cats', 'music', 'arcade', 'slate', 'paper', 'micro', 'spring', 'summer', 'hearts', 'lunar'].indexOf(styleKey) !== -1) {
     article.classList.add('collection');
     if (settings.accent || settings.categoryAccents[model.category] || settings.colorByPlatform) {

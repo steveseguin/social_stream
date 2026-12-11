@@ -4,7 +4,9 @@
 
 Search for the label or the exact key. The section is the menu's `data-panel-section`. Each binding is an attribute on the control in [popup.html](../../../popup.html), shown without the `data-` prefix. The target is the control's named destination or the numbered destination from `getTargetMap()` in [popup.js](../../../popup.js). Some controls save a setting and also change an overlay link. Copy the updated link into OBS when changing a URL option.
 
-Under **More free resources**, open the [break screens](../../../overlays/#collection=breaks) or [arcade gallery](../../../overlays/#collection=backgrounds&group=arcade). Select tags to narrow either collection.
+Under **More free resources**, open [Live chat & alerts](../../overlay-gallery.html) with your SSN session. For Overlay Studio, open the [break screens](../../../overlays/#collection=breaks) or [arcade gallery](../../../overlays/#collection=backgrounds&group=arcade). Select tags to narrow either collection.
+
+In **Reactions Overlay**, **Test source reactions** previews the chosen source's like notice, counted taps or native emoji and requests a test in the open overlay. An exact-name search opens the hidden Reactions Overlay section temporarily. [Reactions guide](../../reactions-guide.html)
 
 Under **Custom images & GIFs**, **Upload image** fills the sticker reward's URL field. The product and wishlist item editors link to the [image uploader](https://fileuploads.socialstream.ninja/popup/upload) beside their optional image URLs.
 
@@ -150,8 +152,9 @@ Multi-alert keys use `{n}` for the alert number. For example, `effect2media` set
 | `captionslanguages` | Translate for a chat or dock | captions / textsetting |
 | `captionstargets` | Only post to these chats | captions / textsetting |
 | `capturejoinedevent` | Capture "joined" stream events | global / setting |
-| `capturelikeevent` | Show individual likes in main chat/events. | global / setting |
+| `capturelikeevent` | Include individual likes in the event feed | global / setting |
 | `captureliketotals` | Send platform like totals | global / setting |
+| `disabletiktoklikes` | Disable TikTok like capture | global / setting |
 | `cardbg` | Card background color / Card / row background | eventsdashboard / optionparam17 / eventsdashboard • multialerts / textparam25 / multialerts |
 | `cardopacity` | Card background opacity (%) | eventsdashboard / optionparam17 / eventsdashboard • multialerts / optionparam25 / multialerts |
 | `cards` | Show each message as a card | dock / param1 / dock |
@@ -200,6 +203,7 @@ Multi-alert keys use `{n}` for the alert number. For example, `effect2media` set
 | `confetti` | Drop confetti when a name is selected | waitlist / param5 / waitlist |
 | `controls` | Show control panel | tipjar / param12 / tipjar |
 | `cooldown` | Cooldown between alerts ms / Cooldown between alerts | multialerts / numbersetting25, param25 / multialerts |
+| `counter` | Like counter | hypemeter / optionparam4 / hypemeter |
 | `counterall` | Allow viewer adds | meta / param24 / meta |
 | `counters` | Counter definitions | meta / textparam24 / meta |
 | `countgiftredemptions` | Count individual gift recipients too | tipjar / param12 / tipjar |
@@ -270,6 +274,7 @@ Multi-alert keys use `{n}` for the alert number. For example, `effect2media` set
 | `detailscale` | Detail text size 1.00x / Detail text size | multialerts / numbersetting25, param25 / multialerts |
 | `detweet` | Use Twitter branding instead of X | global / setting |
 | `dice` | Respond with a random dice roll on !dice | global / setting |
+| `direction` | Direction | reactions / optionparam27 / reactions |
 | `disableAutoLiveYoutube` | Do not auto-select Live Chat in YouTube Popout | global / setting |
 | `disablebits` | Skip bits/cheer alerts | multialerts / param25 / multialerts |
 | `disableDB` | Disable the local message database | global / setting |
@@ -379,7 +384,8 @@ Multi-alert keys use `{n}` for the alert number. For example, `effect2media` set
 | `followertts` | Only confirmed followers | dock / param1 / dock |
 | `followpoints` | Follow/subscribe points: | tipjar / optionparam12 / tipjar |
 | `followsound` | Follow sound | multialerts / textparam25 / multialerts |
-| `followstyle` | Follow preset | multialerts / optionparam25 / multialerts |
+| `purchasestyle` | Purchase preset (Test Alert Overlay includes Purchase) | multialerts / optionparam25 / multialerts |
+| `followstyle` | Follow preset (Use Follow preset for all copies it to every alert type) | multialerts / optionparam25 / multialerts |
 | `font` | Font Family / Font size (px) / Text size (px) | chatoverlaytemplate / textparam30 / chatoverlaytemplate • credits / optionparam13 / credits • dock / optionparam1 / dock • eventsdashboard / optionparam17 / eventsdashboard • hypemeter / optionparam4 / hypemeter • overlay / optionparam2 / overlay • scoreboard / optionparam21 / scoreboard • ticker / optionparam6 / ticker • waitlist / optionparam5 / waitlist • wordcloud / optionparam7 / wordcloud |
 | `fontcolor` | Message font color | dock / textparam1 / dock |
 | `fontfamily` | Font family | chatoverlaytemplate / optionparam30, textparam30 / chatoverlaytemplate |
@@ -596,7 +602,7 @@ Multi-alert keys use `{n}` for the alert number. For example, `effect2media` set
 | `lightmode` | Light mode - White page background / Use light theme instead of dark / Light mode / Light mode - Black text, white outline | dock / param1 / dock • emoteswall / param3 / emoteswall • eventsdashboard / param17 / eventsdashboard • hypemeter / param4 / hypemeter • waitlist / param5 / waitlist |
 | `likealerts` | Like alerts | multialerts / param25 / multialerts |
 | `likesound` | Like sound | multialerts / textparam25 / multialerts |
-| `likestyle` | Like preset | multialerts / optionparam25 / multialerts |
+| `likestyle` | Like preset / Like style | multialerts / optionparam25 / multialerts • reactions / optionparam27 / reactions |
 | `limit` | Limit total messages to / Message limit / Visible alerts / Maximum visible reactions: / Limit emotes shown: | chatoverlaytemplate / optionparam30, textparam30 / chatoverlaytemplate • dock / numbersetting • dock / param1 / dock • emoteswall / numbersetting3, param3 / emoteswall • multialerts / optionparam25 / multialerts • overlay / optionparam2 / overlay • reactions / numbersetting27, param27 / reactions |
 | `limitbadges=2` | Show just the first 2 badges | dock / param1 / dock |
 | `limitcharacters` | Max length of dock/relayed chat | global / numbersetting |
@@ -642,6 +648,7 @@ Multi-alert keys use `{n}` for the alert number. For example, `effect2media` set
 | `midiOutputChannel` |  | global / optionsetting |
 | `midiOutputDevice` |  | global / optionsetting |
 | `mindonation` | Minimum donation / bits value (USD) | multialerts / textparam25 / multialerts |
+| `minlikes` | Minimum likes per combo | reactions / numbersetting27, param27 / reactions |
 | `minpoints` | Minimum points threshold | scoreboard / textparam21 / scoreboard |
 | `mintime` | Minimum length-based time ms / Minimum length-based time | ai / numbersetting10, param10 / chatbot |
 | `minvalue=5` | Hide donations under $5 | eventsdashboard / param17 / eventsdashboard |
@@ -823,6 +830,7 @@ Multi-alert keys use `{n}` for the alert number. For example, `effect2media` set
 | `pronounscombined` | Show combined Twitch pronouns when available (example: She/They) | global / setting |
 | `pumpTheNumbers` | Multiply viewer count by 1.75x | global / setting |
 | `putserver` | Send bot replies to a PUT server | ai / param10, textparam10 / chatbot |
+| `quantity` | Quantity | reactions / optionparam27 / reactions |
 | `questionhighlightcolor` | Question highlight color | dock / textparam1 / dock |
 | `questionKeywords` | Custom question keywords | global / setting, textsetting |
 | `queue` | Queue overlapping alerts | multialerts / param25 / multialerts |
@@ -906,6 +914,7 @@ Multi-alert keys use `{n}` for the alert number. For example, `effect2media` set
 | `showdeleted` | Show deleted messages / Show deletions | chatoverlaytemplate / param30 / chatoverlaytemplate • dock / param1 / dock |
 | `showdisplaynameusername` | Show display name (username) | global / setting |
 | `showdocksentmessages` | Show my sent messages in the dock | global / setting |
+| `floatinglikes` | Float reactions from the bottom left | dock / param1 / dock |
 | `showlikecount` | Show like totals per source; top-right | dock / param1 / dock |
 | `showmenu` | Force Show menu bar (using MELD?) | dock / param1 / dock |
 | `showonlydonos` | Only show if includes a donation / Tips only | chatoverlaytemplate / param30 / chatoverlaytemplate • dock / param1 / dock |

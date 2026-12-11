@@ -191,19 +191,12 @@
 			if (data.event === "followed") {
 				const template = settings.translation?.innerHTML?.["tiktok-started-following-message"];
 				if (template) data.chatmessage = template.replace(/\{name\}/g, () => data.chatname || "");
-			} else if (settings.translationlanguage?.optionsetting && (data.event === "joined" || data.event === "liked")) {
+			} else if (settings.translationlanguage?.optionsetting && data.event === "joined") {
 				const text = (data.chatmessage || "").trim();
-				// A join can include a Fan Club announcement; a like can include a count.
-				// Only replace a stock notice. Keep the detail in all other source text.
-				if (data.event === "joined" && (/^(?:has )?joined(?: (?:the |this )?(?:live(?: stream)?|stream|chat|room))?[.!]?$/i.test(text) ||
-					(/^[\p{L}\p{M}]+[.!]?$/u.test(text) && JOIN_WORDS.has(normalizeTextForJoinMatching(text))) || JOIN_NON_LATIN_SUBSTRINGS.includes(text))) {
+				// Keep Fan Club announcements intact when translating a stock join.
+				if (/^(?:has )?joined(?: (?:the |this )?(?:live(?: stream)?|stream|chat|room))?[.!]?$/i.test(text) ||
+					(/^[\p{L}\p{M}]+[.!]?$/u.test(text) && JOIN_WORDS.has(normalizeTextForJoinMatching(text))) || JOIN_NON_LATIN_SUBSTRINGS.includes(text)) {
 					data.chatmessage = getTranslation("tiktok-joined-message", text) || text;
-				} else if (data.event === "liked" && /^(?:has )?liked(?: (?:the |this )?(?:live(?: stream)?|stream))?[.!]?$/i.test(text)) {
-					data.chatmessage = getTranslation("tiktok-liked-message", text) || text;
-				} else if (data.event === "liked") {
-					const count = text.match(/^sent ([\d,.]+) likes?[.!]?$/i) || text.match(/^liked the (?:live|stream) ([\d,.]+) times?[.!]?$/i);
-					const template = settings.translation?.innerHTML?.["tiktok-counted-likes-message"];
-					if (count && template) data.chatmessage = template.replace("{count}", () => count[1]);
 				}
 			}
 			var payload = {
@@ -2799,6 +2792,53 @@
 		return "";
 	}
 
+	var countedLikesPath = "";
+	var countedLikesRoom = "";
+	var seenLikeIds = new Set();
+	var pendingLikeTotal = null;
+	function stopCountedLikes() {
+		if (countedLikesPath) document.dispatchEvent(new Event("ssn-tiktok-stop-likes"));
+		countedLikesPath = "";
+		pendingLikeTotal = null;
+	}
+	function likeCaptureDisabled() {
+		var option = settings.disabletiktoklikes;
+		return option === true || !!(option && option.setting);
+	}
+	function canReadCountedLikes() {
+		if (!isExtensionOn || !receivedLikeSettings || likeCaptureDisabled() || location.hostname !== "www.tiktok.com") return false;
+		var channel = location.pathname.match(/^\/@([^/]+)\/live\/?$/i);
+		if (!channel || (!StreamState.isValid() && StreamState.getCurrentChannel())) return false;
+		if (!settings.customtiktokstate) return true;
+		var allowed = settings.customtiktokaccount && settings.customtiktokaccount.textsetting;
+		return typeof allowed === "string" && allowed.trim().replace(/^@/, "").toLowerCase() === channel[1].toLowerCase();
+	}
+	document.addEventListener("ssn-tiktok-like", function(event) {
+		if (!countedLikesPath || countedLikesPath !== location.pathname || !canReadCountedLikes()) return;
+		var like;
+		try { like = JSON.parse(event.detail); } catch (e) { return; }
+		if (!like || !/^[1-9]\d{0,29}$/.test(like.roomId) || !/^[1-9]\d{0,29}$/.test(like.messageId)) return;
+		if (countedLikesRoom !== like.roomId) {
+			countedLikesRoom = like.roomId;
+			seenLikeIds.clear();
+			pendingLikeTotal = null;
+		}
+		if (seenLikeIds.has(like.messageId)) return;
+		seenLikeIds.add(like.messageId);
+		if (seenLikeIds.size > 5000) seenLikeIds.delete(seenLikeIds.values().next().value);
+		if ((settings.captureliketotals || settings.captureyoutubelikes) && /^\d+$/.test(like.total) && Number.isSafeInteger(Number(like.total))) {
+			pendingLikeTotal = Number(like.total);
+		}
+		var count = Number(like.count);
+		if (!Number.isSafeInteger(count) || count < 1) return;
+		pushMessage({
+			type: "tiktok", event: "liked", textonly: settings.textonlymode || false,
+			userid: String(like.userid || ""), username: String(like.username || ""),
+			chatname: escapeHtml(String(like.name || like.username || "")),
+			meta: { messageId: like.messageId, roomId: like.roomId, likeCount: count }
+		});
+	});
+
 	function getTikTokTeamMemberLevel(ele) {
 		try {
 			var level = null;
@@ -3122,6 +3162,7 @@
 				return;
 			}
 		} else if (isLikeEvent) {
+			if (!receivedLikeSettings || likeCaptureDisabled() || countedLikesPath === location.pathname) return;
 			ital = "liked";
 		}
 		if (settings.customtiktokstate) {
@@ -3182,7 +3223,7 @@
 		data.backgroundColor = "";
 		data.nameColor = nameColor;
 		data.textColor = "";
-		data.chatmessage = chatmessage;
+		if (ital !== "liked") data.chatmessage = chatmessage;
 		data.chatimg = chatimg;
 		data.hasDonation = hasdonation;
 		data.membership = membership;
@@ -3427,6 +3468,7 @@
 				return;
 			}
 		} else if (isLikeEvent) {
+			if (!receivedLikeSettings || likeCaptureDisabled() || countedLikesPath === location.pathname) return;
 			ital = "liked";
 		}
 		if (ital === true && !chatname) {
@@ -3453,7 +3495,7 @@
 		data.backgroundColor = "";
 		data.nameColor = cachedNameColor;
 		data.textColor = "";
-		data.chatmessage = chatmessage;
+		if (ital !== "liked") data.chatmessage = chatmessage;
 		data.chatimg = chatimg;
 		data.hasDonation = hasdonation;
 		data.membership = cachedMembership;
@@ -3990,8 +4032,20 @@
 			return;
 		}
 		counter+=1;
+		var wantLikes = canReadCountedLikes();
 		var moderationRow = document.querySelector('[data-e2e="chat-message"]');
-		if (moderationRow) moderationRow.dispatchEvent(new CustomEvent('ssn-tiktok-connect', { bubbles: true }));
+		if (!moderationRow && wantLikes) moderationRow = document.querySelector('[data-e2e="live-chat-container"],[data-e2e="chat-room"]');
+		// Only replace rendered like notices when the page confirms a listener for its current room.
+		var ready = moderationRow && !moderationRow.dispatchEvent(new CustomEvent('ssn-tiktok-connect', {
+			bubbles: true, cancelable: wantLikes, detail: wantLikes ? 'counted-likes' : null
+		}));
+		if (!ready || countedLikesPath !== location.pathname) pendingLikeTotal = null;
+		if (!ready && countedLikesPath) stopCountedLikes();
+		countedLikesPath = ready ? location.pathname : "";
+		if (pendingLikeTotal !== null) {
+			if (settings.captureliketotals || settings.captureyoutubelikes) pushMessage({ type: "tiktok", event: "likes_update", meta: pendingLikeTotal });
+			pendingLikeTotal = null;
+		}
 		
 		if (counter > 3  && counter < 15 && document.querySelector("div[contenteditable='plaintext-only'][disabled][placeholder]")){
 			const lastReload = sessionStorage.getItem('lastReload');
@@ -4315,6 +4369,7 @@
 	});
 	setInterval(start, 2000);
 	var settings = {};
+	var receivedLikeSettings = false;
 	var isExtensionOn = true;
 	try {
 		chrome.runtime.sendMessage(chrome.runtime.id, {
@@ -4324,7 +4379,10 @@
 			if (response) {
 				if (typeof chrome !== "undefined" && chrome.runtime && chrome.runtime.lastError) { return; }
 				response = response || {};
-				if ("settings" in response) settings = response.settings;
+				if ("settings" in response) {
+					settings = response.settings;
+					receivedLikeSettings = true;
+				}
 				if ("state" in response) isExtensionOn = response.state;
 			}
 		});
@@ -4483,6 +4541,7 @@
 						if ("state" in request) {
 							const resumingCapture = !isExtensionOn && request.state;
 							isExtensionOn = request.state;
+							if (!isExtensionOn) stopCountedLikes();
 							if (resumingCapture) {
 								// Rows received while paused remain excluded history.
 								if (observer) observer.disconnect();
@@ -4494,6 +4553,8 @@
 						}
 						if ("settings" in request) {
 							settings = request.settings;
+							receivedLikeSettings = true;
+							if (countedLikesPath && !canReadCountedLikes()) stopCountedLikes();
 							sendResponse(true);
 							return;
 						}

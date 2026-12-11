@@ -84,9 +84,9 @@
   color: var(--ink);
   font-size: 12px;
 }
-.gallery-site .gallery-open, .gallery-site .card .btn, .gallery-site .game-actions .use-game,
+.gallery-site .gallery-copy, .gallery-site .card .btn, .gallery-site .game-actions .use-game,
 .gallery-site main button[aria-pressed="true"] { background: var(--accent); color: var(--accent-text); }
-.gallery-site .gallery-card-actions .gallery-open { color: var(--accent-text); }
+.gallery-site .gallery-card-actions .gallery-copy { color: var(--accent-text); font-size: 12px; }
 .gallery-site .gallery-filters button { border-radius: 8px; background: var(--panel); }
 .gallery-site .gallery-filters button[aria-pressed="true"] { background: var(--accent); }
 .studio-display, .view-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 14px; }

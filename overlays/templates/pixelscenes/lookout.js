@@ -1286,7 +1286,7 @@
 		function tableStep(dt, t) {
 			var p, o, f;
 			if (G > 0.02) {
-				p = Math.round(clamp(G * gS * 2.7 * (0.72 + 0.28 * Math.sin(t * 41)), 0, 3));
+				p = Math.round(G * gS * S.flap.length * (0.86 + 0.14 * Math.sin(t * 8)));
 				if (p > 0) { f = S.flap[p - 1]; R.spr(f, f.x, f.y, oFlap); }
 			}
 			o = Math.round(pencilOff(tau) * gS);

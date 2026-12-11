@@ -32,7 +32,7 @@
 <link rel="stylesheet" href="css/visual-guides.css">
 </head>
 <body class="visual-guide">
-    <header class="site-header"><div class="site-bar"><a class="site-brand" href="../index.html"><img src="../icons/logo.svg" width="32" height="32" alt=""><span>Social Stream Ninja</span></a><nav class="site-nav" id="ssn-site-nav" aria-label="Main navigation"><a href="../index.html">Home</a><a href="../docs/features.html">Features</a><a href="../docs/inspiration.html">Inspiration</a><a href="../docs/download.html">Download</a><a href="../docs/guides.html">Guides</a><a href="../docs/supported-sites.html">Supported Sites</a><a href="../docs/overlay-gallery.html">Overlay Gallery</a><a href="../docs/support.html">Support</a></nav><div class="site-actions"><button class="site-theme" type="button" aria-label="Switch theme">◐</button><button class="site-menu" type="button" aria-label="Open navigation menu" aria-expanded="false" aria-controls="ssn-site-nav"><span aria-hidden="true">☰</span></button></div></div></header>
+    <header class="site-header"><div class="site-bar"><a class="site-brand" href="../index.html"><img src="../icons/logo.svg" width="32" height="32" alt=""><span>Social Stream Ninja</span></a><nav class="site-nav" id="ssn-site-nav" aria-label="Main navigation"><a href="../index.html">Home</a><a href="../docs/features.html">Features</a><a href="../docs/inspiration.html">Inspiration</a><a href="../docs/download.html">Download</a><a href="../docs/guides.html">Guides</a><a href="../docs/supported-sites.html">Supported Sites</a><a href="../docs/overlay-gallery.html">Overlay Gallery</a><a href="../docs/support.html">Support</a></nav><div class="site-actions"><button class="site-theme" type="button" aria-label="Switch theme"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18Z" fill="currentColor" stroke="none"/></svg></button><button class="site-menu" type="button" aria-label="Open navigation menu" aria-expanded="false" aria-controls="ssn-site-nav"><span aria-hidden="true">☰</span></button></div></div></header>
     <section class="page-hero">
         <div class="container">
             <h1>Use your StreamElements chat skin</h1>
@@ -46,7 +46,7 @@
 <section class="guide-card" aria-labelledby="supported">
                 <h2 id="supported">What works?</h2>
                 <p>The importer is for <strong>custom chat widgets</strong> made for StreamElements or Streamlabs, including the chat component of a theme pack. You need the widget's source files. It does not import an entire StreamElements account or a theme from an overlay URL.</p>
-                <p>Use either the <strong>SSN Windows desktop app or Chrome extension</strong> to capture chat. The imported skin displays that chat in OBS. Compatibility depends on the widget; account features such as goals, loyalty, stores and alerts may need manual conversion.</p>
+                <p>Use the <strong>SSN desktop app or Chrome extension</strong> to capture chat. The imported skin displays that chat in OBS. Widgets that use account features such as goals, loyalty, stores or alerts may need manual conversion.</p>
             </section>
             <section class="guide-card" aria-labelledby="files">
                 <h2 id="files">1. Get the widget files</h2>
@@ -61,7 +61,7 @@
             </section>
             <section class="guide-card" aria-labelledby="import">
                 <h2 id="import">2. Open the importer</h2>
-                <p>In the SSN menu, below the section <strong>Pre-styled chat overlays</strong>, look for the option <strong>Import StreamElements / Streamlabs chat skin</strong>. This fills in your current session. You can also search the menu for <strong>StreamElements</strong> or <a href="../streamelements-importer.html">open the importer directly</a>.</p>
+                <p>In the SSN menu, search for <strong>Import StreamElements / Streamlabs chat skin</strong> to open the importer with your session and chat connection settings. If you use the default connection, you can also <a href="../streamelements-importer.html">open the importer directly</a> and enter your session ID.</p>
                 <p>Use <strong>Choose ZIP</strong>, <strong>Choose Files</strong> or <strong>Choose Folder</strong>. A demo preview loads after the files are processed. Check any import warnings; use <strong>Advanced file selection</strong> if the wrong source files were detected.</p>
                 <figure class="guide-figure">
                     <img class="guide-image" src="images/guides/streamelements-importer-setup.png" width="1280" height="1000" loading="lazy" alt="Chat importer showing the three setup steps beside sample chat messages, with Demo Preview, Live Preview and Download OBS HTML controls.">
@@ -74,28 +74,28 @@
                     <li>Keep SSN running and confirm a real message appears in its chat dock.</li>
                     <li>Check the importer's <strong>SSN Session ID / Stream ID</strong>. If empty, copy it from <strong>Session Options</strong> in SSN. This is not your Twitch or YouTube username.</li>
                     <li>Enter the optional session password if you use one.</li>
-                    <li>Use <strong>Demo Preview</strong> for sample messages, then <strong>Live Preview</strong> and send a new chat message to your stream.</li>
+                    <li>Use <strong>Demo Preview</strong> to check the design with sample messages. Then choose <strong>Live Preview</strong>, send a new chat message to your stream and look for it in both the SSN dock and the preview.</li>
                     <li>If <strong>Message history</strong> appears, adjust timed removal or the maximum number of messages.</li>
                 </ol>
-                <p>Demo Preview works without a session and uses sample messages only. Live Preview needs chat arriving from SSN; an empty preview does not by itself mean the connection failed.</p>
+                <p>On a narrow screen, use <strong>Back to setup</strong> to return from the preview to the download controls.</p>
             </section>
             <section class="guide-card" aria-labelledby="obs">
                 <h2 id="obs">4. Download and add to OBS</h2>
                 <ol class="guide-steps">
                     <li>Click <strong>Download OBS HTML</strong> and save it somewhere permanent.</li>
-                    <li>In OBS, add a <strong>Browser Source</strong>, enable <strong>Local file</strong>, and browse to that HTML file.</li>
+                    <li>In OBS, add a <strong>Browser Source</strong>. For a password-protected direct connection, open the HTML in your browser, copy its <code>file:///</code> address, leave <strong>Local file</strong> unchecked and paste the address into <strong>URL</strong>. For other connections, enable <strong>Local file</strong> and select the HTML.</li>
                     <li>Set the width and height for your chat area, then send another message to check it.</li>
                 </ol>
-                <p>Your session is already embedded; <strong>no URL editing is needed in OBS</strong>. Use the downloaded file as the Browser Source. Keep SSN and your chat capture sources running; you can close the importer and StreamElements.</p>
-                <p>The exported file contains your session ID and optional password. Keep it private. To change the session, password or widget settings later, import the original files again and download a replacement, then refresh the OBS source.</p>
+                <p>Keep SSN and your chat sources running while streaming. You can close the importer and StreamElements. Keep the downloaded HTML private because it contains your session ID and any session password.</p>
+                <p>To update an existing OBS overlay after an importer fix or a settings change, import the original widget files again. Replace the HTML file that OBS uses and refresh the Browser Source.</p>
             </section>
             <section class="guide-card" aria-labelledby="troubleshooting">
                 <h2 id="troubleshooting">If something does not work</h2>
                 <ul class="guide-list">
                     <li><strong>No widget code found:</strong> use the original source files. Images, fields/data alone and previously converted SSN files are not widget source.</li>
                     <li><strong>Demo is blank or looks wrong:</strong> check HTML/CSS/JS under Advanced file selection. Supply the matching fields and data files and all assets.</li>
-                    <li><strong>Demo works, Live Preview is blank:</strong> send a new message, check the SSN dock, and match the session ID and password.</li>
-                    <li><strong>Live works, OBS is blank:</strong> check the selected local HTML file, Browser Source dimensions and visibility, then refresh its cache.</li>
+                    <li><strong>Demo works but Live Preview is blank.</strong> If a new message is missing from the SSN dock, check the chat source in SSN first. If it appears in the dock, reopen the importer from the SSN menu to use the same session, password and chat connection. Import the widget again, select <strong>Live Preview</strong> and send another message.</li>
+                    <li><strong>Live Preview works but OBS is blank.</strong> Download the HTML again and follow the file or URL instructions in the download dialog. Check that the Browser Source is visible in the current scene, refresh it and send a new message.</li>
                     <li><strong>Missing fonts or artwork:</strong> inspect the export summary. Remote resources that could not be embedded still need an accessible URL and internet access.</li>
                     <li><strong>Messages vanish:</strong> adjust Message history if the widget exposes it. Some widgets control removal in their own JavaScript.</li>
                     <li><strong>Account APIs or plugins fail:</strong> some widgets need code changes. Use the importer's conversion prompt or <a href="support.html">ask for help</a> with the original widget files and a screenshot of the problem, without sharing your session credentials.</li>

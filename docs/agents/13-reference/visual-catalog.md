@@ -324,7 +324,7 @@ Browse all presets or choose a collection in [Overlay Studio](../../../overlays/
 | [Acid Subway](../../../overlays/editor.html?t=liquidlight&scene=subway) | Ride a corkscrewing tunnel of enamel chevrons and jewel-coloured lamps. |
 | [Mercury Orchard](../../../overlays/editor.html?t=liquidlight&scene=mercury) | A chrome sculpture sheds and gathers silver droplets under a ringed planet. |
 | [Spore Choir](../../../overlays/editor.html?t=liquidlight&scene=grove) | Luna moths weave between blacklight mushrooms as spores fall from their gills. |
-| [Phosphor Loom](../../../overlays/editor.html?t=liquidlight&scene=loom) | Light chases along a braided knot as its ribbons twist through one another. |
+| [Phosphor Loom](../../../overlays/editor.html?t=liquidlight&scene=loom) | Braided light ribbons with an optional transparent background. |
 | [Paper Sun](../../../overlays/editor.html?t=liquidlight&scene=paper) | Birds cross a tangerine sun above rolling layers of striped printer's ink. |
 | [The Eye Electric](../../../overlays/editor.html?t=liquidlight&scene=mesmer) | Fly through a moth's folding wings, a spiral shell and a working shutter in a collection of 256 animated subjects. Choose the original three-scene film under Reel. |
 | [Nacre Drift](../../../overlays/editor.html?t=liquidlight&scene=nacre) | Drift through a winding pearl-lined tunnel. Amber and turquoise light slide over ridges etched with Julia-set spirals. |
@@ -616,7 +616,9 @@ Each overlay has pace, screen and canvas controls. The side-view scenes can rota
 
 **Flying donuts** (`donuttoss`) [Editor](../../../overlays/editor.html?t=donuttoss) / [scene](../../../overlays/templates/impacts.js)
 
-- Presets Pink sprinkle barrage, Chocolate donut toss and Mixed box. Set a minimum donation and choose whether to show the donor and amount.
+- Presets Pink sprinkle barrage, Chocolate donut toss and Mixed box. Choose an exact or minimum donation and whether to show the donor and amount.
+
+**Illustrated donation animations** [UFO cattle call](../../../overlays/editor.html?t=ufopickup), [Cookie heist](../../../overlays/editor.html?t=cookieheist), [Popcorn panic](../../../overlays/editor.html?t=popcornpanic), [Kraken ink](../../../overlays/editor.html?t=krakenink), [Cuckoo call](../../../overlays/editor.html?t=cuckoocall), [Potion spill](../../../overlays/editor.html?t=potionspill), [Arcade prize claw](../../../overlays/editor.html?t=prizeclaw), [Piñata party](../../../overlays/editor.html?t=pinataparty). [Scenes](../../../overlays/templates/donation-effects.js)
 
 **Tomato splat** (`tomatosplat`) and **Breaking glass** (`glassbreak`) [Flying tomatoes](../../../overlays/editor.html?t=tomatosplat) / [Shop window shatter](../../../overlays/editor.html?t=glassbreak) / [scenes](../../../overlays/templates/impacts.js)
 
@@ -968,6 +970,14 @@ These scripts load with the gallery and provide helpers, presets, tags or effect
 - [overlays/templates/winter.js](../../../overlays/templates/winter.js)
 - [overlays/templates/winterscenes.js](../../../overlays/templates/winterscenes.js)
 
+## Reactions Overlay
+
+Choose a **Like style** beside the preview. The choices are Classic hearts, Pixel hearts, Emoji mix, Platform reaction, Neon hearts, Bubble hearts, Comic pop and Gold stars. Use **Quantity** for a single icon or burst and **Direction** to rise or fall. Use **Minimum likes per combo** to release the effect when a TikTok viewer reaches the selected number of taps. Ten seconds between batches starts a new combo. [Reactions Overlay](../../../reactions.html)
+
+Select **Left corner** or **Right corner** under **Align reactions to** for a fixed launch point. **Rise** starts at the bottom and **Fall** starts at the top. Open **Test source reactions** to compare examples from TikTok, YouTube Live, Zoom, eBay Live, MeetMe and Instagram. [Reactions guide](../../reactions-guide.html)
+
+In **Viewer Count & Chat Activity**, choose **Like counter** to show platform totals alone or beside viewers. [Viewer Count overlay](../../../hype.html)
+
 ## Animated Multi-Alerts presets
 
 Choose a preset for each alert type in the Multi-Stream Alert Box. [Browse the animated alert gallery](../../overlay-gallery.html?search=animated%20alert).
@@ -982,6 +992,19 @@ Choose a preset for each alert type in the Multi-Stream Alert Box. [Browse the a
 | Split-Flap Board | `split-flap` | The top and bottom halves of each letter fold into the viewer's name. |
 | Pinball | `pinball` | The name bounces as a chrome ball ricochets between two illuminated bumpers. |
 | Koi Pond | `koi-pond` | A brushstroke reveals the message while a watercolor koi swims beneath the name. |
+
+## Illustrated Featured Chat and alert packs
+
+Choose a pack in Featured Chat or use its per-event artwork in Multi-Alerts. [Preview all six packs](../../overlay-gallery.html?search=illustrated%20theme%20pack).
+
+| Preset | URL style value | Alert artwork |
+| --- | --- | --- |
+| Riff Riot | `riff-riot` | Backstage passes, gold records and a wall of speakers. |
+| Kraken Call | `kraken-call` | A captain for follows, a treasure coin for tips and a pirate ship for raids. |
+| Treasure Crit | `treasure-crit` | Heart potions, loot bags and a twenty-sided die. |
+| Moon Express | `moon-express` | Heart satellites, orbiting gold and a fleet of flying saucers. |
+| Honey Rush | `honey-rush` | A queen bee for subscribers, honey jars for tips and a buzzing swarm for raids. |
+| Phantom Waltz | `phantom-waltz` | Spectral lockets, masquerade masks and a candlelit finale. |
 
 ## Games and themes
 
@@ -1103,7 +1126,7 @@ The game name, category and chat example come from [the games catalog](../../../
 | Windows Retro - Chat Overlay / [themes/Windows3.1/index.html](../../../themes/Windows3.1/index.html) |  |  | `chroma`, `font`, `fontfamily`, `hidebots`, `localserver`, `pass`, `password`, `pw`, `retro`, `server`, `server2`, `server3`, `session`, `showtime`, `v` |
 | Compact Classic Chat Overlay / [themes/compact-classic.html](../../../themes/compact-classic.html) |  |  | `align`, `avatar`, `bg`, `chroma`, `deleteonlylast`, `fadezone`, `font`, `fontfamily`, `hidebots`, `limit`, `localserver`, `nobadges`, `noicon`, `password`, `reverse`, `server`, `server2`, `server3`, `session`, `showtime`, `time`, `ultra`, `v`, `width` |
 | Compact Clean Chat Overlay / [themes/compact-clean.html](../../../themes/compact-clean.html) | Last Train Home, Reef School, First Batch, Perseid Watch, Canal Ferry, Copper Forge, Aurora Sound, Solar Limb, Midnight Drifters, Basalt Flow, Photon Ring, Polar Facets | [scene-chat.js](../../../themes/scene-chat.js), [scene-sprites.js](../../../themes/scene-sprites.js), [scene-shaders.js](../../../themes/scene-shaders.js) | `chatart`, `motion`, `quality`, `artheight`, `preview`, `align`, `chroma`, `deleteonlylast`, `fadezone`, `font`, `fontfamily`, `hidebots`, `light`, `limit`, `localserver`, `noavatar`, `nobadges`, `noicon`, `password`, `reverse`, `server`, `server2`, `server3`, `session`, `showtime`, `staticart`, `stripmemberships`, `style`, `time`, `ultra`, `v`, `width` |
-| Compact Glass Chat Overlay / [themes/compact-glass.html](../../../themes/compact-glass.html) | Compact Glass, Liquid Glass - Smoke, Sea Glass and Opal, Timber Drop, Phase Shift, Soft Alloy, Paste-Up, Thermal Roll, Ferrofluid, Switchboard, Jacquard, Darkroom, Blueprint Plotter, Night Route, Chladni Plate, Caustic Pool, Apartment Lights, Paper Theatre, Cloud Courier, Wayfarer's Journal, The Copper Griffin, Moonvault | [liquid-glass.css](../../../themes/liquid-glass.css), [kinetic-chat.js](../../../themes/kinetic-chat.js), [kinetic-timber.js](../../../themes/kinetic-timber.js), [studio-chat.js](../../../themes/studio-chat.js) | `chatart`, `motion`, `quality`, `preview`, `physics`, `style`, `align`, `avatar`, `chroma`, `deleteonlylast`, `fadezone`, `font`, `fontfamily`, `hidebots`, `light`, `limit`, `localserver`, `nobadges`, `noicon`, `password`, `reverse`, `server`, `server2`, `server3`, `session`, `showtime`, `time`, `ultra`, `v`, `width` |
+| Compact Glass Chat Overlay / [themes/compact-glass.html](../../../themes/compact-glass.html) | Homepage Chat, Compact Glass, Liquid Glass - Smoke, Sea Glass and Opal, Timber Drop, Phase Shift, Soft Alloy, Paste-Up, Thermal Roll, Ferrofluid, Switchboard, Jacquard, Darkroom, Blueprint Plotter, Night Route, Chladni Plate, Caustic Pool, Apartment Lights, Paper Theatre, Cloud Courier, Wayfarer's Journal, The Copper Griffin, Moonvault | [liquid-glass.css](../../../themes/liquid-glass.css), [kinetic-chat.js](../../../themes/kinetic-chat.js), [kinetic-timber.js](../../../themes/kinetic-timber.js), [studio-chat.js](../../../themes/studio-chat.js) | `chatart`, `motion`, `quality`, `preview`, `physics`, `style`, `align`, `avatar`, `chroma`, `deleteonlylast`, `fadezone`, `font`, `fontfamily`, `hidebots`, `light`, `limit`, `localserver`, `nobadges`, `noicon`, `password`, `reverse`, `server`, `server2`, `server3`, `session`, `showtime`, `time`, `ultra`, `v`, `width` |
 | Chat Overlay / [themes/deuks_overlay/overlay1.html](../../../themes/deuks_overlay/overlay1.html) |  |  | `chroma`, `font`, `fontfamily`, `hidebots`, `localserver`, `pass`, `password`, `pw`, `server`, `server2`, `server3`, `session`, `showtime`, `v` |
 | Chat Overlay / [themes/deuks_overlay/overlay2.html](../../../themes/deuks_overlay/overlay2.html) |  |  | `chroma`, `font`, `fontfamily`, `hidebots`, `localserver`, `pass`, `password`, `pw`, `server`, `server2`, `server3`, `session`, `showtime`, `size`, `v` |
 | Moderator Dashboard / [themes/events/index.html](../../../themes/events/index.html) |  |  | `localserver`, `pass`, `password`, `pw`, `server`, `server2`, `server3`, `session`, `v` |
