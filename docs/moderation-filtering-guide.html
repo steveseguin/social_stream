@@ -9,7 +9,7 @@
     <meta property="og:locale" content="en_US">
     <meta property="og:url" content="https://socialstream.ninja/docs/moderation-filtering-guide.html">
     <meta property="og:title" content="Moderation and message filtering - Social Stream Ninja">
-    <meta property="og:description" content="Hide spam in SSN, ban senders on your channel, or give moderators a ban command.">
+    <meta property="og:description" content="Hide a message, mute a sender, or ban them from the channel where they posted.">
     <meta property="og:image" content="https://socialstream.ninja/media/logo.png">
     <meta property="og:image:width" content="1024">
     <meta property="og:image:height" content="1024">
@@ -17,7 +17,7 @@
     <meta name="twitter:card" content="summary">
     <meta name="twitter:url" content="https://socialstream.ninja/docs/moderation-filtering-guide.html">
     <meta name="twitter:title" content="Moderation and message filtering - Social Stream Ninja">
-    <meta name="twitter:description" content="Hide spam in SSN, ban senders on your channel, or give moderators a ban command.">
+    <meta name="twitter:description" content="Hide a message, mute a sender, or ban them from the channel where they posted.">
     <meta name="twitter:image" content="https://socialstream.ninja/media/logo.png">
     <meta name="twitter:image:alt" content="Social Stream Ninja logo">
 	<script>
@@ -35,7 +35,7 @@
 	<link rel="stylesheet" href="css/styles.css">
 	<link rel="stylesheet" href="css/guides.css">
 	<link rel="icon" href="../icons/favicon.ico" type="image/x-icon">
-	<meta name="description" content="Hide spam in SSN, ban senders on your channel, or give moderators a ban command.">
+	<meta name="description" content="Hide a message, mute a sender, or ban them from the channel where they posted.">
 <link rel="stylesheet" href="../docs/css/site-shell.css">
 <script src="../docs/js/site-shell.js">
 </script>
@@ -75,7 +75,7 @@
 <section class="page-hero">
 <div class="container">
 <h1>Moderation and message filtering</h1>
-<p>Hide spam in SSN, ban senders on your channel, or give moderators a ban command.</p>
+<p>Hide a message, mute a sender, or ban them from the channel where they posted.</p>
 </div>
 </section>
 <main class="guide-section">
@@ -85,8 +85,9 @@
 <table class="guide-table">
 <thead><tr><th scope="col">Goal</th><th scope="col">Where to go</th></tr></thead>
 <tbody>
-<tr><td><a href="#words">Hide a word or phrase everywhere in SSN</a></td><td>Global word filter</td></tr>
-<tr><td><a href="#websocket">Ban whoever posts a listed word</a></td><td>Channel's WebSocket connection</td></tr>
+<tr><td><a href="#words">Use one word list across your chats</a></td><td>Global word filter</td></tr>
+<tr><td><a href="#sync">Send SSN bans and mutes to the channel</a></td><td>WebSocket sync switches</td></tr>
+<tr><td><a href="#websocket">Set separate ban words for one channel</a></td><td>Channel's WebSocket connection</td></tr>
 <tr><td><a href="#users">Delete a message, block a user, or give a timeout</a></td><td>Chat Dock</td></tr>
 <tr><td><a href="#event-flow">Build a custom rule or a moderator command</a></td><td>Event Flow</td></tr>
 <tr><td><a href="#dock-filters">Hide something in just one Dock</a></td><td>Streaming Chat Dock link options</td></tr>
@@ -96,16 +97,18 @@
 </section>
 
 <section class="guide-card" id="words">
-<h2 id="read-section-3">Hide words in SSN</h2>
+<h2 id="read-section-3">Use the global word list</h2>
 <div class="guide-step-layout">
 <div>
-<p>Use this to keep spam off your overlays and out of Event Flow. The sender can still chat on the platform.</p>
+<p>Enter the words once and choose what SSN does when someone posts a match.</p>
 <ol class="guide-steps">
 <li>Open <strong>Global settings and tools</strong>, then <strong>Message - Visibility</strong> and <strong>Custom word filter</strong>.</li>
 <li>Enter one word or phrase per line and turn on <strong>Block listed words</strong>.</li>
+<li>Under <strong>On match</strong>, choose <strong>Hide message</strong>, <strong>Mute sender</strong>, or <strong>Ban sender</strong>. For a mute, enter the duration in seconds.</li>
+<li>With sync off, the ban or mute stays in SSN. To apply it in the original chat too, <a href="#sync">turn on sync in that source</a>.</li>
 </ol>
 </div>
-<figure class="guide-shot"><a href="images/guides/visual/moderation-global.webp"><img src="images/guides/visual/moderation-global.webp" width="596" height="388" alt="Global Custom word filter with spam entered and both matching options on." loading="lazy" decoding="async"></a></figure>
+<figure class="guide-shot"><a href="images/guides/visual/moderation-global.webp"><img src="images/guides/visual/moderation-global.webp" width="596" height="588" alt="Global word filter with spam on the list and Mute sender selected for 120 seconds." loading="lazy" decoding="async"></a></figure>
 </div>
 <h3>When bots change the spelling</h3>
 <p>Put <code>spam</code> on your list. These two switches work in both the global filter and the channel ban settings. Turn them on where you keep your list.</p>
@@ -118,16 +121,31 @@
 </details>
 </section>
 
-<section class="guide-card" id="websocket">
-<h2>Ban senders from your channel</h2>
+<section class="guide-card" id="sync">
+<h2>Send bans and mutes to the channel</h2>
 <div class="guide-step-layout">
 <div>
-<p>If your words are already in the channel's <strong>Ban words</strong> list, keep them there. Each channel has its own list and matching switches.</p>
+<p>Open the signed-in WebSocket connection that receives the chat. Look for <strong>Advanced settings</strong> on Twitch, <strong>Advanced Controls</strong> on Kick or YouTube, or <strong>Advanced</strong> on VPZone.</p>
+<ul>
+<li><strong>Sync bans</strong> lets the Dock, global rules, and Event Flow ban a user from that channel.</li>
+<li><strong>Sync mutes</strong> applies the timeout on the platform for the duration you chose. On Kick, choose whole minutes from 1 minute to 7 days.</li>
+</ul>
+</div>
+<figure class="guide-shot"><a href="images/guides/visual/moderation-sync.webp"><img src="images/guides/visual/moderation-sync.webp" width="548" height="326" alt="Kick Advanced Controls with separate switches for syncing bans and mutes." loading="lazy" decoding="async"></a><figcaption>With Sync mutes to Kick on, a 120-second SSN mute also times the sender out in Kick for two minutes.</figcaption></figure>
+</div>
+<p>The connected account needs permission to moderate the channel. On YouTube, select <strong>Read and write</strong> at sign-in. On VPZone, sign in as the channel owner.</p>
+</section>
+
+<section class="guide-card" id="websocket">
+<h2>Set ban words for one channel</h2>
+<div class="guide-step-layout">
+<div>
+<p>Already using <strong>Ban words</strong> in your WebSocket connection? Keep your words there. This list can permanently ban matching senders in that channel without a global rule.</p>
 <ol class="guide-steps">
-<li>Open your signed-in WebSocket connection. Look for <strong>Advanced settings</strong> on Twitch, <strong>Advanced Controls</strong> on Kick or YouTube, or <strong>Advanced</strong> on VPZone.</li>
+<li>Open the <a href="#sync">advanced settings for your signed-in connection</a>.</li>
 <li>Under <strong>Ban words</strong>, enter one word or phrase per line. Choose <strong>Match disguised spellings</strong>, <strong>Match across messages</strong>, or both. Turn auto-ban off to edit a locked list.</li>
 <li>Try <code>sp4m</code> in <strong>Test message</strong>. For a split word, enter one piece per line. The preview shows the match without banning anyone.</li>
-<li>Turn on <strong>Auto-ban senders permanently</strong> when you're happy with the matches. The account needs permission to ban. On YouTube, choose <strong>Read and write</strong> at sign-in. On VPZone, sign in as the channel owner.</li>
+<li>Once the preview matches the right messages, turn on <strong>Auto-ban senders permanently</strong>. This channel rule works even with <strong>Sync bans</strong> off.</li>
 </ol>
 </div>
 <figure class="guide-shot"><a href="images/guides/visual/moderation-ban-words.webp"><img src="images/guides/visual/moderation-ban-words.webp" width="350" height="491" alt="Kick Ban words settings. The test message sp4m matches spam while permanent auto-ban is off." loading="lazy" decoding="async"></a><figcaption>Kick shows which word matched before you turn on permanent bans.</figcaption></figure>
@@ -136,13 +154,13 @@
 
 <section class="guide-card" id="users">
 <h2 id="read-section-2">Moderate from the Chat Dock</h2>
-<p>Right-click a message in your connected Dock. Check the sync switches in that channel's WebSocket settings to choose which actions also reach the platform.</p>
+<p>Right-click a message in your connected Dock and choose an action.</p>
 <div class="guide-step-layout">
 <div>
 <ul>
 <li><strong>Delete Message</strong> removes that row. Turn on the source's dock delete sync to delete it in the original chat too. Twitch, Kick, YouTube, VPZone, and your own live X broadcast support this.</li>
-<li><strong>User Actions &gt; Block User</strong> removes that person's messages and adds them to SSN's <strong>Blocked users</strong> list. To ban them on the platform too, enable the block sync switch on Twitch, Kick, YouTube, or VPZone. On Twitch it's called <strong>Sync dock blocks to Twitch bans</strong>.</li>
-<li><strong>User Actions &gt; Timeout User</strong> hides their messages for the duration you pick. Turn on <strong>Sync dock timeouts to Twitch</strong> to time them out in Twitch chat too.</li>
+<li><strong>User Actions &gt; Block User</strong> removes that person's messages and adds them to SSN's <strong>Blocked users</strong> list. With <strong>Sync bans</strong> on, the platform also bans that user.</li>
+<li><strong>User Actions &gt; Timeout User</strong> hides their messages for the duration you pick. With <strong>Sync mutes</strong> on, the platform also times them out.</li>
 </ul>
 </div>
 <figure class="guide-shot"><a href="images/guides/visual/moderation-dock.webp"><img src="images/guides/visual/moderation-dock.webp" width="449" height="339" alt="Dock right-click menu with Delete Message and the User Actions submenu showing Block User and Timeout User." loading="lazy" decoding="async"></a></figure>
@@ -158,12 +176,12 @@
 <h2>Make a custom rule in Event Flow</h2>
 <div class="guide-step-layout">
 <div>
-<h3>Block matching messages</h3>
+<h3>Act on a message or its sender</h3>
 <p>In SSN settings, click <strong>Open Event Flow Editor</strong>. Choose <strong>Bad Words Filter</strong> or <strong>Block Links (Non-Mods)</strong> under <strong>Load Template</strong>, then save and enable your flow.</p>
-<p>For your own phrase or pattern, connect <strong>Message Contains</strong> or <strong>Message Regex</strong> to <strong>Block Message</strong>. This keeps the matching message out of SSN.</p>
+<p>Connect <strong>Message Contains</strong> or <strong>Message Regex</strong> to <strong>Block Message</strong> to hide the matching line. To act on the person who posted it, choose <strong>Ban Message Sender</strong> or <strong>Mute Message Sender</strong>. Set the mute duration in seconds.</p>
 <h3>Give moderators a ban command</h3>
 <p>Connect <strong>Message Starts With</strong> to <strong>Ban User on Platform</strong>. Set the trigger to <code>!getout</code> followed by a space, and the action's command to <code>!getout</code>. Save and enable the flow.</p>
-<p>A channel moderator or broadcaster can now type <code>!getout username</code> to ban that user through the signed-in connection. <strong>Test Flow</strong> never issues a ban. <a href="../actions/event-flow-guide.html#platform-ban-command">Platform setup and optional ban sound</a></p>
+<p>With <strong>Sync bans</strong> on, a channel moderator or broadcaster can type <code>!getout username</code> to ban that user through the signed-in connection. <strong>Test Flow</strong> never issues a ban. <a href="../actions/event-flow-guide.html#platform-ban-command">Platform setup and optional ban sound</a></p>
 </div>
 <figure class="guide-shot"><a href="images/guides/visual/moderation-flow.webp"><img src="images/guides/visual/moderation-flow.webp" width="248" height="478" alt="Bad Words Filter template connects Any Message to Check Bad Words and then Block Message." loading="lazy" decoding="async"></a><figcaption>The Bad Words Filter template in Event Flow.</figcaption></figure>
 </div>
@@ -201,7 +219,8 @@
 
 <section class="guide-card" id="check">
 <h2 id="read-section-5">Check your setup</h2>
-<p><strong>Missing the spelling switches?</strong> Check the signed-in WebSocket source for channel bans, or expand <strong>Custom word filter</strong> in Global for SSN. If your desktop app loads bundled files, <a href="https://github.com/steveseguin/social_stream/releases">install a pre-release that includes the word filters</a> and reopen the source.</p>
+<p><strong>The message disappeared, but the sender can still chat?</strong> Check <strong>On match</strong> and the matching sync switch in the WebSocket source that received the message. The source event log shows confirmed automatic actions.</p>
+<p><strong>Missing the new controls?</strong> Open <strong>Custom word filter</strong> for global rules or the WebSocket source for sync switches. If your desktop app loads bundled files, <a href="https://github.com/steveseguin/social_stream/releases">choose a desktop build that includes ban and mute sync</a> and reopen the source.</p>
 <p><strong>A word still shows up?</strong> Check which list has the word and which list has the matching switch turned on. Use the connection's <strong>Test message</strong> for channel ban rules.</p>
 <p><strong>Too much chat disappeared?</strong> Open a Dock with no link filters. If the message appears there, check the filtered Dock's link and toolbar. If both Docks miss it, check the global word and user lists. <a href="test-message-guide.html">Send a sample message in SSN</a></p>
 </section>
