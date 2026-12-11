@@ -47,23 +47,35 @@
         <div class="container">
             <h1>Multistream video to YouTube, Twitch and Kick</h1>
             <p>Open Multistream in the standalone app to send one video feed to several channels. If you use an encoder such as OBS, send its output directly to the app. If your broadcast is already live on YouTube, Twitch or Kick, you can use its watch link.</p>
-            <p><a href="download.html#standalone">Get the standalone desktop app</a> or <a href="SSN-App-OBS-YouTube-Twitch-Kick.pdf">download the illustrated setup guide (PDF)</a>.</p>
+            <p><a href="download.html#standalone">Get the standalone desktop app</a>. Direct OBS input was introduced in v0.4.57 and watch-link restreaming in v0.4.59. For the current Multistream tab, use a current build for your operating system.</p>
+            <p>Check the <a href="https://github.com/steveseguin/social_stream/releases">desktop release downloads</a>. As of December 11, 2026, the newest macOS download is v0.4.54, which predates both input options.</p>
+            <p><a href="SSN-App-OBS-YouTube-Twitch-Kick.pdf">Download the illustrated setup guide (PDF)</a>.</p>
         </div>
     </section>
 
     <main class="guide-section">
         <div class="container">
             <nav class="guide-jump-links" aria-label="On this page">
+                <a href="#before-you-go-live">Before you go live</a>
                 <a href="#youtube-feed">Open your live broadcast</a>
                 <a href="#playback">Read the playback status</a>
                 <a href="#destinations">Go live on Twitch and Kick</a>
                 <a href="#obs-input">Send video directly from OBS</a>
-                <a href="#two-qualities">Use two video qualities</a>
+                <a href="#two-qualities">Use two video qualities where appropriate</a>
             </nav>
 
             <section class="guide-card">
+                <h2 id="before-you-go-live">Before you go live</h2>
+                <ul>
+                    <li><strong>If Twitch is a destination:</strong> Twitch requires the experience there to be at least as good as on the other services. Avoid feeding Twitch a lower-quality playback copy, keep engaging with Twitch chat, and don&rsquo;t direct viewers away from Twitch to the same live show elsewhere. See the <a href="https://www.twitch.tv/p/terms-of-service">Twitch Terms of Service, section 11</a> and <a href="https://help.twitch.tv/s/article/simulcasting-guidelines?language=en_US">simulcasting FAQ</a>.</li>
+                    <li><strong>Keep combined chat private:</strong> Use a merged Dock for your own monitoring, not for the Twitch broadcast. Multistream copies the encoded feed; it can&rsquo;t remove chat, alerts or other graphics already in the picture. For a shared OBS output, start with a clean feed. If you use separate outputs, see the <a href="multiple-overlays-guide.html">per-platform overlay guide</a> and check what&rsquo;s actually visible in each destination preview.</li>
+                    <li><strong>If you&rsquo;re a Kick Partner:</strong> Follow <a href="https://help.kick.com/en/articles/11091744-multistreaming-and-the-kick-partner-program">Kick&rsquo;s multistreaming instructions</a> for the Partner Program toggle. This is separate from setting your stream URL and key.</li>
+                </ul>
+            </section>
+
+            <section class="guide-card">
                 <h2 id="youtube-feed">Open your live YouTube broadcast</h2>
-                <p>Start your usual OBS stream to YouTube. You can keep your existing 1440p60 settings. SSN reads a playback version from YouTube, so OBS only has to encode this stream once. YouTube supplies the playback quality.</p>
+                <p>SSN reads a playback version from YouTube, so OBS only has to encode once. YouTube supplies the playback quality, which can be lower than the original. If you&rsquo;re sending the same show to Twitch, start with a <a href="#obs-input">direct shared encoder feed</a> instead of relying on the YouTube playback copy.</p>
                 <img alt="OBS sends the original stream to YouTube. SSN App reads it from YouTube and sends a copy to Twitch and another to Kick." height="88" src="images/guides/restream-youtube-flow.svg" style="display:block;width:100%;max-width:74rem;height:auto;margin:1.4rem 0" width="552">
                 <div class="guide-step-layout">
                     <div>
@@ -92,7 +104,7 @@
                 </details>
                 <details><summary>I'm already capturing chat from this source</summary><p>In the source gear, choose <strong>Open in Multistream...</strong> to use the saved source. For a YouTube channel with several live broadcasts, choose the one to send. Chat can continue in its current mode.</p></details>
                 <details><summary>I have a Meshcast viewer link</summary><p>In <strong>Sources and Settings</strong>, choose <strong>Add other source</strong> and paste the viewer link. Enable <strong>Local video feed</strong> in the source gear. In <strong>Multistream &gt; From a live broadcast</strong>, pick it under <strong>Local video feeds</strong>. To play it on this computer, use <strong>Copy local playback URL</strong> in its gear.</p></details>
-                <details><summary>My app has different menus</summary><p>In older versions, the source gear shortcut is called <strong>Restream video...</strong> or <strong>Restream...</strong>. If your app has no Multistream tab, look under <strong>File</strong> for <strong>Restream video...</strong> or <strong>RTMP Input...</strong>. If you only see RTMP Input, update the desktop app to use watch links.</p></details>
+                <details><summary>My app has different menus</summary><p>In older versions, the source gear shortcut is called <strong>Restream video...</strong> or <strong>Restream...</strong>. If your app has no Multistream tab, look under <strong>File</strong> for <strong>Restream video...</strong> or <strong>RTMP Input...</strong>. If you only see RTMP Input, check whether v0.4.59 or newer is available for your operating system. On v0.4.57 or v0.4.58, try the saved source&rsquo;s <strong>Local video feed</strong> and <strong>Restream...</strong> options if available.</p></details>
             </section>
 
             <section class="guide-card">
@@ -103,7 +115,7 @@
                         <h3>Save your channels</h3>
                         <ol>
                             <li>Click <strong>Add destination...</strong> and choose <strong>Twitch</strong>. Use <strong>Open Twitch dashboard</strong> to find your primary stream key. Paste it into SSN and click <strong>Save destination</strong>. <a href="https://help.twitch.tv/s/article/twitch-stream-key-faq?language=en_US">Twitch stream key help</a>.</li>
-                            <li>Click <strong>Add destination...</strong> and choose <strong>Kick</strong>. Copy the server URL and stream key from <strong>Channel &gt; Stream URL and Key</strong> in your Kick dashboard. Paste both into SSN and save. <a href="https://help.kick.com/en/articles/14994318-obs-or-streamlabs-not-connecting-to-kick">Kick stream key help</a>.</li>
+                            <li>Click <strong>Add destination...</strong> and choose <strong>Kick</strong>. Copy the server URL and stream key from <strong>Channel &gt; Stream URL and Key</strong> in your Kick dashboard. Paste them into their separate SSN fields and save. The <strong>Kick</strong> preset in v0.4.62 can add <code>/app</code> to a bare Kick host. On older versions or with <strong>Custom RTMP</strong>, use Kick&rsquo;s <a href="https://help.kick.com/en/articles/7135578-how-to-connect-your-kick-stream-to-restream-service">full server URL</a> ending in <code>:443/app</code> and keep the key in its own field.</li>
                         </ol>
                         <p>If SSN asks for FFmpeg, click <strong>Choose FFmpeg...</strong> and select the executable (<code>ffmpeg.exe</code> on Windows). <a href="https://ffmpeg.org/download.html">Download FFmpeg</a>.</p>
                     </div>
@@ -143,15 +155,15 @@
             </section>
 
             <section class="guide-card">
-                <h2 id="two-qualities">Keep YouTube at 1440p60 and Twitch and Kick at 1080p60</h2>
-                <p>For a fixed 6,000 kbps output to Twitch and Kick, use two OBS video encodes. The standalone app shares the 1080p encode between both channels.</p>
+                <h2 id="two-qualities">Use two video qualities where your destinations allow it</h2>
+                <p>This example sends YouTube at 1440p60 and Kick at 1080p60. It does not include Twitch. If Twitch is in your simulcast, use the <a href="#before-you-go-live">Twitch checklist</a> instead of sending Twitch the lower-quality feed.</p>
                 <ol>
                     <li>For example, send 2560 &times; 1440 at 60 fps to YouTube using H.265 at 10,000 kbps on the main OBS output.</li>
                     <li>In <strong>Multistream &gt; From OBS or an encoder</strong>, turn on <strong>Enable RTMP input</strong>. In your OBS multistream plugin, create one extra output with the app's server URL and key. In <a href="https://obsproject.com/forum/resources/aitum-multistream.1991/">Aitum Multistream</a>, choose <strong>Main Outputs &gt; Add Output &gt; Other Service</strong>.</li>
                     <li>In that output's <strong>Advanced Settings</strong>, select a hardware H.264 encoder, enable <strong>Rescale Output</strong> and set 1920 &times; 1080 at 60 fps. Use 6,000 kbps CBR, a 2-second keyframe interval and AAC audio.</li>
-                    <li>Start both OBS outputs. When <strong>RTMP input</strong> shows <strong>Receiving video</strong>, start Twitch and Kick there. If either is already streaming from the YouTube source, stop that destination on the source first.</li>
+                    <li>Start both OBS outputs. When <strong>RTMP input</strong> shows <strong>Receiving video</strong>, start Kick there. If Kick is already streaming from the YouTube source, stop that destination on the source first.</li>
                 </ol>
-                <p>Allow more than 22 Mbps of upload capacity for this setup. The three video uploads use about 10 + 6 + 6 Mbps, plus audio and network overhead.</p>
+                <p>Allow more than 16 Mbps of upload capacity for this setup. The two video uploads use about 10 + 6 Mbps, plus audio and network overhead.</p>
             </section>
         </div>
     </main>
