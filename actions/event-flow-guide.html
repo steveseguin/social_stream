@@ -401,11 +401,12 @@
                     <strong>Platform ban command with a sound</strong>
                     <ol>
                         <li>Connect Twitch, Kick, YouTube, or VPZone using its API or WebSocket source. Sign in with permission to ban users in that channel. VPZone requires the channel owner's account.</li>
-                        <li>Load <em>Platform ban command + sound</em>. Select your sound, save, and enable the flow.</li>
-                        <li>Keep the Flow Actions overlay open in OBS. Type <code>!getout username</code> in the platform chat. On YouTube use the user's unique <code>@handle</code> or channel ID. On Kick the username must have appeared in the connection's chat.</li>
+                        <li>Create a flow. Connect <em>Message Starts With</em> to <em>Ban User on Platform</em>. Enter <code>!getout</code> followed by a space in the trigger, and <code>!getout</code> in the ban action.</li>
+                        <li>For a sound, connect <em>Play Audio Clip</em> after the ban action, select your clip, and open the Flow Actions overlay in OBS. Save and enable the flow.</li>
+                        <li>Type <code>!getout username</code> in the platform chat. On YouTube use the user's unique <code>@handle</code> or channel ID. On Kick the username must have appeared in the connection's chat.</li>
                     </ol>
                     <p>Only that channel's platform moderators and broadcaster can trigger the command. SSN-only moderator roles do not grant this permission. This action bans on the platform; it does not change SSN's local block, timeout, or mute settings. Test Flow never bans users.</p>
-                    <p>For an existing flow, connect <em>Message Starts With</em> (<code>!getout </code>) to <em>Ban User on Platform</em>, then to <em>Play Audio Clip</em>. Set the same command in both nodes. The sound plays after a confirmed ban. A failed or unconfirmed ban stops this chain; check the source connection's event log before trying again.</p>
+                    <p>The sound plays after a confirmed ban. If the ban fails, check the source connection's event log before trying again.</p>
                 </div>
             </section>
 
