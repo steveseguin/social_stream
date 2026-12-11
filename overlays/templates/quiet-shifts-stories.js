@@ -308,7 +308,7 @@
 	M.probe=function(g,s,p,b){var x=across(b,p,false,12),y=117-Math.sin(p*PI)*19;A.item(g,"probe",x,y,1,.85);A.glow(g,x,y+2,4,"137,213,197",.55);};
 	M.dustDuck=function(g,s,p){var u=s.beatIndex===0?Math.min(1,p*1.2):1;A.item(g,"duck",lerp(206,305,u),215-Math.abs(Math.sin(u*PI*7))*1.8,1,.8);};
 	M.plant=function(g,s,p){var u=s.beatIndex===0?Math.min(1,p*1.35):1;g.save();g.translate(308,217);g.scale(.95,.95*Math.max(.05,u));A.item(g,"plant",0,0);g.restore();};
-	M.meteor=function(g,s,p,b){var x=across(b,p,false,20),y=lerp(28,121,p);A.line(g,"rgba(248,203,134,.55)",1.2,x-15,y-8,x,y);A.item(g,"star",x,y,1,.7);};
+	M.meteor=function(g,s,p,b){shootingStar(g,s,b,28,115);};
 	M.flag=function(g,s,p){var u=s.beatIndex===0?Math.min(1,p*1.7):1;g.save();g.translate(333,216);g.rotate((1-u)*-.85);A.item(g,"flag",0,0);g.restore();};
 	M.golfBall=function(g,s){A.item(g,"ball",207,217);};
 	M.ball=function(g,s,p){var x=lerp(207,301,p),hop=Math.abs(Math.sin(p*PI*3))*24*(1-p);A.item(g,"ball",x,217-hop);};
@@ -394,6 +394,15 @@
 		var left=b.x-margin,right=b.x+b.w+margin;
 		return reverse?lerp(right,left,p):lerp(left,right,p);
 	}
+	function shootingStar(g,s,b,startY,endY) {
+		var p=(s.beatTime-.6)/1.15;
+		if(s.walk || p<=0 || p>=1)return;
+		var x=across(b,p,false,12), y=lerp(startY,endY,p), tail=p-.055;
+		g.save();g.globalAlpha=Math.min(1,p*8,(1-p)*6);
+		A.line(g,"#947d7b",1.2,across(b,tail,false,12),lerp(startY,endY,tail),x,y);
+		A.line(g,"#ffe1a4",1,across(b,p-.019,false,12),lerp(startY,endY,p-.019),x,y);
+		A.oval(g,"#fff7d7",x,y,1.1,.8);g.restore();
+	}
 	var U=lunar.effects;
 	function cable(g,tip,y){
 		g.strokeStyle="#cc9e65";g.lineWidth=.85;g.beginPath();g.moveTo(257,206);
@@ -412,7 +421,7 @@
 	U.dust=function(g,s,p){if(!s.walk)arcDust(g,s.x+8,208,p*4);};
 	U.photo=function(g,s,p){if(p>.49&&p<.53)A.glow(g,s.x-11,s.y-23,5,"252,242,203",.9);};
 	U.floatBolt=function(g,s,p){var x=s.x+7+16*p,y=208-29*4*p*(1-p);A.box(g,"#686779",x,y,3,2);A.box(g,"#e6d7bf",x,y,2,1);};
-	U.shoot=function(g,s,p,b){var x=across(b,p,false,23),y=17+62*p;A.line(g,"#62565d",1,x-18,y-4,x,y);A.line(g,"#e4ba81",1,x-6,y-1,x,y);};
+	U.shoot=function(g,s,p,b){shootingStar(g,s,b,17,79);};
 	U.relay=function(g,s,p,b){var x=across(b,p,true,15);g.save();g.translate(x,51+Math.sin(p*PI)*9);g.rotate(.3+p);
 		A.item(g,"probe",0,0,1,1.2);g.restore();};
 	U.sunSail=function(g,s,p,b){var x=across(b,p,false,20),y=65-28*Math.sin(PI*p);
@@ -426,8 +435,8 @@
 		A.box(g,"rgba(218,202,193,"+(a*(1-u)*.65)+")",197+Math.sin(u*8+s.time)*u*6,208-u*15,1,1);}};
 	U.hatchEyes=function(g,s,p){if(p>.18&&p<.83&&p%0.37>.04){A.box(g,"#ffdc96",298,161,1.5,1);A.box(g,"#ffdc96",302,161,1.5,1);}};
 	U.rover=function(g,s,p,b){var x=across(b,p,false,16);rover(g,x,202+Math.sin(x*.13)*.6,s.time,false);A.item(g,"postcard",x,192,1,.65);};
-	U.addressBall=function(g,s){A.item(g,"ball",s.x+16,208,1,.55);};
-	U.moonGolf=function(g,s,p,b){var u=Math.min(1,p*1.15);A.item(g,"ball",lerp(s.x+16,b.x+b.w+6,u),208-Math.sin(u*PI)*36,1,.55);};
+	U.addressBall=function(g,s){A.item(g,"ball",s.x+16,208,1,.72);};
+	U.moonGolf=function(g,s,p,b){var u=Math.min(1,p*1.15);A.item(g,"ball",lerp(s.x+16,b.x+b.w+6,u),208-Math.sin(u*PI)*36,1,.72);};
 	U.garden=function(g,s,p){var u=s.beatIndex===0?Math.min(1,p*1.3):1;g.save();g.translate(253,207);g.scale(.72,Math.max(.05,u*.72));A.item(g,"plant",0,0);g.restore();};
 	U.flag=function(g,s,p){A.item(g,"flag",250,s.beatIndex===0?204+3*p:207,1,.85);};
 	U.bootPrint=function(g,s,p){var n=Math.floor(p*6);for(var i=0;i<n;i++){A.oval(g,"#766e80",212+i*3,207+i%2,1.6,.8);}};
@@ -456,14 +465,14 @@
 		scene("postcard",1,[beat(238,"camera",4,"photo",-1),beat(234,"sit",5)]),
 		scene("looseBolt",1,[beat(264,"repair",6),beat(264,"look",5,"floatBolt")]),
 		scene("skipping",1,[beat(200,"inspect",4),beat(200,"wave",5,"skipRock")]),
-		scene("meteor",1,[beat(232,"look",5,"shoot")]),
+		scene("meteor",1,[beat(232,"look",3,"shoot")]),
 		scene("satellite",1,[beat(234,"radio",10,"relay")]),
 		scene("solarSail",2,[beat(234,"look",13,"sunSail")]),
 		scene("transit",2,[beat(235,"look",9,"shadow",-1)]),
 		scene("vent",2,[beat(211,"inspect",7,"dustDevil",-1)]),
 		scene("hatch",2,[beat(234,"sleep",9,"hatchEyes")]),
 		scene("moonMail",2,[beat(239,"wave",13,"rover")]),
-		scene("golf",2,[beat(209,"putt",2,"addressBall"),beat(209,"look",4,"moonGolf")]),
+		scene("golf",2,[beat(164,"putt",2,"addressBall"),beat(164,"look",4,"moonGolf")]),
 		scene("seedling",3,[beat(249,"plant",9,"garden"),beat(249,"look",4,"garden")],{once:true}),
 		scene("anniversary",2,[beat(247,"plant",6,"flag"),beat(245,"wave",8,"flag")],
 			{once:true,when:function(s){return s.date.getMonth()===6 && s.date.getDate()===20;}}),

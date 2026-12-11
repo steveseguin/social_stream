@@ -23,11 +23,11 @@
 		var id = world[0], name = world[1];
 		var illustrated = id !== "lunarcastaway";
 		var fields = [{ key: "title", label: "Break message", group: "Scene", type: "text", default: "" }];
-		var libs = ["overlays/templates/quiet-shifts-art.js?v=3"];
+		var libs = ["overlays/templates/quiet-shifts-art.js?v=4"];
 		if (world[4]) {
 			libs.push("overlays/templates/quiet-shifts-workshop.js?v=1","overlays/templates/quiet-shifts-"+world[4]+".js?v="+(id==="lastlighthouse" ? "1" : "2"));
 		} else {
-			libs.push("overlays/templates/quiet-shifts-stories.js?v=7");
+			libs.push("overlays/templates/quiet-shifts-stories.js?v=8");
 		}
 		if (illustrated) {
 			fields.push({ key: "time", label: "Time of day", group: "Scene", type: "select", default: "cycle",
@@ -118,6 +118,10 @@
 				if (goal) return goal;
 			}
 			var roll = Math.random(), tier = roll < .01 ? 3 : roll < .065 ? 2 : roll < .26 ? 1 : 0;
+			// After five ordinary activities, give an occasional visitor or diversion a turn.
+			if (!tier && memory.recent.length === 5 && !book.activities.some(function (a) {
+				return a.tier > 0 && memory.recent.indexOf(a.id) >= 0;
+			})) tier = 1;
 			var choices = book.activities.filter(function (a) { return a.tier === tier && eligible(a) && memory.recent.indexOf(a.id) < 0; });
 			if (!choices.length) choices = book.activities.filter(function (a) { return !a.tier && eligible(a) && a.id !== activity.id; });
 			var discoveries = choices.filter(function (a) { return !state.seen[a.id]; });

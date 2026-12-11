@@ -134,6 +134,12 @@
 		if (pose==="wave" || pose==="polish") {hx=7+wave*2;hy=-24+wave*2;}
 		if (pose==="fish" || pose==="sit" || pose==="sleep") {hx=5;hy=-14;}
 		if (bent) {hx=7+wave*3;hy=-12+wave*2;}
+		var backswing;
+		if(pose==="putt"){
+			var setup=Math.min(1,(poseTime || 0)/2);
+			backswing=setup<.78 ? (1-Math.cos(Math.PI*setup/.78))/2 : Math.cos((setup-.78)/.22*Math.PI/2);
+			hx=7-4*backswing;hy=-12-3*backswing;
+		}
 		var stroke=Math.sin((poseTime || 0)*Math.PI*2/1.6);
 		if(pose==="chipRock"){hx=6+2*stroke;hy=-12+5*stroke;}
 		if(pose==="collectRock"){hx=7;hy=-3-8*Math.min(1,(poseTime || 0)/2);}
@@ -152,7 +158,11 @@
 		if(pose==="polish") box(g,"#efd6a3",hx,hy-2,4,3);
 		if(pose==="camera"){box(g,"#555263",hx,hy-2,5,4);box(g,"#c6bbc2",hx+4,hy-1,2,2);}
 		if(pose==="chipRock"){line(g,"#987b5b",1.3,hx,hy,hx+3,hy+5*stroke);line(g,"#c4bdaf",2,hx+1,hy+5*stroke,hx+5,hy+5*stroke);}
-		if(pose==="putt"){var swing=Math.cos((poseTime || 0)*Math.PI);line(g,"#b8ac97",1.2,hx,hy,hx+6+swing*3,-3);line(g,"#736c6b",2,hx+6+swing*3,-3,hx+9+swing*3,-3);}
+		if(pose==="putt"){
+			var clubX=12-16*backswing, clubY=-3-7*backswing;
+			line(g,"#b8ac97",1.2,hx,hy,clubX,clubY);
+			line(g,"#736c6b",2,clubX,clubY,clubX+3,clubY);
+		}
 		g.restore();
 	};
 	A.chair = function (g,x,y) {
