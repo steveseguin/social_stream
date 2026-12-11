@@ -9553,7 +9553,7 @@
 						showDockActionNotice(data.message || "The AI bot could not process that request.");
 						return true;
 					} else if (data.action == "twitchTimeoutResult") {
-						handleTwitchTimeoutResult(data);
+						handleSourceTimeoutResult(data);
 						return true;
 					} else if (data.action == "resetleaderboard") {
 						return true;
@@ -10744,49 +10744,56 @@
 				}
 			}
 			
-			var pendingTwitchTimeouts = {};
-			var twitchTimeoutRequestCounter = 0;
-			var twitchTimeoutRequestPrefix = "dock_timeout_" + Date.now() + "_" + Math.random().toString(36).slice(2) + "_";
+			var pendingSourceTimeouts = {};
+			var sourceTimeoutRequestCounter = 0;
+			var sourceTimeoutRequestPrefix = "dock_timeout_" + Date.now() + "_" + Math.random().toString(36).slice(2) + "_";
 
-			function syncTwitchTimeout(element, duration) {
-				if (element.getAttribute("data-source-type") !== "twitch") return;
+			function syncSourceTimeout(element, duration) {
+				const platform = normalizeSourceControlType(element.getAttribute("data-source-type"));
+				if (!["twitch", "kick", "youtube", "vpzone"].includes(platform)) return;
 				if (blockMessageSelecting || blockMessageSelecting3) {
-					showDockActionNotice("Timed out in SSN only. View-only/helper mode cannot moderate Twitch.");
+					showDockActionNotice("Timed out in SSN only. View-only/helper mode cannot moderate this channel.");
 					return;
 				}
 				var payload = buildSourceControlPayload(element);
 				if (!payload || !payload.tid) {
-					showDockActionNotice("Timed out in SSN only. The originating Twitch connection is unavailable.");
+					showDockActionNotice("Timed out in SSN only. The originating connection is unavailable.");
 					return;
 				}
 				payload.duration = duration;
-				payload.sourceName = (element.rawContents || {}).sourceName || "";
-				var requestId = twitchTimeoutRequestPrefix + (++twitchTimeoutRequestCounter);
-				pendingTwitchTimeouts[requestId] = {
+				payload.action = "mute";
+				const raw = element.rawContents || {};
+				payload.sourceName = raw.sourceName || "";
+				payload.channelId = raw.meta?.channelId;
+				payload.videoId = raw.videoid;
+				payload.streamUsername = raw.meta?.streamUsername;
+				var requestId = sourceTimeoutRequestPrefix + (++sourceTimeoutRequestCounter);
+				pendingSourceTimeouts[requestId] = {
 					name: payload.username || payload.chatname,
+					platform: platform,
 					duration: duration,
 					timer: setTimeout(function () {
-						delete pendingTwitchTimeouts[requestId];
-						showDockActionNotice("SSN timeout applied. No Twitch confirmation received. Check Twitch before trying again.");
+						delete pendingSourceTimeouts[requestId];
+						showDockActionNotice("SSN timeout applied. No platform confirmation received. Check the channel before trying again.");
 					}, 15000)
 				};
 				if (!send2Extension({ action: "timeoutSourceUser", requestId: requestId, value: payload })) {
-					clearTimeout(pendingTwitchTimeouts[requestId].timer);
-					delete pendingTwitchTimeouts[requestId];
+					clearTimeout(pendingSourceTimeouts[requestId].timer);
+					delete pendingSourceTimeouts[requestId];
 					showDockActionNotice("Timed out in SSN only. Dock cannot reach Social Stream.");
 				}
 			}
 
-			function handleTwitchTimeoutResult(data) {
-				var pending = pendingTwitchTimeouts[data.requestId];
+			function handleSourceTimeoutResult(data) {
+				var pending = pendingSourceTimeouts[data.requestId];
 				if (!pending) return;
 				clearTimeout(pending.timer);
-				delete pendingTwitchTimeouts[data.requestId];
+				delete pendingSourceTimeouts[data.requestId];
 				var result = data.result || {};
 				if (result.ok === true) {
-					showDockActionNotice("Timed out " + pending.name + " on Twitch for " + pending.duration + " seconds.");
+					showDockActionNotice("Timed out " + pending.name + " on " + pending.platform + " for " + pending.duration + " seconds.");
 				} else {
-					showDockActionNotice((result.unconfirmed ? "SSN timeout applied. " : "Timed out in SSN only. ") + (result.message || "Twitch timeout failed."));
+					showDockActionNotice((result.unconfirmed ? "SSN timeout applied. " : "Timed out in SSN only. ") + (result.message || "Platform timeout failed."));
 				}
 			}
 
@@ -10825,7 +10832,7 @@
 					} catch (e) {
 						console.error(e);
 					}
-					syncTwitchTimeout(element, duration);
+					syncSourceTimeout(element, duration);
 				}
 			}
 

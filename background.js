@@ -5833,16 +5833,56 @@ let globalWordPolicy = null;
 let wordFilterLoading = null;
 const heldWordMessages = new Set();
 
+const senderMutes = new Map();
+
+function senderMuteKey(message, tab) {
+	const author = message.userid || message.username;
+	if (!author || !message.type) return "";
+	const channel = message.meta?.streamUsername || message.meta?.channelId || message.videoid || message.sourceName || "";
+	return JSON.stringify([normalizeSourceControlPlatform(message.type), tab?.id ?? message.tid, channel, String(author).toLowerCase()]);
+}
+
+function applySenderModeration(message, action, duration, tab) {
+	const key = senderMuteKey(message, tab);
+	if (!key || !isExtensionOn || message.event || message.reflection || message.mod || message.host ||
+		message.meta?.economyTest || message.meta?.isOwner || message.meta?.isModerator ||
+		(action !== "ban" && action !== "mute")) return false;
+	const stamp = Number(message.timestamp || message.meta?.createdAt);
+	const sent = stamp >= 1e15 ? stamp / 1000 : stamp >= 1e12 ? stamp : stamp >= 1e9 ? stamp * 1000 : 0;
+	if (sent && (Date.now() - sent > 120000 || sent > Date.now() + 5000)) return false;
+	if (action === "ban" && /[:,]/.test(String(message.userid || message.username))) return false;
+	if (action === "mute" && (!Number.isInteger(duration) || duration < 1 || duration > 1209600)) return false;
+	const payload = {
+		type: message.type, tid: tab?.id ?? message.tid, messageId: message.meta?.messageId || message.id,
+		chatname: message.chatname || message.username || String(message.userid),
+		username: message.username, userid: message.userid == null ? undefined : String(message.userid), action, duration
+	};
+	if (action === "ban") {
+		blockUser(payload, false);
+	} else {
+		const until = Date.now() + duration * 1000;
+		if ((senderMutes.get(key) || 0) < until) {
+			senderMutes.set(key, until);
+			setTimeout(() => { if (senderMutes.get(key) === until) senderMutes.delete(key); }, duration * 1000);
+		}
+		sendToDestinations({ timeoutUser: { username: payload.chatname, type: payload.type, duration } });
+	}
+	if (payload.messageId && payload.tid != null) requestSourceModeration("moderateSender", payload);
+	return true;
+}
+
 function getGlobalWordPolicy() {
 	const words = getSettingFlag("blocklistedwords") && getSettingField("listedwords", "textsetting", "");
 	const disguised = getSettingFlag("listedwordspellings");
 	const split = getSettingFlag("listedwordsplit");
-	if (globalWordPolicy && globalWordPolicy.words === words && globalWordPolicy.disguised === disguised && globalWordPolicy.split === split) return globalWordPolicy;
+	const action = getSettingField("listedwordaction", "optionsetting", "hide") || "hide";
+	const duration = Number(getSettingField("listedwordduration", "numbersetting", 600));
+	if (globalWordPolicy && globalWordPolicy.words === words && globalWordPolicy.disguised === disguised && globalWordPolicy.split === split && globalWordPolicy.action === action && globalWordPolicy.duration === duration) return globalWordPolicy;
 	if (globalWordPolicy?.tracker) globalWordPolicy.tracker.forget();
 	globalWordPolicy = null;
 	if (typeof words !== "string" || !words.trim()) return null;
 	const match = window.SSNWordFilter.compile(words, disguised);
-	globalWordPolicy = { words, disguised, split, match, tracker: split && window.SSNWordFilter.trackSplitWords(words, disguised, true) };
+	globalWordPolicy = { words, disguised, split, match, action, duration, tracker: split && window.SSNWordFilter.trackSplitWords(words, disguised, true) };
 	return globalWordPolicy;
 }
 
@@ -5863,6 +5903,10 @@ function checkGlobalWordFilter(message, tab) {
 	if (!policy?.match) return false;
 	const text = !message.textonly && /[<&]/.test(message.chatmessage) ? decodeAndCleanHtml(message.chatmessage, true) : message.chatmessage;
 	const hit = !!policy.match(text);
+	const moderate = policy.action === "ban" || policy.action === "mute" ? () => {
+		if (getGlobalWordPolicy() === policy) applySenderModeration(message, policy.action, policy.duration, tab);
+	} : null;
+	if (hit && moderate) moderate();
 	if (!policy.tracker || !message.type || message.event) return hit;
 	const handle = message.username || message.meta?.actorUsername ||
 		(["youtube", "youtubeshorts"].includes(message.type) && /^@\S+$/.test(message.chatname) ? message.chatname : "");
@@ -5884,7 +5928,7 @@ function checkGlobalWordFilter(message, tab) {
 	const sent = stamp >= 1e15 ? stamp / 1000 : stamp >= 1e12 ? stamp : stamp >= 1e9 ? stamp * 1000 : 0;
 	const now = Date.now();
 	const polled = !!youtubeConnection && message.meta.youtubeWordFilterPolled === true;
-	const decision = policy.tracker.push(senderKey, id, text, sent && sent <= now + 5000 ? sent : now, scope, polled);
+	const decision = policy.tracker.push(senderKey, id, text, sent && sent <= now + 5000 ? sent : now, scope, polled, hit ? null : moderate);
 	if (hit || !decision) return hit;
 	const held = { message, tabId, id, tracker: policy.tracker, deleted: false };
 	heldWordMessages.add(held);
@@ -5918,7 +5962,9 @@ function forgetHeldWordMessages(deletion, tab) {
 }
 
 function prepareIncomingWordFilter(message, sender) {
-	if (!isExtensionOn || !message?.type || !getSettingFlag("blocklistedwords") || !checkIfAllowed(message.type)) return false;
+	if (!isExtensionOn || !message?.type || (!senderMutes.size && !getSettingFlag("blocklistedwords")) || !checkIfAllowed(message.type)) return false;
+	if (senderMutes.size && senderMutes.get(senderMuteKey(message, sender?.tab)) > Date.now()) return true;
+	if (!getSettingFlag("blocklistedwords")) return false;
 	if (!message.id && message.chatmessage) message.id = ++messageCounter;
 	return checkGlobalWordFilter(message, sender?.tab);
 }
@@ -6430,7 +6476,7 @@ async function handleRuntimeMessage(request, sender, sendResponseReal) {
 				settings[request.setting] = request.value;
 			}
 
-			if (globalWordPolicy && ["blocklistedwords", "listedwords", "listedwordspellings", "listedwordsplit"].includes(request.setting)) getGlobalWordPolicy();
+			if (globalWordPolicy && ["blocklistedwords", "listedwords", "listedwordspellings", "listedwordsplit", "listedwordaction", "listedwordduration"].includes(request.setting)) getGlobalWordPolicy();
 			if (request.setting === "captureliketotals" || request.setting === "captureyoutubelikes") {
 				syncLikeTotalSettings(settings, !!request.value);
 			}
@@ -17014,7 +17060,7 @@ async function processIncomingRequest(request, UUID = false) {
 			blockUser(request.value);
 		} else if (request.action === "timeoutSourceUser") {
 			const result = isExtensionOn
-				? await forwardTwitchTimeout(request.value)
+				? await requestSourceModeration("timeoutUser", request.value)
 				: { ok: false, message: "Social Stream is turned off." };
 			const response = { action: "twitchTimeoutResult", requestId: request.requestId, result: result };
 			if (!UUID && socketserverDock && socketserverDock.readyState === 1) {
@@ -17443,76 +17489,29 @@ function broadcastSourceControlMessageToWebsocketPages(message, platforms) {
 	});
 }
 
-function forwardTwitchTimeout(payload) {
-	return new Promise(function (resolve) {
-		const tabId = Number(payload && payload.tid);
-		if (!payload || payload.type !== "twitch" || !Number.isInteger(tabId) || tabId <= 0) {
-			resolve({ ok: false, message: "The originating Twitch connection is unavailable." });
-			return;
-		}
-		// Query works in both the extension and SSApp. Never broadcast a timeout.
+// Moderation triggered by a chat row must stay with its originating WebSocket connection.
+function requestSourceModeration(control, payload) {
+	const platform = normalizeSourceControlPlatform(payload && payload.type);
+	const tabId = Number(payload && payload.tid);
+	if (!["twitch", "kick", "youtube", "vpzone"].includes(platform) || !Number.isInteger(tabId) || tabId <= 0) {
+		return Promise.resolve({ ok: false, message: "The originating connection is unavailable." });
+	}
+	return new Promise(resolve => {
+		const unconfirmed = { ok: false, unconfirmed: true, message: "No confirmation received. Check the channel before trying again." };
+		const timer = setTimeout(() => resolve(unconfirmed), 30000);
+		function finish(result) { clearTimeout(timer); resolve(result); }
 		try {
-			chrome.tabs.query({}, function (tabs) {
-				const tab = (tabs || []).find(function (entry) { return entry && entry.id === tabId; });
-				if (chrome.runtime.lastError || !tab) {
-					resolve({ ok: false, message: "The originating Twitch connection is closed." });
-					return;
+			chrome.tabs.query({}, tabs => {
+				const tab = (tabs || []).find(entry => entry && entry.id === tabId);
+				const path = tab && String(tab.url || "").split(/[?#]/)[0].replace(/\/$/, "");
+				if (chrome.runtime.lastError || !path || ![platform, platform + ".html"].some(file => path.endsWith("/sources/websocket/" + file))) {
+					return finish({ ok: false, message: "A signed-in WebSocket connection for this chat is required." });
 				}
-				if (getWebsocketSourcePlatformFromUrl(tab.url) !== "twitch") {
-					resolve({ ok: false, message: "Twitch timeout sync requires a Twitch WebSocket connection. Standard capture only times out in SSN." });
-					return;
-				}
-				chrome.tabs.sendMessage(tabId, {
-					type: "SOURCE_CONTROL", control: "timeoutUser", platform: "twitch", payload: payload
-				}, function (result) {
-					if (chrome.runtime.lastError || !result || typeof result.ok !== "boolean") {
-						resolve({ ok: false, unconfirmed: true, message: "No confirmation received from the Twitch connection. Check Twitch before trying again." });
-					} else {
-						resolve(result);
-					}
+				chrome.tabs.sendMessage(tabId, { type: "SOURCE_CONTROL", control, platform, payload }, result => {
+					finish(!chrome.runtime.lastError && result && typeof result.ok === "boolean" ? result : unconfirmed);
 				});
 			});
-		} catch (error) {
-			resolve({ ok: false, unconfirmed: true, message: "Could not confirm the Twitch timeout. Check Twitch before trying again." });
-		}
-	});
-}
-
-function forwardPlatformBanCommand(payload) {
-	return new Promise(function (complete) {
-        const timer = setTimeout(function () { complete({ ok: false, unconfirmed: true, message: "No ban confirmation received. Check the platform before trying again." }); }, 30000);
-        const resolve = function (result) { clearTimeout(timer); complete(result); };
-		const tabId = Number(payload && payload.tid);
-		const platform = normalizeSourceControlPlatform(payload && payload.type);
-		if (!payload || !["twitch", "kick", "youtube", "vpzone"].includes(platform) || !Number.isInteger(tabId) || tabId <= 0) {
-			resolve({ ok: false, message: "The originating platform connection is unavailable." });
-			return;
-		}
-		// Query works in both the extension and SSApp. Never broadcast a ban.
-		try {
-			chrome.tabs.query({}, function (tabs) {
-				const tab = (tabs || []).find(function (entry) { return entry && entry.id === tabId; });
-				if (chrome.runtime.lastError || !tab) {
-					resolve({ ok: false, message: "The originating platform connection is closed." });
-					return;
-				}
-				if (getWebsocketSourcePlatformFromUrl(tab.url) !== platform) {
-					resolve({ ok: false, message: "Ban commands require this platform's API or WebSocket connection." });
-					return;
-				}
-				chrome.tabs.sendMessage(tabId, {
-					type: "SOURCE_CONTROL", control: "banCommand", platform: platform, payload: payload
-				}, function (result) {
-					if (chrome.runtime.lastError || !result || typeof result.ok !== "boolean") {
-						resolve({ ok: false, unconfirmed: true, message: "No confirmation received from the platform connection. Check the platform before trying again." });
-					} else {
-						resolve(result);
-					}
-				});
-			});
-		} catch (error) {
-			resolve({ ok: false, unconfirmed: true, message: "Could not confirm the platform ban. Check the platform before trying again." });
-		}
+		} catch (_) { finish(unconfirmed); }
 	});
 }
 
@@ -17560,7 +17559,7 @@ function forwardSourceControlToWebsocketPages(control, payload) {
 	broadcastSourceControlMessageToWebsocketPages(message, platforms);
 }
 
-function blockUser(data) {
+function blockUser(data, syncToSource = true) {
 	// Initialize blacklist settings if not present
 
 	if (!(data && data.chatname && data.type)) {
@@ -17626,7 +17625,7 @@ function blockUser(data) {
 		const sourceControlUser = Object.assign({}, userToBlock, {
 			chatname: data.username || data.chatname
 		});
-		forwardSourceControlToWebsocketPages("blockUser", sourceControlUser);
+		if (syncToSource) forwardSourceControlToWebsocketPages("blockUser", sourceControlUser);
 	} catch (e) {
 		console.error(e);
 		return false;
@@ -20315,6 +20314,7 @@ async function applyBotActions(data, tab = false, userFiltersOnly = false, wordF
 		messageCounter += 1;
 		data.id = messageCounter;
 	}
+	if (senderMutes.size && senderMutes.get(senderMuteKey(data, tab)) > Date.now()) return false;
 	const wordDecision = !wordFilterChecked && !userFiltersOnly && checkGlobalWordFilter(data, tab);
 	if (!userFiltersOnly) { try { await holdGiveawayArrival(data); } catch (error) { console.warn("Giveaway arrival not recorded", error); } } // must never stand in the way of the message itself
 	if (wordDecision && await wordDecision) return false;
@@ -22454,7 +22454,8 @@ let tmp = new EventFlowSystem({
 	handleMessageStore: handleMessageStore || null, // Share the message store handler
 	sendTargetP2P: window.sendTargetP2P || null, // Add sendTargetP2P for OBS and other actions
 	printThermal: printThermal,
-	banUserOnPlatform: forwardPlatformBanCommand,
+	banUserOnPlatform: payload => requestSourceModeration("banCommand", payload),
+	moderateMessageSender: applySenderModeration,
 	// Handle Spotify actions locally since we're already in background.js
 	sendMessageToBackground: async msg => {
 		if (!msg || typeof msg !== "object") return;

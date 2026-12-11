@@ -10,6 +10,7 @@ class EventFlowSystem {
         this.sendMessageToTabs = options.sendMessageToTabs || window.sendMessageToTabs || null;
         this.sendToDestinations = options.sendToDestinations || window.sendToDestinations || null;
         this.banUserOnPlatform = options.banUserOnPlatform || null;
+        this.moderateMessageSender = options.moderateMessageSender || null;
         this.fetchWithTimeout = options.fetchWithTimeout || window.fetchWithTimeout || window.fetch; // Fallback to window.fetch if not provided
         this.sanitizeRelay = options.sanitizeRelay || window.sanitizeRelay || null;
 		this.checkExactDuplicateAlreadyRelayed = options.checkExactDuplicateAlreadyRelayed || window.checkExactDuplicateAlreadyRelayed || null;
@@ -4058,6 +4059,13 @@ class EventFlowSystem {
                 }
                 break;
                 
+            case 'banSender':
+            case 'muteSender': {
+                if (!this.moderateMessageSender || !message || message.meta?.economyTest || message.reflection || message.event) break;
+                const action = actionType === 'banSender' ? 'ban' : 'mute';
+                result.blocked = this.moderateMessageSender(message, action, Number(config.duration ?? 600)) === true;
+                break;
+            }
             case 'platformBanUser': {
                 const fail = (reason) => {
                     console.warn('[Event Flow] Platform ban:', reason);

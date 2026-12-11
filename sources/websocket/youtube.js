@@ -610,7 +610,7 @@ chrome.runtime.onMessage.addListener(function (request, sender, sendResponse) {
 				return;
 			}
 			if (request.type === 'SOURCE_CONTROL') {
-				if (request.control === 'banCommand') {
+				if (request.control === 'banCommand' || request.control === 'moderateSender' || request.control === 'timeoutUser') {
 					const requestId = 'ban-' + Date.now() + '-' + Math.random().toString(36).slice(2);
 					const finish = result => {
 						clearTimeout(timer);
@@ -620,7 +620,7 @@ chrome.runtime.onMessage.addListener(function (request, sender, sendResponse) {
 					const listener = e => {
 						if (e.detail && e.detail.requestId === requestId) finish(e.detail.result);
 					};
-					const timer = setTimeout(() => finish({ ok: false, unconfirmed: true, message: 'No ban confirmation received. Check YouTube before trying again.' }), 30000);
+					const timer = setTimeout(() => finish({ ok: false, unconfirmed: true, message: 'No moderation confirmation received. Check YouTube before trying again.' }), 30000);
 					window.addEventListener('sourceControlResult', listener);
 					window.dispatchEvent(new CustomEvent('sourceControlMessage', { detail: Object.assign({}, request, { requestId }), bubbles: true }));
 					return true;

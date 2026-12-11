@@ -604,6 +604,8 @@ Multi-alert keys use `{n}` for the alert number. For example, `effect2media` set
 | `likealerts` | Like alerts | multialerts / param25 / multialerts |
 | `likesound` | Like sound | multialerts / textparam25 / multialerts |
 | `likestyle` | Like preset / Like style | multialerts / optionparam25 / multialerts • reactions / optionparam27 / reactions |
+| `listedwordaction` | On match (hide, mute, or ban) | global / optionsetting |
+| `listedwordduration` | Mute duration (seconds) | global / numbersetting |
 | `listedwords` | Words and phrases | global / textsetting |
 | `listedwordspellings` | Match disguised spellings | global / setting |
 | `listedwordsplit` | Match across messages | global / setting |

@@ -184,6 +184,58 @@
 	window.createSourceAutoBan = function (platform, getChannel, log) {
 		var channel = "", key = "", policy = {}, matcher = null, opened = Date.now();
 		var toggle, words, spellings, split, sample, result, saved, tracker;
+		var recentMessages = new Map();
+
+		function syncEnabled(action) {
+			var input = document.getElementById(action === "ban" ? "sync-block-users" : "sync-timeout-users");
+			return !!(input && input.checked);
+		}
+
+		// Both the channel word list and synced rules can match the same message in multiple source windows.
+		async function reserve(origin, id, sender, action, duration, valid) {
+			var ruleKey = "ssn:autoBan:" + platform + ":" + origin;
+			return navigator.locks.request(ruleKey, function () {
+				if (!valid()) return false;
+				var receiptKey = ruleKey + ":attempts", now = Date.now();
+				var recent = JSON.parse(localStorage.getItem(receiptKey) || "[]").filter(function (row) { return row.until > now; });
+				if (recent.some(function (row) {
+					return (row.id === id || row.sender === sender) && ((row.action || "ban") === "ban" || (action === "mute" && row.duration === duration));
+				})) return false;
+				recent.push({ id: id, sender: sender, action: action, duration: duration, until: now + (action === "mute" ? Math.min(125000, duration * 1000) : 125000) });
+				localStorage.setItem(receiptKey, JSON.stringify(recent));
+				return true;
+			});
+		}
+
+		async function moderate(payload) {
+			var action = payload.action, duration = Number(payload.duration);
+			if (action !== "ban" && action !== "mute") return { ok: false, message: "Unknown moderation action." };
+			if (!syncEnabled(action)) return { ok: false, message: "Moderation sync is off for this source." };
+			if (action === "mute" && (!Number.isInteger(duration) || duration < 1 || duration > 1209600)) return { ok: false, message: "Invalid mute duration." };
+			if (action === "mute" && platform === "kick" && (duration % 60 || duration > 604800)) return { ok: false, message: "Kick accepts whole minutes from 1 minute to 7 days." };
+			var id = String(payload.messageId || ""), entry = recentMessages.get(id);
+			if (!entry || String(payload.userid || payload.username || "").toLowerCase() !== entry.sender.toLowerCase()) {
+				return { ok: false, message: "Could not verify this sender in the connected chat." };
+			}
+			function valid() {
+				return recentMessages.get(id) === entry && String(getChannel() || "") === entry.origin &&
+					Date.now() - entry.sent < 120000 && syncEnabled(action);
+			}
+			try {
+				if (!valid()) return { ok: false, message: "The message expired or the channel changed." };
+				if (!await reserve(entry.origin, id, entry.sender, action, duration, valid) || !valid()) {
+					return { ok: false, message: "Action already requested or no longer active." };
+				}
+				var ok = await entry.ban(valid, action === "mute" ? duration : 0);
+				if (ok === true) log((action === "mute" ? "Muted " : "Banned ") + entry.sender + " from SSN.");
+				if (ok === true) return { ok: true };
+				log("Moderation not confirmed for " + entry.sender + ". Check the channel's moderation log.");
+				return { ok: false, message: "The platform did not confirm the moderation action." };
+			} catch (_) {
+				log("Moderation not confirmed for " + entry.sender + ". Check the channel before retrying.");
+				return { ok: false, unconfirmed: true, message: "No moderation confirmation received. Check the channel." };
+			}
+		}
 		function updatePreview() {
 			if (!sample || !result) return;
 			result.textContent = "";
@@ -238,6 +290,7 @@
 			var next = String(getChannel() || "");
 			if (next === channel) return;
 			channel = next;
+			recentMessages.clear();
 			key = "ssn:autoBan:" + platform + ":" + channel;
 			if (sample) sample.value = "";
 			load();
@@ -280,7 +333,15 @@
 		// Reserve before sending, including across two tabs watching the same channel.
 		// Keep uncertain attempts until the originating message is too old to act on.
 		async function check(origin, id, sender, text, sent, ban, scope, polled) {
-			if (!matcher || channel !== String(origin) || !id || !sender || typeof text !== "string" || !Number.isFinite(sent)) return;
+			if (channel !== String(origin) || !id || !sender || typeof text !== "string" || !Number.isFinite(sent)) return;
+			id = String(id);
+			sender = String(sender);
+			var now = Date.now();
+			if ((syncEnabled("ban") || syncEnabled("mute")) && sent >= opened && sent <= now + 5000 && now - sent < 120000 && !recentMessages.has(id)) {
+				if (recentMessages.size >= 4096) recentMessages.delete(recentMessages.keys().next().value);
+				recentMessages.set(id, { origin: String(origin), sender: sender, sent: sent, ban: ban });
+			}
+			if (!matcher) return;
 			var rule = policy, ruleKey = key, ruleValue = saved;
 			function stillEnabled() {
 				var now = Date.now();
@@ -291,15 +352,7 @@
 				function allowed() { return stillEnabled() && (!valid || valid()); }
 				try {
 					if (!allowed()) return;
-					var reserved = await navigator.locks.request(ruleKey, function () {
-						if (!allowed()) return false;
-						var receiptKey = ruleKey + ":attempts", now = Date.now();
-						var recent = JSON.parse(localStorage.getItem(receiptKey) || "[]").filter(function (row) { return row.until > now; });
-						if (recent.some(function (row) { return row.id === id || row.sender === sender; })) return false;
-						recent.push({ id: id, sender: sender, until: now + 125000 });
-						localStorage.setItem(receiptKey, JSON.stringify(recent));
-						return true;
-					});
+					var reserved = await reserve(origin, id, sender, "ban", 0, allowed);
 					if (!reserved || !allowed()) return;
 					var ok = await ban(allowed);
 					if (ok === true) log("Auto-ban confirmed for " + sender + ".");
@@ -314,8 +367,8 @@
 			} catch (_) { log("Could not check the auto-ban words."); }
 		}
 		return {
-			refresh: refresh, check: check, get enabled() { return !!matcher; },
-			forgetSplit: function (id) { if (tracker) tracker.forget(id); },
+			refresh: refresh, check: check, moderate: moderate, get enabled() { return !!matcher || syncEnabled("ban") || syncEnabled("mute"); },
+			forgetSplit: function (id) { if (id == null) recentMessages.clear(); else recentMessages.delete(String(id)); if (tracker) tracker.forget(id); },
 			ignoreSplitSender: function (sender) { if (tracker) tracker.ignoreSender(sender); },
 			pollComplete: function (through, scope) { if (tracker) tracker.pollComplete(through, scope); }
 		};

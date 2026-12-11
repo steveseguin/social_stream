@@ -9762,6 +9762,18 @@ details.wrapper[open] > .collapsible-text {
                                         <label class="switch"><input id="listedwordsplit" type="checkbox" data-setting="listedwordsplit"><span class="slider round"></span></label>
                                         <label for="listedwordsplit" data-translate="match-across-messages">Match across messages</label>
                                     </div>
+                                    <div>
+                                        <label for="listedwordaction">On match</label>
+                                        <select id="listedwordaction" class="textInput" data-optionsetting="listedwordaction" title="Bans and mutes also reach the channel when sync is enabled in its WebSocket connection.">
+                                            <option value="hide" selected>Hide message</option>
+                                            <option value="mute">Mute sender</option>
+                                            <option value="ban">Ban sender</option>
+                                        </select>
+                                    </div>
+                                    <div id="listedwordduration-row">
+                                        <label for="listedwordduration">Mute duration (seconds)</label>
+                                        <input id="listedwordduration" class="textInput" type="number" min="1" max="1209600" value="600" data-numbersetting="listedwordduration" title="Kick uses whole minutes, up to 7 days.">
+                                    </div>
                                 </details>
                                 <div title="Censor common bad words with asterixis. Create badwords.txt to make your own blocklist." data-keywords="bad words swear profanity curse cuss censor filter blacklist blocklist ban">
                                     <label class="switch">

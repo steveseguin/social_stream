@@ -366,3 +366,8 @@ body .popup-menu-section > div > select { display:block; width:100%; margin-top:
 body .popup-menu-section > div > label:not(.switch) { display:block; margin-bottom:5px; }
 body .popup-menu-section > h3:first-child { margin-top:0; }
 body .popup-menu-section [hidden] { display:none !important; }
+
+/* Keep the duration available in browsers without :has(). */
+.popup-subsection:has(#listedwordaction option:checked:not([value="mute"])) #listedwordduration-row {
+	display: none;
+}

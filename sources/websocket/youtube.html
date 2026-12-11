@@ -292,7 +292,11 @@
                     </label>
                     <label class="auth-method-option" style="display:flex;">
                         <input type="checkbox" id="sync-block-users">
-                        <span>Sync dock blocks to YouTube bans</span>
+                        <span>Sync bans to YouTube</span>
+                    </label>
+                    <label class="auth-method-option" style="display:flex;">
+                        <input type="checkbox" id="sync-timeout-users">
+                        <span>Sync mutes to YouTube</span>
                     </label>
                     <label for="auto-ban-words">Ban words (one per line)</label>
                     <textarea id="auto-ban-words" rows="2" maxlength="4000" disabled></textarea>
@@ -2809,6 +2813,7 @@ function enableBackgroundKeepAlive() {
 			return {
 				syncDeleteMessages: parsed.syncDeleteMessages !== false,
 				syncBlockUsers: !!parsed.syncBlockUsers,
+				syncTimeoutUsers: !!parsed.syncTimeoutUsers,
 				hideMetrics: !!parsed.hideMetrics,
 				subscriberAlertMessages: !!parsed.subscriberAlertMessages,
 				groupSubscriberAlerts: parsed.groupSubscriberAlerts !== false
@@ -2817,6 +2822,7 @@ function enableBackgroundKeepAlive() {
 			return {
 				syncDeleteMessages: true,
 				syncBlockUsers: false,
+				syncTimeoutUsers: false,
 				hideMetrics: false,
 				subscriberAlertMessages: false,
 				groupSubscriberAlerts: true
@@ -2828,6 +2834,7 @@ function enableBackgroundKeepAlive() {
 		const payload = {
 			syncDeleteMessages: !!document.getElementById('sync-delete-messages')?.checked,
 			syncBlockUsers: !!document.getElementById('sync-block-users')?.checked,
+			syncTimeoutUsers: !!document.getElementById('sync-timeout-users')?.checked,
 			hideMetrics: !!document.getElementById('hide-metrics')?.checked,
 			subscriberAlertMessages: !!document.getElementById('subscriber-alert-messages')?.checked,
 			groupSubscriberAlerts: !!document.getElementById('group-subscriber-alerts')?.checked
@@ -3555,7 +3562,7 @@ function enableBackgroundKeepAlive() {
             if (advancedPanel) {
                 advancedPanel.classList.toggle('hidden', !canWrite || !isSocketInterfaceVisible());
             }
-            ['sync-delete-messages', 'sync-block-users'].forEach(function(id) {
+            ['sync-delete-messages', 'sync-block-users', 'sync-timeout-users'].forEach(function(id) {
                 const element = document.getElementById(id);
                 if (!element) return;
                 element.disabled = !canWrite;
@@ -6579,9 +6586,9 @@ function enableBackgroundKeepAlive() {
 			return;
 		}
 		const details = item.snippet.textMessageDetails;
-		youtubeAutoBan.check(currentStream.channelId, item.id, author.channelId, details && details.messageText, messageTime, stillEnabled => {
+		youtubeAutoBan.check(currentStream.channelId, item.id, author.channelId, details && details.messageText, messageTime, (stillEnabled, duration) => {
 			if (!stillEnabled() || account !== authenticatedChannelId || !isCurrentLiveChatConnection(connection)) return;
-			return banLiveChatAuthor({ userid: author.channelId });
+			return banLiveChatAuthor({ userid: author.channelId }, duration);
 		}, connection.generation, polled);
 	}
 
@@ -6612,7 +6619,7 @@ function enableBackgroundKeepAlive() {
 			if (target === authenticatedChannelId || (currentStream && target === currentStream.channelId)) {
 				return { ok: false, message: 'Cannot ban the broadcaster or the signed-in account.' };
 			}
-			if (token !== getStoredToken() || chatId !== liveChatId) return { ok: false, message: 'YouTube connection changed. Send the command again in the intended chat.' };
+			if (!loadAdvancedControlSettings().syncBlockUsers || token !== getStoredToken() || chatId !== liveChatId) return { ok: false, message: 'YouTube connection changed. Send the command again in the intended chat.' };
 			const ok = await banLiveChatAuthor({ userid: target });
 			return ok ? { ok: true } : { ok: false, message: 'YouTube did not confirm the ban. Check moderation permissions and the chat before trying again.' };
 		} catch (_) {
@@ -6620,7 +6627,7 @@ function enableBackgroundKeepAlive() {
 		}
 	}
 
-	async function banLiveChatAuthor(payload = {}) {
+	async function banLiveChatAuthor(payload = {}, duration = 0) {
 		const token = getStoredToken();
 		const messageId = resolveYouTubeDeleteMessageId(payload);
 		const messageContext = lookupChatMessage(messageId);
@@ -6638,7 +6645,8 @@ function enableBackgroundKeepAlive() {
 				body: JSON.stringify({
 					snippet: {
 						liveChatId: liveChatId,
-						type: 'permanent',
+						type: duration ? 'temporary' : 'permanent',
+						banDurationSeconds: duration || undefined,
 						bannedUserDetails: {
 							channelId: String(channelId)
 						}
@@ -8570,6 +8578,12 @@ function enableBackgroundKeepAlive() {
 			syncBlockUsers.addEventListener('change', saveAdvancedControlSettings);
 			registerCleanup(() => syncBlockUsers.removeEventListener('change', saveAdvancedControlSettings));
 		}
+		const syncTimeoutUsers = document.getElementById("sync-timeout-users");
+		if (syncTimeoutUsers) {
+			syncTimeoutUsers.checked = advancedControlSettings.syncTimeoutUsers;
+			syncTimeoutUsers.addEventListener('change', saveAdvancedControlSettings);
+			registerCleanup(() => syncTimeoutUsers.removeEventListener('change', saveAdvancedControlSettings));
+		}
 		if (hideMetrics) {
 			hideMetrics.checked = advancedControlSettings.hideMetrics;
 			applyMetricsVisibility();
@@ -8896,9 +8910,22 @@ function enableBackgroundKeepAlive() {
 			if (normalizeSourceControlPlatform(detail.platform || payload.type) !== 'youtube') {
 				return;
 			}
-			if (detail.control === 'banCommand') {
-				runYouTubeBanCommand(payload).then(result => {
-					addEvent(result.ok ? 'Banned ' + payload.username + ' from Event Flow' : result.message);
+			if (detail.control === 'timeoutUser') {
+				const duration = Number(payload.duration);
+				const valid = controls.syncTimeoutUsers && hasYouTubeWriteAccess() && payload.videoId &&
+					payload.videoId === currentStream?.id && payload.userid && Number.isInteger(duration) && duration > 0 && duration <= 1209600;
+				const operation = valid ? banLiveChatAuthor(payload, duration) : Promise.resolve(false);
+				operation.then(ok => window.dispatchEvent(new CustomEvent('sourceControlResult', { detail: {
+					requestId: detail.requestId, result: ok ? { ok: true } : { ok: false, message: 'Check YouTube mute sync, write access, and the originating stream.' }
+				} })));
+				return;
+			}
+			if (detail.control === 'banCommand' || detail.control === 'moderateSender') {
+				const operation = detail.control === 'moderateSender'
+					? youtubeAutoBan.moderate(payload)
+					: controls.syncBlockUsers ? runYouTubeBanCommand(payload) : Promise.resolve({ok: false, message: 'YouTube ban sync is off.'});
+				operation.then(result => {
+					if (detail.control === 'banCommand' || !result.ok) addEvent(result.ok ? 'Banned ' + payload.username + ' from Event Flow' : result.message);
 					window.dispatchEvent(new CustomEvent('sourceControlResult', { detail: { requestId: detail.requestId, result } }));
 				});
 				return;

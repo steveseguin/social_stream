@@ -2450,8 +2450,8 @@ async function ensureChatClientInstance() {
 			(tags['source-room-id'] && String(tags['source-room-id']) !== room)) return;
 		const token = getStoredToken();
 		if (!token) return;
-		twitchAutoBan.check(room, tags.id, sender, payload.rawMessage, Number(tags['tmi-sent-ts']), stillEnabled =>
-			banUserById(sender, 0, 'Channel auto-ban word match', moderator =>
+		twitchAutoBan.check(room, tags.id, sender, payload.rawMessage, Number(tags['tmi-sent-ts']), (stillEnabled, duration) =>
+			banUserById(sender, duration || 0, 'Social Stream Ninja moderation', moderator =>
 				stillEnabled() && token === getStoredToken() && room === String(currentChannelId) &&
 				sender !== String(moderator.user_id) && hasTwitchScope(moderator, 'moderator:manage:banned_users')));
 	}
@@ -2892,7 +2892,9 @@ async function ensureChatClientInstance() {
 		if (request.control === 'timeoutUser') {
 			return syncDockTimeoutToTwitch(payload);
 		}
+		if (request.control === 'moderateSender') return twitchAutoBan.moderate(payload);
 		if (request.control === 'banCommand') {
+			if (!isAdvancedControlEnabled('syncBlockUsers')) return { ok: false, message: 'Twitch ban sync is off.' };
 			const result = await runTwitchBanCommand(payload);
 			addEvent(result.ok ? 'Banned ' + payload.username + ' from Event Flow' : result.message);
 			return result;
@@ -5748,7 +5750,7 @@ async function cleanupCurrentConnection() {
 			if (String(userId) === String(channelId) || String(userId) === String(moderator.user_id)) {
 				return { ok: false, message: 'Cannot ban the broadcaster or the signed-in account.' };
 			}
-			if (token !== getStoredToken() || channelId !== currentChannelId || channelLogin !== normalizeTwitchLogin(channel)) {
+			if (!isAdvancedControlEnabled('syncBlockUsers') || token !== getStoredToken() || channelId !== currentChannelId || channelLogin !== normalizeTwitchLogin(channel)) {
 				return { ok: false, message: 'Twitch connection changed. Send the command again in the intended channel.' };
 			}
 			const response = await fetch(`https://api.twitch.tv/helix/moderation/bans?broadcaster_id=${encodeURIComponent(channelId)}&moderator_id=${encodeURIComponent(moderator.user_id)}`, {

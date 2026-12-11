@@ -1447,7 +1447,7 @@
                             <tr>
                                 <td><code>message</code></td>
                                 <td>Bridge chat payload.</td>
-                                <td><code>meta.plainText</code> contains the plain-text message (which may still include emoji); badges merge platform + profile cache. Thread replies populate <code>initial</code>, <code>reply</code>, and <code>meta.reply</code> when reply details or a cached parent message are available.</td>
+                                <td><code>meta.plainText</code> contains the plain-text message (which may still include emoji); badges merge platform + profile cache. Thread replies populate <code>initial</code>, <code>reply</code>, and <code>meta.reply</code> when reply details or a cached parent message are available. When known, <code>meta.channelId</code> identifies the Kick channel for Dock timeouts.</td>
                             </tr>
                             <tr>
                                 <td class="membership-event"><code>reward</code></td>

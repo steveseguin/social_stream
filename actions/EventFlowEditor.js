@@ -470,6 +470,8 @@ class EventFlowEditor {
                     { id: 'featureMessage', name: '🌟 Feature Message' },
                     { id: 'pinMessage', name: 'Pin Message' },
                     { id: 'platformBanUser', name: 'Ban User on Platform' },
+                    { id: 'banSender', name: 'Ban Message Sender' },
+                    { id: 'muteSender', name: 'Mute Message Sender' },
                     { id: 'sendMessage', name: '💬 Send Message' },
                     { id: 'relay', name: '📢 Relay Chat' },
                     { id: 'reflectionFilter', name: '🪞 Reflection Filter' }
@@ -2396,6 +2398,8 @@ class EventFlowEditor {
                 }
                 case 'showAiEventOverlay': return `${node.config.profile || 'Choose an overlay'}${node.config.variation ? ': ' + node.config.variation : ''}`;
                 case 'featureMessage': return 'Feature in dock/overlay';
+                case 'muteSender': return 'Mute sender for ' + (node.config.duration ?? 600) + ' seconds';
+                case 'banSender': return 'Ban the sender of this message';
                 case 'platformBanUser': return (node.config.command || '!getout') + ' <username>';
                 case 'pinMessage': {
                     const modeMap = { pin: 'Pin', unpin: 'Unpin', nextPinned: 'Show next pinned' };
@@ -3407,6 +3411,10 @@ class EventFlowEditor {
                     node.config = {}; break;
                 case 'pinMessage':
                     node.config = { mode: 'pin', messageId: '{id}', target: '' }; break;
+                case 'muteSender':
+                    node.config = { duration: 600 }; break;
+                case 'banSender':
+                    node.config = {}; break;
                 case 'platformBanUser':
                     node.config = { command: '!getout' }; break;
                 case 'sendMessage':
@@ -5096,6 +5104,13 @@ class EventFlowEditor {
                     <p class="property-help">Immediately features the triggering message in the dock and featured overlay, matching a manual click in the chat list.</p>
                     <div class="property-help">Use with a trigger like “Message Starts With” or “Channel Points” to auto-feature specific messages.</div>
                 </div>`;
+                break;
+            case 'muteSender':
+                html += `<div class="property-group"><label class="property-label" for="prop-duration">Mute duration (seconds)</label>
+                    <input type="number" class="property-input" id="prop-duration" min="1" max="1209600" value="${Number(node.config.duration) || 600}"></div>`;
+                break;
+            case 'banSender':
+                html += '<p class="property-help">Blocks the triggering sender in SSN and requests a channel ban when ban sync is on.</p>';
                 break;
             case 'platformBanUser': {
                 html += `<div class="property-group">
