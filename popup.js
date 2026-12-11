@@ -411,16 +411,32 @@ function getSpotifyAuthErrorMessage(result) {
 }
 
 let spotifyQuotaNoticeTimer;
+let spotifyQuotaUntil = 0;
 
-function renderSpotifyQuotaNotice(until) {
+function renderSpotifyQuotaNotice() {
 	const notice = document.getElementById('spotifyQuotaNotice');
-	const remaining = until - Date.now();
+	const remaining = spotifyQuotaUntil - Date.now();
 	clearTimeout(spotifyQuotaNoticeTimer);
 	notice.hidden = !(remaining > 0);
 	if (notice.hidden) return;
 	notice.textContent = getTranslation('spotify-quota', 'Spotify quota reached. Try again after {time}.')
-		.replace('{time}', new Date(until).toLocaleString());
-	spotifyQuotaNoticeTimer = setTimeout(() => renderSpotifyQuotaNotice(until), Math.min(remaining, 2147483647));
+		.replace('{time}', new Date(spotifyQuotaUntil).toLocaleString());
+	spotifyQuotaNoticeTimer = setTimeout(renderSpotifyQuotaNotice, Math.min(remaining, 2147483647));
+}
+
+function setSpotifyAuthLabel(state) {
+	const labels = {
+		connect: ['spotify-connect', 'Connect to Spotify', '🔗\u00a0'],
+		reconnect: ['spotify-reconnect', 'Reconnect to Spotify', ''],
+		connecting: ['status-connecting', 'Connecting...', '⏳\u00a0'],
+		waiting: ['spotify-wait-for-auth', 'Waiting for authorization...', '⏳\u00a0']
+	};
+	const [key, fallback, icon] = labels[state];
+	const button = document.getElementById('spotifyAuthButton');
+	button.querySelector('[aria-hidden]').textContent = icon;
+	const label = button.querySelector('[data-translate]');
+	label.dataset.translate = key;
+	label.textContent = getTranslation(key, fallback);
 }
 
 function updateSpotifyConnectionStatus(saved) {
@@ -430,11 +446,12 @@ function updateSpotifyConnectionStatus(saved) {
 	document.getElementById('spotifyAuthStatus').style.display = connected ? 'inline' : 'none';
 	document.getElementById('spotifySignOutButton').style.display = connected ? 'inline-block' : 'none';
 	if (!button.disabled && (connected || saved.spotifyReconnectNeeded)) {
-		button.querySelector('span').textContent = getTranslation('spotify-reconnect', 'Reconnect to Spotify');
+		setSpotifyAuthLabel('reconnect');
 	}
 	const limits = saved.spotifyQuotaLimits;
-	renderSpotifyQuotaNotice(connected && limits && limits.clientId === saved.spotifyClientId?.textsetting
-		? Math.max(0, ...Object.values(limits.endpoints || {})) : 0);
+	spotifyQuotaUntil = connected && limits && limits.clientId === saved.spotifyClientId?.textsetting
+		? Math.max(0, ...Object.values(limits.endpoints || {})) : 0;
+	renderSpotifyQuotaNotice();
 }
 
 function handleSpotifyAuthResultFromBackground(result) {
@@ -453,9 +470,7 @@ function handleSpotifyAuthResultFromBackground(result) {
 	console.log('Spotify auth result from background:', result);
 	if (result?.waitingForManualCallback || result?.waitingForCallback) {
 		spotifyAuthButton.disabled = true;
-		if (spotifyAuthButton.querySelector('span')) {
-			spotifyAuthButton.querySelector('span').textContent = '⏳ Waiting for authorization...';
-		}
+		setSpotifyAuthLabel('waiting');
 
 		if (callbackDiv) {
 			const waitingForManual = !!result.waitingForManualCallback;
@@ -492,11 +507,7 @@ function handleSpotifyAuthResultFromBackground(result) {
 	}
 
 	spotifyAuthButton.disabled = false;
-	if (spotifyAuthButton.querySelector('span')) {
-		spotifyAuthButton.querySelector('span').textContent = result?.success
-			? getTranslation('spotify-reconnect', 'Reconnect to Spotify')
-			: '🔗 Connect to Spotify';
-	}
+	setSpotifyAuthLabel(result?.success ? 'reconnect' : 'connect');
 
 	if (result?.success) {
 		if (spotifyAuthStatus) {
@@ -1594,6 +1605,7 @@ function miniTranslate(ele, ident = false, direct=false) {
 		translatePopupAttribute(ele, "placeholder", translation.placeholders);
 	}
 	if (ele === document.body) {
+		if (spotifyQuotaUntil > Date.now()) renderSpotifyQuotaNotice();
 		ele.querySelectorAll(".source-list-container .remove-source[data-source-type]").forEach(translateSourceRemoveButton);
 		syncReactionStylePreview();
 		updateReactionSampleStatus();
@@ -16145,7 +16157,7 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 						console.log("Manual callback result:", response);
 						if (response && response.success) {
 							spotifyAuthStatus.style.display = 'inline';
-							spotifyAuthButton.querySelector('span').textContent = getTranslation('spotify-reconnect', 'Reconnect to Spotify');
+							setSpotifyAuthLabel('reconnect');
 						if (spotifySignOutButton) {
 							spotifySignOutButton.style.display = 'inline-block';
 							}
@@ -16199,7 +16211,7 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 			
 			// Disable button during auth
 			spotifyAuthButton.disabled = true;
-			spotifyAuthButton.querySelector('span').textContent = '⏳ Connecting...';
+			setSpotifyAuthLabel('connecting');
 			
 			console.log('Attempting Spotify auth...');
 			
@@ -16215,7 +16227,7 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 
 					if (response && response.success) {
 						spotifyAuthStatus.style.display = 'inline';
-						spotifyAuthButton.querySelector('span').textContent = getTranslation('spotify-reconnect', 'Reconnect to Spotify');
+						setSpotifyAuthLabel('reconnect');
 						if (spotifySignOutButton) {
 							spotifySignOutButton.style.display = 'inline-block';
 						}
@@ -16236,7 +16248,7 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 						} else if (response.message && response.message.includes('authorization')) {
 							// For SSAPP, the OAuth window opened - wait for callback.
 							console.log('OAuth window opened - waiting for authorization');
-							spotifyAuthButton.querySelector('span').textContent = '⏳ Waiting for authorization...';
+							setSpotifyAuthLabel('waiting');
 							if (window.ssapp && callbackDiv) {
 								setTimeout(() => {
 									if (!spotifyAuthStatus.style.display || spotifyAuthStatus.style.display === 'none') {
@@ -16253,7 +16265,7 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 					} else if (response?.waitingForManualCallback || response?.waitingForCallback) {
 						spotifyAuthButton.disabled = true;
 						const waitingForManual = !!response.waitingForManualCallback;
-						spotifyAuthButton.querySelector('span').textContent = '⏳ Waiting for authorization...';
+						setSpotifyAuthLabel('waiting');
 
 						if (callbackDiv) {
 							callbackDiv.style.display = waitingForManual ? 'block' : 'none';
@@ -16289,7 +16301,7 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 							alert(waitMessage);
 						}
 					} else {
-						spotifyAuthButton.querySelector('span').textContent = '🔗 Connect to Spotify';
+						setSpotifyAuthLabel('connect');
 						const errorCode = response?.errorCode || 'SPOTIFY_OAUTH_ERROR';
 						const errorMsg = getSpotifyAuthErrorMessage(response);
 						console.error(`Spotify auth failed [${errorCode}]:`, errorMsg, response);
@@ -16334,7 +16346,7 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 						// Update UI
 						spotifyAuthStatus.style.display = 'none';
 						spotifySignOutButton.style.display = 'none';
-						spotifyAuthButton.querySelector('span').textContent = '🔗 Connect to Spotify';
+						setSpotifyAuthLabel('connect');
 						
 						updateSpotifyConnectionStatus({});
 

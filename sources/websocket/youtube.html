@@ -4479,6 +4479,7 @@ function enableBackgroundKeepAlive() {
 
 	const deletedYouTubeMessageIds = new Set();
 	const pendingYouTubeMessages = new Set();
+	const wordFilterPageId = Date.now() + '-' + Math.random().toString(36).slice(2);
 	const cancelledYouTubeMessages = new WeakSet();
 	function getYouTubeMessageKey(id) {
 		id = String(id || '');
@@ -4585,6 +4586,12 @@ function enableBackgroundKeepAlive() {
 		missingLiveChatCount = 0;
 		data = data && typeof data === 'object' ? data : {};
 		const shouldScheduleNextPoll = options.scheduleNextPoll === true;
+		const pollStartedAt = lastPollingTime;
+		// Scope split-word decisions to this source page and connection across relay batches.
+		const blockListed = settings.blocklistedwords === true || settings.blocklistedwords?.setting === true;
+		const splitWords = settings.listedwordsplit === true || settings.listedwordsplit?.setting === true;
+		const wordFilterConnection = blockListed && splitWords && connection.videoId && document.documentElement.hasAttribute('data-ss-youtube-word-poll')
+			? JSON.stringify([wordFilterPageId, connection.generation, connection.videoId]) : null;
 		const awaitRichChatSync = options.awaitRichChatSync === true;
 		const recommendedInterval = data.pollingIntervalMillis || youtubeRecommendedInterval || 5000;
 		youtubeRecommendedInterval = recommendedInterval;
@@ -4674,6 +4681,8 @@ function enableBackgroundKeepAlive() {
 						queueMessage({
 							messageId: item.id,
 							videoId: richChatVideoId,
+							wordFilterConnection,
+							polled: shouldScheduleNextPoll,
 							authorName: item.authorDetails.displayName.replace(/^@/, ''),
 							message: item.snippet.displayMessage || item.snippet.textMessageDetails?.messageText || '',
 							plainTextMessage: textMessageDetails.messageText || '',
@@ -4890,6 +4899,16 @@ function enableBackgroundKeepAlive() {
 		const itemCount = normalizedItems.length;
 		if (shouldScheduleNextPoll && itemCount < LIVE_CHAT_MAX_RESULTS) {
 			youtubeAutoBan?.pollComplete?.(lastPollingTime, connection.generation);
+			if (wordFilterConnection) {
+				// Chat awaiting badge or emoji resolution can still continue a word.
+				let through = pollStartedAt;
+				for (const pending of pendingYouTubeMessages) {
+					if (pending.wordFilterConnection === wordFilterConnection) through = Math.min(through, Number(pending.publishedAt) || 0);
+				}
+				if (through > 0) window.dispatchEvent(new CustomEvent('youtubeWordFilterPoll', {
+					detail: { connection: wordFilterConnection, through }
+				}));
+			}
 		}
 
 		if (initialBacklogProcessing && itemCount < LIVE_CHAT_MAX_RESULTS) {
@@ -7457,6 +7476,14 @@ function enableBackgroundKeepAlive() {
 						}
 					} else if (messageData.messageId) {
 						outgoingMessage.meta = { messageId: String(messageData.messageId) };
+					}
+					const sentAt = messageData.publishedAt && new Date(messageData.publishedAt).getTime();
+					if (sentAt > 0 && outgoingMessage.meta) {
+						outgoingMessage.meta.createdAt = sentAt;
+						if (messageData.wordFilterConnection) {
+							outgoingMessage.meta.youtubeWordFilterConnection = messageData.wordFilterConnection;
+							if (messageData.polled) outgoingMessage.meta.youtubeWordFilterPolled = true;
+						}
 					}
 					const commandText = String(basePlainText || '').trim();
 					if (messageData.messageId && commandText.charAt(0) === '!' && commandText.length <= 200) {

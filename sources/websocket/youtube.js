@@ -176,6 +176,7 @@ var settings = {};
 
 // Relay queue and throttling (avoid clobbering page globals)
 var extensionRelayQueue = [];
+const wordFilterPollMarker = Symbol('youtubeWordFilterPoll');
 var isProcessingExtensionQueue = false;
 var BATCH_SIZE = 5;
 var BATCH_DELAY = 100; // ms between batches
@@ -190,6 +191,7 @@ var currentChannelId = null;
 
 try {
 	document.documentElement.setAttribute('data-ss-youtube-bridge', '1');
+	document.documentElement.setAttribute('data-ss-youtube-word-poll', '1');
 } catch (e) {}
 
 function syncThirdPartyEmotesForContext() {
@@ -354,14 +356,16 @@ function processExtensionQueue() {
 	
 	isProcessingExtensionQueue = true;
 	
-	// Get a batch of messages
-	var batch = extensionRelayQueue.splice(0, BATCH_SIZE);
+	// Keep a completed poll behind its chat rows, including when the queue stays busy.
+	const poll = extensionRelayQueue[0][wordFilterPollMarker];
+	let size = 1;
+	while (!poll && size < BATCH_SIZE && size < extensionRelayQueue.length && !extensionRelayQueue[size][wordFilterPollMarker]) size++;
+	var batch = extensionRelayQueue.splice(0, size);
 	
 	try {
 		// Send batch or single message based on size
-		var payload = batch.length === 1 ? 
-			{ "message": batch[0] } : 
-			{ "messages": batch };
+		var payload = batch.length === 1 ? { message: batch[0] } : { messages: batch };
+		if (poll) payload = { cmd: 'youtubeWordFilterPoll', connection: poll.connection, through: poll.through };
 			
 		chrome.runtime.sendMessage(chrome.runtime.id, payload, function(response) {
 			// Check for errors
@@ -391,6 +395,12 @@ function processExtensionQueue() {
 	}
 }
 
+window.addEventListener('youtubeWordFilterPoll', function(e) {
+	if (!e.detail || typeof e.detail.connection !== 'string' || !Number.isFinite(e.detail.through)) return;
+	extensionRelayQueue.push({ [wordFilterPollMarker]: e.detail });
+	if (!isProcessingExtensionQueue) setTimeout(processExtensionQueue, 10);
+});
+
 window.addEventListener('youtubeMessage', function(e) {
 	if (e.detail) {
 		// Add to queue instead of sending immediately
@@ -409,6 +419,7 @@ window.addEventListener('youtubeDelete', function(e) {
 		return;
 	}
 	extensionRelayQueue = extensionRelayQueue.filter(function(message) {
+		if (message[wordFilterPollMarker]) return true;
 		if (e.detail.meta && e.detail.meta.messageId) return String(message.meta && message.meta.messageId) !== String(e.detail.meta.messageId);
 		if (e.detail.userid) return message.userid !== e.detail.userid;
 		return message.chatname !== e.detail.chatname;

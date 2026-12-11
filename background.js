@@ -5860,7 +5860,11 @@ function checkGlobalWordFilter(message, tab) {
 	const channel = message.meta?.streamUsername || message.meta?.channelId || message.channelId || message.sourceName;
 	const stream = message.videoid || message.videoId || message.meta?.videoId || message.meta?.liveChatId;
 	if (!author || (tabId == null && !tab?.url && !channel && !stream)) return hit;
-	const scope = JSON.stringify([message.type, tabId, tab?.url, channel, stream]);
+	let scope = JSON.stringify([message.type, tabId, tab?.url, channel, stream]);
+	// SSApp can assign the source its tab ID after the first VPZone messages arrive.
+	if (message.type === "vpzone" && message.meta?.streamUsername) scope = JSON.stringify(["vpzone", message.meta.streamUsername]);
+	const youtubeConnection = (message.type === "youtube" || message.type === "youtubeshorts") && message.meta?.youtubeWordFilterConnection;
+	if (typeof youtubeConnection === "string") scope = "youtube-ws:" + youtubeConnection;
 	// Display names and default avatars can be shared by unrelated accounts.
 	const senderKey = JSON.stringify([scope, message.userid ? "id" : "handle", String(author)]);
 	const id = JSON.stringify([scope, message.meta?.messageId != null ? "native" : "ssn", message.meta?.messageId ?? message.id]);
@@ -5868,7 +5872,8 @@ function checkGlobalWordFilter(message, tab) {
 	const stamp = Number(message.timestamp || message.meta?.createdAt);
 	const sent = stamp >= 1e15 ? stamp / 1000 : stamp >= 1e12 ? stamp : stamp >= 1e9 ? stamp * 1000 : 0;
 	const now = Date.now();
-	const decision = policy.tracker.push(senderKey, id, text, sent && sent <= now + 5000 ? sent : now, scope, false);
+	const polled = !!youtubeConnection && message.meta.youtubeWordFilterPolled === true;
+	const decision = policy.tracker.push(senderKey, id, text, sent && sent <= now + 5000 ? sent : now, scope, polled);
 	if (hit || !decision) return hit;
 	const held = { message, tabId, id, tracker: policy.tracker, deleted: false };
 	heldWordMessages.add(held);
@@ -5882,7 +5887,9 @@ function forgetHeldWordMessages(deletion, tab) {
 	const matches = [];
 	for (const held of heldWordMessages) {
 		const msg = held.message;
-		if ((deletion.type && deletion.type !== msg.type) || (tab?.id != null && held.tabId !== tab.id)) continue;
+		if (deletion.type && deletion.type !== msg.type) continue;
+		const channelDelete = msg.type === "vpzone" && deletion.meta?.streamUsername;
+		if (!channelDelete && tab?.id != null && held.tabId !== tab.id) continue;
 		if (deletion.meta?.streamUsername && deletion.meta.streamUsername !== msg.meta?.streamUsername) continue;
 		if (deletion.meta?.messageId != null) {
 			if (String(deletion.meta.messageId) !== String(msg.meta?.messageId)) continue;
@@ -6936,6 +6943,11 @@ async function handleRuntimeMessage(request, sender, sendResponseReal) {
 						)
 					);
 				}
+			}
+		} else if (request.cmd === "youtubeWordFilterPoll") {
+			sendResponse({ state: isExtensionOn });
+			if (isExtensionOn && globalWordPolicy?.tracker && typeof request.connection === "string" && Number.isFinite(request.through)) {
+				globalWordPolicy.tracker.pollComplete(Math.min(request.through, Date.now()), "youtube-ws:" + request.connection);
 			}
 		} else if ("getBTTV" in request) {
 			// forwards messages from Youtube/Twitch/Facebook to the remote dock via the VDO.Ninja API
