@@ -23,16 +23,16 @@
 		var id = world[0], name = world[1];
 		var illustrated = id !== "lunarcastaway";
 		var fields = [{ key: "title", label: "Break message", group: "Scene", type: "text", default: "" }];
-		var libs = ["overlays/templates/quiet-shifts-art.js?v=2"];
+		var libs = ["overlays/templates/quiet-shifts-art.js?v=3"];
 		if (world[4]) {
-			libs.push("overlays/templates/quiet-shifts-workshop.js?v=1","overlays/templates/quiet-shifts-"+world[4]+".js?v=1");
+			libs.push("overlays/templates/quiet-shifts-workshop.js?v=1","overlays/templates/quiet-shifts-"+world[4]+".js?v="+(id==="lastlighthouse" ? "1" : "2"));
 		} else {
-			libs.push("overlays/templates/quiet-shifts-stories.js?v=6");
+			libs.push("overlays/templates/quiet-shifts-stories.js?v=7");
 		}
 		if (illustrated) {
 			fields.push({ key: "time", label: "Time of day", group: "Scene", type: "select", default: "cycle",
 				options: [["cycle","Slow cycle"],["local","Local time"],["dawn","Morning"],["day","Day"],["dusk","Dusk"],["night","Night"]] });
-			libs.push("overlays/templates/quiet-shifts-crew.js?v=4","overlays/templates/quiet-shifts-weather.js?v=3");
+			libs.push("overlays/templates/quiet-shifts-crew.js?v=5","overlays/templates/quiet-shifts-weather.js?v=3");
 		}
 		fields.push(K.CANVAS_FIELD);
 		SSO.register({
@@ -117,13 +117,15 @@
 				var goal = book.activities.find(function (a) { return a.id === priority && eligible(a); });
 				if (goal) return goal;
 			}
-			var roll = Math.random(), tier = roll < 0.006 ? 3 : roll < 0.034 ? 2 : roll < 0.15 ? 1 : 0;
+			var roll = Math.random(), tier = roll < .01 ? 3 : roll < .065 ? 2 : roll < .26 ? 1 : 0;
 			var choices = book.activities.filter(function (a) { return a.tier === tier && eligible(a) && memory.recent.indexOf(a.id) < 0; });
 			if (!choices.length) choices = book.activities.filter(function (a) { return !a.tier && eligible(a) && a.id !== activity.id; });
+			var discoveries = choices.filter(function (a) { return !state.seen[a.id]; });
+			if (discoveries.length) choices = discoveries;
 			return choices[Math.floor(Math.random() * choices.length)];
 		}
 		function advance(dt) {
-			// Finish drawing the keeper's catch or handoff before starting his next activity.
+			// Keep the last pose, its props and their progress together for the entire frame.
 			if (index === activity.beats.length) begin(pick());
 			state.time += dt; state.tracks = Math.max(0, state.tracks - dt);
 			if (id === "northpolelayover") state.fuel = Math.max(0, state.fuel - dt);
@@ -150,9 +152,9 @@
 			if (activity.finish) activity.finish(state);
 			memory.recent.push(activity.id); memory.recent = memory.recent.slice(-5);
 			memory.rounds++; checkDate(); save();
-			if (id !== "lastlighthouse") begin(pick());
 		}
 		begin(book.activities[0]);
+		if (memory.rounds && !ctx.preview) begin(pick());
 		var photo = new Image();
 		photo.src = SSO.assetBase() + "overlays/scenery/quiet-shifts/" + id + ".webp";
 		var camera = book.home, started = false, landscape;

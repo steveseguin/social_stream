@@ -125,11 +125,6 @@
 				g.globalAlpha=1;
 			}
 			// Props follow the hand or rod tip in the selected drawing.
-			if(who==="pilot" && s.pose==="fish") {
-				var lift=4*Math.sin(t*1.6);
-				A.line(g,"#86552e",2.7,20,-31,56,-57+lift);A.line(g,"#c1a178",1.8,56,-57+lift,70,-60+lift);
-				A.line(g,"rgba(207,228,231,.76)",1,70,-60+lift,64,3);
-			}
 			if(book.handProps) book.handProps(g,s,frame);
 			if((who==="pilot" || who==="keeper") && s.pose==="cup") {
 				var cx=frame===9?21:23, cy=frame===9?-58:-76;
