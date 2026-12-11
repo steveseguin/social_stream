@@ -170,6 +170,10 @@
 			var target = typeof focus === "number" ? (focus + state.x) / 2 : state.x + state.facing * 8;
 			target = viewWidth >= 480 ? 240 : Math.max(viewWidth / 2, Math.min(480 - viewWidth / 2, target));
 			camera += (target - camera) * Math.min(1, dt * .9);
+			if (viewWidth < 240) {
+				var room = viewWidth / 2 - Math.min(22, viewWidth * .16);
+				camera = Math.max(state.x - room, Math.min(state.x + room, camera));
+			}
 			var center = viewWidth >= 480 ? 240 : Math.max(viewWidth / 2, Math.min(480 - viewWidth / 2, camera));
 			var left = Math.round(w / 2 - center * scale), top = Math.round((h - 270 * scale) * .46);
 			g.setTransform(scale, 0, 0, scale, left, top); g.imageSmoothingEnabled = true;
@@ -199,7 +203,7 @@
 			var effect = book.effects[state.cue];
 			if (effect) effect(g, state, state.progress, bounds);
 			if (actor) actor(g,state);
-			else ink.person(g, book.person, state.x, state.y, state.facing, state.pose, state.time, !!state.seen.openGift);
+			else ink.person(g, book.person, state.x, state.y, state.facing, state.pose, state.time, !!state.seen.openGift, state.beatTime);
 			if (book.front) book.front(g, state, bounds);
 		};
 	}

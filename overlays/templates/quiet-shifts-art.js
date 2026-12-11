@@ -90,9 +90,9 @@
 		astronaut: ["#42485e","#b5b9c4","#e9e7dd","#fff2d8","#7f8395"],
 		janitor: ["#3d4158","#7d9f9d","#c4d2bd","#f3e6bc","#626880"]
 	};
-	A.person = function (g, who, x, y, face, pose, t, mittens) {
+	A.person = function (g, who, x, y, face, pose, t, mittens, poseTime) {
 		var p = coats[who], walk = pose === "walk", sit = pose === "sit" || pose === "sleep" || pose === "fish";
-		var bent = ["sweep","dig","inspect","chop","repair","feed","scrub","plant"].indexOf(pose) >= 0;
+		var bent = ["sweep","dig","inspect","chop","repair","feed","scrub","plant","chipRock","collectRock","putt"].indexOf(pose) >= 0;
 		var stride = walk ? Math.sin(t * (who === "astronaut" ? 2.8 : who === "janitor" ? 5 : 8)) : 0, breath = Math.sin(t*2);
 		var shift = sit ? 4 : bent ? 2 : 0;
 		g.save(); g.translate(Math.round(x), Math.round(y));
@@ -134,6 +134,11 @@
 		if (pose==="wave" || pose==="polish") {hx=7+wave*2;hy=-24+wave*2;}
 		if (pose==="fish" || pose==="sit" || pose==="sleep") {hx=5;hy=-14;}
 		if (bent) {hx=7+wave*3;hy=-12+wave*2;}
+		var stroke=Math.sin((poseTime || 0)*Math.PI*2/1.6);
+		if(pose==="chipRock"){hx=6+2*stroke;hy=-12+5*stroke;}
+		if(pose==="collectRock"){hx=7;hy=-3-8*Math.min(1,(poseTime || 0)/2);}
+		if(pose==="camera"){hx=6;hy=-23;}
+		if(pose==="polish" && who==="astronaut"){hx=4+2*wave;hy=-24+Math.cos(t*3)*2;}
 		line(g,p[0],4,-3,-17,hx-2,hy+1); line(g,p[2],2,-3,-17,hx-2,hy);
 		box(g,mittens?"#f44d43":p[3],hx-1,hy-1,3,3);
 		if(pose==="cup") A.item(g,"mug",hx+3,hy);
@@ -145,6 +150,9 @@
 		if(pose==="sweep" || pose==="scrub"){ line(g,"#c39464",1.8,hx-3,hy-6,hx+9,0-shift);poly(g,"#d5af65",[hx+6,-3-shift,hx+10,-4-shift,hx+15,0-shift,hx+5,1-shift]); }
 		if(pose==="chop"){var ax=hx+4+wave*3,ay=hy-5-wave*5;line(g,"#b98b58",1.8,hx,hy,ax,ay);box(g,"#c3cbd1",ax-1,ay-2,4,3);}
 		if(pose==="polish") box(g,"#efd6a3",hx,hy-2,4,3);
+		if(pose==="camera"){box(g,"#555263",hx,hy-2,5,4);box(g,"#c6bbc2",hx+4,hy-1,2,2);}
+		if(pose==="chipRock"){line(g,"#987b5b",1.3,hx,hy,hx+3,hy+5*stroke);line(g,"#c4bdaf",2,hx+1,hy+5*stroke,hx+5,hy+5*stroke);}
+		if(pose==="putt"){var swing=Math.cos((poseTime || 0)*Math.PI);line(g,"#b8ac97",1.2,hx,hy,hx+6+swing*3,-3);line(g,"#736c6b",2,hx+6+swing*3,-3,hx+9+swing*3,-3);}
 		g.restore();
 	};
 	A.chair = function (g,x,y) {

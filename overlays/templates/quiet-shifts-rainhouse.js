@@ -10,10 +10,10 @@
 	var greenery=W.sheet("rainhouse-plants");
 	var waterFrames=[4,5,5,6,6,6,7,4], snipFrames=[16,17,17,18,19];
 	var house=SSO.shiftStories.rainhouse={
-		person:"botanist",home:244,floor:223,speed:11,edgeBand:35,reflection:.25,
+		person:"botanist",home:244,floor:218,speed:12,edgeBand:35,reflection:.25,
 		lamps:[[80.6,56.5,13,9],[249.5,82.2,13,9],[443.8,81.2,13,9],[23,98,10,9]],
-		frames:{water:[3.2,waterFrames],prune:[2,snipFrames],dig:[2.7,[12,12,13,13]],study:[5,[14,14,14,12]],journal:[5,[9,10,10,9]],plant:[3.6,[12,13,12,14]],greet:[3,[15,15,11]]},
-		effects:{},activities:[],focus:{water:266,trim:154,seed:180,sprout:180,bloom:180,nectar:267,moth:248,pipe:85,boat:225,frog:248,leap:180,
+		frames:{water:[3.2,waterFrames],prune:[2,snipFrames],dig:[2.7,[12,12,13,13]],study:[5,[14,14,14,12]],observe:[5,[8,11,11,8]],journal:[5,[9,10,10,9]],plant:[3.6,[12,13,12,14]],greet:[3,[15,15,11]]},
+		effects:{},activities:[],focus:{water:266,trim:154,seed:180,sprout:180,bloom:180,nectar:267,moth:248,pipe:85,boat:111,frog:248,leap:180,
 			bee:265,dew:154,spiral:177,notes:180,rings:241,lanterns:240,crown:180,pollen:265,shower:248,fall:374,golden:180},
 		light:function(g,phase,tint){
 			var night=phase==="night",dawn=phase==="dawn";
@@ -86,6 +86,9 @@
 		g.restore();
 	}
 	function patch(g,s) {
+		A.oval(g,"rgba(63,97,104,.48)",111,230,25,3.4);
+		A.line(g,"rgba(190,215,207,.50)",.55,91,230.7,102,231.5);
+		ripple(g,111,229,(s.time*.42+.24)%1,4.5);
 		var seedFrame=s.seen.firstFlower?15:s.seen.greenShoot?11:s.seen.seedLetter?8:-1;
 		// Keep the discovery on the bench while she writes it in her journal.
 		if(s.activity==="seedLetter" && s.beatIndex>1)seedFrame=8;
@@ -111,6 +114,14 @@
 		W.curio(g,7,321,222,1,1,s.night);
 	}
 	house.scenery=patch;
+	house.front=function(g,s){
+		// Her path is behind the pots. The near rim hides her boots and the buried part of the trowel.
+		[[154,224,.98],[180,222,.83],[268,231,1.12]].forEach(function(pot){
+			if(Math.abs(s.x-pot[0])>34)return;
+			g.save();g.beginPath();g.rect(pot[0]-13,pot[1]-9*pot[2],26,10*pot[2]);g.clip();
+			W.guest(g,18,pot[0],pot[1],pot[2],1,s.night);g.restore();
+		});
+	};
 	var E=house.effects;
 	E.water=function(g,s){
 		if(s.walk)return;
@@ -157,8 +168,8 @@
 		var x=W.visit(b,p,249,false,true), circle=sin(PI*W.part(p,.28,.70)), y=96+sin(p*25)*9;
 		g.save();g.translate(x+circle*10*Math.cos(p*24),y);g.scale(.38+.62*Math.abs(sin(s.time*8)),1);W.curio(g,5,0,0,1,1,s.night*.3);g.restore();
 	};
-	E.boat=function(g,s,p,b){var x=mix(W.edge(b,false),W.edge(b,true),p);
-		g.save();g.translate(x,236+sin(p*28)*.7);g.rotate(sin(p*29)*.07);W.curio(g,10,0,0,.9,1,s.night);g.restore();ripple(g,x-6,235,(p*11)%1,4);};
+	E.boat=function(g,s,p){var x=mix(92,131,W.ease(p));
+		g.save();g.translate(x,230+sin(p*16)*.35);g.rotate(sin(p*18)*.08);W.curio(g,10,0,0,.69,1,s.night);g.restore();ripple(g,x-3,230,(p*4)%1,3);};
 	E.bee=function(g,s,p,b){var x=W.visit(b,p,267,true,false), y=188+sin(p*PI*8)*5;
 		g.save();g.translate(x,y);g.rotate(.18*sin(s.time*11));W.curio(g,4,0,0,1,-1,s.night);g.restore();
 		if(p>.36&&p<.62){A.line(g,"#c6a466",.65,x+2,y-6,x+3,y-10);A.oval(g,"#e4bd7b",x+3,y-10,1.6,.65+Math.abs(sin(s.time*8)));}};
@@ -190,21 +201,21 @@
 	var N=house.activities;
 	N.push(
 		scene("morningRound",0,[beat(244,"water",9,"water"),beat(246,"journal",5)]),
-		scene("hedge",0,[beat(133,"prune",8,"trim"),beat(144,"study",5)],{finish:function(s){s.trimAt=s.time;}}),
-		scene("potting",0,[beat(165,"dig",7),beat(172,"journal",6)]),
+		scene("hedge",0,[beat(133,"prune",6,"trim"),beat(132,"study",4)],{finish:function(s){s.trimAt=s.time;}}),
+		scene("potting",0,[beat(200,"dig",5.4,null,-1),beat(200,"journal",4,null,-1)]),
 		scene("roofWatch",0,[beat(242,"look",6),beat(282,"journal",6)]),
-		scene("orchidNotes",0,[beat(278,"study",6,null,-1),beat(266,"journal",7)]),
+		scene("orchidNotes",0,[beat(289,"study",5,null,-1),beat(289,"journal",5,null,-1)]),
 		scene("checkFalls",0,[beat(350,"look",8,"fall"),beat(342,"journal",4)]),
-		scene("gutter",0,[beat(116,"study",5,null,-1),beat(110,"look",5,null,-1)]),
-		scene("seedLetter",1,[beat(186,"look",9,"postLeaf"),beat(172,"plant",8,"seed"),beat(172,"journal",5)],{once:true}),
+		scene("gutter",0,[beat(130,"observe",4,null,-1),beat(126,"look",4,null,-1)]),
+		scene("seedLetter",1,[beat(203,"look",9,"postLeaf",-1),beat(201,"plant",6,"seed",-1),beat(201,"journal",4,null,-1)],{once:true}),
 		scene("greenShoot",1,[beat(169,"study",8,"sprout"),beat(169,"journal",5)],{once:true,when:function(s){return s.visits>=2&&s.seen.seedLetter;}}),
 		scene("firstFlower",2,[beat(163,"journal",4),beat(166,"study",11,"bloom"),beat(170,"journal",5)],{once:true,when:function(s){return s.visits>=3&&s.seen.greenShoot;}}),
 		scene("nectarThief",1,[beat(249,"look",13,"nectar"),beat(249,"journal",4)]),
-		scene("wetFeet",1,[beat(235,"study",12,"frog"),beat(238,"greet",4)]),
+		scene("wetFeet",1,[beat(227,"observe",9,"frog"),beat(227,"greet",3)]),
 		scene("lampMoth",1,[beat(244,"look",14,"moth")]),
-		scene("paperRegatta",2,[beat(219,"study",13,"boat")]),
+		scene("paperRegatta",2,[beat(140,"observe",7,"boat",-1)]),
 		scene("brassBee",3,[beat(252,"look",14,"bee"),beat(251,"journal",5)]),
-		scene("snailTrail",1,[beat(170,"study",13,"spiral"),beat(184,"journal",4)],{finish:function(s){s.snailAt=s.time;}}),
+		scene("snailTrail",1,[beat(199,"observe",9,"spiral",-1),beat(199,"journal",4,null,-1)],{finish:function(s){s.snailAt=s.time;}}),
 		scene("dewDrop",1,[beat(139,"study",8,"dew")]),
 		scene("leakyRoof",1,[beat(244,"look",5,"shower"),beat(241,"study",6,"rings")]),
 		scene("sighingPipe",1,[beat(98,"look",8,"pipe",-1)]),

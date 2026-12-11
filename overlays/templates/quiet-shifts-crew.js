@@ -91,7 +91,7 @@
 			var sequence=book.frames && book.frames[s.pose];
 			var frame=sequence ? loop(sequence[1],s.beatTime/sequence[0]) : choose(who,s);
 			var t=s.time, depth=s.depth || 1, working=s.pose==="scrub" || s.pose==="cleanPanel";
-			var sx=frame%4*176, sy=Math.floor(frame/4)*128, gift=who==="pilot" && s.seen.openGift;
+			var sx=frame%4*176, sy=Math.floor(frame/4)*128, gift=who==="pilot" && (s.seen.openGift || s.activity==="openGift" && s.beatIndex>0);
 			var light=s.night || 0, warm=who==="pilot" ? Math.max(0,1-Math.abs(s.x-213)/35)*Math.min(1,s.fuel/22) : 0;
 			var stride=(t*.72)%1, hop=s.walk && who==="janitor" ? 3.8*Math.pow(Math.sin(stride*Math.PI),2) : 0;
 			g.save(); g.translate(s.x,s.y); g.scale(depth,depth);
