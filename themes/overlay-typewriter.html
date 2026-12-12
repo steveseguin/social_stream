@@ -156,7 +156,6 @@ body::before {
     transition: all 0.5s ease-out;
     flex-shrink: 0;
     overflow: hidden;
-    max-height: 500px;
     box-sizing: border-box;
     position: relative;
     font-family: 'Source Code Pro', monospace;
@@ -458,6 +457,26 @@ body::before {
     color: #00ff00;
     font-size: 12px;
 }
+
+.message-text-meta { overflow-wrap: anywhere; display: flow-root; }
+.timestamp { color: #a3baae; margin: .2em 0 .2em .8em; }
+.name { text-shadow: 0 0 3px rgba(0,255,65,.42); }
+@media (max-width: 460px) {
+    #terminal-header { left: 10px; right: 10px; padding: 0 8px; font-size: 12px; }
+    #terminal-header::before { overflow-wrap: anywhere; }
+    #chat-container { padding: 0 10px; }
+    .message { padding: 12px; }
+    .timestamp { float: none; display: block; margin: 0 0 4px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    #terminal-header::before, #terminal-header::after, .typing::after { animation: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+    #message-list-wrapper, .message, .message.visible, .message *, .message::before, .message::after {
+        transition: none !important;
+        animation: none !important;
+    }
+}
 </style>
 </head>
 <body>
@@ -635,6 +654,10 @@ body::before {
 
     // Typewriter effect for text
     function typewriterEffect(element, text, speed = 30) {
+        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            element.textContent = text;
+            return;
+        }
         element.textContent = '';
         const textNode = document.createTextNode('');
         element.appendChild(textNode);
@@ -643,8 +666,9 @@ body::before {
         
         function type() {
             if (i < text.length) {
-                textNode.appendData(text.charAt(i));
-                i++;
+                const character = String.fromCodePoint(text.codePointAt(i));
+                textNode.appendData(character);
+                i += character.length;
                 setTimeout(type, speed + Math.random() * 20); // Slight randomness
             } else {
                 element.classList.remove('typing');
@@ -652,6 +676,15 @@ body::before {
         }
         
         type();
+    }
+
+    // Re-anchor after a source resize, image load or text reflow.
+    if (window.ResizeObserver) {
+        const sizeObserver = new ResizeObserver(adjustMessageWrapperScroll);
+        sizeObserver.observe(chatContainer);
+        sizeObserver.observe(messageListWrapper);
+    } else {
+        window.addEventListener('resize', adjustMessageWrapperScroll);
     }
 
     function adjustMessageWrapperScroll() {

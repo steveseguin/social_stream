@@ -931,6 +931,7 @@
 			var flies = [];
 			for (var i = 0; i < 70; i++) { flies.push({ x: Math.random(), y: 0.3 + Math.random() * 0.65, a: Math.random() * 6.28, p: Math.random() * 6.28, s: 0.5 + Math.random() }); }
 			var woods = document.createElement("canvas"), tick = 0;
+			woods.width = 0;
 			function forest(w, h) {
 				woods.width = w; woods.height = h;
 				var b = woods.getContext("2d"), rnd = SSO.seeded("woods"), u = Math.min(h, w * 1.25);
@@ -952,7 +953,22 @@
 						var x = (j + rnd() - .5) / count, rise = Math.min(1, Math.abs(x - .57) * 2.5);
 						var treeH = (.12 + rnd() * .16 + rise * (.13 + i * .23)) * h;
 						var y = (.72 + i * .09 + rnd() * .09) * h;
-						if (SSO.winter) SSO.winter.pine(b, x * w, y, treeH, { col: tint, trunk: tint, wide: .145, tiers: 6, snow: 0 });
+						var cx = x * w, spread = Math.min(u * .135, treeH * .17);
+						b.fillStyle = tint;
+						b.fillRect(cx - spread * .06, y - treeH * .8, spread * .12, treeH * .8);
+						// One silhouette with ragged edges keeps the fireflies distinct.
+						b.beginPath(); b.moveTo(cx, y - treeH);
+						for (var side = -1; side <= 1; side += 2) {
+							for (var k = 1; k <= 14; k++) {
+								var tier = side < 0 ? k : 15 - k, f = tier / 15;
+								var px = cx + spread * side * (.08 + f) * (.76 + rnd() * .32);
+								var py = y - treeH * (1 - f);
+								if (side > 0) b.lineTo(px, py);
+								b.lineTo(cx + (px - cx) * .55, py - treeH * .054);
+								if (side < 0) b.lineTo(px, py);
+							}
+						}
+						b.closePath(); b.fill();
 					}
 					b.fillStyle = tint;
 					b.fillRect(0, h * (.74 + i * .09), w, h);
@@ -967,8 +983,8 @@
 			return loop(function (t, dt) {
 				dt *= o.speed || 1;
 				tick += dt;
-				if (woods.width !== W() || woods.height !== H() || !woods.ready) {
-					forest(W(), H()); woods.ready = true;
+				if (woods.width !== W() || woods.height !== H()) {
+					forest(W(), H());
 				}
 				g.drawImage(woods, 0, 0);
 				g.globalCompositeOperation = "lighter";
@@ -980,12 +996,12 @@
 					var glow = Math.max(0, Math.sin(tick * 1.5 * f.s + f.p));
 					var r = Math.min(H(), W() * 1.25) * .012 * (.5 + glow) * f.s;
 					var gr = g.createRadialGradient(f.x * W(), f.y * H(), 0, f.x * W(), f.y * H(), r * 3);
-					gr.addColorStop(0, SSO.rgba(o.c2.replace("#", ""), .52 * glow + .04));
-					gr.addColorStop(.34, SSO.rgba(o.c2.replace("#", ""), .17 * glow));
+					gr.addColorStop(0, SSO.rgba(o.c2.replace("#", ""), .68 * glow + .04));
+					gr.addColorStop(.34, SSO.rgba(o.c2.replace("#", ""), .23 * glow));
 					gr.addColorStop(1, "rgba(0,0,0,0)");
 					g.fillStyle = gr; g.beginPath(); g.arc(f.x * W(), f.y * H(), r * 3, 0, 6.283); g.fill();
 					g.fillStyle = SSO.rgba(o.c2.replace("#", ""), .18 + glow * .82);
-					g.beginPath(); g.arc(f.x * W(), f.y * H(), Math.max(.65, r * .18), 0, 6.283); g.fill();
+					g.beginPath(); g.arc(f.x * W(), f.y * H(), Math.max(.65, r * .225), 0, 6.283); g.fill();
 				});
 				g.globalCompositeOperation = "source-over";
 			});

@@ -262,6 +262,24 @@ body, html {
 
 .badge.svg { overflow: hidden; }
 .badge.svg svg { display: block; width: auto !important; height: 100% !important; max-width: 100px !important; max-height: 100% !important; }
+
+.message { flex-shrink: 0; }
+.name, .text, .membership-status, .donation { overflow-wrap: anywhere; }
+.name { line-height: 1.24; max-width: 100%; }
+.user-info { row-gap: 4px; }
+.text { line-height: 1.45; }
+.large-image, .text img { max-width: 100%; box-sizing: border-box; }
+@media (max-width: 380px) {
+    .message { margin-left: 47px; }
+    .avatar-wrapper { left: -50px; width: 38px; height: 38px; }
+    .name { font-size: 1em; }
+}
+@media (prefers-reduced-motion: reduce) {
+    #message-list-wrapper, .message, .message.visible, .message *, .message::before, .message::after {
+        transition: none !important;
+        animation: none !important;
+    }
+}
 </style>
 </head>
 <body>
@@ -355,6 +373,15 @@ body, html {
     const topSpacer = document.getElementById('spacer');
 	const messageTimestamps = new Map();
     const MAX_SPACER_HEIGHT_BEFORE_RESET = 18000000; 
+
+    // Re-anchor after a source resize, image load or text reflow.
+    if (window.ResizeObserver) {
+        const sizeObserver = new ResizeObserver(adjustMessageWrapperScroll);
+        sizeObserver.observe(chatContainer);
+        sizeObserver.observe(messageListWrapper);
+    } else {
+        window.addEventListener('resize', adjustMessageWrapperScroll);
+    }
 
     function adjustMessageWrapperScroll() {
         requestAnimationFrame(() => {

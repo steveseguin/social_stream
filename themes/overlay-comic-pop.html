@@ -116,7 +116,6 @@ body, html {
                 max-height 0.5s ease, margin-bottom 0.5s ease, padding-top 0.5s ease, padding-bottom 0.5s ease, border-width 0.5s ease;
     flex-shrink: 0;
     overflow: visible;
-    max-height: 520px;
     box-sizing: border-box;
     position: relative;
     isolation: isolate;
@@ -125,12 +124,11 @@ body, html {
 .message::before {
     content: '';
     position: absolute;
-    inset: -20px;
+    top: 0; right: 0; bottom: 0; left: 0;
     background: radial-gradient(circle at 12px 12px, rgba(247, 40, 106, 0.8) 0, rgba(247, 40, 106, 0.8) 22%, transparent 23%, transparent 100%);
     background-size: 28px 28px;
     border-radius: 40px;
-    opacity: 0.3;
-    transform: rotate(-4deg);
+    opacity: 0.19;
     z-index: -2;
     pointer-events: none;
 }
@@ -383,6 +381,53 @@ body, html {
 
 .badge.svg { overflow: hidden; }
 .badge.svg svg { display: block; width: auto !important; height: 100% !important; max-width: 100px !important; max-height: 100% !important; }
+
+.message-text-meta, .membership-status, .donation { overflow-wrap: anywhere; }
+.message-text-meta > div { max-width: 100%; box-sizing: border-box; }
+.message-text-meta > div:first-child {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    row-gap: 5px;
+}
+.name-bg {
+    box-sizing: border-box;
+    min-width: 0;
+    max-width: calc(100% - 36px);
+}
+.name {
+    display: block;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    max-width: 100%;
+    min-width: 0;
+}
+.source-icon { flex-shrink: 0; object-fit: contain; }
+.large-image, .text img { box-sizing: border-box; max-width: 100%; }
+.avatar-wrapper { margin-right: 0; }
+.avatar { box-sizing: border-box; }
+.name { text-shadow: 1px 1px 0 #fff; letter-spacing: .04em; }
+.text { margin: 9px 0 0; line-height: 1.4; }
+@media (max-width: 440px) {
+    #chat-container { max-width: 100%; padding: 0 17px 22px 12px; }
+    .message { padding: 15px 12px; }
+    .message-content-wrapper { gap: 10px; }
+    .avatar-wrapper { width: 38px; height: 38px; padding: 2px; border-width: 2px; }
+    .name-bg { padding: 3px 7px; }
+    .name { font-size: 1.05em; }
+    .message::after { top: 8px; left: -13px; width: 64px; height: 64px; }
+    .message::before { background-size: 17px 17px; opacity: .17; }
+}
+@media (max-width: 280px) {
+    .message-content-wrapper { flex-wrap: wrap; }
+    .message-text-meta { flex-basis: 68%; }
+}
+@media (prefers-reduced-motion: reduce) {
+    #message-list-wrapper, .message, .message.visible, .message *, .message::before, .message::after {
+        transition: none !important;
+        animation: none !important;
+    }
+}
 </style>
 </head>
 <body>
@@ -474,6 +519,15 @@ body, html {
     const topSpacer = document.getElementById('spacer');
 	const messageTimestamps = new Map();
     const MAX_SPACER_HEIGHT_BEFORE_RESET = 18000000; 
+
+    // Re-anchor after a source resize, image load or text reflow.
+    if (window.ResizeObserver) {
+        const sizeObserver = new ResizeObserver(adjustMessageWrapperScroll);
+        sizeObserver.observe(chatContainer);
+        sizeObserver.observe(messageListWrapper);
+    } else {
+        window.addEventListener('resize', adjustMessageWrapperScroll);
+    }
 
     function adjustMessageWrapperScroll() {
         requestAnimationFrame(() => {

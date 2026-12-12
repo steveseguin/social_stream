@@ -472,11 +472,14 @@ body {
     transform: rotateY(180deg);
 }
 
-/* 3D depth layers */
-.message.visible.depth-1:not(.fading):not(.hidden) { transform: translateZ(10px); }
-.message.visible.depth-2:not(.fading):not(.hidden) { transform: translateZ(20px); }
-.message.visible.depth-3:not(.fading):not(.hidden) { transform: translateZ(30px); }
-
+/* Keep resting type on the pixel grid. Use shadows to separate the layers. */
+.message.depth-1 { --lift: 3px; }
+.message.depth-2 { --lift: 6px; }
+.message.depth-3 { --lift: 9px; }
+.message.visible:not(.fading):not(.hidden):not(:hover) {
+    transform: none;
+    box-shadow: 0 var(--lift) 18px rgba(0,0,0,.18), 0 2px 5px rgba(0,0,0,.12);
+}
 /* Card suit decorations for special messages */
 .message.spade::before {
     content: '♠';

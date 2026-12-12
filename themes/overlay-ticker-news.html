@@ -154,11 +154,22 @@ img.ssn-content-image {
     margin-top: 6px;
 }
 img.ssn-content-image { display: inline-block; width: 3em; height: 1.3em; margin: 0 0.25em; vertical-align: middle; }
+
+#label { box-sizing: border-box; max-width: 52%; }
+#label span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+#label::after, .item .badge, .item .source-icon { flex-shrink: 0; }
+#bar.nobar .item { text-shadow: 0 1px 3px #000, 0 0 5px #000; }
+@media (max-width: 460px) {
+    #label { font-size: .72em; padding: 0 .55em; }
+}
+@media (prefers-reduced-motion: reduce) {
+    #label::after { animation: none; }
+}
 </style>
 </head>
 <body>
 <div id="bar">
-    <div id="label">Live Chat</div>
+    <div id="label"><span>Live Chat</span></div>
     <div id="viewport"></div>
 </div>
 <script>
@@ -246,7 +257,7 @@ img.ssn-content-image { display: inline-block; width: 3em; height: 1.3em; margin
     if (urlParams.has("top")) { bar.classList.add("top"); }
     if (urlParams.has("nobar")) { bar.classList.add("nobar"); }
     if (urlParams.has("nolabel")) { labelEl.style.display = "none"; }
-    else if (urlParams.has("label")) { labelEl.firstChild ? (labelEl.childNodes[0].nodeValue = urlParams.get("label")) : (labelEl.textContent = urlParams.get("label")); }
+    else if (urlParams.has("label")) { labelEl.querySelector("span").textContent = urlParams.get("label"); }
 
     // Queue tail tracking so items never overlap and are evenly spaced.
     var prevStartX = null, prevStartTime = 0, prevWidth = 0;
