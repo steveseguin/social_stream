@@ -40,7 +40,7 @@
 		var item = { name:entry.id, alias:entry.alias, label:String(entry.label || entry.id), game:String(entry.game || ''), body:entry.body || '',
 			color:'gold', image:image, model:model, poster:asset(entry.poster,'image'), frames:Math.max(1,Math.floor(Number(entry.frames)||1)),
 			clips:entry.clips || {}, height:Math.max(32,Math.min(180,Number(entry.height)||102)), yaw:Number(entry.yaw)||0,
-			crop:Array.isArray(entry.crop) ? entry.crop : null, skinSheet:builtin && entry.skinSheet===true, skinPalette:entry.skinPalette || 1, animation:builtin && entry.animation, animationCrop:builtin && entry.animationCrop,
+			crop:Array.isArray(entry.crop) ? entry.crop : null, skinSheet:builtin && entry.skinSheet===true, skinPalette:entry.skinPalette || 1, poseFiles:builtin && entry.poseFiles, poseBase:builtin && entry.poseBase, animation:builtin && entry.animation, animationCrop:builtin && entry.animationCrop,
 			credit:builtin ? entry.credit : '', source:builtin ? entry.source : '',
 			ability:String(entry.ability || 'Burst'), boss:entry.boss === true, facing:entry.facing===-1?-1:1 };
 		return item;
@@ -209,11 +209,31 @@
 			});
 		}); }).catch(function () { item.failed=true; });
 	}
+	var activeAnimations=new Set(), animationSweep;
+	function releaseIdleAnimations() {
+		if (activeAnimations.size<=24) return;
+		var now=performance.now();
+		activeAnimations.forEach(function (item) {
+			if (activeAnimations.size<=24 || now-item.usedAt<30000) return;
+			Object.assign(item,item.still);
+			item.still=null;
+			item.animationStarted=false;
+			activeAnimations.delete(item);
+		});
+		// A burst can end before any of its sprite sheets are old enough to release.
+		if (activeAnimations.size>24 && !animationSweep) {
+			animationSweep=setTimeout(function () {
+				animationSweep=null;
+				releaseIdleAnimations();
+			},30000);
+		}
+	}
 	function animateGif(item) {
-		if (!item.animation || item.animationStarted) return;
+		item.usedAt=performance.now();
+		if (item.animationStarted) return;
 		item.animationStarted=true;
 		if (!spriteTools) spriteTools=window.SSNPalSpriteFiles ? Promise.resolve() : scriptTag('../docs/js/pixel-pals-sprite-files.js');
-		spriteTools.then(function () {
+		schedule(function () { return spriteTools.then(function () {
 			return fetch(item.animation,{credentials:'omit',referrerPolicy:'no-referrer'});
 		}).then(function (r) {
 			if (!r.ok) throw Error('Animation unavailable');
@@ -223,11 +243,14 @@
 		}).then(function (entry) {
 			var img=new Image();
 			img.onload=function () {
+				item.still={img:item.img,image:item.image,crop:item.crop,frames:item.frames,clips:item.clips};
 				item.img=img; item.image=entry.image; item.frames=entry.frames;
 				item.clips=entry.clips; item.crop=item.animationCrop || null;
+				activeAnimations.add(item);
+				releaseIdleAnimations();
 			};
 			img.src=entry.image;
-		}).catch(function () { /* The existing still remains usable. */ });
+		}); }).catch(function () { /* The existing still remains usable. */ });
 	}
 	function spriteIndex(item,pose,t) {
 		var clip=item.clips[pose] || (pose==='run' && item.clips.walk) || item.clips.idle;
@@ -271,6 +294,7 @@
 		}
 		if (!image) return false;
 		if (t && item.animation) animateGif(item);
+		if (item.poseFiles && t && window.SSNCrossoverPals.drawPose(g,item,x,y,h,pose,t,dir)) return true;
 		sw=image.naturalWidth/item.frames; sh=image.naturalHeight;
 		frame=spriteIndex(item,pose,t); sx=frame*sw;
 		if (item.skinSheet) image=window.SSNCrossoverPals.strip(item,image);

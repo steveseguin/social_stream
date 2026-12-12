@@ -16,3 +16,14 @@ Ukko appears in Sauna Rush by Flavio Zavan.
 Jira appears in Destroy! by Ultrarare.
 Frog appears in Sneks by mr_J05H.
 Catherine appears in May the Best Snowman Win by Razz.
+
+Crossover Arcade artwork
+
+Character credits in the picker link to each online source. SMWStuff provides community Super Mario War skins. Pixel Pals applies the game's original palette to those sheets. FFBE Equip provides the Final Fantasy Brave Exvius and guest battle sprites. The Pokemon sprites come from PokeAPI. The Fighters Generation and Mortal Kombat Warehouse provide fighting-game sprites and poses.
+
+https://smwstuff.net/browse/skins/
+https://github.com/mmatyas/supermariowar-data
+https://github.com/lyrgard/ffbeEquip
+https://github.com/PokeAPI/sprites
+https://www.fightersgeneration.com/
+https://www.mortalkombatwarehouse.com/

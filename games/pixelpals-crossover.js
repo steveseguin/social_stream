@@ -2,6 +2,9 @@
 // Each source keeps its original artwork. Fetch pictures only for characters on screen.
 (function () {
 	'use strict';
+	var cached;
+	function roster() {
+		if (cached) return cached;
 	var skins=[
 		["spongebob","SpongeBob SquarePants","SpongeBob SquarePants","/files/skins/75/3600/3686.webp","3686","LuNiney","Bubble blower",false,1],
 		["patrick","Patrick Star","SpongeBob SquarePants","/files/skins/75/3600/3687.webp","3687","LuNiney","Belly flop",false,1],
@@ -11,7 +14,7 @@
 		["homer","Homer Simpson","The Simpsons","/files/skins/298/4200/4225.webp","4225","Gab","Donut dash",false,1],
 		["bart","Bart Simpson","The Simpsons","/files/skins/298/4200/4226.webp","4226","Gab","Victory dance",false,1],
 		["krusty","Krusty the Clown","The Simpsons","/files/skins/150/2800/2825.webp","2825","matisteve","Victory dance",false,2],
-		["scooby","Scooby-Doo","Scooby-Doo","/files/skins/104/2200/2244.webp","2244","Siguel","Scooby snack",false,3],
+		["scooby","Scooby-Doo","Scooby-Doo","/files/skins/104/2200/2244.webp","2244","Siguel","Scooby snack",false,5],
 		["garfield","Garfield","Garfield","/files/skins/29/3700/3792.webp","3792","Greasiggy_Hinatediz","Star burst",false,1],
 		["bmo","BMO","Adventure Time","/files/skins/54/1300/1313.webp","1313","mastermario","Hero dash",false,2],
 		["stevenuniverse","Steven Universe","Steven Universe","/files/skins/54/1300/1318.webp","1318","mastermario","Star burst",false,1],
@@ -55,10 +58,10 @@
 		["deadpool","Deadpool","Marvel","/files/skins/53/1200/1295.webp","1295","triplexxxballa","Heroic leap",false,1],
 		["venom","Venom","Marvel","/files/skins/53/1200/1294.webp","1294","triplexxxballa","Heroic leap",false,1],
 		["ironman","Iron Man","Marvel","/files/skins/28/900/951.webp","951","Math_Pesa","Heroic leap",false,1],
-		["batman","Batman","DC Comics","/files/skins/5/3600/3604.webp","3604","old content","Star burst",false,4],
+		["batman","Batman","DC Comics","/files/skins/5/3600/3604.webp","3604","old content","Star burst",false,6],
 		["ben10","Ben Tennyson","Ben 10","/files/skins/53/1300/1305.webp","1305","triplexxxballa","Star burst",false,1],
 		["gwen","Gwen Tennyson","Ben 10","/files/skins/53/1300/1309.webp","1309","triplexxxballa","Star burst",false,1],
-		["darwin","Darwin Watterson","The Amazing World of Gumball","/files/skins/54/1300/1319.webp","1319","mastermario","Star burst",false,3],
+		["darwin","Darwin Watterson","The Amazing World of Gumball","/files/skins/54/1300/1319.webp","1319","mastermario","Star burst",false,7],
 		["strongbad","Strong Bad","Homestar Runner","/files/skins/133/4000/4051.webp","4051","Radicles","Star burst",false,1],
 		["thecheat","The Cheat","Homestar Runner","/files/skins/133/4000/4053.webp","4053","Radicles","Star burst",false,1],
 		["homestar","Homestar Runner","Homestar Runner","/files/skins/133/4000/4049.webp","4049","Radicles","Star burst",false,1],
@@ -222,7 +225,7 @@
 		["inklingboy","Inkling Boy","Splatoon","/files/skins/29/1200/1203.webp","1203","Greasiggy_Hinatediz","Star burst",false,1],
 		["callie","Callie","Splatoon","/files/skins/274/4000/4027.webp","4027","fludd64","Star burst",false,1],
 		["marie","Marie","Splatoon","/files/skins/274/4000/4028.webp","4028","fludd64","Star burst",false,1],
-		["steve","Steve","Minecraft","/files/skins/53/1300/1300.webp","1300","triplexxxballa","Block jump",false,4],
+		["steve","Steve","Minecraft","/files/skins/53/1300/1300.webp","1300","triplexxxballa","Block jump",false,8],
 		["creeper","Creeper","Minecraft","/files/skins/163/2900/2940.webp","2940","NintendorkDS","Star burst",false,2],
 		["sans","Sans","Undertale","/files/skins/123/2200/2274.webp","2274","TeknoThom","Star burst",false,1],
 		["frisk","Frisk","Undertale","/files/skins/44/1300/1307.webp","1307","Emilianomario","Star burst",false,1],
@@ -303,6 +306,38 @@
 		["ripley","Ellen Ripley","Alien","/files/skins/233/3600/3601.webp","3601","Creative-Pop!","Star burst",false,1],
 		["hicks","Dwayne Hicks","Alien","/files/skins/233/3600/3602.webp","3602","Creative-Pop!","Star burst",false,1],
 		["kit","Kit Cloudkicker","TaleSpin","/files/skins/118/2300/2342.webp","2342","Acoustic Strings","Star burst",false,1]
+	];
+	var fighters=[
+		{"id":"ryu","label":"Ryu","game":"Street Fighter","ability":"Hadoken","height":104,"boss":false,"image":"https://www.fightersgeneration.com/characters3/ryu-ts-stance.gif","crop":[0,0,78,111],"source":"https://www.fightersgeneration.com/characters3/ryu-a.html","credit":"The Fighters Generation"},
+		{"id":"chunli","label":"Chun-Li","game":"Street Fighter","ability":"Lightning kick","height":104,"boss":false,"image":"https://www.fightersgeneration.com/characters/chunny-ts-stance.gif","crop":[0,0,83,101],"source":"https://www.fightersgeneration.com/characters/chunli-a.html","credit":"The Fighters Generation"},
+		{"id":"akuma","label":"Akuma","game":"Street Fighter","ability":"Gohadoken","height":104,"boss":true,"image":"https://www.fightersgeneration.com/characters/akuma-ts-stance.gif","crop":[0,0,78,120],"source":"https://www.fightersgeneration.com/characters/akuma-a.html","credit":"The Fighters Generation"},
+		{"id":"cammy","label":"Cammy","game":"Street Fighter","ability":"Spiral arrow","height":104,"boss":false,"image":"https://www.fightersgeneration.com/characters/cammy-ssf2-stance1.gif","crop":[0,0,72,94],"source":"https://www.fightersgeneration.com/characters/cammy-a.html","credit":"The Fighters Generation"},
+		{"id":"guile","label":"Guile","game":"Street Fighter","ability":"Sonic boom","height":104,"boss":false,"image":"https://www.fightersgeneration.com/characters/guile-oldstance.gif","crop":[0,0,76,90],"source":"https://www.fightersgeneration.com/characters/guile-a.html","credit":"The Fighters Generation"},
+		{"id":"zangief","label":"Zangief","game":"Street Fighter","ability":"Spinning lariat","height":104,"boss":false,"image":"https://www.fightersgeneration.com/characters/zan-sf2-stance.gif","crop":[0,0,101,110],"source":"https://www.fightersgeneration.com/characters/zangief-a.html","credit":"The Fighters Generation"},
+		{"id":"megaman","label":"Mega Man","game":"Mega Man","ability":"Mega Buster","height":104,"boss":false,"image":"https://www.fightersgeneration.com/np5/char/mega/megastand.gif","crop":[2,1,32,35],"source":"https://www.fightersgeneration.com/characters2/megaman-a.html","credit":"The Fighters Generation"},
+		{"id":"spiderman","label":"Spider-Man","game":"Marvel","ability":"Web swing","height":104,"boss":false,"image":"https://www.fightersgeneration.com/news2026/char/sprites/SpiderManColor1Stance.gif","crop":[1,1,115,99],"source":"https://www.fightersgeneration.com/characters3/spiderman-a.html","credit":"The Fighters Generation"},
+		{"id":"wolverine","label":"Wolverine","game":"Marvel","ability":"Berserker barrage","height":104,"boss":false,"image":"https://www.fightersgeneration.com/news2026/char/sprites/WolverineColor1Stance.gif","crop":[1,1,90,85],"source":"https://www.fightersgeneration.com/characters4/wolverine-a.html","credit":"The Fighters Generation"},
+		{"id":"hulk","label":"Hulk","game":"Marvel","ability":"Gamma crush","height":104,"boss":false,"image":"https://www.fightersgeneration.com/news2026/char/sprites/HulkColor1Stance.gif","crop":[1,1,121,121],"source":"https://www.fightersgeneration.com/characters/hulk-a.html","credit":"The Fighters Generation"},
+		{"id":"cyclops","label":"Cyclops","game":"Marvel","ability":"Optic blast","height":104,"boss":false,"image":"https://www.fightersgeneration.com/characters/cyclops-stance.gif","crop":[3,7,92,125],"source":"https://www.fightersgeneration.com/characters/cyclops-a.html","credit":"The Fighters Generation"},
+		{"id":"storm","label":"Storm","game":"Marvel","ability":"Lightning storm","height":104,"boss":false,"image":"https://www.fightersgeneration.com/characters3/storm-better-stance.gif","crop":[0,0,120,134],"source":"https://www.fightersgeneration.com/characters3/storm-a.html","credit":"The Fighters Generation"},
+		{"id":"ironman","label":"Iron Man","game":"Marvel","ability":"Repulsor blast","height":104,"boss":false,"image":"https://www.fightersgeneration.com/news2026/char/sprites/IronManColor1Stance.gif","crop":[1,1,105,104],"source":"https://www.fightersgeneration.com/characters2/ironman-a.html","credit":"The Fighters Generation"},
+		{"id":"captainamerica","label":"Captain America","game":"Marvel","ability":"Shield slash","height":104,"boss":false,"image":"https://www.fightersgeneration.com/news2026/char/sprites/CaptainAmericaColor1Stance.gif","crop":[1,1,95,114],"source":"https://www.fightersgeneration.com/characters/captainamerica-a.html","credit":"The Fighters Generation"},
+		{"id":"venom","label":"Venom","game":"Marvel","ability":"Venom fang","height":104,"boss":false,"image":"https://www.fightersgeneration.com/news2026/char/sprites/VenomColor1Stance.gif","crop":[1,1,154,118],"source":"https://www.fightersgeneration.com/characters/venom-a.html","credit":"The Fighters Generation"},
+		{"id":"morrigan","label":"Morrigan Aensland","game":"Darkstalkers","ability":"Soul fist","height":104,"boss":false,"image":"https://www.fightersgeneration.com/nx9/char/gif/morrigan/morrigan-mvc-stance.gif","crop":[6,2,76,116],"source":"https://www.fightersgeneration.com/characters2/morrigan-a.html","credit":"The Fighters Generation"},
+		{"id":"subzero","label":"Sub-Zero","game":"Mortal Kombat II","ability":"Ice blast","height":104,"boss":false,"image":"https://www.mortalkombatwarehouse.com/mk2/subzero/sprites/stance/a1.gif","crop":[1,1,66,136],"source":"https://www.mortalkombatwarehouse.com/mk2/subzero/","credit":"MK Warehouse","poseBase":"https://www.mortalkombatwarehouse.com/mk2/subzero/sprites/","poseFiles":{"idle":["stance/01.png","stance/02.png","stance/03.png","stance/04.png","stance/05.png","stance/06.png","stance/07.png"],"walk":["walk/01.png","walk/02.png","walk/03.png","walk/04.png","walk/05.png","walk/06.png","walk/07.png","walk/08.png","walk/09.png"],"special":["punch/03.png","punch/06.png","punch/09.png"],"wave":["victory/01.png","victory/02.png","victory/03.png"]}},
+		{"id":"scorpion","label":"Scorpion","game":"Mortal Kombat II","ability":"Spear throw","height":104,"boss":false,"image":"https://www.mortalkombatwarehouse.com/mk2/scorpion/sprites/stance/a1.gif","crop":[1,1,76,139],"source":"https://www.mortalkombatwarehouse.com/mk2/scorpion/","credit":"MK Warehouse","poseBase":"https://www.mortalkombatwarehouse.com/mk2/scorpion/sprites/","poseFiles":{"idle":["stance/01.png","stance/02.png","stance/03.png","stance/04.png","stance/05.png","stance/06.png","stance/07.png"],"walk":["walk/01.png","walk/02.png","walk/03.png","walk/04.png","walk/05.png","walk/06.png","walk/07.png","walk/08.png","walk/09.png"],"special":["punch/03.png","punch/06.png","punch/09.png"],"wave":["victory/01.png","victory/02.png","victory/03.png"]}},
+		{"id":"liukang","label":"Liu Kang","game":"Mortal Kombat II","ability":"Bicycle kick","height":104,"boss":false,"image":"https://www.mortalkombatwarehouse.com/mk2/liukang/sprites/stance/a1.gif","crop":[1,0,72,135],"source":"https://www.mortalkombatwarehouse.com/mk2/liukang/","credit":"MK Warehouse","poseBase":"https://www.mortalkombatwarehouse.com/mk2/liukang/sprites/","poseFiles":{"idle":["stance/01.png","stance/02.png","stance/03.png","stance/04.png","stance/05.png","stance/06.png","stance/07.png"],"walk":["walk/01.png","walk/02.png","walk/03.png","walk/04.png","walk/05.png","walk/06.png","walk/07.png","walk/08.png","walk/09.png"],"special":["punch/03.png","punch/06.png"],"wave":["victory/01.png","victory/02.png","victory/03.png"]}},
+		{"id":"kitana","label":"Kitana","game":"Mortal Kombat II","ability":"Fan throw","height":104,"boss":false,"image":"https://www.mortalkombatwarehouse.com/mk2/kitana/sprites/stance/a1.gif","crop":[13,5,73,136],"source":"https://www.mortalkombatwarehouse.com/mk2/kitana/","credit":"MK Warehouse","poseBase":"https://www.mortalkombatwarehouse.com/mk2/kitana/sprites/","poseFiles":{"idle":["stance/01.png","stance/02.png","stance/03.png","stance/04.png","stance/05.png","stance/06.png","stance/07.png"],"walk":["walk/01.png","walk/02.png","walk/03.png","walk/04.png","walk/05.png","walk/06.png","walk/07.png","walk/08.png","walk/09.png"],"special":["punch/03.png","punch/06.png"],"wave":["victory/01.png","victory/02.png","victory/03.png"]}},
+		{"id":"mileena","label":"Mileena","game":"Mortal Kombat II","ability":"Roll attack","height":104,"boss":false,"image":"https://www.mortalkombatwarehouse.com/mk2/mileena/sprites/stance/a1.gif","crop":[1,1,82,130],"source":"https://www.mortalkombatwarehouse.com/mk2/mileena/","credit":"MK Warehouse","poseBase":"https://www.mortalkombatwarehouse.com/mk2/mileena/sprites/","poseFiles":{"idle":["stance/01.png","stance/02.png","stance/03.png","stance/04.png","stance/05.png","stance/06.png","stance/07.png"],"walk":["walk/01.png","walk/02.png","walk/03.png","walk/04.png","walk/05.png","walk/06.png","walk/07.png","walk/08.png","walk/09.png"],"special":["punch/03.png","punch/06.png"],"wave":["victory/01.png","victory/02.png","victory/03.png"]}},
+		{"id":"raiden","label":"Raiden","game":"Mortal Kombat II","ability":"Lightning bolt","height":104,"boss":false,"image":"https://www.mortalkombatwarehouse.com/mk2/raiden/sprites/stance/a1.gif","crop":[1,1,66,142],"source":"https://www.mortalkombatwarehouse.com/mk2/raiden/","credit":"MK Warehouse","poseBase":"https://www.mortalkombatwarehouse.com/mk2/raiden/sprites/","poseFiles":{"idle":["stance/01.png","stance/02.png","stance/03.png","stance/04.png","stance/05.png","stance/06.png"],"walk":["walk/01.png","walk/02.png","walk/03.png","walk/04.png","walk/05.png","walk/06.png","walk/07.png","walk/08.png","walk/09.png"],"special":["punch/03.png","punch/06.png","punch/09.png"],"wave":["victory/01.png","victory/02.png","victory/03.png"]}},
+		{"id":"reptile","label":"Reptile","game":"Mortal Kombat II","ability":"Acid spit","height":104,"boss":false,"image":"https://www.mortalkombatwarehouse.com/mk2/reptile/sprites/stance/a1.gif","crop":[0,0,72,134],"source":"https://www.mortalkombatwarehouse.com/mk2/reptile/","credit":"MK Warehouse","poseBase":"https://www.mortalkombatwarehouse.com/mk2/reptile/sprites/","poseFiles":{"idle":["stance/01.png","stance/02.png","stance/03.png","stance/04.png","stance/05.png","stance/06.png","stance/07.png"],"walk":["walk/01.png","walk/02.png","walk/03.png","walk/04.png","walk/05.png","walk/06.png","walk/07.png","walk/08.png","walk/09.png"],"special":["punch/03.png","punch/06.png","punch/09.png"],"wave":["victory/01.png","victory/02.png","victory/03.png"]}},
+		{"id":"kunglao","label":"Kung Lao","game":"Mortal Kombat II","ability":"Hat throw","height":104,"boss":false,"image":"https://www.mortalkombatwarehouse.com/mk2/kunglao/sprites/stance/a1.gif","crop":[1,1,72,141],"source":"https://www.mortalkombatwarehouse.com/mk2/kunglao/","credit":"MK Warehouse","poseBase":"https://www.mortalkombatwarehouse.com/mk2/kunglao/sprites/","poseFiles":{"idle":["stance/01.png","stance/02.png","stance/03.png","stance/04.png","stance/05.png","stance/06.png","stance/07.png","stance/08.png"],"walk":["walk/01.png","walk/02.png","walk/03.png","walk/04.png","walk/05.png","walk/06.png","walk/07.png","walk/08.png","walk/09.png"],"special":["punch/03.png","punch/06.png","punch/09.png"],"wave":["victory/01.png","victory/02.png","victory/03.png"]}},
+		{"id":"baraka","label":"Baraka","game":"Mortal Kombat II","ability":"Blade swipe","height":104,"boss":false,"image":"https://www.mortalkombatwarehouse.com/mk2/baraka/sprites/stance/a1.gif","crop":[1,1,63,137],"source":"https://www.mortalkombatwarehouse.com/mk2/baraka/","credit":"MK Warehouse","poseBase":"https://www.mortalkombatwarehouse.com/mk2/baraka/sprites/","poseFiles":{}},
+		{"id":"jax","label":"Jax","game":"Mortal Kombat II","ability":"Ground pound","height":104,"boss":false,"image":"https://www.mortalkombatwarehouse.com/mk2/jax/sprites/stance/a1.gif","crop":[1,1,70,144],"source":"https://www.mortalkombatwarehouse.com/mk2/jax/","credit":"MK Warehouse","poseBase":"https://www.mortalkombatwarehouse.com/mk2/jax/sprites/","poseFiles":{}},
+		{"id":"johnnycage","label":"Johnny Cage","game":"Mortal Kombat II","ability":"Shadow kick","height":104,"boss":false,"image":"https://www.mortalkombatwarehouse.com/mk2/johnnycage/sprites/stance/a1.gif","crop":[1,0,68,137],"source":"https://www.mortalkombatwarehouse.com/mk2/johnnycage/","credit":"MK Warehouse","poseBase":"https://www.mortalkombatwarehouse.com/mk2/johnnycage/sprites/","poseFiles":{"idle":["stance/01.png","stance/02.png","stance/03.png","stance/04.png","stance/05.png","stance/06.png","stance/07.png"],"walk":["walk/01.png","walk/02.png","walk/03.png","walk/04.png","walk/05.png","walk/06.png","walk/07.png","walk/08.png"],"special":["punch/03.png","punch/06.png"],"wave":["victory/01.png","victory/02.png","victory/03.png"]}},
+		{"id":"shangtsung","label":"Shang Tsung","game":"Mortal Kombat II","ability":"Flaming skull","height":104,"boss":false,"image":"https://www.mortalkombatwarehouse.com/mk2/shangtsung/sprites/stance/a1.gif","crop":[2,1,61,134],"source":"https://www.mortalkombatwarehouse.com/mk2/shangtsung/","credit":"MK Warehouse","poseBase":"https://www.mortalkombatwarehouse.com/mk2/shangtsung/sprites/","poseFiles":{"idle":["stance/01.png","stance/02.png","stance/03.png","stance/04.png","stance/05.png","stance/06.png","stance/07.png"],"walk":["walk/01.png","walk/02.png","walk/03.png","walk/04.png","walk/05.png","walk/06.png","walk/07.png","walk/08.png","walk/09.png"],"special":["punch/03.png","punch/06.png","punch/09.png"],"wave":["victory/01.png","victory/02.png","victory/03.png"]}},
+		{"id":"kintaro","label":"Kintaro","game":"Mortal Kombat II","ability":"Stomp","height":104,"boss":false,"image":"https://www.mortalkombatwarehouse.com/mk2/kintaro/sprites/stance/a1.gif","crop":[1,1,131,153],"source":"https://www.mortalkombatwarehouse.com/mk2/kintaro/","credit":"MK Warehouse","poseBase":"https://www.mortalkombatwarehouse.com/mk2/kintaro/sprites/","poseFiles":{"idle":["stance/01.png","stance/02.png","stance/03.png","stance/04.png","stance/05.png","stance/06.png","stance/07.png","stance/08.png"],"walk":["walk/01.png","walk/02.png","walk/03.png","walk/04.png","walk/05.png","walk/06.png","walk/07.png","walk/08.png","walk/09.png"],"special":["punch/03.png"],"wave":["victory/01.png","victory/02.png","victory/03.png"]}},
+		{"id":"shaokahn","label":"Shao Kahn","game":"Mortal Kombat II","ability":"Shoulder charge","height":104,"boss":true,"image":"https://www.mortalkombatwarehouse.com/mk2/shaokahn/sprites/stance/a1.gif","crop":[2,1,80,158],"source":"https://www.mortalkombatwarehouse.com/mk2/shaokahn/","credit":"MK Warehouse","poseBase":"https://www.mortalkombatwarehouse.com/mk2/shaokahn/sprites/","poseFiles":{"idle":["stance/01.png","stance/02.png","stance/03.png","stance/04.png","stance/05.png","stance/06.png","stance/07.png"],"walk":["walk/01.png","walk/02.png","walk/03.png","walk/04.png","walk/05.png","walk/06.png","walk/07.png","walk/08.png","walk/09.png"],"special":["punch/03.png"],"wave":["victory/01.png"]}}
 	];
 	var fantasy=[
 		["rain","Rain","Final Fantasy Brave Exvius","100000102",[5,5,69,54],"Limit burst",88],
@@ -2267,7 +2302,6 @@
 	var walk={idle:[[0,60]],walk:[[0,8],[1,8]],run:[[0,5],[1,5]],jump:[[2,18]],
 		wave:[[3,12],[0,12]],dance:[[0,12],[1,10],[3,10]],special:[[2,7],[4,13]]};
 	var favorites=['doomguy','pacman','spongebob','cloud','megaman','sonic','pikachu','goku','ryu','tifa','spiderman','patrick'];
-	function roster() {
 		var result=[];
 		['pacman','blinky','pinky','inky','clyde'].forEach(function (id,i) {
 			result.push({id:id,label:['Pac-Man','Blinky','Pinky','Inky','Clyde'][i],game:'Pac-Man',ability:i?'Ghost dash':'Power pellet',
@@ -2292,12 +2326,17 @@
 				image:'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/'+row[2]+'.png',
 				source:'https://github.com/PokeAPI/sprites',credit:'Pok\u00e9API sprites'});
 		});
-		return favorites.map(function (id) { return result.find(function (row) { return row.id===id; }); }).filter(Boolean)
+		fighters.forEach(function (fighter) {
+			var pos=result.findIndex(function (row) { return row.id===fighter.id; });
+			if (pos<0) result.push(fighter);
+			else if (fighter.poseFiles) result[pos]=fighter;
+		});
+		return cached=favorites.map(function (id) { return result.find(function (row) { return row.id===id; }); }).filter(Boolean)
 			.concat(result.filter(function (row) { return favorites.indexOf(row.id)<0; }));
 	}
 	// Convert native game-palette indices before the first draw of each six-frame sheet.
 	// SVG filters work on an image even when its host does not grant pixel reads.
-	var palette=[["000000","808080","ffffff","ff0000","c00000","800000","0000ff","0000c0","000080","ffff00","c0c000","808000","00ff00","00c000","008000","00ffff","00c0c0","008080","c0c0ff","8080ff","4040ff","c000c0","800080","400040","c0c0c0"],["282828","282828","f8f8f8","f82038","c80018","a00000","4898d0","3870a8","284880","f8b880","f09058","e86050","f0c830","e08030","a85000","fffbff","fffbce","ffd39c","f8d010","f8a911","f88010","c0c0c0","909090","606060","ff00ff"],["282828","282828","f8f8f8","a0d800","78b000","589000","4898d0","3870a8","284880","f8b880","f09058","e86050","f0c830","e08030","a85000","fffbff","fffbce","ffd39c","ff795a","dc5a3c","b43214","c0c0c0","909090","606060","ff00ff"],["282828","282828","f8f8f8","ffd210","f49f00","d56500","4898d0","3870a8","284880","f8b880","f09058","e86050","f0c830","e08030","a85000","fffbff","fffbce","ffd39c","4898d0","3870a8","284880","c0c0c0","909090","606060","ff00ff"],["282828","282828","f8f8f8","4898d0","3870a8","284880","f82038","c80018","a00000","f8b880","f09058","e86050","f0c830","e08030","a85000","fffbff","fffbce","ffd39c","d669ff","be40e6","9620be","c0c0c0","909090","606060","ff00ff"]];
+	var palette=[["000000","808080","ffffff","ff0000","c00000","800000","0000ff","0000c0","000080","ffff00","c0c000","808000","00ff00","00c000","008000","00ffff","00c0c0","008080","c0c0ff","8080ff","4040ff","c000c0","800080","400040","c0c0c0"],["282828","282828","f8f8f8","f82038","c80018","a00000","4898d0","3870a8","284880","f8b880","f09058","e86050","f0c830","e08030","a85000","fffbff","fffbce","ffd39c","f8d010","f8a911","f88010","c0c0c0","909090","606060","ff00ff"],["282828","282828","f8f8f8","a0d800","78b000","589000","4898d0","3870a8","284880","f8b880","f09058","e86050","f0c830","e08030","a85000","fffbff","fffbce","ffd39c","ff795a","dc5a3c","b43214","c0c0c0","909090","606060","ff00ff"],["282828","282828","f8f8f8","ffd210","f49f00","d56500","4898d0","3870a8","284880","f8b880","f09058","e86050","f0c830","e08030","a85000","fffbff","fffbce","ffd39c","4898d0","3870a8","284880","c0c0c0","909090","606060","ff00ff"],["282828","282828","f8f8f8","4898d0","3870a8","284880","f82038","c80018","a00000","f8b880","f09058","e86050","f0c830","e08030","a85000","fffbff","fffbce","ffd39c","d669ff","be40e6","9620be","c0c0c0","909090","606060","ff00ff"],["282828","593b29","f8f8f8","ffd210","45c7c1","d56500","4898d0","3870a8","284880","efc851","f09058","e86050","f0c830","e08030","a85000","fffbff","fffbce","ffd39c","4898d0","ac713e","284880","c0c0c0","909090","606060","ff00ff"],["282828","282828","f8f8f8","515c70","343c50","1d2436","f82038","c80018","a00000","f8b880","f09058","e86050","f0c830","e08030","a85000","fffbff","fffbce","ffd39c","d669ff","be40e6","9620be","c0c0c0","909090","606060","ff00ff"],["282828","282828","f8f8f8","75bf64","f49f00","3a8045","4898d0","3870a8","284880","f8b880","f09058","e86050","f0c830","e08030","a85000","fffbff","fffbce","ffd39c","f89834","d97625","284880","c0c0c0","909090","606060","ff00ff"],["282828","282828","c08c6a","494d98","3870a8","383858","f82038","c80018","a00000","f8b880","f09058","e86050","f0c830","e08030","18a3a5","fffbff","fffbce","925f42","d669ff","be40e6","9620be","654734","909090","606060","ff00ff"]];
 	var svgNS='http://www.w3.org/2000/svg';
 	function element(name,attrs,parent) {
 		var node=document.createElementNS(svgNS,name);
@@ -2336,5 +2375,16 @@
 		var g=cv.getContext('2d'); g.filter='url(#'+makeFilter(item.skinPalette)+')';
 		g.drawImage(image,0,0); item.strip=cv; return cv;
 	}
+	roster.drawPose=function (g,item,x,y,h,pose,t,dir) {
+		var paths=item.poseFiles[pose] || (pose==='run' && item.poseFiles.walk) || item.poseFiles.idle;
+		if (!paths || !paths.length) return false;
+		var index=Math.floor(t*(pose==='run'?14:8))%paths.length;
+		var images=item.poses || (item.poses={}), path=paths[index], img=images[path];
+		if (!img) { img=images[path]=new Image(); img.referrerPolicy='no-referrer'; img.src=item.poseBase+path; }
+		if (!img.naturalWidth) return false;
+		var width=h*img.naturalWidth/img.naturalHeight;
+		g.save(); g.translate(x,y); g.scale(dir*item.facing,1); g.imageSmoothingEnabled=false;
+		g.drawImage(img,-width/2,-h,width,h); g.restore(); return true;
+	};
 	roster.strip=strip; window.SSNCrossoverPals=roster;
 })();
