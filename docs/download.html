@@ -35,6 +35,10 @@
     <title>Download the App or Browser Extension - Social Stream Ninja</title>
     <link rel="stylesheet" href="css/styles.css">
     <link rel="stylesheet" href="css/download.css">
+    <style>
+        .lite-links { display: flex; align-items: center; justify-content: center; gap: 0 2rem; flex-wrap: wrap; }
+        .lite-links a { display: inline-flex; align-items: center; min-height: 44px; text-decoration: underline; text-underline-offset: .25em; }
+    </style>
     <link rel="icon" href="../icons/favicon.ico" type="image/x-icon">
     <meta name="description" content="Download Social Stream Ninja for Windows, macOS or Linux, or install the browser extension. Free, open-source tools for live chat and OBS overlays.">
     <link rel="canonical" href="https://socialstream.ninja/docs/download.html">
@@ -48,7 +52,7 @@
     <section class="page-hero">
         <div class="container">
             <h1>Download Social Stream Ninja</h1>
-            <p>On a phone or skipping the install? <a href="../lite/">Open Lite in your browser</a></p>
+            <p class="lite-links"><a href="../lite/">Open Lite in your browser</a><a href="lite.html">Lite setup guide</a></p>
         </div>
     </section>
 
@@ -176,12 +180,12 @@
                         <h3>Social Stream Ninja Lite</h3>
                         <p>Connect YouTube, Twitch, Kick and <a href="../lite/guide.html#sources">other supported sources</a> in a browser tab or an OBS custom dock.</p>
                         <ul class="choice-list">
-                            <li>No separate browser tab needed when capture runs in an OBS dock.</li>
+                            <li>Read chat on a phone or add it to OBS.</li>
                             <li>Fewer sources, automation tools, and customization controls than the full app.</li>
-                            <li>Experimental single Browser Source mode combines capture and display; provider sign-in inside OBS may vary.</li>
+                            <li>For automatic startup, set up capture in an OBS dock.</li>
                         </ul>
-                        <p class="note">A regular overlay link needs Lite to stay running in a tab or dock. For OBS-only setup options, see the <a href="../lite/guide.html#obs">Lite OBS guide</a>.</p>
-                        <a href="https://socialstream.ninja/lite/" target="_blank" class="btn btn-primary">Go to Social Stream Ninja Lite</a>
+                        <p class="note"><a href="lite.html">Set up Lite on mobile and in OBS with screenshots</a></p>
+                        <a href="../lite/" class="btn btn-primary">Open Lite</a>
                     </div>
                 </div>
             </div>

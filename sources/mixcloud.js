@@ -172,6 +172,7 @@ function toDataURL(url, callback) {
 
 		var chatimg = "";
 		var msg = "";
+		var separateMessage = false;
 		var name = "";
 		var dono = "";
 		var username= "";
@@ -197,6 +198,7 @@ function toDataURL(url, callback) {
 				}
 				if (msgNode){
 					msg = getAllContentNodes(msgNode).trim();
+					separateMessage = !!profileLink;
 				}
 			}
 		} catch(e){}
@@ -221,6 +223,7 @@ function toDataURL(url, callback) {
 				name = escapeHtml(name);
 			  }
 			  msg = escapeHtml(ele.querySelector('.mixcloud-live-chat-row-link').parentNode.nextElementSibling.innerText);
+			  separateMessage = false;
 			} 
 		} catch(e){}
 		
@@ -241,7 +244,8 @@ function toDataURL(url, callback) {
 			}
 		} else {
 			msg = msg.trim();
-			if (name){
+			// Current chat lines render the profile link outside the message paragraph.
+			if (name && !separateMessage){
 				if (msg.startsWith(name)){
 					msg = msg.replace(name, '');
 					msg = msg.trim();

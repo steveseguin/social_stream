@@ -1820,7 +1820,9 @@ function handleSendTestMessage() {
 
 function updateEmptyHint() {
   const text = elements.activityEmpty.querySelector('p');
-  let hint = 'Connect a source or send a test message.';
+  const test = elements.activityEmpty.querySelector('#chat-test');
+  test.hidden = isActivityPopoutView || isStandaloneOverlay || activityState.filters.donationsOnly;
+  let hint = 'Connect a source or test your overlay.';
   if (activityState.filters.donationsOnly) hint = 'Turn off Donations only to see all messages.';
   else if (isActivityPopoutView) hint = 'Keep the main Lite page open with a source connected.';
   else if (plugins.some(plugin => plugin.state === 'connected')) hint = 'New messages will appear here.';
@@ -1838,6 +1840,7 @@ function updateSourceCount() {
     : connected.length ? connected.length + ' connected'
     : plugins.some(plugin => plugin.state === 'waiting') ? 'Waiting for live'
     : plugins.some(plugin => plugin.state === 'connecting') ? 'Connecting' : 'Add source';
+  elements.sourceCount.classList.toggle('has-connections', connected.length > 0);
   elements.sourceCount.textContent = `${connected.length} connected`;
 }
 
@@ -2098,7 +2101,9 @@ function initMobileNav() {
   const key = isObsDockView ? 'obs.showChat' : 'browser.showChat';
   const signingIn = url.searchParams.has('state') || url.hash.includes('access_token=');
   const startChat = !signingIn && (focusParam === 'activity' || storage.get(key, false) === true);
-  let panel = url.hash === '#session' && !isObsDockView ? 'session' : startChat ? 'activity' : 'sources';
+  let panel = startChat ? 'activity' : 'sources';
+  if (url.hash === '#sources') panel = 'sources';
+  if (!isObsDockView && (url.hash === '#session' || url.hash === '#session-test')) panel = 'session';
   const positions = {};
   function showPanel(id) {
     document.body.dataset.panel = id;
@@ -2236,6 +2241,10 @@ function init() {
   }
   elements.sessionApply.addEventListener('click', () => startSession());
   elements.sessionTest?.addEventListener('click', () => handleSendTestMessage());
+  elements.activityEmpty.querySelector('#chat-test').addEventListener('click', () => {
+    handleSendTestMessage();
+    elements.activityLog.focus({ preventScroll: true });
+  });
   elements.activityClear.addEventListener('click', clearActivity);
   elements.activityFilterDonations?.addEventListener('change', (event) => {
     const target = event.target;

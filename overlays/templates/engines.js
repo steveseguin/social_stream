@@ -1053,7 +1053,7 @@
 			var bats = [], fog = [], pumpkins = [];
 			for (var i = 0; i < 9; i++) { bats.push({ x: Math.random(), y: 0.22 + Math.random() * 0.4, s: 0.6 + Math.random() * 0.8, v: 0.03 + Math.random() * 0.05, p: Math.random() * 6 }); }
 			for (var f = 0; f < 7; f++) { fog.push({ x: Math.random(), y: 0.7 + Math.random() * 0.25, r: 0.25 + Math.random() * 0.25, v: 0.005 + Math.random() * 0.01 }); }
-			for (var p = 0; p < 5; p++) { pumpkins.push({ x: 0.08 + p * 0.21 + rnd() * 0.06, s: 0.7 + rnd() * 0.5, f: rnd() }); }
+			for (var p = 0; p < 5; p++) { pumpkins.push({ x: .102 + p * .193 + rnd() * .026, s: 0.7 + rnd() * 0.5, f: rnd() }); }
 			function tree(x, base, h, flip) {
 				g.strokeStyle = "#07020c"; g.lineCap = "round";
 				function branch(x1, y1, len, ang, w, depth) {
@@ -1110,7 +1110,7 @@
 					var size = (.4 + star()) * Math.max(1, H() / 640);
 					g.fillRect(star() * W(), star() * H() * .7, size, size);
 				}
-				var mx = W() * (o.layout === "top" ? .855 : .72), my = H() * .3, mr = Math.min(H() * .15, W() * .129);
+				var mx = W() * (o.layout === "top" ? .855 : .72), my = H() * (o.layout === "top" ? .34 : .3), mr = Math.min(H() * .15, W() * .129);
 				var mg = g.createRadialGradient(mx, my, mr * 0.6, mx, my, mr * 2.6);
 				mg.addColorStop(0, "rgba(255,220,160,.35)"); mg.addColorStop(1, "rgba(255,220,160,0)");
 				g.fillStyle = mg; g.beginPath(); g.arc(mx, my, mr * 2.6, 0, 6.283); g.fill();
@@ -1134,7 +1134,7 @@
 				tree(W() * .96, hill(.96) + 1, Math.min(H() * .56, W() * .6), 1);
 				g = front.getContext("2d");
 				pumpkins.forEach(function (pk) {
-					var px = pk.x * W(), py = H() * (.92 + pk.f * .015), r = Math.min(H() * .057, W() * .066) * pk.s;
+					var px = pk.x * W(), py = H() * (.92 + pk.f * .015), r = Math.min(H() * .057, W() * .059) * pk.s;
 					pk.radius = r; pk.base = py;
 					g.strokeStyle = "#657339"; g.lineWidth = r * .18;
 					g.beginPath(); g.moveTo(px, py - r * .6); g.quadraticCurveTo(px - r * .12, py - r, px + r * .16, py - r * 1.1); g.stroke();
@@ -1181,7 +1181,7 @@
 				g.drawImage(front, 0, 0);
 				pumpkins.forEach(function (pk, idx) {
 					var px = pk.x * W(), py = pk.base, r = pk.radius;
-					g.fillStyle = "rgba(255,230,120," + glows[idx] + ")";
+					g.fillStyle = "rgba(255,240,135," + (.38 + .62 * glows[idx]) + ")";
 					g.beginPath(); g.moveTo(px - r * 0.45, py - r * 0.15); g.lineTo(px - r * 0.2, py - r * 0.45); g.lineTo(px - r * 0.1, py - r * 0.1); g.fill();
 					g.beginPath(); g.moveTo(px + r * 0.45, py - r * 0.15); g.lineTo(px + r * 0.2, py - r * 0.45); g.lineTo(px + r * 0.1, py - r * 0.1); g.fill();
 					g.beginPath(); g.moveTo(px - r * 0.45, py + r * 0.2); g.lineTo(px - r * 0.25, py + r * 0.35); g.lineTo(px, py + r * 0.22); g.lineTo(px + r * 0.25, py + r * 0.35); g.lineTo(px + r * 0.45, py + r * 0.2); g.lineTo(px, py + r * 0.5); g.fill();
@@ -1224,7 +1224,7 @@
 						b.beginPath(); b.arc(rand() * w, rand() * h * (night ? .7 : .28), (.5 + rand()) * unit / 1000, 0, 6.283); b.fill();
 					}
 				}
-				var mx = w * .865, my = h * (mode === "dusk" ? .55 : .19), mr = Math.min(h * .085, w * .088);
+				var mx = w * .883, my = h * (mode === "dusk" ? .55 : h > w ? .334 : .19), mr = Math.min(h * .085, w * .073);
 				K.light(b, mx, my, mr * 4.5, P.orb, .48);
 				b.fillStyle = P.orb; b.beginPath(); b.arc(mx, my, mr, 0, 6.283); b.fill();
 				if (night) {
@@ -1316,7 +1316,7 @@
 				var s = Math.min(h * .064, w * .077), progress = (t % 50) / 22;
 				if (progress < 1) {
 					var sx = -s * 7 + progress * (w + s * 9);
-					K.team(g, sx, h * (.54 - .045 * Math.sin(progress * 6.28)), s, 1, t, 4);
+					K.team(g, sx, h * (.54 - .018 * Math.sin(progress * 6.28)), s, 1, t, 4);
 				}
 				snow(g, t, dt, speed);
 			});

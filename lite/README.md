@@ -1,6 +1,6 @@
 # Social Stream Ninja Lite (Web-only mode)
 
-Read chat on your phone or show it in OBS without installing an app or extension. [Open Lite](https://socialstream.ninja/lite/) or see the [setup guide](./guide.html).
+Read chat on your phone or show it in OBS without installing an app or extension. [Open Lite](https://socialstream.ninja/lite/) or see the [illustrated setup guide](../docs/lite.html).
 
 ## Features
 
@@ -9,7 +9,7 @@ Read chat on your phone or show it in OBS without installing an app or extension
 - New setups use YouTube streaming by default. Switch to polling in YouTube Options.
 - Direct Twitch chat integration via `tmi.js`.
 - Kick chat via public metadata lookup plus direct WebSocket subscription.
-- **Add source** for TikTok via proxy, Streamlabs alerts, NinjaChatter guest rooms, Nostr live chat and IRC.
+- [Add source](./guide.html#sources) for TikTok via proxy, Streamlabs alerts, NinjaChatter guest rooms, Nostr live chat and IRC.
 - Chat with large text, donation filtering, text-to-speech, popout and full screen.
 - Explicit OBS dock mode (`?view=dock`) with source and session settings available.
 - Experimental standalone Browser Source (`?view=overlay&profile=standalone`) with local capture/display, transparent output, and Escape-to-configure controls. It does not relay to other session overlays.
@@ -23,7 +23,7 @@ Read chat on your phone or show it in OBS without installing an app or extension
 
 Use **Chat overlay > Settings** to change appearance or enter an existing session ID. Save the ID with **Save session ID** or Enter. Copy the updated link into OBS after any change. If clipboard access is blocked, click the URL and copy it manually.
 
-For [automatic OBS startup](./guide.html#obs), configure sources in a Lite dock and enable **Reconnect in OBS** where offered. YouTube waits for a live broadcast when the ID is blank. Capture each channel in one place to avoid duplicates. For custom passwords or servers, use the full app's connection controls.
+For [automatic OBS startup](../docs/lite.html#dock), configure sources in a Lite dock and enable **Reconnect in OBS** where offered. YouTube waits for a live broadcast when the ID is blank. Capture each channel in one place to avoid duplicates. For custom passwords or servers, use the full app's connection controls.
 
 ### OAuth and self-hosting
 

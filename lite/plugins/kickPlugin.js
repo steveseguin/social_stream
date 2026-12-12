@@ -679,12 +679,18 @@ export class KickPlugin extends BasePlugin {
     return trimmed.replace(/\/?$/, '');
   }
 
+  toggleSettings(forceState) {
+    super.toggleSettings(forceState);
+    this.refreshStatus();
+  }
+
   refreshStatus() {
     if (!this.statusLabel) {
       return;
     }
     const channel = normalizeChannel(this.channelInput ? this.channelInput.value : storage.get(CHANNEL_KEY, ''));
-    if (channel) {
+    // Adding a summary above the open form on blur moves the next tap target.
+    if (channel && (!this.settingsNode || this.settingsNode.hidden)) {
       this.statusLabel.hidden = false;
       this.statusLabel.innerHTML = `Channel: <strong>${safeHtml(channel)}</strong>`;
     } else {

@@ -520,6 +520,11 @@
             font-size: max(12px, 2.7vmin);
             padding: 1.4vmin 1.4vmin 1.4vmin 1.1vmin;
         }
+        @media (max-height: 310px) {
+            #dig-result { font-size: 4.3vmin; }
+            .score-entry { font-size: 4.8vmin; padding: .65vmin 1vmin; margin-bottom: .7vmin; }
+            #hint { font-size: 5.4vmin; margin-top: 1vmin; }
+        }
         @media (prefers-reduced-motion:reduce) {
             *, .treasure-found:before { animation: none !important; transition: none !important; }
             .treasure-found { transform: translate(-50%,-50%); }
