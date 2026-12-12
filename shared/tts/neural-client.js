@@ -213,6 +213,8 @@
         if (o.noCache || !o.text || o.text.length > 96) return '';
         const fields = [o.engine, o.model, o.voice, o.speed, o.device, o.dtype, !!o.mac,
             !!o.stream, !!o.playbackOnly, !!o.silent, o.text];
+        // Invalidate older distorted GPU renders in both saved greetings and learned phrases.
+        if (o.device !== 'wasm' && (o.engine === 'kokoro' || o.engine === 'kittenmini')) fields.push('v2');
         if (o.expressive) fields.push('expressive');
         return JSON.stringify(fields);
     }
@@ -268,7 +270,17 @@
     Client.prototype.cancel = function(reason) {
         this.serial++;
         this.ready = this.speaking = false;
-        if (this.pending || reason) this.stopWorker(reason);
+        const job = this.pending;
+        if (!reason && job?.gpuInference && this.worker) {
+            // Terminating WebGPU mid-inference can freeze the renderer. Stop playback
+            // immediately and let the current pass drain like a warmup. Neither a
+            // skipped line nor a cancelled queued preview should populate the cache.
+            job.progress = null;
+            job.preload = true;
+            job.key = job.diskKey = '';
+            job.frames = [];
+            this.worker.postMessage({ cancel: job.id });
+        } else if (job || reason) this.stopWorker(reason);
         if (this.player) this.player.stop();
         this.player = null;
     };
@@ -305,6 +317,7 @@
                 const data = event.data, job = self.pending;
                 if (self.worker !== worker || !job || data.id !== job.id) return;
                 if (data.progress) {
+                    if (data.progress.gpuInference) job.gpuInference = true;
                     if (data.progress.gpuSection) {
                         // A stalled driver can leave the worker waiting indefinitely. Never replay
                         // a section once any audio from this job has reached the player.
