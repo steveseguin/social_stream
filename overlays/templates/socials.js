@@ -778,7 +778,7 @@
 			".tr-flip .cy-item{transform:rotateX(-90deg);transform-origin:50% 50% -20px;} .tr-flip .cy-item.off{transform:rotateX(90deg);}",
 			".tr-slide .cy-item{transform:translateY(60%);} .tr-slide .cy-item.off{transform:translateY(-60%);}",
 			".cy-item.on{opacity:1;transform:none;}",
-			".cy-bar{position:absolute;left:12%;right:12%;bottom:-6px;height:3px;border-radius:3px;overflow:hidden;opacity:.7;}",
+			".cy-bar{position:absolute;height:3px;border-radius:3px;overflow:hidden;opacity:.7;}",
 			".cy-bar i{display:block;height:100%;width:100%;transform-origin:0 50%;animation:cy-bar linear infinite;}",
 			"@keyframes cy-bar{from{transform:scaleX(0)}to{transform:scaleX(1)}}"
 		].join("\n"),

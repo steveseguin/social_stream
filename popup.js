@@ -3632,6 +3632,7 @@ var sourcesManifestLoaded = false;
 
 function formatSourceLabel(source) {
     source = String(source || "");
+    if (source === "ftjmedia") return "FTJ Media";
     return source ? source.charAt(0).toUpperCase() + source.slice(1) : "";
 }
 

@@ -79,7 +79,8 @@ body {
 }
 
 @keyframes rain-fall {
-    0% { transform: translateY(-100vh); opacity: 1; }
+    0% { transform: translateY(-1.5em); opacity: 0; }
+    12% { opacity: 1; }
     100% { transform: translateY(100vh); opacity: 0; }
 }
 
@@ -231,8 +232,7 @@ body {
     color: #00ff41;
     font-size: 1.1em;
     font-weight: 700;
-    max-width: 200px;
-    overflow: hidden;
+    overflow-wrap: anywhere;
     text-shadow: 0 0 10px #00ff41;
     animation: neon-pulse 2s ease-in-out infinite alternate;
 }
@@ -283,7 +283,16 @@ body {
     100% { text-shadow: 0 0 15px #ff0080, 0 0 25px #ff0080; }
 }
 
+.message-text-meta > div:first-child {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    row-gap: 4px;
+}
+.name-bg:not(:last-child) { max-width: calc(100% - 32px); }
 .name-bg {
+    max-width: calc(100% - 8px);
+    box-sizing: border-box;
     background: linear-gradient(45deg, rgba(0, 255, 65, 0.2), rgba(0, 128, 255, 0.2));
     padding: 4px 8px;
     border: 1px solid #00ff41;
@@ -366,32 +375,25 @@ body {
 /* Holographic border effects */
 .message.holo {
     border: 2px solid transparent;
-    background: linear-gradient(135deg, rgba(0,255,65,0.1), rgba(0,200,255,0.1), rgba(255,0,150,0.1));
-    background-clip: padding-box;
-    position: relative;
+    background: linear-gradient(125deg, #052425, #0b132a 54%, #220c24) padding-box,
+                linear-gradient(105deg, #00ff89, #20cbff, #cd75ff, #ff429b, #00ff89) border-box;
+    background-size: 100% 100%, 220% 100%;
+    animation: holo-sweep 4s ease-in-out infinite alternate;
 }
-
-.message.holo::before {
-    content: '';
-    position: absolute;
-    top: -2px;
-    left: -2px;
-    right: -2px;
-    bottom: -2px;
-    background: linear-gradient(45deg, #00ff41, #0080ff, #ff0080, #00ff41);
-    border-radius: inherit;
-    z-index: -1;
-    animation: holo-rotate 3s linear infinite;
-}
+.message.holo.glitch { animation: holo-sweep 4s ease-in-out infinite alternate, glitch-effect .3s ease-in-out; }
 
 /* Intense graphics mode: stronger rain, faster flicker, glitchier messages */
 body.intensegfx #digital-rain { opacity: 0.75; }
 body.intensegfx .rain-drop { text-shadow: 0 0 6px #00ff41; }
 body.intensegfx #scanlines { animation-duration: 0.8s; }
 body.intensegfx .message { animation: glitch-effect 0.18s ease-in-out; }
-@keyframes holo-rotate {
-    0% { transform: rotate(0deg); }
-    100% { transform: rotate(360deg); }
+@keyframes holo-sweep {
+    to { background-position: 0 0, 100% 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+    body:not(.intensegfx) .message.holo, body:not(.intensegfx) .message.glitch, body:not(.intensegfx) #scanlines,
+    body:not(.intensegfx) .name, body:not(.intensegfx) .cursor { animation: none; }
+    body:not(.intensegfx) .message { transition-property: opacity; }
 }
 
 /* RGB split effect for special messages */
@@ -521,6 +523,7 @@ body.intensegfx .message { animation: glitch-effect 0.18s ease-in-out; }
 
     // Digital rain effect
     function createDigitalRain() {
+        if (!urlParams.has('intensegfx') && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
         const rainContainer = document.getElementById('digital-rain');
         const characters = '01アイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモヤユヨラリルレロワヲン';
         const rainDrops = [];
@@ -530,8 +533,8 @@ body.intensegfx .message { animation: glitch-effect 0.18s ease-in-out; }
             drop.className = 'rain-drop';
             drop.textContent = characters[Math.floor(Math.random() * characters.length)];
             drop.style.left = Math.random() * 100 + '%';
-            drop.style.animationDuration = (Math.random() * 3 + 2) + 's';
-            drop.style.animationDelay = Math.random() * 2 + 's';
+            drop.style.animationDuration = (Math.random() * 4 + 4) + 's';
+            drop.style.animationDelay = -Math.random() * 8 + 's';
             rainContainer.appendChild(drop);
             rainDrops.push(drop);
         }

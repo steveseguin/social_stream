@@ -5699,6 +5699,7 @@ function shouldAllowYouTubeMessage(tabId, tabUrl, msg, frameId = 0) {
 }
 
 const checkDuplicateSources = new CheckDuplicateSources();
+const ftjMediaMessages = new Set();
 
 function createFirstTimerLeafBadge() {
 	return {
@@ -5801,7 +5802,7 @@ async function sendIndividualLikeAlert(message, tab = false) {
 // Only captures still being processed are retained; completed messages need no tombstone cache.
 const pendingModeratedCaptures = new Set();
 function tracksPendingModeration(message) {
-	if (["loco", "x", "twitter"].includes(message.type)) return !!message.meta?.messageId;
+	if (["ftjmedia", "loco", "x", "twitter"].includes(message.type)) return !!message.meta?.messageId;
 	return ["youtube", "youtubeshorts", "twitch", "kick", "vpzone"].includes(message.type);
 }
 function cancelPendingModeratedCaptures(deletion) {
@@ -6950,6 +6951,18 @@ async function handleRuntimeMessage(request, sender, sendResponseReal) {
 			}
 		} else if ("message" in request) {
 			// forwards messages from Youtube/Twitch/Facebook to the remote dock via the VDO.Ninja API
+
+			// FTJ keeps the stream chat running when its popout opens. Both
+			// windows report the same stream and message IDs, sometimes polls apart.
+			if (isExtensionOn && request.message?.type === "ftjmedia" && request.message.meta?.messageId) {
+				const key = streamID + ":" + request.message.meta.messageId;
+				if (ftjMediaMessages.has(key)) {
+					sendResponse({ state: isExtensionOn });
+					return;
+				}
+				ftjMediaMessages.add(key);
+				if (ftjMediaMessages.size > 5000) ftjMediaMessages.delete(ftjMediaMessages.values().next().value);
+			}
 
 			if (request?.message && !request.message.id) {
 				messageCounter += 1;

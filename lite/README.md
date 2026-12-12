@@ -1,27 +1,25 @@
 # Social Stream Ninja Lite (Web-only mode)
 
-A lightweight web page that replaces the extension workflow by connecting to chat sources directly from the browser and relaying events to `dock.html` via the existing iframe message bus.
+Read chat on your phone or show it in OBS without installing an app or extension. [Open Lite](https://socialstream.ninja/lite/) or see the [setup guide](./guide.html).
 
 ## Features
 
-- One-page experience for managing chat relays.
-- Session generator with clipboard-ready dock link.
+- Drag the chat link onto the OBS preview or copy it into a Browser Source.
+- Scan a private QR code to read chat on another device.
 - New setups use YouTube streaming by default. Switch to polling in YouTube Options.
 - Direct Twitch chat integration via `tmi.js`.
 - Kick chat via public metadata lookup plus direct WebSocket subscription.
 - **Add source** for TikTok via proxy, Streamlabs alerts, NinjaChatter guest rooms, Nostr live chat and IRC.
-- Activity feed with donation filtering, text-to-speech, popout and full screen.
+- Chat with large text, donation filtering, text-to-speech, popout and full screen.
 - Explicit OBS dock mode (`?view=dock`) with source and session settings available.
 - Experimental standalone Browser Source (`?view=overlay&profile=standalone`) with local capture/display, transparent output, and Escape-to-configure controls. It does not relay to other session overlays.
 
 ## Getting Started
 
-For the user-facing walkthrough, open [Setup guide and troubleshooting](./guide.html). Regular overlays and activity popouts need Lite running in a tab or OBS dock. Standalone overlay mode runs its own capture instead.
-
 1. Open [Lite](./index.html) over HTTP or HTTPS. It creates and remembers a session in this browser.
 2. Sign in to YouTube or Twitch, connect a Kick channel or choose **Add source**. Use **Options** to choose a different channel or broadcast.
-3. In **Chat overlay**, choose **Copy link**. Paste it into an OBS Browser Source or choose **Open overlay** to check it in a browser.
-4. Choose **Send test message** and check the open overlay. Keep Lite open while streaming.
+3. On a phone, tap **Chat** to read messages or **OBS** for the overlay link. Keep Lite visible. Use **Keep screen awake** and **Reconnect on open** where available.
+4. For OBS, drag the chat link onto the preview or paste it into a Browser Source. Choose **Send test message** and check the overlay. Keep Lite open while streaming.
 
 Use **Chat overlay > Settings** to change appearance or enter an existing session ID. Save the ID with **Save session ID** or Enter. Copy the updated link into OBS after any change. If clipboard access is blocked, click the URL and copy it manually.
 

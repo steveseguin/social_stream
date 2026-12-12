@@ -11,6 +11,7 @@ import { IrcPlugin, NostrPlugin, SocialStreamChatPlugin, StreamlabsPlugin } from
 import { KickPlugin } from './plugins/kickPlugin.js';
 import { FacebookPlugin } from './plugins/facebookPlugin.js';
 import { FACEBOOK_ENABLED } from './features.js';
+import { loadScript } from '../shared/utils/scriptLoader.js';
 
 const overlayToggleDefs = [
   { key: 'transparent', id: 'session-opt-transparent', params: ['transparent'] },
@@ -616,6 +617,62 @@ function sessionUrl(sessionId, toggleState = overlayToggleState) {
   return url.toString();
 }
 
+// OBS reads these hints when a link is dropped on the preview, then strips them.
+function setObsDragLink(id, link, name) {
+  document.getElementById(id).href = link + '&layer-name=' + encodeURIComponent(name) +
+    '&layer-width=480&layer-height=720';
+}
+
+async function updatePhoneCode() {
+  const reader = document.getElementById('phone-reader');
+  const target = document.getElementById('phone-qr');
+  const field = document.getElementById('phone-url');
+  const status = document.getElementById('phone-status');
+  const link = field.value;
+  if (!reader.open || !link || target.dataset.link === link) return;
+  target.hidden = true;
+  delete target.dataset.link;
+  target.textContent = '';
+  status.hidden = true;
+  try {
+    if (!window.QRCode) await loadScript('../thirdparty/qrcode.min.js');
+    if (!reader.open || field.value !== link || target.dataset.link === link) return;
+    new window.QRCode(target, {
+      text: link, width: 224, height: 224, correctLevel: window.QRCode.CorrectLevel.M
+    });
+    target.removeAttribute('title');
+    target.dataset.link = link;
+    target.hidden = false;
+    target.scrollIntoView({ block: 'nearest' });
+  } catch (_) {
+    updateSessionStatus('QR code unavailable. Copy the phone link instead.', 'warn', status);
+  }
+}
+
+function initOverlayShortcuts() {
+  document.getElementById('phone-reader').addEventListener('toggle', updatePhoneCode);
+  document.querySelectorAll('.obs-drag').forEach(link => {
+    link.addEventListener('dragstart', event => {
+      if (!event.dataTransfer) return;
+      event.dataTransfer.effectAllowed = 'copyLink';
+      event.dataTransfer.setData('text/uri-list', link.href);
+      event.dataTransfer.setData('text/plain', link.href);
+    });
+  });
+  const share = document.getElementById('session-share');
+  if (!navigator.share || isObsDockView || isStandaloneOverlay) return;
+  share.hidden = false;
+  share.addEventListener('click', async () => {
+    const url = elements.sessionUrl.value;
+    if (!url) return;
+    try {
+      await navigator.share({ url });
+    } catch (error) {
+      if (error.name !== 'AbortError') updateSessionStatus('Sharing unavailable. Use Copy link.', 'warn');
+    }
+  });
+}
+
 function updateSessionLink(sessionId) {
   if (!elements.sessionOpen) {
     return;
@@ -629,7 +686,13 @@ function updateSessionLink(sessionId) {
   const dockLink = sessionUrl(effectiveSession);
   if (elements.sessionUrl) elements.sessionUrl.value = dockLink;
   elements.sessionOpen.href = dockLink;
+  setObsDragLink('session-drag', dockLink, 'SSN Chat');
   elements.sessionOpen.dataset.sessionId = effectiveSession;
+  // Open the regular receiver on the phone without starting another capture.
+  const phone = new URL('../dock.html', window.location.href);
+  phone.searchParams.set('session', effectiveSession);
+  document.getElementById('phone-url').value = phone.href + '&viewonly&hidemenu&darkmode&compact&hideshadow&scale=1.25';
+  updatePhoneCode();
   ['dock', 'overlay'].forEach(view => {
     const field = document.getElementById(`obs-${view}-url`);
     if (!field) return;
@@ -637,6 +700,7 @@ function updateSessionLink(sessionId) {
     link.searchParams.set('view', view);
     if (view === 'overlay') link.searchParams.set('profile', 'standalone');
     field.value = link.toString();
+    if (view === 'overlay') setObsDragLink('standalone-drag', field.value, 'SSN Lite');
   });
 }
 
@@ -867,11 +931,7 @@ function renderActivity() {
     const empty = elements.activityEmpty;
     const donations = activityState.filters.donationsOnly;
     empty.querySelector('strong').textContent = donations ? 'No donations yet' : 'Waiting for chat';
-    empty.querySelector('p').textContent = donations
-      ? 'Turn off Donations only to see all messages.'
-      : isActivityPopoutView
-        ? 'Keep the main Lite page open with a source connected.'
-        : 'Connect a source or send a test message.';
+    updateEmptyHint();
     if (!log.contains(empty)) {
       log.textContent = '';
       log.appendChild(empty);
@@ -1501,15 +1561,12 @@ function applyObsDockLayout() {
   }
   document.body.classList.add('obs-dock');
 
-  const hideSelectors = ['.masthead', '.mobile-nav'];
-  hideSelectors.forEach((selector) => {
-    document.querySelectorAll(selector).forEach((node) => {
-      node.setAttribute('aria-hidden', 'true');
-      node.hidden = true;
-    });
-  });
-
-  // A custom dock is also a configuration surface; keep session options usable.
+  document.querySelector('.masthead').hidden = true;
+  document.querySelector('[data-mobile-nav-target=sources] span').textContent = 'Setup';
+  document.querySelector('[data-mobile-nav-target=session]').hidden = true;
+  document.getElementById('dock-overlay').hidden = false;
+  document.querySelector('.obs-custom-dock summary').textContent = 'OBS dock URL';
+  document.getElementById('obs-tip').textContent = 'Paste this link into an OBS Browser Source.';
 
   const sourcesFootnote = document.querySelector('.sources__footnote');
   if (sourcesFootnote) {
@@ -1761,8 +1818,26 @@ function handleSendTestMessage() {
     : 'Test queued. Keep this page open and check your overlay.');
 }
 
+function updateEmptyHint() {
+  const text = elements.activityEmpty.querySelector('p');
+  let hint = 'Connect a source or send a test message.';
+  if (activityState.filters.donationsOnly) hint = 'Turn off Donations only to see all messages.';
+  else if (isActivityPopoutView) hint = 'Keep the main Lite page open with a source connected.';
+  else if (plugins.some(plugin => plugin.state === 'connected')) hint = 'New messages will appear here.';
+  else if (plugins.some(plugin => plugin.state === 'waiting')) hint = 'Chat will start when you go live.';
+  if (text.textContent !== hint) text.textContent = hint;
+}
+
 function updateSourceCount() {
+  updateEmptyHint();
   const connected = plugins.filter(plugin => plugin.state === 'connected');
+  const status = document.getElementById('chat-sources');
+  const errors = plugins.filter(plugin => plugin.state === 'error').length;
+  status.classList.toggle('has-error', errors > 0);
+  status.textContent = errors ? errors + (errors === 1 ? ' error' : ' errors')
+    : connected.length ? connected.length + ' connected'
+    : plugins.some(plugin => plugin.state === 'waiting') ? 'Waiting for live'
+    : plugins.some(plugin => plugin.state === 'connecting') ? 'Connecting' : 'Add source';
   elements.sourceCount.textContent = `${connected.length} connected`;
 }
 
@@ -1875,18 +1950,22 @@ function mountAllPlugins() {
     const id = plugin.id;
     const extra = Boolean(extraSources[id]);
     if (extra) plugin.card.hidden = !selectedSources.has(id);
-    if (plugin.card.hidden || plugin.settingsNode.querySelector('.source-remove, [data-obs-kick-auto]')) return;
-    const autoKey = 'obs.' + id + 'AutoConnect';
+    if (plugin.card.hidden || plugin.settingsNode.querySelector('.source-remove, [data-obs-kick-auto], [data-browser-auto]')) return;
+    const inObs = isObsDockView || isStandaloneOverlay;
+    const autoKey = (inObs ? 'obs.' : 'browser.') + id + 'AutoConnect';
     if (id === 'kick' || (extra && id !== 'streamlabs')) {
       const label = document.createElement('label');
       label.className = 'checkbox';
       const input = document.createElement('input');
       input.type = 'checkbox';
-      if (id === 'kick') input.dataset.obsKickAuto = '';
-      label.title = 'Reconnect ' + plugin.name + ' when this OBS dock or standalone overlay opens.';
+      if (!inObs) input.dataset.browserAuto = id;
+      else if (id === 'kick') input.dataset.obsKickAuto = '';
+      label.title = 'Reconnect ' + plugin.name + (inObs
+        ? ' when this OBS dock or standalone overlay opens.'
+        : ' when Lite opens in this browser.');
       input.checked = storage.get(autoKey, false) === true;
       input.addEventListener('change', () => storage.set(autoKey, input.checked));
-      label.append(input, document.createTextNode('Reconnect in OBS'));
+      label.append(input, inObs ? 'Reconnect in OBS' : 'Reconnect on open');
       plugin.settingsNode.appendChild(label);
     }
     if (extra) {
@@ -1898,7 +1977,8 @@ function mountAllPlugins() {
         plugin.handleDisconnect();
         selectedSources.delete(id);
         storage.remove('sources.' + id);
-        storage.remove(autoKey);
+        storage.remove('obs.' + id + 'AutoConnect');
+        storage.remove('browser.' + id + 'AutoConnect');
         plugins = plugins.filter(item => item !== plugin);
         mountAllPlugins();
         document.querySelector('#add-source summary').focus();
@@ -1944,65 +2024,112 @@ function swapYoutubePlugin(useStreaming) {
   }
 }
 
-function initMobileNav() {
-  const buttons = elements.mobileNavButtons || [];
-  if (!buttons.length) return;
-
-  const sections = new Map();
-  let activeId = null;
-
-  const setActive = (id) => {
-    if (!id || activeId === id) return;
-    activeId = id;
-    buttons.forEach((button) => {
-      const match = button.dataset.mobileNavTarget === id;
-      button.classList.toggle('is-active', match);
-      button.setAttribute('aria-pressed', String(match));
-      if (match) {
-        button.setAttribute('aria-current', 'page');
-      } else {
-        button.removeAttribute('aria-current');
-      }
-    });
-  };
-
-  buttons.forEach((button) => {
-    const targetId = button.dataset.mobileNavTarget;
-    if (!targetId) return;
-    const section = document.getElementById(targetId);
-    if (!section) return;
-    sections.set(targetId, section);
-
-    button.addEventListener('click', () => {
-      setActive(targetId);
-      section.scrollIntoView({
-        behavior: prefersReducedMotion ? 'auto' : 'smooth',
-        block: 'start'
-      });
-    });
+function initReadingControls() {
+  if (isStandaloneOverlay) {
+    document.getElementById('activity-size').hidden = true;
+    return;
+  }
+  const size = document.getElementById('activity-size');
+  const large = storage.get('activity.largeText', false) === true;
+  elements.activitySection.classList.toggle('large-text', large);
+  size.setAttribute('aria-pressed', String(large));
+  size.addEventListener('click', () => {
+    const enabled = elements.activitySection.classList.toggle('large-text');
+    size.setAttribute('aria-pressed', String(enabled));
+    storage.set('activity.largeText', enabled);
   });
 
-  if (!sections.size) return;
-
-  const defaultTarget = buttons.find((button) => sections.has(button.dataset.mobileNavTarget));
-  if (defaultTarget) {
-    setActive(defaultTarget.dataset.mobileNavTarget);
+  if (isObsDockView || isActivityPopoutView || !navigator.wakeLock || !navigator.wakeLock.request) return;
+  const control = document.getElementById('keep-awake');
+  const status = document.getElementById('wake-status');
+  control.parentElement.hidden = false;
+  control.checked = storage.get('browser.keepAwake', false) === true;
+  let lock = null;
+  let requesting = false;
+  function release() {
+    if (lock) lock.release().catch(() => {});
+    lock = null;
   }
-
-  if ('IntersectionObserver' in window) {
-    const observer = new IntersectionObserver((entries) => {
-      entries.forEach((entry) => {
-        if (entry.isIntersecting && entry.target.id) {
-          setActive(entry.target.id);
-        }
+  function unavailable() {
+    control.checked = false;
+    storage.remove('browser.keepAwake');
+    updateSessionStatus('Could not keep the screen awake. Check your device settings.', 'warn', status);
+  }
+  async function sync() {
+    if (!control.checked || document.hidden) {
+      release();
+      return;
+    }
+    if (lock || requesting) return;
+    requesting = true;
+    try {
+      const next = await navigator.wakeLock.request('screen');
+      lock = next;
+      if (!control.checked || document.hidden) {
+        release();
+        return;
+      }
+      storage.set('browser.keepAwake', true);
+      next.addEventListener('release', () => {
+        if (lock !== next) return;
+        lock = null;
+        if (!document.hidden && control.checked) unavailable();
       });
-    }, {
-      rootMargin: '-20% 0px -55% 0px',
-      threshold: 0.25
-    });
-
-    sections.forEach((section) => observer.observe(section));
+    } catch (_) {
+      if (control.checked && !document.hidden) unavailable();
+    } finally {
+      requesting = false;
+    }
   }
+  control.addEventListener('change', () => {
+    status.hidden = true;
+    if (!control.checked) storage.remove('browser.keepAwake');
+    sync();
+  });
+  document.addEventListener('visibilitychange', sync);
+  window.addEventListener('pagehide', release);
+  window.addEventListener('pageshow', sync);
+  sync();
+}
+
+function initMobileNav() {
+  if (isActivityPopoutView || isStandaloneOverlay) return;
+  const narrow = window.matchMedia('(max-width: 820px), (pointer: coarse) and (max-height: 500px) and (max-width: 1000px)');
+  const key = isObsDockView ? 'obs.showChat' : 'browser.showChat';
+  const signingIn = url.searchParams.has('state') || url.hash.includes('access_token=');
+  const startChat = !signingIn && (focusParam === 'activity' || storage.get(key, false) === true);
+  let panel = url.hash === '#session' && !isObsDockView ? 'session' : startChat ? 'activity' : 'sources';
+  const positions = {};
+  function showPanel(id) {
+    document.body.dataset.panel = id;
+    elements.mobileNavButtons.forEach(button => {
+      const current = button.dataset.mobileNavTarget === id;
+      button.classList.toggle('is-active', current);
+      button.setAttribute('aria-pressed', String(current));
+    });
+  }
+  function select(id) {
+    if (panel !== id) positions[panel] = window.scrollY;
+    else positions[id] = 0;
+    panel = id;
+    showPanel(id);
+    storage.set(key, id === 'activity');
+    window.scrollTo(0, positions[id] || 0);
+    if (id === 'activity') updateLatestButton();
+  }
+  elements.mobileNavButtons.forEach(button => {
+    button.addEventListener('click', () => select(button.dataset.mobileNavTarget));
+  });
+  document.getElementById('chat-sources').addEventListener('click', async () => {
+    if (isFullscreenActive()) await toggleActivityFullscreen();
+    select('sources');
+  });
+  function layout() {
+    document.body.classList.toggle('panel-layout', narrow.matches);
+    showPanel(panel);
+  }
+  narrow.addListener(layout);
+  layout();
 }
 
 async function processOAuthCallback(pluginMap) {
@@ -2012,7 +2139,7 @@ async function processOAuthCallback(pluginMap) {
     const plugin = provider ? pluginMap.get(provider) : null;
 
     if (!plugin) {
-      updateSessionStatus('Received OAuth response for unknown provider.', 'warn');
+      updateSessionStatus('Received OAuth response for unknown provider.', 'warn', document.getElementById('source-notice'));
       return true;
     }
 
@@ -2025,7 +2152,7 @@ async function processOAuthCallback(pluginMap) {
       });
     } catch (err) {
       console.error('OAuth handling failed', err);
-      updateSessionStatus(err.message || 'OAuth handling failed.', 'warn');
+      updateSessionStatus(err.message || 'OAuth handling failed.', 'warn', document.getElementById('source-notice'));
     }
 
     return true;
@@ -2087,6 +2214,7 @@ function init() {
     field.addEventListener('click', () => field.select());
     button.addEventListener('click', () => handleCopyLink(button));
   });
+  initOverlayShortcuts();
   initOverlayToggleControls();
   document.addEventListener('fullscreenchange', handleFullscreenChange);
   elements.activityLog.addEventListener('scroll', updateLatestButton, { passive: true });
@@ -2199,12 +2327,21 @@ function init() {
   }
 
   startSession(storedSession);
+  // Browser opt-in applies once per page load, never when editing the session ID.
+  if (!isObsDockView && !isStandaloneOverlay) {
+    document.querySelectorAll('[data-browser-auto]:checked').forEach(toggle => {
+      const plugin = pluginMap.get(toggle.dataset.browserAuto);
+      if (plugin.id === 'kick' && !storage.get('kick.channel', '')) return;
+      if (plugin.shouldAutoConnect()) plugin.handleConnect();
+    });
+  }
   if (!isActivityPopoutView) {
     processOAuthCallback(pluginMap).catch((err) => {
       console.error('OAuth processing failed', err);
-      updateSessionStatus(err.message || 'OAuth callback handling failed.', 'warn');
+      updateSessionStatus(err.message || 'OAuth callback handling failed.', 'warn', document.getElementById('source-notice'));
     });
   }
+  initReadingControls();
   initMobileNav();
 
   if (!isActivityPopoutView && focusParam === 'activity' && elements.activitySection) {

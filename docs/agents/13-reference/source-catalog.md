@@ -47,6 +47,7 @@ Find the name shown in [Supported sites](../../supported-sites.html). The setup 
 | FC2 | standard | [fc2.js](../../../sources/fc2.js) |  |
 | FLEX TV | standard | [flextv.js](../../../sources/flextv.js) |  |
 | FloatPlane | popout | [floatplane.js](../../../sources/floatplane.js) |  |
+| FTJ Media | standard | [ftjmedia.js](../../../sources/ftjmedia.js) | Live stream or chat popout |
 | Gala Music | standard | [gala.js](../../../sources/gala.js) |  |
 | GoodGame.ru | popout | [goodgame.js](../../../sources/goodgame.js) |  |
 | Google Meet | toggle | [meets.js](../../../sources/meets.js) |  |
@@ -217,6 +218,7 @@ The host column lists hosts from extension registrations in [manifest.json](../.
 | [sources/fc2.js](../../../sources/fc2.js) | `live.fc2.com` | `textonlymode` |
 | [sources/flextv.js](../../../sources/flextv.js) | `flextv.co.kr`, `www.flextv.co.kr` | `textonlymode` |
 | [sources/floatplane.js](../../../sources/floatplane.js) | `*.floatplane.com` | `textonlymode` |
+| [sources/ftjmedia.js](../../../sources/ftjmedia.js) | `ftjmedia.com`, `www.ftjmedia.com` | `textonlymode` |
 | [sources/gala.js](../../../sources/gala.js) | `music.gala.com` | `textonlymode` |
 | [sources/generic.js](../../../sources/generic.js) | `versus.cam` | `textonlymode` |
 | [sources/goodgame.js](../../../sources/goodgame.js) | `goodgame.ru`, `www.goodgame.ru` | `hypemode`, `showviewercount`, `textonlymode` |

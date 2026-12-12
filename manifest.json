@@ -279,6 +279,11 @@
 			"matches": ["https://www.flextv.co.kr/channels/*/live*", "https://flextv.co.kr/channels/*/live*"]
 		},
 		{
+			"js": ["./sources/ftjmedia.js"],
+			"matches": ["https://ftjmedia.com/live-watch/*", "https://ftjmedia.com/live-watch?*", "https://www.ftjmedia.com/live-watch/*", "https://www.ftjmedia.com/live-watch?*"],
+			"run_at": "document_end"
+		},
+		{
 			"js": ["./sources/parti.js"],
 			"matches": ["https://parti.com/*"]
 		},

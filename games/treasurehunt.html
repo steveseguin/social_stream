@@ -47,7 +47,8 @@
         body {
             margin: 0;
             padding: 0;
-            background: linear-gradient(135deg, #1a5490 0%, #2e86ab 100%);
+            background: radial-gradient(ellipse at 0 0,#29b4b8,transparent 54%),
+                radial-gradient(ellipse at 100% 100%,#239f9b,transparent 55%),#07486b;
             overflow: hidden;
             font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'NotoColorEmoji', sans-serif;
             color: white;
@@ -55,6 +56,21 @@
 
         body.transparent {
             background: transparent;
+        }
+
+        .transparent #ocean { display: none; }
+        #ocean { position: absolute; width: 100%; height: 100%; pointer-events: none; overflow: hidden; }
+        #tide { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
+        #island, #ship { position: absolute; width: 35vmin; height: 24vmin; }
+        #island { left: -3vmin; top: -1vmin; }
+        #ship { right: 2vmin; bottom: 1vmin; animation: rock 4s ease-in-out infinite alternate; transform-origin: 50% 80%; }
+        #tide path { animation: lap 4.5s ease-in-out infinite alternate; }
+        @keyframes rock { from { transform: rotate(-4deg); } to { transform: translateY(-.8vmin) rotate(3deg); } }
+        @keyframes lap { from { transform: translate(-4px,1px); opacity: .4; } to { transform: translate(4px,-1px); opacity: 1; } }
+        .compact #island, .compact #ship { display: none; }
+        .portrait #island, .portrait #ship { width: 18vmin; height: 12vmin; }
+        @media (min-aspect-ratio:3/5) and (max-aspect-ratio:4/5) {
+            .portrait #ship, .portrait #island { display: none; }
         }
 
         #game-container {
@@ -82,11 +98,11 @@
             grid-template-rows: 0.7fr repeat(10, 1fr);
             grid-gap: 0.07em;
             padding: 0.22em;
-            background: #f0d9ac;
-            border: 1px solid rgba(0, 0, 0, 0.2);
-            border-radius: 0.5em;
-            box-shadow: 0 0.12em 0.4em rgba(0, 0, 0, 0.25);
-            color: #5b3d17;
+            background: radial-gradient(ellipse,#fff2bf 30%,#f9d898 83%,#d49654);
+            border: .055em solid #a96a37;
+            border-radius: .32em;
+            box-shadow: inset 0 0 0 .055em #fff0b0, 0 .1em #864f27, 0 .18em .4em #00273b7d;
+            color: #55331e;
         }
 
         .map-head {
@@ -96,6 +112,14 @@
             font-size: 0.58em;
             font-weight: 800;
             line-height: 1;
+            font-family: Georgia, serif;
+            font-variant-numeric: lining-nums;
+        }
+
+        .map-head.active {
+            color: #fff7d2;
+            background: #99421d;
+            border-radius: .3em;
         }
 
         .grid-cell {
@@ -103,11 +127,19 @@
             display: flex;
             align-items: center;
             justify-content: center;
-            background: #dcb373;
-            border-radius: 0.16em;
+            background: #dba860;
+            border-radius: 0.12em;
+            box-shadow: inset 0 .04em .04em #81432035, inset 0 -.04em #ffeda253;
             line-height: 1;
         }
 
+        .grid-cell:not(.revealed) {
+            background-image: radial-gradient(circle at 20% 72%,#81432021 0 .02em,transparent .03em),
+                radial-gradient(circle at 30% 78%,#81432028 0 .015em,transparent .025em),
+                linear-gradient(160deg,#ffe4a967,transparent);
+        }
+        .grid-cell:nth-child(3n) { background-position: .3em -.4em, .3em -.4em, center; }
+        .grid-cell:nth-child(5n) { background-position: .47em -.15em, .47em -.15em, center; }
         .grid-cell .mark {
             font-size: 0.7em;
         }
@@ -149,7 +181,9 @@
             left: -0.05em;
             right: -0.05em;
             bottom: -0.05em;
-            border: 0.07em solid #fff;
+            border: 0.065em solid #fff;
+            box-shadow: 0 0 0 .034em #6a3118;
+            z-index: 1;
             border-radius: 0.2em;
         }
 
@@ -157,9 +191,9 @@
         #hint-zone {
             position: absolute;
             display: none;
-            border: 0.07em dashed #815921;
+            border: 0.07em dashed #8c451c;
             border-radius: 0.24em;
-            background: rgba(255, 255, 255, 0.22);
+            background: rgba(255, 253, 195, 0.29);
             pointer-events: none;
         }
 
@@ -181,6 +215,7 @@
         }
 
         .treasure-found {
+            z-index: 2;
             position: absolute;
             top: 50%;
             left: 50%;
@@ -191,7 +226,21 @@
             animation: treasureFound 2.2s ease-out forwards;
         }
 
+        .treasure-found:before {
+            content: '';
+            position: absolute;
+            z-index: -1;
+            width: 8em;
+            height: 8em;
+            top: -2.2em;
+            background: repeating-conic-gradient(#fff59dc9 0 9deg, transparent 9deg 23deg);
+            -webkit-mask-image: radial-gradient(closest-side,black 10%,transparent);
+            mask-image: radial-gradient(closest-side,black 10%,transparent);
+            animation: spin 9s linear infinite;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
         .treasure-found .found-emoji {
+            filter: drop-shadow(0 .04em .04em #5b2d2485);
             font-size: 3.4em;
             line-height: 1.1;
         }
@@ -298,8 +347,9 @@
             align-items: center;
             justify-content: center;
             border-radius: 50%;
-            background: rgba(20, 24, 40, 0.5);
-            border: 1px solid rgba(255, 255, 255, 0.2);
+            background: #042d45d9;
+            border: .33vmin solid #f1d99787;
+            box-shadow: inset 0 .5vmin 1vmin #05152989;
             font-size: 6vmin;
             line-height: 1;
         }
@@ -310,7 +360,9 @@
         }
 
         .slot.found {
-            background: #fff3c4;
+            background: radial-gradient(circle,#fffce5,#ffc75f);
+            border-color: #ffec9b;
+            box-shadow: 0 .45vmin #b77a38,0 0 1.8vmin #ffd06650;
             animation: reveal 0.5s ease-out;
         }
 
@@ -360,12 +412,13 @@
             background-color: #f7f3e8;
             background-image: radial-gradient(circle closest-side, #fff8e4 81%, transparent 83%),
                 repeating-conic-gradient(from -1deg, #937542 0deg 2deg, #f4e5c5 2deg 30deg);
-            border: 1.6vmin solid #8a6a3a;
-            box-shadow: inset 0 0 0 0.4vmin #e2c68e, 0 0.6vmin 1vmin rgba(25, 37, 49, 0.28);
+            border: 1vmin solid #f0c97e;
+            box-shadow: inset 0 0 0 .4vmin #9c6439, 0 0 0 .4vmin #9b6739, 0 .75vmin 0 .4vmin #714729, 0 1.4vmin 1.6vmin #05152960;
             display: flex;
             align-items: center;
             justify-content: center;
         }
+        .rose { position: absolute; width: 88%; height: 88%; color: #734324; }
 
         .portrait .compass {
             width: min(24vmin, 15vh);
@@ -394,8 +447,8 @@
             width: 82%;
             height: 19%;
             clip-path: polygon(0 50%, 50% 0, 100% 50%, 50% 100%);
-            background: linear-gradient(to right, #83929b 50%, #c83833 50%);
-            transition: transform 0.5s ease;
+            background: conic-gradient(#d9382f 25%,#9e2520 25% 50%,#45657a 50% 75%,#8faab0 75%);
+            transition: transform .6s cubic-bezier(.25,1.48,.45,1);
             transform-origin: center;
             opacity: 0.25;
         }
@@ -414,8 +467,8 @@
             margin-bottom: 1.2vmin;
             padding: 1vmin 2vmin 1vmin 1.4vmin;
             border-radius: 2.2vmin;
-            background: rgba(20, 24, 40, 0.82);
-            border: 1px solid rgba(255, 255, 255, 0.16);
+            background: #04263eeb;
+            border: 1px solid #f1d9975c;
             font-size: max(12px, 3.1vmin);
             font-weight: 700;
             line-height: 1.3;
@@ -444,9 +497,11 @@
         #hint {
             margin-top: 2.4vmin;
             padding: 0.9vmin 3.2vmin;
-            border-radius: 5vmin;
-            background: rgba(20, 24, 40, 0.86);
-            border: 1px solid rgba(255, 255, 255, 0.18);
+            border-radius: 1.6vmin;
+            background: #ffe09b;
+            color: #49301e;
+            box-shadow: 0 .65vmin #af6d31,0 1vmin 1.8vmin #05152960;
+            font-variant-numeric: tabular-nums;
             font-size: max(14px, 4vmin);
             font-weight: 800;
             line-height: 1.25;
@@ -465,14 +520,58 @@
             font-size: max(12px, 2.7vmin);
             padding: 1.4vmin 1.4vmin 1.4vmin 1.1vmin;
         }
+        @media (prefers-reduced-motion:reduce) {
+            *, .treasure-found:before { animation: none !important; transition: none !important; }
+            .treasure-found { transform: translate(-50%,-50%); }
+        }
     </style>
 </head>
 <body>
+    <div id="ocean" aria-hidden="true">
+        <svg id="tide">
+            <pattern id="ripples" width="154" height="94" patternUnits="userSpaceOnUse">
+                <path d="M16 16q5 5 10 0 5 5 10 0 M80 62h14m6 0h3m-15 4h8 M126 33h6" fill="none" stroke="#adfff9" stroke-width="1.6" stroke-opacity=".32" stroke-linecap="round"/>
+            </pattern>
+            <rect width="100%" height="100%" fill="url(#ripples)"/>
+        </svg>
+        <svg id="island" viewBox="0 0 210 144">
+            <ellipse cx="84" cy="103" rx="100" ry="31" fill="#5edbca" opacity=".55"/>
+            <ellipse cx="84" cy="101" rx="86" ry="24" fill="#edb863" stroke="#baffee" stroke-width="3"/>
+            <ellipse cx="83" cy="96" rx="84" ry="22" fill="#ffe198"/>
+            <g id="palm">
+                <path d="M70 96Q80 65 54 41Q89 68 81 97Z" fill="#90542e"/>
+                <path d="M56 42Q24 18 8 53Q34 37 56 42Q24 42 30 77Q41 56 56 42Q77 46 91 66Q90 39 56 42Q73 33 94 31Q74 15 56 42Q52 18 26 18Q45 29 56 42" fill="#086d58"/>
+                <path d="M56 42Q38 21 13 37Q42 32 56 42Q67 18 90 27Q70 16 56 42Q45 51 46 65Z" fill="#59bb58"/>
+                <circle cx="55" cy="44" r="4" fill="#623e28"/><circle cx="63" cy="46" r="4" fill="#854222"/>
+            </g>
+            <use href="#palm" transform="translate(166 34) scale(-.65 .65)"/>
+            <path d="M47 99Q50 88 66 90Q74 76 95 86Q118 81 129 99Z" fill="#38894e"/>
+            <path d="M57 99Q73 88 91 99Q98 84 115 99Z" fill="#79bd53"/>
+        </svg>
+        <svg id="ship" viewBox="0 0 210 144">
+            <ellipse cx="118" cy="122" rx="79" ry="7" fill="#00334e" opacity=".55"/>
+            <path d="M78 108V35M131 103V15M54 47H99M103 29H158" stroke="#432a28" stroke-width="4" stroke-linecap="round"/>
+            <path d="M130 15Q112 5 94 15L101 20L94 25Q112 18 130 25Z" fill="#ea6540"/>
+            <path d="M53 49Q64 68 49 84H98Q110 68 98 49ZM102 31Q115 63 98 89H154Q177 62 156 31Z" fill="#fff2c9"/>
+            <path d="M59 66Q59 76 49 84H98L102 77Q70 81 59 66M106 63Q106 78 98 89H154L160 79Q122 86 106 63M161 41L190 93L168 89Q176 67 161 41" fill="#f0c989"/>
+            <path d="M135 42L140 56L150 61L140 66L135 80L130 66L120 61L130 56Z" fill="#cc4932"/>
+            <path d="M39 90Q112 109 195 90L164 121H65Z" fill="#6f3927"/>
+            <path d="M39 90Q112 109 195 90M52 104Q112 116 181 104" stroke="#f5ad51" fill="none" stroke-width="4"/>
+            <path d="M23 119Q41 124 69 122M120 124H178L196 118" stroke="#a3ebde" stroke-width="3" fill="none" stroke-linecap="round"/>
+        </svg>
+    </div>
     <div id="game-container">
         <div id="info">
             <div id="treasures-left"></div>
             <div class="compass-group">
                 <div class="compass">
+                    <svg class="rose" viewBox="0 0 100 100" aria-hidden="true">
+                        <path d="M50 17L56 39L72 28L61 44L83 50L61 56L72 72L56 61L50 83L44 61L28 72L39 56L17 50L39 44L28 28L44 39Z" fill="#e7c68c"/>
+                        <g text-anchor="middle" font-family="Georgia,serif" font-size="12" font-weight="bold" fill="currentColor">
+                            <text x="50" y="13" fill="#b43124">N</text><text x="50" y="96">S</text>
+                            <text x="91" y="54">E</text><text x="9" y="54">W</text>
+                        </g>
+                    </svg>
                     <div class="compass-needle" id="compass-needle"></div>
                 </div>
                 <div id="dig-result" role="status"></div>
@@ -561,6 +660,7 @@
         for (let col = 0; col < GRID_SIZE; col++) {
             const head = document.createElement('div');
             head.className = 'map-head';
+            head.id = 'column-' + col;
             head.textContent = String.fromCharCode(65 + col);
             mapElement.appendChild(head);
         }
@@ -568,6 +668,7 @@
         for (let row = 0; row < GRID_SIZE; row++) {
             const head = document.createElement('div');
             head.className = 'map-head';
+            head.id = 'row-' + row;
             head.textContent = row + 1;
             mapElement.appendChild(head);
 
@@ -648,6 +749,24 @@
         currentHint = hintTypes[Math.floor(Math.random() * hintTypes.length)]();
         currentHint.emoji = target.emoji;
         showHintZone();
+        suggestDig();
+    }
+
+    // Choose an open square from the visible clue. Never consult the buried treasure positions.
+    function suggestDig() {
+        const prompt = document.getElementById('hint');
+        if (!currentHint || foundTreasures === TREASURES_PER_ROUND) {
+            prompt.textContent = '✓ ' + foundTreasures + '/' + TREASURES_PER_ROUND;
+            return;
+        }
+        for (let row = currentHint.rows[0]; row <= currentHint.rows[1]; row++) {
+            for (let col = currentHint.cols[0]; col <= currentHint.cols[1]; col++) {
+                if (revealedCells.has(row + ',' + col)) continue;
+                prompt.textContent = '!dig ' + String.fromCharCode(65 + col) + (row + 1);
+                return;
+            }
+        }
+        prompt.textContent = '!dig …';
     }
 
     function getCell(row, col) {
@@ -706,6 +825,9 @@
         lastDigCell = cell;
 
         // Update last dig for compass
+        document.querySelectorAll('.map-head.active').forEach(head => head.classList.remove('active'));
+        document.getElementById('column-' + col).classList.add('active');
+        document.getElementById('row-' + row).classList.add('active');
         lastDig = { row, col, time: Date.now() };
 
         // Check if treasure found
@@ -747,6 +869,7 @@
 
         document.getElementById('dig-result').textContent = coordinate.toUpperCase() + ' - ' + result;
         updateCompass();
+        suggestDig();
     }
 
     function getNearestTreasureDistance(row, col) {
@@ -773,7 +896,9 @@
         scores.set(playerKey, {name: username, score: currentScore + treasure.value});
         updateScoreboard();
 
-        // Show the treasure and who found it over the map
+        // Only keep one celebration over the map when several digs land together.
+        const previous = document.querySelector('.treasure-found');
+        if (previous) previous.remove();
         const foundEffect = document.createElement('div');
         foundEffect.className = 'treasure-found';
         const foundEmoji = document.createElement('div');
@@ -781,7 +906,7 @@
         foundEmoji.textContent = treasure.emoji;
         const foundName = document.createElement('div');
         foundName.className = 'found-name';
-        foundName.textContent = username;
+        foundName.textContent = '+' + treasure.value + '  ' + username;
         foundEffect.appendChild(foundEmoji);
         foundEffect.appendChild(foundName);
         document.getElementById('map').appendChild(foundEffect);
@@ -800,8 +925,7 @@
             showHintZone();
             setTimeout(startNewRound, 3000);
         } else {
-            // Update hint for remaining treasures
-            setTimeout(updateHint, 1000);
+            updateHint();
         }
     }
 
@@ -836,7 +960,11 @@
                 nearestTreasure.col - lastDig.col
             ) * 180 / Math.PI;
 
-            needle.style.transform = `rotate(${angle}deg)`;
+            // Cross north or west by the shortest arc, even from 179 to -179 degrees.
+            const last = Number(needle.dataset.angle || 0);
+            const next = angle + Math.round((last - angle) / 360) * 360;
+            needle.dataset.angle = next;
+            needle.style.transform = `rotate(${next}deg)`;
         }
         needle.classList.toggle('live', !!nearestTreasure);
     }

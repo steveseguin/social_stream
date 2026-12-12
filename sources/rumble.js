@@ -96,6 +96,9 @@
 		return resp;
 	}
 	
+	var sentChatIds = new Set();
+	var waitingForText = new WeakSet();
+
 	function processMessage(ele){
 		
 		var name="";
@@ -159,6 +162,24 @@
 			msg = msg.trim();
 		}
 		
+		if (!eventType && !dono && ele.parentNode && ele.parentNode.id === "chat-history-list" &&
+			ele.querySelector(".chat-history--message")) {
+			if (ele.classList.contains("chat-history--row--deleted")) return;
+			if (!msg) {
+				waitingForText.add(ele);
+				return;
+			}
+			waitingForText.delete(ele);
+			// Rebuilt rows can arrive while an earlier copy is still loading its avatar.
+			var messageId = ele.dataset.messageId;
+			if (messageId) {
+				var key = (ele.dataset.videoFid || location.pathname) + ":" + messageId;
+				if (sentChatIds.has(key)) return;
+				sentChatIds.add(key);
+				if (sentChatIds.size > 5000) sentChatIds.delete(sentChatIds.values().next().value);
+			}
+		}
+
 		var contentimg = "";
 		try {
 			contentimg = ele.querySelector('img.chat-history__incoming-raid-bg-img[src]').src;
@@ -542,6 +563,11 @@
 		}
 		var onMutationsObserved = function(mutations) {
 			mutations.forEach(function(mutation) {
+				var targetNode = mutation.target.nodeType === 1 ? mutation.target : mutation.target.parentElement;
+				var row = targetNode && targetNode.closest(".chat-history--row");
+				if (row && waitingForText.has(row) && row.isConnected) {
+					processMessage(row);
+				}
 				if (mutation.addedNodes.length) {
 					for (var i = 0, len = mutation.addedNodes.length; i < len; i++) {
 						processInsertedNode(mutation.addedNodes[i]);
@@ -558,7 +584,7 @@
 				rumbleChatObserver.disconnect();
 			} catch(e) {}
 		}
-		var config = { childList: true, subtree: true };
+		var config = { childList: true, subtree: true, characterData: true };
 		var MutationObserver = window.MutationObserver || window.WebKitMutationObserver;
 		rumbleChatObserver = new MutationObserver(onMutationsObserved);
 		rumbleChatObserver.observe(target, config);
