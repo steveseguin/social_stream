@@ -616,8 +616,12 @@
         }
         return SHARED.matCache.get(hex);
     }
-    function cachedMatFromColor(color) {
-        return cachedMat(color.getHex());
+    // The default palette has 360 body and wing pairs. A stream with custom
+    // viewer colors can outgrow it, so keep the shared material cache bounded.
+    function plumageColor(color) {
+        const hex = color.getHex();
+        if (SHARED.matCache.size >= 1024 && !SHARED.matCache.has(hex)) return new THREE.Color(hex);
+        return cachedMat(hex).color;
     }
 
     function emojiTexture(emoji, size) {
@@ -781,8 +785,39 @@
     // ====================== Chicken ======================
     const CHICKEN_MAX_HP = 100;
     const COMPACT_LOBBY = 16;
+    const SHORT_LABELS = 120;
+    const nameSegments = typeof Intl !== 'undefined' && Intl.Segmenter ? new Intl.Segmenter() : null;
     const labelPoint = new THREE.Vector3();
     const labelSize = new THREE.Vector3(4.6, 1.725, 1);
+
+    // All birds use the same box and lighting. Draw their parts in a single batch,
+    // after Three has updated the joint transforms and before it draws the shadows.
+    let flock;
+    function updateFlock() {
+        let count = 0, colorsChanged = false;
+        G.players.forEach(c => {
+            if (c.disposed) return;
+            const recolor = c.firstPart !== count;
+            c.firstPart = count;
+            for (const part of c.parts) {
+                flock.setMatrixAt(count, part.matrixWorld);
+                if (recolor) flock.setColorAt(count, part.color);
+                count++;
+            }
+            if (recolor) colorsChanged = true;
+        });
+        flock.count = count;
+        flock.visible = count > 0;
+        if (count) {
+            // Only send the occupied part of the buffer as the flock thins out.
+            flock.instanceMatrix.addUpdateRange(0, count * 16);
+            flock.instanceMatrix.needsUpdate = true;
+        }
+        if (colorsChanged) {
+            flock.instanceColor.addUpdateRange(0, count * 3);
+            flock.instanceColor.needsUpdate = true;
+        }
+    }
 
     class Chicken {
         constructor(name, opts) {
@@ -827,26 +862,36 @@
 
         buildBody() {
             const g = new THREE.Group();
-            const bodyMat = cachedMatFromColor(this.color);
+            if (!flock) {
+                flock = new THREE.InstancedMesh(SHARED.box, cachedMat(0xffffff), MAX_PLAYERS * 14);
+                flock.castShadow = true;
+                flock.frustumCulled = false;
+                flock.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+                scene.add(flock);
+                scene.onBeforeRender = updateFlock;
+            }
+            this.parts = [];
+            const bodyColor = plumageColor(this.color);
             const darker = this.color.clone().multiplyScalar(0.82);
-            const wingMat = cachedMatFromColor(darker);
-            const orange = cachedMat(0xe8862e);
-            const red = cachedMat(0xd6453c);
-            const black = cachedMat(0x1a1a1a);
-            const white = cachedMat(0xf5f0e6);
+            const wingColor = plumageColor(darker);
+            const orange = new THREE.Color(0xe8862e);
+            const red = new THREE.Color(0xd6453c);
+            const black = cachedMat(0x1a1a1a).color;
+            const white = cachedMat(0xf5f0e6).color;
 
-            const part = (mat, sx, sy, sz, x, y, z, parent) => {
-                const m = new THREE.Mesh(SHARED.box, mat);
+            const part = (color, sx, sy, sz, x, y, z, parent) => {
+                const m = new THREE.Object3D();
+                m.color = color;
                 m.scale.set(sx, sy, sz);
                 m.position.set(x, y, z);
-                m.castShadow = true;
+                this.parts.push(m);
                 (parent || g).add(m);
                 return m;
             };
 
             // Body & tail
-            part(bodyMat, 1.0, 0.85, 1.25, 0, 0.85, 0);
-            const tail = part(wingMat, 0.55, 0.55, 0.3, 0, 1.25, -0.72);
+            part(bodyColor, 1.0, 0.85, 1.25, 0, 0.85, 0);
+            const tail = part(wingColor, 0.55, 0.55, 0.3, 0, 1.25, -0.72);
             tail.rotation.x = 0.5;
 
             // Head
@@ -864,11 +909,11 @@
             this.wingL = new THREE.Group();
             this.wingL.position.set(0.55, 1.1, 0);
             g.add(this.wingL);
-            part(wingMat, 0.14, 0.55, 0.85, 0.02, -0.28, 0, this.wingL);
+            part(wingColor, 0.14, 0.55, 0.85, 0.02, -0.28, 0, this.wingL);
             this.wingR = new THREE.Group();
             this.wingR.position.set(-0.55, 1.1, 0);
             g.add(this.wingR);
-            part(wingMat, 0.14, 0.55, 0.85, -0.02, -0.28, 0, this.wingR);
+            part(wingColor, 0.14, 0.55, 0.85, -0.02, -0.28, 0, this.wingR);
 
             // Legs (pivot at hip)
             this.legL = new THREE.Group();
@@ -881,6 +926,11 @@
             g.add(this.legR);
             part(orange, 0.1, 0.5, 0.1, 0, -0.25, 0, this.legR);
             part(orange, 0.22, 0.06, 0.3, 0, -0.48, 0.08, this.legR);
+
+            for (const block of this.parts) {
+                block.updateMatrix();
+                block.matrixAutoUpdate = false;
+            }
 
             // Boost sparkle indicator
             this.boostSprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: TEX.sparkle, transparent: true, depthWrite: false }));
@@ -916,14 +966,21 @@
         redrawLabel() {
             const ctx = this.labelCanvas.getContext('2d');
             ctx.clearRect(0, 0, 256, 96);
-            const letters = Array.from(this.name);
+            if (!this.letters) {
+                this.letters = nameSegments ? Array.from(nameSegments.segment(this.name), item => item.segment) : Array.from(this.name);
+            }
+            const letters = this.letters;
+            const maxWidth = G.players.size >= SHORT_LABELS ? 178 : 244;
             const wins = getCareerWins(this.key);
             const prefix = wins > 0 ? '👑' + (wins > 1 ? wins : '') + ' ' : '';
             ctx.font = 'bold 28px system-ui, "Segoe UI", Arial, sans-serif';
             let length = Math.min(14, letters.length), display;
             do {
-                display = prefix + letters.slice(0, length).join('') + (letters.length > length ? '…' : '');
-            } while (ctx.measureText(display).width > 244 && --length > 0);
+                // Keep a distinguishing suffix when several viewers share a long prefix.
+                const tail = letters.length > length ? Math.min(3, Math.floor(length / 2)) : 0;
+                display = prefix + letters.slice(0, length - tail).join('');
+                if (letters.length > length) display += '…' + (tail ? letters.slice(-tail).join('') : '');
+            } while (ctx.measureText(display).width > maxWidth && --length > 0);
             // In the lobby nobody can lose health. Keep only the name in a crowd until play begins.
             this.compactLabel = G.mode === 'lobby' && G.players.size >= COMPACT_LOBBY;
             this.labelWidth = Math.max(this.compactLabel ? 0 : 174, Math.min(244, ctx.measureText(display).width) + 6);
@@ -1425,7 +1482,7 @@
 
         const chicken = new Chicken(name, opts);
         G.players.set(key, chicken);
-        if (G.players.size === COMPACT_LOBBY) G.players.forEach(c => c.redrawLabel());
+        if (G.players.size === COMPACT_LOBBY || G.players.size === SHORT_LABELS) G.players.forEach(c => c.redrawLabel());
         burstFeathers(lobbyPoint(chicken, labelPoint), 6, chicken.color.getHex());
         updateRoster();
 
@@ -2039,6 +2096,7 @@
         const lens = H * 0.5 * camera.projectionMatrix.elements[5];
         const settle = Math.exp(-dt * 3.5);
         const size = 1 - Math.max(0, G.players.size - 60) * 0.00165;
+        let maxHeight = 0;
         visibleLabels.length = 0;
         G.players.forEach(c => {
             if (!c.alive) return;
@@ -2065,6 +2123,7 @@
             const r = c.tag || (c.tag = {});
             r.w = (c.labelWidth + 12) * sprite.scale.x * px / 512;
             r.h = (c.compactLabel ? 22 : 34) * sprite.scale.y * px / 96;
+            maxHeight = Math.max(maxHeight, r.h);
             r.px = px;
             r.cx = x;
             r.cy = c.compactLabel ? y : y - sprite.scale.y * px * 0.08;
@@ -2074,23 +2133,28 @@
             visibleLabels.push(r);
         });
         // Keep part of the last offset as the flock moves. Share each overlap between its two neighbours.
-        const passes = visibleLabels.length > 60 ? 18 : 8;
+        const crowded = visibleLabels.length >= COMPACT_LOBBY;
+        const passes = crowded ? 32 : 8;
+        const push = crowded ? 0.64 : 0.54;
         for (let pass = 0; pass < passes; pass++) {
             let moved = false;
+            // Sorting each pass lets us stop as soon as the rows can no longer touch.
+            if (crowded) visibleLabels.sort((a, b) => a.y - b.y);
             for (let i = 0; i < visibleLabels.length; i++) {
                 const a = visibleLabels[i];
                 for (let j = 0; j < i; j++) {
-                    const b = visibleLabels[j];
+                    const b = visibleLabels[crowded ? i - 1 - j : j];
+                    if (crowded && a.y - b.y > a.h + maxHeight) break;
                     const dy = a.y - b.y, overlapY = a.h + b.h - Math.abs(dy);
                     if (overlapY < 0.05) continue;
                     const dx = a.x - b.x, overlapX = a.w + b.w - Math.abs(dx);
                     if (overlapX < 0.05) continue;
                     if (overlapX < overlapY * 1.8) {
-                        const offset = (dx > 0 ? 0.54 : -0.54) * overlapX;
+                        const offset = (dx > 0 ? push : -push) * overlapX;
                         a.x += offset;
                         b.x -= offset;
                     } else {
-                        const offset = (dy > 0 ? 0.54 : -0.54) * overlapY;
+                        const offset = (dy > 0 ? push : -push) * overlapY;
                         a.y += offset;
                         b.y -= offset;
                     }

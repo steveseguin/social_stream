@@ -95,7 +95,7 @@
 
     // Exact matches only. Case, accents, punctuation, speaker and synthesis settings affect pronunciation.
     function phraseKey(o) {
-        if (!o.text || o.text.length > 96) return '';
+        if (o.noCache || !o.text || o.text.length > 96) return '';
         return JSON.stringify([o.engine, o.model, o.voice, o.speed, o.device, o.dtype, !!o.mac,
             !!o.stream, !!o.playbackOnly, !!o.silent, o.text]);
     }
@@ -118,7 +118,7 @@
     };
     Client.prototype.cancel = function(reason) {
         this.serial++;
-        this.ready = false;
+        this.ready = this.speaking = false;
         if (this.pending || reason) this.stopWorker(reason);
         if (this.player) this.player.stop();
         this.player = null;
@@ -135,6 +135,13 @@
         }
         this.recent.set(job.key, { result, frames: job.frames, bytes });
         this.cacheBytes += bytes;
+    };
+
+    // A real request arriving during preload waits for the same graph. It must
+    // never race another model download or replay the warmup audio.
+    Client.prototype.preload = function(options) {
+        if (this.pending || this.player) return Promise.resolve();
+        return this.generate(Object.assign({}, options, { preload: true, text: '' }), null);
     };
 
     Client.prototype.generate = function(options, progress) {
@@ -156,6 +163,9 @@
             }
             this.stopWorker();
         }
+        const threads = options.threads || 1;
+        if (this.worker && this.threads !== threads) this.stopWorker();
+        this.threads = threads;
         if (!this.worker) {
             const worker = this.worker = startWorker();
             worker.onmessage = function(event) {
@@ -186,7 +196,7 @@
                 if (self.worker === worker) self.stopWorker('Background speech returned unreadable audio.');
             };
         }
-        const job = this.pending = { key, id: ++this.nextId, progress, bytes: 0, frames: [] };
+        const job = this.pending = { key, id: ++this.nextId, preload: options.preload, progress, bytes: 0, frames: [] };
         job.promise = new Promise(function(resolve, reject) {
             job.resolve = resolve;
             job.reject = reject;
@@ -202,22 +212,34 @@
     // Only the first already-queued, short local utterance. Never start a second worker.
     Client.prototype.prepare = function(options) {
         if (!this.ready || !this.player || this.pending || options.silent) return;
-        const key = phraseKey(options);
-        if (key && !this.recent.has(key)) this.generate(options, null).catch(function() {});
+        for (const text of options.parts || [options.text]) {
+            const part = Object.assign({}, options, { text });
+            const key = phraseKey(part);
+            if (!key) break;
+            if (!this.recent.has(key)) {
+                this.generate(part, null).catch(function() {});
+                break;
+            }
+        }
     };
 
     Client.prototype.speak = async function(options, callbacks) {
         if (global.location && global.location.protocol === 'moz-extension:') throw new Error('This voice engine is not included in the Firefox extension. Select eSpeak, System TTS or a TTS service.');
-        if ((this.pending && this.pending.progress) || this.player) throw new Error('Speech is already playing.');
+        if ((this.pending && this.pending.progress) || this.player || this.speaking) throw new Error('Speech is already playing.');
         if (typeof Worker !== 'function') throw new Error('Background speech requires a browser with Web Workers. Choose Standard processing.');
         callbacks = callbacks || {};
         var self = this, serial = ++this.serial;
         var playback = Promise.resolve(), playbackError = null;
         var player = options.silent ? null : new Player(this, options.volume, callbacks.onStart);
+        this.speaking = true;
         this.player = player;
         this.ready = false;
         try {
-            const result = await this.generate(options, function(progress) {
+            if (this.pending && this.pending.preload) {
+                await this.pending.promise.catch(function() {});
+                if (serial !== this.serial) throw new Error('Speech cancelled.');
+            }
+            function onProgress(progress) {
                 if (serial !== self.serial) return;
                 try {
                     if (progress.chunk && player) {
@@ -226,8 +248,19 @@
                         }).catch(function(error) { playbackError = error; if (serial === self.serial) self.cancel(); });
                     } else if (callbacks.onProgress) callbacks.onProgress(progress);
                 } catch (error) { playbackError = error; self.cancel(); }
-            });
-            if (serial !== this.serial) throw new Error('Speech cancelled.');
+            }
+            // Only split at a boundary supplied by the chat formatter. Both
+            // sections share one player, one gain and one cancellation token.
+            let result, chunks = 0, cachedParts = 0;
+            const parts = options.stream && options.playbackOnly && options.parts || [options.text];
+            for (const text of parts) {
+                result = await this.generate(Object.assign({}, options, { text }), onProgress);
+                if (serial !== this.serial) throw new Error('Speech cancelled.');
+                if (result.cached) cachedParts++;
+                chunks += result.chunks;
+            }
+            if (parts.length > 1) result = Object.assign({}, result, { chunks, cachedParts, cached: cachedParts === parts.length });
+            if (callbacks.onGenerated) callbacks.onGenerated(result);
             if (!options.stream && player) {
                 var decoded = await player.context.decodeAudioData(await result.blob.arrayBuffer());
                 if (serial !== this.serial) throw new Error('Speech cancelled.');
@@ -245,7 +278,7 @@
             return result;
         } finally {
             if (player) player.stop();
-            if (serial === this.serial) { this.player = null; this.ready = false; }
+            if (serial === this.serial) { this.player = null; this.ready = this.speaking = false; }
         }
     };
     global.SSNNeuralTTS = { Client: Client };

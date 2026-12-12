@@ -601,6 +601,7 @@ Multi-alert keys use `{n}` for the alert number. For example, `effect2media` set
 | `kokorospeed` | Speaking rate | ai / numbersetting10, param10 / chatbot • dock / numbersetting • dock / param1 / dock • flowactions / numbersetting18, param18 / flowactions |
 | `label` | Left label text / Timer label | chatoverlaytemplate / textparam30 / chatoverlaytemplate • timer / textparam26 / timer |
 | `lanes` | Vertical lanes | chatoverlaytemplate / textparam30 / chatoverlaytemplate |
+| `melovoice` | Voice | ai / optionparam10 / chatbot • dock / optionparam1 / dock • flowactions / optionparam18 / flowactions • overlay / optionparam2 / overlay |
 | `reeltime` | Seconds to reel in | games / optionparam20 / Lantern Lake |
 | `diglayers` | Layers per column | games / optionparam20 / Fossil Club |
 | `snaptime` | Seconds per photo | games / optionparam20 / Shutter Safari |
@@ -1102,11 +1103,13 @@ Multi-alert keys use `{n}` for the alert number. For example, `effect2media` set
 | `triple` | 3x reactions released for each reaction event | reactions / param27 / reactions |
 | `trivialevents` | Allow background shading for trivial events | dock / param1 / dock |
 | `trivialhighlightcolor` | Trivial event highlight color | dock / textparam1 / dock |
+| `ttschatlimit` | Chat queue | ai / optionparam10 / chatbot • dock / optionparam1 / dock • flowactions / optionparam18 / flowactions • overlay / optionparam2 / overlay |
 | `ttsclicked` | Enable text-to-speech for clicked messages only | overlay / param2 / overlay |
 | `ttscommand` | Any message containing will be read out / Any message containing | dock / param1, textparam1 / dock |
 | `ttscommandmembersonly` | Only members can use the TTS command | dock / param1 / dock |
 | `ttsdonos` | Only donations can have messages read out / Enable text-to-speech for donations only | dock / param1 / dock • overlay / param2 / overlay |
 | `ttskey` | Google API Key | ai / textparam10 / chatbot • dock / textparam1 / dock • flowactions / textparam18 / flowactions • overlay / textparam2 / overlay |
+| `ttslowlatency` | Low latency | ai / param10 / chatbot • dock / param1 / dock • flowactions / param18 / flowactions • overlay / param2 / overlay |
 | `ttsnewmembers` | Enable text-to-speech for new members only | overlay / param2 / overlay |
 | `ttsProvider` |  | ai / optionsetting10 / chatbot • dock / optionsetting • flowactions / optionsetting18 / flowactions • overlay / optionsetting2 / overlay |
 | `ttsprovider` | Provider | ai / optionparam10 / chatbot • chatoverlaytemplate / optionparam30 / chatoverlaytemplate • dock / optionparam1 / dock • flowactions / optionparam18 / flowactions • overlay / optionparam2 / overlay |

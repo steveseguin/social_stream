@@ -12,6 +12,9 @@ function viewerKey(payload) {
   const sender = payload.type === 'kick' && payload.raw && (payload.raw.sender || payload.raw.user);
   const value = payload.userid ?? payload.userId ?? (sender && sender.id);
   const id = typeof value === 'number' || typeof value === 'string' ? String(value) : '';
+  if (!id && payload.type === 'tiktok' && payload.username) {
+    return JSON.stringify([payload.type, 'handle', String(payload.username).toLowerCase()]);
+  }
   return JSON.stringify([payload.type, id ? 'id' : 'name', id || name]);
 }
 

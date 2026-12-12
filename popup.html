@@ -3665,6 +3665,7 @@ details.wrapper[open] > .collapsible-text {
 								<option value="kale" title="English character voices with a small CPU model. Generates one sentence at a time.">Kale Nano &middot; Free &middot; Local &middot; English</option>
 								<option value="mesm" title="Low CPU load and quick first words. A good starting point for busy English chat.">mesm-tts &middot; Free &middot; Local &middot; English</option>
 								<option value="kittenpico" title="Small CPU model per language. The voice determines pronunciation.">Kitten TTS 2 Pico &middot; Free &middot; Local &middot; 8 languages</option>
+								<option value="melo" title="About 171 MB per language. A compatible GPU helps. Use kana for unfamiliar Japanese names.">MeloTTS &middot; Local &middot; Japanese, Korean, Mandarin</option>
 									<option value="elevenlabs" title="Requires an API key. Free usage is limited; voice access and languages depend on your plan and model.">ElevenLabs &mdash; Free tier / paid &middot; Online &middot; Many languages</option>
 									<option value="google" title="Requires an API key and billing setup. Free quotas depend on the voice type; usage above the quota is billed.">Google Cloud &mdash; Free quota / paid &middot; Online &middot; Many languages</option>
 									<option value="gemini" title="Requires an API key. Some TTS models have a limited free tier; other models require paid access.">Gemini TTS &mdash; Free tier / paid &middot; Online &middot; Many languages</option>
@@ -3676,7 +3677,17 @@ details.wrapper[open] > .collapsible-text {
 								<option value="espeak" title="Very low CPU load. Robotic voice, useful on older computers.">eSpeak TTS &mdash; Free &middot; Local &middot; Many languages</option>
 								<option value="edge" disabled title="Requires the SSApp desktop app and an internet connection. Choose a voice for your language.">Edge Natural (desktop app) &mdash; Free &middot; Online &middot; Many languages</option>
 							</select>
-							<p id="ttsProviderHelp" class="tts-provider-help"><small>Local voices run on the playback device and may download on first use. <a href="https://socialstream.ninja/docs/local-tts.html#compare" target="_blank" rel="noopener">Compare voice speed and requirements</a></small></p>
+							<p id="ttsProviderHelp" class="tts-provider-help"><small>Local voices run on the playback device and may download on first use. <a href="https://socialstream.ninja/docs/local-tts.html#compare" target="_blank" rel="noopener">Model guide</a> &middot; <a href="https://socialstream.ninja/tts-compare.html" target="_blank" rel="noopener">Compare voices</a></small></p>
+							<div id="ttsLive" class="textInputContainer hidden">
+							    <span id="ttsWarm" title="Load the model when this page opens and prepare the next line during playback. Uses more memory.">
+							        <label class="switch"><input id="ttsLowLatency" type="checkbox" data-param1="ttslowlatency" aria-label="Low latency"><span class="slider round"></span></label>
+							        <label for="ttsLowLatency">Low latency</label>
+							    </span>
+							    <label for="ttsChatLimit" title="Keep the newest waiting chat messages. Donations and requested reads stay in the queue.">Chat queue</label>
+							    <select id="ttsChatLimit" data-optionparam1="ttschatlimit" class="textInput popup-reviewed-control">
+							        <option value="">Keep all</option><option value="3">Latest 3</option><option value="10">Latest 10</option><option value="25">Latest 25</option>
+							    </select>
+							</div>
 							<div class="tts-name-option" data-keywords="read sender name chatname message only simpletts2">
 								<input type="checkbox" data-param1="simpletts2" hidden />
 								<label class="switch">
@@ -4294,6 +4305,12 @@ details.wrapper[open] > .collapsible-text {
 									<option value="pt_BR-faber-medium">Brazilian Portuguese (Faber) - Medium</option>
 									<option value="pt_BR-edresson-low">Brazilian Portuguese (Edresson) - Low</option>
 									<option value="pt_PT-tug&#227;o-medium">Portuguese Portugal (Tugao) - Medium</option>
+									<option value="ar_JO-clartts-medium">Arabic (ClArTTS) - Medium</option>
+									<option value="da_DK-talesyntese-medium">Danish (Talesyntese) - Medium</option>
+									<option value="fi_FI-harri-medium">Finnish (Harri) - Medium</option>
+									<option value="is_IS-bui-medium">Icelandic (Bui) - Medium</option>
+									<option value="no_NO-talesyntese-medium">Norwegian (Talesyntese) - Medium</option>
+									<option value="sv_SE-nst-medium">Swedish (NST) - Medium</option>
 								</select>
 							</div>
 							<br />
@@ -6208,6 +6225,7 @@ details.wrapper[open] > .collapsible-text {
                                 <option value="kale" title="English character voices with a small CPU model. Generates one sentence at a time.">Kale Nano &middot; Free &middot; Local &middot; English</option>
                                 <option value="mesm" title="Low CPU load and quick first words. A good starting point for busy English chat.">mesm-tts &middot; Free &middot; Local &middot; English</option>
                                 <option value="kittenpico" title="Small CPU model per language. The voice determines pronunciation.">Kitten TTS 2 Pico &middot; Free &middot; Local &middot; 8 languages</option>
+                                <option value="melo" title="About 171 MB per language. A compatible GPU helps. Use kana for unfamiliar Japanese names.">MeloTTS &middot; Local &middot; Japanese, Korean, Mandarin</option>
                                 <option value="elevenlabs" title="Requires an API key. Free usage is limited; voice access and languages depend on your plan and model.">ElevenLabs &mdash; Free tier / paid &middot; Online &middot; Many languages</option>
                                 <option value="google" title="Requires an API key and billing setup. Free quotas depend on the voice type; usage above the quota is billed.">Google Cloud &mdash; Free quota / paid &middot; Online &middot; Many languages</option>
                                 <option value="fish" title="Requires an API key. Choose s2.1-pro-free for free speech; other models may charge for usage.">Fish Audio &mdash; Free model / paid &middot; Online &middot; Many languages</option>
@@ -6218,7 +6236,17 @@ details.wrapper[open] > .collapsible-text {
                                 <option value="espeak" title="Very low CPU load. Robotic voice, useful on older computers.">eSpeak TTS &mdash; Free &middot; Local &middot; Many languages</option>
                                 <option value="edge" disabled title="Requires the SSApp desktop app and an internet connection. Choose a voice for your language.">Edge Natural (desktop app) &mdash; Free &middot; Online &middot; Many languages</option>
                             </select>
-                            <p id="ttsProvider2Help" class="tts-provider-help"><small>Local voices run on the playback device and may download on first use. <a href="https://socialstream.ninja/docs/local-tts.html#compare" target="_blank" rel="noopener">Compare voice speed and requirements</a></small></p>
+                            <p id="ttsProvider2Help" class="tts-provider-help"><small>Local voices run on the playback device and may download on first use. <a href="https://socialstream.ninja/docs/local-tts.html#compare" target="_blank" rel="noopener">Model guide</a> &middot; <a href="https://socialstream.ninja/tts-compare.html" target="_blank" rel="noopener">Compare voices</a></small></p>
+                            <div id="ttsLive2" class="textInputContainer hidden">
+                                <span id="ttsWarm2" title="Load the model when this page opens and prepare the next line during playback. Uses more memory.">
+                                    <label class="switch"><input id="ttsLowLatency2" type="checkbox" data-param2="ttslowlatency" aria-label="Low latency"><span class="slider round"></span></label>
+                                    <label for="ttsLowLatency2">Low latency</label>
+                                </span>
+                                <label for="ttsChatLimit2" title="Keep the newest waiting chat messages. Donations and requested reads stay in the queue.">Chat queue</label>
+                                <select id="ttsChatLimit2" data-optionparam2="ttschatlimit" class="textInput popup-reviewed-control">
+                                    <option value="">Keep all</option><option value="3">Latest 3</option><option value="10">Latest 10</option><option value="25">Latest 25</option>
+                                </select>
+                            </div>
                             <div class="tts-name-option" data-keywords="read sender name chatname message only simpletts2">
                                 <input type="checkbox" data-param2="simpletts2" hidden />
                                 <label class="switch">
@@ -6731,6 +6759,12 @@ details.wrapper[open] > .collapsible-text {
                                     <option value="pt_BR-faber-medium">Brazilian Portuguese (Faber) - Medium</option>
                                     <option value="pt_BR-edresson-low">Brazilian Portuguese (Edresson) - Low</option>
                                     <option value="pt_PT-tug&#227;o-medium">Portuguese Portugal (Tugao) - Medium</option>
+                                    <option value="ar_JO-clartts-medium">Arabic (ClArTTS) - Medium</option>
+                                    <option value="da_DK-talesyntese-medium">Danish (Talesyntese) - Medium</option>
+                                    <option value="fi_FI-harri-medium">Finnish (Harri) - Medium</option>
+                                    <option value="is_IS-bui-medium">Icelandic (Bui) - Medium</option>
+                                    <option value="no_NO-talesyntese-medium">Norwegian (Talesyntese) - Medium</option>
+                                    <option value="sv_SE-nst-medium">Swedish (NST) - Medium</option>
                                 </select>
                             </div>
                             <br />
@@ -11401,6 +11435,7 @@ details.wrapper[open] > .collapsible-text {
 								<option value="kale" title="English character voices with a small CPU model. Generates one sentence at a time.">Kale Nano &middot; Free &middot; Local &middot; English</option>
 								<option value="mesm" title="Low CPU load and quick first words. A good starting point for busy English chat.">mesm-tts &middot; Free &middot; Local &middot; English</option>
 								<option value="kittenpico" title="Small CPU model per language. The voice determines pronunciation.">Kitten TTS 2 Pico &middot; Free &middot; Local &middot; 8 languages</option>
+								<option value="melo" title="About 171 MB per language. A compatible GPU helps. Use kana for unfamiliar Japanese names.">MeloTTS &middot; Local &middot; Japanese, Korean, Mandarin</option>
 								<option value="elevenlabs" title="Requires an API key. Free usage is limited; voice access and languages depend on your plan and model.">ElevenLabs &mdash; Free tier / paid &middot; Online &middot; Many languages</option>
 								<option value="google" title="Requires an API key and billing setup. Free quotas depend on the voice type; usage above the quota is billed.">Google Cloud &mdash; Free quota / paid &middot; Online &middot; Many languages</option>
 								<option value="gemini" title="Requires an API key. Some TTS models have a limited free tier; other models require paid access.">Gemini TTS &mdash; Free tier / paid &middot; Online &middot; Many languages</option>
@@ -11412,7 +11447,17 @@ details.wrapper[open] > .collapsible-text {
 								<option value="espeak" title="Very low CPU load. Robotic voice, useful on older computers.">eSpeak TTS &mdash; Free &middot; Local &middot; Many languages</option>
 								<option value="edge" disabled title="Requires the SSApp desktop app and an internet connection. Choose a voice for your language.">Edge Natural (desktop app) &mdash; Free &middot; Online &middot; Many languages</option>
 							</select>
-							<p id="ttsProvider10Help" class="tts-provider-help"><small>Local voices run on the playback device and may download on first use. <a href="https://socialstream.ninja/docs/local-tts.html#compare" target="_blank" rel="noopener">Compare voice speed and requirements</a></small></p>
+							<p id="ttsProvider10Help" class="tts-provider-help"><small>Local voices run on the playback device and may download on first use. <a href="https://socialstream.ninja/docs/local-tts.html#compare" target="_blank" rel="noopener">Model guide</a> &middot; <a href="https://socialstream.ninja/tts-compare.html" target="_blank" rel="noopener">Compare voices</a></small></p>
+							<div id="ttsLive10" class="textInputContainer hidden">
+							    <span id="ttsWarm10" title="Load the model when this page opens and prepare the next line during playback. Uses more memory.">
+							        <label class="switch"><input id="ttsLowLatency10" type="checkbox" data-param10="ttslowlatency" aria-label="Low latency"><span class="slider round"></span></label>
+							        <label for="ttsLowLatency10">Low latency</label>
+							    </span>
+							    <label for="ttsChatLimit10" title="Keep the newest waiting chat messages. Donations and requested reads stay in the queue.">Chat queue</label>
+							    <select id="ttsChatLimit10" data-optionparam10="ttschatlimit" class="textInput popup-reviewed-control">
+							        <option value="">Keep all</option><option value="3">Latest 3</option><option value="10">Latest 10</option><option value="25">Latest 25</option>
+							    </select>
+							</div>
 							<div class="tts-name-option" data-keywords="read sender name chatname message only simpletts2">
 								<input type="checkbox" data-param10="simpletts2" hidden />
 								<label class="switch">
@@ -11938,6 +11983,12 @@ details.wrapper[open] > .collapsible-text {
 									<option value="pt_BR-faber-medium">Brazilian Portuguese (Faber) - Medium</option>
 									<option value="pt_BR-edresson-low">Brazilian Portuguese (Edresson) - Low</option>
 									<option value="pt_PT-tug&#227;o-medium">Portuguese Portugal (Tugao) - Medium</option>
+									<option value="ar_JO-clartts-medium">Arabic (ClArTTS) - Medium</option>
+									<option value="da_DK-talesyntese-medium">Danish (Talesyntese) - Medium</option>
+									<option value="fi_FI-harri-medium">Finnish (Harri) - Medium</option>
+									<option value="is_IS-bui-medium">Icelandic (Bui) - Medium</option>
+									<option value="no_NO-talesyntese-medium">Norwegian (Talesyntese) - Medium</option>
+									<option value="sv_SE-nst-medium">Swedish (NST) - Medium</option>
 								</select>
 							</div>
 							<br />
@@ -14668,6 +14719,7 @@ details.wrapper[open] > .collapsible-text {
                                 <option value="kale" title="English character voices with a small CPU model. Generates one sentence at a time.">Kale Nano &middot; Free &middot; Local &middot; English</option>
                                 <option value="mesm" title="Low CPU load and quick first words. A good starting point for busy English chat.">mesm-tts &middot; Free &middot; Local &middot; English</option>
                                 <option value="kittenpico" title="Small CPU model per language. The voice determines pronunciation.">Kitten TTS 2 Pico &middot; Free &middot; Local &middot; 8 languages</option>
+                                <option value="melo" title="About 171 MB per language. A compatible GPU helps. Use kana for unfamiliar Japanese names.">MeloTTS &middot; Local &middot; Japanese, Korean, Mandarin</option>
                                 <option value="elevenlabs" title="Requires an API key. Free usage is limited; voice access and languages depend on your plan and model.">ElevenLabs &mdash; Free tier / paid &middot; Online &middot; Many languages</option>
                                 <option value="google" title="Requires an API key and billing setup. Free quotas depend on the voice type; usage above the quota is billed.">Google Cloud &mdash; Free quota / paid &middot; Online &middot; Many languages</option>
                                 <option value="gemini" title="Requires an API key. Some TTS models have a limited free tier; other models require paid access.">Gemini TTS &mdash; Free tier / paid &middot; Online &middot; Many languages</option>
@@ -14679,7 +14731,17 @@ details.wrapper[open] > .collapsible-text {
                                 <option value="espeak" title="Very low CPU load. Robotic voice, useful on older computers.">eSpeak TTS &mdash; Free &middot; Local &middot; Many languages</option>
                                 <option value="edge" disabled title="Requires the SSApp desktop app and an internet connection. Choose a voice for your language.">Edge Natural (desktop app) &mdash; Free &middot; Online &middot; Many languages</option>
                             </select>
-                            <p id="ttsProvider18Help" class="tts-provider-help"><small>Local voices run on the playback device and may download on first use. <a href="https://socialstream.ninja/docs/local-tts.html#compare" target="_blank" rel="noopener">Compare voice speed and requirements</a></small></p>
+                            <p id="ttsProvider18Help" class="tts-provider-help"><small>Local voices run on the playback device and may download on first use. <a href="https://socialstream.ninja/docs/local-tts.html#compare" target="_blank" rel="noopener">Model guide</a> &middot; <a href="https://socialstream.ninja/tts-compare.html" target="_blank" rel="noopener">Compare voices</a></small></p>
+                            <div id="ttsLive18" class="textInputContainer hidden">
+                                <span id="ttsWarm18" title="Load the model when this page opens and prepare the next line during playback. Uses more memory.">
+                                    <label class="switch"><input id="ttsLowLatency18" type="checkbox" data-param18="ttslowlatency" aria-label="Low latency"><span class="slider round"></span></label>
+                                    <label for="ttsLowLatency18">Low latency</label>
+                                </span>
+                                <label for="ttsChatLimit18" title="Keep the newest waiting chat messages. Donations and requested reads stay in the queue.">Chat queue</label>
+                                <select id="ttsChatLimit18" data-optionparam18="ttschatlimit" class="textInput popup-reviewed-control">
+                                    <option value="">Keep all</option><option value="3">Latest 3</option><option value="10">Latest 10</option><option value="25">Latest 25</option>
+                                </select>
+                            </div>
                         </div>
 
                         <!-- System TTS Options -->
@@ -15206,6 +15268,12 @@ details.wrapper[open] > .collapsible-text {
                                     <option value="pt_BR-faber-medium">Brazilian Portuguese (Faber) - Medium</option>
                                     <option value="pt_BR-edresson-low">Brazilian Portuguese (Edresson) - Low</option>
                                     <option value="pt_PT-tug&#227;o-medium">Portuguese Portugal (Tugao) - Medium</option>
+                                    <option value="ar_JO-clartts-medium">Arabic (ClArTTS) - Medium</option>
+                                    <option value="da_DK-talesyntese-medium">Danish (Talesyntese) - Medium</option>
+                                    <option value="fi_FI-harri-medium">Finnish (Harri) - Medium</option>
+                                    <option value="is_IS-bui-medium">Icelandic (Bui) - Medium</option>
+                                    <option value="no_NO-talesyntese-medium">Norwegian (Talesyntese) - Medium</option>
+                                    <option value="sv_SE-nst-medium">Swedish (NST) - Medium</option>
                                 </select>
                             </div>
                             <br />

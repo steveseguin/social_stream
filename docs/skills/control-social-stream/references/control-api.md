@@ -58,7 +58,7 @@ The events endpoint is a Server-Sent Events stream. It emits bounded, resumable 
 
 ### Multistream video
 
-Requires the updated SSApp 0.4.66 with API 1.7.0 and MCP 1.6.0. Check the advertised commands, then read status before changing the input.
+Requires SSApp 0.4.67 with API 1.7.0 and MCP 1.6.0. Check the advertised commands, then read status before changing the input.
 
 | API action | MCP tool | Use |
 | --- | --- | --- |
@@ -69,6 +69,7 @@ Requires the updated SSApp 0.4.66 with API 1.7.0 and MCP 1.6.0. Check the advert
 For a requested monitoring interval, sample status about every five seconds with `logLimit: 0`. Match each input's `destinationIds` to the destination `id` values. Rates use kb/s over up to five complete seconds. A null rate means no measurement. Check changes in bytes and media seconds before diagnosing a stall.
 
 - If all outputs stop, check the input's `msSinceInput`, recovery state and YouTube player. Compare `bufferSeconds`, `droppedFrames` and `totalFrames` between samples. An ad or a signed-out player alone does not establish a playback failure.
+- For YouTube, RTMP and WHIP, check each destination's `continuity.standby` and `reason`. A still image and muted audio can keep output bytes and frames rising. Check `msSinceVideo` for the age of the last incoming picture, `standbyMs` for the current interruption and `gaps` for the count. The recovery buffer (`bufferMs`, `bufferBytes`) holds incoming media. `queuedBytes` measures upload backlog separately.
 - If the input continues and one destination's `queuedBytes` and `msSinceOutput` rise, inspect its message and recent activity. After an upload falls behind, `backlog` records queued bytes, the limit crossed and the time since output. This snapshot survives automatic retries until the next manual start.
 - Compare the saved `quality.mode` with the current or last `output.mode`. Auto copies compatible video and can reconnect just that destination with lower `height` and `kbps` limits. Check the measured rate separately.
 - For WHIP compare the input's `layers` with each output's active `inputFormat`. Rising `sequenceGaps` on a layer indicate gaps in its incoming video packet sequence. A saved `sourceHeight` of 0 selects Auto source. A smaller incoming layer can keep `output.mode` at `passthrough`. Check `audioMode` separately for copy, AAC or Opus.

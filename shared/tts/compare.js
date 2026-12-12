@@ -1,0 +1,333 @@
+(function () {
+    'use strict';
+    const get = id => document.getElementById(id);
+    const language = get('language'), device = get('device'), phrase = get('phrase');
+    const volume = get('volume'), status = get('status'), run = get('run'), stop = get('stop');
+    const catalog = window.SSNCompactVoices;
+    const languages = {
+        ar: ["Arabic", "مَرْحَبًا بِكُمْ فِي الْبَثِّ الْمُبَاشِرِ."],
+        ca: ["Catalan", "Bon dia a tothom. Gràcies per participar. A què juguem avui?"],
+        cs: ["Czech", "Ahoj všichni. Děkuji za sledování. Co si dnes zahrajeme?"],
+        da: ["Danish", "Godmorgen alle sammen. Tak fordi du ser med."],
+        de: ["German", "Hallo, vielen Dank fürs Zuschauen. Was spielen wir heute?"],
+        el: ["Greek", "Καλημέρα σε όλους. Σας ευχαριστώ που βλέπετε. Τι θα παίξουμε σήμερα;"],
+        en: ["English", "Hello everyone! Thanks for joining the stream."],
+        es: ["Spanish", "Hola, gracias por participar. ¿Qué jugamos hoy?"],
+        et: ["Estonian", "Tere! Aitäh, et liitusid vestlusega. Mida me täna mängime?"],
+        fi: ["Finnish", "Hyvää huomenta kaikille. Kiitos kun tulit mukaan."],
+        fr: ["French", "Bonjour tout le monde, comment allez-vous ?"],
+        hi: ["Hindi", "नमस्ते दोस्तों, आज हम कौन सा खेल खेलेंगे?"],
+        hu: ["Hungarian", "Sziasztok! Köszönöm, hogy itt vagytok. Mit játszunk ma?"],
+        id: ["Indonesian", "Selamat pagi semua. Terima kasih sudah menonton. Hari ini kita main apa?"],
+        is: ["Icelandic", "Góðan daginn. Takk fyrir að horfa á."],
+        it: ["Italian", "Ciao, grazie per aver partecipato. A cosa giochiamo oggi?"],
+        ja: ["Japanese", "こんにちは。今日は何をしますか。"],
+        ko: ["Korean", "안녕하세요. 오늘은 무엇을 할까요?"],
+        nl: ["Dutch", "Hallo allemaal, bedankt voor het kijken. Wat spelen we vandaag?"],
+        no: ["Norwegian", "Hei alle sammen. Takk for at dere ser på."],
+        pl: ["Polish", "Witam wszystkich. Dziękuję za oglądanie. W co dzisiaj gramy?"],
+        pt: ["Portuguese", "Olá, obrigado por participar. O que vamos jogar hoje?"],
+        ro: ["Romanian", "Bună ziua tuturor. Mulțumesc pentru participare. Ce jucăm astăzi?"],
+        ru: ["Russian", "Привет, спасибо за участие. Во что играем сегодня?"],
+        sv: ["Swedish", "Hej allihopa. Tack för att ni tittar."],
+        tr: ["Turkish", "Herkese merhaba. Bugün ne oynuyoruz?"],
+        zh: ["Mandarin Chinese", "大家好。今天我们玩什么游戏？"]
+    };
+    const classic = {
+        espeak: [
+            ["en", "English", "en"],
+            ["es", "Spanish", "es"],
+            ["et", "Estonian (Eesti)", "et"],
+            ["ca", "Catalan", "ca"],
+            ["cs", "Czech", "cs"],
+            ["da", "Danish", "da"],
+            ["nl", "Dutch", "nl"],
+            ["fi", "Finnish", "fi"],
+            ["fr-fr", "French", "fr"],
+            ["de", "German", "de"],
+            ["el", "Greek", "el"],
+            ["hu", "Hungarian", "hu"],
+            ["id", "Indonesian", "id"],
+            ["it", "Italian", "it"],
+            ["no", "Norwegian", "no"],
+            ["pl", "Polish", "pl"],
+            ["ro", "Romanian", "ro"],
+            ["ru", "Russian", "ru"],
+            ["sv", "Swedish", "sv"],
+            ["tr", "Turkish", "tr"],
+            ["pt-br", "Portuguese Brazil", "pt"],
+            ["pt-pt", "Portuguese Portugal", "pt"]
+        ],
+        piper: [
+            ["en_US-hfc_female-medium", "English US Female (HFC) - Medium", "en"],
+            ["es_ES-davefx-medium", "Spanish Spain (DaveFX) - Medium", "es"],
+            ["es_MX-ald-medium", "Spanish Mexico (Ald) - Medium", "es"],
+            ["pt_BR-faber-medium", "Brazilian Portuguese (Faber) - Medium", "pt"],
+            ["pt_BR-edresson-low", "Brazilian Portuguese (Edresson) - Low", "pt"],
+            ["pt_PT-tugão-medium", "Portuguese Portugal (Tugao) - Medium", "pt"],
+            ["ar_JO-clartts-medium", "Arabic (ClArTTS) - Medium", "ar"],
+            ["da_DK-talesyntese-medium", "Danish (Talesyntese) - Medium", "da"],
+            ["fi_FI-harri-medium", "Finnish (Harri) - Medium", "fi"],
+            ["is_IS-bui-medium", "Icelandic (Bui) - Medium", "is"],
+            ["no_NO-talesyntese-medium", "Norwegian (Talesyntese) - Medium", "no"],
+            ["sv_SE-nst-medium", "Swedish (NST) - Medium", "sv"]
+        ],
+        kitten: [
+            ["expr-voice-2-m", "Voice 2 (Male)", "en"],
+            ["expr-voice-2-f", "Voice 2 (Female)", "en"],
+            ["expr-voice-3-m", "Voice 3 (Male)", "en"],
+            ["expr-voice-3-f", "Voice 3 (Female)", "en"],
+            ["expr-voice-4-m", "Voice 4 (Male)", "en"],
+            ["expr-voice-4-f", "Voice 4 (Female)", "en"],
+            ["expr-voice-5-m", "Voice 5 (Male)", "en"],
+            ["expr-voice-5-f", "Voice 5 (Female)", "en"]
+        ],
+        kokoro: [
+            ["af_heart", "Heart (American Female)", "en"],
+            ["af_alloy", "Alloy (American Female)", "en"],
+            ["af_aoede", "Aoede (American Female)", "en"],
+            ["af_bella", "Bella (American Female)", "en"],
+            ["af_jessica", "Jessica (American Female)", "en"],
+            ["af_kore", "Kore (American Female)", "en"],
+            ["af_nicole", "Nicole (American Female)", "en"],
+            ["af_nova", "Nova (American Female)", "en"],
+            ["af_river", "River (American Female)", "en"],
+            ["af_sarah", "Sarah (American Female)", "en"],
+            ["af_sky", "Sky (American Female)", "en"],
+            ["am_adam", "Adam (American Male)", "en"],
+            ["am_echo", "Echo (American Male)", "en"],
+            ["am_eric", "Eric (American Male)", "en"],
+            ["am_fenrir", "Fenrir (American Male)", "en"],
+            ["am_liam", "Liam (American Male)", "en"],
+            ["am_michael", "Michael (American Male)", "en"],
+            ["am_onyx", "Onyx (American Male)", "en"],
+            ["am_puck", "Puck (American Male)", "en"],
+            ["am_santa", "Santa (American Male)", "en"],
+            ["bf_emma", "Emma (British Female)", "en"],
+            ["bf_isabella", "Isabella (British Female)", "en"],
+            ["bm_george", "George (British Male)", "en"],
+            ["bm_lewis", "Lewis (British Male)", "en"],
+            ["bf_alice", "Alice (British Female)", "en"],
+            ["bf_lily", "Lily (British Female)", "en"],
+            ["bm_daniel", "Daniel (British Male)", "en"],
+            ["bm_fable", "Fable (British Male)", "en"],
+            ["ff_siwis", "Siwis (French)", "fr"],
+            ["hf_alpha", "Alpha (Hindi)", "hi"],
+            ["hf_beta", "Beta (Hindi)", "hi"],
+            ["hm_omega", "Omega (Hindi)", "hi"],
+            ["hm_psi", "Psi (Hindi)", "hi"],
+            ["if_sara", "Sara (Italian)", "it"],
+            ["im_nicola", "Nicola (Italian)", "it"],
+            ["ef_dora", "Dora (Spanish)", "es"],
+            ["em_alex", "Alex (Spanish)", "es"],
+            ["em_santa", "Santa (Spanish)", "es"],
+            ["pf_dora", "Dora (Brazilian Portuguese)", "pt"],
+            ["pm_alex", "Alex (Brazilian Portuguese)", "pt"],
+            ["pm_santa", "Santa (Brazilian Portuguese)", "pt"]
+        ]
+    };
+    const engines = [
+        ['mesm', 'mesm-tts'], ['phonon', 'Phonon 31M'], ['nanoedge', 'Nano Edge'], ['kale', 'Kale Nano'],
+        ['kittenpico', 'Kitten 2 Pico'], ['piper', 'Piper'], ['kokoro', 'Kokoro'],
+        ['kitten', 'Kitten Nano', 'nano'], ['kitten', 'Kitten Micro', 'micro'], ['kitten', 'Kitten Mini', 'mini'],
+        ['melo', 'MeloTTS'], ['espeak', 'eSpeak']
+    ];
+    let client, player, active, rows = [];
+    const volumeValue = () => Number(volume.value) / 100;
+
+    function voiceList(engine) {
+        const lang = language.value;
+        if (classic[engine]) return classic[engine].filter(item => item[2] === lang);
+        return Object.keys(catalog[engine]).filter(key => {
+            if (engine === 'melo') return lang === key;
+            if (engine === 'kittenpico') return lang === key.slice(0, 2);
+            return lang === 'en';
+        }).map(key => [key, catalog[engine][key][0]]);
+    }
+
+    function update() {
+        const count = rows.filter(row => row.check.checked).length;
+        run.disabled = !!active || !count;
+        run.textContent = count ? 'Compare selected (' + count + ')' : 'Compare selected';
+        stop.disabled = !active || active.stopped;
+        for (const control of document.querySelectorAll('select, #phrase, #voices input, #voices button')) control.disabled = !!active;
+    }
+
+    function render() {
+        get('voices').textContent = '';
+        phrase.value = languages[language.value][1];
+        rows = [];
+        for (const [engine, name, model] of engines) {
+            const choices = voiceList(engine);
+            if (!choices.length) continue;
+            const element = document.createElement('section');
+            element.className = 'voice';
+            element.dataset.engine = engine;
+            element.innerHTML = '<label><input type="checkbox"><span><b></b><small></small></span></label>' +
+                '<select></select><output aria-label="Load"></output><output aria-label="First audio"></output>' +
+                '<output aria-label="Speed"></output><button>Play</button><div class="failure" hidden></div>';
+            const [load, first, speed] = element.querySelectorAll('output');
+            const select = element.querySelector('select'), check = element.querySelector('input');
+            const row = { engine, name, model, select, check, element, load, first, speed,
+                info: element.querySelector('small'), failure: element.querySelector('.failure') };
+            element.querySelector('b').textContent = name;
+            select.setAttribute('aria-label', name + ' voice');
+            choices.forEach(([id, label]) => select.add(new Option(label, id)));
+            if (engine === 'kitten') select.value = 'expr-voice-4-f';
+            check.checked = rows.length < 2;
+            check.onchange = update;
+            select.onchange = () => reset(row);
+            element.querySelector('button').onclick = () => compare([row]);
+            rows.push(row);
+            get('voices').appendChild(element);
+            reset(row);
+        }
+        update();
+    }
+
+    function reset(row) {
+        row.load.textContent = row.first.textContent = row.speed.textContent = '-';
+        row.speed.className = '';
+        row.failure.hidden = true;
+        row.info.textContent = row.engine === 'melo' ? '171 MB' :
+            row.engine === 'kokoro' ? '92 to 326 MB' : row.engine === 'piper' ? 'Per voice' :
+            row.engine === 'espeak' ? 'Built in' : 'CPU';
+    }
+
+    async function useClassic(row, job) {
+        if (!window.TTS) {
+            await new Promise((resolve, reject) => {
+                const script = document.createElement('script');
+                script.src = './tts.js';
+                script.onload = resolve;
+                script.onerror = () => reject(new Error('Unable to load the speech engine.'));
+                document.head.appendChild(script);
+            });
+        }
+        const piper = row.engine === 'piper';
+        const voice = row.select.value;
+        if (!(await (piper ? TTS.initPiper(voice) : TTS.initEspeak()))) throw new Error('Unable to load this voice.');
+        if (job.stopped) return;
+        const start = performance.now();
+        row.load.textContent = time(start - job.start);
+        const blob = piper ? await TTS.piperInstance.synthesize(job.text, 1) :
+            new Blob([await TTS.espeakInstance.speak(job.text, { voice, speed: 140, pitch: 50, amplitude: 100 })], { type: 'audio/wav' });
+        if (job.stopped) return;
+        const elapsed = performance.now() - start;
+        const url = URL.createObjectURL(blob);
+        try {
+            player = new Audio(url);
+            player.volume = volumeValue();
+            await new Promise((resolve, reject) => {
+                job.endAudio = resolve;
+                player.onended = resolve;
+                player.onerror = () => reject(new Error('This audio could not play.'));
+                player.onplaying = () => {
+                    row.first.textContent = time(elapsed);
+                    measure(row, player.duration, elapsed);
+                };
+                player.play().catch(reject);
+            });
+        } finally {
+            player.pause();
+            player = null;
+            job.endAudio = null;
+            URL.revokeObjectURL(url);
+        }
+    }
+
+    const time = ms => ms < 1000 ? Math.round(ms) + ' ms' : (ms / 1000).toFixed(2) + ' s';
+    function measure(row, duration, elapsed) {
+        const ratio = 1000 * duration / elapsed;
+        if (!Number.isFinite(ratio) || ratio <= 0) return;
+        row.speed.textContent = ratio.toFixed(2) + 'x';
+        row.speed.className = ratio >= 1 ? 'fast' : 'slow';
+    }
+
+    async function useWorker(row, job) {
+        if (!client) {
+            await import('./neural-client.js');
+            client = new window.SSNNeuralTTS.Client();
+        }
+        if (job.stopped) return;
+        const gpu = ['kokoro', 'melo'].includes(row.engine);
+        const options = {
+            engine: row.engine, voice: row.select.value, model: row.model || 'nano', text: job.text, speed: 1,
+            device: !gpu || device.value === 'cpu' ? 'wasm' : device.value === 'gpu' ? 'webgpu' : 'auto',
+            mac: /Mac/i.test(navigator.platform || navigator.userAgent), dtype: 'auto',
+            threads: device.value === 'single' ? 1 : 4, stream: true, playbackOnly: true, noCache: true
+        };
+        await client.preload(options);
+        if (job.stopped) return;
+        const start = performance.now();
+        row.load.textContent = time(start - job.start);
+        let duration = 0, elapsed;
+        options.volume = volumeValue();
+        const result = await client.speak(options, {
+            onStart(data) {
+                if (!duration) row.first.textContent = time(performance.now() - start);
+                duration += data.duration;
+            },
+            onGenerated() { elapsed = performance.now() - start; }
+        });
+        row.info.textContent = result.device === 'webgpu' ? 'GPU ' + result.dtype.toUpperCase() :
+            'CPU' + (result.threads > 1 ? ' / ' + result.threads + ' threads' : '');
+        measure(row, duration, elapsed);
+    }
+
+    async function compare(list) {
+        if (active || !list.length) return;
+        if (!phrase.value.trim()) { phrase.focus(); status.textContent = 'Enter a sample message.'; return; }
+        const job = active = { text: phrase.value.trim(), stopped: false };
+        update();
+        let failed = 0;
+        try {
+            for (const row of list) {
+                if (job.stopped) break;
+                reset(row);
+                row.element.classList.add('active');
+                job.start = performance.now();
+                status.textContent = 'Testing ' + row.name + ' on this device...';
+                try {
+                    if (row.engine === 'piper' || row.engine === 'espeak') await useClassic(row, job);
+                    else await useWorker(row, job);
+                } catch (error) {
+                    if (!job.stopped) {
+                        failed++;
+                        row.failure.textContent = error.message || 'Unable to play this voice.';
+                        row.failure.hidden = false;
+                    }
+                } finally {
+                    row.element.classList.remove('active');
+                }
+            }
+        } finally {
+            status.textContent = job.stopped ? 'Stopped.' : failed ? 'Some voices could not play. Check the results below.' :
+                'Finished. Change the voice or message to try again.';
+            active = null;
+            update();
+        }
+    }
+    stop.onclick = () => {
+        if (!active) return;
+        active.stopped = true;
+        if (client) client.cancel('Stopped.');
+        if (active.endAudio) active.endAudio();
+        status.textContent = 'Stopping...';
+        update();
+    };
+    run.onclick = () => compare(rows.filter(row => row.check.checked));
+    volume.oninput = () => {
+        if (player) player.volume = volumeValue();
+        if (client) client.setVolume(volumeValue());
+    };
+    if (window.crossOriginIsolated) device.add(new Option('CPU / one thread', 'single'));
+    device.onchange = phrase.oninput = () => rows.forEach(reset);
+    Object.keys(languages).sort((a, b) => languages[a][0].localeCompare(languages[b][0])).forEach(id => {
+        language.add(new Option(languages[id][0], id));
+    });
+    const start = new URLSearchParams(location.search).get('lang');
+    language.value = Object.hasOwnProperty.call(languages, start) ? start : 'en';
+    language.onchange = render;
+    render();
+})();

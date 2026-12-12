@@ -525,7 +525,16 @@ export class TikTokPlugin extends BasePlugin {
   }
 
   publish(payload, options) {
-    if (this.publicChat) delete payload.raw;
+    if (this.publicChat && payload.raw) {
+      const raw = payload.raw;
+      const user = raw.user || raw.sender;
+      const id = user?.userIdStr || raw.userIdStr || user?.userId || raw.userId || user?.id;
+      const handle = user?.uniqueId || raw.uniqueId || raw.username;
+      if (!payload.userid && id && String(id) !== '0' &&
+          (typeof id === 'string' || Number.isSafeInteger(id))) payload.userid = String(id);
+      if (!payload.username && typeof handle === 'string' && handle) payload.username = handle;
+      delete payload.raw;
+    }
     super.publish(payload, options);
   }
 

@@ -2364,6 +2364,9 @@ export const URL_PARAMETER_GROUPS = Object.freeze([
           { "key": "mesmvoice", "displayName": "mesmvoice", "aliases": ["mesmvoice"], "values": "voice ID", "description": "mesm-tts voice, such as heart with ttsprovider=mesm." },
           { "key": "nanoedgevoice", "displayName": "nanoedgevoice", "aliases": ["nanoedgevoice"], "values": "voice ID", "description": "Nano Edge Standalone voice, such as af_heart with ttsprovider=nanoedge." },
           { "key": "kalevoice", "displayName": "kalevoice", "aliases": ["kalevoice"], "values": "voice ID", "description": "Kale Nano voice, such as kenzie with ttsprovider=kale." },
+          { "key": "ttslowlatency", "displayName": "Low latency", "aliases": ["ttslowlatency"], "values": "flag", "description": "Preload local neural speech and play audio as it becomes available." },
+          { "key": "ttschatlimit", "displayName": "Chat queue", "aliases": ["ttschatlimit"], "values": "3, 10, 25", "description": "Keep only the latest waiting automatic chat reads. Omit to keep all." },
+          { "key": "melovoice", "displayName": "MeloTTS language", "aliases": ["melovoice"], "values": "ja, ko, zh", "description": "Japanese, Korean or Mandarin with ttsprovider=melo." },
           { "key": "kittenpicovoice", "displayName": "kittenpicovoice", "aliases": ["kittenpicovoice"], "values": "voice ID", "description": "Kitten TTS 2 Pico voice, such as es-sofia with ttsprovider=kittenpico." }
         ]
       },

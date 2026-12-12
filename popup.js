@@ -6,6 +6,9 @@ function setupCompactTtsVoices() {
     if (!voices) return;
     ['', '2', '10', '18'].forEach(suffix => {
         const anchor = document.getElementById('kittenTTS' + suffix);
+        document.querySelector('select[data-optionparam' + (suffix || '1') + '="kittenmodel"]')?.addEventListener('change', () => {
+            showCompactTtsVoices(document.getElementById('ttsProvider' + suffix).value, suffix);
+        });
         if (!anchor) return;
         Object.keys(voices).forEach(provider => {
             const section = document.createElement('div');
@@ -31,6 +34,11 @@ function setupCompactTtsVoices() {
 }
 
 function showCompactTtsVoices(provider, suffix) {
+    const worker = !!window.SSNCompactVoices?.[provider] || provider === 'kokoro' ||
+        (provider === 'kitten' && ['nano', 'micro', 'mini'].includes(document.querySelector('select[data-optionparam' + (suffix || '1') + '="kittenmodel"]')?.value));
+    const queue = worker || ['piper', 'espeak', 'edge', 'kitten'].includes(provider);
+    document.getElementById('ttsLive' + suffix)?.classList.toggle('hidden', !queue);
+    document.getElementById('ttsWarm' + suffix)?.classList.toggle('hidden', !worker);
     Object.keys(window.SSNCompactVoices || {}).forEach(key => {
         document.getElementById(key + 'TTS' + suffix)?.classList.toggle('hidden', key !== provider);
     });
@@ -4874,7 +4882,7 @@ function setupPageLinks(hideLinks, baseURL, streamID, password) {
     // List of parameters to ignore (TTS-related and standard ones)
     const ignoreParams = ['session', 'password', 'cohostauth', 'localserver', 'localserverport'];
   const ttsRelatedParams = [
-    'ttsprovider', 'lang', 'voice', 'rate', 'pitch',
+    'ttsprovider', 'ttslowlatency', 'ttschatlimit', 'melovoice', 'lang', 'voice', 'rate', 'pitch',
     'elevenlabskey', 'elevenlabsmodel', 'elevenlabsvoice', 'elevenlatency', 'elevenstability', 
     'elevensimilarity', 'elevenstyle', 'elevenspeakerboost', 'elevenrate',
     'googleapikey', 'googlevoice', 'googleaudioprofile', 'googlerate', 'googlelang',
@@ -5185,6 +5193,7 @@ function removeTTSProviderParams(url, selectedProvider=null) {
         kale: ['kalevoice'],
         mesm: ['mesmvoice'],
         kittenpico: ['kittenpicovoice'],
+        melo: ['melovoice'],
         kitten: ['kitten', 'kittentts', 'kittenvoice', 'kittenspeed', 'kittensamplerate', 'kittenmodel', 'kittenplayback'],
         piper: ['piper', 'pipertts', 'pipervoice', 'piperspeed'],
         espeak: ['espeak', 'espeaktts', 'espeakvoice', 'espeakspeed', 'espeakpitch', 'espeakvariant'],
@@ -12309,6 +12318,7 @@ const TTSManager = {  // this is for testing the audio I think; not for managing
                 speed: getParam('piperspeed') ? getNumber('piperspeed', 1.0) : 1.0
             },
 
+            lowLatency: !!getParam('ttslowlatency'),
             compact: window.SSNCompactVoices?.[provider] ? { voice: getOption(provider + 'voice'), stream: true } : null,
             // Kitten TTS settings
             kitten: {
@@ -12555,7 +12565,7 @@ const TTSManager = {  // this is for testing the audio I think; not for managing
                 if (!this.premiumQueueActive) await this.edgeTTS(text, settings, section);
             } else if (settings.service == "kokoro") {
                 if (!this.premiumQueueActive) {
-                    if (settings.kokoro.background || settings.kokoro.stream || settings.kokoro.dtype === 'fp32' ||
+                    if (settings.lowLatency || settings.kokoro.background || settings.kokoro.stream || settings.kokoro.dtype === 'fp32' ||
                         /^[fih][fm]_/.test(settings.kokoro.voice)) await this.neuralTTS(text, settings, section);
                     else await this.kokoroTTS(text, settings, section);
                 }
@@ -12598,7 +12608,8 @@ const TTSManager = {  // this is for testing the audio I think; not for managing
             const result = await this.neuralClient.speak({
                 engine: settings.service, text, voice: local.voice, model: local.model || 'nano',
                 speed: local.rate || local.speed || 1, device: local.device || 'auto', dtype: local.dtype || 'auto',
-                mac: /Mac/i.test(navigator.platform || navigator.userAgent), stream: !!local.stream, playbackOnly: !!local.stream, volume: settings.volume
+                mac: /Mac/i.test(navigator.platform || navigator.userAgent), stream: !!local.stream || settings.lowLatency,
+                playbackOnly: !!local.stream || settings.lowLatency, threads: settings.lowLatency ? 4 : 1, volume: settings.volume
             }, {
                 onProgress: progress => { if (this.neuralTest === token && progress.message) this.showFeedback(progress.message, 'info', section, 0); },
                 onStart: () => {
@@ -17249,10 +17260,15 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 });
 
 function getLocalTtsSample(provider, selectedVoice, piperVoice, espeakVoice, googleVoice) {
-    if (provider === 'kittenpico' || provider === 'kokoro' || provider === 'espeak') {
-        const id = (provider === 'espeak' ? espeakVoice : selectedVoice) || '';
-        const lang = provider === 'kokoro' ? { f: 'fr', h: 'hi', i: 'it' }[id[0]] : id.split('-')[0];
+    if (['kittenpico', 'kokoro', 'espeak', 'melo', 'piper'].includes(provider)) {
+        const id = (provider === 'espeak' ? espeakVoice : provider === 'piper' ? piperVoice : selectedVoice) || '';
+        const lang = provider === 'kokoro' ? { f: 'fr', h: 'hi', i: 'it' }[id[0]] : id.split(/[-_]/)[0];
         const samples = {
+            ja: 'こんにちは。今日は何をしますか。',
+            ko: '안녕하세요. 오늘은 무엇을 할까요?',
+            zh: '大家好。今天我们玩什么游戏？',
+            ar: 'مَرْحَبًا بِكُمْ فِي الْبَثِّ الْمُبَاشِرِ.',
+            is: 'Góðan daginn. Takk fyrir að horfa á.',
             de: 'Hallo, vielen Dank fürs Zuschauen. Was spielen wir heute?',
             fr: 'Bonjour tout le monde, comment allez-vous ?',
             hi: 'नमस्ते, आज हम कौन सा खेल खेलेंगे?',
@@ -17273,7 +17289,7 @@ function getLocalTtsSample(provider, selectedVoice, piperVoice, espeakVoice, goo
             pl: 'Witam wszystkich. Dziękuję za oglądanie. W co dzisiaj gramy?',
             tr: 'Herkese merhaba. Bugün ne oynuyoruz?'
         };
-        if (samples[lang] && !(provider === 'espeak' && lang === 'pt')) return samples[lang];
+        if (samples[lang] && !(['piper', 'espeak'].includes(provider) && lang === 'pt')) return samples[lang];
     }
     const voice = ['kittenpico', 'edge', 'kokoro'].includes(provider) ? selectedVoice :
         provider === 'piper' ? piperVoice : provider === 'espeak' ? espeakVoice : '';
@@ -17294,7 +17310,7 @@ function setupLocalTtsLanguageFilters() {
             const codes = { a: 'en', b: 'en', e: 'es', p: 'pt', f: 'fr', i: 'it', h: 'hi' };
             return /^[a-z][fm]_/.test(id) && voices.id.startsWith('kokoro') ? codes[id[0]] : id.slice(0, 2);
         };
-        const names = { en: 'English', fr: 'French', de: 'German', hi: 'Hindi', it: 'Italian', pt: 'Portuguese', ru: 'Russian', es: 'Spanish' };
+        const names = { en: 'English', ar: 'Arabic', da: 'Danish', fi: 'Finnish', is: 'Icelandic', no: 'Norwegian', sv: 'Swedish', fr: 'French', de: 'German', hi: 'Hindi', it: 'Italian', pt: 'Portuguese', ru: 'Russian', es: 'Spanish' };
         const available = new Set(Array.from(voices.options, option => languageOf(option.value)));
         const choices = [['', 'All languages'], ...Object.entries(names).filter(([id]) => available.has(id))];
         choices.forEach(function(choice) { filter.add(new Option(choice[1], choice[0])); });

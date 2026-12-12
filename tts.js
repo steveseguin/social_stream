@@ -159,6 +159,7 @@ TTS.normalizeSpeakOptions = function(options) {
     }
 
     var normalized = {};
+    if (options.chatLine === true) normalized.chatLine = true;
     if (typeof options.voice === "string" && options.voice.trim()) {
         normalized.voice = options.voice.trim();
     }
@@ -594,6 +595,17 @@ TTS.finishedAudio = function(e) {
 };
 
 TTS.queuePremiumTTS = function(text, allow, options) {
+    // Only automatic chat can be displaced. Explicit reads, commands, tips
+    // and alerts keep their original positions relative to the remaining chat.
+    if (TTS.chatLimit && !allow && options && options.chatLine) {
+        let waiting = 0;
+        for (let i = TTS.premiumQueueTTS.length - 1; i >= 0; i--) {
+            const item = TTS.premiumQueueTTS[i];
+            if (item && !item.allow && item.options && item.options.chatLine && ++waiting >= TTS.chatLimit) {
+                TTS.premiumQueueTTS.splice(i, 1);
+            }
+        }
+    }
     TTS.premiumQueueTTS.push({
         text: text,
         allow: !!allow,
@@ -1092,7 +1104,7 @@ TTS.configure = function(urlParams) {
     }
 
     TTS.compactVoices = {};
-    ['phonon', 'nanoedge', 'kale', 'mesm', 'kittenpico'].forEach(function(provider) {
+    ['phonon', 'nanoedge', 'kale', 'mesm', 'kittenpico', 'melo'].forEach(function(provider) {
         TTS.compactVoices[provider] = urlParams.get(provider + 'voice') || '';
     });
     if (window.location.protocol === "moz-extension:" && (["kokoro", "kitten", "piper"].includes(TTS.TTSProvider) ||
@@ -1349,6 +1361,17 @@ TTS.configure = function(urlParams) {
         TTS.ttscommandmembersonly = true;
     }
 
+    const local = TTS.TTSProvider;
+    const workerVoice = Object.prototype.hasOwnProperty.call(TTS.compactVoices, local) ||
+        local === "kokoro" || (local === "kitten" && TTS.kittenSettings.model !== "legacy");
+    TTS.lowLatency = workerVoice && urlParams.has("ttslowlatency") && urlParams.get("ttslowlatency") !== "0";
+    const limit = Number(urlParams.get("ttschatlimit"));
+    TTS.chatLimit = (workerVoice || ["edge", "piper", "espeak", "kitten"].includes(local)) &&
+        [3, 10, 25].includes(limit) ? limit : 0;
+    if (TTS.lowLatency && TTS.speech && !TTS.disableTTS && !TTS.neuroSyncEnabled) {
+        TTS.preloadSpeech(local);
+    }
+
     // Initialize Kokoro if needed
     if (TTS.useKokoroTTS && !TTS.useNeuralWorker("kokoro")) {
         try {
@@ -1572,6 +1595,7 @@ TTS.speak = function(text, allow = false, options = {}) {
         case "nanoedge":
         case "kale":
         case "mesm":
+        case "melo":
         case "kittenpico":
             if (!TTS.premiumQueueActive) TTS.neuralSpeech(text, TTS.TTSProvider, options);
             else TTS.queuePremiumTTS(text, allow, options);
@@ -2154,8 +2178,12 @@ TTS.speechMeta = function(data, allow = false) {
             chatname = sanitizeSpeechText(data.chatname.toLowerCase());
         }
 
-        function speakChat(text) {
+        function speakChat(text, normalChat) {
             var options = (TTS.TTSProvider === "piper" || TTS.TTSProvider === "espeak") && chatname ? { speechIntro: chatname } : {};
+            if (normalChat && !allow && !TTS.ttscommand && !data.event && !data.membership && !data.hasDonation && !data.donoValue) {
+                if (TTS.chatLimit) options.chatLine = true;
+                if (TTS.lowLatency && chatname) options.speechIntro = chatname + (TTS.English ? " says:" : ".");
+            }
             TTS.speak(text, allow, options);
         }
 
@@ -2247,15 +2275,15 @@ TTS.speechMeta = function(data, allow = false) {
             if (chatname) {
                 // NAME
                 if (TTS.English) {
-                    speakChat(chatname + " says: " + msgPlain);
+                    speakChat(chatname + " says: " + msgPlain, true);
                 } else {
-                    speakChat(chatname + ". " + msgPlain);
+                    speakChat(chatname + ". " + msgPlain, true);
                 }
             } else if (TTS.English) {
                 // NO NAME
-                speakChat("Someone says: " + msgPlain);
+                speakChat("Someone says: " + msgPlain, true);
             } else {
-                speakChat(msgPlain);
+                speakChat(msgPlain, true);
             }
         }
     } catch(e){
@@ -2274,7 +2302,7 @@ TTS.isNewKokoroVoice = function(voice) {
 TTS.useNeuralWorker = function(provider, voice) {
     if (provider === "kokoro" && /^(ff_siwis|if_sara|im_nicola|hf_alpha|hf_beta|hm_omega|hm_psi)$/.test(voice || TTS.kokoroSettings.voiceName)) return true;
     if (provider === "kitten") return !!TTS.kittenSettings.model && TTS.kittenSettings.model !== "legacy";
-    return provider === "kokoro" && (TTS.kokoroSettings.background || TTS.kokoroSettings.stream || TTS.kokoroSettings.dtype === "fp32");
+    return provider === "kokoro" && (TTS.lowLatency || TTS.kokoroSettings.background || TTS.kokoroSettings.stream || TTS.kokoroSettings.dtype === "fp32");
 };
 
 TTS.cancelNeuralSpeech = function() {
@@ -2283,17 +2311,39 @@ TTS.cancelNeuralSpeech = function() {
     if (TTS.neuralClient) TTS.neuralClient.cancel();
 };
 
+TTS.preloadSpeech = async function(provider) {
+    try {
+        if (!window.SSNNeuralTTS) await import('./shared/tts/neural-client.js');
+        if (TTS.neuralActive || !TTS.speech || !TTS.lowLatency || TTS.disableTTS || TTS.paused || TTS.TTSProvider !== provider) return;
+        if (!TTS.neuralClient) TTS.neuralClient = new window.SSNNeuralTTS.Client();
+        await TTS.neuralClient.preload(TTS.neuralRequest("", provider));
+    } catch (error) {
+        // Normal dispatch retries on the next message.
+        if (!TTS.neuralActive) TTS.neuralStatus = error.message;
+    }
+};
+
 TTS.neuralRequest = function(text, provider, options) {
     const settings = provider === "kokoro" ? TTS.kokoroSettings : provider === "kitten" ? TTS.kittenSettings :
         { voice: TTS.compactVoices && TTS.compactVoices[provider], stream: true };
-    const stream = !!settings.stream && !TTS.neuroSyncEnabled;
-    return {
-        engine: provider, text: text, model: settings.model || "nano",
+    const stream = (!!settings.stream || TTS.lowLatency) && !TTS.neuroSyncEnabled;
+    const request = {
+        engine: provider, text: text, threads: TTS.lowLatency ? 4 : 1, model: settings.model || "nano",
         voice: TTS.getVoiceOverride(options) || settings.voiceName || settings.voice,
         speed: settings.speed || 1, device: settings.device || "auto", dtype: settings.dtype || "auto",
         mac: TTS.isMacBrowserKokoro(), stream: stream, playbackOnly: stream,
         silent: !!TTS.neuroSyncEnabled, volume: TTS.normalizeVolume(TTS.volume)
     };
+    if (stream && TTS.lowLatency && options && options.speechIntro) {
+        let intro = TTS.cleanPunctuation(options.speechIntro);
+        if (TTS.replaceURLInLink) intro = TTS.replaceURLsWithSubstring(intro, "Link");
+        const message = text.slice(intro.length).trim();
+        if (intro && text.startsWith(intro + " ") && /[.:]$/.test(intro) && message &&
+            intro.length <= 96 && message.length <= 96 && /[\p{L}\p{N}]/u.test(message)) {
+            request.parts = [intro, message];
+        }
+    }
+    return request;
 };
 
 TTS.prepareQueuedSpeech = function() {
@@ -2934,14 +2984,16 @@ TTS.recallAudio = function(key) {
     return audio;
 };
 TTS.rememberAudio = function(key, audio) {
-    if (!key || !audio || !(audio.size > 44) || audio.size > 512 * 1024 || TTS.shortAudio.has(key)) return;
-    while (TTS.shortAudio.size >= 96 || TTS.shortAudioBytes + audio.size > 4 * 1024 * 1024) {
+    const size = audio && (audio.size || audio.byteLength);
+    if (!key || !(size > 44) || size > 512 * 1024 || TTS.shortAudio.has(key)) return;
+    while (TTS.shortAudio.size >= 96 || TTS.shortAudioBytes + size > 4 * 1024 * 1024) {
         const oldest = TTS.shortAudio.keys().next().value;
-        TTS.shortAudioBytes -= TTS.shortAudio.get(oldest).size;
+        const previous = TTS.shortAudio.get(oldest);
+        TTS.shortAudioBytes -= previous.size || previous.byteLength;
         TTS.shortAudio.delete(oldest);
     }
     TTS.shortAudio.set(key, audio);
-    TTS.shortAudioBytes += audio.size;
+    TTS.shortAudioBytes += size;
 };
 
 // Generate in SSApp and play in this overlay through the existing speech queue.
@@ -3435,11 +3487,11 @@ TTS.decodeSpeechSamples = function(data, sampleRate) {
 TTS.loadPhraseClip = function(id, sampleRate) {
     const key = id + "|" + sampleRate;
     if (!TTS.phraseClipCache[key]) {
-        // Exported ZIPs omit the optional recordings. Only the clip ID leaves the page.
+        // Prefer the packaged clip. Keep the hosted fallback for local pages without the recordings.
         const path = "./audio/tts-phrases/" + id + ".ogg";
         const url = new URL(path, TTS.scriptUrl || location.href);
         const local = /^(file|chrome-extension|moz-extension):$/.test(url.protocol);
-        const hosted = new URL(path, "https://socialstream.ninja/beta/");
+        const hosted = new URL(path, "https://socialstream.ninja/");
         const load = async () => {
             try {
                 const response = await fetch(url);
@@ -3555,18 +3607,25 @@ TTS.piperTTS = async function(text, options) {
         const pending = previous.catch(() => {}).then(async () => {
             if (premiumSerial !== TTS.premiumSerial) return null;
             const parts = TTS.splitSpeechIntro(text, options);
+            const samples = async part => {
+                const key = TTS.phraseKey("piper-pcm", part, [requestedVoice, speed]);
+                const saved = TTS.recallAudio(key);
+                if (saved) return saved;
+                const value = await piper.synthesize(part, speed, true);
+                if (premiumSerial === TTS.premiumSerial) TTS.rememberAudio(key, value);
+                return value;
+            };
             const clipId = TTS.getPhraseClipId(parts ? parts.message : text, requestedVoice);
             if (clipId) {
                 const sampleRate = (piper.voiceConfig && piper.voiceConfig.audio && piper.voiceConfig.audio.sample_rate) || 22050;
-                const clipAudio = await TTS.speakPhraseClip(clipId, parts, sampleRate,
-                    intro => piper.synthesize(intro, speed, true));
+                const clipAudio = await TTS.speakPhraseClip(clipId, parts, sampleRate, samples);
                 if (clipAudio) return clipAudio;
             }
             const key = TTS.phraseKey('piper', text, [requestedVoice, speed, parts && parts.intro]);
             const previousAudio = TTS.recallAudio(key);
             if (previousAudio) return previousAudio;
             const audio = parts ? await piper.synthesizeWithPause(parts.intro, parts.message, speed,
-                () => premiumSerial !== TTS.premiumSerial) : await piper.synthesize(text, speed);
+                () => premiumSerial !== TTS.premiumSerial, samples) : await piper.synthesize(text, speed);
             if (premiumSerial === TTS.premiumSerial) TTS.rememberAudio(key, audio);
             return audio;
         });

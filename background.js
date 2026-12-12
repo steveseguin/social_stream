@@ -5840,7 +5840,9 @@ function senderMuteKey(message, tab) {
 	const author = message.userid || message.username;
 	if (!author || !message.type) return "";
 	const channel = message.meta?.streamUsername || message.meta?.channelId || message.videoid || message.sourceName || "";
-	return JSON.stringify([normalizeSourceControlPlatform(message.type), tab?.id ?? message.tid, channel, String(author).toLowerCase()]);
+	// Match Dock's senderMuteKey. A handle and an account ID can have the same spelling.
+	return JSON.stringify([normalizeSourceControlPlatform(message.type), tab?.id ?? message.tid, channel,
+		message.userid ? "id" : "handle", message.userid ? String(author) : String(author).toLowerCase()]);
 }
 
 function applySenderModeration(message, action, duration, tab) {
@@ -5866,7 +5868,8 @@ function applySenderModeration(message, action, duration, tab) {
 			senderMutes.set(key, until);
 			setTimeout(() => { if (senderMutes.get(key) === until) senderMutes.delete(key); }, duration * 1000);
 		}
-		sendToDestinations({ timeoutUser: { username: payload.chatname, type: payload.type, duration } });
+		// Name-only timeout packets would also hide unrelated users on older displays.
+		sendToDestinations({ timeoutUser: { senderKey: key, type: payload.type, duration } });
 	}
 	if (payload.messageId && payload.tid != null) requestSourceModeration("moderateSender", payload);
 	return true;

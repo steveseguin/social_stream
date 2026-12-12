@@ -292,20 +292,49 @@ export class NostrPlugin extends SocketPlugin {
     if (!address) throw new Error('Enter a live stream naddr or its 30311 address.');
     this.channel = address;
     this.channelName = address.slice(6, 14) + '... / ' + address.slice(71);
-    if (!this.retry) this.since = Math.floor(Date.now() / 1000);
+    if (!this.retry) {
+      this.since = Math.floor(Date.now() / 1000);
+      this.latest = this.since;
+      this.recentIds = new Map();
+    }
+    // Keep the whole overlap, including bursts with more IDs than the normal socket cache.
+    // A relay can send stored events newest first. Commit the cursor only after EOSE.
+    const since = this.since;
+    let caughtUp = false;
+    const advance = () => {
+      const next = this.latest - 60;
+      if (next <= this.since) return;
+      this.since = next;
+      for (const time of this.recentIds.keys()) {
+        if (time < next) this.recentIds.delete(time);
+      }
+    };
     this.listen(socketUrl(values.relay), run, values, socket => {
-      socket.send(JSON.stringify(['REQ', 'ssn-chat', { kinds: [1311], '#a': [address], since: this.since }]));
+      socket.send(JSON.stringify(['REQ', 'ssn-chat', { kinds: [1311], '#a': [address], since }]));
     }, raw => {
       let frame;
       try { frame = JSON.parse(raw); } catch (_) { return; }
       if (!Array.isArray(frame) || frame[1] !== 'ssn-chat') return;
       if (frame[0] === 'CLOSED') return this.failed(run, 'Subscription refused. Check the relay.');
-      if (frame[0] === 'EOSE') return this.ready();
+      if (frame[0] === 'EOSE') {
+        caughtUp = true;
+        advance();
+        return this.ready();
+      }
       const event = frame[2];
       if (frame[0] !== 'EVENT' || !event || event.kind !== 1311 || !event.id || !event.content ||
-          typeof event.pubkey !== 'string' || !Number.isFinite(event.created_at) || event.created_at < this.since ||
+          typeof event.pubkey !== 'string' || !Number.isFinite(event.created_at) || event.created_at < since ||
           !Array.isArray(event.tags) || !event.tags.some(tag => Array.isArray(tag) && tag[0] === 'a' && tag[1] === address)) return;
       if (this.state !== 'connected') this.ready();
+      const time = Math.min(event.created_at, Math.floor(Date.now() / 1000));
+      if (time >= this.since) {
+        if (!this.recentIds.has(time)) this.recentIds.set(time, new Set());
+        const ids = this.recentIds.get(time);
+        if (ids.has(event.id)) return;
+        ids.add(event.id);
+        this.latest = Math.max(this.latest, time);
+        if (caughtUp) advance();
+      }
       this.deliver({ chatname: event.pubkey.slice(0, 8) + '...', userid: event.pubkey,
         chatmessage: String(event.content), timestamp: event.created_at * 1000 }, event.id);
     });

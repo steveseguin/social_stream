@@ -3,7 +3,7 @@ import { ort as gpuRuntime, env, AutoTokenizer, phonemize, phonemizeKokoro } fro
 import '../utils/hostedAssets.js';
 import { splitText, chunksToWav } from './pcm.js';
 
-let ort, cpuRuntime;
+let ort, cpuRuntime, cpuThreads = 1;
 gpuRuntime.env.wasm.numThreads = 1;
 const speechAssets = self.SSNHostedAssetURL('../../thirdparty/neural-tts/', import.meta.url);
 gpuRuntime.env.wasm.wasmPaths = speechAssets;
@@ -59,7 +59,7 @@ async function inferenceRuntime(gpu) {
                 const [cpu, binary] = await Promise.all([
                     import('../../thirdparty/neural-tts/ort.wasm.min.mjs'), runtime('ort-wasm-simd-threaded.wasm')
                 ]);
-                cpu.env.wasm.numThreads = 1;
+                cpu.env.wasm.numThreads = cpuThreads;
                 cpu.env.wasm.wasmBinary = binary;
                 cpuRuntime = cpu;
             } catch (_) { cpuRuntime = gpuRuntime; }
@@ -77,11 +77,16 @@ async function inferenceRuntime(gpu) {
 }
 
 async function initialize(options, progress, recovery) {
+    // Only already isolated pages can share WASM memory. No changes to
+    // the page's COOP/COEP policies are needed for single-thread operation.
+    if (!cpuRuntime && self.crossOriginIsolated && typeof SharedArrayBuffer === 'function') {
+        cpuThreads = Math.max(1, Math.min(4, Math.floor((navigator.hardwareConcurrency || 2) / 2), Math.floor(options.threads || 1)));
+    }
     const compact = ['phonon', 'nanoedge', 'kale', 'mesm', 'kittenpico'].includes(options.engine);
     // Pico has one graph per language. Nano Edge and Kale share one across all voices.
     let model = options.model;
     if (options.engine === 'kittenpico') model = (options.voice || 'en').slice(0, 2);
-    if (options.engine === 'phonon' || options.engine === 'mesm') model = options.voice;
+    if (options.engine === 'phonon' || options.engine === 'mesm' || options.engine === 'melo') model = options.voice;
     const key = [options.engine, model, options.device, options.dtype, !!options.mac].join(':');
     if (session && modelKey === key && !recovery) return;
     if (session) await session.release();
@@ -90,6 +95,15 @@ async function initialize(options, progress, recovery) {
     voices.clear();
     device = 'wasm';
     dtype = 'q8';
+    let adapter;
+    if (options.engine === 'kokoro' || options.engine === 'melo') {
+        const requestedDevice = recovery ? recovery.device : options.device;
+        if (requestedDevice !== 'wasm' && !(options.mac && requestedDevice === 'auto')) {
+            try { adapter = navigator.gpu && await navigator.gpu.requestAdapter(); } catch (_) {}
+        }
+        if (requestedDevice === 'webgpu' && !adapter) throw new Error('GPU speech is unavailable. Choose Automatic or CPU.');
+        if (adapter) device = 'webgpu';
+    }
     if (compact) {
         const onnx = options.engine !== 'phonon' && options.engine !== 'mesm';
         const [{ loadCompactVoice }, cpu] = await Promise.all([
@@ -97,15 +111,20 @@ async function initialize(options, progress, recovery) {
         ]);
         session = await loadCompactVoice(options, url => asset(url, reportProgress), runtime, kokoroBase, multilingualPhonemes, cpu);
         dtype = { phonon: 'q8', nanoedge: 'fp32', kale: 'int8', mesm: 'int8', kittenpico: 'int8' }[options.engine];
-    } else if (options.engine === 'kokoro') {
-        const requestedDevice = recovery ? recovery.device : options.device;
-        const requestedDtype = recovery ? recovery.dtype : options.dtype;
-        let adapter;
-        if (requestedDevice !== 'wasm' && !(options.mac && requestedDevice === 'auto')) {
-            try { adapter = navigator.gpu && await navigator.gpu.requestAdapter(); } catch (_) {}
+    } else if (options.engine === 'melo') {
+        const voice = options.voice || 'ja';
+        if (!['ja', 'ko', 'zh'].includes(voice)) throw new Error('Choose Japanese, Korean or Mandarin.');
+        const { loadMelo } = await import('./melo.js');
+        dtype = 'fp32';
+        const load = async () => loadMelo(await inferenceRuntime(device === 'webgpu'), voice, device, url => asset(url, progress));
+        try { session = await load(); }
+        catch (error) {
+            if (device !== 'webgpu' || options.device !== 'auto') throw error;
+            device = 'wasm';
+            session = await load();
         }
-        if (requestedDevice === 'webgpu' && !adapter) throw new Error('GPU speech is unavailable. Choose Automatic or CPU.');
-        if (adapter) device = 'webgpu';
+    } else if (options.engine === 'kokoro') {
+        const requestedDtype = recovery ? recovery.dtype : options.dtype;
         dtype = requestedDtype === 'auto' ? (device === 'webgpu' ? (adapter.features.has('shader-f16') ? 'fp16' : 'fp32') : 'q8') : requestedDtype;
         if (device === 'wasm' && dtype === 'fp16') throw new Error('FP16 speech requires a compatible GPU. Choose Automatic, Compact or Full quality.');
         if (device === 'webgpu' && dtype === 'fp16' && !adapter.features.has('shader-f16')) {
@@ -250,16 +269,39 @@ self.onmessage = async function(event) {
     try {
         reportProgress = progress;
         await initialize(options, progress);
+        const threads = () => device === 'wasm' && cpuRuntime && cpuRuntime !== gpuRuntime &&
+            !['mesm', 'phonon'].includes(options.engine) ? cpuThreads : 1;
+        if (options.preload) {
+            if (options.engine === 'kokoro') {
+                const voice = options.voice || 'af_aoede';
+                if (/^[a-z][fm]_[a-z]+$/.test(voice) && !voices.has(voice)) {
+                    voices.set(voice, new Float32Array(await asset(kokoroBase + 'voices/' + voice + '.bin', progress)));
+                }
+            } else if (options.engine === 'kitten') {
+                const voice = kittenConfig.config.voice_aliases[options.voice] || options.voice;
+                const table = kittenConfig.voices[voice];
+                if (table && !voices.has(voice)) voices.set(voice, new Float32Array(await asset(new URL(table.file, speechAssets).href, progress)));
+            }
+            if (device !== 'webgpu') {
+                self.postMessage({ id, result: { device, dtype, threads: threads() } });
+                return;
+            }
+            // Run the first GPU pass before chat starts to compile the shaders.
+            // Discard the output. It must never reach the player or the phrase cache.
+            options.text = options.engine === 'melo' ? ({ ja: 'はい', ko: '네', zh: '好' }[options.voice] || 'はい') : 'Hi.';
+        }
+        const sampleRate = session.sampleRate || 24000;
         const parts = splitText(options.text, options.stream ? 120 : 240), chunks = [];
         const playbackOnly = options.playbackOnly && options.stream && !options.silent;
         let count = 0;
         const emit = samples => {
-            if (device !== 'webgpu') validateAudio(samples, false);
+            if (device !== 'webgpu' || options.engine === 'melo') validateAudio(samples, device === 'webgpu');
+            if (options.preload) { count++; return; }
             if (!playbackOnly) chunks.push(samples);
             // Transfer owned PCM directly when nobody requested a second copy as a WAV.
             if (options.stream) {
                 const owned = playbackOnly && samples.byteLength === samples.buffer.byteLength;
-                progress({ chunk: owned ? samples : samples.slice(), sampleRate: 24000, index: count });
+                progress({ chunk: owned ? samples : samples.slice(), sampleRate, index: count });
             }
             count++;
         };
@@ -271,7 +313,7 @@ self.onmessage = async function(event) {
             while (true) {
                 try { generated = await synthesize(parts[i], options, progress, emit); break; }
                 catch (error) {
-                    if (!error.neuralInferenceFailure || options.engine !== 'kokoro' || device !== 'webgpu') throw error;
+                    if (!error.neuralInferenceFailure || device !== 'webgpu') throw error;
                     if (dtype === 'fp16') {
                         progress({ message: 'Trying full precision on the GPU…' });
                         await initialize(options, progress, { device: 'webgpu', dtype: 'fp32' });
@@ -290,8 +332,8 @@ self.onmessage = async function(event) {
         }
         if (!count) throw new Error('No speech was generated.');
         const fadeEdges = options.engine !== 'phonon' && options.engine !== 'mesm';
-        const blob = playbackOnly ? null : chunksToWav(chunks, 24000, 0, fadeEdges);
-        self.postMessage({ id, result: { blob, device, dtype, chunks: count } });
+        const blob = playbackOnly || options.preload ? null : chunksToWav(chunks, sampleRate, 0, fadeEdges);
+        self.postMessage({ id, result: { blob, device, dtype, threads: threads(), chunks: count } });
     } catch (error) { self.postMessage({ id, error: error.message || String(error) }); }
     finally { reportProgress = null; busy = false; }
 };

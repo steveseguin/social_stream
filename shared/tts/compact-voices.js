@@ -93,6 +93,11 @@ self.SSNCompactVoices = {
         "edwin": ["Edwin"],
         "hugh": ["Hugh"]
     },
+    melo: {
+        "ja": ["Japanese"],
+        "ko": ["Korean"],
+        "zh": ["Mandarin Chinese"]
+    },
     kittenpico: {
         "en-eleanor": ["English - Eleanor", 189],
         "en-edith": ["English - Edith", 522616],

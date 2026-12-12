@@ -7486,6 +7486,10 @@ function enableBackgroundKeepAlive() {
 					} else if (messageData.messageId) {
 						outgoingMessage.meta = { messageId: String(messageData.messageId) };
 					}
+					if (messageData.isChatOwner === true) {
+						outgoingMessage.meta = outgoingMessage.meta || {};
+						outgoingMessage.meta.isOwner = true;
+					}
 					if (messageData.wordFilterConnection && outgoingMessage.meta) {
 						const sentAt = messageData.publishedAt && new Date(messageData.publishedAt).getTime();
 						if (sentAt > 0) {

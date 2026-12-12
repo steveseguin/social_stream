@@ -48,3 +48,15 @@ byte offsets of the float32 tables in the pinned, uncompressed voice packs.
 For ONNX Runtime Web, nano-decoder.onnx converts float64 Cast targets, constants
 and type annotations to float32. The Pico adapter changes the float64 Cast
 before CumSum to float32 in memory. Both use the original model weights.
+
+MeloTTS by MyShell.ai (MIT), Japanese, Korean and Chinese.
+https://github.com/myshell-ai/MeloTTS
+Model data, vocabulary and pronunciation dictionaries are fetched on demand
+from the MeloTTS ONNX export by MiaoMint.
+https://huggingface.co/MiaoMint/MeloTTS-ONNX/tree/7a50512ba14a067701943e18b6636a6a18e7c69a
+
+Additional Piper voices are downloaded from rhasspy/piper-voices.
+https://huggingface.co/rhasspy/piper-voices/tree/5e5cbfd83ff2692b1220d72e3effc4a4a62c6dd7
+See the individual voice model cards for dataset credits and terms.
+Arabic ClArTTS uses the Classical Arabic Text-to-Speech corpus
+(https://www.clartts.com/, CC BY 4.0, https://creativecommons.org/licenses/by/4.0/).

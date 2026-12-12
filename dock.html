@@ -5012,6 +5012,16 @@
 			}
 
 			var timedOutUsers = {};
+			const timedOutSenders = new Map();
+
+			// Automatic mutes use the same account and source scope as background.js.
+			function senderMuteKey(message) {
+				const author = message.userid || message.username;
+				if (!author || !message.type) return "";
+				const channel = message.meta?.streamUsername || message.meta?.channelId || message.videoid || message.sourceName || "";
+				return JSON.stringify([normalizeSourceControlType(message.type), message.tid, channel,
+					message.userid ? "id" : "handle", message.userid ? String(author) : String(author).toLowerCase()]);
+			}
 			
 			var transitionType = [];
 
@@ -7660,7 +7670,7 @@
 				}
 			}
 
-			function deleteMessages(data, deleteOnlyLast=false, forceRemove=false) {
+			function deleteMessages(data, deleteOnlyLast=false, forceRemove=false, mutedSender="") {
 				let selector = "";
 				let matchField = "";
 				const cloudReceipt = data[cloudReceiptInfo];
@@ -7677,7 +7687,10 @@
 				const matchesKickChatroom = message => !kickChatroom ||
 					String(message.meta && message.meta.chatroomId) === String(kickChatroom);
 				const deleteSourceName = (data.delete.meta && (data.delete.meta.sourceDisplayName || (data.delete.type === "twitch" && data.delete.meta.twitchDisplayName))) || data.delete.chatname;
-				if (data.delete.meta && data.delete.meta.messageId) {
+				const matchesSender = message => !mutedSender || senderMuteKey(message) === mutedSender;
+				if (mutedSender) {
+					selector = ".highlight-chat";
+				} else if (data.delete.meta && data.delete.meta.messageId) {
 					const sourceSelector = data.delete.type ? dataAttributeSelector("data-source-type", data.delete.type) : "";
 					selector = ".highlight-chat" + sourceSelector;
 				} else if (data.delete.id) {
@@ -7715,13 +7728,13 @@
 				selectedQueue.concat(autoShowQueue).forEach(node => {
 					if (node.matches(selector)) nodes.add(node);
 				});
-				let matches = Array.from(nodes).filter(node => matchesCloudReceipt(node.rawContents || {}) && matchesVpzoneChannel(node.rawContents || {}) && matchesKickChatroom(node.rawContents || {}) && (!nativeId ||
+				let matches = Array.from(nodes).filter(node => matchesSender(node.rawContents || {}) && matchesCloudReceipt(node.rawContents || {}) && matchesVpzoneChannel(node.rawContents || {}) && matchesKickChatroom(node.rawContents || {}) && (!nativeId ||
 					String(getNativeSourceControlMessageId(node.rawContents || {})) === String(nativeId))
 				).map(node => ({ node, id: node.dataset.mid, type: node.dataset.sourceType }));
 				const pending = historyMissedLiveBuffer.concat(queue.map(item => item.contents), messageBuffer.map(item => item.contents));
 				if (featuredMessage) pending.push(featuredMessage);
 				pending.forEach(message => {
-					if (!matchesCloudReceipt(message)) return;
+					if (!matchesSender(message) || !matchesCloudReceipt(message)) return;
 					if (data.delete.type && String(message.type) !== String(data.delete.type)) return;
 					if (!matchesVpzoneChannel(message)) return;
 					if (!matchesKickChatroom(message)) return;
@@ -9116,7 +9129,18 @@
 					};
 				} else if ("timeoutUser" in data) {
 					try {
-						if (data.timeoutUser.username && data.timeoutUser.type && data.timeoutUser.duration) {
+						const { senderKey, duration } = data.timeoutUser;
+						if (typeof senderKey === "string" && senderKey) {
+							if (!Number.isInteger(duration) || duration < 1 || duration > 1209600) return true;
+							const until = Date.now() + duration * 1000;
+							if ((timedOutSenders.get(senderKey) || 0) < until) {
+								timedOutSenders.set(senderKey, until);
+								setTimeout(() => {
+									if (timedOutSenders.get(senderKey) === until) timedOutSenders.delete(senderKey);
+								}, duration * 1000);
+							}
+							deleteMessages({ delete: {} }, false, true, senderKey);
+						} else if (data.timeoutUser.username && data.timeoutUser.type && data.timeoutUser.duration) {
 							// Optional: Add visual feedback for timed out users
 
 							timedOutUsers[data.timeoutUser.username+":"+data.timeoutUser.type] = Date.now() + data.timeoutUser.duration*1000;
@@ -12742,6 +12766,7 @@
 						data.type = data.type.toString();
 						showType = data.type;
 					}
+					if (timedOutSenders.size && timedOutSenders.get(senderMuteKey(data)) > Date.now()) return;
 					var safeDataId = escapeAttributeValue(data.id);
 					var safeDataType = escapeAttributeValue(data.type);
 					if (stripDonationData){

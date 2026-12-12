@@ -6,6 +6,12 @@
   const DEFAULT_REMOTE_PIPER_BASE = 'https://largefiles.socialstream.ninja/piper';
   const HUGGING_FACE_PIPER_BASE = 'https://huggingface.co/rhasspy/piper-voices/resolve/main';
   const PIPER_VOICE_PATHS = {
+    'ar_JO-clartts-medium': 'ar/ar_JO/clartts/medium/ar_JO-clartts-medium.onnx',
+    'da_DK-talesyntese-medium': 'da/da_DK/talesyntese/medium/da_DK-talesyntese-medium.onnx',
+    'fi_FI-harri-medium': 'fi/fi_FI/harri/medium/fi_FI-harri-medium.onnx',
+    'is_IS-bui-medium': 'is/is_IS/bui/medium/is_IS-bui-medium.onnx',
+    'no_NO-talesyntese-medium': 'no/no_NO/talesyntese/medium/no_NO-talesyntese-medium.onnx',
+    'sv_SE-nst-medium': 'sv/sv_SE/nst/medium/sv_SE-nst-medium.onnx',
     'en_US-hfc_female-medium': 'en/en_US/hfc_female/medium/en_US-hfc_female-medium.onnx',
     'en_US-amy-medium': 'en/en_US/amy/medium/en_US-amy-medium.onnx',
     'en_US-danny-low': 'en/en_US/danny/low/en_US-danny-low.onnx',
@@ -52,6 +58,12 @@
       
       // Available voices
       this.availableVoices = {
+        'ar_JO-clartts-medium': 'Arabic (ClArTTS) - Medium',
+        'da_DK-talesyntese-medium': 'Danish (Talesyntese) - Medium',
+        'fi_FI-harri-medium': 'Finnish (Harri) - Medium',
+        'is_IS-bui-medium': 'Icelandic (Bui) - Medium',
+        'no_NO-talesyntese-medium': 'Norwegian (Talesyntese) - Medium',
+        'sv_SE-nst-medium': 'Swedish (NST) - Medium',
         // US English voices
         'en_US-hfc_female-medium': 'US Female (HFC) - Medium',
         'en_US-amy-medium': 'US Female (Amy) - Medium',
@@ -321,10 +333,10 @@
     }
 
     // One clip keeps sender and message together in the playback/skip queue.
-    async synthesizeWithPause(intro, message, speed = 1.0, cancelled = () => false) {
-      const first = await this.synthesize(intro, speed, true);
+    async synthesizeWithPause(intro, message, speed = 1.0, cancelled = () => false, generatePart = part => this.synthesize(part, speed, true)) {
+      const first = await generatePart(intro);
       if (cancelled()) return null;
-      const second = await this.synthesize(message, speed, true);
+      const second = await generatePart(message);
       if (cancelled()) return null;
       const sampleRate = this.voiceConfig.audio?.sample_rate || 22050;
       const pauseSamples = Math.round(sampleRate * 0.3);
@@ -647,6 +659,10 @@
         const modelBasePath = voicePath.replace(/\.onnx$/i, '');
         bases.push(`${trimmed}/${prefix}${modelBasePath}`);
       };
+      // Fetch new language packs directly when the built-in host has no copy.
+      if (/^(ar_JO|da_DK|fi_FI|is_IS|no_NO|sv_SE)-/.test(voiceId) && this.remoteBaseUrl === DEFAULT_REMOTE_PIPER_BASE) {
+        addMappedBase(HUGGING_FACE_PIPER_BASE.replace(/main$/, '5e5cbfd83ff2692b1220d72e3effc4a4a62c6dd7'));
+      }
       addBase(this.localPiperBase);
       addBase(this.extensionPiperBase);
       addBase(this.remoteBaseUrl);
