@@ -307,3 +307,16 @@ self.SSNPiperVoices = {
     "uz_UZ-cv30fd02-medium": ["Uzbek", "Hammaga salom. Bugun nima o'ynaymiz?", 63],
     "cy_GB-bu_tts-medium": ["Welsh", "Helo bawb. Diolch am wylio. Beth ydyn ni am ei chwarae heddiw?", 77]
 };
+
+// Supertonic uses one model and the same ten speakers across all languages.
+self.SSNSupertonicLanguages = {
+    na: 'Mixed languages', ar: 'Arabic', bg: 'Bulgarian', hr: 'Croatian', cs: 'Czech', da: 'Danish',
+    nl: 'Dutch', en: 'English', et: 'Estonian', fi: 'Finnish', fr: 'French', de: 'German', el: 'Greek',
+    hi: 'Hindi', hu: 'Hungarian', id: 'Indonesian', it: 'Italian', ja: 'Japanese', ko: 'Korean',
+    lv: 'Latvian', lt: 'Lithuanian', pl: 'Polish', pt: 'Portuguese', ro: 'Romanian', ru: 'Russian',
+    sk: 'Slovak', sl: 'Slovenian', es: 'Spanish', sv: 'Swedish', tr: 'Turkish', uk: 'Ukrainian', vi: 'Vietnamese'
+};
+self.SSNCompactVoices.supertonic = {};
+for (const id of ['F1', 'F2', 'F3', 'F4', 'F5', 'M1', 'M2', 'M3', 'M4', 'M5']) {
+    self.SSNCompactVoices.supertonic[id] = [id + (id[0] === 'F' ? ' (Female)' : ' (Male)')];
+}

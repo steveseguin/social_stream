@@ -1140,8 +1140,10 @@ TTS.configure = function(urlParams) {
         }
     }
 
+    TTS.supertonicLanguage = urlParams.get('supertoniclang') || 'na';
+    TTS.supertonicDevice = TTS.normalizeKokoroDevice(urlParams.get('supertonicdevice'));
     TTS.compactVoices = {};
-    ['phonon', 'nanoedge', 'kale', 'mesm', 'sano', 'paradee', 'kittenmini', 'kaletiny', 'kittenpico', 'melo'].forEach(function(provider) {
+    ['phonon', 'nanoedge', 'kale', 'mesm', 'sano', 'paradee', 'kittenmini', 'kaletiny', 'kittenpico', 'melo', 'supertonic'].forEach(function(provider) {
         TTS.compactVoices[provider] = urlParams.get(provider + 'voice') || '';
     });
     if (window.location.protocol === "moz-extension:" && (["kokoro", "kitten", "piper"].includes(TTS.TTSProvider) ||
@@ -1408,6 +1410,29 @@ TTS.configure = function(urlParams) {
     TTS.catchUp = (workerVoice || ["edge", "piper", "espeak", "kitten"].includes(local)) && enabled("ttscatchup");
     TTS.pronunciations = TTS.parsePronunciations(urlParams.get("ttspronounce"));
     TTS.lowLatency = workerVoice && enabled("ttslowlatency");
+    // Never put a prompt on a live overlay. Only open it on an explicit local setup visit.
+    if (local === 'supertonic' && !TTS.hostSpeech && urlParams.get('supertonicsetup') === '1') {
+        import('./shared/tts/neural-client.js').then(function() {
+            const client = window.SSNNeuralTTS;
+            if (client.supertonicAccepted() || TTS.hostSpeech || TTS.TTSProvider !== 'supertonic') return;
+            const dialog = document.createElement('dialog');
+            dialog.setAttribute('aria-label', 'Supertonic 3 setup');
+            dialog.style.maxWidth = 'min(30em, 80vw)';
+            const cancel = document.createElement('button');
+            cancel.type = 'button';
+            cancel.textContent = 'Cancel';
+            cancel.onclick = () => dialog.close();
+            dialog.onclose = () => dialog.remove();
+            const notice = client.supertonicNotice('Accept license', () => {
+                dialog.close();
+                if (TTS.lowLatency && TTS.speech && !TTS.neuroSyncEnabled) TTS.preloadSpeech('supertonic');
+            });
+            notice.append(' ', cancel);
+            dialog.appendChild(notice);
+            document.body.appendChild(dialog);
+            dialog.showModal();
+        }).catch(error => console.error('[Supertonic]', error));
+    }
     const limit = Number(urlParams.get("ttschatlimit"));
     TTS.chatLimit = (workerVoice || ["edge", "piper", "espeak", "kitten"].includes(local)) &&
         [3, 10, 25].includes(limit) ? limit : 0;
@@ -1647,6 +1672,7 @@ TTS.speak = function(text, allow = false, options = {}) {
         case "kale":
         case "mesm":
         case "melo":
+        case "supertonic":
         case "sano":
         case "paradee":
         case "kaletiny":
@@ -2420,6 +2446,10 @@ TTS.neuralRequest = function(text, provider, options) {
         savePhrases: !!TTS.savePhrases, playbackRate: TTS.chatRate || 1,
         silent: !!TTS.neuroSyncEnabled, volume: TTS.normalizeVolume(TTS.volume)
     };
+    if (provider === 'supertonic') {
+        request.voice = TTS.supertonicLanguage + '-' + (request.voice || 'F1');
+        request.device = TTS.supertonicDevice;
+    }
     if (stream && TTS.lowLatency && options && options.speechIntro) {
         let intro = TTS.cleanPunctuation(options.speechIntro);
         if (TTS.replaceURLInLink) intro = TTS.replaceURLsWithSubstring(intro, "Link");
@@ -3138,7 +3168,14 @@ TTS.ssappSpeech = async function(text, options, hosted) {
             }
             return { key, blob };
         };
-        const parts = hosted?.parts || [text];
+        let parts = hosted?.parts || [text];
+        if (hosted?.engine === 'supertonic' && TTS.lowLatency && text.length <= 1000) {
+            // Start playing the first sentence while SSApp generates the next one.
+            const { splitText } = await import('./shared/tts/pcm.js');
+            if (serial !== TTS.premiumSerial) return;
+            const sentences = parts.flatMap(part => splitText(part, 120)).filter(part => /[\p{L}\p{N}]/u.test(part));
+            if (sentences.length) parts = sentences;
+        }
         let next = getPart(parts[0]);
         for (let i = 0; i < parts.length; i++) {
             const audio = await next;

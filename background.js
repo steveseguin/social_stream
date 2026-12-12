@@ -16602,21 +16602,23 @@ var localSpeechTail = Promise.resolve();
 function localSpeechOptions(value) {
 	if (!(window.ninjafy || window.electronApi) || !settings.ttshost || !value) return;
 	const engine = value.engine;
-	if (!['mesm', 'phonon', 'kale', 'nanoedge', 'sano', 'paradee', 'kittenmini', 'kaletiny', 'kittenpico', 'melo', 'kitten', 'kokoro', 'piper'].includes(engine)) return;
+	if (!['mesm', 'phonon', 'kale', 'nanoedge', 'sano', 'paradee', 'kittenmini', 'kaletiny', 'kittenpico', 'melo', 'kitten', 'kokoro', 'piper', 'supertonic'].includes(engine)) return;
 	for (const n of [1, 2, 10, 18]) {
 		const option = key => settings[key]?.['optionparam' + n];
 		if (settings.ttshost['param' + n] !== true || option('ttsprovider') !== engine) continue;
 		const model = engine === 'kitten' ? option('kittenmodel') : 'nano';
 		if (!['nano', 'micro', 'mini'].includes(model) || model !== value.model) continue;
 		const kokoro = engine === 'kokoro';
-		const voice = option(kokoro ? 'voicekokoro' : engine + 'voice') ||
+		const supertonic = engine === 'supertonic';
+		const voice = supertonic ? (option('supertoniclang') || 'na') + '-' + (option('supertonicvoice') || 'F1') :
+			option(kokoro ? 'voicekokoro' : engine + 'voice') ||
 			(kokoro ? 'af_aoede' : engine === 'kitten' ? 'expr-voice-4-f' : '');
 		if (value.voice && voice !== value.voice) continue;
 		if (typeof value.voice !== 'string' || !/^[a-z0-9_-]{0,64}$/i.test(value.voice)) continue;
 		return {
 			engine, model, voice, text: value.text, silent: true,
 			preload: value.preload === true && settings.ttslowlatency?.['param' + n] === true,
-			device: kokoro && option('kokorodevice') || 'auto',
+			device: (kokoro || supertonic) && option(engine + 'device') || 'auto',
 			dtype: kokoro && option('kokorodtype') || 'auto',
 			mac: /Mac/i.test(navigator.platform), threads: 4,
 			speed: (kokoro || engine === 'kitten' || engine === 'piper') && Number.isFinite(value.speed) ?

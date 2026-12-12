@@ -144,6 +144,7 @@ body::before {
     transition: transform 0.3s ease-out;
 }
 
+.custom-chat-font .message { font-family: inherit; }
 .message {
     background: rgba(0, 255, 0, 0.03);
     border: 1px solid rgba(0, 255, 0, 0.2);
@@ -568,6 +569,7 @@ body::before {
             _gf.href = "https://fonts.googleapis.com/css2?family=" +
                 encodeURIComponent(_safe).replace(/%20/g, "+") + ":wght@400;500;600;700&display=swap";
             document.head.appendChild(_gf);
+            document.body.classList.add("custom-chat-font");
             document.body.style.fontFamily = "'" + _safe + "', monospace";
         }
     }

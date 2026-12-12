@@ -95,3 +95,10 @@ https://github.com/Ampixa/sanoTTS/tree/aa1deb1e3914cf53e64cd4958d7acc9a4b31ce5a
 Arabic language data uses libtashkeel via Piper (MIT, see sano/TASHKEEL-LICENSE.txt).
 Voice weights are downloaded separately.
 https://huggingface.co/ampixa/sanoTTS/tree/72ad9e997d03724e100aa0ca86200cd67ab5e8f2
+
+Supertonic 3 by Supertone Inc. (2026). The unmodified ONNX models, index
+and preset voice styles download directly from Supertone on first use.
+https://huggingface.co/Supertone/supertonic-3/tree/3cadd1ee6394adea1bd021217a0e650ede09a323
+Use is subject to the BigScience Open RAIL-M license, including the use
+restrictions in Attachment A. Clearly disclose AI-generated speech.
+https://huggingface.co/Supertone/supertonic-3/blob/3cadd1ee6394adea1bd021217a0e650ede09a323/LICENSE

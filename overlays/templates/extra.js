@@ -30,7 +30,7 @@
 			{ key: "fg", label: "Text colour", type: "color", group: "Style", default: "ffffff" },
 			SSO.f.font("Poppins"),
 			{ key: "fontsize", label: "Text size", type: "range", group: "Style", default: 44, min: 14, max: 160, step: 1 }
-		],
+		].concat(SSO.pictureFields(.5)),
 		presets: [
 			{ name: "Study ring", tags: ["cozy", "simple"], values: {} },
 			{ name: "Tomato", tags: ["cute", "cozy"], values: { style: "tomato", bgopacity: 0, font: "Fredoka" } },
@@ -77,6 +77,7 @@
 			}
 			var W = c.work * 60000, R = c.rest * 60000, L = (c.long || c.rest) * 60000;
 			var cycle = 4 * W + 3 * R + L;
+			SSO.addPicture(el, c);
 			var label = el.querySelector(".po-label"), time = el.querySelector(".po-time"), round = el.querySelector(".po-round");
 			var arc = el.querySelector(".arc"), barFill = el.querySelector(".po-bar div"), tom = el.querySelector(".tom");
 			function tick() {

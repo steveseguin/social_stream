@@ -132,6 +132,9 @@ legend { padding: 0 6px; font-weight: 600; font-size: 13px; color: var(--muted);
 .out .row > * + * { margin-left: 8px; }
 .out input { flex: 1; min-width: 0; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--panel-2); font-family: ui-monospace, Consolas, monospace; font-size: 13px; }
 .out .hint { color: var(--muted); font-size: 13px; margin-top: 6px; }
+.ed-tools #zoom { min-width: 40px; margin-left: 5px; }
+.stage.actual { align-items: flex-start; justify-content: flex-start; overflow: auto; }
+.stage.actual .frame-box { flex: none; margin: auto; }
 .stage.strip { justify-content: flex-start; align-items: flex-start; overflow: auto; -webkit-overflow-scrolling: touch; }
 .stage.strip .frame-box { flex-shrink: 0; margin: 8px 12px; box-shadow: none; }
 .stage.strip iframe { pointer-events: none; }

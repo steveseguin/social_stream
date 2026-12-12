@@ -106,6 +106,7 @@
 			}
 			if (value("motion") === "off" || (id === "retro8" && value("speed") === 0)) return "still";
 			if (id === "diorama" && value("turn") === 0 || id === "lanterns3d" && value("motion") === "hang") return "subtle";
+			if (id === "city" && value("scene") === "harbor" && value("festival")) return "full";
 			if (subtleScenes[id] && has(subtleScenes[id], value("scene"))) return "subtle";
 			if ((isStory && id !== "johnnycastaway") || info.group === "photos" || has(subtleEngines, engine) ||
 				has("pixelscenes fireplace ferrywatch world2077", id)) return "subtle";
@@ -154,7 +155,8 @@
 			if (background) {
 				// The original island alternates day and night on its own eight-hour schedule.
 				if (id === "johnnycastaway") daytime = "cycle";
-				if (id === "habitats" && value("scene") === "forest" && value("forest") === "cycle") daytime = "cycle";
+				if (id === "habitats" && ((value("scene") === "forest" && value("forest") === "cycle") ||
+					(value("scene") === "koi" && value("pond") === "cycle"))) daytime = "cycle";
 				if (id === "fishtank" || value("transparent") === true || value("sky") === "clear" || id === "splat" && value("bg") === "none") flags.push("transparent");
 				if (noOverlayText()) flags.push("no-text");
 				if (fixedCamera()) flags.push("fixed-camera");
@@ -201,7 +203,8 @@
 		"pixel-city-in-the-snow",
 		"harbour-at-dawn",
 		"harbour-in-the-morning-mist",
-		"harbour-at-night"
+		"harbour-at-night",
+		"harbour-fireworks"
 	]);
 	addPictures("wilds", [
 		"misty-valley-at-sunrise",
@@ -240,7 +243,8 @@
 		"red-desert-world-rising",
 		"ice-world-rising",
 		"world-of-fire-seen-from-an-asteroid",
-		"old-forest-day-to-night"
+		"old-forest-day-to-night",
+		"koi-pond-day-to-night"
 	]);
 	addPictures("retro8", [
 		"8-bit-forest-by-day",

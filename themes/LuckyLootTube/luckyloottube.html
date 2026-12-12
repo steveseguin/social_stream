@@ -456,6 +456,7 @@ text-shadow:
 
 
 /* Message text */
+.custom-chat-font .message { font-family: inherit; }
 .message {
 color: var(--text);
 font-size: var(--msgSize);
@@ -641,6 +642,7 @@ if (urlParams.has("fontfamily")) {
         _gf.rel = "stylesheet";
         _gf.href = "https://fonts.googleapis.com/css2?family=" + encodeURIComponent(_safe).replace(/%20/g, "+") + ":wght@400;500;600;700&display=swap";
         document.head.appendChild(_gf);
+        document.body.classList.add("custom-chat-font");
         document.body.style.fontFamily = "'" + _safe + "', sans-serif";
     }
 }

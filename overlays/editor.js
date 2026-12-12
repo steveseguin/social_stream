@@ -605,13 +605,11 @@ document.addEventListener("DOMContentLoaded", function () {
 			var el = $("form").querySelector('[data-key="' + f.key + '"]');
 			if (el) { el.style.display = visible(f) ? "" : "none"; }
 		});
-		if (typeof def.alertTrigger === "function") {
-			var session = $("f-session");
-			if (session) {
-				var section = session.closest("fieldset");
-				section.hidden = Array.prototype.every.call(section.querySelectorAll("[data-key]"), function (row) { return row.style.display === "none"; });
-			}
-		}
+		$("form").querySelectorAll("fieldset").forEach(function (section) {
+			section.hidden = Array.prototype.every.call(section.querySelectorAll("[data-key]"), function (row) {
+				return row.style.display === "none";
+			});
+		});
 	}
 
 	// ---------- preview + output ----------
@@ -664,21 +662,44 @@ document.addEventListener("DOMContentLoaded", function () {
 		var base = def.sizeFor ? def.sizeFor(cfg, false, strip) : def.size;
 		return [SSO.clamp(Math.round(size[0] || base[0]), 50, 7680), SSO.clamp(Math.round(size[1] || base[1]), 20, 4320)];
 	}
+	var actualSize = false;
+	$("zoom").addEventListener("click", function () {
+		actualSize = !actualSize;
+		fit();
+	});
 	function fit() {
 		var s = currentSize();
-		var stage = $("stage");
+		var stage = $("stage"), zoom = $("zoom"), box = $("box");
+		var center = !stage.classList.contains("actual") || box.clientWidth !== s[0] || box.clientHeight !== s[1];
 		stage.className = "stage" + (strip ? " strip" : "");
 		if (!strip) { stage.style.height = ""; }
 		// In a strip one picture fills the width, whatever its height: the rest are a swipe away, and a tall one
 		// scrolls down inside the preview.
 		var scale = strip ? Math.min((stage.clientWidth - 24) / 344, 1) : Math.min((stage.clientWidth - 40) / s[0], (stage.clientHeight - 40) / s[1], 1);
 		if (strip) { stage.style.height = SSO.clamp(Math.round(s[1] * scale) + 16, 200, Math.round(window.innerHeight * 0.62)) + "px"; }
+		// Keep the iframe at the requested OBS dimensions. Zoom only changes the view of it.
+		if (still || scale >= 1) { actualSize = false; }
+		zoom.disabled = scale >= 1;
+		zoom.textContent = actualSize ? "Fit" : "1:1";
+		zoom.title = actualSize ? "Fit preview to window" : "Preview at actual size";
+		zoom.setAttribute("aria-label", zoom.title);
+		if (actualSize) {
+			scale = 1;
+			stage.classList.add("actual");
+			stage.tabIndex = 0;
+		} else {
+			stage.removeAttribute("tabindex");
+		}
 		var frame = $("preview");
 		frame.style.width = s[0] + "px";
 		frame.style.height = s[1] + "px";
 		frame.style.transform = "scale(" + scale + ")";
-		$("box").style.width = (s[0] * scale) + "px";
-		$("box").style.height = (s[1] * scale) + "px";
+		box.style.width = (s[0] * scale) + "px";
+		box.style.height = (s[1] * scale) + "px";
+		if (actualSize && center) {
+			stage.scrollLeft = (stage.scrollWidth - stage.clientWidth) / 2;
+			stage.scrollTop = (stage.scrollHeight - stage.clientHeight) / 2;
+		}
 	}
 	$("sizePreset").addEventListener("change", function () {
 		sizeTouched = !!this.value;
@@ -1039,7 +1060,7 @@ document.addEventListener("DOMContentLoaded", function () {
 	if (still) {
 		document.body.className += " studio-still";
 		$("sizeGrp").style.display = "none";
-		$("replay").style.display = "none";
+		$("replay").parentNode.style.display = "none";
 		document.querySelector(".obs-test").style.display = "none";
 		$("url").parentNode.style.display = "none";
 		stillWarn = document.createElement("div");

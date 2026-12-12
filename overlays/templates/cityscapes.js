@@ -136,6 +136,7 @@
 	// layer at a lower resolution, so a layer's pixel size does not always say how big to draw it. And sc.own holds the
 	// pack's own cached bands (see drift), emptied whenever the size or resolution changes.
 	function scene(host, o) {
+		o.variableFps = "city";
 		var sc = K.scene(host, o), base = sc.layer;
 		sc.own = {}; sc.shift = 0;
 		sc.onresize = function () { sc.own = {}; };
@@ -984,16 +985,30 @@
 		var k = sc.k, hp = L.height, r = L.hu * k / hp, y0 = Math.round((y - cutTop(sc)) * k), x0 = Math.round(x * k), sy = 0, hh, f, off, dw, v;
 		if (Math.abs(r - 1) < 0.01) { r = 1; }
 		dw = r === 1 ? L.width : L.wu * k;
+		// Adjacent full-resolution strips with the same offset are one continuous
+		// copy. Scaled reflections and individually lit rows still draw separately.
+		var join = r === 1 && !flick, start = 0, rows = 0, left;
 		if (mirror) { g.setTransform(-1, 0, 0, 1, sc.cv.width, 0); } else { g.setTransform(1, 0, 0, 1, 0, 0); }
 		while (sy < hp) {
 			f = sy / hp; hh = Math.min(hp - sy, 2 + Math.floor(f * 6 * k / r)); v = sy * r;
 			if (y0 + v + hh * r > 0 && y0 + v < sc.cv.height) {
 				off = (a0 + (a1 - a0) * f) * k * (Math.sin(T * speed + v * 0.045 / k) + 0.5 * Math.sin(T * speed * 1.73 + v * 0.11 / k));
 				if (flick) { g.globalAlpha = 1 - flick * (0.5 + 0.5 * Math.sin(v * 2.1 + T * 3.3 + 4 * Math.sin(v * 0.37))); }
-				g.drawImage(L, 0, sy, L.width, hh, x0 + Math.round(off), y0 + v, dw, hh * r);
+				off = x0 + Math.round(off);
+				if (join) {
+					if (rows && left !== off) {
+						g.drawImage(L, 0, start, L.width, rows, left, y0 + start, dw, rows);
+						rows = 0;
+					}
+					if (!rows) { start = sy; left = off; }
+					rows += hh;
+				} else {
+					g.drawImage(L, 0, sy, L.width, hh, off, y0 + v, dw, hh * r);
+				}
 			}
 			sy += hh;
 		}
+		if (rows) { g.drawImage(L, 0, start, L.width, rows, left, y0 + start, dw, rows); }
 		g.globalAlpha = 1;
 		g.setTransform(k, 0, 0, k, 0, -cutTop(sc) * k);
 		if (mirror) { g.translate(sc.W, 0); g.scale(-1, 1); }
@@ -3191,12 +3206,97 @@
 		}
 		smoke.step = function (p, dt) { p.vx += (-26 - p.vx) * dt * 0.25; };
 
+		// The sky and the rippled highlights on the water share one timeline.
+		function makeFestival() {
+			var colors = [c3, [255, 97, 120], [80, 208, 255], [156, 131, 255]];
+			var shows = [[0.9, 0.64, 244, 180], [2.45, 0.35, 193, 147], [3.3, 0.76, 270, 115],
+				[5.5, 0.46, 227, 202], [6.1, 0.72, 181, 110]];
+			var lights = colors.map(function (col) { return K.glow(css(col), 64, 0.19); });
+			var R = K.seeded("harbour-lights"), sparks = [], age = 0, i, a, len;
+			for (i = 0; i < 96; i++) {
+				a = i * 2.39996;
+				len = 0.18 + 0.89 * Math.sqrt(R());
+				sparks.push([Math.cos(a) * len, Math.sin(a) * len, 1.24 + R() * 1.36, R() * TAU]);
+			}
+			function spray(g, t, size, tint, light, faint) {
+				var j, b, fade, x, y, u, v, tail, r, trail, q, drag = 1 - Math.exp(-1.55 * t);
+				g.lineCap = "round"; g.lineWidth = 2.2; g.strokeStyle = css(tint);
+				g.fillStyle = css(mx(tint, WHITE, 0.65));
+				g.globalAlpha = 0.52 * Math.exp(-t * 2.25);
+				g.drawImage(light, -size, -size, size * 2, size * 2);
+				for (j = 0; j < sparks.length; j += faint ? 2 : 1) {
+					b = sparks[j];
+					if (t >= b[2]) { continue; }
+					fade = Math.min(1, t * 4.5, (b[2] - t) * 1.25);
+					tail = Math.max(t * 0.2, t - 0.46 - 0.19 * Math.sin(b[3]));
+					trail = 1 - Math.exp(-1.55 * tail);
+					x = b[0] * size * drag - 7 * t * t; y = b[1] * size * drag + 29 * t * t;
+					u = b[0] * size * trail - 7 * tail * tail; v = b[1] * size * trail + 29 * tail * tail;
+					q = (t - tail) * (t - tail);
+					g.globalAlpha = fade * 0.63;
+					g.beginPath(); g.moveTo(u, v);
+					g.quadraticCurveTo((u + x) * 0.5 + 9 * q, (v + y) * 0.5 - 42 * q, x, y); g.stroke();
+					r = 5 + 4 * fade;
+					g.globalAlpha = fade * (0.78 + 0.22 * Math.sin(15 * t + b[3]));
+					g.drawImage(light, x - r, y - r, 2 * r, 2 * r);
+					g.fillRect(x - 1.6, y - 1.6, 3.2, 3.2);
+				}
+			}
+			function reflection(g, t, size, tint, light) {
+				var j, u, x, w, fade = Math.min(1, (2.2 - t) * 0.65), span = size * (0.2 + 0.8 * (1 - Math.exp(-t * 2)));
+				g.globalAlpha = 0.37 * fade; g.drawImage(light, -span, 0, 2 * span, 335);
+				g.fillStyle = css(tint);
+				for (j = 0; j < 34; j++) {
+					u = j / 34;
+					x = span * Math.sin(j * 43.1 + t * 3) * (0.17 + 0.27 * u);
+					w = (9 + 42 * u) * (0.75 + 0.45 * Math.sin(t * 9 + j));
+					g.globalAlpha = fade * (0.32 + 0.21 * Math.sin(j * 1.72 + t * 7)) * (1 - u);
+					g.fillRect(x - w / 2, 12 + 305 * u + Math.sin(t * 3 + j) * 3, w, 1.3 + 2 * u);
+				}
+			}
+			return function (g, dt, water) {
+				if (!water) { age += dt; }
+				var interval = 40 / Math.min(1.6, Math.max(0.65, S.detail)), round = Math.floor(age / interval);
+				var tick = age % interval, W = sc.W, j, show, t, x, y, size, color, u;
+				if (tick > 9) { return; }
+				var faint = window.SSO_FRAMES && window.SSO_FRAMES.level() > 0;
+				g.save(); g.globalCompositeOperation = "lighter";
+				for (j = 0; j < shows.length; j++) {
+					show = shows[j]; t = tick - show[0];
+					if (t < (water ? 0 : -0.85) || t > (water ? 2.2 : 2.65)) { continue; }
+					x = W * (round % 2 ? 1 - show[1] : show[1]);
+					y = show[2] + sc.top * 0.74;
+					size = Math.min(show[3], W * 0.245);
+					color = (round + j) % colors.length;
+					g.save();
+					if (water) {
+						g.translate(x, HZ);
+						reflection(g, t, size, colors[color], lights[color]);
+					} else if (t < 0) {
+						u = -t / 0.85;
+						g.translate(x + u * 28, y + (HZ - y) * u * u);
+						g.drawImage(lights[color], -13, -13, 26, 26);
+						g.fillStyle = "#fff6d3"; g.fillRect(-2, -2, 4, 4);
+						g.strokeStyle = css(colors[color], 0.7); g.lineWidth = 2;
+						g.beginPath(); g.moveTo(0, 0); g.lineTo(3, 6 + u * 66); g.stroke();
+					} else {
+						g.translate(x, y);
+						spray(g, t, size, colors[color], lights[color], faint);
+					}
+					g.restore();
+				}
+				g.restore();
+			};
+		}
+		var festival = o && o.festival ? makeFestival() : null;
+
 		sc.frame = function (g, dt) {
 			var W = sc.W, k = sc.k, j, C, L, x, y, a, d = dt * S.speed, s = ks(), sx = sunU * W, oy = HZ - CH0, p, ph, tx, hy, sw, bob;
 			T += d;
 			slide(sc, g, 70);
 			put(g, sky(), k, 0, 0);
 			for (j = 0; j < 2; j++) { C = clouds[j]; drift(sc, g, "cl" + j, C.tex, T * C.sp, C.y, C.bw, C.h); }
+			if (festival) { festival(g, d, false); }
 			birds(g, W, d);
 			put(g, water(), k, 0, HZ);
 			wobble(sc, g, refl(), -RM, HZ, T, 1.5, 10, 1.2, false);
@@ -3205,6 +3305,7 @@
 			g.globalAlpha = 0.55; drift(sc, g, "d16", ripple, T * 14 + 700, HZ + 190, 2500, 1080 - HZ - 190);
 			g.globalAlpha = 1;
 			if (sunUp) { glitter(g, sx, HZ + 4, 1076, d, 30, 220, 0.9 * dim); }
+			if (festival) { festival(g, d, true); }
 			// smoke from the chimney, drifting off on the breeze
 			smokeAcc += d;
 			if (smokeAcc > 0.3) { smokeAcc = 0; p = smoke.spawn(); if (p) { p.x = stackPos[0] + K.rnd(-3, 3); p.y = stackPos[1]; p.vx = K.rnd(-6, 2); p.vy = K.rnd(-30, -20); p.life = K.rnd(7, 11); p.img = puff; p.size = K.rnd(16, 22); p.grow = K.rnd(9, 15); p.a = 0.4; p.fade = 0.85; } }
@@ -3292,7 +3393,8 @@
 		{ name: "Pixel city in the snow", tags: ["retro", "winter", "christmas", "city", "snow", "night"], values: { scene: "pixel", weather: "snow", c1: "0e1a3a", c2: "5f7fb8", c3: "ffd98a" } },
 		{ name: "Harbour at dawn", tags: ["cozy", "elegant", "city", "ocean", "sunrise"], values: { scene: "harbor" } },
 		{ name: "Harbour in the morning mist", tags: ["cozy", "simple", "city", "ocean", "fog", "sunrise"], values: { scene: "harbor", weather: "fog", c1: "4a6078", c2: "e8c9b8", c3: "fff0d0" } },
-		{ name: "Harbour at night", tags: ["elegant", "pro", "city", "ocean", "night"], values: { scene: "harbor", time: "night" } }
+		{ name: "Harbour at night", tags: ["elegant", "pro", "city", "ocean", "night"], values: { scene: "harbor", time: "night" } },
+		{ name: "Harbour fireworks", tags: ["cozy", "city", "night", "ocean", "fireworks", "celebration"], values: { scene: "harbor", time: "night", festival: true } }
 	].filter(function (p) { return !!SSO.ENGINES["city-" + p.values.scene]; });
 	SSO.register({
 		id: "city",
@@ -3306,10 +3408,12 @@
 			{ key: "time", label: "Time of day", type: "select", group: "Scene", default: "", options: [["", "Scene default"], ["local", "Follow local time"], ["dawn", "Dawn"], ["golden", "Golden hour"], ["sunset", "Sunset"], ["dusk", "Dusk"], ["night", "Night"]], show: { scene: TIMED } },
 			{ key: "weather", label: "Weather", type: "select", group: "Scene", default: "", options: [["", "Scene default"], ["local", "Follow local weather"], ["clear", "Clear"], ["rain", "Rain"], ["fog", "Fog"], ["snow", "Snow"]] },
 			SSO.weatherPlaceField({ weather: "local" }),
+			{ key: "festival", label: "Fireworks", type: "bool", group: "Scene", default: false, show: { scene: "harbor" } },
 			{ key: "c1", label: "Sky colour (blank = the scene's own)", type: "color", group: "Colours", default: "" },
 			{ key: "c2", label: "Glow colour (blank = the scene's own)", type: "color", group: "Colours", default: "" },
 			{ key: "c3", label: "Lights colour (blank = the scene's own)", type: "color", group: "Colours", default: "" },
 			{ key: "speed", label: "Speed", type: "range", group: "Motion", default: 1, min: 0.2, max: 3, step: 0.1 },
+			K.frameRateField(),
 			{ key: "detail", label: "How busy (traffic, windows, birds)", type: "range", group: "Motion", default: 1, min: 0.3, max: 2, step: 0.1 },
 			{ key: "sharp", label: "Picture sharpness (lower is lighter on the computer)", type: "range", group: "Motion", default: 1, min: 0.5, max: 1, step: 0.05, help: "The pixel-art city keeps its own pixel grid and ignores this: it is already the lightest of the six." }
 		],
@@ -3324,7 +3428,7 @@
 				SSO.cleanup(host); host.textContent = "";
 				SSO.startEngine("city-" + c.scene, host, {
 					c1: c.c1 || look[0], c2: c.c2 || look[1], c3: c.c3 || look[2], speed: c.speed, detail: c.detail,
-					weather: weather, time: timed, quality: c.sharp, layout: c.layout
+					weather: weather, time: timed, quality: c.sharp, layout: c.layout, festival: c.festival
 				});
 			}
 			SSO.sceneTime(root, TIMED.indexOf(c.scene) === -1 ? "" : c.time, function (phase) {

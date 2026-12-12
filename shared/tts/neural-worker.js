@@ -96,7 +96,7 @@ async function initialize(options, progress, recovery) {
     device = 'wasm';
     dtype = 'q8';
     let adapter;
-    if (options.engine === 'kokoro' || options.engine === 'melo' || options.engine === 'kittenmini') {
+    if (options.engine === 'kokoro' || options.engine === 'melo' || options.engine === 'kittenmini' || options.engine === 'supertonic') {
         const requestedDevice = recovery ? recovery.device : options.device;
         if (requestedDevice !== 'wasm' && !(options.mac && requestedDevice === 'auto')) {
             try { adapter = navigator.gpu && await navigator.gpu.requestAdapter(); } catch (_) {}
@@ -122,12 +122,13 @@ async function initialize(options, progress, recovery) {
         }
         dtype = { phonon: 'q8', nanoedge: 'fp32', kale: 'int8', mesm: 'int8', kittenpico: 'int8',
             kittenmini: 'int8', paradee: 'int8', kaletiny: 'int8', piper: 'fp32', sano: session.dtype }[options.engine];
-    } else if (options.engine === 'melo') {
-        const voice = options.voice || 'ja';
-        if (!['ja', 'ko', 'zh'].includes(voice)) throw new Error('Choose Japanese, Korean or Mandarin.');
-        const { loadMelo } = await import('./melo.js');
+    } else if (options.engine === 'melo' || options.engine === 'supertonic') {
+        const melo = options.engine === 'melo';
+        const voice = options.voice || (melo ? 'ja' : 'na-F1');
+        if (melo && !['ja', 'ko', 'zh'].includes(voice)) throw new Error('Choose Japanese, Korean or Mandarin.');
+        const factory = melo ? (await import('./melo.js')).loadMelo : (await import('./supertonic.js')).loadSupertonic;
         dtype = 'fp32';
-        const load = async () => loadMelo(await inferenceRuntime(device === 'webgpu'), voice, device, url => asset(url, progress));
+        const load = async () => factory(await inferenceRuntime(device === 'webgpu'), voice, device, url => asset(url, reportProgress));
         try { session = await load(); }
         catch (error) {
             if (device !== 'webgpu' || options.device !== 'auto') throw error;
@@ -298,7 +299,9 @@ self.onmessage = async function(event) {
                 const table = kittenConfig.voices[voice];
                 if (table && !voices.has(voice)) voices.set(voice, new Float32Array(await asset(new URL(table.file, speechAssets).href, progress)));
             }
-            if (device !== 'webgpu') {
+            if (session.prepare) await session.prepare(options.voice);
+            // Supertonic shares its graphs across speakers. Load each style, but compile the GPU shaders only once.
+            if (device !== 'webgpu' || (options.engine === 'supertonic' && session.warmedUp)) {
                 self.postMessage({ id, result: { device, dtype, threads: threads() } });
                 return;
             }
@@ -315,6 +318,7 @@ self.onmessage = async function(event) {
         let count = 0;
         const emit = samples => {
             if (device !== 'webgpu' || session.speak) validateAudio(samples, device === 'webgpu');
+            if (options.engine === 'supertonic') session.warmedUp = true;
             if (options.preload) { count++; return; }
             if (!playbackOnly) chunks.push(samples);
             // Transfer owned PCM directly when nobody requested a second copy as a WAV.

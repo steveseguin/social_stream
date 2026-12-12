@@ -58,12 +58,6 @@
 		fitReadout(root, wrap, el, origin, padding);
 		return el;
 	}
-	function timerPicture(el, c) {
-		var image = SSO.addPicture(el, c);
-		if (image && !c.bgopacity) {
-			image.onload = function () { el.style.padding = ".25em .5em"; };
-		}
-	}
 	function tick(fn, ms) { fn(); setInterval(fn, ms || 250); }
 
 	SSO.addStyle([
@@ -547,7 +541,7 @@
 				if (c.style === "bar") { html += '<div class="cd-bar" style="background:' + SSO.rgba(c.fg, 0.18) + '"><div style="background:' + accent + '"></div></div>'; }
 			}
 			el.innerHTML = html;
-			timerPicture(el, c);
+			SSO.addTimerPicture(el, c);
 			var big = el.querySelector(".tm-big");
 			var units = el.querySelector(".cd-units");
 			var arc = el.querySelector(".arc");
@@ -634,7 +628,7 @@
 			var el = stage(root, c, "tm sw" + (c.inline ? " inline" : ""));
 			el.style.cssText = boxStyle(c);
 			el.innerHTML = (c.label ? '<div class="tm-label" style="color:' + SSO.color(c.accent) + '">' + esc(c.label) + "</div>" : "") + '<div class="tm-big"></div>';
-			timerPicture(el, c);
+			SSO.addTimerPicture(el, c);
 			var big = el.querySelector(".tm-big");
 			var start;
 			var key = "stopwatch:" + c.since + ":" + c.label;

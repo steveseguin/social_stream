@@ -49,10 +49,11 @@
 
     async function saveGreeting(key, entry) {
         // One transaction across all overlays on this origin. At most 64 x 256 KiB.
-        if (entry.bytes > 256 * 1024) return;
+        if (entry.saved || entry.result.fromDisk || entry.bytes > 256 * 1024) return;
         const db = await openGreetings();
         const store = db.transaction('audio', 'readwrite').objectStore('audio');
-        store.put({ ...entry, saved: Date.now() }, key);
+        entry.saved = Date.now();
+        store.put(entry, key);
         const keys = store.index('saved').getAllKeys();
         keys.onsuccess = () => {
             for (const old of keys.result.slice(0, -64)) store.delete(old);
@@ -272,12 +273,19 @@
         }
     };
 
+    // Gate warmup, previews and queued speech before either cache or the worker is used.
     Client.prototype.generate = function(options, progress) {
+        if (options.engine === 'supertonic' && !supertonicAccepted()) {
+            return Promise.reject(new Error('Accept the Supertonic 3 license in TTS settings or on the Compare voices page in this browser.'));
+        }
         const self = this, key = phraseKey(options);
+        const diskKey = key && options.savePhrases && greetings.has(options.text.toLowerCase()) ? 'v1:' + key : '';
         const cached = key && this.recent.get(key);
         if (cached) {
             this.recent.delete(key);
             this.recent.set(key, cached);
+            // Another overlay may have generated this greeting without saving it.
+            if (diskKey) saveGreeting(diskKey, cached).catch(function() {});
             if (progress) cached.frames.forEach(progress);
             return Promise.resolve(Object.assign({}, cached.result, { cached: true }));
         }
@@ -292,7 +300,6 @@
             this.stopWorker();
         }
         if (this.worker && this.threads !== (options.threads || 1)) this.stopWorker();
-        const diskKey = key && options.savePhrases && greetings.has(options.text.toLowerCase()) ? 'v1:' + key : '';
         const job = this.pending = { key, diskKey, id: ++this.nextId, preload: options.preload, progress, bytes: 0, frames: [] };
         job.promise = new Promise(function(resolve, reject) {
             job.resolve = resolve;
@@ -403,5 +410,39 @@
             if (serial === this.serial) { this.player = null; this.ready = this.speaking = false; }
         }
     };
-    global.SSNNeuralTTS = { Client: Client };
+
+    // Keep consent in the profile running inference. Never copy it into settings or overlay URLs.
+    const licenseKey = 'ssn.supertonic3.license';
+    const licenseRevision = '3cadd1ee6394adea1bd021217a0e650ede09a323';
+    function supertonicAccepted() {
+        try { return global.localStorage.getItem(licenseKey) === licenseRevision; }
+        catch (_) { return false; }
+    }
+
+    function supertonicNotice(action, onAccept) {
+        const notice = document.createElement('div');
+        const terms = document.createElement('a');
+        terms.href = 'https://huggingface.co/Supertone/supertonic-3/blob/' + licenseRevision + '/LICENSE';
+        terms.target = '_blank';
+        terms.rel = 'noopener noreferrer';
+        terms.textContent = 'Supertonic 3 license';
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.textContent = action;
+        const status = document.createElement('span');
+        status.setAttribute('role', 'status');
+        notice.append('I agree to the ', terms, ' and its use restrictions. I will tell my audience the speech is AI-generated. ', button, status);
+        button.onclick = function() {
+            try { global.localStorage.setItem(licenseKey, licenseRevision); } catch (_) {}
+            if (!supertonicAccepted()) {
+                status.textContent = ' Allow local storage to save your choice.';
+                return;
+            }
+            notice.remove();
+            onAccept();
+        };
+        return notice;
+    }
+
+    global.SSNNeuralTTS = { Client, supertonicAccepted, supertonicNotice };
 })(window);

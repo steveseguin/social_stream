@@ -51,6 +51,7 @@
     border-bottom: 1px dashed #9d977f; font-family: Consolas, "Courier New", monospace;
     transform: none; box-shadow: 2px 0 3px #1b1b172b;
 }
+.studio-thermal.custom-chat-font .message { font-family: inherit; }
 .studio-thermal .message .name { font-size: .86em; }
 .studio-thermal .message .text { font-size: .95em; }
 .studio-thermal .message.studio-paid { border-top: 2px solid #535643; }

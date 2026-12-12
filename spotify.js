@@ -712,7 +712,19 @@ class SpotifyIntegration {
             .replace('{time}', new Date(until).toLocaleString());
         const error = new Error(message);
         error.code = 'SPOTIFY_QUOTA';
+        error.retryAt = until;
         return error;
+    }
+
+    schedulePollRetry(retryAt) {
+        this.stopPolling();
+        // A saved quota deadline can outlast the maximum browser timer delay.
+        const delay = Math.min(2147483647, Math.max(0, retryAt - Date.now()));
+        this.pollRetryTimer = setTimeout(() => {
+            if (!this.settings?.spotifyEnabled || !this.accessToken) return;
+            if (Date.now() < retryAt) this.schedulePollRetry(retryAt);
+            else this.startPolling();
+        }, delay);
     }
 
     startPolling() {
@@ -782,16 +794,7 @@ class SpotifyIntegration {
                 const retryAfter = response.headers.get('Retry-After') || '30';
                 console.warn(`Spotify rate limit hit. Waiting ${retryAfter} seconds`);
                 
-                // Stop polling temporarily
-                this.stopPolling();
-                
-                // Resume after the retry period
-                this.pollRetryTimer = setTimeout(() => {
-                    if (this.settings?.spotifyEnabled) {
-                        this.startPolling();
-                    }
-                }, parseInt(retryAfter) * 1000);
-                
+                this.schedulePollRetry(Date.now() + parseInt(retryAfter, 10) * 1000);
                 return null;
             }
 
@@ -878,7 +881,7 @@ class SpotifyIntegration {
         } catch (error) {
             if (signal.aborted) return null;
             if (error.code === 'SPOTIFY_QUOTA') {
-                this.stopPolling();
+                this.schedulePollRetry(error.retryAt);
                 this.callbacks.onTrackUpdate?.({ status: 'error', track: null, message: error.message });
             } else console.warn('Spotify API error:', error);
         }

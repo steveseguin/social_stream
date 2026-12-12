@@ -792,11 +792,16 @@
 
     // All birds use the same box and lighting. Draw their parts in a single batch,
     // after Three has updated the joint transforms and before it draws the shadows.
-    let flock;
+    let flock, parachutes;
     function updateFlock() {
-        let count = 0, colorsChanged = false;
+        let count = 0, colorsChanged = false, falling = 0;
         G.players.forEach(c => {
             if (c.disposed) return;
+            if (c.chute) {
+                parachutes.setMatrixAt(falling, c.chute.matrixWorld);
+                parachutes.setColorAt(falling, c.chute.color);
+                falling++;
+            }
             const recolor = c.firstPart !== count;
             c.firstPart = count;
             for (const part of c.parts) {
@@ -816,6 +821,14 @@
         if (colorsChanged) {
             flock.instanceColor.addUpdateRange(0, count * 3);
             flock.instanceColor.needsUpdate = true;
+        }
+        if (parachutes) {
+            parachutes.count = falling;
+            parachutes.visible = falling > 0;
+            if (falling) {
+                parachutes.instanceMatrix.needsUpdate = true;
+                parachutes.instanceColor.needsUpdate = true;
+            }
         }
     }
 
@@ -1091,10 +1104,19 @@
             this.dropping = true;
             this.group.position.set(x, height, z);
             if (!this.chute) {
-                this.chute = new THREE.Mesh(
-                    new THREE.ConeGeometry(1.3, 1.0, 8, 1, true),
-                    new THREE.MeshPhongMaterial({ color: pick([0xff5555, 0x55aaff, 0xffcc44, 0x66dd77]), side: THREE.DoubleSide, flatShading: true })
-                );
+                // All players drop together. Reuse the canopy geometry and lighting across rounds.
+                if (!parachutes) {
+                    parachutes = new THREE.InstancedMesh(
+                        new THREE.ConeGeometry(1.3, 1.0, 8, 1, true),
+                        new THREE.MeshPhongMaterial({ side: THREE.DoubleSide, flatShading: true }),
+                        MAX_PLAYERS
+                    );
+                    parachutes.frustumCulled = false;
+                    parachutes.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+                    scene.add(parachutes);
+                }
+                this.chute = new THREE.Object3D();
+                this.chute.color = new THREE.Color(pick([0xff5555, 0x55aaff, 0xffcc44, 0x66dd77]));
                 this.chute.position.y = 3.4;
                 this.group.add(this.chute);
             }
@@ -1138,8 +1160,6 @@
                     this.dropping = false;
                     if (this.chute) {
                         this.group.remove(this.chute);
-                        this.chute.geometry.dispose();
-                        this.chute.material.dispose();
                         this.chute = null;
                     }
                     burstFeathers(p, 5, this.color.getHex());
@@ -1239,8 +1259,7 @@
             this.label.material.dispose();
             this.boostSprite.material.dispose();
             if (this.chute) {
-                this.chute.geometry.dispose();
-                this.chute.material.dispose();
+                this.group.remove(this.chute);
                 this.chute = null;
             }
         }
@@ -1352,7 +1371,7 @@
 
     function showPill(pill, text) {
         pill.style.display = text ? '' : 'none';
-        if (text && pill !== el.lobbyCount) pill.textContent = text;
+        if (text && pill !== el.lobbyCount && pill.textContent !== text) pill.textContent = text;
     }
 
     // Digits only: seconds until the battle (or until the zone moves) and how many chickens are in

@@ -530,11 +530,16 @@
 	document.addEventListener("visibilitychange", function () { if (document.hidden) stopMotion(); else pump(); });
 	function size(box, frame, card) {
 		var dims = card.info.describe().size;
-		var s = Math.min(box.clientWidth / dims[0], box.clientHeight / dims[1]) * 0.94;
+		// Match the full-bleed scene poster when playback starts. Widgets keep their inset.
+		var full = dims[0] * 9 === dims[1] * 16 && box.querySelector("img") &&
+			card.info.uses.some(function (use) { return use === "backgrounds" || use === "breaks"; });
+		var rect = full ? box.getBoundingClientRect() : null;
+		var w = full ? rect.width : box.clientWidth, h = full ? rect.height : box.clientHeight;
+		var s = Math.min(w / dims[0], h / dims[1]) * (full ? 1 : 0.94);
 		frame.style.width = dims[0] + "px";
 		frame.style.height = dims[1] + "px";
-		frame.style.left = ((box.clientWidth - dims[0] * s) / 2) + "px";
-		frame.style.top = ((box.clientHeight - dims[1] * s) / 2) + "px";
+		frame.style.left = ((w - dims[0] * s) / 2) + "px";
+		frame.style.top = ((h - dims[1] * s) / 2) + "px";
 		frame.style.transform = "scale(" + s + ")";
 	}
 

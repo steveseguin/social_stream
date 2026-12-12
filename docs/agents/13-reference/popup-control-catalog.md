@@ -399,7 +399,7 @@ Multi-alert keys use `{n}` for the alert number. For example, `effect2media` set
 | `followstyle` | Follow preset (Use Follow preset for all copies it to every alert type) | multialerts / optionparam25 / multialerts |
 | `font` | Font Family / Font size (px) / Text size (px) | chatoverlaytemplate / textparam30 / chatoverlaytemplate • credits / optionparam13 / credits • dock / optionparam1 / dock • eventsdashboard / optionparam17 / eventsdashboard • hypemeter / optionparam4 / hypemeter • overlay / optionparam2 / overlay • scoreboard / optionparam21 / scoreboard • ticker / optionparam6 / ticker • waitlist / optionparam5 / waitlist • wordcloud / optionparam7 / wordcloud |
 | `fontcolor` | Message font color | dock / textparam1 / dock |
-| `fontfamily` | Font family | chatoverlaytemplate / optionparam30, textparam30 / chatoverlaytemplate |
+| `fontfamily` | Font family, Installed font name | chatoverlaytemplate / optionparam30, textparam30 / chatoverlaytemplate |
 | `fontfit` | Reduce font-size if message gets too long | overlay / param2 / overlay |
 | `fontsize` | Text size / Text size (px) | captions / optionparam35 / captionsoverlay • eventsdashboard / optionparam17 / eventsdashboard |
 | `fontweight` | Message font weight | dock / textparam1 / dock |

@@ -5,6 +5,9 @@
     const volume = get('volume'), status = get('status'), run = get('run'), stop = get('stop');
     const catalog = window.SSNCompactVoices;
     const languages = {
+        na: ["Mixed languages", "Hello everyone! Bienvenue sur le stream. こんにちは。"],
+        hr: ["Croatian", "Pozdrav svima. Hvala što gledate. Što igramo danas?"],
+        lt: ["Lithuanian", "Sveiki visi. Ačiū, kad žiūrite. Ką šiandien žaisime?"],
         ar: ["Arabic", "مَرْحَبًا بِكُمْ فِي الْبَثِّ الْمُبَاشِرِ."],
         ca: ["Catalan", "Bon dia a tothom. Gràcies per participar. A què juguem avui?"],
         cs: ["Czech", "Ahoj všichni. Děkuji za sledování. Co si dnes zahrajeme?"],
@@ -140,13 +143,17 @@
         ['sano', 'sanoTTS'], ['paradee', 'Paradee'], ['kaletiny', 'Kale Tiny'], ['kittenmini', 'Kitten 2 Mini'],
         ['kittenpico', 'Kitten 2 Pico'], ['piper', 'Piper'], ['kokoro', 'Kokoro'],
         ['kitten', 'Kitten Nano', 'nano'], ['kitten', 'Kitten Micro', 'micro'], ['kitten', 'Kitten Mini', 'mini'],
-        ['melo', 'MeloTTS'], ['espeak', 'eSpeak']
+        ['melo', 'MeloTTS'], ['espeak', 'eSpeak'], ['supertonic', 'Supertonic 3']
     ];
     let client, player, active, rows = [];
     const volumeValue = () => Number(volume.value) / 100;
 
     function voiceList(engine) {
         const lang = language.value;
+        if (engine === 'supertonic') {
+            return window.SSNSupertonicLanguages[lang] ?
+                Object.entries(catalog[engine]).map(([id, [name]]) => [lang + '-' + id, name]) : [];
+        }
         if (classic[engine]) return classic[engine].filter(item => item[2] === lang);
         return Object.keys(catalog[engine]).filter(key => {
             if (engine === 'melo') return lang === key;
@@ -208,8 +215,14 @@
             select.setAttribute('aria-label', name + ' voice');
             choices.forEach(([id, label]) => select.add(new Option(label, id)));
             if (engine === 'kitten') select.value = 'expr-voice-4-f';
-            check.checked = rows.length < 2;
-            check.onchange = update;
+            check.checked = rows.length < 2 && (engine !== 'supertonic' || !rows.length);
+            check.onchange = () => {
+                update();
+                if (engine === 'supertonic') {
+                    if (check.checked) showTerms(row);
+                    else row.terms?.remove();
+                }
+            };
             select.onchange = () => { reset(row); suggest(); };
             element.querySelector('button').onclick = () => compare([row]);
             rows.push(row);
@@ -227,6 +240,7 @@
         row.failure.hidden = true;
         row.info.textContent = row.engine === 'sano' ? (row.select.value === 'en-heartnano' ? '0.35 MB' : '3 to 9 MB') :
             row.engine === 'paradee' ? '8.5 MB' : row.engine === 'kaletiny' ? '88 MB' :
+            row.engine === 'supertonic' ? '398 MB, GPU recommended' :
             row.engine === 'kittenmini' ? '84 to 90 MB, GPU recommended' : row.engine === 'melo' ? '171 MB' :
             row.engine === 'kokoro' ? '92 to 326 MB' : row.engine === 'piper' ?
             (piperPacks[row.select.value] ? piperPacks[row.select.value][2] + ' MB' : 'Per voice') :
@@ -290,7 +304,7 @@
             client = new window.SSNNeuralTTS.Client();
         }
         if (job.stopped) return;
-        const gpu = ['kokoro', 'melo', 'kittenmini'].includes(row.engine);
+        const gpu = ['kokoro', 'melo', 'kittenmini', 'supertonic'].includes(row.engine);
         const options = {
             engine: row.engine, voice: row.select.value, model: row.model || 'nano', text: job.text, speed: 1,
             device: !gpu || device.value === 'cpu' ? 'wasm' : device.value === 'gpu' ? 'webgpu' : 'auto',
@@ -315,9 +329,32 @@
         measure(row, duration, elapsed);
     }
 
+    async function showTerms(row, action) {
+        try {
+            if (!window.SSNNeuralTTS) await import('./neural-client.js');
+            if (!row.element.isConnected || active || (!action && !row.check.checked)) return;
+            row.terms?.remove();
+            const client = window.SSNNeuralTTS;
+            if (client.supertonicAccepted()) {
+                if (action) compare(action === 'play' ? [row] : rows.filter(item => item.check.checked));
+                return;
+            }
+            const label = !action ? 'Accept license' : action === 'play' ? 'Accept and play' : 'Accept and compare';
+            row.terms = client.supertonicNotice(label, () => {
+                if (action) compare(action === 'play' ? [row] : rows.filter(item => item.check.checked));
+                else row.element.querySelector('button').focus();
+            });
+            row.terms.className = 'note';
+            row.element.after(row.terms);
+            if (action) row.terms.querySelector('button').focus();
+        } catch (error) { status.textContent = error.message; }
+    }
+
     async function compare(list) {
         if (active || !list.length) return;
         if (!phrase.value.trim()) { phrase.focus(); status.textContent = 'Enter a sample message.'; return; }
+        const supertonic = list.find(row => row.engine === 'supertonic');
+        if (supertonic && !window.SSNNeuralTTS?.supertonicAccepted()) return showTerms(supertonic, list.length > 1 ? 'compare' : 'play');
         const job = active = { text: phrase.value.trim(), stopped: false };
         update();
         let failed = 0;

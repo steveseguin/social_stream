@@ -37,6 +37,24 @@ function setupCompactTtsVoices() {
             label.setAttribute('data-translate', 'tts-voice');
             label.textContent = 'Voice';
             Object.keys(voices[provider]).forEach(key => select.add(new Option(voices[provider][key][0], key)));
+            if (provider === 'supertonic') {
+                const setting = (key, name, choices) => {
+                    const group = document.createElement('div');
+                    group.className = field.className;
+                    const title = document.createElement('label');
+                    const menu = document.createElement('select');
+                    menu.id = provider + key + suffix;
+                    menu.className = select.className;
+                    menu.setAttribute('data-optionparam' + (suffix || '1'), provider + key.toLowerCase());
+                    title.htmlFor = menu.id;
+                    title.textContent = name;
+                    for (const [id, text] of Object.entries(choices)) menu.add(new Option(text, id));
+                    group.append(title, menu);
+                    section.appendChild(group);
+                };
+                setting('Lang', 'Language', window.SSNSupertonicLanguages);
+                setting('Device', 'Device', { auto: 'Automatic', webgpu: 'GPU (WebGPU)', wasm: 'CPU' });
+            }
             field.append(label, select);
             section.appendChild(field);
             anchor.before(section);
@@ -44,7 +62,27 @@ function setupCompactTtsVoices() {
     });
 }
 
+async function showSupertonicTerms(suffix) {
+    const select = document.getElementById('ttsProvider' + suffix);
+    if (!select || window.location.protocol === 'moz-extension:') return;
+    if (!window.SSNNeuralTTS) await import('./shared/tts/neural-client.js');
+    const client = window.SSNNeuralTTS;
+    if (select.value !== 'supertonic' || client.supertonicAccepted() || document.getElementById('supertonicTerms' + suffix)) return;
+    const notice = client.supertonicNotice('Accept license', () => {
+        document.querySelectorAll('[id^="supertonicTerms"]').forEach(item => item.remove());
+        document.getElementById('supertonicLang' + suffix)?.focus();
+    });
+    notice.id = 'supertonicTerms' + suffix;
+    notice.className = 'tts-provider-help';
+    notice.querySelector('button').className = 'popup-secondary-button';
+    select.after(notice);
+}
+
 function showCompactTtsVoices(provider, suffix) {
+    const guide = document.querySelector('#ttsProvider' + suffix + 'Help a[href*="local-tts.html"]');
+    if (guide) guide.hash = provider === 'supertonic' ? 'supertonic' : 'compare';
+    if (provider === 'supertonic') showSupertonicTerms(suffix).catch(error => console.error('[TTS]', error));
+    else document.getElementById('supertonicTerms' + suffix)?.remove();
     const worker = !!window.SSNCompactVoices?.[provider] || provider === 'kokoro' ||
         (provider === 'piper' && !!window.SSNPiperVoices?.[document.getElementById('piperVoiceSelect' + suffix)?.value]) ||
         (provider === 'kitten' && ['nano', 'micro', 'mini'].includes(document.querySelector('select[data-optionparam' + (suffix || '1') + '="kittenmodel"]')?.value));
@@ -4293,9 +4331,7 @@ const CHAT_OVERLAY_TEMPLATE_CONFIGS = {
   "themes/t3nk3y/index.html": "t3nk3y-overlay-config"
 };
 
-// Themes that support the shared common tweaks (hide bots, chroma key, font size,
-// font family). The compact themes carry their own richer section, so they are
-// intentionally excluded here (their section already covers these).
+// The compact themes have their own controls for hide bots, chroma key and font size.
 const CHAT_OVERLAY_COMMON_SUPPORT = new Set([
   "themes/overlay-neon-cyberpunk.html",
   "themes/overlay-particles.html",
@@ -4678,6 +4714,61 @@ function moveHypetrainOptionsIntoMetaSection() {
   }
 }
 
+function getChatOverlayFontPicks(path, look) {
+  const theme = look || path.split("/").pop().replace(".html", "");
+  switch (theme) {
+    case "overlay-typewriter": case "studio-thermal": case "studio-blueprint":
+    case "studio-switchboard": case "scene-platform": case "kinetic-phase":
+      return ["JetBrains Mono", "Roboto Mono", "Source Code Pro"];
+    case "arcade": case "pixel-impact": case "mecha-relay": case "overlay-neon-cyberpunk":
+    case "studio-ferro": case "kinetic-alloy": case "music": case "scene-solar":
+      return ["Space Grotesk", "Roboto Mono", "Rubik"];
+    case "overlay-ticker-news": case "horizontal": case "broadcast-strip": case "micro":
+    case "overlay-danmaku": case "studio-route":
+      return ["Roboto Condensed", "Oswald", "Lato"];
+    case "paper": case "overlay-credits": case "overlay-cards": case "moon-dial":
+    case "studio-theatre": case "studio-darkroom": case "studio-wayfarer":
+    case "studio-griffin": case "studio-moonvault": case "lunar":
+      return ["Lora", "Source Serif 4", "Merienda"];
+    case "cute": case "cats": case "cozy": case "spring": case "hearts":
+    case "scene-bakery": case "scene-canal": case "kinetic-timber": case "studio-jacquard":
+      return ["Merienda", "Nunito", "Quicksand"];
+    case "overlay-comic-pop": case "overlay-comic-classic": case "overlay-bubbles":
+    case "soda-pop": case "kinetic-paste": case "summer": case "scene-reef":
+      return ["Fredoka", "Comic Neue", "Merienda"];
+    case "compact-classic": case "vertical-chat": case "compact-clean": case "slate":
+      return ["Atkinson Hyperlegible", "Open Sans", "Roboto"];
+  }
+  if (theme.startsWith("art-")) return ["Merienda", "Fredoka", "Nunito"];
+  if (theme.startsWith("scene-") || path.includes("/Neutron/")) return ["Space Grotesk", "Montserrat", "Rubik"];
+  return ["Nunito", "Poppins", "Merienda"];
+}
+
+function syncChatOverlayFonts(path, look) {
+  const select = document.getElementById("chat-font-family");
+  const input = document.getElementById("chat-font-name");
+  const manual = document.getElementById("chat-font-custom");
+  const picks = getChatOverlayFontPicks(path, look);
+  const group = picks.join(",");
+  if (select.dataset.picks !== group) {
+    const value = select.value;
+    const recommended = select.querySelector("optgroup");
+    const others = select.querySelector("optgroup:last-of-type");
+    recommended.textContent = "";
+    others.textContent = "";
+    picks.forEach(name => recommended.appendChild(new Option(name, name)));
+    (window.chatOverlayFonts || []).forEach(function(name) {
+      if (picks.includes(name)) return;
+      const label = name === "Press Start 2P" ? "Press Start 2P (pixel)" : name === "Archivo Black" ? "Archivo Black (heavy)" : name;
+      others.appendChild(new Option(label, name));
+    });
+    if (value) select.value = value;
+    select.dataset.picks = group;
+  }
+  if (!select.value && input.value) manual.selected = true;
+  input.parentElement.classList.toggle("hidden", !manual.selected);
+}
+
 function syncChatOverlayTemplateConfig(templatePath) {
   moveChatOverlayThemeOptions();
   const preview = document.getElementById("chat-template-preview");
@@ -4704,6 +4795,7 @@ function syncChatOverlayTemplateConfig(templatePath) {
   const compactNoAvatar = document.getElementById("compact-noavatar-option");
   const compactLimit = document.getElementById("popup-30-limit-compact");
   const selectedLook = new URL(templatePath || DEFAULT_CHAT_OVERLAY_TEMPLATE, baseURL).searchParams.get("style") || "";
+  syncChatOverlayFonts(normalizedPath, selectedLook || (spotlightLook && normalizedPath === "stream-chat.html" ? spotlightLook.value : ""));
   const homepage = normalizedPath === "themes/compact-glass.html" && selectedLook === "homepage";
   const homeOptions = document.getElementById("homepage-chat-options");
   if (homeOptions) homeOptions.style.display = homepage ? "" : "none";
@@ -4723,8 +4815,7 @@ function syncChatOverlayTemplateConfig(templatePath) {
     section.style.display = "none";
   });
 
-  // Shared common-tweaks section (hide bots, chroma, font size, font family),
-  // shown for any theme that supports those params.
+  // Show common controls only for themes that support them.
   const commonSection = document.getElementById("common-overlay-config");
   if (commonSection && CHAT_OVERLAY_COMMON_SUPPORT.has(normalizedPath)) {
     commonSection.style.display = "block";
@@ -4896,7 +4987,7 @@ function setupPageLinks(hideLinks, baseURL, streamID, password) {
     // List of parameters to ignore (TTS-related and standard ones)
     const ignoreParams = ['session', 'password', 'cohostauth', 'localserver', 'localserverport'];
   const ttsRelatedParams = [
-    'ttsprovider', 'ttslowlatency', 'ttschatlimit', 'ttscatchup', 'ttssavephrases', 'ttshost', 'ttspronounce', 'melovoice', 'lang', 'voice', 'rate', 'pitch',
+    'ttsprovider', 'ttslowlatency', 'ttschatlimit', 'ttscatchup', 'ttssavephrases', 'ttshost', 'ttspronounce', 'melovoice', 'supertonicvoice', 'supertoniclang', 'supertonicdevice', 'lang', 'voice', 'rate', 'pitch',
     'elevenlabskey', 'elevenlabsmodel', 'elevenlabsvoice', 'elevenlatency', 'elevenstability', 
     'elevensimilarity', 'elevenstyle', 'elevenspeakerboost', 'elevenrate',
     'googleapikey', 'googlevoice', 'googleaudioprofile', 'googlerate', 'googlelang',
@@ -5212,6 +5303,7 @@ function removeTTSProviderParams(url, selectedProvider=null) {
         kittenmini: ['kittenminivoice'],
         kittenpico: ['kittenpicovoice'],
         melo: ['melovoice'],
+        supertonic: ['supertonicvoice', 'supertoniclang', 'supertonicdevice'],
         kitten: ['kitten', 'kittentts', 'kittenvoice', 'kittenspeed', 'kittensamplerate', 'kittenmodel', 'kittenplayback'],
         piper: ['piper', 'pipertts', 'pipervoice', 'piperspeed'],
         espeak: ['espeak', 'espeaktts', 'espeakvoice', 'espeakspeed', 'espeakpitch', 'espeakvariant'],
@@ -12349,7 +12441,10 @@ const TTSManager = {  // this is for testing the audio I think; not for managing
             },
 
             lowLatency: !!getParam('ttslowlatency'),
-            compact: window.SSNCompactVoices?.[provider] ? { voice: getOption(provider + 'voice'), stream: true } : null,
+            compact: provider === 'supertonic' ? {
+                voice: getOption('supertoniclang', 'na') + '-' + getOption('supertonicvoice', 'F1'),
+                device: getOption('supertonicdevice', 'auto'), stream: true
+            } : window.SSNCompactVoices?.[provider] ? { voice: getOption(provider + 'voice'), stream: true } : null,
             // Kitten TTS settings
             kitten: {
                 voice: getId('kittenVoiceSelect')?.selectedOptions[0]?.value || "expr-voice-4-f",
@@ -12475,8 +12570,14 @@ const TTSManager = {  // this is for testing the audio I think; not for managing
     
     testTTS(section = "") {
         const provider = this.getProviderSelect(section)?.value || "system";
+        if (provider === 'supertonic' && window.location.protocol !== 'moz-extension:' &&
+                !window.SSNNeuralTTS?.supertonicAccepted()) {
+            showSupertonicTerms(section).then(() => document.querySelector('#supertonicTerms' + section + ' button')?.focus())
+                .catch(error => this.showFeedback(error.message, 'error', section));
+            return;
+        }
         const testPhrase = getLocalTtsSample(provider,
-            document.getElementById(provider + 'VoiceSelect' + section)?.value,
+            document.getElementById((provider === 'supertonic' ? 'supertonicLang' : provider + 'VoiceSelect') + section)?.value,
             document.getElementById('piperVoiceSelect' + section)?.value,
             document.getElementById('espeakVoiceSelect' + section)?.value,
             document.getElementById('googleVoiceName' + section)?.value ||
@@ -12640,7 +12741,9 @@ const TTSManager = {  // this is for testing the audio I think; not for managing
                 engine: settings.service, text, voice: local.voice, model: local.model || 'nano',
                 speed: local.rate || local.speed || 1, device: local.device || 'auto', dtype: local.dtype || 'auto',
                 mac: /Mac/i.test(navigator.platform || navigator.userAgent), stream: !!local.stream || settings.lowLatency,
-                playbackOnly: !!local.stream || settings.lowLatency, threads: settings.lowLatency ? 4 : 1, volume: settings.volume
+                playbackOnly: !!local.stream || settings.lowLatency, volume: settings.volume,
+                // Reuse the same Supertonic worker when previewing panels with different warmup settings.
+                threads: settings.lowLatency || settings.service === 'supertonic' ? 4 : 1
             }, {
                 onProgress: progress => { if (this.neuralTest === token && progress.message) this.showFeedback(progress.message, 'info', section, 0); },
                 onStart: () => {
@@ -16802,6 +16905,20 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 				: getTranslation('spotlight-reset-unconfirmed', 'No confirmation. Open Spotlight Chat and try again.');
 		});
 	});
+	document.getElementById("chat-font-family").onchange = function() {
+		const input = document.getElementById("chat-font-name");
+		const manual = document.getElementById("chat-font-custom").selected;
+		// Older profiles can have both the dropdown and a Spotlight font name saved.
+		if (!manual && input.value) {
+			input.value = "";
+			saveImportedLinkControl(input, "textparam30", "fontfamily", "");
+		}
+		updateSettings(this);
+		if (manual) {
+			if (input.value) updateSettings(input, false);
+			input.focus();
+		}
+	};
 	const overlaySelector = document.getElementById('overlay-preset-select');
 	if (overlaySelector) {
 		overlaySelector.addEventListener('change', function() {
@@ -17291,10 +17408,18 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 });
 
 function getLocalTtsSample(provider, selectedVoice, piperVoice, espeakVoice, googleVoice) {
-    if (['sano', 'paradee', 'kittenmini', 'kittenpico', 'kokoro', 'espeak', 'melo', 'piper'].includes(provider)) {
+    if (['sano', 'paradee', 'kittenmini', 'kittenpico', 'kokoro', 'espeak', 'melo', 'piper', 'supertonic'].includes(provider)) {
         const id = (provider === 'espeak' ? espeakVoice : provider === 'piper' ? piperVoice : selectedVoice) || '';
         if (provider === 'piper' && window.SSNPiperVoices?.[id]?.[1]) return window.SSNPiperVoices[id][1];
         const lang = provider === 'kokoro' ? { f: 'fr', h: 'hi', i: 'it' }[id[0]] : id.split(/[-_]/)[0];
+        if (provider === 'supertonic') {
+            if (lang === 'na') return 'Hello everyone! Bienvenue sur le stream. こんにちは。';
+            if (lang === 'en') return 'Hello everyone! Thanks for joining the stream.';
+            if (lang === 'hr') return 'Pozdrav svima. Hvala što gledate. Što igramo danas?';
+            if (lang === 'lt') return 'Sveiki visi. Ačiū, kad žiūrite. Ką šiandien žaisime?';
+            const pack = Object.entries(window.SSNPiperVoices || {}).find(([key]) => key.startsWith(lang + '_'));
+            if (pack?.[1][1]) return pack[1][1];
+        }
         const samples = {
             ja: 'こんにちは。今日は何をしますか。',
             ko: '안녕하세요. 오늘은 무엇을 할까요?',
@@ -17326,7 +17451,7 @@ function getLocalTtsSample(provider, selectedVoice, piperVoice, espeakVoice, goo
         };
         if (samples[lang] && !(['piper', 'espeak'].includes(provider) && lang === 'pt')) return samples[lang];
     }
-    const voice = ['sano', 'paradee', 'kittenmini', 'kittenpico', 'edge', 'kokoro'].includes(provider) ? selectedVoice :
+    const voice = ['sano', 'paradee', 'kittenmini', 'kittenpico', 'edge', 'kokoro', 'supertonic'].includes(provider) ? selectedVoice :
         provider === 'piper' ? piperVoice : provider === 'espeak' ? espeakVoice : '';
     if (/^(e[fm]_|es(?:$|[_-]))/i.test(voice || '')) return 'Hola, gracias por participar. ¿Qué jugamos hoy?';
     if (/^(p[fm]_|pt(?:$|[_-]BR))/i.test(voice || '')) return 'Olá, obrigado por participar. O que vamos jogar hoje?';

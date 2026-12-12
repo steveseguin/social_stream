@@ -424,12 +424,12 @@ Each overlay has pace, screen and canvas controls. The side-view scenes can rota
 **City backgrounds** (`city`) [Editor](../../../overlays/editor.html?t=city) / [overlays/templates/cityscapes.js](../../../overlays/templates/cityscapes.js)
 
 - Controls `place`, `scene`, `time`, `weather`, `c1`, `c2`, `c3`, `speed`, `detail`, `sharp`
-- Presets Neon megacity at night, Neon megacity in the rain, Neon megacity, teal and amber, Neon megacity in fog, Sunset across the bay, The bay at golden hour, The bay at dusk, The bay at pink dawn, Rainy street at night, Snowy street, red lanterns, Rooftop at dusk, Rooftop on a clear night, Pixel city night, Pixel city at sunset, Pixel city in the snow, Harbour at dawn, Harbour in the morning mist, Harbour at night
+- Presets Neon megacity at night, Neon megacity in the rain, Neon megacity, teal and amber, Neon megacity in fog, Sunset across the bay, The bay at golden hour, The bay at dusk, The bay at pink dawn, Rainy street at night, Snowy street, red lanterns, Rooftop at dusk, Rooftop on a clear night, Pixel city night, Pixel city at sunset, Pixel city in the snow, Harbour at dawn, Harbour in the morning mist, Harbour at night, Harbour fireworks
 
 **Living places** (`habitats`) [Editor](../../../overlays/editor.html?t=habitats) / [overlays/templates/habitats.js](../../../overlays/templates/habitats.js)
 
 - Controls `scene`, `forest`, `pond`, `lava`, `world`, `life`, `c1`, `c2`, `c3`, `speed`, `sharp`
-- Presets Old forest, summer morning, Old forest, misty blue dawn, Old forest in golden autumn, Forest at night, fireflies, Koi pond on a bright day, Koi pond, evening lanterns, Koi pond in the rain, Koi pond in autumn, Night pond, glowing koi, Lava fields at night, Blue sulphur fire, Cooling lava field, bright cracks, Volcano at dusk, Blue planet rising, Ringed giant rising, Red desert world rising, Ice world rising, World of fire, seen from an asteroid, Old forest, day to night
+- Presets Old forest, summer morning, Old forest, misty blue dawn, Old forest in golden autumn, Forest at night, fireflies, Koi pond on a bright day, Koi pond, evening lanterns, Koi pond in the rain, Koi pond in autumn, Night pond, glowing koi, Lava fields at night, Blue sulphur fire, Cooling lava field, bright cracks, Volcano at dusk, Blue planet rising, Ringed giant rising, Red desert world rising, Ice world rising, World of fire, seen from an asteroid, Old forest, day to night, Koi pond, day to night
 
 **Pixel dioramas** (`diorama`) [Editor](../../../overlays/editor.html?t=diorama) / [overlays/templates/stackworld.js](../../../overlays/templates/stackworld.js)
 

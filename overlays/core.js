@@ -697,6 +697,7 @@
 			{ key: "image", label: "Image URL", type: "text", image: true, group: "Background", default: "", show: { picture: "custom" } },
 			{ key: "strength", label: "Image opacity", type: "range", group: "Background", min: 0, max: 1, step: .05, default: opacity, show: { picture: "!" } },
 			{ key: "imagefit", label: "Image fit", type: "select", group: "Background", default: "cover", options: [["cover", "Fill"], ["contain", "Fit"], ["fill", "Stretch"]], show: { picture: "!" } },
+			{ key: "imagex", label: "Horizontal crop", type: "range", group: "Background", min: 0, max: 100, step: 1, default: 50, show: { picture: "!", imagefit: "cover" } },
 			{ key: "imagey", label: "Vertical crop", type: "range", group: "Background", min: 0, max: 100, step: 1, default: 50, show: { picture: "!", imagefit: "cover" } }
 		];
 	};
@@ -717,11 +718,18 @@
 		}
 		image.style.opacity = c.strength;
 		image.style.objectFit = c.imagefit;
-		image.style.objectPosition = "50% " + c.imagey + "%";
+		image.style.objectPosition = (c.imagex == null ? 50 : c.imagex) + "% " + c.imagey + "%";
 		image.onerror = function () { image.remove(); };
 		image.src = url;
 		host.insertBefore(image, host.firstChild);
 		return image;
+	};
+
+	SSO.addTimerPicture = function (el, c) {
+		var image = SSO.addPicture(el, c);
+		if (image && !c.bgopacity) {
+			image.onload = function () { el.style.padding = ".25em .5em"; };
+		}
 	};
 
 	// Common field snippets reused by templates.

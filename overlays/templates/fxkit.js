@@ -409,6 +409,13 @@
 	};
 
 	// ---------------------------------------------------------------- scene (full-screen pictures)
+	K.frameRateField = function () {
+		return { key: "fps", label: "Frame rate", type: "select", group: "Motion", default: "", options: [
+			["", "Auto"], ["full", "Match source"], ["60", "60 fps"], ["50", "50 fps"], ["30", "30 fps"],
+			["25", "25 fps"], ["24", "24 fps"], ["20", "20 fps"], ["15", "15 fps"]
+		] };
+	};
+
 	// One opaque (or transparent) canvas filling host, for backgrounds that run for hours. Draw in scene units: the picture
 	// is always 1080 units tall and sc.W units wide (1920 on a 16:9 source, about 608 on a 9:16 one), so lay things out from
 	// sc.W. The canvas resolution is capped (o.maxPixels, default about 1.6 megapixels), the frame rate is capped (o.fps,
@@ -431,6 +438,13 @@
 		host.appendChild(cv);
 		var GOV = window.SSO_FRAMES || null, alive = true, last = null, frameId, minGap = 1000 / (o.fps || 30) - 3, layers = {}, refit = false;
 		var sourceVisible = true, period = 1000 / (o.fps || 30), nextPaint = null;
+		// Elapsed-time scenes can follow the source. The governor already schedules numeric
+		// requests. A second cap here would drop unevenly spaced frames.
+		var query = o.variableFps && new URLSearchParams(window.location.search);
+		var variable = query && query.get("t") === o.variableFps;
+		var paced = o.paced || (variable && o.fps === 60);
+		var requested = variable && query.get("fps");
+		var followSource = requested === "full" || (GOV && parseInt(requested, 10) > 0);
 		var sc = { host: host, cv: cv, g: g, W: 1920, H: 1080, k: 1, top: 0, time: 0, frame: null, onresize: null, hostW: 0, hostH: 0, quality: o.quality || 1 };
 		function fit(force) {
 			var w = host.clientWidth || window.innerWidth, h = host.clientHeight || window.innerHeight;
@@ -480,12 +494,12 @@
 			frameId = requestAnimationFrame(frame);
 			if (last === null) { last = now - 33; }
 			var gap = now - last;
-			if (o.paced) {
+			if (!followSource && paced) {
 				// Keep the deadline across refresh ticks. At 40 or 75 Hz, restarting it on
 				// every paint would halve the frame rate on otherwise inexpensive scenes.
 				if (nextPaint !== null && now < nextPaint - 1) { return; }
 				nextPaint = nextPaint === null || now - nextPaint >= period ? now + period : nextPaint + period;
-			} else if (gap < minGap) { return; }
+			} else if (!followSource && gap < minGap) { return; }
 			last = now;
 			var dt = Math.min(o.maxDelta || 0.1, Math.max(0, gap / 1000));
 			sc.time += dt;
