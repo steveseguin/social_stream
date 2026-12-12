@@ -210,7 +210,17 @@
     Client.prototype.cancel = function(reason) {
         this.serial++;
         this.ready = this.speaking = false;
-        if (this.pending || reason) this.stopWorker(reason);
+        const job = this.pending;
+        if (!reason && job?.gpuInference && this.worker) {
+            // Terminating WebGPU mid-inference can freeze the renderer. Stop playback
+            // immediately and let the current pass drain like a warmup. Neither a
+            // skipped line nor a cancelled queued preview should populate the cache.
+            job.progress = null;
+            job.preload = true;
+            job.key = job.diskKey = '';
+            job.frames = [];
+            this.worker.postMessage({ cancel: job.id });
+        } else if (job || reason) this.stopWorker(reason);
         if (this.player) this.player.stop();
         this.player = null;
     };
@@ -247,6 +257,7 @@
                 const data = event.data, job = self.pending;
                 if (self.worker !== worker || !job || data.id !== job.id) return;
                 if (data.progress) {
+                    if (data.progress.gpuInference) job.gpuInference = true;
                     if (job.key && data.progress.chunk) {
                         job.bytes += data.progress.chunk.byteLength;
                         if (job.bytes <= 1536 * 1024) job.frames.push(data.progress);
@@ -279,7 +290,9 @@
             return Promise.reject(new Error('Accept the Supertonic 3 license in TTS settings or on the Compare voices page in this browser.'));
         }
         const self = this, key = phraseKey(options);
-        const diskKey = key && options.savePhrases && greetings.has(options.text.toLowerCase()) ? 'v1:' + key : '';
+        // Older GPU renders for these engines can contain distorted but finite samples.
+        const version = options.device !== 'wasm' && (options.engine === 'kokoro' || options.engine === 'kittenmini') ? 'v2:' : 'v1:';
+        const diskKey = key && options.savePhrases && greetings.has(options.text.toLowerCase()) ? version + key : '';
         const cached = key && this.recent.get(key);
         if (cached) {
             this.recent.delete(key);

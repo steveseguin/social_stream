@@ -11,7 +11,7 @@ env.backends.onnx.wasm.numThreads = 1;
 env.backends.onnx.wasm.wasmPaths = speechAssets;
 env.allowLocalModels = false;
 const kokoroBase = 'https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX/resolve/1939ad2a8e416c0acfeecc08a694d14ef25f2231/';
-let session, tokenizer, modelKey, device, dtype, kittenConfig, busy = false;
+let session, tokenizer, modelKey, device, dtype, kittenConfig, activeRequest;
 const voices = new Map();
 let reportProgress;
 let languageModule, languageResult, kittenDictionary;
@@ -95,14 +95,25 @@ async function initialize(options, progress, recovery) {
     voices.clear();
     device = 'wasm';
     dtype = 'q8';
-    let adapter;
+    let adapter, cpuFallback = false, invalidHalf = false;
     if (options.engine === 'kokoro' || options.engine === 'melo' || options.engine === 'kittenmini' || options.engine === 'supertonic') {
         const requestedDevice = recovery ? recovery.device : options.device;
         if (requestedDevice !== 'wasm' && !(options.mac && requestedDevice === 'auto')) {
             try { adapter = navigator.gpu && await navigator.gpu.requestAdapter(); } catch (_) {}
         }
         if (requestedDevice === 'webgpu' && !adapter) throw new Error('GPU speech is unavailable. Choose Automatic or CPU.');
-        if (adapter) device = 'webgpu';
+        if (adapter && /^Win/.test(navigator.platform)) {
+            const { vendor, architecture } = adapter.info || {};
+            // These graphs can return finite noise on Windows RDNA 4, even in FP32.
+            // Do not play or cache a bad result, including when GPU was selected explicitly.
+            cpuFallback = vendor === 'amd' && architecture === 'rdna-4' &&
+                (options.engine === 'kokoro' || options.engine === 'kittenmini');
+            if (cpuFallback) progress({ message: 'Using CPU to avoid distorted speech on this AMD GPU.' });
+            // These adapters advertise shader-f16 but return invalid Kokoro samples.
+            invalidHalf = (vendor === 'intel' && architecture === 'xe-lpg') ||
+                (vendor === 'nvidia' && architecture === 'turing');
+        }
+        if (adapter && !cpuFallback) device = 'webgpu';
     }
     if (compact) {
         const onnx = !['mesm', 'phonon', 'sano'].includes(options.engine);
@@ -137,7 +148,16 @@ async function initialize(options, progress, recovery) {
         }
     } else if (options.engine === 'kokoro') {
         const requestedDtype = recovery ? recovery.dtype : options.dtype;
-        dtype = requestedDtype === 'auto' ? (device === 'webgpu' ? (adapter.features.has('shader-f16') ? 'fp16' : 'fp32') : 'q8') : requestedDtype;
+        dtype = requestedDtype;
+        if (dtype === 'auto') {
+            dtype = device === 'webgpu' ? 'fp32' : 'q8';
+            if (device === 'webgpu' && !invalidHalf && adapter.features.has('shader-f16')) dtype = 'fp16';
+        } else if (dtype === 'fp16' && cpuFallback) {
+            dtype = 'q8';
+        } else if (dtype === 'fp16' && invalidHalf) {
+            dtype = 'fp32';
+            progress({ message: 'Using full precision to avoid invalid GPU audio.' });
+        }
         if (device === 'wasm' && dtype === 'fp16') throw new Error('FP16 speech requires a compatible GPU. Choose Automatic, Compact or Full quality.');
         if (device === 'webgpu' && dtype === 'fp16' && !adapter.features.has('shader-f16')) {
             throw new Error('This GPU cannot use FP16. Choose Automatic or Full quality.');
@@ -212,7 +232,8 @@ function validateAudio(samples, gpu) {
     // A tight loop avoids a callback for every sample on the real-time path.
     if (samples.length) {
         let i = 0;
-        while (i < samples.length && Number.isFinite(samples[i])) i++;
+        // Invalid GPU output can include isolated spikes tens of times above full scale.
+        while (i < samples.length && Number.isFinite(samples[i]) && (!gpu || Math.abs(samples[i]) < 4)) i++;
         if (i === samples.length) return;
     }
     const error = new Error('Speech model returned invalid audio.');
@@ -279,9 +300,13 @@ async function synthesize(text, options, progress, emit) {
 }
 
 self.onmessage = async function(event) {
-    const { id, options } = event.data;
-    if (busy) { self.postMessage({ id, error: 'Speech is already generating.' }); return; }
-    busy = true;
+    const { id, options, cancel } = event.data;
+    if (cancel != null) {
+        if (activeRequest?.id === cancel) activeRequest.cancelled = true;
+        return;
+    }
+    if (activeRequest) { self.postMessage({ id, error: 'Speech is already generating.' }); return; }
+    activeRequest = { id, cancelled: false };
     const progress = data => self.postMessage({ id, progress: data }, data.chunk ? [data.chunk.buffer] : []);
     try {
         reportProgress = progress;
@@ -314,9 +339,17 @@ self.onmessage = async function(event) {
         }
         const sampleRate = session.sampleRate || 24000;
         const parts = splitText(options.text, options.stream ? 120 : 240), chunks = [];
+        // Compact GPU inference can take longer than a short sentence plays.
+        // Keep a short pair together so playback does not stall between them.
+        if (options.stream && options.engine === 'kokoro' && dtype === 'q8' && device === 'webgpu' &&
+            parts.length === 2 && options.text.length <= 64 && parts[0] !== parts[1] &&
+            parts.every(part => part.length >= 6 && /[.!?。！？]$/u.test(part))) {
+            parts.splice(0, 2, options.text.trim());
+        }
         const playbackOnly = options.playbackOnly && options.stream && !options.silent;
         let count = 0;
         const emit = samples => {
+            if (activeRequest.cancelled) throw new Error('Speech cancelled.');
             if (device !== 'webgpu' || session.speak) validateAudio(samples, device === 'webgpu');
             if (options.engine === 'supertonic') session.warmedUp = true;
             if (options.preload) { count++; return; }
@@ -329,14 +362,14 @@ self.onmessage = async function(event) {
             count++;
         };
         for (let i = 0; i < parts.length; i++) {
-            progress({ message: 'Generating speech ' + (i + 1) + '/' + parts.length + '…' });
+            progress({ gpuInference: device === 'webgpu', message: 'Generating speech ' + (i + 1) + '/' + parts.length + '…' });
             let generated;
             // GPU shader errors can occur on the first run, after model loading succeeded.
             // Retry only the unfinished section; already played sections must not repeat.
             while (true) {
                 try { generated = await synthesize(parts[i], options, progress, emit); break; }
                 catch (error) {
-                    if (!error.neuralInferenceFailure || device !== 'webgpu') throw error;
+                    if (activeRequest.cancelled || !error.neuralInferenceFailure || device !== 'webgpu') throw error;
                     if (dtype === 'fp16') {
                         progress({ message: 'Trying full precision on the GPU…' });
                         await initialize(options, progress, { device: 'webgpu', dtype: 'fp32' });
@@ -358,5 +391,5 @@ self.onmessage = async function(event) {
         const blob = playbackOnly || options.preload ? null : chunksToWav(chunks, sampleRate, 0, fadeEdges);
         self.postMessage({ id, result: { blob, device, dtype, threads: threads(), chunks: count } });
     } catch (error) { self.postMessage({ id, error: error.message || String(error) }); }
-    finally { reportProgress = null; busy = false; }
+    finally { reportProgress = null; activeRequest = null; }
 };
