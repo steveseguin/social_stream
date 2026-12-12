@@ -648,6 +648,7 @@
                         <li>Channel statistics respect the per-setting toggles (<code>showsubscount</code>, <code>showviewercount</code>).</li>
                         <li>The API cannot deliver custom badge imagery; badge fallbacks use emoji icons noted below.</li>
                         <li>Chat, paid-chat, and membership events include <code>videoid</code>, identifying the originating stream for targeted replies.</li>
+                        <li>YouTube API chat includes <code>meta.isOwner: true</code> when the API identifies the channel owner. Automatic sender bans and mutes skip the owner.</li>
 						<li>When the API explicitly reports <code>authorDetails.isChatModerator: true</code>, chat, Super Chat, Super Sticker, YouTube Gift, and membership-gift payloads include <code>mod: true</code>. Moderator status is not inferred or cached between events.</li>
                         <li>New subscriber alerts use the <code>myRecentSubscribers</code> API (polled every 5 minutes). Note: Results may be delayed or incomplete; only publicly visible subscriptions can be identified.</li>
                         <li>YouTube redirect banners are not exposed by the Data API, so <code>redirect</code> remains available only from Standard DOM capture.</li>
@@ -1194,6 +1195,7 @@
 
                 <article class="platform-card" id="tiktok">
                     <h3>TikTok Live &ndash; DOM Capture and TikFinity Feed</h3>
+                    <p>Lite uses the TikTok proxy's <code>userid</code> or <code>username</code> to keep viewer history and mutes separate when people share a nickname.</p>
                     <p><strong>Fan Club level:</strong> TikTok chat messages include <code>meta.teamMemberLevel</code> when an explicit Team level or numeric Fan Club badge level is available. It is a non-negative integer; <code>0</code> is an explicitly supplied zero, while an absent field means unknown. It excludes user-grade/gifter ranks and levels inferred from badge image filenames. Standard capture reads the numeric Fan Club badge metadata attached to each rendered chat message. The TikFinity activity-feed widget does not supply this field. For minimum-level filtering, use <em>Compare Property → TikTok Team Level</em> together with a TikTok source condition; messages with unknown levels do not match. The older <code>meta.memberLevel</code> field has capture-dependent meaning and should not be used for an exact Fan Club threshold.</p>
                     <p class="source-note">Implementation: <code>sources/tiktok.js</code> for native TikTok pages and <code>sources/tikfinity.js</code> for TikFinity's activity-feed widget/iframe. SSApp still has a native TikTok integration with the widest event coverage (see SSApp docs). Standard chat includes <code>meta.messageId</code> when the page exposes a native message ID; distinct messages with identical text retain distinct IDs.</p>
                     <ul class="requirements">
