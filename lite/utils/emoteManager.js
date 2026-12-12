@@ -1,6 +1,6 @@
 const CHANNEL_CACHE_TTL_MS = 30 * 60 * 1000; // 30 minutes
 const GLOBAL_CACHE_TTL_MS = 6 * 60 * 60 * 1000; // 6 hours
-const TOKEN_REGEX = /(?<=^|\s)(\S+?)(?=$|\s)/g;
+const TOKEN_REGEX = /(\S+)/g;
 
 function escapeAttribute(value) {
   return String(value || '')

@@ -3658,13 +3658,13 @@ details.wrapper[open] > .collapsible-text {
 							<h3><span class="popup-control-icon" aria-hidden="true">🔊</span><span data-translate="tts-service-provider">Text-to-Speech Service Provider</span></h3>
 							<select aria-describedby="ttsProviderHelp" id="ttsProvider" data-optionparam1="ttsprovider" data-optionsetting="ttsProvider" class="textInput">
 								<option selected value="system" title="Voices and languages depend on your browser and installed system voices. Some browser voices use an online service.">System TTS &mdash; Free &middot; Device/browser &middot; Languages vary</option>
-								<option value="kokoro">Kokoro &mdash; Free &middot; Local &middot; Many languages</option>
-								<option value="kitten">Kitten TTS &mdash; Free &middot; Local &middot; English only</option>
-								<option value="phonon">Phonon 31M &middot; Free &middot; Local &middot; English</option>
-								<option value="nanoedge">Nano Edge Standalone &middot; Free &middot; Local &middot; English</option>
-								<option value="kale">Kale Nano &middot; Free &middot; Local &middot; English</option>
-								<option value="mesm">mesm-tts &middot; Free &middot; Local &middot; English</option>
-								<option value="kittenpico">Kitten TTS 2 Pico &middot; Free &middot; Local &middot; 8 languages</option>
+								<option value="kokoro" title="Higher load. A compatible GPU helps. French, Hindi and Italian use background generation.">Kokoro &mdash; Free &middot; Local &middot; Many languages</option>
+								<option value="kitten" title="Small English models. Kitten 0.8 uses the CPU and can fall behind during busy chat.">Kitten TTS &mdash; Free &middot; Local &middot; English only</option>
+								<option value="phonon" title="English and character voices. Starts speaking in small chunks. Requires a CPU that can keep up.">Phonon 31M &middot; Free &middot; Local &middot; English</option>
+								<option value="nanoedge" title="US and UK voices with a small CPU model. Generates one sentence at a time.">Nano Edge Standalone &middot; Free &middot; Local &middot; English</option>
+								<option value="kale" title="English character voices with a small CPU model. Generates one sentence at a time.">Kale Nano &middot; Free &middot; Local &middot; English</option>
+								<option value="mesm" title="Low CPU load and quick first words. A good starting point for busy English chat.">mesm-tts &middot; Free &middot; Local &middot; English</option>
+								<option value="kittenpico" title="Small CPU model per language. The voice determines pronunciation.">Kitten TTS 2 Pico &middot; Free &middot; Local &middot; 8 languages</option>
 									<option value="elevenlabs" title="Requires an API key. Free usage is limited; voice access and languages depend on your plan and model.">ElevenLabs &mdash; Free tier / paid &middot; Online &middot; Many languages</option>
 									<option value="google" title="Requires an API key and billing setup. Free quotas depend on the voice type; usage above the quota is billed.">Google Cloud &mdash; Free quota / paid &middot; Online &middot; Many languages</option>
 									<option value="gemini" title="Requires an API key. Some TTS models have a limited free tier; other models require paid access.">Gemini TTS &mdash; Free tier / paid &middot; Online &middot; Many languages</option>
@@ -3672,11 +3672,11 @@ details.wrapper[open] > .collapsible-text {
 								<option value="speechify" title="Requires an API key. Trial credits may be available; languages depend on the model.">Speechify &mdash; Paid &middot; Online &middot; Many languages</option>
 								<option value="openai" title="The OpenAI service charges for API usage. Languages depend on the model.">OpenAI &mdash; Paid &middot; Online &middot; Many languages</option>
 								<option value="customtts" title="Your server determines the cost, whether speech runs locally or online, and the supported languages.">Custom / Local TTS Endpoint &mdash; Depends on your server</option>
-								<option value="piper">Piper TTS &mdash; Free &middot; Local &middot; Many languages</option>
-								<option value="espeak">eSpeak TTS &mdash; Free &middot; Local &middot; Many languages</option>
+								<option value="piper" title="CPU only. Download one voice at a time. Try a low model for slower computers.">Piper TTS &mdash; Free &middot; Local &middot; Many languages</option>
+								<option value="espeak" title="Very low CPU load. Robotic voice, useful on older computers.">eSpeak TTS &mdash; Free &middot; Local &middot; Many languages</option>
 								<option value="edge" disabled title="Requires the SSApp desktop app and an internet connection. Choose a voice for your language.">Edge Natural (desktop app) &mdash; Free &middot; Online &middot; Many languages</option>
 							</select>
-							<p id="ttsProviderHelp" class="tts-provider-help"><small>Local: speech runs on your computer; models may download first. Many languages: choose a matching voice or model. Online free tiers have usage limits.</small></p>
+							<p id="ttsProviderHelp" class="tts-provider-help"><small>Local voices run on the playback device and may download on first use. <a href="https://socialstream.ninja/docs/local-tts.html#compare" target="_blank" rel="noopener">Compare voice speed and requirements</a></small></p>
 							<div class="tts-name-option" data-keywords="read sender name chatname message only simpletts2">
 								<input type="checkbox" data-param1="simpletts2" hidden />
 								<label class="switch">
@@ -3753,6 +3753,9 @@ details.wrapper[open] > .collapsible-text {
 								<select id="kokoroVoiceSelect" data-optionparam1="voicekokoro" title="Select the Kokoro TTS Voice" class="textInput popup-reviewed-control" aria-label="Kokoro voice">
 									<option value="af_heart">Heart (American Female)</option><option value="af_alloy">Alloy (American Female)</option><option selected value="af_aoede">Aoede (American Female)</option><option value="af_bella">Bella (American Female)</option><option value="af_jessica">Jessica (American Female)</option><option value="af_kore">Kore (American Female)</option><option value="af_nicole">Nicole (American Female)</option><option value="af_nova">Nova (American Female)</option><option value="af_river">River (American Female)</option><option value="af_sarah">Sarah (American Female)</option><option value="af_sky">Sky (American Female)</option><option value="am_adam">Adam (American Male)</option><option value="am_echo">Echo (American Male)</option><option value="am_eric">Eric (American Male)</option><option value="am_fenrir">Fenrir (American Male)</option><option value="am_liam">Liam (American Male)</option><option value="am_michael">Michael (American Male)</option><option value="am_onyx">Onyx (American Male)</option><option value="am_puck">Puck (American Male)</option><option value="am_santa">Santa (American Male)</option><option value="bf_emma">Emma (British Female)</option><option value="bf_isabella">Isabella (British Female)</option><option value="bm_george">George (British Male)</option><option value="bm_lewis">Lewis (British Male)</option><option value="bf_alice">Alice (British Female)</option><option value="bf_lily">Lily (British Female)</option><option value="bm_daniel">Daniel (British Male)</option><option value="bm_fable">Fable (British Male)</option>
 
+<optgroup label="French"><option value="ff_siwis">Siwis (French)</option></optgroup>
+<optgroup label="Hindi"><option value="hf_alpha">Alpha (Hindi)</option><option value="hf_beta">Beta (Hindi)</option><option value="hm_omega">Omega (Hindi)</option><option value="hm_psi">Psi (Hindi)</option></optgroup>
+<optgroup label="Italian"><option value="if_sara">Sara (Italian)</option><option value="im_nicola">Nicola (Italian)</option></optgroup>
 <optgroup label="Spanish"><option value="ef_dora">Dora (Spanish)</option><option value="em_alex">Alex (Spanish)</option><option value="em_santa">Santa (Spanish)</option></optgroup>
 <optgroup label="Portuguese — Brazil"><option value="pf_dora">Dora (Brazilian Portuguese)</option><option value="pm_alex">Alex (Brazilian Portuguese)</option><option value="pm_santa">Santa (Brazilian Portuguese)</option></optgroup>
 </select>
@@ -4321,6 +4324,23 @@ details.wrapper[open] > .collapsible-text {
 									<option value="en" selected>English</option>
 									<option value="es">Spanish</option>
 									<option value="et">Estonian (Eesti)</option>
+									<option value="ca">Catalan</option>
+									<option value="cs">Czech</option>
+									<option value="da">Danish</option>
+									<option value="nl">Dutch</option>
+									<option value="fi">Finnish</option>
+									<option value="fr-fr">French</option>
+									<option value="de">German</option>
+									<option value="el">Greek</option>
+									<option value="hu">Hungarian</option>
+									<option value="id">Indonesian</option>
+									<option value="it">Italian</option>
+									<option value="no">Norwegian</option>
+									<option value="pl">Polish</option>
+									<option value="ro">Romanian</option>
+									<option value="ru">Russian</option>
+									<option value="sv">Swedish</option>
+									<option value="tr">Turkish</option>
 									<option value="pt-br">Portuguese Brazil</option>
 									<option value="pt-pt">Portuguese Portugal</option>
 								</select>
@@ -6181,24 +6201,24 @@ details.wrapper[open] > .collapsible-text {
                             <h3><span class="popup-control-icon" aria-hidden="true">🔊</span><span data-translate="tts-service-provider">Text-to-Speech Service Provider</span></h3>
                             <select aria-describedby="ttsProvider2Help" id="ttsProvider2" data-optionparam2="ttsprovider" data-optionsetting2="ttsProvider" class="textInput">
                                 <option selected value="system" title="Voices and languages depend on your browser and installed system voices. Some browser voices use an online service.">System TTS &mdash; Free &middot; Device/browser &middot; Languages vary</option>
-                                <option value="kokoro">Kokoro &mdash; Free &middot; Local &middot; Many languages</option>
-                                <option value="kitten">Kitten TTS &mdash; Free &middot; Local &middot; English only</option>
-                                <option value="phonon">Phonon 31M &middot; Free &middot; Local &middot; English</option>
-                                <option value="nanoedge">Nano Edge Standalone &middot; Free &middot; Local &middot; English</option>
-                                <option value="kale">Kale Nano &middot; Free &middot; Local &middot; English</option>
-                                <option value="mesm">mesm-tts &middot; Free &middot; Local &middot; English</option>
-                                <option value="kittenpico">Kitten TTS 2 Pico &middot; Free &middot; Local &middot; 8 languages</option>
+                                <option value="kokoro" title="Higher load. A compatible GPU helps. French, Hindi and Italian use background generation.">Kokoro &mdash; Free &middot; Local &middot; Many languages</option>
+                                <option value="kitten" title="Small English models. Kitten 0.8 uses the CPU and can fall behind during busy chat.">Kitten TTS &mdash; Free &middot; Local &middot; English only</option>
+                                <option value="phonon" title="English and character voices. Starts speaking in small chunks. Requires a CPU that can keep up.">Phonon 31M &middot; Free &middot; Local &middot; English</option>
+                                <option value="nanoedge" title="US and UK voices with a small CPU model. Generates one sentence at a time.">Nano Edge Standalone &middot; Free &middot; Local &middot; English</option>
+                                <option value="kale" title="English character voices with a small CPU model. Generates one sentence at a time.">Kale Nano &middot; Free &middot; Local &middot; English</option>
+                                <option value="mesm" title="Low CPU load and quick first words. A good starting point for busy English chat.">mesm-tts &middot; Free &middot; Local &middot; English</option>
+                                <option value="kittenpico" title="Small CPU model per language. The voice determines pronunciation.">Kitten TTS 2 Pico &middot; Free &middot; Local &middot; 8 languages</option>
                                 <option value="elevenlabs" title="Requires an API key. Free usage is limited; voice access and languages depend on your plan and model.">ElevenLabs &mdash; Free tier / paid &middot; Online &middot; Many languages</option>
                                 <option value="google" title="Requires an API key and billing setup. Free quotas depend on the voice type; usage above the quota is billed.">Google Cloud &mdash; Free quota / paid &middot; Online &middot; Many languages</option>
                                 <option value="fish" title="Requires an API key. Choose s2.1-pro-free for free speech; other models may charge for usage.">Fish Audio &mdash; Free model / paid &middot; Online &middot; Many languages</option>
                                 <option value="speechify" title="Requires an API key. Trial credits may be available; languages depend on the model.">Speechify &mdash; Paid &middot; Online &middot; Many languages</option>
                                 <option value="openai" title="The OpenAI service charges for API usage. Languages depend on the model.">OpenAI &mdash; Paid &middot; Online &middot; Many languages</option>
                                 <option value="customtts" title="Your server determines the cost, whether speech runs locally or online, and the supported languages.">Custom / Local TTS Endpoint &mdash; Depends on your server</option>
-                                <option value="piper">Piper TTS &mdash; Free &middot; Local &middot; Many languages</option>
-                                <option value="espeak">eSpeak TTS &mdash; Free &middot; Local &middot; Many languages</option>
+                                <option value="piper" title="CPU only. Download one voice at a time. Try a low model for slower computers.">Piper TTS &mdash; Free &middot; Local &middot; Many languages</option>
+                                <option value="espeak" title="Very low CPU load. Robotic voice, useful on older computers.">eSpeak TTS &mdash; Free &middot; Local &middot; Many languages</option>
                                 <option value="edge" disabled title="Requires the SSApp desktop app and an internet connection. Choose a voice for your language.">Edge Natural (desktop app) &mdash; Free &middot; Online &middot; Many languages</option>
                             </select>
-                            <p id="ttsProvider2Help" class="tts-provider-help"><small>Local: speech runs on your computer; models may download first. Many languages: choose a matching voice or model. Online free tiers have usage limits.</small></p>
+                            <p id="ttsProvider2Help" class="tts-provider-help"><small>Local voices run on the playback device and may download on first use. <a href="https://socialstream.ninja/docs/local-tts.html#compare" target="_blank" rel="noopener">Compare voice speed and requirements</a></small></p>
                             <div class="tts-name-option" data-keywords="read sender name chatname message only simpletts2">
                                 <input type="checkbox" data-param2="simpletts2" hidden />
                                 <label class="switch">
@@ -6281,6 +6301,9 @@ details.wrapper[open] > .collapsible-text {
                                     <option value="bm_george">bm_george</option>
                                     <option value="bm_lewis">bm_lewis</option>
 
+<optgroup label="French"><option value="ff_siwis">Siwis (French)</option></optgroup>
+<optgroup label="Hindi"><option value="hf_alpha">Alpha (Hindi)</option><option value="hf_beta">Beta (Hindi)</option><option value="hm_omega">Omega (Hindi)</option><option value="hm_psi">Psi (Hindi)</option></optgroup>
+<optgroup label="Italian"><option value="if_sara">Sara (Italian)</option><option value="im_nicola">Nicola (Italian)</option></optgroup>
 <optgroup label="Spanish"><option value="ef_dora">Dora (Spanish)</option><option value="em_alex">Alex (Spanish)</option><option value="em_santa">Santa (Spanish)</option></optgroup>
 <optgroup label="Portuguese — Brazil"><option value="pf_dora">Dora (Brazilian Portuguese)</option><option value="pm_alex">Alex (Brazilian Portuguese)</option><option value="pm_santa">Santa (Brazilian Portuguese)</option></optgroup>
 </select>
@@ -6739,6 +6762,23 @@ details.wrapper[open] > .collapsible-text {
                                     <option value="en" selected>English</option>
                                     <option value="es">Spanish</option>
                                     <option value="et">Estonian (Eesti)</option>
+                                    <option value="ca">Catalan</option>
+                                    <option value="cs">Czech</option>
+                                    <option value="da">Danish</option>
+                                    <option value="nl">Dutch</option>
+                                    <option value="fi">Finnish</option>
+                                    <option value="fr-fr">French</option>
+                                    <option value="de">German</option>
+                                    <option value="el">Greek</option>
+                                    <option value="hu">Hungarian</option>
+                                    <option value="id">Indonesian</option>
+                                    <option value="it">Italian</option>
+                                    <option value="no">Norwegian</option>
+                                    <option value="pl">Polish</option>
+                                    <option value="ro">Romanian</option>
+                                    <option value="ru">Russian</option>
+                                    <option value="sv">Swedish</option>
+                                    <option value="tr">Turkish</option>
                                     <option value="pt-br">Portuguese Brazil</option>
                                     <option value="pt-pt">Portuguese Portugal</option>
                                 </select>
@@ -11354,13 +11394,13 @@ details.wrapper[open] > .collapsible-text {
 							<h3><span class="popup-control-icon" aria-hidden="true">🔊</span><span data-translate="tts-service-provider">Text-to-Speech Service Provider</span></h3>
 							<select aria-describedby="ttsProvider10Help" id="ttsProvider10" data-optionparam10="ttsprovider" data-optionsetting10="ttsProvider" class="textInput">
 								<option selected value="system" title="Voices and languages depend on your browser and installed system voices. Some browser voices use an online service.">System TTS &mdash; Free &middot; Device/browser &middot; Languages vary</option>
-								<option value="kokoro">Kokoro &mdash; Free &middot; Local &middot; Many languages</option>
-								<option value="kitten">Kitten TTS &mdash; Free &middot; Local &middot; English only</option>
-								<option value="phonon">Phonon 31M &middot; Free &middot; Local &middot; English</option>
-								<option value="nanoedge">Nano Edge Standalone &middot; Free &middot; Local &middot; English</option>
-								<option value="kale">Kale Nano &middot; Free &middot; Local &middot; English</option>
-								<option value="mesm">mesm-tts &middot; Free &middot; Local &middot; English</option>
-								<option value="kittenpico">Kitten TTS 2 Pico &middot; Free &middot; Local &middot; 8 languages</option>
+								<option value="kokoro" title="Higher load. A compatible GPU helps. French, Hindi and Italian use background generation.">Kokoro &mdash; Free &middot; Local &middot; Many languages</option>
+								<option value="kitten" title="Small English models. Kitten 0.8 uses the CPU and can fall behind during busy chat.">Kitten TTS &mdash; Free &middot; Local &middot; English only</option>
+								<option value="phonon" title="English and character voices. Starts speaking in small chunks. Requires a CPU that can keep up.">Phonon 31M &middot; Free &middot; Local &middot; English</option>
+								<option value="nanoedge" title="US and UK voices with a small CPU model. Generates one sentence at a time.">Nano Edge Standalone &middot; Free &middot; Local &middot; English</option>
+								<option value="kale" title="English character voices with a small CPU model. Generates one sentence at a time.">Kale Nano &middot; Free &middot; Local &middot; English</option>
+								<option value="mesm" title="Low CPU load and quick first words. A good starting point for busy English chat.">mesm-tts &middot; Free &middot; Local &middot; English</option>
+								<option value="kittenpico" title="Small CPU model per language. The voice determines pronunciation.">Kitten TTS 2 Pico &middot; Free &middot; Local &middot; 8 languages</option>
 								<option value="elevenlabs" title="Requires an API key. Free usage is limited; voice access and languages depend on your plan and model.">ElevenLabs &mdash; Free tier / paid &middot; Online &middot; Many languages</option>
 								<option value="google" title="Requires an API key and billing setup. Free quotas depend on the voice type; usage above the quota is billed.">Google Cloud &mdash; Free quota / paid &middot; Online &middot; Many languages</option>
 								<option value="gemini" title="Requires an API key. Some TTS models have a limited free tier; other models require paid access.">Gemini TTS &mdash; Free tier / paid &middot; Online &middot; Many languages</option>
@@ -11368,11 +11408,11 @@ details.wrapper[open] > .collapsible-text {
 								<option value="speechify" title="Requires an API key. Trial credits may be available; languages depend on the model.">Speechify &mdash; Paid &middot; Online &middot; Many languages</option>
 								<option value="openai" title="The OpenAI service charges for API usage. Languages depend on the model.">OpenAI &mdash; Paid &middot; Online &middot; Many languages</option>
 								<option value="customtts" title="Your server determines the cost, whether speech runs locally or online, and the supported languages.">Custom / Local TTS Endpoint &mdash; Depends on your server</option>
-								<option value="piper">Piper TTS &mdash; Free &middot; Local &middot; Many languages</option>
-								<option value="espeak">eSpeak TTS &mdash; Free &middot; Local &middot; Many languages</option>
+								<option value="piper" title="CPU only. Download one voice at a time. Try a low model for slower computers.">Piper TTS &mdash; Free &middot; Local &middot; Many languages</option>
+								<option value="espeak" title="Very low CPU load. Robotic voice, useful on older computers.">eSpeak TTS &mdash; Free &middot; Local &middot; Many languages</option>
 								<option value="edge" disabled title="Requires the SSApp desktop app and an internet connection. Choose a voice for your language.">Edge Natural (desktop app) &mdash; Free &middot; Online &middot; Many languages</option>
 							</select>
-							<p id="ttsProvider10Help" class="tts-provider-help"><small>Local: speech runs on your computer; models may download first. Many languages: choose a matching voice or model. Online free tiers have usage limits.</small></p>
+							<p id="ttsProvider10Help" class="tts-provider-help"><small>Local voices run on the playback device and may download on first use. <a href="https://socialstream.ninja/docs/local-tts.html#compare" target="_blank" rel="noopener">Compare voice speed and requirements</a></small></p>
 							<div class="tts-name-option" data-keywords="read sender name chatname message only simpletts2">
 								<input type="checkbox" data-param10="simpletts2" hidden />
 								<label class="switch">
@@ -11819,6 +11859,9 @@ details.wrapper[open] > .collapsible-text {
 								<select id="kokoroVoiceSelect10" data-optionparam10="voicekokoro" title="Select the Kokoro TTS Voice" class="textInput popup-reviewed-control" aria-label="Kokoro voice">
 									<option value="af_heart">Heart (American Female)</option><option value="af_alloy">Alloy (American Female)</option><option selected value="af_aoede">Aoede (American Female)</option><option value="af_bella">Bella (American Female)</option><option value="af_jessica">Jessica (American Female)</option><option value="af_kore">Kore (American Female)</option><option value="af_nicole">Nicole (American Female)</option><option value="af_nova">Nova (American Female)</option><option value="af_river">River (American Female)</option><option value="af_sarah">Sarah (American Female)</option><option value="af_sky">Sky (American Female)</option><option value="am_adam">Adam (American Male)</option><option value="am_echo">Echo (American Male)</option><option value="am_eric">Eric (American Male)</option><option value="am_fenrir">Fenrir (American Male)</option><option value="am_liam">Liam (American Male)</option><option value="am_michael">Michael (American Male)</option><option value="am_onyx">Onyx (American Male)</option><option value="am_puck">Puck (American Male)</option><option value="am_santa">Santa (American Male)</option><option value="bf_emma">Emma (British Female)</option><option value="bf_isabella">Isabella (British Female)</option><option value="bm_george">George (British Male)</option><option value="bm_lewis">Lewis (British Male)</option><option value="bf_alice">Alice (British Female)</option><option value="bf_lily">Lily (British Female)</option><option value="bm_daniel">Daniel (British Male)</option><option value="bm_fable">Fable (British Male)</option>
 
+<optgroup label="French"><option value="ff_siwis">Siwis (French)</option></optgroup>
+<optgroup label="Hindi"><option value="hf_alpha">Alpha (Hindi)</option><option value="hf_beta">Beta (Hindi)</option><option value="hm_omega">Omega (Hindi)</option><option value="hm_psi">Psi (Hindi)</option></optgroup>
+<optgroup label="Italian"><option value="if_sara">Sara (Italian)</option><option value="im_nicola">Nicola (Italian)</option></optgroup>
 <optgroup label="Spanish"><option value="ef_dora">Dora (Spanish)</option><option value="em_alex">Alex (Spanish)</option><option value="em_santa">Santa (Spanish)</option></optgroup>
 <optgroup label="Portuguese — Brazil"><option value="pf_dora">Dora (Brazilian Portuguese)</option><option value="pm_alex">Alex (Brazilian Portuguese)</option><option value="pm_santa">Santa (Brazilian Portuguese)</option></optgroup>
 </select>
@@ -11925,6 +11968,23 @@ details.wrapper[open] > .collapsible-text {
 									<option value="en" selected>English</option>
 									<option value="es">Spanish</option>
 									<option value="et">Estonian (Eesti)</option>
+									<option value="ca">Catalan</option>
+									<option value="cs">Czech</option>
+									<option value="da">Danish</option>
+									<option value="nl">Dutch</option>
+									<option value="fi">Finnish</option>
+									<option value="fr-fr">French</option>
+									<option value="de">German</option>
+									<option value="el">Greek</option>
+									<option value="hu">Hungarian</option>
+									<option value="id">Indonesian</option>
+									<option value="it">Italian</option>
+									<option value="no">Norwegian</option>
+									<option value="pl">Polish</option>
+									<option value="ro">Romanian</option>
+									<option value="ru">Russian</option>
+									<option value="sv">Swedish</option>
+									<option value="tr">Turkish</option>
 									<option value="pt-br">Portuguese Brazil</option>
 									<option value="pt-pt">Portuguese Portugal</option>
 								</select>
@@ -14601,13 +14661,13 @@ details.wrapper[open] > .collapsible-text {
                             <h3><span class="popup-control-icon" aria-hidden="true">🔊</span><span data-translate="tts-service-provider">Text-to-Speech Service Provider</span></h3>
                             <select aria-describedby="ttsProvider18Help" id="ttsProvider18" data-optionparam18="ttsprovider" data-optionsetting18="ttsProvider" class="textInput">
                                 <option selected value="system" title="Voices and languages depend on your browser and installed system voices. Some browser voices use an online service.">System TTS &mdash; Free &middot; Device/browser &middot; Languages vary</option>
-                                <option value="kokoro">Kokoro &mdash; Free &middot; Local &middot; Many languages</option>
-                                <option value="kitten">Kitten TTS &mdash; Free &middot; Local &middot; English only</option>
-                                <option value="phonon">Phonon 31M &middot; Free &middot; Local &middot; English</option>
-                                <option value="nanoedge">Nano Edge Standalone &middot; Free &middot; Local &middot; English</option>
-                                <option value="kale">Kale Nano &middot; Free &middot; Local &middot; English</option>
-                                <option value="mesm">mesm-tts &middot; Free &middot; Local &middot; English</option>
-                                <option value="kittenpico">Kitten TTS 2 Pico &middot; Free &middot; Local &middot; 8 languages</option>
+                                <option value="kokoro" title="Higher load. A compatible GPU helps. French, Hindi and Italian use background generation.">Kokoro &mdash; Free &middot; Local &middot; Many languages</option>
+                                <option value="kitten" title="Small English models. Kitten 0.8 uses the CPU and can fall behind during busy chat.">Kitten TTS &mdash; Free &middot; Local &middot; English only</option>
+                                <option value="phonon" title="English and character voices. Starts speaking in small chunks. Requires a CPU that can keep up.">Phonon 31M &middot; Free &middot; Local &middot; English</option>
+                                <option value="nanoedge" title="US and UK voices with a small CPU model. Generates one sentence at a time.">Nano Edge Standalone &middot; Free &middot; Local &middot; English</option>
+                                <option value="kale" title="English character voices with a small CPU model. Generates one sentence at a time.">Kale Nano &middot; Free &middot; Local &middot; English</option>
+                                <option value="mesm" title="Low CPU load and quick first words. A good starting point for busy English chat.">mesm-tts &middot; Free &middot; Local &middot; English</option>
+                                <option value="kittenpico" title="Small CPU model per language. The voice determines pronunciation.">Kitten TTS 2 Pico &middot; Free &middot; Local &middot; 8 languages</option>
                                 <option value="elevenlabs" title="Requires an API key. Free usage is limited; voice access and languages depend on your plan and model.">ElevenLabs &mdash; Free tier / paid &middot; Online &middot; Many languages</option>
                                 <option value="google" title="Requires an API key and billing setup. Free quotas depend on the voice type; usage above the quota is billed.">Google Cloud &mdash; Free quota / paid &middot; Online &middot; Many languages</option>
                                 <option value="gemini" title="Requires an API key. Some TTS models have a limited free tier; other models require paid access.">Gemini TTS &mdash; Free tier / paid &middot; Online &middot; Many languages</option>
@@ -14615,11 +14675,11 @@ details.wrapper[open] > .collapsible-text {
                                 <option value="speechify" title="Requires an API key. Trial credits may be available; languages depend on the model.">Speechify &mdash; Paid &middot; Online &middot; Many languages</option>
                                 <option value="openai" title="The OpenAI service charges for API usage. Languages depend on the model.">OpenAI &mdash; Paid &middot; Online &middot; Many languages</option>
                                 <option value="customtts" title="Your server determines the cost, whether speech runs locally or online, and the supported languages.">Custom / Local TTS Endpoint &mdash; Depends on your server</option>
-                                <option value="piper">Piper TTS &mdash; Free &middot; Local &middot; Many languages</option>
-                                <option value="espeak">eSpeak TTS &mdash; Free &middot; Local &middot; Many languages</option>
+                                <option value="piper" title="CPU only. Download one voice at a time. Try a low model for slower computers.">Piper TTS &mdash; Free &middot; Local &middot; Many languages</option>
+                                <option value="espeak" title="Very low CPU load. Robotic voice, useful on older computers.">eSpeak TTS &mdash; Free &middot; Local &middot; Many languages</option>
                                 <option value="edge" disabled title="Requires the SSApp desktop app and an internet connection. Choose a voice for your language.">Edge Natural (desktop app) &mdash; Free &middot; Online &middot; Many languages</option>
                             </select>
-                            <p id="ttsProvider18Help" class="tts-provider-help"><small>Local: speech runs on your computer; models may download first. Many languages: choose a matching voice or model. Online free tiers have usage limits.</small></p>
+                            <p id="ttsProvider18Help" class="tts-provider-help"><small>Local voices run on the playback device and may download on first use. <a href="https://socialstream.ninja/docs/local-tts.html#compare" target="_blank" rel="noopener">Compare voice speed and requirements</a></small></p>
                         </div>
 
                         <!-- System TTS Options -->
@@ -14685,6 +14745,9 @@ details.wrapper[open] > .collapsible-text {
                                 <select id="kokoroVoiceSelect18" data-optionparam18="voicekokoro" title="Select the Kokoro TTS Voice" class="textInput popup-reviewed-control" aria-label="Kokoro voice">
                                     <option value="af_heart">Heart (American Female)</option><option value="af_alloy">Alloy (American Female)</option><option selected value="af_aoede">Aoede (American Female)</option><option value="af_bella">Bella (American Female)</option><option value="af_jessica">Jessica (American Female)</option><option value="af_kore">Kore (American Female)</option><option value="af_nicole">Nicole (American Female)</option><option value="af_nova">Nova (American Female)</option><option value="af_river">River (American Female)</option><option value="af_sarah">Sarah (American Female)</option><option value="af_sky">Sky (American Female)</option><option value="am_adam">Adam (American Male)</option><option value="am_echo">Echo (American Male)</option><option value="am_eric">Eric (American Male)</option><option value="am_fenrir">Fenrir (American Male)</option><option value="am_liam">Liam (American Male)</option><option value="am_michael">Michael (American Male)</option><option value="am_onyx">Onyx (American Male)</option><option value="am_puck">Puck (American Male)</option><option value="am_santa">Santa (American Male)</option><option value="bf_emma">Emma (British Female)</option><option value="bf_isabella">Isabella (British Female)</option><option value="bm_george">George (British Male)</option><option value="bm_lewis">Lewis (British Male)</option><option value="bf_alice">Alice (British Female)</option><option value="bf_lily">Lily (British Female)</option><option value="bm_daniel">Daniel (British Male)</option><option value="bm_fable">Fable (British Male)</option>
 
+<optgroup label="French"><option value="ff_siwis">Siwis (French)</option></optgroup>
+<optgroup label="Hindi"><option value="hf_alpha">Alpha (Hindi)</option><option value="hf_beta">Beta (Hindi)</option><option value="hm_omega">Omega (Hindi)</option><option value="hm_psi">Psi (Hindi)</option></optgroup>
+<optgroup label="Italian"><option value="if_sara">Sara (Italian)</option><option value="im_nicola">Nicola (Italian)</option></optgroup>
 <optgroup label="Spanish"><option value="ef_dora">Dora (Spanish)</option><option value="em_alex">Alex (Spanish)</option><option value="em_santa">Santa (Spanish)</option></optgroup>
 <optgroup label="Portuguese — Brazil"><option value="pf_dora">Dora (Brazilian Portuguese)</option><option value="pm_alex">Alex (Brazilian Portuguese)</option><option value="pm_santa">Santa (Brazilian Portuguese)</option></optgroup>
 </select>
@@ -15174,6 +15237,23 @@ details.wrapper[open] > .collapsible-text {
                                     <option value="en" selected>English</option>
                                     <option value="es">Spanish</option>
                                     <option value="et">Estonian (Eesti)</option>
+                                    <option value="ca">Catalan</option>
+                                    <option value="cs">Czech</option>
+                                    <option value="da">Danish</option>
+                                    <option value="nl">Dutch</option>
+                                    <option value="fi">Finnish</option>
+                                    <option value="fr-fr">French</option>
+                                    <option value="de">German</option>
+                                    <option value="el">Greek</option>
+                                    <option value="hu">Hungarian</option>
+                                    <option value="id">Indonesian</option>
+                                    <option value="it">Italian</option>
+                                    <option value="no">Norwegian</option>
+                                    <option value="pl">Polish</option>
+                                    <option value="ro">Romanian</option>
+                                    <option value="ru">Russian</option>
+                                    <option value="sv">Swedish</option>
+                                    <option value="tr">Turkish</option>
                                     <option value="pt-br">Portuguese Brazil</option>
                                     <option value="pt-pt">Portuguese Portugal</option>
                                 </select>

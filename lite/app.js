@@ -1,4 +1,5 @@
 import { DockMessenger } from './utils/dockMessenger.js';
+import { initReader } from './utils/reader.js';
 import { storage } from './utils/storage.js';
 import { randomSessionId, formatTime, safeHtml } from './utils/helpers.js';
 import { EmoteManager } from './utils/emoteManager.js';
@@ -43,9 +44,10 @@ const focusParam = (url.searchParams.get('focus') || '').trim().toLowerCase();
 const liteViewParam = (url.searchParams.get('view') || url.searchParams.get('liteView') || '').trim().toLowerCase();
 const isStandaloneOverlay = liteViewParam === 'overlay';
 if (isStandaloneOverlay && url.searchParams.get('profile') === 'standalone') storage.useStandaloneProfile();
-const isObsDockView = !isStandaloneOverlay && (liteViewParam === 'dock' || Boolean(window.obsstudio));
+const isPhoneReader = liteViewParam === 'reader';
+const isObsDockView = !isPhoneReader && !isStandaloneOverlay && (liteViewParam === 'dock' || Boolean(window.obsstudio));
 const hasOpener = typeof window !== 'undefined' && Boolean(window.opener);
-const isActivityPopoutView = liteViewParam === 'activity' || (!liteViewParam && focusParam === 'activity' && hasOpener);
+const isActivityPopoutView = isPhoneReader || liteViewParam === 'activity' || (!liteViewParam && focusParam === 'activity' && hasOpener);
 
 const elements = {
   sessionInput: document.getElementById('session-id'),
@@ -91,6 +93,7 @@ const overlayToggleStorageKey = 'session.overlayOptions';
 const youtubeStreamingStorageKey = 'youtube.useStreaming';
 const debugPreferenceKey = 'debug.enabled';
 const activityLimit = 80;
+let reader;
 
 const overlayToggleDefaults = overlayToggleDefs.reduce((acc, def) => {
   acc[def.key] = false;
@@ -170,6 +173,7 @@ function removeActivityMessage(message) {
       activityById.delete(entry.id);
     }
   }
+  if (reader) reader.removed();
   renderActivity();
 }
 
@@ -183,6 +187,11 @@ const messenger = isStandaloneOverlay ? {
 } : new DockMessenger(elements.dockFrame, {
   debug: debugEnabled,
   onDebug: debugEnabled ? addActivity : null,
+  onReaderStatus: isPhoneReader ? connected => {
+    const status = document.getElementById('reader-status');
+    status.textContent = connected ? 'Connected' : 'Waiting';
+    status.classList.toggle('connected', connected);
+  } : null,
   onMessage: ({ message }) => handleRelayMessage(message)
 });
 const emotes = new EmoteManager();
@@ -691,10 +700,15 @@ function updateSessionLink(sessionId) {
   elements.sessionOpen.href = dockLink;
   setObsDragLink('session-drag', dockLink, 'SSN Chat');
   elements.sessionOpen.dataset.sessionId = effectiveSession;
-  // Open the regular receiver on the phone without starting another capture.
+  // The normal OBS link and the optional classic dock keep their existing parameters.
   const phone = new URL('../dock.html', window.location.href);
   phone.searchParams.set('session', effectiveSession);
-  document.getElementById('phone-url').value = phone.href + '&viewonly&hidemenu&darkmode&compact&hideshadow&scale=1.25';
+  document.getElementById('phone-classic').href = phone.href + '&viewonly&hidemenu&darkmode&compact&hideshadow&scale=1.25';
+  const link = new URL('./', location.href);
+  link.searchParams.set('view', 'reader');
+  link.searchParams.set('session', effectiveSession);
+  document.getElementById('phone-open').href = link.href;
+  document.getElementById('phone-url').value = link.href;
   updatePhoneCode();
   ['dock', 'overlay'].forEach(view => {
     const field = document.getElementById(`obs-${view}-url`);
@@ -809,6 +823,10 @@ function addActivity(entry) {
     }
   }
 
+  if (reader && normalized.kind === 'event') {
+    normalized.support = eventHasDonation(normalized.payload);
+    reader.pace(normalized);
+  }
   renderActivity();
 
   if (normalized.kind === 'event') {
@@ -822,7 +840,11 @@ function normalizeActivityEntry(entry) {
     return null;
   }
 
-  const timestamp = entry.timestamp || Date.now();
+  let timestamp = entry.timestamp || Date.now();
+  if (isPhoneReader && (typeof timestamp !== 'number' || !Number.isFinite(new Date(timestamp).getTime()))) {
+    const parsed = typeof timestamp === 'string' ? Date.parse(timestamp) : NaN;
+    timestamp = Number.isFinite(parsed) ? parsed : Date.now();
+  }
   const kind = entry.kind || inferEntryKind(entry);
 
   if (kind === 'event') {
@@ -842,8 +864,13 @@ function normalizeActivityEntry(entry) {
       return null;
     }
 
-    const id = entry.id || payload.id || `event-${timestamp}-${Math.floor(Math.random() * 1000)}`;
     const normalizedPayload = { ...payload };
+    if (isPhoneReader) {
+      if (typeof payload.type !== 'string' || !payload.type) return null;
+      normalizedPayload.chatname = String(payload.chatname || '');
+      normalizedPayload.event = typeof payload.event === 'string' ? payload.event : '';
+    }
+    const id = entry.id || payload.id || (isPhoneReader ? 'event-' + randomSessionId() : `event-${timestamp}-${Math.floor(Math.random() * 1000)}`);
     if (!normalizedPayload.timestamp) {
       normalizedPayload.timestamp = timestamp;
     }
@@ -916,6 +943,7 @@ function shouldDisplayEntry(entry) {
     return false;
   }
   if (entry.kind === 'event') {
+    if (entry.waiting || (reader && reader.hidden(entry))) return false;
     if (activityState.filters.donationsOnly && !eventHasDonation(entry.payload)) {
       return false;
     }
@@ -934,7 +962,8 @@ function renderActivity() {
   if (!visible.length) {
     const empty = elements.activityEmpty;
     const donations = activityState.filters.donationsOnly;
-    empty.querySelector('strong').textContent = donations ? 'No donations yet' : 'Waiting for chat';
+    empty.querySelector('strong').textContent = donations ? 'No donations yet' :
+      activityEntries.some(e => e.kind === 'event' && !e.waiting) ? 'Chat filtered' : 'Waiting for chat';
     updateEmptyHint();
     if (!log.contains(empty)) {
       log.textContent = '';
@@ -1011,7 +1040,8 @@ function buildActivityNode(entry) {
   const headline = document.createElement('div');
   headline.className = 'activity-item__headline';
 
-  const name = document.createElement('span');
+  const name = document.createElement(reader && payload.chatname ? 'button' : 'span');
+  if (name.tagName === 'BUTTON') name.type = 'button';
   name.className = 'activity-item__name';
   name.textContent = payload.chatname || 'Unknown';
   if (payload.nameColor) {
@@ -1069,6 +1099,7 @@ function buildActivityNode(entry) {
   }
 
   card.appendChild(body);
+  if (reader) reader.decorate(card, name, entry);
   return card;
 }
 
@@ -1375,27 +1406,48 @@ function maybeSpeak(entry) {
     return;
   }
 
+  if (reader && reader.hidden(entry)) return;
+  if (reader && reader.visibleOnly()) {
+    if (activityState.filters.donationsOnly && !entry.support) return;
+    if (entry.waiting) {
+      entry.pendingSpeech = true;
+      return;
+    }
+  }
   const text = buildSpeechText(entry.payload);
   if (!text) {
     return;
   }
 
+  if (speak(text)) activityState.lastSpokenId = entry.id;
+}
+
+function speak(text, onError) {
   try {
     const utterance = new SpeechSynthesisUtterance(text);
     utterance.rate = 1;
     utterance.pitch = 1;
+    if (reader) reader.tune(utterance);
+    if (onError) utterance.onerror = event => {
+      if (event.error !== 'interrupted' && event.error !== 'canceled') onError();
+    };
     window.speechSynthesis.speak(utterance);
-    activityState.lastSpokenId = entry.id;
+    return true;
   } catch (err) {
+    if (onError) onError();
     console.warn('Speech synthesis failed', err);
   }
+}
+
+function chatText(payload) {
+  return payload.textonly === true ? String(payload.chatmessage || '') : toPlainText(payload.chatmessage);
 }
 
 function buildSpeechText(payload) {
   if (!payload) {
     return '';
   }
-  const name = payload.chatname || 'Someone';
+  const name = reader && !reader.includeNames() ? 'Someone' : payload.chatname || 'Someone';
   if (payload.hasDonation) {
     return `${name} sent a donation: ${payload.hasDonation}.`;
   }
@@ -1411,7 +1463,8 @@ function buildSpeechText(payload) {
     return `${name} membership: ${payload.membership}.`;
   }
   if (payload.chatmessage) {
-    const message = (payload.textonly === true ? String(payload.chatmessage) : toPlainText(payload.chatmessage)).trim();
+    const message = chatText(payload).trim();
+    if (reader && !reader.includeNames()) return message;
     if (message) {
       return `${name} said: ${message}`;
     }
@@ -1437,7 +1490,8 @@ function clearActivity() {
       console.warn('Failed to cancel speech synthesis', err);
     }
   }
-  renderActivity();
+  if (reader) reader.jump();
+  else renderActivity();
 }
 
 function setDonationsOnly(enabled, { persist = true } = {}) {
@@ -1448,11 +1502,15 @@ function setDonationsOnly(enabled, { persist = true } = {}) {
   if (elements.activityFilterDonations) {
     elements.activityFilterDonations.checked = activityState.filters.donationsOnly;
   }
-  renderActivity();
+  if (reader) {
+    document.getElementById('reader-donations').checked = activityState.filters.donationsOnly;
+    reader.jump();
+  } else renderActivity();
 }
 
 function setTtsEnabled(enabled, { persist = true } = {}) {
   const intended = Boolean(enabled);
+  if (reader) reader.syncSpeech(intended && speechSupported);
   if (!speechSupported) {
     activityState.ttsEnabled = false;
     if (elements.activityToggleTts) {
@@ -1606,7 +1664,10 @@ function applyActivityPopoutLayout() {
     heading.textContent = 'Activity Feed';
   }
 
-  document.title = 'Social Stream Ninja Lite - Activity Feed';
+  if (isPhoneReader) {
+    document.getElementById('reader-status').hidden = false;
+    document.title = 'Phone Chat | Social Stream Ninja Lite';
+  } else document.title = 'Social Stream Ninja Lite - Activity Feed';
 }
 
 function pickRandom(list) {
@@ -1778,6 +1839,10 @@ function collectRelayPayloads(input) {
 }
 
 function handleRelayMessage(message) {
+  if (reader && message.sendData && message.sendData.overlayNinja && message.sendData.overlayNinja.delete) {
+    removeActivityMessage(message.sendData.overlayNinja.delete);
+    return;
+  }
   const payloads = collectRelayPayloads(message);
   if (!payloads.length) {
     return;
@@ -1788,6 +1853,10 @@ function handleRelayMessage(message) {
       return;
     }
 
+    if (isPhoneReader && payload.delete) {
+      if (payload.delete.id != null) removeActivityMessage(payload.delete);
+      return;
+    }
     debugActivityTrace('Relay payload received', sanitizePayloadForDebug(payload));
 
     addActivity({
@@ -1840,9 +1909,14 @@ function updateEmptyHint() {
   test.hidden = isActivityPopoutView || isStandaloneOverlay || activityState.filters.donationsOnly;
   let hint = 'Connect a source or test your overlay.';
   if (activityState.filters.donationsOnly) hint = 'Turn off Donations only to see all messages.';
+  else if (isPhoneReader) hint = messenger.getSessionId() ? 'Keep Lite open on your other device.' : 'Scan the phone QR code in Lite to connect.';
   else if (isActivityPopoutView) hint = 'Keep the main Lite page open with a source connected.';
   else if (plugins.some(plugin => plugin.state === 'connected')) hint = 'New messages will appear here.';
   else if (plugins.some(plugin => plugin.state === 'waiting')) hint = 'Chat will start when you go live.';
+  if (activityEntries.some(e => e.kind === 'event' && !e.waiting) && !activityState.filters.donationsOnly) {
+    hint = 'Check Filters in Chat settings.';
+    test.hidden = true;
+  }
   if (text.textContent !== hint) text.textContent = hint;
 }
 
@@ -2060,11 +2134,19 @@ function initReadingControls() {
     storage.set('activity.largeText', enabled);
   });
 
-  if (isObsDockView || isActivityPopoutView || !navigator.wakeLock || !navigator.wakeLock.request) return;
+  if (isObsDockView || (isActivityPopoutView && !isPhoneReader) || !navigator.wakeLock || !navigator.wakeLock.request) return;
   const control = document.getElementById('keep-awake');
   const status = document.getElementById('wake-status');
   control.parentElement.hidden = false;
   control.checked = storage.get('browser.keepAwake', false) === true;
+  const wake = document.getElementById('reader-wake');
+  wake.parentElement.hidden = false;
+  wake.checked = control.checked;
+  wake.onchange = () => {
+    control.checked = wake.checked;
+    control.dispatchEvent(new Event('change'));
+  };
+  control.addEventListener('change', () => { wake.checked = control.checked; });
   let lock = null;
   let requesting = false;
   function release() {
@@ -2072,7 +2154,10 @@ function initReadingControls() {
     lock = null;
   }
   function unavailable() {
-    control.checked = false;
+    wake.checked = control.checked = false;
+    if (isPhoneReader || !document.getElementById('reader-sheet').hidden) {
+      wake.parentElement.after(status);
+    } else control.parentElement.after(status);
     storage.remove('browser.keepAwake');
     updateSessionStatus('Could not keep the screen awake. Check your device settings.', 'warn', status);
   }
@@ -2232,7 +2317,10 @@ function setOverlaySetup(open) {
 function init() {
   document.addEventListener('keydown', event => {
     if (event.key !== 'Escape' || event.repeat) return;
-    if (activityState.fallbackFullscreen) {
+    if (reader && !document.getElementById('reader-sheet').hidden) {
+      event.preventDefault();
+      reader.close();
+    } else if (activityState.fallbackFullscreen) {
       event.preventDefault();
       toggleActivityFullscreen();
     } else if (isStandaloneOverlay && !document.fullscreenElement) {
@@ -2309,6 +2397,13 @@ function init() {
     elements.sessionTest.disabled = !storedSession;
   }
 
+  if (!isStandaloneOverlay) {
+    reader = initReader({
+      section: elements.activitySection, entries: activityEntries, render: renderActivity, getText: chatText,
+      getPlatform: getPlatformLabel, isPhone: isPhoneReader, setDonations: setDonationsOnly, setTts: setTtsEnabled,
+      clear: clearActivity, speechSupported, speak, maybeSpeak
+    });
+  }
   const storedDonationsOnly = storage.get(donationsFilterKey, false);
   setDonationsOnly(Boolean(storedDonationsOnly), { persist: false });
 
@@ -2368,7 +2463,12 @@ function init() {
     plugins = [];
   }
 
-  startSession(storedSession);
+  if (isPhoneReader) {
+    const session = (url.searchParams.get('session') || '').trim();
+    if (session) messenger.setSessionId(session);
+    else document.getElementById('reader-status').textContent = 'No session';
+    updateEmptyHint();
+  } else startSession(storedSession);
   // Browser opt-in applies once per page load, never when editing the session ID.
   if (!isObsDockView && !isStandaloneOverlay) {
     document.querySelectorAll('[data-browser-auto]:checked').forEach(toggle => {

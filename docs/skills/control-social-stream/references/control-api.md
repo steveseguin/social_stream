@@ -64,13 +64,16 @@ Requires the updated SSApp 0.4.66 with API 1.7.0 and MCP 1.6.0. Check the advert
 | --- | --- | --- |
 | `getRestreamStatus` | `ssapp_get_restream_status` | Read FFmpeg availability, RTMP receiver state, active inputs, YouTube player diagnostics, destinations and recent activity. `logLimit` accepts 0 to 100 and defaults to 10. |
 | `listRestreamInputs` | `ssapp_list_restream_inputs` | List saved sources with `watch` or `local` availability, YouTube browser sessions and the current Multistream panel selection. A saved entry can be offline. |
-| `setRestreamInput` | `ssapp_set_restream_input` | With `confirm: true`, open a preview using `mode: "source"` or `"local"` with a listed `sourceId`, `"url"` with a YouTube, Twitch or Kick `url`, or `"rtmp"` for OBS. |
+| `setRestreamInput` | `ssapp_set_restream_input` | With `confirm: true`, open a preview using `mode: "source"` or `"local"` with a listed `sourceId`, `"url"` with a YouTube, Twitch or Kick `url`, or a receiver using `"rtmp"`, `"whip"`, `"srt"`, `"srtla"` or `"udp"`. |
 
 For a requested monitoring interval, sample status about every five seconds with `logLimit: 0`. Match each input's `destinationIds` to the destination `id` values. Rates use kb/s over up to five complete seconds. A null rate means no measurement. Check changes in bytes and media seconds before diagnosing a stall.
 
 - If all outputs stop, check the input's `msSinceInput`, recovery state and YouTube player. Compare `bufferSeconds`, `droppedFrames` and `totalFrames` between samples. An ad or a signed-out player alone does not establish a playback failure.
 - If the input continues and one destination's `queuedBytes` and `msSinceOutput` rise, inspect its message and recent activity. After an upload falls behind, `backlog` records queued bytes, the limit crossed and the time since output. This snapshot survives automatic retries until the next manual start.
-- Compare the saved `quality.mode` with the current or last `output.mode`. Auto begins in passthrough and can reconnect just that destination with lower `height` and `kbps` limits. Check the measured rate separately.
+- Compare the saved `quality.mode` with the current or last `output.mode`. Auto copies compatible video and can reconnect just that destination with lower `height` and `kbps` limits. Check the measured rate separately.
+- For WHIP compare the input's `layers` with each output's active `inputFormat`. Rising `sequenceGaps` on a layer indicate gaps in its incoming video packet sequence. A saved `sourceHeight` of 0 selects Auto source. A smaller incoming layer can keep `output.mode` at `passthrough`. Check `audioMode` separately for copy, AAC or Opus.
+- For LAN listeners, RTSP cameras and SRT caller URLs, use the app for setup. Monitor them with the same status tool. Check `enabled` and `message` before assuming an input is receiving media.
+- For SRTLA, `activeLinks` counts recently active sender links. For WHIP outputs, check `whip.state` and the `audio` and `video` packet counters. Receiver feedback can include `packetsLost`, `lossPercent` and `roundTripMs`. Missing feedback means unknown.
 
 For a YouTube watch input, optional `youtubeHeight` selects the preferred playback resolution for all its destinations. Use 0 for Auto, or 360, 480, 720 or 1080. Check the input's actual `format` once streaming. A different resolution cannot be requested while the input is streaming.
 

@@ -475,29 +475,82 @@
 		{ id: "pinataparty", name: "Piñata party", description: "A swinging piñata splits open and scatters wrapped candy and confetti.", draw: pinata, sound: "sfx-confetti-pop", cue: 2.32, pose: 2.88 }
 	];
 	var selected = new URLSearchParams(location.search);
+	function threshold(key, label, usd) {
+		return { key: key, label: label, type: "number", group: "Celebration (USD, 0 = off)", default: usd, min: 0, step: 0.01 };
+	}
 	// The alert box has already converted the contribution. A standalone preview only knows its typed label.
-	function celebrationLevel(ctx, label) {
-		var usd = ctx.donationUSD;
+	function celebration(ctx, config) {
+		var usd = ctx.donationUSD, label = config.amount;
 		if (usd == null && /^\s*(?:USD\s*|\$)\d+(?:,\d{3})*(?:\.\d{1,2})?\s*$/i.test(label)) {
 			usd = Number(label.replace(/USD|[$,\s]/gi, ""));
 		}
-		return usd >= 100 ? 3 : usd >= 50 ? 2 : usd >= 10 ? 1 : 0;
+		function reached(min) { return min > 0 && usd >= min; }
+		return { sparkles: reached(config.sparkleusd), confetti: reached(config.confettiusd),
+			fireworks: reached(config.fireworkusd), finale: reached(config.finaleusd) };
+	}
+	// Two comets curl around the artwork and open into gold stars. Fit the flight and
+	// falling trails between the effect's cue and the fade, even for late reveals.
+	function finale(g, t, side, tint) {
+		var i, q, x, y, a, r, j, d, cx, cy, alpha = g.globalAlpha;
+		var launch = (t - 0.23) / 0.38, burst = (t - 0.61) / 0.39;
+		if (launch < 0 || burst > 1) { return; }
+		g.save(); g.scale(side, 1);
+		g.lineCap = "round";
+		for (i = 38; i >= 0; i--) {
+			q = launch - i * 0.011;
+			if (q < 0 || q > 1) { continue; }
+			x = 44 + 152 * q + 103 * Math.sin(Math.PI * q);
+			y = 135 - 230 * q * q;
+			r = 1 - i / 39;
+			g.globalAlpha = alpha * r * r;
+			oval(g, x, y, 9 * r, 9 * r, i % 3 ? "#ffad36" : tint);
+			if (i % 3 === 0) { star(g, x + Math.sin(i) * 21, y + Math.cos(i) * 17, 6 * r, "#ffdd72"); }
+			if (!i) { star(g, x, y, 20, "#fffbe0"); }
+		}
+		if (burst >= 0) {
+			g.translate(196, -95);
+			for (i = 0; i < 19; i++) {
+				a = i * tau / 19;
+				d = 46 + 32 * noise(i + 31);
+				for (j = 4; j >= 0; j--) {
+					q = burst - j * 0.028;
+					if (q < 0) { continue; }
+					r = d * (1 - Math.pow(1 - q, 4));
+					cx = Math.cos(a) * r; cy = Math.sin(a) * r + 128 * q * q;
+					g.globalAlpha = alpha * (1 - j / 5) * (1 - ease(q, 0.32, 0.87));
+					star(g, cx, cy, (j ? 4 : 8) * (1 - q), j ? "#ffbc50" : i % 2 ? tint : "#fff9dd");
+				}
+			}
+			g.globalAlpha = alpha * (1 - ease(burst, 0.65, 1));
+			g.translate(0, 62 * burst * burst);
+			g.rotate(-0.42 + 0.76 * burst);
+			r = 31 * (1 + Math.sin(burst * Math.PI * 3) * (1 - burst) * 0.32) * ease(burst, 0, 0.1);
+			g.beginPath();
+			for (i = 0; i < 10; i++) {
+				a = i * tau / 10 - Math.PI / 2; d = i % 2 ? r * 0.53 : r;
+				g.lineTo(Math.cos(a) * d, Math.sin(a) * d);
+			}
+			g.closePath(); g.lineJoin = "round"; g.lineWidth = 6; g.strokeStyle = "#9c551b"; g.stroke();
+			g.fillStyle = "#ffbc2e"; g.fill(); g.lineWidth = 3; g.strokeStyle = "#fff6c2"; g.stroke();
+			star(g, -r * 0.19, -r * 0.18, r * 0.49, "#fffce6");
+		}
+		g.restore();
 	}
 	// The sparkles start with the effect's own cue and stay behind the artwork, clear of the caption.
-	function celebrate(g, elapsed, level, tint) {
-		if (!level || elapsed < 0 || elapsed > 3.6) { return; }
+	function celebrate(g, elapsed, layers, tint, cue) {
+		if (!layers || elapsed < 0 || elapsed > Math.max(3.6, layers.finale ? 5.7 - cue : 0)) { return; }
 		var i, side, age, a, x, y, r, c, alpha = g.globalAlpha;
 		g.save();
 		for (side = -1; side <= 1; side += 2) {
-			for (i = 0; i < 7; i++) {
+			if (layers.finale) { finale(g, elapsed / (5.7 - cue), side, tint); }
+			for (i = 0; layers.sparkles && i < 7; i++) {
 				age = (elapsed - i * 0.14) / 0.85;
 				if (age < 0 || age > 1) { continue; }
 				a = (i + age) * 0.36;
 				x = side * (131 + 69 * Math.sin(a)); y = 100 - a * 98;
 				star(g, x, y, Math.sin(age * Math.PI) * (i % 2 ? 8 : 15), i % 2 ? tint : "#fff3bc");
 			}
-			if (level < 2) { continue; }
-			for (i = 0; i < 18; i++) {
+			for (i = 0; layers.confetti && i < 18; i++) {
 				age = (elapsed - noise(i + 11) * 0.55) / 2;
 				if (age < 0 || age > 1) { continue; }
 				x = side * (60 + (115 + noise(i) * 88) * ease(age, 0, 0.9));
@@ -508,7 +561,7 @@
 				line(g, x, y, x + 9 * Math.cos(a), y + 13 * Math.sin(a), 3 + 2 * Math.cos(a), c);
 			}
 			g.globalAlpha = alpha;
-			if (level < 3) { continue; }
+			if (!layers.fireworks) { continue; }
 			for (i = 0; i < 32; i++) {
 				age = (elapsed - (side > 0 ? 1.24 : 0.82) - (i % 2) * 0.82) / 1.36;
 				if (age < 0 || age > 1) { continue; }
@@ -537,6 +590,10 @@
 				{ key: "name", label: "Donor", type: "text", group: "Moment", default: "SkyPilot", live: true },
 				{ key: "amount", label: "Amount", type: "text", group: "Moment", default: "$20", live: true },
 				{ key: "caption", label: "Show donor and amount", type: "bool", group: "Moment", default: true },
+				threshold("sparkleusd", "Sparkles from", 10),
+				threshold("confettiusd", "Confetti from", 50),
+				threshold("fireworkusd", "Fireworks from", 100),
+				threshold("finaleusd", "Grand finale from", 500),
 				K.CANVAS_FIELD
 			].concat(K.whenFields({ length: 12, min: 4 }), K.soundFields("sound", "Effect sound", effect.sound), [K.VOLUME_FIELD]),
 			presets: [{ name: name, tags: effect.tags || ["gaming", "celebrate"], thumbnail: "scenery/previews/" + id + "-1.webp", values: {} }],
@@ -545,7 +602,7 @@
 				var st = K.stage(root), elapsed = 0, active = false, sounded = false, scale = 1;
 				// One pose for a visitor who asked for less motion. On stream the donor's animation always plays.
 				var calm = !SSO.onStream() && window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-				var level = calm ? 0 : celebrationLevel(ctx, c.amount);
+				var layers = calm ? null : celebration(ctx, c);
 				var tint = /ufo|kraken|frost|penguin/.test(id) ? "#73edff" : /potion|pinata|claw/.test(id) ? "#ff87cc" : "#ffa462";
 				var caption = document.createElement("div");
 				caption.style.cssText = "position:absolute;left:5%;width:90%;display:flex;justify-content:center;align-items:baseline;white-space:nowrap;font:800 4.6vmin/1.13 system-ui,sans-serif;font:800 clamp(16px,4.6vmin,72px)/1.13 system-ui,sans-serif;color:#fff9ea;text-shadow:0 2px 0 #242130,2px 0 0 #242130,-2px 0 0 #242130,0 -2px 0 #242130,0 3px 7px #181423;opacity:0";
@@ -576,7 +633,7 @@
 					var t = elapsed * 6 / c.length;
 					g.save(); g.translate(st.W / 2, st.H * .44); g.scale(scale, scale);
 					g.globalAlpha = ease(t, 0, .34) * (1 - ease(t, 5.15, 5.95));
-					celebrate(g, t - effect.cue, level, tint);
+					celebrate(g, t - effect.cue, layers, tint, effect.cue);
 					effect.draw(g, art, calm ? effect.pose : t, parts, calm ? effect.pose * 2 : elapsed);
 					g.restore();
 				};

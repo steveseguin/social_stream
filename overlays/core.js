@@ -687,6 +687,43 @@
 		})();
 	};
 
+	SSO.pictureFields = function (opacity) {
+		return [
+			{ key: "picture", label: "Picture", type: "select", group: "Background", default: "", options: [
+				["", "None"], ["custom", "Upload or paste a link"], ["alpine-lake", "Alpine sunrise"], ["blue-hour-rooftop", "City skyline"],
+				["midnight-cafe", "Midnight cafe"], ["moonvault", "Moonvault observatory"], ["starship-lounge", "Starship lounge"], ["underwater-station", "Underwater station"],
+				["candlelit-tavern", "Candlelit tavern"], ["basement-arcade", "Basement arcade"], ["fireside-holiday", "Fireside Christmas"], ["winter-evening", "Winter hillside"]
+			] },
+			{ key: "image", label: "Image URL", type: "text", image: true, group: "Background", default: "", show: { picture: "custom" } },
+			{ key: "strength", label: "Image opacity", type: "range", group: "Background", min: 0, max: 1, step: .05, default: opacity, show: { picture: "!" } },
+			{ key: "imagefit", label: "Image fit", type: "select", group: "Background", default: "cover", options: [["cover", "Fill"], ["contain", "Fit"], ["fill", "Stretch"]], show: { picture: "!" } },
+			{ key: "imagey", label: "Vertical crop", type: "range", group: "Background", min: 0, max: 100, step: 1, default: 50, show: { picture: "!", imagefit: "cover" } }
+		];
+	};
+	SSO.addPicture = function (host, c, clock) {
+		if (!c.picture || !c.strength) { return; }
+		var url = c.picture === "custom" ? c.image.trim() : "photos/" + c.picture + ".webp";
+		if (c.picture === "custom" && !/^https?:\/\//i.test(url)) { return; }
+		var image = document.createElement("img");
+		image.alt = "";
+		if (clock) {
+			image.className = "ck-image";
+			image.onload = function () { clock.classList.add("ck-picture"); };
+		} else {
+			// Keep the image above the panel colour and behind the content, without clipping shadows or decorations.
+			if (getComputedStyle(host).position === "static") { host.style.position = "relative"; }
+			host.style.isolation = "isolate";
+			image.style.cssText = "position:absolute;left:0;top:0;width:100%;height:100%;z-index:-1;pointer-events:none;border-radius:inherit;";
+		}
+		image.style.opacity = c.strength;
+		image.style.objectFit = c.imagefit;
+		image.style.objectPosition = "50% " + c.imagey + "%";
+		image.onerror = function () { image.remove(); };
+		image.src = url;
+		host.insertBefore(image, host.firstChild);
+		return image;
+	};
+
 	// Common field snippets reused by templates.
 	SSO.f = {
 		font: function (def) { return { key: "font", label: "Font", type: "select", group: "Text", options: SSO.FONTS, default: def || "" }; },

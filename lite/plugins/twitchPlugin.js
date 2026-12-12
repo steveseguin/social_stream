@@ -96,6 +96,20 @@ export class TwitchPlugin extends BasePlugin {
     const statusWrap = document.createElement('div');
     statusWrap.className = 'plugin-status';
     statusWrap.append(statusLabel, channelStatus, signOut);
+    // Both hosted builds use the same browser profile. Keep the registered
+    // production sign-in available if Twitch rejects the beta return address.
+    if (location.origin === 'https://socialstream.ninja' && /^\/beta\/lite\/(index\.html)?$/.test(location.pathname) &&
+        !document.body.classList.contains('standalone-overlay') &&
+        storage.get(CLIENT_ID_KEY, DEFAULT_CLIENT_ID) === DEFAULT_CLIENT_ID) {
+      const help = document.createElement('div');
+      help.className = 'source-card__subtext';
+      const link = document.createElement('a');
+      link.href = '/lite/';
+      link.textContent = 'Sign in on Lite';
+      help.append('Redirect error? ', link, ', then reopen beta.');
+      statusWrap.appendChild(help);
+      this.signInHelp = help;
+    }
     container.appendChild(statusWrap);
     this.clientIdInput = null;
     this.channelInput = null;
@@ -160,6 +174,7 @@ export class TwitchPlugin extends BasePlugin {
       const signedIn = Boolean(this.token) && !this.isTokenExpired();
       this.signOutBtn.disabled = !signedIn;
       this.signOutBtn.hidden = !signedIn;
+      if (this.signInHelp) this.signInHelp.hidden = signedIn;
     }
 
     if (this.authButton) {

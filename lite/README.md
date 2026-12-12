@@ -5,7 +5,7 @@ Read chat on your phone or show it in OBS without installing an app or extension
 ## Features
 
 - Drag the chat link onto the OBS preview or copy it into a Browser Source.
-- Scan a private QR code to read chat on another device.
+- [Scan a private QR code](../docs/lite.html#reader) for a read-only phone view. Tap a message for recent history and local mute. Use the sliders for OLED black, compact rows, speech, filters and slow mode.
 - New setups use YouTube streaming by default. Switch to polling in YouTube Options.
 - Direct Twitch chat integration via `tmi.js`.
 - Kick chat via public metadata lookup plus direct WebSocket subscription.

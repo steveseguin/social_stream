@@ -429,7 +429,7 @@ Each overlay has pace, screen and canvas controls. The side-view scenes can rota
 **Living places** (`habitats`) [Editor](../../../overlays/editor.html?t=habitats) / [overlays/templates/habitats.js](../../../overlays/templates/habitats.js)
 
 - Controls `scene`, `forest`, `pond`, `lava`, `world`, `life`, `c1`, `c2`, `c3`, `speed`, `sharp`
-- Presets Old forest, summer morning, Old forest, misty blue dawn, Old forest in golden autumn, Forest at night, fireflies, Koi pond on a bright day, Koi pond, evening lanterns, Koi pond in the rain, Koi pond in autumn, Night pond, glowing koi, Lava fields at night, Blue sulphur fire, Cooling lava field, bright cracks, Volcano at dusk, Blue planet rising, Ringed giant rising, Red desert world rising, Ice world rising, World of fire, seen from an asteroid
+- Presets Old forest, summer morning, Old forest, misty blue dawn, Old forest in golden autumn, Forest at night, fireflies, Koi pond on a bright day, Koi pond, evening lanterns, Koi pond in the rain, Koi pond in autumn, Night pond, glowing koi, Lava fields at night, Blue sulphur fire, Cooling lava field, bright cracks, Volcano at dusk, Blue planet rising, Ringed giant rising, Red desert world rising, Ice world rising, World of fire, seen from an asteroid, Old forest, day to night
 
 **Pixel dioramas** (`diorama`) [Editor](../../../overlays/editor.html?t=diorama) / [overlays/templates/stackworld.js](../../../overlays/templates/stackworld.js)
 

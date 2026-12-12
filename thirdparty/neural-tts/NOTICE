@@ -7,6 +7,10 @@ phonemizer 1.2.1 (Xenova, Apache-2.0), which embeds eSpeak NG (GPL-3.0).
 The English Kokoro phonemization helper is from Kokoro.js (Apache-2.0).
 Their licenses accompany this distribution. Runtime JS and WASM are local files.
 
+The CPU-only build (ort.wasm.min.mjs, ort-wasm-simd-threaded.mjs and
+ort-wasm-simd-threaded.wasm) is from the same onnxruntime-web 1.30.0
+distribution. See onnxruntime-LICENSE.
+
 https://github.com/microsoft/onnxruntime
 https://github.com/huggingface/transformers.js
 https://github.com/xenova/phonemizer.js

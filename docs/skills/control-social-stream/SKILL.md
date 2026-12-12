@@ -7,7 +7,7 @@ description: Control Social Stream Ninja sources, Multistream video inputs, app 
 
 Use SSApp's declarative control API. Do not use renderer execution or UI automation when a supported command exists.
 
-For [Multistream video](references/control-api.md#multistream-video), use `ssapp_get_restream_status` for player and upload diagnostics. Use `ssapp_list_restream_inputs` before `ssapp_set_restream_input`. Selecting a preview leaves publishing off. Keep stream keys in SSApp.
+For [Multistream video](references/control-api.md#multistream-video), use `ssapp_get_restream_status` for player, encoder, WHIP layer and upload diagnostics. Use `ssapp_list_restream_inputs` before `ssapp_set_restream_input`. Selecting an input leaves publishing off. Keep stream keys and bearer tokens in SSApp.
 
 For the optional card-break workspace, see [Breaks controls](references/control-api.md#breaks-workspace). Its records are private to the operator's link, and session commands cannot read or change them.
 

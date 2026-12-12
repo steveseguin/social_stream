@@ -101,10 +101,11 @@
                 <details><summary>Choose a different quality for each destination</summary>
                     <p>Choose <strong>Edit</strong> beside a stopped destination, then set <strong>Video output</strong>. Leave the connection fields blank to keep the saved key.</p>
                     <ul>
-                        <li><strong>Auto</strong> starts with the original video. If that upload falls behind, SSN can reconnect it at up to 720p and then 480p. Other destinations keep their settings.</li>
-                        <li><strong>Passthrough</strong> always sends the original video and audio.</li>
-                        <li><strong>Transcode</strong> limits video resolution and bitrate at up to 30 fps. It uses more CPU and requires FFmpeg with libx264. Audio stays unchanged.</li>
+                        <li><strong>Auto</strong> copies H.264 video and converts other supported video to H.264. If that upload falls behind, SSN can reconnect it using a smaller OBS layer or transcode at up to 720p and then 480p. Other destinations keep their settings.</li>
+                        <li><strong>Passthrough</strong> keeps the original H.264 video, resolution and frame rate.</li>
+                        <li><strong>Transcode</strong> limits video resolution and bitrate at up to 30 fps. It uses more CPU and requires FFmpeg with libx264.</li>
                     </ul>
+                    <p>All three modes copy compatible audio and convert it when needed. RTMP uses AAC and WHIP uses Opus.</p>
                     <p><strong>YouTube quality</strong> requests a playback resolution for the whole input. Available resolutions depend on YouTube. The rates shown are recent averages and can drop during quiet scenes. <strong>Total outgoing</strong> adds the uploads for this input.</p>
                 </details>
                 <div class="guide-step-layout">
@@ -131,6 +132,9 @@
                     </figure>
                 </div>
                 <details><summary>I also want to send a direct OBS input to YouTube</summary><p>Choose <strong>YouTube</strong> in the destination form. Use <strong>Open YouTube Studio</strong> to get the stream URL and key. Skip this destination if OBS already sends that broadcast to YouTube.</p></details>
+                <details><summary>Send to a WHIP destination</summary>
+                    <p>Choose <strong>Add destination... &gt; WHIP / WebRTC</strong>. Enter your provider's HTTPS endpoint and bearer token, if required. For Twitch, use the regular <strong>Twitch</strong> preset unless you have a WHIP endpoint. Use a recent FFmpeg build with enhanced FLV and libopus support.</p>
+                </details>
             </section>
 
             <section class="guide-card">
@@ -149,6 +153,22 @@
                         <a href="images/guides/restream-rtmp-input.png"><img src="images/guides/restream-rtmp-input.png" width="573" height="346" alt="RTMP input enabled and waiting for an encoder, with buttons to copy the server URL and stream key."></a>
                     </figure>
                 </div>
+            </section>
+
+            <section class="guide-card">
+                <h2 id="whip">Send multiple resolutions from OBS</h2>
+                <ol>
+                    <li>In <strong>Multistream &gt; From OBS or an encoder</strong>, choose <strong>WHIP</strong> and click <strong>Enable input</strong>.</li>
+                    <li>On the same computer, open <strong>Settings &gt; Stream</strong> in OBS. Select WHIP, enter the server address shown in SSN and use <strong>Copy bearer token</strong> to fill the token field.</li>
+                    <li>Use H.264 and Opus. With OBS 32.1 or later, set <strong>Total Layers</strong> to send up to four resolutions. Start streaming in OBS. <a href="https://obsproject.com/kb/whip-streaming-guide">OBS WHIP setup</a></li>
+                    <li>Choose a resolution beside each destination before starting it. <strong>Auto source</strong> starts with the largest available layer. With <strong>Video output</strong> set to <strong>Auto</strong>, a struggling upload can switch to a smaller layer without re-encoding.</li>
+                </ol>
+                <p>Choose <strong>Passthrough</strong> to keep a particular layer unchanged. If OBS stops sending that resolution, choose another available size or <strong>Auto source</strong>.</p>
+                <details><summary>Connect an SRT, SRTLA, RTSP or UDP source</summary>
+                    <p>Choose the protocol in the same encoder menu. For <strong>SRT listener</strong> or <strong>SRTLA</strong>, choose a receiving address and port, enable the input and send MPEG-TS there. For another device on your LAN, set the same SRT passphrase on both devices. SRTLA accepts one bonded group using version 2.</p>
+                    <p>For <strong>SRT caller</strong> or <strong>RTSP</strong>, enter the source URL and click <strong>Connect</strong>. RTSP uses TCP. For a local <strong>UDP / MPEG-TS</strong> sender, send to the address shown. Choose <strong>Use silent audio</strong> for video-only cameras.</p>
+                    <p>RTMP can stay enabled alongside one of these inputs or WHIP. Use <strong>Stop input</strong> before switching between them. Stopping an input also stops its destinations.</p>
+                </details>
             </section>
 
             <section class="guide-card">

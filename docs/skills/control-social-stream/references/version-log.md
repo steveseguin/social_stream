@@ -6,6 +6,8 @@ Always call `ssapp_get_capabilities` or `GET /api/v1/capabilities`. Its command 
 
 Minimum is the updated SSApp 0.4.66 with API 1.7.0 and MCP 1.6.0. Check for `getRestreamStatus`, `listRestreamInputs` and `setRestreamInput`. These add on-demand playback and upload diagnostics, saved video and browser session discovery, confirmed preview selection and optional local RTMP receiver setup. See [Multistream video](control-api.md#multistream-video).
 
+Local WHIP, SRT, SRTLA and UDP receiver setup and network input diagnostics require the updated SSApp 0.4.66 with the corresponding modes in the `setRestreamInput` schema. Status includes SRTLA link counts, WHIP layers and sequence gaps, selected source height, video and audio handling and WHIP receiver feedback.
+
 The same minimum applies to the optional `youtubeHeight` input preference and the `quality`, `output` and `backlog` destination fields. Check the `setRestreamInput` schema for `youtubeHeight` before using it.
 
 ## X Live API capture

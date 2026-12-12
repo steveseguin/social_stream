@@ -54,7 +54,7 @@
         <div class="container">
             <nav class="guide-jump-links" aria-label="On this page">
                 <a href="#overview">Do I need this?</a>
-                <a href="#builtin">Built-in voices</a>
+                <a href="#compare">Compare local voices</a>
                 <a href="#server">Connect a server</a>
                 <a href="#which-computer">The localhost rule</a>
                 <a href="#kokoro-fastapi">Kokoro-FastAPI</a>
@@ -83,22 +83,29 @@
             </div>
 
             <div class="guide-card">
-                <h2 id="builtin">Built-in voices (nothing to install)</h2>
-                <p>Choose a provider under <strong>Text-to-Speech</strong>, pick a voice and click <strong>Test</strong>. Speech runs on your computer without a server or API key.</p>
+                <h2 id="builtin">Built-in voices</h2>
+                <h3 id="compare">Compare speed and requirements</h3>
+                <p>Start with <strong>mesm-tts</strong> for busy English chat, <strong>Phonon 31M</strong> for character voices or <strong>Kitten TTS 2 Pico</strong> for other languages. On a computer already busy encoding video, try <strong>eSpeak</strong>.</p>
+                <p>Under <strong>Text-to-Speech Service Provider</strong>, choose a voice and click <strong>Test</strong>. Background voices show how long the first audio took to generate. The first test includes loading time. Try a different message on the page that will play your stream to check whether it keeps up.</p>
                 <table class="guide-table guide-table-stack">
-                    <thead><tr><th>Voice</th><th>Sound</th><th>Computer load</th><th>Link value</th></tr></thead>
+                    <thead><tr><th>Provider</th><th>Good for</th><th>Performance</th><th>Model size</th><th>Link value</th></tr></thead>
                     <tbody>
-                        <tr><td data-label="Voice">Kokoro</td><td data-label="Sound">Excellent</td><td data-label="Computer load">Medium. Faster with a GPU.</td><td data-label="Link value"><code>ttsprovider=kokoro</code></td></tr>
-                        <tr><td data-label="Voice">Piper</td><td data-label="Sound">Very good</td><td data-label="Computer load">Low. CPU only.</td><td data-label="Link value"><code>ttsprovider=piper</code></td></tr>
-                        <tr><td data-label="Voice">Kitten</td><td data-label="Sound">Good</td><td data-label="Computer load">Very low. CPU only.</td><td data-label="Link value"><code>ttsprovider=kitten</code></td></tr>
-                        <tr><td data-label="Voice">Phonon 31M</td><td data-label="Sound">37 English voices, including characters</td><td data-label="Computer load">CPU. Starts speaking as it generates.</td><td data-label="Link value"><code>ttsprovider=phonon</code></td></tr>
-                        <tr><td data-label="Voice">mesm-tts</td><td data-label="Sound">10 English voices</td><td data-label="Computer load">CPU. Starts speaking as it generates.</td><td data-label="Link value"><code>ttsprovider=mesm</code></td></tr>
-                        <tr><td data-label="Voice">Nano Edge Standalone</td><td data-label="Sound">28 US and UK English voices</td><td data-label="Computer load">CPU only.</td><td data-label="Link value"><code>ttsprovider=nanoedge</code></td></tr>
-                        <tr><td data-label="Voice">Kale Nano</td><td data-label="Sound">10 English voices</td><td data-label="Computer load">CPU only.</td><td data-label="Link value"><code>ttsprovider=kale</code></td></tr>
-                        <tr><td data-label="Voice">Kitten TTS 2 Pico</td><td data-label="Sound">30 voices in 8 languages</td><td data-label="Computer load">CPU only.</td><td data-label="Link value"><code>ttsprovider=kittenpico</code></td></tr>
-                        <tr><td data-label="Voice">eSpeak-NG</td><td data-label="Sound">Robotic</td><td data-label="Computer load">Minimal. CPU only.</td><td data-label="Link value"><code>ttsprovider=espeak</code></td></tr>
+                        <tr><td data-label="Provider">mesm-tts</td><td data-label="Good for">Fast English chat. 10 voices.</td><td data-label="Performance">Low CPU load. Starts speaking in chunks.</td><td data-label="Model size">3 to 7 MB per voice</td><td data-label="Link value"><code>ttsprovider=mesm</code></td></tr>
+                        <tr><td data-label="Provider">Phonon 31M</td><td data-label="Good for">37 English voices, including characters.</td><td data-label="Performance">Starts quickly. Needs more sustained CPU time than mesm-tts.</td><td data-label="Model size">65 MB plus a voice</td><td data-label="Link value"><code>ttsprovider=phonon</code></td></tr>
+                        <tr><td data-label="Provider">Nano Edge Standalone</td><td data-label="Good for">28 US and UK English voices.</td><td data-label="Performance">Light CPU use for short sentences.</td><td data-label="Model size">18 MB</td><td data-label="Link value"><code>ttsprovider=nanoedge</code></td></tr>
+                        <tr><td data-label="Provider">Kale Nano</td><td data-label="Good for">10 English character voices.</td><td data-label="Performance">Light CPU use for short sentences.</td><td data-label="Model size">15 MB</td><td data-label="Link value"><code>ttsprovider=kale</code></td></tr>
+                        <tr><td data-label="Provider">Kitten TTS 2 Pico</td><td data-label="Good for">Choose by language. 30 voices in 8 languages.</td><td data-label="Performance">CPU only. Short sentences start sooner.</td><td data-label="Model size">9 to 10 MB per language</td><td data-label="Link value"><code>ttsprovider=kittenpico</code></td></tr>
+                        <tr><td data-label="Provider">Piper</td><td data-label="Good for">English, Spanish and Portuguese.</td><td data-label="Performance">CPU only. Try a low model on a slower PC.</td><td data-label="Model size">Varies by voice</td><td data-label="Link value"><code>ttsprovider=piper</code></td></tr>
+                        <tr><td data-label="Provider">Kokoro</td><td data-label="Good for">US and UK English, Spanish, Portuguese, French, Italian and Hindi.</td><td data-label="Performance">Can fall behind on CPU. Try a supported GPU or choose a lighter voice.</td><td data-label="Model size">92 MB compact, 163 MB FP16 or 326 MB full</td><td data-label="Link value"><code>ttsprovider=kokoro</code></td></tr>
+                        <tr><td data-label="Provider">Kitten</td><td data-label="Good for">English. Keep a familiar Kitten voice.</td><td data-label="Performance">Kitten 0.8 runs on CPU. Try Nano first.</td><td data-label="Model size">Varies by model</td><td data-label="Link value"><code>ttsprovider=kitten</code></td></tr>
+                        <tr><td data-label="Provider">eSpeak-NG</td><td data-label="Good for">Robotic speech in 21 languages, including Danish and Norwegian.</td><td data-label="Performance">Very low CPU load.</td><td data-label="Model size">Included</td><td data-label="Link value"><code>ttsprovider=espeak</code></td></tr>
                     </tbody>
                 </table>
+                <p>Sizes are approximate model files. The speech engine, pronunciation data and voices can add to the first download. No server or API key is needed for these models.</p>
+                <h3>Keep up with live chat</h3>
+                <p>OBS runs local speech on the computer showing the Browser Source. Give it time to load the voice before going live. Keep the source loaded between scenes so it keeps the model and recent audio in memory. Enable speech on one page to avoid hearing each message twice.</p>
+                <p>Repeated short messages like <strong>hi</strong>, <strong>w</strong> or <strong>hello</strong> can replay from memory. Each chat message still plays in order. A different voice, rate, spelling or spoken username can require fresh audio. Reloading the page clears these temporary recordings.</p>
+                <p>If you want the desktop app to handle the request, choose <strong>Edge Natural</strong> in SSApp. Keep SSApp open in the same session. It sends the text to Microsoft and returns audio to the overlay. If the connection drops, the interrupted line can be missed. Later messages reconnect automatically.</p>
                 <h3 id="quick-setup">Set it up in 4 steps</h3>
                 <ol class="guide-steps">
                     <li>Add <code>&amp;speech=en-US&amp;ttsprovider=kokoro</code> to your <code>dock.html</code> link. Replace <code>kokoro</code> with any provider value above.</li>
@@ -107,9 +114,9 @@
                     <li>Send a short test chat, like <code>Testing local TTS</code>.</li>
                 </ol>
                 <pre>dock.html?session=YOUR_SESSION&amp;speech=en-US&amp;ttsprovider=kokoro</pre>
-                <p>For English, try <strong>mesm-tts</strong> or <strong>Phonon 31M</strong> if you want speech to start quickly. For Kitten TTS 2 Pico, the voice sets the language. Choose English, French, German, Hindi, Italian, Portuguese, Russian or Spanish.</p>
+                <p>For Kitten TTS 2 Pico, the voice sets the language. Choose English, French, German, Hindi, Italian, Portuguese, Russian or Spanish.</p>
                 <pre>dock.html?session=YOUR_SESSION&amp;speech=es-ES&amp;ttsprovider=kittenpico&amp;kittenpicovoice=es-sofia</pre>
-                <div class="warning-note"><strong>First use is slow.</strong> Allow time for the selected voice and model to download. OBS keeps its own copy, separate from Chrome and the desktop app.</div>
+                <div class="warning-note">OBS keeps its own copy of a model. A successful test in SSApp or Chrome does not load the OBS copy.</div>
                 <p>Voices, speed, and other languages: <a href="tts.html#premium-options">provider settings</a>. Prefer clicking? Use the <a href="tts-setup-guide.html">setup guide</a>.</p>
             </div>
 

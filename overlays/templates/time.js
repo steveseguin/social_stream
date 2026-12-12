@@ -58,6 +58,12 @@
 		fitReadout(root, wrap, el, origin, padding);
 		return el;
 	}
+	function timerPicture(el, c) {
+		var image = SSO.addPicture(el, c);
+		if (image && !c.bgopacity) {
+			image.onload = function () { el.style.padding = ".25em .5em"; };
+		}
+	}
 	function tick(fn, ms) { fn(); setInterval(fn, ms || 250); }
 
 	SSO.addStyle([
@@ -96,21 +102,6 @@
 			return c.date === "stamp" ? month + " " + p.d + " " + p.y : weekday + " " + month + " " + p.d;
 		}
 		return SSO.formatDate(now, c.tz, c.date);
-	}
-	function clockPicture(el, host, c) {
-		if (!c.picture || !c.strength) { return; }
-		var url = c.picture === "custom" ? c.image.trim() : "photos/" + c.picture + ".webp";
-		if (c.picture === "custom" && !/^https?:\/\//i.test(url)) { return; }
-		var image = document.createElement("img");
-		image.alt = "";
-		image.className = "ck-image";
-		image.style.opacity = c.strength;
-		image.style.objectFit = c.imagefit;
-		image.style.objectPosition = "50% " + c.imagey + "%";
-		image.onload = function () { el.classList.add("ck-picture"); };
-		image.onerror = function () { image.remove(); };
-		image.src = url;
-		host.insertBefore(image, host.firstChild);
 	}
 
 	// Dial and elapsed-seconds ring use the same minute track.
@@ -199,18 +190,10 @@
 			{ key: "date", label: "Date", type: "select", group: "Content", default: "", options: [["", "Hidden"], ["stamp", "JAN 5 2026"], ["weekday", "MON JAN 5"], ["long", "Monday, January 5"], ["short", "Jan 5"], ["numeric", "01/05/2026"], ["iso", "2026-01-05"]] },
 			{ key: "label", label: "Label (e.g. MY TIME)", type: "text", group: "Content", default: "" },
 			{ key: "hourly", label: "Animate on the hour", type: "bool", group: "Content", default: false },
-			{ key: "picture", label: "Picture", type: "select", group: "Background", default: "", options: [
-				["", "None"], ["custom", "Upload or paste a link"], ["alpine-lake", "Alpine sunrise"], ["blue-hour-rooftop", "City skyline"],
-				["midnight-cafe", "Midnight cafe"], ["moonvault", "Moonvault observatory"], ["starship-lounge", "Starship lounge"], ["underwater-station", "Underwater station"],
-				["candlelit-tavern", "Candlelit tavern"], ["basement-arcade", "Basement arcade"], ["fireside-holiday", "Fireside Christmas"], ["winter-evening", "Winter hillside"]
-			] },
-			{ key: "image", label: "Image URL", type: "text", image: true, group: "Background", default: "", show: { picture: "custom" } },
-			{ key: "strength", label: "Image opacity", type: "range", group: "Background", min: 0, max: 1, step: .05, default: .75, show: { picture: "!" } },
-			{ key: "imagefit", label: "Image fit", type: "select", group: "Background", default: "cover", options: [["cover", "Fill"], ["contain", "Fit"], ["fill", "Stretch"]], show: { picture: "!" } },
-			{ key: "imagey", label: "Vertical crop", type: "range", group: "Background", min: 0, max: 100, step: 1, default: 50, show: { picture: "!", imagefit: "cover" } },
+		].concat(SSO.pictureFields(.75), [
 			{ key: "boxwidth", label: "Box width (0 = auto)", type: "number", group: "Layout", min: 0, max: 3840, default: 0, show: { style: adjustable } },
 			{ key: "boxheight", label: "Box height (0 = auto)", type: "number", group: "Layout", min: 0, max: 2160, default: 0, show: { style: adjustable } }
-		].concat(lookFields()),
+		], lookFields()),
 		presets: [
 			{ name: "Simple digital", tags: ["simple"], values: {} },
 			{ name: "Big date clock", tags: ["simple"], values: { date: "long", bgopacity: 0, font: "Bebas Neue", fontsize: 96 } },
@@ -354,7 +337,7 @@
 					if (c.label) { el.querySelector(".tm-label").style.fontSize = ".1em"; }
 				}
 			}
-			clockPicture(el, face, c);
+			SSO.addPicture(face, c, el);
 			if (c.hourly && !el.querySelector(".ck-art,.ck-arc")) { face.insertAdjacentHTML("beforeend", '<div class="ck-gleam"></div>'); }
 			var big = el.querySelector(".tm-big"), sub = el.querySelector(".tm-sub"), arc = el.querySelector(".ck-arc");
 			var tip = el.querySelector(".ck-tip");
@@ -443,7 +426,7 @@
 			{ key: "day", label: "Show weekday", type: "bool", group: "Content", default: false },
 			{ key: "layout", label: "Layout", type: "select", group: "Layout", default: "row", options: [["row", "Row"], ["column", "Column"]] },
 			{ key: "cards", label: "Separate cards", type: "bool", group: "Layout", default: true }
-		].concat(lookFields({ fontsize: 36, bgopacity: 0.65 })),
+		].concat(lookFields({ fontsize: 36, bgopacity: 0.65 }), SSO.pictureFields(.55)),
 		presets: [
 			{ name: "Cards row", tags: ["simple"], values: {} },
 			{ name: "Plain column", tags: ["simple"], values: { layout: "column", cards: false, bgopacity: 0.5, fontsize: 28, align: "flex-start" } },
@@ -477,6 +460,9 @@
 				return '<div class="wc-z" style="' + (c.cards ? "background:" + SSO.rgba(c.bg, c.bgopacity) + ";border-radius:" + c.radius + "px;" : "") + '"><div class="wc-name"></div><div><span class="wc-time"></span><span class="wc-dn"></span></div></div>';
 			}).join("");
 			var nodes = el.querySelectorAll(".wc-z");
+			if (c.cards) {
+				for (var j = 0; j < nodes.length; j++) { SSO.addPicture(nodes[j], c); }
+			} else { SSO.addPicture(el, c); }
 			var lastMinute = -1;
 			tick(function () {
 				var now = new Date();
@@ -511,7 +497,7 @@
 			{ key: "endtext", label: "Text when finished", type: "text", group: "Content", default: "Starting now!" },
 			{ key: "style", label: "Style", type: "select", group: "Content", default: "digital", options: [["digital", "Digital"], ["units", "Days / hours / minutes boxes"], ["ring", "Progress ring"], ["bar", "Progress bar"]] },
 			{ key: "hideend", label: "Hide when finished", type: "bool", group: "Content", default: false }
-		].concat(lookFields({ fontsize: 72, bgopacity: 0 })),
+		].concat(lookFields({ fontsize: 72, bgopacity: 0 }), SSO.pictureFields(.55)),
 		presets: [
 			{ name: "Starting in 5", tags: ["simple"], values: {} },
 			{ name: "Unit boxes", tags: ["pro"], values: { style: "units", minutes: 90, bgopacity: 0.7, font: "Oswald", fontsize: 56, label: "Event starts in" } },
@@ -561,6 +547,7 @@
 				if (c.style === "bar") { html += '<div class="cd-bar" style="background:' + SSO.rgba(c.fg, 0.18) + '"><div style="background:' + accent + '"></div></div>'; }
 			}
 			el.innerHTML = html;
+			timerPicture(el, c);
 			var big = el.querySelector(".tm-big");
 			var units = el.querySelector(".cd-units");
 			var arc = el.querySelector(".arc");
@@ -632,7 +619,7 @@
 			{ key: "tenths", label: "Show tenths of a second", type: "bool", group: "Content", default: false },
 			{ key: "hours", label: "Always show hours", type: "bool", group: "Content", default: true },
 			{ key: "inline", label: "Label beside the time", type: "bool", group: "Layout", default: true }
-		].concat(lookFields({ fontsize: 40, bgopacity: 0.6 })),
+		].concat(lookFields({ fontsize: 40, bgopacity: 0.6 }), SSO.pictureFields(.55)),
 		presets: [
 			{ name: "Stream uptime", tags: ["simple"], values: {} },
 			{ name: "Speedrun timer", tags: ["gaming", "retro"], values: { label: "", tenths: true, remember: false, font: "Roboto Mono", fontsize: 64, bgopacity: 0, glow: true, accent: "22c55e", fg: "eafff1" } },
@@ -647,6 +634,7 @@
 			var el = stage(root, c, "tm sw" + (c.inline ? " inline" : ""));
 			el.style.cssText = boxStyle(c);
 			el.innerHTML = (c.label ? '<div class="tm-label" style="color:' + SSO.color(c.accent) + '">' + esc(c.label) + "</div>" : "") + '<div class="tm-big"></div>';
+			timerPicture(el, c);
 			var big = el.querySelector(".tm-big");
 			var start;
 			var key = "stopwatch:" + c.since + ":" + c.label;

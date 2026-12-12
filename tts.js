@@ -599,6 +599,7 @@ TTS.queuePremiumTTS = function(text, allow, options) {
         allow: !!allow,
         options: TTS.normalizeSpeakOptions(options)
     });
+    if (TTS.neuralActive && TTS.premiumQueueTTS.length === 1) TTS.prepareQueuedSpeech();
 };
 
 TTS.speakQueuedPremiumTTS = function() {
@@ -1761,6 +1762,8 @@ TTS.clearQueue = function() {
     TTS.pendingTikTokGiftSpeech.clear();
     if (TTS.TTSProvider === "edge") {
         TTS.premiumSerial++;
+        if (TTS.edgeRequest) TTS.edgeRequest.abort();
+        if (TTS.resolveCurrentAudioPlayback) TTS.resolveCurrentAudioPlayback(false);
         TTS.premiumQueueTTS = [];
         if (TTS.audio) TTS.audio.pause();
         TTS.revokeCurrentObjectUrl();
@@ -1810,6 +1813,7 @@ TTS.skipCurrent = function() {
             // Invalidate the current message: if its audio is still being fetched/generated, the late
             // completion must neither play over the next queued item nor advance the queue a second time.
             TTS.premiumSerial++;
+            if (TTS.edgeRequest) TTS.edgeRequest.abort();
             TTS.audio.pause();
             TTS.audio.currentTime = 0;
             if (typeof TTS.resolveCurrentAudioPlayback === "function") {
@@ -1877,6 +1881,7 @@ TTS.toggle = function() {
         TTS.premiumQueueTTS = [];
         try {
             TTS.premiumSerial++; // invalidate any in-flight premium message so it can't play late
+            if (TTS.edgeRequest) TTS.edgeRequest.abort();
             if (typeof TTS.resolveCurrentAudioPlayback === "function") {
                 TTS.resolveCurrentAudioPlayback(false);
             }
@@ -2266,7 +2271,8 @@ TTS.isNewKokoroVoice = function(voice) {
     return /^(ef_dora|em_alex|em_santa|pf_dora|pm_alex|pm_santa)$/.test(voice || "");
 };
 
-TTS.useNeuralWorker = function(provider) {
+TTS.useNeuralWorker = function(provider, voice) {
+    if (provider === "kokoro" && /^(ff_siwis|if_sara|im_nicola|hf_alpha|hf_beta|hm_omega|hm_psi)$/.test(voice || TTS.kokoroSettings.voiceName)) return true;
     if (provider === "kitten") return !!TTS.kittenSettings.model && TTS.kittenSettings.model !== "legacy";
     return provider === "kokoro" && (TTS.kokoroSettings.background || TTS.kokoroSettings.stream || TTS.kokoroSettings.dtype === "fp32");
 };
@@ -2275,6 +2281,28 @@ TTS.cancelNeuralSpeech = function() {
     TTS.premiumSerial++;
     TTS.neuralActive = false;
     if (TTS.neuralClient) TTS.neuralClient.cancel();
+};
+
+TTS.neuralRequest = function(text, provider, options) {
+    const settings = provider === "kokoro" ? TTS.kokoroSettings : provider === "kitten" ? TTS.kittenSettings :
+        { voice: TTS.compactVoices && TTS.compactVoices[provider], stream: true };
+    const stream = !!settings.stream && !TTS.neuroSyncEnabled;
+    return {
+        engine: provider, text: text, model: settings.model || "nano",
+        voice: TTS.getVoiceOverride(options) || settings.voiceName || settings.voice,
+        speed: settings.speed || 1, device: settings.device || "auto", dtype: settings.dtype || "auto",
+        mac: TTS.isMacBrowserKokoro(), stream: stream, playbackOnly: stream,
+        silent: !!TTS.neuroSyncEnabled, volume: TTS.normalizeVolume(TTS.volume)
+    };
+};
+
+TTS.prepareQueuedSpeech = function() {
+    const next = TTS.premiumQueueTTS[0], provider = TTS.TTSProvider;
+    if (!next || !next.text || !TTS.neuralClient || !TTS.neuralClient.prepare || TTS.paused || TTS.disableTTS) return;
+    if (!TTS.useNeuralWorker(provider, TTS.getVoiceOverride(next.options)) &&
+        !Object.prototype.hasOwnProperty.call(TTS.compactVoices || {}, provider)) return;
+    // Leave the queue untouched. Normal dispatch still checks the active voice and permissions.
+    TTS.neuralClient.prepare(TTS.neuralRequest(next.text, provider, next.options));
 };
 
 TTS.neuralSpeech = async function(text, provider, options) {
@@ -2286,15 +2314,8 @@ TTS.neuralSpeech = async function(text, provider, options) {
         if (!window.SSNNeuralTTS) await import('./shared/tts/neural-client.js');
         if (serial !== TTS.premiumSerial) return;
         if (!TTS.neuralClient) TTS.neuralClient = new window.SSNNeuralTTS.Client();
-        var settings = provider === "kokoro" ? TTS.kokoroSettings : provider === "kitten" ? TTS.kittenSettings :
-            { voice: TTS.compactVoices && TTS.compactVoices[provider], stream: true };
-        var result = await TTS.neuralClient.speak({
-            engine: provider, text: text, model: settings.model || "nano",
-            voice: TTS.getVoiceOverride(options) || settings.voiceName || settings.voice,
-            speed: settings.speed || 1, device: settings.device || "auto", dtype: settings.dtype || "auto",
-            mac: TTS.isMacBrowserKokoro(), stream: !!settings.stream && !TTS.neuroSyncEnabled,
-            silent: !!TTS.neuroSyncEnabled, volume: TTS.normalizeVolume(TTS.volume)
-        }, {
+        var result = await TTS.neuralClient.speak(TTS.neuralRequest(text, provider, options), {
+            onReady: function() { if (serial === TTS.premiumSerial) TTS.prepareQueuedSpeech(); },
             onProgress: function(progress) {
                 if (serial !== TTS.premiumSerial) return;
                 TTS.neuralStatus = progress.message || "";
@@ -2896,44 +2917,80 @@ TTS.SpeechifyTTS = function(tts, options) {
     }
 };
 
+// Local, temporary recordings of short phrases. Never persist chat text or combine
+// different voices, pronunciation, rates or sender prefixes. Volume is applied on playback.
+TTS.shortAudio = new Map();
+TTS.shortAudioBytes = 0;
+TTS.phraseKey = function(engine, text, settings) {
+    if (!text || text.length > 96) return "";
+    return JSON.stringify([engine, text, settings]);
+};
+TTS.recallAudio = function(key) {
+    const audio = key && TTS.shortAudio.get(key);
+    if (audio) {
+        TTS.shortAudio.delete(key);
+        TTS.shortAudio.set(key, audio);
+    }
+    return audio;
+};
+TTS.rememberAudio = function(key, audio) {
+    if (!key || !audio || !(audio.size > 44) || audio.size > 512 * 1024 || TTS.shortAudio.has(key)) return;
+    while (TTS.shortAudio.size >= 96 || TTS.shortAudioBytes + audio.size > 4 * 1024 * 1024) {
+        const oldest = TTS.shortAudio.keys().next().value;
+        TTS.shortAudioBytes -= TTS.shortAudio.get(oldest).size;
+        TTS.shortAudio.delete(oldest);
+    }
+    TTS.shortAudio.set(key, audio);
+    TTS.shortAudioBytes += audio.size;
+};
+
 // Generate in SSApp and play in this overlay through the existing speech queue.
 TTS.edgeTTS = async function(text, options) {
     TTS.premiumQueueActive = true;
     const serial = ++TTS.premiumSerial;
     if (!TTS.audio) TTS.audio = document.createElement('audio');
+    const controller = new AbortController();
+    TTS.edgeRequest = controller;
     try {
-        const bridge = window.ninjafy || window.electronApi;
-        let result;
         const settings = Object.assign({}, TTS.edgeSettings, { voice: TTS.getVoiceOverride(options) || TTS.edgeSettings.voice });
-        if (bridge && typeof bridge.edgeTts === 'function') result = await bridge.edgeTts(text, settings);
-        else {
-            if (!TTS.edgeClientPromise) {
-                TTS.edgeClientPromise = new Promise(function(resolve, reject) {
-                    const script = document.createElement('script');
-                    script.src = new URL('./shared/tts/edge-client.js', TTS.edgeClientBaseUrl || location.href).href;
-                    script.onload = resolve;
-                    script.onerror = function() { script.remove(); TTS.edgeClientPromise = null; reject(new Error('Could not load Edge Natural support.')); };
-                    document.head.appendChild(script);
-                });
+        const key = TTS.phraseKey('edge', text, settings);
+        let blob = TTS.recallAudio(key);
+        if (!blob) {
+            const bridge = window.ninjafy || window.electronApi;
+            let result;
+            if (bridge && typeof bridge.edgeTts === 'function') result = await bridge.edgeTts(text, settings);
+            else {
+                if (!TTS.edgeClientPromise) {
+                    TTS.edgeClientPromise = new Promise(function(resolve, reject) {
+                        const script = document.createElement('script');
+                        script.src = new URL('./shared/tts/edge-client.js', TTS.edgeClientBaseUrl || location.href).href;
+                        script.onload = resolve;
+                        script.onerror = function() { script.remove(); TTS.edgeClientPromise = null; reject(new Error('Could not load Edge Natural support.')); };
+                        document.head.appendChild(script);
+                    });
+                }
+                await TTS.edgeClientPromise;
+                if (serial !== TTS.premiumSerial) return;
+                result = await window.SSNEdgeTts.synthesize(text, settings, controller.signal);
             }
-            await TTS.edgeClientPromise;
             if (serial !== TTS.premiumSerial) return;
-            result = await window.SSNEdgeTts.synthesize(text, settings);
+            const raw = atob(result.audio);
+            const bytes = new Uint8Array(raw.length);
+            for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
+            blob = new Blob([bytes], { type: 'audio/mpeg' });
         }
+        const played = await TTS.playAudioBlobAndWait(blob);
         if (serial !== TTS.premiumSerial) return;
-        const bytes = Uint8Array.from(atob(result.audio), function(c) { return c.charCodeAt(0); });
-        const blob = new Blob([bytes], { type: 'audio/mpeg' });
-        TTS.audio.onended = function() { if (serial === TTS.premiumSerial) TTS.finishedAudio(); };
-        TTS.audio.onerror = function() { if (serial === TTS.premiumSerial) { console.error('Edge Natural audio could not play.'); TTS.finishedAudio(); } };
-        TTS.setAudioSource(URL.createObjectURL(blob), true);
-        TTS.applyVolume(TTS.audio);
-        await TTS.audio.play();
+        if (!played) throw new Error('Edge Natural audio could not play.');
+        TTS.rememberAudio(key, blob);
         TTS.lastEdgeError = '';
     } catch (error) {
         if (serial !== TTS.premiumSerial) return;
         TTS.lastEdgeError = error.message || 'Edge Natural failed.';
         console.error('[Edge Natural]', TTS.lastEdgeError);
-        TTS.finishedAudio();
+    } finally {
+        if (TTS.edgeRequest === controller) TTS.edgeRequest = null;
+        if (serial === TTS.premiumSerial) TTS.finishedAudio();
     }
 };
 
@@ -2942,7 +2999,7 @@ TTS.edgeTTS = async function(text, options) {
  * @param {string} text - Text to speak
  */
 TTS.kokoroTTS = async function(text, options) {
-  if (TTS.useNeuralWorker("kokoro")) return TTS.neuralSpeech(text, "kokoro", options);
+  if (TTS.useNeuralWorker("kokoro", TTS.getVoiceOverride(options))) return TTS.neuralSpeech(text, "kokoro", options);
   TTS.premiumQueueActive = true;
   const premiumSerial = ++TTS.premiumSerial;
   const voiceOverride = TTS.getVoiceOverride(options);
@@ -2954,8 +3011,13 @@ TTS.kokoroTTS = async function(text, options) {
         const kokoroSettings = voiceOverride
           ? { ...TTS.kokoroSettings, voiceName: voiceOverride }
           : TTS.kokoroSettings;
-        const wavBuffer = await ninjafy.tts(text, kokoroSettings);
-        const audioBlob = new Blob([wavBuffer], { type: 'audio/wav' });
+        const key = TTS.phraseKey('desktop-kokoro', text, kokoroSettings);
+        let audioBlob = TTS.recallAudio(key);
+        if (!audioBlob) {
+          const wavBuffer = await ninjafy.tts(text, kokoroSettings);
+          audioBlob = new Blob([wavBuffer], { type: 'audio/wav' });
+          TTS.rememberAudio(key, audioBlob);
+        }
 
         if (premiumSerial !== TTS.premiumSerial) {
           return; // skipped while the audio was being generated
@@ -3030,7 +3092,10 @@ TTS.kokoroTTS = async function(text, options) {
     const selectedVoice = voiceOverride || TTS.kokoroSettings.voiceName || "af_aoede"; // Use a specific default
     
     try {
-      const stream = TTS.kokoroTtsInstance.stream(streamer, { 
+      const key = TTS.neuroSyncEnabled ? "" : TTS.phraseKey("browser-kokoro", text, [selectedVoice, speed, TTS.kokoroSettings]);
+      const cached = TTS.recallAudio(key);
+      let recording = null;
+      const stream = cached ? [{ audio: { toBlob: () => cached } }] : TTS.kokoroTtsInstance.stream(streamer, {
         voice: selectedVoice,
         speed: speed,
         streamAudio: false
@@ -3068,12 +3133,14 @@ TTS.kokoroTTS = async function(text, options) {
           }
 
           const audioBlob = audio.toBlob();
+          recording = playedAnyAudio ? null : audioBlob;
           const played = await TTS.playAudioBlobAndWait(audioBlob);
           if (!played || TTS.browserKokoroSkipRequested) {
             break;
           }
           playedAnyAudio = true;
         }
+        if (playedAnyAudio && premiumSerial === TTS.premiumSerial && !TTS.browserKokoroSkipRequested) TTS.rememberAudio(key, recording);
       } finally {
         if (TTS.browserKokoroStreamSerial === premiumSerial) {
           // A stopped generation may finish after another provider has started playing.
@@ -3188,10 +3255,13 @@ TTS.espeakTTS = async function(text, options) {
 
         if (!audioBlob) {
             // Generate speech using real eSpeak-NG TTS
-            const wavArrayBuffer = await TTS.espeakInstance.speak(text, espeakOptions);
-
-            // The real eSpeak returns WAV data directly
-            audioBlob = new Blob([wavArrayBuffer], { type: 'audio/wav' });
+            const key = TTS.phraseKey('espeak', text, espeakOptions);
+            audioBlob = TTS.recallAudio(key);
+            if (!audioBlob) {
+                const wavArrayBuffer = await TTS.espeakInstance.speak(text, espeakOptions);
+                audioBlob = new Blob([wavArrayBuffer], { type: 'audio/wav' });
+                TTS.rememberAudio(key, audioBlob);
+            }
         }
 
         if (premiumSerial !== TTS.premiumSerial) {
@@ -3365,7 +3435,29 @@ TTS.decodeSpeechSamples = function(data, sampleRate) {
 TTS.loadPhraseClip = function(id, sampleRate) {
     const key = id + "|" + sampleRate;
     if (!TTS.phraseClipCache[key]) {
-        TTS.phraseClipCache[key] = fetch("./audio/tts-phrases/" + id + ".ogg").then(function(response) {
+        // Exported ZIPs omit the optional recordings. Only the clip ID leaves the page.
+        const path = "./audio/tts-phrases/" + id + ".ogg";
+        const url = new URL(path, TTS.scriptUrl || location.href);
+        const local = /^(file|chrome-extension|moz-extension):$/.test(url.protocol);
+        const hosted = new URL(path, "https://socialstream.ninja/beta/");
+        const load = async () => {
+            try {
+                const response = await fetch(url);
+                if (response.ok || !local) return response;
+            } catch (error) { if (!local) throw error; }
+            if (navigator.onLine === false || Date.now() < TTS.retryHostedClipsAt) throw new Error('Using the installed voice.');
+            const controller = new AbortController();
+            const timeout = setTimeout(() => controller.abort(), 2000);
+            try {
+                const response = await fetch(hosted, { signal: controller.signal });
+                if (!response.ok) throw new Error('Phrase clip unavailable.');
+                return response;
+            } catch (error) {
+                TTS.retryHostedClipsAt = Date.now() + 60000;
+                throw error;
+            } finally { clearTimeout(timeout); }
+        };
+        TTS.phraseClipCache[key] = load().then(function(response) {
             if (!response.ok) throw new Error("Missing phrase clip: " + id);
             return response.arrayBuffer();
         }).then(function(data) {
@@ -3470,9 +3562,13 @@ TTS.piperTTS = async function(text, options) {
                     intro => piper.synthesize(intro, speed, true));
                 if (clipAudio) return clipAudio;
             }
-            if (parts) return piper.synthesizeWithPause(parts.intro, parts.message, speed,
-                () => premiumSerial !== TTS.premiumSerial);
-            return piper.synthesize(text, speed);
+            const key = TTS.phraseKey('piper', text, [requestedVoice, speed, parts && parts.intro]);
+            const previousAudio = TTS.recallAudio(key);
+            if (previousAudio) return previousAudio;
+            const audio = parts ? await piper.synthesizeWithPause(parts.intro, parts.message, speed,
+                () => premiumSerial !== TTS.premiumSerial) : await piper.synthesize(text, speed);
+            if (premiumSerial === TTS.premiumSerial) TTS.rememberAudio(key, audio);
+            return audio;
         });
         piper.pendingSynthesis = pending;
         let audioBlob;
@@ -3605,11 +3701,11 @@ TTS.kittenTTS = async function(text, options) {
         TTS.initAudioContext();
 
         // Generate speech with selected voice and speed
-        const audioBlob = await TTS.kittenInstance.generateSpeech(
-            text,
-            TTS.getVoiceOverride(options) || TTS.kittenSettings.voice,
-            TTS.kittenSettings.speed || 1.0
-        );
+        const voice = TTS.getVoiceOverride(options) || TTS.kittenSettings.voice;
+        const speed = TTS.kittenSettings.speed || 1.0;
+        const key = TTS.phraseKey('kitten', text, [voice, speed, TTS.kittenSettings]);
+        const audioBlob = TTS.recallAudio(key) || await TTS.kittenInstance.generateSpeech(text, voice, speed);
+        TTS.rememberAudio(key, audioBlob);
 
         if (premiumSerial !== TTS.premiumSerial) {
             return; // skipped while the audio was being generated

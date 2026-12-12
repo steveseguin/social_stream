@@ -47,8 +47,10 @@ function extractOverlayPayload(data) {
 }
 
 export class DockMessenger {
-  constructor(frame, { debug = false, onDebug = null, onMessage = null } = {}) {
+  constructor(frame, { debug = false, onDebug = null, onMessage = null, onReaderStatus = null } = {}) {
     this.frame = frame;
+    this.onReaderStatus = onReaderStatus;
+    this.publishers = new Set();
     this.sessionId = null;
     this.pending = [];
     this.receivers = new Set();
@@ -80,6 +82,7 @@ export class DockMessenger {
     const trimmed = (sessionId || '').trim();
     if (trimmed && trimmed === this.sessionId && this.frame.src) return;
     this.receivers.clear();
+    this.publishers.clear();
     this.waitingTests.forEach(test => clearTimeout(test.timer));
     this.waitingTests = [];
     if (!trimmed) {
@@ -105,7 +108,11 @@ export class DockMessenger {
     }
     this.ready = false;
 
-    const nextSrc = buildDockUrl(trimmed, { dockParams });
+    // A phone scanning the QR code joins the same way as a normal dock.
+    // It must never claim the sender's stream ID.
+    const nextSrc = this.onReaderStatus
+      ? 'https://vdo.socialstream.ninja/?ln&salt=vdo.ninja&password=false&push&notmobile&label=dock&vd=0&ad=0&novideo&noaudio&autostart&cleanoutput&room=' + encodeURIComponent(trimmed)
+      : buildDockUrl(trimmed, { dockParams });
     this.frame.src = nextSrc;
     this.frame.hidden = this.frameHidden;
     this.debugLog('Updated dock session', { sessionId: trimmed, src: nextSrc });
@@ -310,8 +317,21 @@ export class DockMessenger {
     }
     const data = event.data;
     if (data && data.UUID && event.origin === 'https://vdo.socialstream.ninja') {
-      if (data.action === 'push-connection-info' && data.value) {
+      if (this.onReaderStatus && data.action === 'view-connection-info' && data.value &&
+          (data.streamID === this.sessionId || data.value.label === 'SocialStream')) {
+        this.publishers.add(data.UUID);
+        this.onReaderStatus(true);
+      } else if (this.onReaderStatus && (data.action === 'view-connection' || data.action === 'new-view-connection') && data.value === false) {
+        this.publishers.delete(data.UUID);
+        this.onReaderStatus(this.publishers.size > 0);
+      } else if (data.action === 'push-connection-info' && data.value) {
         this.receivers.add(data.UUID);
+        // An open data channel can precede iframe load by many seconds
+        // when an unrelated relay resource is slow. Drain the queue once.
+        if (!this.ready && this.sessionId) {
+          this.ready = true;
+          this.flush();
+        }
         this.flushTests();
       } else if ((data.action === 'push-connection' || data.action === 'new-push-connection') && data.value === false) {
         this.receivers.delete(data.UUID);

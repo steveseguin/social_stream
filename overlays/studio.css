@@ -115,6 +115,13 @@ legend { padding: 0 6px; font-weight: 600; font-size: 13px; color: var(--muted);
 .ed-tools select { padding: 5px 7px; border-radius: 6px; border: 1px solid var(--border); background: var(--panel-2); }
 .ed-tools .grp { display: flex; align-items: center; margin-right: 18px; }
 .ed-tools .x { margin: 0 4px; color: var(--muted); }
+.ed-tools #sizePreset { margin-right: 6px; }
+.ed-tools #sizeGrp label { white-space: nowrap; }
+.ed-tools #sizeGrp input { min-width: 0; }
+@media (max-width: 1100px) {
+	.ed-tools .grp:not(.obs-test) { margin-right: 8px; }
+	.ed-tools #sizeGrp input { width: 65px; }
+}
 .ed-tools .obs-test .btn { margin-left: 4px; margin-bottom: 4px; }
 .ed-tools .grp { margin-bottom: 4px; }
 .stage { flex: 1; position: relative; overflow: hidden; display: flex; align-items: center; justify-content: center; background: var(--bg); }

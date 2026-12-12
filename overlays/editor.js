@@ -619,9 +619,46 @@ document.addEventListener("DOMContentLoaded", function () {
 	if (["game", "dark", "light", "checker"].indexOf(bg) === -1) { bg = "game"; }
 	// Channel art is looked at on a channel page, not over a game.
 	if (still) { $("bg").remove(0); if (bg === "game") { bg = "dark"; } }
-	$("bg").value = bg;
-	$("bg").addEventListener("change", function () { bg = $("bg").value; SSO.store.set("editor-bg", bg); $("box").className = "frame-box bg-" + bg; });
-	$("box").className = "frame-box bg-" + bg;
+	// A screenshot for checking contrast stays in this tab. It is never part of the overlay link.
+	var localPreview = "", loadingPreview;
+	function showBackground() {
+		$("activePhoto").hidden = !localPreview;
+		$("bg").value = localPreview ? "photo" : bg;
+		$("box").className = "frame-box" + (localPreview ? "" : " bg-" + bg);
+		$("box").style.background = localPreview ? 'center / cover no-repeat url("' + localPreview + '")' : "";
+	}
+	$("bg").addEventListener("change", function () {
+		if (this.value === "local") {
+			this.value = localPreview ? "photo" : bg;
+			$("previewFile").click();
+			return;
+		}
+		if (this.value === "photo") { return; }
+		loadingPreview = null;
+		if (localPreview) { URL.revokeObjectURL(localPreview); localPreview = ""; }
+		bg = this.value;
+		SSO.store.set("editor-bg", bg);
+		showBackground();
+	});
+	$("previewFile").addEventListener("change", function () {
+		if (!this.files.length) { return; }
+		var url = URL.createObjectURL(this.files[0]), image = new Image();
+		loadingPreview = image;
+		this.value = "";
+		image.onload = function () {
+			if (loadingPreview !== image) { URL.revokeObjectURL(url); return; }
+			loadingPreview = null;
+			if (localPreview) { URL.revokeObjectURL(localPreview); }
+			localPreview = url;
+			showBackground();
+		};
+		image.onerror = function () {
+			URL.revokeObjectURL(url);
+			if (loadingPreview === image) { loadingPreview = null; toast("Could not open this image"); }
+		};
+		image.src = url;
+	});
+	showBackground();
 
 	function currentSize() {
 		var base = def.sizeFor ? def.sizeFor(cfg, false, strip) : def.size;
@@ -643,6 +680,11 @@ document.addEventListener("DOMContentLoaded", function () {
 		$("box").style.width = (s[0] * scale) + "px";
 		$("box").style.height = (s[1] * scale) + "px";
 	}
+	$("sizePreset").addEventListener("change", function () {
+		sizeTouched = !!this.value;
+		size = sizeTouched ? this.value.split("x").map(Number) : [0, 0];
+		update();
+	});
 	["w", "h"].forEach(function (k, i) {
 		$(k).addEventListener("change", function () { $(k).value = currentSize()[i]; });
 		$(k).addEventListener("input", function () {
@@ -661,11 +703,14 @@ document.addEventListener("DOMContentLoaded", function () {
 	function update(now) {
 		// Keep the upload available in the form, but out of shared links when another picture is selected.
 		var settings = cfg;
-		if (def.id === "clock" && cfg.picture !== "custom" && cfg.image) {
+		if (cfg.picture != null && cfg.picture !== "custom" && cfg.image) {
 			settings = Object.assign({}, cfg, { image: "" });
 		}
 		var query = SSO.buildQuery(def, settings) + (extra.toString() ? "&" + extra.toString() : "");
 		var s = currentSize();
+		var preset = $("sizePreset");
+		preset.value = sizeTouched ? s.join("x") : "";
+		if (preset.selectedIndex < 0) { preset.value = "custom"; }
 		if (document.activeElement !== $("w")) { $("w").value = s[0]; }
 		if (document.activeElement !== $("h")) { $("h").value = s[1]; }
 		var trigger = SSO.alertFor(def, cfg), displayQuery = query;

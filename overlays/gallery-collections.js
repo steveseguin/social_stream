@@ -154,6 +154,7 @@
 			if (background) {
 				// The original island alternates day and night on its own eight-hour schedule.
 				if (id === "johnnycastaway") daytime = "cycle";
+				if (id === "habitats" && value("scene") === "forest" && value("forest") === "cycle") daytime = "cycle";
 				if (id === "fishtank" || value("transparent") === true || value("sky") === "clear" || id === "splat" && value("bg") === "none") flags.push("transparent");
 				if (noOverlayText()) flags.push("no-text");
 				if (fixedCamera()) flags.push("fixed-camera");
@@ -238,7 +239,8 @@
 		"ringed-giant-rising",
 		"red-desert-world-rising",
 		"ice-world-rising",
-		"world-of-fire-seen-from-an-asteroid"
+		"world-of-fire-seen-from-an-asteroid",
+		"old-forest-day-to-night"
 	]);
 	addPictures("retro8", [
 		"8-bit-forest-by-day",

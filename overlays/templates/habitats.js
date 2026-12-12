@@ -969,7 +969,7 @@
 		for (; x < sc.W; x += wu) { g.drawImage(L, x, y, wu, hu); }
 	}
 	function startForest(host, o) {
-		var S = settings(o, ["summer", "dawn", "autumn", "night"]), sc = K.scene(host, { fps: 30, quality: S.sharp });
+		var S = settings(o, ["summer", "dawn", "autumn", "night", "cycle"]), sc = K.scene(host, { fps: 30, quality: S.sharp });
 		var mood = S.mood, night = mood === "night", dawn = mood === "dawn", fall = mood === "autumn", lay = S.layout;
 		var leafC = S.c1, lightC = S.c2, hazeC = S.c3, T = Math.random() * 500, cam = Math.random() * 4000, CAMV = 22, PER = 2560, SLANT = 0.46, i;
 		// the sun (or the moon) stands upper right, behind the leaves; its shafts fall down to the left
@@ -1323,6 +1323,106 @@
 			g.restore();
 		}
 
+		// Change the light on the existing layers so every tree keeps its place through dusk.
+		var cycling = mood === "cycle", showers = o && o.showers;
+		var period = 60 * K.clamp(num(o && o.daylength, 4), 1, 60), elapsed = 0;
+		var shade = night ? 1 : 0, twilight = 0, rain = 0, sunshine = 1;
+		function sky(dt) {
+			elapsed += dt;
+			if (cycling) {
+				var height = Math.sin(TAU * elapsed / period);
+				shade = ss(0.18, -0.45, height);
+				twilight = 1 - ss(0, 0.48, Math.abs(height));
+			}
+			if (showers) {
+				// The clouds gather before the first drops. The timing drifts relative to the sun.
+				var t = elapsed % 97;
+				rain = ss(17, 26, t) * ss(41, 30, t);
+				sunshine = 1 - 0.94 * ss(10, 20, t) * ss(49, 37, t);
+			}
+		}
+		function forestLight(g, W) {
+			var dusk = cycling ? shade : 0, cloud = 1 - sunshine, tint, glow, haze;
+			if (dusk + twilight + cloud < 0.002) { return; }
+			tint = mx(WHITE, [255, 166, 113], twilight);
+			tint = mx(tint, [141, 182, 226], cloud * (night ? 0.42 : 1));
+			tint = mx(tint, [45, 80, 179], dusk);
+			g.globalCompositeOperation = "multiply";
+			g.fillStyle = css(tint); g.fillRect(0, 0, W, 1080);
+			g.globalCompositeOperation = "source-over";
+			glow = mx([173, 212, 241], [255, 149, 91], twilight * sunshine);
+			glow = mx(glow, [61, 101, 177], dusk);
+			haze = g.createLinearGradient(0, 0, 0, 1080);
+			haze.addColorStop(0, css(glow, 0));
+			haze.addColorStop(0.56, css(glow, 0.24 * Math.max(dusk, twilight, cloud)));
+			haze.addColorStop(1, css(glow, 0));
+			g.fillStyle = haze; g.fillRect(0, 0, W, 1080);
+		}
+
+		// Distant rain disappears behind the trunks. The closer drops strike the forest floor.
+		function drizzle(g, W, front, slow) {
+			var count = Math.round(W * (front ? 0.115 : 0.16)), j, x, y, h, fallTime, u, length, drift, wind = 0.13 + 0.04 * Math.sin(T * 0.72);
+			g.strokeStyle = front ? "#d4edff" : "#a7cde3";
+			g.lineWidth = front ? 2 : 1.3; g.lineCap = "round";
+			g.globalAlpha = rain * (front ? 0.59 : 0.38) * (1 - shade * 0.48);
+			g.beginPath();
+			for (j = front ? 0 : 1; j < count * 2; j += slow ? 4 : 2) {
+				h = (front ? 826 : 594) + ((j * 83) % 245);
+				fallTime = T * ((front ? 1.13 : 0.82) + (j % 11) * 0.031) + j * 0.137;
+				u = fallTime % 1;
+				length = front ? 35 : 22; drift = (u - 0.5) * wind * h;
+				x = (j * 513.37 + 87.53 * Math.floor(fallTime) + W) % (W + 220) - 110 - drift;
+				y = u * (h + 136) - 28;
+				if (y <= h) {
+					g.moveTo(x, y); g.lineTo(x + wind * length, y - length);
+				} else if (front && !slow && y - h < 92) {
+					u = (y - h) / 92; x += (y - h) * wind;
+					g.moveTo(x - 10 * u, h - 20 * u * (1 - u)); g.lineTo(x - 6 * u, h - 14 * u * (1 - u));
+					g.moveTo(x + 7 * u, h - 31 * u * (1 - u)); g.lineTo(x + 5 * u, h - 19 * u * (1 - u));
+				}
+			}
+			g.stroke(); g.globalAlpha = 1;
+		}
+
+		// A barn owl banks through a gap in the trees, then glides out past the viewer.
+		function owl(g, W) {
+			var u = (elapsed - period * 0.68) / 6.8;
+			if (u < 0 || u > 1) { return; }
+			var bank = Math.cos(u * 5.3) * 0.35;
+			var flap = 1 - ss(0.4, 0.62, u) + ss(0.82, 1, u), beat = Math.sin(51 * u) * flap;
+			var size = 0.38 + 1.75 * u * u, side, i, lift;
+			g.save();
+			if (Math.floor(elapsed / period) % 2) { g.translate(W, 0); g.scale(-1, 1); }
+			g.translate(-145 + u * (W + 446), 438 + 168 * Math.sin(u * 3.4) - 7 * beat);
+			g.rotate(bank); g.scale(size, size);
+			for (side = -1; side <= 1; side += 2) {
+				g.save(); g.scale(side, 1); g.rotate(-0.32 + beat * 0.56);
+				lift = -0.04 + 0.48 * Math.sin(51 * u - 0.78) * flap;
+				g.fillStyle = "#aa9484"; g.beginPath(); g.moveTo(0, -8);
+				g.quadraticCurveTo(33, -29, 72, -16); g.lineTo(73, 15); g.quadraticCurveTo(37, 27, 0, 11); g.fill();
+				g.translate(64, 0); g.rotate(lift);
+				for (i = 0; i < 8; i++) {
+					g.fillStyle = i % 2 ? "#bfae9b" : "#e0d3bd";
+					g.beginPath(); g.ellipse(20 - i * 1.9, -12 + 4 * i, 51 - 0.72 * (i - 2) * (i - 2), 6, -0.14 + i * 0.069, 0, TAU); g.fill();
+				}
+				g.fillStyle = "#e8e0d0"; g.beginPath(); g.ellipse(-10, -5, 47, 15, -0.08, 0, TAU); g.fill();
+				g.fillStyle = "#907f7b";
+				for (i = 0; i < 8; i++) { g.beginPath(); g.arc(i * 10 - 46, 2 - i % 3 * 4, 1.6, 0, TAU); g.fill(); }
+				g.restore();
+			}
+			g.fillStyle = "#9c897d"; g.beginPath(); g.ellipse(-8, 6, 28, 17, -0.24, 0, TAU); g.fill();
+			g.fillStyle = "#e7d9c4"; g.beginPath(); g.ellipse(3, 5, 19, 18, 0, 0, TAU); g.fill();
+			g.translate(11, -8); g.scale(1.12, 1.12); g.rotate(-bank * 0.85);
+			g.fillStyle = "#97796c"; g.beginPath(); g.ellipse(0, 0, 20, 18, 0, 0, TAU); g.fill();
+			for (side = -1; side <= 1; side += 2) {
+				g.fillStyle = "#fff4da"; g.beginPath(); g.ellipse(side * 6, 1, 10, 15, side * 0.55, 0, TAU); g.fill();
+				g.fillStyle = "#252235"; g.beginPath(); g.ellipse(1 + side * 7, -1, 3.2, 4.4, 0, 0, TAU); g.fill();
+				g.fillStyle = "#ffffff"; g.beginPath(); g.arc(2 + side * 7, -2.6, 1, 0, TAU); g.fill();
+			}
+			g.fillStyle = "#bb905b"; g.beginPath(); g.moveTo(-2, 3); g.lineTo(4, 3); g.lineTo(1, 10); g.fill();
+			g.restore();
+		}
+
 		// A pair of butterflies occasionally crosses a clearing, dipping and climbing together.
 		var flutterTime = 0, crossing = 0, flutterWait = 9, wing;
 		function butterflies(g, dt, W) {
@@ -1383,7 +1483,7 @@
 		}
 		var MN = Math.round(130 * K.clamp(S.life, 0.4, 2)), motes = new Float32Array(MN * 5), moteSpr = K.glow(css(mx(lightC, WHITE, 0.5)), 24, 0.4);
 		for (i = 0; i < MN; i++) { motes[i * 5] = Math.floor(Math.random() * BEAMS.length); motes[i * 5 + 1] = Math.random() * 2 - 1; motes[i * 5 + 2] = Math.random(); motes[i * 5 + 3] = Math.random(); motes[i * 5 + 4] = Math.random() * 40; }
-		var FN = night ? Math.round(34 * K.clamp(S.life, 0.4, 2)) : 0, flies = new Float32Array(FN * 4), flySpr = FN ? K.glow("#d8ff7a", 48, 0.2) : null;
+		var FN = night || cycling ? Math.round(34 * K.clamp(S.life, 0.4, 2)) : 0, flies = new Float32Array(FN * 4), flySpr = FN ? K.glow("#d8ff7a", 48, 0.2) : null;
 		for (i = 0; i < FN * 4; i++) { flies[i] = Math.random(); }
 		var LN = fall ? Math.round(30 * K.clamp(S.life, 0.4, 2)) : 0, falling = [], leafSpr = [];
 		if (fall) {
@@ -1414,22 +1514,38 @@
 			slide(sc, g, ground(L), cam * L.f, L.gy - 30, whole);
 		}
 
+		function fireflies(g, W) {
+			var j, a, x, y, r;
+			if (FN && shade > 0) {
+				g.globalCompositeOperation = "lighter";
+				for (j = 0; j < FN; j++) {
+					a = Math.sin(T * (0.7 + flies[j * 4 + 2] * 0.9) + flies[j * 4 + 3] * 30); if (a < 0.1) { continue; }
+					x = (((flies[j * 4] * (W + 200) - cam * 0.5) % (W + 200)) + W + 200) % (W + 200) - 100 + 40 * Math.sin(T * 0.4 + j); y = 470 + flies[j * 4 + 1] * 470 + 26 * Math.sin(T * 0.53 + j * 1.7);
+					r = 12 + 20 * flies[j * 4 + 2];
+					g.globalAlpha = a * a * shade * (1 - rain * 0.86); g.drawImage(flySpr, x - r / 2, y - r / 2, r, r);
+				}
+				g.globalAlpha = 1; g.globalCompositeOperation = "source-over";
+			}
+		}
 		sc.frame = function (g, dt) {
 			var W = sc.W, k = sc.k, dts = dt * S.speed, step = CAMV * dts, slow = !!(window.SSO_FRAMES && window.SSO_FRAMES.level() > 0), j, b, a, x, y, r, off, p, c, s, L;
 			if (Math.abs(builtW - W) > 2) { build(W); }
 			T += dts; cam += step;
+			if (cycling || showers) { sky(dt); }
 			put(g, backdrop(), k, 0, 0);
 			trees(g, LAY[0], k, step, slow);
 			g.globalAlpha = (dawn ? 0.9 : 0.55); slide(sc, g, fog(0, 2300, 230), cam * 0.14 + T * 5, 520, slow); g.globalAlpha = 1;
 			trees(g, LAY[1], k, step, slow);
 			// the first sheet of light, behind the middle trees; it breathes as leaves move overhead
-			g.globalAlpha = 0.78 + 0.2 * Math.sin(T * 0.23); slide(sc, g, shafts(0), cam * 0.24, 0, slow); g.globalAlpha = 1;
+			g.globalAlpha = sunshine * (0.78 + 0.2 * Math.sin(T * 0.23)); slide(sc, g, shafts(0), cam * 0.24, 0, slow); g.globalAlpha = 1;
 			stepDeer(dts, W); drawDeer(g);
+			if (rain > 0.01) { drizzle(g, W, false, slow); }
 			trees(g, LAY[2], k, step, slow);
 			slide(sc, g, canopy(0), cam * 0.3 + 3 * Math.sin(T * 0.31), 2 * Math.sin(T * 0.4) - 4, slow);
-			drawBirds(g, dts, W);
+			g.globalAlpha = (cycling ? 1 - shade : 1) * (1 - rain);
+			drawBirds(g, dts, W); g.globalAlpha = 1;
 			g.globalAlpha = (dawn ? 0.85 : 0.5); slide(sc, g, fog(1, 2700, 300), cam * 0.45 - T * 7 + 600, 620, slow); g.globalAlpha = 1;
-			g.globalAlpha = 0.8 + 0.2 * Math.sin(T * 0.19 + 2); slide(sc, g, shafts(1), cam * 0.5 + 900, 0, slow); g.globalAlpha = 1;
+			g.globalAlpha = sunshine * (0.8 + 0.2 * Math.sin(T * 0.19 + 2)); slide(sc, g, shafts(1), cam * 0.5 + 900, 0, slow); g.globalAlpha = 1;
 			// dust and pollen drifting in the beams
 			g.globalCompositeOperation = "lighter";
 			for (j = 0; j < MN; j++) {
@@ -1442,21 +1558,13 @@
 				a = (1 - y / b.len) * (0.4 + 0.6 * b.a) * (0.45 + 0.55 * Math.sin(T * (0.8 + motes[j * 5 + 3]) + motes[j * 5 + 4]));
 				if (a < 0.04) { continue; }
 				r = 3 + 6 * motes[j * 5 + 3] * (b.sheet ? 1.3 : 0.8);
-				g.globalAlpha = Math.min(1, a); g.drawImage(moteSpr, x - r / 2, y - r / 2, r, r);
+				g.globalAlpha = Math.min(1, a) * sunshine; g.drawImage(moteSpr, x - r / 2, y - r / 2, r, r);
 			}
 			g.globalAlpha = 1; g.globalCompositeOperation = "source-over";
 			trees(g, LAY[3], k, step, slow);
-			butterflies(g, dts, W);
-			if (FN) {
-				g.globalCompositeOperation = "lighter";
-				for (j = 0; j < FN; j++) {
-					a = Math.sin(T * (0.7 + flies[j * 4 + 2] * 0.9) + flies[j * 4 + 3] * 30); if (a < 0.1) { continue; }
-					x = (((flies[j * 4] * (W + 200) - cam * 0.5) % (W + 200)) + W + 200) % (W + 200) - 100 + 40 * Math.sin(T * 0.4 + j); y = 470 + flies[j * 4 + 1] * 470 + 26 * Math.sin(T * 0.53 + j * 1.7);
-					r = 12 + 20 * flies[j * 4 + 2];
-					g.globalAlpha = a * a; g.drawImage(flySpr, x - r / 2, y - r / 2, r, r);
-				}
-				g.globalAlpha = 1; g.globalCompositeOperation = "source-over";
-			}
+			g.globalAlpha = (cycling ? 1 - shade : 1) * (1 - rain);
+			butterflies(g, dts, W); g.globalAlpha = 1;
+			if (night) { fireflies(g, W); }
 			for (j = 0; j < LN; j++) {
 				p = falling[j]; p.y += dts * (0.03 + 0.05 * p.z); p.rot += dts * (0.8 + p.z);
 				if (p.y > 1.05) { p.y = -0.05; p.x = Math.random(); }
@@ -1466,7 +1574,9 @@
 			}
 			g.setTransform(k, 0, 0, k, 0, -sc.top * k);
 			slide(sc, g, canopy(1), cam * 0.8 + 5 * Math.sin(T * 0.27 + 1), 3 * Math.sin(T * 0.33) - 6, slow);
-			put(g, glare(), k, lightU * W - 500, -150);
+			g.globalAlpha = sunshine * (cycling ? 1 - shade : 1);
+			put(g, glare(), k, lightU * W - 500, -150); g.globalAlpha = 1;
+			if (rain > 0.01) { drizzle(g, W, true, slow); }
 			// ferns in front of everything, stirring
 			for (j = 0; j < ferns.length; j++) {
 				p = ferns[j]; p.x -= step * 1.05;
@@ -1476,6 +1586,8 @@
 				g.setTransform(c, s, -s, c, k * p.x, k * (1100 - sc.top)); g.drawImage(L, -280, -394, 560, 400);
 			}
 			g.setTransform(k, 0, 0, k, 0, -sc.top * k);
+			if (cycling || showers) { forestLight(g, W); }
+			if (cycling) { fireflies(g, W); owl(g, W); }
 			if (dawn) { g.globalAlpha = 0.5; slide(sc, g, fog(2, 3100, 340), cam * 0.9 + T * 12, 780, slow); g.globalAlpha = 1; }
 		};
 		return { stop: function () { sc.stop(); } };
@@ -2283,7 +2395,7 @@
 		planetrise: { earth: ["c9ccd4", "2f6fd0", "7fc4ff"], gas: ["cfc8bd", "d9a066", "ffe2b0"], desert: ["c8c2ba", "c4502a", "ffb58a"], ice: ["c2ccd8", "bfe6ff", "9fe0ff"], lava: ["4a4248", "ff5a1e", "ffb04a"] }
 	};
 	var MOODS = {
-		forest: [["summer", "Green summer morning"], ["dawn", "Misty blue dawn"], ["autumn", "Golden autumn"], ["night", "Night, fireflies and moonbeams"]],
+		forest: [["summer", "Green summer morning"], ["dawn", "Misty blue dawn"], ["autumn", "Golden autumn"], ["night", "Night, fireflies and moonbeams"], ["cycle", "Day to night"]],
 		koi: [["day", "Bright day"], ["lantern", "Evening, floating lanterns"], ["rain", "Rain"], ["autumn", "Autumn, red leaves on the water"], ["night", "Night pond, glowing fish"]],
 		lava: [["orange", "Molten orange"], ["blue", "Blue sulphur fire"], ["grey", "Cooling grey field, bright cracks"], ["dusk", "Volcano at dusk, purple sky"]],
 		planetrise: [["earth", "A blue world with seas and city lights"], ["gas", "A giant with rings"], ["desert", "A red desert world"], ["ice", "An ice world"], ["lava", "A world of fire, seen from a dark asteroid"]]
@@ -2303,6 +2415,8 @@
 		].concat(SCENES.map(function (s) {
 			return { key: MOODKEY[s[0]], label: "Mood", type: "select", group: "Scene", default: MOODS[s[0]][0][0], options: MOODS[s[0]], show: { scene: s[0] } };
 		})).concat([
+			{ key: "daylength", label: "Day and night (minutes)", type: "range", group: "Scene", default: 4, min: 1, max: 60, step: 1, show: { scene: "forest", forest: "cycle" } },
+			{ key: "showers", label: "Passing showers", type: "bool", group: "Scene", default: false, show: { scene: "forest" } },
 			{ key: "life", label: "How much is going on (fish, animals, sparks, birds)", type: "range", group: "Scene", default: 1, min: 0.3, max: 2, step: 0.1 },
 			{ key: "c1", label: "Colour of the place: leaves, water, rock, moon dust (blank = the mood's own)", type: "color", group: "Colours", default: "" },
 			{ key: "c2", label: "Colour of the star of the picture: sunlight, fish, lava, planet (blank = the mood's own)", type: "color", group: "Colours", default: "" },
@@ -2328,13 +2442,14 @@
 			{ name: "Ringed giant rising", tags: ["elegant", "gaming", "space"], values: { scene: "planetrise", world: "gas" } },
 			{ name: "Red desert world rising", tags: ["gaming", "retro", "space"], values: { scene: "planetrise", world: "desert" } },
 			{ name: "Ice world rising", tags: ["elegant", "winter", "space"], values: { scene: "planetrise", world: "ice" } },
-			{ name: "World of fire, seen from an asteroid", tags: ["spicy", "gaming", "space"], values: { scene: "planetrise", world: "lava" } }
+			{ name: "World of fire, seen from an asteroid", tags: ["spicy", "gaming", "space"], values: { scene: "planetrise", world: "lava" } },
+			{ name: "Old forest, day to night", tags: ["cozy", "nature", "sunrise", "rain", "night", "owl"], values: { scene: "forest", forest: "cycle", showers: true } }
 		],
 		render: function (root, c) {
-			var host = document.createElement("div"), mood = c[MOODKEY[c.scene]], look = (LOOKS[c.scene] || {})[mood] || [];
+			var host = document.createElement("div"), mood = c[MOODKEY[c.scene]], look = (LOOKS[c.scene] || {})[mood === "cycle" ? "summer" : mood] || [];
 			host.style.cssText = "position:absolute;left:0;top:0;right:0;bottom:0;overflow:hidden;";
 			root.appendChild(host);
-			SSO.startEngine("hab-" + c.scene, host, { c1: c.c1 || look[0], c2: c.c2 || look[1], c3: c.c3 || look[2], speed: c.speed, life: c.life, mood: mood, quality: c.sharp });
+			SSO.startEngine("hab-" + c.scene, host, { c1: c.c1 || look[0], c2: c.c2 || look[1], c3: c.c3 || look[2], speed: c.speed, life: c.life, mood: mood, quality: c.sharp, daylength: c.daylength, showers: c.showers });
 		}
 	});
 

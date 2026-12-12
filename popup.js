@@ -12555,7 +12555,8 @@ const TTSManager = {  // this is for testing the audio I think; not for managing
                 if (!this.premiumQueueActive) await this.edgeTTS(text, settings, section);
             } else if (settings.service == "kokoro") {
                 if (!this.premiumQueueActive) {
-                    if (settings.kokoro.background || settings.kokoro.stream || settings.kokoro.dtype === 'fp32') await this.neuralTTS(text, settings, section);
+                    if (settings.kokoro.background || settings.kokoro.stream || settings.kokoro.dtype === 'fp32' ||
+                        /^[fih][fm]_/.test(settings.kokoro.voice)) await this.neuralTTS(text, settings, section);
                     else await this.kokoroTTS(text, settings, section);
                 }
             } else if (settings.service == "espeak") {
@@ -12592,15 +12593,25 @@ const TTSManager = {  // this is for testing the audio I think; not for managing
             if (this.neuralTest !== token) return;
             if (!this.neuralClient) this.neuralClient = new window.SSNNeuralTTS.Client();
             const local = settings.compact || settings[settings.service];
+            const started = performance.now();
+            let firstAudio;
             const result = await this.neuralClient.speak({
                 engine: settings.service, text, voice: local.voice, model: local.model || 'nano',
                 speed: local.rate || local.speed || 1, device: local.device || 'auto', dtype: local.dtype || 'auto',
-                mac: /Mac/i.test(navigator.platform || navigator.userAgent), stream: !!local.stream, volume: settings.volume
+                mac: /Mac/i.test(navigator.platform || navigator.userAgent), stream: !!local.stream, playbackOnly: !!local.stream, volume: settings.volume
             }, {
                 onProgress: progress => { if (this.neuralTest === token && progress.message) this.showFeedback(progress.message, 'info', section, 0); },
-                onStart: () => { if (this.neuralTest === token) this.setTestRunning(section, true, "Playing..."); }
+                onStart: () => {
+                    if (this.neuralTest !== token || firstAudio !== undefined) return;
+                    firstAudio = Math.round(performance.now() - started);
+                    this.setTestRunning(section, true, "Playing...");
+                }
             });
-            if (this.neuralTest === token) this.showFeedback("Audio played here on " + (result.device === 'webgpu' ? 'GPU' : 'CPU') + ". Check OBS playback separately.", 'success', section);
+            if (this.neuralTest === token) {
+                const device = result.device === 'webgpu' ? 'GPU' : 'CPU';
+                const timing = result.cached ? 'Replayed from memory.' : 'First audio ready in ' + firstAudio + ' ms.';
+                this.showFeedback('Audio played here on ' + device + '. ' + timing + ' Check OBS playback separately.', 'success', section);
+            }
         } catch (error) {
             if (this.neuralTest === token) this.showFeedback(error.message, 'error', section, 0);
         } finally {
@@ -17238,17 +17249,31 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 });
 
 function getLocalTtsSample(provider, selectedVoice, piperVoice, espeakVoice, googleVoice) {
-    if (provider === 'kittenpico') {
-        const lang = (selectedVoice || '').slice(0, 2);
+    if (provider === 'kittenpico' || provider === 'kokoro' || provider === 'espeak') {
+        const id = (provider === 'espeak' ? espeakVoice : selectedVoice) || '';
+        const lang = provider === 'kokoro' ? { f: 'fr', h: 'hi', i: 'it' }[id[0]] : id.split('-')[0];
         const samples = {
             de: 'Hallo, vielen Dank fürs Zuschauen. Was spielen wir heute?',
             fr: 'Bonjour tout le monde, comment allez-vous ?',
             hi: 'नमस्ते, आज हम कौन सा खेल खेलेंगे?',
             it: 'Ciao, grazie per aver partecipato. A cosa giochiamo oggi?',
             pt: 'Olá, obrigado por participar. O que vamos jogar hoje?',
-            ru: 'Привет, спасибо за участие. Во что играем сегодня?'
+            ru: 'Привет, спасибо за участие. Во что играем сегодня?',
+            ca: 'Bon dia a tothom. Gràcies per participar. A què juguem avui?',
+            cs: 'Ahoj všichni. Děkuji za sledování. Co si dnes zahrajeme?',
+            da: 'Godmorgen alle sammen. Tak fordi du ser med. Hvad spiller vi i dag?',
+            fi: 'Hyvää huomenta kaikille. Kiitos kun tulit mukaan. Mitä tänään pelataan?',
+            el: 'Καλημέρα σε όλους. Σας ευχαριστώ που βλέπετε. Τι θα παίξουμε σήμερα;',
+            hu: 'Sziasztok! Köszönöm, hogy itt vagytok. Mit játszunk ma?',
+            id: 'Selamat pagi semua. Terima kasih sudah menonton. Hari ini kita main apa?',
+            no: 'Hei alle sammen. Takk for at dere ser på. Hva spiller vi i dag?',
+            ro: 'Bună ziua tuturor. Mulțumesc pentru participare. Ce jucăm astăzi?',
+            sv: 'Hej allihopa. Tack för att ni tittar. Vad spelar vi idag?',
+            nl: 'Hallo allemaal, bedankt voor het kijken. Wat spelen we vandaag?',
+            pl: 'Witam wszystkich. Dziękuję za oglądanie. W co dzisiaj gramy?',
+            tr: 'Herkese merhaba. Bugün ne oynuyoruz?'
         };
-        if (samples[lang]) return samples[lang];
+        if (samples[lang] && !(provider === 'espeak' && lang === 'pt')) return samples[lang];
     }
     const voice = ['kittenpico', 'edge', 'kokoro'].includes(provider) ? selectedVoice :
         provider === 'piper' ? piperVoice : provider === 'espeak' ? espeakVoice : '';
@@ -17259,20 +17284,26 @@ function getLocalTtsSample(provider, selectedVoice, piperVoice, espeakVoice, goo
     return 'The quick brown fox jumps over the lazy dog';
 }
 function setupLocalTtsLanguageFilters() {
-    document.querySelectorAll('select[id^="kokoroVoiceSelect"], select[id^="piperVoiceSelect"]').forEach(function(voices) {
+    document.querySelectorAll('select[id^="kokoroVoiceSelect"], select[id^="piperVoiceSelect"], select[id^="kittenpicoVoiceSelect"]').forEach(function(voices) {
         if (document.getElementById(voices.id + 'Language')) return;
         const filter = document.createElement('select');
         filter.id = voices.id + 'Language';
         filter.setAttribute('aria-label', 'Filter voices by language');
         filter.style.cssText = 'display:block;max-width:100%;margin:6px 0';
-        const choices = [['', 'All languages'], ['en', 'English'], ['es', 'Spanish'], ['pt', 'Portuguese']];
+        const languageOf = function(id) {
+            const codes = { a: 'en', b: 'en', e: 'es', p: 'pt', f: 'fr', i: 'it', h: 'hi' };
+            return /^[a-z][fm]_/.test(id) && voices.id.startsWith('kokoro') ? codes[id[0]] : id.slice(0, 2);
+        };
+        const names = { en: 'English', fr: 'French', de: 'German', hi: 'Hindi', it: 'Italian', pt: 'Portuguese', ru: 'Russian', es: 'Spanish' };
+        const available = new Set(Array.from(voices.options, option => languageOf(option.value)));
+        const choices = [['', 'All languages'], ...Object.entries(names).filter(([id]) => available.has(id))];
         choices.forEach(function(choice) { filter.add(new Option(choice[1], choice[0])); });
         voices.parentNode.insertBefore(filter, voices);
         voices.addEventListener('change', function() { filter.dispatchEvent(new Event('change')); });
         filter.addEventListener('change', function() {
             Array.prototype.forEach.call(voices.options, function(option) {
                 const id = option.value;
-                const language = /^(a[fm]_|b[fm]_|en_)/.test(id) ? 'en' : /^(e[fm]_|es_)/.test(id) ? 'es' : /^(p[fm]_|pt_)/.test(id) ? 'pt' : '';
+                const language = languageOf(id);
                 // Preserve the saved voice even if it is outside the current filter.
                 option.hidden = !!filter.value && language !== filter.value && !option.selected;
             });

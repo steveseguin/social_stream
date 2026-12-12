@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-	<meta name="ssn-studio-viewer" content="71dd37ed36aaf3cbb7acaf6751ce604779d099de63ac9ab5447905803c3d6e4b">
+	<meta name="ssn-studio-viewer" content="1c821ca5942ec814076804ea01b16fbe267f4994fa2fb8441050e0ad3adfb46f">
     <meta charset="utf-8">
     <!-- Copyright (c) Social Stream Ninja contributors. https://socialstream.ninja/
          Social Stream Ninja code is licensed under GPLv3. When redistributing, retain the copyright, license and warranty notices. Mark and date modifications. -->
@@ -21,14 +21,14 @@
 	<link rel="icon" href="../favicon.ico">
 	<link rel="stylesheet" href="../docs/css/site-shell.css">
 	<script src="../docs/js/site-shell.js"></script>
-	<link rel="stylesheet" href="studio.css?v=52620abfb8">
+	<link rel="stylesheet" href="studio.css?v=7f2bb78f67">
 </head>
 <body class="site-header-offset studio-editor">
 	<a class="studio-skip" href="#form">Skip to settings</a>
 	<header class="site-header"><div class="site-bar"><a class="site-brand" href="../index.html"><img src="../icons/logo.svg" width="32" height="32" alt=""><span>Social Stream Ninja</span></a><nav class="site-nav" id="ssn-site-nav" aria-label="Main navigation"><a href="../index.html">Home</a><a href="../docs/features.html">Features</a><a href="../docs/inspiration.html">Inspiration</a><a href="../docs/download.html">Download</a><a href="../docs/guides.html">Guides</a><a href="../docs/supported-sites.html">Supported Sites</a><a href="../docs/overlay-gallery.html">Overlay Gallery</a><a href="../docs/support.html">Support</a></nav><div class="site-actions"><button class="site-theme" type="button" aria-label="Switch theme"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18Z" fill="currentColor" stroke="none"/></svg></button><button class="site-menu" type="button" aria-label="Open navigation menu" aria-expanded="false" aria-controls="ssn-site-nav"><span aria-hidden="true">&#9776;</span></button></div></div></header>
 	<nav class="studio-breadcrumb" aria-label="Overlay navigation"><a href="index.html">← Overlay Studio</a><span aria-current="page">Customize overlay</span></nav>
 	<script src="../docs/js/gallery-autofill.js?v=e65cdc8559"></script>
-	<script src="editor.js?v=50677dd05f"></script>
+	<script src="editor.js?v=fb50123f70"></script>
 	<div class="ed">
 		<aside class="ed-side">
 			<select class="tpl" id="tpl" aria-label="Overlay type"></select>
@@ -39,14 +39,29 @@
 		</aside>
 		<main class="ed-main">
 			<div class="ed-tools">
-				<div class="grp" id="sizeGrp"><label for="w">OBS size</label><input type="number" id="w" aria-label="OBS width" min="50" max="7680"><span class="x">×</span><input type="number" id="h" aria-label="OBS height" min="20" max="4320"></div>
+				<div class="grp" id="sizeGrp">
+					<label for="sizePreset">OBS size</label>
+					<select id="sizePreset">
+						<option value="">Auto</option>
+						<option value="1920x1080">Full HD</option>
+						<option value="1280x720">HD</option>
+						<option value="1080x1920">Vertical</option>
+						<option value="1080x1080">Square</option>
+						<option value="1920x240">Banner</option>
+						<option value="custom" disabled>Custom</option>
+					</select>
+					<input type="number" id="w" aria-label="OBS width" min="50" max="7680"><span class="x">×</span><input type="number" id="h" aria-label="OBS height" min="20" max="4320">
+				</div>
 				<div class="grp"><label for="bg">Preview on</label>
 					<select id="bg">
 						<option value="game">Game background</option>
 						<option value="dark">Dark</option>
 						<option value="light">Light</option>
 						<option value="checker">Checkerboard</option>
+						<option value="photo" id="activePhoto" hidden>My image</option>
+						<option value="local">Local image...</option>
 					</select>
+					<input type="file" id="previewFile" hidden accept="image/*" aria-label="Local preview image">
 				</div>
 				<button class="btn small" id="replay" type="button">Replay</button>
 				<div class="grp obs-test" title="Pretend OBS sent an event, to see how the overlay reacts">
@@ -82,18 +97,18 @@
 	</div>
 	<div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-	<script src="core.js?v=1248f4a295"></script>
+	<script src="core.js?v=07eaacaa67"></script>
 	<script src="templates/countries.js?v=1c64964c8e"></script>
 	<script src="templates/engines.js?v=7fc3dff229"></script>
 	<script src="templates/socials.js?v=59a9ccaa73"></script>
-	<script src="templates/time.js?v=37a1b72926"></script>
+	<script src="templates/time.js?v=62c4fd50f3"></script>
 	<script src="templates/clock-art.js?v=fd466a3118"></script>
 	<script src="templates/scenes.js?v=8e37ccfb35"></script>
 	<script src="templates/photo-room-motion.js?v=6489137f43"></script>
 	<script src="templates/photos.js?v=a1f4193f4c"></script>
 	<script src="templates/maps.js?v=2b9b7be16f"></script>
 	<script src="templates/fun.js?v=a950c3d0b2"></script>
-	<script src="templates/text.js?v=955e00a770"></script>
+	<script src="templates/text.js?v=4ae7168c4c"></script>
 	<script src="templates/gaming.js?v=44d0b84b8b"></script>
 	<script src="templates/obs.js?v=91484fa117"></script>
 	<script src="../games/petrig.js?v=b0a20eb576"></script>
@@ -133,7 +148,7 @@
 	<script src="templates/rewards.js?v=dd156dfad0"></script>
 	<script src="templates/thanks.js?v=55293196fd"></script>
 	<script src="templates/impacts.js?v=fd38c60c6c"></script>
-	<script src="templates/donation-effects.js?v=0be2b844a0"></script>
+	<script src="templates/donation-effects.js?v=99b11a8d53"></script>
 	<script src="templates/holiday-donations.js?v=9c54d23862"></script>
 	<script src="templates/megafx.js?v=8c15817335"></script>
 	<script src="templates/harbour-craft.js?v=a22abf9245"></script>
@@ -141,7 +156,7 @@
 	<script src="templates/future-worlds.js?v=e829842289"></script>
 	<script src="templates/cityscapes.js?v=f5a59daee0"></script>
 	<script src="templates/wilds.js?v=61d974fd06"></script>
-	<script src="templates/habitats.js?v=122e73526a"></script>
+	<script src="templates/habitats.js?v=cb90d1ce5f"></script>
 	<script src="templates/stackworld.js?v=b73ee0644b"></script>
 	<script src="templates/tinyworlds.js?v=994ade4859"></script>
 	<script src="templates/tmnt.js?v=c86dd32fed"></script>

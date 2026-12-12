@@ -48,6 +48,7 @@
     (function () {
       var params = new URLSearchParams(location.search);
       var view = params.get('view') || params.get('liteView') || '';
+      if (view.trim().toLowerCase() === 'reader') document.body.classList.add('phone-reader', 'activity-popout');
       if (view.trim().toLowerCase() === 'overlay') document.body.classList.add('standalone-overlay');
     })();
   </script>
@@ -167,6 +168,10 @@
               <input id="phone-url" type="text" readonly aria-label="Private phone chat URL" />
               <button type="button" class="btn btn--ghost" data-copy="phone-url" aria-describedby="phone-status" aria-label="Copy phone chat URL">Copy</button>
             </div>
+            <div class="reader-links">
+              <a id="phone-open" target="_blank" rel="noopener">Open phone reader</a>
+              <a id="phone-classic" target="_blank" rel="noopener">Classic dock</a>
+            </div>
             <output id="phone-status" class="session__status" role="status" hidden></output>
           </details>
           <details class="obs-setup obs-custom-dock">
@@ -206,8 +211,15 @@
           Chat
         </h2>
         <button type="button" class="icon-button" id="chat-sources" title="Manage sources"></button>
+        <span id="reader-status" role="status" hidden>Connecting</span>
         <div class="activity__actions">
           <button type="button" id="activity-size" class="icon-button" title="Large chat text" aria-label="Large chat text" aria-pressed="false">Aa</button>
+          <button type="button" id="reader-sound" class="icon-button" title="Text-to-speech" aria-label="Text-to-speech" aria-pressed="false" hidden>
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3z"/><path d="M16 9a4 4 0 0 1 0 6m3-9a8 8 0 0 1 0 12"/><path d="m16 10 5 5m0-5-5 5"/></svg>
+          </button>
+          <button type="button" id="reader-options" class="icon-button" title="Chat settings" aria-label="Chat settings" aria-haspopup="dialog" hidden>
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h4m4 0h10M3 12h10m4 0h4M3 18h5m4 0h9"/><circle cx="9" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="10" cy="18" r="2"/></svg>
+          </button>
           <button type="button" id="activity-clear" class="icon-button" title="Clear activity" aria-label="Clear activity">
             <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15m-9 4v7m4-7v7"/></svg>
           </button>
@@ -230,7 +242,62 @@
         </div>
       </div>
       <output id="chat-test-status" class="session__status" role="status" hidden></output>
+      <dialog id="reader-sheet" aria-labelledby="reader-title" hidden>
+        <div class="reader-head">
+          <h2 id="reader-title">Chat settings</h2>
+          <button type="button" class="icon-button" id="reader-close" aria-label="Close" autofocus>
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M5 19 19 5"/></svg>
+          </button>
+        </div>
+        <div id="reader-settings">
+          <div class="reader-tabs" role="group" aria-label="Chat settings">
+            <button type="button" data-tab="display" aria-pressed="true">Display</button>
+            <button type="button" data-tab="filters" aria-pressed="false">Filters</button>
+            <button type="button" data-tab="speech" aria-pressed="false">Speech</button>
+          </div>
+          <div id="reader-display" class="reader-group">
+            <label class="activity-toggle"><input type="checkbox" id="reader-compact">Compact rows</label>
+            <label class="activity-toggle"><input type="checkbox" id="reader-black">OLED black</label>
+            <label class="activity-toggle"><input type="checkbox" id="reader-time">Show time</label>
+            <label class="activity-toggle" id="reader-wake-row" hidden><input type="checkbox" id="reader-wake">Keep screen awake</label>
+            <label class="reader-field">Slow mode
+              <select id="reader-delay" title="Space out new messages on this screen">
+                <option value="0">Off</option><option value="1">1 second</option><option value="2">2 seconds</option><option value="4">4 seconds</option>
+              </select>
+            </label>
+            <button class="btn btn--ghost" type="button" id="reader-clear">Clear chat</button>
+          </div>
+          <div id="reader-filters" class="reader-group" hidden>
+            <label class="activity-toggle"><input type="checkbox" id="reader-donations">Donations only</label>
+            <label class="activity-toggle" title="Skip messages starting with ! or /"><input type="checkbox" id="reader-commands">Hide commands</label>
+            <label class="activity-toggle"><input type="checkbox" id="reader-links">Hide links</label>
+            <label class="activity-toggle" title="Hide common chat bots, including Nightbot and StreamElements"><input type="checkbox" id="reader-bots">Hide common bots</label>
+            <label class="reader-field reader-stack">Hide words or phrases
+              <input type="text" id="reader-words" maxlength="300" placeholder="Separate with commas" autocomplete="off">
+            </label>
+            <h3>Muted on this device</h3>
+            <div id="reader-muted"></div>
+          </div>
+          <div id="reader-speech" class="reader-group" hidden>
+            <label class="activity-toggle"><input type="checkbox" id="reader-tts">Text-to-speech</label>
+            <label class="activity-toggle"><input type="checkbox" id="reader-names">Read names</label>
+            <label class="activity-toggle"><input type="checkbox" id="reader-visible">Read only visible chat</label>
+            <label class="reader-field reader-stack">Voice<select id="reader-voice"><option value="">Device default</option></select></label>
+            <label class="reader-field">Speed <input type="range" min="0.5" max="2" step="0.1" value="1" id="reader-rate"><output for="reader-rate" id="reader-speed"></output></label>
+            <button type="button" class="btn btn--ghost" id="reader-preview">Test voice</button>
+            <output role="status" id="reader-speech-status" hidden></output>
+          </div>
+          <a href="./guide.html#activity" class="reader-help" target="_blank" rel="noopener">Chat guide</a>
+        </div>
+        <div id="reader-person" hidden>
+          <div id="reader-viewer"></div>
+          <button type="button" class="btn" id="reader-mute">Mute on this device</button>
+          <h3>Recent messages</h3>
+          <div id="reader-history"></div>
+        </div>
+      </dialog>
       <div class="activity__feed">
+        <button type="button" id="reader-live" class="btn" hidden>Jump to live</button>
         <div id="activity-log" class="activity__log" role="log" aria-label="Recent activity" tabindex="0" aria-live="polite"></div>
         <button type="button" id="activity-latest" class="btn" hidden>↑ Latest messages</button>
       </div>

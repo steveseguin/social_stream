@@ -11012,7 +11012,7 @@ function setupSocketDock() {
 		const edgeReplySocket = socketserverDock;
 		if ((settings.server2 || settings.server3) && handleEdgeTtsRequest(data, packet => {
 			if (edgeReplySocket && edgeReplySocket.readyState === 1) edgeReplySocket.send(JSON.stringify(Object.assign({ out: 7 }, packet)));
-		})) return;
+		}, edgeReplySocket)) return;
 		if (data && data.action === "getgiveawaystate" && settings.server2 && isExtensionOn && !settings.disablehost) {
 			publishGiveawayState();
 			return;
@@ -12218,7 +12218,7 @@ function setupSocket() {
 			const edgeReplySocket = socketserver;
 			if (settings.socketserver && handleEdgeTtsRequest(data, packet => {
 				if (edgeReplySocket && edgeReplySocket.readyState === 1) edgeReplySocket.send(JSON.stringify(Object.assign({ out: 7 }, packet)));
-			})) return;
+			}, edgeReplySocket)) return;
 
 			// Lightweight API: allow requesting a Hype snapshot and respond on the same paired channel
 			// Expected request formats:
@@ -16588,33 +16588,82 @@ function saveAiPromptOverlays(store) {
 
 // Generate Edge speech in the desktop app and tag it for the requesting overlay.
 var edgeTtsRequests = new Map();
-function handleEdgeTtsRequest(request, reply) {
-	if (!request || request.action !== 'edgeTts') return false;
+var edgeTtsReplyBytes = 0;
+
+function forgetEdgeAudio(job) {
+	if (!job.audio) return;
+	edgeTtsReplyBytes -= job.audio.length;
+	job.audio = null;
+	clearTimeout(job.timer);
+}
+
+async function sendEdgeParts(target, audio, reply, missing) {
+	const room = streamID;
+	const total = Math.ceil(audio.length / 12000);
+	const count = missing ? missing.length : total;
+	for (let i = 0; i < count; i++) {
+		const index = missing ? missing[i] : i;
+		// Give the data channel time to drain between bursts of large replies.
+		if (i && i % 12 === 0) await new Promise(resolve => setTimeout(resolve, 12));
+		if (room !== streamID || !isExtensionOn || settings.disablehost) return;
+		reply({ edgeTtsResponse: { target, index, total, audio: audio.slice(index * 12000, (index + 1) * 12000) } });
+	}
+}
+
+function handleEdgeTtsRequest(request, reply, source) {
+	if (!request || (request.action !== 'edgeTts' && request.action !== 'edgeTtsRepair')) return false;
 	if (!isExtensionOn || settings.disablehost) return true;
 	const target = request.target;
 	if (typeof target !== 'string' || !/^edge-[a-z0-9-]{1,100}$/i.test(target)) return true;
 	const now = Date.now();
-	edgeTtsRequests.forEach((time, id) => { if (now - time > 120000) edgeTtsRequests.delete(id); });
-	if (edgeTtsRequests.has(target)) return true;
+	edgeTtsRequests.forEach((job, id) => {
+		if (now - job.time > 120000) { forgetEdgeAudio(job); edgeTtsRequests.delete(id); }
+	});
+	const existing = edgeTtsRequests.get(target);
+	if (request.action === 'edgeTtsRepair') {
+		// A repair only returns parts of a completed response to its original route.
+		// Never turn a lost packet into a second synthesis request.
+		if (!existing || !source || existing.source !== source || existing.room !== streamID || existing.repairs >= 2) return true;
+		const missing = request.missing;
+		if (!existing.audio || !Array.isArray(missing) || !missing.length || missing.length > 600) return true;
+		const total = Math.ceil(existing.audio.length / 12000);
+		if (missing.some((n, i) => !Number.isInteger(n) || n < 0 || n >= total || (i && n <= missing[i - 1]))) return true;
+		existing.repairs++;
+		sendEdgeParts(target, existing.audio, reply, missing).catch(() => {});
+		return true;
+	}
+	if (existing) return true;
 	if (edgeTtsRequests.size >= 128) {
 		reply({ edgeTtsResponse: { target, error: 'Edge Natural is busy. Try again shortly.' } });
 		return true;
 	}
-	edgeTtsRequests.set(target, now);
+	const job = { time: now, source, room: streamID, repairs: 0 };
+	edgeTtsRequests.set(target, job);
 	(async () => {
 		try {
 			const bridge = window.ninjafy || window.electronApi;
 			if (!bridge || typeof bridge.edgeTts !== 'function') throw new Error('Edge Natural needs an updated SSApp desktop app running in this session.');
 			const value = request.value || {};
 			const result = await bridge.edgeTts(value.text, { voice: value.voice, rate: value.rate, pitch: value.pitch });
-			const total = Math.ceil(result.audio.length / 12000);
-			for (let index = 0; index < total; index++) {
-				reply({ edgeTtsResponse: { target, index, total, audio: result.audio.slice(index * 12000, (index + 1) * 12000) } });
+			const audio = result.audio;
+			if (typeof audio !== 'string' || !audio.length || audio.length > 7200000) throw new Error('Invalid Edge Natural audio.');
+			if (job.room !== streamID || !isExtensionOn || settings.disablehost) return;
+			if (request.repair === true && audio.length > 12000) {
+				for (const previous of edgeTtsRequests.values()) {
+					if (edgeTtsReplyBytes + audio.length <= 8 * 1024 * 1024) break;
+					forgetEdgeAudio(previous);
+				}
+				job.audio = audio;
+				edgeTtsReplyBytes += audio.length;
+				job.timer = setTimeout(() => forgetEdgeAudio(job), 30000);
 			}
+			await sendEdgeParts(target, audio, reply);
 		} catch (error) {
-			reply({ edgeTtsResponse: { target, error: error.message || 'Edge Natural could not generate speech.' } });
+			if (job.room === streamID && isExtensionOn && !settings.disablehost) {
+				reply({ edgeTtsResponse: { target, error: error.message || 'Edge Natural could not generate speech.' } });
+			}
 		}
-	})();
+	})().catch(() => {});
 	return true;
 }
 
@@ -16752,7 +16801,7 @@ async function processIncomingRequest(request, UUID = false) {
 		}
 		return;
 	}
-	if (UUID && handleEdgeTtsRequest(request, packet => sendDataP2P(packet, UUID))) return;
+	if (UUID && handleEdgeTtsRequest(request, packet => sendDataP2P(packet, UUID), UUID)) return;
 	// from the dock or chat bot, etc.
 	if (request && request.action === "stickerReceipt") {
 		if (window.receiveStickerReceipt) window.receiveStickerReceipt(request, UUID);

@@ -7,6 +7,30 @@
 	"use strict";
 	var esc = SSO.esc;
 
+	function fitField(show) {
+		return { key: "fitbox", label: "Fit to source", type: "bool", group: "Style", default: false, show: show };
+	}
+	// Fit the whole panel, including a tilted note's pin or tape. Scale its wrapper
+	// so the panel keeps its own rotation and all rows keep the same text size.
+	function fitPanel(root, wrap, el) {
+		el.style.overflowWrap = "anywhere";
+		function fit() {
+			wrap.style.transform = "";
+			var frame = wrap.getBoundingClientRect(), box = el.getBoundingClientRect();
+			var x = frame.left + frame.width / 2, y = frame.top + frame.height / 2;
+			var w = Math.max(x - box.left, box.right - x, 1);
+			var h = Math.max(y - box.top, box.bottom - y, 1);
+			var pin = el.querySelector(".nt-pin,.nt-tape,.nt-clip");
+			if (pin) { h = Math.max(h, y - pin.getBoundingClientRect().top); }
+			var scale = Math.min(1, frame.width / (2 * w + 4), frame.height / (2 * h + 4));
+			if (scale > 0 && scale < 1) { wrap.style.transform = "scale(" + scale + ")"; }
+		}
+		fit();
+		SSO.fontsReady(fit);
+		window.addEventListener("resize", fit);
+		SSO.onCleanup(root, function () { window.removeEventListener("resize", fit); });
+	}
+
 	function rotateNodes(parent, seconds) {
 		var items = parent.children;
 		if (items.length < 2) { if (items[0]) { items[0].className += " on"; } return; }
@@ -39,7 +63,7 @@
 			{ key: "weight", label: "Weight", type: "select", group: "Text", default: "700", options: [["400", "Regular"], ["700", "Bold"], ["900", "Black"]] },
 			{ key: "upper", label: "UPPERCASE", type: "bool", group: "Text", default: false },
 			{ key: "spacing", label: "Letter spacing", type: "range", group: "Text", default: 0.02, min: -0.1, max: 0.5, step: 0.01 }
-		]),
+		], SSO.pictureFields(.7)),
 		presets: [
 			{ name: "Spicy fire", tags: ["spicy"], values: { text: "HOT GAMEPLAY 🔥", fx: "fire", font: "Bangers", anim: "float" } },
 			{ name: "Ice cold", tags: ["cyber"], values: { text: "STAY FROSTY", fx: "ice", fx1: "1a6dff", fx2: "9fe6ff", font: "Russo One", fontsize: 84 } },
@@ -85,16 +109,21 @@
 			el.innerHTML = SSO.lines(c.text).map(function (t) { return "<div><span>" + SSO.fxHTML(t, c.fx) + "</span></div>"; }).join("");
 			wrap.appendChild(el);
 			root.appendChild(wrap);
+			SSO.addPicture(wrap, c);
 			if (c.fx && c.fx !== "ransom") {
 				var spans = el.querySelectorAll("div > span");
 				for (var i = 0; i < spans.length; i++) { SSO.applyFX(spans[i], c.fx, c.fx1, c.fx2, c.fx3); }
 			}
 			rotateNodes(el, c.hold);
 			// Shrink to fit if wider than the source.
-			SSO.fontsReady(function () {
+			function fitTitle() {
+				el.style.fontSize = c.fontsize + "px";
 				var room = wrap.clientWidth * 0.94;
 				if (el.scrollWidth > room) { el.style.fontSize = Math.max(10, c.fontsize * room / el.scrollWidth) + "px"; }
-			});
+			}
+			SSO.fontsReady(fitTitle);
+			window.addEventListener("resize", fitTitle);
+			SSO.onCleanup(root, function () { window.removeEventListener("resize", fitTitle); });
 		}
 	});
 
@@ -118,7 +147,7 @@
 			{ key: "scan", label: "Scanlines", type: "bool", group: "Style", default: true },
 			SSO.f.font("Share Tech Mono"),
 			{ key: "fontsize", label: "Text size", type: "range", group: "Style", default: 22, min: 10, max: 60, step: 1 }
-		],
+		].concat(SSO.pictureFields(.36)),
 		presets: [
 			{ name: "Hacker green", tags: ["cyber", "retro"], values: {} },
 			{ name: "Amber retro", tags: ["retro"], values: { fg: "ffb000", bg: "140c00", chrome: "retro", font: "VT323", fontsize: 30 } },
@@ -148,6 +177,7 @@
 				'<div class="tm2-body"></div>' + (c.scan ? '<div class="tm2-scan"></div>' : "");
 			wrap.appendChild(el);
 			root.appendChild(wrap);
+			SSO.addPicture(el, c);
 			var body = el.querySelector(".tm2-body");
 			var text = SSO.lines(c.lines).join("\n");
 			var i = 0, typing;
@@ -183,9 +213,10 @@
 			{ key: "ink", label: "Ink colour", type: "color", group: "Style", default: "2b2b2b" },
 			{ key: "tape", label: "Tape / pin", type: "select", group: "Style", default: "tape", options: [["", "None"], ["tape", "Washi tape"], ["pin", "Push pin"], ["clip", "Paper clip"]] },
 			{ key: "tilt", label: "Tilt", type: "range", group: "Style", default: -2, min: -10, max: 10, step: 0.5 },
+			fitField(),
 			SSO.f.font("Gochi Hand"),
 			{ key: "fontsize", label: "Text size", type: "range", group: "Style", default: 26, min: 10, max: 80, step: 1 }
-		],
+		].concat(SSO.pictureFields(.28)),
 		presets: [
 			{ name: "Yellow sticky", tags: ["cozy", "cute", "simple"], values: {} },
 			{ name: "Index card", tags: ["cozy", "simple"], values: { paper: "index", color: "ffffff", ink: "1d3a8a", font: "Kalam", tape: "pin", tilt: 1.5 } },
@@ -229,6 +260,8 @@
 				}).join("") + "</ul>";
 			wrap.appendChild(el);
 			root.appendChild(wrap);
+			SSO.addPicture(el, c);
+			if (c.fitbox) { fitPanel(root, wrap, el); }
 		}
 	});
 
@@ -254,9 +287,10 @@
 			{ key: "accent", label: "Label colour", type: "color", group: "Style", default: "60a5fa" },
 			{ key: "radius", label: "Corner radius", type: "range", group: "Style", default: 14, min: 0, max: 40, step: 1 },
 			{ key: "divider", label: "Row dividers", type: "bool", group: "Style", default: true },
+			fitField({ layout: "classic" }),
 			SSO.f.font("Inter"),
 			{ key: "fontsize", label: "Text size", type: "range", group: "Style", default: 18, min: 10, max: 48, step: 1 }
-		],
+		].concat(SSO.pictureFields(.42)),
 		presets: [
 			{ name: "PC specs", tags: ["gaming", "simple"], values: {} },
 			{ name: "Chat rules", tags: ["simple", "pro"], values: { title: "Chat rules", icon: "📜", rows: "1|Be kind to everyone\n2|No spoilers\n3|English please\n4|Have fun", bg: "ffffff", bgopacity: 0.95, fg: "1f2937", accent: "e11d48" } },
@@ -311,7 +345,9 @@
 			}
 			wrap.appendChild(el);
 			root.appendChild(wrap);
+			SSO.addPicture(el, c);
 			if (fitScore) { fitScore(); SSO.fontsReady(fitScore); }
+			else if (c.fitbox) { fitPanel(root, wrap, el); }
 			if (c.mode === "rotate") { rotateNodes(el.querySelector(".ic-rows"), c.hold); }
 		}
 	});
@@ -333,9 +369,10 @@
 			{ key: "fg", label: "Text colour", type: "color", group: "Style", default: "e2e8f0" },
 			{ key: "accent", label: "Today highlight", type: "color", group: "Style", default: "f59e0b" },
 			{ key: "radius", label: "Corner radius", type: "range", group: "Style", default: 16, min: 0, max: 40, step: 1 },
+			fitField(),
 			SSO.f.font("Poppins"),
 			{ key: "fontsize", label: "Text size", type: "range", group: "Style", default: 20, min: 10, max: 48, step: 1 }
-		],
+		].concat(SSO.pictureFields(.42)),
 		presets: [
 			{ name: "Dark list", tags: ["simple", "pro"], values: {} },
 			{ name: "Day cards", tags: ["gaming"], values: { layout: "cards", fontsize: 16, accent: "a855f7", bg: "1a1025" } },
@@ -367,6 +404,12 @@
 			}).join("") + "</div>";
 			wrap.appendChild(el);
 			root.appendChild(wrap);
+			SSO.addPicture(el, c);
+			if (c.fitbox) {
+				el.style.flexShrink = "0";
+				if (c.layout !== "cards") { el.style.maxWidth = "max(21em, 100%)"; }
+				fitPanel(root, wrap, el);
+			}
 		}
 	});
 
@@ -389,7 +432,7 @@
 			{ key: "fg", label: "Text colour", type: "color", group: "Style", default: "ffffff" },
 			SSO.f.font("Montserrat"),
 			{ key: "fontsize", label: "Text size", type: "range", group: "Style", default: 20, min: 10, max: 60, step: 1 }
-		],
+		].concat(SSO.pictureFields(.64)),
 		presets: [
 			{ name: "Green bar", tags: ["simple"], values: {} },
 			{ name: "XP bar", tags: ["gaming", "minecraft"], values: { style: "xp", fill: "7fd34e", fill2: "c6ff7a", font: "Silkscreen", label: "Level 12" } },
@@ -447,6 +490,7 @@
 			el.innerHTML = html;
 			wrap.appendChild(el);
 			root.appendChild(wrap);
+			SSO.addPicture(wrap, c);
 		}
 	});
 })();
