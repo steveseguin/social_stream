@@ -153,6 +153,30 @@
         for (const control of document.querySelectorAll('select, #phrase, #voices input, #voices button')) control.disabled = !!active;
     }
 
+    // Hardware hints are a starting point. Prefer completed, comparable trials on this device.
+    const threads = navigator.hardwareConcurrency || 0, memory = navigator.deviceMemory || 0;
+    let gpuAvailable = false;
+    function suggest() {
+        const measured = rows.filter(row => row.ratio).sort((a, b) => b.ratio - a.ratio);
+        const label = get('suggestion');
+        if (measured.length) {
+            const best = measured[0];
+            const name = best.name + ' / ' + best.select.selectedOptions[0].text;
+            label.textContent = (measured.length > 1 ? 'Fastest tested here is ' : 'Tested here with ') +
+                name + ' (' + best.ratio.toFixed(2) + 'x). ' +
+                (best.ratio < 1 ? 'Try a lighter voice or shorter messages.' : 'Fast enough for real-time playback on this sample.');
+            return;
+        }
+        const gpu = gpuAvailable && ['auto', 'gpu'].includes(device.value);
+        const small = (threads && threads <= 2) || (memory && memory <= 2);
+        const preferred = small ? ['espeak', 'mesm', 'kittenpico', 'piper'] :
+            ['mesm', 'kittenpico', 'piper', ...(gpu ? ['kokoro'] : []), 'espeak'];
+        const first = preferred.map(engine => rows.find(row => row.engine === engine)).find(Boolean) || rows[0];
+        const hardware = [threads && threads + ' CPU threads', gpu && 'WebGPU available'].filter(Boolean).join(', ');
+        label.textContent = first ? (hardware ? hardware + '. ' : '') + 'Try ' + first.name +
+            ' for ' + languages[language.value][0] + '. Compare voices to find the fastest here.' : '';
+    }
+
     function render() {
         get('voices').textContent = '';
         phrase.value = languages[language.value][1];
@@ -176,16 +200,18 @@
             if (engine === 'kitten') select.value = 'expr-voice-4-f';
             check.checked = rows.length < 2;
             check.onchange = update;
-            select.onchange = () => reset(row);
+            select.onchange = () => { reset(row); suggest(); };
             element.querySelector('button').onclick = () => compare([row]);
             rows.push(row);
             get('voices').appendChild(element);
             reset(row);
         }
+        suggest();
         update();
     }
 
     function reset(row) {
+        row.ratio = 0;
         row.load.textContent = row.first.textContent = row.speed.textContent = '-';
         row.speed.className = '';
         row.failure.hidden = true;
@@ -240,6 +266,7 @@
     function measure(row, duration, elapsed) {
         const ratio = 1000 * duration / elapsed;
         if (!Number.isFinite(ratio) || ratio <= 0) return;
+        row.ratio = ratio;
         row.speed.textContent = ratio.toFixed(2) + 'x';
         row.speed.className = ratio >= 1 ? 'fast' : 'slow';
     }
@@ -298,7 +325,9 @@
                         row.failure.hidden = false;
                     }
                 } finally {
+                    if (job.stopped || !row.failure.hidden) row.ratio = 0;
                     row.element.classList.remove('active');
+                    suggest();
                 }
             }
         } finally {
@@ -322,7 +351,7 @@
         if (client) client.setVolume(volumeValue());
     };
     if (window.crossOriginIsolated) device.add(new Option('CPU / one thread', 'single'));
-    device.onchange = phrase.oninput = () => rows.forEach(reset);
+    device.onchange = phrase.oninput = () => { rows.forEach(reset); suggest(); };
     Object.keys(languages).sort((a, b) => languages[a][0].localeCompare(languages[b][0])).forEach(id => {
         language.add(new Option(languages[id][0], id));
     });
@@ -330,4 +359,10 @@
     language.value = Object.hasOwnProperty.call(languages, start) ? start : 'en';
     language.onchange = render;
     render();
+    if (navigator.gpu?.requestAdapter) {
+        navigator.gpu.requestAdapter().then(adapter => {
+            gpuAvailable = !!adapter && !adapter.info?.isFallbackAdapter;
+            suggest();
+        }).catch(() => {});
+    }
 })();

@@ -3678,31 +3678,35 @@ details.wrapper[open] > .collapsible-text {
 								<option value="edge" disabled title="Requires the SSApp desktop app and an internet connection. Choose a voice for your language.">Edge Natural (desktop app) &mdash; Free &middot; Online &middot; Many languages</option>
 							</select>
 							<p id="ttsProviderHelp" class="tts-provider-help"><small>Local voices may download on first use. <a href="https://socialstream.ninja/docs/local-tts.html#compare" target="_blank" rel="noopener">Model guide</a> &middot; <a href="https://socialstream.ninja/tts-compare.html" target="_blank" rel="noopener">Compare voices</a></small></p>
-							<div id="ttsLive" class="textInputContainer hidden">
-							    <span id="ttsWarm" title="Load the model when this page opens and prepare the next line during playback. Uses more memory.">
-							        <label class="switch"><input id="ttsLowLatency" type="checkbox" data-param1="ttslowlatency" aria-label="Low latency"><span class="slider round"></span></label>
-							        <label for="ttsLowLatency">Low latency</label>
-							    </span>
-							    <label for="ttsChatLimit" title="Keep the newest waiting chat messages. Donations and requested reads stay in the queue.">Chat queue</label>
-							    <select id="ttsChatLimit" data-optionparam1="ttschatlimit" class="textInput popup-reviewed-control">
-							        <option value="">Keep all</option><option value="3">Latest 3</option><option value="10">Latest 10</option><option value="25">Latest 25</option>
-							    </select>
-							    <span id="ttsCatchUpOption" title="Speed up ordinary chat by up to 15% when messages are waiting.">
-							        <label class="switch"><input id="ttsCatchUp" type="checkbox" data-param1="ttscatchup" aria-label="Catch up"><span class="slider round"></span></label>
-							        <label for="ttsCatchUp">Catch up</label>
-							    </span>
-							    <span id="ttsSavePhrasesOption" class="hidden" title="Keep audio for common greetings and reactions on this device between sessions.">
-							        <label class="switch"><input id="ttsSavePhrases" type="checkbox" data-param1="ttssavephrases" aria-label="Save greetings"><span class="slider round"></span></label>
-							        <label for="ttsSavePhrases">Save greetings</label>
-							    </span>
-							    <span id="ttsHostOption" class="hidden" title="Let overlays in this session request speech from this computer. Keep SSApp open.">
-							        <label class="switch"><input id="ttsHost" type="checkbox" data-param1="ttshost" aria-label="Generate in SSApp"><span class="slider round"></span></label>
-							        <label for="ttsHost">Generate in SSApp</label>
-							    </span>
+							<div id="ttsLive" class="hidden">
+							    <div class="popup-toggle-grid">
+							        <div id="ttsWarm" class="popup-toggle-row" title="Load the model when this page opens and prepare the next line during playback. Uses more memory.">
+							            <label class="switch"><input id="ttsLowLatency" type="checkbox" data-param1="ttslowlatency" aria-label="Low latency"><span class="slider round"></span></label>
+							            <label for="ttsLowLatency">Low latency</label>
+							        </div>
+							        <div id="ttsCatchUpOption" class="popup-toggle-row" title="Speed up ordinary chat by up to 15% when messages are waiting.">
+							            <label class="switch"><input id="ttsCatchUp" type="checkbox" data-param1="ttscatchup" aria-label="Catch up"><span class="slider round"></span></label>
+							            <label for="ttsCatchUp">Catch up</label>
+							        </div>
+							        <div id="ttsSavePhrasesOption" class="popup-toggle-row hidden" title="Keep audio for common greetings and reactions on this device between sessions.">
+							            <label class="switch"><input id="ttsSavePhrases" type="checkbox" data-param1="ttssavephrases" aria-label="Save greetings"><span class="slider round"></span></label>
+							            <label for="ttsSavePhrases">Save greetings</label>
+							        </div>
+							        <div id="ttsHostOption" class="popup-toggle-row hidden" title="Let overlays in this session request speech from this computer. Keep SSApp open.">
+							            <label class="switch"><input id="ttsHost" type="checkbox" data-param1="ttshost" aria-label="Generate in SSApp"><span class="slider round"></span></label>
+							            <label for="ttsHost">Generate in SSApp</label>
+							        </div>
+							    </div>
+							    <div class="textInputContainer">
+							        <select id="ttsChatLimit" data-optionparam1="ttschatlimit" class="textInput popup-reviewed-control">
+							            <option value="">Keep all</option><option value="3">Latest 3</option><option value="10">Latest 10</option><option value="25">Latest 25</option>
+							        </select>
+							        <label for="ttsChatLimit" title="Keep the newest waiting chat messages. Donations and requested reads stay in the queue.">Chat queue</label>
+							    </div>
 							</div>
-							<div class="textInputContainer">
-							    <label for="ttsPronounce" title="Separate rules with a vertical bar. Use @ for a sender name. Rules appear in the link.">Pronunciation</label>
+							<div class="textInputContainer popup-css-field">
 							    <input type="text" id="ttsPronounce" class="textInput instant popup-reviewed-control" data-textparam1="ttspronounce" maxlength="800" autocomplete="off" placeholder="brb=be right back | @jo_7=Joe">
+							    <label for="ttsPronounce" title="Separate rules with a vertical bar. Use @ for a sender name. Rules appear in the link.">Pronunciation</label>
 							</div>
 							<div class="tts-name-option" data-keywords="read sender name chatname message only simpletts2">
 								<input type="checkbox" data-param1="simpletts2" hidden />
@@ -6253,31 +6257,35 @@ details.wrapper[open] > .collapsible-text {
                                 <option value="edge" disabled title="Requires the SSApp desktop app and an internet connection. Choose a voice for your language.">Edge Natural (desktop app) &mdash; Free &middot; Online &middot; Many languages</option>
                             </select>
                             <p id="ttsProvider2Help" class="tts-provider-help"><small>Local voices may download on first use. <a href="https://socialstream.ninja/docs/local-tts.html#compare" target="_blank" rel="noopener">Model guide</a> &middot; <a href="https://socialstream.ninja/tts-compare.html" target="_blank" rel="noopener">Compare voices</a></small></p>
-                            <div id="ttsLive2" class="textInputContainer hidden">
-                                <span id="ttsWarm2" title="Load the model when this page opens and prepare the next line during playback. Uses more memory.">
-                                    <label class="switch"><input id="ttsLowLatency2" type="checkbox" data-param2="ttslowlatency" aria-label="Low latency"><span class="slider round"></span></label>
-                                    <label for="ttsLowLatency2">Low latency</label>
-                                </span>
-                                <label for="ttsChatLimit2" title="Keep the newest waiting chat messages. Donations and requested reads stay in the queue.">Chat queue</label>
-                                <select id="ttsChatLimit2" data-optionparam2="ttschatlimit" class="textInput popup-reviewed-control">
-                                    <option value="">Keep all</option><option value="3">Latest 3</option><option value="10">Latest 10</option><option value="25">Latest 25</option>
-                                </select>
-                                <span id="ttsCatchUpOption2" title="Speed up ordinary chat by up to 15% when messages are waiting.">
-                                    <label class="switch"><input id="ttsCatchUp2" type="checkbox" data-param2="ttscatchup" aria-label="Catch up"><span class="slider round"></span></label>
-                                    <label for="ttsCatchUp2">Catch up</label>
-                                </span>
-                                <span id="ttsSavePhrasesOption2" class="hidden" title="Keep audio for common greetings and reactions on this device between sessions.">
-                                    <label class="switch"><input id="ttsSavePhrases2" type="checkbox" data-param2="ttssavephrases" aria-label="Save greetings"><span class="slider round"></span></label>
-                                    <label for="ttsSavePhrases2">Save greetings</label>
-                                </span>
-                                <span id="ttsHostOption2" class="hidden" title="Let overlays in this session request speech from this computer. Keep SSApp open.">
-                                    <label class="switch"><input id="ttsHost2" type="checkbox" data-param2="ttshost" aria-label="Generate in SSApp"><span class="slider round"></span></label>
-                                    <label for="ttsHost2">Generate in SSApp</label>
-                                </span>
+                            <div id="ttsLive2" class="hidden">
+                                <div class="popup-toggle-grid">
+                                    <div id="ttsWarm2" class="popup-toggle-row" title="Load the model when this page opens and prepare the next line during playback. Uses more memory.">
+                                        <label class="switch"><input id="ttsLowLatency2" type="checkbox" data-param2="ttslowlatency" aria-label="Low latency"><span class="slider round"></span></label>
+                                        <label for="ttsLowLatency2">Low latency</label>
+                                    </div>
+                                    <div id="ttsCatchUpOption2" class="popup-toggle-row" title="Speed up ordinary chat by up to 15% when messages are waiting.">
+                                        <label class="switch"><input id="ttsCatchUp2" type="checkbox" data-param2="ttscatchup" aria-label="Catch up"><span class="slider round"></span></label>
+                                        <label for="ttsCatchUp2">Catch up</label>
+                                    </div>
+                                    <div id="ttsSavePhrasesOption2" class="popup-toggle-row hidden" title="Keep audio for common greetings and reactions on this device between sessions.">
+                                        <label class="switch"><input id="ttsSavePhrases2" type="checkbox" data-param2="ttssavephrases" aria-label="Save greetings"><span class="slider round"></span></label>
+                                        <label for="ttsSavePhrases2">Save greetings</label>
+                                    </div>
+                                    <div id="ttsHostOption2" class="popup-toggle-row hidden" title="Let overlays in this session request speech from this computer. Keep SSApp open.">
+                                        <label class="switch"><input id="ttsHost2" type="checkbox" data-param2="ttshost" aria-label="Generate in SSApp"><span class="slider round"></span></label>
+                                        <label for="ttsHost2">Generate in SSApp</label>
+                                    </div>
+                                </div>
+                                <div class="textInputContainer">
+                                    <select id="ttsChatLimit2" data-optionparam2="ttschatlimit" class="textInput popup-reviewed-control">
+                                        <option value="">Keep all</option><option value="3">Latest 3</option><option value="10">Latest 10</option><option value="25">Latest 25</option>
+                                    </select>
+                                    <label for="ttsChatLimit2" title="Keep the newest waiting chat messages. Donations and requested reads stay in the queue.">Chat queue</label>
+                                </div>
                             </div>
-                            <div class="textInputContainer">
-                                <label for="ttsPronounce2" title="Separate rules with a vertical bar. Use @ for a sender name. Rules appear in the link.">Pronunciation</label>
+                            <div class="textInputContainer popup-css-field">
                                 <input type="text" id="ttsPronounce2" class="textInput instant popup-reviewed-control" data-textparam2="ttspronounce" maxlength="800" autocomplete="off" placeholder="brb=be right back | @jo_7=Joe">
+                                <label for="ttsPronounce2" title="Separate rules with a vertical bar. Use @ for a sender name. Rules appear in the link.">Pronunciation</label>
                             </div>
                             <div class="tts-name-option" data-keywords="read sender name chatname message only simpletts2">
                                 <input type="checkbox" data-param2="simpletts2" hidden />
@@ -11480,31 +11488,35 @@ details.wrapper[open] > .collapsible-text {
 								<option value="edge" disabled title="Requires the SSApp desktop app and an internet connection. Choose a voice for your language.">Edge Natural (desktop app) &mdash; Free &middot; Online &middot; Many languages</option>
 							</select>
 							<p id="ttsProvider10Help" class="tts-provider-help"><small>Local voices may download on first use. <a href="https://socialstream.ninja/docs/local-tts.html#compare" target="_blank" rel="noopener">Model guide</a> &middot; <a href="https://socialstream.ninja/tts-compare.html" target="_blank" rel="noopener">Compare voices</a></small></p>
-							<div id="ttsLive10" class="textInputContainer hidden">
-							    <span id="ttsWarm10" title="Load the model when this page opens and prepare the next line during playback. Uses more memory.">
-							        <label class="switch"><input id="ttsLowLatency10" type="checkbox" data-param10="ttslowlatency" aria-label="Low latency"><span class="slider round"></span></label>
-							        <label for="ttsLowLatency10">Low latency</label>
-							    </span>
-							    <label for="ttsChatLimit10" title="Keep the newest waiting chat messages. Donations and requested reads stay in the queue.">Chat queue</label>
-							    <select id="ttsChatLimit10" data-optionparam10="ttschatlimit" class="textInput popup-reviewed-control">
-							        <option value="">Keep all</option><option value="3">Latest 3</option><option value="10">Latest 10</option><option value="25">Latest 25</option>
-							    </select>
-							    <span id="ttsCatchUpOption10" title="Speed up ordinary chat by up to 15% when messages are waiting.">
-							        <label class="switch"><input id="ttsCatchUp10" type="checkbox" data-param10="ttscatchup" aria-label="Catch up"><span class="slider round"></span></label>
-							        <label for="ttsCatchUp10">Catch up</label>
-							    </span>
-							    <span id="ttsSavePhrasesOption10" class="hidden" title="Keep audio for common greetings and reactions on this device between sessions.">
-							        <label class="switch"><input id="ttsSavePhrases10" type="checkbox" data-param10="ttssavephrases" aria-label="Save greetings"><span class="slider round"></span></label>
-							        <label for="ttsSavePhrases10">Save greetings</label>
-							    </span>
-							    <span id="ttsHostOption10" class="hidden" title="Let overlays in this session request speech from this computer. Keep SSApp open.">
-							        <label class="switch"><input id="ttsHost10" type="checkbox" data-param10="ttshost" aria-label="Generate in SSApp"><span class="slider round"></span></label>
-							        <label for="ttsHost10">Generate in SSApp</label>
-							    </span>
+							<div id="ttsLive10" class="hidden">
+							    <div class="popup-toggle-grid">
+							        <div id="ttsWarm10" class="popup-toggle-row" title="Load the model when this page opens and prepare the next line during playback. Uses more memory.">
+							            <label class="switch"><input id="ttsLowLatency10" type="checkbox" data-param10="ttslowlatency" aria-label="Low latency"><span class="slider round"></span></label>
+							            <label for="ttsLowLatency10">Low latency</label>
+							        </div>
+							        <div id="ttsCatchUpOption10" class="popup-toggle-row" title="Speed up ordinary chat by up to 15% when messages are waiting.">
+							            <label class="switch"><input id="ttsCatchUp10" type="checkbox" data-param10="ttscatchup" aria-label="Catch up"><span class="slider round"></span></label>
+							            <label for="ttsCatchUp10">Catch up</label>
+							        </div>
+							        <div id="ttsSavePhrasesOption10" class="popup-toggle-row hidden" title="Keep audio for common greetings and reactions on this device between sessions.">
+							            <label class="switch"><input id="ttsSavePhrases10" type="checkbox" data-param10="ttssavephrases" aria-label="Save greetings"><span class="slider round"></span></label>
+							            <label for="ttsSavePhrases10">Save greetings</label>
+							        </div>
+							        <div id="ttsHostOption10" class="popup-toggle-row hidden" title="Let overlays in this session request speech from this computer. Keep SSApp open.">
+							            <label class="switch"><input id="ttsHost10" type="checkbox" data-param10="ttshost" aria-label="Generate in SSApp"><span class="slider round"></span></label>
+							            <label for="ttsHost10">Generate in SSApp</label>
+							        </div>
+							    </div>
+							    <div class="textInputContainer">
+							        <select id="ttsChatLimit10" data-optionparam10="ttschatlimit" class="textInput popup-reviewed-control">
+							            <option value="">Keep all</option><option value="3">Latest 3</option><option value="10">Latest 10</option><option value="25">Latest 25</option>
+							        </select>
+							        <label for="ttsChatLimit10" title="Keep the newest waiting chat messages. Donations and requested reads stay in the queue.">Chat queue</label>
+							    </div>
 							</div>
-							<div class="textInputContainer">
-							    <label for="ttsPronounce10" title="Separate rules with a vertical bar. Use @ for a sender name. Rules appear in the link.">Pronunciation</label>
+							<div class="textInputContainer popup-css-field">
 							    <input type="text" id="ttsPronounce10" class="textInput instant popup-reviewed-control" data-textparam10="ttspronounce" maxlength="800" autocomplete="off" placeholder="brb=be right back | @jo_7=Joe">
+							    <label for="ttsPronounce10" title="Separate rules with a vertical bar. Use @ for a sender name. Rules appear in the link.">Pronunciation</label>
 							</div>
 							<div class="tts-name-option" data-keywords="read sender name chatname message only simpletts2">
 								<input type="checkbox" data-param10="simpletts2" hidden />
@@ -14780,31 +14792,35 @@ details.wrapper[open] > .collapsible-text {
                                 <option value="edge" disabled title="Requires the SSApp desktop app and an internet connection. Choose a voice for your language.">Edge Natural (desktop app) &mdash; Free &middot; Online &middot; Many languages</option>
                             </select>
                             <p id="ttsProvider18Help" class="tts-provider-help"><small>Local voices may download on first use. <a href="https://socialstream.ninja/docs/local-tts.html#compare" target="_blank" rel="noopener">Model guide</a> &middot; <a href="https://socialstream.ninja/tts-compare.html" target="_blank" rel="noopener">Compare voices</a></small></p>
-                            <div id="ttsLive18" class="textInputContainer hidden">
-                                <span id="ttsWarm18" title="Load the model when this page opens and prepare the next line during playback. Uses more memory.">
-                                    <label class="switch"><input id="ttsLowLatency18" type="checkbox" data-param18="ttslowlatency" aria-label="Low latency"><span class="slider round"></span></label>
-                                    <label for="ttsLowLatency18">Low latency</label>
-                                </span>
-                                <label for="ttsChatLimit18" title="Keep the newest waiting chat messages. Donations and requested reads stay in the queue.">Chat queue</label>
-                                <select id="ttsChatLimit18" data-optionparam18="ttschatlimit" class="textInput popup-reviewed-control">
-                                    <option value="">Keep all</option><option value="3">Latest 3</option><option value="10">Latest 10</option><option value="25">Latest 25</option>
-                                </select>
-                                <span id="ttsCatchUpOption18" title="Speed up ordinary chat by up to 15% when messages are waiting.">
-                                    <label class="switch"><input id="ttsCatchUp18" type="checkbox" data-param18="ttscatchup" aria-label="Catch up"><span class="slider round"></span></label>
-                                    <label for="ttsCatchUp18">Catch up</label>
-                                </span>
-                                <span id="ttsSavePhrasesOption18" class="hidden" title="Keep audio for common greetings and reactions on this device between sessions.">
-                                    <label class="switch"><input id="ttsSavePhrases18" type="checkbox" data-param18="ttssavephrases" aria-label="Save greetings"><span class="slider round"></span></label>
-                                    <label for="ttsSavePhrases18">Save greetings</label>
-                                </span>
-                                <span id="ttsHostOption18" class="hidden" title="Let overlays in this session request speech from this computer. Keep SSApp open.">
-                                    <label class="switch"><input id="ttsHost18" type="checkbox" data-param18="ttshost" aria-label="Generate in SSApp"><span class="slider round"></span></label>
-                                    <label for="ttsHost18">Generate in SSApp</label>
-                                </span>
+                            <div id="ttsLive18" class="hidden">
+                                <div class="popup-toggle-grid">
+                                    <div id="ttsWarm18" class="popup-toggle-row" title="Load the model when this page opens and prepare the next line during playback. Uses more memory.">
+                                        <label class="switch"><input id="ttsLowLatency18" type="checkbox" data-param18="ttslowlatency" aria-label="Low latency"><span class="slider round"></span></label>
+                                        <label for="ttsLowLatency18">Low latency</label>
+                                    </div>
+                                    <div id="ttsCatchUpOption18" class="popup-toggle-row" title="Speed up ordinary chat by up to 15% when messages are waiting.">
+                                        <label class="switch"><input id="ttsCatchUp18" type="checkbox" data-param18="ttscatchup" aria-label="Catch up"><span class="slider round"></span></label>
+                                        <label for="ttsCatchUp18">Catch up</label>
+                                    </div>
+                                    <div id="ttsSavePhrasesOption18" class="popup-toggle-row hidden" title="Keep audio for common greetings and reactions on this device between sessions.">
+                                        <label class="switch"><input id="ttsSavePhrases18" type="checkbox" data-param18="ttssavephrases" aria-label="Save greetings"><span class="slider round"></span></label>
+                                        <label for="ttsSavePhrases18">Save greetings</label>
+                                    </div>
+                                    <div id="ttsHostOption18" class="popup-toggle-row hidden" title="Let overlays in this session request speech from this computer. Keep SSApp open.">
+                                        <label class="switch"><input id="ttsHost18" type="checkbox" data-param18="ttshost" aria-label="Generate in SSApp"><span class="slider round"></span></label>
+                                        <label for="ttsHost18">Generate in SSApp</label>
+                                    </div>
+                                </div>
+                                <div class="textInputContainer">
+                                    <select id="ttsChatLimit18" data-optionparam18="ttschatlimit" class="textInput popup-reviewed-control">
+                                        <option value="">Keep all</option><option value="3">Latest 3</option><option value="10">Latest 10</option><option value="25">Latest 25</option>
+                                    </select>
+                                    <label for="ttsChatLimit18" title="Keep the newest waiting chat messages. Donations and requested reads stay in the queue.">Chat queue</label>
+                                </div>
                             </div>
-                            <div class="textInputContainer">
-                                <label for="ttsPronounce18" title="Separate rules with a vertical bar. Use @ for a sender name. Rules appear in the link.">Pronunciation</label>
+                            <div class="textInputContainer popup-css-field">
                                 <input type="text" id="ttsPronounce18" class="textInput instant popup-reviewed-control" data-textparam18="ttspronounce" maxlength="800" autocomplete="off" placeholder="brb=be right back | @jo_7=Joe">
+                                <label for="ttsPronounce18" title="Separate rules with a vertical bar. Use @ for a sender name. Rules appear in the link.">Pronunciation</label>
                             </div>
                         </div>
 

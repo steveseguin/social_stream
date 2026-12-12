@@ -4268,6 +4268,7 @@ var intervalMessages = {}; // Timer handle while running, null while paused.
 
 function updateExtensionState(sync = true) {
 	log("updateExtensionState", isExtensionOn);
+	if (!isExtensionOn && localSpeechClient) releaseLocalSpeech();
 	if (window.SSNAiEventBackground) window.SSNAiEventBackground.syncRelay();
 
 	document.title = "Keep Open - Social Stream Ninja";
@@ -6480,7 +6481,8 @@ async function handleRuntimeMessage(request, sender, sendResponseReal) {
 				settings[request.setting] = request.value;
 			}
 
-			if (request.setting === "ttshost" && ![1, 2, 10, 18].some(n => settings.ttshost?.["param" + n] === true)) releaseLocalSpeech();
+			if (localSpeechClient && (settings.disablehost || (request.setting === "ttshost" &&
+				![1, 2, 10, 18].some(n => settings.ttshost?.["param" + n] === true)))) releaseLocalSpeech();
 			if (globalWordPolicy && ["blocklistedwords", "listedwords", "listedwordspellings", "listedwordsplit", "listedwordaction", "listedwordduration"].includes(request.setting)) getGlobalWordPolicy();
 			if (request.setting === "captureliketotals" || request.setting === "captureyoutubelikes") {
 				syncLikeTotalSettings(settings, !!request.value);
@@ -8011,6 +8013,7 @@ async function handleRuntimeMessage(request, sender, sendResponseReal) {
 				isExtensionOn = request.state;
 			}
 			const nextCohostCapabilityScope = String(streamID || "") + "\n" + String(password || "");
+			if (localSpeechClient && (!isExtensionOn || previousCohostCapabilityScope !== nextCohostCapabilityScope)) releaseLocalSpeech();
 			if (previousCohostCapabilityScope !== nextCohostCapabilityScope) {
 				openAIRealtimeCohostCapabilityRecord = null;
 				openAIRealtimeCohostCapabilityPromise = null;
@@ -16590,7 +16593,6 @@ function saveAiPromptOverlays(store) {
 	});
 }
 
-// Generate Edge speech in the desktop app and tag it for the requesting overlay.
 // The desktop background page owns one worker for all opted-in overlays.
 // Only a model enabled in this session can be loaded by an overlay.
 var localSpeechClient, localSpeechTimer;
@@ -16609,15 +16611,16 @@ function localSpeechOptions(value) {
 		const kokoro = engine === 'kokoro';
 		const voice = option(kokoro ? 'voicekokoro' : engine + 'voice') ||
 			(kokoro ? 'af_aoede' : engine === 'kitten' ? 'expr-voice-4-f' : '');
-		if (voice && value.voice && voice !== value.voice) continue;
+		if (value.voice && voice !== value.voice) continue;
 		if (typeof value.voice !== 'string' || !/^[a-z0-9_-]{0,64}$/i.test(value.voice)) continue;
 		return {
-			engine, model, voice: voice || value.voice, text: value.text, silent: true,
+			engine, model, voice, text: value.text, silent: true,
+			preload: value.preload === true && settings.ttslowlatency?.['param' + n] === true,
 			device: kokoro && option('kokorodevice') || 'auto',
 			dtype: kokoro && option('kokorodtype') || 'auto',
 			mac: /Mac/i.test(navigator.platform), threads: 4,
 			speed: (kokoro || engine === 'kitten') && Number.isFinite(value.speed) ? Math.max(0.1, Math.min(3, value.speed)) : 1,
-			savePhrases: settings.ttssavephrases?.['param' + n] === true
+			savePhrases: value.savePhrases === true && settings.ttssavephrases?.['param' + n] === true
 		};
 	}
 }
@@ -16631,7 +16634,7 @@ function releaseLocalSpeech() {
 function generateLocalSpeech(value, room) {
 	const options = localSpeechOptions(value);
 	if (!options) throw new Error('Enable Generate in SSApp for this model and voice, then copy the new link.');
-	if (typeof options.text !== 'string' || !options.text.trim() || options.text.length > 1000) throw new Error('Use 1 to 1000 characters for SSApp speech.');
+	if (typeof options.text !== 'string' || (!options.preload && !options.text.trim()) || options.text.length > 1000) throw new Error('Use 1 to 1000 characters for SSApp speech.');
 	const key = JSON.stringify([room, options]);
 	if (localSpeechJobs.has(key)) return localSpeechJobs.get(key);
 	if (localSpeechJobs.size >= 12) throw new Error('SSApp speech is busy. Try again shortly.');
@@ -16640,6 +16643,10 @@ function generateLocalSpeech(value, room) {
 		if (!window.SSNNeuralTTS) await import('./shared/tts/neural-client.js');
 		if (room !== streamID || !isExtensionOn || settings.disablehost || !localSpeechOptions(value)) throw new Error('SSApp speech is off.');
 		if (!localSpeechClient) localSpeechClient = new window.SSNNeuralTTS.Client();
+		if (options.preload) {
+			await localSpeechClient.preload(options);
+			return null;
+		}
 		const result = await localSpeechClient.speak(options);
 		if (!result.blob || result.blob.size > 5400000) throw new Error('Speech is too long. Use a shorter message.');
 		return new Promise((resolve, reject) => {
@@ -16667,7 +16674,7 @@ function forgetEdgeAudio(job) {
 	clearTimeout(job.timer);
 }
 
-async function sendEdgeParts(target, audio, reply, missing) {
+async function sendEdgeParts(target, audio, reply, missing, voice) {
 	const room = streamID;
 	const total = Math.ceil(audio.length / 12000);
 	const count = missing ? missing.length : total;
@@ -16676,6 +16683,7 @@ async function sendEdgeParts(target, audio, reply, missing) {
 		// Give the data channel time to drain between bursts of large replies.
 		if (i && i % 12 === 0) await new Promise(resolve => setTimeout(resolve, 12));
 		if (room !== streamID || !isExtensionOn || settings.disablehost) return;
+		if (voice && i % 12 === 0 && !localSpeechOptions(voice)) return;
 		reply({ edgeTtsResponse: { target, index, total, audio: audio.slice(index * 12000, (index + 1) * 12000) } });
 	}
 }
@@ -16689,8 +16697,10 @@ function handleEdgeTtsRequest(request, reply, source) {
 	if (request.action !== 'edgeTtsRepair' && local !== (request.action === 'localTts')) return true;
 	if (local && !(window.ninjafy || window.electronApi)) return true;
 	const now = Date.now();
+	let sameService = 0;
 	edgeTtsRequests.forEach((job, id) => {
 		if (now - job.time > 120000) { forgetEdgeAudio(job); edgeTtsRequests.delete(id); }
+		else if (local === job.local) sameService++;
 	});
 	const existing = edgeTtsRequests.get(target);
 	if (request.action === 'edgeTtsRepair') {
@@ -16703,15 +16713,16 @@ function handleEdgeTtsRequest(request, reply, source) {
 		const total = Math.ceil(existing.audio.length / 12000);
 		if (missing.some((n, i) => !Number.isInteger(n) || n < 0 || n >= total || (i && n <= missing[i - 1]))) return true;
 		existing.repairs++;
-		sendEdgeParts(target, existing.audio, reply, missing).catch(() => {});
+		sendEdgeParts(target, existing.audio, reply, missing, existing.voice).catch(() => {});
 		return true;
 	}
 	if (existing) return true;
-	if (edgeTtsRequests.size >= 128) {
+	// Separate request limits so a group of local overlays cannot block Edge Natural.
+	if (sameService >= (local ? 512 : 128)) {
 		reply({ edgeTtsResponse: { target, error: 'SSApp speech is busy. Try again shortly.' } });
 		return true;
 	}
-	const job = { time: now, source, room: streamID, repairs: 0 };
+	const job = { time: now, source, room: streamID, repairs: 0, local };
 	edgeTtsRequests.set(target, job);
 	(async () => {
 		try {
@@ -16729,6 +16740,7 @@ function handleEdgeTtsRequest(request, reply, source) {
 				if (typeof audio !== 'string' || !audio.length || audio.length > 7200000) throw new Error('Invalid Edge Natural audio.');
 			}
 			if (job.room !== streamID || !isExtensionOn || settings.disablehost) return;
+			if (local && audio === null) return reply({ edgeTtsResponse: { target, ready: true } });
 			if (request.repair === true && audio.length > 12000) {
 				for (const previous of edgeTtsRequests.values()) {
 					if (edgeTtsReplyBytes + audio.length <= 8 * 1024 * 1024) break;
@@ -16738,10 +16750,10 @@ function handleEdgeTtsRequest(request, reply, source) {
 				edgeTtsReplyBytes += audio.length;
 				job.timer = setTimeout(() => forgetEdgeAudio(job), 30000);
 			}
-			await sendEdgeParts(target, audio, reply);
+			await sendEdgeParts(target, audio, reply, null, job.voice);
 		} catch (error) {
 			if (job.room === streamID && isExtensionOn && !settings.disablehost) {
-				reply({ edgeTtsResponse: { target, error: error.message || 'Edge Natural could not generate speech.' } });
+				reply({ edgeTtsResponse: { target, error: error.message || 'SSApp could not generate speech.' } });
 			}
 		}
 	})().catch(() => {});

@@ -128,8 +128,8 @@ Use the public bot output, private chatbot or co-host according to who should he
 TTS reads text. Captions transcribe speech. Desktop Voice Control matches spoken phrases to actions. Spotify has setup and Now Playing pages. The sound library supplies alert audio.
 
 - **Pages** `tts.html`, `tts-compare.html`, `captions.html`, `captions-overlay.html`, `voice-control.html`, `spotify.html`, `spotify-overlay.html`, `audio-library.html`.
-- **Edge Natural** `shared/tts/edge-client.js` receives audio from `handleEdgeTtsRequest` in `background.js`. [Voice comparison and playback](../../local-tts.html#compare).
-- **Local voice comparison and playback** `shared/tts/compare.js`, `shared/tts/melo.js`, `shared/tts/compact-voices.js`, `shared/tts/compact-engines.js`, `shared/tts/neural-worker.js`, `shared/tts/neural-client.js`.
+- **Generate in SSApp and Edge Natural** `shared/tts/edge-client.js` receives audio from `handleEdgeTtsRequest` in `background.js`. [Voice comparison and playback](../../local-tts.html#compare).
+- **Voice suggestions, saved greetings and catch up** `shared/tts/compare.js`, `shared/tts/melo.js`, `shared/tts/compact-voices.js`, `shared/tts/compact-engines.js`, `shared/tts/neural-worker.js`, `shared/tts/neural-client.js`.
 - **Root scripts** `tts.js`, `captions.js`, `captions-overlay.js`, `voice-control.js`, `spotify.js`, `spotify-auth-helper.js`, `spotify-callback.js`, `electron-spotify-handler.js`.
 - **Guides** [TTS voices](../../tts.html), [TTS setup](../../tts-setup-guide.html), [Local TTS](../../local-tts.html), [Speechify setup](../../speechify-setup-guide.html), [Chat roles and voices](../../chat-voices.html), [Music](../../music.html), [Media customization](../../media-customization-guide.html).
 - **Popup section keys** `captions`, `spotify`.

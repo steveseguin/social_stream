@@ -278,6 +278,8 @@ body #ttscommandcustom { min-width:8ch; }
 
 body .textInputContainer.popup-inset-field { width:260px; max-width:calc(100% - 50px); margin-left:50px; }
 
+.popup-toggle-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,155px),1fr)); gap:8px; margin:10px 0; }
+.popup-toggle-grid > .popup-toggle-row { display:flex; align-items:center; gap:6px; }
 .tts-name-option { margin-top: 12px; }
 .tts-name-option small { display: block; margin-top: 4px; }
 

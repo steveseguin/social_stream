@@ -30,6 +30,14 @@ const TMI_SOURCES = [
 
 let tmiLoaderPromise = null;
 
+// The bundled Twitch app accepts /lite/ but rejects /beta/lite/.
+// Production Lite and the beta dock share storage. Standalone profiles do not.
+function useProductionReturn(clientId) {
+  return clientId === DEFAULT_CLIENT_ID && location.origin === 'https://socialstream.ninja' &&
+    /^\/beta\/lite\/(index\.html)?$/.test(location.pathname) &&
+    !document.body.classList.contains('standalone-overlay');
+}
+
 function buildCanonicalRedirectUri() {
   try {
     const url = new URL(window.location.href);
@@ -96,17 +104,13 @@ export class TwitchPlugin extends BasePlugin {
     const statusWrap = document.createElement('div');
     statusWrap.className = 'plugin-status';
     statusWrap.append(statusLabel, channelStatus, signOut);
-    // Both hosted builds use the same browser profile. Keep the registered
-    // production sign-in available if Twitch rejects the beta return address.
-    if (location.origin === 'https://socialstream.ninja' && /^\/beta\/lite\/(index\.html)?$/.test(location.pathname) &&
-        !document.body.classList.contains('standalone-overlay') &&
-        storage.get(CLIENT_ID_KEY, DEFAULT_CLIENT_ID) === DEFAULT_CLIENT_ID) {
+    if (useProductionReturn(storage.get(CLIENT_ID_KEY, DEFAULT_CLIENT_ID))) {
       const help = document.createElement('div');
       help.className = 'source-card__subtext';
       const link = document.createElement('a');
       link.href = '/lite/';
-      link.textContent = 'Sign in on Lite';
-      help.append('Redirect error? ', link, ', then reopen beta.');
+      link.textContent = 'Lite';
+      help.append('Twitch returns to ', link, '. Reopen beta after sign-in.');
       statusWrap.appendChild(help);
       this.signInHelp = help;
     }
@@ -228,7 +232,7 @@ export class TwitchPlugin extends BasePlugin {
     const clientId = storedClientId || DEFAULT_CLIENT_ID;
     storage.set(CLIENT_ID_KEY, clientId);
 
-    const redirectUri = buildCanonicalRedirectUri();
+    const redirectUri = useProductionReturn(clientId) ? location.origin + '/lite/' : buildCanonicalRedirectUri();
     const state = `${this.id}:${randomSessionId()}`;
     storage.set(STATE_KEY, state);
 

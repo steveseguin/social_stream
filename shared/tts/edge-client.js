@@ -26,7 +26,12 @@
         var part = packet && packet.edgeTtsResponse;
         var job = part && pending[part.target];
         if (!job || (peer && job.peer && job.peer !== peer)) return;
+        if (job.local && frame && (!job.peer || peer !== job.peer)) return;
         if (part.error) return finish(part.target, new Error(part.error));
+        if (job.preload) {
+            if (part.ready === true) finish(part.target, null, { ready: true });
+            return;
+        }
         if (!Number.isInteger(part.total) || part.total < 1 || part.total > 600 ||
             !Number.isInteger(part.index) || part.index < 0 || part.index >= part.total ||
             typeof part.audio !== 'string' || !part.audio.length || part.audio.length > 12000 || (job.total && job.total !== part.total)) {
@@ -42,7 +47,6 @@
         clearTimeout(job.gapTimer);
         if (job.count === job.total) {
             const audio = job.parts.join('');
-            if (job.local && !audio.startsWith('UklGR')) return finish(part.target, new Error('Invalid SSApp speech audio.'));
             finish(part.target, null, { audio, mimeType: job.local ? 'audio/wav' : 'audio/mpeg' });
         }
         else job.gapTimer = setTimeout(function() { checkGaps(part.target); }, 2000);
@@ -56,6 +60,11 @@
         if (job.signal) job.signal.removeEventListener('abort', job.abort);
         delete pending[id];
         if (error) job.reject(error); else job.resolve(value);
+    }
+    function disconnected(id) {
+        const error = new Error('SSApp disconnected before speech completed.');
+        error.disconnected = true;
+        finish(id, error);
     }
     function connect() {
         if (stopped) return Promise.reject(new Error('The TTS overlay has closed.'));
@@ -86,7 +95,7 @@
                     if (socket !== connection) return;
                     connecting = null; socket = null;
                     reject(new Error('The SSApp speech connection closed.'));
-                    Object.keys(pending).forEach(function (id) { finish(id, new Error('SSApp disconnected before speech completed.')); });
+                    Object.keys(pending).forEach(function (id) { disconnected(id); });
                 };
             } else {
                 frame = document.createElement('iframe'); frame.hidden = true;
@@ -103,6 +112,18 @@
         receive(event.data && event.data.dataReceived && event.data.dataReceived.overlayNinja, event.data && event.data.UUID);
     });
     async function synthesize(text, settings, signal, local) {
+        try {
+            return await requestAudio(text, settings, signal, local);
+        } catch (error) {
+            // A local synthesis has no external effects. Retry once, only while waiting
+            // for the complete WAV. A new target keeps late chunks out of this attempt.
+            if (!local || !error.disconnected || stopped || signal?.aborted) throw error;
+            await new Promise(resolve => setTimeout(resolve, 300));
+            if (stopped || signal?.aborted) throw error;
+            return requestAudio(text, settings, signal, local);
+        }
+    }
+    async function requestAudio(text, settings, signal, local) {
         var bridge = root.ninjafy || root.electronApi;
         if (!local && bridge && typeof bridge.edgeTts === 'function') return bridge.edgeTts(text, settings);
         await connect();
@@ -110,7 +131,7 @@
         return new Promise(function (resolve, reject) {
             const id = (local ? 'local-' : '') + prefix + '-' + (++serial);
             const request = { action: local ? 'localTts' : 'edgeTts', target: id, repair: true, value: Object.assign({}, settings, { text: text }) };
-            const job = pending[id] = { resolve, reject, local, parts: [], count: 0, repairs: 0, signal, timer: setTimeout(function () {
+            const job = pending[id] = { resolve, reject, local, preload: local && settings.preload, parts: [], count: 0, repairs: 0, signal, timer: setTimeout(function () {
                 finish(id, new Error(local ? 'SSApp speech timed out. Check the model and session.' : 'Edge Natural timed out. Keep SSApp open and check its internet connection.'));
             }, local ? 120000 : 90000) };
             if (signal) {
@@ -136,7 +157,7 @@
         if ((data.action === 'push-connection' || data.action === 'view-connection') && !data.value && data.UUID === hostPeer) {
             hostPeer = null;
             Object.keys(pending).forEach(function(id) {
-                if (pending[id].peer === data.UUID) finish(id, new Error('SSApp disconnected before speech completed.'));
+                if (pending[id].peer === data.UUID) disconnected(id);
             });
             return;
         }

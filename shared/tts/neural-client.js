@@ -15,7 +15,96 @@
         finally { URL.revokeObjectURL(local); }
     }
 
-    function Player(client, volume, onStart) {
+    // Only these exact public phrases may go to disk. Never save chat lines or sender prefixes.
+    const greetings = new Set(('hi|hello|hey|yo|hiya|welcome|good morning|good night|good game|well played|' +
+        'gg|ggs|gl|glhf|wp|lol|lmao|haha|brb|afk|ok|yes|no|wow|nice|thanks|thank you|bye|w|y|l|f|' +
+        'hola|gracias|bonjour|merci|salut|hallo|danke|ciao|grazie|olá|obrigado|oi|hej|tack|hei|kiitos|' +
+        'merhaba|привет|спасибо|नमस्ते|مرحبا|안녕하세요|감사합니다|こんにちは|ありがとう|你好|谢谢').split('|'));
+    let database;
+    function openGreetings() {
+        if (!database) database = new Promise((resolve, reject) => {
+            const request = indexedDB.open('ssn-tts-greetings', 1);
+            request.onupgradeneeded = () => request.result.createObjectStore('audio').createIndex('saved', 'saved');
+            request.onerror = () => reject(request.error);
+            request.onsuccess = () => {
+                const db = request.result;
+                db.onversionchange = () => { db.close(); database = null; };
+                resolve(db);
+            };
+        });
+        return database;
+    }
+
+    async function loadGreeting(key) {
+        const db = await openGreetings();
+        return new Promise((resolve, reject) => {
+            const request = db.transaction('audio').objectStore('audio').get(key);
+            request.onerror = () => reject(request.error);
+            request.onsuccess = () => {
+                const value = request.result;
+                resolve(value && value.saved > Date.now() - 30 * 86400000 ? value : null);
+            };
+        });
+    }
+
+    async function saveGreeting(key, entry) {
+        // One transaction across all overlays on this origin. At most 64 x 256 KiB.
+        if (entry.bytes > 256 * 1024) return;
+        const db = await openGreetings();
+        const store = db.transaction('audio', 'readwrite').objectStore('audio');
+        store.put({ ...entry, saved: Date.now() }, key);
+        const keys = store.index('saved').getAllKeys();
+        keys.onsuccess = () => {
+            for (const old of keys.result.slice(0, -64)) store.delete(old);
+        };
+    }
+
+    // Compress speech without resampling its pitch. Match each overlapping window to
+    // the previous tail, then crossfade. The original cached PCM stays at normal speed.
+    function catchUp(samples, rate, speed) {
+        if (!(speed > 1 && speed <= 1.15) || samples.length < rate * 0.12) return samples;
+        const hop = Math.round(rate * 0.022), overlap = Math.round(rate * 0.012), radius = Math.round(rate * 0.006);
+        const output = new Float32Array(Math.ceil(samples.length / speed));
+        output.set(samples.subarray(0, hop + overlap));
+        for (let pos = hop; pos + overlap < output.length; pos += hop) {
+            const count = Math.min(hop + overlap, output.length - pos);
+            // Keep the end intact so streamed chunks still join at their original samples.
+            if (pos + count === output.length) {
+                const tail = samples.length - count;
+                for (let j = 0; j < overlap; j++) {
+                    output[pos + j] += (samples[tail + j] - output[pos + j]) * (j / overlap);
+                }
+                output.set(samples.subarray(tail + overlap), pos + overlap);
+                break;
+            }
+            const target = Math.round(pos * speed);
+            const first = Math.max(pos, target - radius), last = Math.min(target + radius, samples.length - count);
+            let best = Math.min(target, last), score = -Infinity;
+            // Coarse search, then refine the best match to a single sample.
+            for (const step of [4, 1]) {
+                const start = step === 4 ? first : Math.max(first, best - 3);
+                const end = step === 4 ? last : Math.min(last, best + 3);
+                for (let i = start; i <= end; i += step) {
+                    let dot = 0, energy = 1e-9;
+                    for (let j = 0; j < overlap; j += 4) {
+                        const a = output[pos + j], b = samples[i + j];
+                        dot += a * b;
+                        energy += a * a + b * b;
+                    }
+                    const similarity = dot / energy - 0.015 * Math.abs(i - target) / radius;
+                    if (similarity > score) { score = similarity; best = i; }
+                }
+            }
+            for (let j = 0; j < overlap; j++) {
+                output[pos + j] += (samples[best + j] - output[pos + j]) * (j / overlap);
+            }
+            output.set(samples.subarray(best + overlap, best + count), pos + overlap);
+        }
+        return output;
+    }
+
+    function Player(client, volume, onStart, speed) {
+        this.speed = speed;
         var AudioContext = global.AudioContext || global.webkitAudioContext;
         if (!AudioContext) throw new Error('Audio playback is unavailable in this browser.');
         clearTimeout(client.closeTimer);
@@ -51,6 +140,7 @@
             } finally { clearTimeout(timer); }
         }
         if (this.stopped) return;
+        samples = catchUp(samples, sampleRate, this.speed);
         var buffer = this.context.createBuffer(1, samples.length, sampleRate);
         buffer.copyToChannel(samples, 0);
         var source = this.context.createBufferSource(), self = this;
@@ -133,7 +223,9 @@
             this.cacheBytes -= this.recent.get(oldest).bytes;
             this.recent.delete(oldest);
         }
-        this.recent.set(job.key, { result, frames: job.frames, bytes });
+        const entry = { result, frames: job.frames, bytes };
+        this.recent.set(job.key, entry);
+        if (job.diskKey) saveGreeting(job.diskKey, entry).catch(function() {});
         this.cacheBytes += bytes;
     };
 
@@ -144,27 +236,9 @@
         return this.generate(Object.assign({}, options, { preload: true, text: '' }), null);
     };
 
-    Client.prototype.generate = function(options, progress) {
-        const self = this, key = phraseKey(options);
-        const cached = key && this.recent.get(key);
-        if (cached) {
-            this.recent.delete(key);
-            this.recent.set(key, cached);
-            if (progress) cached.frames.forEach(progress);
-            return Promise.resolve(Object.assign({}, cached.result, { cached: true }));
-        }
-        if (this.pending) {
-            // A queued message can become current before the worker finishes. Hand its
-            // existing frames to playback and forward subsequent frames in order.
-            if (key && this.pending.key === key && !this.pending.progress) {
-                this.pending.progress = progress;
-                this.pending.frames.forEach(progress);
-                return this.pending.promise;
-            }
-            this.stopWorker();
-        }
+    Client.prototype.ensureWorker = function(options) {
+        const self = this;
         const threads = options.threads || 1;
-        if (this.worker && this.threads !== threads) this.stopWorker();
         this.threads = threads;
         if (!this.worker) {
             const worker = this.worker = startWorker();
@@ -196,15 +270,63 @@
                 if (self.worker === worker) self.stopWorker('Background speech returned unreadable audio.');
             };
         }
-        const job = this.pending = { key, id: ++this.nextId, preload: options.preload, progress, bytes: 0, frames: [] };
+    };
+
+    Client.prototype.generate = function(options, progress) {
+        const self = this, key = phraseKey(options);
+        const cached = key && this.recent.get(key);
+        if (cached) {
+            this.recent.delete(key);
+            this.recent.set(key, cached);
+            if (progress) cached.frames.forEach(progress);
+            return Promise.resolve(Object.assign({}, cached.result, { cached: true }));
+        }
+        if (this.pending) {
+            // A queued message can become current before the worker finishes. Hand its
+            // existing frames to playback and forward subsequent frames in order.
+            if (key && this.pending.key === key && !this.pending.progress) {
+                this.pending.progress = progress;
+                if (progress) this.pending.frames.forEach(progress);
+                return this.pending.promise;
+            }
+            this.stopWorker();
+        }
+        if (this.worker && this.threads !== (options.threads || 1)) this.stopWorker();
+        const diskKey = key && options.savePhrases && greetings.has(options.text.toLowerCase()) ? 'v1:' + key : '';
+        const job = this.pending = { key, diskKey, id: ++this.nextId, preload: options.preload, progress, bytes: 0, frames: [] };
         job.promise = new Promise(function(resolve, reject) {
             job.resolve = resolve;
             job.reject = reject;
             job.timer = setTimeout(function() {
                 if (self.pending === job) self.stopWorker('Speech generation timed out. Try a smaller model or another voice provider.');
             }, 300000);
-            try { self.worker.postMessage({ id: job.id, options }); }
-            catch (error) { clearTimeout(job.timer); self.pending = null; reject(error); }
+            function generate() {
+                if (self.pending !== job || job.started) return;
+                job.started = true;
+                try {
+                    self.ensureWorker(options);
+                    self.worker.postMessage({ id: job.id, options });
+                } catch (error) { clearTimeout(job.timer); self.pending = null; reject(error); }
+            }
+            if (!diskKey) return generate();
+            // Storage may be blocked or slow in an embedded browser. Never hold up speech.
+            const fallback = setTimeout(generate, 80);
+            loadGreeting(diskKey).catch(() => null).then(entry => {
+                if (self.pending !== job || job.started) return;
+                clearTimeout(fallback);
+                if (!entry || !entry.result || !(entry.bytes > 0 && entry.bytes <= 256 * 1024) ||
+                    !Array.isArray(entry.frames) || (options.stream ? !entry.frames.length ||
+                    entry.frames.some(frame => !(frame?.chunk instanceof Float32Array) || !(frame.sampleRate > 0)) :
+                    !(entry.result.blob instanceof Blob))) return generate();
+                clearTimeout(job.timer);
+                self.pending = null;
+                job.diskKey = '';
+                job.frames = entry.frames;
+                job.bytes = entry.bytes - (entry.result.blob?.size || 0);
+                self.remember(job, { ...entry.result, fromDisk: true });
+                if (job.progress) entry.frames.forEach(job.progress);
+                resolve({ ...entry.result, cached: true, fromDisk: true });
+            });
         });
         return job.promise;
     };
@@ -230,7 +352,7 @@
         callbacks = callbacks || {};
         var self = this, serial = ++this.serial;
         var playback = Promise.resolve(), playbackError = null;
-        var player = options.silent ? null : new Player(this, options.volume, callbacks.onStart);
+        var player = options.silent ? null : new Player(this, options.volume, callbacks.onStart, options.playbackRate);
         this.speaking = true;
         this.player = player;
         this.ready = false;

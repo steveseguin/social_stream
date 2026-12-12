@@ -54,7 +54,8 @@
         .visual-guide .guide-jump-links a:hover { color: var(--primary-color); border-color: currentColor; }
         .visual-guide .guide-card, .visual-guide .guide-card [id] { scroll-margin-top: 100px; }
         .visual-guide .guide-shot { margin: 0; }
-        .phone-shots { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+        .visual-guide .guide-shot img { width: 100%; }
+        .phone-shots { width: 100%; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
         .phone-shots .guide-shot { padding: .65rem; }
         .visual-guide .phone-shots figcaption { text-align: center; }
         .visual-guide .guide-step-layout ol { padding-inline-start: 2.2rem; }
@@ -70,7 +71,8 @@
             .page-hero p { max-width: 46rem; font-size: 1.65rem; }
             .visual-guide .guide-card { padding: 1.6rem; }
             .visual-guide .guide-step-layout { grid-template-columns: minmax(0,1fr); gap: 1.5rem; }
-            .visual-guide .guide-shot { justify-self: center; }
+            .visual-guide .guide-shot { justify-self: center; width: 100%; max-width: 48rem; }
+            .visual-guide #dock > .guide-shot { max-width: 40rem; }
             .phone-shots { max-width: 48rem; margin: auto; }
         }
         @media (max-width: 600px) {
