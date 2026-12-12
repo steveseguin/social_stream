@@ -44,7 +44,7 @@
         body {
             margin: 0;
             padding: 0;
-            background: linear-gradient(to bottom, #1e3c72 0%, #2a5298 100%);
+            background: linear-gradient(#193467, #527ab6 48%, #efabb1 86%, #ffdaab);
             overflow: hidden;
             font-family: 'NotoColorEmojiLimited', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
             color: white;
@@ -85,8 +85,29 @@
             height: 100%;
         }
 
-        body.transparent #sky {
+        body.transparent #sky, body.transparent #stars {
             display: none;
+        }
+        #stars {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            opacity: 0;
+            background:
+                radial-gradient(circle at 23% 56%, #fff 0 1px, transparent 1.5px) 0 0 / 171px 145px,
+                radial-gradient(circle at 73% 33%, #ffe1b4 0 1px, transparent 2px) 0 0 / 231px 196px,
+                radial-gradient(circle at 38% 45%, #c7dfff99 0 .7px, transparent 1.2px) 0 0 / 97px 105px,
+                linear-gradient(#0b163c, #332e72 66%, #774d90);
+        }
+        #summits { position: absolute; bottom: 0; width: 100%; height: 61%; }
+        #sky::before {
+            content: '';
+            position: absolute;
+            right: 14%; top: 51%;
+            width: 16vmin; height: 16vmin;
+            border-radius: 50%;
+            background: linear-gradient(#fff3cc, #ffbf89);
+            box-shadow: 0 0 0 2.4vmin #ffe2ab26, 0 0 0 5vmin #ffe2ab14, 0 0 12vmin #ffc782;
         }
 
         .cloud {
@@ -119,7 +140,8 @@
             width: 100%;
             height: 49vmin;
             border-radius: 3vmin 3vmin 0 0;
-            background: linear-gradient(to bottom, #3ecf7a 0%, #27ae60 9vmin, #1f8f4f 100%);
+            background: repeating-linear-gradient(125deg, transparent 0 3vmin, #10264222 3vmin 6vmin), linear-gradient(#348477, #164e54 8vmin);
+            box-shadow: inset 0 .75vmin #95e292, inset 0 1.6vmin #4ca787;
             z-index: 5;
         }
 
@@ -131,7 +153,8 @@
             height: calc(var(--b) * 0.2);
             margin-left: calc(var(--b) * -0.85);
             border-radius: calc(var(--b) * 0.08) calc(var(--b) * 0.08) 0 0;
-            background: #f1f3f5;
+            background: repeating-linear-gradient(120deg, #ffc655 0 2vmin, #233653 2vmin 4vmin);
+            box-shadow: inset 0 .6vmin 0 #fff6c9, inset 0 -.45vmin 0 #152a51;
             border: 1px solid rgba(0, 0, 0, 0.2);
             box-sizing: border-box;
         }
@@ -148,6 +171,7 @@
             width: 100%;
             height: 100%;
             border-radius: 22%;
+            box-shadow: inset 0 .065em #ffffffb8, inset 0 -.14em #50204b38, 0 .06em .13em #16215038;
             border: 1px solid rgba(0, 0, 0, 0.22);
             box-sizing: border-box;
             background-image: linear-gradient(160deg, rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0) 55%);
@@ -189,7 +213,23 @@
             left: -0.3vmin;
             top: 0;
             width: 0.6vmin;
-            background: rgba(255, 255, 255, 0.6);
+            background: repeating-linear-gradient(45deg, #fed589 0 .6vmin, #be8242 .6vmin 1.2vmin);
+        }
+        #rope::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: calc(var(--b) * .54);
+            height: calc(var(--b) * .16);
+            border-radius: 1vmin 1vmin 0 0;
+            background: #ffc655;
+            box-shadow: inset 0 .45vmin #ffe7aa, inset 0 -.45vmin #c77c45;
+        }
+        @media (prefers-reduced-motion: reduce) {
+            #game-container.shake, .tile.fresh, .tile.landed, #height-indicator.bump { animation: none; }
+            .cloud { animation-play-state: paused; }
         }
 
         #current-emoji {
@@ -311,7 +351,19 @@
 </head>
 <body>
     <div id="game-container">
+        <div id="stars"></div>
         <div id="sky">
+            <svg id="summits" viewBox="0 0 1000 320" preserveAspectRatio="none" aria-hidden="true">
+                <path fill="#887ca3" d="M0 132L61 65 103 106 205 36 328 148 390 119 480 192 642 76 731 144 790 116 886 162 1000 48V320H0Z"/>
+                <path fill="#ffe2d7" d="M161 66L205 36 256 82 213 64 203 75 188 59ZM598 108L642 76 695 117 640 102 634 111 620 98ZM963 85L1000 48V82L981 76Z"/>
+                <path fill="#545b8d" d="M0 115L66 143 112 126 204 202 276 144 461 221 580 160 697 195 810 127 912 179 1000 115V320H0Z"/>
+                <path fill="#303f6a" d="M0 172L124 220 220 202 361 247 480 238 584 259 761 209 831 229 1000 164V320H0Z"/>
+                <g fill="#172c50">
+                    <path id="pines" d="M0 295V143L20 197H11L30 233 45 176 66 224H58L78 261 92 204 116 257H106L120 281 140 240 164 291 184 253 200 273 215 242 242 290 263 261 292 301Z"/>
+                    <use href="#pines" transform="translate(1000 8) scale(-1 1)"/>
+                    <path d="M0 242Q207 307 467 288T1000 238V320H0Z"/>
+                </g>
+            </svg>
             <div class="cloud" style="top: 18%; animation-delay: -10s;">☁️</div>
             <div class="cloud" style="top: 42%; animation-delay: -46s; font-size: 9vmin;">☁️</div>
             <div class="cloud" style="top: -22%; animation-delay: -64s;">☁️</div>
@@ -361,6 +413,7 @@
     let windDirection = 1;
     let dropCooldown = false;
     let cameraY = 0;
+    const stars = document.getElementById('stars');
     let craneX = 0;
     let craneCenter = 0;
     let cranePhase = Math.random() * Math.PI * 2;
@@ -624,6 +677,8 @@
         const shift = Math.round(cameraY * view.block);
         document.getElementById('world').style.transform = 'translateY(' + shift + 'px)';
         document.getElementById('sky').style.transform = 'translateY(' + Math.round(shift * 0.3) + 'px)';
+        // The valley recedes into twilight as the camera rises, and returns after a collapse.
+        stars.style.opacity = Math.min(1, shift / (view.height * 2.5));
 
         // Swing the waiting emoji, staying roughly above the top of the tower
         const aim = towerBlocks.length ? towerBlocks[towerBlocks.length - 1].x * 0.5 : 0;

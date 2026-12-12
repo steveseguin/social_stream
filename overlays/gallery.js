@@ -12,7 +12,7 @@
 	function kitById(id) { return kits.filter(function (kit) { return kit.id === id; })[0]; }
 	var MAX_LOADING = 2;
 	var collectionPicks = {
-		breaks: ["lastlighthouse", "arcadebreak", "screen", "vscreen", "rainhouse", "countscreen"],
+		breaks: ["groovetrip", "lastlighthouse", "arcadebreak", "screen", "vscreen", "rainhouse", "countscreen"],
 		backgrounds: ["lastlighthouse", "pixelscenes", "retroplay", "liquidlight", "backdrop", "photo", "tinyworld", "city", "retrofight"],
 		arcade: ["lanternlake", "fossilclub", "shuttersafari", "retroplay", "tmnt", "retrofight", "hordes", "starpatrol", "relicparty", "arcadebreak"],
 		frames: ["frame", "clover", "corners", "photoframe"], alerts: ["donuttoss", "givingtree", "meteor", "raid"],

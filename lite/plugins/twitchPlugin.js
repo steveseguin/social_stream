@@ -66,7 +66,7 @@ export class TwitchPlugin extends BasePlugin {
     this.chatClientOffHandlers = [];
   }
 
-  renderPrimary(container) {
+  renderPrimary(container, actions) {
     const statusLabel = document.createElement('div');
     statusLabel.className = 'source-card__subtext';
     statusLabel.textContent = '';
@@ -77,13 +77,11 @@ export class TwitchPlugin extends BasePlugin {
     channelStatus.textContent = '';
     channelStatus.hidden = true;
 
-    const controls = document.createElement('div');
-    controls.className = 'plugin-actions';
-
     const authButton = document.createElement('button');
     authButton.type = 'button';
     authButton.className = 'btn';
-    authButton.textContent = 'Sign in to Twitch';
+    authButton.textContent = 'Sign in';
+    authButton.setAttribute('aria-label', 'Sign in to Twitch');
     authButton.addEventListener('click', () => this.handleConnect());
 
     const signOut = document.createElement('button');
@@ -93,9 +91,12 @@ export class TwitchPlugin extends BasePlugin {
     signOut.addEventListener('click', () => this.signOut());
     signOut.disabled = !this.token;
 
-    controls.append(authButton, signOut);
+    actions.appendChild(authButton);
 
-    container.append(statusLabel, channelStatus, controls);
+    const statusWrap = document.createElement('div');
+    statusWrap.className = 'plugin-status';
+    statusWrap.append(statusLabel, channelStatus, signOut);
+    container.appendChild(statusWrap);
     this.clientIdInput = null;
     this.channelInput = null;
     this.statusLabel = statusLabel;
@@ -117,7 +118,7 @@ export class TwitchPlugin extends BasePlugin {
 
     const channelInput = document.createElement('input');
     channelInput.type = 'text';
-    channelInput.placeholder = 'Defaults to the authenticated channel';
+    channelInput.placeholder = 'Your own channel';
     channelInput.value = storage.get(CHANNEL_KEY, '');
     channelInput.addEventListener('change', () => {
       storage.set(CHANNEL_KEY, channelInput.value.trim());

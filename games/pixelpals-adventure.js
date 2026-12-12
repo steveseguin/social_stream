@@ -7,6 +7,7 @@
 		var duration=K.num('palpower',15,1,120), pace=K.num('palspeed',1,.25,3);
 		var platforms=params.has('palplatforms'), ledges=[{at:.28,h:46},{at:.73,h:62}];
 		var crossover=theme==='crossover', pellets=null, pelletReady=0;
+		var show=crossover && window.SSNPalShowtime(K,getCast,award,startPellets,function () { return !!(encounter || race); });
 		function startPellets(X) {
 			if (!crossover || pellets || X.clock<pelletReady) return;
 			var spots=[];
@@ -22,9 +23,14 @@
 		function save(c) {
 			try { if (room && !K.demo) localStorage.setItem(prefix+c.p.key,JSON.stringify(c.d.look)); } catch (_) {}
 		}
-		function mark(c,key) {
+		function captionY(c) {
+			var item=getCast()[c.d.look.name];
+			var height=c.act==='nap' || c.d.down ? 55 : item.tagHeight || item.height;
+			return Math.max(18,c.gy+c.y+c.oy*c.k-height*c.k-(c.lift||0)-51);
+		}
+		function mark(c,key,quiet) {
 			var look=c.d.look;
-			if (look.badges.indexOf(key)<0) { look.badges.push(key); K.fx.pop(key,c.x,c.gy-115,'#ffdf77',20); }
+			if (look.badges.indexOf(key)<0) { look.badges.push(key); if (!quiet) K.fx.pop(key,c.x,Math.max(18,captionY(c)-25),'#ffdf77',20); }
 		}
 		function award(c,xp) {
 			var look=c.d.look;
@@ -50,6 +56,7 @@
 		}
 		function reward(c,msg,X) {
 			var kind=msg.palReward;
+			if (show) show.record(c);
 			if (!kind || rewards==='off' || (rewards==='donations' && kind!=='donation') || (kind==='donation' && msg.amount<minTip)) return;
 			c.d.crownAt=X.clock; c.d.crown=X.clock+duration; c.d.power=kind;
 			award(c,kind==='raid'?8:4); c.vy=-370;
@@ -74,7 +81,7 @@
 			if (coin) coin.x*=scale;
 		}
 		function startBoss(X) {
-			if (encounter || X.crowd.length<2) return;
+			if (encounter || (show && show.hostActive()) || X.crowd.length<2) return;
 			var cast=getCast(), bosses=Object.keys(cast).filter(function (key) { return cast[key].boss; });
 			var boss=cast[K.pick(bosses.length?bosses:Object.keys(cast))];
 			if (!boss) return;
@@ -89,8 +96,9 @@
 				X.run(c,c.x+c.dir*210,340*pace);
 			} else if (/jump|ground pound|pogo/i.test(item.ability)) c.vy=-610;
 			else if (item.body==='wings' || /fist|strike|slash/i.test(item.ability)) c.vy=-340;
-			K.fx.pop(item.ability,c.x,c.gy-99,'#ffdf78',21);
+			K.fx.pop(item.ability,c.x,captionY(c),'#ffdf78',21);
 			K.fx.spark(c.x+c.dir*22,c.gy-53,'#fff1a2',12,200,4,.6);
+			if (show) { show.signature(c,X); show.strike(c,X); }
 			if (encounter) {
 				encounter.participants.add(c);
 				encounter.hp-=c.d.crown>X.clock?2:1;
@@ -101,6 +109,7 @@
 			}
 		}
 		function handle(c,cmd,msg,X,partner) {
+			if (show && show.command(c,cmd,msg,X,partner)) return true;
 			if (cmd==='special' || cmd==='attack') special(c,X);
 			else if (cmd==='boss') startBoss(X);
 			else if (cmd==='race') startRace(c,partner(c,msg,X),X);
@@ -117,7 +126,7 @@
 				X.run(c,nearest*X.st.W,275*pace);
 			}
 			else if (cmd==='collect' && coin && X.free(c)) X.run(c,coin.x,250*pace);
-			else if (cmd==='stats') K.fx.pop(c.d.look.xp+' XP',c.x,c.gy-99,'#ffdf7a',23);
+			else if (cmd==='stats') K.fx.pop(c.d.look.xp+' XP',c.x,captionY(c),'#ffdf7a',23);
 			else if (cmd==='costume') {
 				var look=c.d.look;
 				if (msg.arg==='off' || (msg.arg==='starlight' && look.xp>=20) ||
@@ -130,6 +139,7 @@
 			return true;
 		}
 		function tick(dt,X) {
+			if (show) show.tick(dt,X);
 			if (race) {
 				var match=race, racers=[race.a,race.b];
 				// On wide or slow streets the walk to the start alone can take several seconds.
@@ -140,7 +150,9 @@
 					racers.forEach(function (r) {
 						X.run(r,match.finish,K.rand(170,210)*pace*(r.d.crown>X.clock?1.25:1),function () {
 							X.rest(r,1);
+							if (show && match.winner && r!==match.winner) show.raceResult(match.winner,r,X.clock-match.wonAt);
 							if (race!==match) return;
+							match.winner=r; match.wonAt=X.clock;
 							mark(r,'Race winner'); award(r,5); rounds++; race=null;
 						});
 					});
@@ -149,7 +161,7 @@
 			if (encounter && X.clock>=encounter.end) encounter=null;
 			if (coin && X.clock>=coin.end) coin=null;
 			if (pellets && X.clock>=pellets.end) pellets=null;
-			if (!params.has('noauto') && X.crowd.length) {
+			if (!params.has('noauto') && X.crowd.length && !(show && show.hostActive())) {
 				if (X.clock>=nextCoin) { coin={x:K.rand(45,X.st.W-45),end:X.clock+18}; nextCoin=X.clock+K.rand(18,30); }
 				if (X.clock>=nextEvent) {
 					nextEvent=X.clock+K.rand(35,60);
@@ -177,11 +189,13 @@
 			if (pellets && c.act!=='leave' && c.y>=-45 && !d.ledge) {
 				for (var i=pellets.spots.length-1;i>=0;i--) {
 					if (Math.abs(c.x-pellets.spots[i]*X.st.W)>24) continue;
+					if (show && !d.bubbleRide && show.pelletHeight(pellets.spots[i],X)>45) continue;
 					pellets.spots.splice(i,1); pellets.team.add(c); award(c,1);
 					K.fx.spark(c.x,c.gy-15,'#ffdf73',5,80,3,.4);
 				}
 				if (!pellets.spots.length) {
-					pellets.team.forEach(function (player) { mark(player,'Maze clear'); award(player,4); });
+					pellets.team.forEach(function (player) { mark(player,'Maze clear',true); award(player,4); });
+					K.fx.pop('Maze clear!',X.st.W/2,X.GY-140,'#ffe68c',24);
 					pellets=null; rounds++;
 				}
 			}
@@ -285,7 +299,7 @@
 			if (pellets) {
 				g.fillStyle='#ffe6aa';
 				pellets.spots.forEach(function (spot) {
-					g.beginPath(); g.arc(spot*X.st.W,X.GY-12,4.5,0,Math.PI*2); g.fill();
+					g.beginPath(); g.arc(spot*X.st.W,X.GY-(show?show.pelletHeight(spot,X):12),4.5,0,Math.PI*2); g.fill();
 				});
 			}
 			if (coin) {
@@ -302,7 +316,7 @@
 				K.text(g,'!special',x,X.GY-105,16,'#ffedac','center');
 			}
 		}
-		return {read:read,save:save,join:join,can:can,reward:reward,rewardKind:rewardKind,handle:handle,resize:resize,
+		return {show:show,read:read,save:save,join:join,can:can,reward:reward,rewardKind:rewardKind,handle:handle,resize:resize,
 			tick:tick,step:step,under:under,drawPlatforms:drawPlatforms,over:over,pace:pace,award:award,state:function () { return {rounds:rounds,race:!!race,boss:encounter&&encounter.hp,coin:!!coin,pellets:pellets?pellets.spots.length:0}; }};
 	};
 })();

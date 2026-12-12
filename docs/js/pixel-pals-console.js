@@ -17,8 +17,33 @@
 		var guide=new URL(document.querySelector('.intro .guide').href); guide.searchParams.set('theme',theme);
 		if (params.get('palpack')) guide.searchParams.set('palpack',params.get('palpack'));
 		document.querySelector('.intro .guide').href=guide.href;
+		var favorites=new Set(), star=document.getElementById('star-pal'), copyCast=document.getElementById('copy-cast');
+		var previewMotion=document.getElementById('preview-motion');
+		previewMotion.hidden=false; previewMotion.onchange=draw;
+		if (theme==='crossover') {
+			document.getElementById('cast-builder').hidden=false;
+			var saved=params.get('palfavorites');
+			if (saved===null) try { saved=localStorage.getItem('ssn:pals:favorite-ids'); } catch (_) {}
+			(saved||'').split(/[\s,]+/).forEach(function(id){if (/^[a-z0-9_-]+$/.test(id)) favorites.add(id);});
+			star.onclick=function(){
+				if (favorites.has(active)) favorites.delete(active); else favorites.add(active);
+				try {localStorage.setItem('ssn:pals:favorite-ids',Array.from(favorites).join(','));} catch (_) {}
+				updateFavorites();
+			};
+			copyCast.onclick=function(){
+				var ids=Array.from(favorites).join(', ');
+				function manual(){window.prompt('Favorite character IDs',ids);}
+				if(!navigator.clipboard) return manual();
+				navigator.clipboard.writeText(ids).then(function(){copyCast.textContent='Copied';},manual);
+			};
+		}
+		function updateFavorites() {
+			if(theme!=='crossover') return;
+			var on=favorites.has(active);star.setAttribute('aria-pressed',String(on));star.textContent=on?'Remove from favorites':'Add to favorites';
+			copyCast.disabled=!favorites.size;copyCast.textContent='Copy favorite IDs ('+favorites.size+')';
+		}
 		function select(id) {
-			active=id; cache={}; yaw=.4;
+			active=id; cache={}; yaw=.4; updateFavorites();
 			var item=cast[id]; document.getElementById('command').textContent='!avatar '+id;
 			document.getElementById('pal-game').textContent=item.game+(item.game?'  /  ':'')+item.ability;
 			if (selectedButton) selectedButton.setAttribute('aria-pressed','false');
@@ -36,7 +61,7 @@
 		}
 		function draw() {
 			if (document.hidden || !active) return;
-			var t=reduced.matches ? 0 : performance.now()/1000, item=cast[active], pose=['idle','walk','special','dance'][Math.floor(t/2)%4];
+			var t=reduced.matches ? 0 : performance.now()/1000, item=cast[active], pose=previewMotion.value || ['idle','walk','special','dance'][Math.floor(t/2)%4];
 			var sky=g.createLinearGradient(0,0,0,160);
 			sky.addColorStop(0,n64?'#3f538a':'#17294e'); sky.addColorStop(1,n64?'#c4b3ae':'#915977');
 			g.fillStyle=sky; g.fillRect(0,0,336,192);
@@ -56,14 +81,14 @@
 			}
 			C.draw(g,item,0,0,fit(item,item.model?126:Math.min(146,item.height*1.45),300),pose,t,1,yaw,cache);
 			g.restore();
-			if (item.failed && !C.picture(item)) {
+			if (item.failed && !item.portrait && !C.picture(item)) {
 				g.fillStyle='white'; g.textAlign='center'; g.font='14px sans-serif';
 				g.fillText(item.model?'Model unavailable':'Image unavailable',168,95);
 			}
 			function paint(tile) {
 				if (tile.btn.hidden) return false;
 				var it=tile.item, ctx=tile.canvas.getContext('2d');
-				if (it.failed && !it.poster) return true;
+				if (it.failed && !it.poster && !it.stockPortrait) return true;
 				if (it.poster && C.picture(it)) { ctx.drawImage(it.img,0,0,100,100); return true; }
 				if (it.poster && !it.img.complete) return false;
 				return C.draw(ctx,it,50,89,fit(it,it.model?73:Math.min(80,it.height*.8),94),'idle',0,1,.4,tile.cache);

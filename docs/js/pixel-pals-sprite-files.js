@@ -50,6 +50,12 @@
 					if (part.box) {
 						var box=part.box, cv=canvas(box[2],box[3]), g=cv.getContext('2d');
 						g.drawImage(im,box[0],box[1],box[2],box[3],0,0,box[2],box[3]);
+						if (part.mask && part.mask.length>=6) {
+							g.globalCompositeOperation='destination-in'; g.beginPath();
+							g.moveTo(part.mask[0],part.mask[1]);
+							for (var m=2;m<part.mask.length;m+=2) g.lineTo(part.mask[m],part.mask[m+1]);
+							g.closePath(); g.fill(); g.globalCompositeOperation='source-over';
+						}
 						if (part.key) {
 							var pixels=g.getImageData(0,0,cv.width,cv.height), rgba=pixels.data;
 							for (var n=0;n<rgba.length;n+=4) {

@@ -27,6 +27,11 @@
                 <code id="command" aria-live="polite">!avatar fox</code>
                 <p id="pal-game"></p><a id="pal-credit" hidden target="_blank" rel="noopener noreferrer"></a>
                 <button id="copy" type="button" aria-live="polite">Copy command</button>
+                <select id="preview-motion" aria-label="Preview animation" hidden><option value="">Auto preview</option><option value="idle">Idle</option><option value="walk">Walk</option><option value="run">Run</option><option value="jump">Jump</option><option value="wave">Wave</option><option value="dance">Dance</option><option value="sleep">Sleep</option><option value="special">Special move</option></select>
+                <details id="cast-builder" hidden><summary>Channel favorites</summary><div class="cast-actions">
+                    <button id="star-pal" type="button"></button>
+                    <button id="copy-cast" type="button" aria-live="polite">Copy favorite IDs</button>
+                </div></details>
             </div>
         </aside>
         <section aria-label="Choose a character">
@@ -59,7 +64,7 @@
         <dl>
             <dt>Make a move</dt><dd><code>!wave</code> <code>!jump</code> <code>!flip</code> <code>!left</code> <code>!right</code> <code>!stop</code> <code>!nap</code> <span id="tricks64" hidden><code>!spin</code> <code>!pose</code></span></dd>
             <dt>With a friend</dt><dd><code>!pass</code> <code>!heart</code> <code>!highfive</code> <code>!hug</code> <code>!duel</code></dd>
-            <dt id="console-tricks" hidden>Adventures</dt><dd class="console-tricks"><code>!race @Nova</code> <code>!challenge @Nova</code> <code>!chase @Nova</code> <code>!special</code> <code>!collect</code> <code>!boss</code> <code>!stats</code> <code id="crossover-pellets" hidden>!pellets</code></dd>
+            <dt id="console-tricks" hidden>Adventures</dt><dd class="console-tricks"><code>!race @Nova</code> <code>!challenge @Nova</code> <code>!chase @Nova</code> <code>!special</code> <code>!collect</code> <code>!boss</code> <code>!stats</code> <span id="crossover-pellets" hidden><code>!pellets</code> <code>!teamup @Nova</code> <code>!revive @Nova</code></span></dd>
             <dt>Dress up</dt><dd><code>!sparkle</code> <code>!color teal</code> <code>!hat party</code> <code>!hat off</code><br>Hats include party, crown, top, cap, bow, heart, halo and sprout.</dd>
             <dt>Dance together</dt><dd>Type <code>!party</code> once every 30 seconds or get three people to <code>!dance</code> together. A tip starts a dance wave and gives the sender a crown for 15 seconds.</dd>
         </dl>
@@ -69,6 +74,7 @@
 <script src="../games/pixelpals-64.js"></script>
 <script src="../games/pixelpals-crossover.js"></script>
 <script src="../games/pixelpals-console.js"></script>
+<script src="../games/pixelpals-photo.js"></script>
 <script src="js/pixel-pals-console.js"></script>
 <script src="js/pixel-pals-cartridge.js"></script>
 <script src="js/pixel-pals-capture.js"></script>

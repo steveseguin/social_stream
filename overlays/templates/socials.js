@@ -770,7 +770,7 @@
 		],
 		css: [
 			".cy-wrap{position:absolute;left:0;top:0;right:0;bottom:0;display:flex;align-items:center;padding:0 10px;}",
-			".cy{position:relative;perspective:600px;}",
+			".cy{position:relative;flex:none;perspective:600px;}",
 			".cy-item{position:absolute;left:0;top:0;display:flex;align-items:center;white-space:nowrap;padding:.45em 1em .45em .55em;box-sizing:border-box;opacity:0;transition:transform .7s cubic-bezier(.2,.8,.2,1),opacity .5s;backface-visibility:hidden;-webkit-backface-visibility:hidden;}",
 			".cy-item .sso-icon{width:1.6em;height:1.6em;margin-right:.5em;}",
 			".cy-net{display:block;font-size:.5em;opacity:.75;text-transform:uppercase;letter-spacing:.1em;line-height:1.1;}",
@@ -800,8 +800,10 @@
 			}).join("");
 			wrap.appendChild(stage);
 			root.appendChild(wrap);
+			var barEl;
 			function size() {
 				var w = 0, h = 0;
+				for (var k = 0; k < stage.children.length; k++) { stage.children[k].style.minWidth = ""; }
 				for (var i = 0; i < stage.children.length; i++) {
 					w = Math.max(w, stage.children[i].offsetWidth);
 					h = Math.max(h, stage.children[i].offsetHeight);
@@ -812,26 +814,26 @@
 					stage.children[j].style.minWidth = w + "px";
 					stage.children[j].style.justifyContent = c.align;
 				}
+				var scale = Math.min(1, Math.max(1, wrap.clientWidth - 20) / (w || 1), Math.max(1, wrap.clientHeight - (barEl ? 16 : 0)) / (h || 1));
+				var anchor = c.align === "flex-start" ? 0 : c.align === "flex-end" ? 1 : 0.5;
+				stage.style.transformOrigin = (anchor * 100) + "% 50%";
+				stage.style.transform = "scale(" + scale + ")";
+				if (barEl) {
+					barEl.style.left = (stage.offsetLeft + w * (1 - scale) * anchor + w * scale * 0.12) + "px";
+					barEl.style.width = (w * scale * 0.76) + "px";
+					barEl.style.top = (wrap.clientHeight / 2 + h * scale / 2 + 4) + "px";
+				}
 			}
-			size();
-			SSO.fontsReady(size);
 			rotate(stage, c.hold);
 			if (socials.length > 1) {
-				var barEl = document.createElement("div");
+				barEl = document.createElement("div");
 				barEl.className = "cy-bar";
 				barEl.innerHTML = '<i style="background:' + SSO.color(c.fg) + ";animation-duration:" + c.hold + 's"></i>';
 				// Lives beside the stage (not in it) so the rotation doesn't treat it as a slide.
 				wrap.appendChild(barEl);
-				var placeBar = function () {
-					barEl.style.left = (stage.offsetLeft + stage.offsetWidth * 0.12) + "px";
-					barEl.style.right = "auto";
-					barEl.style.width = (stage.offsetWidth * 0.76) + "px";
-					barEl.style.top = (stage.offsetTop + stage.offsetHeight + 4) + "px";
-					barEl.style.bottom = "auto";
-				};
-				placeBar();
-				SSO.fontsReady(placeBar);
 			}
+			size();
+			SSO.fontsReady(onResize(root, size));
 		}
 	});
 

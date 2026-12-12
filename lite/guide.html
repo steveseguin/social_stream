@@ -32,58 +32,65 @@
     <article class="card">
       <a href="./index.html">← Open Lite</a>
       <h1>Get chat into your overlay</h1>
-      <p>Lite connects supported chat sources from your browser or OBS. With the regular overlay link, keep Lite running in a tab or OBS dock. The experimental standalone OBS mode captures and displays chat in one Browser Source.</p>
-      <nav aria-label="Guide sections"><a href="#setup">Setup</a> · <a href="#obs">OBS-only setups</a> · <a href="#sources">Sources</a> · <a href="#existing">Existing setups</a> · <a href="#troubleshooting">Troubleshooting</a></nav>
-      <h2 id="setup">1. Set up your overlay</h2>
+      <p>Keep Lite open while streaming. On a phone, leave it in the foreground with the screen awake. To stream without keeping a phone or browser tab open, use the <a href="#obs">OBS dock</a>.</p>
+      <nav aria-label="Guide sections"><a href="#setup">Setup</a> · <a href="#sources">Sources</a> · <a href="#activity">Activity</a> · <a href="#existing">Existing sessions</a> · <a href="#obs">OBS</a> · <a href="#troubleshooting">Troubleshooting</a></nav>
+      <h2 id="setup">Set up your overlay</h2>
       <ol>
-        <li>Open Lite. A session ID and overlay URL are generated automatically and remembered in this browser.</li>
-        <li>Connect one of the sources below. Use its <strong>Options</strong> button for channel settings.</li>
-        <li>Choose <strong>Copy link</strong>. In OBS, add a <strong>Browser</strong> source and paste the link into its URL field. You can also use <strong>Open dock overlay</strong> to check it in a browser.</li>
-        <li>Choose <strong>Send test message</strong> in Lite. Confirm it appears in the open overlay. A message in Lite's Activity feed alone does not confirm that the overlay received it.</li>
+        <li>In <a href="./index.html">Lite</a>, sign in to YouTube or Twitch, connect a Kick channel, or choose <strong>Add source</strong>. Use <strong>Options</strong> to choose a channel or broadcast.</li>
+        <li>Under <strong>Chat overlay</strong>, choose <strong>Copy link</strong>. In OBS, add a <strong>Browser</strong> source and paste the link into its URL field. To try it in a browser first, choose <strong>Open overlay</strong>.</li>
+        <li>Choose <strong>Send test message</strong> in Lite. Check the open overlay for the sample message. Seeing it in Activity alone doesn't confirm delivery.</li>
       </ol>
-      <p>For a transparent overlay or different message order, open the options beside <strong>Chat Overlay Link</strong>. After changing these options, copy the updated URL into OBS.</p>
-      <h2 id="sources">2. Choose your sources</h2>
-      <p>For an OBS-only setup, choose one of the two workflows below. You do not need a separate desktop browser tab if capture runs in OBS.</p>
+      <p>To change the background, avatars or message order, open <strong>Chat overlay &gt; Settings</strong>. Copy the updated link into OBS after making changes.</p>
+      <h2 id="sources">Choose your sources</h2>
       <table>
         <thead><tr><th scope="col">Source</th><th scope="col">What to do</th></tr></thead>
         <tbody>
-          <tr><th scope="row">YouTube</th><td>Sign in with YouTube. Lite looks for your live broadcast. In Options, you can supply a Video ID or Live Chat ID for a specific broadcast. Polling is the default; the optional streaming API is marked beta. The broadcast must have an available live chat.</td></tr>
-          <tr><th scope="row">Twitch</th><td>Sign in with Twitch. Lite uses your own channel by default; set a different channel in Options. If your authorization expires, sign in again.</td></tr>
-          <tr><th scope="row">Kick</th><td>Enter the channel name in Options and connect. If automatic lookup fails, check the channel spelling, then use the manual chatroom settings if needed.</td></tr>
-          <tr><th scope="row">TikTok</th><td>The integration is currently hidden in the standard Lite panel. It requires a compatible TikTok Chat Reader proxy; a prefilled address does not guarantee service availability. Use the full app for the available TikTok capture options.</td></tr>
+          <tr><th scope="row">YouTube</th><td>Sign in and leave the ID blank to find your live broadcast. <strong>Waiting for live</strong> checks again automatically. For one broadcast, enter its video ID or live chat ID in Options. Use <strong>Remember this ID</strong> to keep it after a reload. Clear the field to return to automatic selection.</td></tr>
+          <tr><th scope="row">Twitch</th><td>Sign in to use your own channel. To follow another channel, enter its name in Options before connecting.</td></tr>
+          <tr><th scope="row">Kick</th><td>Choose <strong>Connect</strong>. If prompted, enter the channel name and press Enter. To switch channels, disconnect, change the name in Options and connect again.</td></tr>
+          <tr><th scope="row">TikTok</th><td>Under <strong>Add source</strong>, choose <strong>TikTok (proxy)</strong>. Enter a live username and the URL of a TikTok Chat Reader proxy you trust. This requires a working proxy.</td></tr>
+          <tr><th scope="row">Streamlabs</th><td>Use your Socket API token for alerts. Enter it again after reloading. The token stays in the open tab.</td></tr>
+          <tr><th scope="row">NinjaChatter</th><td>Enter a public room ID. The room must allow guests.</td></tr>
+          <tr><th scope="row">Nostr</th><td>Enter the live stream's <code>naddr</code> or <code>30311</code> address. Choose a relay that carries its chat.</td></tr>
+          <tr><th scope="row">IRC</th><td>Enter the channel and a free nickname. Use the suggested server or enter the network's secure WebSocket URL.</td></tr>
         </tbody>
       </table>
-      <p><strong>Disconnect</strong> stops that source. For YouTube and Twitch, it keeps your sign-in so you can use <strong>Connect</strong> again. <strong>Sign out</strong> removes the saved authorization in this browser.</p>
-      <h2 id="existing">3. Use your existing Social Stream setup</h2>
-      <p>To feed an existing dock or overlay, open the session options in Lite and enter its session ID. Choose <strong>Save session ID</strong> or press Enter. Changing the ID switches where Lite sends messages; update any browser-source URLs that should follow it.</p>
-      <p>Use only one capture method per channel in the same session. Running Lite alongside extension or desktop capture of the same chat can produce duplicates. You can use Lite for one channel and the full app for other sources.</p>
-      <p>Lite's generated link uses the default session password. Password-protected or custom-server setups may need the full app's connection controls. Lite does not replace the full app's capture, automation, moderation, or overlay customization controls.</p>
-      <p>Activity's <strong>Donations only</strong> and <strong>Text-to-speech</strong> controls apply to the Lite activity view. Keep the main Lite page open when using its activity popout. Treat your overlay URL as private if you do not want others joining that session.</p>
+      <p><strong>Disconnect</strong> stops capture. For YouTube and Twitch, it keeps your sign-in so you can reconnect. <strong>Sign out</strong> removes saved authorization in this browser.</p>
+      <p>Capture each channel in one place. If Lite is already capturing it, turn off capture for that channel in the desktop app or extension.</p>
+      <h2 id="activity">Read chat in Lite</h2>
+      <p>Activity shows up to 80 recent entries, newest first. Scroll down to read older messages and choose <strong>Latest messages</strong> to return to the top. Use the icons above the feed to clear it, open a separate window or switch to full screen. Keep Lite open when using the popout.</p>
+      <p><strong>Donations only</strong> filters the feed, including memberships and bits. <strong>Text-to-speech</strong> reads incoming messages aloud, including messages hidden by the filter. Neither setting changes the regular OBS overlay.</p>
+      <h2 id="existing">Use an existing session</h2>
+      <p>Lite creates a session automatically and saves it in this browser. To use your existing overlays, open <strong>Chat overlay &gt; Settings</strong>, enter their session ID and choose <strong>Save session ID</strong> or press Enter. To start a new session, save a blank field. Update the links in OBS after switching sessions.</p>
+      <p>Keep your overlay URL private. For custom passwords, custom servers or TikTok without a proxy, use the <a href="../">full app</a>.</p>
       <h2 id="obs">Run entirely inside OBS</h2>
-      <h3>Option A: Lite dock + regular overlay</h3>
+      <p>Open <strong>Run entirely inside OBS</strong> under Chat overlay. Configure sources in OBS even if you already tried them on a phone. Choose one setup per channel.</p>
+      <h3>Lite dock and regular overlay</h3>
       <ol>
-        <li>Open <strong>Run entirely inside OBS</strong> in Lite and copy the <strong>OBS custom dock URL</strong> (<code>lite/index.html?view=dock</code>).</li>
-        <li>Add it under OBS's <strong>Custom Browser Docks</strong>. Sign in and configure sources in that dock. Source Options and session settings remain accessible there.</li>
-        <li>Copy the dock's regular overlay URL into an OBS Browser Source. Keep the Lite dock loaded while capturing. The source only displays messages, so it does not need its own provider sign-in.</li>
+        <li>Copy the <strong>OBS custom dock URL</strong> into OBS's <strong>Custom Browser Docks</strong>.</li>
+        <li>Sign in and configure sources in that dock. Keep the dock open while streaming.</li>
+        <li>In the dock, choose <strong>Copy link</strong> and paste the link into an OBS Browser Source. Send a test message to check the overlay.</li>
       </ol>
-      <p>This is the simplest OBS-only workflow: capture lives in the dock and display lives in the Browser Source. Closing the dock stops its capture. A desktop browser is not required once setup is complete.</p>
-      <h3>Option B: One capture-and-overlay Browser Source (experimental)</h3>
+      <h3>Single Browser Source (experimental)</h3>
       <ol>
-        <li>Add the <strong>Standalone capture + overlay URL</strong> (<code>lite/index.html?view=overlay</code>) as an OBS Browser Source.</li>
-        <li>Open <strong>Interact</strong> to configure sources. If already configured, press <strong>Escape</strong> in Interact to reopen setup. Sign-in pages and setup controls are visible in this source, so configure it off-air.</li>
-        <li>Choose <strong>Show overlay</strong>. The page now displays its own incoming chat on a transparent background. It does not need another Lite tab, dock, or relay connection, and does not feed other session overlays.</li>
-        <li>Leave <strong>Shutdown source when not visible</strong> and <strong>Refresh browser source when scene becomes active</strong> off to avoid interrupting capture when changing scenes. See <a href="https://obsproject.com/kb/browser-source" target="_blank" rel="noopener">OBS Browser Source properties</a>.</li>
+        <li>Expand <strong>Single Browser Source</strong> and copy the <strong>Standalone overlay URL</strong> into an OBS Browser Source. It saves its own settings and displays chat only in that source.</li>
+        <li>Set up sources off-air with <strong>Interact</strong>. Sign-in pages and setup controls are visible in the source. If sign-in fails, use the dock setup above.</li>
+        <li>Choose <strong>Show overlay</strong> for transparent output. To reopen setup, press <strong>Escape</strong> in Interact. This view has its own Donations only and Text-to-speech settings.</li>
+        <li>Leave <strong>Shutdown source when not visible</strong> and <strong>Refresh browser source when scene becomes active</strong> off to keep capture running across scene changes. Reuse the same Browser Source in other scenes.</li>
       </ol>
-      <p>Saved valid YouTube/Twitch credentials reconnect on startup. For Kick, opt into <strong>Reconnect this Kick channel automatically in OBS modes</strong> in its Options. Configure the channel first. TikTok remains hidden. Layout starts with all messages visible and speech off, independently of the normal activity view's saved preferences.</p>
-      <p>OBS docks, OBS Browser Sources, and desktop browsers may use different cookie/storage profiles. Do not assume that configuring a dock signs in an independent Browser Source. If sign-in cannot complete inside your OBS Browser Source, use Option A. Native OBS provider authentication still needs live validation; this mode is experimental.</p>
-      <p>Use one capture location per channel. Do not keep a dock capturing the same channel as a standalone capture-and-overlay source. Use OBS's existing-source option when reusing the same capture source across scenes.</p>
+      <p>For automatic startup, turn on <strong>Reconnect in OBS</strong> in each source's Options where available. YouTube and Twitch reconnect while signed in. To switch an older standalone source that shares dock settings to separate settings, copy the current standalone URL and set it up again off-air.</p>
       <h2 id="troubleshooting">Troubleshooting</h2>
       <dl>
-        <dt><strong>My overlay is blank</strong></dt><dd>Check that Lite is still open and the overlay uses the same session ID. Send a test message. If a test arrives but live chat does not, check the source's status and channel. If neither arrives, check the overlay URL and whether your network blocks the relay connection.</dd>
-        <dt><strong>Copy link is blocked</strong></dt><dd>Click the visible overlay URL, then copy the selected text with your keyboard or device's copy menu.</dd>
-        <dt><strong>A source is idle or shows an error</strong></dt><dd>Check its Options and error text. Reconnect after fixing the settings. YouTube and Twitch may require another sign-in if authorization has expired.</dd>
-        <dt><strong>I see duplicate messages</strong></dt><dd>Check for a second Lite tab, extension capture, or desktop capture of the same channel and session. Keep only the intended capture running.</dd>
-        <dt><strong>Settings disappeared</strong></dt><dd>Settings are stored in this browser's local storage. A different browser, private window, or cleared site data uses a different set of settings.</dd>
+        <dt><strong>My overlay is blank</strong></dt>
+        <dd>Keep Lite open and copy the current overlay link into OBS again. If a test message appears but chat doesn't, check the channel and connection status in Sources. If neither appears, try <strong>Open overlay</strong> in a browser and check whether your network blocks the relay.</dd>
+        <dt><strong>Copy link is blocked</strong></dt>
+        <dd>Click the URL to select it, then use your keyboard or device's copy menu.</dd>
+        <dt><strong>A source is idle or shows an error</strong></dt>
+        <dd>Check its Options and reconnect. For YouTube or Twitch, sign in again if authorization expired. For Kick, check the channel spelling before trying manual chatroom settings in Advanced options.</dd>
+        <dt><strong>I see duplicate messages</strong></dt>
+        <dd>Check for a second Lite tab, OBS dock, standalone overlay, extension or desktop capture of the same channel. Keep only one running.</dd>
+        <dt><strong>Settings disappeared</strong></dt>
+        <dd>Use the same browser and profile. Private windows, cleared site data and different profiles use separate settings.</dd>
       </dl>
       <p><a href="./index.html">Return to Lite</a> · <a href="../docs/customoverlays.md">Custom overlay reference</a> · <a href="../">Social Stream Ninja</a></p>
     </article>

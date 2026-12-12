@@ -117,8 +117,10 @@
 			".cat-box{position:relative;transition:transform 1s cubic-bezier(.3,1.4,.5,1);}",
 			".cat-box.hidden{transform:translateY(110%);transition-timing-function:ease-in;}",
 			".cat-bubble{position:absolute;bottom:100%;left:50%;margin-bottom:10px;padding:.5em .9em;border-radius:1em;white-space:nowrap;font-weight:600;transform:translateX(-50%) scale(.6);opacity:0;transition:transform .35s cubic-bezier(.3,1.6,.5,1),opacity .25s;box-shadow:0 4px 14px rgba(0,0,0,.25);}",
+			".cat-bubble{box-sizing:border-box;width:max-content;white-space:normal;overflow-wrap:anywhere;text-align:center;margin-left:var(--shift);}",
 			".cat-bubble.on{transform:translateX(-50%) scale(1);opacity:1;}",
-			".cat-bubble:after{content:'';position:absolute;top:100%;left:50%;margin-left:-8px;border:8px solid transparent;border-top-color:inherit;}"
+			".cat-box.hidden .cat-bubble{opacity:0;}",
+			".cat-bubble:after{content:'';position:absolute;top:100%;left:calc(50% - var(--shift));margin-left:-8px;border:8px solid transparent;border-top-color:inherit;}"
 		].join("\n"),
 		render: function (root, c) {
 			SSO.loadFont(c.font);
@@ -137,11 +139,22 @@
 				bubble.className = "cat-bubble";
 				bubble.style.cssText = "background:" + SSO.color(c.bubblebg) + ";color:" + SSO.color(c.bubblefg) + ";border-color:" + SSO.color(c.bubblebg) + ";font-family:" + SSO.fontStack(c.font) + ";font-size:" + c.fontsize + "px;";
 				box.appendChild(bubble);
+				var fitBubble = function () {
+					bubble.style.maxWidth = Math.max(1, wrap.clientWidth - 32) + "px";
+					var center = box.offsetLeft + box.offsetWidth / 2;
+					var edge = bubble.offsetWidth / 2 + 16;
+					var shift = SSO.clamp(center, edge, wrap.clientWidth - edge) - center;
+					bubble.style.setProperty("--shift", shift + "px");
+				};
+				window.addEventListener("resize", fitBubble);
+				SSO.onCleanup(root, function () { window.removeEventListener("resize", fitBubble); });
+				SSO.fontsReady(fitBubble);
 				var i = 0;
 				var say = function () {
 					bubble.className = "cat-bubble";
 					setTimeout(function () {
-						bubble.innerHTML = esc(msgs[i]);
+						bubble.textContent = msgs[i];
+						fitBubble();
 						bubble.className = "cat-bubble on";
 						i = (i + 1) % msgs.length;
 					}, 300);
@@ -190,7 +203,10 @@
 			var list = String(c.emoji).split(/\s+/).filter(Boolean);
 			if (!list.length) { return; }
 			var name = "sso-float-" + c.dir;
-			var h = window.innerHeight + 100;
+			function fit() { root.style.setProperty("--fz-height", root.clientHeight + "px"); }
+			fit();
+			window.addEventListener("resize", fit);
+			SSO.onCleanup(root, function () { window.removeEventListener("resize", fit); });
 			var dir = c.dir === "down" ? 1 : -1;
 			SSO.addStyle("@keyframes " + name + "{0%{transform:translate(0,0) rotate(0);opacity:0}10%{opacity:1}25%{transform:translate(var(--sw),calc(" + (dir * 0.25) + " * var(--h))) rotate(8deg)}50%{transform:translate(calc(var(--sw) * -1),calc(" + (dir * 0.5) + " * var(--h))) rotate(-8deg)}75%{transform:translate(var(--sw),calc(" + (dir * 0.75) + " * var(--h))) rotate(6deg)}90%{opacity:1}100%{transform:translate(0,calc(" + dir + " * var(--h))) rotate(0);opacity:0}}", name);
 			setInterval(function () {
@@ -200,7 +216,8 @@
 				el.textContent = list[Math.floor(Math.random() * list.length)];
 				var scale = 0.6 + Math.random() * 0.7;
 				var dur = c.speed * (0.8 + Math.random() * 0.4);
-				el.style.cssText += "left:" + (Math.random() * 96) + "%;font-size:" + Math.round(c.size * scale) + "px;--sw:" + Math.round((Math.random() * 0.6 + 0.4) * c.sway) + "px;--h:" + h + "px;animation:" + name + " " + dur + "s linear forwards;";
+				var sway = Math.round((Math.random() * 0.6 + 0.4) * c.sway) * (Math.random() < 0.5 ? -1 : 1);
+				el.style.cssText = "left:clamp(0px," + (Math.random() * 100) + "%,100% - 1.2em);font-size:" + Math.round(c.size * scale) + "px;--sw:" + sway + "px;--h:calc(var(--fz-height) + 2.4em);animation:" + name + " " + dur + "s linear forwards;";
 				root.appendChild(el);
 				setTimeout(function () { el.parentNode && el.parentNode.removeChild(el); }, dur * 1000 + 100);
 			}, 1000 / Math.max(0.2, c.rate));

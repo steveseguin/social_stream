@@ -27,3 +27,14 @@ https://github.com/lyrgard/ffbeEquip
 https://github.com/PokeAPI/sprites
 https://www.fightersgeneration.com/
 https://www.mortalkombatwarehouse.com/
+
+The Turtles use Teenage Mutant Ninja Turtles: Tournament Fighters (Genesis) sprites from NES-SNES-Sprites. Darkwing Duck and Megavolt use their NES sprites from the NES Sprite Archive. The Darkwing Duck sheet is credited to Silverbolt.
+https://www.nes-snes-sprites.com/TeenageMutantNinjaTurtlesTournamentFightersGenesis.html
+https://nes-sprite.resampled.ru/darkwing/
+
+Bugs Bunny uses MUGEN frames shared by scratch-456. Daffy Duck frames are credited to FreddyRemixes via epicsans2016. Road Runner uses Desert Demolition frames shared by KaylaTheSkunkFan. The Wile E. Coyote artwork is by 78jcas322. The Powerpuff Girls artwork is by PJE1225. Samurai Jack uses the artwork shared by Kenny1111111111, credited to Calvin1008 and MunchlaxINC. These sprites were arranged and animated for Pixel Pals. The source link for each character is in the picker.
+
+The Diddy Kong Racing models use Rare's original geometry, textures and animation keyframes. Mario Kart 64 uses Nintendo's original kart sprites from Mario Universe and Super Mario Wiki.
+https://noclip.website/#DiddyKongRacing
+https://www.mariouniverse.com/sprites-n64-mk/
+https://www.mariowiki.com/Gallery:Mario_Kart_64

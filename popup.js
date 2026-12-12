@@ -16553,6 +16553,7 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 			return palsTheme.value === 'nes' || palsTheme.value === 'n64' || palsTheme.value === 'crossover';
 		}
 		function activePalsField(field) {
+			if (field.closest('#pixelpals-crossover-options')) return palsTheme.value === 'crossover';
 			if (field.id === 'pixelpals-sprites') return !usesConsolePals();
 			return usesConsolePals() || !field.closest('#pixelpals-console-options');
 		}
@@ -16571,11 +16572,13 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 			const theme = preview.searchParams.get('theme');
 			const consoleTheme = usesConsolePals();
 			document.getElementById('pixelpals-console-options').hidden = !consoleTheme;
+			document.getElementById('pixelpals-crossover-options').hidden = theme !== 'crossover';
 			document.getElementById('pixelpals-sprites').parentElement.hidden = consoleTheme;
 			link.search = '';
 			if (theme) link.searchParams.set('theme', theme);
 			const pack = consoleTheme ? 'palpack' : 'sprites';
 			if (preview.searchParams.has(pack)) link.searchParams.set(pack, preview.searchParams.get(pack));
+			if (theme === 'crossover' && preview.searchParams.has('palfavorites')) link.searchParams.set('palfavorites',preview.searchParams.get('palfavorites'));
 			picker.href = link.href;
 		}
 		if (palsConfig && crowdConfig) {

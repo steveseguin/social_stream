@@ -496,6 +496,7 @@
 		if (m.type === 'captions') return;
 		var type = String(m.type || '').toLowerCase();
 		if ((only.length && only.indexOf(type) < 0) || hide.indexOf(type) >= 0) return;
+		if (K.crowdAnnouncement && m.event==='raid') K.crowdAnnouncement(m,envelope);
 		if (typeof m.chatname !== 'string' || !m.chatname || m.chatname.length > 400) return;
 		var member = !!m.membership, paid = !!m.hasDonation;
 		var crowdGift = K.crowdGift && K.crowdGift(m, envelope);

@@ -347,11 +347,14 @@ The host column lists hosts from extension registrations in [manifest.json](../.
 
 ### Lite connectors
 
+Open [Lite](../../../lite/index.html) to connect YouTube, Twitch or Kick. [Add source](../../../lite/guide.html#sources) includes TikTok via a Chat Reader proxy and direct browser connections for IRC, Nostr live chat, NinjaChatter guest rooms and Streamlabs alerts.
+
 | File | Registered hosts | Popup keys referenced in file |
 | --- | --- | --- |
 | [lite/plugins/basePlugin.js](../../../lite/plugins/basePlugin.js) |  |  |
 | [lite/plugins/facebookPlugin.js](../../../lite/plugins/facebookPlugin.js) |  |  |
 | [lite/plugins/kickPlugin.js](../../../lite/plugins/kickPlugin.js) |  |  |
+| [lite/plugins/socketPlugins.js](../../../lite/plugins/socketPlugins.js) |  |  |
 | [lite/plugins/tiktokPlugin.js](../../../lite/plugins/tiktokPlugin.js) |  |  |
 | [lite/plugins/twitchPlugin.js](../../../lite/plugins/twitchPlugin.js) |  |  |
 | [lite/plugins/youtubePlugin.js](../../../lite/plugins/youtubePlugin.js) |  |  |

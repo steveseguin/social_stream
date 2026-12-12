@@ -798,6 +798,9 @@ Multi-alert keys use `{n}` for the alert number. For example, `effect2media` set
 | `pagebg` | Solid page background / Page background color / Page background / Custom page background color | credits / param13, textparam13 / credits • emoteswall / param3, textparam3 / emoteswall • eventsdashboard / optionparam17 / eventsdashboard • hypemeter / param4, textparam4 / hypemeter • meta / param29, textparam29 / hypetrain • meta / param24, textparam24 / meta • multialerts / param25, textparam25 / multialerts • reactions / param27, textparam27 / reactions • waitlist / param5, textparam5 / waitlist |
 | `palbottom` | Bottom offset (px) | games / optionparam20 / Pixel Pals |
 | `palbubbles` | Chat bubbles | games / optionparam20 / Pixel Pals |
+| `palcast` | Automatic cast | games / optionparam20 / Crossover Arcade |
+| `palentrance` | Raid entrance | games / optionparam20 / Crossover Arcade |
+| `palfavorites` | Favorite character IDs | games / textparam20 / Crossover Arcade |
 | `palcommands` | Command permissions | games / optionparam20 / Pixel Pals |
 | `palfps` | Frame rate | games / optionparam20 / Pixel Pals |
 | `palicons` | Platform icons | games / optionparam20 / Pixel Pals |

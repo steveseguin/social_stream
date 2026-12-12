@@ -7,6 +7,7 @@
 	var theme=K.word('theme',''), consoleTheme=theme==='nes' || theme==='n64' || theme==='crossover';
 	var poly = theme === 'poly64' && window.SSNPoly64;
 	var adventure=consoleTheme && window.SSNPalAdventure(K,theme,function () { return cast; });
+	var show=adventure && adventure.show;
 	if (adventure) {
 		cast=SSNConsolePals.catalog(theme); roster=Object.keys(cast);
 		K.crowdReward=adventure.rewardKind;
@@ -36,6 +37,7 @@
 		roster=Object.keys(cast); pending=false; packReady=true;
 		if (K.demo && result.pack && Array.isArray(result.pack[theme])) {
 			var added=result.pack[theme].map(function (item) { return item && item.id; }).filter(function (id) { return cast[id]; });
+			if (show && castPreset) added=window.SSNPalCastSelection(cast,roster,castPreset,favoriteIds);
 			added.slice(0,K.names.length).forEach(function (name,i) { K.say(K.names[i],'!avatar '+name); });
 		}
 	},function () { pending=false; });
@@ -44,12 +46,14 @@
 		roster = Object.keys(cast);
 	});
 
-	var groupedCast, gameLists;
+	var groupedCast, gameLists, castPreset=K.word('palcast',''), favoriteIds=(K.params.get('palfavorites')||'').toLowerCase().split(/[\s,]+/);
+	var autoGroup=castPreset+(castPreset==='favorites'?':'+favoriteIds.join(','):'');
 	function pick(c,X) {
 		if (theme==='crossover') {
 			if (groupedCast!==cast) {
 				var byGame=new Map();
-				roster.forEach(function (id) {
+				var pool=window.SSNPalCastSelection(cast,roster,castPreset,favoriteIds);
+				pool.forEach(function (id) {
 					var game=cast[id].game || 'Other';
 					if (!byGame.has(game)) byGame.set(game,[]);
 					byGame.get(game).push(id);
@@ -65,6 +69,7 @@
 					if (!available.has(id)) return id;
 				}
 			}
+			return K.pick(gameLists[first]);
 		}
 		var start = Math.floor(K.hash(c.p.key) * roster.length);
 		var used = new Set(X.crowd.map(function (o) { return o.d.look.name; }));
@@ -76,8 +81,10 @@
 	}
 	function join(c,msg,X) {
 		var look = looks.get(c.p.key) || (adventure && adventure.read(c.p.key));
+		if (show && look && look.autoGroup!==undefined && look.autoGroup!==autoGroup) { look.name=pick(c,X); look.autoGroup=autoGroup; if (pending) look.pickFromPack=true; }
 		if (!look || !look.name) {
 			look = { name:pick(c,X), color:'', hat:'', sparkle:false };
+			if (show) look.autoGroup=autoGroup;
 			if (pack && pending) look.pickFromPack=true;
 		}
 		// Keep progress and the chosen character if a pack is slow or unavailable.
@@ -102,6 +109,7 @@
 		if (msg.text.charAt(0) === '!' && (!adventure || adventure.can(msg))) {
 			if (!costume(c,msg.cmd,msg,X)) c.d.first = msg;
 		}
+		if (show) show.join(c,msg,X);
 	}
 	function avatarId(name) {
 		if (cast[name]) return name;
@@ -131,7 +139,7 @@
 			d.requested = pending && !choice ? unknown : '';
 			if (!arg) choice = pick(c,X);
 			if (!choice && !color) return true;
-			if (choice) { look.name = choice; delete look.preferred; delete look.pickFromPack; }
+			if (choice) { if (show) delete look.autoGroup; look.name = choice; delete look.preferred; delete look.pickFromPack; }
 			look.color = color;
 		} else if (/^colou?r$/.test(cmd)) {
 			if (arg !== 'reset' && arg !== 'off' && !owns(art.colors,arg)) return true;
@@ -277,7 +285,7 @@
 		var d = c.d, sprite = cast[d.look.name], body = sprite.body, time = X.clock;
 		if (d.requested && !pending) {
 			var restored=avatarId(d.requested);
-			if (restored) { d.look.name = restored; delete d.look.preferred; delete d.look.pickFromPack; if (adventure) adventure.save(c); }
+			if (restored) { if (show) delete d.look.autoGroup; d.look.name = restored; delete d.look.preferred; delete d.look.pickFromPack; if (adventure) adventure.save(c); }
 			d.requested = '';
 		}
 		if (packReady && d.look.pickFromPack) {
@@ -296,6 +304,10 @@
 		else if (body === 'hover' || body === 'float' || body === 'wings') c.oy = -17 - Math.sin(time*3+d.phase)*8;
 		else if (body === 'hop' && X.moving(c)) c.oy = -Math.abs(Math.sin(c.step))*17;
 		else c.oy = 0;
+		if (show) {
+			if (d.photoId!==d.look.name) { show.record(c); d.photoId=d.look.name; }
+			show.place(c,X);
+		}
 		if (d.look.sparkle && !K.calm && time - (d.sparkAt || 0) > 0.16) {
 			d.sparkAt = time;
 			K.fx.spark(c.x-c.dir*23,c.gy+c.y+c.oy-22,tint(c),2,62,3,0.42);
@@ -331,6 +343,7 @@
 	// Pixel scenery is optional. The transparent strip is the default OBS view.
 	function floor(g,X) {
 		if (adventure) { adventure.under(g,X); adventure.drawPlatforms(g,X); }
+		if (show) show.under(g,X);
 		if (street !== 'grass' && street !== 'neon') return;
 		if (poly || theme==='n64') return platform(g,X);
 		var grass = street === 'grass', y = X.GY-9;
@@ -407,10 +420,10 @@
 	// Use the usual pixel robot if the artwork fails. A model can still show its poster.
 	function hasConsoleArt(c) {
 		var item = cast[c.d.look.name];
-		return !item.failed || SSNConsolePals.picture(item);
+		return !item.failed || item.stockPortrait || SSNConsolePals.picture(item);
 	}
 	function top(c,X) {
-		if (consoleTheme && hasConsoleArt(c)) return c.act==='nap' ? 55 : cast[c.d.look.name].height;
+		if (consoleTheme && hasConsoleArt(c)) return c.act==='nap' || c.d.down ? 55 : (cast[c.d.look.name].tagHeight || cast[c.d.look.name].height);
 		if (poly && !cast[c.d.look.name].url && c.d.mesh) return c.act==='nap' && !c.d.dance ? 55 : (c.d.mesh.height+3)*modelSize/poly.span;
 		return c.act === 'nap' && !c.d.dance ? 53 : frame(c,'idle',X).height * unit(X);
 	}
@@ -419,14 +432,25 @@
 		var moveAge=X.clock-d.moveAt;
 		var pose=c.act==='nap'?'sleep':moveAge<.85||c.act==='duel'?'special':c.y<0?'jump':
 			d.dance?'dance':X.clock-d.wave<2||c.act==='hug'?'wave':c.act==='run'?'run':X.moving(c)?'walk':'idle';
+		if (show && d.stunt) pose=d.stunt.kind==='formation'?'run':d.bubbleRide?'jump':'special';
+		if (show && d.stunt && d.stunt.kind==='vault' && item.name==='donatello' && item.clips.vault) pose='vault';
+		if (show && d.stunt && d.stunt.kind==='tunnel' && item.name==='roadrunner') pose='run';
+		if (show && d.down) pose='sleep';
+		if (show && d.arrival) pose='jump';
 		K.shadow(g,c.x,gy+1,42,7,.5);
 		g.save(); g.translate(c.x,y);
+		if (show && d.arrival) {
+			var emerge=.52+.48*K.ease(Math.min(1,(X.clock-d.arrival.start)*1.8));
+			g.scale(emerge,emerge);
+		}
+		if (show && c.act==='duck') g.scale(1.1,.62);
+		if (show && item.name==='darkwingduck' && !K.calm && moveAge>=0 && moveAge<1) g.globalAlpha=.18+.82*Math.abs(Math.cos(moveAge*Math.PI));
 		if (c.act==='fly') g.rotate(c.rot);
 		else if (moveAge<.85 && /barrel roll|spin attack/i.test(item.ability) && !K.calm) {
 			g.translate(0,-h/2); g.rotate(c.dir*6.283*K.ease(moveAge/.85)); g.translate(0,h/2);
 		}
 		else if (c.act==='jump' && X.clock-d.flip<.66 && !K.calm) g.rotate(6.283*K.ease((X.clock-d.flip)/.66));
-		if (theme==='crossover' && !item.model && item.frames===1 && !K.calm) {
+		if (theme==='crossover' && !item.model && (item.frames===1 || (item.failed && item.portrait)) && !K.calm) {
 			var stride=pose==='run'?15:pose==='walk'?10:0;
 			if (stride) { g.translate(0,-Math.abs(Math.sin(t*stride))*5); g.rotate(Math.sin(t*stride)*.055); }
 			else if (pose==='wave') g.rotate(c.dir*Math.sin(t*7)*.1);
@@ -452,7 +476,7 @@
 			} });
 		}
 		g.restore();
-		if (pose==='sleep' || d.dance) K.text(g,pose==='sleep'?'z':'\u266b',c.x+28,y-h*.7-10*(t%1),18,'#fff4b1','center');
+		if ((pose==='sleep' && !d.down) || d.dance) K.text(g,pose==='sleep'?'z':'\u266b',c.x+28,y-h*.7-10*(t%1),18,'#fff4b1','center');
 	}
 	function draw(g,c,gy,X) {
 		if (consoleTheme && hasConsoleArt(c)) return drawConsole(g,c,gy,X);
@@ -488,6 +512,7 @@
 	}
 	function over(g,X) {
 		if (adventure) adventure.over(g,X);
+		if (show) show.over(g,X);
 		flights.forEach(function (f) {
 			var t = f.t, x = K.lerp(f.x,f.to.x,t);
 			var y = K.lerp(f.y,f.to.gy+f.to.y+f.to.oy-47,t) - 4*t*(1-t)*139;
@@ -543,7 +568,7 @@
 		},
 		gone:function (c) { c.gone = true; },
 		state:function (X) {
-			return { adventure:adventure && adventure.state(), cast:roster.length, passes:passes, hearts:hearts, cheers:cheers,
+			return { adventure:adventure && adventure.state(), showtime:show && show.state(), cast:roster.length, passes:passes, hearts:hearts, cheers:cheers,
 				players:X.crowd.map(function (c) {
 					var look = c.d.look;
 					return { xp:look.xp, badges:look.badges, name:c.p.name, avatar:look.name, color:look.color || cast[look.name].color, hat:look.hat,
@@ -552,7 +577,7 @@
 		}
 	});
 	if (K.demo) {
-		(consoleTheme ? roster : ['fox','astro','dragon','mage','bunny','ninja','alien']).slice(0,K.names.length).forEach(function (avatar,i) {
+		(show && castPreset ? window.SSNPalCastSelection(cast,roster,castPreset,favoriteIds) : consoleTheme ? roster : ['fox','astro','dragon','mage','bunny','ninja','alien']).slice(0,K.names.length).forEach(function (avatar,i) {
 			K.say(K.names[i],'!avatar '+avatar,{membership:i%3 ? '' : 'demo'});
 		});
 		setTimeout(function () { K.say(K.names[0],'!pass'); K.say(K.names[2],'!hat sprout'); },750);

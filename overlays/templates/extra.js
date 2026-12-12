@@ -126,9 +126,9 @@
 			{ name: "Pixel AFK", tags: ["retro", "gaming"], values: { text: "AFK", font: "Press Start 2P", fontsize: 70 } }
 		],
 		css: [
-			".bo{position:absolute;left:0;top:0;white-space:nowrap;line-height:1;will-change:transform;transition:color .2s,filter .2s;}",
+			".bo{position:absolute;left:0;top:0;white-space:nowrap;line-height:1;transform-origin:0 0;will-change:transform;transition:color .2s,filter .2s;}",
 			".bo img{display:block;max-width:40vw;max-height:40vh;}",
-			".bo-corner{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);font:800 64px system-ui,sans-serif;color:#fff;text-shadow:0 4px 20px rgba(0,0,0,.6);animation:bo-pop 2.4s ease forwards;}",
+			".bo-corner{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);white-space:nowrap;font:800 min(64px,13vmin) system-ui,sans-serif;color:#fff;text-shadow:0 4px 20px rgba(0,0,0,.6);animation:bo-pop 2.4s ease forwards;}",
 			"@keyframes bo-pop{0%{transform:translate(-50%,-50%) scale(.3);opacity:0}15%{transform:translate(-50%,-50%) scale(1.1);opacity:1}80%{opacity:1}100%{opacity:0}}"
 		].join("\n"),
 		render: function (root, c) {
@@ -153,6 +153,10 @@
 				var dt = SSO.frameDelta(t - last);
 				last = t;
 				var W = root.clientWidth, H = root.clientHeight, w = el.offsetWidth, h = el.offsetHeight;
+				// Leave room to travel even when the label is larger than the source.
+				var scale = Math.min(1, 0.86 * W / Math.max(1, w), 0.86 * H / Math.max(1, h));
+				w *= scale;
+				h *= scale;
 				x += dx * c.speed * dt;
 				y += dy * c.speed * dt;
 				var hitX = false, hitY = false;
@@ -166,7 +170,7 @@
 					root.appendChild(pop);
 					setTimeout(function () { if (pop.parentNode) { pop.parentNode.removeChild(pop); } }, 2500);
 				}
-				el.style.transform = "translate(" + x + "px," + y + "px)";
+				el.style.transform = "translate(" + x + "px," + y + "px) scale(" + scale + ")";
 				frameId = requestAnimationFrame(frame);
 			}
 			frameId = requestAnimationFrame(frame);
@@ -198,24 +202,34 @@
 		],
 		css: [
 			".ss{position:absolute;left:0;top:0;right:0;bottom:0;overflow:hidden;}",
-			".ss-i{position:absolute;left:0;top:0;right:0;bottom:0;opacity:0;transition:opacity 1s,transform 1s;display:flex;flex-direction:column;align-items:center;justify-content:center;}",
+			".ss-i{position:absolute;left:0;top:0;right:0;bottom:0;opacity:0;transition:opacity var(--change);display:flex;flex-direction:column;align-items:center;justify-content:center;}",
 			".ss-i img{max-width:100%;max-height:100%;}",
 			".ss-i.on{opacity:1;}",
-			".ss.slide .ss-i{transform:translateX(100%);} .ss.slide .ss-i.on{transform:none;} .ss.slide .ss-i.off{transform:translateX(-100%);opacity:1;}",
-			".ss.zoom .ss-i.on img{animation:ss-zoom 12s linear forwards;} @keyframes ss-zoom{from{transform:scale(1)}to{transform:scale(1.15)}}",
+			".ss.slide .ss-i{transform:translateX(100%);transition:none;} .ss.slide .ss-i.on,.ss.slide .ss-i.off{transform:none;opacity:1;transition:transform var(--change) ease-in-out;} .ss.slide .ss-i.off{transform:translateX(-100%);}",
+			".ss.zoom .ss-i.on img,.ss.zoom .ss-i.off img{animation:ss-zoom var(--zoom) linear forwards;} @keyframes ss-zoom{from{transform:scale(1)}to{transform:scale(1.15)}}",
 			".ss.polaroid{overflow:visible;} .ss.polaroid .ss-i{padding:8%;} .ss.polaroid .ss-i > div{background:#fff;padding:10px 10px 0;box-shadow:0 10px 30px rgba(0,0,0,.4);transform:scale(1.3) rotate(var(--r));transition:transform .7s cubic-bezier(.2,.9,.3,1.2);}",
 			".ss.polaroid .ss-i.on > div,.ss.polaroid .ss-i.was > div{transform:scale(1) rotate(var(--r));} .ss.polaroid .ss-i.was{opacity:1;}",
-			".ss-cap{text-align:center;padding:.15em 0 .3em;color:#333;}",
-			".ss-i > .ss-cap{color:#fff;text-shadow:0 2px 6px rgba(0,0,0,.8);}"
+			".ss-cap{position:relative;flex:none;max-width:100%;overflow-wrap:anywhere;text-align:center;padding:.15em 0 .3em;color:#333;}",
+			".ss-i > img{min-height:0;object-fit:contain;} .ss-i > .ss-cap{color:#fff;text-shadow:0 2px 6px rgba(0,0,0,.8);}"
 		].join("\n"),
 		render: function (root, c) {
 			SSO.loadFont(c.font);
 			var imgs = SSO.lines(c.images);
-			var caps = SSO.lines(c.captions);
-			if (c.shuffle) { imgs.sort(function () { return Math.random() - 0.5; }); }
+			var caps = String(c.captions || "").split(/\r?\n|\|\|/).map(function (s) { return s.trim(); });
+			var change = Math.min(1, c.hold * 0.6);
+			if (c.shuffle) {
+				for (var j = imgs.length - 1; j > 0; j--) {
+					var pick = Math.floor(Math.random() * (j + 1));
+					var src = imgs[j], caption = caps[j];
+					imgs[j] = imgs[pick]; caps[j] = caps[pick];
+					imgs[pick] = src; caps[pick] = caption;
+				}
+			}
 			var el = document.createElement("div");
 			el.className = "ss " + c.transition;
 			el.style.cssText = "font-family:" + SSO.fontStack(c.font) + ";font-size:" + c.fontsize + "px;";
+			el.style.setProperty("--change", change + "s");
+			el.style.setProperty("--zoom", (c.hold + change) + "s");
 			el.innerHTML = imgs.map(function (src, i) {
 				var img = '<img src="' + esc(src) + '" alt="" style="border-radius:' + c.radius + "px;" + (c.fit === "cover" ? "width:100%;height:100%;object-fit:cover;" : "") + '">';
 				var cap = caps[i] ? '<div class="ss-cap">' + esc(caps[i]) + "</div>" : "";
@@ -228,7 +242,7 @@
 				// The print has no fixed height, so a percentage limit on the photo does nothing and a tall photo
 				// pushed the border and caption off the source. Size the photo from the source instead.
 				var fitPile = function () {
-					var capH = caps.length ? c.fontsize * 1.75 : 10;
+					var capH = caps.some(Boolean) ? c.fontsize * 1.75 : 10;
 					var maxH = Math.max(40, Math.round(el.clientHeight * 0.8 - capH - 10));
 					var maxW = Math.max(40, Math.round(el.clientWidth * 0.8 - 20));
 					var photos = el.querySelectorAll("img");
@@ -249,7 +263,7 @@
 					prev.className = "ss-i was";
 				} else {
 					prev.className = "ss-i off";
-					setTimeout(function () { prev.className = "ss-i"; }, 1000);
+					setTimeout(function () { if (prev.classList.contains("off")) prev.className = "ss-i"; }, change * 1000);
 				}
 				items[i].className = "ss-i on";
 			}, c.hold * 1000);
@@ -486,13 +500,16 @@
 		css: [
 			".ft-wrap{position:absolute;left:0;top:0;right:0;bottom:0;display:flex;align-items:center;justify-content:center;}",
 			".ft{position:relative;overflow:hidden;}",
-			".ft.bowl{width:86%;height:0;padding-bottom:80%;border-radius:50% 50% 46% 46%/55% 55% 45% 45%;box-shadow:inset 0 0 0 4px rgba(255,255,255,.55),inset -20px -10px 40px rgba(255,255,255,.12),0 20px 40px rgba(0,0,0,.35);}",
-			".ft.tank{width:92%;height:0;padding-bottom:70%;border-radius:10px;box-shadow:inset 0 0 0 6px rgba(220,240,255,.55),0 20px 40px rgba(0,0,0,.35);}",
+			".ft.bowl{width:86%;height:80%;border-radius:50% 50% 46% 46%/55% 55% 45% 45%;}",
+			".ft.tank{width:92%;height:70%;border-radius:10px;}",
+			".ft:not(.strip){box-shadow:0 12px 26px rgba(0,0,0,.27);}",
+			".ft:not(.strip)::after{content:'';position:absolute;left:0;right:0;top:0;bottom:0;border-radius:inherit;pointer-events:none;box-shadow:inset 0 0 0 4px rgba(230,250,255,.48),inset -12px -6px 28px rgba(185,232,255,.18);}",
 			".ft.strip{position:absolute;left:0;right:0;bottom:0;height:100%;}",
 			".ft-in{position:absolute;left:0;top:0;right:0;bottom:0;}",
-			".ft.bowl .ft-in{top:14%;}",
+			".ft.bowl .ft-in{top:14%;box-shadow:0 -2px 0 rgba(213,249,255,.7);}",
 			".ft-glare{position:absolute;left:12%;top:18%;width:14%;height:38%;border-radius:50%;background:linear-gradient(180deg,rgba(255,255,255,.45),rgba(255,255,255,0));transform:rotate(18deg);pointer-events:none;}",
-			".ft-sign{position:absolute;right:6%;bottom:4%;background:#fffbe6;color:#333;font:600 14px 'Kalam',cursive;padding:.2em .6em;border-radius:4px;transform:rotate(-3deg);box-shadow:0 2px 6px rgba(0,0,0,.3);}"
+			".ft-sign{position:absolute;right:6%;bottom:4%;max-width:80%;overflow-wrap:anywhere;background:#fffbe6;color:#333;font:600 14px 'Kalam',cursive;padding:.2em .6em;border-radius:4px;transform:rotate(-3deg);box-shadow:0 2px 6px rgba(0,0,0,.3);}",
+			".ft.bowl .ft-sign{right:auto;left:50%;bottom:8%;max-width:48%;width:max-content;text-align:center;transform:translateX(-50%) rotate(-3deg);}"
 		].join("\n"),
 		render: function (root, c) {
 			SSO.loadFont("Kalam");
@@ -506,12 +523,22 @@
 			tank.appendChild(inner);
 			wrap.appendChild(tank);
 			root.appendChild(wrap);
+			if (c.shape !== "strip") {
+				function fitGlass() {
+					var size = Math.min(root.clientWidth, root.clientHeight) + "px";
+					wrap.style.width = wrap.style.height = size;
+					wrap.style.margin = "auto";
+				}
+				fitGlass();
+				window.addEventListener("resize", fitGlass);
+				SSO.onCleanup(root, function () { window.removeEventListener("resize", fitGlass); });
+			}
 			if (c.shape !== "strip") { tank.insertAdjacentHTML("beforeend", '<div class="ft-glare"></div>'); }
 			if (c.label) { tank.insertAdjacentHTML("beforeend", '<div class="ft-sign">' + esc(c.label) + "</div>"); }
 			if (c.realistic && SSO.ENGINES.reef) {
 				SSO.startEngine("reef", inner, { c1: c.water2, c2: c.water, c3: c.sand, count: Math.max(3, c.count), transparent: c.shape === "strip", speed: c.speed });
 			} else {
-				SSO.startEngine("aquarium", inner, { transparent: true, count: c.count, speed: c.speed, c3: c.sand, fishSize: c.shape === "strip" ? 1.3 : 1.9 });
+				SSO.startEngine("aquarium", inner, { transparent: true, count: c.count, speed: c.speed, c3: c.sand, shape: c.shape, fishSize: c.shape === "strip" ? 1.3 : 1.9 });
 			}
 		}
 	});

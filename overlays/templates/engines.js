@@ -435,35 +435,51 @@
 			var fish = [], bubbles = [], weeds = [];
 			function W() { return cv.width; } function H() { return cv.height; }
 			var n = o.count || 9;
+			var glass = o.shape === "bowl" || o.shape === "tank";
+			var width = W(), height = H();
 			for (var i = 0; i < n; i++) {
 				var c = FISH_COLORS[i % FISH_COLORS.length];
-				var sz = H() * (0.035 + Math.random() * 0.035) * (o.fishSize || 1);
-				fish.push({ x: Math.random() * W(), y: H() * (0.15 + Math.random() * 0.6), vx: (Math.random() < 0.5 ? -1 : 1) * (0.4 + Math.random() * 0.6), vy: 0, s: sz, c: c, ph: Math.random() * 6, ty: H() * Math.random(), kind: i % 3 });
+				var sz = H() * (0.035 + Math.random() * 0.035) * (o.fishSize || 1) * Math.min(1, Math.sqrt(8 / n));
+				var dir = Math.random() < 0.5 ? -1 : 1;
+				var depth = 0.16 + (i * 0.618 + Math.random() * 0.12) % 1 * 0.56;
+				fish.push({ x: W() * (0.17 + 0.66 * (i + Math.random()) / n), y: H() * depth, vx: dir * (0.4 + Math.random() * 0.6), facing: dir, vy: 0, s: sz, c: c, ph: Math.random() * 6, ty: H() * depth, kind: i % 3 });
 			}
-			for (var w = 0; w < Math.round(W() / 90); w++) { weeds.push({ x: Math.random() * W(), h: H() * (0.15 + Math.random() * 0.3), ph: Math.random() * 6, c: Math.random() < 0.5 ? "#2f9e44" : "#5c940d" }); }
+			function plantBed() {
+				var count = Math.max(4, Math.round(W() / 75));
+				weeds = [];
+				for (var w = 0; w < count; w++) {
+					var x = (w + 0.2 + Math.random() * 0.6) / count;
+					weeds.push({ x: W() * x, h: H() * (0.08 + Math.abs(x - 0.5) * 0.62 + Math.random() * 0.09), ph: Math.random() * 6 });
+				}
+			}
+			plantBed();
 			function sand() {
 				g.fillStyle = SSO.color(o.c3);
 				g.beginPath();
 				g.moveTo(0, H());
-				for (var x = 0; x <= W(); x += W() / 20) { g.lineTo(x, H() * 0.9 + Math.sin(x / W() * 9) * H() * 0.015); }
+				for (var x = 0; x <= 40; x++) { g.lineTo(x / 40 * W(), H() * (0.9 + Math.sin(x / 40 * 9) * 0.015)); }
 				g.lineTo(W(), H());
 				g.fill();
+				// Fixed grains and small stones stay put as the current moves the leaves.
+				for (var j = 0; j < 90; j++) {
+					var r = H() * (0.003 + (j % 8) * 0.0008);
+					g.fillStyle = j % 3 ? "rgba(79,51,54,.18)" : "rgba(255,251,219,.55)";
+					g.beginPath(); g.ellipse((j * 0.618 % 1) * W(), H() * (0.93 + (j * 0.317 % 1) * 0.07), r * 1.6, r, 0, 0, 6.283); g.fill();
+				}
 			}
 			function drawFish(f) {
-				var dir = f.vx >= 0 ? 1 : -1;
 				var wag = Math.sin(f.ph) * 0.35;
 				g.save();
 				g.translate(f.x, f.y);
-				g.scale(dir, 1);
-				g.rotate(f.vy * 0.15);
+				g.scale((f.facing < 0 ? -1 : 1) * (0.35 + 0.65 * Math.abs(f.facing)), 1);
+				g.rotate(f.vy * 0.45);
 				var s = f.s;
 				// tail
 				g.fillStyle = f.c[1];
 				g.beginPath();
 				g.moveTo(-s * 0.9, 0);
-				g.lineTo(-s * 1.7, -s * 0.55 + wag * s);
-				g.lineTo(-s * 1.55, wag * s * 0.5);
-				g.lineTo(-s * 1.7, s * 0.55 + wag * s);
+				g.quadraticCurveTo(-s * 1.25, -s * 0.42, -s * 1.7, -s * 0.55 + wag * s);
+				g.quadraticCurveTo(-s * 1.44, wag * s, -s * 1.7, s * 0.55 + wag * s);
 				g.closePath();
 				g.fill();
 				// body
@@ -487,6 +503,13 @@
 				g.moveTo(-s * 0.2, -s * 0.4);
 				g.quadraticCurveTo(s * 0.1, -s * (f.kind === 1 ? 1.2 : 0.95), s * 0.4, -s * 0.42);
 				g.fill();
+				g.beginPath();
+				g.moveTo(s * 0.14, 0);
+				g.quadraticCurveTo(-s * 0.55, -s * 0.15, -s * 0.52, s * (0.32 + wag * 0.45));
+				g.quadraticCurveTo(-s * 0.14, s * 0.43, s * 0.14, 0);
+				g.fill();
+				g.fillStyle = "rgba(255,255,255,.32)";
+				g.beginPath(); g.ellipse(-s * 0.27, -s * 0.28, s * 0.37, s * 0.055, -0.15, 0, 6.283); g.fill();
 				// eye
 				g.fillStyle = "#fff";
 				g.beginPath(); g.arc(s * 0.62, -s * 0.1, s * 0.16, 0, 6.283); g.fill();
@@ -496,6 +519,12 @@
 			}
 			return loop(function (t, dt) {
 				dt *= o.speed || 1;
+				if (width !== W() || height !== H()) {
+					fish.forEach(function (f) {
+						f.x *= W() / width; f.y *= H() / height; f.ty *= H() / height; f.s *= H() / height;
+					});
+					width = W(); height = H(); bubbles = []; plantBed();
+				}
 				if (o.transparent) { g.clearRect(0, 0, W(), H()); }
 				else {
 					var bg = g.createLinearGradient(0, 0, 0, H());
@@ -517,24 +546,29 @@
 				}
 				if (o.sand !== false) { sand(); }
 				weeds.forEach(function (wd) {
-					g.strokeStyle = wd.c;
-					g.lineWidth = Math.max(3, W() / 300);
-					g.lineCap = "round";
-					g.beginPath();
-					g.moveTo(wd.x, H() * 0.93);
-					var sw = Math.sin(t * 0.8 + wd.ph) * H() * 0.03;
-					g.bezierCurveTo(wd.x + sw, H() * 0.93 - wd.h * 0.4, wd.x - sw, H() * 0.93 - wd.h * 0.7, wd.x + sw * 1.4, H() * 0.93 - wd.h);
-					g.stroke();
+					var y = H() * 0.93, sw = Math.sin(t * 0.8 + wd.ph) * wd.h * 0.12;
+					for (var leaf = -1; leaf <= 1; leaf++) {
+						var h = wd.h * (leaf ? 0.65 + leaf * 0.08 : 1), bend = sw + leaf * h * 0.39;
+						g.fillStyle = leaf === 0 ? "#259d86" : leaf < 0 ? "#167c71" : "#68bd79";
+						g.beginPath();
+						g.moveTo(wd.x, y);
+						g.bezierCurveTo(wd.x - h * 0.18, y - h * 0.35, wd.x + bend, y - h * 0.55, wd.x + bend, y - h);
+						g.bezierCurveTo(wd.x + bend + h * 0.21, y - h * 0.65, wd.x, y - h * 0.25, wd.x, y);
+						g.fill();
+					}
 				});
 				fish.forEach(function (f) {
 					f.ph += dt * (6 + Math.abs(f.vx) * 4);
 					if (Math.random() < dt * 0.15) { f.ty = H() * (0.12 + Math.random() * 0.65); }
 					if (Math.random() < dt * 0.05) { f.vx = -f.vx; }
-					f.vy += ((f.ty - f.y) * 0.002 - f.vy * 0.8) * dt * 4;
-					f.x += f.vx * f.s * 2.2 * dt;
+					f.vy += ((f.ty - f.y) / H() - f.vy * 0.8) * dt * 4;
+					f.facing += SSO.clamp((f.vx > 0 ? 1 : -1) - f.facing, -dt * 5, dt * 5);
+					f.x += Math.abs(f.vx) * f.facing * f.s * 2.2 * dt;
 					f.y += f.vy * f.s * dt;
-					if (f.x > W() + f.s * 2 || f.x < -f.s * 2) { f.vx = -f.vx; f.x = SSO.clamp(f.x, -f.s * 2, W() + f.s * 2); }
-					if (Math.random() < dt * 0.3) { bubbles.push({ x: f.x + (f.vx > 0 ? f.s : -f.s), y: f.y, r: f.s * 0.08, v: 1 }); }
+					var edge = glass ? f.s * 1.65 : -f.s * 2;
+					if (o.shape === "bowl") { edge += W() * Math.pow(f.y / H() - 0.48, 2); }
+					if ((f.x > W() - edge && f.vx > 0) || (f.x < edge && f.vx < 0)) { f.vx = -f.vx; }
+					if (Math.random() < dt * 0.3) { bubbles.push({ x: f.x + f.facing * f.s, y: f.y, r: f.s * 0.08, v: 1 }); }
 					drawFish(f);
 				});
 				if (Math.random() < dt * 4) { bubbles.push({ x: W() * (0.1 + 0.8 * Math.random()), y: H() * 0.95, r: 2 + Math.random() * 4, v: 1 + Math.random() }); }
@@ -542,7 +576,7 @@
 				g.lineWidth = 1.2;
 				bubbles = bubbles.filter(function (b) {
 					b.y -= b.v * H() * 0.08 * dt;
-					b.x += Math.sin(b.y / 20) * 0.4;
+					b.x += Math.sin(b.y / 20) * 18 * dt;
 					g.beginPath(); g.arc(b.x, b.y, b.r, 0, 6.283); g.stroke();
 					return b.y > -10;
 				});

@@ -659,7 +659,12 @@ document.addEventListener("DOMContentLoaded", function () {
 
 	var timer;
 	function update(now) {
-		var query = SSO.buildQuery(def, cfg) + (extra.toString() ? "&" + extra.toString() : "");
+		// Keep the upload available in the form, but out of shared links when another picture is selected.
+		var settings = cfg;
+		if (def.id === "clock" && cfg.picture !== "custom" && cfg.image) {
+			settings = Object.assign({}, cfg, { image: "" });
+		}
+		var query = SSO.buildQuery(def, settings) + (extra.toString() ? "&" + extra.toString() : "");
 		var s = currentSize();
 		if (document.activeElement !== $("w")) { $("w").value = s[0]; }
 		if (document.activeElement !== $("h")) { $("h").value = s[1]; }

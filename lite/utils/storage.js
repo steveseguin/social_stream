@@ -1,9 +1,13 @@
-const PREFIX = 'ssn-lite::';
+let prefix = 'ssn-lite::';
 
 export const storage = {
+  // New standalone links have a separate profile. Keep the original keys for existing URLs.
+  useStandaloneProfile() {
+    prefix = 'ssn-lite-standalone::';
+  },
   get(key, fallback = null) {
     try {
-      const raw = localStorage.getItem(PREFIX + key);
+      const raw = localStorage.getItem(prefix + key);
       if (raw === null) {
         return fallback;
       }
@@ -19,14 +23,14 @@ export const storage = {
         this.remove(key);
         return;
       }
-      localStorage.setItem(PREFIX + key, JSON.stringify(value));
+      localStorage.setItem(prefix + key, JSON.stringify(value));
     } catch (err) {
       console.warn('Storage set failed', key, err);
     }
   },
   remove(key) {
     try {
-      localStorage.removeItem(PREFIX + key);
+      localStorage.removeItem(prefix + key);
     } catch (err) {
       console.warn('Storage remove failed', key, err);
     }

@@ -40,6 +40,9 @@
 <label>Size (%) <input id="pals-scale" type="number" min="20" max="150" placeholder="100"></label>
 <label>Max avatars <input id="pals-max" type="number" min="4" max="60" placeholder="24"></label>
 </div><div id="pals-console-fields" hidden><div class="connection-fields">
+<label data-crossover-field hidden>Automatic cast <select data-pal-option="palcast"><option value="">Entire cast</option><option value="cartoons">Cartoons vs. Arcade</option><option value="fantasy">Final Fantasy vs. Doom</option><option value="halloween">Halloween</option><option value="favorites">Favorites</option></select></label>
+<label data-crossover-field hidden>Favorite character IDs <input type="text" data-pal-option="palfavorites" placeholder="leonardo, cloud, doomguy"></label>
+<label data-crossover-field hidden>Raid entrance <select data-pal-option="palentrance"><option value="">Rotate entrances</option><option value="bus">Bus</option><option value="ship">Pirate ship</option><option value="pipe">Warp pipe</option><option value="off">Off</option></select></label>
 <label>Character pack <input type="text" pattern="local|https://.+" placeholder="local or https://example.com/pals.json" data-pal-option="palpack"></label>
 <label>Scenery <select data-pal-option="palscene"><option value="">Transparent</option><option value="day">Daytime hills</option><option value="night">Night hills and fireflies</option></select></label>
 <label>Jump platforms <select data-pal-option="palplatforms"><option value="">Hide</option><option value="on">Show</option></select></label>

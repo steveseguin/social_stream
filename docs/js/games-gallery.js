@@ -18,7 +18,8 @@
         if(!consoleTheme()) return;
         consoleInputs.forEach(function(field){
             var key=field.dataset.palOption;
-            if((!picker||key==='palpack') && field.value && field.checkValidity()) url.searchParams.set(key,field.value);
+            if (field.closest('[data-crossover-field]') && palsTheme!=='crossover') return;
+            if((!picker||key==='palpack'||key==='palfavorites') && field.value && field.checkValidity()) url.searchParams.set(key,field.value);
         });
     }
     var crowds=['chatcrowd','pixelpals','bitbunch','pixelheroes','petparade','monstermob','moonwalkers','botsquad'];
@@ -166,7 +167,7 @@
                 img.src=sourceURL(imagePath);
                 var address=new URL(sourceURL('pixel-pals.html'));
                 if(palsTheme) address.searchParams.set('theme',palsTheme);
-                if(consoleFields) consoleFields.hidden=!consoleTheme();
+                if(consoleFields) { consoleFields.hidden=!consoleTheme(); consoleFields.querySelectorAll('[data-crossover-field]').forEach(function(label){label.hidden=palsTheme!=='crossover';}); }
                 addConsoleOptions(address,true);
                 picker.href=address.href;
             }

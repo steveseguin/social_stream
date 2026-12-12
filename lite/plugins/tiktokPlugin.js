@@ -122,6 +122,8 @@ export class TikTokPlugin extends BasePlugin {
     });
 
     this.uniqueIdInput = null;
+    this.publicChat = Boolean(options.publicChat);
+    this.allowCancel = true;
     this.serverInput = null;
     this.scriptInput = null;
     this.sessionIdInput = null;
@@ -174,45 +176,12 @@ export class TikTokPlugin extends BasePlugin {
     serverInput.type = 'url';
     serverInput.placeholder = 'https://your-proxy.example.com';
     serverInput.autocomplete = 'off';
-    serverInput.value = storage.get(SERVER_URL_KEY, '');
+    serverInput.value = storage.get(SERVER_URL_KEY, '') || 'https://tiktok.socialstream.ninja:8089';
     serverInput.addEventListener('change', () => {
       storage.set(SERVER_URL_KEY, normalizeServerUrl(serverInput.value));
       this.refreshStatus();
     });
     serverRow.append(serverLabel, serverInput);
-
-    const scriptRow = document.createElement('label');
-    scriptRow.className = 'field';
-    const scriptLabel = document.createElement('span');
-    scriptLabel.className = 'field__label';
-    scriptLabel.textContent = 'Custom connector script URL (optional)';
-    const scriptInput = document.createElement('input');
-    scriptInput.type = 'url';
-    scriptInput.placeholder = 'Overrides default connector script';
-    scriptInput.autocomplete = 'off';
-    scriptInput.value = storage.get(SCRIPT_URL_KEY, '');
-    scriptInput.addEventListener('change', () => {
-      const normalized = normalizeScriptOverride(scriptInput.value);
-      scriptInput.value = normalized;
-      storage.set(SCRIPT_URL_KEY, normalized);
-      this.connectorLoaded = false;
-    });
-    scriptRow.append(scriptLabel, scriptInput);
-
-    const sessionRow = document.createElement('label');
-    sessionRow.className = 'field';
-    const sessionLabel = document.createElement('span');
-    sessionLabel.className = 'field__label';
-    sessionLabel.textContent = 'TikTok session cookie (optional, helps with connection issues)';
-    const sessionInput = document.createElement('input');
-    sessionInput.type = 'password';
-    sessionInput.placeholder = 'sessionid cookie value from TikTok.com';
-    sessionInput.autocomplete = 'off';
-    sessionInput.value = storage.get(SESSION_ID_KEY, '');
-    sessionInput.addEventListener('change', () => {
-      storage.set(SESSION_ID_KEY, sessionInput.value.trim());
-    });
-    sessionRow.append(sessionLabel, sessionInput);
 
     const toggles = document.createElement('div');
     toggles.className = 'field field--checkbox-group';
@@ -265,12 +234,52 @@ export class TikTokPlugin extends BasePlugin {
     likeTotals.append(totalsInput, document.createTextNode('Relay like totals'));
     toggles.append(includeGifts, includeFollows, includeLikes, likeTotals);
 
-    container.append(idRow, serverRow, sessionRow, scriptRow, toggles);
+    if (this.publicChat) {
+      serverLabel.textContent = 'TikTok Chat Reader proxy URL';
+      container.append(idRow, serverRow, toggles);
+      [idInput, serverInput].forEach(input => input.addEventListener('keydown', event => {
+        if (event.key === 'Enter') this.handleConnect();
+      }));
+    } else {
+      const scriptRow = document.createElement('label');
+      scriptRow.className = 'field';
+      const scriptLabel = document.createElement('span');
+      scriptLabel.className = 'field__label';
+      scriptLabel.textContent = 'Custom connector script URL (optional)';
+      const scriptInput = document.createElement('input');
+      scriptInput.type = 'url';
+      scriptInput.placeholder = 'Overrides default connector script';
+      scriptInput.autocomplete = 'off';
+      scriptInput.value = storage.get(SCRIPT_URL_KEY, '');
+      scriptInput.addEventListener('change', () => {
+        const normalized = normalizeScriptOverride(scriptInput.value);
+        scriptInput.value = normalized;
+        storage.set(SCRIPT_URL_KEY, normalized);
+        this.connectorLoaded = false;
+      });
+      scriptRow.append(scriptLabel, scriptInput);
+
+      const sessionRow = document.createElement('label');
+      sessionRow.className = 'field';
+      const sessionLabel = document.createElement('span');
+      sessionLabel.className = 'field__label';
+      sessionLabel.textContent = 'TikTok session cookie (optional, helps with connection issues)';
+      const sessionInput = document.createElement('input');
+      sessionInput.type = 'password';
+      sessionInput.placeholder = 'sessionid cookie value from TikTok.com';
+      sessionInput.autocomplete = 'off';
+      sessionInput.value = storage.get(SESSION_ID_KEY, '');
+      sessionInput.addEventListener('change', () => {
+        storage.set(SESSION_ID_KEY, sessionInput.value.trim());
+      });
+      sessionRow.append(sessionLabel, sessionInput);
+      container.append(idRow, serverRow, sessionRow, scriptRow, toggles);
+      this.scriptInput = scriptInput;
+      this.sessionIdInput = sessionInput;
+    }
 
     this.uniqueIdInput = idInput;
     this.serverInput = serverInput;
-    this.scriptInput = scriptInput;
-    this.sessionIdInput = sessionInput;
     this.includeGiftsInput = includeGiftsInput;
     this.includeFollowsInput = includeFollowsInput;
     this.includeLikesInput = includeLikesInput;
@@ -279,6 +288,9 @@ export class TikTokPlugin extends BasePlugin {
   }
 
   refreshStatus() {
+    if (this.publicChat && this.uniqueIdInput) {
+      this.uniqueIdInput.readOnly = this.serverInput.readOnly = this.state === 'connected' || this.state === 'connecting';
+    }
     if (!this.statusLabel) {
       return;
     }
@@ -298,11 +310,11 @@ export class TikTokPlugin extends BasePlugin {
       return;
     }
 
-    await loadScriptSequential(SOCKET_IO_SOURCES, { timeout: 15000 });
+    if (!window.io) await loadScriptSequential(SOCKET_IO_SOURCES, { timeout: 15000 });
 
     const scriptOverride = (customSources && customSources.length ? customSources : []);
     const connectorSources = scriptOverride.length ? scriptOverride : CONNECTOR_SOURCES;
-    await loadScriptSequential(connectorSources, { timeout: 15000 });
+    if (!this.publicChat || !window.TikTokIOConnection) await loadScriptSequential(connectorSources, { timeout: 15000 });
 
     if (typeof window.TikTokIOConnection !== 'function') {
       throw new Error('TikTok connector script did not expose TikTokIOConnection.');
@@ -344,6 +356,11 @@ export class TikTokPlugin extends BasePlugin {
 
     addListener('tiktokDisconnected', (reason) => {
       this.resetLikeTotal();
+      if (this.publicChat && this.state === 'connected') {
+        this.cleanupConnector();
+        this.reportError(new Error('TikTok disconnected. Check the stream and proxy, then reconnect.'));
+        return;
+      }
       this.log(`TikTok disconnected: ${reason}`);
       this.setState('idle');
     });
@@ -351,6 +368,7 @@ export class TikTokPlugin extends BasePlugin {
     addListener('streamEnd', () => {
       this.resetLikeTotal();
       this.log('TikTok stream ended');
+      if (this.publicChat) this.handleDisconnect();
     });
 
     addListener('chat', (data) => this.handleChatEvent(data));
@@ -369,6 +387,7 @@ export class TikTokPlugin extends BasePlugin {
       }
     };
 
+    if (this.publicChat) return options;
     // Include sessionId if provided
     const sessionId = (this.sessionIdInput ? this.sessionIdInput.value : storage.get(SESSION_ID_KEY, '')).trim();
     if (sessionId) {
@@ -376,6 +395,10 @@ export class TikTokPlugin extends BasePlugin {
     }
 
     return options;
+  }
+
+  shouldAutoConnect() {
+    return super.shouldAutoConnect() && !this.card.hidden && Boolean(this.uniqueIdInput.value.trim() && this.serverInput.value.trim());
   }
 
   async enable() {
@@ -391,6 +414,16 @@ export class TikTokPlugin extends BasePlugin {
     }
 
     let uniqueId = normalizeUniqueId(this.uniqueIdInput ? this.uniqueIdInput.value : storage.get(UNIQUE_ID_KEY, ''));
+    if (this.publicChat && (!uniqueId || /\s/.test(uniqueId) || !this.serverInput.value.trim())) {
+      this.toggleSettings(true);
+      this.setState('idle');
+      const field = !uniqueId || /\s/.test(uniqueId) ? this.uniqueIdInput : this.serverInput;
+      field.focus();
+      field.setCustomValidity(field === this.uniqueIdInput ? 'Enter a TikTok username without spaces.' : 'Enter your TikTok Chat Reader proxy URL.');
+      field.addEventListener('input', () => field.setCustomValidity(''), { once: true });
+      field.reportValidity();
+      return;
+    }
     if (!uniqueId) {
       // Prompt for username
       const response = window.prompt('Enter the TikTok username to monitor (without @):', '');
@@ -439,13 +472,17 @@ export class TikTokPlugin extends BasePlugin {
     storage.set(UNIQUE_ID_KEY, uniqueId);
 
     const serverUrl = normalizeServerUrl(this.serverInput ? this.serverInput.value : storage.get(SERVER_URL_KEY, ''));
+    if (this.publicChat && !/^https?:\/\//i.test(serverUrl)) {
+      this.reportError(new Error('Enter a full TikTok Chat Reader proxy URL.'));
+      return;
+    }
     if (!serverUrl) {
       this.reportError(new Error('Enter the proxy server URL hosting TikTok-Chat-Reader.'));
       return;
     }
     storage.set(SERVER_URL_KEY, serverUrl);
 
-    const scriptOverrideRaw = (this.scriptInput ? this.scriptInput.value : storage.get(SCRIPT_URL_KEY, '') || '').trim();
+    const scriptOverrideRaw = this.publicChat ? '' : (this.scriptInput ? this.scriptInput.value : storage.get(SCRIPT_URL_KEY, '') || '').trim();
     const scriptOverride = normalizeScriptOverride(scriptOverrideRaw);
     if (scriptOverrideRaw && !scriptOverride) {
       this.reportError(new Error('Custom connector script URL must be a relative path or HTTP(S) URL.'));
@@ -456,7 +493,7 @@ export class TikTokPlugin extends BasePlugin {
     }
     if (scriptOverride) {
       storage.set(SCRIPT_URL_KEY, scriptOverride);
-    } else {
+    } else if (!this.publicChat) {
       storage.remove(SCRIPT_URL_KEY);
     }
 
@@ -487,6 +524,11 @@ export class TikTokPlugin extends BasePlugin {
     }
   }
 
+  publish(payload, options) {
+    if (this.publicChat) delete payload.raw;
+    super.publish(payload, options);
+  }
+
   handleChatEvent(payload) {
     if (!payload) {
       return;
@@ -501,7 +543,7 @@ export class TikTokPlugin extends BasePlugin {
     const avatar = payload.profilePictureUrl || payload.profile_picture_url || payload.user?.profilePictureUrl || payload.user?.avatarThumb || '';
 
     const message = {
-      id: `tiktok-${payload.msg_id || payload.id || Date.now()}`,
+      id: `tiktok-${payload.msgId || payload.msg_id || payload.common?.msgId || payload.id || 'local-' + BasePlugin.nextMessageId()}`,
       type: 'tiktok',
       chatname: displayName,
       chatmessage: safeHtml(messageText),
@@ -534,7 +576,7 @@ export class TikTokPlugin extends BasePlugin {
     const diamondCount = toNumber(payload.diamondCount || payload.diamond_count || payload.value || payload.coins);
 
     const message = {
-      id: `tiktok-gift-${payload.msg_id || payload.id || Date.now()}`,
+      id: `tiktok-gift-${payload.msgId || payload.msg_id || payload.common?.msgId || payload.id || 'local-' + BasePlugin.nextMessageId()}`,
       type: 'tiktok',
       chatname: displayName,
       chatmessage: summary || 'Sent a gift',
@@ -581,7 +623,7 @@ export class TikTokPlugin extends BasePlugin {
     }
 
     const message = {
-      id: `tiktok-social-${payload.msg_id || payload.id || Date.now()}`,
+      id: `tiktok-social-${payload.msgId || payload.msg_id || payload.common?.msgId || payload.id || 'local-' + BasePlugin.nextMessageId()}`,
       type: 'tiktok',
       chatname: displayName,
       chatmessage: messageText,

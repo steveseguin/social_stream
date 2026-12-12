@@ -60,12 +60,13 @@
 			});
 		}
 		var screen = id === "screen", backdrop = id === "backdrop", engine = screen ? value("backdrop") : backdrop ? value("engine") : "";
-		var title = String(values.title || ""), name = preset.name, family = "", group = "", mode = "";
+		var groovy = id === "groovetrip";
+		var title = String((groovy ? value("title") : values.title) || ""), name = preset.name, family = "", group = "", mode = "";
 		var isStory = has(story, id);
 		var collection = byType[id] || byCategory[def.category] || "widgets";
 		var uses = [collection];
 		if (has(trips, id)) uses.push("activities");
-		if ((isStory || has(trips, id)) && title) uses.unshift("breaks");
+		if ((groovy || isStory || has(trips, id)) && title) uses.unshift("breaks");
 		if (id === "arcadebreak") uses.push("backgrounds");
 		if ((id === "fireplace" || id === "splat" || id === "island3d" || id === "bounce") &&
 			/\b(brb|be right back|starting soon|intermission|ending)\b/i.test(name + " " + title)) uses.push("breaks");
@@ -77,10 +78,10 @@
 		else if (screen && engine === "night-heron") group = "living";
 		else if (/maze$/.test(engine)) group = "mazes";
 		else if (has(arcade, id) || /^(bit-play|flappy|pong|snake|plinko|wordgame)$/.test(engine)) group = "arcade";
-		else if (id === "liquidlight" || (engine && has(abstractEngines, engine))) group = "abstract";
+		else if ((groovy && value("scene") === "flower") || id === "liquidlight" || (engine && has(abstractEngines, engine))) group = "abstract";
 		else if (collection === "backgrounds") group = "living";
 		if (group && (backdrop || screen) && uses.indexOf("backgrounds") < 0) uses.push("backgrounds");
-		var captionScene = isStory || has(trips, id) || has("fireplace island3d splat", id);
+		var captionScene = groovy || isStory || has(trips, id) || has("fireplace island3d splat", id);
 		if (captionScene) {
 			var scene = Object.assign({}, values);
 			["title", "subtitle", "textpos", "font", "fontsize", "fg"].forEach(function (key) { delete scene[key]; });
@@ -112,6 +113,7 @@
 		}
 		function noOverlayText() {
 			if (has(trips, id)) return false;
+			if (groovy) return !title && !value("subtitle") && !value("clock");
 			if (value("title") || value("subtitle") || value("label") || isStory && value("clock")) return false;
 			if (backdrop) return info.group !== "arcade";
 			return captionScene || has("photo pixelscenes fishtank lanterns3d nightqueue ferrywatch orbitaldock deepspace world2077 world2277 liquidlight city wilds habitats diorama tinyworld retro8 retro3d retrojourney tmntrooftop", id);
@@ -158,7 +160,7 @@
 				motion = backgroundMotion();
 			}
 			var kit = preset.kit && SSO.kits && SSO.kits.find(function (item) { return item.id === preset.kit; });
-			var specific = words([name, id, mode, engine, values.scene, values.world, values.title,
+			var specific = words([name, id, mode, engine, values.scene, values.world, values.title, groovy ? "60's sixties" : "",
 				motions[motion], times[daytime], daytime === "local" ? "daylight sync" : "", kit && kit.name,
 				preset.companion && preset.companion.name,
 				info.group && groups[info.group], tags.join(" "), tags.indexOf("gta6") >= 0 ? "grand theft auto" : "", flags.map(function (k) { return features[k]; }).join(" "),

@@ -7,6 +7,7 @@ import { YoutubePlugin } from './plugins/youtubePlugin.js';
 import { YoutubeStreamingPlugin } from './plugins/youtubeStreamingPlugin.js';
 import { TwitchPlugin } from './plugins/twitchPlugin.js';
 import { TikTokPlugin } from './plugins/tiktokPlugin.js';
+import { IrcPlugin, NostrPlugin, SocialStreamChatPlugin, StreamlabsPlugin } from './plugins/socketPlugins.js';
 import { KickPlugin } from './plugins/kickPlugin.js';
 import { FacebookPlugin } from './plugins/facebookPlugin.js';
 import { FACEBOOK_ENABLED } from './features.js';
@@ -25,6 +26,9 @@ try {
   const savedView = sessionStorage.getItem('ssn-lite-obs-return-view');
   if (callback && !url.searchParams.has('view') && ['dock', 'overlay'].includes(savedView)) {
     url.searchParams.set('view', savedView);
+    if (savedView === 'overlay' && sessionStorage.getItem('ssn-lite-standalone') === '1') {
+      url.searchParams.set('profile', 'standalone');
+    }
     history.replaceState(null, '', url.toString());
   }
   if (['dock', 'overlay'].includes(url.searchParams.get('view'))) {
@@ -32,10 +36,12 @@ try {
   } else {
     sessionStorage.removeItem('ssn-lite-obs-return-view');
   }
+  sessionStorage.setItem('ssn-lite-standalone', url.searchParams.get('profile') === 'standalone' ? '1' : '0');
 } catch (_) {}
 const focusParam = (url.searchParams.get('focus') || '').trim().toLowerCase();
 const liteViewParam = (url.searchParams.get('view') || url.searchParams.get('liteView') || '').trim().toLowerCase();
 const isStandaloneOverlay = liteViewParam === 'overlay';
+if (isStandaloneOverlay && url.searchParams.get('profile') === 'standalone') storage.useStandaloneProfile();
 const isObsDockView = !isStandaloneOverlay && (liteViewParam === 'dock' || Boolean(window.obsstudio));
 const hasOpener = typeof window !== 'undefined' && Boolean(window.opener);
 const isActivityPopoutView = liteViewParam === 'activity' || (!liteViewParam && focusParam === 'activity' && hasOpener);
@@ -45,11 +51,10 @@ const elements = {
   sessionUrl: document.getElementById('session-url'),
   quickStart: document.getElementById('quick-start'),
   sessionApply: document.getElementById('session-apply'),
-  sessionCopy: document.getElementById('session-copy'),
   sessionTest: document.getElementById('session-test'),
   sessionToggle: document.getElementById('session-options-toggle'),
   sessionAdvanced: document.getElementById('session-advanced'),
-  sessionIndicator: document.getElementById('session-indicator'),
+  sourceCount: document.getElementById('source-count'),
   sessionOpen: document.getElementById('session-open'),
   sessionStatus: document.getElementById('session-status'),
   sourceList: document.getElementById('source-list'),
@@ -59,8 +64,8 @@ const elements = {
   activityFullscreen: document.getElementById('activity-fullscreen'),
   activityFilterDonations: document.getElementById('activity-filter-donations'),
   activityToggleTts: document.getElementById('activity-toggle-tts'),
-  activityMenuToggle: document.getElementById('activity-menu-toggle'),
-  activityMenu: document.getElementById('activity-menu'),
+  activityLatest: document.getElementById('activity-latest'),
+  activityEmpty: document.getElementById('activity-empty').content.firstElementChild,
   activityPopout: document.getElementById('activity-popout'),
   dockFrame: document.getElementById('dock-relay'),
   mobileNavButtons: Array.from(document.querySelectorAll('[data-mobile-nav-target]'))
@@ -155,22 +160,24 @@ window.SocialStreamLiteDebug = Object.freeze({
   }
 });
 
+function removeActivityMessage(message) {
+  for (let i = activityEntries.length - 1; i >= 0; i--) {
+    const entry = activityEntries[i];
+    if (entry.payload?.type === message.type && String(entry.payload.id) === String(message.id)) {
+      activityEntries.splice(i, 1);
+      activityById.delete(entry.id);
+    }
+  }
+  renderActivity();
+}
+
 const messenger = isStandaloneOverlay ? {
   ready: true,
   sessionId: null,
   getSessionId() { return this.sessionId; },
   setSessionId(value) { this.sessionId = value; },
   send(message) { handleRelayMessage(message); },
-  sendDelete(message) {
-    for (let i = activityEntries.length - 1; i >= 0; i--) {
-      const entry = activityEntries[i];
-      if (entry.payload?.type === message.type && String(entry.payload.id) === String(message.id)) {
-        activityEntries.splice(i, 1);
-        activityById.delete(entry.id);
-      }
-    }
-    renderActivity();
-  }
+  sendDelete: removeActivityMessage
 } : new DockMessenger(elements.dockFrame, {
   debug: debugEnabled,
   onDebug: debugEnabled ? addActivity : null,
@@ -236,29 +243,29 @@ function snapshotActivityEntryForDebug(entry) {
   return snapshot;
 }
 
+// Test messages can appear on stream. Use sample names and bundled images.
+const sampleImage = path => new URL('../' + path, window.location.href).href;
 const testMessagePresets = [
   () => ({
     type: 'youtube',
     chatname: 'Friendly Viewer',
     chatmessage: 'Thanks for keeping the stream fun tonight!',
-    chatimg: '',
-    chatbadges: []
+    chatimg: sampleImage('media/user1.jpg')
   }),
   () => ({
     type: 'youtube',
     chatname: 'Generous Donor',
-    chatmessage: 'hi doctor I unsubscribe on all your Youtubers old friends.they women',
-    chatimg: 'https://yt4.ggpht.com/ytc/AIdro_lasYSs3mDnqKHgeUiaEgd69ZZBlwVe12Jmyv3DBtWMviA=s256-c-k-c0x00ffffff-no-rj',
+    chatmessage: 'Congrats on the milestone!',
+    chatimg: sampleImage('media/user2.jpg'),
     hasDonation: 'US$5.00',
-    sourceName: 'DrDisRespect',
-    sourceImg: 'https://yt3.ggpht.com/_0_SuenjzMocr2OTOHbGjEin5FcHOy-vRroLcEZtj0WfUMEQXVQqbtEuRaa-tIewyjbAkffR=s88-c-k-c0x00ffffff-no-rj',
+    sourceName: 'Sample Channel',
+    sourceImg: sampleImage('icons/icon-128.png'),
     title: 'DONATION'
   }),
   () => ({
     type: 'youtube',
     chatname: 'Helpful Person',
-    chatmessage: 'Appreciate the stream! Have a coffee on me ☕',
-    chatimg: '',
+    chatmessage: 'Have a coffee on me ☕',
     hasDonation: '$5.00',
     donationAmount: '$5.00',
     donationCurrency: 'USD'
@@ -266,99 +273,80 @@ const testMessagePresets = [
   () => ({
     type: 'youtube',
     chatname: 'Longtime Member',
-    nameColor: '#107516',
-    chatbadges: ['https://yt3.ggpht.com/OIRwLP2qDr_Xgwr0qn2JBs-ZDDmy12_-DQ1LCKF-iFYE8DewzfcRWjGZy0FQ9n2DtxzpXp3e=s32-c-k'],
-    chatmessage: '@Shredda HAHAHAH',
-    chatimg: 'https://yt4.ggpht.com/XgKdw8fR3PAQpBoilC3V02G0ovthMxU6xaTVF3_iVr7x7XWmqBzTNeVws1yXRpTXucgpnDHniHE=s256-c-k-c0x00ffffff-no-rj',
-    membership: 'MEMBERSHIP',
-    sourceName: 'DrDisRespect',
-    sourceImg: 'https://yt3.ggpht.com/_0_SuenjzMocr2OTOHbGjEin5FcHOy-vRroLcEZtj0WfUMEQXVQqbtEuRaa-tIewyjbAkffR=s88-c-k-c0x00ffffff-no-rj'
+    nameColor: '#67dba0',
+    chatbadges: [sampleImage('icons/star.svg')],
+    chatmessage: 'Glad to be back!',
+    chatimg: sampleImage('media/user3.jpg'),
+    membership: 'MEMBERSHIP'
   }),
   () => ({
     type: 'youtube',
-    chatname: 'Green Monkey',
-    nameColor: '#107516',
-    chatbadges: ['https://yt3.ggpht.com/VmHr8SQigQsXa4xw7pZLzxnzaOoWY8aLqBUdD0ohSTQZYA5n3ZeODIA6h9OkxN4UupD-xMGAQw=s32-c-k'],
-    chatmessage: '<img class="regular-emote" src="https://yt3.ggpht.com/mOH-VvA-bB3wVX1xm0QpO61O9aqHJvpzrciu6kX_PdYCasFevfeDINFTn0yw5EvkSeysj_AzuA=w48-h48-c-k-nd" alt="stare" title="stare"><img class="regular-emote" src="https://yt3.ggpht.com/mOH-VvA-bB3wVX1xm0QpO61O9aqHJvpzrciu6kX_PdYCasFevfeDINFTn0yw5EvkSeysj_AzuA=w48-h48-c-k-nd" alt="stare" title="stare"><img class="regular-emote" src="https://yt3.ggpht.com/mOH-VvA-bB3wVX1xm0QpO61O9aqHJvpzrciu6kX_PdYCasFevfeDINFTn0yw5EvkSeysj_AzuA=w48-h48-c-k-nd" alt="stare" title="stare">',
-    chatimg: 'https://yt4.ggpht.com/tNDmCXDa_lp98-5guXBtMwuiRM-DLER44mcLbfOcguZjHffkHAMsmpimbyzjN7mBj7QH9XmiPA=s256-c-k-c0x00ffffff-no-rj',
-    membership: 'MEMBERSHIP',
-    sourceName: 'DrDisRespect',
-    sourceImg: 'https://yt3.ggpht.com/_0_SuenjzMocr2OTOHbGjEin5FcHOy-vRroLcEZtj0WfUMEQXVQqbtEuRaa-tIewyjbAkffR=s88-c-k-c0x00ffffff-no-rj'
+    chatname: 'Star Collector',
+    chatmessage: ('<img class="regular-emote" src="' + sampleImage('icons/star.svg') + '" alt="star" title="star">').repeat(3),
+    membership: 'MEMBERSHIP'
   }),
   () => ({
     type: 'youtube',
     chatname: 'Gift Giver',
-    chatmessage: '<i>Sent 10 TheBurntPeanut gift memberships</i>',
-    chatimg: 'https://yt4.ggpht.com/ytc/AIdro_n6ZBBa_3wssvZ-3uYejR-pYif7bZ3F-sJr33JSyktwwYCCLRkkFCHIjZW7Up1yAzVU4w=s256-c-k-c0x00ffffff-no-rj',
+    chatmessage: '<i>Sent 10 gift memberships</i>',
     hasDonation: '10 Gifted',
     donoValue: 50,
     membership: 'SPONSORSHIP',
     event: 'sponsorship',
-    title: 'DONATION',
-    sourceName: 'TheBurntPeanut',
-    sourceImg: 'https://yt3.ggpht.com/VKb63ulooe-XLiGFOnqqQiPO-dUflrqgLioSyERPyuBTqQ4_m5H1_-9JfhtoM7_sPkYBqqKQjQ=s88-c-k-c0x00ffffff-no-rj'
+    title: 'DONATION'
   }),
   () => ({
     type: 'youtube',
     chatname: 'Gift Recipient',
-    chatmessage: '<i>received a gift membership by Ali G</i>',
-    chatimg: 'https://yt4.ggpht.com/471qNrf01DUBIQEQHh4Hlny3JXyawMroXqaOPzBmtrvUHhwiJ2L26LbFxAPOeNUpIvOHB4Y0_w=s256-c-k-c0x00ffffff-no-rj',
-    event: 'giftredemption',
-    sourceName: 'TheBurntPeanut',
-    sourceImg: 'https://yt3.ggpht.com/VKb63ulooe-XLiGFOnqqQiPO-dUflrqgLioSyERPyuBTqQ4_m5H1_-9JfhtoM7_sPkYBqqKQjQ=s88-c-k-c0x00ffffff-no-rj'
+    chatmessage: '<i>Received a gift membership</i>',
+    event: 'giftredemption'
   }),
   () => ({
     type: 'youtube',
     chatname: 'Board Member',
-    nameColor: '#107516',
-    chatbadges: ['https://yt3.ggpht.com/xMtfL2zCOJLIkmWzToUm1Ol_-_b0RhhC5UqxYHdO3UOflOSveKOADd1PD9PBWyNvpsVwNqxN8YM=s32-c-k'],
-    chatmessage: 'thank you mr bungus for all the silly dreams',
-    chatimg: 'https://yt4.ggpht.com/ytc/AIdro_lbsPbvnSYefsc_2CWUuszhQuD2YW4sx4fTSQUD0n8BNaS1=s256-c-k-c0x00ffffff-no-rj',
-    membership: 'Bungulator Board Member',
-    subtitle: '2 months',
-    sourceName: 'TheBurntPeanut',
-    sourceImg: 'https://yt3.ggpht.com/VKb63ulooe-XLiGFOnqqQiPO-dUflrqgLioSyERPyuBTqQ4_m5H1_-9JfhtoM7_sPkYBqqKQjQ=s88-c-k-c0x00ffffff-no-rj'
+    nameColor: '#67dba0',
+    chatbadges: [sampleImage('icons/star.svg')],
+    chatmessage: 'Two months already! What are we playing next?',
+    membership: 'Channel member',
+    subtitle: '2 months'
   }),
   () => ({
     type: 'youtube',
     chatname: 'Road Tripper',
-    chatmessage: 'Thank you for providing prime content during prime gaming time while i drive home from a camping trip. Love u fatass',
-    chatimg: 'https://yt4.ggpht.com/ytc/AIdro_kx7LRXG9JxEQPwGG5Y-3-amHKIcX2nDJF5PElO758mf4e-_81WiP_1aIdW3MoO0j1Pgg=s256-c-k-c0x00ffffff-no-rj',
+    chatmessage: 'Watching from the campsite tonight!',
+    chatimg: sampleImage('media/user5.jpg'),
     hasDonation: 'US$4.99',
-    sourceName: 'TheBurntPeanut',
-    sourceImg: 'https://yt3.ggpht.com/VKb63ulooe-XLiGFOnqqQiPO-dUflrqgLioSyERPyuBTqQ4_m5H1_-9JfhtoM7_sPkYBqqKQjQ=s88-c-k-c0x00ffffff-no-rj',
     title: 'DONATION'
   }),
   () => ({
     type: 'twitch',
-    chatname: 'BobTheBuilder',
+    chatname: 'Chat Mod',
     chatmessage: 'Thanks for the stream! Here are some bits ✨',
-    chatimg: 'https://static-cdn.jtvnw.net/jtv_user_pictures/52f459a5-7f13-4430-8684-b6b43d1e6bba-profile_image-50x50.png',
+    chatimg: sampleImage('media/user4.png'),
     badges: { moderator: '1' },
-    chatbadges: ['https://socialstream.ninja/icons/announcement.png'],
+    chatbadges: [sampleImage('icons/announcement.png')],
     bits: 500,
     isModerator: true
   }),
   () => ({
     type: 'twitch',
-    chatname: 'VDO.Ninja',
-    chatmessage: '<img src="https://github.com/steveseguin/social_stream/raw/main/icons/icon-128.png" alt="icon"> 😁 🇨🇦 https://vdo.ninja/',
-    chatimg: 'https://socialstream.ninja/media/sampleavatar.png',
+    chatname: 'Stream Buddy',
+    chatmessage: '<img src="' + sampleImage('icons/icon-128.png') + '" alt="Chat"> Hello from Canada! 🇨🇦',
+    chatimg: sampleImage('media/sampleavatar.png'),
     vip: true,
-    chatbadges: ['https://socialstream.ninja/icons/bot.png', 'https://socialstream.ninja/icons/announcement.png']
+    chatbadges: [sampleImage('icons/bot.png'), sampleImage('icons/announcement.png')]
   }),
   () => ({
     type: 'kick',
     chatname: `KickSubscriber${Math.floor(Math.random() * 900) + 100}`,
     chatmessage: 'Loving the overlay tonight, keep the games coming!',
-    chatimg: 'https://files.kick.com/profile-images/default-avatar.png',
-    chatbadges: ['https://files.kick.com/badges/subscriber.png']
+    chatimg: sampleImage('media/user1.jpg'),
+    chatbadges: [sampleImage('icons/star.svg')]
   }),
   () => ({
     type: 'kick',
     chatname: 'KickSupporter',
-    chatmessage: 'Dropped a few Kicks to keep the hype rolling!',
-    chatimg: '',
+    chatmessage: 'Great stream!',
     hasDonation: '25 Kicks',
     event: 'supporter'
   })
@@ -373,6 +361,10 @@ const PLATFORM_ICON_MAP = {
   youtubeshorts: '../sources/images/youtubeshorts.png',
   twitch: '../sources/images/twitch.png',
   tiktok: '../sources/images/tiktok.png',
+  irc: '../sources/images/irc.png',
+  nostr: '../sources/images/nostr.png',
+  socialstreamchat: '../sources/images/socialstreamchat.png',
+  streamlabs: '../sources/images/streamlabs.png',
   kick: '../sources/images/kick.png',
   discord: '../sources/images/discord.png',
   facebook: '../sources/images/facebook.png',
@@ -386,6 +378,10 @@ const PLATFORM_LABEL_MAP = {
   youtubeshorts: 'YouTube Shorts',
   twitch: 'Twitch',
   tiktok: 'TikTok',
+  irc: 'IRC',
+  nostr: 'Nostr',
+  socialstreamchat: 'NinjaChatter',
+  streamlabs: 'Streamlabs',
   kick: 'Kick',
   discord: 'Discord',
   facebook: 'Facebook',
@@ -584,22 +580,9 @@ function sanitizeActivityHtml(input) {
   return template.innerHTML;
 }
 
-function updateSessionStatus(message, tone = 'info', { html = false } = {}) {
-  const target = elements.sessionStatus;
-  if (!target) return;
-  if (!message) {
-    target.hidden = true;
-    target.removeAttribute('data-tone');
-    target.innerHTML = '';
-    return;
-  }
-
-  target.hidden = false;
-  if (html) {
-    target.innerHTML = message;
-  } else {
-    target.textContent = message;
-  }
+function updateSessionStatus(message, tone = 'info', target = elements.sessionStatus) {
+  target.hidden = !message;
+  target.textContent = message;
   target.dataset.tone = tone;
 }
 
@@ -652,6 +635,7 @@ function updateSessionLink(sessionId) {
     if (!field) return;
     const link = new URL('./index.html', window.location.href);
     link.searchParams.set('view', view);
+    if (view === 'overlay') link.searchParams.set('profile', 'standalone');
     field.value = link.toString();
   });
 }
@@ -660,6 +644,7 @@ function handleOverlayToggleChange(key, checked) {
   overlayToggleState = { ...overlayToggleState, [key]: Boolean(checked) };
   storage.set(overlayToggleStorageKey, overlayToggleState);
   updateSessionLink();
+  updateSessionStatus('Copy the updated overlay link into OBS.');
 }
 
 function initOverlayToggleControls() {
@@ -673,17 +658,6 @@ function initOverlayToggleControls() {
       handleOverlayToggleChange(key, event?.target?.checked);
     });
   });
-}
-
-function setSessionIndicator(state, label) {
-  const indicator = elements.sessionIndicator;
-  if (!indicator) return;
-  indicator.dataset.state = state || 'idle';
-  indicator.title = label || `Session ${state || 'idle'}`;
-  const sr = indicator.querySelector('.sr-only');
-  if (sr) {
-    sr.textContent = label || `Session ${state || 'idle'}`;
-  }
 }
 
 function startSession(sessionId) {
@@ -707,8 +681,9 @@ function startSession(sessionId) {
 
   updateSessionLink(value);
 
-  setSessionIndicator('ready', 'Overlay link ready');
-  updateSessionStatus(previous && previous !== value ? 'Session changed. Copy the updated overlay URL into your browser source.' : 'Overlay link ready. Connect a source below, or send a test message.');
+  if (previous) {
+    updateSessionStatus(previous !== value ? 'Session changed. Copy the updated overlay link into OBS.' : 'Session ID saved.');
+  }
 
   const sessionChanged = !previous || previous !== value;
 
@@ -718,47 +693,23 @@ function startSession(sessionId) {
       message: `Session set to ${safeHtml(value)}`,
       timestamp: Date.now()
     });
-  }
-
-  if (sessionChanged) {
     notifyPluginsOfSession(value);
   }
 }
 
-function handleCopyLink() {
-  const sessionId = messenger.getSessionId() || (elements.sessionInput.value || '').trim();
-  if (!sessionId) {
-    updateSessionStatus('Start a session before copying the dock link.', 'warn');
-    return;
-  }
-  const url = sessionUrl(sessionId);
-  const safeLink = safeHtml(url);
-  if (navigator.clipboard && navigator.clipboard.writeText) {
-    navigator.clipboard.writeText(url)
-      .then(() => {
-        updateSessionStatus(
-          `Dock link copied. <a href="${safeLink}" target="_blank" rel="noopener">Open dock overlay</a>.`,
-          'success',
-          { html: true }
-        );
-      })
-      .catch(() => {
-        elements.sessionUrl?.focus();
-        elements.sessionUrl?.select();
-        updateSessionStatus(
-          `Clipboard copy failed. Use this link instead: <a href="${safeLink}" target="_blank" rel="noopener">${safeLink}</a>`,
-          'warn',
-          { html: true }
-        );
-      });
-  } else {
-    elements.sessionUrl?.focus();
-    elements.sessionUrl?.select();
-    updateSessionStatus(
-      `Copy this link manually: <a href="${safeLink}" target="_blank" rel="noopener">${safeLink}</a>`,
-      'info',
-      { html: true }
-    );
+async function handleCopyLink(button) {
+  const field = document.getElementById(button.dataset.copy);
+  const feedback = document.getElementById(button.getAttribute('aria-describedby'));
+  const value = field.value;
+  if (!value) return;
+  try {
+    await navigator.clipboard.writeText(value);
+    if (value === field.value) updateSessionStatus('Link copied.', 'success', feedback);
+  } catch (_) {
+    if (value !== field.value) return;
+    field.focus();
+    field.select();
+    updateSessionStatus('Link selected. Use your keyboard or device menu to copy it.', 'warn', feedback);
   }
 }
 
@@ -910,39 +861,49 @@ function shouldDisplayEntry(entry) {
 }
 
 function renderActivity() {
-  if (!elements.activityLog) return;
-  elements.activityLog.innerHTML = '';
-
-  const visibleEntries = activityEntries.filter(shouldDisplayEntry);
-
-  if (!visibleEntries.length) {
-    const empty = document.createElement('p');
-    empty.className = 'activity-empty';
-    empty.textContent = activityState.filters.donationsOnly
-      ? 'No donations to show. Turn off Donations only to see all messages.'
+  const log = elements.activityLog;
+  const visible = activityEntries.filter(shouldDisplayEntry);
+  if (!visible.length) {
+    const empty = elements.activityEmpty;
+    const donations = activityState.filters.donationsOnly;
+    empty.querySelector('strong').textContent = donations ? 'No donations yet' : 'Waiting for chat';
+    empty.querySelector('p').textContent = donations
+      ? 'Turn off Donations only to see all messages.'
       : isActivityPopoutView
-        ? 'Waiting for messages. Keep the main Lite page open and a source connected.'
-        : 'No messages yet. Connect a source or send a test message above.';
-    elements.activityLog.appendChild(empty);
+        ? 'Keep the main Lite page open with a source connected.'
+        : 'Connect a source or send a test message.';
+    if (!log.contains(empty)) {
+      log.textContent = '';
+      log.appendChild(empty);
+    }
     return;
   }
 
-  const fragment = document.createDocumentFragment();
-  visibleEntries.forEach((entry) => {
-    if (entry.kind === 'event') {
-      fragment.appendChild(buildActivityNode(entry));
-    } else {
-      fragment.appendChild(buildStatusNode(entry));
+  // Keep existing rows mounted so incoming chat preserves selection and scroll anchoring.
+  const rows = visible.map(entry => {
+    if (!entry.node) {
+      entry.node = entry.kind === 'event' ? buildActivityNode(entry) : buildStatusNode(entry);
     }
+    return entry.node;
   });
+  const keep = new Set(rows);
+  Array.from(log.children).forEach(node => {
+    if (!keep.has(node)) node.remove();
+  });
+  rows.forEach((node, index) => {
+    if (node !== log.children[index]) log.insertBefore(node, log.children[index] || null);
+  });
+}
 
-  elements.activityLog.appendChild(fragment);
+function updateLatestButton() {
+  elements.activityLatest.hidden = elements.activityLog.scrollTop < 32;
 }
 
 function buildActivityNode(entry) {
   const payload = entry.payload || {};
-  const platformIcon = getPlatformIcon(payload.type);
-  const platformLabel = getPlatformLabel(payload.type);
+  const platform = payload.meta?.platform === 'streamlabs' ? 'streamlabs' : payload.type;
+  const platformIcon = getPlatformIcon(platform);
+  const platformLabel = getPlatformLabel(platform);
 
   const card = document.createElement('article');
   card.className = 'activity-item';
@@ -1022,7 +983,11 @@ function buildActivityNode(entry) {
     if (payload.backgroundColor) {
       messageEl.style.background = payload.backgroundColor;
     }
-    messageEl.innerHTML = sanitizeActivityHtml(payload.chatmessage);
+    if (payload.textonly === true) {
+      messageEl.textContent = payload.chatmessage;
+    } else {
+      messageEl.innerHTML = sanitizeActivityHtml(payload.chatmessage);
+    }
     body.appendChild(messageEl);
   }
 
@@ -1205,7 +1170,7 @@ function buildChipRow(payload) {
     chips.push({ className: 'activity-chip activity-chip--donation', label: amount });
   }
 
-  if (payload.bits) {
+  if (payload.bits && !chips.some(chip => chip.label === `${payload.bits} bits`)) {
     chips.push({ className: 'activity-chip activity-chip--bits', label: `${payload.bits} bits` });
   }
 
@@ -1214,7 +1179,7 @@ function buildChipRow(payload) {
   }
 
   const eventLabel = formatEventLabel(payload.event);
-  if (eventLabel && eventLabel !== 'Message' && !chips.some((chip) => chip.label === eventLabel)) {
+  if (eventLabel && eventLabel !== 'Message' && !chips.some(chip => String(chip.label).toLowerCase() === eventLabel.toLowerCase())) {
     chips.push({ className: 'activity-chip activity-chip--event', label: eventLabel });
   }
 
@@ -1226,19 +1191,7 @@ function buildChipRow(payload) {
     chips.push({ className: 'activity-chip activity-chip--flag', label: 'Private' });
   }
 
-  if (payload.vip && !chips.some((chip) => chip.label === 'VIP')) {
-    chips.push({ className: 'activity-chip activity-chip--flag', label: 'VIP' });
-  }
-
-  if (payload.badges && typeof payload.badges === 'object') {
-    Object.keys(payload.badges).forEach((flag) => {
-      const label = BADGE_FLAG_LABELS[flag];
-      if (label && !chips.some((chip) => chip.label === label)) {
-        chips.push({ className: 'activity-chip activity-chip--flag', label });
-      }
-    });
-  }
-
+  // VIP and account badges appear beside the name.
   if (!chips.length) {
     return null;
   }
@@ -1308,6 +1261,9 @@ function formatEventLabel(value) {
     resubscription: 'Resub',
     gifted: 'Gift',
     gift: 'Gift',
+    giftredemption: 'Gift membership',
+    superchat: 'Super Chat',
+    supersticker: 'Super Sticker',
     like: 'Like',
     join: 'Join',
     test: 'Test',
@@ -1391,7 +1347,7 @@ function buildSpeechText(payload) {
     return `${name} membership: ${payload.membership}.`;
   }
   if (payload.chatmessage) {
-    const message = toPlainText(payload.chatmessage).trim();
+    const message = (payload.textonly === true ? String(payload.chatmessage) : toPlainText(payload.chatmessage)).trim();
     if (message) {
       return `${name} said: ${message}`;
     }
@@ -1462,45 +1418,6 @@ function setTtsEnabled(enabled, { persist = true } = {}) {
   }
 }
 
-function toggleActivityMenu(forceState) {
-  if (!elements.activityMenuToggle || !elements.activityMenu) {
-    return;
-  }
-  const expanded = elements.activityMenuToggle.getAttribute('aria-expanded') === 'true';
-  const next = typeof forceState === 'boolean' ? forceState : !expanded;
-  elements.activityMenuToggle.setAttribute('aria-expanded', String(next));
-  elements.activityMenu.hidden = !next;
-
-  if (next) {
-    document.addEventListener('mousedown', handleGlobalMenuClose, { capture: true });
-    document.addEventListener('keydown', handleMenuKeydown);
-    const firstItem = elements.activityMenu.querySelector('[role="menuitem"]');
-    const focusTarget = firstItem || elements.activityMenu;
-    focusTarget?.focus({ preventScroll: true });
-  } else {
-    document.removeEventListener('mousedown', handleGlobalMenuClose, { capture: true });
-    document.removeEventListener('keydown', handleMenuKeydown);
-  }
-}
-
-function handleGlobalMenuClose(event) {
-  if (!elements.activityMenu || !elements.activityMenuToggle) {
-    return;
-  }
-  if (elements.activityMenu.contains(event.target) || elements.activityMenuToggle.contains(event.target)) {
-    return;
-  }
-  toggleActivityMenu(false);
-}
-
-function handleMenuKeydown(event) {
-  if (event.key === 'Escape' && elements.activityMenuToggle?.getAttribute('aria-expanded') === 'true') {
-    event.preventDefault();
-    toggleActivityMenu(false);
-    elements.activityMenuToggle?.focus({ preventScroll: true });
-  }
-}
-
 function isFullscreenActive() {
   if (document.fullscreenElement) {
     return document.fullscreenElement === elements.activitySection;
@@ -1516,7 +1433,8 @@ function updateFullscreenControl() {
   const active = isFullscreenActive();
   target.setAttribute('aria-pressed', String(active));
   target.dataset.state = active ? 'exit' : 'enter';
-  target.textContent = active ? 'Exit full screen' : 'Full screen';
+  target.title = active ? 'Exit full screen' : 'Full screen';
+  target.setAttribute('aria-label', target.title);
 }
 
 async function toggleActivityFullscreen() {
@@ -1575,7 +1493,6 @@ function openActivityPopout() {
   } catch (err) {
     console.warn('Unable to open activity pop-out', err);
   }
-  toggleActivityMenu(false);
 }
 
 function applyObsDockLayout() {
@@ -1607,7 +1524,7 @@ function applyActivityPopoutLayout() {
   }
   document.body.classList.add('activity-popout');
 
-  ['.masthead', '#session', '#sources', '.mobile-nav'].forEach((selector) => {
+  ['.masthead', '.setup', '.mobile-nav'].forEach((selector) => {
     document.querySelectorAll(selector).forEach((node) => {
       node.setAttribute('aria-hidden', 'true');
       node.hidden = true;
@@ -1618,14 +1535,6 @@ function applyActivityPopoutLayout() {
     elements.activityPopout.hidden = true;
     elements.activityPopout.setAttribute('aria-hidden', 'true');
   }
-  if (elements.activityMenuToggle) {
-    elements.activityMenuToggle.hidden = true;
-    elements.activityMenuToggle.setAttribute('aria-hidden', 'true');
-  }
-  if (elements.activityMenu) {
-    elements.activityMenu.hidden = true;
-  }
-
   const layout = document.querySelector('main.layout');
   if (layout) {
     layout.setAttribute('data-view', 'activity');
@@ -1848,8 +1757,18 @@ function handleSendTestMessage() {
   });
 
   updateSessionStatus(messenger.ready
-    ? 'Test message sent. Check the open overlay to confirm delivery.'
-    : 'Test message queued while the relay loads. Keep this page open and check the overlay.', 'info');
+    ? 'Test sent. Check your open overlay.'
+    : 'Test queued. Keep this page open and check your overlay.');
+}
+
+function updateSourceCount() {
+  const connected = plugins.filter(plugin => plugin.state === 'connected');
+  elements.sourceCount.textContent = `${connected.length} connected`;
+}
+
+function handleSourceStatus({ kind = 'debug', plugin, state }) {
+  updateSourceCount();
+  addActivity({ kind, plugin, message: `Status changed: ${state}`, timestamp: Date.now() });
 }
 
 function notifyPluginsOfSession(sessionId) {
@@ -1880,7 +1799,7 @@ function createYoutubePluginInstance(useStreaming) {
     icon: '../sources/images/youtube.png',
     debug: debugEnabled,
     onActivity: addActivity,
-    onStatus: ({ kind = 'debug', plugin, state }) => addActivity({ kind, plugin, message: `Status changed: ${state}`, timestamp: Date.now() }),
+    onStatus: handleSourceStatus,
     autoConnect: true,
     controls: { connect: true, disconnect: true },
     useStreaming,
@@ -1895,31 +1814,105 @@ function rebuildPluginMap() {
   });
 }
 
+const extraSources = {
+  tiktok: TikTokPlugin,
+  streamlabs: StreamlabsPlugin,
+  socialstreamchat: SocialStreamChatPlugin,
+  nostr: NostrPlugin,
+  irc: IrcPlugin
+};
+const selectedSources = new Set(Object.keys(extraSources).filter(id => storage.get('sources.' + id, false)));
+
+function createExtraSource(id) {
+  const Source = extraSources[id];
+  return new Source({
+    id, name: PLATFORM_LABEL_MAP[id], icon: PLATFORM_ICON_MAP[id],
+    messenger, onActivity: addActivity, onStatus: handleSourceStatus,
+    debug: debugEnabled, publicChat: true,
+    onDelete: isStandaloneOverlay ? null : removeActivityMessage,
+    autoConnect: selectedSources.has(id) && (isStandaloneOverlay || isObsDockView) &&
+      storage.get('obs.' + id + 'AutoConnect', false) === true
+  });
+}
+
+function renderSourceChoices() {
+  const picker = document.getElementById('add-source');
+  const list = document.getElementById('source-choices');
+  list.textContent = '';
+  Object.keys(extraSources).forEach(id => {
+    if (selectedSources.has(id)) return;
+    const button = document.createElement('button');
+    button.className = 'btn btn--ghost';
+    button.type = 'button';
+    const image = document.createElement('img');
+    image.src = PLATFORM_ICON_MAP[id];
+    image.alt = '';
+    button.append(image, id === 'tiktok' ? 'TikTok (proxy)' : PLATFORM_LABEL_MAP[id]);
+    button.addEventListener('click', () => {
+      const plugin = pluginMap.get(id) || createExtraSource(id);
+      if (!pluginMap.has(id)) plugins.push(plugin);
+      selectedSources.add(id);
+      storage.set('sources.' + id, true);
+      picker.open = false;
+      mountAllPlugins();
+      plugin.toggleSettings(true);
+      plugin.settingsNode.querySelector('input').focus();
+    });
+    list.appendChild(button);
+  });
+  picker.hidden = !list.childElementCount;
+}
+
 function mountAllPlugins() {
   rebuildPluginMap();
   if (!elements.sourceList) {
     return;
   }
   elements.sourceList.innerHTML = '';
+  updateSourceCount();
   plugins.forEach((plugin) => {
     plugin.mount(elements.sourceList);
-    if (plugin.id === 'kick' && !plugin.settingsNode.querySelector('[data-obs-kick-auto]')) {
+    const id = plugin.id;
+    const extra = Boolean(extraSources[id]);
+    if (extra) plugin.card.hidden = !selectedSources.has(id);
+    if (plugin.card.hidden || plugin.settingsNode.querySelector('.source-remove, [data-obs-kick-auto]')) return;
+    const autoKey = 'obs.' + id + 'AutoConnect';
+    if (id === 'kick' || (extra && id !== 'streamlabs')) {
       const label = document.createElement('label');
       label.className = 'checkbox';
       const input = document.createElement('input');
       input.type = 'checkbox';
-      input.dataset.obsKickAuto = '';
-      input.checked = storage.get('obs.kickAutoConnect', false) === true;
-      input.addEventListener('change', () => storage.set('obs.kickAutoConnect', input.checked));
-      label.append(input, document.createTextNode('Reconnect this Kick channel automatically in OBS modes'));
+      if (id === 'kick') input.dataset.obsKickAuto = '';
+      label.title = 'Reconnect ' + plugin.name + ' when this OBS dock or standalone overlay opens.';
+      input.checked = storage.get(autoKey, false) === true;
+      input.addEventListener('change', () => storage.set(autoKey, input.checked));
+      label.append(input, document.createTextNode('Reconnect in OBS'));
       plugin.settingsNode.appendChild(label);
     }
+    if (extra) {
+      const remove = document.createElement('button');
+      remove.type = 'button';
+      remove.className = 'icon-button source-remove';
+      remove.textContent = 'Remove source';
+      remove.addEventListener('click', () => {
+        plugin.handleDisconnect();
+        selectedSources.delete(id);
+        storage.remove('sources.' + id);
+        storage.remove(autoKey);
+        plugins = plugins.filter(item => item !== plugin);
+        mountAllPlugins();
+        document.querySelector('#add-source summary').focus();
+      });
+      plugin.settingsNode.appendChild(remove);
+    }
   });
+  renderSourceChoices();
 }
 
 function swapYoutubePlugin(useStreaming) {
   const previous = pluginMap.get('youtube');
   const sessionId = messenger.getSessionId();
+  const optionsOpen = previous && previous.settingsNode && !previous.settingsNode.hidden;
 
   if (previous) {
     try {
@@ -1931,9 +1924,14 @@ function swapYoutubePlugin(useStreaming) {
 
   const remaining = plugins.filter((plugin) => plugin.id !== 'youtube');
   const next = createYoutubePluginInstance(useStreaming);
+  if (previous && previous.manualId) next.manualId = previous.manualId;
 
   plugins = [next, ...remaining];
   mountAllPlugins();
+  if (optionsOpen) {
+    next.toggleSettings(true);
+    next.streamingToggleInput.focus({ preventScroll: true });
+  }
 
   addActivity({
     plugin: 'youtube',
@@ -2059,37 +2057,42 @@ function setOverlaySetup(open) {
   document.body.classList.toggle('overlay-setup', open);
   document.getElementById('overlay-setup-bar').hidden = !open;
   if (!open) {
+    window.scrollTo(0, 0);
+    elements.activityLog.scrollTop = 0;
     storage.set('obs.overlayConfigured', true);
   }
   renderActivity();
 }
 
 function init() {
+  document.addEventListener('keydown', event => {
+    if (event.key !== 'Escape' || event.repeat) return;
+    if (activityState.fallbackFullscreen) {
+      event.preventDefault();
+      toggleActivityFullscreen();
+    } else if (isStandaloneOverlay && !document.fullscreenElement) {
+      event.preventDefault();
+      setOverlaySetup(!document.body.classList.contains('overlay-setup'));
+    }
+  });
   if (isStandaloneOverlay) {
     document.body.classList.add('standalone-overlay');
     const configured = storage.get('obs.overlayConfigured', false) === true;
     setOverlaySetup(!configured);
     document.getElementById('overlay-show').addEventListener('click', () => setOverlaySetup(false));
     document.getElementById('overlay-test').addEventListener('click', handleSendTestMessage);
-    document.addEventListener('keydown', event => {
-      if (event.key === 'Escape' && !event.repeat) {
-        event.preventDefault();
-        setOverlaySetup(!document.body.classList.contains('overlay-setup'));
-      }
-    });
   }
-  ['obs-dock-url', 'obs-overlay-url'].forEach(id => {
-    document.getElementById(id)?.addEventListener('click', event => event.target.select());
+  document.querySelectorAll('[data-copy]').forEach(button => {
+    const field = document.getElementById(button.dataset.copy);
+    field.addEventListener('click', () => field.select());
+    button.addEventListener('click', () => handleCopyLink(button));
   });
-  setSessionIndicator('idle', 'Session idle');
   initOverlayToggleControls();
   document.addEventListener('fullscreenchange', handleFullscreenChange);
-  elements.dockFrame.addEventListener('load', () => {
-    if (messenger.getSessionId()) {
-      const sessionId = messenger.getSessionId();
-      setSessionIndicator('ready', 'Relay page loaded; check your overlay to confirm delivery');
-      updateSessionLink(sessionId);
-    }
+  elements.activityLog.addEventListener('scroll', updateLatestButton, { passive: true });
+  elements.activityLatest.addEventListener('click', () => {
+    elements.activityLog.scrollTop = 0;
+    elements.activityLog.focus({ preventScroll: true });
   });
 
   elements.sessionInput.addEventListener('keydown', (event) => {
@@ -2103,9 +2106,7 @@ function init() {
     elements.quickStart.open = storage.get('guide.quickStartOpen', true) !== false;
     elements.quickStart.addEventListener('toggle', () => storage.set('guide.quickStartOpen', elements.quickStart.open));
   }
-  elements.sessionUrl?.addEventListener('click', () => elements.sessionUrl.select());
   elements.sessionApply.addEventListener('click', () => startSession());
-  elements.sessionCopy.addEventListener('click', () => handleCopyLink());
   elements.sessionTest?.addEventListener('click', () => handleSendTestMessage());
   elements.activityClear.addEventListener('click', clearActivity);
   elements.activityFilterDonations?.addEventListener('change', (event) => {
@@ -2117,7 +2118,6 @@ function init() {
     setTtsEnabled(Boolean(target && target.checked));
   });
   elements.activityFullscreen?.addEventListener('click', () => toggleActivityFullscreen());
-  elements.activityMenuToggle?.addEventListener('click', () => toggleActivityMenu());
   elements.activityPopout?.addEventListener('click', openActivityPopout);
 
   if (elements.sessionToggle && elements.sessionAdvanced) {
@@ -2126,12 +2126,7 @@ function init() {
       const next = !expanded;
       elements.sessionToggle.setAttribute('aria-expanded', String(next));
       elements.sessionAdvanced.hidden = !next;
-      if (next && elements.sessionInput) {
-        window.requestAnimationFrame(() => {
-          elements.sessionInput.focus();
-          elements.sessionInput.select();
-        });
-      }
+      if (next) overlayToggleInputs.transparent.focus();
     });
   }
 
@@ -2150,12 +2145,16 @@ function init() {
   const storedTtsEnabled = storage.get(ttsEnabledKey, false);
   setTtsEnabled(Boolean(storedTtsEnabled), { persist: false });
   if (!speechSupported && elements.activityToggleTts) {
-    elements.activityToggleTts.title = 'Text-to-speech is not supported in this browser.';
+    elements.activityToggleTts.parentElement.title = 'Text-to-speech is not supported in this browser.';
   }
 
   updateFullscreenControl();
 
   if (!isActivityPopoutView) {
+    const picker = document.getElementById('add-source');
+    picker.addEventListener('toggle', () => {
+      if (picker.open) picker.scrollIntoView({ block: 'nearest' });
+    });
     plugins = [
 
       createYoutubePluginInstance(youtubeStreamingEnabled),
@@ -2166,7 +2165,7 @@ function init() {
         icon: '../sources/images/twitch.png',
         debug: debugEnabled,
         onActivity: addActivity,
-        onStatus: ({ kind = 'debug', plugin, state }) => addActivity({ kind, plugin, message: `Status changed: ${state}`, timestamp: Date.now() }),
+        onStatus: handleSourceStatus,
         autoConnect: true,
         controls: { connect: true, disconnect: true }
       }),
@@ -2177,16 +2176,13 @@ function init() {
         debug: debugEnabled,
         autoConnect: (isStandaloneOverlay || isObsDockView) && storage.get('obs.kickAutoConnect', false) === true && Boolean(storage.get('kick.channel', '')),
         onActivity: addActivity,
-        onStatus: ({ plugin, state }) => addActivity({ kind: 'debug', plugin, message: `Status changed: ${state}`, timestamp: Date.now() })
+        onStatus: handleSourceStatus
       }),
-      new TikTokPlugin({
-        messenger,
-        icon: '../sources/images/tiktok.png',
-        debug: debugEnabled,
-        onActivity: addActivity,
-        onStatus: ({ plugin, state }) => addActivity({ kind: 'debug', plugin, message: `Status changed: ${state}`, timestamp: Date.now() })
-      })
+      createExtraSource('tiktok')
     ];
+    selectedSources.forEach(id => {
+      if (id !== 'tiktok') plugins.push(createExtraSource(id));
+    });
     if (FACEBOOK_ENABLED) {
       plugins.push(new FacebookPlugin({
         messenger,
@@ -2194,7 +2190,7 @@ function init() {
         debug: debugEnabled,
         autoConnect: true,
         onActivity: addActivity,
-        onStatus: ({ plugin, state }) => addActivity({ kind: 'debug', plugin, message: `Status changed: ${state}`, timestamp: Date.now() })
+        onStatus: handleSourceStatus
       }));
     }
     mountAllPlugins();
