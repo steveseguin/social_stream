@@ -201,8 +201,8 @@
             animation: winnerPop 0.5s cubic-bezier(0.68, -0.55, 0.265, 1.55);
         }
         @media (prefers-reduced-motion: reduce) {
-            #winner-display { animation: none; }
-            .confetti { display: none; }
+            body:not(.obs-mode) #winner-display { animation: none; }
+            body:not(.obs-mode) .confetti { display: none; }
         }
 
         @keyframes winnerPop {

@@ -159,6 +159,7 @@
 		var wrap = document.createElement("div"), dim = document.createElement("div"), mid = document.createElement("div");
 		function layer() { var cv = document.createElement("canvas"); cv.style.cssText = "position:absolute;left:0;top:0;width:100%;height:100%;"; return cv; }
 		var back = layer(), front = layer();
+		if (SSO.onStream && !SSO.onStream()) { mid.className = "cb-preview"; }
 		wrap.style.cssText = "position:absolute;left:0;top:0;right:0;bottom:0;overflow:hidden;pointer-events:none;";
 		dim.style.cssText = "position:absolute;left:0;top:0;right:0;bottom:0;background:#04050e;opacity:0;transition:opacity .8s ease;";
 		mid.style.cssText = "position:absolute;left:0;top:0;right:0;bottom:0;";
@@ -836,7 +837,10 @@
 		".cb-plate.none .cb-plate-in{padding:0;text-shadow:0 .06em 0 rgba(0,0,0,.45),0 .1em .35em rgba(0,0,0,.7),0 0 .8em rgba(0,0,0,.4);}",
 		".cb-shadow{text-shadow:0 .05em 0 rgba(0,0,0,.4),0 .1em .3em rgba(0,0,0,.65),0 0 .7em rgba(0,0,0,.35);}",
 		// Gradient-filled effects cannot take a text-shadow; the ones without a strong shadow of their own get a soft one to stay readable over bright scenes.
-		"@media (prefers-reduced-motion:reduce){.wn-card.on,.wn-card.on *,.nd.on .cb-pulse,.nd.hit .nd-plate .cb-plate,.nd .nd-reel,.nd.hit .nd-band,.pd.on *,.pd.on .pd-block:after,.wn-card.on .cb-plate-in:after,.nd.hit .cb-plate-in:after{animation:none!important;transition:none!important}.pd.on .pd-block{transform:none}.pd.on .pd-who{visibility:visible}.wn-card.on .cb-plate-in:after,.nd.hit .cb-plate-in:after{display:none}}",
+		"@media (prefers-reduced-motion:reduce){",
+		".cb-preview .wn-card.on,.cb-preview .wn-card.on *,.cb-preview .nd.on .cb-pulse,.cb-preview .nd.hit .nd-plate .cb-plate,.cb-preview .nd .nd-reel,.cb-preview .nd.hit .nd-band,.cb-preview .pd.on *,.cb-preview .pd.on .pd-block:after{animation:none!important;transition:none!important}",
+		".cb-preview .pd.on .pd-block{transform:none}.cb-preview .pd.on .pd-who{visibility:visible}",
+		".cb-preview .wn-card.on .cb-plate-in:after,.cb-preview .nd.hit .cb-plate-in:after{display:none}}",
 		".cb-lift .cb-pulse{filter:drop-shadow(0 .04em .07em rgba(0,0,0,.6));}"
 	].join("\n");
 	// Headline with an optional core.js text effect on an inner span, so entrance animations never fight the effect.
@@ -1145,11 +1149,13 @@
 			".nd-titlepos{position:absolute;left:0;right:0;top:3em;text-align:center;}",
 			".nd-titlepos.reel{top:15em;}",
 			".nd-title{width:max-content;margin:auto;font-weight:800;white-space:nowrap;line-height:1.1;}",
-			".nd-title .cb-pulse{animation:cb-rise .5s ease-out both;}",
-			".nd.hit .nd-title .cb-pulse{animation:cb-slam .55s cubic-bezier(.2,.8,.3,1) both,cb-pulse 2.2s ease-in-out .8s infinite;}",
+			".nd-title .cb-pulse{animation:nd-intro .5s ease-out both;}",
+			"@keyframes nd-intro{from{transform:translateY(-.28em);opacity:0}to{transform:none;opacity:1}}",
+			"@keyframes nd-land{0%{transform:scale(.48);opacity:0}56%{transform:scale(1.07);opacity:1}100%{transform:scale(1)}}",
+			".nd.hit .nd-title .cb-pulse{animation:nd-land .55s cubic-bezier(.2,.8,.3,1) both,cb-pulse 2.2s ease-in-out .8s infinite;}",
 			".nd-plate{position:absolute;left:0;right:0;bottom:4em;display:flex;justify-content:center;}",
 			".nd-plate .cb-plate{visibility:hidden;}",
-			".nd.hit .nd-plate .cb-plate{visibility:visible;animation:cb-pop .6s .1s cubic-bezier(.3,1.2,.5,1) both;}",
+			".nd.hit .nd-plate .cb-plate{visibility:visible;animation:nd-land .57s .14s cubic-bezier(.2,.8,.3,1) both;}",
 			".nd-reelpos{position:absolute;left:0;right:0;top:54%;display:flex;justify-content:center;transform:translateY(-50%);}",
 			".nd-reel{position:relative;padding:1.6em;border-radius:2.6em;background:linear-gradient(180deg,var(--aL),var(--aD) 52%,var(--a));box-shadow:0 1.4em 3.4em rgba(0,0,0,.55),inset 0 .25em 0 rgba(255,255,255,.55),inset 0 -.3em 0 rgba(0,0,0,.25);animation:cb-pop .6s cubic-bezier(.3,1.2,.5,1) both;}",
 			".nd-win{position:relative;width:112em;height:33em;overflow:hidden;border-radius:1.4em;background:linear-gradient(180deg,#05060c,#1d2134 50%,#05060c);box-shadow:inset 0 0 2.4em #000;}",
@@ -1338,7 +1344,7 @@
 					// Keep the label next to the wheel on tall sources.
 					title.style.top = Math.max(3 * unit, st.H * .56 - radius * 1.18 - 19 * unit) + "px";
 					plate.style.bottom = Math.max(4 * unit, st.H * .44 - radius * 1.08 - 16 * unit) + "px";
-					fitPlate(plate.querySelector(".cb-plate"), 1, st.W * .9, st.H * .185);
+					fitPlate(plate.querySelector(".cb-plate"), 1, st.W * .9, st.H * .148);
 				} else {
 					title.style.top = Math.max(3 * unit, st.H * .54 - 43 * unit) + "px";
 					var spans = strip.querySelectorAll("span"), room = strip.clientWidth * .92;

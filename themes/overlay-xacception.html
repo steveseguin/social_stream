@@ -93,6 +93,7 @@ body, html {
 
 #message-list-wrapper {
     width: 100%;
+    display: flow-root;
     transition: transform 0.5s ease-out;
 }
 
@@ -270,6 +271,7 @@ body, html {
 .text { line-height: 1.45; }
 .large-image, .text img { max-width: 100%; box-sizing: border-box; }
 @media (max-width: 380px) {
+    #chat-container { left: 12px; width: calc(100% - 20px); }
     .message { margin-left: 47px; }
     .avatar-wrapper { left: -50px; width: 38px; height: 38px; }
     .name { font-size: 1em; }

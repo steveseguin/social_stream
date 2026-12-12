@@ -119,6 +119,7 @@ body {
 
 #message-list-wrapper {
     width: 100%;
+    display: flow-root;
     transition: transform 0.5s ease-out;
     transform-style: preserve-3d;
 }
@@ -406,19 +407,18 @@ body {
         inset 0 1px 0 rgba(255,255,255,0.9);
 }
 
+/* Animate the paper only, keeping avatars, badges and name colors intact. */
 .message.rainbow-card {
-    background: linear-gradient(145deg, 
-        #ff9a9e 0%, #fecfef 25%, #fecfef 50%, #85c1e9 75%, #a8e6cf 100%);
+    background: linear-gradient(125deg, #ffb9bb, #ffe5f6, #bce0f7, #bcedd9, #fff4bc, #ffb9bb);
+    background-size: 240% 100%;
     border-color: rgba(255,255,255,0.6);
-    animation: rainbow-shift 3s ease-in-out infinite;
+    animation: rainbow-shift 5s ease-in-out alternate infinite;
 }
 
 @keyframes rainbow-shift {
-    0%, 100% { filter: hue-rotate(0deg); }
-    33% { filter: hue-rotate(120deg); }
-    66% { filter: hue-rotate(240deg); }
+    from { background-position: 0% 50%; }
+    to { background-position: 100% 50%; }
 }
-
 /* Card deck effects */
 .message.stacked {
     transform: translateZ(-10px) rotateY(-2deg);

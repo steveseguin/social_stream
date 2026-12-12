@@ -294,7 +294,7 @@
 
 		function createConfetti(num) {
 			const fragment = document.createDocumentFragment();
-			const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+			const reduced = !window.obsstudio && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 			const count = reduced ? Math.min(24, num) : num;
 			for (let i = 0; i < count; i++) {
 				const confetti = document.createElement('div');

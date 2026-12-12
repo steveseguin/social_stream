@@ -132,6 +132,7 @@ body {
 
 #message-list-wrapper {
     width: 100%;
+    display: flow-root;
     transition: transform 0.5s ease-out;
 }
 
@@ -417,19 +418,16 @@ body.bigbubbles .message {
 }
 
 .message.special-bubble {
-    background: radial-gradient(ellipse at 20% 20%, rgba(255,105,180,0.9), rgba(255,182,193,0.8));
-    border-color: rgba(255,105,180,0.6);
-    animation: rainbow-bubble 4s ease-in-out infinite;
+    background: linear-gradient(130deg, #ffb2d9ef, #f5ddffed, #bde6ffeb, #b9ffe2ee, #fff2bceb);
+    background-size: 260% 100%;
+    border-color: rgba(255,255,255,.68);
+    animation: rainbow-bubble 4s ease-in-out alternate infinite;
 }
 
 @keyframes rainbow-bubble {
-    0% { filter: hue-rotate(0deg); }
-    25% { filter: hue-rotate(90deg); }
-    50% { filter: hue-rotate(180deg); }
-    75% { filter: hue-rotate(270deg); }
-    100% { filter: hue-rotate(360deg); }
+    from { background-position: 0% 50%; }
+    to { background-position: 100% 50%; }
 }
-
 /* Bubble trail effects */
 .bubble-trail {
     position: absolute;
