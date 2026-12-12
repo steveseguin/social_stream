@@ -1384,6 +1384,88 @@
 		}
 
 		var bayLayers = [water, city, refl, postsRefl, posts];
+		// A small pod surfaces in open water. Each dolphin follows its own arc, with
+		// the flukes trailing behind the body and the nose tipping down for re-entry.
+		var podTime = 0;
+		function dolphin(g, phase, reflected) {
+			var tail = 14 + 9 * Math.sin(phase * TAU - 0.8);
+			g.fillStyle = reflected ? "#263e55" : "#142b40";
+			g.beginPath();
+			g.moveTo(-51, tail);
+			g.bezierCurveTo(-33, 0, -30, -11, -7, -14);
+			g.quadraticCurveTo(-8, -22, -18, -26);
+			g.quadraticCurveTo(-3, -26, 5, -14);
+			g.bezierCurveTo(20, -14, 34, -9, 37, -1);
+			g.lineTo(50, 3); g.quadraticCurveTo(51, 7, 37, 6);
+			g.bezierCurveTo(19, 7, 8, 12, -9, 6);
+			g.quadraticCurveTo(-27, 3, -51, tail + 4); g.fill();
+			g.beginPath(); g.moveTo(-48, tail);
+			g.quadraticCurveTo(-55, tail - 7, -66, tail - 4);
+			g.quadraticCurveTo(-57, tail + 1, -55, tail + 4);
+			g.lineTo(-60, tail + 13); g.quadraticCurveTo(-48, tail + 9, -46, tail + 2); g.fill();
+			if (reflected) { return; }
+			g.fillStyle = "#8ca5ad"; g.beginPath(); g.moveTo(-28, 7);
+			g.quadraticCurveTo(-10, -3, 12, 2); g.lineTo(38, 5);
+			g.bezierCurveTo(17, 7, 9, 11, -8, 6); g.quadraticCurveTo(-17, 5, -28, 7); g.fill();
+			g.fillStyle = "#0e2236"; g.beginPath(); g.moveTo(10, 1);
+			g.quadraticCurveTo(7, 14, -8, 19); g.lineTo(3, 1); g.fill();
+			g.beginPath(); g.arc(29, -2, 1.5, 0, TAU); g.fill();
+			g.strokeStyle = css(c3, 0.83); g.lineWidth = 1.6;
+			g.beginPath(); g.moveTo(4, -14); g.quadraticCurveTo(29, -14, 36, -2); g.stroke();
+		}
+		function splash(g, age, x, y, s) {
+			if (age < 0 || age > 1.9) { return; }
+			var j, u, k;
+			g.save(); g.translate(x, y); g.scale(s, s);
+			g.strokeStyle = "#fff3d0";
+			for (j = 0; j < 3; j++) {
+				u = age - j * 0.14;
+				if (u <= 0 || u >= 1.6) { continue; }
+				g.globalAlpha = 0.81 * (1 - u / 1.6);
+				g.lineWidth = 2.6 - u;
+				g.beginPath(); g.ellipse(15 * u, 0, 12 + 56 * u, 2 + 8 * u, 0, 0, TAU); g.stroke();
+			}
+			g.fillStyle = "#fffae5";
+			for (j = 0; j < 22; j++) {
+				u = age / (0.4 + 0.4 * Math.sin(j * 37.4) * Math.sin(j * 37.4));
+				if (u >= 1) { continue; }
+				k = 2 + (j % 4); g.globalAlpha = 0.87 * (1 - u);
+				g.fillRect((Math.sin(j * 52) * 72 + 29) * u, -u * (1 - u) * (68 + 18 * (j % 7)), k, k * 0.68);
+			}
+			g.restore();
+		}
+		function pod(g, W, dt) {
+			podTime += dt;
+			var interval = 86 / K.clamp(S.detail, 0.55, 1.5);
+			var t = podTime % interval, turn = Math.floor(podTime / interval);
+			if (t > 11) { return; }
+			var j, s, u, x, y, rise, run, start, angle, lift, left = turn % 2;
+			var size = Math.min(1.22, W / 1050), depth = Math.min(1, (1080 - sc.top + sc.shift - HZ) / 310);
+			g.save();
+			if (left) { g.translate(W, 0); g.scale(-1, 1); }
+			for (j = 0; j < 6; j++) {
+				u = (t - (j < 3 ? 0.9 : 5.5) - (j % 3) * 0.36) / 1.42;
+				if (u < -0.3 || u > 2.4) { continue; }
+				s = size * (j % 3 === 1 ? 0.65 : 1);
+				y = HZ + (152 + (j % 3) * 52) * depth;
+				run = Math.min(305 * size, W * 0.27);
+				rise = (j % 3 === 1 ? 63 : 88) * size;
+				start = W * (0.27 + (j < 3 ? 0 : 0.29) - (j % 3) * 0.085);
+				x = start + run * u; lift = 4 * u * (1 - u) * rise;
+				if (u > -0.24 && u < 1.24) {
+					angle = Math.atan2(4 * rise * (2 * u - 1), run);
+					g.save(); g.beginPath(); g.rect(x - 110, y - 230, 220, 230); g.clip();
+					g.translate(x, y - lift); g.rotate(angle); g.scale(s, s); dolphin(g, u, false); g.restore();
+					g.save(); g.beginPath(); g.rect(x - 110, y, 220, 100); g.clip();
+					g.translate(x, y + 0.33 * lift); g.scale(s, -s * 0.33); g.rotate(angle);
+					g.globalAlpha = 0.36; dolphin(g, u, true); g.restore();
+				}
+				splash(g, u * 1.42 + 0.12, start, y, s);
+				splash(g, (u - 1) * 1.42 + 0.1, start + run, y, s);
+			}
+			g.restore();
+		}
+
 		sc.frame = function (g, dt) {
 			var W = sc.W, k = sc.k, j, L, C, x, y, a, sx = sunU * W, ks, px, py;
 			T += dt * S.speed;
@@ -1426,6 +1508,7 @@
 				if (foggy) { g.globalAlpha = 0.5; drift(sc, g, "d9", mist[0], T * 14 + 900, HZ - 330, 3200, 420); }
 				g.globalAlpha = 1;
 			}
+			if (o && o.dolphins) { pod(g, W, dt * S.speed); }
 			ks = postScale(); px = W - 500 * ks; py = 1080 - 345 * ks;
 			wobble(sc, g, postsRefl(), px, py + 190 * ks, T, 1.5, 6, 1.5, flip);
 			put(g, posts(), k, px, py);
@@ -2634,9 +2717,57 @@
 			}, sc.W, snap(sc, 1080 - TOP));
 		}
 
+		var passing = rain && o && o.showers, cycle = 0;
+		function showerStrength(t) {
+			var r = K.clamp(Math.max((32 - t) / 13, (t - 58) / 16), 0, 1);
+			return r * r * (3 - 2 * r);
+		}
+		// Keep the wet highlights on the stone either side of the wooden deck.
+		function puddles(g, W, strength) {
+			var j, x, y, age, radius, count = Math.round(W / 49 * S.detail);
+			var deck = Math.min(W * 0.29, 440), left = W * 0.47 - deck * 0.85, right = W * 0.47 + deck * 0.7;
+			g.save();
+			g.globalCompositeOperation = "lighter";
+			g.globalAlpha = 0.12 + 0.12 * strength;
+			g.drawImage(bulbGlow, lampP.x - 57, lampP.y + 203, 114, 36);
+			if (strength > 0) {
+				g.strokeStyle = "#afcdf6";
+				g.lineWidth = 1.4;
+				for (j = 0; j < count; j++) {
+					age = T * (1.3 + j % 7 * 0.1) + 0.72 * j;
+					x = 0.5 + 0.5 * Math.sin(j * 31.4 + Math.floor(age) * 4.7);
+					y = 964 + 33 * Math.cos(j * 61 + Math.floor(age) * 1.6);
+					x = j % 2 ? 98 + x * (left - 118) : right + 18 + x * (W - right - 190);
+					if (j % 2 ? left < 118 : right > W - 190) { continue; }
+					age %= 1; radius = 2 + age * 22;
+					g.globalAlpha = 0.54 * strength * (1 - age) * (1 - age);
+					g.beginPath(); g.ellipse(x, y, radius, radius * 0.2, 0, 0, TAU); g.stroke();
+				}
+			}
+			g.restore();
+		}
+		function shootingStar(g, W, t) {
+			var u = (t - 46) / 1.1, x, y, d, tail;
+			if (u <= 0 || u >= 1) { return; }
+			d = Math.min(W * 0.52, 730);
+			x = 0.64 * W - u * d; y = 94 + u * 195;
+			g.globalAlpha = Math.sin(u * Math.PI);
+			tail = g.createLinearGradient(x, y, x + d * 0.24, y - 47);
+			tail.addColorStop(0, "#f1fcff"); tail.addColorStop(1, "rgba(144,197,255,0)");
+			g.fillStyle = tail;
+			g.beginPath(); g.moveTo(x, y - 1.6); g.lineTo(x + d * 0.24, y - 47); g.lineTo(x, y + 1.6); g.fill();
+			g.drawImage(starSpr, x - 9, y - 9, 18, 18);
+			g.globalAlpha = 1;
+		}
 		sc.frame = function (g, dt) {
 			var W = sc.W, k = sc.k, j, C, x, y, a, s, d = dt * S.speed, t, mx0, my0, u, L, nb;
+			var strength = 1, cover = 1;
 			T += d;
+			if (passing) {
+				cycle = (cycle + d) % 86;
+				strength = showerStrength(cycle);
+				cover = 0.25 + 0.75 * strength;
+			}
 			slide(sc, g, 130);
 			if (flip) { g.translate(W, 0); g.scale(-1, 1); }
 			put(g, sky(), k, 0, 0);
@@ -2645,11 +2776,14 @@
 			for (j = 0; j < NS; j++) {
 				a = Math.sin(T * stars[j * 4 + 3] + stars[j * 4 + 2]); a = (a + 0.35) * (1 - stars[j * 4 + 1] * 0.8);
 				if (a < 0.05) { continue; }
-				g.globalAlpha = Math.min(1, a * (night ? 1 : 0.7)); s = 3 + (j % 5);
+				g.globalAlpha = Math.min(1, a * (night ? 1 : 0.7) * (passing ? 1 - 0.86 * strength : 1)); s = 3 + (j % 5);
 				g.drawImage(starSpr, stars[j * 4] * W - s / 2, stars[j * 4 + 1] * 470 + 6 - s / 2, s, s);
 			}
 			g.globalAlpha = 1; g.globalCompositeOperation = "source-over";
+			if (passing && night) { shootingStar(g, W, cycle); }
+			g.globalAlpha = cover;
 			for (j = 0; j < 3; j++) { C = clouds[j]; drift(sc, g, "cl" + j, C.tex, T * C.sp, C.y, C.bw, C.h); }
+			g.globalAlpha = 1;
 			plane(g, W, d, 50, 330);
 			L = city(); put(g, L, k, 0, PY + 68 - L.hu);
 			// lights in the far city wink
@@ -2687,13 +2821,18 @@
 					x = u * u * wire.x0 + 2 * u * t * mx0 + t * t * wire.x1 + 2.5 * Math.sin(T * 1.7 + j * 1.9); y = u * u * wire.y0 + 2 * u * t * my0 + t * t * wire.y1 + 9;
 					g.globalAlpha = 0.75; g.drawImage(bulbGlow, x - 25, y - 25, 50, 50);
 					g.globalAlpha = 0.18; g.drawImage(bulbHalo, x - 56, y - 56, 112, 112);
+					if (passing && (t < 0.17 || t > 0.71) && t * W > 96 && (1 - t) * W > 144) {
+						g.globalAlpha = 0.13 + strength * 0.15;
+						g.drawImage(bulbGlow, x - 14, 920 + (710 - y) * 0.24, 28, 68);
+					}
 				}
 				// moths round the lamp over the door
 				g.globalAlpha = 0.8;
 				for (j = 0; j < 3; j++) { g.drawImage(starSpr, lampP.x + Math.cos(T * (2.1 + j * 0.7) + j * 2) * (16 + j * 7) - 3, lampP.y + 4 + Math.sin(T * (2.9 + j * 0.5) + j) * (10 + j * 4) - 3, 6, 6); }
 				g.globalAlpha = 1; g.globalCompositeOperation = "source-over";
 			}
-			if (rain) { rain(g, W, 1080, d, 0.14, 0.9); }
+			if (passing) { puddles(g, W, strength); }
+			if (rain && strength > 0) { rain(g, W, 1080, d, 0.14, strength * 0.9); }
 			if (snow) { snow(g, W, 1080, d, 0.02, 1); }
 		};
 		return { stop: function () { sc.stop(); } };
@@ -3394,7 +3533,9 @@
 		{ name: "Harbour at dawn", tags: ["cozy", "elegant", "city", "ocean", "sunrise"], values: { scene: "harbor" } },
 		{ name: "Harbour in the morning mist", tags: ["cozy", "simple", "city", "ocean", "fog", "sunrise"], values: { scene: "harbor", weather: "fog", c1: "4a6078", c2: "e8c9b8", c3: "fff0d0" } },
 		{ name: "Harbour at night", tags: ["elegant", "pro", "city", "ocean", "night"], values: { scene: "harbor", time: "night" } },
-		{ name: "Harbour fireworks", tags: ["cozy", "city", "night", "ocean", "fireworks", "celebration"], values: { scene: "harbor", time: "night", festival: true } }
+		{ name: "Harbour fireworks", tags: ["cozy", "city", "night", "ocean", "fireworks", "celebration"], values: { scene: "harbor", time: "night", festival: true } },
+		{ name: "Dolphins at golden hour", tags: ["cozy", "city", "ocean", "sunset", "wildlife"], values: { scene: "sunset", time: "golden", dolphins: true } },
+		{ name: "Rooftop showers", tags: ["cozy", "city", "night", "rain", "weather"], values: { scene: "rooftop", time: "night", weather: "rain", showers: true } }
 	].filter(function (p) { return !!SSO.ENGINES["city-" + p.values.scene]; });
 	SSO.register({
 		id: "city",
@@ -3409,6 +3550,8 @@
 			{ key: "weather", label: "Weather", type: "select", group: "Scene", default: "", options: [["", "Scene default"], ["local", "Follow local weather"], ["clear", "Clear"], ["rain", "Rain"], ["fog", "Fog"], ["snow", "Snow"]] },
 			SSO.weatherPlaceField({ weather: "local" }),
 			{ key: "festival", label: "Fireworks", type: "bool", group: "Scene", default: false, show: { scene: "harbor" } },
+			{ key: "dolphins", label: "Dolphins", type: "bool", group: "Scene", default: false, show: { scene: "sunset" } },
+			{ key: "showers", label: "Passing showers", type: "bool", group: "Scene", default: false, show: { scene: "rooftop", weather: "rain" } },
 			{ key: "c1", label: "Sky colour (blank = the scene's own)", type: "color", group: "Colours", default: "" },
 			{ key: "c2", label: "Glow colour (blank = the scene's own)", type: "color", group: "Colours", default: "" },
 			{ key: "c3", label: "Lights colour (blank = the scene's own)", type: "color", group: "Colours", default: "" },
@@ -3428,7 +3571,7 @@
 				SSO.cleanup(host); host.textContent = "";
 				SSO.startEngine("city-" + c.scene, host, {
 					c1: c.c1 || look[0], c2: c.c2 || look[1], c3: c.c3 || look[2], speed: c.speed, detail: c.detail,
-					weather: weather, time: timed, quality: c.sharp, layout: c.layout, festival: c.festival
+					weather: weather, time: timed, quality: c.sharp, layout: c.layout, festival: c.festival, dolphins: c.dolphins, showers: c.weather === "rain" && c.showers
 				});
 			}
 			SSO.sceneTime(root, TIMED.indexOf(c.scene) === -1 ? "" : c.time, function (phase) {

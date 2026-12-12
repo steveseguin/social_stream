@@ -84,9 +84,44 @@ window.createOverlayCustomizer = function (gallery) {
     });
     group.appendChild(shortcuts);
   }
+  function fontMenu() {
+    var select = field('fontfamily', 'Font family', 'select');
+    select.add(new Option('Theme default', ''));
+    ['Recommended', 'More fonts'].forEach(function (title) {
+      var section = document.createElement('optgroup');
+      section.label = title;
+      select.appendChild(section);
+    });
+    populateOverlayFonts(select, ['Nunito', 'Poppins', 'Merienda']);
+    select.value = params.get('fontfamily') || '';
+    if (!chat) return;
+    var manual = new Option('Custom...', '');
+    select.add(manual);
+    var input = field('', 'Installed font name', 'text');
+    input.placeholder = 'Segoe UI';
+    if (params.get('fontfamily') && !select.value) {
+      manual.selected = true;
+      input.value = params.get('fontfamily');
+    }
+    function sync() {
+      input.parentElement.hidden = !manual.selected;
+      select.name = manual.selected ? '' : 'fontfamily';
+      input.name = manual.selected ? 'fontfamily' : '';
+    }
+    select.oninput = function () {
+      sync();
+      if (manual.selected) {
+        change(input);
+        input.focus();
+      }
+    };
+    sync();
+  }
   function chatSettings() {
+    fontMenu();
+    var sizes = field('', 'Font size', 'select');
+    setupOverlaySizeMenu(sizes, number('font', 'Font size (px)', 21, 8, 100), change);
     number('limit', 'Message limit', 6, 1, 1000);
-    number('font', 'Text size (px)', 21, 8, 72);
     number('width', 'Chat width (px)', 520, 120, 3840);
     choose('align', 'Chat position', {'': 'Left', center: 'Center', right: 'Right'});
     choose('rail', 'Platform icons', {'': 'Left', right: 'Right', top: 'Above chat', bottom: 'Below chat', off: 'Hide strip'});
@@ -96,7 +131,6 @@ window.createOverlayCustomizer = function (gallery) {
     number('namesize', 'Name size (px)', 'Auto', 8, 72);
     number('avatarsize', 'Avatar size (px)', 'Auto', 12, 96);
     number('railsize', 'Icon size (px)', 'Auto', 16, 96);
-    choose('fontfamily', 'Font', {'': 'Inter', Roboto: 'Roboto', 'Open Sans': 'Open Sans', Lato: 'Lato', Nunito: 'Nunito', Montserrat: 'Montserrat', Oswald: 'Oswald', 'Roboto Mono': 'Roboto Mono'});
     toggle('faces', 'Hide avatars', 'off');
     toggle('square', 'Square avatars');
     toggle('rowicons', 'Hide inline icons', 'off');
@@ -150,6 +184,7 @@ window.createOverlayCustomizer = function (gallery) {
       toggle('hidesubtitle', 'Hide subtitles');
       toggle('hidetitle', 'Hide title');
       section('Size and colors');
+      fontMenu();
       number('headlinescale', 'Headline scale', 1, 0.75, 1.8).step = '0.05';
       number('detailscale', 'Detail scale', 1, 0.8, 1.8).step = '0.05';
       number('mediascale', 'Media scale', 1, 0.6, 2.2).step = '0.05';

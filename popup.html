@@ -183,6 +183,12 @@
     width: 190px;
 }
 
+.add-source-container select + input {
+    flex: 1 1 100px;
+    min-width: 0;
+    max-width: 190px;
+}
+
 .add-source-container {
     display: flex;
     flex-wrap: wrap;
@@ -450,8 +456,8 @@ input[type="range"] {
 .add-username-container input {
   width: 150px;
 }
-.add-username-container input[id$="Type"] {
-  width: 132px;
+.add-username-container select {
+  max-width: 180px;
 }
 .add-username-container > button {
 	word-break: normal;
@@ -3507,8 +3513,8 @@ details.wrapper[open] > .collapsible-text {
 								</div>
 								<div>
 									<div class="textInputContainer" style="width: 95%;" title="Only allow TTS from specific sources">
-                                    <input type="text" id="ttssources" class="textInput instant" autocomplete="off" placeholder="eg: youtube,twitch" data-textparam1="ttssources" />
-                                    <label for="ttssources"><span class="popup-control-icon" aria-hidden="true">🔊</span><span data-translate="ttssources">Source(s) to allow TTS</span></label>
+                                    <input type="text" id="ttssources" class="textInput instant" autocomplete="off" data-textparam1="ttssources" />
+                                    <label for="newttssourcesType"><span class="popup-control-icon" aria-hidden="true">🔊</span><span data-translate="ttssources">TTS sources</span></label>
                                 </div>
 								</div>
 							</div>
@@ -4620,7 +4626,7 @@ details.wrapper[open] > .collapsible-text {
                                     </label>
                                     <span>🚨 Hide alert events (follows, subs, donations, bits, raids)</span>
                                 </div>
-                                <div class="textInputContainer" style="display: inline-grid; width: 400px;" title="Provide comma separated values. Matches exact event names or text inside event messages. eg: subscription_gift,new_follower,gifted">
+                                <div class="textInputContainer" style="display: inline-grid; width: 400px;" title="Match an exact event name or text in an event message.">
                                     <input type="text" id="dockfilterevents" class="textInput" autocomplete="off" placeholder="Event name or text..." data-textparam1="filterevents" data-tag-presets="events" />
                                     <label for="dockfilterevents" style="display: inline-block; margin: 0 0 6px 0;"><span class="popup-control-icon" aria-hidden="true">👁️</span><span data-translate="hide-specific-events">Hide specific events</span></label>
                                     <div style="display: inline-block; margin: 0 0 6px 6px; font-size: 0.9em;"><a href="https://socialstream.ninja/docs/event-reference.html" class="lightblue" target="_blank" rel="noopener">See the full list of event names</a></div>
@@ -7077,7 +7083,7 @@ details.wrapper[open] > .collapsible-text {
                                     <span data-translate="shorten-links-in-messages">🤏🔗 Shorten long links ... </span>
                                 </div>
 
-                                <div class="textInputContainer" style="display: inline-grid; width: 400px;" title="Provide comma separated values. Matches exact event names or text inside event messages. eg: subscription_gift,new_follower,gifted">
+                                <div class="textInputContainer" style="display: inline-grid; width: 400px;" title="Match an exact event name or text in an event message.">
                                     <input type="text" id="featuredfilterevents" class="textInput" autocomplete="off" placeholder="Event name or text..." data-textparam2="filterevents" data-tag-presets="events" />
                                     <label for="featuredfilterevents" style="display: inline-block; margin: 0 0 6px 0;"><span class="popup-control-icon" aria-hidden="true">👁️</span><span data-translate="hide-specific-events">Hide specific events</span></label>
                                     <div style="display: inline-block; margin: 0 0 6px 6px; font-size: 0.9em;"><a href="https://socialstream.ninja/docs/event-reference.html" class="lightblue" target="_blank" rel="noopener">See the full list of event names</a></div>
@@ -7435,6 +7441,14 @@ details.wrapper[open] > .collapsible-text {
 										<option value="20" data-translate="captions-seconds-20">20 seconds</option>
 										<option value="0" data-translate="captions-keep">Until replaced</option>
 									</select>
+								</div>
+								<div class="textInputContainer" data-keywords="font family typeface Merienda">
+									<select id="captions-font-family" class="textInput" data-optionparam35="fontfamily" data-overlay-fonts>
+										<option value="">Theme default</option>
+										<optgroup label="Recommended"></optgroup>
+										<optgroup label="More fonts"></optgroup>
+									</select>
+									<label for="captions-font-family" data-translate="font-family">Font family</label>
 								</div>
 								<div data-keywords="captions overlay font size text bigger smaller">
 									<label for="captionsOverlayFontsize"><span class="popup-control-icon" aria-hidden="true">🔠</span><span data-translate="captions-size">Text size</span></label>
@@ -8002,6 +8016,14 @@ details.wrapper[open] > .collapsible-text {
 										<input type="range" min="0.6" max="2.4" step="0.05" value="1" style="width: 150px;" data-numbersetting25="scale" data-range-display="multi-alert-scale-display" data-range-suffix="x" />
 										<span class="range-value" id="multi-alert-scale-display" data-translate="popup-1-00x">1.00x</span>
 									</span>
+								</div>
+								<div class="textInputContainer" data-keywords="font family typeface Merienda">
+									<select id="multi-alert-font-family" class="textInput" data-optionparam25="fontfamily" data-overlay-fonts>
+										<option value="">Theme default</option>
+										<optgroup label="Recommended"></optgroup>
+										<optgroup label="More fonts"></optgroup>
+									</select>
+									<label for="multi-alert-font-family" data-translate="font-family">Font family</label>
 								</div>
 								<div>
 									<label class="switch">
@@ -8857,7 +8879,7 @@ details.wrapper[open] > .collapsible-text {
                                         <input type="checkbox" data-setting="filtereventstoggle" />
                                         <span class="slider round"></span>
                                     </label>
-                                    <div class="textInputContainer" style="display: inline-grid; width: 400px;" title="Provide comma separated values. Matches exact event names or text inside event messages. eg: subscription_gift,new_follower,gifted">
+                                    <div class="textInputContainer" style="display: inline-grid; width: 400px;" title="Match an exact event name or text in an event message.">
                                         <input type="text" id="filterevents" class="textInput" autocomplete="off" placeholder="Event name or text..." data-textsetting="filterevents" data-tag-presets="events" />
                                         <label for="filterevents" style="display: inline-block; margin: 0 0 6px 0;"><span class="popup-control-icon" aria-hidden="true">👁️</span><span data-translate="hide-specific-events">Hide specific events</span></label>
                                         <div style="display: inline-block; margin: 0 0 6px 6px; font-size: 0.9em;"><a href="https://socialstream.ninja/docs/event-reference.html" class="lightblue" target="_blank" rel="noopener">See the full list of event names</a></div>
@@ -9623,7 +9645,7 @@ details.wrapper[open] > .collapsible-text {
                                     <span data-translate="mark-host-mentions-trivial">🔦 Mark @host messages as trivial events</span>
                                 </div>
 
-                                <div style="display: inline-block;" title="Comma-separated keywords to identify questions (default: ?,Q:,question:,how,what,when,where,why,who,which,could,would,should,can,will)">
+                                <div style="display: inline-block;" title="Default question keywords (?, Q:, question:, how, what, when, where, why, who, which, could, would, should, can, will)">
                                     <label class="switch">
                                         <input type="checkbox" data-setting="questionKeywords" />
                                         <span class="slider round"></span>
@@ -9977,8 +9999,8 @@ details.wrapper[open] > .collapsible-text {
                                         <input type="checkbox" data-setting="filtercommandscustomtoggle" />
                                         <span class="slider round"></span>
                                     </label>
-                                    <div class="textInputContainer" style="display: inline-grid; width: 250px;" title="Provide comma separated values; messages that start with the word will be blocked. eg: playlist,hello,subscribe">
-                                        <input type="text" id="filtercommandscustomwords" class="textInput" autocomplete="off" placeholder="Comma separated list of words" data-textsetting="filtercommandscustomwords" />
+                                    <div class="textInputContainer" style="display: inline-grid; width: 250px;" title="Block messages that start with any of these words.">
+                                        <input type="text" id="filtercommandscustomwords" class="textInput" autocomplete="off" data-textsetting="filtercommandscustomwords" />
                                         <label for="filtercommandscustomwords"><span class="popup-control-icon" aria-hidden="true">▶️</span><span data-translate="custom-filter-list-start-words">Custom filter out list of start words</span></label>
                                     </div>
                                 </div>
@@ -10110,15 +10132,14 @@ details.wrapper[open] > .collapsible-text {
 						<div class="options">
 							<div class="options_group streaming_chat">
 								<h3><span class="popup-control-icon" aria-hidden="true">🔎</span><span data-translate="white-black-list">Blocked / Allowed Users:</span></h3>
-								<p>Source type can be something like 'twitch', 'kick', or 'youtube'</p>
 
 								<div>
                                     <label class="switch">
                                         <input type="checkbox" data-setting="whitelistuserstoggle" />
                                         <span class="slider round"></span>
                                     </label>
-                                    <div class="textInputContainer" style="display: inline-grid; width: 100%;" title="Provide comma separated values; only values that match a username will be allowed.">
-                                        <input type="text" id="whitelistusers" class="textInput" autocomplete="off" placeholder="Provide usernames, comma, separated" data-textsetting="whitelistusers" />
+                                    <div class="textInputContainer" style="display: inline-grid; width: 100%;">
+                                        <input type="text" id="whitelistusers" class="textInput" autocomplete="off" data-textsetting="whitelistusers" />
 										🤍 <span data-translate="only-allow-specified-users">Show only the specified users (approved list)</span>
                                     </div>
                                 </div>
@@ -10129,54 +10150,32 @@ details.wrapper[open] > .collapsible-text {
                                         <input type="checkbox" data-setting="blacklistuserstoggle" />
                                         <span class="slider round"></span>
                                     </label>
-                                    <div class="textInputContainer" style="display: inline-grid; width: 100%;" title="Provide comma-separated usernames. Remove a username from this list to unblock that user.">
-                                        <input type="text" id="blacklistusers" class="textInput" autocomplete="off" placeholder="Blocked usernames, comma-separated" data-textsetting="blacklistusers" />
+                                    <div class="textInputContainer" style="display: inline-grid; width: 100%;">
+                                        <input type="text" id="blacklistusers" class="textInput" autocomplete="off" data-textsetting="blacklistusers" />
 										🔮 <span data-translate="blocked-users">Blocked users</span> — <span data-translate="unblock-user-help">remove a username to unblock that user</span>
                                     </div>
                                 </div>
 
 								<h3><span class="popup-control-icon" aria-hidden="true">👤</span><span data-translate="special-user-types">Assign roles/classes to certain users</span></h3>
-								<p>Source type can be something like 'twitch', 'kick', or 'youtube'</p>
 								<div>
-									<div
-										class="textInputContainer"
-										style="width: 95%;"
-										title="Note:
-				Bot name(s) to help identify them.
-				The list of names should be comma separated.."
-									>
-
-										<input type="text" id="botnamesext" data-was="mynameext" class="textInput" autocomplete="off" placeholder="eg: name1,name 2,Name3" data-textsetting="botnamesext" />
+									<div class="textInputContainer" style="width: 95%;">
+										<input type="text" id="botnamesext" data-was="mynameext" class="textInput" autocomplete="off" data-textsetting="botnamesext" />
 										🤖 <span data-translate="hostbot-names">Identify by name who are <b>bots</b></span>
 									</div>
 								</div>
 								<div>
-									<div
-										class="textInputContainer"
-										style="width: 95%;"
-										title="Note:
-				Mod name(s) to help identify them.
-				The list of names should be comma separated.
-				This is like the previous list of names, except with its own flag/options"
-									>
-										<input type="text" id="modnamesext" class="textInput" autocomplete="off" placeholder="eg: name1,name 2,Name3" data-textsetting="modnamesext" />
+									<div class="textInputContainer" style="width: 95%;">
+										<input type="text" id="modnamesext" class="textInput" autocomplete="off" data-textsetting="modnamesext" />
 										👩‍🏫 <span data-translate="modnamesext">Identify by name who are <b>mods</b></span>
 									</div>
 								</div>
 								<div>
-									<div
-										class="textInputContainer"
-										style="width: 95%;"
-										title="Note:
-				VIP name(s) to help identify them.
-				The list of names should be comma separated.
-				This is like the previous list of names, except with its own flag/options"
-									>
-										<input type="text" id="viplistusers" class="textInput" autocomplete="off" placeholder="eg: name1,name 2,Name3" data-textsetting="viplistusers" />
+									<div class="textInputContainer" style="width: 95%;">
+										<input type="text" id="viplistusers" class="textInput" autocomplete="off" data-textsetting="viplistusers" />
 										⭐ <span data-translate="viplistusers">Identify by name who are <b>VIPs</b></span>
 									</div>
 								</div>
-								<h3><span class="popup-control-icon" aria-hidden="true">👁️</span>User display names</h3>
+								<h3 id="userDisplayAliasesLabel"><span class="popup-control-icon" aria-hidden="true">👁️</span>User display names</h3>
 								<div class="popup-toggle-row" title="Show both names in docks and overlays when a source supplies a different username, for example: 알렌 (allenhklee). Names that differ only in capitalization are shown once. Custom display-name aliases take priority." data-keywords="localized display name username secondary name all platforms Twitch Korean Japanese Chinese">
 									<label class="switch">
 										<input type="checkbox" id="showDisplayNameUsername" data-setting="showdisplaynameusername" />
@@ -10190,32 +10189,19 @@ details.wrapper[open] > .collapsible-text {
 									<div id="addUserDisplayAliasContainer" class="add-username-container">
 										<input type="text" id="newUserDisplayAliasIdentifier" autocomplete="off" placeholder="Username or user ID" />
 										<input type="text" id="newUserDisplayAliasDisplayName" autocomplete="off" placeholder="Display as" />
-										<input type="text" id="newUserDisplayAliasType" autocomplete="off" placeholder="Source type (optional)" list="popupSourceTypesList" />
+										<select id="newUserDisplayAliasType"><option value="" selected data-translate="all-sources">All sources</option></select>
 										<button type="button" id="addUserDisplayAlias"><span class="popup-control-icon" aria-hidden="true">➕</span>Add</button>
 									</div>
 								</div>
 								<div>
-									<div
-										class="textInputContainer"
-										style="width: 95%;"
-										title="Note:
-				Specify privileged/admin name(s) to help identify them in chat.
-				The list of names should be comma separated."
-									>
-										<input type="text" id="adminnames" class="textInput" autocomplete="off" placeholder="eg: name1,name 2,Name3" data-textsetting="adminnames" />
+									<div class="textInputContainer" style="width: 95%;">
+										<input type="text" id="adminnames" class="textInput" autocomplete="off" data-textsetting="adminnames" />
 										👑 <span data-translate="admin-names"><b>Privileged</b> (admin) users</span>
 									</div>
 								</div>
 								<div>
-									<div
-										class="textInputContainer"
-										style="width: 95%;"
-										title="Note:
-				Host name(s) to help identify them.
-				The list of names should be comma separated.
-				This is like the previous list of names, except with its own flag/options"
-									>
-										<input type="text" id="hostnamesext" class="textInput" autocomplete="off" placeholder="eg: name1,name 2,Name3" data-textsetting="hostnamesext" />
+									<div class="textInputContainer" style="width: 95%;">
+										<input type="text" id="hostnamesext" class="textInput" autocomplete="off" data-textsetting="hostnamesext" />
 										🕺 <span data-translate="hostnamesext">Identify the <b>hosts'</b> name</span>
 									</div>
 								</div>
@@ -12491,7 +12477,7 @@ details.wrapper[open] > .collapsible-text {
 <div class="popup-toggle-row"><label class="switch"><input data-param17="hideother" id="events-hideother" type="checkbox"/><span class="slider round"></span></label><label data-translate="popup-hide-other-unclassified-notices" for="events-hideother">Hide other / unclassified notices</label></div>
 <div class="textInputContainer"><input class="textInput" data-optionparam17="filterevents" id="events-filterevents" placeholder="e.g. superchat,watch_streak" type="text"/><label data-translate="popup-hide-exact-event-names-comma-separated" for="events-filterevents">Hide exact event names (comma-separated)</label></div>
 <a class="popup-guide-link" data-translate="popup-category-details-and-filter-combinations" href="https://socialstream.ninja/docs/alerts-customization-guide.html#activity-feed-filters" rel="noopener" target="_blank">Category details and filter combinations</a>
-<h3><span aria-hidden="true" class="popup-control-icon">📡</span><span data-translate="source-selection">Sources to Monitor</span></h3>
+<h3><span aria-hidden="true" class="popup-control-icon">📡</span><span id="eventsSourcesLabel" data-translate="source-selection">Sources to Monitor</span></h3>
 <div class="source-selection-container">
 <div class="textInputContainer" style="width: 95%;" title="Monitor all sources when no sources are selected."> <input autocomplete="off" class="textInput" data-textparam17="sources" data-textsetting="eventsSources" id="eventsSources" placeholder="youtube,twitch,tiktok,etc" type="text"/> </div>
 </div>
@@ -15539,6 +15525,22 @@ details.wrapper[open] > .collapsible-text {
                                     <select id="giveaway-theme" class="textInput" data-optionparam14="theme"><option value="midnight">Midnight</option><option value="classic">Classic</option><option value="neon">Neon</option><option value="sunset">Sunset</option><option value="casino">Casino</option><option value="mono">Mono</option></select>
                                     <label for="giveaway-theme">Style</label>
                                 </div>
+                                <div class="textInputContainer" data-keywords="font family typeface Merienda">
+                                    <select id="giveaway-font-family" class="textInput" data-optionparam14="fontfamily" data-overlay-fonts>
+                                        <option value="">Theme default</option>
+                                        <optgroup label="Recommended"></optgroup>
+                                        <optgroup label="More fonts"></optgroup>
+                                    </select>
+                                    <label for="giveaway-font-family" data-translate="font-family">Font family</label>
+                                </div>
+                                <div class="textInputContainer">
+                                    <select id="giveaway-font-size" class="textInput" data-font-size-input="giveaway-font-px"></select>
+                                    <label for="giveaway-font-size">Font size</label>
+                                </div>
+                                <div class="textInputContainer hidden" hidden>
+                                    <input id="giveaway-font-px" type="number" class="textInput" data-textparam14="fontsize" min="8" max="100" placeholder="18" />
+                                    <label for="giveaway-font-px" data-translate="common-font-size">Font size (px)</label>
+                                </div>
                                 <div class="textInputContainer"><input id="giveaway-title" class="textInput" type="text" placeholder="Giveaway" data-textparam14="title" /><label for="giveaway-title">Display title</label></div>
                                 <div class="textInputContainer"><select id="giveaway-backdrop" class="textInput" data-optionparam14="backdrop"><option value="transparent">Transparent (OBS)</option><option value="panel">Themed panel</option></select><label for="giveaway-backdrop">Background</label></div>
                                 <div><button type="button" id="giveaway-preview" class="tts-test-button">&#9654; Preview display</button></div>
@@ -15676,6 +15678,14 @@ details.wrapper[open] > .collapsible-text {
                                     <option value="cute">Cute pastel</option>
                                     <option value="metal">Heavy metal</option>
                                 </select>
+                            </div>
+                            <div class="textInputContainer" data-keywords="font family typeface Merienda">
+                                <select id="poll-font-family" class="textInput" data-optionsetting="pollFontFamily" data-target="poll" data-overlay-fonts>
+                                    <option value="">Theme default</option>
+                                    <optgroup label="Recommended"></optgroup>
+                                    <optgroup label="More fonts"></optgroup>
+                                </select>
+                                <label for="poll-font-family" data-translate="font-family">Font family</label>
                             </div>
                             <div>
                                 <label for="pollFontSize">Font size (%):</label>
@@ -16287,6 +16297,22 @@ details.wrapper[open] > .collapsible-text {
                                     <option value="gradient">Gradient</option>
                                 </select>
                             </div>
+                            <div class="textInputContainer" data-keywords="font family typeface Merienda">
+                                <select id="leaderboard-font-family" class="textInput" data-optionparam19="fontfamily" data-overlay-fonts>
+                                    <option value="">Theme default</option>
+                                    <optgroup label="Recommended"></optgroup>
+                                    <optgroup label="More fonts"></optgroup>
+                                </select>
+                                <label for="leaderboard-font-family" data-translate="font-family">Font family</label>
+                            </div>
+                            <div class="textInputContainer">
+                                <select id="leaderboard-font-size" class="textInput" data-font-size-input="leaderboard-font-px"></select>
+                                <label for="leaderboard-font-size">Font size</label>
+                            </div>
+                            <div class="textInputContainer hidden" hidden>
+                                <input id="leaderboard-font-px" type="number" class="textInput" data-textparam19="fontsize" min="8" max="100" placeholder="18" />
+                                <label for="leaderboard-font-px" data-translate="common-font-size">Font size (px)</label>
+                            </div>
                             <div class="textInputContainer" style="width: 95%;" title="Custom title for the leaderboard">
                                 <input type="text" id="title19" class="textInput instant" autocomplete="off" placeholder="eg: Top Contributors" value="Leaderboard" data-textparam19="title" />
                                 <label for="title19"><span class="popup-control-icon" aria-hidden="true">🏆</span><span data-translate="leaderboard-title">Custom leaderboard title</span></label>
@@ -16747,7 +16773,7 @@ details.wrapper[open] > .collapsible-text {
 								</div>
 								<p id="theme-showtime-help">5000 = 5 seconds. Applies to pre-styled chat overlays; the main dock has its own timing.</p>
 							</div>
-							<div data-keywords="font typeface lettering typography installed Google Fonts">
+							<div data-keywords="font typeface lettering typography installed Google Fonts Merienda">
 								<div class="textInputContainer">
 									<select class="textInput" id="chat-font-family" data-optionparam30="fontfamily">
 										<option value="">Theme default</option>
@@ -16760,6 +16786,14 @@ details.wrapper[open] > .collapsible-text {
 								<div class="textInputContainer hidden">
 									<input class="textInput" id="chat-font-name" data-textparam30="fontfamily" type="text" placeholder="Segoe UI" title="Enter the name of a font installed on your OBS computer." />
 									<label for="chat-font-name">Installed font name</label>
+								</div>
+								<div class="textInputContainer">
+									<select id="chat-font-size" class="textInput" data-font-size-input="chat-font-px"></select>
+									<label for="chat-font-size">Font size</label>
+								</div>
+								<div class="textInputContainer hidden" hidden>
+									<input id="chat-font-px" type="number" class="textInput" data-textparam30="font" min="8" max="100" placeholder="18" />
+									<label for="chat-font-px" data-translate="common-font-size">Font size (px)</label>
 								</div>
 							</div>
 							<!-- Common Overlay Options (shared by most fixed themes) -->
@@ -16781,10 +16815,6 @@ details.wrapper[open] > .collapsible-text {
 								        <label id="common-chroma-label" for="common-chroma"><span data-translate="common-chroma">🟢 Chroma key background (hex)</span></label>
 								    </div>
 								    <input type="color" id="common-chroma-palette" data-color="common-chroma" class="colorPicker" value="#00ff00" aria-labelledby="common-chroma-label" />
-								</div>
-								<div class="textInputContainer" style="width: 95%;" title="Base font size in pixels (e.g. 18)">
-									<input type="number" id="common-font-size" class="textInput instant" autocomplete="off" min="8" max="72" placeholder="e.g. 16" data-textparam30="font" />
-									<label for="common-font-size"><span class="popup-control-icon" aria-hidden="true">🔤</span><span data-translate="common-font-size">Font size (px)</span></label>
 								</div>
 							</div>
 
@@ -17007,10 +17037,6 @@ details.wrapper[open] > .collapsible-text {
                                     </div>
                                 </details>
                                 <details class="popup-subsection"><summary data-translate="popup-tab-chat">Chat</summary>
-                                    <div class="textInputContainer">
-                                        <input class="textInput" id="spotlight-font" type="number" data-textparam30="font" min="8" max="100" placeholder="20">
-                                        <label for="spotlight-font" data-translate="popup-text-size-px">Text size (px)</label>
-                                    </div>
                                     <div class="textInputContainer">
                                         <input class="textInput" id="spotlight-limit" type="number" data-textparam30="limit" min="1" max="1000" placeholder="35">
                                         <label for="spotlight-limit" data-translate="popup-url-message-limit">Message limit</label>
@@ -17294,10 +17320,6 @@ details.wrapper[open] > .collapsible-text {
 									<span data-translate="compact-reverse">
 										🔼 Newest messages on top
 									</span>
-								</div>
-								<div class="textInputContainer" style="width: 95%;" title="Base font size in pixels (e.g. 18)">
-									<input type="number" id="compact-font-size" class="textInput instant" autocomplete="off" min="8" max="72" placeholder="e.g. 16" data-textparam30="font" />
-									<label for="compact-font-size"><span class="popup-control-icon" aria-hidden="true">🔤</span><span data-translate="compact-font-size">Font size (px)</span></label>
 								</div>
 							</div>
 

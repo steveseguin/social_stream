@@ -439,6 +439,18 @@ document.addEventListener("DOMContentLoaded", function () {
 		return parts;
 	}
 
+	// Some presets and saved links use a value between the usual slider notches.
+	// Start both controls on that value, keeping the normal step when it fits.
+	function inputStep(field, value) {
+		var step = field.step || 1, offset = value - (field.min || 0);
+		if (Math.abs(offset - Math.round(offset / step) * step) < 1e-9) { return step; }
+		for (var unit = 1; unit >= 0.000001; unit /= 10) {
+			if (Math.abs(offset / unit - Math.round(offset / unit)) < 1e-8 &&
+				Math.abs(step / unit - Math.round(step / unit)) < 1e-8) { return unit; }
+		}
+		return "any";
+	}
+
 	function control(field) {
 		var wrap = document.createElement("div");
 		wrap.className = "fld" + (field.type === "bool" ? " bool" : "");
@@ -484,7 +496,7 @@ document.addEventListener("DOMContentLoaded", function () {
 				ta.value = value;
 				ta.addEventListener("input", function () { cfg[field.key] = ta.value; mine[field.key] = true; update(); });
 				if (def.id === "logocube" && field.key === "faces") {
-					label.removeAttribute("for"); cubeFaces(wrap, ta);
+					ta.setAttribute("aria-label", field.label); cubeFaces(wrap, ta);
 				} else {
 					wrap.appendChild(ta);
 					if (field.image) { wrap.appendChild(imageUploadButton(ta)); }
@@ -495,12 +507,12 @@ document.addEventListener("DOMContentLoaded", function () {
 				var rng = document.createElement("input");
 				rng.type = "range";
 				rng.id = id;
-				rng.min = field.min; rng.max = field.max; rng.step = field.step || 1;
+				rng.min = field.min; rng.max = field.max; rng.step = inputStep(field, value);
 				rng.value = value;
 				var num = document.createElement("input");
 				num.type = "number";
 				num.className = "val";
-				num.min = field.min; num.max = field.max; num.step = field.step || 1;
+				num.min = field.min; num.max = field.max; num.step = rng.step;
 				num.value = value;
 				num.setAttribute("aria-label", field.label);
 				rng.addEventListener("input", function () { num.value = rng.value; cfg[field.key] = parseFloat(rng.value); update(); refreshVisibility(); });
@@ -545,7 +557,7 @@ document.addEventListener("DOMContentLoaded", function () {
 				if (field.type === "number") {
 					if (field.min != null) { inp.min = field.min; }
 					if (field.max != null) { inp.max = field.max; }
-					inp.step = field.step || 1;
+					inp.step = inputStep(field, value);
 					inp.addEventListener("change", function () { inp.value = cfg[field.key]; });
 				}
 				inp.value = value;

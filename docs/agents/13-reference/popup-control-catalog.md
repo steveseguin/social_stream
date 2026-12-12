@@ -397,11 +397,11 @@ Multi-alert keys use `{n}` for the alert number. For example, `effect2media` set
 | `followsound` | Follow sound | multialerts / textparam25 / multialerts |
 | `purchasestyle` | Purchase preset (Test Alert Overlay includes Purchase) | multialerts / optionparam25 / multialerts |
 | `followstyle` | Follow preset (Use Follow preset for all copies it to every alert type) | multialerts / optionparam25 / multialerts |
-| `font` | Font Family / Font size (px) / Text size (px) | chatoverlaytemplate / textparam30 / chatoverlaytemplate • credits / optionparam13 / credits • dock / optionparam1 / dock • eventsdashboard / optionparam17 / eventsdashboard • hypemeter / optionparam4 / hypemeter • overlay / optionparam2 / overlay • scoreboard / optionparam21 / scoreboard • ticker / optionparam6 / ticker • waitlist / optionparam5 / waitlist • wordcloud / optionparam7 / wordcloud |
+| `font` | Font family / Font size / Font size (px) | chatoverlaytemplate / textparam30 / chatoverlaytemplate • credits / optionparam13 / credits • dock / optionparam1 / dock • eventsdashboard / optionparam17 / eventsdashboard • hypemeter / optionparam4 / hypemeter • overlay / optionparam2 / overlay • scoreboard / optionparam21 / scoreboard • ticker / optionparam6 / ticker • waitlist / optionparam5 / waitlist • wordcloud / optionparam7 / wordcloud |
 | `fontcolor` | Message font color | dock / textparam1 / dock |
-| `fontfamily` | Font family, Installed font name | chatoverlaytemplate / optionparam30, textparam30 / chatoverlaytemplate |
+| `fontfamily` | Font family / Installed font name | captions / optionparam35 / captionsoverlay • chatoverlaytemplate / optionparam30, textparam30 / chatoverlaytemplate • giveaway / optionparam14 / giveaway • leaderboard / optionparam19 / leaderboard • multialerts / optionparam25 / multialerts |
 | `fontfit` | Reduce font-size if message gets too long | overlay / param2 / overlay |
-| `fontsize` | Text size / Text size (px) | captions / optionparam35 / captionsoverlay • eventsdashboard / optionparam17 / eventsdashboard |
+| `fontsize` | Font size / Font size (px) / Text size / Text size (px) | captions / optionparam35 / captionsoverlay • eventsdashboard / optionparam17 / eventsdashboard • giveaway / textparam14 / giveaway • leaderboard / textparam19 / leaderboard |
 | `fontweight` | Message font weight | dock / textparam1 / dock |
 | `forwardcommands2kick` | Forward chat !commands to Kick | global / setting |
 | `forwardcommands2twitch` | Forward chat !commands to Twitch | global / setting |
@@ -842,6 +842,7 @@ Multi-alert keys use `{n}` for the alert number. For example, `effect2media` set
 | `pointstext` | Points label | scoreboard / textparam21 / scoreboard |
 | `pollDonationWeighted` | Donation-weighted voting (Dono Poll) | poll / setting / poll |
 | `pollEnabled` | Enable Poll | poll / setting / poll |
+| `pollFontFamily` | Font family | poll / optionsetting / poll |
 | `pollFontSize` | Font size (%): | poll / numbersetting / poll |
 | `pollMatchMode` | Vote Matching: | poll / optionsetting / poll |
 | `pollQuestion` | Poll Question: | poll / textsetting / poll |
@@ -1122,7 +1123,7 @@ Multi-alert keys use `{n}` for the alert number. For example, `effect2media` set
 | `ttsprovider` | Provider | ai / optionparam10 / chatbot • chatoverlaytemplate / optionparam30 / chatoverlaytemplate • dock / optionparam1 / dock • flowactions / optionparam18 / flowactions • overlay / optionparam2 / overlay |
 | `ttsquick` | Read only the first 100-characters / Character limit | chatoverlaytemplate / textparam30 / chatoverlaytemplate • dock / param1 / dock |
 | `ttssavephrases` | Save greetings | ai / param10 / chatbot • dock / param1 / dock • flowactions / param18 / flowactions • overlay / param2 / overlay |
-| `ttssources` | Source(s) to allow TTS | dock / textparam1 / dock |
+| `ttssources` | TTS sources | dock / textparam1 / dock |
 | `tvoverlay` | Send chat to TvOverlay | global / setting |
 | `tvoverlayaddress` | TvOverlay IP address and port | global / textsetting |
 | `twichadannounce` | Announce when an ad plays/stops in Twitch | global / setting |

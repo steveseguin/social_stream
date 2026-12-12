@@ -410,10 +410,15 @@
 
 	// ---------------------------------------------------------------- scene (full-screen pictures)
 	K.frameRateField = function () {
-		return { key: "fps", label: "Frame rate", type: "select", group: "Motion", default: "", keep: true, options: [
-			["", "Auto"], ["full", "Match source"], ["60", "60 fps"], ["50", "50 fps"], ["30", "30 fps"],
-			["25", "25 fps"], ["24", "24 fps"], ["20", "20 fps"], ["15", "15 fps"]
-		] };
+		var options = [["", "Auto"], ["full", "Match source"]], rates = [60, 50, 30, 25, 24, 20, 15];
+		// Keep an existing link's fixed rate even when it is not one of the common choices.
+		var fps = new URLSearchParams(window.location.search).get("fps");
+		if (/^[0-9]{2}$/.test(fps) && +fps >= 15 && +fps <= 60 && rates.indexOf(+fps) === -1) {
+			rates.push(+fps);
+			rates.sort(function (a, b) { return b - a; });
+		}
+		rates.forEach(function (n) { options.push([String(n), n + " fps"]); });
+		return { key: "fps", label: "Frame rate", type: "select", group: "Motion", default: "", keep: true, options: options };
 	};
 
 	// One opaque (or transparent) canvas filling host, for backgrounds that run for hours. Draw in scene units: the picture

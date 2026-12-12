@@ -475,10 +475,18 @@ body.ultra .content-img {
     }
     if (!sceneChat) requestAnimationFrame(updateProximityFade);
 
-    function adjustMessageWrapperScroll() {
+    // A downloaded font can wrap messages after their first layout.
+    if (urlParams.get("fontfamily") && document.fonts && document.fonts.addEventListener) {
+        document.fonts.addEventListener("loadingdone", adjustMessageWrapperScroll);
+    }
+
+    function adjustMessageWrapperScroll(fontEvent) {
         if (reversed || sceneChat) return;
         requestAnimationFrame(function () {
-            const wrapperScrollHeight = messageListWrapper.scrollHeight;
+            // Keep the same bottom gap after the entry animation stops contributing to scrollHeight.
+            const wrapperScrollHeight = fontEvent
+                ? Math.max(messageListWrapper.scrollHeight, messageListWrapper.offsetHeight + 16)
+                : messageListWrapper.scrollHeight;
             const containerClientHeight = chatContainer.clientHeight;
             let translateY = 0;
             if (wrapperScrollHeight > containerClientHeight) {

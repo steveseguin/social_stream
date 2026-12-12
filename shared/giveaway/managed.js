@@ -13,6 +13,9 @@
         wheel.setTheme(resolveTheme(settings.theme));
         var stage = document.createElement('section');
         stage.className = 'giveaway-stage';
+        if (window.applyChatOverlayFont) applyChatOverlayFont(urlParams.get('fontfamily'), stage);
+        var fontSize = parseInt(urlParams.get('fontsize'), 10);
+        if (fontSize >= 8 && fontSize <= 100) stage.style.fontSize = fontSize + 'px';
         stage.setAttribute('aria-live', 'polite');
         var title = document.createElement('h1');
         title.textContent = urlParams.get('title') || 'Giveaway';
@@ -47,6 +50,16 @@
             if (syncCanvasSize()) wheel.rebuildNow();
         }
         window.addEventListener('resize', fitWheel);
+        if (mode === 'wheel' && (stage.style.fontFamily || stage.style.fontSize)) {
+            canvas.style.fontFamily = stage.style.fontFamily;
+            canvas.style.fontSize = stage.style.fontSize;
+            if (document.fonts && document.fonts.addEventListener) {
+                document.fonts.addEventListener('loadingdone', function () {
+                    fitWheel();
+                    wheel.invalidate();
+                });
+            }
+        }
         var lastDraw = null, lastRevision = -1, lastEpoch = null, lastGeneration = -1, animation = null, finishTimer = null, wheelFrame = null;
         function cancelReveal() {
             clearInterval(animation); clearTimeout(finishTimer);

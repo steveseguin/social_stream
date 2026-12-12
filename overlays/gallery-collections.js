@@ -204,7 +204,9 @@
 		"harbour-at-dawn",
 		"harbour-in-the-morning-mist",
 		"harbour-at-night",
-		"harbour-fireworks"
+		"harbour-fireworks",
+		"dolphins-at-golden-hour",
+		"rooftop-showers"
 	]);
 	addPictures("wilds", [
 		"misty-valley-at-sunrise",

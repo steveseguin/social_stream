@@ -97,6 +97,13 @@ function showCompactTtsVoices(provider, suffix) {
 }
 
 setupCompactTtsVoices();
+document.querySelectorAll("select[data-overlay-fonts]").forEach(function (select) {
+    const picks = select.id === "captions-font-family" || select.id === "poll-font-family"
+        ? ["Atkinson Hyperlegible", "Open Sans", "Roboto"]
+        : ["Nunito", "Poppins", "Merienda"];
+    if (window.populateOverlayFonts) populateOverlayFonts(select, picks);
+});
+
 
 function normalizePopupTranslationLanguage(lang) {
 	if (!lang || typeof lang !== "string") return "";
@@ -2032,12 +2039,17 @@ function addUsername(username, type='blacklistusers') {
   if (!input) return;
   
   const usernames = input.value.split(',').map(u => u.trim()).filter(u => u);
-  let sourceType = document.getElementById(`new${type}Type`).value.toLowerCase().trim();
+  const sourceInput = document.getElementById(`new${type}Type`);
+  let sourceType = readSourcePicker(sourceInput);
+  if (sourceType === null) return;
+  sourceType = sourceType.toLowerCase();
   
   if (sourceType == "youtubeshorts"){
 	sourceType = "youtube";
   }
   
+  resetSourcePicker(sourceInput);
+  document.getElementById(`new${type}`).value = '';
   const newEntry = sourceType ? `${username}:${sourceType}` : username;
   
   if (!usernames.some(entry => entry.toLowerCase() === newEntry.toLowerCase())) {
@@ -2134,10 +2146,12 @@ function addUserDisplayAlias() {
   const identifierInput = document.getElementById('newUserDisplayAliasIdentifier');
   const displayNameInput = document.getElementById('newUserDisplayAliasDisplayName');
   const sourceInput = document.getElementById('newUserDisplayAliasType');
+  const sourceType = readSourcePicker(sourceInput);
+  if (sourceType === null) return;
   const entry = normalizeUserDisplayAliasEntry({
     identifier: identifierInput?.value,
     displayName: displayNameInput?.value,
-    type: sourceInput?.value
+    type: sourceType
   });
   if (!entry) return;
 
@@ -2152,7 +2166,7 @@ function addUserDisplayAlias() {
 
   identifierInput.value = '';
   displayNameInput.value = '';
-  sourceInput.value = '';
+  resetSourcePicker(sourceInput);
   updateUserDisplayAliasesList();
   saveUserDisplayAliases();
 }
@@ -2617,58 +2631,6 @@ function setupBlockedWordsInput() {
     updateBlockedWordsList();
 }
 
-// Function to setup source selection for a given input
-function setupSourceSelection(inputId, isSettingBased = false) {
-    const input = isSettingBased ? 
-        document.querySelector(`[data-textsetting="${inputId}"]`) : 
-        document.getElementById(inputId);
-    
-    if (!input) return;
-    
-    const container = input.closest('.textInputContainer');
-    if (!container || container.querySelector('.source-list-container')) return; // Already setup
-    
-    input.classList.add('hidden');
-    
-    const listContainer = document.createElement('div');
-    listContainer.className = 'source-list-container';
-    listContainer.id = `${inputId}List`;
-    
-    const addContainer = document.createElement('div');
-    addContainer.className = 'add-source-container';
-    
-    addContainer.innerHTML = `
-        <input type="text" id="new${inputId}Type" placeholder="Source type" list="popupSourceTypesList">
-        <button id="add${inputId}">Add</button>
-    `;
-    
-    container.parentNode.classList.add("isolate");
-    container.parentNode.insertBefore(listContainer, container.nextSibling);
-    container.parentNode.insertBefore(addContainer, listContainer.nextSibling);
-    
-    setupLazySourceInput(document.getElementById(`new${inputId}Type`));
-
-    // Add event listeners
-    listContainer.addEventListener('click', (e) => {
-        if (e.target.classList.contains('remove-source')) {
-            removeSourceType(e.target.dataset.sourceType, inputId);
-        }
-    });
-    
-    document.getElementById(`add${inputId}`).addEventListener('click', () => {
-        const selectInput = document.getElementById(`new${inputId}Type`);
-        const sourceType = selectInput.value.trim();
-        if (sourceType) {
-            addSourceType(sourceType, inputId);
-            selectInput.value = '';
-        }
-    });
-    
-    // Update the list with existing values
-    updateSourceTypeList(inputId);
-}
-
-// A list of sources picked from a dropdown and shown as icon tags. Used by every input named in sourceSelectTagInputs.
 function setupSourceSelectTags(inputId) {
     const input = document.getElementById(inputId);
     if (!input) return;
@@ -2696,9 +2658,11 @@ function setupSourceSelectTags(inputId) {
     container.parentNode.insertBefore(addContainer, listContainer.nextSibling);
 
     const select = document.getElementById(`new${inputId}Type`);
-    miniTranslate(addContainer);
-    if (inputId === "captionstargets") container.querySelector("label").htmlFor = select.id;
-    setupLazySourceSelect(select, true);
+    container.classList.add("tag-input-container");
+    const label = container.querySelector("label");
+    if (label) label.htmlFor = select.id;
+    const allowCustom = sourceTypes.includes(inputId) || inputId.startsWith("botReplyMessageSource");
+    setupSourcePicker(select, allowCustom, label || document.getElementById(inputId + "Label"));
 
     listContainer.addEventListener('click', function(event) {
         if (event.target.classList.contains('remove-source')) {
@@ -2707,10 +2671,10 @@ function setupSourceSelectTags(inputId) {
     });
 
     document.getElementById(`add${inputId}`).addEventListener('click', function() {
-        const sourceType = select.value.trim();
+        const sourceType = readSourcePicker(select);
         if (sourceType) {
             addSourceType(sourceType, inputId);
-            select.value = '';
+            resetSourcePicker(select);
         }
     });
 
@@ -3246,8 +3210,8 @@ const eventTemplates = {
           <input type="number" id="botReplyMessageTimeout${id}" class="textInput" min="0" autocomplete="off" placeholder="Timeout needed between responses" data-numbersetting="botReplyMessageTimeout${id}">
           <label for="botReplyMessageTimeout${id}">Trigger timeout (ms)</label>
         </div>
-        <div class="textInputContainer" style="width: 235px" title="If a source is provided, limit the response to this source. Comma-separated">
-          <input type="text" id="botReplyMessageSource${id}" class="textInput" min="0" autocomplete="off" placeholder="ie: youtube,twitch (comma separated)" data-textsetting="botReplyMessageSource${id}">
+        <div class="textInputContainer" style="width: 235px">
+          <input type="text" id="botReplyMessageSource${id}" class="textInput" min="0" autocomplete="off" data-textsetting="botReplyMessageSource${id}">
           <label for="botReplyMessageSource${id}">Limit to specific sites</label>
         </div>
       </div>
@@ -3571,6 +3535,7 @@ function initializeTabSystem(containerId, eventType, existingEventIds = [], resp
 
 	  contentContainer.appendChild(tabContent);
 	  initializeInputHandlers(tabContent);
+	  if (eventType === 'botReply') setupSourceSelectTags(`botReplyMessageSource${tabId}`);
 	  return { button: tabButton, content: tabContent };
 	}
 
@@ -3689,7 +3654,7 @@ function initializeTabSystem(containerId, eventType, existingEventIds = [], resp
 }
 
 const sourceTypes = ['relaytargets','eventsSources','ttssources'];
-const sourceSelectTagInputs = ['hideViewerCountSources', 'captionstargets', 'hideeventsfrom'];
+const sourceSelectTagInputs = sourceTypes.concat(['hideViewerCountSources', 'captionstargets', 'hideeventsfrom']);
 const commaTagInputs = ['questionKeywords', 'filtercommandscustomwords', 'bottriggerwords', 'filterevents', 'dockfilterevents', 'featuredfilterevents', 'exactblockedmessages'];
 const userTypes = ['botnamesext', 'modnamesext', 'viplistusers', 'adminnames', 'hostnamesext', 'blacklistusers', 'whitelistusers', 'filterfeaturedusers'];
 // These are canonical payload types that cannot be inferred reliably from a
@@ -3725,7 +3690,6 @@ const sourceTypeAliases = {
 const retiredSourceTypes = new Set(['dlive']);
 const sourcesList = new Set(additionalSourceTypes);
 var sortedSourcesListCache = null;
-var popupSourceDatalistLoaded = false;
 var sourcesManifestLoaded = false;
 
 function formatSourceLabel(source) {
@@ -3760,6 +3724,7 @@ function loadSourcesListFromRuntimeManifest() {
 function appendSourceOptions(select) {
     if (!select || select.dataset.sourceOptionsLoaded === "true") return;
     const currentValue = select.value;
+    const custom = select.querySelector('option[value="__custom__"]');
     const existingValues = new Set();
     for (let i = 0; i < select.options.length; i++) {
         existingValues.add(select.options[i].value);
@@ -3769,7 +3734,7 @@ function appendSourceOptions(select) {
         const option = document.createElement('option');
         option.value = source;
         option.textContent = formatSourceLabel(source);
-        select.appendChild(option);
+        select.insertBefore(option, custom);
     });
     if (currentValue) {
         select.value = currentValue;
@@ -3778,27 +3743,6 @@ function appendSourceOptions(select) {
     // leave the select open for a retry so a late manifest load completes it.
     select.dataset.sourceOptionsLoaded = sourcesManifestLoaded ? "true" : "partial";
     if (sourcesManifestLoaded && visibleSourceSelects) visibleSourceSelects.unobserve(select);
-}
-
-function populateSourceDatalist() {
-    const datalist = document.getElementById("popupSourceTypesList") || (function() {
-        const list = document.createElement("datalist");
-        list.id = "popupSourceTypesList";
-        document.body.appendChild(list);
-        return list;
-    })();
-
-    if (popupSourceDatalistLoaded) return datalist;
-
-    datalist.innerHTML = "";
-    getSortedSourcesList().forEach(source => {
-        const option = document.createElement("option");
-        option.value = source;
-        option.label = formatSourceLabel(source);
-        datalist.appendChild(option);
-    });
-    popupSourceDatalistLoaded = true;
-    return datalist;
 }
 
 var pendingSourcesList;
@@ -3842,19 +3786,54 @@ function setupLazySourceSelect(select, loadWhenVisible) {
     select.addEventListener("keydown", load);
 }
 
-function setupLazySourceInput(input) {
-    if (!input || input.dataset.lazySourceInput === "true") return;
-    input.dataset.lazySourceInput = "true";
-    input.setAttribute("list", "popupSourceTypesList");
-    const load = function() {
-        ensureLazySourcesLoaded(function() {
-            populateSourceDatalist();
+// A native select also works in SSApp, where text input suggestions do not open.
+// Keep manual entry for pickers that previously accepted arbitrary source IDs.
+function setupSourcePicker(select, allowCustom, label) {
+    if (allowCustom) {
+        const custom = new Option('Custom', '__custom__');
+        custom.dataset.translate = 'custom';
+        select.add(custom);
+
+        const input = document.createElement('input');
+        input.type = 'text';
+        input.id = select.id + 'Custom';
+        input.placeholder = 'Source type';
+        input.autocomplete = 'off';
+        input.hidden = true;
+        select.after(input);
+        select.addEventListener('change', function() {
+            input.hidden = !custom.selected;
+            if (custom.selected) input.focus();
+            else input.value = '';
         });
-    };
-    input.addEventListener("focus", load);
-    input.addEventListener("mousedown", load);
-    input.addEventListener("touchstart", load);
-    input.addEventListener("keydown", load);
+    }
+    miniTranslate(select.parentElement);
+    if (label && !select.labels.length) {
+        if (!label.id) label.id = select.id + 'Label';
+        select.setAttribute('aria-labelledby', label.id);
+    }
+    setupLazySourceSelect(select, true);
+}
+
+function readSourcePicker(select) {
+    if (select.value !== '__custom__') return select.value;
+    const input = document.getElementById(select.id + 'Custom');
+    const value = input.value.trim();
+    if (!value) {
+        // An empty custom source must not turn a user rule into an all-source rule.
+        input.focus();
+        return null;
+    }
+    return value;
+}
+
+function resetSourcePicker(select) {
+    if (select.value === '__custom__') {
+        const input = document.getElementById(select.id + 'Custom');
+        input.value = '';
+        input.hidden = true;
+    }
+    select.value = '';
 }
 
 // The alert types share these built-in presets. Imported extra options belong only to their own picker.
@@ -3971,7 +3950,6 @@ function collectSourcesFromManifest(manifestData) {
     }
     if (added) {
         sortedSourcesListCache = null;
-        popupSourceDatalistLoaded = false;
     }
     return added;
 }
@@ -4749,22 +4727,7 @@ function syncChatOverlayFonts(path, look) {
   const input = document.getElementById("chat-font-name");
   const manual = document.getElementById("chat-font-custom");
   const picks = getChatOverlayFontPicks(path, look);
-  const group = picks.join(",");
-  if (select.dataset.picks !== group) {
-    const value = select.value;
-    const recommended = select.querySelector("optgroup");
-    const others = select.querySelector("optgroup:last-of-type");
-    recommended.textContent = "";
-    others.textContent = "";
-    picks.forEach(name => recommended.appendChild(new Option(name, name)));
-    (window.chatOverlayFonts || []).forEach(function(name) {
-      if (picks.includes(name)) return;
-      const label = name === "Press Start 2P" ? "Press Start 2P (pixel)" : name === "Archivo Black" ? "Archivo Black (heavy)" : name;
-      others.appendChild(new Option(label, name));
-    });
-    if (value) select.value = value;
-    select.dataset.picks = group;
-  }
+  if (window.populateOverlayFonts) populateOverlayFonts(select, picks);
   if (!select.value && input.value) manual.selected = true;
   input.parentElement.classList.toggle("hidden", !manual.selected);
 }
@@ -5457,7 +5420,7 @@ function processObjectSetting(key, settingObj, sync, paramNums, response) { // A
                     refreshCommaTagInput(ele.id || key);
                 } else if (userTypes.includes(ele.id) || userTypes.includes(key)) {
                     updateUsernameList(ele.id || key);
-                } else if (sourceTypes.includes(ele.id) || sourceTypes.includes(key) || sourceSelectTagInputs.includes(ele.id)) {
+                } else if (sourceSelectTagInputs.includes(ele.id) || sourceSelectTagInputs.includes(key)) {
                     updateSourceTypeList(ele.id || key);
                 }
             }
@@ -5651,7 +5614,7 @@ function processObjectSetting(key, settingObj, sync, paramNums, response) { // A
             updateSettings(ele, sync);
             if (userTypes.includes(key)) {
                 updateUsernameList(key);
-            } else if (sourceTypes.includes(key) || sourceSelectTagInputs.includes(key)) {
+            } else if (sourceSelectTagInputs.includes(key) || key.startsWith("botReplyMessageSource")) {
                 updateSourceTypeList(key);
             } else if (key === 'viewerCountOrder') {
                 renderViewerCountOrder();
@@ -11230,6 +11193,9 @@ function refreshLinks(){
     document.body.classList.remove("hidelinks");
   }
   syncChatOverlayTemplateLinkFromDock();
+  document.querySelectorAll("select[data-font-size-input]").forEach(function (select) {
+    if (window.syncOverlaySizeMenu) syncOverlaySizeMenu(select, document.getElementById(select.dataset.fontSizeInput));
+  });
   updatePhraseGuessLink();
   updateViewerTriggerLinks();
   updateStreamElementsImporterLink();
@@ -13847,6 +13813,7 @@ const PollManager = {
             multipleChoiceOptions: document.querySelector('[data-textsetting="multipleChoiceOptions"]').value,
             pollMatchMode: document.querySelector('[data-optionsetting="pollMatchMode"]')?.value || 'exact',
             pollStyle: document.querySelector('[data-optionsetting="pollStyle"]').value,
+            pollFontFamily: document.getElementById('poll-font-family').value,
             pollFontSize: document.querySelector('[data-numbersetting="pollFontSize"]').value,
             pollTimer: document.querySelector('[data-numbersetting="pollTimer"]').value,
             pollTimerState: document.querySelector('[data-setting="pollTimerState"]').checked,
@@ -13881,6 +13848,7 @@ const PollManager = {
             multipleChoiceOptions: '',
             pollMatchMode: 'exact',
             pollStyle: 'default',
+            pollFontFamily: '',
             pollFontSize: 100,
             pollTimer: 60,
             pollTimerState: false,
@@ -13895,6 +13863,7 @@ const PollManager = {
             '[data-textsetting="multipleChoiceOptions"]': defaultSettings.multipleChoiceOptions,
             '[data-optionsetting="pollMatchMode"]': defaultSettings.pollMatchMode,
             '[data-optionsetting="pollStyle"]': defaultSettings.pollStyle,
+            '[data-optionsetting="pollFontFamily"]': defaultSettings.pollFontFamily,
             '[data-numbersetting="pollFontSize"]': defaultSettings.pollFontSize,
             '[data-numbersetting="pollTimer"]': defaultSettings.pollTimer,
             '[data-setting="pollTimerState"]': defaultSettings.pollTimerState,
@@ -13932,6 +13901,7 @@ const PollManager = {
             '[data-textsetting="multipleChoiceOptions"]': poll.settings.multipleChoiceOptions,
             '[data-optionsetting="pollMatchMode"]': poll.settings.pollMatchMode || 'exact',
             '[data-optionsetting="pollStyle"]': poll.settings.pollStyle,
+            '[data-optionsetting="pollFontFamily"]': poll.settings.pollFontFamily || '',
             '[data-numbersetting="pollFontSize"]': poll.settings.pollFontSize || 100,
             '[data-numbersetting="pollTimer"]': poll.settings.pollTimer,
             '[data-setting="pollTimerState"]': poll.settings.pollTimerState,
@@ -14556,24 +14526,17 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 			const addContainer = document.createElement('div');
 			addContainer.className = 'add-username-container';
 			
-			const sourceControl = input.dataset.userSourceSelect === 'true'
-				? `<select id="new${id}Type"><option value="" selected>All sources</option></select>`
-				: `<input type="text" id="new${id}Type" placeholder="Source type (optional)" list="popupSourceTypesList">`;
 			addContainer.innerHTML = `
 				<input type="text" id="new${id}" placeholder="Add username">
-				${sourceControl}
-				<button id="add${id}">Add</button>
+				<select id="new${id}Type"><option value="" selected data-translate="all-sources">All sources</option></select>
+				<button id="add${id}" data-translate="captions-add">Add</button>
 			`;
 			
 			container.parentNode.classList.add("isolate");
 			container.parentNode.insertBefore(listContainer, container.nextSibling);
 			container.parentNode.insertBefore(addContainer, listContainer.nextSibling);
 			const sourceInput = document.getElementById(`new${id}Type`);
-			if (input.dataset.userSourceSelect === 'true') {
-				setupLazySourceSelect(sourceInput, true);
-			} else {
-				setupLazySourceInput(sourceInput);
-			}
+			setupSourcePicker(sourceInput, input.dataset.userSourceSelect !== 'true', container.querySelector('[data-translate]'));
 		  }
 		});
 		
@@ -14594,11 +14557,6 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 			  const username = input.value.trim();
 			  if (username) {
 				addUsername(username, type);
-				input.value = '';
-				const sourceInput = document.getElementById(`new${type}Type`);
-				if (sourceInput) {
-				  sourceInput.value = '';
-				}
 			  }
 			});
 
@@ -14618,7 +14576,7 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 		const addUserDisplayAliasButton = document.getElementById('addUserDisplayAlias');
 		const userDisplayAliasSource = document.getElementById('newUserDisplayAliasType');
 		if (userDisplayAliasSource) {
-			setupLazySourceInput(userDisplayAliasSource);
+			setupSourcePicker(userDisplayAliasSource, true, document.getElementById('userDisplayAliasesLabel'));
 		}
 		if (userDisplayAliasList) {
 			userDisplayAliasList.addEventListener('click', function(e) {
@@ -14645,97 +14603,6 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 		console.error(e);
 	}
 
-	try {
-		
-		const textInputs = document.querySelectorAll('.textInputContainer');
-		textInputs.forEach(container => {
-			const input = container.querySelector('.textInput');
-			if (!input) return;
-			
-			const id = input.id;
-			if (sourceTypes.includes(id)) {
-				input.classList.add('hidden');
-				
-				const listContainer = document.createElement('div');
-				listContainer.className = 'source-list-container';
-				listContainer.id = `${id}List`;
-				
-				const addContainer = document.createElement('div');
-				addContainer.className = 'add-source-container';
-				
-				addContainer.innerHTML = `
-					<input type="text" id="new${id}Type" placeholder="Source type" list="popupSourceTypesList">
-					<button id="add${id}">Add</button>
-				`;
-				
-				container.parentNode.classList.add("isolate");
-				container.parentNode.insertBefore(listContainer, container.nextSibling);
-				container.parentNode.insertBefore(addContainer, listContainer.nextSibling);
-				setupLazySourceInput(document.getElementById(`new${id}Type`));
-			}
-		});
-		
-		sourceTypes.forEach(type => {
-			try {
-				document.getElementById(`${type}List`).addEventListener('click', (e) => {
-					if (e.target.classList.contains('remove-source')) {
-						removeSourceType(
-							e.target.dataset.sourceType,
-							type
-						);
-					}
-				});
-				document.getElementById(`add${type}`).addEventListener('click', () => {
-					const input = document.getElementById(`new${type}Type`);
-					const sourceType = input.value.trim();
-					if (sourceType) {
-						addSourceType(sourceType, type);
-						input.value = '';
-					}
-				});
-				updateSourceTypeList(type);
-			} catch(e) {
-				console.error(e);
-			}
-		});
-		
-	} catch(e){
-		console.error(e);
-	}
-	
-	// Setup source selection for bot reply inputs - simple approach without MutationObserver
-	try {
-		// Just setup any existing bot reply source inputs on page load
-		setTimeout(() => {
-			document.querySelectorAll('[id^="botReplyMessageSource"]').forEach(input => {
-				if (input.id) {
-					setupSourceSelection(input.id);
-				}
-			});
-		}, 200);
-		
-	} catch(e) {
-		console.error("Error setting up bot reply source selection:", e);
-	}
-	
-	// Initialize existing username lists
-/* 	userTypes.forEach(type => {
-	  try {
-		updateUsernameList(type);
-	  } catch(e) {
-		console.error(e);
-	  }
-	});
-	
-	// Initialize existing source type lists
-	sourceTypes.forEach(type => {
-		try {
-			updateSourceTypeList(type);
-		} catch(e) {
-			console.error(e);
-		}
-	}); */
-	
 	setupLazyFontDropdowns();
 	setTimeout(function(){
 		if (typeof PollManager !== 'undefined') {
@@ -14991,6 +14858,11 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 		var explicitLabel = element.getAttribute('data-search-label');
 		if (explicitLabel) {
 			return explicitLabel;
+		}
+		// A platform search matches the picker row, whose only visible text is the Add button.
+		if (element.matches('.add-source-container, .add-username-container')) {
+			var picker = element.querySelector('select[data-lazy-source-select]');
+			if (picker) element = picker.labels[0] || document.getElementById(picker.getAttribute('aria-labelledby')) || element;
 		}
 		// Read the complete row: its first span may be an icon or an empty switch slider.
 		var parts = [];
@@ -16904,6 +16776,10 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 			status.textContent = response && response.success ? getTranslation('spotlight-reset-done', 'Spotlight Chat confirmed the reset.')
 				: getTranslation('spotlight-reset-unconfirmed', 'No confirmation. Open Spotlight Chat and try again.');
 		});
+	});
+	document.querySelectorAll("select[data-font-size-input]").forEach(function (select) {
+		const input = document.getElementById(select.dataset.fontSizeInput);
+		if (window.setupOverlaySizeMenu) setupOverlaySizeMenu(select, input, updateSettings);
 	});
 	document.getElementById("chat-font-family").onchange = function() {
 		const input = document.getElementById("chat-font-name");

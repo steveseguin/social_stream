@@ -196,6 +196,10 @@ const SOURCE_ALIASES = Object.freeze({
 
 const urlParams = new URLSearchParams(window.location.search);
 if (urlParams.has('staticart')) document.body.classList.add('static-art');
+if (urlParams.get('fontfamily') && window.applyChatOverlayFont) {
+  document.body.classList.add('custom-font');
+  applyChatOverlayFont(urlParams.get('fontfamily'));
+}
 const SERVER_EXCLUSIVE_TRANSPORT_VERSION = '3.52.0';
 // Transport migration guard: only pages with full server parity may skip the legacy bridge.
 var TRANSPORT_CAPABILITIES = {

@@ -423,8 +423,8 @@ Each overlay has pace, screen and canvas controls. The side-view scenes can rota
 
 **City backgrounds** (`city`) [Editor](../../../overlays/editor.html?t=city) / [overlays/templates/cityscapes.js](../../../overlays/templates/cityscapes.js)
 
-- Controls `place`, `scene`, `time`, `weather`, `festival`, `c1`, `c2`, `c3`, `speed`, `detail`, `sharp`, `fps`
-- Presets Neon megacity at night, Neon megacity in the rain, Neon megacity, teal and amber, Neon megacity in fog, Sunset across the bay, The bay at golden hour, The bay at dusk, The bay at pink dawn, Rainy street at night, Snowy street, red lanterns, Rooftop at dusk, Rooftop on a clear night, Pixel city night, Pixel city at sunset, Pixel city in the snow, Harbour at dawn, Harbour in the morning mist, Harbour at night, Harbour fireworks
+- Controls `place`, `scene`, `time`, `weather`, `festival`, `dolphins`, `showers`, `c1`, `c2`, `c3`, `speed`, `detail`, `sharp`, `fps`
+- Presets Neon megacity at night, Neon megacity in the rain, Neon megacity, teal and amber, Neon megacity in fog, Sunset across the bay, The bay at golden hour, The bay at dusk, The bay at pink dawn, Rainy street at night, Snowy street, red lanterns, Rooftop at dusk, Rooftop on a clear night, Pixel city night, Pixel city at sunset, Pixel city in the snow, Harbour at dawn, Harbour in the morning mist, Harbour at night, Harbour fireworks, Dolphins at golden hour, Rooftop showers
 
 **Living places** (`habitats`) [Editor](../../../overlays/editor.html?t=habitats) / [overlays/templates/habitats.js](../../../overlays/templates/habitats.js)
 
@@ -1162,8 +1162,8 @@ The game name, category and chat example come from [the games catalog](../../../
 | Name and page | Category / chat example | Local scripts | URL keys |
 | --- | --- | --- | --- |
 | From LuckyLootTube with Love / [themes/LuckyLootTube/luckyloottube.html](../../../themes/LuckyLootTube/luckyloottube.html) |  |  | `chroma`, `font`, `fontfamily`, `hidebots`, `lanonly`, `password`, `session`, `showtime` |
-| Some Title Here / [themes/Neutron/chatOnly.html](../../../themes/Neutron/chatOnly.html) |  |  | `chroma`, `darkmode`, `hidebots`, `pass`, `password`, `pw`, `session`, `showtime` |
-| Some Title Here / [themes/Neutron/stream.html](../../../themes/Neutron/stream.html) |  |  | `chroma`, `darkmode`, `hidebots`, `pass`, `password`, `pw`, `session`, `showtime` |
+| Some Title Here / [themes/Neutron/chatOnly.html](../../../themes/Neutron/chatOnly.html) |  |  | `chroma`, `darkmode`, `font`, `fontfamily`, `hidebots`, `pass`, `password`, `pw`, `session`, `showtime` |
+| Some Title Here / [themes/Neutron/stream.html](../../../themes/Neutron/stream.html) |  |  | `chroma`, `darkmode`, `font`, `fontfamily`, `hidebots`, `pass`, `password`, `pw`, `session`, `showtime` |
 | Windows Retro - Chat Overlay / [themes/Windows3.1/index.html](../../../themes/Windows3.1/index.html) |  |  | `chroma`, `font`, `fontfamily`, `hidebots`, `localserver`, `pass`, `password`, `pw`, `retro`, `server`, `server2`, `server3`, `session`, `showtime`, `v` |
 | Compact Classic Chat Overlay / [themes/compact-classic.html](../../../themes/compact-classic.html) |  |  | `align`, `avatar`, `bg`, `chroma`, `deleteonlylast`, `fadezone`, `font`, `fontfamily`, `hidebots`, `limit`, `localserver`, `nobadges`, `noicon`, `password`, `reverse`, `server`, `server2`, `server3`, `session`, `showtime`, `time`, `ultra`, `v`, `width` |
 | Compact Clean Chat Overlay / [themes/compact-clean.html](../../../themes/compact-clean.html) | Last Train Home, Reef School, First Batch, Perseid Watch, Canal Ferry, Copper Forge, Aurora Sound, Solar Limb, Midnight Drifters, Basalt Flow, Photon Ring, Polar Facets | [scene-chat.js](../../../themes/scene-chat.js), [scene-sprites.js](../../../themes/scene-sprites.js), [scene-shaders.js](../../../themes/scene-shaders.js) | `chatart`, `motion`, `quality`, `artheight`, `preview`, `align`, `chroma`, `deleteonlylast`, `fadezone`, `font`, `fontfamily`, `hidebots`, `light`, `limit`, `localserver`, `noavatar`, `nobadges`, `noicon`, `password`, `reverse`, `server`, `server2`, `server3`, `session`, `showtime`, `staticart`, `stripmemberships`, `style`, `time`, `ultra`, `v`, `width` |

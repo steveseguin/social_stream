@@ -9,7 +9,7 @@
     var title = lift ? 'Lantern Lift' : reef ? 'Reef Rush' : ski ? 'Switchback Sprint' : 'Orbit Dash';
     var stage = K.stage(), status = document.getElementById('game-status');
     var goal = Math.round(K.num('goal', 15, 3, 200)), turn = K.num('heat', 90, 15, 900) * 1000;
-    var racers = new Map(), ranked = [], heat = 1, start = 0, result = 0, background;
+    var racers = new Map(), ranked = [], heat = 1, start = 0, result = 0, revealAt = 0, background;
     var W, H, top, bottom, middle, wide, live, lanes, now;
     var ink = '#10182d', white = '#fffaf3', gold = '#ffd667', mint = '#64ffe9';
     var sin = Math.sin, cos = Math.cos, tau = 2*Math.PI;
@@ -191,15 +191,15 @@
         return '!boost';
     }
     function reset() {
-        racers.clear(); ranked=[]; result=start=0; heat++;
+        racers.clear(); ranked=[]; revealAt=result=start=0; heat++;
     }
     function finish(at) {
         if (result) return;
         result = at;
         K.awardRound(ranked.map(function (entry) { return entry.player; }));
-        if (!K.calm) K.fx.burst(W/2,middle-80,null,110,480);
     }
     K.useVoterFaces = true;
+    K.includeDisplayName = true;
     K.onChat(function (msg) {
         if (result || msg.private || msg.event || (!msg.text && !msg.emote) || msg.receivedAt < live) return;
         var at=msg.receivedAt;
@@ -212,6 +212,7 @@
             racers.set(msg.voterKey,entry);
             ranked.push(entry);
         }
+        entry.displayName = msg.displayName || msg.player.name;
         if (at-entry.last < 750) return;
         var bonus = msg.lower === command(at);
         if (!lift && !reef && !ski) {
@@ -239,6 +240,91 @@
     function label(g, text, x, y, size, color, width) {
         D.label(g,text,x,y,size,color,'center',width);
     }
+    // Keep the end of a name visible when several players share a prefix.
+    var segments = typeof Intl !== 'undefined' && Intl.Segmenter ? new Intl.Segmenter() : null;
+    function racerName(entry, limit) {
+        if (entry.lastName !== entry.displayName) {
+            entry.lastName = entry.displayName;
+            entry.letters = segments ? Array.from(segments.segment(entry.lastName), function (s) { return s.segment; }) : Array.from(entry.lastName);
+            entry.names = {};
+        }
+        if (entry.letters.length <= limit) return entry.lastName;
+        if (!entry.names[limit]) entry.names[limit] = entry.letters.slice(0,limit-4).join('') + '\u2026' + entry.letters.slice(-3).join('');
+        return entry.names[limit];
+    }
+    var cardHalfW = 271, cardHalfH = 119;
+    function nameplates(g, racers, reveal) {
+        var placed = [];
+        racers.forEach(function (point, i) {
+            var entry = point[0], cx = point[1], cy = point[2];
+            var x, y, left = cx > W/2 ? -1 : 1;
+            // Leave space for the medal and its border. No detached tag for a hidden racer.
+            if (reveal && Math.abs(cx-W/2)<cardHalfW && Math.abs(cy-middle)<cardHalfH) return;
+            function place(dx,dy) {
+                x=K.clamp(cx+dx,65,W-65); y=cy+dy;
+                if (y < 98 || y > H-122) return false;
+                if (reveal && Math.abs(x-W/2)<cardHalfW+59 && Math.abs(y-middle)<cardHalfH+15) return false;
+                for (var j=0;j<placed.length;j++) {
+                    if (Math.abs(x-placed[j][0])<119 && Math.abs(y-placed[j][1])<31) return false;
+                }
+                for (var k=0;k<racers.length;k++) {
+                    if (Math.abs(x-racers[k][1])<103 && Math.abs(y-racers[k][2])<(lift ? 60 : 43)) return false;
+                }
+                return true;
+            }
+            // Beside a submarine, above or below a lantern. Use the next open side on a bend.
+            var found = reef && place(left*112,0);
+            if (!found) found = place(0,lift ? 63 : 46) || place(0,lift ? -68 : -46);
+            if (!found && !reef) found = place(left*112,0);
+            if (!found && !place(-left*112,0) && !place(0,79) && !place(0,-79)) return;
+            placed.push([x,y]);
+            var color = i ? white : gold;
+            if (Math.abs(y-cy)>70) line(g,x,y+(y<cy?13:-13),cx,cy+(y<cy?-33:33),'#10213b9c',2);
+            D.panel(g,x-58,y-14,116,28,10,'#0d1326f5',i ? null : gold);
+            label(g,racerName(entry,11),x,y,18,color,104);
+        });
+    }
+    function standings(g) {
+        var dx=(W-54)/3;
+        for (var i=0;i<3 && i<ranked.length;i++) {
+            var entry=ranked[i], x=32+dx*i, color=i===0 ? gold : white;
+            var score=entry.score+'/'+goal, width=dx-14, space=goal>=100 ? 80 : goal>=10 ? 54 : 34;
+            disc(g,x+16,H-44,13,color);
+            label(g,i+1,x+16,H-44,18,ink);
+            D.label(g,racerName(entry,wide?16:11),x+36,H-44,21,color,'left',width-42-space);
+            D.label(g,score,x+width,H-44,20,color,'right',space);
+            D.panel(g,x+3,H-25,width-3,5,2.5,'#ffffff35');
+            D.panel(g,x+3,H-25,Math.max(5,(width-3)*entry.score/goal),5,2.5,i ? mint : gold);
+        }
+    }
+    function victory(g, elapsed, u) {
+        if (!u) return;
+        var entry=ranked[0], side, j, a;
+        g.save();
+        g.globalAlpha=u;
+        g.translate(W/2,middle+25*Math.pow(1-u,3));
+        var pop=1+0.022*sin(u*Math.PI);
+        g.scale(pop,pop);
+        D.panel(g,-cardHalfW,-cardHalfH,2*cardHalfW,2*cardHalfH,31,'#080d21ed',gold);
+        disc(g,0,-54,48,gold);
+        disc(g,0,-54,44,ink);
+        K.face(g,entry.player,0,-54,40);
+        for (side=-1;side<=1;side+=2) {
+            g.save(); g.scale(side,1);
+            for(j=0;j<6;j++) {
+                a=0.14+j*.23;
+                g.save();g.translate(35+47*sin(a),-2-65*(1-cos(a)));
+                g.rotate(-a-.42);
+                D.oval(g,0,0,9,3.8,gold);g.restore();
+            }
+            g.restore();
+        }
+        label(g,'WINNER',0,23,22,gold);
+        label(g,racerName(entry,22),0,64,43,white,480);
+        D.panel(g,-142,99,284,4,2,'#ffffff44');
+        D.panel(g,-142,99,Math.max(4,284*(1-elapsed/6000)),4,2,gold);
+        g.restore();
+    }
     function draw(t) {
         var box=K.fit(stage,W,H);
         var g=K.begin(stage,box);
@@ -258,34 +344,31 @@
             used[entry.lane]=true;
             var point = position(entry.shown,entry.lane);
             if (!lift && !reef) {
-                // Fan out tied racers across the course instead of covering the leader.
-                for (var shift=1; shift<=8; shift++) {
-                    if (!labels.some(function (p) { return Math.hypot(point[0]-p[1],point[1]-p[2])<46; })) break;
-                    point = position(entry.shown,entry.lane);
-                    var offset = (shift%2 ? 1 : -1)*Math.ceil(shift/2)*42;
-                    point[0] = K.clamp(point[0]+offset, 48, W-48);
+                // Try the nearest open spot first. At a tight bend use a second row
+                // instead of pinning several tied racers against the edge.
+                var baseX=point[0], baseY=point[1];
+                for (var shift=0;shift<27;shift++) {
+                    var column=shift%9, inward=baseY<middle ? 55 : -55;
+                    point[0]=baseX+(column%2 ? 1 : -1)*Math.ceil(column/2)*55;
+                    point[1]=baseY+(shift<9 ? 0 : (shift<18 ? inward : -inward));
+                    if (shift && (point[0]<44 || point[0]>W-44 || point[1]<111 || point[1]>H-138)) continue;
+                    if (!labels.some(function (p) {
+                        var dx=point[0]-p[1], dy=point[1]-p[2];
+                        return dx*dx+dy*dy<52*52;
+                    })) break;
                 }
+                if (shift===27) point=[baseX,baseY];
             }
             labels.push([entry, point[0], point[1]]);
         });
         labels.slice().reverse().forEach(function (p) { vehicle(g,p[0],p[1],p[2],t); });
-        var names=[];
-        labels.forEach(function (p,i) {
-            var entry=p[0], x=K.clamp(p[1],63,W-63), y=p[2]+(lift ? 55 : 39);
-            function obstructed() {
-                return y > H-111 || y < 90 ||
-                    names.some(function (pos) { return Math.abs(x-pos[0])<120 && Math.abs(y-pos[1])<30; }) ||
-                    labels.some(function (other) { return other !== p && Math.abs(x-other[1])<96 && Math.abs(y-other[2])<39; });
-            }
-            if (obstructed()) y = p[2]-46;
-            if (obstructed()) return;
-            names.push([x,y]);
-            D.panel(g,x-58,y-14,116,28,10,'#0d1326e8');
-            label(g,K.short(entry.player.name,10),x,y,18,i===0 ? gold : white,104);
-        });
+        var reveal = revealAt ? (K.calm ? 1 : K.clamp((now-revealAt)/400,0,1)) : 0;
+        nameplates(g,labels,reveal);
         D.panel(g,16,14,W-32,66,19,'#0c1329e6');
         D.label(g,title,38,46,32,white,'left',W*.43);
-        D.label(g,'Heat ' + heat + '   /   ' + (start ? Math.ceil(Math.max(0,turn-(now-start))/1000)+'s' : 'Ready'),W-39,46,24,gold,'right',W*.4);
+        var clock = result ? 'Final' : start ? Math.ceil(Math.max(0,turn-(now-start))/1000)+'s' : 'Ready';
+        var count = ranked.length ? ranked.length + (ranked.length===1 ? ' racer' : ' racers') + '    /    ' : '';
+        D.label(g,count+'Heat '+heat+'    /    '+clock,W-39,46,wide ? 24 : 21,gold,'right',W*.48);
         var cmd=command(now);
         var hint=lift ? (cmd ? 'Updraft! Type !rise for double lift' : 'Chat to climb. Watch for the updraft!') :
             reef ? 'Chat to swim. Type '+cmd+' for double speed' :
@@ -293,20 +376,14 @@
         var prompt=ranked.length ? hint : 'Send a chat message to join the race';
         if (result) {
             prompt='Next race in '+Math.ceil(Math.max(0,6000-now+result)/1000)+'s';
-            D.panel(g,W/2-260,middle-80,520,160,28,'#10162af7',gold);
-            label(g,'WINNER',W/2,middle-45,24,gold);
-            K.face(g,ranked[0].player,W/2-191,middle+19,39);
-            label(g,K.short(ranked[0].player.name,18),W/2+44,middle+19,43,white,355);
+            victory(g,now-result,reveal);
         }
-        var spoken = result ? ranked[0].player.name+' wins' : prompt;
+        var spoken = result ? ranked[0].displayName+' wins' : prompt;
         if (status.textContent!==spoken) status.textContent=spoken;
         D.panel(g,16,H-102,W-32,88,20,'#0c1329eb');
         label(g,prompt,W/2,H-75,wide ? 28 : 26,mint,W-76);
         if (ranked.length) {
-            ranked.slice(0,3).forEach(function (entry,i) {
-                var dx=(W-52)/3, x=26+dx*i;
-                label(g,(i+1)+'. '+K.short(entry.player.name,12)+'   '+entry.score+'/'+goal,x+dx/2,H-40,22,i===0 ? gold : white,dx-16);
-            });
+            standings(g);
         } else label(g,'First to '+goal+' points wins',W/2,H-40,21,white);
         K.fx.draw(g);
     }
@@ -317,6 +394,12 @@
         for (var i=0;i<Math.min(lanes,ranked.length);i++) {
             var r=ranked[i];
             r.shown=K.approach(r.shown,r.score/goal,5,dt);
+        }
+        // A boost can win a short race in one jump. Let the vehicle reach the line
+        // before celebrating, without extending the six-second rest on a slow source.
+        if (result && !revealAt && (K.calm || ranked[0].score < goal || ranked[0].shown >= 0.99 || now-result >= 1250)) {
+            revealAt = K.clamp(now, result+220, result+1250);
+            if (!K.calm) K.fx.burst(W/2,middle-80,null,110,480);
         }
         K.fx.update(dt);
     },draw);

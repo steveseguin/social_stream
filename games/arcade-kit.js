@@ -530,6 +530,8 @@
 			// emote: the message has an emote picture or an emoji in it. private: a whisper or direct message.
 			emote: (!m.textonly && typeof m.chatmessage === 'string' && /<img\b/i.test(m.chatmessage)) || emoji.test(text), private: !!m.private
 		};
+		// Races abbreviate long names to different widths. Keep the season name and key unchanged.
+		if (K.includeDisplayName) msg.displayName = name;
 		if (K.crowdReward) msg.palReward=K.crowdReward(m,crowdGift);
 		listeners.forEach(function (fn) { fn(msg); });
 	}

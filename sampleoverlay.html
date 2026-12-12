@@ -225,6 +225,8 @@ body, html {
 </div>
 <script>
     var urlParams = new URLSearchParams(window.location.search);
+    var baseFontSize = parseInt(urlParams.get("font"), 10);
+    if (baseFontSize > 0) document.body.style.fontSize = baseFontSize + "px";
     if (window.applyChatOverlayFont) applyChatOverlayFont(urlParams.get("fontfamily"));
     var SERVER_EXCLUSIVE_TRANSPORT_VERSION = "3.52.0";
     // Transport migration guard: only pages with full server parity may skip the legacy bridge.
@@ -359,10 +361,18 @@ body, html {
 
     requestAnimationFrame(updateProximityFade);
 
-    function adjustMessageWrapperScroll() {
+    // A downloaded font can wrap messages after their first layout.
+    if (urlParams.get("fontfamily") && document.fonts && document.fonts.addEventListener) {
+        document.fonts.addEventListener("loadingdone", adjustMessageWrapperScroll);
+    }
+
+    function adjustMessageWrapperScroll(fontEvent) {
         if (reversed) return; // No transform needed in reverse mode
         requestAnimationFrame(() => {
-            const wrapperScrollHeight = messageListWrapper.scrollHeight;
+            // Keep the same bottom gap after the entry animation stops contributing to scrollHeight.
+            const wrapperScrollHeight = fontEvent
+                ? Math.max(messageListWrapper.scrollHeight, messageListWrapper.offsetHeight + 30)
+                : messageListWrapper.scrollHeight;
             const containerClientHeight = chatContainer.clientHeight;
 
             let translateY = 0;
