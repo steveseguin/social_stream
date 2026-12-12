@@ -6480,6 +6480,7 @@ async function handleRuntimeMessage(request, sender, sendResponseReal) {
 				settings[request.setting] = request.value;
 			}
 
+			if (request.setting === "ttshost" && ![1, 2, 10, 18].some(n => settings.ttshost?.["param" + n] === true)) releaseLocalSpeech();
 			if (globalWordPolicy && ["blocklistedwords", "listedwords", "listedwordspellings", "listedwordsplit", "listedwordaction", "listedwordduration"].includes(request.setting)) getGlobalWordPolicy();
 			if (request.setting === "captureliketotals" || request.setting === "captureyoutubelikes") {
 				syncLikeTotalSettings(settings, !!request.value);
@@ -16590,6 +16591,72 @@ function saveAiPromptOverlays(store) {
 }
 
 // Generate Edge speech in the desktop app and tag it for the requesting overlay.
+// The desktop background page owns one worker for all opted-in overlays.
+// Only a model enabled in this session can be loaded by an overlay.
+var localSpeechClient, localSpeechTimer;
+var localSpeechJobs = new Map();
+var localSpeechTail = Promise.resolve();
+
+function localSpeechOptions(value) {
+	if (!(window.ninjafy || window.electronApi) || !settings.ttshost || !value) return;
+	const engine = value.engine;
+	if (!['mesm', 'phonon', 'kale', 'nanoedge', 'kittenpico', 'melo', 'kitten', 'kokoro'].includes(engine)) return;
+	for (const n of [1, 2, 10, 18]) {
+		const option = key => settings[key]?.['optionparam' + n];
+		if (settings.ttshost['param' + n] !== true || option('ttsprovider') !== engine) continue;
+		const model = engine === 'kitten' ? option('kittenmodel') : 'nano';
+		if (!['nano', 'micro', 'mini'].includes(model) || model !== value.model) continue;
+		const kokoro = engine === 'kokoro';
+		const voice = option(kokoro ? 'voicekokoro' : engine + 'voice') ||
+			(kokoro ? 'af_aoede' : engine === 'kitten' ? 'expr-voice-4-f' : '');
+		if (voice && value.voice && voice !== value.voice) continue;
+		if (typeof value.voice !== 'string' || !/^[a-z0-9_-]{0,64}$/i.test(value.voice)) continue;
+		return {
+			engine, model, voice: voice || value.voice, text: value.text, silent: true,
+			device: kokoro && option('kokorodevice') || 'auto',
+			dtype: kokoro && option('kokorodtype') || 'auto',
+			mac: /Mac/i.test(navigator.platform), threads: 4,
+			speed: (kokoro || engine === 'kitten') && Number.isFinite(value.speed) ? Math.max(0.1, Math.min(3, value.speed)) : 1,
+			savePhrases: settings.ttssavephrases?.['param' + n] === true
+		};
+	}
+}
+
+function releaseLocalSpeech() {
+	clearTimeout(localSpeechTimer);
+	if (localSpeechClient) localSpeechClient.cancel('SSApp speech stopped.');
+	localSpeechClient = null;
+}
+
+function generateLocalSpeech(value, room) {
+	const options = localSpeechOptions(value);
+	if (!options) throw new Error('Enable Generate in SSApp for this model and voice, then copy the new link.');
+	if (typeof options.text !== 'string' || !options.text.trim() || options.text.length > 1000) throw new Error('Use 1 to 1000 characters for SSApp speech.');
+	const key = JSON.stringify([room, options]);
+	if (localSpeechJobs.has(key)) return localSpeechJobs.get(key);
+	if (localSpeechJobs.size >= 12) throw new Error('SSApp speech is busy. Try again shortly.');
+	clearTimeout(localSpeechTimer);
+	const promise = localSpeechTail.then(async () => {
+		if (!window.SSNNeuralTTS) await import('./shared/tts/neural-client.js');
+		if (room !== streamID || !isExtensionOn || settings.disablehost || !localSpeechOptions(value)) throw new Error('SSApp speech is off.');
+		if (!localSpeechClient) localSpeechClient = new window.SSNNeuralTTS.Client();
+		const result = await localSpeechClient.speak(options);
+		if (!result.blob || result.blob.size > 5400000) throw new Error('Speech is too long. Use a shorter message.');
+		return new Promise((resolve, reject) => {
+			const reader = new FileReader();
+			reader.onerror = () => reject(new Error('Cannot read speech audio.'));
+			reader.onload = () => resolve(reader.result.split(',')[1]);
+			reader.readAsDataURL(result.blob);
+		});
+	});
+	localSpeechJobs.set(key, promise);
+	localSpeechTail = promise.catch(() => {}).then(() => {
+		localSpeechJobs.delete(key);
+		if (!localSpeechJobs.size) localSpeechTimer = setTimeout(releaseLocalSpeech, 300000);
+	});
+	return promise;
+}
+
 var edgeTtsRequests = new Map();
 var edgeTtsReplyBytes = 0;
 
@@ -16614,10 +16681,13 @@ async function sendEdgeParts(target, audio, reply, missing) {
 }
 
 function handleEdgeTtsRequest(request, reply, source) {
-	if (!request || (request.action !== 'edgeTts' && request.action !== 'edgeTtsRepair')) return false;
+	if (!request || !['edgeTts', 'localTts', 'edgeTtsRepair'].includes(request.action)) return false;
 	if (!isExtensionOn || settings.disablehost) return true;
 	const target = request.target;
-	if (typeof target !== 'string' || !/^edge-[a-z0-9-]{1,100}$/i.test(target)) return true;
+	if (typeof target !== 'string' || !/^(edge|local)-[a-z0-9-]{1,100}$/i.test(target)) return true;
+	const local = target.startsWith('local-');
+	if (request.action !== 'edgeTtsRepair' && local !== (request.action === 'localTts')) return true;
+	if (local && !(window.ninjafy || window.electronApi)) return true;
 	const now = Date.now();
 	edgeTtsRequests.forEach((job, id) => {
 		if (now - job.time > 120000) { forgetEdgeAudio(job); edgeTtsRequests.delete(id); }
@@ -16628,6 +16698,7 @@ function handleEdgeTtsRequest(request, reply, source) {
 		// Never turn a lost packet into a second synthesis request.
 		if (!existing || !source || existing.source !== source || existing.room !== streamID || existing.repairs >= 2) return true;
 		const missing = request.missing;
+		if (local && !localSpeechOptions(existing.voice)) return true;
 		if (!existing.audio || !Array.isArray(missing) || !missing.length || missing.length > 600) return true;
 		const total = Math.ceil(existing.audio.length / 12000);
 		if (missing.some((n, i) => !Number.isInteger(n) || n < 0 || n >= total || (i && n <= missing[i - 1]))) return true;
@@ -16637,19 +16708,26 @@ function handleEdgeTtsRequest(request, reply, source) {
 	}
 	if (existing) return true;
 	if (edgeTtsRequests.size >= 128) {
-		reply({ edgeTtsResponse: { target, error: 'Edge Natural is busy. Try again shortly.' } });
+		reply({ edgeTtsResponse: { target, error: 'SSApp speech is busy. Try again shortly.' } });
 		return true;
 	}
 	const job = { time: now, source, room: streamID, repairs: 0 };
 	edgeTtsRequests.set(target, job);
 	(async () => {
 		try {
-			const bridge = window.ninjafy || window.electronApi;
-			if (!bridge || typeof bridge.edgeTts !== 'function') throw new Error('Edge Natural needs an updated SSApp desktop app running in this session.');
 			const value = request.value || {};
-			const result = await bridge.edgeTts(value.text, { voice: value.voice, rate: value.rate, pitch: value.pitch });
-			const audio = result.audio;
-			if (typeof audio !== 'string' || !audio.length || audio.length > 7200000) throw new Error('Invalid Edge Natural audio.');
+			let audio;
+			if (local) {
+				audio = await generateLocalSpeech(value, job.room);
+				if (!localSpeechOptions(value)) throw new Error('SSApp speech is off.');
+				job.voice = { engine: value.engine, model: value.model, voice: value.voice };
+			} else {
+				const bridge = window.ninjafy || window.electronApi;
+				if (!bridge || typeof bridge.edgeTts !== 'function') throw new Error('Edge Natural needs an updated SSApp desktop app running in this session.');
+				const result = await bridge.edgeTts(value.text, { voice: value.voice, rate: value.rate, pitch: value.pitch });
+				audio = result.audio;
+				if (typeof audio !== 'string' || !audio.length || audio.length > 7200000) throw new Error('Invalid Edge Natural audio.');
+			}
 			if (job.room !== streamID || !isExtensionOn || settings.disablehost) return;
 			if (request.repair === true && audio.length > 12000) {
 				for (const previous of edgeTtsRequests.values()) {

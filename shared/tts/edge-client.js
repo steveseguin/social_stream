@@ -9,12 +9,12 @@
         } else if (frame && hostPeer && frame.contentWindow) {
             job.peer = hostPeer;
             frame.contentWindow.postMessage({ sendData: { overlayNinja: request }, type: 'rpcs', UUID: hostPeer }, 'https://vdo.socialstream.ninja');
-        } else throw new Error('SSApp is not connected for Edge Natural.');
+        } else throw new Error('SSApp is not connected for speech.');
     }
     function checkGaps(id) {
         const job = pending[id];
         if (!job) return;
-        if (job.repairs >= 2) return finish(id, new Error('Incomplete Edge Natural audio. Check the connection to SSApp.'));
+        if (job.repairs >= 2) return finish(id, new Error('Incomplete SSApp speech audio. Check the connection to SSApp.'));
         const missing = [];
         for (let i = 0; i < job.total; i++) if (job.parts[i] === undefined) missing.push(i);
         try { send(job, { action: 'edgeTtsRepair', target: id, missing }); }
@@ -30,17 +30,21 @@
         if (!Number.isInteger(part.total) || part.total < 1 || part.total > 600 ||
             !Number.isInteger(part.index) || part.index < 0 || part.index >= part.total ||
             typeof part.audio !== 'string' || !part.audio.length || part.audio.length > 12000 || (job.total && job.total !== part.total)) {
-            return finish(part.target, new Error('Invalid Edge Natural audio response.'));
+            return finish(part.target, new Error('Invalid SSApp speech audio response.'));
         }
         job.total = part.total;
         if (job.parts[part.index] !== undefined) {
-            if (job.parts[part.index] !== part.audio) finish(part.target, new Error('Conflicting Edge Natural audio chunks.'));
+            if (job.parts[part.index] !== part.audio) finish(part.target, new Error('Conflicting SSApp speech audio chunks.'));
             return;
         }
         job.parts[part.index] = part.audio;
         job.count++;
         clearTimeout(job.gapTimer);
-        if (job.count === job.total) finish(part.target, null, { audio: job.parts.join(''), mimeType: 'audio/mpeg' });
+        if (job.count === job.total) {
+            const audio = job.parts.join('');
+            if (job.local && !audio.startsWith('UklGR')) return finish(part.target, new Error('Invalid SSApp speech audio.'));
+            finish(part.target, null, { audio, mimeType: job.local ? 'audio/wav' : 'audio/mpeg' });
+        }
         else job.gapTimer = setTimeout(function() { checkGaps(part.target); }, 2000);
     }
     function finish(id, error, value) {
@@ -65,7 +69,7 @@
             var timer = setTimeout(function () {
                 if (socket) socket.close();
                 if (frame) { frame.remove(); frame = null; hostPeer = null; }
-                reject(new Error('SSApp is not connected. Keep the desktop app open for Edge Natural.'));
+                reject(new Error('SSApp is not connected. Keep the desktop app open for speech.'));
             }, 15000);
             if (key) {
                 var fallback = key === 'server' ? 'wss://io.socialstream.ninja/api' : 'wss://io.socialstream.ninja/extension';
@@ -81,7 +85,7 @@
                     clearTimeout(timer);
                     if (socket !== connection) return;
                     connecting = null; socket = null;
-                    reject(new Error('The Edge Natural connection closed.'));
+                    reject(new Error('The SSApp speech connection closed.'));
                     Object.keys(pending).forEach(function (id) { finish(id, new Error('SSApp disconnected before speech completed.')); });
                 };
             } else {
@@ -98,17 +102,17 @@
         if (!frame || event.source !== frame.contentWindow || event.origin !== 'https://vdo.socialstream.ninja') return;
         receive(event.data && event.data.dataReceived && event.data.dataReceived.overlayNinja, event.data && event.data.UUID);
     });
-    async function synthesize(text, settings, signal) {
+    async function synthesize(text, settings, signal, local) {
         var bridge = root.ninjafy || root.electronApi;
-        if (bridge && typeof bridge.edgeTts === 'function') return bridge.edgeTts(text, settings);
+        if (!local && bridge && typeof bridge.edgeTts === 'function') return bridge.edgeTts(text, settings);
         await connect();
         if (signal && signal.aborted) throw new Error('Speech cancelled.');
         return new Promise(function (resolve, reject) {
-            const id = prefix + '-' + (++serial);
-            const request = { action: 'edgeTts', target: id, repair: true, value: Object.assign({}, settings, { text: text }) };
-            const job = pending[id] = { resolve, reject, parts: [], count: 0, repairs: 0, signal, timer: setTimeout(function () {
-                finish(id, new Error('Edge Natural timed out. Keep SSApp open and check its internet connection.'));
-            }, 90000) };
+            const id = (local ? 'local-' : '') + prefix + '-' + (++serial);
+            const request = { action: local ? 'localTts' : 'edgeTts', target: id, repair: true, value: Object.assign({}, settings, { text: text }) };
+            const job = pending[id] = { resolve, reject, local, parts: [], count: 0, repairs: 0, signal, timer: setTimeout(function () {
+                finish(id, new Error(local ? 'SSApp speech timed out. Check the model and session.' : 'Edge Natural timed out. Keep SSApp open and check its internet connection.'));
+            }, local ? 120000 : 90000) };
             if (signal) {
                 job.abort = function() { finish(id, new Error('Speech cancelled.')); };
                 signal.addEventListener('abort', job.abort, { once: true });
