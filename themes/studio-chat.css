@@ -1,0 +1,368 @@
+/*! Copyright (c) Social Stream Ninja contributors. https://socialstream.ninja/themes/studio-chat.css
+ * SPDX-License-Identifier: GPL-3.0-only
+ * When redistributing, retain the copyright, license and warranty notices. Mark and date modifications.
+ */
+/* Studio surfaces retain the compact overlay's real chat rows and controls. */
+.studio-chat { font-size: 19px; --stock: #222c32; --ink: #fbf4de; --byline: #fce3a5; --money: #efc071; --member: #d6d4ae; --gap: 7px; --pad: .62em .85em; }
+.studio-chat #chat-container { max-width: 445px; padding: 0; }
+.studio-chat #chat-container:not(.studio-overflow) { -webkit-mask-image:none; mask-image:none; }
+.studio-chat #chat-container.studio-overflow {
+    -webkit-mask-image:linear-gradient(var(--fade-direction),transparent,black var(--studio-fade,min(22px,var(--studio-overrun))));
+    mask-image:linear-gradient(var(--fade-direction),transparent,black var(--studio-fade,min(22px,var(--studio-overrun))));
+}
+.studio-chat #message-list-wrapper { padding: 9px 13px 13px; }
+.studio-chat .reverse-mode #message-list-wrapper { padding: 13px 13px 9px; }
+.studio-chat .message, .studio-chat.ultra .message {
+    position: relative; isolation: isolate; max-width: 100%; padding: var(--pad); margin: 0 0 var(--gap);
+    border: 0; border-radius: 0; background: var(--stock); color: var(--ink);
+    font-size: 1em; line-height: 1.29; box-shadow: none; will-change: auto;
+    -webkit-backdrop-filter: none; backdrop-filter: none;
+    transform: translateY(5px); transition: opacity .22s ease, transform .28s ease;
+}
+.studio-chat .message.visible, .studio-chat .reverse-mode .message.visible { transform: none; }
+.studio-chat .message.fading { opacity: 0; transition: opacity 1.2s ease; }
+.studio-chat .message .name-pill { padding: 0; margin: 0 .35em 0 0; max-width: 78%; background: transparent; box-shadow: none; }
+.studio-chat .message .name { color: var(--byline); font-size: .90em; line-height: 1.20; }
+.studio-chat .message .text { margin-top: .18em; line-height: 1.32; }
+.studio-chat .message .text:first-child { margin-top: 0; }
+.studio-chat .message .avatar { margin-right: .26em; width: 1.14em; height: 1.14em; }
+.studio-chat .message .source-icon { vertical-align: -.04em; width: .83em; height: .83em; margin-right: .18em; }
+.studio-chat .message .membership { color: var(--member); }
+.studio-chat .message .donation {
+    margin: .3em 0 0; padding: .13em .43em; color: var(--money); border: 1px solid currentColor;
+    border-radius: 3px; font-weight: 750; font-size: .81em; line-height: 1.15; font-variant-numeric: tabular-nums;
+}
+.studio-chat .message .timestamp { opacity: .85; }
+.studio-chat .message .content-img { max-width: min(100%,8em); max-height: 4em; }
+.studio-chat .studio-panorama { display: none; width: 100%; height: auto; pointer-events: none; }
+.studio-chat .studio-live .studio-panorama { display: block; }
+.studio-chat .studio-wires { pointer-events: none; }
+.studio-chat.ultra { font-size: 15px; }
+.studio-preview { background: radial-gradient(ellipse at 45% 54%,#4a4e55 0,#262e35 53%,#1e242c 100%); }
+.studio-preview #chat-container { left: 50%; height: min(600px,100%); top: 50%; transform: translate(-50%,-50%); }
+
+/* Continuous thermal stock exits the lower lip, with a torn edge at the far end. */
+.studio-thermal { --stock: #f5eed6; --ink: #272b24; --byline: #252b24; --member: #6a4422; --money: #473b27; --gap: 0px; --pad: .46em 1.1em .55em; }
+.studio-thermal #chat-container { max-width: 388px; }
+.studio-thermal #message-list-wrapper { padding: 12px 24px 44px; }
+.studio-thermal .reverse-mode #message-list-wrapper { padding: 44px 24px 12px; }
+.studio-thermal .message {
+    background: repeating-linear-gradient(0deg,#84735308 0 1px,transparent 1px 3px),linear-gradient(90deg,#d8cab1 0%,#f4edd7 4%,#f8f0da 58%,#e9dfc6 95%,#d4c5aa);
+    border-bottom: 1px dashed #9d977f; font-family: Consolas, "Courier New", monospace;
+    transform: none; box-shadow: 2px 0 3px #1b1b172b;
+}
+.studio-thermal .message .name { font-size: .86em; }
+.studio-thermal .message .text { font-size: .95em; }
+.studio-thermal .message.studio-paid { border-top: 2px solid #535643; }
+.studio-thermal .message .donation { font-size: 1em; padding: 0; border: 0; }
+.studio-thermal .studio-live:before,.studio-thermal .studio-printer:after { content:""; position:absolute; pointer-events:none; }
+.studio-thermal .studio-live:before {
+    top: 5px; left: 24px; right: 24px; height: 8px;
+    background: linear-gradient(135deg,transparent 5px,#f3ebd5 5.5px) 0 0/12px 9px repeat-x,linear-gradient(45deg,#f3ebd5 5px,transparent 5.5px) 0 0/12px 9px repeat-x;
+}
+.studio-thermal .studio-printer:after {
+    height: 36px; bottom: 6px; left: 13px; right: 13px; border-radius: 5px 5px 10px 10px; z-index:3;
+    border: 1px solid #657169; border-top-color: #cad4c3;
+    background:
+        radial-gradient(circle,#ceffb3 0 1px,#6aac62 2px,#476752 3px,transparent 4px) 95% 71%/12px 12px no-repeat,
+        repeating-linear-gradient(90deg,#788471 0 1px,transparent 1px 3px) 7% 70%/25px 6px no-repeat,
+        linear-gradient(#242c25,#1a221b 42%,#707967 64%,#c1cbb7 93%) 50% 2px/90% 8px no-repeat,
+        linear-gradient(to bottom,#aab4a1,#d5dac5 10%,#c1c9b4 32%,#aebba8 73%,#899a8e 83%,#697a70 85%,#626f67 96%);
+    box-shadow: inset 1px 0 #d2d9c5,inset -1px 0 #798a7d,0 3px 5px #131d1b60;
+}
+.studio-thermal .reverse-mode .studio-live:before { top:auto; bottom:5px; transform:rotate(180deg); }
+.studio-thermal .reverse-mode.studio-printer:after { bottom:auto; top:6px; transform:rotate(180deg); }
+.studio-thermal .message .name-pill:after { content:""; width:1.14em; height:.46em; margin-left:.24em; opacity:.58;
+    background:repeating-linear-gradient(90deg,#454a39 0 1px,transparent 1px 3px,#454a39 3px 5px,transparent 5px 6px); background-position:var(--register) 0; }
+
+/* Polished alloy manifold with a transparent ferrofluid cell at each port. */
+.studio-ferro { --stock:#c6d1cc; --ink:#162324; --byline:#103b39; --money:#244a3c; --member:#485227; --gap:2px; --pad:.56em .92em .60em 5em; }
+.studio-ferro .message { min-height:3.48em; border-radius: 3px 10px 9px 3px;
+    border: 1px solid #a0b4b4; border-top-color:#edf6f0;
+    background: linear-gradient(130deg,#c8d0c8 0%,#e6ece2 37%,#d6e2dc 55%,#b3c8c4 100%);
+    box-shadow: inset 0 1px #ffffffb8,inset 0 -2px 1px #6a8883,0 3px 6px #15231e55; }
+.studio-ferro .studio-vessel { display:none; position:absolute; z-index:2; pointer-events:none; left:15px; top:9px; bottom:15px; width:4.35em;
+    border:2px solid #899990; border-radius:10px 5px 7px 10px;
+    background:linear-gradient(90deg,#8e9e91 0%,#cdd7c9 5%,#e2e9d8 12%,#c3d2c5 38%,#cbd9cf 75%,#e1e7da 90%,#96a89d 97%,#758a80);
+    box-shadow:inset 2px 0 3px #f2f2de,inset -2px 0 4px #596d6175,1px 1px 2px #263f3780; overflow:hidden; }
+.studio-ferro .studio-live .studio-vessel { display:block; }
+.studio-ferro .reverse-mode .studio-vessel { top:14px; bottom:11px; }
+.studio-ferro .studio-vessel:before { content:""; position:absolute; left:4px; top:6px; bottom:6px; width:6px;
+    background:repeating-linear-gradient(0deg,#627e7180 0 1px,transparent 1px 5px); }
+.studio-ferro .studio-vessel:after { content:""; position:absolute; right:6px; top:7px; bottom:7px; width:3px; border-radius:5px; background:#f8fff755; }
+.studio-ferro .message:before { content:""; position:absolute; left:4.45em; top:50%; width:.31em; height:.31em; border-radius:50%;
+    background:#789687; box-shadow:inset 0 1px #607b70,0 1px #f1f5e6; }
+.studio-ferro .message:after { content:""; position:absolute; right:.52em; top:.35em; height:.25em; width:1.05em; border-radius:2px;
+    background:repeating-linear-gradient(90deg,#69817a 0 2px,transparent 2px 4px); }
+.studio-ferro .studio-specimen { position:absolute; left:0; top:50%; transform:translateY(-50%); width:100%; height:auto; pointer-events:none; }
+.studio-ferro .message .name { letter-spacing:-.025em; font-size:1em; }
+.studio-ferro .message.studio-paid { border-top-color:#fff3bf; background:linear-gradient(124deg,#b4b7a5,#f9edc9 45%,#c4cab4); }
+
+/* A physical jack sits at the left edge of each panel. Cords use native reply IDs. */
+.studio-switchboard { --stock:#353c36; --ink:#fff4dd; --byline:#f9cea0; --money:#ffcf91; --member:#c6ddad; --gap:2px; --pad:.52em 1em .6em 2.12em; }
+.studio-switchboard #message-list-wrapper,.studio-switchboard .reverse-mode #message-list-wrapper { padding-left:11px; padding-right:14px; }
+.studio-switchboard .message { border:1px solid #62685b; border-radius: 5px; min-height:3.25em;
+    background:repeating-linear-gradient(0deg,transparent 0 2px,#ffffff03 2px 3px),linear-gradient(105deg,#494b40,#303831 48%,#2b342e);
+    box-shadow:inset 0 1px #7775686b,inset 0 -1px #1f261f; }
+.studio-switchboard .message:after { content:""; position:absolute; top:7px; right:8px; width:4px; height:4px; border-radius:50%;
+    background:linear-gradient(125deg,#a89f86 40%,#292f29 45% 58%,#888270 63%); }
+.studio-switchboard .message .name { color:#2b332b; }
+.studio-switchboard .message .name-pill { background:linear-gradient(#e7e0c3,#d5cbac); border-radius:2px; padding:.07em .32em; }
+.studio-switchboard .studio-jack { position:absolute; width:14px; height:14px; left:.55em; top:.84em; border-radius:50%;
+    border:2px solid #ad9877; background:radial-gradient(circle,#101711 40%,#2f342c 47% 69%,#846d50 71%); box-shadow:0 0 0 1px #242823,0 1px 2px #10140e; }
+.studio-switchboard .studio-wires { position:absolute; left:0; z-index:3; }
+
+/* A two-tone jacquard, hemstitched wool and a colored weft keyed to the speaker. */
+.studio-jacquard { --stock:#3f5350; --ink:#ffefd2; --byline:#ffe5bd; --member:#e9cf9a; --money:#ffe2a6; --gap:6px; --pad:.57em .8em .63em 2.87em; }
+.studio-jacquard .message { min-height:3.7em; border-radius:2px 6px 5px 2px; border:1px solid #7f8b76;
+    background:repeating-linear-gradient(8deg,transparent 0 2px,#bdd0aa0b 2px 3px),repeating-linear-gradient(96deg,#40574f 0 1px,#354b45 1px 2px,#40564d 2px 4px);
+    box-shadow: inset 0 -3px #253d35,0 2px 4px #17261f40; }
+.studio-jacquard .message:after { content:""; position:absolute; left:2.53em; right:.45em; top:4px; bottom:4px; pointer-events:none;
+    border-top:1px dashed #b0b69e7a; border-bottom:1px dashed #b0b69e7a; }
+.studio-jacquard .studio-selvedge { position:absolute; left:.32em; top:0; width:1.85em; height:100%; image-rendering:pixelated; border-inline:1px solid #877c62; }
+.studio-jacquard .message .name { font: bold .98em/1.1 Georgia,serif; }
+.studio-jacquard .studio-shuttle { position:absolute; bottom:1px; left:2.55em; width:20px; height:3px; border-radius:50%; background:var(--signal); opacity:0; }
+.studio-jacquard .visible .studio-shuttle { animation:studio-shuttle .67s ease-out; }
+@keyframes studio-shuttle { 0%{left:2.55em;opacity:0} 15%{opacity:1} 78%{opacity:1} 100%{left:95%;opacity:0} }
+.studio-jacquard .studio-paid .studio-selvedge { border-color:#f3cd8b; }
+
+/* Exposed film perforations and warm baryta paper. Incoming media develops above its caption. */
+.studio-darkroom { --stock:#f0e4c9; --ink:#2b2623; --byline:#603826; --money:#734329; --member:#68542a; --gap:6px; --pad:.52em 1.75em .63em .89em; }
+.studio-darkroom #chat-container { max-width:392px; }
+.studio-darkroom .message { border:1px solid #302a28; border-left:5px solid #282322; border-radius:2px;
+    background:linear-gradient(104deg,#ddcdae,#f1e7d0 36%,#f4ebda 80%,#e4d8be); box-shadow:0 2px 5px #15131360; }
+.studio-darkroom .message:after { content:""; position:absolute; right:0; top:0; bottom:0; width:1.08em;
+    background:repeating-linear-gradient(0deg,transparent 0 4px,#282321 4px 11px) center/6px 100% no-repeat,linear-gradient(90deg,#211e1d 0 27%,#ada491 28% 64%,#272321 65%); }
+.studio-darkroom .message .name { font-family:Georgia,serif; font-size:1.05em; font-style:italic; }
+.studio-darkroom .message .content-img { width:auto; height:auto; max-width:100%; max-height:6.8em; margin:0 0 .47em; border:3px solid #2a2525; border-radius:1px; }
+.studio-darkroom .studio-print.visible .content-img { animation:studio-develop .92s ease-out; }
+@keyframes studio-develop { from {filter:sepia(.8) contrast(.48) brightness(1.18)} to {filter:none} }
+.studio-darkroom .studio-paid .donation { border:2px double #88573e; border-radius:0; }
+
+/* Drafting film with original isometric technical drawings and a moving pen carriage. */
+.studio-blueprint { --stock:#164358; --ink:#ecfaff; --byline:#c6f2f3; --member:#bce2d8; --money:#ffe3a8; --gap:7px; --pad:.62em .87em .70em 4.6em; }
+.studio-blueprint .message { min-height:3.95em; border:1px solid #80b8c0;
+    background:linear-gradient(#68b9c010 1px,transparent 1px) 0 0/14px 14px,linear-gradient(90deg,#68b9c010 1px,transparent 1px) 0 0/14px 14px,linear-gradient(115deg,#164457,#143d53 63%,#193d4d);
+    box-shadow:inset 0 0 0 3px #144052,inset 0 0 0 4px #76b8c23d; }
+.studio-blueprint .studio-drawing { position:absolute; left:.25em; top:50%; transform:translateY(-50%); width:4.1em; height:3.3em; }
+.studio-blueprint .message .name { font:bold .9em/1.1 Consolas,monospace; }
+.studio-blueprint .studio-plotter { position:absolute; width:3px; height:5px; top:0; left:0; background:#deedbc; opacity:0; }
+.studio-blueprint .visible .studio-plotter { animation:studio-plot .7s ease-out; }
+@keyframes studio-plot { 0%{top:0;left:0;opacity:1} 68%{top:0;left:98%;opacity:1} 98%{top:97%;left:98%;opacity:1} 100%{opacity:0} }
+
+/* Three parallel enamel tracks. The station shape and lane identify each platform. */
+.studio-route { --stock:#eae5d1; --ink:#1a302f; --byline:#153b39; --money:#6a3b28; --member:#455626; --gap:0px; --pad:.48em .76em .58em 3.18em; }
+.studio-route .message { min-height:3.32em; border-bottom:1px solid #a4a895;
+    background:linear-gradient(100deg,#c9c9af 0%,#eeead9 18%,#f5f0e1 70%,#e1dfc7); }
+.studio-route .message:before { content:""; position:absolute; top:0; bottom:0; left:.4em; width:2.37em;
+    background:linear-gradient(to right,transparent 15%,#b65a43 15% 21%,transparent 21% 46%,#73658c 46% 52%,transparent 52% 77%,#408471 77% 83%,transparent 83%); }
+.studio-route .studio-stop { position:absolute; left:.825em; top:.92em; width:.51em; height:.51em; transform:translateX(-50%); border-radius:50%;
+    border:2px solid #693323; background:#fff3ce; box-shadow:0 0 0 2px #ece7d5; }
+.studio-route [data-lane="1"] .studio-stop { left:1.56em; border-radius:1px; border-color:#534066; }
+.studio-route [data-lane="2"] .studio-stop { left:2.30em; border-radius:1px; border-color:#265447; transform:translateX(-50%) rotate(45deg); }
+.studio-route .visible .studio-stop { animation:studio-stop .47s ease-out; }
+@keyframes studio-stop { from{top:-1em} to{top:.92em} }
+.studio-route .message .name { letter-spacing:-.035em; font-size:1.02em; }
+.studio-route .message.studio-paid { background-color:#f6e2ba; box-shadow:inset -4px 0 #ac7652; }
+
+/* Blackened brass specimen plates. Nodal patterns use an actual two-mode wave equation. */
+.studio-chladni { --stock:#292824; --ink:#fff1d9; --byline:#f3cc91; --money:#ffdb94; --member:#dbd6a9; --gap:7px; --pad:.61em .9em .67em 4.6em; }
+.studio-chladni .message { min-height:4.08em; border-radius:4px; border:1px solid #8a7353;
+    background:radial-gradient(ellipse at 8% 0,#584735,transparent 62%),linear-gradient(115deg,#35312a,#252622 75%); box-shadow:inset 0 1px #c2a27445,0 3px 5px #211d1660; }
+.studio-chladni .studio-sand { position:absolute; left:.35em; top:50%; transform:translateY(-50%); width:3.65em; height:3.65em; border-radius:3px;
+    border:1px solid #a88e62; background:radial-gradient(ellipse at 20% 0,#454640,#1e2422 75%); box-shadow:inset 1px 1px #b3a18355,0 1px 3px #151711; }
+.studio-chladni .message .name { font:bold 1.02em/1.15 Georgia,serif; }
+.studio-chladni .message.studio-paid { background:linear-gradient(112deg,#665338,#352d25 60%); }
+
+/* A refractive water strip below clear stationary type; each row keeps its settled optical texture. */
+.studio-caustic { --stock:#093e48; --ink:#ecfffa; --byline:#b9f7e5; --money:#e6eeb5; --member:#b6e5d0; --gap:7px; --pad:.54em .92em 1.42em; }
+.studio-caustic .message { border:1px solid #72afb2; border-radius:1.05em .31em 1.05em .31em;
+    background:radial-gradient(ellipse at 5% 0,#27616a 0,transparent 62%),linear-gradient(105deg,#0b474f,#123d4c 72%,#16474b);
+    box-shadow:inset 0 1px 1px #c2fff16e,inset -1px 0 #8ae0d74f,0 3px 7px #071a2277; }
+.studio-caustic .studio-water { position:absolute; width:100%; height:.91em; left:0; bottom:0;
+    border-top:1px solid #9cece18c; background:repeating-radial-gradient(ellipse at 27% 100%,#3b8589, #91d7c0 1px,#126273 3px,#238390 14px); }
+.studio-caustic .studio-paid { border-color:#c3d99d; }
+.studio-caustic .message .name { font-size:.98em; letter-spacing:.005em; }
+
+/* A night skyline with one glowing apartment assigned to each speaker in the visible feed. */
+.studio-windows { --stock:#29263c; --ink:#f6e9e6; --byline:#ffd396; --money:#ffd18d; --member:#d5c4e6; --gap:0px; --pad:.49em .75em .56em 1.58em; }
+.studio-windows #chat-container { max-width:418px; }
+.studio-windows .studio-panorama,.studio-courier .studio-panorama { image-rendering:pixelated; }
+.studio-windows .message { border-left:2px solid #756072; border-right:2px solid #534859; border-bottom:1px solid #65505e;
+    background:linear-gradient(90deg,#393045,#282638 82%); }
+.studio-windows .message:before { content:""; position:absolute; left:.52em; top:.83em; width:.55em; height:.55em;
+    background:linear-gradient(90deg,transparent 40%,#534451 40% 55%,transparent 55%),linear-gradient(0deg,transparent 42%,#534451 42% 56%,transparent 56%),var(--signal);
+    box-shadow:0 0 4px #f6d59d7a,0 2px #171828; }
+.studio-windows .message .name { color:#f9d9b0; }
+.studio-windows .studio-paid { border-left-color:#d5ad72; }
+
+/* A small cut-paper proscenium above a playbill with creased corners and gilt rules. */
+.studio-theatre { --stock:#f0d9ac; --ink:#392d32; --byline:#803946; --money:#603b32; --member:#51472c; --gap:0px; --pad:.45em 1.1em .57em 1.13em; }
+.studio-theatre #chat-container { max-width:399px; }
+.studio-theatre .studio-panorama { border:2px solid #714250; border-bottom:0; border-radius:15px 15px 0 0; }
+.studio-theatre .message { border-left:5px solid #78434c; border-right:5px solid #78434c; border-bottom:1px solid #b09b80;
+    background:linear-gradient(115deg,transparent 68%,#e1c598 100%),linear-gradient(90deg,#d5bd96,#f5e4be 8%,#f3dfbb 90%,#c9ad8a);
+    box-shadow:inset 2px 0 #c0996f,inset -2px 0 #c0996f; }
+.studio-theatre .message:after { content:""; position:absolute; right:0; top:0; width:calc(9px + var(--fold)); height:calc(9px + var(--fold));
+    background:linear-gradient(45deg,transparent 50%,#ae86667a 51% 55%,#e5cc9f 58% 80%,#d3b58a); }
+.studio-theatre .message .name { font:bold italic 1.09em/1.08 Georgia,serif; }
+.studio-theatre .studio-paid { border-left-color:#9a6c38; border-right-color:#9a6c38; }
+
+/* A pixel mail plane crosses the horizon above a stack of air letters. */
+.studio-courier { --stock:#f9e9ce; --ink:#233b43; --byline:#29495a; --money:#8a3e2c; --member:#425d47; --gap:2px; --pad:.47em .77em .57em 1.16em; }
+.studio-courier #chat-container { max-width:422px; }
+.studio-courier .studio-panorama { border:2px solid #416575; border-bottom:0; border-radius:4px 4px 0 0; }
+.studio-courier .message { border:1px solid #b3a78d;
+    background:repeating-linear-gradient(125deg,#a95343 0 5px,#f1dbb3 5px 10px,#517885 10px 15px,#f1dbb3 15px 20px) 0 0/.4em 100% no-repeat,linear-gradient(115deg,#efe3c8,#f7ecd4 45%,#e8d9b8);
+    box-shadow:0 2px #463f3945; }
+.studio-courier .message .name { font:bold .92em/1.12 Consolas,monospace; color:#324e5a; }
+.studio-courier .studio-paid .donation { border-style:dashed; border-radius:0; }
+
+/* A clothbound campaign journal with a woodcut frontispiece and a ribbon between its leaves. */
+.studio-wayfarer {
+    --ink: #32281e; --byline: #692d26; --member: #225b50; --money: #732d24;
+    --stock: #f2e6c7; --gap: 0px; --pad: .48em 1.25em .55em 1.42em;
+    --binding: linear-gradient(90deg, #452723 0, #783832 3px, #934e41 5px, #67312c 8px, #bd9662 8px, #bd9662 9px, transparent 9px);
+    font-family: "Palatino Linotype", Palatino, Georgia, serif;
+}
+.studio-wayfarer #chat-container { max-width: 444px; }
+.studio-wayfarer .wayfarer-bookplate {
+    position: relative; isolation: isolate; padding: .6em 45% .65em .85em;
+    border: 1px solid #8a6644; border-radius: 5px 7px 0 0;
+    background: var(--binding), linear-gradient(110deg, #e8cfa4, #f3e2c1 56%, #e1c498);
+    color: #592e25; font: bold italic 1.44em/1 Georgia, serif; letter-spacing: -.045em;
+    box-shadow: inset 0 4px #74392f, inset 0 5px #c5a16c, 0 2px 5px #27191155;
+}
+.studio-wayfarer .wayfarer-bookplate::before {
+    content: ""; position: absolute; top: 6px; right: 6px; bottom: 0; width: 48%;
+    background: url("scenes/wayfarer-watchtower.webp") right bottom / contain no-repeat;
+    mix-blend-mode: multiply; pointer-events: none; z-index: -1;
+}
+.studio-wayfarer .message, .studio-wayfarer.ultra .message {
+    border: solid #a3875c; border-width: 0 1px 1px; border-radius: 0;
+    background: var(--binding), linear-gradient(95deg, #dfc89d 0%, #f6ebd0 15%, #f7edd4 68%, #e9d8b6);
+    box-shadow: inset -3px 0 #cfbb98, inset -4px 0 #f8edce;
+}
+.studio-wayfarer .message:last-child {
+    border-radius: 0 0 5px 4px;
+    box-shadow: inset -3px 0 #cfbb98, 0 2px #e5d3b2, 0 3px #937655, 0 5px #61332d, 0 7px 5px #27191155;
+}
+.studio-wayfarer .message .name { font-size: 1.08em; font-weight: 700; }
+.studio-wayfarer .message .text { font-size: 1em; line-height: 1.27; }
+.studio-wayfarer .message .membership { font-size: .77em; font-style: italic; font-weight: 700; }
+.studio-wayfarer .wayfarer-member::after {
+    content: ""; position: absolute; right: .48em; top: 0; width: .54em; height: 1.23em;
+    background: linear-gradient(90deg, #1e514a 0 24%, #43776b 25% 70%, #23594f 71%);
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 77%, 0 100%);
+}
+.studio-wayfarer .studio-paid .donation {
+    position: relative; padding: .13em .6em .14em 1.35em; margin: .52em 0 .12em .42em;
+    border: 1px solid #9f7853; border-radius: 1px; color: var(--money); background: #e9d4a5;
+    font: bold .88em/1.08 Georgia, serif; font-variant-numeric: tabular-nums;
+}
+.studio-wayfarer .studio-paid .donation::before {
+    content: ""; position: absolute; left: -.54em; top: 50%; transform: translateY(-50%) rotate(-12deg);
+    width: 1.45em; height: 1.40em; border: 1px solid #742c28; border-radius: 44% 54% 46% 51%;
+    background: radial-gradient(ellipse at 35% 18%, #d26c50, #a63f34 52%, #752a24 90%);
+    box-shadow: inset 0 0 0 2px #b45340, inset 0 0 0 3px #83382d, 0 1px 2px #65452e66;
+}
+.studio-wayfarer .studio-paid .donation::after {
+    content: ""; position: absolute; left: -.24em; top: 50%; transform: translateY(-50%) rotate(12deg);
+    width: .94em; height: .94em; background: #f2b37a;
+    clip-path: polygon(50% 0, 60% 37%, 94% 15%, 67% 44%, 100% 50%, 61% 59%, 50% 100%, 40% 63%, 8% 84%, 32% 57%, 0 50%, 40% 41%);
+}
+.studio-wayfarer.light { --ink: #30261c; --byline: #692d26; }
+.studio-wayfarer.light .message { background-color: #fff6df; background-image: var(--binding); }
+.studio-wayfarer .timestamp { color: var(--ink); }
+@media (max-width: 270px) {
+    .studio-wayfarer .wayfarer-bookplate { padding-right: 25%; font-size: 1.12em; }
+    .studio-wayfarer .wayfarer-bookplate::before { width: 24%; }
+}
+
+/* Painted inn sign above oak panels; chart frontispiece above a trail of stars. */
+.studio-griffin {
+    --stock: #29231b; --ink: #fff0d4; --byline: #ffd391; --member: #b5efd3; --money: #ffdc92;
+    --rule: #996238; --pad: .51em .9em .6em 1.05em; --gap: 2px;
+    --scene: url("scenes/copper-griffin.webp"); --heading-ink: #fff1c8;
+}
+.studio-moonvault {
+    --stock: #181a31; --ink: #f5f2ff; --byline: #c5edff; --member: #dfcbff; --money: #ffe1a5;
+    --rule: #79708e; --pad: .5em .9em .58em 1.75em; --gap: 0px;
+    --scene: url("scenes/moonvault.webp"); --heading-ink: #f5e3ba;
+}
+.campaign-heading {
+    position: relative; isolation: isolate; overflow: hidden; padding: 1em 40% .62em .65em;
+    box-sizing: border-box; border: 1px solid var(--rule); border-radius: 4px 4px 0 0;
+    background: #181722; color: var(--heading-ink); font: bold 1.37em/1.07 Georgia, serif;
+    text-shadow: 0 2px 4px #120f12;
+}
+.campaign-heading::before {
+    content: ""; position: absolute; z-index: -1; top: 0; bottom: 0; right: 0; width: 61%;
+    background: var(--scene) right 42% / cover no-repeat;
+    -webkit-mask-image: linear-gradient(90deg,transparent,black 43%);
+    mask-image: linear-gradient(90deg,transparent,black 43%);
+}
+.studio-griffin .campaign-heading { background-color: #211b12; font-style: italic; border-bottom: 3px double #b18659; }
+.studio-griffin .message, .studio-griffin.ultra .message {
+    border-left: 3px solid var(--rule); border-right: 1px solid var(--rule);
+    background: repeating-linear-gradient(2deg,transparent 0 5px,#b0855510 6px,transparent 7px 16px),
+        linear-gradient(102deg,#ffffff08,transparent 60%), var(--stock);
+    box-shadow: inset 0 -1px #9b774849;
+}
+.studio-griffin .message .name { font: bold 1.03em/1.17 Georgia, serif; }
+.studio-griffin .message.campaign-member { border-left-color: #6abca3; }
+.studio-griffin .message.studio-paid { border-left-color: #e7ae64; background-image: linear-gradient(110deg,#b16a2c30,transparent 78%); }
+.studio-griffin .message .donation {
+    border: 3px double #755327; border-radius: 1em; padding: .13em .65em;
+    color: #392712; background: linear-gradient(155deg,#ffe7a8,#d6ab63 65%,#efcf8d);
+}
+.studio-moonvault .campaign-heading { letter-spacing: .055em; font-variant: small-caps; }
+.studio-moonvault .message, .studio-moonvault.ultra .message {
+    border: solid var(--rule); border-width: 0 1px;
+    background: linear-gradient(90deg,transparent .78em,#897eab .78em .83em,transparent .83em),
+        linear-gradient(120deg,#a680d416,transparent 70%), var(--stock);
+    box-shadow: inset 0 -1px #9d91ba39;
+}
+.studio-moonvault .message::before {
+    content: ""; position: absolute; left: .58em; top: .82em; width: .48em; height: .48em;
+    background: #bca5e2; transform: rotate(45deg); box-shadow: 0 0 0 2px var(--stock);
+}
+.studio-moonvault .campaign-member::before { border-radius: 50%; background: #baebe4; box-shadow: 0 0 0 2px var(--stock), 0 0 0 3px #72aba3; }
+.studio-moonvault .studio-paid::before { background: #ffdc94; box-shadow: 0 0 0 2px var(--stock), 0 0 7px #d7ae65; }
+.studio-moonvault .message .name { font: bold 1em/1.18 Georgia, serif; letter-spacing: .025em; }
+.studio-moonvault .message .donation { border: 0; border-bottom: 1px solid currentColor; border-radius: 0; padding: .18em 0; }
+.studio-griffin .message .donation, .studio-moonvault .message .donation,
+.studio-griffin .message .membership, .studio-moonvault .message .membership {
+    max-width: 100%; box-sizing: border-box; white-space: normal; overflow-wrap: anywhere;
+}
+.studio-griffin.light { --stock: #f4e4c5; --ink: #35291f; --byline: #663721; --member: #244e40; --money: #68370f; }
+.studio-moonvault.light { --stock: #e9e5f4; --ink: #272539; --byline: #42315c; --member: #354667; --money: #65400b; }
+.studio-griffin .timestamp, .studio-moonvault .timestamp { color: var(--ink); }
+
+/* Keep the material legible in the optional light palette. */
+.studio-chat.light.studio-switchboard { --ink:#222d25; --member:#3c5535; --money:#684020; }
+.studio-chat.light.studio-switchboard .message { background:linear-gradient(110deg,#adae98,#d8d7bf 48%,#b7beab); }
+.studio-chat.light.studio-jacquard { --ink:#293d33; --byline:#383b2b; --member:#40562e; --money:#644821; }
+.studio-chat.light.studio-jacquard .message { background:repeating-linear-gradient(82deg,#e2d6b7 0 1px,#d4cba9 1px 3px,#ded3b1 3px 4px); }
+.studio-chat.light.studio-blueprint { --ink:#193c54; --byline:#124862; --member:#3a544b; --money:#694b26; }
+.studio-chat.light.studio-blueprint .message { background:linear-gradient(#54839926 1px,transparent 1px) 0 0/14px 14px,linear-gradient(90deg,#54839926 1px,transparent 1px) 0 0/14px 14px,#d5e5dd; }
+.studio-chat.light.studio-blueprint .studio-drawing { background:#255067; border-radius:1px; }
+.studio-chat.light.studio-chladni { --ink:#27271f; --byline:#4b3729; --money:#684621; --member:#485432; }
+.studio-chat.light.studio-chladni .message { background:linear-gradient(110deg,#aa9875,#e6d5b3 45%,#c6bb9d); }
+.studio-chat.light.studio-caustic { --ink:#123a42; --byline:#174a49; --member:#395741; --money:#62552b; }
+.studio-chat.light.studio-caustic .message { background:linear-gradient(120deg,#aed6ce,#d2eee0 62%,#afd7d2); }
+.studio-chat.light.studio-windows { --ink:#382f40; --member:#4a503b; --money:#6d4327; }
+.studio-chat.light.studio-windows .message { background:linear-gradient(100deg,#e3c8b8,#ebd8c8); }
+.studio-chat.light.studio-windows .message .name { color:#5f3a45; }
+
+.studio-still .message,.studio-still .message *,.studio-still .studio-panorama { transition:none !important; animation:none !important; }
+@media (prefers-reduced-motion:reduce) {
+    .studio-chat .message,.studio-chat .message *,.studio-chat .studio-panorama { transition:none !important; animation:none !important; }
+}
+@media (max-width:300px) {
+    .studio-chat #message-list-wrapper,.studio-chat .reverse-mode #message-list-wrapper { padding-left:6px; padding-right:6px; }
+    .studio-thermal #message-list-wrapper,.studio-thermal .reverse-mode #message-list-wrapper { padding-left:13px; padding-right:13px; }
+    .studio-thermal .studio-live:before { left:13px; right:13px; }
+    .studio-thermal .studio-printer:after { left:6px; right:6px; }
+}
+

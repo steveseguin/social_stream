@@ -1,0 +1,1166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <!-- Copyright (c) Social Stream Ninja contributors. https://socialstream.ninja/
+         Social Stream Ninja code is licensed under GPLv3. When redistributing, retain the copyright, license and warranty notices. Mark and date modifications. -->
+    <meta name="dcterms.source" content="https://socialstream.ninja/games/treasurehunt.html">
+    <meta name="author" content="Social Stream Ninja contributors">
+    <link rel="author" href="https://socialstream.ninja/">
+    <link rel="license" href="https://www.gnu.org/licenses/gpl-3.0.html">
+    <meta property="og:site_name" content="Social Stream Ninja">
+    <meta property="og:title" content="Treasure Hunt Chat Game | Social Stream Ninja">
+    <meta property="og:description" content="Dig at grid coordinates to uncover buried treasure.">
+    <meta name="description" content="Dig at grid coordinates to uncover buried treasure.">
+    <meta name="robots" content="noindex">
+<script src="../js/local-server-url.js"></script>
+
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Treasure Hunt - Social Stream Ninja</title>
+    <link rel="icon" href="../favicon.ico" />
+    <link rel="preload" href="../thirdparty/NotoColorEmoji.ttf" as="font" type="font/ttf" crossorigin>
+    <style>
+        /* Hide scrollbars */
+        ::-webkit-scrollbar {
+            display: none;
+        }
+
+        * {
+            -ms-overflow-style: none;  /* IE and Edge */
+            scrollbar-width: none;  /* Firefox */
+            box-sizing: border-box;
+        }
+
+        @font-face {
+            font-family: 'NotoColorEmoji';
+            src: url('../thirdparty/NotoColorEmoji.ttf') format('truetype');
+            font-weight: normal;
+            font-style: normal;
+            font-display: swap;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            background: radial-gradient(ellipse at 0 0,#29b4b8,transparent 54%),
+                radial-gradient(ellipse at 100% 100%,#239f9b,transparent 55%),#07486b;
+            overflow: hidden;
+            font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'NotoColorEmoji', sans-serif;
+            color: white;
+        }
+
+        body.transparent {
+            background: transparent;
+        }
+
+        .transparent #ocean { display: none; }
+        #ocean { position: absolute; width: 100%; height: 100%; pointer-events: none; overflow: hidden; }
+        #tide { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
+        #island, #ship { position: absolute; width: 35vmin; height: 24vmin; }
+        #island { left: -3vmin; top: -1vmin; }
+        #ship { right: 2vmin; bottom: 1vmin; animation: rock 4s ease-in-out infinite alternate; transform-origin: 50% 80%; }
+        #tide path { animation: lap 4.5s ease-in-out infinite alternate; }
+        @keyframes rock { from { transform: rotate(-4deg); } to { transform: translateY(-.8vmin) rotate(3deg); } }
+        @keyframes lap { from { transform: translate(-4px,1px); opacity: .4; } to { transform: translate(4px,-1px); opacity: 1; } }
+        .compact #island, .compact #ship { display: none; }
+        .portrait #island, .portrait #ship { width: 18vmin; height: 12vmin; }
+        @media (min-aspect-ratio:3/5) and (max-aspect-ratio:4/5) {
+            .portrait #ship, .portrait #island { display: none; }
+        }
+
+        #game-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+
+        .portrait #game-container {
+            flex-direction: column;
+        }
+
+        /* The map is sized from script; 1em inside it is one grid square */
+        #map {
+            position: relative;
+            flex: none;
+            display: grid;
+            grid-template-columns: 0.7fr repeat(10, 1fr);
+            grid-template-rows: 0.7fr repeat(10, 1fr);
+            grid-gap: 0.07em;
+            padding: 0.22em;
+            background: radial-gradient(ellipse,#fff2bf 30%,#f9d898 83%,#d49654);
+            border: .055em solid #a96a37;
+            border-radius: .32em;
+            box-shadow: inset 0 0 0 .055em #fff0b0, 0 .1em #864f27, 0 .18em .4em #00273b7d;
+            color: #55331e;
+        }
+
+        .map-head {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.58em;
+            font-weight: 800;
+            line-height: 1;
+            font-family: Georgia, serif;
+            font-variant-numeric: lining-nums;
+        }
+
+        .map-head.active {
+            color: #fff7d2;
+            background: #99421d;
+            border-radius: .3em;
+        }
+
+        .grid-cell {
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #dba860;
+            border-radius: 0.12em;
+            box-shadow: inset 0 .04em .04em #81432035, inset 0 -.04em #ffeda253;
+            line-height: 1;
+        }
+
+        .grid-cell:not(.revealed) {
+            background-image: radial-gradient(circle at 20% 72%,#81432021 0 .02em,transparent .03em),
+                radial-gradient(circle at 30% 78%,#81432028 0 .015em,transparent .025em),
+                linear-gradient(160deg,#ffe4a967,transparent);
+        }
+        .grid-cell:nth-child(3n) { background-position: .3em -.4em, .3em -.4em, center; }
+        .grid-cell:nth-child(5n) { background-position: .47em -.15em, .47em -.15em, center; }
+        .grid-cell .mark {
+            font-size: 0.7em;
+        }
+
+        .revealed {
+            background: #b98d52;
+            animation: reveal 0.4s ease-out;
+        }
+
+        .revealed.t-hot { background: #f0604d; }
+        .revealed.t-warm { background: #f59a3c; }
+        .revealed.t-mild { background: #f2cd55; }
+        .revealed.t-cold { background: #7fc3ea; }
+
+        @keyframes reveal {
+            0% { transform: scale(0.4); }
+            60% { transform: scale(1.15); }
+            100% { transform: scale(1); }
+        }
+
+        .revealed.treasure {
+            background: #fff3c4;
+        }
+
+        .treasure .mark {
+            font-size: 0.72em;
+            animation: shimmer 1.4s ease-in-out infinite alternate;
+        }
+
+        @keyframes shimmer {
+            0% { transform: scale(0.9); }
+            100% { transform: scale(1.08); }
+        }
+
+        .last-dig:after {
+            content: '';
+            position: absolute;
+            top: -0.05em;
+            left: -0.05em;
+            right: -0.05em;
+            bottom: -0.05em;
+            border: 0.065em solid #fff;
+            box-shadow: 0 0 0 .034em #6a3118;
+            z-index: 1;
+            border-radius: 0.2em;
+        }
+
+        /* The highlighted squares hold the treasure shown in the map's corner. */
+        #hint-zone {
+            position: absolute;
+            display: none;
+            border: 0.07em dashed #8c451c;
+            border-radius: 0.24em;
+            background: rgba(255, 253, 195, 0.29);
+            pointer-events: none;
+        }
+
+        #clue-badge {
+            align-self: stretch;
+            justify-self: stretch;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+            background: #fff3cf;
+            border: 1px solid #815921;
+            line-height: 1;
+            font-size: 0.5em;
+        }
+
+        #clue-badge:empty {
+            visibility: hidden;
+        }
+
+        .treasure-found {
+            z-index: 2;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            pointer-events: none;
+            animation: treasureFound 2.2s ease-out forwards;
+        }
+
+        .treasure-found:before {
+            content: '';
+            position: absolute;
+            z-index: -1;
+            width: 8em;
+            height: 8em;
+            top: -2.2em;
+            background: repeating-conic-gradient(#fff59dc9 0 9deg, transparent 9deg 23deg);
+            -webkit-mask-image: radial-gradient(closest-side,black 10%,transparent);
+            mask-image: radial-gradient(closest-side,black 10%,transparent);
+            animation: spin 9s linear infinite;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .treasure-found .found-emoji {
+            filter: drop-shadow(0 .04em .04em #5b2d2485);
+            font-size: 3.4em;
+            line-height: 1.1;
+        }
+
+        .treasure-found .found-name {
+            max-width: 8em;
+            padding: 0.1em 0.5em;
+            border-radius: 1em;
+            background: rgba(20, 24, 40, 0.88);
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            color: #fff;
+            font-size: 0.56em;
+            font-weight: 800;
+            line-height: 1.35;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        @keyframes treasureFound {
+            0% {
+                transform: translate(-50%, -50%) scale(0.2);
+                opacity: 0;
+            }
+            20% {
+                transform: translate(-50%, -50%) scale(1.1);
+                opacity: 1;
+            }
+            80% {
+                transform: translate(-50%, -50%) scale(1);
+                opacity: 1;
+            }
+            100% {
+                transform: translate(-50%, -50%) scale(1.15);
+                opacity: 0;
+            }
+        }
+
+        #info, #side {
+            flex: none;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            width: 38vmin;
+        }
+
+        #info {
+            margin-right: 3vmin;
+        }
+
+        #side {
+            margin-left: 3vmin;
+        }
+
+        .compact #game-container {
+            display: grid;
+            grid-template-areas: 'map info' 'map side';
+            grid-template-rows: 1fr 1fr;
+            gap: 2vmin;
+        }
+
+        .compact #map {
+            grid-area: map;
+        }
+
+        .compact #info {
+            grid-area: info;
+            align-self: end;
+            margin: 0;
+        }
+
+        .compact #side {
+            grid-area: side;
+            align-self: start;
+            margin: 0;
+        }
+
+        .portrait #info, .portrait #side {
+            width: 94vmin;
+            margin: 0;
+        }
+
+        .portrait #info {
+            flex-direction: row;
+            justify-content: space-between;
+            margin-bottom: 4vmin;
+            padding: 0 2vmin;
+        }
+
+        .portrait #side {
+            margin-top: 4vmin;
+        }
+
+        #treasures-left {
+            display: flex;
+        }
+
+        .slot {
+            width: 11vmin;
+            height: 11vmin;
+            margin: 0 0.7vmin;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+            background: #042d45d9;
+            border: .33vmin solid #f1d99787;
+            box-shadow: inset 0 .5vmin 1vmin #05152989;
+            font-size: 6vmin;
+            line-height: 1;
+        }
+
+        .slot span {
+            opacity: 0.4;
+            filter: grayscale(1);
+        }
+
+        .slot.found {
+            background: radial-gradient(circle,#fffce5,#ffc75f);
+            border-color: #ffec9b;
+            box-shadow: 0 .45vmin #b77a38,0 0 1.8vmin #ffd06650;
+            animation: reveal 0.5s ease-out;
+        }
+
+        .slot.found span {
+            opacity: 1;
+            filter: none;
+        }
+
+        .compass-group {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            width: 100%;
+            margin-top: 3vmin;
+        }
+
+        .portrait .compass-group {
+            width: 38vmin;
+            margin-top: 0;
+        }
+
+        #dig-result {
+            max-width: 100%;
+            min-height: 1.85em;
+            margin-top: 1vmin;
+            padding: 0.17em 0.55em;
+            border: 1px solid rgba(250, 223, 163, 0.5);
+            border-radius: 1em;
+            background: #28313b;
+            color: #fff3d4;
+            font-size: max(12px, 3vmin);
+            font-weight: 700;
+            font-variant-numeric: tabular-nums;
+            line-height: 1.3;
+            text-align: center;
+        }
+
+        #dig-result:empty {
+            visibility: hidden;
+        }
+
+        .compass {
+            position: relative;
+            width: 24vmin;
+            height: 24vmin;
+            border-radius: 50%;
+            background-color: #f7f3e8;
+            background-image: radial-gradient(circle closest-side, #fff8e4 81%, transparent 83%),
+                repeating-conic-gradient(from -1deg, #937542 0deg 2deg, #f4e5c5 2deg 30deg);
+            border: 1vmin solid #f0c97e;
+            box-shadow: inset 0 0 0 .4vmin #9c6439, 0 0 0 .4vmin #9b6739, 0 .75vmin 0 .4vmin #714729, 0 1.4vmin 1.6vmin #05152960;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .rose { position: absolute; width: 88%; height: 88%; color: #734324; }
+
+        .portrait .compass {
+            width: min(24vmin, 15vh);
+            height: min(24vmin, 15vh);
+        }
+
+        .portrait .slot {
+            width: 14vmin;
+            height: 14vmin;
+            font-size: 7.6vmin;
+        }
+
+        .compass:before {
+            content: '';
+            position: absolute;
+            width: 12%;
+            height: 12%;
+            border-radius: 50%;
+            background: #76572b;
+            border: 1px solid #e8d0a0;
+            z-index: 2;
+        }
+
+        .compass-needle {
+            position: absolute;
+            width: 82%;
+            height: 19%;
+            clip-path: polygon(0 50%, 50% 0, 100% 50%, 50% 100%);
+            background: conic-gradient(#d9382f 25%,#9e2520 25% 50%,#45657a 50% 75%,#8faab0 75%);
+            transition: transform .6s cubic-bezier(.25,1.48,.45,1);
+            transform-origin: center;
+            opacity: 0.25;
+        }
+
+        .compass-needle.live {
+            opacity: 1;
+        }
+
+        #score-list {
+            width: 100%;
+        }
+
+        .score-entry {
+            display: flex;
+            align-items: center;
+            margin-bottom: 1.2vmin;
+            padding: 1vmin 2vmin 1vmin 1.4vmin;
+            border-radius: 2.2vmin;
+            background: #04263eeb;
+            border: 1px solid #f1d9975c;
+            font-size: max(12px, 3.1vmin);
+            font-weight: 700;
+            line-height: 1.3;
+        }
+
+        .score-entry .score-rank {
+            flex: none;
+            margin-right: 1vmin;
+        }
+
+        .score-entry .score-name {
+            flex: 1 1 auto;
+            min-width: 0;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .score-entry .score-value {
+            flex: none;
+            margin-left: 1.4vmin;
+            color: #ffd866;
+            font-variant-numeric: tabular-nums;
+        }
+
+        #hint {
+            margin-top: 2.4vmin;
+            padding: 0.9vmin 3.2vmin;
+            border-radius: 1.6vmin;
+            background: #ffe09b;
+            color: #49301e;
+            box-shadow: 0 .65vmin #af6d31,0 1vmin 1.8vmin #05152960;
+            font-variant-numeric: tabular-nums;
+            font-size: max(14px, 4vmin);
+            font-weight: 800;
+            line-height: 1.25;
+            white-space: nowrap;
+        }
+
+        .portrait #score-list {
+            display: grid;
+            grid-auto-flow: column;
+            grid-auto-columns: minmax(0, 1fr);
+            grid-gap: 1.2vmin;
+        }
+
+        .portrait .score-entry {
+            margin-bottom: 0;
+            font-size: max(12px, 2.7vmin);
+            padding: 1.4vmin 1.4vmin 1.4vmin 1.1vmin;
+        }
+        @media (max-height: 310px) {
+            #dig-result { font-size: 4.3vmin; }
+            .score-entry { font-size: 4.8vmin; padding: .65vmin 1vmin; margin-bottom: .7vmin; }
+            #hint { font-size: 5.4vmin; margin-top: 1vmin; }
+        }
+        @media (prefers-reduced-motion:reduce) {
+            *, .treasure-found:before { animation: none !important; transition: none !important; }
+            .treasure-found { transform: translate(-50%,-50%); }
+        }
+    </style>
+</head>
+<body>
+    <div id="ocean" aria-hidden="true">
+        <svg id="tide">
+            <pattern id="ripples" width="154" height="94" patternUnits="userSpaceOnUse">
+                <path d="M16 16q5 5 10 0 5 5 10 0 M80 62h14m6 0h3m-15 4h8 M126 33h6" fill="none" stroke="#adfff9" stroke-width="1.6" stroke-opacity=".32" stroke-linecap="round"/>
+            </pattern>
+            <rect width="100%" height="100%" fill="url(#ripples)"/>
+        </svg>
+        <svg id="island" viewBox="0 0 210 144">
+            <ellipse cx="84" cy="103" rx="100" ry="31" fill="#5edbca" opacity=".55"/>
+            <ellipse cx="84" cy="101" rx="86" ry="24" fill="#edb863" stroke="#baffee" stroke-width="3"/>
+            <ellipse cx="83" cy="96" rx="84" ry="22" fill="#ffe198"/>
+            <g id="palm">
+                <path d="M70 96Q80 65 54 41Q89 68 81 97Z" fill="#90542e"/>
+                <path d="M56 42Q24 18 8 53Q34 37 56 42Q24 42 30 77Q41 56 56 42Q77 46 91 66Q90 39 56 42Q73 33 94 31Q74 15 56 42Q52 18 26 18Q45 29 56 42" fill="#086d58"/>
+                <path d="M56 42Q38 21 13 37Q42 32 56 42Q67 18 90 27Q70 16 56 42Q45 51 46 65Z" fill="#59bb58"/>
+                <circle cx="55" cy="44" r="4" fill="#623e28"/><circle cx="63" cy="46" r="4" fill="#854222"/>
+            </g>
+            <use href="#palm" transform="translate(166 34) scale(-.65 .65)"/>
+            <path d="M47 99Q50 88 66 90Q74 76 95 86Q118 81 129 99Z" fill="#38894e"/>
+            <path d="M57 99Q73 88 91 99Q98 84 115 99Z" fill="#79bd53"/>
+        </svg>
+        <svg id="ship" viewBox="0 0 210 144">
+            <ellipse cx="118" cy="122" rx="79" ry="7" fill="#00334e" opacity=".55"/>
+            <path d="M78 108V35M131 103V15M54 47H99M103 29H158" stroke="#432a28" stroke-width="4" stroke-linecap="round"/>
+            <path d="M130 15Q112 5 94 15L101 20L94 25Q112 18 130 25Z" fill="#ea6540"/>
+            <path d="M53 49Q64 68 49 84H98Q110 68 98 49ZM102 31Q115 63 98 89H154Q177 62 156 31Z" fill="#fff2c9"/>
+            <path d="M59 66Q59 76 49 84H98L102 77Q70 81 59 66M106 63Q106 78 98 89H154L160 79Q122 86 106 63M161 41L190 93L168 89Q176 67 161 41" fill="#f0c989"/>
+            <path d="M135 42L140 56L150 61L140 66L135 80L130 66L120 61L130 56Z" fill="#cc4932"/>
+            <path d="M39 90Q112 109 195 90L164 121H65Z" fill="#6f3927"/>
+            <path d="M39 90Q112 109 195 90M52 104Q112 116 181 104" stroke="#f5ad51" fill="none" stroke-width="4"/>
+            <path d="M23 119Q41 124 69 122M120 124H178L196 118" stroke="#a3ebde" stroke-width="3" fill="none" stroke-linecap="round"/>
+        </svg>
+    </div>
+    <div id="game-container">
+        <div id="info">
+            <div id="treasures-left"></div>
+            <div class="compass-group">
+                <div class="compass">
+                    <svg class="rose" viewBox="0 0 100 100" aria-hidden="true">
+                        <path d="M50 17L56 39L72 28L61 44L83 50L61 56L72 72L56 61L50 83L44 61L28 72L39 56L17 50L39 44L28 28L44 39Z" fill="#e7c68c"/>
+                        <g text-anchor="middle" font-family="Georgia,serif" font-size="12" font-weight="bold" fill="currentColor">
+                            <text x="50" y="13" fill="#b43124">N</text><text x="50" y="96">S</text>
+                            <text x="91" y="54">E</text><text x="9" y="54">W</text>
+                        </g>
+                    </svg>
+                    <div class="compass-needle" id="compass-needle"></div>
+                </div>
+                <div id="dig-result" role="status"></div>
+            </div>
+        </div>
+
+        <div id="map"></div>
+
+        <div id="side">
+            <div id="score-list"></div>
+            <div id="hint">!dig B5</div>
+        </div>
+    </div>
+
+    <script>
+    // Game state
+    const GRID_SIZE = 10;
+    const TREASURES_PER_ROUND = 3;
+    let grid = [];
+    let treasures = [];
+    let foundTreasures = 0;
+    let round = 1;
+    let scores = new Map();
+    let revealedCells = new Set();
+    let currentHint = '';
+    let lastDig = null;
+    
+    // Treasure types with different values
+    const treasureTypes = [
+        { emoji: '💎', name: 'Diamond', value: 100 },
+        { emoji: '👑', name: 'Crown', value: 75 },
+        { emoji: '💰', name: 'Gold', value: 50 },
+        { emoji: '🏺', name: 'Artifact', value: 40 },
+        { emoji: '📿', name: 'Jewels', value: 30 }
+    ];
+    
+    // URL parameters
+    const urlParams = new URLSearchParams(window.location.search);
+    var chatRelay = SocialStreamLocalServer.getChatRelayConfig(urlParams);
+    const sessionId = urlParams.get('session') || 'test';
+    const password = urlParams.get('password') || 'false';
+
+    if (urlParams.has('transparent')) {
+        document.body.classList.add('transparent');
+    }
+
+    function stripHtml(html) {
+        const tmp = document.createElement('template').content.appendChild(document.createElement('div'));
+        tmp.innerHTML = html;
+        return tmp.textContent || tmp.innerText || '';
+    }
+
+    let foundEmojis = [];
+    let lastDigCell = null;
+
+    // Near square, stack the two panels beside the map.
+    function layout() {
+        const W = window.innerWidth, H = window.innerHeight;
+        const portrait = H > W * 1.25;
+        const compact = !portrait && W < H * 1.75;
+        document.body.classList.toggle('portrait', portrait);
+        document.body.classList.toggle('compact', compact);
+        let size = Math.min(H * 0.94, W * 0.52);
+        if (portrait) size = Math.min(W * 0.94, H * 0.56);
+        if (compact) size = Math.min(H * 0.94, W - Math.min(W, H) * 0.44);
+        const map = document.getElementById('map');
+        map.style.width = size + 'px';
+        map.style.height = size + 'px';
+        map.style.fontSize = (size / 11.2) + 'px';
+        showHintZone();
+    }
+
+    // Initialize grid
+    function initGrid() {
+        const mapElement = document.getElementById('map');
+        mapElement.textContent = '';
+        grid = [];
+        revealedCells.clear();
+        foundEmojis = [];
+        lastDigCell = null;
+
+        // Column letters across the top, row numbers down the side
+        const badge = document.createElement('div');
+        badge.id = 'clue-badge';
+        mapElement.appendChild(badge);
+        for (let col = 0; col < GRID_SIZE; col++) {
+            const head = document.createElement('div');
+            head.className = 'map-head';
+            head.id = 'column-' + col;
+            head.textContent = String.fromCharCode(65 + col);
+            mapElement.appendChild(head);
+        }
+
+        for (let row = 0; row < GRID_SIZE; row++) {
+            const head = document.createElement('div');
+            head.className = 'map-head';
+            head.id = 'row-' + row;
+            head.textContent = row + 1;
+            mapElement.appendChild(head);
+
+            grid[row] = [];
+            for (let col = 0; col < GRID_SIZE; col++) {
+                const cell = document.createElement('div');
+                cell.className = 'grid-cell';
+                cell.dataset.row = row;
+                cell.dataset.col = col;
+
+                const mark = document.createElement('span');
+                mark.className = 'mark';
+                cell.appendChild(mark);
+
+                mapElement.appendChild(cell);
+                grid[row][col] = null;
+            }
+        }
+
+        const zone = document.createElement('div');
+        zone.id = 'hint-zone';
+        mapElement.appendChild(zone);
+    }
+
+    function placeTreasures() {
+        treasures = [];
+        foundTreasures = 0;
+
+        for (let i = 0; i < TREASURES_PER_ROUND; i++) {
+            let placed = false;
+            while (!placed) {
+                const row = Math.floor(Math.random() * GRID_SIZE);
+                const col = Math.floor(Math.random() * GRID_SIZE);
+
+                // Check if cell is empty
+                if (!grid[row][col]) {
+                    const treasure = treasureTypes[Math.floor(Math.random() * treasureTypes.length)];
+                    grid[row][col] = { ...treasure, row, col };
+                    treasures.push({ ...treasure, row, col });
+                    placed = true;
+                }
+            }
+        }
+
+        updateHint();
+        updateRoundInfo();
+    }
+
+    // Pick a clue for one treasure that is still buried: its column, its row, its quarter of
+    // the map, or its band (top three rows, middle four, bottom three).
+    function updateHint() {
+        if (treasures.length === 0) return;
+
+        const unfoundTreasures = treasures.filter(t => !revealedCells.has(`${t.row},${t.col}`));
+
+        if (unfoundTreasures.length === 0) {
+            currentHint = '';
+            showHintZone();
+            return;
+        }
+
+        const target = unfoundTreasures[Math.floor(Math.random() * unfoundTreasures.length)];
+        const last = GRID_SIZE - 1;
+
+        const hintTypes = [
+            () => ({ rows: [0, last], cols: [target.col, target.col] }),
+            () => ({ rows: [target.row, target.row], cols: [0, last] }),
+            () => ({
+                rows: target.row < 5 ? [0, 4] : [5, last],
+                cols: target.col < 5 ? [0, 4] : [5, last]
+            }),
+            () => ({
+                rows: target.row < 3 ? [0, 2] : target.row > 6 ? [7, last] : [3, 6],
+                cols: [0, last]
+            })
+        ];
+
+        currentHint = hintTypes[Math.floor(Math.random() * hintTypes.length)]();
+        currentHint.emoji = target.emoji;
+        showHintZone();
+        suggestDig();
+    }
+
+    // Choose an open square from the visible clue. Never consult the buried treasure positions.
+    function suggestDig() {
+        const prompt = document.getElementById('hint');
+        if (!currentHint || foundTreasures === TREASURES_PER_ROUND) {
+            prompt.textContent = '✓ ' + foundTreasures + '/' + TREASURES_PER_ROUND;
+            return;
+        }
+        for (let row = currentHint.rows[0]; row <= currentHint.rows[1]; row++) {
+            for (let col = currentHint.cols[0]; col <= currentHint.cols[1]; col++) {
+                if (revealedCells.has(row + ',' + col)) continue;
+                prompt.textContent = '!dig ' + String.fromCharCode(65 + col) + (row + 1);
+                return;
+            }
+        }
+        prompt.textContent = '!dig …';
+    }
+
+    function getCell(row, col) {
+        return document.querySelector(`[data-row="${row}"][data-col="${col}"]`);
+    }
+
+    // Keep the clue icon in the empty header corner so every dig stays visible.
+    function showHintZone() {
+        const zone = document.getElementById('hint-zone');
+        if (!zone) return;
+        const badge = document.getElementById('clue-badge');
+        const first = currentHint && getCell(currentHint.rows[0], currentHint.cols[0]);
+        const last = currentHint && getCell(currentHint.rows[1], currentHint.cols[1]);
+        if (!first || !last) {
+            zone.style.display = 'none';
+            badge.textContent = '';
+            return;
+        }
+        zone.style.display = 'block';
+        zone.style.left = first.offsetLeft + 'px';
+        zone.style.top = first.offsetTop + 'px';
+        zone.style.width = (last.offsetLeft + last.offsetWidth - first.offsetLeft) + 'px';
+        zone.style.height = (last.offsetTop + last.offsetHeight - first.offsetTop) + 'px';
+        badge.textContent = currentHint.emoji;
+    }
+
+    function dig(username, coordinate, playerKey = username) {
+        // Parse coordinate (e.g., "B5" -> row 4, col 1)
+        const match = coordinate.match(/^([A-J])(10|\d)$/i);
+        if (!match) {
+            sendResponse(`@${username}, invalid coordinate! Use format like B5`);
+            return;
+        }
+
+        const col = match[1].toUpperCase().charCodeAt(0) - 65;
+        const row = parseInt(match[2]) - 1;
+
+        if (col < 0 || col >= GRID_SIZE || row < 0 || row >= GRID_SIZE) {
+            sendResponse(`@${username}, that coordinate is off the map!`);
+            return;
+        }
+
+        const cellKey = `${row},${col}`;
+        if (revealedCells.has(cellKey)) {
+            sendResponse(`@${username}, that spot was already dug!`);
+            return;
+        }
+
+        // Mark as revealed
+        revealedCells.add(cellKey);
+        const cell = getCell(row, col);
+        const mark = cell.querySelector('.mark');
+        cell.classList.add('revealed');
+        if (lastDigCell) lastDigCell.classList.remove('last-dig');
+        cell.classList.add('last-dig');
+        lastDigCell = cell;
+
+        // Update last dig for compass
+        document.querySelectorAll('.map-head.active').forEach(head => head.classList.remove('active'));
+        document.getElementById('column-' + col).classList.add('active');
+        document.getElementById('row-' + row).classList.add('active');
+        lastDig = { row, col, time: Date.now() };
+
+        // Check if treasure found
+        const treasure = grid[row][col];
+        let result;
+        if (treasure) {
+            result = treasure.name;
+            foundTreasure(username, treasure, cell, playerKey);
+        } else {
+            // Give proximity hint
+            const distance = getNearestTreasureDistance(row, col);
+            let detail;
+            let symbol;
+            if (distance <= 1) {
+                result = 'Very hot';
+                detail = '! Treasure is adjacent!';
+                symbol = '🔥';
+                cell.classList.add('t-hot');
+            } else if (distance <= 2) {
+                result = 'Hot';
+                detail = '! Getting close!';
+                symbol = '♨️';
+                cell.classList.add('t-warm');
+            } else if (distance <= 3) {
+                result = 'Warm';
+                detail = '... keep searching!';
+                symbol = '🌡️';
+                cell.classList.add('t-mild');
+            } else {
+                result = 'Cold';
+                detail = '... try elsewhere!';
+                symbol = '❄️';
+                cell.classList.add('t-cold');
+            }
+
+            mark.textContent = symbol;
+            sendResponse(`@${username} dug at ${coordinate}... ${symbol} ${result}${detail}`);
+        }
+
+        document.getElementById('dig-result').textContent = coordinate.toUpperCase() + ' - ' + result;
+        updateCompass();
+        suggestDig();
+    }
+
+    function getNearestTreasureDistance(row, col) {
+        let minDistance = Infinity;
+
+        treasures.forEach(treasure => {
+            const cellKey = `${treasure.row},${treasure.col}`;
+            if (!revealedCells.has(cellKey)) {
+                const distance = Math.max(Math.abs(treasure.row - row), Math.abs(treasure.col - col));
+                minDistance = Math.min(minDistance, distance);
+            }
+        });
+
+        return minDistance;
+    }
+
+    function foundTreasure(username, treasure, cell, playerKey = username) {
+        // Show treasure
+        cell.querySelector('.mark').textContent = treasure.emoji;
+        cell.classList.add('treasure');
+
+        // Update score
+        const currentScore = (scores.get(playerKey) || {score: 0}).score;
+        scores.set(playerKey, {name: username, score: currentScore + treasure.value});
+        updateScoreboard();
+
+        // Only keep one celebration over the map when several digs land together.
+        const previous = document.querySelector('.treasure-found');
+        if (previous) previous.remove();
+        const foundEffect = document.createElement('div');
+        foundEffect.className = 'treasure-found';
+        const foundEmoji = document.createElement('div');
+        foundEmoji.className = 'found-emoji';
+        foundEmoji.textContent = treasure.emoji;
+        const foundName = document.createElement('div');
+        foundName.className = 'found-name';
+        foundName.textContent = '+' + treasure.value + '  ' + username;
+        foundEffect.appendChild(foundEmoji);
+        foundEffect.appendChild(foundName);
+        document.getElementById('map').appendChild(foundEffect);
+        setTimeout(() => foundEffect.remove(), 2200);
+
+        // Send message
+        sendResponse(`🎉 ${username} found the ${treasure.name} ${treasure.emoji} worth ${treasure.value} points!`);
+
+        foundTreasures++;
+        foundEmojis.push(treasure.emoji);
+        updateRoundInfo();
+
+        // Check if round complete
+        if (foundTreasures >= TREASURES_PER_ROUND) {
+            currentHint = '';
+            showHintZone();
+            setTimeout(startNewRound, 3000);
+        } else {
+            updateHint();
+        }
+    }
+
+    // The needle points from the last square dug toward the nearest buried treasure
+    function updateCompass() {
+        const needle = document.getElementById('compass-needle');
+        if (!lastDig) {
+            needle.classList.remove('live');
+            return;
+        }
+
+        let nearestTreasure = null;
+        let minDistance = Infinity;
+
+        treasures.forEach(treasure => {
+            const cellKey = `${treasure.row},${treasure.col}`;
+            if (!revealedCells.has(cellKey)) {
+                const distance = Math.sqrt(
+                    Math.pow(treasure.row - lastDig.row, 2) +
+                    Math.pow(treasure.col - lastDig.col, 2)
+                );
+                if (distance < minDistance) {
+                    minDistance = distance;
+                    nearestTreasure = treasure;
+                }
+            }
+        });
+
+        if (nearestTreasure) {
+            const angle = Math.atan2(
+                nearestTreasure.row - lastDig.row,
+                nearestTreasure.col - lastDig.col
+            ) * 180 / Math.PI;
+
+            // Cross north or west by the shortest arc, even from 179 to -179 degrees.
+            const last = Number(needle.dataset.angle || 0);
+            const next = angle + Math.round((last - angle) / 360) * 360;
+            needle.dataset.angle = next;
+            needle.style.transform = `rotate(${next}deg)`;
+        }
+        needle.classList.toggle('live', !!nearestTreasure);
+    }
+
+    function updateScoreboard() {
+        const scoreList = document.getElementById('score-list');
+        scoreList.textContent = '';
+
+        const sortedScores = Array.from(scores.entries())
+            .sort((a, b) => b[1].score - a[1].score)
+            .slice(0, 3);
+
+        const medals = ['🥇', '🥈', '🥉'];
+        sortedScores.forEach(([, player], index) => {
+            const entry = document.createElement('div');
+            entry.className = 'score-entry';
+
+            const rank = document.createElement('span');
+            rank.className = 'score-rank';
+            rank.textContent = medals[index];
+            const name = document.createElement('span');
+            name.className = 'score-name';
+            name.textContent = player.name;
+            const value = document.createElement('span');
+            value.className = 'score-value';
+            value.textContent = player.score;
+
+            entry.appendChild(rank);
+            entry.appendChild(name);
+            entry.appendChild(value);
+            scoreList.appendChild(entry);
+        });
+    }
+
+    // One slot per treasure in the round; a slot fills in when its treasure is dug up
+    function updateRoundInfo() {
+        const slots = document.getElementById('treasures-left');
+        slots.textContent = '';
+        for (let i = 0; i < TREASURES_PER_ROUND; i++) {
+            const slot = document.createElement('div');
+            slot.className = 'slot' + (i < foundEmojis.length ? ' found' : '');
+            const icon = document.createElement('span');
+            icon.textContent = i < foundEmojis.length ? foundEmojis[i] : '💰';
+            slot.appendChild(icon);
+            slots.appendChild(slot);
+        }
+    }
+
+    function startNewRound() {
+        round++;
+        initGrid();
+        placeTreasures();
+        lastDig = null;
+        document.getElementById('dig-result').textContent = '';
+        updateCompass();
+        sendResponse(`🗺️ Round ${round} begins! New treasures have been hidden!`);
+    }
+
+    function sendResponse(message) {
+        if (urlParams.has('demo')) return;
+        const response = {
+            chatname: 'TreasureBot',
+            chatmessage: message,
+            type: 'bot',
+            timestamp: Date.now()
+        };
+        
+        if (window.parent !== window) {
+            window.parent.postMessage({
+                overlay: 'treasurehunt',
+                response: response
+            }, '*');
+        }
+        
+        console.log('Bot response:', message);
+    }
+    
+    function processData(data) {
+        // Captions are the host's own speech shown as text. They are not chat to take part with.
+        if (data && (data.content || data).type === "captions") return;
+        if (data && data.content) {
+            data = data.content;
+        }
+        
+        if (!data || !data.chatmessage || !data.chatname) return;
+
+        let rawMessage = data.chatmessage;
+        // Preserve the chatmessage format: textonly=true is literal text, without HTML parsing/filtering; false/missing permits HTML checked at its ingress boundary.
+        if (!data.textonly) {
+            rawMessage = stripHtml(rawMessage);
+        }
+        const message = rawMessage.trim();
+
+        if (message.toLowerCase().startsWith('!dig ')) {
+            const coordinate = message.substring(5).trim().toUpperCase();
+            dig(String(data.chatname), coordinate, JSON.stringify([data.type || '', String(data.userid || data.username || data.chatname)]));
+        }
+    }
+
+    // Initialize game
+    layout();
+    initGrid();
+    placeTreasures();
+    updateCompass();
+    window.addEventListener('resize', layout);
+    
+    // Setup iframe communication
+    if (!urlParams.has('demo') && !chatRelay.enabled) {
+    const iframe = document.createElement("iframe");
+    iframe.src = `https://vdo.socialstream.ninja/?ln&salt=vdo.ninja&notmobile&password=${encodeURIComponent(password)}&solo&view=${encodeURIComponent(sessionId)}&novideo&noaudio&label=dock&cleanoutput&room=${encodeURIComponent(sessionId)}`;
+    iframe.style.width = "0px";
+    iframe.style.height = "0px";
+    iframe.style.position = "fixed";
+    iframe.style.left = "-100px";
+    iframe.style.top = "-100px";
+    iframe.id = "frame1";
+    document.body.appendChild(iframe);
+    
+    window.addEventListener("message", function(e) {
+        if (e.source !== iframe.contentWindow) return;
+        
+        if (e.data && typeof e.data === "object" && e.data.dataReceived && typeof e.data.dataReceived === "object") {
+            if ("overlayNinja" in e.data.dataReceived) {
+                processData(e.data.dataReceived.overlayNinja);
+            }
+        }
+    });
+    
+    }
+
+    // Handle WebSocket if server parameter provided
+    if (!urlParams.has('demo') && chatRelay.enabled) {
+        const serverUrl = chatRelay.url;
+        let socketserver = null;
+        let reconnectTimeout = null;
+
+        function connectWebSocket() {
+            socketserver = new WebSocket(serverUrl);
+
+            socketserver.onopen = function() {
+                socketserver.send(JSON.stringify({
+                    join: sessionId.split(",")[0],
+                    out: chatRelay.out, in: chatRelay.in
+                }));
+            };
+
+            socketserver.onclose = function() {
+                clearTimeout(reconnectTimeout);
+                reconnectTimeout = setTimeout(connectWebSocket, 5000);
+            };
+
+            socketserver.onerror = function() {
+                try { socketserver.close(); } catch (e) {}
+            };
+
+            socketserver.onmessage = function(event) {
+                if (event.data) {
+                    try {
+                        const data = JSON.parse(event.data);
+                        processData(data);
+                    } catch (e) {
+                        console.error('WebSocket parse error:', e);
+                    }
+                }
+            };
+        }
+
+        connectWebSocket();
+    }
+
+    // Demo mode: three hunters dig every second or so and tend to pick the warmer squares
+    if (urlParams.has('demo')) {
+        const demoHunters = ['Marlowe', 'Pip', 'Juniper'];
+        setInterval(() => {
+            if (foundTreasures >= TREASURES_PER_ROUND) return;
+            const open = [];
+            for (let row = 0; row < GRID_SIZE; row++) {
+                for (let col = 0; col < GRID_SIZE; col++) {
+                    if (!revealedCells.has(row + ',' + col)) open.push([row, col]);
+                }
+            }
+            if (!open.length) return;
+            let choice = open[Math.floor(Math.random() * open.length)];
+            for (let attempt = 0; attempt < 7; attempt++) {
+                const other = open[Math.floor(Math.random() * open.length)];
+                if (getNearestTreasureDistance(other[0], other[1]) < getNearestTreasureDistance(choice[0], choice[1])) choice = other;
+            }
+            const user = demoHunters[Math.floor(Math.random() * demoHunters.length)];
+            dig(user, String.fromCharCode(65 + choice[1]) + (choice[0] + 1));
+        }, 1100);
+    }
+    </script>
+</body>
+</html>

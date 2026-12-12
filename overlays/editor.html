@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta name="ssn-studio-viewer" content="28bb1ebb7031858d012b3bc1d2ca3bf0ed2345515f41ebc1c799ed68eefbc8b1">
+    <meta charset="utf-8">
+    <!-- Copyright (c) Social Stream Ninja contributors. https://socialstream.ninja/
+         Social Stream Ninja code is licensed under GPLv3. When redistributing, retain the copyright, license and warranty notices. Mark and date modifications. -->
+    <meta name="dcterms.source" content="https://socialstream.ninja/overlays/editor.html">
+    <meta name="author" content="Social Stream Ninja contributors">
+    <link rel="author" href="https://socialstream.ninja/">
+    <link rel="license" href="https://www.gnu.org/licenses/gpl-3.0.html">
+    <meta property="og:site_name" content="Social Stream Ninja">
+    <meta property="og:title" content="Overlay Editor - Social Stream Ninja">
+    <meta property="og:description" content="Customize an overlay and copy its OBS browser source link.">
+    <meta name="robots" content="noindex">
+<script src="../shared/utils/documentation.js"></script>
+
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>Overlay Editor - Social Stream Ninja</title>
+	<meta name="description" content="Customize an overlay and copy its OBS browser source link.">
+	<link rel="icon" href="../favicon.ico">
+	<link rel="stylesheet" href="../docs/css/site-shell.css">
+	<script src="../docs/js/site-shell.js"></script>
+	<link rel="stylesheet" href="studio.css?v=52620abfb8">
+</head>
+<body class="site-header-offset studio-editor">
+	<a class="studio-skip" href="#form">Skip to settings</a>
+	<header class="site-header"><div class="site-bar"><a class="site-brand" href="../index.html"><img src="../icons/logo.svg" width="32" height="32" alt=""><span>Social Stream Ninja</span></a><nav class="site-nav" id="ssn-site-nav" aria-label="Main navigation"><a href="../index.html">Home</a><a href="../docs/features.html">Features</a><a href="../docs/inspiration.html">Inspiration</a><a href="../docs/download.html">Download</a><a href="../docs/guides.html">Guides</a><a href="../docs/supported-sites.html">Supported Sites</a><a href="../docs/overlay-gallery.html">Overlay Gallery</a><a href="../docs/support.html">Support</a></nav><div class="site-actions"><button class="site-theme" type="button" aria-label="Switch theme"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18Z" fill="currentColor" stroke="none"/></svg></button><button class="site-menu" type="button" aria-label="Open navigation menu" aria-expanded="false" aria-controls="ssn-site-nav"><span aria-hidden="true">&#9776;</span></button></div></div></header>
+	<nav class="studio-breadcrumb" aria-label="Overlay navigation"><a href="index.html">← Overlay Studio</a><span aria-current="page">Customize overlay</span></nav>
+	<script src="../docs/js/gallery-autofill.js?v=8c2a0f4cd1"></script>
+	<script src="editor.js?v=2b76b31642"></script>
+	<div class="ed">
+		<aside class="ed-side">
+			<select class="tpl" id="tpl" aria-label="Overlay type"></select>
+			<h1 id="name"></h1>
+			<p class="desc" id="desc"></p>
+			<form id="form" tabindex="-1" autocomplete="off" onsubmit="return false"></form>
+			<fieldset class="presets-box"><legend>Try another style</legend><div class="presets" id="presets"></div></fieldset>
+		</aside>
+		<main class="ed-main">
+			<div class="ed-tools">
+				<div class="grp" id="sizeGrp"><label for="w">OBS size</label><input type="number" id="w" aria-label="OBS width" min="50" max="7680"><span class="x">×</span><input type="number" id="h" aria-label="OBS height" min="20" max="4320"></div>
+				<div class="grp"><label for="bg">Preview on</label>
+					<select id="bg">
+						<option value="game">Game background</option>
+						<option value="dark">Dark</option>
+						<option value="light">Light</option>
+						<option value="checker">Checkerboard</option>
+					</select>
+				</div>
+				<button class="btn small" id="replay" type="button">Replay</button>
+				<div class="grp obs-test" title="Pretend OBS sent an event, to see how the overlay reacts">
+					<label>Test OBS:</label>
+					<button class="btn small" type="button" data-obs="obsSceneChanged">Scene change</button>
+					<button class="btn small" type="button" data-obs="obsStreamingStarted">Go live</button>
+					<button class="btn small" type="button" data-obs="obsStreamingStopped">End stream</button>
+					<button class="btn small" type="button" data-obs="obsRecordingStarted">Record</button>
+					<button class="btn small" type="button" data-obs="obsReplaybufferSaved">Save replay</button>
+					<select id="obsMore" aria-label="More OBS events to test">
+						<option value="">More…</option>
+						<option value="obsStreamingStarting">Stream starting</option>
+						<option value="obsRecordingStopped">Stop recording</option>
+						<option value="obsRecordingPaused">Pause recording</option>
+						<option value="obsRecordingUnpaused">Resume recording</option>
+						<option value="obsVirtualcamStarted">Virtual camera on</option>
+						<option value="obsVirtualcamStopped">Virtual camera off</option>
+						<option value="obsSourceVisibleChanged">Source shown</option>
+					</select>
+				</div>
+			</div>
+			<div class="stage" id="stage"><div class="frame-box" id="box"><iframe id="preview" title="Overlay preview"></iframe></div></div>
+			<div class="out">
+				<div class="row">
+					<input id="url" readonly aria-label="Overlay link">
+					<button class="btn primary" id="copy" type="button">Copy link</button>
+					<a class="btn" id="open" target="_blank" rel="noopener">Open</a>
+				</div>
+				<div class="hint" id="hint"></div>
+				<a id="photoDownload" hidden download>Download photo</a>
+			</div>
+		</main>
+	</div>
+	<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+	<script src="core.js?v=1248f4a295"></script>
+	<script src="templates/countries.js?v=1c64964c8e"></script>
+	<script src="templates/engines.js?v=3b12dbe31c"></script>
+	<script src="templates/socials.js?v=c0e54c50cf"></script>
+	<script src="templates/time.js?v=15e8c1e01a"></script>
+	<script src="templates/scenes.js?v=37360c2fb4"></script>
+	<script src="templates/photo-room-motion.js?v=6489137f43"></script>
+	<script src="templates/photos.js?v=a1f4193f4c"></script>
+	<script src="templates/maps.js?v=2b9b7be16f"></script>
+	<script src="templates/fun.js?v=b388449b2d"></script>
+	<script src="templates/text.js?v=955e00a770"></script>
+	<script src="templates/gaming.js?v=44d0b84b8b"></script>
+	<script src="templates/obs.js?v=91484fa117"></script>
+	<script src="../games/petrig.js?v=b0a20eb576"></script>
+	<script src="templates/pets.js?v=873b323fea"></script>
+	<script src="templates/extra.js?v=5ef05af7bf"></script>
+	<script src="templates/themes.js?v=3763ff18af"></script>
+	<script src="templates/music.js?v=0e0bc052d0"></script>
+	<script src="templates/promo.js?v=099753ff70"></script>
+	<script src="templates/live.js?v=39f4531bc0"></script>
+	<script src="templates/games.js?v=757ee52e24"></script>
+	<script src="templates/reef.js?v=1266dc126a"></script>
+	<script src="templates/kaiju.js?v=36482d0695"></script>
+	<script src="templates/party.js?v=971511cadf"></script>
+	<script src="templates/cozy.js?v=dcfc1cef32"></script>
+	<script src="templates/themebar.js?v=dbff7b09cb"></script>
+	<script src="templates/winter.js?v=cd98e8f21f"></script>
+	<script src="templates/winterstrip.js?v=653c015850"></script>
+	<script src="templates/winterscenes.js?v=7be7327dc4"></script>
+	<script src="templates/winterfx.js?v=65a305be19"></script>
+	<script src="templates/facecam-art.js?v=891063ab28"></script>
+	<script src="templates/broadcast-frames.js?v=0ac665839c"></script>
+	<script src="templates/look-frames.js?v=221781f324"></script>
+	<script src="templates/frames2.js?v=4b5b646ab1"></script>
+	<script src="templates/lowerfx.js?v=a1921a4b4d"></script>
+	<script src="templates/seasons.js?v=fe120e9984"></script>
+	<script src="templates/seasondecor.js?v=ac359f2fef"></script>
+	<script src="templates/splat.js?v=95126cb749"></script>
+	<script src="templates/three3d.js?v=141b19b26b"></script>
+	<script src="templates/portrait.js?v=4f85b76eb2"></script>
+	<script src="templates/celebrate.js?v=940569993f"></script>
+	<script src="templates/moments.js?v=78f381b648"></script>
+	<script src="templates/random.js?v=f68742c9eb"></script>
+	<script src="templates/countscreen.js?v=5ba473a2e3"></script>
+	<script src="templates/channelart.js?v=c5fa21092a"></script>
+	<script src="templates/fxkit.js?v=66effdf66f"></script>
+	<script src="templates/rewards.js?v=dd156dfad0"></script>
+	<script src="templates/thanks.js?v=14a5ade4d0"></script>
+	<script src="templates/impacts.js?v=fd38c60c6c"></script>
+	<script src="templates/donation-effects.js?v=d7ceb85aca"></script>
+	<script src="templates/megafx.js?v=8c15817335"></script>
+	<script src="templates/harbour-craft.js?v=a22abf9245"></script>
+	<script src="templates/locked-scenes.js?v=14e0fb2afe"></script>
+	<script src="templates/future-worlds.js?v=e829842289"></script>
+	<script src="templates/cityscapes.js?v=f5a59daee0"></script>
+	<script src="templates/wilds.js?v=61d974fd06"></script>
+	<script src="templates/habitats.js?v=5ea64d2e2e"></script>
+	<script src="templates/stackworld.js?v=b73ee0644b"></script>
+	<script src="templates/tinyworlds.js?v=994ade4859"></script>
+	<script src="templates/tmnt.js?v=c86dd32fed"></script>
+	<script src="templates/retro8.js?v=6eee8f4d29"></script>
+	<script src="templates/retro3d.js?v=9380e58aba"></script>
+	<script src="templates/retroplay-art.js?v=74d213c1e1"></script>
+	<script src="../js/local-server-url.js"></script>
+	<script src="templates/arcade-kit.js?v=99c1bf4d00"></script>
+	<script src="templates/clover.js?v=2aafc13571"></script>
+	<script src="templates/giving-tree.js?v=5e1e103b34"></script>
+	<script src="templates/seasonal-keepsakes.js?v=cdd6922205"></script>
+	<script src="templates/starpatrol.js?v=2085675f0f"></script>
+	<script src="templates/retrofight.js?v=f6bd33522b"></script>
+	<script src="templates/retroplay.js?v=ce09acc4bf"></script>
+	<script src="templates/relicparty.js?v=6351ea8af4"></script>
+	<script src="templates/arcade-breaks.js?v=9c8bfe3cdb"></script>
+	<script src="templates/johnny-castaway.js?v=105f5d7f0f"></script>
+	<script src="templates/quiet-shifts.js?v=90e6b2c72d"></script>
+	<script src="templates/hordes.js?v=b95b616d96"></script>
+	<script src="templates/cornerkit.js?v=230b76bcec"></script>
+	<script src="templates/corners-harvest.js?v=fe3cf11d91"></script>
+	<script src="templates/corners-xmas.js?v=350d90c4a7"></script>
+	<script src="templates/corners-winter.js?v=21af425af3"></script>
+	<script src="templates/corners-party.js?v=75c36a831d"></script>
+	<script src="templates/corners-cozy.js?v=176676910a"></script>
+	<script src="templates/corners-love.js?v=5ac325026d"></script>
+	<script src="templates/corners-spring.js?v=e60cebb6b1"></script>
+	<script src="templates/corners-tropic.js?v=975da18fb6"></script>
+	<script src="templates/corners-crystal.js?v=abf6b9cb53"></script>
+	<script src="templates/corners-haunt.js?v=c86681c133"></script>
+	<script src="templates/corners.js?v=b189a9b780"></script>
+	<script src="templates/seasonal-visitors.js?v=cc0f7a86b0"></script>
+	<script src="templates/mazes.js?v=bf60925420"></script>
+	<script src="templates/broadcast-companions.js?v=f0dd657aa4"></script>
+	<script src="templates/looks.js?v=bfff52472b"></script>
+	<script src="templates/pixelkit.js?v=f40b4dee3c"></script>
+	<script src="templates/pixelart.js?v=91371b5c36"></script>
+	<script src="templates/pixelscenes.js?v=7d499d7fe4"></script>
+	<script src="templates/seasontags.js?v=fe68cf10c9"></script>
+</body>
+</html>

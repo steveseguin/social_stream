@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" fill="none">
+  <defs>
+    <pattern id="paper" width="6" height="6" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r=".85" fill="#f6edcf" opacity=".25"/></pattern>
+    <pattern id="checks" width="36" height="36" patternUnits="userSpaceOnUse" patternTransform="skewX(-16)"><path d="M0 0h18v18H0zM18 18h18v18H18z" fill="#e9dfc8"/></pattern>
+    <linearGradient id="shell" x2=".78" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#fff4ca"/><stop offset=".56" stop-color="#e9dda9"/><stop offset="1" stop-color="#aba887"/></linearGradient>
+    <linearGradient id="glass" x2=".8" y2="1"><stop stop-color="#8ea39d"/><stop offset=".25" stop-color="#3e635f"/><stop offset=".58" stop-color="#193f42"/><stop offset="1" stop-color="#131f29"/></linearGradient>
+    <clipPath id="print"><path d="M1085 65H1544V783H816Z"/></clipPath>
+    <clipPath id="shellClip"><path d="M12 227C-1 133 47 42 146 20C242-3 330 31 376 103L350 134L381 221L418 251L416 282L340 307L168 299L105 270L45 267Z"/></clipPath>
+  </defs>
+  <!-- Two screen-printed inks on the equipment placard. -->
+  <path d="M57 65H1544V783H57z" fill="#15282a"/>
+  <path d="M57 65H1544V783H57z" fill="url(#paper)" opacity=".32"/>
+  <path d="M58 64H1544M58 785H1544" stroke="#c7c2a7" stroke-width="3"/>
+  <g clip-path="url(#print)">
+    <path d="M810 63h740v722H810z" fill="#e85b34"/>
+    <circle cx="1394" cy="281" r="219" fill="#f4aa66"/>
+    <circle cx="1394" cy="281" r="202" stroke="#ee9161" stroke-width="2"/>
+    <path d="m787 609 209-138 97 42 130-83 91 39 151-104 126 30v439H787z" fill="#b94431"/>
+    <path d="m812 678 271-150 85 47 121-35 225-103 90 17v350H812z" fill="#7a3934"/>
+    <path d="m782 714 372-72 191-75 260-37v280H782z" fill="#203c3a"/>
+    <path d="M1586 557q-221 28-296 73t89 60q97 6 211 14M1586 566q-251 32-293 75t145 53" stroke="#e7d59e" stroke-width="5"/>
+    <path d="m916 785 458-77 243 12" stroke="#ce593a" stroke-width="21"/>
+    <path d="M823 70h730v720H823z" fill="url(#paper)" opacity=".9"/>
+    <g transform="translate(1004 253) rotate(-9 200 150) scale(1.09)">
+      <!-- Racing helmet in profile. -->
+      <path d="M22 236C3 133 54 47 152 25C251 6 333 40 383 110L358 140L391 225L427 253L423 289L341 318L164 309L102 280L47 275Z" fill="#152829"/>
+      <path d="M12 227C-1 133 47 42 146 20C242-3 330 31 376 103L350 134L381 221L418 251L416 282L340 307L168 299L105 270L45 267Z" fill="url(#shell)" stroke="#172e30" stroke-width="5"/>
+      <g clip-path="url(#shellClip)">
+        <path d="M-24 81Q83 154 181 71T374 36L398 58Q288 1 198 97T-12 144Z" fill="#c54b31"/>
+        <path d="M-8 147Q108 214 210 105T394 74" stroke="#183b3c" stroke-width="15"/>
+        <path d="M-8 163Q110 228 218 114T396 90" stroke="#b48858" stroke-width="4"/>
+        <path d="M-2 186q44 22 98 15l-10 23q-44 9-83-1z" fill="#dc6d42"/>
+        <path d="M2 247q27 8 79 3l13 15-52 5zM97 245q47 20 65 40l184 10-16 17-197-9z" fill="#697c72"/>
+        <path d="M0 0h445v330H0z" fill="url(#paper)"/>
+      </g>
+      <path d="M142 156q41-29 128-41l118-14 4 21-24 25 10 60q-64 20-116 29-67 10-98-25z" fill="#152a2c" stroke="#253d3a" stroke-width="6"/>
+      <path d="M166 161q67-37 214-48l-18 30 7 53q-61 23-119 29-54 4-76-25z" fill="url(#glass)" stroke="#839287" stroke-width="2"/>
+      <path d="m224 145 45-12-35 86-27-6zM277 131l14-2-33 91-10 1z" fill="#a6c3b2" opacity=".47"/>
+      <path d="M183 192q85-31 178-37M180 185q90-32 179-38" stroke="#c3d6be" stroke-width="2" opacity=".5"/>
+      <path d="M171 153q97-36 210-41" stroke="#f6edce" stroke-width="4"/>
+      <circle cx="150" cy="173" r="25" fill="#6b7d72" stroke="#223b38" stroke-width="4"/><circle cx="150" cy="173" r="17" fill="#c5c6a8" stroke="#263e3a" stroke-width="3"/><circle cx="150" cy="173" r="8" fill="#425754"/><path d="m145 177 10-9" stroke="#c7c8ae" stroke-width="2"/>
+      <path d="m300 247 76-15 27 19-106 19z" fill="#273e3a"/><path d="m319 245-7 17m19-19-7 16m20-18-7 16m20-18-7 16m19-17-7 15" stroke="#d8c89f" stroke-width="4"/>
+      <path d="m112 237 60 33 89 8m18 2 22 1" stroke="#b55236" stroke-width="5"/>
+    </g>
+  </g>
+  <path d="m1073 66-270 718" stroke="#efdec0" stroke-width="5"/>
+  <path d="m1060 66-270 718" stroke="#cf5a39" stroke-width="3"/>
+  <path d="M96 117h519m-519 5h356M96 636h677" stroke="#b8b59d" stroke-width="2" opacity=".65"/>
+  <path d="M96 792h357v22H96z" fill="url(#checks)"/>
+  <path d="M466 806h1079" stroke="#909d93" stroke-width="2"/>
+  <g fill="#dcd3b7"><circle cx="74" cy="82" r="4"/><circle cx="1527" cy="82" r="4"/><circle cx="74" cy="765" r="4"/><circle cx="1527" cy="765" r="4"/></g>
+</svg>

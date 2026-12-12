@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+    <!-- Copyright (c) Social Stream Ninja contributors. https://socialstream.ninja/
+         Social Stream Ninja code is licensed under GPLv3. When redistributing, retain the copyright, license and warranty notices. Mark and date modifications. -->
+    <meta name="dcterms.source" content="https://socialstream.ninja/captions-overlay.html">
+    <meta name="author" content="Social Stream Ninja contributors">
+    <link rel="author" href="https://socialstream.ninja/">
+    <link rel="license" href="https://www.gnu.org/licenses/gpl-3.0.html">
+    <meta property="og:site_name" content="Social Stream Ninja">
+    <meta property="og:title" content="Live Captions Overlay | Social Stream Ninja">
+    <meta property="og:description" content="Display live captions from Social Stream Ninja as an OBS browser source.">
+		<meta name="description" content="Display live captions from Social Stream Ninja as an OBS browser source.">
+		<meta name="robots" content="noindex">
+		<link rel="icon" href="icons/favicon.ico" type="image/x-icon">
+		<meta name="viewport" content="width=device-width,initial-scale=1" />
+		<title>Captions overlay | Social Stream Ninja</title>
+		<style>
+			/* A browser source for OBS: nothing but the captions, over a transparent page. */
+			html,
+			body {
+				margin: 0;
+				height: 100%;
+				background: transparent;
+				overflow: hidden;
+			}
+			body {
+				font-family: "Segoe UI", Tahoma, "Sora", Roboto, Arial, sans-serif;
+				font-size: 40px;
+				line-height: 1.25;
+				color: #fff;
+			}
+			#captions {
+				position: absolute;
+				left: 4%;
+				right: 4%;
+				bottom: 5%;
+				display: flex;
+				flex-direction: column;
+				align-items: center;
+				gap: 0.2em;
+				text-align: center;
+			}
+			#captions.left {
+				align-items: flex-start;
+				text-align: left;
+			}
+			#captions.right {
+				align-items: flex-end;
+				text-align: right;
+			}
+			.line {
+				box-sizing: border-box;
+				max-width: 100%;
+				padding: 0.12em 0.5em;
+				border-radius: 0.25em;
+				background: rgba(0, 0, 0, 0.72);
+				overflow-wrap: anywhere;
+			}
+			.line .words {
+				display: block;
+				overflow: hidden;
+			}
+			/* Words still being spoken read a little lighter than a finished line. */
+			.line.live {
+				color: #dfe6ee;
+			}
+			.line.leaving {
+				opacity: 0;
+				transition: opacity 0.4s;
+			}
+			#notice {
+				position: absolute;
+				left: 4%;
+				bottom: 5%;
+				padding: 0.3em 0.6em;
+				border-radius: 0.25em;
+				background: rgba(0, 0, 0, 0.72);
+				font-size: 18px;
+			}
+			[hidden] {
+				display: none !important;
+			}
+		</style>
+</head>
+	<body>
+		<div id="captions" aria-live="off"></div>
+		<p id="notice" hidden data-page-translate="captions-overlay-hint">In SSN, open Chat → Captions → Captions overlay for OBS and copy the link.</p>
+		<script src="captions-overlay.js?v=3"></script>
+	</body>
+</html>

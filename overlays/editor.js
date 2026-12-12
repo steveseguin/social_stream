@@ -1,0 +1,1043 @@
+(function () {
+	var gallery = new URLSearchParams(location.hash.slice(1)).get("gallery") || (history.state && history.state.studioGallery);
+	if (gallery) document.querySelector(".studio-breadcrumb a").href = "index.html#" + gallery;
+})();
+
+document.addEventListener("DOMContentLoaded", function () {
+	var $ = function (id) { return document.getElementById(id); };
+	var params = new URLSearchParams(location.search);
+	var gallery = document.querySelector(".studio-breadcrumb a").hash.slice(1);
+	var def = SSO.get(params.get("t")) || SSO.list()[0];
+	var cfg = SSO.readConfig(def);
+	// Older editor bookmarks carry the actual frame settings as well as a numeric gallery position.
+	if (gallery && def.id === "frame") {
+		var filters = new URLSearchParams(gallery);
+		if (/^frame\.\d+$/.test(filters.get("pick"))) {
+			var original = SSO.buildQuery(def, cfg);
+			var frame = def.presets.find(function (preset) { return SSO.presetQuery(def, preset) === original; });
+			if (frame) {
+				filters.set("pick", "frame:" + frame.name);
+				gallery = filters.toString();
+				document.querySelector(".studio-breadcrumb a").href = "index.html#" + gallery;
+			}
+		}
+	}
+	var viewerBase = SSO.viewerBase();
+	if (!def.still && !/^https?:$/.test(location.protocol)) {
+		// Only check the public design ID. Session details and edited settings stay local.
+		var stableStudio = "https://socialstream.ninja/overlays/";
+		fetch(stableStudio + encodeURIComponent(def.id) + "/", { credentials: "omit", referrerPolicy: "no-referrer" })
+			.then(function (response) { return response.ok ? response.text() : ""; })
+			.then(function (html) {
+				if (!html) return;
+				var head = new DOMParser().parseFromString(html.split(/<\/head>/i)[0] + "</head>", "text/html").head;
+				var marker = head.querySelector('meta[name="ssn-overlay-design"]');
+				var robots = head.querySelector('meta[name="robots"]');
+				if (!marker || marker.content !== def.id || (robots && /\b(noindex|none)\b/i.test(robots.content))) return;
+				var stable = head.querySelector('meta[name="ssn-studio-viewer"]');
+				var local = document.querySelector('meta[name="ssn-studio-viewer"]');
+				if (!stable || !local || !local.content || stable.content !== local.content) return;
+				viewerBase = stableStudio + "view.html";
+				liveLink = viewerBase + new URL(liveLink).search;
+				$("open").href = liveLink;
+				$("url").value = shownLink = hideSession(liveLink);
+			}).catch(function () { /* The beta link also works when the stable check is unavailable. */ });
+	}
+	// Settings can sit after the # in the link, so the skip link must not put "#form" in their place.
+	document.querySelector(".studio-skip").addEventListener("click", function (event) { event.preventDefault(); $("form").focus(); });
+	// A still picture (channel art) is downloaded as PNG files; it has no OBS link, size or events.
+	var still = def.still || null;
+	// strip: on a phone, panels are shown in one row at a size that can be read; the row is swiped sideways.
+	var strip = false, stillCount = 0;
+	function narrow() { return window.innerWidth <= 860; }
+	function wantStrip() { return !!(still && still.row && stillCount && narrow()); }
+	// mine: the text boxes the viewer has typed in. A new style never replaces those, even where the words happen to
+	// match a style's own sample. For a still picture the list rides in the link, so it is still known after a reload.
+	function readMine() {
+		var out = {};
+		if (!still) { return out; }
+		(new URLSearchParams(SSO.pageQuery()).get("mine") || "").split(",").forEach(function (key) {
+			if (def.fields.some(function (f) { return f.key === key; })) { out[key] = true; }
+		});
+		return out;
+	}
+	var mine = readMine();
+	var sizeTouched = !still && (params.has("w") || params.has("h"));
+	var extra = new URLSearchParams();
+	var extraKeys = ["css", "b64css", "cssb64", "scale"];
+	if (def.fields.some(function (field) { return field.key === "session"; })) {
+		extraKeys = extraKeys.concat(["server", "server2", "server3", "localserver", "localserverport", "lanonly"]);
+	}
+	extraKeys.forEach(function (key) { if (params.has(key)) { extra.set(key, params.get(key)); } });
+	var size = still ? [0, 0] : [parseInt(params.get("w"), 10) || 0, parseInt(params.get("h"), 10) || 0];
+
+	// template picker
+	SSO.CATEGORIES.forEach(function (cat) {
+		var group = document.createElement("optgroup");
+		group.label = cat.label;
+		SSO.list().forEach(function (d) {
+			if (d.category !== cat.id) { return; }
+			var o = document.createElement("option");
+			o.value = d.id;
+			o.textContent = d.name;
+			group.appendChild(o);
+		});
+		$("tpl").appendChild(group);
+	});
+	$("tpl").value = def.id;
+	$("tpl").addEventListener("change", function () {
+		var next = SSO.get($("tpl").value);
+		var target = new URLSearchParams(SSO.presetQuery(next, next.presets[0]));
+		var nextTrigger = SSO.alertFor(next, (next.presets[0] && next.presets[0].values) || {});
+		if (SSO.alertFor(def, cfg) && nextTrigger && (cfg.session || "").trim()) {
+			// A session the next page fills in by itself stays out of its address.
+			if (knownSession().get("session") !== cfg.session) {
+				["session", "password"].forEach(function (key) { if (cfg[key]) target.set(key, cfg[key]); });
+			}
+			if (SSO.isDonationTrigger(nextTrigger)) {
+				if (cfg.mindonation) target.set("mindonation", cfg.mindonation);
+				if (cfg.donationmatch === "exact") target.set("donationmatch", "exact");
+				else if (cfg.maxdonation) target.set("maxdonation", cfg.maxdonation);
+			}
+			["server", "server2", "server3", "localserver", "localserverport", "lanonly"].forEach(function (key) {
+				if (extra.has(key)) { target.set(key, extra.get(key)); }
+			});
+		}
+		location.href = "editor.html?" + target.toString() + (gallery ? "#gallery=" + encodeURIComponent(gallery) : "");
+	});
+	$("name").textContent = def.name;
+	$("desc").textContent = def.description || "";
+	document.title = def.name + " - Overlay Editor - Social Stream Ninja";
+	SSO.describeDesign(def);
+
+	// Sample words come with the overlay: its defaults, and the words its styles bring. Anything else in a text box is
+	// the viewer's own.
+	function isSample(field, value) {
+		var own = String(value == null ? "" : value);
+		if (own === String(field.default == null ? "" : field.default)) { return true; }
+		return def.presets.some(function (preset) { return preset.values && field.key in preset.values && String(preset.values[field.key]) === own; });
+	}
+	def.presets.forEach(function (p) {
+		var b = document.createElement("button");
+		b.type = "button";
+		b.className = "chip";
+		b.textContent = p.name;
+		b.addEventListener("click", function () {
+			// Presets restyle; the viewer's own text, messages and socials carry over.
+			// On an ordinary overlay a style still sets every text box it names, as it always has: a text box there can
+			// be a working setting (which list of drawn numbers to use), not only words.
+			// Channel art is all words. There a style's sample words replace other sample words, never something the
+			// viewer typed.
+			var keep = {};
+			def.fields.forEach(function (f) {
+				var words = f.type === "text" || f.type === "textarea" || f.type === "socials";
+				if (!words && !f.keep) { return; }
+				if (!(f.key in p.values) || (still && words && (mine[f.key] || !isSample(f, cfg[f.key])))) { keep[f.key] = cfg[f.key]; }
+			});
+			cfg = SSO.readConfig(def, "");
+			Object.keys(p.values).forEach(function (k) { cfg[k] = p.values[k]; });
+			Object.keys(keep).forEach(function (k) { cfg[k] = keep[k]; });
+			buildForm();
+			if (!sizeTouched) { size = [0, 0]; }
+			update(true);
+		});
+		$("presets").appendChild(b);
+	});
+
+	// ---------- form ----------
+	function visible(field) {
+		if (def.id === "frame" && field.key === "tagbg" && ["lk-signal", "lk-swiss", "lk-neon"].indexOf(cfg.style) !== -1) { return false; }
+		var trigger = SSO.alertFor(def, cfg);
+		if (def.alertTrigger && !trigger && ["session", "password"].indexOf(field.key) !== -1) { return false; }
+		if (["mindonation", "maxdonation", "donationmatch"].indexOf(field.key) !== -1 && !SSO.isDonationTrigger(trigger)) { return false; }
+		if (trigger && (cfg.session || "").trim()) {
+			if (["onload", "onshow", "every", "replay", "when", "after"].indexOf(field.key) !== -1) { return false; }
+			if (def.id === "coins3d" && field.key === "length") { return true; }
+		}
+		if (!field.show) { return true; }
+		return Object.keys(field.show).every(function (k) {
+			var want = field.show[k];
+			var have = cfg[k];
+			if (Object.prototype.toString.call(want) === "[object Array]") { return want.map(String).indexOf(String(have)) !== -1; }
+			if (typeof want === "string" && want.charAt(0) === "!") { return String(have) !== want.slice(1); }
+			return String(have) === String(want);
+		});
+	}
+
+	function socialsEditor(field, wrap) {
+		var list = SSO.parseSocials(cfg[field.key]).map(function (s) { return { net: s.net, handle: s.handle }; });
+		var holder = document.createElement("div");
+		wrap.appendChild(holder);
+		function save() { cfg[field.key] = SSO.stringifySocials(list); mine[field.key] = true; update(); }
+		function draw() {
+			holder.innerHTML = "";
+			list.forEach(function (item, idx) {
+				var row = document.createElement("div");
+				row.className = "soc-row";
+				var sel = document.createElement("select");
+				Object.keys(SSO.NETWORKS).forEach(function (k) {
+					var o = document.createElement("option");
+					o.value = k;
+					o.textContent = SSO.NETWORKS[k].label;
+					sel.appendChild(o);
+				});
+				sel.value = item.net;
+				sel.setAttribute("aria-label", "Network");
+				sel.addEventListener("change", function () { item.net = sel.value; labelInput(); save(); });
+				var inp = document.createElement("input");
+				inp.type = "text";
+				inp.value = item.handle;
+				function labelInput() {
+					var sponsor = item.net === "sponsor";
+					inp.placeholder = sponsor ? "Sponsor name" : "@handle or link";
+					inp.setAttribute("aria-label", sponsor ? "Sponsor name" : "Handle");
+				}
+				labelInput();
+				inp.addEventListener("input", function () { item.handle = inp.value; save(); });
+				var up = document.createElement("button");
+				up.type = "button";
+				up.className = "btn small";
+				up.textContent = "↑";
+				up.title = "Move up"; up.setAttribute("aria-label", "Move account up");
+				up.disabled = idx === 0;
+				up.addEventListener("click", function () { list.splice(idx - 1, 0, list.splice(idx, 1)[0]); save(); draw(); });
+				var del = document.createElement("button");
+				del.type = "button";
+				del.className = "btn small";
+				del.textContent = "✕";
+				del.title = "Remove"; del.setAttribute("aria-label", "Remove account");
+				del.addEventListener("click", function () { list.splice(idx, 1); save(); draw(); });
+				row.appendChild(sel); row.appendChild(inp); row.appendChild(up); row.appendChild(del);
+				holder.appendChild(row);
+			});
+			var add = document.createElement("button");
+			add.type = "button";
+			add.className = "btn small";
+			add.textContent = "+ Add account";
+			add.addEventListener("click", function () {
+				var used = list.map(function (s) { return s.net; });
+				var next = ["twitch", "youtube", "kick", "tiktok", "discord", "instagram", "x", "facebook"].filter(function (n) { return used.indexOf(n) === -1; })[0] || "website";
+				list.push({ net: next, handle: "" });
+				draw();
+				var inputs = holder.querySelectorAll("input");
+				inputs[inputs.length - 1].focus();
+			});
+			holder.appendChild(add);
+		}
+		draw();
+	}
+
+	var uploadOrigin = "https://fileuploads.socialstream.ninja";
+	var pendingUploads = new Map();
+	window.addEventListener("message", function (event) {
+		if (event.origin !== uploadOrigin || !event.data || event.data.type !== "media-uploaded") { return; }
+		var apply = pendingUploads.get(event.source);
+		if (!apply) { return; }
+		pendingUploads.delete(event.source);
+		apply(event.data);
+	});
+
+	function imageUploadButton(input, face) {
+		var button = document.createElement("button");
+		var products = def.id === "merch" && input.id === "f-products";
+		button.type = "button";
+		button.className = "btn small";
+		button.textContent = face ? "Upload" : "Upload image";
+		if (face) { button.setAttribute("aria-label", "Upload image for face " + face); }
+		if (products) { button.title = "Upload an image for the product on the current line"; }
+		button.addEventListener("click", function () {
+			var line, original, initialFace = face && input.value;
+			if (products) {
+				line = input.value.slice(0, input.selectionStart).split("\n").length - 1;
+				original = input.value.split("\n")[line];
+				if (!original.split("|")[0].trim()) { toast("Choose a line with a product name first."); input.focus(); return; }
+			}
+			function apply(result) {
+				if (!input.isConnected) { return; }
+				if (typeof result.url !== "string" || !/^https:\/\//i.test(result.url) || (result.contentType && !/^image\//i.test(result.contentType))) {
+					toast("Choose an image file."); return;
+				}
+				if (products) {
+					var lines = input.value.split("\n");
+					if (lines[line] !== original) { toast("The product changed. Select its line and upload again."); return; }
+					var parts = original.split("|");
+					parts[2] = result.url;
+					lines[line] = parts.join("|");
+					input.value = lines.join("\n");
+				} else if (face) {
+					if (input.value !== initialFace) { toast("This face changed. Choose the image again."); return; }
+					var caption = cfg.rows ? input.value.indexOf("|") : -1;
+					input.value = result.url + (caption >= 0 ? " " + input.value.slice(caption) : "");
+				} else if (input.tagName === "TEXTAREA") {
+					input.value += (input.value && !input.value.endsWith("\n") ? "\n" : "") + result.url;
+				} else {
+					input.value = result.url;
+				}
+				input.dispatchEvent(new Event("input", { bubbles: true }));
+				input.focus();
+			}
+			if (window.ninjafy && typeof window.ninjafy.startMediaUpload === "function") {
+				window.ninjafy.startMediaUpload({ popupName: "overlayImageUpload" }).then(function (result) {
+					if (result && result.success) { apply(result); }
+				}).catch(function () { toast("Upload did not finish. Try again."); });
+				return;
+			}
+			var popup = window.open(uploadOrigin + "/popup/upload", "_blank", "width=640,height=640");
+			if (!popup) { toast("Allow pop-ups to upload an image."); return; }
+			pendingUploads.forEach(function (_, win) { if (win.closed) { pendingUploads.delete(win); } });
+			pendingUploads.set(popup, apply);
+		});
+		return button;
+	}
+
+	window.addEventListener("message", function (event) {
+		if (!SSO.isPreviewMessageFrom(event, $("preview").contentWindow) || !event.data ||
+			typeof event.data.ssoWeather !== "string" || event.data.place !== cfg.place) { return; }
+		var field = $("form").querySelector('[data-key="place"] .help');
+		if (field) { field.textContent = event.data.ssoWeather; }
+	});
+
+	function cubeFaces(wrap, text) {
+		var holder = document.createElement("div");
+		var bulk = document.createElement("details");
+		var summary = document.createElement("summary");
+		summary.textContent = "Edit as text";
+		bulk.appendChild(summary); bulk.appendChild(text); bulk.appendChild(imageUploadButton(text));
+		wrap.appendChild(holder); wrap.appendChild(bulk);
+		function draw() {
+			holder.textContent = "";
+			var faces = SSO.lines(text.value);
+			function row(value, index) {
+				var box = document.createElement("div");
+				box.className = "soc-row";
+				var input = document.createElement("input");
+				input.type = "text"; input.value = value;
+				input.placeholder = "Image link or text";
+				input.setAttribute("aria-label", "Face " + (index + 1));
+				input.addEventListener("input", function () {
+					faces[index] = input.value; text.value = faces.join("\n");
+					cfg.faces = text.value; mine.faces = true; update();
+				});
+				box.appendChild(input); box.appendChild(imageUploadButton(input, index + 1));
+				holder.appendChild(box);
+				return input;
+			}
+			faces.forEach(row);
+			var add = document.createElement("button");
+			add.type = "button"; add.className = "btn small"; add.textContent = "+ Add face";
+			add.addEventListener("click", function () {
+				faces.push(""); var input = row("", faces.length - 1); holder.appendChild(add); input.focus();
+			});
+			holder.appendChild(add);
+		}
+		text.addEventListener("input", draw); draw();
+	}
+
+	// The SSN session for this page. In order: the one in the page's own link; the one this history entry had (a reload
+	// or the back button); then the one this tab knows, handed over by SSN (the popup's link, the extension or the app:
+	// docs/js/gallery-session.js owns the key and its format) or typed into an editor earlier in the visit. A known
+	// session is filled in without asking, and the page says so under the box. This page is often on a stream, so the
+	// box, the link shown on the page and the page's own address never show the session or its password.
+	// A blank session is still a real choice (manual or OBS triggers): once the visitor has typed in the box or emptied
+	// it, nothing is filled in again until "Use my session ID" is pressed. A session that arrived in this page's own
+	// link is not remembered for other pages, because a shared editor link can carry someone else's.
+	var SESSION_KEY = "ssn-gallery-session";
+	// "session" is also the name of a saved draw list in the wheels and decks; the SSN one comes with a password box.
+	var ssnSession = def.fields.some(function (f) { return f.key === "password" && f.type === "password"; });
+	// sessionFilled: the session that was filled in for the visitor. sessionOwn: the visitor, or the page's link, chose
+	// what is in the box. sessionFilling: the page is writing to the box itself. sessionNews: run when SSN has news.
+	var sessionFilled = "", sessionOwn = false, sessionFilling = false, sessionNews = null;
+	// liveLink is the working overlay link; shownLink is what the link box shows in its place.
+	var liveLink = "", shownLink = "";
+	function hideSession(link) {
+		return ssnSession ? link.replace(/([?&](?:session|password)=)[^&#]*/g, "$1********") : link;
+	}
+	function takeKnownSession() {
+		var known = knownSession();
+		if (!known.get("session")) { return false; }
+		cfg.session = known.get("session");
+		// The session and its password are one pair: a password left from another session would stop it connecting.
+		cfg.password = known.get("password") || "";
+		sessionFilled = cfg.session;
+		return true;
+	}
+	if (ssnSession) {
+		var entry = history.state && typeof history.state.ssn === "string" ? new URLSearchParams(history.state.ssn) : new URLSearchParams();
+		if (params.has("session")) {
+			sessionOwn = true;
+		} else if (entry.get("from") !== "filled" && (entry.get("session") || entry.has("cleared"))) {
+			cfg.session = entry.get("session") || "";
+			cfg.password = entry.get("password") || "";
+			sessionOwn = true;
+		} else if (!takeKnownSession() && entry.get("session")) {
+			// Filled in before this reload, and the tab has since lost what it knew.
+			cfg.session = sessionFilled = entry.get("session");
+			cfg.password = entry.get("password") || "";
+		}
+	}
+	document.addEventListener("ssn-session-offer", function () { if (sessionNews) { sessionNews(); } });
+	function knownSession() {
+		try { return new URLSearchParams(sessionStorage.getItem(SESSION_KEY) || ""); } catch (e) { return new URLSearchParams(); }
+	}
+	function rememberSession() {
+		var session = String(cfg.session || "").trim(), known = new URLSearchParams();
+		if (!session) { return; }
+		known.set("session", session);
+		if (cfg.password) { known.set("password", cfg.password); }
+		try { sessionStorage.setItem(SESSION_KEY, known.toString()); } catch (e) {}
+	}
+	function sessionButton(input) {
+		var parts = document.createDocumentFragment(), button = document.createElement("button"), note = document.createElement("div");
+		button.type = "button";
+		// docs/js/gallery-autofill.js looks for this class: in the app, which keeps its session until asked, it answers
+		// the press.
+		button.className = "btn small ssn-session-offer";
+		button.textContent = "Use my session ID";
+		note.className = "help ssn-session-note";
+		note.setAttribute("role", "status");
+		note.textContent = "Your session ID was filled in for you.";
+		function passwordNow() { return $("f-password") ? $("f-password").value : ""; }
+		function put(known) {
+			var password = $("f-password");
+			sessionFilled = known.get("session");
+			sessionOwn = false;
+			sessionFilling = true;
+			input.value = sessionFilled;
+			input.dispatchEvent(new Event("input", { bubbles: true }));
+			// The session and its password are one pair: a password left from another session would stop it connecting.
+			if (password && password.value !== (known.get("password") || "")) {
+				password.value = known.get("password") || "";
+				password.dispatchEvent(new Event("input", { bubbles: true }));
+			}
+			sessionFilling = false;
+		}
+		function offer() {
+			var own = knownSession().get("session") || "", typed = input.value.trim();
+			// The app says it has a session but keeps it until asked, so it can only fill an empty box.
+			var waiting = !typed && document.documentElement.getAttribute("data-ssn-session") === "offered";
+			button.style.display = (own && typed !== own) || waiting ? "" : "none";
+			note.style.display = typed && typed === sessionFilled ? "" : "none";
+		}
+		// SSN's session can arrive after the form is drawn (the extension reads it a moment after the page starts) and
+		// can change while the page is open. Either way it goes into a box the visitor has not made their own.
+		sessionNews = function () {
+			var known = knownSession();
+			if (!sessionOwn && known.get("session") && (known.get("session") !== input.value || (known.get("password") || "") !== passwordNow())) { put(known); }
+			offer();
+		};
+		button.addEventListener("click", function () {
+			var known = knownSession();
+			if (known.get("session")) { put(known); }
+			offer();
+			input.focus();
+		});
+		input.addEventListener("input", offer);
+		input.addEventListener("change", function () { rememberSession(); offer(); });
+		offer();
+		parts.appendChild(button);
+		parts.appendChild(note);
+		return parts;
+	}
+
+	function control(field) {
+		var wrap = document.createElement("div");
+		wrap.className = "fld" + (field.type === "bool" ? " bool" : "");
+		wrap.setAttribute("data-key", field.key);
+		var id = "f-" + field.key;
+		var value = cfg[field.key];
+		if (field.type === "bool") {
+			wrap.innerHTML = '<label><input type="checkbox" id="' + id + '"><span></span></label>';
+			wrap.querySelector("span").textContent = field.label;
+			var cb = wrap.querySelector("input");
+			cb.checked = !!value;
+			cb.addEventListener("change", function () { cfg[field.key] = cb.checked; update(); refreshVisibility(); });
+		} else {
+			var label = document.createElement("label");
+			label.htmlFor = id;
+			label.textContent = field.label;
+			wrap.appendChild(label);
+			if (field.type === "socials") {
+				label.removeAttribute("for");
+				socialsEditor(field, wrap);
+			} else if (field.type === "select") {
+				var sel = document.createElement("select");
+				sel.id = id;
+				field.options.forEach(function (o) {
+					var opt = document.createElement("option");
+					opt.value = o[0];
+					opt.textContent = o[1];
+					if (field.key === "font" && o[0]) { opt.style.fontFamily = SSO.fontStack(o[0]); }
+					sel.appendChild(opt);
+				});
+				sel.value = value;
+				sel.addEventListener("change", function () {
+					cfg[field.key] = sel.value;
+					update();
+					refreshVisibility();
+					// A choice other fields take their look from (a theme) redraws the form.
+					if (field.rebuild) { buildForm(); if ($(id)) { $(id).focus(); } }
+				});
+				wrap.appendChild(sel);
+			} else if (field.type === "textarea") {
+				var ta = document.createElement("textarea");
+				ta.id = id;
+				ta.value = value;
+				ta.addEventListener("input", function () { cfg[field.key] = ta.value; mine[field.key] = true; update(); });
+				if (def.id === "logocube" && field.key === "faces") {
+					label.removeAttribute("for"); cubeFaces(wrap, ta);
+				} else {
+					wrap.appendChild(ta);
+					if (field.image) { wrap.appendChild(imageUploadButton(ta)); }
+				}
+			} else if (field.type === "range") {
+				var row = document.createElement("div");
+				row.className = "row";
+				var rng = document.createElement("input");
+				rng.type = "range";
+				rng.id = id;
+				rng.min = field.min; rng.max = field.max; rng.step = field.step || 1;
+				rng.value = value;
+				var num = document.createElement("input");
+				num.type = "number";
+				num.className = "val";
+				num.min = field.min; num.max = field.max; num.step = field.step || 1;
+				num.value = value;
+				num.setAttribute("aria-label", field.label);
+				rng.addEventListener("input", function () { num.value = rng.value; cfg[field.key] = parseFloat(rng.value); update(); refreshVisibility(); });
+				num.addEventListener("input", function () { if (num.value === "") { return; } rng.value = num.value; cfg[field.key] = parseFloat(rng.value); update(); refreshVisibility(); });
+				num.addEventListener("change", function () { num.value = rng.value; });
+				row.appendChild(rng); row.appendChild(num);
+				wrap.appendChild(row);
+			} else if (field.type === "color") {
+				var crow = document.createElement("div");
+				crow.className = "row";
+				var pick = document.createElement("input");
+				pick.type = "color";
+				pick.setAttribute("aria-label", field.label + " picker");
+				var txt = document.createElement("input");
+				txt.type = "text";
+				txt.id = id;
+				txt.value = value ? "#" + String(value).replace(/^#/, "") : "";
+				txt.placeholder = field.placeholder || (field.default === "" ? "none" : "#rrggbb");
+				var syncPick = function () {
+					var v = String(cfg[field.key] || "").replace(/^#/, "");
+					// An empty colour can stand for one the overlay picks itself; show that one in the swatch.
+					if (!v && field.auto) { v = String(field.auto(cfg) || "").replace(/^#/, ""); }
+					if (/^[0-9a-f]{6}/i.test(v)) { pick.value = "#" + v.slice(0, 6); }
+					else if (/^[0-9a-f]{3}$/i.test(v)) { pick.value = "#" + v[0] + v[0] + v[1] + v[1] + v[2] + v[2]; }
+				};
+				syncPick();
+				pick.addEventListener("input", function () {
+					var old = String(cfg[field.key] || "").replace(/^#/, "");
+					cfg[field.key] = pick.value.slice(1) + (old.length === 8 ? old.slice(6) : "");
+					txt.value = "#" + cfg[field.key];
+					update();
+				});
+				txt.addEventListener("input", function () { cfg[field.key] = txt.value.trim().replace(/^#/, ""); syncPick(); update(); });
+				crow.appendChild(pick); crow.appendChild(txt);
+				wrap.appendChild(crow);
+			} else {
+				var inp = document.createElement("input");
+				var secret = field.type === "password" || (ssnSession && field.key === "session");
+				inp.type = field.type === "number" ? "number" : secret ? "password" : "text";
+				if (secret) { inp.autocomplete = "off"; inp.spellcheck = false; }
+				inp.id = id;
+				if (field.type === "number") {
+					if (field.min != null) { inp.min = field.min; }
+					if (field.max != null) { inp.max = field.max; }
+					inp.step = field.step || 1;
+					inp.addEventListener("change", function () { inp.value = cfg[field.key]; });
+				}
+				inp.value = value;
+				inp.addEventListener("input", function () {
+					if (field.type === "number") {
+						if (inp.value === "" || isNaN(parseFloat(inp.value))) { return; }
+						var n = parseFloat(inp.value);
+						if (!isFinite(n)) { return; }
+						if (field.min != null) { n = Math.max(field.min, n); }
+						if (field.max != null) { n = Math.min(field.max, n); }
+						cfg[field.key] = n;
+					} else {
+						cfg[field.key] = inp.value;
+						mine[field.key] = true;
+						if (ssnSession && !sessionFilling && (field.key === "session" || field.key === "password")) { sessionOwn = true; }
+					}
+					update();
+					refreshVisibility();
+				});
+				wrap.appendChild(inp);
+				if (field.image) { wrap.appendChild(imageUploadButton(inp)); }
+				if (ssnSession && field.key === "session") { wrap.appendChild(sessionButton(inp)); }
+				if (ssnSession && field.key === "password") { inp.addEventListener("change", rememberSession); }
+			}
+		}
+		if (field.help) {
+			var help = document.createElement("div");
+			help.className = "help";
+			help.textContent = field.help;
+			wrap.appendChild(help);
+		}
+		return wrap;
+	}
+
+	function buildForm() {
+		var form = $("form");
+		form.innerHTML = "";
+		var groups = {};
+		var order = [];
+		def.fields.forEach(function (f) {
+			var g = f.group || "Settings";
+			if (!groups[g]) { groups[g] = []; order.push(g); }
+			groups[g].push(f);
+		});
+		order.forEach(function (g) {
+			var fs = document.createElement("fieldset");
+			var lg = document.createElement("legend");
+			lg.textContent = g;
+			fs.appendChild(lg);
+			groups[g].forEach(function (f) { fs.appendChild(control(f)); });
+			form.appendChild(fs);
+		});
+		refreshVisibility();
+	}
+	function refreshVisibility() {
+		def.fields.forEach(function (f) {
+			var el = $("form").querySelector('[data-key="' + f.key + '"]');
+			if (el) { el.style.display = visible(f) ? "" : "none"; }
+		});
+		if (typeof def.alertTrigger === "function") {
+			var session = $("f-session");
+			if (session) {
+				var section = session.closest("fieldset");
+				section.hidden = Array.prototype.every.call(section.querySelectorAll("[data-key]"), function (row) { return row.style.display === "none"; });
+			}
+		}
+	}
+
+	// ---------- preview + output ----------
+	var bg = SSO.store.get("editor-bg") || "game";
+	if (["game", "dark", "light", "checker"].indexOf(bg) === -1) { bg = "game"; }
+	// Channel art is looked at on a channel page, not over a game.
+	if (still) { $("bg").remove(0); if (bg === "game") { bg = "dark"; } }
+	$("bg").value = bg;
+	$("bg").addEventListener("change", function () { bg = $("bg").value; SSO.store.set("editor-bg", bg); $("box").className = "frame-box bg-" + bg; });
+	$("box").className = "frame-box bg-" + bg;
+
+	function currentSize() {
+		var base = def.sizeFor ? def.sizeFor(cfg, false, strip) : def.size;
+		return [SSO.clamp(Math.round(size[0] || base[0]), 50, 7680), SSO.clamp(Math.round(size[1] || base[1]), 20, 4320)];
+	}
+	function fit() {
+		var s = currentSize();
+		var stage = $("stage");
+		stage.className = "stage" + (strip ? " strip" : "");
+		if (!strip) { stage.style.height = ""; }
+		// In a strip one picture fills the width, whatever its height: the rest are a swipe away, and a tall one
+		// scrolls down inside the preview.
+		var scale = strip ? Math.min((stage.clientWidth - 24) / 344, 1) : Math.min((stage.clientWidth - 40) / s[0], (stage.clientHeight - 40) / s[1], 1);
+		if (strip) { stage.style.height = SSO.clamp(Math.round(s[1] * scale) + 16, 200, Math.round(window.innerHeight * 0.62)) + "px"; }
+		var frame = $("preview");
+		frame.style.width = s[0] + "px";
+		frame.style.height = s[1] + "px";
+		frame.style.transform = "scale(" + scale + ")";
+		$("box").style.width = (s[0] * scale) + "px";
+		$("box").style.height = (s[1] * scale) + "px";
+	}
+	["w", "h"].forEach(function (k, i) {
+		$(k).addEventListener("change", function () { $(k).value = currentSize()[i]; });
+		$(k).addEventListener("input", function () {
+			var v = parseInt($(k).value, 10);
+			if (!(v > 0)) { return; }
+			var s = currentSize();
+			size = [s[0], s[1]];
+			size[i] = v;
+			sizeTouched = true;
+			fit();
+			update();
+		});
+	});
+
+	var timer;
+	function update(now) {
+		var query = SSO.buildQuery(def, cfg) + (extra.toString() ? "&" + extra.toString() : "");
+		var s = currentSize();
+		if (document.activeElement !== $("w")) { $("w").value = s[0]; }
+		if (document.activeElement !== $("h")) { $("h").value = s[1]; }
+		var trigger = SSO.alertFor(def, cfg), displayQuery = query;
+		if (typeof def.alertTrigger === "function") {
+			var display = new URLSearchParams(query);
+			if (!trigger || !(cfg.session || "").trim()) {
+				["session", "password", "server", "server2", "server3", "localserver", "localserverport", "lanonly", "mindonation", "maxdonation", "donationmatch"].forEach(function (key) { display.delete(key); });
+			} else if (!SSO.isDonationTrigger(trigger)) {
+				display.delete("mindonation");
+				display.delete("maxdonation");
+				display.delete("donationmatch");
+			}
+			displayQuery = display.toString();
+		}
+		var link = viewerBase + "?" + displayQuery;
+		liveLink = link;
+		$("url").value = shownLink = hideSession(link);
+		$("open").href = link;
+		var liveAlert = trigger && (cfg.session || "").trim();
+		if (def.alertTrigger) $("open").textContent = liveAlert ? "Open live alert" : "Open";
+		var alertHint = "";
+		if (liveAlert) {
+			alertHint = " The live alert stays clear until a matching event arrives. Use Replay to see a sample.";
+			// Amount settings that no donation can meet would leave the alert silent with nothing to show why.
+			if (SSO.isDonationTrigger(trigger) && cfg.donationmatch === "exact" && !(cfg.mindonation > 0)) {
+				alertHint += " <b>Enter an amount:</b> \"Exactly\" 0 matches no donation.";
+			} else if (SSO.isDonationTrigger(trigger) && cfg.donationmatch !== "exact" && cfg.maxdonation > 0 && cfg.maxdonation <= cfg.mindonation) {
+				alertHint += " <b>Raise the limit:</b> \"less than\" must be above the amount, or no donation matches.";
+			}
+		} else if (trigger) {
+			alertHint = " The preview uses sample data. Enter your SSN session ID for live " + (SSO.isDonationTrigger(trigger) ? "donations." : "events.");
+		}
+		$("hint").innerHTML = still ? still.hint : "In OBS: <b>Sources → + → Browser</b>, paste the link, and set width <b>" + s[0] + "</b> and height <b>" + s[1] + "</b>. Bookmark this page to edit it later." +
+			// A moment with a name or amount in it can be played by the alert box for real events.
+			(trigger ? alertHint : def.fields.some(function (f) { return f.live; }) ? " To play it for real follows, subs and tips with the viewer's name filled in, paste the link into the <b>Media</b> box of an alert under <b>Multi-Stream Alert Box → Event animations &amp; sound effects</b> in Social Stream Ninja." : "");
+		if (shownLink !== liveLink) {
+			var hidden = document.createElement("span");
+			hidden.innerHTML = " Your session ID is hidden in the link above. <b>Copy link</b> copies the working link.";
+			$("hint").appendChild(hidden);
+		}
+		if (def.id === "seasonalvisitor") {
+			var chatLink = document.createElement("a");
+			chatLink.href = "../docs/games-gallery.html#" + (cfg.visitor === "turkey" ? "cranberryturkey" : "christmasmouse");
+			chatLink.textContent = "Use with the !visit chat command";
+			$("hint").appendChild(document.createTextNode(" "));
+			$("hint").appendChild(chatLink);
+		}
+		var engine = SSO.ENGINES && SSO.ENGINES[cfg.backdrop || cfg.engine];
+		if (engine && engine.credit && (!cfg.look || cfg.look === "engine")) {
+			var artist = document.createElement("a");
+			artist.href = engine.credit.url;
+			artist.textContent = engine.credit.name;
+			$("hint").appendChild(document.createTextNode(" Animation by "));
+			$("hint").appendChild(artist);
+		}
+		if (def.photoURL) {
+			var downloadPhoto = $("photoDownload");
+			downloadPhoto.hidden = false;
+			downloadPhoto.href = def.photoURL(cfg.scene);
+			if (cfg.scene === "fireside-holiday") {
+				$("hint").appendChild(document.createTextNode(" To twinkle the Christmas lights on a follow, put this link in the Follow alert's Media box in Multi-Stream Alert Box and place the alert source above the photo."));
+			}
+		}
+		if (still) { stillButtons(); }
+		var pageLink = "editor.html?" + query + (sizeTouched ? "&w=" + s[0] + "&h=" + s[1] : ""), frameLink = "view.html?" + query + "&preview";
+		if (still) {
+			// Channel art can hold a lot of text. Its settings ride after the #, which no server is sent, so the link can
+			// always be opened again however long it gets. What the preview page reads from the query itself (scale, css)
+			// stays in the query, and so does the overlay's name.
+			var own = SSO.buildQuery(def, cfg), split = own.indexOf("&"), head = (split < 0 ? own : own.slice(0, split)) + (extra.toString() ? "&" + extra.toString() : "");
+			var typed = Object.keys(mine).sort().join(","), tail = split < 0 ? "" : own.slice(split + 1);
+			if (typed) { tail += (tail ? "&" : "") + "mine=" + typed; }
+			if (tail) { tail = "#" + tail; }
+			pageLink = "editor.html?" + head + tail;
+			frameLink = "view.html?" + head + "&preview=editor" + (strip ? "&row=1" : "") + tail;
+		}
+		var entryState = gallery ? { studioGallery: gallery } : history.state;
+		if (ssnSession) {
+			// The session stays with this history entry, not in its address: a reload or the back button brings it back.
+			var kept = new URLSearchParams();
+			if (String(cfg.session || "").trim()) {
+				kept.set("session", cfg.session);
+				if (cfg.password) { kept.set("password", cfg.password); }
+				if (cfg.session === sessionFilled) { kept.set("from", "filled"); }
+			} else if (sessionOwn) {
+				kept.set("cleared", "1");
+			}
+			entryState = { ssn: kept.toString() };
+			if (gallery) { entryState.studioGallery = gallery; }
+			pageLink = pageLink.replace(/&(?:session|password)=[^&#]*/g, "");
+		}
+		try { history.replaceState(entryState, "", pageLink); } catch (e) {}
+		fit();
+		clearTimeout(timer);
+		timer = setTimeout(function () {
+			var frame = $("preview");
+			// Preview edits belong to the current editor entry in browser history.
+			try { frame.contentWindow.location.replace(new URL(frameLink, location.href).href); }
+			catch (e) { frame.src = frameLink; }
+		}, now ? 0 : 300);
+	}
+	$("replay").addEventListener("click", function () { update(true); });
+	// Scene changes step through a typical show, so every scene-aware reaction gets its turn.
+	var demoScenes = ["Just Chatting", "Gameplay", "Be Right Back", "Ending", "Starting Soon"], demoAt = 0;
+	function sendObs(name, label) {
+		var detail = name === "obsSceneChanged" ? { name: demoScenes[demoAt++ % demoScenes.length] } : name === "obsSourceVisibleChanged" ? { visible: true } : {};
+		try { $("preview").contentWindow.postMessage({ ssoObsEvent: name, detail: detail }, "*"); } catch (e) {}
+		toast(name === "obsSceneChanged" ? "Sent: scene changed to " + detail.name : "Sent: " + label);
+	}
+	var obsBtns = document.querySelectorAll("[data-obs]");
+	for (var ob = 0; ob < obsBtns.length; ob++) {
+		obsBtns[ob].addEventListener("click", function () { sendObs(this.getAttribute("data-obs"), this.textContent); });
+	}
+	$("obsMore").addEventListener("change", function () {
+		if (this.value) { sendObs(this.value, this.options[this.selectedIndex].text); }
+		this.value = "";
+	});
+	if (def.id === "clover" || def.id === "givingtree" || def.keepsakeSamples) {
+		var treeSample = def.id === "givingtree", sampleId = def.keepsakeSamples ? "keepsake-sample" : treeSample ? "tree-sample" : "clover-sample";
+		var tryReward = document.querySelector(".obs-test");
+		tryReward.title = def.keepsakeSamples ? "Preview a gift" : treeSample ? "Preview decorations on the tree" : "Preview a visit to Clover's meadow";
+		tryReward.innerHTML = '<label for="' + sampleId + '">' + (def.keepsakeSamples ? 'Try a gift' : treeSample ? 'Try the tree' : 'Try with Clover') + '</label><select id="' + sampleId + '"><option value="">Choose an event</option></select>';
+		var sampleSelect = $(sampleId);
+		var samples = def.keepsakeSamples || (treeSample ? [["small", "Small gift"], ["locket", "Portrait locket"], ["parcel", "Wrapped present"], ["full", "At goal"], ["empty", "Empty tree"]] :
+			[["donation", "Donation"], ["bits", "Bits"], ["sub", "Subscription"], ["gift", "Gift"], ["follow", "Follow"],
+			["hungry", "Looking for food"], ["bloom", "First bloom"], ["guest", "Weekly visitor"], ["nest", "Hatching day"],
+			["radish", "Plush radish"], ["basket", "Basket bed"], ["mended", "Well-loved bed"], ["sleepy", "Nap"]]);
+		samples.forEach(function (entry) {
+			sampleSelect.add(new Option(entry[1], entry[0]));
+		});
+		sampleSelect.addEventListener("change", function () {
+			if (this.value) $("preview").contentWindow.postMessage(def.keepsakeSamples ? { ssoKeepsakeSample: this.value } : treeSample ? { ssoTreeSample: this.value } : { ssoCloverSample: this.value }, location.protocol === "file:" ? "*" : location.origin);
+			this.value = "";
+		});
+	}
+	if (def.id === "clover") {
+		var giftGuide = document.createElement("details");
+		giftGuide.className = "vibe-filters";
+		giftGuide.innerHTML = '<summary>Gift guide</summary><ul>' +
+			'<li><b>Willow ball, 6 hours.</b> Use the toy reward.</li>' +
+			'<li><b>Plush radish, 7 days.</b> US$5, one gifted sub, or three paid visits.</li>' +
+			'<li><b>Patchwork quilt, 7 days.</b> US$15, three gifted subs, or five paid visits.</li>' +
+			'<li><b>Wicker bed, 14 days.</b> US$50 or ten gifted subs.</li></ul>' +
+			'<p>Paid visits count per viewer over seven days. Bits and other currencies use their estimated US dollar value. Gifts stay in this browser for this session ID, even between streams.</p>';
+		$("form").insertAdjacentElement("afterend", giftGuide);
+	}
+	function copyLink(text, message) {
+		var input = $("url");
+		var done = function () { toast(message); };
+		function fallback() {
+			var row = input.parentNode, was = row.style.display, old = input.value;
+			row.style.display = "";
+			input.value = text;
+			input.focus(); input.select();
+			var copied = false;
+			try { copied = document.execCommand("copy"); } catch (e) {}
+			if (copied) { done(); } else { toast("Link selected. Press Ctrl+C (Command+C on Mac) to copy."); }
+			if (copied) { input.value = old; row.style.display = was; }
+		}
+		if (navigator.clipboard && navigator.clipboard.writeText) {
+			navigator.clipboard.writeText(text).then(done, fallback);
+		} else {
+			fallback();
+		}
+	}
+	$("copy").addEventListener("click", function () { copyLink(liveLink, "Link copied. Paste it into an OBS Browser Source."); });
+	// Selecting the link by hand and copying it gives the working link too, not the one with the session hidden.
+	$("url").addEventListener("copy", function (event) {
+		if (!event.clipboardData || shownLink === liveLink || $("url").value !== shownLink) { return; }
+		event.clipboardData.setData("text/plain", liveLink);
+		event.preventDefault();
+	});
+
+	// ---------- still pictures (channel art): downloads in place of an OBS link ----------
+	var stillRow = null, stillWarn = null, stillKey = null, stillBusy = false, crcTable = null, checkSeq = 0, checkTimer = 0, lateChecks = 0;
+	function settingsNow() {
+		var copy = {}, key;
+		for (key in cfg) { copy[key] = cfg[key]; }
+		return copy;
+	}
+	// A picture can only be so tall. Past that the end of its text is left out, and that must never happen quietly.
+	function showCut(items) {
+		var cut = items.filter(function (item) { return item.cut; }).map(function (item) { return item.label; });
+		stillWarn.innerHTML = "<b>Too much text.</b> <span></span>";
+		stillWarn.lastChild.textContent = cut.join(", ") + (cut.length === 1 ? " has" : " have") + " more text than fits in one picture, so the end is left out. Shorten it, or move some of it to another panel.";
+		stillWarn.style.display = cut.length ? "" : "none";
+	}
+	// Asks the overlay which pictures are cut. It answers once its fonts are loaded on this page, so the answer is
+	// the one a download would give, not a guess made with a stand-in font.
+	function checkFit() {
+		var seq = ++checkSeq;
+		if (!still.check) { return; }
+		still.check(settingsNow(), function (items) {
+			if (seq !== checkSeq || !items) { return; }
+			showCut(items);
+			// The fonts are in on this page now, so the preview is sized from the same measurements it is drawn with.
+			fit();
+		});
+	}
+	function saveBlob(blob, name) {
+		var a = document.createElement("a"), href = URL.createObjectURL(blob);
+		a.href = href;
+		a.download = name;
+		document.body.appendChild(a);
+		a.click();
+		setTimeout(function () { document.body.removeChild(a); URL.revokeObjectURL(href); }, 4000);
+	}
+	function crc32(bytes) {
+		var crc = -1, n, k, c;
+		if (!crcTable) {
+			crcTable = [];
+			for (n = 0; n < 256; n++) {
+				c = n;
+				for (k = 0; k < 8; k++) { c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; }
+				crcTable[n] = c >>> 0;
+			}
+		}
+		for (n = 0; n < bytes.length; n++) { crc = crcTable[(crc ^ bytes[n]) & 255] ^ (crc >>> 8); }
+		return (crc ^ -1) >>> 0;
+	}
+	// A zip with the files stored as they are (PNG is already compressed). files: [{ name, bytes }], names in plain ASCII.
+	function zipOf(files) {
+		var parts = [], central = [], offset = 0, centralSize = 0, now = new Date();
+		var time = (now.getHours() << 11) | (now.getMinutes() << 5) | (now.getSeconds() >> 1);
+		var date = ((now.getFullYear() - 1980) << 9) | ((now.getMonth() + 1) << 5) | now.getDate();
+		files.forEach(function (file) {
+			var name = new Uint8Array(file.name.length), crc = crc32(file.bytes), size = file.bytes.length, i;
+			for (i = 0; i < file.name.length; i++) { name[i] = file.name.charCodeAt(i) & 127; }
+			var local = new DataView(new ArrayBuffer(30)), entry = new DataView(new ArrayBuffer(46));
+			local.setUint32(0, 0x04034b50, true); local.setUint16(4, 20, true); local.setUint16(10, time, true); local.setUint16(12, date, true);
+			local.setUint32(14, crc, true); local.setUint32(18, size, true); local.setUint32(22, size, true); local.setUint16(26, name.length, true);
+			entry.setUint32(0, 0x02014b50, true); entry.setUint16(4, 20, true); entry.setUint16(6, 20, true); entry.setUint16(12, time, true); entry.setUint16(14, date, true);
+			entry.setUint32(16, crc, true); entry.setUint32(20, size, true); entry.setUint32(24, size, true); entry.setUint16(28, name.length, true); entry.setUint32(42, offset, true);
+			parts.push(local.buffer, name, file.bytes);
+			central.push(entry.buffer, name);
+			offset += 30 + name.length + size;
+			centralSize += 46 + name.length;
+		});
+		var end = new DataView(new ArrayBuffer(22));
+		end.setUint32(0, 0x06054b50, true); end.setUint16(8, files.length, true); end.setUint16(10, files.length, true); end.setUint32(12, centralSize, true); end.setUint32(16, offset, true);
+		return new Blob(parts.concat(central, [end.buffer]), { type: "application/zip" });
+	}
+	// cb([{ name, blob, bytes }]) with every picture at its real size, or cb(null) when they could not be made.
+	// It always answers, so a failure can never leave the download buttons switched off.
+	function stillFiles(settings, cb) {
+		var over = false, guard = setTimeout(function () { finish(null); }, 20000);
+		function finish(result) { if (!over) { over = true; clearTimeout(guard); cb(result); } }
+		try {
+			still.files(settings, function (pictures) {
+				var left = pictures ? pictures.length : 0, out = [];
+				if (!pictures) { finish(null); return; }
+				if (!left) { finish(out); return; }
+				pictures.forEach(function (picture, i) {
+					picture.canvas.toBlob(function (blob) {
+						if (!blob) { finish(null); return; }
+						var reader = new FileReader();
+						reader.onerror = function () { finish(null); };
+						reader.onload = function () {
+							out[i] = { name: picture.name, label: picture.label, cut: !!picture.cut, blob: blob, bytes: new Uint8Array(reader.result) };
+							if (!--left) { finish(out); }
+						};
+						reader.readAsArrayBuffer(blob);
+					}, "image/png");
+				});
+			});
+		} catch (e) {
+			finish(null);
+			throw e;
+		}
+	}
+	// name: which picture, or null for all of them (one zip when there are several). The settings are copied at the
+	// click, so typing while the pictures are being made cannot change what gets saved.
+	function download(name) {
+		if (stillBusy) { return; }
+		var settings = settingsNow(), drawnFor = SSO.buildQuery(def, settings);
+		stillBusy = true;
+		toast("Making your pictures…");
+		stillFiles(settings, function (made) {
+			stillBusy = false;
+			if (!made) { toast("Sorry, the pictures could not be made. Please try again."); return; }
+			if (!made.length) { toast("There is nothing to download yet."); return; }
+			// What was just drawn is the last word on what fits, but only for the design it was drawn from. If the form
+			// has moved on since the click (another design opened, more typing), that design's own check stands.
+			if (SSO.buildQuery(def, cfg) === drawnFor) { checkSeq++; showCut(made); }
+			if (name === null && made.length > 1) {
+				saveBlob(zipOf(made), still.zip || "channel-art.zip");
+				toast(made.length + " pictures saved in " + (still.zip || "channel-art.zip") + ".");
+				return;
+			}
+			var one = name === null ? made[0] : made.filter(function (file) { return file.name === name; })[0];
+			if (!one) { toast("Sorry, that picture could not be made. Please try again."); return; }
+			saveBlob(one.blob, one.name);
+			toast("Saved " + one.name + (one.cut ? ". Not all of its text fits." : "."));
+		});
+	}
+	function stillButton(label, primary, onClick) {
+		var b = document.createElement("button");
+		b.type = "button";
+		b.className = "btn" + (primary ? " primary" : "");
+		b.textContent = label;
+		b.addEventListener("click", onClick);
+		stillRow.appendChild(b);
+		return b;
+	}
+	// The download buttons follow the pictures: one each, plus everything in a zip when there are several.
+	function stillButtons() {
+		var list = still.list(cfg), key = list.map(function (item) { return item.name + "|" + item.label; }).join("\n");
+		stillCount = list.length;
+		strip = wantStrip();
+		lateChecks = 0;
+		clearTimeout(checkTimer);
+		checkTimer = setTimeout(checkFit, 200);
+		if (key === stillKey) { return; }
+		stillKey = key;
+		stillRow.innerHTML = "";
+		if (list.length > 1) {
+			stillButton("Download all (.zip)", true, function () { download(null); });
+			var each = document.createElement("span");
+			each.className = "still-each";
+			each.textContent = "or one picture:";
+			stillRow.appendChild(each);
+		}
+		list.forEach(function (item) { stillButton(item.label, list.length === 1, function () { download(list.length === 1 ? null : item.name); }); });
+		stillButton("Copy link to edit later", false, function () { copyLink(location.href, "Link copied. Open it any time to change your pictures."); }).className += " still-link";
+	}
+	if (still) {
+		document.body.className += " studio-still";
+		$("sizeGrp").style.display = "none";
+		$("replay").style.display = "none";
+		document.querySelector(".obs-test").style.display = "none";
+		$("url").parentNode.style.display = "none";
+		stillWarn = document.createElement("div");
+		stillWarn.className = "still-warn";
+		stillWarn.setAttribute("role", "status");
+		stillWarn.style.display = "none";
+		$("hint").parentNode.insertBefore(stillWarn, $("hint"));
+		stillRow = document.createElement("div");
+		stillRow.className = "row still";
+		$("hint").parentNode.insertBefore(stillRow, $("hint"));
+		document.querySelector(".studio-breadcrumb [aria-current]").textContent = "Customize pictures";
+		// Opening another saved design in this tab (a pasted link, Back, Forward) only changes what follows the #, and
+		// that does not load the page again. The form and the downloads must follow the address.
+		window.addEventListener("hashchange", function () {
+			cfg = SSO.readConfig(def);
+			mine = readMine();
+			stillKey = null;
+			buildForm();
+			update(true);
+		});
+		// A font that turns up late changes how tall the pictures are and how much text fits. When one lands, the
+		// preview is sized again and the question of what fits is asked again.
+		if (document.fonts && document.fonts.addEventListener) {
+			document.fonts.addEventListener("loadingdone", function () {
+				fit();
+				if (lateChecks++ > 6) { return; }
+				clearTimeout(checkTimer);
+				checkTimer = setTimeout(checkFit, 250);
+			});
+		}
+	}
+	var toastTimer;
+	function toast(msg) {
+		clearTimeout(toastTimer);
+		var t = $("toast");
+		t.textContent = msg;
+		t.className = "toast on";
+		toastTimer = setTimeout(function () { t.className = "toast"; }, 2200);
+	}
+	var rt;
+	window.addEventListener("resize", function () {
+		clearTimeout(rt);
+		rt = setTimeout(function () {
+			// Crossing the phone width swaps the channel art preview between the board and the single row.
+			if (still && strip !== wantStrip()) { update(true); } else { fit(); }
+		}, 100);
+	});
+
+	buildForm();
+	update(true);
+});

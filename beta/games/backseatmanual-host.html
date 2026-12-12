@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en"><head>
+    <meta charset="utf-8">
+    <meta name="description" content="Backseat Manual host plate: an interactive stream activity for Social Stream Ninja. Connect your chat session and add the game to your OBS scene."><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>Backseat Manual host plate | Social Stream Ninja</title>
+<link rel="icon" href="../favicon.ico">
+<style>
+* { box-sizing: border-box }
+body { margin:0; min-height:100vh; font:16px/1.5 system-ui,sans-serif; color:#292b31; background:#e7dfd1; padding:clamp(12px,4vw,36px) }
+main { max-width:460px; margin:auto; background:#fffaf0; border:1px solid #b5a694; border-radius:12px; overflow:hidden; box-shadow:0 8px 26px #614e4026 }
+header { padding:16px 20px; background:#484352; color:#fff3d7 }
+h1 { margin:0; font:650 25px Georgia,serif }
+section { padding:18px 20px 22px }
+form { display:flex; gap:7px; flex-wrap:wrap; align-items:end }
+label { display:block; font-weight:650; margin:0 0 5px }
+input,button { font:inherit; border:1px solid #948478; border-radius:5px; min-height:40px; padding:6px 12px }
+input { background:white; color:#272e32; width:8em; font-family:monospace; letter-spacing:.12em; text-transform:uppercase }
+button { background:#4a5450; color:#fffcec; cursor:pointer; font-weight:650 }
+:focus-visible { outline:3px solid #4f8685; outline-offset:3px }
+#plate { display:block; width:min(100%,360px); height:auto; margin:13px auto 5px }
+#plate[hidden] { display:none }
+p { margin:10px 0 0 }
+#plate-name { font-weight:700;color:#4e463b }
+</style></head><body>
+<main><header><h1>Backseat Manual</h1></header><section>
+<form id="lookup"><div><label for="code">Order code from the game</label><input id="code" maxlength="7" placeholder="123B" autocomplete="off" spellcheck="false" autocapitalize="characters" required></div><button type="submit">Show plate</button></form>
+<p id="message" role="status">Keep this plate off stream. Describe its markings to chat.</p>
+<img id="plate" width="360" height="210" alt="Printing plate" hidden><p id="plate-name"></p>
+</section></main><script src="weather-press.js"></script>
+<script src="backseatmanual-host.js"></script></body></html>

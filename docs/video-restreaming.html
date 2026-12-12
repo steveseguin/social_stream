@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="robots" content="index, follow, max-image-preview:large">
+    <link rel="canonical" href="https://socialstream.ninja/docs/video-restreaming.html">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Social Stream Ninja">
+    <meta property="og:locale" content="en_US">
+    <meta property="og:url" content="https://socialstream.ninja/docs/video-restreaming.html">
+    <meta property="og:title" content="Multistream video to YouTube, Twitch and Kick - Social Stream Ninja">
+    <meta property="og:description" content="Send one OBS stream to multiple platforms or relay an existing YouTube broadcast with the Social Stream Ninja standalone app.">
+    <meta property="og:image" content="https://socialstream.ninja/media/logo.png">
+    <meta property="og:image:width" content="1024">
+    <meta property="og:image:height" content="1024">
+    <meta property="og:image:alt" content="Social Stream Ninja logo">
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:url" content="https://socialstream.ninja/docs/video-restreaming.html">
+    <meta name="twitter:title" content="Multistream video to YouTube, Twitch and Kick - Social Stream Ninja">
+    <meta name="twitter:description" content="Send one OBS stream to multiple platforms or relay an existing YouTube broadcast with the Social Stream Ninja standalone app.">
+    <meta name="twitter:image" content="https://socialstream.ninja/media/logo.png">
+    <meta name="twitter:image:alt" content="Social Stream Ninja logo">
+    <script>
+        (function() {
+            var savedTheme = localStorage.getItem("darkMode");
+            var prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+            if (savedTheme === "true" || (savedTheme !== "false" && prefersDark)) {
+                document.documentElement.classList.add("dark-mode");
+            }
+        })();
+    </script>
+
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Multistream video to YouTube, Twitch and Kick - Social Stream Ninja</title>
+    <link rel="stylesheet" href="css/styles.css">
+    <link rel="stylesheet" href="css/guides.css">
+    <link rel="icon" href="../icons/favicon.ico" type="image/x-icon">
+    <meta name="description" content="Send one OBS stream to multiple platforms or relay an existing YouTube broadcast with the Social Stream Ninja standalone app.">
+<link rel="stylesheet" href="../docs/css/site-shell.css">
+<script src="../docs/js/site-shell.js"></script>
+<link rel="stylesheet" href="css/visual-guides.css">
+<!-- ssn-languages:start -->
+<link rel="stylesheet" href="css/site-language.css">
+<script src="js/site-language-links.js" defer></script>
+<link rel="alternate" hreflang="en" href="https://socialstream.ninja/docs/video-restreaming.html">
+<link rel="alternate" hreflang="x-default" href="https://socialstream.ninja/docs/video-restreaming.html">
+<link rel="alternate" hreflang="es" href="https://socialstream.ninja/es/docs/video-restreaming.html">
+<link rel="alternate" hreflang="pt-br" href="https://socialstream.ninja/pt-br/docs/video-restreaming.html">
+<link rel="alternate" hreflang="ru" href="https://socialstream.ninja/ru/docs/video-restreaming.html">
+<link rel="alternate" hreflang="fr" href="https://socialstream.ninja/fr/docs/video-restreaming.html">
+<link rel="alternate" hreflang="de" href="https://socialstream.ninja/de/docs/video-restreaming.html">
+<link rel="alternate" hreflang="ja" href="https://socialstream.ninja/ja/docs/video-restreaming.html">
+<link rel="alternate" hreflang="zh-cn" href="https://socialstream.ninja/zh-cn/docs/video-restreaming.html">
+<link rel="alternate" hreflang="zh-tw" href="https://socialstream.ninja/zh-tw/docs/video-restreaming.html">
+<link rel="alternate" hreflang="it" href="https://socialstream.ninja/it/docs/video-restreaming.html">
+<link rel="alternate" hreflang="pl" href="https://socialstream.ninja/pl/docs/video-restreaming.html">
+<link rel="alternate" hreflang="ko" href="https://socialstream.ninja/ko/docs/video-restreaming.html">
+<link rel="alternate" hreflang="uk" href="https://socialstream.ninja/uk/docs/video-restreaming.html">
+<link rel="alternate" hreflang="ar" href="https://socialstream.ninja/ar/docs/video-restreaming.html">
+<link rel="alternate" hreflang="tr" href="https://socialstream.ninja/tr/docs/video-restreaming.html">
+<link rel="alternate" hreflang="cs" href="https://socialstream.ninja/cs/docs/video-restreaming.html">
+<link rel="alternate" hreflang="th" href="https://socialstream.ninja/th/docs/video-restreaming.html">
+<link rel="alternate" hreflang="et" href="https://socialstream.ninja/et/docs/video-restreaming.html">
+<!-- ssn-languages:end --></head>
+<body class="visual-guide">
+    <header class="site-header"><div class="site-bar"><a class="site-brand" href="../index.html"><img src="../icons/logo.svg" width="32" height="32" alt=""><span>Social Stream Ninja</span></a><nav class="site-nav" id="ssn-site-nav" aria-label="Main navigation"><a href="../index.html">Home</a><a href="../docs/features.html">Features</a><a href="../docs/inspiration.html">Inspiration</a><a href="../docs/download.html">Download</a><a href="../docs/guides.html">Guides</a><a href="../docs/supported-sites.html">Supported Sites</a><a href="../docs/overlay-gallery.html">Overlay Gallery</a><a href="../docs/support.html">Support</a></nav><div class="site-actions"><!-- ssn-languages:start --><details class="site-language-picker" data-site-language-picker data-copy-markdown-ignore><summary title="English"><span aria-hidden="true">🌐 </span><span lang="en">English</span></summary><div class="site-language-options"><a class="site-language-link" href="video-restreaming.html" lang="en" hreflang="en" aria-current="true">English</a><a class="site-language-link" href="../es/docs/video-restreaming.html" lang="es" hreflang="es">Español</a><a class="site-language-link" href="../pt-br/docs/video-restreaming.html" lang="pt-br" hreflang="pt-br">Português (Brasil)</a><a class="site-language-link" href="../ru/docs/video-restreaming.html" lang="ru" hreflang="ru">Русский</a><a class="site-language-link" href="../fr/docs/video-restreaming.html" lang="fr" hreflang="fr">Français</a><a class="site-language-link" href="../de/docs/video-restreaming.html" lang="de" hreflang="de">Deutsch</a><a class="site-language-link" href="../ja/docs/video-restreaming.html" lang="ja" hreflang="ja">日本語</a><a class="site-language-link" href="../zh-cn/docs/video-restreaming.html" lang="zh-cn" hreflang="zh-cn">简体中文</a><a class="site-language-link" href="../zh-tw/docs/video-restreaming.html" lang="zh-tw" hreflang="zh-tw">繁體中文</a><a class="site-language-link" href="../it/docs/video-restreaming.html" lang="it" hreflang="it">Italiano</a><a class="site-language-link" href="../pl/docs/video-restreaming.html" lang="pl" hreflang="pl">Polski</a><a class="site-language-link" href="../ko/docs/video-restreaming.html" lang="ko" hreflang="ko">한국어</a><a class="site-language-link" href="../uk/docs/video-restreaming.html" lang="uk" hreflang="uk">Українська</a><a class="site-language-link" href="../ar/docs/video-restreaming.html" lang="ar" hreflang="ar">العربية</a><a class="site-language-link" href="../tr/docs/video-restreaming.html" lang="tr" hreflang="tr">Türkçe</a><a class="site-language-link" href="../cs/docs/video-restreaming.html" lang="cs" hreflang="cs">Čeština</a><a class="site-language-link" href="../th/docs/video-restreaming.html" lang="th" hreflang="th">ไทย</a><a class="site-language-link" href="../et/docs/video-restreaming.html" lang="et" hreflang="et">Eesti</a></div></details><!-- ssn-languages:end --><button class="site-theme" type="button" aria-label="Switch theme"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18Z" fill="currentColor" stroke="none"/></svg></button><button class="site-menu" type="button" aria-label="Open navigation menu" aria-expanded="false" aria-controls="ssn-site-nav"><span aria-hidden="true">&#9776;</span></button></div></div></header>
+
+    <section class="page-hero">
+        <div class="container">
+            <h1>Multistream video to YouTube, Twitch and Kick</h1>
+            <p>Open Multistream in the standalone app to send one video feed to several channels. If you use an encoder such as OBS, send its output directly to the app. If your broadcast is already live on YouTube, Twitch or Kick, you can use its watch link.</p>
+            <p><a href="download.html#standalone">Get the standalone desktop app</a> or <a href="SSN-App-OBS-YouTube-Twitch-Kick.pdf">download the illustrated setup guide (PDF)</a>.</p>
+        </div>
+    </section>
+
+    <main class="guide-section">
+        <div class="container">
+            <nav class="guide-jump-links" aria-label="On this page">
+                <a href="#youtube-feed">Open your live broadcast</a>
+                <a href="#playback">Read the playback status</a>
+                <a href="#destinations">Go live on Twitch and Kick</a>
+                <a href="#obs-input">Send video directly from OBS</a>
+                <a href="#two-qualities">Use two video qualities</a>
+            </nav>
+
+            <section class="guide-card">
+                <h2 id="youtube-feed">Open your live YouTube broadcast</h2>
+                <p>Start your usual OBS stream to YouTube. You can keep your existing 1440p60 settings. SSN reads a playback version from YouTube, so OBS only has to encode this stream once. YouTube supplies the playback quality.</p>
+                <img alt="OBS sends the original stream to YouTube. SSN App reads it from YouTube and sends a copy to Twitch and another to Kick." height="88" src="images/guides/restream-youtube-flow.svg" style="display:block;width:100%;max-width:74rem;height:auto;margin:1.4rem 0" width="552">
+                <div class="guide-step-layout">
+                    <div>
+                        <h3>Choose the broadcast</h3>
+                        <p>In <strong>Multistream</strong>, choose <strong>From a live broadcast</strong>. Paste the link you use to watch your stream and click <strong>Open stream</strong>. You can also select a saved source or connected YouTube channel. A chat popout link opens the matching video.</p>
+                    </div>
+                    <figure class="guide-shot">
+                        <a href="images/guides/restream-open-link.png"><img alt="From a live broadcast selected above the Live video link field and Open stream button." height="331" loading="lazy" src="images/guides/restream-open-link.png" width="834"></a>
+                    </figure>
+                </div>
+                <h3 id="playback">Can SSN play the video?</h3>
+                <div class="guide-step-layout">
+                    <div>
+                        <p>Look below the player buttons. <strong>Ready to restream</strong> means SSN found your live video. Skip sign-in and <a href="#destinations">add your destinations</a>. Twitch and Kick start receiving video when you press <strong>Start</strong> beside their names.</p>
+                        <p>Use <strong>Sign in to YouTube...</strong> only if YouTube asks for an account to watch the broadcast.</p>
+                    </div>
+                    <figure class="guide-shot">
+                        <a href="images/guides/restream-youtube-playback.png"><img alt="YouTube input showing Show YouTube player and the Ready to restream status." height="288" loading="lazy" src="images/guides/restream-youtube-playback.png" width="571"></a>
+                    </figure>
+                </div>
+                <details>
+                    <summary>YouTube playback is waiting or stopped</summary>
+                    <p>Confirm your broadcast is live, then choose <strong>Show YouTube player</strong> to see what YouTube is showing. If you see a Play button, press it. Return to SSN and choose <strong>Retry playback</strong> if it appears.</p>
+                    <p>If YouTube requests a login, choose <strong>Sign in to YouTube...</strong> in SSN. Use a Google account that can watch this broadcast. Close the sign-in window when finished. SSN checks the video again using that account.</p>
+                    <p>After a playback error, wait for <strong>Ready to restream</strong> and click <strong>Start</strong> beside each destination again. If YouTube repeatedly stops your own broadcast, <a href="#obs-input">send the video directly from OBS</a>.</p>
+                </details>
+                <details><summary>I'm already capturing chat from this source</summary><p>In the source gear, choose <strong>Open in Multistream...</strong> to use the saved source. For a YouTube channel with several live broadcasts, choose the one to send. Chat can continue in its current mode.</p></details>
+                <details><summary>I have a Meshcast viewer link</summary><p>In <strong>Sources and Settings</strong>, choose <strong>Add other source</strong> and paste the viewer link. Enable <strong>Local video feed</strong> in the source gear. In <strong>Multistream &gt; From a live broadcast</strong>, pick it under <strong>Local video feeds</strong>. To play it on this computer, use <strong>Copy local playback URL</strong> in its gear.</p></details>
+                <details><summary>My app has different menus</summary><p>In older versions, the source gear shortcut is called <strong>Restream video...</strong> or <strong>Restream...</strong>. If your app has no Multistream tab, look under <strong>File</strong> for <strong>Restream video...</strong> or <strong>RTMP Input...</strong>. If you only see RTMP Input, update the desktop app to use watch links.</p></details>
+            </section>
+
+            <section class="guide-card">
+                <h2 id="destinations">Go live on Twitch and Kick</h2>
+                <p>Each destination is a channel you want to broadcast to. Its <strong>stream key</strong> gives SSN permission to send video to that channel. Passthrough is automatic. Each channel receives a copy of the encoded video and audio from your input.</p>
+                <div class="guide-step-layout">
+                    <div>
+                        <h3>Save your channels</h3>
+                        <ol>
+                            <li>Click <strong>Add destination...</strong> and choose <strong>Twitch</strong>. Use <strong>Open Twitch dashboard</strong> to find your primary stream key. Paste it into SSN and click <strong>Save destination</strong>. <a href="https://help.twitch.tv/s/article/twitch-stream-key-faq?language=en_US">Twitch stream key help</a>.</li>
+                            <li>Click <strong>Add destination...</strong> and choose <strong>Kick</strong>. Copy the server URL and stream key from <strong>Channel &gt; Stream URL and Key</strong> in your Kick dashboard. Paste both into SSN and save. <a href="https://help.kick.com/en/articles/14994318-obs-or-streamlabs-not-connecting-to-kick">Kick stream key help</a>.</li>
+                        </ol>
+                        <p>If SSN asks for FFmpeg, click <strong>Choose FFmpeg...</strong> and select the executable (<code>ffmpeg.exe</code> on Windows). <a href="https://ffmpeg.org/download.html">Download FFmpeg</a>.</p>
+                    </div>
+                    <figure class="guide-shot">
+                        <a href="images/guides/restream-destinations.png"><img alt="Twitch destination form with Open Twitch dashboard, stream key and Save destination." height="323" loading="lazy" src="images/guides/restream-destinations.png" width="655"></a>
+                    </figure>
+                </div>
+                <div class="guide-step-layout">
+                    <div>
+                        <h3>Start each broadcast</h3>
+                        <p>Click <strong>Start</strong> beside each channel you want live. Look for <strong>Streaming</strong>, then check picture and sound in that channel's dashboard preview.</p>
+                        <p>Keep SSN App running. You can switch tabs and keep using chat. To stop one channel, return to <strong>Multistream</strong> and click <strong>Stop</strong> beside it. If the row says <strong>In use by another source</strong>, choose <strong>View input</strong> first.</p>
+                    </div>
+                    <figure class="guide-shot">
+                        <a href="images/guides/restream-start-channels.png"><img alt="A separate Start button beside each saved Twitch and Kick destination." height="346" loading="lazy" src="images/guides/restream-start-channels.png" width="686"></a>
+                    </figure>
+                </div>
+                <details><summary>I also want to send a direct OBS input to YouTube</summary><p>Choose <strong>YouTube</strong> in the destination form. Use <strong>Open YouTube Studio</strong> to get the stream URL and key. Skip this destination if OBS already sends that broadcast to YouTube.</p></details>
+            </section>
+
+            <section class="guide-card">
+                <h2 id="obs-input">Stream directly from OBS with one video encode</h2>
+                <div class="guide-step-layout">
+                    <div>
+                        <p>Use this route when all your channels can take the same picture and sound. OBS encodes once, and the app sends a copy to each destination.</p>
+                        <ol>
+                            <li>On the same computer as OBS, open <strong>Multistream &gt; From OBS or an encoder</strong> and turn on <strong>Enable RTMP input</strong>.</li>
+                            <li>In OBS, open <strong>Settings &gt; Stream</strong> and choose <strong>Custom...</strong>. Use the app's <strong>Copy server URL</strong> and <strong>Copy stream key</strong> buttons to fill in the matching OBS fields.</li>
+                            <li>Use H.264 video and AAC audio. For example, use 1920 &times; 1080 at 60 fps, 6,000 kbps CBR and a 2-second keyframe interval for YouTube, Twitch and Kick.</li>
+                            <li>Click <strong>Start Streaming</strong> in OBS. When the app shows <strong>Receiving video</strong>, <a href="#destinations">add your destinations</a>.</li>
+                        </ol>
+                    </div>
+                    <figure class="guide-shot">
+                        <a href="images/guides/restream-rtmp-input.png"><img src="images/guides/restream-rtmp-input.png" width="573" height="346" alt="RTMP input enabled and waiting for an encoder, with buttons to copy the server URL and stream key."></a>
+                    </figure>
+                </div>
+            </section>
+
+            <section class="guide-card">
+                <h2 id="two-qualities">Keep YouTube at 1440p60 and Twitch and Kick at 1080p60</h2>
+                <p>For a fixed 6,000 kbps output to Twitch and Kick, use two OBS video encodes. The standalone app shares the 1080p encode between both channels.</p>
+                <ol>
+                    <li>For example, send 2560 &times; 1440 at 60 fps to YouTube using H.265 at 10,000 kbps on the main OBS output.</li>
+                    <li>In <strong>Multistream &gt; From OBS or an encoder</strong>, turn on <strong>Enable RTMP input</strong>. In your OBS multistream plugin, create one extra output with the app's server URL and key. In <a href="https://obsproject.com/forum/resources/aitum-multistream.1991/">Aitum Multistream</a>, choose <strong>Main Outputs &gt; Add Output &gt; Other Service</strong>.</li>
+                    <li>In that output's <strong>Advanced Settings</strong>, select a hardware H.264 encoder, enable <strong>Rescale Output</strong> and set 1920 &times; 1080 at 60 fps. Use 6,000 kbps CBR, a 2-second keyframe interval and AAC audio.</li>
+                    <li>Start both OBS outputs. When <strong>RTMP input</strong> shows <strong>Receiving video</strong>, start Twitch and Kick there. If either is already streaming from the YouTube source, stop that destination on the source first.</li>
+                </ol>
+                <p>Allow more than 22 Mbps of upload capacity for this setup. The three video uploads use about 10 + 6 + 6 Mbps, plus audio and network overhead.</p>
+            </section>
+        </div>
+    </main>
+
+    <footer>
+        <div class="container">
+            <div class="footer-bottom">
+                <p>&copy; <span id="current-year">2026</span> Social Stream Ninja. GPLv3.0 License.</p>
+            </div>
+        </div>
+    </footer>
+
+    <script data-copy-markdown src="js/main.js"></script>
+    <script>
+        document.getElementById("current-year").textContent = new Date().getFullYear();
+    </script>
+</body>
+</html>

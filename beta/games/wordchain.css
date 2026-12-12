@@ -1,0 +1,68 @@
+/*! Copyright (c) Social Stream Ninja contributors. https://socialstream.ninja/games/wordchain.css
+ * SPDX-License-Identifier: GPL-3.0-only
+ * When redistributing, retain the copyright, license and warranty notices. Mark and date modifications.
+ */
+* { box-sizing:border-box; }
+html, body { width:100%; height:100%; }
+body {
+    margin:0; overflow:hidden; color:#f5fcff; font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    background:radial-gradient(ellipse at 55% 32%,#204855,transparent 66%),linear-gradient(145deg,#08192d,#0b2731 60%,#062029);
+}
+body.transparent { background:transparent; }
+body:not(.transparent):before {
+    content:""; position:absolute; width:100%; height:100%; opacity:.32;
+    background:radial-gradient(circle,#6ca5ad 0 .12vmin,transparent .2vmin) center / 3vmin 3vmin;
+    -webkit-mask-image:radial-gradient(ellipse,transparent 40%,black);
+    mask-image:radial-gradient(ellipse,transparent 40%,black);
+}
+#game-container { position:fixed; top:0; left:0; width:100%; height:100%; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:3vmin; overflow:hidden; }
+.chip, .score-entry {
+    display:flex; align-items:center; border-radius:5vmin; background:rgba(5,20,36,.86);
+    border:1px solid rgba(183,227,235,.21); box-shadow:0 .6vmin 1.5vmin #00101c35; font-variant-numeric:tabular-nums;
+}
+#stats { flex:none; padding:1vmin 3vmin; font-size:4.6vmin; font-weight:800; line-height:1.18; }
+#stats svg { width:1em; height:1em; margin-right:1.2vmin; fill:none; stroke:currentColor; stroke-width:3; stroke-linecap:round; color:#78efce; }
+#length, #timer-chip { display:flex; align-items:center; }
+#length { border-left:1px solid #c7f7ff44; margin-left:2.4vmin; padding-left:2.4vmin; }
+#length svg { color:#ffce64; }
+#timer-chip.low, #timer-chip.low svg { color:#ff957a; }
+#timer-chip.bonus { animation:bonusPop .6s ease-out; }
+#chain-container { flex:none; display:flex; align-items:center; max-width:96%; height:7vmin; margin-top:4vmin; overflow:hidden; white-space:nowrap; }
+.chain-word { flex:none; max-width:100%; overflow:hidden; text-overflow:ellipsis; font-size:3.2vmin; font-weight:700; color:#a3c1cc; text-shadow:0 1px 4px #061928; }
+.chain-word:after { content:"\203A"; margin:0 1.55vmin; color:#78efce; }
+.chain-word:last-child { display:none; }
+#word-row { flex:none; margin-top:1vmin; }
+#word-display { width:max-content; font-size:18vmin; font-weight:850; line-height:1.12; letter-spacing:.012em; white-space:nowrap; text-shadow:0 .033em #9ebfca,0 .07em .07em #05162570; }
+#word-display .last-letter, #next-word #next-letter {
+    background:linear-gradient(#b3ffe4,#64e2bd); color:#073a38; text-shadow:0 .02em #c6fff4;
+    box-shadow:inset 0 .018em #fff9,0 .055em #239c89,0 .085em .09em #051b2499;
+}
+#word-display .last-letter { display:inline-block; margin-left:.08em; padding:0 .14em; border-radius:.15em; }
+#credit { flex:none; display:flex; align-items:center; justify-content:center; max-width:92%; height:6vmin; margin-top:2.8vmin; font-size:3.5vmin; font-weight:700; line-height:1.3; color:#d4e4ee; }
+#author { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; text-shadow:0 2px 4px #061928; }
+#earned:not(:empty) { margin-left:1.5vmin; color:#ffda73; font-weight:800; text-shadow:0 2px 4px #061928; }
+#next-word { flex:none; display:flex; align-items:center; margin-top:4vmin; }
+#next-word .tile { width:12vmin; height:12vmin; margin:0 .9vmin; display:flex; align-items:center; justify-content:center; border-radius:2.2vmin; border:.43vmin dashed #76a1a9; background:#091f2e7d; font-size:8vmin; font-weight:800; line-height:1; }
+#next-word #next-letter { border:0; }
+#next-word.closed { visibility:hidden; }
+#score-list { flex:none; display:flex; justify-content:center; max-width:100%; min-height:7vmin; margin-top:6vmin; }
+.score-entry { min-width:0; margin:.6vmin 1vmin; padding:1vmin 2.2vmin 1vmin 1.6vmin; font-size:3.2vmin; font-weight:700; line-height:1.3; }
+.score-entry .score-name { min-width:0; margin:0 1.8vmin 0 1vmin; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.score-entry .score-points { flex:none; white-space:nowrap; color:#ffd866; font-variant-numeric:tabular-nums; }
+.score-entry .score-points small { font-size:.62em; font-weight:700; color:#a9b9c5; }
+.combo-indicator { margin-left:1.6vmin; font-weight:800; padding:.1em .6em; border-radius:4vmin; background:#ffd866; color:#2b2000; animation:comboFlash 1.1s ease-out forwards; pointer-events:none; }
+.wrong-answer { animation:shake .4s ease-out; }
+@keyframes comboFlash { 0% { opacity:0; transform:rotate(8deg) scale(.5); } 25% { opacity:1; transform:rotate(8deg) scale(1.1); } 80% { opacity:1; transform:rotate(8deg) scale(1); } 100% { opacity:0; transform:rotate(8deg) scale(1); } }
+@keyframes bonusPop { 0% { transform:scale(1); } 40% { transform:scale(1.12); } 100% { transform:scale(1); } }
+@keyframes shake { 25% { transform:translateX(-1.2vmin); } 75% { transform:translateX(1.2vmin); } }
+@media (max-aspect-ratio:4/5) {
+    #stats { font-size:6vmin; }
+    #chain-container { margin-top:7vmin; }
+    .chain-word { font-size:3.8vmin; }
+    #credit { margin-top:3vmin; font-size:4.2vmin; }
+    #next-word { margin-top:6vmin; }
+    #next-word .tile { width:16vmin; height:16vmin; font-size:11vmin; border-radius:3.4vmin; }
+    #score-list { flex-direction:column; align-items:center; margin-top:7vmin; }
+    .score-entry { max-width:86vmin; margin:.8vmin 0; font-size:4vmin; padding:1.4vmin 3vmin 1.4vmin 2vmin; }
+}
+@media (prefers-reduced-motion:reduce) { * { animation:none!important; transition:none!important; } }

@@ -1,0 +1,11 @@
+{
+  "strings": {
+    "An AI sidekick you can talk to on stream. It can read your chat too.": "Tehisarust kaaslane, kellega saad otseülekande ajal rääkida. Ta saab ka vestlust lugeda.",
+    "Combine your supported platform chats in one dock.": "Koonda toetatud platvormide vestlused ühele paneelile.",
+    "Control the app directly from Stream Deck, MIDI controllers, or keyboard shortcuts.": "Juhi rakendust Stream Decki, MIDI-kontrolleri või kiirklahvidega.",
+    "Create interactive bot commands and automated responses for your chat.": "Loo vestluse jaoks botikäske ja automaatvastuseid.",
+    "Details": "Üksikasjad",
+    "The sound is great today!": "Heli on täna suurepärane!",
+    "Use overlay themes, custom fonts, colors, and CSS to match the show.": "Kohanda ülekatteid teemade, fontide, värvide ja CSS-i abil oma saate stiiliga."
+  }
+}

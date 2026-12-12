@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="tr" data-site-root="../../" data-site-language="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="robots" content="index, follow, max-image-preview:large">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Social Stream Ninja">
+    <meta property="og:locale" content="tr_TR">
+    <meta property="og:url" content="https://socialstream.ninja/tr/docs/features.html">
+    <meta property="og:title" content="Sohbet, OBS katmanları ve otomasyon - Social Stream Ninja">
+    <meta property="og:description" content="Social Stream Ninja özelliklerini keşfedin: birleştirilmiş canlı sohbet, OBS katmanları, metinden konuşma, yapay zekâ yardımcı sunucuları, sohbet oyunları, moderasyon ve yayın otomasyonu.">
+    <meta property="og:image" content="https://socialstream.ninja/media/logo.png">
+    <meta property="og:image:width" content="1024">
+    <meta property="og:image:height" content="1024">
+    <meta property="og:image:alt" content="Social Stream Ninja logosu">
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:url" content="https://socialstream.ninja/tr/docs/features.html">
+    <meta name="twitter:title" content="Sohbet, OBS katmanları ve otomasyon - Social Stream Ninja">
+    <meta name="twitter:description" content="Social Stream Ninja özelliklerini keşfedin: birleştirilmiş canlı sohbet, OBS katmanları, metinden konuşma, yapay zekâ yardımcı sunucuları, sohbet oyunları, moderasyon ve yayın otomasyonu.">
+    <meta name="twitter:image" content="https://socialstream.ninja/media/logo.png">
+    <meta name="twitter:image:alt" content="Social Stream Ninja logosu">
+    <script>
+        // Apply dark mode immediately to prevent flash
+        (function() {
+            const savedTheme = localStorage.getItem('darkMode');
+            const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+
+            if (savedTheme === 'true' || (savedTheme !== 'false' && prefersDark)) {
+                document.documentElement.classList.add('dark-mode');
+            }
+        })();
+    </script>
+
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sohbet, OBS katmanları ve otomasyon - Social Stream Ninja</title>
+    <link rel="stylesheet" href="../../docs/css/styles.css">
+	<link rel="stylesheet" href="../../docs/css/features-page.css">
+	<link rel="stylesheet" href="../../docs/css/chat-demo.css">
+	<script src="../../docs/js/chat-demo.js" defer></script>
+    <link rel="icon" href="../../icons/favicon.ico" type="image/x-icon">
+    <meta name="description" content="Social Stream Ninja özelliklerini keşfedin: birleştirilmiş canlı sohbet, OBS katmanları, metinden konuşma, yapay zekâ yardımcı sunucuları, sohbet oyunları, moderasyon ve yayın otomasyonu.">
+    <link rel="canonical" href="https://socialstream.ninja/tr/docs/features.html">
+<link rel="stylesheet" href="../../docs/css/site-shell.css">
+<script src="../../docs/js/site-shell.js"></script>
+
+<meta name="ssn-site-translation" content="tr">
+<script id="ssn-site-language" type="application/json">{"language":"tr","page":"docs/features.html","pages":["index.html","privacy.html","TOS.html","beta.html","fonts.html","docs/ai-cohost-guide.html","docs/ai-modes-guide.html","docs/ai-overlay-builder-guide.html","docs/alert-effects.html","docs/alerts-and-chat-commands.html","docs/alerts-customization-guide.html","docs/animated-stream-backgrounds.html","docs/breaks.html","docs/channel-names-guide.html","docs/chat-customization-guide.html","docs/chat-games.html","docs/chat-history-guide.html","docs/chat-relay-guide.html","docs/chat-voices.html","docs/chatbot-basics-guide.html","docs/chatbot-knowledge-guide.html","docs/commands.html","docs/commerce-boards.html","docs/commerce-customization-guide.html","docs/community-customization-guide.html","docs/creator-store-setup.html","docs/credits-customization-guide.html","docs/credits-roll-guide.html","docs/custom-fonts.html","docs/desktop-app-wont-open.html","docs/dock-live-guide.html","docs/download.html","docs/effects-customization-guide.html","docs/event-flow-recipes.html","docs/event-overlays.html","docs/event-reference.html","docs/events-alerts-compatibility.html","docs/export-settings-for-support.html","docs/external-overlay-sources.html","docs/featured-customization-guide.html","docs/features.html","docs/first-time-chatters.html","docs/game-overlay-troubleshooting.html","docs/games-gallery.html","docs/getting-started.html","docs/giveaway-customization-guide.html","docs/giveaway-guide.html","docs/giveaway-points-guide.html","docs/goals-customization-guide.html","docs/guides.html","docs/headless-server-guide.html","docs/hype-train-top-bar.html","docs/index.html","docs/inspiration.html","docs/joystick-setup.html","docs/kick-setup-authentication.html","docs/knowledge-base.html","docs/llm-control-guide.html","docs/local-services-guide.html","docs/local-tts.html","docs/local-websocket-server-guide.html","docs/loyalty-points-guide.html","docs/making-games.html","docs/media-customization-guide.html","docs/media-hosting-event-flow.html","docs/meld-guide.html","docs/moderation-filtering-guide.html","docs/monetization.html","docs/multiple-overlays-guide.html","docs/music.html","docs/name-colors.html","docs/ninjabacker.html","docs/obs-control-dock-guide.html","docs/obs-quick-start.html","docs/obs-studio-guide.html","docs/obs-troubleshooting.html","docs/on-screen-chat-overlay.html","docs/overlay-customization-guide.html","docs/overlay-gallery.html","docs/overlay-template-quick-start.html","docs/platform-setup-picker.html","docs/poll-customization-guide.html","docs/polls-giveaways-waitlists-guide.html","docs/product-controls.html","docs/reactions-guide.html","docs/safe-updates-backups.html","docs/services.html","docs/sessions-passwords-relay-modes.html","docs/settings.html","docs/shopify-setup.html","docs/source-types-guide.html","docs/speechify-setup-guide.html","docs/ssapp.html","docs/standalone-app-modes.html","docs/stats-customization-guide.html","docs/sticker-gallery.html","docs/stream-celebrations.html","docs/streamdeck-event-flow.html","docs/streamelements-chat-guide.html","docs/support.html","docs/supported-sites.html","docs/templates.html","docs/test-message-guide.html","docs/thermal-printer-guide.html","docs/ticker-customization-guide.html","docs/tikfinity-setup.html","docs/tiktok-app-modes-guide.html","docs/tiktok-guide.html","docs/tiktok-quick-start.html","docs/tiktok-signing.html","docs/timer-customization-guide.html","docs/tip-jar-goal-meter.html","docs/transparent-dock-non-obs.html","docs/tts-setup-guide.html","docs/tts.html","docs/twitch-bot-account-chatbot.html","docs/twitch-eventsub-setup.html","docs/vdo-native-social-stream-guide.html","docs/video-restreaming.html","docs/video-stats-bitrate.html","docs/waitlist-customization-guide.html","docs/windows-administrator-mode.html","docs/youtube-project-setup.html","docs/youtube-setup-guide.html","actions/event-flow-guide.html","actions/obs-control-guide.html","actions/state-nodes-guide.html","actions/user-memory-guide.html","lite/guide.html","streamdeck/index.html","games/templates/coin-rocket.html","games/templates/support-goal.html","games/templates/event-garden.html"],"ui":{"Hello from Toronto!":"Toronto'dan selam!","First time catching you live":"İlk kez canlı yayınına denk geldim","That was a new record.":"Bu yeni bir rekordu.","Replay that last jump!":"Son atlayışı tekrar göster!","For the victory lap!":"Zafer turu için!","The sound is great today":"Bugün ses çok iyi","One more round?":"Bir tur daha mı?","gg":"Güzel oyundu","Love the new setup":"Yeni düzeni çok sevdim","Watching from the train":"Trenden izliyorum","Switch to light theme":"Açık temaya geç","Switch to dark theme":"Koyu temaya geç","Light mode":"Açık mod","Dark mode":"Koyu mod","Open navigation menu":"Gezinme menüsünü aç","Close navigation menu":"Gezinme menüsünü kapat","Copy this document as Markdown to the clipboard":"Bu belgeyi Markdown biçiminde panoya kopyala","Copy Markdown":"Markdown'ı kopyala","Copying…":"Kopyalanıyor…","Markdown copied":"Markdown kopyalandı","Copy failed":"Kopyalama başarısız","Copy comprehensive Markdown for an AI assistant":"Bir yapay zekâ asistanı için kapsamlı Markdown'ı kopyala","Copy this documentation page as Markdown for an AI assistant":"Bu belge sayfasını bir yapay zekâ asistanı için Markdown olarak kopyala"},"strings":{"$10-50/month subscription":"Aylık 10–50 ABD doları abonelik",", Stripe, Ko-Fi, Buy Me A Coffee)":", Stripe, Ko-Fi, Buy Me A Coffee)","1-5 platforms":"1–5 platform","100+ platforms":"100'den fazla platform","AI & LLM Integration":"Yapay zekâ ve LLM entegrasyonu","AI Co-Host":"Yapay zekâ yardımcı sunucusu","AI Integration":"Yapay zekâ entegrasyonu","API Keys Required":"Gerekli API anahtarları","Active Discord community":"Etkin Discord topluluğu","Advanced Streaming Tools":"Gelişmiş yayın araçları","Alternative Streaming":"Alternatif yayın platformları","Amazon Chime":"Amazon Chime","Amazon Live":"Amazon Live","An AI sidekick you can talk to on stream. It can read your chat too.":"Yayında konuşabileceğiniz AI yardımcısı. Sohbetinizi de okuyabilir.","Animation options including fade and swipe effects":"Solma ve kaydırma efektleri dahil animasyon seçenekleri","Auto or manual message selection":"Otomatik veya elle mesaj seçimi","Automated greetings and responses":"Otomatik selamlamalar ve yanıtlar","Automatic message relaying between platforms":"Platformlar arasında otomatik mesaj aktarımı","Bilibili.com":"Bilibili.com","Bilibili.tv":"Bilibili.tv","Bluesky":"Bluesky","Bot Commands & Auto-Response":"Bot komutları ve otomatik yanıt","Bring your chats together, put your audience on screen, and make each stream your own.":"Sohbetlerinizi birleştirin, izleyicilerinizi ekrana taşıyın ve her yayını kendinize göre şekillendirin.","Built-in commands for common interactions":"Yaygın etkileşimler için yerleşik komutlar","Built-in mini-games":"Yerleşik mini oyunlar","CSS styling for complete visual control":"Tam görsel kontrol için CSS biçimlendirme","Castyr":"Castyr","Chat history database with search":"Arama özellikli sohbet geçmişi veritabanı","Chzzk.naver.com":"Chzzk.naver.com","Closed ecosystem":"Kapalı ekosistem","Combine your supported platform chats in one dock.":"Desteklenen platform sohbetlerinizi tek panelde birleştirin.","Commands & API":"Komutlar ve API","Community":"Topluluk","Community Support":"Topluluk desteği","Competitors":"Rakipler","Consolidates your live social messaging streams and more. Free and open source.":"Canlı sosyal mesaj akışlarınızı ve daha fazlasını birleştirir. Ücretsiz ve açık kaynaklıdır.","Contribute":"Katkıda bulunun","Control the app directly from Stream Deck, MIDI controllers, or keyboard shortcuts.":"Uygulamayı doğrudan Stream Deck, MIDI denetleyicileri veya klavye kısayollarıyla kontrol edin.","Cost":"Maliyet","Cozy.tv":"Cozy.tv","Create interactive bot commands and automated responses for your chat.":"Sohbetiniz için etkileşimli bot komutları ve otomatik yanıtlar oluşturun.","Create interactive polls, votes, and host giveaways, all with customizable themes.":"Özelleştirilebilir temalarla etkileşimli anketler ve oylamalar oluşturun, çekilişler düzenleyin.","Credits roll and tip jar displays":"Kayan jenerik ve bahşiş kavanozu görünümleri","Crowdcast.io":"Crowdcast.io","Custom JavaScript support":"Özel JavaScript desteği","Custom command logic with a scriptable plugin file":"Betik yazılabilir eklenti dosyasıyla özel komut mantığı","Customizable voice, pitch, and speaking rate":"Özelleştirilebilir ses, ses perdesi ve konuşma hızı","Customizable with CSS for perfect integration with your stream's aesthetic":"Yayınınızın tarzına tam uyum için CSS ile özelleştirilebilir","Customization":"Özelleştirme","Customization Guide":"Özelleştirme kılavuzu","Deep Customization":"Kapsamlı özelleştirme","Discord":"Discord","Display selected messages on stream with customizable themes and animations.":"Seçili mesajları özelleştirilebilir temalar ve animasyonlarla yayında gösterin.","Don't see your platform?":"Platformunuzu göremiyor musunuz?","Donate":"Bağış yapın","Donation integration (":"Bağış entegrasyonu (","Download":"İndir","Download Now":"Şimdi indir","Explore 126 stream ideas":"126 yayın fikrini keşfedin","Explore Social Stream Ninja features: combined live chat, OBS overlays, text-to-speech, AI cohosts, chat games, moderation and stream automation.":"Social Stream Ninja özelliklerini keşfedin: birleştirilmiş canlı sohbet, OBS katmanları, metinden konuşma, yapay zekâ yardımcı sunucuları, sohbet oyunları, moderasyon ve yayın otomasyonu.","Extensions":"Uzantılar","FAQ":"SSS","Facebook Live":"Facebook Live","Feature":"Öne çıkar","Featured Chat Overlay":"Öne çıkan sohbet katmanı","Features":"Özellikler","Free & Open Source":"Ücretsiz ve açık kaynaklı","Free system TTS support":"Ücretsiz sistem TTS desteği","GitHub":"GitHub","GitHub Repository":"GitHub deposu","Giveaway system with queue management":"Kuyruk yönetimli çekiliş sistemi","Google Meet":"Google Meet","Graphical polling system":"Grafiksel anket sistemi","Guides":"Kılavuzlar","Have your chat read aloud on stream. Free, with no account or API key.":"Sohbetiniz yayında sesli okunsun. Ücretsiz; hesap veya API anahtarı gerekmez.","Home":"Ana sayfa","IRC (Multiple networks)":"IRC (birden fazla ağ)","Inspiration":"İlham","Instagram Live":"Instagram Live","Installation Guide":"Kurulum kılavuzu","Interactive Games":"Etkileşimli oyunlar","Interactive mini-games including Battle Royale":"Battle Royal dahil etkileşimli mini oyunlar","International Platforms":"Uluslararası platformlar","Join our Discord":"Discord sunucumuza katılın","Kick.com":"Kick.com","Limited or extra cost":"Sınırlı veya ek ücretli","Limited or nonexistent":"Sınırlı veya yok","Limited templates":"Sınırlı şablonlar","LinkedIn Events":"LinkedIn Events","Live Chat, OBS Overlays and Automation - Social Stream Ninja":"Sohbet, OBS katmanları ve otomasyon - Social Stream Ninja","Live two-way chat messaging with Facebook, YouTube, Twitch, Zoom, and more":"Facebook, YouTube, Twitch, Zoom ve diğerleriyle canlı çift yönlü sohbet mesajlaşması","Livestorm.io":"Livestorm.io","Local models or cloud providers, including OpenAI, Gemini, xAI, Bedrock, OpenRouter, Groq, and custom compatible APIs":"OpenAI, Gemini, xAI, Bedrock, OpenRouter, Groq ve özel uyumlu API'ler dahil yerel modeller veya bulut sağlayıcıları","Local models, voice cohost, cloud providers, and custom APIs":"Yerel modeller, sesli yardımcı sunucu, bulut sağlayıcıları ve özel API'ler","Locals.com":"Locals.com","MIDI/Streamdeck control":"MIDI/Streamdeck kontrolü","Main navigation":"Ana gezinme","Major Streaming Platforms":"Başlıca yayın platformları","Message filtering and moderation":"Mesaj filtreleme ve moderasyon","Message queuing for organized highlighting":"Düzenli öne çıkarma için mesaj kuyruğu","Messaging Platforms":"Mesajlaşma platformları","Microsoft Teams":"Microsoft Teams","Moderation, translation, summaries, RAG context, and overlay building":"Moderasyon, çeviri, özetler, RAG bağlamı ve katman oluşturma","Multi-Platform Chat Integration":"Çoklu platform sohbet entegrasyonu","Multi-channel source icons to differentiate between platforms":"Platformları ayırt etmek için çok kanallı kaynak simgeleri","Multi-language support":"Çoklu dil desteği","Multimodal AI assistant":"Çok kipli yapay zekâ asistanı","Multimodal AI co-host capabilities":"Çok kipli yapay zekâ yardımcı sunucusu yetenekleri","Nimo.TV":"Nimo.TV","NinjaBacker: free, 0% platform commission":"NinjaBacker: ücretsiz, %0 platform komisyonu","No login or API keys needed for most platforms":"Çoğu platform için oturum açma veya API anahtarı gerekmez","NonOLive":"NonOLive","None for most platforms":"Çoğu platformda gerekmez","Not available":"Kullanılamaz","OBS audio capture support":"OBS ses yakalama desteği","OBS remote scene support":"OBS uzaktan sahne kontrolü desteği","Odysee.com":"Odysee.com","Open for contributions":"Katkılara açık","Open navigation menu":"Gezinme menüsünü aç","Optional ChatGPT browser capture with no API key":"API anahtarı gerektirmeyen, isteğe bağlı ChatGPT tarayıcı yakalama","Overlay Gallery":"Katman galerisi","Owncast":"Owncast","Picarto.tv":"Picarto.tv","Piczel.tv":"Piczel.tv","Platform Support":"Platform desteği","Powerful API":"Güçlü API","Pre-styled templates and themes":"Hazır biçimlendirilmiş şablonlar ve temalar","Premium TTS services integration (Google Cloud, ElevenLabs, Speechify)":"Ücretli TTS hizmetleri entegrasyonu (Google Cloud, ElevenLabs, Speechify)","Preview sticker rewards":"Çıkartma ödüllerini önizleyin","Primary and private chat bots with custom instructions and trigger rules":"Özel yönergeler ve tetikleme kurallarıyla ana ve özel sohbet botları","Privacy Policy":"Gizlilik politikası","Private AI chat bot interface":"Özel yapay zekâ sohbet botu arayüzü","Quick Links":"Hızlı bağlantılar","Ready to Transform Your Multi-Platform Streaming?":"Çoklu platform yayınınızı dönüştürmeye hazır mısınız?","Report an Issue":"Sorun bildirin","Required for most platforms":"Çoğu platform için gerekli","Resources":"Kaynaklar","Restream.io Chat":"Restream.io Chat","Rumble.com":"Rumble.com","SOOP Live":"SOOP Live","Seal Team Sloth":"Seal Team Sloth","See the full supported-platform list":"Desteklenen platformların tam listesini görün","Select messages via the dockable dashboard":"Yerleştirilebilir kontrol panelinden mesajları seçin","Server API for remote control":"Uzaktan kontrol için sunucu API'si","Sessions.us":"Sessions.us","SharePlay.tv":"SharePlay.tv","Slack":"Slack","Social Stream Ninja":"Social Stream Ninja","Social Stream Ninja logo":"Social Stream Ninja logosu","Social Stream Ninja works with 100+ platforms and services - here's a sample":"Social Stream Ninja 100'den fazla platform ve hizmetle çalışır; işte bazıları","Social Stream Ninja. GPLv3.0 License. Created by":"Social Stream Ninja. GPLv3.0 Lisansı. Geliştiren:","Source filtering and branding options":"Kaynak filtreleme ve marka görünümü seçenekleri","Specialized Platforms":"Özel amaçlı platformlar","Start using Social Stream Ninja today and take your audience engagement to the next level.":"Social Stream Ninja'yı bugün kullanmaya başlayın ve izleyici etkileşiminizi bir üst seviyeye taşıyın.","Steve Seguin":"Steve Seguin","Support":"Destek","Supported Platforms":"Desteklenen platformlar","Supported Sites":"Desteklenen siteler","Switch theme":"Temayı değiştir","Telegram":"Telegram","Templates":"Şablonlar","Terms of Service":"Hizmet koşulları","Text-to-Speech":"Metinden konuşma","The sound is great today!":"Bugün ses harika!","TikTok Live":"TikTok Live","Twitch.tv":"Twitch.tv","Two-way Chat":"Çift yönlü sohbet","URL parameters for easy configuration":"Kolay yapılandırma için URL parametreleri","Unlimited with CSS/JS":"CSS/JS ile sınırsız","Use overlay themes, custom fonts, colors, and CSS to match the show.":"Yayına uyum sağlamak için katman temaları, özel yazı tipleri, renkler ve CSS kullanın.","VKPlay.ru":"VKPlay.ru","VPZone.tv":"VPZone.tv","Varies by provider":"Sağlayıcıya göre değişir","Video Conferencing":"Video konferans","View Installation Guide":"Kurulum kılavuzunu görüntüleyin","Voice cohost that can hear you and receive selected live-chat messages":"Sizi duyabilen ve seçili canlı sohbet mesajlarını alabilen sesli yardımcı sunucu","Webex":"Webex","Webhook support for third-party integrations":"Üçüncü taraf entegrasyonlar için webhook desteği","WhatsApp Web":"WhatsApp Web","Why Choose Social Stream Ninja?":"Neden Social Stream Ninja?","Word cloud and custom GIF commands":"Kelime bulutu ve özel GIF komutları","X (Twitter) Live":"X (Twitter) Live","X.com":"X.com","Yes, on most platforms":"Evet, çoğu platformda","YouTube Live":"YouTube Live","Zoom.us":"Zoom.us","learn how to add it yourself":"kendiniz nasıl ekleyeceğinizi öğrenin","to request a new integration or":"yeni bir entegrasyon istemek için veya","with contributions from the community.":"topluluğun katkılarıyla."}}</script>
+<script src="../../docs/js/site-language.js"></script>
+<!-- ssn-languages:start -->
+<link rel="stylesheet" href="../../docs/css/site-language.css">
+<script src="../../docs/js/site-language-links.js" defer></script>
+<link rel="alternate" hreflang="en" href="https://socialstream.ninja/docs/features.html">
+<link rel="alternate" hreflang="x-default" href="https://socialstream.ninja/docs/features.html">
+<link rel="alternate" hreflang="es" href="https://socialstream.ninja/es/docs/features.html">
+<link rel="alternate" hreflang="pt-br" href="https://socialstream.ninja/pt-br/docs/features.html">
+<link rel="alternate" hreflang="ru" href="https://socialstream.ninja/ru/docs/features.html">
+<link rel="alternate" hreflang="fr" href="https://socialstream.ninja/fr/docs/features.html">
+<link rel="alternate" hreflang="de" href="https://socialstream.ninja/de/docs/features.html">
+<link rel="alternate" hreflang="ja" href="https://socialstream.ninja/ja/docs/features.html">
+<link rel="alternate" hreflang="zh-cn" href="https://socialstream.ninja/zh-cn/docs/features.html">
+<link rel="alternate" hreflang="zh-tw" href="https://socialstream.ninja/zh-tw/docs/features.html">
+<link rel="alternate" hreflang="it" href="https://socialstream.ninja/it/docs/features.html">
+<link rel="alternate" hreflang="pl" href="https://socialstream.ninja/pl/docs/features.html">
+<link rel="alternate" hreflang="ko" href="https://socialstream.ninja/ko/docs/features.html">
+<link rel="alternate" hreflang="uk" href="https://socialstream.ninja/uk/docs/features.html">
+<link rel="alternate" hreflang="ar" href="https://socialstream.ninja/ar/docs/features.html">
+<link rel="alternate" hreflang="tr" href="https://socialstream.ninja/tr/docs/features.html">
+<link rel="alternate" hreflang="cs" href="https://socialstream.ninja/cs/docs/features.html">
+<link rel="alternate" hreflang="th" href="https://socialstream.ninja/th/docs/features.html">
+<link rel="alternate" hreflang="et" href="https://socialstream.ninja/et/docs/features.html">
+<!-- ssn-languages:end --></head>
+<body>
+	<header class="site-header"><div class="site-bar"><a class="site-brand" href="../index.html"><img src="../../icons/logo.svg" width="32" height="32" alt=""><span>Social Stream Ninja</span></a><nav class="site-nav" id="ssn-site-nav" aria-label="Ana gezinme"><a href="../index.html">Ana sayfa</a><a href="features.html" aria-current="page">Özellikler</a><a href="inspiration.html">İlham</a><a href="download.html">İndir</a><a href="guides.html">Kılavuzlar</a><a href="supported-sites.html">Desteklenen siteler</a><a href="overlay-gallery.html">Katman galerisi</a><a href="support.html">Destek</a></nav><div class="site-actions"><!-- ssn-languages:start --><details class="site-language-picker" data-site-language-picker data-copy-markdown-ignore><summary title="Türkçe"><span aria-hidden="true">🌐 </span><span lang="tr">Türkçe</span></summary><div class="site-language-options"><a class="site-language-link" href="../../docs/features.html" lang="en" hreflang="en">English</a><a class="site-language-link" href="../../es/docs/features.html" lang="es" hreflang="es">Español</a><a class="site-language-link" href="../../pt-br/docs/features.html" lang="pt-br" hreflang="pt-br">Português (Brasil)</a><a class="site-language-link" href="../../ru/docs/features.html" lang="ru" hreflang="ru">Русский</a><a class="site-language-link" href="../../fr/docs/features.html" lang="fr" hreflang="fr">Français</a><a class="site-language-link" href="../../de/docs/features.html" lang="de" hreflang="de">Deutsch</a><a class="site-language-link" href="../../ja/docs/features.html" lang="ja" hreflang="ja">日本語</a><a class="site-language-link" href="../../zh-cn/docs/features.html" lang="zh-cn" hreflang="zh-cn">简体中文</a><a class="site-language-link" href="../../zh-tw/docs/features.html" lang="zh-tw" hreflang="zh-tw">繁體中文</a><a class="site-language-link" href="../../it/docs/features.html" lang="it" hreflang="it">Italiano</a><a class="site-language-link" href="../../pl/docs/features.html" lang="pl" hreflang="pl">Polski</a><a class="site-language-link" href="../../ko/docs/features.html" lang="ko" hreflang="ko">한국어</a><a class="site-language-link" href="../../uk/docs/features.html" lang="uk" hreflang="uk">Українська</a><a class="site-language-link" href="../../ar/docs/features.html" lang="ar" hreflang="ar">العربية</a><a class="site-language-link" href="features.html" lang="tr" hreflang="tr" aria-current="true">Türkçe</a><a class="site-language-link" href="../../cs/docs/features.html" lang="cs" hreflang="cs">Čeština</a><a class="site-language-link" href="../../th/docs/features.html" lang="th" hreflang="th">ไทย</a><a class="site-language-link" href="../../et/docs/features.html" lang="et" hreflang="et">Eesti</a></div></details><!-- ssn-languages:end --><button class="site-theme" type="button" aria-label="Temayı değiştir"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18Z" fill="currentColor" stroke="none"/></svg></button><button class="site-menu" type="button" aria-label="Gezinme menüsünü aç" aria-expanded="false" aria-controls="ssn-site-nav"><span aria-hidden="true">&#9776;</span></button></div></div></header>
+
+    <main class="features-page">
+        <section class="feature-intro">
+            <div class="container">
+                <div class="feature-intro-copy">
+                    <h1>Özellikler</h1>
+                    <p>Sohbetlerinizi birleştirin, izleyicilerinizi ekrana taşıyın ve her yayını kendinize göre şekillendirin.</p>
+                </div>
+                <div class="feature-intro-links">
+                    <a href="inspiration.html">126 yayın fikrini keşfedin</a>
+                    <a href="sticker-gallery.html">Çıkartma ödüllerini önizleyin</a>
+                </div>
+            </div>
+        </section>
+        <section class="features-section container">
+            <article class="feature-tile feature-chat">
+                <div class="feature-stage" aria-hidden="true">
+                    <div class="ssn-demo">
+                        <div class="ssn-demo-sources"></div>
+                        <div class="ssn-demo-feed"><img src="../../docs/images/features/combined-chat.webp" width="540" height="269" alt=""></div>
+                    </div>
+                </div>
+                <div class="feature-copy">
+                    <h2><a href="dock-live-guide.html">Çoklu platform sohbet entegrasyonu</a></h2>
+                    <p>Desteklenen platform sohbetlerinizi tek panelde birleştirin.</p>
+                    <ul class="feature-list">
+                        <li>Facebook, YouTube, Twitch, Zoom ve diğerleriyle canlı çift yönlü sohbet mesajlaşması</li>
+                        <li>Çoğu platform için oturum açma veya API anahtarı gerekmez</li>
+                        <li>Platformları ayırt etmek için çok kanallı kaynak simgeleri</li>
+                        <li>Platformlar arasında otomatik mesaj aktarımı</li>
+                    </ul>
+                </div>
+            </article>
+            <article class="feature-tile feature-featured">
+                <div class="feature-stage">
+                    <img class="stage-scene" src="../../docs/images/features/stream-bay.webp" width="1280" height="800" alt="" loading="lazy">
+                    <img class="stage-featured" src="../../docs/images/features/featured-space.webp" width="1152" height="378" alt="" loading="lazy">
+                </div>
+                <div class="feature-copy">
+                    <h2><a href="featured-customization-guide.html">Öne çıkan sohbet katmanı</a></h2>
+                    <p>Seçili mesajları özelleştirilebilir temalar ve animasyonlarla yayında gösterin.</p>
+                    <ul class="feature-list">
+                        <li>Yerleştirilebilir kontrol panelinden mesajları seçin</li>
+                        <li>Otomatik veya elle mesaj seçimi</li>
+                        <li>Yayınınızın tarzına tam uyum için CSS ile özelleştirilebilir</li>
+                        <li>Solma ve kaydırma efektleri dahil animasyon seçenekleri</li>
+                        <li>Düzenli öne çıkarma için mesaj kuyruğu</li>
+                    </ul>
+                </div>
+            </article>
+            <article class="feature-tile feature-styles">
+                <div class="feature-stage">
+                    <img src="../../docs/images/features/theme-cat.webp" width="1156" height="387" alt="" loading="lazy">
+                    <img src="../../docs/images/features/theme-dragon.webp" width="1152" height="380" alt="" loading="lazy">
+                    <img src="../../docs/images/features/theme-forest.webp" width="1171" height="349" alt="" loading="lazy">
+                </div>
+                <div class="feature-copy">
+                    <h2><a href="overlay-customization-guide.html">Kapsamlı özelleştirme</a></h2>
+                    <p>Yayına uyum sağlamak için katman temaları, özel yazı tipleri, renkler ve CSS kullanın.</p>
+                    <ul class="feature-list">
+                        <li>Tam görsel kontrol için CSS biçimlendirme</li>
+                        <li>Hazır biçimlendirilmiş şablonlar ve temalar</li>
+                        <li>Özel JavaScript desteği</li>
+                        <li>Kolay yapılandırma için URL parametreleri</li>
+                        <li>Kaynak filtreleme ve marka görünümü seçenekleri</li>
+                    </ul>
+                </div>
+            </article>
+            <article class="feature-tile feature-bot">
+                <div class="feature-stage">
+                    <div class="command-example" aria-hidden="true">
+                        <code>!discord</code>
+                        <div class="command-answer"><img src="../../sources/images/discord.png" alt="" width="32" height="32"><code>discord.socialstream.ninja</code></div>
+                    </div>
+                </div>
+                <div class="feature-copy">
+                    <h2><a href="chatbot-basics-guide.html">Bot komutları ve otomatik yanıt</a></h2>
+                    <p>Sohbetiniz için etkileşimli bot komutları ve otomatik yanıtlar oluşturun.</p>
+                    <ul class="feature-list">
+                        <li>Yaygın etkileşimler için yerleşik komutlar</li>
+                        <li>Betik yazılabilir eklenti dosyasıyla özel komut mantığı</li>
+                        <li>Otomatik selamlamalar ve yanıtlar</li>
+                        <li>Mesaj filtreleme ve moderasyon</li>
+                    </ul>
+                </div>
+            </article>
+            <article class="feature-tile feature-ai">
+                <div class="feature-stage">
+                    <div class="cohost-example" aria-hidden="true">
+                        <span class="voice-bars"><i></i><i></i><i></i><i></i></span>
+                        <img src="../../docs/images/features/cohost.webp" width="302" height="302" alt="" loading="lazy">
+                        <span class="voice-bars"><i></i><i></i><i></i><i></i></span>
+                    </div>
+                </div>
+                <div class="feature-copy">
+                    <h2><a href="ai-modes-guide.html">Yapay zekâ ve LLM entegrasyonu</a></h2>
+                    <p>Yayında konuşabileceğiniz AI yardımcısı. Sohbetinizi de okuyabilir.</p>
+                    <ul class="feature-list">
+                        <li>Sizi duyabilen ve seçili canlı sohbet mesajlarını alabilen sesli yardımcı sunucu</li>
+                        <li>Özel yönergeler ve tetikleme kurallarıyla ana ve özel sohbet botları</li>
+                        <li>OpenAI, Gemini, xAI, Bedrock, OpenRouter, Groq ve özel uyumlu API'ler dahil yerel modeller veya bulut sağlayıcıları</li>
+                        <li>Moderasyon, çeviri, özetler, RAG bağlamı ve katman oluşturma</li>
+                        <li>API anahtarı gerektirmeyen, isteğe bağlı ChatGPT tarayıcı yakalama</li>
+                    </ul>
+                </div>
+            </article>
+            <article class="feature-tile feature-voice">
+                <div class="feature-stage">
+                    <div class="voice-example">
+                        <img src="../../docs/images/features/riley.webp" width="540" height="134" alt="Bugün ses harika!" loading="lazy">
+                        <audio controls preload="metadata" aria-label="Metinden konuşma" src="../../docs/images/features/chat-voice.webm"></audio>
+                    </div>
+                </div>
+                <div class="feature-copy">
+                    <h2><a href="tts-setup-guide.html">Metinden konuşma</a></h2>
+                    <p>Sohbetiniz yayında sesli okunsun. Ücretsiz; hesap veya API anahtarı gerekmez.</p>
+                    <ul class="feature-list">
+                        <li>Ücretsiz sistem TTS desteği</li>
+                        <li>Ücretli TTS hizmetleri entegrasyonu (Google Cloud, ElevenLabs, Speechify)</li>
+                        <li>Çoklu dil desteği</li>
+                        <li>Özelleştirilebilir ses, ses perdesi ve konuşma hızı</li>
+                        <li>OBS ses yakalama desteği</li>
+                    </ul>
+                </div>
+            </article>
+            <article class="feature-tile feature-api">
+                <div class="feature-stage">
+                    <img src="../../docs/images/inspiration/midi-controller.webp" width="832" height="468" alt="" loading="lazy">
+                </div>
+                <div class="feature-copy">
+                    <h2><a href="commands.html">Güçlü API</a></h2>
+                    <p>Uygulamayı doğrudan Stream Deck, MIDI denetleyicileri veya klavye kısayollarıyla kontrol edin.</p>
+                    <ul class="feature-list">
+                        <li>Üçüncü taraf entegrasyonlar için webhook desteği</li>
+                        <li>Uzaktan kontrol için sunucu API'si</li>
+                        <li>Bağış entegrasyonu (<a href="monetization.html#ninjabacker">NinjaBacker: ücretsiz, %0 platform komisyonu</a>, Stripe, Ko-Fi, Buy Me A Coffee)</li>
+                        <li>MIDI/Streamdeck kontrolü</li>
+                        <li>OBS uzaktan sahne kontrolü desteği</li>
+                    </ul>
+                </div>
+            </article>
+            <article class="feature-tile feature-games">
+                <div class="feature-stage" aria-hidden="true">
+                    <img class="tool-game" src="../../docs/images/games/chickenroyale.jpg" width="1280" height="800" alt="" loading="lazy">
+                    <img class="tool-wheel" src="../../docs/images/features/tool-wheel.webp" width="388" height="376" alt="" loading="lazy">
+                    <img class="tool-cloud" src="../../docs/images/features/tool-wordcloud.webp" width="565" height="476" alt="" loading="lazy">
+                    <img class="tool-poll" src="../../docs/images/features/tool-poll.webp" width="656" height="292" alt="" loading="lazy">
+                    <img class="tool-jar" src="../../docs/images/features/tool-tipjar.webp" width="263" height="688" alt="" loading="lazy">
+                </div>
+                <div class="feature-copy">
+                    <h2><a href="inspiration.html">Gelişmiş yayın araçları</a></h2>
+                    <p>Özelleştirilebilir temalarla etkileşimli anketler ve oylamalar oluşturun, çekilişler düzenleyin.</p>
+                    <ul class="feature-list">
+                        <li><a href="games-gallery.html">Battle Royal dahil etkileşimli mini oyunlar</a></li>
+                        <li>Kuyruk yönetimli çekiliş sistemi</li>
+                        <li>Kayan jenerik ve bahşiş kavanozu görünümleri</li>
+                        <li>Kelime bulutu ve özel GIF komutları</li>
+                        <li>Grafiksel anket sistemi</li>
+                        <li>Arama özellikli sohbet geçmişi veritabanı</li>
+                        <li>Özel yapay zekâ sohbet botu arayüzü</li>
+                        <li>Çok kipli yapay zekâ yardımcı sunucusu yetenekleri</li>
+                    </ul>
+                </div>
+            </article>
+        </section>
+
+    <section id="supported-platforms" class="supported-platforms">
+        <div class="container">
+            <h2>Desteklenen platformlar</h2>
+            <p class="section-subtitle">Social Stream Ninja 100'den fazla platform ve hizmetle çalışır; işte bazıları</p>
+            
+            <a class="platform-directory" href="supported-sites.html">Desteklenen platformların tam listesini görün</a>
+            <div class="platforms-grid">
+                <div class="platform-category">
+                    <h3>Başlıca yayın platformları</h3>
+                    <ul>
+                        <li><img src="../../sources/images/youtube.png" alt="" width="20" height="20" loading="lazy"><span>YouTube Live</span></li>
+                        <li><img src="../../sources/images/twitch.png" alt="" width="20" height="20" loading="lazy"><span>Twitch.tv</span></li>
+                        <li><img src="../../sources/images/facebook.png" alt="" width="20" height="20" loading="lazy"><span>Facebook Live</span></li>
+                        <li><img src="../../sources/images/instagramlive.png" alt="" width="20" height="20" loading="lazy"><span>Instagram Live</span></li>
+                        <li><img src="../../sources/images/tiktok.png" alt="" width="20" height="20" loading="lazy"><span>TikTok Live</span></li>
+                        <li><img src="../../sources/images/x.png" alt="" width="20" height="20" loading="lazy"><span>X (Twitter) Live</span></li>
+                        <li><img src="../../sources/images/linkedin.png" alt="" width="20" height="20" loading="lazy"><span>LinkedIn Events</span></li>
+                        <li><img src="../../sources/images/amazon.png" alt="" width="20" height="20" loading="lazy"><span>Amazon Live</span></li>
+                    </ul>
+                </div>
+                
+                <div class="platform-category">
+                    <h3>Video konferans</h3>
+                    <ul>
+                        <li><img src="../../sources/images/zoom.png" alt="" width="20" height="20" loading="lazy"><span>Zoom.us</span></li>
+                        <li><img src="../../sources/images/meet.png" alt="" width="20" height="20" loading="lazy"><span>Google Meet</span></li>
+                        <li><img src="../../sources/images/teams.png" alt="" width="20" height="20" loading="lazy"><span>Microsoft Teams</span></li>
+                        <li><img src="../../sources/images/webex.png" alt="" width="20" height="20" loading="lazy"><span>Webex</span></li>
+                        <li><img src="../../sources/images/sessions.png" alt="" width="20" height="20" loading="lazy"><span>Sessions.us</span></li>
+                        <li><img src="../../sources/images/chime.png" alt="" width="20" height="20" loading="lazy"><span>Amazon Chime</span></li>
+                    </ul>
+                </div>
+                
+                <div class="platform-category">
+                    <h3>Mesajlaşma platformları</h3>
+                    <ul>
+                        <li><img src="../../sources/images/discord.png" alt="" width="20" height="20" loading="lazy"><span>Discord</span></li>
+                        <li><img src="../../sources/images/slack.png" alt="" width="20" height="20" loading="lazy"><span>Slack</span></li>
+                        <li><img src="../../sources/images/telegram.png" alt="" width="20" height="20" loading="lazy"><span>Telegram</span></li>
+                        <li><img src="../../sources/images/whatsapp.png" alt="" width="20" height="20" loading="lazy"><span>WhatsApp Web</span></li>
+                        <li><img src="../../sources/images/irc.png" alt="" width="20" height="20" loading="lazy"><span>IRC (birden fazla ağ)</span></li>
+                    </ul>
+                </div>
+                
+                <div class="platform-category">
+                    <h3>Alternatif yayın platformları</h3>
+                    <ul>
+                        <li><img src="../../sources/images/kick.png" alt="" width="20" height="20" loading="lazy"><span>Kick.com</span></li>
+                        <li><img src="../../sources/images/altstream.png" alt="" width="20" height="20" loading="lazy"><span translate="no">Altstream.online</span></li>
+                        <li><img src="../../sources/images/vpzone.png" alt="" width="20" height="20" loading="lazy"><span>VPZone.tv</span></li>
+                        <li><img src="../../sources/images/rumble.png" alt="" width="20" height="20" loading="lazy"><span>Rumble.com</span></li>
+                        <li><img src="../../sources/images/odysee.png" alt="" width="20" height="20" loading="lazy"><span>Odysee.com</span></li>
+                        <li><img src="../../sources/images/picarto.png" alt="" width="20" height="20" loading="lazy"><span>Picarto.tv</span></li>
+                        <li><img src="../../sources/images/chzzk.png" alt="" width="20" height="20" loading="lazy"><span>Chzzk.naver.com</span></li>
+                        <li><img src="../../sources/images/cozy.png" alt="" width="20" height="20" loading="lazy"><span>Cozy.tv</span></li>
+						<li><img src="../../sources/images/shareplay.png" alt="" width="20" height="20" loading="lazy"><span>SharePlay.tv</span></li>
+						<li><img src="../../sources/images/sealteamsloth.png" alt="" width="20" height="20" loading="lazy"><span>Seal Team Sloth</span></li>
+						<li><img src="../../sources/images/castyr.png" alt="" width="20" height="20" loading="lazy"><span>Castyr</span></li>
+                    </ul>
+                </div>
+                
+                <div class="platform-category">
+                    <h3>Uluslararası platformlar</h3>
+                    <ul>
+                        <li><img src="../../sources/images/bilibili.png" alt="" width="20" height="20" loading="lazy"><span>Bilibili.tv</span></li>
+                        <li><img src="../../sources/images/bilibili.png" alt="" width="20" height="20" loading="lazy"><span>Bilibili.com</span></li>
+                        <li><img src="../../sources/images/vkplay.png" alt="" width="20" height="20" loading="lazy"><span>VKPlay.ru</span></li>
+                        <li><img src="../../sources/images/sooplive.png" alt="" width="20" height="20" loading="lazy"><span>SOOP Live</span></li>
+                        <li><img src="../../sources/images/nimo.png" alt="" width="20" height="20" loading="lazy"><span>Nimo.TV</span></li>
+                        <li><img src="../../sources/images/nonolive.png" alt="" width="20" height="20" loading="lazy"><span>NonOLive</span></li>
+                    </ul>
+                </div>
+                
+                <div class="platform-category">
+                    <h3>Özel amaçlı platformlar</h3>
+                    <ul>
+                        <li><img src="../../sources/images/owncast.png" alt="" width="20" height="20" loading="lazy"><span>Owncast</span></li>
+                        <li><img src="../../sources/images/restream.png" alt="" width="20" height="20" loading="lazy"><span>Restream.io Chat</span></li>
+                        <li><img src="../../sources/images/piczel.png" alt="" width="20" height="20" loading="lazy"><span>Piczel.tv</span></li>
+                        <li><img src="../../sources/images/locals.png" alt="" width="20" height="20" loading="lazy"><span>Locals.com</span></li>
+                        <li><img src="../../sources/images/crowdcast.png" alt="" width="20" height="20" loading="lazy"><span>Crowdcast.io</span></li>
+                        <li><img src="../../sources/images/livestorm.png" alt="" width="20" height="20" loading="lazy"><span>Livestorm.io</span></li>
+
+                    </ul>
+                </div>
+            </div>
+            
+			<div class="platform-note">
+				<p>Platformunuzu göremiyor musunuz? <a href="https://discord.socialstream.ninja" target="_blank">Discord sunucumuza katılın</a> yeni bir entegrasyon istemek için veya <a href="source-types-guide.html#generic-and-unnamed-sources">kendiniz nasıl ekleyeceğinizi öğrenin</a>.</p>
+			</div>
+        </div>
+    </section>
+
+    <section class="comparison">
+        <div class="container">
+            <h2>Neden Social Stream Ninja?</h2>
+            <div class="comparison-table">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Öne çıkar</th>
+                            <th>Social Stream Ninja</th>
+                            <th>Rakipler</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <th scope="row">Maliyet</th>
+                            <td><span class="highlight">Ücretsiz ve açık kaynaklı</span></td>
+                            <td>Aylık 10–50 ABD doları abonelik</td>
+                        </tr>
+                        <tr>
+                            <th scope="row">Platform desteği</th>
+                            <td><span class="highlight">100'den fazla platform</span></td>
+                            <td>1–5 platform</td>
+                        </tr>
+                        <tr>
+                            <th scope="row">Gerekli API anahtarları</th>
+                            <td><span class="highlight">Çoğu platformda gerekmez</span></td>
+                            <td>Çoğu platform için gerekli</td>
+                        </tr>
+                        <tr>
+                            <th scope="row">Özelleştirme</th>
+                            <td><span class="highlight">CSS/JS ile sınırsız</span></td>
+                            <td>Sınırlı şablonlar</td>
+                        </tr>
+                        <tr>
+                            <th scope="row">Çift yönlü sohbet</th>
+                            <td><span class="highlight">Evet, çoğu platformda</span></td>
+                            <td>Sınırlı veya ek ücretli</td>
+                        </tr>
+	                        <tr>
+	                            <th scope="row">Yapay zekâ entegrasyonu</th>
+	                            <td><span class="highlight">Yerel modeller, sesli yardımcı sunucu, bulut sağlayıcıları ve özel API'ler</span></td>
+	                            <td>Sınırlı veya yok</td>
+	                        </tr>
+                        <tr>
+                            <th scope="row">Topluluk desteği</th>
+                            <td><span class="highlight">Etkin Discord topluluğu</span></td>
+                            <td>Sağlayıcıya göre değişir</td>
+                        </tr>
+                        <tr>
+                            <th scope="row">Uzantılar</th>
+                            <td><span class="highlight">Katkılara açık</span></td>
+                            <td>Kapalı ekosistem</td>
+                        </tr>
+						<tr>
+							<th scope="row">Etkileşimli oyunlar</th>
+							<td><span class="highlight">Yerleşik mini oyunlar</span></td>
+							<td>Kullanılamaz</td>
+						</tr>
+						<tr>
+							<th scope="row">Yapay zekâ yardımcı sunucusu</th>
+							<td><span class="highlight">Çok kipli yapay zekâ asistanı</span></td>
+							<td>Kullanılamaz</td>
+						</tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+	
+    <section class="get-started">
+        <div class="container">
+            <h2>Çoklu platform yayınınızı dönüştürmeye hazır mısınız?</h2>
+            <p>Social Stream Ninja'yı bugün kullanmaya başlayın ve izleyici etkileşiminizi bir üst seviyeye taşıyın.</p>
+            <div class="get-started-cta">
+                <a href="download.html" class="btn btn-primary">Şimdi indir</a>
+                <a href="guides.html" class="btn btn-secondary">Kurulum kılavuzunu görüntüleyin</a>
+            </div>
+        </div>
+    </section>
+
+    </main>
+
+    <footer>
+        <div class="container">
+            <div class="footer-columns">
+                <div class="footer-column">
+                    <h3>Social Stream Ninja</h3>
+                    <p>Canlı sosyal mesaj akışlarınızı ve daha fazlasını birleştirir. Ücretsiz ve açık kaynaklıdır.</p>
+                    <div class="social-links">
+                        <a href="https://github.com/steveseguin/social_stream" target="_blank"><img src="../../icons/github.svg" alt="GitHub"></a>
+                        <a href="https://discord.socialstream.ninja" target="_blank"><img src="../../icons/discord.svg" alt="Discord"></a>
+						<a href="https://x.com/ninjafytools" target="_blank"><img src="../../icons/x.svg" alt="X.com"></a>
+					<a href="https://bsky.app/profile/socialstream.ninja" target="_blank"><img src="../../icons/bsky.svg" alt="Bluesky"></a>
+                    </div>
+                </div>
+                <div class="footer-column">
+                    <h3>Hızlı bağlantılar</h3>
+                    <ul>
+                        <li><a href="../index.html">Ana sayfa</a></li>
+                        <li><a href="features.html">Özellikler</a></li>
+                        <li><a href="download.html">İndir</a></li>
+                        <li><a href="guides.html">Kılavuzlar</a></li>
+                        <li><a href="commands.html">Komutlar ve API</a></li>
+                        <li><a href="supported-sites.html">Desteklenen siteler</a></li>
+                        <li><a href="templates.html">Şablonlar</a></li>
+                        <li><a href="support.html">Destek</a></li>
+                    </ul>
+                </div>
+                <div class="footer-column">
+                    <h3>Kaynaklar</h3>
+                    <ul>
+                        <li><a href="guides.html#extension-getting-started">Kurulum kılavuzu</a></li>
+                        <li><a href="guides.html#extension-customization">Özelleştirme kılavuzu</a></li>
+                        <li><a href="guides.html#faq">SSS</a></li>
+                        <li><a href="https://github.com/steveseguin/social_stream/issues" target="_blank">Sorun bildirin</a></li>
+                        <li><a href="../privacy.html">Gizlilik politikası</a></li>
+                        <li><a href="../TOS.html">Hizmet koşulları</a></li>
+                    </ul>
+                </div>
+                <div class="footer-column">
+                    <h3>Topluluk</h3>
+                    <ul>
+                        <li><a href="https://discord.socialstream.ninja" target="_blank">Discord sunucumuza katılın</a></li>
+                        <li><a href="https://github.com/steveseguin/social_stream" target="_blank">GitHub deposu</a></li>
+                        <li><a href="support.html#contribute">Katkıda bulunun</a></li>
+						<li><a href="https://github.com/sponsors/steveseguin" target="_blank">Bağış yapın</a></li>
+                    </ul>
+                </div>
+            </div>
+            <div class="footer-bottom">
+                <p>&copy; <span id="current-year">2025</span> Social Stream Ninja. GPLv3.0 Lisansı. Geliştiren: <a href="https://github.com/steveseguin" target="_blank">Steve Seguin</a> topluluğun katkılarıyla.</p>
+            </div>
+        </div>
+    </footer>
+
+    <script src="../../docs/js/main.js"></script>
+    <script>
+        // Set current year in footer
+        document.getElementById('current-year').textContent = new Date().getFullYear();
+    </script>
+</body>
+</html>

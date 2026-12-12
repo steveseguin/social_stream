@@ -1,0 +1,326 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="description" content="Combine YouTube, Twitch and Kick chat in your browser. Read live chat on a phone or add an OBS overlay without installing an app or extension.">
+    <meta name="robots" content="noindex, follow, max-image-preview:large">
+    <link rel="canonical" href="https://socialstream.ninja/lite/">
+    <link rel="icon" href="../icons/favicon.ico" type="image/x-icon">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Social Stream Ninja">
+    <meta property="og:locale" content="en_US">
+    <meta property="og:url" content="https://socialstream.ninja/lite/">
+    <meta property="og:title" content="Live Chat for Mobile and OBS | Social Stream Ninja Lite">
+    <meta property="og:description" content="Combine YouTube, Twitch and Kick chat in your browser. Read live chat on a phone or add an OBS overlay without installing an app or extension.">
+    <meta property="og:image" content="https://socialstream.ninja/docs/images/guides/lite-desktop.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Social Stream Ninja Lite showing browser chat, source controls and the OBS overlay link">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:url" content="https://socialstream.ninja/lite/">
+    <meta name="twitter:title" content="Live Chat for Mobile and OBS | Social Stream Ninja Lite">
+    <meta name="twitter:description" content="Combine YouTube, Twitch and Kick chat in your browser. Read live chat on a phone or add an OBS overlay without installing an app or extension.">
+    <meta name="twitter:image" content="https://socialstream.ninja/docs/images/guides/lite-desktop.png">
+    <meta name="twitter:image:alt" content="Social Stream Ninja Lite showing browser chat, source controls and the OBS overlay link">
+
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Live Chat for Mobile and OBS | Social Stream Ninja Lite</title>
+  <link rel="stylesheet" href="./styles.css" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "Social Stream Ninja Lite",
+    "url": "https://socialstream.ninja/lite/",
+    "applicationCategory": "MultimediaApplication",
+    "operatingSystem": "Any",
+    "browserRequirements": "JavaScript required",
+    "isAccessibleForFree": true,
+    "image": "https://socialstream.ninja/docs/images/guides/lite-desktop.png",
+    "softwareHelp": "https://socialstream.ninja/docs/lite.html"
+  }
+  </script>
+</head>
+<body>
+  <script>
+    // Keep setup controls off the standalone output while the app loads.
+    (function () {
+      var params = new URLSearchParams(location.search);
+      var view = params.get('view') || params.get('liteView') || '';
+      if (view.trim().toLowerCase() === 'reader') document.body.classList.add('phone-reader', 'activity-popout');
+      if (view.trim().toLowerCase() === 'overlay') document.body.classList.add('standalone-overlay');
+    })();
+  </script>
+  <aside id="overlay-setup-bar" hidden>
+    <strong>Standalone OBS overlay (experimental)</strong>
+    <p>Set up your sources off-air. Choose Show overlay to hide these controls. Press Escape in OBS Interact to reopen setup.</p>
+    <button id="overlay-show" type="button" class="btn">Show overlay</button>
+    <button id="overlay-test" type="button" class="btn btn--ghost">Send test message</button>
+    <a href="../docs/lite.html#standalone" target="_blank" rel="noopener">OBS setup guide</a>
+  </aside>
+  <noscript><p class="layout">Enable JavaScript to connect chat in Lite. <a href="../docs/lite.html">See the phone and OBS setup guide</a>.</p></noscript>
+  <main class="layout workspace">
+    <header class="masthead">
+      <h1><img src="../icons/icon-128.png" width="38" height="38" alt="">Social Stream Ninja <span>Lite</span></h1>
+      <nav aria-label="Resources">
+        <a href="../docs/lite.html" target="_blank" rel="noopener">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6q-5-3-10-1v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>
+          Setup guide
+        </a>
+        <a href="../" target="_blank" rel="noopener">Full app
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18 18 6M6 6h12v12"/></svg>
+        </a>
+      </nav>
+      <details id="quick-start" class="quick-start" open>
+        <summary>Quick start</summary>
+        <ol>
+          <li><a href="#sources">Connect a source</a></li>
+          <li><a href="#session">Add chat to OBS</a></li>
+          <li><a href="#session-test">Check the overlay</a></li>
+        </ol>
+      </details>
+    </header>
+
+    <nav class="mobile-nav" aria-label="Primary sections">
+      <button type="button" class="mobile-nav__btn" data-mobile-nav-target="sources" aria-pressed="false"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="2"/><path d="M7.8 7.8a6 6 0 0 0 0 8.4m8.4 0a6 6 0 0 0 0-8.4M5 5a10 10 0 0 0 0 14m14 0a10 10 0 0 0 0-14"/></svg><span>Sources</span></button>
+      <button type="button" class="mobile-nav__btn" data-mobile-nav-target="activity" aria-pressed="false"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-6 4V6a2 2 0 0 1 2-2Z"/><path d="M8 9h8m-8 4h5"/></svg><span>Chat</span></button>
+      <button type="button" class="mobile-nav__btn" data-mobile-nav-target="session" aria-pressed="false"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13.8a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1.4 1.4M14 10.2a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1.4-1.4"/></svg><span>OBS</span></button>
+    </nav>
+
+    <div class="setup">
+      <section id="sources" tabindex="-1" class="card sources" aria-labelledby="sources-heading">
+        <div class="card__header">
+          <h2 id="sources-heading">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="2"/><path d="M7.8 7.8a6 6 0 0 0 0 8.4m8.4 0a6 6 0 0 0 0-8.4M5 5a10 10 0 0 0 0 14m14 0a10 10 0 0 0 0-14"/></svg>
+            Sources
+          </h2>
+          <span id="source-count"></span>
+          <a href="#session" class="btn btn--ghost" id="dock-overlay" hidden>Overlay</a>
+        </div>
+        <div id="source-list" class="sources__grid" role="list"></div>
+        <div class="source-tools">
+          <details id="add-source">
+            <summary>Add source</summary>
+            <div id="source-choices"></div>
+          </details>
+          <label class="activity-toggle" id="wake-control" title="Prevent screen lock while Lite is visible" hidden><input type="checkbox" id="keep-awake" />Keep screen awake</label>
+        </div>
+        <output id="source-notice" class="session__status" role="status" hidden></output>
+        <output id="wake-status" class="session__status" role="status" hidden></output>
+        <p class="sources__footnote"><span>Keep Lite visible. </span>Capture each channel once.</p>
+      </section>
+
+      <section id="session" tabindex="-1" class="card session" aria-labelledby="session-heading">
+        <div class="card__header">
+          <h2 id="session-heading">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13.8a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1.4 1.4M14 10.2a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1.4-1.4"/></svg>
+            Chat overlay
+          </h2>
+          <button type="button" id="session-options-toggle" class="icon-button" aria-expanded="false" aria-controls="session-advanced" title="Overlay settings and session ID">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h3m6 0h9M3 17h9m6 0h3"/><circle cx="9" cy="7" r="3"/><circle cx="15" cy="17" r="3"/></svg>
+            Settings
+          </button>
+        </div>
+        <div class="session__content">
+          <a class="obs-drag" id="session-drag" draggable="true" target="_blank" rel="noopener" title="Drag onto the OBS preview or click to open in a browser">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path stroke-width="4" stroke-dasharray=".01 6" d="M8 6v13m8-13v13"/></svg>Drag chat to OBS
+          </a>
+          <p class="session__help" id="obs-tip">Paste the link into an OBS Browser Source. Keep Lite open.</p>
+          <div class="link-field">
+            <input id="session-url" type="text" aria-label="Chat overlay URL" readonly spellcheck="false" />
+            <button type="button" id="session-copy" class="btn" data-copy="session-url" aria-describedby="session-status">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M15 5V4a1 1 0 0 0-1-1H5a2 2 0 0 0-2 2v9a1 1 0 0 0 1 1h1"/></svg>
+              Copy link
+            </button>
+          </div>
+          <div class="session__link-row">
+            <button type="button" id="session-share" class="btn btn--ghost" title="Share your private overlay URL" hidden>Share link</button>
+            <a id="session-open" class="btn btn--ghost" href="#" target="_blank" rel="noopener">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h13a2 2 0 0 0 2-2v-5M14 3h7v7m0-7L10 14"/></svg>
+              Open overlay
+            </a>
+            <button type="button" id="session-test" class="btn btn--ghost">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m21 3-7 18-4-7-7-4 18-7ZM10 14 21 3"/></svg>
+              Send test message
+            </button>
+          </div>
+          <output id="session-status" class="session__status" role="status" aria-live="polite" hidden></output>
+          <div id="session-advanced" class="session__advanced" hidden>
+            <fieldset class="session__toggle-group">
+              <legend>Overlay appearance</legend>
+              <label class="checkbox"><input type="checkbox" id="session-opt-transparent" />Transparent background</label>
+              <label class="checkbox"><input type="checkbox" id="session-opt-noavatar" />Hide viewer avatars</label>
+              <label class="checkbox"><input type="checkbox" id="session-opt-reverse" />Newest messages at the top</label>
+            </fieldset>
+            <label class="field__label" for="session-id">Session ID</label>
+            <div class="link-field">
+              <input id="session-id" name="session" type="text" autocomplete="off" spellcheck="false" placeholder="Leave blank for a new ID" aria-describedby="session-help" />
+              <button type="button" id="session-apply" class="btn">Save session ID</button>
+            </div>
+            <p id="session-help" class="session__help">Enter an existing ID to use its overlays. Save a blank field to generate a new ID.</p>
+          </div>
+          <details id="phone-reader" class="obs-setup">
+            <summary>Read chat on a phone</summary>
+            <p>Scan privately, then send a test message. Keep capture running here.</p>
+            <div id="phone-qr" aria-hidden="true" hidden></div>
+            <div class="link-field">
+              <input id="phone-url" type="text" readonly aria-label="Private phone chat URL" />
+              <button type="button" class="btn btn--ghost" data-copy="phone-url" aria-describedby="phone-status" aria-label="Copy phone chat URL">Copy</button>
+            </div>
+            <div class="reader-links">
+              <a id="phone-open" target="_blank" rel="noopener">Open phone reader</a>
+              <a id="phone-classic" target="_blank" rel="noopener">Classic dock</a>
+            </div>
+            <output id="phone-status" class="session__status" role="status" hidden></output>
+          </details>
+          <details class="obs-setup obs-custom-dock">
+            <summary>Run Lite in an OBS dock</summary>
+            <p>In OBS, add this URL under <strong>Docks &gt; Custom Browser Docks</strong>.</p>
+            <label class="field__label" for="obs-dock-url">OBS custom dock URL</label>
+            <div class="link-field">
+              <input id="obs-dock-url" readonly type="text" />
+              <button type="button" class="btn btn--ghost" data-copy="obs-dock-url" aria-describedby="obs-dock-status" aria-label="Copy OBS dock URL">Copy</button>
+            </div>
+            <output id="obs-dock-status" class="session__status" role="status" hidden></output>
+            <p>Connect sources in the dock. Choose <strong>Overlay</strong> and copy its link into a Browser Source. Keep the dock open.</p>
+            <a href="../docs/lite.html#dock" target="_blank" rel="noopener">Automatic startup</a>
+          </details>
+          <details class="obs-setup obs-standalone">
+            <summary>Single Browser Source (experimental)</summary>
+            <p>Use this source on its own. Set up chat off-air with <strong>Interact</strong>, then choose <strong>Show overlay</strong>.</p>
+            <a class="obs-drag" id="standalone-drag" draggable="true" target="_blank" rel="noopener" title="Drag onto the OBS preview or click to open in a browser">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path stroke-width="4" stroke-dasharray=".01 6" d="M8 6v13m8-13v13"/></svg>Drag standalone source to OBS
+            </a>
+            <label class="field__label" for="obs-overlay-url">Standalone overlay URL</label>
+            <div class="link-field">
+              <input id="obs-overlay-url" readonly type="text" />
+              <button type="button" class="btn btn--ghost" data-copy="obs-overlay-url" aria-describedby="obs-overlay-status" aria-label="Copy standalone overlay URL">Copy</button>
+            </div>
+            <output id="obs-overlay-status" class="session__status" role="status" hidden></output>
+            <p><a href="../docs/lite.html#standalone" target="_blank" rel="noopener">OBS setup guide</a></p>
+          </details>
+        </div>
+      </section>
+    </div>
+
+    <section id="activity" class="card activity" aria-labelledby="activity-heading">
+      <div class="card__header">
+        <h2 id="activity-heading">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-6 4V6a2 2 0 0 1 2-2Z"/><path d="M8 9h8m-8 4h5"/></svg>
+          Chat
+        </h2>
+        <button type="button" class="icon-button" id="chat-sources" title="Manage sources"></button>
+        <span id="reader-status" role="status" hidden>Connecting</span>
+        <div class="activity__actions">
+          <button type="button" id="activity-size" class="icon-button" title="Large chat text" aria-label="Large chat text" aria-pressed="false">Aa</button>
+          <button type="button" id="reader-sound" class="icon-button" title="Text-to-speech" aria-label="Text-to-speech" aria-pressed="false" hidden>
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3z"/><path d="M16 9a4 4 0 0 1 0 6m3-9a8 8 0 0 1 0 12"/><path d="m16 10 5 5m0-5-5 5"/></svg>
+          </button>
+          <button type="button" id="reader-options" class="icon-button" title="Chat settings" aria-label="Chat settings" aria-haspopup="dialog" hidden>
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h4m4 0h10M3 12h10m4 0h4M3 18h5m4 0h9"/><circle cx="9" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="10" cy="18" r="2"/></svg>
+          </button>
+          <button type="button" id="activity-clear" class="icon-button" title="Clear activity" aria-label="Clear activity">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15m-9 4v7m4-7v7"/></svg>
+          </button>
+          <button type="button" id="activity-popout" class="icon-button" title="Pop out activity feed" aria-label="Pop out activity feed">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h13a2 2 0 0 0 2-2v-5M14 3h7v7m0-7L10 14"/></svg>
+          </button>
+          <button type="button" id="activity-fullscreen" class="icon-button" aria-pressed="false" data-state="enter" title="Full screen" aria-label="Full screen">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/><path d="M9 4v5H4m16 0h-5V4m0 16v-5h5M4 15h5v5"/></svg>
+          </button>
+        </div>
+        <div class="activity__controls" role="group" aria-label="Activity controls">
+          <label class="activity-toggle" title="Show donations, memberships and bits in this feed.">
+            <input type="checkbox" id="activity-filter-donations" />
+            Donations only
+          </label>
+          <label class="activity-toggle" title="Read incoming messages aloud, including those hidden by the filter.">
+            <input type="checkbox" id="activity-toggle-tts" />
+            Text-to-speech
+          </label>
+        </div>
+      </div>
+      <output id="chat-test-status" class="session__status" role="status" hidden></output>
+      <dialog id="reader-sheet" aria-labelledby="reader-title" hidden>
+        <div class="reader-head">
+          <h2 id="reader-title">Chat settings</h2>
+          <button type="button" class="icon-button" id="reader-close" aria-label="Close" autofocus>
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M5 19 19 5"/></svg>
+          </button>
+        </div>
+        <div id="reader-settings">
+          <div class="reader-tabs" role="group" aria-label="Chat settings">
+            <button type="button" data-tab="display" aria-pressed="true">Display</button>
+            <button type="button" data-tab="filters" aria-pressed="false">Filters</button>
+            <button type="button" data-tab="speech" aria-pressed="false">Speech</button>
+          </div>
+          <div id="reader-display" class="reader-group">
+            <label class="activity-toggle"><input type="checkbox" id="reader-compact">Compact rows</label>
+            <label class="activity-toggle"><input type="checkbox" id="reader-black">OLED black</label>
+            <label class="activity-toggle"><input type="checkbox" id="reader-time">Show time</label>
+            <label class="activity-toggle" id="reader-wake-row" hidden><input type="checkbox" id="reader-wake">Keep screen awake</label>
+            <label class="reader-field">Slow mode
+              <select id="reader-delay" title="Space out new messages on this screen">
+                <option value="0">Off</option><option value="1">1 second</option><option value="2">2 seconds</option><option value="4">4 seconds</option>
+              </select>
+            </label>
+            <button class="btn btn--ghost" type="button" id="reader-clear">Clear chat</button>
+          </div>
+          <div id="reader-filters" class="reader-group" hidden>
+            <label class="activity-toggle"><input type="checkbox" id="reader-donations">Donations only</label>
+            <label class="activity-toggle" title="Skip messages starting with ! or /"><input type="checkbox" id="reader-commands">Hide commands</label>
+            <label class="activity-toggle"><input type="checkbox" id="reader-links">Hide links</label>
+            <label class="activity-toggle" title="Hide common chat bots, including Nightbot and StreamElements"><input type="checkbox" id="reader-bots">Hide common bots</label>
+            <label class="reader-field reader-stack">Hide words or phrases
+              <input type="text" id="reader-words" maxlength="300" placeholder="Separate with commas" autocomplete="off">
+            </label>
+            <h3>Muted on this device</h3>
+            <div id="reader-muted"></div>
+          </div>
+          <div id="reader-speech" class="reader-group" hidden>
+            <label class="activity-toggle"><input type="checkbox" id="reader-tts">Text-to-speech</label>
+            <label class="activity-toggle"><input type="checkbox" id="reader-names">Read names</label>
+            <label class="activity-toggle"><input type="checkbox" id="reader-visible">Read only visible chat</label>
+            <label class="reader-field reader-stack">Voice<select id="reader-voice"><option value="">Device default</option></select></label>
+            <label class="reader-field">Speed <input type="range" min="0.5" max="2" step="0.1" value="1" id="reader-rate"><output for="reader-rate" id="reader-speed"></output></label>
+            <button type="button" class="btn btn--ghost" id="reader-preview">Test voice</button>
+            <output role="status" id="reader-speech-status" hidden></output>
+          </div>
+          <a href="./guide.html#activity" class="reader-help" target="_blank" rel="noopener">Chat guide</a>
+        </div>
+        <div id="reader-person" hidden>
+          <div id="reader-viewer"></div>
+          <button type="button" class="btn" id="reader-mute">Mute on this device</button>
+          <h3>Recent messages</h3>
+          <div id="reader-history"></div>
+        </div>
+      </dialog>
+      <div class="activity__feed">
+        <button type="button" id="reader-live" class="btn" hidden>Jump to live</button>
+        <div id="activity-log" class="activity__log" role="log" aria-label="Recent activity" tabindex="0" aria-live="polite"></div>
+        <button type="button" id="activity-latest" class="btn" hidden>↑ Latest messages</button>
+      </div>
+    </section>
+  </main>
+
+  <template id="activity-empty">
+    <div class="activity-empty">
+      <svg viewBox="0 0 142 96" aria-hidden="true" fill="none" stroke-linecap="round" stroke-linejoin="round">
+        <path stroke="#7286a2" stroke-width="2" d="M15 22h8m-4-4v8m104 39h8m-4-4v8M48 7v4m-2-2h4"/>
+        <path fill="#1c3639" stroke="#6adfc7" stroke-width="2.5" d="M69 13h37a11 11 0 0 1 11 11v22a11 11 0 0 1-11 11h-1v12L89 57H69a11 11 0 0 1-11-11V24a11 11 0 0 1 11-11Z"/>
+        <path fill="#ffda78" d="m88 22 4 8 9 1-7 7 2 9-8-5-8 5 2-9-7-7 9-1Z"/>
+        <path fill="#2c2944" stroke="#b4a0fc" stroke-width="2.5" d="M35 36h30a11 11 0 0 1 11 11v17a11 11 0 0 1-11 11H50L36 86V75h-1a11 11 0 0 1-11-11V47a11 11 0 0 1 11-11Z"/>
+        <path stroke="#cec3ff" stroke-width="5" stroke-dasharray=".1 10" d="M40 56h21"/>
+      </svg>
+      <strong></strong>
+      <p></p>
+      <button id="chat-test" type="button" class="btn btn--ghost" hidden>Send test message</button>
+    </div>
+  </template>
+
+  <iframe id="dock-relay" title="Dock relay" class="dock-relay" hidden aria-hidden="true"></iframe>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

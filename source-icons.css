@@ -1,0 +1,41 @@
+/* Most platform icons have a circular tile. Crop that tile to a square. */
+body.square-source-icons .icon[data-icon-name]:not([data-icon-fallback]) {
+	border-radius: 0;
+	clip-path: var(--square-icon-clip, inset(14.65%));
+	transform: var(--square-icon-transform, scale(1.4142));
+}
+
+body.square-source-icons .icon[data-icon-name="tiktok"]:not([data-icon-fallback]) {
+	content: url("./sources/images/tiktok-square.svg");
+}
+
+img.icon.hl-source-type[data-icon-fallback] {
+	border-radius: 0;
+	object-fit: contain;
+}
+
+/* These marks already fill the image. Keep their full shape at the badge size. */
+.icon[data-icon-name="arena"],
+.icon[data-icon-name="bmac"],
+.icon[data-icon-name="circle"],
+.icon[data-icon-name="clouthub"],
+.icon[data-icon-name="kofi"],
+.icon[data-icon-name="nicovideo"],
+.icon[data-icon-name="patreon"],
+.icon[data-icon-name="quakenet"],
+.icon[data-icon-name="slack"],
+.icon[data-icon-name="socialstreamchat"],
+.icon[data-icon-name="spotify"],
+.icon[data-icon-name="stageten"],
+.icon[data-icon-name="steam"],
+.icon[data-icon-name="tellonym"],
+.icon[data-icon-name="vklive"],
+.icon[data-icon-name="workplace"] {
+	--square-icon-clip: none;
+	--square-icon-transform: none;
+}
+
+.icon[data-icon-name="patreon"],
+.icon[data-icon-name="steam"] {
+	filter: drop-shadow(0 0 0.75px white) drop-shadow(0 0 0.75px white);
+}

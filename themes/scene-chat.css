@@ -1,0 +1,121 @@
+/*! Copyright (c) Social Stream Ninja contributors. https://socialstream.ninja/themes/scene-chat.css
+ * SPDX-License-Identifier: GPL-3.0-only
+ * When redistributing, retain the copyright, license and warranty notices. Mark and date modifications.
+ */
+/* Keep the animated illustration in its own window, away from the text. */
+.scene-chat {
+    --ink: #f3f6fa;
+    --paper: #172333;
+    --rail: #84d4e2;
+    --rule: #384c5d;
+    --curve: 4px;
+    --scene-height: min(112px, 24vh);
+    font-size: 18px;
+}
+.scene-platform { --paper: #182633; --rail: #f3bd69; --rule: #53616b; --curve: 2px; }
+.scene-reef { --paper: #08313c; --rail: #83edd8; --rule: #2a6470; --curve: 13px 13px 3px 13px; }
+.scene-bakery { --paper: #fff0d6; --ink: #443323; --rail: #794124; --rule: #caa678; --curve: 8px; }
+.scene-observatory { --paper: #191b36; --rail: #c6b7ff; --rule: #544c78; --curve: 12px 2px 2px 2px; }
+.scene-canal { --paper: #f6e8cf; --ink: #2c3f3c; --rail: #37655c; --rule: #bdaf90; }
+.scene-forge { --paper: #2a2325; --rail: #ffb37c; --rule: #775044; --curve: 2px; }
+.scene-aurora { --paper: #0c2934; --rail: #83ecd2; --rule: #3a675f; --curve: 9px; }
+.scene-solar { --paper: #281b23; --rail: #ffcb82; --rule: #7d4a38; --curve: 0; }
+.scene-abyss { --paper: #111c38; --rail: #8ce5f3; --rule: #36506d; --curve: 14px; }
+.scene-basalt { --paper: #2a222a; --rail: #ffb99f; --rule: #6c4745; --curve: 1px; }
+.scene-horizon { --paper: #1a192b; --rail: #f3c697; --rule: #525065; --curve: 8px; }
+.scene-crystal { --paper: #e5edf5; --ink: #22374c; --rail: #405a82; --rule: #a5b7cb; --curve: 2px 12px; }
+.scene-chat.light { --paper: #f3f3ec; --ink: #213036; --rail: #345763; --rule: #aabdbd; }
+.scene-chat #chat-container { max-width: 414px; padding: 0; }
+.scene-chat #spacer { display: none; }
+.scene-chat #message-list-wrapper {
+    position: absolute;
+    left: 8px;
+    right: 8px;
+    width: auto;
+    bottom: calc(var(--scene-height) + 10px);
+    transition: none;
+}
+.scene-chat .reverse-mode #message-list-wrapper { bottom: auto; top: calc(var(--scene-height) + 10px); }
+.scene-chat .message {
+    align-items: center;
+    margin: 4px 0 0;
+    padding: .52em .72em;
+    gap: .5em;
+    max-height: none;
+    border: 1px solid var(--rule);
+    border-radius: var(--curve);
+    background: var(--paper);
+    color: var(--ink);
+    box-shadow: 0 2px 4px #0004;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    filter: none;
+    will-change: auto;
+    transition: opacity .24s ease, transform .28s ease-out;
+}
+.scene-chat .body { line-height: 1.26; }
+.scene-chat .head { vertical-align: middle; gap: .23em; margin-right: .32em; }
+.scene-chat .name { color: var(--rail) !important; font-size: .88em; max-width: 15em; }
+.scene-chat .text { font-size: 1em; line-height: 1.28; }
+.scene-chat .membership, .scene-chat .donation { color: var(--rail); }
+.scene-chat .donation { display: inline-block; border: 1px solid var(--rail); padding: .1em .35em; border-radius: .3em; }
+.scene-chat .avatar { width: 1.65em; height: 1.65em; }
+.scene-chat .timestamp { opacity: .85; }
+.scene-chat .message.fading { opacity: 0; }
+.scene-bakery .name, .scene-canal .name, .scene-reef .name { font-family: Georgia, serif; font-size: 1.06em; }
+.scene-platform .name, .scene-solar .name, .scene-forge .name { font-family: 'Courier New', monospace; }
+.scene-crystal .message { border-bottom: 2px solid var(--rail); }
+.scene-platform .message {
+    border-top: 2px solid #61767e;
+    background: linear-gradient(180deg,#273740,#172630 45%,#16232e);
+    box-shadow: inset 0 -2px #0a1b24,0 2px 3px #0005;
+}
+.scene-reef .message { background: radial-gradient(ellipse at 2% 0%,#16585b,transparent 52%),#082f3a; }
+.scene-bakery .message {
+    border: 1px solid #c5a071;
+    background: linear-gradient(96deg,#eddbb9,#fff4df 7%,#fbebcb 94%,#f0dcb9);
+    box-shadow: inset 0 2px #fff6e1,inset 0 -2px #e4c99d,0 2px 3px #0004;
+}
+.scene-observatory .message {
+    background: linear-gradient(138deg,#383151,#1b1d38 30%,#191b36 87%,#2b2948);
+    box-shadow: 0 2px 3px #0005;
+}
+.scene-canal .message { box-shadow: inset 0 -3px #e0cfad,0 2px 3px #0004; }
+.scene-forge .message {
+    padding-right: 1em;
+    background: radial-gradient(circle at calc(100% - 7px) 7px,#b99075 1px,#473a33 2px,transparent 3px),
+                radial-gradient(circle at calc(100% - 7px) calc(100% - 7px),#966d58 1px,#433730 2px,transparent 3px),
+                linear-gradient(110deg,#3e2d29,#28242a 52%,#362c2c);
+}
+.scene-aurora .message { background: linear-gradient(113deg,#123e41,#102939 46%,#202740); }
+.scene-solar .message { background: linear-gradient(90deg,#3d2727,#241c26 60%); }
+.scene-abyss .message { border-color: #4a647a; background: linear-gradient(160deg,#243954,#12233d 50%,#1b2945); }
+.scene-basalt .message { box-shadow: inset 0 1px #71524f,inset 0 -2px #19161b; }
+.scene-horizon .message { border-color: #665749; background: linear-gradient(112deg,#30283a,#201f31 40%,#171929); }
+.scene-crystal .message { background: linear-gradient(122deg,#bbcddd,#eaf0f6 18%,#e6edf4 77%,#cfdfeb); }
+.scene-chat.light .message { background: var(--paper); border-color: var(--rule); box-shadow: 0 2px 4px #0004; }
+.scene-chat .scene-window {
+    position: absolute;
+    bottom: 6px;
+    left: 8px;
+    right: 8px;
+    height: var(--scene-height);
+    display: none;
+    overflow: hidden;
+    pointer-events: none;
+    background-color: var(--paper);
+    background-position: center;
+    background-size: cover;
+    border: 1px solid var(--rule);
+    border-radius: var(--curve);
+    box-shadow: 0 2px 5px #0005;
+}
+.scene-chat .has-scene .scene-window { display: block; }
+.scene-chat .reverse-mode .scene-window { bottom: auto; top: 6px; }
+.scene-window canvas { display: block; width: 100%; height: 100%; }
+.scene-window.pixel { image-rendering: pixelated; }
+.scene-chat.ultra { --scene-height: min(60px, 18vh); font-size: 14px; }
+.scene-chat.ultra .message { padding: .22em .5em; margin-top: 2px; }
+@media (max-height: 180px) { .scene-chat { --scene-height: 19vh; } }
+@media (prefers-reduced-motion: reduce) { .scene-chat .message { transition: none; transform: none; } }
+.scene-still .message { transition: none; transform: none; }

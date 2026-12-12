@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="it" data-site-root="../../" data-site-language="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="robots" content="noindex, follow">
+    <link rel="canonical" href="https://socialstream.ninja/beta/it/docs/lite.html">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Social Stream Ninja">
+    <meta property="og:locale" content="it_IT">
+    <meta property="og:url" content="https://socialstream.ninja/beta/it/docs/lite.html">
+    <meta property="og:title" content="Social Stream Ninja Lite Setup Guide for Phones and OBS">
+    <meta property="og:description" content="Follow screenshots to combine YouTube, Twitch and Kick chat on a phone, add a chat overlay to OBS or reconnect automatically with a Lite dock.">
+    <meta property="og:image" content="https://socialstream.ninja/docs/images/guides/lite-desktop.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Social Stream Ninja Lite showing browser chat, source controls and the OBS overlay link">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:url" content="https://socialstream.ninja/beta/it/docs/lite.html">
+    <meta name="twitter:title" content="Social Stream Ninja Lite Setup Guide for Phones and OBS">
+    <meta name="twitter:description" content="Follow screenshots to combine YouTube, Twitch and Kick chat on a phone, add a chat overlay to OBS or reconnect automatically with a Lite dock.">
+    <meta name="twitter:image" content="https://socialstream.ninja/docs/images/guides/lite-desktop.png">
+    <meta name="twitter:image:alt" content="Social Stream Ninja Lite showing browser chat, source controls and the OBS overlay link">
+
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Social Stream Ninja Lite Setup Guide for Phones and OBS</title>
+    <meta name="description" content="Follow screenshots to combine YouTube, Twitch and Kick chat on a phone, add a chat overlay to OBS or reconnect automatically with a Lite dock.">
+    <link rel="icon" href="../../icons/favicon.ico" type="image/x-icon">
+    <link rel="stylesheet" href="../../docs/css/styles.css">
+    <link rel="stylesheet" href="../../docs/css/guides.css">
+    <link rel="stylesheet" href="../../docs/css/site-shell.css">
+    <link rel="stylesheet" href="../../docs/css/visual-guides.css">
+    <script>
+        (function() {
+            var savedTheme = localStorage.getItem("darkMode");
+            var prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+            if (savedTheme === "true" || (savedTheme !== "false" && prefersDark)) {
+                document.documentElement.classList.add("dark-mode");
+            }
+        })();
+    </script>
+
+    <script src="../../docs/js/site-shell.js"></script>
+    <style>
+        .page-hero { padding: 88px 0 1rem; text-align: left; }
+        .page-hero > .container { display: grid; grid-template-columns: 1fr 1fr; gap: 3rem; align-items: center; }
+        .page-hero h1 { font-size: clamp(2.5rem, 3.3vw, 3.8rem); }
+        .page-hero .btn { min-height: 44px; }
+        .page-hero [data-copy-markdown-actions] { display: flex; align-items: center; gap: 1rem; margin-top: 1.6rem; }
+        .page-hero [data-copy-markdown-actions] button { width: 44px; height: 44px; flex-basis: 44px; }
+        .page-hero img { display: block; width: 100%; height: auto; border-radius: var(--radius-md); box-shadow: var(--shadow-md); }
+        .guide-section { padding-top: 0; }
+        .visual-guide .guide-jump-links { margin: 0 0 2rem; }
+        .visual-guide .guide-jump-links a { display: inline-flex; align-items: center; justify-content: center; flex: 1; min-height: 44px; font-size: 1.5rem; }
+        .visual-guide .guide-jump-links a:hover { color: var(--primary-color); border-color: currentColor; }
+        .visual-guide .guide-card, .visual-guide .guide-card [id] { scroll-margin-top: 100px; }
+        .visual-guide .guide-shot { margin: 0; }
+        .visual-guide .guide-shot img { width: 100%; }
+        .phone-shots { width: 100%; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+        .phone-shots .guide-shot { padding: .65rem; }
+        .visual-guide .phone-shots figcaption { text-align: center; }
+        .visual-guide .guide-step-layout ol { padding-inline-start: 2.2rem; }
+        .visual-guide .guide-step-layout li::marker { font-weight: 700; color: var(--primary-color); }
+        .visual-guide .guide-step-layout h3 { margin-top: 1.8rem; }
+        .visual-guide .obs-url { margin-top: 1.5rem; max-width: 46rem; }
+        @media (max-width: 860px) {
+            .page-hero { text-align: center; padding: 83px 0 0; }
+            .page-hero > .container { display: block; }
+            .page-hero [data-copy-markdown-actions] { justify-content: center; }
+            .page-hero .desktop-view { display: none; }
+            .page-hero h1 { font-size: clamp(2.4rem, 7vw, 3.2rem); }
+            .page-hero p { max-width: 46rem; font-size: 1.65rem; }
+            .visual-guide .guide-card { padding: 1.6rem; }
+            .visual-guide .guide-step-layout { grid-template-columns: minmax(0,1fr); gap: 1.5rem; }
+            .visual-guide .guide-shot { justify-self: center; width: 100%; max-width: 48rem; }
+            .visual-guide #dock > .guide-shot { max-width: 40rem; }
+            .phone-shots { max-width: 48rem; margin: auto; }
+        }
+        @media (max-width: 600px) {
+            .visual-guide .guide-jump-links { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); }
+            .visual-guide .guide-jump-links a { font-size: 1.45rem; padding: .6rem; }
+        }
+    </style>
+
+<meta name="ssn-site-translation" content="it">
+<script id="ssn-site-language" type="application/json">{"language":"it","page":"docs/lite.html","pages":["index.html","privacy.html","TOS.html","beta.html","fonts.html","docs/ai-cohost-guide.html","docs/ai-modes-guide.html","docs/ai-overlay-builder-guide.html","docs/alert-effects.html","docs/alerts-and-chat-commands.html","docs/alerts-customization-guide.html","docs/animated-stream-backgrounds.html","docs/breaks.html","docs/channel-names-guide.html","docs/chat-customization-guide.html","docs/chat-games.html","docs/chat-history-guide.html","docs/chat-relay-guide.html","docs/chat-voices.html","docs/chatbot-basics-guide.html","docs/chatbot-knowledge-guide.html","docs/commands.html","docs/commerce-boards.html","docs/commerce-customization-guide.html","docs/community-customization-guide.html","docs/creator-store-setup.html","docs/credits-customization-guide.html","docs/credits-roll-guide.html","docs/custom-fonts.html","docs/desktop-app-wont-open.html","docs/dock-live-guide.html","docs/download.html","docs/effects-customization-guide.html","docs/event-flow-recipes.html","docs/event-overlays.html","docs/event-reference.html","docs/events-alerts-compatibility.html","docs/export-settings-for-support.html","docs/external-overlay-sources.html","docs/featured-customization-guide.html","docs/features.html","docs/first-time-chatters.html","docs/game-overlay-troubleshooting.html","docs/games-gallery.html","docs/getting-started.html","docs/giveaway-customization-guide.html","docs/giveaway-guide.html","docs/giveaway-points-guide.html","docs/goals-customization-guide.html","docs/guides.html","docs/headless-server-guide.html","docs/hype-train-top-bar.html","docs/index.html","docs/inspiration.html","docs/joystick-setup.html","docs/kick-setup-authentication.html","docs/knowledge-base.html","docs/lite.html","docs/llm-control-guide.html","docs/local-services-guide.html","docs/local-tts.html","docs/local-websocket-server-guide.html","docs/loyalty-points-guide.html","docs/making-games.html","docs/media-customization-guide.html","docs/media-hosting-event-flow.html","docs/meld-guide.html","docs/moderation-filtering-guide.html","docs/monetization.html","docs/multiple-overlays-guide.html","docs/music.html","docs/name-colors.html","docs/ninjabacker.html","docs/obs-control-dock-guide.html","docs/obs-quick-start.html","docs/obs-studio-guide.html","docs/obs-troubleshooting.html","docs/on-screen-chat-overlay.html","docs/overlay-customization-guide.html","docs/overlay-gallery.html","docs/overlay-template-quick-start.html","docs/pixel-pals.html","docs/platform-setup-picker.html","docs/poll-customization-guide.html","docs/polls-giveaways-waitlists-guide.html","docs/product-controls.html","docs/reactions-guide.html","docs/safe-updates-backups.html","docs/services.html","docs/sessions-passwords-relay-modes.html","docs/settings.html","docs/shopify-setup.html","docs/source-types-guide.html","docs/speechify-setup-guide.html","docs/ssapp.html","docs/standalone-app-modes.html","docs/stats-customization-guide.html","docs/sticker-gallery.html","docs/stream-celebrations.html","docs/streamdeck-event-flow.html","docs/streamelements-chat-guide.html","docs/support.html","docs/supported-sites.html","docs/templates.html","docs/test-message-guide.html","docs/thermal-printer-guide.html","docs/ticker-customization-guide.html","docs/tikfinity-setup.html","docs/tiktok-app-modes-guide.html","docs/tiktok-guide.html","docs/tiktok-quick-start.html","docs/tiktok-signing.html","docs/timer-customization-guide.html","docs/tip-jar-goal-meter.html","docs/transparent-dock-non-obs.html","docs/tts-setup-guide.html","docs/tts.html","docs/twitch-bot-account-chatbot.html","docs/twitch-eventsub-setup.html","docs/vdo-native-social-stream-guide.html","docs/video-restreaming.html","docs/video-stats-bitrate.html","docs/waitlist-customization-guide.html","docs/windows-administrator-mode.html","docs/youtube-project-setup.html","docs/youtube-setup-guide.html","actions/event-flow-guide.html","actions/obs-control-guide.html","actions/state-nodes-guide.html","actions/user-memory-guide.html","lite/guide.html","streamdeck/index.html","games/templates/coin-rocket.html","games/templates/support-goal.html","games/templates/event-garden.html"],"ui":{"Hello from Toronto!":"Saluti da Toronto!","First time catching you live":"È la prima volta che ti seguo in diretta","That was a new record.":"Era un nuovo record.","Replay that last jump!":"Facci rivedere l'ultimo salto!","For the victory lap!":"Per il giro d'onore!","The sound is great today":"Oggi l'audio è ottimo","One more round?":"Un altro giro?","gg":"Bella partita","Love the new setup":"Mi piace la nuova postazione","Watching from the train":"Ti guardo dal treno","Switch to light theme":"Passa al tema chiaro","Switch to dark theme":"Passa al tema scuro","Light mode":"Modalità chiara","Dark mode":"Modalità scura","Open navigation menu":"Apri il menu di navigazione","Close navigation menu":"Chiudi il menu di navigazione","Copy this document as Markdown to the clipboard":"Copia questo documento in formato Markdown negli appunti","Copy Markdown":"Copia Markdown","Copying…":"Copia in corso…","Markdown copied":"Markdown copiato","Copy failed":"Copia non riuscita","Copy comprehensive Markdown for an AI assistant":"Copia il Markdown completo per un assistente IA","Copy this documentation page as Markdown for an AI assistant":"Copia questa pagina di documentazione in Markdown per un assistente IA"},"strings":{", choose":", scegli",", enter your channel and press Enter.":", enter your channel and press Enter.",", expand":", espandi",", sign in to YouTube or Twitch. For Kick, choose":", sign in to YouTube or Twitch. For Kick, choose",", turn on":", attiva",". Copy the":". Copy the",". For more chat sources and automation,":". For more chat sources and automation,",". In Interact, press Escape to reopen setup.":". In Interact, press Escape to reopen setup.",". Name the dock Lite, paste the URL and choose":". Name the dock Lite, paste the URL and choose",". Scan the private QR code. Keep it off stream. Leave Lite running on the computer. Your phone can now read chat without another sign-in.":". Scan the private QR code. Keep it off stream. Leave Lite running on the computer. Your phone can now read chat without another sign-in.",". Tap":". Tap",". Use this second URL for the":". Use this second URL for the","Aa":"Aa","Add chat to your OBS scene":"Add chat to your OBS scene","After changing the overlay in Settings, copy its new link into OBS.":"After changing the overlay in Settings, copy its new link into OBS.","Already capturing in OBS?":"Already capturing in OBS?","Apply":"Applica","Before going live, choose":"Before going live, choose","Browser Source":"Sorgente browser","Capturing from a phone? Tap":"Capturing from a phone? Tap","Chat":"Chat","Chat filters with Hide commands enabled and an Unmute button for Riley":"Chat filters with Hide commands enabled and an Unmute button for Riley","Chat overlay":"Chat overlay","Chat overlay > Read chat on a phone":"Chat overlay > Read chat on a phone","Chat overlay controls with Drag chat to OBS, Copy link, Open overlay and Send test message":"Chat overlay controls with Drag chat to OBS, Copy link, Open overlay and Send test message","Chat settings":"Chat settings","Choose":"Scegli","Choose this for a single overlay that captures its own chat without a dock.":"Choose this for a single overlay that captures its own chat without a dock.","Connect":"Connetti","Connect your sources in the new dock. In":"Connect your sources in the new dock. In","Copy link":"Copia link","Desktop view of Lite with sample chat next to the sources and OBS controls":"Desktop view of Lite with sample chat next to the sources and OBS controls","Display":"Visualizzazione","Docks > Custom Browser Docks":"Docks > Custom Browser Docks","Download":"Scarica","Drag the chat link from":"Drag the chat link from","Expand":"Espandi","Features":"Funzioni","Filters":"Filtri","Filters and mutes":"Filters and mutes","Follow screenshots to combine YouTube, Twitch and Kick chat on a phone, add a chat overlay to OBS or reconnect automatically with a Lite dock.":"Follow screenshots to combine YouTube, Twitch and Kick chat on a phone, add a chat overlay to OBS or reconnect automatically with a Lite dock.","For a copied link, choose":"For a copied link, choose","Guides":"Guide","Home":"Home","In":"In","In OBS, open":"In OBS, apri","In the browser or OBS dock running Lite, open":"In the browser or OBS dock running Lite, open","In the dock, choose":"In the dock, choose","Inspiration":"Ispirazione","Interact":"Interagisci","Keep Lite running in the browser where you connected your sources.":"Keep Lite running in the browser where you connected your sources.","Keep capture running across scenes":"Keep capture running across scenes","Keep screen awake":"Keep screen awake","Keep the dock open while streaming.":"Keep the dock open while streaming.","Large text":"Large text","Leave Lite visible while streaming. On a phone, turn on":"Leave Lite visible while streaming. On a phone, turn on","Lite Sources with Add source expanded and the Keep screen awake switch":"Lite Sources with Add source expanded and the Keep screen awake switch","Local file":"File locale","Main navigation":"Navigazione principale","Missing or repeated messages?":"Missing or repeated messages?","Narrow Lite dock open to Kick options with Reconnect in OBS selected":"Narrow Lite dock open to Kick options with Reconnect in OBS selected","OBS":"OBS","OBS Browser Source properties with Local file unchecked above the URL field":"OBS Browser Source properties with Local file unchecked above the URL field","OBS custom dock URL":"URL del dock personalizzato OBS","OBS overlay":"Overlay OBS","On mobile, tap":"On mobile, tap","On this page":"In questa pagina","Open Lite":"Open Lite","Open navigation menu":"Apri il menu di navigazione","Options":"Opzioni","Overlay > Copy link":"Overlay > Copy link","Overlay Gallery":"Galleria degli overlay","Phone or browser":"Phone or browser","Read chat on a phone or computer":"Read chat on a phone or computer","Read live chat on your phone or show it in OBS without installing an app or extension.":"Read live chat on your phone or show it in OBS without installing an app or extension.","Read the same chat on your phone":"Read the same chat on your phone","Reader settings and shortcuts":"Reader settings and shortcuts","Reconnect in OBS":"Reconnect in OBS","Reconnect on open":"Reconnect on open","Refresh browser source when scene becomes active":"Aggiorna il browser quando la scena diventa attiva","Replace the default OBS address with your overlay link.":"Replace the default OBS address with your overlay link.","Reuse the same Browser Source. Leave":"Reuse the same Browser Source. Leave","Right-click the source in OBS, choose":"Right-click the source in OBS, choose","Run Lite in an OBS dock":"Run Lite in an OBS dock","See all supported sources and settings":"See all supported sources and settings","Send a test message and check the OBS preview. Leave a narrow dock on":"Send a test message and check the OBS preview. Leave a narrow dock on","Send test message":"Invia messaggio di prova","Set it up off-air.":"Set it up off-air.","Share link":"Share link","Show overlay":"Mostra overlay","Show overlay hides setup and leaves a transparent chat overlay.":"Show overlay hides setup and leaves a transparent chat overlay.","Shutdown source when not visible":"Disattiva la sorgente quando non è visibile","Single Browser Source":"Single Browser Source","Single Browser Source (experimental)":"Single Browser Source (experimental)","Single source":"Single source","Social Stream Ninja":"Social Stream Ninja","Social Stream Ninja Lite":"Social Stream Ninja Lite","Social Stream Ninja Lite Setup Guide for Phones and OBS":"Social Stream Ninja Lite Setup Guide for Phones and OBS","Social Stream Ninja Lite showing browser chat, source controls and the OBS overlay link":"Social Stream Ninja Lite showing browser chat, source controls and the OBS overlay link","Social Stream Ninja. GPLv3.0 License.":"Social Stream Ninja. Licenza GPLv3.0.","Sources":"Sorgenti","Sources > + > Browser":"Sources > + > Browser","Speech":"Speech","Standalone OBS setup bar with Show overlay and Send test message buttons":"Standalone OBS setup bar with Show overlay and Send test message buttons","Start chat automatically with OBS":"Start chat automatically with OBS","Start with OBS":"Start with OBS","Support":"Supporto","Supported Sites":"Siti supportati","Switch theme":"Cambia tema","Tap any message to see that viewer's recent chat or mute them on this device. Tap the sliders and choose":"Tap any message to see that viewer's recent chat or mute them on this device. Tap the sliders and choose","Tap the speaker to hear messages. In":"Tap the speaker to hear messages. In","Tapping Riley's YouTube message opens four recent messages and a local mute button":"Tapping Riley's YouTube message opens four recent messages and a local mute button","The mobile Chat tab showing sample messages from YouTube, Twitch and Kick with Aa selected":"The mobile Chat tab showing sample messages from YouTube, Twitch and Kick with Aa selected","The setup and sign-in screens appear in the source.":"The setup and sign-in screens appear in the source.","To start chat with OBS,":"To start chat with OBS,","Troubleshoot Lite":"Troubleshoot Lite","Under":"Sotto","Use":"Usa","Use a custom dock to run Lite inside OBS. Once configured, you can close the original browser tab.":"Use a custom dock to run Lite inside OBS. Once configured, you can close the original browser tab.","Use the arrow beside Connect to open Options in a narrow dock.":"Use the arrow beside Connect to open Options in a narrow dock.","Use your phone as a second screen":"Use your phone as a second screen","Viewer history":"Viewer history","and":"e","and connect your channels. Enable":"and connect your channels. Enable","and follow the next step.":"and follow the next step.","and use":"and use","compare the desktop app and extension":"compare the desktop app and extension","dock":"dock","for OLED black, compact rows and slow mode.":"for OLED black, compact rows and slow mode.","for larger text. On wider screens, chat appears beside Sources. If your computer is already capturing chat,":"for larger text. On wider screens, chat appears beside Sources. If your computer is already capturing chat,","for voice and speed or":"for voice and speed or","if available.":"if available.","in Lite. Allow up to 10 seconds for the connection and check the OBS preview.":"in Lite. Allow up to 10 seconds for the connection and check the OBS preview.","in OBS. Leave":"in OBS. Leave","in your scene.":"in your scene.","instead. Capture each channel once.":"instead. Capture each channel once.","off and replace the URL.":"off and replace the URL.","off.":"disattivato.","onto the OBS preview and confirm. Or choose":"onto the OBS preview and confirm. Or choose","or":"oppure","scan the phone QR code":"scan the phone QR code","set up the dock":"set up the dock","to change channels or enable":"to change channels or enable","to reopen there next time.":"to reopen there next time.","to send the private URL to your computer.":"to send the private URL to your computer.","to unmute someone or hide commands, bots and links.":"to unmute someone or hide commands, bots and links.","under Chat overlay. Drag the standalone source onto the OBS preview or paste its URL into a Browser Source.":"under Chat overlay. Drag the standalone source onto the OBS preview or paste its URL into a Browser Source.","where available. For YouTube, paste a live video link or leave the ID blank to find your own broadcast.":"where available. For YouTube, paste a live video link or leave the ID blank to find your own broadcast.","where available. If sign-in fails, use the":"where available. If sign-in fails, use the","where available. YouTube and Twitch reconnect while signed in. Streamlabs needs its token after each reload.":"where available. YouTube and Twitch reconnect while signed in. Streamlabs needs its token after each reload."}}</script>
+<script src="../../docs/js/site-language.js"></script>
+<!-- ssn-languages:start -->
+<link rel="stylesheet" href="../../docs/css/site-language.css">
+<script src="../../docs/js/site-language-links.js" defer></script>
+<link rel="alternate" hreflang="en" href="https://socialstream.ninja/beta/docs/lite.html">
+<link rel="alternate" hreflang="x-default" href="https://socialstream.ninja/beta/docs/lite.html">
+<link rel="alternate" hreflang="es" href="https://socialstream.ninja/beta/es/docs/lite.html">
+<link rel="alternate" hreflang="pt-br" href="https://socialstream.ninja/beta/pt-br/docs/lite.html">
+<link rel="alternate" hreflang="ru" href="https://socialstream.ninja/beta/ru/docs/lite.html">
+<link rel="alternate" hreflang="fr" href="https://socialstream.ninja/beta/fr/docs/lite.html">
+<link rel="alternate" hreflang="de" href="https://socialstream.ninja/beta/de/docs/lite.html">
+<link rel="alternate" hreflang="ja" href="https://socialstream.ninja/beta/ja/docs/lite.html">
+<link rel="alternate" hreflang="zh-cn" href="https://socialstream.ninja/beta/zh-cn/docs/lite.html">
+<link rel="alternate" hreflang="zh-tw" href="https://socialstream.ninja/beta/zh-tw/docs/lite.html">
+<link rel="alternate" hreflang="it" href="https://socialstream.ninja/beta/it/docs/lite.html">
+<link rel="alternate" hreflang="pl" href="https://socialstream.ninja/beta/pl/docs/lite.html">
+<link rel="alternate" hreflang="ko" href="https://socialstream.ninja/beta/ko/docs/lite.html">
+<link rel="alternate" hreflang="uk" href="https://socialstream.ninja/beta/uk/docs/lite.html">
+<link rel="alternate" hreflang="ar" href="https://socialstream.ninja/beta/ar/docs/lite.html">
+<link rel="alternate" hreflang="tr" href="https://socialstream.ninja/beta/tr/docs/lite.html">
+<link rel="alternate" hreflang="cs" href="https://socialstream.ninja/beta/cs/docs/lite.html">
+<link rel="alternate" hreflang="th" href="https://socialstream.ninja/beta/th/docs/lite.html">
+<link rel="alternate" hreflang="et" href="https://socialstream.ninja/beta/et/docs/lite.html">
+<!-- ssn-languages:end --></head>
+<body class="visual-guide">
+    <header class="site-header"><div class="site-bar"><a class="site-brand" href="../index.html"><img src="../../icons/logo.svg" width="32" height="32" alt=""><span>Social Stream Ninja</span></a><nav class="site-nav" id="ssn-site-nav" aria-label="Navigazione principale"><a href="../index.html">Home</a><a href="features.html">Funzioni</a><a href="inspiration.html">Ispirazione</a><a href="download.html">Scarica</a><a href="guides.html">Guide</a><a href="supported-sites.html">Siti supportati</a><a href="overlay-gallery.html">Galleria degli overlay</a><a href="support.html">Supporto</a></nav><div class="site-actions"><!-- ssn-languages:start --><details class="site-language-picker" data-site-language-picker data-copy-markdown-ignore><summary title="Italiano"><span aria-hidden="true">🌐 </span><span lang="it">Italiano</span></summary><div class="site-language-options"><a class="site-language-link" href="../../docs/lite.html" lang="en" hreflang="en">English</a><a class="site-language-link" href="../../es/docs/lite.html" lang="es" hreflang="es">Español</a><a class="site-language-link" href="../../pt-br/docs/lite.html" lang="pt-br" hreflang="pt-br">Português (Brasil)</a><a class="site-language-link" href="../../ru/docs/lite.html" lang="ru" hreflang="ru">Русский</a><a class="site-language-link" href="../../fr/docs/lite.html" lang="fr" hreflang="fr">Français</a><a class="site-language-link" href="../../de/docs/lite.html" lang="de" hreflang="de">Deutsch</a><a class="site-language-link" href="../../ja/docs/lite.html" lang="ja" hreflang="ja">日本語</a><a class="site-language-link" href="../../zh-cn/docs/lite.html" lang="zh-cn" hreflang="zh-cn">简体中文</a><a class="site-language-link" href="../../zh-tw/docs/lite.html" lang="zh-tw" hreflang="zh-tw">繁體中文</a><a class="site-language-link" href="lite.html" lang="it" hreflang="it" aria-current="true">Italiano</a><a class="site-language-link" href="../../pl/docs/lite.html" lang="pl" hreflang="pl">Polski</a><a class="site-language-link" href="../../ko/docs/lite.html" lang="ko" hreflang="ko">한국어</a><a class="site-language-link" href="../../uk/docs/lite.html" lang="uk" hreflang="uk">Українська</a><a class="site-language-link" href="../../ar/docs/lite.html" lang="ar" hreflang="ar">العربية</a><a class="site-language-link" href="../../tr/docs/lite.html" lang="tr" hreflang="tr">Türkçe</a><a class="site-language-link" href="../../cs/docs/lite.html" lang="cs" hreflang="cs">Čeština</a><a class="site-language-link" href="../../th/docs/lite.html" lang="th" hreflang="th">ไทย</a><a class="site-language-link" href="../../et/docs/lite.html" lang="et" hreflang="et">Eesti</a></div></details><!-- ssn-languages:end --><button class="site-theme" type="button" aria-label="Cambia tema"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18Z" fill="currentColor" stroke="none"/></svg></button><button class="site-menu" type="button" aria-label="Apri il menu di navigazione" aria-expanded="false" aria-controls="ssn-site-nav"><span aria-hidden="true">&#9776;</span></button></div></div></header>
+    <section class="page-hero">
+        <div class="container">
+            <div>
+                <h1>Social Stream Ninja Lite</h1>
+                <p>Read live chat on your phone or show it in OBS without installing an app or extension.</p>
+                <div data-copy-markdown-actions><a class="btn btn-primary" href="../../lite/">Open Lite</a></div>
+            </div>
+            <a class="desktop-view" href="../../docs/images/guides/lite-desktop.png"><img src="../../docs/images/guides/lite-desktop.png" width="1200" height="630" alt="Desktop view of Lite with sample chat next to the sources and OBS controls"></a>
+        </div>
+    </section>
+    <main class="guide-section">
+        <div class="container">
+            <nav class="guide-jump-links" aria-label="In questa pagina">
+                <a href="#phone">Phone or browser</a>
+                <a href="#overlay">Overlay OBS</a>
+                <a href="#dock">Start with OBS</a>
+                <a href="#standalone">Single source</a>
+            </nav>
+            <section id="phone" class="guide-card guide-step-layout">
+                <div>
+                    <h2>Read chat on a phone or computer</h2>
+                    <p>To start chat with OBS, <a href="#dock">set up the dock</a> instead. Capture each channel once.</p>
+                    <ol>
+                        <li>In <strong>Sorgenti</strong>, sign in to YouTube or Twitch. For Kick, choose <strong>Connetti</strong>, enter your channel and press Enter.</li>
+                        <li>Usa <strong>Opzioni</strong> to change channels or enable <strong>Reconnect on open</strong> where available. For YouTube, paste a live video link or leave the ID blank to find your own broadcast.</li>
+                        <li>On mobile, tap <strong>Chat</strong>. Tap <strong>Aa</strong> for larger text. On wider screens, chat appears beside Sources. If your computer is already capturing chat, <a href="#reader">scan the phone QR code</a>.</li>
+                    </ol>
+                    <p>Leave Lite visible while streaming. On a phone, turn on <strong>Keep screen awake</strong> if available.</p>
+                    <p><a href="../lite/guide.html#sources">See all supported sources and settings</a></p>
+                </div>
+                <div class="phone-shots">
+                    <figure class="guide-shot"><a href="../../docs/images/guides/lite-sources.png"><img src="../../docs/images/guides/lite-sources.png" width="780" height="1436" alt="Lite Sources with Add source expanded and the Keep screen awake switch" decoding="async"></a><figcaption>Sorgenti</figcaption></figure>
+                    <figure class="guide-shot"><a href="../../docs/images/guides/lite-chat.png"><img src="../../docs/images/guides/lite-chat.png" width="780" height="1436" alt="The mobile Chat tab showing sample messages from YouTube, Twitch and Kick with Aa selected" decoding="async"></a><figcaption>Large text</figcaption></figure>
+                </div>
+            </section>
+            <section id="reader" class="guide-card guide-step-layout">
+                <div>
+                    <h2>Use your phone as a second screen</h2>
+                    <p>In the browser or OBS dock running Lite, open <strong>Chat overlay &gt; Read chat on a phone</strong>. Scan the private QR code. Keep it off stream. Leave Lite running on the computer. Your phone can now read chat without another sign-in.</p>
+                    <p>Tap any message to see that viewer's recent chat or mute them on this device. Tap the sliders and choose <strong>Filtri</strong> to unmute someone or hide commands, bots and links.</p>
+                    <p>Tap the speaker to hear messages. In <strong>Chat settings</strong>, scegli <strong>Speech</strong> for voice and speed or <strong>Visualizzazione</strong> for OLED black, compact rows and slow mode.</p>
+                    <p><a href="../lite/guide.html#activity">Reader settings and shortcuts</a></p>
+                </div>
+                <div class="phone-shots">
+                    <figure class="guide-shot"><a href="../../docs/images/guides/lite-history.png"><img src="../../docs/images/guides/lite-history.png" width="780" height="1436" alt="Tapping Riley&#x27;s YouTube message opens four recent messages and a local mute button" loading="lazy" decoding="async"></a><figcaption>Viewer history</figcaption></figure>
+                    <figure class="guide-shot"><a href="../../docs/images/guides/lite-filters.png"><img src="../../docs/images/guides/lite-filters.png" width="780" height="1436" alt="Chat filters with Hide commands enabled and an Unmute button for Riley" loading="lazy" decoding="async"></a><figcaption>Filters and mutes</figcaption></figure>
+                </div>
+            </section>
+            <section id="overlay" class="guide-card guide-step-layout">
+                <div>
+                    <h2>Add chat to your OBS scene</h2>
+                    <p>Keep Lite running in the browser where you connected your sources.</p>
+                    <ol>
+                        <li>Drag the chat link from <strong>Chat overlay</strong> onto the OBS preview and confirm. Or choose <strong>Copia link</strong> and follow the next step.</li>
+                        <li>For a copied link, choose <strong>Sources &gt; + &gt; Browser</strong> in OBS. Leave <strong>File locale</strong> off and replace the URL.</li>
+                        <li>Before going live, choose <strong>Invia messaggio di prova</strong> in Lite. Allow up to 10 seconds for the connection and check the OBS preview.</li>
+                    </ol>
+                    <p>Capturing from a phone? Tap <strong>OBS</strong> and use <strong>Share link</strong> oppure <strong>Copia link</strong> to send the private URL to your computer.</p>
+                    <div class="obs-url"><figure class="guide-shot"><a href="../../docs/images/guides/obs-browser-source-url.png"><img src="../../docs/images/guides/obs-browser-source-url.png" width="1240" height="345" alt="OBS Browser Source properties with Local file unchecked above the URL field" loading="lazy" decoding="async"></a><figcaption>Replace the default OBS address with your overlay link.</figcaption></figure></div>
+                </div>
+                <div>
+                    <figure class="guide-shot"><a href="../../docs/images/guides/lite-overlay.png"><img src="../../docs/images/guides/lite-overlay.png" width="450" height="417" alt="Chat overlay controls with Drag chat to OBS, Copy link, Open overlay and Send test message" loading="lazy" decoding="async"></a><figcaption>After changing the overlay in Settings, copy its new link into OBS.</figcaption></figure>
+                    <p>Already capturing in OBS? <a href="#reader">Read the same chat on your phone</a>.</p>
+                </div>
+            </section>
+            <section id="dock" class="guide-card guide-step-layout">
+                <div>
+                    <h2>Start chat automatically with OBS</h2>
+                    <p>Use a custom dock to run Lite inside OBS. Once configured, you can close the original browser tab.</p>
+                    <ol>
+                        <li>Sotto <a href="../../lite/#session">Chat overlay</a>, espandi <strong>Run Lite in an OBS dock</strong>. Copy the <strong>URL del dock personalizzato OBS</strong>.</li>
+                        <li>In OBS, apri <strong>Docks &gt; Custom Browser Docks</strong>. Name the dock Lite, paste the URL and choose <strong>Applica</strong>.</li>
+                        <li>Connect your sources in the new dock. In <strong>Opzioni</strong>, attiva <strong>Reconnect in OBS</strong> where available. YouTube and Twitch reconnect while signed in. Streamlabs needs its token after each reload.</li>
+                        <li>In the dock, choose <strong>Overlay &gt; Copy link</strong>. Use this second URL for the <a href="#overlay">Sorgente browser</a> in your scene.</li>
+                        <li>Send a test message and check the OBS preview. Leave a narrow dock on <strong>Chat</strong> to reopen there next time.</li>
+                    </ol>
+                    <p>Keep the dock open while streaming.</p>
+                </div>
+                <figure class="guide-shot"><a href="../../docs/images/guides/lite-dock.png"><img src="../../docs/images/guides/lite-dock.png" width="375" height="615" alt="Narrow Lite dock open to Kick options with Reconnect in OBS selected" loading="lazy" decoding="async"></a><figcaption>Use the arrow beside Connect to open Options in a narrow dock.</figcaption></figure>
+            </section>
+            <section id="standalone" class="guide-card guide-step-layout">
+                <div>
+                    <h2>Single Browser Source (experimental)</h2>
+                    <p>Choose this for a single overlay that captures its own chat without a dock. <strong>Set it up off-air.</strong> The setup and sign-in screens appear in the source.</p>
+                    <ol>
+                        <li>Espandi <strong>Single Browser Source</strong> under Chat overlay. Drag the standalone source onto the OBS preview or paste its URL into a Browser Source.</li>
+                        <li>Right-click the source in OBS, choose <strong>Interagisci</strong> and connect your channels. Enable <strong>Reconnect in OBS</strong> where available. If sign-in fails, use the <a href="#dock">dock</a>.</li>
+                        <li>Scegli <strong>Mostra overlay</strong>. In Interact, press Escape to reopen setup.</li>
+                    </ol>
+                </div>
+                <div>
+                    <figure class="guide-shot"><a href="../../docs/images/guides/lite-standalone.png"><img src="../../docs/images/guides/lite-standalone.png" width="480" height="167" alt="Standalone OBS setup bar with Show overlay and Send test message buttons" loading="lazy" decoding="async"></a><figcaption>Show overlay hides setup and leaves a transparent chat overlay.</figcaption></figure>
+                    <h3>Keep capture running across scenes</h3>
+                    <p>Reuse the same Browser Source. Leave <strong>Disattiva la sorgente quando non è visibile</strong> e <strong>Aggiorna il browser quando la scena diventa attiva</strong> disattivato.</p>
+                </div>
+            </section>
+            <p>Missing or repeated messages? <a href="../lite/guide.html#troubleshooting">Troubleshoot Lite</a>. For more chat sources and automation, <a href="download.html">compare the desktop app and extension</a>.</p>
+        </div>
+    </main>
+    <footer><div class="container"><div class="footer-bottom"><p>&copy; <span id="current-year">2026</span> Social Stream Ninja. Licenza GPLv3.0.</p></div></div></footer>
+    <script data-copy-markdown src="../../docs/js/main.js"></script><script>document.getElementById("current-year").textContent = new Date().getFullYear();</script>
+</body>
+</html>
