@@ -148,6 +148,9 @@ jobs:
                 test "$(wc -c < "$checkout/thirdparty/neural-tts/$asset")" -le 26214400
               done
             fi
+            if grep -qs 'shared/config/chat-overlay-fonts.js' "$checkout/sampleoverlay.html" "$checkout/stream-chat.html"; then
+              test -f "$checkout/shared/config/chat-overlay-fonts.js"
+            fi
             # Content-image handling is shared by the dock and featured overlay.
             if grep -q 'shared/utils/contentImage.js' "$checkout/dock.html" "$checkout/featured.html"; then
               test -f "$checkout/shared/utils/contentImage.js"

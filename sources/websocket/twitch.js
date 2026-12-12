@@ -1961,6 +1961,7 @@ function ensureClientFactory() {
 	}
 
 	function pushDeleteMessage(data, username) {
+		twitchAutoBan?.forgetSplit?.(data.id);
 		// Deletes can arrive while profile lookups, moderation delay, or PluralMind are pending.
 		pendingTwitchMessages.forEach(function(message) {
 			if (data.id ? message.id === data.id : !username || message.username === normalizeTwitchLogin(username)) {
@@ -2308,6 +2309,7 @@ async function ensureChatClientInstance() {
 	}
 
 	function handleChatStatusEvent({ status, meta = {} }) {
+		if (status !== TWITCH_CHAT_STATUS.CONNECTED) twitchAutoBan?.forgetSplit?.();
 		switch (status) {
 			case TWITCH_CHAT_STATUS.CONNECTING:
 				setWebsocketReadyState(WEBSOCKET_READY_STATE.CONNECTING);
@@ -2436,17 +2438,20 @@ async function ensureChatClientInstance() {
 	}
 
 	function checkTwitchAutoBan(payload) {
-		if (!twitchAutoBan || !twitchAutoBan.enabled || !payload || payload.isSelf || payload.isModerator || payload.isOwner ||
-			!['chat', 'message', 'action'].includes(payload.event)) return;
+		if (!twitchAutoBan || !twitchAutoBan.enabled || !payload || !['chat', 'message', 'action'].includes(payload.event)) return;
 		const tags = payload.raw && payload.raw.tags;
+		if (payload.isSelf || payload.isModerator || payload.isOwner || (tags && String(tags.mod) === '1')) {
+			if (tags && String(tags['room-id']) === String(currentChannelId)) twitchAutoBan.ignoreSplitSender?.(tags['user-id']);
+			return;
+		}
 		if (!tags || ![false, 0, '0'].includes(tags.mod)) return;
 		const room = String(tags['room-id'] || ''), sender = String(tags['user-id'] || '');
 		if (!room || room !== String(currentChannelId) || !/^\d+$/.test(sender) || sender === room ||
 			(tags['source-room-id'] && String(tags['source-room-id']) !== room)) return;
 		const token = getStoredToken();
 		if (!token) return;
-		twitchAutoBan.check(room, tags.id, sender, payload.rawMessage, Number(tags['tmi-sent-ts']), stillEnabled =>
-			banUserById(sender, 0, 'Channel auto-ban word match', moderator =>
+		twitchAutoBan.check(room, tags.id, sender, payload.rawMessage, Number(tags['tmi-sent-ts']), (stillEnabled, duration) =>
+			banUserById(sender, duration || 0, 'Social Stream Ninja moderation', moderator =>
 				stillEnabled() && token === getStoredToken() && room === String(currentChannelId) &&
 				sender !== String(moderator.user_id) && hasTwitchScope(moderator, 'moderator:manage:banned_users')));
 	}
@@ -2887,7 +2892,9 @@ async function ensureChatClientInstance() {
 		if (request.control === 'timeoutUser') {
 			return syncDockTimeoutToTwitch(payload);
 		}
+		if (request.control === 'moderateSender') return twitchAutoBan.moderate(payload);
 		if (request.control === 'banCommand') {
+			if (!isAdvancedControlEnabled('syncBlockUsers')) return { ok: false, message: 'Twitch ban sync is off.' };
 			const result = await runTwitchBanCommand(payload);
 			addEvent(result.ok ? 'Banned ' + payload.username + ' from Event Flow' : result.message);
 			return result;
@@ -5743,7 +5750,7 @@ async function cleanupCurrentConnection() {
 			if (String(userId) === String(channelId) || String(userId) === String(moderator.user_id)) {
 				return { ok: false, message: 'Cannot ban the broadcaster or the signed-in account.' };
 			}
-			if (token !== getStoredToken() || channelId !== currentChannelId || channelLogin !== normalizeTwitchLogin(channel)) {
+			if (!isAdvancedControlEnabled('syncBlockUsers') || token !== getStoredToken() || channelId !== currentChannelId || channelLogin !== normalizeTwitchLogin(channel)) {
 				return { ok: false, message: 'Twitch connection changed. Send the command again in the intended channel.' };
 			}
 			const response = await fetch(`https://api.twitch.tv/helix/moderation/bans?broadcaster_id=${encodeURIComponent(channelId)}&moderator_id=${encodeURIComponent(moderator.user_id)}`, {

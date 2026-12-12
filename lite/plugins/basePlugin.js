@@ -1,4 +1,4 @@
-import { formatTime, safeHtml, getChatPreviewText } from '../utils/helpers.js';
+import { getChatPreviewText } from '../utils/helpers.js';
 
 const MESSAGE_COUNTER_BASE = Math.floor(Math.random() * 90000);
 let globalMessageCounter = MESSAGE_COUNTER_BASE;
@@ -11,6 +11,7 @@ function nextIncrementalId() {
 const STATE_LABEL = {
   idle: 'Idle',
   connecting: 'Connecting...',
+  waiting: 'Waiting for live',
   connected: 'Connected',
   error: 'Error',
   disabled: 'Disabled'
@@ -86,7 +87,7 @@ export class BasePlugin {
       const icon = document.createElement('img');
       icon.className = 'source-card__icon';
       icon.src = this.icon;
-      icon.alt = `${this.name || this.id} icon`;
+      icon.alt = '';
       icon.loading = 'lazy';
       icon.decoding = 'async';
       identity.appendChild(icon);
@@ -95,25 +96,26 @@ export class BasePlugin {
     const title = document.createElement('div');
     title.className = 'source-card__title';
     title.textContent = this.name;
-    identity.appendChild(title);
-
-    const headerControls = document.createElement('div');
-    headerControls.className = 'source-card__header-controls';
-
     const status = document.createElement('div');
     status.className = 'source-card__status';
     status.dataset.state = this.state;
     status.textContent = STATE_LABEL[this.state] || this.state;
+    status.setAttribute('role', 'status');
+    const info = document.createElement('div');
+    info.append(title, status);
+    identity.appendChild(info);
 
-    const settingsButton = createSettingsButton(`Show ${this.name} options`);
-    settingsButton.classList.add('source-options');
+    const actions = document.createElement('div');
+    actions.className = 'source-card__actions';
+
+    const settingsButton = document.createElement('button');
+    settingsButton.type = 'button';
+    settingsButton.className = 'icon-button source-options';
+    settingsButton.setAttribute('aria-expanded', 'false');
     settingsButton.setAttribute('aria-label', `${this.name} options`);
-    const optionsLabel = document.createElement('span');
-    optionsLabel.textContent = 'Options';
-    settingsButton.appendChild(optionsLabel);
-
-    headerControls.append(status, settingsButton);
-    header.append(identity, headerControls);
+    settingsButton.title = this.description || `${this.name} options`;
+    settingsButton.innerHTML = '<span>Options</span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
+    header.append(identity, actions, settingsButton);
 
     const body = document.createElement('div');
     body.className = 'source-card__body';
@@ -129,15 +131,15 @@ export class BasePlugin {
 
     settingsButton.setAttribute('aria-controls', settingsId);
 
-    if (this.description) {
-      const desc = document.createElement('p');
-      desc.className = 'source-card__description';
-      desc.innerHTML = safeHtml(this.description);
-      primary.appendChild(desc);
-    }
+    const error = document.createElement('div');
+    error.className = 'source-card__error';
+    error.setAttribute('role', 'alert');
+    error.hidden = true;
+    this.errorNode = error;
+    primary.appendChild(error);
 
     if (typeof this.renderPrimary === 'function') {
-      const renderResult = this.renderPrimary(primary);
+      const renderResult = this.renderPrimary(primary, actions);
       if (renderResult && renderResult !== primary) {
         primary.append(renderResult);
       }
@@ -155,13 +157,7 @@ export class BasePlugin {
       }
     }
 
-    let actions = null;
-    if (this.controls.connect || this.controls.disconnect) {
-      actions = document.createElement('div');
-      actions.className = 'source-card__actions';
-    }
-
-    if (this.controls.connect && actions) {
+    if (this.controls.connect) {
       const connect = document.createElement('button');
       connect.type = 'button';
       connect.className = 'btn';
@@ -171,7 +167,7 @@ export class BasePlugin {
       this.connectBtn = connect;
     }
 
-    if (this.controls.disconnect && actions) {
+    if (this.controls.disconnect) {
       const disconnect = document.createElement('button');
       disconnect.type = 'button';
       disconnect.className = 'btn btn--ghost';
@@ -181,10 +177,6 @@ export class BasePlugin {
       disconnect.addEventListener('click', () => this.handleDisconnect());
       actions.appendChild(disconnect);
       this.disconnectBtn = disconnect;
-    }
-
-    if (actions && actions.childNodes.length > 0) {
-      primary.append(actions);
     }
 
     if (!settings.hasChildNodes()) {
@@ -239,25 +231,18 @@ export class BasePlugin {
     this.debugLog('State changed', { previous, next, meta });
     if (this.statusNode) {
       this.statusNode.dataset.state = next;
-      if (next === 'error' && meta && meta.message) {
-        const message = String(meta.message).trim();
-        const normalized = message.toLowerCase().startsWith('error') ? message : `Error: ${message}`;
-        this.statusNode.textContent = normalized;
-        this.statusNode.title = message;
-        this.statusNode.classList.add('source-card__status--has-detail');
-      } else {
-        this.statusNode.textContent = STATE_LABEL[next] || next;
-        this.statusNode.title = '';
-        this.statusNode.classList.remove('source-card__status--has-detail');
-      }
+      this.statusNode.textContent = STATE_LABEL[next] || next;
+      this.errorNode.textContent = next === 'error' && meta && meta.message ? meta.message : '';
+      this.errorNode.hidden = !this.errorNode.textContent;
     }
 
     if (this.connectBtn) {
       this.connectBtn.disabled = next === 'connecting' || next === 'connected';
-      this.connectBtn.hidden = next === 'connected';
+      this.connectBtn.hidden = next === 'connected' || (next === 'connecting' && this.allowCancel);
     }
     if (this.disconnectBtn) {
-      const showDisconnect = next === 'connected';
+      const showDisconnect = next === 'connected' || next === 'waiting' || (next === 'connecting' && this.allowCancel);
+      this.disconnectBtn.textContent = next === 'connected' ? 'Disconnect' : 'Cancel';
       this.disconnectBtn.disabled = !showDisconnect;
       this.disconnectBtn.hidden = !showDisconnect;
     }
@@ -407,15 +392,4 @@ export class BasePlugin {
   shouldAutoConnect() {
     return this.state === 'idle' && Boolean(this.messenger.getSessionId());
   }
-}
-
-const GEAR_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 8.5a3.5 3.5 0 1 1 0 7 3.5 3.5 0 0 1 0-7zm9.46 3-1.07-.83a7.07 7.07 0 0 0 0-1.34l1.07-.83a1 1 0 0 0 .24-1.3l-1.9-3.3a1 1 0 0 0-1.25-.44l-1.26.5a7.13 7.13 0 0 0-1.16-.67l-.19-1.35a1 1 0 0 0-1-.86h-3.8a1 1 0 0 0-1 .86l-.19 1.35a7.13 7.13 0 0 0-1.16.67l-1.26-.5a1 1 0 0 0-1.25.44l-1.9 3.3a1 1 0 0 0 .24 1.3l1.07.83a6.8 6.8 0 0 0 0 1.34l-1.07.83a1 1 0 0 0-.24 1.3l1.9 3.3a1 1 0 0 0 1.25.44l1.26-.5c.37.26.76.49 1.16.67l.19 1.35a1 1 0 0 0 1 .86h3.8a1 1 0 0 0 1-.86l.19-1.35a7.13 7.13 0 0 0 1.16-.67l1.26.5a1 1 0 0 0 1.25-.44l1.9-3.3a1 1 0 0 0-.24-1.3z"/></svg>';
-
-function createSettingsButton(label) {
-  const btn = document.createElement('button');
-  btn.type = 'button';
-  btn.className = 'icon-button';
-  btn.setAttribute('aria-expanded', 'false');
-  btn.innerHTML = `<span class="sr-only">${label}</span>${GEAR_SVG}`;
-  return btn;
 }

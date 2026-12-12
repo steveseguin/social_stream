@@ -439,6 +439,18 @@ document.addEventListener("DOMContentLoaded", function () {
 		return parts;
 	}
 
+	// Some presets and saved links use a value between the usual slider notches.
+	// Start both controls on that value, keeping the normal step when it fits.
+	function inputStep(field, value) {
+		var step = field.step || 1, offset = value - (field.min || 0);
+		if (Math.abs(offset - Math.round(offset / step) * step) < 1e-9) { return step; }
+		for (var unit = 1; unit >= 0.000001; unit /= 10) {
+			if (Math.abs(offset / unit - Math.round(offset / unit)) < 1e-8 &&
+				Math.abs(step / unit - Math.round(step / unit)) < 1e-8) { return unit; }
+		}
+		return "any";
+	}
+
 	function control(field) {
 		var wrap = document.createElement("div");
 		wrap.className = "fld" + (field.type === "bool" ? " bool" : "");
@@ -484,7 +496,7 @@ document.addEventListener("DOMContentLoaded", function () {
 				ta.value = value;
 				ta.addEventListener("input", function () { cfg[field.key] = ta.value; mine[field.key] = true; update(); });
 				if (def.id === "logocube" && field.key === "faces") {
-					label.removeAttribute("for"); cubeFaces(wrap, ta);
+					ta.setAttribute("aria-label", field.label); cubeFaces(wrap, ta);
 				} else {
 					wrap.appendChild(ta);
 					if (field.image) { wrap.appendChild(imageUploadButton(ta)); }
@@ -495,12 +507,12 @@ document.addEventListener("DOMContentLoaded", function () {
 				var rng = document.createElement("input");
 				rng.type = "range";
 				rng.id = id;
-				rng.min = field.min; rng.max = field.max; rng.step = field.step || 1;
+				rng.min = field.min; rng.max = field.max; rng.step = inputStep(field, value);
 				rng.value = value;
 				var num = document.createElement("input");
 				num.type = "number";
 				num.className = "val";
-				num.min = field.min; num.max = field.max; num.step = field.step || 1;
+				num.min = field.min; num.max = field.max; num.step = rng.step;
 				num.value = value;
 				num.setAttribute("aria-label", field.label);
 				rng.addEventListener("input", function () { num.value = rng.value; cfg[field.key] = parseFloat(rng.value); update(); refreshVisibility(); });
@@ -545,7 +557,7 @@ document.addEventListener("DOMContentLoaded", function () {
 				if (field.type === "number") {
 					if (field.min != null) { inp.min = field.min; }
 					if (field.max != null) { inp.max = field.max; }
-					inp.step = field.step || 1;
+					inp.step = inputStep(field, value);
 					inp.addEventListener("change", function () { inp.value = cfg[field.key]; });
 				}
 				inp.value = value;
@@ -605,13 +617,11 @@ document.addEventListener("DOMContentLoaded", function () {
 			var el = $("form").querySelector('[data-key="' + f.key + '"]');
 			if (el) { el.style.display = visible(f) ? "" : "none"; }
 		});
-		if (typeof def.alertTrigger === "function") {
-			var session = $("f-session");
-			if (session) {
-				var section = session.closest("fieldset");
-				section.hidden = Array.prototype.every.call(section.querySelectorAll("[data-key]"), function (row) { return row.style.display === "none"; });
-			}
-		}
+		$("form").querySelectorAll("fieldset").forEach(function (section) {
+			section.hidden = Array.prototype.every.call(section.querySelectorAll("[data-key]"), function (row) {
+				return row.style.display === "none";
+			});
+		});
 	}
 
 	// ---------- preview + output ----------
@@ -619,30 +629,95 @@ document.addEventListener("DOMContentLoaded", function () {
 	if (["game", "dark", "light", "checker"].indexOf(bg) === -1) { bg = "game"; }
 	// Channel art is looked at on a channel page, not over a game.
 	if (still) { $("bg").remove(0); if (bg === "game") { bg = "dark"; } }
-	$("bg").value = bg;
-	$("bg").addEventListener("change", function () { bg = $("bg").value; SSO.store.set("editor-bg", bg); $("box").className = "frame-box bg-" + bg; });
-	$("box").className = "frame-box bg-" + bg;
+	// A screenshot for checking contrast stays in this tab. It is never part of the overlay link.
+	var localPreview = "", loadingPreview;
+	function showBackground() {
+		$("activePhoto").hidden = !localPreview;
+		$("bg").value = localPreview ? "photo" : bg;
+		$("box").className = "frame-box" + (localPreview ? "" : " bg-" + bg);
+		$("box").style.background = localPreview ? 'center / cover no-repeat url("' + localPreview + '")' : "";
+	}
+	$("bg").addEventListener("change", function () {
+		if (this.value === "local") {
+			this.value = localPreview ? "photo" : bg;
+			$("previewFile").click();
+			return;
+		}
+		if (this.value === "photo") { return; }
+		loadingPreview = null;
+		if (localPreview) { URL.revokeObjectURL(localPreview); localPreview = ""; }
+		bg = this.value;
+		SSO.store.set("editor-bg", bg);
+		showBackground();
+	});
+	$("previewFile").addEventListener("change", function () {
+		if (!this.files.length) { return; }
+		var url = URL.createObjectURL(this.files[0]), image = new Image();
+		loadingPreview = image;
+		this.value = "";
+		image.onload = function () {
+			if (loadingPreview !== image) { URL.revokeObjectURL(url); return; }
+			loadingPreview = null;
+			if (localPreview) { URL.revokeObjectURL(localPreview); }
+			localPreview = url;
+			showBackground();
+		};
+		image.onerror = function () {
+			URL.revokeObjectURL(url);
+			if (loadingPreview === image) { loadingPreview = null; toast("Could not open this image"); }
+		};
+		image.src = url;
+	});
+	showBackground();
 
 	function currentSize() {
 		var base = def.sizeFor ? def.sizeFor(cfg, false, strip) : def.size;
 		return [SSO.clamp(Math.round(size[0] || base[0]), 50, 7680), SSO.clamp(Math.round(size[1] || base[1]), 20, 4320)];
 	}
+	var actualSize = false;
+	$("zoom").addEventListener("click", function () {
+		actualSize = !actualSize;
+		fit();
+	});
 	function fit() {
 		var s = currentSize();
-		var stage = $("stage");
+		var stage = $("stage"), zoom = $("zoom"), box = $("box");
+		var center = !stage.classList.contains("actual") || box.clientWidth !== s[0] || box.clientHeight !== s[1];
 		stage.className = "stage" + (strip ? " strip" : "");
 		if (!strip) { stage.style.height = ""; }
 		// In a strip one picture fills the width, whatever its height: the rest are a swipe away, and a tall one
 		// scrolls down inside the preview.
 		var scale = strip ? Math.min((stage.clientWidth - 24) / 344, 1) : Math.min((stage.clientWidth - 40) / s[0], (stage.clientHeight - 40) / s[1], 1);
 		if (strip) { stage.style.height = SSO.clamp(Math.round(s[1] * scale) + 16, 200, Math.round(window.innerHeight * 0.62)) + "px"; }
+		// Keep the iframe at the requested OBS dimensions. Zoom only changes the view of it.
+		if (still || scale >= 1) { actualSize = false; }
+		zoom.disabled = scale >= 1;
+		zoom.textContent = actualSize ? "Fit" : "1:1";
+		zoom.title = actualSize ? "Fit preview to window" : "Preview at actual size";
+		zoom.setAttribute("aria-label", zoom.title);
+		if (actualSize) {
+			scale = 1;
+			stage.classList.add("actual");
+			stage.tabIndex = 0;
+		} else {
+			stage.removeAttribute("tabindex");
+		}
 		var frame = $("preview");
 		frame.style.width = s[0] + "px";
 		frame.style.height = s[1] + "px";
 		frame.style.transform = "scale(" + scale + ")";
-		$("box").style.width = (s[0] * scale) + "px";
-		$("box").style.height = (s[1] * scale) + "px";
+		box.style.width = (s[0] * scale) + "px";
+		box.style.height = (s[1] * scale) + "px";
+		if (actualSize && center) {
+			stage.scrollLeft = (stage.scrollWidth - stage.clientWidth) / 2;
+			stage.scrollTop = (stage.scrollHeight - stage.clientHeight) / 2;
+		}
 	}
+	$("sizePreset").addEventListener("change", function () {
+		sizeTouched = !!this.value;
+		size = sizeTouched ? this.value.split("x").map(Number) : [0, 0];
+		update();
+	});
 	["w", "h"].forEach(function (k, i) {
 		$(k).addEventListener("change", function () { $(k).value = currentSize()[i]; });
 		$(k).addEventListener("input", function () {
@@ -659,8 +734,16 @@ document.addEventListener("DOMContentLoaded", function () {
 
 	var timer;
 	function update(now) {
-		var query = SSO.buildQuery(def, cfg) + (extra.toString() ? "&" + extra.toString() : "");
+		// Keep the upload available in the form, but out of shared links when another picture is selected.
+		var settings = cfg;
+		if (cfg.picture != null && cfg.picture !== "custom" && cfg.image) {
+			settings = Object.assign({}, cfg, { image: "" });
+		}
+		var query = SSO.buildQuery(def, settings) + (extra.toString() ? "&" + extra.toString() : "");
 		var s = currentSize();
+		var preset = $("sizePreset");
+		preset.value = sizeTouched ? s.join("x") : "";
+		if (preset.selectedIndex < 0) { preset.value = "custom"; }
 		if (document.activeElement !== $("w")) { $("w").value = s[0]; }
 		if (document.activeElement !== $("h")) { $("h").value = s[1]; }
 		var trigger = SSO.alertFor(def, cfg), displayQuery = query;
@@ -989,7 +1072,7 @@ document.addEventListener("DOMContentLoaded", function () {
 	if (still) {
 		document.body.className += " studio-still";
 		$("sizeGrp").style.display = "none";
-		$("replay").style.display = "none";
+		$("replay").parentNode.style.display = "none";
 		document.querySelector(".obs-test").style.display = "none";
 		$("url").parentNode.style.display = "none";
 		stillWarn = document.createElement("div");

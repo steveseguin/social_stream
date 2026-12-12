@@ -92,35 +92,79 @@
 		K.fx.update(dt);
 	}
 
+	// The rail, sockets and idle pins don't move. Bake them once at the board's native scale.
+	var board = K.layer(DW, DH, function (g) {
+		var i, x, y, p, bg = g.createLinearGradient(0, 150, 0, 1250);
+		bg.addColorStop(0, 'rgba(30,51,79,.94)'); bg.addColorStop(0.45, 'rgba(13,24,48,.84)'); bg.addColorStop(1, 'rgba(29,24,56,.93)');
+		K.panel(g, L, 150, R - L, 1100, 40, bg);
+		g.strokeStyle = '#597797'; g.lineWidth = 3; g.stroke();
+		for (i = 0; i < 2; i++) {
+			x = i ? R - 14 : L + 14;
+			for (y = TOP - 20; y < WALL_TOP - 38; y += ROW) {
+				K.rr(g, x - 3, y, 6, 39, 3); g.fillStyle = 'rgba(98,219,255,.42)'; g.fill();
+			}
+		}
+		for (i = 0; i < pegs.length; i++) {
+			p = pegs[i]; if (p.cap) continue;
+			g.beginPath(); g.arc(p.x, p.y + 3, PEG_R + 5, 0, 6.2832); g.fillStyle = '#0b1124'; g.fill();
+			g.strokeStyle = '#365375'; g.lineWidth = 2; g.stroke();
+			g.beginPath(); g.arc(p.x, p.y, PEG_R, 0, 6.2832); g.fillStyle = '#d4f3ff'; g.fill();
+			K.gloss(g, p.x, p.y, PEG_R);
+		}
+		K.rr(g, L + 40, RAIL - 8, R - L - 80, 16, 8); g.fillStyle = '#0a142a'; g.fill();
+		g.fillStyle = '#7188a6'; g.fillRect(L + 53, RAIL - 2, R - L - 106, 4);
+		for (x = DW / 2 - 250; x <= DW / 2 + 250; x += 25) g.fillRect(x - 1, RAIL + 14, 2, x % 100 === 60 ? 11 : 5);
+		for (i = 1; i < SLOTS; i++) {
+			x = L + i * SW;
+			K.rr(g, x - 5, WALL_TOP, 10, FLOOR - WALL_TOP + 4, 5); g.fillStyle = '#7188a6'; g.fill();
+			g.fillStyle = '#c9d3ea'; g.fillRect(x - 3, WALL_TOP + 4, 4, FLOOR - WALL_TOP - 10);
+		}
+	});
+	var chute = K.layer(112, 78, function (g) {
+		var metal = g.createLinearGradient(22, 0, 90, 0);
+		metal.addColorStop(0, '#7191bb'); metal.addColorStop(0.36, '#edf8ff'); metal.addColorStop(1, '#6181ac');
+		g.beginPath(); g.moveTo(22, 38); g.lineTo(90, 38); g.lineTo(76, 72); g.lineTo(36, 72); g.closePath(); g.fillStyle = metal; g.fill();
+		K.rr(g, 32, 67, 48, 8, 4); g.fillStyle = '#78eaff'; g.fill();
+		K.panel(g, 2, 3, 108, 45, 18, '#12223b'); g.lineWidth = 4; g.strokeStyle = '#bbd6ef'; g.stroke();
+		for (var x = 16; x <= 88; x += 12) {
+			g.fillStyle = '#69e3ff'; g.fillRect(x, 17, 6, 17);
+		}
+		g.beginPath(); g.arc(56, 26, 18, 0, 6.2832); g.fillStyle = '#172743'; g.fill();
+		g.beginPath(); g.arc(56, 26, 12, 0, 6.2832); g.fillStyle = '#ffda52'; g.fill(); K.gloss(g, 56, 26, 12);
+	});
+
 	function draw() {
-		var ctx = K.begin(st), n, p, b, x, value, isGold, a;
+		var ctx = K.begin(st), n, p, b, x, value, isGold, a, color, name, size;
 		K.top3(ctx, top, L, 40, R - L);
-		// Board
-		K.panel(ctx, L, 150, R - L, 1100, 40, 'rgba(14,19,33,.8)');
+		ctx.drawImage(board, 0, 0);
 		if (roundEnd) {
 			a = K.clamp((roundEnd - Date.now()) / (roundSecs * 1000), 0, 1);
 			K.rr(ctx, L + 40, 168, R - L - 80, 8, 4); ctx.fillStyle = 'rgba(255,255,255,.14)'; ctx.fill();
 			K.rr(ctx, L + 40, 168, (R - L - 80) * a, 8, 4); ctx.fillStyle = a < 0.15 ? '#ff6b6b' : '#fff'; ctx.fill();
 		}
-		// Chute on its rail
-		K.rr(ctx, L + 50, RAIL - 5, R - L - 100, 10, 5); ctx.fillStyle = 'rgba(255,255,255,.16)'; ctx.fill();
-		ctx.beginPath(); ctx.moveTo(chuteX - 34, RAIL + 12); ctx.lineTo(chuteX + 34, RAIL + 12); ctx.lineTo(chuteX + 20, RAIL + 44); ctx.lineTo(chuteX - 20, RAIL + 44); ctx.closePath(); ctx.fillStyle = '#c9d3ea'; ctx.fill();
-		K.rr(ctx, chuteX - 52, RAIL - 24, 104, 44, 20); ctx.fillStyle = '#fff'; ctx.fill();
-		ctx.fillStyle = '#ffd43b'; ctx.beginPath(); ctx.arc(chuteX, RAIL - 2, 9, 0, 6.2832); ctx.fill();
-		// Slots
+		ctx.drawImage(chute, chuteX - 56, RAIL - 28);
+		// Keep values below the ball's resting point, even during a busy landing.
 		for (n = 0; n < SLOTS; n++) {
 			isGold = n === gold; value = VALUES[n] * (isGold ? 3 : 1); x = L + n * SW;
-			K.rr(ctx, x + 7, WALL_TOP + 22, SW - 14, FLOOR - WALL_TOP - 22, 16);
-			ctx.fillStyle = isGold ? '#ffd43b' : TILE[VALUES[n]]; ctx.globalAlpha = 0.5 + flash[n] * 0.5 + (isGold ? 0.35 + Math.sin(clock * 5) * 0.12 : 0); ctx.fill(); ctx.globalAlpha = 1;
-			K.text(ctx, String(value), x + SW / 2, FLOOR - 44, value >= 100 ? 36 : 40, isGold ? '#fff7cc' : '#fff');
+			color = isGold ? '#ffda52' : TILE[VALUES[n]];
+			K.rr(ctx, x + 7, WALL_TOP + 14, SW - 14, FLOOR - WALL_TOP - 14, 13);
+			ctx.fillStyle = color; ctx.globalAlpha = 0.23 + flash[n] * 0.55 + (isGold ? 0.2 : 0); ctx.fill(); ctx.globalAlpha = 1;
+			if (isGold) {
+				ctx.strokeStyle = color; ctx.lineWidth = 3; ctx.stroke();
+				if (!K.calm) K.glow(ctx, x + SW / 2, WALL_TOP + 20, 64, color, 0.28 + 0.14 * Math.sin(clock * 4), true);
+			}
+			K.rr(ctx, x + 5, FLOOR + 1, SW - 10, 40, 10); ctx.fillStyle = color; ctx.fill();
+			K.text(ctx, String(value), x + SW / 2, FLOOR + 20, value >= 100 ? 32 : 36, value === 5 ? '#fff' : '#081225', 'center', false);
 		}
-		for (n = 1; n < SLOTS; n++) { K.rr(ctx, L + n * SW - 5, WALL_TOP, 10, FLOOR - WALL_TOP + 4, 5); ctx.fillStyle = '#c9d3ea'; ctx.fill(); }
-		// Pegs
 		for (n = 0; n < pegs.length; n++) {
-			p = pegs[n]; if (p.cap) continue;
-			if (p.hit > 0.05) K.glow(ctx, p.x, p.y, 16 + p.hit * 30, '#ffe066', p.hit, true);
-			ctx.beginPath(); ctx.arc(p.x, p.y, PEG_R + p.hit * 5, 0, 6.2832); ctx.fillStyle = p.hit > 0.05 ? '#ffe066' : '#dfe6f5'; ctx.fill();
-			K.gloss(ctx, p.x, p.y, PEG_R + p.hit * 5);
+			p = pegs[n]; if (p.cap || p.hit <= 0.04) continue;
+			K.glow(ctx, p.x, p.y, 16 + p.hit * 30, '#ffe066', p.hit, true);
+			ctx.globalAlpha = p.hit;
+			ctx.beginPath(); ctx.arc(p.x, p.y, PEG_R + p.hit * 5, 0, 6.2832); ctx.fillStyle = '#ffe066'; ctx.fill();
+			if (!K.calm) {
+				ctx.beginPath(); ctx.arc(p.x, p.y, 32 - p.hit * 18, 0, 6.2832); ctx.strokeStyle = '#ffefb5'; ctx.lineWidth = 2; ctx.stroke();
+			}
+			ctx.globalAlpha = 1;
 		}
 		// Balls
 		for (n = 0; n < balls.length; n++) {
@@ -129,17 +173,24 @@
 			K.ball(ctx, b.p, b.x, b.y, BALL_R, b.rot);
 			ctx.globalAlpha = 1;
 		}
-		K.hint(ctx, '!' + command, DW / 2, 1238, 30);
+		K.hint(ctx, '!' + command, DW / 2, 1250, 28);
 		if (cheer) {
-			K.rr(ctx, L, 150, R - L, 1100, 40); ctx.fillStyle = 'rgba(8,10,20,.66)'; ctx.fill();
 			a = K.ease((7 - (cheer.until - clock)) * 2.5);
-			K.face(ctx, cheer.s.p, DW / 2, 600, 150 * a);
-			K.crown(ctx, DW / 2, 600 - 150 * a + 8, 60 * a);
-			K.text(ctx, K.short(cheer.s.p.name, 16), DW / 2, 810, 58);
-			K.text(ctx, String(cheer.s.total), DW / 2, 900, 84, '#ffe066');
+			K.rr(ctx, L, 150, R - L, 1100, 40); ctx.fillStyle = 'rgba(8,10,20,.8)'; ctx.fill();
+			K.glow(ctx, DW / 2, 596, 310, '#ffb638', a * 0.64);
+			ctx.beginPath(); ctx.arc(DW / 2, 596, 158 * a, 0, 6.2832); ctx.strokeStyle = '#ffda52'; ctx.lineWidth = 6; ctx.stroke();
+			K.bigFace(ctx, cheer.s.p, DW / 2, 596, 150 * a);
+			K.crown(ctx, DW / 2, 596 - 150 * a + 8, 60 * a);
+			name = K.short(cheer.s.p.name, 18); ctx.font = K.font(58);
+			size = 58 * Math.min(1, 578 / Math.max(1, ctx.measureText(name).width));
+			ctx.globalAlpha = a;
+			K.label(ctx, name, DW / 2, 816, size, '#fff');
+			K.text(ctx, String(cheer.s.total), DW / 2, 908, 84, '#ffe066');
+			ctx.globalAlpha = 1;
 		}
 		K.fx.draw(ctx);
 	}
+
 
 	if (K.demo) K.every(function () { K.say(K.pick(K.names), '!' + command); }, 500, 1500);
 	window.SSNPegDrop = { state: function () { var totals = {}; Object.keys(scores).forEach(function (k) { totals[scores[k].p.name] = scores[k].total; }); return { balls: balls.filter(function (b) { return !b.done; }).length, totals: totals, cheering: !!cheer }; } };

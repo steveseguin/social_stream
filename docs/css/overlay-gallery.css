@@ -103,3 +103,79 @@ body.gallery-page { overflow: visible; overflow-x: clip; }
 [id^="pack-"] { scroll-margin-top: 110px; }
 
 @media (prefers-reduced-motion: reduce) { .gallery-card, .gallery-preview img { transition: none; } .gallery-card:hover { transform: none; } }
+
+/* Use the actual OBS viewport for the sample. Scale only its preview. */
+.editing-overlay .gallery-lightbox-panel {
+  display: grid; width: 1120px; max-width: 100%; height: min(800px, 94vh);
+  grid-template-columns: 340px minmax(0, 1fr) auto;
+  grid-template-rows: auto auto minmax(0, 1fr) auto auto;
+  grid-template-areas: "title title close" "options tools tools" "options stage stage" "options actions actions" "export export export";
+  padding: 0; overflow: hidden; background: var(--panel);
+}
+.editing-overlay #gallery-close { grid-area: close; align-self: center; margin: 10px 16px; }
+.editing-overlay h2 { grid-area: title; margin: 0; padding: 14px 20px; text-align: left; align-self: center; }
+.editing-overlay button, .editing-overlay input, .editing-overlay select, .editing-overlay a {
+  padding: 7px 10px; font-size: 14px; color: var(--ink); border-radius: 6px; line-height: 1.35;
+}
+.editing-overlay :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.editing-overlay button:hover, .editing-overlay select:hover { border-color: var(--accent); }
+.editing-overlay label, .edit-head { font-size: 13px; font-weight: 600; }
+.editing-overlay label { min-width: 0; display: flex; flex-direction: column; gap: 5px; }
+.editing-overlay input, .editing-overlay select { min-width: 0; font-weight: 400; }
+.editing-overlay input:disabled, .editing-overlay select:disabled { opacity: .55; }
+#gallery-edit { grid-area: options; overflow-y: auto; padding: 0 16px 16px; border-top: 1px solid var(--line); border-right: 1px solid var(--line); }
+.edit-head { display: flex; justify-content: space-between; align-items: center; padding: 12px 0; font-size: 16px; }
+#gallery-edit details { border-top: 1px solid var(--line); }
+#gallery-edit summary { font-size: 14px; font-weight: 650; cursor: pointer; padding: 12px 0; }
+.edit-group { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; padding: 0 0 16px; }
+.edit-group .edit-toggle, .edit-group .edit-color, #gallery-tools label { flex-direction: row; align-items: center; cursor: pointer; }
+.edit-group .edit-toggle input { order: -1; width: 16px; height: 16px; margin: 0 2px 0 0; accent-color: var(--accent); }
+.edit-group .edit-color input { padding: 2px; width: 44px; height: 30px; }
+.edit-group .edit-time { grid-column: 1 / -1; flex-direction: row; align-items: center; justify-content: space-between; }
+.edit-group .edit-time input { width: calc(50% - 6px); }
+.edit-times { display: flex; gap: 4px; align-self: end; grid-column: 1 / -1; }
+.edit-times button { font-weight: 600; flex: 1; }
+.edit-times button[aria-pressed="true"], #gallery-edit-copy { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
+#gallery-tools { grid-area: tools; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 10px 14px; background: var(--bg); border-top: 1px solid var(--line); }
+#gallery-tools input { width: 72px; padding-inline: 6px; }
+#gallery-tools select { width: auto; }
+#gallery-tools .edit-size { display: flex; gap: 6px; align-items: center; margin: 0 auto; }
+.editing-overlay #gallery-sample-stage { grid-area: stage; position: relative; overflow: hidden; background: #0c101b; }
+.editing-overlay #gallery-sample-stage iframe { position: absolute; top: 50%; left: 50%; max-width: none; background-size: cover; background-position: center; }
+#gallery-sample-stage[data-scene="scene"] iframe { background-image: url("../images/features/stream-scene.webp"); }
+#gallery-sample-stage[data-scene="light"] iframe { background-color: #e9edf1; }
+#gallery-sample-stage[data-scene="grid"] iframe { background: repeating-conic-gradient(#80868f 0% 25%, #70757e 0% 50%) 0 0 / 32px 32px; }
+.editing-overlay #gallery-sample-actions { grid-area: actions; margin: 0; background: var(--bg); padding: 0 6px; }
+.editing-overlay a { color: var(--accent); font-weight: 600; }
+#gallery-export { grid-area: export; display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: flex-end; padding: 10px 16px; border-top: 1px solid var(--line); }
+#gallery-credentials { flex: 1; }
+#gallery-credentials .gallery-session-fields { gap: 12px; }
+#gallery-credentials label { flex: 1 1 120px; }
+#gallery-edit-copy { min-height: 36px; font-weight: 650; }
+#gallery-edit-status { width: 100%; font-size: 13px; min-height: 1.4em; color: var(--muted); }
+@media (max-width: 900px) {
+  .editing-overlay { padding: 6px; }
+  .editing-overlay .gallery-lightbox-panel {
+    height: 98vh; max-height: 98vh;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: auto auto minmax(100px, 31vh) minmax(120px, 1fr) auto auto;
+    grid-template-areas: "title close" "tools tools" "stage stage" "options options" "actions actions" "export export";
+    overflow-y: auto;
+  }
+  .editing-overlay h2 { font-size: 16px; padding: 8px 10px; }
+  .editing-overlay #gallery-close { margin: 6px; }
+  #gallery-tools, #gallery-export { padding: 6px 10px; }
+  #gallery-tools .edit-size { margin: 0; }
+  #gallery-replay { margin-left: auto; }
+  #gallery-credentials { flex-basis: 100%; }
+  #gallery-edit { padding: 0 10px; }
+  #gallery-edit-status:empty { display: none; }
+  .edit-head { padding: 6px 0; }
+  #gallery-tools select, #gallery-tools input, #gallery-tools button { padding: 4px; }
+  #gallery-tools input { width: 60px; }
+}
+@media (max-width: 540px) {
+  #gallery-tools .edit-size { order: 1; width: 100%; }
+  #gallery-tools .edit-size input { flex: 1; }
+  #gallery-credentials label { flex-basis: 0; }
+}

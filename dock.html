@@ -5012,6 +5012,17 @@
 			}
 
 			var timedOutUsers = {};
+			const timedOutSenders = new Map();
+			const blockedAccountIds = new Map();
+
+			// Automatic mutes use the same account and source scope as background.js.
+			function senderMuteKey(message) {
+				const author = message.userid || message.username;
+				if (!author || !message.type) return "";
+				const channel = message.meta?.streamUsername || message.meta?.channelId || message.videoid || message.sourceName || "";
+				return JSON.stringify([normalizeSourceControlType(message.type), message.tid, channel,
+					message.userid ? "id" : "handle", message.userid ? String(author) : String(author).toLowerCase()]);
+			}
 			
 			var transitionType = [];
 
@@ -7660,7 +7671,7 @@
 				}
 			}
 
-			function deleteMessages(data, deleteOnlyLast=false, forceRemove=false) {
+			function deleteMessages(data, deleteOnlyLast=false, forceRemove=false, mutedSender="") {
 				let selector = "";
 				let matchField = "";
 				const cloudReceipt = data[cloudReceiptInfo];
@@ -7677,7 +7688,10 @@
 				const matchesKickChatroom = message => !kickChatroom ||
 					String(message.meta && message.meta.chatroomId) === String(kickChatroom);
 				const deleteSourceName = (data.delete.meta && (data.delete.meta.sourceDisplayName || (data.delete.type === "twitch" && data.delete.meta.twitchDisplayName))) || data.delete.chatname;
-				if (data.delete.meta && data.delete.meta.messageId) {
+				const matchesSender = message => !mutedSender || senderMuteKey(message) === mutedSender;
+				if (mutedSender) {
+					selector = ".highlight-chat";
+				} else if (data.delete.meta && data.delete.meta.messageId) {
 					const sourceSelector = data.delete.type ? dataAttributeSelector("data-source-type", data.delete.type) : "";
 					selector = ".highlight-chat" + sourceSelector;
 				} else if (data.delete.id) {
@@ -7715,13 +7729,13 @@
 				selectedQueue.concat(autoShowQueue).forEach(node => {
 					if (node.matches(selector)) nodes.add(node);
 				});
-				let matches = Array.from(nodes).filter(node => matchesCloudReceipt(node.rawContents || {}) && matchesVpzoneChannel(node.rawContents || {}) && matchesKickChatroom(node.rawContents || {}) && (!nativeId ||
+				let matches = Array.from(nodes).filter(node => matchesSender(node.rawContents || {}) && matchesCloudReceipt(node.rawContents || {}) && matchesVpzoneChannel(node.rawContents || {}) && matchesKickChatroom(node.rawContents || {}) && (!nativeId ||
 					String(getNativeSourceControlMessageId(node.rawContents || {})) === String(nativeId))
 				).map(node => ({ node, id: node.dataset.mid, type: node.dataset.sourceType }));
 				const pending = historyMissedLiveBuffer.concat(queue.map(item => item.contents), messageBuffer.map(item => item.contents));
 				if (featuredMessage) pending.push(featuredMessage);
 				pending.forEach(message => {
-					if (!matchesCloudReceipt(message)) return;
+					if (!matchesSender(message) || !matchesCloudReceipt(message)) return;
 					if (data.delete.type && String(message.type) !== String(data.delete.type)) return;
 					if (!matchesVpzoneChannel(message)) return;
 					if (!matchesKickChatroom(message)) return;
@@ -9116,7 +9130,18 @@
 					};
 				} else if ("timeoutUser" in data) {
 					try {
-						if (data.timeoutUser.username && data.timeoutUser.type && data.timeoutUser.duration) {
+						const { senderKey, duration } = data.timeoutUser;
+						if (typeof senderKey === "string" && senderKey) {
+							if (!Number.isInteger(duration) || duration < 1 || duration > 1209600) return true;
+							const until = Date.now() + duration * 1000;
+							if ((timedOutSenders.get(senderKey) || 0) < until) {
+								timedOutSenders.set(senderKey, until);
+								setTimeout(() => {
+									if (timedOutSenders.get(senderKey) === until) timedOutSenders.delete(senderKey);
+								}, duration * 1000);
+							}
+							deleteMessages({ delete: {} }, false, true, senderKey);
+						} else if (data.timeoutUser.username && data.timeoutUser.type && data.timeoutUser.duration) {
 							// Optional: Add visual feedback for timed out users
 
 							timedOutUsers[data.timeoutUser.username+":"+data.timeoutUser.type] = Date.now() + data.timeoutUser.duration*1000;
@@ -9144,6 +9169,17 @@
 					return;
 				} else if ("blockUser" in data) {
 					try {
+						const { userid, type } = data.blockUser;
+						if (userid && type && type !== "*") {
+							// Display names can change or belong to more than one account.
+							const sources = normalizeSourceControlType(type) === "youtube" ? ["youtube", "youtubeshorts"] : [type];
+							for (const source of sources) {
+								if (!blockedAccountIds.has(source)) blockedAccountIds.set(source, new Set());
+								blockedAccountIds.get(source).add(String(userid));
+								deleteMessages({ delete: { userid, type: source } }, false, true);
+							}
+							return true;
+						}
 						const blockName = data.blockUser.chatname || data.blockUser.username;
 						if (blockName && data.blockUser.type) {
 							if (!localBlockUserList) {
@@ -9553,7 +9589,7 @@
 						showDockActionNotice(data.message || "The AI bot could not process that request.");
 						return true;
 					} else if (data.action == "twitchTimeoutResult") {
-						handleTwitchTimeoutResult(data);
+						handleSourceTimeoutResult(data);
 						return true;
 					} else if (data.action == "resetleaderboard") {
 						return true;
@@ -10744,49 +10780,56 @@
 				}
 			}
 			
-			var pendingTwitchTimeouts = {};
-			var twitchTimeoutRequestCounter = 0;
-			var twitchTimeoutRequestPrefix = "dock_timeout_" + Date.now() + "_" + Math.random().toString(36).slice(2) + "_";
+			var pendingSourceTimeouts = {};
+			var sourceTimeoutRequestCounter = 0;
+			var sourceTimeoutRequestPrefix = "dock_timeout_" + Date.now() + "_" + Math.random().toString(36).slice(2) + "_";
 
-			function syncTwitchTimeout(element, duration) {
-				if (element.getAttribute("data-source-type") !== "twitch") return;
+			function syncSourceTimeout(element, duration) {
+				const platform = normalizeSourceControlType(element.getAttribute("data-source-type"));
+				if (!["twitch", "kick", "youtube", "vpzone"].includes(platform)) return;
 				if (blockMessageSelecting || blockMessageSelecting3) {
-					showDockActionNotice("Timed out in SSN only. View-only/helper mode cannot moderate Twitch.");
+					showDockActionNotice("Timed out in SSN only. View-only/helper mode cannot moderate this channel.");
 					return;
 				}
 				var payload = buildSourceControlPayload(element);
 				if (!payload || !payload.tid) {
-					showDockActionNotice("Timed out in SSN only. The originating Twitch connection is unavailable.");
+					showDockActionNotice("Timed out in SSN only. The originating connection is unavailable.");
 					return;
 				}
 				payload.duration = duration;
-				payload.sourceName = (element.rawContents || {}).sourceName || "";
-				var requestId = twitchTimeoutRequestPrefix + (++twitchTimeoutRequestCounter);
-				pendingTwitchTimeouts[requestId] = {
+				payload.action = "mute";
+				const raw = element.rawContents || {};
+				payload.sourceName = raw.sourceName || "";
+				payload.channelId = raw.meta?.channelId;
+				payload.videoId = raw.videoid;
+				payload.streamUsername = raw.meta?.streamUsername;
+				var requestId = sourceTimeoutRequestPrefix + (++sourceTimeoutRequestCounter);
+				pendingSourceTimeouts[requestId] = {
 					name: payload.username || payload.chatname,
+					platform: platform,
 					duration: duration,
 					timer: setTimeout(function () {
-						delete pendingTwitchTimeouts[requestId];
-						showDockActionNotice("SSN timeout applied. No Twitch confirmation received. Check Twitch before trying again.");
+						delete pendingSourceTimeouts[requestId];
+						showDockActionNotice("SSN timeout applied. No platform confirmation received. Check the channel before trying again.");
 					}, 15000)
 				};
 				if (!send2Extension({ action: "timeoutSourceUser", requestId: requestId, value: payload })) {
-					clearTimeout(pendingTwitchTimeouts[requestId].timer);
-					delete pendingTwitchTimeouts[requestId];
+					clearTimeout(pendingSourceTimeouts[requestId].timer);
+					delete pendingSourceTimeouts[requestId];
 					showDockActionNotice("Timed out in SSN only. Dock cannot reach Social Stream.");
 				}
 			}
 
-			function handleTwitchTimeoutResult(data) {
-				var pending = pendingTwitchTimeouts[data.requestId];
+			function handleSourceTimeoutResult(data) {
+				var pending = pendingSourceTimeouts[data.requestId];
 				if (!pending) return;
 				clearTimeout(pending.timer);
-				delete pendingTwitchTimeouts[data.requestId];
+				delete pendingSourceTimeouts[data.requestId];
 				var result = data.result || {};
 				if (result.ok === true) {
-					showDockActionNotice("Timed out " + pending.name + " on Twitch for " + pending.duration + " seconds.");
+					showDockActionNotice("Timed out " + pending.name + " on " + pending.platform + " for " + pending.duration + " seconds.");
 				} else {
-					showDockActionNotice((result.unconfirmed ? "SSN timeout applied. " : "Timed out in SSN only. ") + (result.message || "Twitch timeout failed."));
+					showDockActionNotice((result.unconfirmed ? "SSN timeout applied. " : "Timed out in SSN only. ") + (result.message || "Platform timeout failed."));
 				}
 			}
 
@@ -10825,7 +10868,7 @@
 					} catch (e) {
 						console.error(e);
 					}
-					syncTwitchTimeout(element, duration);
+					syncSourceTimeout(element, duration);
 				}
 			}
 
@@ -12735,6 +12778,8 @@
 						data.type = data.type.toString();
 						showType = data.type;
 					}
+					if (timedOutSenders.size && timedOutSenders.get(senderMuteKey(data)) > Date.now()) return;
+					if (data.userid && blockedAccountIds.get(data.type)?.has(String(data.userid))) return;
 					var safeDataId = escapeAttributeValue(data.id);
 					var safeDataType = escapeAttributeValue(data.type);
 					if (stripDonationData){

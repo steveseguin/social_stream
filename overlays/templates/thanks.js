@@ -837,7 +837,9 @@
 			{ name: "Share arrow, top middle", tags: ["celebrate", "simple", "pro"], values: { art: "share", pos: "tc", name: "PixelPilot", label: "SHARED" } },
 			{ name: "First message bubble", tags: ["celebrate", "cute", "cozy"], values: { art: "bubble", pos: "tl", name: "Biscuit", label: "FIRST MESSAGE" } },
 			{ name: "Paw print, bottom right", tags: ["celebrate", "cute", "cozy"], values: { art: "paw", pos: "br", name: "WhiskerWatch", label: "NEW FRIEND", size: 1.2 } },
-			{ name: "Wave hello (vertical)", tags: ["celebrate", "vertical", "cute"], values: { art: "wave", canvas: "tall", pos: "tc", name: "StarGazer", label: "HELLO", size: 1.3 } }
+			{ name: "Wave hello (vertical)", tags: ["celebrate", "vertical", "cute"], values: { art: "wave", canvas: "tall", pos: "tc", name: "StarGazer", label: "HELLO", size: 1.3 } },
+			{ name: "Live like heart", tags: ["celebrate", "like", "cute"], values: { playon: "like", label: "LIKED THE STREAM" }, thumbnail: "thumbs/sticker-live-like.webp" },
+			{ name: "Live share arrow", tags: ["celebrate", "share", "simple"], values: { playon: "share", art: "share", pos: "bc", label: "SHARED THE STREAM" }, thumbnail: "thumbs/sticker-live-share.webp" }
 		],
 		render: function (root, c, ctx) { runMoment(root, c, ctx, { id: "stickerpop", thumb: 4, min: 3 }, stickerScene); }
 	});

@@ -19,6 +19,7 @@
     font-family: 'Segoe UI', Arial, sans-serif;
 }
 .collection .message { position: relative; }
+.collection-chat.custom-chat-font .message { font-family: inherit; }
 .collection-chat .message { padding: 8px 10px; margin-bottom: 5px; border-left-width: 3px; }
 .collection-chat .body { line-height: 1.35; }
 .collection-chat .name { color: var(--collection-accent); }

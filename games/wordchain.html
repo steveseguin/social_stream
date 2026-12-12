@@ -18,18 +18,33 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Word Chain Game - Social Stream Ninja</title>
     <link rel="icon" href="../favicon.ico" />
-    <link rel="stylesheet" href="wordchain.css" />
+    <link rel="stylesheet" href="wordchain.css?v=2" />
 </head>
 <body>
     <div id="game-container">
-        <div id="timer-chip" class="chip">⏳ <span id="timer">60</span></div>
+        <div id="stats" class="chip">
+            <div id="timer-chip" title="Seconds left">
+                <svg viewBox="0 0 32 32" aria-hidden="true">
+                    <circle cx="16" cy="16" r="13" stroke-opacity=".22"/>
+                    <circle id="dial" cx="16" cy="16" r="13" transform="rotate(-90 16 16)" stroke-dasharray="81.68"/>
+                    <path d="M16 9v7l4 3"/>
+                </svg>
+                <span id="timer">60</span>
+            </div>
+            <div id="length" title="Words in this chain">
+                <svg viewBox="0 0 32 32" aria-hidden="true">
+                    <path d="M11 14l-3 3a6 6 0 0 0 8.5 8.5l3-3M21 18l3-3a6 6 0 0 0-8.5-8.5l-3 3M12 20l8-8"/>
+                </svg>
+                <span id="chain-length">1</span>
+            </div>
+        </div>
 
         <div id="chain-container"></div>
 
         <div id="word-row">
             <div id="word-display">HELLO</div>
         </div>
-        <div id="author"></div>
+        <div id="credit"><span id="author"></span><span id="earned"></span></div>
 
         <div id="next-word">
             <div class="tile" id="next-letter">O</div>
@@ -94,6 +109,7 @@
         display.appendChild(last);
 
         document.getElementById('next-letter').textContent = currentWord.slice(-1);
+        document.getElementById('chain-length').textContent = wordChain.length;
         fitWord();
     }
 
@@ -102,17 +118,50 @@
         const unit = Math.min(window.innerWidth, window.innerHeight) / 100;
         const available = window.innerWidth - 12 * unit;
         const largest = (window.innerHeight > window.innerWidth ? 21 : 18) * unit;
-        const size = Math.min(largest, available / (Math.max(3, currentWord.length) * 0.82 + 0.5));
-        document.getElementById('word-display').style.fontSize = size + 'px';
+        const display = document.getElementById('word-display');
+        display.style.fontSize = largest + 'px';
+        const width = display.offsetWidth;
+        if (width > available) display.style.fontSize = (largest * available / width) + 'px';
+        fitTrail();
+    }
+
+    function fitTrail() {
+        // Keep whole words on screen, newest first when space runs out.
+        const trail = document.getElementById('chain-container');
+        const words = trail.children;
+        for (let i = 0; i < words.length; i++) words[i].style.display = '';
+        for (let i = 0; i < words.length - 2 && trail.scrollWidth > trail.clientWidth; i++) {
+            words[i].style.display = 'none';
+        }
+    }
+
+    function passLetter() {
+        const tile = document.getElementById('next-letter');
+        if (!tile.animate || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        const from = document.querySelector('.last-letter').getBoundingClientRect();
+        if (tile.getAnimations) tile.getAnimations().forEach(animation => animation.cancel());
+        const to = tile.getBoundingClientRect();
+        const x = from.left + from.width / 2 - to.left - to.width / 2;
+        const y = from.top + from.height / 2 - to.top - to.height / 2;
+        tile.animate([
+            { transform: 'translate(' + x + 'px,' + y + 'px) scale(.7)', opacity: 0 },
+            { opacity: 1, offset: .25 },
+            { transform: 'translateY(4%) scale(1.08)', offset: .8 },
+            { transform: 'none' }
+        ], { duration: 380, easing: 'ease-out' });
     }
 
     function showTimer() {
         document.getElementById('timer').textContent = Math.max(0, timeLeft);
+        document.getElementById('dial').style.strokeDashoffset = 81.68 * (1 - Math.min(1, Math.max(0, timeLeft / 60)));
         document.getElementById('timer-chip').classList.toggle('low', timeLeft <= 10);
     }
 
-    function showAuthor(text) {
+    function showAuthor(text, points) {
         document.getElementById('author').textContent = text;
+        document.getElementById('earned').textContent = points ? '+' + points : '';
+        const combo = document.querySelector('.combo-indicator');
+        if (combo) combo.remove();
     }
 
     showWord();
@@ -133,6 +182,7 @@
         if (existingWords.length > 8) {
             existingWords[0].remove();
         }
+        fitTrail();
     }
 
     function updateScoreboard() {
@@ -213,9 +263,10 @@
 
         // Update display
         showWord();
-        showAuthor(username);
+        showAuthor(username, points);
         addWordToChain(word, username);
         updateScoreboard();
+        passLetter();
 
         // Show combo
         if (comboMultiplier > 1) {
@@ -240,7 +291,7 @@
         const combo = document.createElement('div');
         combo.className = 'combo-indicator';
         combo.textContent = `x${multiplier}`;
-        document.getElementById('word-row').appendChild(combo);
+        document.getElementById('credit').appendChild(combo);
 
         setTimeout(() => combo.remove(), 1100);
     }

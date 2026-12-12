@@ -205,6 +205,10 @@
             preview.searchParams.set('theme', document.getElementById('giveaway-theme').value);
             preview.searchParams.set('title', document.getElementById('giveaway-title').value || 'Giveaway');
             preview.searchParams.set('backdrop', document.getElementById('giveaway-backdrop').value);
+            var font = document.getElementById('giveaway-font-family').value;
+            var size = document.getElementById('giveaway-font-px').value;
+            if (font) preview.searchParams.set('fontfamily', font);
+            if (size) preview.searchParams.set('fontsize', size);
             window.open(preview.href, '_blank', 'noopener');
         });
         document.getElementById('giveaway-manage').addEventListener('click',function() {

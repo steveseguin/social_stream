@@ -681,7 +681,8 @@
     document.documentElement.style.setProperty("--jumbo", jumboSize + "em");
     document.documentElement.style.setProperty("--duration", duration + "ms");
     document.body.style.fontSize = numberOption("font", compact ? 17 : 20, 8, 100) * numberOption("scale", 1, 0.1, 5) + "px";
-    if (params.get("fontfamily")) document.body.style.fontFamily = params.get("fontfamily") + ", sans-serif";
+    if (window.applyChatOverlayFont) applyChatOverlayFont(params.get("fontfamily"));
+    else if (params.get("fontfamily")) document.body.style.fontFamily = params.get("fontfamily") + ", sans-serif";
     var anchor = params.get("anchor") || "";
     if (params.get("align") === "right" || params.has("alignright") || anchor.indexOf("right") !== -1) document.body.classList.add("anchor-right");
     if (params.get("valign") === "top" || params.has("aligntop") || anchor.indexOf("top") !== -1) document.body.classList.add("anchor-top");

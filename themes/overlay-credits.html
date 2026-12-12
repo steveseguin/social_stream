@@ -217,6 +217,15 @@ body, html {
 
 .badge.svg { overflow: hidden; }
 .badge.svg svg { display: block; width: auto !important; height: 100% !important; max-width: 100px !important; max-height: 100% !important; }
+
+.credit-header { flex-wrap: wrap; }
+.name { min-width: 0; max-width: min(400px, 100% - 72px); line-height: 1.35; }
+.message { overflow-wrap: anywhere; }
+@media (max-width: 440px) {
+    #chat-container { padding: 0 14px; }
+    .name { letter-spacing: .08em; white-space: normal; }
+    .text { line-height: 1.36; font-size: 1.16em; }
+}
 </style>
 </head>
 <body>

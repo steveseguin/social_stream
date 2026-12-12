@@ -183,6 +183,12 @@
     width: 190px;
 }
 
+.add-source-container select + input {
+    flex: 1 1 100px;
+    min-width: 0;
+    max-width: 190px;
+}
+
 .add-source-container {
     display: flex;
     flex-wrap: wrap;
@@ -450,8 +456,8 @@ input[type="range"] {
 .add-username-container input {
   width: 150px;
 }
-.add-username-container input[id$="Type"] {
-  width: 132px;
+.add-username-container select {
+  max-width: 180px;
 }
 .add-username-container > button {
 	word-break: normal;
@@ -1426,6 +1432,10 @@ h2 {
     flex-direction: column;
     gap: 3px;
     min-width: 0;
+}
+.spotify-policy-link {
+    align-self: flex-start;
+    text-wrap: pretty;
 }
 .cohost-tool-title {
     font-weight: 600;
@@ -3503,8 +3513,8 @@ details.wrapper[open] > .collapsible-text {
 								</div>
 								<div>
 									<div class="textInputContainer" style="width: 95%;" title="Only allow TTS from specific sources">
-                                    <input type="text" id="ttssources" class="textInput instant" autocomplete="off" placeholder="eg: youtube,twitch" data-textparam1="ttssources" />
-                                    <label for="ttssources"><span class="popup-control-icon" aria-hidden="true">🔊</span><span data-translate="ttssources">Source(s) to allow TTS</span></label>
+                                    <input type="text" id="ttssources" class="textInput instant" autocomplete="off" data-textparam1="ttssources" />
+                                    <label for="newttssourcesType"><span class="popup-control-icon" aria-hidden="true">🔊</span><span data-translate="ttssources">TTS sources</span></label>
                                 </div>
 								</div>
 							</div>
@@ -3654,8 +3664,19 @@ details.wrapper[open] > .collapsible-text {
 							<h3><span class="popup-control-icon" aria-hidden="true">🔊</span><span data-translate="tts-service-provider">Text-to-Speech Service Provider</span></h3>
 							<select aria-describedby="ttsProviderHelp" id="ttsProvider" data-optionparam1="ttsprovider" data-optionsetting="ttsProvider" class="textInput">
 								<option selected value="system" title="Voices and languages depend on your browser and installed system voices. Some browser voices use an online service.">System TTS &mdash; Free &middot; Device/browser &middot; Languages vary</option>
-								<option value="kokoro">Kokoro &mdash; Free &middot; Local &middot; Many languages</option>
-								<option value="kitten">Kitten TTS &mdash; Free &middot; Local &middot; English only</option>
+								<option value="kokoro" title="Higher load. A compatible GPU helps. French, Hindi and Italian use background generation.">Kokoro &mdash; Free &middot; Local &middot; Many languages</option>
+								<option value="kitten" title="Small English models. Kitten 0.8 uses the CPU and can fall behind during busy chat.">Kitten TTS &mdash; Free &middot; Local &middot; English only</option>
+								<option value="phonon" title="English and character voices. Starts speaking in small chunks. Requires a CPU that can keep up.">Phonon 31M &middot; Free &middot; Local &middot; English</option>
+								<option value="nanoedge" title="US and UK voices with a small CPU model. Generates one sentence at a time.">Nano Edge Standalone &middot; Free &middot; Local &middot; English</option>
+								<option value="kale" title="English character voices with a small CPU model. Generates one sentence at a time.">Kale Nano &middot; Free &middot; Local &middot; English</option>
+								<option value="mesm" title="Low CPU load and quick first words. A good starting point for busy English chat.">mesm-tts &middot; Free &middot; Local &middot; English</option>
+								<option value="sano" title="CPU. Heart Nano needs only 0.35 MB of voice data for fast English chat.">sanoTTS &middot; Free &middot; Local &middot; 15 languages</option>
+								<option value="paradee" title="8.5 MB CPU model shared by English, French, Hindi and Spanish.">Paradee &middot; Free &middot; Local &middot; 4 languages</option>
+								<option value="kaletiny" title="English with contextual pronunciation. About 88 MB. Runs on CPU.">Kale Tiny &middot; Free &middot; Local &middot; English</option>
+								<option value="kittenmini" title="113 voices. WebGPU recommended for live chat. CPU playback may fall behind.">Kitten TTS 2 Mini &middot; Free &middot; Local &middot; 15 languages</option>
+								<option value="kittenpico" title="Small CPU model per language. The voice determines pronunciation.">Kitten TTS 2 Pico &middot; Free &middot; Local &middot; 8 languages</option>
+								<option value="supertonic" title="One voice across 31 languages. About 398 MB on first use. WebGPU recommended.">Supertonic 3 &middot; Local &middot; 31 languages &middot; GPU</option>
+								<option value="melo" title="About 171 MB per language. A compatible GPU helps. Use kana for unfamiliar Japanese names.">MeloTTS &middot; Local &middot; Japanese, Korean, Mandarin</option>
 									<option value="elevenlabs" title="Requires an API key. Free usage is limited; voice access and languages depend on your plan and model.">ElevenLabs &mdash; Free tier / paid &middot; Online &middot; Many languages</option>
 									<option value="google" title="Requires an API key and billing setup. Free quotas depend on the voice type; usage above the quota is billed.">Google Cloud &mdash; Free quota / paid &middot; Online &middot; Many languages</option>
 									<option value="gemini" title="Requires an API key. Some TTS models have a limited free tier; other models require paid access.">Gemini TTS &mdash; Free tier / paid &middot; Online &middot; Many languages</option>
@@ -3663,11 +3684,41 @@ details.wrapper[open] > .collapsible-text {
 								<option value="speechify" title="Requires an API key. Trial credits may be available; languages depend on the model.">Speechify &mdash; Paid &middot; Online &middot; Many languages</option>
 								<option value="openai" title="The OpenAI service charges for API usage. Languages depend on the model.">OpenAI &mdash; Paid &middot; Online &middot; Many languages</option>
 								<option value="customtts" title="Your server determines the cost, whether speech runs locally or online, and the supported languages.">Custom / Local TTS Endpoint &mdash; Depends on your server</option>
-								<option value="piper">Piper TTS &mdash; Free &middot; Local &middot; Many languages</option>
-								<option value="espeak">eSpeak TTS &mdash; Free &middot; Local &middot; Many languages</option>
+								<option value="piper" title="CPU only. Download one voice at a time. Try a low model for slower computers.">Piper TTS &mdash; Free &middot; Local &middot; 33 languages</option>
+								<option value="espeak" title="Very low CPU load. Robotic voice, useful on older computers.">eSpeak TTS &mdash; Free &middot; Local &middot; Many languages</option>
 								<option value="edge" disabled title="Requires the SSApp desktop app and an internet connection. Choose a voice for your language.">Edge Natural (desktop app) &mdash; Free &middot; Online &middot; Many languages</option>
 							</select>
-							<p id="ttsProviderHelp" class="tts-provider-help"><small>Local: speech runs on your computer; models may download first. Many languages: choose a matching voice or model. Online free tiers have usage limits.</small></p>
+							<p id="ttsProviderHelp" class="tts-provider-help"><small>Local voices may download on first use. <a href="https://socialstream.ninja/docs/local-tts.html#compare" target="_blank" rel="noopener">Model guide</a> &middot; <a href="https://socialstream.ninja/tts-compare.html" target="_blank" rel="noopener">Compare voices</a></small></p>
+							<div id="ttsLive" class="hidden">
+							    <div class="popup-toggle-grid">
+							        <div id="ttsWarm" class="popup-toggle-row" title="Load the model when this page opens and prepare the next line during playback. Uses more memory.">
+							            <label class="switch"><input id="ttsLowLatency" type="checkbox" data-param1="ttslowlatency" aria-label="Low latency"><span class="slider round"></span></label>
+							            <label for="ttsLowLatency">Low latency</label>
+							        </div>
+							        <div id="ttsCatchUpOption" class="popup-toggle-row" title="Speed up ordinary chat by up to 15% when messages are waiting.">
+							            <label class="switch"><input id="ttsCatchUp" type="checkbox" data-param1="ttscatchup" aria-label="Catch up"><span class="slider round"></span></label>
+							            <label for="ttsCatchUp">Catch up</label>
+							        </div>
+							        <div id="ttsSavePhrasesOption" class="popup-toggle-row hidden" title="Keep audio for common greetings and reactions on this device between sessions.">
+							            <label class="switch"><input id="ttsSavePhrases" type="checkbox" data-param1="ttssavephrases" aria-label="Save greetings"><span class="slider round"></span></label>
+							            <label for="ttsSavePhrases">Save greetings</label>
+							        </div>
+							        <div id="ttsHostOption" class="popup-toggle-row hidden" title="Let overlays in this session request speech from this computer. Keep SSApp open.">
+							            <label class="switch"><input id="ttsHost" type="checkbox" data-param1="ttshost" aria-label="Generate in SSApp"><span class="slider round"></span></label>
+							            <label for="ttsHost">Generate in SSApp</label>
+							        </div>
+							    </div>
+							    <div class="textInputContainer">
+							        <select id="ttsChatLimit" data-optionparam1="ttschatlimit" class="textInput popup-reviewed-control">
+							            <option value="">Keep all</option><option value="3">Latest 3</option><option value="10">Latest 10</option><option value="25">Latest 25</option>
+							        </select>
+							        <label for="ttsChatLimit" title="Keep the newest waiting chat messages. Donations and requested reads stay in the queue.">Chat queue</label>
+							    </div>
+							</div>
+							<div class="textInputContainer popup-css-field">
+							    <input type="text" id="ttsPronounce" class="textInput instant popup-reviewed-control" data-textparam1="ttspronounce" maxlength="800" autocomplete="off" placeholder="brb=be right back | @jo_7=Joe">
+							    <label for="ttsPronounce" title="Separate rules with a vertical bar. Use @ for a sender name. Rules appear in the link.">Pronunciation</label>
+							</div>
 							<div class="tts-name-option" data-keywords="read sender name chatname message only simpletts2">
 								<input type="checkbox" data-param1="simpletts2" hidden />
 								<label class="switch">
@@ -3744,6 +3795,9 @@ details.wrapper[open] > .collapsible-text {
 								<select id="kokoroVoiceSelect" data-optionparam1="voicekokoro" title="Select the Kokoro TTS Voice" class="textInput popup-reviewed-control" aria-label="Kokoro voice">
 									<option value="af_heart">Heart (American Female)</option><option value="af_alloy">Alloy (American Female)</option><option selected value="af_aoede">Aoede (American Female)</option><option value="af_bella">Bella (American Female)</option><option value="af_jessica">Jessica (American Female)</option><option value="af_kore">Kore (American Female)</option><option value="af_nicole">Nicole (American Female)</option><option value="af_nova">Nova (American Female)</option><option value="af_river">River (American Female)</option><option value="af_sarah">Sarah (American Female)</option><option value="af_sky">Sky (American Female)</option><option value="am_adam">Adam (American Male)</option><option value="am_echo">Echo (American Male)</option><option value="am_eric">Eric (American Male)</option><option value="am_fenrir">Fenrir (American Male)</option><option value="am_liam">Liam (American Male)</option><option value="am_michael">Michael (American Male)</option><option value="am_onyx">Onyx (American Male)</option><option value="am_puck">Puck (American Male)</option><option value="am_santa">Santa (American Male)</option><option value="bf_emma">Emma (British Female)</option><option value="bf_isabella">Isabella (British Female)</option><option value="bm_george">George (British Male)</option><option value="bm_lewis">Lewis (British Male)</option><option value="bf_alice">Alice (British Female)</option><option value="bf_lily">Lily (British Female)</option><option value="bm_daniel">Daniel (British Male)</option><option value="bm_fable">Fable (British Male)</option>
 
+<optgroup label="French"><option value="ff_siwis">Siwis (French)</option></optgroup>
+<optgroup label="Hindi"><option value="hf_alpha">Alpha (Hindi)</option><option value="hf_beta">Beta (Hindi)</option><option value="hm_omega">Omega (Hindi)</option><option value="hm_psi">Psi (Hindi)</option></optgroup>
+<optgroup label="Italian"><option value="if_sara">Sara (Italian)</option><option value="im_nicola">Nicola (Italian)</option></optgroup>
 <optgroup label="Spanish"><option value="ef_dora">Dora (Spanish)</option><option value="em_alex">Alex (Spanish)</option><option value="em_santa">Santa (Spanish)</option></optgroup>
 <optgroup label="Portuguese — Brazil"><option value="pf_dora">Dora (Brazilian Portuguese)</option><option value="pm_alex">Alex (Brazilian Portuguese)</option><option value="pm_santa">Santa (Brazilian Portuguese)</option></optgroup>
 </select>
@@ -4282,6 +4336,12 @@ details.wrapper[open] > .collapsible-text {
 									<option value="pt_BR-faber-medium">Brazilian Portuguese (Faber) - Medium</option>
 									<option value="pt_BR-edresson-low">Brazilian Portuguese (Edresson) - Low</option>
 									<option value="pt_PT-tug&#227;o-medium">Portuguese Portugal (Tugao) - Medium</option>
+									<option value="ar_JO-clartts-medium">Arabic (ClArTTS) - Medium</option>
+									<option value="da_DK-talesyntese-medium">Danish (Talesyntese) - Medium</option>
+									<option value="fi_FI-harri-medium">Finnish (Harri) - Medium</option>
+									<option value="is_IS-bui-medium">Icelandic (Bui) - Medium</option>
+									<option value="no_NO-talesyntese-medium">Norwegian (Talesyntese) - Medium</option>
+									<option value="sv_SE-nst-medium">Swedish (NST) - Medium</option>
 								</select>
 							</div>
 							<br />
@@ -4312,6 +4372,23 @@ details.wrapper[open] > .collapsible-text {
 									<option value="en" selected>English</option>
 									<option value="es">Spanish</option>
 									<option value="et">Estonian (Eesti)</option>
+									<option value="ca">Catalan</option>
+									<option value="cs">Czech</option>
+									<option value="da">Danish</option>
+									<option value="nl">Dutch</option>
+									<option value="fi">Finnish</option>
+									<option value="fr-fr">French</option>
+									<option value="de">German</option>
+									<option value="el">Greek</option>
+									<option value="hu">Hungarian</option>
+									<option value="id">Indonesian</option>
+									<option value="it">Italian</option>
+									<option value="no">Norwegian</option>
+									<option value="pl">Polish</option>
+									<option value="ro">Romanian</option>
+									<option value="ru">Russian</option>
+									<option value="sv">Swedish</option>
+									<option value="tr">Turkish</option>
 									<option value="pt-br">Portuguese Brazil</option>
 									<option value="pt-pt">Portuguese Portugal</option>
 								</select>
@@ -4549,7 +4626,7 @@ details.wrapper[open] > .collapsible-text {
                                     </label>
                                     <span>🚨 Hide alert events (follows, subs, donations, bits, raids)</span>
                                 </div>
-                                <div class="textInputContainer" style="display: inline-grid; width: 400px;" title="Provide comma separated values. Matches exact event names or text inside event messages. eg: subscription_gift,new_follower,gifted">
+                                <div class="textInputContainer" style="display: inline-grid; width: 400px;" title="Match an exact event name or text in an event message.">
                                     <input type="text" id="dockfilterevents" class="textInput" autocomplete="off" placeholder="Event name or text..." data-textparam1="filterevents" data-tag-presets="events" />
                                     <label for="dockfilterevents" style="display: inline-block; margin: 0 0 6px 0;"><span class="popup-control-icon" aria-hidden="true">👁️</span><span data-translate="hide-specific-events">Hide specific events</span></label>
                                     <div style="display: inline-block; margin: 0 0 6px 6px; font-size: 0.9em;"><a href="https://socialstream.ninja/docs/event-reference.html" class="lightblue" target="_blank" rel="noopener">See the full list of event names</a></div>
@@ -6172,19 +6249,60 @@ details.wrapper[open] > .collapsible-text {
                             <h3><span class="popup-control-icon" aria-hidden="true">🔊</span><span data-translate="tts-service-provider">Text-to-Speech Service Provider</span></h3>
                             <select aria-describedby="ttsProvider2Help" id="ttsProvider2" data-optionparam2="ttsprovider" data-optionsetting2="ttsProvider" class="textInput">
                                 <option selected value="system" title="Voices and languages depend on your browser and installed system voices. Some browser voices use an online service.">System TTS &mdash; Free &middot; Device/browser &middot; Languages vary</option>
-                                <option value="kokoro">Kokoro &mdash; Free &middot; Local &middot; Many languages</option>
-                                <option value="kitten">Kitten TTS &mdash; Free &middot; Local &middot; English only</option>
+                                <option value="kokoro" title="Higher load. A compatible GPU helps. French, Hindi and Italian use background generation.">Kokoro &mdash; Free &middot; Local &middot; Many languages</option>
+                                <option value="kitten" title="Small English models. Kitten 0.8 uses the CPU and can fall behind during busy chat.">Kitten TTS &mdash; Free &middot; Local &middot; English only</option>
+                                <option value="phonon" title="English and character voices. Starts speaking in small chunks. Requires a CPU that can keep up.">Phonon 31M &middot; Free &middot; Local &middot; English</option>
+                                <option value="nanoedge" title="US and UK voices with a small CPU model. Generates one sentence at a time.">Nano Edge Standalone &middot; Free &middot; Local &middot; English</option>
+                                <option value="kale" title="English character voices with a small CPU model. Generates one sentence at a time.">Kale Nano &middot; Free &middot; Local &middot; English</option>
+                                <option value="mesm" title="Low CPU load and quick first words. A good starting point for busy English chat.">mesm-tts &middot; Free &middot; Local &middot; English</option>
+                                <option value="sano" title="CPU. Heart Nano needs only 0.35 MB of voice data for fast English chat.">sanoTTS &middot; Free &middot; Local &middot; 15 languages</option>
+                                <option value="paradee" title="8.5 MB CPU model shared by English, French, Hindi and Spanish.">Paradee &middot; Free &middot; Local &middot; 4 languages</option>
+                                <option value="kaletiny" title="English with contextual pronunciation. About 88 MB. Runs on CPU.">Kale Tiny &middot; Free &middot; Local &middot; English</option>
+                                <option value="kittenmini" title="113 voices. WebGPU recommended for live chat. CPU playback may fall behind.">Kitten TTS 2 Mini &middot; Free &middot; Local &middot; 15 languages</option>
+                                <option value="kittenpico" title="Small CPU model per language. The voice determines pronunciation.">Kitten TTS 2 Pico &middot; Free &middot; Local &middot; 8 languages</option>
+                                <option value="supertonic" title="One voice across 31 languages. About 398 MB on first use. WebGPU recommended.">Supertonic 3 &middot; Local &middot; 31 languages &middot; GPU</option>
+                                <option value="melo" title="About 171 MB per language. A compatible GPU helps. Use kana for unfamiliar Japanese names.">MeloTTS &middot; Local &middot; Japanese, Korean, Mandarin</option>
                                 <option value="elevenlabs" title="Requires an API key. Free usage is limited; voice access and languages depend on your plan and model.">ElevenLabs &mdash; Free tier / paid &middot; Online &middot; Many languages</option>
                                 <option value="google" title="Requires an API key and billing setup. Free quotas depend on the voice type; usage above the quota is billed.">Google Cloud &mdash; Free quota / paid &middot; Online &middot; Many languages</option>
                                 <option value="fish" title="Requires an API key. Choose s2.1-pro-free for free speech; other models may charge for usage.">Fish Audio &mdash; Free model / paid &middot; Online &middot; Many languages</option>
                                 <option value="speechify" title="Requires an API key. Trial credits may be available; languages depend on the model.">Speechify &mdash; Paid &middot; Online &middot; Many languages</option>
                                 <option value="openai" title="The OpenAI service charges for API usage. Languages depend on the model.">OpenAI &mdash; Paid &middot; Online &middot; Many languages</option>
                                 <option value="customtts" title="Your server determines the cost, whether speech runs locally or online, and the supported languages.">Custom / Local TTS Endpoint &mdash; Depends on your server</option>
-                                <option value="piper">Piper TTS &mdash; Free &middot; Local &middot; Many languages</option>
-                                <option value="espeak">eSpeak TTS &mdash; Free &middot; Local &middot; Many languages</option>
+                                <option value="piper" title="CPU only. Download one voice at a time. Try a low model for slower computers.">Piper TTS &mdash; Free &middot; Local &middot; 33 languages</option>
+                                <option value="espeak" title="Very low CPU load. Robotic voice, useful on older computers.">eSpeak TTS &mdash; Free &middot; Local &middot; Many languages</option>
                                 <option value="edge" disabled title="Requires the SSApp desktop app and an internet connection. Choose a voice for your language.">Edge Natural (desktop app) &mdash; Free &middot; Online &middot; Many languages</option>
                             </select>
-                            <p id="ttsProvider2Help" class="tts-provider-help"><small>Local: speech runs on your computer; models may download first. Many languages: choose a matching voice or model. Online free tiers have usage limits.</small></p>
+                            <p id="ttsProvider2Help" class="tts-provider-help"><small>Local voices may download on first use. <a href="https://socialstream.ninja/docs/local-tts.html#compare" target="_blank" rel="noopener">Model guide</a> &middot; <a href="https://socialstream.ninja/tts-compare.html" target="_blank" rel="noopener">Compare voices</a></small></p>
+                            <div id="ttsLive2" class="hidden">
+                                <div class="popup-toggle-grid">
+                                    <div id="ttsWarm2" class="popup-toggle-row" title="Load the model when this page opens and prepare the next line during playback. Uses more memory.">
+                                        <label class="switch"><input id="ttsLowLatency2" type="checkbox" data-param2="ttslowlatency" aria-label="Low latency"><span class="slider round"></span></label>
+                                        <label for="ttsLowLatency2">Low latency</label>
+                                    </div>
+                                    <div id="ttsCatchUpOption2" class="popup-toggle-row" title="Speed up ordinary chat by up to 15% when messages are waiting.">
+                                        <label class="switch"><input id="ttsCatchUp2" type="checkbox" data-param2="ttscatchup" aria-label="Catch up"><span class="slider round"></span></label>
+                                        <label for="ttsCatchUp2">Catch up</label>
+                                    </div>
+                                    <div id="ttsSavePhrasesOption2" class="popup-toggle-row hidden" title="Keep audio for common greetings and reactions on this device between sessions.">
+                                        <label class="switch"><input id="ttsSavePhrases2" type="checkbox" data-param2="ttssavephrases" aria-label="Save greetings"><span class="slider round"></span></label>
+                                        <label for="ttsSavePhrases2">Save greetings</label>
+                                    </div>
+                                    <div id="ttsHostOption2" class="popup-toggle-row hidden" title="Let overlays in this session request speech from this computer. Keep SSApp open.">
+                                        <label class="switch"><input id="ttsHost2" type="checkbox" data-param2="ttshost" aria-label="Generate in SSApp"><span class="slider round"></span></label>
+                                        <label for="ttsHost2">Generate in SSApp</label>
+                                    </div>
+                                </div>
+                                <div class="textInputContainer">
+                                    <select id="ttsChatLimit2" data-optionparam2="ttschatlimit" class="textInput popup-reviewed-control">
+                                        <option value="">Keep all</option><option value="3">Latest 3</option><option value="10">Latest 10</option><option value="25">Latest 25</option>
+                                    </select>
+                                    <label for="ttsChatLimit2" title="Keep the newest waiting chat messages. Donations and requested reads stay in the queue.">Chat queue</label>
+                                </div>
+                            </div>
+                            <div class="textInputContainer popup-css-field">
+                                <input type="text" id="ttsPronounce2" class="textInput instant popup-reviewed-control" data-textparam2="ttspronounce" maxlength="800" autocomplete="off" placeholder="brb=be right back | @jo_7=Joe">
+                                <label for="ttsPronounce2" title="Separate rules with a vertical bar. Use @ for a sender name. Rules appear in the link.">Pronunciation</label>
+                            </div>
                             <div class="tts-name-option" data-keywords="read sender name chatname message only simpletts2">
                                 <input type="checkbox" data-param2="simpletts2" hidden />
                                 <label class="switch">
@@ -6267,6 +6385,9 @@ details.wrapper[open] > .collapsible-text {
                                     <option value="bm_george">bm_george</option>
                                     <option value="bm_lewis">bm_lewis</option>
 
+<optgroup label="French"><option value="ff_siwis">Siwis (French)</option></optgroup>
+<optgroup label="Hindi"><option value="hf_alpha">Alpha (Hindi)</option><option value="hf_beta">Beta (Hindi)</option><option value="hm_omega">Omega (Hindi)</option><option value="hm_psi">Psi (Hindi)</option></optgroup>
+<optgroup label="Italian"><option value="if_sara">Sara (Italian)</option><option value="im_nicola">Nicola (Italian)</option></optgroup>
 <optgroup label="Spanish"><option value="ef_dora">Dora (Spanish)</option><option value="em_alex">Alex (Spanish)</option><option value="em_santa">Santa (Spanish)</option></optgroup>
 <optgroup label="Portuguese — Brazil"><option value="pf_dora">Dora (Brazilian Portuguese)</option><option value="pm_alex">Alex (Brazilian Portuguese)</option><option value="pm_santa">Santa (Brazilian Portuguese)</option></optgroup>
 </select>
@@ -6694,6 +6815,12 @@ details.wrapper[open] > .collapsible-text {
                                     <option value="pt_BR-faber-medium">Brazilian Portuguese (Faber) - Medium</option>
                                     <option value="pt_BR-edresson-low">Brazilian Portuguese (Edresson) - Low</option>
                                     <option value="pt_PT-tug&#227;o-medium">Portuguese Portugal (Tugao) - Medium</option>
+                                    <option value="ar_JO-clartts-medium">Arabic (ClArTTS) - Medium</option>
+                                    <option value="da_DK-talesyntese-medium">Danish (Talesyntese) - Medium</option>
+                                    <option value="fi_FI-harri-medium">Finnish (Harri) - Medium</option>
+                                    <option value="is_IS-bui-medium">Icelandic (Bui) - Medium</option>
+                                    <option value="no_NO-talesyntese-medium">Norwegian (Talesyntese) - Medium</option>
+                                    <option value="sv_SE-nst-medium">Swedish (NST) - Medium</option>
                                 </select>
                             </div>
                             <br />
@@ -6725,6 +6852,23 @@ details.wrapper[open] > .collapsible-text {
                                     <option value="en" selected>English</option>
                                     <option value="es">Spanish</option>
                                     <option value="et">Estonian (Eesti)</option>
+                                    <option value="ca">Catalan</option>
+                                    <option value="cs">Czech</option>
+                                    <option value="da">Danish</option>
+                                    <option value="nl">Dutch</option>
+                                    <option value="fi">Finnish</option>
+                                    <option value="fr-fr">French</option>
+                                    <option value="de">German</option>
+                                    <option value="el">Greek</option>
+                                    <option value="hu">Hungarian</option>
+                                    <option value="id">Indonesian</option>
+                                    <option value="it">Italian</option>
+                                    <option value="no">Norwegian</option>
+                                    <option value="pl">Polish</option>
+                                    <option value="ro">Romanian</option>
+                                    <option value="ru">Russian</option>
+                                    <option value="sv">Swedish</option>
+                                    <option value="tr">Turkish</option>
                                     <option value="pt-br">Portuguese Brazil</option>
                                     <option value="pt-pt">Portuguese Portugal</option>
                                 </select>
@@ -6939,7 +7083,7 @@ details.wrapper[open] > .collapsible-text {
                                     <span data-translate="shorten-links-in-messages">🤏🔗 Shorten long links ... </span>
                                 </div>
 
-                                <div class="textInputContainer" style="display: inline-grid; width: 400px;" title="Provide comma separated values. Matches exact event names or text inside event messages. eg: subscription_gift,new_follower,gifted">
+                                <div class="textInputContainer" style="display: inline-grid; width: 400px;" title="Match an exact event name or text in an event message.">
                                     <input type="text" id="featuredfilterevents" class="textInput" autocomplete="off" placeholder="Event name or text..." data-textparam2="filterevents" data-tag-presets="events" />
                                     <label for="featuredfilterevents" style="display: inline-block; margin: 0 0 6px 0;"><span class="popup-control-icon" aria-hidden="true">👁️</span><span data-translate="hide-specific-events">Hide specific events</span></label>
                                     <div style="display: inline-block; margin: 0 0 6px 6px; font-size: 0.9em;"><a href="https://socialstream.ninja/docs/event-reference.html" class="lightblue" target="_blank" rel="noopener">See the full list of event names</a></div>
@@ -7298,6 +7442,14 @@ details.wrapper[open] > .collapsible-text {
 										<option value="0" data-translate="captions-keep">Until replaced</option>
 									</select>
 								</div>
+								<div class="textInputContainer" data-keywords="font family typeface Merienda">
+									<select id="captions-font-family" class="textInput" data-optionparam35="fontfamily" data-overlay-fonts>
+										<option value="">Theme default</option>
+										<optgroup label="Recommended"></optgroup>
+										<optgroup label="More fonts"></optgroup>
+									</select>
+									<label for="captions-font-family" data-translate="font-family">Font family</label>
+								</div>
 								<div data-keywords="captions overlay font size text bigger smaller">
 									<label for="captionsOverlayFontsize"><span class="popup-control-icon" aria-hidden="true">🔠</span><span data-translate="captions-size">Text size</span></label>
 									<select id="captionsOverlayFontsize" data-optionparam35="fontsize">
@@ -7427,6 +7579,7 @@ details.wrapper[open] > .collapsible-text {
 <p data-translate="popup-timed-stacks-use-the-existing-display-duration-per-card-stacks-show-incomin">Timed stacks use the existing display duration per card. Stacks show incoming alerts immediately; the single-alert queue applies only when stacking is off.</p>
 <div class="popup-action-row">
 <button type="button" class="popup-action-button" data-board-preset="alerts" data-translate="popup-last-three-transparent">Last three — transparent</button>
+<button type="button" class="popup-action-button" data-board-preset="alerts" data-timed="15" title="Show multiple alerts and remove each after 15 seconds">Hide after 15s</button>
 <button type="button" class="tts-test-button" data-board-preview="alerts" data-translate="popup-preview-sample-events">Preview sample events</button>
 </div>
 <details class="popup-subsection">
@@ -7863,6 +8016,14 @@ details.wrapper[open] > .collapsible-text {
 										<input type="range" min="0.6" max="2.4" step="0.05" value="1" style="width: 150px;" data-numbersetting25="scale" data-range-display="multi-alert-scale-display" data-range-suffix="x" />
 										<span class="range-value" id="multi-alert-scale-display" data-translate="popup-1-00x">1.00x</span>
 									</span>
+								</div>
+								<div class="textInputContainer" data-keywords="font family typeface Merienda">
+									<select id="multi-alert-font-family" class="textInput" data-optionparam25="fontfamily" data-overlay-fonts>
+										<option value="">Theme default</option>
+										<optgroup label="Recommended"></optgroup>
+										<optgroup label="More fonts"></optgroup>
+									</select>
+									<label for="multi-alert-font-family" data-translate="font-family">Font family</label>
 								</div>
 								<div>
 									<label class="switch">
@@ -8718,7 +8879,7 @@ details.wrapper[open] > .collapsible-text {
                                         <input type="checkbox" data-setting="filtereventstoggle" />
                                         <span class="slider round"></span>
                                     </label>
-                                    <div class="textInputContainer" style="display: inline-grid; width: 400px;" title="Provide comma separated values. Matches exact event names or text inside event messages. eg: subscription_gift,new_follower,gifted">
+                                    <div class="textInputContainer" style="display: inline-grid; width: 400px;" title="Match an exact event name or text in an event message.">
                                         <input type="text" id="filterevents" class="textInput" autocomplete="off" placeholder="Event name or text..." data-textsetting="filterevents" data-tag-presets="events" />
                                         <label for="filterevents" style="display: inline-block; margin: 0 0 6px 0;"><span class="popup-control-icon" aria-hidden="true">👁️</span><span data-translate="hide-specific-events">Hide specific events</span></label>
                                         <div style="display: inline-block; margin: 0 0 6px 6px; font-size: 0.9em;"><a href="https://socialstream.ninja/docs/event-reference.html" class="lightblue" target="_blank" rel="noopener">See the full list of event names</a></div>
@@ -9484,7 +9645,7 @@ details.wrapper[open] > .collapsible-text {
                                     <span data-translate="mark-host-mentions-trivial">🔦 Mark @host messages as trivial events</span>
                                 </div>
 
-                                <div style="display: inline-block;" title="Comma-separated keywords to identify questions (default: ?,Q:,question:,how,what,when,where,why,who,which,could,would,should,can,will)">
+                                <div style="display: inline-block;" title="Default question keywords (?, Q:, question:, how, what, when, where, why, who, which, could, would, should, can, will)">
                                     <label class="switch">
                                         <input type="checkbox" data-setting="questionKeywords" />
                                         <span class="slider round"></span>
@@ -9740,6 +9901,37 @@ details.wrapper[open] > .collapsible-text {
 
 								<h3><span class="popup-control-icon" aria-hidden="true">🔎</span><span data-translate="swear-words">Other filters</span></h3>
 
+                                <details class="popup-subsection" data-keywords="global word filter bad words ban spam vertical split messages disguised spellings">
+                                    <summary data-translate="custom-word-filter">Custom word filter</summary>
+                                    <div title="Block matching chat across Social Stream Ninja before it reaches overlays or triggers actions.">
+                                        <label class="switch"><input id="blocklistedwords" type="checkbox" data-setting="blocklistedwords"><span class="slider round"></span></label>
+                                        <label for="blocklistedwords" data-translate="block-listed-words">Block listed words</label>
+                                    </div>
+                                    <div>
+                                        <label for="listedwords" data-translate="words-and-phrases">Words and phrases</label>
+                                        <textarea id="listedwords" class="textInput" rows="3" data-textsetting="listedwords" placeholder="One word or phrase per line"></textarea>
+                                    </div>
+                                    <div title="Also match spellings such as sp4m or s.p.a.m for spam.">
+                                        <label class="switch"><input id="listedwordspellings" type="checkbox" data-setting="listedwordspellings"><span class="slider round"></span></label>
+                                        <label for="listedwordspellings" data-translate="match-disguised-spellings">Match disguised spellings</label>
+                                    </div>
+                                    <div title="Hold short messages from one sender in one chat until they pause for three seconds. Block the pieces if together they spell a listed word.">
+                                        <label class="switch"><input id="listedwordsplit" type="checkbox" data-setting="listedwordsplit"><span class="slider round"></span></label>
+                                        <label for="listedwordsplit" data-translate="match-across-messages">Match across messages</label>
+                                    </div>
+                                    <div>
+                                        <label for="listedwordaction">On match</label>
+                                        <select id="listedwordaction" class="textInput" data-optionsetting="listedwordaction" title="Bans and mutes also reach the channel when sync is enabled in its WebSocket connection.">
+                                            <option value="hide" selected>Hide message</option>
+                                            <option value="mute">Mute sender</option>
+                                            <option value="ban">Ban sender</option>
+                                        </select>
+                                    </div>
+                                    <div id="listedwordduration-row">
+                                        <label for="listedwordduration">Mute duration (seconds)</label>
+                                        <input id="listedwordduration" class="textInput" type="number" min="1" max="1209600" value="600" data-numbersetting="listedwordduration" title="Kick uses whole minutes, up to 7 days.">
+                                    </div>
+                                </details>
                                 <div title="Censor common bad words with asterixis. Create badwords.txt to make your own blocklist." data-keywords="bad words swear profanity curse cuss censor filter blacklist blocklist ban">
                                     <label class="switch">
                                         <input type="checkbox" data-setting="blacklist" />
@@ -9807,8 +9999,8 @@ details.wrapper[open] > .collapsible-text {
                                         <input type="checkbox" data-setting="filtercommandscustomtoggle" />
                                         <span class="slider round"></span>
                                     </label>
-                                    <div class="textInputContainer" style="display: inline-grid; width: 250px;" title="Provide comma separated values; messages that start with the word will be blocked. eg: playlist,hello,subscribe">
-                                        <input type="text" id="filtercommandscustomwords" class="textInput" autocomplete="off" placeholder="Comma separated list of words" data-textsetting="filtercommandscustomwords" />
+                                    <div class="textInputContainer" style="display: inline-grid; width: 250px;" title="Block messages that start with any of these words.">
+                                        <input type="text" id="filtercommandscustomwords" class="textInput" autocomplete="off" data-textsetting="filtercommandscustomwords" />
                                         <label for="filtercommandscustomwords"><span class="popup-control-icon" aria-hidden="true">▶️</span><span data-translate="custom-filter-list-start-words">Custom filter out list of start words</span></label>
                                     </div>
                                 </div>
@@ -9940,15 +10132,14 @@ details.wrapper[open] > .collapsible-text {
 						<div class="options">
 							<div class="options_group streaming_chat">
 								<h3><span class="popup-control-icon" aria-hidden="true">🔎</span><span data-translate="white-black-list">Blocked / Allowed Users:</span></h3>
-								<p>Source type can be something like 'twitch', 'kick', or 'youtube'</p>
 
 								<div>
                                     <label class="switch">
                                         <input type="checkbox" data-setting="whitelistuserstoggle" />
                                         <span class="slider round"></span>
                                     </label>
-                                    <div class="textInputContainer" style="display: inline-grid; width: 100%;" title="Provide comma separated values; only values that match a username will be allowed.">
-                                        <input type="text" id="whitelistusers" class="textInput" autocomplete="off" placeholder="Provide usernames, comma, separated" data-textsetting="whitelistusers" />
+                                    <div class="textInputContainer" style="display: inline-grid; width: 100%;">
+                                        <input type="text" id="whitelistusers" class="textInput" autocomplete="off" data-textsetting="whitelistusers" />
 										🤍 <span data-translate="only-allow-specified-users">Show only the specified users (approved list)</span>
                                     </div>
                                 </div>
@@ -9959,54 +10150,32 @@ details.wrapper[open] > .collapsible-text {
                                         <input type="checkbox" data-setting="blacklistuserstoggle" />
                                         <span class="slider round"></span>
                                     </label>
-                                    <div class="textInputContainer" style="display: inline-grid; width: 100%;" title="Provide comma-separated usernames. Remove a username from this list to unblock that user.">
-                                        <input type="text" id="blacklistusers" class="textInput" autocomplete="off" placeholder="Blocked usernames, comma-separated" data-textsetting="blacklistusers" />
+                                    <div class="textInputContainer" style="display: inline-grid; width: 100%;">
+                                        <input type="text" id="blacklistusers" class="textInput" autocomplete="off" data-textsetting="blacklistusers" />
 										🔮 <span data-translate="blocked-users">Blocked users</span> — <span data-translate="unblock-user-help">remove a username to unblock that user</span>
                                     </div>
                                 </div>
 
 								<h3><span class="popup-control-icon" aria-hidden="true">👤</span><span data-translate="special-user-types">Assign roles/classes to certain users</span></h3>
-								<p>Source type can be something like 'twitch', 'kick', or 'youtube'</p>
 								<div>
-									<div
-										class="textInputContainer"
-										style="width: 95%;"
-										title="Note:
-				Bot name(s) to help identify them.
-				The list of names should be comma separated.."
-									>
-
-										<input type="text" id="botnamesext" data-was="mynameext" class="textInput" autocomplete="off" placeholder="eg: name1,name 2,Name3" data-textsetting="botnamesext" />
+									<div class="textInputContainer" style="width: 95%;">
+										<input type="text" id="botnamesext" data-was="mynameext" class="textInput" autocomplete="off" data-textsetting="botnamesext" />
 										🤖 <span data-translate="hostbot-names">Identify by name who are <b>bots</b></span>
 									</div>
 								</div>
 								<div>
-									<div
-										class="textInputContainer"
-										style="width: 95%;"
-										title="Note:
-				Mod name(s) to help identify them.
-				The list of names should be comma separated.
-				This is like the previous list of names, except with its own flag/options"
-									>
-										<input type="text" id="modnamesext" class="textInput" autocomplete="off" placeholder="eg: name1,name 2,Name3" data-textsetting="modnamesext" />
+									<div class="textInputContainer" style="width: 95%;">
+										<input type="text" id="modnamesext" class="textInput" autocomplete="off" data-textsetting="modnamesext" />
 										👩‍🏫 <span data-translate="modnamesext">Identify by name who are <b>mods</b></span>
 									</div>
 								</div>
 								<div>
-									<div
-										class="textInputContainer"
-										style="width: 95%;"
-										title="Note:
-				VIP name(s) to help identify them.
-				The list of names should be comma separated.
-				This is like the previous list of names, except with its own flag/options"
-									>
-										<input type="text" id="viplistusers" class="textInput" autocomplete="off" placeholder="eg: name1,name 2,Name3" data-textsetting="viplistusers" />
+									<div class="textInputContainer" style="width: 95%;">
+										<input type="text" id="viplistusers" class="textInput" autocomplete="off" data-textsetting="viplistusers" />
 										⭐ <span data-translate="viplistusers">Identify by name who are <b>VIPs</b></span>
 									</div>
 								</div>
-								<h3><span class="popup-control-icon" aria-hidden="true">👁️</span>User display names</h3>
+								<h3 id="userDisplayAliasesLabel"><span class="popup-control-icon" aria-hidden="true">👁️</span>User display names</h3>
 								<div class="popup-toggle-row" title="Show both names in docks and overlays when a source supplies a different username, for example: 알렌 (allenhklee). Names that differ only in capitalization are shown once. Custom display-name aliases take priority." data-keywords="localized display name username secondary name all platforms Twitch Korean Japanese Chinese">
 									<label class="switch">
 										<input type="checkbox" id="showDisplayNameUsername" data-setting="showdisplaynameusername" />
@@ -10020,32 +10189,19 @@ details.wrapper[open] > .collapsible-text {
 									<div id="addUserDisplayAliasContainer" class="add-username-container">
 										<input type="text" id="newUserDisplayAliasIdentifier" autocomplete="off" placeholder="Username or user ID" />
 										<input type="text" id="newUserDisplayAliasDisplayName" autocomplete="off" placeholder="Display as" />
-										<input type="text" id="newUserDisplayAliasType" autocomplete="off" placeholder="Source type (optional)" list="popupSourceTypesList" />
+										<select id="newUserDisplayAliasType"><option value="" selected data-translate="all-sources">All sources</option></select>
 										<button type="button" id="addUserDisplayAlias"><span class="popup-control-icon" aria-hidden="true">➕</span>Add</button>
 									</div>
 								</div>
 								<div>
-									<div
-										class="textInputContainer"
-										style="width: 95%;"
-										title="Note:
-				Specify privileged/admin name(s) to help identify them in chat.
-				The list of names should be comma separated."
-									>
-										<input type="text" id="adminnames" class="textInput" autocomplete="off" placeholder="eg: name1,name 2,Name3" data-textsetting="adminnames" />
+									<div class="textInputContainer" style="width: 95%;">
+										<input type="text" id="adminnames" class="textInput" autocomplete="off" data-textsetting="adminnames" />
 										👑 <span data-translate="admin-names"><b>Privileged</b> (admin) users</span>
 									</div>
 								</div>
 								<div>
-									<div
-										class="textInputContainer"
-										style="width: 95%;"
-										title="Note:
-				Host name(s) to help identify them.
-				The list of names should be comma separated.
-				This is like the previous list of names, except with its own flag/options"
-									>
-										<input type="text" id="hostnamesext" class="textInput" autocomplete="off" placeholder="eg: name1,name 2,Name3" data-textsetting="hostnamesext" />
+									<div class="textInputContainer" style="width: 95%;">
+										<input type="text" id="hostnamesext" class="textInput" autocomplete="off" data-textsetting="hostnamesext" />
 										🕺 <span data-translate="hostnamesext">Identify the <b>hosts'</b> name</span>
 									</div>
 								</div>
@@ -11308,8 +11464,19 @@ details.wrapper[open] > .collapsible-text {
 							<h3><span class="popup-control-icon" aria-hidden="true">🔊</span><span data-translate="tts-service-provider">Text-to-Speech Service Provider</span></h3>
 							<select aria-describedby="ttsProvider10Help" id="ttsProvider10" data-optionparam10="ttsprovider" data-optionsetting10="ttsProvider" class="textInput">
 								<option selected value="system" title="Voices and languages depend on your browser and installed system voices. Some browser voices use an online service.">System TTS &mdash; Free &middot; Device/browser &middot; Languages vary</option>
-								<option value="kokoro">Kokoro &mdash; Free &middot; Local &middot; Many languages</option>
-								<option value="kitten">Kitten TTS &mdash; Free &middot; Local &middot; English only</option>
+								<option value="kokoro" title="Higher load. A compatible GPU helps. French, Hindi and Italian use background generation.">Kokoro &mdash; Free &middot; Local &middot; Many languages</option>
+								<option value="kitten" title="Small English models. Kitten 0.8 uses the CPU and can fall behind during busy chat.">Kitten TTS &mdash; Free &middot; Local &middot; English only</option>
+								<option value="phonon" title="English and character voices. Starts speaking in small chunks. Requires a CPU that can keep up.">Phonon 31M &middot; Free &middot; Local &middot; English</option>
+								<option value="nanoedge" title="US and UK voices with a small CPU model. Generates one sentence at a time.">Nano Edge Standalone &middot; Free &middot; Local &middot; English</option>
+								<option value="kale" title="English character voices with a small CPU model. Generates one sentence at a time.">Kale Nano &middot; Free &middot; Local &middot; English</option>
+								<option value="mesm" title="Low CPU load and quick first words. A good starting point for busy English chat.">mesm-tts &middot; Free &middot; Local &middot; English</option>
+								<option value="sano" title="CPU. Heart Nano needs only 0.35 MB of voice data for fast English chat.">sanoTTS &middot; Free &middot; Local &middot; 15 languages</option>
+								<option value="paradee" title="8.5 MB CPU model shared by English, French, Hindi and Spanish.">Paradee &middot; Free &middot; Local &middot; 4 languages</option>
+								<option value="kaletiny" title="English with contextual pronunciation. About 88 MB. Runs on CPU.">Kale Tiny &middot; Free &middot; Local &middot; English</option>
+								<option value="kittenmini" title="113 voices. WebGPU recommended for live chat. CPU playback may fall behind.">Kitten TTS 2 Mini &middot; Free &middot; Local &middot; 15 languages</option>
+								<option value="kittenpico" title="Small CPU model per language. The voice determines pronunciation.">Kitten TTS 2 Pico &middot; Free &middot; Local &middot; 8 languages</option>
+								<option value="supertonic" title="One voice across 31 languages. About 398 MB on first use. WebGPU recommended.">Supertonic 3 &middot; Local &middot; 31 languages &middot; GPU</option>
+								<option value="melo" title="About 171 MB per language. A compatible GPU helps. Use kana for unfamiliar Japanese names.">MeloTTS &middot; Local &middot; Japanese, Korean, Mandarin</option>
 								<option value="elevenlabs" title="Requires an API key. Free usage is limited; voice access and languages depend on your plan and model.">ElevenLabs &mdash; Free tier / paid &middot; Online &middot; Many languages</option>
 								<option value="google" title="Requires an API key and billing setup. Free quotas depend on the voice type; usage above the quota is billed.">Google Cloud &mdash; Free quota / paid &middot; Online &middot; Many languages</option>
 								<option value="gemini" title="Requires an API key. Some TTS models have a limited free tier; other models require paid access.">Gemini TTS &mdash; Free tier / paid &middot; Online &middot; Many languages</option>
@@ -11317,11 +11484,41 @@ details.wrapper[open] > .collapsible-text {
 								<option value="speechify" title="Requires an API key. Trial credits may be available; languages depend on the model.">Speechify &mdash; Paid &middot; Online &middot; Many languages</option>
 								<option value="openai" title="The OpenAI service charges for API usage. Languages depend on the model.">OpenAI &mdash; Paid &middot; Online &middot; Many languages</option>
 								<option value="customtts" title="Your server determines the cost, whether speech runs locally or online, and the supported languages.">Custom / Local TTS Endpoint &mdash; Depends on your server</option>
-								<option value="piper">Piper TTS &mdash; Free &middot; Local &middot; Many languages</option>
-								<option value="espeak">eSpeak TTS &mdash; Free &middot; Local &middot; Many languages</option>
+								<option value="piper" title="CPU only. Download one voice at a time. Try a low model for slower computers.">Piper TTS &mdash; Free &middot; Local &middot; 33 languages</option>
+								<option value="espeak" title="Very low CPU load. Robotic voice, useful on older computers.">eSpeak TTS &mdash; Free &middot; Local &middot; Many languages</option>
 								<option value="edge" disabled title="Requires the SSApp desktop app and an internet connection. Choose a voice for your language.">Edge Natural (desktop app) &mdash; Free &middot; Online &middot; Many languages</option>
 							</select>
-							<p id="ttsProvider10Help" class="tts-provider-help"><small>Local: speech runs on your computer; models may download first. Many languages: choose a matching voice or model. Online free tiers have usage limits.</small></p>
+							<p id="ttsProvider10Help" class="tts-provider-help"><small>Local voices may download on first use. <a href="https://socialstream.ninja/docs/local-tts.html#compare" target="_blank" rel="noopener">Model guide</a> &middot; <a href="https://socialstream.ninja/tts-compare.html" target="_blank" rel="noopener">Compare voices</a></small></p>
+							<div id="ttsLive10" class="hidden">
+							    <div class="popup-toggle-grid">
+							        <div id="ttsWarm10" class="popup-toggle-row" title="Load the model when this page opens and prepare the next line during playback. Uses more memory.">
+							            <label class="switch"><input id="ttsLowLatency10" type="checkbox" data-param10="ttslowlatency" aria-label="Low latency"><span class="slider round"></span></label>
+							            <label for="ttsLowLatency10">Low latency</label>
+							        </div>
+							        <div id="ttsCatchUpOption10" class="popup-toggle-row" title="Speed up ordinary chat by up to 15% when messages are waiting.">
+							            <label class="switch"><input id="ttsCatchUp10" type="checkbox" data-param10="ttscatchup" aria-label="Catch up"><span class="slider round"></span></label>
+							            <label for="ttsCatchUp10">Catch up</label>
+							        </div>
+							        <div id="ttsSavePhrasesOption10" class="popup-toggle-row hidden" title="Keep audio for common greetings and reactions on this device between sessions.">
+							            <label class="switch"><input id="ttsSavePhrases10" type="checkbox" data-param10="ttssavephrases" aria-label="Save greetings"><span class="slider round"></span></label>
+							            <label for="ttsSavePhrases10">Save greetings</label>
+							        </div>
+							        <div id="ttsHostOption10" class="popup-toggle-row hidden" title="Let overlays in this session request speech from this computer. Keep SSApp open.">
+							            <label class="switch"><input id="ttsHost10" type="checkbox" data-param10="ttshost" aria-label="Generate in SSApp"><span class="slider round"></span></label>
+							            <label for="ttsHost10">Generate in SSApp</label>
+							        </div>
+							    </div>
+							    <div class="textInputContainer">
+							        <select id="ttsChatLimit10" data-optionparam10="ttschatlimit" class="textInput popup-reviewed-control">
+							            <option value="">Keep all</option><option value="3">Latest 3</option><option value="10">Latest 10</option><option value="25">Latest 25</option>
+							        </select>
+							        <label for="ttsChatLimit10" title="Keep the newest waiting chat messages. Donations and requested reads stay in the queue.">Chat queue</label>
+							    </div>
+							</div>
+							<div class="textInputContainer popup-css-field">
+							    <input type="text" id="ttsPronounce10" class="textInput instant popup-reviewed-control" data-textparam10="ttspronounce" maxlength="800" autocomplete="off" placeholder="brb=be right back | @jo_7=Joe">
+							    <label for="ttsPronounce10" title="Separate rules with a vertical bar. Use @ for a sender name. Rules appear in the link.">Pronunciation</label>
+							</div>
 							<div class="tts-name-option" data-keywords="read sender name chatname message only simpletts2">
 								<input type="checkbox" data-param10="simpletts2" hidden />
 								<label class="switch">
@@ -11768,6 +11965,9 @@ details.wrapper[open] > .collapsible-text {
 								<select id="kokoroVoiceSelect10" data-optionparam10="voicekokoro" title="Select the Kokoro TTS Voice" class="textInput popup-reviewed-control" aria-label="Kokoro voice">
 									<option value="af_heart">Heart (American Female)</option><option value="af_alloy">Alloy (American Female)</option><option selected value="af_aoede">Aoede (American Female)</option><option value="af_bella">Bella (American Female)</option><option value="af_jessica">Jessica (American Female)</option><option value="af_kore">Kore (American Female)</option><option value="af_nicole">Nicole (American Female)</option><option value="af_nova">Nova (American Female)</option><option value="af_river">River (American Female)</option><option value="af_sarah">Sarah (American Female)</option><option value="af_sky">Sky (American Female)</option><option value="am_adam">Adam (American Male)</option><option value="am_echo">Echo (American Male)</option><option value="am_eric">Eric (American Male)</option><option value="am_fenrir">Fenrir (American Male)</option><option value="am_liam">Liam (American Male)</option><option value="am_michael">Michael (American Male)</option><option value="am_onyx">Onyx (American Male)</option><option value="am_puck">Puck (American Male)</option><option value="am_santa">Santa (American Male)</option><option value="bf_emma">Emma (British Female)</option><option value="bf_isabella">Isabella (British Female)</option><option value="bm_george">George (British Male)</option><option value="bm_lewis">Lewis (British Male)</option><option value="bf_alice">Alice (British Female)</option><option value="bf_lily">Lily (British Female)</option><option value="bm_daniel">Daniel (British Male)</option><option value="bm_fable">Fable (British Male)</option>
 
+<optgroup label="French"><option value="ff_siwis">Siwis (French)</option></optgroup>
+<optgroup label="Hindi"><option value="hf_alpha">Alpha (Hindi)</option><option value="hf_beta">Beta (Hindi)</option><option value="hm_omega">Omega (Hindi)</option><option value="hm_psi">Psi (Hindi)</option></optgroup>
+<optgroup label="Italian"><option value="if_sara">Sara (Italian)</option><option value="im_nicola">Nicola (Italian)</option></optgroup>
 <optgroup label="Spanish"><option value="ef_dora">Dora (Spanish)</option><option value="em_alex">Alex (Spanish)</option><option value="em_santa">Santa (Spanish)</option></optgroup>
 <optgroup label="Portuguese — Brazil"><option value="pf_dora">Dora (Brazilian Portuguese)</option><option value="pm_alex">Alex (Brazilian Portuguese)</option><option value="pm_santa">Santa (Brazilian Portuguese)</option></optgroup>
 </select>
@@ -11844,6 +12044,12 @@ details.wrapper[open] > .collapsible-text {
 									<option value="pt_BR-faber-medium">Brazilian Portuguese (Faber) - Medium</option>
 									<option value="pt_BR-edresson-low">Brazilian Portuguese (Edresson) - Low</option>
 									<option value="pt_PT-tug&#227;o-medium">Portuguese Portugal (Tugao) - Medium</option>
+									<option value="ar_JO-clartts-medium">Arabic (ClArTTS) - Medium</option>
+									<option value="da_DK-talesyntese-medium">Danish (Talesyntese) - Medium</option>
+									<option value="fi_FI-harri-medium">Finnish (Harri) - Medium</option>
+									<option value="is_IS-bui-medium">Icelandic (Bui) - Medium</option>
+									<option value="no_NO-talesyntese-medium">Norwegian (Talesyntese) - Medium</option>
+									<option value="sv_SE-nst-medium">Swedish (NST) - Medium</option>
 								</select>
 							</div>
 							<br />
@@ -11874,6 +12080,23 @@ details.wrapper[open] > .collapsible-text {
 									<option value="en" selected>English</option>
 									<option value="es">Spanish</option>
 									<option value="et">Estonian (Eesti)</option>
+									<option value="ca">Catalan</option>
+									<option value="cs">Czech</option>
+									<option value="da">Danish</option>
+									<option value="nl">Dutch</option>
+									<option value="fi">Finnish</option>
+									<option value="fr-fr">French</option>
+									<option value="de">German</option>
+									<option value="el">Greek</option>
+									<option value="hu">Hungarian</option>
+									<option value="id">Indonesian</option>
+									<option value="it">Italian</option>
+									<option value="no">Norwegian</option>
+									<option value="pl">Polish</option>
+									<option value="ro">Romanian</option>
+									<option value="ru">Russian</option>
+									<option value="sv">Swedish</option>
+									<option value="tr">Turkish</option>
 									<option value="pt-br">Portuguese Brazil</option>
 									<option value="pt-pt">Portuguese Portugal</option>
 								</select>
@@ -12057,7 +12280,7 @@ details.wrapper[open] > .collapsible-text {
 										</label>
 										<div class="cohost-tool-copy">
 											<span class="cohost-tool-title" id="cohostSpotifyControlLabel">Spotify controls</span>
-											<span class="cohost-tool-note" id="cohostSpotifyControlDescription">Allow the co-host to pause, resume, skip, queue, and check songs when Spotify is enabled and connected.</span>
+											<a class="cohost-tool-note spotify-policy-link" id="cohostSpotifyControlDescription" href="https://developer.spotify.com/policy#iii-some-prohibited-applications" target="_blank" rel="noopener noreferrer"><span data-translate="spotify-ai-policy">Spotify prohibits AI assistants from controlling playback.</span></a>
 										</div>
 									</div>
 									<div class="cohost-tool-row">
@@ -12204,7 +12427,7 @@ details.wrapper[open] > .collapsible-text {
 <div class="options">
 <div class="options_group events_dashboard">
 <div class="popup-toggle-row" title="Hides the heading, timestamps, operator details, counts, ads and casual activity. Turn off to customize these individually."> <label class="switch"> <input data-param17="audience" id="events-audience" type="checkbox"/> <span class="slider round"> </span> </label> <label data-translate="popup-audience-preset" for="events-audience">Audience preset</label> </div>
-<div class="popup-action-row"> <button class="popup-action-button" data-board-preset="events" data-translate="popup-last-three-events" type="button">Last three events</button> <button class="tts-test-button" data-board-preview="events" data-translate="popup-preview-sample-events" type="button">Preview sample events</button> </div>
+<div class="popup-action-row"> <button class="popup-action-button" data-board-preset="events" data-translate="popup-last-three-events" type="button">Last three events</button> <button class="popup-action-button" data-board-preset="events" data-timed="15" type="button" title="Remove each event after 15 seconds">Hide after 15s</button> <button class="tts-test-button" data-board-preview="events" data-translate="popup-preview-sample-events" type="button">Preview sample events</button> </div>
 <div class="textInputContainer">
 <select class="textInput popup-reviewed-control" data-optionparam17="style" id="events-style">
 <option data-translate="popup-cards-default" value="">Cards (Default)</option>
@@ -12254,7 +12477,7 @@ details.wrapper[open] > .collapsible-text {
 <div class="popup-toggle-row"><label class="switch"><input data-param17="hideother" id="events-hideother" type="checkbox"/><span class="slider round"></span></label><label data-translate="popup-hide-other-unclassified-notices" for="events-hideother">Hide other / unclassified notices</label></div>
 <div class="textInputContainer"><input class="textInput" data-optionparam17="filterevents" id="events-filterevents" placeholder="e.g. superchat,watch_streak" type="text"/><label data-translate="popup-hide-exact-event-names-comma-separated" for="events-filterevents">Hide exact event names (comma-separated)</label></div>
 <a class="popup-guide-link" data-translate="popup-category-details-and-filter-combinations" href="https://socialstream.ninja/docs/alerts-customization-guide.html#activity-feed-filters" rel="noopener" target="_blank">Category details and filter combinations</a>
-<h3><span aria-hidden="true" class="popup-control-icon">📡</span><span data-translate="source-selection">Sources to Monitor</span></h3>
+<h3><span aria-hidden="true" class="popup-control-icon">📡</span><span id="eventsSourcesLabel" data-translate="source-selection">Sources to Monitor</span></h3>
 <div class="source-selection-container">
 <div class="textInputContainer" style="width: 95%;" title="Monitor all sources when no sources are selected."> <input autocomplete="off" class="textInput" data-textparam17="sources" data-textsetting="eventsSources" id="eventsSources" placeholder="youtube,twitch,tiktok,etc" type="text"/> </div>
 </div>
@@ -14550,8 +14773,19 @@ details.wrapper[open] > .collapsible-text {
                             <h3><span class="popup-control-icon" aria-hidden="true">🔊</span><span data-translate="tts-service-provider">Text-to-Speech Service Provider</span></h3>
                             <select aria-describedby="ttsProvider18Help" id="ttsProvider18" data-optionparam18="ttsprovider" data-optionsetting18="ttsProvider" class="textInput">
                                 <option selected value="system" title="Voices and languages depend on your browser and installed system voices. Some browser voices use an online service.">System TTS &mdash; Free &middot; Device/browser &middot; Languages vary</option>
-                                <option value="kokoro">Kokoro &mdash; Free &middot; Local &middot; Many languages</option>
-                                <option value="kitten">Kitten TTS &mdash; Free &middot; Local &middot; English only</option>
+                                <option value="kokoro" title="Higher load. A compatible GPU helps. French, Hindi and Italian use background generation.">Kokoro &mdash; Free &middot; Local &middot; Many languages</option>
+                                <option value="kitten" title="Small English models. Kitten 0.8 uses the CPU and can fall behind during busy chat.">Kitten TTS &mdash; Free &middot; Local &middot; English only</option>
+                                <option value="phonon" title="English and character voices. Starts speaking in small chunks. Requires a CPU that can keep up.">Phonon 31M &middot; Free &middot; Local &middot; English</option>
+                                <option value="nanoedge" title="US and UK voices with a small CPU model. Generates one sentence at a time.">Nano Edge Standalone &middot; Free &middot; Local &middot; English</option>
+                                <option value="kale" title="English character voices with a small CPU model. Generates one sentence at a time.">Kale Nano &middot; Free &middot; Local &middot; English</option>
+                                <option value="mesm" title="Low CPU load and quick first words. A good starting point for busy English chat.">mesm-tts &middot; Free &middot; Local &middot; English</option>
+                                <option value="sano" title="CPU. Heart Nano needs only 0.35 MB of voice data for fast English chat.">sanoTTS &middot; Free &middot; Local &middot; 15 languages</option>
+                                <option value="paradee" title="8.5 MB CPU model shared by English, French, Hindi and Spanish.">Paradee &middot; Free &middot; Local &middot; 4 languages</option>
+                                <option value="kaletiny" title="English with contextual pronunciation. About 88 MB. Runs on CPU.">Kale Tiny &middot; Free &middot; Local &middot; English</option>
+                                <option value="kittenmini" title="113 voices. WebGPU recommended for live chat. CPU playback may fall behind.">Kitten TTS 2 Mini &middot; Free &middot; Local &middot; 15 languages</option>
+                                <option value="kittenpico" title="Small CPU model per language. The voice determines pronunciation.">Kitten TTS 2 Pico &middot; Free &middot; Local &middot; 8 languages</option>
+                                <option value="supertonic" title="One voice across 31 languages. About 398 MB on first use. WebGPU recommended.">Supertonic 3 &middot; Local &middot; 31 languages &middot; GPU</option>
+                                <option value="melo" title="About 171 MB per language. A compatible GPU helps. Use kana for unfamiliar Japanese names.">MeloTTS &middot; Local &middot; Japanese, Korean, Mandarin</option>
                                 <option value="elevenlabs" title="Requires an API key. Free usage is limited; voice access and languages depend on your plan and model.">ElevenLabs &mdash; Free tier / paid &middot; Online &middot; Many languages</option>
                                 <option value="google" title="Requires an API key and billing setup. Free quotas depend on the voice type; usage above the quota is billed.">Google Cloud &mdash; Free quota / paid &middot; Online &middot; Many languages</option>
                                 <option value="gemini" title="Requires an API key. Some TTS models have a limited free tier; other models require paid access.">Gemini TTS &mdash; Free tier / paid &middot; Online &middot; Many languages</option>
@@ -14559,11 +14793,41 @@ details.wrapper[open] > .collapsible-text {
                                 <option value="speechify" title="Requires an API key. Trial credits may be available; languages depend on the model.">Speechify &mdash; Paid &middot; Online &middot; Many languages</option>
                                 <option value="openai" title="The OpenAI service charges for API usage. Languages depend on the model.">OpenAI &mdash; Paid &middot; Online &middot; Many languages</option>
                                 <option value="customtts" title="Your server determines the cost, whether speech runs locally or online, and the supported languages.">Custom / Local TTS Endpoint &mdash; Depends on your server</option>
-                                <option value="piper">Piper TTS &mdash; Free &middot; Local &middot; Many languages</option>
-                                <option value="espeak">eSpeak TTS &mdash; Free &middot; Local &middot; Many languages</option>
+                                <option value="piper" title="CPU only. Download one voice at a time. Try a low model for slower computers.">Piper TTS &mdash; Free &middot; Local &middot; 33 languages</option>
+                                <option value="espeak" title="Very low CPU load. Robotic voice, useful on older computers.">eSpeak TTS &mdash; Free &middot; Local &middot; Many languages</option>
                                 <option value="edge" disabled title="Requires the SSApp desktop app and an internet connection. Choose a voice for your language.">Edge Natural (desktop app) &mdash; Free &middot; Online &middot; Many languages</option>
                             </select>
-                            <p id="ttsProvider18Help" class="tts-provider-help"><small>Local: speech runs on your computer; models may download first. Many languages: choose a matching voice or model. Online free tiers have usage limits.</small></p>
+                            <p id="ttsProvider18Help" class="tts-provider-help"><small>Local voices may download on first use. <a href="https://socialstream.ninja/docs/local-tts.html#compare" target="_blank" rel="noopener">Model guide</a> &middot; <a href="https://socialstream.ninja/tts-compare.html" target="_blank" rel="noopener">Compare voices</a></small></p>
+                            <div id="ttsLive18" class="hidden">
+                                <div class="popup-toggle-grid">
+                                    <div id="ttsWarm18" class="popup-toggle-row" title="Load the model when this page opens and prepare the next line during playback. Uses more memory.">
+                                        <label class="switch"><input id="ttsLowLatency18" type="checkbox" data-param18="ttslowlatency" aria-label="Low latency"><span class="slider round"></span></label>
+                                        <label for="ttsLowLatency18">Low latency</label>
+                                    </div>
+                                    <div id="ttsCatchUpOption18" class="popup-toggle-row" title="Speed up ordinary chat by up to 15% when messages are waiting.">
+                                        <label class="switch"><input id="ttsCatchUp18" type="checkbox" data-param18="ttscatchup" aria-label="Catch up"><span class="slider round"></span></label>
+                                        <label for="ttsCatchUp18">Catch up</label>
+                                    </div>
+                                    <div id="ttsSavePhrasesOption18" class="popup-toggle-row hidden" title="Keep audio for common greetings and reactions on this device between sessions.">
+                                        <label class="switch"><input id="ttsSavePhrases18" type="checkbox" data-param18="ttssavephrases" aria-label="Save greetings"><span class="slider round"></span></label>
+                                        <label for="ttsSavePhrases18">Save greetings</label>
+                                    </div>
+                                    <div id="ttsHostOption18" class="popup-toggle-row hidden" title="Let overlays in this session request speech from this computer. Keep SSApp open.">
+                                        <label class="switch"><input id="ttsHost18" type="checkbox" data-param18="ttshost" aria-label="Generate in SSApp"><span class="slider round"></span></label>
+                                        <label for="ttsHost18">Generate in SSApp</label>
+                                    </div>
+                                </div>
+                                <div class="textInputContainer">
+                                    <select id="ttsChatLimit18" data-optionparam18="ttschatlimit" class="textInput popup-reviewed-control">
+                                        <option value="">Keep all</option><option value="3">Latest 3</option><option value="10">Latest 10</option><option value="25">Latest 25</option>
+                                    </select>
+                                    <label for="ttsChatLimit18" title="Keep the newest waiting chat messages. Donations and requested reads stay in the queue.">Chat queue</label>
+                                </div>
+                            </div>
+                            <div class="textInputContainer popup-css-field">
+                                <input type="text" id="ttsPronounce18" class="textInput instant popup-reviewed-control" data-textparam18="ttspronounce" maxlength="800" autocomplete="off" placeholder="brb=be right back | @jo_7=Joe">
+                                <label for="ttsPronounce18" title="Separate rules with a vertical bar. Use @ for a sender name. Rules appear in the link.">Pronunciation</label>
+                            </div>
                         </div>
 
                         <!-- System TTS Options -->
@@ -14629,6 +14893,9 @@ details.wrapper[open] > .collapsible-text {
                                 <select id="kokoroVoiceSelect18" data-optionparam18="voicekokoro" title="Select the Kokoro TTS Voice" class="textInput popup-reviewed-control" aria-label="Kokoro voice">
                                     <option value="af_heart">Heart (American Female)</option><option value="af_alloy">Alloy (American Female)</option><option selected value="af_aoede">Aoede (American Female)</option><option value="af_bella">Bella (American Female)</option><option value="af_jessica">Jessica (American Female)</option><option value="af_kore">Kore (American Female)</option><option value="af_nicole">Nicole (American Female)</option><option value="af_nova">Nova (American Female)</option><option value="af_river">River (American Female)</option><option value="af_sarah">Sarah (American Female)</option><option value="af_sky">Sky (American Female)</option><option value="am_adam">Adam (American Male)</option><option value="am_echo">Echo (American Male)</option><option value="am_eric">Eric (American Male)</option><option value="am_fenrir">Fenrir (American Male)</option><option value="am_liam">Liam (American Male)</option><option value="am_michael">Michael (American Male)</option><option value="am_onyx">Onyx (American Male)</option><option value="am_puck">Puck (American Male)</option><option value="am_santa">Santa (American Male)</option><option value="bf_emma">Emma (British Female)</option><option value="bf_isabella">Isabella (British Female)</option><option value="bm_george">George (British Male)</option><option value="bm_lewis">Lewis (British Male)</option><option value="bf_alice">Alice (British Female)</option><option value="bf_lily">Lily (British Female)</option><option value="bm_daniel">Daniel (British Male)</option><option value="bm_fable">Fable (British Male)</option>
 
+<optgroup label="French"><option value="ff_siwis">Siwis (French)</option></optgroup>
+<optgroup label="Hindi"><option value="hf_alpha">Alpha (Hindi)</option><option value="hf_beta">Beta (Hindi)</option><option value="hm_omega">Omega (Hindi)</option><option value="hm_psi">Psi (Hindi)</option></optgroup>
+<optgroup label="Italian"><option value="if_sara">Sara (Italian)</option><option value="im_nicola">Nicola (Italian)</option></optgroup>
 <optgroup label="Spanish"><option value="ef_dora">Dora (Spanish)</option><option value="em_alex">Alex (Spanish)</option><option value="em_santa">Santa (Spanish)</option></optgroup>
 <optgroup label="Portuguese — Brazil"><option value="pf_dora">Dora (Brazilian Portuguese)</option><option value="pm_alex">Alex (Brazilian Portuguese)</option><option value="pm_santa">Santa (Brazilian Portuguese)</option></optgroup>
 </select>
@@ -15087,6 +15354,12 @@ details.wrapper[open] > .collapsible-text {
                                     <option value="pt_BR-faber-medium">Brazilian Portuguese (Faber) - Medium</option>
                                     <option value="pt_BR-edresson-low">Brazilian Portuguese (Edresson) - Low</option>
                                     <option value="pt_PT-tug&#227;o-medium">Portuguese Portugal (Tugao) - Medium</option>
+                                    <option value="ar_JO-clartts-medium">Arabic (ClArTTS) - Medium</option>
+                                    <option value="da_DK-talesyntese-medium">Danish (Talesyntese) - Medium</option>
+                                    <option value="fi_FI-harri-medium">Finnish (Harri) - Medium</option>
+                                    <option value="is_IS-bui-medium">Icelandic (Bui) - Medium</option>
+                                    <option value="no_NO-talesyntese-medium">Norwegian (Talesyntese) - Medium</option>
+                                    <option value="sv_SE-nst-medium">Swedish (NST) - Medium</option>
                                 </select>
                             </div>
                             <br />
@@ -15118,6 +15391,23 @@ details.wrapper[open] > .collapsible-text {
                                     <option value="en" selected>English</option>
                                     <option value="es">Spanish</option>
                                     <option value="et">Estonian (Eesti)</option>
+                                    <option value="ca">Catalan</option>
+                                    <option value="cs">Czech</option>
+                                    <option value="da">Danish</option>
+                                    <option value="nl">Dutch</option>
+                                    <option value="fi">Finnish</option>
+                                    <option value="fr-fr">French</option>
+                                    <option value="de">German</option>
+                                    <option value="el">Greek</option>
+                                    <option value="hu">Hungarian</option>
+                                    <option value="id">Indonesian</option>
+                                    <option value="it">Italian</option>
+                                    <option value="no">Norwegian</option>
+                                    <option value="pl">Polish</option>
+                                    <option value="ro">Romanian</option>
+                                    <option value="ru">Russian</option>
+                                    <option value="sv">Swedish</option>
+                                    <option value="tr">Turkish</option>
                                     <option value="pt-br">Portuguese Brazil</option>
                                     <option value="pt-pt">Portuguese Portugal</option>
                                 </select>
@@ -15234,6 +15524,22 @@ details.wrapper[open] > .collapsible-text {
                                 <div class="textInputContainer">
                                     <select id="giveaway-theme" class="textInput" data-optionparam14="theme"><option value="midnight">Midnight</option><option value="classic">Classic</option><option value="neon">Neon</option><option value="sunset">Sunset</option><option value="casino">Casino</option><option value="mono">Mono</option></select>
                                     <label for="giveaway-theme">Style</label>
+                                </div>
+                                <div class="textInputContainer" data-keywords="font family typeface Merienda">
+                                    <select id="giveaway-font-family" class="textInput" data-optionparam14="fontfamily" data-overlay-fonts>
+                                        <option value="">Theme default</option>
+                                        <optgroup label="Recommended"></optgroup>
+                                        <optgroup label="More fonts"></optgroup>
+                                    </select>
+                                    <label for="giveaway-font-family" data-translate="font-family">Font family</label>
+                                </div>
+                                <div class="textInputContainer">
+                                    <select id="giveaway-font-size" class="textInput" data-font-size-input="giveaway-font-px"></select>
+                                    <label for="giveaway-font-size">Font size</label>
+                                </div>
+                                <div class="textInputContainer hidden" hidden>
+                                    <input id="giveaway-font-px" type="number" class="textInput" data-textparam14="fontsize" min="8" max="100" placeholder="18" />
+                                    <label for="giveaway-font-px" data-translate="common-font-size">Font size (px)</label>
                                 </div>
                                 <div class="textInputContainer"><input id="giveaway-title" class="textInput" type="text" placeholder="Giveaway" data-textparam14="title" /><label for="giveaway-title">Display title</label></div>
                                 <div class="textInputContainer"><select id="giveaway-backdrop" class="textInput" data-optionparam14="backdrop"><option value="transparent">Transparent (OBS)</option><option value="panel">Themed panel</option></select><label for="giveaway-backdrop">Background</label></div>
@@ -15372,6 +15678,14 @@ details.wrapper[open] > .collapsible-text {
                                     <option value="cute">Cute pastel</option>
                                     <option value="metal">Heavy metal</option>
                                 </select>
+                            </div>
+                            <div class="textInputContainer" data-keywords="font family typeface Merienda">
+                                <select id="poll-font-family" class="textInput" data-optionsetting="pollFontFamily" data-target="poll" data-overlay-fonts>
+                                    <option value="">Theme default</option>
+                                    <optgroup label="Recommended"></optgroup>
+                                    <optgroup label="More fonts"></optgroup>
+                                </select>
+                                <label for="poll-font-family" data-translate="font-family">Font family</label>
                             </div>
                             <div>
                                 <label for="pollFontSize">Font size (%):</label>
@@ -15983,6 +16297,22 @@ details.wrapper[open] > .collapsible-text {
                                     <option value="gradient">Gradient</option>
                                 </select>
                             </div>
+                            <div class="textInputContainer" data-keywords="font family typeface Merienda">
+                                <select id="leaderboard-font-family" class="textInput" data-optionparam19="fontfamily" data-overlay-fonts>
+                                    <option value="">Theme default</option>
+                                    <optgroup label="Recommended"></optgroup>
+                                    <optgroup label="More fonts"></optgroup>
+                                </select>
+                                <label for="leaderboard-font-family" data-translate="font-family">Font family</label>
+                            </div>
+                            <div class="textInputContainer">
+                                <select id="leaderboard-font-size" class="textInput" data-font-size-input="leaderboard-font-px"></select>
+                                <label for="leaderboard-font-size">Font size</label>
+                            </div>
+                            <div class="textInputContainer hidden" hidden>
+                                <input id="leaderboard-font-px" type="number" class="textInput" data-textparam19="fontsize" min="8" max="100" placeholder="18" />
+                                <label for="leaderboard-font-px" data-translate="common-font-size">Font size (px)</label>
+                            </div>
                             <div class="textInputContainer" style="width: 95%;" title="Custom title for the leaderboard">
                                 <input type="text" id="title19" class="textInput instant" autocomplete="off" placeholder="eg: Top Contributors" value="Leaderboard" data-textparam19="title" />
                                 <label for="title19"><span class="popup-control-icon" aria-hidden="true">🏆</span><span data-translate="leaderboard-title">Custom leaderboard title</span></label>
@@ -16443,6 +16773,29 @@ details.wrapper[open] > .collapsible-text {
 								</div>
 								<p id="theme-showtime-help">5000 = 5 seconds. Applies to pre-styled chat overlays; the main dock has its own timing.</p>
 							</div>
+							<div data-keywords="font typeface lettering typography installed Google Fonts Merienda">
+								<div class="textInputContainer">
+									<select class="textInput" id="chat-font-family" data-optionparam30="fontfamily">
+										<option value="">Theme default</option>
+										<optgroup label="Recommended"></optgroup>
+										<optgroup label="More fonts"></optgroup>
+										<option id="chat-font-custom" value="">Custom...</option>
+									</select>
+									<label for="chat-font-family"><span class="popup-control-icon" aria-hidden="true">🔤</span><span data-translate="font-family">Font family</span></label>
+								</div>
+								<div class="textInputContainer hidden">
+									<input class="textInput" id="chat-font-name" data-textparam30="fontfamily" type="text" placeholder="Segoe UI" title="Enter the name of a font installed on your OBS computer." />
+									<label for="chat-font-name">Installed font name</label>
+								</div>
+								<div class="textInputContainer">
+									<select id="chat-font-size" class="textInput" data-font-size-input="chat-font-px"></select>
+									<label for="chat-font-size">Font size</label>
+								</div>
+								<div class="textInputContainer hidden" hidden>
+									<input id="chat-font-px" type="number" class="textInput" data-textparam30="font" min="8" max="100" placeholder="18" />
+									<label for="chat-font-px" data-translate="common-font-size">Font size (px)</label>
+								</div>
+							</div>
 							<!-- Common Overlay Options (shared by most fixed themes) -->
 							<div class="overlay-config-section" id="common-overlay-config" style="display: none;">
 <div title="Illustrated themes only; other animations keep their existing settings."><label class="switch"><input type="checkbox" data-param30="staticart" aria-label="Keep illustrated characters still" /><span class="slider round"></span></label><span>⏸️ Keep illustrated characters still</span></div>
@@ -16462,29 +16815,6 @@ details.wrapper[open] > .collapsible-text {
 								        <label id="common-chroma-label" for="common-chroma"><span data-translate="common-chroma">🟢 Chroma key background (hex)</span></label>
 								    </div>
 								    <input type="color" id="common-chroma-palette" data-color="common-chroma" class="colorPicker" value="#00ff00" aria-labelledby="common-chroma-label" />
-								</div>
-								<div class="textInputContainer" style="width: 95%;" title="Base font size in pixels (e.g. 18)">
-									<input type="number" id="common-font-size" class="textInput instant" autocomplete="off" min="8" max="72" placeholder="e.g. 16" data-textparam30="font" />
-									<label for="common-font-size"><span class="popup-control-icon" aria-hidden="true">🔤</span><span data-translate="common-font-size">Font size (px)</span></label>
-								</div>
-								<div style="margin-top:6px;">
-									<label for="common-font-family" style="display:block; margin-bottom:4px;"><span data-translate="common-font-family">🔤 Font family</span></label>
-									<select id="common-font-family" data-optionparam30="fontfamily" style="padding: 5px 10px; border-radius: 4px; background: var(--color-accent-subtle); color: var(--default-text-color); border: 1px solid var(--collapsible-border-color);">
-										<option value="">Theme default</option>
-										<option value="Roboto">Roboto</option>
-										<option value="Open Sans">Open Sans</option>
-										<option value="Lato">Lato</option>
-										<option value="Montserrat">Montserrat</option>
-										<option value="Poppins">Poppins</option>
-										<option value="Nunito">Nunito</option>
-										<option value="Oswald">Oswald</option>
-										<option value="Bebas Neue">Bebas Neue</option>
-										<option value="Archivo Black">Archivo Black (heavy)</option>
-										<option value="Comic Neue">Comic Neue</option>
-										<option value="Roboto Mono">Roboto Mono</option>
-										<option value="Source Code Pro">Source Code Pro</option>
-										<option value="Press Start 2P">Press Start 2P (pixel)</option>
-									</select>
 								</div>
 							</div>
 
@@ -16690,10 +17020,6 @@ details.wrapper[open] > .collapsible-text {
                                         <label for="spotlight-anchor" data-translate="spotlight-anchor">Chat position</label>
                                     </div>
                                     <div class="textInputContainer">
-                                        <input class="textInput" id="spotlight-fontfamily" data-textparam30="fontfamily" type="text" placeholder="Segoe UI" title="Use a font installed on your OBS computer, or load a web font with custom CSS.">
-                                        <label for="spotlight-fontfamily" data-translate="font-family">Font family</label>
-                                    </div>
-                                    <div class="textInputContainer">
                                         <input class="textInput" id="spotlight-scale" data-textparam30="scale" type="number" min="0.1" max="5" step="0.1" placeholder="1">
                                         <label for="spotlight-scale" data-translate="popup-url-scale">Scale</label>
                                     </div>
@@ -16711,10 +17037,6 @@ details.wrapper[open] > .collapsible-text {
                                     </div>
                                 </details>
                                 <details class="popup-subsection"><summary data-translate="popup-tab-chat">Chat</summary>
-                                    <div class="textInputContainer">
-                                        <input class="textInput" id="spotlight-font" type="number" data-textparam30="font" min="8" max="100" placeholder="20">
-                                        <label for="spotlight-font" data-translate="popup-text-size-px">Text size (px)</label>
-                                    </div>
                                     <div class="textInputContainer">
                                         <input class="textInput" id="spotlight-limit" type="number" data-textparam30="limit" min="1" max="1000" placeholder="35">
                                         <label for="spotlight-limit" data-translate="popup-url-message-limit">Message limit</label>
@@ -16866,6 +17188,43 @@ details.wrapper[open] > .collapsible-text {
                             </div>
 <div class="overlay-config-section" id="compact-overlay-config" style="display: none;">
 								<h3>💬 <span data-translate="compact-overlay-options">Compact Chat Options</span></h3>
+                                <div id="homepage-chat-options" style="display:none">
+                                    <div class="textInputContainer">
+                                        <label for="home-rail">📡 Platform icons</label>
+                                        <select class="textInput" id="home-rail" data-optionparam30="rail">
+                                            <option value="">Left</option><option value="right">Right</option>
+                                            <option value="top">Above chat</option><option value="bottom">Below chat</option><option value="off">Hide strip</option>
+                                        </select>
+                                    </div>
+                                    <div class="textInputContainer">
+                                        <label for="home-railalign">Icon alignment</label>
+                                        <select class="textInput" id="home-railalign" data-optionparam30="railalign">
+                                            <option value="">Center</option><option value="start">Top / left</option><option value="end">Bottom / right</option>
+                                        </select>
+                                    </div>
+                                    <div class="textInputContainer">
+                                        <label for="home-railsize">Icon size (px)</label>
+                                        <input class="textInput" id="home-railsize" data-optionparam30="railsize" type="number" min="16" max="96" placeholder="Auto" />
+                                    </div>
+                                    <div class="textInputContainer">
+                                        <label for="home-width">Chat width (px)</label>
+                                        <input class="textInput" id="home-width" data-optionparam30="width" type="number" min="1" placeholder="520" />
+                                    </div>
+                                    <div class="textInputContainer">
+                                        <label for="home-align">Chat position</label>
+                                        <select class="textInput" id="home-align" data-optionparam30="align">
+                                            <option value="">Left</option><option value="center">Center</option><option value="right">Right</option>
+                                        </select>
+                                    </div>
+                                    <div class="popup-toggle-row" title="Keep the platform icons beside the chat visible.">
+                                        <label class="switch"><input type="checkbox" id="home-rowicons" data-param30="rowicons=off" /><span class="slider round"></span></label>
+                                        <label for="home-rowicons">Hide icons beside names</label>
+                                    </div>
+                                    <div class="popup-toggle-row">
+                                        <label class="switch"><input type="checkbox" id="home-faces" data-param30="faces=off" /><span class="slider round"></span></label>
+                                        <label for="home-faces">Hide profile pictures</label>
+                                    </div>
+                                </div>
                                 <div class="textInputContainer" id="chat-artwork-option" style="display:none">
                                     <select class="textInput" id="chat-artwork" data-optionparam30="chatart">
                                         <option value="">Standard</option>
@@ -16961,29 +17320,6 @@ details.wrapper[open] > .collapsible-text {
 									<span data-translate="compact-reverse">
 										🔼 Newest messages on top
 									</span>
-								</div>
-								<div class="textInputContainer" style="width: 95%;" title="Base font size in pixels (e.g. 18)">
-									<input type="number" id="compact-font-size" class="textInput instant" autocomplete="off" min="8" max="72" placeholder="e.g. 16" data-textparam30="font" />
-									<label for="compact-font-size"><span class="popup-control-icon" aria-hidden="true">🔤</span><span data-translate="compact-font-size">Font size (px)</span></label>
-								</div>
-								<div style="margin-top:6px;">
-									<label for="compact-font-family" style="display:block; margin-bottom:4px;"><span data-translate="compact-font-family">🔤 Font family</span></label>
-									<select id="compact-font-family" data-optionparam30="fontfamily" style="padding: 5px 10px; border-radius: 4px; background: var(--color-accent-subtle); color: var(--default-text-color); border: 1px solid var(--collapsible-border-color);">
-										<option value="">Default (Inter)</option>
-										<option value="Roboto">Roboto</option>
-										<option value="Open Sans">Open Sans</option>
-										<option value="Lato">Lato</option>
-										<option value="Montserrat">Montserrat</option>
-										<option value="Poppins">Poppins</option>
-										<option value="Nunito">Nunito</option>
-										<option value="Oswald">Oswald</option>
-										<option value="Bebas Neue">Bebas Neue</option>
-										<option value="Archivo Black">Archivo Black (heavy)</option>
-										<option value="Comic Neue">Comic Neue</option>
-										<option value="Roboto Mono">Roboto Mono</option>
-										<option value="Source Code Pro">Source Code Pro</option>
-										<option value="Press Start 2P">Press Start 2P (pixel)</option>
-									</select>
 								</div>
 							</div>
 
@@ -17428,6 +17764,7 @@ details.wrapper[open] > .collapsible-text {
 					</label>
 					<select id="games-preset-select" style="padding: 5px 10px; border-radius: 4px; background: var(--color-accent-subtle); color: var(--default-text-color); border: 1px solid var(--collapsible-border-color);">
 						<option value="">Choose a game...</option>
+						<option value="games/pixelpals.html">🦊 Pixel Pals - Choose a walking chat avatar</option>
 						<option value="games/bitbunch.html">🎮 8-Bit Bunch - Chatters become retro pixel characters, no two alike</option>
 						<option value="games/monstermob.html">👾 Monster Mob - Every chatter gets a one-of-a-kind monster</option>
 						<option value="games/petparade.html">🐾 Pet Parade - Chatters become pets with their names overhead</option>
@@ -17438,6 +17775,25 @@ details.wrapper[open] > .collapsible-text {
 						<option value="games/mateinone.html">Mate in One - Find checkmate in five positions</option>
 						<option value="games/chatbrain.html">How Smart Is Chat? - Ten seconds, one team answer</option>
 						<option value="games/chatstreamer.html">Chat vs. the Streamer - Host picks with A-D in OBS Interact</option>
+						<optgroup label="Retro arcade">
+							<option value="games/turbobluff.html">Turbo Bluff - Outguess chat on a neon highway</option>
+							<option value="games/echokeep.html">Echo Keep - Record ghost paths to unlock a dungeon</option>
+							<option value="games/honeycomb.html">Honeycomb Pinball - Grow bumpers and play the flippers</option>
+							<option value="games/lanternlake.html">Lantern Lake - Cast with the dock cat</option>
+							<option value="games/fossilclub.html">Fossil Club - Uncover a giant skeleton together</option>
+							<option value="games/shuttersafari.html">Shutter Safari - Photograph the hidden animal</option>
+						</optgroup>
+						<optgroup label="Break time">
+							<option value="games/vowelvault.html">Vowel Vault - Restore missing vowels</option>
+							<option value="games/linkword.html">Link Word - Connect two phrases</option>
+							<option value="games/mirrorflip.html">Mirror Flip - Find the broken reflection</option>
+							<option value="games/wiretrail.html">Wire Trail - Trace a twisting wire</option>
+							<option value="games/gemmath.html">Gem Math - Solve a jewel puzzle</option>
+							<option value="games/lanternlift.html">Lantern Lift - Fly over the mountains</option>
+							<option value="games/reefrush.html">Reef Rush - Ride the changing tide</option>
+							<option value="games/skiweave.html">Switchback Sprint - Race down a slalom course</option>
+							<option value="games/orbitdash.html">Orbit Dash - Pilot a ship around a planet</option>
+						</optgroup>
 						<option value="games/howmany.html">How Many? - Guess the count</option>
 						<option value="games/beatyesterday.html">Beat Yesterday's Chat - Five daily puzzles</option>
 						<option value="games/quiznight.html">🧠 Quiz Night - Clues, pictures and emoji riddles in one show</option>
@@ -17807,6 +18163,185 @@ details.wrapper[open] > .collapsible-text {
 									<div class="textInputContainer">
 										<label for="game-crowd-idle">Leave after (minutes)</label>
 										<input id="game-crowd-idle" class="textInput" type="number" data-optionparam20="idle" min="1" max="240" step="1" placeholder="10">
+									</div>
+								</div>
+								<div class="game-config-section" id="pixelpals-config" style="display: none;">
+									<p class="popup-guide-link"><a id="pixelpals-picker" href="docs/pixel-pals.html" target="_blank" rel="noopener noreferrer">Character picker and commands</a> &middot; <a id="pixelpals-preview" href="games/pixelpals.html?demo" target="_blank" rel="noopener noreferrer">Preview</a></p>
+									<div class="textInputContainer">
+										<label for="pixelpals-theme">Theme</label>
+										<select id="pixelpals-theme" class="textInput" data-optionparam20="theme">
+											<option value="">8-bit</option>
+											<option value="poly64">Poly 64 (3D)</option>
+											<option value="nes">Nintendo NES</option>
+											<option value="n64">Nintendo 64</option><option value="crossover">Crossover Arcade</option>
+										</select>
+									</div>
+									<div class="textInputContainer">
+										<label for="pixelpals-street">Ground</label>
+										<select id="pixelpals-street" class="textInput" data-optionparam20="street">
+											<option value="">Transparent</option>
+											<option value="grass">Grass</option>
+											<option value="neon">Neon</option>
+										</select>
+									</div>
+									<div class="textInputContainer">
+										<label for="pixelpals-names">Names</label>
+										<select id="pixelpals-names" class="textInput" data-optionparam20="names">
+											<option value="">Auto</option>
+											<option value="recent">Recent chat</option>
+											<option value="off">Hide</option>
+										</select>
+									</div>
+									<div class="textInputContainer">
+										<label for="pixelpals-scale">Avatar size</label>
+										<select id="pixelpals-scale" class="textInput" data-optionparam20="scale">
+											<option value="0.5">50%</option>
+											<option value="0.75">75%</option>
+											<option value="" selected>100%</option>
+											<option value="1.25">125%</option>
+											<option value="1.5">150%</option>
+										</select>
+									</div>
+									<div class="textInputContainer">
+										<label for="pixelpals-max">Max avatars</label>
+										<input class="textInput" id="pixelpals-max" type="number" min="4" max="60" placeholder="24" data-optionparam20="max">
+									</div>
+									<div class="popup-toggle-row" title="Avatars only pass the ball and send hearts when viewers ask.">
+										<label class="switch"><input id="pixelpals-noauto" type="checkbox" data-param20="noauto"><span class="slider round"></span></label>
+										<label for="pixelpals-noauto">Disable automatic play</label>
+									</div>
+									<div id="pixelpals-console-options" hidden>
+										<div id="pixelpals-crossover-options" hidden><div class="textInputContainer"><label for="pixelpals-palcast">Automatic cast</label><select id="pixelpals-palcast" class="textInput" data-optionparam20="palcast"><option value="">Entire cast</option><option value="cartoons">Cartoons vs. Arcade</option><option value="fantasy">Final Fantasy vs. Doom</option><option value="halloween">Halloween</option><option value="favorites">Favorites</option></select></div>
+<div class="textInputContainer"><label for="pixelpals-palfavorites">Favorite character IDs</label><input type="text" id="pixelpals-palfavorites" class="textInput" data-textparam20="palfavorites" placeholder="leonardo, cloud, doomguy"></div>
+<div class="textInputContainer"><label for="pixelpals-palentrance">Raid entrance</label><select id="pixelpals-palentrance" class="textInput" data-optionparam20="palentrance"><option value="">Rotate entrances</option><option value="bus">Bus</option><option value="ship">Pirate ship</option><option value="pipe">Warp pipe</option><option value="off">Off</option></select></div></div>
+										<div class="textInputContainer">
+										<label for="pixelpals-palpack">Character pack</label>
+										<input id="pixelpals-palpack" type="text" class="textInput" data-textparam20="palpack" pattern="local|https://.+" placeholder="local or https://example.com/pals.json">
+										</div>
+										<div class="textInputContainer">
+										<label for="pixelpals-palscene">Scenery</label>
+										<select id="pixelpals-palscene" class="textInput" data-optionparam20="palscene"><option value="">Transparent</option><option value="day">Daytime hills</option><option value="night">Night hills and fireflies</option></select>
+										</div>
+										<div class="textInputContainer">
+										<label for="pixelpals-palplatforms">Jump platforms</label>
+										<select id="pixelpals-palplatforms" class="textInput" data-optionparam20="palplatforms"><option value="">Hide</option><option value="on">Show</option></select>
+										</div>
+										<div class="textInputContainer">
+										<label for="pixelpals-palspeed">Walking speed</label>
+										<select id="pixelpals-palspeed" class="textInput" data-optionparam20="palspeed"><option value="0.5">Half speed</option><option value="">Normal</option><option value="1.5">Fast</option><option value="2">Double speed</option></select>
+										</div>
+										<div class="textInputContainer">
+										<label for="pixelpals-palbottom">Bottom offset (px)</label>
+										<input id="pixelpals-palbottom" type="number" class="textInput" data-optionparam20="palbottom" min="0" max="2000" placeholder="0">
+										</div>
+										<div class="textInputContainer">
+										<label for="pixelpals-palbubbles">Chat bubbles</label>
+										<select id="pixelpals-palbubbles" class="textInput" data-optionparam20="palbubbles"><option value="">Show</option><option value="off">Hide</option></select>
+										</div>
+										<div class="textInputContainer">
+										<label for="pixelpals-palicons">Platform icons</label>
+										<select id="pixelpals-palicons" class="textInput" data-optionparam20="palicons"><option value="">Hide</option><option value="on">Show</option></select>
+										</div>
+										<div class="textInputContainer">
+										<label for="pixelpals-palink">Name color</label>
+										<input id="pixelpals-palink" type="text" class="textInput" data-textparam20="palink" pattern="#[a-fA-F0-9]{6}" placeholder="#ffffff">
+										</div>
+										<div class="textInputContainer">
+										<label for="pixelpals-paltip">Minimum tip (USD)</label>
+										<input id="pixelpals-paltip" type="number" class="textInput" data-optionparam20="paltip" min="0" max="100000" step="0.01" placeholder="0">
+										</div>
+										<div class="textInputContainer">
+										<label for="pixelpals-palpower">Power-up duration (seconds)</label>
+										<input id="pixelpals-palpower" type="number" class="textInput" data-optionparam20="palpower" min="1" max="120" placeholder="15">
+										</div>
+										<div class="textInputContainer">
+										<label for="pixelpals-palrewards">Power-ups</label>
+										<select id="pixelpals-palrewards" class="textInput" data-optionparam20="palrewards"><option value="">All support events</option><option value="donations">Donations only</option><option value="off">Off</option></select>
+										</div>
+										<div class="textInputContainer">
+										<label for="pixelpals-palcommands">Command permissions</label>
+										<select id="pixelpals-palcommands" class="textInput" data-optionparam20="palcommands"><option value="">Everyone</option><option value="members">Members and moderators</option><option value="mods">Moderators</option></select>
+										</div>
+										<div class="textInputContainer">
+										<label for="pixelpals-fps">Frame rate</label>
+										<select id="pixelpals-fps" class="textInput" data-optionparam20="palfps"><option value="">Auto</option><option value="15">15 FPS</option><option value="30">30 FPS</option><option value="60">60 FPS</option></select>
+										</div>
+										</div>
+										<div class="textInputContainer">
+										<label for="pixelpals-sprites">Custom sprites <a href="docs/chat-games.html#pixel-pals" target="_blank" rel="noopener noreferrer">Setup</a></label>
+										<input class="textInput" id="pixelpals-sprites" type="text" inputmode="url" pattern="https://.+" placeholder="https://example.com/pals.json" data-textparam20="sprites">
+									</div>
+								</div>
+								<div class="game-config-section" id="lanternlake-config" style="display: none;">
+									<p class="popup-guide-link"><a href="docs/chat-games.html#field-trips" target="_blank" rel="noopener noreferrer">How to play</a> &middot; <a href="games/lanternlake.html?demo" target="_blank" rel="noopener noreferrer">Preview</a> &middot; <a class="studio-link" href="https://socialstream.ninja/overlays/editor.html?t=lanternlake" target="_blank" rel="noopener noreferrer">Customize</a></p>
+									<div class="textInputContainer">
+										<label for="lanternlake-reeltime">Seconds to reel in</label>
+										<input class="textInput" id="lanternlake-reeltime" type="number" min="3" max="15" placeholder="5" data-optionparam20="reeltime">
+									</div>
+								</div>
+								<div class="game-config-section" id="fossilclub-config" style="display: none;">
+									<p class="popup-guide-link"><a href="docs/chat-games.html#field-trips" target="_blank" rel="noopener noreferrer">How to play</a> &middot; <a href="games/fossilclub.html?demo" target="_blank" rel="noopener noreferrer">Preview</a> &middot; <a class="studio-link" href="https://socialstream.ninja/overlays/editor.html?t=fossilclub" target="_blank" rel="noopener noreferrer">Customize</a></p>
+									<div class="textInputContainer">
+										<label for="fossilclub-diglayers">Layers per column</label>
+										<input class="textInput" id="fossilclub-diglayers" type="number" min="3" max="7" placeholder="4" data-optionparam20="diglayers">
+									</div>
+								</div>
+								<div class="game-config-section" id="shuttersafari-config" style="display: none;">
+									<p class="popup-guide-link"><a href="docs/chat-games.html#field-trips" target="_blank" rel="noopener noreferrer">How to play</a> &middot; <a href="games/shuttersafari.html?demo" target="_blank" rel="noopener noreferrer">Preview</a> &middot; <a class="studio-link" href="https://socialstream.ninja/overlays/editor.html?t=shuttersafari" target="_blank" rel="noopener noreferrer">Customize</a></p>
+									<div class="textInputContainer">
+										<label for="shuttersafari-snaptime">Seconds per photo</label>
+										<input class="textInput" id="shuttersafari-snaptime" type="number" min="6" max="60" placeholder="16" data-optionparam20="snaptime">
+									</div>
+								</div>
+								<div class="game-config-section" id="turbobluff-config" style="display: none;">
+									<p class="popup-guide-link"><a href="docs/chat-games.html#retro-arcade" target="_blank" rel="noopener noreferrer">Chat and host controls</a> &middot; <a href="games/turbobluff.html?demo" target="_blank" rel="noopener noreferrer">Preview</a></p>
+									<div class="textInputContainer">
+										<label for="turbobluff-seconds">Seconds per vote</label>
+										<input class="textInput" id="turbobluff-seconds" type="number" min="5" max="90" placeholder="15" data-optionparam20="lanevote">
+									</div>
+								</div>
+								<div class="game-config-section" id="echokeep-config" style="display: none;">
+									<p class="popup-guide-link"><a href="docs/chat-games.html#retro-arcade" target="_blank" rel="noopener noreferrer">Chat and host controls</a> &middot; <a href="games/echokeep.html?demo" target="_blank" rel="noopener noreferrer">Preview</a></p>
+									<div class="textInputContainer">
+										<label for="echokeep-seconds">Seconds per cast</label>
+										<input class="textInput" id="echokeep-seconds" type="number" min="5" max="180" placeholder="25" data-optionparam20="casttime">
+									</div>
+								</div>
+								<div class="game-config-section" id="honeycomb-config" style="display: none;">
+									<p class="popup-guide-link"><a href="docs/chat-games.html#retro-arcade" target="_blank" rel="noopener noreferrer">Chat and host controls</a> &middot; <a href="games/honeycomb.html?demo" target="_blank" rel="noopener noreferrer">Preview</a></p>
+									<div class="textInputContainer">
+										<label for="honeycomb-seconds">Seconds per game</label>
+										<input class="textInput" id="honeycomb-seconds" type="number" min="20" max="300" placeholder="75" data-optionparam20="tabletime">
+									</div>
+								</div>
+								<div class="game-config-section" id="break-puzzles-config" style="display: none;">
+									<div class="textInputContainer">
+										<label for="puzzle-turn">Seconds per puzzle</label>
+										<input class="textInput" id="puzzle-turn" type="number" min="5" max="180" placeholder="25" data-optionparam20="turn">
+									</div>
+								</div>
+								<div class="game-config-section" id="chat-races-config" style="display: none;">
+									<div class="textInputContainer">
+										<label for="heat-goal">Points to win</label>
+										<input class="textInput" id="heat-goal" type="number" min="3" max="200" placeholder="15" data-optionparam20="goal">
+									</div>
+									<div class="textInputContainer">
+										<label for="heat-duration">Seconds per race</label>
+										<input class="textInput" id="heat-duration" type="number" min="15" max="900" placeholder="90" data-optionparam20="heat">
+									</div>
+								</div>
+								<div class="game-config-section" id="rotation-config" style="display: none;">
+									<div class="textInputContainer">
+										<label for="rotation-interval">Minutes per game</label>
+										<input class="textInput" id="rotation-interval" type="number" min="0.25" max="180" step="0.25" placeholder="5" data-optionparam20="every">
+									</div>
+									<div class="popup-toggle-row">
+										<label class="switch"><input id="rotation-shuffle" type="checkbox" data-param20="shuffle"><span class="slider round"></span></label>
+										<label for="rotation-shuffle">Shuffle games</label>
+									</div>
+									<div class="popup-toggle-row" title="Viewers type 1, 2 or 3 to choose the next game.">
+										<label class="switch"><input id="rotation-vote" type="checkbox" data-param20="vote"><span class="slider round"></span></label>
+										<label for="rotation-vote">Let chat pick the next game</label>
 									</div>
 								</div>
 								<div class="game-config-section" id="grandprix-config" style="display: none;">
@@ -18564,12 +19099,13 @@ details.wrapper[open] > .collapsible-text {
 
                                 <div style="margin-top: 10px;">
                                     <button id="spotifyAuthButton" class="glowingButton"  title="Connect to Spotify">
-                                        <span>🔗 Connect to Spotify</span>
+                                        <span><b aria-hidden="true">🔗&nbsp;</b><bdi data-translate="spotify-connect">Connect to Spotify</bdi></span>
                                     </button>
                                     <button id="spotifySignOutButton" class="glowingButton" style="margin-left: 10px; display: none; background: #d32f2f; color: white;" title="Sign out of Spotify">
-                                        <span>🚪 Sign Out</span>
+                                        <span><b aria-hidden="true">🚪&nbsp;</b><bdi data-translate="spotify-sign-out">Sign Out</bdi></span>
                                     </button>
-                                    <span id="spotifyAuthStatus" style="margin-left: 10px; color: var(--success-color); display: none;">✓ Connected</span>
+                                    <span id="spotifyAuthStatus" style="margin-left: 10px; color: var(--success-color); display: none; white-space: nowrap;">✓ <span data-translate="status-connected">Connected</span></span>
+                                    <div id="spotifyQuotaNotice" role="status" hidden></div>
                                 </div>
 
                             </div>
@@ -18653,6 +19189,20 @@ details.wrapper[open] > .collapsible-text {
 										<span class="slider round"></span>
 									</label>
 									<span><span class="popup-control-icon" aria-hidden="true">👁️</span>Hide album art</span>
+								</div>
+								<div>
+									<label class="switch">
+										<input type="checkbox" data-param22="spotifycredit" aria-labelledby="spotify-credit-label" />
+										<span class="slider round"></span>
+									</label>
+									<span id="spotify-credit-label" data-translate="spotify-credit">Show Spotify credit</span>
+								</div>
+								<div>
+									<label class="switch">
+										<input type="checkbox" data-param22="spotifytracklink" aria-labelledby="spotify-track-link-label" />
+										<span class="slider round"></span>
+									</label>
+									<span id="spotify-track-link-label" data-translate="spotify-track-link">Link song title to Spotify</span>
 								</div>
 								<div>
 									<label class="switch">
@@ -18988,8 +19538,10 @@ details.wrapper[open] > .collapsible-text {
         <link rel="stylesheet" href="popup-ui.css?v=03852d826726">
         <script src="shared/captions/languages.js"></script>
         <script src="shared/config/chat-overlay-timing.js"></script>
+        <script src="shared/config/chat-overlay-fonts.js"></script>
         <script src="js/reaction-count.js?v=7a4b2f24cc07"></script>
         <script src="games/stream-packs.js"></script>
+        <script src="shared/tts/compact-voices.js"></script>
         <script type="text/javascript" src="popup.js?v=f32debbb7954"></script>
         <script src="shared/config/source-icons.js"></script>
         <script src="shared/config/source-icon-picker.js"></script>

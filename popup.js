@@ -1,5 +1,110 @@
 // popup.js
 
+// Populate before the ordinary popup settings bindings run, including saved voice selection.
+function setupCompactTtsVoices() {
+    const voices = window.SSNCompactVoices;
+    if (!voices) return;
+    ['', '2', '10', '18'].forEach(suffix => {
+        const anchor = document.getElementById('kittenTTS' + suffix);
+        document.querySelector('select[data-optionparam' + (suffix || '1') + '="kittenmodel"]')?.addEventListener('change', () => {
+            showCompactTtsVoices(document.getElementById('ttsProvider' + suffix).value, suffix);
+        });
+        const piper = document.getElementById('piperVoiceSelect' + suffix);
+        if (piper) {
+            for (const [id, [name, , size]] of Object.entries(window.SSNPiperVoices || {})) {
+                const option = new Option(name + ' - Medium', id);
+                option.title = size + ' MB on first use. Runs on CPU.';
+                piper.add(option);
+            }
+            piper.addEventListener('change', () => {
+                showCompactTtsVoices(document.getElementById('ttsProvider' + suffix).value, suffix);
+            });
+        }
+        if (!anchor) return;
+        Object.keys(voices).forEach(provider => {
+            const section = document.createElement('div');
+            section.id = provider + 'TTS' + suffix;
+            section.className = 'tts-provider-options options_group hidden';
+            const field = document.createElement('div');
+            field.className = 'textInputContainer';
+            const label = document.createElement('label');
+            const select = document.createElement('select');
+            select.id = provider + 'VoiceSelect' + suffix;
+            select.className = 'textInput popup-reviewed-control';
+            select.setAttribute('data-optionparam' + (suffix || '1'), provider + 'voice');
+            select.title = 'Downloads the selected model and voice on first use.';
+            label.htmlFor = select.id;
+            label.setAttribute('data-translate', 'tts-voice');
+            label.textContent = 'Voice';
+            Object.keys(voices[provider]).forEach(key => select.add(new Option(voices[provider][key][0], key)));
+            if (provider === 'supertonic') {
+                const setting = (key, name, choices) => {
+                    const group = document.createElement('div');
+                    group.className = field.className;
+                    const title = document.createElement('label');
+                    const menu = document.createElement('select');
+                    menu.id = provider + key + suffix;
+                    menu.className = select.className;
+                    menu.setAttribute('data-optionparam' + (suffix || '1'), provider + key.toLowerCase());
+                    title.htmlFor = menu.id;
+                    title.textContent = name;
+                    for (const [id, text] of Object.entries(choices)) menu.add(new Option(text, id));
+                    group.append(title, menu);
+                    section.appendChild(group);
+                };
+                setting('Lang', 'Language', window.SSNSupertonicLanguages);
+                setting('Device', 'Device', { auto: 'Automatic', webgpu: 'GPU (WebGPU)', wasm: 'CPU' });
+            }
+            field.append(label, select);
+            section.appendChild(field);
+            anchor.before(section);
+        });
+    });
+}
+
+async function showSupertonicTerms(suffix) {
+    const select = document.getElementById('ttsProvider' + suffix);
+    if (!select || window.location.protocol === 'moz-extension:') return;
+    if (!window.SSNNeuralTTS) await import('./shared/tts/neural-client.js');
+    const client = window.SSNNeuralTTS;
+    if (select.value !== 'supertonic' || client.supertonicAccepted() || document.getElementById('supertonicTerms' + suffix)) return;
+    const notice = client.supertonicNotice('Accept license', () => {
+        document.querySelectorAll('[id^="supertonicTerms"]').forEach(item => item.remove());
+        document.getElementById('supertonicLang' + suffix)?.focus();
+    });
+    notice.id = 'supertonicTerms' + suffix;
+    notice.className = 'tts-provider-help';
+    notice.querySelector('button').className = 'popup-secondary-button';
+    select.after(notice);
+}
+
+function showCompactTtsVoices(provider, suffix) {
+    const guide = document.querySelector('#ttsProvider' + suffix + 'Help a[href*="local-tts.html"]');
+    if (guide) guide.hash = provider === 'supertonic' ? 'supertonic' : 'compare';
+    if (provider === 'supertonic') showSupertonicTerms(suffix).catch(error => console.error('[TTS]', error));
+    else document.getElementById('supertonicTerms' + suffix)?.remove();
+    const worker = !!window.SSNCompactVoices?.[provider] || provider === 'kokoro' ||
+        (provider === 'piper' && !!window.SSNPiperVoices?.[document.getElementById('piperVoiceSelect' + suffix)?.value]) ||
+        (provider === 'kitten' && ['nano', 'micro', 'mini'].includes(document.querySelector('select[data-optionparam' + (suffix || '1') + '="kittenmodel"]')?.value));
+    const queue = worker || ['piper', 'espeak', 'edge', 'kitten'].includes(provider);
+    document.getElementById('ttsLive' + suffix)?.classList.toggle('hidden', !queue);
+    document.getElementById('ttsWarm' + suffix)?.classList.toggle('hidden', !worker);
+    document.getElementById('ttsSavePhrasesOption' + suffix)?.classList.toggle('hidden', !worker);
+    document.getElementById('ttsHostOption' + suffix)?.classList.toggle('hidden', !worker || !(window.ninjafy || window.electronApi));
+    Object.keys(window.SSNCompactVoices || {}).forEach(key => {
+        document.getElementById(key + 'TTS' + suffix)?.classList.toggle('hidden', key !== provider);
+    });
+}
+
+setupCompactTtsVoices();
+document.querySelectorAll("select[data-overlay-fonts]").forEach(function (select) {
+    const picks = select.id === "captions-font-family" || select.id === "poll-font-family"
+        ? ["Atkinson Hyperlegible", "Open Sans", "Roboto"]
+        : ["Nunito", "Poppins", "Merienda"];
+    if (window.populateOverlayFonts) populateOverlayFonts(select, picks);
+});
+
+
 function normalizePopupTranslationLanguage(lang) {
 	if (!lang || typeof lang !== "string") return "";
 	const trimmed = lang.trim();
@@ -341,15 +446,22 @@ if (document.readyState === "complete" || document.readyState === "interactive")
 // Function to open Event Flow Editor
 function openEventFlowEditor() {
     if (ssapp) {
-        // In ssapp context, the remote actions/index.html is disconnected from the local context
-        // Try to tell ssapp to switch to the editor view via postMessage
+        // Older desktop builds may acknowledge the request without opening the editor.
+        function onEditorOpened(event) {
+            if (event.source !== window.parent || !event.data || event.data.action !== 'switchToEventFlowEditorAck' || !event.data.opened) return;
+            clearTimeout(fallback);
+            window.removeEventListener('message', onEditorOpened);
+        }
+        const fallback = setTimeout(function() {
+            window.removeEventListener('message', onEditorOpened);
+            alert('In the desktop app, use the 🪤 Event Flow Editor option in the navigation menu.');
+        }, 1000);
+        window.addEventListener('message', onEditorOpened);
         try {
             window.parent.postMessage({ action: 'switchToEventFlowEditor' }, '*');
         } catch (e) {
             console.warn('Could not send postMessage to parent:', e);
         }
-        // Also show message for older ssapp versions that don't have the listener yet
-        alert('In the desktop app, use the 🪤 Event Flow Editor option in the navigation menu.');
         return;
     }
     if (location.protocol === 'chrome-extension:' || location.protocol === 'moz-extension:') {
@@ -390,7 +502,7 @@ function getSpotifyAuthTroubleshootingText(result = null) {
 		+ '1. Spotify integration is enabled\n'
 		+ '2. Client ID and Secret are filled in\n'
 		+ '3. Your redirect URIs are configured in Spotify app settings\n'
-		+ '4. The app owner has active Premium, the playback account is Premium, and that account is listed as an authorized Development Mode user (new app limits began February 11, 2026; existing app limits began March 9, 2026).';
+		+ '4. ' + getTranslation('spotify-personal-access', 'Personal apps need a Premium owner. The owner can add up to five other Spotify accounts.');
 	if (result?.errorCode) {
 		text += `\n5. OAuth error code: ${result.errorCode}`;
 	}
@@ -410,6 +522,50 @@ function getSpotifyAuthErrorMessage(result) {
 	return result.message || result.error || 'Unknown error';
 }
 
+let spotifyQuotaNoticeTimer;
+let spotifyQuotaUntil = 0;
+
+function renderSpotifyQuotaNotice() {
+	const notice = document.getElementById('spotifyQuotaNotice');
+	const remaining = spotifyQuotaUntil - Date.now();
+	clearTimeout(spotifyQuotaNoticeTimer);
+	notice.hidden = !(remaining > 0);
+	if (notice.hidden) return;
+	notice.textContent = getTranslation('spotify-quota', 'Spotify quota reached. Try again after {time}.')
+		.replace('{time}', new Date(spotifyQuotaUntil).toLocaleString());
+	spotifyQuotaNoticeTimer = setTimeout(renderSpotifyQuotaNotice, Math.min(remaining, 2147483647));
+}
+
+function setSpotifyAuthLabel(state) {
+	const labels = {
+		connect: ['spotify-connect', 'Connect to Spotify', '🔗\u00a0'],
+		reconnect: ['spotify-reconnect', 'Reconnect to Spotify', ''],
+		connecting: ['status-connecting', 'Connecting...', '⏳\u00a0'],
+		waiting: ['spotify-wait-for-auth', 'Waiting for authorization...', '⏳\u00a0']
+	};
+	const [key, fallback, icon] = labels[state];
+	const button = document.getElementById('spotifyAuthButton');
+	button.querySelector('[aria-hidden]').textContent = icon;
+	const label = button.querySelector('[data-translate]');
+	label.dataset.translate = key;
+	label.textContent = getTranslation(key, fallback);
+}
+
+function updateSpotifyConnectionStatus(saved) {
+	const button = document.getElementById('spotifyAuthButton');
+	if (!button || !saved) return;
+	const connected = !!saved.spotifyAccessToken;
+	document.getElementById('spotifyAuthStatus').style.display = connected ? 'inline' : 'none';
+	document.getElementById('spotifySignOutButton').style.display = connected ? 'inline-block' : 'none';
+	if (!button.disabled && (connected || saved.spotifyReconnectNeeded)) {
+		setSpotifyAuthLabel('reconnect');
+	}
+	const limits = saved.spotifyQuotaLimits;
+	spotifyQuotaUntil = connected && limits && limits.clientId === saved.spotifyClientId?.textsetting
+		? Math.max(0, ...Object.values(limits.endpoints || {})) : 0;
+	renderSpotifyQuotaNotice();
+}
+
 function handleSpotifyAuthResultFromBackground(result) {
 	const spotifyAuthButton = document.getElementById('spotifyAuthButton');
 	if (!spotifyAuthButton) {
@@ -426,9 +582,7 @@ function handleSpotifyAuthResultFromBackground(result) {
 	console.log('Spotify auth result from background:', result);
 	if (result?.waitingForManualCallback || result?.waitingForCallback) {
 		spotifyAuthButton.disabled = true;
-		if (spotifyAuthButton.querySelector('span')) {
-			spotifyAuthButton.querySelector('span').textContent = '⏳ Waiting for authorization...';
-		}
+		setSpotifyAuthLabel('waiting');
 
 		if (callbackDiv) {
 			const waitingForManual = !!result.waitingForManualCallback;
@@ -465,11 +619,7 @@ function handleSpotifyAuthResultFromBackground(result) {
 	}
 
 	spotifyAuthButton.disabled = false;
-	if (spotifyAuthButton.querySelector('span')) {
-		spotifyAuthButton.querySelector('span').textContent = result?.success
-			? '🔄 Reconnect to Spotify'
-			: '🔗 Connect to Spotify';
-	}
+	setSpotifyAuthLabel(result?.success ? 'reconnect' : 'connect');
 
 	if (result?.success) {
 		if (spotifyAuthStatus) {
@@ -1567,6 +1717,7 @@ function miniTranslate(ele, ident = false, direct=false) {
 		translatePopupAttribute(ele, "placeholder", translation.placeholders);
 	}
 	if (ele === document.body) {
+		if (spotifyQuotaUntil > Date.now()) renderSpotifyQuotaNotice();
 		ele.querySelectorAll(".source-list-container .remove-source[data-source-type]").forEach(translateSourceRemoveButton);
 		syncReactionStylePreview();
 		updateReactionSampleStatus();
@@ -1888,12 +2039,17 @@ function addUsername(username, type='blacklistusers') {
   if (!input) return;
   
   const usernames = input.value.split(',').map(u => u.trim()).filter(u => u);
-  let sourceType = document.getElementById(`new${type}Type`).value.toLowerCase().trim();
+  const sourceInput = document.getElementById(`new${type}Type`);
+  let sourceType = readSourcePicker(sourceInput);
+  if (sourceType === null) return;
+  sourceType = sourceType.toLowerCase();
   
   if (sourceType == "youtubeshorts"){
 	sourceType = "youtube";
   }
   
+  resetSourcePicker(sourceInput);
+  document.getElementById(`new${type}`).value = '';
   const newEntry = sourceType ? `${username}:${sourceType}` : username;
   
   if (!usernames.some(entry => entry.toLowerCase() === newEntry.toLowerCase())) {
@@ -1990,10 +2146,12 @@ function addUserDisplayAlias() {
   const identifierInput = document.getElementById('newUserDisplayAliasIdentifier');
   const displayNameInput = document.getElementById('newUserDisplayAliasDisplayName');
   const sourceInput = document.getElementById('newUserDisplayAliasType');
+  const sourceType = readSourcePicker(sourceInput);
+  if (sourceType === null) return;
   const entry = normalizeUserDisplayAliasEntry({
     identifier: identifierInput?.value,
     displayName: displayNameInput?.value,
-    type: sourceInput?.value
+    type: sourceType
   });
   if (!entry) return;
 
@@ -2008,7 +2166,7 @@ function addUserDisplayAlias() {
 
   identifierInput.value = '';
   displayNameInput.value = '';
-  sourceInput.value = '';
+  resetSourcePicker(sourceInput);
   updateUserDisplayAliasesList();
   saveUserDisplayAliases();
 }
@@ -2473,58 +2631,6 @@ function setupBlockedWordsInput() {
     updateBlockedWordsList();
 }
 
-// Function to setup source selection for a given input
-function setupSourceSelection(inputId, isSettingBased = false) {
-    const input = isSettingBased ? 
-        document.querySelector(`[data-textsetting="${inputId}"]`) : 
-        document.getElementById(inputId);
-    
-    if (!input) return;
-    
-    const container = input.closest('.textInputContainer');
-    if (!container || container.querySelector('.source-list-container')) return; // Already setup
-    
-    input.classList.add('hidden');
-    
-    const listContainer = document.createElement('div');
-    listContainer.className = 'source-list-container';
-    listContainer.id = `${inputId}List`;
-    
-    const addContainer = document.createElement('div');
-    addContainer.className = 'add-source-container';
-    
-    addContainer.innerHTML = `
-        <input type="text" id="new${inputId}Type" placeholder="Source type" list="popupSourceTypesList">
-        <button id="add${inputId}">Add</button>
-    `;
-    
-    container.parentNode.classList.add("isolate");
-    container.parentNode.insertBefore(listContainer, container.nextSibling);
-    container.parentNode.insertBefore(addContainer, listContainer.nextSibling);
-    
-    setupLazySourceInput(document.getElementById(`new${inputId}Type`));
-
-    // Add event listeners
-    listContainer.addEventListener('click', (e) => {
-        if (e.target.classList.contains('remove-source')) {
-            removeSourceType(e.target.dataset.sourceType, inputId);
-        }
-    });
-    
-    document.getElementById(`add${inputId}`).addEventListener('click', () => {
-        const selectInput = document.getElementById(`new${inputId}Type`);
-        const sourceType = selectInput.value.trim();
-        if (sourceType) {
-            addSourceType(sourceType, inputId);
-            selectInput.value = '';
-        }
-    });
-    
-    // Update the list with existing values
-    updateSourceTypeList(inputId);
-}
-
-// A list of sources picked from a dropdown and shown as icon tags. Used by every input named in sourceSelectTagInputs.
 function setupSourceSelectTags(inputId) {
     const input = document.getElementById(inputId);
     if (!input) return;
@@ -2552,9 +2658,11 @@ function setupSourceSelectTags(inputId) {
     container.parentNode.insertBefore(addContainer, listContainer.nextSibling);
 
     const select = document.getElementById(`new${inputId}Type`);
-    miniTranslate(addContainer);
-    if (inputId === "captionstargets") container.querySelector("label").htmlFor = select.id;
-    setupLazySourceSelect(select, true);
+    container.classList.add("tag-input-container");
+    const label = container.querySelector("label");
+    if (label) label.htmlFor = select.id;
+    const allowCustom = sourceTypes.includes(inputId) || inputId.startsWith("botReplyMessageSource");
+    setupSourcePicker(select, allowCustom, label || document.getElementById(inputId + "Label"));
 
     listContainer.addEventListener('click', function(event) {
         if (event.target.classList.contains('remove-source')) {
@@ -2563,10 +2671,10 @@ function setupSourceSelectTags(inputId) {
     });
 
     document.getElementById(`add${inputId}`).addEventListener('click', function() {
-        const sourceType = select.value.trim();
+        const sourceType = readSourcePicker(select);
         if (sourceType) {
             addSourceType(sourceType, inputId);
-            select.value = '';
+            resetSourcePicker(select);
         }
     });
 
@@ -3102,8 +3210,8 @@ const eventTemplates = {
           <input type="number" id="botReplyMessageTimeout${id}" class="textInput" min="0" autocomplete="off" placeholder="Timeout needed between responses" data-numbersetting="botReplyMessageTimeout${id}">
           <label for="botReplyMessageTimeout${id}">Trigger timeout (ms)</label>
         </div>
-        <div class="textInputContainer" style="width: 235px" title="If a source is provided, limit the response to this source. Comma-separated">
-          <input type="text" id="botReplyMessageSource${id}" class="textInput" min="0" autocomplete="off" placeholder="ie: youtube,twitch (comma separated)" data-textsetting="botReplyMessageSource${id}">
+        <div class="textInputContainer" style="width: 235px">
+          <input type="text" id="botReplyMessageSource${id}" class="textInput" min="0" autocomplete="off" data-textsetting="botReplyMessageSource${id}">
           <label for="botReplyMessageSource${id}">Limit to specific sites</label>
         </div>
       </div>
@@ -3427,6 +3535,7 @@ function initializeTabSystem(containerId, eventType, existingEventIds = [], resp
 
 	  contentContainer.appendChild(tabContent);
 	  initializeInputHandlers(tabContent);
+	  if (eventType === 'botReply') setupSourceSelectTags(`botReplyMessageSource${tabId}`);
 	  return { button: tabButton, content: tabContent };
 	}
 
@@ -3545,7 +3654,7 @@ function initializeTabSystem(containerId, eventType, existingEventIds = [], resp
 }
 
 const sourceTypes = ['relaytargets','eventsSources','ttssources'];
-const sourceSelectTagInputs = ['hideViewerCountSources', 'captionstargets', 'hideeventsfrom'];
+const sourceSelectTagInputs = sourceTypes.concat(['hideViewerCountSources', 'captionstargets', 'hideeventsfrom']);
 const commaTagInputs = ['questionKeywords', 'filtercommandscustomwords', 'bottriggerwords', 'filterevents', 'dockfilterevents', 'featuredfilterevents', 'exactblockedmessages'];
 const userTypes = ['botnamesext', 'modnamesext', 'viplistusers', 'adminnames', 'hostnamesext', 'blacklistusers', 'whitelistusers', 'filterfeaturedusers'];
 // These are canonical payload types that cannot be inferred reliably from a
@@ -3581,11 +3690,11 @@ const sourceTypeAliases = {
 const retiredSourceTypes = new Set(['dlive']);
 const sourcesList = new Set(additionalSourceTypes);
 var sortedSourcesListCache = null;
-var popupSourceDatalistLoaded = false;
 var sourcesManifestLoaded = false;
 
 function formatSourceLabel(source) {
     source = String(source || "");
+    if (source === "ftjmedia") return "FTJ Media";
     return source ? source.charAt(0).toUpperCase() + source.slice(1) : "";
 }
 
@@ -3615,6 +3724,7 @@ function loadSourcesListFromRuntimeManifest() {
 function appendSourceOptions(select) {
     if (!select || select.dataset.sourceOptionsLoaded === "true") return;
     const currentValue = select.value;
+    const custom = select.querySelector('option[value="__custom__"]');
     const existingValues = new Set();
     for (let i = 0; i < select.options.length; i++) {
         existingValues.add(select.options[i].value);
@@ -3624,7 +3734,7 @@ function appendSourceOptions(select) {
         const option = document.createElement('option');
         option.value = source;
         option.textContent = formatSourceLabel(source);
-        select.appendChild(option);
+        select.insertBefore(option, custom);
     });
     if (currentValue) {
         select.value = currentValue;
@@ -3633,27 +3743,6 @@ function appendSourceOptions(select) {
     // leave the select open for a retry so a late manifest load completes it.
     select.dataset.sourceOptionsLoaded = sourcesManifestLoaded ? "true" : "partial";
     if (sourcesManifestLoaded && visibleSourceSelects) visibleSourceSelects.unobserve(select);
-}
-
-function populateSourceDatalist() {
-    const datalist = document.getElementById("popupSourceTypesList") || (function() {
-        const list = document.createElement("datalist");
-        list.id = "popupSourceTypesList";
-        document.body.appendChild(list);
-        return list;
-    })();
-
-    if (popupSourceDatalistLoaded) return datalist;
-
-    datalist.innerHTML = "";
-    getSortedSourcesList().forEach(source => {
-        const option = document.createElement("option");
-        option.value = source;
-        option.label = formatSourceLabel(source);
-        datalist.appendChild(option);
-    });
-    popupSourceDatalistLoaded = true;
-    return datalist;
 }
 
 var pendingSourcesList;
@@ -3697,19 +3786,54 @@ function setupLazySourceSelect(select, loadWhenVisible) {
     select.addEventListener("keydown", load);
 }
 
-function setupLazySourceInput(input) {
-    if (!input || input.dataset.lazySourceInput === "true") return;
-    input.dataset.lazySourceInput = "true";
-    input.setAttribute("list", "popupSourceTypesList");
-    const load = function() {
-        ensureLazySourcesLoaded(function() {
-            populateSourceDatalist();
+// A native select also works in SSApp, where text input suggestions do not open.
+// Keep manual entry for pickers that previously accepted arbitrary source IDs.
+function setupSourcePicker(select, allowCustom, label) {
+    if (allowCustom) {
+        const custom = new Option('Custom', '__custom__');
+        custom.dataset.translate = 'custom';
+        select.add(custom);
+
+        const input = document.createElement('input');
+        input.type = 'text';
+        input.id = select.id + 'Custom';
+        input.placeholder = 'Source type';
+        input.autocomplete = 'off';
+        input.hidden = true;
+        select.after(input);
+        select.addEventListener('change', function() {
+            input.hidden = !custom.selected;
+            if (custom.selected) input.focus();
+            else input.value = '';
         });
-    };
-    input.addEventListener("focus", load);
-    input.addEventListener("mousedown", load);
-    input.addEventListener("touchstart", load);
-    input.addEventListener("keydown", load);
+    }
+    miniTranslate(select.parentElement);
+    if (label && !select.labels.length) {
+        if (!label.id) label.id = select.id + 'Label';
+        select.setAttribute('aria-labelledby', label.id);
+    }
+    setupLazySourceSelect(select, true);
+}
+
+function readSourcePicker(select) {
+    if (select.value !== '__custom__') return select.value;
+    const input = document.getElementById(select.id + 'Custom');
+    const value = input.value.trim();
+    if (!value) {
+        // An empty custom source must not turn a user rule into an all-source rule.
+        input.focus();
+        return null;
+    }
+    return value;
+}
+
+function resetSourcePicker(select) {
+    if (select.value === '__custom__') {
+        const input = document.getElementById(select.id + 'Custom');
+        input.value = '';
+        input.hidden = true;
+    }
+    select.value = '';
 }
 
 // The alert types share these built-in presets. Imported extra options belong only to their own picker.
@@ -3826,7 +3950,6 @@ function collectSourcesFromManifest(manifestData) {
     }
     if (added) {
         sortedSourcesListCache = null;
-        popupSourceDatalistLoaded = false;
     }
     return added;
 }
@@ -4186,9 +4309,7 @@ const CHAT_OVERLAY_TEMPLATE_CONFIGS = {
   "themes/t3nk3y/index.html": "t3nk3y-overlay-config"
 };
 
-// Themes that support the shared common tweaks (hide bots, chroma key, font size,
-// font family). The compact themes carry their own richer section, so they are
-// intentionally excluded here (their section already covers these).
+// The compact themes have their own controls for hide bots, chroma key and font size.
 const CHAT_OVERLAY_COMMON_SUPPORT = new Set([
   "themes/overlay-neon-cyberpunk.html",
   "themes/overlay-particles.html",
@@ -4571,6 +4692,46 @@ function moveHypetrainOptionsIntoMetaSection() {
   }
 }
 
+function getChatOverlayFontPicks(path, look) {
+  const theme = look || path.split("/").pop().replace(".html", "");
+  switch (theme) {
+    case "overlay-typewriter": case "studio-thermal": case "studio-blueprint":
+    case "studio-switchboard": case "scene-platform": case "kinetic-phase":
+      return ["JetBrains Mono", "Roboto Mono", "Source Code Pro"];
+    case "arcade": case "pixel-impact": case "mecha-relay": case "overlay-neon-cyberpunk":
+    case "studio-ferro": case "kinetic-alloy": case "music": case "scene-solar":
+      return ["Space Grotesk", "Roboto Mono", "Rubik"];
+    case "overlay-ticker-news": case "horizontal": case "broadcast-strip": case "micro":
+    case "overlay-danmaku": case "studio-route":
+      return ["Roboto Condensed", "Oswald", "Lato"];
+    case "paper": case "overlay-credits": case "overlay-cards": case "moon-dial":
+    case "studio-theatre": case "studio-darkroom": case "studio-wayfarer":
+    case "studio-griffin": case "studio-moonvault": case "lunar":
+      return ["Lora", "Source Serif 4", "Merienda"];
+    case "cute": case "cats": case "cozy": case "spring": case "hearts":
+    case "scene-bakery": case "scene-canal": case "kinetic-timber": case "studio-jacquard":
+      return ["Merienda", "Nunito", "Quicksand"];
+    case "overlay-comic-pop": case "overlay-comic-classic": case "overlay-bubbles":
+    case "soda-pop": case "kinetic-paste": case "summer": case "scene-reef":
+      return ["Fredoka", "Comic Neue", "Merienda"];
+    case "compact-classic": case "vertical-chat": case "compact-clean": case "slate":
+      return ["Atkinson Hyperlegible", "Open Sans", "Roboto"];
+  }
+  if (theme.startsWith("art-")) return ["Merienda", "Fredoka", "Nunito"];
+  if (theme.startsWith("scene-") || path.includes("/Neutron/")) return ["Space Grotesk", "Montserrat", "Rubik"];
+  return ["Nunito", "Poppins", "Merienda"];
+}
+
+function syncChatOverlayFonts(path, look) {
+  const select = document.getElementById("chat-font-family");
+  const input = document.getElementById("chat-font-name");
+  const manual = document.getElementById("chat-font-custom");
+  const picks = getChatOverlayFontPicks(path, look);
+  if (window.populateOverlayFonts) populateOverlayFonts(select, picks);
+  if (!select.value && input.value) manual.selected = true;
+  input.parentElement.classList.toggle("hidden", !manual.selected);
+}
+
 function syncChatOverlayTemplateConfig(templatePath) {
   moveChatOverlayThemeOptions();
   const preview = document.getElementById("chat-template-preview");
@@ -4597,24 +4758,27 @@ function syncChatOverlayTemplateConfig(templatePath) {
   const compactNoAvatar = document.getElementById("compact-noavatar-option");
   const compactLimit = document.getElementById("popup-30-limit-compact");
   const selectedLook = new URL(templatePath || DEFAULT_CHAT_OVERLAY_TEMPLATE, baseURL).searchParams.get("style") || "";
+  syncChatOverlayFonts(normalizedPath, selectedLook || (spotlightLook && normalizedPath === "stream-chat.html" ? spotlightLook.value : ""));
+  const homepage = normalizedPath === "themes/compact-glass.html" && selectedLook === "homepage";
+  const homeOptions = document.getElementById("homepage-chat-options");
+  if (homeOptions) homeOptions.style.display = homepage ? "" : "none";
   const hasArtwork = (normalizedPath === "themes/compact-glass.html" && selectedLook.startsWith("studio-")) ||
     (normalizedPath === "themes/compact-clean.html" && selectedLook.startsWith("scene-"));
   const artworkOption = document.getElementById("chat-artwork-option");
   if (artworkOption) artworkOption.style.display = hasArtwork ? "" : "none";
   if (compactLimit) {
     const glassStyle = normalizedPath === "themes/compact-glass.html" ? selectedLook : "";
-    compactLimit.placeholder = hasArtwork ? "3" : glassStyle === "kinetic-timber" ? "24" : glassStyle.startsWith("kinetic-") ? "4" : glassStyle.startsWith("liquid-") ? "2" : "";
+    compactLimit.placeholder = homepage ? "6" : hasArtwork ? "3" : glassStyle === "kinetic-timber" ? "24" : glassStyle.startsWith("kinetic-") ? "4" : glassStyle.startsWith("liquid-") ? "2" : "";
   }
   if (compactLight) compactLight.style.display = normalizedPath === "themes/compact-classic.html" ? "none" : "";
-  if (compactAvatar) compactAvatar.style.display = normalizedPath === "themes/compact-clean.html" ? "none" : "";
+  if (compactAvatar) compactAvatar.style.display = homepage || normalizedPath === "themes/compact-clean.html" ? "none" : "";
   if (compactNoAvatar) compactNoAvatar.style.display = normalizedPath === "themes/compact-clean.html" ? "" : "none";
 
   document.querySelectorAll(".overlay-config-section").forEach(function(section) {
     section.style.display = "none";
   });
 
-  // Shared common-tweaks section (hide bots, chroma, font size, font family),
-  // shown for any theme that supports those params.
+  // Show common controls only for themes that support them.
   const commonSection = document.getElementById("common-overlay-config");
   if (commonSection && CHAT_OVERLAY_COMMON_SUPPORT.has(normalizedPath)) {
     commonSection.style.display = "block";
@@ -4665,6 +4829,17 @@ function applyChatOverlayTemplatePreset(presetValue, options) {
   }
   if (templatePath.split("?")[0] === "stream-chat.html" && !templateParams.has("spotlightspeech")) {
     templateParams.set("spotlightspeech", "off");
+  }
+  // Keep Homepage Chat's saved layout out of the other compact styles.
+  const homeOptions = document.getElementById("homepage-chat-options");
+  if (homeOptions) {
+    const homepage = templatePath === "themes/compact-glass.html?style=homepage";
+    homeOptions.querySelectorAll("[data-optionparam30], [data-param30]").forEach(function (field) {
+      const pair = (field.dataset.optionparam30 || field.dataset.param30).split("=");
+      const value = field.type === "checkbox" ? (field.checked ? pair[1] : "") : field.value;
+      if (homepage && value) templateParams.set(pair[0], value);
+      else if (homepage || templateParams.get("style") === "homepage") templateParams.delete(pair[0]);
+    });
   }
   // The selected collection owns its style; do not carry the previous preset forward.
   if (["themes/compact-clean.html", "themes/compact-glass.html", "themes/vertical-chat.html", "stream-chat.html"].indexOf(templatePath.split("?")[0]) !== -1) {
@@ -4775,7 +4950,7 @@ function setupPageLinks(hideLinks, baseURL, streamID, password) {
     // List of parameters to ignore (TTS-related and standard ones)
     const ignoreParams = ['session', 'password', 'cohostauth', 'localserver', 'localserverport'];
   const ttsRelatedParams = [
-    'ttsprovider', 'lang', 'voice', 'rate', 'pitch',
+    'ttsprovider', 'ttslowlatency', 'ttschatlimit', 'ttscatchup', 'ttssavephrases', 'ttshost', 'ttspronounce', 'melovoice', 'supertonicvoice', 'supertoniclang', 'supertonicdevice', 'lang', 'voice', 'rate', 'pitch',
     'elevenlabskey', 'elevenlabsmodel', 'elevenlabsvoice', 'elevenlatency', 'elevenstability', 
     'elevensimilarity', 'elevenstyle', 'elevenspeakerboost', 'elevenrate',
     'googleapikey', 'googlevoice', 'googleaudioprofile', 'googlerate', 'googlelang',
@@ -4888,6 +5063,9 @@ function setupPageLinks(hideLinks, baseURL, streamID, password) {
     const link = document.getElementById(id);
     if (link) link.href = buildGeneratedUrl("docs/games-gallery.html", `session=${encodeURIComponent(streamID)}${password}`, baseURL);
   });
+
+  const palsPicker = document.getElementById("pixelpals-picker");
+  if (palsPicker) palsPicker.href = buildGeneratedUrl("docs/pixel-pals.html", "", baseURL);
 
   const remoteControlUrl = document.getElementById("remote_control_url");
   if (remoteControlUrl) {
@@ -5078,6 +5256,17 @@ function removeTTSProviderParams(url, selectedProvider=null) {
         speechify: ['speechifykey', 'speechifyvoice','voicespeechify' ,'speechifymodel','speechifylang','speechifyspeed'],
         edge: ['voiceedge', 'edgerate', 'edgepitch'],
         kokoro: ['kokoro', 'kokorotts', 'kokorokey', 'voicekokoro', 'kokorospeed', 'korospeed', 'kokorodevice', 'kokorobackend', 'kokorodtype', 'kokoroprecision', 'kokororuntime', 'kokoroplayback', 'kokorowasm', 'kokorowebgpu'],
+        phonon: ['phononvoice'],
+        nanoedge: ['nanoedgevoice'],
+        kale: ['kalevoice'],
+        mesm: ['mesmvoice'],
+        sano: ['sanovoice'],
+        paradee: ['paradeevoice'],
+        kaletiny: ['kaletinyvoice'],
+        kittenmini: ['kittenminivoice'],
+        kittenpico: ['kittenpicovoice'],
+        melo: ['melovoice'],
+        supertonic: ['supertonicvoice', 'supertoniclang', 'supertonicdevice'],
         kitten: ['kitten', 'kittentts', 'kittenvoice', 'kittenspeed', 'kittensamplerate', 'kittenmodel', 'kittenplayback'],
         piper: ['piper', 'pipertts', 'pipervoice', 'piperspeed'],
         espeak: ['espeak', 'espeaktts', 'espeakvoice', 'espeakspeed', 'espeakpitch', 'espeakvariant'],
@@ -5102,6 +5291,7 @@ function removeTTSProviderParams(url, selectedProvider=null) {
     .filter(provider => provider !== selectedProvider)
     .flatMap(provider => providerParams[provider]);
 	
+  if (!(window.ninjafy || window.electronApi)) paramsToRemove.push("ttshost");
   if (selectedProvider=="system"){
 	  paramsToRemove.push("ttsprovider");
   }
@@ -5230,7 +5420,7 @@ function processObjectSetting(key, settingObj, sync, paramNums, response) { // A
                     refreshCommaTagInput(ele.id || key);
                 } else if (userTypes.includes(ele.id) || userTypes.includes(key)) {
                     updateUsernameList(ele.id || key);
-                } else if (sourceTypes.includes(ele.id) || sourceTypes.includes(key) || sourceSelectTagInputs.includes(ele.id)) {
+                } else if (sourceSelectTagInputs.includes(ele.id) || sourceSelectTagInputs.includes(key)) {
                     updateSourceTypeList(ele.id || key);
                 }
             }
@@ -5265,6 +5455,13 @@ function processObjectSetting(key, settingObj, sync, paramNums, response) { // A
 
                     ele.value = storedValue;
 
+                    // Settings can restore the provider before its Piper voice.
+                    if (key === "pipervoice") {
+                        const suffix = Number(paramNum) === 1 ? '' : String(paramNum);
+                        if (document.getElementById('ttsProvider' + suffix)?.value === 'piper') {
+                            showCompactTtsVoices('piper', suffix);
+                        }
+                    }
                     if (key == "ttsprovider" && paramNum == 2) {
                         handleTTSProvider2Visibility(ele.value);
                     } else if (key == "ttsprovider" && paramNum == 10) {
@@ -5417,7 +5614,7 @@ function processObjectSetting(key, settingObj, sync, paramNums, response) { // A
             updateSettings(ele, sync);
             if (userTypes.includes(key)) {
                 updateUsernameList(key);
-            } else if (sourceTypes.includes(key) || sourceSelectTagInputs.includes(key)) {
+            } else if (sourceSelectTagInputs.includes(key) || key.startsWith("botReplyMessageSource")) {
                 updateSourceTypeList(key);
             } else if (key === 'viewerCountOrder') {
                 renderViewerCountOrder();
@@ -6204,6 +6401,7 @@ function hydratePopupFromStartupSettings(response) {
 		return true;
 	}
 	popupStartupSettingsHydrated = true;
+	updateSpotifyConnectionStatus(response.settings);
 	update(response, false);
 	return true;
 }
@@ -7163,6 +7361,7 @@ function isOpenAITTSProvider(provider) {
 
 // Handle TTS provider visibility
 function handleTTSProviderVisibility(provider) {
+    showCompactTtsVoices(provider, '');
     // Hide all TTS elements
     ["edgeTTS", "systemTTS", "elevenlabsTTS", "googleTTS", "geminiTTS", "fishTTS", "speechifyTTS", "kokoroTTS", "kittenTTS", "openaiTTS", "piperTTS", "espeakTTS"].forEach(id => {
         document.getElementById(id)?.classList.add("hidden");
@@ -7199,6 +7398,7 @@ function handleTTSProviderVisibility(provider) {
 
 // Handle secondary TTS provider visibility
 function handleTTSProvider10Visibility(provider) {
+    showCompactTtsVoices(provider, '10');
     // Hide all TTS10 elements
     ["edgeTTS10", "systemTTS10", "elevenlabsTTS10", "googleTTS10", "geminiTTS10", "fishTTS10", "speechifyTTS10", "kokoroTTS10", "kittenTTS10", "openaiTTS10", "piperTTS10", "espeakTTS10"].forEach(id => {
         document.getElementById(id)?.classList.add("hidden");
@@ -7235,6 +7435,7 @@ function handleTTSProvider10Visibility(provider) {
 
 // Handle featured TTS provider visibility (param2)
 function handleTTSProvider2Visibility(provider) {
+    showCompactTtsVoices(provider, '2');
     // Hide all TTS2 elements
     ["edgeTTS2", "systemTTS2", "elevenlabsTTS2", "googleTTS2", "geminiTTS2", "fishTTS2", "speechifyTTS2", "kokoroTTS2", "kittenTTS2", "openaiTTS2", "piperTTS2", "espeakTTS2"].forEach(id => {
         document.getElementById(id)?.classList.add("hidden");
@@ -7271,6 +7472,7 @@ function handleTTSProvider2Visibility(provider) {
 
 // Handle Flow Actions TTS provider visibility (param18)
 function handleTTSProvider18Visibility(provider) {
+    showCompactTtsVoices(provider, '18');
     // Hide all TTS18 elements
     ["edgeTTS18", "systemTTS18", "elevenlabsTTS18", "googleTTS18", "geminiTTS18", "fishTTS18", "speechifyTTS18", "kokoroTTS18", "kittenTTS18", "openaiTTS18", "piperTTS18", "espeakTTS18"].forEach(id => {
         document.getElementById(id)?.classList.add("hidden");
@@ -8054,11 +8256,13 @@ function openGalleryWithSession(event) {
 
 function updateStudioLinks() {
 	var betaStudio = baseURL.indexOf("https://beta.socialstream.ninja/") === 0;
-	var links = document.querySelectorAll('.misc-links a[href*="socialstream.ninja/overlays/"], a.studio-link, #overlay-gallery-link, #footer-overlay-gallery-link');
+	var links = document.querySelectorAll('.misc-links a[href*="socialstream.ninja/overlays/"], a.studio-link, #overlay-gallery-link, #footer-overlay-gallery-link, ' +
+		'a[href*="socialstream.ninja/tts-compare.html"], a[href*="socialstream.ninja/docs/local-tts.html"]');
 	for (var i = 0; i < links.length; i++) {
 		var link = links[i];
 		if (link.origin !== "https://socialstream.ninja" && link.origin !== "https://beta.socialstream.ninja") continue;
 		link.hostname = betaStudio ? "beta.socialstream.ninja" : "socialstream.ninja";
+		if (link.pathname === "/tts-compare.html" || link.pathname === "/docs/local-tts.html") continue;
 		if (link.pathname === "/overlays/" || link.pathname === "/overlays/index.html") {
 			link.pathname = betaStudio ? "/overlays/index.html" : "/overlays/";
 		}
@@ -9187,6 +9391,7 @@ function handleOptionSetting(ele, sync) {
     if (settingValue === "ttsProvider") {
 		
         const suffix = settingType === 'optionsetting2' ? '2' : (settingType === 'optionsetting10' ? '10' : (settingType === 'optionsetting18' ? '18' : ''));
+        showCompactTtsVoices(ele.value, suffix);
         const ttsProviderElements = [
             `systemTTS${suffix}`, `elevenlabsTTS${suffix}`, `googleTTS${suffix}`, `geminiTTS${suffix}`,
             `edgeTTS${suffix}`, `fishTTS${suffix}`, `speechifyTTS${suffix}`, `kokoroTTS${suffix}`, `kittenTTS${suffix}`, `openaiTTS${suffix}`, `piperTTS${suffix}`, `espeakTTS${suffix}`
@@ -9613,6 +9818,11 @@ function updateSettings(ele, sync = true, value = null) {
         ele = this;
     }
 
+    // Restore the fields on startup. Only the selected game or chat preset owns their URL options.
+    if ((ele.dataset.param20 || ele.dataset.optionparam20 || ele.dataset.textparam20 || ele.dataset.param30 || ele.dataset.optionparam30) && ele.closest) {
+        const group = ele.closest("#turbobluff-config, #echokeep-config, #honeycomb-config, #lanternlake-config, #fossilclub-config, #shuttersafari-config, #break-puzzles-config, #chat-races-config, #rotation-config, #pixelpals-config, #homepage-chat-options");
+        if (group && group.style.display === "none") return;
+    }
     // Keep the existing simpletts2 setting while presenting a positive name switch.
     if (ele.dataset.readSender) {
         const stored = document.querySelector('[data-param' + ele.dataset.readSender + '="simpletts2"]');
@@ -10983,6 +11193,9 @@ function refreshLinks(){
     document.body.classList.remove("hidelinks");
   }
   syncChatOverlayTemplateLinkFromDock();
+  document.querySelectorAll("select[data-font-size-input]").forEach(function (select) {
+    if (window.syncOverlaySizeMenu) syncOverlaySizeMenu(select, document.getElementById(select.dataset.fontSizeInput));
+  });
   updatePhraseGuessLink();
   updateViewerTriggerLinks();
   updateStreamElementsImporterLink();
@@ -11263,6 +11476,11 @@ try {
 				mergeHandleStatusFromBackground(request.forPopup.handleStatus);
 			}
 
+			if (request.forPopup.spotifyConnectionChanged) {
+				chrome.runtime.sendMessage({ cmd: "getOnOffState" }, response => {
+					if (!chrome.runtime.lastError) updateSpotifyConnectionStatus(response?.settings);
+				});
+			}
 			if (request.forPopup.spotifyAuthResult) {
 				handleSpotifyAuthResultFromBackground(request.forPopup.spotifyAuthResult);
 			}
@@ -12150,13 +12368,14 @@ const TTSManager = {  // this is for testing the audio I think; not for managing
         };
         const systemLanguageSelect = section === "2" ? document.getElementById('languageSelect2') : getId('systemLanguageSelect');
         const systemLanguageEnabled = getParam('lang');
+        const provider = this.getProviderSelect(section)?.value || "system";
         const openaiVoiceSelect = getId('openaiVoiceSelect');
         const openaiModelSelect = document.querySelector(`[data-optionparam${sectionKey}="openaimodel"]`);
         const settings = {
             // Global settings
             speech: getParam('speech'),
             volume: getParam('volume') ? getNumber('volume', 1.0) : 1.0,
-			service: this.getProviderSelect(section)?.value || "system",
+            service: provider,
             edge: { voice: getOption("voiceedge", "en-US-EmmaMultilingualNeural"), rate: Number(getOption("edgerate", "1")) },
             
             // System TTS settings
@@ -12182,9 +12401,16 @@ const TTSManager = {  // this is for testing the audio I think; not for managing
                 speed: getParam('espeakspeed') ? getNumber('espeakspeed', 140) : 140
             },
             piper: {
+                voice: getId('piperVoiceSelect')?.value,
+                stream: !!window.SSNPiperVoices?.[getId('piperVoiceSelect')?.value],
                 speed: getParam('piperspeed') ? getNumber('piperspeed', 1.0) : 1.0
             },
 
+            lowLatency: !!getParam('ttslowlatency'),
+            compact: provider === 'supertonic' ? {
+                voice: getOption('supertoniclang', 'na') + '-' + getOption('supertonicvoice', 'F1'),
+                device: getOption('supertonicdevice', 'auto'), stream: true
+            } : window.SSNCompactVoices?.[provider] ? { voice: getOption(provider + 'voice'), stream: true } : null,
             // Kitten TTS settings
             kitten: {
                 voice: getId('kittenVoiceSelect')?.selectedOptions[0]?.value || "expr-voice-4-f",
@@ -12309,19 +12535,25 @@ const TTSManager = {  // this is for testing the audio I think; not for managing
     },
     
     testTTS(section = "") {
-        const testPhrase = getLocalTtsSample(this.getProviderSelect(section)?.value,
-            document.getElementById((this.getProviderSelect(section)?.value === 'edge' ? 'edgeVoiceSelect' : 'kokoroVoiceSelect') + section)?.value,
+        const provider = this.getProviderSelect(section)?.value || "system";
+        if (provider === 'supertonic' && window.location.protocol !== 'moz-extension:' &&
+                !window.SSNNeuralTTS?.supertonicAccepted()) {
+            showSupertonicTerms(section).then(() => document.querySelector('#supertonicTerms' + section + ' button')?.focus())
+                .catch(error => this.showFeedback(error.message, 'error', section));
+            return;
+        }
+        const testPhrase = getLocalTtsSample(provider,
+            document.getElementById((provider === 'supertonic' ? 'supertonicLang' : provider + 'VoiceSelect') + section)?.value,
             document.getElementById('piperVoiceSelect' + section)?.value,
             document.getElementById('espeakVoiceSelect' + section)?.value,
             document.getElementById('googleVoiceName' + section)?.value ||
                 (document.querySelector('[data-param' + (section || '1') + '="googlelang"]')?.checked
                     ? document.getElementById('googleLanguageSelect' + section)?.value : ''));
-        const provider = this.getProviderSelect(section)?.value || "system";
         if (provider === 'edge' && !getEdgeTtsBridge()) {
             updateEdgeTtsAvailability(section);
             return;
         }
-        if (window.location.protocol === "moz-extension:" && ["kokoro", "kitten", "piper"].includes(provider)) {
+        if (window.location.protocol === "moz-extension:" && (["kokoro", "kitten", "piper"].includes(provider) || window.SSNCompactVoices?.[provider])) {
             this.showFeedback("This voice engine is not included in the Firefox extension. Select eSpeak, System TTS or a TTS service.", 'error', section, 0);
             return;
         }
@@ -12430,13 +12662,17 @@ const TTSManager = {  // this is for testing the audio I think; not for managing
                 if (!this.premiumQueueActive) await this.edgeTTS(text, settings, section);
             } else if (settings.service == "kokoro") {
                 if (!this.premiumQueueActive) {
-                    if (settings.kokoro.background || settings.kokoro.stream || settings.kokoro.dtype === 'fp32') await this.neuralTTS(text, settings, section);
+                    if (settings.lowLatency || settings.kokoro.background || settings.kokoro.stream || settings.kokoro.dtype === 'fp32' ||
+                        /^[fih][fm]_/.test(settings.kokoro.voice)) await this.neuralTTS(text, settings, section);
                     else await this.kokoroTTS(text, settings, section);
                 }
             } else if (settings.service == "espeak") {
                 await this.espeakTTS(text, settings, section);
             } else if (settings.service == "piper") {
-                await this.piperTTS(text, settings, section);
+                if (settings.piper.stream) await this.neuralTTS(text, settings, section);
+                else await this.piperTTS(text, settings, section);
+            } else if (window.SSNCompactVoices?.[settings.service]) {
+                if (!this.premiumQueueActive) await this.neuralTTS(text, settings, section);
             } else if (settings.service == "kitten") {
                 if (!this.premiumQueueActive) {
                     if (settings.kitten.model !== 'legacy') await this.neuralTTS(text, settings, section);
@@ -12464,16 +12700,29 @@ const TTSManager = {  // this is for testing the audio I think; not for managing
             if (!window.SSNNeuralTTS) await import('./shared/tts/neural-client.js');
             if (this.neuralTest !== token) return;
             if (!this.neuralClient) this.neuralClient = new window.SSNNeuralTTS.Client();
-            const local = settings.service === 'kokoro' ? settings.kokoro : settings.kitten;
+            const local = settings.compact || settings[settings.service];
+            const started = performance.now();
+            let firstAudio;
             const result = await this.neuralClient.speak({
                 engine: settings.service, text, voice: local.voice, model: local.model || 'nano',
                 speed: local.rate || local.speed || 1, device: local.device || 'auto', dtype: local.dtype || 'auto',
-                mac: /Mac/i.test(navigator.platform || navigator.userAgent), stream: !!local.stream, volume: settings.volume
+                mac: /Mac/i.test(navigator.platform || navigator.userAgent), stream: !!local.stream || settings.lowLatency,
+                playbackOnly: !!local.stream || settings.lowLatency, volume: settings.volume,
+                // Reuse the same Supertonic worker when previewing panels with different warmup settings.
+                threads: settings.lowLatency || settings.service === 'supertonic' ? 4 : 1
             }, {
                 onProgress: progress => { if (this.neuralTest === token && progress.message) this.showFeedback(progress.message, 'info', section, 0); },
-                onStart: () => { if (this.neuralTest === token) this.setTestRunning(section, true, "Playing..."); }
+                onStart: () => {
+                    if (this.neuralTest !== token || firstAudio !== undefined) return;
+                    firstAudio = Math.round(performance.now() - started);
+                    this.setTestRunning(section, true, "Playing...");
+                }
             });
-            if (this.neuralTest === token) this.showFeedback("Audio played here on " + (result.device === 'webgpu' ? 'GPU' : 'CPU') + ". Check OBS playback separately.", 'success', section);
+            if (this.neuralTest === token) {
+                const device = result.device === 'webgpu' ? 'GPU' : 'CPU';
+                const timing = result.cached ? 'Replayed from memory.' : 'First audio ready in ' + firstAudio + ' ms.';
+                this.showFeedback('Audio played here on ' + device + '. ' + timing + ' Check OBS playback separately.', 'success', section);
+            }
         } catch (error) {
             if (this.neuralTest === token) this.showFeedback(error.message, 'error', section, 0);
         } finally {
@@ -13564,6 +13813,7 @@ const PollManager = {
             multipleChoiceOptions: document.querySelector('[data-textsetting="multipleChoiceOptions"]').value,
             pollMatchMode: document.querySelector('[data-optionsetting="pollMatchMode"]')?.value || 'exact',
             pollStyle: document.querySelector('[data-optionsetting="pollStyle"]').value,
+            pollFontFamily: document.getElementById('poll-font-family').value,
             pollFontSize: document.querySelector('[data-numbersetting="pollFontSize"]').value,
             pollTimer: document.querySelector('[data-numbersetting="pollTimer"]').value,
             pollTimerState: document.querySelector('[data-setting="pollTimerState"]').checked,
@@ -13598,6 +13848,7 @@ const PollManager = {
             multipleChoiceOptions: '',
             pollMatchMode: 'exact',
             pollStyle: 'default',
+            pollFontFamily: '',
             pollFontSize: 100,
             pollTimer: 60,
             pollTimerState: false,
@@ -13612,6 +13863,7 @@ const PollManager = {
             '[data-textsetting="multipleChoiceOptions"]': defaultSettings.multipleChoiceOptions,
             '[data-optionsetting="pollMatchMode"]': defaultSettings.pollMatchMode,
             '[data-optionsetting="pollStyle"]': defaultSettings.pollStyle,
+            '[data-optionsetting="pollFontFamily"]': defaultSettings.pollFontFamily,
             '[data-numbersetting="pollFontSize"]': defaultSettings.pollFontSize,
             '[data-numbersetting="pollTimer"]': defaultSettings.pollTimer,
             '[data-setting="pollTimerState"]': defaultSettings.pollTimerState,
@@ -13649,6 +13901,7 @@ const PollManager = {
             '[data-textsetting="multipleChoiceOptions"]': poll.settings.multipleChoiceOptions,
             '[data-optionsetting="pollMatchMode"]': poll.settings.pollMatchMode || 'exact',
             '[data-optionsetting="pollStyle"]': poll.settings.pollStyle,
+            '[data-optionsetting="pollFontFamily"]': poll.settings.pollFontFamily || '',
             '[data-numbersetting="pollFontSize"]': poll.settings.pollFontSize || 100,
             '[data-numbersetting="pollTimer"]': poll.settings.pollTimer,
             '[data-setting="pollTimerState"]': poll.settings.pollTimerState,
@@ -14273,24 +14526,17 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 			const addContainer = document.createElement('div');
 			addContainer.className = 'add-username-container';
 			
-			const sourceControl = input.dataset.userSourceSelect === 'true'
-				? `<select id="new${id}Type"><option value="" selected>All sources</option></select>`
-				: `<input type="text" id="new${id}Type" placeholder="Source type (optional)" list="popupSourceTypesList">`;
 			addContainer.innerHTML = `
 				<input type="text" id="new${id}" placeholder="Add username">
-				${sourceControl}
-				<button id="add${id}">Add</button>
+				<select id="new${id}Type"><option value="" selected data-translate="all-sources">All sources</option></select>
+				<button id="add${id}" data-translate="captions-add">Add</button>
 			`;
 			
 			container.parentNode.classList.add("isolate");
 			container.parentNode.insertBefore(listContainer, container.nextSibling);
 			container.parentNode.insertBefore(addContainer, listContainer.nextSibling);
 			const sourceInput = document.getElementById(`new${id}Type`);
-			if (input.dataset.userSourceSelect === 'true') {
-				setupLazySourceSelect(sourceInput, true);
-			} else {
-				setupLazySourceInput(sourceInput);
-			}
+			setupSourcePicker(sourceInput, input.dataset.userSourceSelect !== 'true', container.querySelector('[data-translate]'));
 		  }
 		});
 		
@@ -14311,11 +14557,6 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 			  const username = input.value.trim();
 			  if (username) {
 				addUsername(username, type);
-				input.value = '';
-				const sourceInput = document.getElementById(`new${type}Type`);
-				if (sourceInput) {
-				  sourceInput.value = '';
-				}
 			  }
 			});
 
@@ -14335,7 +14576,7 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 		const addUserDisplayAliasButton = document.getElementById('addUserDisplayAlias');
 		const userDisplayAliasSource = document.getElementById('newUserDisplayAliasType');
 		if (userDisplayAliasSource) {
-			setupLazySourceInput(userDisplayAliasSource);
+			setupSourcePicker(userDisplayAliasSource, true, document.getElementById('userDisplayAliasesLabel'));
 		}
 		if (userDisplayAliasList) {
 			userDisplayAliasList.addEventListener('click', function(e) {
@@ -14362,97 +14603,6 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 		console.error(e);
 	}
 
-	try {
-		
-		const textInputs = document.querySelectorAll('.textInputContainer');
-		textInputs.forEach(container => {
-			const input = container.querySelector('.textInput');
-			if (!input) return;
-			
-			const id = input.id;
-			if (sourceTypes.includes(id)) {
-				input.classList.add('hidden');
-				
-				const listContainer = document.createElement('div');
-				listContainer.className = 'source-list-container';
-				listContainer.id = `${id}List`;
-				
-				const addContainer = document.createElement('div');
-				addContainer.className = 'add-source-container';
-				
-				addContainer.innerHTML = `
-					<input type="text" id="new${id}Type" placeholder="Source type" list="popupSourceTypesList">
-					<button id="add${id}">Add</button>
-				`;
-				
-				container.parentNode.classList.add("isolate");
-				container.parentNode.insertBefore(listContainer, container.nextSibling);
-				container.parentNode.insertBefore(addContainer, listContainer.nextSibling);
-				setupLazySourceInput(document.getElementById(`new${id}Type`));
-			}
-		});
-		
-		sourceTypes.forEach(type => {
-			try {
-				document.getElementById(`${type}List`).addEventListener('click', (e) => {
-					if (e.target.classList.contains('remove-source')) {
-						removeSourceType(
-							e.target.dataset.sourceType,
-							type
-						);
-					}
-				});
-				document.getElementById(`add${type}`).addEventListener('click', () => {
-					const input = document.getElementById(`new${type}Type`);
-					const sourceType = input.value.trim();
-					if (sourceType) {
-						addSourceType(sourceType, type);
-						input.value = '';
-					}
-				});
-				updateSourceTypeList(type);
-			} catch(e) {
-				console.error(e);
-			}
-		});
-		
-	} catch(e){
-		console.error(e);
-	}
-	
-	// Setup source selection for bot reply inputs - simple approach without MutationObserver
-	try {
-		// Just setup any existing bot reply source inputs on page load
-		setTimeout(() => {
-			document.querySelectorAll('[id^="botReplyMessageSource"]').forEach(input => {
-				if (input.id) {
-					setupSourceSelection(input.id);
-				}
-			});
-		}, 200);
-		
-	} catch(e) {
-		console.error("Error setting up bot reply source selection:", e);
-	}
-	
-	// Initialize existing username lists
-/* 	userTypes.forEach(type => {
-	  try {
-		updateUsernameList(type);
-	  } catch(e) {
-		console.error(e);
-	  }
-	});
-	
-	// Initialize existing source type lists
-	sourceTypes.forEach(type => {
-		try {
-			updateSourceTypeList(type);
-		} catch(e) {
-			console.error(e);
-		}
-	}); */
-	
 	setupLazyFontDropdowns();
 	setTimeout(function(){
 		if (typeof PollManager !== 'undefined') {
@@ -14708,6 +14858,11 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 		var explicitLabel = element.getAttribute('data-search-label');
 		if (explicitLabel) {
 			return explicitLabel;
+		}
+		// A platform search matches the picker row, whose only visible text is the Add button.
+		if (element.matches('.add-source-container, .add-username-container')) {
+			var picker = element.querySelector('select[data-lazy-source-select]');
+			if (picker) element = picker.labels[0] || document.getElementById(picker.getAttribute('aria-labelledby')) || element;
 		}
 		// Read the complete row: its first span may be an icon or an empty switch slider.
 		var parts = [];
@@ -16071,17 +16226,7 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 	const spotifySignOutButton = document.getElementById('spotifySignOutButton');
 	
 	if (spotifyAuthButton) {
-		// Check if already authenticated (tokens are stored in settings object)
-		chrome.storage.local.get(['settings'], function(result) {
-			if (result.settings && result.settings.spotifyAccessToken) {
-				spotifyAuthStatus.style.display = 'inline';
-				spotifyAuthButton.querySelector('span').textContent = '🔄 Reconnect';
-				if (spotifySignOutButton) {
-					spotifySignOutButton.style.display = 'inline-block';
-				}
-			}
-		});
-		
+
 		// Manual callback helper (SSAPP primary, extension fallback when chrome.identity is unavailable)
 		const callbackDiv = document.createElement('div');
 		callbackDiv.style.marginTop = '10px';
@@ -16122,7 +16267,7 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 						console.log("Manual callback result:", response);
 						if (response && response.success) {
 							spotifyAuthStatus.style.display = 'inline';
-							spotifyAuthButton.querySelector('span').textContent = '🔄 Reconnect';
+							setSpotifyAuthLabel('reconnect');
 						if (spotifySignOutButton) {
 							spotifySignOutButton.style.display = 'inline-block';
 							}
@@ -16176,7 +16321,7 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 			
 			// Disable button during auth
 			spotifyAuthButton.disabled = true;
-			spotifyAuthButton.querySelector('span').textContent = '⏳ Connecting...';
+			setSpotifyAuthLabel('connecting');
 			
 			console.log('Attempting Spotify auth...');
 			
@@ -16192,7 +16337,7 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 
 					if (response && response.success) {
 						spotifyAuthStatus.style.display = 'inline';
-						spotifyAuthButton.querySelector('span').textContent = '🔄 Reconnect';
+						setSpotifyAuthLabel('reconnect');
 						if (spotifySignOutButton) {
 							spotifySignOutButton.style.display = 'inline-block';
 						}
@@ -16213,7 +16358,7 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 						} else if (response.message && response.message.includes('authorization')) {
 							// For SSAPP, the OAuth window opened - wait for callback.
 							console.log('OAuth window opened - waiting for authorization');
-							spotifyAuthButton.querySelector('span').textContent = '⏳ Waiting for authorization...';
+							setSpotifyAuthLabel('waiting');
 							if (window.ssapp && callbackDiv) {
 								setTimeout(() => {
 									if (!spotifyAuthStatus.style.display || spotifyAuthStatus.style.display === 'none') {
@@ -16230,7 +16375,7 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 					} else if (response?.waitingForManualCallback || response?.waitingForCallback) {
 						spotifyAuthButton.disabled = true;
 						const waitingForManual = !!response.waitingForManualCallback;
-						spotifyAuthButton.querySelector('span').textContent = '⏳ Waiting for authorization...';
+						setSpotifyAuthLabel('waiting');
 
 						if (callbackDiv) {
 							callbackDiv.style.display = waitingForManual ? 'block' : 'none';
@@ -16266,7 +16411,7 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 							alert(waitMessage);
 						}
 					} else {
-						spotifyAuthButton.querySelector('span').textContent = '🔗 Connect to Spotify';
+						setSpotifyAuthLabel('connect');
 						const errorCode = response?.errorCode || 'SPOTIFY_OAUTH_ERROR';
 						const errorMsg = getSpotifyAuthErrorMessage(response);
 						console.error(`Spotify auth failed [${errorCode}]:`, errorMsg, response);
@@ -16311,8 +16456,10 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 						// Update UI
 						spotifyAuthStatus.style.display = 'none';
 						spotifySignOutButton.style.display = 'none';
-						spotifyAuthButton.querySelector('span').textContent = '🔗 Connect to Spotify';
+						setSpotifyAuthLabel('connect');
 						
+						updateSpotifyConnectionStatus({});
+
 						// Clear any manual callback inputs if present
 						const callbackDiv = document.getElementById('spotifyCallbackDiv');
 						if (callbackDiv) {
@@ -16338,7 +16485,7 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 	if (spotifySetupGuide) {
 		spotifySetupGuide.addEventListener('click', function() {
 			// Open spotify.html in a new tab to show setup instructions
-			const spotifyGuideUrl = chrome.runtime.getURL('spotify.html');
+			const spotifyGuideUrl = chrome.runtime.getURL('spotify.html') + getSelectedTranslationLinkParam().replace(/^&/, '?');
 			chrome.tabs.create({ url: spotifyGuideUrl });
 		});
 	}
@@ -16480,6 +16627,49 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 			window.SSNStreamPacks.addOptions(packSelect);
 			packSelect.onchange = function () { gamesSelector.dispatchEvent(new Event('change')); };
 		}
+		const palsConfig = document.getElementById('pixelpals-config');
+		const crowdConfig = document.getElementById('walking-crowd-config');
+		const palsTheme = document.getElementById('pixelpals-theme');
+		function usesConsolePals() {
+			return palsTheme.value === 'nes' || palsTheme.value === 'n64' || palsTheme.value === 'crossover';
+		}
+		function activePalsField(field) {
+			if (field.closest('#pixelpals-crossover-options')) return palsTheme.value === 'crossover';
+			if (field.id === 'pixelpals-sprites') return !usesConsolePals();
+			return usesConsolePals() || !field.closest('#pixelpals-console-options');
+		}
+		function updatePalsPreview() {
+			const preview = new URL('games/pixelpals.html?demo', location.href);
+			[palsConfig, crowdConfig].forEach(function(group) {
+				group.querySelectorAll('[data-optionparam20], [data-textparam20]').forEach(function(field) {
+					if (!activePalsField(field)) return;
+					if (field.value && field.checkValidity()) preview.searchParams.set(field.dataset.optionparam20 || field.dataset.textparam20, field.value);
+				});
+			});
+			if (document.getElementById('pixelpals-noauto').checked) preview.searchParams.set('noauto','');
+			document.getElementById('pixelpals-preview').href = preview.href;
+			const picker = document.getElementById('pixelpals-picker');
+			const link = new URL(picker.href);
+			const theme = preview.searchParams.get('theme');
+			const consoleTheme = usesConsolePals();
+			document.getElementById('pixelpals-console-options').hidden = !consoleTheme;
+			document.getElementById('pixelpals-crossover-options').hidden = theme !== 'crossover';
+			document.getElementById('pixelpals-sprites').parentElement.hidden = consoleTheme;
+			link.search = '';
+			if (theme) link.searchParams.set('theme', theme);
+			const pack = consoleTheme ? 'palpack' : 'sprites';
+			if (preview.searchParams.has(pack)) link.searchParams.set(pack, preview.searchParams.get(pack));
+			if (theme === 'crossover' && preview.searchParams.has('palfavorites')) link.searchParams.set('palfavorites',preview.searchParams.get('palfavorites'));
+			picker.href = link.href;
+		}
+		if (palsConfig && crowdConfig) {
+			palsConfig.addEventListener('input', updatePalsPreview);
+			palsConfig.addEventListener('change', function(event) {
+				if (event.target === palsTheme && gamesSelector.value === 'games/pixelpals.html') gamesSelector.dispatchEvent(new Event('change'));
+				else updatePalsPreview();
+			});
+			crowdConfig.addEventListener('input', updatePalsPreview);
+		}
 		const raceConfig = document.getElementById('grandprix-config');
 		function updateRacePreview() {
 			const preview = new URL('games/grandprix.html?demo', location.href);
@@ -16511,6 +16701,8 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 			if (!this.value) configSection = document.getElementById('general-game-config');
 			else if (this.value === 'games.html') configSection = document.getElementById('game-config');
 			else if (gameType && ['chatcrowd', 'monstermob', 'bitbunch', 'petparade', 'pixelheroes', 'botsquad', 'moonwalkers'].includes(gameType[1])) configSection = document.getElementById('walking-crowd-config');
+			else if (gameType && ['vowelvault', 'linkword', 'mirrorflip', 'wiretrail', 'gemmath'].includes(gameType[1])) configSection = document.getElementById('break-puzzles-config');
+			else if (gameType && ['lanternlift', 'reefrush', 'skiweave', 'orbitdash'].includes(gameType[1])) configSection = document.getElementById('chat-races-config');
 			else if (gameType) configSection = document.getElementById(gameType[1] + '-config');
 			if (configSection) configSection.style.display = 'block';
 			gamesOptionsWrapper.style.display = configSection ? '' : 'none';
@@ -16544,9 +16736,10 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 					overlayDiv.raw = removeQueryParamWithValue(overlayDiv.raw, paramKey);
 					overlayDiv.raw = updateURL(paramValue, overlayDiv.raw);
 				});
-				container.querySelectorAll('input[data-optionparam20], select[data-optionparam20]').forEach(function(input) {
+				container.querySelectorAll('input[data-optionparam20], select[data-optionparam20], input[data-textparam20]').forEach(function(input) {
+					if (container === palsConfig && !activePalsField(input)) return;
 					if (!input.value || !input.checkValidity()) return;
-					const paramKey = input.dataset.optionparam20;
+					const paramKey = input.dataset.optionparam20 || input.dataset.textparam20;
 					overlayDiv.raw = removeQueryParamWithValue(overlayDiv.raw, paramKey);
 					overlayDiv.raw = updateURL(paramKey + '=' + encodeURIComponent(input.value), overlayDiv.raw);
 				});
@@ -16557,6 +16750,11 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 			overlayDiv.raw = buildGeneratedUrl(gamePath, params);
 			if (packParam && packSelect.value) overlayDiv.raw = updateURL(packParam + '=' + encodeURIComponent(packSelect.value), overlayDiv.raw);
 			applyCheckedGameParams(battleSelected ? battleOptionsWrapper : configSection);
+			if (palsConfig && configSection === palsConfig) {
+				crowdConfig.style.display = 'block';
+				applyCheckedGameParams(crowdConfig);
+				updatePalsPreview();
+			}
 			if (raceConfig && configSection === raceConfig) updateRacePreview();
 			setGeneratedLink(overlayDiv, overlayDiv.raw);
 		});
@@ -16579,6 +16777,24 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 				: getTranslation('spotlight-reset-unconfirmed', 'No confirmation. Open Spotlight Chat and try again.');
 		});
 	});
+	document.querySelectorAll("select[data-font-size-input]").forEach(function (select) {
+		const input = document.getElementById(select.dataset.fontSizeInput);
+		if (window.setupOverlaySizeMenu) setupOverlaySizeMenu(select, input, updateSettings);
+	});
+	document.getElementById("chat-font-family").onchange = function() {
+		const input = document.getElementById("chat-font-name");
+		const manual = document.getElementById("chat-font-custom").selected;
+		// Older profiles can have both the dropdown and a Spotlight font name saved.
+		if (!manual && input.value) {
+			input.value = "";
+			saveImportedLinkControl(input, "textparam30", "fontfamily", "");
+		}
+		updateSettings(this);
+		if (manual) {
+			if (input.value) updateSettings(input, false);
+			input.focus();
+		}
+	};
 	const overlaySelector = document.getElementById('overlay-preset-select');
 	if (overlaySelector) {
 		overlaySelector.addEventListener('change', function() {
@@ -17067,8 +17283,52 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 	}
 });
 
-function getLocalTtsSample(provider, kokoroVoice, piperVoice, espeakVoice, googleVoice) {
-    const voice = provider === 'edge' ? kokoroVoice : provider === 'kokoro' ? kokoroVoice : provider === 'piper' ? piperVoice : provider === 'espeak' ? espeakVoice : '';
+function getLocalTtsSample(provider, selectedVoice, piperVoice, espeakVoice, googleVoice) {
+    if (['sano', 'paradee', 'kittenmini', 'kittenpico', 'kokoro', 'espeak', 'melo', 'piper', 'supertonic'].includes(provider)) {
+        const id = (provider === 'espeak' ? espeakVoice : provider === 'piper' ? piperVoice : selectedVoice) || '';
+        if (provider === 'piper' && window.SSNPiperVoices?.[id]?.[1]) return window.SSNPiperVoices[id][1];
+        const lang = provider === 'kokoro' ? { f: 'fr', h: 'hi', i: 'it' }[id[0]] : id.split(/[-_]/)[0];
+        if (provider === 'supertonic') {
+            if (lang === 'na') return 'Hello everyone! Bienvenue sur le stream. こんにちは。';
+            if (lang === 'en') return 'Hello everyone! Thanks for joining the stream.';
+            if (lang === 'hr') return 'Pozdrav svima. Hvala što gledate. Što igramo danas?';
+            if (lang === 'lt') return 'Sveiki visi. Ačiū, kad žiūrite. Ką šiandien žaisime?';
+            const pack = Object.entries(window.SSNPiperVoices || {}).find(([key]) => key.startsWith(lang + '_'));
+            if (pack?.[1][1]) return pack[1][1];
+        }
+        const samples = {
+            ja: 'こんにちは。今日は何をしますか。',
+            ko: '안녕하세요. 오늘은 무엇을 할까요?',
+            zh: '大家好。今天我们玩什么游戏？',
+            ar: 'مَرْحَبًا بِكُمْ فِي الْبَثِّ الْمُبَاشِرِ.',
+            is: 'Góðan daginn. Takk fyrir að horfa á.',
+            de: 'Hallo, vielen Dank fürs Zuschauen. Was spielen wir heute?',
+            fr: 'Bonjour tout le monde, comment allez-vous ?',
+            hi: 'नमस्ते, आज हम कौन सा खेल खेलेंगे?',
+            it: 'Ciao, grazie per aver partecipato. A cosa giochiamo oggi?',
+            pt: 'Olá, obrigado por participar. O que vamos jogar hoje?',
+            ru: 'Привет, спасибо за участие. Во что играем сегодня?',
+            ca: 'Bon dia a tothom. Gràcies per participar. A què juguem avui?',
+            cs: 'Ahoj všichni. Děkuji za sledování. Co si dnes zahrajeme?',
+            da: 'Godmorgen alle sammen. Tak fordi du ser med. Hvad spiller vi i dag?',
+            fi: 'Hyvää huomenta kaikille. Kiitos kun tulit mukaan. Mitä tänään pelataan?',
+            el: 'Καλημέρα σε όλους. Σας ευχαριστώ που βλέπετε. Τι θα παίξουμε σήμερα;',
+            hu: 'Sziasztok! Köszönöm, hogy itt vagytok. Mit játszunk ma?',
+            id: 'Selamat pagi semua. Terima kasih sudah menonton. Hari ini kita main apa?',
+            no: 'Hei alle sammen. Takk for at dere ser på. Hva spiller vi i dag?',
+            ro: 'Bună ziua tuturor. Mulțumesc pentru participare. Ce jucăm astăzi?',
+            sv: 'Hej allihopa. Tack för att ni tittar. Vad spelar vi idag?',
+            nl: 'Hallo allemaal, bedankt voor het kijken. Wat spelen we vandaag?',
+            pl: 'Witam wszystkich. Dziękuję za oglądanie. W co dzisiaj gramy?',
+            ne: 'नमस्ते, आज हामी के खेल्दैछौं?',
+            sw: 'Habari, asante kwa kujiunga nasi.',
+            vi: 'Xin chào, cảm ơn bạn đã tham gia.',
+            tr: 'Herkese merhaba. Bugün ne oynuyoruz?'
+        };
+        if (samples[lang] && !(['piper', 'espeak'].includes(provider) && lang === 'pt')) return samples[lang];
+    }
+    const voice = ['sano', 'paradee', 'kittenmini', 'kittenpico', 'edge', 'kokoro', 'supertonic'].includes(provider) ? selectedVoice :
+        provider === 'piper' ? piperVoice : provider === 'espeak' ? espeakVoice : '';
     if (/^(e[fm]_|es(?:$|[_-]))/i.test(voice || '')) return 'Hola, gracias por participar. ¿Qué jugamos hoy?';
     if (/^(p[fm]_|pt(?:$|[_-]BR))/i.test(voice || '')) return 'Olá, obrigado por participar. O que vamos jogar hoje?';
     if (/^pt[_-]PT/.test(voice || '')) return 'Olá, obrigado por participares. O que vamos jogar hoje?';
@@ -17076,20 +17336,33 @@ function getLocalTtsSample(provider, kokoroVoice, piperVoice, espeakVoice, googl
     return 'The quick brown fox jumps over the lazy dog';
 }
 function setupLocalTtsLanguageFilters() {
-    document.querySelectorAll('select[id^="kokoroVoiceSelect"], select[id^="piperVoiceSelect"]').forEach(function(voices) {
+    document.querySelectorAll('select[id^="kokoroVoiceSelect"], select[id^="piperVoiceSelect"], select[id^="kittenpicoVoiceSelect"], select[id^="paradeeVoiceSelect"], select[id^="kittenminiVoiceSelect"], select[id^="sanoVoiceSelect"]').forEach(function(voices) {
         if (document.getElementById(voices.id + 'Language')) return;
         const filter = document.createElement('select');
         filter.id = voices.id + 'Language';
         filter.setAttribute('aria-label', 'Filter voices by language');
         filter.style.cssText = 'display:block;max-width:100%;margin:6px 0';
-        const choices = [['', 'All languages'], ['en', 'English'], ['es', 'Spanish'], ['pt', 'Portuguese']];
+        const languageOf = function(id) {
+            const codes = { a: 'en', b: 'en', e: 'es', p: 'pt', f: 'fr', i: 'it', h: 'hi' };
+            return /^[a-z][fm]_/.test(id) && voices.id.startsWith('kokoro') ? codes[id[0]] : id.slice(0, 2);
+        };
+        const names = { en: 'English', ar: 'Arabic', da: 'Danish', fi: 'Finnish', is: 'Icelandic', no: 'Norwegian', sv: 'Swedish', fr: 'French', de: 'German', hi: 'Hindi', it: 'Italian', pt: 'Portuguese', ru: 'Russian', es: 'Spanish',
+            cs: 'Czech', id: 'Indonesian', ko: 'Korean', zh: 'Mandarin Chinese', ne: 'Nepali', nl: 'Dutch',
+            ro: 'Romanian', sw: 'Swahili', tr: 'Turkish', vi: 'Vietnamese' };
+        if (voices.id.startsWith('piper')) {
+            for (const [id, [name]] of Object.entries(window.SSNPiperVoices || {})) names[languageOf(id)] = name;
+        }
+        const available = new Set(Array.from(voices.options, option => languageOf(option.value)));
+        const entries = Object.entries(names).filter(([id]) => available.has(id));
+        if (voices.id.startsWith('piper')) entries.sort((a, b) => a[1].localeCompare(b[1]));
+        const choices = [['', 'All languages'], ...entries];
         choices.forEach(function(choice) { filter.add(new Option(choice[1], choice[0])); });
         voices.parentNode.insertBefore(filter, voices);
         voices.addEventListener('change', function() { filter.dispatchEvent(new Event('change')); });
         filter.addEventListener('change', function() {
             Array.prototype.forEach.call(voices.options, function(option) {
                 const id = option.value;
-                const language = /^(a[fm]_|b[fm]_|en_)/.test(id) ? 'en' : /^(e[fm]_|es_)/.test(id) ? 'es' : /^(p[fm]_|pt_)/.test(id) ? 'pt' : '';
+                const language = languageOf(id);
                 // Preserve the saved voice even if it is outside the current filter.
                 option.hidden = !!filter.value && language !== filter.value && !option.selected;
             });
@@ -17151,6 +17424,10 @@ function attachEventBoardControls() {
         button.addEventListener('click', function () {
             var surface = button.dataset.boardPreset, n = surface === 'alerts' ? 25 : 17;
             var values = surface === 'alerts' ? { stack: true, keep: true, limit: '3', compact: true, transparent: true, hidemedia: true, hideprogress: true, layout: '', order: '' } : { audience: true, maxevents: '3', style: 'compact', layout: '', order: '', eventduration: '', operator: false };
+            if (button.dataset.timed) {
+                var seconds = Number(button.dataset.timed);
+                values = surface === 'alerts' ? { stack: true, keep: false, showtime: String(seconds * 1000) } : { eventduration: String(seconds) };
+            }
             beginPopupLinkRefreshBatch();
             Object.keys(values).forEach(function (param) {
                 document.querySelectorAll('[data-param' + n + '="' + param + '"], [data-optionparam' + n + '="' + param + '"], [data-numbersetting' + n + '="' + param + '"]').forEach(function (input) {

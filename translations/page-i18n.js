@@ -7,6 +7,7 @@
 		? document.currentScript.src
 		: new URL("./page-i18n.js", document.baseURI).href;
 	var interfaceLanguageOnly = document.currentScript && document.currentScript.hasAttribute("data-interface-language-only");
+	var preserveDocumentLanguage = document.currentScript && document.currentScript.hasAttribute("data-preserve-document-language");
 	var defaultContent = new Map();
 	var currentLanguage = "en-us";
 	var currentTranslation = { innerHTML: {} };
@@ -68,6 +69,7 @@
 		root.querySelectorAll("[data-page-translate]").forEach(function (element) {
 			var fallback = rememberDefault(element, "innerHTML");
 			element.innerHTML = lookup(element.dataset.pageTranslate, fallback);
+			if (preserveDocumentLanguage) { element.lang = currentLanguage; element.dir = "auto"; }
 		});
 		root.querySelectorAll("[data-page-title]").forEach(function (element) {
 			var fallback = rememberDefault(element, "title");
@@ -77,8 +79,10 @@
 			var fallback = rememberDefault(element, "alt");
 			element.alt = lookup(element.dataset.pageAlt, fallback);
 		});
-		document.documentElement.lang = currentLanguage;
-		document.documentElement.dir = currentLanguage === "ar" ? "rtl" : "ltr";
+		if (!preserveDocumentLanguage) {
+			document.documentElement.lang = currentLanguage;
+			document.documentElement.dir = currentLanguage === "ar" ? "rtl" : "ltr";
+		}
 	}
 
 	async function setLanguage(value) {

@@ -1233,6 +1233,17 @@ document.addEventListener('DOMContentLoaded', function() {
 			notes: 'Chat capture is based on the rendered chat panel and starts with new messages after Social Stream attaches.'
 		},
 		{
+			name: 'FTJ Media',
+			icon: 'ftjmedia.png',
+			description: 'Public live chat and Superchats.',
+			type: 'standard',
+			instructions: `<ul>
+				<li>With the extension on, open your live stream on ftjmedia.com or use Pop out chat.</li>
+				<li>In the desktop app, choose Add other source, paste the stream or popout URL and activate it.</li>
+			</ul>`,
+			notes: 'Only new FTJ messages appear. Chat history, private whispers and messages relayed from other platforms are skipped.'
+		},
+		{
 			name: 'Beamstream',
 			icon: 'beamstream.png',
 			description: 'Live streaming platform.',
@@ -1420,12 +1431,13 @@ document.addEventListener('DOMContentLoaded', function() {
 		{
 			name: 'MegaphoneTV',
 			icon: 'megaphonetv.png',
-			description: 'Interactive streaming platform.',
+			description: 'MegaChatter live chat and Studio UGC comments.',
 			type: 'standard',
 			instructions: `
 				<ul>
-					<li>In Studio, select UGC, then open Recent messages</li>
-					<li>URL: https://apps.megaphonetv.com/socialharvest/live/*</li>
+					<li>For MegaChatter, open the event's mega.page chat link. In the desktop app, choose Add other source, paste the link and activate the source.</li>
+					<li>The optional viewer count shows how many visitors are connected to the MegaChatter event page.</li>
+					<li>For Studio comments, select UGC and open Recent messages (https://apps.megaphonetv.com/socialharvest/live/*).</li>
 				</ul>
 			`
 		},

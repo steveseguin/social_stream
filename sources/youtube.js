@@ -422,6 +422,10 @@
 			chrome.runtime.sendMessage(chrome.runtime.id, request, function (response) {
 				receiveMessageReply(requestId, response);
 			});
+			if (ele.tagName === "YT-LIVE-CHAT-TEXT-MESSAGE-RENDERER" && ele.id.length >= 40) {
+				sentChatIds.add(ele.id);
+				if (sentChatIds.size > 5000) sentChatIds.delete(sentChatIds.values().next().value);
+			}
 		} catch (error) {
 			pendingMessageReplies.delete(requestId);
 			clearTimeout(timer);
@@ -457,6 +461,8 @@
 	}
 
 	const messageHistory = new Set();
+	// A rebuilt list can replay older chat. Keep stable IDs longer than temporary rows and gifts.
+	const sentChatIds = new Set();
 	var youtubeChatInitialized = false;
 	var youtubeHistoryCutoffUsec = 0;
 	var youtubeStaleRecoveryKey = "ssn_youtube_stale_recovery";
@@ -1166,7 +1172,7 @@
 				ele.skip = true;
 				return 5;
 			} else if (messageId) {
-				if (messageHistory.has(messageId)) return 5;
+				if (messageHistory.has(messageId) || sentChatIds.has(messageId)) return 5;
 				messageHistory.add(messageId);
 				if (messageHistory.size > 300) { // 250 seems to be Youtube's max?
 				    const iterator = messageHistory.values();
@@ -3109,7 +3115,7 @@
 				ele2.skip = true;
 				return;
 			}
-			if (messageId && messageHistory.has(messageId)) {
+			if (messageId && (messageHistory.has(messageId) || sentChatIds.has(messageId))) {
 				// A rebuilt gift is still handled after ordinary chat ages its ID out
 				// of the shared history; retain it for the gift replacement check.
 				if (eventtype === "jeweldonation") ele2.skip = true;

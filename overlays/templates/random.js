@@ -1345,13 +1345,21 @@
 					g.beginPath();
 					for (k = 0; k < 24; k++) {
 						a = k / 24 * TAU;
-						var lit = won ? Math.floor(T * 4) % 2 === 0 : (k + Math.floor(T * 9)) % 3 === 0;
+						// Chase in both directions from the pointer as the answer lands.
+						var distance = Math.abs((k + 18) % 24 - 12);
+						var lit = won ? (distance + 12 - Math.floor(Math.min(1, S.tl / .8) * 12)) % 6 < 4 : (k + Math.floor(T * 9)) % 3 === 0;
 						if (lit === !!pass) { g.moveTo(Math.cos(a) * R * 1.056 + R * 0.021, Math.sin(a) * R * 1.056); g.arc(Math.cos(a) * R * 1.056, Math.sin(a) * R * 1.056, R * 0.021, 0, TAU); }
 					}
 					g.fillStyle = pass ? "#fffbe0" : "rgba(60,44,20,.85)";
 					if (pass) { g.shadowColor = "#ffe27a"; g.shadowBlur = R * 0.05 * st.k; }
 					g.fill();
 					g.shadowColor = "transparent";
+				}
+				if (won && S.tl < .8) {
+					var wave = S.tl / .8;
+					g.strokeStyle = rgba(set.rim, .8 * (1 - wave));
+					g.lineWidth = R * .02;
+					g.beginPath(); g.arc(0, 0, R * (1.1 + wave * .13), 0, TAU); g.stroke();
 				}
 				// hub
 				var hub = g.createRadialGradient(-R * 0.04, -R * 0.05, R * 0.01, 0, 0, R * 0.15);

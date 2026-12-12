@@ -59,6 +59,7 @@
   <url><loc>https://socialstream.ninja/docs/joystick-setup.html</loc></url>
   <url><loc>https://socialstream.ninja/docs/kick-setup-authentication.html</loc></url>
   <url><loc>https://socialstream.ninja/docs/knowledge-base.html</loc></url>
+  <url><loc>https://socialstream.ninja/docs/lite.html</loc></url>
   <url><loc>https://socialstream.ninja/docs/llm-control-guide.html</loc></url>
   <url><loc>https://socialstream.ninja/docs/local-services-guide.html</loc></url>
   <url><loc>https://socialstream.ninja/docs/local-tts.html</loc></url>
@@ -173,6 +174,7 @@
   <url><loc>https://socialstream.ninja/overlays/floaties/</loc></url>
   <url><loc>https://socialstream.ninja/overlays/followburst/</loc></url>
   <url><loc>https://socialstream.ninja/overlays/frame/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/frostmimic/</loc></url>
   <url><loc>https://socialstream.ninja/overlays/gamepad/</loc></url>
   <url><loc>https://socialstream.ninja/overlays/garland/</loc></url>
   <url><loc>https://socialstream.ninja/overlays/giftdrop/</loc></url>
@@ -207,6 +209,7 @@
   <url><loc>https://socialstream.ninja/overlays/merch/</loc></url>
   <url><loc>https://socialstream.ninja/overlays/meteor/</loc></url>
   <url><loc>https://socialstream.ninja/overlays/midnightatlas/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/midnightspire/</loc></url>
   <url><loc>https://socialstream.ninja/overlays/moment/</loc></url>
   <url><loc>https://socialstream.ninja/overlays/moonjanitor/</loc></url>
   <url><loc>https://socialstream.ninja/overlays/namedraw/</loc></url>
@@ -216,12 +219,15 @@
   <url><loc>https://socialstream.ninja/overlays/nextstream/</loc></url>
   <url><loc>https://socialstream.ninja/overlays/nightqueue/</loc></url>
   <url><loc>https://socialstream.ninja/overlays/northpolelayover/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/northpoleparcel/</loc></url>
   <url><loc>https://socialstream.ninja/overlays/note/</loc></url>
   <url><loc>https://socialstream.ninja/overlays/nowplaying/</loc></url>
   <url><loc>https://socialstream.ninja/overlays/numberdraw/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/nutcrackerdrum/</loc></url>
   <url><loc>https://socialstream.ninja/overlays/orbitaldock/</loc></url>
   <url><loc>https://socialstream.ninja/overlays/panels/</loc></url>
   <url><loc>https://socialstream.ninja/overlays/parade/</loc></url>
+  <url><loc>https://socialstream.ninja/overlays/penguintoast/</loc></url>
   <url><loc>https://socialstream.ninja/overlays/pets/</loc></url>
   <url><loc>https://socialstream.ninja/overlays/photo/</loc></url>
   <url><loc>https://socialstream.ninja/overlays/photoframe/</loc></url>

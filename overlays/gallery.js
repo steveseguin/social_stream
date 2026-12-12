@@ -5,16 +5,16 @@
 		$("gallery").focus();
 		window.scrollTo(0, 0);
 	});
-	var OBS_TEMPLATES = ["pets", "status", "scenename", "scenetimer", "rundown", "recap", "livetimer", "growth", "lowerthirdfx", "coins3d", "winner", "fireworks", "namedraw", "podium", "moment", "raid", "numberdraw", "dice", "spinner", "coinflip", "carddraw", "listdraw", "crystalball", "rps", "followburst", "subforge", "giftdrop", "tipchest", "cheergems", "stickerpop", "neonthanks", "raidfleet", "levelup", "clink", "meteor", "dragon", "vault", "launch", "storm", "supernova", "tipplane", "tomatosplat", "glassbreak", "donuttoss", "ufopickup", "cookieheist", "popcornpanic", "krakenink", "cuckoocall", "potionspill", "prizeclaw", "pinataparty"];
+	var OBS_TEMPLATES = ["pets", "status", "scenename", "scenetimer", "rundown", "recap", "livetimer", "growth", "lowerthirdfx", "coins3d", "winner", "fireworks", "namedraw", "podium", "moment", "raid", "numberdraw", "dice", "spinner", "coinflip", "carddraw", "listdraw", "crystalball", "rps", "followburst", "subforge", "giftdrop", "tipchest", "cheergems", "stickerpop", "pixelarrival", "neonthanks", "raidfleet", "levelup", "clink", "meteor", "dragon", "vault", "launch", "storm", "supernova", "tipplane", "tomatosplat", "glassbreak", "donuttoss", "ufopickup", "cookieheist", "popcornpanic", "krakenink", "cuckoocall", "potionspill", "prizeclaw", "pinataparty", "nutcrackerdrum", "northpoleparcel", "midnightspire", "penguintoast", "frostmimic"];
 	var catalog = window.StudioCollections;
 	// One look carried across several templates; looks.js lists them.
 	var kits = SSO.kits || [];
 	function kitById(id) { return kits.filter(function (kit) { return kit.id === id; })[0]; }
 	var MAX_LOADING = 2;
 	var collectionPicks = {
-		breaks: ["lastlighthouse", "arcadebreak", "screen", "vscreen", "rainhouse", "countscreen"],
+		breaks: ["groovetrip", "lastlighthouse", "arcadebreak", "screen", "vscreen", "rainhouse", "countscreen"],
 		backgrounds: ["lastlighthouse", "pixelscenes", "retroplay", "liquidlight", "backdrop", "photo", "tinyworld", "city", "retrofight"],
-		arcade: ["retroplay", "tmnt", "retrofight", "hordes", "starpatrol", "relicparty", "arcadebreak"],
+		arcade: ["lanternlake", "fossilclub", "shuttersafari", "retroplay", "tmnt", "retrofight", "hordes", "starpatrol", "relicparty", "arcadebreak"],
 		frames: ["frame", "clover", "corners", "photoframe"], alerts: ["donuttoss", "givingtree", "meteor", "raid"],
 		activities: ["clover", "dice", "trivia", "spinner"], shops: ["givingtree", "merch", "tipmenu", "vshop"],
 		widgets: ["banner", "clock", "lowerthird", "nowplaying"]
@@ -530,11 +530,16 @@
 	document.addEventListener("visibilitychange", function () { if (document.hidden) stopMotion(); else pump(); });
 	function size(box, frame, card) {
 		var dims = card.info.describe().size;
-		var s = Math.min(box.clientWidth / dims[0], box.clientHeight / dims[1]) * 0.94;
+		// Match the full-bleed scene poster when playback starts. Widgets keep their inset.
+		var full = dims[0] * 9 === dims[1] * 16 && box.querySelector("img") &&
+			card.info.uses.some(function (use) { return use === "backgrounds" || use === "breaks"; });
+		var rect = full ? box.getBoundingClientRect() : null;
+		var w = full ? rect.width : box.clientWidth, h = full ? rect.height : box.clientHeight;
+		var s = Math.min(w / dims[0], h / dims[1]) * (full ? 1 : 0.94);
 		frame.style.width = dims[0] + "px";
 		frame.style.height = dims[1] + "px";
-		frame.style.left = ((box.clientWidth - dims[0] * s) / 2) + "px";
-		frame.style.top = ((box.clientHeight - dims[1] * s) / 2) + "px";
+		frame.style.left = ((w - dims[0] * s) / 2) + "px";
+		frame.style.top = ((h - dims[1] * s) / 2) + "px";
 		frame.style.transform = "scale(" + s + ")";
 	}
 

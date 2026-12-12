@@ -272,6 +272,27 @@
 	};
 	K.CANVAS_FIELD = { key: "canvas", label: "Made for", type: "select", group: "Style", default: "wide", options: [["wide", "Landscape stream (16:9)"], ["tall", "Vertical stream (9:16)"]], help: "Only changes the preview and the suggested source size. The overlay adapts to whatever size the source is." };
 	K.stageSize = function (c, thumb) { return c.canvas === "tall" ? (thumb ? [540, 960] : [1080, 1920]) : (thumb ? [960, 540] : [1920, 1080]); };
+	// Break screens read wall time so a suspended browser source catches up when it returns.
+	K.breakClockFields = [
+		{ key: "clock", label: "Clock", type: "select", group: "Text", default: "",
+			options: [["", "Off"], ["12", "Local time (12 hour)"], ["24", "Local time (24 hour)"], ["timer", "Countdown"]] },
+		{ key: "countminutes", label: "Countdown minutes", type: "number", group: "Text", default: 5, min: 0.5, max: 600, step: 0.5, show: { clock: "timer" } },
+		{ key: "endtext", label: "When time is up", type: "text", group: "Text", default: "Back shortly", show: { clock: "timer" } }
+	];
+	K.breakClock = function (c) {
+		var end = Date.now() + c.countminutes * 60000, last, text;
+		return function () {
+			if (!c.clock) return "";
+			var now = Date.now();
+			var tick = c.clock === "timer" ? Math.ceil((end - now) / 1000) : Math.floor(now / 60000);
+			if (tick !== last) {
+				last = tick;
+				if (c.clock === "timer") text = tick > 0 ? SSO.formatDuration(tick * 1000) : c.endtext;
+				else text = SSO.formatTime(SSO.zonedParts(new Date(now), ""), c.clock === "12", false);
+			}
+			return text;
+		};
+	};
 	K.fontOptions = function (label) { return [["", label || "Match the look"]].concat(SSO.FONTS.slice(1)); };
 
 	// ---------------------------------------------------------------- stage (transparent moments)
@@ -388,6 +409,18 @@
 	};
 
 	// ---------------------------------------------------------------- scene (full-screen pictures)
+	K.frameRateField = function () {
+		var options = [["", "Auto"], ["full", "Match source"]], rates = [60, 50, 30, 25, 24, 20, 15];
+		// Keep an existing link's fixed rate even when it is not one of the common choices.
+		var fps = new URLSearchParams(window.location.search).get("fps");
+		if (/^[0-9]{2}$/.test(fps) && +fps >= 15 && +fps <= 60 && rates.indexOf(+fps) === -1) {
+			rates.push(+fps);
+			rates.sort(function (a, b) { return b - a; });
+		}
+		rates.forEach(function (n) { options.push([String(n), n + " fps"]); });
+		return { key: "fps", label: "Frame rate", type: "select", group: "Motion", default: "", keep: true, options: options };
+	};
+
 	// One opaque (or transparent) canvas filling host, for backgrounds that run for hours. Draw in scene units: the picture
 	// is always 1080 units tall and sc.W units wide (1920 on a 16:9 source, about 608 on a 9:16 one), so lay things out from
 	// sc.W. The canvas resolution is capped (o.maxPixels, default about 1.6 megapixels), the frame rate is capped (o.fps,
@@ -410,6 +443,13 @@
 		host.appendChild(cv);
 		var GOV = window.SSO_FRAMES || null, alive = true, last = null, frameId, minGap = 1000 / (o.fps || 30) - 3, layers = {}, refit = false;
 		var sourceVisible = true, period = 1000 / (o.fps || 30), nextPaint = null;
+		// Elapsed-time scenes can follow the source. The governor already schedules numeric
+		// requests. A second cap here would drop unevenly spaced frames.
+		var query = o.variableFps && new URLSearchParams(window.location.search);
+		var variable = query && query.get("t") === o.variableFps;
+		var paced = o.paced || (variable && o.fps === 60);
+		var requested = variable && query.get("fps");
+		var followSource = requested === "full" || (GOV && parseInt(requested, 10) > 0);
 		var sc = { host: host, cv: cv, g: g, W: 1920, H: 1080, k: 1, top: 0, time: 0, frame: null, onresize: null, hostW: 0, hostH: 0, quality: o.quality || 1 };
 		function fit(force) {
 			var w = host.clientWidth || window.innerWidth, h = host.clientHeight || window.innerHeight;
@@ -459,12 +499,12 @@
 			frameId = requestAnimationFrame(frame);
 			if (last === null) { last = now - 33; }
 			var gap = now - last;
-			if (o.paced) {
+			if (!followSource && paced) {
 				// Keep the deadline across refresh ticks. At 40 or 75 Hz, restarting it on
 				// every paint would halve the frame rate on otherwise inexpensive scenes.
 				if (nextPaint !== null && now < nextPaint - 1) { return; }
 				nextPaint = nextPaint === null || now - nextPaint >= period ? now + period : nextPaint + period;
-			} else if (gap < minGap) { return; }
+			} else if (!followSource && gap < minGap) { return; }
 			last = now;
 			var dt = Math.min(o.maxDelta || 0.1, Math.max(0, gap / 1000));
 			sc.time += dt;

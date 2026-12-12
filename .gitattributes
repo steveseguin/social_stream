@@ -4,7 +4,20 @@
 /.github export-ignore
 /.githooks export-ignore
 /lite export-ignore
-/overlays export-ignore
+# Local games use the same pixel scenes and read-only chat feed as Overlay Studio.
+/overlays/** export-ignore
+/overlays/templates -export-ignore
+/overlays/frame-governor.js -export-ignore
+/overlays/core.js -export-ignore
+/overlays/templates/engines.js -export-ignore
+/overlays/templates/fxkit.js -export-ignore
+/overlays/templates/retroplay-art.js -export-ignore
+/overlays/templates/arcade-kit.js -export-ignore
+/overlays/templates/field-trips.js -export-ignore
+/overlays/templates/field-trips-play.js -export-ignore
+/overlays/templates/lanternlake.js -export-ignore
+/overlays/templates/fossilclub.js -export-ignore
+/overlays/templates/shuttersafari.js -export-ignore
 /multi-alerts.js export-subst
 /thirdparty/johnny-reborn export-ignore
 /cloud export-ignore

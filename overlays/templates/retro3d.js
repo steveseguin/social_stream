@@ -178,7 +178,7 @@
 	// governor asks for a lower resolution, and the answer is a coarser grid in whole art-pixel steps (6 becomes 8, then 11),
 	// which costs roughly half and a quarter as much. The governor's own frame-rate steps come after that.
 	function run(host, S, def, fallA, fallB) {
-		var GOV = window.SSO_FRAMES || null, opts = { fps: def.fps || 60, paced: !!def.fps, maxDelta: def.fps ? 0.16 : 0.1, pixelated: true, artPixel: S.px }, unhook = null, gave = null;
+		var GOV = window.SSO_FRAMES || null, opts = { fps: def.fps || 60, paced: !!def.fps, variableFps: "retro3d", maxDelta: def.fps ? 0.16 : 0.1, pixelated: true, artPixel: S.px }, unhook = null, gave = null;
 		function grid(r) { opts.artPixel = Math.max(S.px, Math.round(S.px / Math.max(0.3, r > 0 ? r : 1))); }
 		if (GOV && GOV.scale) { grid(GOV.scale()); }
 		var sc = K.scene(host, opts);
@@ -2295,6 +2295,7 @@
 			{ key: "c2", label: "Colour 2: sun, glow or torchlight (blank = the look's own)", type: "color", group: "Colours", default: "" },
 			{ key: "c3", label: "Colour 3: sea, rock, lines or signs (blank = the look's own)", type: "color", group: "Colours", default: "" },
 			{ key: "speed", label: "Speed", type: "range", group: "Motion", default: 1, min: 0.2, max: 3, step: 0.1 },
+			K.frameRateField(),
 			{ key: "motion", label: "Camera sway", type: "select", group: "Motion", default: "gentle", options: [["steady", "Steady (no banking or swaying)"], ["gentle", "Gentle"], ["lively", "Lively"]] },
 			{ key: "pixels", label: "Pixel size", type: "select", group: "Look", default: "standard", options: [["chunky", "Chunky"], ["standard", "Standard"], ["fine", "Fine"]] },
 			{ key: "tube", label: "Old TV lines", type: "bool", group: "Look", default: false }

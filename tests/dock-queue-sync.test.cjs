@@ -16,7 +16,7 @@ function extractFunction(name) {
     assert.ok(end > start, `Missing Dock function end: ${name}`);
     return dock.slice(start, end + '\n\t\t\t}'.length);
 }
-const source = ['rememberDockTtsArrival', 'processInput', 'updateQueueButton', 'removeQueue', 'selectedMessage',
+const source = ['rememberDockTtsArrival', 'isDockReaction', 'processInput', 'updateQueueButton', 'removeQueue', 'selectedMessage',
     'checkAutoShow', 'nextInQueue', 'syncQueueP2P', 'cancelPendingFeaturedMessage'].map(extractFunction).join('\n');
 
 function fixture(ids = [1, 2, 3]) {

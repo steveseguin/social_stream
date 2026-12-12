@@ -4268,6 +4268,7 @@ var intervalMessages = {}; // Timer handle while running, null while paused.
 
 function updateExtensionState(sync = true) {
 	log("updateExtensionState", isExtensionOn);
+	if (!isExtensionOn && localSpeechClient) releaseLocalSpeech();
 	if (window.SSNAiEventBackground) window.SSNAiEventBackground.syncRelay();
 
 	document.title = "Keep Open - Social Stream Ninja";
@@ -5699,6 +5700,7 @@ function shouldAllowYouTubeMessage(tabId, tabUrl, msg, frameId = 0) {
 }
 
 const checkDuplicateSources = new CheckDuplicateSources();
+const ftjMediaMessages = new Set();
 
 function createFirstTimerLeafBadge() {
 	return {
@@ -5801,7 +5803,7 @@ async function sendIndividualLikeAlert(message, tab = false) {
 // Only captures still being processed are retained; completed messages need no tombstone cache.
 const pendingModeratedCaptures = new Set();
 function tracksPendingModeration(message) {
-	if (["loco", "x", "twitter"].includes(message.type)) return !!message.meta?.messageId;
+	if (["ftjmedia", "loco", "x", "twitter"].includes(message.type)) return !!message.meta?.messageId;
 	return ["youtube", "youtubeshorts", "twitch", "kick", "vpzone"].includes(message.type);
 }
 function cancelPendingModeratedCaptures(deletion) {
@@ -5829,7 +5831,150 @@ function cancelPendingModeratedCaptures(deletion) {
 	matches.forEach(function (pending) { pending.cancelled = true; });
 }
 
-async function processIncomingMessage(message, sender = null) {
+let globalWordPolicy = null;
+let wordFilterLoading = null;
+const heldWordMessages = new Set();
+
+const senderMutes = new Map();
+
+function senderMuteKey(message, tab) {
+	const author = message.userid || message.username;
+	if (!author || !message.type) return "";
+	const channel = message.meta?.streamUsername || message.meta?.channelId || message.videoid || message.sourceName || "";
+	// Match Dock's senderMuteKey. A handle and an account ID can have the same spelling.
+	return JSON.stringify([normalizeSourceControlPlatform(message.type), tab?.id ?? message.tid, channel,
+		message.userid ? "id" : "handle", message.userid ? String(author) : String(author).toLowerCase()]);
+}
+
+function applySenderModeration(message, action, duration, tab) {
+	const key = senderMuteKey(message, tab);
+	if (!key || !isExtensionOn || message.event || message.reflection || message.mod || message.host ||
+		message.meta?.economyTest || message.meta?.isOwner || message.meta?.isModerator ||
+		(action !== "ban" && action !== "mute")) return false;
+	const stamp = Number(message.timestamp || message.meta?.createdAt);
+	const sent = stamp >= 1e15 ? stamp / 1000 : stamp >= 1e12 ? stamp : stamp >= 1e9 ? stamp * 1000 : 0;
+	if (sent && (Date.now() - sent > 120000 || sent > Date.now() + 5000)) return false;
+	if (action === "ban" && /[:,]/.test(String(message.userid || message.username))) return false;
+	if (action === "mute" && (!Number.isInteger(duration) || duration < 1 || duration > 1209600)) return false;
+	const payload = {
+		type: message.type, tid: tab?.id ?? message.tid, messageId: message.meta?.messageId || message.id,
+		chatname: message.chatname || message.username || String(message.userid),
+		username: message.username, userid: message.userid == null ? undefined : String(message.userid), action, duration
+	};
+	if (action === "ban") {
+		blockUser(payload, false);
+	} else {
+		const until = Date.now() + duration * 1000;
+		if ((senderMutes.get(key) || 0) < until) {
+			senderMutes.set(key, until);
+			setTimeout(() => { if (senderMutes.get(key) === until) senderMutes.delete(key); }, duration * 1000);
+		}
+		// Name-only timeout packets would also hide unrelated users on older displays.
+		sendToDestinations({ timeoutUser: { senderKey: key, type: payload.type, duration } });
+	}
+	if (payload.messageId && payload.tid != null) requestSourceModeration("moderateSender", payload);
+	return true;
+}
+
+function getGlobalWordPolicy() {
+	const words = getSettingFlag("blocklistedwords") && getSettingField("listedwords", "textsetting", "");
+	const disguised = getSettingFlag("listedwordspellings");
+	const split = getSettingFlag("listedwordsplit");
+	const action = getSettingField("listedwordaction", "optionsetting", "hide") || "hide";
+	const duration = Number(getSettingField("listedwordduration", "numbersetting", 600));
+	if (globalWordPolicy && globalWordPolicy.words === words && globalWordPolicy.disguised === disguised && globalWordPolicy.split === split && globalWordPolicy.action === action && globalWordPolicy.duration === duration) return globalWordPolicy;
+	if (globalWordPolicy?.tracker) globalWordPolicy.tracker.forget();
+	globalWordPolicy = null;
+	if (typeof words !== "string" || !words.trim()) return null;
+	const match = window.SSNWordFilter.compile(words, disguised);
+	globalWordPolicy = { words, disguised, split, match, action, duration, tracker: split && window.SSNWordFilter.trackSplitWords(words, disguised, true) };
+	return globalWordPolicy;
+}
+
+// Register fragments on arrival, before a slow command or an ordered batch can separate them.
+function checkGlobalWordFilter(message, tab) {
+	if (!getSettingFlag("blocklistedwords") || !message || typeof message.chatmessage !== "string" || !message.chatmessage) return false;
+	if (!window.SSNWordFilter) {
+		const words = getSettingField("listedwords", "textsetting", "");
+		if (typeof words !== "string" || !words.trim()) return false;
+		if (!wordFilterLoading) {
+			wordFilterLoading = loadScript("./shared/utils/sourceAutoBan.js").then(() => {
+				if (!window.SSNWordFilter) throw new Error("Could not load the custom word filter");
+			}).finally(() => { wordFilterLoading = null; });
+		}
+		return wordFilterLoading.then(() => checkGlobalWordFilter(message, tab));
+	}
+	const policy = getGlobalWordPolicy();
+	if (!policy?.match) return false;
+	const text = !message.textonly && /[<&]/.test(message.chatmessage) ? decodeAndCleanHtml(message.chatmessage, true) : message.chatmessage;
+	const hit = !!policy.match(text);
+	const moderate = policy.action === "ban" || policy.action === "mute" ? () => {
+		if (getGlobalWordPolicy() === policy) applySenderModeration(message, policy.action, policy.duration, tab);
+	} : null;
+	if (hit && moderate) moderate();
+	if (!policy.tracker || !message.type || message.event) return hit;
+	const handle = message.username || message.meta?.actorUsername ||
+		(["youtube", "youtubeshorts"].includes(message.type) && /^@\S+$/.test(message.chatname) ? message.chatname : "");
+	const author = message.userid || handle;
+	const tabId = tab?.id ?? message.tid;
+	const channel = message.meta?.streamUsername || message.meta?.channelId || message.channelId || message.sourceName;
+	const stream = message.videoid || message.videoId || message.meta?.videoId || message.meta?.liveChatId;
+	if (!author || (tabId == null && !tab?.url && !channel && !stream)) return hit;
+	let scope = JSON.stringify([message.type, tabId, tab?.url, channel, stream]);
+	// SSApp can assign the source its tab ID after the first VPZone messages arrive.
+	if (message.type === "vpzone" && message.meta?.streamUsername) scope = JSON.stringify(["vpzone", message.meta.streamUsername]);
+	const youtubeConnection = (message.type === "youtube" || message.type === "youtubeshorts") && message.meta?.youtubeWordFilterConnection;
+	if (typeof youtubeConnection === "string") scope = "youtube-ws:" + youtubeConnection;
+	// Display names and default avatars can be shared by unrelated accounts.
+	const senderKey = JSON.stringify([scope, message.userid ? "id" : "handle", String(author)]);
+	const id = JSON.stringify([scope, message.meta?.messageId != null ? "native" : "ssn", message.meta?.messageId ?? message.id]);
+	// Polling and batch capture can deliver messages written several minutes apart together.
+	const stamp = Number(message.timestamp || message.meta?.createdAt);
+	const sent = stamp >= 1e15 ? stamp / 1000 : stamp >= 1e12 ? stamp : stamp >= 1e9 ? stamp * 1000 : 0;
+	const now = Date.now();
+	const polled = !!youtubeConnection && message.meta.youtubeWordFilterPolled === true;
+	const decision = policy.tracker.push(senderKey, id, text, sent && sent <= now + 5000 ? sent : now, scope, polled, hit ? null : moderate);
+	if (hit || !decision) return hit;
+	const held = { message, tabId, id, tracker: policy.tracker, deleted: false };
+	heldWordMessages.add(held);
+	return decision.then(block => {
+		heldWordMessages.delete(held);
+		return held.deleted || (block && getGlobalWordPolicy() === policy);
+	});
+}
+
+function forgetHeldWordMessages(deletion, tab) {
+	const matches = [];
+	for (const held of heldWordMessages) {
+		const msg = held.message;
+		if (deletion.type && deletion.type !== msg.type) continue;
+		const channelDelete = msg.type === "vpzone" && deletion.meta?.streamUsername;
+		if (!channelDelete && tab?.id != null && held.tabId !== tab.id) continue;
+		if (deletion.meta?.streamUsername && deletion.meta.streamUsername !== msg.meta?.streamUsername) continue;
+		if (deletion.meta?.messageId != null) {
+			if (String(deletion.meta.messageId) !== String(msg.meta?.messageId)) continue;
+		} else if (deletion.id != null) {
+			if (String(deletion.id) !== String(msg.id)) continue;
+		} else if (deletion.userid != null) {
+			if (String(deletion.userid) !== String(msg.userid)) continue;
+		} else if (deletion.username ? deletion.username !== msg.username : deletion.chatname && deletion.chatname !== msg.chatname) continue;
+		matches.push(held);
+	}
+	for (const held of deletion.onlyLast ? matches.slice(-1) : matches) {
+		held.deleted = true;
+		held.tracker.forget(held.id);
+	}
+}
+
+function prepareIncomingWordFilter(message, sender) {
+	if (!isExtensionOn || !message?.type || (!senderMutes.size && !getSettingFlag("blocklistedwords")) || !checkIfAllowed(message.type)) return false;
+	if (senderMutes.size && senderMutes.get(senderMuteKey(message, sender?.tab)) > Date.now()) return true;
+	if (!getSettingFlag("blocklistedwords")) return false;
+	if (!message.id && message.chatmessage) message.id = ++messageCounter;
+	return checkGlobalWordFilter(message, sender?.tab);
+}
+
+async function processIncomingMessage(message, sender = null, wordDecision) {
 	// Older desktop connectors can still send TikTok likes after the source setting changes.
 	if (message && message.type === "tiktok" && (isIndividualLikeEvent(message) || message.event === "likes_update") && getSettingFlag("disabletiktoklikes")) return;
 	if (message && (message.chatname || message.chatmessage) && !message.id) {
@@ -5841,17 +5986,19 @@ async function processIncomingMessage(message, sender = null) {
 		? { message: Object.assign({}, message), cancelled: false } : null;
 	if (pendingCapture) pendingModeratedCaptures.add(pendingCapture);
 	try {
-		return await processCapturedMessage(message, sender, pendingCapture);
+		if (wordDecision === undefined) wordDecision = prepareIncomingWordFilter(message, sender);
+		return await processCapturedMessage(message, sender, pendingCapture, wordDecision);
 	} finally {
 		if (pendingCapture) pendingModeratedCaptures.delete(pendingCapture);
 	}
 }
 
-async function processCapturedMessage(message, sender, pendingCapture) {
+async function processCapturedMessage(message, sender, pendingCapture, wordDecision) {
 	// Before anything else can hold this message (waiting on another part of the app, a bot action, a saved flow): note which
 	// giveaway rounds are open as it arrives. Whatever it later does to a giveaway is done to the round its sender saw.
 	if (message && typeof message === "object" && (message.chatname || message.chatmessage)) {
 		try { await holdGiveawayArrival(message); } catch (error) { console.warn("Giveaway arrival not recorded", error); }
+		if (wordDecision && await wordDecision) return;
 		if (pendingCapture && pendingCapture.cancelled) return;
 	}
 	// Carry chatmessage and textonly together through processing: true is a literal string,
@@ -6054,7 +6201,7 @@ async function processCapturedMessage(message, sender, pendingCapture) {
 				if (pendingCapture && pendingCapture.cancelled) return;
 			}
 			try {
-				message = await applyBotActions(message, sender?.tab); // perform any immediate actions
+				message = await applyBotActions(message, sender?.tab, false, true); // perform any immediate actions
 			} catch (e) {
 				console.warn(e);
 			}
@@ -6334,6 +6481,9 @@ async function handleRuntimeMessage(request, sender, sendResponseReal) {
 				settings[request.setting] = request.value;
 			}
 
+			if (localSpeechClient && (settings.disablehost || (request.setting === "ttshost" &&
+				![1, 2, 10, 18].some(n => settings.ttshost?.["param" + n] === true)))) releaseLocalSpeech();
+			if (globalWordPolicy && ["blocklistedwords", "listedwords", "listedwordspellings", "listedwordsplit", "listedwordaction", "listedwordduration"].includes(request.setting)) getGlobalWordPolicy();
 			if (request.setting === "captureliketotals" || request.setting === "captureyoutubelikes") {
 				syncLikeTotalSettings(settings, !!request.value);
 			}
@@ -6794,6 +6944,9 @@ async function handleRuntimeMessage(request, sender, sendResponseReal) {
 			// Forward platform-only deletes: the sender can request a platform clear without a message ID or user.
 			if (isExtensionOn && (request.delete.type || request.delete.chatname || request.delete.id)) {
 				forgetLocalCensorMessages(request.delete, sender?.tab);
+				// Apply deletions after earlier fragments register during the first matcher load.
+				if (wordFilterLoading) wordFilterLoading.then(() => forgetHeldWordMessages(request.delete, sender?.tab), () => {});
+				else if (heldWordMessages.size) forgetHeldWordMessages(request.delete, sender?.tab);
 				cancelPendingModeratedCaptures(request.delete);
 				sendToDestinations({ delete: request.delete });
 			}
@@ -6804,6 +6957,18 @@ async function handleRuntimeMessage(request, sender, sendResponseReal) {
 			}
 		} else if ("message" in request) {
 			// forwards messages from Youtube/Twitch/Facebook to the remote dock via the VDO.Ninja API
+
+			// FTJ keeps the stream chat running when its popout opens. Both
+			// windows report the same stream and message IDs, sometimes polls apart.
+			if (isExtensionOn && request.message?.type === "ftjmedia" && request.message.meta?.messageId) {
+				const key = streamID + ":" + request.message.meta.messageId;
+				if (ftjMediaMessages.has(key)) {
+					sendResponse({ state: isExtensionOn });
+					return;
+				}
+				ftjMediaMessages.add(key);
+				if (ftjMediaMessages.size > 5000) ftjMediaMessages.delete(ftjMediaMessages.values().next().value);
+			}
 
 			if (request?.message && !request.message.id) {
 				messageCounter += 1;
@@ -6836,9 +7001,11 @@ async function handleRuntimeMessage(request, sender, sendResponseReal) {
 			sendResponse({ state: isExtensionOn });
 			if (Array.isArray(request.messages)) {
 				if (getSettingFlag("firsttimers") && !getSettingFlag("disableDB")) {
-					for (const message of request.messages) {
+					const decisions = getSettingFlag("blocklistedwords") && getSettingFlag("listedwordsplit")
+						? request.messages.map(message => prepareIncomingWordFilter(message, sender)) : null;
+					for (const [index, message] of request.messages.entries()) {
 						try {
-							await processIncomingMessage(message, sender);
+							await processIncomingMessage(message, sender, decisions?.[index]);
 						} catch (error) {
 							console.error("Error processing message:", error);
 						}
@@ -6854,6 +7021,12 @@ async function handleRuntimeMessage(request, sender, sendResponseReal) {
 						)
 					);
 				}
+			}
+		} else if (request.cmd === "youtubeWordFilterPoll") {
+			sendResponse({ state: isExtensionOn });
+			if (wordFilterLoading) await wordFilterLoading;
+			if (isExtensionOn && globalWordPolicy?.tracker && typeof request.connection === "string" && Number.isFinite(request.through)) {
+				globalWordPolicy.tracker.pollComplete(Math.min(request.through, Date.now()), "youtube-ws:" + request.connection);
 			}
 		} else if ("getBTTV" in request) {
 			// forwards messages from Youtube/Twitch/Facebook to the remote dock via the VDO.Ninja API
@@ -7840,6 +8013,7 @@ async function handleRuntimeMessage(request, sender, sendResponseReal) {
 				isExtensionOn = request.state;
 			}
 			const nextCohostCapabilityScope = String(streamID || "") + "\n" + String(password || "");
+			if (localSpeechClient && (!isExtensionOn || previousCohostCapabilityScope !== nextCohostCapabilityScope)) releaseLocalSpeech();
 			if (previousCohostCapabilityScope !== nextCohostCapabilityScope) {
 				openAIRealtimeCohostCapabilityRecord = null;
 				openAIRealtimeCohostCapabilityPromise = null;
@@ -8131,9 +8305,12 @@ async function handleRuntimeMessage(request, sender, sendResponseReal) {
 		} else if (request.cmd && request.cmd === "spotifySignOut") {
 			// Handle Spotify sign out
 			console.log("Spotify sign out request received");
-			if (window.musicService) window.musicService.spotify({ status: "idle", track: null });
+			const idle = { status: "idle", track: null, queue: [] };
+			sendSpotifyOverlay(idle);
+			if (window.musicService) window.musicService.spotify(idle);
 
 			// Clear Spotify tokens from settings synchronously first
+			delete settings.spotifyReconnectNeeded;
 			delete settings.spotifyAccessToken;
 			delete settings.spotifyRefreshToken;
 			delete settings.spotifyTokenExpiry;
@@ -8143,11 +8320,7 @@ async function handleRuntimeMessage(request, sender, sendResponseReal) {
 				spotify.accessToken = null;
 				spotify.refreshToken = null;
 				spotify.tokenExpiry = null;
-				spotify.isPolling = false;
-				if (spotify.pollInterval) {
-					clearInterval(spotify.pollInterval);
-					spotify.pollInterval = null;
-				}
+				spotify.cleanup();
 				// Update the Spotify instance's settings reference
 				// This ensures it sees the cleared tokens
 				if (spotify.settings) {
@@ -10677,6 +10850,16 @@ function initializeSpotify() {
 
 		// Set up callbacks
 		const callbacks = {
+			onConnectionSettings: async changes => {
+				for (const [key, value] of Object.entries(changes)) {
+					if (value === null) delete settings[key];
+					else settings[key] = value;
+				}
+				await chrome.storage.local.set({ settings });
+				try {
+					chrome.runtime.sendMessage({ forPopup: { spotifyConnectionChanged: true } }, () => void chrome.runtime.lastError);
+				} catch (_) {}
+			},
 			onNewTrack: track => {
 				if (settings.spotifyAnnounceNewTrack) {
 					const message = settings.spotifyAnnounceFormat?.textsetting || "🎵 Now playing: {song} by {artist}";
@@ -10836,7 +11019,7 @@ function setupSocketDock() {
 		const edgeReplySocket = socketserverDock;
 		if ((settings.server2 || settings.server3) && handleEdgeTtsRequest(data, packet => {
 			if (edgeReplySocket && edgeReplySocket.readyState === 1) edgeReplySocket.send(JSON.stringify(Object.assign({ out: 7 }, packet)));
-		})) return;
+		}, edgeReplySocket)) return;
 		if (data && data.action === "getgiveawaystate" && settings.server2 && isExtensionOn && !settings.disablehost) {
 			publishGiveawayState();
 			return;
@@ -12042,7 +12225,7 @@ function setupSocket() {
 			const edgeReplySocket = socketserver;
 			if (settings.socketserver && handleEdgeTtsRequest(data, packet => {
 				if (edgeReplySocket && edgeReplySocket.readyState === 1) edgeReplySocket.send(JSON.stringify(Object.assign({ out: 7 }, packet)));
-			})) return;
+			}, edgeReplySocket)) return;
 
 			// Lightweight API: allow requesting a Hype snapshot and respond on the same paired channel
 			// Expected request formats:
@@ -14157,7 +14340,7 @@ var overlayStateEpoch = Date.now().toString(36) + "-" + Math.random().toString(3
 var overlayStateSnapshots = new Map();
 var overlayStateSequence = 0;
 const POLL_CONTROL_KEYS = ["pollEnabled", "pollType", "pollQuestion", "multipleChoiceOptions", "pollMatchMode",
-	"pollStyle", "pollFontSize", "pollTimer", "pollTimerState", "pollTally", "pollSpam", "pollDonationWeighted"];
+	"pollStyle", "pollFontFamily", "pollFontSize", "pollTimer", "pollTimerState", "pollTally", "pollSpam", "pollDonationWeighted"];
 function pollControlSettings(input) {
 	var selected = {};
 	POLL_CONTROL_KEYS.forEach(key => { if (Object.prototype.hasOwnProperty.call(input, key)) selected[key] = input[key]; });
@@ -15658,11 +15841,12 @@ function loadPollPreset(pollId) {
 
 	const fields = {
 		pollType: "optionsetting", pollQuestion: "textsetting", multipleChoiceOptions: "textsetting",
-		pollMatchMode: "optionsetting", pollStyle: "optionsetting", pollFontSize: "numbersetting", pollTimer: "numbersetting",
+		pollMatchMode: "optionsetting", pollStyle: "optionsetting", pollFontFamily: "optionsetting", pollFontSize: "numbersetting", pollTimer: "numbersetting",
 		pollTimerState: "setting", pollTally: "setting", pollSpam: "setting", pollDonationWeighted: "setting"
 	};
 	Object.keys(fields).forEach(key => {
 		if (!Object.prototype.hasOwnProperty.call(poll.settings, key)) {
+			if (key === "pollFontFamily") settings[key] = { optionsetting: "" };
 			if (key === "pollFontSize") settings[key] = { numbersetting: 100 };
 			return;
 		}
@@ -15676,7 +15860,7 @@ function loadPollPreset(pollId) {
 function updatePollSettings(newSettings) {
 	try {
 		// Update poll-related settings
-		const pollKeys = ["pollType", "pollQuestion", "multipleChoiceOptions", "pollMatchMode", "pollStyle", "pollFontSize", "pollTimer", "pollTimerState", "pollTally", "pollSpam", "pollDonationWeighted"];
+		const pollKeys = ["pollType", "pollQuestion", "multipleChoiceOptions", "pollMatchMode", "pollStyle", "pollFontFamily", "pollFontSize", "pollTimer", "pollTimerState", "pollTally", "pollSpam", "pollDonationWeighted"];
 
 		pollKeys.forEach(key => {
 			if (newSettings.hasOwnProperty(key)) {
@@ -15706,6 +15890,7 @@ function createNewPoll(pollSettings) {
 			multipleChoiceOptions: "",
 			pollMatchMode: "exact",
 			pollStyle: "default",
+			pollFontFamily: "",
 			pollFontSize: 100,
 			pollTimer: "60",
 			pollTimerState: false,
@@ -16410,35 +16595,173 @@ function saveAiPromptOverlays(store) {
 	});
 }
 
-// Generate Edge speech in the desktop app and tag it for the requesting overlay.
+// The desktop background page owns one worker for all opted-in overlays.
+// Only a model enabled in this session can be loaded by an overlay.
+var localSpeechClient, localSpeechTimer;
+var localSpeechJobs = new Map();
+var localSpeechTail = Promise.resolve();
+
+function localSpeechOptions(value) {
+	if (!(window.ninjafy || window.electronApi) || !settings.ttshost || !value) return;
+	const engine = value.engine;
+	if (!['mesm', 'phonon', 'kale', 'nanoedge', 'sano', 'paradee', 'kittenmini', 'kaletiny', 'kittenpico', 'melo', 'kitten', 'kokoro', 'piper', 'supertonic'].includes(engine)) return;
+	for (const n of [1, 2, 10, 18]) {
+		const option = key => settings[key]?.['optionparam' + n];
+		if (settings.ttshost['param' + n] !== true || option('ttsprovider') !== engine) continue;
+		const model = engine === 'kitten' ? option('kittenmodel') : 'nano';
+		if (!['nano', 'micro', 'mini'].includes(model) || model !== value.model) continue;
+		const kokoro = engine === 'kokoro';
+		const supertonic = engine === 'supertonic';
+		const voice = supertonic ? (option('supertoniclang') || 'na') + '-' + (option('supertonicvoice') || 'F1') :
+			option(kokoro ? 'voicekokoro' : engine + 'voice') ||
+			(kokoro ? 'af_aoede' : engine === 'kitten' ? 'expr-voice-4-f' : '');
+		if (value.voice && voice !== value.voice) continue;
+		if (typeof value.voice !== 'string' || !/^[a-z0-9_-]{0,64}$/i.test(value.voice)) continue;
+		return {
+			engine, model, voice, text: value.text, silent: true,
+			preload: value.preload === true && settings.ttslowlatency?.['param' + n] === true,
+			device: (kokoro || supertonic) && option(engine + 'device') || 'auto',
+			dtype: kokoro && option('kokorodtype') || 'auto',
+			mac: /Mac/i.test(navigator.platform), threads: 4,
+			speed: (kokoro || engine === 'kitten' || engine === 'piper') && Number.isFinite(value.speed) ?
+				Math.max(0.1, Math.min(engine === 'piper' ? 4 : 3, value.speed)) : 1,
+			savePhrases: value.savePhrases === true && settings.ttssavephrases?.['param' + n] === true
+		};
+	}
+}
+
+function releaseLocalSpeech() {
+	clearTimeout(localSpeechTimer);
+	if (localSpeechClient) localSpeechClient.cancel('SSApp speech stopped.');
+	localSpeechClient = null;
+}
+
+function generateLocalSpeech(value, room) {
+	const options = localSpeechOptions(value);
+	if (!options) throw new Error('Enable Generate in SSApp for this model and voice, then copy the new link.');
+	if (typeof options.text !== 'string' || (!options.preload && !options.text.trim()) || options.text.length > 1000) throw new Error('Use 1 to 1000 characters for SSApp speech.');
+	const key = JSON.stringify([room, options]);
+	if (localSpeechJobs.has(key)) return localSpeechJobs.get(key);
+	if (localSpeechJobs.size >= 12) throw new Error('SSApp speech is busy. Try again shortly.');
+	clearTimeout(localSpeechTimer);
+	const promise = localSpeechTail.then(async () => {
+		if (!window.SSNNeuralTTS) await import('./shared/tts/neural-client.js');
+		if (room !== streamID || !isExtensionOn || settings.disablehost || !localSpeechOptions(value)) throw new Error('SSApp speech is off.');
+		if (!localSpeechClient) localSpeechClient = new window.SSNNeuralTTS.Client();
+		if (options.preload) {
+			await localSpeechClient.preload(options);
+			return null;
+		}
+		const result = await localSpeechClient.speak(options);
+		if (!result.blob || result.blob.size > 5400000) throw new Error('Speech is too long. Use a shorter message.');
+		return new Promise((resolve, reject) => {
+			const reader = new FileReader();
+			reader.onerror = () => reject(new Error('Cannot read speech audio.'));
+			reader.onload = () => resolve(reader.result.split(',')[1]);
+			reader.readAsDataURL(result.blob);
+		});
+	});
+	localSpeechJobs.set(key, promise);
+	localSpeechTail = promise.catch(() => {}).then(() => {
+		localSpeechJobs.delete(key);
+		if (!localSpeechJobs.size) localSpeechTimer = setTimeout(releaseLocalSpeech, 300000);
+	});
+	return promise;
+}
+
 var edgeTtsRequests = new Map();
-function handleEdgeTtsRequest(request, reply) {
-	if (!request || request.action !== 'edgeTts') return false;
+var edgeTtsReplyBytes = 0;
+
+function forgetEdgeAudio(job) {
+	if (!job.audio) return;
+	edgeTtsReplyBytes -= job.audio.length;
+	job.audio = null;
+	clearTimeout(job.timer);
+}
+
+async function sendEdgeParts(target, audio, reply, missing, voice) {
+	const room = streamID;
+	const total = Math.ceil(audio.length / 12000);
+	const count = missing ? missing.length : total;
+	for (let i = 0; i < count; i++) {
+		const index = missing ? missing[i] : i;
+		// Give the data channel time to drain between bursts of large replies.
+		if (i && i % 12 === 0) await new Promise(resolve => setTimeout(resolve, 12));
+		if (room !== streamID || !isExtensionOn || settings.disablehost) return;
+		if (voice && i % 12 === 0 && !localSpeechOptions(voice)) return;
+		reply({ edgeTtsResponse: { target, index, total, audio: audio.slice(index * 12000, (index + 1) * 12000) } });
+	}
+}
+
+function handleEdgeTtsRequest(request, reply, source) {
+	if (!request || !['edgeTts', 'localTts', 'edgeTtsRepair'].includes(request.action)) return false;
 	if (!isExtensionOn || settings.disablehost) return true;
 	const target = request.target;
-	if (typeof target !== 'string' || !/^edge-[a-z0-9-]{1,100}$/i.test(target)) return true;
+	if (typeof target !== 'string' || !/^(edge|local)-[a-z0-9-]{1,100}$/i.test(target)) return true;
+	const local = target.startsWith('local-');
+	if (request.action !== 'edgeTtsRepair' && local !== (request.action === 'localTts')) return true;
+	if (local && !(window.ninjafy || window.electronApi)) return true;
 	const now = Date.now();
-	edgeTtsRequests.forEach((time, id) => { if (now - time > 120000) edgeTtsRequests.delete(id); });
-	if (edgeTtsRequests.has(target)) return true;
-	if (edgeTtsRequests.size >= 128) {
-		reply({ edgeTtsResponse: { target, error: 'Edge Natural is busy. Try again shortly.' } });
+	let sameService = 0;
+	edgeTtsRequests.forEach((job, id) => {
+		if (now - job.time > 120000) { forgetEdgeAudio(job); edgeTtsRequests.delete(id); }
+		else if (local === job.local) sameService++;
+	});
+	const existing = edgeTtsRequests.get(target);
+	if (request.action === 'edgeTtsRepair') {
+		// A repair only returns parts of a completed response to its original route.
+		// Never turn a lost packet into a second synthesis request.
+		if (!existing || !source || existing.source !== source || existing.room !== streamID || existing.repairs >= 2) return true;
+		const missing = request.missing;
+		if (local && !localSpeechOptions(existing.voice)) return true;
+		if (!existing.audio || !Array.isArray(missing) || !missing.length || missing.length > 600) return true;
+		const total = Math.ceil(existing.audio.length / 12000);
+		if (missing.some((n, i) => !Number.isInteger(n) || n < 0 || n >= total || (i && n <= missing[i - 1]))) return true;
+		existing.repairs++;
+		sendEdgeParts(target, existing.audio, reply, missing, existing.voice).catch(() => {});
 		return true;
 	}
-	edgeTtsRequests.set(target, now);
+	if (existing) return true;
+	// Separate request limits so a group of local overlays cannot block Edge Natural.
+	if (sameService >= (local ? 512 : 128)) {
+		reply({ edgeTtsResponse: { target, error: 'SSApp speech is busy. Try again shortly.' } });
+		return true;
+	}
+	const job = { time: now, source, room: streamID, repairs: 0, local };
+	edgeTtsRequests.set(target, job);
 	(async () => {
 		try {
-			const bridge = window.ninjafy || window.electronApi;
-			if (!bridge || typeof bridge.edgeTts !== 'function') throw new Error('Edge Natural needs an updated SSApp desktop app running in this session.');
 			const value = request.value || {};
-			const result = await bridge.edgeTts(value.text, { voice: value.voice, rate: value.rate, pitch: value.pitch });
-			const total = Math.ceil(result.audio.length / 12000);
-			for (let index = 0; index < total; index++) {
-				reply({ edgeTtsResponse: { target, index, total, audio: result.audio.slice(index * 12000, (index + 1) * 12000) } });
+			let audio;
+			if (local) {
+				audio = await generateLocalSpeech(value, job.room);
+				if (!localSpeechOptions(value)) throw new Error('SSApp speech is off.');
+				job.voice = { engine: value.engine, model: value.model, voice: value.voice };
+			} else {
+				const bridge = window.ninjafy || window.electronApi;
+				if (!bridge || typeof bridge.edgeTts !== 'function') throw new Error('Edge Natural needs an updated SSApp desktop app running in this session.');
+				const result = await bridge.edgeTts(value.text, { voice: value.voice, rate: value.rate, pitch: value.pitch });
+				audio = result.audio;
+				if (typeof audio !== 'string' || !audio.length || audio.length > 7200000) throw new Error('Invalid Edge Natural audio.');
 			}
+			if (job.room !== streamID || !isExtensionOn || settings.disablehost) return;
+			if (local && audio === null) return reply({ edgeTtsResponse: { target, ready: true } });
+			if (request.repair === true && audio.length > 12000) {
+				for (const previous of edgeTtsRequests.values()) {
+					if (edgeTtsReplyBytes + audio.length <= 8 * 1024 * 1024) break;
+					forgetEdgeAudio(previous);
+				}
+				job.audio = audio;
+				edgeTtsReplyBytes += audio.length;
+				job.timer = setTimeout(() => forgetEdgeAudio(job), 30000);
+			}
+			await sendEdgeParts(target, audio, reply, null, job.voice);
 		} catch (error) {
-			reply({ edgeTtsResponse: { target, error: error.message || 'Edge Natural could not generate speech.' } });
+			if (job.room === streamID && isExtensionOn && !settings.disablehost) {
+				reply({ edgeTtsResponse: { target, error: error.message || 'SSApp could not generate speech.' } });
+			}
 		}
-	})();
+	})().catch(() => {});
 	return true;
 }
 
@@ -16576,7 +16899,7 @@ async function processIncomingRequest(request, UUID = false) {
 		}
 		return;
 	}
-	if (UUID && handleEdgeTtsRequest(request, packet => sendDataP2P(packet, UUID))) return;
+	if (UUID && handleEdgeTtsRequest(request, packet => sendDataP2P(packet, UUID), UUID)) return;
 	// from the dock or chat bot, etc.
 	if (request && request.action === "stickerReceipt") {
 		if (window.receiveStickerReceipt) window.receiveStickerReceipt(request, UUID);
@@ -16897,7 +17220,7 @@ async function processIncomingRequest(request, UUID = false) {
 			blockUser(request.value);
 		} else if (request.action === "timeoutSourceUser") {
 			const result = isExtensionOn
-				? await forwardTwitchTimeout(request.value)
+				? await requestSourceModeration("timeoutUser", request.value)
 				: { ok: false, message: "Social Stream is turned off." };
 			const response = { action: "twitchTimeoutResult", requestId: request.requestId, result: result };
 			if (!UUID && socketserverDock && socketserverDock.readyState === 1) {
@@ -17326,76 +17649,29 @@ function broadcastSourceControlMessageToWebsocketPages(message, platforms) {
 	});
 }
 
-function forwardTwitchTimeout(payload) {
-	return new Promise(function (resolve) {
-		const tabId = Number(payload && payload.tid);
-		if (!payload || payload.type !== "twitch" || !Number.isInteger(tabId) || tabId <= 0) {
-			resolve({ ok: false, message: "The originating Twitch connection is unavailable." });
-			return;
-		}
-		// Query works in both the extension and SSApp. Never broadcast a timeout.
+// Moderation triggered by a chat row must stay with its originating WebSocket connection.
+function requestSourceModeration(control, payload) {
+	const platform = normalizeSourceControlPlatform(payload && payload.type);
+	const tabId = Number(payload && payload.tid);
+	if (!["twitch", "kick", "youtube", "vpzone"].includes(platform) || !Number.isInteger(tabId) || tabId <= 0) {
+		return Promise.resolve({ ok: false, message: "The originating connection is unavailable." });
+	}
+	return new Promise(resolve => {
+		const unconfirmed = { ok: false, unconfirmed: true, message: "No confirmation received. Check the channel before trying again." };
+		const timer = setTimeout(() => resolve(unconfirmed), 30000);
+		function finish(result) { clearTimeout(timer); resolve(result); }
 		try {
-			chrome.tabs.query({}, function (tabs) {
-				const tab = (tabs || []).find(function (entry) { return entry && entry.id === tabId; });
-				if (chrome.runtime.lastError || !tab) {
-					resolve({ ok: false, message: "The originating Twitch connection is closed." });
-					return;
+			chrome.tabs.query({}, tabs => {
+				const tab = (tabs || []).find(entry => entry && entry.id === tabId);
+				const path = tab && String(tab.url || "").split(/[?#]/)[0].replace(/\/$/, "");
+				if (chrome.runtime.lastError || !path || ![platform, platform + ".html"].some(file => path.endsWith("/sources/websocket/" + file))) {
+					return finish({ ok: false, message: "A signed-in WebSocket connection for this chat is required." });
 				}
-				if (getWebsocketSourcePlatformFromUrl(tab.url) !== "twitch") {
-					resolve({ ok: false, message: "Twitch timeout sync requires a Twitch WebSocket connection. Standard capture only times out in SSN." });
-					return;
-				}
-				chrome.tabs.sendMessage(tabId, {
-					type: "SOURCE_CONTROL", control: "timeoutUser", platform: "twitch", payload: payload
-				}, function (result) {
-					if (chrome.runtime.lastError || !result || typeof result.ok !== "boolean") {
-						resolve({ ok: false, unconfirmed: true, message: "No confirmation received from the Twitch connection. Check Twitch before trying again." });
-					} else {
-						resolve(result);
-					}
+				chrome.tabs.sendMessage(tabId, { type: "SOURCE_CONTROL", control, platform, payload }, result => {
+					finish(!chrome.runtime.lastError && result && typeof result.ok === "boolean" ? result : unconfirmed);
 				});
 			});
-		} catch (error) {
-			resolve({ ok: false, unconfirmed: true, message: "Could not confirm the Twitch timeout. Check Twitch before trying again." });
-		}
-	});
-}
-
-function forwardPlatformBanCommand(payload) {
-	return new Promise(function (complete) {
-        const timer = setTimeout(function () { complete({ ok: false, unconfirmed: true, message: "No ban confirmation received. Check the platform before trying again." }); }, 30000);
-        const resolve = function (result) { clearTimeout(timer); complete(result); };
-		const tabId = Number(payload && payload.tid);
-		const platform = normalizeSourceControlPlatform(payload && payload.type);
-		if (!payload || !["twitch", "kick", "youtube", "vpzone"].includes(platform) || !Number.isInteger(tabId) || tabId <= 0) {
-			resolve({ ok: false, message: "The originating platform connection is unavailable." });
-			return;
-		}
-		// Query works in both the extension and SSApp. Never broadcast a ban.
-		try {
-			chrome.tabs.query({}, function (tabs) {
-				const tab = (tabs || []).find(function (entry) { return entry && entry.id === tabId; });
-				if (chrome.runtime.lastError || !tab) {
-					resolve({ ok: false, message: "The originating platform connection is closed." });
-					return;
-				}
-				if (getWebsocketSourcePlatformFromUrl(tab.url) !== platform) {
-					resolve({ ok: false, message: "Ban commands require this platform's API or WebSocket connection." });
-					return;
-				}
-				chrome.tabs.sendMessage(tabId, {
-					type: "SOURCE_CONTROL", control: "banCommand", platform: platform, payload: payload
-				}, function (result) {
-					if (chrome.runtime.lastError || !result || typeof result.ok !== "boolean") {
-						resolve({ ok: false, unconfirmed: true, message: "No confirmation received from the platform connection. Check the platform before trying again." });
-					} else {
-						resolve(result);
-					}
-				});
-			});
-		} catch (error) {
-			resolve({ ok: false, unconfirmed: true, message: "Could not confirm the platform ban. Check the platform before trying again." });
-		}
+		} catch (_) { finish(unconfirmed); }
 	});
 }
 
@@ -17443,7 +17719,7 @@ function forwardSourceControlToWebsocketPages(control, payload) {
 	broadcastSourceControlMessageToWebsocketPages(message, platforms);
 }
 
-function blockUser(data) {
+function blockUser(data, syncToSource = true) {
 	// Initialize blacklist settings if not present
 
 	if (!(data && data.chatname && data.type)) {
@@ -17509,7 +17785,7 @@ function blockUser(data) {
 		const sourceControlUser = Object.assign({}, userToBlock, {
 			chatname: data.username || data.chatname
 		});
-		forwardSourceControlToWebsocketPages("blockUser", sourceControlUser);
+		if (syncToSource) forwardSourceControlToWebsocketPages("blockUser", sourceControlUser);
 	} catch (e) {
 		console.error(e);
 		return false;
@@ -20193,12 +20469,15 @@ function findExistingEvents(eventType, response) {
 }
 
 // expects an object; not False/Null/undefined
-async function applyBotActions(data, tab = false, userFiltersOnly = false) {
+async function applyBotActions(data, tab = false, userFiltersOnly = false, wordFilterChecked = false) {
 	if (!userFiltersOnly && !data.id) {
 		messageCounter += 1;
 		data.id = messageCounter;
 	}
+	if (senderMutes.size && senderMutes.get(senderMuteKey(data, tab)) > Date.now()) return false;
+	const wordDecision = !wordFilterChecked && !userFiltersOnly && checkGlobalWordFilter(data, tab);
 	if (!userFiltersOnly) { try { await holdGiveawayArrival(data); } catch (error) { console.warn("Giveaway arrival not recorded", error); } } // must never stand in the way of the message itself
+	if (wordDecision && await wordDecision) return false;
 	const originalChatMessage = typeof data.chatmessage === "string" && data.chatmessage.trim() !== "" ? data.chatmessage : null;
 
 	// Normalize to seconds for last activity comparisons (accept sec/ms/micro inputs)
@@ -22335,7 +22614,8 @@ let tmp = new EventFlowSystem({
 	handleMessageStore: handleMessageStore || null, // Share the message store handler
 	sendTargetP2P: window.sendTargetP2P || null, // Add sendTargetP2P for OBS and other actions
 	printThermal: printThermal,
-	banUserOnPlatform: forwardPlatformBanCommand,
+	banUserOnPlatform: payload => requestSourceModeration("banCommand", payload),
+	moderateMessageSender: applySenderModeration,
 	// Handle Spotify actions locally since we're already in background.js
 	sendMessageToBackground: async msg => {
 		if (!msg || typeof msg !== "object") return;

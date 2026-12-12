@@ -104,7 +104,8 @@
 	// &fps=full turns this off; &fps=30, 20 or 15 holds that rate; &quality=0.75 or 0.5 holds that resolution.
 	// K.q falls from 1 toward 0.4 with the load so games can thin out particles too.
 	K.q = 1;
-	var asked = params.get('fps'), wantFps = parseInt(asked, 10), fixedFps = wantFps > 0 ? K.clamp(wantFps, 15, 60) : 0, fixedRes = parseFloat(params.get('quality'));
+	var palsFps = /(?:^|\/)pixelpals\.html$/.test(location.pathname) && /^(nes|n64|crossover)$/.test(params.get('theme')) && params.get('palfps');
+	var asked = palsFps || params.get('fps'), wantFps = parseInt(asked, 10), fixedFps = wantFps > 0 ? K.clamp(wantFps, 15, 60) : 0, fixedRes = parseFloat(params.get('quality'));
 	var govOff = asked === 'full', govFixed = fixedFps > 0 || fixedRes > 0, level = 0, hold = 0, frameMs = 0;
 	var LOAD_KEY = 'ssnArcade:load:v2:' + location.pathname;
 	function plan() {
@@ -495,6 +496,7 @@
 		if (m.type === 'captions') return;
 		var type = String(m.type || '').toLowerCase();
 		if ((only.length && only.indexOf(type) < 0) || hide.indexOf(type) >= 0) return;
+		if (K.crowdAnnouncement && m.event==='raid') K.crowdAnnouncement(m,envelope);
 		if (typeof m.chatname !== 'string' || !m.chatname || m.chatname.length > 400) return;
 		var member = !!m.membership, paid = !!m.hasDonation;
 		var crowdGift = K.crowdGift && K.crowdGift(m, envelope);
@@ -528,6 +530,9 @@
 			// emote: the message has an emote picture or an emoji in it. private: a whisper or direct message.
 			emote: (!m.textonly && typeof m.chatmessage === 'string' && /<img\b/i.test(m.chatmessage)) || emoji.test(text), private: !!m.private
 		};
+		// Races abbreviate long names to different widths. Keep the season name and key unchanged.
+		if (K.includeDisplayName) msg.displayName = name;
+		if (K.crowdReward) msg.palReward=K.crowdReward(m,crowdGift);
 		listeners.forEach(function (fn) { fn(msg); });
 	}
 	// A burst of chat (a raid, a spam wave) is spread over the next frames instead of landing in one.

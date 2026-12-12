@@ -1067,7 +1067,13 @@
 							if (p.shape < 0.68) { g.fillRect(-p.s / 2, -p.s * 0.35, p.s, p.s * 0.7); }
 							else if (p.shape < 0.86) { g.beginPath(); g.arc(0, 0, p.s * 0.42, 0, 6.283); g.fill(); }
 							else { g.beginPath(); g.moveTo(-p.s * 0.5, p.s * 0.4); g.lineTo(p.s * 0.5, p.s * 0.4); g.lineTo(0, -p.s * 0.5); g.closePath(); g.fill(); }
-							if (fy > 0.9) { g.globalAlpha = p.a * (fy - 0.9) * 3.5; g.fillStyle = "#fff"; g.fillRect(-p.s / 2, -p.s * 0.35, p.s, p.s * 0.7); }
+							// The highlight follows the paper, including round and triangular pieces.
+							if (fy > .8) {
+								g.globalAlpha = p.a * (fy - .8) * 1.9;
+								g.fillStyle = "#fff";
+								if (p.shape < .68) { g.fillRect(-p.s / 2, -p.s * .35, p.s, p.s * .17); }
+								else { g.fill(); }
+							}
 						}
 					}
 				}

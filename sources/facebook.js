@@ -955,6 +955,7 @@
 		var msg = "";
 		
 		var msgElement = "";
+		var separateComment = false;
 		
 		try {
 			var spans = ele.childNodes[1].childNodes[0].querySelectorAll('span[dir="auto"]');
@@ -971,6 +972,9 @@
 				}
 			}
 			msg = getAllContentNodes(msgElement);
+			// Facebook renders the author's name and the comment in separate spans.
+			separateComment = !!msg && !starsInfo && nameElement && !nameElement.contains(msgElement) &&
+				!msgElement.contains(nameElement) && /(^|\.)facebook\.com$/i.test(location.hostname);
 		} catch(e){}
 
 
@@ -988,11 +992,8 @@
 		
 		if (msg) {
 			msg = msg.trim();
-			if (name) {
-				if (msg.startsWith(name)) {
-					msg = msg.replace(name, '');
-					msg = msg.trim();
-				}
+			if (name && !separateComment && msg.startsWith(name)) {
+				msg = msg.slice(name.length).trim();
 			}
 		}
 

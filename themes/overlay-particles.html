@@ -199,8 +199,7 @@ body {
     color: #ffffff;
     font-size: 1.1em;
     font-weight: 600;
-    max-width: 200px;
-    overflow: hidden;
+    overflow-wrap: anywhere;
     text-shadow: 0 2px 10px rgba(255, 255, 255, 0.3);
     animation: name-shimmer 4s ease-in-out infinite;
 }
@@ -251,7 +250,16 @@ body {
     50% { transform: scale(1.05); }
 }
 
+.message-text-meta > div:first-child {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    row-gap: 4px;
+}
+.name-bg:not(:last-child) { max-width: calc(100% - 32px); }
 .name-bg {
+    max-width: calc(100% - 8px);
+    box-sizing: border-box;
     background: rgba(255, 255, 255, 0.1);
     backdrop-filter: blur(10px);
     padding: 6px 12px;

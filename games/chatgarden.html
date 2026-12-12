@@ -46,7 +46,7 @@
         body {
             margin: 0;
             padding: 0;
-            background: linear-gradient(to bottom, #87CEEB 0%, #90EE90 30%, #228B22 100%);
+            background: linear-gradient(#66c6ef, #fff5ca 52%, #8ac66a 60%);
             overflow: hidden;
             font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'NotoColorEmoji', sans-serif;
             color: white;
@@ -57,7 +57,7 @@
         }
 
         body.darkmode {
-            background: linear-gradient(to bottom, #2c3e50 0%, #34495e 30%, #1a252f 100%);
+            background: linear-gradient(#142746, #696699 40%, #162f40 65%);
         }
 
         body.transparent {
@@ -73,6 +73,21 @@
             overflow: hidden;
         }
 
+        #valley {
+            position: absolute;
+            bottom: 100%;
+            left: 0;
+            width: 100%;
+            height: 65%;
+            overflow: visible;
+        }
+        .windmill { animation: turn-sails 21s linear infinite; }
+        @keyframes turn-sails { to { transform: rotate(360deg); } }
+        .darkmode #valley { filter: brightness(.64) hue-rotate(42deg); }
+        .transparent #valley, .chroma #valley { display: none; }
+        #weather-system { transition: background 2s; }
+        .wet:not(.transparent):not(.chroma) #weather-system { background: linear-gradient(#415c87aa, #7a9baa44 55%, transparent); }
+        .wet .cloud { filter: brightness(.84); }
         /* Rolling ground the plants grow on */
         #garden-ground {
             position: absolute;
@@ -92,26 +107,35 @@
             left: -35%;
             top: 0;
             width: 120%;
-            background: #8ed081;
+            background: linear-gradient(#bdda72, #8bc46a 32%);
         }
 
         .hill-mid {
             left: 30%;
             top: 9%;
             width: 110%;
-            background: #6fc06c;
+            background: linear-gradient(#93ce62, #63b469 40%);
         }
 
         .hill-front {
             left: -10%;
             top: 24%;
             width: 120%;
-            background: #57ad5d;
+            background: linear-gradient(#78c467, #389267);
         }
 
         body.darkmode .hill-back { background: #3f6b52; }
         body.darkmode .hill-mid { background: #34594a; }
         body.darkmode .hill-front { background: #2a4a3f; }
+        #garden-ground::after {
+            content: '';
+            position: absolute;
+            left: 0; top: 22%; right: 0; bottom: 0;
+            background:
+                radial-gradient(ellipse at 36% 26%, #f9ffad80 0 .22vmin, transparent .38vmin) 0 0 / 13vmin 9vmin,
+                radial-gradient(ellipse at 56% 54%, #235e502e 0 .45vmin, transparent .65vmin) 0 0 / 17vmin 13vmin;
+            pointer-events: none;
+        }
 
         #plants {
             position: absolute;
@@ -142,8 +166,31 @@
 
         .plant-body {
             position: relative;
+            font-family: 'NotoColorEmoji', sans-serif;
+            display: flex;
+            justify-content: center;
             transform-origin: 50% 100%;
             animation: plant-grow 0.9s cubic-bezier(0.2, 1.5, 0.4, 1) both, plant-sway 3.2s ease-in-out 0.9s infinite alternate;
+        }
+        .bloom { padding-bottom: .38em; }
+        .bloom::before, .bloom::after {
+            content: '';
+            position: absolute;
+            z-index: -1;
+            bottom: 0;
+            background: #237143;
+            width: .08em;
+            height: .61em;
+            border-radius: 50%;
+        }
+        .bloom::after {
+            left: 51%;
+            bottom: .08em;
+            width: .34em;
+            height: .21em;
+            border-radius: 100% 0;
+            box-shadow: inset 0 .055em #88cf45;
+            transform: rotate(-12deg);
         }
 
         .plant.wilt .plant-body {
@@ -169,6 +216,7 @@
         .plant-tag {
             position: absolute;
             left: 50%;
+            left: clamp(18vmin - var(--pos) + 50%, 50%, 100vw - 18vmin - var(--pos) + 50%);
             bottom: 104%;
             max-width: 34vmin;
             padding: 0.5vmin 1.8vmin;
@@ -281,7 +329,7 @@
             height: 4vmin;
             border-radius: 999px;
             background: rgba(190, 228, 255, 0.85);
-            animation: rain-fall 0.9s linear both;
+            animation: rain-fall 0.9s linear infinite;
         }
 
         @keyframes rain-fall {
@@ -314,6 +362,11 @@
             margin-right: 1.4vmin;
         }
 
+        @media (prefers-reduced-motion: reduce) {
+            .windmill, .cloud { animation-play-state: paused; }
+            .plant-body { animation: none; }
+            .butterfly, .rain-drop, .sparkle { display: none; }
+        }
         @media (orientation: portrait) {
             #garden-ground {
                 height: 60%;
@@ -331,6 +384,41 @@
         </div>
 
         <div id="garden-ground">
+            <svg id="valley" viewBox="0 0 1000 200" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+                <defs>
+                    <g id="sail">
+                        <path d="M0 0V-58" stroke="#66404a" stroke-width="4"/>
+                        <path d="M2 -18L16 -24V-57H2Z" fill="#fff6cc" stroke="#9c5736" stroke-width="2"/>
+                        <path d="M2 -32H16M2 -44H16" stroke="#cf965a" stroke-width="2"/>
+                    </g>
+                    <g id="grove">
+                        <path d="M0 0V-36M30 5V-26" stroke="#745746" stroke-width="6"/>
+                        <ellipse cy="-37" rx="17" ry="28" fill="#3a946a"/>
+                        <ellipse cx="-4" cy="-43" rx="12" ry="22" fill="#74b95e"/>
+                        <ellipse cx="28" cy="-24" rx="14" ry="21" fill="#519e5a"/>
+                    </g>
+                </defs>
+                <path fill="#94c9c8" d="M-250 190L80 65 151 108 314 28 430 118 520 74 645 138 850 45 1250 177V260H-250Z"/>
+                <path fill="#eff8e4" d="M243 63L314 28 377 76 334 60 319 69 292 53ZM801 67L850 45 928 71 862 62 839 71 831 62Z"/>
+                <path fill="#63b1a0" d="M-250 150Q-20 81 241 149T595 138T1250 113V255H-250Z"/>
+                <path fill="#75b673" d="M-250 185Q112 94 475 168T1250 163V264H-250Z"/>
+                <use href="#grove" x="98" y="179"/><use href="#grove" x="154" y="191"/>
+                <use href="#grove" x="267" y="196"/><use href="#grove" x="765" y="200"/>
+                <path fill="#9dcc60" d="M-250 179Q125 132 365 191Q783 98 1250 192V254H-250Z"/>
+                <g transform="translate(574 107)">
+                    <path fill="#fff1c1" d="M-19 5H20L29 67H-28Z"/>
+                    <path fill="#e5b37e" d="M8 5H20L29 67H13Z"/>
+                    <path fill="#dc5941" d="M-28 7L-8 -18Q0 -25 8 -18L29 7Z"/>
+                    <path fill="#593941" d="M-7 67V54A7 7 0 0 1 7 54V67ZM-4 22H4V34H-4Z"/>
+                    <g class="windmill">
+                        <use href="#sail"/><use href="#sail" transform="rotate(90)"/>
+                        <use href="#sail" transform="rotate(180)"/><use href="#sail" transform="rotate(270)"/>
+                    </g>
+                    <circle r="7" fill="#ffca68" stroke="#794441" stroke-width="3"/>
+                </g>
+                <path fill="#ffe09e" d="M568 174H581Q534 188 603 196T661 227H618Q642 209 561 201T568 174Z"/>
+                <use href="#grove" x="695" y="188"/><use href="#grove" x="852" y="200"/>
+            </svg>
             <div class="hill hill-back"></div>
             <div class="hill hill-mid"></div>
             <div class="hill hill-front"></div>
@@ -400,11 +488,13 @@
 
         // Weather patterns
         const weatherTypes = {
-            sunny: { icon: '☀️', effect: 'growth', multiplier: 1.2 },
+            sunny: { icon: document.body.classList.contains('darkmode') ? '🌙' : '☀️', effect: 'growth', multiplier: 1.2 },
             rainy: { icon: '🌧️', effect: 'water', multiplier: 1.5 },
             cloudy: { icon: '☁️', effect: 'neutral', multiplier: 1.0 },
             stormy: { icon: '⛈️', effect: 'dramatic', multiplier: 0.8 }
         };
+
+        document.getElementById('sun').textContent = weatherTypes.sunny.icon;
 
         // Extract plant names from text
         function extractPlants(text) {
@@ -434,7 +524,7 @@
 
             for (let attempt = 0; attempt < 8; attempt++) {
                 const candidate = {
-                    left: Math.random() * 90 + 5,
+                    left: Math.random() * 78 + 11,
                     depth: Math.random()
                 };
 
@@ -480,13 +570,15 @@
 
             const plant = document.createElement('div');
             plant.className = `plant plant-${plantConfig.type}`;
-            plant.style.left = position.left + '%';
+            plant.style.setProperty('--pos', position.left + 'vw');
+            plant.style.left = 'var(--pos)';
             plant.style.bottom = (4 + (1 - position.depth) * 70) + '%';
             plant.style.fontSize = (fontSize * sizeMultiplier * depthScale) + 'vmin';
             plant.style.zIndex = String(10 + Math.round(position.depth * 100));
 
             const body = document.createElement('div');
             body.className = 'plant-body';
+            if (['flower', 'cherry', 'daisy', 'hibiscus', 'sunflower'].includes(plantName)) body.classList.add('bloom');
             body.textContent = plantConfig.emoji;
             body.style.animationDelay = '0s, ' + (0.9 + Math.random() * 1.5) + 's';
             plant.appendChild(body);
@@ -556,18 +648,19 @@
             setTimeout(() => butterfly.remove(), 9000);
         }
 
-        // Create rain effect
-        function createRain() {
-            for (let i = 0; i < 40; i++) {
-                setTimeout(() => {
-                    const drop = document.createElement('div');
-                    drop.className = 'rain-drop';
-                    drop.style.setProperty('--x', (Math.random() * (window.innerWidth * 1.05)) + 'px');
-
-                    document.getElementById('weather-system').appendChild(drop);
-
-                    setTimeout(() => drop.remove(), 900);
-                }, i * 90);
+        function setRain(weather) {
+            const wet = weather === 'rainy' || weather === 'stormy';
+            document.body.classList.toggle('wet', wet);
+            document.querySelectorAll('.rain-drop').forEach(drop => drop.remove());
+            if (!wet) return;
+            const count = weather === 'stormy' ? 50 : 28;
+            for (let i = 0; i < count; i++) {
+                const drop = document.createElement('div');
+                drop.className = 'rain-drop';
+                drop.style.setProperty('--x', Math.random() * 105 + 'vw');
+                drop.style.animationDelay = -Math.random() + 's';
+                drop.style.animationDuration = (0.7 + Math.random() * 0.5) + 's';
+                document.getElementById('weather-system').appendChild(drop);
             }
         }
 
@@ -582,9 +675,7 @@
 
                 document.getElementById('sun').textContent = weather.icon;
 
-                if (newWeather === 'rainy' || newWeather === 'stormy') {
-                    createRain();
-                }
+                setRain(newWeather);
             }
         }
 

@@ -47,7 +47,7 @@
         body {
             margin: 0;
             padding: 0;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            background: repeating-linear-gradient(115deg, transparent 0 4vmin, #ffffff06 4vmin 8vmin), linear-gradient(155deg, #22486a, #102437 78%);
             overflow: hidden;
             font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'NotoColorEmoji', sans-serif;
             color: #fff;
@@ -71,9 +71,9 @@
             position: absolute;
             overflow: hidden;
             border-radius: 3vmin;
-            background-color: #4dae62;
-            background-image: repeating-linear-gradient(var(--mow-direction, 90deg), transparent 0, transparent 8vmin, rgba(24, 90, 51, 0.09) 8vmin, rgba(24, 90, 51, 0.09) 16vmin);
-            border: 1px solid rgba(17, 67, 38, 0.55);
+            background-color: #24945d;
+            background-image: repeating-linear-gradient(var(--mow-direction, 90deg), transparent 0 8vmin, #0c583523 8vmin 16vmin), linear-gradient(var(--mow-direction, 90deg), #115c4d, #37a55e 22%, #3ab26a 76%, #187852);
+            border: 0.45vmin solid #e3f7d5;
             box-shadow: inset 0 0 1.2vmin rgba(18, 70, 39, 0.18), 0 1vmin 2.4vmin rgba(0, 0, 0, 0.2);
         }
 
@@ -83,7 +83,20 @@
 
         .lane {
             position: absolute;
+            color: #f6ffe494;
+            font-size: 8vmin;
+            font-weight: 900;
+            font-style: italic;
+            line-height: 1;
         }
+        .lane::after { content: attr(data-lane); position: absolute; }
+        .landscape .lane::after { left: 1.8vmin; top: 50%; transform: translateY(-50%); }
+        .portrait .lane::after { bottom: 1.2vmin; left: 50%; transform: translateX(-50%); }
+        .lane.taken::after { opacity: 0; }
+        .racing .lane.taken::after { opacity: 1; transition: opacity .4s 1s; }
+        .marker { position: absolute; opacity: .46; }
+        .landscape .marker { top: 0; bottom: 0; border-left: .38vmin dashed white; }
+        .portrait .marker { left: 0; right: 0; border-top: .38vmin dashed white; }
 
         .lane.alt {
             background: rgba(255, 255, 255, 0.09);
@@ -110,11 +123,9 @@
         .finish-line {
             position: absolute;
             background-color: #fff;
-            background-image:
-                linear-gradient(45deg, #23272f 25%, transparent 25%, transparent 75%, #23272f 75%),
-                linear-gradient(45deg, #23272f 25%, transparent 25%, transparent 75%, #23272f 75%);
+            background-image: conic-gradient(#142437 25%, white 25% 50%, #142437 50% 75%, white 75%);
             background-size: 3vmin 3vmin;
-            background-position: 0 0, 1.5vmin 1.5vmin;
+            box-shadow: 0 0 0 .4vmin #fff;
         }
 
         .pet {
@@ -146,8 +157,11 @@
         }
 
         .racing .pet-body {
-            animation: pet-run 0.32s ease-in-out infinite alternate;
+            animation: pet-run .22s ease-in-out infinite alternate;
+            animation-delay: var(--stride);
         }
+        .racing .pet:not(.finished)::before { animation: stride-shadow .22s ease-in-out infinite alternate var(--stride); }
+        @keyframes stride-shadow { to { transform: scaleX(.68); opacity: .45; } }
 
         .pet.finished .pet-body {
             animation: pet-idle 0.5s ease-in-out infinite alternate;
@@ -272,6 +286,26 @@
         #hint.hidden {
             opacity: 0;
         }
+        #race-status {
+            display: none;
+            position: absolute;
+            left: 4vmin;
+            right: 4vmin;
+            bottom: 2.3vmin;
+            gap: 2vmin;
+            align-items: center;
+            font-size: 3.8vmin;
+            font-weight: 800;
+            text-shadow: 0 .25vmin .7vmin #08101d;
+        }
+        .racing #race-status { display: flex; }
+        #leader { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        #race-time, .winning-time { font-variant-numeric: tabular-nums; color: #ffe080; }
+        .winning-time { margin: 1vmin auto 2vmin; font-size: 4.5vmin; font-weight: 800; }
+        @media (prefers-reduced-motion: reduce) {
+            .pet .pet-body, .pet::before, .dust, .pet-medal, #countdown.tick, #winner-announcement.show { animation: none !important; }
+            .dust { display: none; }
+        }
 
         #winner-announcement {
             position: absolute;
@@ -283,8 +317,8 @@
             padding: 3vmin 5vmin 3.4vmin;
             transform: translate(-50%, -50%);
             text-align: center;
-            background: rgba(20, 24, 40, 0.9);
-            border: 1px solid rgba(255, 255, 255, 0.18);
+            background: linear-gradient(155deg, #214162fa, #102235fa);
+            border: .65vmin solid #ffe080;
             border-radius: 5vmin;
             box-shadow: 0 1.4vmin 4vmin rgba(0, 0, 0, 0.3);
         }
@@ -332,6 +366,7 @@
         </div>
         <div id="countdown"></div>
         <div id="hint" role="status"><span id="join-prompt"></span><strong id="join-command">!join</strong></div>
+        <div id="race-status"><span id="leader"></span><span id="race-time"></span></div>
         <div id="winner-announcement"></div>
     </div>
 
@@ -403,10 +438,12 @@
         const portrait = H > W;
         const unit = Math.min(W, H) / 100;
         const margin = 3 * unit;
-        const trackW = W - margin * 2;
+        const track = document.getElementById('race-track');
+        const border = 2 * parseFloat(getComputedStyle(track).borderLeftWidth);
+        const trackW = W - margin * 2 - border;
         const hint = document.getElementById('hint');
         const hintBottom = 2.6 * unit;
-        const trackH = H - margin * 2 - Math.max(9 * unit, hint.offsetHeight + hintBottom);
+        const trackH = H - margin * 2 - Math.max(9 * unit, hint.offsetHeight + hintBottom) - border;
         const laneSize = (portrait ? trackW : trackH) / MAX_RACERS;
         const runLength = portrait ? trackH : trackW;
         const labelFont = Math.max(12, 2.5 * unit);
@@ -421,13 +458,12 @@
         document.body.classList.toggle('portrait', portrait);
         document.body.classList.toggle('landscape', !portrait);
 
-        const track = document.getElementById('race-track');
         track.style.setProperty('--label-font', labelFont + 'px');
         track.style.setProperty('--label-width', labelWidth + 'px');
         track.style.left = margin + 'px';
         track.style.top = margin + 'px';
-        track.style.width = trackW + 'px';
-        track.style.height = trackH + 'px';
+        track.style.width = (trackW + border) + 'px';
+        track.style.height = (trackH + border) + 'px';
 
         const countdown = document.getElementById('countdown');
         countdown.style.left = margin + 'px';
@@ -456,6 +492,10 @@
         }
 
         view = { portrait, unit, trackW, trackH, laneSize, labelH, petSize, start, end };
+        track.querySelectorAll('.marker').forEach((mark, i) => {
+            const pos = start + petSize / 2 + (end - start) * (i + 1) / 4;
+            mark.style.cssText = (portrait ? 'top:' : 'left:') + pos + 'px';
+        });
 
         const slot = petSize * 0.8;
         lanes.forEach((lane, index) => {
@@ -502,11 +542,17 @@
         for (let i = 0; i < MAX_RACERS; i++) {
             const lane = document.createElement('div');
             lane.className = 'lane' + (i % 2 ? ' alt' : '');
+            lane.dataset.lane = i + 1;
             const slot = document.createElement('div');
             slot.className = 'lane-slot';
             lane.appendChild(slot);
             track.insertBefore(lane, finish);
             lanes.push(lane);
+        }
+        for (let i = 0; i < 3; i++) {
+            const mark = document.createElement('div');
+            mark.className = 'marker';
+            track.insertBefore(mark, finish);
         }
     })();
     layout();
@@ -535,6 +581,7 @@
         createElement() {
             const petDiv = document.createElement('div');
             petDiv.className = 'pet';
+            petDiv.style.setProperty('--stride', (-this.lane * 0.16) + 's');
 
             const body = document.createElement('div');
             body.className = 'pet-body';
@@ -562,7 +609,7 @@
             this.element.style.fontSize = (view.petSize * 0.84) + 'px';
         }
 
-        update(dt) {
+        update(dt, elapsed) {
             if (this.finished) return;
 
             // Pick a new pace every moment or so; a big jump up is a visible burst of speed.
@@ -581,14 +628,12 @@
             this.position += this.pace * dt;
 
             if (this.position >= TRACK_LENGTH) {
+                // Interpolate the crossing within this frame before clamping to the line.
+                this.finishTime = elapsed - (this.position - TRACK_LENGTH) / this.pace * 1000;
                 this.position = TRACK_LENGTH;
                 this.finished = true;
-                this.finishTime = Date.now() - raceStartTime;
                 this.element.classList.add('finished');
                 finishOrder.push(this);
-                if (finishOrder.length <= 3) {
-                    this.showMedal(['🥇', '🥈', '🥉'][finishOrder.length - 1]);
-                }
             }
 
             placeRacer(this);
@@ -677,27 +722,47 @@
         }
 
         raceInProgress = true;
-        raceStartTime = Date.now();
+        raceStartTime = performance.now();
         finishOrder = [];
         document.body.classList.add('racing');
         document.getElementById('hint').classList.add('hidden');
 
         // Main race loop
-        lastFrameTime = performance.now();
+        const leader = document.getElementById('leader');
+        const clock = document.getElementById('race-time');
+        let lastLeader, lastTick = -1;
+        leader.textContent = clock.textContent = '';
+        lastFrameTime = raceStartTime;
         const step = now => {
             raceFrame = requestAnimationFrame(step);
             const dt = Math.max(0, Math.min(0.1, (now - lastFrameTime) / 1000));
             lastFrameTime = now;
-            let allFinished = true;
-
+            const elapsed = Math.max(0, now - raceStartTime);
+            const alreadyFinished = finishOrder.length;
+            let front;
             racers.forEach(racer => {
-                racer.update(dt);
-                if (!racer.finished) {
-                    allFinished = false;
-                }
+                racer.update(dt, elapsed);
+                if (!front || racer.position > front.position) front = racer;
             });
+            if (finishOrder.length > alreadyFinished) {
+                finishOrder.sort((a, b) => a.finishTime - b.finishTime);
+                for (let i = alreadyFinished; i < Math.min(3, finishOrder.length); i++) {
+                    finishOrder[i].showMedal(['🥇', '🥈', '🥉'][i]);
+                }
+                lastLeader = null;
+            }
+            const first = finishOrder[0] || front;
+            if (first !== lastLeader) {
+                leader.textContent = (first.finished ? '🏆 ' : '🏁 ') + first.username;
+                lastLeader = first;
+            }
+            const tick = Math.floor(elapsed / 100);
+            if (tick !== lastTick) {
+                clock.textContent = (tick / 10).toFixed(1) + ' s';
+                lastTick = tick;
+            }
 
-            if (allFinished) {
+            if (finishOrder.length === racers.size) {
                 cancelAnimationFrame(raceFrame);
                 raceFrame = null;
                 endRace();
@@ -707,9 +772,7 @@
     }
 
     function endRace() {
-        // Sort racers by finish time
-        const results = Array.from(racers.values())
-            .sort((a, b) => a.finishTime - b.finishTime || finishOrder.indexOf(a) - finishOrder.indexOf(b));
+        const results = finishOrder;
 
         const winner = results[0];
         if (!winner) {
@@ -731,6 +794,10 @@
         name.className = 'winner-name';
         name.textContent = '🏆 ' + winner.username;
         winnerDiv.appendChild(name);
+        const time = document.createElement('div');
+        time.className = 'winning-time';
+        time.textContent = (winner.finishTime / 1000).toFixed(2) + ' s';
+        winnerDiv.appendChild(time);
 
         ['🥈', '🥉'].forEach((medal, index) => {
             const racer = results[index + 1];

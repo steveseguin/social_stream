@@ -91,12 +91,37 @@
             animation: sway 1.4s ease-in-out infinite alternate;
         }
 
+        .emoji-drop span::before {
+            content: "";
+            position: absolute;
+            left: 28%;
+            width: 44%;
+            bottom: 70%;
+            height: 1.25em;
+            border-radius: 90% 90% 30% 30%;
+            background: linear-gradient(transparent, rgba(255,255,255,.24));
+            z-index: -1;
+        }
+        .emoji-burst.core::before {
+            content: "";
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            border-radius: 50%;
+            border: .06em solid #fff;
+            box-shadow: 0 0 .13em #ffed82, inset 0 0 .13em #fff;
+            animation: ripple .78s ease-out both;
+        }
+        @keyframes ripple {
+            from { transform: scale(.6); }
+            to { transform: scale(2.15); opacity: 0; }
+        }
+
         @keyframes fall {
             0% {
-                transform: translate(var(--x), -16vmin) rotate(var(--from));
+                transform: translate(clamp(11vmin, var(--x), 100vw - 11vmin), -16vmin) rotate(var(--from));
             }
             100% {
-                transform: translate(calc(var(--x) + var(--drift)), calc(100vh + 4vmin)) rotate(var(--to));
+                transform: translate(clamp(11vmin, var(--x) + var(--drift), 100vw - 11vmin), calc(100vh + 18vmin)) rotate(var(--to));
             }
         }
 
@@ -156,6 +181,12 @@
                 opacity: 0;
             }
         }
+        @media (prefers-reduced-motion: reduce) {
+            .emoji-drop { --from: 0deg !important; --to: 0deg !important; --drift: 0px !important; }
+            .emoji-drop span { animation: none; }
+            .emoji-burst:not(.core), .emoji-burst.core::before, .emoji-drop span::before { display: none; }
+            .emoji-burst.core { animation: none; transform: translate(var(--x), var(--y)); }
+        }
     </style>
 </head>
 <body>
@@ -209,7 +240,7 @@
 
             // Random horizontal position if not specified
             const xPos = x !== null ? x : window.innerWidth * (0.04 + Math.random() * 0.92);
-            drop.style.setProperty('--x', xPos + 'px');
+            drop.style.setProperty('--x', (100 * xPos / Math.max(1, innerWidth)) + 'vw');
             drop.style.fontSize = (8 + Math.random() * 5) + 'vmin';
 
             // The busier chat is, the harder it rains
@@ -238,14 +269,18 @@
 
         // Create emoji burst effect
         function createEmojiBurst(emoji, x, y) {
-            const reach = Math.min(window.innerWidth, window.innerHeight) * 0.34;
+            const unit = Math.min(innerWidth, innerHeight);
+            const reach = unit * 0.34;
+            const edge = unit * 0.4;
+            x = Math.min(innerWidth - edge, Math.max(edge, x));
+            y = Math.min(innerHeight - edge, Math.max(edge, y));
 
             function piece(className, life) {
                 const element = document.createElement('div');
                 element.className = className;
                 element.textContent = emoji;
-                element.style.setProperty('--x', x + 'px');
-                element.style.setProperty('--y', y + 'px');
+                element.style.setProperty('--x', (100 * x / Math.max(1, innerWidth)) + 'vw');
+                element.style.setProperty('--y', (100 * y / Math.max(1, innerHeight)) + 'vh');
                 container.appendChild(element);
                 setTimeout(() => {
                     if (element.parentNode) {

@@ -152,16 +152,12 @@
 <body>
     <div class="container" id="guide-container">
         <h1>🎵 Spotify Integration Setup</h1>
-        <p>Follow these four steps to connect your Spotify account to Social Stream Ninja. You only need to do this once per Spotify app.</p>
+        <p>Follow these four steps to connect your Spotify account to Social Stream Ninja.</p>
 
         <div class="note">
-            <strong>Why do I need my own Spotify app?</strong><br />
-            Spotify requires every integration to use its own credentials. This keeps your listening history private and under your control.
-        </div>
-
-        <div class="note">
-            <strong>Spotify Development Mode update (2026):</strong><br />
-            Per Spotify's February 2026 update, Development Mode now has stricter limits. Starting <strong>February 11, 2026</strong> for newly created apps, and <strong>March 9, 2026</strong> for existing apps, the app owner must have an active Spotify Premium subscription, developers are limited to one Development Mode Client ID, and each app can have up to five authorized users. For this Social Stream Spotify integration (playback/now-playing endpoints), Premium is required.
+            <span data-page-translate="spotify-personal-access">Personal apps need a Premium owner. The owner can add up to five other Spotify accounts.</span>
+            <span data-page-translate="spotify-personal-quota">You can create up to 25 Personal apps. They share one request quota. Viewers who request songs in chat do not need a Spotify account.</span>
+            <a href="https://developer.spotify.com/personal/documentation/web-api/concepts/access-tiers">Spotify for Developers</a>
         </div>
 
         <div class="step">
@@ -253,44 +249,13 @@
 
         <div class="note">
             <strong>If connection succeeds but playback commands fail:</strong><br />
-            Check that the app owner has an active Premium subscription, the playback account is Premium, the account is one of your app's authorized Development Mode users, and your app still has access to playback endpoints under Spotify's current Development Mode rules.
+            <span data-page-translate="spotify-premium-playback">Spotify playback controls require Premium on the listening account.</span> Start playback on a Spotify device and check that the account is the app owner or an allowed user.
         </div>
     </div>
     <div class="container" id="callback-container" style="display:none;">
         <div id="content"></div>
     </div>
 
-    <script>
-        document.querySelectorAll('[data-copy]').forEach((button) => {
-            button.addEventListener('click', () => {
-                const uri = button.parentElement.querySelector('[data-uri]').textContent.trim();
-                navigator.clipboard.writeText(uri).then(() => {
-                    button.textContent = 'Copied!';
-                    setTimeout(() => button.textContent = 'Copy', 1600);
-                }).catch(() => {
-                    alert('Press Ctrl+C (Cmd+C on Mac) to copy the highlighted text.');
-                    const range = document.createRange();
-                    range.selectNode(button.parentElement.querySelector('[data-uri]'));
-                    const selection = window.getSelection();
-                    selection.removeAllRanges();
-                    selection.addRange(range);
-                });
-            });
-        });
-
-        (function() {
-            const params = new URLSearchParams(window.location.search);
-            if (params.has('code') || params.has('error')) {
-                const guide = document.getElementById('guide-container');
-                if (guide) guide.style.display = 'none';
-                const callbackShell = document.getElementById('callback-container');
-                if (callbackShell) callbackShell.style.display = 'block';
-
-                const script = document.createElement('script');
-                script.src = 'spotify-callback.js';
-                document.body.appendChild(script);
-            }
-        })();
-    </script>
+    <script src="spotify-callback.js"></script>
 </body>
 </html>

@@ -117,6 +117,7 @@
 
 	// Native IDs belong in meta.messageId; id is the dock's internal row ID.
 	function pushDelete(payload) {
+		if (vpzoneAutoBan && vpzoneAutoBan.forgetSplit) vpzoneAutoBan.forgetSplit(payload && payload.meta && payload.meta.messageId);
 		if (!state.isExtensionOn) return;
 		var deletion = Object.assign({ type: "vpzone" }, payload || {});
 		deletion.meta = Object.assign({ streamUsername: state.currentChannel }, deletion.meta || {});
@@ -487,7 +488,7 @@
 					if (request === "getSource") { sendResponse("vpzone"); return; }
 					if (request === "focusChat") { sendResponse(false); return; }
 					if (request && typeof request === "object") {
-						if (request.type === "SOURCE_CONTROL" && request.control === "banCommand") {
+						if (request.type === "SOURCE_CONTROL" && (request.control === "banCommand" || request.control === "moderateSender" || request.control === "timeoutUser")) {
 							var requestId = "ban-" + Date.now() + "-" + Math.random().toString(36).slice(2);
 							var finish = function (result) {
 								clearTimeout(timer);
@@ -903,9 +904,9 @@
 	function getAdvancedControlSettings() {
 		try {
 			var parsed = JSON.parse(localStorage.getItem(ADVANCED_CONTROLS_KEY) || "{}") || {};
-			return { syncDeleteMessages: parsed.syncDeleteMessages !== false, syncBlockUsers: !!parsed.syncBlockUsers };
+			return { syncDeleteMessages: parsed.syncDeleteMessages !== false, syncBlockUsers: !!parsed.syncBlockUsers, syncTimeoutUsers: !!parsed.syncTimeoutUsers };
 		} catch (e) {
-			return { syncDeleteMessages: true, syncBlockUsers: false };
+			return { syncDeleteMessages: true, syncBlockUsers: false, syncTimeoutUsers: false };
 		}
 	}
 
@@ -921,11 +922,11 @@
 		});
 	}
 
-	function apiBanUser(channel, username, token) {
+	function apiBanUser(channel, username, token, duration) {
 		return fetchJson(HOST + "/api/v1/channels/" + encodeURIComponent(channel) + "/chat/moderation/bans", {
 			method: "POST",
 			headers: { Accept: "application/json", "Content-Type": "application/json", Authorization: "Bearer " + token },
-			body: JSON.stringify({ target_username: username }),
+			body: JSON.stringify({ target_username: username, duration_seconds: duration || undefined }),
 			authToken: token
 		});
 	}
@@ -980,6 +981,8 @@
 		var payload = (request && request.payload) || {};
 		var platform = String((request && request.platform) || payload.type || "").toLowerCase();
 		if (platform !== "vpzone") return Promise.resolve(false);
+		if (request.control === "moderateSender") return vpzoneAutoBan.moderate(payload);
+		if (request.control === "banCommand" && !getAdvancedControlSettings().syncBlockUsers) return Promise.resolve({ ok: false, message: "VPZone ban sync is off." });
 		if (request.control === "banCommand") return runVPZoneBanCommand(payload).then(function (result) {
 			log(result.ok ? "Banned " + payload.username + " from Event Flow" : result.message, result.ok ? "success" : "warn");
 			return result;
@@ -987,6 +990,16 @@
 		var channel = normalizeChannel(state.currentChannel || state.cfg.channel);
 		var token = String(state.cfg.token || "");
 		if (!channel || !token) return Promise.resolve(false);
+		if (request.control === "timeoutUser") {
+			var duration = Number(payload.duration);
+			if (!getAdvancedControlSettings().syncTimeoutUsers) return Promise.resolve({ok: false, message: "VPZone mute sync is off."});
+			if (!Number.isInteger(duration) || duration < 1 || duration > 1209600 ||
+				!payload.streamUsername || normalizeChannel(payload.streamUsername) !== channel || !payload.username) {
+				return Promise.resolve({ok: false, message: "Could not verify the VPZone channel, username, or duration."});
+			}
+			return apiBanUser(channel, payload.username, token, duration).then(function () { return {ok: true}; })
+				.catch(function (error) { return {ok: false, message: moderationErrorMessage(error)}; });
+		}
 		if (request.control === "deleteMessage") {
 			if (!getAdvancedControlSettings().syncDeleteMessages) return Promise.resolve(false);
 			var messageId = payload.messageId || (payload.meta && payload.meta.messageId) || payload.id || "";
@@ -1159,6 +1172,7 @@
 		if (els.hideMetrics) els.hideMetrics.checked = !!state.cfg.hideMetrics;
 		if (els.syncDeleteMessages) els.syncDeleteMessages.checked = !!advancedControls.syncDeleteMessages;
 		if (els.syncBlockUsers) els.syncBlockUsers.checked = !!advancedControls.syncBlockUsers;
+		if (els.syncTimeoutUsers) els.syncTimeoutUsers.checked = !!advancedControls.syncTimeoutUsers;
 		applyMetricsVisibility();
 		updateAuthChip();
 		updateLink();
@@ -1658,15 +1672,18 @@
 		if (state.socket !== live.socket || sent == null || sent < live.since || mapEventName(ev.eventType || ev.type) !== "chat_message" ||
 			!/^[a-z0-9_-]{1,100}$/.test(sender) || sender === "system" || sender === channel ||
 			(ev.streamUsername && normalizeChannel(ev.streamUsername) !== channel) ||
-			(ev.metadata && ev.metadata.source && ev.metadata.source !== "vpzone") ||
-			eventFlag(ev, ["is_owner", "isOwner", "owner", "broadcaster", "is_moderator", "isModerator", "moderator", "mod", "admin"]) ||
-			/^(mod|moderator|owner|broadcaster|admin)$/i.test(ev.metadata && ev.metadata.actorRank)) return;
-		vpzoneAutoBan.check(channel, eventMessageId(ev), sender, ev.message || ev.text || ev.body || ev.content, sent, async function (stillEnabled) {
+			(ev.metadata && ev.metadata.source && ev.metadata.source !== "vpzone")) return;
+		if (eventFlag(ev, ["is_owner", "isOwner", "owner", "broadcaster", "is_moderator", "isModerator", "moderator", "mod", "admin"]) ||
+			/^(mod|moderator|owner|broadcaster|admin)$/i.test(ev.metadata && ev.metadata.actorRank)) {
+			if (vpzoneAutoBan.ignoreSplitSender) vpzoneAutoBan.ignoreSplitSender(sender);
+			return;
+		}
+		vpzoneAutoBan.check(channel, eventMessageId(ev), sender, ev.message || ev.text || ev.body || ev.content, sent, async function (stillEnabled, duration) {
 			if (!stillEnabled() || state.socket !== live.socket || state.cfg.token !== token || sender === normalizeChannel(state.meUsername)) return;
 			if (!state.meUsername) return false;
-			await apiBanUser(channel, sender, token);
+			await apiBanUser(channel, sender, token, duration);
 			return true;
-		});
+		}, live.socket);
 	}
 
 	function handleEvent(ev, live) {
@@ -1792,6 +1809,7 @@
 	}
 
 	function closeSocket() {
+		if (vpzoneAutoBan && vpzoneAutoBan.forgetSplit) vpzoneAutoBan.forgetSplit();
 		if (!state.socket) return;
 		try {
 			state.socket.onopen = null;
@@ -1939,7 +1957,7 @@
 							}
 							if (request.type === "SOURCE_CONTROL") {
 								handleSourceControlRequest(request).then(function (handled) {
-									sendResponse(request.control === "banCommand" ? handled : !!handled);
+									sendResponse((request.control === "banCommand" || request.control === "moderateSender" || request.control === "timeoutUser") ? handled : !!handled);
 								}).catch(function () {
 									sendResponse(false);
 								});
@@ -1980,7 +1998,7 @@
 			}
 			if (request.type === "SOURCE_CONTROL") {
 				handleSourceControlRequest(request).then(function (result) {
-					if (request.control === "banCommand" && request.banRequestId) window.dispatchEvent(new CustomEvent("vpzoneBanResult", { detail: { requestId: request.banRequestId, result: result } }));
+					if ((request.control === "banCommand" || request.control === "moderateSender" || request.control === "timeoutUser") && request.banRequestId) window.dispatchEvent(new CustomEvent("vpzoneBanResult", { detail: { requestId: request.banRequestId, result: result } }));
 				}).catch(function () {});
 			}
 		});
@@ -2012,6 +2030,11 @@
 			settings.syncBlockUsers = !!els.syncBlockUsers.checked;
 			saveAdvancedControlSettings(settings);
 		});
+		if (els.syncTimeoutUsers) els.syncTimeoutUsers.addEventListener("change", function () {
+			var settings = getAdvancedControlSettings();
+			settings.syncTimeoutUsers = !!els.syncTimeoutUsers.checked;
+			saveAdvancedControlSettings(settings);
+		});
 		try { window.__SSAPP_START_VPZONE_AUTH__ = function () { return startExternalOAuth(); }; } catch (e) {}
 	}
 
@@ -2030,6 +2053,7 @@
 		els.hideMetrics = document.getElementById("hide-metrics");
 		els.syncDeleteMessages = document.getElementById("sync-delete-messages");
 		els.syncBlockUsers = document.getElementById("sync-block-users");
+		els.syncTimeoutUsers = document.getElementById("sync-timeout-users");
 		els.channelEditor = document.getElementById("channel-editor");
 		els.streamTitle = document.getElementById("stream-title");
 		els.streamCategory = document.getElementById("stream-category");
