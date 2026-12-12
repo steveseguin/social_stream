@@ -34,6 +34,9 @@ https://huggingface.co/KaleComputer/kale-tts-1-nano/tree/5421c973389b50a0100f910
 https://huggingface.co/gradium/phonon-31m-en/tree/0a1604157a6c659480e779361a61f809451d0d49
 https://huggingface.co/gradium/phonon-voices/tree/bedb08b99d9e5470eb17fc0005b0049c7e54f748
 https://huggingface.co/KittenML/kitten-tts-2-pico/tree/a5632deac7d92f6178db814d933eba746a97f2dc
+https://huggingface.co/sahilmahendrakar/Paradee-8M-v1.3/tree/b569f5efb789af5ba643a44af348427242ceb784
+https://huggingface.co/KaleComputer/kale-tts-1-tiny/tree/ceb608294c99428dafb093b4a12613415b215720
+https://huggingface.co/KittenML/kitten-tts-2-mini/tree/8e89ae2a718ee4bb893c67d67657e520e6112faf
 
 Phonon uses Gradium's single-threaded SIMD browser runtime from phonon-tts 0.8.5
 (MIT or Apache-2.0). See phonon-LICENSE-MIT and phonon-THIRD-PARTY-LICENSES.txt.
@@ -43,10 +46,10 @@ mesm-tts uses the pdn browser engine by mesmer.tools (web/pv/engine).
 See mesm-NOTICE. The model adapters use SSN's existing Kokoro and eSpeak
 phonemizers, and the Nano Edge adapter uses the matching Kokoro voice files.
 Voice metadata and input preparation adapted from Gradium, Mike Chumba,
-Kale Computer, mesmer.tools and KittenML. Kitten TTS 2 Pico uses the
+Kale Computer, mesmer.tools and KittenML. Kitten TTS 2 Pico and Mini use the
 byte offsets of the float32 tables in the pinned, uncompressed voice packs.
 For ONNX Runtime Web, nano-decoder.onnx converts float64 Cast targets, constants
-and type annotations to float32. The Pico adapter changes the float64 Cast
+and type annotations to float32. The Kitten 2 adapter changes the float64 Cast
 before CumSum to float32 in memory. Both use the original model weights.
 
 MeloTTS by MyShell.ai (MIT), Japanese, Korean and Chinese.
@@ -60,3 +63,35 @@ https://huggingface.co/rhasspy/piper-voices/tree/5e5cbfd83ff2692b1220d72e3effc4a
 See the individual voice model cards for dataset credits and terms.
 Arabic ClArTTS uses the Classical Arabic Text-to-Speech corpus
 (https://www.clartts.com/, CC BY 4.0, https://creativecommons.org/licenses/by/4.0/).
+
+Piper language packs use the original ONNX weights and voice configurations.
+Each pack's MODEL_CARD in the pinned repository lists its training data and terms.
+Google speech corpora on OpenSLR (CC BY-SA 4.0, https://creativecommons.org/licenses/by-sa/4.0/):
+Afrikaans https://openslr.org/32/   Bengali https://openslr.org/37/
+Gujarati https://openslr.org/78/    Kannada https://openslr.org/79/
+Marathi https://openslr.org/64/     Sinhala https://openslr.org/30/
+Tamil https://openslr.org/65/
+Bengali also uses CMU Indic (http://festvox.org/cmu_indic/index.html).
+See bn/bn_BD/google/medium/MODEL_CARD for the CMU copyright and permission notice.
+Catalan (UPC Ona, CC BY-SA 3.0 ES) https://collectivat.cat/asr#upc-festcat-tts-corpora
+Welsh (Bangor University, CC BY) https://huggingface.co/datasets/techiaith/bu-tts-cy-en
+Estonian (Speech Corpus of Estonian News Sentences, CC BY) https://arxiv.org/abs/2010.02636
+Basque (Maider, CC BY 4.0) https://huggingface.co/datasets/itzune/maider-dataset
+Slovenian (Artur, CC BY 4.0) https://huggingface.co/datasets/ppisljar/artur_studio_tts
+Telugu (AI4Bharat IndicVoices-R, CC BY 4.0) https://huggingface.co/datasets/ai4bharat/indicvoices_r
+Ukrainian (Lada, Apache 2.0) https://huggingface.co/datasets/speech-uk/opentts-lada
+Urdu (Fasih, MIT) https://huggingface.co/IhorShevchuk/piper-voice-ur-fasih
+
+Kale Tiny uses Kale Computer's English pronunciation and Ettin code adapted
+for the SSN module worker. The adapter uses the shared model loader, omits
+the Node and standalone renderers, and keeps both accent dictionaries.
+See kale/LICENSE and kale/THIRD_PARTY_NOTICES.txt.
+
+sanoTTS by Ampixa (GPL-3.0), including eSpeak NG (see espeak-ng-LICENSE).
+The packaged runtime adds ES module exports to the browser loaders.
+The SSN adapter is based on sanotts-web 0.3.0 and uses the pronunciation
+data, WASM modules and Arabic diacritizer from the following source revision.
+https://github.com/Ampixa/sanoTTS/tree/aa1deb1e3914cf53e64cd4958d7acc9a4b31ce5a
+Arabic language data uses libtashkeel via Piper (MIT, see sano/TASHKEEL-LICENSE.txt).
+Voice weights are downloaded separately.
+https://huggingface.co/ampixa/sanoTTS/tree/72ad9e997d03724e100aa0ca86200cd67ab5e8f2

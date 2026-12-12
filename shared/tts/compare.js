@@ -23,6 +23,7 @@
         it: ["Italian", "Ciao, grazie per aver partecipato. A cosa giochiamo oggi?"],
         ja: ["Japanese", "こんにちは。今日は何をしますか。"],
         ko: ["Korean", "안녕하세요. 오늘은 무엇을 할까요?"],
+        ne: ["Nepali", "नमस्ते, आज हामी के खेल्दैछौं?"],
         nl: ["Dutch", "Hallo allemaal, bedankt voor het kijken. Wat spelen we vandaag?"],
         no: ["Norwegian", "Hei alle sammen. Takk for at dere ser på."],
         pl: ["Polish", "Witam wszystkich. Dziękuję za oglądanie. W co dzisiaj gramy?"],
@@ -30,7 +31,9 @@
         ro: ["Romanian", "Bună ziua tuturor. Mulțumesc pentru participare. Ce jucăm astăzi?"],
         ru: ["Russian", "Привет, спасибо за участие. Во что играем сегодня?"],
         sv: ["Swedish", "Hej allihopa. Tack för att ni tittar."],
+        sw: ["Swahili", "Habari, asante kwa kujiunga nasi."],
         tr: ["Turkish", "Herkese merhaba. Bugün ne oynuyoruz?"],
+        vi: ["Vietnamese", "Xin chào, cảm ơn bạn đã tham gia."],
         zh: ["Mandarin Chinese", "大家好。今天我们玩什么游戏？"]
     };
     const classic = {
@@ -126,8 +129,15 @@
             ["pm_santa", "Santa (Brazilian Portuguese)", "pt"]
         ]
     };
+    const piperPacks = window.SSNPiperVoices || {};
+    for (const [id, [name, sample]] of Object.entries(piperPacks)) {
+        const lang = id.slice(0, 2);
+        if (!languages[lang]) languages[lang] = [name, sample];
+        classic.piper.push([id, name + ' - Medium', lang]);
+    }
     const engines = [
         ['mesm', 'mesm-tts'], ['phonon', 'Phonon 31M'], ['nanoedge', 'Nano Edge'], ['kale', 'Kale Nano'],
+        ['sano', 'sanoTTS'], ['paradee', 'Paradee'], ['kaletiny', 'Kale Tiny'], ['kittenmini', 'Kitten 2 Mini'],
         ['kittenpico', 'Kitten 2 Pico'], ['piper', 'Piper'], ['kokoro', 'Kokoro'],
         ['kitten', 'Kitten Nano', 'nano'], ['kitten', 'Kitten Micro', 'micro'], ['kitten', 'Kitten Mini', 'mini'],
         ['melo', 'MeloTTS'], ['espeak', 'eSpeak']
@@ -140,7 +150,7 @@
         if (classic[engine]) return classic[engine].filter(item => item[2] === lang);
         return Object.keys(catalog[engine]).filter(key => {
             if (engine === 'melo') return lang === key;
-            if (engine === 'kittenpico') return lang === key.slice(0, 2);
+            if (['sano', 'paradee', 'kittenmini', 'kittenpico'].includes(engine)) return lang === key.slice(0, 2);
             return lang === 'en';
         }).map(key => [key, catalog[engine][key][0]]);
     }
@@ -169,8 +179,8 @@
         }
         const gpu = gpuAvailable && ['auto', 'gpu'].includes(device.value);
         const small = (threads && threads <= 2) || (memory && memory <= 2);
-        const preferred = small ? ['espeak', 'mesm', 'kittenpico', 'piper'] :
-            ['mesm', 'kittenpico', 'piper', ...(gpu ? ['kokoro'] : []), 'espeak'];
+        const preferred = small ? (language.value === 'en' ? ['sano', 'mesm'] : ['paradee', 'espeak', 'kittenpico', 'sano', 'piper']) :
+            ['mesm', 'paradee', 'kittenpico', 'sano', 'piper', ...(gpu ? ['kokoro', 'kittenmini'] : []), 'espeak'];
         const first = preferred.map(engine => rows.find(row => row.engine === engine)).find(Boolean) || rows[0];
         const hardware = [threads && threads + ' CPU threads', gpu && 'WebGPU available'].filter(Boolean).join(', ');
         label.textContent = first ? (hardware ? hardware + '. ' : '') + 'Try ' + first.name +
@@ -215,8 +225,11 @@
         row.load.textContent = row.first.textContent = row.speed.textContent = '-';
         row.speed.className = '';
         row.failure.hidden = true;
-        row.info.textContent = row.engine === 'melo' ? '171 MB' :
-            row.engine === 'kokoro' ? '92 to 326 MB' : row.engine === 'piper' ? 'Per voice' :
+        row.info.textContent = row.engine === 'sano' ? (row.select.value === 'en-heartnano' ? '0.35 MB' : '3 to 9 MB') :
+            row.engine === 'paradee' ? '8.5 MB' : row.engine === 'kaletiny' ? '88 MB' :
+            row.engine === 'kittenmini' ? '84 to 90 MB, GPU recommended' : row.engine === 'melo' ? '171 MB' :
+            row.engine === 'kokoro' ? '92 to 326 MB' : row.engine === 'piper' ?
+            (piperPacks[row.select.value] ? piperPacks[row.select.value][2] + ' MB' : 'Per voice') :
             row.engine === 'espeak' ? 'Built in' : 'CPU';
     }
 
@@ -277,7 +290,7 @@
             client = new window.SSNNeuralTTS.Client();
         }
         if (job.stopped) return;
-        const gpu = ['kokoro', 'melo'].includes(row.engine);
+        const gpu = ['kokoro', 'melo', 'kittenmini'].includes(row.engine);
         const options = {
             engine: row.engine, voice: row.select.value, model: row.model || 'nano', text: job.text, speed: 1,
             device: !gpu || device.value === 'cpu' ? 'wasm' : device.value === 'gpu' ? 'webgpu' : 'auto',
@@ -316,7 +329,7 @@
                 job.start = performance.now();
                 status.textContent = 'Testing ' + row.name + ' on this device...';
                 try {
-                    if (row.engine === 'piper' || row.engine === 'espeak') await useClassic(row, job);
+                    if ((row.engine === 'piper' && !piperPacks[row.select.value]) || row.engine === 'espeak') await useClassic(row, job);
                     else await useWorker(row, job);
                 } catch (error) {
                     if (!job.stopped) {

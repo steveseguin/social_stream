@@ -187,7 +187,7 @@ const messenger = isStandaloneOverlay ? {
 } : new DockMessenger(elements.dockFrame, {
   debug: debugEnabled,
   onDebug: debugEnabled ? addActivity : null,
-  onReaderStatus: isPhoneReader ? connected => {
+  onReaderStatus: isActivityPopoutView ? connected => {
     const status = document.getElementById('reader-status');
     status.textContent = connected ? 'Connected' : 'Waiting';
     status.classList.toggle('connected', connected);
@@ -841,7 +841,7 @@ function normalizeActivityEntry(entry) {
   }
 
   let timestamp = entry.timestamp || Date.now();
-  if (isPhoneReader && (typeof timestamp !== 'number' || !Number.isFinite(new Date(timestamp).getTime()))) {
+  if (isActivityPopoutView && (typeof timestamp !== 'number' || !Number.isFinite(new Date(timestamp).getTime()))) {
     const parsed = typeof timestamp === 'string' ? Date.parse(timestamp) : NaN;
     timestamp = Number.isFinite(parsed) ? parsed : Date.now();
   }
@@ -865,12 +865,12 @@ function normalizeActivityEntry(entry) {
     }
 
     const normalizedPayload = { ...payload };
-    if (isPhoneReader) {
+    if (isActivityPopoutView) {
       if (typeof payload.type !== 'string' || !payload.type) return null;
       normalizedPayload.chatname = String(payload.chatname || '');
       normalizedPayload.event = typeof payload.event === 'string' ? payload.event : '';
     }
-    const id = entry.id || payload.id || (isPhoneReader ? 'event-' + randomSessionId() : `event-${timestamp}-${Math.floor(Math.random() * 1000)}`);
+    const id = entry.id || payload.id || (isActivityPopoutView ? 'event-' + randomSessionId() : `event-${timestamp}-${Math.floor(Math.random() * 1000)}`);
     if (!normalizedPayload.timestamp) {
       normalizedPayload.timestamp = timestamp;
     }
@@ -1611,6 +1611,7 @@ function openActivityPopout() {
     const popupUrl = new URL(window.location.href);
     popupUrl.searchParams.set('focus', 'activity');
     popupUrl.searchParams.set('view', 'activity');
+    popupUrl.searchParams.set('session', messenger.getSessionId());
     window.open(popupUrl.toString(), '_blank', 'width=480,height=720,resizable=yes,scrollbars=yes');
   } catch (err) {
     console.warn('Unable to open activity pop-out', err);
@@ -1664,10 +1665,8 @@ function applyActivityPopoutLayout() {
     heading.textContent = 'Activity Feed';
   }
 
-  if (isPhoneReader) {
-    document.getElementById('reader-status').hidden = false;
-    document.title = 'Phone Chat | Social Stream Ninja Lite';
-  } else document.title = 'Social Stream Ninja Lite - Activity Feed';
+  document.getElementById('reader-status').hidden = false;
+  document.title = isPhoneReader ? 'Phone Chat | Social Stream Ninja Lite' : 'Social Stream Ninja Lite - Activity Feed';
 }
 
 function pickRandom(list) {
@@ -1853,7 +1852,7 @@ function handleRelayMessage(message) {
       return;
     }
 
-    if (isPhoneReader && payload.delete) {
+    if (isActivityPopoutView && payload.delete) {
       if (payload.delete.id != null) removeActivityMessage(payload.delete);
       return;
     }
@@ -2463,8 +2462,9 @@ function init() {
     plugins = [];
   }
 
-  if (isPhoneReader) {
-    const session = (url.searchParams.get('session') || '').trim();
+  if (isActivityPopoutView) {
+    // Older desktop pop-outs used the browser's saved session. Phone links always specify one.
+    const session = (url.searchParams.get('session') || (isPhoneReader ? '' : storedSession)).trim();
     if (session) messenger.setSessionId(session);
     else document.getElementById('reader-status').textContent = 'No session';
     updateEmptyHint();

@@ -82,11 +82,11 @@ async function initialize(options, progress, recovery) {
     if (!cpuRuntime && self.crossOriginIsolated && typeof SharedArrayBuffer === 'function') {
         cpuThreads = Math.max(1, Math.min(4, Math.floor((navigator.hardwareConcurrency || 2) / 2), Math.floor(options.threads || 1)));
     }
-    const compact = ['phonon', 'nanoedge', 'kale', 'mesm', 'kittenpico'].includes(options.engine);
-    // Pico has one graph per language. Nano Edge and Kale share one across all voices.
+    const compact = ['phonon', 'nanoedge', 'kale', 'mesm', 'kittenpico', 'kittenmini', 'paradee', 'sano', 'kaletiny', 'piper'].includes(options.engine);
+    // Pico has one graph per language. Mini, Paradee, Nano Edge and Kale share one across all voices.
     let model = options.model;
     if (options.engine === 'kittenpico') model = (options.voice || 'en').slice(0, 2);
-    if (options.engine === 'phonon' || options.engine === 'mesm' || options.engine === 'melo') model = options.voice;
+    if (['phonon', 'mesm', 'sano', 'piper', 'melo'].includes(options.engine)) model = options.voice;
     const key = [options.engine, model, options.device, options.dtype, !!options.mac].join(':');
     if (session && modelKey === key && !recovery) return;
     if (session) await session.release();
@@ -96,7 +96,7 @@ async function initialize(options, progress, recovery) {
     device = 'wasm';
     dtype = 'q8';
     let adapter;
-    if (options.engine === 'kokoro' || options.engine === 'melo') {
+    if (options.engine === 'kokoro' || options.engine === 'melo' || options.engine === 'kittenmini') {
         const requestedDevice = recovery ? recovery.device : options.device;
         if (requestedDevice !== 'wasm' && !(options.mac && requestedDevice === 'auto')) {
             try { adapter = navigator.gpu && await navigator.gpu.requestAdapter(); } catch (_) {}
@@ -105,12 +105,23 @@ async function initialize(options, progress, recovery) {
         if (adapter) device = 'webgpu';
     }
     if (compact) {
-        const onnx = options.engine !== 'phonon' && options.engine !== 'mesm';
-        const [{ loadCompactVoice }, cpu] = await Promise.all([
-            import('./compact-engines.js'), onnx ? inferenceRuntime(false) : null
-        ]);
-        session = await loadCompactVoice(options, url => asset(url, reportProgress), runtime, kokoroBase, multilingualPhonemes, cpu);
-        dtype = { phonon: 'q8', nanoedge: 'fp32', kale: 'int8', mesm: 'int8', kittenpico: 'int8' }[options.engine];
+        const onnx = !['mesm', 'phonon', 'sano'].includes(options.engine);
+        const load = async () => {
+            const [{ loadCompactVoice }, backend] = await Promise.all([
+                import('./compact-engines.js'), onnx ? inferenceRuntime(device === 'webgpu') : null,
+                // Piper needs the pronunciation data even for the first short greeting.
+                options.engine === 'piper' ? loadLanguageModule() : null
+            ]);
+            return loadCompactVoice(options, url => asset(url, reportProgress), runtime, kokoroBase, multilingualPhonemes, backend, device);
+        };
+        try { session = await load(); }
+        catch (error) {
+            if (device !== 'webgpu' || options.device !== 'auto') throw error;
+            device = 'wasm';
+            session = await load();
+        }
+        dtype = { phonon: 'q8', nanoedge: 'fp32', kale: 'int8', mesm: 'int8', kittenpico: 'int8',
+            kittenmini: 'int8', paradee: 'int8', kaletiny: 'int8', piper: 'fp32', sano: session.dtype }[options.engine];
     } else if (options.engine === 'melo') {
         const voice = options.voice || 'ja';
         if (!['ja', 'ko', 'zh'].includes(voice)) throw new Error('Choose Japanese, Korean or Mandarin.');
@@ -167,7 +178,7 @@ async function initialize(options, progress, recovery) {
     progress({ device, dtype, message: 'Ready: ' + (device === 'webgpu' ? 'GPU' : 'CPU') + ' (' + dtype + ').' });
 }
 
-async function multilingualPhonemes(text, language) {
+async function loadLanguageModule() {
     if (!languageModule) {
         const { createPiperPhonemize } = await import('../../thirdparty/piper/piper-o91UDS6e.js');
         languageModule = await createPiperPhonemize({
@@ -176,18 +187,23 @@ async function multilingualPhonemes(text, language) {
             printErr: line => console.warn(line)
         });
     }
+}
+
+async function multilingualPhonemes(text, language, raw = false) {
+    if (!languageModule) await loadLanguageModule();
     const phonemes = await new Promise((resolve, reject) => {
         const timer = setTimeout(() => { languageResult = null; reject(new Error('Speech pronunciation timed out.')); }, 15000);
         languageResult = line => {
             try {
                 const value = JSON.parse(line);
                 if (!Array.isArray(value.phonemes)) return;
-                clearTimeout(timer); languageResult = null; resolve(value.phonemes.join(''));
+                clearTimeout(timer); languageResult = null; resolve(raw ? value.phonemes : value.phonemes.join(''));
             } catch (_) {}
         };
         try { languageModule.callMain(['-l', language, '--input', JSON.stringify([{ text }]), '--espeak_data', '/espeak-ng-data']); }
         catch (error) { clearTimeout(timer); languageResult = null; reject(error); }
     });
+    if (raw) return phonemes;
     return phonemes.replace(/d\u0292/g, '\u02a4').replace(/t\u0283/g, '\u02a7').replace(/dz/g, '\u02a3').replace(/ts/g, '\u02a6').replace(/-/g, '').trim();
 }
 
@@ -205,7 +221,7 @@ function validateAudio(samples, gpu) {
 
 // False means the text must be split before any audio can be emitted.
 async function synthesize(text, options, progress, emit) {
-    if (session.speak) return (await session.speak(text, emit, options.voice)) !== false;
+    if (session.speak) return (await session.speak(text, emit, options.voice, options.speed)) !== false;
     let ids, style, feeds, output;
     if (options.engine === 'kokoro') {
         const voice = options.voice || 'af_aoede';
@@ -270,7 +286,7 @@ self.onmessage = async function(event) {
         reportProgress = progress;
         await initialize(options, progress);
         const threads = () => device === 'wasm' && cpuRuntime && cpuRuntime !== gpuRuntime &&
-            !['mesm', 'phonon'].includes(options.engine) ? cpuThreads : 1;
+            !['mesm', 'phonon', 'sano'].includes(options.engine) ? cpuThreads : 1;
         if (options.preload) {
             if (options.engine === 'kokoro') {
                 const voice = options.voice || 'af_aoede';
@@ -288,14 +304,17 @@ self.onmessage = async function(event) {
             }
             // Run the first GPU pass before chat starts to compile the shaders.
             // Discard the output. It must never reach the player or the phrase cache.
-            options.text = options.engine === 'melo' ? ({ ja: 'はい', ko: '네', zh: '好' }[options.voice] || 'はい') : 'Hi.';
+            if (options.engine === 'kittenmini') {
+                const lang = (options.voice || 'en').slice(0, 2);
+                options.text = ({ hi: 'हाँ', ko: '네', ru: 'да' })[lang] || 'Hi.';
+            } else options.text = options.engine === 'melo' ? ({ ja: 'はい', ko: '네', zh: '好' }[options.voice] || 'はい') : 'Hi.';
         }
         const sampleRate = session.sampleRate || 24000;
         const parts = splitText(options.text, options.stream ? 120 : 240), chunks = [];
         const playbackOnly = options.playbackOnly && options.stream && !options.silent;
         let count = 0;
         const emit = samples => {
-            if (device !== 'webgpu' || options.engine === 'melo') validateAudio(samples, device === 'webgpu');
+            if (device !== 'webgpu' || session.speak) validateAudio(samples, device === 'webgpu');
             if (options.preload) { count++; return; }
             if (!playbackOnly) chunks.push(samples);
             // Transfer owned PCM directly when nobody requested a second copy as a WAV.

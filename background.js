@@ -16602,7 +16602,7 @@ var localSpeechTail = Promise.resolve();
 function localSpeechOptions(value) {
 	if (!(window.ninjafy || window.electronApi) || !settings.ttshost || !value) return;
 	const engine = value.engine;
-	if (!['mesm', 'phonon', 'kale', 'nanoedge', 'kittenpico', 'melo', 'kitten', 'kokoro'].includes(engine)) return;
+	if (!['mesm', 'phonon', 'kale', 'nanoedge', 'sano', 'paradee', 'kittenmini', 'kaletiny', 'kittenpico', 'melo', 'kitten', 'kokoro', 'piper'].includes(engine)) return;
 	for (const n of [1, 2, 10, 18]) {
 		const option = key => settings[key]?.['optionparam' + n];
 		if (settings.ttshost['param' + n] !== true || option('ttsprovider') !== engine) continue;
@@ -16619,7 +16619,8 @@ function localSpeechOptions(value) {
 			device: kokoro && option('kokorodevice') || 'auto',
 			dtype: kokoro && option('kokorodtype') || 'auto',
 			mac: /Mac/i.test(navigator.platform), threads: 4,
-			speed: (kokoro || engine === 'kitten') && Number.isFinite(value.speed) ? Math.max(0.1, Math.min(3, value.speed)) : 1,
+			speed: (kokoro || engine === 'kitten' || engine === 'piper') && Number.isFinite(value.speed) ?
+				Math.max(0.1, Math.min(engine === 'piper' ? 4 : 3, value.speed)) : 1,
 			savePhrases: value.savePhrases === true && settings.ttssavephrases?.['param' + n] === true
 		};
 	}

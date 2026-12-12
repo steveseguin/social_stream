@@ -9,6 +9,17 @@ function setupCompactTtsVoices() {
         document.querySelector('select[data-optionparam' + (suffix || '1') + '="kittenmodel"]')?.addEventListener('change', () => {
             showCompactTtsVoices(document.getElementById('ttsProvider' + suffix).value, suffix);
         });
+        const piper = document.getElementById('piperVoiceSelect' + suffix);
+        if (piper) {
+            for (const [id, [name, , size]] of Object.entries(window.SSNPiperVoices || {})) {
+                const option = new Option(name + ' - Medium', id);
+                option.title = size + ' MB on first use. Runs on CPU.';
+                piper.add(option);
+            }
+            piper.addEventListener('change', () => {
+                showCompactTtsVoices(document.getElementById('ttsProvider' + suffix).value, suffix);
+            });
+        }
         if (!anchor) return;
         Object.keys(voices).forEach(provider => {
             const section = document.createElement('div');
@@ -35,6 +46,7 @@ function setupCompactTtsVoices() {
 
 function showCompactTtsVoices(provider, suffix) {
     const worker = !!window.SSNCompactVoices?.[provider] || provider === 'kokoro' ||
+        (provider === 'piper' && !!window.SSNPiperVoices?.[document.getElementById('piperVoiceSelect' + suffix)?.value]) ||
         (provider === 'kitten' && ['nano', 'micro', 'mini'].includes(document.querySelector('select[data-optionparam' + (suffix || '1') + '="kittenmodel"]')?.value));
     const queue = worker || ['piper', 'espeak', 'edge', 'kitten'].includes(provider);
     document.getElementById('ttsLive' + suffix)?.classList.toggle('hidden', !queue);
@@ -5194,6 +5206,10 @@ function removeTTSProviderParams(url, selectedProvider=null) {
         nanoedge: ['nanoedgevoice'],
         kale: ['kalevoice'],
         mesm: ['mesmvoice'],
+        sano: ['sanovoice'],
+        paradee: ['paradeevoice'],
+        kaletiny: ['kaletinyvoice'],
+        kittenmini: ['kittenminivoice'],
         kittenpico: ['kittenpicovoice'],
         melo: ['melovoice'],
         kitten: ['kitten', 'kittentts', 'kittenvoice', 'kittenspeed', 'kittensamplerate', 'kittenmodel', 'kittenplayback'],
@@ -5384,6 +5400,13 @@ function processObjectSetting(key, settingObj, sync, paramNums, response) { // A
 
                     ele.value = storedValue;
 
+                    // Settings can restore the provider before its Piper voice.
+                    if (key === "pipervoice") {
+                        const suffix = Number(paramNum) === 1 ? '' : String(paramNum);
+                        if (document.getElementById('ttsProvider' + suffix)?.value === 'piper') {
+                            showCompactTtsVoices('piper', suffix);
+                        }
+                    }
                     if (key == "ttsprovider" && paramNum == 2) {
                         handleTTSProvider2Visibility(ele.value);
                     } else if (key == "ttsprovider" && paramNum == 10) {
@@ -12320,6 +12343,8 @@ const TTSManager = {  // this is for testing the audio I think; not for managing
                 speed: getParam('espeakspeed') ? getNumber('espeakspeed', 140) : 140
             },
             piper: {
+                voice: getId('piperVoiceSelect')?.value,
+                stream: !!window.SSNPiperVoices?.[getId('piperVoiceSelect')?.value],
                 speed: getParam('piperspeed') ? getNumber('piperspeed', 1.0) : 1.0
             },
 
@@ -12577,7 +12602,8 @@ const TTSManager = {  // this is for testing the audio I think; not for managing
             } else if (settings.service == "espeak") {
                 await this.espeakTTS(text, settings, section);
             } else if (settings.service == "piper") {
-                await this.piperTTS(text, settings, section);
+                if (settings.piper.stream) await this.neuralTTS(text, settings, section);
+                else await this.piperTTS(text, settings, section);
             } else if (window.SSNCompactVoices?.[settings.service]) {
                 if (!this.premiumQueueActive) await this.neuralTTS(text, settings, section);
             } else if (settings.service == "kitten") {
@@ -17265,8 +17291,9 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 });
 
 function getLocalTtsSample(provider, selectedVoice, piperVoice, espeakVoice, googleVoice) {
-    if (['kittenpico', 'kokoro', 'espeak', 'melo', 'piper'].includes(provider)) {
+    if (['sano', 'paradee', 'kittenmini', 'kittenpico', 'kokoro', 'espeak', 'melo', 'piper'].includes(provider)) {
         const id = (provider === 'espeak' ? espeakVoice : provider === 'piper' ? piperVoice : selectedVoice) || '';
+        if (provider === 'piper' && window.SSNPiperVoices?.[id]?.[1]) return window.SSNPiperVoices[id][1];
         const lang = provider === 'kokoro' ? { f: 'fr', h: 'hi', i: 'it' }[id[0]] : id.split(/[-_]/)[0];
         const samples = {
             ja: 'こんにちは。今日は何をしますか。',
@@ -17292,11 +17319,14 @@ function getLocalTtsSample(provider, selectedVoice, piperVoice, espeakVoice, goo
             sv: 'Hej allihopa. Tack för att ni tittar. Vad spelar vi idag?',
             nl: 'Hallo allemaal, bedankt voor het kijken. Wat spelen we vandaag?',
             pl: 'Witam wszystkich. Dziękuję za oglądanie. W co dzisiaj gramy?',
+            ne: 'नमस्ते, आज हामी के खेल्दैछौं?',
+            sw: 'Habari, asante kwa kujiunga nasi.',
+            vi: 'Xin chào, cảm ơn bạn đã tham gia.',
             tr: 'Herkese merhaba. Bugün ne oynuyoruz?'
         };
         if (samples[lang] && !(['piper', 'espeak'].includes(provider) && lang === 'pt')) return samples[lang];
     }
-    const voice = ['kittenpico', 'edge', 'kokoro'].includes(provider) ? selectedVoice :
+    const voice = ['sano', 'paradee', 'kittenmini', 'kittenpico', 'edge', 'kokoro'].includes(provider) ? selectedVoice :
         provider === 'piper' ? piperVoice : provider === 'espeak' ? espeakVoice : '';
     if (/^(e[fm]_|es(?:$|[_-]))/i.test(voice || '')) return 'Hola, gracias por participar. ¿Qué jugamos hoy?';
     if (/^(p[fm]_|pt(?:$|[_-]BR))/i.test(voice || '')) return 'Olá, obrigado por participar. O que vamos jogar hoje?';
@@ -17305,7 +17335,7 @@ function getLocalTtsSample(provider, selectedVoice, piperVoice, espeakVoice, goo
     return 'The quick brown fox jumps over the lazy dog';
 }
 function setupLocalTtsLanguageFilters() {
-    document.querySelectorAll('select[id^="kokoroVoiceSelect"], select[id^="piperVoiceSelect"], select[id^="kittenpicoVoiceSelect"]').forEach(function(voices) {
+    document.querySelectorAll('select[id^="kokoroVoiceSelect"], select[id^="piperVoiceSelect"], select[id^="kittenpicoVoiceSelect"], select[id^="paradeeVoiceSelect"], select[id^="kittenminiVoiceSelect"], select[id^="sanoVoiceSelect"]').forEach(function(voices) {
         if (document.getElementById(voices.id + 'Language')) return;
         const filter = document.createElement('select');
         filter.id = voices.id + 'Language';
@@ -17315,9 +17345,16 @@ function setupLocalTtsLanguageFilters() {
             const codes = { a: 'en', b: 'en', e: 'es', p: 'pt', f: 'fr', i: 'it', h: 'hi' };
             return /^[a-z][fm]_/.test(id) && voices.id.startsWith('kokoro') ? codes[id[0]] : id.slice(0, 2);
         };
-        const names = { en: 'English', ar: 'Arabic', da: 'Danish', fi: 'Finnish', is: 'Icelandic', no: 'Norwegian', sv: 'Swedish', fr: 'French', de: 'German', hi: 'Hindi', it: 'Italian', pt: 'Portuguese', ru: 'Russian', es: 'Spanish' };
+        const names = { en: 'English', ar: 'Arabic', da: 'Danish', fi: 'Finnish', is: 'Icelandic', no: 'Norwegian', sv: 'Swedish', fr: 'French', de: 'German', hi: 'Hindi', it: 'Italian', pt: 'Portuguese', ru: 'Russian', es: 'Spanish',
+            cs: 'Czech', id: 'Indonesian', ko: 'Korean', zh: 'Mandarin Chinese', ne: 'Nepali', nl: 'Dutch',
+            ro: 'Romanian', sw: 'Swahili', tr: 'Turkish', vi: 'Vietnamese' };
+        if (voices.id.startsWith('piper')) {
+            for (const [id, [name]] of Object.entries(window.SSNPiperVoices || {})) names[languageOf(id)] = name;
+        }
         const available = new Set(Array.from(voices.options, option => languageOf(option.value)));
-        const choices = [['', 'All languages'], ...Object.entries(names).filter(([id]) => available.has(id))];
+        const entries = Object.entries(names).filter(([id]) => available.has(id));
+        if (voices.id.startsWith('piper')) entries.sort((a, b) => a[1].localeCompare(b[1]));
+        const choices = [['', 'All languages'], ...entries];
         choices.forEach(function(choice) { filter.add(new Option(choice[1], choice[0])); });
         voices.parentNode.insertBefore(filter, voices);
         voices.addEventListener('change', function() { filter.dispatchEvent(new Event('change')); });

@@ -1141,7 +1141,7 @@ TTS.configure = function(urlParams) {
     }
 
     TTS.compactVoices = {};
-    ['phonon', 'nanoedge', 'kale', 'mesm', 'kittenpico', 'melo'].forEach(function(provider) {
+    ['phonon', 'nanoedge', 'kale', 'mesm', 'sano', 'paradee', 'kittenmini', 'kaletiny', 'kittenpico', 'melo'].forEach(function(provider) {
         TTS.compactVoices[provider] = urlParams.get(provider + 'voice') || '';
     });
     if (window.location.protocol === "moz-extension:" && (["kokoro", "kitten", "piper"].includes(TTS.TTSProvider) ||
@@ -1400,7 +1400,8 @@ TTS.configure = function(urlParams) {
 
     const local = TTS.TTSProvider;
     const workerVoice = Object.prototype.hasOwnProperty.call(TTS.compactVoices, local) ||
-        local === "kokoro" || (local === "kitten" && TTS.kittenSettings.model !== "legacy");
+        local === "kokoro" || (local === "piper" && TTS.useNeuralWorker(local)) ||
+        (local === "kitten" && TTS.kittenSettings.model !== "legacy");
     const enabled = key => urlParams.has(key) && urlParams.get(key) !== "0";
     TTS.hostSpeech = workerVoice && enabled("ttshost") && !TTS.neuroSyncEnabled;
     TTS.savePhrases = workerVoice && enabled("ttssavephrases");
@@ -1424,7 +1425,7 @@ TTS.configure = function(urlParams) {
     }
 
     // Initialize Piper TTS if needed
-    if (TTS.usePiper) {
+    if (TTS.usePiper && !TTS.useNeuralWorker("piper")) {
         try {
             TTS.initPiper();
         } catch(e) {
@@ -1646,6 +1647,10 @@ TTS.speak = function(text, allow = false, options = {}) {
         case "kale":
         case "mesm":
         case "melo":
+        case "sano":
+        case "paradee":
+        case "kaletiny":
+        case "kittenmini":
         case "kittenpico":
             if (!TTS.premiumQueueActive) TTS.neuralSpeech(text, TTS.TTSProvider, options);
             else TTS.queuePremiumTTS(text, allow, options);
@@ -2226,13 +2231,15 @@ TTS.speechMeta = function(data, allow = false) {
         var chatname = "";
         if (TTS.ttsSpeakChatname && data.chatname) {
             const name = data.chatname.toLowerCase();
-            const alias = TTS.pronunciations?.names.get(name.trim().replace(/^@/, ""));
+            const username = typeof data.username === "string" ? data.username.trim().toLowerCase() : "";
+            const alias = TTS.pronunciations?.names.get((username || name.trim()).replace(/^@/, ""));
             chatname = sanitizeSpeechText(alias || name);
         }
 
         function speakChat(text, normalChat) {
             var options = (TTS.TTSProvider === "piper" || TTS.TTSProvider === "espeak") && chatname ? { speechIntro: chatname } : {};
-            if (normalChat && !allow && !TTS.ttscommand && !data.event && !data.membership && !data.hasDonation && !data.donoValue) {
+            // Ordinary subscriber chat carries a membership badge. Announcements carry an event.
+            if (normalChat && !allow && !TTS.ttscommand && !data.event && !isDonation && !data.donoValue) {
                 if (TTS.chatLimit || TTS.catchUp) options.chatLine = true;
                 if (TTS.lowLatency && chatname) options.speechIntro = chatname + (TTS.English ? " says:" : ".");
             }
@@ -2355,7 +2362,20 @@ TTS.isNewKokoroVoice = function(voice) {
     return /^(ef_dora|em_alex|em_santa|pf_dora|pm_alex|pm_santa)$/.test(voice || "");
 };
 
+// Standalone overlays load tts.js without the popup catalog. Only these
+// built-in packs use the worker. Preserve classic Piper and custom hosts.
+TTS.workerPiperVoices = new Set([
+    "af_ZA-google-medium", "bg_BG-dimitar-medium", "bn_BD-google-medium", "ca_ES-upc_ona-medium",
+    "cy_GB-bu_tts-medium", "el_GR-rapunzelina-medium", "et_EE-news-medium", "eu_ES-maider-medium",
+    "fa_IR-amir-medium", "gu_IN-google-medium", "hu_HU-anna-medium", "kn_IN-google-medium",
+    "lv_LV-aivars-medium", "mr_IN-google-medium", "pl_PL-gosia-medium", "si_LK-google-medium",
+    "sk_SK-lili-medium", "sl_SI-artur-medium", "sq_AL-edon-medium", "ta_IN-google-medium",
+    "te_IN-padmavathi-medium", "uk_UA-lada-medium", "ur_PK-fasih-medium", "uz_UZ-cv30fd02-medium"
+]);
+
 TTS.useNeuralWorker = function(provider, voice) {
+    if (provider === "piper") return !window.SSN_PIPER_REMOTE_BASE && !window.ProperPiperRemoteBaseUrl &&
+        !window.PIPER_REMOTE_BASE_URL && TTS.workerPiperVoices.has(voice || TTS.piperSettings.voice);
     if (provider === "kokoro" && /^(ff_siwis|if_sara|im_nicola|hf_alpha|hf_beta|hm_omega|hm_psi)$/.test(voice || TTS.kokoroSettings.voiceName)) return true;
     if (provider === "kitten") return !!TTS.kittenSettings.model && TTS.kittenSettings.model !== "legacy";
     return provider === "kokoro" && (TTS.hostSpeech || TTS.savePhrases || TTS.catchUp || TTS.lowLatency || TTS.kokoroSettings.background || TTS.kokoroSettings.stream || TTS.kokoroSettings.dtype === "fp32");
@@ -2389,6 +2409,7 @@ TTS.preloadSpeech = async function(provider) {
 
 TTS.neuralRequest = function(text, provider, options) {
     const settings = provider === "kokoro" ? TTS.kokoroSettings : provider === "kitten" ? TTS.kittenSettings :
+        provider === "piper" ? { voice: TTS.piperSettings.voice, speed: TTS.piperSettings.speed, stream: true } :
         { voice: TTS.compactVoices && TTS.compactVoices[provider], stream: true };
     const stream = (!!settings.stream || TTS.lowLatency) && !TTS.neuroSyncEnabled;
     const request = {
@@ -3685,6 +3706,7 @@ TTS.splitSpeechIntro = function(text, options) {
  * @param {string} text - Text to speak
  */
 TTS.piperTTS = async function(text, options) {
+    if (TTS.useNeuralWorker("piper", TTS.getVoiceOverride(options))) return TTS.neuralSpeech(text, "piper", options);
     TTS.premiumQueueActive = true;
     const premiumSerial = ++TTS.premiumSerial;
     try {

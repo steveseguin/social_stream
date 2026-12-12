@@ -5013,6 +5013,7 @@
 
 			var timedOutUsers = {};
 			const timedOutSenders = new Map();
+			const blockedAccountIds = new Map();
 
 			// Automatic mutes use the same account and source scope as background.js.
 			function senderMuteKey(message) {
@@ -9168,6 +9169,17 @@
 					return;
 				} else if ("blockUser" in data) {
 					try {
+						const { userid, type } = data.blockUser;
+						if (userid && type && type !== "*") {
+							// Display names can change or belong to more than one account.
+							const sources = normalizeSourceControlType(type) === "youtube" ? ["youtube", "youtubeshorts"] : [type];
+							for (const source of sources) {
+								if (!blockedAccountIds.has(source)) blockedAccountIds.set(source, new Set());
+								blockedAccountIds.get(source).add(String(userid));
+								deleteMessages({ delete: { userid, type: source } }, false, true);
+							}
+							return true;
+						}
 						const blockName = data.blockUser.chatname || data.blockUser.username;
 						if (blockName && data.blockUser.type) {
 							if (!localBlockUserList) {
@@ -12767,6 +12779,7 @@
 						showType = data.type;
 					}
 					if (timedOutSenders.size && timedOutSenders.get(senderMuteKey(data)) > Date.now()) return;
+					if (data.userid && blockedAccountIds.get(data.type)?.has(String(data.userid))) return;
 					var safeDataId = escapeAttributeValue(data.id);
 					var safeDataType = escapeAttributeValue(data.type);
 					if (stripDonationData){

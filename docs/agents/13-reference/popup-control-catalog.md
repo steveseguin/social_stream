@@ -585,10 +585,12 @@ Multi-alert keys use `{n}` for the alert number. For example, `effect2media` set
 | `joystick_username` | Joystick Bot WebSocket | global / textsetting |
 | `jsb64` | Custom Javascript | dock / textparam1 / dock |
 | `jumbo` | Emote-only messages | chatoverlaytemplate / optionparam30 / chatoverlaytemplate |
+| `kaletinyvoice` | Voice | ai / optionparam10 / chatbot • dock / optionparam1 / dock • flowactions / optionparam18 / flowactions • overlay / optionparam2 / overlay |
 | `kalevoice` | Voice | ai / optionparam10 / chatbot • dock / optionparam1 / dock • flowactions / optionparam18 / flowactions • overlay / optionparam2 / overlay |
 | `keep` | Keep alerts until replaced (stack only) | multialerts / param25 / multialerts |
 | `kick_username` | Kick | global / textsetting |
 | `kickchatroomscout` | Experimental: Scout Kick chatroom IDs while browsing | global / setting |
+| `kittenminivoice` | Voice | ai / optionparam10 / chatbot • dock / optionparam1 / dock • flowactions / optionparam18 / flowactions • overlay / optionparam2 / overlay |
 | `kittenmodel` | Model | ai / optionparam10 / chatbot • dock / optionparam1 / dock • flowactions / optionparam18 / flowactions • overlay / optionparam2 / overlay |
 | `kittenpicovoice` | Voice | ai / optionparam10 / chatbot • dock / optionparam1 / dock • flowactions / optionparam18 / flowactions • overlay / optionparam2 / overlay |
 | `kittenplayback` | Playback | ai / optionparam10 / chatbot • dock / optionparam1 / dock • flowactions / optionparam18 / flowactions • overlay / optionparam2 / overlay |
@@ -818,6 +820,7 @@ Multi-alert keys use `{n}` for the alert number. For example, `effect2media` set
 | `palspeed` | Walking speed | games / optionparam20 / Pixel Pals |
 | `paltip` | Minimum tip (USD) | games / optionparam20 / Pixel Pals |
 | `panelopacity` | Panel opacity (0-1) | tipjar / optionparam12 / tipjar |
+| `paradeevoice` | Voice | ai / optionparam10 / chatbot • dock / optionparam1 / dock • flowactions / optionparam18 / flowactions • overlay / optionparam2 / overlay |
 | `passtts` | Next TTS message control via chat !pass | dock / param1 / dock |
 | `passttsmod` | Mod-only TTS message control via !pass | dock / param1 / dock |
 | `password` | Set or change your session password | global / special |
@@ -935,6 +938,7 @@ Multi-alert keys use `{n}` for the alert number. For example, `effect2media` set
 | `rumble_username` | Rumble username / channel | global / textsetting |
 | `rumble_video_id` | Rumble video URL / ID | global / textsetting |
 | `safe=0` | Disable safe margins | chatoverlaytemplate / param30 / chatoverlaytemplate |
+| `sanovoice` | Voice | ai / optionparam10 / chatbot • dock / optionparam1 / dock • flowactions / optionparam18 / flowactions • overlay / optionparam2 / overlay |
 | `save` | Auto-save messages to downloads folder | dock / param1 / dock |
 | `savefeatured` | Save featured message to file | dock / param1 / dock |
 | `saveimage` | Save avatar image to disk (click on page to setup) | overlay / param2 / overlay |

@@ -129,7 +129,7 @@ TTS reads text. Captions transcribe speech. Desktop Voice Control matches spoken
 
 - **Pages** `tts.html`, `tts-compare.html`, `captions.html`, `captions-overlay.html`, `voice-control.html`, `spotify.html`, `spotify-overlay.html`, `audio-library.html`.
 - **Generate in SSApp and Edge Natural** `shared/tts/edge-client.js` receives audio from `handleEdgeTtsRequest` in `background.js`. [Voice comparison and playback](../../local-tts.html#compare).
-- **Voice suggestions, saved greetings and catch up** `shared/tts/compare.js`, `shared/tts/melo.js`, `shared/tts/compact-voices.js`, `shared/tts/compact-engines.js`, `shared/tts/neural-worker.js`, `shared/tts/neural-client.js`.
+- **Voice suggestions, saved greetings and catch up** `shared/tts/compare.js`, `shared/tts/melo.js`, `shared/tts/compact-voices.js`, `shared/tts/compact-engines.js`, `shared/tts/sano.js`, `shared/tts/neural-worker.js`, `shared/tts/neural-client.js`.
 - **Root scripts** `tts.js`, `captions.js`, `captions-overlay.js`, `voice-control.js`, `spotify.js`, `spotify-auth-helper.js`, `spotify-callback.js`, `electron-spotify-handler.js`.
 - **Guides** [TTS voices](../../tts.html), [TTS setup](../../tts-setup-guide.html), [Local TTS](../../local-tts.html), [Speechify setup](../../speechify-setup-guide.html), [Chat roles and voices](../../chat-voices.html), [Music](../../music.html), [Media customization](../../media-customization-guide.html).
 - **Popup section keys** `captions`, `spotify`.
