@@ -293,22 +293,23 @@
 		const confettiWrapper = document.getElementById('confetti-wrapper');
 
 		function createConfetti(num) {
-			const width = confettiWrapper.offsetWidth;
-			for (let i = 0; i < num; i++) {
+			const fragment = document.createDocumentFragment();
+			const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+			const count = reduced ? Math.min(24, num) : num;
+			for (let i = 0; i < count; i++) {
 				const confetti = document.createElement('div');
+				const size = 6 + Math.random() * 9;
 				confetti.className = 'confetti';
-				confetti.style.position = 'absolute';
-				confetti.style.top = '-10px'; // Start above the viewport
-				confetti.style.left = `${Math.random() * width}px`; // Random start horizontally
+				confetti.style.top = reduced ? Math.random() * 95 + 'vh' : '-24px';
+				confetti.style.left = Math.random() * 100 + 'vw';
 				confetti.style.backgroundColor = getRandomColor();
-				confetti.style.transform = `scale(${Math.random() + 0.5})`;
-				confetti.style.opacity = `${Math.random()}`;
-				confetti.style.width = '10px';
-				confetti.style.height = '10px';
-				confettiWrapper.appendChild(confetti);
-				//console.log('Initial left:', confetti.style.left); // Log to check the value
-				animateConfetti(confetti);
+				confetti.style.width = size + 'px';
+				confetti.style.height = size * (i % 7 ? .58 : 1) + 'px';
+				confetti.style.borderRadius = i % 7 ? '1px' : '50%';
+				fragment.appendChild(confetti);
+				animateConfetti(confetti, reduced);
 			}
+			confettiWrapper.appendChild(fragment);
 		}
 
 		function getRandomColor() {
@@ -316,25 +317,32 @@
 			return colors[Math.floor(Math.random() * colors.length)];
 		}
 
-		function animateConfetti(confetti) {
-			const xStart = parseInt(confetti.style.left, 10); // Ensure this is a number
-			const yStart = -10; // initial top position
-			const xEnd = xStart + (Math.random() * 500 - 250); // Random end position allowing left and right movement
-			const yEnd = window.innerHeight + 20;
-			const spin = (Math.random() * 2000 - 1000) + 'deg'; // random spin
-			const duration = Math.random() * 3000 + 3000;
-			//console.log(confetti.style.left);
-			confetti.animate([
-				{ transform: `translate(0px, 0px) rotate(0deg)` }, // Start at current position
-				{ transform: `translate(${xEnd - xStart}px, ${yEnd - yStart}px) rotate(${spin})` } // End at a random position off-screen
-			], {
-				duration: duration,
-				easing: 'ease-out'
-			}).onfinish = () => {
-				confetti.remove();
-			};
+		function animateConfetti(confetti, reduced) {
+			const frames = [];
+			const phase = Math.random() * Math.PI * 2;
+			const drift = Math.random() * 22 - 11;
+			const spin = Math.random() * 900 - 450;
+			const duration = 3000 + Math.random() * 3000;
+			if (reduced) {
+				frames.push({ opacity: 0 }, { opacity: .9 }, { opacity: 0 });
+			} else {
+				for (let j = 0; j <= 12; j++) {
+					const t = j / 12;
+					const x = drift * t + Math.sin(t * 13 + phase) * 3.8;
+					const turn = spin * t + Math.cos(phase + t * 9) * 38;
+					frames.push({
+						transform: 'translate(' + x + 'vmin,calc(' + t * 100 + 'vh + ' + t * 52 + 'px)) rotate(' + turn + 'deg) rotateX(' + (t * 730 + phase * 40) + 'deg)',
+						opacity: .83 + .17 * Math.cos(t * 13 + phase)
+					});
+				}
+			}
+			const animation = confetti.animate(frames, {
+				duration: reduced ? 1400 : duration,
+				delay: reduced ? 0 : Math.random() * 480,
+				easing: 'linear'
+			});
+			animation.onfinish = animation.oncancel = () => confetti.remove();
 		}
-		
 
 	</script>
 </body>

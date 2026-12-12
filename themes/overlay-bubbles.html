@@ -148,10 +148,9 @@ body {
     color: #2c3e50;
     opacity: 0;
     transform: translateY(50px) scale(0.3);
-    transition: all 1s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+    transition: opacity .4s ease-out, transform .55s cubic-bezier(.2,.9,.28,1.2);
     flex-shrink: 0;
     overflow: visible;
-    max-height: 500px;
     box-sizing: border-box;
     position: relative;
     animation: bubble-bob 4s ease-in-out infinite;
@@ -159,9 +158,9 @@ body {
 
 @keyframes bubble-bob {
     0%, 100% { transform: translateY(0px) rotate(0deg); }
-    25% { transform: translateY(-8px) rotate(1deg); }
+    25% { transform: translateY(-4px) rotate(.35deg); }
     50% { transform: translateY(-5px) rotate(0deg); }
-    75% { transform: translateY(-12px) rotate(-1deg); }
+    75% { transform: translateY(-6px) rotate(-.35deg); }
 }
 
 /* Speech bubble tail */
@@ -226,7 +225,7 @@ body.bigbubbles .message {
 
 @keyframes bubble-pop {
     0% { transform: scale(1); opacity: 1; }
-    50% { transform: scale(1.3); opacity: 0.8; }
+    50% { transform: scale(1.05); opacity: 0.8; }
     100% { transform: scale(0); opacity: 0; }
 }
 
@@ -267,12 +266,6 @@ body.bigbubbles .message {
     max-width: 180px;
     overflow: hidden;
     text-shadow: 0 1px 2px rgba(255,255,255,0.8);
-    animation: name-glow 3s ease-in-out infinite alternate;
-}
-
-@keyframes name-glow {
-    0% { color: #2980b9; }
-    100% { color: #3498db; text-shadow: 0 1px 4px rgba(52,152,219,0.6); }
 }
 
 .text {
@@ -466,24 +459,67 @@ body.bigbubbles .message {
 }
 
 .message.large-bubble {
-    transform: scale(1.1);
     padding: 24px 28px;
 }
 
 .message.huge-bubble {
-    transform: scale(1.2);
     padding: 28px 32px;
     animation: huge-bubble-bob 5s ease-in-out infinite;
 }
 
 @keyframes huge-bubble-bob {
-    0%, 100% { transform: scale(1.2) translateY(0px); }
-    25% { transform: scale(1.25) translateY(-12px); }
-    50% { transform: scale(1.2) translateY(-8px); }
-    75% { transform: scale(1.15) translateY(-18px); }
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-6px); }
 }
 .badge.svg { overflow: hidden; }
 .badge.svg svg { display: block; width: auto !important; height: 100% !important; max-width: 100px !important; max-height: 100% !important; }
+
+.message-text-meta, .membership-status, .donation { overflow-wrap: anywhere; }
+.message-text-meta > div { max-width: 100%; box-sizing: border-box; }
+.message-text-meta > div:first-child {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    row-gap: 5px;
+}
+.name-bg {
+    box-sizing: border-box;
+    min-width: 0;
+    max-width: calc(100% - 36px);
+}
+.name {
+    display: block;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    max-width: 100%;
+    min-width: 0;
+}
+.source-icon { flex-shrink: 0; object-fit: contain; }
+.large-image, .text img { box-sizing: border-box; max-width: 100%; }
+.name { color: #175480; font-weight: 700; text-shadow: none; }
+.text { margin: 7px 0 1px; line-height: 1.45; letter-spacing: normal; }
+.name-bg { margin-right: 5px; }
+@media (max-width: 440px) {
+    #chat-container { padding: 0 4vw; }
+    .message, .message.large-bubble, .message.huge-bubble { padding: 14px 16px; }
+    .avatar-wrapper { width: 38px; height: 38px; margin-right: 10px; }
+    .text { font-size: 1em; }
+}
+@media (max-width: 300px) {
+    .avatar-wrapper { width: 28px; height: 28px; margin-right: 7px; }
+    .name-bg { padding: 3px 6px; }
+    .message-content-wrapper { flex-wrap: wrap; }
+    .message-text-meta { flex-basis: 72%; }
+}
+@media (prefers-reduced-motion: reduce) {
+    #background-bubbles, #water-caustics, .bubble-trail { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+    #message-list-wrapper, .message, .message.visible, .message *, .message::before, .message::after {
+        transition: none !important;
+        animation: none !important;
+    }
+}
 </style>
 </head>
 <body>
@@ -651,6 +687,15 @@ body.bigbubbles .message {
                 setTimeout(() => trail.remove(), 2000);
             }, i * 100);
         }
+    }
+
+    // Re-anchor after a source resize, image load or text reflow.
+    if (window.ResizeObserver) {
+        const sizeObserver = new ResizeObserver(adjustMessageWrapperScroll);
+        sizeObserver.observe(chatContainer);
+        sizeObserver.observe(messageListWrapper);
+    } else {
+        window.addEventListener('resize', adjustMessageWrapperScroll);
     }
 
     function adjustMessageWrapperScroll() {

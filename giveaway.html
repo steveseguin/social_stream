@@ -188,6 +188,9 @@
             display: none;
             margin: 16px auto 0;
             max-width: 460px;
+            box-sizing: border-box;
+            overflow-wrap: anywhere;
+            line-height: 1.32;
             background: var(--accent);
             color: var(--accent-text);
             padding: 16px 20px;
@@ -196,6 +199,10 @@
             font-size: 1.25rem;
             font-weight: 800;
             animation: winnerPop 0.5s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+        }
+        @media (prefers-reduced-motion: reduce) {
+            #winner-display { animation: none; }
+            .confetti { display: none; }
         }
 
         @keyframes winnerPop {

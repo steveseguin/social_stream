@@ -135,11 +135,10 @@ body {
         inset 0 1px 0 rgba(255,255,255,0.8);
     color: #2c3e50;
     opacity: 0;
-    transform: translateZ(-200px) rotateY(-90deg) translateX(-100px);
-    transition: all 1.2s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+    transform: translateZ(-80px) rotateY(-48deg) translateX(-30px);
+    transition: opacity .38s ease, transform .62s cubic-bezier(.2,.75,.22,1);
     flex-shrink: 0;
     overflow: hidden;
-    max-height: 500px;
     box-sizing: border-box;
     position: relative;
     transform-style: preserve-3d;
@@ -250,7 +249,7 @@ body {
 
 .name {
     color: #2980b9;
-    font-family: 'Playfair Display', serif;
+    font-family: 'Playfair Display', Georgia, serif;
     font-size: 1.1em;
     font-weight: 600;
     max-width: 200px;
@@ -474,9 +473,9 @@ body {
 }
 
 /* 3D depth layers */
-.message.depth-1 { transform: translateZ(10px); }
-.message.depth-2 { transform: translateZ(20px); }
-.message.depth-3 { transform: translateZ(30px); }
+.message.visible.depth-1:not(.fading):not(.hidden) { transform: translateZ(10px); }
+.message.visible.depth-2:not(.fading):not(.hidden) { transform: translateZ(20px); }
+.message.visible.depth-3:not(.fading):not(.hidden) { transform: translateZ(30px); }
 
 /* Card suit decorations for special messages */
 .message.spade::before {
@@ -520,6 +519,53 @@ body {
 }
 .badge.svg { overflow: hidden; }
 .badge.svg svg { display: block; width: auto !important; height: 100% !important; max-width: 100px !important; max-height: 100% !important; }
+
+.message-text-meta, .membership-status, .donation { overflow-wrap: anywhere; }
+.message-text-meta > div { max-width: 100%; box-sizing: border-box; }
+.message-text-meta > div:first-child {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    row-gap: 5px;
+}
+.name-bg {
+    box-sizing: border-box;
+    min-width: 0;
+    max-width: calc(100% - 36px);
+}
+.name {
+    display: block;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    max-width: 100%;
+    min-width: 0;
+}
+.source-icon { flex-shrink: 0; object-fit: contain; }
+.large-image, .text img { box-sizing: border-box; max-width: 100%; }
+.name { color: #175480; font-weight: 700; text-shadow: none; }
+.text { margin: 7px 0 1px; line-height: 1.45; letter-spacing: normal; }
+.name-bg { margin-right: 5px; }
+@media (max-width: 440px) {
+    #chat-container { padding: 0 4vw; }
+    .message { padding: 14px 16px; }
+    .avatar-wrapper { width: 38px; height: 38px; margin-right: 10px; }
+    .text { font-size: 1em; }
+}
+@media (max-width: 300px) {
+    .avatar-wrapper { width: 28px; height: 28px; margin-right: 7px; }
+    .name-bg { padding: 3px 6px; }
+    .message-content-wrapper { flex-wrap: wrap; }
+    .message-text-meta { flex-basis: 72%; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .floating-card { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+    #message-list-wrapper, .message, .message.visible, .message *, .message::before, .message::after {
+        transition: none !important;
+        animation: none !important;
+    }
+}
 </style>
 </head>
 <body>
@@ -660,6 +706,15 @@ body {
                 createSingleFloatingCard();
             }
         }, 3000);
+    }
+
+    // Re-anchor after a source resize, image load or text reflow.
+    if (window.ResizeObserver) {
+        const sizeObserver = new ResizeObserver(adjustMessageWrapperScroll);
+        sizeObserver.observe(chatContainer);
+        sizeObserver.observe(messageListWrapper);
+    } else {
+        window.addEventListener('resize', adjustMessageWrapperScroll);
     }
 
     function adjustMessageWrapperScroll() {

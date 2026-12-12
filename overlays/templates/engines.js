@@ -720,7 +720,7 @@
 			var scroll = 0;
 			function drawLayer(L, speed, baseY, scaleH) {
 				var off = (scroll * speed) % L.len;
-				for (var rep = 0; rep < 2; rep++) {
+				for (var rep = 0; rep < 1 + Math.ceil(W() * 800 / (H() * L.len)); rep++) {
 					L.b.forEach(function (b) {
 						var x = (b.x - off + rep * L.len) * (H() / 800);
 						var bw = b.w * (H() / 800);
@@ -728,9 +728,13 @@
 						var h = b.h * H() * scaleH;
 						g.fillStyle = L.color;
 						g.fillRect(x, baseY - h, bw, h);
-						if (b.ant) { g.fillRect(x + bw / 2 - 1, baseY - h - h * 0.15, 2, h * 0.15); g.fillStyle = "#ff3b3b"; g.fillRect(x + bw / 2 - 2, baseY - h - h * 0.15 - 3, 4, 4); }
+						if (b.ant && L !== near) { g.fillRect(x + bw / 2 - 1, baseY - h - h * 0.15, 2, h * 0.15); g.fillStyle = "#ff3b3b"; g.fillRect(x + bw / 2 - 2, baseY - h - h * 0.15 - 3, 4, 4); }
 						if (L.windows) {
-							var ww = Math.max(3, bw / 9), wh = ww * 1.3, i = 0;
+							g.fillStyle = "rgba(0,0,18,.32)";
+							g.fillRect(x + bw * .77, baseY - h, bw * .23, h);
+							g.fillStyle = SSO.rgba(o.c2.replace("#", ""), .26);
+							g.fillRect(x, baseY - h, bw, H() * .003);
+							var ww = Math.max(1.3, bw / 9), wh = ww * 1.3, i = 0;
 							for (var wy = baseY - h + wh; wy < baseY - wh; wy += wh * 1.9) {
 								for (var wx = x + ww; wx < x + bw - ww; wx += ww * 1.9) {
 									var on = b.lit[i++ % b.lit.length];
@@ -747,7 +751,10 @@
 				var road = H() * 0.78;
 				var sky = g.createLinearGradient(0, 0, 0, road);
 				sky.addColorStop(0, SSO.color(o.c1));
+				sky.addColorStop(.64, SSO.rgba(o.c2.replace("#", ""), .36));
 				sky.addColorStop(1, SSO.rgba(o.c2.replace("#", ""), 0.55));
+				g.fillStyle = SSO.color(o.c1);
+				g.fillRect(0, 0, W(), H());
 				g.fillStyle = sky;
 				g.fillRect(0, 0, W(), H());
 				stars.forEach(function (st) { g.fillStyle = "rgba(255,255,255," + (0.3 + 0.7 * Math.abs(Math.sin(t + st[2] * 9))) + ")"; g.fillRect(st[0] * W(), st[1] * H(), 1.5, 1.5); });
@@ -755,10 +762,23 @@
 				var mg = g.createRadialGradient(W() * 0.8, H() * 0.18, 0, W() * 0.8, H() * 0.18, H() * 0.12);
 				mg.addColorStop(0, "rgba(255,245,220,1)"); mg.addColorStop(0.45, "rgba(255,245,220,.95)"); mg.addColorStop(0.5, "rgba(255,245,220,.25)"); mg.addColorStop(1, "rgba(255,245,220,0)");
 				g.fillStyle = mg; g.beginPath(); g.arc(W() * 0.8, H() * 0.18, H() * 0.12, 0, 6.283); g.fill();
+				// A flight crossing behind the skyline every so often.
+				var pass = (scroll / 220 + 4) % 42;
+				if (pass < 12) {
+					var planeX = W() * (1.16 - pass * .11), planeY = H() * (.23 - pass * .012);
+					var wake = g.createLinearGradient(planeX, 0, planeX + H() * .18, 0);
+					wake.addColorStop(0, "rgba(253,219,252,.42)"); wake.addColorStop(1, "rgba(253,219,252,0)");
+					g.strokeStyle = wake; g.lineWidth = H() * .0025;
+					g.beginPath(); g.moveTo(planeX, planeY); g.lineTo(planeX + H() * .18, planeY + H() * .019 * H() / W()); g.stroke();
+					g.fillStyle = pass % 1.5 < .23 ? "#ff776a" : "#fff3d7";
+					g.beginPath(); g.arc(planeX, planeY, H() * .0035, 0, 6.283); g.fill();
+				}
 				drawLayer(far, 0.15, road, 1.2);
 				drawLayer(mid, 0.35, road, 1);
 				// road
-				g.fillStyle = "#14121f"; g.fillRect(0, road, W(), H() - road);
+				var asphalt = g.createLinearGradient(0, road, 0, H());
+				asphalt.addColorStop(0, "#15132b"); asphalt.addColorStop(.38, "#37304b"); asphalt.addColorStop(1, "#0d0d1c");
+				g.fillStyle = asphalt; g.fillRect(0, road, W(), H() - road);
 				g.fillStyle = "#2a2740"; g.fillRect(0, road, W(), H() * 0.015);
 				g.fillStyle = "rgba(255,255,255,.7)";
 				var dash = H() * 0.09, doff = (scroll * 1.0 * (H() / 800)) % (dash * 2);
@@ -768,12 +788,20 @@
 				for (var lx = -loff; lx < W() + lampGap; lx += lampGap) {
 					g.fillStyle = "#2a2740"; g.fillRect(lx, road - H() * 0.32, H() * 0.008, H() * 0.32);
 					g.fillRect(lx, road - H() * 0.32, H() * 0.05, H() * 0.008);
+					g.fillStyle = SSO.color(o.c3);
+					g.fillRect(lx + H() * .032, road - H() * .314, H() * .024, H() * .011);
+					g.save();
+					g.translate(lx + H() * .05, road + H() * .047);
+					g.scale(1, .18);
+					var pool = g.createRadialGradient(0, 0, 0, 0, 0, H() * .25);
+					pool.addColorStop(0, SSO.rgba(o.c3.replace("#", ""), .36)); pool.addColorStop(1, "rgba(255,190,100,0)");
+					g.fillStyle = pool; g.fillRect(-H() * .25, -H() * .25, H() * .5, H() * .5); g.restore();
 					var lg = g.createRadialGradient(lx + H() * 0.05, road - H() * 0.31, 0, lx + H() * 0.05, road - H() * 0.2, H() * 0.22);
 					lg.addColorStop(0, SSO.rgba(o.c3.replace("#", ""), 0.5)); lg.addColorStop(1, "rgba(0,0,0,0)");
 					g.fillStyle = lg; g.fillRect(lx - H() * 0.2, road - H() * 0.35, H() * 0.5, H() * 0.4);
 				}
 				// car (side view)
-				var cw = H() * 0.36, ch = cw * 0.28, cx = W() * 0.32, cy = road + (H() - road) * 0.35 + Math.sin(t * 18) * 0.6;
+				var cw = Math.min(H() * 0.36, W() * .61), ch = cw * 0.28, cx = Math.min(W() * .32, (W() - cw) * .42), cy = road + H() * .166 - ch * .91 + Math.sin(scroll * .08) * ch * .009;
 				g.fillStyle = "rgba(0,0,0,.45)"; g.beginPath(); g.ellipse(cx + cw / 2, cy + ch * 0.95, cw * 0.55, ch * 0.18, 0, 0, 6.283); g.fill();
 				var body = g.createLinearGradient(0, cy - ch, 0, cy + ch * 0.6);
 				body.addColorStop(0, SSO.color(o.c2)); body.addColorStop(1, "#1a0f2e");
@@ -791,6 +819,11 @@
 				g.fillStyle = "rgba(160,220,255,.55)";
 				g.beginPath(); g.moveTo(cx + cw * 0.39, cy - ch * 0.66); g.lineTo(cx + cw * 0.5, cy - ch * 0.66); g.lineTo(cx + cw * 0.5, cy - ch * 0.22); g.lineTo(cx + cw * 0.27, cy - ch * 0.22); g.fill();
 				g.beginPath(); g.moveTo(cx + cw * 0.53, cy - ch * 0.66); g.lineTo(cx + cw * 0.64, cy - ch * 0.66); g.lineTo(cx + cw * 0.75, cy - ch * 0.22); g.lineTo(cx + cw * 0.53, cy - ch * 0.22); g.fill();
+				// A highlight tracks each passing street lamp across the body.
+				var sheen = Math.max(0, 1 - Math.abs(((cx + cw / 2 + loff) % lampGap) - lampGap * .1) / (cw * .8));
+				g.fillStyle = SSO.rgba(o.c3.replace("#", ""), .26 + sheen * .68);
+				g.fillRect(cx + cw * .055, cy + ch * .08, cw * .865, ch * .034);
+				g.fillStyle = "#160f24"; g.fillRect(cx + cw * .55, cy - ch * .08, cw * .054, ch * .046);
 				// lights
 				var beam = g.createLinearGradient(cx + cw, 0, cx + cw + cw * 1.4, 0);
 				beam.addColorStop(0, "rgba(255,240,200,.45)"); beam.addColorStop(1, "rgba(255,240,200,0)");
@@ -803,7 +836,7 @@
 					g.fillStyle = "#0b0b0f"; g.beginPath(); g.arc(wx, wy, r, 0, 6.283); g.fill();
 					g.strokeStyle = "#8a8aa0"; g.lineWidth = r * 0.18;
 					g.beginPath(); g.arc(wx, wy, r * 0.55, 0, 6.283); g.stroke();
-					var a = -scroll * 0.05;
+					var a = scroll * H() / (800 * r);
 					g.beginPath(); g.moveTo(wx + Math.cos(a) * r * 0.55, wy + Math.sin(a) * r * 0.55); g.lineTo(wx - Math.cos(a) * r * 0.55, wy - Math.sin(a) * r * 0.55); g.stroke();
 				});
 				drawLayer(near, 1.4, H() + H() * 0.02, 0.8);
@@ -897,31 +930,62 @@
 			function W() { return cv.width; } function H() { return cv.height; }
 			var flies = [];
 			for (var i = 0; i < 70; i++) { flies.push({ x: Math.random(), y: 0.3 + Math.random() * 0.65, a: Math.random() * 6.28, p: Math.random() * 6.28, s: 0.5 + Math.random() }); }
-			var trees = [];
-			var rnd = SSO.seeded("trees");
-			for (var tr = 0; tr < 18; tr++) { trees.push([rnd(), 0.5 + rnd() * 0.45, 0.04 + rnd() * 0.06, rnd() < 0.5 ? 0 : 1]); }
+			var woods = document.createElement("canvas"), tick = 0;
+			function forest(w, h) {
+				woods.width = w; woods.height = h;
+				var b = woods.getContext("2d"), rnd = SSO.seeded("woods"), u = Math.min(h, w * 1.25);
+				var sky = b.createLinearGradient(0, 0, 0, h);
+				sky.addColorStop(0, "#040922"); sky.addColorStop(.55, "#1d5155"); sky.addColorStop(.85, SSO.color(o.c1));
+				b.fillStyle = sky; b.fillRect(0, 0, w, h);
+				var moon = b.createRadialGradient(w * .57, h * .31, 0, w * .57, h * .31, u * .53);
+				moon.addColorStop(0, "rgba(166,234,214,.49)"); moon.addColorStop(1, "rgba(62,176,174,0)");
+				b.fillStyle = moon; b.fillRect(0, 0, w, h);
+				for (var j = 0; j < 128; j++) {
+					b.fillStyle = "rgba(208,242,255," + rnd() * .6 + ")";
+					b.fillRect(w * rnd(), h * rnd() * .54, u * .002, u * .002);
+				}
+				// Leave a moonlit clearing between the taller trees.
+				for (var i = 0; i < 3; i++) {
+					var count = Math.min(140, Math.ceil(w / u * (23 - i * 6)) + 2);
+					var tint = ["#1c4049", SSO.color(o.c3), SSO.color(o.c1)][i];
+					for (j = 0; j <= count; j++) {
+						var x = (j + rnd() - .5) / count, rise = Math.min(1, Math.abs(x - .57) * 2.5);
+						var treeH = (.12 + rnd() * .16 + rise * (.13 + i * .23)) * h;
+						var y = (.72 + i * .09 + rnd() * .09) * h;
+						if (SSO.winter) SSO.winter.pine(b, x * w, y, treeH, { col: tint, trunk: tint, wide: .145, tiers: 6, snow: 0 });
+					}
+					b.fillStyle = tint;
+					b.fillRect(0, h * (.74 + i * .09), w, h);
+				}
+				for (j = 0; j < 560; j++) {
+					var blade = w * rnd(), foot = h * (.94 + rnd() * .08);
+					b.fillStyle = ["#061412", "#102a22", "#234437"][j % 3];
+					b.beginPath(); b.moveTo(blade, foot); b.lineTo(blade + u * (rnd() - .5) * .09, foot - u * (.02 + rnd() * .11));
+					b.lineTo(blade + u * .012, foot); b.fill();
+				}
+			}
 			return loop(function (t, dt) {
 				dt *= o.speed || 1;
-				var sky = g.createLinearGradient(0, 0, 0, H());
-				sky.addColorStop(0, "#020610"); sky.addColorStop(0.7, SSO.color(o.c1)); sky.addColorStop(1, "#020a06");
-				g.fillStyle = sky; g.fillRect(0, 0, W(), H());
-				trees.forEach(function (tr) {
-					g.fillStyle = tr[3] ? SSO.color(o.c3) : "#0a1a12";
-					var x = tr[0] * W(), h = tr[1] * H(), w = tr[2] * W();
-					g.beginPath(); g.moveTo(x, H()); g.lineTo(x + w / 2, H() - h); g.lineTo(x + w, H()); g.fill();
-					g.beginPath(); g.moveTo(x - w * 0.4, H() - h * 0.35); g.lineTo(x + w / 2, H() - h * 0.95); g.lineTo(x + w * 1.4, H() - h * 0.35); g.fill();
-				});
+				tick += dt;
+				if (woods.width !== W() || woods.height !== H() || !woods.ready) {
+					forest(W(), H()); woods.ready = true;
+				}
+				g.drawImage(woods, 0, 0);
 				g.globalCompositeOperation = "lighter";
 				flies.forEach(function (f) {
-					f.a += (Math.random() - 0.5) * dt * 3;
+					f.a += Math.sin(tick * f.s + f.p) * dt * 1.4;
 					f.x += Math.cos(f.a) * dt * 0.02 * f.s; f.y += Math.sin(f.a) * dt * 0.015 * f.s;
-					if (f.x < 0 || f.x > 1) { f.a = Math.PI - f.a; } if (f.y < 0.2 || f.y > 0.98) { f.a = -f.a; }
-					var glow = Math.max(0, Math.sin(t * 1.5 * f.s + f.p));
-					var r = H() * 0.02 * (0.5 + glow);
+					if (f.x < 0 || f.x > 1) { f.x = Math.max(0, Math.min(1, f.x)); f.a = Math.PI - f.a; }
+					if (f.y < 0.2 || f.y > 0.98) { f.y = Math.max(.2, Math.min(.98, f.y)); f.a = -f.a; }
+					var glow = Math.max(0, Math.sin(tick * 1.5 * f.s + f.p));
+					var r = Math.min(H(), W() * 1.25) * .012 * (.5 + glow) * f.s;
 					var gr = g.createRadialGradient(f.x * W(), f.y * H(), 0, f.x * W(), f.y * H(), r * 3);
-					gr.addColorStop(0, SSO.rgba(o.c2.replace("#", ""), 0.9 * glow + 0.05));
+					gr.addColorStop(0, SSO.rgba(o.c2.replace("#", ""), .52 * glow + .04));
+					gr.addColorStop(.34, SSO.rgba(o.c2.replace("#", ""), .17 * glow));
 					gr.addColorStop(1, "rgba(0,0,0,0)");
 					g.fillStyle = gr; g.beginPath(); g.arc(f.x * W(), f.y * H(), r * 3, 0, 6.283); g.fill();
+					g.fillStyle = SSO.rgba(o.c2.replace("#", ""), .18 + glow * .82);
+					g.beginPath(); g.arc(f.x * W(), f.y * H(), Math.max(.65, r * .18), 0, 6.283); g.fill();
 				});
 				g.globalCompositeOperation = "source-over";
 			});
