@@ -340,7 +340,7 @@ Browse all presets or choose a collection in [Overlay Studio](../../../overlays/
 
 **8-bit 3D backgrounds** (`retro3d`) [Editor](../../../overlays/editor.html?t=retro3d) / [overlays/templates/retro3d.js](../../../overlays/templates/retro3d.js)
 
-- Controls `liveweather`, `place`, `scene`, `flyover`, `dungeon`, `canyon`, `vector`, `road`, `life`, `c1`, `c2`, `c3`, `speed`, `motion`, `pixels`, `tube`
+- Controls `liveweather`, `place`, `scene`, `flyover`, `dungeon`, `canyon`, `vector`, `road`, `life`, `c1`, `c2`, `c3`, `speed`, `motion`, `pixels`, `tube`, `fps`
 - Presets Flight over islands by local time, Flight over islands, sunny day, Flight over islands at sunset, Night flight, moon on the sea, Winter flight over snowy islands, Torch-lit dungeon walk, Mossy crypt, ghostly light, Ice cave walk, Fire halls of the dungeon, Canyon run at sunset, Canyon run at midday, Canyon by moonlight, Alien canyon, ringed sun, Neon vector ride, Green screen vector ride, Amber screen vector ride, Ice-blue vector space, ringed planet, Coast road at sunset, Night city drive, Desert road at noon, Snowy mountain pass, Old TV: pink dusk flight, big pixels, Old TV: teal midnight drive, big pixels
 
 **8-bit backgrounds** (`retro8`) [Editor](../../../overlays/editor.html?t=retro8) / [overlays/templates/retro8.js](../../../overlays/templates/retro8.js)
@@ -423,12 +423,12 @@ Each overlay has pace, screen and canvas controls. The side-view scenes can rota
 
 **City backgrounds** (`city`) [Editor](../../../overlays/editor.html?t=city) / [overlays/templates/cityscapes.js](../../../overlays/templates/cityscapes.js)
 
-- Controls `place`, `scene`, `time`, `weather`, `c1`, `c2`, `c3`, `speed`, `detail`, `sharp`
+- Controls `place`, `scene`, `time`, `weather`, `festival`, `c1`, `c2`, `c3`, `speed`, `detail`, `sharp`, `fps`
 - Presets Neon megacity at night, Neon megacity in the rain, Neon megacity, teal and amber, Neon megacity in fog, Sunset across the bay, The bay at golden hour, The bay at dusk, The bay at pink dawn, Rainy street at night, Snowy street, red lanterns, Rooftop at dusk, Rooftop on a clear night, Pixel city night, Pixel city at sunset, Pixel city in the snow, Harbour at dawn, Harbour in the morning mist, Harbour at night, Harbour fireworks
 
 **Living places** (`habitats`) [Editor](../../../overlays/editor.html?t=habitats) / [overlays/templates/habitats.js](../../../overlays/templates/habitats.js)
 
-- Controls `scene`, `forest`, `pond`, `lava`, `world`, `life`, `c1`, `c2`, `c3`, `speed`, `sharp`
+- Controls `scene`, `forest`, `pond`, `lava`, `world`, `pondlength`, `pondrain`, `ducklings`, `daylength`, `showers`, `life`, `c1`, `c2`, `c3`, `speed`, `sharp`, `fps`
 - Presets Old forest, summer morning, Old forest, misty blue dawn, Old forest in golden autumn, Forest at night, fireflies, Koi pond on a bright day, Koi pond, evening lanterns, Koi pond in the rain, Koi pond in autumn, Night pond, glowing koi, Lava fields at night, Blue sulphur fire, Cooling lava field, bright cracks, Volcano at dusk, Blue planet rising, Ringed giant rising, Red desert world rising, Ice world rising, World of fire, seen from an asteroid, Old forest, day to night, Koi pond, day to night
 
 **Pixel dioramas** (`diorama`) [Editor](../../../overlays/editor.html?t=diorama) / [overlays/templates/stackworld.js](../../../overlays/templates/stackworld.js)

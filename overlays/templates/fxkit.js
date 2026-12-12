@@ -410,7 +410,7 @@
 
 	// ---------------------------------------------------------------- scene (full-screen pictures)
 	K.frameRateField = function () {
-		return { key: "fps", label: "Frame rate", type: "select", group: "Motion", default: "", options: [
+		return { key: "fps", label: "Frame rate", type: "select", group: "Motion", default: "", keep: true, options: [
 			["", "Auto"], ["full", "Match source"], ["60", "60 fps"], ["50", "50 fps"], ["30", "30 fps"],
 			["25", "25 fps"], ["24", "24 fps"], ["20", "20 fps"], ["15", "15 fps"]
 		] };
