@@ -21,11 +21,17 @@ export function splitText(text, maxLength = 240) {
 // Under load, amortize the cost of model launches across short adjacent sentences.
 // Keep long segments and the normal model size limits intact.
 export function groupSentences(parts) {
+    // Keep repeated phrases, very short reactions and unfinished fragments distinct.
+    const lines = parts.map(part => part.toLowerCase().replace(/[^\p{L}\p{M}\p{N}]/gu, ''));
+    if (new Set(lines).size !== lines.length) return parts;
     const result = [];
-    for (const part of parts) {
+    let previous = false;
+    for (const [index, part] of parts.entries()) {
+        const sentence = lines[index].length >= 6 && /[.!?。！？؟।]$/u.test(part);
         const i = result.length - 1;
-        if (i >= 0 && result[i].length + part.length < 96) result[i] += ' ' + part;
+        if (sentence && previous && result[i].length + part.length < 96) result[i] += ' ' + part;
         else result.push(part);
+        previous = sentence;
     }
     return result;
 }

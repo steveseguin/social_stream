@@ -83,7 +83,7 @@ export async function loadSupertonic(ort, voice, device, asset) {
         throw error;
     }
 
-    async function speak(text, emit, voice, speed, expressive) {
+    async function speak(text, emit, voice, speed, expressive, onGPU) {
         const { lang } = parseVoice(voice);
         const ids = encode(text, lang, index, expressive);
         // A separate emoji or punctuation segment must not cut off the following sentence.
@@ -101,6 +101,7 @@ export async function loadSupertonic(ort, voice, device, asset) {
             const length = Math.ceil(samples / frameSize);
             latent = float(noise(length), [1, channels, length]);
             latent_mask = mask(length);
+            const start = performance.now();
             total = float([steps], [1]);
             for (let i = 0; i < steps; i++) {
                 const current = float([i], [1]);
@@ -115,7 +116,10 @@ export async function loadSupertonic(ort, voice, device, asset) {
             }
             ({ wav_tts: wav } = await vocoder.run({ latent }));
             // Drain the GPU queue between sentences during sustained bursts of chat.
-            if (device === 'webgpu') await ort.env.webgpu.device.queue.onSubmittedWorkDone();
+            if (device === 'webgpu') {
+                await ort.env.webgpu.device.queue.onSubmittedWorkDone();
+                if (onGPU) onGPU(performance.now() - start);
+            }
             emit(wav.data.slice(0, samples));
         } catch (error) {
             if (device === 'webgpu') error.neuralInferenceFailure = true;

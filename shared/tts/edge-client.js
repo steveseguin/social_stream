@@ -42,14 +42,20 @@
             if (job.parts[part.index] !== part.audio) finish(part.target, new Error('Conflicting SSApp speech audio chunks.'));
             return;
         }
+        if (job.local && part.index === 0 && part.stats) job.stats = part.stats;
         job.parts[part.index] = part.audio;
         job.count++;
         clearTimeout(job.gapTimer);
         if (job.count === job.total) {
             const audio = job.parts.join('');
-            finish(part.target, null, { audio, mimeType: job.local ? 'audio/wav' : 'audio/mpeg' });
+            finish(part.target, null, { audio, target: part.target, stats: job.stats, mimeType: job.local ? 'audio/wav' : 'audio/mpeg' });
         }
-        else job.gapTimer = setTimeout(function() { checkGaps(part.target); }, 2000);
+        else {
+            // If the end of a local WAV arrived, give reordered packets a short
+            // grace period before asking for a small hole. Keep the normal retry budget.
+            const nearEnd = job.local && !job.repairs && job.parts[job.total - 1] && job.total - job.count <= 3;
+            job.gapTimer = setTimeout(function() { checkGaps(part.target); }, nearEnd ? 350 : 2000);
+        }
     }
     function finish(id, error, value) {
         var job = pending[id];
@@ -177,5 +183,9 @@
         if (socket) socket.close();
         if (frame) frame.remove();
     });
-    root.SSNEdgeTts = { synthesize: synthesize };
+    function repeated(target) {
+        // Best effort. No chat, new synthesis, reconnect or audio response.
+        try { send({}, { action: 'localTts', target, repeated: true }); } catch (_) {}
+    }
+    root.SSNEdgeTts = { synthesize, repeated };
 })(window);

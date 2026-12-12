@@ -109,7 +109,7 @@
 			if (id === "city" && value("scene") === "harbor" && value("festival")) return "full";
 			if (subtleScenes[id] && has(subtleScenes[id], value("scene"))) return "subtle";
 			if ((isStory && id !== "johnnycastaway") || info.group === "photos" || has(subtleEngines, engine) ||
-				has("pixelscenes fireplace ferrywatch world2077", id)) return "subtle";
+				has("pixelscenes listening fireplace ferrywatch world2077", id)) return "subtle";
 			return "full";
 		}
 		function noOverlayText() {
@@ -117,10 +117,10 @@
 			if (groovy) return !title && !value("subtitle") && !value("clock");
 			if (value("title") || value("subtitle") || value("label") || isStory && value("clock")) return false;
 			if (backdrop) return info.group !== "arcade";
-			return captionScene || has("photo pixelscenes fishtank lanterns3d nightqueue ferrywatch orbitaldock deepspace world2077 world2277 liquidlight city wilds habitats diorama tinyworld retro8 retro3d retrojourney tmntrooftop", id);
+			return captionScene || has("photo pixelscenes listening fishtank lanterns3d nightqueue ferrywatch orbitaldock deepspace world2077 world2277 liquidlight city wilds habitats diorama tinyworld retro8 retro3d retrojourney tmntrooftop", id);
 		}
 		function fixedCamera() {
-			if (has("pixelcrossing photo pixelscenes fireplace fishtank nightqueue ferrywatch orbitaldock deepspace world2077 world2277", id)) return true;
+			if (has("pixelcrossing photo pixelscenes listening fireplace fishtank nightqueue ferrywatch orbitaldock deepspace world2077 world2277", id)) return true;
 			if (id === "tinyworld") return value("camera") === "wide";
 			if (id === "diorama") return value("turn") === 0;
 			if (id === "splat") return value("move") === "still";

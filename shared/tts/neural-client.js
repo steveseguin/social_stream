@@ -15,11 +15,20 @@
         finally { URL.revokeObjectURL(local); }
     }
 
-    // Only these exact public phrases may go to disk. Never save chat lines or sender prefixes.
+    // Save greetings is always restricted to this list. Learning requires separate opt-in.
     const greetings = new Set(('hi|hello|hey|yo|hiya|welcome|good morning|good night|good game|well played|' +
         'gg|ggs|gl|glhf|wp|lol|lmao|haha|brb|afk|ok|yes|no|wow|nice|thanks|thank you|bye|w|y|l|f|' +
         'hola|gracias|bonjour|merci|salut|hallo|danke|ciao|grazie|olá|obrigado|oi|hej|tack|hei|kiitos|' +
         'merhaba|привет|спасибо|नमस्ते|مرحبا|안녕하세요|감사합니다|こんにちは|ありがとう|你好|谢谢').split('|'));
+    // A separate opt-in for repeated short phrases. Store no chat text in the key.
+    function canLearn(o) {
+        return o.learnPhrases && !o.intro && o.text.length <= 40 && !greetings.has(o.text.toLowerCase()) &&
+            /^[\p{L}\p{M}]+(?: [\p{L}\p{M}]+){1,6}[!?.]?$/u.test(o.text);
+    }
+    async function learnedKey(key) {
+        const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(key));
+        return 'learn:' + btoa(String.fromCharCode(...new Uint8Array(hash)));
+    }
     let database;
     function openGreetings() {
         if (!database) database = new Promise((resolve, reject) => {
@@ -42,7 +51,8 @@
             request.onerror = () => reject(request.error);
             request.onsuccess = () => {
                 const value = request.result;
-                resolve(value && value.saved > Date.now() - 30 * 86400000 ? value : null);
+                const days = key.startsWith('learn:') ? 7 : 30;
+                resolve(value && value.saved > Date.now() - days * 86400000 ? value : null);
             };
         });
     }
@@ -57,7 +67,21 @@
         const keys = store.index('saved').getAllKeys();
         keys.onsuccess = () => {
             for (const old of keys.result.slice(0, -64)) store.delete(old);
+            const expired = store.index('saved').getAllKeys(IDBKeyRange.upperBound(Date.now() - 7 * 86400000));
+            expired.onsuccess = () => {
+                for (const old of expired.result) if (old.startsWith('learn:')) store.delete(old);
+            };
         };
+    }
+
+    async function clearPhrases() {
+        const db = await openGreetings();
+        return new Promise((resolve, reject) => {
+            const tx = db.transaction('audio', 'readwrite');
+            tx.oncomplete = () => resolve();
+            tx.onabort = () => reject(tx.error);
+            tx.objectStore('audio').clear();
+        });
     }
 
     // Compress speech without resampling its pitch. Match each overlapping window to
@@ -187,8 +211,37 @@
     // Exact matches only. Case, accents, punctuation, speaker and synthesis settings affect pronunciation.
     function phraseKey(o) {
         if (o.noCache || !o.text || o.text.length > 96) return '';
-        return JSON.stringify([o.engine, o.model, o.voice, o.speed, o.device, o.dtype, !!o.mac,
-            !!o.stream, !!o.playbackOnly, !!o.silent, o.text]);
+        const fields = [o.engine, o.model, o.voice, o.speed, o.device, o.dtype, !!o.mac,
+            !!o.stream, !!o.playbackOnly, !!o.silent, o.text];
+        if (o.expressive) fields.push('expressive');
+        return JSON.stringify(fields);
+    }
+
+    // Keep classification separate from WebGPU work. Only the automatic language
+    // setting starts this worker, and only after checking the audio caches.
+    function identify(client, text) {
+        return new Promise(resolve => {
+            let detector;
+            function finish(language) {
+                clearTimeout(timer);
+                client.stopDetector = null;
+                resolve(language);
+            }
+            const timer = setTimeout(stop, 1500);
+            function stop() {
+                detector?.terminate();
+                client.detector = null;
+                finish('na');
+            }
+            try {
+                detector = client.detector || new Worker(new URL('./language-worker.js', import.meta.url));
+                client.detector = detector;
+                client.stopDetector = stop;
+                detector.onerror = event => { event.preventDefault(); stop(); };
+                detector.onmessage = event => finish(event.data);
+                detector.postMessage(text);
+            } catch (_) { stop(); }
+        });
     }
 
     function Client() {
@@ -196,13 +249,18 @@
         this.nextId = this.serial = this.cacheBytes = 0;
         this.pending = this.player = this.context = null;
         this.recent = new Map();
+        this.group = false;
+        this.synthesisRatio = 0;
     }
     Client.prototype.stopWorker = function(reason) {
+        if (this.stopDetector) this.stopDetector();
+        if (this.detector) { this.detector.terminate(); this.detector = null; }
         if (this.worker) this.worker.terminate();
         this.worker = null;
         const job = this.pending;
         this.pending = null;
         if (job) {
+            clearTimeout(job.gpuTimer);
             clearTimeout(job.timer);
             job.reject(new Error(reason || 'Speech cancelled.'));
         }
@@ -226,7 +284,7 @@
         }
         const entry = { result, frames: job.frames, bytes };
         this.recent.set(job.key, entry);
-        if (job.diskKey) saveGreeting(job.diskKey, entry).catch(function() {});
+        if (job.diskKey && !job.learning) saveGreeting(job.diskKey, entry).catch(function() {});
         this.cacheBytes += bytes;
     };
 
@@ -247,6 +305,17 @@
                 const data = event.data, job = self.pending;
                 if (self.worker !== worker || !job || data.id !== job.id) return;
                 if (data.progress) {
+                    if (data.progress.gpuSection) {
+                        // A stalled driver can leave the worker waiting indefinitely. Never replay
+                        // a section once any audio from this job has reached the player.
+                        clearTimeout(job.gpuTimer);
+                        job.gpuTimer = setTimeout(() => {
+                            if (self.pending !== job) return;
+                            job.stalled = true;
+                            self.stopWorker('GPU speech stalled.');
+                        }, 15000);
+                    }
+                    if (data.progress.chunk) job.emitted = true;
                     if (job.key && data.progress.chunk) {
                         job.bytes += data.progress.chunk.byteLength;
                         if (job.bytes <= 1536 * 1024) job.frames.push(data.progress);
@@ -256,11 +325,20 @@
                     if (job.progress) job.progress(data.progress);
                     return;
                 }
+                clearTimeout(job.gpuTimer);
                 clearTimeout(job.timer);
                 self.pending = null;
                 if (data.error) job.reject(new Error(data.error));
                 else {
-                    self.remember(job, data.result);
+                    const result = data.result;
+                    if (job.adaptive && result.engine === 'supertonic' && result.audioMs > 0 && !job.preload) {
+                        // Smooth isolated spikes and use different thresholds for entry and recovery.
+                        const ratio = result.generationMs / result.audioMs;
+                        self.synthesisRatio = self.synthesisRatio ? 0.6 * self.synthesisRatio + 0.4 * ratio : ratio;
+                        if (self.synthesisRatio >= 0.7) self.group = true;
+                        else if (self.synthesisRatio <= 0.45) self.group = false;
+                    }
+                    if (!result.missingPack) self.remember(job, result);
                     job.resolve(data.result);
                 }
             };
@@ -279,6 +357,7 @@
             return Promise.reject(new Error('Accept the Supertonic 3 license in TTS settings or on the Compare voices page in this browser.'));
         }
         const self = this, key = phraseKey(options);
+        const learning = key && canLearn(options);
         const diskKey = key && options.savePhrases && greetings.has(options.text.toLowerCase()) ? 'v1:' + key : '';
         const cached = key && this.recent.get(key);
         if (cached) {
@@ -300,25 +379,30 @@
             this.stopWorker();
         }
         if (this.worker && this.threads !== (options.threads || 1)) this.stopWorker();
-        const job = this.pending = { key, diskKey, id: ++this.nextId, preload: options.preload, progress, bytes: 0, frames: [] };
+        const job = this.pending = { key, diskKey, learning, adaptive: options.adaptive, id: ++this.nextId, preload: options.preload, progress, bytes: 0, frames: [] };
         job.promise = new Promise(function(resolve, reject) {
             job.resolve = resolve;
             job.reject = reject;
             job.timer = setTimeout(function() {
                 if (self.pending === job) self.stopWorker('Speech generation timed out. Try a smaller model or another voice provider.');
             }, 300000);
-            function generate() {
+            async function generate() {
                 if (self.pending !== job || job.started) return;
                 job.started = true;
                 try {
                     self.ensureWorker(options);
-                    self.worker.postMessage({ id: job.id, options });
+                    const auto = !options.preload && options.engine === 'supertonic' && /^auto-[FM][1-5]$/.test(options.voice);
+                    const language = auto ? await identify(self, options.text) : undefined;
+                    if (self.pending !== job) return;
+                    const group = !!(options.adaptive && self.group);
+                    self.worker.postMessage({ id: job.id, options: { ...options, group, language } });
                 } catch (error) { clearTimeout(job.timer); self.pending = null; reject(error); }
             }
-            if (!diskKey) return generate();
+            if (!diskKey && !learning) return generate();
             // Storage may be blocked or slow in an embedded browser. Never hold up speech.
             const fallback = setTimeout(generate, 80);
-            loadGreeting(diskKey).catch(() => null).then(entry => {
+            const lookup = learning ? learnedKey(key).then(loadGreeting) : loadGreeting(diskKey);
+            lookup.catch(() => null).then(entry => {
                 if (self.pending !== job || job.started) return;
                 clearTimeout(fallback);
                 if (!entry || !entry.result || !(entry.bytes > 0 && entry.bytes <= 256 * 1024) ||
@@ -335,6 +419,13 @@
                 resolve({ ...entry.result, cached: true, fromDisk: true });
             });
         });
+        if (options.engine === 'supertonic' && options.device === 'auto') {
+            const serial = this.serial;
+            return job.promise.catch(error => {
+                if (!job.stalled || job.emitted || serial !== self.serial || self.pending || !progress) throw error;
+                return self.generate({ ...options, device: 'wasm' }, progress);
+            });
+        }
         return job.promise;
     };
 
@@ -342,7 +433,7 @@
     Client.prototype.prepare = function(options) {
         if (!this.ready || !this.player || this.pending || options.silent) return;
         for (const text of options.parts || [options.text]) {
-            const part = Object.assign({}, options, { text });
+            const part = Object.assign({}, options, { text, intro: options.intro && (!options.parts || text === options.parts[0]) });
             const key = phraseKey(part);
             if (!key) break;
             if (!this.recent.has(key)) {
@@ -350,6 +441,15 @@
                 break;
             }
         }
+    };
+
+    Client.prototype.notePlay = function(options, repeated) {
+        if (!options.learnPhrases || options.noCache || !canLearn(options)) return;
+        if (options.engine === 'supertonic' && !supertonicAccepted()) return;
+        const key = phraseKey(options), entry = this.recent.get(key);
+        if (!entry || entry.saved || entry.result.fromDisk || entry.bytes > 256 * 1024) return;
+        entry.plays = (entry.plays || 0) + (repeated ? 2 : 1);
+        if (entry.plays >= 3) learnedKey(key).then(hash => saveGreeting(hash, entry)).catch(() => {});
     };
 
     Client.prototype.speak = async function(options, callbacks) {
@@ -383,7 +483,11 @@
             let result, chunks = 0, cachedParts = 0;
             const parts = options.stream && options.playbackOnly && options.parts || [options.text];
             for (const text of parts) {
-                result = await this.generate(Object.assign({}, options, { text }), onProgress);
+                const part = Object.assign({}, options, { text, intro: options.intro && (!options.parts || text === options.parts[0]) });
+                result = await this.generate(part, onProgress);
+                // Only real play requests count. Speculative queue preparation never trains the cache.
+                if (!result.fromDisk) this.notePlay(part);
+                if (callbacks.onPart) callbacks.onPart(result);
                 if (serial !== this.serial) throw new Error('Speech cancelled.');
                 if (result.cached) cachedParts++;
                 chunks += result.chunks;
@@ -444,5 +548,5 @@
         return notice;
     }
 
-    global.SSNNeuralTTS = { Client, supertonicAccepted, supertonicNotice };
+    global.SSNNeuralTTS = { Client, clearPhrases, supertonicAccepted, supertonicNotice };
 })(window);

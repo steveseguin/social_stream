@@ -21,6 +21,54 @@ function setupCompactTtsVoices() {
             });
         }
         if (!anchor) return;
+        const live = document.getElementById('ttsLive' + suffix);
+        if (live) {
+            const advanced = document.createElement('details');
+            advanced.id = 'ttsAdvanced' + suffix;
+            const summary = document.createElement('summary');
+            summary.textContent = 'Advanced speech';
+            advanced.append(summary);
+            for (const [key, text, tip] of [
+                ['Adaptive', 'Adaptive speed', 'Group short sentences when generation falls behind. Keeps full quality and playback speed.'],
+                ['Expressive', 'Reactions', 'Use Supertonic laughter, sighs, breaths and emphatic punctuation.'],
+                ['Diagnostics', 'Show diagnostics', 'Show speech timing, queue and cache on this page. In SSApp this also shares NVIDIA load with this session.'],
+                ['LearnPhrases', 'Learn phrases', 'Save audio of short chat phrases heard three times on the generating device for up to 7 days.']
+            ]) {
+                const row = document.createElement('div');
+                row.className = 'popup-toggle-row';
+                row.title = tip;
+                const toggle = document.createElement('label');
+                toggle.className = 'switch';
+                const input = document.createElement('input');
+                input.type = 'checkbox';
+                input.id = 'tts' + key + suffix;
+                input.setAttribute('data-param' + (suffix || '1'), 'tts' + key.toLowerCase());
+                input.setAttribute('aria-label', text);
+                const slider = document.createElement('span');
+                slider.className = 'slider round';
+                toggle.append(input, slider);
+                const label = document.createElement('label');
+                label.htmlFor = input.id;
+                label.textContent = text;
+                row.append(toggle, label);
+                advanced.append(row);
+            }
+            if (window.ninjafy || window.electronApi) {
+                const clear = document.createElement('button');
+                clear.type = 'button';
+                clear.className = 'secondary-button';
+                clear.textContent = 'Clear saved speech in SSApp';
+                clear.onclick = async () => {
+                    try {
+                        await import('./shared/tts/neural-client.js');
+                        await window.SSNNeuralTTS.clearPhrases();
+                        clear.textContent = 'Saved speech cleared';
+                    } catch (_) { clear.textContent = 'Could not clear saved speech'; }
+                };
+                advanced.append(clear);
+            }
+            live.append(advanced);
+        }
         Object.keys(voices).forEach(provider => {
             const section = document.createElement('div');
             section.id = provider + 'TTS' + suffix;
@@ -48,11 +96,12 @@ function setupCompactTtsVoices() {
                     menu.setAttribute('data-optionparam' + (suffix || '1'), provider + key.toLowerCase());
                     title.htmlFor = menu.id;
                     title.textContent = name;
+                    if (key === 'Lang') menu.title = 'Auto detects each message and can download a local fallback voice on first use.';
                     for (const [id, text] of Object.entries(choices)) menu.add(new Option(text, id));
                     group.append(title, menu);
                     section.appendChild(group);
                 };
-                setting('Lang', 'Language', window.SSNSupertonicLanguages);
+                setting('Lang', 'Language', { na: 'Mixed languages', auto: 'Auto + local fallback', ...window.SSNSupertonicLanguages });
                 setting('Device', 'Device', { auto: 'Automatic', webgpu: 'GPU (WebGPU)', wasm: 'CPU' });
             }
             field.append(label, select);
@@ -89,6 +138,10 @@ function showCompactTtsVoices(provider, suffix) {
     const queue = worker || ['piper', 'espeak', 'edge', 'kitten'].includes(provider);
     document.getElementById('ttsLive' + suffix)?.classList.toggle('hidden', !queue);
     document.getElementById('ttsWarm' + suffix)?.classList.toggle('hidden', !worker);
+    document.getElementById('ttsAdvanced' + suffix)?.classList.toggle('hidden', !worker);
+    for (const name of ['Adaptive', 'Expressive']) {
+        document.getElementById('tts' + name + suffix)?.closest('.popup-toggle-row')?.classList.toggle('hidden', provider !== 'supertonic');
+    }
     document.getElementById('ttsSavePhrasesOption' + suffix)?.classList.toggle('hidden', !worker);
     document.getElementById('ttsHostOption' + suffix)?.classList.toggle('hidden', !worker || !(window.ninjafy || window.electronApi));
     Object.keys(window.SSNCompactVoices || {}).forEach(key => {
@@ -4950,7 +5003,7 @@ function setupPageLinks(hideLinks, baseURL, streamID, password) {
     // List of parameters to ignore (TTS-related and standard ones)
     const ignoreParams = ['session', 'password', 'cohostauth', 'localserver', 'localserverport'];
   const ttsRelatedParams = [
-    'ttsprovider', 'ttslowlatency', 'ttschatlimit', 'ttscatchup', 'ttssavephrases', 'ttshost', 'ttspronounce', 'melovoice', 'supertonicvoice', 'supertoniclang', 'supertonicdevice', 'lang', 'voice', 'rate', 'pitch',
+    'ttsprovider', 'ttslowlatency', 'ttschatlimit', 'ttscatchup', 'ttssavephrases', 'ttslearnphrases', 'ttsdiagnostics', 'ttsadaptive', 'ttsexpressive', 'ttshost', 'ttspronounce', 'melovoice', 'supertonicvoice', 'supertoniclang', 'supertonicdevice', 'lang', 'voice', 'rate', 'pitch',
     'elevenlabskey', 'elevenlabsmodel', 'elevenlabsvoice', 'elevenlatency', 'elevenstability', 
     'elevensimilarity', 'elevenstyle', 'elevenspeakerboost', 'elevenrate',
     'googleapikey', 'googlevoice', 'googleaudioprofile', 'googlerate', 'googlelang',
@@ -5266,7 +5319,7 @@ function removeTTSProviderParams(url, selectedProvider=null) {
         kittenmini: ['kittenminivoice'],
         kittenpico: ['kittenpicovoice'],
         melo: ['melovoice'],
-        supertonic: ['supertonicvoice', 'supertoniclang', 'supertonicdevice'],
+        supertonic: ['supertonicvoice', 'supertoniclang', 'supertonicdevice', 'ttsadaptive', 'ttsexpressive'],
         kitten: ['kitten', 'kittentts', 'kittenvoice', 'kittenspeed', 'kittensamplerate', 'kittenmodel', 'kittenplayback'],
         piper: ['piper', 'pipertts', 'pipervoice', 'piperspeed'],
         espeak: ['espeak', 'espeaktts', 'espeakvoice', 'espeakspeed', 'espeakpitch', 'espeakvariant'],
@@ -8944,7 +8997,9 @@ function handleOptionParam(ele, targetId, paramType, sync) {
             } else if (paramNum === '' || paramNum === '1') {
                 handleTTSProviderVisibility(ele.value);
             }
-            refreshTtsProviderParamControls(paramNum || '1', ele.value);
+            // Supertonic options are generated dynamically. Refresh them after the provider
+            // is present in the link so provider cleanup keeps the language and device.
+            if (ele.value !== 'supertonic') refreshTtsProviderParamControls(paramNum || '1', ele.value);
         }
         
         // Check if this is a select element with language/voice options
@@ -8988,6 +9043,14 @@ function handleOptionParam(ele, targetId, paramType, sync) {
         }
     }
     
+    if (paramValue === 'ttsprovider' && ele.value === 'supertonic') {
+        refreshTtsProviderParamControls(paramNum || '1', ele.value);
+        const suffix = paramNum === '1' ? '' : paramNum;
+        for (const key of ['Adaptive', 'Expressive']) {
+            const toggle = document.getElementById('tts' + key + suffix);
+            if (toggle?.checked) updateSettings(toggle, false);
+        }
+    }
     targetElement.raw = cleanURL(targetElement.raw);
     
     if (sync) {
@@ -12409,7 +12472,7 @@ const TTSManager = {  // this is for testing the audio I think; not for managing
             lowLatency: !!getParam('ttslowlatency'),
             compact: provider === 'supertonic' ? {
                 voice: getOption('supertoniclang', 'na') + '-' + getOption('supertonicvoice', 'F1'),
-                device: getOption('supertonicdevice', 'auto'), stream: true
+                device: getOption('supertonicdevice', 'auto'), stream: true, expressive: !!getParam('ttsexpressive')
             } : window.SSNCompactVoices?.[provider] ? { voice: getOption(provider + 'voice'), stream: true } : null,
             // Kitten TTS settings
             kitten: {
@@ -12704,7 +12767,7 @@ const TTSManager = {  // this is for testing the audio I think; not for managing
             const started = performance.now();
             let firstAudio;
             const result = await this.neuralClient.speak({
-                engine: settings.service, text, voice: local.voice, model: local.model || 'nano',
+                engine: settings.service, text, voice: local.voice, model: local.model || 'nano', expressive: local.expressive,
                 speed: local.rate || local.speed || 1, device: local.device || 'auto', dtype: local.dtype || 'auto',
                 mac: /Mac/i.test(navigator.platform || navigator.userAgent), stream: !!local.stream || settings.lowLatency,
                 playbackOnly: !!local.stream || settings.lowLatency, volume: settings.volume,
@@ -17289,7 +17352,7 @@ function getLocalTtsSample(provider, selectedVoice, piperVoice, espeakVoice, goo
         if (provider === 'piper' && window.SSNPiperVoices?.[id]?.[1]) return window.SSNPiperVoices[id][1];
         const lang = provider === 'kokoro' ? { f: 'fr', h: 'hi', i: 'it' }[id[0]] : id.split(/[-_]/)[0];
         if (provider === 'supertonic') {
-            if (lang === 'na') return 'Hello everyone! Bienvenue sur le stream. こんにちは。';
+            if (lang === 'na' || lang === 'auto') return 'Hello everyone! Bienvenue sur le stream. こんにちは。';
             if (lang === 'en') return 'Hello everyone! Thanks for joining the stream.';
             if (lang === 'hr') return 'Pozdrav svima. Hvala što gledate. Što igramo danas?';
             if (lang === 'lt') return 'Sveiki visi. Ačiū, kad žiūrite. Ką šiandien žaisime?';

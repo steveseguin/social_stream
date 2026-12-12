@@ -16625,6 +16625,11 @@ function localSpeechOptions(value) {
 			mac: /Mac/i.test(navigator.platform), threads: 4,
 			speed: (kokoro || engine === 'kitten' || engine === 'piper') && Number.isFinite(value.speed) ?
 				Math.max(0.1, Math.min(engine === 'piper' ? 4 : 3, value.speed)) : 1,
+			intro: value.intro === true,
+			diagnostics: value.diagnostics === true && settings.ttsdiagnostics?.['param' + n] === true,
+			adaptive: supertonic && value.adaptive === true && settings.ttsadaptive?.['param' + n] === true,
+			expressive: supertonic && value.expressive === true && settings.ttsexpressive?.['param' + n] === true,
+			learnPhrases: value.learnPhrases === true && settings.ttslearnphrases?.['param' + n] === true,
 			savePhrases: value.savePhrases === true && settings.ttssavephrases?.['param' + n] === true
 		};
 	}
@@ -16652,12 +16657,19 @@ function generateLocalSpeech(value, room) {
 			await localSpeechClient.preload(options);
 			return null;
 		}
+		const bridge = window.ninjafy || window.electronApi;
+		let gpuUsage;
+		if (options.diagnostics && bridge?.ttsGpuUsage) {
+			bridge.ttsGpuUsage().then(value => { gpuUsage = value; }).catch(() => {});
+		}
 		const result = await localSpeechClient.speak(options);
+		const { generationMs, audioMs, gpuMs, device, engine, voice, cached, fromDisk, grouped } = result;
+		const stats = { generationMs, audioMs, gpuMs, gpuUsage, device, engine, voice, cached, fromDisk, grouped, groupNext: options.adaptive && localSpeechClient?.group, missingPack: result.missingPack };
 		if (!result.blob || result.blob.size > 5400000) throw new Error('Speech is too long. Use a shorter message.');
 		return new Promise((resolve, reject) => {
 			const reader = new FileReader();
 			reader.onerror = () => reject(new Error('Cannot read speech audio.'));
-			reader.onload = () => resolve(reader.result.split(',')[1]);
+			reader.onload = () => resolve({ audio: reader.result.split(',')[1], stats });
 			reader.readAsDataURL(result.blob);
 		});
 	});
@@ -16679,7 +16691,7 @@ function forgetEdgeAudio(job) {
 	clearTimeout(job.timer);
 }
 
-async function sendEdgeParts(target, audio, reply, missing, voice) {
+async function sendEdgeParts(target, audio, reply, missing, voice, stats) {
 	const room = streamID;
 	const total = Math.ceil(audio.length / 12000);
 	const count = missing ? missing.length : total;
@@ -16689,7 +16701,7 @@ async function sendEdgeParts(target, audio, reply, missing, voice) {
 		if (i && i % 12 === 0) await new Promise(resolve => setTimeout(resolve, 12));
 		if (room !== streamID || !isExtensionOn || settings.disablehost) return;
 		if (voice && i % 12 === 0 && !localSpeechOptions(voice)) return;
-		reply({ edgeTtsResponse: { target, index, total, audio: audio.slice(index * 12000, (index + 1) * 12000) } });
+		reply({ edgeTtsResponse: { target, index, total, stats: index === 0 ? stats : undefined, audio: audio.slice(index * 12000, (index + 1) * 12000) } });
 	}
 }
 
@@ -16708,6 +16720,16 @@ function handleEdgeTtsRequest(request, reply, source) {
 		else if (local === job.local) sameService++;
 	});
 	const existing = edgeTtsRequests.get(target);
+	if (local && request.repeated === true) {
+		// The dock replayed its own cached audio twice. Only count a receipt once,
+		// against the same request and route while learning remains enabled.
+		if (existing?.learn && source && existing.source === source && existing.room === streamID) {
+			const options = localSpeechOptions(existing.learn);
+			existing.learn = null;
+			if (options?.learnPhrases) localSpeechClient?.notePlay(options, true);
+		}
+		return true;
+	}
 	if (request.action === 'edgeTtsRepair') {
 		// A repair only returns parts of a completed response to its original route.
 		// Never turn a lost packet into a second synthesis request.
@@ -16718,7 +16740,7 @@ function handleEdgeTtsRequest(request, reply, source) {
 		const total = Math.ceil(existing.audio.length / 12000);
 		if (missing.some((n, i) => !Number.isInteger(n) || n < 0 || n >= total || (i && n <= missing[i - 1]))) return true;
 		existing.repairs++;
-		sendEdgeParts(target, existing.audio, reply, missing, existing.voice).catch(() => {});
+		sendEdgeParts(target, existing.audio, reply, missing, existing.voice, existing.stats).catch(() => {});
 		return true;
 	}
 	if (existing) return true;
@@ -16734,9 +16756,15 @@ function handleEdgeTtsRequest(request, reply, source) {
 			const value = request.value || {};
 			let audio;
 			if (local) {
-				audio = await generateLocalSpeech(value, job.room);
+				const generated = await generateLocalSpeech(value, job.room);
+				audio = generated && generated.audio;
+				if (value.diagnostics === true || value.adaptive === true || generated?.stats.missingPack) job.stats = generated?.stats;
 				if (!localSpeechOptions(value)) throw new Error('SSApp speech is off.');
 				job.voice = { engine: value.engine, model: value.model, voice: value.voice };
+				if (audio && value.learnPhrases === true && value.text.length <= 40) {
+					const options = localSpeechOptions(value);
+					if (options?.learnPhrases && !options.intro) job.learn = options;
+				}
 			} else {
 				const bridge = window.ninjafy || window.electronApi;
 				if (!bridge || typeof bridge.edgeTts !== 'function') throw new Error('Edge Natural needs an updated SSApp desktop app running in this session.');
@@ -16755,7 +16783,7 @@ function handleEdgeTtsRequest(request, reply, source) {
 				edgeTtsReplyBytes += audio.length;
 				job.timer = setTimeout(() => forgetEdgeAudio(job), 30000);
 			}
-			await sendEdgeParts(target, audio, reply, null, job.voice);
+			await sendEdgeParts(target, audio, reply, null, job.voice, job.stats);
 		} catch (error) {
 			if (job.room === streamID && isExtensionOn && !settings.disablehost) {
 				reply({ edgeTtsResponse: { target, error: error.message || 'SSApp could not generate speech.' } });

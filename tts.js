@@ -612,11 +612,13 @@ TTS.queuePremiumTTS = function(text, allow, options) {
         allow: !!allow,
         options: TTS.normalizeSpeakOptions(options)
     });
+    if (TTS.speechStats) TTS.updateSpeechStats();
     if (TTS.neuralActive && TTS.premiumQueueTTS.length === 1) TTS.prepareQueuedSpeech();
 };
 
 TTS.speakQueuedPremiumTTS = function() {
     const next = TTS.premiumQueueTTS.shift();
+    if (TTS.speechStats) TTS.updateSpeechStats();
     if (next && typeof next === "object" && Object.prototype.hasOwnProperty.call(next, "text")) {
         TTS.speak(next.text, !!next.allow, next.options);
     } else {
@@ -1407,6 +1409,11 @@ TTS.configure = function(urlParams) {
     const enabled = key => urlParams.has(key) && urlParams.get(key) !== "0";
     TTS.hostSpeech = workerVoice && enabled("ttshost") && !TTS.neuroSyncEnabled;
     TTS.savePhrases = workerVoice && enabled("ttssavephrases");
+    TTS.learnPhrases = workerVoice && enabled("ttslearnphrases");
+    TTS.adaptive = local === 'supertonic' && enabled("ttsadaptive");
+    TTS.expressive = local === 'supertonic' && enabled("ttsexpressive");
+    TTS.hostGrouping = false;
+    TTS.showSpeechStats(workerVoice && enabled('ttsdiagnostics'));
     TTS.catchUp = (workerVoice || ["edge", "piper", "espeak", "kitten"].includes(local)) && enabled("ttscatchup");
     TTS.pronunciations = TTS.parsePronunciations(urlParams.get("ttspronounce"));
     TTS.lowLatency = workerVoice && enabled("ttslowlatency");
@@ -1619,6 +1626,7 @@ TTS.speak = function(text, allow = false, options = {}) {
 		return;
 	}
     
+    if (TTS.TTSProvider === 'supertonic' && TTS.expressive) text = text.replace(/\.{3,}(?=\s+\p{L})/gu, '…');
     text = TTS.cleanPunctuation(text);
     
     if (!text) {
@@ -2433,6 +2441,70 @@ TTS.preloadSpeech = async function(provider) {
     }
 };
 
+// Only render diagnostics on an explicitly selected page. Never display chat text.
+TTS.showSpeechStats = function(enabled) {
+    TTS.speechStats?.panel.remove();
+    TTS.speechStats = null;
+    if (!enabled || !document.body) return;
+    const panel = document.createElement('aside');
+    panel.id = 'tts-diagnostics';
+    panel.style.cssText = 'position:fixed;right:8px;bottom:8px;z-index:2147483647;max-width:calc(100vw - 16px);box-sizing:border-box;padding:10px;border-radius:6px;background:#15191ff2;color:white;text-align:left;font:13px/1.6 system-ui';
+    const output = document.createElement('div');
+    output.style.whiteSpace = 'pre-line';
+    const close = document.createElement('button');
+    close.type = 'button';
+    close.textContent = 'Close';
+    close.onclick = () => TTS.showSpeechStats(false);
+    panel.append(output, close);
+    if (!TTS.hostSpeech && (TTS.learnPhrases || TTS.savePhrases)) {
+        const clear = document.createElement('button');
+        clear.type = 'button';
+        clear.textContent = 'Clear saved speech';
+        clear.onclick = async () => {
+            try {
+                await import('./shared/tts/neural-client.js');
+                await window.SSNNeuralTTS.clearPhrases();
+                clear.textContent = 'Cleared';
+            } catch (_) { clear.textContent = 'Could not clear'; }
+        };
+        panel.append(clear);
+    }
+    document.body.append(panel);
+    TTS.speechStats = { panel, output, count: 0, hits: 0, route: '', timing: '', load: '' };
+    TTS.updateSpeechStats();
+};
+
+TTS.updateSpeechStats = function(result, first) {
+    const stats = TTS.speechStats;
+    if (!stats) return;
+    if (result) {
+        stats.count++;
+        if (result.cached) stats.hits++;
+        const name = [result.engine, result.voice].filter(x => typeof x === 'string').join(' ').slice(0, 80);
+        stats.route = name + (result.cached ? (result.fromDisk ? ' / saved' : ' / cache') :
+            result.device === 'webgpu' ? ' / GPU' : result.device === 'wasm' ? ' / CPU' : '');
+        stats.timing = '';
+        if (!result.cached && result.generationMs > 0 && result.audioMs > 0) {
+            stats.timing = 'Generate ' + Math.round(result.generationMs) + ' ms / ' +
+                (result.audioMs / result.generationMs).toFixed(1) + 'x';
+            if (result.gpuMs > 0) stats.timing += ' / GPU stage ' + Math.round(result.gpuMs) + ' ms';
+            if (result.grouped) stats.timing += ' / grouped';
+        }
+        const bridge = window.ninjafy || window.electronApi;
+        if (Number.isFinite(result.gpuUsage)) stats.load = 'NVIDIA load ' + result.gpuUsage + '%';
+        else if (!TTS.hostSpeech && bridge?.ttsGpuUsage) {
+            bridge.ttsGpuUsage().then(value => {
+                if (stats !== TTS.speechStats) return;
+                stats.load = Number.isFinite(value) ? 'NVIDIA load ' + value + '%' : '';
+                TTS.updateSpeechStats();
+            }).catch(() => {});
+        }
+    }
+    if (first !== undefined) stats.first = 'First audio ' + Math.round(first) + ' ms';
+    stats.output.textContent = [(TTS.hostSpeech ? 'SSApp' : 'Local') + ' / Queue ' + TTS.premiumQueueTTS.length +
+        ' / Cache ' + stats.hits + '/' + stats.count, stats.route, stats.first, stats.timing, stats.load].filter(Boolean).join('\n');
+};
+
 TTS.neuralRequest = function(text, provider, options) {
     const settings = provider === "kokoro" ? TTS.kokoroSettings : provider === "kitten" ? TTS.kittenSettings :
         provider === "piper" ? { voice: TTS.piperSettings.voice, speed: TTS.piperSettings.speed, stream: true } :
@@ -2444,11 +2516,14 @@ TTS.neuralRequest = function(text, provider, options) {
         speed: settings.speed || 1, device: settings.device || "auto", dtype: settings.dtype || "auto",
         mac: TTS.isMacBrowserKokoro(), stream: stream, playbackOnly: stream,
         savePhrases: !!TTS.savePhrases, playbackRate: TTS.chatRate || 1,
+        learnPhrases: !!TTS.learnPhrases, intro: !!options?.speechIntro,
         silent: !!TTS.neuroSyncEnabled, volume: TTS.normalizeVolume(TTS.volume)
     };
     if (provider === 'supertonic') {
         request.voice = TTS.supertonicLanguage + '-' + (request.voice || 'F1');
         request.device = TTS.supertonicDevice;
+        request.expressive = TTS.expressive;
+        request.adaptive = TTS.adaptive;
     }
     if (stream && TTS.lowLatency && options && options.speechIntro) {
         let intro = TTS.cleanPunctuation(options.speechIntro);
@@ -2481,7 +2556,9 @@ TTS.neuralSpeech = async function(text, provider, options) {
         if (!window.SSNNeuralTTS) await import('./shared/tts/neural-client.js');
         if (serial !== TTS.premiumSerial) return;
         if (!TTS.neuralClient) TTS.neuralClient = new window.SSNNeuralTTS.Client();
+        let started = performance.now();
         var result = await TTS.neuralClient.speak(TTS.neuralRequest(text, provider, options), {
+            onPart: TTS.speechStats ? result => TTS.updateSpeechStats(result) : null,
             onReady: function() { if (serial === TTS.premiumSerial) TTS.prepareQueuedSpeech(); },
             onProgress: function(progress) {
                 if (serial !== TTS.premiumSerial) return;
@@ -2493,7 +2570,12 @@ TTS.neuralSpeech = async function(text, provider, options) {
                 }
                 if (progress.device) { TTS.kokoroDevice = progress.device; TTS.kokoroDtype = progress.dtype; }
             },
-            onStart: function() { if (serial === TTS.premiumSerial) TTS.updateButtonState('speaking'); }
+            onStart: function() {
+                if (serial !== TTS.premiumSerial) return;
+                if (TTS.speechStats && started !== null) TTS.updateSpeechStats(null, performance.now() - started);
+                started = null;
+                TTS.updateButtonState('speaking');
+            }
         });
         if (serial !== TTS.premiumSerial) return;
         if (TTS.neuroSyncEnabled) await TTS.sendToNeuroSync(result.blob, { isKokoroAudio: provider === "kokoro" });
@@ -3143,12 +3225,16 @@ TTS.ssappSpeech = async function(text, options, hosted) {
     TTS.edgeRequest = controller;
     try {
         const settings = hosted ? {
-            engine: hosted.engine, model: hosted.model, voice: hosted.voice, speed: hosted.speed, savePhrases: hosted.savePhrases
+            engine: hosted.engine, model: hosted.model, voice: hosted.voice, speed: hosted.speed, savePhrases: hosted.savePhrases,
+            learnPhrases: hosted.learnPhrases, expressive: hosted.expressive, adaptive: hosted.adaptive,
+            intro: hosted.intro, diagnostics: !!TTS.speechStats
         } :
             Object.assign({}, TTS.edgeSettings, { voice: TTS.getVoiceOverride(options) || TTS.edgeSettings.voice });
+        const started = performance.now();
         const getPart = async function(text) {
             const key = TTS.phraseKey(hosted ? 'ssapp-local' : 'edge', text, settings);
             let blob = TTS.recallAudio(key);
+            let stats = blob && hosted ? { engine: hosted.engine, voice: hosted.voice, cached: true } : null;
             if (!blob) {
                 const bridge = window.ninjafy || window.electronApi;
                 let result;
@@ -3159,22 +3245,30 @@ TTS.ssappSpeech = async function(text, options, hosted) {
                     result = await window.SSNEdgeTts.synthesize(text, settings, controller.signal, !!hosted);
                 }
                 if (serial !== TTS.premiumSerial) return;
+                if (hosted) {
+                    stats = result.stats || { engine: hosted.engine, voice: hosted.voice };
+                    if (hosted.adaptive && !stats.cached && stats.engine === 'supertonic') TTS.hostGrouping = !!stats.groupNext;
+                }
                 const raw = atob(result.audio);
                 const bytes = new Uint8Array(raw.length);
                 for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
                 if (hosted && (bytes.length <= 44 || raw.slice(0, 4) !== 'RIFF' || raw.slice(8, 12) !== 'WAVE' ||
                     new DataView(bytes.buffer).getUint32(4, true) !== bytes.length - 8)) throw new Error('Incomplete SSApp audio.');
                 blob = new Blob([bytes], { type: hosted ? 'audio/wav' : 'audio/mpeg' });
+                if (hosted?.learnPhrases && !hosted.intro && text.length <= 40 && result.target) {
+                    blob.ttsReceipt = { target: result.target, plays: 0 };
+                }
+                if (stats?.missingPack) return { key: '', blob, stats };
             }
-            return { key, blob };
+            return { key, blob, stats };
         };
         let parts = hosted?.parts || [text];
         if (hosted?.engine === 'supertonic' && TTS.lowLatency && text.length <= 1000) {
             // Start playing the first sentence while SSApp generates the next one.
-            const { splitText } = await import('./shared/tts/pcm.js');
+            const { splitText, groupSentences } = await import('./shared/tts/pcm.js');
             if (serial !== TTS.premiumSerial) return;
             const sentences = parts.flatMap(part => splitText(part, 120)).filter(part => /[\p{L}\p{N}]/u.test(part));
-            if (sentences.length) parts = sentences;
+            if (sentences.length) parts = hosted.adaptive && TTS.hostGrouping ? groupSentences(sentences) : sentences;
         }
         let next = getPart(parts[0]);
         for (let i = 0; i < parts.length; i++) {
@@ -3185,8 +3279,16 @@ TTS.ssappSpeech = async function(text, options, hosted) {
                 next = getPart(parts[i + 1]);
                 next.catch(function() {});
             }
+            if (TTS.speechStats && audio.stats) {
+                TTS.updateSpeechStats(audio.stats);
+                if (!i) TTS.audio.addEventListener('playing', () => {
+                    if (serial === TTS.premiumSerial) TTS.updateSpeechStats(null, performance.now() - started);
+                }, { once: true, signal: controller.signal });
+            }
             if (!await TTS.playAudioBlobAndWait(audio.blob)) throw new Error('SSApp speech audio could not play.');
             if (serial !== TTS.premiumSerial) return;
+            const receipt = audio.blob.ttsReceipt;
+            if (receipt && ++receipt.plays === 3) window.SSNEdgeTts.repeated?.(receipt.target);
             TTS.rememberAudio(audio.key, audio.blob);
         }
         if (hosted) TTS.neuralStatus = 'Ready';

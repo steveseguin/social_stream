@@ -173,7 +173,64 @@
     // Hardware hints are a starting point. Prefer completed, comparable trials on this device.
     const threads = navigator.hardwareConcurrency || 0, memory = navigator.deviceMemory || 0;
     let gpuAvailable = false;
+    // Ratings belong to a voice and language, never to the typed sample.
+    const scores = new Map();
+    function scoreFor(row, voice = row.select.value) {
+        const key = ['ssn.tts.rating', language.value, row.engine, row.model, voice].join(':');
+        if (!scores.has(key)) {
+            let score;
+            try { score = JSON.parse(localStorage.getItem(key)); } catch (_) {}
+            scores.set(key, { key, pronunciation: 0, naturalness: 0, plays: 0, attempts: 0, ...score });
+        }
+        return scores.get(key);
+    }
+    function ratingControls(row, played) {
+        const score = scoreFor(row);
+        const rating = row.rating;
+        const save = () => {
+            const label = rating.querySelector('summary');
+            label.textContent = 'Rate voice / ' + score.plays + ' of ' + score.attempts + ' played';
+            try {
+                const { pronunciation, naturalness, plays, attempts } = score;
+                localStorage.setItem(score.key, JSON.stringify({ pronunciation, naturalness, plays, attempts }));
+            } catch (_) {}
+        };
+        if (played !== undefined) {
+            score.attempts++;
+            if (played) score.plays++;
+        }
+        rating.hidden = !score.attempts;
+        rating.replaceChildren();
+        if (rating.hidden) return;
+        rating.append(document.createElement('summary'));
+        save();
+        if (!score.plays) return;
+        for (const name of ['Pronunciation', 'Naturalness']) {
+            const field = name.toLowerCase();
+            const label = document.createElement('label');
+            label.textContent = name;
+            const menu = document.createElement('select');
+            menu.add(new Option('Unrated', '0'));
+            for (let i = 1; i <= 5; i++) menu.add(new Option(i + ' / 5', i));
+            menu.value = score[field];
+            menu.onchange = () => { score[field] = Number(menu.value); save(); suggest(); };
+            label.append(menu);
+            rating.append(label);
+        }
+    }
     function suggest() {
+        const rated = [];
+        for (const row of rows) {
+            for (const choice of row.select.options) {
+                const score = scoreFor(row, choice.value);
+                if (!score.pronunciation || !score.naturalness || !score.plays) continue;
+                const quality = (score.pronunciation + score.naturalness) / 2;
+                rated.push({ name: row.name + ' / ' + choice.text, quality, rank: quality * score.plays / score.attempts });
+            }
+        }
+        const favorite = rated.sort((a, b) => b.rank - a.rank)[0];
+        get('favorite').textContent = favorite ? 'Your pick for ' + languages[language.value][0] + ' is ' +
+            favorite.name + ' (' + favorite.quality.toFixed(1) + '/5).' : '';
         const measured = rows.filter(row => row.ratio).sort((a, b) => b.ratio - a.ratio);
         const label = get('suggestion');
         if (measured.length) {
@@ -211,6 +268,9 @@
             const select = element.querySelector('select'), check = element.querySelector('input');
             const row = { engine, name, model, select, check, element, load, first, speed,
                 info: element.querySelector('small'), failure: element.querySelector('.failure') };
+            row.rating = document.createElement('details');
+            row.rating.className = 'rating';
+            element.append(row.rating);
             element.querySelector('b').textContent = name;
             select.setAttribute('aria-label', name + ' voice');
             choices.forEach(([id, label]) => select.add(new Option(label, id)));
@@ -235,6 +295,7 @@
 
     function reset(row) {
         row.ratio = 0;
+        ratingControls(row);
         row.load.textContent = row.first.textContent = row.speed.textContent = '-';
         row.speed.className = '';
         row.failure.hidden = true;
@@ -376,6 +437,7 @@
                     }
                 } finally {
                     if (job.stopped || !row.failure.hidden) row.ratio = 0;
+                    if (!job.stopped) ratingControls(row, row.failure.hidden);
                     row.element.classList.remove('active');
                     suggest();
                 }

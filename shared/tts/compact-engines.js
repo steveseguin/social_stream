@@ -286,8 +286,10 @@ export async function loadCompactVoice(options, download, runtime, kokoroBase, m
     const engine = options.engine;
     const catalog = engine === 'piper' ? self.SSNPiperVoices : self.SSNCompactVoices[engine];
     const voice = options.voice || (engine === 'piper' ? '' : Object.keys(catalog)[0]);
-    if (!Object.prototype.hasOwnProperty.call(catalog, voice)) throw new Error('Choose a valid voice for this model.');
-    const data = catalog[voice][1];
+    // Two classic Piper packs also work in the worker. Keep their manual playback path unchanged.
+    const classic = options.fallback && engine === 'piper' && ['is_IS-bui-medium', 'no_NO-talesyntese-medium'].includes(voice);
+    if (!classic && !Object.prototype.hasOwnProperty.call(catalog, voice)) throw new Error('Choose a valid voice for this model.');
+    const data = catalog[voice]?.[1];
     const load = (file, name = engine) => download('https://huggingface.co/' + models[name] + file);
     if (engine === 'phonon') return phonon(load, data, runtime);
     if (engine === 'mesm') return mesm(load, voice, runtime);
