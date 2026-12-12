@@ -2486,6 +2486,17 @@ function init() {
   initReadingControls();
   initMobileNav();
 
+  // A cached setup page can keep the stream ID occupied when the guide
+  // opens Lite again. Reattach the same relay if Back restores this page.
+  if (!isActivityPopoutView && !isObsDockView && !isStandaloneOverlay) {
+    window.addEventListener('pagehide', event => {
+      if (!event.persisted || messenger.receivers.size || plugins.some(plugin => plugin.state !== 'idle')) return;
+      messenger.ready = false;
+      elements.dockFrame.remove();
+      window.addEventListener('pageshow', () => document.body.appendChild(elements.dockFrame), { once: true });
+    });
+  }
+
   if (!isActivityPopoutView && focusParam === 'activity' && elements.activitySection) {
     window.setTimeout(() => {
       elements.activitySection.scrollIntoView({

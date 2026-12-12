@@ -2,6 +2,10 @@
 
 Always call `ssapp_get_capabilities` or `GET /api/v1/capabilities`. Its command list is authoritative, including when development builds share an application version.
 
+## Chunkcast broadcast statistics
+
+Minimum is a Chunkcast-enabled SSApp 0.4.67 build with API 1.7.0 and MCP 1.6.0. Check for the optional `chunkcast` object on a running destination in `getRestreamStatus`. See [Multistream video](control-api.md#multistream-video).
+
 ## Multistream video inputs and monitoring
 
 Minimum is SSApp 0.4.67 with API 1.7.0 and MCP 1.6.0. Check for `getRestreamStatus`, `listRestreamInputs` and `setRestreamInput`. These add on-demand playback and upload diagnostics, saved video and browser session discovery, confirmed preview selection and optional local RTMP receiver setup. See [Multistream video](control-api.md#multistream-video).
