@@ -39,6 +39,8 @@ function showCompactTtsVoices(provider, suffix) {
     const queue = worker || ['piper', 'espeak', 'edge', 'kitten'].includes(provider);
     document.getElementById('ttsLive' + suffix)?.classList.toggle('hidden', !queue);
     document.getElementById('ttsWarm' + suffix)?.classList.toggle('hidden', !worker);
+    document.getElementById('ttsSavePhrasesOption' + suffix)?.classList.toggle('hidden', !worker);
+    document.getElementById('ttsHostOption' + suffix)?.classList.toggle('hidden', !worker || !(window.ninjafy || window.electronApi));
     Object.keys(window.SSNCompactVoices || {}).forEach(key => {
         document.getElementById(key + 'TTS' + suffix)?.classList.toggle('hidden', key !== provider);
     });
@@ -4882,7 +4884,7 @@ function setupPageLinks(hideLinks, baseURL, streamID, password) {
     // List of parameters to ignore (TTS-related and standard ones)
     const ignoreParams = ['session', 'password', 'cohostauth', 'localserver', 'localserverport'];
   const ttsRelatedParams = [
-    'ttsprovider', 'ttslowlatency', 'ttschatlimit', 'melovoice', 'lang', 'voice', 'rate', 'pitch',
+    'ttsprovider', 'ttslowlatency', 'ttschatlimit', 'ttscatchup', 'ttssavephrases', 'ttshost', 'ttspronounce', 'melovoice', 'lang', 'voice', 'rate', 'pitch',
     'elevenlabskey', 'elevenlabsmodel', 'elevenlabsvoice', 'elevenlatency', 'elevenstability', 
     'elevensimilarity', 'elevenstyle', 'elevenspeakerboost', 'elevenrate',
     'googleapikey', 'googlevoice', 'googleaudioprofile', 'googlerate', 'googlelang',
@@ -5218,6 +5220,7 @@ function removeTTSProviderParams(url, selectedProvider=null) {
     .filter(provider => provider !== selectedProvider)
     .flatMap(provider => providerParams[provider]);
 	
+  if (!(window.ninjafy || window.electronApi)) paramsToRemove.push("ttshost");
   if (selectedProvider=="system"){
 	  paramsToRemove.push("ttsprovider");
   }

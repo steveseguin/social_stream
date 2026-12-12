@@ -305,8 +305,8 @@ export class NostrPlugin extends SocketPlugin {
       const next = this.latest - 60;
       if (next <= this.since) return;
       this.since = next;
-      for (const time of this.recentIds.keys()) {
-        if (time < next) this.recentIds.delete(time);
+      for (const [id, time] of this.recentIds) {
+        if (time < next) this.recentIds.delete(id);
       }
     };
     this.listen(socketUrl(values.relay), run, values, socket => {
@@ -326,12 +326,11 @@ export class NostrPlugin extends SocketPlugin {
           typeof event.pubkey !== 'string' || !Number.isFinite(event.created_at) || event.created_at < since ||
           !Array.isArray(event.tags) || !event.tags.some(tag => Array.isArray(tag) && tag[0] === 'a' && tag[1] === address)) return;
       if (this.state !== 'connected') this.ready();
-      const time = Math.min(event.created_at, Math.floor(Date.now() / 1000));
-      if (time >= this.since) {
-        if (!this.recentIds.has(time)) this.recentIds.set(time, new Set());
-        const ids = this.recentIds.get(time);
-        if (ids.has(event.id)) return;
-        ids.add(event.id);
+      if (this.recentIds.has(event.id)) return;
+      if (event.created_at >= this.since) {
+        this.recentIds.set(event.id, event.created_at);
+        // A sender's clock may be ahead of the relay.
+        const time = Math.min(event.created_at, Math.floor(Date.now() / 1000));
         this.latest = Math.max(this.latest, time);
         if (caughtUp) advance();
       }

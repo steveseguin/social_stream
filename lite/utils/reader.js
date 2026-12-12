@@ -218,7 +218,12 @@ export function initReader({ section, entries, render, getText, getPlatform, isP
     button.setAttribute('aria-haspopup', 'dialog');
     card.addEventListener('click', event => {
       if (event.target.closest('a') || (event.detail && window.getSelection()?.isCollapsed === false)) return;
-      show({ key, name: String(p.chatname), type: p.type }, button);
+      let name = String(p.chatname);
+      if (p.type === 'tiktok' && p.username) {
+        const handle = String(p.username).replace(/^@/, '');
+        if (handle && name.replace(/^@/, '').toLowerCase() !== handle.toLowerCase()) name += ' (@' + handle + ')';
+      }
+      show({ key, name, type: p.type }, button);
     });
   }
 
