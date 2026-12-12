@@ -2101,9 +2101,13 @@ function initMobileNav() {
   const key = isObsDockView ? 'obs.showChat' : 'browser.showChat';
   const signingIn = url.searchParams.has('state') || url.hash.includes('access_token=');
   const startChat = !signingIn && (focusParam === 'activity' || storage.get(key, false) === true);
-  let panel = startChat ? 'activity' : 'sources';
-  if (url.hash === '#sources') panel = 'sources';
-  if (!isObsDockView && (url.hash === '#session' || url.hash === '#session-test')) panel = 'session';
+  function linkedPanel() {
+    if (isObsDockView) return '';
+    if (location.hash === '#sources') return 'sources';
+    if (location.hash === '#session' || location.hash === '#session-test') return 'session';
+    return '';
+  }
+  let panel = linkedPanel() || (startChat ? 'activity' : 'sources');
   const positions = {};
   function showPanel(id) {
     document.body.dataset.panel = id;
@@ -2116,6 +2120,9 @@ function initMobileNav() {
   function select(id) {
     if (panel !== id) positions[panel] = window.scrollY;
     else positions[id] = 0;
+    if (linkedPanel() && panel !== id) {
+      history.replaceState(history.state, '', location.pathname + location.search);
+    }
     panel = id;
     showPanel(id);
     storage.set(key, id === 'activity');
@@ -2133,6 +2140,14 @@ function initMobileNav() {
     document.body.classList.toggle('panel-layout', narrow.matches);
     showPanel(panel);
   }
+  // Keep quick-start links on the right panel after a resize or a history jump.
+  window.addEventListener('hashchange', () => {
+    const linked = linkedPanel();
+    if (!linked) return;
+    panel = linked;
+    showPanel(panel);
+    if (narrow.matches) document.getElementById(location.hash.slice(1)).scrollIntoView({ block: 'nearest' });
+  });
   narrow.addListener(layout);
   layout();
 }
