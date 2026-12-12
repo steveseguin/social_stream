@@ -8178,11 +8178,13 @@ function openGalleryWithSession(event) {
 
 function updateStudioLinks() {
 	var betaStudio = baseURL.indexOf("https://beta.socialstream.ninja/") === 0;
-	var links = document.querySelectorAll('.misc-links a[href*="socialstream.ninja/overlays/"], a.studio-link, #overlay-gallery-link, #footer-overlay-gallery-link');
+	var links = document.querySelectorAll('.misc-links a[href*="socialstream.ninja/overlays/"], a.studio-link, #overlay-gallery-link, #footer-overlay-gallery-link, ' +
+		'a[href*="socialstream.ninja/tts-compare.html"], a[href*="socialstream.ninja/docs/local-tts.html"]');
 	for (var i = 0; i < links.length; i++) {
 		var link = links[i];
 		if (link.origin !== "https://socialstream.ninja" && link.origin !== "https://beta.socialstream.ninja") continue;
 		link.hostname = betaStudio ? "beta.socialstream.ninja" : "socialstream.ninja";
+		if (link.pathname === "/tts-compare.html" || link.pathname === "/docs/local-tts.html") continue;
 		if (link.pathname === "/overlays/" || link.pathname === "/overlays/index.html") {
 			link.pathname = betaStudio ? "/overlays/index.html" : "/overlays/";
 		}
