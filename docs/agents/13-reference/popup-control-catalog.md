@@ -585,10 +585,12 @@ Multi-alert keys use `{n}` for the alert number. For example, `effect2media` set
 | `joystick_username` | Joystick Bot WebSocket | global / textsetting |
 | `jsb64` | Custom Javascript | dock / textparam1 / dock |
 | `jumbo` | Emote-only messages | chatoverlaytemplate / optionparam30 / chatoverlaytemplate |
+| `kalevoice` | Voice | ai / optionparam10 / chatbot • dock / optionparam1 / dock • flowactions / optionparam18 / flowactions • overlay / optionparam2 / overlay |
 | `keep` | Keep alerts until replaced (stack only) | multialerts / param25 / multialerts |
 | `kick_username` | Kick | global / textsetting |
 | `kickchatroomscout` | Experimental: Scout Kick chatroom IDs while browsing | global / setting |
 | `kittenmodel` | Model | ai / optionparam10 / chatbot • dock / optionparam1 / dock • flowactions / optionparam18 / flowactions • overlay / optionparam2 / overlay |
+| `kittenpicovoice` | Voice | ai / optionparam10 / chatbot • dock / optionparam1 / dock • flowactions / optionparam18 / flowactions • overlay / optionparam2 / overlay |
 | `kittenplayback` | Playback | ai / optionparam10 / chatbot • dock / optionparam1 / dock • flowactions / optionparam18 / flowactions • overlay / optionparam2 / overlay |
 | `kittenspeed` | Speaking rate | ai / numbersetting10, param10 / chatbot • dock / numbersetting • dock / param1 / dock • flowactions / numbersetting18, param18 / flowactions • overlay / numbersetting2, param2 / overlay |
 | `kittenvoice` | Voice to use: | ai / optionparam10 / chatbot • dock / optionparam1 / dock • flowactions / optionparam18 / flowactions • overlay / optionparam2 / overlay |
@@ -663,6 +665,7 @@ Multi-alert keys use `{n}` for the alert number. For example, `effect2media` set
 | `memberLLMonly` | Reply to members only | ai / setting |
 | `membersonly` | Only show emojis from members (paid subs) | emoteswall / param3 / emoteswall |
 | `membertts` | Only members can have messages read | dock / param1 / dock |
+| `mesmvoice` | Voice | ai / optionparam10 / chatbot • dock / optionparam1 / dock • flowactions / optionparam18 / flowactions • overlay / optionparam2 / overlay |
 | `messagesize` | Message text scale | waitlist / optionparam5 / waitlist |
 | `midi` | Enable MIDI hotkeys | global / setting |
 | `midiOutputChannel` |  | global / optionsetting |
@@ -695,6 +698,7 @@ Multi-alert keys use `{n}` for the alert number. For example, `effect2media` set
 | `namebubbletext` | Name bubble text color | dock / textparam1 / dock |
 | `namecolor` | Default name font color | dock / textparam1 / dock |
 | `namefilter` | Alt-keyword filter will match on name-only | dock / param1 / dock |
+| `nanoedgevoice` | Voice | ai / optionparam10 / chatbot • dock / optionparam1 / dock • flowactions / optionparam18 / flowactions • overlay / optionparam2 / overlay |
 | `neurosync` | Send TTS as PCM audio to 127.0.0.1:5000 instead | ai / param10 / chatbot • dock / param1 / dock |
 | `noanimation` | Disable entry animation | eventsdashboard / param17 / eventsdashboard |
 | `noavatar` | Hide avatars | chatoverlaytemplate / param30 / chatoverlaytemplate • dock / param1 / dock • overlay / param2 / overlay |
@@ -820,6 +824,7 @@ Multi-alert keys use `{n}` for the alert number. For example, `effect2media` set
 | `persistcredits` | Save credits list in this overlay | credits / param13 / credits |
 | `persistdata` | Persist data between sessions (7 days max) | leaderboard / param19 / leaderboard |
 | `persistent` | Keep amount between sessions | tipjar / param12 / tipjar |
+| `phononvoice` | Voice | ai / optionparam10 / chatbot • dock / optionparam1 / dock • flowactions / optionparam18 / flowactions • overlay / optionparam2 / overlay |
 | `picarto_username` | Picarto | global / textsetting |
 | `pinnedonly` | Only see pinned messages (for use with &sync) | dock / param1 / dock |
 | `piperspeed` | Customize Piper speech pace / Speech pace | ai / numbersetting10, param10 / chatbot • chatoverlaytemplate / textparam30 / chatoverlaytemplate • dock / numbersetting • dock / param1 / dock • flowactions / numbersetting18, param18 / flowactions • overlay / numbersetting2, param2 / overlay |

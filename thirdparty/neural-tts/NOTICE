@@ -21,3 +21,26 @@ Kitten 0.8 model and voice data (Apache-2.0):
 https://github.com/KittenML/KittenTTS
 Kitten model revisions are recorded in kitten-models.json.
 Voice tables were unpacked from the upstream voices.npz files without changing values.
+
+Compact local voices (Apache-2.0, see compact-LICENSE)
+
+https://huggingface.co/mesmertech/mesm-tts/tree/1b14d5c9f905ab40a43bac50c0c80babca407b02
+https://huggingface.co/drmhse/nano-edge-tts-standalone/tree/4a13cf6c24be11412108a1f31d63da86137ca815
+https://huggingface.co/KaleComputer/kale-tts-1-nano/tree/5421c973389b50a0100f91070157a3879e7a3889
+https://huggingface.co/gradium/phonon-31m-en/tree/0a1604157a6c659480e779361a61f809451d0d49
+https://huggingface.co/gradium/phonon-voices/tree/bedb08b99d9e5470eb17fc0005b0049c7e54f748
+https://huggingface.co/KittenML/kitten-tts-2-pico/tree/a5632deac7d92f6178db814d933eba746a97f2dc
+
+Phonon uses Gradium's single-threaded SIMD browser runtime from phonon-tts 0.8.5
+(MIT or Apache-2.0). See phonon-LICENSE-MIT and phonon-THIRD-PARTY-LICENSES.txt.
+https://github.com/gradium-ai/xn-ptts
+
+mesm-tts uses the pdn browser engine by mesmer.tools (web/pv/engine).
+See mesm-NOTICE. The model adapters use SSN's existing Kokoro and eSpeak
+phonemizers, and the Nano Edge adapter uses the matching Kokoro voice files.
+Voice metadata and input preparation adapted from Gradium, Mike Chumba,
+Kale Computer, mesmer.tools and KittenML. Kitten TTS 2 Pico uses the
+byte offsets of the float32 tables in the pinned, uncompressed voice packs.
+For ONNX Runtime Web, nano-decoder.onnx converts float64 Cast targets, constants
+and type annotations to float32. The Pico adapter changes the float64 Cast
+before CumSum to float32 in memory. Both use the original model weights.

@@ -1,5 +1,43 @@
 // popup.js
 
+// Populate before the ordinary popup settings bindings run, including saved voice selection.
+function setupCompactTtsVoices() {
+    const voices = window.SSNCompactVoices;
+    if (!voices) return;
+    ['', '2', '10', '18'].forEach(suffix => {
+        const anchor = document.getElementById('kittenTTS' + suffix);
+        if (!anchor) return;
+        Object.keys(voices).forEach(provider => {
+            const section = document.createElement('div');
+            section.id = provider + 'TTS' + suffix;
+            section.className = 'tts-provider-options options_group hidden';
+            const field = document.createElement('div');
+            field.className = 'textInputContainer';
+            const label = document.createElement('label');
+            const select = document.createElement('select');
+            select.id = provider + 'VoiceSelect' + suffix;
+            select.className = 'textInput popup-reviewed-control';
+            select.setAttribute('data-optionparam' + (suffix || '1'), provider + 'voice');
+            select.title = 'Downloads the selected model and voice on first use.';
+            label.htmlFor = select.id;
+            label.setAttribute('data-translate', 'tts-voice');
+            label.textContent = 'Voice';
+            Object.keys(voices[provider]).forEach(key => select.add(new Option(voices[provider][key][0], key)));
+            field.append(label, select);
+            section.appendChild(field);
+            anchor.before(section);
+        });
+    });
+}
+
+function showCompactTtsVoices(provider, suffix) {
+    Object.keys(window.SSNCompactVoices || {}).forEach(key => {
+        document.getElementById(key + 'TTS' + suffix)?.classList.toggle('hidden', key !== provider);
+    });
+}
+
+setupCompactTtsVoices();
+
 function normalizePopupTranslationLanguage(lang) {
 	if (!lang || typeof lang !== "string") return "";
 	const trimmed = lang.trim();
@@ -5142,6 +5180,11 @@ function removeTTSProviderParams(url, selectedProvider=null) {
         speechify: ['speechifykey', 'speechifyvoice','voicespeechify' ,'speechifymodel','speechifylang','speechifyspeed'],
         edge: ['voiceedge', 'edgerate', 'edgepitch'],
         kokoro: ['kokoro', 'kokorotts', 'kokorokey', 'voicekokoro', 'kokorospeed', 'korospeed', 'kokorodevice', 'kokorobackend', 'kokorodtype', 'kokoroprecision', 'kokororuntime', 'kokoroplayback', 'kokorowasm', 'kokorowebgpu'],
+        phonon: ['phononvoice'],
+        nanoedge: ['nanoedgevoice'],
+        kale: ['kalevoice'],
+        mesm: ['mesmvoice'],
+        kittenpico: ['kittenpicovoice'],
         kitten: ['kitten', 'kittentts', 'kittenvoice', 'kittenspeed', 'kittensamplerate', 'kittenmodel', 'kittenplayback'],
         piper: ['piper', 'pipertts', 'pipervoice', 'piperspeed'],
         espeak: ['espeak', 'espeaktts', 'espeakvoice', 'espeakspeed', 'espeakpitch', 'espeakvariant'],
@@ -7228,6 +7271,7 @@ function isOpenAITTSProvider(provider) {
 
 // Handle TTS provider visibility
 function handleTTSProviderVisibility(provider) {
+    showCompactTtsVoices(provider, '');
     // Hide all TTS elements
     ["edgeTTS", "systemTTS", "elevenlabsTTS", "googleTTS", "geminiTTS", "fishTTS", "speechifyTTS", "kokoroTTS", "kittenTTS", "openaiTTS", "piperTTS", "espeakTTS"].forEach(id => {
         document.getElementById(id)?.classList.add("hidden");
@@ -7264,6 +7308,7 @@ function handleTTSProviderVisibility(provider) {
 
 // Handle secondary TTS provider visibility
 function handleTTSProvider10Visibility(provider) {
+    showCompactTtsVoices(provider, '10');
     // Hide all TTS10 elements
     ["edgeTTS10", "systemTTS10", "elevenlabsTTS10", "googleTTS10", "geminiTTS10", "fishTTS10", "speechifyTTS10", "kokoroTTS10", "kittenTTS10", "openaiTTS10", "piperTTS10", "espeakTTS10"].forEach(id => {
         document.getElementById(id)?.classList.add("hidden");
@@ -7300,6 +7345,7 @@ function handleTTSProvider10Visibility(provider) {
 
 // Handle featured TTS provider visibility (param2)
 function handleTTSProvider2Visibility(provider) {
+    showCompactTtsVoices(provider, '2');
     // Hide all TTS2 elements
     ["edgeTTS2", "systemTTS2", "elevenlabsTTS2", "googleTTS2", "geminiTTS2", "fishTTS2", "speechifyTTS2", "kokoroTTS2", "kittenTTS2", "openaiTTS2", "piperTTS2", "espeakTTS2"].forEach(id => {
         document.getElementById(id)?.classList.add("hidden");
@@ -7336,6 +7382,7 @@ function handleTTSProvider2Visibility(provider) {
 
 // Handle Flow Actions TTS provider visibility (param18)
 function handleTTSProvider18Visibility(provider) {
+    showCompactTtsVoices(provider, '18');
     // Hide all TTS18 elements
     ["edgeTTS18", "systemTTS18", "elevenlabsTTS18", "googleTTS18", "geminiTTS18", "fishTTS18", "speechifyTTS18", "kokoroTTS18", "kittenTTS18", "openaiTTS18", "piperTTS18", "espeakTTS18"].forEach(id => {
         document.getElementById(id)?.classList.add("hidden");
@@ -9252,6 +9299,7 @@ function handleOptionSetting(ele, sync) {
     if (settingValue === "ttsProvider") {
 		
         const suffix = settingType === 'optionsetting2' ? '2' : (settingType === 'optionsetting10' ? '10' : (settingType === 'optionsetting18' ? '18' : ''));
+        showCompactTtsVoices(ele.value, suffix);
         const ttsProviderElements = [
             `systemTTS${suffix}`, `elevenlabsTTS${suffix}`, `googleTTS${suffix}`, `geminiTTS${suffix}`,
             `edgeTTS${suffix}`, `fishTTS${suffix}`, `speechifyTTS${suffix}`, `kokoroTTS${suffix}`, `kittenTTS${suffix}`, `openaiTTS${suffix}`, `piperTTS${suffix}`, `espeakTTS${suffix}`
@@ -12225,13 +12273,14 @@ const TTSManager = {  // this is for testing the audio I think; not for managing
         };
         const systemLanguageSelect = section === "2" ? document.getElementById('languageSelect2') : getId('systemLanguageSelect');
         const systemLanguageEnabled = getParam('lang');
+        const provider = this.getProviderSelect(section)?.value || "system";
         const openaiVoiceSelect = getId('openaiVoiceSelect');
         const openaiModelSelect = document.querySelector(`[data-optionparam${sectionKey}="openaimodel"]`);
         const settings = {
             // Global settings
             speech: getParam('speech'),
             volume: getParam('volume') ? getNumber('volume', 1.0) : 1.0,
-			service: this.getProviderSelect(section)?.value || "system",
+            service: provider,
             edge: { voice: getOption("voiceedge", "en-US-EmmaMultilingualNeural"), rate: Number(getOption("edgerate", "1")) },
             
             // System TTS settings
@@ -12260,6 +12309,7 @@ const TTSManager = {  // this is for testing the audio I think; not for managing
                 speed: getParam('piperspeed') ? getNumber('piperspeed', 1.0) : 1.0
             },
 
+            compact: window.SSNCompactVoices?.[provider] ? { voice: getOption(provider + 'voice'), stream: true } : null,
             // Kitten TTS settings
             kitten: {
                 voice: getId('kittenVoiceSelect')?.selectedOptions[0]?.value || "expr-voice-4-f",
@@ -12384,19 +12434,19 @@ const TTSManager = {  // this is for testing the audio I think; not for managing
     },
     
     testTTS(section = "") {
-        const testPhrase = getLocalTtsSample(this.getProviderSelect(section)?.value,
-            document.getElementById((this.getProviderSelect(section)?.value === 'edge' ? 'edgeVoiceSelect' : 'kokoroVoiceSelect') + section)?.value,
+        const provider = this.getProviderSelect(section)?.value || "system";
+        const testPhrase = getLocalTtsSample(provider,
+            document.getElementById(provider + 'VoiceSelect' + section)?.value,
             document.getElementById('piperVoiceSelect' + section)?.value,
             document.getElementById('espeakVoiceSelect' + section)?.value,
             document.getElementById('googleVoiceName' + section)?.value ||
                 (document.querySelector('[data-param' + (section || '1') + '="googlelang"]')?.checked
                     ? document.getElementById('googleLanguageSelect' + section)?.value : ''));
-        const provider = this.getProviderSelect(section)?.value || "system";
         if (provider === 'edge' && !getEdgeTtsBridge()) {
             updateEdgeTtsAvailability(section);
             return;
         }
-        if (window.location.protocol === "moz-extension:" && ["kokoro", "kitten", "piper"].includes(provider)) {
+        if (window.location.protocol === "moz-extension:" && (["kokoro", "kitten", "piper"].includes(provider) || window.SSNCompactVoices?.[provider])) {
             this.showFeedback("This voice engine is not included in the Firefox extension. Select eSpeak, System TTS or a TTS service.", 'error', section, 0);
             return;
         }
@@ -12512,6 +12562,8 @@ const TTSManager = {  // this is for testing the audio I think; not for managing
                 await this.espeakTTS(text, settings, section);
             } else if (settings.service == "piper") {
                 await this.piperTTS(text, settings, section);
+            } else if (window.SSNCompactVoices?.[settings.service]) {
+                if (!this.premiumQueueActive) await this.neuralTTS(text, settings, section);
             } else if (settings.service == "kitten") {
                 if (!this.premiumQueueActive) {
                     if (settings.kitten.model !== 'legacy') await this.neuralTTS(text, settings, section);
@@ -12539,7 +12591,7 @@ const TTSManager = {  // this is for testing the audio I think; not for managing
             if (!window.SSNNeuralTTS) await import('./shared/tts/neural-client.js');
             if (this.neuralTest !== token) return;
             if (!this.neuralClient) this.neuralClient = new window.SSNNeuralTTS.Client();
-            const local = settings.service === 'kokoro' ? settings.kokoro : settings.kitten;
+            const local = settings.compact || settings[settings.service];
             const result = await this.neuralClient.speak({
                 engine: settings.service, text, voice: local.voice, model: local.model || 'nano',
                 speed: local.rate || local.speed || 1, device: local.device || 'auto', dtype: local.dtype || 'auto',
@@ -17185,8 +17237,21 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 	}
 });
 
-function getLocalTtsSample(provider, kokoroVoice, piperVoice, espeakVoice, googleVoice) {
-    const voice = provider === 'edge' ? kokoroVoice : provider === 'kokoro' ? kokoroVoice : provider === 'piper' ? piperVoice : provider === 'espeak' ? espeakVoice : '';
+function getLocalTtsSample(provider, selectedVoice, piperVoice, espeakVoice, googleVoice) {
+    if (provider === 'kittenpico') {
+        const lang = (selectedVoice || '').slice(0, 2);
+        const samples = {
+            de: 'Hallo, vielen Dank fürs Zuschauen. Was spielen wir heute?',
+            fr: 'Bonjour tout le monde, comment allez-vous ?',
+            hi: 'नमस्ते, आज हम कौन सा खेल खेलेंगे?',
+            it: 'Ciao, grazie per aver partecipato. A cosa giochiamo oggi?',
+            pt: 'Olá, obrigado por participar. O que vamos jogar hoje?',
+            ru: 'Привет, спасибо за участие. Во что играем сегодня?'
+        };
+        if (samples[lang]) return samples[lang];
+    }
+    const voice = ['kittenpico', 'edge', 'kokoro'].includes(provider) ? selectedVoice :
+        provider === 'piper' ? piperVoice : provider === 'espeak' ? espeakVoice : '';
     if (/^(e[fm]_|es(?:$|[_-]))/i.test(voice || '')) return 'Hola, gracias por participar. ¿Qué jugamos hoy?';
     if (/^(p[fm]_|pt(?:$|[_-]BR))/i.test(voice || '')) return 'Olá, obrigado por participar. O que vamos jogar hoje?';
     if (/^pt[_-]PT/.test(voice || '')) return 'Olá, obrigado por participares. O que vamos jogar hoje?';

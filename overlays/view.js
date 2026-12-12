@@ -190,6 +190,7 @@
 			});
 			cfg = SSO.readConfig(def, "?" + live.toString());
 			ctx.studioAlert = d.ssoStudioAlert === true || d.ssoStudioDonation === true;
+			ctx.donationUSD = Number.isFinite(d.ssoDonationUSD) ? d.ssoDonationUSD : 0;
 			if (ctx.studioAlert && typeof def.alertTrigger === "function") {
 				var values = d.ssoPlay, count = Number(values.count) || 0;
 				var suffix = trigger === "raid" && count ? count + (count === 1 ? " raider" : " raiders") : values.amount;

@@ -87,8 +87,8 @@
                 <details>
                     <summary>YouTube playback is waiting or stopped</summary>
                     <p>Confirm your broadcast is live, then choose <strong>Show YouTube player</strong> to see what YouTube is showing. If you see a Play button, press it. Return to SSN and choose <strong>Retry playback</strong> if it appears.</p>
-                    <p>If YouTube requests a login, choose <strong>Sign in to YouTube...</strong> in SSN. Use a Google account that can watch this broadcast. Close the sign-in window when finished. SSN checks the video again using that account.</p>
-                    <p>After a playback error, wait for <strong>Ready to restream</strong> and click <strong>Start</strong> beside each destination again. If YouTube repeatedly stops your own broadcast, <a href="#obs-input">send the video directly from OBS</a>.</p>
+                    <p>If YouTube requests a login, select a <strong>Browser session</strong> where you're signed in to the YouTube website, or choose <strong>Sign in to YouTube...</strong> and close the window when finished. Connecting YouTube chat alone doesn't sign in the video player.</p>
+                    <p>SSN waits through ads and retries temporary playback failures. If a destination stops, wait for <strong>Ready to restream</strong> and click <strong>Retry</strong> beside that destination. If interruptions continue, try a lower <strong>YouTube quality</strong> before starting, or <a href="#obs-input">send video directly from OBS</a>.</p>
                 </details>
                 <details><summary>I'm already capturing chat from this source</summary><p>In the source gear, choose <strong>Open in Multistream...</strong> to use the saved source. For a YouTube channel with several live broadcasts, choose the one to send. Chat can continue in its current mode.</p></details>
                 <details><summary>I have a Meshcast viewer link</summary><p>In <strong>Sources and Settings</strong>, choose <strong>Add other source</strong> and paste the viewer link. Enable <strong>Local video feed</strong> in the source gear. In <strong>Multistream &gt; From a live broadcast</strong>, pick it under <strong>Local video feeds</strong>. To play it on this computer, use <strong>Copy local playback URL</strong> in its gear.</p></details>
@@ -97,7 +97,16 @@
 
             <section class="guide-card">
                 <h2 id="destinations">Go live on Twitch and Kick</h2>
-                <p>Each destination is a channel you want to broadcast to. Its <strong>stream key</strong> gives SSN permission to send video to that channel. Passthrough is automatic. Each channel receives a copy of the encoded video and audio from your input.</p>
+                <p>Each destination is a channel you want to broadcast to. Its <strong>stream key</strong> gives SSN permission to send video to that channel.</p>
+                <details><summary>Choose a different quality for each destination</summary>
+                    <p>Choose <strong>Edit</strong> beside a stopped destination, then set <strong>Video output</strong>. Leave the connection fields blank to keep the saved key.</p>
+                    <ul>
+                        <li><strong>Auto</strong> starts with the original video. If that upload falls behind, SSN can reconnect it at up to 720p and then 480p. Other destinations keep their settings.</li>
+                        <li><strong>Passthrough</strong> always sends the original video and audio.</li>
+                        <li><strong>Transcode</strong> limits video resolution and bitrate at up to 30 fps. It uses more CPU and requires FFmpeg with libx264. Audio stays unchanged.</li>
+                    </ul>
+                    <p><strong>YouTube quality</strong> requests a playback resolution for the whole input. Available resolutions depend on YouTube. The rates shown are recent averages and can drop during quiet scenes. <strong>Total outgoing</strong> adds the uploads for this input.</p>
+                </details>
                 <div class="guide-step-layout">
                     <div>
                         <h3>Save your channels</h3>
@@ -128,7 +137,7 @@
                 <h2 id="obs-input">Stream directly from OBS with one video encode</h2>
                 <div class="guide-step-layout">
                     <div>
-                        <p>Use this route when all your channels can take the same picture and sound. OBS encodes once, and the app sends a copy to each destination.</p>
+                        <p>OBS sends one stream to the app. Each destination can use the original picture or a smaller version.</p>
                         <ol>
                             <li>On the same computer as OBS, open <strong>Multistream &gt; From OBS or an encoder</strong> and turn on <strong>Enable RTMP input</strong>.</li>
                             <li>In OBS, open <strong>Settings &gt; Stream</strong> and choose <strong>Custom...</strong>. Use the app's <strong>Copy server URL</strong> and <strong>Copy stream key</strong> buttons to fill in the matching OBS fields.</li>

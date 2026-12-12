@@ -56,6 +56,26 @@ The events endpoint is a Server-Sent Events stream. It emits bounded, resumable 
 
 ## Commands
 
+### Multistream video
+
+Requires the updated SSApp 0.4.66 with API 1.7.0 and MCP 1.6.0. Check the advertised commands, then read status before changing the input.
+
+| API action | MCP tool | Use |
+| --- | --- | --- |
+| `getRestreamStatus` | `ssapp_get_restream_status` | Read FFmpeg availability, RTMP receiver state, active inputs, YouTube player diagnostics, destinations and recent activity. `logLimit` accepts 0 to 100 and defaults to 10. |
+| `listRestreamInputs` | `ssapp_list_restream_inputs` | List saved sources with `watch` or `local` availability, YouTube browser sessions and the current Multistream panel selection. A saved entry can be offline. |
+| `setRestreamInput` | `ssapp_set_restream_input` | With `confirm: true`, open a preview using `mode: "source"` or `"local"` with a listed `sourceId`, `"url"` with a YouTube, Twitch or Kick `url`, or `"rtmp"` for OBS. |
+
+For a requested monitoring interval, sample status about every five seconds with `logLimit: 0`. Match each input's `destinationIds` to the destination `id` values. Rates use kb/s over up to five complete seconds. A null rate means no measurement. Check changes in bytes and media seconds before diagnosing a stall.
+
+- If all outputs stop, check the input's `msSinceInput`, recovery state and YouTube player. Compare `bufferSeconds`, `droppedFrames` and `totalFrames` between samples. An ad or a signed-out player alone does not establish a playback failure.
+- If the input continues and one destination's `queuedBytes` and `msSinceOutput` rise, inspect its message and recent activity. After an upload falls behind, `backlog` records queued bytes, the limit crossed and the time since output. This snapshot survives automatic retries until the next manual start.
+- Compare the saved `quality.mode` with the current or last `output.mode`. Auto begins in passthrough and can reconnect just that destination with lower `height` and `kbps` limits. Check the measured rate separately.
+
+For a YouTube watch input, optional `youtubeHeight` selects the preferred playback resolution for all its destinations. Use 0 for Auto, or 360, 480, 720 or 1080. Check the input's actual `format` once streaming. A different resolution cannot be requested while the input is streaming.
+
+For YouTube browser playback, use a listed `customSession` with `source` or `url`. WebSocket authorization alone does not sign in the player. Read the selection again to check `playbackReady`. For an existing local feed, use `local`. For OBS, supply a `port` from 1024 to 65535 only when authorized to enable the local receiver. Omitting it leaves the receiver unchanged. Let the operator copy keys in SSApp and start each destination. A preview does not publish video or edit chat settings.
+
 ### Settings export
 
 Requires SSApp 0.4.39 or newer with API 1.5.0 / MCP 1.4.0.

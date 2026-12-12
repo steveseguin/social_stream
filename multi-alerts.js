@@ -1298,7 +1298,9 @@ function pumpScreenEffect(entry) {
   entry.current = entry.queue.shift();
   entry.frame.style.display = '';
   armScreenEffectTimer(entry, 90000);
-  postScreenEffect(entry, { ssoPlay: entry.current.values, ssoId: entry.current.id, ssoStudioAlert: !!studioEffect });
+  const message = { ssoPlay: entry.current.values, ssoId: entry.current.id, ssoStudioAlert: !!studioEffect };
+  if (Number.isFinite(entry.current.cashValue)) message.ssoDonationUSD = entry.current.cashValue;
+  postScreenEffect(entry, message);
 }
 
 // A frame that never loads (the site was unreachable when the alert box started) is thrown away, with anything
@@ -1390,6 +1392,10 @@ function playScreenEffect(model, owner) {
       count: pickScreenEffectCount(model)
     }
   };
+  // Keep the original amount label. Only a paid play carries the value used by the donation filter.
+  if (studioEffect ? studioTrigger === 'donation' || studioTrigger === 'bits' : isValueAlertCategory(model.category)) {
+    play.cashValue = model.cashValue;
+  }
   entry.queue.push(play);
   // A burst of alerts must not leave moments playing long after their cards have gone.
   // A live Studio alert has no card. Paid events wait their turn up to the queue limit; a wave of follows,
@@ -2433,13 +2439,14 @@ function handleIncomingPayload(payload) {
       }
       const eventKey = pickEventKey(entry);
       const category = inferCategory(entry, !(studioTrigger === 'hype' && eventKey === 'hype_train'));
-      let amount = '';
+      let amount = '', cashValue;
       if (studioTrigger === 'donation' || studioTrigger === 'bits') {
         if (studioTrigger === 'bits' && category !== ALERT_CATEGORIES.BITS) return;
         if (!isValueAlertCategory(category) && (category || entry.event || entry.membership || entry.donoValue == null)) return;
         amount = pickDonationLabel(entry);
         const value = pickCashValue(entry, amount, pickSourceKey(entry));
         if (!(value > 0)) return;
+        cashValue = value;
         if (urlParams.get('donationmatch') === 'exact') {
           if (!(settings.minDonationValue > 0) || Math.round(value * 100) !== Math.round(settings.minDonationValue * 100)) return;
         } else {
@@ -2467,7 +2474,7 @@ function handleIncomingPayload(payload) {
         viewerCount = streamlabsWidgetCount(entry.meta?.tokens?.count);
       }
       playScreenEffect({ screenEffect: studioEffect, payload: entry, category, eventKey, viewerCount,
-        actor: pickActorName(entry), amount });
+        actor: pickActorName(entry), amount, cashValue });
     });
     return;
   }

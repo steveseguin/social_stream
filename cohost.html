@@ -1509,6 +1509,11 @@
 							<option value="piper">Piper TTS</option>
 							<option value="espeak">eSpeak TTS</option>
 							<option value="kitten">Kitten TTS</option>
+							<option value="phonon">Phonon 31M</option>
+							<option value="nanoedge">Nano Edge Standalone</option>
+							<option value="kale">Kale Nano</option>
+							<option value="mesm">mesm-tts</option>
+							<option value="kittenpico">Kitten TTS 2 Pico</option>
 						</select>
 						<select id="voiceSelect" style="display: none" aria-label="AI voice">
 							<option value="Puck">Puck (Conversational)</option>
@@ -11803,7 +11808,12 @@
 					kokoro: "Kokoro TTS",
 					piper: "Piper TTS",
 					espeak: "eSpeak TTS",
-					kitten: "Kitten TTS"
+					kitten: "Kitten TTS",
+					phonon: "Phonon 31M",
+					nanoedge: "Nano Edge Standalone",
+					kale: "Kale Nano",
+					mesm: "mesm-tts",
+					kittenpico: "Kitten TTS 2 Pico"
 				};
 				return labels[getStoredCohostTtsProvider()] || "System TTS";
 			}

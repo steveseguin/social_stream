@@ -30,7 +30,9 @@ async function asset(url, progress) {
 }
 
 async function initialize(options, progress, recovery) {
-    if (!ort.env.wasm.wasmBinary) {
+    const compact = ['phonon', 'nanoedge', 'kale', 'mesm', 'kittenpico'].includes(options.engine);
+    const needsOnnx = options.engine !== 'phonon' && options.engine !== 'mesm';
+    if (needsOnnx && !ort.env.wasm.wasmBinary) {
         // Keep each packaged asset below the site's per-file deployment limit.
         const parts = await Promise.all([1, 2].map(async part => {
             const url = new URL('ort-wasm-simd-threaded.asyncify.part' + part + '.bin', speechAssets);
@@ -44,7 +46,7 @@ async function initialize(options, progress, recovery) {
         ort.env.wasm.wasmBinary = binary.buffer;
         env.backends.onnx.wasm.wasmBinary = binary.buffer;
     }
-    const key = [options.engine, options.model, options.device, options.dtype, !!options.mac].join(':');
+    const key = [options.engine, compact ? options.voice : options.model, options.device, options.dtype, !!options.mac].join(':');
     if (session && modelKey === key && !recovery) return;
     if (session) await session.release();
     session = null;
@@ -52,7 +54,16 @@ async function initialize(options, progress, recovery) {
     voices.clear();
     device = 'wasm';
     dtype = 'q8';
-    if (options.engine === 'kokoro') {
+    if (compact) {
+        const { loadCompactVoice } = await import('./compact-engines.js');
+        const runtime = async file => {
+            const response = await fetch(new URL(file, speechAssets));
+            if (!response.ok) throw new Error('Speech runtime could not load. Reload the page and try again.');
+            return response.arrayBuffer();
+        };
+        session = await loadCompactVoice(options, url => asset(url, progress), runtime, kokoroBase, multilingualPhonemes);
+        dtype = { phonon: 'q8', nanoedge: 'fp32', kale: 'int8', mesm: 'int8', kittenpico: 'int8' }[options.engine];
+    } else if (options.engine === 'kokoro') {
         const requestedDevice = recovery ? recovery.device : options.device;
         const requestedDtype = recovery ? recovery.dtype : options.dtype;
         let adapter;
@@ -118,20 +129,22 @@ async function multilingualPhonemes(text, language) {
                 clearTimeout(timer); languageResult = null; resolve(value.phonemes.join(''));
             } catch (_) {}
         };
-        try { languageModule.callMain(['-l', language === 'e' ? 'es' : 'pt-br', '--input', JSON.stringify([{ text }]), '--espeak_data', '/espeak-ng-data']); }
+        try { languageModule.callMain(['-l', language, '--input', JSON.stringify([{ text }]), '--espeak_data', '/espeak-ng-data']); }
         catch (error) { clearTimeout(timer); languageResult = null; reject(error); }
     });
     return phonemes.replace(/d\u0292/g, '\u02a4').replace(/t\u0283/g, '\u02a7').replace(/dz/g, '\u02a3').replace(/ts/g, '\u02a6').replace(/-/g, '').trim();
 }
 
-async function synthesize(text, options, progress) {
+// False means the text must be split before any audio can be emitted.
+async function synthesize(text, options, progress, emit) {
+    if (session.speak) return (await session.speak(text, emit)) !== false;
     let ids, style, feeds, output;
     if (options.engine === 'kokoro') {
         const voice = options.voice || 'af_aoede';
         if (!/^[abep][fm]_[a-z]+$/.test(voice)) throw new Error('Choose a valid Kokoro voice.');
-        const phonemes = /^[ep]/.test(voice) ? await multilingualPhonemes(text, voice[0]) : await phonemizeKokoro(text, voice[0]);
+        const phonemes = /^[ep]/.test(voice) ? await multilingualPhonemes(text, voice[0] === 'e' ? 'es' : 'pt-br') : await phonemizeKokoro(text, voice[0]);
         const encoded = tokenizer(phonemes, { truncation: false }).input_ids;
-        if (encoded.dims[encoded.dims.length - 1] > 510) return null;
+        if (encoded.dims[encoded.dims.length - 1] > 510) return false;
         ids = new ort.Tensor('int64', encoded.data, encoded.dims);
         if (!voices.has(voice)) voices.set(voice, new Float32Array(await asset(kokoroBase + 'voices/' + voice + '.bin', progress)));
         const offset = 256 * Math.min(Math.max(encoded.dims[1] - 2, 0), 509);
@@ -163,7 +176,8 @@ async function synthesize(text, options, progress) {
             error.neuralInferenceFailure = true;
             throw error;
         }
-        return Float32Array.from(options.engine === 'kitten' ? samples.slice(0, Math.max(1, samples.length - 5000)) : samples);
+        emit(Float32Array.from(options.engine === 'kitten' ? samples.slice(0, Math.max(1, samples.length - 5000)) : samples));
+        return true;
     } finally {
         Object.values(feeds).forEach(tensor => tensor.dispose());
         if (output) Object.values(output).forEach(tensor => tensor.dispose());
@@ -178,13 +192,18 @@ self.onmessage = async function(event) {
     try {
         await initialize(options, progress);
         const parts = splitText(options.text, options.stream ? 120 : 240), chunks = [];
+        const emit = samples => {
+            if (!samples.length || samples.some(value => !Number.isFinite(value))) throw new Error('Speech model returned invalid audio.');
+            chunks.push(samples);
+            if (options.stream) progress({ chunk: samples.slice(), sampleRate: 24000, index: chunks.length - 1 });
+        };
         for (let i = 0; i < parts.length; i++) {
             progress({ message: 'Generating speech ' + (i + 1) + '/' + parts.length + '…' });
-            let samples;
+            let generated;
             // GPU shader errors can occur on the first run, after model loading succeeded.
             // Retry only the unfinished section; already played sections must not repeat.
             while (true) {
-                try { samples = await synthesize(parts[i], options, progress); break; }
+                try { generated = await synthesize(parts[i], options, progress, emit); break; }
                 catch (error) {
                     if (!error.neuralInferenceFailure || options.engine !== 'kokoro' || device !== 'webgpu') throw error;
                     if (dtype === 'fp16') {
@@ -196,17 +215,17 @@ self.onmessage = async function(event) {
                     } else { throw error; }
                 }
             }
-            if (!samples) {
+            if (!generated) {
                 const length = Array.from(parts[i]).length;
                 if (length < 2) throw new Error('Speech cannot fit in the model.');
-                parts.splice(i, 1, ...splitText(parts[i], Math.floor(length / 2))); i--; continue;
+                parts.splice(i, 1, ...splitText(parts[i], Math.floor(length / 2)));
+                i--;
             }
-            if (!samples.length || samples.some(value => !Number.isFinite(value))) throw new Error('Speech model returned invalid audio.');
-            chunks.push(samples);
-            if (options.stream) progress({ chunk: samples.slice(), sampleRate: 24000, index: i });
         }
         if (!chunks.length) throw new Error('No speech was generated.');
-        self.postMessage({ id, result: { blob: chunksToWav(chunks, 24000), device, dtype, chunks: chunks.length } });
+        const fadeEdges = options.engine !== 'phonon' && options.engine !== 'mesm';
+        const blob = chunksToWav(chunks, 24000, 0, fadeEdges);
+        self.postMessage({ id, result: { blob, device, dtype, chunks: chunks.length } });
     } catch (error) { self.postMessage({ id, error: error.message || String(error) }); }
     finally { busy = false; }
 };

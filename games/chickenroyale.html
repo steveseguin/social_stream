@@ -138,19 +138,20 @@
             transform: translateX(-50%);
         }
 
-        /* Sits low so the winning chicken stays in view above it */
+        /* Leave the center clear for the victory dance, including when an avatar loads late. */
         #winner-overlay {
             position: absolute;
-            bottom: 5vmin;
+            bottom: 4vmin;
             left: 50%;
-            max-width: 90vw;
+            width: min(92vw, 106vmin);
             transform: translateX(-50%);
             transform-origin: 50% 100%;
             text-align: center;
-            background: rgba(20, 24, 40, 0.9);
-            border: 1px solid rgba(255, 255, 255, 0.18);
-            border-radius: 5vmin;
-            padding: 2vmin 6vmin 3vmin;
+            background: linear-gradient(120deg, #342946f5, #13182df5 60%);
+            border: 0.4vmin solid #ffdb78;
+            box-shadow: 0 1vmin 3vmin #100b2455;
+            border-radius: 4vmin;
+            padding: 2.4vmin 3vmin;
             display: none;
             animation: dinner-pop 0.6s cubic-bezier(0.18, 1.4, 0.4, 1);
         }
@@ -158,36 +159,47 @@
             0% { transform: translateX(-50%) scale(0.3); opacity: 0; }
             100% { transform: translateX(-50%) scale(1); opacity: 1; }
         }
-        #winner-title { font-size: 10vmin; line-height: 1.15; }
-        #winner-avatar {
-            width: 13vmin;
-            height: 13vmin;
+        #winner-title {
+            position: absolute;
+            top: -6vmin;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 9vmin;
+            height: 9vmin;
             border-radius: 50%;
-            border: 1px solid rgba(255, 255, 255, 0.4);
-            margin: 1vmin auto 0 auto;
-            display: none;
+            border: 0.4vmin solid #ffdb78;
+            background: #302744;
+            font-size: 5.5vmin;
+            line-height: 8vmin;
+        }
+        #winner-avatar {
+            width: 10vmin;
+            height: 10vmin;
+            border-radius: 50%;
+            border: 0.4vmin solid #ffdb78;
+            position: absolute;
+            left: 2vmin;
+            top: 2.5vmin;
             object-fit: cover;
         }
-        #winner-name {
-            max-width: 78vw;
-            margin-top: 1.2vmin;
-            font-size: 7vmin;
-            font-weight: 800;
-            line-height: 1.2;
+        #winner-name, #winner-podium span {
             overflow: hidden;
             text-overflow: ellipsis;
             white-space: nowrap;
         }
-        #winner-stats { font-size: 4vmin; font-weight: 700; margin-top: 1.2vmin; white-space: nowrap; }
-        #winner-podium {
-            max-width: 78vw;
-            margin-top: 1.4vmin;
-            font-size: 3.2vmin;
-            font-weight: 600;
-            opacity: 0.9;
-            overflow: hidden;
-            text-overflow: ellipsis;
-            white-space: nowrap;
+        #winner-avatar:not([hidden]) ~ #winner-name { margin-left: 10vmin; margin-right: 10vmin; }
+        #winner-name {
+            font-size: 5.8vmin;
+            font-weight: 800;
+            line-height: 1.35;
+        }
+        #winner-stats { font-size: 3.7vmin; font-weight: 700; white-space: nowrap; }
+        #winner-podium { display: flex; justify-content: space-evenly; font-size: 3.4vmin; font-weight: 600; }
+        #winner-podium span { min-width: 0; padding: 1vmin 1vmin 0; }
+        @media (orientation: portrait) {
+            #winner-overlay { bottom: 7vh; }
+            #winner-name { line-height: 1.2; margin-top: 1.5vmin; }
+            #winner-podium { font-size: 4vmin; }
         }
     </style>
 </head>
@@ -214,7 +226,7 @@
 
     <div id="winner-overlay">
         <div id="winner-title">🏆</div>
-        <img id="winner-avatar" alt="" />
+        <img id="winner-avatar" alt="" hidden />
         <div id="winner-name"></div>
         <div id="winner-stats"></div>
         <div id="winner-podium"></div>
@@ -434,6 +446,7 @@
     window.addEventListener('resize', () => {
         fitCamera();
         renderer.setSize(window.innerWidth, window.innerHeight);
+        if (G.winner) fitWinnerName();
     });
 
     // ====================== Island terrain ======================
@@ -442,19 +455,30 @@
     }
 
     {
-        const top = new THREE.CircleGeometry(ISLAND_R, 84);
+        // Sample the same hills the flock walks on, including the interior of the island.
+        const top = new THREE.RingGeometry(0, ISLAND_R, 128, 56);
         top.rotateX(-Math.PI / 2);
         const pos = top.attributes.position;
+        const colors = new Float32Array(pos.count * 3);
+        const grass = new THREE.Color(DARKMODE ? 0x44684c : 0x80c86b);
+        const shade = new THREE.Color(DARKMODE ? 0x274437 : 0x469456);
+        const shore = new THREE.Color(DARKMODE ? 0x796d56 : 0xf6cc82);
+        const tint = new THREE.Color();
         for (let i = 0; i < pos.count; i++) {
             const x = pos.getX(i), z = pos.getZ(i);
             const r = Math.sqrt(x * x + z * z);
             let y = terrainHeight(x, z);
             if (r > ISLAND_R - 2.5) y -= (r - (ISLAND_R - 2.5)) * 0.55; // edges droop toward water
             pos.setY(i, y);
+            const patch = 0.52 + y * 0.42 + 0.15 * Math.sin(1.4 * x + 0.8 * z) * Math.cos(z * 1.1);
+            tint.copy(shade).lerp(grass, patch);
+            tint.lerp(shore, Math.min(1, Math.max(0, r - ISLAND_R + 2.5 + 0.36 * Math.cos(x))));
+            tint.toArray(colors, i * 3);
         }
+        top.setAttribute('color', new THREE.BufferAttribute(colors, 3));
         top.computeVertexNormals();
         const ground = new THREE.Mesh(top, new THREE.MeshPhongMaterial({
-            color: DARKMODE ? 0x37563a : 0x68b95c, flatShading: true, shininess: 4
+            vertexColors: true, flatShading: true, shininess: 4
         }));
         ground.receiveShadow = true;
         scene.add(ground);
@@ -888,17 +912,21 @@
         redrawLabel() {
             const ctx = this.labelCanvas.getContext('2d');
             ctx.clearRect(0, 0, 256, 96);
-            let display = this.name.length > 14 ? this.name.slice(0, 13) + '…' : this.name;
+            const letters = Array.from(this.name);
             const wins = getCareerWins(this.key);
-            if (wins > 0) display = '👑' + (wins > 1 ? wins : '') + ' ' + display;
+            const prefix = wins > 0 ? '👑' + (wins > 1 ? wins : '') + ' ' : '';
             ctx.font = 'bold 28px system-ui, "Segoe UI", Arial, sans-serif';
+            let length = Math.min(14, letters.length), display;
+            do {
+                display = prefix + letters.slice(0, length).join('') + (letters.length > length ? '…' : '');
+            } while (ctx.measureText(display).width > 244 && --length > 0);
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
             ctx.lineWidth = 6;
             ctx.strokeStyle = 'rgba(0,0,0,0.85)';
-            ctx.strokeText(display, 128, 26);
+            ctx.strokeText(display, 128, 26, 244);
             ctx.fillStyle = '#' + this.color.getHexString();
-            ctx.fillText(display, 128, 26);
+            ctx.fillText(display, 128, 26, 244);
             // HP bar
             const w = 170, h = 12, x = (256 - w) / 2, y = 54;
             ctx.fillStyle = 'rgba(0,0,0,0.65)';
@@ -1023,8 +1051,8 @@
                 p.x += Math.sin(t * 2.1 + this.walkPhase) * dt * 0.7;
                 p.z += Math.cos(t * 1.7 + this.walkPhase) * dt * 0.7;
                 const flapHard = 0.4 + Math.abs(Math.sin(t * 18 + this.walkPhase)) * 0.9;
-                this.wingL.rotation.z = -flapHard;
-                this.wingR.rotation.z = flapHard;
+                this.wingL.rotation.z = flapHard;
+                this.wingR.rotation.z = -flapHard;
                 this.legL.rotation.x = 0.5;
                 this.legR.rotation.x = 0.5;
                 const groundY = terrainHeight(p.x, p.z);
@@ -1082,9 +1110,10 @@
 
             // Wing flapping when excited
             const excited = this.boosted || this.state === 'panic' || this.state === 'flee' || this.state === 'fight';
-            const flap = excited ? 0.35 + Math.abs(Math.sin(t * 22 + this.walkPhase)) * 0.75 : 0.06;
-            this.wingL.rotation.z = -flap;
-            this.wingR.rotation.z = flap;
+            const flap = excited ? 0.35 + Math.abs(Math.sin(t * 22 + this.walkPhase)) * 0.75 : 0.1 + swing * 0.07;
+            this.wingL.rotation.z = flap;
+            this.wingR.rotation.z = -flap;
+            this.headGroup.rotation.z = swing * 0.09;
 
             // Peck animation (attack or idle ground peck)
             if (this.attackAnim > 0) {
@@ -1103,8 +1132,9 @@
             if (this === G.winner && G.mode === 'winner') {
                 p.y += Math.abs(Math.sin(t * 6)) * 0.55;
                 this.group.rotation.y += dt * 2.4;
-                this.wingL.rotation.z = -(0.5 + Math.abs(Math.sin(t * 14)) * 0.9);
-                this.wingR.rotation.z = 0.5 + Math.abs(Math.sin(t * 14)) * 0.9;
+                this.wingL.rotation.z = 0.5 + Math.abs(Math.sin(t * 14)) * 0.9;
+                this.wingR.rotation.z = -this.wingL.rotation.z;
+                this.headGroup.rotation.z = Math.sin(t * 6) * 0.22;
             }
 
             if (this.labelDirty) this.redrawLabel();
@@ -1428,6 +1458,14 @@
         updateHUD();
     }
 
+    function fitWinnerName() {
+        const name = el.winnerName;
+        name.style.fontSize = '';
+        if (name.scrollWidth > name.clientWidth) {
+            name.style.fontSize = Math.max(3.6, 5.8 * name.clientWidth / name.scrollWidth) + 'vmin';
+        }
+    }
+
     function endBattle(winner) {
         G.mode = 'winner';
         G.winner = winner;
@@ -1440,6 +1478,7 @@
         if (winner) {
             winner.hp = Math.max(winner.hp, 30);
             winner.state = 'wander';
+            winner.label.visible = false;
             winner.buffUntil = 0;
             winner.boostSprite.visible = false;
             const dinners = addCareerWin(winner.key);
@@ -1463,19 +1502,20 @@
             const dead = [];
             G.players.forEach(p => { if (!p.alive) dead.push(p); });
             dead.sort((a, b) => b.deathOrder - a.deathOrder);
-            let podium = '';
-            if (dead[0]) podium += '🥈 ' + dead[0].name + '   ';
-            if (dead[1]) podium += '🥉 ' + dead[1].name;
-            el.winnerPodium.textContent = podium;
+            el.winnerPodium.textContent = '';
+            dead.slice(0, 2).forEach((player, i) => {
+                const place = document.createElement('span');
+                place.textContent = (i ? '🥉 ' : '🥈 ') + player.name;
+                el.winnerPodium.appendChild(place);
+            });
 
+            el.winnerAvatar.hidden = !winner.avatar;
             if (winner.avatar) {
+                el.winnerAvatar.onerror = () => { el.winnerAvatar.hidden = true; fitWinnerName(); };
                 el.winnerAvatar.src = winner.avatar;
-                el.winnerAvatar.style.display = 'block';
-                el.winnerAvatar.onerror = () => { el.winnerAvatar.style.display = 'none'; };
-            } else {
-                el.winnerAvatar.style.display = 'none';
             }
             el.winnerOverlay.style.display = 'block';
+            fitWinnerName();
 
             sendChatResponse('🏆 WINNER WINNER CHICKEN DINNER! 🍗 @' + winner.name + ' outlived ' + (G.totalJoined - 1) + ' chickens with ' + winner.kills + ' pecks!');
         }
@@ -1512,6 +1552,17 @@
         G.activeEvents.length = 0;
     }
 
+    // Rings are rotated onto the ground about X, so local Z becomes the height.
+    function groundRing(x, z, inner, outer) {
+        const ring = new THREE.RingGeometry(inner, outer, 48);
+        const points = ring.attributes.position;
+        const center = terrainHeight(x, z);
+        for (let i = 0; i < points.count; i++) {
+            points.setZ(i, terrainHeight(x + points.getX(i), z - points.getY(i)) - center);
+        }
+        return ring;
+    }
+
     function spawnGrainDrop() {
         const a = rand(0, Math.PI * 2), r = rand(0, Math.max(3, G.zone.radius * 0.7));
         const x = Math.cos(a) * r, z = Math.sin(a) * r;
@@ -1529,7 +1580,7 @@
         const chute = new THREE.Mesh(new THREE.ConeGeometry(1.6, 1.2, 8, 1, true), new THREE.MeshPhongMaterial({ color: 0xff5555, side: THREE.DoubleSide, flatShading: true }));
         chute.position.y = 2.6;
         group.add(chute);
-        const aura = new THREE.Mesh(new THREE.RingGeometry(2.6, 3.1, 48), new THREE.MeshBasicMaterial({ color: 0x66ff88, transparent: true, opacity: 0.5, depthWrite: false }));
+        const aura = new THREE.Mesh(groundRing(x, z, 2.6, 3.1), new THREE.MeshBasicMaterial({ color: 0x66ff88, transparent: true, opacity: 0.5, depthWrite: false }));
         aura.rotation.x = -Math.PI / 2;
         aura.position.y = 0.12;
         aura.visible = false;
@@ -1578,7 +1629,7 @@
         const groundY = terrainHeight(x, z);
         const RADIUS = 4.5;
 
-        const warn = new THREE.Mesh(new THREE.RingGeometry(RADIUS - 0.35, RADIUS, 48), new THREE.MeshBasicMaterial({ color: 0xff4444, transparent: true, opacity: 0.8, depthWrite: false }));
+        const warn = new THREE.Mesh(groundRing(x, z, RADIUS - 0.35, RADIUS), new THREE.MeshBasicMaterial({ color: 0xff4444, transparent: true, opacity: 0.8, depthWrite: false }));
         warn.rotation.x = -Math.PI / 2;
         warn.position.set(x, groundY + 0.15, z);
         scene.add(warn);
@@ -1888,11 +1939,14 @@
 
         if (G.mode === 'winner' && G.winner) {
             G.camAngle += dt * 0.55;
-            desiredTarget.copy(G.winner.position).add(new THREE.Vector3(0, 1.2, 0));
+            desiredTarget.copy(G.winner.position);
+            // Track the floor under the dance instead of bouncing the camera with each hop.
+            desiredTarget.y = terrainHeight(desiredTarget.x, desiredTarget.z) + 0.5;
+            const orbit = camera.aspect < 1 ? 5.2 : 6.5;
             desiredPos.set(
-                desiredTarget.x + Math.cos(G.camAngle) * 8,
-                desiredTarget.y + 3.4,
-                desiredTarget.z + Math.sin(G.camAngle) * 8
+                desiredTarget.x + Math.cos(G.camAngle) * orbit,
+                desiredTarget.y + 3.1,
+                desiredTarget.z + Math.sin(G.camAngle) * orbit
             );
         } else {
             G.camAngle += dt * (G.mode === 'battle' ? 0.085 : 0.06);

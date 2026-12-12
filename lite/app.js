@@ -58,6 +58,7 @@ const elements = {
   sourceCount: document.getElementById('source-count'),
   sessionOpen: document.getElementById('session-open'),
   sessionStatus: document.getElementById('session-status'),
+  chatTestStatus: document.getElementById('chat-test-status'),
   sourceList: document.getElementById('source-list'),
   activitySection: document.getElementById('activity'),
   activityLog: document.getElementById('activity-log'),
@@ -582,6 +583,8 @@ function sanitizeActivityHtml(input) {
 }
 
 function updateSessionStatus(message, tone = 'info', target = elements.sessionStatus) {
+  if (!target) return;
+  delete target.dataset.testId;
   target.hidden = !message;
   target.textContent = message;
   target.dataset.tone = tone;
@@ -746,6 +749,7 @@ function startSession(sessionId) {
   updateSessionLink(value);
 
   if (previous) {
+    if (previous !== value) updateSessionStatus('', 'info', elements.chatTestStatus);
     updateSessionStatus(previous !== value ? 'Session changed. Copy the updated overlay link into OBS.' : 'Session ID saved.');
   }
 
@@ -1796,26 +1800,38 @@ function handleRelayMessage(message) {
   });
 }
 
-function handleSendTestMessage() {
+let chatTestTimer;
+function handleSendTestMessage(target = elements.sessionStatus) {
   if (!messenger.getSessionId()) {
     updateSessionStatus('Start a session before sending a test message.', 'warn');
     return;
   }
 
   const message = createTestMessage();
-  messenger.send(message);
+  if (isStandaloneOverlay) {
+    messenger.send(message);
+    return;
+  }
+
   handleRelayMessage(message);
-
-  addActivity({
-    plugin: 'system',
-    message: `Sent test message (${message.type || 'test'})`,
-    detail: message,
-    timestamp: Date.now()
+  clearTimeout(chatTestTimer);
+  updateSessionStatus('', 'info', elements.chatTestStatus);
+  // A later test, copy or settings change owns its own feedback.
+  target.dataset.testId = message.id;
+  messenger.send(message, state => {
+    if (target.dataset.testId !== message.id) return;
+    if (state === 'waiting') {
+      updateSessionStatus('Waiting for a connection. Check that your overlay is open.', 'info', target);
+      target.dataset.testId = message.id;
+    } else if (state === 'expired') {
+      updateSessionStatus('Local preview only. Open your overlay and test again.', 'warn', target);
+      if (target === elements.chatTestStatus) {
+        chatTestTimer = setTimeout(() => updateSessionStatus('', 'info', target), 6000);
+      }
+    } else {
+      updateSessionStatus(target === elements.chatTestStatus ? '' : 'Test sent. Check your overlay.', 'info', target);
+    }
   });
-
-  updateSessionStatus(messenger.ready
-    ? 'Test sent. Check your open overlay.'
-    : 'Test queued. Keep this page open and check your overlay.');
 }
 
 function updateEmptyHint() {
@@ -1994,6 +2010,7 @@ function mountAllPlugins() {
 
 function swapYoutubePlugin(useStreaming) {
   const previous = pluginMap.get('youtube');
+  const recentMessages = previous?.recentMessages;
   const sessionId = messenger.getSessionId();
   const optionsOpen = previous && previous.settingsNode && !previous.settingsNode.hidden;
 
@@ -2007,6 +2024,7 @@ function swapYoutubePlugin(useStreaming) {
 
   const remaining = plugins.filter((plugin) => plugin.id !== 'youtube');
   const next = createYoutubePluginInstance(useStreaming);
+  if (recentMessages) next.recentMessages = recentMessages;
   if (previous && previous.manualId) next.manualId = previous.manualId;
 
   plugins = [next, ...remaining];
@@ -2227,7 +2245,7 @@ function init() {
     const configured = storage.get('obs.overlayConfigured', false) === true;
     setOverlaySetup(!configured);
     document.getElementById('overlay-show').addEventListener('click', () => setOverlaySetup(false));
-    document.getElementById('overlay-test').addEventListener('click', handleSendTestMessage);
+    document.getElementById('overlay-test').addEventListener('click', () => handleSendTestMessage());
   }
   document.querySelectorAll('[data-copy]').forEach(button => {
     const field = document.getElementById(button.dataset.copy);
@@ -2257,7 +2275,7 @@ function init() {
   elements.sessionApply.addEventListener('click', () => startSession());
   elements.sessionTest?.addEventListener('click', () => handleSendTestMessage());
   elements.activityEmpty.querySelector('#chat-test').addEventListener('click', () => {
-    handleSendTestMessage();
+    handleSendTestMessage(elements.chatTestStatus || elements.sessionStatus);
     elements.activityLog.focus({ preventScroll: true });
   });
   elements.activityClear.addEventListener('click', clearActivity);

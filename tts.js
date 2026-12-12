@@ -1090,7 +1090,12 @@ TTS.configure = function(urlParams) {
         }
     }
 
-    if (window.location.protocol === "moz-extension:" && ["kokoro", "kitten", "piper"].includes(TTS.TTSProvider)) {
+    TTS.compactVoices = {};
+    ['phonon', 'nanoedge', 'kale', 'mesm', 'kittenpico'].forEach(function(provider) {
+        TTS.compactVoices[provider] = urlParams.get(provider + 'voice') || '';
+    });
+    if (window.location.protocol === "moz-extension:" && (["kokoro", "kitten", "piper"].includes(TTS.TTSProvider) ||
+            Object.prototype.hasOwnProperty.call(TTS.compactVoices, TTS.TTSProvider))) {
         TTS.configurationWarning = "This voice engine is not included in the Firefox extension. Using System TTS; select eSpeak or a TTS service for another voice.";
         console.warn(TTS.configurationWarning);
         TTS.TTSProvider = "system";
@@ -1562,6 +1567,14 @@ TTS.speak = function(text, allow = false, options = {}) {
 
     // Use the selected provider
 	switch (TTS.TTSProvider) {
+        case "phonon":
+        case "nanoedge":
+        case "kale":
+        case "mesm":
+        case "kittenpico":
+            if (!TTS.premiumQueueActive) TTS.neuralSpeech(text, TTS.TTSProvider, options);
+            else TTS.queuePremiumTTS(text, allow, options);
+            return;
         case "edge":
             if (!TTS.premiumQueueActive) TTS.edgeTTS(text, options);
             else TTS.queuePremiumTTS(text, allow, options);
@@ -2273,7 +2286,8 @@ TTS.neuralSpeech = async function(text, provider, options) {
         if (!window.SSNNeuralTTS) await import('./shared/tts/neural-client.js');
         if (serial !== TTS.premiumSerial) return;
         if (!TTS.neuralClient) TTS.neuralClient = new window.SSNNeuralTTS.Client();
-        var settings = provider === "kokoro" ? TTS.kokoroSettings : TTS.kittenSettings;
+        var settings = provider === "kokoro" ? TTS.kokoroSettings : provider === "kitten" ? TTS.kittenSettings :
+            { voice: TTS.compactVoices && TTS.compactVoices[provider], stream: true };
         var result = await TTS.neuralClient.speak({
             engine: provider, text: text, model: settings.model || "nano",
             voice: TTS.getVoiceOverride(options) || settings.voiceName || settings.voice,

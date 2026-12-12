@@ -2,6 +2,12 @@
 
 Always call `ssapp_get_capabilities` or `GET /api/v1/capabilities`. Its command list is authoritative, including when development builds share an application version.
 
+## Multistream video inputs and monitoring
+
+Minimum is the updated SSApp 0.4.66 with API 1.7.0 and MCP 1.6.0. Check for `getRestreamStatus`, `listRestreamInputs` and `setRestreamInput`. These add on-demand playback and upload diagnostics, saved video and browser session discovery, confirmed preview selection and optional local RTMP receiver setup. See [Multistream video](control-api.md#multistream-video).
+
+The same minimum applies to the optional `youtubeHeight` input preference and the `quality`, `output` and `backlog` destination fields. Check the `setRestreamInput` schema for `youtubeHeight` before using it.
+
 ## X Live API capture
 
 - Minimum for the built-in X relay is the updated SSApp 0.4.51 with matching Social Stream sources. Check that the X platform advertises `websocket` before selecting it.

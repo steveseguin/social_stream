@@ -84,25 +84,32 @@
 
             <div class="guide-card">
                 <h2 id="builtin">Built-in voices (nothing to install)</h2>
-                <p>These run inside SSN in your browser. No server, Docker, or API key.</p>
+                <p>Choose a provider under <strong>Text-to-Speech</strong>, pick a voice and click <strong>Test</strong>. Speech runs on your computer without a server or API key.</p>
                 <table class="guide-table guide-table-stack">
                     <thead><tr><th>Voice</th><th>Sound</th><th>Computer load</th><th>Link value</th></tr></thead>
                     <tbody>
                         <tr><td data-label="Voice">Kokoro</td><td data-label="Sound">Excellent</td><td data-label="Computer load">Medium. Faster with a GPU.</td><td data-label="Link value"><code>ttsprovider=kokoro</code></td></tr>
                         <tr><td data-label="Voice">Piper</td><td data-label="Sound">Very good</td><td data-label="Computer load">Low. CPU only.</td><td data-label="Link value"><code>ttsprovider=piper</code></td></tr>
                         <tr><td data-label="Voice">Kitten</td><td data-label="Sound">Good</td><td data-label="Computer load">Very low. CPU only.</td><td data-label="Link value"><code>ttsprovider=kitten</code></td></tr>
+                        <tr><td data-label="Voice">Phonon 31M</td><td data-label="Sound">37 English voices, including characters</td><td data-label="Computer load">CPU. Starts speaking as it generates.</td><td data-label="Link value"><code>ttsprovider=phonon</code></td></tr>
+                        <tr><td data-label="Voice">mesm-tts</td><td data-label="Sound">10 English voices</td><td data-label="Computer load">CPU. Starts speaking as it generates.</td><td data-label="Link value"><code>ttsprovider=mesm</code></td></tr>
+                        <tr><td data-label="Voice">Nano Edge Standalone</td><td data-label="Sound">28 US and UK English voices</td><td data-label="Computer load">CPU only.</td><td data-label="Link value"><code>ttsprovider=nanoedge</code></td></tr>
+                        <tr><td data-label="Voice">Kale Nano</td><td data-label="Sound">10 English voices</td><td data-label="Computer load">CPU only.</td><td data-label="Link value"><code>ttsprovider=kale</code></td></tr>
+                        <tr><td data-label="Voice">Kitten TTS 2 Pico</td><td data-label="Sound">30 voices in 8 languages</td><td data-label="Computer load">CPU only.</td><td data-label="Link value"><code>ttsprovider=kittenpico</code></td></tr>
                         <tr><td data-label="Voice">eSpeak-NG</td><td data-label="Sound">Robotic</td><td data-label="Computer load">Minimal. CPU only.</td><td data-label="Link value"><code>ttsprovider=espeak</code></td></tr>
                     </tbody>
                 </table>
                 <h3 id="quick-setup">Set it up in 4 steps</h3>
                 <ol class="guide-steps">
-                    <li>Add <code>&amp;speech=en-US&amp;ttsprovider=kokoro</code> to your <code>dock.html</code> link. (Or <code>piper</code>, <code>kitten</code>, <code>espeak</code>.)</li>
+                    <li>Add <code>&amp;speech=en-US&amp;ttsprovider=kokoro</code> to your <code>dock.html</code> link. Replace <code>kokoro</code> with any provider value above.</li>
                     <li>Add that link to OBS as a <strong>Browser Source</strong>. That's the page that makes the sound.</li>
                     <li>In its properties, turn on <strong>Control audio via OBS</strong>.</li>
                     <li>Send a short test chat, like <code>Testing local TTS</code>.</li>
                 </ol>
                 <pre>dock.html?session=YOUR_SESSION&amp;speech=en-US&amp;ttsprovider=kokoro</pre>
-                <div class="warning-note"><strong>First use is slow.</strong> Kokoro and Piper download their models first (about 50&ndash;200 MB). Later loads reuse them, but still take a moment to start. OBS keeps its own copy, separate from Chrome.</div>
+                <p>For English, try <strong>mesm-tts</strong> or <strong>Phonon 31M</strong> if you want speech to start quickly. For Kitten TTS 2 Pico, the voice sets the language. Choose English, French, German, Hindi, Italian, Portuguese, Russian or Spanish.</p>
+                <pre>dock.html?session=YOUR_SESSION&amp;speech=es-ES&amp;ttsprovider=kittenpico&amp;kittenpicovoice=es-sofia</pre>
+                <div class="warning-note"><strong>First use is slow.</strong> Allow time for the selected voice and model to download. OBS keeps its own copy, separate from Chrome and the desktop app.</div>
                 <p>Voices, speed, and other languages: <a href="tts.html#premium-options">provider settings</a>. Prefer clicking? Use the <a href="tts-setup-guide.html">setup guide</a>.</p>
             </div>
 

@@ -2356,6 +2356,18 @@ export const URL_PARAMETER_GROUPS = Object.freeze([
         ]
       },
       {
+        "title": "Local CPU voices",
+        "slug": "local-cpu-voices",
+        "description": "Set ttsprovider to the model and choose its voice. The model downloads on first use.",
+        "items": [
+          { "key": "phononvoice", "displayName": "phononvoice", "aliases": ["phononvoice"], "values": "voice ID", "description": "Phonon 31M voice, such as zoey with ttsprovider=phonon." },
+          { "key": "mesmvoice", "displayName": "mesmvoice", "aliases": ["mesmvoice"], "values": "voice ID", "description": "mesm-tts voice, such as heart with ttsprovider=mesm." },
+          { "key": "nanoedgevoice", "displayName": "nanoedgevoice", "aliases": ["nanoedgevoice"], "values": "voice ID", "description": "Nano Edge Standalone voice, such as af_heart with ttsprovider=nanoedge." },
+          { "key": "kalevoice", "displayName": "kalevoice", "aliases": ["kalevoice"], "values": "voice ID", "description": "Kale Nano voice, such as kenzie with ttsprovider=kale." },
+          { "key": "kittenpicovoice", "displayName": "kittenpicovoice", "aliases": ["kittenpicovoice"], "values": "voice ID", "description": "Kitten TTS 2 Pico voice, such as es-sofia with ttsprovider=kittenpico." }
+        ]
+      },
+      {
         "title": "Edge Natural TTS Parameters",
         "slug": "edge-natural-tts-parameters",
         "description": "Select ttsprovider=edge and keep the SSApp desktop app open in the same session. Speech text is sent to Microsoft.",

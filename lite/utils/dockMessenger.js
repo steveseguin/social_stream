@@ -51,6 +51,8 @@ export class DockMessenger {
     this.frame = frame;
     this.sessionId = null;
     this.pending = [];
+    this.receivers = new Set();
+    this.waitingTests = [];
     this.ready = false;
     this.flushTimer = null;
     this.retryCounts = new WeakMap();
@@ -68,6 +70,7 @@ export class DockMessenger {
       this.ready = true;
       this.debugLog('Dock iframe loaded', { pending: this.pending.length });
       this.flush();
+      this.flushTests();
     });
 
     window.addEventListener('message', this.handleWindowMessage, false);
@@ -75,6 +78,10 @@ export class DockMessenger {
 
   setSessionId(sessionId, { dockParams = '' } = {}) {
     const trimmed = (sessionId || '').trim();
+    if (trimmed && trimmed === this.sessionId && this.frame.src) return;
+    this.receivers.clear();
+    this.waitingTests.forEach(test => clearTimeout(test.timer));
+    this.waitingTests = [];
     if (!trimmed) {
       this.pending = [];
       this.retryCounts = new WeakMap();
@@ -86,10 +93,6 @@ export class DockMessenger {
       this.ready = false;
       this.frame.removeAttribute('src');
       this.frame.hidden = true;
-      return;
-    }
-
-    if (trimmed === this.sessionId && this.frame.src) {
       return;
     }
 
@@ -112,12 +115,40 @@ export class DockMessenger {
     return this.sessionId;
   }
 
-  send(message) {
+  send(message, testStatus) {
     if (!this.sessionId) {
       throw new Error('Cannot send message without an active session.');
     }
 
+    // A loaded relay can still have no open data channel. Only explicit
+    // previews wait for one. Never replay live chat to a later viewer.
+    if (testStatus && (!this.ready || !this.receivers.size)) {
+      const test = { message, testStatus, expires: Date.now() + 10000 };
+      test.timer = window.setTimeout(() => {
+        const index = this.waitingTests.indexOf(test);
+        if (index < 0) return;
+        this.waitingTests.splice(index, 1);
+        testStatus('expired');
+      }, 10000);
+      this.waitingTests.push(test);
+      testStatus('waiting');
+      return;
+    }
     this.dispatch({ kind: 'overlay', payload: message });
+    if (testStatus) testStatus('sent');
+  }
+
+  flushTests() {
+    if (!this.ready || !this.receivers.size) return;
+    for (const test of this.waitingTests.splice(0)) {
+      clearTimeout(test.timer);
+      if (Date.now() >= test.expires) {
+        test.testStatus('expired');
+        continue;
+      }
+      this.dispatch({ kind: 'overlay', payload: test.message });
+      test.testStatus('sent');
+    }
   }
 
   sendDelete(message) {
@@ -277,7 +308,16 @@ export class DockMessenger {
     if (!this.frame || event.source !== this.frame.contentWindow) {
       return;
     }
-    const payload = extractOverlayPayload(event.data);
+    const data = event.data;
+    if (data && data.UUID && event.origin === 'https://vdo.socialstream.ninja') {
+      if (data.action === 'push-connection-info' && data.value) {
+        this.receivers.add(data.UUID);
+        this.flushTests();
+      } else if ((data.action === 'push-connection' || data.action === 'new-push-connection') && data.value === false) {
+        this.receivers.delete(data.UUID);
+      }
+    }
+    const payload = extractOverlayPayload(data);
     if (payload === null || payload === undefined) {
       return;
     }

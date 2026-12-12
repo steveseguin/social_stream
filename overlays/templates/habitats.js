@@ -447,8 +447,10 @@
 		// rings on the surface
 		var RN = 72, rx = new Float32Array(RN), ry = new Float32Array(RN), rAge = new Float32Array(RN), rLife = new Float32Array(RN), rMax = new Float32Array(RN), rA = new Float32Array(RN), rNext = 0, rainAcc = 0;
 		for (i = 0; i < RN; i++) { rLife[i] = 1; rAge[i] = 2; }
-		function ring(x, y, max, life, a, delay) {
+		var drops = new Uint8Array(RN);
+		function ring(x, y, max, life, a, delay, drop) {
 			var j = rNext; rNext = (rNext + 1) % RN;
+			drops[j] = drop ? 1 : 0;
 			rx[j] = x; ry[j] = y; rMax[j] = max; rLife[j] = life; rA[j] = a; rAge[j] = -(delay || 0);
 		}
 
@@ -845,8 +847,14 @@
 			}
 			// rings where a fish touched the surface, or rain fell
 			if (rainy) {
-				rainAcc += dts * 22 * S.life * K.clamp(W / 1920, 0.4, 1);
-				while (rainAcc >= 1) { rainAcc -= 1; x = Math.random() * W; y = Math.random() * 1080; a = K.rnd(20, 54); ring(x, y, a, K.rnd(0.8, 1.3), 0.7, 0); if (Math.random() < 0.4) { ring(x, y, a * 0.55, 0.9, 0.5, 0.18); } }
+				// A shower builds and eases. Schedule each ripple at the end of its drop.
+				var shower = 0.5 + 0.32 * Math.sin(T * 0.19) + 0.18 * Math.sin(T * 0.41);
+				rainAcc += dts * (9 + 26 * shower) * S.life * K.clamp(W / 1920, 0.4, 1);
+				while (rainAcc >= 1) {
+					rainAcc -= 1; x = Math.random() * W; y = Math.random() * 1080; a = K.rnd(20, 54);
+					ring(x, y, a, K.rnd(0.8, 1.3), 0.7, 0.24, true);
+					if (Math.random() < 0.4) { ring(x, y, a * 0.55, 0.9, 0.5, 0.42); }
+				}
 			}
 			for (j = 0; j < RN; j++) {
 				if (rAge[j] >= rLife[j]) { continue; }
@@ -860,7 +868,7 @@
 			// petals and leaves riding the slow drift of the surface
 			for (j = 0; j < drifters.length; j++) {
 				p = drifters[j];
-				p.x += (7 + 3 * Math.sin(T * 0.11 + p.ph)) * dts; p.y += (3.4 + 2.6 * Math.sin(T * 0.09 + p.ph * 2)) * dts; p.rot += p.vr * dts;
+				p.x += (7 + 3 * Math.sin(T * 0.11 + p.ph) + (rainy ? 14 * shower * shower : 0)) * dts; p.y += (3.4 + 2.6 * Math.sin(T * 0.09 + p.ph * 2)) * dts; p.rot += p.vr * dts;
 				if (p.x > W + 40) { p.x = -40; p.y = Math.random() * 1080; } if (p.y > 1120) { p.y = -40; p.x = Math.random() * W; }
 				c = Math.cos(p.rot) * k * p.s; s = Math.sin(p.rot) * k * p.s;
 				g.setTransform(c, s, -s, c, k * p.x, k * (p.y - sc.top)); g.drawImage(petalSpr[p.k], -24, -24);
@@ -922,6 +930,19 @@
 			}
 			for (j = 0; j < flies.length; j++) { flies[j].step(dts, W); flies[j].shadow(g); }
 			for (j = 0; j < flies.length; j++) { flies[j].draw(g, k); }
+			if (rainy && shower > 0.5 && !slow) {
+				// Draw the incoming drops from their pending surface rings, above the lily pads.
+				g.save(); g.strokeStyle = "#e3f6ff"; g.lineWidth = 2;
+				g.globalAlpha = (shower - 0.5) * 0.85;
+				g.beginPath();
+				for (j = 0; j < RN; j++) {
+					if (rAge[j] >= 0 || !drops[j]) { continue; }
+					a = -rAge[j] / 0.24;
+					x = rx[j] - 44 * a; y = ry[j] - 148 * a;
+					g.moveTo(x, y); g.lineTo(x - 10 * (1 - a), y - 34 * (1 - a));
+				}
+				g.stroke(); g.restore();
+			}
 			// the branch overhead, stirring
 			L = branchLayer(W); r = L.wu;
 			x = (corner === 1 ? W - r + 30 : -30) + 5 * Math.sin(T * 0.41) + 3 * Math.sin(T * 0.23 + 1); y = (corner === 2 ? 1080 - L.hu + 30 : -30) + 3 * Math.sin(T * 0.33);
@@ -1302,6 +1323,44 @@
 			g.restore();
 		}
 
+		// A pair of butterflies occasionally crosses a clearing, dipping and climbing together.
+		var flutterTime = 0, crossing = 0, flutterWait = 9, wing;
+		function butterflies(g, dt, W) {
+			flutterWait -= dt;
+			if (flutterWait > 0) { return; }
+			flutterTime += dt;
+			var duration = 5 + W / 190, j, t, x, y, beat, s;
+			if (flutterTime > duration + 1.5) {
+				flutterTime = 0; crossing++;
+				flutterWait = K.rnd(18, 44) / K.clamp(S.life, 0.4, 2);
+				return;
+			}
+			if (!wing) {
+				wing = K.bake(128, 104, function (c) {
+					c.fillStyle = night ? "#c4e9ff" : fall ? "#ffe7a8" : "#ffaf3e";
+					c.strokeStyle = night ? "#527dc0" : "#542d1e"; c.lineWidth = 6;
+					c.beginPath(); c.moveTo(33, 52); c.bezierCurveTo(5, 24, 60, 4, 113, 10);
+					c.bezierCurveTo(110, 40, 82, 55, 72, 56); c.bezierCurveTo(97, 96, 22, 110, 30, 62); c.closePath(); c.fill(); c.stroke();
+					c.lineWidth = 3; c.beginPath(); c.moveTo(28, 60); c.lineTo(74, 55); c.moveTo(28, 60); c.lineTo(99, 21); c.stroke();
+					c.fillStyle = "#fff9dd"; c.beginPath(); c.arc(86, 20, 6, 0, TAU); c.arc(56, 77, 5, 0, TAU); c.fill();
+				});
+			}
+			for (j = 0; j < (S.life < 0.65 ? 1 : 2); j++) {
+				t = flutterTime - j * 1.35;
+				if (t < 0 || t > duration) { continue; }
+				x = (W + 160) * t / duration - 80;
+				y = 574 + 82 * Math.sin(t * 1.36 + crossing) - j * 64 + 18 * Math.sin(t * 3.47);
+				beat = Math.sin(28 * t + Math.sin(2 * t) * 3);
+				g.save();
+				if (crossing % 2) { g.translate(W, 0); g.scale(-1, 1); }
+				g.translate(x, y); g.rotate(0.34 * Math.cos(t * 1.36 + crossing));
+				s = (j ? 0.78 : 1) * (1 + 0.16 * Math.sin(t * 1.8)); g.scale(s, s);
+				if (night) { g.drawImage(flySpr, -38, -38, 76, 76); }
+				g.fillStyle = night ? "#c6ebff" : "#321e19"; g.beginPath(); g.ellipse(0, 0, 10, 2.5, 0, 0, TAU); g.fill();
+				g.scale(1, 0.57 + 0.43 * beat); g.drawImage(wing, -16, -26, 36, 30);
+				g.scale(1, -0.68); g.drawImage(wing, -16, -26, 36, 30); g.restore();
+			}
+		}
 		// ---- birds crossing, motes in the light, falling leaves, fireflies
 		var birds = [], birdWait = K.rnd(3, 9), birdC = css(mx(dark, sunHaze, 0.45));
 		function drawBirds(g, dt, W) {
@@ -1387,6 +1446,7 @@
 			}
 			g.globalAlpha = 1; g.globalCompositeOperation = "source-over";
 			trees(g, LAY[3], k, step, slow);
+			butterflies(g, dts, W);
 			if (FN) {
 				g.globalCompositeOperation = "lighter";
 				for (j = 0; j < FN; j++) {
@@ -2154,6 +2214,24 @@
 			for (j = 0; j < TWN; j++) {
 				a = 0.5 + 0.5 * Math.sin((T + T0) * (0.6 + 2.2 * twk[j * 4 + 2]) + twk[j * 4 + 3] * 40); r = 7 + 12 * twk[j * 4 + 2] * a;
 				g.globalAlpha = 0.25 + 0.75 * a; g.drawImage(twSpr, twk[j * 4] * W - r / 2, twk[j * 4 + 1] * twk[j * 4 + 1] * (HZ - 40) - r / 2, r, r);
+			}
+			// A brief meteor shower behind the planet. The streaks share a radiant, not a speed.
+			var shower = (T + 48) % 62;
+			if (shower < 5) {
+				g.save(); g.lineCap = "round";
+				for (j = 0; j < Math.min(9, 3 + 3 * S.life); j++) {
+					a = (shower - j * 0.46) / (0.76 + 0.15 * (j % 3));
+					if (a <= 0 || a >= 1) { continue; }
+					x = W * (0.38 + 0.59 * ((j * 0.618 + Math.floor(T / 62) * 0.39) % 1)) - 380 * a;
+					y = 30 + (j * 137 % 280) + a * (164 + j * 16);
+					g.globalAlpha = 0.88 * Math.sin(Math.PI * a);
+					g.drawImage(satSpr, x - 11, y - 11, 22, 22);
+					for (r = 0; r < 6; r++) {
+						g.strokeStyle = "rgba(196,224,255," + (0.72 - r * 0.12) + ")"; g.lineWidth = 2.7 - 0.4 * r;
+						g.beginPath(); g.moveTo(x, y); x += 18; y -= 7.8 + j * 0.76; g.lineTo(x, y); g.stroke();
+					}
+				}
+				g.restore();
 			}
 			// the satellite
 			sat.t -= dts;

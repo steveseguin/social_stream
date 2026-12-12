@@ -16,6 +16,7 @@ const REDIRECT_KEY = 'youtube.redirectUri';
 const DEFAULT_CLIENT_ID = '689627108309-isbjas8fmbc7sucmbm7gkqjapk7btbsi.apps.googleusercontent.com';
 const SUBSCRIBER_CACHE_KEY = 'youtube.subscriberCache';
 const SUBSCRIBER_CACHE_LIMIT = 200;
+const CHAT_HISTORY_LIMIT = 2000;
 const SUBSCRIBER_POLL_INTERVAL = 120000;
 
 const AUTH_BASE_URL = 'https://sso.socialstream.ninja/youtube';
@@ -73,6 +74,24 @@ function buildCanonicalRedirectUri() {
 }
 
 
+function readVideoId(value) {
+  const input = value.trim();
+  if (!/^https?:\/\//i.test(input)) return input;
+  try {
+    const url = new URL(input);
+    const host = url.hostname.replace(/^(www\.|m\.)/, '');
+    const parts = url.pathname.split('/');
+    let video = '';
+    if (host === 'youtu.be') video = parts[1];
+    if (host === 'youtube.com') {
+      if (parts[1] === 'watch' || parts[1] === 'live_chat') video = url.searchParams.get('v');
+      else if (['live', 'shorts', 'embed'].includes(parts[1])) video = parts[2];
+    }
+    if (video && /^[\w-]{11}$/.test(video)) return video;
+  } catch (_) {}
+  return input;
+}
+
 export class YoutubePlugin extends BasePlugin {
   constructor(options) {
     const { useStreaming = false, onStreamingPreferenceChange = null } = options || {};
@@ -97,6 +116,7 @@ export class YoutubePlugin extends BasePlugin {
     this.channelInfo = storage.get(CHANNEL_KEY, null);
     this.pollTimer = null;
     this.pollGeneration = 0;
+    this.recentMessages = new Set();
     this.discoveryTimer = null;
     this.discovery = null;
     this.waitDelay = 15000;
@@ -198,10 +218,14 @@ export class YoutubePlugin extends BasePlugin {
 
     const chatInput = document.createElement('input');
     chatInput.type = 'text';
-    chatInput.placeholder = 'Find my live broadcast';
+    chatInput.autocomplete = 'off';
+    chatInput.autocapitalize = 'off';
+    chatInput.spellcheck = false;
+    chatInput.placeholder = 'Paste a link or leave blank for auto';
     chatInput.value = this.manualId;
     chatInput.addEventListener('change', () => {
-      const newValue = chatInput.value.trim();
+      const newValue = readVideoId(chatInput.value);
+      chatInput.value = newValue;
       if (newValue === this.manualId) return;
       this.manualId = newValue;
       if (!newValue) remember.checked = false;
@@ -216,6 +240,12 @@ export class YoutubePlugin extends BasePlugin {
       }
     });
 
+    chatInput.addEventListener('keydown', event => {
+      if (event.key !== 'Enter' || event.isComposing) return;
+      event.preventDefault();
+      chatInput.blur();
+      if (this.state === 'idle' || this.state === 'error') this.handleConnect();
+    });
     chatRow.append(chatLabel, chatInput);
     container.append(chatRow);
 
@@ -563,6 +593,7 @@ export class YoutubePlugin extends BasePlugin {
 
   disable() {
     this.cancelDiscovery();
+    this.recentMessages = new Set();
     this.waitDelay = 15000;
     this.stopListening();
     this.nextPageToken = null;
@@ -862,7 +893,7 @@ export class YoutubePlugin extends BasePlugin {
     let manualLegacy = false;
 
     if (this.chatIdInput && this.chatIdInput.value.trim()) {
-      manualId = this.chatIdInput.value.trim();
+      manualId = readVideoId(this.chatIdInput.value);
       manualSource = 'manual';
       manualLegacy = false;
     } else if ((this.liveChatId && this.liveChatId.trim()) && (!bypassStoredManual || this.chatIdSource !== 'manual')) {
@@ -1082,6 +1113,11 @@ export class YoutubePlugin extends BasePlugin {
   }
 
   reportError(error) {
+    if (error?.endpoint === 'liveBroadcasts' &&
+        (error.reason === 'liveStreamingNotEnabled' || /not enabled for live streaming/i.test(error.message))) {
+      error.message = "This account can't broadcast yet. Paste a live YouTube link below and choose Connect.";
+      this.toggleSettings(true);
+    }
     if (this.isLiveChatInactiveError(error) && this.beginLiveChatRecovery({ reason: error })) {
       return;
     }
@@ -1900,6 +1936,14 @@ export class YoutubePlugin extends BasePlugin {
       return;
     }
     const { silent = true, note = null } = options;
+    // Both APIs return recent history on startup. Gifts can reuse an ID
+    // at a different time, so keep those occurrences distinct.
+    const recent = this.recentMessages;
+    const key = message.sourceId && this.liveChatId && JSON.stringify([
+      this.messenger.getSessionId?.(), this.liveChatId, message.sourceId,
+      message.raw?.snippet?.publishedAt ? message.timestamp : null
+    ]);
+    if (key && recent.has(key)) return;
 
     if (typeof message.previewText !== 'string' || !message.previewText.length) {
       // textonly=true carries literal chatmessage text: do not HTML-parse/encode it or add emotes. HTML mode uses the provider/adapter safety boundary; Lite bypasses background.js.
@@ -1918,6 +1962,12 @@ export class YoutubePlugin extends BasePlugin {
     const publishOptions = { silent, preview: this.formatChatPreview(message) };
     if (note) {
       publishOptions.note = note;
+    }
+    // Emote loading may have overlapped a change of capture mode.
+    if (key) {
+      if (recent.has(key)) return;
+      recent.add(key);
+      if (recent.size > CHAT_HISTORY_LIMIT) recent.delete(recent.values().next().value);
     }
     this.publish(message, publishOptions);
   }
