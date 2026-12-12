@@ -85,7 +85,7 @@
 					ctx.putImageData(image,(angle*4+wheel)*64,0);
 				}
 			});
-			return {id:r.id,label:r.label,game:'Mario Kart 64',image:cv.toDataURL(),frames:r.views.length*4,height:95,ability:'Power slide',
+			return {id:r.id+'kart',alias:r.id,label:r.label+' (Kart)',game:'Mario Kart 64',image:cv.toDataURL(),frames:r.views.length*4,height:95,ability:'Power slide',
 				clips:{idle:[[0,14]],walk:[[4,5],[5,5],[6,5],[7,5]],run:[[4,3],[5,3],[6,3],[7,3]],special:[[8,5],[12,5],[16,5],[20,5],[24,5]],dance:[[4,8],[8,8],[12,8],[8,8]]}};
 		})};
 	}

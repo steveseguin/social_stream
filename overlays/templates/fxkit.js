@@ -272,6 +272,27 @@
 	};
 	K.CANVAS_FIELD = { key: "canvas", label: "Made for", type: "select", group: "Style", default: "wide", options: [["wide", "Landscape stream (16:9)"], ["tall", "Vertical stream (9:16)"]], help: "Only changes the preview and the suggested source size. The overlay adapts to whatever size the source is." };
 	K.stageSize = function (c, thumb) { return c.canvas === "tall" ? (thumb ? [540, 960] : [1080, 1920]) : (thumb ? [960, 540] : [1920, 1080]); };
+	// Break screens read wall time so a suspended browser source catches up when it returns.
+	K.breakClockFields = [
+		{ key: "clock", label: "Clock", type: "select", group: "Text", default: "",
+			options: [["", "Off"], ["12", "Local time (12 hour)"], ["24", "Local time (24 hour)"], ["timer", "Countdown"]] },
+		{ key: "countminutes", label: "Countdown minutes", type: "number", group: "Text", default: 5, min: 0.5, max: 600, step: 0.5, show: { clock: "timer" } },
+		{ key: "endtext", label: "When time is up", type: "text", group: "Text", default: "Back shortly", show: { clock: "timer" } }
+	];
+	K.breakClock = function (c) {
+		var end = Date.now() + c.countminutes * 60000, last, text;
+		return function () {
+			if (!c.clock) return "";
+			var now = Date.now();
+			var tick = c.clock === "timer" ? Math.ceil((end - now) / 1000) : Math.floor(now / 60000);
+			if (tick !== last) {
+				last = tick;
+				if (c.clock === "timer") text = tick > 0 ? SSO.formatDuration(tick * 1000) : c.endtext;
+				else text = SSO.formatTime(SSO.zonedParts(new Date(now), ""), c.clock === "12", false);
+			}
+			return text;
+		};
+	};
 	K.fontOptions = function (label) { return [["", label || "Match the look"]].concat(SSO.FONTS.slice(1)); };
 
 	// ---------------------------------------------------------------- stage (transparent moments)

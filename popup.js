@@ -9679,7 +9679,7 @@ function updateSettings(ele, sync = true, value = null) {
 
     // Restore the fields on startup. Only the selected game or chat preset owns their URL options.
     if ((ele.dataset.param20 || ele.dataset.optionparam20 || ele.dataset.textparam20 || ele.dataset.param30 || ele.dataset.optionparam30) && ele.closest) {
-        const group = ele.closest("#turbobluff-config, #echokeep-config, #honeycomb-config, #break-puzzles-config, #chat-races-config, #rotation-config, #pixelpals-config, #homepage-chat-options");
+        const group = ele.closest("#turbobluff-config, #echokeep-config, #honeycomb-config, #lanternlake-config, #fossilclub-config, #shuttersafari-config, #break-puzzles-config, #chat-races-config, #rotation-config, #pixelpals-config, #homepage-chat-options");
         if (group && group.style.display === "none") return;
     }
     // Keep the existing simpletts2 setting while presenting a positive name switch.
@@ -16550,7 +16550,7 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 		const crowdConfig = document.getElementById('walking-crowd-config');
 		const palsTheme = document.getElementById('pixelpals-theme');
 		function usesConsolePals() {
-			return palsTheme.value === 'nes' || palsTheme.value === 'n64';
+			return palsTheme.value === 'nes' || palsTheme.value === 'n64' || palsTheme.value === 'crossover';
 		}
 		function activePalsField(field) {
 			if (field.id === 'pixelpals-sprites') return !usesConsolePals();

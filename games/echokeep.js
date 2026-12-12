@@ -5,7 +5,7 @@
 (function () {
 	'use strict';
 	var R = window.SSNRetro, K = window.SSNArcade, g = R.g, text = R.text, box = R.box;
-	var timer = R.timer(K.demo ? 5 : K.num('casttime', 25, 5, 180)), host = { name: 'Host' };
+	var timer = R.timer(K.num('casttime', K.demo ? 5 : 25, 5, 180)), host = { name: 'Host' };
 	var room = 0, cleared = 0, turn, saved, grid, seals, phase, draft, elapsed, demoIndex, runners, runs = new Map();
 	var tiles = 77, home = 38, colors = ['#ffe162','#78ffcf','#ff90bc'], dark = '#16132c', purple = '#342947';
 	var directions = { U:-11, R:1, D:11, L:-1 }, moves = Object.keys(directions), limit = 8;

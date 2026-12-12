@@ -372,6 +372,24 @@ Browse all presets or choose a collection in [Overlay Studio](../../../overlays/
 
 - Presets include the original island, Starting soon and Be right back. Extend scenery fills widescreen, square and vertical sources around the original 4:3 frame. Turn it off for black borders. Set a break message or enable the original sounds. The story follows the local calendar and saves progress in the display browser.
 
+**Pixel field trips** ([how to play](../../chat-games.html#field-trips))
+
+Connect chat, show or hide viewer names and instructions, let the guide play during quiet spells, and set a break message, clock, countdown, weather, time of day, frame rate and canvas orientation.
+
+- [Lantern Lake](../../../overlays/editor.html?t=lanternlake) adjusts seconds to reel in with `reeltime`. [Presets](../../../overlays/#type=lanternlake) include Lantern Lake, Moonlight fishing, Snow over the pier, Fishing break, First cast, Lantern Lake vertical.
+- [Fossil Club](../../../overlays/editor.html?t=fossilclub) adjusts layers per column with `diglayers`. [Presets](../../../overlays/#type=fossilclub) include Fossil Club, Midnight excavation, Red rock canyon, Dig site break, Expedition starting soon, Pocket dig site.
+- [Shutter Safari](../../../overlays/editor.html?t=shuttersafari) adjusts seconds per photo with `snaptime`. [Presets](../../../overlays/#type=shuttersafari) include Shutter Safari, Winter wildlife, Night watch, Forest photo break, Rainforest starting soon, Shutter Safari vertical.
+
+**Pixel Crossing** ([editor](../../../overlays/editor.html?t=pixelcrossing), [presets](../../../overlays/#type=pixelcrossing))
+
+- Choose the railway or ferry, local time or a timed cycle, weather and location, clock or countdown, closing text, caption size and position, colour, direction, speed, interval, detail, canvas and vehicle-only transparency.
+- Presets The Skyline Express, The Skyline Express BRB, Snowbound station, Sunset commuter, Firefly Ferry, Firefly Ferry starting soon, Firefly Ferry BRB, Morning mist on the lake, Commuter along the bottom.
+
+**Pixel Arrival** ([editor](../../../overlays/editor.html?t=pixelarrival), [presets](../../../overlays/#type=pixelarrival))
+
+- Choose a trigger, session, amount range or exact USD amount, train or ferry, name, caption, amount, colour, size, height, direction, canvas and duration.
+- Presets Tip train, New follower ferry, First ride, Bits on the river, Heart line, Share boat, Raid express.
+
 **Idle story screensavers** ([scenes](../../../overlays/templates/quiet-shifts.js))
 
 | Overlay | Setting | Editor |
@@ -383,7 +401,7 @@ Browse all presets or choose a collection in [Overlay Studio](../../../overlays/
 | The Rainhouse Botanist | Tend a rain-spattered glasshouse and discover what grows from a mystery seed. | [Open editor](../../../overlays/editor.html?t=rainhouse) |
 | The Starlight Projectionist | Run a rooftop picture house with hand-tinted films and unexpected guests. | [Open editor](../../../overlays/editor.html?t=starlightcinema) |
 
-Each has a scene-only, Starting soon and Be right back preset. Story discoveries carry over in the same display browser.
+Each has a scene-only, Starting soon and Be right back preset. Set the caption size, position and colour. Choose local time or a countdown with a closing message. Story discoveries carry over in the same display browser.
 
 **TMNT overlays** ([gallery](../../../overlays/index.html#q=TMNT), [scene code](../../../overlays/templates/tmnt.js))
 
@@ -644,8 +662,8 @@ Each overlay has pace, screen and canvas controls. The side-view scenes can rota
 
 **Likes & shares: sticker pop** (`stickerpop`) [Editor](../../../overlays/editor.html?t=stickerpop) / [overlays/templates/thanks.js](../../../overlays/templates/thanks.js)
 
-- Controls `name`, `label`, `art`, `color`, `pos`, `size`, `dim`, `canvas`, `font`, `namesize`, `onload`, `onshow`, `every`, `length`, `sound`, `volume`
-- Presets Heart for a like, Thumbs-up, bottom left, Share arrow, top middle, First message bubble, Paw print, bottom right, Wave hello (vertical)
+- Controls `playon`, `session`, `password`, `name`, `label`, `art`, `color`, `pos`, `size`, `dim`, `canvas`, `font`, `namesize`, `onload`, `onshow`, `every`, `length`, `sound`, `volume`
+- Presets Heart for a like, Thumbs-up, bottom left, Share arrow, top middle, First message bubble, Paw print, bottom right, Wave hello (vertical), Live like heart, Live share arrow
 
 **Mega moment: dragon flyby** (`dragon`) [Editor](../../../overlays/editor.html?t=dragon) / [overlays/templates/megafx.js](../../../overlays/templates/megafx.js)
 
@@ -1016,6 +1034,9 @@ The game name, category and chat example come from [the games catalog](../../../
 
 | Name and page | Category / chat example | Local scripts | URL keys |
 | --- | --- | --- | --- |
+| Lantern Lake / [games/lanternlake.html](../../../games/lanternlake.html) | Cooperative (!cast 1, !cast 2 or !cast 3) | [field-trip.js](../../../games/field-trip.js), [lanternlake.js](../../../overlays/templates/lanternlake.js) | `reeltime`, `demo`, `fps`, `calm`, `idleplay`, `session`, `password` |
+| Fossil Club / [games/fossilclub.html](../../../games/fossilclub.html) | Cooperative (!dig 1 to !dig 5) | [field-trip.js](../../../games/field-trip.js), [fossilclub.js](../../../overlays/templates/fossilclub.js) | `diglayers`, `demo`, `fps`, `calm`, `idleplay`, `session`, `password` |
+| Shutter Safari / [games/shuttersafari.html](../../../games/shuttersafari.html) | Cooperative (!snap 1, !snap 2 or !snap 3) | [field-trip.js](../../../games/field-trip.js), [shuttersafari.js](../../../overlays/templates/shuttersafari.js) | `snaptime`, `demo`, `fps`, `calm`, `idleplay`, `session`, `password` |
 | Turbo Bluff / [games/turbobluff.html](../../../games/turbobluff.html) | Party (!lane 1, !lane 2 or !lane 3) | [season.js](../../../games/season.js), [arcade-kit.js](../../../games/arcade-kit.js), [arcade-display.js](../../../games/arcade-display.js), [retro-arcade.js](../../../games/retro-arcade.js), [turbobluff.js](../../../games/turbobluff.js) | `align`, `calm`, `demo`, `fps`, `hidetype`, `lanevote`, `membersonly`, `onlytype`, `quality`, `scale`, `season`, `session` |
 | Echo Keep / [games/echokeep.html](../../../games/echokeep.html) | Cooperative (!run UURR (up, down, left, right)) | [season.js](../../../games/season.js), [arcade-kit.js](../../../games/arcade-kit.js), [arcade-display.js](../../../games/arcade-display.js), [retro-arcade.js](../../../games/retro-arcade.js), [echokeep.js](../../../games/echokeep.js) | `align`, `calm`, `casttime`, `demo`, `fps`, `hidetype`, `membersonly`, `onlytype`, `quality`, `scale`, `season`, `session` |
 | Honeycomb Pinball / [games/honeycomb.html](../../../games/honeycomb.html) | Party (!grow B2) | [season.js](../../../games/season.js), [arcade-kit.js](../../../games/arcade-kit.js), [arcade-display.js](../../../games/arcade-display.js), [retro-arcade.js](../../../games/retro-arcade.js), [honeycomb.js](../../../games/honeycomb.js) | `align`, `calm`, `demo`, `fps`, `hidetype`, `membersonly`, `onlytype`, `quality`, `scale`, `season`, `session`, `tabletime` |
@@ -1099,7 +1120,7 @@ The game name, category and chat example come from [the games catalog](../../../
 | Peg Drop / [games/pegdrop.html](../../../games/pegdrop.html) | Party (!drop) | [season.js](../../../games/season.js), [arcade-kit.js](../../../games/arcade-kit.js), [pegdrop.js](../../../games/pegdrop.js) | `align`, `calm`, `chroma`, `command`, `demo`, `fps`, `id`, `membersonly`, `password`, `quality`, `room`, `round`, `s`, `scale`, `season`, `session`, `showonlymembers`, `subsonly` |
 | Pet Race / [games/petrace.html](../../../games/petrace.html) | Party (!join dog) |  | `demo`, `password`, `session`, `transparent` |
 | Phrase Guess / [games/phraseguess.html](../../../games/phraseguess.html) | Private host tool (viewers guess in chat) |  | `demo`, `localserver`, `password`, `server`, `server2`, `session` |
-| Pixel Pals / [games/pixelpals.html](../../../games/pixelpals.html) | Creative ([8-bit](../../pixel-pals.html), [Poly 64](../../pixel-pals.html?theme=poly64), [Nintendo NES](../../pixel-pals.html?theme=nes), [Nintendo 64](../../pixel-pals.html?theme=n64)) | [pixelpals.js](../../../games/pixelpals.js), [pixelpals-art.js](../../../games/pixelpals-art.js), [pixelpals-64.js](../../../games/pixelpals-64.js), [pixelpals-console.js](../../../games/pixelpals-console.js), [pixelpals-adventure.js](../../../games/pixelpals-adventure.js), [crowd-kit.js](../../../games/crowd-kit.js), [crowd-access.js](../../../games/crowd-access.js), [arcade-kit.js](../../../games/arcade-kit.js) | `theme`, `demo`, `session`, `password`, `crowd`, `idle`, `max`, `names`, `scale`, `street`, `noauto`, `sprites`, `palpack`, `palscene`, `palspeed`, `palbottom`, `palbubbles`, `palicons`, `palink`, `paltip`, `palpower`, `palrewards`, `palcommands`, `palfps`, `calm`, `onlytype`, `hidetype`, `membersonly`, `chroma`, `fps`, `quality` |
+| Pixel Pals / [games/pixelpals.html](../../../games/pixelpals.html) | Creative ([8-bit](../../pixel-pals.html), [Poly 64](../../pixel-pals.html?theme=poly64), [Nintendo NES](../../pixel-pals.html?theme=nes), [Nintendo 64](../../pixel-pals.html?theme=n64), [Crossover Arcade](../../pixel-pals.html?theme=crossover)) | [pixelpals.js](../../../games/pixelpals.js), [pixelpals-art.js](../../../games/pixelpals-art.js), [pixelpals-64.js](../../../games/pixelpals-64.js), [pixelpals-console.js](../../../games/pixelpals-console.js), [pixelpals-adventure.js](../../../games/pixelpals-adventure.js), [crowd-kit.js](../../../games/crowd-kit.js), [crowd-access.js](../../../games/crowd-access.js), [arcade-kit.js](../../../games/arcade-kit.js) | `theme`, `demo`, `session`, `password`, `crowd`, `idle`, `max`, `names`, `scale`, `street`, `noauto`, `sprites`, `palpack`, `palscene`, `palplatforms`, `palspeed`, `palbottom`, `palbubbles`, `palicons`, `palink`, `paltip`, `palpower`, `palrewards`, `palcommands`, `palfps`, `calm`, `onlytype`, `hidetype`, `membersonly`, `chroma`, `fps`, `quality` |
 | Pixel Battle / [games/pixelbattle.html](../../../games/pixelbattle.html) | Creative (red 3 4) |  | `chroma`, `darkmode`, `demo`, `password`, `room`, `session`, `transparent` |
 | Winners' Podium / [games/podium.html](../../../games/podium.html) | Show (!stars) | [season.js](../../../games/season.js), [arcade-kit.js](../../../games/arcade-kit.js), [podium.js](../../../games/podium.js) | `align`, `calm`, `chroma`, `demo`, `fps`, `id`, `membersonly`, `password`, `quality`, `room`, `s`, `scale`, `season`, `session`, `showonlymembers`, `subsonly`, `top` |
 | Predictions / [games/predictions.html](../../../games/predictions.html) | Points (!bet 50 1) | [season.js](../../../games/season.js), [arcade-kit.js](../../../games/arcade-kit.js), [points-kit.js](../../../games/points-kit.js), [predictions.js](../../../games/predictions.js) | `align`, `calm`, `chroma`, `demo`, `fps`, `giveaway`, `id`, `localserver`, `membersonly`, `password`, `quality`, `room`, `s`, `scale`, `season`, `server`, `server2`, `session`, `showonlymembers`, `subsonly` |

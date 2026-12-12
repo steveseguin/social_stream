@@ -20,10 +20,14 @@
 	}
 	R.box = box;
 	R.disc = function (x, y, r, color) {
-		for (var i = -r; i <= r; i++) {
-			var dx = Math.round(Math.sqrt(r * r - i * i));
-			box(x - dx, y + i, dx * 2 + 1, 1, color);
-		}
+		var dot = K.sprite('disc:' + r + ':' + color, 2 * r + 1, 2 * r + 1, function (c) {
+			c.fillStyle = color;
+			for (var i = -r; i <= r; i++) {
+				var dx = Math.round(Math.sqrt(r * r - i * i));
+				c.fillRect(r - dx, r + i, dx * 2 + 1, 1);
+			}
+		});
+		g.drawImage(dot, Math.round(x - r), Math.round(y - r));
 	};
 	R.sky = function (y, height, colors) {
 		var grad = g.createLinearGradient(0, y, 0, y + height);

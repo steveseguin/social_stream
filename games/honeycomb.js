@@ -179,14 +179,24 @@
 		'.....kkkgkkgggggggk......',
 		'.......kkkkkkkkkkk.......'
 	], { k:edge, a:'#9df9ff', w:'#fff9ef', g:'#f79a19', y:'#ffde48', p:'#fa7468', o:'#ffb039' });
+	var hillside;
 	function meadow() {
 		var w = R.w, h = R.h;
+		if (!hillside || hillside.width !== w || hillside.height !== h) {
+			g.clearRect(0, 0, w, h);
+			paintHills(w, h);
+			hillside = K.layer(w, h, function (c) { c.drawImage(g.canvas, 0, 0); });
+		}
 		R.sky(0, h, ['#228da0','#79dec0','#ffe994']);
 		for (var i = 0; i < 9; i++) {
 			var x = (i * 83 + R.time * 3) % (w + 70) - 35, y = 36 + i * 19 % 91;
 			box(x - 24, y, 48, 7, '#b0f1dc');
 			disc(x - 9, y, 9, '#b0f1dc'); disc(x + 4, y - 3, 10, '#b0f1dc');
 		}
+		g.drawImage(hillside, 0, 0);
+	}
+	function paintHills(w, h) {
+		var i, x, y;
 		for (i = 0; i < 2; i++) {
 			for (x = 0; x < w; x += 2) {
 				y = h * 0.53 + i * 38 + Math.sin(x / 36 + i * 3.4) * 19;

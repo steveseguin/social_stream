@@ -5,7 +5,7 @@
 (function () {
 	'use strict';
 	var K = window.SSNArcade, R = window.SSNRetro, g = R.g, box = R.box, text = R.text;
-	var ballots = window.SSNArcadeDisplay.ballot(3), seconds = K.demo ? 6 : K.num('lanevote', 15, 5, 90), timer = R.timer(seconds);
+	var ballots = window.SSNArcadeDisplay.ballot(3), seconds = K.num('lanevote', K.demo ? 6 : 15, 5, 90), timer = R.timer(seconds);
 	var voters = new Map(), driver, chatScore = 0, hostScore = 0, goal = 6, round = 0;
 	var cpu, host, lane, block, phase, elapsed, demoAt, bonus, caught, points, champion, lastLane = -1;
 	var cyan = '#53faff', pink = '#ff699c', night = '#170e36';

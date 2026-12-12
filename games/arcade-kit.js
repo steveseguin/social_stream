@@ -104,7 +104,7 @@
 	// &fps=full turns this off; &fps=30, 20 or 15 holds that rate; &quality=0.75 or 0.5 holds that resolution.
 	// K.q falls from 1 toward 0.4 with the load so games can thin out particles too.
 	K.q = 1;
-	var palsFps = /(?:^|\/)pixelpals\.html$/.test(location.pathname) && /^(nes|n64)$/.test(params.get('theme')) && params.get('palfps');
+	var palsFps = /(?:^|\/)pixelpals\.html$/.test(location.pathname) && /^(nes|n64|crossover)$/.test(params.get('theme')) && params.get('palfps');
 	var asked = palsFps || params.get('fps'), wantFps = parseInt(asked, 10), fixedFps = wantFps > 0 ? K.clamp(wantFps, 15, 60) : 0, fixedRes = parseFloat(params.get('quality'));
 	var govOff = asked === 'full', govFixed = fixedFps > 0 || fixedRes > 0, level = 0, hold = 0, frameMs = 0;
 	var LOAD_KEY = 'ssnArcade:load:v2:' + location.pathname;

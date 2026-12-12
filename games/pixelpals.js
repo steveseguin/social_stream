@@ -4,7 +4,7 @@
 (function () {
 	'use strict';
 	var K = window.SSNArcade, art = window.SSNPalArt, cast = art.cast, roster = Object.keys(cast);
-	var theme=K.word('theme',''), consoleTheme=theme==='nes' || theme==='n64';
+	var theme=K.word('theme',''), consoleTheme=theme==='nes' || theme==='n64' || theme==='crossover';
 	var poly = theme === 'poly64' && window.SSNPoly64;
 	var adventure=consoleTheme && window.SSNPalAdventure(K,theme,function () { return cast; });
 	if (adventure) {
@@ -13,7 +13,7 @@
 	}
 	var street = K.word('street','clear'), names = K.word('names','auto'), looks = new Map();
 	var flights = [], partyAt = -60, nextPlay = 13, passes = 0, hearts = 0, cheers = 0;
-	var sprites = consoleTheme ? '' : K.params.get('sprites'), pack=consoleTheme && K.params.get('palpack'), pending = !!(sprites || pack);
+	var sprites = consoleTheme ? '' : K.params.get('sprites'), pack=consoleTheme && K.params.get('palpack'), pending = !!(sprites || pack), packReady=false;
 	var owns = function (obj, key) { return Object.prototype.hasOwnProperty.call(obj,key); };
 	var allow = K.allowCrowdMessage;
 
@@ -33,7 +33,7 @@
 	};
 	if (pack) SSNConsolePals.loadPack(pack).then(function (result) {
 		cast=SSNConsolePals.catalog(theme,result.pack,result.root);
-		roster=Object.keys(cast); pending=false;
+		roster=Object.keys(cast); pending=false; packReady=true;
 		if (K.demo && result.pack && Array.isArray(result.pack[theme])) {
 			var added=result.pack[theme].map(function (item) { return item && item.id; }).filter(function (id) { return cast[id]; });
 			added.slice(0,K.names.length).forEach(function (name,i) { K.say(K.names[i],'!avatar '+name); });
@@ -44,7 +44,28 @@
 		roster = Object.keys(cast);
 	});
 
+	var groupedCast, gameLists;
 	function pick(c,X) {
+		if (theme==='crossover') {
+			if (groupedCast!==cast) {
+				var byGame=new Map();
+				roster.forEach(function (id) {
+					var game=cast[id].game || 'Other';
+					if (!byGame.has(game)) byGame.set(game,[]);
+					byGame.get(game).push(id);
+				});
+				groupedCast=cast; gameLists=Array.from(byGame.values());
+			}
+			var available=new Set(X.crowd.map(function (o) { return o.d.look.name; }));
+			var first=Math.floor(K.hash(c.p.key)*gameLists.length);
+			for (var j=0; j<gameLists.length; j++) {
+				var group=gameLists[(first+j)%gameLists.length], at=Math.floor(K.hash('pal:'+c.p.key)*group.length);
+				for (var k=0; k<group.length; k++) {
+					var id=group[(at+k)%group.length];
+					if (!available.has(id)) return id;
+				}
+			}
+		}
 		var start = Math.floor(K.hash(c.p.key) * roster.length);
 		var used = new Set(X.crowd.map(function (o) { return o.d.look.name; }));
 		for (var i = 0; i < roster.length; i++) {
@@ -55,7 +76,10 @@
 	}
 	function join(c,msg,X) {
 		var look = looks.get(c.p.key) || (adventure && adventure.read(c.p.key));
-		if (!look || !look.name) look = { name:pick(c,X), color:'', hat:'', sparkle:false };
+		if (!look || !look.name) {
+			look = { name:pick(c,X), color:'', hat:'', sparkle:false };
+			if (pack && pending) look.pickFromPack=true;
+		}
 		// Keep progress and the chosen character if a pack is slow or unavailable.
 		if (look.preferred && cast[look.preferred]) {
 			look.name=look.preferred;
@@ -79,12 +103,27 @@
 			if (!costume(c,msg.cmd,msg,X)) c.d.first = msg;
 		}
 	}
+	function avatarId(name) {
+		if (cast[name]) return name;
+		if (adventure) return roster.find(function (id) { return cast[id].alias===name; });
+	}
 	function costume(c,cmd,msg,X) {
 		var d = c.d, look = d.look, arg = msg.arg;
 		if (/^(avatar|char|character|skin|be)$/.test(cmd)) {
 			var choice = '', color = '', unknown = '';
+			if (theme==='crossover' && msg.words.length===2 && cast[arg]) {
+				// The picker copies exact pack IDs, which may differ only by '-' or '_'.
+				choice=arg;
+			} else if (theme==='crossover' && arg) {
+				var whole=msg.words.slice(1).join('').toLowerCase().replace(/[^a-z0-9]/g,'');
+				choice=avatarId(whole) || roster.find(function (id) {
+					return cast[id].label.toLowerCase().replace(/[^a-z0-9]/g,'')===whole;
+				}) || '';
+			}
 			msg.words.slice(1,4).forEach(function (s) {
-				if (cast[s]) choice = s;
+				var id=avatarId(s);
+				if (id && !choice) choice = id;
+				else if (id && theme!=='crossover') choice=id;
 				else if (owns(art.colors,s)) color = s;
 				else if (s === 'random') choice = pick(c,X);
 				else unknown = s;
@@ -92,7 +131,7 @@
 			d.requested = pending && !choice ? unknown : '';
 			if (!arg) choice = pick(c,X);
 			if (!choice && !color) return true;
-			if (choice) { look.name = choice; delete look.preferred; }
+			if (choice) { look.name = choice; delete look.preferred; delete look.pickFromPack; }
 			look.color = color;
 		} else if (/^colou?r$/.test(cmd)) {
 			if (arg !== 'reset' && arg !== 'off' && !owns(art.colors,arg)) return true;
@@ -237,8 +276,12 @@
 	function step(c,dt,X) {
 		var d = c.d, sprite = cast[d.look.name], body = sprite.body, time = X.clock;
 		if (d.requested && !pending) {
-			if (cast[d.requested]) { d.look.name = d.requested; delete d.look.preferred; if (adventure) adventure.save(c); }
+			var restored=avatarId(d.requested);
+			if (restored) { d.look.name = restored; delete d.look.preferred; delete d.look.pickFromPack; if (adventure) adventure.save(c); }
 			d.requested = '';
+		}
+		if (packReady && d.look.pickFromPack) {
+			d.look.name=pick(c,X); delete d.look.pickFromPack; adventure.save(c);
 		}
 		if (d.first && X.free(c) && c.y >= 0) { command(c,d.first.cmd,d.first,X); d.first = null; }
 		var music = d.music && time >= d.music && time - d.music < 4;
@@ -287,7 +330,7 @@
 
 	// Pixel scenery is optional. The transparent strip is the default OBS view.
 	function floor(g,X) {
-		if (adventure) adventure.under(g,X);
+		if (adventure) { adventure.under(g,X); adventure.drawPlatforms(g,X); }
 		if (street !== 'grass' && street !== 'neon') return;
 		if (poly || theme==='n64') return platform(g,X);
 		var grass = street === 'grass', y = X.GY-9;
@@ -354,29 +397,51 @@
 		if (d.dance || asleep) K.text(g,asleep?'z':'\u266b',c.x+38,y-55-16*((time+d.phase)%1),24,asleep?'#cfebff':tint(c),'center');
 	}
 	function frame(c,pose,X) {
-		var d = c.d, look = d.look, sprite = cast[look.name], hat = d.crown > X.clock ? 'crown' : look.hat;
+		var d = c.d, look = d.look, sprite = consoleTheme ? art.cast.robot : cast[look.name], hat = d.crown > X.clock ? 'crown' : look.hat;
 		var key = [look.name,look.color,hat,!!(sprite.img && sprite.img.naturalWidth)].join(':');
 		if (d.key !== key) { d.key = key; d.frames = {}; }
 		if (!d.frames[pose]) d.frames[pose] = art.picture(sprite,look.color,hat,pose);
 		return d.frames[pose];
 	}
 	function unit(X) { return Math.max(1, Math.round(4.25 * X.st.k)) / X.st.k; }
+	// Use the usual pixel robot if the artwork fails. A model can still show its poster.
+	function hasConsoleArt(c) {
+		var item = cast[c.d.look.name];
+		return !item.failed || SSNConsolePals.picture(item);
+	}
 	function top(c,X) {
-		if (consoleTheme) return c.act==='nap' ? 55 : cast[c.d.look.name].height;
+		if (consoleTheme && hasConsoleArt(c)) return c.act==='nap' ? 55 : cast[c.d.look.name].height;
 		if (poly && !cast[c.d.look.name].url && c.d.mesh) return c.act==='nap' && !c.d.dance ? 55 : (c.d.mesh.height+3)*modelSize/poly.span;
 		return c.act === 'nap' && !c.d.dance ? 53 : frame(c,'idle',X).height * unit(X);
 	}
 	function drawConsole(g,c,gy,X) {
 		var d=c.d, item=cast[d.look.name], h=item.height, y=gy+c.y+c.oy, t=X.clock+d.phase;
-		var pose=c.act==='nap'?'sleep':c.act==='special'||c.act==='duel'?'special':c.y<0?'jump':
+		var moveAge=X.clock-d.moveAt;
+		var pose=c.act==='nap'?'sleep':moveAge<.85||c.act==='duel'?'special':c.y<0?'jump':
 			d.dance?'dance':X.clock-d.wave<2||c.act==='hug'?'wave':c.act==='run'?'run':X.moving(c)?'walk':'idle';
 		K.shadow(g,c.x,gy+1,42,7,.5);
 		g.save(); g.translate(c.x,y);
 		if (c.act==='fly') g.rotate(c.rot);
+		else if (moveAge<.85 && /barrel roll|spin attack/i.test(item.ability) && !K.calm) {
+			g.translate(0,-h/2); g.rotate(c.dir*6.283*K.ease(moveAge/.85)); g.translate(0,h/2);
+		}
 		else if (c.act==='jump' && X.clock-d.flip<.66 && !K.calm) g.rotate(6.283*K.ease((X.clock-d.flip)/.66));
+		if (theme==='crossover' && !item.model && item.frames===1 && !K.calm) {
+			var stride=pose==='run'?15:pose==='walk'?10:0;
+			if (stride) { g.translate(0,-Math.abs(Math.sin(t*stride))*5); g.rotate(Math.sin(t*stride)*.055); }
+			else if (pose==='wave') g.rotate(c.dir*Math.sin(t*7)*.1);
+			else if (pose==='idle') g.scale(1,1+Math.sin(t*2.7)*.014);
+		}
 		if (pose==='dance') g.rotate(Math.sin(t*8)*.12);
 		if (pose==='sleep' && !item.clips.sleep && !item.model) { g.translate(0,-17); g.rotate(-1.1); }
 		if (d.crown>X.clock) K.glow(g,0,-h*.45,h*.8,'#ffc943',.45,false);
+		if (d.look.costume==='scarf' || d.look.costume==='cape') {
+			var cape=d.look.costume==='cape', wave=K.calm?0:Math.sin(t*7)*4;
+			g.save(); g.scale(c.dir,1); g.fillStyle=cape?'#bd2948':'#e4a92e';
+			g.beginPath(); g.moveTo(-h*.05,-h*.73); g.lineTo(-h*.24,-h*.73);
+			g.lineTo(-h*(cape ? .44 : .57),-h*(cape ? .15 : .61)+wave);
+			g.lineTo(-h*.16,-h*(cape ? .21 : .55)+wave); g.fill(); g.restore();
+		}
 		SSNConsolePals.draw(g,item,0,0,h,pose,t,c.dir,undefined,d.cache);
 		var hat=d.crown>X.clock?'crown':d.look.hat;
 		if (hat && art.hats[hat]) {
@@ -390,7 +455,7 @@
 		if (pose==='sleep' || d.dance) K.text(g,pose==='sleep'?'z':'\u266b',c.x+28,y-h*.7-10*(t%1),18,'#fff4b1','center');
 	}
 	function draw(g,c,gy,X) {
-		if (consoleTheme) return drawConsole(g,c,gy,X);
+		if (consoleTheme && hasConsoleArt(c)) return drawConsole(g,c,gy,X);
 		if (poly && !cast[c.d.look.name].url) return drawPoly(g,c,gy,X);
 		var d = c.d, time = X.clock, pose = 'idle', facing = c.dir, angle = 0, u = unit(X);
 		var y = gy + c.y + c.oy, beat = Math.floor(time*5 + d.phase), asleep = c.act === 'nap' && !d.dance;
@@ -467,6 +532,7 @@
 		bubbles:!adventure || K.word('palbubbles','')!=='off',
 		tagColor:adventure && /^#[a-f0-9]{6}$/i.test(K.params.get('palink')) ? K.params.get('palink') : '',
 		platformIcon:adventure && K.params.has('palicons'),
+		groundOffset:adventure && K.params.has('palplatforms') && function (c) { return c.d.ledge ? c.d.ledge.h : 0; },
 		message:adventure && adventure.reward, clash:adventure && function (win) { adventure.award(win,2); },
 		ground:282, room:poly ? 97 : 87, max:24, gap:30, heart:poly ? 148 : 111, names:names, quietEmpty:true,
 		demo:['!flip','!wave','!pass','!dance','!party','!heart','!jump','!highfive','!sparkle','!hat bow','!hat sprout','!avatar','!hug','!duel'].concat(poly ? ['!spin','!pose'] : []),

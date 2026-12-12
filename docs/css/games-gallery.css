@@ -11,6 +11,12 @@ dialog{max-width:1100px;width:95vw;padding:38px 14px 14px;border:1px solid var(-
 .game-card{position:relative;}.game-favorite{position:absolute;right:10px;top:10px;width:40px;height:40px;padding:0;font-size:25px;line-height:1;background:#11151de8;border-color:#657186;}.game-favorite[aria-pressed="true"]{background:var(--accent);color:#1a2911;}.game-audience{display:block;font-size:12px;color:var(--muted);margin-bottom:10px;}.gallery-meta{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;}.gallery-meta .count{margin:18px 0 14px;}
 
 #pixelpals { scroll-margin-top:88px; }
+.game-options { grid-column:1/-1; margin:0 0 12px; font-size:14px; color:var(--ink); }
+.game-options summary { cursor:pointer; font-weight:600; padding:5px 0; }
+.game-options label { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:7px; }
+.game-options select,.game-options input[type=number] { width:98px; font:inherit; padding:6px; background:var(--bg); color:var(--ink); border:1px solid var(--line); border-radius:6px; }
+.game-options input:invalid { outline:2px solid #e66b58; }
+.game-options input[type=checkbox] { width:18px; height:18px; }
 .pals-theme { display:flex; align-items:center; gap:10px; font-size:14px; margin-bottom:14px; }
 .pals-theme select { flex:1; font:inherit; padding:7px; border:1px solid var(--line); border-radius:7px; }
 #pals-options { margin-top:12px; }

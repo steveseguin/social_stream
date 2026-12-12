@@ -18,7 +18,7 @@
     <meta name="twitter:title" content="Game gallery | Social Stream Ninja">
     <meta name="twitter:description" content="Browse Social Stream Ninja games and chat interactions with real screenshots, quick rules, and previews.">
     <meta name="twitter:image" content="https://socialstream.ninja/media/logo.png">
-    <meta name="twitter:image:alt" content="Social Stream Ninja logo"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="Browse Social Stream Ninja games and chat interactions with real screenshots, quick rules, and previews."><meta name="referrer" content="no-referrer"><title>Game gallery | Social Stream Ninja</title><link rel="icon" href="../favicon.ico"><link rel="stylesheet" href="css/games-gallery.css"><link rel="stylesheet" href="css/overlay-favourites.css?v=4"><link rel="stylesheet" href="../docs/css/site-shell.css">
+    <meta name="twitter:image:alt" content="Social Stream Ninja logo"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="Browse Social Stream Ninja games and chat interactions with real screenshots, quick rules, and previews."><meta name="referrer" content="no-referrer"><title>Game gallery | Social Stream Ninja</title><link rel="icon" href="../favicon.ico"><link rel="stylesheet" href="css/games-gallery.css?v=options1"><link rel="stylesheet" href="css/overlay-favourites.css?v=4"><link rel="stylesheet" href="../docs/css/site-shell.css">
 <script src="../docs/js/site-shell.js?v=gallery2"></script>
   <link rel="stylesheet" href="css/gallery-layout.css?v=2">
 </head>
@@ -39,7 +39,21 @@
 <label>Names <select id="pals-names"><option value="">Auto</option><option value="recent">Recent chat</option><option value="off">Hide</option></select></label>
 <label>Size (%) <input id="pals-scale" type="number" min="20" max="150" placeholder="100"></label>
 <label>Max avatars <input id="pals-max" type="number" min="4" max="60" placeholder="24"></label>
-</div></details></details><p class="small">Session details stay in this page. Preview buttons use isolated sample chat.</p></details>
+</div><div id="pals-console-fields" hidden><div class="connection-fields">
+<label>Character pack <input type="text" pattern="local|https://.+" placeholder="local or https://example.com/pals.json" data-pal-option="palpack"></label>
+<label>Scenery <select data-pal-option="palscene"><option value="">Transparent</option><option value="day">Daytime hills</option><option value="night">Night hills and fireflies</option></select></label>
+<label>Jump platforms <select data-pal-option="palplatforms"><option value="">Hide</option><option value="on">Show</option></select></label>
+<label>Walking speed <select data-pal-option="palspeed"><option value="0.5">Half speed</option><option value="">Normal</option><option value="1.5">Fast</option><option value="2">Double speed</option></select></label>
+<label>Bottom offset (px) <input type="number" min="0" max="2000" placeholder="0" data-pal-option="palbottom"></label>
+<label>Chat bubbles <select data-pal-option="palbubbles"><option value="">Show</option><option value="off">Hide</option></select></label>
+<label>Platform icons <select data-pal-option="palicons"><option value="">Hide</option><option value="on">Show</option></select></label>
+<label>Name color <input type="text" pattern="#[a-fA-F0-9]{6}" placeholder="#ffffff" data-pal-option="palink"></label>
+<label>Minimum tip (USD) <input type="number" min="0" max="100000" step="0.01" placeholder="0" data-pal-option="paltip"></label>
+<label>Power-up duration (seconds) <input type="number" min="1" max="120" placeholder="15" data-pal-option="palpower"></label>
+<label>Power-ups <select data-pal-option="palrewards"><option value="">All support events</option><option value="donations">Donations only</option><option value="off">Off</option></select></label>
+<label>Command permissions <select data-pal-option="palcommands"><option value="">Everyone</option><option value="members">Members and moderators</option><option value="mods">Moderators</option></select></label>
+<label>Frame rate <select data-pal-option="palfps"><option value="">Auto</option><option value="15">15 FPS</option><option value="30">30 FPS</option><option value="60">60 FPS</option></select></label>
+</div></div></details></details><p class="small">Session details stay in this page. Preview buttons use isolated sample chat.</p></details>
 <div class="gallery-meta"><p id="game-count" class="count" role="status"></p><span class="count">Suggested active chatters, not total viewers.</span></div><p id="favorite-status" class="count" role="status" hidden></p><div id="game-grid" class="grid"></div><p id="game-empty" hidden>No matches. Try another word or category.</p><noscript>Enable JavaScript to browse the gallery, or open the <a href="chat-games.html">game guide</a>.</noscript>
 <details><summary>Browse games by name</summary>
 <!-- DIRECTORY_START -->
@@ -56,7 +70,7 @@
 <li><a href="../games/reefrush.html?demo">Reef Rush</a> &middot; Race tiny submarines through a coral reef. Match the changing tide command for a speed boost.</li>
 <li><a href="../games/skiweave.html?demo">Switchback Sprint</a> &middot; Ski through snowy gates. Follow the turn signs on your next stretch to carve a shortcut.</li>
 <li><a href="../games/orbitdash.html?demo">Orbit Dash</a> &middot; Send your ship around a ringed planet. Time your boost as the engine recharges to win a lap.</li>
-<li><a href="../games/pixelpals.html?demo">Pixel Pals</a> &middot; Give each chatter a walking avatar. Choose 8-bit, Poly 64, Nintendo NES or Nintendo 64. Pass a ball, send a heart or start a dance wave. Tips crown the sender and shower the crowd with stars. <a href="pixel-pals.html">Pick a character</a></li>
+<li><a href="../games/pixelpals.html?demo">Pixel Pals</a> &middot; Give each chatter a walking avatar. Choose 8-bit, Poly 64, Nintendo NES, Nintendo 64 or Crossover Arcade. Pass a ball, send a heart or start a dance wave. Tips crown the sender and shower the crowd with stars. <a href="pixel-pals.html">Pick a character</a></li>
 <li><a href="../games/bitbunch.html?demo">8-Bit Bunch</a> &middot; Everyone who chats becomes a small pixel character out of an 8-bit game: knights, wizards, slimes, bats, a crab, a golem, each its own shape, and no two alike on the street until the whole cast is out. They earn coins by chatting, shoot each other, power up, warp and march in a line.</li>
 <li><a href="../games/backseatmanual.html?demo">Backseat Manual</a> &middot; The host describes a hidden plate. Viewers use the field guide to set the weather press and print a postcard.</li>
 <li><a href="images/games/battlefield.jpg">Battlefield Mayhem</a> &middot; Join as a fighter and watch an automatic arena battle.</li>
@@ -170,4 +184,4 @@
 <p class="count">Hosting Phrase Guess? <a href="chat-games.html#phrase-guess">Open its host tool from SSN settings</a>.</p>
 <p class="count">Making your own? <a href="making-games.html">Build games and rewards from gifts and chat</a>.</p>
 </main><dialog id="game-preview"><button id="close-preview" type="button" aria-label="Close screenshot">×</button><img id="preview-image" alt=""><p id="preview-caption"></p></dialog>
-<footer>Social Stream Ninja · Free, open source, and made for your community.</footer><script src="../games/catalog.js?v=retroarcade"></script><script src="../games/stream-packs.js"></script><script src="js/games-gallery.js?v=console1"></script></body></html>
+<footer>Social Stream Ninja · Free, open source, and made for your community.</footer><script src="../games/catalog.js?v=fieldtrips1"></script><script src="../games/stream-packs.js"></script><script src="js/games-gallery.js?v=fieldtrips1"></script></body></html>

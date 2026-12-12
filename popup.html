@@ -17516,6 +17516,9 @@ details.wrapper[open] > .collapsible-text {
 							<option value="games/turbobluff.html">Turbo Bluff - Outguess chat on a neon highway</option>
 							<option value="games/echokeep.html">Echo Keep - Record ghost paths to unlock a dungeon</option>
 							<option value="games/honeycomb.html">Honeycomb Pinball - Grow bumpers and play the flippers</option>
+							<option value="games/lanternlake.html">Lantern Lake - Cast with the dock cat</option>
+							<option value="games/fossilclub.html">Fossil Club - Uncover a giant skeleton together</option>
+							<option value="games/shuttersafari.html">Shutter Safari - Photograph the hidden animal</option>
 						</optgroup>
 						<optgroup label="Break time">
 							<option value="games/vowelvault.html">Vowel Vault - Restore missing vowels</option>
@@ -17907,7 +17910,7 @@ details.wrapper[open] > .collapsible-text {
 											<option value="">8-bit</option>
 											<option value="poly64">Poly 64 (3D)</option>
 											<option value="nes">Nintendo NES</option>
-											<option value="n64">Nintendo 64</option>
+											<option value="n64">Nintendo 64</option><option value="crossover">Crossover Arcade</option>
 										</select>
 									</div>
 									<div class="textInputContainer">
@@ -17954,6 +17957,10 @@ details.wrapper[open] > .collapsible-text {
 										<select id="pixelpals-palscene" class="textInput" data-optionparam20="palscene"><option value="">Transparent</option><option value="day">Daytime hills</option><option value="night">Night hills and fireflies</option></select>
 										</div>
 										<div class="textInputContainer">
+										<label for="pixelpals-palplatforms">Jump platforms</label>
+										<select id="pixelpals-palplatforms" class="textInput" data-optionparam20="palplatforms"><option value="">Hide</option><option value="on">Show</option></select>
+										</div>
+										<div class="textInputContainer">
 										<label for="pixelpals-palspeed">Walking speed</label>
 										<select id="pixelpals-palspeed" class="textInput" data-optionparam20="palspeed"><option value="0.5">Half speed</option><option value="">Normal</option><option value="1.5">Fast</option><option value="2">Double speed</option></select>
 										</div>
@@ -17997,6 +18004,27 @@ details.wrapper[open] > .collapsible-text {
 										<div class="textInputContainer">
 										<label for="pixelpals-sprites">Custom sprites <a href="docs/chat-games.html#pixel-pals" target="_blank" rel="noopener noreferrer">Setup</a></label>
 										<input class="textInput" id="pixelpals-sprites" type="text" inputmode="url" pattern="https://.+" placeholder="https://example.com/pals.json" data-textparam20="sprites">
+									</div>
+								</div>
+								<div class="game-config-section" id="lanternlake-config" style="display: none;">
+									<p class="popup-guide-link"><a href="docs/chat-games.html#field-trips" target="_blank" rel="noopener noreferrer">How to play</a> &middot; <a href="games/lanternlake.html?demo" target="_blank" rel="noopener noreferrer">Preview</a> &middot; <a class="studio-link" href="https://socialstream.ninja/overlays/editor.html?t=lanternlake" target="_blank" rel="noopener noreferrer">Customize</a></p>
+									<div class="textInputContainer">
+										<label for="lanternlake-reeltime">Seconds to reel in</label>
+										<input class="textInput" id="lanternlake-reeltime" type="number" min="3" max="15" placeholder="5" data-optionparam20="reeltime">
+									</div>
+								</div>
+								<div class="game-config-section" id="fossilclub-config" style="display: none;">
+									<p class="popup-guide-link"><a href="docs/chat-games.html#field-trips" target="_blank" rel="noopener noreferrer">How to play</a> &middot; <a href="games/fossilclub.html?demo" target="_blank" rel="noopener noreferrer">Preview</a> &middot; <a class="studio-link" href="https://socialstream.ninja/overlays/editor.html?t=fossilclub" target="_blank" rel="noopener noreferrer">Customize</a></p>
+									<div class="textInputContainer">
+										<label for="fossilclub-diglayers">Layers per column</label>
+										<input class="textInput" id="fossilclub-diglayers" type="number" min="3" max="7" placeholder="4" data-optionparam20="diglayers">
+									</div>
+								</div>
+								<div class="game-config-section" id="shuttersafari-config" style="display: none;">
+									<p class="popup-guide-link"><a href="docs/chat-games.html#field-trips" target="_blank" rel="noopener noreferrer">How to play</a> &middot; <a href="games/shuttersafari.html?demo" target="_blank" rel="noopener noreferrer">Preview</a> &middot; <a class="studio-link" href="https://socialstream.ninja/overlays/editor.html?t=shuttersafari" target="_blank" rel="noopener noreferrer">Customize</a></p>
+									<div class="textInputContainer">
+										<label for="shuttersafari-snaptime">Seconds per photo</label>
+										<input class="textInput" id="shuttersafari-snaptime" type="number" min="6" max="60" placeholder="16" data-optionparam20="snaptime">
 									</div>
 								</div>
 								<div class="game-config-section" id="turbobluff-config" style="display: none;">

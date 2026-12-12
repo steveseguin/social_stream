@@ -5,6 +5,14 @@
 		var params=K.params, race=null, encounter=null, coin=null, nextEvent=12, nextCoin=4, rounds=0;
 		var permission=K.word('palcommands','everyone'), rewards=K.word('palrewards','all'), minTip=K.num('paltip',0,0,100000);
 		var duration=K.num('palpower',15,1,120), pace=K.num('palspeed',1,.25,3);
+		var platforms=params.has('palplatforms'), ledges=[{at:.28,h:46},{at:.73,h:62}];
+		var crossover=theme==='crossover', pellets=null, pelletReady=0;
+		function startPellets(X) {
+			if (!crossover || pellets || X.clock<pelletReady) return;
+			var spots=[];
+			for (var i=1;i<=8;i++) spots.push(i/9);
+			pellets={spots:spots,end:X.clock+22,team:new Set()}; pelletReady=X.clock+35;
+		}
 		var room=params.get('session')||params.get('room')||params.get('s')||params.get('id');
 		var prefix='ssn:pals:'+JSON.stringify([room,theme])+':';
 		function can(msg) { return permission==='everyone' || msg.mod || (permission==='members' && msg.member); }
@@ -22,6 +30,8 @@
 			var look=c.d.look;
 			look.xp+=xp;
 			if (look.xp>=20 && look.xp-xp<20) { mark(c,'Starlight'); look.trail=true; }
+			if (look.xp>=40 && look.xp-xp<40) mark(c,'Racing scarf');
+			if (look.xp>=75 && look.xp-xp<75) mark(c,'Hero cape');
 			save(c);
 		}
 		function join(c,msg) {
@@ -99,10 +109,22 @@
 				if (target && X.free(c)) { c.d.chase=target; c.d.chaseEnd=X.clock+3; X.run(c,target.x,210*pace); }
 			} else if (cmd==='run' && X.free(c)) X.run(c,c.x<X.st.W/2?X.st.W-40:40,240*pace);
 			else if (cmd==='celebrate' && X.free(c)) X.act(c,'dance',3);
+			else if (cmd==='pellets' && crossover) startPellets(X);
+			else if (cmd==='collect' && pellets && X.free(c)) {
+				var nearest=pellets.spots.reduce(function (a,b) {
+					return Math.abs(c.x-a*X.st.W)<Math.abs(c.x-b*X.st.W)?a:b;
+				});
+				X.run(c,nearest*X.st.W,275*pace);
+			}
 			else if (cmd==='collect' && coin && X.free(c)) X.run(c,coin.x,250*pace);
 			else if (cmd==='stats') K.fx.pop(c.d.look.xp+' XP',c.x,c.gy-99,'#ffdf7a',23);
 			else if (cmd==='costume') {
-				if (msg.arg==='off' || (msg.arg==='starlight' && c.d.look.xp>=20)) c.d.look.trail=msg.arg!=='off';
+				var look=c.d.look;
+				if (msg.arg==='off' || (msg.arg==='starlight' && look.xp>=20) ||
+					(msg.arg==='scarf' && look.xp>=40) || (msg.arg==='cape' && look.xp>=75)) {
+					look.costume=msg.arg==='off'?'':msg.arg;
+					look.trail=msg.arg==='starlight';
+				}
 				save(c);
 			} else return false;
 			return true;
@@ -126,21 +148,43 @@
 			}
 			if (encounter && X.clock>=encounter.end) encounter=null;
 			if (coin && X.clock>=coin.end) coin=null;
+			if (pellets && X.clock>=pellets.end) pellets=null;
 			if (!params.has('noauto') && X.crowd.length) {
 				if (X.clock>=nextCoin) { coin={x:K.rand(45,X.st.W-45),end:X.clock+18}; nextCoin=X.clock+K.rand(18,30); }
 				if (X.clock>=nextEvent) {
 					nextEvent=X.clock+K.rand(35,60);
 					var free=X.crowd.filter(X.free);
-					if (free.length>=2) { if (rounds%2 || Math.random()<.5) startBoss(X); else startRace(free[0],free[1],X); }
+					if (crossover && !race && !encounter && Math.random()<.34) startPellets(X);
+					else if (free.length>=2) { if (rounds%2 || Math.random()<.5) startBoss(X); else startRace(free[0],free[1],X); }
 				}
 			}
 		}
 		function step(c,X) {
 			var d=c.d;
+			if (platforms) {
+				var ledge=ledges.find(function (p) { return Math.abs(c.x-X.st.W*p.at)<68; });
+				if (d.ledge && d.ledge!==ledge) { c.y-=d.ledge.h; d.ledge=null; }
+				if (!d.ledge && ledge && c.vy>0 && d.previousY<=-ledge.h && c.y>=-ledge.h) {
+					d.ledge=ledge; c.y=0; c.vy=0;
+					if (c.act==='jump' || c.act==='fly') X.rest(c,.8);
+				}
+				d.previousY=c.y;
+			}
 			if (d.power && d.crown<=X.clock) d.power='';
 			if (d.crown>X.clock && c.act==='walk' && c.moved) c.x=K.clamp(c.x+c.dir*c.moved*.28,22,X.st.W-22);
 			if (d.chase && c.act==='run' && X.clock<d.chaseEnd && !d.chase.gone) c.tx=K.clamp(d.chase.x,30,X.st.W-30);
 			else d.chase=null;
+			if (pellets && c.act!=='leave' && c.y>=-45 && !d.ledge) {
+				for (var i=pellets.spots.length-1;i>=0;i--) {
+					if (Math.abs(c.x-pellets.spots[i]*X.st.W)>24) continue;
+					pellets.spots.splice(i,1); pellets.team.add(c); award(c,1);
+					K.fx.spark(c.x,c.gy-15,'#ffdf73',5,80,3,.4);
+				}
+				if (!pellets.spots.length) {
+					pellets.team.forEach(function (player) { mark(player,'Maze clear'); award(player,4); });
+					pellets=null; rounds++;
+				}
+			}
 			if (coin && Math.abs(c.x-coin.x)<32 && c.y>=-48 && c.act!=='leave') {
 				coin=null; mark(c,'Collector'); award(c,3); K.fx.spark(c.x,c.gy-26,'#ffd74a',10,150,3,.6);
 			}
@@ -204,12 +248,33 @@
 			}
 			g.globalAlpha=1;
 		}
+		function drawPlatforms(g,X) {
+			if (!platforms) return;
+			ledges.forEach(function (ledge) {
+				var x=Math.round(X.st.W*ledge.at), y=X.GY-ledge.h-5;
+				g.fillStyle='#473847'; g.fillRect(x-70,y+4,140,10);
+				g.fillStyle='#77524e'; g.fillRect(x-64,y+14,128,5);
+				g.fillStyle=theme==='nes'?'#80be73':'#9bc56b'; g.fillRect(x-70,y,140,5);
+				g.fillStyle='#c8dfa0'; g.fillRect(x-70,y,140,2);
+			});
+		}
 		function over(g,X) {
 			X.crowd.forEach(function (c) {
 				var age=X.clock-c.d.moveAt;
 				if (age<0 || age>.8) return;
 				var item=getCast()[c.d.look.name], dx=c.dir*(24+age*165), y=c.gy-42+c.y;
-				if (/fire|potion|snowball|fastball|thunder|buster|hammer/i.test(item.ability)) {
+				if (theme==='crossover' && /bubble|pellet|clarinet|plasma|water pulse|shadow ball|ki blast|razor leaf/i.test(item.ability)) {
+					var bubbles=/bubble|water/i.test(item.ability), pellet=/pellet/i.test(item.ability);
+					var note=/clarinet/i.test(item.ability);
+					if (note) K.text(g,'\u266b',c.x+dx,y-Math.sin(age*5)*14,25,'#a3e8ff','center');
+					else for (var j=0;j<3;j++) {
+						var size=bubbles?5+j:pellet?4:6;
+						var px=c.x+dx-c.dir*j*15, py=y+(bubbles?Math.sin(age*7+j)*9:-j*2);
+						g.beginPath(); g.arc(px,py,size,0,Math.PI*2);
+						if (bubbles) { g.strokeStyle='#b9efff'; g.lineWidth=2; g.stroke(); }
+						else { g.fillStyle=pellet?'#ffdf63':/leaf/i.test(item.ability)?'#98ef82':'#8df3ff'; g.fill(); }
+					}
+				} else if (/fire|potion|snowball|fastball|thunder|buster|hammer/i.test(item.ability)) {
 					var color=/fire|hammer/i.test(item.ability)?'#ff803a':'#6be3ff';
 					K.glow(g,c.x+dx,y,22,color,.7,false); K.star(g,c.x+dx,y,9,color,age*9);
 				} else if (/sword|slash|whip|claw|knife/i.test(item.ability)) {
@@ -217,6 +282,12 @@
 					g.arc(0,0,32,-1.25+age*2,-.1+age*2); g.lineWidth=4; g.strokeStyle='#fff3bb'; g.stroke(); g.restore();
 				}
 			});
+			if (pellets) {
+				g.fillStyle='#ffe6aa';
+				pellets.spots.forEach(function (spot) {
+					g.beginPath(); g.arc(spot*X.st.W,X.GY-12,4.5,0,Math.PI*2); g.fill();
+				});
+			}
 			if (coin) {
 				var y=X.GY-30+Math.sin(X.clock*4)*3;
 				g.fillStyle='#7e401b'; g.fillRect(coin.x-8,y-12,16,22);
@@ -232,6 +303,6 @@
 			}
 		}
 		return {read:read,save:save,join:join,can:can,reward:reward,rewardKind:rewardKind,handle:handle,resize:resize,
-			tick:tick,step:step,under:under,over:over,pace:pace,award:award,state:function () { return {rounds:rounds,race:!!race,boss:encounter&&encounter.hp,coin:!!coin}; }};
+			tick:tick,step:step,under:under,drawPlatforms:drawPlatforms,over:over,pace:pace,award:award,state:function () { return {rounds:rounds,race:!!race,boss:encounter&&encounter.hp,coin:!!coin,pellets:pellets?pellets.spots.length:0}; }};
 	};
 })();

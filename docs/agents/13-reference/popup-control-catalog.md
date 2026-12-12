@@ -6,7 +6,7 @@ Search for the label or the exact key. The section is the menu's `data-panel-sec
 
 Under **Interactive Games > Retro arcade**, use Game Options for seconds per vote in Turbo Bluff (`lanevote`), per cast in Echo Keep (`casttime`) or per game in Honeycomb Pinball (`tabletime`). [Chat and host controls](../../chat-games.html#retro-arcade).
 
-In **Interactive Games**, choose [Pixel Pals](../../chat-games.html#pixel-pals) and open Game Options. Walking chat characters sets admission (`crowd`) and minutes before leaving (`idle`). Theme (`theme`), Ground (`street`), Names (`names`), Avatar size (`scale`) and Max avatars (`max`) use `optionparam20`. Disable automatic play uses `param20` (`noauto`). Use Custom sprites (`sprites`) for 8-bit and Poly 64 or Character pack (`palpack`) for Nintendo NES and Nintendo 64. Share the [character picker](../../pixel-pals.html) for the selected theme.
+In **Interactive Games**, choose [Pixel Pals](../../chat-games.html#pixel-pals) and open Game Options. Walking chat characters sets admission (`crowd`) and minutes before leaving (`idle`). Theme (`theme`), Ground (`street`), Names (`names`), Avatar size (`scale`) and Max avatars (`max`) use `optionparam20`. Disable automatic play uses `param20` (`noauto`). Use Custom sprites (`sprites`) for 8-bit and Poly 64 or Character pack (`palpack`) for Nintendo NES, Nintendo 64 and Crossover Arcade. Console controls include scenery, walking speed, bottom offset, bubbles, platform icons, name color, tip threshold, power-up duration, reward events, command permissions and frame rate. Share the [character picker](../../pixel-pals.html) for the selected theme.
 
 In **Interactive Games**, pick [Break Time](../../games-gallery.html?pack=breaktime) under Game Rotation. Game Options sets the minutes per game (`every`), random order (`shuffle`) and chat voting (`vote`). Individual puzzles offer seconds per puzzle (`turn`). Races offer seconds per race (`heat`) and points to win (`goal`). These use `optionparam20` for numbers and `param20` for switches.
 
@@ -599,6 +599,9 @@ Multi-alert keys use `{n}` for the alert number. For example, `effect2media` set
 | `kokorospeed` | Speaking rate | ai / numbersetting10, param10 / chatbot • dock / numbersetting • dock / param1 / dock • flowactions / numbersetting18, param18 / flowactions |
 | `label` | Left label text / Timer label | chatoverlaytemplate / textparam30 / chatoverlaytemplate • timer / textparam26 / timer |
 | `lanes` | Vertical lanes | chatoverlaytemplate / textparam30 / chatoverlaytemplate |
+| `reeltime` | Seconds to reel in | games / optionparam20 / Lantern Lake |
+| `diglayers` | Layers per column | games / optionparam20 / Fossil Club |
+| `snaptime` | Seconds per photo | games / optionparam20 / Shutter Safari |
 | `lanevote` | Seconds per vote | games / optionparam20 / Turbo Bluff |
 | `lang` | Select the system TTS language / Select the default text to speech language / Subtitle language / Spoken language / System voice | ai / optionparam10, param10 / chatbot • captions / optionparam34 / captions • captions / optionparam35 / captionsoverlay • chatoverlaytemplate / optionparam30 / chatoverlaytemplate • dock / optionparam1, param1 / dock • flowactions / optionparam18, param18 / flowactions • overlay / optionparam2, param2 / overlay |
 | `lanonly` | P2P connections via LAN only | dock / param1 / dock • global / setting • overlay / param2 / overlay |
@@ -803,6 +806,7 @@ Multi-alert keys use `{n}` for the alert number. For example, `effect2media` set
 | `palpower` | Power-up duration (seconds) | games / optionparam20 / Pixel Pals |
 | `palrewards` | Power-ups | games / optionparam20 / Pixel Pals |
 | `palscene` | Scenery | games / optionparam20 / Pixel Pals |
+| `palplatforms` | Jump platforms | games / optionparam20 / Pixel Pals |
 | `palspeed` | Walking speed | games / optionparam20 / Pixel Pals |
 | `paltip` | Minimum tip (USD) | games / optionparam20 / Pixel Pals |
 | `panelopacity` | Panel opacity (0-1) | tipjar / optionparam12 / tipjar |

@@ -141,13 +141,13 @@
                 path.push(from === pair ? from + 1 : from === pair + 1 ? from - 1 : from);
             });
         }
-        var answer = paths[start][8] + 1;
-        return { answer: String(answer), paint: function (g, elapsed, done) {
+        var answer = paths[start][8] + 1, wires, scale;
+        function drawWires(g) {
             paths.forEach(function (path, i) {
                 var y = 108 + i * 52;
                 D.oval(g, 75, y, 17, 17, i === start ? accent : '#4f6a83');
                 if (i === start) D.label(g, '▶', 74, y-1, 17, ink, 'center');
-                D.panel(g, 612, y - 21, 49, 42, 11, done && i + 1 === answer ? accent : white);
+                D.panel(g, 612, y - 21, 49, 42, 11, white);
                 D.label(g, i+1, 636, y, 28, ink, 'center');
                 g.beginPath();
                 g.moveTo(96, y);
@@ -159,9 +159,41 @@
                 }
                 g.lineCap = 'round';
                 g.lineWidth = 20; g.strokeStyle = ink; g.stroke();
-                g.lineWidth = 10; g.strokeStyle = done && i === start ? accent : '#7acfff'; g.stroke();
+                g.lineWidth = 10; g.strokeStyle = '#7acfff'; g.stroke();
                 g.lineWidth = 2; g.strokeStyle = '#ffffff90'; g.stroke();
             });
+        }
+        return { answer: String(answer), paint: function (g, elapsed, done) {
+            // The crossing paths stay fixed until the next board or resize.
+            var resolution = g.getTransform().a;
+            if (!wires || resolution !== scale) {
+                scale = resolution;
+                wires = K.layer(640 * scale, 260 * scale, function (c) {
+                    c.setTransform(scale, 0, 0, scale, -40 * scale, -82 * scale);
+                    drawWires(c);
+                });
+            }
+            g.drawImage(wires, 40, 82, wires.width / scale, wires.height / scale);
+            if (!done) return;
+            var y = 108 + (answer-1)*52;
+            D.panel(g, 612, y - 21, 49, 42, 11, accent);
+            D.label(g, answer, 636, y, 28, ink, 'center');
+            // Trace the winning cable over the crossings so viewers can follow the answer.
+            var path = paths[start];
+            g.save();
+            g.beginPath();
+            g.moveTo(96, 108 + 52 * start);
+            for (var col = 1; col < path.length; col++) {
+                var x = 96 + (col-1) * 64;
+                g.bezierCurveTo(x+26, 108+52*path[col-1], x+38, 108+52*path[col], x+64, 108+52*path[col]);
+            }
+            g.lineCap = 'round';
+            g.lineWidth = 12; g.strokeStyle = accent; g.stroke();
+            if (!K.calm) {
+                g.setLineDash([10, 34]); g.lineDashOffset = -performance.now() * .08;
+                g.lineWidth = 4; g.strokeStyle = white; g.stroke();
+            }
+            g.restore();
         }};
     }
     function begin(now) {

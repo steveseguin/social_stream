@@ -149,6 +149,16 @@ window.createOverlayCustomizer = function (gallery) {
       toggle('hideamount', 'Hide amounts');
       toggle('hidesubtitle', 'Hide subtitles');
       toggle('hidetitle', 'Hide title');
+      section('Size and colors');
+      number('headlinescale', 'Headline scale', 1, 0.75, 1.8).step = '0.05';
+      number('detailscale', 'Detail scale', 1, 0.8, 1.8).step = '0.05';
+      number('mediascale', 'Media scale', 1, 0.6, 2.2).step = '0.05';
+      number('radius', 'Corners (px)', 'Auto', 0, 48);
+      color('cardbg', 'Card', '#111827');
+      color('textcolor', 'Text', '#f8fafc');
+      color('accent', 'Accent', '#9146ff');
+      toggle('platformcolors', 'Platform colors');
+      toggle('flat', 'Flat style');
     } else {
       if (!audience) toggle('notime', 'Hide time');
       toggle('hidecategorytag', 'Hide category');
@@ -177,6 +187,10 @@ window.createOverlayCustomizer = function (gallery) {
       if (!params.has('textcolor')) fields.textcolor.value = light ? '#181620' : '#eef0f7';
       if (!params.has('namecolor')) fields.namecolor.value = light ? '#4a357c' : '#cfc4ff';
     } else {
+      if (stack) {
+        fields.mediascale.disabled = fields.hidemedia.checked;
+        fields.accent.disabled = fields.platformcolors.checked;
+      }
       fields.rotatetime.parentNode.hidden = fields.layout.value !== 'rotate';
       fields.scrollspeed.parentNode.hidden = fields.layout.value !== 'marquee';
     }

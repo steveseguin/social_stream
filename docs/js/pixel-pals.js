@@ -1,7 +1,7 @@
 (function () {
 	'use strict';
 	var selectedTheme=new URLSearchParams(location.search).get('theme');
-	if (selectedTheme==='nes' || selectedTheme==='n64') { window.SSNConsolePicker(selectedTheme); return; }
+	if (selectedTheme==='nes' || selectedTheme==='n64' || selectedTheme==='crossover') { window.SSNConsolePicker(selectedTheme); return; }
 	var art = window.SSNPalArt, cast = art.cast, current = 'fox', tint = '';
 	var roster = document.getElementById('roster'), find = document.getElementById('find');
 	var colors = document.getElementById('colors'), copy = document.getElementById('copy');
@@ -97,7 +97,7 @@
 		}
 	};
 	theme.onchange=function () {
-		if (theme.value==='nes' || theme.value==='n64') {
+		if (theme.value==='nes' || theme.value==='n64' || theme.value==='crossover') {
 			var next=new URL(location.href); next.searchParams.set('theme',theme.value); location.replace(next.href); return;
 		}
 		setTheme();

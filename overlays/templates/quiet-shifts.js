@@ -22,7 +22,7 @@
 	worlds.forEach(function (world) {
 		var id = world[0], name = world[1];
 		var illustrated = id !== "lunarcastaway";
-		var fields = [{ key: "title", label: "Break message", group: "Scene", type: "text", default: "" }];
+		var fields = [{ key: "title", label: "Break message", group: "Text", type: "text", default: "" }];
 		var libs = ["overlays/templates/quiet-shifts-art.js?v=4"];
 		if (world[4]) {
 			libs.push("overlays/templates/quiet-shifts-workshop.js?v=1","overlays/templates/quiet-shifts-"+world[4]+".js?v="+(id==="lastlighthouse" ? "1" : "2"));
@@ -34,7 +34,12 @@
 				options: [["cycle","Slow cycle"],["local","Local time"],["dawn","Morning"],["day","Day"],["dusk","Dusk"],["night","Night"]] });
 			libs.push("overlays/templates/quiet-shifts-crew.js?v=5","overlays/templates/quiet-shifts-weather.js?v=3");
 		}
-		fields.push(K.CANVAS_FIELD);
+		fields = fields.concat(K.breakClockFields, [
+			{ key: "textpos", label: "Position", type: "select", group: "Text", default: "bottom", options: [["bottom", "Bottom"], ["top", "Top"]] },
+			{ key: "textsize", label: "Text size", type: "range", group: "Text", default: 1, min: 0.5, max: 2, step: 0.1 },
+			{ key: "textcolor", label: "Text colour", type: "color", group: "Text", default: "fff2d5" },
+			K.CANVAS_FIELD
+		]);
 		SSO.register({
 			id: id, name: name, category: "worlds", description: world[2],
 			size: [1920, 1080], sizeFor: function (c, thumb) { return K.stageSize(c, thumb); },
@@ -55,10 +60,21 @@
 		root.appendChild(host);
 		var sc = K.scene(host, { fps: 18, paced: true, maxDelta: 0.15, maxPixels: 1500000 });
 		sc.cv.setAttribute("role", "img"); sc.cv.setAttribute("aria-label", name);
-		if (cfg.title) {
-			var label = document.createElement("div");
-			label.style.cssText = "position:absolute;left:0;right:0;bottom:0;padding:4vmin 1em 2.2vmin;text-align:center;color:#fff2d5;background:linear-gradient(transparent,rgba(9,9,19,.76));font:bold 4.2vmin/1.1 'Courier New',monospace;letter-spacing:.06em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 2px 3px #161421;pointer-events:none";
-			label.textContent = cfg.title; host.appendChild(label);
+		var clock = K.breakClock(cfg), label;
+		if (cfg.title || cfg.clock) {
+			label = document.createElement("div");
+			label.style.cssText = "position:absolute;left:0;right:0;bottom:0;padding:4vmin 1em 2.2vmin;text-align:center;background:linear-gradient(transparent,rgba(9,9,19,.76));font:bold 4.2vmin/1.1 'Courier New',monospace;letter-spacing:.06em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 2px 3px #161421;pointer-events:none";
+			if (cfg.textpos === "top") {
+				label.style.top = "0";
+				label.style.bottom = "auto";
+				label.style.padding = "2.2vmin 1em 4vmin";
+				label.style.background = "linear-gradient(rgba(9,9,19,.76),transparent)";
+			}
+			label.style.color = SSO.color(cfg.textcolor, "#fff2d5");
+			label.style.fontSize = (4.2 * cfg.textsize) + "vmin";
+			label.textContent = cfg.title;
+			if (cfg.clock) label.style.whiteSpace = "pre-line";
+			host.appendChild(label);
 		}
 		var ink = SSO.shiftArt, book = SSO.shiftStories[id], key = "ssn.quiet-shifts." + id;
 		function read() {
@@ -164,6 +180,10 @@
 		var camera = book.home, started = false, landscape;
 		var illustrated = id !== "lunarcastaway", actor = illustrated && SSO.shiftCrew && SSO.shiftCrew(book.person,book);
 		sc.frame = function (g, dt) {
+			if (cfg.clock) {
+				var caption = [cfg.title, clock()].filter(Boolean).join("\n");
+				if (caption !== label.textContent) label.textContent = caption;
+			}
 			if (!photo.complete || !photo.naturalWidth) return;
 			if (!started) { started = true; save(); }
 			advance(dt);

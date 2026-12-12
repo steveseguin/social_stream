@@ -374,7 +374,7 @@
 				if (T.under) T.under(ctx, X);
 				if (T.box) refresh();
 				for (n = 0; n < crowd.length; n++) {
-					c = crowd[n]; c.gy = GY - (1 - c.depth) * 16;
+					c = crowd[n]; c.gy = GY - (1 - c.depth) * 16 - (T.groundOffset ? T.groundOffset(c) : 0);
 					if (T.box) drawCached(ctx, c, c.gy); else drawDirect(ctx, c);
 				}
 				if (T.over) T.over(ctx, X);
