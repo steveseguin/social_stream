@@ -237,6 +237,8 @@ body.ultra .message {
     padding: 0;
     margin-bottom: 0;
 }
+/* Leave room for Merienda descenders inside the clipped row. */
+body.merienda .message { line-height: 1.55; }
 body.ultra.with-bg .message {
     border-radius: 3px;
     padding: 1px 4px;
@@ -369,6 +371,7 @@ body.ultra .content-img {
             gf.href = "https://fonts.googleapis.com/css2?family=" +
                 encodeURIComponent(safeFamily).replace(/%20/g, "+") + ":wght@400;500;600;700&display=swap";
             document.head.appendChild(gf);
+            if (safeFamily === "Merienda") document.body.classList.add("merienda");
             document.body.style.fontFamily = "'" + safeFamily +
                 "', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif";
         }

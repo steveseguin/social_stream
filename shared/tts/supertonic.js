@@ -10,7 +10,9 @@ function parseVoice(voice) {
     return { lang: match[1], id: match[2] };
 }
 
-function encode(text, lang, index) {
+function encode(text, lang, index, expressive) {
+    // Only our fixed reactions can introduce model tags. Strip literal markup below first.
+    if (expressive) text = text.replace(/[😂🤣]+/gu, ' haha ').replace(/[🎉🥳]+/gu, '!');
     let line = text.normalize('NFKD').replace(/[\u2010-\u2015]/g, '-').replace(/[\u2018\u2019]/g, "'")
         .replace(/[\u201c\u201d]/g, '"').replace(/[\[\]<>|_#@/\\]/g, ' ')
         .replace(/[\p{Extended_Pictographic}\u200d\ufe0f]/gu, '');
@@ -18,6 +20,11 @@ function encode(text, lang, index) {
         .replace(/\s+([.,?!:;])/g, '$1').replace(/\s+/g, ' ').trim();
     if (!/[\p{L}\p{N}]/u.test(line)) return null;
     if (!/[.!?;:,'")\]}。؟।]$/.test(line)) line += '.';
+    if (expressive) {
+        line = line.replace(/(^|\s)(?:ha){2,}(?=[.,!? ]|$)/i, '$1<laugh>')
+            .replace(/(^|\s)sigh(?=[.,!? ]|$)/i, '$1<sigh>')
+            .replace(/\.{3,}(?=\s+\p{L})/u, ', <breath>');
+    }
     const tagged = '<' + lang + '>' + line + '</' + lang + '>';
     return BigInt64Array.from(tagged, c => BigInt(index[c.codePointAt(0)]));
 }
@@ -76,9 +83,9 @@ export async function loadSupertonic(ort, voice, device, asset) {
         throw error;
     }
 
-    async function speak(text, emit, voice) {
+    async function speak(text, emit, voice, speed, expressive) {
         const { lang } = parseVoice(voice);
-        const ids = encode(text, lang, index);
+        const ids = encode(text, lang, index, expressive);
         // A separate emoji or punctuation segment must not cut off the following sentence.
         if (!ids) return;
         if (ids.length > 300) return false;

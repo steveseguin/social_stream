@@ -1,7 +1,7 @@
 // Local neural speech. Executable dependencies are packaged; remote requests are model data only.
 import { ort as gpuRuntime, env, AutoTokenizer, phonemize, phonemizeKokoro } from '../../thirdparty/neural-tts/runtime.js';
 import '../utils/hostedAssets.js';
-import { splitText, chunksToWav } from './pcm.js';
+import { splitText, chunksToWav, groupSentences } from './pcm.js';
 
 let ort, cpuRuntime, cpuThreads = 1;
 gpuRuntime.env.wasm.numThreads = 1;
@@ -76,6 +76,65 @@ async function inferenceRuntime(gpu) {
     return gpuRuntime;
 }
 
+let detector, backup;
+async function detectLanguage(text) {
+    const line = text.replace(/https?:\/\/\S+|www\.\S+|@[\p{L}\p{N}_]+/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, 1000);
+    const letters = line.match(/\p{L}/gu) || [];
+    if (letters.length < 2) return 'na';
+    // Distinctive scripts also work for short greetings. Avoid guessing from names or slang.
+    for (const [lang, script] of [
+        ['ja', /\p{Script=Hiragana}|\p{Script=Katakana}/u], ['ko', /\p{Script=Hangul}/u],
+        ['el', /\p{Script=Greek}/u], ['bn', /\p{Script=Bengali}/u], ['gu', /\p{Script=Gujarati}/u],
+        ['kn', /\p{Script=Kannada}/u], ['si', /\p{Script=Sinhala}/u], ['ta', /\p{Script=Tamil}/u],
+        ['te', /\p{Script=Telugu}/u]
+    ]) {
+        if (letters.filter(c => script.test(c)).length >= Math.min(4, Math.ceil(letters.length / 2))) return lang;
+    }
+    if (letters.length < 8 && !/\p{Script=Han}/u.test(line)) return 'na';
+    return new Promise(resolve => {
+        // Worker jobs run serially. A stalled or blocked classifier must not block speech.
+        const timeout = setTimeout(stop, 1500);
+        function stop() {
+            clearTimeout(timeout);
+            detector?.terminate();
+            detector = null;
+            resolve('na');
+        }
+        try {
+            if (!detector) detector = new Worker(new URL('./language-worker.js', import.meta.url));
+            detector.onerror = e => { e.preventDefault(); stop(); };
+            detector.onmessage = e => { clearTimeout(timeout); resolve(e.data); };
+            detector.postMessage(line);
+        } catch (_) { stop(); }
+    });
+}
+
+// Keep the main GPU graphs hot when a message needs a different alphabet.
+// Bound extra memory to one compact CPU model. Only catalog voices can be selected.
+async function multilingualVoice(options, progress, detected) {
+    const lang = detected ? await detected : 'na';
+    const speaker = options.voice.slice(5);
+    options.voice = 'na-' + speaker;
+    if (Object.hasOwn(self.SSNSupertonicLanguages, lang)) {
+        options.voice = lang + '-' + speaker;
+        return;
+    }
+    const sano = { zh: 'zh-chinese', ne: 'ne-nepali' }[lang];
+    const voice = sano || Object.keys(self.SSNPiperVoices).find(key => key.startsWith(lang + '_'));
+    if (!voice) return;
+    if (backup?.voice === voice) return backup;
+    if (backup) { await backup.session.release(); backup = null; }
+    const engine = sano ? 'sano' : 'piper';
+    progress({ message: 'Loading ' + engine + ' for ' + lang + '…' });
+    const [{ loadCompactVoice }, backend] = await Promise.all([
+        import('./compact-engines.js'), sano ? null : inferenceRuntime(false), sano ? null : loadLanguageModule()
+    ]);
+    const model = await loadCompactVoice({ engine, voice }, url => asset(url, reportProgress), runtime,
+        kokoroBase, multilingualPhonemes, backend, 'wasm');
+    backup = { session: model, engine, voice, lang };
+    return backup;
+}
+
 async function initialize(options, progress, recovery) {
     // Only already isolated pages can share WASM memory. No changes to
     // the page's COOP/COEP policies are needed for single-thread operation.
@@ -89,6 +148,7 @@ async function initialize(options, progress, recovery) {
     if (['phonon', 'mesm', 'sano', 'piper', 'melo'].includes(options.engine)) model = options.voice;
     const key = [options.engine, model, options.device, options.dtype, !!options.mac].join(':');
     if (session && modelKey === key && !recovery) return;
+    if (backup && options.engine !== 'supertonic') { await backup.session.release(); backup = null; }
     if (session) await session.release();
     session = null;
     modelKey = null;
@@ -222,7 +282,7 @@ function validateAudio(samples, gpu) {
 
 // False means the text must be split before any audio can be emitted.
 async function synthesize(text, options, progress, emit) {
-    if (session.speak) return (await session.speak(text, emit, options.voice, options.speed)) !== false;
+    if (session.speak) return (await session.speak(text, emit, options.voice, options.speed, options.expressive)) !== false;
     let ids, style, feeds, output;
     if (options.engine === 'kokoro') {
         const voice = options.voice || 'af_aoede';
@@ -285,7 +345,11 @@ self.onmessage = async function(event) {
     const progress = data => self.postMessage({ id, progress: data }, data.chunk ? [data.chunk.buffer] : []);
     try {
         reportProgress = progress;
+        const smart = options.engine === 'supertonic' && /^auto-[FM][1-5]$/.test(options.voice);
+        // Start language detection during the first model load.
+        const detected = smart && !options.preload ? detectLanguage(options.text) : null;
         await initialize(options, progress);
+        const alternate = smart ? await multilingualVoice(options, progress, detected) : null;
         const threads = () => device === 'wasm' && cpuRuntime && cpuRuntime !== gpuRuntime &&
             !['mesm', 'phonon', 'sano'].includes(options.engine) ? cpuThreads : 1;
         if (options.preload) {
@@ -312,13 +376,18 @@ self.onmessage = async function(event) {
                 options.text = ({ hi: 'हाँ', ko: '네', ru: 'да' })[lang] || 'Hi.';
             } else options.text = options.engine === 'melo' ? ({ ja: 'はい', ko: '네', zh: '好' }[options.voice] || 'はい') : 'Hi.';
         }
-        const sampleRate = session.sampleRate || 24000;
-        const parts = splitText(options.text, options.stream ? 120 : 240), chunks = [];
+        const sampleRate = (alternate?.session || session).sampleRate || 24000;
+        let parts = splitText(options.text, options.stream ? 120 : 240);
+        const grouped = options.group && !alternate && options.engine === 'supertonic';
+        if (grouped) parts = groupSentences(parts);
+        const chunks = [], started = performance.now();
+        let samplesOut = 0;
         const playbackOnly = options.playbackOnly && options.stream && !options.silent;
         let count = 0;
         const emit = samples => {
-            if (device !== 'webgpu' || session.speak) validateAudio(samples, device === 'webgpu');
-            if (options.engine === 'supertonic') session.warmedUp = true;
+            if (device !== 'webgpu' || session.speak) validateAudio(samples, !alternate && device === 'webgpu');
+            samplesOut += samples.length;
+            if (!alternate && options.engine === 'supertonic') session.warmedUp = true;
             if (options.preload) { count++; return; }
             if (!playbackOnly) chunks.push(samples);
             // Transfer owned PCM directly when nobody requested a second copy as a WAV.
@@ -334,6 +403,10 @@ self.onmessage = async function(event) {
             // GPU shader errors can occur on the first run, after model loading succeeded.
             // Retry only the unfinished section; already played sections must not repeat.
             while (true) {
+                if (alternate) {
+                    generated = (await alternate.session.speak(parts[i], emit, alternate.voice, 1)) !== false;
+                    break;
+                }
                 try { generated = await synthesize(parts[i], options, progress, emit); break; }
                 catch (error) {
                     if (!error.neuralInferenceFailure || device !== 'webgpu') throw error;
@@ -354,9 +427,15 @@ self.onmessage = async function(event) {
             }
         }
         if (!count) throw new Error('No speech was generated.');
+        const generationMs = performance.now() - started;
         const fadeEdges = options.engine !== 'phonon' && options.engine !== 'mesm';
         const blob = playbackOnly || options.preload ? null : chunksToWav(chunks, sampleRate, 0, fadeEdges);
-        self.postMessage({ id, result: { blob, device, dtype, threads: threads(), chunks: count } });
+        self.postMessage({ id, result: {
+            blob, device: alternate ? 'wasm' : device, dtype: alternate ? alternate.session.dtype || 'fp32' : dtype,
+            threads: alternate?.engine === 'sano' ? 1 : threads(), chunks: count, generationMs,
+            audioMs: samplesOut * 1000 / sampleRate, engine: alternate?.engine || options.engine,
+            voice: alternate?.voice || options.voice, grouped: !!grouped
+        } });
     } catch (error) { self.postMessage({ id, error: error.message || String(error) }); }
     finally { reportProgress = null; busy = false; }
 };

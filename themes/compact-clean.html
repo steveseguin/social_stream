@@ -182,6 +182,8 @@ body.light {
     text-overflow: ellipsis;
     max-width: 10em;
 }
+/* Leave room for Merienda descenders inside the clipped row. */
+body.merienda .name { line-height: 1.55; }
 .source-icon { width: 0.82em; height: 0.82em; flex-shrink: 0; opacity: 0.9; object-fit: contain; }
 .badge {
     display: inline-flex;
@@ -389,6 +391,7 @@ body.ultra .content-img {
                 encodeURIComponent(safeFamily).replace(/%20/g, "+") + ":wght@400;500;600;700&display=swap";
             document.head.appendChild(gf);
             document.body.classList.add("custom-chat-font");
+            if (safeFamily === "Merienda") document.body.classList.add("merienda");
             document.body.style.fontFamily = "'" + safeFamily +
                 "', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif";
         }
