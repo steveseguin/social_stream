@@ -478,6 +478,8 @@ body {
 .message.depth-3 { --lift: 9px; }
 .message.visible:not(.fading):not(.hidden):not(:hover) {
     transform: none;
+}
+.message.visible:not(.gold-card):not(.platinum-card):not(:hover) {
     box-shadow: 0 var(--lift) 18px rgba(0,0,0,.18), 0 2px 5px rgba(0,0,0,.12);
 }
 /* Card suit decorations for special messages */
@@ -546,6 +548,8 @@ body {
 .source-icon { flex-shrink: 0; object-fit: contain; }
 .large-image, .text img { box-sizing: border-box; max-width: 100%; }
 .name { color: #175480; font-weight: 700; text-shadow: none; }
+.platinum-card .membership-status { color: #684208; text-shadow: none; }
+.gold-card .donation { color: #802318; text-shadow: none; }
 .text { margin: 7px 0 1px; line-height: 1.45; letter-spacing: normal; }
 .name-bg { margin-right: 5px; }
 @media (max-width: 440px) {
