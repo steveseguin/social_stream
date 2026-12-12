@@ -1,0 +1,63 @@
+#roster { display:grid; grid-template-columns:repeat(auto-fill,minmax(96px,1fr)); gap:8px; }
+.picker { display:grid; grid-template-columns:minmax(270px,1fr) 2.5fr; align-items:start; gap:24px; }
+.picker aside { position:sticky; top:92px; background:var(--panel); border:1px solid var(--line); border-radius:14px; overflow:hidden; }
+.picker canvas { display:block; width:100%; image-rendering:pixelated; }
+.find { display:flex; gap:10px; margin-bottom:14px; }
+.find button { flex:none; }
+.find select { border-radius:8px; border:1px solid var(--line); font:inherit; padding:8px; }
+#find { min-width:0; }
+.poly64 canvas { image-rendering:auto; }
+.poly64 #roster canvas { margin-top:0; }
+.poly64 #scene { touch-action:pan-y; cursor:grab; }
+.poly64 #scene:active { cursor:grabbing; }
+.poly64 #scene:focus-visible { outline:3px solid var(--accent); outline-offset:-3px; }
+@media(max-width:540px) {
+    .find { display:grid; grid-template-columns:1fr auto; }
+    #find { grid-column:1/-1; grid-row:1; }
+}
+.choice { padding:16px; }
+#command { display:block; text-align:center; padding:18px 0; font-size:17px; user-select:all; overflow-wrap:anywhere; }
+#copy { width:100%; border-color:var(--accent); color:var(--accent-text); background:var(--accent); font-size:15px; font-weight:650; }
+#colors { display:flex; flex-wrap:wrap; justify-content:center; gap:6px; }
+#colors button { width:29px; height:29px; padding:2px; border-radius:100%; }
+#colors button::after { content:''; display:block; width:100%; height:100%; border-radius:50%; background:var(--swatch,conic-gradient(#ff786e,#ffdf3f,#61dfae,#699aff,#b78aff,#ff786e)); }
+#colors [aria-pressed="true"] { outline:2px solid var(--ink); outline-offset:0; }
+#colors button:focus-visible { outline:2px dashed var(--accent); outline-offset:2px; }
+#roster button { display:flex; flex-direction:column; justify-content:end; align-items:center; text-transform:capitalize; font-weight:600; padding:0 3px 8px; overflow-wrap:anywhere; }
+#roster canvas { margin:-10px 0 5px; width:90px; max-width:100%; }
+#roster button:hover, .find button:hover { border-color:var(--accent); }
+#roster button[aria-pressed="true"] { border-color:var(--accent); color:var(--ink); background:var(--panel); box-shadow:inset 0 0 0 2px var(--accent); }
+.tricks { border-top:1px solid var(--line); margin-top:32px; padding-top:24px; }
+.tricks dl { display:grid; grid-template-columns:auto 1fr; gap:16px; max-width:880px; }
+.tricks p,.tricks dd { color:var(--muted); margin:0; }
+.tricks code { display:inline-block; padding:2px 6px; margin:2px 0; background:var(--panel); color:var(--ink); border:1px solid var(--line); border-radius:5px; user-select:all; }
+@media (max-width:740px) {
+    .gallery-site main { padding:14px; }
+    .gallery-site .intro p { display:block; font-size:14px; }
+    .picker { grid-template-columns:100%; gap:12px; }
+    .picker aside { top:76px; display:flex; align-items:center; box-shadow:0 6px 10px #10142c25; }
+    #scene { width:30%; height:144px; object-fit:cover; }
+    .choice { flex:1; padding:8px; }
+    #colors { gap:5px; }
+    #colors button { width:24px; height:24px; }
+    #command { padding:7px 0; font-size:14px; }
+    #copy { font-size:13px; padding:6px; }
+    #roster { grid-template-columns:repeat(auto-fill,minmax(78px,1fr)); }
+    .tricks dl { display:block; }
+    .tricks dt { margin-top:14px; }
+    .picker button,.picker input { scroll-margin-top:250px; }
+}
+@media(max-width:480px) { .picker aside { top:0; } }
+@media(max-height:460px) { .picker aside { position:static; } }
+
+#console-tricks[hidden] + dd, .picker [hidden], #pal-import[hidden] { display:none; }
+#pal-game:empty { display:none; }
+#pal-game { margin:0 0 10px; text-align:center; color:var(--muted); font-size:14px; }
+.console64 canvas { image-rendering:auto; }
+.console64 #scene { cursor:grab; touch-action:pan-y; }
+#pal-import { margin-top:20px; }
+#pal-import p { max-width:60ch; }
+
+#cart-screen { display:block; width:min(100%,512px); image-rendering:pixelated; touch-action:none; cursor:crosshair; }
+.pal-capture-controls { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin:8px 0; }
+#cart-preview { width:80px; height:80px; image-rendering:pixelated; vertical-align:middle; background:#334; margin-right:10px; }

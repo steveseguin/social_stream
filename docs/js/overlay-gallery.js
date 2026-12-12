@@ -39,6 +39,7 @@
   });
   function overlayURL(card, still) {
     var url = new URL(sourceURL('../' + card.dataset.path));
+    if (card.customSettings) url.search = card.customSettings.toString();
     url.searchParams.set('session', session.value.trim());
     if (password.value) url.searchParams.set('password', password.value);
     if (still) url.searchParams.set('staticart', '');
@@ -326,7 +327,12 @@
   }
   testFollow.addEventListener('click', playEvent);
   previewEvent.addEventListener('change', playEvent);
+  var customizer = window.createOverlayCustomizer && window.createOverlayCustomizer({
+    dialog: dialog, stage: stage, cards: cards, session: session, password: password,
+    sourceURL: sourceURL, overlayURL: overlayURL, updateLinks: updateLinks, copyLink: copyLink, copySelectedText: copySelectedText
+  });
   function closeDialog() {
+    if (customizer) customizer.close();
     stage.textContent = '';
     dialog.hidden = true;
     document.body.style.overflow = '';
@@ -340,11 +346,17 @@
       var card = link.closest('.gallery-card');
       var artwork = card.querySelector('.gallery-preview');
       var sample = card.querySelector('[data-sample]');
+      var customize = card.hasAttribute('data-customize');
       var title = card.querySelector('h2').textContent;
       var image = document.getElementById('gallery-full-image');
-      image.hidden = !!sample;
-      sampleActions.hidden = !sample;
-      if (sample) {
+      image.hidden = !!sample || customize;
+      sampleActions.hidden = !sample && !customize;
+      if (customize) {
+        closeSessionForm();
+        testFollow.hidden = eventLabel.hidden = true;
+        document.getElementById('gallery-sample-screenshot').href = artwork.href;
+        customizer.open(card, title);
+      } else if (sample) {
         document.getElementById('gallery-sample-screenshot').href = artwork.href;
         var frame = document.createElement('iframe');
         var alertPreview = sample.dataset.sample === 'alert';

@@ -1,5 +1,22 @@
 // Like trivia-packs.js, each row holds the prompt, the correct answer, and three alternatives.
 window.SSNStreamQuestions = {
+	breaktime: [
+		["You pass the racer in second place. Where are you now?", "Second", "First", "Third", "Fourth"],
+		["Which word fits between snow and park?", "Ball", "Man", "Hill", "Flake"],
+		["Three laps take 90 seconds at a steady pace. How long is one?", "30 seconds", "15 seconds", "45 seconds", "60 seconds"],
+		["How many times does the letter R appear in strawberry?", "3", "1", "2", "4"],
+		["Flags repeat red, gold, blue. What color is the eighth flag?", "Gold", "Red", "Blue", "White"],
+		["Which word reads the same in both directions?", "Level", "River", "Lever", "Rotorcraft"],
+		["A gem is worth 6 and a star is worth twice as much. What are both worth together?", "18", "9", "12", "24"],
+		["Which animal spells a sticky road material backwards?", "Rat", "Cat", "Hen", "Fox"],
+		["A race starts at 9:48 and lasts 17 minutes. When does it finish?", "10:05", "10:15", "10:01", "9:55"],
+		["Two teams have seven players each. Three players sit out. How many play?", "11", "10", "12", "14"],
+		["Which word fits between door and tower?", "Bell", "Frame", "Step", "Knob"],
+		["A skier turns left twice, then right once. Which way from the original heading?", "Left", "Right", "Straight ahead", "Backwards"],
+		["Complete the doubling pattern. 3, 6, 12, 24, ...", "48", "30", "36", "42"],
+		["Which fruit fits the missing vowels in B_N_N_?", "Banana", "Orange", "Papaya", "Cherry"],
+		["Your ship is a quarter of the way around a 40 km lap. How far is left?", "30 km", "10 km", "20 km", "35 km"]
+	],
 	christmas: [
 		["In The Twelve Days of Christmas, what is in the pear tree?", "A partridge", "A turtle dove", "A French hen", "A golden ring"],
 		["A gift swap has 9 people. Everyone gives one gift. How many gifts change hands?", "9", "8", "18", "36"],

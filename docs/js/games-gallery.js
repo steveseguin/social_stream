@@ -9,7 +9,8 @@
     var grid=document.getElementById('game-grid'),search=document.getElementById('game-search'),category='all';
     var session=document.getElementById('game-session'),password=document.getElementById('game-password'),params=new URLSearchParams(location.search);
     var crowdAccess=document.getElementById('crowd-access'),crowdIdle=document.getElementById('crowd-idle');
-    var crowds=['chatcrowd','bitbunch','pixelheroes','petparade','monstermob','moonwalkers','botsquad'];
+    var palsOptions=document.getElementById('pals-options'), palsTheme=['nes','n64','poly64'].indexOf(params.get('theme'))>=0?params.get('theme'):'';
+    var crowds=['chatcrowd','pixelpals','bitbunch','pixelheroes','petparade','monstermob','moonwalkers','botsquad'];
     var packSelect=document.getElementById('game-stream-pack'),packs=window.SSNStreamPacks,pack=packs.get(params.get('pack'));
     packs.addOptions(packSelect,siteText);
     if(pack) packSelect.value=pack.id;
@@ -32,6 +33,14 @@
             var minutes=Number(crowdIdle.value);
             if(minutes>=1 && minutes<=240 && minutes!==10) u.searchParams.set('idle',String(minutes));
         }
+        if(game.id==='pixelpals' && palsTheme) u.searchParams.set('theme',palsTheme);
+        if(game.id==='pixelpals' && (palsTheme==='nes'||palsTheme==='n64') && params.get('palpack')) u.searchParams.set('palpack',params.get('palpack'));
+        if(game.id==='pixelpals' && palsOptions){
+            ['street','names','scale','max'].forEach(function(key){
+                var field=document.getElementById('pals-'+key);
+                if(field.value && field.checkValidity()) u.searchParams.set(key,key==='scale'?String(field.value/100):field.value);
+            });
+        }
         var key=packs.parameterFor(game.path);
         if(pack && key) u.searchParams.set(key,pack.id);
         return u.href;
@@ -50,8 +59,9 @@
 
     window.SSNGamesCatalog.forEach(function(game){
         var card=el('article',null,'game-card'),shot=el('button',null,'game-shot'),img=el('img');card.id=game.id;shot.type='button';shot.setAttribute('aria-label',siteText('Enlarge {0} screenshot',[siteText(game.title)]));
-        img.src=sourceURL(game.image);img.alt=siteText('{0} in Social Stream Ninja',[siteText(game.title)]);img.loading='lazy';img.width=1280;img.height=800;shot.appendChild(img);card.appendChild(shot);
-        shot.onclick=function(){var dialog=document.getElementById('game-preview');document.getElementById('preview-image').src=sourceURL(game.image);document.getElementById('preview-image').alt=img.alt;document.getElementById('preview-caption').textContent=siteText(game.title)+': '+description.textContent;if(dialog.showModal)dialog.showModal();else window.open(sourceURL(game.image),'_blank','noopener');};
+        var imagePath=game.image;
+        img.src=sourceURL(imagePath);img.alt=siteText('{0} in Social Stream Ninja',[siteText(game.title)]);img.loading='lazy';img.width=1280;img.height=800;shot.appendChild(img);card.appendChild(shot);
+        shot.onclick=function(){var dialog=document.getElementById('game-preview');document.getElementById('preview-image').src=sourceURL(imagePath);document.getElementById('preview-image').alt=img.alt;document.getElementById('preview-caption').textContent=siteText(game.title)+': '+description.textContent;if(dialog.showModal)dialog.showModal();else window.open(sourceURL(imagePath),'_blank','noopener');};
         var copy=el('div',null,'game-copy');copy.appendChild(el('span',game.category,'game-type'));copy.appendChild(el('h2',game.title));copy.appendChild(el('span',game.audience,'game-audience'));var description=el('p',game.description);copy.appendChild(description);
         if (game.inspiration) {
             var credit = el('p');
@@ -72,6 +82,29 @@
         var use=el('a','Use game','use-game');use.target='_blank';use.rel='noopener noreferrer';
         use.onclick=function(e){if(!session.value.trim()){e.preventDefault();document.getElementById('game-connection').open=true;session.focus();}else use.href=gameURL(game);};actions.appendChild(use);
         var copyLink=el('button','Copy OBS link');copyLink.type='button';copyLink.onclick=function(){if(!session.value.trim()){document.getElementById('game-connection').open=true;session.focus();return;}var url=gameURL(game);function fallback(){window.prompt(siteText('Copy this OBS browser-source link'),url);}if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(url).then(function(){copyLink.textContent='Copied';setTimeout(function(){copyLink.textContent='Copy OBS link';},1800);},fallback);else fallback();};actions.appendChild(copyLink);
+        if(game.id==='pixelpals'){
+            var picker=el('a','Character picker'), theme=el('select'), label=el('label','Theme','pals-theme');
+            theme.id='pals-theme';
+            theme.add(new Option('8-bit',''));
+            theme.add(new Option(siteText('Poly 64 (3D)'),'poly64'));
+            theme.add(new Option('Nintendo NES','nes')); theme.add(new Option('Nintendo 64','n64'));
+            theme.value=palsTheme;
+            label.appendChild(theme);
+            copy.appendChild(label);
+            picker.target='_blank';picker.rel='noopener noreferrer';
+            actions.appendChild(picker);
+            function applyTheme(){
+                palsTheme=theme.value;
+                imagePath=palsTheme?'images/games/pixelpals-'+(palsTheme==='poly64'?'64':palsTheme)+'.jpg':game.image;
+                img.src=sourceURL(imagePath);
+                var address=new URL(sourceURL('pixel-pals.html'));
+                if(palsTheme) address.searchParams.set('theme',palsTheme);
+                if((palsTheme==='nes'||palsTheme==='n64')&&params.get('palpack')) address.searchParams.set('palpack',params.get('palpack'));
+                picker.href=address.href;
+            }
+            applyTheme();
+            theme.onchange=function(){applyTheme();links();};
+        }
         copy.appendChild(actions);card.appendChild(copy);grid.appendChild(card);cards.push({node:card,game:game,use:use,preview:preview,description:description});
     });
     function links(){
@@ -96,6 +129,7 @@
     }
     session.addEventListener('input',links);password.addEventListener('input',links);
     crowdAccess.addEventListener('change',links);crowdIdle.addEventListener('input',links);
+    if(palsOptions) palsOptions.addEventListener('input',links);
     links();showPack();
     function filter(){
         var q=search.value.toLowerCase().trim(),count=0;

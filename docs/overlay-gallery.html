@@ -26,12 +26,13 @@
   <link rel="canonical" href="https://socialstream.ninja/docs/overlay-gallery.html">
   <link rel="icon" href="../icons/favicon.ico">
   <link rel="stylesheet" href="css/styles.css">
-  <link rel="stylesheet" href="css/overlay-gallery.css?v=8">
+  <link rel="stylesheet" href="css/overlay-gallery.css?v=9">
   <link rel="stylesheet" href="css/overlay-favourites.css?v=4">
   <script src="js/overlay-favourites.js" defer></script>
   <script src="js/gallery-session.js?v=2"></script>
   <script src="js/gallery-autofill.js?v=3"></script>
-  <script src="js/overlay-gallery.js?v=8" defer></script>
+  <script src="js/overlay-customizer.js" defer></script>
+  <script src="js/overlay-gallery.js?v=9" defer></script>
 <link rel="stylesheet" href="../docs/css/site-shell.css">
 <script src="../docs/js/site-shell.js?v=gallery2"></script>
   <link rel="stylesheet" href="css/gallery-layout.css?v=3">
@@ -1386,7 +1387,26 @@
       <button type="button" id="gallery-close" aria-label="Close preview">Close ×</button>
       <h2 id="gallery-lightbox-title"></h2>
       <img id="gallery-full-image" alt="">
+      <div id="gallery-edit" hidden>
+        <div class="edit-head"><strong>Customize</strong><button id="gallery-reset" type="button">Reset</button></div>
+        <form id="gallery-fields" autocomplete="off"></form>
+      </div>
+      <div id="gallery-tools" hidden>
+        <label>Backdrop <select id="gallery-backdrop"><option value="scene">Sunset</option><option value="dark">Dark</option><option value="light">Light</option><option value="grid">Checkerboard</option></select></label>
+        <div class="edit-size"><label for="gallery-preview-width">OBS size</label>
+          <input id="gallery-preview-width" type="number" min="180" max="3840" aria-label="OBS width in pixels">
+          × <input id="gallery-preview-height" type="number" min="100" max="3840" aria-label="OBS height in pixels">
+        </div>
+        <button id="gallery-replay" type="button">Replay</button>
+      </div>
       <div id="gallery-sample-stage"></div>
+      <div id="gallery-export" hidden>
+        <div id="gallery-credentials"></div>
+        <button type="button" id="gallery-edit-copy" class="gallery-copy">Copy OBS link</button>
+        <a class="gallery-open" id="gallery-edit-open" target="_blank" rel="noopener">Open overlay</a>
+        <input type="text" readonly hidden id="gallery-edit-url" class="gallery-private-url" aria-label="OBS link">
+        <div role="status" id="gallery-edit-status"></div>
+      </div>
       <div id="gallery-sample-actions" hidden>
         <label id="gallery-event-label" hidden>Preview event <select id="gallery-preview-event">
           <option value="follow">Follow</option><option value="like">Like</option><option value="subscription">Subscription</option>

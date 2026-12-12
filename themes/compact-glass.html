@@ -16,7 +16,11 @@ URL PARAMETERS:
   showtime=MS       auto-hide messages after MS ms; 0 = never hide (default 0)
   limit=N           max messages kept on screen (default 50)
   style=liquid-smoke|liquid-sea|liquid-opal   stacked glass cards (default limit 2)
-  style=homepage      homepage chat cards with avatars and an active platform rail
+  style=homepage      homepage chat cards with avatars and an active platform rail (default limit 6)
+  Homepage Chat: rail=left|right|top|bottom|off, railalign=start|center|end, railsize=PX,
+  rowicons=off, faces=off, avatarsize=PX, square, namesize=PX, bold, shadow, align=center,
+  gap=PX, padding=PX, inset=PX, radius=PX, noborder, opacity=0..100, motion=off,
+  cardbg, textcolor and namecolor accept six-digit hex colours.
   style=kinetic-phase|kinetic-alloy|kinetic-paste|kinetic-timber   animated chat (default limit 24 for Timber Drop, 4 for the others; Timber Drop text grows with a wide source unless font= is set)
   style=studio-thermal|studio-ferro|studio-switchboard|studio-jacquard|studio-darkroom|studio-blueprint|studio-route|studio-chladni|studio-caustic|studio-windows|studio-theatre|studio-courier|studio-wayfarer|studio-griffin|studio-moonvault
   motion=off        keep Studio artwork still
@@ -353,6 +357,7 @@ body.ultra .content-img {
     var stackedCards = homepageStyle || kineticStyle || studioStyle || ["liquid-smoke", "liquid-sea", "liquid-opal"].indexOf(glassStyle) !== -1;
     var timberStyle = glassStyle === "kinetic-timber";
     var motionQuery = "(prefers-reduced-motion: reduce)";
+    if (homepageStyle && urlParams.get("motion") === "off") motionQuery = "all";
     if (timberStyle) motionQuery = urlParams.get("physics") === "0" ? "all" : "not all";
     if (studioStyle && (urlParams.get("motion") === "off" || urlParams.get("chatart") === "still")) motionQuery = "all";
     var reducedCardMotion = stackedCards && window.matchMedia(motionQuery);
@@ -412,19 +417,61 @@ body.ultra .content-img {
     if (homepageStyle) {
         var homepageCss = document.createElement("link");
         homepageCss.rel = "stylesheet";
-        homepageCss.href = "homepage-chat.css";
+        homepageCss.href = "homepage-chat.css?v=2";
         document.head.appendChild(homepageCss);
         var stack = document.createElement("div");
         stack.className = "ssn-demo homepage-stack";
         chatContainer.appendChild(stack);
-        if (!hideIcon) {
+        var railSide = urlParams.get("rail");
+        stack.dataset.rail = railSide || "left";
+        stack.dataset.align = urlParams.get("railalign") || "center";
+        if (urlParams.get("align") === "center") chatContainer.classList.add("align-center");
+        if (urlParams.get("faces") === "off") stack.classList.add("hide-faces");
+        if (urlParams.get("rowicons") === "off") stack.classList.add("hide-row-icons");
+        if (urlParams.get("motion") === "off") stack.classList.add("still");
+        ["square", "bold", "shadow", "noborder"].forEach(function (key) {
+            if (urlParams.has(key)) stack.classList.add(key);
+        });
+        function setSize(key, min, max) {
+            var value = parseInt(urlParams.get(key), 10);
+            if (isFinite(value)) {
+                stack.classList.add("custom-" + key);
+                stack.style.setProperty("--" + key, Math.min(max, Math.max(min, value)) + "px");
+            }
+        }
+        setSize("railsize", 16, 96);
+        setSize("avatarsize", 12, 96);
+        setSize("namesize", 8, 72);
+        ["inset", "radius", "gap", "padding"].forEach(function (key) { setSize(key, 0, 60); });
+        ["namecolor", "textcolor", "cardbg"].forEach(function (key) {
+            var hex = (urlParams.get(key) || "").replace(/^#/, "");
+            if (!/^[0-9a-f]{6}$/i.test(hex)) return;
+            if (key === "cardbg") {
+                stack.style.setProperty("--card-rgb", hex.match(/../g).map(function (part) { return parseInt(part, 16); }).join(","));
+            } else stack.style.setProperty("--" + key, "#" + hex);
+        });
+        var opacity = parseInt(urlParams.get("opacity"), 10);
+        if (isFinite(opacity)) stack.style.setProperty("--card-alpha", Math.min(100, Math.max(0, opacity)) / 100);
+        if (!hideIcon && railSide !== "off") {
             var rail = document.createElement("div");
             rail.className = "ssn-demo-sources";
             rail.setAttribute("aria-hidden", "true");
             stack.appendChild(rail);
             new MutationObserver(updateHomepageSources).observe(messageListWrapper, {childList: true});
         }
-        stack.appendChild(messageListWrapper);
+        if (rail && (railSide || urlParams.has("railalign") || urlParams.has("railsize"))) {
+            chatContainer.classList.add("positioned-rail");
+            var feed = document.createElement("div");
+            feed.className = "homepage-feed";
+            stack.appendChild(feed);
+            feed.appendChild(messageListWrapper);
+            if (window.ResizeObserver) {
+                var sizing = new ResizeObserver(fitHomepageRail);
+                sizing.observe(chatContainer);
+                sizing.observe(feed);
+                sizing.observe(messageListWrapper);
+            } else window.addEventListener("resize", fitHomepageRail);
+        } else stack.appendChild(messageListWrapper);
     }
     const defaultLimit = homepageStyle ? 6 : timberStyle ? 24 : kineticStyle ? 4 : studioStyle ? 3 : stackedCards ? 2 : 50;
     const requestedLimit = urlParams.has("limit") ? parseInt(urlParams.get("limit")) : defaultLimit;
@@ -540,6 +587,17 @@ body.ultra .content-img {
         });
     }
 
+    function fitHomepageRail() {
+        if (!feed || !rail.childElementCount) return;
+        var horizontal = railSide === "top" || railSide === "bottom";
+        var inset = parseFloat(getComputedStyle(stack).paddingTop) || 0;
+        var space = (horizontal ? stack.clientWidth : chatContainer.clientHeight) - 2 * inset;
+        var style = getComputedStyle(rail);
+        var gaps = (rail.childElementCount - 1) * (parseFloat(style.gap) || 0);
+        var size = Math.floor((space - gaps - parseFloat(style.paddingBottom)) / rail.childElementCount);
+        rail.style.setProperty("--rail-max", Math.max(12, size) + "px");
+        feed.classList.toggle("overflowing", messageListWrapper.offsetHeight > feed.clientHeight);
+    }
     function updateHomepageSources() {
         var rows = getOverlayMessages();
         if (!reversed) rows.reverse();
@@ -564,6 +622,7 @@ body.ultra .content-img {
             }
             chip.classList.toggle("is-active", type === sources[0]);
         });
+        if (feed) fitHomepageRail();
     }
 
     function getPayloadMessageId(data) {

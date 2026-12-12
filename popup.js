@@ -341,15 +341,22 @@ if (document.readyState === "complete" || document.readyState === "interactive")
 // Function to open Event Flow Editor
 function openEventFlowEditor() {
     if (ssapp) {
-        // In ssapp context, the remote actions/index.html is disconnected from the local context
-        // Try to tell ssapp to switch to the editor view via postMessage
+        // Older desktop builds may acknowledge the request without opening the editor.
+        function onEditorOpened(event) {
+            if (event.source !== window.parent || !event.data || event.data.action !== 'switchToEventFlowEditorAck' || !event.data.opened) return;
+            clearTimeout(fallback);
+            window.removeEventListener('message', onEditorOpened);
+        }
+        const fallback = setTimeout(function() {
+            window.removeEventListener('message', onEditorOpened);
+            alert('In the desktop app, use the 🪤 Event Flow Editor option in the navigation menu.');
+        }, 1000);
+        window.addEventListener('message', onEditorOpened);
         try {
             window.parent.postMessage({ action: 'switchToEventFlowEditor' }, '*');
         } catch (e) {
             console.warn('Could not send postMessage to parent:', e);
         }
-        // Also show message for older ssapp versions that don't have the listener yet
-        alert('In the desktop app, use the 🪤 Event Flow Editor option in the navigation menu.');
         return;
     }
     if (location.protocol === 'chrome-extension:' || location.protocol === 'moz-extension:') {
@@ -4636,16 +4643,19 @@ function syncChatOverlayTemplateConfig(templatePath) {
   const compactNoAvatar = document.getElementById("compact-noavatar-option");
   const compactLimit = document.getElementById("popup-30-limit-compact");
   const selectedLook = new URL(templatePath || DEFAULT_CHAT_OVERLAY_TEMPLATE, baseURL).searchParams.get("style") || "";
+  const homepage = normalizedPath === "themes/compact-glass.html" && selectedLook === "homepage";
+  const homeOptions = document.getElementById("homepage-chat-options");
+  if (homeOptions) homeOptions.style.display = homepage ? "" : "none";
   const hasArtwork = (normalizedPath === "themes/compact-glass.html" && selectedLook.startsWith("studio-")) ||
     (normalizedPath === "themes/compact-clean.html" && selectedLook.startsWith("scene-"));
   const artworkOption = document.getElementById("chat-artwork-option");
   if (artworkOption) artworkOption.style.display = hasArtwork ? "" : "none";
   if (compactLimit) {
     const glassStyle = normalizedPath === "themes/compact-glass.html" ? selectedLook : "";
-    compactLimit.placeholder = hasArtwork ? "3" : glassStyle === "kinetic-timber" ? "24" : glassStyle.startsWith("kinetic-") ? "4" : glassStyle.startsWith("liquid-") ? "2" : "";
+    compactLimit.placeholder = homepage ? "6" : hasArtwork ? "3" : glassStyle === "kinetic-timber" ? "24" : glassStyle.startsWith("kinetic-") ? "4" : glassStyle.startsWith("liquid-") ? "2" : "";
   }
   if (compactLight) compactLight.style.display = normalizedPath === "themes/compact-classic.html" ? "none" : "";
-  if (compactAvatar) compactAvatar.style.display = normalizedPath === "themes/compact-clean.html" ? "none" : "";
+  if (compactAvatar) compactAvatar.style.display = homepage || normalizedPath === "themes/compact-clean.html" ? "none" : "";
   if (compactNoAvatar) compactNoAvatar.style.display = normalizedPath === "themes/compact-clean.html" ? "" : "none";
 
   document.querySelectorAll(".overlay-config-section").forEach(function(section) {
@@ -4704,6 +4714,17 @@ function applyChatOverlayTemplatePreset(presetValue, options) {
   }
   if (templatePath.split("?")[0] === "stream-chat.html" && !templateParams.has("spotlightspeech")) {
     templateParams.set("spotlightspeech", "off");
+  }
+  // Keep Homepage Chat's saved layout out of the other compact styles.
+  const homeOptions = document.getElementById("homepage-chat-options");
+  if (homeOptions) {
+    const homepage = templatePath === "themes/compact-glass.html?style=homepage";
+    homeOptions.querySelectorAll("[data-optionparam30], [data-param30]").forEach(function (field) {
+      const pair = (field.dataset.optionparam30 || field.dataset.param30).split("=");
+      const value = field.type === "checkbox" ? (field.checked ? pair[1] : "") : field.value;
+      if (homepage && value) templateParams.set(pair[0], value);
+      else if (homepage || templateParams.get("style") === "homepage") templateParams.delete(pair[0]);
+    });
   }
   // The selected collection owns its style; do not carry the previous preset forward.
   if (["themes/compact-clean.html", "themes/compact-glass.html", "themes/vertical-chat.html", "stream-chat.html"].indexOf(templatePath.split("?")[0]) !== -1) {
@@ -4927,6 +4948,9 @@ function setupPageLinks(hideLinks, baseURL, streamID, password) {
     const link = document.getElementById(id);
     if (link) link.href = buildGeneratedUrl("docs/games-gallery.html", `session=${encodeURIComponent(streamID)}${password}`, baseURL);
   });
+
+  const palsPicker = document.getElementById("pixelpals-picker");
+  if (palsPicker) palsPicker.href = buildGeneratedUrl("docs/pixel-pals.html", "", baseURL);
 
   const remoteControlUrl = document.getElementById("remote_control_url");
   if (remoteControlUrl) {
@@ -9653,6 +9677,11 @@ function updateSettings(ele, sync = true, value = null) {
         ele = this;
     }
 
+    // Restore the fields on startup. Only the selected game or chat preset owns their URL options.
+    if ((ele.dataset.param20 || ele.dataset.optionparam20 || ele.dataset.textparam20 || ele.dataset.param30 || ele.dataset.optionparam30) && ele.closest) {
+        const group = ele.closest("#turbobluff-config, #echokeep-config, #honeycomb-config, #break-puzzles-config, #chat-races-config, #rotation-config, #pixelpals-config, #homepage-chat-options");
+        if (group && group.style.display === "none") return;
+    }
     // Keep the existing simpletts2 setting while presenting a positive name switch.
     if (ele.dataset.readSender) {
         const stored = document.querySelector('[data-param' + ele.dataset.readSender + '="simpletts2"]');
@@ -16517,6 +16546,46 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 			window.SSNStreamPacks.addOptions(packSelect);
 			packSelect.onchange = function () { gamesSelector.dispatchEvent(new Event('change')); };
 		}
+		const palsConfig = document.getElementById('pixelpals-config');
+		const crowdConfig = document.getElementById('walking-crowd-config');
+		const palsTheme = document.getElementById('pixelpals-theme');
+		function usesConsolePals() {
+			return palsTheme.value === 'nes' || palsTheme.value === 'n64';
+		}
+		function activePalsField(field) {
+			if (field.id === 'pixelpals-sprites') return !usesConsolePals();
+			return usesConsolePals() || !field.closest('#pixelpals-console-options');
+		}
+		function updatePalsPreview() {
+			const preview = new URL('games/pixelpals.html?demo', location.href);
+			[palsConfig, crowdConfig].forEach(function(group) {
+				group.querySelectorAll('[data-optionparam20], [data-textparam20]').forEach(function(field) {
+					if (!activePalsField(field)) return;
+					if (field.value && field.checkValidity()) preview.searchParams.set(field.dataset.optionparam20 || field.dataset.textparam20, field.value);
+				});
+			});
+			if (document.getElementById('pixelpals-noauto').checked) preview.searchParams.set('noauto','');
+			document.getElementById('pixelpals-preview').href = preview.href;
+			const picker = document.getElementById('pixelpals-picker');
+			const link = new URL(picker.href);
+			const theme = preview.searchParams.get('theme');
+			const consoleTheme = usesConsolePals();
+			document.getElementById('pixelpals-console-options').hidden = !consoleTheme;
+			document.getElementById('pixelpals-sprites').parentElement.hidden = consoleTheme;
+			link.search = '';
+			if (theme) link.searchParams.set('theme', theme);
+			const pack = consoleTheme ? 'palpack' : 'sprites';
+			if (preview.searchParams.has(pack)) link.searchParams.set(pack, preview.searchParams.get(pack));
+			picker.href = link.href;
+		}
+		if (palsConfig && crowdConfig) {
+			palsConfig.addEventListener('input', updatePalsPreview);
+			palsConfig.addEventListener('change', function(event) {
+				if (event.target === palsTheme && gamesSelector.value === 'games/pixelpals.html') gamesSelector.dispatchEvent(new Event('change'));
+				else updatePalsPreview();
+			});
+			crowdConfig.addEventListener('input', updatePalsPreview);
+		}
 		const raceConfig = document.getElementById('grandprix-config');
 		function updateRacePreview() {
 			const preview = new URL('games/grandprix.html?demo', location.href);
@@ -16548,6 +16617,8 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 			if (!this.value) configSection = document.getElementById('general-game-config');
 			else if (this.value === 'games.html') configSection = document.getElementById('game-config');
 			else if (gameType && ['chatcrowd', 'monstermob', 'bitbunch', 'petparade', 'pixelheroes', 'botsquad', 'moonwalkers'].includes(gameType[1])) configSection = document.getElementById('walking-crowd-config');
+			else if (gameType && ['vowelvault', 'linkword', 'mirrorflip', 'wiretrail', 'gemmath'].includes(gameType[1])) configSection = document.getElementById('break-puzzles-config');
+			else if (gameType && ['lanternlift', 'reefrush', 'skiweave', 'orbitdash'].includes(gameType[1])) configSection = document.getElementById('chat-races-config');
 			else if (gameType) configSection = document.getElementById(gameType[1] + '-config');
 			if (configSection) configSection.style.display = 'block';
 			gamesOptionsWrapper.style.display = configSection ? '' : 'none';
@@ -16581,9 +16652,10 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 					overlayDiv.raw = removeQueryParamWithValue(overlayDiv.raw, paramKey);
 					overlayDiv.raw = updateURL(paramValue, overlayDiv.raw);
 				});
-				container.querySelectorAll('input[data-optionparam20], select[data-optionparam20]').forEach(function(input) {
+				container.querySelectorAll('input[data-optionparam20], select[data-optionparam20], input[data-textparam20]').forEach(function(input) {
+					if (container === palsConfig && !activePalsField(input)) return;
 					if (!input.value || !input.checkValidity()) return;
-					const paramKey = input.dataset.optionparam20;
+					const paramKey = input.dataset.optionparam20 || input.dataset.textparam20;
 					overlayDiv.raw = removeQueryParamWithValue(overlayDiv.raw, paramKey);
 					overlayDiv.raw = updateURL(paramKey + '=' + encodeURIComponent(input.value), overlayDiv.raw);
 				});
@@ -16594,6 +16666,11 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 			overlayDiv.raw = buildGeneratedUrl(gamePath, params);
 			if (packParam && packSelect.value) overlayDiv.raw = updateURL(packParam + '=' + encodeURIComponent(packSelect.value), overlayDiv.raw);
 			applyCheckedGameParams(battleSelected ? battleOptionsWrapper : configSection);
+			if (palsConfig && configSection === palsConfig) {
+				crowdConfig.style.display = 'block';
+				applyCheckedGameParams(crowdConfig);
+				updatePalsPreview();
+			}
 			if (raceConfig && configSection === raceConfig) updateRacePreview();
 			setGeneratedLink(overlayDiv, overlayDiv.raw);
 		});
@@ -17188,6 +17265,10 @@ function attachEventBoardControls() {
         button.addEventListener('click', function () {
             var surface = button.dataset.boardPreset, n = surface === 'alerts' ? 25 : 17;
             var values = surface === 'alerts' ? { stack: true, keep: true, limit: '3', compact: true, transparent: true, hidemedia: true, hideprogress: true, layout: '', order: '' } : { audience: true, maxevents: '3', style: 'compact', layout: '', order: '', eventduration: '', operator: false };
+            if (button.dataset.timed) {
+                var seconds = Number(button.dataset.timed);
+                values = surface === 'alerts' ? { stack: true, keep: false, showtime: String(seconds * 1000) } : { eventduration: String(seconds) };
+            }
             beginPopupLinkRefreshBatch();
             Object.keys(values).forEach(function (param) {
                 document.querySelectorAll('[data-param' + n + '="' + param + '"], [data-optionparam' + n + '="' + param + '"], [data-numbersetting' + n + '="' + param + '"]').forEach(function (input) {

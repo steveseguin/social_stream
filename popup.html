@@ -7431,6 +7431,7 @@ details.wrapper[open] > .collapsible-text {
 <p data-translate="popup-timed-stacks-use-the-existing-display-duration-per-card-stacks-show-incomin">Timed stacks use the existing display duration per card. Stacks show incoming alerts immediately; the single-alert queue applies only when stacking is off.</p>
 <div class="popup-action-row">
 <button type="button" class="popup-action-button" data-board-preset="alerts" data-translate="popup-last-three-transparent">Last three — transparent</button>
+<button type="button" class="popup-action-button" data-board-preset="alerts" data-timed="15" title="Show multiple alerts and remove each after 15 seconds">Hide after 15s</button>
 <button type="button" class="tts-test-button" data-board-preview="alerts" data-translate="popup-preview-sample-events">Preview sample events</button>
 </div>
 <details class="popup-subsection">
@@ -12239,7 +12240,7 @@ details.wrapper[open] > .collapsible-text {
 <div class="options">
 <div class="options_group events_dashboard">
 <div class="popup-toggle-row" title="Hides the heading, timestamps, operator details, counts, ads and casual activity. Turn off to customize these individually."> <label class="switch"> <input data-param17="audience" id="events-audience" type="checkbox"/> <span class="slider round"> </span> </label> <label data-translate="popup-audience-preset" for="events-audience">Audience preset</label> </div>
-<div class="popup-action-row"> <button class="popup-action-button" data-board-preset="events" data-translate="popup-last-three-events" type="button">Last three events</button> <button class="tts-test-button" data-board-preview="events" data-translate="popup-preview-sample-events" type="button">Preview sample events</button> </div>
+<div class="popup-action-row"> <button class="popup-action-button" data-board-preset="events" data-translate="popup-last-three-events" type="button">Last three events</button> <button class="popup-action-button" data-board-preset="events" data-timed="15" type="button" title="Remove each event after 15 seconds">Hide after 15s</button> <button class="tts-test-button" data-board-preview="events" data-translate="popup-preview-sample-events" type="button">Preview sample events</button> </div>
 <div class="textInputContainer">
 <select class="textInput popup-reviewed-control" data-optionparam17="style" id="events-style">
 <option data-translate="popup-cards-default" value="">Cards (Default)</option>
@@ -16901,6 +16902,43 @@ details.wrapper[open] > .collapsible-text {
                             </div>
 <div class="overlay-config-section" id="compact-overlay-config" style="display: none;">
 								<h3>💬 <span data-translate="compact-overlay-options">Compact Chat Options</span></h3>
+                                <div id="homepage-chat-options" style="display:none">
+                                    <div class="textInputContainer">
+                                        <label for="home-rail">📡 Platform icons</label>
+                                        <select class="textInput" id="home-rail" data-optionparam30="rail">
+                                            <option value="">Left</option><option value="right">Right</option>
+                                            <option value="top">Above chat</option><option value="bottom">Below chat</option><option value="off">Hide strip</option>
+                                        </select>
+                                    </div>
+                                    <div class="textInputContainer">
+                                        <label for="home-railalign">Icon alignment</label>
+                                        <select class="textInput" id="home-railalign" data-optionparam30="railalign">
+                                            <option value="">Center</option><option value="start">Top / left</option><option value="end">Bottom / right</option>
+                                        </select>
+                                    </div>
+                                    <div class="textInputContainer">
+                                        <label for="home-railsize">Icon size (px)</label>
+                                        <input class="textInput" id="home-railsize" data-optionparam30="railsize" type="number" min="16" max="96" placeholder="Auto" />
+                                    </div>
+                                    <div class="textInputContainer">
+                                        <label for="home-width">Chat width (px)</label>
+                                        <input class="textInput" id="home-width" data-optionparam30="width" type="number" min="1" placeholder="520" />
+                                    </div>
+                                    <div class="textInputContainer">
+                                        <label for="home-align">Chat position</label>
+                                        <select class="textInput" id="home-align" data-optionparam30="align">
+                                            <option value="">Left</option><option value="center">Center</option><option value="right">Right</option>
+                                        </select>
+                                    </div>
+                                    <div class="popup-toggle-row" title="Keep the platform icons beside the chat visible.">
+                                        <label class="switch"><input type="checkbox" id="home-rowicons" data-param30="rowicons=off" /><span class="slider round"></span></label>
+                                        <label for="home-rowicons">Hide icons beside names</label>
+                                    </div>
+                                    <div class="popup-toggle-row">
+                                        <label class="switch"><input type="checkbox" id="home-faces" data-param30="faces=off" /><span class="slider round"></span></label>
+                                        <label for="home-faces">Hide profile pictures</label>
+                                    </div>
+                                </div>
                                 <div class="textInputContainer" id="chat-artwork-option" style="display:none">
                                     <select class="textInput" id="chat-artwork" data-optionparam30="chatart">
                                         <option value="">Standard</option>
@@ -17463,6 +17501,7 @@ details.wrapper[open] > .collapsible-text {
 					</label>
 					<select id="games-preset-select" style="padding: 5px 10px; border-radius: 4px; background: var(--color-accent-subtle); color: var(--default-text-color); border: 1px solid var(--collapsible-border-color);">
 						<option value="">Choose a game...</option>
+						<option value="games/pixelpals.html">🦊 Pixel Pals - Choose a walking chat avatar</option>
 						<option value="games/bitbunch.html">🎮 8-Bit Bunch - Chatters become retro pixel characters, no two alike</option>
 						<option value="games/monstermob.html">👾 Monster Mob - Every chatter gets a one-of-a-kind monster</option>
 						<option value="games/petparade.html">🐾 Pet Parade - Chatters become pets with their names overhead</option>
@@ -17473,6 +17512,22 @@ details.wrapper[open] > .collapsible-text {
 						<option value="games/mateinone.html">Mate in One - Find checkmate in five positions</option>
 						<option value="games/chatbrain.html">How Smart Is Chat? - Ten seconds, one team answer</option>
 						<option value="games/chatstreamer.html">Chat vs. the Streamer - Host picks with A-D in OBS Interact</option>
+						<optgroup label="Retro arcade">
+							<option value="games/turbobluff.html">Turbo Bluff - Outguess chat on a neon highway</option>
+							<option value="games/echokeep.html">Echo Keep - Record ghost paths to unlock a dungeon</option>
+							<option value="games/honeycomb.html">Honeycomb Pinball - Grow bumpers and play the flippers</option>
+						</optgroup>
+						<optgroup label="Break time">
+							<option value="games/vowelvault.html">Vowel Vault - Restore missing vowels</option>
+							<option value="games/linkword.html">Link Word - Connect two phrases</option>
+							<option value="games/mirrorflip.html">Mirror Flip - Find the broken reflection</option>
+							<option value="games/wiretrail.html">Wire Trail - Trace a twisting wire</option>
+							<option value="games/gemmath.html">Gem Math - Solve a jewel puzzle</option>
+							<option value="games/lanternlift.html">Lantern Lift - Fly over the mountains</option>
+							<option value="games/reefrush.html">Reef Rush - Ride the changing tide</option>
+							<option value="games/skiweave.html">Switchback Sprint - Race down a slalom course</option>
+							<option value="games/orbitdash.html">Orbit Dash - Pilot a ship around a planet</option>
+						</optgroup>
 						<option value="games/howmany.html">How Many? - Guess the count</option>
 						<option value="games/beatyesterday.html">Beat Yesterday's Chat - Five daily puzzles</option>
 						<option value="games/quiznight.html">🧠 Quiz Night - Clues, pictures and emoji riddles in one show</option>
@@ -17842,6 +17897,157 @@ details.wrapper[open] > .collapsible-text {
 									<div class="textInputContainer">
 										<label for="game-crowd-idle">Leave after (minutes)</label>
 										<input id="game-crowd-idle" class="textInput" type="number" data-optionparam20="idle" min="1" max="240" step="1" placeholder="10">
+									</div>
+								</div>
+								<div class="game-config-section" id="pixelpals-config" style="display: none;">
+									<p class="popup-guide-link"><a id="pixelpals-picker" href="docs/pixel-pals.html" target="_blank" rel="noopener noreferrer">Character picker and commands</a> &middot; <a id="pixelpals-preview" href="games/pixelpals.html?demo" target="_blank" rel="noopener noreferrer">Preview</a></p>
+									<div class="textInputContainer">
+										<label for="pixelpals-theme">Theme</label>
+										<select id="pixelpals-theme" class="textInput" data-optionparam20="theme">
+											<option value="">8-bit</option>
+											<option value="poly64">Poly 64 (3D)</option>
+											<option value="nes">Nintendo NES</option>
+											<option value="n64">Nintendo 64</option>
+										</select>
+									</div>
+									<div class="textInputContainer">
+										<label for="pixelpals-street">Ground</label>
+										<select id="pixelpals-street" class="textInput" data-optionparam20="street">
+											<option value="">Transparent</option>
+											<option value="grass">Grass</option>
+											<option value="neon">Neon</option>
+										</select>
+									</div>
+									<div class="textInputContainer">
+										<label for="pixelpals-names">Names</label>
+										<select id="pixelpals-names" class="textInput" data-optionparam20="names">
+											<option value="">Auto</option>
+											<option value="recent">Recent chat</option>
+											<option value="off">Hide</option>
+										</select>
+									</div>
+									<div class="textInputContainer">
+										<label for="pixelpals-scale">Avatar size</label>
+										<select id="pixelpals-scale" class="textInput" data-optionparam20="scale">
+											<option value="0.5">50%</option>
+											<option value="0.75">75%</option>
+											<option value="" selected>100%</option>
+											<option value="1.25">125%</option>
+											<option value="1.5">150%</option>
+										</select>
+									</div>
+									<div class="textInputContainer">
+										<label for="pixelpals-max">Max avatars</label>
+										<input class="textInput" id="pixelpals-max" type="number" min="4" max="60" placeholder="24" data-optionparam20="max">
+									</div>
+									<div class="popup-toggle-row" title="Avatars only pass the ball and send hearts when viewers ask.">
+										<label class="switch"><input id="pixelpals-noauto" type="checkbox" data-param20="noauto"><span class="slider round"></span></label>
+										<label for="pixelpals-noauto">Disable automatic play</label>
+									</div>
+									<div id="pixelpals-console-options" hidden>
+										<div class="textInputContainer">
+										<label for="pixelpals-palpack">Character pack</label>
+										<input id="pixelpals-palpack" type="text" class="textInput" data-textparam20="palpack" pattern="local|https://.+" placeholder="local or https://example.com/pals.json">
+										</div>
+										<div class="textInputContainer">
+										<label for="pixelpals-palscene">Scenery</label>
+										<select id="pixelpals-palscene" class="textInput" data-optionparam20="palscene"><option value="">Transparent</option><option value="day">Daytime hills</option><option value="night">Night hills and fireflies</option></select>
+										</div>
+										<div class="textInputContainer">
+										<label for="pixelpals-palspeed">Walking speed</label>
+										<select id="pixelpals-palspeed" class="textInput" data-optionparam20="palspeed"><option value="0.5">Half speed</option><option value="">Normal</option><option value="1.5">Fast</option><option value="2">Double speed</option></select>
+										</div>
+										<div class="textInputContainer">
+										<label for="pixelpals-palbottom">Bottom offset (px)</label>
+										<input id="pixelpals-palbottom" type="number" class="textInput" data-optionparam20="palbottom" min="0" max="2000" placeholder="0">
+										</div>
+										<div class="textInputContainer">
+										<label for="pixelpals-palbubbles">Chat bubbles</label>
+										<select id="pixelpals-palbubbles" class="textInput" data-optionparam20="palbubbles"><option value="">Show</option><option value="off">Hide</option></select>
+										</div>
+										<div class="textInputContainer">
+										<label for="pixelpals-palicons">Platform icons</label>
+										<select id="pixelpals-palicons" class="textInput" data-optionparam20="palicons"><option value="">Hide</option><option value="on">Show</option></select>
+										</div>
+										<div class="textInputContainer">
+										<label for="pixelpals-palink">Name color</label>
+										<input id="pixelpals-palink" type="text" class="textInput" data-textparam20="palink" pattern="#[a-fA-F0-9]{6}" placeholder="#ffffff">
+										</div>
+										<div class="textInputContainer">
+										<label for="pixelpals-paltip">Minimum tip (USD)</label>
+										<input id="pixelpals-paltip" type="number" class="textInput" data-optionparam20="paltip" min="0" max="100000" step="0.01" placeholder="0">
+										</div>
+										<div class="textInputContainer">
+										<label for="pixelpals-palpower">Power-up duration (seconds)</label>
+										<input id="pixelpals-palpower" type="number" class="textInput" data-optionparam20="palpower" min="1" max="120" placeholder="15">
+										</div>
+										<div class="textInputContainer">
+										<label for="pixelpals-palrewards">Power-ups</label>
+										<select id="pixelpals-palrewards" class="textInput" data-optionparam20="palrewards"><option value="">All support events</option><option value="donations">Donations only</option><option value="off">Off</option></select>
+										</div>
+										<div class="textInputContainer">
+										<label for="pixelpals-palcommands">Command permissions</label>
+										<select id="pixelpals-palcommands" class="textInput" data-optionparam20="palcommands"><option value="">Everyone</option><option value="members">Members and moderators</option><option value="mods">Moderators</option></select>
+										</div>
+										<div class="textInputContainer">
+										<label for="pixelpals-fps">Frame rate</label>
+										<select id="pixelpals-fps" class="textInput" data-optionparam20="palfps"><option value="">Auto</option><option value="15">15 FPS</option><option value="30">30 FPS</option><option value="60">60 FPS</option></select>
+										</div>
+										</div>
+										<div class="textInputContainer">
+										<label for="pixelpals-sprites">Custom sprites <a href="docs/chat-games.html#pixel-pals" target="_blank" rel="noopener noreferrer">Setup</a></label>
+										<input class="textInput" id="pixelpals-sprites" type="text" inputmode="url" pattern="https://.+" placeholder="https://example.com/pals.json" data-textparam20="sprites">
+									</div>
+								</div>
+								<div class="game-config-section" id="turbobluff-config" style="display: none;">
+									<p class="popup-guide-link"><a href="docs/chat-games.html#retro-arcade" target="_blank" rel="noopener noreferrer">Chat and host controls</a> &middot; <a href="games/turbobluff.html?demo" target="_blank" rel="noopener noreferrer">Preview</a></p>
+									<div class="textInputContainer">
+										<label for="turbobluff-seconds">Seconds per vote</label>
+										<input class="textInput" id="turbobluff-seconds" type="number" min="5" max="90" placeholder="15" data-optionparam20="lanevote">
+									</div>
+								</div>
+								<div class="game-config-section" id="echokeep-config" style="display: none;">
+									<p class="popup-guide-link"><a href="docs/chat-games.html#retro-arcade" target="_blank" rel="noopener noreferrer">Chat and host controls</a> &middot; <a href="games/echokeep.html?demo" target="_blank" rel="noopener noreferrer">Preview</a></p>
+									<div class="textInputContainer">
+										<label for="echokeep-seconds">Seconds per cast</label>
+										<input class="textInput" id="echokeep-seconds" type="number" min="5" max="180" placeholder="25" data-optionparam20="casttime">
+									</div>
+								</div>
+								<div class="game-config-section" id="honeycomb-config" style="display: none;">
+									<p class="popup-guide-link"><a href="docs/chat-games.html#retro-arcade" target="_blank" rel="noopener noreferrer">Chat and host controls</a> &middot; <a href="games/honeycomb.html?demo" target="_blank" rel="noopener noreferrer">Preview</a></p>
+									<div class="textInputContainer">
+										<label for="honeycomb-seconds">Seconds per game</label>
+										<input class="textInput" id="honeycomb-seconds" type="number" min="20" max="300" placeholder="75" data-optionparam20="tabletime">
+									</div>
+								</div>
+								<div class="game-config-section" id="break-puzzles-config" style="display: none;">
+									<div class="textInputContainer">
+										<label for="puzzle-turn">Seconds per puzzle</label>
+										<input class="textInput" id="puzzle-turn" type="number" min="5" max="180" placeholder="25" data-optionparam20="turn">
+									</div>
+								</div>
+								<div class="game-config-section" id="chat-races-config" style="display: none;">
+									<div class="textInputContainer">
+										<label for="heat-goal">Points to win</label>
+										<input class="textInput" id="heat-goal" type="number" min="3" max="200" placeholder="15" data-optionparam20="goal">
+									</div>
+									<div class="textInputContainer">
+										<label for="heat-duration">Seconds per race</label>
+										<input class="textInput" id="heat-duration" type="number" min="15" max="900" placeholder="90" data-optionparam20="heat">
+									</div>
+								</div>
+								<div class="game-config-section" id="rotation-config" style="display: none;">
+									<div class="textInputContainer">
+										<label for="rotation-interval">Minutes per game</label>
+										<input class="textInput" id="rotation-interval" type="number" min="0.25" max="180" step="0.25" placeholder="5" data-optionparam20="every">
+									</div>
+									<div class="popup-toggle-row">
+										<label class="switch"><input id="rotation-shuffle" type="checkbox" data-param20="shuffle"><span class="slider round"></span></label>
+										<label for="rotation-shuffle">Shuffle games</label>
+									</div>
+									<div class="popup-toggle-row" title="Viewers type 1, 2 or 3 to choose the next game.">
+										<label class="switch"><input id="rotation-vote" type="checkbox" data-param20="vote"><span class="slider round"></span></label>
+										<label for="rotation-vote">Let chat pick the next game</label>
 									</div>
 								</div>
 								<div class="game-config-section" id="grandprix-config" style="display: none;">

@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en" class="gallery-site">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="referrer" content="no-referrer">
+    <title>Choose your Pixel Pal | Social Stream Ninja</title>
+    <meta name="description" content="Pick a pixel avatar, choose a color and copy the command to your streamer's chat.">
+    <link rel="icon" href="../favicon.ico">
+    <link rel="stylesheet" href="css/games-gallery.css">
+    <link rel="stylesheet" href="css/site-shell.css">
+    <link rel="stylesheet" href="css/gallery-layout.css?v=2">
+    <link rel="stylesheet" href="css/pixel-pals.css">
+    <script src="js/site-shell.js?v=gallery2"></script>
+</head>
+<body class="site-header-offset"><header class="site-header"><div class="site-bar"><a class="site-brand" href="../index.html"><img src="../icons/logo.svg" width="32" height="32" alt=""><span>Social Stream Ninja</span></a><nav class="site-nav" id="ssn-site-nav" aria-label="Main navigation"><a href="../index.html">Home</a><a href="../docs/features.html">Features</a><a href="../docs/inspiration.html">Inspiration</a><a href="../docs/download.html">Download</a><a href="../docs/guides.html">Guides</a><a href="../docs/supported-sites.html">Supported Sites</a><a href="../docs/overlay-gallery.html">Overlay Gallery</a><a href="../docs/support.html">Support</a></nav><div class="site-actions"><button class="site-theme" type="button" aria-label="Switch theme"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18Z" fill="currentColor" stroke="none"/></svg></button><button class="site-menu" type="button" aria-label="Open navigation menu" aria-expanded="false" aria-controls="ssn-site-nav"><span aria-hidden="true">&#9776;</span></button></div></div></header>
+<main>
+    <div class="intro">
+        <div><h1>Pick your Pixel Pal</h1><p>Copy the command and paste it into stream chat.</p></div>
+        <a class="guide" href="games-gallery.html#pixelpals">Add to your stream</a>
+    </div>
+    <div class="picker">
+        <aside>
+            <canvas id="scene" width="168" height="96" aria-hidden="true"></canvas>
+            <div class="choice">
+                <div id="colors" role="group" aria-label="Character color"></div>
+                <code id="command" aria-live="polite">!avatar fox</code>
+                <p id="pal-game"></p>
+                <button id="copy" type="button" aria-live="polite">Copy command</button>
+            </div>
+        </aside>
+        <section aria-label="Choose a character">
+            <div class="find"><select id="theme" aria-label="Avatar theme"><option value="">8-bit</option><option value="poly64">Poly 64 (3D)</option><option value="nes">Nintendo NES</option><option value="n64">Nintendo 64</option></select><input type="search" id="find" aria-label="Search characters" placeholder="Find a character"><button id="random" type="button">Surprise me</button></div>
+            <p id="pack-status" role="status" hidden></p>
+            <div id="roster"></div>
+            <p id="empty" hidden>No matches. Try another name.</p>
+        </section>
+    </div>
+    <details id="pal-import" hidden><summary>Import characters</summary>
+        <p>Choose sprite images, self-contained GLB models, a supported cartridge dump, or an exported Pixel Pals pack. Other supported NES games open for manual sprite capture. Files stay in this browser.</p>
+        <input id="pal-files" type="file" multiple accept=".nes,.z64,.n64,.v64,.json,.glb,.png,.gif,.webp">
+        <label>Pack folder <input id="pal-folder" type="file" webkitdirectory multiple></label>
+        <div id="pal-capture" hidden>
+            <canvas id="cart-screen" width="256" height="240" tabindex="0" aria-label="Game screen. Drag around a character to select it."></canvas>
+            <div class="pal-capture-controls"><button type="button" id="cart-play">Pause</button><button type="button" id="cart-step">Next frame</button>
+            <label>Character <input id="cart-name" maxlength="48"></label>
+            <label>Pose <select id="cart-pose"><option>idle</option><option>walk</option><option>jump</option><option>special</option><option>dance</option><option>wave</option><option>sleep</option></select></label>
+            <button type="button" id="cart-frame">Add frame</button><button type="button" id="cart-save">Save character</button><button type="button" id="cart-close">Close cartridge</button></div>
+            <p>Use the arrow keys, Z (B), X (A), Enter (Start) and Shift (Select). Drag around a character to pause. Add frames for the poses you want.</p>
+            <canvas id="cart-preview" width="64" height="64" aria-label="Selected sprite"></canvas><span id="cart-status" role="status"></span>
+        </div>
+        <p><a href="chat-games.html#pixel-pals">Use custom characters in OBS</a></p>
+        <button type="button" id="pal-export" hidden>Save pack</button>
+        <a id="pal-local-demo" hidden>Play imported characters</a><p id="pal-import-status" role="status"></p>
+    </details>
+    <section class="tricks">
+        <h2>Play together</h2>
+        <p>Say anything to join. Add a name to pick a friend, like <code>!pass @Nova</code>.</p>
+        <dl>
+            <dt>Make a move</dt><dd><code>!wave</code> <code>!jump</code> <code>!flip</code> <code>!left</code> <code>!right</code> <code>!stop</code> <code>!nap</code> <span id="tricks64" hidden><code>!spin</code> <code>!pose</code></span></dd>
+            <dt>With a friend</dt><dd><code>!pass</code> <code>!heart</code> <code>!highfive</code> <code>!hug</code> <code>!duel</code></dd>
+            <dt id="console-tricks" hidden>Console adventures</dt><dd class="console-tricks"><code>!race @Nova</code> <code>!challenge @Nova</code> <code>!chase @Nova</code> <code>!special</code> <code>!collect</code> <code>!boss</code> <code>!stats</code></dd>
+            <dt>Dress up</dt><dd><code>!sparkle</code> <code>!color teal</code> <code>!hat party</code> <code>!hat off</code><br>Hats include party, crown, top, cap, bow, heart, halo and sprout.</dd>
+            <dt>Dance together</dt><dd>Type <code>!party</code> once every 30 seconds or get three people to <code>!dance</code> together. A tip starts a dance wave and gives the sender a crown for 15 seconds.</dd>
+        </dl>
+    </section>
+</main>
+<script src="../games/pixelpals-art.js"></script>
+<script src="../games/pixelpals-64.js"></script>
+<script src="../games/pixelpals-console.js"></script>
+<script src="js/pixel-pals-console.js"></script>
+<script src="js/pixel-pals-cartridge.js"></script>
+<script src="js/pixel-pals-capture.js"></script>
+<script src="js/pixel-pals-import.js"></script>
+<script src="js/pixel-pals.js?v=console1"></script>
+</body>
+</html>

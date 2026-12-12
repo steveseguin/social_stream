@@ -10,6 +10,11 @@ dialog{max-width:1100px;width:95vw;padding:38px 14px 14px;border:1px solid var(-
 
 .game-card{position:relative;}.game-favorite{position:absolute;right:10px;top:10px;width:40px;height:40px;padding:0;font-size:25px;line-height:1;background:#11151de8;border-color:#657186;}.game-favorite[aria-pressed="true"]{background:var(--accent);color:#1a2911;}.game-audience{display:block;font-size:12px;color:var(--muted);margin-bottom:10px;}.gallery-meta{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;}.gallery-meta .count{margin:18px 0 14px;}
 
+#pixelpals { scroll-margin-top:88px; }
+.pals-theme { display:flex; align-items:center; gap:10px; font-size:14px; margin-bottom:14px; }
+.pals-theme select { flex:1; font:inherit; padding:7px; border:1px solid var(--line); border-radius:7px; }
+#pals-options { margin-top:12px; }
+#pals-options select { width:100%; display:block; margin-top:4px; border:1px solid var(--line); border-radius:8px; font:inherit; padding:10px; }
 #game-category { display: none; }
 #game-stream-pack { font: inherit; padding: 8px 10px; color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 8px; }
 #game-stream-pack:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
