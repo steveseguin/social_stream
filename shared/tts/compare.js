@@ -359,6 +359,25 @@
         row.speed.className = ratio >= 1 ? 'fast' : 'slow';
     }
 
+    function usesWorker(row) {
+        return row.engine !== 'espeak' && (row.engine !== 'piper' || !!piperPacks[row.select.value]);
+    }
+
+    // Safari needs playback to start inside the tap, before imports and model
+    // downloads. Keep one output for the entire comparison, including retries.
+    let output, closeOutput;
+    function unlockOutput() {
+        const Context = window.AudioContext || window.webkitAudioContext;
+        if (!Context) return;
+        clearTimeout(closeOutput);
+        if (!output || output.state === 'closed') output = new Context();
+        if (output.state !== 'running') output.resume().catch(() => {});
+        const silence = output.createBufferSource();
+        silence.buffer = output.createBuffer(1, 128, output.sampleRate);
+        silence.connect(output.destination);
+        silence.start();
+    }
+
     async function useWorker(row, job) {
         if (!client) {
             await import('./neural-client.js');
@@ -380,6 +399,7 @@
         let duration = 0, elapsed;
         options.volume = volumeValue();
         const result = await client.speak(options, {
+            audioContext: output,
             onStart(data) {
                 if (!duration) row.first.textContent = time(performance.now() - start);
                 duration += data.duration;
@@ -421,6 +441,10 @@
         update();
         let failed = 0;
         try {
+            if (list.some(usesWorker)) {
+                // If priming fails, the normal player can still try on demand.
+                try { unlockOutput(); } catch (_) {}
+            }
             for (const row of list) {
                 if (job.stopped) break;
                 reset(row);
@@ -428,8 +452,8 @@
                 job.start = performance.now();
                 status.textContent = 'Testing ' + row.name + ' on this device...';
                 try {
-                    if ((row.engine === 'piper' && !piperPacks[row.select.value]) || row.engine === 'espeak') await useClassic(row, job);
-                    else await useWorker(row, job);
+                    if (usesWorker(row)) await useWorker(row, job);
+                    else await useClassic(row, job);
                 } catch (error) {
                     if (!job.stopped) {
                         failed++;
@@ -444,6 +468,13 @@
                 }
             }
         } finally {
+            if (output) {
+                clearTimeout(closeOutput);
+                closeOutput = setTimeout(() => {
+                    if (output.state !== 'closed') output.close().catch(() => {});
+                    output = null;
+                }, 10000);
+            }
             status.textContent = job.stopped ? 'Stopped.' : failed ? 'Some voices could not play. Check the results below.' :
                 'Finished. Change the voice or message to try again.';
             active = null;

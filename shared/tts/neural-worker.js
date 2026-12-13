@@ -37,11 +37,16 @@ async function loadKokoroTokenizer() {
 }
 
 async function runtime(file) {
-    const url = new URL(file, speechAssets);
+    const hosted = new URL(file, speechAssets);
     const local = new URL('../../thirdparty/neural-tts/' + file, import.meta.url);
+    // The beta mirror carries the split GPU runtime but can lack these two
+    // CPU assets. Avoid a failed round trip, keeping both origins available.
+    const localFirst = file === 'ort-wasm-simd-threaded.wasm' || file === 'nano-decoder.onnx';
+    const url = localFirst ? local : hosted;
+    const fallback = localFirst ? hosted : local;
     let response;
     try { response = await fetch(url); } catch (_) {}
-    if ((!response || !response.ok) && url.href !== local.href) response = await fetch(local);
+    if ((!response || !response.ok) && url.href !== fallback.href) response = await fetch(fallback);
     if (!response || !response.ok) throw new Error('Speech runtime could not load. Reload the page and try again.');
     return response.arrayBuffer();
 }

@@ -128,15 +128,21 @@
         return output;
     }
 
-    function Player(client, volume, onStart, speed) {
+    function Player(client, volume, onStart, speed, unlockedContext) {
         this.speed = speed;
         var AudioContext = global.AudioContext || global.webkitAudioContext;
         if (!AudioContext) throw new Error('Audio playback is unavailable in this browser.');
-        clearTimeout(client.closeTimer);
-        const previous = client.context;
+        // A page may already have an audio output unlocked by a user gesture.
+        // Borrow it without taking over its lifetime or closing other audio.
+        const borrowed = unlockedContext && unlockedContext.state !== 'closed';
+        const previous = borrowed ? unlockedContext : client.context;
         this.warm = previous && previous.state === 'running';
-        this.context = client.context = previous && previous.state !== 'closed' ? previous : new AudioContext();
-        this.client = client;
+        this.context = previous && previous.state !== 'closed' ? previous : new AudioContext();
+        if (!borrowed) {
+            clearTimeout(client.closeTimer);
+            client.context = this.context;
+            this.client = client;
+        }
         this.gain = this.context.createGain();
         this.gain.connect(this.context.destination);
         this.sources = new Set();
@@ -200,9 +206,10 @@
         try { this.warmup.stop(); } catch (_) {}
         this.warmup.disconnect();
         this.gain.disconnect();
+        if (!this.client) return;
         const client = this.client, context = this.context;
         client.closeTimer = setTimeout(function() {
-            if (client.player || client.context !== context) return;
+            if (client.player?.context === context || client.context !== context) return;
             client.context = null;
             if (context.state !== 'closed') context.close().catch(function() {});
         }, 10000);
@@ -487,7 +494,7 @@
         callbacks = callbacks || {};
         var self = this, serial = ++this.serial;
         var playback = Promise.resolve(), playbackError = null;
-        var player = options.silent ? null : new Player(this, options.volume, callbacks.onStart, options.playbackRate);
+        var player = options.silent ? null : new Player(this, options.volume, callbacks.onStart, options.playbackRate, callbacks.audioContext);
         this.speaking = true;
         this.player = player;
         this.ready = false;

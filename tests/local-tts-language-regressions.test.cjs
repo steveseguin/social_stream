@@ -22,6 +22,36 @@ const {chromium}=require('playwright-core');const root=path.resolve(__dirname,'.
  const result=await page.evaluate(async bundle=>{const m=await import('/thirdparty/'+bundle);return{english:await m.testPhonemes('Hello! The price is $5.25.','a'),spanish:await m.testPhonemes('Hola, gracias por participar.','e'),portuguese:await m.testPhonemes('Olá, obrigado por participar.','p')};},bundle);
  assert.equal(result.english,'həlˈoʊ! ðə pɹˈaɪs ɪz fˈaɪv dˈɑːlɚz ænd twˈɛnti fˈaɪv sˈɛnts.');assert.equal(result.spanish, '\u02c8ola, \u0261\u027e\u02c8a\u03b8jas po\u027e p\u02cca\u027eti\u03b8ip\u02c8a\u027e.');assert.ok(result.portuguese.length>15 && result.portuguese.length<90);assert.ok(!result.portuguese.includes('?'));assert.notEqual(result.spanish,result.portuguese);console.log('PASS',bundle,'English baseline and multilingual pronunciation under extension-style CSP');
  }
+ // Safari supports decompression streams before supporting for-await on them.
+ const webkit = await browser.newPage();
+ await webkit.goto('http://127.0.0.1:' + server.address().port);
+ const speech = await webkit.evaluate(async () => {
+   delete ReadableStream.prototype[Symbol.asyncIterator];
+   const { phonemizeKokoro } = await import('/thirdparty/neural-tts/runtime.js');
+   const ipa = await Promise.race([
+     phonemizeKokoro('Hello! The price is $5.25.', 'a'),
+     new Promise((_, reject) => setTimeout(() => reject(Error('Phonemizer did not start')), 5000))
+   ]);
+   // Keep real WASM initialization and simulate just the rejected reservation.
+   const attempts = [];
+   const Memory = WebAssembly.Memory;
+   WebAssembly.Memory = class extends Memory {
+     constructor(options) {
+       if (options.initial === 256 && options.shared) {
+         attempts.push(options.maximum);
+         if (options.maximum === 65536) throw new RangeError('Out of memory');
+       }
+       super(options);
+     }
+   };
+   const runtime = await import('/thirdparty/neural-tts/ort-wasm-simd-threaded.mjs');
+   await runtime.default({ wasmBinary: await (await fetch('/thirdparty/neural-tts/ort-wasm-simd-threaded.wasm')).arrayBuffer() });
+   return { ipa, attempts };
+ });
+ await webkit.close();
+ assert.equal(speech.ipa, 'həlˈoʊ! ðə pɹˈaɪs ɪz fˈaɪv dˈɑːlɚz ænd twˈɛnti fˈaɪv sˈɛnts.');
+ assert.deepEqual(speech.attempts, [65536, 16384]);
+ console.log('PASS speech initializes without stream iteration or a 4 GiB memory reservation');
  // The 24 kHz French Kokoro WAV can stay below full scale while its 48 kHz
  // playback exceeds it. Reproduce the interpolation without downloading a model.
  const peaks = await page.evaluate(async () => {

@@ -2567,6 +2567,7 @@ TTS.neuralSpeech = async function(text, provider, options) {
         if (!TTS.neuralClient) TTS.neuralClient = new window.SSNNeuralTTS.Client();
         let started = performance.now();
         var result = await TTS.neuralClient.speak(TTS.neuralRequest(text, provider, options), {
+            audioContext: TTS.isSafari() && TTS.audioContext?.state === 'running' ? TTS.audioContext : null,
             onPart: TTS.speechStats ? result => TTS.updateSpeechStats(result) : null,
             onReady: function() { if (serial === TTS.premiumSerial) TTS.prepareQueuedSpeech(); },
             onProgress: function(progress) {
