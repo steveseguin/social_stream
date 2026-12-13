@@ -85,16 +85,20 @@
 			url:file("music", id)
 		});
 	}
+	soundtrack("daybreak-club", "Daybreak Club", "Pre-stream", 104, 148, 14, "Piano and vibraphone trade short phrases over walking bass.", "morning to midnight starting soon intro upbeat acoustic jazz swing");
 	soundtrack("skylight", "Skylight", "Pre-stream", 116, 149, 8, "Sunny house piano, plucked synth and syncopated bass.", "starting soon intro upbeat");
 	soundtrack("viaduct", "Viaduct", "Pre-stream", 104, 148, 21, "Retro synths, pulsing bass and a bright octave hook.", "starting soon intro synthwave");
 	soundtrack("sunday-market", "Sunday Market", "Pre-stream", 96, 140, 13, "Breezy guitar, hand percussion and a skipping marimba tune.", "starting soon intro acoustic");
+	soundtrack("night-ferry", "Night Ferry", "Post-stream", 78, 166, 24, "A cello waltz that opens out into violins, piano and horn.", "morning to midnight ending outro credits acoustic cinematic strings");
 	soundtrack("walk-home", "The Walk Home", "Post-stream", 82, 164, 51, "Fingerpicked steel strings and a soft reed melody.", "ending outro credits folk guitar");
 	soundtrack("last-table", "Last Table", "Post-stream", 74, 156, 53, "After-hours piano trio with brushed drums and walking bass.", "ending outro credits jazz swing");
 	soundtrack("beyond-platform", "Beyond the Platform", "Post-stream", 76, 177, 24, "A piano theme that opens into slow cinematic strings.", "ending outro credits orchestral");
+	soundtrack("lemonwood", "Lemonwood", "Background", 86, 156, 43, "Marimba and harp over plucked bass and light hand percussion.", "morning to midnight acoustic talking chatting study chill");
 	soundtrack("spare-room", "Spare Room", "Background", 82, 164, 14, "Lo-fi electric piano and a relaxed, slightly swung beat.", "talking chatting study chill");
 	soundtrack("graph-paper", "Graph Paper", "Background", 108, 160, 22, "Soft electronic pulses and repeating glassy keys.", "talking chatting focus minimal");
 	soundtrack("courtyard-shade", "Courtyard Shade", "Background", 92, 167, 43, "Nylon guitar over a light bossa rhythm with hand drums.", "talking chatting acoustic latin");
 	soundtrack("paper-boats-piano", "Paper Boats (solo piano)", "Background", 68, 169, 11, "A close, quiet grand piano with space between phrases.", "acoustic calm study talking intimate");
+	soundtrack("snow-in-the-orchard", "Snow in the Orchard", "Comfort", 58, 182, 42, "A quiet piano melody passes to the harp over soft strings.", "morning to midnight acoustic quiet calming comforting winter cozy sleep");
 	soundtrack("folded-quilt", "Folded Quilt", "Comfort", 66, 175, 11, "A slow felt piano waltz with a low string countermelody.", "comforting calm soft sleep cozy");
 	soundtrack("still-water", "Still Water", "Comfort", 56, 206, 41, "Drifting ambient chords and distant bells. No drums.", "comforting calm relaxing sleep meditation");
 	soundtrack("small-hours", "Small Hours", "Comfort", 60, 160, 33, "A music box lullaby with soft keys and harp. No percussion.", "comforting calm relaxing sleep");
@@ -103,6 +107,21 @@
 	soundtrack("meteor-league", "Meteor League", "Gaming", 156, 148, 30, "Fast breakbeats and a bright arcade synth lead.", "action drum and bass game chiptune");
 	soundtrack("orchard-quest", "Orchard Quest", "Fantasy", 111, 156, 31, "A lilting folk tune for flute, harp and frame drum.", "gaming adventure rpg");
 	soundtrack("palm-radio", "Palm Radio", "Chill", 80, 168, 16, "Laid-back dub with deep bass, steel pan and tape echoes.", "tropical reggae break brb");
+	soundtrack("velvet-key", "Velvet Key", "Deep House", 118, 244, 11, "Warm electric keys, a swinging bass line and a vibraphone reply.", "night shift dj club electronic lounge chill pre-stream warmup F minor");
+	soundtrack("steamglass", "Steamglass", "Deep House", 121, 222, 14, "Harp and soft bells drift over a shuffling beat and deep sub bass.", "night shift dj club electronic lounge chill background post-stream A minor");
+	soundtrack("late-checkout", "Late Checkout", "Deep House", 123, 250, 15, "Short piano chords and a low organ riff over bouncing bass.", "night shift dj club electronic funky dance warmup pre-stream D minor");
+	soundtrack("magnetic-north", "Magnetic North", "Melodic Techno", 124, 248, 21, "Cello gives way to a rolling synth sequence and a wide lead.", "night shift dj club electronic dark driving gaming E minor");
+	soundtrack("helix-bloom", "Helix Bloom", "Melodic Techno", 126, 244, 22, "A five-note bell pattern shifts across the beat as the bass gathers weight.", "night shift dj club electronic hypnotic build gaming G minor");
+	soundtrack("umbra-line", "Umbra Line", "Melodic Techno", 128, 225, 24, "Plucked cello and a dark bass pulse open into a violin break.", "night shift dj club electronic tense cinematic gaming F# minor");
+	soundtrack("high-tide", "High Tide", "Progressive House", 125, 246, 41, "Piano and strings build to a bright, layered synth chorus.", "night shift dj club electronic edm uplifting starting soon pre-stream A major");
+	soundtrack("aerial-silk", "Aerial Silk", "Progressive House", 127, 257, 31, "Rippling harp, a rising violin line and a long build back to the beat.", "night shift dj club electronic edm melodic dance pre-stream B minor");
+	soundtrack("afterimage", "Afterimage", "Progressive House", 128, 255, 27, "Bright offbeat chords and a high synth hook with a quiet piano break.", "night shift dj club electronic edm upbeat dance celebration gaming Eb major");
+	soundtrack("underpass-lights", "Underpass Lights", "Liquid Drum & Bass", 172, 223, 49, "Electric piano and violin ride a rolling breakbeat and deep bass.", "night shift dj club electronic liquid dnb drum and bass drum n bass jungle gaming C minor");
+	soundtrack("cloudbank", "Cloudbank", "Liquid Drum & Bass", 174, 221, 8, "Vibraphone, harp and piano over quick drums and a smooth bass line.", "night shift dj club electronic liquid dnb drum and bass drum n bass sunny chill gaming F major");
+	soundtrack("midnight-swim", "Midnight Swim", "Liquid Drum & Bass", 176, 218, 41, "A rippling bass line, clipped synth echoes and a half-time opening.", "night shift dj club electronic liquid dnb drum and bass drum n bass dark gaming E minor");
+	soundtrack("copper-sun", "Copper Sun", "Afro House", 119, 258, 8, "Marimba and cello trade phrases over congas and a relaxed bass groove.", "night shift dj club electronic afrohouse warm sunset lounge percussion warmup A minor");
+	soundtrack("rooftop-rain", "Rooftop Rain", "Afro House", 122, 252, 9, "Layered hand drums, wooden mallets and a piano melody that returns on vibes.", "night shift dj club electronic afrohouse percussion darbuka dance break D minor");
+	soundtrack("marula-sky", "Marula Sky", "Afro House", 123, 265, 43, "Harp and marimba weave through rolling triplets on bongos and congas.", "night shift dj club electronic afrohouse percussion dance warm uplifting G dorian");
 	set(studio, "pixelcrossing", "train", "rail", "nightline");
 	set(studio, "pixelarrival", "station");
 	set(studio, "nightqueue city", "", "city", "nightline");

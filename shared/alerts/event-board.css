@@ -37,3 +37,14 @@ body.events-styled .board-row { box-sizing: border-box; }
 #chat-container.event-board.board-horizontal, #chat-container.event-board.board-marquee { display: flex; flex-direction: row; }
 #chat-container.event-board.board-horizontal .message, #chat-container.event-board.board-marquee .message { min-width: 0; }
 .event-board .board-row[data-event-id] { overflow-wrap: anywhere; }
+
+/* Only links with explicit gallery overrides take precedence over preset rules. */
+.feed-custom-radius .preset-overrides .board-row { border-radius: var(--feed-radius); }
+.event-style-pills.feed-custom-padding .preset-overrides .board-row { padding: var(--feed-padding); }
+.preset-overrides.board-horizontal > .board-row, .preset-overrides.board-marquee > .board-row {
+    margin-right: var(--board-gap);
+}
+#alert-stage.preset-overrides { width: 100%; }
+#alert-stage.preset-overrides .alert-card { width: min(100%, var(--board-width, 820px)); min-width: 0; }
+body.event-style-spotlight #chat-container.preset-overrides .message { max-width: min(100%, var(--board-width, 100%)); }
+.custom-textcolor .preset-overrides .collection .alert-pill { background: transparent; color: var(--text-main); }

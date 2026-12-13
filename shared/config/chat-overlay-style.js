@@ -1,8 +1,7 @@
 // Optional settings for Compact, Vertical and Spotlight chat. Leave the theme's
 // own rules in charge of any property the viewer hasn't chosen.
-(function () {
+(function applyChatStyle(params, style) {
     "use strict";
-    var params = new URLSearchParams(location.search);
     var preset = params.get("style") || "";
     var spotlight = !!document.getElementById("overlay");
     var row = spotlight ? "#chat .row" : "#message-list-wrapper .message";
@@ -87,9 +86,18 @@
         set("#message-list-wrapper," + card + ":not(.fading)", "transition-duration", motion === "fast" ? "160ms" : "620ms");
         css += "}";
     }
-    if (css) {
-        var style = document.createElement("style");
-        style.textContent = css;
+    if (css && !style) {
+        style = document.createElement("style");
         document.head.appendChild(style);
     }
-})();
+    if (style) style.textContent = css;
+
+    // The gallery can repaint these CSS options without restarting the sample.
+    if (params.get("preview") === "gallery" && !params.has("session")) {
+        window.previewChatStyle = function (search) {
+            history.replaceState(null, "", search);
+            applyChatStyle(new URLSearchParams(search), style);
+            if (window.adjustMessageWrapperScroll) window.adjustMessageWrapperScroll(true);
+        };
+    }
+})(new URLSearchParams(location.search));

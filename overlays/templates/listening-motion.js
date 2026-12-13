@@ -507,76 +507,146 @@
 			var drop = part(1081,530,35,58,"M1096 536H1100L1101 548C1113 552 1114 581 1099 581C1080 581 1086 550 1096 548Z");
 			hair.fillStyle = fade(1086,542,1106,582,"#dc8041","#ed9a5a");
 			hair.fill(new Path2D("M1094 538H1103L1105 546Q1125 587 1096 587Q1074 582 1094 542Z"));
-			function expression(lid, gaze) {
-				var lift = 1-lid, top = 519-(28+6*gaze)*lift;
-				// The upper lid follows her gaze. The lashes fold onto the
-				// lower lid, with the iris always clipped inside the eye.
+			var smile = part(882,587,66,60,"M883 613L930 590L946 610L903 646L887 632Z",5);
+			function expression(lid, gaze, glance, warm) {
+				// Bring the lash line down to the lower lid, letting the cheek
+				// lift the outer corner a little when she smiles.
+				var top = 491-7*gaze, corner = 483+14*lid-2*warm;
+				var mid = top+(530-top)*lid-2*warm;
 				shape("M851 511Q867 479 921 473Q908 514 892 525Q879 520 851 511Z",fade(880,475,887,525,"#ed9859","#fbaa68"));
 				var eye = new Path2D();
-				eye.moveTo(870,502); eye.quadraticCurveTo(889,top,915,483+16*lid);
-				eye.quadraticCurveTo(911,506,892,520); eye.quadraticCurveTo(879,517,870,502);
-				if (lift > .08) {
+				eye.moveTo(870,502); eye.quadraticCurveTo(889,479,915,481);
+				eye.quadraticCurveTo(908,508,892,519-2*warm); eye.quadraticCurveTo(879,515,870,502);
+				if (lid < .91) {
 					g.save(); g.clip(eye);
 					g.fillStyle = fade(891,487,895,517,"#b68663","#fff1da");
 					g.fillRect(864,468,60,60);
-					g.translate(886-3*gaze,504-8*gaze);
+					g.translate(887-4*gaze+glance,505-10*gaze-.5*lid);
 					g.rotate(-.49+.22*gaze);
-					oval(0,0,10+2*gaze,17,"#512712");
-					oval(0,0,8.6+2*gaze,15.5,fade(0,-9,0,16,"#402010","#ce8133"));
-					oval(-1,-2,5.8+gaze,10,"#2c1811");
+					oval(0,0,10,16.5,"#512712");
+					oval(0,0,8.6,15,fade(0,-9,0,16,"#402010","#ce8133"));
+					oval(-1,-2,5.8,10,"#2c1811");
 					oval(5,0,2.2,1.55,"#fff6da"); oval(-3,-1,1,1,"#ffeedf");
 					g.restore();
+					shape("M867 502Q889 "+mid+" 916 "+corner+"L918 473L867 480Z",fade(880,475,887,525,"#ed9859","#fbaa68"));
 				}
-				var y = 483+16*lid;
-				shape("M855 510Q861 508 866 500L857 501L866 498Q885 "+(top-4)+" 922 "+(y-4)+"L916 "+y+"Q889 "+(top+2)+" 870 504L867 510L867 505Z","#341c14");
-				shape("M865 511L871 502M914 "+y+"l5 -6M911 "+y+"l4 -5",null,"#522512",1.1);
+				shape("M855 510Q861 508 866 500L857 501L866 498Q885 "+(mid-5)+" 922 "+(corner-4)+"L916 "+corner+"Q889 "+(mid+2)+" 870 504L867 510L867 505Z","#341c14");
+				shape("M865 511L871 502M914 "+(corner+1)+"l5 -6M911 "+(corner+3)+"l5 -6",null,"#522512",1.1);
+				g.save();
 				if (lid > 0) {
 					g.globalAlpha = lid;
 					shape("M825 527L842 524L848 546L834 539Z","#c06d34");
 					shape("M823 537L845 534L834 538Z","#401e12");
-					g.globalAlpha = 1;
 				}
+				if (warm > 0) {
+					g.globalAlpha = warm;
+					shape("M897 621L925 596L938 605L906 626Z","#f79e5c");
+					g.globalAlpha = 1;
+					pose(892,625,-.103*warm,1.5*warm,0);
+					g.drawImage(smile,882,587);
+				}
+				g.restore();
 			}
-			function artist(turn, gaze, blink, breeze) {
-				var nod = .009*sin(rhythm*.5-.7)+.006*sin(1.23*t);
-				var angle = .232*turn+nod;
-				var x = 1093, y = 553;
-				var bx, by;
-				g.save();
-				pose(x,y,angle,-10*turn,-6*turn-1.45*breath);
-				g.drawImage(tendril,1008,589);
+			// The eyes acquire a target first. The chin follows, with a
+			// smaller, later change of posture through the shoulders.
+			function hold(p, start, rise, release, fall) {
+				return ease((p-start)/rise)*(1-ease((p-release)/fall));
+			}
+			function chin(p) {
+				return .068*hold(p,3.86,.49,4.88,.63) - .022*hold(p,6.68,1.26,9.62,.5)
+					+ .078*hold(p,9.79,.64,12.02,.67) - .014*hold(p,10.94,.42,11.84,.45)
+					+ .038*hold(p,15.63,.38,16.95,.73) + .099*hold(p,15.89,.86,17.16,.69)
+					- .026*hold(p,21.38,1.01,24.13,1.26) + .032*hold(p,25.46,.74,26.73,.55)
+					+ .123*hold(p,33.19,.83,35.41,.82) - .01*hold(p,34.27,.56,35.31,.6)
+					- .014*hold(p,38.71,1.22,41.78,1.13) + .029*hold(p,42.94,.85,44.23,.72);
+			}
+			var blinks = [
+				[1.67,.21],[4.78,.24],[8.08,.18],[11.99,.25],[14.29,.165],
+				[17.02,.26],[20.86,.21],[24.68,.27],[29.88,.18],[33.25,.2],
+				[35.33,.28],[39.69,.19],[43.46,.71],[47.01,.23]
+			];
+			function artist(p, lean, inhale, breeze) {
+				var look = chin(p);
+				var swing = chin(p-.12)-look;
+				var lift = hold(p,15.51,.12,16.88,.17);
+				var gaze = .86*hold(p,3.65,.107,4.76,.14)+.62*hold(p,9.59,.112,11.93,.12)
+					+ lift*(.49+.52*ease((p-15.63)/.85))+.19*hold(p,25.28,.14,26.76,.15)
+					+ .98*hold(p,32.98,.139,35.28,.1);
+				var glance = -1.52*hold(p,2.24,.13,3.48,.2)+1.2*hold(p,6.18,.09,7.92,.12)
+					+ 1.37*hold(p,10.88,.1,11.97,.22)+3.7*lift*ease((p-15.84)/.71)
+					- 1.48*hold(p,21.25,.11,22.64,.12)+1.1*hold(p,26.21,.12,27.41,.21)
+					- 1.55*hold(p,34.54,.12,35.35,.17)-1.24*hold(p,38.42,.1,39.88,.21);
+				var blink = 0;
+				for (var i = 0; i < blinks.length; i++) {
+					var at = blinks[i][0], span = blinks[i][1];
+					if (p >= at && p < at+span) {
+						var down = Math.min(.17,span*.38), up = Math.min(.26,span*.59);
+						blink = hold(p,at,down,at+span-up,up);
+					}
+				}
+				var warm = hold(p,10.24,.86,12.04,1.34)+.61*hold(p,15.88,1.04,17.61,1.57)+.57*hold(p,43.32,.94,44.35,1.22);
+				var listen = hold(p,18.6,.98,21.12,.85)+hold(p,41.49,1.52,44.15,1.01);
+				var angle = look-.005*blink+.003*inhale+.009*listen*sin(rhythm*.5-.7);
+				var dx = 22*look-1.8*inhale+2.7*lean, dy = -31*look-1.6*inhale;
+				g.save(); pose(1093,553,angle,dx,dy);
+				g.save(); pose(1041,621,.4*swing+.021*breeze); g.drawImage(tendril,1008,589); g.restore();
 				g.drawImage(head,600,0);
-				g.save(); pose(894,642,-angle*.91+.088*breeze); g.drawImage(strand,841,635); g.restore();
-				g.save(); pose(1370,462,.117*breeze-.26*angle); g.drawImage(ribbon,1314,419); g.restore();
-				g.save(); pose(1098,537,-angle+.073*sin(t*3.4)+.021*breeze); g.drawImage(drop,1081,530); g.restore();
-				expression(blink,gaze);
+				g.save(); pose(894,642,-angle*.85+.041*breeze+1.3*swing); g.drawImage(strand,841,635); g.restore();
+				g.save(); pose(1370,462,.048*breeze-.23*angle+.87*swing); g.drawImage(ribbon,1314,419); g.restore();
+				g.save(); pose(1098,537,-angle+1.98*swing+.012*breeze); g.drawImage(drop,1081,530); g.restore();
+				expression(blink,gaze,glance,warm);
 				g.globalCompositeOperation = "screen";
 				light(1145,434,76,93,"#ffc04f",.09+.17*beat.bass);
 				light(1121,397,31,32,"#fff1b8",.13*beat.high);
 				g.restore();
-				bx = x+72*cos(angle)+40*sin(angle)-10*turn;
-				by = y+72*sin(angle)-40*cos(angle)-6*turn-1.45*breath;
+				var bx = 1093+72*cos(angle)+40*sin(angle)+dx;
+				var by = 553+72*sin(angle)-40*cos(angle)+dy;
 				var cable = new Path2D();
-				cable.moveTo(bx,by); cable.bezierCurveTo(bx+13,by+38,1203,622+6*breath,1247,673);
+				cable.moveTo(bx,by); cable.bezierCurveTo(bx+13,by+38,1203,622+3*inhale,1247,673);
 				shape(cable,null,"#5f361e",11); shape(cable,null,"#c99b6d",8);
 				shape(cable,null,"#ffdc9a",2);
 			}
 			var board = part(0,690,758,396,"M0 698H246L297 705L337 793L507 848L522 851L530 835Q546 822 564 839L566 868L587 879L622 893L757 1086H0Z");
 			var edge = board.getContext("2d");
 			edge.fillStyle = "#fff0cf"; edge.fill(new Path2D("M337 794L483 842L490 849L339 800Z"));
-			var hand = part(352,620,246,231,"M368 801L373 763L394 667L554 622L610 632L573 778L582 809L539 826L510 842L462 830L406 812L376 804Z");
-			var point = part(361,766,68,48,"M365 809L385 785L411 768L421 777L390 799Z");
+			// Separate the pinch from the heel of the hand. The shaft runs over
+			// the middle finger and behind the pad of the thumb.
+			var palm = part(360,668,247,198,"M369 798L370 731L407 707L442 689L443 674L502 700L527 716L586 809L529 825L515 843L430 821L384 806Z");
+			var skinTone = palm.getContext("2d");
+			skinTone.fillStyle = fade(394,740,448,755,"#f5a66a","#aa5227");
+			skinTone.fill(new Path2D("M389 797L402 729L419 710L442 729L425 785Z"));
+			skinTone.fillStyle = fade(444,726,462,785,"#bc6233","#8a411f");
+			skinTone.fill(new Path2D("M396 784Q415 758 448 737L475 719L502 750L479 793Q444 774 419 790Z"));
+			skinTone.fillStyle = fade(475,698,494,760,"#f69d5a","#d37a3c");
+			skinTone.fill(new Path2D("M446 738L502 696Q525 705 532 725Q513 718 493 747L485 755L471 745Z"));
+			skinTone.fillStyle = "#ffda91";
+			skinTone.fill(new Path2D("M486 697Q526 700 535 734Q517 707 493 703Z"));
+			skinTone.fillStyle = "#9a4b21";
+			skinTone.fill(new Path2D("M476 751Q496 746 506 737Q497 748 494 755Z"));
+			skinTone.fillStyle = fade(510,765,497,799,"#f8a35e","#dd8547");
+			skinTone.fill(new Path2D("M460 751Q505 758 521 763L495 793L454 774Z"));
+			var indexFinger = part(388,665,88,113,"M396 768L401 747L404 720L422 676L439 673Q464 693 435 735L428 756L414 769L401 772Z");
+			var thumb = part(409,739,134,79,"M412 768Q413 759 428 757L467 744L537 767L524 790L512 801L496 796L469 782Q450 788 429 786Q410 783 412 768Z");
+			var eraser = part(511,640,95,102,"M518 694L562 645L606 648L595 681L524 711Z");
+			var point = part(361,765,55,49,"M364 810L377 791L403 772L411 782L386 799Z");
 			var forearmPaint = part(532,790,329,296,"M545 816L596 804L778 931L845 1023L823 1106L768 1092L621 889L586 868L569 837Z",12);
-			var upper = part(764,911,180,175,"M780 990L836 937L926 992L941 1086H777Z");
-			// The board covers the underside of her grip. Complete the two
-			// tucked fingertips and heel of the palm for the lifted pose.
-			function grip() {
-				shape("M390 799Q397 815 418 819Q437 842 456 843Q473 856 511 861L550 812L463 774Z",fade(476,792,460,854,"#9f4921","#df8342"));
-				shape("M421 817Q439 808 456 826Q472 840 456 843Q441 840 421 817","#db7d41","#ad5726",1.2);
-				shape("M439 827Q449 815 458 834Q455 843 439 827","#ffb56b");
-				shape("M405 807Q413 824 433 822Q450 812 434 798Z","#e59453");
-				g.drawImage(hand,352,620);
-				g.drawImage(point,361,766);
+			var upper = part(748,911,196,175,"M757 1016L795 978L844 938L923 1017L942 1054L867 1089H757Z");
+			function grip(flex, press, roll) {
+				shape("M382 797Q400 823 432 825L457 844L505 853L504 807L448 746Z",fade(460,782,453,853,"#9a4721","#df8342"));
+				g.drawImage(palm,360,668);
+				g.save(); pose(416,775,roll,flex,press);
+				shape("M366 809L396 780L532 688L542 702L406 792Z","#354328","#643a1a",1.6);
+				shape("M396 782L532 689L535 693L398 785Z",fade(408,776,512,711,"#7c783a","#eed28a"));
+				shape("M402 790L537 697L542 702L406 792Z","#22331e");
+				shape("M365 810L396 781L408 791Z","#ac7540");
+				g.drawImage(point,361,765);
+				g.drawImage(eraser,511,640);
+				g.restore();
+				// Curl the index at its knuckle, let the thumb oppose it.
+				g.save(); pose(440,696,-flex/74,0,press+.48*flex);
+				g.drawImage(indexFinger,388,665); g.restore();
+				g.save(); g.translate(517,781); g.rotate(-press/103);
+				g.scale(1-flex/103,1); g.drawImage(thumb,409-517,739-781); g.restore();
 			}
 			function forearm() {
 				var line = "M461 829L548 764Q573 807 591 818C654 861 721 928 801 974L852 1047L827 1115H735C656 1013 553 892 507 862Q491 850 461 842Z";
@@ -584,30 +654,71 @@
 				shape("M577 805C664 873 726 931 801 974L812 995Q729 953 653 876Z","#ffdc8b");
 				g.drawImage(forearmPaint,532,790);
 			}
-			function pencil(pause, lift) {
-				// Guide the graphite along the near edge. On the return stroke
-				// lift clear of the paper before the wrist changes direction.
-				var cycle = (t+.09*sin(t*1.31)+.29*sin(.72*t)+.48*sin(t*.43))%4.8;
-				var step = cycle%1.2, index = Math.floor(cycle/1.2);
-				var down = ease(step/.78), up = ease((step-.79)/.41);
-				var sweep = [2,19,-4,21,2];
-				var dx = sweep[index]+[17,-14,24,-21][index]*down;
-				dx += (sweep[index+1]-dx)*up;
-				dx = (dx*(.85+.21*sin(t*1.18))+5*sin(.41*t))*(1-pause)+11*pause;
-				var clear = (1-pause)*sin(pi*up)*9+lift*(18+2.5*breath);
-				var dy = .322*dx-clear-2;
-				var turn = .048*sin(3.5*t)*(1-pause)-(.079+.012*sin(2.11*t))*lift;
-				var wx = 365+dx+182*cos(turn), wy = 810+dy+182*sin(turn);
-				// The elbow stays supported; turn the forearm from that point
-				// and allow for the small change in projected length.
-				var reach = Math.hypot(796-wx,1036-wy)/Math.hypot(249,226);
-				var angle = Math.atan2(1036-wy,796-wx);
-				g.drawImage(upper,764,911);
-				g.save(); g.translate(796,1036); g.rotate(angle); g.scale(reach,1);
-				g.rotate(-Math.atan2(226,249)); g.translate(-796,-1036);
+			// End time, position along the paper, depth behind the edge.
+			// A fourth value lifts the tip between marks. Short strokes share
+			// a wrist position, with longer breaks to check the subject.
+			var marks = [
+				[0,2,2], [.68,23,6], [1.03,9,1,5], [1.46,20,3], [1.77,14,2,3],
+				[2.06,22,1], [2.52,3,3,8], [3.26,-10,1], [3.55,-9,1],
+				[3.99,-5,-8], [4.9,-4,-7], [5.43,-3,2], [6.01,17,1], [6.43,5,6,4],
+				[6.86,18,3], [7.19,6,8,3], [7.51,16,5], [8.11,27,1,6],
+				[8.49,27,1], [9.49,1,6], [9.78,-2,6], [10.16,1,-5],
+				[10.92,6,-3], [11.93,8,-3], [12.45,8,1], [12.91,19,3],
+				[13.21,12,1,3], [13.63,21,7], [14.22,1,7,6], [14.57,-6,4],
+				[15.31,4,1], [15.72,8,-5], [16.4,12,-8], [16.96,14,-7],
+				[17.56,21,3], [18.3,4,1], [18.76,23,7,5], [19.43,7,3],
+				[19.88,19,8,4], [20.27,9,5], [20.55,16,9,3], [20.87,8,7],
+				[21.6,-7,1,9], [22.17,-7,1], [23.14,20,6], [23.46,16,7],
+				[24.15,24,2,6], [24.94,3,1], [25.35,3,1], [25.93,9,-6],
+				[26.84,12,-4], [27.36,8,3], [27.71,15,4], [28.05,7,6,4],
+				[28.35,14,7], [28.74,4,8,3], [29.18,16,9], [29.84,2,2,7],
+				[30.42,-9,6], [31.12,16,1,10], [31.38,16,1], [32.07,2,4],
+				[32.83,19,1], [33.28,22,-8], [34.67,15,-6], [35.5,13,-5],
+				[36.02,7,2], [36.74,26,5], [37.17,16,7,4], [37.63,23,9],
+				[38.21,9,4,8], [38.83,-6,1], [39.16,-1,2], [39.78,9,1,5],
+				[40.11,9,1], [40.95,29,5], [41.48,16,3,5], [41.84,23,1],
+				[42.23,9,5,4], [42.59,16,3], [43.16,-3,1,8], [43.88,4,-4],
+				[44.32,5,-3], [44.76,6,1], [45.66,26,8], [46.02,26,8],
+				[46.64,13,3,6], [47.03,20,1], [47.49,9,4,4], [48,2,2]
+			];
+			function stroke(p) {
+				var i = 1;
+				while (marks[i][0] < p) i++;
+				var a = marks[i-1], b = marks[i], u = (p-a[0])/(b[0]-a[0]);
+				var lift = b[3] || 0, arch = sin(pi*u);
+				// More pressure at the start of a line, then feather out.
+				var f = ease(u + (lift ? -.08 : .14)*arch);
+				var x = a[1]+(b[1]-a[1])*f;
+				var depth = a[2]+(b[2]-a[2])*f-arch*arch*(lift || (b[1]-a[1])*.047);
+				return { x:x, y: .322*x+depth-2, height: Math.max(0,-depth) };
+			}
+			function pencil(p) {
+				var tip = stroke(p);
+				// The palm follows a wider, slower arc than the point. Sample
+				// either side of the stroke so the wrist leads a reach and
+				// settles as the fingertips finish short lines.
+				var x = 0, y = 0;
+				for (var j = -4; j <= 4; j++) {
+					var q = stroke((p+.13*j+48)%48);
+					x += q.x/9; y += q.y/9;
+				}
+				var flex = 6*Math.tanh((tip.x-x)/7);
+				var press = .26*flex-.19*tip.height;
+				var roll = .0048*flex+.0052*tip.height;
+				var tx = 416+flex-51*cos(roll)-35*sin(roll);
+				var ty = 775+press-51*sin(roll)+35*cos(roll);
+				var angle = (ty-810-tip.y+.53*y)/181;
+				var dx = 365+tip.x-tx, dy = 810+tip.y-ty;
+				var wx = 365+tip.x+(546-tx)*cos(angle)-(830-ty)*sin(angle);
+				var wy = 810+tip.y+(546-tx)*sin(angle)+(830-ty)*cos(angle);
+				// The elbow slides along the desk as she reaches. The upper
+				// arm stays under the sleeve, and the wrist meets the palm.
+				var ex = 797+.41*(wx-546), ey = 1036;
+				g.save(); g.translate(ex,ey); g.rotate(Math.atan2(ey-wy,ex-wx));
+				g.scale(Math.hypot(ex-wx,ey-wy)/Math.hypot(251,206),1);
+				g.rotate(-Math.atan2(206,251)); g.translate(-797,-1036);
 				forearm(); g.restore();
-				g.save(); pose(365,810,turn,dx,dy);
-				grip(); g.restore();
+				g.save(); pose(tx,ty,angle,dx,dy); grip(flex,press,roll); g.restore();
 				g.drawImage(board,0,690);
 			}
 			// The robin shares the lower panel of the sheet. Pivot the head
@@ -699,19 +810,13 @@
 			}
 			return function () {
 				var p = t%48;
-				var study = ease((p-27.47)/1.48)*ease((32.86-p)/1.37);
-				var follow = ease((p-15.37)/.92)*ease((17.46-p)/1.12);
-				var watching = ease((p-9.7)/1.21)*ease((17.69-p)/1.18);
-				var looking = ease((p-3.12)/1.18)*ease((6.7-p)/1.32);
-				var turn = looking+.49*watching+.48*follow+.89*study;
-				var pause = ease((p-2.21)/.75)*ease((7.52-p)/.65)+ease((p-9)/.67)*ease((18.34-p)/.65)+ease((p-26.64)/.7)*ease((33.45-p)/.47);
-				var lift = ease((p-2.81)/.54)*ease((7.08-p)/.62)+ease((p-9.52)/.47)*ease((18.06-p)/.45)+ease((p-27.17)/.42)*ease((33.12-p)/.64);
-				var gaze = ease((p-2.96)/.24)*ease((5.73-p)/.29)+.56*ease((p-9.37)/.3)*ease((16.95-p)/.38)+.43*follow+.87*ease((p-27.26)/.24)*ease((31.98-p)/.28);
-				var blink = 0;
-				[1.49,5.5,9.84,14.53,16.98,20.7,26,31.9,35.1,42.65,47].forEach(function (at) {
-					blink += ease((p-at)/.112)*ease((at+.31-p)/.165);
-				});
-				var breeze = sin(t*1.84)+.34*sin(t*3.22+.5);
+				var lean = .34*hold(p,4.11,.68,5.06,.83)-.68*hold(p,6.71,2.1,9.66,1.05)
+					- .43*hold(p,10.64,.9,12.36,.85)+.84*hold(p,15.86,1.02,17.37,1.47)
+					- .7*hold(p,21.31,1.24,24.14,1.67)+.61*hold(p,25.16,1.22,26.54,1.47)
+					+ .93*hold(p,33.43,1.12,35.88,1.32)-.54*hold(p,38.42,1.6,41.98,1.58);
+				var air = 1.31*t+.26*sin(.57*t);
+				var inhale = sin(air)+.17*sin(2*air+.3);
+				var breeze = (.65+.31*sin(t*.83))*(sin(t*1.46)+.39*sin(t*2.51+.5));
 				g.save(); flight(99,56,286,2.74); g.restore();
 				g.save(); g.scale(640/1672,360/941);
 				skyline(breeze);
@@ -722,17 +827,18 @@
 				g.translate(450+172*narrow,47+351*narrow);
 				g.scale(scale,scale);
 				g.save();
-				pose(1097,1050,.0024*breath,0,-1.33*breath);
+				pose(1097,1050,.019*lean-.0028*inhale,0,-2.65*inhale-2.4*lean);
 				g.drawImage(torso,779,559);
 				shape("M1128 518L1236 502L1263 616L1218 590Z","#5a2c13");
-				shape("M965 603L1103 514L1080 580L1060 666Q1018 618 965 611Z",fade(1020,562,1073,654,"#ab582e","#bc6735"));
+				shape("M965 603L1103 514L1080 580L1060 666Q1018 618 965 611Z",fade(990,575,1057,653,"#aa5125","#c9753b"));
 				g.drawImage(neck,990,490);
+				g.drawImage(upper,748,911);
 				g.drawImage(sleeve,798,682);
 				shape("M1013 720Q1035 701 1058 708L1050 715L1034 717Z","#fff0c4");
-				artist(turn,gaze,blink,breeze);
+				artist(p,lean,inhale,breeze);
 				g.drawImage(collar,1035,575);
 				g.restore();
-				pencil(pause,lift);
+				pencil(p);
 				g.restore();
 			};
 		}

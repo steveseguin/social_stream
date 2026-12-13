@@ -299,7 +299,7 @@ body.ultra .content-img {
         <div id="spacer" style="height: 2200px; width: 100%;"></div>
     </div>
 </div>
-<script src="../shared/config/chat-overlay-style.js"></script>
+<script src="../shared/config/chat-overlay-style.js?v=2"></script>
 <script>
     var urlParams = new URLSearchParams(window.location.search);
     var SERVER_EXCLUSIVE_TRANSPORT_VERSION = "3.52.0";
@@ -766,7 +766,7 @@ body.ultra .content-img {
     var galleryPreview = urlParams.get("preview") === "gallery" && !urlParams.has("session");
     if (galleryPreview) {
         var sample = document.createElement("script");
-        sample.src = "../docs/js/chat-demo.js?v=gallery";
+        sample.src = "../docs/js/chat-demo.js?v=gallery2";
         sample.onload = function () { window.previewHomepageChat(addMessageToOverlay, true); };
         document.head.appendChild(sample);
     } else if (!useServerOnlyTransport()) {

@@ -32,6 +32,10 @@
                 if (!data.chatimg && next % 3 === 1) data.chatimg = root + 'media/user1.jpg';
                 if (next % 3 === 2) data.chatbadges = [root + 'icons/bot.png'];
                 if (next % 5 === 3) data.membership = 'Member';
+                if (next % chat.length === 4) {
+                    data.bot = true;
+                    data.chatname = 'ReplayBot';
+                }
             }
             render(data);
         }

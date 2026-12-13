@@ -302,7 +302,7 @@ body.ultra .content-img {
         <div id="spacer" style="height: 2200px; width: 100%;"></div>
     </div>
 </div>
-<script src="../shared/config/chat-overlay-style.js"></script>
+<script src="../shared/config/chat-overlay-style.js?v=2"></script>
 <script>
     var urlParams = new URLSearchParams(window.location.search);
     var SERVER_EXCLUSIVE_TRANSPORT_VERSION = "3.52.0";
@@ -505,6 +505,7 @@ body.ultra .content-img {
                     studio.preview(function (data) {
                         data.chatimg = "../media/user" + (index++ % 3 + 1) + ".jpg";
                         if (index % 3 === 2) data.chatbadges = ["../icons/bot.png"];
+                        if (index % 3 === 1) { data.bot = true; data.chatname = "GuideBot"; }
                         addMessageToOverlay(data, "preview");
                     });
                 } else studio.preview(addMessageToOverlay);
@@ -976,7 +977,7 @@ body.ultra .content-img {
     var homepagePreview = homepageStyle && urlParams.has("preview") && !urlParams.get("session");
     if (homepagePreview || (galleryPreview && !studioStyle)) {
         var sample = document.createElement("script");
-        sample.src = "../docs/js/chat-demo.js?v=gallery";
+        sample.src = "../docs/js/chat-demo.js?v=gallery2";
         sample.onload = function () { window.previewHomepageChat(addMessageToOverlay, galleryPreview); };
         document.head.appendChild(sample);
     } else if (studioPreview) {

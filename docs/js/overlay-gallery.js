@@ -241,10 +241,10 @@
   });
   search.addEventListener('input', filterCards);
   if (eventLayout) eventLayout.addEventListener('change', function () { category = eventLayout.value ? 'alerts' : category; filterCards(); });
-  function updateLinks() {
+  function updateLinks(editedCard) {
     copyResult.hidden = true;
     copyValue.value = '';
-    cards.forEach(function (card) {
+    (editedCard && editedCard.customSettings ? [editedCard] : cards).forEach(function (card) {
       var link = card.querySelector('.gallery-open');
       if (!session.value.trim()) { link.href = '#gallery-setup'; return; }
       link.href = overlayURL(card);
@@ -298,9 +298,14 @@
     var star = window.overlayFavouriteButton && window.overlayFavouriteButton(favouriteItem);
     if (star) card.appendChild(star.button);
     if (!variant) return;
+    var selected = variant.options[variant.selectedIndex];
     variant.addEventListener('change', function () {
       if (card.contains(pendingAction)) closeSessionForm();
       var option = variant.options[variant.selectedIndex];
+      // Each variant has its own preset parameters and edits.
+      selected.customSettings = card.customSettings;
+      card.customSettings = option.customSettings;
+      selected = option;
       var image = option.getAttribute('data-image');
       card.dataset.path = option.value;
       var share = card.querySelector('.gallery-share');
@@ -348,6 +353,8 @@
       var sample = card.querySelector('[data-sample]');
       var customize = card.hasAttribute('data-customize');
       var title = card.querySelector('h2').textContent;
+      var variant = card.querySelector('.gallery-variant select');
+      if (variant) title += ' / ' + variant.options[variant.selectedIndex].textContent;
       var image = document.getElementById('gallery-full-image');
       image.hidden = !!sample || customize;
       sampleActions.hidden = !sample && !customize;

@@ -50,6 +50,12 @@ body.gallery-page { overflow: visible; overflow-x: clip; }
 .gallery-card-actions .gallery-copy { padding: 8px 10px; background: var(--primary-color); color: var(--on-primary); border-color: var(--primary-color); font-weight: 650; }
 .gallery-page .gallery-card-actions.session-form-open .gallery-copy { background: var(--background-light); color: var(--text-primary); border-color: var(--border-color); }
 .gallery-card-actions .gallery-share { margin-left: auto; }
+.gallery-site .gallery-card .gallery-card-actions { gap: 6px; }
+.gallery-site .gallery-card .gallery-card-actions a, .gallery-site .gallery-card .gallery-copy { padding-inline: 7px; }
+@media (max-width: 1260px) {
+  .gallery-site .gallery-card .gallery-card-actions { gap: 5px; }
+  .gallery-site .gallery-card .gallery-card-actions a, .gallery-site .gallery-card .gallery-copy { padding-inline: 5px; }
+}
 .gallery-share span { display: block; width: 16px; height: 16px; background: currentColor; -webkit-mask: url("../../icons/link.svg") center/contain no-repeat; mask: url("../../icons/link.svg") center/contain no-repeat; }
 .gallery-card-extra { grid-column: 1 / -1; margin-top: 10px; font-size: 13px; }
 #gallery-copy-setup { scroll-margin-block: 12px; }
@@ -132,6 +138,7 @@ body.gallery-page { overflow: visible; overflow-x: clip; }
 .edit-group .edit-toggle input { order: -1; width: 16px; height: 16px; margin: 0 2px 0 0; accent-color: var(--accent); }
 .edit-group .edit-color input { padding: 2px; width: 44px; height: 30px; }
 .edit-swatch { display: flex; align-items: center; gap: 4px; }
+.edit-swatch label { overflow-wrap: anywhere; }
 .edit-swatch button { padding: 2px 6px; font-size: 17px; line-height: 1.2; }
 .edit-swatch .edit-color input { width: 36px; }
 .edit-swatch.theme-color input::-webkit-color-swatch { background: linear-gradient(135deg, transparent 46%, currentColor 47% 53%, transparent 54%) var(--panel) !important; }

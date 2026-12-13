@@ -674,6 +674,11 @@
             [31000, { type: "twitch", event: "hype_train", meta: { id: "demo", phase: "begin", level: 2 } }]
         ];
         if (compact) examples.push([1600, { type: "twitch", chatname: "Sol", event: "reward", chatmessage: "Palette swap \u{1f3a8}" }]);
+        if (params.get("preview") === "gallery" && !session) {
+            examples[1][1].chatbadges = ["./icons/bot.png"];
+            examples.push([1900, { type: "twitch", chatname: "Ari", command: true, chatmessage: "!score" }]);
+            examples.push([2400, { type: "twitch", chatname: "ScoreBot", bot: true, chatmessage: "3 - 1" }]);
+        }
         examples.forEach(function (entry) {
             demoTimers.push(setTimeout(function () { receive(Object.assign({ textonly: true }, entry[1])); }, entry[0]));
         });

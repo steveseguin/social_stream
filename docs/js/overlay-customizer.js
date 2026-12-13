@@ -7,7 +7,7 @@ window.createOverlayCustomizer = function (gallery) {
   var originalParent = sessionFields.parentNode, originalNext = sessionFields.nextSibling;
   var copy = get('edit-copy'), open = get('edit-open'), status = get('edit-status'), fallback = get('edit-url');
   var width = get('preview-width'), height = get('preview-height'), backdrop = get('backdrop');
-  var card, chat, homepage, stack, group, params, frame, timer, observer;
+  var card, chat, homepage, vertical, stack, group, params, frame, timer, observer, resized;
   gallery.cards.forEach(function (item) {
     var path = item.dataset.path;
     if (item.dataset.kind === 'chat' && /^(themes\/(compact-(classic|clean|glass)|vertical-chat)|stream-chat)\.html(\?|$)/.test(path)) item.dataset.customize = 'chat';
@@ -89,7 +89,7 @@ window.createOverlayCustomizer = function (gallery) {
       reset.hidden = true;
       pair.classList.add('theme-color');
       input.focus();
-      apply();
+      apply(key);
     };
     var pair = document.createElement('div');
     pair.className = reset.hidden ? 'edit-swatch theme-color' : 'edit-swatch';
@@ -153,7 +153,7 @@ window.createOverlayCustomizer = function (gallery) {
     var sizes = field('', title, 'select');
     var input = number('font', title + ' (px)', size, 8, 100);
     setupOverlaySizeMenu(sizes, input, change);
-    if (card.dataset.path === 'themes/vertical-chat.html') {
+    if (vertical) {
       // A 1080 x 1920 source uses about 36 px for normal text.
       [28, 36, 48, 64].forEach(function (px, i) {
         var option = sizes.options[i + 1];
@@ -228,7 +228,6 @@ window.createOverlayCustomizer = function (gallery) {
     var path = card.dataset.path.split('?')[0];
     var style = params.get('style') || '';
     var spotlight = path === 'stream-chat.html';
-    var vertical = path === 'themes/vertical-chat.html';
     var classic = path === 'themes/compact-classic.html';
     var clean = path === 'themes/compact-clean.html';
     var studio = style.indexOf('studio-') === 0;
@@ -289,7 +288,7 @@ window.createOverlayCustomizer = function (gallery) {
     choose('chatshadow', 'Text shadow', {'': 'Theme default', on: 'On', off: 'Off'});
     toggle('chatbold', 'Bold text');
     var lightStudio = /^studio-(switchboard|jacquard|blueprint|chladni|caustic|windows|griffin|moonvault)$/.test(style);
-    if (vertical || scene || liquid || lightStudio || (!style && !classic && !spotlight) || (kinetic && !timber)) toggle('light', 'Light mode');
+    if (scene || liquid || lightStudio || (!style && !classic && !spotlight) || (kinetic && !timber)) toggle('light', 'Light mode');
     if (!spotlight && !timber) number('fadezone', 'Edge fade (px)', 'Auto', 0, 1000);
     if (classic || (!style && !vertical && !spotlight)) toggle('ultra', 'Compact rows');
     // The moving surfaces and illustrated headers rely on their own row geometry.
@@ -309,7 +308,7 @@ window.createOverlayCustomizer = function (gallery) {
     duration();
     if (stack) number('limit', 'Visible alerts', 3, 1, 10);
     else number('maxevents', 'Visible events', audience ? 3 : 200, 1, 500);
-    choose('layout', 'Layout', {'': 'Stack', horizontal: 'Horizontal', latest: 'Latest by type', rotate: 'Rotate', marquee: 'Scroll'});
+    choose('layout', 'Layout', {'': params.get('style') === 'ticker' ? 'Theme default' : 'Stack', horizontal: 'Horizontal', latest: 'Latest by type', rotate: 'Rotate', marquee: 'Scroll'});
     // Spotlight puts new events last when order is omitted.
     var order = choose('order', 'New events at', {newest: 'Top / left', oldest: 'Bottom / right'});
     if (!params.has('order')) order.value = spotlight ? 'oldest' : 'newest';
@@ -321,8 +320,8 @@ window.createOverlayCustomizer = function (gallery) {
     section('Animation and details', true);
     choose('motion', 'Arrival', {'': 'Default', slide: 'Slide', fade: 'Fade', none: 'None'});
     choose('exitmotion', 'Exit', {'': 'Instant', fade: 'Fade', slide: 'Slide'});
-    toggle('nowrap', 'Single line');
-    toggle('hidemessage', 'Hide message');
+    if (!spotlight && params.get('style') !== 'ticker') toggle('nowrap', 'Single line');
+    if (!spotlight) toggle('hidemessage', 'Hide message');
     if (stack) {
       toggle('compact', 'Compact');
       toggle('hideprogress', 'Hide timer');
@@ -338,25 +337,26 @@ window.createOverlayCustomizer = function (gallery) {
       number('detailscale', 'Detail scale', 1, 0.8, 1.8).step = '0.05';
       number('mediascale', 'Media scale', 1, 0.6, 2.2).step = '0.05';
       number('radius', 'Corners (px)', 'Auto', 0, 48);
-      color('cardbg', 'Card', '#111827');
-      color('textcolor', 'Text', '#f8fafc');
-      color('accent', 'Accent', '#9146ff');
+      themeColor('cardbg', 'Card', '#111827');
+      themeColor('textcolor', 'Text', '#f8fafc');
+      themeColor('accent', 'Accent', '#9146ff');
       toggle('platformcolors', 'Platform colors');
       toggle('flat', 'Flat style');
     } else {
       if (!audience) toggle('notime', 'Hide time');
-      toggle('hidecategorytag', 'Hide category');
-      toggle('hideplatformicons', 'Hide icons');
+      toggle(params.get('style') === 'default' ? 'hidecategorytag' : 'hideeventlabels', 'Hide category');
+      if (!spotlight) toggle('hideplatformicons', 'Hide icons');
+      toggle('showavatar', 'Show avatars');
       toggle('hideamounts', 'Hide amounts');
-      toggle('hidecontentimg', 'Hide media');
+      if (!spotlight) toggle('hidecontentimg', 'Hide media');
       if (!audience) toggle('noheader', 'Hide header');
       section('Cards and colors');
       number('fontsize', 'Text size (px)', 'Auto', 10, 40);
       number('radius', 'Corners (px)', 'Auto', 0, 40);
       number('padding', 'Padding (px)', 'Auto', 0, 40);
-      color('cardbg', 'Card', '#141c29');
-      color('textcolor', 'Text', '#ffffff');
-      color('accent', 'Accent', '#7546df');
+      themeColor('cardbg', spotlight ? 'Highlight' : 'Card', spotlight ? '#ffffff' : '#141c29');
+      themeColor('textcolor', 'Text', '#ffffff');
+      themeColor('accent', spotlight ? 'On highlight' : 'Accent', spotlight ? '#000000' : '#7546df');
     }
   }
 
@@ -391,9 +391,12 @@ window.createOverlayCustomizer = function (gallery) {
       if (stack) {
         fields.mediascale.disabled = fields.hidemedia.checked;
         fields.accent.disabled = fields.platformcolors.checked;
+        fields.hideprogress.disabled = params.has('keep');
       }
-      fields.rotatetime.parentNode.hidden = fields.layout.value !== 'rotate';
-      fields.scrollspeed.parentNode.hidden = fields.layout.value !== 'marquee';
+      fields.rotatetime.disabled = fields.rotatetime.parentNode.hidden = fields.layout.value !== 'rotate';
+      fields.scrollspeed.disabled = fields.scrollspeed.parentNode.hidden = fields.layout.value !== 'marquee';
+      fields.motion.disabled = fields.layout.value === 'marquee';
+      fields.gap.disabled = fields.layout.value === 'rotate';
     }
     panel.querySelectorAll('.edit-times button').forEach(function (button) {
       button.setAttribute('aria-pressed', String((parseInt(button.textContent, 10) || 0) === Number(fields.seconds.value)));
@@ -412,21 +415,47 @@ window.createOverlayCustomizer = function (gallery) {
     }
     if (input.type === 'checkbox' ? input.checked : value !== '') params.set(key, value);
     else params.delete(key);
-    apply();
+    apply(key);
   }
-  function apply() {
+  function apply(key) {
     updateFields();
     card.customSettings = new URLSearchParams(params);
-    if (chat && !homepage) {
-      // Keep edits in the form, but omit inactive options from both URLs.
-      Array.prototype.forEach.call(form.elements, function (input) {
-        if (input.name && input.disabled) card.customSettings.delete(input.name);
-      });
+    // Keep edits in the form, but omit inactive options from both URLs.
+    Array.prototype.forEach.call(form.elements, function (input) {
+      if (input.name && input.disabled) card.customSettings.delete(input.name);
+    });
+    // Older links let these themes override some explicit choices. Opt in only
+    // when the user edits a setting that needs precedence over the preset.
+    var style = params.get('style');
+    var overrides = vertical && style && params.has('fontfamily');
+    if (!chat) {
+      overrides = ((stack || params.has('gap')) && /^(horizontal|marquee)$/.test(params.get('layout'))) ||
+        (stack && Number(params.get('rowwidth')) > 820) ||
+        (stack && params.has('textcolor') && /^(micro|paper)$/.test(params.get('donostyle'))) ||
+        (params.has('radius') && /^(broadcast|outline|pills|neon|paper)$/.test(style)) ||
+        (style === 'pills' && params.has('padding')) ||
+        (style === 'spotlight' && params.has('rowwidth'));
     }
-    gallery.updateLinks();
+    if (overrides) card.customSettings.set('presetoverrides', '');
+    else card.customSettings.delete('presetoverrides');
+    gallery.updateLinks(card);
     link();
+    if (!chat && !resized && (!key || key === 'layout')) previewSize();
+    if (chat && !homepage && !timer && frame.loaded && frame.contentDocument && frame.contentWindow.previewChatStyle &&
+        /^chat(bg|opacity|text|name|namesize|bold|shadow|avatar|iconsize|square|radius|gap|padding|border|edge)$/.test(key) &&
+        frame.contentDocument.querySelector('.message, .row')) {
+      var settings = new URLSearchParams(card.customSettings);
+      settings.set('preview', 'gallery');
+      frame.contentWindow.previewChatStyle('?' + settings);
+      return;
+    }
     clearTimeout(timer);
     timer = setTimeout(preview, 130);
+  }
+  function previewSize() {
+    var wide = !chat && (params.get('layout') === 'horizontal' || params.get('layout') === 'marquee' || params.get('style') === 'ticker');
+    width.value = vertical ? 1080 : chat ? 520 : wide ? 1280 : 900;
+    height.value = vertical ? 1920 : chat ? 600 : wide ? 440 : 700;
   }
   function fit() {
     if (!frame || !width.value || !height.value || !width.validity.valid || !height.validity.valid) return;
@@ -437,9 +466,11 @@ window.createOverlayCustomizer = function (gallery) {
   }
   function preview() {
     clearTimeout(timer);
+    timer = null;
     var url = new URL(gallery.sourceURL('../' + card.dataset.path));
     url.search = (card.customSettings || params).toString();
-    url.searchParams.set(chat ? 'preview' : 'demo', chat && !homepage ? 'gallery' : '');
+    url.searchParams.set(chat ? 'preview' : 'demo', 'gallery');
+    frame.loaded = false;
     frame.src = url.href;
     fit();
   }
@@ -471,7 +502,7 @@ window.createOverlayCustomizer = function (gallery) {
   gallery.password.addEventListener('input', link);
   form.addEventListener('submit', function (event) { event.preventDefault(); });
   form.addEventListener('input', function (event) { change(event.target); });
-  width.oninput = height.oninput = fit;
+  width.oninput = height.oninput = function () { resized = true; fit(); };
   backdrop.onchange = function () { gallery.stage.dataset.scene = backdrop.value; };
   get('replay').onclick = preview;
   function build(settings) {
@@ -494,15 +525,16 @@ window.createOverlayCustomizer = function (gallery) {
       card = item;
       chat = item.dataset.customize === 'chat';
       homepage = item.dataset.path === 'themes/compact-glass.html?style=homepage';
+      vertical = item.dataset.path.split('?')[0] === 'themes/vertical-chat.html';
       stack = item.dataset.customize === 'stack';
       visible(true);
       build(item.customSettings);
       get('credentials').appendChild(sessionFields);
       link();
-      width.value = chat ? 520 : 900;
-      height.value = chat ? 600 : 700;
-      if (item.dataset.path === 'themes/vertical-chat.html') { width.value = 1080; height.value = 1920; }
+      resized = false;
+      previewSize();
       frame = document.createElement('iframe');
+      frame.onload = function () { this.loaded = true; };
       frame.referrerPolicy = 'no-referrer';
       frame.title = title + ' preview';
       frame.tabIndex = -1;

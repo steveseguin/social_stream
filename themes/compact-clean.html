@@ -306,7 +306,7 @@ body.ultra .content-img {
         <div id="spacer" style="height: 2200px; width: 100%;"></div>
     </div>
 </div>
-<script src="../shared/config/chat-overlay-style.js"></script>
+<script src="../shared/config/chat-overlay-style.js?v=2"></script>
 <script>
     var urlParams = new URLSearchParams(window.location.search);
     var collectionStyle = urlParams.get('style');
@@ -789,7 +789,7 @@ body.ultra .content-img {
     // --- WebRTC bridge (hidden VDO.Ninja iframe) ---
     if (galleryPreview) {
         var sample = document.createElement("script");
-        sample.src = "../docs/js/chat-demo.js?v=gallery";
+        sample.src = "../docs/js/chat-demo.js?v=gallery2";
         sample.onload = function () { window.previewHomepageChat(addMessageToOverlay, true); };
         document.head.appendChild(sample);
     } else if (!scenePreview && !useServerOnlyTransport()) {

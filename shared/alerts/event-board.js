@@ -5,6 +5,7 @@
         var params = options.params, container = options.container;
         var rows = [], pending = [], paused = false, restoring = null, rotation = 0;
         var limit = options.limit, layout = params.get('layout') || 'list';
+        var rowGap = params.has('presetoverrides') ? number('gap', 12, 0, options.kind === 'events' ? 40 : 80) : 12;
         var board = params.get('board') || 'default';
         var history = params.has('remember') && !params.has('preview') && !params.has('demo');
         var storageKey = 'ssn-event-board:' + options.kind + ':' + (params.get('session') || '') + ':' + board;
@@ -60,7 +61,7 @@
             rows = rows.filter(function (r) { return r.node.isConnected; });
             if (layout === 'marquee') {
                 container.style.setProperty('--board-start', container.clientWidth + 'px');
-                container.style.setProperty('--board-travel', rows.reduce(function (width, row) { return width + row.node.offsetWidth + 12; }, 0) + 'px');
+                container.style.setProperty('--board-travel', rows.reduce(function (width, row) { return width + row.node.offsetWidth + rowGap; }, 0) + 'px');
             }
             rows.forEach(function (r, i) {
                 r.node.classList.toggle('board-pinned', r.pinned);
@@ -193,6 +194,10 @@
             finally { restoring = null; save(); }
         }
         container.classList.add('event-board');
+        if (params.has('presetoverrides')) {
+            container.classList.add('preset-overrides');
+            container.style.setProperty('--board-gap', rowGap + 'px');
+        }
         if (['rotate', 'latest', 'horizontal', 'marquee'].indexOf(layout) !== -1) container.classList.add('board-' + layout);
         if (params.get('order') === 'oldest') container.classList.add('board-oldest');
         if (params.get('textalign') === 'right') container.classList.add('board-text-right');
@@ -218,11 +223,18 @@
             clear: function () { command({ action: 'eventOverlayControl', surface: options.kind, board: board, command: 'clear' }); } };
     }
     function samples() {
-        return [
+        var examples = [
             { id: 'demo-follow', platform: 'twitch', type: 'twitch', event: 'new_follower', chatname: 'Maple', chatmessage: 'Maple followed', textonly: true },
             { id: 'demo-sub', platform: 'youtube', type: 'youtube', event: 'sponsorship', chatname: 'River', chatmessage: 'Happy to be here!', membership: 'New member', textonly: true },
             { id: 'demo-stars', platform: 'facebook', type: 'facebook', chatname: 'Juniper', chatmessage: 'Thanks for the wonderful stream!', hasDonation: '500 Stars', donoValue: 5, textonly: true }
         ];
+        if (new URLSearchParams(location.search).get('demo') === 'gallery') {
+            examples.forEach(function (item, index) {
+                item.chatimg = new URL('media/user' + (index + 1) + '.jpg', location.href).href;
+            });
+            examples[2].contentimg = new URL('media/goldenheart.png', location.href).href;
+        }
+        return examples;
     }
     window.SSNEventBoard = { create: create, samples: samples };
 })();
