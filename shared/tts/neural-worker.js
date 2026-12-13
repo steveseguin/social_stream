@@ -123,7 +123,7 @@ async function initialize(options, progress, recovery) {
     voices.clear();
     device = 'wasm';
     dtype = 'q8';
-    let adapter, cpuFallback = false, invalidHalf = false;
+    let adapter, rdna4 = false, invalidHalf = false;
     if (options.engine === 'kokoro' || options.engine === 'melo' || options.engine === 'kittenmini' || options.engine === 'supertonic') {
         const requestedDevice = recovery ? recovery.device : options.device;
         if (requestedDevice !== 'wasm' && !(options.mac && requestedDevice === 'auto')) {
@@ -132,17 +132,24 @@ async function initialize(options, progress, recovery) {
         if (requestedDevice === 'webgpu' && !adapter) throw new Error('GPU speech is unavailable. Choose Automatic or CPU.');
         if (adapter && /^Win/.test(navigator.platform)) {
             const { vendor, architecture } = adapter.info || {};
-            // These graphs can return finite noise on Windows RDNA 4, even in FP32.
-            // Do not play or cache a bad result, including when GPU was selected explicitly.
-            cpuFallback = vendor === 'amd' && architecture === 'rdna-4' &&
-                (options.engine === 'kokoro' || options.engine === 'kittenmini');
-            if (cpuFallback) progress({ message: 'Using CPU to avoid distorted speech on this AMD GPU.' });
+            rdna4 = vendor === 'amd' && architecture === 'rdna-4';
             // These adapters advertise shader-f16 but return invalid Kokoro samples.
-            invalidHalf = (vendor === 'intel' && architecture === 'xe-lpg') ||
+            invalidHalf = rdna4 || (vendor === 'intel' && architecture === 'xe-lpg') ||
                 (vendor === 'nvidia' && architecture === 'turing');
         }
-        if (adapter && !cpuFallback) device = 'webgpu';
+        // Compact Kokoro on RDNA 4 is slower on the GPU and can return bad samples.
+        if (rdna4 && options.engine === 'kokoro' && (recovery?.dtype || options.dtype) === 'q8') {
+            progress({ message: 'Using CPU for Compact on this AMD GPU.' });
+        } else if (adapter) device = 'webgpu';
     }
+    // On Windows RDNA 4 the second upsampler produces finite noise even with
+    // FP32. Run just this node of each pinned graph on CPU. The paths differ.
+    const provider = () => {
+        if (!rdna4 || device !== 'webgpu') return device;
+        if (options.engine === 'kittenmini') return { name: 'webgpu', forceCpuNodeNames: ['/ups.1/ConvTranspose'] };
+        if (options.engine === 'kokoro') return { name: 'webgpu', forceCpuNodeNames: ['/decoder/decoder/generator/ups.1/ConvTranspose'] };
+        return device;
+    };
     if (compact) {
         const onnx = !['mesm', 'phonon', 'sano'].includes(options.engine);
         const load = async () => {
@@ -151,7 +158,7 @@ async function initialize(options, progress, recovery) {
                 // Piper needs the pronunciation data even for the first short greeting.
                 options.engine === 'piper' ? loadLanguageModule() : null
             ]);
-            return loadCompactVoice(options, url => asset(url, reportProgress), runtime, kokoroBase, multilingualPhonemes, backend, device);
+            return loadCompactVoice(options, url => asset(url, reportProgress), runtime, kokoroBase, multilingualPhonemes, backend, provider());
         };
         try { session = await load(); }
         catch (error) {
@@ -180,8 +187,6 @@ async function initialize(options, progress, recovery) {
         if (dtype === 'auto') {
             dtype = device === 'webgpu' ? 'fp32' : 'q8';
             if (device === 'webgpu' && !invalidHalf && adapter.features.has('shader-f16')) dtype = 'fp16';
-        } else if (dtype === 'fp16' && cpuFallback) {
-            dtype = 'q8';
         } else if (dtype === 'fp16' && invalidHalf) {
             dtype = 'fp32';
             progress({ message: 'Using full precision to avoid invalid GPU audio.' });
@@ -198,7 +203,7 @@ async function initialize(options, progress, recovery) {
             ]);
             ort = backend;
             tokenizer = encoder;
-            return ort.InferenceSession.create(bytes, { executionProviders: [device], graphOptimizationLevel: 'all' });
+            return ort.InferenceSession.create(bytes, { executionProviders: [provider()], graphOptimizationLevel: 'all' });
         };
         try { session = await load(); }
         catch (error) {
@@ -256,13 +261,25 @@ async function multilingualPhonemes(text, language, raw = false) {
     return phonemes.replace(/d\u0292/g, '\u02a4').replace(/t\u0283/g, '\u02a7').replace(/dz/g, '\u02a3').replace(/ts/g, '\u02a6').replace(/-/g, '').trim();
 }
 
-function validateAudio(samples, gpu) {
+function prepareAudio(samples, gpu, kokoro) {
     // A tight loop avoids a callback for every sample on the real-time path.
     if (samples.length) {
-        let i = 0;
+        let i = 0, peak = 0;
         // Invalid GPU output can include isolated spikes tens of times above full scale.
-        while (i < samples.length && Number.isFinite(samples[i]) && (!gpu || Math.abs(samples[i]) < 4)) i++;
-        if (i === samples.length) return;
+        for (; i < samples.length; i++) {
+            const value = Math.abs(samples[i]);
+            if (!Number.isFinite(value) || (gpu && value >= 4)) break;
+            if (kokoro && value > peak) peak = value;
+        }
+        if (i === samples.length) {
+            // Kokoro emits a whole phrase at once. Preserve its dynamics and
+            // avoid clipping on loud phrases in both streaming and WAV playback.
+            if (peak > 1) {
+                const gain = 0.98 / peak;
+                for (let j = 0; j < samples.length; j++) samples[j] *= gain;
+            }
+            return;
+        }
     }
     const error = new Error('Speech model returned invalid audio.');
     if (gpu) error.neuralInferenceFailure = true;
@@ -308,7 +325,7 @@ async function synthesize(text, options, progress, emit) {
         catch (error) { error.neuralInferenceFailure = true; throw error; }
         const samples = output[session.outputNames[0]].data;
         // Check even the discarded tail for a bad GPU result before committing any audio.
-        if (device === 'webgpu') validateAudio(samples, true);
+        if (device === 'webgpu') prepareAudio(samples, true, options.engine === 'kokoro');
         let end = samples.length;
         if (options.engine === 'kitten') {
             // The usual 5000-sample tail can contain most of a short word like "hi".
@@ -391,7 +408,7 @@ self.onmessage = async function(event) {
         let count = 0;
         const emit = samples => {
             if (activeRequest.cancelled) throw new Error('Speech cancelled.');
-            if (device !== 'webgpu' || session.speak) validateAudio(samples, !alternate && device === 'webgpu');
+            if (device !== 'webgpu' || session.speak) prepareAudio(samples, !alternate && device === 'webgpu', options.engine === 'kokoro');
             samplesOut += samples.length;
             if (!alternate && options.engine === 'supertonic') session.warmedUp = true;
             if (options.preload) { count++; return; }
