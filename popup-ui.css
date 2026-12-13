@@ -1,7 +1,21 @@
 /* Popup-wide control styles. Keep provider panels on these same tokens. */
 .options_group .dock-floating-likes-option { display:flex; align-items:center; gap:4px; }
 .dock-floating-likes-option label[for] { display:flex; align-items:baseline; gap:4px; }
-#chat-template-preview { display:block; width:300px; max-width:100%; height:auto; margin:8px auto 0; border-radius:4px; }
+#chat-preset-picker { max-height:none; overflow:visible; padding:8px 12px; word-break:normal; }
+#overlay-preset-select { display:block; width:100%; min-width:0; margin:5px 0 0; }
+#chat-preview-button { position:relative; display:block; width:300px; max-width:100%; margin:8px auto 0; padding:0; border:0; border-radius:4px; overflow:hidden; cursor:pointer; }
+#chat-preview-button:focus-visible { outline:2px solid var(--color-accent); outline-offset:2px; }
+#chat-template-preview { display:block; width:100%; height:auto; }
+#chat-preset-actions { display:flex !important; flex-basis:auto; margin:5px 0; }
+body .container .popup-feature-head > #chatoverlaytemplate { order:0; padding:8px 12px; border-radius:4px; }
+#chat-preset-actions [hidden], #chatOverlayThemeOptionsWrapper [hidden] { display:none !important; }
+#chat-preset-actions .rounded_area { flex-basis:auto; white-space:normal; }
+#chat-background-settings { display:flex; flex-wrap:wrap; align-items:center; gap:6px 12px; }
+#chat-background-settings .colorInputRow { align-items:center; gap:6px; }
+#chat-background-settings .colorPicker { margin:0; }
+#chat-background-settings .popup-range-field { display:flex; align-items:center; gap:8px; width:100%; }
+#chat-background-settings input[type="range"] { flex:1; margin:0; }
+#chat-background-settings output { min-width:4ch; text-align:right; }
 /* The game list and preview share the space above Game Options. */
 #game-picker { display:grid; grid-template-columns:minmax(0, 45%) minmax(0, 1fr); gap:8px 12px; cursor:default; margin-top:5px; }
 #game-picker [hidden] { display:none !important; }

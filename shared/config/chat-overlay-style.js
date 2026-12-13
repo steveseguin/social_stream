@@ -26,6 +26,10 @@
         set(selector, "height", value);
     }
 
+    var page = params.get("chatpagebg");
+    if (page === "transparent" || /^[0-9a-f]{8}$/i.test(page)) {
+        set("body", "background-color", page === "transparent" ? page : "#" + page);
+    }
     var fill = color("chatbg");
     var ink = color("chattext");
     var byline = color("chatname");

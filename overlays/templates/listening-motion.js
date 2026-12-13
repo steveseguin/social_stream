@@ -30,8 +30,7 @@
 		solstice: [519, 148, .026, "M477 140L463 133L466 99L489 80Q477 56 540 43Q610 45 626 109L557 133L521 149L501 158Z"],
 		maple: [519, 137, .034, "M498 135Q466 138 473 118L469 104L476 99Q471 55 521 55Q579 46 580 130L563 147L534 139L514 152Z"],
 		diner: [171, 136, .025, "M111 139Q64 117 91 68L115 37Q168 -13 205 17L211 33L197 53L222 87L225 110Q214 131 201 131L193 145L161 147Z"],
-		sakura: [181, 172, .018, "M22 187L-9 162L-9 64L55 39L83 -10L231 -10Q282 29 270 82Q327 107 273 152L225 172L209 203L162 180L152 193L86 180Z"],
-		workshop: [115, 139, .032, "M59 154L32 106Q10 35 115 -6L165 -7Q237 36 214 111L206 118Q206 139 190 150Q181 177 144 154L133 170L109 162L76 167Z"]
+		sakura: [181, 172, .018, "M22 187L-9 162L-9 64L55 39L83 -10L231 -10Q282 29 270 82Q327 107 273 152L225 172L209 203L162 180L152 193L86 180Z"]
 	};
 
 	window.SSO.listeningMotion = function (g, id, art, beat, face, light, steam, flight) {
@@ -206,22 +205,6 @@
 				joint("M98 297L134 280L154 365L106 367L104 318Z", 112, 297, .092 * sin(rhythm));
 				break;
 			}
-		}
-		function compose() {
-			var left = Math.pow(.5 - .5 * cos(rhythm * .5), 2), right = .5 - .5 * cos(rhythm);
-			var a = sin(rhythm * .25);
-			joint("M221 251L258 232L319 220L344 245L337 250L322 236L305 242L330 249L327 256L270 251L231 276Z", 225, 264, -.039 * left, 1.4 * a, -.7 * left);
-			joint("M298 306L344 282L380 250L410 241L436 264L429 278L419 271L401 285L369 289L349 308L306 347Z", 305, 322, -.031 * right, -1.65 * a, -.8 * right);
-			for (var j = 0; j < 6; j++) {
-				var v = .44 + .23 * sin(t*8+j) + beat.bass * .33;
-				g.fillStyle = j%2 ? "#ffc669" : "#56ffdd";
-				for (var i = 0; i < v*5; i++) g.fillRect(512 + j*3.2 + i*.22, 137 - 3*i, 2, 2);
-			}
-			g.save(); g.clip(new Path2D("M426 63L598 59L596 159L414 144Z"));
-			g.translate(422 + (beat.count % 16) * 11.7, 64);
-			shape("M-1 0L-9 90", null, "#ffe6b4", 1);
-			shape("M-4 0L4 0L0 6Z", "#fff0c9"); g.restore();
-			light(525, 248, 23, 13, "#ff6793", .5 * beat.bass);
 		}
 		function page(x, y, w, h) {
 			var phase = t % 12;
@@ -481,6 +464,388 @@
 				}
 			}
 			g.restore();
+		}
+
+		// First take. Render in the painting's coordinates. Both the key
+		// hinges and the fingertips use the same projected keyboard.
+		function firstTake() {
+			var notes = [], pressed = [], right = [];
+			function hit(note, at, length, velocity) {
+				notes.push([note,at,length,velocity]);
+			}
+			// Marigold groove has a 16-bar phrase, with the lead coming in
+			// after three bars. Time the chords just behind the backbeat.
+			var chords = [[50,54,57],[49,52,57],[49,52,56],[47,52,56]];
+			var harmony = [0,1,2,1,0,1,0,3,2,0,1,0,0,2,3,1];
+			var lead = [
+				[],[],[],[0,66,1,59,3,61,4,64],
+				[0,62,3,64,5,66],[0,66,3,66,5,64],[1,59,2,61,4,62],[0,64,1,59,3,61,4,64],
+				[0,61,3,64,5,66,7,68],[1,59,3,66,5,64],[1,59,2,61,4,64,7,61],[1,59,3,61,4,62],
+				[0,62,3,66,5,68,7,69],[0,57,3,56],[1,61,2,62,4,64,7,62],[0,66,1,61,3,62,4,66]
+			];
+			for (var bar = 0; bar < 16; bar++) {
+				var line = lead[bar], chord = chords[harmony[bar]];
+				for (var c = 0; c < 3; c++) {
+					var note = chord[c], lag = .022*c;
+					hit(note,bar*4+.5+lag,.41,.97);
+					hit(note,bar*4+2.5+lag,.32,.8);
+					hit(note,bar*4+3.5+lag,.25,.72);
+				}
+				for (var i = 0; i < line.length; i += 2) {
+					var duration = Math.min(1.17,((line[i+2] || 8)-line[i])*.5-.1);
+					var pitch = line[i+1]+12;
+					right.push([pitch,bar*4+line[i]*.5,duration]);
+					hit(pitch,bar*4+line[i]*.5,duration,1);
+				}
+			}
+			function play(beatTime) {
+				for (var k = 47; k <= 81; k++) pressed[k] = 0;
+				for (var i = 0; i < notes.length; i++) {
+					var n = notes[i], dt = (beatTime-n[1]+64.25)%64-.25;
+					if (dt < -.15 || dt > n[2]+.19) continue;
+					pressed[n[0]] = n[3]*ease((dt+.14)/.16)*ease((n[2]+.18-dt)/.18);
+				}
+			}
+			function keyPoint(i, d, drop) {
+				var x = 489+18.3*i+.136*i*i;
+				var front = 633+.22*(x-489);
+				var back = x+139-.075*(x-490);
+				return [x+(back-x)*d,front+(479+.158*back-front)*d+(drop || 0)];
+			}
+			var pitches = [0,2,4,5,7,9,11];
+			var whites = [], blacks = [], byNote = [];
+			for (i = -3; i < 37; i++) {
+				var degree = (i+5)%7;
+				var midi = 60+12*Math.floor((i-16)/7)+pitches[degree];
+				byNote[midi] = { pos:i+.5, dark:false };
+				whites.push(midi);
+				if (degree !== 2 && degree !== 6) {
+					byNote[midi+1] = { pos:i+1, dark:true };
+					blacks.push(midi+1);
+				}
+			}
+			function quad(a,b,c,d,fill,stroke) {
+				g.beginPath(); g.moveTo(a[0],a[1]); g.lineTo(b[0],b[1]); g.lineTo(c[0],c[1]); g.lineTo(d[0],d[1]);
+				g.closePath(); g.fillStyle = fill; g.fill();
+				if (stroke) { g.lineWidth = 1.3; g.strokeStyle = stroke; g.stroke(); }
+			}
+			function ivory(note) {
+				var i = byNote[note].pos-.5, down = pressed[note] || 0;
+				var a = keyPoint(i,0,down*8), b = keyPoint(i+1,0,down*8);
+				var c = keyPoint(i+1,1), d = keyPoint(i,1);
+				var pink = fade(a[0],a[1],a[0]+11,a[1]-99,"#ffcfbb","#87517a");
+				pink.addColorStop(.41,"#de9db2"); pink.addColorStop(.84,"#c4869e");
+				quad(a,b,[b[0],b[1]+34],[a[0],a[1]+34],i%2 ? "#914e68" : "#a4596e","#412031");
+				quad(a,b,c,d,pink,"#642f4c");
+				quad(a,b,[b[0]+2,b[1]-1.6],[a[0]+2,a[1]-1.6],"#ffeac9ab");
+				if (down) {
+					g.globalAlpha = .37*down; quad(a,b,c,d,"#ff829a"); g.globalAlpha = 1;
+				}
+			}
+			function ebony(note) {
+				var i = byNote[note].pos, down = pressed[note] || 0;
+				var h = -13+6*down;
+				var a = keyPoint(i-.255,.385,h), b = keyPoint(i+.255,.385,h);
+				var c = keyPoint(i+.255,1,-6), d = keyPoint(i-.255,1,-6);
+				var l = [a[0]-4,a[1]-h], r = [b[0]-3,b[1]-h];
+				quad(l,r,[r[0]+20,r[1]+5],[l[0]+3,l[1]+4],"#622c597a");
+				quad(l,r,b,a,"#201425","#170d24");
+				quad(r,b,c,[c[0],c[1]+6],"#311b31","#110c21");
+				quad(a,b,c,d,fade(a[0],a[1],c[0],c[1],"#202344","#121123"),"#170e23");
+				quad(a,b,[b[0]+2,b[1]-1.3],[a[0]+2,a[1]-1.3],down ? "#ffaf94" : "#d77383");
+				quad(a,d,[d[0]+2,d[1]],[a[0]+2,a[1]],i < 12 ? "#eb497aa8" : "#5e507291");
+			}
+			var grain = document.createElement("canvas");
+			grain.width = 920; grain.height = 290;
+			var ink = grain.getContext("2d"), noise = ink.createImageData(grain.width,grain.height);
+			var seed = 241;
+			for (i = 0; i < noise.data.length; i += 4) {
+				seed = (seed*1664525+1013904223) >>> 0;
+				var lightness = seed >>> 24;
+				noise.data[i] = noise.data[i+1] = noise.data[i+2] = lightness;
+				noise.data[i+3] = 16;
+			}
+			ink.putImageData(noise,0,0);
+			function keyboard() {
+				// The shelf and rail behind the wrists are visible on a reach.
+				shape("M485 592L534 551L1419 688L1338 859L548 685Z","#251329");
+				g.save();
+				g.clip(new Path2D("M580 666L1039 750L1039 854L891 871L786 929L580 737Z"));
+				g.drawImage(art,-319,-68);
+				shape("M589 630L1043 735V799L589 698Z","#29152b");
+				shape("M517 682L1040 794V800L517 687Z","#5d314e");
+				shape("M740 744L949 791L932 855L774 889Z",fade(789,789,982,849,"#1c0e1f90","#20112400"));
+				g.restore();
+				shape("M713 573L853 575L890 600L1022 620L1119 644L709 609Z","#301829");
+				g.save(); g.clip(new Path2D("M463 601L536 561L1415 696L1337 859L475 670Z"));
+				whites.forEach(ivory); blacks.forEach(ebony);
+				shape("M415 533L1414 692L1412 703L420 550Z","#2c112c86");
+				var shade = fade(511,654,1333,776,"#852670a3","#6e327625");
+				shade.addColorStop(.29,"#3c163450"); shade.addColorStop(.53,"#fdb49208");
+				g.fillStyle = shade; g.fillRect(451,550,971,324);
+				g.drawImage(grain,466,554,950,310);
+				g.restore();
+			}
+			// Preserve the painted rings, nails and cuffs. The finger joints
+			// turn independently while the pads meet the moving key tops.
+			var leftArm = part(510,580,234,163,"M531 670L680 614L717 607L727 653Q697 658 601 724L556 709Z");
+			var leftHand = part(670,568,159,105,"M675 620L723 607L774 585L790 580L800 583L810 603L798 621L796 633L779 649L752 665L709 654L681 661Z");
+			var first = part(782,573,84,59,"M785 591L806 586L852 589L860 603L850 610L818 610L791 621Z");
+			var second = part(836,583,61,65,"M840 592L855 590L872 611L877 615L891 641Q888 645 880 638L866 622L848 610L841 610Z");
+			var thumb = part(744,612,124,59,"M734 636Q777 618 799 634L820 640Q861 642 857 659Q854 662 813 659Q771 672 734 657Z");
+			var rightArm = part(749,677,241,252,"M768 796L842 757L898 724L926 703L949 699L970 740L904 807L862 853L786 918L755 862Z");
+			var palm = part(897,622,186,142,"M901 727L926 702L940 696L980 658L991 655L1010 641L1022 641L1049 633L1059 641L1079 637L1098 656L1073 660L1052 677L1050 702Q993 744 971 742L950 756Z");
+			var ring = part(1010,642,98,58,"M1014 680L1048 660L1098 650L1104 669L1092 675L1057 682L1034 685L1016 693Z");
+			var last = part(1084,644,65,62,"M1087 654L1098 651L1122 669L1137 698Q1126 705 1118 695L1109 682L1094 675L1087 675Z");
+			var pinky = part(1021,679,76,41,"M1024 693L1046 683L1094 684L1096 700L1072 704L1053 710L1025 720Z");
+			var tip = part(1080,677,65,49,"M1082 685L1097 684L1118 696L1136 715Q1134 722 1115 715L1093 703L1082 704Z");
+			var cuff = part(410,487,393,454,"M412 500L450 500Q472 556 480 562L496 601L516 622L532 662L537 671Q590 715 624 730L639 783L665 780Q693 735 717 775L734 769L772 796Q808 837 782 944H410Z");
+			var farCuff = part(490,619,98,126,"M490 629L532 659L541 653Q585 680 584 729L491 735Z");
+			// Fit a rigid joint's end points, including the foreshortening
+			// of the segment as a fingertip comes towards the viewer.
+			function bone(img, x, y, ax, ay, bx, by, from, to) {
+				var dx = to[0]-from[0], dy = to[1]-from[1];
+				g.save(); g.translate(from[0],from[1]); g.rotate(Math.atan2(dy,dx));
+				g.scale(Math.hypot(dx,dy)/Math.hypot(bx-ax,by-ay),1);
+				g.rotate(-Math.atan2(by-ay,bx-ax)); g.drawImage(img,x-ax,y-ay); g.restore();
+			}
+			function pad(note, depth, lift) {
+				var k = byNote[note], force = pressed[note] || 0;
+				var d = k.dark ? (note === 56 ? .46 : .535) : depth;
+				var point = keyPoint(k.pos,d,k.dark ? -13+6*force : 8*force*(1-d));
+				g.save(); g.globalAlpha = .05+.38*force;
+				oval(point[0]-4,point[1]+3,13,4,"#471839"); g.restore();
+				point[1] -= Math.max(0,1-force*1.32)*lift+2;
+				return point;
+			}
+			function arcFinger(base, end, w, dark) {
+				var dx = end[0]-base[0], dy = end[1]-base[1];
+				var a = new Path2D();
+				a.moveTo(base[0],base[1]); a.bezierCurveTo(base[0]+dx*.55,base[1]-8,end[0]-17,end[1]-dy*.81,end[0]-4,end[1]-9);
+				g.save(); g.lineCap = "round";
+				shape(a,null,"#522333",w+2); shape(a,null,dark ? "#9f4537" : "#c75b46",w);
+				g.translate(0,-w*.39); shape(a,null,dark ? "#e47963" : "#ff8a72",2.1);
+				g.translate(end[0]-4,end[1]-4); g.rotate(1.19);
+				oval(0,0,5.4,3.6,dark ? "#cf6b5e" : "#e48174");
+				g.restore();
+			}
+			function playLeft(count) {
+				var bar = Math.floor(count/4), next = chords[harmony[bar]];
+				var prev = chords[harmony[(bar+15)%16]], shift = ease((count%4+.02)/.33);
+				var stroke = pressed[next[1]];
+				var slide = (prev[0]-50+(next[0]-prev[0])*shift)*3.8;
+				var dx = -9+slide+2*sin(count*pi/2), dy = -5+stroke*7+1.5*sin(t*1.7);
+				function touch(j, depth, h) {
+					var end = pad(next[j],depth,h);
+					if (shift < 1) {
+						var start = pad(prev[j],depth,h);
+						end[0] = start[0]+(end[0]-start[0])*shift;
+						end[1] = start[1]+(end[1]-start[1])*shift-6*sin(pi*shift);
+					}
+					return end;
+				}
+				var low = touch(0,.41,10), middle = pad(52,.62,8), high = pad(54,.4,10), near = touch(2,.32,9);
+				g.save(); g.globalAlpha = .29; oval(743+dx,656+dy,78,18,"#421b36"); g.restore();
+				bone(leftArm,510,580,550,696,702,634,[550,696],[702+dx,634+dy]);
+				arcFinger([737+dx,628+dy],low,17,true);
+				arcFinger([766+dx,606+dy],middle,17,true);
+				arcFinger([771+dx,596+dy],[793+dx,middle[1]+3],15,true);
+				g.save(); g.translate(dx,dy);
+				shape("M697 644L729 612L770 595Q796 605 795 631L775 660L724 653Z","#ce664f");
+				g.drawImage(leftHand,670,568);
+				shape("M781 584Q788 576 802 591L802 603L776 605Z","#d46c55");
+				shape("M774 587Q788 575 799 588Q788 580 774 590Z","#ff927b"); g.restore();
+				var start = [789+dx,596+dy], bend = [start[0]+.67*(high[0]-start[0]),start[1]+.28*(high[1]-start[1])-4];
+				bone(first,782,573,805,603,850,602,start,bend);
+				bone(second,836,583,850,602,888,642,bend,high);
+				bone(thumb,744,612,768,646,854,659,[765+dx,646+dy],near);
+				g.drawImage(farCuff,490,619);
+			}
+			function playRight(count) {
+				var active = 0, dx = 0, lower = 0, upper = 0, cross = 0, under = 0;
+				for (var i = 0; i < right.length; i++) {
+					var n = right[i], dt = (count-n[1]+65)%64-1;
+					if (dt < -1 || dt > n[2]+1) continue;
+					var weight = ease((dt+1)/.92)*ease((n[2]+1-dt)/.98);
+					active += weight;
+					var reach = ease((dt+.51)/.4)*ease((n[2]+.55-dt)/.49);
+					if (n[0] === 68) under = reach;
+					if (n[0] === 69) cross = reach;
+					if (n[0] === 73) lower = reach;
+					if (n[0] === 80) upper = reach;
+					dx += (n[0]-76)*2.85*weight;
+				}
+				dx = dx/Math.max(1,active)+4+2.5*sin(t*1.27)-6*under;
+				var dy = -13+2*sin(t*1.3)+7*(pressed[78]+pressed[80]+pressed[76])+4*(pressed[74]+pressed[73]+pressed[71])-4*clamp(active);
+				var low = pad(71,.26,9), second = pad(73,.42,13);
+				var white = pad(74,.32,15), middle = pad(76,.30,17);
+				var fourth = pad(78,.4,10+3*pressed[76]+1.8*sin(3*t)), high = pad(80,.4,10);
+				fourth[0] += .39*dx*(1-pressed[78]);
+				var top = pad(81,.31,15+8*clamp(active)+.34*dx);
+				if (cross || under) {
+					var bass = pad(under ? 68 : 69,.26,8);
+					low[0] += (bass[0]-low[0])*Math.max(cross,under);
+					low[1] += (bass[1]-low[1])*Math.max(cross,under);
+				}
+				top[0] += (.65*dx-8)*(1-pressed[81]);
+				var d = 1-lower, a5 = 1-upper;
+				second[0] += (white[0]-second[0])*d; second[1] += (white[1]-second[1])*d;
+				high[0] += (top[0]-high[0])*a5; high[1] += (top[1]-high[1])*a5;
+				g.save(); g.globalAlpha = .28; oval(1022+dx,725+dy,76,17,"#551e38"); g.restore();
+				bone(rightArm,749,677,787,853,944,719,[787,853],[944+dx,719+dy]);
+				arcFinger([959+dx,701+dy],low,21,true);
+				arcFinger([997+dx,663+dy],second,18,true);
+				arcFinger([1010+dx,652+dy],middle,17,true);
+				g.save(); g.translate(dx,dy);
+				shape("M940 704L1002 651Q1034 627 1064 657L1062 696Q1026 723 978 736Z","#c86650");
+				shape("M1050 643L1072 637Q1086 640 1091 655L1094 669L1075 669Z","#cc6049");
+				shape("M1059 641L1073 637Q1080 638 1086 646Q1078 639 1073 640Z","#ff9e80");
+				g.drawImage(palm,897,622); g.restore();
+				var a = [1035+dx,674+dy], b = [a[0]+.6*(fourth[0]-a[0]),a[1]-18+.14*(fourth[1]-a[1])];
+				bone(ring,1010,642,1036,675,1099,662,a,b);
+				bone(last,1084,644,1099,662,1134,699,b,fourth);
+				a = [1035+dx,705+dy]; b = [a[0]+.6*(high[0]-a[0]),a[1]-14+.14*(high[1]-a[1])];
+				bone(pinky,1021,679,1035,705,1090,694,a,b);
+				bone(tip,1080,677,1090,694,1134,717,b,high);
+				g.drawImage(cuff,410,487);
+			}
+			var crown = "M199 389Q224 359 236 327L215 354Q192 361 197 346L215 317Q188 324 179 284Q160 300 170 262Q137 292 145 257Q131 252 125 203Q99 219 111 231Q93 216 115 199Q93 182 108 178Q139 194 140 164Q130 153 139 119Q110 136 127 115Q135 101 175 91L148 84Q200 80 206 55Q257-4 307 22Q353-16 384 38L399 41Q420 24 433 35L474 51Q486 55 485 80Q502 79 497 95Q530 93 529 114Q554 121 558 148Q590 169 573 214Q584 239 565 242L561 265L551 254Q550 280 534 280L518 288Q523 310 534 332Q535 347 521 348Q514 361 509 348L510 364Q508 375 496 377Q498 393 483 396Q478 397 474 414Q468 443 430 422L391 403Q377 394 365 407L352 418Q333 365 320 353L277 361L216 393Z";
+			var head = part(84,0,520,451,crown);
+			var clean = head.getContext("2d");
+			clean.save(); clean.setTransform(1,0,0,1,-84,0);
+			clean.clip(new Path2D("M515 279L524 281L523 287L515 286Z"));
+			clean.drawImage(art,520,276,7,6,515,279,10,9);
+			clean.restore();
+			var back = document.createElement("canvas");
+			back.width = 520; back.height = 460;
+			var ctx = back.getContext("2d");
+			ctx.translate(-84,0);
+			// Replace the narrow strips that the moving silhouette uncovers
+			// with adjacent window, shadow and skin from the same painting.
+			ctx.save();
+			ctx.clip(new Path2D("M100 161Q142 93 209 50L233 15L263 13L317 0L378 0L394 30L428 25L489 54L507 85L546 100L568 143L591 179L583 249L546 293L534 298L540 337L530 353L513 359L505 385L482 405Q477 446 439 430L366 403L228 346L179 320L100 238Z"));
+			ctx.drawImage(art,596,30,10,167,467,90,130,310);
+			ctx.drawImage(art,559,317,32,72,552,125,42,221);
+			ctx.drawImage(art,546,327,32,71,541,146,34,186);
+			ctx.drawImage(art,503,0,54,71,473,0,75,108);
+			ctx.drawImage(art,390,433,72,22,377,367,105,72);
+			ctx.drawImage(art,525,366,17,40,481,325,50,88);
+			ctx.fillStyle = "#291734"; ctx.fillRect(85,0,382,366);
+			ctx.restore();
+			// Feather the edge of the static plate, keeping the hair and
+			// profile themselves sharp when they move in front of it.
+			var plate = document.createElement("canvas");
+			plate.width = back.width; plate.height = back.height;
+			var paint = plate.getContext("2d");
+			paint.filter = "blur(4px)"; paint.drawImage(back,0,0); paint.drawImage(back,0,0);
+			paint.filter = "none"; paint.translate(-84,0);
+			paint.save();
+			paint.clip(new Path2D("M221 355L255 306L374 302L372 396Q365 399 355 413L335 443L314 426L295 411L222 397Z"));
+			paint.drawImage(art,252,362,69,56,210,303,187,147);
+			paint.fillStyle = "#943e2a"; paint.fill(new Path2D("M327 329L382 359L378 402L338 442Q352 399 327 329Z"));
+			paint.restore();
+			paint.save();
+			paint.clip(new Path2D("M320 367L337 370L338 422L343 444L346 460L336 459L323 392Z"));
+			paint.drawImage(art,301,373,17,53,320,363,23,93);
+			paint.fillStyle = "#451f2a";
+			paint.fill(new Path2D("M336 442L345 429L348 462L338 460Z"));
+			paint.restore();
+			var shoulder = part(0,368,519,302,"M6 515L61 398L198 391L243 422L297 430L313 445L359 467L360 461Q438 458 449 479L514 591L409 661L32 589Z",17);
+			function hold(p,start,rise,release,fall) {
+				return ease((p-start)/rise)*ease((release+fall-p)/fall);
+			}
+			function eye(close, look) {
+				g.save(); g.translate(500,277); g.rotate(.616);
+				var skin = fade(-17,-5,12,1,"#ae493c","#c4624d");
+				shape("M-25-7Q-3-5 8-8L15-2L11 13Q-6 11-25-3Z",skin);
+				shape("M9-5L16-4L13 1Z","#c56751");
+				var slit = new Path2D("M-17-1Q-4 5 8 10Q13 6 9-4Z");
+				shape(slit,"#ffc2ab","#703338",1.7);
+				g.save(); g.clip(slit);
+				oval(6+look,3,7.6,8.6,"#481c25"); oval(7+look,2,5.1,6,"#220f1b");
+				oval(3+look,2,1.4,1.5,"#fff2e7"); g.restore();
+				var h = 11.7*close, lid = new Path2D();
+				lid.moveTo(-21,-5); lid.lineTo(10,-8); lid.lineTo(12,-1+h);
+				lid.quadraticCurveTo(-4,1+.7*h,-21,-5); shape(lid,skin);
+				var lash = new Path2D();
+				lash.moveTo(-24,-5); lash.quadraticCurveTo(-1,1+.8*h,19-5*close,h-7+4*close);
+				lash.quadraticCurveTo(17-2*close,h-3,13,h-.9); lash.lineTo(17-2*close,h-1.6);
+				lash.quadraticCurveTo(13,h+1,9,h+1.5);
+				lash.quadraticCurveTo(-4,3+.69*h,-24,-5);
+				shape(lash,"#220f19","#210e18",1.2); g.restore();
+			}
+			function player(count) {
+				var rest = hold(count,3,.8,7,.68)+hold(count,22,.93,26.9,.7)+hold(count,49,.66,54.6,.97);
+				var blink = Math.max(hold(t%12.7,1.52,.08,1.63,.16),hold(t%12.7,6.24,.09,6.37,.2),hold(t%12.7,9.1,.08,9.18,.17));
+				var leadIn = hold(count,10.6,1.13,13.4,2.09)+hold(count,42,1.6,46.8,2);
+				var bob = cos(pi*(count-.22)+.3*sin(t*1.6))*(.5+.29*sin(t*.83)+.39*rest);
+				var tip = .016*bob-.043*rest+.025*leadIn+.010*sin(1.25*t-.38);
+				var dx = breath*2.8+4.6*leadIn-5*rest, dy = 2.5*bob+2.3*breath+2*leadIn;
+				g.drawImage(plate,84,0);
+				g.save(); pose(327,360,tip,dx,dy);
+				g.drawImage(head,84,0);
+				eye(Math.max(rest,blink),1.4*sin(t*1.4)+leadIn);
+				g.save(); pose(209,234,-.025*cos(t*3.2)+.028*bob);
+				shape("M200 215Q185 240 206 267Q185 252 200 215","#fd4284");
+				shape("M181 215Q155 231 183 264Q151 235 181 215","#ec3c80");
+				g.restore();
+				g.save(); pose(535,151,.014*sin(t*3.3)+.021*bob);
+				shape("M541 143Q612 192 573 207Q608 190 541 143","#ea92ba");
+				shape("M557 191Q593 230 561 243Q591 229 557 191","#c676b0");
+				g.restore();
+				light(322,239,116,120,"#ff7fb4",.06+.16*beat.bass);
+				g.restore();
+				// The plug travels with the ear cup. The hanging cable trails
+				// the nod and disappears behind the front of the hoodie.
+				var cord = new Path2D();
+				cord.moveTo(327+dx+3*tip,357+dy);
+				cord.quadraticCurveTo(326+dx+2.3*sin(t*2.75),394+dy,344,466);
+				shape(cord,null,"#361527",6);
+				shape(cord,null,"#c15349",3.4);
+				g.save(); pose(411,642,.005*breath,dx*.33,breath*2+dy*.36);
+				g.drawImage(shoulder,0,368); g.restore();
+			}
+			var cone = part(938,306,86,93,"M947 344Q953 309 984 312C1032 312 1021 392 981 391Q938 390 947 344Z",6);
+			function meter(x,y,dx,dy,amount,green) {
+				quad([x-2,y+1],[x+11,y+2],[x+11+12*dx,y+12*dy],[x+12*dx-2,y+12*dy],"#211c31");
+				for (var i = 0; i < 12; i++) {
+					var l = x+i*dx, h = y+i*dy;
+					var color = green ? "#65ffe4" : i < 5 ? "#beff75" : i < 9 ? "#ffb033" : "#ff5368";
+					quad([l,h],[l+10,h+.9],[l+10+dx*.74,h+.9+dy*.74],[l+dx*.74,h+dy*.74],amount > i ? color : "#342236");
+				}
+			}
+			function mix(count) {
+				g.save();
+				g.clip(new Path2D("M1409 159L1422 159L1393 402L1383 401Z"));
+				g.drawImage(art,-12,0); g.restore();
+				g.save(); g.clip(new Path2D("M1176 169L1498 164L1499 188Q1496 219 1526 258L1544 282L1542 252L1574 250L1559 412L1153 381Z"));
+				var progress = (count%16)/16, x = 1177+399*progress, y = 173-8*progress;
+				var pos = new Path2D();
+				pos.moveTo(x,y); pos.lineTo(x-27,381+30*progress);
+				shape(pos,null,"#ff89bb46",5); shape(pos,null,"#ffbddc",1.45);
+				quad([x-3,y],[x+3,y],[x,y+5],[x-2,y+3],"#ffb5db"); g.restore();
+				var bass = beat.bass, treble = beat.high;
+				var level = 3+4.1*bass+treble*1.7+1.6*sin(t*6.2)+.72*cos(t*14.2);
+				meter(1162,485,3.02,-3.6,level);
+				meter(1187,488,2.83,-3.7,level+1.6*cos(t*9.6));
+				meter(1412,496,1.77,-3.19,level*.67+2*treble,true);
+				meter(1441,499,1.71,-3.19,level*.74+1.6*sin(t*6.8),true);
+				g.save(); g.translate(984,350); g.scale(1+.03*bass,1+.034*bass);
+				g.drawImage(cone,-46,-44); g.restore();
+				g.save();
+				light(980,354,49,52,"#ffae99",.23*bass);
+				light(1169,483,51,35,"#a9ff8f",.15*bass);
+				light(1350,629,37,32,"#ff8f76",.4*treble);
+				light(695,56,12,21,"#ff6ca7",.58+.36*sin(t*2.5));
+				g.restore();
+			}
+			return function () {
+				var count = beat.count%64;
+				g.save(); g.scale(640/1672,360/941);
+				play(count); mix(count); player(count);
+				keyboard(); playLeft(count); playRight(count);
+				g.restore();
+			};
 		}
 
 		// Paris in pencil. The artist and easel occupy the upper 1086 rows of
@@ -1914,6 +2279,10 @@
 				foreground();
 				return true;
 			}
+			if (id === "workshop") {
+				if (!foreground) foreground = firstTake();
+				foreground(); return true;
+			}
 			if (id === "fireside") {
 				if (!foreground) foreground = emberBlanket();
 				foreground(); return true;
@@ -1924,7 +2293,6 @@
 			}
 			portrait();
 			accents();
-			if (id === "workshop") compose();
 			return true;
 		};
 	};

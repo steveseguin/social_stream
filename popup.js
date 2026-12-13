@@ -4785,6 +4785,70 @@ function syncChatOverlayFonts(path, look) {
   input.parentElement.classList.toggle("hidden", !manual.selected);
 }
 
+function chatPageBackgrounds() {
+  var stored = document.getElementById("chat-page-backgrounds");
+  try {
+    var values = JSON.parse(stored.value || "{}");
+    if (values && typeof values === "object" && !Array.isArray(values)) return values;
+  } catch (e) {}
+  return {};
+}
+
+function syncChatPresetTools(path, configId) {
+  var supported = ChatOverlayEditor.supported(path);
+  var limits = {
+    "popup-30-limit-compact": "compact-overlay-config",
+    "popup-30-limit-vertical": "vertical-chat-overlay-config",
+    "popup-30-limit-sample": "sampleoverlay-overlay-config",
+    "spotlight-limit": "spotlight-chat-config"
+  };
+  Object.keys(limits).forEach(function (id) {
+    document.getElementById(id).parentNode.hidden = limits[id] !== configId;
+  });
+  var edit = document.getElementById("chat-customize");
+  edit.hidden = !supported;
+  var preview = document.getElementById("chat-preview-button");
+  preview.title = supported ? edit.textContent : getTranslation("money-preview", "Preview");
+  preview.setAttribute("aria-label", preview.title + " " + document.getElementById("overlay-preset-select").selectedOptions[0].textContent);
+  document.getElementById("chat-gameplay").hidden = !(supported && ssapp && urlParams.has("gamechat"));
+
+  var group = document.getElementById("chat-background-settings");
+  group.hidden = !supported;
+  if (!supported) return;
+  var stored = document.getElementById("chat-page-backgrounds");
+  var values = chatPageBackgrounds();
+  ChatOverlayEditor.controls(document.getElementById("chat-page-mode"), document.getElementById("chat-page-color"),
+    document.getElementById("chat-page-opacity"), values[path], function (value, save) {
+      if (value) values[path] = value;
+      else delete values[path];
+      stored.value = JSON.stringify(values);
+      if (save) updateSettings(stored);
+      syncChatOverlayTemplateLinkFromDock();
+    });
+}
+
+function openChatPresetEditor() {
+  var path = getSelectedChatOverlayTemplatePath();
+  var link = new URL(document.getElementById("overlay-gallery-link").href);
+  if (link.origin !== "https://socialstream.ninja" && link.origin !== "https://beta.socialstream.ninja") return;
+  var params = new URL(document.getElementById("chatoverlaytemplate").raw).searchParams;
+  var fragment = new URLSearchParams();
+  fragment.set("overlay", path);
+  fragment.set("edit", "1");
+  if (ChatOverlayEditor.supported(path)) fragment.set("settings", ChatOverlayEditor.settings(params, true).toString());
+  if (params.get("session")) fragment.set("session", params.get("session"));
+  if (params.get("password")) fragment.set("password", params.get("password"));
+  link.hash = fragment.toString();
+  window.open(link.href, "_blank", "noopener,noreferrer");
+}
+
+function openChatOverGameplay() {
+  if (!ssapp || !urlParams.has("gamechat") || !ChatOverlayEditor.supported(getSelectedChatOverlayTemplatePath())) return;
+  var url = new URL(document.getElementById("chatoverlaytemplate").raw);
+  url.searchParams.set("transparent", "");
+  window.open(url.href, "_blank", "ssngamechat=1");
+}
+
 function syncChatOverlayTemplateConfig(templatePath) {
   moveChatOverlayThemeOptions();
   const preview = document.getElementById("chat-template-preview");
@@ -4796,6 +4860,7 @@ function syncChatOverlayTemplateConfig(templatePath) {
   let activeSection = null;
   const normalizedPath = (templatePath || DEFAULT_CHAT_OVERLAY_TEMPLATE).split("?")[0];
   const configId = CHAT_OVERLAY_TEMPLATE_CONFIGS[normalizedPath] || "";
+  syncChatPresetTools(templatePath, configId);
 
   const spotlightLook = document.getElementById("spotlight-look");
   if (spotlightLook) {
@@ -4916,6 +4981,9 @@ function applyChatOverlayTemplatePreset(presetValue, options) {
   const showtime = parseInt(showtimeInput ? showtimeInput.value : "", 10);
   const duration = Number.isFinite(showtime) ? Math.max(1, Math.min(999999, showtime)) : 30000;
   templateParams.set("showtime", autoHide && autoHide.checked ? String(duration) : "0");
+  if (document.getElementById("chat-page-backgrounds")) {
+    ChatOverlayEditor.background(templateParams, ChatOverlayEditor.supported(templatePath) ? chatPageBackgrounds()[templatePath] : "");
+  }
   params = templateParams.toString();
   const templateUrl = buildGeneratedUrl(templatePath || DEFAULT_CHAT_OVERLAY_TEMPLATE, params);
 
@@ -17038,6 +17106,10 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 	}
 
 	// Overlay preset selector handler
+	document.getElementById("chat-preview-button").onclick = openChatPresetEditor;
+	document.getElementById("chat-customize").onclick = openChatPresetEditor;
+	document.getElementById("chat-gameplay").onclick = openChatOverGameplay;
+	syncChatOverlayTemplateConfig(getSelectedChatOverlayTemplatePath());
 	const spotlightPreview = document.getElementById('spotlight-preview');
 	if (spotlightPreview) spotlightPreview.addEventListener('click', openSpotlightChatPreview);
 	const spotlightReset = document.getElementById('spotlight-reset-ranking');

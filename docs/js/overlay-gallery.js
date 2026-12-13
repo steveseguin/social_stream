@@ -40,6 +40,9 @@
   function overlayURL(card, still) {
     var url = new URL(sourceURL('../' + card.dataset.path));
     if (card.customSettings) url.search = card.customSettings.toString();
+    if (card.liveSettings) {
+      card.liveSettings.forEach(function (value, key) { url.searchParams.append(key, value); });
+    }
     url.searchParams.set('session', session.value.trim());
     if (password.value) url.searchParams.set('password', password.value);
     if (still) url.searchParams.set('staticart', '');
@@ -303,8 +306,12 @@
       if (card.contains(pendingAction)) closeSessionForm();
       var option = variant.options[variant.selectedIndex];
       // Each variant has its own preset parameters and edits.
+      selected.editSettings = card.editSettings;
       selected.customSettings = card.customSettings;
+      selected.liveSettings = card.liveSettings;
+      card.editSettings = option.editSettings;
       card.customSettings = option.customSettings;
+      card.liveSettings = option.liveSettings;
       selected = option;
       var image = option.getAttribute('data-image');
       card.dataset.path = option.value;
@@ -336,12 +343,20 @@
     dialog: dialog, stage: stage, cards: cards, session: session, password: password,
     sourceURL: sourceURL, overlayURL: overlayURL, updateLinks: updateLinks, copyLink: copyLink, copySelectedText: copySelectedText
   });
-  function closeDialog() {
+  function hideDialog() {
     if (customizer) customizer.close();
     stage.textContent = '';
     dialog.hidden = true;
     document.body.style.overflow = '';
     if (lastFocus) lastFocus.focus();
+  }
+  function closeDialog() {
+    hideDialog();
+    var fragment = new URLSearchParams(location.hash.slice(1));
+    if (fragment.has('edit')) {
+      fragment.delete('edit');
+      history.replaceState(null, '', location.pathname + location.search + '#' + fragment);
+    }
   }
   Array.prototype.forEach.call(document.querySelectorAll('[data-screenshot], [data-sample]'), function (link) {
     link.addEventListener('click', function (event) {
@@ -414,7 +429,8 @@
   search.value = new URLSearchParams(window.location.search).get('search') || search.value;
   filterCards();
   function openFavourite() {
-    var path = new URLSearchParams(location.hash.slice(1)).get('overlay');
+    var fragment = new URLSearchParams(location.hash.slice(1));
+    var path = fragment.get('overlay');
     if (!path) return;
     var card = cards.find(function (entry) {
       if (entry.dataset.path === path) return true;
@@ -422,6 +438,8 @@
       return Array.prototype.some.call(options, function (option) { return option.value === path; });
     });
     if (!card) return;
+    // A history navigation can change the variant underneath an open editor.
+    if (!dialog.hidden) hideDialog();
     var variant = card.querySelector('.gallery-variant select');
     if (variant && variant.value !== path) {
       variant.value = path;
@@ -435,6 +453,31 @@
     }
     card.querySelector('.gallery-copy').focus({preventScroll: true});
     card.scrollIntoView({block: 'center'});
+    // Ordinary shared presets still scroll to the card. The popup can also
+    // request the editor, with its current options kept out of public links.
+    if (fragment.get('edit') !== '1' || !dialog.hidden) return;
+    if (fragment.has('settings')) {
+      var options = fragment.get('settings');
+      fragment.delete('settings');
+      history.replaceState({chatPreset: path, settings: options}, '', location.pathname + location.search + '#' + fragment);
+    }
+    if (card.dataset.customize === 'chat' && history.state && history.state.chatPreset === path) {
+      var saved = ChatOverlayEditor.settings(new URLSearchParams(history.state.settings), true);
+      var display = ChatOverlayEditor.settings(saved, false);
+      var live = new URLSearchParams();
+      saved.forEach(function (value, key) {
+        if (!display.has(key) && !(key === 'transparent' && display.has('chatpagebg'))) live.append(key, value);
+      });
+      card.editSettings = null;
+      card.customSettings = new URLSearchParams(new URL(path, location.href).search);
+      display.forEach(function (value, key) {
+        if (key !== 'style') card.customSettings.set(key, value);
+      });
+      ChatOverlayEditor.background(card.customSettings, display.get('chatpagebg'));
+      card.liveSettings = live;
+      updateLinks(card);
+    }
+    card.querySelector('.gallery-preview').click();
   }
   var shelf = document.getElementById('overlay-favourites');
   if (!shelf) return;

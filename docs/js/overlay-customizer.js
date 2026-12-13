@@ -10,7 +10,7 @@ window.createOverlayCustomizer = function (gallery) {
   var card, chat, homepage, vertical, stack, group, params, frame, timer, observer, resized;
   gallery.cards.forEach(function (item) {
     var path = item.dataset.path;
-    if (item.dataset.kind === 'chat' && /^(themes\/(compact-(classic|clean|glass)|vertical-chat)|stream-chat)\.html(\?|$)/.test(path)) item.dataset.customize = 'chat';
+    if (item.dataset.kind === 'chat' && ChatOverlayEditor.supported(path)) item.dataset.customize = 'chat';
     else if (path.indexOf('multi-alerts.html?stack&') === 0) item.dataset.customize = 'stack';
     else if (path.indexOf('events.html?') === 0) item.dataset.customize = 'feed';
     else return;
@@ -100,7 +100,11 @@ window.createOverlayCustomizer = function (gallery) {
   function duration() {
     var input = number('seconds', 'Hide after (sec)', 'Stay visible', stack ? 2 : 1, 86400);
     input.parentNode.className = 'edit-time';
-    if (chat && card.dataset.path.indexOf('stream-chat.html') === 0) input.max = 999;
+    if (chat) {
+      // The popup passes hide times in milliseconds, including fractions of a second.
+      input.min = input.step = '0.001';
+      if (card.dataset.path.indexOf('stream-chat.html') === 0) input.max = 999.999;
+    }
     var ms = Number(params.get('showtime'));
     input.value = (!chat && !stack ? params.get('eventduration') : ms / 1000) || '';
     var shortcuts = document.createElement('div');
@@ -164,7 +168,20 @@ window.createOverlayCustomizer = function (gallery) {
       syncOverlaySizeMenu(sizes, input);
     }
   }
+  function pageBackground() {
+    var mode = choose('', 'Overlay background', {'': 'Default', transparent: 'Transparent', color: 'Custom color'});
+    var swatch = field('', 'Color', 'color');
+    swatch.parentNode.className = 'edit-color';
+    var opacity = field('', 'Opacity', 'range');
+    opacity.parentNode.className = 'edit-opacity';
+    opacity.parentNode.appendChild(document.createElement('output'));
+    ChatOverlayEditor.controls(mode, swatch, opacity, params.get('chatpagebg'), function (value) {
+      ChatOverlayEditor.background(params, value);
+      apply('chatpagebg');
+    });
+  }
   function homepageSettings() {
+    pageBackground();
     chatFont(21);
     number('limit', 'Message limit', 6, 1, 1000);
     number('width', 'Chat width (px)', 520, 120, 3840);
@@ -225,6 +242,7 @@ window.createOverlayCustomizer = function (gallery) {
     toggle('stripreplyto', 'Hide quotes');
   }
   function chatSettings() {
+    pageBackground();
     var path = card.dataset.path.split('?')[0];
     var style = params.get('style') || '';
     var spotlight = path === 'stream-chat.html';
@@ -411,7 +429,7 @@ window.createOverlayCustomizer = function (gallery) {
         else params.set('keep', '');
       }
       key = !chat && !stack ? 'eventduration' : 'showtime';
-      if (key === 'showtime' && value) value = String(Number(value) * 1000);
+      if (key === 'showtime' && value) value = String(Math.round(Number(value) * 1000));
     }
     if (input.type === 'checkbox' ? input.checked : value !== '') params.set(key, value);
     else params.delete(key);
@@ -419,6 +437,8 @@ window.createOverlayCustomizer = function (gallery) {
   }
   function apply(key) {
     updateFields();
+    // Reopening the editor should retain choices behind disabled controls.
+    card.editSettings = params;
     card.customSettings = new URLSearchParams(params);
     // Keep edits in the form, but omit inactive options from both URLs.
     Array.prototype.forEach.call(form.elements, function (input) {
@@ -441,9 +461,9 @@ window.createOverlayCustomizer = function (gallery) {
     gallery.updateLinks(card);
     link();
     if (!chat && !resized && (!key || key === 'layout')) previewSize();
-    if (chat && !homepage && !timer && frame.loaded && frame.contentDocument && frame.contentWindow.previewChatStyle &&
-        /^chat(bg|opacity|text|name|namesize|bold|shadow|avatar|iconsize|square|radius|gap|padding|border|edge)$/.test(key) &&
-        frame.contentDocument.querySelector('.message, .row')) {
+    if (chat && !timer && frame.loaded && frame.contentDocument && frame.contentWindow.previewChatStyle &&
+        (key === 'chatpagebg' || (!homepage && /^chat(bg|opacity|text|name|namesize|bold|shadow|avatar|iconsize|square|radius|gap|padding|border|edge)$/.test(key) &&
+        frame.contentDocument.querySelector('.message, .row')))) {
       var settings = new URLSearchParams(card.customSettings);
       settings.set('preview', 'gallery');
       frame.contentWindow.previewChatStyle('?' + settings);
@@ -457,12 +477,20 @@ window.createOverlayCustomizer = function (gallery) {
     width.value = vertical ? 1080 : chat ? 520 : wide ? 1280 : 900;
     height.value = vertical ? 1920 : chat ? 600 : wide ? 440 : 700;
   }
+  var zoom = get('zoom');
+  zoom.onclick = function () {
+    gallery.stage.classList.toggle('actual-size');
+    fit();
+  };
   function fit() {
     if (!frame || !width.value || !height.value || !width.validity.valid || !height.validity.valid) return;
-    var scale = Math.min(gallery.stage.clientWidth / width.value, gallery.stage.clientHeight / height.value, 1);
+    var actual = gallery.stage.classList.contains('actual-size');
+    var scale = actual ? 1 : Math.min(gallery.stage.clientWidth / width.value, gallery.stage.clientHeight / height.value, 1);
+    zoom.textContent = actual ? 'Fit' : '1:1';
+    zoom.setAttribute('aria-label', actual ? 'Fit preview' : 'Preview at actual size');
     frame.style.width = width.value + 'px';
     frame.style.height = height.value + 'px';
-    frame.style.transform = 'translate(-50%, -50%) scale(' + scale + ')';
+    frame.style.transform = actual ? 'none' : 'translate(-50%, -50%) scale(' + scale + ')';
   }
   function preview() {
     clearTimeout(timer);
@@ -471,7 +499,9 @@ window.createOverlayCustomizer = function (gallery) {
     url.search = (card.customSettings || params).toString();
     url.searchParams.set(chat ? 'preview' : 'demo', 'gallery');
     frame.loaded = false;
-    frame.src = url.href;
+    // Back and Forward should navigate gallery pages, not prior sample edits.
+    if (frame.hasAttribute('src')) frame.contentWindow.location.replace(url.href);
+    else frame.src = url.href;
     fit();
   }
   function link() {
@@ -524,11 +554,13 @@ window.createOverlayCustomizer = function (gallery) {
     open: function (item, title) {
       card = item;
       chat = item.dataset.customize === 'chat';
+      zoom.hidden = !chat;
       homepage = item.dataset.path === 'themes/compact-glass.html?style=homepage';
       vertical = item.dataset.path.split('?')[0] === 'themes/vertical-chat.html';
       stack = item.dataset.customize === 'stack';
       visible(true);
-      build(item.customSettings);
+      gallery.dialog.classList.toggle('chat-editor', chat);
+      build(item.editSettings || item.customSettings);
       get('credentials').appendChild(sessionFields);
       link();
       resized = false;
@@ -553,6 +585,8 @@ window.createOverlayCustomizer = function (gallery) {
       if (observer) observer.disconnect();
       else window.removeEventListener('resize', fit);
       visible(false);
+      gallery.stage.classList.remove('actual-size');
+      gallery.dialog.classList.remove('chat-editor');
       delete gallery.stage.dataset.scene;
       originalParent.insertBefore(sessionFields, originalNext);
       fallback.value = '';
