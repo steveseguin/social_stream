@@ -1,7 +1,6 @@
 <!DOCTYPE html>
 <html lang="en" class="extension-popup-surface">
     <head>
-<script src="shared/utils/documentation.js"></script>
     <meta content="text/html;charset=utf-8" http-equiv="Content-Type" />
     <meta name="description" content="Menu. Part of the Social Stream Ninja toolkit for managing live chat, stream overlays and audience interactions.">
     <meta name="robots" content="noindex">
@@ -12693,6 +12692,10 @@ details.wrapper[open] > .collapsible-text {
 					<div id="reactions-motion-preview" class="reactions-style-preview" role="img" hidden><div></div></div>
 					<small id="reactions-preview-source"></small>
 					<span class="popup-guide-link"><a class="popup-launch-link" href="https://socialstream.ninja/beta/docs/reactions-guide.html" target="_blank" rel="noopener" data-translate="reaction-guide">Reactions guide</a></span>
+					<span class="popup-guide-link">
+						<a class="popup-launch-link studio-link" href="https://socialstream.ninja/overlays/#collection=activities&amp;tags=likes" target="_blank" rel="noopener" data-keywords="hearts taps leaderboard train honey critter cup team race dragon hatchery peg party marbles velvet reveal curtains heart reef fish orbit rush rocket dare drop snack stack" data-translate="reaction-like-games">Like games &amp; goals</a> &middot;
+						<a class="popup-launch-link studio-link" href="https://socialstream.ninja/overlays/#collection=activities&amp;tags=likes&amp;features=vertical" target="_blank" rel="noopener" data-keywords="vertical like games hearts panda climb moonlit gate crown rush ebay penny drop prize ladder giveaway spark sprint balloon parade follow garden followers subscriptions lucky lines bingo thumbs up stars reactions" data-translate="reaction-like-games-portrait">9:16 portrait</a>
+					</span>
 				</div>
 			</div>
 			<a href="" id="reactions-options" data-panel-section="reactions"></a>
@@ -17737,7 +17740,7 @@ details.wrapper[open] > .collapsible-text {
 </details>
 </section>
 <!-- GAMES SECTION -->
-			<div class="link" title="Interactive Games" data-panel-section="games">
+			<div class="link" title="Interactive Games" data-panel-section="games" data-search-label="Choose a game">
 				<h2 class="games_mode_title">
 					<span data-translate="interactive-games">🎮 Interactive Games</span>
 					<button type="button" aria-live="polite" class="copy-link rounded_area" title="Copy link to clipboard" data-copy="true"><span data-translate="copy">Copy link</span></button>
@@ -17745,154 +17748,197 @@ details.wrapper[open] > .collapsible-text {
 				</h2>
 				<input type="checkbox" id="help-games" class="link-help-toggle">
 				<div class="link-help-content">
-					<strong>Mini-games your viewers can play through chat.</strong>
-					<p>A collection of chat-controlled games for viewer engagement. Viewers participate by typing commands in chat.</p>
-					<ul>
-						<li>Multiple game modes available</li>
-						<li>Chat-controlled gameplay</li>
-						<li>Works across all platforms</li>
-						<li>Great for breaks or viewer interaction</li>
-					</ul>
-					<div class="help-tip">💡 <strong>Tip:</strong> Perfect for BRB screens or dedicated game segments!</div>
+					<strong>Choose a game for OBS</strong>
+					<p>Choose a game from the dropdown. Use the magnifying glass to browse previews without changing the link.</p>
+					<p>Adjust Game Options if available, then copy the link into an OBS Browser Source.</p>
+					<p>For Phrase Guess, open the private host tool and show the Dock on stream.</p>
 				</div>
 				<div id="games" data-raw="" class="streaming_chat"><a href="" id="gameslink"></a></div>
 
 				<!-- Games Preset Selector -->
-				<div class="template-selector games-selector">
-					<label for="games-preset-select" style="display: inline-block; margin-right: 10px;">
-						<span data-translate="select-game">🎯 Select Game:</span>
-					</label>
-					<select id="games-preset-select" style="padding: 5px 10px; border-radius: 4px; background: var(--color-accent-subtle); color: var(--default-text-color); border: 1px solid var(--collapsible-border-color);">
-						<option value="">Choose a game...</option>
-						<option value="games/pixelpals.html">🦊 Pixel Pals - Choose a walking chat avatar</option>
-						<option value="games/bitbunch.html">🎮 8-Bit Bunch - Chatters become retro pixel characters, no two alike</option>
-						<option value="games/monstermob.html">👾 Monster Mob - Every chatter gets a one-of-a-kind monster</option>
-						<option value="games/petparade.html">🐾 Pet Parade - Chatters become pets with their names overhead</option>
-						<option value="games/pixelheroes.html">🧙 Pixel Heroes - Chatters become pixel heroes who fight monsters</option>
-						<option value="games/botsquad.html">🤖 Bot Squad - Chatters become robots with their picture on screen</option>
-						<option value="games/moonwalkers.html">🌙 Moon Walkers - Chatters become astronauts in low gravity</option>
-						<option value="games/chatchess.html">♟ Chat Chess - Vote for the next move</option>
-						<option value="games/mateinone.html">Mate in One - Find checkmate in five positions</option>
-						<option value="games/chatbrain.html">How Smart Is Chat? - Ten seconds, one team answer</option>
-						<option value="games/chatstreamer.html">Chat vs. the Streamer - Host picks with A-D in OBS Interact</option>
-						<optgroup label="Retro arcade">
-							<option value="games/turbobluff.html">Turbo Bluff - Outguess chat on a neon highway</option>
-							<option value="games/echokeep.html">Echo Keep - Record ghost paths to unlock a dungeon</option>
-							<option value="games/honeycomb.html">Honeycomb Pinball - Grow bumpers and play the flippers</option>
-							<option value="games/lanternlake.html">Lantern Lake - Cast with the dock cat</option>
-							<option value="games/fossilclub.html">Fossil Club - Uncover a giant skeleton together</option>
-							<option value="games/shuttersafari.html">Shutter Safari - Photograph the hidden animal</option>
-						</optgroup>
-						<optgroup label="Break time">
-							<option value="games/vowelvault.html">Vowel Vault - Restore missing vowels</option>
-							<option value="games/linkword.html">Link Word - Connect two phrases</option>
-							<option value="games/mirrorflip.html">Mirror Flip - Find the broken reflection</option>
-							<option value="games/wiretrail.html">Wire Trail - Trace a twisting wire</option>
-							<option value="games/gemmath.html">Gem Math - Solve a jewel puzzle</option>
-							<option value="games/lanternlift.html">Lantern Lift - Fly over the mountains</option>
-							<option value="games/reefrush.html">Reef Rush - Ride the changing tide</option>
-							<option value="games/skiweave.html">Switchback Sprint - Race down a slalom course</option>
-							<option value="games/orbitdash.html">Orbit Dash - Pilot a ship around a planet</option>
-						</optgroup>
-						<option value="games/howmany.html">How Many? - Guess the count</option>
-						<option value="games/beatyesterday.html">Beat Yesterday's Chat - Five daily puzzles</option>
-						<option value="games/quiznight.html">🧠 Quiz Night - Clues, pictures and emoji riddles in one show</option>
-						<option value="games/cluedrop.html">🔎 Clue Drop - Guess it from four clues</option>
-						<option value="games/sneakpeek.html">🙈 Sneak Peek - Name the hidden picture</option>
-						<option value="games/emojicharades.html">🎭 Emoji Charades - Read the emoji, type the answer</option>
-						<option value="games/predictions.html">🔮 Predictions - Viewers bet points on your question (run it from Giveaway Options)</option>
-						<option value="games/derby.html">🏁 Derby - Viewers bet points on a race (run it from Giveaway Options)</option>
-						<option value="games/jackpot.html">💰 Jackpot - One player wins the whole pot (run it from Giveaway Options)</option>
-						<option value="games/crash.html">🚀 Crash - Cash out before it crashes (run it from Giveaway Options)</option>
-						<option value="games/slots.html">🎰 Slots - Spin for points (run it from Giveaway Options)</option>
-						<option value="games/duel.html">🆚 Duels - Viewers challenge each other for points (run it from Giveaway Options)</option>
-						<option value="games/snowballfight.html">⛄ Snowball Fight - Two teams, two snow forts, along the bottom of the stream</option>
-						<option value="games/trimthetree.html">🎄 Trim the Tree - Chatters hang baubles on a corner tree</option>
-						<option value="games/fourinarow.html">🔴 Four in a Row - Two teams vote where each piece drops</option>
-						<option value="games/musicalchairs.html">🎶 Musical Chairs - Grab a seat when the music stops</option>
-						<option value="games/redlightgreenlight.html">🚦 Red Light, Green Light - Step on green, freeze on red</option>
-						<option value="games/counterweight.html">Counterweight</option>
-						<option value="games/pocketheadlines.html">Pocket Headlines</option>
-						<option value="games/backseatmanual.html">Backseat Manual</option>
-						<option value="games/starline.html">Starline</option>
-						<option value="games/kiteparade.html">Kite Parade</option>
-						<option value="games/signalbox.html">Signal Box</option>
-						<option value="games/shadowtheatre.html">Shadow Theatre</option>
-						<option value="games/creaturechoir.html">Creature Choir</option>
-						<option value="games/deadletteroffice.html">Dead Letter Office</option>
-						<option value="games/tidemarket.html">Tide Market</option>
-						<option value="games/nightcourier.html">Night Courier</option>
-						<option value="games/prismpress.html">Prism Press</option>
-						<option value="games/dontwakethedragon.html">Don't Wake the Dragon - Grab gold before the dragon wakes</option>
-						<option value="games/spotthechange.html">Spot the Change - Name the changed object</option>
-						<option value="games/chatminigolf.html">Chat Mini Golf - Vote for a putt</option>
-						<option value="games/clawmachine.html">Claw Machine - Vote where the claw drops</option>
-						<option value="games/guessthesketch.html">Guess the Sketch - Guess the drawing in chat</option>
-						<option value="games/christmasmouse.html">Christmas Mouse - A corner visitor who fixes a fairy light</option>
-						<option value="games/cranberryturkey.html">Cranberry Turkey - A corner visitor who steals a berry</option>
-						<option value="games/lastballoon.html">🔠 Last Balloon - Play hangman with balloons</option>
-						<option value="games/grandprix.html">🏎️ Chat Grand Prix - Chat drives a circuit race</option>
-						<option value="games/marblerace.html">🔮 Marble Race - Chat marbles race a random course</option>
-						<option value="games/streamboss.html">👹 Stream Boss - Chat fights a boss; tips hit hard</option>
-						<option value="games/trivia.html">💡 Trivia - Quiz show with question packs</option>
-						<option value="phraseguess">💬 Phrase Guess - Host a guessing game</option>
-						<option value="games/streambingo.html">🎫 Stream Bingo - One bingo card for the whole stream</option>
-						<option value="games/cliffclimb.html">🧗 Cliff Climb - A climbing race up the sides of the screen</option>
-						<option value="games/chatcrowd.html">👥 Chat Crowd - Chatters walk along the bottom of the stream</option>
-						<option value="games/rollcall.html">🙋 Roll Call - Starting-soon wall of faces</option>
-						<option value="games/aquarium.html">🐠 Chat Aquarium - Break-time tank where chatters are fish</option>
-						<option value="games/groupphoto.html">📸 Group Photo - End-of-show class photo of chat</option>
-						<option value="games/podium.html">🏆 Winners’ Podium - The stream’s top players across all games</option>
-						<option value="games/rotation.html">🔁 Game Rotation - One source that plays a list of games</option>
-						<option value="games/pegdrop.html">🎱 Peg Drop - Portrait peg board</option>
-						<option value="games/chatblocks.html">🧩 Chat Blocks - Chat votes where each block lands</option>
-						<option value="games/skydrop.html">🎯 Sky Drop - Parachute onto the target</option>
-						<option value="games/towerduel.html">📦 Tower Duel - Two teams on the sides of the screen</option>
-						<option value="games/frontrow.html">🎬 Front Row - Starting-soon countdown crowd</option>
-						<option value="games/keepitup.html">🎈 Keep It Up - Break-time balloon rally</option>
-						<option value="games/encore.html">🎆 Encore - End-of-show fireworks</option>
-						<option value="games/mazeraid.html">🧱 Maze Raid - Chat invades a retro maze</option>
-						<option value="games/fireflycatch.html">🐛 Firefly Catch - Transparent timing game</option>
-						<option value="games/cometrally.html">☄️ Comet Rally - Transparent team race</option>
-						<option value="games/seismograph.html">📈 Chat Quake - Chat hype as live quakes</option>
-						<option value="games/quakecity.html">🌆 Quake City - Chat hype shakes a skyline down</option>
-						<option value="games/hypeflight.html">🐦 Hype Flight - Chat keeps a bird flying</option>
-						<option value="games/chatvolcano.html">🌋 Chat Volcano - Pressure builds until it blows</option>
-						<option value="games/hyperocket.html">🚀 Hype Rocket - Chat fuels the launch</option>
-						<option value="games/chatcampfire.html">🔥 Chat Campfire - Keep the fire burning</option>
-						<option value="games/signallock.html">🔐 Signal Lock - Cooperative code puzzle</option>
-<option value="games/crowdquest.html">🚀 Crowd Quest - Chat chooses the adventure</option>
-<option value="games/minorityclub.html">🌙 Minority Club</option>
-<option value="games/tugofwar.html">🪢 Tug of War - Two teams, one rope</option>
-<option value="games/crewkitchen.html">🍳 Crew Kitchen</option>
-<option value="games/beaconrelay.html">🔦 Beacon Relay</option>
-<option value="games/meteorshield.html">🛡️ Meteor Shield</option>
-<option value="games/quickcall.html">&#9889; Quick Call</option>
-<option value="games/memoryparade.html">🧠 Memory Parade</option>
-<option value="games/oddoneout.html">🔎 Odd One Out</option>
-<option value="games/sumsquad.html">➕ Sum Squad</option>
-<option value="games/rockpapershowdown.html">✊ Rock Paper Showdown</option>
-<option value="games/wordshuffle.html">🔀 Word Shuffle</option>
-<option value="games/numberhunt.html">🔢 Number Hunt</option>
-<option value="games.html">⚡ Spam Power - Chat activity powered</option>
-						<option value="battle.html">⚔️ Battlefield Mayhem - Automated chat combat</option>
-						<option value="games/emojirain.html">🌧️ Emoji Rain - Emoji falling effects</option>
-						<option value="games/chatwars.html">⚔️ Chat Wars - Team territory battles</option>
-						<option value="games/wordstorm.html">🌪️ Word Storm - Collective word cloud</option>
-						<option value="games/chaosmode.html">💀 Chaos Mode - Visual madness</option>
-						<option value="games/colorsymphony.html">🎵 Color Symphony - Musical colors</option>
-						<option value="games/chatgarden.html">🌻 Chat Garden - Grow virtual plants</option>
-						<option value="games/pixelbattle.html">🎨 Pixel Battle - Collaborative pixel art</option>
-						<option value="games/memorylane.html">📷 Memory Lane - Nostalgic photo stories</option>
-						<option value="games/rhythmpulse.html">🎵 Rhythm Pulse - Musical beat creation</option>
-						<option value="games/petrace.html">🏁 Pet Race - Racing game</option>
-<option value="games/wordchain.html">🔤 Word Chain - Word puzzle</option>
-						<option value="games/emojitower.html">🏗️ Emoji Tower - Stacking game</option>
-						<option value="games/colorwars.html">🎨 Color Wars - Territory painting</option>
-						<option value="games/treasurehunt.html">🏴‍☠️ Treasure Hunt - Grid exploration</option>
-						<option value="games/dancingparade.html">💃 Dancing Parade - Lower third animation</option>
-						<option value="games/chickenroyale.html">🍗 Chicken Royale - 3D battle royale, last chicken standing</option>
-					</select>
+				<div class="template-selector games-selector" title="">
+					<section id="game-picker" aria-label="Interactive games">
+						<span id="game-controls">
+							<select id="games-preset-select" aria-label="Select game">
+								<option value="">Choose a game...</option>
+								<optgroup label="Chat avatars" data-avatars>
+									<option value="games/bitbunch.html" title="Each chatter gets a pixel character. Chat to earn coins, power up and lead a parade.">🎮 8-Bit Bunch</option>
+									<option value="games/botsquad.html" title="Chatters become robots with their profile picture on screen. They can scan, dance and zap each other.">🤖 Bot Squad</option>
+									<option value="games/chatcrowd.html" title="Little characters with profile pictures walk along the bottom of your stream and react to chat.">👥 Chat Crowd</option>
+									<option value="games/monstermob.html" title="Each name creates a unique monster. Chatters can roar, share cookies or ride on each other.">👾 Monster Mob</option>
+									<option value="games/moonwalkers.html" title="Chatters bounce across the moon with their faces in astronaut helmets. They can fly jetpacks and plant flags.">🌙 Moon Walkers</option>
+									<option value="games/petparade.html" title="Chatters become pets that trot across your stream, do tricks and race for a ball.">🐾 Pet Parade</option>
+									<option value="games/pixelheroes.html" title="Chatters level up their heroes and fight monsters together along the bottom of your stream.">🧙 Pixel Heroes</option>
+									<option value="games/pixelpals.html" title="Viewers choose walking avatars, pass a ball, send hearts and start dance waves.">🦊 Pixel Pals</option>
+								</optgroup>
+								<optgroup label="Retro arcade">
+									<option value="games/echokeep.html">👻 Echo Keep</option>
+									<option value="games/fossilclub.html">🦴 Fossil Club</option>
+									<option value="games/honeycomb.html">🍯 Honeycomb Pinball</option>
+									<option value="games/lanternlake.html">🎣 Lantern Lake</option>
+									<option value="games/shuttersafari.html">📷 Shutter Safari</option>
+									<option value="games/turbobluff.html">🏎️ Turbo Bluff</option>
+								</optgroup>
+								<optgroup label="Break time">
+									<option value="games/rotation.html">🔁 Game Rotation</option>
+									<option value="games/gemmath.html">💎 Gem Math</option>
+									<option value="games/lanternlift.html">🏮 Lantern Lift</option>
+									<option value="games/linkword.html">🔗 Link Word</option>
+									<option value="games/mirrorflip.html">🪞 Mirror Flip</option>
+									<option value="games/orbitdash.html">🛸 Orbit Dash</option>
+									<option value="games/reefrush.html">🐠 Reef Rush</option>
+									<option value="games/skiweave.html">⛷️ Switchback Sprint</option>
+									<option value="games/vowelvault.html">🔡 Vowel Vault</option>
+									<option value="games/wiretrail.html">🔌 Wire Trail</option>
+								</optgroup>
+								<optgroup label="Quiz &amp; guessing">
+									<option value="games/beatyesterday.html">📅 Beat Yesterday's Chat</option>
+									<option value="games/chatstreamer.html" title="Pick A-D in OBS Interact before chat votes. Compare answers over five rounds.">🎙️ Chat vs. the Streamer</option>
+									<option value="games/cluedrop.html">🔎 Clue Drop</option>
+									<option value="games/emojicharades.html">🎭 Emoji Charades</option>
+									<option value="games/guessthesketch.html">✏️ Guess the Sketch</option>
+									<option value="games/howmany.html">🔢 How Many?</option>
+									<option value="games/chatbrain.html" title="Chat has ten seconds to agree on one answer to a science, math or logic question.">🧠 How Smart Is Chat?</option>
+									<option value="phraseguess">💬 Phrase Guess</option>
+									<option value="games/quiznight.html" title="Race to solve clues, pictures and emoji riddles. The first three correct answers score.">🧠 Quiz Night</option>
+									<option value="games/sneakpeek.html" title="Guess the picture as it comes into focus. Use the built-in images or bring your own.">🙈 Sneak Peek</option>
+									<option value="games/trivia.html">💡 Trivia</option>
+								</optgroup>
+								<optgroup label="Words &amp; numbers">
+									<option value="games/lastballoon.html" title="Guess a word letter by letter. Each wrong letter pops a balloon until someone gets dunked.">🔠 Last Balloon</option>
+									<option value="games/numberhunt.html">🔢 Number Hunt</option>
+									<option value="games/pocketheadlines.html">📰 Pocket Headlines</option>
+									<option value="games/sumsquad.html">➕ Sum Squad</option>
+									<option value="games/wordchain.html">🔤 Word Chain</option>
+									<option value="games/wordshuffle.html">🔀 Word Shuffle</option>
+								</optgroup>
+								<optgroup label="Logic &amp; memory">
+									<option value="games/chatchess.html">♟️ Chat Chess</option>
+									<option value="games/counterweight.html">⚖️ Counterweight</option>
+									<option value="games/deadletteroffice.html">✉️ Dead Letter Office</option>
+									<option value="games/mateinone.html">♚ Mate in One</option>
+									<option value="games/memoryparade.html">🧠 Memory Parade</option>
+									<option value="games/oddoneout.html">🔎 Odd One Out</option>
+									<option value="games/prismpress.html">🌈 Prism Press</option>
+									<option value="games/shadowtheatre.html">🎭 Shadow Theatre</option>
+									<option value="games/signallock.html">🔐 Signal Lock</option>
+									<option value="games/spotthechange.html">🔍 Spot the Change</option>
+									<option value="games/starline.html">✨ Starline</option>
+								</optgroup>
+								<optgroup label="Racing &amp; sports">
+									<option value="games/grandprix.html" title="Race around a circuit. Messages, emotes, boosts and donations speed up your car.">🏎️ Chat Grand Prix</option>
+									<option value="games/chatminigolf.html">⛳ Chat Mini Golf</option>
+									<option value="games/cliffclimb.html">🧗 Cliff Climb</option>
+									<option value="games/marblerace.html">🔮 Marble Race</option>
+									<option value="games/pegdrop.html">🎱 Peg Drop</option>
+									<option value="games/petrace.html">🏁 Pet Race</option>
+									<option value="games/redlightgreenlight.html" title="Chat to step forward on green. A message on red sends you tumbling back.">🚦 Red Light, Green Light</option>
+									<option value="games/skydrop.html">🎯 Sky Drop</option>
+								</optgroup>
+								<optgroup label="Team battles">
+									<option value="battle.html">⚔️ Battlefield Mayhem</option>
+									<option value="games/chatwars.html">⚔️ Chat Wars</option>
+									<option value="games/colorwars.html">🎨 Color Wars</option>
+									<option value="games/cometrally.html">☄️ Comet Rally</option>
+									<option value="games/fourinarow.html" title="Two teams take turns voting on where to drop a piece. Line up four to win.">🔴 Four in a Row</option>
+									<option value="games/snowballfight.html" title="Each message throws a snowball. Knock down the other team's fort to win.">⛄ Snowball Fight</option>
+									<option value="games/towerduel.html">📦 Tower Duel</option>
+									<option value="games/tugofwar.html">🪢 Tug of War</option>
+								</optgroup>
+								<optgroup label="Party games">
+									<option value="games/chickenroyale.html">🍗 Chicken Royale</option>
+									<option value="games/clawmachine.html">🧸 Claw Machine</option>
+									<option value="games/dontwakethedragon.html">🐉 Don't Wake the Dragon</option>
+									<option value="games/fireflycatch.html">🐛 Firefly Catch</option>
+									<option value="games/minorityclub.html">🌙 Minority Club</option>
+									<option value="games/musicalchairs.html" title="Type when the music stops to grab a chair. The last chatter seated wins.">🎶 Musical Chairs</option>
+									<option value="games/nightcourier.html">🌃 Night Courier</option>
+									<option value="games/quickcall.html">⚡ Quick Call</option>
+									<option value="games/rockpapershowdown.html">✊ Rock Paper Showdown</option>
+									<option value="games/streambingo.html" title="Viewers mark shared squares as things happen on stream. A full line wins.">🎫 Stream Bingo</option>
+								</optgroup>
+								<optgroup label="Cooperative">
+									<option value="games/backseatmanual.html">📖 Backseat Manual</option>
+									<option value="games/beaconrelay.html">🔦 Beacon Relay</option>
+									<option value="games/chatblocks.html">🧩 Chat Blocks</option>
+									<option value="games/crewkitchen.html">🍳 Crew Kitchen</option>
+									<option value="games/crowdquest.html">🚀 Crowd Quest</option>
+									<option value="games/emojitower.html">🏗️ Emoji Tower</option>
+									<option value="games/mazeraid.html">🧱 Maze Raid</option>
+									<option value="games/meteorshield.html">🛡️ Meteor Shield</option>
+									<option value="games/signalbox.html">🚂 Signal Box</option>
+									<option value="games/streamboss.html">👹 Stream Boss</option>
+									<option value="games/tidemarket.html">⛵ Tide Market</option>
+									<option value="games/treasurehunt.html">🏴‍☠️ Treasure Hunt</option>
+								</optgroup>
+								<optgroup label="Art &amp; music">
+									<option value="games/chatgarden.html">🌻 Chat Garden</option>
+									<option value="games/colorsymphony.html">🎵 Color Symphony</option>
+									<option value="games/creaturechoir.html">🎶 Creature Choir</option>
+									<option value="games/kiteparade.html">🪁 Kite Parade</option>
+									<option value="games/memorylane.html">📷 Memory Lane</option>
+									<option value="games/pixelbattle.html">🎨 Pixel Battle</option>
+									<option value="games/rhythmpulse.html">🎵 Rhythm Pulse</option>
+									<option value="games/wordstorm.html">🌪️ Word Storm</option>
+								</optgroup>
+								<optgroup label="Chat effects">
+									<option value="games/chaosmode.html">💀 Chaos Mode</option>
+									<option value="games/chatcampfire.html">🔥 Chat Campfire</option>
+									<option value="games/seismograph.html">📈 Chat Quake</option>
+									<option value="games/chatvolcano.html">🌋 Chat Volcano</option>
+									<option value="games/dancingparade.html">💃 Dancing Parade</option>
+									<option value="games/emojirain.html">🌧️ Emoji Rain</option>
+									<option value="games/hypeflight.html">🐦 Hype Flight</option>
+									<option value="games/hyperocket.html">🚀 Hype Rocket</option>
+									<option value="games/quakecity.html">🌆 Quake City</option>
+									<option value="games.html">⚡ Spam Power</option>
+								</optgroup>
+								<optgroup label="Stream shows">
+									<option value="games/aquarium.html">🐠 Chat Aquarium</option>
+									<option value="games/encore.html">🎆 Encore</option>
+									<option value="games/frontrow.html">🎬 Front Row</option>
+									<option value="games/groupphoto.html" title="Everyone who says goodbye walks into the shot for an end-of-stream group photo.">📸 Group Photo</option>
+									<option value="games/keepitup.html">🎈 Keep It Up</option>
+									<option value="games/rollcall.html">🙋 Roll Call</option>
+									<option value="games/podium.html">🏆 Winners' Podium</option>
+								</optgroup>
+								<optgroup label="Seasonal">
+									<option value="games/christmasmouse.html">🐭 Christmas Mouse</option>
+									<option value="games/cranberryturkey.html">🦃 Cranberry Turkey</option>
+									<option value="games/trimthetree.html" title="Each chatter adds a photo ornament to the tree. More visitors light it up and tips add presents.">🎄 Trim the Tree</option>
+								</optgroup>
+								<optgroup label="Loyalty points">
+									<option value="games/crash.html" title="Bet points and choose a multiplier. Cash out before the climb crashes.">🚀 Crash</option>
+									<option value="games/derby.html" title="Viewers bet points on up to eight racers. Everyone who backed the winner shares the pot.">🏁 Derby</option>
+									<option value="games/duel.html">🆚 Duels</option>
+									<option value="games/jackpot.html" title="Viewers pool points for one winner. Bigger bets give a better chance of winning.">💰 Jackpot</option>
+									<option value="games/predictions.html" title="Viewers bet points on your question. Pick the winning answer to split the pot.">🔮 Predictions</option>
+									<option value="games/slots.html" title="Spin three reels with loyalty points. Three of a kind pays 2x to 50x.">🎰 Slots</option>
+								</optgroup>
+							</select>
+							<button type="button" id="game-search-toggle" class="popup-icon-button" title="Search games" aria-label="Search games" aria-controls="game-filters game-results" aria-expanded="false" hidden>🔍</button>
+						</span>
+						<span id="game-filters" hidden>
+							<input type="search" id="game-search" class="popup-reviewed-control" placeholder="Search games" aria-label="Search games" autocomplete="off" role="combobox" aria-autocomplete="list" aria-controls="game-results" aria-expanded="true" aria-describedby="game-description">
+							<select id="game-category" aria-label="Game category">
+								<option value="">All games</option>
+							</select>
+						</span>
+						<ul id="game-results" role="listbox" tabindex="0" aria-label="Games" hidden></ul>
+						<p id="game-empty" role="status" hidden>No games found. Try another search or category.</p>
+						<figure id="game-preview" hidden>
+							<span id="game-screen"><img id="game-shot" loading="lazy" alt=""></span>
+							<figcaption>
+								<strong id="game-title"></strong>
+								<p id="game-description"></p>
+								<p id="game-command"></p>
+								<span id="game-actions">
+									<button type="button" id="game-choose" class="popup-secondary-button" data-translate="select-game">Select game</button>
+									<a id="game-demo" class="popup-launch-link" target="_blank" rel="noopener noreferrer" hidden>▶ Play demo</a>
+								</span>
+							</figcaption>
+						</figure>
+					</section>
 					<div class="textInputContainer" id="game-stream-pack-row" style="display:none">
 						<select class="textInput" id="game-stream-pack"><option value="">Default</option></select>
 						<label for="game-stream-pack">Stream pack</label>
@@ -17908,7 +17954,7 @@ details.wrapper[open] > .collapsible-text {
 			<div class="wrapper" id="games-options-wrapper" data-panel-section="games">
 				<div class="collapsible">
 					<input type="checkbox" class="collapsible-input" id="wrapper-games-general-options" />
-					<label class="collapsible-label" for="wrapper-games-general-options">🎮 <span data-translate="game-options">Game Options</span></label>
+					<label class="collapsible-label" for="wrapper-games-general-options"><span data-translate="game-options">🎮 Game Options</span></label>
 					<div class="collapsible-text">
 						<div class="options">
 							<div class="options_group games">
@@ -19525,6 +19571,7 @@ details.wrapper[open] > .collapsible-text {
             </p>
 			</span>
         </div>
+		<script src="shared/utils/documentation.js"></script>
 		<script type="text/javascript" src="./libs/profiles.js"></script>
 		<script type="text/javascript" src="./shared/ai/browserModelCatalog.js"></script>
 		<script type="text/javascript" src="./shared/ai/kokoroAssetCatalog.js"></script>
@@ -19535,14 +19582,15 @@ details.wrapper[open] > .collapsible-text {
         <script src="shared/alerts/sound-library.js"></script>
         <script src="shared/commands/core.js?v=f1d3a320b517"></script>
         <link rel="stylesheet" href="themes/reaction-styles.css?v=3aa365ee3144">
-        <link rel="stylesheet" href="popup-ui.css?v=03852d826726">
+        <link rel="stylesheet" href="popup-ui.css?v=78f5122425e6">
         <script src="shared/captions/languages.js"></script>
         <script src="shared/config/chat-overlay-timing.js"></script>
         <script src="shared/config/chat-overlay-fonts.js"></script>
         <script src="js/reaction-count.js?v=7a4b2f24cc07"></script>
+        <script src="games/catalog.js?v=9f65f42cd6d4"></script>
         <script src="games/stream-packs.js"></script>
         <script src="shared/tts/compact-voices.js"></script>
-        <script type="text/javascript" src="popup.js?v=f32debbb7954"></script>
+        <script type="text/javascript" src="popup.js?v=69fd2151db20"></script>
         <script src="shared/config/source-icons.js"></script>
         <script src="shared/config/source-icon-picker.js"></script>
         <script src="js/popup-capture-reminder.js"></script>

@@ -377,6 +377,48 @@ claude-artifacts/
 .dev.vars.*
 !.env.example
 !.dev.vars.example
+.npmrc
+.netrc
+*.pem
+*.key
+*.ppk
+*.p8
+*.p12
+*.pfx
+*.jks
+*.keystore
+id_rsa
+id_ed25519
+credentials.json
+client_secret*.json
+secrets.json
+
+# Browser sessions, network recordings and local databases
+cookies.json
+storageState.json
+storage-state.json
+**/playwright/.auth/
+*.har
+*.sqlite
+*.sqlite3
+*.sqlite-*
+*.db
+*.db-*
+*.bak
+*.dmp
+
+# Local workspace files
+.idea/
+.vscode/
+Desktop.ini
+
+# Local extension packages and signing output
+/cws-build/
+/web-ext-artifacts/
+*.crx
+*.xpi
+*.zip
+!thirdparty/johnny-reborn/source.zip
 
 # Private monetization server source and deployment files.
 monetization-server/

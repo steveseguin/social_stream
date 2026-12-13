@@ -3861,7 +3861,7 @@ function setupSourcePicker(select, allowCustom, label) {
         });
     }
     miniTranslate(select.parentElement);
-    if (label && !select.labels.length) {
+    if (label && label.control !== select) {
         if (!label.id) label.id = select.id + 'Label';
         select.setAttribute('aria-labelledby', label.id);
     }
@@ -12172,8 +12172,10 @@ const TTSManager = {  // this is for testing the audio I think; not for managing
         const controls = this.getKokoroCacheControls(section);
         if (!controls) return;
         const provider = this.getProviderSelect(section)?.value || "system";
-        const local = this.getSettings(section).kokoro;
-        const showControls = provider === "kokoro" && !ssapp && !local.background && !local.stream && local.dtype !== 'fp32';
+        const showControls = provider === "kokoro" && !ssapp &&
+            document.getElementById('kokororuntimeSelect' + section)?.value !== 'worker' &&
+            document.getElementById('kokoroplaybackSelect' + section)?.value !== 'stream' &&
+            document.getElementById('kokorodtypeSelect' + section)?.value !== 'fp32';
         controls.container.classList.toggle('hidden', !showControls);
         if (showControls) {
             this.refreshKokoroCacheState(section);
@@ -14989,6 +14991,7 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 		return keys.join('|');
 	}
 
+	var openGameSearch;
 	function revealPopupSearchResult(record) {
 		var target = record && record.element;
 		var wrapper = record && record.wrapper;
@@ -14996,6 +14999,7 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 			target.click();
 			return;
 		}
+		var gameQuery = target && target.matches('.link[data-panel-section="games"]') && popupSearchInput && popupSearchInput.value.trim();
 		closePopupSearch();
 		// Search covers all settings; leave the enabled-only view before revealing one.
 		setPopupEnabledFilter(false);
@@ -15015,6 +15019,7 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 			if (section.tagName === 'DETAILS') section.open = true;
 			section = section.parentElement;
 		}
+		if (gameQuery && openGameSearch) openGameSearch(gameQuery);
 		setPopupSearchMatch(target);
 		target.scrollIntoView({block: 'center'});
 		if (target.id === 'copyFlowActionsObs') target.focus();
@@ -16682,6 +16687,198 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 		});
 	}
 
+	// Keep the native selector as the source of the link and Game Options.
+	// Browsing only changes the preview until a row is chosen.
+	function setupGamePicker(select) {
+		const picker = document.getElementById('game-picker');
+		if (!picker || !window.SSNGamesCatalog) return;
+		const toggle = document.getElementById('game-search-toggle');
+		const filters = document.getElementById('game-filters');
+		const search = document.getElementById('game-search');
+		const category = document.getElementById('game-category');
+		const list = document.getElementById('game-results');
+		const empty = document.getElementById('game-empty');
+		const preview = document.getElementById('game-preview');
+		const shot = document.getElementById('game-shot');
+		const title = document.getElementById('game-title');
+		const description = document.getElementById('game-description');
+		const command = document.getElementById('game-command');
+		const demo = document.getElementById('game-demo');
+
+		const catalog = new Map(window.SSNGamesCatalog.map(game => [game.path, game]));
+		catalog.set('phraseguess', {
+			title: 'Phrase Guess', image: 'images/games/phraseguess.jpg',
+			description: 'Enter secret phrases in the host tool. Viewers guess in chat and the Dock shows the results.',
+			path: 'games/phraseguess.html', demo: true
+		});
+		select.querySelectorAll('optgroup').forEach(group => category.add(new Option(group.label, group.label)));
+		category.options[0].text += ' (' + (select.options.length - 1) + ')';
+		let matches = [];
+		let active;
+		let hoverTimer;
+		const entries = Array.from(select.options, option => {
+			const game = catalog.get(option.value);
+			const group = option.parentElement.label || '';
+			const row = document.createElement('li');
+			row.id = 'game-choice-' + option.index;
+			row.setAttribute('role', 'option');
+			const icon = document.createElement('span');
+			icon.className = 'popup-control-icon';
+			icon.setAttribute('aria-hidden', 'true');
+			icon.textContent = option.value ? option.text.split(' ')[0] : '↩';
+			const name = option.value ? option.text.slice(icon.textContent.length + 1) : 'General game settings';
+			row.append(icon, name);
+			if (group) row.setAttribute('aria-label', name + ', ' + group);
+			const words = [name, group, option.title];
+			if (game) words.push(game.id, game.category, game.description, game.command, ...(game.aliases || []));
+			const entry = { option, game, group, row, name: normalizePopupSearchText(name), terms: normalizePopupSearchText(words.join(' ')) };
+			// Ignore rows crossed on the way to the preview buttons.
+			row.addEventListener('mousemove', function() {
+				clearTimeout(hoverTimer);
+				if (active !== entry) hoverTimer = setTimeout(() => highlight(entry), 120);
+			});
+			row.addEventListener('mouseleave', () => clearTimeout(hoverTimer));
+			row.addEventListener('click', () => choose(entry));
+			return entry;
+		});
+
+		function showPreview(entry) {
+			const game = entry && entry.game;
+			preview.hidden = !game;
+			if (!game) return;
+			const image = 'docs/' + game.image;
+			if (shot.getAttribute('src') !== image) {
+				shot.parentElement.hidden = false;
+				shot.src = image;
+			}
+			shot.classList.toggle('walking-avatars', entry.option.parentElement.hasAttribute('data-avatars'));
+			title.textContent = game.title;
+			description.textContent = entry.option.title || game.description;
+			command.classList.toggle('chat-example', game.category !== 'Points');
+			command.textContent = game.category === 'Points' ? 'Run from Giveaway Options.' : game.command || '';
+			demo.hidden = !game.demo;
+			if (game.demo) demo.href = game.path + '?demo';
+			else demo.removeAttribute('href');
+		}
+		shot.onerror = () => { shot.parentElement.hidden = true; };
+
+		function highlight(entry, scroll) {
+			clearTimeout(hoverTimer);
+			if (active) active.row.classList.remove('is-highlighted');
+			active = entry;
+			showPreview(entry);
+			if (!entry) {
+				search.removeAttribute('aria-activedescendant');
+				list.removeAttribute('aria-activedescendant');
+				return;
+			}
+			const row = entry.row;
+			row.classList.add('is-highlighted');
+			search.setAttribute('aria-activedescendant', row.id);
+			list.setAttribute('aria-activedescendant', row.id);
+			// Scroll only the list. Scrolling the whole popup moves it under the toolbar.
+			if (scroll) {
+				const bottom = row.offsetTop + row.offsetHeight;
+				if (row.offsetTop < list.scrollTop) list.scrollTop = row.offsetTop;
+				else if (bottom > list.scrollTop + list.clientHeight) list.scrollTop = bottom - list.clientHeight;
+			}
+		}
+
+		function filterGames() {
+			const words = getPopupSearchTerms(search.value);
+			const names = [];
+			const details = [];
+			entries.forEach(entry => {
+				if (!entry.option.value && !select.value) return;
+				if (category.value && entry.group !== category.value) return;
+				if (popupSearchTextMatches(entry.name, words)) names.push(entry);
+				else if (popupSearchTextMatches(entry.terms, words)) details.push(entry);
+			});
+			matches = names.concat(details);
+			list.textContent = '';
+			let group = '';
+			matches.forEach(entry => {
+				if (!words.length && !category.value && group !== entry.group) {
+					group = entry.group;
+					const heading = document.createElement('li');
+					heading.setAttribute('aria-hidden', 'true');
+					heading.textContent = group;
+					list.appendChild(heading);
+				}
+				entry.row.setAttribute('aria-selected', String(entry.option.selected));
+				list.appendChild(entry.row);
+			});
+			empty.hidden = !!matches.length;
+			list.hidden = !matches.length;
+			search.setAttribute('aria-expanded', String(!!matches.length));
+			list.scrollTop = 0;
+			const selected = !words.length && matches.find(entry => entry.option.selected);
+			highlight(selected || matches[0], true);
+		}
+
+		function browse(open, query) {
+			toggle.setAttribute('aria-expanded', String(open));
+			picker.classList.toggle('browsing', open);
+			filters.hidden = list.hidden = !open;
+			search.value = query || '';
+			category.value = '';
+			if (open) {
+				filterGames();
+			} else {
+				empty.hidden = true;
+				highlight(null);
+				showPreview(entries[select.selectedIndex]);
+			}
+		}
+
+		function choose(entry) {
+			select.value = entry.option.value;
+			select.dispatchEvent(new Event('change'));
+			select.focus();
+		}
+
+		toggle.addEventListener('click', function() {
+			browse(filters.hidden);
+			if (!filters.hidden) search.focus();
+		});
+		document.addEventListener('click', function(event) {
+			if (!filters.hidden && !picker.contains(event.target)) browse(false);
+		}, true);
+		document.getElementById('game-choose').addEventListener('click', () => choose(active));
+		search.addEventListener('input', filterGames);
+		category.addEventListener('change', filterGames);
+		picker.addEventListener('keydown', function(event) {
+			if (event.isComposing) return;
+			if (event.key === 'Escape' && !filters.hidden) {
+				event.preventDefault();
+				browse(false);
+				toggle.focus();
+			} else if ((event.target === search || event.target === list) && active) {
+				if (event.key === 'Enter') {
+					event.preventDefault();
+					choose(active);
+				} else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+					event.preventDefault();
+					const next = matches[matches.indexOf(active) + (event.key === 'ArrowDown' ? 1 : -1)];
+					if (next) highlight(next, true);
+				}
+			}
+		});
+		select.addEventListener('change', () => browse(false));
+		select.addEventListener('focus', () => {
+			if (!filters.hidden) browse(false);
+		});
+		toggle.hidden = false;
+		browse(false);
+		return function(query) {
+			const words = getPopupSearchTerms(query);
+			if (entries.some(entry => entry.game && popupSearchTextMatches(entry.terms, words))) {
+				browse(true, query);
+				search.focus({ preventScroll: true });
+			}
+		};
+	}
+
 	// Games preset selector handler
 	const gamesSelector = document.getElementById('games-preset-select');
 	if (gamesSelector) {
@@ -16742,6 +16939,7 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 			document.getElementById('grandprix-preview').href = preview.href;
 		}
 		if (raceConfig) raceConfig.addEventListener('input', updateRacePreview);
+		openGameSearch = setupGamePicker(gamesSelector);
 		gamesSelector.addEventListener('change', function() {
 			const overlayDiv = document.getElementById('games');
 			const overlayLink = document.getElementById('gameslink');

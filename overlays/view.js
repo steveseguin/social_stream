@@ -92,7 +92,10 @@
 	// Track template timers so a replay doesn't leave old loops running.
 	var timers = [];
 	var nativeInterval = window.setInterval;
-	window.setInterval = function (fn, ms) { var id = nativeInterval(fn, ms); timers.push(id); return id; };
+	// Heart games dispose their own scene timers. Their relay keeps polling totals across scene changes.
+	if (!def.heartGame) {
+		window.setInterval = function (fn, ms) { var id = nativeInterval(fn, ms); timers.push(id); return id; };
+	}
 	function clearRoot() {
 		timers.forEach(function (id) { clearInterval(id); });
 		timers = [];

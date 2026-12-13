@@ -3,7 +3,31 @@
 /tests export-ignore
 /.github export-ignore
 /.githooks export-ignore
+/.gitattributes export-ignore
+/.gitignore export-ignore
 /lite export-ignore
+/sources/graveyard export-ignore
+/test-giveaway-webrtc.html export-ignore
+
+# Site metadata and promotional screenshots.
+/CNAME export-ignore
+/robots.txt export-ignore
+/sitemap.xml export-ignore
+/llms.txt export-ignore
+/seo.md export-ignore
+/media/advanced-streaming.png export-ignore
+/media/bot-commands.png export-ignore
+/media/deep-customization.png export-ignore
+/media/dev-mode.png export-ignore
+/media/featured-chat-overlay.png export-ignore
+/media/llm-support.png export-ignore
+/media/load-unpacked.png export-ignore
+/media/luckyloottube.png export-ignore
+/media/message-relay.png export-ignore
+/media/multi.png export-ignore
+/media/powerful-api.png export-ignore
+/media/text-to-speech.png export-ignore
+
 # Local games use the same pixel scenes and read-only chat feed as Overlay Studio.
 /overlays/** export-ignore
 /overlays/templates -export-ignore
@@ -38,13 +62,26 @@
 /[a-z][a-z]-[a-z][a-z]/docs export-ignore
 /docs/** export-ignore
 /docs/css -export-ignore
-/docs/css/** -export-ignore
+/docs/css/chat-demo.css -export-ignore
+/docs/css/guides.css -export-ignore
+/docs/css/site-shell.css -export-ignore
+/docs/css/styles.css -export-ignore
+/docs/css/visual-guides.css -export-ignore
 /docs/js -export-ignore
-/docs/js/** -export-ignore
+/docs/js/chat-demo.js -export-ignore
+/docs/js/copy-markdown.js -export-ignore
+/docs/js/gallery-autofill.js -export-ignore
+/docs/js/main.js -export-ignore
+/docs/js/pixel-pals-sprite-files.js -export-ignore
+/docs/js/pixel-pals-sprite-files.json -export-ignore
+/docs/js/site-shell.js -export-ignore
+/docs/images -export-ignore
+/docs/images/features -export-ignore
+/docs/images/features/stream-scene.webp -export-ignore
 # SSApp loads this welcome page directly when using a local ZIP.
 /docs/ssapp.html -export-ignore
+/docs/images/welcome-ninja.webp -export-ignore
 /docs/chat-voices.html -export-ignore
-/docs/images -export-ignore
 /docs/images/chat-voices -export-ignore
 /docs/images/chat-voices/*.png -export-ignore
 # Game Rotation loads these previews from the local archive.
@@ -58,6 +95,42 @@
 
 # Current Kitten loaders use the copy under thirdparty/kitten-tts/.
 /thirdparty/kitten_tts_nano_v0_1.onnx export-ignore
+# Kokoro uses kokoro-ort/ and the threaded JSEP build. Piper uses the unprefixed files.
+/thirdparty/kokoro-ort-wasm.wasm export-ignore
+/thirdparty/kokoro-ort-wasm-simd.wasm export-ignore
+/thirdparty/NotoColorEmoji.full.ttf export-ignore
+/thirdparty/models/qwen3.5-0.8b-onnx/onnx/*.onnx_data export-ignore
+/thirdparty/models/onnx-community/Kokoro-82M-v1.0-ONNX export-ignore
+
+# Local builds, installed tools and test output.
+node_modules export-ignore
+.npm-cache export-ignore
+.idea export-ignore
+.vscode export-ignore
+.DS_Store export-ignore
+Desktop.ini export-ignore
+__pycache__ export-ignore
+playwright-report export-ignore
+test-results export-ignore
+tmp export-ignore
+/tmp-* export-ignore
+/tmp_* export-ignore
+/.tmp_* export-ignore
+/issue export-ignore
+/ssn-streamdeck export-ignore
+/electron_app_reference export-ignore
+/firefox-build export-ignore
+/cws-build export-ignore
+/web-ext-artifacts export-ignore
+/package.json export-ignore
+/package-lock.json export-ignore
+*.log export-ignore
+*.backup export-ignore
+*.bak export-ignore
+*.dmp export-ignore
+*.zip export-ignore
+*.crx export-ignore
+*.xpi export-ignore
 
 # Private local data must also stay out of source archives.
 **/.agents/** export-ignore
@@ -86,3 +159,32 @@
 **/.dev.vars.* export-ignore
 **/.env.example -export-ignore
 **/.dev.vars.example -export-ignore
+.npmrc export-ignore
+.netrc export-ignore
+*.pem export-ignore
+*.key export-ignore
+*.ppk export-ignore
+*.p8 export-ignore
+*.p12 export-ignore
+*.pfx export-ignore
+*.jks export-ignore
+*.keystore export-ignore
+id_rsa export-ignore
+id_ed25519 export-ignore
+credentials.json export-ignore
+client_secret*.json export-ignore
+secrets.json export-ignore
+cookies.json export-ignore
+storageState.json export-ignore
+storage-state.json export-ignore
+**/playwright/.auth export-ignore
+*.har export-ignore
+*.sqlite export-ignore
+*.sqlite3 export-ignore
+*.sqlite-* export-ignore
+*.db export-ignore
+*.db-* export-ignore
+/settings.json export-ignore
+/custom.js export-ignore
+/badwords.txt export-ignore
+/goodwords.txt export-ignore

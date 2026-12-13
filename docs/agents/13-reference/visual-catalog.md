@@ -628,6 +628,38 @@ Each overlay has pace, screen and canvas controls. The side-view scenes can rota
 - The gingerbread courier visits the giver's house. Each group of seven stargazers reveals a bear, Orion or a swan. Street lights and the atlas dial show progress toward the stream goal. Earlier streets and constellations return in rotation. Gifts stay in the display browser for 14 hours per SSN session. [Templates](../../../overlays/templates/seasonal-keepsakes.js)
 - Controls `session`, `password`, `major`, `subvalue`, `goalby`, `gifts`, `dollars`, `corner`.
 
+**[Like games & goals](../../../overlays/index.html#collection=activities&tags=likes)** / [templates](../../../overlays/templates/heart-games.js) / [supported sources](../../reactions-guide.html#games)
+
+Use `wording` to set the audience label. Custom wording supports `unitName`, `actionText` and `symbol` where shown. Community inputs use `source` for likes and reactions, `match` for a specific reaction and `activitySource` for follows and subscriptions. Milestone displays also support `startAt` and `firstTotal`.
+
+All like games support optional `ssnsfx` and `ssnsfxvol` for milestones, wins or changes of leader. Use Listen in Studio to preview a cue.
+
+| Design | Presets | Controls |
+| --- | --- | --- |
+| [Heart League](../../../overlays/editor.html?t=heartleague) (`heartleague`) | Heart League, Top three tappers, Like champion | `title`, `rows`, `latest`, `team` |
+| [Heart Express](../../../overlays/editor.html?t=heartexpress) (`heartexpress`) | Heart Express, Starlight Express | `count`, `goal`, `prize`, `sky` |
+| [Crystal Break](../../../overlays/editor.html?t=crystalbreak) (`crystalbreak`) | Crystal Break, Amethyst mystery, Fire opal scatter | `count`, `goal`, `title`, `meter`, `mineral`, `pattern`, `pieces` |
+| [Honey Jar Race](../../../overlays/editor.html?t=honeyjar) (`honeyjar`) | Honey Jar Race, Maple grove sprint | `count`, `goal`, `seconds`, `season` |
+| [Critter Cup](../../../overlays/editor.html?t=crittercup) (`crittercup`) | Critter Cup, Neon City rally | `goal`, `track`, `drivers` |
+| [Dragon Hatchery](../../../overlays/editor.html?t=dragonhatch) (`dragonhatch`) | Dragon Hatchery, Frost cavern | `count`, `goal`, `habitat`, `collection` |
+| [Peg Party](../../../overlays/editor.html?t=pegparty) (`pegparty`) | Peg Party, Cosmic marbles | `count`, `goal`, `machine` |
+| [Velvet Reveal](../../../overlays/editor.html?t=velvetreveal) (`velvetreveal`) | Velvet Reveal, Midnight premiere, Plum velvet | `count`, `goal`, `title`, `meter`, `fabric`, `opening` |
+| [Heart Reef](../../../overlays/editor.html?t=heartreef) (`heartreef`) | Heart Reef, Midnight lagoon | `goal`, `water`, `names` |
+| [Orbit Rush](../../../overlays/editor.html?t=orbitrush) (`orbitrush`) | Orbit Rush, Lava moon launch | `count`, `goal`, `coast`, `planet` |
+| [Dare Drop](../../../overlays/editor.html?t=daredrop) (`daredrop`) | Dare Drop, Chat picks | `count`, `goal`, `dares`, `hold`, `palette` |
+| [Snack Stack](../../../overlays/editor.html?t=snackstack) (`snackstack`) | Snack Stack, Pancake house | `count`, `goal`, `rush`, `menu` |
+| [Panda Climb](../../../overlays/editor.html?t=pandaclimb) (`pandaclimb`) | Panda Climb, Cherry blossom climb, Room for chat | `count`, `goal`, `prize`, `side`, `high`, `season` |
+| [Moonlit Gate](../../../overlays/editor.html?t=moonlitgate) (`moonlitgate`) | Moonlit Gate, Sunstone doors | `count`, `goal`, `title`, `glass`, `unlock` |
+| [Crown Rush](../../../overlays/editor.html?t=crownrush) (`crownrush`) | Crown Rush, Emerald crown | `seconds`, `court`, `rivals` |
+| [Penny Drop](../../../overlays/editor.html?t=pennyrain) (`pennyrain`) | Penny Drop, 160K giveaway | `count`, `goal`, `prize`, `coin`, `metal` |
+| [Prize Ladder](../../../overlays/editor.html?t=prizeladder) (`prizeladder`) | Prize Ladder, Boardwalk tickets | `count`, `steps`, `side`, `venue` |
+| [Spark Sprint](../../../overlays/editor.html?t=sparksprint) (`sparksprint`) | Spark Sprint, Solar flare | `count`, `goal`, `seconds`, `prize`, `neon` |
+| [Balloon Parade](../../../overlays/editor.html?t=balloonparade) (`balloonparade`) | Balloon Parade, Blue hour | `count`, `goal`, `names`, `prize`, `sky` |
+| [Follow Garden](../../../overlays/editor.html?t=followgarden) (`followgarden`) | Follow Garden, Cosmos club | `count`, `goal`, `names`, `prize`, `bloom` |
+| [Lucky Lines](../../../overlays/editor.html?t=luckylines) (`luckylines`) | Lucky Lines, Mint chip bingo | `count`, `goal`, `ink`, `prize` |
+
+All accept `session`, `password`, `source`, `save` and `run`. Use a new run name to start over. Heart Express, Crystal Break, Dragon Hatchery, Peg Party, Velvet Reveal, Snack Stack, Panda Climb and Moonlit Gate also accept `count=support` for paid contributions.
+
 **The Giving Tree** (`givingtree`) [Editor](../../../overlays/editor.html?t=givingtree) / [template](../../../overlays/templates/giving-tree.js)
 
 - Add the display link as a 360 x 448 OBS Browser Source. Tips, Bits, subs and gifts hang named glass baubles. Gifts worth US$5 hang portrait lockets, and gifts worth US$25 also leave a wrapped present. Set both thresholds and the value to use for unpriced subscriptions in the editor.

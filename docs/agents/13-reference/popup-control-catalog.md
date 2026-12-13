@@ -16,6 +16,8 @@ Under **More free resources**, open [Live chat & alerts](../../overlay-gallery.h
 
 In **Reactions Overlay**, **Test source reactions** previews the chosen source's like notice, counted taps or native emoji and requests a test in the open overlay. An exact-name search opens the hidden Reactions Overlay section temporarily. [Reactions guide](../../reactions-guide.html)
 
+**Like games & goals** in Reactions Overlay opens [the like games in Overlay Studio](../../../overlays/index.html#collection=activities&tags=likes). **[9:16 portrait](../../../overlays/index.html#collection=activities&tags=likes&features=vertical)** opens the vertical designs. Each design has its own preview buttons. [Supported inputs](../../reactions-guide.html#games)
+
 Under **Custom images & GIFs**, **Upload image** fills the sticker reward's URL field. The product and wishlist item editors link to the [image uploader](https://fileuploads.socialstream.ninja/popup/upload) beside their optional image URLs.
 
 Multi-alert keys use `{n}` for the alert number. For example, `effect2media` sets the media for alert 2. For URL option values, see [Settings and parameters](../../settings.html) and [parameters.md](../../../parameters.md). For keys read inside individual source adapters, see the [source catalog](source-catalog.md).
@@ -1209,6 +1211,10 @@ Find a button by its label, action key or menu section. An action performs an op
 | --- | --- | --- | --- |
 | id | `disableButton` | Switch the extension on or off. If the background tab stops answering, choose Restart background tab. | menu |
 | id | `extensionChangeLog` | Change log | Manual extension update notice |
+| field | `game-search`, `game-category` | Search games by name, description or chat command and filter by category | Interactive Games |
+| select | `games-preset-select` | Choose a game for the overlay link | Interactive Games |
+| button | `game-search-toggle`, `game-choose` | Open game search or select the highlighted result | Interactive Games |
+| link | `game-demo` | Play demo without connecting to chat | Interactive Games |
 | id | `manageViewerTriggers` | Manage viewer triggers | flowactions |
 | id | `globalViewerTriggers` | Manage viewer triggers | global / Commands |
 | link | `whatnot-report.html` | Open a local Whatnot CSV report | monetization / Connected platforms / Whatnot seller orders |

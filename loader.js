@@ -39,6 +39,10 @@ function loadScript(src) {
 }
 
 async function loadScriptsInOrder() {
+    // background.js defines its own loadScript for on-demand scripts. Keep SSApp's
+    // mirror retries and validation for the rest of the startup list.
+    const ssappLoader = window.ssappFallback && typeof window.ssappFallback.fetchBackgroundScript === 'function'
+        && location.protocol === 'https:' ? loadScript : null;
     const loadState = window.ssappBackgroundLoadState = { status: 'loading', currentScript: '', failures: [] };
     let onloadAtBrowserLoad = null;
     window.addEventListener('load', function () { onloadAtBrowserLoad = window.onload; }, { once: true });
@@ -101,15 +105,14 @@ async function loadScriptsInOrder() {
     for (const src of scripts) {
         loadState.currentScript = src;
         try {
-            await loadScript(src);
+            await (ssappLoader || loadScript)(src);
             console.log(`Successfully loaded: ${src}`);
         } catch (error) {
             loadState.failures.push({ script: src, error: String(error && error.message || error) });
             console.error(`Error in script loading sequence at: ${src}`, error);
             // Keep the existing page/storage origin. SSApp offers an explicit
             // retry rather than executing the rest of an incomplete background.
-            if (window.ssappFallback && typeof window.ssappFallback.fetchBackgroundScript === 'function'
-                && location.protocol === 'https:') {
+            if (ssappLoader) {
                 loadState.status = 'failed';
                 return;
             }
@@ -121,8 +124,7 @@ async function loadScriptsInOrder() {
             window.initDashboardAndEditor();
         }
         loadState.status = 'initializing';
-        if (window.ssappFallback && typeof window.ssappFallback.fetchBackgroundScript === 'function'
-            && location.protocol === 'https:') {
+        if (ssappLoader) {
             if (typeof window.initializeBackgroundSettings === 'function') {
                 await window.initializeBackgroundSettings();
             } else if (document.readyState === 'complete' && typeof window.onload === 'function'

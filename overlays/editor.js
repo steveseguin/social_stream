@@ -89,7 +89,7 @@ document.addEventListener("DOMContentLoaded", function () {
 		var next = SSO.get($("tpl").value);
 		var target = new URLSearchParams(SSO.presetQuery(next, next.presets[0]));
 		var nextTrigger = SSO.alertFor(next, (next.presets[0] && next.presets[0].values) || {});
-		if (SSO.alertFor(def, cfg) && nextTrigger && (cfg.session || "").trim()) {
+		if ((SSO.alertFor(def, cfg) && nextTrigger || def.heartGame && next.heartGame) && (cfg.session || "").trim()) {
 			// A session the next page fills in by itself stays out of its address.
 			if (knownSession().get("session") !== cfg.session) {
 				["session", "password"].forEach(function (key) { if (cfg[key]) target.set(key, cfg[key]); });
@@ -107,6 +107,15 @@ document.addEventListener("DOMContentLoaded", function () {
 	});
 	$("name").textContent = def.name;
 	$("desc").textContent = def.description || "";
+	if (def.heartGame) {
+		var heartGuide = document.createElement("a");
+		heartGuide.href = "../docs/reactions-guide.html#games";
+		heartGuide.target = "_blank";
+		heartGuide.rel = "noopener";
+		heartGuide.textContent = "Supported sites and modes";
+		$("desc").appendChild(document.createTextNode(" "));
+		$("desc").appendChild(heartGuide);
+	}
 	document.title = def.name + " - Overlay Editor - Social Stream Ninja";
 	SSO.describeDesign(def);
 
@@ -146,6 +155,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
 	// ---------- form ----------
 	function visible(field) {
+		if (def.heartGame && field.key === "startAt" && cfg.firstTotal && (cfg.count === "youtube" || cfg.count === "tiktok")) { return false; }
 		if (def.id === "frame" && field.key === "tagbg" && ["lk-signal", "lk-swiss", "lk-neon"].indexOf(cfg.style) !== -1) { return false; }
 		var trigger = SSO.alertFor(def, cfg);
 		if (def.alertTrigger && !trigger && ["session", "password"].indexOf(field.key) !== -1) { return false; }
@@ -802,6 +812,21 @@ document.addEventListener("DOMContentLoaded", function () {
 			hidden.innerHTML = " Your session ID is hidden in the link above. <b>Copy link</b> copies the working link.";
 			$("hint").appendChild(hidden);
 		}
+		if (def.heartGame) {
+			var tip = !String(cfg.session || "").trim() ? " Enter your SSN session ID for live events." : "";
+			if (cfg.count === "youtube" || cfg.count === "tiktok") tip += " Enable Send platform like totals." + (cfg.firstTotal ? " Includes the first reading." : " The first reading sets the starting point.");
+			else if (cfg.count === "follows" || cfg.count === "subs") tip += " Keep alert events enabled for the dock.";
+			else if (cfg.count !== "support" && cfg.source === "ebay") tip += " eBay Live sends visible heart animations. Use Likes and hearts or Heart reactions only. Counts can differ from the site total.";
+			else if (cfg.count !== "support" && cfg.source === "zoom") tip += " For Zoom, count likes and all emoji reactions.";
+			else if (["hearts", "thumbs", "stars", "specific"].indexOf(cfg.count) !== -1) tip += " Requires the source to identify the reaction. To rename ordinary likes, use Show as.";
+			if (def.id === "prizeladder") {
+				var steps = SSO.prizeSteps(cfg.steps);
+				if (!steps.length || steps.length !== SSO.lines(cfg.steps).length) tip += " Enter up to six different targets with rewards, one per line. Try 10K Penny drop.";
+			}
+			$("hint").appendChild(document.createTextNode(tip));
+			var tests = { support: "gift", follows: "follow", subs: "subscription", reactions: "reaction", specific: "reaction", thumbs: "thumbs up", hearts: "heart", stars: "star" };
+			$("heart-test").textContent = "Test " + (tests[cfg.count] || "like");
+		}
 		if (def.id === "seasonalvisitor") {
 			var chatLink = document.createElement("a");
 			chatLink.href = "../docs/games-gallery.html#" + (cfg.visitor === "turkey" ? "cranberryturkey" : "christmasmouse");
@@ -879,6 +904,27 @@ document.addEventListener("DOMContentLoaded", function () {
 		if (this.value) { sendObs(this.value, this.options[this.selectedIndex].text); }
 		this.value = "";
 	});
+	if (def.heartGame) {
+		var heartTools = document.querySelector(".obs-test");
+		heartTools.title = "Preview only";
+		heartTools.textContent = "";
+		var goals = { heartleague: "New leader", crittercup: "Win race", dragonhatch: "Hatch", pegparty: "Level up", velvetreveal: "Reveal",
+			heartreef: "Crown fish", orbitrush: "Reach orbit", daredrop: "Draw dare", snackstack: "Serve", pandaclimb: "Reach top", moonlitgate: "Unlock", crownrush: "Take crown",
+			pennyrain: "Drop coin", prizeladder: "Next reward", luckylines: "Win round", sparksprint: "Full charge" };
+		var buttons = [["test", "Test like"], ["burst", "Burst"], ["finish", goals[def.id] || "Reach goal"], ["reset", "Reset"]];
+		if (def.id === "honeyjar") buttons.splice(3, 0, ["timeout", "Time up"]);
+		buttons.forEach(function (item) {
+			var button = document.createElement("button");
+			button.id = "heart-" + item[0];
+			button.className = "btn small";
+			button.type = "button";
+			button.textContent = item[1];
+			button.addEventListener("click", function () {
+				$("preview").contentWindow.postMessage({ ssoHeartSample: item[0] }, location.protocol === "file:" ? "*" : location.origin);
+			});
+			heartTools.appendChild(button);
+		});
+	}
 	if (def.id === "clover" || def.id === "givingtree" || def.keepsakeSamples) {
 		var treeSample = def.id === "givingtree", sampleId = def.keepsakeSamples ? "keepsake-sample" : treeSample ? "tree-sample" : "clover-sample";
 		var tryReward = document.querySelector(".obs-test");

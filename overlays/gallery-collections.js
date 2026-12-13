@@ -63,7 +63,7 @@
 		var groovy = id === "groovetrip";
 		var title = String((groovy ? value("title") : values.title) || ""), name = preset.name, family = "", group = "", mode = "";
 		var isStory = has(story, id);
-		var collection = byType[id] || byCategory[def.category] || "widgets";
+		var collection = def.heartGame ? "activities" : byType[id] || byCategory[def.category] || "widgets";
 		var uses = [collection];
 		if (has(trips, id)) uses.push("activities");
 		if ((groovy || isStory || has(trips, id)) && title) uses.unshift("breaks");

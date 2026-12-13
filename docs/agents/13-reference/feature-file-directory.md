@@ -89,6 +89,11 @@ Events is an activity feed. Multi-alerts presents alert pop-ups. Minecraft is an
 - **Root scripts** `multi-alerts.js`. Featured and Multi-Alerts share the artwork and lettering in [themes/illustrated-packs](../../../themes/illustrated-packs).
 - **Guides** [Event overlays](../../event-overlays.html), [Reactions Overlay](../../reactions-guide.html), [Alert effects](../../alert-effects.html), [Alerts customization](../../alerts-customization-guide.html), [Effects customization](../../effects-customization-guide.html), [Sticker gallery](../../sticker-gallery.html), [Stream celebrations](../../stream-celebrations.html) and [illustrated donation animations](../../../overlays/templates/donation-effects.js) in [donation screen effects](../../stream-celebrations.html#screen-impacts), [holiday donation alerts](../../stream-celebrations.html#holiday-donations), [Credits roll](../../credits-roll-guide.html), [Credits customization](../../credits-customization-guide.html), [Ticker customization](../../ticker-customization-guide.html).
 - **Popup section keys** `eventsdashboard`, `multialerts`, `emoteswall`, `reactions`, `credits`, `ticker`, `custom-gif-commands`.
+- **[Like games & goals](../../reactions-guide.html#games)** opens the [Studio collection](../../../overlays/index.html#collection=activities&tags=likes) from Reactions Overlay. In `overlays/templates/`, see `heart-games.js` for settings, `heart-input.js` for scoring and `heart-art.js` for canvas helpers.
+  - Named viewers use `heart-league.js`, `critter-cup.js`, `heart-reef.js` and `crown-rush.js`.
+  - Community games use `heart-express.js`, `honey-jar.js`, `dragon-hatch.js`, `peg-party.js`, `orbit-rush.js`, `dare-drop.js`, `snack-stack.js` and `panda-climb.js`.
+  - Covers use `crystal-break.js`, `velvet-reveal.js` and `moonlit-gate.js`.
+  - The [9:16 portrait filter](../../../overlays/index.html#collection=activities&tags=likes&features=vertical) includes Panda Climb, Moonlit Gate and Crown Rush. Reward displays use `penny-rain.js` and `prize-ladder.js`. The other portrait games use `spark-sprint.js`, `lucky-lines.js`, `balloon-parade.js` and `follow-garden.js`.
 
 ### Viewer counts, sub goals, points and timers
 

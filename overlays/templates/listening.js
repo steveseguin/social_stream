@@ -34,10 +34,10 @@
 		{ id: "sakura", name: "Cherry sky (J-pop)", bpm: 128, tags: "spring city nature", focus: 0.146, ear: [99, 118, 39, "#ff97c4"] },
 		{ id: "sketch", name: "Paris in pencil (Chamber pop)", bpm: 79, tags: "drawing artist sketchbook work study summer", focus: 0.716, ear: [155, 127, 33, "#ff983a"] },
 		{ id: "workshop", name: "First take (Future soul)", bpm: 103, tags: "studio piano keyboard producer night work", focus: 0.302, ear: [131, 99, 31, "#ffa5df"] },
-		{ id: "gym", name: "Morning miles (Dance)", bpm: 128, tags: "exercise treadmill running workout sunrise", focus: 0.497, ear: [0, 0, 0, "#ff9a54"] },
-		{ id: "novel", name: "The herbarium (Chamber folk)", bpm: 84, tags: "reading book research study cat spring", focus: 0.79, ear: [524, 177, 23, "#ffd070"] },
+		{ id: "gym", name: "Morning miles (Dance)", bpm: 128, tags: "exercise treadmill running workout sunrise", focus: 0.464, ear: [0, 0, 0, "#ff9a54"] },
+		{ id: "novel", name: "The herbarium (Chamber folk)", bpm: 84, tags: "reading book research study cat spring", focus: 0.765, ear: [0, 0, 0, "#ffd070"] },
 		{ id: "roast", name: "Rain check (Cafe jazz)", bpm: 82, tags: "coffee cafe city rain autumn", focus: 0.758, ear: [512, 101, 32, "#ffd06f"] },
-		{ id: "feed", name: "One more post (Chillhop)", bpm: 92, tags: "phone scrolling night social rain", focus: 0.746, ear: [160, 179, 46, "#ffa97d"] },
+		{ id: "feed", name: "One more post (Chillhop)", bpm: 92, tags: "phone scrolling night social rain", focus: 0.399, ear: [188, 123, 21, "#ffd485"] },
 		{ id: "sleeper", name: "Night train (Sleep)", bpm: 52, tags: "sleeping travel stars moon cozy", focus: 0.147, ear: [140, 144, 25, "#ffb259"] },
 		{ id: "fireside", name: "Ember blanket (Soft piano)", bpm: 68, tags: "sleeping cat fireplace cozy winter snow", focus: 0.714, ear: [431, 150, 20, "#ffb55c"] }
 	];
@@ -73,18 +73,21 @@
 				art.onerror = null;
 				art.src = "thumbs/listening/" + scene.id + ".webp";
 			};
-			art.src = "scenery/listening/" + scene.id + ".webp";
+			var layered = scene.id === "gym" || scene.id === "novel";
+			var poster = !SSO.listeningMotion && layered;
+			if (poster) art.onerror();
+			else art.src = "scenery/listening/" + scene.id + ".webp";
 			root.appendChild(art);
 			var reactive = c.sync !== "off";
 			var still = !c.speed && !reactive;
-			if (still && scene.id !== "gym" && scene.id !== "feed") return;
+			if (still && !layered) return;
 			var stage = K.scene(root, { transparent: true, fps: 30, paced: true, variableFps: "listening" });
 			var read, bpm = c.sync === "tempo" ? c.bpm : scene.bpm;
 			if (reactive && !ctx.preview && (c.sync === "mic" || c.sync === "share")) read = audioInput(root, c.sync);
 			var beat = { bass: 0, high: 0 };
 			var draw = effects(stage.g, scene, beat, art);
 			var wLast, hLast, lastCue = 0, painted = false;
-			var cueTime = { feed: [1.28, 18], novel: [5, 12], roast: [6, 12], sketch: [2, 16], workshop: [0.5, 16], gym: [1, 18] };
+			var cueTime = { feed: [5.9, 36], novel: [10, 26], roast: [6, 12], sketch: [2, 16], workshop: [0.5, 16], gym: [1, 18] };
 			var timing = cueTime[scene.id] || [4.5, 21];
 			stage.frame = function (g, dt, time) {
 				if (!art.naturalWidth || (still && painted && wLast === stage.cv.width && hLast === stage.cv.height)) return;
@@ -538,9 +541,6 @@
 					"M161 91L176 84L202 105L165 114Z",
 					"M163 97Q174 105 195 102Q181 109 166 101Z");
 				break;
-			case "feed":
-				blink(236, 145, "#955348", "M155 82L213 81L191 115L183 119Z", "M157 86Q184 102 217 97Q187 111 174 101Z");
-				break;
 			case "sketch":
 				blink(219, 134, "#b46b3f", "M161 83L192 98L170 118Z", "M162 89Q183 110 203 108Q178 116 165 101Z");
 				break;
@@ -553,7 +553,7 @@
 			light(ear[0], ear[1], ear[2] * 1.56, ear[2] * 1.56, ear[3], 0.2 * bass);
 			light(ear[0] - ear[2] * 0.49, ear[1] - ear[2] * 0.48, ear[2] * 0.48, ear[2] * 0.36, ear[3], 0.26 * high);
 		}
-		var animate = SSO.listeningMotion(g, scene.id, art, beat, face, light, steam, flight);
+		var animate = SSO.listeningMotion && SSO.listeningMotion(g, scene.id, art, beat, face, light, steam, flight);
 		return function (time) {
 			t = time;
 			var bass = beat.bass, high = beat.high;
@@ -814,8 +814,26 @@
 				water(387, 258, 64, 12, "#fff4ee");
 				break;
 			case "feed":
-				mask("M526 0H640V221H546L515 126Z"); rain(640, 240, 0.05); g.restore();
-				light(275, 203, 70, 65, "#ff9c42", 0.18 + 0.14 * bass);
+				mask("M340 0H482V111L340 114ZM505 0H640V110L505 111ZM340 123L482 119V222L387 215L386 153L340 151ZM506 121L640 118V130L614 149L573 167L559 220H506Z");
+				// Headlights pass behind the wet glass, briefly reflected on the sill.
+				x = 290 + (t * 61) % 780;
+				light(x, 177, 31, 18, "#ffcf86", .59);
+				light(x + 12, 177, 25, 16, "#ffdfa4", .48);
+				light(x, 205, 17, 30, "#ffb757", .31);
+				g.translate(332, 0); rain(322, 226, .023);
+				// Beads collect, slip and leave a thin trail on the pane.
+				for (i = 0; i < 49; i++) {
+					p = seeds[i];
+					a = (p.a + t * (.097 + .098 * p.z)) % 1;
+					y = 222 * p.y + 63 * a * a * a - 26;
+					x = 317 * p.x + .45 * sin(y * .29 + i);
+					var bead = Math.min(1, 7 * a, 7 * (1 - a));
+					line(x, y - a * 19, x, y, .95, "#b4d2ed", .21 * bead);
+					dot(x, y, .8, 1.18 + a, "#122242", .62 * bead);
+					dot(x - .16, y + .72, .44, .66, "#dbefff", .93 * bead);
+				}
+				g.restore();
+				light(28, 115, 73, 84, "#ffad51", .1 + .08 * bass);
 				break;
 			case "sketch":
 				drift("#fff4c3", 106);
@@ -827,8 +845,10 @@
 				light(48, 208, 78, 52, "#ffffb5", 0.13 + high * 0.11);
 				break;
 			case "novel":
-				steam(50, 157, 40); drift("#ffdc91", 102);
-				mask("M0 0H255V35H0Z"); petals(false); g.restore();
+				flight(92, 112, 242, 3.2);
+				mask("M170 189H364V232L250 266H184L231 238Z");
+				water(172, 186, 176, 78, "#fff4c9"); g.restore();
+				drift("#ffe7ab", 58);
 				break;
 			case "workshop":
 				steam(593, 225, 41);
@@ -846,12 +866,22 @@
 				steam(507, 257, 28);
 				break;
 			case "gym":
-				flight(144, 73, 340, 4.3);
-				water(158, 157, 70, 48, "#fff3bc");
+				flight(139, 113, 354, 3.42);
+				mask("M111 222L506 214L501 266L482 292L528 301L512 354H111Z");
+				water(387, 215, 118, 138, "#ffeeb6");
+				water(141, 232, 232, 110, "#b2f7fc");
+				g.restore();
+				light(458,202,98,82,"#ffbd62",.19+.035*sin(t*.53));
+				// A reflection travels around the spinning record.
+				a = t * TAU * 5/9;
+				dot(45+9*cos(a),292.8+.93*sin(a),1.3,.45,"#4c2b30",.89);
+				light(45+17*cos(a),292.8+2*sin(a),6,1.1,"#ffb672",.38);
 				break;
 			}
 			g.globalAlpha = 1;
-			return animate(t);
+			if (animate) return animate(t);
+			face();
+			return true;
 		};
 	}
 })();
