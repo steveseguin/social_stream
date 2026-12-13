@@ -214,11 +214,19 @@ async function desktopSession(model, getBytes, backend, createLocal) {
                     if (feeds.voice) request.speaker = Number(feeds.voice.data[0]);
                     else request.style = Array.from(feeds.style.data);
                 }
-                if (feeds.voice_prosody) {
-                    // Preserve Kale Nano's original .extra.bin order.
-                    request.extra = [...feeds.voice_prosody.data, ...feeds.voice_prosody_col.data, ...feeds.voice_sound.data,
+                if (feeds.voice_sound) {
+                    // Preserve Kale's .extra.bin layout. Tiny replaces the two
+                    // Nano prosody inputs with word-level sentence context.
+                    request.extra = [...feeds.voice_sound.data,
                         feeds.voice_pitch_floor.data[0], feeds.voice_clamp_tail.data[0],
                         feeds.voice_clamp_thr.data[0], feeds.voice_unvoice_hz.data[0]];
+                    if (feeds.ettin_ids) {
+                        request.ettinIds = Array.from(feeds.ettin_ids.data, Number);
+                        request.wordIndices = Array.from(feeds.widx.data, Number);
+                        request.wordWeights = feeds.wavg.data;
+                    } else {
+                        request.extra.unshift(...feeds.voice_prosody.data, ...feeds.voice_prosody_col.data);
+                    }
                 }
                 let result = await desktopRequest(request);
                 // The shared session may have expired or been evicted by another dock.
@@ -237,10 +245,16 @@ async function desktopSession(model, getBytes, backend, createLocal) {
 }
 
 async function createSession(source, provider, cpuModel, backend = ort, preferNative = false) {
+    // Nano Edge owns three browser sessions and their original files. Only
+    // assemble the combined upload when a desktop session needs the bytes.
+    if (cpuModel === 'nanoedge') {
+        const local = async () => source.createLocal(await inferenceRuntime(false));
+        return source.digest ? desktopSession(source.digest, source.load, backend, local) : local();
+    }
     const settings = { executionProviders: [provider], graphOptimizationLevel: 'all' };
     if (cpuModel === 'piper') settings.enableMemPattern = false;
-    // Kokoro, Kitten 0.8 and Melo supply their pinned digest up front. Other
-    // adapters pass final graph bytes, including any compatibility edits.
+    // Some adapters supply their pinned digest up front. Others pass final
+    // graph bytes, including any compatibility edits.
     let bytes = source.load ? null : source, digest;
     async function getBytes() {
         if (!bytes) bytes = await source.load();
@@ -348,8 +362,7 @@ async function initialize(options, progress, recovery) {
         const onnx = !['mesm', 'phonon', 'sano'].includes(options.engine);
         const load = async () => {
             const [{ loadCompactVoice }, backend] = await Promise.all([
-                import('./compact-engines.js'), onnx ? inferenceRuntime(device === 'webgpu',
-                    ['kittenmini', 'kittenpico', 'paradee', 'kale', 'piper'].includes(options.engine)) : null,
+                import('./compact-engines.js'), onnx ? inferenceRuntime(device === 'webgpu', true) : null,
                 // Piper needs the pronunciation data even for the first short greeting.
                 options.engine === 'piper' ? loadLanguageModule() : null
             ]);

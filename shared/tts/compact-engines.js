@@ -170,7 +170,7 @@ async function paradee(load, create, multilingualPhonemes) {
     };
 }
 
-async function singleGraph(engine, load, firstVoice, create, multilingualPhonemes) {
+async function singleGraph(engine, load, firstVoice, create, multilingualPhonemes, native) {
     const mini = engine === 'kittenmini';
     const kitten = mini || engine === 'kittenpico';
     let language = firstVoice.slice(0, 2);
@@ -202,15 +202,9 @@ async function singleGraph(engine, load, firstVoice, create, multilingualPhoneme
         }
         return { styles, feeds };
     });
-    // Kale's first line also needs two voice files. Load them alongside
-    // the graph so a completed preload is ready to speak.
-    const [weights, config, firstPack] = await Promise.all([
-        load(graphFile), load(kitten ? 'vocab.json' : 'tokenizer.json'),
-        kitten ? loadPack(language) : table(firstVoice)
-    ]);
-    const vocabulary = JSON.parse(new TextDecoder().decode(config));
-    if (kitten) {
-        pack = firstPack;
+    async function loadWeights() {
+        const weights = await load(graphFile);
+        if (!kitten) return weights;
         // ONNX Runtime Web has no float64 CumSum. The pinned int8 graphs have
         // the same Cast before this sum. Verify the node and change DOUBLE to FLOAT.
         const bytes = new Uint8Array(weights);
@@ -220,7 +214,19 @@ async function singleGraph(engine, load, firstVoice, create, multilingualPhoneme
             throw new Error('Unexpected Kitten TTS 2 model.');
         }
         bytes[offset + cast.length - 1] = 1;
+        return weights;
     }
+    // A second desktop dock can reuse the verified Mini graph without reading
+    // another 83 MB. The digest includes the existing CumSum adjustment.
+    const [weights, config, firstPack] = await Promise.all([
+        native && mini ? {
+            digest: '96a06a7066bc7f2f7619decc3071287fd139ecf1959cb8fe0a0ae887979b2a36',
+            load: loadWeights
+        } : loadWeights(),
+        load(kitten ? 'vocab.json' : 'tokenizer.json'), kitten ? loadPack(language) : table(firstVoice)
+    ]);
+    const vocabulary = JSON.parse(new TextDecoder().decode(config));
+    if (kitten) pack = firstPack;
     const graph = await create(weights);
     return async function(text, emit, voice) {
         const lang = kitten && !voice.startsWith('en-') ? voice.slice(0, 2) : (voice === 'amy' || voice === 'jack' ? 'b' : 'a');
@@ -253,7 +259,7 @@ function noiseInputs(length) {
     return { noise: floats(noise, [1, length]), jitter: floats(jitter, [1, length]) };
 }
 
-async function nanoEdge(load, loadKokoroVoice, create, runtime) {
+async function nanoEdge(load, loadKokoroVoice, create, runtime, createCpuSession) {
     const table = speakerTables(async voice => new Float32Array(await loadKokoroVoice(voice)));
     async function graphData(name) {
         const filename = name + '.onnx';
@@ -262,26 +268,48 @@ async function nanoEdge(load, loadKokoroVoice, create, runtime) {
         const [weights, external] = await Promise.all([graphBytes, load('onnx/' + filename + '.data')]);
         return [weights, [{ path: filename + '.data', data: new Uint8Array(external) }]];
     }
-    // Fetch independent files together. Initialize the three sessions sequentially on one WASM heap.
-    const [config, encoderData, frameData, decoderData] = await Promise.all([
-        load('config.json'), graphData('text_encoder'), graphData('text_frames'), graphData('decoder')
-    ]);
+    // A warm desktop session already has all three graph/data pairs.
+    let files;
+    const graphs = () => files ||= Promise.all(['text_encoder', 'text_frames', 'decoder'].map(graphData));
+    const [config] = await Promise.all([load('config.json'), createCpuSession ? null : graphs()]);
     const { vocab, tags } = JSON.parse(new TextDecoder().decode(config));
-    const encoder = await create(...encoderData);
-    const frames = await create(...frameData);
-    const decoder = await create(...decoderData);
+    async function createLocal(backend = ort) {
+        ort = backend;
+        // Initialize sequentially on one WASM heap. The parent owns all three sessions.
+        const [encoderData, frameData, decoderData] = await graphs();
+        const encoder = await create(...encoderData);
+        const frames = await create(...frameData);
+        const decoder = await create(...decoderData);
+        return {
+            async run({ input_ids: ids, style, speed }) {
+                // SSN has no part-of-speech tagger. Use the model's unknown tag for words.
+                const tagIds = Array.from(ids.data, id => Number(id) === vocab[' '] ? tags['<sp>'] : 0);
+                const encoded = await encoder.run({ ids, tags: ints(tagIds), style, speed });
+                const count = encoded.dur.data.reduce((sum, n) => sum + Number(n), 0);
+                if (count < 1 || count > 2400) return false;
+                const features = await frames.run({ ...encoded, style, frames: floats(new Float32Array(count)) });
+                const output = await decoder.run({ ...features, style, ...noiseInputs(features.f0.data.length * 300) });
+                return { waveform: output.audio };
+            }
+        };
+    }
+    const session = createCpuSession ? await createCpuSession({
+        // The desktop encoder uses this revision's space ID and tag.
+        digest: vocab[' '] === 16 && tags['<sp>'] === 1 ?
+            'b408844964560e019a60614736f526425cba70aeead6ebbf8c5eef62498c965f' : null,
+        async load() {
+            const pairs = await graphs();
+            return new Blob(pairs.flatMap(([graph, external]) => [graph, external[0].data])).arrayBuffer();
+        },
+        createLocal
+    }, 'wasm', 'nanoedge', ort) : await createLocal();
     return async function(text, emit, voice) {
         const [styles, ids] = await Promise.all([table(voice), tokens(text, voice[0], vocab)]);
         if (!ids) return false;
         const style = styleRow(styles, ids.length - 3);
-        // SSN's phonemizer has no part-of-speech tagger. Use the model's unknown tag for words.
-        const tagIds = ids.map(id => id === vocab[' '] ? tags['<sp>'] : 0);
-        const encoded = await encoder.run({ ids: ints(ids), tags: ints(tagIds), style, speed: floats(Float32Array.of(1)) });
-        const count = encoded.dur.data.reduce((sum, n) => sum + Number(n), 0);
-        if (count < 1 || count > 2400) return false;
-        const features = await frames.run({ ...encoded, style, frames: floats(new Float32Array(count)) });
-        const output = await decoder.run({ ...features, style, ...noiseInputs(features.f0.data.length * 300) });
-        emit(output.audio.data);
+        const output = await session.run({ input_ids: ints(ids), style, speed: floats(Float32Array.of(1)) });
+        if (!output) return false;
+        emit(output.waveform.data);
     };
 }
 
@@ -304,12 +332,14 @@ export async function loadCompactVoice(options, download, runtime, kokoroBase, m
     }
 
     const graphs = [];
+    const native = options.nativeCpu && provider === 'wasm' && createCpuSession;
     async function create(bytes, externalData) {
         const settings = { executionProviders: provider === 'wasm' ? ['wasm'] : [provider, 'wasm'], graphOptimizationLevel: 'all' };
         if (engine === 'piper') settings.enableMemPattern = false;
         if (externalData) settings.externalData = externalData;
-        const graph = ['kittenmini', 'kittenpico', 'paradee', 'kale', 'piper'].includes(engine) && provider === 'wasm' && createCpuSession ?
-            await createCpuSession(bytes, provider, engine, backend) : await ort.InferenceSession.create(bytes, settings);
+        // Nano Edge manages its three browser sessions as one desktop model.
+        const graph = native && engine !== 'nanoedge' ?
+            await native(bytes, provider, engine, backend) : await ort.InferenceSession.create(bytes, settings);
         graphs.push(graph);
         return graph;
     }
@@ -318,18 +348,21 @@ export async function loadCompactVoice(options, download, runtime, kokoroBase, m
         if (engine === 'piper') return { release, ...await piper(load, voice, create, multilingualPhonemes) };
         let speak;
         if (engine === 'nanoedge') {
-            speak = await nanoEdge(load, name => download(kokoroBase + 'voices/' + name + '.bin'), create, runtime);
+            speak = await nanoEdge(load, name => download(kokoroBase + 'voices/' + name + '.bin'), create, runtime, native);
         } else if (engine === 'paradee') {
             speak = await paradee(load, create, multilingualPhonemes);
         } else if (engine === 'kaletiny') {
             const { loadKale } = await import('../../thirdparty/neural-tts/kale/kale-tts.js');
-            const model = await loadKale(ort, create, load);
+            const model = await loadKale(ort, create, name => native && name === 'kale-tts-1-tiny.onnx' ? {
+                digest: '8f255ef6f2b22c130cce15bdf92c5d420a821b2e5e39dbdef34064d52d6dc495',
+                load: () => load(name)
+            } : load(name));
             await model.preload(data);
             speak = async (text, emit, name) => {
                 for await (const part of model.stream(text, { voice: catalog[name][1] })) emit(part.audio);
             };
         } else {
-            speak = await singleGraph(engine, load, voice, create, multilingualPhonemes);
+            speak = await singleGraph(engine, load, voice, create, multilingualPhonemes, native);
         }
         return {
             release,
