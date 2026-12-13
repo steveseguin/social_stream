@@ -313,11 +313,13 @@
         this.threads = threads;
         if (!this.worker) {
             const worker = this.worker = startWorker();
+            this.workerUsesGPU = false;
             worker.onmessage = function(event) {
                 const data = event.data, job = self.pending;
                 if (self.worker !== worker || !job || data.id !== job.id) return;
                 if (data.progress) {
-                    if (data.progress.gpuInference) job.gpuInference = true;
+                    if (data.progress.device) self.workerUsesGPU = data.progress.device === 'webgpu';
+                    if (data.progress.gpuInference) job.gpuInference = self.workerUsesGPU = true;
                     if (data.progress.gpuSection) {
                         // A stalled driver can leave the worker waiting indefinitely. Never replay
                         // a section once any audio from this job has reached the player.
@@ -408,6 +410,10 @@
                     const language = auto ? await identify(self, options.text) : undefined;
                     if (self.pending !== job) return;
                     const group = !!(options.adaptive && self.group);
+                    // A warm graph can start GPU work before the first progress
+                    // event reaches us. An immediate Skip or Clear must drain it
+                    // through the same cancellation path as a running GPU pass.
+                    job.gpuInference = self.workerUsesGPU;
                     self.worker.postMessage({ id: job.id, options: { ...options, group, language } });
                 } catch (error) { clearTimeout(job.timer); self.pending = null; reject(error); }
             }
