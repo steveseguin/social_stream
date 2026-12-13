@@ -5066,6 +5066,11 @@
 
 			var reversed = false;
 
+			// Check the scroll mode before reading row heights or scroll dimensions that can force layout.
+			function canAutoScroll() {
+				return forceAutoscroll || (!manualScrollMode && !reversed);
+			}
+
 			function shouldAutoScrollToBottom(scrollHeight, scrollTop, clientHeight, threshold) {
 				if (forceAutoscroll) {
 					return true;
@@ -6633,8 +6638,7 @@
 
 			if (alignbottom || fadetop) {
 				const scrollOutputToBottom = () => {
-					if (reversed && !forceAutoscroll) {
-					} else {
+					if (canAutoScroll()) {
 						var delta = 0;
 						if (getById("output").lastChild) {
 							delta = parseInt(getById("output").lastChild.clientHeight);
@@ -6657,8 +6661,7 @@
 				}, true);
 			} else {
 				const ro = new ResizeObserver(entries => {
-					if (reversed && !forceAutoscroll) {
-					} else {
+					if (canAutoScroll()) {
 						var delta = 0;
 						if (getById("output").lastChild) {
 							delta = parseInt(getById("output").lastChild.clientHeight);
@@ -11393,7 +11396,7 @@
 						node.remove();
 					}
 				}
-				if (!(reversed && !forceAutoscroll)) {
+				if (canAutoScroll()) {
 					if (alignbottom || fadetop) {
 						if (shouldAutoScrollToBottom(getById("output").scrollHeight, getById("output").scrollTop, getById("output").clientHeight, autoScrollCatch)) {
 							jumptoBottom2()

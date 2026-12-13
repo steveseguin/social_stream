@@ -10061,6 +10061,23 @@ function validateRoomId(roomId) {
 
 let overlayPreviewSequence = 0;
 
+function multiAlertSoundVolume() {
+    const enabled = document.querySelector('[data-param25="beepvolume"]');
+    const volume = document.querySelector('[data-numbersetting25="beepvolume"]');
+    return enabled && enabled.checked && volume ? Number(volume.value) / 100 : 0.35;
+}
+
+function setMultiAlertSound(input, value) {
+    input.value = value;
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+    const enabled = document.querySelector('[data-param25="beep"]');
+    if (enabled && !enabled.checked) {
+        enabled.checked = true;
+        enabled.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+}
+
 function attachMultiAlertSoundLibrary(inputId, alertType) {
     const input = document.getElementById(inputId);
     if (!input || !window.SSNSoundLibrary || document.getElementById(inputId + '-library')) return;
@@ -10095,21 +10112,8 @@ function attachMultiAlertSoundLibrary(inputId, alertType) {
             'multi-alert-hypesound': 'Hype train sound'
         })[inputId] || '🔊 Sound (optional)',
         getValue: () => input.value,
-        setValue: value => {
-            input.value = value;
-            input.dispatchEvent(new Event('input', { bubbles: true }));
-            input.dispatchEvent(new Event('change', { bubbles: true }));
-            const enabled = document.querySelector('[data-param25="beep"]');
-            if (enabled && !enabled.checked) {
-                enabled.checked = true;
-                enabled.dispatchEvent(new Event('change', { bubbles: true }));
-            }
-        },
-        getVolume: () => {
-            const enabled = document.querySelector('[data-param25="beepvolume"]');
-            const volume = document.querySelector('[data-numbersetting25="beepvolume"]');
-            return enabled && enabled.checked && volume ? Number(volume.value) / 100 : 0.35;
-        }
+        setValue: value => setMultiAlertSound(input, value),
+        getVolume: multiAlertSoundVolume
     });
     if (alertType && typeof alertType !== 'string') alertType.addEventListener('change', picker.sync);
 }
@@ -15622,6 +15626,18 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 
 	document.addEventListener('keydown', function(e) {
 		if (document.getElementById('panelEditor').open) return;
+		if (e.key === 'Tab' && !e.defaultPrevented && document.documentElement.classList.contains('toolbar-popup')) {
+			// Let the browser move focus first. It can leave the new control under the sticky toolbar.
+			requestAnimationFrame(function() {
+				var control = document.activeElement;
+				if (!control || control === e.target || !control.closest('#popupTabPanel') || control.closest('dialog')) return;
+				// Measure the visible label or switch instead of its hidden checkbox.
+				if (control.classList.contains('collapsible-input')) control = control.nextElementSibling || control;
+				control = control.closest('.switch') || control;
+				var offset = control.getBoundingClientRect().top - document.getElementById('popupSearchToolbar').getBoundingClientRect().bottom;
+				if (offset < 0) restorePopupScrollTop(getPopupScrollTop() + offset - 6);
+			});
+		}
 		if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && (e.key === 'f' || e.key === 'F')) {
 			e.preventDefault();
 			openPopupSearch();
@@ -17507,6 +17523,26 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 			};
 		}
 	});
+
+	const themeButton = document.getElementById('multi-alert-sound-themes');
+	if (themeButton && window.SSNSoundLibrary) {
+		themeButton.addEventListener('click', () => {
+			const status = document.getElementById('multi-alert-theme-status');
+			status.textContent = '';
+			const inputs = {};
+			alertSoundUploads.forEach(({inputId, alertType}) => {
+				if (alertType) inputs[alertType] = document.getElementById(inputId);
+			});
+			window.SSNSoundLibrary.browseThemes({
+				assigned: Object.keys(inputs).filter(type => inputs[type].value),
+				getVolume: multiAlertSoundVolume,
+				setTheme: values => {
+					Object.keys(values).forEach(type => setMultiAlertSound(inputs[type], values[type]));
+					status.textContent = 'Sounds updated. Copy the updated Multi-Alerts link into OBS.';
+				}
+			}, themeButton, status);
+		});
+	}
 
 	const hostedMediaUploads = [
 		{ btnId: 'uploadDefaultAvatarBtn', inputId: 'default_avatar' },

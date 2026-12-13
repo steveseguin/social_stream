@@ -283,46 +283,13 @@
         </header>
         <div class="content">
             <section>
-                <h2>0. Quick Orientation</h2>
-                <div class="panel">
-                    <strong>Event Flow</strong> is a node-based editor. Each line carries a message payload plus a boolean state (<em>true</em> = continue, <em>false</em> = stop). Use <strong>sources</strong> to inject events, <strong>logic nodes</strong> to filter decisions, and <strong>actions</strong> to make things happen (send chat, control overlays, relay messages, etc.).
-                </div>
-                <div class="callout">
-                    Need to remember participants, check later eligibility, run a unique-user draw, or clear one named list? Open the <a href="user-memory-guide.html">User Memory guide</a> for the shared-state model, screenshots, and an importable example.
-                </div>
-                <h3 id="what-is-event-flow">What is this editor?</h3>
-                <p>The Event Flow editor is the “advanced automation” layer for Social Stream Ninja. It sits above the simple popup switches and lets you script your own routing logic. Use it when you need to:</p>
-                <ul>
-                    <li>Relay chat between services with filters (e.g., mirror Twitch to Discord but block commands).</li>
-                    <li>Build loyalty-based commands, keyword games, or raffle gating with AND/OR/NOT logic.</li>
-                    <li>Trigger custom overlays, audio, OBS scenes, or webhooks based on data you enrich in the flow.</li>
-                    <li>Mix multiple platforms inside a single automation (Kick + Twitch + YouTube routed through one flow).</li>
-                </ul>
-                <p>Think of the popup as “quick presets” and Event Flow as the toolkit for bespoke workflows.</p>
-                <div class="grid">
-                    <div class="card">
-                        <h4>Launch + Basics</h4>
-                        <ul>
-                            <li>Open the Event Flow editor from the main dashboard's menu (desktop or extension).</li>
-                            <li>Every project is saved locally until exported. Use <code>Export</code> to back up or share.</li>
-                            <li>Work inside canvases called <em>flows</em>. Each flow can subscribe to multiple platforms at once.</li>
-                        </ul>
-                    </div>
-                    <div class="card">
-                        <h4>Nodes at a Glance</h4>
-                        <ul>
-                            <li><strong>Inputs</strong> (left ports) expect the message context.</li>
-                            <li><strong>Outputs</strong> (right ports) emit the same context plus any edits.</li>
-                            <li>Logic nodes may emit both the <code>true</code> channel and an optional <code>false</code> channel.</li>
-                        </ul>
-                    </div>
-                    <div class="card">
-                        <h4>Payload Structure</h4>
-                        <p>Every message carries a JSON object. Mandatory keys follow <a href="../docs/event-reference.html" target="_blank" rel="noopener">docs/event-reference.html</a> (platform, type, chatname, chatmessage, etc.). Attach custom data under <code>meta</code>.</p>
-                    </div>
-                </div>
+                <h2 id="what-is-event-flow">Build a flow</h2>
+                <p><a href="getting-started.html">Getting started with screenshots</a> &middot; <a href="getting-started.html#recipes">Download examples</a> &middot; <a href="node-reference.html">Search the node reference</a></p>
+                <p>Open <strong>Event Flow Editor</strong> in the desktop menu. In the extension popup, choose <strong>Alerts &rarr; Flow actions &rarr; Open Event Flow Editor</strong>.</p>
+                <p>Drag a trigger and an action onto the canvas. Connect the bottom dot of the trigger to the top dot of the action. Click either node to edit it or open <strong>Node help</strong> for that type.</p>
+                <p>For a shared list of viewers, see the <a href="user-memory-guide.html">User Memory guide</a>.</p>
                 <h3 id="every-flow-needs-a-trigger">Every flow starts with a trigger</h3>
-                <p>Action nodes (green) never run on their own. They only fire when a trigger node (blue) above them evaluates <code>true</code>. A flow built only from actions chained together looks valid but is permanently idle, because nothing ever starts the chain. Node names describe what the node <em>does</em>, not when it happens: <em>Feature Message</em> features a message when the flow reaches it. It does not fire when you feature a message elsewhere.</p>
+                <p>Connect actions to a trigger, directly or through other nodes. For example, <strong>Feature Message</strong> tells the Dock to feature the current message. Featuring a message in the Dock does not start that node.</p>
                 <div class="two-col">
                     <figure class="screenshot">
                         <img src="img/flow-missing-trigger.png" alt="Two action nodes chained together with no trigger node">
@@ -411,105 +378,50 @@
             </section>
 
             <section>
-                <h2>1. What Moves Through a Node?</h2>
-                <p>The Event Flow runtime passes two things through every wire:</p>
-                <ol>
-                    <li><strong>Payload</strong> – the event or message data object.</li>
-                    <li><strong>Gate signal</strong> – a <em>true</em>/<em>false</em> bit telling the next node whether to run.</li>
-                </ol>
-                <div class="panel">
-                    <strong>If a node outputs false:</strong> downstream nodes stop executing unless they receive input on a separate branch (for example, the <code>false</code> socket on a Condition node). That makes it easy to build fallback logic without duplicating whole flows.
-                </div>
-                <h3>Input Expectations</h3>
-                <ul>
-                    <li><strong>Event Sources</strong> (Twitch Message, Timers, Manual Trigger, etc.) ignore upstream input. They generate their own payload and always emit <code>true</code> unless the node itself errors.</li>
-                    <li><strong>Transform &amp; Logic Nodes</strong> read the payload and may rewrite fields, set state, or flip the gate signal to <code>false</code>.</li>
-                    <li><strong>Action Nodes</strong> fire only when the gate remains <code>true</code>. They can still output an updated payload if you want to keep chaining actions.</li>
-                </ul>
-                <h3>Output Patterns</h3>
+                <h2>1. What moves through a node?</h2>
+                <p>A trigger checks an incoming message or event. Its result is <code>true</code> for a match and <code>false</code> otherwise. A matching path can run an action, such as adding a prefix. Later actions on that path can use the updated message.</p>
+                <p>For chat, <code>type</code> identifies the source, <code>chatname</code> names the sender and <code>chatmessage</code> contains the text. Other events can carry different fields. See the <a href="../docs/event-reference.html">event reference</a>.</p>
+                <p>Use the bottom dot to connect more than one action. To choose between two outcomes, use a NOT Gate for the opposite result. See <a href="#random-branches">the two-sound example</a>.</p>
+            </section>
+
+            <section>
+                <h2>2. Logic gates</h2>
+                <p>Drag the output of each check to the same input dot on an AND or OR gate. The checks apply to the same incoming event.</p>
                 <div class="grid">
                     <div class="card">
-                        <h4>Single Output</h4>
-                        <p>Most nodes expose one output. Whatever enters (payload + gate) exits unchanged unless the node edits it.</p>
+                        <h4>AND Gate</h4>
+                        <p>All connected checks must pass. Use this for a <a href="getting-started.html#mods">moderator-only command</a>.</p>
                     </div>
                     <div class="card">
-                        <h4>True/False Outputs</h4>
-                        <p>Condition, Compare, Regex, and Logic nodes emit two ports. <em>True</em> continues through the green port; <em>false</em> becomes available on the gray/red port.</p>
+                        <h4>OR Gate</h4>
+                        <p>At least one check must pass. Use this to accept either of two chat commands.</p>
                     </div>
                     <div class="card">
-                        <h4>Pass-Through vs. Override</h4>
-                        <p>Some nodes (Set Variable, Math, Text Replace) mutate the payload but still forward the <em>true</em>/<em>false</em> state from their input. Others (NOT, AND, OR) recalculate the boolean themselves.</p>
+                        <h4>NOT Gate</h4>
+                        <p>Connect one check to invert its result. If the input is unconnected, the gate stays false.</p>
                     </div>
                 </div>
             </section>
 
             <section>
-                <h2>2. Logic Node Cheatsheet</h2>
-                <p>These blocks answer the most common "What does true/false mean?" questions.</p>
-                <div class="grid">
-                    <div class="card">
-                        <h4>NOT</h4>
-                        <ul>
-                            <li>Inputs: 1 boolean (true/false) derived from the previous node.</li>
-                            <li>Outputs: the inverted boolean plus the untouched payload.</li>
-                            <li><strong>Default behavior:</strong> If nothing is connected to the NOT input it evaluates to <code>false</code>, so the output is <code>true</code>.</li>
-                        </ul>
-                        <div class="panel">
-                            <strong>Example:</strong> Place NOT after "Contains Keyword" to trigger an alert when a viewer <em>does not use the keyword.</em>
-                        </div>
-                    </div>
-                    <div class="card">
-                        <h4>AND</h4>
-                        <ul>
-                            <li>Inputs: two or more boolean signals (A, B, ...). You can leave extra ports empty.</li>
-                            <li>Outputs: <code>true</code> only if all connected inputs equal <code>true</code>.</li>
-                            <li>Use AND when multiple conditions must be satisfied simultaneously ("is subscriber" <em>and</em> "chat message contains !raffle").</li>
-                        </ul>
-                    </div>
-                    <div class="card">
-                        <h4>OR</h4>
-                        <ul>
-                            <li>Emits <code>true</code> if <strong>any</strong> connected input is true.</li>
-                            <li>Great for multi-platform triggers: feed Twitch + YouTube message nodes into a single OR, then unify the downstream action.</li>
-                        </ul>
-                    </div>
-                </div>
-                <div class="callout tip">
-                    <strong>Do I always need an AND node?</strong><br>
-                    No. Many nodes already provide all-in-one filters (for example "Filter User Level" + "Contains Text"). Use AND only when the built-in options do not cover your combination, or when you want a reusable logic junction that other branches can share.
-                </div>
-                <div class="callout.warn">
-                    <strong>NOT &amp; empty inputs:</strong> A floating NOT node will still output <code>true</code>. Keep it wired to something meaningful or disable the node so it does not accidentally unblock a flow.
-                </div>
-            </section>
-
-            <section>
-                <h2>3. Example Micro-Flows</h2>
-                <h3>A. Auto-reply Unless the Message Is a Command</h3>
-                <div class="diagram">
-Twitch Message ──▶ Regex Match "^!" ─┐
-                                   │
-                                   ├─false──▶ Auto Reply ("Thanks for chatting!")
-                                   │
-                                   └─true──▶ Do nothing
-                </div>
-                <p>Here the Regex node emits <code>true</code> when the message is a command. We route the <code>false</code> socket to our reply, so regular chatters get an acknowledgement while commands simply pass through.</p>
-                <h3>B. Require Multiple Checks with AND</h3>
-                <div class="diagram">
-YouTube Message ──▶ Contains "!queue" ─▶ AND ─▶ Relay to Discord
-Gifted Membership ─▶ User Role = Member ──▲
-                </div>
-                <p>The AND node ensures only members using the right keyword relay to Discord. Both branches send their boolean result to the AND node; the payload from the <em>first branch</em> continues downstream.</p>
-                <h3>C. NOT Node to Block Repeat Alerts</h3>
-                <div class="diagram">
-Event Payload ─▶ State Check (isAlertMuted)
-                 └─false─▶ NOT ─▶ Play Celebration
-                </div>
-                <p><code>State Check</code> outputs a value of <code>true</code> when the alert is muted. By inverting that result, the NOT node makes sure we only play the celebration when the flag is <code>false</code>.</p>
-                <h3>D. Randomly Play One of Two Sounds</h3>
+                <h2>3. Example flows</h2>
+                <h3>A. Tag questions</h3>
+                <div class="diagram">Message Ends With (?) &rarr; Add Prefix ([Q] )</div>
+                <p><a href="getting-started.html#first">Build and test this flow</a> without posting anything to chat.</p>
+                <h3>B. Match two commands</h3>
+                <div class="diagram">Message Equals (!hype) ──┐
+                         ├── OR Gate ── Play Audio Clip
+Message Equals (!yay) ───┘</div>
+                <p>Both commands play the same clip. Keep the Flow Actions overlay open for playback.</p>
+                <h3>C. Mark links from non-moderators</h3>
+                <div class="diagram">Contains Link ────────────────┐
+                              ├── AND Gate ── Add Prefix ([Link] )
+User Role (Moderator) ── NOT ─┘</div>
+                <p>The NOT Gate passes when the moderator flag is absent. The AND Gate requires a link as well.</p>
+                <h3 id="random-branches">D. Randomly Play One of Two Sounds</h3>
                 <figure class="screenshot">
                     <img src="img/flow-random-two-sounds.png" alt="Flow using a RANDOM gate, NOT gate, and AND gate to play one of two audio clips at random">
-                    <figcaption>A 50/50 coin flip between two audio clips. The RANDOM gate rolls once per matching message: when it passes, sound A plays; when it fails, the NOT gate flips the result and the AND gate lets sound B play instead.</figcaption>
+                    <figcaption>For sound alone, you can also <a href="getting-started.html#random">choose a random set in one Play Audio Clip node</a>. The RANDOM gate rolls once per matching message: when it passes, sound A plays; when it fails, the NOT gate flips the result and the AND gate lets sound B play instead.</figcaption>
                 </figure>
                 <div class="diagram">
 Trigger ──▶ RANDOM (50%) ──▶ Play Sound A
@@ -533,44 +445,16 @@ Trigger ──────────────────▲
                 </div>
                 <ul>
                     <li><strong>Avoid duplicate relay systems.</strong> Disable global Relay all when using equivalent Event Flow routes, and check for other services bridging the same chats. Custom metadata is not guaranteed to survive a trip through a platform chat.</li>
-                    <li><strong>Use Debounce or Cooldown nodes</strong> for alerts that should only fire once every X seconds.</li>
-                    <li><strong>Break cycles intentionally.</strong> If two branches feed each other, add a logic node that checks a state variable ("currentlyRelaying") so the flow exits early when the flag is set.</li>
+                    <li><a href="getting-started.html#limit">Add a Rate Limiter</a> before the alert to space out repeated triggers.</li>
                 </ul>
             </section>
 
             <section>
-                <h2>5. Inputs, Outputs, and Practical Questions</h2>
-                <div class="grid">
-                    <div class="card">
-                        <h4>What comes into a node?</h4>
-                        <ul>
-                            <li>The full message payload.</li>
-                            <li>The gate bit (<code>true</code>/<code>false</code>).</li>
-                            <li>Optional context (state variables, timers) that the node asks for explicitly.</li>
-                        </ul>
-                    </div>
-                    <div class="card">
-                        <h4>What leaves a node?</h4>
-                        <ul>
-                            <li>The same payload unless the node edits it.</li>
-                            <li>A recalculated gate bit (logic nodes) or passthrough bit (actions).</li>
-                            <li>Most side effects (like sending chat) do not alter the payload, but points actions can attach status fields such as <code>pointsTotal</code> or <code>pointsSpendError</code> for downstream logic.</li>
-                        </ul>
-                    </div>
-                    <div class="card">
-                        <h4>When to branch?</h4>
-                        <p>Whenever you want to react differently to <code>true</code> vs <code>false</code>. Drag a wire from the colored output you need (green = true, gray/red = false) to the next node.</p>
-                    </div>
-                </div>
-                <div class="panel">
-                    <strong>Remember:</strong> If you do nothing with a <code>false</code> output, the flow simply ends there. That is perfect for filters ("block everything that fails the check") but do not forget to connect the <code>false</code> path if you need fallbacks.
-                </div>
-                <h3>Common Q &amp; A</h3>
+                <h2>5. Practical questions</h2>
                 <ul>
-                    <li><strong>Do I have to use AND for every pair of filters?</strong> No. Many nodes include multiple checks (for example, the basic Message Filter supports keyword + role). Use AND only for advanced combinations or when merging signals from different nodes.</li>
-                    <li><strong>How do true/false values reach the NOT node?</strong> Any node with a green output emits <code>true</code> by default. When a condition fails, it emits <code>false</code>. Connect that wire into NOT to invert the result.</li>
-                    <li><strong>Can a node emit a payload even if it returns false?</strong> Yes. The payload still travels through the false output; it is up to you to decide where that branch should go.</li>
-					<li><strong>How do I match TikTok Team members?</strong> Choose <em>TikTok Team Member</em> in the User Role node. It recognizes TikTok Fan Club/team levels and badges on the incoming message and does not depend on Main Chat Overlay settings.</li>
+                    <li><strong>Does a failed check hide a message?</strong> It only prevents the connected action from running. Use Block Message on a matching path to hide a message in SSN.</li>
+                    <li><strong>Can I use a previous message in a later check?</strong> Use a <a href="state-nodes-guide.html">state node</a> to count events, control a switch or remember viewers.</li>
+                    <li><strong>How do I match TikTok Team members?</strong> Choose <em>TikTok Team Member</em> in the User Role node. It recognizes TikTok Fan Club/team levels and badges on the incoming message and does not depend on Main Chat Overlay settings.</li>
 					<li><strong>How do I limit TikTok TTS to Team level 10 or higher?</strong> Choose <em>Compare Property → TikTok Team Level</em>, <em>Greater or equal (&gt;=)</em>, and <em>10</em>. Connect this and a <em>From Source → TikTok</em> condition to an <em>AND</em> node, then connect AND to <em>Speak Text</em>. This reads <code>meta.teamMemberLevel</code>, which native TikTok connectors and Standard capture supply when numeric Fan Club data is available. Image-only badges cannot provide an exact level; messages without the field do not match. Use <em>Test Flow → TikTok Team Level</em> to try levels below and above your minimum. Disable any separate automatic TTS if this flow should be the only reader.</li>
 					<li><strong>Can each Speak Text node use a different voice?</strong> Yes. Enter a provider-supported voice name or ID in <em>Voice Override</em>, or leave it blank to use the Flow Actions TTS default.</li>
                 </ul>
@@ -578,7 +462,7 @@ Trigger ──────────────────▲
 
             <section id="template-variables">
                 <h2>6. Template Variables Reference</h2>
-                <p>Several action nodes (Show Text, Set Text Source, Send Message, Relay Chat, TTS Speak, Call Webhook, Print Thermal Label) support <strong>template variables</strong> that get replaced with event data at runtime. Wrap variable names in curly braces like <code>{username}</code>.</p>
+                <p>Several action nodes (Show Text, Set Text Source, Send Message, Relay Chat, Speak Text, Call Webhook, Print Thermal Label) support <strong>template variables</strong> that get replaced with event data at runtime. Wrap variable names in curly braces like <code>{username}</code>.</p>
 
                 <h3>Core Variables (backward compatible)</h3>
                 <table class="var-table">
@@ -645,8 +529,8 @@ Trigger ──────────────────▲
             <section>
                 <h2>7. Best Practices Checklist</h2>
                 <ul>
-                    <li><strong>Name &amp; color</strong> your nodes so future-you knows which branch is which.</li>
-                    <li><strong>Test with the built-in simulator</strong> (Send Test Event) before pushing a flow live.</li>
+                    <li>Use <strong>Display Name</strong> to label nodes by purpose.</li>
+                    <li><strong>Test Flow</strong> can run real actions. Check the destinations and test off air.</li>
                     <li><strong>Group logic near the source.</strong> Filter as early as possible to avoid extra processing down the line.</li>
                     <li><strong>Store repeats in State nodes.</strong> Use counters, toggles, and timestamps to avoid double alerts.</li>
                     <li><strong>Document meta fields.</strong> When you add custom <code>meta</code> keys, note them so overlays and remote clients stay consistent.</li>

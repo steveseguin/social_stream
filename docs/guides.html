@@ -178,6 +178,8 @@
 						<li><a href="../docs/test-message-guide.html"><i class="fas fa-vial" aria-hidden="true"></i><span><strong>Create test messages</strong><small>Send fake chat, donation, membership, raid, reward, and other event payloads.</small></span></a></li>
 						<li><a href="../docs/commands.html"><i class="fas fa-terminal" aria-hidden="true"></i><span><strong>Commands and API</strong><small>WebSocket actions and examples.</small></span></a></li>
 						<li><a href="../docs/obs-control-dock-guide.html"><i class="fas fa-sliders-h" aria-hidden="true"></i><span><strong>OBS control dock</strong><small>Credits, featured chat, timer, and waitlist buttons in OBS.</small></span></a></li>
+						<li><a href="../actions/getting-started.html"><i class="fas fa-project-diagram" aria-hidden="true"></i><span><strong>Getting started with Event Flow</strong><small>Tag questions in chat or download a working example.</small></span></a></li>
+						<li><a href="../actions/node-reference.html"><i class="fas fa-search" aria-hidden="true"></i><span><strong>Event Flow node reference</strong><small>Find a node by name or task.</small></span></a></li>
 						<li><a href="../docs/event-flow-recipes.html"><i class="fas fa-project-diagram" aria-hidden="true"></i><span><strong>Event Flow recipes</strong><small>Sounds, rewards, media, webhooks, OBS actions.</small></span></a></li>
 						<li><a href="../docs/media-hosting-event-flow.html"><i class="fas fa-photo-video" aria-hidden="true"></i><span><strong>Event Flow media hosting</strong><small>Upload, local files, or larger cloud libraries.</small></span></a></li>
 						<li><a href="../docs/video-stats-bitrate.html"><i class="fas fa-tachometer-alt" aria-hidden="true"></i><span><strong>Video stats and bitrate</strong><small>Poll SRT, RTMP, or media-server stats and show bitrate in the Dock.</small></span></a></li>
@@ -632,7 +634,7 @@
 
 				<div class="guide-card" id="extension-event-flow">
 					<h3>Event Flow Editor</h3>
-					<p>The Event Flow Editor is a powerful node-based automation system for building custom workflows. It's the "advanced automation" layer that lets you script your own routing logic.</p>
+					<p><a href="../actions/getting-started.html">Build your first flow</a> or <a href="../actions/node-reference.html">look up a node</a>.</p>
 
 					<h4>What You Can Do:</h4>
 					<ul class="guide-list">
@@ -645,15 +647,15 @@
 
 					<h4>Getting Started:</h4>
 					<ol class="guide-steps">
-						<li>Open the Event Flow editor from the main dashboard menu</li>
+						<li>In the popup, choose Alerts &rarr; Flow actions &rarr; Open Event Flow Editor</li>
 						<li>Create a new flow and add a trigger (for example, a chat message from one platform)</li>
 						<li>Add conditions to filter messages (message text, user role, etc.)</li>
 						<li>Add actions to respond (send a message, play audio, show media)</li>
-						<li>Send a test message to check the flow before going live</li>
+						<li>Choose Test Flow and run a sample message before going live</li>
 					</ol>
 
 					<h4>Flow Actions Overlay:</h4>
-					<p>For audio, media overlays, and OBS actions to work, you need to add the Flow Actions page as a browser source in OBS:</p>
+					<p>Keep Flow Actions open for audio, media and OBS actions. To show the output in OBS, follow these steps.</p>
 					<ol class="guide-steps">
 						<li>In the popup, find the "Flow Actions" section and copy the URL</li>
 						<li>Add it as a Browser Source in OBS (1920×1080 recommended)</li>
@@ -1166,7 +1168,7 @@
 
 				<div class="guide-card" id="standalone-event-flow">
 					<h3>Event Flow Editor</h3>
-					<p>Build powerful automations with the node-based Event Flow Editor.</p>
+					<p><a href="../actions/getting-started.html">Build your first flow</a> or <a href="../actions/node-reference.html">look up a node</a>.</p>
 
 					<h4>What You Can Do:</h4>
 					<ul class="guide-list">
@@ -1180,10 +1182,10 @@
 					<h4>Getting Started:</h4>
 					<ol class="guide-steps">
 						<li>Open the Event Flow editor from the app's menu</li>
-						<li>Create a flow with source nodes (Message, Timer, Manual Trigger)</li>
-						<li>Add logic nodes to filter (Contains Keyword, User Role, etc.)</li>
-						<li>Connect action nodes (Send Chat, Play Audio, Display Overlay)</li>
-						<li>Test with the simulator before going live</li>
+						<li>Start a flow with a trigger such as Message Equals</li>
+						<li>To require a second check, connect both triggers to an AND Gate</li>
+						<li>Connect an action such as Add Prefix or Play Audio Clip</li>
+						<li>Choose Test Flow and run a sample message before going live</li>
 					</ol>
 
 					<h4>Flow Actions Overlay:</h4>

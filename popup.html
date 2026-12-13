@@ -8188,6 +8188,8 @@ details.wrapper[open] > .collapsible-text {
 								<details style="width: 95%; margin-top: 4px;">
 									<summary style="cursor: pointer; font-size: 0.95em; padding: 6px 10px; border-radius: 6px; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.1);"><span class="popup-control-icon" aria-hidden="true">🔊</span><span data-translate="popup-per-type-custom-sounds-override-above">Per-type custom sounds (override above)</span></summary>
 									<div style="display: flex; flex-direction: column; gap: 4px; margin-top: 6px;">
+										<button type="button" id="multi-alert-sound-themes" class="overlayButton" data-keywords="alert sounds theme pack audio" data-translate="popup-choose-sound-theme">Choose a sound theme</button>
+										<span id="multi-alert-theme-status" class="ssn-sound-status" role="status"></span>
 										<div class="textInputContainer textInputWithUpload" style="width: 100%;">
 											<input type="text" class="textInput instant" autocomplete="off" placeholder="Follow sound URL (.ogg, .mp3, .wav)" data-textparam25="followsound" id="multi-alert-followsound" />
 											<label><span data-translate="popup-follow-sound">💖 Follow sound</span></label>
@@ -19590,7 +19592,7 @@ details.wrapper[open] > .collapsible-text {
         <script src="games/catalog.js?v=9f65f42cd6d4"></script>
         <script src="games/stream-packs.js"></script>
         <script src="shared/tts/compact-voices.js"></script>
-        <script type="text/javascript" src="popup.js?v=69fd2151db20"></script>
+        <script type="text/javascript" src="popup.js?v=9ffc2b47479b"></script>
         <script src="shared/config/source-icons.js"></script>
         <script src="shared/config/source-icon-picker.js"></script>
         <script src="js/popup-capture-reminder.js"></script>

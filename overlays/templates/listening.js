@@ -36,7 +36,7 @@
 		{ id: "workshop", name: "First take (Future soul)", bpm: 103, tags: "studio piano keyboard producer night work", focus: 0.302, ear: [131, 99, 31, "#ffa5df"] },
 		{ id: "gym", name: "Morning miles (Dance)", bpm: 128, tags: "exercise treadmill running workout sunrise", focus: 0.464, ear: [0, 0, 0, "#ff9a54"] },
 		{ id: "novel", name: "The herbarium (Chamber folk)", bpm: 84, tags: "reading book research study cat spring", focus: 0.765, ear: [0, 0, 0, "#ffd070"] },
-		{ id: "roast", name: "Rain check (Cafe jazz)", bpm: 82, tags: "coffee cafe city rain autumn", focus: 0.758, ear: [512, 101, 32, "#ffd06f"] },
+		{ id: "roast", name: "Rain check (Cafe jazz)", bpm: 82, tags: "coffee cafe city rain autumn", focus: 0.593, ear: [0, 0, 0, "#ffd06f"] },
 		{ id: "feed", name: "One more post (Chillhop)", bpm: 92, tags: "phone scrolling night social rain", focus: 0.399, ear: [188, 123, 21, "#ffd485"] },
 		{ id: "sleeper", name: "Night train (Sleep)", bpm: 52, tags: "sleeping travel stars moon cozy", focus: 0.147, ear: [140, 144, 25, "#ffb259"] },
 		{ id: "fireside", name: "Ember blanket (Soft piano)", bpm: 68, tags: "sleeping cat fireplace cozy winter snow", focus: 0.714, ear: [431, 150, 20, "#ffb55c"] }
@@ -73,7 +73,7 @@
 				art.onerror = null;
 				art.src = "thumbs/listening/" + scene.id + ".webp";
 			};
-			var layered = scene.id === "gym" || scene.id === "novel";
+			var layered = scene.id === "gym" || scene.id === "novel" || scene.id === "roast";
 			var poster = !SSO.listeningMotion && layered;
 			if (poster) art.onerror();
 			else art.src = "scenery/listening/" + scene.id + ".webp";
@@ -87,7 +87,7 @@
 			var beat = { bass: 0, high: 0 };
 			var draw = effects(stage.g, scene, beat, art);
 			var wLast, hLast, lastCue = 0, painted = false;
-			var cueTime = { feed: [5.9, 36], novel: [10, 26], roast: [6, 12], sketch: [2, 16], workshop: [0.5, 16], gym: [1, 18] };
+			var cueTime = { feed: [5.9, 36], novel: [10, 26], roast: [18, 32], sketch: [2, 16], workshop: [0.5, 16], gym: [1, 18] };
 			var timing = cueTime[scene.id] || [4.5, 21];
 			stage.frame = function (g, dt, time) {
 				if (!art.naturalWidth || (still && painted && wLast === stage.cv.width && hLast === stage.cv.height)) return;
@@ -840,9 +840,8 @@
 				flight(506, 32, 117, 2.7);
 				break;
 			case "roast":
-				mask("M0 0H123V181L59 209H0Z"); rain(130, 224, 0.12); g.restore();
-				steam(111, 197, 50);
-				light(48, 208, 78, 52, "#ffffb5", 0.13 + high * 0.11);
+				mask("M0 0H417V315H113L111 302H77V315H70L52 301H31L15 315H0Z");
+				rain(421, 316, .105); g.restore();
 				break;
 			case "novel":
 				flight(92, 112, 242, 3.2);

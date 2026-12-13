@@ -51,7 +51,7 @@
             background: var(--background-light);
             color: var(--text-dark);
             transition: all 0.3s ease;
-            padding: 20px;
+            padding: 0;
             overflow-x: hidden;
         }
 
@@ -200,521 +200,363 @@
 		}
 	</style>
 	<style id="dashstyle">
-        .container {
-            max-width: 1200px;
-            margin: 0 auto;
-            padding: 20px;
+        /* The dashboard shares this document with the flow editor. */
+        #dash {
+            --base: #0a1520;
+            --surface: #111e2b;
+            --raised: #19293a;
+            --line: #2c3d4e;
+            --ink: #eef2f7;
+            --muted: #a7b7c9;
+            --accent: #90bfff;
+            --good: #65dca1;
+            --warn: #ffca72;
+            --error: #ff9595;
+            --warn-bg: #302919;
+            --error-bg: #331f2a;
+            background: var(--base);
+            color: var(--ink);
+            color-scheme: dark;
+            font: 14px/1.45 "Segoe UI", sans-serif;
+            overflow-wrap: anywhere;
         }
-
-        /* Header & Important Alert */
-        .header {
-            text-align: center;
-            margin-bottom: 30px;
+        @media (prefers-color-scheme: light) {
+            body:not(.ssapp) #dash {
+                --base: #f2f5f9;
+                --surface: #fff;
+                --raised: #f3f6fa;
+                --line: #d6dee7;
+                --ink: #17283a;
+                --muted: #506478;
+                --accent: #175dab;
+                --good: #086c48;
+                --warn: #8a5003;
+                --error: #a32032;
+                --warn-bg: #fff7e4;
+                --error-bg: #fff0f2;
+                color-scheme: light;
+            }
         }
-
-		.ssapp #return-to-dashboard, .ssapp .header, .ssapp .keep-open-alert, .ssapp .info-notice {
-			display: none;
-		}
-
-		.action-flow-editor {
-			margin-left: 10px;
-			margin-top: 5px;
-			margin-right: auto;
-			background: #5c5c5c2b;
-			padding: 5px 10px;
-			border-radius: 10px;
-		}
-
-		.ssapp .support-links {
-			display:none;
-		}
-
-		.ssapp. action-flow-editor {
-			display: none;
-		}
-
-        .logo {
-            font-size: 28px;
-            font-weight: bold;
-            margin-bottom: 10px;
-            color: var(--primary-color);
-        }
-
-        .badge {
-            display: inline-block;
-            background-color: #6c757d;
-            color: white;
-            font-size: 12px;
-            padding: 3px 8px;
-            border-radius: 10px;
-            margin-left: 8px;
-            vertical-align: middle;
-        }
-
-        .keep-open-alert {
-            background-color: var(--alert-color);
-            color: white;
-            padding: 15px 20px;
-            border-radius: 8px;
-            font-size: 18px;
-            font-weight: bold;
-            text-align: center;
-            margin: 20px auto;
-            max-width: 800px;
-            box-shadow: var(--shadow-light);
-            animation: pulse 2s infinite;
-        }
-
-        .info-notice {
-            background-color: rgb(25, 118, 210, 0.1);
-            border-left: 4px solid rgb(25, 118, 210);
-            padding: 15px 20px;
-            border-radius: 4px;
-            margin: 20px auto 30px;
-            max-width: 800px;
+        #dash .dashboard {
             display: flex;
-            align-items: flex-start;
+            flex-direction: column;
+            max-width: 1680px;
+            margin: auto;
+            padding: 16px 22px 12px;
+            height: 100vh;
+            min-height: 590px;
         }
-
-        .info-icon {
-            font-size: 24px;
-            margin-right: 15px;
-            margin-top: 2px;
-        }
-
-        .info-content {
-            font-size: 16px;
-            line-height: 1.6;
-            color: var(--text-dark);
-        }
-
-        @media (prefers-color-scheme: dark) {
-            .info-notice {
-                background-color: rgba(25, 118, 210, 0.15);
-            }
-            .info-content {
-                color: var(--text-light);
-            }
-        }
-
-        .highlight-text {
-            font-weight: bold;
-            color: var(--alert-color);
-        }
-
-        @keyframes pulse {
-            0% { transform: scale(1); }
-            50% { transform: scale(1.03); }
-            100% { transform: scale(1); }
-        }
-
-        /* Dashboard Grid */
-        .dashboard {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-            gap: 20px;
-            margin-top: 30px;
-        }
-
-        .card {
-            background: var(--card-bg-light);
-            border-radius: 10px;
-            padding: 20px;
-            box-shadow: var(--shadow-light);
-            transition: transform 0.3s ease, box-shadow 0.3s ease;
-        }
-
-        .card:hover {
-            transform: translateY(-5px);
-            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.1);
-        }
-
-        @media (prefers-color-scheme: dark) {
-            .card {
-                background: var(--card-bg-dark);
-                box-shadow: var(--shadow-dark);
-            }
-
-            .card:hover {
-                box-shadow: 0 10px 20px rgba(0, 0, 0, 0.4);
-            }
-        }
-
-        .card h3 {
-            font-size: 18px;
-            margin-bottom: 15px;
-            color: var(--primary-color);
-            display: flex;
-            align-items: center;
-        }
-
-        .card h3 svg {
-            margin-right: 8px;
-        }
-
-        .status-indicator {
-            display: inline-block;
-            width: 12px;
-            height: 12px;
-            border-radius: 50%;
-            margin-right: 8px;
-        }
-
-        .status-active {
-            background-color: var(--success-color);
-            box-shadow: 0 0 8px var(--success-color);
-        }
-
-        .status-inactive {
-            background-color: var(--alert-color);
-        }
-
-        .status-warning {
-            background-color: #FFCC00;
-            box-shadow: 0 0 8px #FFCC00;
-        }
-
-        .stat-value {
-            font-size: 24px;
-            font-weight: bold;
-            margin: 5px 0;
-        }
-
-        .stat-label {
-            font-size: 14px;
-            color: #777;
-        }
-
-        @media (prefers-color-scheme: dark) {
-            .stat-label {
-                color: #bbb;
-            }
-        }
-
-        /* Recent Messages */
-        .message-list {
-            margin-top: 10px;
-            max-height: 200px;
-            overflow-y: auto;
-        }
-
-        .message {
-            padding: 10px;
-            border-radius: 6px;
-            margin-bottom: 10px;
-            background: rgba(255, 255, 255, 0.7);
-            border-left: 4px solid var(--primary-color);
-        }
-
-        @media (prefers-color-scheme: dark) {
-            .message {
-                background: rgba(255, 255, 255, 0.1);
-            }
-        }
-
-        .message-header {
-            display: flex;
-            justify-content: space-between;
-            margin-bottom: 5px;
-            font-size: 14px;
-        }
-
-        .message-source {
-            font-weight: bold;
-        }
-
-        .message-time {
-            color: #777;
-        }
-
-        .message-content {
-            font-size: 14px;
-            word-break: break-word;
-        }
-
-        /* Log & Error Section */
-        #debugOutput {
-            margin-top: 30px;
-            padding: 15px;
-            border-radius: 8px;
-            background: rgba(0, 0, 0, 0.05);
-            max-height: 200px;
-            overflow-y: auto;
-        }
-
-		.ssapp #debugOutput {
-			max-height: calc(100vh - 500px);
-			min-height: 200px;
-		}
-
-        @media (prefers-color-scheme: dark) {
-            #debugOutput {
-                background: rgba(255, 255, 255, 0.05);
-            }
-        }
-
-        .error-message {
-            background: rgba(255, 0, 0, 0.1);
-            color: #ff0000;
-            padding: 10px;
-            border-radius: 5px;
-            margin: 5px 0;
-            font-size: 14px;
-            border-left: 4px solid #ff0000;
-        }
-
-        .log-message {
-            padding: 5px;
-            font-family: monospace;
-            font-size: 12px;
-        }
-
-        /* Utilities */
-        .hidden {
-            display: none;
-        }
-
-        /* Responsive Adjustments */
-        @media (max-width: 768px) {
-            .dashboard {
-                grid-template-columns: 1fr;
-            }
-
-            .keep-open-alert {
-                font-size: 16px;
-                padding: 12px 15px;
-            }
-        }
-
-        /* Footer Styles */
-        .footer {
-            margin-top: 40px;
-            padding-top: 20px;
-            border-top: 1px solid rgba(0, 0, 0, 0.1);
-            color: #777;
-            font-size: 14px;
-        }
-
-        @media (prefers-color-scheme: dark) {
-            .footer {
-                border-top: 1px solid rgba(255, 255, 255, 0.1);
-                color: #bbb;
-            }
-        }
-
-        .footer a {
-            color: var(--primary-color);
-            text-decoration: none;
-            transition: color 0.2s;
-        }
-
-        .footer a:hover {
-            color: var(--secondary-color);
-            text-decoration: underline;
-        }
-
-        .support-links {
-            display: flex;
-            justify-content: flex-end;
-            align-items: center;
-            margin-bottom: 15px;
-        }
-
-        .bmc-button {
-            height: 33px;
-            width: 119.35px;
-            margin-left: 10px;
-			margin-top: 5px;
-        }
-
-        .community-links {
-            text-align: right;
-            line-height: 1.6;
-        }
-
-        .legal-links {
-            text-align: right;
-            margin-bottom: 8px;
-        }
-
-        .website-link {
-            text-align: right;
-            font-weight: bold;
-            margin-bottom: 15px;
-        }
-
-        .icon {
-            height: 16px;
-            vertical-align: middle;
-            margin-left: 4px;
-        }
-
-        iframe {
-            width: 0;
-            height: 0;
-            border: none;
+        #dash .dash-sr {
             position: absolute;
+            width: 1px;
+            height: 1px;
+            overflow: hidden;
+            clip-path: inset(50%);
         }
-
-		.view-toggle-buttons {
-			display: flex;
-			justify-content: center;
-			margin-top: 15px;
-		}
-
-		.view-btn {
-			padding: 8px 15px;
-			border: 1px solid var(--primary-color);
-			background-color: transparent;
-			color: var(--primary-color);
-			cursor: pointer;
-			font-weight: bold;
-			transition: all 0.3s ease;
-			border-radius: 0;
-		}
-
-		.view-btn:first-child {
-			border-radius: 5px 0 0 5px;
-		}
-
-		.view-btn:last-child {
-			border-radius: 0 5px 5px 0;
-		}
-
-		.view-btn.active {
-			background-color: var(--primary-color);
-			color: white;
-		}
-
-		.view-btn:hover:not(.active) {
-			background-color: rgba(42, 157, 143, 0.1);
-		}
+        #dash h1, #dash h2, #dash p { margin: 0; color: inherit; }
+        #dash h1 { font-size: 22px; }
+        #dash h2, #dash #feature-status summary { font-size: 16px; font-weight: 600; }
+        #dash a { color: var(--accent); }
+        #dash a:hover { text-decoration: underline; }
+        #dash :focus { outline: 2px solid var(--accent); outline-offset: 2px; }
+        #dash :focus:not(:focus-visible) { outline: none; }
+        #dash svg {
+            width: 20px;
+            height: 20px;
+            fill: none;
+            stroke: var(--accent);
+            stroke-width: 1.8;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+            flex: none;
+        }
+        #dash .dash-heading, #dash h2, #dash .service-state, #dash .stat-group,
+        #dash .status-value, #dash .status-item, #dash .feature-item, #dash .log-toolbar,
+        #dash .footer, #dash .support-links, #dash button {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+        }
+        #dash .dash-heading { flex-wrap: wrap; gap: 8px 16px; margin-bottom: 14px; }
+        #dash .service-state { gap: 5px; }
+        #dash #session-info { margin-inline-start: auto; color: var(--muted); font-size: 13px; }
+        #dash #session-id { font-family: Consolas, monospace; color: var(--ink); margin-inline-start: 6px; }
+        #dash .keep-open-alert {
+            background: var(--warn-bg);
+            color: var(--warn);
+            border-inline-start: 3px solid currentColor;
+            padding: 8px 12px;
+            font-size: 13px;
+            margin-bottom: 12px;
+        }
+        #dash .keep-open-alert span { color: var(--ink); margin-inline-start: 6px; }
+        .ssapp #dash .extension-only, .ssapp #dash .support-links, .ssapp #return-to-dashboard { display: none; }
+        #dash #message-stats, #dash #connection-status, #dash #feature-status, #dash #activity-log {
+            background: var(--surface);
+            border: 1px solid var(--line);
+            border-radius: 8px;
+        }
+        #dash #message-stats {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            padding: 13px 0;
+            margin-bottom: 14px;
+            font-variant-numeric: tabular-nums;
+        }
+        #dash .stat-group { padding: 0 20px; gap: 14px; }
+        #dash .stat-group + .stat-group { border-inline-start: 1px solid var(--line); }
+        #dash .stat-group svg { width: 23px; height: 23px; }
+        #dash .stat-label, #dash .status-item small, #dash #log-count,
+        #dash #feature-count, #dash #peer-list { color: var(--muted); font-size: 13px; }
+        #dash .stat-value { font-size: 25px; font-weight: 600; line-height: 1.25; }
+        #message-trend { display: flex; align-items: flex-end; height: 32px; margin-inline-start: auto; direction: ltr; }
+        #message-trend span { min-height: 2px; width: 4px; margin-left: 2px; background: var(--accent); border-radius: 1px; }
+        #dash .dash-workspace {
+            display: grid;
+            grid-template-columns: minmax(312px, 27%) minmax(0, 1fr);
+            grid-template-rows: minmax(0, 1fr);
+            gap: 14px;
+            flex: 1;
+            min-height: 320px;
+        }
+        #dash .dash-sidebar { overflow: auto; }
+        #dash #connection-status, #dash #feature-status { padding: 14px 16px; }
+        #dash #connection-status h2, #dash #feature-status[open] summary { margin-bottom: 10px; }
+        #dash .status-item, #dash .feature-item {
+            justify-content: space-between;
+            padding: 3px 0;
+            font-size: 13px;
+        }
+        #dash .status-item small { font-size: 12px; white-space: nowrap; }
+        #dash .status-value { flex-shrink: 0; max-width: 56%; text-align: end; gap: 6px; color: var(--muted); }
+        #dash .status-indicator { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); }
+        #dash .status-indicator::before { content: ""; flex: none; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+        #dash .status-active, #dash .status-active + span, #dash .status-active ~ #extension-status-text { color: var(--good); }
+        #dash .status-warning, #dash .status-warning + span { color: var(--warn); }
+        #dash summary { cursor: pointer; }
+        #dash summary::marker { color: var(--muted); }
+        #dash #peer-list { margin-top: 9px; border-top: 1px solid var(--line); padding-top: 9px; }
+        #dash #peer-list summary { color: var(--accent); }
+        #dash #peer-list-content { padding: 9px 0; color: var(--ink); }
+        #dash #feature-status { margin-top: 12px; }
+        [dir="rtl"] #dash #feature-count { float: left; }
+        #dash #feature-count { float: right; font-weight: 400; line-height: 23px; }
+        #dash #activity-log { display: flex; flex-direction: column; min-width: 0; overflow: hidden; }
+        #dash .log-toolbar { flex-wrap: wrap; padding: 10px 14px; border-bottom: 1px solid var(--line); }
+        #dash #log-count { font-variant-numeric: tabular-nums; }
+        #dash input, #dash select, #dash button {
+            background: var(--raised);
+            border: 1px solid var(--line);
+            color: var(--ink);
+            border-radius: 5px;
+            font: 14px "Segoe UI", sans-serif;
+            padding: 6px 10px;
+            min-height: 34px;
+            min-width: 0;
+        }
+        #dash button, #dash select { cursor: pointer; width: auto; appearance: auto; }
+        #dash button:hover, #dash select:hover { border-color: var(--accent); }
+        #dash button svg, #dash .log-search svg { width: 16px; height: 16px; stroke: currentColor; }
+        #dash .log-search { position: relative; margin-bottom: 0; margin-inline-start: auto; width: 29%; min-width: 145px; }
+        #dash .log-search svg { position: absolute; inset-inline-start: 9px; top: 9px; color: var(--muted); }
+        #dash input { width: 100%; padding-inline-start: 32px; text-overflow: ellipsis; }
+        #dash input::placeholder { color: var(--muted); }
+        #dash #log-pause { gap: 5px; }
+        #dash #log-pause.paused { color: var(--warn); border-color: currentColor; }
+        #dash #debugOutput {
+            overflow: auto;
+            flex: 1;
+            min-height: 0;
+            font: 13px/1.5 Consolas, "Courier New", monospace;
+            font-variant-numeric: tabular-nums;
+            user-select: text;
+            outline-offset: -3px;
+        }
+        #dash .log-entry:not([hidden]) {
+            display: grid;
+            grid-template-columns: 8ch 5ch minmax(0, 1fr);
+            gap: 14px;
+            padding: 6px 14px;
+            border-bottom: 1px solid var(--line);
+            direction: ltr;
+        }
+        #dash .log-entry time { color: var(--muted); }
+        #dash .log-entry b { font-size: 12px; line-height: 1.65; color: var(--accent); }
+        #dash .log-entry span { white-space: normal; }
+        #dash .log-entry[data-level="error"] { background: var(--error-bg); }
+        #dash .log-entry[data-level="error"] b { color: var(--error); }
+        #dash .log-entry[data-level="warn"] { background: var(--warn-bg); }
+        #dash .log-entry[data-level="warn"] b { color: var(--warn); }
+        #dash #log-empty { text-align: center; color: var(--muted); padding: 20px; margin: auto; }
+        #dash #debugOutput:empty { flex: 0; }
+        #dash .footer {
+            flex-wrap: wrap;
+            justify-content: space-between;
+            font-size: 12px;
+            color: var(--muted);
+            margin-top: 12px;
+        }
+        #dash .footer a { color: inherit; }
+        #dash .support-links { gap: 14px; }
+        #dash .support-links img { height: 18px; vertical-align: middle; }
+        #dash .support-links .bmc-button { height: 28px; }
+        @media (max-width: 1100px) {
+            #dash .dashboard { padding: 12px; }
+            #dash .stat-group { padding: 0 12px; gap: 8px; }
+            #dash #message-trend { display: none; }
+            #dash .log-toolbar { padding: 9px; gap: 6px; }
+            #dash .log-entry:not([hidden]) { gap: 8px; padding: 6px 9px; }
+        }
+        @media (max-width: 880px) {
+            #dash .dashboard { height: auto; min-height: 100vh; }
+            #dash .dash-workspace { display: flex; flex-direction: column; }
+            #dash #activity-log { height: 55vh; min-height: 330px; order: -1; }
+            #dash .dash-sidebar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: start; }
+            #dash #feature-status { margin-top: 0; }
+            #dash .stat-group svg { display: none; }
+            #dash .footer, #dash .support-links { justify-content: center; flex-wrap: wrap; }
+        }
+        @media (max-width: 620px) {
+            #dash #message-stats { grid-template-columns: 1fr 1fr; row-gap: 12px; }
+            #dash .stat-group:nth-of-type(3) { border-inline-start: 0; }
+            #dash .stat-group { align-items: flex-end; }
+            #dash .dash-sidebar { grid-template-columns: 1fr; }
+            #dash .log-search { width: 100%; min-width: 0; }
+            #dash .log-toolbar { display: grid; grid-template-columns: auto auto minmax(0, 1fr); }
+            #dash #log-pause { grid-column: 3; justify-content: center; }
+            #dash #log-level { grid-column: 1 / 3; }
+            #dash #session-info { margin: 0; }
+            #dash .log-entry:not([hidden]) { grid-template-columns: auto 1fr; row-gap: 1px; }
+            #dash .log-entry span { grid-column: 1 / -1; }
+        }
+        .hidden { display: none; }
+        iframe { width: 0; height: 0; border: none; position: absolute; }
     </style>
 </head>
 <body>
 <div id="dash">
-    <div class="container">
-        <div class="header">
-            <div class="logo">Social Stream Ninja</div>
-            <p><strong data-page-translate="background-service-dashboard">Background Service Dashboard</strong> <span class="badge" data-page-translate="not-the-main-app">Not the main app</span></p>
-        </div>
-
-        <div class="keep-open-alert">
-            <span data-page-translate="keep-background-page-open">⚠️ IMPORTANT: You must keep this page open for Social Stream Ninja to work!</span>
-        </div>
-
-        <div class="info-notice">
-            <div class="info-icon">ℹ️</div>
-            <div class="info-content">
-                <strong data-page-translate="background-not-main-title">This is not the main application.</strong> <span data-page-translate="background-not-main-description">This is just a background service page that powers Social Stream Ninja.</span>
-                <br>
-                <span data-page-translate="background-controls-description">All settings and controls are available through the extension popup or main menu.</span>
-                <br>
-                <span class="highlight-text" data-page-translate="background-do-not-close">Do not close this page or the extension will stop working.</span>
+    <div class="dashboard">
+        <header class="dash-heading">
+            <h1 data-page-translate="dash-heading">Status and Logs</h1>
+            <span class="service-state">
+                <span class="status-indicator" id="extension-status"></span>
+                <span class="extension-only" data-page-translate="extension">Extension</span>
+                <span id="extension-status-text" data-page-translate="checking">Checking...</span>
+            </span>
+            <div id="session-info">
+                <span data-page-translate="session-id-label">Session ID</span>
+                <bdi id="session-id" data-page-translate="loading">Loading...</bdi>
             </div>
-        </div>
+        </header>
 
-        <div class="dashboard">
-            <div class="card" id="connection-status">
-                <h3>
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M5 12.55a11 11 0 0 1 14.08 0"></path>
-                        <path d="M1.42 9a16 16 0 0 1 21.16 0"></path>
-                        <path d="M8.53 16.11a6 6 0 0 1 6.95 0"></path>
-                        <line x1="12" y1="20" x2="12" y2="20"></line>
-                    </svg>
-                    <span data-page-translate="connection-status">Connection Status</span>
-                </h3>
-                <div class="status-item">
-                    <span class="status-indicator" id="websocket-status"></span>
-                    🎮 <span data-page-translate="remote-control-api">Remote Control API</span> (ch 1/2): <span id="websocket-status-text" data-page-translate="checking">Checking...</span>
-                </div>
-                <div class="status-item">
-                    <span class="status-indicator" id="websocket-dock-status"></span>
-                    📡 <span data-page-translate="chat-to-external-apps">Chat to External Apps</span> (ch 3/4): <span id="websocket-dock-status-text" data-page-translate="checking">Checking...</span>
-                </div>
-                <div class="status-item">
-                    <span class="status-indicator" id="signaling-status"></span>
-                    📶 <span data-page-translate="signaling">Signaling</span> (VDO.Ninja): <span id="signaling-status-text" data-page-translate="checking">Checking...</span>
-                </div>
-                <div class="status-item">
-                    <span class="status-indicator" id="webrtc-status"></span>
-                    🔗 WebRTC (P2P): <span id="webrtc-status-text" data-page-translate="checking">Checking...</span>
-                </div>
-                <div class="status-item">
-                    <span class="status-indicator" id="extension-status"></span>
-                    ⚡ <span data-page-translate="extension">Extension</span>: <span id="extension-status-text" data-page-translate="checking">Checking...</span>
-                </div>
-                <div class="status-item" id="session-info">
-                    <span data-page-translate="session-id-label">Session ID</span>: <span id="session-id" data-page-translate="loading">Loading...</span>
-                </div>
-                <div class="status-item" id="peer-list" style="margin-top: 10px; font-size: 12px; color: #777;">
-                    <div id="peer-list-content"></div>
-                </div>
-                <div class="status-item" style="margin-top: 6px; font-size: 12px; color: #555;">
-                    <span data-page-translate="background-transport-note">Note: WebRTC (P2P) is the default transport. The API WebSockets are optional: 🎮 Remote Control for StreamDeck/Bitfocus commands, 📡 Chat Relay to receive chat in external apps (Python/Node).</span>
-                </div>
-            </div>
+        <aside class="extension-only keep-open-alert">
+            <strong data-page-translate="keep-background-page-open">Keep this page open for Social Stream Ninja to work.</strong>
+            <span data-page-translate="background-controls-description">All settings and controls are available through the extension popup or main menu.</span>
+        </aside>
 
-            <div class="card" id="message-stats">
-                <h3>
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
-                    </svg>
-                    <span data-page-translate="message-statistics">Message Statistics</span>
-                </h3>
-                <div class="stat-group">
+        <section id="message-stats" aria-labelledby="stats-title">
+            <h2 id="stats-title" class="dash-sr" data-page-translate="message-statistics">Message Statistics</h2>
+            <div class="stat-group">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 14a3 3 0 0 1-3 3H8l-5 4V6a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3zM8 8h8M8 12h5"/></svg>
+                <div>
+                    <div class="stat-label" data-page-translate="dash-messages">Session messages</div>
                     <div class="stat-value" id="message-count">0</div>
-                    <div class="stat-label" data-page-translate="messages-processed-session">Messages Processed this Session</div>
                 </div>
-                <div class="stat-group">
+            </div>
+            <div class="stat-group">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12h5l3-9 4 18 3-9h5"/></svg>
+                <div>
+                    <div class="stat-label"><span data-page-translate="dash-recent">Messages</span> &middot; <bdi dir="ltr">60&nbsp;s</bdi></div>
+                    <div class="stat-value" id="recent-messages">0</div>
+                </div>
+                <div id="message-trend" aria-hidden="true"></div>
+            </div>
+            <div class="stat-group">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="16" height="15" rx="2"/><path d="M3 10h16M7 2h12a3 3 0 0 1 3 3v11"/></svg>
+                <div>
+                    <div class="stat-label"><span data-page-translate="dash-sources">Active source tabs</span> &middot; <bdi dir="ltr">60&nbsp;s</bdi></div>
                     <div class="stat-value" id="active-sources">0</div>
-                    <div class="stat-label" data-page-translate="active-sources">Active Sources</div>
                 </div>
             </div>
-            <div class="card" id="feature-status">
-                <h3>
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <circle cx="12" cy="12" r="3"></circle>
-                        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
-                    </svg>
-                    <span data-page-translate="active-features">Active Features</span>
-                </h3>
-                <div id="features-list">
-                    <div class="feature-item">
-                        <span class="status-indicator" id="midi-status"></span>
-                        🎹 <span data-page-translate="midi-support">MIDI Support</span>
-                    </div>
-                    <div class="feature-item">
-                        <span class="status-indicator" id="sentiment-status"></span>
-                        🧠 <span data-page-translate="sentiment-analysis">Sentiment Analysis</span>
-                    </div>
-                    <div class="feature-item">
-                        <span class="status-indicator" id="waitlist-status"></span>
-                        📋 <span data-page-translate="waitlist-mode">Waitlist Mode</span>
-                    </div>
-                    <div class="feature-item">
-                        <span class="status-indicator" id="hype-status"></span>
-                        🔥 <span data-page-translate="hype-mode">Hype Mode</span>
-                    </div>
-                    <div class="feature-item">
-                        <span class="status-indicator" id="spotify-status"></span>
-                        🎵 Spotify
-                    </div>
-                    <div class="feature-item">
-                        <span class="status-indicator" id="streamerbot-status"></span>
-                        🤖 Streamer.bot
-                    </div>
-                    <div class="feature-item">
-                        <span class="status-indicator" id="customjs-status"></span>
-                        🔧 <span data-page-translate="custom-js">Custom JS</span>
-                    </div>
+            <div class="stat-group">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="3"/><circle cx="5" cy="18" r="3"/><circle cx="19" cy="18" r="3"/><path d="m10.5 8-4 7m7-7 4 7M8 18h8"/></svg>
+                <div>
+                    <div class="stat-label" data-page-translate="dash-peers">Connected peers</div>
+                    <div class="stat-value" id="peer-count">0</div>
                 </div>
             </div>
-        </div>
+        </section>
 
-        <div id="debugOutput">
-            <div class="log-message" data-page-translate="system-initialized-waiting">System initialized. Waiting for events...</div>
+        <div class="dash-workspace">
+            <div class="dash-sidebar">
+                <section id="connection-status">
+                    <h2>
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 8a16 16 0 0 1 20 0M5 12a11 11 0 0 1 14 0M8.5 16a6 6 0 0 1 7 0M12 20h.01"/></svg>
+                        <span data-page-translate="connection-status">Connection Status</span>
+                    </h2>
+                    <div class="status-item">
+                        <span>WebRTC <small>P2P</small></span>
+                        <span class="status-value"><span class="status-indicator" id="webrtc-status"></span><span id="webrtc-status-text" data-page-translate="checking">Checking...</span></span>
+                    </div>
+                    <div class="status-item">
+                        <span><span data-page-translate="signaling">Signaling</span> <small>VDO.Ninja</small></span>
+                        <span class="status-value"><span class="status-indicator" id="signaling-status"></span><span id="signaling-status-text" data-page-translate="checking">Checking...</span></span>
+                    </div>
+                    <div class="status-item">
+                        <span><span data-page-translate="remote-control-api">Remote Control API</span> <small>1/2</small></span>
+                        <span class="status-value"><span class="status-indicator" id="websocket-status"></span><span id="websocket-status-text" data-page-translate="checking">Checking...</span></span>
+                    </div>
+                    <div class="status-item">
+                        <span><span data-page-translate="chat-to-external-apps">Chat to External Apps</span> <small>3/4</small></span>
+                        <span class="status-value"><span class="status-indicator" id="websocket-dock-status"></span><span id="websocket-dock-status-text" data-page-translate="checking">Checking...</span></span>
+                    </div>
+                    <details id="peer-list">
+                        <summary data-page-translate="dash-details">Connection details</summary>
+                        <div id="peer-list-content"></div>
+                        <p data-page-translate="background-transport-note">WebRTC is the default connection. The API WebSockets are optional.</p>
+                    </details>
+                </section>
+
+                <details id="feature-status" open>
+                    <summary><span data-page-translate="active-features">Active Features</span> <span id="feature-count" dir="ltr"></span></summary>
+                    <div id="features-list">
+                        <div class="feature-item"><span data-page-translate="midi-support">MIDI Support</span><span class="status-indicator" id="midi-status"></span></div>
+                        <div class="feature-item"><span data-page-translate="sentiment-analysis">Sentiment Analysis</span><span class="status-indicator" id="sentiment-status"></span></div>
+                        <div class="feature-item"><span data-page-translate="waitlist-mode">Waitlist Mode</span><span class="status-indicator" id="waitlist-status"></span></div>
+                        <div class="feature-item"><span data-page-translate="hype-mode">Hype Mode</span><span class="status-indicator" id="hype-status"></span></div>
+                        <div class="feature-item"><span>Spotify</span><span class="status-indicator" id="spotify-status"></span></div>
+                        <div class="feature-item"><span>Streamer.bot</span><span class="status-indicator" id="streamerbot-status"></span></div>
+                        <div class="feature-item"><span data-page-translate="custom-js">Custom JS</span><span class="status-indicator" id="customjs-status"></span></div>
+                    </div>
+                </details>
+            </div>
+
+            <section id="activity-log" aria-labelledby="log-title">
+                <div class="log-toolbar">
+                    <h2 id="log-title">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m6 9 3 3-3 3m6 0h5"/></svg>
+                        <span data-page-translate="dash-log">Log</span>
+                    </h2>
+                    <span id="log-count" dir="ltr"></span>
+                    <label class="log-search">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 6 6"/></svg>
+                        <span class="dash-sr" id="log-search-label" data-page-translate="dash-search">Search logs</span>
+                        <input type="search" id="log-search" autocomplete="off" spellcheck="false">
+                    </label>
+                    <select id="log-level">
+                        <option value="all" data-page-translate="dash-all">All levels</option>
+                        <option value="info" data-page-translate="dash-info">Info</option>
+                        <option value="warn" data-page-translate="dash-warn">Warning</option>
+                        <option value="error" data-page-translate="dash-error">Error</option>
+                    </select>
+                    <button type="button" id="log-pause" aria-controls="debugOutput">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg>
+                        <span data-page-translate="dash-pause">Pause</span>
+                    </button>
+                </div>
+                <div id="debugOutput" tabindex="0" role="region" aria-labelledby="log-title"></div>
+                <p id="log-empty" role="status" data-page-translate="system-initialized-waiting">System initialized. Waiting for events...</p>
+            </section>
         </div>
 
         <div class="footer">
@@ -753,8 +595,8 @@
 	<div class="editor-container">
         <div class="editor-header">
             <div class="editor-title">Event Flow Editor</div>
-			<div style="font-size:66%;max-width:50%;">The Flow Editor lets you create custom and complex triggers and action workflows. Have fun with your stream!<br>
-			<span style="margin-top: 5px; display: inline-block;">⚡ For media playback and OBS actions, add the Actions Overlay to your stream (available via settings menu)</span></div>
+			<div class="editor-guide-links"><a href="actions/getting-started.html" target="_blank" rel="noopener">Getting Started</a> · <a href="actions/node-reference.html" target="_blank" rel="noopener">Node Reference</a> · <a href="actions/event-flow-guide.html" target="_blank" rel="noopener">Event Flow Guide</a><br>
+			<span style="margin-top: 5px; display: inline-block;">For media and OBS controls, open the Flow Actions overlay.</span></div>
             <div class="editor-actions">
                 <button id="back-to-dashboard" class="btn">← Back to Dashboard</button>
                 <button id="open-test-panel" class="btn">🧪 Test Flow</button>

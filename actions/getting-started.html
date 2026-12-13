@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Getting Started with Event Flow | Social Stream Ninja</title>
+    <meta name="description" content="Build and test your first Social Stream Ninja flow. Download examples for chat commands, sounds, first-time viewers, giveaways and OBS scenes.">
+    <link rel="canonical" href="https://socialstream.ninja/actions/getting-started.html">
+    <link rel="icon" href="../icons/favicon.ico">
+    <link rel="stylesheet" href="flow-guides.css">
+    <script defer src="../shared/utils/documentation.js"></script>
+</head>
+<body>
+<header>
+    <div class="wrap">
+        <h1>Getting started with Event Flow</h1>
+        <nav aria-label="Event Flow guides">
+            <a href="#first">First flow</a>
+            <a href="#recipes">Download examples</a>
+            <a href="node-reference.html">Node reference</a>
+            <a href="event-flow-guide.html">Event Flow guide</a>
+        </nav>
+    </div>
+</header>
+<main class="wrap">
+    <section id="first">
+        <div class="intro">
+            <div>
+                <h2>Tag questions in chat</h2>
+                <p>Make questions easier to spot in Social Stream Ninja. Turn <code>Can I join?</code> into <code>[Q] Can I join?</code> without posting a reply. You can try this with a sample message, without OBS or live chat.</p>
+                <p>Each block is a <strong>node</strong>. The trigger checks for a question mark at the end of the message. The action adds the tag.</p>
+                <h3>1. Open a blank flow</h3>
+                <ul>
+                    <li><strong>Desktop app</strong> &middot; Choose <strong>Event Flow Editor</strong> in the navigation menu.</li>
+                    <li><strong>Chrome extension</strong> &middot; Open the popup, then <strong>Alerts &rarr; Flow actions &rarr; Open Event Flow Editor</strong>.</li>
+                </ul>
+                <p>Click <strong>Create New Flow</strong>. Name it <strong>Tag questions</strong> and switch <strong>Active</strong> off while you build it.</p>
+            </div>
+            <figure>
+                <img src="img/start-pair.png" width="376" height="360" alt="A single line joins the bottom dot on Message Ends With to the top dot on Add Prefix">
+            </figure>
+        </div>
+        <h3>2. Add the two nodes</h3>
+        <p>Scroll through the list on the left. Drag each node onto the dotted canvas, then click it to edit <strong>Node Properties</strong> on the right.</p>
+        <div class="steps">
+            <figure>
+                <figcaption>Under <strong>Triggers &rarr; Chat Messages</strong>, drag <strong>Message Ends With</strong> onto the canvas. Leave <strong>Text to Match</strong> set to <code>?</code>.</figcaption>
+                <img src="img/start-trigger.png" width="320" height="345" alt="Message Ends With properties with a question mark in Text to Match">
+            </figure>
+            <figure>
+                <figcaption>Under <strong>Actions &rarr; Message Actions</strong>, drag <strong>Add Prefix</strong> below it. In <strong>Prefix Text</strong>, enter <code>[Q]</code> followed by one space.</figcaption>
+                <img src="img/start-prefix.png" width="320" height="345" alt="Add Prefix properties with the question tag in Prefix Text">
+            </figure>
+        </div>
+        <h3>3. Connect and save</h3>
+        <div>
+            <p>Drag from the <strong>bottom dot</strong> of Message Ends With to the <strong>top dot</strong> of Add Prefix. Release on the dot. The line should stay in place.</p>
+            <p>Click <strong>Save Flow</strong>. Leave Active off for the first test.</p>
+            <p class="hint">If a line goes to the wrong node, click the line, confirm deletion and reconnect it.</p>
+        </div>
+
+        <h3>4. Test a question and a statement</h3>
+        <ol>
+            <li>Open <strong>Test Flow</strong>. Leave <strong>Test against all active flows</strong> unchecked to try just this flow.</li>
+            <li>In <strong>Message</strong>, enter <code>Can I join?</code> and click <strong>Run Test</strong>. Scroll to <strong>Test Results</strong> to see the new message.</li>
+        </ol>
+        <figure>
+            <img src="img/start-results.png" width="550" height="143" alt="Test Results shows the modified message [Q] Can I join?">
+        </figure>
+        <p>Try <code>Hello!</code> next. The message should stay unchanged. If neither test adds the tag, check the wire and make sure the question mark is the last character.</p>
+        <p>Close the test panel. To use the flow on incoming messages, turn <strong>Active</strong> on and click <strong>Save Flow</strong>. To pause it, switch Active off and save again. To look up any node, select it and click <strong>Node help</strong> beside Type.</p>
+        <a href="examples/tag-questions.json" download>Download the finished Tag questions flow</a>
+    </section>
+
+    <section id="recipes">
+        <h2>Try another flow</h2>
+        <p>Download a JSON file below, click <strong>Import</strong> in the editor and select the file. Open the new flow in the list on the left. These downloads start inactive.</p>
+        <p>To explore the built-in examples, choose <strong>Start with a template</strong>. Check Active after loading a template and save any changes. Use <strong>Export All</strong> to back up your flows.</p>
+        <p class="hint"><strong>Test Flow can run real actions</strong>, even for an inactive flow. Check the actions before testing, especially anything that posts to chat, controls OBS or moderates viewers.</p>
+        <ol class="recipes">
+            <li><a href="#sound">Play a sound for !hype</a></li>
+            <li><a href="#mods">Require a moderator</a></li>
+            <li><a href="#welcome">Welcome first-time chatters</a></li>
+            <li><a href="#limit">Limit repeated sounds</a></li>
+            <li><a href="#random">Pick a random sound</a></li>
+            <li><a href="#tips">Celebrate every third tip</a></li>
+            <li><a href="#draw">Draw a name from chat</a></li>
+            <li><a href="#obs">Change an OBS scene</a></li>
+        </ol>
+        <p><strong>For sounds, on-screen text and OBS controls</strong>, open the <a href="event-flow-guide.html#flow-actions-overlay">Flow Actions overlay</a> from Flow actions in the same SSN session. Keep it open in a browser or OBS. Check the result there. These actions can leave the test message unchanged.</p>
+        <article id="sound" class="recipe">
+            <h3>Play a sound for !hype</h3>
+            <p>Connect <strong>Message Equals</strong> set to <code>!hype</code> to <strong>Play Audio Clip</strong>. Start with the included chime or select <strong>Browse all sounds</strong>, preview a clip and choose <strong>Use sound</strong>.</p>
+            <p>Test <code>!hype</code> for one chime. Try <code>!hype now</code> for silence. Use <strong>Message Starts With</strong> instead if you want to accept extra text.</p>
+            <a href="examples/hype-sound.json" download>Download the !hype sound flow</a>
+        </article>
+        <article id="mods" class="recipe">
+            <h3>Require a moderator</h3>
+            <p>A <strong>logic gate</strong> combines or changes the results of checks. Connect both <strong>Message Equals</strong> (<code>!notice</code>) and <strong>User Role</strong> (Moderator) to the same top dot of an <a href="node-reference.html#logic-AND">AND Gate</a>. Connect its bottom dot to <strong>Add Prefix</strong>.</p>
+            <figure>
+                <img src="img/start-and.png" loading="lazy" width="535" height="540" alt="Message Equals and User Role both feed AND Gate, which feeds Add Prefix">
+            </figure>
+            <p>Test <code>!notice</code> once with <strong>Moderator</strong> off, then again with it on. Only the second test should show <code>[Mod] !notice</code>. Keep both checks when you replace the action with a moderator command.</p>
+            <a href="examples/mod-notice.json" download>Download the moderator command</a>
+        </article>
+        <article id="welcome" class="recipe">
+            <h3>Welcome first-time chatters</h3>
+            <p>In <strong>Message Properties Filter</strong>, require a first-time chatter. Connect it to <strong>Show Text</strong> with <code>Welcome, {username}!</code>. Test with <strong>First-time chatter</strong> checked. The viewer's name should appear on the overlay for five seconds.</p>
+            <p>For live chat, turn on <a href="../docs/first-time-chatters.html">First-time chatter detection</a> and leave the local message database enabled.</p>
+            <a href="examples/welcome-chatter.json" download>Download the welcome flow</a>
+        </article>
+        <article id="limit" class="recipe">
+            <h3>Limit repeated sounds</h3>
+            <p>A <strong>state node</strong> remembers something between messages. Place a <a href="node-reference.html#state-THROTTLE">Rate Limiter</a> between Message Equals and Play Audio Clip. Set <strong>Messages Per Second</strong> to <code>0.1</code> for one sound every ten seconds across all viewers.</p>
+            <p>Test <code>!hype</code> twice quickly. Only the first should play. Wait ten seconds and try again. If you use this live, disable the first !hype flow so it cannot play a second sound.</p>
+            <a href="examples/limit-sound.json" download>Download the rate-limited sound</a>
+        </article>
+        <article id="random" class="recipe">
+            <h3>Pick a random sound</h3>
+            <p>Connect <strong>Message Equals</strong> (<code>!sound</code>) to <strong>Play Audio Clip</strong>. In <strong>Browse all sounds</strong>, use the plus buttons to choose two or more clips, then select <strong>Use random set</strong>.</p>
+            <p>Test <code>!sound</code> several times. Each run plays one clip. A clip can repeat. For different actions on each branch, see the <a href="event-flow-guide.html#random-branches">RANDOM Gate example</a>.</p>
+            <a href="examples/random-sound.json" download>Download the two-sound set</a>
+        </article>
+        <article id="tips" class="recipe">
+            <h3>Celebrate every third tip</h3>
+            <p>Connect <strong>Donation / Tip</strong> to a <strong>Counter</strong>, then to <strong>Show Text</strong>. Set <strong>Trigger at Count</strong> to <code>3</code> and enable <strong>Auto-Reset</strong>. This counts matching events regardless of their dollar value.</p>
+            <p>Check <strong>Has Donation</strong> and run three tests. The third shows a thank-you on the overlay. The counter then starts over.</p>
+            <a href="examples/tip-milestone.json" download>Download the tip milestone</a>
+        </article>
+        <article id="draw" class="recipe">
+            <h3>Draw a name from chat</h3>
+            <p>Add a <strong>User Memory</strong> named Entrants. Connect <code>!enter</code> to <strong>Remember User</strong> and a moderator-only <code>!draw</code> to <strong>Pick Random User</strong>. Select Entrants in both actions. The dashed lines appear when you choose the same list.</p>
+            <figure>
+                <img src="img/start-memory.png" loading="lazy" width="784" height="550" alt="Two solid paths for entering and drawing. Dashed lines connect both actions to the Entrants list.">
+            </figure>
+            <p>Test <code>!enter</code> twice as Alice and once as Sam. You should have two entrants. Check <strong>Moderator</strong> and test <code>!draw</code>. Look for <code>selectedUser</code> in the results. This example removes the winner from the list. To announce the name, connect <strong>Show Text</strong> with <code>Congratulations, {selectedUser}!</code> after the draw and draw only when the list has entries.</p>
+            <a href="examples/draw-entrants.json" download>Download the draw</a> &middot; <a href="user-memory-guide.html">Manage and reset lists</a>
+        </article>
+        <article id="obs" class="recipe">
+            <h3>Change an OBS scene</h3>
+            <p><a href="obs-control-guide.html#setup">Connect Flow Actions to OBS</a>. Replace the prefix action in the moderator example with <strong>Change Scene</strong>. Set the command to <code>!break</code> and enter the exact <strong>Scene Name</strong> from OBS.</p>
+            <p>Test off air. Start on another scene and try <code>!break</code> with Moderator unchecked. The scene should stay put. Check Moderator and run again to switch scenes.</p>
+            <a href="examples/obs-break.json" download>Download the scene switch</a>
+        </article>
+    </section>
+    <nav aria-label="More help">
+        <a href="#first">Back to the first flow</a>
+        <a href="node-reference.html">Look up a node</a>
+        <a href="../docs/event-flow-recipes.html">More recipes</a>
+    </nav>
+</main>
+</body>
+</html>
