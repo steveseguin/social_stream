@@ -154,8 +154,27 @@ function desktopRequest(data) {
     });
 }
 
+// Overlap the next IPC transfer with the current acknowledgement. Keep at
+// most two 2 MiB chunks in flight, even when opening a full 325 MB model.
+async function uploadWeights(model, bytes, offset) {
+    const size = 2 * 1024 * 1024;
+    const send = start => desktopRequest({ model, offset: start, bytes: bytes.slice(start, start + size) });
+    let current = send(offset);
+    for (let next = offset + size; next < bytes.byteLength; next += size) {
+        const ahead = send(next);
+        const status = await current;
+        if (status?.offset !== next || status.pending) {
+            // Another dock took over, or the desktop declined a chunk. Drain
+            // the outstanding reply before polling or falling back locally.
+            const last = await ahead;
+            return last?.ready ? last : status;
+        }
+        current = ahead;
+    }
+    return current;
+}
+
 async function desktopSession(model, getBytes, backend, createLocal) {
-    // Transfer cached weights only on a miss, in bounded chunks with backpressure.
     async function prepare(status) {
         // A second dock opening the same voice can join an in-progress
         // transfer without reading another copy of the weights into memory.
@@ -171,7 +190,7 @@ async function desktopSession(model, getBytes, backend, createLocal) {
             const bytes = await getBytes();
             if (status.offset <= offset || status.offset >= bytes.byteLength) return false;
             offset = status.offset;
-            status = await desktopRequest({ model, offset, bytes: bytes.slice(offset, offset + 2 * 1024 * 1024) });
+            status = await uploadWeights(model, bytes, offset);
         }
         return status?.ready && status.threads;
     }
@@ -183,9 +202,18 @@ async function desktopSession(model, getBytes, backend, createLocal) {
         release() { return local?.release(); },
         async run(feeds) {
             if (!local) {
-                const request = { model, ids: Array.from(feeds.input_ids.data, Number), speed: feeds.speed.data[0] };
-                if (feeds.voice) request.speaker = Number(feeds.voice.data[0]);
-                else request.style = Array.from(feeds.style.data);
+                const request = { model, ids: Array.from((feeds.input_ids || feeds.input || feeds.x).data, Number) };
+                if (feeds.tones) {
+                    request.tones = Array.from(feeds.tones.data, Number);
+                    request.speaker = Number(feeds.sid.data[0]);
+                } else if (feeds.scales) {
+                    // Piper uses the same three float32 noise and pacing values on both runtimes.
+                    request.scales = Array.from(feeds.scales.data);
+                } else {
+                    request.speed = feeds.speed.data[0];
+                    if (feeds.voice) request.speaker = Number(feeds.voice.data[0]);
+                    else request.style = Array.from(feeds.style.data);
+                }
                 if (feeds.voice_prosody) {
                     // Preserve Kale Nano's original .extra.bin order.
                     request.extra = [...feeds.voice_prosody.data, ...feeds.voice_prosody_col.data, ...feeds.voice_sound.data,
@@ -196,9 +224,10 @@ async function desktopSession(model, getBytes, backend, createLocal) {
                 // The shared session may have expired or been evicted by another dock.
                 if (await prepare(result)) result = await desktopRequest(request);
                 if (result?.samples instanceof Float32Array && result.samples.length) {
-                    return { waveform: new backend.Tensor('float32', result.samples, [result.samples.length]) };
+                    const output = feeds.tones ? 'y' : 'waveform';
+                    return { [output]: new backend.Tensor('float32', result.samples, [result.samples.length]) };
                 }
-                // No samples have been emitted yet. Retry this section once on WASM.
+                // No samples have been emitted yet. Retry this section once in the browser.
                 nativeThreads = 0;
                 local = await createLocal();
             }
@@ -207,9 +236,10 @@ async function desktopSession(model, getBytes, backend, createLocal) {
     };
 }
 
-async function createSession(source, provider, cpuModel, backend = ort) {
+async function createSession(source, provider, cpuModel, backend = ort, preferNative = false) {
     const settings = { executionProviders: [provider], graphOptimizationLevel: 'all' };
-    // Kokoro and Kitten 0.8 supply their pinned digest up front. Other
+    if (cpuModel === 'piper') settings.enableMemPattern = false;
+    // Kokoro, Kitten 0.8 and Melo supply their pinned digest up front. Other
     // adapters pass final graph bytes, including any compatibility edits.
     let bytes = source.load ? null : source, digest;
     async function getBytes() {
@@ -224,13 +254,24 @@ async function createSession(source, provider, cpuModel, backend = ort) {
         } catch (_) {}
         return digest;
     }
-    if (provider === 'wasm' && cpuModel && activeRequest.nativeCpu) {
+    if ((provider === 'wasm' || preferNative) && cpuModel && activeRequest.nativeCpu) {
         const model = source.digest || await checksum();
-        if (model) return desktopSession(model, getBytes, backend, createLocal);
+        if (model) {
+            const graph = await desktopSession(model, getBytes, backend, createLocal);
+            if (nativeThreads && preferNative) device = 'wasm';
+            return graph;
+        }
     }
     return createLocal();
 
     async function createLocal() {
+        if (preferNative) {
+            // A running native job can fall back mid-sentence. Tell Skip and
+            // Clear to drain the WebGPU pass before it starts.
+            if (device !== 'webgpu') reportProgress({ device: 'webgpu', gpuInference: true });
+            device = 'webgpu';
+            backend = await inferenceRuntime(true);
+        }
         await getBytes();
         if (provider === 'wasm' && !cpuRuntime) backend = await inferenceRuntime(false);
         if (provider !== 'wasm' || !cpuModels[cpuModel] || await checksum() !== cpuModels[cpuModel]) {
@@ -308,7 +349,7 @@ async function initialize(options, progress, recovery) {
         const load = async () => {
             const [{ loadCompactVoice }, backend] = await Promise.all([
                 import('./compact-engines.js'), onnx ? inferenceRuntime(device === 'webgpu',
-                    ['kittenmini', 'kittenpico', 'paradee', 'kale'].includes(options.engine)) : null,
+                    ['kittenmini', 'kittenpico', 'paradee', 'kale', 'piper'].includes(options.engine)) : null,
                 // Piper needs the pronunciation data even for the first short greeting.
                 options.engine === 'piper' ? loadLanguageModule() : null
             ]);
@@ -328,7 +369,18 @@ async function initialize(options, progress, recovery) {
         if (melo && !['ja', 'ko', 'zh'].includes(voice)) throw new Error('Choose Japanese, Korean or Mandarin.');
         const factory = melo ? (await import('./melo.js')).loadMelo : (await import('./supertonic.js')).loadSupertonic;
         dtype = 'fp32';
-        const load = async () => factory(await inferenceRuntime(device === 'webgpu'), voice, device, url => asset(url, reportProgress));
+        const load = async () => {
+            // Melo runs faster on the desktop CPU than on Xe-LPG. Keep WebGPU
+            // as the fallback on older builds and when a native session fails.
+            const preferNative = melo && device === 'webgpu' && xeLpg && options.device === 'auto' &&
+                options.nativeCpu && navigator.hardwareConcurrency >= 8;
+            // Native Melo only needs tensor constructors. Defer loading
+            // the GPU runtime binary until the browser actually needs it.
+            const backend = preferNative ? gpuRuntime : await inferenceRuntime(device === 'webgpu', melo);
+            const create = melo && options.nativeCpu && (preferNative || device === 'wasm') ?
+                source => createSession(source, device, 'melo', backend, preferNative) : undefined;
+            return factory(backend, voice, device, url => asset(url, reportProgress), create);
+        };
         try { session = await load(); }
         catch (error) {
             if (device !== 'webgpu' || options.device !== 'auto') throw error;
@@ -600,7 +652,7 @@ self.onmessage = async function(event) {
             }
             samplesOut += samples.length;
             if (!alternate && options.engine === 'supertonic') session.warmedUp = true;
-            if (device === 'webgpu' && (options.engine === 'kokoro' || options.engine === 'kittenmini')) {
+            if (device === 'webgpu' && (options.engine === 'kokoro' || options.engine === 'kittenmini' || options.engine === 'melo')) {
                 warmedVoice = options.voice || '';
             }
             if (options.preload) { count++; return; }

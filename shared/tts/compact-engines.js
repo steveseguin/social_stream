@@ -308,7 +308,7 @@ export async function loadCompactVoice(options, download, runtime, kokoroBase, m
         const settings = { executionProviders: provider === 'wasm' ? ['wasm'] : [provider, 'wasm'], graphOptimizationLevel: 'all' };
         if (engine === 'piper') settings.enableMemPattern = false;
         if (externalData) settings.externalData = externalData;
-        const graph = ['kittenmini', 'kittenpico', 'paradee', 'kale'].includes(engine) && provider === 'wasm' && createCpuSession ?
+        const graph = ['kittenmini', 'kittenpico', 'paradee', 'kale', 'piper'].includes(engine) && provider === 'wasm' && createCpuSession ?
             await createCpuSession(bytes, provider, engine, backend) : await ort.InferenceSession.create(bytes, settings);
         graphs.push(graph);
         return graph;
