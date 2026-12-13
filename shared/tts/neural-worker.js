@@ -215,7 +215,8 @@ async function initialize(options, progress, recovery) {
             if (!session) {
                 if (device !== 'webgpu' || options.device === 'webgpu') throw error;
                 device = 'wasm';
-                dtype = options.dtype === 'auto' ? 'q8' : options.dtype;
+                // Match the inference-time fallback: the CPU voice cannot use FP16.
+                dtype = ['auto', 'fp16'].includes(options.dtype) ? 'q8' : options.dtype;
                 progress({ message: 'GPU unavailable; loading the CPU voice…' });
                 session = await load();
             }
