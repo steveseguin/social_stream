@@ -10,6 +10,25 @@
     var choices = [];
     var sounds = window.SSNAudioCatalog || [];
     var tracks = !embedded && window.SSNSound && window.SSNSound.soundtracks || [];
+    // Only the previews belong in the library. The full sets are local media downloads.
+    var release = 'https://github.com/steveseguin/social_stream/releases/download/music-long-play/';
+    function mix(name, use, time, size, art, description, tags, download) {
+        var file = name.replace(/ /g, '-');
+        var id = 'dj-preview-' + file.toLowerCase();
+        return {
+            id:id, name:name, category:'DJ mixes', art:art, description:description,
+            tags:['dj sets', 'instrumental', use, tags, download ? '' : 'long play'],
+            url:'./audio/catalog/' + id + '.mp3', duration:45,
+            mix:{ url:release + (download || file + '.mp3'), use:use, time:time, size:size }
+        };
+    }
+    var mixes = tracks.length ? [
+        mix('Margin Notes', 'Study', '3h 20m', 481, 11, 'Piano, harp and soft jazz beats that settle into a quiet finish.', 'lofi lo-fi relaxing acoustic chill focus'),
+        mix('Working Light', 'Work', '3h 19m', 478, 21, 'A steady pulse through downtempo, dub and deep house.', 'focus coding background productivity'),
+        mix('Friday Upstairs', 'Friday night', '3h 31m', 505, 14, 'Afro house and disco build into progressive house and melodic techno.', 'dance party club edm'),
+        mix('Night Run', 'Gaming', '3h 18m', 476, 30, 'Garage and breakbeats pick up speed into liquid drum and bass.', 'dnb drum & bass night drive'),
+        mix('Night Shift', 'Warm-up', '57m', 137, 22, 'Deep house and Afro house give way to melodic techno and liquid drum and bass.', 'dnb drum & bass club progressive house dance party pre-stream', 'Night-Shift-Live-Mix.mp3')
+    ] : [];
     var collectionSelect = document.getElementById('collection');
     var musicUse = document.getElementById('music-use');
     var timeline = document.getElementById('timeline');
@@ -59,7 +78,7 @@
     function paintPlayback() {
         document.querySelectorAll('[data-preview]').forEach(function (el) {
             var playing = el.getAttribute('data-preview') === activeId;
-            el.textContent = playing ? 'Stop' : 'Listen';
+            el.textContent = playing ? 'Stop' : (el.dataset.previewLabel || 'Listen');
             el.setAttribute('aria-label', (playing ? 'Stop preview of ' : 'Preview ') + el.getAttribute('data-name'));
             el.setAttribute('aria-pressed', String(playing));
             el.closest('.sound-card').classList.toggle('is-playing', playing);
@@ -105,7 +124,7 @@
         var playing = sound.bpm ? window.SSNSound.playAudio(player) : player.play();
         playing.then(function () {
             if (current !== serial) return;
-            if (sound.bpm) {
+            if (sound.bpm || sound.mix) {
                 document.body.classList.add('playing-track');
                 player.onerror = failed;
                 player.ontimeupdate = function () { if (current === serial) showPosition(sound); };
@@ -128,16 +147,19 @@
     function render() {
         var matches = window.SSNAudioSearch(value('search'));
         var collection = value('collection'), category = value('category'), language = value('language'), style = value('style'), event = value('event'), duration = Number(value('duration'));
-        var music = collection === 'music';
-        var pool = music ? tracks : sounds;
-        if (tracks.length && music !== document.body.classList.contains('browsing-music')) {
+        var dj = collection === 'dj-mixes';
+        var music = collection === 'music' || dj;
+        var pool = dj ? mixes : music ? tracks : sounds;
+        if (tracks.length && (music !== document.body.classList.contains('browsing-music') || dj !== document.body.classList.contains('browsing-mixes'))) {
             document.body.classList.toggle('browsing-music', music);
+            document.body.classList.toggle('browsing-mixes', dj);
             document.getElementById('intro').hidden = music;
-            document.getElementById('music-intro').hidden = !music;
-            document.querySelector('h1').textContent = music ? 'Stream music' : 'Find your sound.';
-            document.querySelector('.search-label').firstChild.textContent = music ? 'Search music' : 'Search sounds or phrases';
-            document.getElementById('search').placeholder = music ? 'Try piano, starting soon, or lo-fi' : originalPlaceholder;
-            musicUse.parentNode.hidden = !music;
+            document.getElementById('music-intro').hidden = !music || dj;
+            document.getElementById('mix-intro').hidden = !dj;
+            document.querySelector('h1').textContent = dj ? 'DJ mixes' : music ? 'Stream music' : 'Find your sound.';
+            document.querySelector('.search-label').firstChild.textContent = dj ? 'Search mixes' : music ? 'Search music' : 'Search sounds or phrases';
+            document.getElementById('search').placeholder = dj ? 'Try study, house or gaming' : music ? 'Try piano, starting soon, or lo-fi' : originalPlaceholder;
+            musicUse.parentNode.hidden = !music || dj;
             ['category', 'event', 'language', 'style', 'duration'].forEach(function (id) { document.getElementById(id).parentNode.hidden = music; });
         }
         var set = collection.indexOf('theme:') === 0 && themes[collection.slice(6)];
@@ -148,8 +170,8 @@
             return !!sound.recommended && (!recommendFor || (sound.tags || []).indexOf(recommendFor) !== -1);
         }
         var filtered = pool.filter(function (sound) {
-            if (music) return (!musicUse.value || sound.category === musicUse.value) && matches(sound);
-            if (sound.bpm && language) return false;
+            if (music) return (dj || !musicUse.value || sound.category === musicUse.value) && matches(sound);
+            if ((sound.bpm || sound.mix) && language) return false;
             if (collection === 'recommended' && !isRecommended(sound)) return false;
             if (collection === 'favorites' && favorites.indexOf(sound.id) === -1) return false;
             if (collection === 'recent' && recent.indexOf(sound.id) === -1) return false;
@@ -175,12 +197,23 @@
             var top = make('div', '', 'card-top'), art = soundArt(sound);
             var title = make('div'); title.appendChild(make('h2', sound.text || sound.name));
             var durationLabel = sound.bpm ? clock(sound.duration) + ' · ' + sound.bpm + ' BPM' : sound.duration ? sound.duration.toFixed(sound.duration < 0.1 ? 2 : 1) + 's' : '';
-            title.appendChild(make('p', [durationLabel, events[roles.get(sound.id)] || languages[sound.language] || sound.category, styles[sound.style]].filter(Boolean).join(' · '), 'sound-meta'));
+            var meta = sound.mix ? [sound.mix.time, sound.mix.use] : [durationLabel, events[roles.get(sound.id)] || languages[sound.language] || sound.category, styles[sound.style]];
+            title.appendChild(make('p', meta.filter(Boolean).join(' · '), 'sound-meta'));
             top.appendChild(art); top.appendChild(title); card.appendChild(top);
             if (!set) card.appendChild(make('p', sound.language ? sound.name + ' · AI-generated voice' : sound.description, 'sound-description'));
             var controls = make('div', '', 'card-actions');
-            controls.appendChild(listenButton(sound));
-            controls.appendChild(button(embedded ? 'Use sound' : 'Copy URL', (embedded ? 'Use ' : 'Copy URL for ') + (sound.text || sound.name), function () { use(sound); }, 'use-sound'));
+            var listen = listenButton(sound);
+            controls.appendChild(listen);
+            if (sound.mix) {
+                listen.dataset.previewLabel = 'Preview ' + sound.duration + 's';
+                var full = make('a', '↓ ' + sound.mix.size + ' MB', 'save-track use-sound mix-download');
+                full.href = sound.mix.url;
+                full.title = 'Download ' + sound.name + ' (MP3, ' + sound.mix.size + ' MB)';
+                full.setAttribute('aria-label', full.title);
+                controls.appendChild(full);
+            } else {
+                controls.appendChild(button(embedded ? 'Use sound' : 'Copy URL', (embedded ? 'Use ' : 'Copy URL for ') + (sound.text || sound.name), function () { use(sound); }, 'use-sound'));
+            }
             if (sound.bpm) {
                 var download = make('a', '↓', 'save-track');
                 download.href = sound.url;
@@ -209,7 +242,7 @@
             card.appendChild(controls); grid.appendChild(card);
         });
         var count = filtered.length === pool.length ? String(pool.length) : filtered.length + ' of ' + pool.length;
-        document.getElementById('count').textContent = count + (music ? ' tracks' : ' sounds') + (filtered.length > limit ? ' · showing ' + limit : '');
+        document.getElementById('count').textContent = count + (dj ? ' mixes' : music ? ' tracks' : ' sounds') + (filtered.length > limit ? ' · showing ' + limit : '');
         document.getElementById('empty').hidden = !!filtered.length;
         document.getElementById('more').hidden = filtered.length <= limit;
         paintPlayback();
@@ -280,21 +313,26 @@
     var originalPlaceholder = document.getElementById('search').placeholder;
     if (tracks.length) {
         var intro = document.getElementById('intro');
-        intro.textContent = 'Sound effects, voices and ';
+        intro.textContent = 'Sound effects, voices, ';
         var link = make('a', 'stream music');
         link.href = '#music';
         intro.appendChild(link);
+        intro.appendChild(document.createTextNode(' and '));
+        var djLink = make('a', 'DJ mixes');
+        djLink.href = '#dj-mixes';
+        intro.appendChild(djLink);
         intro.appendChild(document.createTextNode('.'));
         collectionSelect.add(new Option('Stream music', 'music'), 1);
+        collectionSelect.add(new Option('DJ mixes', 'dj-mixes'), 2);
         Array.from(new Set(tracks.map(function (sound) { return sound.category; }))).forEach(function (category) {
             musicUse.add(new Option(category, category));
         });
         fields.push('music-use');
-        sounds = sounds.concat(tracks);
-        if (location.hash === '#music') collectionSelect.value = 'music';
+        sounds = sounds.concat(tracks, mixes);
+        if (musicCollection(location.hash.slice(1))) collectionSelect.value = location.hash.slice(1);
         window.addEventListener('hashchange', function () {
-            if (location.hash === '#music') collectionSelect.value = 'music';
-            else if (collectionSelect.value === 'music') collectionSelect.value = '';
+            if (musicCollection(location.hash.slice(1))) collectionSelect.value = location.hash.slice(1);
+            else if (musicCollection(collectionSelect.value)) collectionSelect.value = '';
             render();
         });
     }
@@ -318,9 +356,10 @@
         packs.appendChild(option);
     });
     if (packs.childElementCount) document.getElementById('collection').appendChild(packs);
+    function musicCollection(name) { return name === 'music' || name === 'dj-mixes'; }
     function filterChanged() {
-        if (tracks.length && (collectionSelect.value === 'music' || location.hash === '#music')) {
-            var hash = collectionSelect.value === 'music' ? '#music' : '';
+        if (tracks.length && (musicCollection(collectionSelect.value) || musicCollection(location.hash.slice(1)))) {
+            var hash = musicCollection(collectionSelect.value) ? '#' + collectionSelect.value : '';
             if (hash !== location.hash) history.replaceState(null, '', location.href.split('#')[0] + hash);
         }
         limit = 36;

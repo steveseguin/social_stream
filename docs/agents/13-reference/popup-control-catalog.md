@@ -12,6 +12,8 @@ In **Interactive Games**, pick [Break Time](../../games-gallery.html?pack=breakt
 
 Use **Hide after 15s** for [timed lists](../../event-overlays.html#timed-lists). In Multi-Stream Alert Box this enables `stack`, clears `keep` and sets `showtime` to 15000. Events uses `eventduration` 15.
 
+Under **Pre-styled chat overlays**, **Customize** opens the selected preset in the [live gallery](../../overlay-gallery.html). SSApp also offers [Open over gameplay](../../overlay-template-quick-start.html#gameplay).
+
 Under **More free resources**, open [Live chat & alerts](../../overlay-gallery.html) with your SSN session. For Overlay Studio, open the [break screens](../../../overlays/#collection=breaks) or [arcade gallery](../../../overlays/#collection=backgrounds&group=arcade). Select tags to narrow either collection.
 
 In **Reactions Overlay**, **Test source reactions** previews the chosen source's like notice, counted taps or native emoji and requests a test in the open overlay. An exact-name search opens the hidden Reactions Overlay section temporarily. [Reactions guide](../../reactions-guide.html)
@@ -186,6 +188,7 @@ Multi-alert keys use `{n}` for the alert number. For example, `effect2media` set
 | `chatgptmodel` | ChatGPT Model to use | ai / textsetting |
 | `chatmode` | View & Chat-only mode. (Can't pin or feature) | dock / param1 / dock |
 | `chatonly` | Make chat input the full menu bar | dock / param1 / dock |
+| `chatPageBackgrounds` | Overlay background (Default, Transparent, Custom color and opacity) per preset | chatoverlaytemplate / textsetting / `chatpagebg` |
 | `chatpoints` | Count chat messages as temporary points | scoreboard / param21 / scoreboard |
 | `chattersonly` | Show only active chatters | hypemeter / param4 / hypemeter |
 | `chatwebhookpost` | Use POST instead of GET for webhook calls | global / setting |
@@ -802,7 +805,7 @@ Multi-alert keys use `{n}` for the alert number. For example, `effect2media` set
 | `outlinecolor` | Custom Outline color | dock / textparam1 / dock |
 | `outlinewidth` | Custom Outline size (px) | dock / textparam1 / dock |
 | `overlapbeep` | Allow overlapping beeps (experimental) | dock / param1 / dock |
-| `overlayPreset` | Select chat overlay template: | chatoverlaytemplate / optionsetting |
+| `overlayPreset` | Preset | chatoverlaytemplate / optionsetting |
 | `padding` | Padding between messages / Row padding (px) | dock / numbersetting • dock / param1 / dock • eventsdashboard / optionparam17 / eventsdashboard |
 | `pack` | Stream pack | games / game-stream-pack / How Smart Is Chat? and Chat vs. the Streamer |
 | `pagebg` | Solid page background / Page background color / Page background / Custom page background color | credits / param13, textparam13 / credits • emoteswall / param3, textparam3 / emoteswall • eventsdashboard / optionparam17 / eventsdashboard • hypemeter / param4, textparam4 / hypemeter • meta / param29, textparam29 / hypetrain • meta / param24, textparam24 / meta • multialerts / param25, textparam25 / multialerts • reactions / param27, textparam27 / reactions • waitlist / param5, textparam5 / waitlist |
@@ -979,7 +982,7 @@ Multi-alert keys use `{n}` for the alert number. For example, `effect2media` set
 | `showqueue` | Show Spotify request queue | spotify / param22 / spotify |
 | `showsource` | Show source icon (e.g, ) / Show platform icons / Show source platform | leaderboard / param19 / leaderboard • overlay / param2 / overlay • waitlist / param5 / waitlist |
 | `showsourcename` | Show source name as text next to icon | dock / param1 / dock |
-| `showtime` | Auto-hide message after ms / Auto-hide message after / Custom display time ms / Custom display time / Display time / Show each alert for ms / Show each alert for / Auto-hide after ms / Auto-hide after / Auto-hide messages / Show messages for (milliseconds) / Minimum default playout time ms | ai / numbersetting10, param10 / chatbot • captions / optionparam35 / captionsoverlay • chatoverlaytemplate / numbersetting30, param30 / chatoverlaytemplate • custom-gif-commands / numbersetting9, param9 / custom-gif-commands • dock / numbersetting • dock / param1 / dock • multialerts / numbersetting25, param25 / multialerts • overlay / numbersetting2, param2 / overlay |
+| `showtime` | Auto-hide message after ms / Auto-hide message after / Custom display time ms / Custom display time / Display time / Show each alert for ms / Show each alert for / Auto-hide after ms / Auto-hide after / Auto-hide messages / Hide after (ms) / Minimum default playout time ms | ai / numbersetting10, param10 / chatbot • captions / optionparam35 / captionsoverlay • chatoverlaytemplate / numbersetting30, param30 / chatoverlaytemplate • custom-gif-commands / numbersetting9, param9 / custom-gif-commands • dock / numbersetting • dock / param1 / dock • multialerts / numbersetting25, param25 / multialerts • overlay / numbersetting2, param2 / overlay |
 | `showtime=20000` | Show messages for 20s, rather than 5s. | emoteswall / param3 / emoteswall |
 | `showtwitchwatchstreaks` | Show Twitch Watch Streaks | global / setting |
 | `showvalue` | Show monetary value for gifts (instead of count) | leaderboard / param19 / leaderboard |

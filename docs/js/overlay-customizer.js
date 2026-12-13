@@ -102,7 +102,8 @@ window.createOverlayCustomizer = function (gallery) {
     input.parentNode.className = 'edit-time';
     if (chat) {
       // The popup passes hide times in milliseconds, including fractions of a second.
-      input.min = input.step = '0.001';
+      input.min = '0.001';
+      input.step = 'any';
       if (card.dataset.path.indexOf('stream-chat.html') === 0) input.max = 999.999;
     }
     var ms = Number(params.get('showtime'));
@@ -522,6 +523,10 @@ window.createOverlayCustomizer = function (gallery) {
   open.addEventListener('click', function (event) {
     if (ready(event)) status.textContent = 'The live overlay stays empty until a message or event arrives.';
   });
+  var gameplay = get('gameplay');
+  gameplay.onclick = function (event) {
+    if (chat && ready(event)) ChatOverlayEditor.openGameplay(gallery.overlayURL(card));
+  };
   copy.addEventListener('click', function (event) {
     if (!ready(event)) return;
     fallback.value = gallery.overlayURL(card);
@@ -530,6 +535,11 @@ window.createOverlayCustomizer = function (gallery) {
   fallback.addEventListener('copy', gallery.copySelectedText);
   gallery.session.addEventListener('input', link);
   gallery.password.addEventListener('input', link);
+  // Reveal invalid fields before the browser tries to focus them on Copy or Open.
+  form.addEventListener('invalid', function (event) {
+    var details = event.target.closest('details');
+    if (details) details.open = true;
+  }, true);
   form.addEventListener('submit', function (event) { event.preventDefault(); });
   form.addEventListener('input', function (event) { change(event.target); });
   width.oninput = height.oninput = function () { resized = true; fit(); };
@@ -555,6 +565,8 @@ window.createOverlayCustomizer = function (gallery) {
       card = item;
       chat = item.dataset.customize === 'chat';
       zoom.hidden = !chat;
+      gameplay.hidden = !chat || typeof window.ssappGallerySession !== 'function' ||
+        !new URLSearchParams(location.hash.slice(1)).has('gamechat');
       homepage = item.dataset.path === 'themes/compact-glass.html?style=homepage';
       vertical = item.dataset.path.split('?')[0] === 'themes/vertical-chat.html';
       stack = item.dataset.customize === 'stack';

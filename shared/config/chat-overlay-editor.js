@@ -28,13 +28,13 @@ var ChatOverlayEditor = (function () {
             params.delete("chatpagebg");
             params.delete("transparent");
         }
-        if (value !== "transparent" && !/^[0-9a-f]{8}$/i.test(value)) return;
+        if (typeof value !== "string" || (value !== "transparent" && !/^[0-9a-f]{8}$/i.test(value))) return;
         params.set("chatpagebg", value);
         if (value === "transparent" || value.slice(-2) !== "ff") params.set("transparent", "");
     }
 
     function controls(mode, color, opacity, value, change) {
-        var custom = /^[0-9a-f]{8}$/i.test(value);
+        var custom = typeof value === "string" && /^[0-9a-f]{8}$/i.test(value);
         mode.value = custom ? "color" : value === "transparent" ? value : "";
         color.value = custom ? "#" + value.slice(0, 6) : "#151923";
         opacity.value = custom ? Math.round(parseInt(value.slice(-2), 16) * 100 / 255) : 100;
@@ -52,5 +52,11 @@ var ChatOverlayEditor = (function () {
         color.oninput = opacity.oninput = edit;
     }
 
-    return { supported: supported, settings: settings, background: background, controls: controls };
+    function openGameplay(link) {
+        var url = new URL(link);
+        url.searchParams.set("transparent", "");
+        window.open(url.href, "_blank", "ssngamechat=1");
+    }
+
+    return { supported: supported, settings: settings, background: background, controls: controls, openGameplay: openGameplay };
 })();

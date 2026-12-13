@@ -38,6 +38,11 @@ select { width:100%; padding:5px 8px; }
 .save-track:hover { border-color:var(--accent); background:var(--button); }
 .card-actions button { font-size:13px; padding:6px 9px; }
 .use-sound { background:var(--button); flex:1; }
+.card-actions [data-preview-label] { min-width:88px; }
+.mix-download { font-size:13px; min-height:38px; text-align:center; }
+.browsing-mixes .browser-tools .filters { grid-template-columns:1fr; }
+.browsing-mixes .sound-grid { grid-template-columns:repeat(auto-fill,minmax(min(230px,100%),1fr)); }
+.browsing-mixes .sound-card { padding:14px; }
 .favorite { font-size:20px !important; min-width:38px; }
 .favorite[aria-pressed=true] { color:var(--accent); }
 #more { display:block; margin:22px auto 0; }

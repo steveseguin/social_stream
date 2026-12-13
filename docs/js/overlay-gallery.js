@@ -355,6 +355,7 @@
     var fragment = new URLSearchParams(location.hash.slice(1));
     if (fragment.has('edit')) {
       fragment.delete('edit');
+      fragment.delete('gamechat');
       history.replaceState(null, '', location.pathname + location.search + '#' + fragment);
     }
   }

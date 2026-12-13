@@ -838,7 +838,7 @@
 				drift("#ffe7ab", 58);
 				break;
 			case "workshop":
-				steam(593, 225, 41);
+				if (!animate) steam(593, 225, 41);
 				light(205, 91, 67, 125, "#ff8bd0", 0.09 + bass * 0.23);
 				break;
 			case "fireside":

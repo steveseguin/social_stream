@@ -69,10 +69,10 @@
 
             <div class="guide-card">
                 <h3 id="chat-fonts">3. Preview The Look</h3>
-                <p>In the <a href="overlay-gallery.html">Live overlays gallery</a>, select <strong>Chat</strong> and choose <strong>Customize</strong> on a preset. Match <strong>OBS size</strong> to your Browser Source. Try the light and dark backdrops to check readability. The size and backdrop only affect the preview.</p>
+                <p>In <strong>Pre-styled chat overlays</strong>, pick a preset and click <strong>Customize</strong> to open the <a href="overlay-gallery.html">live gallery</a> with your settings. Match <strong>OBS size</strong> to your Browser Source. Try the light and dark backdrops to check readability. The size and backdrop only affect the preview.</p>
                 <p>Set the font, message limit and how long messages stay visible. Choose <strong>Custom...</strong> for a font installed on the OBS computer or a size in pixels. Where available, choose a card fill to adjust its opacity. Use <strong>Reset</strong> to return to the preset, or <strong>Copy OBS link</strong> to keep your changes in the link.</p>
                 <p>For Vertical Chat, use <strong>Portrait layout</strong> to leave room for captions and buttons. For Spotlight Chat, open <strong>Counts and highlights</strong> to choose which counts to show and how long highlights stay up.</p>
-                <p>In the app, select a preset under <strong>Pre-styled chat overlays</strong> and open <strong>Overlay Theme Options</strong> to change the font or auto-hide timing.</p>
+                <p>In the popup, <strong>Quick settings</strong> lets you change the font, message limit and auto-hide timing. Open <strong>Overlay Theme Options</strong> inside it for more controls.</p>
                 <figure class="guide-figure">
                     <img src="images/guides/template-sample-overlay-preview.png" alt="Sample overlay preview with a chat message, name, platform icon, and donation badge" class="guide-image">
                     <figcaption>This is the kind of overlay preview you should expect before adding it to OBS.</figcaption>
@@ -100,21 +100,27 @@
             </div>
 
             <div class="guide-card">
+                <h3 id="gameplay">Read chat over gameplay</h3>
+                <p>In SSApp, pick a Compact, Vertical or Spotlight preset and click <strong>Open over gameplay</strong>. Drag a name to move the window. To let clicks pass through to the game, right-click a message and choose <strong>Make UnClickable until in-focus</strong>. Switch back to the chat window to interact with it again.</p>
+                <p>A transparent page can look white in a browser tab. In <strong>Quick settings</strong> or <strong>Customize</strong>, set <strong>Overlay background</strong> to <strong>Custom color</strong> and adjust opacity, or choose <strong>Transparent</strong>. Choose <strong>Default</strong> to remove the override. The popup remembers the choice for each preset.</p>
+            </div>
+
+            <div class="guide-card">
                 <h3 id="homepage-chat">Homepage Chat</h3>
                 <p>Open <a href="overlay-gallery.html?search=Homepage%20Chat">Homepage Chat</a> and choose <strong>Customize</strong>. Set the preview size to match your OBS Browser Source. Try three messages, 24 px text and a 420 px chat width. Increase the source height if long messages wrap off the top.</p>
                 <p>For icons in the lower left, choose <strong>Left</strong> and <strong>Bottom / right</strong>. Choose <strong>Below chat</strong> for a horizontal strip. Under <strong>Names and icons</strong>, hide the icons beside names or change avatar size. Use <strong>Cards and colors</strong> for spacing, opacity and text contrast.</p>
-                <p>Choose <strong>Copy OBS link</strong> and paste it into OBS. In the app, choose <strong>Pre-styled chat overlays</strong>, then <strong>Homepage Chat</strong> and <strong>Overlay Theme Options</strong> for the main layout settings.</p>
+                <p>Choose <strong>Copy OBS link</strong> and paste it into OBS. In the app, choose <strong>Pre-styled chat overlays</strong>, then <strong>Homepage Chat</strong> and <strong>Quick settings &gt; Overlay Theme Options</strong> for the main layout settings.</p>
             </div>
 
             <div class="guide-card">
                 <h3 id="liquid-glass">Liquid Glass chat</h3>
-                <p>Under <strong>Pre-styled chat overlays</strong>, choose <strong>Liquid Glass - Smoke</strong> for dark translucent cards, or try Sea Glass or Opal. The latest two messages slide up from the bottom. To show just one, open <strong>Overlay Theme Options</strong>, set <strong>Message limit</strong> to <strong>1</strong>, then copy the updated link into your OBS Browser Source.</p>
+                <p>Under <strong>Pre-styled chat overlays</strong>, choose <strong>Liquid Glass - Smoke</strong> for dark translucent cards, or try Sea Glass or Opal. The latest two messages slide up from the bottom. To show just one, open <strong>Quick settings</strong>, set <strong>Message limit</strong> to <strong>1</strong>, then copy the updated link into your OBS Browser Source.</p>
             </div>
 
             <div class="guide-card">
                 <h3 id="artwork-chat">Chat with artwork</h3>
                 <p>Choose <strong>Materials and motion</strong> for effects built into the messages, <strong>Pixel art scenes</strong> for an illustrated window, or <strong>Light and shaders</strong> for moving light beneath the chat. Try <a href="../themes/compact-glass.html?style=studio-switchboard&amp;preview">Switchboard</a>, <a href="../themes/compact-clean.html?style=scene-platform&amp;preview">Last Train Home</a> or <a href="../themes/compact-clean.html?style=scene-horizon&amp;preview">Photon Ring</a> with sample messages.</p>
-                <p>In <strong>Overlay Theme Options</strong>, choose <strong>Artwork</strong> to use low graphics or a still illustration. These presets show three messages by default. Pixel and shader scenes also accept <code>&amp;artheight=80</code> to size the illustration in pixels or <code>&amp;motion=ambient</code> to keep it moving between messages. Copy the updated overlay link into OBS.</p>
+                <p>In <strong>Quick settings &gt; Overlay Theme Options</strong>, choose <strong>Artwork</strong> to use low graphics or a still illustration. These presets show three messages by default. Pixel and shader scenes also accept <code>&amp;artheight=80</code> to size the illustration in pixels or <code>&amp;motion=ambient</code> to keep it moving between messages. Copy the updated overlay link into OBS.</p>
             </div>
             <div class="guide-card">
                 <h3 id="tabletop">Tabletop streams</h3>
@@ -124,13 +130,13 @@
             <div class="guide-card">
                 <h3 id="animated-chat">Animated chat</h3>
                 <p>Preview a preset with sample chat: <a href="../themes/compact-glass.html?style=kinetic-timber&amp;preview">Timber Drop</a> stacks wooden blocks, <a href="../themes/compact-glass.html?style=kinetic-phase&amp;preview">Phase Shift</a> rebuilds messages from pixels, <a href="../themes/compact-glass.html?style=kinetic-alloy&amp;preview">Soft Alloy</a> spins metal names, and <a href="../themes/compact-glass.html?style=kinetic-paste&amp;preview">Paste-Up</a> cuts names from paper.</p>
-                <p>For live chat, choose the same preset under <strong>Pre-styled chat overlays</strong> and copy its link into OBS. Timber Drop keeps up to 24 messages by default and shows as many as fit. The other animated presets keep four. Adjust either under <strong>Overlay Theme Options &gt; Message limit</strong>.</p>
+                <p>For live chat, choose the same preset under <strong>Pre-styled chat overlays</strong> and copy its link into OBS. Timber Drop keeps up to 24 messages by default and shows as many as fit. The other animated presets keep four. Adjust either under <strong>Quick settings &gt; Message limit</strong>.</p>
                 <p>Timber Drop blocks fall by default. Add <code>&amp;physics=0</code> for a stationary pile.</p>
             </div>
 
             <div class="guide-card">
                 <h3 id="spotlight-chat">Spotlight Chat</h3>
-                <p>In <strong>Pre-styled chat overlays</strong>, choose <strong>Spotlight Chat</strong>. Open <strong>Overlay Theme Options</strong> to preview the look, choose what gets read aloud, or adjust the viewer strip and highlight cards. Copy the overlay link into an OBS Browser Source.</p>
+                <p>In <strong>Pre-styled chat overlays</strong>, choose <strong>Spotlight Chat</strong>. Open <strong>Quick settings &gt; Overlay Theme Options</strong> to preview the look, choose what gets read aloud, or adjust the viewer strip and highlight cards. Copy the overlay link into an OBS Browser Source.</p>
                 <p>For a smaller on-screen footprint, choose <strong>Outline Chat</strong>, <strong>Broadcast Strip</strong> or <strong>Pixel Impact</strong>. Broadcast Strip briefly swaps chat for live counts. Turn on <strong>Per-platform viewers</strong> to show the breakdown by platform.</p>
                 <p>Under <strong>Appearance</strong>, choose the chat position, avatars, scale or custom CSS. Language and currency are independent. For example, choose <strong>Русский</strong> and <strong>EUR</strong> for Russian labels and euro rankings. Chat shows each tip in its original currency.</p>
                 <p>By default, tips worth US$10 or more show a big-tip card. Enter a threshold in your display currency to change it, or 0 to turn it off. Once ten people have tipped, a card also shows when someone enters the Top 10 or moves up.</p>

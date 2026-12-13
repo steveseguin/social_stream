@@ -469,7 +469,7 @@
 		// First take. Render in the painting's coordinates. Both the key
 		// hinges and the fingertips use the same projected keyboard.
 		function firstTake() {
-			var notes = [], pressed = [], right = [];
+			var notes = [], pressed = [], right = [], wrist = [];
 			function hit(note, at, length, velocity) {
 				notes.push([note,at,length,velocity]);
 			}
@@ -485,6 +485,7 @@
 			];
 			for (var bar = 0; bar < 16; bar++) {
 				var line = lead[bar], chord = chords[harmony[bar]];
+				wrist.push([bar*4+.5,1], [bar*4+2.5,.79], [bar*4+3.5,.57]);
 				for (var c = 0; c < 3; c++) {
 					var note = chord[c], lag = .022*c;
 					hit(note,bar*4+.5+lag,.41,.97);
@@ -492,7 +493,7 @@
 					hit(note,bar*4+3.5+lag,.25,.72);
 				}
 				for (var i = 0; i < line.length; i += 2) {
-					var duration = Math.min(1.17,((line[i+2] || 8)-line[i])*.5-.1);
+					var duration = Math.min(1.13,((line[i+2] || 8)-line[i])*.5-.13);
 					var pitch = line[i+1]+12;
 					right.push([pitch,bar*4+line[i]*.5,duration]);
 					hit(pitch,bar*4+line[i]*.5,duration,1);
@@ -507,16 +508,16 @@
 				}
 			}
 			function keyPoint(i, d, drop) {
-				var x = 489+18.3*i+.136*i*i;
+				var x = 481+18.25*i+.133*i*i;
 				var front = 633+.22*(x-489);
 				var back = x+139-.075*(x-490);
 				return [x+(back-x)*d,front+(479+.158*back-front)*d+(drop || 0)];
 			}
 			var pitches = [0,2,4,5,7,9,11];
 			var whites = [], blacks = [], byNote = [];
-			for (i = -3; i < 37; i++) {
-				var degree = (i+5)%7;
-				var midi = 60+12*Math.floor((i-16)/7)+pitches[degree];
+			for (i = -3; i < 38; i++) {
+				var degree = (i+4)%7;
+				var midi = 60+12*Math.floor((i-17)/7)+pitches[degree];
 				byNote[midi] = { pos:i+.5, dark:false };
 				whites.push(midi);
 				if (degree !== 2 && degree !== 6) {
@@ -533,13 +534,19 @@
 				var i = byNote[note].pos-.5, down = pressed[note] || 0;
 				var a = keyPoint(i,0,down*8), b = keyPoint(i+1,0,down*8);
 				var c = keyPoint(i+1,1), d = keyPoint(i,1);
-				var pink = fade(a[0],a[1],a[0]+11,a[1]-99,"#ffcfbb","#87517a");
+				var pink = fade(a[0],a[1],a[0]+15,a[1]-104,"#f5bda9","#77426d");
 				pink.addColorStop(.41,"#de9db2"); pink.addColorStop(.84,"#c4869e");
-				quad(a,b,[b[0],b[1]+34],[a[0],a[1]+34],i%2 ? "#914e68" : "#a4596e","#412031");
-				quad(a,b,c,d,pink,"#642f4c");
+				var edge = fade(a[0],a[1],a[0]-5,a[1]+35,"#c57c89","#6b3958");
+				edge.addColorStop(.4,"#a66577");
+				quad(a,b,[b[0]-3,b[1]+34-down*7],[a[0]-3,a[1]+34-down*7],edge,"#341b31");
+				quad(a,b,c,d,pink,"#52293e");
+				quad(a,d,[d[0]+2.3,d[1]],[a[0]+1.5,a[1]],"#fff1c83b");
 				quad(a,b,[b[0]+2,b[1]-1.6],[a[0]+2,a[1]-1.6],"#ffeac9ab");
 				if (down) {
-					g.globalAlpha = .37*down; quad(a,b,c,d,"#ff829a"); g.globalAlpha = 1;
+					g.globalAlpha = down;
+					quad(a,b,c,d,"#e7658038");
+					quad([a[0]+.6,a[1]],d,[d[0]+2,d[1]],[a[0]+7,a[1]+1],"#58254468");
+					g.globalAlpha = 1;
 				}
 			}
 			function ebony(note) {
@@ -548,11 +555,12 @@
 				var a = keyPoint(i-.255,.385,h), b = keyPoint(i+.255,.385,h);
 				var c = keyPoint(i+.255,1,-6), d = keyPoint(i-.255,1,-6);
 				var l = [a[0]-4,a[1]-h], r = [b[0]-3,b[1]-h];
-				quad(l,r,[r[0]+20,r[1]+5],[l[0]+3,l[1]+4],"#622c597a");
+				quad(l,r,[r[0]+12,r[1]+4],[l[0]+5,l[1]+4],"#622c597a");
+				quad(r,c,[c[0]+7,c[1]+6],[r[0]+12,r[1]+4],"#3a10353d");
 				quad(l,r,b,a,"#201425","#170d24");
 				quad(r,b,c,[c[0],c[1]+6],"#311b31","#110c21");
-				quad(a,b,c,d,fade(a[0],a[1],c[0],c[1],"#202344","#121123"),"#170e23");
-				quad(a,b,[b[0]+2,b[1]-1.3],[a[0]+2,a[1]-1.3],down ? "#ffaf94" : "#d77383");
+				quad(a,b,c,d,fade(a[0],a[1],c[0],c[1],"#39283f","#100e23"),"#170e23");
+				quad(a,b,[b[0]+2,b[1]-1.3],[a[0]+2,a[1]-1.3],"#ffafa2");
 				quad(a,d,[d[0]+2,d[1]],[a[0]+2,a[1]],i < 12 ? "#eb497aa8" : "#5e507291");
 			}
 			var grain = document.createElement("canvas");
@@ -567,16 +575,26 @@
 			}
 			ink.putImageData(noise,0,0);
 			function keyboard() {
-				// The shelf and rail behind the wrists are visible on a reach.
-				shape("M485 592L534 551L1419 688L1338 859L548 685Z","#251329");
+				// Carry the walnut shelf and the front rail behind both forearms.
 				g.save();
-				g.clip(new Path2D("M580 666L1039 750L1039 854L891 871L786 929L580 737Z"));
-				g.drawImage(art,-319,-68);
-				shape("M589 630L1043 735V799L589 698Z","#29152b");
-				shape("M517 682L1040 794V800L517 687Z","#5d314e");
-				shape("M740 744L949 791L932 855L774 889Z",fade(789,789,982,849,"#1c0e1f90","#20112400"));
+				g.clip(new Path2D("M544 661L1027 747L1027 853L897 884L838 927L785 935L576 742Z"));
+				g.drawImage(art,-292,-65);
 				g.restore();
-				shape("M713 573L853 575L890 600L1022 620L1119 644L709 609Z","#301829");
+				var rail = fade(818,736,802,808,"#302035","#150e1c");
+				rail.addColorStop(.26,"#211527");
+				quad([532,661],[1339,840],[1327,926],[524,749],rail);
+				quad([535,671],[1336,848],[1334,867],[534,690],"#252033");
+				quad([534,688],[1334,865],[1334,867],[534,690],"#5c374c");
+				var strip = fade(1088,804,1332,857,"#1b267300","#398efa");
+				strip.addColorStop(.58,"#42baff");
+				quad([1088,808],[1334,862],[1333,868],[1087,814],strip);
+				g.save(); g.clip(new Path2D("M534 681L1334 855L1327 926L531 749Z"));
+				g.drawImage(grain,530,666,811,265); g.restore();
+				quad([531,602],[1385,731],[1337,861],[528,681],"#32172c");
+				// Fill behind the upper knuckles without clipping the controls.
+				shape("M738 582Q812 584 844 576L862 594L1082 629L1129 669L731 613Z",fade(825,577,819,602,"#44304a","#281529"));
+				shape("M537 545L1417 682L1406 709L537 569Z","#281628");
+				shape("M537 545L1417 682L1417 684L537 547Z","#82516b");
 				g.save(); g.clip(new Path2D("M463 601L536 561L1415 696L1337 859L475 670Z"));
 				whites.forEach(ivory); blacks.forEach(ebony);
 				shape("M415 533L1414 692L1412 703L420 550Z","#2c112c86");
@@ -588,17 +606,19 @@
 			}
 			// Preserve the painted rings, nails and cuffs. The finger joints
 			// turn independently while the pads meet the moving key tops.
-			var leftArm = part(510,580,234,163,"M531 670L680 614L717 607L727 653Q697 658 601 724L556 709Z");
+			var leftArm = part(510,580,234,163,"M533 669L681 614L717 607L727 654Q700 656 602 724L556 709Z");
 			var leftHand = part(670,568,159,105,"M675 620L723 607L774 585L790 580L800 583L810 603L798 621L796 633L779 649L752 665L709 654L681 661Z");
-			var first = part(782,573,84,59,"M785 591L806 586L852 589L860 603L850 610L818 610L791 621Z");
-			var second = part(836,583,61,65,"M840 592L855 590L872 611L877 615L891 641Q888 645 880 638L866 622L848 610L841 610Z");
-			var thumb = part(744,612,124,59,"M734 636Q777 618 799 634L820 640Q861 642 857 659Q854 662 813 659Q771 672 734 657Z");
-			var rightArm = part(749,677,241,252,"M768 796L842 757L898 724L926 703L949 699L970 740L904 807L862 853L786 918L755 862Z");
-			var palm = part(897,622,186,142,"M901 727L926 702L940 696L980 658L991 655L1010 641L1022 641L1049 633L1059 641L1079 637L1098 656L1073 660L1052 677L1050 702Q993 744 971 742L950 756Z");
-			var ring = part(1010,642,98,58,"M1014 680L1048 660L1098 650L1104 669L1092 675L1057 682L1034 685L1016 693Z");
-			var last = part(1084,644,65,62,"M1087 654L1098 651L1122 669L1137 698Q1126 705 1118 695L1109 682L1094 675L1087 675Z");
+			var first = part(782,573,84,59,"M783 591L803 584Q824 590 853 590Q859 593 857 604L849 610L825 611L798 621L778 614Z");
+			var second = part(836,583,61,65,"M847 591L855 591Q870 605 872 610L878 614L891 640Q889 646 879 638L866 622Q856 619 849 610L843 607Z");
+			var thumb = part(744,612,124,59,"M743 637Q777 619 799 634L819 639Q861 642 857 658Q854 663 813 659Q771 672 743 658Z");
+			var rightArm = part(749,677,241,252,"M777 795L842 757L898 724L926 703L949 699L970 740L903 819Q857 875 786 922L777 862Z");
+			var palm = part(897,622,186,142,"M901 727L926 702L940 696L980 658L991 655L1010 641L1022 641L1049 633L1060 644L1057 653L1059 684L1070 701Q1008 749 971 744L950 760Z");
+			var knuckle = part(998,630,106,49,"M1004 662L1033 646L1052 645L1078 636Q1085 637 1099 654L1087 656L1060 661L1034 666L1010 678Z");
+			var ring = part(1010,642,98,58,"M1014 680L1048 660L1098 650L1104 669L1092 675L1057 682L1034 691L1016 693Z");
+			var last = part(1084,644,65,62,"M1088 656L1098 651L1121 668Q1132 692 1137 697Q1130 706 1116 695L1109 682L1094 675L1087 675Z");
 			var pinky = part(1021,679,76,41,"M1024 693L1046 683L1094 684L1096 700L1072 704L1053 710L1025 720Z");
 			var tip = part(1080,677,65,49,"M1082 685L1097 684L1118 696L1136 715Q1134 722 1115 715L1093 703L1082 704Z");
+			var curled = part(812,601,40,40,"M815 610L839 610Q844 624 849 633Q837 640 830 619L820 616Z");
 			var cuff = part(410,487,393,454,"M412 500L450 500Q472 556 480 562L496 601L516 622L532 662L537 671Q590 715 624 730L639 783L665 780Q693 735 717 775L734 769L772 796Q808 837 782 944H410Z");
 			var farCuff = part(490,619,98,126,"M490 629L532 659L541 653Q585 680 584 729L491 735Z");
 			// Fit a rigid joint's end points, including the foreshortening
@@ -609,102 +629,136 @@
 				g.scale(Math.hypot(dx,dy)/Math.hypot(bx-ax,by-ay),1);
 				g.rotate(-Math.atan2(by-ay,bx-ax)); g.drawImage(img,x-ax,y-ay); g.restore();
 			}
+			// The broad shadow follows the wrist. The tighter ones below
+			// each fingertip make the last few millimetres of travel visible.
+			var shadow = document.createElement("canvas");
+			shadow.width = shadow.height = 96;
+			var shade = shadow.getContext("2d");
+			var umbra = shade.createRadialGradient(48,48,3,48,48,48);
+			umbra.addColorStop(0,"#260e2b");
+			umbra.addColorStop(.57,"#330e307d");
+			umbra.addColorStop(1,"#39103200");
+			shade.fillStyle = umbra; shade.fillRect(0,0,96,96);
+			function cast(x,y,w,h,alpha,angle) {
+				g.save(); g.translate(x,y); g.rotate(angle || 0);
+				g.globalAlpha = alpha; g.drawImage(shadow,-w,-h,w*2,h*2); g.restore();
+			}
 			function pad(note, depth, lift) {
 				var k = byNote[note], force = pressed[note] || 0;
-				var d = k.dark ? (note === 56 ? .46 : .535) : depth;
-				var point = keyPoint(k.pos,d,k.dark ? -13+6*force : 8*force*(1-d));
-				g.save(); g.globalAlpha = .05+.38*force;
-				oval(point[0]-4,point[1]+3,13,4,"#471839"); g.restore();
-				point[1] -= Math.max(0,1-force*1.32)*lift+2;
+				var point = keyPoint(k.pos,depth,k.dark ? -13+6*force : 8*force*(1-depth));
+				point[1] -= (1-ease(force*1.4))*lift+1.8;
 				return point;
 			}
-			function arcFinger(base, end, w, dark) {
-				var dx = end[0]-base[0], dy = end[1]-base[1];
-				var a = new Path2D();
-				a.moveTo(base[0],base[1]); a.bezierCurveTo(base[0]+dx*.55,base[1]-8,end[0]-17,end[1]-dy*.81,end[0]-4,end[1]-9);
-				g.save(); g.lineCap = "round";
-				shape(a,null,"#522333",w+2); shape(a,null,dark ? "#9f4537" : "#c75b46",w);
-				g.translate(0,-w*.39); shape(a,null,dark ? "#e47963" : "#ff8a72",2.1);
-				g.translate(end[0]-4,end[1]-4); g.rotate(1.19);
-				oval(0,0,5.4,3.6,dark ? "#cf6b5e" : "#e48174");
-				g.restore();
+			function between(a,b,k,lift) {
+				return [a[0]+k*(b[0]-a[0]),a[1]+k*(b[1]-a[1])-4*k*(1-k)*(lift || 0)];
 			}
+			function contact(point, force) {
+				cast(point[0]-5,point[1]+5+(1-force)*9,22-7*force,10-5*force,.21+.51*force,-.13);
+			}
+			function tucked(x,y,end,width) {
+				// The two inside fingers are seen in shadow between the
+				// outer knuckles. The last joint retains its painted profile.
+				var a = [end[0]-15,end[1]-24], stroke = new Path2D();
+				stroke.moveTo(x,y); stroke.quadraticCurveTo(a[0]-7,y-6,a[0]+1,a[1]+5);
+				g.save(); g.lineCap = "round";
+				shape(stroke,null,"#59232c",width+1);
+				shape(stroke,null,"#9d4336",width-1); g.restore();
+				bone(curled,812,601,829,612,845,635,a,end);
+			}
+			// Start the reach ahead of a note. The wrist follows through
+			// after the finger lands and lifts on the way to the next chord.
 			function playLeft(count) {
 				var bar = Math.floor(count/4), next = chords[harmony[bar]];
-				var prev = chords[harmony[(bar+15)%16]], shift = ease((count%4+.02)/.33);
-				var stroke = pressed[next[1]];
-				var slide = (prev[0]-50+(next[0]-prev[0])*shift)*3.8;
-				var dx = -9+slide+2*sin(count*pi/2), dy = -5+stroke*7+1.5*sin(t*1.7);
-				function touch(j, depth, h) {
-					var end = pad(next[j],depth,h);
-					if (shift < 1) {
-						var start = pad(prev[j],depth,h);
-						end[0] = start[0]+(end[0]-start[0])*shift;
-						end[1] = start[1]+(end[1]-start[1])*shift-6*sin(pi*shift);
-					}
-					return end;
+				var prev = chords[harmony[(bar+15)%16]], shift = ease((count%4)/.35);
+				var dip = 0;
+				for (var i = 0; i < wrist.length; i++) {
+					var dt = (count-wrist[i][0]+65)%64-1;
+					if (dt > -.45 && dt < .86) dip += wrist[i][1]*(hold(dt,-.18,.36,.2,.6)-.24*hold(dt,-.45,.18,-.23,.26));
 				}
-				var low = touch(0,.41,10), middle = pad(52,.62,8), high = pad(54,.4,10), near = touch(2,.32,9);
-				g.save(); g.globalAlpha = .29; oval(743+dx,656+dy,78,18,"#421b36"); g.restore();
+				var slide = (prev[0]-50+(next[0]-prev[0])*shift)*3.1;
+				var dx = -20+slide+2.2*sin(count*pi/2), dy = -4+8*dip+1.4*breath;
+				var low = between(pad(prev[0],.44,7),pad(next[0],.44,7),shift,4);
+				var middle = pad(52,.56,10+3*pressed[54]), high = pad(54,.69,8+3*pressed[52]);
+				function thumbAt(key) { return pad(key,key === 56 ? .458 : .338,6); }
+				var near = between(thumbAt(prev[2]),thumbAt(next[2]),shift,6);
+				cast(691+dx,670,146,37,.48,-.32);
+				cast(772+dx,659,94,28,.36,-.14);
+				contact(low,pressed[next[0]]); contact(middle,pressed[52]);
+				contact(high,pressed[54]); contact(near,pressed[next[2]]);
 				bone(leftArm,510,580,550,696,702,634,[550,696],[702+dx,634+dy]);
-				arcFinger([737+dx,628+dy],low,17,true);
-				arcFinger([766+dx,606+dy],middle,17,true);
-				arcFinger([771+dx,596+dy],[793+dx,middle[1]+3],15,true);
+				tucked(736+dx,626+dy,low,16);
+				tucked(763+dx,605+dy,middle,17);
+				tucked(783+dx,595+dy,[middle[0]+14,middle[1]-13],15);
 				g.save(); g.translate(dx,dy);
 				shape("M697 644L729 612L770 595Q796 605 795 631L775 660L724 653Z","#ce664f");
-				g.drawImage(leftHand,670,568);
-				shape("M781 584Q788 576 802 591L802 603L776 605Z","#d46c55");
-				shape("M774 587Q788 575 799 588Q788 580 774 590Z","#ff927b"); g.restore();
-				var start = [789+dx,596+dy], bend = [start[0]+.67*(high[0]-start[0]),start[1]+.28*(high[1]-start[1])-4];
-				bone(first,782,573,805,603,850,602,start,bend);
-				bone(second,836,583,850,602,888,642,bend,high);
-				bone(thumb,744,612,768,646,854,659,[765+dx,646+dy],near);
+				g.drawImage(leftHand,670,568); g.restore();
+				var start = [789+dx,596+dy];
+				var bend = [start[0]+.61*(high[0]-start[0]),start[1]+.16*(high[1]-start[1])-5];
+				bone(first,782,573,793,601,853,601,start,bend);
+				bone(second,836,583,853,601,889,641,bend,high);
+				bone(thumb,744,612,768,646,854,659,[766+dx,646+dy],near);
 				g.drawImage(farCuff,490,619);
 			}
 			function playRight(count) {
-				var active = 0, dx = 0, lower = 0, upper = 0, cross = 0, under = 0;
+				var active = 0, reach = 0, dip = 0, lift = 0;
 				for (var i = 0; i < right.length; i++) {
 					var n = right[i], dt = (count-n[1]+65)%64-1;
 					if (dt < -1 || dt > n[2]+1) continue;
-					var weight = ease((dt+1)/.92)*ease((n[2]+1-dt)/.98);
+					var weight = hold(dt,-1,.85,n[2],.95);
 					active += weight;
-					var reach = ease((dt+.51)/.4)*ease((n[2]+.55-dt)/.49);
-					if (n[0] === 68) under = reach;
-					if (n[0] === 69) cross = reach;
-					if (n[0] === 73) lower = reach;
-					if (n[0] === 80) upper = reach;
-					dx += (n[0]-76)*2.85*weight;
+					if (n[0] === 78) lift = Math.max(lift,hold(dt,-.53,.39,n[2]+.09,.5));
+					reach += (n[0]-75)*2.6*weight;
+					dip += hold(dt,-.22,.36,.18,Math.min(.57,n[2]));
 				}
-				dx = dx/Math.max(1,active)+4+2.5*sin(t*1.27)-6*under;
-				var dy = -13+2*sin(t*1.3)+7*(pressed[78]+pressed[80]+pressed[76])+4*(pressed[74]+pressed[73]+pressed[71])-4*clamp(active);
-				var low = pad(71,.26,9), second = pad(73,.42,13);
-				var white = pad(74,.32,15), middle = pad(76,.30,17);
-				var fourth = pad(78,.4,10+3*pressed[76]+1.8*sin(3*t)), high = pad(80,.4,10);
-				fourth[0] += .39*dx*(1-pressed[78]);
-				var top = pad(81,.31,15+8*clamp(active)+.34*dx);
-				if (cross || under) {
-					var bass = pad(under ? 68 : 69,.26,8);
-					low[0] += (bass[0]-low[0])*Math.max(cross,under);
-					low[1] += (bass[1]-low[1])*Math.max(cross,under);
-				}
-				top[0] += (.65*dx-8)*(1-pressed[81]);
-				var d = 1-lower, a5 = 1-upper;
-				second[0] += (white[0]-second[0])*d; second[1] += (white[1]-second[1])*d;
-				high[0] += (top[0]-high[0])*a5; high[1] += (top[1]-high[1])*a5;
-				g.save(); g.globalAlpha = .28; oval(1022+dx,725+dy,76,17,"#551e38"); g.restore();
+				// Lead the two ascending runs with the forearm. The fourth
+				// finger takes F sharp so the fifth is free for the top note.
+				var run = hold(count,33.46,.82,35.83,.56)+hold(count,48.98,.48,51.7,.99);
+				var up = hold(count,34.31,.99,35.96,.67)+hold(count,49.92,.46,51.48,.38);
+				var over = hold(count,51.31,.205,51.97,.58);
+				var lowA = hold(count,51.48,.43,53.46,.34);
+				var lowG = hold(count,53.235,.25,54.71,.95);
+				var rest = hold(count,1.25,1.9,10.39,1.4);
+				var dx = reach/Math.max(1,active)+1.5*sin(t*1.27)+13*run-8*lowG-5*rest;
+				var liftIn = hold(count,10.7,.91,11.68,.52);
+				var dy = -12+2*breath+6.5*dip-3*clamp(active)+6*rest-4*run-6*liftIn;
+				var low = between(pad(71,.26,8),pad(69,.32,9),lowA,3);
+				low = between(low,pad(68,.52,9),lowG,5);
+				var index = pad(73,.535,10), middle = pad(74,.32,12);
+				var fourth = between(pad(76,.535,17-3*rest),pad(78,.59,11),run,5);
+				var high = between(pad(79,.339,11-4*rest+2*pressed[76]+4*liftIn),pad(78,.433,5),lift*(1-run),4);
+				high = between(high,pad(80,.5,10),up,4);
+				high = between(high,pad(81,.39,13),over,4);
+				// Unloaded fingers follow the hand. A finger on a key stays
+				// planted while its neighbours move.
+				fourth[0] += .44*dx*(1-Math.max(pressed[76],run*pressed[78]));
+				high[0] += .43*(dx+5)*(1-Math.max(pressed[78],pressed[80],pressed[81]));
+				cast(939+dx,753,133,36,.48,-.48);
+				cast(1042+dx,729,100,30,.39,-.2);
+				contact(low,Math.max(pressed[68],pressed[69],pressed[71]));
+				contact(index,pressed[73]); contact(middle,pressed[74]);
+				contact(fourth,Math.max(pressed[76],run*pressed[78]));
+				contact(high,Math.max((1-run)*pressed[78],pressed[80],pressed[81]));
 				bone(rightArm,749,677,787,853,944,719,[787,853],[944+dx,719+dy]);
-				arcFinger([959+dx,701+dy],low,21,true);
-				arcFinger([997+dx,663+dy],second,18,true);
-				arcFinger([1010+dx,652+dy],middle,17,true);
+				tucked(959+dx,701+dy,low,21);
+				tucked(997+dx,663+dy,index,18);
+				tucked(1010+dx,652+dy,middle,17);
+				var kn = [1076+dx*.71,646+dy+4*pressed[74]];
+				var joint = [kn[0]+12,kn[1]+25];
+				g.save(); g.lineCap = "round";
+				var bend = new Path2D(); bend.moveTo(kn[0],kn[1]); bend.lineTo(joint[0],joint[1]);
+				bend.quadraticCurveTo(joint[0]-2,joint[1]+6,middle[0]-15,middle[1]-21);
+				shape(bend,null,"#602634",17); shape(bend,null,"#a94436",15);
+				g.restore();
 				g.save(); g.translate(dx,dy);
 				shape("M940 704L1002 651Q1034 627 1064 657L1062 696Q1026 723 978 736Z","#c86650");
-				shape("M1050 643L1072 637Q1086 640 1091 655L1094 669L1075 669Z","#cc6049");
-				shape("M1059 641L1073 637Q1080 638 1086 646Q1078 639 1073 640Z","#ff9e80");
 				g.drawImage(palm,897,622); g.restore();
-				var a = [1035+dx,674+dy], b = [a[0]+.6*(fourth[0]-a[0]),a[1]-18+.14*(fourth[1]-a[1])];
+				bone(knuckle,998,630,1015,666,1077,646,[1015+dx,666+dy],kn);
+				var a = [1035+dx,674+dy], b = [a[0]+.66*(fourth[0]-a[0]),a[1]-19+.12*(fourth[1]-a[1])];
+				oval(b[0]-1,b[1],9,9,"#c86752");
 				bone(ring,1010,642,1036,675,1099,662,a,b);
 				bone(last,1084,644,1099,662,1134,699,b,fourth);
-				a = [1035+dx,705+dy]; b = [a[0]+.6*(high[0]-a[0]),a[1]-14+.14*(high[1]-a[1])];
+				a = [1035+dx,705+dy]; b = [a[0]+.59*(high[0]-a[0]),a[1]-16+.16*(high[1]-a[1])];
+				oval(b[0],b[1]-1,9.5,8,"#d27259");
 				bone(pinky,1021,679,1035,705,1090,694,a,b);
 				bone(tip,1080,677,1090,694,1134,717,b,high);
 				g.drawImage(cuff,410,487);
@@ -716,6 +770,15 @@
 			clean.clip(new Path2D("M515 279L524 281L523 287L515 286Z"));
 			clean.drawImage(art,520,276,7,6,515,279,10,9);
 			clean.restore();
+			var hoop = part(359,333,37,56,"M366 345L372 344C367 361 371 389 381 371Q389 355 380 340L384 337C402 364 371 407 364 365Z");
+			clean.save(); clean.setTransform(1,0,0,1,-84,0);
+			clean.clip(new Path2D("M363 345L379 343L384 337C408 373 362 415 363 345Z"));
+			clean.drawImage(art,397,329,24,43,362,336,34,52);
+			clean.fillStyle = "#873525";
+			clean.fill(new Path2D("M360 343L386 338Q361 350 397 373L390 394L355 395Z"));
+			clean.restore();
+			var brow = part(454,218,87,56,"M456 235L483 220L530 226L537 258L518 269L502 246L457 247Z",7);
+			var smile = part(456,351,53,41,"M466 358L492 361L505 365L493 383L482 390L460 375Z",7);
 			var back = document.createElement("canvas");
 			back.width = 520; back.height = 460;
 			var ctx = back.getContext("2d");
@@ -745,74 +808,131 @@
 			paint.fillStyle = "#943e2a"; paint.fill(new Path2D("M327 329L382 359L378 402L338 442Q352 399 327 329Z"));
 			paint.restore();
 			paint.save();
-			paint.clip(new Path2D("M320 367L337 370L338 422L343 444L346 460L336 459L323 392Z"));
+			paint.clip(new Path2D("M320 365L337 368L339 418L343 444L346 460L334 456L327 419L323 392Z"));
 			paint.drawImage(art,301,373,17,53,320,363,23,93);
 			paint.fillStyle = "#451f2a";
-			paint.fill(new Path2D("M336 442L345 429L348 462L338 460Z"));
+			paint.fill(new Path2D("M336 442L345 429L348 462L334 456Z"));
 			paint.restore();
-			var shoulder = part(0,368,519,302,"M6 515L61 398L198 391L243 422L297 430L313 445L359 467L360 461Q438 458 449 479L514 591L409 661L32 589Z",17);
+			var shoulder = part(0,368,519,302,"M5 513L64 398L190 388L245 422L296 428L327 450L354 461Q429 464 458 499L511 594L432 666L31 589Z",14);
+			var collar = part(243,416,180,109,"M252 445L286 431Q307 432 332 460L360 463L418 490L339 522L246 499Z",2);
 			function hold(p,start,rise,release,fall) {
 				return ease((p-start)/rise)*ease((release+fall-p)/fall);
 			}
-			function eye(close, look) {
-				g.save(); g.translate(500,277); g.rotate(.616);
-				var skin = fade(-17,-5,12,1,"#ae493c","#c4624d");
-				shape("M-25-7Q-3-5 8-8L15-2L11 13Q-6 11-25-3Z",skin);
-				shape("M9-5L16-4L13 1Z","#c56751");
-				var slit = new Path2D("M-17-1Q-4 5 8 10Q13 6 9-4Z");
-				shape(slit,"#ffc2ab","#703338",1.7);
-				g.save(); g.clip(slit);
-				oval(6+look,3,7.6,8.6,"#481c25"); oval(7+look,2,5.1,6,"#220f1b");
-				oval(3+look,2,1.4,1.5,"#fff2e7"); g.restore();
-				var h = 11.7*close, lid = new Path2D();
-				lid.moveTo(-21,-5); lid.lineTo(10,-8); lid.lineTo(12,-1+h);
-				lid.quadraticCurveTo(-4,1+.7*h,-21,-5); shape(lid,skin);
+			function eye(close, glance, gaze) {
+				var skin = fade(500,262,503,294,"#bc5442","#ae463d");
+				shape("M481 256Q496 265 511 270L516 282Q512 300 495 294Z",skin);
+				var p = 1-close;
+				var y = 291-p*(9+7*glance), x = 506+8*p;
+				var arc = 284-p*(7+8*glance);
+				if (p > .06) {
+					var eye = new Path2D();
+					eye.moveTo(485,264); eye.quadraticCurveTo(498,arc,x,y);
+					eye.quadraticCurveTo(509,290-4*glance,500,290-3*glance); eye.quadraticCurveTo(493,282-3*glance,485,264);
+					shape(eye,"#ebb2a3","#632532",1.45);
+					g.save(); g.clip(eye);
+					var cx = 502+3.3*glance+gaze, cy = 281-4.3*glance;
+					oval(cx,cy,7.7+glance,9.8,"#3b1620"); oval(cx+1,cy-1,5.7+glance,7.3,"#160d19");
+					oval(cx-2,cy+1,1.3,1.5,"#ffdccc"); g.restore();
+				}
 				var lash = new Path2D();
-				lash.moveTo(-24,-5); lash.quadraticCurveTo(-1,1+.8*h,19-5*close,h-7+4*close);
-				lash.quadraticCurveTo(17-2*close,h-3,13,h-.9); lash.lineTo(17-2*close,h-1.6);
-				lash.quadraticCurveTo(13,h+1,9,h+1.5);
-				lash.quadraticCurveTo(-4,3+.69*h,-24,-5);
-				shape(lash,"#220f19","#210e18",1.2); g.restore();
+				lash.moveTo(482,258); lash.quadraticCurveTo(496,arc-3,x,y-2);
+				lash.lineTo(x+6,y-3); lash.quadraticCurveTo(x+2,y+1,x-2,y+1);
+				lash.lineTo(x+1,y+3); lash.quadraticCurveTo(493,arc+5,482,258);
+				shape(lash,"#1e1019","#210e18",1.3);
+				shape("M488 269Q482 265 481 262L487 266Z","#210d1b");
+				g.drawImage(brow,454,218-2.3*glance);
 			}
 			function player(count) {
-				var rest = hold(count,3,.8,7,.68)+hold(count,22,.93,26.9,.7)+hold(count,49,.66,54.6,.97);
-				var blink = Math.max(hold(t%12.7,1.52,.08,1.63,.16),hold(t%12.7,6.24,.09,6.37,.2),hold(t%12.7,9.1,.08,9.18,.17));
-				var leadIn = hold(count,10.6,1.13,13.4,2.09)+hold(count,42,1.6,46.8,2);
-				var bob = cos(pi*(count-.22)+.3*sin(t*1.6))*(.5+.29*sin(t*.83)+.39*rest);
-				var tip = .016*bob-.043*rest+.025*leadIn+.010*sin(1.25*t-.38);
-				var dx = breath*2.8+4.6*leadIn-5*rest, dy = 2.5*bob+2.3*breath+2*leadIn;
+				var rest = hold(count,3,.8,7,.68)+hold(count,22,.93,26.9,.7)+hold(count,49,.87,54.6,1.12);
+				var blink = Math.max(hold(t%13.2,1.54,.08,1.65,.14),hold(t%13.2,6.26,.088,6.37,.17),hold(t%13.2,9.18,.08,9.27,.16));
+				// Her eyes get to the monitor first. She looks back down to
+				// place the next chord before her head has finished turning.
+				var glance = hold(count,16.94,.22,19.12,.19)+hold(count,38.74,.21,41.68,.25);
+				var turn = hold(count,17.06,.96,19.27,.91)+hold(count,38.81,1.15,41.82,.81);
+				var leadIn = hold(count,10.6,1.29,13.4,2.09)+hold(count,42.3,1.6,46.8,2);
+				var phase = pi*(count-.22)+.28*sin(t*1.6);
+				var amplitude = (.53+.28*sin(t*.83)+.41*rest)*(1-.53*turn);
+				var bob = cos(phase)*amplitude;
+				var tip = .016*bob-.042*rest+.027*leadIn+.01*sin(1.25*t-.38)-.061*turn;
+				var dx = breath*2.8+4.6*leadIn-5*rest+3*turn, dy = 2.8*bob+2.3*breath+2*leadIn-2*turn;
+				var lag = sin(phase-.52)*amplitude+.43*(hold(count,17.65,.38,18.04,.39)-hold(count,19.66,.39,20.12,.38));
 				g.drawImage(plate,84,0);
+				shape("M380 390L381 426",null,"#401528",5);
+				shape("M380 390L381 426",null,"#88292d",2);
 				g.save(); pose(327,360,tip,dx,dy);
 				g.drawImage(head,84,0);
-				eye(Math.max(rest,blink),1.4*sin(t*1.4)+leadIn);
-				g.save(); pose(209,234,-.025*cos(t*3.2)+.028*bob);
-				shape("M200 215Q185 240 206 267Q185 252 200 215","#fd4284");
-				shape("M181 215Q155 231 183 264Q151 235 181 215","#ec3c80");
+				var gaze = .91*hold(count,11.35,.28,13.5,.2)-.75*hold(count,31.81,.16,33.64,.26)+.41*sin(1.52*t);
+				eye(Math.max(rest,blink),glance,gaze);
+				var pleased = hold(count,4.4,1.27,7.54,1.35)+hold(count,23.46,1.18,27.3,1.76)+hold(count,51.34,1.65,56.6,2.1);
+				if (pleased) {
+					g.save(); pose(496,374,.157*pleased,-1.45*pleased,0);
+					g.drawImage(smile,456,351); g.restore();
+				}
+				g.save(); pose(379,340,-tip+.071*lag+.022*sin(2.6*t-.44));
+				g.drawImage(hoop,359,333); g.restore();
+				// Loose curls follow the change of direction a fraction later.
+				g.save(); pose(191,153,.031*lag+.016*sin(t*2.2));
+				shape("M162 154C129 165 140 203 100 177Q137 207 162 154","#f74682");
+				shape("M177 181C112 188 104 216 109 236C107 213 127 193 177 181","#ff4c86");
+				shape("M166 199Q131 250 161 264Q137 242 166 199","#e03278");
 				g.restore();
-				g.save(); pose(535,151,.014*sin(t*3.3)+.021*bob);
+				g.save(); pose(291,43,.02*lag+.024*cos(1.8*t));
+				shape("M305 27Q237-20 202 43Q232-15 305 27","#ff779e");
+				shape("M233 50Q185 76 164 49Q182 73 233 50","#fa758e");
+				g.restore();
+				g.save(); pose(535,151,.021*sin(t*2.3)+.036*lag);
 				shape("M541 143Q612 192 573 207Q608 190 541 143","#ea92ba");
 				shape("M557 191Q593 230 561 243Q591 229 557 191","#c676b0");
+				shape("M545 221Q562 278 520 288Q559 283 545 221","#bc679b");
 				g.restore();
-				light(322,239,116,120,"#ff7fb4",.06+.16*beat.bass);
+				light(322,239,116,120,"#ff7fb4",.06+.15*beat.bass);
 				g.restore();
-				// The plug travels with the ear cup. The hanging cable trails
-				// the nod and disappears behind the front of the hoodie.
 				var cord = new Path2D();
 				cord.moveTo(327+dx+3*tip,357+dy);
-				cord.quadraticCurveTo(326+dx+2.3*sin(t*2.75),394+dy,344,466);
-				shape(cord,null,"#361527",6);
-				shape(cord,null,"#c15349",3.4);
-				g.save(); pose(411,642,.005*breath,dx*.33,breath*2+dy*.36);
-				g.drawImage(shoulder,0,368); g.restore();
+				cord.quadraticCurveTo(326+dx+3.3*lag,394+dy,344,464);
+				shape(cord,null,"#361527",6); shape(cord,null,"#c15349",3.4);
+				g.save(); pose(411,642,.006*breath,dx*.36,breath*2.4+dy*.42);
+				g.drawImage(shoulder,0,368); g.drawImage(collar,243,416); g.restore();
 			}
 			var cone = part(938,306,86,93,"M947 344Q953 309 984 312C1032 312 1021 392 981 391Q938 390 947 344Z",6);
 			function meter(x,y,dx,dy,amount,green) {
+				g.globalAlpha = 1;
 				quad([x-2,y+1],[x+11,y+2],[x+11+12*dx,y+12*dy],[x+12*dx-2,y+12*dy],"#211c31");
 				for (var i = 0; i < 12; i++) {
 					var l = x+i*dx, h = y+i*dy;
 					var color = green ? "#65ffe4" : i < 5 ? "#beff75" : i < 9 ? "#ffb033" : "#ff5368";
-					quad([l,h],[l+10,h+.9],[l+10+dx*.74,h+.9+dy*.74],[l+dx*.74,h+dy*.74],amount > i ? color : "#342236");
+					g.globalAlpha = .08+.92*ease(amount-i+.35);
+					quad([l,h],[l+10,h+.9],[l+10+dx*.74,h+.9+dy*.74],[l+dx*.74,h+dy*.74],color);
 				}
+			}
+			// A small spectrum display on the instrument. Perspective follows
+			// the display bezel, with a longer release on the bass bands.
+			function spectrum(low, high) {
+				g.save(); g.transform(1,.146,-.73,1,936,558);
+				var bg = fade(0,0,0,29,"#352447","#404778");
+				g.fillStyle = bg; g.fillRect(0,0,141,26);
+				for (var i = 0; i < 70; i++) {
+					var f = i/70;
+					var u = (f-.27-.05*sin(3.1*t))*7, v = (f-.63-.08*cos(t*1.74))*9;
+					var h = 1+(3+low*5.5)/(1+u*u)+(2+high*4.6)/(1+v*v);
+					h = Math.min(11,h*(.86+.15*sin(i*.47-t*5.3)+.09*cos(i*.87+t*5.4)));
+					g.fillStyle = i < 24 ? "#f58f94" : "#fd67aa";
+					g.globalAlpha = .6+.26*sin(f*3.14);
+					g.fillRect(i*2,12-h,1.44,h*1.64);
+					g.fillStyle = "#8580d6"; g.fillRect(i*2,15+h*.65,1.3,.81);
+				}
+				g.restore();
+			}
+			function street() {
+				// Distant carriage windows pass behind the planter.
+				var x = ((t+4)%31)*47-110;
+				if (x < 494 || x > 801) return;
+				g.save(); g.clip(new Path2D("M506 374H675L673 392H506Z"));
+				for (var i = 0; i < 11; i++) {
+					var u = x-i*10-5*Math.floor(i/4);
+					light(u,384+.72*sin(i),11,6,i ? "#ffb281" : "#ff668c",i ? .41 : .65);
+				}
+				g.restore();
 			}
 			function mix(count) {
 				g.save();
@@ -825,24 +945,33 @@
 				shape(pos,null,"#ff89bb46",5); shape(pos,null,"#ffbddc",1.45);
 				quad([x-3,y],[x+3,y],[x,y+5],[x-2,y+3],"#ffb5db"); g.restore();
 				var bass = beat.bass, treble = beat.high;
-				var level = 3+4.1*bass+treble*1.7+1.6*sin(t*6.2)+.72*cos(t*14.2);
+				var chord = Math.max(pressed[54],pressed[52]);
+				var lead = Math.max(pressed[71],pressed[73],pressed[74],pressed[76],pressed[78],pressed[80],pressed[81]);
+				var level = 2.6+3.8*bass+treble*1.6+2*chord+1.25*lead+.82*sin(t*8.3);
+				spectrum(Math.min(1.25,bass*.66+chord*.67),Math.min(1.4,lead+.61*treble));
+				g.save();
 				meter(1162,485,3.02,-3.6,level);
 				meter(1187,488,2.83,-3.7,level+1.6*cos(t*9.6));
 				meter(1412,496,1.77,-3.19,level*.67+2*treble,true);
 				meter(1441,499,1.71,-3.19,level*.74+1.6*sin(t*6.8),true);
+				g.restore();
 				g.save(); g.translate(984,350); g.scale(1+.03*bass,1+.034*bass);
 				g.drawImage(cone,-46,-44); g.restore();
 				g.save();
 				light(980,354,49,52,"#ffae99",.23*bass);
 				light(1169,483,51,35,"#a9ff8f",.15*bass);
-				light(1350,629,37,32,"#ff8f76",.4*treble);
+				light(1350,629,37,32,"#ff8f76",.36*treble);
+				light(1382,654,39,32,"#ff954f",.34*chord);
+				light(1420,658,46,42,"#93f5ff",.39*lead);
 				light(695,56,12,21,"#ff6ca7",.58+.36*sin(t*2.5));
+				light(1225,55,101,119,"#ff883b",.06+.027*sin(1.32*t));
 				g.restore();
 			}
 			return function () {
 				var count = beat.count%64;
 				g.save(); g.scale(640/1672,360/941);
-				play(count); mix(count); player(count);
+				play(count); street(); mix(count); player(count);
+				vapour(1541,588,.97);
 				keyboard(); playLeft(count); playRight(count);
 				g.restore();
 			};

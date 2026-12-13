@@ -4809,7 +4809,8 @@ function syncChatPresetTools(path, configId) {
   edit.hidden = !supported;
   var preview = document.getElementById("chat-preview-button");
   preview.title = supported ? edit.textContent : getTranslation("money-preview", "Preview");
-  preview.setAttribute("aria-label", preview.title + " " + document.getElementById("overlay-preset-select").selectedOptions[0].textContent);
+  var preset = document.getElementById("overlay-preset-select").selectedOptions[0];
+  preview.setAttribute("aria-label", preset ? preview.title + " " + preset.textContent : preview.title);
   document.getElementById("chat-gameplay").hidden = !(supported && ssapp && urlParams.has("gamechat"));
 
   var group = document.getElementById("chat-background-settings");
@@ -4835,6 +4836,7 @@ function openChatPresetEditor() {
   var fragment = new URLSearchParams();
   fragment.set("overlay", path);
   fragment.set("edit", "1");
+  if (ssapp && urlParams.has("gamechat")) fragment.set("gamechat", "1");
   if (ChatOverlayEditor.supported(path)) fragment.set("settings", ChatOverlayEditor.settings(params, true).toString());
   if (params.get("session")) fragment.set("session", params.get("session"));
   if (params.get("password")) fragment.set("password", params.get("password"));
@@ -4844,9 +4846,7 @@ function openChatPresetEditor() {
 
 function openChatOverGameplay() {
   if (!ssapp || !urlParams.has("gamechat") || !ChatOverlayEditor.supported(getSelectedChatOverlayTemplatePath())) return;
-  var url = new URL(document.getElementById("chatoverlaytemplate").raw);
-  url.searchParams.set("transparent", "");
-  window.open(url.href, "_blank", "ssngamechat=1");
+  ChatOverlayEditor.openGameplay(document.getElementById("chatoverlaytemplate").raw);
 }
 
 function syncChatOverlayTemplateConfig(templatePath) {

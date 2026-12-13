@@ -5756,7 +5756,7 @@ details.wrapper[open] > .collapsible-text {
             <div class="link beginner-basic" title="Ready-made OBS browser-source chat overlays." data-panel-section="chatoverlaytemplate">
                 <h2 class="chat_overlay_template_title">
                     <span class="title-group"><span class="emoji" aria-hidden="true">🎨</span><span data-translate="pre-styled-chat-overlays">Pre-styled chat overlays</span> </span>
-					</h2>
+                </h2>
                 <div class="template-selector overlay-selector" id="chat-preset-picker">
                     <label for="overlay-preset-select" data-translate="chat-preset">Preset</label>
                     <select id="overlay-preset-select" class="textInput" data-optionsetting="overlayPreset">
@@ -5868,20 +5868,20 @@ details.wrapper[open] > .collapsible-text {
 							<option value="themes/overlay-xacception.html">❎ Simple Alternative - Basic bubble message</option>
 						</optgroup>
 					</select>
-					<button id="chat-preview-button" type="button" aria-label="Preview selected chat overlay">
+                    <button id="chat-preview-button" type="button" aria-label="Preview selected chat overlay">
                         <img id="chat-template-preview" src="themes/previews/chat/sampleoverlay-html.webp" width="300" height="100" loading="lazy" alt="Selected chat overlay preview">
                     </button>
                 </div>
                 <span class="popup-feature-actions" id="chat-preset-actions">
                     <button class="rounded_area" type="button" id="chat-customize" data-translate="chat-customize">Customize</button>
                     <button type="button" aria-live="polite" class="copy-link rounded_area" title="Copy link to clipboard" data-copy="true"><span data-translate="copy">Copy link</span></button>
-                    <button class="rounded_area" type="button" id="chat-gameplay" hidden title="Open a transparent window on top. Right-click a message to make it unclickable until you focus the window again." data-translate="chat-open-game">Open over gameplay</button>
+                    <button class="rounded_area" type="button" id="chat-gameplay" hidden title="Drag a name to move the window. Right-click a message for click-through." data-translate="chat-open-game">Open over gameplay</button>
                 </span>
                 <div id="chatoverlaytemplate" data-raw="" class="streaming_chat"></div>
             </div>
 
 			<div class="chat-overlay-design-note beginner-basic" data-keywords="streamelements stream elements streamlabs custom chat skin theme pack import converter obs" data-panel-section="chatoverlaytemplate">
-				<a id="overlay-gallery-link" class="rounded_area" href="https://socialstream.ninja/docs/overlay-gallery.html" target="_blank" rel="noopener noreferrer"><span aria-hidden="true">🖼️&nbsp;</span>Overlay gallery</a> · <a class="lightblue"  href="https://github.com/steveseguin/social_stream/tree/main/themes#custom-themes" target="_blank">Starter templates</a>
+				<a id="overlay-gallery-link" class="lightblue" href="https://socialstream.ninja/docs/overlay-gallery.html" target="_blank" rel="noopener noreferrer"><span aria-hidden="true">🖼️&nbsp;</span>Overlay gallery</a> · <a class="lightblue" href="https://github.com/steveseguin/social_stream/tree/main/themes#custom-themes" target="_blank">Starter templates</a>
 				<br>
 				<a class="lightblue" id="streamelements_importer_link" href="./streamelements-importer.html" target="_blank" rel="noopener">Import StreamElements / Streamlabs chat skin</a>
 				· <a class="lightblue" href="https://socialstream.ninja/docs/streamelements-chat-guide.html" target="_blank" rel="noopener">Setup guide</a>
@@ -16766,7 +16766,7 @@ details.wrapper[open] > .collapsible-text {
 					<label class="collapsible-label" for="wrapper-overlay-theme-options"><span data-translate="chat-quick-settings">Quick settings</span></label>
 					<div class="collapsible-text">
 						<div class="options">
-							<div id="chat-background-settings" data-keywords="page color transparency transparent opacity" hidden>
+                            <div id="chat-background-settings" data-keywords="page color transparency transparent opacity" hidden>
                                 <input type="hidden" id="chat-page-backgrounds" data-textsetting="chatPageBackgrounds" />
                                 <div class="textInputContainer">
                                     <label for="chat-page-mode">Overlay background</label>
@@ -16780,21 +16780,21 @@ details.wrapper[open] > .collapsible-text {
                                 <label class="popup-range-field" hidden>Opacity <input type="range" id="chat-page-opacity" min="0" max="100" value="100"><output>100%</output></label>
                             </div>
                             <div class="textInputContainer" data-keywords="limit message limit">
-                                    <input id="popup-30-limit-sample" type="number" class="textInput" data-optionparam30="limit" min="1" max="1000" step="1" />
-                                    <label for="popup-30-limit-sample"><span class="popup-control-icon" aria-hidden="true">🔢</span><span data-translate="popup-url-message-limit">Message limit</span></label>
-                                </div>
+                                <input id="popup-30-limit-sample" type="number" class="textInput" data-optionparam30="limit" min="1" max="1000" step="1" />
+                                <label for="popup-30-limit-sample"><span class="popup-control-icon" aria-hidden="true">🔢</span><span data-translate="popup-url-message-limit">Message limit</span></label>
+                            </div>
                             <div class="textInputContainer" data-keywords="limit message limit">
-                                    <input id="popup-30-limit-vertical" type="number" class="textInput" data-optionparam30="limit" min="1" max="1000" step="1" />
-                                    <label for="popup-30-limit-vertical"><span class="popup-control-icon" aria-hidden="true">🔢</span><span data-translate="popup-url-message-limit">Message limit</span></label>
-                                </div>
+                                <input id="popup-30-limit-vertical" type="number" class="textInput" data-optionparam30="limit" min="1" max="1000" step="1" />
+                                <label for="popup-30-limit-vertical"><span class="popup-control-icon" aria-hidden="true">🔢</span><span data-translate="popup-url-message-limit">Message limit</span></label>
+                            </div>
                             <div class="textInputContainer">
-                                        <input class="textInput" id="spotlight-limit" type="number" data-textparam30="limit" min="1" max="1000" placeholder="35">
-                                        <label for="spotlight-limit" data-translate="popup-url-message-limit">Message limit</label>
-                                    </div>
+                                <input class="textInput" id="spotlight-limit" type="number" data-textparam30="limit" min="1" max="1000" placeholder="35">
+                                <label for="spotlight-limit" data-translate="popup-url-message-limit">Message limit</label>
+                            </div>
                             <div class="textInputContainer" data-keywords="limit message limit">
-                                    <input id="popup-30-limit-compact" type="number" class="textInput" data-optionparam30="limit" min="1" max="1000" step="1" />
-                                    <label for="popup-30-limit-compact"><span class="popup-control-icon" aria-hidden="true">🔢</span><span data-translate="popup-url-message-limit">Message limit</span></label>
-                                </div>
+                                <input id="popup-30-limit-compact" type="number" class="textInput" data-optionparam30="limit" min="1" max="1000" step="1" />
+                                <label for="popup-30-limit-compact"><span class="popup-control-icon" aria-hidden="true">🔢</span><span data-translate="popup-url-message-limit">Message limit</span></label>
+                            </div>
                             <div data-keywords="auto hide showtime timeout duration timer expire disappear fade">
 								<div>
 									<label class="switch">
@@ -16804,7 +16804,7 @@ details.wrapper[open] > .collapsible-text {
 									<label id="theme-auto-hide-label" for="theme-auto-hide">⏲️ Auto-hide messages</label>
 								</div>
 								<div class="textInputContainer popup-inset-field">
-									<input type="number" id="theme-showtime" class="textInput" min="1" max="999999" step="1" value="30000" data-numbersetting30="showtime" />
+									<input type="number" id="theme-showtime" title="5000 = 5 seconds" class="textInput" min="1" max="999999" step="1" value="30000" data-numbersetting30="showtime" />
 									<label for="theme-showtime">Hide after (ms)</label>
 								</div>
 							</div>
@@ -16831,7 +16831,6 @@ details.wrapper[open] > .collapsible-text {
 									<label for="chat-font-px" data-translate="common-font-size">Font size (px)</label>
 								</div>
 							</div>
-							
                             <details class="popup-subsection" id="chat-advanced">
                                 <summary data-translate="overlay-theme-options">Overlay Theme Options</summary>
                             <!-- Common Overlay Options (shared by most fixed themes) -->
