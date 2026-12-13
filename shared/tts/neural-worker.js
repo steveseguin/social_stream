@@ -613,7 +613,9 @@ self.onmessage = async function(event) {
                 }
                 try { generated = await synthesize(parts[i], options, progress, emit); break; }
                 catch (error) {
-                    if (activeRequest.cancelled || !error.neuralInferenceFailure || device !== 'webgpu') throw error;
+                    // A skipped GPU pass may still finish with invalid samples before emit checks cancellation.
+                    if (activeRequest.cancelled) throw new Error('Speech cancelled.');
+                    if (!error.neuralInferenceFailure || device !== 'webgpu') throw error;
                     if (dtype === 'fp16') {
                         progress({ message: 'Trying full precision on the GPU…' });
                         await initialize(options, progress, { device: 'webgpu', dtype: 'fp32' });
