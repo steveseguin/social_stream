@@ -525,6 +525,7 @@
     }
     if (card.dataset.customize === 'chat' && (preset || (history.state && history.state.chatPreset === path))) {
       var saved = preset ? preset.params : ChatOverlayEditor.settings(new URLSearchParams(history.state.settings), true);
+      ChatOverlayEditor.normalizeSpotlight(path, saved);
       var display = ChatOverlayEditor.settings(saved, false);
       var live = new URLSearchParams();
       saved.forEach(function (value, key) {
@@ -532,9 +533,11 @@
         if (!display.has(key) && !(key === 'transparent' && display.has('chatpagebg'))) live.append(key, value);
       });
       card.editSettings = null;
-      card.customSettings = new URLSearchParams(new URL(path, location.href).search);
+      // An imported URL already includes its preset flags, including any explicit value for ultra.
+      card.customSettings = new URLSearchParams(preset ? '' : new URL(path, location.href).search);
       display.forEach(function (value, key) {
-        if (key !== 'style') card.customSettings.set(key, value);
+        // The overlay reads the first occurrence of each display option.
+        if (!card.customSettings.has(key)) card.customSettings.set(key, value);
       });
       ChatOverlayEditor.background(card.customSettings, display.get('chatpagebg'));
       card.liveSettings = live;

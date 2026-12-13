@@ -221,6 +221,9 @@ body.merienda .name { line-height: 1.55; }
 }
 .timestamp { font-size: 0.72em; opacity: 0.55; margin-right: 6px; font-variant-numeric: tabular-nums; }
 .membership { color: #ffd34d; font-weight: 600; font-size: 0.76em; margin-right: 4px; }
+body.light:not(.liquid-cards) .membership { color: #301c01; }
+body.light:not(.liquid-cards) .donation { color: #002b14; }
+.kinetic-phase.light .paid .membership { color: var(--foil); }
 .text { font-size: 0.9em; }
 .text.event-text { font-style: italic; opacity: 0.95; }
 .text img,
@@ -302,7 +305,7 @@ body.ultra .content-img {
         <div id="spacer" style="height: 2200px; width: 100%;"></div>
     </div>
 </div>
-<script src="../shared/config/chat-overlay-style.js?v=5"></script>
+<script src="../shared/config/chat-overlay-style.js?v=6"></script>
 <script>
     var urlParams = new URLSearchParams(window.location.search);
     var SERVER_EXCLUSIVE_TRANSPORT_VERSION = "3.52.0";
@@ -881,10 +884,15 @@ body.ultra .content-img {
         messageDiv.receivedAt = Date.now();
 
         var nameColor = sanitizeRelayCssColor(data.nameColor);
-        if (!nameColor && typeof getColorFromType === 'function' && data.type) {
-            try { nameColor = getColorFromType(data.type); } catch (e) {}
+        if (!nameColor) {
+            if (typeof getColorFromType === 'function' && data.type) {
+                try { nameColor = getColorFromType(data.type); } catch (e) {}
+            }
+            if (!nameColor) { nameColor = "#9fd0ff"; }
+            if (!stackedCards && urlParams.has("light") && typeof lightChatNameColor === "function") {
+                nameColor = lightChatNameColor(nameColor, 18);
+            }
         }
-        if (!nameColor) { nameColor = "#9fd0ff"; }
 
         var avatarSrc = showAvatar ? sanitizeRelayUrl(data.chatimg, true) : "";
         var safeType = String(data.type || "").replace(/[^a-zA-Z0-9_-]/g, "");

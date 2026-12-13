@@ -4805,8 +4805,17 @@ function syncChatPresetTools(path, configId) {
   Object.keys(limits).forEach(function (id) {
     document.getElementById(id).parentNode.hidden = limits[id] !== configId;
   });
+  var rows = document.getElementById("popup-30-ultra");
+  if (path === "themes/compact-classic.html?ultra") {
+    if (!rows.checked) rows.dataset.presetUltra = "1";
+    rows.checked = true;
+  } else if (rows.dataset.presetUltra) {
+    rows.checked = false;
+    delete rows.dataset.presetUltra;
+  }
   var edit = document.getElementById("chat-customize");
   edit.hidden = !supported;
+  document.getElementById("chat-browse").hidden = supported;
   var preview = document.getElementById("chat-preview-button");
   preview.title = supported ? edit.textContent : getTranslation("money-preview", "Preview");
   var preset = document.getElementById("overlay-preset-select").selectedOptions[0];
@@ -4835,6 +4844,7 @@ function showAppliedChatPreset(changes) {
       var fields = document.querySelectorAll('#chatOverlayThemeOptionsWrapper [data-' + change.type + '], #overlay-preset-select');
       var field = Array.prototype.find.call(fields, function (el) { return el.dataset[change.type] === change.key; });
       if (!field) return;
+      if (field.id === "spotlight-currency") ensureSelectValueOption(field, change.value);
       if (field.type === "checkbox") field.checked = change.value;
       else field.value = change.value;
       if (change.key === "overlayPreset") syncChatOverlayTemplateConfig(change.value);
@@ -4964,15 +4974,33 @@ function applyChatOverlayTemplatePreset(presetValue, options) {
   // value shown for that family, even when the previous link had a limit.
   const page = templatePath.split("?")[0];
   const spotlight = page === "stream-chat.html";
+  // The Ultra preset adds its own flag. Only a manual switch follows a preset change.
+  const rows = document.getElementById("popup-30-ultra");
+  if (rows && (!rows.checked || rows.dataset.presetUltra)) templateParams.delete("ultra");
+  // Clean and Vertical share Hide avatars. Spotlight has its own Show avatars switch.
+  if (spotlight) {
+    templateParams.delete("noavatar");
+  } else if (page === "themes/compact-clean.html" || page === "themes/vertical-chat.html") {
+    const hideAvatars = document.getElementById("popup-30-noavatar");
+    if (hideAvatars && hideAvatars.checked) templateParams.set("noavatar", "");
+  }
+  const nameColor = document.getElementById("spotlight-name-color");
+  if (nameColor && nameColor.value && !spotlight && templateParams.get("namecolor") === nameColor.value) {
+    templateParams.delete("namecolor");
+  }
   function useField(key, id) {
     const input = document.getElementById(id);
     if (!input) return;
+    ChatOverlayEditor.allowFraction(input, key);
     if (input.value) templateParams.set(key, input.value);
     else templateParams.delete(key);
   }
   if (spotlight) {
     useField("limit", "spotlight-limit");
     useField("scale", "spotlight-scale");
+    useField("namecolor", "spotlight-name-color");
+    useField("cardseconds", "spotlight-cardseconds");
+    useField("bigtip", "spotlight-bigtip");
   } else {
     if (page === "themes/vertical-chat.html") {
       useField("limit", "popup-30-limit-vertical");
@@ -8421,7 +8449,7 @@ function openGalleryWithSession(event) {
 
 function updateStudioLinks() {
 	var betaStudio = baseURL.indexOf("https://beta.socialstream.ninja/") === 0;
-	var links = document.querySelectorAll('.misc-links a[href*="socialstream.ninja/overlays/"], a.studio-link, #overlay-gallery-link, #footer-overlay-gallery-link, ' +
+	var links = document.querySelectorAll('.misc-links a[href*="socialstream.ninja/overlays/"], a.studio-link, #overlay-gallery-link, #chat-browse, #footer-overlay-gallery-link, ' +
 		'a[href*="socialstream.ninja/tts-compare.html"], a[href*="socialstream.ninja/docs/local-tts.html"]');
 	for (var i = 0; i < links.length; i++) {
 		var link = links[i];
@@ -9992,6 +10020,8 @@ function updateSettings(ele, sync = true, value = null) {
     if (ele.target) {
         ele = this;
     }
+
+    if (ele.id === "popup-30-ultra") delete ele.dataset.presetUltra;
 
     // Restore the fields on startup. Only the selected game or chat preset owns their URL options.
     if ((ele.dataset.param20 || ele.dataset.optionparam20 || ele.dataset.textparam20 || ele.dataset.param30 || ele.dataset.optionparam30) && ele.closest) {
@@ -17196,6 +17226,13 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 		overlaySelector.addEventListener('change', function() {
 			applyChatOverlayTemplatePreset(this.value);
 		});
+		document.getElementById('popup-30-ultra').onchange = function () {
+			if (!this.checked && overlaySelector.value === 'themes/compact-classic.html?ultra') {
+				overlaySelector.value = 'themes/compact-classic.html';
+				overlaySelector.dispatchEvent(new Event('change', {bubbles: true}));
+			}
+			updateSettings(this);
+		};
 	}
 
 	var serverFallbackUndoState = null;

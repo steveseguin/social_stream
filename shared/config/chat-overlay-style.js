@@ -15,6 +15,7 @@
     }
     function color(key) {
         var value = params.get(key);
+        if (spotlight && key === "namecolor" && /^#(?:[0-9a-f]{3,4}|[0-9a-f]{8})$/i.test(value)) return value;
         return /^#[0-9a-f]{6}$/i.test(value) ? value : "";
     }
     function pixels(key, min, max) {
@@ -109,6 +110,17 @@
         };
     }
 })(new URLSearchParams(location.search));
+
+// Keep the hue of automatic platform colors on pale cards. Frosted glass
+// needs darker lettering since a dark scene can show through the card.
+function lightChatNameColor(color, limit) {
+    if (typeof hexToRgb !== "function" || !/^#[0-9a-f]{6}$/i.test(color)) return color;
+    var rgb = hexToRgb(color);
+    var brightness = Math.sqrt(0.2126 * rgb.r * rgb.r + 0.7152 * rgb.g * rgb.g + 0.0722 * rgb.b * rgb.b);
+    if (brightness <= limit) return color;
+    var scale = limit / brightness;
+    return rgbToHex(Math.round(rgb.r * scale), Math.round(rgb.g * scale), Math.round(rgb.b * scale));
+}
 
 // Bottom-anchored rows can grow after insertion when an image loads or text wraps.
 function watchChatOverlaySize(wrapper, adjust) {

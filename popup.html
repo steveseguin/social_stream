@@ -2382,10 +2382,6 @@ details.wrapper[open] > .collapsible-text {
 
 
 	/* Header button adjustments */
-	body.ssapp #disableButton {
-		padding: 0.75em 0; /* Slightly more padding for the main toggle button */
-	}
-
 	body.ssapp .glowingButton span {
 		font-size: clamp(14px, 1.1em, 18px); /* Adjust glowing button text size */
 		padding: 6px 12px; /* Adjust padding for glowing buttons */
@@ -5873,6 +5869,7 @@ details.wrapper[open] > .collapsible-text {
                     </button>
                 </div>
                 <span class="popup-feature-actions" id="chat-preset-actions">
+                    <a class="rounded_area" id="chat-browse" href="https://socialstream.ninja/docs/overlay-gallery.html?search=Editable+chat#edit=1" target="_blank" rel="noopener noreferrer" hidden>Browse editable presets</a>
                     <button class="rounded_area" type="button" id="chat-customize" data-translate="chat-customize">Customize</button>
                     <button type="button" aria-live="polite" class="copy-link rounded_area" title="Copy link to clipboard" data-copy="true"><span data-translate="copy">Copy link</span></button>
                     <button class="rounded_area" type="button" id="chat-gameplay" hidden title="Drag a name to move the window. Right-click a message for click-through." data-translate="chat-open-game">Open over gameplay</button>
@@ -16929,7 +16926,7 @@ details.wrapper[open] > .collapsible-text {
                                     <label for="popup-30-fadezone-vertical"><span class="popup-control-icon" aria-hidden="true">🔢</span><span data-translate="popup-url-fade-height">Top fade height (px)</span></label>
                                 </div>
                                 <div class="textInputContainer" data-keywords="scale scale">
-                                    <input id="popup-30-scale-vertical" type="number" class="textInput" data-optionparam30="scale" min="0.1" max="5" step="0.1" />
+                                    <input id="popup-30-scale-vertical" type="number" class="textInput" data-optionparam30="scale" min="0.1" max="5" step="0.05" />
                                     <label for="popup-30-scale-vertical"><span class="popup-control-icon" aria-hidden="true">🔢</span><span data-translate="popup-url-scale">Scale</span></label>
                                 </div>
 </div>
@@ -17049,8 +17046,15 @@ details.wrapper[open] > .collapsible-text {
                                         <label for="spotlight-anchor" data-translate="spotlight-anchor">Chat position</label>
                                     </div>
                                     <div class="textInputContainer">
-                                        <input class="textInput" id="spotlight-scale" data-textparam30="scale" type="number" min="0.1" max="5" step="0.1" placeholder="1">
+                                        <input class="textInput" id="spotlight-scale" data-textparam30="scale" type="number" min="0.1" max="5" step="0.05" placeholder="1">
                                         <label for="spotlight-scale" data-translate="popup-url-scale">Scale</label>
+                                    </div>
+                                    <div class="colorInputRow">
+                                        <div class="textInputContainer">
+                                            <input type="text" id="spotlight-name-color" class="textInput instant" autocomplete="off" placeholder="#ffffff" data-textparam30="namecolor" data-palette="spotlight-name-palette" />
+                                            <label id="spotlight-name-label" for="spotlight-name-color" data-translate="default-name-font-color">Default name font color</label>
+                                        </div>
+                                        <input type="color" class="colorPicker" aria-labelledby="spotlight-name-label" data-color="spotlight-name-color" id="spotlight-name-palette" />
                                     </div>
                                     <div class="textInputContainer">
                                         <input class="textInput" id="spotlight-chroma" data-textparam30="chroma" type="text" placeholder="00ff00">
@@ -19601,16 +19605,16 @@ details.wrapper[open] > .collapsible-text {
         <script src="shared/alerts/sound-library.js"></script>
         <script src="shared/commands/core.js?v=f1d3a320b517"></script>
         <link rel="stylesheet" href="themes/reaction-styles.css?v=3aa365ee3144">
-        <link rel="stylesheet" href="popup-ui.css?v=chat4">
+        <link rel="stylesheet" href="popup-ui.css?v=chat5">
         <script src="shared/captions/languages.js"></script>
         <script src="shared/config/chat-overlay-timing.js"></script>
         <script src="shared/config/chat-overlay-fonts.js"></script>
-        <script src="shared/config/chat-overlay-editor.js?v=2"></script>
+        <script src="shared/config/chat-overlay-editor.js?v=5"></script>
         <script src="js/reaction-count.js?v=7a4b2f24cc07"></script>
         <script src="games/catalog.js?v=9f65f42cd6d4"></script>
         <script src="games/stream-packs.js"></script>
         <script src="shared/tts/compact-voices.js"></script>
-        <script type="text/javascript" src="popup.js?v=chat5"></script>
+        <script type="text/javascript" src="popup.js?v=chat8"></script>
         <script src="shared/config/source-icons.js"></script>
         <script src="shared/config/source-icon-picker.js"></script>
         <script src="js/popup-capture-reminder.js"></script>

@@ -129,6 +129,7 @@
                 password = value;
             });
             var target = identify(url, schema);
+            if (target.group === 30) ChatOverlayEditor.normalizeSpotlight(target.value, params);
             if (target.group === 29) {
                 if (linkTypes && linkTypes[index] === '24') target.group = 24;
                 else if (!linkTypes || !linkTypes[index]) {
@@ -150,8 +151,11 @@
             } else if (target.group === 20 && target.value !== 'games.html') {
                 warn(prefix + 'After importing, select ' + target.value + ' in the Games menu; the game selection is not stored in settings backups.');
             }
+            var display = target.group === 30 && ChatOverlayEditor.supported(target.value) ? ChatOverlayEditor.settings(params, false) : null;
             params.forEach(function (value, key) {
                 if (connectionKeys.indexOf(key) !== -1) return;
+                // A single chat link uses the first display value. Separate links still have to agree.
+                if (display && display.has(key) && display.get(key) !== value) return;
                 var canonical = cssAliases.indexOf(key) !== -1 ? 'cssb64' :
                     ['base64js', 'b64js', 'jsbase64'].indexOf(key) !== -1 ? 'jsb64' : key;
                 var combined = groups[id].params;
@@ -191,6 +195,14 @@
                     put('chatPageBackgrounds', 'textsetting', JSON.stringify(backgrounds));
                     used.add('chatpagebg');
                 }
+                // Homepage card styles share names with unrelated dock controls.
+                if (group.target.value === 'themes/compact-glass.html?style=homepage') {
+                    var cardStyles = ['opacity', 'padding', 'namecolor'].filter(function (key) { return params.has(key); });
+                    if (cardStyles.length) {
+                        cardStyles.forEach(function (key) { used.add(key); });
+                        warn(group.prefix + 'Use Edit in gallery to keep the Homepage Chat card styling.');
+                    }
+                }
                 // The chat window's transparency flag must never change the main dock.
                 if (params.has('transparent') && ChatOverlayEditor.supported(group.target.value)) {
                     if (!page) warn(group.prefix + 'Keep the original link for its transparent window setting.');
@@ -200,6 +212,9 @@
             if (number === 29) used.add('hype');
             if (number === 14) used.add('managed');
             function saveControl(control, value) {
+                if (control.type === 'optionparam30' && ChatOverlayEditor.supported(group.target.value)) {
+                    value = ChatOverlayEditor.selectValue(control.key, value);
+                }
                 put(control.key, control.type, value);
                 // Provider menus also save their UI selection alongside the URL option.
                 if (control.type.indexOf('optionparam') === 0) {
@@ -217,6 +232,9 @@
                     var rawKey = parts.shift();
                     var paramKey = rawKey === 'chromaalpha' ? 'chroma' : rawKey;
                     if (!params.has(paramKey)) return;
+                    // Keep preset defaults out of shared settings. Homepage colors stay in the gallery.
+                    if (number === 30 && rawKey === 'ultra' && group.target.value === 'themes/compact-classic.html?ultra') return;
+                    if (type === 'textparam30' && rawKey === 'namecolor' && group.target.value.split('?')[0] !== 'stream-chat.html') return;
                     if (number === 30 && (rawKey === 'limit' || rawKey === 'scale')) {
                         var spotlight = group.target.value.split('?')[0] === 'stream-chat.html';
                         if (spotlight !== (type === 'textparam30')) return;

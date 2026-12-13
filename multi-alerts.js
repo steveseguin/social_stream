@@ -2897,6 +2897,10 @@ function renderAlert(model) {
   const accentRgb = toAccentRgbTriplet(model.accent);
   const eventClass = normalizeCssToken(model.eventKey);
   article.className = `alert-card theme-${styleKey} category-${model.category} event-${eventClass}`;
+  if (settings.stack && ['twitch', 'micro', 'broadcast', 'outline', 'pills', 'neon', 'paper'].includes(styleKey)) {
+    const strip = ['horizontal', 'marquee'].includes(urlParams.get('layout'));
+    if (parseNumberParam('rowwidth', strip ? 360 : 820) < 640) article.classList.add('narrow-stack-card');
+  }
   const motionStyle = MOTION_ALERT_STYLES.has(styleKey);
   if (motionStyle) article.classList.add('motion-alert');
   if (ILLUSTRATED_PACKS.has(styleKey)) article.dataset.pack = styleKey;

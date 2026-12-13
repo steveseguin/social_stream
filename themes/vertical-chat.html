@@ -222,6 +222,17 @@ body.light {
     text-overflow: ellipsis;
     letter-spacing: 0.01em;
 }
+/* Reserve room for the name before wrapping badges and the clock. Collections already wrap. */
+body:not(.collection-chat) .head {
+    width: fit-content;
+    max-width: 100%;
+    flex-wrap: wrap;
+}
+body:not(.collection-chat) .name {
+    flex: 1 1 1.7em;
+    width: 15em;
+    max-width: max-content;
+}
 /* Leave room for Merienda descenders inside the clipped row. */
 body.merienda .name { line-height: 1.55; }
 .source-icon { flex: none; width: 1.05em; height: 1.05em; margin-left: 0.4em; object-fit: contain; }
@@ -257,6 +268,7 @@ body.merienda .name { line-height: 1.55; }
     font-size: 0.8em;
     white-space: nowrap;
 }
+body:not(.collection-chat) .head .badge.textbadge { display: block; flex-shrink: 1; text-overflow: ellipsis; }
 .timestamp { flex: none; margin-left: 0.5em; font-size: 0.88em; font-weight: 500; opacity: 0.6; font-variant-numeric: tabular-nums; }
 .tags { margin-top: 0.14em; font-size: 0.64em; font-weight: 600; line-height: 1.35; }
 .membership {

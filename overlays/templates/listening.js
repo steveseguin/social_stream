@@ -31,7 +31,6 @@
 		{ id: "solstice", name: "Polar lights (Orchestral)", bpm: 74, tags: "nature winter night aurora", focus: 0.901, ear: [552, 109, 22, "#85ffe1"] },
 		{ id: "maple", name: "Maple tea (Acoustic guitar)", bpm: 80, tags: "nature autumn cozy cat", focus: 0.88, ear: [531, 111, 18, "#ffb33c"] },
 		{ id: "diner", name: "Last booth (Blues rock)", bpm: 106, tags: "retro neon rain night", focus: 0.16, ear: [124, 110, 25, "#ff3838"] },
-		{ id: "sakura", name: "Cherry sky (J-pop)", bpm: 128, tags: "spring city nature", focus: 0.146, ear: [99, 118, 39, "#ff97c4"] },
 		{ id: "sketch", name: "Paris in pencil (Chamber pop)", bpm: 79, tags: "drawing artist sketchbook work study summer bird", focus: 0.675, ear: [0, 0, 0, "#ff983a"] },
 		{ id: "workshop", name: "First take (Future soul)", bpm: 103, tags: "studio piano keyboard producer night work", focus: 0.302, ear: [131, 99, 31, "#ffa5df"] },
 		{ id: "gym", name: "Morning miles (Dance)", bpm: 128, tags: "exercise treadmill running workout sunrise", focus: 0.464, ear: [0, 0, 0, "#ff9a54"] },
@@ -378,17 +377,16 @@
 				g.quadraticCurveTo(sx + size * 0.3, sy - lift, sx + size, sy - lift); g.stroke();
 			}
 		}
-		function petals(autumn) {
-			var colors = autumn ? ["#f78418", "#e64512", "#af2410", "#ffb312"] : ["#ffe7ec", "#ffc2cd", "#ffdae8", "#fff6ee"];
+		function mapleLeaves() {
+			var colors = ["#f78418", "#e64512", "#af2410", "#ffb312"];
 			for (var i = 0; i < 74; i++) {
-				var p = seeds[i], v = t * (0.95 + p.z), radius = (autumn ? 2.2 : 1.4) + p.z * p.z * 3.6;
+				var p = seeds[i], v = t * (0.95 + p.z), radius = 2.2 + p.z * p.z * 3.6;
 				var y = (p.y * 420 + t * (15 + p.z * 23)) % 420 - 30;
 				var x = (p.x * 760 + t * (10 + p.a * 16)) % 760 - 60 + sin(v + i) * 19;
 				g.save(); g.translate(x, y); g.rotate(sin(v * 1.3) + i + 0.4 * v);
 				g.scale(radius, radius * cos(v * 1.2 + i)); g.fillStyle = colors[i % 4];
 				g.globalAlpha = 0.62 + p.z * 0.35;
-				var shape = autumn ? "M-1 0L-.5-.2L-.7-.68L-.12-.47L.16-1L.36-.34L1 0L.36.34L.16 1L-.12.47L-.7.68L-.5.2Z" :
-					"M-1 0Q.35-1.3 1-.23L.7 0L1 .2Q.35 1.27-1 0";
+				var shape = "M-1 0L-.5-.2L-.7-.68L-.12-.47L.16-1L.36-.34L1 0L.36.34L.16 1L-.12.47L-.7.68L-.5.2Z";
 				if (!masks[shape]) masks[shape] = new Path2D(shape);
 				g.fill(masks[shape]); g.restore();
 			}
@@ -784,7 +782,7 @@
 			case "maple":
 				steam(456, 139, 43);
 				mask("M0 0H355V235L190 303L0 356Z");
-				petals(true); g.restore();
+				mapleLeaves(); g.restore();
 				light(62, 34, 94, 90, "#ffb452", 0.26 + 0.12 * sin(t * 0.86) + 0.18 * high);
 				light(581, 56, 48, 43, "#ffb552", 0.17 + bass * 0.18);
 				y = 241 + (t * 36) % 29;
@@ -802,12 +800,6 @@
 					a = (t * 1.34 + i * 0.42) % Math.PI;
 					light(570 + 48 * cos(a), 101 - 52 * sin(a), 9, 10, "#ffdc78", 0.53 * sin(a));
 				}
-				break;
-			case "sakura":
-				petals(false);
-				light(515, 53, 83, 83, "#fff6b5", 0.24 + 0.17 * sin(1.8 * t) + 0.19 * high);
-				light(129, 173, 90, 74, "#ff96af", 0.16 * bass);
-				water(387, 258, 64, 12, "#fff4ee");
 				break;
 			case "feed":
 				mask("M340 0H482V111L340 114ZM505 0H640V110L505 111ZM340 123L482 119V222L387 215L386 153L340 151ZM506 121L640 118V130L614 149L573 167L559 220H506Z");

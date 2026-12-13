@@ -35,19 +35,42 @@
                 root.querySelectorAll('[data-board-label]').forEach(function (el) { el.setAttribute('aria-label', translate(el.dataset.boardLabel)); });
             });
         }
-        function remove(row) {
+        // A restored, newly visible or cloned alert starts a fresh CSS animation.
+        function syncProgress(row, node) {
+            if (options.kind === 'alerts' && row.timer) {
+                node.style.setProperty('--board-progress-delay', Math.min(0, row.at - Date.now()) + 'ms');
+            }
+        }
+        function remove(row, skipExit) {
             if (!row) return;
             clearTimeout(row.timer);
             var exit = params.get('exitmotion');
-            if (!clearing && !restoring && row.node.isConnected && ['fade', 'slide'].indexOf(exit) !== -1 &&
+            if (!skipExit && !clearing && !restoring && row.node.isConnected && ['fade', 'slide'].indexOf(exit) !== -1 &&
+                !row.node.classList.contains('board-rotation-hidden') &&
                 !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) {
                 var rect = row.node.getBoundingClientRect(), ghost = row.node.cloneNode(true);
                 ghost.classList.remove('board-row'); ghost.classList.add('board-exit-ghost');
+                if (params.has('nowrap')) ghost.classList.add('board-nowrap');
                 ghost.removeAttribute('id'); ghost.setAttribute('aria-hidden', 'true');
                 ghost.querySelectorAll('[id]').forEach(function (el) { el.removeAttribute('id'); });
                 ghost.querySelectorAll('video, .board-row-actions').forEach(function (el) { el.remove(); });
-                ghost.style.cssText += ';position:fixed;left:' + rect.left + 'px;top:' + rect.top + 'px;width:' + rect.width + 'px;height:' + rect.height + 'px;margin:0;pointer-events:none;z-index:2;';
+                // The fixed copy still inherits page zoom, but leaves the scaled alert stage.
+                var style = getComputedStyle(row.node);
+                var zoom = row.node.currentCSSZoom || 1;
+                var scale = Number(style.getPropertyValue('--overlay-scale')) || 1;
+                ghost.style.cssText += ';position:fixed;left:' + rect.left / zoom + 'px;top:' + rect.top / zoom + 'px;width:' + rect.width / zoom / scale + 'px;height:' + rect.height / zoom / scale + 'px;margin:0;pointer-events:none;z-index:2;';
+                // Keep the board's layout and position-dependent highlight.
+                ghost.style.textAlign = style.textAlign;
+                ghost.style.whiteSpace = style.whiteSpace;
+                ghost.style.padding = style.padding;
+                ghost.style.borderRadius = style.borderRadius;
+                if (document.body.classList.contains('event-style-spotlight')) {
+                    ghost.style.setProperty('background-color', style.backgroundColor, 'important');
+                    ghost.style.color = style.color;
+                    ghost.style.textShadow = style.textShadow;
+                }
                 ghost.style.setProperty('--board-speed', number('animationspeed', 350, 0, 3000) + 'ms');
+                syncProgress(row, ghost);
                 ghost.dataset.exit = exit; document.body.appendChild(ghost);
                 setTimeout(function () { ghost.remove(); }, number('animationspeed', 350, 0, 3000));
             }
@@ -65,16 +88,21 @@
             }
             rows.forEach(function (r, i) {
                 r.node.classList.toggle('board-pinned', r.pinned);
-                r.node.classList.toggle('board-rotation-hidden', layout === 'rotate' && i !== rotation % rows.length);
+                var hidden = layout === 'rotate' && i !== rotation % rows.length;
+                if (!hidden && r.node.classList.contains('board-rotation-hidden')) syncProgress(r, r.node);
+                r.node.classList.toggle('board-rotation-hidden', hidden);
             });
             if (options.changed) options.changed(rows);
         }
-        function trim() {
+        function marqueeAnimation(node) {
+            return node.getAnimations().find(function (animation) { return animation.animationName === 'boardMarquee'; });
+        }
+        function trim(incoming) {
             while (rows.length > limit) {
                 // A pin occupies a visible slot. The newest row is discarded if all slots are pinned.
                 var removable = rows.find(function (r) { return !r.pinned; });
                 if (!removable) break;
-                remove(removable);
+                remove(removable, removable === incoming);
             }
         }
         function category(payload) {
@@ -95,6 +123,8 @@
         function register(node, payload, duration, previousRow) {
             var at = restoring ? restoring.at : Date.now();
             var key = identity(payload), pinned = false;
+            // Don't push the visible card down while measuring its exit. refresh() selects the next one.
+            if (layout === 'rotate' && rows.length && params.has('exitmotion')) node.classList.add('board-rotation-hidden');
             rows.slice().forEach(function (r) {
                 if (r === previousRow || r.node === node || (key && identity(r.payload) === key)) {
                     pinned = r.pinned; clearTimeout(r.timer);
@@ -108,6 +138,9 @@
             var row = { node: node, payload: payload, at: at, pinned: pinned || !!(restoring && restoring.pinned) };
             rows.push(row);
             node.classList.add('board-row');
+            if (options.kind === 'events' && params.get('presetoverrides') === 'width' && params.has('rowwidth')) {
+                node.classList.add('board-card-width');
+            }
             node.dataset.eventId = String(payload.id == null ? '' : payload.id);
             var accentMode = params.get('accentby'), accent;
             if (accentMode === 'platform') {
@@ -138,12 +171,25 @@
             }
             if (duration > 0) {
                 var remaining = Math.max(0, duration - (Date.now() - at));
+                // Discard expired history before the first paint or any exit animation.
+                if (restoring && !remaining && !row.pinned) {
+                    remove(row);
+                    return row;
+                }
                 row.timer = setTimeout(function expire() {
                     if (row.pinned || paused) { row.timer = setTimeout(expire, 500); return; }
                     remove(row);
                 }, remaining);
+                if (restoring) syncProgress(row, node);
             }
-            trim(); refresh(); save();
+            trim(row); refresh();
+            // Staggered arrivals must travel with the strip, not start a new cycle on top of another card.
+            if (layout === 'marquee' && rows.length > 1 && node.isConnected && node.getAnimations) {
+                var strip = marqueeAnimation(rows[0].node);
+                var incoming = marqueeAnimation(node);
+                if (strip && incoming && strip.startTime != null) incoming.startTime = strip.startTime;
+            }
+            save();
             return row;
         }
         function button(parent, text, fn, label) {

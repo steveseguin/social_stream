@@ -37,7 +37,55 @@ var ChatOverlayEditor = (function () {
         var params = url.searchParams;
         var style = params.get("style");
         var host = /^https:\/\/(beta\.)?socialstream\.ninja$/.test(url.origin) && /^[a-z]+:\/\//i.test(text.trim()) ? url.host : "";
-        return { host: host, path: match[1] + (style ? "?style=" + encodeURIComponent(style) : ""), params: params };
+        var path = match[1];
+        if (style) path += "?style=" + encodeURIComponent(style);
+        else if (path === "themes/compact-classic.html" && params.has("ultra")) path += "?ultra";
+        return { host: host, path: path, params: params };
+    }
+
+    // Spotlight also accepts older horizontal and vertical flags. Resolve them
+    // the same way as the viewer before the editor separates display and live options.
+    function normalizeSpotlight(path, params) {
+        if (path.split("?")[0] !== "stream-chat.html") return;
+        var right = params.get("align") === "right" || params.has("alignright");
+        var top = params.get("valign") === "top" || params.has("aligntop");
+        if (right || top) {
+            var anchor = params.get("anchor") || "";
+            right = right || anchor.indexOf("right") !== -1;
+            top = top || anchor.indexOf("top") !== -1;
+            params.set("anchor", (top ? "top" : "bottom") + (right ? "-right" : "-left"));
+            params.delete("alignright");
+            params.delete("aligntop");
+            params.delete("align");
+            params.delete("valign");
+        }
+        // A legacy noavatar takes precedence until the user chooses Show avatars.
+        if (params.has("noavatar")) {
+            params.delete("avatar");
+            params.delete("noavatar");
+        }
+    }
+
+    // Explicit defaults in older links select the empty option in both editors.
+    var defaults = {align: "left", rail: "left", railalign: "center", anchor: "bottom-left",
+        spotlightstats: "both", spotlightmotion: "system", spotlightlook: "dark", chatart: "full"};
+    function selectValue(key, value) {
+        if (key === "align" && value && value.toLowerCase() === "right") return "right";
+        return defaults[key] === value ? "" : value;
+    }
+
+    function spotlightCurrency(params) {
+        var currency = (params.get("currency") || "USD").toUpperCase();
+        if (!/^[A-Z]{3}$/.test(currency) || (typeof convertCurrency === "function" && !(convertCurrency("1 USD", currency) > 0))) return "USD";
+        return currency;
+    }
+
+    // These values are read as decimals by the overlay. Keep the normal spinner
+    // increments when possible without rejecting a more precise value.
+    function allowFraction(input, key) {
+        if (key !== "scale" && key !== "cardseconds" && key !== "bigtip") return;
+        if (input.step === "any") input.step = key === "scale" ? "0.05" : key === "bigtip" ? "0.01" : "1";
+        if (input.validity.stepMismatch) input.step = "any";
     }
 
     function validBackground(value) {
@@ -83,6 +131,10 @@ var ChatOverlayEditor = (function () {
         var params = settings(options, false);
         var keys = options.get("fields") || "";
         var fields = keys.split(",");
+        // Ultra is a preset of Classic. Removing its built-in flag selects Classic.
+        if (path === "themes/compact-classic.html?ultra" && fields.indexOf("ultra") !== -1 && !params.has("ultra")) {
+            path = "themes/compact-classic.html";
+        }
         var changes = [];
         function put(key, type, value) {
             changes.push({key: key, type: type, value: value});
@@ -115,14 +167,25 @@ var ChatOverlayEditor = (function () {
             var key = input.dataset[type], pair = key.split("="), name = pair[0];
             if (fields.indexOf(name) < 0 || display.indexOf(name) < 0 || name === "chroma" || name === "fontfamily") return;
             if (!home && input.closest("#homepage-chat-options")) return;
+            // A preset flag must not become a shared switch for other chat presets.
+            if (name === "ultra" && path === "themes/compact-classic.html?ultra") return;
             var value = params.get(name);
             if (type === "param30") {
                 put(key, type, value !== null && (pair.length === 1 || value === pair[1]));
             } else if (input.type === "number") {
                 input.value = value || "";
+                allowFraction(input, name);
                 if (value && (!input.value || !input.validity.valid)) return;
+                // Big-tip thresholds are denominated in the display currency.
+                if (spot && name === "bigtip" && Number(input.value) > 0 && config.querySelector('[data-optionparam30="currency"]')) {
+                    var currency = spotlightCurrency(params);
+                    put("currency", "optionparam30", currency === "USD" ? "" : currency);
+                }
                 put(key, type, input.value);
+            } else if (spot && name === "namecolor" && type === "textparam30") {
+                if (!value || /^#(?:[a-f0-9]{3,4}|[a-f0-9]{6}|[a-f0-9]{8})$/i.test(value)) put(key, type, value || "");
             } else if (input.tagName === "SELECT") {
+                value = selectValue(name, value);
                 if (value && !Array.prototype.some.call(input.options, function (o) { return o.value === value; })) return;
                 put(key, type, value || "");
             }
@@ -148,5 +211,6 @@ var ChatOverlayEditor = (function () {
         window.open(url.href, "_blank", "ssngamechat=1");
     }
 
-    return { popupChanges: popupChanges, parseLink: parseLink, validBackground: validBackground, supported: supported, settings: settings, background: background, controls: controls, openGameplay: openGameplay };
+    return { normalizeSpotlight: normalizeSpotlight, selectValue: selectValue, allowFraction: allowFraction, spotlightCurrency: spotlightCurrency,
+        popupChanges: popupChanges, parseLink: parseLink, validBackground: validBackground, supported: supported, settings: settings, background: background, controls: controls, openGameplay: openGameplay };
 })();

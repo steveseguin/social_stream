@@ -12,7 +12,7 @@ In **Interactive Games**, pick [Break Time](../../games-gallery.html?pack=breakt
 
 Use **Hide after 15s** for [timed lists](../../event-overlays.html#timed-lists). In Multi-Stream Alert Box this enables `stack`, clears `keep` and sets `showtime` to 15000. Events uses `eventduration` 15.
 
-Under **Pre-styled chat overlays**, **Customize** opens the selected preset in the [live gallery](../../overlay-gallery.html). **Apply to popup** updates matching controls from the gallery. SSApp also offers [Open over gameplay](../../overlay-template-quick-start.html#gameplay).
+Under **Pre-styled chat overlays**, **Customize** opens the selected preset in the [live gallery](../../overlay-gallery.html). **Browse editable presets** lists alternatives when the selected preset has no editor. **Apply to popup** updates matching controls from the gallery. SSApp also offers [Open over gameplay](../../overlay-template-quick-start.html#gameplay).
 
 Under **More free resources**, open [Live chat & alerts](../../overlay-gallery.html) with your SSN session. For Overlay Studio, open the [break screens](../../../overlays/#collection=breaks) or [arcade gallery](../../../overlays/#collection=backgrounds&group=arcade). Select tags to narrow either collection.
 
@@ -705,7 +705,7 @@ Multi-alert keys use `{n}` for the alert number. For example, `effect2media` set
 | `namebubblepadding` | Name bubble padding | dock / textparam1 / dock |
 | `namebubbleradius` | Name bubble radius (px) | dock / textparam1 / dock |
 | `namebubbletext` | Name bubble text color | dock / textparam1 / dock |
-| `namecolor` | Default name font color | dock / textparam1 / dock |
+| `namecolor` | Default name font color | dock / textparam1 / dock • chatoverlaytemplate / textparam30 / chatoverlaytemplate (Spotlight Chat) |
 | `namefilter` | Alt-keyword filter will match on name-only | dock / param1 / dock |
 | `nanoedgevoice` | Voice | ai / optionparam10 / chatbot • dock / optionparam1 / dock • flowactions / optionparam18 / flowactions • overlay / optionparam2 / overlay |
 | `neurosync` | Send TTS as PCM audio to 127.0.0.1:5000 instead | ai / param10 / chatbot • dock / param1 / dock |
@@ -1213,7 +1213,7 @@ Find a button by its label, action key or menu section. An action performs an op
 
 | Action binding | Operation | Button text or title | Menu section |
 | --- | --- | --- | --- |
-| id | `disableButton` | Switch the extension on or off. If the background tab stops answering, choose Restart background tab. | menu |
+| id | `disableButton` | Switch SSN on or off. The desktop app shows ON or OFF next to the service status. In the extension, choose Restart background tab if the background tab stops answering. | menu |
 | id | `extensionChangeLog` | Change log | Manual extension update notice |
 | field | `game-search`, `game-category` | Search games by name, description or chat command and filter by category | Interactive Games |
 | select | `games-preset-select` | Choose a game for the overlay link | Interactive Games |

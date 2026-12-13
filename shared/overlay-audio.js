@@ -56,7 +56,6 @@
 	set(listeningRooms, "solstice", "gust", "snow", "horizon");
 	set(listeningRooms, "maple", "plip", "brook", "listen-amberwood");
 	set(listeningRooms, "diner", "pass", "wet-street", "listen-twelve");
-	set(listeningRooms, "sakura", "leaves", "forest", "listen-petal");
 	set(listeningRooms, "feed", "slide", "rain", "midnight");
 	set(listeningRooms, "sketch", "shuffle", "cafe", "credits");
 	set(listeningRooms, "novel", "shuffle", "paper", "lanterns");
@@ -72,7 +71,7 @@
 		"listen-limoncello":104, "listen-tidal":84, "listen-roots":80, "listen-seaglass":112,
 		"listen-cloverleaf":98, "listen-mesa":92, "listen-folio":72, "listen-foundry":132,
 		"listen-peach":82, "listen-updraft":124, "listen-lotus":60, "listen-terrace":90,
-		"listen-lull":52, "listen-amberwood":80, "listen-twelve":106, "listen-petal":128
+		"listen-lull":52, "listen-amberwood":80, "listen-twelve":106
 	};
 	// Studio and the standalone sound library share these loops. Keep long tracks out of alert pickers.
 	var soundtracks = [];
