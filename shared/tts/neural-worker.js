@@ -103,6 +103,30 @@ async function multilingualVoice(options, progress) {
     return backup;
 }
 
+// Only the two pinned uint8 CPU graphs have been validated with this
+// layout. Keep the unmodified model in Cache Storage and as a fallback.
+const cpuModels = {
+    kokoro: 'fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478',
+    nano: 'f7b0afcbee92870b32b8e0276d855b954dc25470c9f051b376ac7eee537c76fc'
+};
+
+async function createSession(bytes, provider, cpuModel) {
+    const settings = { executionProviders: [provider], graphOptimizationLevel: 'all' };
+    if (provider === 'wasm' && cpuModel && self.crypto?.subtle) {
+        try {
+            const hash = await crypto.subtle.digest('SHA-256', bytes);
+            const digest = Array.from(new Uint8Array(hash), b => b.toString(16).padStart(2, '0')).join('');
+            if (digest === cpuModels[cpuModel]) {
+                const { optimizeSpeechGraph } = await import('./cpu-graph.js');
+                return await ort.InferenceSession.create(optimizeSpeechGraph(new Uint8Array(bytes)), settings);
+            }
+        } catch (error) {
+            console.warn('[TTS] Falling back to the original speech graph:', error.message);
+        }
+    }
+    return ort.InferenceSession.create(bytes, settings);
+}
+
 async function initialize(options, progress, recovery) {
     // Only already isolated pages can share WASM memory. No changes to
     // the page's COOP/COEP policies are needed for single-thread operation.
@@ -203,7 +227,7 @@ async function initialize(options, progress, recovery) {
             ]);
             ort = backend;
             tokenizer = encoder;
-            return ort.InferenceSession.create(bytes, { executionProviders: [provider()], graphOptimizationLevel: 'all' });
+            return createSession(bytes, provider(), dtype === 'q8' && 'kokoro');
         };
         try { session = await load(); }
         catch (error) {
@@ -226,7 +250,7 @@ async function initialize(options, progress, recovery) {
         dtype = options.model === 'nano' ? 'int8' : 'fp32';
         const [backend, bytes] = await Promise.all([inferenceRuntime(false), asset(kittenConfig.base + kittenConfig.config.model_file, progress)]);
         ort = backend;
-        session = await ort.InferenceSession.create(bytes, { executionProviders: ['wasm'], graphOptimizationLevel: 'all' });
+        session = await createSession(bytes, 'wasm', options.model === 'nano' && 'nano');
     }
     modelKey = key;
     progress({ device, dtype, message: 'Ready: ' + (device === 'webgpu' ? 'GPU' : 'CPU') + ' (' + dtype + ').' });
