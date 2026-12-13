@@ -215,6 +215,7 @@
             !!o.stream, !!o.playbackOnly, !!o.silent, o.text];
         // Invalidate older distorted GPU renders in both saved greetings and learned phrases.
         if (o.device !== 'wasm' && (o.engine === 'kokoro' || o.engine === 'kittenmini')) fields.push('v2');
+        if (o.engine === 'kitten' && o.model === 'nano') fields.push('v2');
         if (o.expressive) fields.push('expressive');
         return JSON.stringify(fields);
     }

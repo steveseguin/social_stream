@@ -11,7 +11,7 @@ env.backends.onnx.wasm.numThreads = 1;
 env.backends.onnx.wasm.wasmPaths = speechAssets;
 env.allowLocalModels = false;
 const kokoroBase = 'https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX/resolve/1939ad2a8e416c0acfeecc08a694d14ef25f2231/';
-let session, tokenizer, modelKey, device, dtype, kittenConfig, activeRequest;
+let session, tokenizer, modelKey, device, dtype, kittenConfig, activeRequest, warmedVoice;
 const voices = new Map();
 let reportProgress;
 let languageModule, languageResult, kittenDictionary;
@@ -110,6 +110,20 @@ const cpuModels = {
     nano: 'f7b0afcbee92870b32b8e0276d855b954dc25470c9f051b376ac7eee537c76fc'
 };
 
+// These names belong to Kokoro 1939ad2 and Kitten Mini 8e89ae2. The
+// recurrent layers launch one small GPU job per timestep and direction.
+// Dequantize Mini's constant weights on the CPU too, avoiding twelve
+// extra large GPU readbacks per line.
+const kokoroLstm = [
+    '/encoder/text_encoder/lstm/LSTM', '/encoder/predictor/text_encoder/lstms.0/LSTM',
+    '/encoder/predictor/text_encoder/lstms.2/LSTM', '/encoder/predictor/text_encoder/lstms.4/LSTM',
+    '/encoder/predictor/lstm/LSTM', '/encoder/shared/LSTM'
+];
+const miniLstm = [
+    '/lstm/LSTM', '/lstms.0/LSTM', '/lstms.2/LSTM', '/lstms.4/LSTM', '/lstm_1/LSTM', '/shared/LSTM',
+    ...[5670, 5671, 5918, 5919, 5963, 5964, 6008, 6009, 6053, 6054, 6101, 6102].map(id => 'onnx::LSTM_' + id + '_DQ')
+];
+
 async function createSession(bytes, provider, cpuModel) {
     const settings = { executionProviders: [provider], graphOptimizationLevel: 'all' };
     if (provider === 'wasm' && cpuModel && self.crypto?.subtle) {
@@ -144,10 +158,11 @@ async function initialize(options, progress, recovery) {
     if (session) await session.release();
     session = null;
     modelKey = null;
+    warmedVoice = null;
     voices.clear();
     device = 'wasm';
     dtype = 'q8';
-    let adapter, rdna4 = false, invalidHalf = false;
+    let adapter, rdna4 = false, xeLpg = false, turing = false;
     if (options.engine === 'kokoro' || options.engine === 'melo' || options.engine === 'kittenmini' || options.engine === 'supertonic') {
         const requestedDevice = recovery ? recovery.device : options.device;
         if (requestedDevice !== 'wasm' && !(options.mac && requestedDevice === 'auto')) {
@@ -157,22 +172,22 @@ async function initialize(options, progress, recovery) {
         if (adapter && /^Win/.test(navigator.platform)) {
             const { vendor, architecture } = adapter.info || {};
             rdna4 = vendor === 'amd' && architecture === 'rdna-4';
-            // These adapters advertise shader-f16 but return invalid Kokoro samples.
-            invalidHalf = rdna4 || (vendor === 'intel' && architecture === 'xe-lpg') ||
-                (vendor === 'nvidia' && architecture === 'turing');
+            xeLpg = vendor === 'intel' && architecture === 'xe-lpg';
+            turing = vendor === 'nvidia' && architecture === 'turing';
         }
         // Compact Kokoro on RDNA 4 is slower on the GPU and can return bad samples.
         if (rdna4 && options.engine === 'kokoro' && (recovery?.dtype || options.dtype) === 'q8') {
             progress({ message: 'Using CPU for Compact on this AMD GPU.' });
         } else if (adapter) device = 'webgpu';
     }
-    // On Windows RDNA 4 the second upsampler produces finite noise even with
-    // FP32. Run just this node of each pinned graph on CPU. The paths differ.
     const provider = () => {
-        if (!rdna4 || device !== 'webgpu') return device;
-        if (options.engine === 'kittenmini') return { name: 'webgpu', forceCpuNodeNames: ['/ups.1/ConvTranspose'] };
-        if (options.engine === 'kokoro') return { name: 'webgpu', forceCpuNodeNames: ['/decoder/decoder/generator/ups.1/ConvTranspose'] };
-        return device;
+        if (device !== 'webgpu' || !(rdna4 || xeLpg || turing)) return device;
+        const mini = options.engine === 'kittenmini';
+        if (!mini && !(options.engine === 'kokoro' && dtype === 'fp32')) return device;
+        const forceCpuNodeNames = (mini ? miniLstm : kokoroLstm).slice();
+        // RDNA 4 also needs this upsampler on CPU to avoid finite noise, even in FP32.
+        if (rdna4) forceCpuNodeNames.push(mini ? '/ups.1/ConvTranspose' : '/decoder/decoder/generator/ups.1/ConvTranspose');
+        return { name: 'webgpu', forceCpuNodeNames };
     };
     if (compact) {
         const onnx = !['mesm', 'phonon', 'sano'].includes(options.engine);
@@ -206,6 +221,8 @@ async function initialize(options, progress, recovery) {
             session = await load();
         }
     } else if (options.engine === 'kokoro') {
+        // These adapters advertise shader-f16 but return invalid Kokoro samples.
+        const invalidHalf = rdna4 || xeLpg || turing;
         const requestedDtype = recovery ? recovery.dtype : options.dtype;
         dtype = requestedDtype;
         if (dtype === 'auto') {
@@ -285,7 +302,7 @@ async function multilingualPhonemes(text, language, raw = false) {
     return phonemes.replace(/d\u0292/g, '\u02a4').replace(/t\u0283/g, '\u02a7').replace(/dz/g, '\u02a3').replace(/ts/g, '\u02a6').replace(/-/g, '').trim();
 }
 
-function prepareAudio(samples, gpu, kokoro) {
+function prepareAudio(samples, gpu, limitPeak) {
     // A tight loop avoids a callback for every sample on the real-time path.
     if (samples.length) {
         let i = 0, peak = 0;
@@ -293,11 +310,11 @@ function prepareAudio(samples, gpu, kokoro) {
         for (; i < samples.length; i++) {
             const value = Math.abs(samples[i]);
             if (!Number.isFinite(value) || (gpu && value >= 4)) break;
-            if (kokoro && value > peak) peak = value;
+            if (limitPeak && value > peak) peak = value;
         }
         if (i === samples.length) {
-            // Kokoro emits a whole phrase at once. Preserve its dynamics and
-            // avoid clipping on loud phrases in both streaming and WAV playback.
+            // Only limit engines that emit a whole phrase at once, preserving
+            // its dynamics in both streaming and WAV playback.
             if (peak > 1) {
                 const gain = 0.98 / peak;
                 for (let j = 0; j < samples.length; j++) samples[j] *= gain;
@@ -310,10 +327,35 @@ function prepareAudio(samples, gpu, kokoro) {
     throw error;
 }
 
+// Kitten v0.8 emits 24 kHz audio with variable padding.
+function kittenAudio(samples, nano) {
+    const quiet = 0.003;
+    let start = 0, end = samples.length;
+    if (end < 24000) {
+        // The usual 5000-sample tail can contain most of a short word.
+        const limit = Math.max(1, end - 5000);
+        while (end > limit && Math.abs(samples[end - 1]) < quiet) end--;
+        end = Math.min(samples.length, end + 480);
+    } else if (nano) {
+        // Skip up to 540 ms of leading silence, retaining a 60 ms lead-in.
+        while (start < 14400 && Math.abs(samples[start]) < quiet) start++;
+        start = Math.max(0, start - 1440);
+        // Some voices are still speaking at the usual cut. Follow the word
+        // through 20 ms of quiet without bringing back noise at the very end.
+        end -= 5000;
+        let last = end;
+        for (let i = end; i < samples.length && i - last < 480; i++) {
+            if (Math.abs(samples[i]) >= quiet) last = i + 1;
+        }
+        if (last > end) end = Math.min(samples.length, last + 480);
+    } else end -= 5000;
+    return samples.slice(start, end);
+}
+
 // False means the text must be split before any audio can be emitted.
 async function synthesize(text, options, progress, emit) {
     if (session.speak) return (await session.speak(text, emit, options.voice, options.speed, options.expressive, ms => { options.gpuMs += ms; })) !== false;
-    let ids, style, feeds, output;
+    let feeds, output;
     if (options.engine === 'kokoro') {
         const voice = options.voice || 'af_aoede';
         if (!/^(?:[abep][fm]_[a-z]+|ff_siwis|if_sara|im_nicola|hf_alpha|hf_beta|hm_omega|hm_psi)$/.test(voice)) throw new Error('Choose a valid Kokoro voice.');
@@ -321,10 +363,10 @@ async function synthesize(text, options, progress, emit) {
         const phonemes = lang ? await multilingualPhonemes(text, lang) : await phonemizeKokoro(text, voice[0]);
         const encoded = tokenizer(phonemes, { truncation: false }).input_ids;
         if (encoded.dims[encoded.dims.length - 1] > 510) return false;
-        ids = new ort.Tensor('int64', encoded.data, encoded.dims);
+        const ids = new ort.Tensor('int64', encoded.data, encoded.dims);
         if (!voices.has(voice)) voices.set(voice, new Float32Array(await asset(kokoroBase + 'voices/' + voice + '.bin', progress)));
         const offset = 256 * Math.min(Math.max(encoded.dims[1] - 2, 0), 509);
-        style = voices.get(voice).slice(offset, offset + 256);
+        const style = voices.get(voice).slice(offset, offset + 256);
         feeds = { input_ids: ids, style: new ort.Tensor('float32', style, [1, 256]), speed: new ort.Tensor('float32', [options.speed], [1]) };
     } else {
         const voice = kittenConfig.config.voice_aliases[options.voice] || options.voice;
@@ -338,7 +380,11 @@ async function synthesize(text, options, progress, emit) {
         const dictionary = kittenDictionary;
         const phonemes = (await phonemize(text, 'en-us')).join(' ');
         const normalized = (phonemes.match(/[\p{L}\p{N}_]+|[^\p{L}\p{N}_\s]/gu) || []).join(' ');
-        const tokens = [0].concat(Array.from(normalized).filter(char => dictionary.has(char)).map(char => dictionary.get(char)), [10, 0]);
+        const ids = Array.from(normalized).filter(char => dictionary.has(char)).map(char => dictionary.get(char));
+        // With no surrounding words Nano can drop the initial H or truncate
+        // the vowel. Give these isolated greetings an explicit word boundary.
+        const greeting = options.model === 'nano' && /^(hi|hey|hello)[.!?,…]*$/i.test(text);
+        const tokens = greeting ? [0, dictionary.get(' '), ...ids, dictionary.get(' '), 0] : [0, ...ids, 10, 0];
         const width = table.shape[table.shape.length - 1], row = Math.min(Array.from(text).length, table.shape[0] - 1);
         feeds = { input_ids: new ort.Tensor('int64', BigInt64Array.from(tokens.map(BigInt)), [1, tokens.length]),
             style: new ort.Tensor('float32', voices.get(voice).slice(row * width, (row + 1) * width), [1, width]),
@@ -350,17 +396,7 @@ async function synthesize(text, options, progress, emit) {
         const samples = output[session.outputNames[0]].data;
         // Check even the discarded tail for a bad GPU result before committing any audio.
         if (device === 'webgpu') prepareAudio(samples, true, options.engine === 'kokoro');
-        let end = samples.length;
-        if (options.engine === 'kitten') {
-            // The usual 5000-sample tail can contain most of a short word like "hi".
-            // Keep the end of voiced audio and a short release on these utterances.
-            if (end < 24000) {
-                const limit = Math.max(1, end - 5000);
-                while (end > limit && Math.abs(samples[end - 1]) < 0.003) end--;
-                end = Math.min(samples.length, end + 480);
-            } else end -= 5000;
-        }
-        emit(samples.slice(0, end));
+        emit(options.engine === 'kitten' ? kittenAudio(samples, options.model === 'nano') : samples.slice());
         return true;
     } finally {
         Object.values(feeds).forEach(tensor => tensor.dispose());
@@ -405,8 +441,10 @@ self.onmessage = async function(event) {
                 if (table && !voices.has(voice)) voices.set(voice, new Float32Array(await asset(new URL(table.file, speechAssets).href, progress)));
             }
             if (session.prepare) await session.prepare(options.voice);
-            // Supertonic shares its graphs across speakers. Load each style, but compile the GPU shaders only once.
-            if (device !== 'webgpu' || (options.engine === 'supertonic' && session.warmedUp)) {
+            // Compare voices and overlay preloads can request the same warm graph repeatedly.
+            // Supertonic prepares each style separately. Mini can change language packs with the voice.
+            if (device !== 'webgpu' || (options.engine === 'supertonic' && session.warmedUp) ||
+                (warmedVoice !== null && warmedVoice === (options.voice || ''))) {
                 self.postMessage({ id, result: { device, dtype, threads: threads() } });
                 return;
             }
@@ -432,9 +470,15 @@ self.onmessage = async function(event) {
         let count = 0;
         const emit = samples => {
             if (activeRequest.cancelled) throw new Error('Speech cancelled.');
-            if (device !== 'webgpu' || session.speak) prepareAudio(samples, !alternate && device === 'webgpu', options.engine === 'kokoro');
+            if (device !== 'webgpu' || session.speak) {
+                prepareAudio(samples, !alternate && device === 'webgpu',
+                    options.engine === 'kokoro' || (options.engine === 'kitten' && options.model === 'nano'));
+            }
             samplesOut += samples.length;
             if (!alternate && options.engine === 'supertonic') session.warmedUp = true;
+            if (device === 'webgpu' && (options.engine === 'kokoro' || options.engine === 'kittenmini')) {
+                warmedVoice = options.voice || '';
+            }
             if (options.preload) { count++; return; }
             if (!playbackOnly) chunks.push(samples);
             // Transfer owned PCM directly when nobody requested a second copy as a WAV.
