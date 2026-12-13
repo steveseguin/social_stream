@@ -2482,7 +2482,8 @@ TTS.updateSpeechStats = function(result, first) {
         if (result.cached) stats.hits++;
         const name = [result.engine, result.voice].filter(x => typeof x === 'string').join(' ').slice(0, 80);
         stats.route = name + (result.cached ? (result.fromDisk ? ' / saved' : ' / cache') :
-            result.device === 'webgpu' ? ' / GPU' : result.device === 'wasm' ? ' / CPU' : '');
+            result.device === 'webgpu' ? ' / GPU' : result.accelerator === 'native' ? ' / Native CPU' :
+            result.device === 'wasm' ? ' / CPU' : '');
         stats.timing = '';
         if (!result.cached && result.generationMs > 0 && result.audioMs > 0) {
             stats.timing = 'Generate ' + Math.round(result.generationMs) + ' ms / ' +

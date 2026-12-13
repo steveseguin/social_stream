@@ -3,7 +3,7 @@ import { ort as gpuRuntime, env, AutoTokenizer, phonemize, phonemizeKokoro } fro
 import '../utils/hostedAssets.js';
 import { splitText, chunksToWav, groupSentences } from './pcm.js';
 
-let ort, cpuRuntime, cpuThreads = 1;
+let ort, cpuRuntime, cpuThreads = 1, nativeThreads = 0;
 gpuRuntime.env.wasm.numThreads = 1;
 const speechAssets = self.SSNHostedAssetURL('../../thirdparty/neural-tts/', import.meta.url);
 gpuRuntime.env.wasm.wasmPaths = speechAssets;
@@ -52,8 +52,13 @@ async function asset(url, progress) {
 
 // The CPU build skips the GPU bridge and loads one smaller WASM binary.
 // Keep the original runtime available for WebGPU and older installations.
-async function inferenceRuntime(gpu) {
+async function inferenceRuntime(gpu, nativeCandidate = false) {
     if (!gpu) {
+        // Native inference only needs the JS tensor constructors. Defer the
+        // 14 MB WASM binary until a browser session is actually required.
+        if (!cpuRuntime && nativeCandidate && activeRequest.nativeCpu) {
+            try { return await import('../../thirdparty/neural-tts/ort.wasm.min.mjs'); } catch (_) {}
+        }
         if (!cpuRuntime) {
             try {
                 const [cpu, binary] = await Promise.all([
@@ -103,11 +108,13 @@ async function multilingualVoice(options, progress) {
     return backup;
 }
 
-// Only the two pinned uint8 CPU graphs have been validated with this
+// Only these pinned uint8 CPU graphs have been validated with this
 // layout. Keep the unmodified model in Cache Storage and as a fallback.
 const cpuModels = {
     kokoro: 'fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478',
-    nano: 'f7b0afcbee92870b32b8e0276d855b954dc25470c9f051b376ac7eee537c76fc'
+    nano: 'f7b0afcbee92870b32b8e0276d855b954dc25470c9f051b376ac7eee537c76fc',
+    micro: '95481626fee1ba70ce683e69c534fc7cb38433c46ce42d3abbeafb4b9f1a4123',
+    mini: '0f5bbae4fc4800c98dbc544a87ecfa79510de2fb8222db30d12e5bfe9177df91'
 };
 
 // These names belong to Kokoro 1939ad2 and Kitten Mini 8e89ae2. The
@@ -124,21 +131,81 @@ const miniLstm = [
     ...[5670, 5671, 5918, 5919, 5963, 5964, 6008, 6009, 6053, 6054, 6101, 6102].map(id => 'onnx::LSTM_' + id + '_DQ')
 ];
 
-async function createSession(bytes, provider, cpuModel) {
+// SSApp can run these same graphs on the desktop CPU. Use a separate
+// reply port for each call so a late reply can never reach the next line.
+function desktopRequest(data) {
+    return new Promise(resolve => {
+        const { port1, port2 } = new MessageChannel();
+        const finish = result => {
+            clearTimeout(timer);
+            port1.close();
+            resolve(result);
+        };
+        const timer = setTimeout(() => finish(null), 15000);
+        port1.onmessage = event => finish(event.data);
+        port1.onmessageerror = () => finish(null);
+        self.postMessage({ id: activeRequest.id, inference: data }, data.bytes ? [port2, data.bytes] : [port2]);
+    });
+}
+
+async function desktopSession(model, bytes, backend, createLocal) {
+    // Transfer cached weights only on a miss, in bounded chunks with backpressure.
+    async function prepare(status) {
+        let offset = -1;
+        while (Number.isSafeInteger(status?.offset) && status.offset > offset && status.offset < bytes.byteLength) {
+            offset = status.offset;
+            status = await desktopRequest({ model, offset, bytes: bytes.slice(offset, offset + 2 * 1024 * 1024) });
+        }
+        return status?.ready && status.threads;
+    }
+    nativeThreads = await prepare(await desktopRequest({ model })) || 0;
+    if (!nativeThreads) return createLocal();
+    let local;
+    return {
+        get outputNames() { return local ? local.outputNames : ['waveform']; },
+        release() { return local?.release(); },
+        async run(feeds) {
+            if (!local) {
+                const request = { model, ids: Array.from(feeds.input_ids.data, Number),
+                    style: Array.from(feeds.style.data), speed: feeds.speed.data[0] };
+                let result = await desktopRequest(request);
+                // The shared session may have expired or been evicted by another dock.
+                if (await prepare(result)) result = await desktopRequest(request);
+                if (result?.samples instanceof Float32Array && result.samples.length) {
+                    return { waveform: new backend.Tensor('float32', result.samples, [result.samples.length]) };
+                }
+                // No samples have been emitted yet. Retry this section once on WASM.
+                nativeThreads = 0;
+                local = await createLocal();
+            }
+            return local.run(feeds);
+        }
+    };
+}
+
+async function createSession(bytes, provider, cpuModel, backend = ort) {
     const settings = { executionProviders: [provider], graphOptimizationLevel: 'all' };
-    if (provider === 'wasm' && cpuModel && self.crypto?.subtle) {
+    let digest;
+    if (provider === 'wasm' && cpuModel && (cpuModels[cpuModel] || activeRequest.nativeCpu) && self.crypto?.subtle) {
         try {
             const hash = await crypto.subtle.digest('SHA-256', bytes);
-            const digest = Array.from(new Uint8Array(hash), b => b.toString(16).padStart(2, '0')).join('');
-            if (digest === cpuModels[cpuModel]) {
-                const { optimizeSpeechGraph } = await import('./cpu-graph.js');
-                return await ort.InferenceSession.create(optimizeSpeechGraph(new Uint8Array(bytes)), settings);
-            }
+            digest = Array.from(new Uint8Array(hash), b => b.toString(16).padStart(2, '0')).join('');
+        } catch (_) {}
+    }
+    if (digest && activeRequest.nativeCpu) return desktopSession(digest, bytes, backend, createLocal);
+    return createLocal();
+
+    async function createLocal() {
+        if (provider === 'wasm' && !cpuRuntime) backend = await inferenceRuntime(false);
+        if (!digest || digest !== cpuModels[cpuModel]) return backend.InferenceSession.create(bytes, settings);
+        try {
+            const { optimizeSpeechGraph } = await import('./cpu-graph.js');
+            return await backend.InferenceSession.create(optimizeSpeechGraph(new Uint8Array(bytes)), settings);
         } catch (error) {
             console.warn('[TTS] Falling back to the original speech graph:', error.message);
+            return backend.InferenceSession.create(bytes, settings);
         }
     }
-    return ort.InferenceSession.create(bytes, settings);
 }
 
 async function initialize(options, progress, recovery) {
@@ -152,11 +219,12 @@ async function initialize(options, progress, recovery) {
     let model = options.model;
     if (options.engine === 'kittenpico') model = (options.voice || 'en').slice(0, 2);
     if (['phonon', 'mesm', 'sano', 'piper', 'melo'].includes(options.engine)) model = options.voice;
-    const key = [options.engine, model, options.device, options.dtype, !!options.mac].join(':');
+    const key = [options.engine, model, options.device, options.dtype, !!options.mac, !!options.nativeCpu].join(':');
     if (session && modelKey === key && !recovery) return;
     if (backup && options.engine !== 'supertonic') { await backup.session.release(); backup = null; }
     if (session) await session.release();
     session = null;
+    nativeThreads = 0;
     modelKey = null;
     warmedVoice = null;
     voices.clear();
@@ -193,11 +261,12 @@ async function initialize(options, progress, recovery) {
         const onnx = !['mesm', 'phonon', 'sano'].includes(options.engine);
         const load = async () => {
             const [{ loadCompactVoice }, backend] = await Promise.all([
-                import('./compact-engines.js'), onnx ? inferenceRuntime(device === 'webgpu') : null,
+                import('./compact-engines.js'), onnx ? inferenceRuntime(device === 'webgpu',
+                    options.engine === 'kittenmini' || options.engine === 'kittenpico') : null,
                 // Piper needs the pronunciation data even for the first short greeting.
                 options.engine === 'piper' ? loadLanguageModule() : null
             ]);
-            return loadCompactVoice(options, url => asset(url, reportProgress), runtime, kokoroBase, multilingualPhonemes, backend, provider());
+            return loadCompactVoice(options, url => asset(url, reportProgress), runtime, kokoroBase, multilingualPhonemes, backend, provider(), createSession);
         };
         try { session = await load(); }
         catch (error) {
@@ -239,12 +308,12 @@ async function initialize(options, progress, recovery) {
         const load = async () => {
             const name = dtype === 'fp32' ? 'model.onnx' : dtype === 'fp16' ? 'model_fp16.onnx' : 'model_quantized.onnx';
             const [backend, bytes, encoder] = await Promise.all([
-                inferenceRuntime(device === 'webgpu'), asset(kokoroBase + 'onnx/' + name, progress),
+                inferenceRuntime(device === 'webgpu', true), asset(kokoroBase + 'onnx/' + name, progress),
                 tokenizer || AutoTokenizer.from_pretrained('onnx-community/Kokoro-82M-v1.0-ONNX', { revision: '1939ad2a8e416c0acfeecc08a694d14ef25f2231' })
             ]);
             ort = backend;
             tokenizer = encoder;
-            return createSession(bytes, provider(), dtype === 'q8' && 'kokoro');
+            return createSession(bytes, provider(), dtype === 'q8' ? 'kokoro' : 'full');
         };
         try { session = await load(); }
         catch (error) {
@@ -265,9 +334,9 @@ async function initialize(options, progress, recovery) {
         const models = JSON.parse(new TextDecoder().decode(await runtime('kitten-models.json')));
         kittenConfig = models[options.model] || models.nano;
         dtype = options.model === 'nano' ? 'int8' : 'fp32';
-        const [backend, bytes] = await Promise.all([inferenceRuntime(false), asset(kittenConfig.base + kittenConfig.config.model_file, progress)]);
+        const [backend, bytes] = await Promise.all([inferenceRuntime(false, true), asset(kittenConfig.base + kittenConfig.config.model_file, progress)]);
         ort = backend;
-        session = await createSession(bytes, 'wasm', options.model === 'nano' && 'nano');
+        session = await createSession(bytes, 'wasm', options.model);
     }
     modelKey = key;
     progress({ device, dtype, message: 'Ready: ' + (device === 'webgpu' ? 'GPU' : 'CPU') + ' (' + dtype + ').' });
@@ -328,7 +397,7 @@ function prepareAudio(samples, gpu, limitPeak) {
 }
 
 // Kitten v0.8 emits 24 kHz audio with variable padding.
-function kittenAudio(samples, nano) {
+function kittenAudio(samples) {
     const quiet = 0.003;
     let start = 0, end = samples.length;
     if (end < 24000) {
@@ -336,7 +405,7 @@ function kittenAudio(samples, nano) {
         const limit = Math.max(1, end - 5000);
         while (end > limit && Math.abs(samples[end - 1]) < quiet) end--;
         end = Math.min(samples.length, end + 480);
-    } else if (nano) {
+    } else {
         // Skip up to 540 ms of leading silence, retaining a 60 ms lead-in.
         while (start < 14400 && Math.abs(samples[start]) < quiet) start++;
         start = Math.max(0, start - 1440);
@@ -348,7 +417,7 @@ function kittenAudio(samples, nano) {
             if (Math.abs(samples[i]) >= quiet) last = i + 1;
         }
         if (last > end) end = Math.min(samples.length, last + 480);
-    } else end -= 5000;
+    }
     return samples.slice(start, end);
 }
 
@@ -381,9 +450,9 @@ async function synthesize(text, options, progress, emit) {
         const phonemes = (await phonemize(text, 'en-us')).join(' ');
         const normalized = (phonemes.match(/[\p{L}\p{N}_]+|[^\p{L}\p{N}_\s]/gu) || []).join(' ');
         const ids = Array.from(normalized).filter(char => dictionary.has(char)).map(char => dictionary.get(char));
-        // With no surrounding words Nano can drop the initial H or truncate
+        // With no surrounding words Kitten can drop the initial H or truncate
         // the vowel. Give these isolated greetings an explicit word boundary.
-        const greeting = options.model === 'nano' && /^(hi|hey|hello)[.!?,…]*$/i.test(text);
+        const greeting = /^(hi|hey|hello)[.!?,…]*$/i.test(text);
         const tokens = greeting ? [0, dictionary.get(' '), ...ids, dictionary.get(' '), 0] : [0, ...ids, 10, 0];
         const width = table.shape[table.shape.length - 1], row = Math.min(Array.from(text).length, table.shape[0] - 1);
         feeds = { input_ids: new ort.Tensor('int64', BigInt64Array.from(tokens.map(BigInt)), [1, tokens.length]),
@@ -396,7 +465,7 @@ async function synthesize(text, options, progress, emit) {
         const samples = output[session.outputNames[0]].data;
         // Check even the discarded tail for a bad GPU result before committing any audio.
         if (device === 'webgpu') prepareAudio(samples, true, options.engine === 'kokoro');
-        emit(options.engine === 'kitten' ? kittenAudio(samples, options.model === 'nano') : samples.slice());
+        emit(options.engine === 'kitten' ? kittenAudio(samples) : samples.slice());
         return true;
     } finally {
         Object.values(feeds).forEach(tensor => tensor.dispose());
@@ -411,7 +480,7 @@ self.onmessage = async function(event) {
         return;
     }
     if (activeRequest) { self.postMessage({ id, error: 'Speech is already generating.' }); return; }
-    activeRequest = { id, cancelled: false };
+    activeRequest = { id, cancelled: false, nativeCpu: options.nativeCpu };
     const progress = data => self.postMessage({ id, progress: data }, data.chunk ? [data.chunk.buffer] : []);
     try {
         reportProgress = progress;
@@ -427,8 +496,8 @@ self.onmessage = async function(event) {
                 progress({ message: 'Fallback unavailable. Using mixed-language speech.' });
             }
         }
-        const threads = () => device === 'wasm' && cpuRuntime && cpuRuntime !== gpuRuntime &&
-            !['mesm', 'phonon', 'sano'].includes(options.engine) ? cpuThreads : 1;
+        const threads = () => nativeThreads || (device === 'wasm' && cpuRuntime && cpuRuntime !== gpuRuntime &&
+            !['mesm', 'phonon', 'sano'].includes(options.engine) ? cpuThreads : 1);
         if (options.preload) {
             if (options.engine === 'kokoro') {
                 const voice = options.voice || 'af_aoede';
@@ -445,7 +514,7 @@ self.onmessage = async function(event) {
             // Supertonic prepares each style separately. Mini can change language packs with the voice.
             if (device !== 'webgpu' || (options.engine === 'supertonic' && session.warmedUp) ||
                 (warmedVoice !== null && warmedVoice === (options.voice || ''))) {
-                self.postMessage({ id, result: { device, dtype, threads: threads() } });
+                self.postMessage({ id, result: { device, dtype, threads: threads(), accelerator: nativeThreads ? 'native' : undefined } });
                 return;
             }
             // Run the first GPU pass before chat starts to compile the shaders.
@@ -472,7 +541,7 @@ self.onmessage = async function(event) {
             if (activeRequest.cancelled) throw new Error('Speech cancelled.');
             if (device !== 'webgpu' || session.speak) {
                 prepareAudio(samples, !alternate && device === 'webgpu',
-                    options.engine === 'kokoro' || (options.engine === 'kitten' && options.model === 'nano'));
+                    options.engine === 'kokoro' || options.engine === 'kittenpico' || options.engine === 'kitten');
             }
             samplesOut += samples.length;
             if (!alternate && options.engine === 'supertonic') session.warmedUp = true;
@@ -525,7 +594,8 @@ self.onmessage = async function(event) {
         const blob = playbackOnly || options.preload ? null : chunksToWav(chunks, sampleRate, 0, fadeEdges);
         self.postMessage({ id, result: {
             blob, device: alternate ? 'wasm' : device, dtype: alternate ? alternate.session.dtype || (alternate.engine === 'kittenmini' ? 'int8' : 'fp32') : dtype,
-            threads: alternate?.engine === 'sano' ? 1 : threads(), chunks: count, generationMs, gpuMs: options.gpuMs,
+            threads: alternate?.engine === 'sano' ? 1 : threads(), accelerator: nativeThreads ? 'native' : undefined,
+            chunks: count, generationMs, gpuMs: options.gpuMs,
             audioMs: samplesOut * 1000 / sampleRate, engine: alternate?.engine || options.engine,
             voice: alternate?.voice || options.voice, grouped: !!grouped, missingPack: options.missingPack
         } });

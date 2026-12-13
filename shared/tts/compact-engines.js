@@ -281,7 +281,7 @@ async function nanoEdge(load, loadKokoroVoice, create, runtime) {
     };
 }
 
-export async function loadCompactVoice(options, download, runtime, kokoroBase, multilingualPhonemes, backend, provider) {
+export async function loadCompactVoice(options, download, runtime, kokoroBase, multilingualPhonemes, backend, provider, createCpuSession) {
     ort = backend;
     const engine = options.engine;
     const catalog = engine === 'piper' ? self.SSNPiperVoices : self.SSNCompactVoices[engine];
@@ -304,7 +304,8 @@ export async function loadCompactVoice(options, download, runtime, kokoroBase, m
         const settings = { executionProviders: provider === 'wasm' ? ['wasm'] : [provider, 'wasm'], graphOptimizationLevel: 'all' };
         if (engine === 'piper') settings.enableMemPattern = false;
         if (externalData) settings.externalData = externalData;
-        const graph = await ort.InferenceSession.create(bytes, settings);
+        const graph = (engine === 'kittenmini' || engine === 'kittenpico') && provider === 'wasm' && createCpuSession ?
+            await createCpuSession(bytes, provider, engine, backend) : await ort.InferenceSession.create(bytes, settings);
         graphs.push(graph);
         return graph;
     }

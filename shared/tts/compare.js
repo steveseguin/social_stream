@@ -368,7 +368,8 @@
         const gpu = ['kokoro', 'melo', 'kittenmini', 'supertonic'].includes(row.engine);
         const options = {
             engine: row.engine, voice: row.select.value, model: row.model || 'nano', text: job.text, speed: 1,
-            device: !gpu || device.value === 'cpu' ? 'wasm' : device.value === 'gpu' ? 'webgpu' : 'auto',
+            device: !gpu || device.value === 'cpu' || device.value === 'single' ? 'wasm' : device.value === 'gpu' ? 'webgpu' : 'auto',
+            forceWasm: device.value === 'single',
             mac: /Mac/i.test(navigator.platform || navigator.userAgent), dtype: 'auto',
             threads: device.value === 'single' ? 1 : 4, stream: true, playbackOnly: true, noCache: true
         };
@@ -386,7 +387,7 @@
             onGenerated() { elapsed = performance.now() - start; }
         });
         row.info.textContent = result.device === 'webgpu' ? 'GPU ' + result.dtype.toUpperCase() :
-            'CPU' + (result.threads > 1 ? ' / ' + result.threads + ' threads' : '');
+            (result.accelerator === 'native' ? 'Native CPU' : 'CPU') + (result.threads > 1 ? ' / ' + result.threads + ' threads' : '');
         measure(row, duration, elapsed);
     }
 
@@ -462,7 +463,9 @@
         if (player) player.volume = volumeValue();
         if (client) client.setVolume(volumeValue());
     };
-    if (window.crossOriginIsolated) device.add(new Option('CPU / one thread', 'single'));
+    if (window.crossOriginIsolated || typeof window.ninjafy?.ttsInference === 'function') {
+        device.add(new Option('CPU / one thread', 'single'));
+    }
     device.onchange = phrase.oninput = () => { rows.forEach(reset); suggest(); };
     Object.keys(languages).sort((a, b) => languages[a][0].localeCompare(languages[b][0])).forEach(id => {
         language.add(new Option(languages[id][0], id));

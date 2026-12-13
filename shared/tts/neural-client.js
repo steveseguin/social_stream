@@ -215,7 +215,7 @@
             !!o.stream, !!o.playbackOnly, !!o.silent, o.text];
         // Invalidate older distorted GPU renders in both saved greetings and learned phrases.
         if (o.device !== 'wasm' && (o.engine === 'kokoro' || o.engine === 'kittenmini')) fields.push('v2');
-        if (o.engine === 'kitten' && o.model === 'nano') fields.push('v2');
+        if (o.engine === 'kitten' || o.engine === 'kittenpico') fields.push('v2');
         if (o.expressive) fields.push('expressive');
         return JSON.stringify(fields);
     }
@@ -318,6 +318,13 @@
             worker.onmessage = function(event) {
                 const data = event.data, job = self.pending;
                 if (self.worker !== worker || !job || data.id !== job.id) return;
+                if (data.inference) {
+                    const port = event.ports[0];
+                    Promise.resolve().then(() => global.ninjafy.ttsInference(data.inference))
+                        .then(result => port.postMessage(result, result?.samples ? [result.samples.buffer] : []))
+                        .catch(() => port.postMessage(null)).finally(() => port.close());
+                    return;
+                }
                 if (data.progress) {
                     if (data.progress.device) self.workerUsesGPU = data.progress.device === 'webgpu';
                     if (data.progress.gpuInference) job.gpuInference = self.workerUsesGPU = true;
@@ -415,7 +422,8 @@
                     // event reaches us. An immediate Skip or Clear must drain it
                     // through the same cancellation path as a running GPU pass.
                     job.gpuInference = self.workerUsesGPU;
-                    self.worker.postMessage({ id: job.id, options: { ...options, group, language } });
+                    const nativeCpu = !options.forceWasm && typeof global.ninjafy?.ttsInference === 'function';
+                    self.worker.postMessage({ id: job.id, options: { ...options, group, language, nativeCpu } });
                 } catch (error) { clearTimeout(job.timer); self.pending = null; reject(error); }
             }
             if (!diskKey && !learning) return generate();
