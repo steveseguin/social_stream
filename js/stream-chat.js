@@ -720,6 +720,10 @@
         if (params.get("preview") === "gallery" && !session) {
             demo();
         } else if (preview) {
+            var page = params.get("chatpagebg");
+            if (page === "transparent" || /^[0-9a-f]{8}$/i.test(page)) {
+                document.body.style.background = page === "transparent" ? page : "#" + page;
+            }
             document.body.classList.add("preview");
             document.getElementById("preview-tools").hidden = false;
             document.getElementById("backdrop").textContent = t("backdrop");

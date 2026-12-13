@@ -37,8 +37,10 @@
     if (!collections[key]) collections[key] = Object.create(null);
     collections[key][card.dataset.kind] = card;
   });
+  var imported = null;
   function overlayURL(card, still) {
     var url = new URL(sourceURL('../' + card.dataset.path));
+    if (imported && card === imported.card && imported.host) url.host = imported.host;
     if (card.customSettings) url.search = card.customSettings.toString();
     if (card.liveSettings) {
       card.liveSettings.forEach(function (value, key) { url.searchParams.append(key, value); });
@@ -254,7 +256,16 @@
     });
     updateSetLinks();
   }
-  session.addEventListener('input', updateLinks);
+  session.addEventListener('input', function () {
+    // Session setup can be filled while a card is still asking for an ID.
+    // Leave an in-progress card entry alone.
+    if (pendingAction && session.value.trim() && !sessionForm.elements.session.value &&
+        (!sessionForm.elements.password.value || sessionForm.elements.password.value === password.value)) {
+      if (sessionForm.contains(document.activeElement)) cancelSessionForm();
+      else closeSessionForm();
+    }
+    updateLinks();
+  });
   password.addEventListener('input', updateLinks);
   cards.forEach(function (card) {
     var copy = card.querySelector('.gallery-copy');
@@ -345,6 +356,19 @@
   });
   function hideDialog() {
     if (customizer) customizer.close();
+    if (imported) {
+      var saved = imported;
+      imported = null;
+      session.value = saved.session;
+      password.value = saved.password;
+      session.removeAttribute('data-imported');
+      if (saved.filled) session.setAttribute('data-ssn-filled', '');
+      session.dispatchEvent(new Event('input'));
+      saved.card.editSettings = saved.edit;
+      saved.card.customSettings = saved.custom;
+      saved.card.liveSettings = saved.live;
+      updateLinks();
+    }
     stage.textContent = '';
     dialog.hidden = true;
     document.body.style.overflow = '';
@@ -429,16 +453,43 @@
   updateLinks();
   search.value = new URLSearchParams(window.location.search).get('search') || search.value;
   filterCards();
+  var importBox = document.getElementById('gallery-import');
+  var importInput = document.getElementById('gallery-import-url');
+  var importStatus = document.getElementById('gallery-import-status');
+  document.getElementById('gallery-import-form').onsubmit = function (event) {
+    event.preventDefault();
+    editLink(importInput.value);
+  };
+  function editLink(text) {
+    var preset = ChatOverlayEditor.parseLink(text);
+    if (!preset || !openPreset(preset.path, new URLSearchParams('edit=1'), preset)) {
+      importBox.open = true;
+      importStatus.textContent = 'Paste a Compact, Vertical or Spotlight chat link that supports Customize.';
+      importInput.focus();
+      return;
+    }
+    importBox.open = false;
+    importInput.value = '';
+    importStatus.textContent = '';
+  }
   function openFavourite() {
     var fragment = new URLSearchParams(location.hash.slice(1));
-    var path = fragment.get('overlay');
+    if (fragment.has('import')) {
+      var source = fragment.get('import');
+      history.replaceState(null, '', location.pathname + location.search);
+      editLink(source);
+      return;
+    }
+    openPreset(fragment.get('overlay'), fragment);
+  }
+  function openPreset(path, fragment, preset) {
     if (!path) return;
     var card = cards.find(function (entry) {
       if (entry.dataset.path === path) return true;
       var options = entry.querySelectorAll('.gallery-variant option');
       return Array.prototype.some.call(options, function (option) { return option.value === path; });
     });
-    if (!card) return;
+    if (!card || (preset && card.dataset.customize !== 'chat')) return;
     // A history navigation can change the variant underneath an open editor.
     if (!dialog.hidden) hideDialog();
     var variant = card.querySelector('.gallery-variant select');
@@ -462,11 +513,22 @@
       fragment.delete('settings');
       history.replaceState({chatPreset: path, settings: options}, '', location.pathname + location.search + '#' + fragment);
     }
-    if (card.dataset.customize === 'chat' && history.state && history.state.chatPreset === path) {
-      var saved = ChatOverlayEditor.settings(new URLSearchParams(history.state.settings), true);
+    if (preset) {
+      // Keep the pasted connection local to this editor, even when SSN fills the gallery session.
+      imported = {card: card, session: session.value, password: password.value, edit: card.editSettings,
+        custom: card.customSettings, live: card.liveSettings, host: preset.host, filled: session.hasAttribute('data-ssn-filled')};
+      session.setAttribute('data-imported', '');
+      session.removeAttribute('data-ssn-filled');
+      session.value = preset.params.get('session') || preset.params.get('room') || '';
+      password.value = preset.params.get('password') || '';
+      session.dispatchEvent(new Event('input'));
+    }
+    if (card.dataset.customize === 'chat' && (preset || (history.state && history.state.chatPreset === path))) {
+      var saved = preset ? preset.params : ChatOverlayEditor.settings(new URLSearchParams(history.state.settings), true);
       var display = ChatOverlayEditor.settings(saved, false);
       var live = new URLSearchParams();
       saved.forEach(function (value, key) {
+        if (['session', 'room', 'password', 'preview', 'demo'].indexOf(key) !== -1) return;
         if (!display.has(key) && !(key === 'transparent' && display.has('chatpagebg'))) live.append(key, value);
       });
       card.editSettings = null;
@@ -479,6 +541,7 @@
       updateLinks(card);
     }
     card.querySelector('.gallery-preview').click();
+    return true;
   }
   var shelf = document.getElementById('overlay-favourites');
   if (!shelf) return;
@@ -490,5 +553,8 @@
     }
   });
   window.addEventListener('hashchange', openFavourite);
-  openFavourite();
+  // Capture the tab's session after gallery-session.js has populated the fields.
+  if (new URLSearchParams(location.hash.slice(1)).has('import')) {
+    document.addEventListener('DOMContentLoaded', openFavourite);
+  } else openFavourite();
 })();

@@ -12,7 +12,7 @@ In **Interactive Games**, pick [Break Time](../../games-gallery.html?pack=breakt
 
 Use **Hide after 15s** for [timed lists](../../event-overlays.html#timed-lists). In Multi-Stream Alert Box this enables `stack`, clears `keep` and sets `showtime` to 15000. Events uses `eventduration` 15.
 
-Under **Pre-styled chat overlays**, **Customize** opens the selected preset in the [live gallery](../../overlay-gallery.html). SSApp also offers [Open over gameplay](../../overlay-template-quick-start.html#gameplay).
+Under **Pre-styled chat overlays**, **Customize** opens the selected preset in the [live gallery](../../overlay-gallery.html). **Apply to popup** updates matching controls from the gallery. SSApp also offers [Open over gameplay](../../overlay-template-quick-start.html#gameplay).
 
 Under **More free resources**, open [Live chat & alerts](../../overlay-gallery.html) with your SSN session. For Overlay Studio, open the [break screens](../../../overlays/#collection=breaks) or [arcade gallery](../../../overlays/#collection=backgrounds&group=arcade). Select tags to narrow either collection.
 

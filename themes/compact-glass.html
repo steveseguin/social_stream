@@ -302,7 +302,7 @@ body.ultra .content-img {
         <div id="spacer" style="height: 2200px; width: 100%;"></div>
     </div>
 </div>
-<script src="../shared/config/chat-overlay-style.js?v=3"></script>
+<script src="../shared/config/chat-overlay-style.js?v=5"></script>
 <script>
     var urlParams = new URLSearchParams(window.location.search);
     var SERVER_EXCLUSIVE_TRANSPORT_VERSION = "3.52.0";
@@ -546,11 +546,14 @@ body.ultra .content-img {
         return (h < 10 ? "0" + h : h) + ":" + (m < 10 ? "0" + m : m);
     }
 
+    var refittingChat = false;
     function updateProximityFade() {
         const messages = getOverlayMessages();
         if (messages.length === 0) { requestAnimationFrame(updateProximityFade); return; }
         const containerRect = chatContainer.getBoundingClientRect();
         const fadeDistance = PROXIMITY_FADE_DISTANCE;
+        // In a short source the newest row alone can reach the default fade zone.
+        const newest = reversed ? messages[0] : messages[messages.length - 1];
         messages.forEach(function (message) {
             if (!message.isConnected) { return; }
             if (fadeDistance <= 0) {
@@ -564,9 +567,11 @@ body.ultra .content-img {
                 ? (containerRect.bottom - rect.bottom)
                 : (rect.top - containerRect.top);
             const fadeStarted = message.dataset.proximityFadeStarted === 'true';
-            if (distanceFromEdge <= fadeDistance) {
+            if (distanceFromEdge <= fadeDistance && (message !== newest || urlParams.has("fadezone"))) {
                 if (!fadeStarted) {
-                    message.dataset.proximityFadeStarted = 'true';
+                    // A temporary resize shouldn't retire rows as if new chat had scrolled them away.
+                    if (!refittingChat) message.dataset.proximityFadeStarted = 'true';
+                    if (message.classList.contains('proximity-fading')) return;
                     message.classList.add('proximity-fading');
                     message.style.setProperty('--scroll-opacity', '0');
                 }
@@ -585,16 +590,22 @@ body.ultra .content-img {
         requestAnimationFrame(updateProximityFade);
     }
 
+    if (!stackedCards && window.watchChatOverlaySize) {
+        watchChatOverlaySize(messageListWrapper, adjustMessageWrapperScroll);
+    }
+
     // A downloaded font can wrap messages after their first layout.
     if (urlParams.get("fontfamily") && document.fonts && document.fonts.addEventListener) {
         document.fonts.addEventListener("loadingdone", adjustMessageWrapperScroll);
     }
 
-    function adjustMessageWrapperScroll(fontEvent) {
-        if (reversed || stackedCards) return;
+    function adjustMessageWrapperScroll(layoutEvent) {
+        if (stackedCards) return;
+        refittingChat = !!layoutEvent;
+        if (reversed) return;
         requestAnimationFrame(function () {
             // Keep the same bottom gap after the entry animation stops contributing to scrollHeight.
-            const wrapperScrollHeight = fontEvent
+            const wrapperScrollHeight = layoutEvent || urlParams.get("chatmotion") === "off"
                 ? Math.max(messageListWrapper.scrollHeight, messageListWrapper.offsetHeight + 16)
                 : messageListWrapper.scrollHeight;
             const containerClientHeight = chatContainer.clientHeight;

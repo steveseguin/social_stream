@@ -174,6 +174,29 @@
             var controls = schema.groups[number] || [];
             var used = new Set();
             if (group.target.url) group.target.url.searchParams.forEach(function (value, key) { used.add(key); });
+            if (number === 30) {
+                // An explicit zero means keep messages. The duration control requires a positive value.
+                if (params.get('showtime') === '0') {
+                    put('showtime', 'param30', false);
+                    put('showtime', 'numbersetting30', 30000);
+                    params.delete('showtime');
+                }
+                if (Number(params.get('showtime')) > 999999) {
+                    warn(group.prefix + 'The popup limits auto-hide to 999999 ms. Keep the original link for longer times.');
+                }
+                var page = params.get('chatpagebg');
+                if (ChatOverlayEditor.supported(group.target.value) && ChatOverlayEditor.validBackground(page)) {
+                    var backgrounds = {};
+                    backgrounds[group.target.value] = page;
+                    put('chatPageBackgrounds', 'textsetting', JSON.stringify(backgrounds));
+                    used.add('chatpagebg');
+                }
+                // The chat window's transparency flag must never change the main dock.
+                if (params.has('transparent') && ChatOverlayEditor.supported(group.target.value)) {
+                    if (!page) warn(group.prefix + 'Keep the original link for its transparent window setting.');
+                    used.add('transparent');
+                }
+            }
             if (number === 29) used.add('hype');
             if (number === 14) used.add('managed');
             function saveControl(control, value) {
@@ -194,6 +217,10 @@
                     var rawKey = parts.shift();
                     var paramKey = rawKey === 'chromaalpha' ? 'chroma' : rawKey;
                     if (!params.has(paramKey)) return;
+                    if (number === 30 && (rawKey === 'limit' || rawKey === 'scale')) {
+                        var spotlight = group.target.value.split('?')[0] === 'stream-chat.html';
+                        if (spotlight !== (type === 'textparam30')) return;
+                    }
                     var value = params.get(paramKey);
                     if (rawKey === 'chromaalpha') {
                         // The slider emits black chroma with a four-digit alpha component.
@@ -364,7 +391,29 @@
         }
     }
     generate.addEventListener('click', build);
+    function showEditors() {
+        var buttons = document.getElementById('editOverlays');
+        buttons.textContent = '';
+        var lines = input.value.split(/\r?\n/).filter(function (line) { return line.trim(); });
+        lines.forEach(function (line, i) {
+            var url;
+            try { url = normalizeUrl(line); } catch (_) { return; }
+            if (!ChatOverlayEditor.parseLink(url.href)) return;
+            var button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'secondary';
+            button.textContent = lines.length === 1 ? 'Edit in gallery' : 'Edit link ' + (i + 1) + ' in gallery';
+            button.onclick = function () {
+                var beta = url.hostname === 'beta.socialstream.ninja' || location.hostname === 'beta.socialstream.ninja';
+                var gallery = new URL('https://' + (beta ? 'beta.' : '') + 'socialstream.ninja/docs/overlay-gallery.html');
+                gallery.hash = new URLSearchParams({ edit: '1', import: url.href }).toString();
+                window.open(gallery.href, '_blank', 'noopener,noreferrer');
+            };
+            buttons.appendChild(button);
+        });
+    }
     input.addEventListener('input', function () {
+        showEditors();
         clearResult();
         document.getElementById('linkTypes').textContent = '';
     });

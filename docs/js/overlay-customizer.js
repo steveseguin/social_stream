@@ -7,6 +7,7 @@ window.createOverlayCustomizer = function (gallery) {
   var originalParent = sessionFields.parentNode, originalNext = sessionFields.nextSibling;
   var copy = get('edit-copy'), open = get('edit-open'), status = get('edit-status'), fallback = get('edit-url');
   var width = get('preview-width'), height = get('preview-height'), backdrop = get('backdrop');
+  var resume = get('resume'), applyButton = get('apply');
   var card, chat, homepage, vertical, stack, group, params, frame, timer, observer, resized;
   gallery.cards.forEach(function (item) {
     var path = item.dataset.path;
@@ -49,7 +50,7 @@ window.createOverlayCustomizer = function (gallery) {
     var input = field(key, label, 'number');
     input.placeholder = placeholder;
     input.min = min;
-    input.max = max;
+    if (max !== undefined) input.max = max;
     input.value = params.get(key) || '';
     return input;
   }
@@ -185,7 +186,7 @@ window.createOverlayCustomizer = function (gallery) {
     pageBackground();
     chatFont(21);
     number('limit', 'Message limit', 6, 1, 1000);
-    number('width', 'Chat width (px)', 520, 120, 3840);
+    number('width', 'Chat width (px)', 520, 1);
     choose('align', 'Chat position', {'': 'Left', center: 'Center', right: 'Right'});
     choose('rail', 'Platform icons', {'': 'Left', right: 'Right', top: 'Above chat', bottom: 'Below chat', off: 'Hide strip'});
     choose('railalign', 'Icon alignment', {'': 'Center', start: 'Top / left', end: 'Bottom / right'});
@@ -231,7 +232,11 @@ window.createOverlayCustomizer = function (gallery) {
     section('Counts and highlights');
     choose('spotlightstats', 'Show counts', {'': 'Viewers and likes', viewers: 'Viewers', likes: 'Likes', off: 'Off'});
     number('cardseconds', 'Highlight (sec)', 4, 1, 30);
-    number('bigtip', 'Big tip (USD)', 10, 0, 1000000).step = '0.01';
+    var currency = (params.get('currency') || 'USD').toUpperCase();
+    if (!/^[A-Z]{3}$/.test(currency) || (typeof convertCurrency === 'function' && !(convertCurrency('1 USD', currency) > 0))) currency = 'USD';
+    var tip = number('bigtip', 'Big tip (' + currency + ')', currency === 'USD' ? 10 : 'Automatic', 0, 1000000);
+    tip.step = '0.01';
+    tip.parentNode.title = 'Leave blank for the equivalent of US$10, or enter 0 to turn off big-tip cards.';
     number('giftburst', 'Gift subs', 5, 0, 1000);
     number('viewermilestone', 'Viewer milestone', 'Off', 0, 1000000);
     number('jumbo', 'Emote scale', style ? 1.45 : 2.25, 1, 4).step = '0.05';
@@ -424,6 +429,8 @@ window.createOverlayCustomizer = function (gallery) {
   function change(input) {
     if (!input.name || !input.validity.valid) return;
     var value = input.value, key = input.name;
+    // Integer options are read as decimal digits by the overlays, even for entries like 12.0.
+    if (input.type === 'number' && value !== '') value = String(input.valueAsNumber);
     if (key === 'seconds') {
       if (stack) {
         if (value) params.delete('keep');
@@ -436,6 +443,36 @@ window.createOverlayCustomizer = function (gallery) {
     else params.delete(key);
     apply(key);
   }
+  // A draft contains appearance only. A new link or popup handoff takes priority until Resume.
+  function draftKey() { return 'ssn-chat-design:' + card.dataset.path; }
+  function design() {
+    var result = ChatOverlayEditor.settings(params, false);
+    result.delete('ln');
+    return result.toString();
+  }
+  function loadDraft() {
+    try { return localStorage.getItem(draftKey()); } catch (_) { return null; }
+  }
+  function saveDraft(clear) {
+    resume.hidden = true;
+    try {
+      if (clear) localStorage.removeItem(draftKey());
+      else localStorage.setItem(draftKey(), design());
+    } catch (_) { status.textContent = 'Local storage unavailable. Copy the overlay link to keep your edits.'; }
+  }
+  resume.onclick = function () {
+    var stored = loadDraft();
+    if (!chat || stored === null) return;
+    var saved = ChatOverlayEditor.settings(new URLSearchParams(stored), false);
+    if (params.has('ln')) saved.set('ln', params.get('ln'));
+    saved.delete('style');
+    var preset = new URL(card.dataset.path, location.href).searchParams;
+    if (preset.has('style')) saved.set('style', preset.get('style'));
+    ChatOverlayEditor.background(saved, saved.get('chatpagebg'));
+    build(saved);
+    apply();
+    resume.hidden = true;
+  };
   function apply(key) {
     updateFields();
     // Reopening the editor should retain choices behind disabled controls.
@@ -461,6 +498,7 @@ window.createOverlayCustomizer = function (gallery) {
     else card.customSettings.delete('presetoverrides');
     gallery.updateLinks(card);
     link();
+    if (chat && key) saveDraft(false);
     if (!chat && !resized && (!key || key === 'layout')) previewSize();
     if (chat && !timer && frame.loaded && frame.contentDocument && frame.contentWindow.previewChatStyle &&
         (key === 'chatpagebg' || (!homepage && /^chat(bg|opacity|text|name|namesize|bold|shadow|avatar|iconsize|square|radius|gap|padding|border|edge)$/.test(key) &&
@@ -510,6 +548,13 @@ window.createOverlayCustomizer = function (gallery) {
     fallback.value = '';
     fallback.hidden = true;
     status.textContent = '';
+    if (chat) {
+      applyButton.dataset.preset = card.dataset.path;
+      var values = ChatOverlayEditor.settings(card.customSettings || params, false);
+      var fields = Array.prototype.map.call(form.elements, function (el) { return el.disabled ? '' : el.name; });
+      values.set('fields', fields.filter(Boolean).join(','));
+      applyButton.dataset.design = values.toString();
+    }
     open.href = gallery.session.value.trim() ? gallery.overlayURL(card) : '#gallery-session';
   }
   function ready(event) {
@@ -555,7 +600,11 @@ window.createOverlayCustomizer = function (gallery) {
     panel.scrollTop = 0;
     updateFields();
   }
-  get('reset').onclick = function () { build(); apply(); };
+  get('reset').onclick = function () {
+    build();
+    apply();
+    if (chat) saveDraft(true);
+  };
   function visible(show) {
     gallery.dialog.classList.toggle('editing-overlay', show);
     panel.hidden = tools.hidden = footer.hidden = !show;
@@ -566,13 +615,16 @@ window.createOverlayCustomizer = function (gallery) {
       chat = item.dataset.customize === 'chat';
       zoom.hidden = !chat;
       gameplay.hidden = !chat || typeof window.ssappGallerySession !== 'function' ||
-        !new URLSearchParams(location.hash.slice(1)).has('gamechat');
+        (typeof window.ssappApplyChatPreset !== 'function' && !new URLSearchParams(location.hash.slice(1)).has('gamechat'));
       homepage = item.dataset.path === 'themes/compact-glass.html?style=homepage';
       vertical = item.dataset.path.split('?')[0] === 'themes/vertical-chat.html';
       stack = item.dataset.customize === 'stack';
       visible(true);
       gallery.dialog.classList.toggle('chat-editor', chat);
       build(item.editSettings || item.customSettings);
+      var draft = chat ? loadDraft() : null;
+      resume.hidden = draft === null || draft === design();
+      applyButton.hidden = !chat || (vertical && params.has('style')) || !document.documentElement.hasAttribute('data-ssn-apply');
       get('credentials').appendChild(sessionFields);
       link();
       resized = false;
@@ -597,6 +649,9 @@ window.createOverlayCustomizer = function (gallery) {
       if (observer) observer.disconnect();
       else window.removeEventListener('resize', fit);
       visible(false);
+      applyButton.hidden = true;
+      delete applyButton.dataset.preset;
+      delete applyButton.dataset.design;
       gallery.stage.classList.remove('actual-size');
       gallery.dialog.classList.remove('chat-editor');
       delete gallery.stage.dataset.scene;

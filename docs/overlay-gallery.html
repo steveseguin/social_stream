@@ -26,15 +26,16 @@
   <link rel="canonical" href="https://socialstream.ninja/docs/overlay-gallery.html">
   <link rel="icon" href="../icons/favicon.ico">
   <link rel="stylesheet" href="css/styles.css">
-  <link rel="stylesheet" href="css/overlay-gallery.css?v=chat5">
+  <link rel="stylesheet" href="css/overlay-gallery.css?v=chat7">
   <link rel="stylesheet" href="css/overlay-favourites.css?v=4">
   <script src="js/overlay-favourites.js" defer></script>
-  <script src="js/gallery-session.js?v=2"></script>
-  <script src="js/gallery-autofill.js?v=3"></script>
+  <script src="js/gallery-session.js?v=3"></script>
+  <script src="js/gallery-autofill.js?v=5"></script>
+  <script src="../currency.js" defer></script>
   <script src="../shared/config/chat-overlay-fonts.js" defer></script>
-  <script src="../shared/config/chat-overlay-editor.js" defer></script>
-  <script src="js/overlay-customizer.js?v=chat5" defer></script>
-  <script src="js/overlay-gallery.js?v=12" defer></script>
+  <script src="../shared/config/chat-overlay-editor.js?v=2" defer></script>
+  <script src="js/overlay-customizer.js?v=chat8" defer></script>
+  <script src="js/overlay-gallery.js?v=15" defer></script>
 <link rel="stylesheet" href="../docs/css/site-shell.css">
 <script src="../docs/js/site-shell.js?v=gallery2"></script>
   <link rel="stylesheet" href="css/gallery-layout.css?v=3">
@@ -51,6 +52,15 @@
 
     <div class="gallery-heading">
       <div><h1>Live overlays</h1><p>Bring chat, featured messages, and alerts into OBS.</p></div>
+    <details class="gallery-setup" id="gallery-import">
+      <summary>Edit existing link</summary>
+      <form id="gallery-import-form">
+        <label for="gallery-import-url">Chat overlay URL</label>
+        <input type="password" autocomplete="off" required id="gallery-import-url" placeholder="Paste your OBS link">
+        <button type="submit">Edit in gallery</button>
+      </form>
+      <p role="status" id="gallery-import-status"></p>
+    </details>
     <details class="gallery-setup" id="gallery-setup">
       <summary>Session setup <span class="gallery-session-note" id="gallery-session-note" role="status" hidden>Your session ID was filled in for you.</span></summary>
       <p>Your session ID is the private code that connects an overlay to your chat and alerts. In SSN, click <strong>Copy ID</strong> beside <strong>Main chat overlay &amp; control dock</strong> to copy it.</p>
@@ -1390,7 +1400,7 @@
       <h2 id="gallery-lightbox-title"></h2>
       <img id="gallery-full-image" alt="">
       <div id="gallery-edit" hidden>
-        <div class="edit-head"><strong>Customize</strong><button id="gallery-reset" type="button">Reset</button></div>
+        <div class="edit-head"><strong>Customize</strong><button id="gallery-resume" type="button" hidden title="Load the last design saved on this device">Resume</button><button id="gallery-reset" type="button">Reset</button></div>
         <form id="gallery-fields" autocomplete="off"></form>
       </div>
       <div id="gallery-tools" hidden>
@@ -1418,6 +1428,7 @@
           <option value="raid">Raid</option><option value="auction">Auction win</option><option value="hype">Hype train</option>
         </select></label>
         <button type="button" id="gallery-test-follow" hidden>Replay</button>
+        <button type="button" id="gallery-apply" title="Update matching pre-styled chat controls in SSN. Keep your current session and connection." hidden>Apply to popup</button>
         <a id="gallery-sample-screenshot" target="_blank" rel="noopener">View screenshot</a>
       </div>
     </div>

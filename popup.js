@@ -4828,6 +4828,27 @@ function syncChatPresetTools(path, configId) {
     });
 }
 
+function showAppliedChatPreset(changes) {
+  beginPopupLinkRefreshBatch();
+  try {
+    changes.forEach(function (change) {
+      var fields = document.querySelectorAll('#chatOverlayThemeOptionsWrapper [data-' + change.type + '], #overlay-preset-select');
+      var field = Array.prototype.find.call(fields, function (el) { return el.dataset[change.type] === change.key; });
+      if (!field) return;
+      if (field.type === "checkbox") field.checked = change.value;
+      else field.value = change.value;
+      if (change.key === "overlayPreset") syncChatOverlayTemplateConfig(change.value);
+      else if (change.key !== "chatPageBackgrounds") updateSettings(field, false);
+    });
+    var size = document.getElementById("chat-font-size");
+    size.value = "";
+    syncOverlaySizeMenu(size, document.getElementById("chat-font-px"));
+    syncChatOverlayTemplateLinkFromDock();
+  } finally {
+    endPopupLinkRefreshBatch();
+  }
+}
+
 function openChatPresetEditor() {
   var path = getSelectedChatOverlayTemplatePath();
   var link = new URL(document.getElementById("overlay-gallery-link").href);
@@ -4939,13 +4960,36 @@ function applyChatOverlayTemplatePreset(presetValue, options) {
   params = mergeSupportedServerParamsIntoQuery(params, "chatoverlaytemplate", dockElement, templatePath);
   // Pre-styled overlays have their own auto-hide timing.
   const templateParams = new URLSearchParams(params);
+  // Spotlight has separate saved fields. Switching templates must use the
+  // value shown for that family, even when the previous link had a limit.
+  const page = templatePath.split("?")[0];
+  const spotlight = page === "stream-chat.html";
+  function useField(key, id) {
+    const input = document.getElementById(id);
+    if (!input) return;
+    if (input.value) templateParams.set(key, input.value);
+    else templateParams.delete(key);
+  }
+  if (spotlight) {
+    useField("limit", "spotlight-limit");
+    useField("scale", "spotlight-scale");
+  } else {
+    if (page === "themes/vertical-chat.html") {
+      useField("limit", "popup-30-limit-vertical");
+      useField("scale", "popup-30-scale-vertical");
+    } else if (page === "sampleoverlay.html") {
+      useField("limit", "popup-30-limit-sample");
+    } else if (page.startsWith("themes/compact-")) {
+      useField("limit", "popup-30-limit-compact");
+    }
+  }
   const motion = document.getElementById("spotlight-motion");
-  if (templatePath.split("?")[0] === "stream-chat.html" && motion && motion.value) {
+  if (spotlight && motion && motion.value) {
     templateParams.set("spotlightmotion", motion.value);
   } else {
     templateParams.delete("spotlightmotion");
   }
-  if (templatePath.split("?")[0] === "stream-chat.html" && !templateParams.has("spotlightspeech")) {
+  if (spotlight && !templateParams.has("spotlightspeech")) {
     templateParams.set("spotlightspeech", "off");
   }
   // Keep Homepage Chat's saved layout out of the other compact styles.
@@ -11620,7 +11664,10 @@ try {
 				handleSpotifyAuthResultFromBackground(request.forPopup.spotifyAuthResult);
 			}
 
-			if (request.forPopup.settingsImported) {
+			if (request.forPopup.chatPresetApplied && (ssapp || (sender && sender.url && sender.url.split("?")[0] === chrome.runtime.getURL("background.html")))) {
+                showAppliedChatPreset(request.forPopup.chatPresetApplied);
+            }
+            if (request.forPopup.settingsImported) {
 				sendResponse({status: "Reloading popup after settings import"});
 				setTimeout(function() {
 					window.location.reload();
@@ -17753,7 +17800,7 @@ function openSpotlightChatPreview() {
         "hidefollows", "hideraids", "showdeleted", "stripreplyto", "hidebots", "hidecommands", "showonlydonos",
         "noicon", "nobadges", "limit", "showtime", "font", "jumbo", "spotlightspeech", "voice", "volume", "ttsquick",
         "onlytype", "hidetype", "namecolor", "lang", "ln", "spotlightlang", "currency", "platformlikes", "nodeltas",
-        "giftburst", "viewermilestone", "hypehighlights", "fontfamily", "scale", "anchor", "avatar", "chroma", "cssb64",
+        "giftburst", "viewermilestone", "hypehighlights", "fontfamily", "scale", "anchor", "avatar", "chroma", "chatpagebg", "cssb64",
         "ttsprovider", "rate", "pitch", "pipervoice", "piperspeed", "espeakvoice", "espeakspeed", "espeakpitch"];
     options.forEach(function (key) {
         if (live.searchParams.has(key)) preview.searchParams.set(key, live.searchParams.get(key));

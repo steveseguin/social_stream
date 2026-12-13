@@ -6226,7 +6226,43 @@ async function processCapturedMessage(message, sender, pendingCapture, wordDecis
 	return message;
 }
 
+// The gallery can apply appearance controls for an installed chat preset only.
+async function applyGalleryChatPreset(path, design) {
+    if (!loadedFirst || typeof path !== "string" || path.length > 180 || typeof design !== "string" ||
+        design.length > 8192 || !ChatOverlayEditor.supported(path)) return false;
+    const response = await fetch("popup.html");
+    if (!response.ok) return false;
+    const template = document.createElement("template");
+    template.innerHTML = await response.text();
+    const changes = ChatOverlayEditor.popupChanges(template.content, path, design, settings);
+    if (!changes) return false;
+    initializeChatOverlayShowtime(settings);
+    changes.forEach(({key, type, value}) => {
+        if (!settings[key]) settings[key] = {};
+        if (value === false || value === "") {
+            delete settings[key][type];
+            if (!Object.keys(settings[key]).length) delete settings[key];
+        } else {
+            settings[key][type] = value;
+        }
+    });
+    return new Promise(resolve => {
+        chrome.storage.local.set({settings}, () => {
+            if (chrome.runtime.lastError) return resolve(false);
+            messagePopup({chatPresetApplied: changes});
+            resolve(true);
+        });
+    });
+}
+
 async function handleRuntimeMessage(request, sender, sendResponseReal) {
+ if (request && request.cmd === "applyChatPreset") {
+    const allowed = !isSSAPP && sender && sender.id === chrome.runtime.id && sender.frameId === 0 &&
+        /^https:\/\/(?:beta\.)?socialstream\.ninja\/(?:beta\/)?(?:[a-z-]+\/)?docs\/overlay-gallery\.html(?:[?#]|$)/.test(sender.url);
+    try { sendResponseReal({saved: !!allowed && await applyGalleryChatPreset(request.path, request.design)}); }
+    catch (_) { sendResponseReal({saved: false}); }
+    return;
+ }
  if (request && request.ncAudience) {
   // Only the packaged popup may operate the private connector; sources cannot obtain it.
   const popupOrigin = chrome.runtime.getURL('popup.html');

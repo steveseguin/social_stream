@@ -337,7 +337,7 @@ body.collection-chat.style-music .message::after { right: 0.7em; width: 2.4em; h
         <div id="spacer" style="height: 2200px; width: 100%;"></div>
     </div>
 </div>
-<script src="../shared/config/chat-overlay-style.js?v=3"></script>
+<script src="../shared/config/chat-overlay-style.js?v=5"></script>
 <script>
     var urlParams = new URLSearchParams(window.location.search);
     var collectionStyle = urlParams.get('style');
@@ -530,17 +530,27 @@ body.collection-chat.style-music .message::after { right: 0.7em; width: 2.4em; h
         return (h < 10 ? "0" + h : h) + ":" + (m < 10 ? "0" + m : m);
     }
 
+    if (window.watchChatOverlaySize) {
+        watchChatOverlaySize(messageListWrapper, adjustMessageWrapperScroll);
+    }
+
     // A downloaded font can wrap messages after their first layout.
     if (urlParams.get("fontfamily") && document.fonts && document.fonts.addEventListener) {
         document.fonts.addEventListener("loadingdone", adjustMessageWrapperScroll);
     }
 
-    function adjustMessageWrapperScroll(fontEvent) {
+    function adjustMessageWrapperScroll(layoutEvent) {
         requestAnimationFrame(function () {
-            // The 0.6em entry offset includes the last card's 0.34em bottom margin.
-            const wrapperScrollHeight = fontEvent
-                ? messageListWrapper.offsetHeight + parseFloat(getComputedStyle(messageListWrapper).fontSize) * (0.6 - 0.34)
-                : messageListWrapper.scrollHeight;
+            let wrapperScrollHeight = messageListWrapper.scrollHeight;
+            const last = messageListWrapper.lastElementChild;
+            if (layoutEvent && last && last.classList.contains("message")) {
+                // The flex column already includes the chosen gap below the last card.
+                const style = getComputedStyle(last);
+                if (style.transitionProperty !== "none" && style.transitionDuration !== "0s") {
+                    const offset = parseFloat(style.fontSize) * 0.6 - parseFloat(style.marginBottom);
+                    wrapperScrollHeight = Math.max(wrapperScrollHeight, messageListWrapper.offsetHeight + offset);
+                }
+            }
             const containerClientHeight = chatContainer.clientHeight;
             let translateY = 0;
             if (wrapperScrollHeight > containerClientHeight) {

@@ -90,18 +90,34 @@
         set("#message-list-wrapper," + card + ":not(.fading)", "transition-duration", motion === "fast" ? "160ms" : "620ms");
         css += "}";
     }
-    if (css && !style) {
+    var galleryPreview = !style && params.get("preview") === "gallery" && !params.has("session");
+    if (!style && (css || galleryPreview)) {
         style = document.createElement("style");
         document.head.appendChild(style);
     }
     if (style) style.textContent = css;
 
     // The gallery can repaint these CSS options without restarting the sample.
-    if (params.get("preview") === "gallery" && !params.has("session")) {
+    if (galleryPreview) {
+        var urlTimer;
         window.previewChatStyle = function (search) {
-            history.replaceState(null, "", search);
             applyChatStyle(new URLSearchParams(search), style);
             if (window.adjustMessageWrapperScroll) window.adjustMessageWrapperScroll(true);
+            // A picker drag can otherwise exhaust the browser's navigation limit and block Replay.
+            clearTimeout(urlTimer);
+            urlTimer = setTimeout(function () { history.replaceState(null, "", search); }, 100);
         };
     }
 })(new URLSearchParams(location.search));
+
+// Bottom-anchored rows can grow after insertion when an image loads or text wraps.
+function watchChatOverlaySize(wrapper, adjust) {
+    window.addEventListener("resize", adjust);
+    wrapper.addEventListener("load", function (event) {
+        if (event.target.matches("img.content-img, .text img")) adjust(true);
+    }, true);
+    // The editor can animate padding, borders and gaps past the first layout.
+    if (window.previewChatStyle && window.ResizeObserver) {
+        new ResizeObserver(function () { adjust(true); }).observe(wrapper);
+    }
+}

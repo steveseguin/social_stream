@@ -15,6 +15,13 @@ body.gallery-page { overflow: visible; overflow-x: clip; }
 .gallery-caption { font-size: 13px; color: var(--text-secondary); }
 .gallery-setup { font-size: 14px; }
 .gallery-setup[open] { width: 100%; padding: 12px 16px; border: 1px solid var(--border-color); border-radius: 8px; background: var(--background-card); }
+#gallery-import { margin-left: auto; }
+#gallery-import-form { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 10px; }
+#gallery-import-url { flex: 1 1 230px; min-width: 0; padding: 8px; }
+#gallery-import-status:empty { display: none; }
+#gallery-import-form button, #gallery-apply { padding: 6px 10px; }
+#gallery-apply { margin: 4px 0; }
+#gallery-resume { margin-left: auto; margin-right: 6px; }
 .gallery-setup summary { cursor: pointer; font-weight: 650; }
 .gallery-session-note { margin-left: 8px; font-weight: 400; color: var(--text-secondary); }
 .gallery-session-fields { display: flex; gap: 20px; flex-wrap: wrap; }
