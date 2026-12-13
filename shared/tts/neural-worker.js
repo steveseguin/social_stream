@@ -183,8 +183,15 @@ async function desktopSession(model, getBytes, backend, createLocal) {
         release() { return local?.release(); },
         async run(feeds) {
             if (!local) {
-                const request = { model, ids: Array.from(feeds.input_ids.data, Number),
-                    style: Array.from(feeds.style.data), speed: feeds.speed.data[0] };
+                const request = { model, ids: Array.from(feeds.input_ids.data, Number), speed: feeds.speed.data[0] };
+                if (feeds.voice) request.speaker = Number(feeds.voice.data[0]);
+                else request.style = Array.from(feeds.style.data);
+                if (feeds.voice_prosody) {
+                    // Preserve Kale Nano's original .extra.bin order.
+                    request.extra = [...feeds.voice_prosody.data, ...feeds.voice_prosody_col.data, ...feeds.voice_sound.data,
+                        feeds.voice_pitch_floor.data[0], feeds.voice_clamp_tail.data[0],
+                        feeds.voice_clamp_thr.data[0], feeds.voice_unvoice_hz.data[0]];
+                }
                 let result = await desktopRequest(request);
                 // The shared session may have expired or been evicted by another dock.
                 if (await prepare(result)) result = await desktopRequest(request);
@@ -202,8 +209,8 @@ async function desktopSession(model, getBytes, backend, createLocal) {
 
 async function createSession(source, provider, cpuModel, backend = ort) {
     const settings = { executionProviders: [provider], graphOptimizationLevel: 'all' };
-    // Kokoro can supply its revision's digest up front. Other adapters
-    // pass their final graph bytes, including any compatibility edits.
+    // Kokoro and Kitten 0.8 supply their pinned digest up front. Other
+    // adapters pass final graph bytes, including any compatibility edits.
     let bytes = source.load ? null : source, digest;
     async function getBytes() {
         if (!bytes) bytes = await source.load();
@@ -301,7 +308,7 @@ async function initialize(options, progress, recovery) {
         const load = async () => {
             const [{ loadCompactVoice }, backend] = await Promise.all([
                 import('./compact-engines.js'), onnx ? inferenceRuntime(device === 'webgpu',
-                    options.engine === 'kittenmini' || options.engine === 'kittenpico') : null,
+                    ['kittenmini', 'kittenpico', 'paradee', 'kale'].includes(options.engine)) : null,
                 // Piper needs the pronunciation data even for the first short greeting.
                 options.engine === 'piper' ? loadLanguageModule() : null
             ]);
@@ -376,7 +383,13 @@ async function initialize(options, progress, recovery) {
         const models = JSON.parse(new TextDecoder().decode(await runtime('kitten-models.json')));
         kittenConfig = models[options.model] || models.nano;
         dtype = options.model === 'nano' ? 'int8' : 'fp32';
-        const [backend, bytes] = await Promise.all([inferenceRuntime(false, true), asset(kittenConfig.base + kittenConfig.config.model_file, progress)]);
+        const url = kittenConfig.base + kittenConfig.config.model_file;
+        const weights = () => asset(url, reportProgress);
+        const digest = ['nano', 'micro', 'mini'].includes(options.model) && cpuModels[options.model];
+        const [backend, bytes] = await Promise.all([
+            inferenceRuntime(false, true),
+            activeRequest.nativeCpu && digest ? { digest, load: weights } : weights()
+        ]);
         ort = backend;
         session = await createSession(bytes, 'wasm', options.model);
     }

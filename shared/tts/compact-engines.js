@@ -177,11 +177,7 @@ async function singleGraph(engine, load, firstVoice, create, multilingualPhoneme
     const graphFile = mini ? 'kitten_tts_2_mini.onnx' :
         kitten ? 'kitten_tts_2_pico_' + language + '.onnx' : 'kale-tts-1-nano.onnx';
     const loadPack = lang => load('voices_' + lang + '.npz');
-    const [weights, firstPack, config] = await Promise.all([
-        load(graphFile), kitten ? loadPack(language) : null, load(kitten ? 'vocab.json' : 'tokenizer.json')
-    ]);
-    let pack = firstPack;
-    const vocabulary = JSON.parse(new TextDecoder().decode(config));
+    let pack;
     const table = speakerTables(async voice => {
         const data = self.SSNCompactVoices[engine][voice][1];
         // Mini shares one graph across languages. Keep only the current language pack.
@@ -206,7 +202,15 @@ async function singleGraph(engine, load, firstVoice, create, multilingualPhoneme
         }
         return { styles, feeds };
     });
+    // Kale's first line also needs two voice files. Load them alongside
+    // the graph so a completed preload is ready to speak.
+    const [weights, config, firstPack] = await Promise.all([
+        load(graphFile), load(kitten ? 'vocab.json' : 'tokenizer.json'),
+        kitten ? loadPack(language) : table(firstVoice)
+    ]);
+    const vocabulary = JSON.parse(new TextDecoder().decode(config));
     if (kitten) {
+        pack = firstPack;
         // ONNX Runtime Web has no float64 CumSum. The pinned int8 graphs have
         // the same Cast before this sum. Verify the node and change DOUBLE to FLOAT.
         const bytes = new Uint8Array(weights);
@@ -304,7 +308,7 @@ export async function loadCompactVoice(options, download, runtime, kokoroBase, m
         const settings = { executionProviders: provider === 'wasm' ? ['wasm'] : [provider, 'wasm'], graphOptimizationLevel: 'all' };
         if (engine === 'piper') settings.enableMemPattern = false;
         if (externalData) settings.externalData = externalData;
-        const graph = (engine === 'kittenmini' || engine === 'kittenpico') && provider === 'wasm' && createCpuSession ?
+        const graph = ['kittenmini', 'kittenpico', 'paradee', 'kale'].includes(engine) && provider === 'wasm' && createCpuSession ?
             await createCpuSession(bytes, provider, engine, backend) : await ort.InferenceSession.create(bytes, settings);
         graphs.push(graph);
         return graph;
