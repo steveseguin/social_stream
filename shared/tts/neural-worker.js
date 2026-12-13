@@ -116,6 +116,12 @@ const cpuModels = {
     micro: '95481626fee1ba70ce683e69c534fc7cb38433c46ce42d3abbeafb4b9f1a4123',
     mini: '0f5bbae4fc4800c98dbc544a87ecfa79510de2fb8222db30d12e5bfe9177df91'
 };
+// Same pinned revision as kokoroBase. A warm SSApp worker has already
+// verified these weights, so another dock needn't read the whole file.
+const kokoroDigests = {
+    q8: cpuModels.kokoro,
+    fp32: '8fbea51ea711f2af382e88c833d9e288c6dc82ce5e98421ea61c058ce21a34cb'
+};
 
 // These names belong to Kokoro 1939ad2 and Kitten Mini 8e89ae2. The
 // recurrent layers launch one small GPU job per timestep and direction.
@@ -148,11 +154,22 @@ function desktopRequest(data) {
     });
 }
 
-async function desktopSession(model, bytes, backend, createLocal) {
+async function desktopSession(model, getBytes, backend, createLocal) {
     // Transfer cached weights only on a miss, in bounded chunks with backpressure.
     async function prepare(status) {
+        // A second dock opening the same voice can join an in-progress
+        // transfer without reading another copy of the weights into memory.
+        const deadline = performance.now() + 15000;
         let offset = -1;
-        while (Number.isSafeInteger(status?.offset) && status.offset > offset && status.offset < bytes.byteLength) {
+        while (Number.isSafeInteger(status?.offset)) {
+            if (status.pending) {
+                if (performance.now() >= deadline) return false;
+                await new Promise(resolve => setTimeout(resolve, 75));
+                status = await desktopRequest({ model });
+                continue;
+            }
+            const bytes = await getBytes();
+            if (status.offset <= offset || status.offset >= bytes.byteLength) return false;
             offset = status.offset;
             status = await desktopRequest({ model, offset, bytes: bytes.slice(offset, offset + 2 * 1024 * 1024) });
         }
@@ -183,21 +200,35 @@ async function desktopSession(model, bytes, backend, createLocal) {
     };
 }
 
-async function createSession(bytes, provider, cpuModel, backend = ort) {
+async function createSession(source, provider, cpuModel, backend = ort) {
     const settings = { executionProviders: [provider], graphOptimizationLevel: 'all' };
-    let digest;
-    if (provider === 'wasm' && cpuModel && (cpuModels[cpuModel] || activeRequest.nativeCpu) && self.crypto?.subtle) {
+    // Kokoro can supply its revision's digest up front. Other adapters
+    // pass their final graph bytes, including any compatibility edits.
+    let bytes = source.load ? null : source, digest;
+    async function getBytes() {
+        if (!bytes) bytes = await source.load();
+        return bytes;
+    }
+    async function checksum() {
+        if (digest || !self.crypto?.subtle) return digest;
         try {
-            const hash = await crypto.subtle.digest('SHA-256', bytes);
+            const hash = await crypto.subtle.digest('SHA-256', await getBytes());
             digest = Array.from(new Uint8Array(hash), b => b.toString(16).padStart(2, '0')).join('');
         } catch (_) {}
+        return digest;
     }
-    if (digest && activeRequest.nativeCpu) return desktopSession(digest, bytes, backend, createLocal);
+    if (provider === 'wasm' && cpuModel && activeRequest.nativeCpu) {
+        const model = source.digest || await checksum();
+        if (model) return desktopSession(model, getBytes, backend, createLocal);
+    }
     return createLocal();
 
     async function createLocal() {
+        await getBytes();
         if (provider === 'wasm' && !cpuRuntime) backend = await inferenceRuntime(false);
-        if (!digest || digest !== cpuModels[cpuModel]) return backend.InferenceSession.create(bytes, settings);
+        if (provider !== 'wasm' || !cpuModels[cpuModel] || await checksum() !== cpuModels[cpuModel]) {
+            return backend.InferenceSession.create(bytes, settings);
+        }
         try {
             const { optimizeSpeechGraph } = await import('./cpu-graph.js');
             return await backend.InferenceSession.create(optimizeSpeechGraph(new Uint8Array(bytes)), settings);
@@ -230,7 +261,7 @@ async function initialize(options, progress, recovery) {
     voices.clear();
     device = 'wasm';
     dtype = 'q8';
-    let adapter, rdna4 = false, xeLpg = false, turing = false;
+    let adapter, rdna4 = false, xeLpg = false, turing = false, preferCpu = false;
     if (options.engine === 'kokoro' || options.engine === 'melo' || options.engine === 'kittenmini' || options.engine === 'supertonic') {
         const requestedDevice = recovery ? recovery.device : options.device;
         if (requestedDevice !== 'wasm' && !(options.mac && requestedDevice === 'auto')) {
@@ -243,9 +274,17 @@ async function initialize(options, progress, recovery) {
             xeLpg = vendor === 'intel' && architecture === 'xe-lpg';
             turing = vendor === 'nvidia' && architecture === 'turing';
         }
+        // Compact is faster even on WASM on these adapters. The native
+        // desktop CPU also beats Xe-LPG for Full and Kitten 2 Mini.
+        const kokoro = options.engine === 'kokoro';
+        const compactKokoro = kokoro && (recovery?.dtype || options.dtype) === 'q8';
+        preferCpu = requestedDevice === 'auto' && navigator.hardwareConcurrency >= 8 &&
+            ((compactKokoro && (xeLpg || turing)) || (xeLpg && options.nativeCpu && (kokoro || options.engine === 'kittenmini')));
         // Compact Kokoro on RDNA 4 is slower on the GPU and can return bad samples.
-        if (rdna4 && options.engine === 'kokoro' && (recovery?.dtype || options.dtype) === 'q8') {
+        if (rdna4 && compactKokoro) {
             progress({ message: 'Using CPU for Compact on this AMD GPU.' });
+        } else if (preferCpu) {
+            progress({ message: 'Using CPU for faster speech.' });
         } else if (adapter) device = 'webgpu';
     }
     const provider = () => {
@@ -295,7 +334,8 @@ async function initialize(options, progress, recovery) {
         const requestedDtype = recovery ? recovery.dtype : options.dtype;
         dtype = requestedDtype;
         if (dtype === 'auto') {
-            dtype = device === 'webgpu' ? 'fp32' : 'q8';
+            // Moving Automatic from Xe-LPG to the CPU must preserve its full-precision weights.
+            dtype = device === 'webgpu' || preferCpu ? 'fp32' : 'q8';
             if (device === 'webgpu' && !invalidHalf && adapter.features.has('shader-f16')) dtype = 'fp16';
         } else if (dtype === 'fp16' && invalidHalf) {
             dtype = 'fp32';
@@ -307,8 +347,10 @@ async function initialize(options, progress, recovery) {
         }
         const load = async () => {
             const name = dtype === 'fp32' ? 'model.onnx' : dtype === 'fp16' ? 'model_fp16.onnx' : 'model_quantized.onnx';
+            const weights = () => asset(kokoroBase + 'onnx/' + name, reportProgress);
             const [backend, bytes, encoder] = await Promise.all([
-                inferenceRuntime(device === 'webgpu', true), asset(kokoroBase + 'onnx/' + name, progress),
+                inferenceRuntime(device === 'webgpu', true),
+                device === 'wasm' && activeRequest.nativeCpu ? { digest: kokoroDigests[dtype], load: weights } : weights(),
                 tokenizer || AutoTokenizer.from_pretrained('onnx-community/Kokoro-82M-v1.0-ONNX', { revision: '1939ad2a8e416c0acfeecc08a694d14ef25f2231' })
             ]);
             ort = backend;
