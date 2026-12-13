@@ -525,7 +525,18 @@
             if (!options.stream && player) {
                 var decoded = await player.context.decodeAudioData(await result.blob.arrayBuffer());
                 if (serial !== this.serial) throw new Error('Speech cancelled.');
-                await player.enqueue(decoded.getChannelData(0), decoded.sampleRate);
+                const samples = decoded.getChannelData(0);
+                // Web Audio resamples the worker's WAV to the output rate. Interpolation
+                // can create a new peak even when every original sample was in range.
+                if (options.engine === 'kokoro' && decoded.sampleRate !== result.sampleRate) {
+                    let peak = 0;
+                    for (let i = 0; i < samples.length; i++) peak = Math.max(peak, Math.abs(samples[i]));
+                    if (peak > 1) {
+                        const scale = 0.98 / peak;
+                        for (let i = 0; i < samples.length; i++) samples[i] *= scale;
+                    }
+                }
+                await player.enqueue(samples, decoded.sampleRate);
             }
             await playback;
             if (playbackError) throw playbackError;

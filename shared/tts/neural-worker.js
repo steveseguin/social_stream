@@ -10,11 +10,31 @@ gpuRuntime.env.wasm.wasmPaths = speechAssets;
 env.backends.onnx.wasm.numThreads = 1;
 env.backends.onnx.wasm.wasmPaths = speechAssets;
 env.allowLocalModels = false;
-const kokoroBase = 'https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX/resolve/1939ad2a8e416c0acfeecc08a694d14ef25f2231/';
+const kokoroRevision = '1939ad2a8e416c0acfeecc08a694d14ef25f2231';
+const kokoroModel = 'onnx-community/Kokoro-82M-v1.0-ONNX';
+const kokoroBase = 'https://huggingface.co/' + kokoroModel + '/resolve/' + kokoroRevision + '/';
 let session, tokenizer, modelKey, device, dtype, kittenConfig, activeRequest, warmedVoice;
 const voices = new Map();
 let reportProgress;
 let languageModule, languageResult, kittenDictionary;
+
+async function loadKokoroTokenizer() {
+    // Transformers first probes tokenizer_config.json on "main" even when
+    // the two actual files are pinned. Use the cached revision for that
+    // probe too, so a local dock can restart without a network connection.
+    const template = env.remotePathTemplate;
+    try {
+        if (self.location.protocol === 'file:') env.remotePathTemplate = '{model}/resolve/' + kokoroRevision + '/';
+        return await AutoTokenizer.from_pretrained(kokoroModel, { revision: kokoroRevision });
+    } catch (error) {
+        if (self.location.protocol === 'file:' && error.message === 'Failed to fetch') {
+            throw new Error('Kokoro needs a download. Connect to the internet and play this voice again.');
+        }
+        throw error;
+    } finally {
+        env.remotePathTemplate = template;
+    }
+}
 
 async function runtime(file) {
     const url = new URL(file, speechAssets);
@@ -45,6 +65,13 @@ async function asset(url, progress) {
         if (!attempt) await new Promise(resolve => setTimeout(resolve, 350));
     }
     if (!response.ok) throw new Error('Speech download failed (' + response.status + '). Try again.');
+    if (cache && self.location.protocol === 'file:' && String(url).startsWith('https://')) {
+        // Electron can reject a cloned network stream for a large model.
+        // Cache the completed bytes without holding up the inference reader.
+        const bytes = await response.arrayBuffer();
+        cache.put(url, new Response(bytes)).catch(() => {});
+        return bytes;
+    }
     // Cache concurrently with the reader; a full or unavailable cache cannot prevent speech.
     if (cache) cache.put(url, response.clone()).catch(() => {});
     return response.arrayBuffer();
@@ -423,7 +450,7 @@ async function initialize(options, progress, recovery) {
             const [backend, bytes, encoder] = await Promise.all([
                 inferenceRuntime(device === 'webgpu', true),
                 device === 'wasm' && activeRequest.nativeCpu ? { digest: kokoroDigests[dtype], load: weights } : weights(),
-                tokenizer || AutoTokenizer.from_pretrained('onnx-community/Kokoro-82M-v1.0-ONNX', { revision: '1939ad2a8e416c0acfeecc08a694d14ef25f2231' })
+                tokenizer || loadKokoroTokenizer()
             ]);
             ort = backend;
             tokenizer = encoder;

@@ -588,6 +588,7 @@ TTS.checkKokoroAcceleration = function() {
  * Handle the end of audio playback
  */
 TTS.finishedAudio = function(e) {
+    TTS.localPlaybackSerial = null;
     TTS.revokeCurrentObjectUrl();
     TTS.premiumQueueActive = false;
     if (TTS.premiumQueueTTS.length) {
@@ -1873,7 +1874,10 @@ TTS.clearQueue = function() {
         }
     });
     TTS.pendingTikTokGiftSpeech.clear();
-    if (TTS.TTSProvider === "edge" || TTS.edgeRequest) {
+    // Desktop Kokoro and classic Piper may still be generating a WAV.
+    // Invalidate pending results and release the queue even if no audio has started.
+    const localPlayback = TTS.premiumQueueActive && TTS.localPlaybackSerial === TTS.premiumSerial;
+    if (localPlayback || TTS.TTSProvider === "edge" || TTS.edgeRequest) {
         TTS.premiumSerial++;
         if (TTS.edgeRequest) TTS.edgeRequest.abort();
         if (TTS.resolveCurrentAudioPlayback) TTS.resolveCurrentAudioPlayback(false);
@@ -2410,6 +2414,10 @@ TTS.workerPiperVoices = new Set([
 TTS.useNeuralWorker = function(provider, voice) {
     if (provider === "piper") return !window.SSN_PIPER_REMOTE_BASE && !window.ProperPiperRemoteBaseUrl &&
         !window.PIPER_REMOTE_BASE_URL && TTS.workerPiperVoices.has(voice || TTS.piperSettings.voice);
+    // Spanish and Portuguese use the multilingual worker in the local desktop dock.
+    // The older in-process Kokoro model does not contain these speakers.
+    if (provider === "kokoro" && window.location.protocol === "file:" && (window.ninjafy || window.electronApi) &&
+        TTS.isNewKokoroVoice(voice || TTS.kokoroSettings.voiceName)) return true;
     if (provider === "kokoro" && /^(ff_siwis|if_sara|im_nicola|hf_alpha|hf_beta|hm_omega|hm_psi)$/.test(voice || TTS.kokoroSettings.voiceName)) return true;
     if (provider === "kitten") return !!TTS.kittenSettings.model && TTS.kittenSettings.model !== "legacy";
     return provider === "kokoro" && (TTS.hostSpeech || TTS.savePhrases || TTS.catchUp || TTS.lowLatency || TTS.kokoroSettings.background || TTS.kokoroSettings.stream || TTS.kokoroSettings.dtype === "fp32");
@@ -3324,7 +3332,7 @@ TTS.kokoroTTS = async function(text, options) {
   try {
     if ((window.ninjafy || window.electronApi) && !TTS.isNewKokoroVoice(voiceOverride || TTS.kokoroSettings.voiceName)) {
       try {
-        // Electron implementation remains the same
+        if (!TTS.neuroSyncEnabled) TTS.localPlaybackSerial = premiumSerial;
         let ninjafy = window.ninjafy || window.electronApi;
         const kokoroSettings = voiceOverride
           ? { ...TTS.kokoroSettings, voiceName: voiceOverride }
@@ -3849,6 +3857,7 @@ TTS.piperTTS = async function(text, options) {
     if (TTS.useNeuralWorker("piper", TTS.getVoiceOverride(options))) return TTS.neuralSpeech(text, "piper", options);
     TTS.premiumQueueActive = true;
     const premiumSerial = ++TTS.premiumSerial;
+    TTS.localPlaybackSerial = premiumSerial;
     try {
         const requestedVoice = TTS.getVoiceOverride(options) || TTS.piperSettings.voice;
         // Initialize if needed

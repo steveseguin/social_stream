@@ -22,6 +22,40 @@ const {chromium}=require('playwright-core');const root=path.resolve(__dirname,'.
  const result=await page.evaluate(async bundle=>{const m=await import('/thirdparty/'+bundle);return{english:await m.testPhonemes('Hello! The price is $5.25.','a'),spanish:await m.testPhonemes('Hola, gracias por participar.','e'),portuguese:await m.testPhonemes('Olá, obrigado por participar.','p')};},bundle);
  assert.equal(result.english,'həlˈoʊ! ðə pɹˈaɪs ɪz fˈaɪv dˈɑːlɚz ænd twˈɛnti fˈaɪv sˈɛnts.');assert.equal(result.spanish, '\u02c8ola, \u0261\u027e\u02c8a\u03b8jas po\u027e p\u02cca\u027eti\u03b8ip\u02c8a\u027e.');assert.ok(result.portuguese.length>15 && result.portuguese.length<90);assert.ok(!result.portuguese.includes('?'));assert.notEqual(result.spanish,result.portuguese);console.log('PASS',bundle,'English baseline and multilingual pronunciation under extension-style CSP');
  }
+ // The 24 kHz French Kokoro WAV can stay below full scale while its 48 kHz
+ // playback exceeds it. Reproduce the interpolation without downloading a model.
+ const peaks = await page.evaluate(async () => {
+   await import('/shared/tts/neural-client.js');
+   const { pcmToWav } = await import('/shared/tts/pcm.js');
+   const client = new window.SSNNeuralTTS.Client();
+   const context = client.context = new AudioContext({ sampleRate: 48000 });
+   const original = AudioBufferSourceNode.prototype.start;
+   const played = [];
+   AudioBufferSourceNode.prototype.start = function(...args) {
+     if (this.buffer?.length > 128) played.push(Math.max(...this.buffer.getChannelData(0)));
+     return original.apply(this, args);
+   };
+   try {
+     const decoded = [];
+     for (const level of [0.99, 0.25]) {
+       const samples = new Float32Array(2400);
+       samples[1200] = samples[1201] = level;
+       const blob = pcmToWav(samples, 24000);
+       const buffer = await context.decodeAudioData(await blob.arrayBuffer());
+       decoded.push(Math.max(...buffer.getChannelData(0)));
+       client.generate = async () => ({ blob, sampleRate: 24000, chunks: 1 });
+       await client.speak({ engine: 'kokoro', voice: 'ff_siwis', volume: 0, text: 'Bonne journée.' });
+     }
+     return { decoded, played };
+   } finally {
+     AudioBufferSourceNode.prototype.start = original;
+     clearTimeout(client.closeTimer);
+     await context.close();
+   }
+ });
+ assert.ok(peaks.decoded[0] > 1);
+ assert.deepEqual(peaks.played, [Math.fround(0.98), peaks.decoded[1]]);
+ console.log('PASS resampled Kokoro limits peaks without changing quieter audio');
  await page.addScriptTag({url:'/tts.js'});
  const switchToPiper=await page.evaluate(async()=>{const k=new ProperPiperTTS();k.init=async()=>{if(!window.ort)throw Error('Missing ONNX runtime after Kokoro phonemizer');return true;};const Original=window.ProperPiperTTS;window.ProperPiperTTS=function(){return k;};try{return await TTS.initPiper('en_US-hfc_female-medium');}finally{window.ProperPiperTTS=Original;}});
  assert.equal(switchToPiper,true);console.log('PASS Piper loads its runtime after Kokoro has loaded only the phonemizer');
