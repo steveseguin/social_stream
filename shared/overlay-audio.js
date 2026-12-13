@@ -7,6 +7,7 @@
 	"use strict";
 	var script = document.currentScript;
 	var base = new URL("../audio/studio/", script.src);
+	var hosted = "https://socialstream.ninja/beta/audio/studio/";
 	var params = new URLSearchParams(location.search);
 	var music = {
 		windows:"Rain on the sill", "blue-hour":"Blue hour trio", moss:"Moss path", nightline:"Night line",
@@ -73,6 +74,35 @@
 		"listen-peach":82, "listen-updraft":124, "listen-lotus":60, "listen-terrace":90,
 		"listen-lull":52, "listen-amberwood":80, "listen-twelve":106, "listen-petal":128
 	};
+	// Studio and the standalone sound library share these loops. Keep long tracks out of alert pickers.
+	var soundtracks = [];
+	function soundtrack(id, name, category, bpm, duration, art, description, tags) {
+		music[id] = category + " · " + name;
+		tempos[id] = bpm;
+		soundtracks.push({
+			id:"music-" + id, name:name, category:category, bpm:bpm, duration:duration, art:art,
+			description:description, tags:["stream music", "instrumental", "loop", bpm + " bpm", tags],
+			url:file("music", id)
+		});
+	}
+	soundtrack("skylight", "Skylight", "Pre-stream", 116, 149, 8, "Sunny house piano, plucked synth and syncopated bass.", "starting soon intro upbeat");
+	soundtrack("viaduct", "Viaduct", "Pre-stream", 104, 148, 21, "Retro synths, pulsing bass and a bright octave hook.", "starting soon intro synthwave");
+	soundtrack("sunday-market", "Sunday Market", "Pre-stream", 96, 140, 13, "Breezy guitar, hand percussion and a skipping marimba tune.", "starting soon intro acoustic");
+	soundtrack("walk-home", "The Walk Home", "Post-stream", 82, 164, 51, "Fingerpicked steel strings and a soft reed melody.", "ending outro credits folk guitar");
+	soundtrack("last-table", "Last Table", "Post-stream", 74, 156, 53, "After-hours piano trio with brushed drums and walking bass.", "ending outro credits jazz swing");
+	soundtrack("beyond-platform", "Beyond the Platform", "Post-stream", 76, 177, 24, "A piano theme that opens into slow cinematic strings.", "ending outro credits orchestral");
+	soundtrack("spare-room", "Spare Room", "Background", 82, 164, 14, "Lo-fi electric piano and a relaxed, slightly swung beat.", "talking chatting study chill");
+	soundtrack("graph-paper", "Graph Paper", "Background", 108, 160, 22, "Soft electronic pulses and repeating glassy keys.", "talking chatting focus minimal");
+	soundtrack("courtyard-shade", "Courtyard Shade", "Background", 92, 167, 43, "Nylon guitar over a light bossa rhythm with hand drums.", "talking chatting acoustic latin");
+	soundtrack("paper-boats-piano", "Paper Boats (solo piano)", "Background", 68, 169, 11, "A close, quiet grand piano with space between phrases.", "acoustic calm study talking intimate");
+	soundtrack("folded-quilt", "Folded Quilt", "Comfort", 66, 175, 11, "A slow felt piano waltz with a low string countermelody.", "comforting calm soft sleep cozy");
+	soundtrack("still-water", "Still Water", "Comfort", 56, 206, 41, "Drifting ambient chords and distant bells. No drums.", "comforting calm relaxing sleep meditation");
+	soundtrack("small-hours", "Small Hours", "Comfort", 60, 160, 33, "A music box lullaby with soft keys and harp. No percussion.", "comforting calm relaxing sleep");
+	soundtrack("paper-boats", "Paper Boats", "Comfort", 68, 169, 24, "Grand piano, cellos and violas over the soft wash of an ocean drum.", "acoustic strings comforting calm cinematic");
+	soundtrack("snack-run", "Snack Run", "Break", 112, 137, 15, "A rubbery funk bass riff, guitar chops and playful keys.", "brb be right back intermission upbeat");
+	soundtrack("meteor-league", "Meteor League", "Gaming", 156, 148, 30, "Fast breakbeats and a bright arcade synth lead.", "action drum and bass game chiptune");
+	soundtrack("orchard-quest", "Orchard Quest", "Fantasy", 111, 156, 31, "A lilting folk tune for flute, harp and frame drum.", "gaming adventure rpg");
+	soundtrack("palm-radio", "Palm Radio", "Chill", 80, 168, 16, "Laid-back dub with deep bass, steel pan and tape echoes.", "tropical reggae break brb");
 	set(studio, "pixelcrossing", "train", "rail", "nightline");
 	set(studio, "pixelarrival", "station");
 	set(studio, "nightqueue city", "", "city", "nightline");
@@ -299,7 +329,6 @@
 			}
 		});
 	}
-	var hosted = "https://socialstream.ninja/beta/audio/studio/";
 	function file(kind, name) {
 		if (kind === "clip") return new URL("../catalog/"+name+".mp3", base).href;
 		var folder = kind === "sfx" ? "fx" : kind;
@@ -478,6 +507,7 @@
 	}
 	window.SSNSound = {
 		register:register, scene:scene, games:games, labels:labels, levels:levels,
+		soundtracks:soundtracks, playAudio:playAudio,
 		start:start, stop:stop, listen:listen, stopListen:stopListen,
 		clip:function (id,volume) { if (player) player.clip(id.slice(7),volume); },
 		cue:function (name,gap,rate) { if (player) player.cue(name,gap,rate); },

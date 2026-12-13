@@ -306,11 +306,13 @@ body.ultra .content-img {
         <div id="spacer" style="height: 2200px; width: 100%;"></div>
     </div>
 </div>
+<script src="../shared/config/chat-overlay-style.js"></script>
 <script>
     var urlParams = new URLSearchParams(window.location.search);
     var collectionStyle = urlParams.get('style');
     if (sceneChat) document.body.classList.add('scene-chat', sceneStyle);
-    var scenePreview = sceneChat && urlParams.has('preview') && !urlParams.get('session');
+    var galleryPreview = urlParams.get("preview") === "gallery" && !urlParams.has("session");
+    var scenePreview = sceneChat && !galleryPreview && urlParams.has('preview') && !urlParams.get('session');
     if (['art-cat', 'art-dog', 'art-halloween', 'art-christmas', 'art-music', 'art-forest', 'art-space', 'art-dragon'].indexOf(collectionStyle) !== -1) {
         document.body.classList.add('art-chat', 'style-' + collectionStyle);
     }
@@ -785,7 +787,12 @@ body.ultra .content-img {
     }
 
     // --- WebRTC bridge (hidden VDO.Ninja iframe) ---
-    if (!scenePreview && !useServerOnlyTransport()) {
+    if (galleryPreview) {
+        var sample = document.createElement("script");
+        sample.src = "../docs/js/chat-demo.js?v=gallery";
+        sample.onload = function () { window.previewHomepageChat(addMessageToOverlay, true); };
+        document.head.appendChild(sample);
+    } else if (!scenePreview && !useServerOnlyTransport()) {
         var iframe = document.createElement("iframe");
         if (featuredMode) {
             iframe.src = "https://vdo.socialstream.ninja/?ln&password=" + encodeURIComponent(password) + "&salt=vdo.ninja&label=overlay&exclude=" + roomID + "&scene&novideo&noaudio&cleanoutput&room=" + roomID;
@@ -821,7 +828,7 @@ body.ultra .content-img {
             }
         });
     }
-    if (!scenePreview && (urlParams.has("server") || urlParams.has("server2"))) {
+    if (!galleryPreview && !scenePreview && (urlParams.has("server") || urlParams.has("server2"))) {
         serverURL = urlParams.get("server") || urlParams.get("server2") || serverURL;
         socketserver = new WebSocket(serverURL);
         setupSocket();

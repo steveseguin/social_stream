@@ -337,6 +337,7 @@ body.collection-chat.style-music .message::after { right: 0.7em; width: 2.4em; h
         <div id="spacer" style="height: 2200px; width: 100%;"></div>
     </div>
 </div>
+<script src="../shared/config/chat-overlay-style.js"></script>
 <script>
     var urlParams = new URLSearchParams(window.location.search);
     var collectionStyle = urlParams.get('style');
@@ -856,7 +857,13 @@ body.collection-chat.style-music .message::after { right: 0.7em; width: 2.4em; h
     }
 
     // --- WebRTC bridge (hidden VDO.Ninja iframe) ---
-    if (!useServerOnlyTransport()) {
+    var galleryPreview = urlParams.get("preview") === "gallery" && !urlParams.has("session");
+    if (galleryPreview) {
+        var sample = document.createElement("script");
+        sample.src = "../docs/js/chat-demo.js?v=gallery";
+        sample.onload = function () { window.previewHomepageChat(addMessageToOverlay, true); };
+        document.head.appendChild(sample);
+    } else if (!useServerOnlyTransport()) {
         var iframe = document.createElement("iframe");
         if (featuredMode) {
             iframe.src = "https://vdo.socialstream.ninja/?ln&password=" + encodeURIComponent(password) + "&salt=vdo.ninja&label=overlay&exclude=" + roomID + "&scene&novideo&noaudio&cleanoutput&room=" + roomID;
@@ -892,7 +899,7 @@ body.collection-chat.style-music .message::after { right: 0.7em; width: 2.4em; h
             }
         });
     }
-    if (urlParams.has("server") || urlParams.has("server2")) {
+    if (!galleryPreview && (urlParams.has("server") || urlParams.has("server2"))) {
         serverURL = urlParams.get("server") || urlParams.get("server2") || serverURL;
         socketserver = new WebSocket(serverURL);
         setupSocket();

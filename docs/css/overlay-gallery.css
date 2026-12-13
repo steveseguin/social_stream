@@ -131,6 +131,10 @@ body.gallery-page { overflow: visible; overflow-x: clip; }
 .edit-group .edit-toggle, .edit-group .edit-color, #gallery-tools label { flex-direction: row; align-items: center; cursor: pointer; }
 .edit-group .edit-toggle input { order: -1; width: 16px; height: 16px; margin: 0 2px 0 0; accent-color: var(--accent); }
 .edit-group .edit-color input { padding: 2px; width: 44px; height: 30px; }
+.edit-swatch { display: flex; align-items: center; gap: 4px; }
+.edit-swatch button { padding: 2px 6px; font-size: 17px; line-height: 1.2; }
+.edit-swatch .edit-color input { width: 36px; }
+.edit-swatch.theme-color input::-webkit-color-swatch { background: linear-gradient(135deg, transparent 46%, currentColor 47% 53%, transparent 54%) var(--panel) !important; }
 .edit-group .edit-time { grid-column: 1 / -1; flex-direction: row; align-items: center; justify-content: space-between; }
 .edit-group .edit-time input { width: calc(50% - 6px); }
 .edit-times { display: flex; gap: 4px; align-self: end; grid-column: 1 / -1; }

@@ -151,6 +151,10 @@ jobs:
             if grep -qs 'shared/config/chat-overlay-fonts.js' "$checkout/sampleoverlay.html" "$checkout/stream-chat.html"; then
               test -f "$checkout/shared/config/chat-overlay-fonts.js"
             fi
+            if grep -qs 'shared/config/chat-overlay-style.js' "$checkout/stream-chat.html"; then
+              test -f "$checkout/shared/config/chat-overlay-style.js"
+              test -f "$checkout/docs/js/chat-demo.js"
+            fi
             # Content-image handling is shared by the dock and featured overlay.
             if grep -q 'shared/utils/contentImage.js' "$checkout/dock.html" "$checkout/featured.html"; then
               test -f "$checkout/shared/utils/contentImage.js"

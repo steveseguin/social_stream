@@ -712,7 +712,9 @@
     document.addEventListener("DOMContentLoaded", function () {
         // TTS has already loaded its normal voice/provider settings from this URL.
         TTS.speech = speech === "chat" || speech === "tips";
-        if (preview) {
+        if (params.get("preview") === "gallery" && !session) {
+            demo();
+        } else if (preview) {
             document.body.classList.add("preview");
             document.getElementById("preview-tools").hidden = false;
             document.getElementById("backdrop").textContent = t("backdrop");

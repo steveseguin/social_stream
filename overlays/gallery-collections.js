@@ -100,7 +100,7 @@
 			else if (screen || id === "vscreen" || /starting soon|countdown/i.test(caption)) mode = "Starting soon";
 		}
 		function backgroundMotion() {
-			if (id === "listening" && has("gym feed sketch novel workshop sleeper", value("scene"))) return "full";
+			if (id === "listening" && has("gym feed sketch novel workshop sleeper fireside", value("scene"))) return "full";
 			if (id === "photo") {
 				var movingDetail = def.fields.some(function (field) { return field.key === "motion" && applies(field); });
 				return value("motion") && movingDetail ? "subtle" : "still";

@@ -7,16 +7,18 @@ window.createOverlayCustomizer = function (gallery) {
   var originalParent = sessionFields.parentNode, originalNext = sessionFields.nextSibling;
   var copy = get('edit-copy'), open = get('edit-open'), status = get('edit-status'), fallback = get('edit-url');
   var width = get('preview-width'), height = get('preview-height'), backdrop = get('backdrop');
-  var card, chat, stack, group, params, frame, timer, observer;
+  var card, chat, homepage, stack, group, params, frame, timer, observer;
   gallery.cards.forEach(function (item) {
     var path = item.dataset.path;
-    if (path === 'themes/compact-glass.html?style=homepage') item.dataset.customize = 'chat';
+    if (item.dataset.kind === 'chat' && /^(themes\/(compact-(classic|clean|glass)|vertical-chat)|stream-chat)\.html(\?|$)/.test(path)) item.dataset.customize = 'chat';
     else if (path.indexOf('multi-alerts.html?stack&') === 0) item.dataset.customize = 'stack';
     else if (path.indexOf('events.html?') === 0) item.dataset.customize = 'feed';
     else return;
     var link = item.querySelector('[data-sample], .gallery-card-actions [data-screenshot]');
+    if (!link) return;
     link.textContent = 'Customize';
     link.setAttribute('aria-label', 'Customize ' + item.querySelector('h2').textContent);
+    item.querySelector('.gallery-preview').setAttribute('aria-label', link.getAttribute('aria-label'));
   });
 
   function section(title, expanded) {
@@ -68,9 +70,37 @@ window.createOverlayCustomizer = function (gallery) {
     input.value = params.get(key) || initial;
     input.parentNode.className = 'edit-color';
   }
+  function themeColor(key, title, initial) {
+    color(key, title, initial);
+    var input = form.elements[key];
+    var reset = document.createElement('button');
+    reset.type = 'button';
+    reset.textContent = '↺';
+    reset.title = 'Use theme ' + title.toLowerCase() + ' color';
+    reset.setAttribute('aria-label', reset.title);
+    reset.hidden = !params.has(key);
+    input.oninput = function () {
+      reset.hidden = false;
+      pair.classList.remove('theme-color');
+    };
+    reset.onclick = function () {
+      params.delete(key);
+      input.value = initial;
+      reset.hidden = true;
+      pair.classList.add('theme-color');
+      input.focus();
+      apply();
+    };
+    var pair = document.createElement('div');
+    pair.className = reset.hidden ? 'edit-swatch theme-color' : 'edit-swatch';
+    group.appendChild(pair);
+    pair.appendChild(input.parentNode);
+    pair.appendChild(reset);
+  }
   function duration() {
     var input = number('seconds', 'Hide after (sec)', 'Stay visible', stack ? 2 : 1, 86400);
     input.parentNode.className = 'edit-time';
+    if (chat && card.dataset.path.indexOf('stream-chat.html') === 0) input.max = 999;
     var ms = Number(params.get('showtime'));
     input.value = (!chat && !stack ? params.get('eventduration') : ms / 1000) || '';
     var shortcuts = document.createElement('div');
@@ -117,10 +147,25 @@ window.createOverlayCustomizer = function (gallery) {
     };
     sync();
   }
-  function chatSettings() {
+  function chatFont(size) {
     fontMenu();
-    var sizes = field('', 'Font size', 'select');
-    setupOverlaySizeMenu(sizes, number('font', 'Font size (px)', 21, 8, 100), change);
+    var title = homepage ? 'Font size' : 'Base font size';
+    var sizes = field('', title, 'select');
+    var input = number('font', title + ' (px)', size, 8, 100);
+    setupOverlaySizeMenu(sizes, input, change);
+    if (card.dataset.path === 'themes/vertical-chat.html') {
+      // A 1080 x 1920 source uses about 36 px for normal text.
+      [28, 36, 48, 64].forEach(function (px, i) {
+        var option = sizes.options[i + 1];
+        option.text = option.text.replace(/\d+ px/, px + ' px');
+        option.value = px;
+      });
+      sizes.value = '';
+      syncOverlaySizeMenu(sizes, input);
+    }
+  }
+  function homepageSettings() {
+    chatFont(21);
     number('limit', 'Message limit', 6, 1, 1000);
     number('width', 'Chat width (px)', 520, 120, 3840);
     choose('align', 'Chat position', {'': 'Left', center: 'Center', right: 'Right'});
@@ -153,6 +198,110 @@ window.createOverlayCustomizer = function (gallery) {
     toggle('shadow', 'Text shadow');
     toggle('reverse', 'Newest at top');
     toggle('motion', 'No motion', 'off');
+  }
+  function verticalSettings() {
+    section('Portrait layout', true);
+    number('height', 'Chat height (%)', 50, 5, 100);
+    number('scale', 'Scale', 1, 0.1, 5).step = '0.05';
+    number('safetop', 'Top margin (%)', 10, 0, 45);
+    number('safebottom', 'Bottom margin (%)', 22, 0, 45);
+    number('safeleft', 'Left margin (%)', 4, 0, 45);
+    number('saferight', 'Right margin (%)', 15, 0, 45);
+    toggle('safe', 'Disable margins', '0');
+  }
+  function spotlightSettings(style) {
+    section('Counts and highlights');
+    choose('spotlightstats', 'Show counts', {'': 'Viewers and likes', viewers: 'Viewers', likes: 'Likes', off: 'Off'});
+    number('cardseconds', 'Highlight (sec)', 4, 1, 30);
+    number('bigtip', 'Big tip (USD)', 10, 0, 1000000).step = '0.01';
+    number('giftburst', 'Gift subs', 5, 0, 1000);
+    number('viewermilestone', 'Viewer milestone', 'Off', 0, 1000000);
+    number('jumbo', 'Emote scale', style ? 1.45 : 2.25, 1, 4).step = '0.05';
+    toggle('platformcounts', 'Per-site viewers');
+    toggle('platformlikes', 'Per-site likes');
+    toggle('hypehighlights', 'Hype Train');
+    toggle('noraidcards', 'Hide raid cards');
+    toggle('notopdonors', 'Hide rankings');
+    toggle('stripreplyto', 'Hide quotes');
+  }
+  function chatSettings() {
+    var path = card.dataset.path.split('?')[0];
+    var style = params.get('style') || '';
+    var spotlight = path === 'stream-chat.html';
+    var vertical = path === 'themes/vertical-chat.html';
+    var classic = path === 'themes/compact-classic.html';
+    var clean = path === 'themes/compact-clean.html';
+    var studio = style.indexOf('studio-') === 0;
+    var scene = style.indexOf('scene-') === 0;
+    var art = style.indexOf('art-') === 0;
+    var kinetic = style.indexOf('kinetic-') === 0;
+    var timber = style === 'kinetic-timber';
+    var liquid = style.indexOf('liquid-') === 0;
+    var limit = clean ? 40 : 50, size = 14;
+    if (classic) { limit = 80; size = params.has('ultra') ? 13 : 16; }
+    if (studio || scene) { limit = 3; size = studio ? 19 : 18; }
+    if (liquid) { limit = 2; size = 21; }
+    if (kinetic) { limit = timber ? 24 : 4; size = timber ? 'Auto' : 18; }
+    if (vertical) { limit = 20; size = 'Auto'; }
+    if (spotlight) { limit = style === 'broadcast-strip' ? 2 : style ? 5 : 35; size = style ? 17 : 20; }
+    chatFont(size);
+    number('limit', 'Message limit', limit, 1, 1000);
+    if (spotlight) {
+      choose('anchor', 'Chat position', {'': 'Bottom left', 'bottom-right': 'Bottom right', 'top-left': 'Top left', 'top-right': 'Top right'});
+      number('scale', 'Scale', 1, 0.1, 5).step = '0.05';
+      choose('spotlightmotion', 'Motion', {'': 'System', reduced: 'Reduced', animated: 'Animated'});
+      if (!style) choose('spotlightlook', 'Look', {'': 'Dark pills', glass: 'Sea glass', paper: 'Paper'});
+    } else {
+      number('width', 'Chat width (px)', 'Auto', 120, 3840);
+      choose('align', 'Chat position', {'': 'Left', right: 'Right'});
+      if (!vertical) toggle('reverse', 'Newest at top');
+      if (timber) toggle('physics', 'No physics', '0');
+      else if (kinetic) toggle('chatmotion', 'Reduce motion', 'off');
+      else if (!studio) choose('chatmotion', 'Message motion', {'': 'Theme default', fast: 'Fast', slow: 'Slow', off: 'Off'});
+      if (art) toggle('staticart', 'Still mascot');
+      if (scene || studio) {
+        choose('chatart', 'Artwork', {'': 'Full', low: 'Low graphics', still: 'Still'});
+        if (scene) {
+          number('artheight', 'Art height (px)', 'Auto', 36, 180);
+          toggle('motion', 'Always moving', 'ambient');
+        }
+      }
+    }
+    duration();
+    if (vertical) verticalSettings();
+    if (spotlight) spotlightSettings(style);
+    section('Names and icons');
+    if (clean || vertical) toggle('noavatar', 'Hide avatars');
+    else toggle('avatar', 'Show avatars');
+    toggle('chatsquare', 'Square avatars');
+    number('chatavatar', 'Avatar size (px)', 'Auto', 12, 96);
+    number('chaticonsize', 'Icon size (px)', 'Auto', 8, 64);
+    toggle('noicon', 'Hide platform icons');
+    toggle('nobadges', 'Hide badges');
+    if (!spotlight) toggle('time', 'Timestamps');
+    if (clean || vertical) toggle('stripmemberships', 'Hide memberships');
+    toggle('hidebots', 'Hide bots');
+    if (spotlight) toggle('hidecommands', 'Hide commands');
+    section('Text and colors');
+    themeColor('chattext', 'Text', '#ffffff');
+    if (style !== 'kinetic-alloy' && style !== 'kinetic-paste') themeColor(spotlight ? 'namecolor' : 'chatname', 'Name', '#bba9ff');
+    number('chatnamesize', 'Name size (px)', 'Auto', 8, 72);
+    choose('chatshadow', 'Text shadow', {'': 'Theme default', on: 'On', off: 'Off'});
+    toggle('chatbold', 'Bold text');
+    var lightStudio = /^studio-(switchboard|jacquard|blueprint|chladni|caustic|windows|griffin|moonvault)$/.test(style);
+    if (vertical || scene || liquid || lightStudio || (!style && !classic && !spotlight) || (kinetic && !timber)) toggle('light', 'Light mode');
+    if (!spotlight && !timber) number('fadezone', 'Edge fade (px)', 'Auto', 0, 1000);
+    if (classic || (!style && !vertical && !spotlight)) toggle('ultra', 'Compact rows');
+    // The moving surfaces and illustrated headers rely on their own row geometry.
+    if (studio || kinetic || (spotlight && style && style !== 'outline-chat')) return;
+    section('Cards and spacing');
+    themeColor('chatbg', 'Fill', '#171c2a');
+    number('chatopacity', 'Fill opacity (%)', 100, 0, 100).parentNode.title = 'Choose a fill color first';
+    number('chatgap', 'Gap (px)', 'Auto', 0, 60);
+    number('chatpadding', 'Padding (px)', 'Auto', 0, 48);
+    number('chatradius', 'Corners (px)', 'Auto', 0, 60);
+    number('chatborder', 'Border (px)', 'Auto', 0, 6);
+    themeColor('chatedge', 'Border', '#ffffff');
   }
   function boardSettings() {
     var spotlight = !stack && params.get('style') === 'spotlight';
@@ -213,7 +362,24 @@ window.createOverlayCustomizer = function (gallery) {
 
   function updateFields() {
     var fields = form.elements;
-    if (chat) {
+    if (chat && !homepage) {
+      var hidden = fields.noavatar ? fields.noavatar.checked : !fields.avatar.checked;
+      fields.chatsquare.disabled = fields.chatavatar.disabled = hidden;
+      fields.chaticonsize.disabled = fields.noicon.checked;
+      if (fields.safe) {
+        fields.safetop.disabled = fields.safebottom.disabled = fields.safeleft.disabled = fields.saferight.disabled = fields.safe.checked;
+      }
+      if (fields.motion) fields.motion.disabled = fields.chatmotion.disabled = fields.chatart.value === 'still';
+      if (fields.chatbg) {
+        fields.chatopacity.disabled = !params.has('chatbg');
+        fields.chatedge.disabled = !(Number(fields.chatborder.value) > 0);
+      }
+      if (fields.spotlightstats) {
+        var stats = fields.spotlightstats.value;
+        fields.platformcounts.disabled = stats === 'off' || stats === 'likes';
+        fields.platformlikes.disabled = stats === 'off' || stats === 'viewers';
+      }
+    } else if (homepage) {
       fields.railalign.disabled = fields.railsize.disabled = fields.rail.value === 'off';
       fields.avatarsize.disabled = fields.square.disabled = fields.faces.checked;
       var light = fields.light.checked;
@@ -249,8 +415,14 @@ window.createOverlayCustomizer = function (gallery) {
     apply();
   }
   function apply() {
-    card.customSettings = params;
     updateFields();
+    card.customSettings = new URLSearchParams(params);
+    if (chat && !homepage) {
+      // Keep edits in the form, but omit inactive options from both URLs.
+      Array.prototype.forEach.call(form.elements, function (input) {
+        if (input.name && input.disabled) card.customSettings.delete(input.name);
+      });
+    }
     gallery.updateLinks();
     link();
     clearTimeout(timer);
@@ -266,8 +438,8 @@ window.createOverlayCustomizer = function (gallery) {
   function preview() {
     clearTimeout(timer);
     var url = new URL(gallery.sourceURL('../' + card.dataset.path));
-    url.search = params.toString();
-    url.searchParams.set(chat ? 'preview' : 'demo', '');
+    url.search = (card.customSettings || params).toString();
+    url.searchParams.set(chat ? 'preview' : 'demo', chat && !homepage ? 'gallery' : '');
     frame.src = url.href;
     fit();
   }
@@ -306,7 +478,8 @@ window.createOverlayCustomizer = function (gallery) {
     params = new URLSearchParams(settings || new URL(card.dataset.path, location.href).search);
     form.textContent = '';
     section();
-    if (chat) chatSettings();
+    if (homepage) homepageSettings();
+    else if (chat) chatSettings();
     else boardSettings();
     panel.scrollTop = 0;
     updateFields();
@@ -320,6 +493,7 @@ window.createOverlayCustomizer = function (gallery) {
     open: function (item, title) {
       card = item;
       chat = item.dataset.customize === 'chat';
+      homepage = item.dataset.path === 'themes/compact-glass.html?style=homepage';
       stack = item.dataset.customize === 'stack';
       visible(true);
       build(item.customSettings);
@@ -327,6 +501,7 @@ window.createOverlayCustomizer = function (gallery) {
       link();
       width.value = chat ? 520 : 900;
       height.value = chat ? 600 : 700;
+      if (item.dataset.path === 'themes/vertical-chat.html') { width.value = 1080; height.value = 1920; }
       frame = document.createElement('iframe');
       frame.referrerPolicy = 'no-referrer';
       frame.title = title + ' preview';

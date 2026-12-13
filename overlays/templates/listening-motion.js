@@ -31,10 +31,7 @@
 		maple: [519, 137, .034, "M498 135Q466 138 473 118L469 104L476 99Q471 55 521 55Q579 46 580 130L563 147L534 139L514 152Z"],
 		diner: [171, 136, .025, "M111 139Q64 117 91 68L115 37Q168 -13 205 17L211 33L197 53L222 87L225 110Q214 131 201 131L193 145L161 147Z"],
 		sakura: [181, 172, .018, "M22 187L-9 162L-9 64L55 39L83 -10L231 -10Q282 29 270 82Q327 107 273 152L225 172L209 203L162 180L152 193L86 180Z"],
-		sketch: [150, 177, .012, "M47 152Q5 118 47 47L85 -12L199 -12Q266 -4 277 58Q296 135 242 130L239 151L224 159L204 186L183 210L140 193L130 198L99 168Z"],
-
-		workshop: [115, 139, .032, "M59 154L32 106Q10 35 115 -6L165 -7Q237 36 214 111L206 118Q206 139 190 150Q181 177 144 154L133 170L109 162L76 167Z"],
-		fireside: [397, 216, .009, "M312 205Q254 167 302 143Q325 97 377 100Q422 63 474 114L491 146L467 160L444 186L451 208L408 230L363 209Z"]
+		workshop: [115, 139, .032, "M59 154L32 106Q10 35 115 -6L165 -7Q237 36 214 111L206 118Q206 139 190 150Q181 177 144 154L133 170L109 162L76 167Z"]
 	};
 
 	window.SSO.listeningMotion = function (g, id, art, beat, face, light, steam, flight) {
@@ -61,7 +58,7 @@
 		// Cut each moving part once. Paint the narrow area it uncovers with
 		// the surrounding background, working from the outside of the contour in.
 		// Canvas compositing also works for local files without pixel access.
-		function cut(path, clean) {
+		function cut(path) {
 			if (cache[path]) return cache[path];
 			var coords = path.match(/-?[\d.]+/g).map(Number), l = 640, r = 0, u = 360, b = 0;
 			for (var i = 0; i < coords.length; i += 2) {
@@ -79,7 +76,6 @@
 			var mask = new Path2D(path), cel = layer(2.6);
 			cel.clip(mask); cel.drawImage(art, 0, 0, 640, 360);
 			var piece = cache[path] = { x:l, y:u, canvas:cel.canvas };
-			if (clean) return piece;
 			var outside = layer(1.5), base = layer(1.5);
 			outside.drawImage(art, 0, 0, 640, 360);
 			outside.globalCompositeOperation = "destination-out";
@@ -107,14 +103,11 @@
 		// Longer gestures live on the scene clock. Hands and head accents use
 		// the musical clock so a gesture can finish across a soundtrack loop.
 		function portrait() {
-			var resting = /^(tide|fireside|fieldwork)$/.test(id);
+			var resting = /^(tide|fieldwork)$/.test(id);
 			var tilt = resting ? sin(t * 1.25) : .67 * sin(rhythm - .75) + .38 * sin(.5 * rhythm - 1.6);
 			var nod = tilt + .54 * sin(t * .81) + .29 * cos(t * 1.72);
 			if (t && beat.live && !resting) nod = .56 * nod + .69 * Math.min(1,beat.bass);
 			var dx = .66 * sin(t * 1.15), dy = (resting ? 1.48 : .94) * breath;
-			if (id === "sketch") {
-				nod -= 2.3 * sin(pi * clamp((t % 8 - 5.2) / 2.8));
-			}
 			joint(head[3], head[0], head[1], head[2] * nod, dx, dy, function () {
 				face(); g.globalAlpha = 1;
 			});
@@ -212,10 +205,6 @@
 			case "diner":
 				joint("M98 297L134 280L154 365L106 367L104 318Z", 112, 297, .092 * sin(rhythm));
 				break;
-			case "fireside":
-				joint("M306 360L333 303L453 219L563 198L616 167L653 186L648 363Z", 609, 361, .009 * breath, 0, 1.58 * breath);
-				cat("M434 188L468 180L474 148L496 155Q568 126 590 186L558 214L496 226L474 216L447 211Z", 488, 215, "M468 176L472 149L490 171Z", 478, 173);
-				break;
 			}
 		}
 		function compose() {
@@ -233,54 +222,6 @@
 			shape("M-1 0L-9 90", null, "#ffe6b4", 1);
 			shape("M-4 0L4 0L0 6Z", "#fff0c9"); g.restore();
 			light(525, 248, 23, 13, "#ff6793", .5 * beat.bass);
-		}
-		function sketch() {
-			var arm = "M395 229L411 215Q410 209 415 206L439 179Q442 175 448 178L471 184L484 178L486 184L478 190L481 196Q494 199 492 212L495 219L495 255L528 321L463 319Q466 267 435 251L430 246L424 245L424 237Q413 242 417 226L413 223Z";
-			var cuff = "M448 363C459 308 540 303 559 362Z";
-			var paths = [
-				[[367,241],[371,237],[381,229],[385,232],[402,215],[406,217],[414,210],[421,218],[424,216],[434,225]],
-				[[376,243],[393,238],[417,234],[424,236],[439,234],[433,237],[420,238],[401,242],[379,245]],
-				[[391,232],[398,229],[407,219],[402,227],[413,214],[407,225],[414,219],[411,228],[418,224],[429,230]],
-				[[369,251],[390,248],[398,249],[403,248],[421,250],[441,244],[430,251],[420,255],[407,253],[414,257]]
-			];
-			// Trace the same graphite line that drives the position of the nib.
-			var clock = t % 32, stroke = Math.floor(clock / 8);
-			g.save();
-			g.clip(new Path2D("M387 174L491 169L507 194L537 311L415 302L382 247Z"));
-			var w = art.naturalWidth / 640, h = art.naturalHeight / 360;
-			g.drawImage(art, 338*w, 192*h, 49*w, 98*h, 382, 169, 160, 143);
-			g.restore();
-			// Continue the page edge and table behind the wrist and keep the cuff fixed.
-			g.save(); g.clip(new Path2D("M423 302L521 308L542 337L453 339Z"));
-			g.drawImage(art, 392*w, 294*h, 61*w, 38*h, 422, 299, 123, 40);
-			g.restore();
-			g.save();
-			var tip, lift;
-			for (var j = 0; j <= stroke; j++) {
-				var path = paths[j], pos = j === stroke ? clamp((clock % 8) / 5.2) * (path.length-1) : path.length-1;
-				var line = new Path2D();
-				line.moveTo(path[0][0], path[0][1]);
-				for (var i = 1; i <= Math.ceil(pos); i++) {
-					var k = Math.min(i, pos) - i + 1;
-					line.lineTo(path[i-1][0] * (1-k) + k * path[i][0], path[i-1][1] * (1-k) + k * path[i][1]);
-				}
-				g.globalAlpha = ease((32-clock)/1.6);
-				shape(line, null, "#735341", j === 2 ? .48 : .68);
-				var index = Math.min(path.length-2, Math.floor(pos)), f = pos - index;
-				lift = ease((clock % 8 - 5.2) / 2.8);
-				tip = [0,1].map(function (d) {
-					var point = path[index][d] * (1-f) + path[index+1][d] * f;
-					return point * (1-lift) + paths[(j+1)%4][0][d] * lift;
-				});
-			}
-			g.globalAlpha = 1;
-			var dx = tip[0]-395, dy = tip[1]-229 - 13*sin(lift*pi);
-			g.translate(dx, dy);
-			pose(395, 229, Math.atan2(340 - 229 - dy, 100 - dx) - Math.atan2(111,100));
-			shape("M395 229Q411 256 445 284L468 331L512 329L477 232Z", "#782f1936");
-			g.save(); g.clip(new Path2D("M464 289L514 295L553 367L463 367Z"));
-			g.drawImage(art, 465*w, 277*h, 35*w, 42*h, 461, 288, 80, 82); g.restore();
-			draw(cut(arm,true)); g.restore(); draw(cut(cuff,true));
 		}
 		function page(x, y, w, h) {
 			var phase = t % 12;
@@ -497,20 +438,20 @@
 		}
 		var readPhone;
 
-		if (id === "gym" || id === "novel" || id === "sleeper") {
+		if (id === "gym" || id === "novel" || id === "sleeper" || id === "sketch") {
 			atlas = new Image();
 			atlas.onerror = function () { art.src = "thumbs/listening/" + id + ".webp"; };
-			var sheet = id === "gym" ? "jog" : id === "novel" ? "reader" : "doze";
+			var sheet = id === "gym" ? "jog" : id === "novel" ? "reader" : id === "sketch" ? "atelier" : "doze";
 			atlas.src = "scenery/listening/" + sheet + ".webp";
 		}
-		// Cut the moving parts once at the native resolution of the two cels.
-		function part(x, y, w, h, outline, soft, offset) {
+		// Cut the moving parts once at the native resolution of the scene or sprite sheet.
+		function part(x, y, w, h, outline, soft, offset, source) {
 			var canvas = document.createElement("canvas");
 			canvas.width = w; canvas.height = h;
 			var ink = canvas.getContext("2d"), path = new Path2D(outline);
 			ink.translate(-x,-y);
 			ink.clip(path);
-			ink.drawImage(atlas,0,-(offset || 0));
+			ink.drawImage(source || atlas || art,0,-(offset || 0));
 			if (soft) {
 				ink.globalCompositeOperation = "destination-out";
 				ink.lineJoin = "round";
@@ -540,6 +481,260 @@
 				}
 			}
 			g.restore();
+		}
+
+		// Paris in pencil. The artist and easel occupy the upper 1086 rows of
+		// the sheet. Keep the drawing surface on the far side of the board.
+		function paris() {
+			var torso = part(779,559,669,527,"M780 991L827 868L986 734L1049 701L1177 739L1302 608L1385 581L1460 641V1090H876Z");
+			var sleeve = part(798,682,314,404,"M796 965L804 916L951 729L1051 688L1105 710L1067 865L986 1090L925 1085L929 1050Q868 950 806 936L805 965Z");
+			sleeve.getContext("2d").clearRect(999,680,58,30);
+			torso.getContext("2d").clearRect(999,680,58,30);
+			var neck = part(990,490,315,304,"M1055 659Q1068 600 1080 550L1101 506L1193 535L1287 644L1145 789L1091 702Z");
+			var skin = neck.getContext("2d");
+			skin.fillStyle = fade(1175,552,1215,653,"#ad5e30","#f4a666");
+			skin.fill(new Path2D("M1150 503L1174 493Q1216 611 1252 661L1236 671Q1195 609 1150 503Z"));
+			skin.fillStyle = fade(1097,532,1098,592,"#e89254","#f5a463");
+			skin.fill(new Path2D("M1073 521H1121L1117 585L1082 595Z"));
+			var collar = part(1035,575,413,511,"M1048 910L1108 865C1154 756 1205 641 1324 623L1375 600L1456 641V1090H1048Z");
+			var head = part(600,0,848,716,"M600 0H1452V661L1347 647L1259 586L1188 531L1170 514L1152 548L1114 574L1077 571L1042 612L1013 638L957 697L861 681L865 659L773 673L602 507Z");
+			var tendril = part(1008,589,69,146,"M1026 607L1041 613L1052 632L1049 659Q1025 693 1043 708L1062 722L1053 720L1030 704L1019 701L1011 685L1031 647Z");
+			var strand = part(841,635,108,126,"M890 639L908 650L931 702L948 748L859 750L846 671Z");
+			var ribbon = part(1314,419,120,229,"M1345 419L1419 497L1426 640L1325 599L1329 487Z");
+			var hair = head.getContext("2d");
+			hair.clearRect(859,660,52,55);
+			hair.clearRect(1336,495,78,149);
+			var drop = part(1081,530,35,58,"M1096 536H1100L1101 548C1113 552 1114 581 1099 581C1080 581 1086 550 1096 548Z");
+			hair.fillStyle = fade(1086,542,1106,582,"#dc8041","#ed9a5a");
+			hair.fill(new Path2D("M1094 538H1103L1105 546Q1125 587 1096 587Q1074 582 1094 542Z"));
+			function expression(lid, gaze) {
+				var lift = 1-lid, top = 519-(28+6*gaze)*lift;
+				// The upper lid follows her gaze. The lashes fold onto the
+				// lower lid, with the iris always clipped inside the eye.
+				shape("M851 511Q867 479 921 473Q908 514 892 525Q879 520 851 511Z",fade(880,475,887,525,"#ed9859","#fbaa68"));
+				var eye = new Path2D();
+				eye.moveTo(870,502); eye.quadraticCurveTo(889,top,915,483+16*lid);
+				eye.quadraticCurveTo(911,506,892,520); eye.quadraticCurveTo(879,517,870,502);
+				if (lift > .08) {
+					g.save(); g.clip(eye);
+					g.fillStyle = fade(891,487,895,517,"#b68663","#fff1da");
+					g.fillRect(864,468,60,60);
+					g.translate(886-3*gaze,504-8*gaze);
+					g.rotate(-.49+.22*gaze);
+					oval(0,0,10+2*gaze,17,"#512712");
+					oval(0,0,8.6+2*gaze,15.5,fade(0,-9,0,16,"#402010","#ce8133"));
+					oval(-1,-2,5.8+gaze,10,"#2c1811");
+					oval(5,0,2.2,1.55,"#fff6da"); oval(-3,-1,1,1,"#ffeedf");
+					g.restore();
+				}
+				var y = 483+16*lid;
+				shape("M855 510Q861 508 866 500L857 501L866 498Q885 "+(top-4)+" 922 "+(y-4)+"L916 "+y+"Q889 "+(top+2)+" 870 504L867 510L867 505Z","#341c14");
+				shape("M865 511L871 502M914 "+y+"l5 -6M911 "+y+"l4 -5",null,"#522512",1.1);
+				if (lid > 0) {
+					g.globalAlpha = lid;
+					shape("M825 527L842 524L848 546L834 539Z","#c06d34");
+					shape("M823 537L845 534L834 538Z","#401e12");
+					g.globalAlpha = 1;
+				}
+			}
+			function artist(turn, gaze, blink, breeze) {
+				var nod = .009*sin(rhythm*.5-.7)+.006*sin(1.23*t);
+				var angle = .232*turn+nod;
+				var x = 1093, y = 553;
+				var bx, by;
+				g.save();
+				pose(x,y,angle,-10*turn,-6*turn-1.45*breath);
+				g.drawImage(tendril,1008,589);
+				g.drawImage(head,600,0);
+				g.save(); pose(894,642,-angle*.91+.088*breeze); g.drawImage(strand,841,635); g.restore();
+				g.save(); pose(1370,462,.117*breeze-.26*angle); g.drawImage(ribbon,1314,419); g.restore();
+				g.save(); pose(1098,537,-angle+.073*sin(t*3.4)+.021*breeze); g.drawImage(drop,1081,530); g.restore();
+				expression(blink,gaze);
+				g.globalCompositeOperation = "screen";
+				light(1145,434,76,93,"#ffc04f",.09+.17*beat.bass);
+				light(1121,397,31,32,"#fff1b8",.13*beat.high);
+				g.restore();
+				bx = x+72*cos(angle)+40*sin(angle)-10*turn;
+				by = y+72*sin(angle)-40*cos(angle)-6*turn-1.45*breath;
+				var cable = new Path2D();
+				cable.moveTo(bx,by); cable.bezierCurveTo(bx+13,by+38,1203,622+6*breath,1247,673);
+				shape(cable,null,"#5f361e",11); shape(cable,null,"#c99b6d",8);
+				shape(cable,null,"#ffdc9a",2);
+			}
+			var board = part(0,690,758,396,"M0 698H246L297 705L337 793L507 848L522 851L530 835Q546 822 564 839L566 868L587 879L622 893L757 1086H0Z");
+			var edge = board.getContext("2d");
+			edge.fillStyle = "#fff0cf"; edge.fill(new Path2D("M337 794L483 842L490 849L339 800Z"));
+			var hand = part(352,620,246,231,"M368 801L373 763L394 667L554 622L610 632L573 778L582 809L539 826L510 842L462 830L406 812L376 804Z");
+			var point = part(361,766,68,48,"M365 809L385 785L411 768L421 777L390 799Z");
+			var forearmPaint = part(532,790,329,296,"M545 816L596 804L778 931L845 1023L823 1106L768 1092L621 889L586 868L569 837Z",12);
+			var upper = part(764,911,180,175,"M780 990L836 937L926 992L941 1086H777Z");
+			// The board covers the underside of her grip. Complete the two
+			// tucked fingertips and heel of the palm for the lifted pose.
+			function grip() {
+				shape("M390 799Q397 815 418 819Q437 842 456 843Q473 856 511 861L550 812L463 774Z",fade(476,792,460,854,"#9f4921","#df8342"));
+				shape("M421 817Q439 808 456 826Q472 840 456 843Q441 840 421 817","#db7d41","#ad5726",1.2);
+				shape("M439 827Q449 815 458 834Q455 843 439 827","#ffb56b");
+				shape("M405 807Q413 824 433 822Q450 812 434 798Z","#e59453");
+				g.drawImage(hand,352,620);
+				g.drawImage(point,361,766);
+			}
+			function forearm() {
+				var line = "M461 829L548 764Q573 807 591 818C654 861 721 928 801 974L852 1047L827 1115H735C656 1013 553 892 507 862Q491 850 461 842Z";
+				shape(line,fade(573,916,648,839,"#df8447","#f7ae6a"));
+				shape("M577 805C664 873 726 931 801 974L812 995Q729 953 653 876Z","#ffdc8b");
+				g.drawImage(forearmPaint,532,790);
+			}
+			function pencil(pause, lift) {
+				// Guide the graphite along the near edge. On the return stroke
+				// lift clear of the paper before the wrist changes direction.
+				var cycle = (t+.09*sin(t*1.31)+.29*sin(.72*t)+.48*sin(t*.43))%4.8;
+				var step = cycle%1.2, index = Math.floor(cycle/1.2);
+				var down = ease(step/.78), up = ease((step-.79)/.41);
+				var sweep = [2,19,-4,21,2];
+				var dx = sweep[index]+[17,-14,24,-21][index]*down;
+				dx += (sweep[index+1]-dx)*up;
+				dx = (dx*(.85+.21*sin(t*1.18))+5*sin(.41*t))*(1-pause)+11*pause;
+				var clear = (1-pause)*sin(pi*up)*9+lift*(18+2.5*breath);
+				var dy = .322*dx-clear-2;
+				var turn = .048*sin(3.5*t)*(1-pause)-(.079+.012*sin(2.11*t))*lift;
+				var wx = 365+dx+182*cos(turn), wy = 810+dy+182*sin(turn);
+				// The elbow stays supported; turn the forearm from that point
+				// and allow for the small change in projected length.
+				var reach = Math.hypot(796-wx,1036-wy)/Math.hypot(249,226);
+				var angle = Math.atan2(1036-wy,796-wx);
+				g.drawImage(upper,764,911);
+				g.save(); g.translate(796,1036); g.rotate(angle); g.scale(reach,1);
+				g.rotate(-Math.atan2(226,249)); g.translate(-796,-1036);
+				forearm(); g.restore();
+				g.save(); pose(365,810,turn,dx,dy);
+				grip(); g.restore();
+				g.drawImage(board,0,690);
+			}
+			// The robin shares the lower panel of the sheet. Pivot the head
+			// inside the breast and tuck the feet once the wings take its weight.
+			var bird = part(31,437,620,441,"M40 865Q57 826 197 728Q243 608 314 524L362 458Q459 506 586 441Q602 492 615 522C688 640 598 823 437 846Q350 847 247 803L211 806L177 827L190 797L61 873L68 859Z",3,1086);
+			var cap = part(300,345,336,241,"M310 536Q378 392 431 375C482 338 547 345 577 386Q606 372 630 369Q618 384 586 409L592 459L611 512Q576 588 460 539L383 523Z",2,1086);
+			var wing = part(827,9,422,668,"M1245 486Q1191 338 1197 147L1186 181Q1175 37 1160 60Q1140 83 1142 126Q1082 -68 1065 78L1084 152Q991 -60 982 110L1008 165Q907 6 940 142L979 214Q835 104 906 233L943 265Q814 197 861 276L901 314Q799 280 854 345L897 368Q796 337 854 398L904 417Q788 399 860 465L918 462Q806 488 876 526L920 513Q843 555 915 574L948 559Q891 616 966 607Q928 646 983 629Q975 666 1010 645Q993 681 1037 659L1149 539Z",3,1086);
+			function flap(w, phase, far) {
+				if (!w) return;
+				g.save();
+				g.translate(far ? 451 : 421,548);
+				g.rotate(-.28+.29*sin(phase)+.68*(1-w));
+				g.scale((far ? .64 : .91)*w,(far ? .86 : 1)*w);
+				shape("M-350 14Q-211 -26 7 -8L15 7Q-127 37 -350 14Z","#a0704a");
+				g.scale(1,cos(phase));
+				g.drawImage(wing,827-1210,9-480);
+				g.restore();
+			}
+			function robin(p, narrow) {
+				if (p < 7.5 || p > 17.74) return;
+				var approach = clamp((9.48-p)/1.98), away = clamp((p-15.39)/2.35);
+				var wings = ease((9.63-p)/.38)+ease((p-15.2)/.29);
+				var air = ease(approach*6)+ease(away*7);
+				var hop = clamp((p-12.19)/.31);
+				var height = 4*hop*(1-hop);
+				var phase = p*41+1.4*sin(p*5);
+				var x = 382+62*hop-335*approach+661*away;
+				x += narrow*(490-463*away);
+				var y = 694-34*height-approach*(195+202*approach)-away*(753-251*away);
+				var size = (.177-.062*narrow)*(1-.94*ease(approach)-.965*ease(away));
+				var crouch = 0;
+				[9.53,12.12,12.55,15.28].forEach(function (at) {
+					crouch += ease(1-Math.abs(p-at)/.16);
+				});
+				var bob = 47*crouch+6*sin(t*5)+7*air*sin(phase);
+				var tilt = .113*crouch+.09*height+air*(approach ? .66 : .32);
+				g.save(); g.translate(x,694);
+				g.globalAlpha = (1-air)*(.47-.29*height);
+				oval(8,0,33,3.1,"#6a3825");
+				oval(29,2,49,5.3,"#824822");
+				g.restore();
+				g.save(); g.translate(x,y); g.scale(size,size); g.translate(-382,-955);
+				g.globalAlpha = ease((1-approach)*5)*ease((1-away)*6);
+				for (var j = 0; j < 2; j++) {
+					g.save(); g.translate(365+j*98,949-j*7);
+					pose(-31,-133,air*.85+.26*height,0,-air*67);
+					var toe = "M-51 "+(bob-156)+"L"+(-39-crouch*36)+" -85L0 0Q56 -7 85 10M0 0Q29 6 42 17M0 0Q-43 -8 -54 7";
+					shape(toe,null,"#6a3922",11); shape(toe,null,"#ce9761",5);
+					g.restore();
+				}
+				g.save(); pose(396,620,tilt,0,bob);
+				flap(wings,phase+.45,true);
+				g.drawImage(bird,31,437);
+				g.save();
+				var peek = ease((p-10.23)/.16)*ease((11.43-p)/.25)+ease((p-13.41)/.19)*ease((13.97-p)/.22);
+				pose(463,518,.19*peek-.067*crouch+.022*sin(t*8)+(approach ? .096 : -.19)*air);
+				g.drawImage(cap,300,345);
+				var blink = ease(1-Math.abs(p-11.8)/.086)+ease(1-Math.abs(p-14.72)/.091);
+				if (blink) {
+					g.globalAlpha = blink;
+					oval(506,421,25,22,"#c57432");
+					shape("M483 421Q505 439 527 418",null,"#552d19",7);
+				}
+				g.restore();
+				flap(wings,phase,false);
+				g.restore(); g.restore();
+			}
+			// Leave the tower, the window frame and the pot fixed as the air moves.
+			var clouds = part(173,3,948,370,"M180 285L225 123L266 34L421 2L1120 94V221L1010 226L1001 287L901 295L870 350H532L523 234H475L466 362H191Z",31,0,art);
+			var bloom = part(54,414,249,191,"M59 509L77 450L159 442L171 421L236 443L239 494L295 505L299 577L251 590L202 578L149 603L77 579Z",13,0,art);
+			var ivy = part(85,0,161,308,"M92 -30H235L208 143L184 207L193 279L110 299Z",17,0,art);
+			var shadow = part(194,678,329,55,"M189 682L522 677V728L194 733Z",10,0,art);
+			function skyline(breeze) {
+				var wind = .61*breeze+.61*sin(.8*t);
+				g.drawImage(clouds,173+27*sin(.063*t),3+2*sin(.21*t));
+				g.save(); pose(142,600,.021*wind); g.drawImage(bloom,54,414); g.restore();
+				g.save(); pose(121,10,-.014*wind); g.drawImage(ivy,85,0); g.restore();
+				g.drawImage(shadow,194+5*wind,678+.6*breeze);
+				g.save();
+				g.globalCompositeOperation = "screen";
+				light(229,497,152,176,"#ffdb8d",.17+.09*wind);
+				light(382,711,236,59,"#ffca7e",.17+.06*wind);
+				for (var i = 0; i < 21; i++) {
+					var u = (t*(.018+i%5*.003)+i*.293)%1;
+					g.globalAlpha = (.39+.25*sin(t+i))*sin(pi*u);
+					oval(121+841*u,719-287*u+126*cos(i*2.11)+14*sin(t*.94+i),1+i%3,.8+i%3,"#ffeca4");
+				}
+				g.restore();
+			}
+			return function () {
+				var p = t%48;
+				var study = ease((p-27.47)/1.48)*ease((32.86-p)/1.37);
+				var follow = ease((p-15.37)/.92)*ease((17.46-p)/1.12);
+				var watching = ease((p-9.7)/1.21)*ease((17.69-p)/1.18);
+				var looking = ease((p-3.12)/1.18)*ease((6.7-p)/1.32);
+				var turn = looking+.49*watching+.48*follow+.89*study;
+				var pause = ease((p-2.21)/.75)*ease((7.52-p)/.65)+ease((p-9)/.67)*ease((18.34-p)/.65)+ease((p-26.64)/.7)*ease((33.45-p)/.47);
+				var lift = ease((p-2.81)/.54)*ease((7.08-p)/.62)+ease((p-9.52)/.47)*ease((18.06-p)/.45)+ease((p-27.17)/.42)*ease((33.12-p)/.64);
+				var gaze = ease((p-2.96)/.24)*ease((5.73-p)/.29)+.56*ease((p-9.37)/.3)*ease((16.95-p)/.38)+.43*follow+.87*ease((p-27.26)/.24)*ease((31.98-p)/.28);
+				var blink = 0;
+				[1.49,5.5,9.84,14.53,16.98,20.7,26,31.9,35.1,42.65,47].forEach(function (at) {
+					blink += ease((p-at)/.112)*ease((at+.31-p)/.165);
+				});
+				var breeze = sin(t*1.84)+.34*sin(t*3.22+.5);
+				g.save(); flight(99,56,286,2.74); g.restore();
+				g.save(); g.scale(640/1672,360/941);
+				skyline(breeze);
+				// Keep her face and the pencil in frame in portrait.
+				var narrow = clamp((1.33-g.canvas.width/g.canvas.height)/.77);
+				robin(p,narrow);
+				var scale = .858-.33*narrow;
+				g.translate(450+172*narrow,47+351*narrow);
+				g.scale(scale,scale);
+				g.save();
+				pose(1097,1050,.0024*breath,0,-1.33*breath);
+				g.drawImage(torso,779,559);
+				shape("M1128 518L1236 502L1263 616L1218 590Z","#5a2c13");
+				shape("M965 603L1103 514L1080 580L1060 666Q1018 618 965 611Z",fade(1020,562,1073,654,"#ab582e","#bc6735"));
+				g.drawImage(neck,990,490);
+				g.drawImage(sleeve,798,682);
+				shape("M1013 720Q1035 701 1058 708L1050 715L1034 717Z","#fff0c4");
+				artist(turn,gaze,blink,breeze);
+				g.drawImage(collar,1035,575);
+				g.restore();
+				pencil(pause,lift);
+				g.restore();
+			};
 		}
 
 		// Night train. Keep the moon fixed while successive ridges pass at
@@ -1287,28 +1482,270 @@
 			};
 		}
 		var foreground;
-		function fire() {
-			g.save();
-			g.clip(new Path2D("M45 113L198 127L202 238L178 225L61 194L47 217Z"));
-			for (var j = 0; j < 17; j++) {
-				var x = 57 + j*7.6, y = 201+j*1.76;
-				var h = (24 + sin(j*7.3)*14) * (1 + .3*sin(t*6+j) + .23*cos(t*9-j));
-				var lean = 8*sin(t*5.4+j) - 2;
-				g.save(); g.translate(x,y);
-				g.globalAlpha = .45 + .17*sin(j*5+t*11);
-				var p = new Path2D();
-				p.moveTo(-9,0); p.bezierCurveTo(-11,-h*.44,lean,-h*.48,lean-4,-h);
-				p.bezierCurveTo(lean,-h*.77,14,-h*.26,8,0);
-				shape(p,fade(0,-h,0,0,"#f94e0d","#ffdc59")); g.scale(.55,.62); shape(p,"#fff4a7");
-				g.restore();
-				var u = (j*.73 + t*(.44 + .23*sin(j)))%1;
-				g.globalAlpha = sin(u*pi); oval(x+sin(u*6+j)*6,y-u*84,.72,1.2,"#ffde84");
+		// Ember blanket. Work in the painted room's coordinates so the log,
+		// the edge of the duvet and the sleeping cat can overlap precisely.
+		function emberBlanket() {
+			var rand = window.SSO.kit.seeded("fireside");
+			var hearth = new Path2D("M96 403L130 303H485L534 375L514 588L464 606L461 585L414 572L389 567L364 561L342 551L319 546L290 538L266 532L222 522L175 507L164 520L154 551L134 547L120 568H96Z");
+			var brick = part(185,400,290,180,"M218 450Q245 429 296 431L305 471L303 550H222Z M342 483L406 488L427 578H343Z",17);
+			var wall = brick.getContext("2d");
+			wall.globalCompositeOperation = "source-atop"; wall.globalAlpha = 1;
+			wall.drawImage(art,148,409,76,86,211,427,101,127);
+			wall.drawImage(art,395,449,79,101,335,470,98,114);
+			var bark = part(336,551,65,58,"M347 559L387 574L381 610L350 599Z",5);
+			var wood = bark.getContext("2d");
+			wood.globalCompositeOperation = "source-atop"; wood.globalAlpha = 1;
+			wood.drawImage(art,316,546,39,45,345,558,42,50);
+			var heat = document.createElement("canvas");
+			heat.width = 206; heat.height = 149;
+			var ctx = heat.getContext("2d"), flame = ctx.createImageData(206,149);
+			var air = new Float32Array(256*256);
+			for (var i = 0; i < air.length; i++) air[i] = rand()-.5;
+			function noise(x,y) {
+				var l = Math.floor(x), top = Math.floor(y);
+				var a = (top & 255)*256, b = ((top+1) & 255)*256;
+				var left = l & 255, right = (l+1) & 255;
+				x -= l; y -= top;
+				x *= x*(3-2*x); y *= y*(3-2*y);
+				return (1-y)*(air[a+left]*(1-x)+air[a+right]*x)+y*(air[b+left]*(1-x)+air[b+right]*x);
 			}
-			g.restore();
-			var warmth = .28 + .061*sin(t*8) + .04*cos(t*13) + .07*beat.bass;
-			light(120,206,194,111,"#ff7919",warmth);
-			light(353,189,133,109,"#ff9139",warmth*.71); g.globalAlpha = 1;
+			// Different parts of the log feed the fire at different rates.
+			// Carry the heat up in a broad draught, then break up its edges
+			// with smaller, faster eddies. Sample by time even at reduced FPS.
+			var fuel = new Float32Array(206);
+			function flames(airflow, flare) {
+				var x, y, clock = t*3.9, pixels = flame.data;
+				for (x = 0; x < 206; x++) {
+					var glow = .43+.115*airflow+.12*flare+.27*noise(x*.09,clock*.6);
+					glow += .24*cos(x*.16+1.4*sin(clock+x*.075))+.09*sin(x*.43+clock);
+					fuel[x] = glow*ease((x-13)/32)*ease((191-x)/32);
+				}
+				for (y = 0; y < 149; y++) {
+					var draft = sin(t*3.3+y*.055)*.38 + sin(t*2.05+y*.13)*.18;
+					for (x = 0; x < 206; x++) {
+						var h = (124+.26*x-y)/92, up = clock+y*.047;
+						var wind = noise(x*.043,up);
+						var u = x+(h+.22)*(draft*19+wind*38);
+						var turbulence = noise(u*.102,up*1.77+wind);
+						u += 11*turbulence;
+						var src = Math.max(0,Math.min(204,u))|0;
+						var e = fuel[src]+(fuel[src+1]-fuel[src])*(u-src)-h;
+						e += .36*wind+.33*turbulence+.21*noise(u*.2,up*2.17+wind*2);
+						e = Math.max(0,e)*clamp((x-7)/21)*clamp((200-x)/17);
+						var k = (y*206+x)*4;
+						pixels[k] = 255;
+						pixels[k+1] = 44+466*e;
+						pixels[k+2] = 9+147*e+275*e*e;
+						pixels[k+3] = 255*ease(e*4.4);
+					}
+				}
+				ctx.putImageData(flame,0,0);
+				g.save(); g.clip(hearth);
+				// Continue the masonry behind the two painted flame tips.
+				g.drawImage(art,87,299,452,340,87,299,452,340);
+				g.drawImage(brick,185,400);
+				g.globalCompositeOperation = "screen";
+				g.drawImage(heat,100,289,412,298);
+				g.restore();
+			}
+			var sparks = [];
+			for (i = 0; i < 31; i++) sparks.push([rand(),rand(),rand()]);
+			function fireplace(flicker, pop) {
+				flames(flicker,pop);
+				g.drawImage(bark,336,551);
+				g.save(); g.globalCompositeOperation = "screen";
+				var power = .37+.14*flicker+.09*pop;
+				light(290,534,272,223,"#ff5a0e",power*.74);
+				light(263,515,142,145,"#ff9b16",power*.57);
+				light(353,626,152,62,"#ff5913",power*.88);
+				for (var j = 0; j < 12; j++) {
+					var x = 215 + j*18, y = 635+10*sin(j*5);
+					light(x,y,28,18,"#ff8619",.22+.21*sin(4*t+j*2)+.18*pop);
+				}
+				g.save();
+				g.clip(new Path2D("M271 573L356 530L418 561L389 615L371 616L360 603L348 606L330 624L307 621L310 605L292 608Z"));
+				g.globalAlpha = .6;
+				g.drawImage(heat,289,533,125,95);
+				g.restore();
+				g.clip(hearth);
+				for (j = 0; j < sparks.length; j++) {
+					var p = sparks[j], age = j < 15 ? (p[0]+t*(.39+p[1]*.37))%1 : ((t+16.5)%21-.24*p[0])/(.67+.62*p[1]);
+					if (age < 0 || age >= 1) continue;
+					x = 201+224*p[2]+age*(19*sin(age*8+j)-24);
+					y = 515+.23*(x-182)-age*(150+p[1]*92);
+					var hot = sin(pi*age)*(.65+.3*sin(j+t*14));
+					light(x,y,6,10,"#ff640a",hot*.64);
+					g.globalAlpha = hot;
+					oval(x,y,.64+p[0],1.33+p[1]*2,"#ffda72");
+				}
+				g.restore();
+			}
+			// The quilt carries the cat. Continue the curl and the headphone
+			// lead behind the left ear before moving it away from the cheek.
+			var curl = part(1121,431,100,129,"M1128 477L1192 446L1210 530L1171 549L1140 530Z",7);
+			var hair = curl.getContext("2d");
+			hair.globalCompositeOperation = "source-atop"; hair.globalAlpha = 1;
+			hair.drawImage(art,1175,350,77,91,1132,455,85,81);
+			hair.strokeStyle = "#a47039"; hair.lineWidth = 1.5;
+			hair.stroke(new Path2D("M1161 450Q1177 467 1170 508"));
+			var quilt = part(716,362,956,579,"M720 882Q746 801 867 746L978 667L1054 615Q1102 554 1158 548L1266 515L1372 458L1497 439L1558 409L1690 429V965H720Z");
+			var body = part(1145,359,406,238,"M1162 552Q1163 502 1192 453Q1217 410 1273 397L1321 384L1360 378L1405 377C1481 384 1524 443 1533 484L1474 515L1433 552Q1357 593 1291 588L1237 556Z");
+			var flank = part(1280,334,283,211,"M1290 386L1321 357L1437 352L1540 423L1542 481L1469 515L1377 495L1310 492Z",10);
+			// The whiskers travel with the muzzle. Extend the striped coat
+			// and the quilt underneath their old position.
+			var coat = part(1293,472,99,81,"M1297 523L1314 491L1361 481L1382 511L1352 535L1307 547Z",10);
+			var stripes = coat.getContext("2d");
+			stripes.globalCompositeOperation = "source-atop"; stripes.globalAlpha = 1;
+			stripes.drawImage(art,1342,441,88,70,1295,473,92,76);
+			var fur = body.getContext("2d");
+			fur.save();
+			fur.clip(new Path2D("M1150 414L1249 386Q1274 416 1285 438Q1313 475 1309 530L1296 573H1153Z"));
+			fur.drawImage(art,1319,382,105,140,1151,391,165,187);
+			fur.fillStyle = "#421a0b55"; fur.fillRect(1151,395,165,161);
+			fur.restore();
+			// Chest fur and tucked paws only come into view when the head rises.
+			function chest() {
+				shape("M1175 551Q1176 474 1228 457L1291 476Q1311 507 1284 544L1251 565Z",fade(1180,509,1302,466,"#af6d38","#7a370f"));
+				shape("M1172 553Q1171 520 1183 511L1183 516L1190 499L1189 507L1203 483L1255 489L1256 509L1260 506L1256 516L1268 512L1260 521L1273 516Q1271 529 1259 542L1262 532L1238 560Z",fade(1200,481,1210,555,"#633419","#ddb079"));
+				shape("M1183 554Q1187 531 1218 536L1235 549L1223 562Z","#b3794d","#633415",1.2);
+				shape("M1223 546Q1249 528 1268 531L1298 514Q1304 529 1291 544L1253 561L1228 558Z",fade(1240,510,1278,557,"#cd8d4a","#843e15"));
+				shape("M1205 554Q1204 539 1219 538Q1224 531 1241 535Q1251 533 1258 542Q1260 550 1266 554Q1247 568 1216 558Z",fade(1230,533,1235,565,"#efc28f","#c08556"),"#7e4925",1.1);
+				shape("M1219 538Q1213 541 1214 550M1234 536Q1225 539 1226 550M1197 541Q1189 543 1190 549",null,"#975d39",1.3);
+				shape("M1266 522Q1277 526 1279 536L1271 519M1279 516Q1293 526 1293 533L1286 514M1281 475L1299 482L1283 486L1297 490L1287 496","#60240d9e");
+			}
+			var kittenHead = part(1173,425,155,148,"M1185 495Q1189 467 1211 455Q1235 440 1259 447C1306 445 1324 480 1301 518L1281 543Q1263 566 1249 560L1238 557L1229 553L1214 550Q1180 548 1185 495Z");
+			var far = part(1135,443,91,89,"M1139 487Q1177 479 1199 465L1213 500L1190 518Q1161 510 1139 487Z");
+			var near = part(1226,386,62,90,"M1234 461Q1233 388 1247 399Q1277 415 1281 455L1261 468Z");
+			var rim = part(1080,524,222,91,"M1090 598C1142 540 1192 536 1242 564L1284 595L1289 611H1085Z",3);
+			var stitch = rim.getContext("2d");
+			stitch.globalCompositeOperation = "source-atop"; stitch.globalAlpha = 1;
+			stitch.drawImage(art,1112,576,162,41,1102,540,176,54);
+			var tip = part(1243,495,220,114,"M1259 568L1283 550L1311 536L1358 519L1421 511L1459 519L1424 559L1323 591L1270 589Z",5);
+			function eye(x,y,a,w,open,look) {
+				if (open < .012) return;
+				g.save(); g.translate(x,y); g.rotate(a); g.scale(w/15,w/15);
+				g.globalAlpha = ease(open*8);
+				oval(0,-2,17.9,5.1,a ? "#b06a33" : "#b8773d");
+				g.rotate((a ? .27 : -.2)*open);
+				var lid = new Path2D();
+				lid.moveTo(-15,0);
+				lid.bezierCurveTo(-6,-5-9*open,9,-5-9*open,15,0);
+				lid.bezierCurveTo(9,-5+15*open,-10,-5+15*open,-15,0);
+				g.save(); g.clip(lid);
+				g.fillStyle = fade(0,-10,0,8,"#281911","#d59548");
+				g.fillRect(-17,-15,35,32);
+				var cx = -3.6+look;
+				oval(cx,0,12,13,"#805628");
+				oval(cx,2,11.5,11,"#b4803b");
+				oval(cx,1,8.5,11,"#22140e");
+				oval(cx-3.1,-3,2.2+.28*sin(7.3*t),1.9,"#ffe3a8");
+				oval(cx+2.4,3.3,1.2,.72,"#ea9858");
+				oval(cx-1,-6,.8,.84,"#ffffda");
+				g.restore();
+				var line = new Path2D();
+				line.moveTo(-15,0); line.bezierCurveTo(-6,-5-9*open,9,-5-9*open,15,0);
+				shape(line,null,"#35160d",2);
+				g.restore();
+			}
+			function kitten(breathe) {
+				// A pop startles the kitten once every three fire cues.
+				var phase = (t+58.5)%63;
+				var raise = ease((phase-.45)/1.76)*ease((8.4-phase)/2.37);
+				var ears = ease(phase/.51)*ease((8.9-phase)/1.45);
+				var open = ease((phase-.16)/.95)*ease((7.36-phase)/1.34);
+				open *= 1-ease((phase-3.8)/.39)*ease((4.99-phase)/.57);
+				var shift = ease((phase-2.75)/1.12)*ease((6.7-phase)/1.4);
+				var flex = sin(2.13*t+.27*sin(.93*t))+.12*sin(t*4.26);
+				var twitch = (t+4.2)%10.5-9.2;
+				var flick = Math.exp(-42*twitch*twitch)-.37*Math.exp(-56*(twitch-.26)*(twitch-.26));
+				g.save();
+				g.translate(1672,941); g.scale(1,1+.018*breathe);
+				g.translate(-1672,-941);
+				g.drawImage(curl,1121,431);
+				g.drawImage(quilt,716,362);
+				g.drawImage(body,1145,359);
+				chest();
+				g.save();
+				pose(1477,520,.013*flex,0,-1.4*flex);
+				g.translate(1411,522); g.scale(1+.007*flex,1+.034*flex); g.translate(-1411,-522);
+				g.drawImage(flank,1280,334);
+				g.drawImage(coat,1293,472);
+				g.restore();
+				g.save();
+				pose(1438,526,.012*flex+.019*shift);
+				g.drawImage(tip,1243,495);
+				g.restore();
+				g.save();
+				light(1230-9*raise,543-33*raise,98,56,"#250a03",.62-.18*raise);
+				g.globalAlpha = 1;
+				g.drawImage(rim,1080,524);
+				pose(1250,501,.473*raise+.035*shift+.011*flex,-18*raise-4*shift,-34*raise-3*shift-1.2*flex);
+				g.save(); pose(1199,488,.245*ears+.15*flick);
+				g.drawImage(far,1135,443); g.restore();
+				g.drawImage(kittenHead,1173,425);
+				g.save(); pose(1251,448,-.23*ears+.23*flick);
+				g.drawImage(near,1226,386); g.restore();
+				eye(1221,533,0,14,open,-1.3*shift);
+				eye(1260.5,504,-1.17,16,open,1.1-1.3*shift);
+				g.globalAlpha = .4;
+				shape("M1271 538Q1304 502 1346 502M1272 540Q1313 515 1342 525M1270 543Q1306 531 1325 539M1218 549Q1194 533 1166 533M1220 550Q1182 541 1167 555",null,"#ffe3bc",.9);
+				g.restore();
+				g.restore();
+			}
+			var listener = part(773,208,450,414,"M787 439L858 308L932 248Q1031 219 1159 265L1209 399L1172 467L1131 490L1154 548L1090 587L1046 606L952 573L895 535L805 515Z",11);
+			var locks = part(686,370,182,234,"M701 465L792 401L840 376L846 514L737 594L708 564Z",12);
+			var smile = part(982,499,90,74,"M985 552Q1011 519 1058 503L1069 551L1039 571L999 567Z",9);
+			var lashes = part(972,399,83,72,"M979 443L1036 405L1047 445L994 468Z",8);
+			var brow = part(949,377,72,73,"M949 420L994 382L1013 398L965 447Z",7);
+			function listenerAtRest(breathe, sigh) {
+				// Her cheek stays on her hand. A deeper breath rolls her head
+				// a little farther into the pillow before the curls settle.
+				var dream = (t+7)%27;
+				var flutter = ease((dream-9)/.41)*ease((10.7-dream)/1.15);
+				g.save();
+				pose(938,549,-.008*breathe+.027*sigh,.42*breathe-2.4*sigh,1.28*sigh-1.1*breathe);
+				g.drawImage(listener,773,208);
+				g.save();
+				pose(821,423,.019*sin(t*1.2-.57)-.039*sigh);
+				g.drawImage(locks,686,370);
+				g.restore();
+				g.drawImage(smile,982,499+1.6*sigh);
+				if (flutter) {
+					g.drawImage(lashes,972,399+flutter*(1.6+.7*sin(21*t)));
+					g.drawImage(brow,949-2*flutter,377+2.7*flutter);
+				}
+				g.globalCompositeOperation = "screen";
+				light(1113,382,95,105,"#ffbd60",.04+.11*beat.bass);
+				g.restore();
+			}
+			return function () {
+				var pop = Math.exp(-16*Math.pow((t+17.1)%21-.88,2));
+				var flicker = .53*sin(t*4.07)+.31*sin(t*7.3+.73*sin(t*1.1))+.2*cos(t*12.11)+.19*sin(t*17.23);
+				g.save(); g.scale(640/1672,360/941);
+				var p = (t+10)%32;
+				var sigh = ease((p-23)/2.2)*ease((30-p)/4);
+				var cycle = 1.2*t+.22*sin(t*.33);
+				var breathe = .54+.45*sin(cycle)+.09*sin(2*cycle)+.57*sigh;
+				fireplace(flicker,pop);
+				listenerAtRest(breathe,sigh);
+				kitten(breathe);
+				vapour(553,728,1.05);
+				g.save(); g.globalCompositeOperation = "screen";
+				var glow = .24+.081*flicker+.062*pop;
+				light(265,488,565,538,"#ff8d28",glow*.44);
+				light(510,741,300,202,"#ff8c36",glow*.5);
+				light(817,525,442,390,"#ff9c44",glow*.57);
+				light(940,511,187,142,"#ff8824",glow*.56);
+				light(977,689,379,178,"#ff8636",glow*.36);
+				light(1156,507,348,275,"#ff9548",glow*.4);
+				light(512,829,72,19,"#ffA343",glow*.51);
+				light(678,103,72,98,"#ff9a35",.15+.083*sin(7*t)+.066*beat.high);
+				light(983,203,80,102,"#ff9934",.18+.067*cos(6.33*t)+.055*beat.bass);
+				g.restore();
+				g.restore();
+			};
 		}
+
 		function rail() {
 			g.save();
 			g.clip(new Path2D("M6 0L306 0L358 33L358 203L324 221L316 242L6 290Z"));
@@ -1367,9 +1804,13 @@
 			outdoors();
 			if (atlas) {
 				if (!atlas.naturalWidth) return atlas.complete;
-				if (!foreground) foreground = id === "gym" ? treadmill() : id === "novel" ? herbarium() : nightTrain();
+				if (!foreground) foreground = id === "gym" ? treadmill() : id === "novel" ? herbarium() : id === "sketch" ? paris() : nightTrain();
 				foreground();
 				return true;
+			}
+			if (id === "fireside") {
+				if (!foreground) foreground = emberBlanket();
+				foreground(); return true;
 			}
 			if (id === "feed") {
 				if (!readPhone) readPhone = phoneListener();
@@ -1377,9 +1818,7 @@
 			}
 			portrait();
 			accents();
-			if (id === "sketch") sketch();
 			if (id === "workshop") compose();
-			if (id === "fireside") fire();
 			return true;
 		};
 	};

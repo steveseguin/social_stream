@@ -1,0 +1,95 @@
+// Optional settings for Compact, Vertical and Spotlight chat. Leave the theme's
+// own rules in charge of any property the viewer hasn't chosen.
+(function () {
+    "use strict";
+    var params = new URLSearchParams(location.search);
+    var preset = params.get("style") || "";
+    var spotlight = !!document.getElementById("overlay");
+    var row = spotlight ? "#chat .row" : "#message-list-wrapper .message";
+    var text = row + (spotlight ? " .body" : " .text");
+    var name = row + (spotlight ? " .sender" : " .name");
+    var icon = row + (spotlight ? " .source" : " .source-icon");
+    var css = "";
+
+    function set(selector, property, value) {
+        if (value) css += selector + "{" + property + ":" + value + " !important}";
+    }
+    function color(key) {
+        var value = params.get(key);
+        return /^#[0-9a-f]{6}$/i.test(value) ? value : "";
+    }
+    function pixels(key, min, max) {
+        var value = params.get(key);
+        return /^\d+$/.test(value) && +value >= min && +value <= max ? +value + "px" : "";
+    }
+    function size(selector, value) {
+        set(selector, "width", value);
+        set(selector, "height", value);
+    }
+
+    var fill = color("chatbg");
+    var ink = color("chattext");
+    var byline = color("chatname");
+    if (fill) {
+        // Keep amounts and labels legible when a light theme is given a dark fill
+        // or vice versa. Respect explicit text and name colors.
+        var rgb = fill.slice(1).match(/../g).map(function (part) {
+            var c = parseInt(part, 16) / 255;
+            return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+        });
+        var light = rgb[0] * 0.2126 + rgb[1] * 0.7152 + rgb[2] * 0.0722 > 0.18;
+        ink = ink || (light ? "#101218" : "#ffffff");
+        byline = byline || (spotlight && color("namecolor")) || ink;
+        set(row, "color", ink);
+        set(row + " .donation," + row + " .membership," + row + " .tag", "color", byline);
+        set(row + " .quote," + row + " .combo", "color", ink);
+        set(row + " .name-pill," + row + " .donation," + row + " .membership", "background", "transparent");
+        var opacity = params.get("chatopacity");
+        if (/^\d+$/.test(opacity) && +opacity <= 100) {
+            fill += ("0" + Math.round(255 * opacity / 100).toString(16)).slice(-2);
+        }
+        set(row, "background", fill);
+    }
+    set(text, "color", ink);
+    set(name, "color", byline);
+    set(name, "font-size", pixels("chatnamesize", 8, 72));
+    if (params.has("chatbold")) set(text, "font-weight", "700");
+    var shadow = params.get("chatshadow");
+    if (shadow === "off" || shadow === "on") {
+        set(name + "," + text, "text-shadow", shadow === "off" ? "none" : "0 1px 3px #000b");
+    }
+    size(row + " .avatar", pixels("chatavatar", 12, 96));
+    size(icon, pixels("chaticonsize", 8, 64));
+    if (params.has("chatsquare")) set(row + " .avatar", "border-radius", "0");
+
+    var card = row + ":not(.hidden)";
+    set(card, "border-radius", pixels("chatradius", 0, 60));
+    set(card, spotlight || preset.indexOf("scene-") === 0 ? "margin-top" : "margin-bottom", pixels("chatgap", 0, 60));
+    var padding = pixels("chatpadding", 0, 48);
+    if (padding) {
+        // Keep the right margin reserved for the companion or seasonal motif.
+        set(card, "padding-top", padding);
+        set(card, "padding-bottom", padding);
+        set(card, "padding-left", padding);
+        if (preset.indexOf("art-") !== 0 && !/^(cats|spring|summer|hearts|lunar)$/.test(preset)) {
+            set(card, "padding-right", padding);
+        }
+    }
+    var border = pixels("chatborder", 0, 6);
+    if (border) set(card, "border", border + " solid " + (color("chatedge") || "#ffffff"));
+
+    var motion = params.get("chatmotion");
+    if (motion === "off") {
+        set("#message-list-wrapper," + row, "transition", "none");
+        set(row + "," + row + " *", "animation", "none");
+    } else if (motion === "fast" || motion === "slow") {
+        css += "@media (prefers-reduced-motion: no-preference){";
+        set("#message-list-wrapper," + card + ":not(.fading)", "transition-duration", motion === "fast" ? "160ms" : "620ms");
+        css += "}";
+    }
+    if (css) {
+        var style = document.createElement("style");
+        style.textContent = css;
+        document.head.appendChild(style);
+    }
+})();

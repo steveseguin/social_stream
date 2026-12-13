@@ -32,7 +32,7 @@
 		{ id: "maple", name: "Maple tea (Acoustic guitar)", bpm: 80, tags: "nature autumn cozy cat", focus: 0.88, ear: [531, 111, 18, "#ffb33c"] },
 		{ id: "diner", name: "Last booth (Blues rock)", bpm: 106, tags: "retro neon rain night", focus: 0.16, ear: [124, 110, 25, "#ff3838"] },
 		{ id: "sakura", name: "Cherry sky (J-pop)", bpm: 128, tags: "spring city nature", focus: 0.146, ear: [99, 118, 39, "#ff97c4"] },
-		{ id: "sketch", name: "Paris in pencil (Chamber pop)", bpm: 79, tags: "drawing artist sketchbook work study summer", focus: 0.716, ear: [155, 127, 33, "#ff983a"] },
+		{ id: "sketch", name: "Paris in pencil (Chamber pop)", bpm: 79, tags: "drawing artist sketchbook work study summer bird", focus: 0.675, ear: [0, 0, 0, "#ff983a"] },
 		{ id: "workshop", name: "First take (Future soul)", bpm: 103, tags: "studio piano keyboard producer night work", focus: 0.302, ear: [131, 99, 31, "#ffa5df"] },
 		{ id: "gym", name: "Morning miles (Dance)", bpm: 128, tags: "exercise treadmill running workout sunrise", focus: 0.464, ear: [0, 0, 0, "#ff9a54"] },
 		{ id: "novel", name: "The herbarium (Chamber folk)", bpm: 84, tags: "reading book research study cat spring", focus: 0.765, ear: [0, 0, 0, "#ffd070"] },
@@ -72,7 +72,7 @@
 				art.onerror = null;
 				art.src = "thumbs/listening/" + scene.id + ".webp";
 			};
-			var layered = scene.id === "gym" || scene.id === "novel" || scene.id === "sleeper";
+			var layered = scene.id === "gym" || scene.id === "novel" || scene.id === "sleeper" || scene.id === "sketch";
 			var poster = !SSO.listeningMotion && layered;
 			if (poster) art.onerror();
 			else art.src = "scenery/listening/" + scene.id + ".webp";
@@ -540,9 +540,6 @@
 					"M161 91L176 84L202 105L165 114Z",
 					"M163 97Q174 105 195 102Q181 109 166 101Z");
 				break;
-			case "sketch":
-				blink(219, 134, "#b46b3f", "M161 83L192 98L170 118Z", "M162 89Q183 110 203 108Q178 116 165 101Z");
-				break;
 			}
 			if (scene.id === "redline") {
 				g.globalAlpha = fade(0.15 + 0.77 * bass);
@@ -834,10 +831,6 @@
 				g.restore();
 				light(28, 115, 73, 84, "#ffad51", .1 + .08 * bass);
 				break;
-			case "sketch":
-				drift("#fff4c3", 106);
-				flight(506, 32, 117, 2.7);
-				break;
 			case "novel":
 				flight(92, 112, 242, 3.2);
 				mask("M170 189H364V232L250 266H184L231 238Z");
@@ -850,9 +843,8 @@
 				break;
 			case "fireside":
 				g.save(); g.translate(474, 0);
-				mask("M5 0H28V77H5ZM34 0H70V75H35ZM89 0H134V63H88ZM144 0H168V54H144ZM36 88L70 84V116L36 133ZM88 80L135 72V97L88 120Z");
+				mask("M5 0H27V25L5 31ZM5 36L28 29V81L5 86ZM34 0H70V7L34 21ZM34 26L70 14V76L34 81ZM87 12L134 0V61L87 72ZM141 0H166V58L141 61ZM5 94L28 90V112L5 119ZM34 87L70 82V120L34 131ZM87 79L134 69V108L87 119ZM141 67L166 64V97L141 105Z");
 				snow(177, 139); g.restore(); g.restore();
-				steam(209, 280, 48);
 				break;
 			case "gym":
 				flight(139, 113, 354, 3.42);

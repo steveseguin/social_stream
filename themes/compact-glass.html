@@ -302,6 +302,7 @@ body.ultra .content-img {
         <div id="spacer" style="height: 2200px; width: 100%;"></div>
     </div>
 </div>
+<script src="../shared/config/chat-overlay-style.js"></script>
 <script>
     var urlParams = new URLSearchParams(window.location.search);
     var SERVER_EXCLUSIVE_TRANSPORT_VERSION = "3.52.0";
@@ -362,6 +363,8 @@ body.ultra .content-img {
     if (homepageStyle && urlParams.get("motion") === "off") motionQuery = "all";
     if (timberStyle) motionQuery = urlParams.get("physics") === "0" ? "all" : "not all";
     if (studioStyle && (urlParams.get("motion") === "off" || urlParams.get("chatart") === "still")) motionQuery = "all";
+    var chatMotion = urlParams.get("chatmotion");
+    if (chatMotion === "off") motionQuery = "all";
     var reducedCardMotion = stackedCards && window.matchMedia(motionQuery);
     var cardSlide;
     if (stackedCards) document.body.classList.add("liquid-cards", glassStyle);
@@ -481,7 +484,8 @@ body.ultra .content-img {
     const requestedLimit = urlParams.has("limit") ? parseInt(urlParams.get("limit")) : defaultLimit;
     const MAX_MESSAGES = stackedCards && !(requestedLimit > 0) ? defaultLimit : requestedLimit;
     var kinetic = kineticStyle && createKineticChat(glassStyle, chatContainer, messageListWrapper, reducedCardMotion, reversed);
-    var kineticPreview = kinetic && urlParams.has("preview") && !urlParams.get("session");
+    var galleryPreview = urlParams.get("preview") === "gallery" && !urlParams.has("session");
+    var kineticPreview = !galleryPreview && kinetic && urlParams.has("preview") && !urlParams.get("session");
     var studio = null;
     var studioPreview = studioStyle && urlParams.has("preview") && !urlParams.get("session");
     if (studioStyle) {
@@ -495,7 +499,16 @@ body.ultra .content-img {
                     delete row.studioPayload;
                 }
             });
-            if (studioPreview) studio.preview(addMessageToOverlay);
+            if (studioPreview) {
+                if (galleryPreview) {
+                    var index = 0;
+                    studio.preview(function (data) {
+                        data.chatimg = "../media/user" + (index++ % 3 + 1) + ".jpg";
+                        if (index % 3 === 2) data.chatbadges = ["../icons/bot.png"];
+                        addMessageToOverlay(data, "preview");
+                    });
+                } else studio.preview(addMessageToOverlay);
+            }
         };
         document.head.appendChild(studioScript);
     }
@@ -955,19 +968,19 @@ body.ultra .content-img {
             if (kinetic && donation) frames.push({ transform: "translateY(" + (reversed ? 7 : -7) + "px)", offset: .65 });
             frames.push({ transform: "none" });
             cardSlide = messageListWrapper.animate(frames,
-                { duration: kinetic && donation ? 460 : 360, easing: "cubic-bezier(.22,.75,.22,1)" });
+                { duration: chatMotion === "fast" ? 160 : chatMotion === "slow" ? 620 : kinetic && donation ? 460 : 360, easing: "cubic-bezier(.22,.75,.22,1)" });
         }
         adjustMessageWrapperScroll();
     }
     // --- WebRTC bridge (hidden VDO.Ninja iframe) ---
     var homepagePreview = homepageStyle && urlParams.has("preview") && !urlParams.get("session");
-    if (homepagePreview) {
+    if (homepagePreview || (galleryPreview && !studioStyle)) {
         var sample = document.createElement("script");
-        sample.src = "../docs/js/chat-demo.js";
-        sample.onload = function () { window.previewHomepageChat(addMessageToOverlay); };
+        sample.src = "../docs/js/chat-demo.js?v=gallery";
+        sample.onload = function () { window.previewHomepageChat(addMessageToOverlay, galleryPreview); };
         document.head.appendChild(sample);
     } else if (studioPreview) {
-        document.body.classList.add("studio-preview");
+        if (!galleryPreview) document.body.classList.add("studio-preview");
     } else if (kineticPreview) {
         document.body.classList.add("kinetic-preview");
         kinetic.preview(addMessageToOverlay);
@@ -1007,7 +1020,7 @@ body.ultra .content-img {
             }
         });
     }
-    if (!homepagePreview && !kineticPreview && !studioPreview && (urlParams.has("server") || urlParams.has("server2"))) {
+    if (!galleryPreview && !homepagePreview && !kineticPreview && !studioPreview && (urlParams.has("server") || urlParams.has("server2"))) {
         serverURL = urlParams.get("server") || urlParams.get("server2") || serverURL;
         socketserver = new WebSocket(serverURL);
         setupSocket();
