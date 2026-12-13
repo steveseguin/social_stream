@@ -808,6 +808,7 @@
 				el.className = "so " + c.style;
 				void el.offsetWidth;
 				el.className = "so " + c.style + " on";
+				if (window.SSNSound) SSNSound.cue(c.playon === "raid" ? "champion" : "welcome", 1800);
 				var t = el.querySelector(".so-t");
 				SSO.fontsReady(illustrated ? fitSticker : function () { var room = (root.clientWidth || 1280) * 0.92; if (t.scrollWidth > room) { el.style.fontSize = Math.max(20, c.fontsize * room / t.scrollWidth) + "px"; } });
 				rain();
@@ -977,7 +978,10 @@
 			}
 			var i0;
 			if (c.mode === "always") { for (i0 = 0; i0 < c.amount; i0++) { insert(make(false)); } }
-			function burst() { for (var i = 0; i < c.amount && pieces.length < 900; i++) { insert(make(true)); } }
+			function burst() {
+				if (window.SSNSound) SSNSound.cue(null, 2000);
+				for (var i = 0; i < c.amount && pieces.length < 900; i++) { insert(make(true)); }
+			}
 			if (c.mode === "burst") {
 				burst();
 				setInterval(burst, Math.max(5, ctx && ctx.preview ? 8 : c.every) * 1000);

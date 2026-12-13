@@ -218,6 +218,7 @@
             if (now >= reveal) begin(now);
         } else if (winners.length === 3 || (now >= deadline && !K.hasQueuedChatBefore(deadline))) {
             reveal = now + 5300;
+            if (window.SSNSound) SSNSound.cue(winners.length ? "answer" : "reveal");
             K.awardRound(winners);
         }
         K.fx.update(dt);

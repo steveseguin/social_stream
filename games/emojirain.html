@@ -13,6 +13,7 @@
     <meta property="og:description" content="Turn the emojis in chat into a colorful downpour.">
     <meta name="description" content="Turn the emojis in chat into a colorful downpour.">
     <meta name="robots" content="noindex">
+<script data-game="emojirain" src="../shared/overlay-audio.js?v=1"></script>
 <script src="../js/local-server-url.js"></script>
 
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -269,6 +270,7 @@
 
         // Create emoji burst effect
         function createEmojiBurst(emoji, x, y) {
+            if (window.SSNSound) SSNSound.cue("bubbles", 1350);
             const unit = Math.min(innerWidth, innerHeight);
             const reach = unit * 0.34;
             const edge = unit * 0.4;

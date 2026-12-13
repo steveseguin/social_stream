@@ -589,6 +589,23 @@ document.addEventListener("DOMContentLoaded", function () {
 			help.textContent = field.help;
 			wrap.appendChild(help);
 		}
+		if (field.listen || field.listenClip) {
+			wrap.classList.add("with-listen");
+			var listen = document.createElement("button");
+			listen.type = "button";
+			listen.className = "btn small";
+			listen.textContent = "Listen";
+			listen.setAttribute("aria-label", "Preview " + field.label);
+			listen.setAttribute("aria-pressed", "false");
+			listen.addEventListener("click", function () {
+				SSNSound.listen(listen, SSNSound.scene(def.id, cfg), field.listen || field.listenClip, cfg);
+			});
+			if (field.listenClip) {
+				listen.disabled = !value;
+				sel.addEventListener("change", function () { listen.disabled = !sel.value; });
+			}
+			wrap.appendChild(listen);
+		}
 		return wrap;
 	}
 
@@ -734,6 +751,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
 	var timer;
 	function update(now) {
+		if (window.SSNSound) SSNSound.stopListen();
 		// Keep the upload available in the form, but out of shared links when another picture is selected.
 		var settings = cfg;
 		if (cfg.picture != null && cfg.picture !== "custom" && cfg.image) {

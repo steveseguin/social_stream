@@ -8,7 +8,7 @@
 	SSO.register({
 		id: 'seasonalvisitor', name: 'Seasonal corner visitors', category: 'corners',
 		description: 'A visitor appears in one lower corner, finishes a little task and slips away.',
-		size: [1920, 1080], libs: ['games/seasonal-visitors.js?v=2'],
+		size: [1920, 1080], libs: ['games/seasonal-visitors.js?v=cd782500e8'],
 		sizeFor: function (c, thumb) { return SSO.kit.stageSize(c, thumb); },
 		fields: [
 			{ key: 'visitor', label: 'Visitor', type: 'select', group: 'Decoration', default: 'mouse', options: [['mouse', 'Christmas mouse'], ['turkey', 'Cranberry turkey']] },

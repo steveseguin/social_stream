@@ -226,6 +226,7 @@
 	function reveal() {
 		var s = cur.s, m = s.mult, x = gx(360), y = gy(RY), quick = cur.sp > 1 ? Math.min(cur.sp, 1.6) : 1;
 		cur.shown = true; cur.at = cur.t;
+		if (window.SSNSound) SSNSound.cue(m >= 10 ? "bonus" : m ? "coins" : "slot");
 		if (!m) { cur.hold = 0.7 / cur.sp; return; }
 		cur.hold = (m >= 50 ? 4 : m >= 25 ? 3 : m >= 10 ? 2.2 : m >= 5 ? 1.6 : 1.3) / quick;
 		recent.unshift({ p: cur.p, name: s.name, payout: s.payout, mult: m, sym: s.reels[0] });

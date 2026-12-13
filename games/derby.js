@@ -240,6 +240,7 @@
 					if (t < race.T[k] + 0.5) {
 						y = L.lanes[k] + L.h / 2;
 						K.fx.spark(L.xf, y, '#ffffff', 8, 380, 6, 0.5);
+						if (n === 0 && window.SSNSound) SSNSound.cue("finish");
 						if (n === 0) { K.fx.burst(L.xf, y, null, 50, 720); K.shake(st, 8); }
 					}
 				} else if (!race.done[k] && t > 0 && !K.calm && Math.random() < dt * 5) K.fx.spark(L.xs + (L.xf - L.xs) * race.pos[k] - L.D * 0.4, L.lanes[k] + L.h / 2 + L.D * 0.38, '#cfd8ea', 1, 70, 5, 0.35);

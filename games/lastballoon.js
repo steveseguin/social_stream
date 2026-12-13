@@ -491,6 +491,7 @@
 		pops.push({ x: b.wx, y: b.wy, t: 0 });
 		loose.push({ x: b.wx, y: b.wy + KNOT, vy: -60, t: 0 });
 		K.fx.burst(sx(b.wx), sy(b.wy), b.color, 20, 560 * L.sk);
+		if (window.SSNSound) SSNSound.cue("puff");
 		K.fx.spark(sx(b.wx), sy(b.wy), '#ffffff', 10, 520 * L.sk, 6, 0.4);
 		K.shake(st, 7);
 		rig.om += (b.wx < rig.hx ? 1 : -1) * 1.5 + K.rand(-0.3, 0.3);
@@ -526,6 +527,7 @@
 		clearVotes(k);
 	}
 	function win() {
+		if (window.SSNSound) SSNSound.cue("win");
 		var list = Object.keys(round).map(function (k) { return round[k]; }).sort(function (a, b) { return b.pts - a.pts || a.at - b.at; }), w;
 		phase = 'won'; phaseT = 0; ended = 'won'; locked = ''; wins++;
 		mvp = solver ? round[solver.key] : list[0];

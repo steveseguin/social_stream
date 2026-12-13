@@ -457,6 +457,7 @@
 				if (c.y >= floorY + 16 * u) { c.y = floorY + 16 * u; c.state = 1; c.t = 0; K.fx.burst(c.x, floorY, '#ecd9a4', 16, 300 * u); }
 			} else if (c.state === 1 && c.t > 0.5) {
 				c.state = 2; c.t = 0;
+				if (window.SSNSound) SSNSound.cue("bubbles");
 				K.fx.burst(c.x, c.y - 90 * u * c.s, K.gold, c.coins, 640 * u); K.fx.spark(c.x, c.y - 90 * u * c.s, '#fff3b0', 26, 560 * u, 6 * u, 0.9);
 			} else if (c.state === 2) {
 				if (clock > c.next) {

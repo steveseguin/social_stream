@@ -23,6 +23,8 @@
 /cloud export-ignore
 /media/creator-pack export-ignore
 /audio/packs/**/*.wav export-ignore
+/audio/studio/music/** export-ignore
+/audio/studio/ambience/** export-ignore
 /AGENTS.md export-ignore
 /CLAUDE.md export-ignore
 /TODO.md export-ignore

@@ -7,7 +7,7 @@
 
 .navigation.sticky {
     position: fixed;
-    top: 80px; /* Adjust based on header height */
+    top: 76px; /* Match the site header. */
     left: 0;
     right: 0;
     width: 100%;
@@ -332,7 +332,26 @@ img {
     color: var(--primary-color);
 }
 
-/* Mobile adjustments */
+#commands-nav .container { padding-top: 0; padding-bottom: 0; }
+
+/* Keep the sticky section links to one row on phones, including landscape. */
+@media (max-width: 768px), (max-height: 560px) {
+    #commands-nav .nav-links {
+        flex-wrap: nowrap;
+        justify-content: flex-start;
+        overflow-x: auto;
+        padding: .8rem .5rem;
+        gap: .6rem;
+        scrollbar-width: thin;
+    }
+    #commands-nav .nav-link {
+        flex: 0 0 auto;
+        white-space: nowrap;
+        padding: .6rem 1.2rem;
+        min-height: 42px;
+    }
+}
+
 @media (max-width: 768px) {
     .command-nav-links {
         flex-wrap: nowrap;
@@ -386,7 +405,7 @@ img {
 /* Feature Highlights */
 .feature-highlights {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
     gap: 2rem;
     margin: 2rem 0;
 }
@@ -467,7 +486,7 @@ img {
 /* API Methods */
 .api-methods {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
     gap: 2rem;
     margin: 2rem 0;
 }
@@ -549,7 +568,7 @@ img {
 .command-table th,
 .command-table td {
     padding: 1rem;
-    text-align: left;
+    text-align: start;
     border-bottom: 1px solid var(--border-color);
 }
 
@@ -565,6 +584,32 @@ img {
 
 .command-table tr:hover {
     background-color: var(--background-card);
+}
+
+@media (max-width: 600px) {
+    #bot-commands td:first-child code { white-space: nowrap; }
+    .command-table-responsive thead {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+    }
+    .command-table-responsive table,
+    .command-table-responsive tbody,
+    .command-table-responsive tr,
+    .command-table-responsive td { display: block; }
+    .command-table-responsive tr { padding: 1rem 0; border-bottom: 1px solid var(--border-color); }
+    .command-table-responsive td { padding: .3rem 0; border: 0; font-size: 14px; }
+    .command-table-responsive td:first-child code { font-size: 14px; font-weight: 600; }
+    .command-table-responsive td:last-child code {
+        display: block;
+        padding: .6rem .8rem;
+        overflow-wrap: anywhere;
+        direction: ltr;
+        text-align: left;
+        font-size: 13px;
+    }
 }
 
 /* sandbox */

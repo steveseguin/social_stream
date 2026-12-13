@@ -13,6 +13,7 @@
     <meta property="og:description" content="Dig at grid coordinates to uncover buried treasure.">
     <meta name="description" content="Dig at grid coordinates to uncover buried treasure.">
     <meta name="robots" content="noindex">
+<script data-game="treasurehunt" src="../shared/overlay-audio.js?v=1"></script>
 <script src="../js/local-server-url.js"></script>
 
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -892,6 +893,7 @@
     }
 
     function foundTreasure(username, treasure, cell, playerKey = username) {
+        if (window.SSNSound) SSNSound.cue("coins", 1350);
         // Show treasure
         cell.querySelector('.mark').textContent = treasure.emoji;
         cell.classList.add('treasure');

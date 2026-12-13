@@ -8617,6 +8617,7 @@
 
 			// Keep speech pause state with buffered chat without changing message payloads.
 			var dockTtsArrivals = new WeakMap();
+			var liteTestSenders = urlParams.has("litetest") ? new WeakMap() : null;
 			function rememberDockTtsArrival(data, original) {
 				if (TTS.ttscommand && data && typeof data === "object" && !dockTtsArrivals.has(data)) {
 					var serial = original && dockTtsArrivals.has(original) ? dockTtsArrivals.get(original) : (TTS.paused ? -1 : TTS.pauseSerial);
@@ -9965,6 +9966,10 @@
 								if (dockReactionLayers && isDockReaction(remotePayload)) {
 									displayDockReaction(remotePayload, dockReactionLayers.get(room));
 									return;
+								}
+								if (liteTestSenders && remotePayload && remotePayload.raw && remotePayload.raw.test === true &&
+									/^test-\d+-\d+$/.test(remotePayload.id) && iframe.connectedPeers[e.data.UUID] === "SocialStream") {
+									liteTestSenders.set(remotePayload, { frame: iframe, peer: e.data.UUID });
 								}
 								var remoteExecution = executeRemoteControlDockRequest(remotePayload);
 								if (!remoteExecution.skip && isVersionedRemoteControlRequest(remotePayload) && remotePayload.get) {
@@ -13542,6 +13547,12 @@
 					if (!node.classList.contains("hidden")) {
 						var style = window.getComputedStyle(node);
 						if (style.visibility !== "hidden" && style.display !== "none") {
+							// Only confirm a new Lite preview to the peer that sent it.
+							if (liteTestSenders && liteTestSenders.has(data) && !reloaded && node.isConnected) {
+								var sender = liteTestSenders.get(data);
+								liteTestSenders.delete(data);
+								sender.frame.contentWindow.postMessage({ sendData: { liteTestRendered: data.id }, type: "rpcs", UUID: sender.peer }, "*");
+							}
 							if (odd) {
 								if (bubble && largeavatar) {
 									node.querySelector(".hl-rightside").classList.add("odd");

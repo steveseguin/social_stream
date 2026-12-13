@@ -5,8 +5,8 @@
   --settings-card-shadow: var(--shadow-sm, 0 6px 18px rgba(15, 23, 42, 0.08));
   --settings-card-shadow-dark: 0 6px 18px rgba(0, 0, 0, 0.45);
   --settings-muted: rgba(60, 64, 67, 0.8);
-  --settings-accent: var(--accent-color, #0078ff);
-  --settings-accent-bg: rgba(0, 120, 255, 0.12);
+  --settings-accent: var(--primary-color);
+  --settings-accent-bg: var(--accent-soft);
   --settings-border-radius: 16px;
 }
 
@@ -15,6 +15,7 @@
   flex-direction: column;
   gap: 2.5rem;
   padding-bottom: 4rem;
+  overflow-wrap: anywhere;
 }
 
 .reference-tabs {
@@ -42,10 +43,10 @@ body.dark-mode .reference-tabs {
   border: 1px solid transparent;
   border-radius: 999px;
   padding: 0.65rem 1.4rem;
-  font-size: 0.95rem;
+  font: inherit;
+  font-size: 1.45rem;
   font-weight: 600;
   letter-spacing: 0.03em;
-  text-transform: uppercase;
   background: rgba(59, 130, 246, 0.12);
   color: inherit;
   cursor: pointer;
@@ -59,48 +60,28 @@ body.dark-mode .reference-tabs {
 
 .tab-button.is-active {
   background: var(--settings-accent);
-  color: #ffffff;
-  box-shadow: 0 12px 30px rgba(37, 99, 235, 0.35);
+  color: var(--on-primary);
+  box-shadow: var(--shadow-sm);
 }
 
-body.dark-mode .tab-button {
+body.dark-mode .tab-button:not(.is-active) {
   background: rgba(96, 165, 250, 0.18);
   border-color: rgba(148, 163, 184, 0.2);
-}
-
-body.dark-mode .tab-button.is-active {
-  background: #60a5fa;
-  border-color: #60a5fa;
-  color: #0f172a;
 }
 
 body.dark-mode {
   --settings-muted: rgba(203, 213, 225, 0.78);
 }
 
-.tab-hint {
-  margin: 0;
-  line-height: 1.6;
-}
-
-.tab-hint code,
-.panel-intro code {
-  font-size: 0.95em;
-}
-
-.reference-panel {
+.reference-panel:not([hidden]) {
   display: flex;
   flex-direction: column;
   gap: 1.75rem;
 }
 
-.panel-intro {
-  line-height: 1.6;
-}
-
 .panel-context {
   margin: 0;
-  font-size: 0.95rem;
+  font-size: 1.45rem;
   color: var(--settings-muted);
 }
 
@@ -109,7 +90,6 @@ body.dark-mode {
   flex-wrap: wrap;
   gap: 1rem;
   align-items: flex-end;
-  margin-top: 1.5rem;
 }
 
 .reference-controls .control {
@@ -117,10 +97,12 @@ body.dark-mode {
   flex-direction: column;
   gap: 0.35rem;
   min-width: 220px;
+  max-width: 100%;
+  flex: 1 1 26rem;
 }
 
 .control-label {
-  font-size: 0.85rem;
+  font-size: 1.3rem;
   font-weight: 600;
   color: var(--settings-muted);
   text-transform: uppercase;
@@ -133,7 +115,9 @@ body.dark-mode {
   background: var(--settings-card-bg);
   border-radius: 10px;
   padding: 0.6rem 0.75rem;
-  font-size: 1rem;
+  font: inherit;
+  font-size: 16px;
+  min-height: 44px;
   color: inherit;
   outline: none;
   box-shadow: none;
@@ -150,15 +134,18 @@ body.dark-mode {
 .refresh-button {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 0.5rem;
   border: 1px solid transparent;
   border-radius: 999px;
   padding: 0.55rem 1.1rem;
-  font-size: 0.95rem;
+  font: inherit;
+  font-size: 1.45rem;
+  min-height: 44px;
   font-weight: 600;
   cursor: pointer;
   background: var(--settings-accent);
-  color: #ffffff;
+  color: var(--on-primary);
   transition: transform 0.2s ease, box-shadow 0.2s ease;
 }
 
@@ -178,7 +165,7 @@ body.dark-mode {
 }
 
 .refresh-icon {
-  font-size: 1.2rem;
+  font-size: 1.8rem;
   line-height: 1;
 }
 
@@ -227,19 +214,21 @@ body.dark-mode {
 }
 
 .settings-section-title {
-  font-size: 1.65rem;
+  font-size: 2rem;
+  padding: 0;
+  text-align: start;
   font-weight: 700;
   margin: 0;
 }
 
 .settings-section-meta {
-  font-size: 0.9rem;
+  font-size: 1.4rem;
   color: var(--settings-muted);
 }
 
 .settings-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 350px), 1fr));
   gap: var(--settings-grid-gap);
 }
 
@@ -271,28 +260,30 @@ body.dark-mode .setting-card {
   justify-content: space-between;
   align-items: flex-start;
   gap: 0.75rem;
+  flex-wrap: wrap;
 }
 
 .setting-title {
-  font-size: 1.05rem;
+  font-size: 1.7rem;
+  padding: 0;
   font-weight: 600;
   margin: 0;
   line-height: 1.4;
 }
 
 .setting-key {
-  font-size: 0.8rem;
+  font-size: 1.3rem;
   background: rgba(148, 163, 184, 0.16);
   color: inherit;
-  border-radius: 999px;
+  border-radius: 6px;
   padding: 0.2rem 0.6rem;
   font-family: var(--font-mono, Consolas, 'SFMono-Regular', Menlo, monospace);
-  white-space: nowrap;
+  max-width: 100%;
 }
 
 .setting-description {
   margin: 0;
-  font-size: 0.95rem;
+  font-size: 1.5rem;
   line-height: 1.6;
   color: inherit;
 }
@@ -309,7 +300,7 @@ body.dark-mode .setting-card {
 }
 
 .setting-meta dt {
-  font-size: 0.75rem;
+  font-size: 1.2rem;
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.08em;
@@ -318,18 +309,14 @@ body.dark-mode .setting-card {
 
 .setting-meta dd {
   margin: 0.2rem 0 0;
-  font-size: 0.92rem;
+  font-size: 1.4rem;
   color: inherit;
 }
 
 .parameter-section-description {
   margin: -0.25rem 0 1.5rem;
-  font-size: 0.95rem;
+  font-size: 1.45rem;
   color: var(--settings-muted);
-}
-
-.parameter-card .setting-key {
-  font-size: 0.78rem;
 }
 
 .parameter-card .setting-description {
@@ -342,7 +329,7 @@ body.dark-mode .setting-card {
 
 .parameter-meta dd {
   font-family: var(--font-mono, Consolas, 'SFMono-Regular', Menlo, monospace);
-  font-size: 0.88rem;
+  font-size: 1.35rem;
 }
 
 .setting-badges {
@@ -352,7 +339,7 @@ body.dark-mode .setting-card {
 }
 
 .setting-badge {
-  font-size: 0.75rem;
+  font-size: 1.25rem;
   font-weight: 600;
   letter-spacing: 0.02em;
   padding: 0.25rem 0.55rem;
@@ -363,7 +350,7 @@ body.dark-mode .setting-card {
 
 .setting-badge.status-defined {
   background: rgba(16, 185, 129, 0.18);
-  color: rgb(5, 150, 105);
+  color: #065f46;
 }
 
 .setting-badge.status-placeholder {
@@ -397,7 +384,7 @@ body.dark-mode .setting-badge.status-placeholder {
 
 .page-footer p {
   margin: 0;
-  font-size: 0.95rem;
+  font-size: 1.4rem;
   color: var(--settings-muted);
 }
 

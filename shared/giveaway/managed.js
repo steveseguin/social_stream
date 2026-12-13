@@ -87,15 +87,19 @@
             if (state.draw !== lastDraw) {
                 cancelReveal();
                 lastDraw = state.draw;
+                var showResult = function () {
+                    result.textContent = winner.name + ' wins!';
+                    if (newDraw && window.SSNSound) SSNSound.cue("champion");
+                };
                 if (!winner) result.textContent = 'Good luck!';
-                else if (!newDraw || mode === 'card' || window.matchMedia('(prefers-reduced-motion: reduce)').matches) result.textContent = winner.name + ' wins!';
+                else if (!newDraw || mode === 'card' || window.matchMedia('(prefers-reduced-motion: reduce)').matches) showResult();
                 else {
                     result.textContent = 'Drawing...';
                     var names = state.entrants.map(function(entry) { return entry.name; });
                     names.push(winner.name);
                     var index = 0;
                     if (mode === 'reel') animation = setInterval(function() { result.textContent = names[(index++) % names.length]; }, 85);
-                    finishTimer = setTimeout(function() { cancelReveal(); result.textContent = winner.name + ' wins!'; }, 3200);
+                    finishTimer = setTimeout(function() { cancelReveal(); showResult(); }, 3200);
                 }
             }
             if (mode === 'wheel') {

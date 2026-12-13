@@ -275,6 +275,7 @@
             }
         }
     </style>
+    <script data-game="spampower" src="shared/overlay-audio.js?v=1"></script>
 </head>
 <body>
     <div id="game-container">
@@ -662,6 +663,7 @@
 
         // End game
         function endGame(won) {
+            if (window.SSNSound) SSNSound.cue(won ? "champion" : "miss");
             gameState.isActive = false;
             updateDisplay();
 

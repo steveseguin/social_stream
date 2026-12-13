@@ -275,6 +275,7 @@
 					if (level === receipt[7] && receipt[8]) player.play("keepsake", name, "", false, 0, "", null, receipt[8]);
 					return;
 				}
+				if (window.SSNSound) SSNSound.cue(receipt[6] ? "gift" : action === "treat" ? "chomp" : "hop", 1200);
 				player.play(action, name, action === "treat" ? deal(receipt[1] || 0, dishes, "food") : "", receipt[2], receipt[3], receipt[4], receipt[5], receipt[6]);
 			});
 		}

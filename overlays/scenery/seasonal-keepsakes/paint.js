@@ -225,6 +225,12 @@
 				if (!ticket.visits && !upgrade) continue;
 				ceremony = upgrade ? "upgrade" : next.visits === ticket.visits ? "arrival" : "return";
 				focus = next;
+				if (window.SSNSound) {
+					var degree = next.index % 7;
+					if (street) SSNSound.cue(upgrade ? "bell" : "gift");
+					else if (upgrade || (degree === 6 && ceremony === "arrival")) SSNSound.cue("nova");
+					else SSNSound.cue("twinkle", 500, [0.5,0.56,0.63,0.75,0.84,0.94,1][degree]);
+				}
 				spotlight = 0;
 				return;
 			}

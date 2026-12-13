@@ -54,6 +54,7 @@
 		demoDelay = K.rand(2.1, 4.3);
 	}
 	function reveal(p) {
+		if (window.SSNSound) SSNSound.cue(p ? "answer" : "reveal");
 		phase = 'reveal';
 		left = 5;
 		sign = p ? K.short(p.name, 18) : '';

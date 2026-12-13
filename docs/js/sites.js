@@ -1873,15 +1873,19 @@ document.addEventListener('DOMContentLoaded', function() {
     
     const sitesGrid = document.getElementById('sitesGrid');
     const siteSearch = document.getElementById('siteSearch');
+    const empty = document.getElementById('sitesEmpty');
     const siteModal = document.getElementById('siteModal');
     const modalClose = document.querySelector('.close-modal');
     
     // Populate sites grid
     function populateSites(sites) {
         sitesGrid.innerHTML = '';
+        empty.hidden = sites.length !== 0;
         
         sites.forEach(site => {
-            const siteItem = document.createElement('div');
+            const siteItem = document.createElement('button');
+            siteItem.type = 'button';
+            siteItem.setAttribute('aria-haspopup', 'dialog');
             siteItem.className = 'site-item';
             siteItem.setAttribute('data-site', site.name);
             
@@ -1917,8 +1921,8 @@ document.addEventListener('DOMContentLoaded', function() {
             
             // Site content
             siteItem.innerHTML += `
-                <img src="${sourceURL('../sources/images/' + site.icon)}" alt="${site.name}" class="site-icon">
-                <h3>${site.name}</h3>
+                <img src="${sourceURL('../sources/images/' + site.icon)}" alt="" class="site-icon">
+                <span class="site-name">${site.name}</span>
             `;
             
             siteItem.querySelector('img').onerror = function () { this.onerror = null; this.src = sourceURL('../sources/images/generic.png'); };
@@ -1931,7 +1935,7 @@ document.addEventListener('DOMContentLoaded', function() {
     
     // Search functionality
     siteSearch.addEventListener('input', () => {
-        const searchValue = siteSearch.value.toLowerCase();
+        const searchValue = siteSearch.value.trim().toLowerCase();
         
         if(searchValue === '') {
             populateSites(sitesData);
@@ -1966,29 +1970,28 @@ document.addEventListener('DOMContentLoaded', function() {
         }
         
         // Show modal
+        if (siteModal.showModal) siteModal.showModal();
         siteModal.classList.add('show');
+        siteModal.scrollTop = 0;
         document.body.style.overflow = 'hidden';
+        modalClose.focus();
     }
     
     // Close modal
-    modalClose.addEventListener('click', () => {
+    function closeSiteModal() {
+        if (siteModal.open) siteModal.close();
         siteModal.classList.remove('show');
         document.body.style.overflow = '';
-    });
-    
-    // Close modal on click outside
-    window.addEventListener('click', (e) => {
-        if(e.target === siteModal) {
-            siteModal.classList.remove('show');
-            document.body.style.overflow = '';
-        }
+    }
+    modalClose.addEventListener('click', closeSiteModal);
+    siteModal.addEventListener('click', (e) => {
+        if (e.target === siteModal) closeSiteModal();
     });
     
     // Close modal on escape key
     document.addEventListener('keydown', (e) => {
         if(e.key === 'Escape' && siteModal.classList.contains('show')) {
-            siteModal.classList.remove('show');
-            document.body.style.overflow = '';
+            closeSiteModal();
         }
     });
     

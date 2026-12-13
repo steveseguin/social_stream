@@ -8,7 +8,7 @@
 	function trip(id, name, description, play, styles) {
 		A.register({
 			id: id, name: name, category: "worlds", description: description,
-			libs: ["overlays/templates/field-trips-play.js?v=1", "overlays/templates/" + id + ".js?v=1"],
+			libs: ["overlays/templates/field-trips-play.js?v=1", "overlays/templates/" + id + ".js?v=2"],
 			fields: A.roomFields.concat([
 				play,
 				{key:"idleplay", label:"Play when quiet", type:"bool", group:"Game", default:true, help:"The guide takes a turn after 30 quiet seconds. Guide turns never earn viewer scores."},

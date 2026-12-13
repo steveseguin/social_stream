@@ -57,6 +57,7 @@
 	}
 	function play(move) {
 		previous = game.move(move);
+		if (window.SSNSound) SSNSound.cue(game.in_checkmate() ? "champion" : previous.captured ? "capture" : "piece");
 		if (previous.color === 'w') pair = (++moveNumber) + '. ' + previous.san;
 		else pair += '  ' + previous.san;
 		byId('last').textContent = pair;

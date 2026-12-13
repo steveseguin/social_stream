@@ -141,6 +141,7 @@
 					if(!winner)winner=o.who;
 				}
 			});
+			if (window.SSNSound && (guesses.size > (guesses.has("auto") ? 1 : 0))) SSNSound.cue(winner ? "photo" : "miss");
 			p.note(animals[target][0]+" at "+(answer+1)+(winner?". First spotter "+winner.name:""));
 		}
 		function frame(dt,auto) {

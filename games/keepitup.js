@@ -33,6 +33,7 @@
 		ball.vy = -Math.sqrt(2 * g * rise);
 		ball.vx = K.clamp(ball.vx * 0.3 + (ball.x - j.x) * 1.4 + (st.W / 2 - ball.x) * 0.35 + K.rand(-170, 170) * u, -430 * u, 430 * u);
 		K.fx.burst(j.x, j.y - 30 * u, j.p.color, j.big ? 26 : 9, 300 * u);
+		if (window.SSNSound) SSNSound.cue("bounce");
 	}
 
 	K.onChat(function (msg) {

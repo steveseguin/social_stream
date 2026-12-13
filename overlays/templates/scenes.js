@@ -617,6 +617,7 @@
 				var timer = setInterval(function () {
 					var left = end - Date.now();
 					if (left <= 0) {
+						if (window.SSNSound) SSNSound.cue("time");
 						count.textContent = c.endtext;
 						if (study) revealStudy();
 						if (ticket || lookout || spoke || gravel || editorial) count.parentNode.classList.add("scn-returned");

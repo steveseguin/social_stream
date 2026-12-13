@@ -233,6 +233,7 @@
 		from.throwT = 0; thrown++;
 	}
 	function finish(winner, p) {
+	if (window.SSNSound) SSNSound.cue("win");
 		var loser = sides[1 - winner.i], list = Object.keys(scores).map(function (k) { return scores[k]; }), mine, n, c;
 		credit(p, 3);
 		winner.wins++;

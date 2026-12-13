@@ -327,3 +327,166 @@ window.SSNAudioCatalog.push(
     {"id": "thisux-soundkit-tab-2", "name": "Tab tap 2", "url": "./audio/packs/thisux-soundkit/tab-2.wav", "category": "Notifications", "group": "THISUX sound kit", "art": 0, "duration": 0.12, "description": "A short tap with a pitched overtone.", "tags": ["follow", "subscription"]},
     {"id": "thisux-soundkit-tab-3", "name": "Tab tap 3", "url": "./audio/packs/thisux-soundkit/tab-3.wav", "category": "Notifications", "group": "THISUX sound kit", "art": 0, "duration": 0.12, "description": "A short tap with a pitched overtone.", "tags": ["follow", "subscription"]}
 );
+(function () {
+    function pack(category, art, tags, clips) {
+        clips.forEach(function (clip) {
+            window.SSNAudioCatalog.push({
+                id: 'studio-' + clip[0], name: clip[1], url: './audio/studio/fx/' + clip[0] + '.ogg',
+                group: 'Studio effects', category: category, art: art, duration: clip[2], tags: tags
+            });
+        });
+    }
+    pack("Notifications", 0, ["follow", "subscription"], [
+        ["welcome", "Welcome bells", 1.46],
+        ["answer", "Answer chime", 1.31],
+        ["question", "Three wooden notes", 0.57],
+        ["tick", "Countdown tick", 0.28],
+        ["lock", "Answer locked in", 0.34],
+        ["focus", "Focus timer", 1.3],
+        ["rest", "Break timer", 1.79],
+        ["time", "Time is up", 1.58],
+        ["hi-five", "High five", 0.78],
+        ["choose", "Selection chime", 0.74],
+        ["snap", "Double tap", 0.33],
+        ["hour", "Top of the hour", 1.96],
+        ["twinkle", "Single star", 1.22],
+        ["pin", "Map pin", 0.29],
+        ["key", "Key press", 0.21],
+        ["tap", "Light tap", 0.21],
+        ["knock", "Three knocks", 0.5],
+        ["beep", "Robot beep", 0.27],
+        ["chirp", "Rising chirp", 0.28],
+        ["mail", "Letter arrives", 1.62],
+        ["photo", "Camera and chime", 1.62],
+        ["present", "Special delivery", 0.93]
+    ]);
+    pack("Hype & celebration", 2, ["donation", "subscription", "raid", "reward"], [
+        ["finish", "Finish line fanfare", 0.98],
+        ["win", "Arcade win", 0.66],
+        ["champion", "Champion fanfare", 1.35],
+        ["flag", "Victory flag", 0.82],
+        ["party", "Party bells", 1.47],
+        ["record", "New record", 1.66],
+        ["nova", "Nova burst", 1.95],
+        ["achievement", "Achievement unlocked", 0.98],
+        ["firework", "Single firework", 2.07],
+        ["tip", "Coin and chime", 1.62],
+        ["toast", "Midnight toast", 1.62],
+        ["gift", "Surprise unwrapping", 1.62],
+        ["coins", "Shower of coins", 1.15],
+        ["pinata", "Candy spill", 1.1]
+    ]);
+    pack("Games & rewards", 4, ["reward", "donation"], [
+        ["land", "Landing notes", 0.41],
+        ["round", "Round starts", 0.51],
+        ["reveal", "Answer reveal", 0.85],
+        ["rare", "Rare discovery", 1.12],
+        ["heal", "Health restored", 0.41],
+        ["boost", "Speed boost", 0.43],
+        ["level", "Level up", 0.61],
+        ["item", "Item collected", 0.35],
+        ["power", "Arcade power up", 0.57],
+        ["checkpoint", "Checkpoint reached", 0.41],
+        ["unlock", "Treasure unlocked", 0.94],
+        ["bonus", "Bonus chime", 1.46],
+        ["pickup", "Quick pickup", 0.32],
+        ["robot", "Robot greeting", 0.4],
+        ["bloom", "Flower opens", 1.13],
+        ["starlight", "Starlight bells", 1.64],
+        ["piece", "Chess move", 0.23],
+        ["capture", "Chess capture", 0.32],
+        ["peg", "Peg bounce", 0.2],
+        ["block", "Block lands", 0.21],
+        ["tile", "Tile placed", 0.24],
+        ["bounce", "Ball bounce", 0.51],
+        ["marbles", "Marbles rolling", 0.53],
+        ["board", "Board shuffle", 0.49],
+        ["bump", "Double bump", 0.28],
+        ["rattle", "Wood rattle", 0.54],
+        ["slot", "Slot machine", 0.53],
+        ["reel", "Reel spinning", 0.69],
+        ["jump", "Pixel jump", 0.35],
+        ["zap", "Arcade zap", 0.36],
+        ["warp", "Warp tunnel", 0.66],
+        ["zoom", "Electronic zoom", 0.57],
+        ["vroom", "Engine rev", 0.87],
+        ["beam", "Tractor beam", 1.46],
+        ["cast", "Fishing line", 0.97],
+        ["potion", "Bubbling potion", 1.7],
+        ["dig", "Fossil dig", 0.85],
+        ["gem", "Gem drop", 0.74],
+        ["crystal", "Crystal cascade", 1.05],
+        ["claw", "Claw motor", 1.23],
+        ["dice", "Dice roll", 1.62],
+        ["shard", "Glass shard", 1.62]
+    ]);
+    pack("Failure & suspense", 3, ["reaction", "transition"], [
+        ["miss", "Missed answer", 0.51],
+        ["life", "Life lost", 0.5],
+        ["drop", "Falling tone", 0.42],
+        ["dive", "Deep dive", 0.57],
+        ["brake", "Sudden stop", 0.72],
+        ["warning", "Warning signal", 0.53],
+        ["crumble", "Rocks crumble", 1.47],
+        ["glass", "Shattering pane", 1.71],
+        ["impact", "Heavy impact", 0.73],
+        ["rumble", "Low rumble", 1.64],
+        ["thump", "Short thump", 0.49],
+        ["stomp", "Giant footstep", 0.95],
+        ["boom", "Distant boom", 1.48],
+        ["mimic", "Treasure chest chomp", 1.62]
+    ]);
+    pack("Comedy & reactions", 1, ["reaction", "follow"], [
+        ["paw", "Paw taps", 0.49],
+        ["hop", "Bunny hop", 0.4],
+        ["slide", "Comic slide", 0.52],
+        ["squeak", "Quick squeak", 0.31],
+        ["whistle", "Whistle", 0.54],
+        ["splash", "Big splash", 0.82],
+        ["plip", "Water drop", 0.44],
+        ["ink", "Ink splash", 0.9],
+        ["splat", "Wet splat", 0.67],
+        ["crunch", "Crunch", 0.91],
+        ["popcorn", "Popping kernels", 1.71],
+        ["donuts", "Bouncing pastries", 2.23],
+        ["chomp", "Big bite", 0.83],
+        ["puff", "Puff of air", 0.36],
+        ["cuckoo", "Cuckoo clock", 1.62],
+        ["cookie", "Skid and crunch", 1.62]
+    ]);
+    pack("Transitions & atmosphere", 5, ["transition", "raid"], [
+        ["chill", "Soft closing notes", 1.16],
+        ["train", "Train wheels", 1.54],
+        ["steps", "Passing footsteps", 0.86],
+        ["ferry", "Ferry horn", 2.26],
+        ["station", "Station signal", 1.83],
+        ["steam", "Steam whistle", 1.66],
+        ["fog", "Foghorn", 2.99],
+        ["gate", "Crossing gate", 1.26],
+        ["bubbles", "Bubbles rising", 1.01],
+        ["pond", "Pond ripples", 0.95],
+        ["rush", "Rush of air", 0.69],
+        ["whip", "Quick whip", 0.31],
+        ["shuffle", "Cards shuffled", 0.47],
+        ["gust", "Wind gust", 1.93],
+        ["pass", "Fly past", 2.34],
+        ["hiss", "Air release", 1.19],
+        ["wing", "Fluttering wings", 0.36],
+        ["rushby", "Fast pass", 0.7],
+        ["leaves", "Rustling leaves", 1.19],
+        ["jet", "Jet thrust", 0.75],
+        ["burst", "Air burst", 0.56],
+        ["dock", "Docking latch", 1.54],
+        ["carriage", "Passing carriage", 1.16],
+        ["drift", "Sideways drift", 0.94],
+        ["spark", "Fire spark", 0.5]
+    ]);
+    pack("Seasons & holidays", 6, ["subscription", "donation", "reward"], [
+        ["aurora", "Aurora chime", 2.06],
+        ["ornament", "Tree ornament", 0.85],
+        ["ice", "Cracking ice", 1.21],
+        ["drum", "Toy drum", 1.14],
+        ["snow", "Snow steps and sparkle", 1.62],
+        ["bell", "Sleigh bells and chime", 1.62]
+    ]);
+})();

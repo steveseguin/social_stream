@@ -323,6 +323,7 @@
 			all = [];
 			for (i = 0; i < 2; i++) for (n = 0; n < walls[i].list.length; n++) if (walls[i].list[n].active) all.push(walls[i].list[n].p);
 			K.awardRound(summit.map(function (s) { return s.p; }), all);
+			if (window.SSNSound) SSNSound.cue(summit.length ? "finish" : "miss");
 		}
 		if (over) {
 			if (clock > over.next) {

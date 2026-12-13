@@ -13,6 +13,7 @@
     <meta property="og:description" content="Continue a word chain using the last letter of the previous word.">
     <meta name="description" content="Continue a word chain using the last letter of the previous word.">
     <meta name="robots" content="noindex">
+<script data-game="wordchain" src="../shared/overlay-audio.js?v=1"></script>
 <script src="../js/local-server-url.js"></script>
 
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -288,6 +289,7 @@
     }
 
     function showCombo(multiplier) {
+        if (window.SSNSound) SSNSound.cue("bonus", 1350);
         const combo = document.createElement('div');
         combo.className = 'combo-indicator';
         combo.textContent = `x${multiplier}`;
@@ -339,6 +341,7 @@
     }
 
     function endRound() {
+        if (window.SSNSound) SSNSound.cue("time", 1350);
         gameActive = false;
 
         // Find round winner

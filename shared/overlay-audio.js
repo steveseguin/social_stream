@@ -1,0 +1,483 @@
+/*! Copyright (c) Social Stream Ninja contributors. https://socialstream.ninja/
+ * SPDX-License-Identifier: GPL-3.0-only
+ * When redistributing, retain the copyright, license and warranty notices. Mark and date modifications.
+ */
+// Sound is local to one display URL. Gallery cards and demo frames never start a player.
+(function () {
+	"use strict";
+	var script = document.currentScript;
+	var base = new URL("../audio/studio/", script.src);
+	var params = new URLSearchParams(location.search);
+	var music = {
+		windows:"Rain on the sill", "blue-hour":"Blue hour trio", moss:"Moss path", nightline:"Night line",
+		orbit:"Quiet orbit", afterglow:"Afterglow", quarters:"Spare quarters", stages:"Stage select",
+		cabinet:"Musical chairs", marigold:"Marigold groove", frost:"Frost fair", open:"Doors open",
+		credits:"Closing credits", lanterns:"Lake lanterns", horizon:"Over the ridge", midnight:"Midnight clues",
+		relay:"Final lap", sunroom:"Sunroom"
+	};
+	var ambience = {
+		rain:"Rain", glasshouse:"Rain on glass", hearth:"Fireplace", surf:"Ocean surf", harbour:"Harbour",
+		brook:"Running water", pond:"Pond", forest:"Woodland", meadow:"Meadow", night:"Crickets", snow:"Snowfall",
+		summit:"Mountain wind", city:"City", "wet-street":"Wet streets", cafe:"Cafe", rail:"Railway", projector:"Film projector",
+		workshop:"Clock workshop", cave:"Cavern", reef:"Underwater", bridge:"Starship", drift:"Deep space", arcade:"Arcade",
+		steam:"Steam engine", paper:"Reading room", grove:"Moonlit grove", festival:"Fairground", ice:"Ice cave"
+	};
+	// [sample cue, ambience, music]. Actual cues come from the animation or game state change.
+	var studio = {}, games = {};
+	function set(map, ids, cue, bed, track) {
+		ids.split(" ").forEach(function (id) { map[id] = { sfx:cue, ambience:bed, music:track }; });
+	}
+	set(studio, "screen vscreen countscreen", "time", "drift", "open");
+	set(studio, "backdrop", "", "drift", "afterglow");
+	set(studio, "fireplace campfire", "", "hearth", "windows");
+	set(studio, "photo", "", "paper", "blue-hour");
+	var listeningRooms = {};
+	set(listeningRooms, "afterhours", "pass", "rain", "windows");
+	set(listeningRooms, "sundial", "wing", "surf", "listen-limoncello");
+	set(listeningRooms, "redline", "rushby", "wet-street", "nightline");
+	set(listeningRooms, "hearth", "puff", "hearth", "moss");
+	set(listeningRooms, "jelly", "bubbles", "reef", "listen-tidal");
+	set(listeningRooms, "wavelength", "splash", "surf", "listen-roots");
+	set(listeningRooms, "express", "train", "rail", "listen-seaglass");
+	set(listeningRooms, "bluehour", "tap", "cafe", "blue-hour");
+	set(listeningRooms, "fieldwork", "leaves", "meadow", "listen-cloverleaf");
+	set(listeningRooms, "zenith", "twinkle", "bridge", "orbit");
+	set(listeningRooms, "fern", "plip", "glasshouse", "afterglow");
+	set(listeningRooms, "cosmos", "gust", "night", "listen-mesa");
+	set(listeningRooms, "tokyo", "zap", "arcade", "quarters");
+	set(listeningRooms, "paper", "wing", "paper", "listen-folio");
+	set(listeningRooms, "voltage", "rush", "city", "listen-foundry");
+	set(listeningRooms, "mango", "paw", "cafe", "listen-peach");
+	set(listeningRooms, "alpine", "gust", "summit", "listen-updraft");
+	set(listeningRooms, "koi", "pond", "pond", "listen-lotus");
+	set(listeningRooms, "vinyl", "wing", "city", "listen-terrace");
+	set(listeningRooms, "tide", "splash", "surf", "listen-lull");
+	set(listeningRooms, "solstice", "gust", "snow", "horizon");
+	set(listeningRooms, "maple", "plip", "brook", "listen-amberwood");
+	set(listeningRooms, "diner", "pass", "wet-street", "listen-twelve");
+	set(listeningRooms, "sakura", "leaves", "forest", "listen-petal");
+	set(listeningRooms, "feed", "slide", "rain", "midnight");
+	set(listeningRooms, "sketch", "shuffle", "cafe", "credits");
+	set(listeningRooms, "roast", "tap", "glasshouse", "blue-hour");
+	set(listeningRooms, "novel", "shuffle", "paper", "lanterns");
+	set(listeningRooms, "fireside", "puff", "hearth", "afterglow");
+	set(listeningRooms, "sleeper", "train", "rail", "listen-lull");
+	set(listeningRooms, "workshop", "key", "city", "marigold");
+	set(listeningRooms, "gym", "steps", "city", "relay");
+	studio.listening = listeningRooms.afterhours;
+	// Use the actual record's clock, including when a different track is chosen.
+	var tempos = {
+		windows:76, "blue-hour":82, moss:70, nightline:98, orbit:60, afterglow:68, quarters:136, stages:118,
+		cabinet:125, marigold:103, frost:88, open:112, credits:79, lanterns:84, horizon:74, midnight:92, relay:128, sunroom:94,
+		"listen-limoncello":104, "listen-tidal":84, "listen-roots":80, "listen-seaglass":112,
+		"listen-cloverleaf":98, "listen-mesa":92, "listen-folio":72, "listen-foundry":132,
+		"listen-peach":82, "listen-updraft":124, "listen-lotus":60, "listen-terrace":90,
+		"listen-lull":52, "listen-amberwood":80, "listen-twelve":106, "listen-petal":128
+	};
+	set(studio, "pixelcrossing", "train", "rail", "nightline");
+	set(studio, "pixelarrival", "station");
+	set(studio, "nightqueue city", "", "city", "nightline");
+	set(studio, "ferrywatch lastlighthouse", "", "harbour", "horizon");
+	set(studio, "orbitaldock world2077 world2277 moonjanitor", "", "bridge", "orbit");
+	set(studio, "deepspace lunarcastaway", "", "drift", "orbit");
+	set(studio, "groovetrip liquidlight disco3d", "", "festival", "marigold");
+	set(studio, "wilds habitats diorama tinyworld splat", "", "forest", "moss");
+	set(studio, "island3d", "", "surf", "sunroom");
+	set(studio, "lanterns3d", "", "night", "lanterns");
+	set(studio, "fishtank", "", "reef", "afterglow");
+	set(studio, "retro8 retro3d retrojourney pixelscenes", "", "meadow", "stages");
+	set(studio, "retroplay", "jump", "arcade", "quarters");
+	set(studio, "retrofight", "thump", "arcade", "relay");
+	set(studio, "starpatrol", "zap", "bridge", "stages");
+	set(studio, "hordes", "stomp", "arcade", "relay");
+	set(studio, "relicparty", "power", "cave", "stages");
+	set(studio, "arcadebreak tmnt tmntvan tmntrooftop tmntsewer tmntdam", "", "arcade", "quarters");
+	set(studio, "northpolelayover", "", "snow", "frost");
+	set(studio, "rainhouse", "", "glasshouse", "windows");
+	set(studio, "starlightcinema", "", "projector", "blue-hour");
+	set(studio, "lanternlake", "cast", "pond", "lanterns");
+	set(studio, "fossilclub", "dig", "cave", "midnight");
+	set(studio, "shuttersafari", "photo", "forest", "sunroom");
+	set(studio, "shoutout", "welcome");
+	set(studio, "coins3d", "coins");
+	set(studio, "givingtree", "ornament", "snow", "frost");
+	set(studio, "gingerbreadlane", "gift", "festival", "frost");
+	set(studio, "midnightatlas", "nova", "drift", "afterglow");
+	set(studio, "clover", "chomp", "meadow", "moss");
+	set(studio, "pets", "hop");
+	set(studio, "napcorner", "", "hearth", "afterglow");
+	set(studio, "clock", "hour");
+	set(studio, "countdown giveaway", "time");
+	set(studio, "pomodoro", "focus", "paper", "windows");
+	set(studio, "trivia", "reveal", "", "midnight");
+	set(studio, "toast", "achievement");
+	set(studio, "sleighflyby", "bell");
+	set(studio, "winterstrip xmasfall xmasframe", "", "snow", "frost");
+	set(studio, "scenetimer", "time");
+	set(studio, "recap", "", "", "credits");
+	set(studio, "bounce", "bounce");
+	set(studio, "terminal", "key");
+	set(studio, "cat", "chirp");
+	set(studio, "dadjoke", "drum");
+	set(studio, "lowerthirdfx", "rushby");
+	set(studio, "seasonalvisitor", "snow");
+	set(studio, "trophy3d", "champion");
+	set(studio, "skyfall", "party");
+	set(studio, "kaiju", "rumble", "city", "stages");
+	set(studio, "ambient", "", "", "afterglow");
+	set(studio, "slideshow", "", "", "blue-hour");
+	// These have an existing clip selector. Keep its original default, including "No sound".
+	var alternates = {
+		winner:["champion","Champion fanfare"], fireworks:["firework","Opening burst"], namedraw:["reel","Reel spinning"],
+		podium:["finish","Finish line fanfare"], moment:["rushby","Fast pass"], raid:["warp","Warp in"], auction:["coins","Coins fall"],
+		numberdraw:["rattle","Numbers rattling"], dice:["dice","Dice roll"], spinner:["reel","Reel spinning"],
+		coinflip:["shard","Metallic flip"], carddraw:["shuffle","Cards shuffled"], listdraw:["slot","Reel ticks"],
+		crystalball:["aurora","Crystal chime"], rps:["steps","Three taps"],
+		tomatosplat:["splat","Wet splat"], donuttoss:["donuts","Pastry bounces"], glassbreak:["glass","Shattering pane"],
+		ufopickup:["beam","Tractor beam"], cookieheist:["cookie","Skid and crunch"], popcornpanic:["popcorn","Popping kernels"],
+		krakenink:["ink","Ink splash"], cuckoocall:["cuckoo","Cuckoo clock"], potionspill:["potion","Bubbling potion"],
+		prizeclaw:["claw","Claw motor"], pinataparty:["pinata","Candy spill"], nutcrackerdrum:["drum","Toy snare"],
+		northpoleparcel:["steam","Steam whistle"], midnightspire:["firework","Midnight burst"], penguintoast:["toast","New year toast"],
+		frostmimic:["mimic","Chest chomp"], followburst:["welcome","Hello chimes"], subforge:["achievement","New achievement"],
+		giftdrop:["gift","Present opens"], tipchest:["tip","Coin reward"], cheergems:["gem","Gem drop"], stickerpop:["popcorn","Pop cascade"],
+		neonthanks:["party","Party bells"], raidfleet:["warp","Warp in"], tipplane:["pass","Fly past"], levelup:["level","Arcade level"],
+		clink:["toast","Glass toast"], meteor:["boom","Meteor impact"], dragon:["gust","Wing gust"], vault:["dock","Vault latch"],
+		launch:["jet","Jet thrust"], storm:["rumble","Low rumble"], supernova:["nova","Star cluster"]
+	};
+
+	var results = {
+		namedraw:["champion","Champion fanfare"], numberdraw:["reveal","Answer reveal"], dice:["land","Landing notes"],
+		spinner:["win","Arcade win"], coinflip:["coins","Coin landing"], carddraw:["snap","Card snap"],
+		listdraw:["finish","Finish line fanfare"], crystalball:["nova","Star cluster"], rps:["impact","Impact"]
+	};
+
+	function scene(id, c) {
+		if (id === "listening") return listeningRooms[c.scene] || studio.listening;
+		var ref = studio[id] || {}, s = { sfx:ref.sfx, ambience:ref.ambience, music:ref.music };
+		var place = c.scene || c.backdrop || c.engine || c.world || "";
+		if (id === "skyfall") s.sfx = { coins:"coins", money:"shuffle", mixed:"coins", leaves:"leaves", petals:"bloom", snow:"snow" }[c.kind] || "party";
+		if (c.vehicle === "boat") {
+			s.sfx = "ferry";
+			if (s.ambience) { s.ambience = "harbour"; s.music = "lanterns"; }
+		}
+		if (s.ambience) {
+			if (/reef|koi|pelagia|jelly|aquarium|shoal|sewer/.test(place)) s.ambience = place === "koi" ? "pond" : "reef";
+			else if (/dock|barge|harbo[u]?r|lighthouse|causeway|ferry/.test(place)) s.ambience = "harbour";
+			else if (/beach|island|sea$|swell/.test(place)) s.ambience = "surf";
+			else if (/storm|rain|kitchen|umbrella|washhouse/.test(place)) s.ambience = "rain";
+			else if (/space|galaxy|planetrise|warp|starship|nebula|moon/.test(place)) s.ambience = "drift";
+			else if (/snow|sk[iy]hill|winter|christmas|chairlift/.test(place)) s.ambience = "snow";
+			else if (/fireplace|camp|hearth|embers|lava/.test(place)) s.ambience = "hearth";
+			else if (/forest|tree|grove|sakura|bonsai|garden/.test(place)) s.ambience = "forest";
+			else if (/tunnel|canyon|dungeon|castle|maze/.test(place)) s.ambience = "cave";
+			else if (/ice|frozen/.test(place)) s.ambience = "ice";
+			else if (/rail|subway|train/.test(place)) s.ambience = "rail";
+			else if (/arcade|game|crt|flappy/.test(place)) s.ambience = "arcade";
+			else if (/city|road|parking|junction|terminal|interchange|tokyo|diner/.test(place)) s.ambience = "city";
+			else if (/cafe|coffee|bakery|market|village/.test(place)) s.ambience = "cafe";
+			else if (/mountain|cloud|desert|lookout|dunes|valley/.test(place)) s.ambience = "summit";
+			else if (/clock|escapement|gear|robot|mill/.test(place)) s.ambience = "workshop";
+			else if (/fireflies|night/.test(place)) s.ambience = "night";
+			if (c.weather === "rain") s.ambience = s.ambience === "city" ? "wet-street" : "rain";
+			if (c.weather === "snow") s.ambience = "snow";
+			var hour = new Date().getHours();
+			var night = c.time === "night" || (c.time === "local" && (hour < 6 || hour >= 20));
+			if (night && /^(meadow|forest|pond)$/.test(s.ambience)) s.ambience = "night";
+			if (id === "screen" || id === "vscreen" || id === "backdrop" || id === "photo") {
+				if (/ending|thanks for watching|offline/i.test(c.title || "")) s.music = "credits";
+				else if (s.ambience === "arcade") s.music = "quarters";
+				else if (s.ambience === "snow") s.music = "frost";
+				else if (s.ambience === "rain" || s.ambience === "hearth") s.music = "windows";
+				else if (s.ambience === "city") s.music = "nightline";
+			}
+		}
+		return s;
+	}
+
+	set(games,"lanternlake","cast","pond","lanterns");
+	set(games,"fossilclub","dig","cave","midnight");
+	set(games,"shuttersafari","photo","forest","sunroom");
+	set(games,"musicalchairs","win","","cabinet");
+	set(games,"turbobluff","vroom","","relay");
+	set(games,"echokeep","unlock","cave","midnight");
+	set(games,"honeycomb","peg","","stages");
+	set(games,"vowelvault linkword mirrorflip gemmath wiretrail","reveal","","midnight");
+	set(games,"lanternlift","gust","summit","horizon");
+	set(games,"reefrush","bubbles","reef","sunroom");
+	set(games,"skiweave","rush","snow","relay");
+	set(games,"orbitdash","boost","bridge","relay");
+	set(games,"marblerace grandprix petrace derby","finish","","relay");
+	set(games,"chatchess mateinone fourinarow","piece","","windows");
+	set(games,"chatstreamer howmany beatyesterday chatbrain quiznight cluedrop sneakpeek emojicharades","answer","","midnight");
+	set(games,"trivia","reveal","","midnight");
+	set(games,"pixelpals bitbunch pixelheroes chatcrowd","jump","","quarters");
+	set(games,"monstermob","chomp","","stages");
+	set(games,"petparade","paw","meadow","sunroom");
+	set(games,"botsquad","robot","workshop","stages");
+	set(games,"moonwalkers","jet","drift","orbit");
+	set(games,"pocketheadlines backseatmanual starline kiteparade counterweight signalbox shadowtheatre deadletteroffice tidemarket nightcourier prismpress","lock","","midnight");
+	set(games,"dontwakethedragon spotthechange guessthesketch lastballoon streambingo quickcall","reveal","","cabinet");
+	set(games,"chatminigolf clawmachine","land","arcade","cabinet");
+	set(games,"predictions jackpot crash slots duel","coins","","nightline");
+	set(games,"snowballfight trimthetree christmasmouse cranberryturkey","snow","snow","frost");
+	set(games,"redlightgreenlight cliffclimb skydrop keepitup","jump","","relay");
+	set(games,"streamboss towerduel pixelbattle chatwars","impact","","stages");
+	set(games,"rollcall groupphoto podium frontrow encore","party","","open");
+	set(games,"aquarium","bubbles","reef","afterglow");
+	set(games,"pegdrop","peg","","stages");
+	set(games,"chatblocks","block","","quarters");
+	set(games,"mazeraid","steps","cave","stages");
+	set(games,"fireflycatch","twinkle","night","lanterns");
+	set(games,"cometrally","boost","drift","relay");
+	set(games,"signallock crowdquest minorityclub tugofwar crewkitchen beaconrelay meteorshield memoryparade oddoneout sumsquad rockpapershowdown wordshuffle numberhunt","round","","stages");
+	set(games,"spampower","champion","","quarters");
+	set(games,"emojirain","bubbles","","quarters");
+	set(games,"wordstorm","plip","","quarters");
+	set(games,"chaosmode","warp","","quarters");
+	set(games,"colorsymphony","aurora","","quarters");
+	set(games,"memorylane","photo","","quarters");
+	set(games,"wordchain","bonus","","quarters");
+	set(games,"emojitower","drop","","quarters");
+	set(games,"colorwars","ink","","quarters");
+	set(games,"treasurehunt","coins","","quarters");
+	set(games,"dancingparade","party","","quarters");
+	set(games,"chickenroyale","wing","","quarters");
+	set(games,"chatgarden","bloom","meadow","moss");
+	set(games,"seismograph quakecity chatvolcano","rumble","","horizon");
+	set(games,"hypeflight hyperocket","jet","","relay");
+	set(games,"chatcampfire","spark","hearth","windows");
+	set(games,"rotation","round","arcade","stages");
+	set(games,"drawresult","champion");
+	set(games,"pollresult","reveal");
+
+	var labels = { sfx:"Sound effects", ambience:"Ambience", music:"Music" };
+	var levels = { sfx:45, ambience:30, music:28 };
+	function fields(profile) {
+		var list = [];
+		Object.keys(labels).forEach(function (kind) {
+			if (!profile[kind]) return;
+			var key = "ssn" + kind, show = {};
+			show[key] = true;
+			list.push({ key:key, label:labels[kind], type:"bool", default:false, group:"Sound", listen:kind, keep:true });
+			if (kind !== "sfx") {
+				var names = kind === "ambience" ? ambience : music;
+				var options = [["", "Match scene"]].concat(Object.keys(names).map(function (id) { return [id,names[id]]; }));
+				list.push({ key:key+"track", label:kind === "music" ? "Track" : "Environment", type:"select", group:"Sound", default:"", options:options, show:show, keep:true });
+			}
+			list.push({ key:key+"vol", label:labels[kind]+" volume (%)", type:"range", group:"Sound", default:levels[kind], min:0, max:100, step:1, show:show, keep:true });
+		});
+		return list;
+	}
+	function register(def) {
+		if (studio[def.id]) def.fields = def.fields.concat(fields(studio[def.id]));
+		var alt = alternates[def.id];
+		if (!alt) return;
+		def.fields.forEach(function (field) {
+			var option = field.key === "sound" ? alt : /^(land|win)sound$/.test(field.key) ? results[def.id] : null;
+			if (option && field.type === "select") {
+				field.options = field.options.concat([["studio-"+option[0],option[1]]]);
+				field.listenClip = field.key;
+			}
+		});
+	}
+	var hosted = "https://socialstream.ninja/beta/audio/studio/";
+	function file(kind, name) {
+		if (kind === "clip") return new URL("../catalog/"+name+".mp3", base).href;
+		var folder = kind === "sfx" ? "fx" : kind;
+		// Only short effects ship in the extension ZIP.
+		var root = kind !== "sfx" && /-extension:$/.test(base.protocol) ? hosted : base;
+		return new URL(folder+"/"+name+".ogg", root).href;
+	}
+	// An extracted ZIP can also be opened directly from disk. Prefer a local track when present.
+	function playAudio(audio) {
+		return audio.play().catch(function (error) {
+			if (base.protocol === "file:" && audio.error && audio.error.code === 4 &&
+				audio.src.indexOf(base.href) === 0 && audible()) {
+				var path = audio.src.slice(base.href.length);
+				if (/^(ambience|music)\/[a-z0-9-]+\.ogg$/.test(path)) {
+					audio.src = hosted + path;
+					return audio.play();
+				}
+			}
+			throw error;
+		});
+	}
+	function level(c, kind) {
+		var v = c["ssn"+kind+"vol"];
+		return Math.min(100, Math.max(0, v == null || !isFinite(v) ? levels[kind] : Number(v))) / 100;
+	}
+	function track(c, profile, kind) {
+		var choice = c["ssn"+kind+"track"];
+		var names = kind === "music" ? music : ambience;
+		return kind !== "sfx" && Object.prototype.hasOwnProperty.call(names, choice) ? choice : profile[kind];
+	}
+	var listening;
+	function stopListen() {
+		if (listening) listening();
+	}
+	function listen(button, profile, kind, c) {
+		var stopping = button.getAttribute("aria-pressed") === "true";
+		stopListen();
+		if (stopping) return;
+		var clip = /^(sound|winsound|landsound)$/.test(kind);
+		var name = clip ? c[kind] : track(c,profile,kind);
+		var volume = clip ? c[kind === "landsound" ? "landvolume" : "volume"] : level(c,kind);
+		if (!name) return;
+		if (clip) {
+			kind = "clip";
+			if (name.indexOf("studio-") === 0) { name = name.slice(7); kind = "sfx"; }
+		}
+		var audio = new Audio(file(kind,name)), label = button.textContent;
+		audio.volume = volume;
+		button.textContent = "Stop";
+		button.setAttribute("aria-pressed","true");
+		var timer = setTimeout(stop, 16000);
+		function stop() {
+			if (listening !== stop) return;
+			listening = null;
+			clearTimeout(timer);
+			audio.pause();
+			button.textContent = label;
+			button.setAttribute("aria-pressed","false");
+		}
+		listening = stop;
+		audio.onended = stop;
+		playAudio(audio).catch(function () { if (listening === stop) { stop(); button.textContent = "Retry"; } });
+	}
+	var player = null, visible = true, active = true, onScene = true, inCycle = true, foreground = true;
+	var inRotation = window.name === "ssn-game-rotation" && window.parent !== window;
+	function audible() {
+		return visible && active && onScene && inCycle && foreground && !document.hidden &&
+			(!inRotation || (window.frameElement && window.frameElement.style.opacity === "1"));
+	}
+	function stop() {
+		if (!player) return;
+		player.dispose();
+		player = null;
+	}
+	function sync() { if (player) player.sync(); }
+	function start(id, c, ctx, game) {
+		stop();
+		if (params.has("preview") || params.has("demo") || (ctx && (ctx.preview || (ctx.hosted && !ctx.studioAlert)))) return;
+		var profile = game ? games[id] : scene(id,c), alt = !game && alternates[id];
+		if (!profile) return;
+		if (game) {
+			var config = {};
+			params.forEach(function (value,key) { if (/^ssn(sfx|music|ambience)(vol|track)$/.test(key)) config[key] = value; });
+			if (id === "lanternlake" || id === "shuttersafari" || id === "fossilclub") {
+				config.weather = params.get("weather");
+				config.time = params.get("time") || "cycle";
+				config.daylength = Math.max(1, Math.min(60, Number(params.get("daylength")) || 6));
+				profile = scene(id,config);
+			}
+			c = config;
+		}
+		var chosen = alt && c.sound === "studio-"+alt[0];
+		var result = !game && results[id];
+		var resultChosen = result && (c.landsound || c.winsound) === "studio-"+result[0];
+		function enabled(kind) { return profile[kind] && params.get("ssn"+kind) === "1" && level(c,kind) > 0; }
+		var gain = enabled("sfx") ? level(c,"sfx") : 0;
+		if (!chosen && !resultChosen && !gain && !enabled("ambience") && !enabled("music")) return;
+		var loops = [], effects = [], next = {}, last = -Infinity, ambientTimer, stopped = false;
+		var chairs = game && id === "musicalchairs", dancing = !chairs;
+		function loop(kind) {
+			if (!enabled(kind)) return;
+			var name = track(c,profile,kind);
+			var item = { kind:kind, audio:new Audio(file(kind,name)), playing:false };
+			item.audio.loop = true;
+			item.audio.volume = level(c,kind);
+			if (id === "listening" && kind === "music" && ctx) ctx.soundtrack = { audio:item.audio, bpm:tempos[name] };
+			loops.push(item);
+		}
+		loop("ambience"); loop("music");
+		function quiet() {
+			effects.forEach(function (a) { a.pause(); });
+			effects.length = 0;
+		}
+		function update() {
+			var show = !stopped && audible();
+			if (!show) quiet();
+			loops.forEach(function (item) {
+				var play = show && (item.kind !== "music" || dancing);
+				if (play === item.playing) return;
+				item.playing = play;
+				if (play) playAudio(item.audio).catch(function () { item.playing = false; });
+				else item.audio.pause();
+			});
+		}
+		function play(name, volume, gap, rate, catalog) {
+			if (!volume || stopped || !audible() || !/^[a-z0-9-]+$/.test(name)) return;
+			var now = performance.now();
+			if (now < next[name] || now - last < 78 || effects.length >= 3) return;
+			last = now;
+			next[name] = now + (gap == null ? 380 : gap);
+			var a = new Audio(file(catalog ? "clip" : "sfx",name));
+			effects.push(a);
+			function release() {
+				var i = effects.indexOf(a);
+				if (i !== -1) effects.splice(i,1);
+			}
+			a.onended = a.onerror = release;
+			a.volume = Math.max(0,Math.min(1,volume));
+			if (rate) { a.preservesPitch = false; a.playbackRate = rate; }
+			a.play().catch(release);
+		}
+		// Sparse background details, independent of chat and of the game's random choices.
+		var accents = { forest:"spring-birds", meadow:"spring-birds", night:"owl-hoot", harbour:"seagulls", surf:"seagulls", snow:"winter-wind", grove:"owl-hoot", glasshouse:"thunder-clap", rain:"thunder-clap" };
+		var began = performance.now();
+		function detail() {
+			var bed = track(c,profile,"ambience");
+			var nature = /^(forest|meadow|pond|night)$/.test(bed) && !c.ssnambiencetrack &&
+				(c.time === "local" || (c.time === "cycle" && c.daylength));
+			if (!accents[bed] && !nature) return;
+			ambientTimer = setTimeout(function () {
+				var accent = accents[bed];
+				if (nature) {
+					var hour = c.time === "local" ? new Date().getHours() : (17.8 + (performance.now()-began)*.0004/c.daylength) % 24;
+					accent = hour < 6 || hour >= 20 ? "owl-hoot" : "spring-birds";
+				}
+				if (accent) play("sfx-"+accent,level(c,"ambience")*.27,30000,1,true);
+				detail();
+			}, 35000 + (Date.now() % 41003));
+		}
+		if (enabled("ambience")) detail();
+		player = {
+			sync:update,
+			clip:function (name,volume) {
+				if ((chosen && name === alt[0]) || (resultChosen && name === result[0])) play(name,volume);
+			},
+			cue:function (name,gap,rate) { play(name || profile.sfx,gain,gap,rate); },
+			music:function (on) { dancing = on; update(); },
+			dispose:function () {
+				stopped = true;
+				clearTimeout(ambientTimer);
+				update();
+				loops.forEach(function (item) { item.audio.removeAttribute("src"); item.audio.load(); });
+			}
+		};
+		update();
+	}
+	window.SSNSound = {
+		register:register, scene:scene, games:games, labels:labels, levels:levels,
+		start:start, stop:stop, listen:listen, stopListen:stopListen,
+		clip:function (id,volume) { if (player) player.clip(id.slice(7),volume); },
+		cue:function (name,gap,rate) { if (player) player.cue(name,gap,rate); },
+		music:function (on) { if (player) player.music(on); },
+		show:function (show) { onScene = show; sync(); },
+		cycle:function (show) { inCycle = show; sync(); }
+	};
+	if (script.dataset.game && script.dataset.game !== "rotation") start(script.dataset.game,{},null,true);
+	if (!params.has("ssnsfx") && !params.has("ssnambience") && !params.has("ssnmusic") &&
+		!["sound","landsound","winsound"].some(function (key) { return /^studio-/.test(params.get(key)); })) return;
+	window.addEventListener("obsSourceVisibleChanged",function (e) { visible = !e.detail || e.detail.visible !== false; sync(); });
+	window.addEventListener("obsSourceActiveChanged",function (e) { active = !e.detail || e.detail.active !== false; sync(); });
+	document.addEventListener("visibilitychange",sync);
+	window.addEventListener("pagehide",function () { foreground = false; sync(); stopListen(); });
+	window.addEventListener("pageshow",function () { foreground = true; sync(); });
+	window.addEventListener("pointerdown",sync);
+	window.addEventListener("keydown",sync);
+	if (inRotation && window.frameElement) {
+		new MutationObserver(sync).observe(window.frameElement,{attributes:true,attributeFilter:["style"]});
+	}
+})();
+

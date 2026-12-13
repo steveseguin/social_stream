@@ -130,6 +130,7 @@
 	});
 
 	function reveal() {
+		if (window.SSNSound) SSNSound.cue("coins");
 		var A = L.a, cx = A.x + A.w / 2, y = A.y + L.sy, won = cur.r.winner === 'a', wx = cx + (won ? -L.seat : L.seat), lx = cx + (won ? L.seat : -L.seat);
 		cur.shown = true;
 		recent.unshift({ p: won ? cur.r.a : cur.r.b, name: won ? cur.r.an : cur.r.bn, stake: cur.r.stake });

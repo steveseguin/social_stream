@@ -8,13 +8,13 @@
 	// Coordinates refer to the 640 by 360 gallery print. Keep the earcup and
 	// the listener's gaze in frame when the same scene fills a vertical source.
 	var scenes = [
-		{ id: "afterhours", name: "Spin cycle (Lo-fi beats)", bpm: 76, tags: "rain night cozy cat city", focus: 0.87, ear: [509, 100, 22, "#ffac55"] },
+		{ id: "afterhours", name: "Spin cycle (Lo-fi beats)", bpm: 76, tags: "rain night cozy cat city", focus: 0.812, ear: [509, 100, 22, "#ffac55"] },
 		{ id: "sundial", name: "Lemon terrace (Bossa nova)", bpm: 104, tags: "summer ocean sunrise", focus: 0.068, ear: [85, 135, 32, "#ffcb56"] },
-		{ id: "redline", name: "Redline (Synthwave)", bpm: 116, tags: "city neon night rain retro", focus: 0.884, ear: [562, 128, 29, "#45ebff"] },
+		{ id: "redline", name: "Redline (Synthwave)", bpm: 116, tags: "city neon night rain retro", focus: 0.906, ear: [562, 128, 29, "#45ebff"] },
 		{ id: "hearth", name: "First snow (Acoustic folk)", bpm: 72, tags: "winter snow cozy cat", focus: 0.87, ear: [538, 96, 19, "#ff9f3f"] },
 		{ id: "jelly", name: "Jellyfish lullaby (Dream pop)", bpm: 84, tags: "ocean night aquarium", focus: 0.111, ear: [111, 139, 23, "#ff9dcc"] },
-		{ id: "wavelength", name: "Island sound (Dub)", bpm: 80, tags: "summer ocean vinyl", focus: 0.286, ear: [208, 126, 32, "#ffb032"] },
-		{ id: "express", name: "Coast express (City pop)", bpm: 112, tags: "sunset ocean retro", focus: 0.838, ear: [513, 115, 22, "#ffe5ac"] },
+		{ id: "wavelength", name: "Island sound (Dub)", bpm: 80, tags: "summer ocean vinyl", focus: 0.316, ear: [208, 126, 32, "#ffb032"] },
+		{ id: "express", name: "Coast express (City pop)", bpm: 112, tags: "sunset ocean retro", focus: 0.829, ear: [513, 115, 22, "#ffe5ac"] },
 		{ id: "bluehour", name: "Blue hour (Jazz)", bpm: 88, tags: "vinyl night analog cozy", focus: 0.125, ear: [98, 110, 25, "#ffbd47"] },
 		{ id: "fieldwork", name: "Daisy chain (Indie folk)", bpm: 98, tags: "summer nature cat sunset", focus: 0.233, ear: [143, 130, 33, "#ff9763"] },
 		{ id: "zenith", name: "Rings of dawn (Space ambient)", bpm: 60, tags: "space sci-fi", focus: 0.792, ear: [489, 120, 21, "#ffbf8a"] },
@@ -31,24 +31,32 @@
 		{ id: "solstice", name: "Polar lights (Orchestral)", bpm: 74, tags: "nature winter night aurora", focus: 0.901, ear: [552, 109, 22, "#85ffe1"] },
 		{ id: "maple", name: "Maple tea (Acoustic guitar)", bpm: 80, tags: "nature autumn cozy cat", focus: 0.88, ear: [531, 111, 18, "#ffb33c"] },
 		{ id: "diner", name: "Last booth (Blues rock)", bpm: 106, tags: "retro neon rain night", focus: 0.16, ear: [124, 110, 25, "#ff3838"] },
-		{ id: "sakura", name: "Cherry sky (J-pop)", bpm: 128, tags: "spring city nature", focus: 0.115, ear: [99, 118, 39, "#ff97c4"] }
+		{ id: "sakura", name: "Cherry sky (J-pop)", bpm: 128, tags: "spring city nature", focus: 0.146, ear: [99, 118, 39, "#ff97c4"] },
+		{ id: "sketch", name: "Paris in pencil (Chamber pop)", bpm: 79, tags: "drawing artist sketchbook work study summer", focus: 0.716, ear: [155, 127, 33, "#ff983a"] },
+		{ id: "workshop", name: "First take (Future soul)", bpm: 103, tags: "studio piano keyboard producer night work", focus: 0.302, ear: [131, 99, 31, "#ffa5df"] },
+		{ id: "gym", name: "Morning miles (Dance)", bpm: 128, tags: "exercise treadmill running workout sunrise", focus: 0.497, ear: [0, 0, 0, "#ff9a54"] },
+		{ id: "novel", name: "The herbarium (Chamber folk)", bpm: 84, tags: "reading book research study cat spring", focus: 0.79, ear: [524, 177, 23, "#ffd070"] },
+		{ id: "roast", name: "Rain check (Cafe jazz)", bpm: 82, tags: "coffee cafe city rain autumn", focus: 0.758, ear: [512, 101, 32, "#ffd06f"] },
+		{ id: "feed", name: "One more post (Chillhop)", bpm: 92, tags: "phone scrolling night social rain", focus: 0.746, ear: [160, 179, 46, "#ffa97d"] },
+		{ id: "sleeper", name: "Night train (Sleep)", bpm: 52, tags: "sleeping travel stars moon cozy", focus: 0.147, ear: [140, 144, 25, "#ffb259"] },
+		{ id: "fireside", name: "Ember blanket (Soft piano)", bpm: 68, tags: "sleeping cat fireplace cozy winter snow", focus: 0.714, ear: [431, 150, 20, "#ffb55c"] }
 	];
 
 	SSO.register({
 		id: "listening",
 		name: "Listening scenes",
 		category: "worlds",
-		description: "Illustrated music backgrounds with moving light, rain, drifting petals and more. Each has its own tempo. Play your own music and optionally sync the lights to a microphone or shared audio.",
+		description: "Animated listening scenes for working, relaxing and sleeping. Choose a soundtrack and room sounds, or sync the pulse to your own music.",
 		size: [1920, 1080],
 		fields: [
 			{ key: "scene", label: "Scene", type: "select", group: "Scene", default: scenes[0].id,
 				options: scenes.map(function (s) { return [s.id, s.name]; }) },
-			{ key: "sync", label: "Light pulse", type: "select", group: "Music", default: "scene",
+			{ key: "sync", label: "Beat source", type: "select", group: "Music", default: "scene",
 				options: [["scene", "Scene tempo"], ["tempo", "Set BPM"], ["mic", "Microphone"], ["share", "Tab or system audio"], ["off", "Off"]],
 				help: "For audio, choose Open or use Interact in OBS. Move the pointer over the scene and click the audio button. Include audio when sharing." },
 			{ key: "bpm", label: "Beats per minute", type: "range", group: "Music", default: 90, min: 40, max: 200, step: 1, show: { sync: "tempo" } },
 			{ key: "strength", label: "Pulse strength", type: "range", group: "Music", default: 1, min: 0.1, max: 2, step: 0.1, show: { sync: ["scene", "tempo", "mic", "share"] } },
-			{ key: "speed", label: "Ambient speed", type: "range", group: "Motion", default: 1, min: 0, max: 2, step: 0.1 },
+			{ key: "speed", label: "Motion speed", type: "range", group: "Motion", default: 1, min: 0, max: 2, step: 0.1 },
 			K.frameRateField()
 		],
 		presets: scenes.map(function (s) {
@@ -68,27 +76,44 @@
 			art.src = "scenery/listening/" + scene.id + ".webp";
 			root.appendChild(art);
 			var reactive = c.sync !== "off";
-			if (!c.speed && !reactive) return;
+			var still = !c.speed && !reactive;
+			if (still && scene.id !== "gym" && scene.id !== "feed") return;
 			var stage = K.scene(root, { transparent: true, fps: 30, paced: true, variableFps: "listening" });
 			var read, bpm = c.sync === "tempo" ? c.bpm : scene.bpm;
 			if (reactive && !ctx.preview && (c.sync === "mic" || c.sync === "share")) read = audioInput(root, c.sync);
 			var beat = { bass: 0, high: 0 };
-			var draw = effects(stage.g, scene, beat);
+			var draw = effects(stage.g, scene, beat, art);
+			var wLast, hLast, lastCue = 0, painted = false;
+			var cueTime = { feed: [1.28, 18], novel: [5, 12], roast: [6, 12], sketch: [2, 16], workshop: [0.5, 16], gym: [1, 18] };
+			var timing = cueTime[scene.id] || [4.5, 21];
 			stage.frame = function (g, dt, time) {
-				if (!art.naturalWidth) return;
+				if (!art.naturalWidth || (still && painted && wLast === stage.cv.width && hLast === stage.cv.height)) return;
 				// Match the image's cover crop, including narrow and ultrawide sources.
 				var w = stage.cv.width, h = stage.cv.height, ratio = art.naturalWidth / art.naturalHeight;
 				var width = Math.max(w, h * ratio), height = width / ratio;
 				g.setTransform(1, 0, 0, 1, 0, 0);
 				g.clearRect(0, 0, w, h);
 				g.setTransform(width / 640, 0, 0, height / 360, (w - width) * scene.focus, (h - height) * 0.4);
-				var phase = time * bpm / 60;
+				var seconds = time * c.speed, phase = time * bpm / 60;
+				beat.count = seconds * bpm / 60;
+				var track = ctx.soundtrack;
+				if (c.sync === "scene" && track && track.bpm && !track.audio.paused && track.audio.readyState >= 2) {
+					phase = track.audio.currentTime * track.bpm / 60;
+					if (c.speed === 1) beat.count = phase;
+				}
 				beat.bass = Math.pow(0.5 + 0.5 * Math.cos(phase * TAU), 3);
 				beat.high = Math.pow(0.5 + 0.5 * Math.cos((phase + 0.16) * TAU * 2), 4);
+				beat.live = false;
 				if (read) read(beat, dt);
 				beat.bass *= reactive ? c.strength : 0;
 				beat.high *= reactive ? c.strength : 0;
-				draw(time * c.speed);
+				painted = draw(seconds);
+				wLast = w; hLast = h;
+				if (c.ssnsfx && !ctx.preview && window.SSNSound && seconds >= timing[0]) {
+					var cue = 1 + Math.floor((seconds - timing[0]) / timing[1]);
+					if (cue !== lastCue) window.SSNSound.cue(null, 4000);
+					lastCue = cue;
+				}
 			};
 		}
 	});
@@ -133,7 +158,7 @@
 			button.textContent = "Cancel";
 			try {
 				input.context = new Audio();
-				var ready = input.context.resume().catch(function () { return false; });
+				var ready = input.context.resume().then(function () { return true; }, function () { return false; });
 				var stream = await (share ? devices.getDisplayMedia({ audio: true, video: true, systemAudio: "include" }) :
 					devices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } }));
 				// Screen pickers require a video track. Never display or retain it.
@@ -143,7 +168,7 @@
 				var track = stream.getAudioTracks()[0];
 				if (!track || track.readyState === "ended") { stop("No audio. Try again with audio enabled"); return; }
 				track.onended = function () { if (current === input) stop(); };
-				if (await ready === false) throw new Error("Audio unavailable");
+				if (!(await ready)) throw new Error("Audio unavailable");
 				if (current !== input) return;
 				var node = input.context.createAnalyser();
 				node.fftSize = 2048;
@@ -197,7 +222,7 @@
 		};
 	}
 
-	function effects(g, scene, beat) {
+	function effects(g, scene, beat, art) {
 		var t, sin = Math.sin, cos = Math.cos;
 		var rand = K.seeded(scene.id), seeds = [], masks = {};
 		for (var i = 0; i < 300; i++) seeds.push({ x: rand(), y: rand(), z: rand(), a: rand() });
@@ -219,10 +244,10 @@
 			g.fillStyle = color;
 			g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, TAU); g.fill();
 		}
-		function mask(outline) {
+		function mask(outline, rule) {
 			g.save();
 			if (!masks[outline]) masks[outline] = new Path2D(outline);
-			g.clip(masks[outline]);
+			g.clip(masks[outline], rule || "nonzero");
 		}
 		// Fast streaks outdoors and slower, beaded trails on the glass.
 		function rain(w, h, tilt) {
@@ -321,24 +346,31 @@
 			}
 			g.restore();
 		}
-		function blink(x, y, w, h, angle, color) {
+		// The eyelid and lash paths are in a 360 x 210 close-up
+		// around the eyes at full HD, with the eye line 98 pixels from its top.
+		function blink(x, y, skin, lid, lashes) {
 			var u = t % 19.4;
 			var d = Math.min(Math.abs(u - 3.2), Math.abs(u - 8.7), Math.abs(u - 15), Math.abs(u - 15.42));
-			if (d > 0.13) return;
-			g.save(); g.translate(x, y); g.rotate(angle);
-			g.globalAlpha = fade(2 - d * 16);
-			g.fillStyle = color;
-			g.beginPath(); g.ellipse(0, 0, w, h, 0, 0, TAU); g.fill();
-			g.lineWidth = h * 0.27; g.strokeStyle = "#391f23";
-			g.beginPath(); g.moveTo(-w * 0.84, 0); g.quadraticCurveTo(0, h * 0.8, w * 0.8, 0); g.stroke();
+			if (scene.id === "express" || scene.id === "hearth" || scene.id === "koi" || scene.id === "redline") {
+				d = Math.min(d, Math.max(0, Math.abs(u - 10) - 1.36));
+			}
+			if (d > 0.14) return;
+			g.save();
+			g.translate(x - 60, y - 98 / 3);
+			g.scale(1 / 3, 1 / 3);
+			g.globalAlpha = fade((0.14 - d) * 12);
+			g.fillStyle = skin;
+			g.fill(new Path2D(lid));
+			g.fillStyle = "#2d171a";
+			g.fill(new Path2D(lashes));
 			g.restore();
 		}
 		function flight(x, y, w, size) {
 			for (var i = 0; i < 4; i++) {
-				var u = (t + i * 1.1) % 28 / 28, a = Math.sin(Math.PI * u);
+				var u = (t + i * 1.14 + 4) % 18 / 18, a = Math.sin(Math.PI * u);
 				var sx = x + w * u, sy = y + 4 * sin(t * 0.64 + i) - i * 2;
-				var lift = size * (0.58 + 0.5 * sin(t * 5 + i * 2.3));
-				g.globalAlpha = a * 0.72; g.strokeStyle = "#394052"; g.lineWidth = size * 0.25;
+				var lift = size * (0.14 + 0.94 * sin(t * 6.4 + i * 2.3));
+				g.globalAlpha = a * 0.72; g.strokeStyle = "#394052"; g.lineWidth = size * 0.29;
 				g.beginPath(); g.moveTo(sx - size, sy - lift);
 				g.quadraticCurveTo(sx - size * 0.3, sy - lift, sx, sy);
 				g.quadraticCurveTo(sx + size * 0.3, sy - lift, sx + size, sy - lift); g.stroke();
@@ -346,7 +378,7 @@
 		}
 		function petals(autumn) {
 			var colors = autumn ? ["#f78418", "#e64512", "#af2410", "#ffb312"] : ["#ffe7ec", "#ffc2cd", "#ffdae8", "#fff6ee"];
-			for (var i = 0; i < 40; i++) {
+			for (var i = 0; i < 74; i++) {
 				var p = seeds[i], v = t * (0.95 + p.z), radius = (autumn ? 2.2 : 1.4) + p.z * p.z * 3.6;
 				var y = (p.y * 420 + t * (15 + p.z * 23)) % 420 - 30;
 				var x = (p.x * 760 + t * (10 + p.a * 16)) % 760 - 60 + sin(v + i) * 19;
@@ -360,16 +392,17 @@
 			}
 		}
 		function hearth() {
-			mask("M33 228Q44 204 77 201V302L33 310ZM85 201Q114 199 126 212V294L85 302Z");
+			mask("M33 228Q44 204 77 201V248L34 264ZM85 201Q96 199 104 202V285L85 280ZM110 204Q123 208 125 220V286L110 284Z");
 			for (var i = 0; i < 15; i++) {
 				var p = seeds[i], x = 38 + p.x * 82, y = 277 - p.y * 18;
 				var u = t * 6 + i * 4, h = (0.7 + 0.24 * sin(u) + 0.15 * sin(1.7 * u)) * (22 + 30 * p.z);
 				var dx = 7 * sin(u * 0.82);
-				g.globalAlpha = 0.45 + 0.12 * sin(u);
+				g.globalAlpha = 0.32 + 0.12 * sin(u);
 				g.fillStyle = i < 7 ? "#ff731a" : "#ffdc61";
 				g.beginPath(); g.moveTo(x - 5, y);
 				g.bezierCurveTo(x - 8, y - h * 0.46, x + dx, y - h * 0.51, x - dx, y - h);
-				g.bezierCurveTo(x - dx * 0.3, y - h * 0.54, x + 11, y - h * 0.4, x + 5, y); g.fill();
+				g.bezierCurveTo(x - dx * 0.3, y - h * 0.54, x + 11, y - h * 0.4, x + 5, y);
+				g.quadraticCurveTo(x, y + 6, x - 5, y); g.fill();
 			}
 			g.restore();
 			light(81, 253, 113, 103, "#ff8e22", 0.21 + 0.06 * sin(16 * t) + beat.bass * 0.24);
@@ -403,6 +436,7 @@
 			light(511, 61, 114, 84, "#ff84cb", 0.14 + 0.1 * sin(1.84 * t) + 0.21 * beat.bass);
 			light(260, 135, 50, 39, "#ff7cc7", 0.18 + 0.13 * sin(1.47 * t) + 0.12 * beat.high);
 			light(491, 324, 87, 42, "#ffa2ca", 0.08 + 0.07 * sin(1.84 * t) + 0.1 * beat.bass);
+			light(161, 132 + 19 * sin(t * 0.77), 54, 74, "#f58ad0", 0.13 + 0.08 * sin(1.84 * t) + 0.12 * beat.high);
 		}
 		function lasers(x, y, side) {
 			for (var i = 0; i < 6; i++) {
@@ -423,7 +457,7 @@
 				var curtain = g.createLinearGradient(x, y, x + 22, y - 83);
 				curtain.addColorStop(0, "#81ffd800"); curtain.addColorStop(0.2, "#8affbf");
 				curtain.addColorStop(0.62, "#be8cff6b"); curtain.addColorStop(1, "#9971f700");
-				line(x, y, x + 22, y - 83, 4.9, curtain, power * 0.42);
+				line(x, y, x + 22, y - 83, 11, curtain, power * 0.17);
 			}
 			stars(0, 0, 590, 105); g.restore();
 			light(206 + 39 * sin(t * 0.52), 246, 74, 25, "#69ffa6", 0.15 + 0.08 * sin(t * 0.56) + beat.bass * 0.09);
@@ -446,7 +480,7 @@
 					line(x, y, x - 22 - p.a * 34, y + 2, 0.7 + p.y, color, 0.6);
 					light(x, y, 23, 5, color, 0.72);
 				}
-				light(379 - (t * 228) % 520, 68, 112, 140, "#9454ff", 0.24);
+				light(540 - (t * 228) % 685, 68, 112, 140, "#9454ff", 0.24);
 			} else {
 				// Reflections of the passing supports and the carriage lights.
 				var pass = (t * 224) % 625 - 100;
@@ -456,9 +490,73 @@
 			}
 		}
 
+		function face() {
+			var ear = scene.ear, bass = beat.bass, high = beat.high;
+			switch (scene.id) {
+			case "redline":
+				blink(461, 97, "#95424c",
+					"M146 94Q154 81 168 84Q187 84 210 89L242 87L232 103L187 113L153 122L150 111Z",
+					"M153 106Q184 108 216 97L229 94L212 102L221 101Q188 115 159 110L149 106L159 108Z");
+				break;
+			case "hearth":
+				blink(492, 92, "#a25539",
+					"M159 92Q175 83 204 89L209 99L159 115Z",
+					"M162 102Q182 103 202 94Q186 107 161 105L158 102Z");
+				break;
+			case "jelly":
+				blink(152, 110, "#995f5c",
+					"M159 103L175 87L198 80L203 103L197 112L160 108Z",
+					"M159 102Q178 104 192 98L201 92L197 99L202 97Q181 110 159 102Z");
+				break;
+			case "express":
+				blink(453, 100, "#e1885c",
+					"M150 87Q154 76 174 81Q197 83 222 92L209 110L167 124L157 109Z",
+					"M158 95Q176 105 200 99L217 93L205 101L214 100Q195 113 166 104L162 103L156 100L163 101Z");
+				break;
+			case "tokyo":
+				blink(411, 93, "#f78e5f",
+					"M159 65Q171 42 214 40L249 33L249 53L219 85L177 104L164 90ZM94 111L123 109Q141 116 135 138L119 154L108 138Z",
+					"M167 73Q189 82 228 61L245 49L237 60L247 55L232 68L240 66Q194 94 173 80L162 73L171 76ZM101 128L109 131L104 126Q122 138 135 122Q126 147 101 128Z");
+				break;
+			case "alpine":
+				blink(428, 97, "#d77949",
+					"M155 85Q177 76 208 98L204 108L156 111Z",
+					"M157 96Q177 103 202 98Q182 108 163 102L155 97Z");
+				break;
+			case "koi":
+				blink(171, 67, "#b47653",
+					"M158 107L174 90L191 87L193 109L169 112Z",
+					"M159 103Q177 106 190 99Q180 111 159 103Z");
+				break;
+			case "solstice":
+				blink(500, 81, "#9e5d3d",
+					"M159 89L185 91L206 104L181 109L160 114Z",
+					"M159 97Q174 106 201 102Q177 110 162 101Z");
+				break;
+			case "maple":
+				blink(491, 96, "#e79360",
+					"M161 91L176 84L202 105L165 114Z",
+					"M163 97Q174 105 195 102Q181 109 166 101Z");
+				break;
+			case "feed":
+				blink(236, 145, "#955348", "M155 82L213 81L191 115L183 119Z", "M157 86Q184 102 217 97Q187 111 174 101Z");
+				break;
+			case "sketch":
+				blink(219, 134, "#b46b3f", "M161 83L192 98L170 118Z", "M162 89Q183 110 203 108Q178 116 165 101Z");
+				break;
+			}
+			if (scene.id === "redline") {
+				g.globalAlpha = fade(0.15 + 0.77 * bass);
+				g.lineWidth = 1.8; g.strokeStyle = "#79ffff";
+				g.beginPath(); g.ellipse(563, 128, 26, 28, 0.23, t, t + 5.6); g.stroke();
+			}
+			light(ear[0], ear[1], ear[2] * 1.56, ear[2] * 1.56, ear[3], 0.2 * bass);
+			light(ear[0] - ear[2] * 0.49, ear[1] - ear[2] * 0.48, ear[2] * 0.48, ear[2] * 0.36, ear[3], 0.26 * high);
+		}
+		var animate = SSO.listeningMotion(g, scene.id, art, beat, face, light, steam, flight);
 		return function (time) {
 			t = time;
-			var bass = beat.bass, high = beat.high, ear = scene.ear;
+			var bass = beat.bass, high = beat.high;
 			var i, p, x, y, a;
 			g.lineCap = "round";
 			switch (scene.id) {
@@ -467,6 +565,8 @@
 				rain(172, 253, 0.06); g.restore();
 				light(40, 129, 69, 24, "#ff2e5d", 0.18 + bass * 0.25);
 				light(131, 263, 30, 97, "#ff346a", 0.14 + bass * 0.16);
+				light(446, 92, 72, 98, "#ff9754", 0.085 + 0.068 * sin(2.8 * t) + high * 0.08);
+				light(390, 288, 82, 33, "#ffbc5f", 0.075 + 0.052 * sin(2.8 * t) + bass * 0.085);
 				light(238, 143, 57, 60, "#ffab42", 0.17 + 0.17 * high);
 				steam(188, 157, 32);
 				// Reflections tumble behind the dryer door.
@@ -485,35 +585,33 @@
 				flight(366, 63, 261, 3.5);
 				light(574, 162, 65, 23, "#fffacd", 0.13 + high * 0.23);
 				light(438, 224, 28, 21, "#ffda6d", 0.2 + bass * 0.2);
+				light(146 + 18 * sin(t), 113, 57, 58, "#ffde89", 0.1 + 0.07 * sin(1.6 * t));
 				drift("#fff0b3", 42);
 				break;
 			case "redline":
 				mask("M0 0H351Q391 2 395 54L406 167Q407 196 383 198L0 231Z");
 				rain(435, 229, 0.44); lightRail(true); g.restore();
-				blink(461, 97, 10.4, 4.5, -0.17, "#995b57");
 				light(430, 116, 90, 120, "#ff336e", 0.26 * Math.pow(0.5 + 0.5 * sin(t * 2.76), 4));
 				light(316, 239, 102, 9, "#4bcef7", high * 0.33);
-				g.globalAlpha = fade(0.15 + 0.77 * bass);
-				g.lineWidth = 1.8; g.strokeStyle = "#79ffff";
-				g.beginPath(); g.ellipse(563, 128, 26, 28, 0.23, t, t + 5.6); g.stroke();
 				break;
 			case "hearth":
 				mask("M61 0L195 15V97L61 89ZM61 97L194 104V160H166V189H135L122 137L61 131ZM208 16L297 26V100L208 97ZM208 105L304 109V165L239 180H227L208 160Z");
 				snow(312, 190); g.restore();
-				blink(492, 92, 6.5, 3, -0.18, "#b2704f");
 				hearth(); steam(545, 252, 51);
 				light(442, 223, 95, 55, "#ff8431", 0.12 + 0.04 * sin(t * 8) + high * 0.1);
 				break;
 			case "jelly":
-				blink(152, 110, 6.9, 4.3, -0.32, "#a46460");
 				aquarium();
 				break;
 			case "wavelength":
 				water(483, 158, 149, 23, "#e3ffff");
 				flight(459, 95, 112, 2.4);
-				record(447, 239, 72, 9.5, 0.31, true);
+				mask("M367 224H537V257H367ZM466 234L528 225V235L469 244ZM445 234H449V241H445Z", "evenodd");
+				record(447, 239, 72, 9.5, 0.31, true); g.restore();
 				steam(378, 273, 40);
 				light(472, 32, 108, 101, "#ffe095", 0.19 + 0.07 * sin(t) + 0.16 * high);
+				light(244 + 26 * sin(t * 0.86), 88, 99, 72, "#ffb955", 0.12 + 0.08 * sin(t * 1.26));
+				drift("#ffe8a7", 48);
 				for (i = 0; i < 2; i++) {
 					g.globalAlpha = fade(0.06 + 0.15 * bass);
 					g.strokeStyle = "#ffad4b"; g.lineWidth = 1.6;
@@ -523,12 +621,12 @@
 			case "express":
 				mask("M5 0H311L359 28V207L331 215L322 247L5 291Z");
 				water(13, 174, 128, 39, "#ffdb91"); lightRail(false); g.restore();
-				blink(453, 100, 7.7, 5, -0.17, "#e6996a");
 				light(57, 155, 78, 59, "#ffac52", 0.16 + bass * 0.2);
 				light(448, 138, 64, 82, "#ffba76", 0.1 + 0.07 * sin(t * 2.25) + high * 0.09);
 				break;
 			case "bluehour":
-				record(537, 272, 128, 35, 0.31, false); steam(208, 284, 60);
+				mask("M400 228H650V323H400ZM559 274L646 241V256L586 284V295H560ZM535 260H539V275H535Z", "evenodd");
+				record(537, 272, 128, 35, 0.31, false); g.restore(); steam(208, 284, 60);
 				drift("#ffdc91", 62);
 				for (i = 0; i < 2; i++) {
 					x = 519 + 32 * i;
@@ -541,21 +639,26 @@
 			case "fieldwork":
 				drift("#fff9bf", 113);
 				light(248, 36, 149, 122, "#ffbf47", 0.13 + 0.05 * sin(t * 0.9) + 0.14 * bass);
-				for (i = 0; i < 37; i++) {
+				for (i = 0; i < 23; i++) {
 					p = seeds[i]; x = p.x * 330; y = 295 - p.y * 50;
 					a = 28 * sin(t * 1.56 + x * 0.015) + 8 * sin(t * 2.2 + i * 0.1);
 					g.globalAlpha = 0.42; g.lineWidth = 0.7 + p.z;
 					g.strokeStyle = i % 2 ? "#fdd267" : "#bc842e";
 					g.beginPath(); g.moveTo(x - 32, 363); g.quadraticCurveTo(x - 10, y, x + a + 21, y - 11); g.stroke();
-					dot(x + a + 21, y - 11, 2.4, 1.5, "#ffec9e", 0.6 + high * 0.3);
+					g.save(); g.translate(x + a + 21, y - 11);
+					g.rotate(-0.44 + a * 0.01);
+					light(0, 0, 13, 3.2, "#ffc657", 0.63 + high * 0.16);
+					dot(0, 0, 6.9, 0.94, "#ffdb82", 0.45 + high * 0.14);
+					g.restore();
 				}
 				break;
 			case "zenith":
 				mask("M99 0H291Q217 52 196 128L23 167Z");
 				stars(50, 0, 199, 137); g.restore();
-				radar(); steam(366, 220, 53);
+				radar();
 				light(42, 251, 72, 67, "#ffac48", 0.23 + 0.14 * high);
 				light(282 + 63 * sin(t * 0.27), 188, 95, 13, "#ffb6a2", 0.15 + 0.15 * bass);
+				light(451, 139, 56, 51, "#ffb7ac", 0.1 + 0.07 * sin(t * 0.7) + 0.11 * high);
 				break;
 			case "fern":
 				mask("M375 42L433 24V119L375 126ZM398 128L431 124V138H398ZM440 18L481 8V112L440 117ZM441 124L482 119V166H441ZM500 6L561 0V99L500 107ZM500 116L561 106V176H500ZM571 0H640V87L571 97ZM572 105L640 96V157L573 169Z");
@@ -563,6 +666,7 @@
 				steam(223, 107, 42);
 				light(546, 52, 113, 101, "#d3f6c1", 0.14 + 0.09 * sin(t * 0.62) + high * 0.09);
 				light(17, 80, 65, 58, "#ffb45d", 0.23 + bass * 0.23);
+				light(189, 65, 67, 60, "#fff496", 0.09 + 0.065 * sin(t * 0.62));
 				break;
 			case "cosmos":
 				mask("M0 0H640V131L308 184L291 104L223 93L204 25L132 37L89 89L63 36L0 34Z");
@@ -584,8 +688,6 @@
 				line(12, y, 154, y - 30, 4, "#cdfaff", 0.16);
 				light(92, 196, 27, 28, "#63e8ff", 0.28 + high * 0.44);
 				g.restore();
-				blink(419, 83, 12.5, 6.9, -0.42, "#ff9b73");
-				blink(390, 102, 5, 6, -0.34, "#f5996a");
 				light(221, 325, 22, 15, "#ff3685", bass * 0.63);
 				light(286, 329, 23, 19, "#3efcff", high * 0.56);
 				break;
@@ -597,9 +699,11 @@
 				// A small moth by the reading lamp.
 				x = 504 + 26 * cos(t * 1.55) + 3 * sin(t * 7);
 				y = 124 + 12 * sin(t * 3.1) + 4 * cos(t * 5);
-				a = 2.7 * sin(t * 17);
-				dot(x - a, y, 1.6, 2.3, "#ffedbf", 0.87);
-				dot(x + a, y - 1, 1.5, 2, "#ffdc90", 0.88);
+				g.save(); g.translate(x, y); g.rotate(0.45 * sin(2.4 * t));
+				g.scale(0.2 + 0.8 * Math.abs(sin(t * 13)), 1);
+				g.globalAlpha = 0.9; g.fillStyle = "#ffecad";
+				g.fill(new Path2D("M0 2Q-6 3-6-4Q-3-4 0 0Q3-4 6-4Q6 3 0 2"));
+				g.restore(); dot(x, y + 1, 0.7, 2.3, "#ad642e", 1);
 				break;
 			case "voltage":
 				mask("M352 0H469V226H352ZM497 0H640V164L545 216H497Z");
@@ -607,18 +711,26 @@
 				light(438, 321, 73, 16, "#ff281f", 0.2 + bass * 0.5);
 				light(382, 223, 59, 32, "#ff3235", 0.14 + bass * 0.36);
 				light(186, 74, 33, 17, "#ff3927", high * 0.26);
+				light(142 + 62 * sin(t * 2), 64, 46, 76, "#ff3b25", 0.12 + 0.18 * bass);
 				break;
 			case "mango":
 				g.save(); g.translate(84, 235); g.rotate(-0.26);
-				mask("M-78 0A78 59 0 1 0 78 0A78 59 0 1 0-78 0ZM30 28L48-50L63-43L44 30Z");
+				mask("M-78 0A78 59 0 1 0 78 0A78 59 0 1 0-78 0ZM30 28L48-50L63-43L44 30Z", "evenodd");
 				record(0, 0, 78, 59, 0.338, false);
 				g.scale(1, 0.755);
-				g.rotate(t * TAU / 1.8);
-				g.fillStyle = "#df673b"; g.globalAlpha = 1;
+				var label = g.createLinearGradient(-20, 14, 18, -11);
+				label.addColorStop(0, "#be4625"); label.addColorStop(0.4, "#faad69");
+				label.addColorStop(0.64, "#e67142"); label.addColorStop(1, "#cc5429");
+				g.fillStyle = label; g.globalAlpha = 0.96;
 				g.beginPath(); g.ellipse(0, 0, 26, 26, 0, 0, TAU); g.fill();
+				g.rotate(t * TAU / 1.8);
 				g.strokeStyle = "#ffb264"; g.lineWidth = 5.3;
 				g.beginPath(); g.moveTo(-23, 1); g.bezierCurveTo(-8, 16, 8, -16, 23, -1); g.stroke();
-				dot(0, 0, 2.1, 2.1, "#49302b", 1);
+				g.strokeStyle = "#932b1f"; g.lineWidth = 0.45;
+				g.beginPath(); g.arc(0, 0, 24, 0, TAU); g.stroke();
+				g.rotate(-t * TAU / 1.8);
+				dot(0, -0.8, 1.95, 3.4, "#6b422b", 1);
+				dot(0, -3.5, 1.7, 1.4, "#ffdfa6", 1);
 				g.restore(); g.restore();
 				drift("#ffdfaa", 62);
 				light(364, 28, 41, 42, "#ff9222", 0.24 + 0.09 * sin(t * 6.9) + high * 0.2);
@@ -626,12 +738,10 @@
 				break;
 			case "alpine":
 				snow(640, 360); steam(544, 261, 49);
-				blink(428, 97, 7.2, 3.3, -0.11, "#ca7c56");
 				light(63, 116, 79, 54, "#ffda74", 0.24 + bass * 0.21);
 				light(437 + 5 * sin(t), 68, 19, 11, "#ffbd4d", 0.28 + high * 0.36);
 				break;
 			case "koi":
-				blink(171, 67, 4.7, 2.3, -0.28, "#c48361");
 				steam(102, 241, 28);
 				mask("M192 0H640V360H312L343 215L275 165L203 128Z");
 				drift("#f5ff66", 72, true); g.restore();
@@ -640,7 +750,7 @@
 					a = (t * 0.32 + i * 0.27) % 1;
 					g.globalAlpha = 0.47 * sin(Math.PI * a);
 					g.lineWidth = 0.6; g.strokeStyle = "#80d5d5";
-					g.beginPath(); g.ellipse(372 + 18 * i, 264 + i * 10, 26 * a, 7 * a, -0.1, 0, TAU); g.stroke();
+					g.beginPath(); g.ellipse([427, 362, 270, 382, 462][i], [312, 297, 316, 268, 291][i], 26 * a, 7 * a, -0.1, 0, TAU); g.stroke();
 				}
 				light(53, 209, 68, 66, "#ffa93b", 0.16 + 0.08 * sin(2.4 * t) + bass * 0.25);
 				light(531, 46, 53, 53, "#ffe9aa", 0.08 + high * 0.15);
@@ -659,20 +769,23 @@
 				stars(376, 0, 253, 101);
 				water(485, 150, 68, 52, "#d2e6ff");
 				a = sin(t * 0.64);
-				line(571, 110, 571 + 238 * a, 110 - 22 * cos(t * 0.64), 3.2, "#ffddae", 0.12 * Math.abs(a));
+				var sweep = g.createLinearGradient(571, 110, 571 + 238 * a, 109);
+				sweep.addColorStop(0, "#ffe7b7"); sweep.addColorStop(1, "#ffe2af00");
+				g.globalAlpha = 0.32 * Math.abs(a); g.fillStyle = sweep;
+				g.beginPath(); g.moveTo(571, 109); g.lineTo(571 + 238 * a, 72);
+				g.lineTo(571 + 238 * a, 126); g.lineTo(571, 111); g.fill();
 				light(571, 110, 26, 22, "#ffe299", 0.12 + 0.76 * Math.pow(Math.max(0, cos(t * 0.64)), 16));
 				g.restore();
 				steam(414, 244, 34);
 				light(305, 169, 58, 82, "#ff9933", 0.27 + 0.06 * sin(t * 7) + 0.16 * bass);
+				light(140, 153, 89, 119, "#ff8a40", 0.095 + 0.023 * sin(t * 7) + 0.037 * sin(t * 2.41) + 0.076 * bass);
 				light(531, 41, 53, 53, "#cddaff", 0.08 + high * 0.1);
 				break;
 			case "solstice":
-				blink(500, 81, 5.8, 3, -0.05, "#a5684c");
 				aurora();
 				water(72, 205, 76, 19, "#ffdc9d");
 				break;
 			case "maple":
-				blink(491, 96, 4.4, 2.8, 0.05, "#f5b680");
 				steam(456, 139, 43);
 				mask("M0 0H355V235L190 303L0 356Z");
 				petals(true); g.restore();
@@ -700,9 +813,45 @@
 				light(129, 173, 90, 74, "#ff96af", 0.16 * bass);
 				water(387, 258, 64, 12, "#fff4ee");
 				break;
+			case "feed":
+				mask("M526 0H640V221H546L515 126Z"); rain(640, 240, 0.05); g.restore();
+				light(275, 203, 70, 65, "#ff9c42", 0.18 + 0.14 * bass);
+				break;
+			case "sketch":
+				drift("#fff4c3", 106);
+				flight(506, 32, 117, 2.7);
+				break;
+			case "roast":
+				mask("M0 0H123V181L59 209H0Z"); rain(130, 224, 0.12); g.restore();
+				steam(111, 197, 50);
+				light(48, 208, 78, 52, "#ffffb5", 0.13 + high * 0.11);
+				break;
+			case "novel":
+				steam(50, 157, 40); drift("#ffdc91", 102);
+				mask("M0 0H255V35H0Z"); petals(false); g.restore();
+				break;
+			case "workshop":
+				steam(593, 225, 41);
+				light(205, 91, 67, 125, "#ff8bd0", 0.09 + bass * 0.23);
+				break;
+			case "fireside":
+				g.save(); g.translate(474, 0);
+				mask("M5 0H28V77H5ZM34 0H70V75H35ZM89 0H134V63H88ZM144 0H168V54H144ZM36 88L70 84V116L36 133ZM88 80L135 72V97L88 120Z");
+				snow(177, 139); g.restore(); g.restore();
+				steam(209, 280, 48);
+				break;
+			case "sleeper":
+				mask("M362 75Q362 33 392 35L640 8V152H362Z");
+				stars(363, 17, 283, 131); g.restore();
+				steam(507, 257, 28);
+				break;
+			case "gym":
+				flight(144, 73, 340, 4.3);
+				water(158, 157, 70, 48, "#fff3bc");
+				break;
 			}
-			light(ear[0], ear[1], ear[2] * 1.56, ear[2] * 1.56, ear[3], 0.2 * bass);
-			light(ear[0] - ear[2] * 0.49, ear[1] - ear[2] * 0.48, ear[2] * 0.48, ear[2] * 0.36, ear[3], 0.26 * high);
+			g.globalAlpha = 1;
+			return animate(t);
 		};
 	}
 })();

@@ -49,6 +49,7 @@
 			if(Math.random()<0.09) speciesId=7;
 			var kg=Math.round((1.2+Math.random()*5+spot*0.7)*(speciesId===7?3:1)*10);
 			casts.set(who.key,{who:who,spot:spot,start:p.t||0,id:speciesId,weight:kg});
+			if (!who.guide && window.SSNSound) SSNSound.cue("cast", 600);
 			p.note(who.name+" cast at "+(spot+1));
 		}
 		function land(f) {
@@ -61,6 +62,7 @@
 			}
 			var high=!f.who.guide && f.weight>record;
 			if(high) record=f.weight;
+			if (!f.who.guide && window.SSNSound) SSNSound.cue(f.id===7 ? "rare" : high ? "record" : "splash", 600);
 			if(!recent || p.t-recent.time>0.6 || high || recent.f.who.guide) {
 				recent={time:p.t, f:f, high:high};
 				p.note(f.who.name+" landed "+species[f.id][0]+" "+(f.weight/10).toFixed(1)+" kg");
@@ -163,6 +165,10 @@
 			var active=[null,null,null], counts=[0,0,0];
 			casts.forEach(function (f) {
 				if(t-f.start>=p.c.reeltime) {land(f);return;}
+				if (!f.who.guide && !f.reeling && t-f.start >= p.c.reeltime-0.72) {
+					f.reeling = true;
+					if (window.SSNSound) SSNSound.cue("reel", 800);
+				}
 				counts[f.spot]++;
 				if(!active[f.spot] || active[f.spot].who.guide) active[f.spot]=f;
 			});

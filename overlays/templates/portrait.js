@@ -992,6 +992,7 @@
 					if (left <= 0) {
 						if (done) { return; }
 						done = true;
+						if (window.SSNSound) SSNSound.cue("time");
 						if (boxes) { boxes.outerHTML = '<div class="vs-count done" style="color:' + accent + '">' + esc(c.endtext) + "</div>"; }
 						else { countEl.className = "vs-count done"; countEl.textContent = c.endtext; }
 						if (arc) { arc.setAttribute("stroke-dashoffset", "333"); }

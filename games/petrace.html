@@ -13,6 +13,7 @@
     <meta property="og:description" content="Enter an animal racer and cheer it toward the finish.">
     <meta name="description" content="Enter an animal racer and cheer it toward the finish.">
     <meta name="robots" content="noindex">
+<script data-game="petrace" src="../shared/overlay-audio.js?v=1"></script>
 <script src="../js/local-server-url.js"></script>
 
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -647,6 +648,7 @@
         }
 
         createBoostEffect() {
+            if (window.SSNSound) SSNSound.cue("paw", 1300);
             const size = view.petSize * 0.5;
             const dust = document.createElement('div');
             dust.className = 'dust';
@@ -715,6 +717,7 @@
     }
 
     function startRace() {
+        if (window.SSNSound) SSNSound.cue("flag", 1350);
         if (racers.size < 2) {
             // Cancel race if not enough participants
             resetRace(false);
@@ -772,6 +775,7 @@
     }
 
     function endRace() {
+        if (window.SSNSound) SSNSound.cue("finish", 1350);
         const results = finishOrder;
 
         const winner = results[0];

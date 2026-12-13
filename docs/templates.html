@@ -81,14 +81,12 @@
     <section id="template-library" class="template-library">
         <div class="container">
             <h2>Template Library</h2>
-            <p class="section-subtitle">Find the perfect template for your stream</p>
             
-            <div class="template-search">
+            <div class="template-search" id="find-template">
                 <label for="template-search-input">🔎 Find a template or theme pack</label>
                 <input type="search" id="template-search-input" placeholder="Search templates by name, type, or feature...">
             </div>
             
-            <p id="template-results" role="status"></p>
             <div class="tag-filters" aria-label="Filter templates">
                 <button type="button" class="filter-tag" data-filter="matching" aria-pressed="false">🎨 Matching packs</button>
                 <button type="button" class="filter-tag active" data-filter="all" aria-pressed="true">All Templates</button>
@@ -99,6 +97,7 @@
                 <button type="button" class="filter-tag" data-filter="modern" aria-pressed="false">Modern</button>
                 <button type="button" class="filter-tag" data-filter="youtube-compatible" aria-pressed="false">YouTube Compatible</button>
             </div>
+            <p id="template-results" role="status"></p>
             
 <div id="matching-packs" class="template-category"><div class="category-header"><h3>🎨 Matching theme packs</h3></div><p>One look across three browser sources. In the gallery, choose <strong>Use matching set</strong>, enter your session details, then copy the links for OBS. Motion is optional.</p><div class="templates-main-grid"><article class="template-card" data-tags="illustrated matching modern illustrated artwork mascot cute cat cats kitten">
  <div class="template-preview"><img src="images/overlay-gallery/featured-art-cat.webp" loading="lazy" width="640" height="360" alt="Sleepy calico, strawberry milk and blush stationery"></div>

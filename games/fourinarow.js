@@ -165,6 +165,7 @@
 		var P = L.panel[d.t], list;
 		d.landed = true; d.y = cy(d.r); falling = null; underDirty = true;
 		line = lineAt(d.c, d.r, d.t);
+		if (window.SSNSound) SSNSound.cue(line ? "finish" : "tile");
 		if (line) {
 			phase = 'won'; phaseT = 0; winner = d.t; teams[d.t].wins++; teams[d.t].dirty = true; teams[1 - d.t].dirty = true;
 			list = Object.keys(played).map(function (k) { return played[k]; }).filter(function (e) { return e.t === d.t; }).sort(function (a, b) { return b.n - a.n || a.at - b.at; });

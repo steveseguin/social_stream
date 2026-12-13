@@ -369,6 +369,7 @@
 			f.meter = Math.min(100, f.meter + 5);
 			target.meter = Math.min(100, target.meter + 8);
 			V.lastHit = f;
+			if (target.hp > 0 && window.SSNSound) SSNSound.cue(m.damage >= 10 ? "impact" : "thump", 450);
 			V.stop = last && m.damage >= 9 ? 0.077 : 0.047;
 			G.shake = last && (m.damage >= 10 || f.combo >= 3) ? 0.13 : 0.045;
 			effect(m.grab || m.ground ? "ground" : "hit", target.x - dir * 11, m.ground ? 3 : y, f.art.color, dir, 0.27);
@@ -780,6 +781,7 @@
 			}
 			if (a.hp <= 0 || b.hp <= 0 || V.clock <= 0) {
 				var win = a.hp === b.hp ? V.lastHit || first : a.hp > b.hp ? a : b;
+				if (window.SSNSound) SSNSound.cue("finish");
 				endBout(win, win === a ? b : a, V.clock <= 0 && a.hp > 0 && b.hp > 0);
 			}
 		}

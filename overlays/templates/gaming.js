@@ -182,6 +182,7 @@
 				el.innerHTML = '<div class="ts-icon" style="background:' + st.accent + '">' + esc(c.icon || st.icon) + '</div><div><div class="ts-t" style="color:' + (c.style === "block" ? st.accent : st.fg) + '">' + esc(it.t) + '</div><div class="ts-d">' + esc(it.d) + "</div></div>" +
 					(c.score ? '<div class="ts-score">' + esc(c.score) + "</div>" : "");
 				el.className = "ts " + c.style + " show";
+				if (window.SSNSound) SSNSound.cue("achievement");
 				setTimeout(function () { el.className = "ts " + c.style; }, c.stay * 1000);
 			}
 			var every = ctx && ctx.preview ? Math.max(c.stay + 2, 8) : Math.max(c.every, c.stay + 1);

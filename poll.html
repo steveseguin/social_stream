@@ -672,6 +672,7 @@
             visibility: hidden;
         }
     </style>
+    <script data-game="pollresult" src="shared/overlay-audio.js?v=1"></script>
 </head>
 <body>
     <div id="poll-container" class="poll-container style-default hidden">
@@ -1551,12 +1552,13 @@ function processData(data, source) {
         }
     }
     if (recoveredState) {
-        if (recoveredState.closed) closePoll();
+        if (recoveredState.closed) closePoll(true);
         else if (settings.pollClosed) { settings.pollClosed = false; pollTitle.innerText = settings.pollQuestion; updatePollResults(); }
     }
 }
 
-function closePoll() {
+function closePoll(recovered) {
+    if (!recovered && !settings.pollClosed && window.SSNSound) SSNSound.cue("reveal");
     settings.pollClosed = true;
     pollTitle.innerText = settings.pollQuestion + " (Closed)";
     updatePollResults();

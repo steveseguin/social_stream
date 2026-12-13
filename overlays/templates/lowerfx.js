@@ -441,6 +441,7 @@
 			}
 			function show() {
 				setState("in");
+				if (window.SSNSound) SSNSound.cue(live ? "key" : "rushby", 1500);
 				if (live) { live.innerHTML = '<i class="ty-caret"></i>'; tyBox.classList.remove("ty-done"); later(function () { type(1); }, 380 * sp); }
 			}
 			function hide() {

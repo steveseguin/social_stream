@@ -226,6 +226,7 @@
 		list.sort(byStake);
 		for (n = 0; n < list.length && n < 8; n++) { c = list[n]; debris.push({ p: c.p, stake: c.stake, x: x, y: y, vx: K.rand(-330, 330), vy: -K.rand(180, 520), t: 0 }); }
 		dirty = true;
+		if (window.SSNSound) SSNSound.cue("boom");
 		K.fx.burst(x, y, '#ff922b', 46, 760); K.fx.burst(x, y, '#ffd43b', 30, 520); K.fx.spark(x, y, '#fff3c4', 26, 720, 8, 0.8);
 		K.shake(st, 13);
 	}

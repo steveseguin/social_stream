@@ -13,6 +13,7 @@
     <meta property="og:description" content="Build visual chaos as chat activity rises.">
     <meta name="description" content="Build visual chaos as chat activity rises.">
     <meta name="robots" content="noindex">
+<script data-game="chaosmode" src="../shared/overlay-audio.js?v=1"></script>
 <script src="../js/local-server-url.js"></script>
 
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -511,6 +512,7 @@
 
         // Create explosion effect
         function createExplosion(pos) {
+            if (window.SSNSound) SSNSound.cue("boom", 1350);
             pos = pos || getRandomPosition();
             const reach = Math.min(window.innerWidth, window.innerHeight) * 0.32;
 
@@ -561,6 +563,7 @@
 
         // Create chaos portal
         function createPortal() {
+            if (window.SSNSound) SSNSound.cue("warp", 1350);
             const pos = getRandomPosition();
             spawn('portal', 2200, pos);
             const swirl = spawn('pop', 1800, pos);

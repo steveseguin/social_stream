@@ -6,6 +6,8 @@
 
 Find the design by its gallery name, preset or `t` value. Use the editor link to generate a browser source URL or download channel art. The implementation link opens the file that registers the template. The keys in each entry come from its editor fields. Overlays other than still images also accept `huecycle`, `scenes`, `replay`, `fadein`, `cycleshow`, `cyclehide`. See [the core registry](../../../overlays/core.js), [editor](../../../overlays/editor.js) and [viewer](../../../overlays/view.js) for field handling.
 
+[Sound options](../../../shared/overlay-audio.js) are shared by the editor and the [games gallery](../../games-gallery.html). Supported channels start off. Use `ssnsfx=1`, `ssnambience=1` and `ssnmusic=1` independently. Set their levels with `ssnsfxvol`, `ssnambiencevol` and `ssnmusicvol` (0 to 100). Leave `ssnambiencetrack` and `ssnmusictrack` empty to match the scene. Alerts with a clip selector use `sound` and `volume` instead, including `sound=` for silence.
+
 Browse all presets or choose a collection in [Overlay Studio](../../../overlays/). Backgrounds & worlds groups matching designs on one card. Choose a preset on the card, or turn off **Group matching designs** under **View options** to browse each preset separately. Under **Filters**, use the **SSN input** filter to find donation alerts, live chat, moments played by Multi-Alerts, or designs that run without SSN input. For a donation alert, enter a session ID, optional password and minimum USD value per donation in its editor.
 
 ### Banners & socials
@@ -435,6 +437,11 @@ Each overlay has pace, screen and canvas controls. The side-view scenes can rota
 
 - Controls `scene`, `time`, `turn`, `zoom`, `tilt`, `c1`, `c2`, `c3`, `transparent`, `life`, `sharp`
 - Presets Floating island village, Lighthouse rock at dusk, Neon night market, Castle keep at golden hour, Streamer's room at night, Campsite in the pines, Village by lamplight, Village at golden hour, Lighthouse on a bright day, Castle under the moon, Market at dusk, close up, The desk, close up, Corner decoration: island, no sky, Corner decoration: campfire, no sky
+
+**Listening scenes** (`listening`) [Editor](../../../overlays/editor.html?t=listening) / [overlays/templates/listening.js](../../../overlays/templates/listening.js)
+
+- Controls `scene`, `sync`, `bpm`, `strength`, `speed`, `fps`, `ssnmusic`, `ssnmusictrack`, `ssnmusicvol`, `ssnambience`, `ssnambiencetrack`, `ssnambiencevol`, `ssnsfx`, `ssnsfxvol`
+- Presets Spin cycle (Lo-fi beats), Lemon terrace (Bossa nova), Redline (Synthwave), First snow (Acoustic folk), Jellyfish lullaby (Dream pop), Island sound (Dub), Coast express (City pop), Blue hour (Jazz), Daisy chain (Indie folk), Rings of dawn (Space ambient), Rain garden (Piano), Painted desert (Post-rock), Extra credit (Chiptune), Between chapters (Classical), Concrete pulse (Techno), Side B (R&B), First lift (Melodic house), Lotus lantern (Meditation), Water tower (Hip-hop), Moon tide (Sleep), Polar lights (Orchestral), Maple tea (Acoustic guitar), Last booth (Blues rock), Cherry sky (J-pop), Paris in pencil (Chamber pop), First take (Future soul), Morning miles (Dance), The herbarium (Chamber folk), Rain check (Cafe jazz), One more post (Chillhop), Night train (Sleep), Ember blanket (Soft piano)
 
 **Quiet pixel scenes** (`pixelscenes`) [Editor](../../../overlays/editor.html?t=pixelscenes) / [overlays/templates/pixelscenes.js](../../../overlays/templates/pixelscenes.js)
 

@@ -490,6 +490,7 @@
 
     .content {
       max-width: 920px;
+      overflow-wrap: anywhere;
       background: var(--panel);
       border: 1px solid var(--line);
       border-radius: 12px;
@@ -508,6 +509,7 @@
     .content h3,
     .content h4 {
       font-family: var(--font-head);
+      scroll-margin-top: 84px;
       font-weight: 600;
       line-height: 1.25;
       letter-spacing: -0.015em;
@@ -574,6 +576,8 @@
     .content table {
       display: block;
       width: 100%;
+      scroll-margin-top: 100px;
+      overflow-wrap: normal;
       overflow-x: auto;
       border-collapse: collapse;
       margin: 20px 0;
@@ -583,11 +587,20 @@
 
     .content th,
     .content td {
+      overflow-wrap: anywhere;
       border: 0;
       border-bottom: 1px solid var(--line);
       padding: 9px 12px;
-      text-align: left;
+      text-align: start;
       vertical-align: top;
+    }
+
+    .content td {
+      min-width: min(31vw, 9em);
+    }
+
+    .content td:not(:first-child) {
+      min-width: min(42vw, 11em);
     }
 
     .content tbody tr:last-child td {
@@ -606,7 +619,7 @@
       font-weight: 600;
       letter-spacing: 0.04em;
       text-transform: uppercase;
-      white-space: nowrap;
+      overflow-wrap: normal;
     }
 
     .content code {
@@ -723,9 +736,15 @@
       display: none;
     }
 
+    @media (prefers-reduced-motion: reduce) {
+      button, .button, .landing-card {
+        transition: none;
+      }
+    }
+
     @media (max-width: 900px) {
       .app {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
       }
 
       .sidebar {
@@ -733,11 +752,50 @@
         position: fixed;
         z-index: 10;
         width: min(92vw, 360px);
+        max-height: 100dvh;
+        overscroll-behavior: contain;
+        scroll-padding-top: 76px;
         box-shadow: var(--shadow);
+      }
+
+      body.nav-open {
+        overflow: hidden;
+      }
+
+      body.nav-open .main::before {
+        content: "";
+        position: fixed;
+        top: 0;
+        right: 0;
+        bottom: 0;
+        left: 0;
+        z-index: 9;
+        background: rgba(12, 14, 25, .46);
       }
 
       body.nav-open .sidebar {
         display: block;
+      }
+
+      .search-field {
+        position: sticky;
+        top: -20px;
+        z-index: 1;
+        display: flex;
+        gap: 8px;
+        padding: 10px 0;
+        background: var(--panel);
+      }
+
+      .search-field input {
+        min-width: 0;
+        font-size: 16px;
+      }
+
+      #closeNav {
+        width: 42px;
+        flex: none;
+        font-size: 22px;
       }
 
       .mobile-toggle {
@@ -749,12 +807,40 @@
       }
 
       .toolbar {
-        align-items: flex-start;
+        align-items: center;
         flex-wrap: wrap;
       }
 
+      .toolbar-path.is-path {
+        flex: 1 1 180px;
+        direction: rtl;
+        text-align: left;
+      }
       .content {
         padding: 22px 20px 28px;
+      }
+
+      .content h1 {
+        font-size: 25px;
+      }
+
+      .content [id] {
+        scroll-margin-top: 110px;
+      }
+    }
+
+    @media (max-width: 560px) {
+      .toolbar-path.is-path {
+        order: 1;
+        flex-basis: 100%;
+      }
+
+      .content {
+        padding: 18px 14px 26px;
+      }
+
+      .content th, .content td {
+        padding: 8px;
       }
     }
   </style>
@@ -771,6 +857,7 @@
       </div>
       <div class="search-field">
         <input class="search" id="search" type="search" placeholder="Search all docs (/)" autocomplete="off" aria-label="Search all documentation" aria-controls="searchResults" aria-expanded="false">
+        <button class="mobile-toggle" id="closeNav" type="button" aria-label="Close">&times;</button>
       </div>
       <div class="search-status" id="searchStatus" aria-live="polite"></div>
       <div class="search-results" id="searchResults" role="listbox" aria-label="Documentation search results" hidden></div>
@@ -787,7 +874,7 @@
 
     <main class="main">
       <div class="toolbar">
-        <button class="mobile-toggle" id="toggleNav" type="button">Menu</button>
+        <button class="mobile-toggle" id="toggleNav" type="button" aria-expanded="false" aria-controls="sidebar">Menu</button>
         <div class="toolbar-path" id="currentPath">Loading...</div>
         <div class="toolbar-buttons">
           <button id="copyLink" type="button">Copy Link</button>
@@ -935,6 +1022,7 @@
       state.currentMarkdown = "";
       elements.content.className = "content";
       elements.currentPath.className = "toolbar-path";
+      elements.currentPath.removeAttribute("title");
       elements.currentPath.textContent = "Docs home";
       elements.rawLink.style.display = "none";
       elements.copyMarkdownActions.hidden = true;
@@ -1144,6 +1232,7 @@
       elements.copyMarkdownActions.hidden = true;
       elements.content.textContent = "Loading documentation...";
       elements.currentPath.className = "toolbar-path is-path";
+      elements.currentPath.title = cleanPath;
       elements.currentPath.textContent = cleanPath;
       elements.rawLink.removeAttribute("href");
       elements.rawLink.style.display = "none";
@@ -1229,7 +1318,7 @@
             link.href = `?file=${encodeURIComponent(stripHash(target))}${getHash(href)}`;
             link.addEventListener("click", event => {
               event.preventDefault();
-              document.body.classList.remove("nav-open");
+              setNavOpen(false);
               loadDoc(target + getHash(href), true);
             });
           }
@@ -1447,7 +1536,7 @@
         if (isMarkdown) {
           link.addEventListener("click", event => {
             event.preventDefault();
-            document.body.classList.remove("nav-open");
+            setNavOpen(false);
             loadDoc(documentEntry.path, true);
           });
         }
@@ -1524,13 +1613,41 @@
         event.preventDefault();
         links[state.selectedSearchResult < 0 ? 0 : state.selectedSearchResult].click();
       } else if (event.key === "Escape") {
+        event.stopPropagation();
         elements.search.value = "";
         runSearch("");
       }
     });
     elements.themeToggle.addEventListener("click", toggleTheme);
-    elements.toggleNav.addEventListener("click", () => document.body.classList.toggle("nav-open"));
+    const narrowNav = matchMedia("(max-width: 900px)");
+    const closeNav = document.getElementById("closeNav");
+    function setNavOpen(open, search) {
+      const shown = open && narrowNav.matches;
+      document.body.classList.toggle("nav-open", shown);
+      elements.toggleNav.setAttribute("aria-expanded", String(shown));
+      if (open) {
+        if (search || !shown) elements.search.focus();
+        else closeNav.focus({ preventScroll: true });
+      } else if (narrowNav.matches) {
+        elements.toggleNav.focus({ preventScroll: true });
+      }
+    }
+    elements.toggleNav.addEventListener("click", () => setNavOpen(true));
+    closeNav.addEventListener("click", () => setNavOpen(false));
+    document.querySelector(".main").addEventListener("focusin", () => {
+      if (document.body.classList.contains("nav-open")) setNavOpen(false);
+    });
+    document.querySelector(".main").addEventListener("click", event => {
+      if (event.target === event.currentTarget && document.body.classList.contains("nav-open")) setNavOpen(false);
+    });
+    narrowNav.addEventListener("change", () => {
+      if (document.body.classList.contains("nav-open")) setNavOpen(false);
+    });
     document.addEventListener("keydown", event => {
+      if (event.key === "Escape" && document.body.classList.contains("nav-open")) {
+        setNavOpen(false);
+        return;
+      }
       const target = event.target;
       const isEditing = target && (
         target.isContentEditable ||
@@ -1538,8 +1655,7 @@
       );
       if (event.key === "/" && !isEditing && !event.ctrlKey && !event.metaKey && !event.altKey) {
         event.preventDefault();
-        document.body.classList.add("nav-open");
-        elements.search.focus();
+        setNavOpen(true, true);
       }
     });
     elements.copyLink.addEventListener("click", async () => {

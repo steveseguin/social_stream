@@ -209,6 +209,7 @@
 		return { c: c, w: cw, h: ch, slot: 0, fresh: true, landed: false, moveAt: clock, a: 1, s: fs, fs: fs, rot: 0, fr: 0, x: frame.x + frame.w / 2, y: frame.y + frame.h / 2 + (bb - bw) / 2 * fs, fx: frame.x + frame.w / 2, fy: frame.y + frame.h / 2 + (bb - bw) / 2 * fs };
 	}
 	function shoot() {
+		if (window.SSNSound) SSNSound.cue("photo");
 		var pr = snap(), n, j, i, q;
 		for (n = 0; n < prints.length; n++) { q = prints[n]; q.slot++; q.fx = q.x; q.fy = q.y; q.fr = q.rot; q.moveAt = clock; q.fresh = false; }
 		prints.unshift(pr); printsLive = true;

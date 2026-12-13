@@ -892,6 +892,8 @@ body.panel-layout[data-panel="activity"] .workspace { width: 100%; max-width: no
 }
 
 @media (max-width: 309px) {
+  #session-options-toggle span { display: none; }
+  #session-options-toggle { background: var(--surface-alt); }
   .source-tools { display: block; }
   #source-choices { grid-template-columns: 1fr; }
   .source-card__header { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.5rem; }

@@ -327,6 +327,7 @@
 		var sc=K.scene(host,{artPixel:4,pixelated:true,transparent:bare,paced:true,fps:alert?30:24});
 		sc.cv.setAttribute('role','img');
 		sc.cv.setAttribute('aria-label',alert ? [c.name,c.label,c.hideamount?'':c.amount].join(' ') : [c.title,boat?'Firefly ferry':'Skyline railway'].join(' '));
+		var lastPass = -1, lastFish = -1;
 		var skies={},kind=c.weather,clock=K.breakClock(c);
 		sc.onresize=function(){ skies={}; };
 		if (!bare && c.weather==='local') SSO.sceneWeather(host,c.place,function (v) { kind=v; });
@@ -368,6 +369,10 @@
 					g.save();g.translate(px+32*flight,py-52*flight*(1-flight));g.rotate(1.9*flight-0.95);
 					rect(g,-4,-1,7,3,amber);rect(g,-5,-2,2,5,red);rect(g,1,-1,1,1,ink);g.restore();
 				} else if (jump<3.25) {
+					if (lastFish !== Math.floor(t/12)) {
+						lastFish = Math.floor(t/12);
+						if (window.SSNSound) SSNSound.cue("plip");
+					}
 					var ripple=(jump-1.25)*11;
 					g.globalAlpha=1-ripple/22;
 					rect(g,px+32-ripple,py,ripple*2,1,mint);rect(g,px+34-ripple/2,py+3,ripple,1,cream);g.globalAlpha=1;
@@ -411,6 +416,11 @@
 				var travel=(boat?22:12)/c.speed;
 				var position=((t+travel*0.33)%(travel+c.pause))/travel;
 				x=-110+position*(w+220);
+			}
+			var pass = alert ? 0 : Math.floor((t + travel * 0.33) / (travel + c.pause));
+			if (pass !== lastPass && (alert ? progress >= 0.14 : position >= 0.28 && position < 0.75)) {
+				lastPass = pass;
+				if (window.SSNSound) SSNSound.cue(boat ? "ferry" : alert ? "station" : "train", 4000);
 			}
 			if (!right) x=w-x;
 			if(x>-w && x<w*2) {

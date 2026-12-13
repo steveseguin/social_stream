@@ -89,6 +89,7 @@
 		s = scores[j.p.key] || (scores[j.p.key] = { p: j.p, total: 0 });
 		s.p = j.p; s.total += points;
 		K.fx.pop('+' + points, px, DECK - 96, points === 100 ? '#ffe066' : '#fff', points === 100 ? 58 : 42);
+		if (window.SSNSound) SSNSound.cue(points === 100 ? "bonus" : "land");
 		if (points === 100) K.fx.burst(px, DECK - 50, null, 26, 480);
 		note(j, points);
 		rank();
@@ -97,6 +98,7 @@
 		j.state = 2; j.life = 1;
 		if (ripples.length < 12) ripples.push({ x: j.x, t: 0 });
 		K.fx.burst(j.x, SEA, '#d9eeff', 14, 300);
+		if (window.SSNSound) SSNSound.cue("splash");
 		K.fx.pop('0', K.clamp(j.x, 60, DW - 60), SEA - 60, '#c9d3ea', 34);
 		note(j, 0);
 	}

@@ -40,6 +40,15 @@
     var saved = preference(); apply(saved === null ? defaultDark() : saved === 'true', false);
     window.SSNSiteTheme = { apply: apply };
     document.addEventListener('DOMContentLoaded', function () {
+        // Give older guide screenshots the same full-size link as newer figures.
+        document.querySelectorAll('figure.guide-figure > img, figure.guide-shot > img, .guide-card > img.guide-image').forEach(function (image) {
+            if (!image.getAttribute('src') || image.closest('a, button')) return;
+            var link = document.createElement('a');
+            link.className = 'guide-image-link';
+            link.href = image.src;
+            image.parentNode.insertBefore(link, image);
+            link.appendChild(image);
+        });
         var actions = document.querySelector('.site-header .site-actions');
         var alternate = document.querySelector('meta[name="ssn-language-alternate"]');
         if (actions && alternate && !document.querySelector('[data-site-language-picker]')) {

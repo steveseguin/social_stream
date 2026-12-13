@@ -13,6 +13,7 @@
     <meta property="og:description" content="Grow a shared garden by mentioning flowers and plants.">
     <meta name="description" content="Grow a shared garden by mentioning flowers and plants.">
     <meta name="robots" content="noindex">
+<script data-game="chatgarden" src="../shared/overlay-audio.js?v=1"></script>
 <script src="../js/local-server-url.js"></script>
 
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -558,6 +559,7 @@
 
         // Create plant element
         function createPlant(plantName, username, messageLength) {
+            if (window.SSNSound) SSNSound.cue("bloom", 1350);
             const plantConfig = plantTypes[plantName];
             const position = getPlantPosition();
 
@@ -634,6 +636,7 @@
 
         // Create butterfly
         function createButterfly() {
+            if (window.SSNSound) SSNSound.cue("wing", 670);
             if (document.querySelectorAll('.butterfly').length >= 3) return;
 
             const butterfly = document.createElement('div');

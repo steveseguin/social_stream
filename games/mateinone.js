@@ -151,6 +151,7 @@
 		var played = g.move(moves[choice]),
 			won = g.in_checkmate();
 		if (won) points++;
+		if (window.SSNSound) SSNSound.cue(won ? "answer" : "piece");
 		if (round === 5) bestScore(true);
 		id('turn').textContent = won
 			? 'Checkmate!'

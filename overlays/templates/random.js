@@ -231,6 +231,7 @@
 	}
 	function playSound(id, vol, ctx) {
 		if (!id || (ctx && ctx.preview)) { return; }
+		if (id.indexOf("studio-") === 0 && window.SSNSound) { SSNSound.clip(id,vol); return; }
 		if (!RANDOM_SOUNDS.some(function (s) { return s[0] === id; })) { return; }
 		try {
 			var a = new Audio(SSO.assetBase() + "audio/catalog/" + id + ".mp3");

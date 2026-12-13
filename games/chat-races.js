@@ -218,6 +218,7 @@
         if (!lift && !reef && !ski) {
             bonus = bonus && at-entry.boost >= 6000;
             if (bonus) entry.boost=at;
+            if (bonus && window.SSNSound) SSNSound.cue(null, 900);
         }
         entry.last=at;
         entry.score = Math.min(goal, entry.score + (bonus ? (lift || reef || ski ? 2 : 3) : 1));
@@ -399,6 +400,7 @@
         // before celebrating, without extending the six-second rest on a slow source.
         if (result && !revealAt && (K.calm || ranked[0].score < goal || ranked[0].shown >= 0.99 || now-result >= 1250)) {
             revealAt = K.clamp(now, result+220, result+1250);
+            if (window.SSNSound) SSNSound.cue("finish");
             if (!K.calm) K.fx.burst(W/2,middle-80,null,110,480);
         }
         K.fx.update(dt);

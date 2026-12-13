@@ -47,15 +47,18 @@ function extractOverlayPayload(data) {
 }
 
 export class DockMessenger {
-  constructor(frame, { debug = false, onDebug = null, onMessage = null, onReaderStatus = null } = {}) {
+  constructor(frame, { debug = false, onDebug = null, onMessage = null, onReaderStatus = null, onTestRendered = null } = {}) {
     this.frame = frame;
     this.onReaderStatus = onReaderStatus;
+    this.onTestRendered = onTestRendered;
     this.publishers = new Set();
     this.sessionId = null;
     this.pending = [];
     this.receivers = new Set();
     this.waitingTests = [];
     this.ready = false;
+    this.startTimer = null;
+    this.joined = false;
     this.flushTimer = null;
     this.retryCounts = new WeakMap();
     this.debug = Boolean(debug);
@@ -76,11 +79,43 @@ export class DockMessenger {
     });
 
     window.addEventListener('message', this.handleWindowMessage, false);
+    window.addEventListener('offline', () => this.updateReaderStatus());
+    window.addEventListener('online', () => {
+      this.updateReaderStatus();
+      if (!this.joined) this.watchStartup(1500);
+    });
+    if (frame.ownerDocument) frame.ownerDocument.addEventListener('visibilitychange', () => {
+      if (!frame.ownerDocument.hidden && !this.joined && !this.startTimer) this.watchStartup(1500);
+    });
+  }
+
+  updateReaderStatus() {
+    if (!this.onReaderStatus || !this.sessionId) return;
+    const offline = navigator.onLine === false;
+    this.onReaderStatus(!offline && this.publishers.size > 0, offline ? 'Offline' : this.joined ? 'Waiting' : 'Connecting');
+  }
+
+  // Even a failed iframe navigation fires load. Retry only until the relay
+  // joins its room. Once joined, it handles its own peer reconnections.
+  watchStartup(delay) {
+    window.clearTimeout(this.startTimer);
+    this.startTimer = null;
+    if (!this.sessionId || this.joined || !this.frame.isConnected || navigator.onLine === false) return;
+    this.startTimer = window.setTimeout(() => {
+      this.startTimer = null;
+      if (this.joined || document.hidden || !this.frame.isConnected || navigator.onLine === false) return;
+      this.ready = false;
+      this.frame.src = this.frame.src;
+      this.watchStartup(Math.min(120000, Math.max(15000, delay * 2)));
+    }, delay);
   }
 
   setSessionId(sessionId, { dockParams = '' } = {}) {
     const trimmed = (sessionId || '').trim();
     if (trimmed && trimmed === this.sessionId && this.frame.src) return;
+    window.clearTimeout(this.startTimer);
+    this.startTimer = null;
+    this.joined = false;
     this.receivers.clear();
     this.publishers.clear();
     this.waitingTests.forEach(test => clearTimeout(test.timer));
@@ -115,6 +150,8 @@ export class DockMessenger {
       : buildDockUrl(trimmed, { dockParams });
     this.frame.src = nextSrc;
     this.frame.hidden = this.frameHidden;
+    this.updateReaderStatus();
+    this.watchStartup(15000);
     this.debugLog('Updated dock session', { sessionId: trimmed, src: nextSrc });
   }
 
@@ -316,15 +353,27 @@ export class DockMessenger {
       return;
     }
     const data = event.data;
-    if (data && data.UUID && event.origin === 'https://vdo.socialstream.ninja') {
-      if (this.onReaderStatus && data.action === 'view-connection-info' && data.value &&
+    if (data && this.sessionId && event.origin === 'https://vdo.socialstream.ninja') {
+      if (!this.joined && (data.action === 'joined-room-complete' ||
+          (data.UUID && data.value && (data.action === 'view-connection-info' || data.action === 'push-connection-info')))) {
+        this.joined = true;
+        window.clearTimeout(this.startTimer);
+        this.startTimer = null;
+        this.updateReaderStatus();
+      }
+      if (data.UUID && this.onTestRendered && this.receivers.has(data.UUID) &&
+          typeof data.dataReceived?.liteTestRendered === 'string') {
+        this.onTestRendered(data.dataReceived.liteTestRendered);
+        return;
+      }
+      if (data.UUID && this.onReaderStatus && data.action === 'view-connection-info' && data.value &&
           (data.streamID === this.sessionId || data.value.label === 'SocialStream')) {
         this.publishers.add(data.UUID);
-        this.onReaderStatus(true);
+        this.updateReaderStatus();
       } else if (this.onReaderStatus && (data.action === 'view-connection' || data.action === 'new-view-connection') && data.value === false) {
         this.publishers.delete(data.UUID);
-        this.onReaderStatus(this.publishers.size > 0);
-      } else if (data.action === 'push-connection-info' && data.value) {
+        this.updateReaderStatus();
+      } else if (data.UUID && data.action === 'push-connection-info' && data.value) {
         this.receivers.add(data.UUID);
         // An open data channel can precede iframe load by many seconds
         // when an unrelated relay resource is slow. Drain the queue once.

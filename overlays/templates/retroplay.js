@@ -832,6 +832,7 @@
 			G.boss = { type: def.ai, name: def.name, fn: key === "buffer" ? 8 : 2, f0: G.stage.net ? "nboss_" + key : "boss_" + id, x: G.cam + G.W - 52, y: -50 - G.yo, gy: gy, ry: hover ? gy - 36 : gy, age: 0, w: hover ? 40 : 44, h: hover ? 34 : 44, hp: 0, max: 40, st: "drop", t: 0, vx: 0, vy: 0, dir: -1, hit: 0, n: 0, k: 0, tx: 0, ph: 0, sx: 0, f: 0 };
 		}
 		function won() {
+			if (window.SSNSound) SSNSound.cue("level");
 			var h = G.hero;
 			h.st = "win"; h.t = 0; h.y = h.gy; h.face = 1; h.hp = 14;
 			// the prize: a new suit
@@ -927,7 +928,9 @@
 				return -1;
 			}
 			if (m.k === "jump") {
-				j = h.j; j.t += dt; h.st = "air";
+				j = h.j;
+				if (!j.t && window.SSNSound) SSNSound.cue("jump", 1300);
+				j.t += dt; h.st = "air";
 				if (j.t >= j.T) {
 					left = j.t - j.T; h.x = j.x1; h.y = j.y1; h.vy = 0; h.j = null;
 					part(["dust0", "dust1", "dust2"], h.x, h.y, 0, 0, 16);
@@ -1061,6 +1064,7 @@
 			var h = G.hero;
 			if (h.inv > 0 || h.st === "wait" || h.st === "beam" || h.st === "form" || h.st === "win" || h.st === "leave" || h.st === "gone") { return; }
 			// it is never allowed to lose: the last sliver of energy stays
+			if (window.SSNSound) SSNSound.cue("life", 2500);
 			h.hp = Math.max(1, h.hp - n); h.inv = 1.3; h.hurt = 0.22; G.hits = (G.hits || 0) + 1;
 			part(["spark0", "spark1"], h.x, h.y - 12, 0, 0, 12);
 		}

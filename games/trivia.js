@@ -259,6 +259,7 @@
 		PX = x1 + (n - 1) * step; PY = T.y - r * 0.42; PR = r;
 	}
 	function reveal() {
+		if (window.SSNSound) SSNSound.cue("reveal");
 		var T = L.tiles[cur.correct], tr = L.tray, step = trayStep(Math.min(answers.length, TRAY_MAX)), right = [], n, a, s, room;
 		phase = 'reveal'; phaseT = 0; ranked = false;
 		quiet = answers.length ? 0 : quiet + 1;

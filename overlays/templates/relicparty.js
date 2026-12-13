@@ -262,6 +262,7 @@
 					beat += dt;
 					if (!impact && beat >= 1.25) {
 						impact = true;
+						if (window.SSNSound) SSNSound.cue(turn === 4 ? "impact" : move === "MEND" || move === "REVIVE" ? "heal" : "power");
 						if (turn === 4) {
 							damage = 24 + ((round * 7 + id * 3 + slot) % 18);
 							hp[target] = Math.max(0, hp[target] - damage);
@@ -281,6 +282,7 @@
 							})
 						) {
 							won = boss <= 0;
+							if (window.SSNSound) SSNSound.cue(won ? "win" : "miss");
 							result = 2.2;
 						} else {
 							do {

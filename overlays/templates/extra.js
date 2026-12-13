@@ -78,6 +78,7 @@
 			var W = c.work * 60000, R = c.rest * 60000, L = (c.long || c.rest) * 60000;
 			var cycle = 4 * W + 3 * R + L;
 			SSO.addPicture(el, c);
+			var lastPhase = -1;
 			var label = el.querySelector(".po-label"), time = el.querySelector(".po-time"), round = el.querySelector(".po-round");
 			var arc = el.querySelector(".arc"), barFill = el.querySelector(".po-bar div"), tom = el.querySelector(".tom");
 			function tick() {
@@ -87,6 +88,8 @@
 				var pi = 0;
 				while (e >= phases[pi]) { e -= phases[pi]; pi++; }
 				var focus = pi % 2 === 0;
+				if (lastPhase !== -1 && lastPhase !== pi && window.SSNSound) SSNSound.cue(focus ? "focus" : "rest");
+				lastPhase = pi;
 				var len = phases[pi];
 				var left = len - e;
 				var col = SSO.color(focus ? c.workcolor : c.restcolor);
@@ -163,7 +166,10 @@
 				var hitX = false, hitY = false;
 				if (x <= 0) { x = 0; dx = 1; hitX = true; } else if (x + w >= W) { x = W - w; dx = -1; hitX = true; }
 				if (y <= 0) { y = 0; dy = 1; hitY = true; } else if (y + h >= H) { y = H - h; dy = -1; hitY = true; }
-				if (hitX || hitY) { recolor(); }
+				if (hitX || hitY) {
+					recolor();
+					if (window.SSNSound) SSNSound.cue(hitX && hitY ? "bonus" : "bounce", 900);
+				}
 				if (hitX && hitY && c.corner) {
 					var pop = document.createElement("div");
 					pop.className = "bo-corner";

@@ -1205,6 +1205,7 @@
         }
 
         function announceWinner(winnerId, winner) {
+            if (window.SSNSound) SSNSound.cue("champion", 2000);
             var winnerDisplay = document.getElementById('winner-display');
             winnerDisplay.textContent = '';
             var label = document.createElement('span');
@@ -1263,6 +1264,7 @@
                 return;
             }
             var winnerDisplay = document.getElementById('winner-display');
+            if (window.SSNSound) SSNSound.cue("champion", 2000);
             winnerDisplay.textContent = '🎉 Winner: ' + winnerData.name;
             winnerDisplay.style.display = 'block';
             launchConfetti(resolveTheme(settings.theme).palette);

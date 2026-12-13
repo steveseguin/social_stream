@@ -354,6 +354,7 @@
     .features-page .features-section { gap: 1.6rem; padding-bottom: 5rem; }
     .feature-tile, .feature-api, .feature-featured, .feature-styles, .feature-chat, .feature-games { grid-column: 1 / -1; }
     .feature-tile { padding: 1rem; border-radius: 2rem; }
+    .features-page h2 { overflow-wrap: anywhere; hyphens: auto; }
     .feature-copy, .feature-chat .feature-copy { padding: 2rem 1rem 1.4rem; }
     .feature-chat .feature-copy h2 { font-size: 2.7rem; }
     .feature-chat .feature-copy p { font-size: 1.7rem; }

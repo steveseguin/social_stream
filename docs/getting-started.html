@@ -35,15 +35,13 @@
     <link rel="stylesheet" href="css/styles.css">
     <link rel="stylesheet" href="css/guides.css">
     <style>
-        .start-paths { display: flex; flex-wrap: wrap; gap: 1rem; margin: 1.2rem 0; }
+        .start-paths { display: flex; flex-wrap: wrap; gap: 1rem; margin: 1.2rem 0; align-items: center; }
         .start-paths button { font: inherit; font-weight: 600; padding: 1rem 1.6rem; border: 1px solid var(--border-color); border-radius: var(--radius-sm); background: var(--card-bg, transparent); color: var(--text-primary); cursor: pointer; }
-        .start-paths button[aria-pressed="true"] { background: #6837ce; color: white; border-color: #6837ce; }
+        .start-paths button[aria-pressed="true"] { background: var(--primary-color); color: var(--on-primary); border-color: var(--primary-color); }
         .start-paths button:focus-visible, summary:focus-visible { outline: 2px solid var(--text-primary); outline-offset: 3px; }
         [data-start-path][hidden] { display: none; }
         .guide-card [id] { scroll-margin-top: 10rem; }
-        .guide-image-medium { max-width: 76rem; }
-        .start-small { max-width: 52rem; margin: 0 auto; }
-        .start-status { max-width: 32rem; margin: 0 auto; }
+        .start-small { max-width: min(100%, 58rem); }
         .start-check { border: 1px solid var(--border-color); border-radius: var(--radius-sm); padding: .9rem 1.2rem; }
         .start-extra { margin-top: 1.4rem; }
         .start-extra summary { cursor: pointer; font-weight: 600; padding: .6rem 0; }
@@ -61,12 +59,12 @@
     <section class="page-hero"><div class="container"><h1>Your first chat in SSN</h1><p>Connect your chat. See it in one place. Then add a voice.</p></div></section>
     <main class="guide-section"><div class="container">
         <nav class="guide-jump-links" aria-label="On this page"><a href="#install">1. Open SSN and turn it on</a><a href="#source">2. Add the chat you want to read</a><a href="#dock">3. Open your SSN dock</a><a href="#tts">4. Optional: read chat aloud</a><a href="#obs">5. Add your dock to OBS</a><a href="#audio">6. Check the sound before going live</a></nav>
-<div class="guide-card">
-            <p><strong>Source</strong> = the chat you capture. <strong>Dock</strong> = the SSN window showing those messages. <strong>OBS</strong> = where you put them on your stream.</p>
-            <p>Choose one way to run SSN. On a phone or skipping the install? <a href="lite.html">Set up Lite in your browser</a>.</p>
-            <div class="start-paths" aria-label="Choose your SSN setup">
+        <div class="guide-card">
+            <p><strong>Choose your SSN setup</strong></p>
+            <div class="start-paths" role="group" aria-label="Choose your SSN setup">
                 <button type="button" data-choose-path="app" aria-pressed="true">Desktop app</button>
                 <button type="button" data-choose-path="extension" aria-pressed="false">Browser extension</button>
+                <a href="lite.html">Set up Lite in your browser</a>
             </div>
             <noscript><p>The desktop steps are shown below. <a href="guides.html#extension-getting-started">Browser extension instructions</a>.</p></noscript>
         </div>
@@ -81,8 +79,8 @@
                 <p>Click your browser’s <strong>Extensions</strong> (puzzle-piece) button, then <strong>Social Stream Ninja</strong>. Pin it for next time.</p>
                 <p>If the popup says <strong>Extension Disabled</strong>, click it once. It should say <strong>Extension active</strong>.</p>
             </div>
-<figure class="guide-figure"><a href="images/guides/beginner-service-active.png"><img src="images/guides/beginner-service-active.png" alt="Actual SSN Service Active control, switched on" class="guide-image start-small" loading="lazy"></a><figcaption>Desktop app shown. The extension calls this “Extension active”.</figcaption></figure>
-            <details class="start-extra"><summary>The desktop app will not open?</summary><p><a href="desktop-app-wont-open.html">Follow the Windows, macOS or Linux opening instructions.</a> Installing SSN does not automatically connect a chat.</p></details>
+            <figure class="guide-figure" data-start-path="app"><a href="images/guides/beginner-service-active.png"><img src="images/guides/beginner-service-active.png" width="538" height="44" alt="Actual SSN Service Active control, switched on" class="guide-image start-small" loading="lazy"></a></figure>
+            <details class="start-extra" data-start-path="app"><summary>The desktop app will not open?</summary><p><a href="desktop-app-wont-open.html">Follow the Windows, macOS or Linux opening instructions.</a> Installing SSN does not automatically connect a chat.</p></details>
         </div>
         <div class="guide-card">
             <h2 id="source">2. Add the chat you want to read</h2>
@@ -105,8 +103,8 @@
         <div class="guide-card">
             <h2 id="dock">3. Open your SSN dock</h2>
             <p>Return to SSN’s settings <span data-start-path="app">on the right of the app</span><span data-start-path="extension" hidden>by clicking its browser extension icon</span>. Find <strong>Main chat overlay &amp; control dock</strong>.</p>
-            <p><strong>Click the long link underneath that heading.</strong> It opens your chat dock. Use <strong>copy link</strong> when you need to paste it somewhere else.</p>
-<figure class="guide-figure"><a href="images/guides/beginner-open-dock.png"><img src="images/guides/beginner-open-dock.png" alt="Actual Main chat overlay and control dock heading, generated link and copy link button" class="guide-image start-small" loading="lazy"></a><figcaption>Use the link in your own settings. GUIDE_DEMO in this screenshot is only an example.</figcaption></figure>
+            <p><strong>Click the long link underneath that heading.</strong> It opens your chat dock. Use <strong>Copy link</strong> when you need to paste it somewhere else.</p>
+<figure class="guide-figure"><a href="images/guides/beginner-open-dock.png"><img src="images/guides/beginner-open-dock.png" width="1160" height="206" alt="Actual Main chat overlay and control dock heading, generated link and copy link button" class="guide-image start-small" loading="lazy"></a><figcaption>Use the link in your own settings. GUIDE_DEMO in this screenshot is only an example.</figcaption></figure>
             <p>Ask someone to send a new chat message, or send one yourself on the original platform. It should appear in the SSN dock.</p>
 <figure class="guide-figure"><a href="images/guides/beginner-dock-chat.png"><img src="images/guides/beginner-dock-chat.png" alt="Actual SSN dock displaying three example eBay chat messages" class="guide-image guide-image-medium" loading="lazy"></a><figcaption>Example messages in the real dock. Your own chat should appear here.</figcaption></figure>
             <p class="start-check"><strong>Chat appears here? You are connected.</strong> Get this working before changing TTS or OBS settings.</p>
@@ -114,11 +112,10 @@
         </div>
         <div class="guide-card">
             <h2 id="tts">4. Optional: read chat aloud</h2>
-            <p><strong>Yes, TTS can read incoming chat automatically, one message at a time.</strong> eBay does not need its own TTS feature. SSN must already be receiving the text.</p>
             <p>Back in SSN settings, below your main dock link, expand <strong>Message - Text to Speech</strong>. Turn on <strong>Text-to-speech all incoming messages</strong>:</p>
-<figure class="guide-figure"><a href="images/guides/tts-enable-dock-popup.png"><img src="images/guides/tts-enable-dock-popup.png" alt="Actual popup TTS section with incoming-message reading switched on" class="guide-image start-small" loading="lazy"></a><figcaption>The blue switch enables reading incoming messages.</figcaption></figure>
+<figure class="guide-figure"><a href="images/guides/tts-enable-dock-popup.png"><img src="images/guides/tts-enable-dock-popup.png" width="1160" height="252" alt="Actual popup TTS section with incoming-message reading switched on" class="guide-image start-small" loading="lazy"></a><figcaption>The blue switch enables reading incoming messages.</figcaption></figure>
             <p>Scroll down in that section. Choose <strong>Piper TTS</strong> under <strong>Text-to-Speech Service Provider</strong>, then select a voice. No API key or paid account is needed.</p>
-<figure class="guide-figure"><a href="images/guides/tts-select-provider-popup.png"><img src="images/guides/tts-select-provider-popup.png" alt="Actual Piper TTS provider and voice selectors" class="guide-image start-small" loading="lazy"></a><figcaption>Allow time for the first voice download.</figcaption></figure>
+<figure class="guide-figure"><a href="images/guides/tts-select-provider-popup.png"><img src="images/guides/tts-select-provider-popup.png" width="1116" height="1134" alt="Actual Piper TTS provider and voice selectors" class="guide-image start-small" loading="lazy"></a><figcaption>Allow time for the first voice download.</figcaption></figure>
             <p><strong>Copy your main dock link again.</strong> The updated link includes TTS. An older copied link does not gain the new settings.</p>
             <details class="start-extra"><summary>I only want to hear it on my computer</summary><p>Open the updated dock link and send a new chat message. Click inside the page if your browser blocks audio. You can stop here if you do not need OBS.</p></details>
         </div>

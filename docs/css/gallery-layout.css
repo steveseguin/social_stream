@@ -131,7 +131,7 @@
   }
   .gallery-site .gallery-preview img { width: 100%; height: 100%; object-fit: contain; }
   .gallery-site .gallery-card-content, .studio-index .card .meta, .studio-index .card .meta > div { display: contents; }
-  .gallery-card .gallery-category, .studio-index .card .sub { grid-area: 1 / 2; padding-right: 32px; }
+  .gallery-card .gallery-category, .studio-index .card .sub { grid-area: 1 / 2; padding-right: 32px; overflow-wrap: anywhere; hyphens: auto; }
   .gallery-site .gallery-card h2, .studio-index .card .name { grid-area: 2 / 2; font-size: 16px; margin: 0; padding-right: 32px; overflow-wrap: anywhere; }
   .gallery-card .gallery-description, .gallery-card .gallery-card-actions, .gallery-card .gallery-variant { grid-column: 1 / -1; margin: 4px 0 0; }
   .studio-index .card .btn { grid-column: 2; justify-self: start; }

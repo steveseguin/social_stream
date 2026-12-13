@@ -13,6 +13,7 @@
     <meta property="og:description" content="Join a parade of dancing characters along the screen.">
     <meta name="description" content="Join a parade of dancing characters along the screen.">
     <meta name="robots" content="noindex">
+<script data-game="dancingparade" src="../shared/overlay-audio.js?v=1"></script>
 <script src="../js/local-server-url.js"></script>
 
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -418,6 +419,7 @@
     }
 
     function makeDance(username, playerKey = username) {
+        if (window.SSNSound) SSNSound.cue("steps", 670);
         const dancer = dancers.get(playerKey);
         if (dancer) {
             dancer.dance();
@@ -456,6 +458,7 @@
 
     // Three or more dancing at once: party poppers go off along the parade
     function showCongaLineBonus() {
+        if (window.SSNSound) SSNSound.cue("party", 1350);
         const container = document.getElementById('parade-container');
         for (let i = 0; i < 6; i++) {
             setTimeout(() => {

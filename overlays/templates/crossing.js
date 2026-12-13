@@ -5,7 +5,7 @@
 (function () {
 	'use strict';
 	var K = SSO.kit;
-	var libraries = ['overlays/templates/crossing-art.js?v=2'];
+	var libraries = ['overlays/templates/crossing-art.js?v=4303f43a30'];
 	function preset(key, name, tags, values) {
 		return { name: name, tags: ['retro', 'pixel-art'].concat(tags.split(' ')), values: values,
 			thumbnail: 'thumbs/crossing-' + key + '.webp' };
