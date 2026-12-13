@@ -177,12 +177,16 @@ function flushDashboardLog(follow = false) {
         row.dataset.level = entry.level;
         const time = document.createElement('time');
         time.textContent = entry.time;
-        const badge = document.createElement('b');
-        badge.textContent = entry.level.toUpperCase();
+        row.appendChild(time);
+        if (entry.level !== 'info') {
+            const badge = document.createElement('b');
+            badge.textContent = entry.level.toUpperCase();
+            row.appendChild(badge);
+        }
         const message = document.createElement('span');
         message.dir = 'auto';
         message.textContent = entry.message;
-        row.append(time, badge, message);
+        row.appendChild(message);
         fragment.appendChild(row);
     }
     dashboardPending.length = 0;

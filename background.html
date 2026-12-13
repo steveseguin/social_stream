@@ -202,39 +202,35 @@
 	<style id="dashstyle">
         /* The dashboard shares this document with the flow editor. */
         #dash {
-            --base: #0a1520;
-            --surface: #111e2b;
-            --raised: #19293a;
-            --line: #2c3d4e;
-            --ink: #eef2f7;
-            --muted: #a7b7c9;
-            --accent: #90bfff;
-            --good: #65dca1;
-            --warn: #ffca72;
-            --error: #ff9595;
-            --warn-bg: #302919;
-            --error-bg: #331f2a;
+            --base: #fff;
+            --line: #ccd0d4;
+            --ink: #202124;
+            --muted: #4d535a;
+            --accent: #1558a1;
+            --good: #096939;
+            --warn: #794600;
+            --error: #a0141e;
+            --warn-bg: #fff6dc;
+            --error-bg: #ffeded;
             background: var(--base);
             color: var(--ink);
-            color-scheme: dark;
-            font: 14px/1.45 "Segoe UI", sans-serif;
+            font: 16px/1.45 "Segoe UI", sans-serif;
             overflow-wrap: anywhere;
+            color-scheme: light;
         }
-        @media (prefers-color-scheme: light) {
-            body:not(.ssapp) #dash {
-                --base: #f2f5f9;
-                --surface: #fff;
-                --raised: #f3f6fa;
-                --line: #d6dee7;
-                --ink: #17283a;
-                --muted: #506478;
-                --accent: #175dab;
-                --good: #086c48;
-                --warn: #8a5003;
-                --error: #a32032;
-                --warn-bg: #fff7e4;
-                --error-bg: #fff0f2;
-                color-scheme: light;
+        @media (prefers-color-scheme: dark) {
+            #dash {
+                --base: #202124;
+                --line: #505358;
+                --ink: #f5f5f5;
+                --muted: #c9cdd2;
+                --accent: #a0caff;
+                --good: #81dfac;
+                --warn: #ffcf82;
+                --error: #ffa5a5;
+                --warn-bg: #3a3020;
+                --error-bg: #40292b;
+                color-scheme: dark;
             }
         }
         #dash .dashboard {
@@ -255,16 +251,16 @@
         }
         #dash h1, #dash h2, #dash p { margin: 0; color: inherit; }
         #dash h1 { font-size: 22px; }
-        #dash h2, #dash #feature-status summary { font-size: 16px; font-weight: 600; }
+        #dash h2, #dash #feature-status summary { font-size: 18px; font-weight: 600; }
         #dash a { color: var(--accent); }
         #dash a:hover { text-decoration: underline; }
         #dash :focus { outline: 2px solid var(--accent); outline-offset: 2px; }
         #dash :focus:not(:focus-visible) { outline: none; }
         #dash svg {
-            width: 20px;
-            height: 20px;
+            width: 16px;
+            height: 16px;
             fill: none;
-            stroke: var(--accent);
+            stroke: currentColor;
             stroke-width: 1.8;
             stroke-linecap: round;
             stroke-linejoin: round;
@@ -279,86 +275,76 @@
         }
         #dash .dash-heading { flex-wrap: wrap; gap: 8px 16px; margin-bottom: 14px; }
         #dash .service-state { gap: 5px; }
-        #dash #session-info { margin-inline-start: auto; color: var(--muted); font-size: 13px; }
+        #dash #session-info { margin-inline-start: auto; }
         #dash #session-id { font-family: Consolas, monospace; color: var(--ink); margin-inline-start: 6px; }
         #dash .keep-open-alert {
             background: var(--warn-bg);
             color: var(--warn);
             border-inline-start: 3px solid currentColor;
             padding: 8px 12px;
-            font-size: 13px;
             margin-bottom: 12px;
         }
         #dash .keep-open-alert span { color: var(--ink); margin-inline-start: 6px; }
         .ssapp #dash .extension-only, .ssapp #dash .support-links, .ssapp #return-to-dashboard { display: none; }
-        #dash #message-stats, #dash #connection-status, #dash #feature-status, #dash #activity-log {
-            background: var(--surface);
-            border: 1px solid var(--line);
-            border-radius: 8px;
-        }
         #dash #message-stats {
             display: grid;
             grid-template-columns: repeat(4, minmax(0, 1fr));
-            padding: 13px 0;
+            border-block: 1px solid var(--line);
+            padding: 10px 0;
             margin-bottom: 14px;
             font-variant-numeric: tabular-nums;
         }
-        #dash .stat-group { padding: 0 20px; gap: 14px; }
-        #dash .stat-group + .stat-group { border-inline-start: 1px solid var(--line); }
-        #dash .stat-group svg { width: 23px; height: 23px; }
-        #dash .stat-label, #dash .status-item small, #dash #log-count,
-        #dash #feature-count, #dash #peer-list { color: var(--muted); font-size: 13px; }
+        #dash .stat-group { gap: 18px; padding-inline-end: 12px; }
+        #dash #log-count, #dash #feature-count { color: var(--muted); font-size: 15px; }
         #dash .stat-value { font-size: 25px; font-weight: 600; line-height: 1.25; }
-        #message-trend { display: flex; align-items: flex-end; height: 32px; margin-inline-start: auto; direction: ltr; }
-        #message-trend span { min-height: 2px; width: 4px; margin-left: 2px; background: var(--accent); border-radius: 1px; }
+        #message-trend { display: flex; align-items: flex-end; height: 32px; direction: ltr; }
+        #message-trend span { min-height: 2px; width: 4px; margin-left: 2px; background: var(--muted); }
         #dash .dash-workspace {
             display: grid;
-            grid-template-columns: minmax(312px, 27%) minmax(0, 1fr);
+            grid-template-columns: minmax(322px, 28%) minmax(0, 1fr);
             grid-template-rows: minmax(0, 1fr);
             gap: 14px;
             flex: 1;
             min-height: 320px;
         }
         #dash .dash-sidebar { overflow: auto; }
-        #dash #connection-status, #dash #feature-status { padding: 14px 16px; }
-        #dash #connection-status h2, #dash #feature-status[open] summary { margin-bottom: 10px; }
+        #dash #connection-status, #dash #feature-status { padding-inline-end: 10px; }
+        #dash #connection-status h2, #dash #feature-status[open] summary { margin-bottom: 6px; }
         #dash .status-item, #dash .feature-item {
             justify-content: space-between;
             padding: 3px 0;
-            font-size: 13px;
         }
-        #dash .status-item small { font-size: 12px; white-space: nowrap; }
+        #dash .status-item small { font-size: 14px; color: var(--muted); white-space: nowrap; }
         #dash .status-value { flex-shrink: 0; max-width: 56%; text-align: end; gap: 6px; color: var(--muted); }
         #dash .status-indicator { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); }
-        #dash .status-indicator::before { content: ""; flex: none; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+        #dash .status-active::before, #dash .status-warning::before { content: ""; flex: none; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
         #dash .status-active, #dash .status-active + span, #dash .status-active ~ #extension-status-text { color: var(--good); }
         #dash .status-warning, #dash .status-warning + span { color: var(--warn); }
         #dash summary { cursor: pointer; }
         #dash summary::marker { color: var(--muted); }
-        #dash #peer-list { margin-top: 9px; border-top: 1px solid var(--line); padding-top: 9px; }
+        #dash #peer-list { margin-top: 6px; }
         #dash #peer-list summary { color: var(--accent); }
         #dash #peer-list-content { padding: 9px 0; color: var(--ink); }
-        #dash #feature-status { margin-top: 12px; }
+        #dash #feature-status { margin-top: 15px; border-top: 1px solid var(--line); padding-top: 12px; }
         [dir="rtl"] #dash #feature-count { float: left; }
         #dash #feature-count { float: right; font-weight: 400; line-height: 23px; }
-        #dash #activity-log { display: flex; flex-direction: column; min-width: 0; overflow: hidden; }
-        #dash .log-toolbar { flex-wrap: wrap; padding: 10px 14px; border-bottom: 1px solid var(--line); }
+        #dash #activity-log { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+        #dash .log-toolbar { flex-wrap: wrap; margin-bottom: 10px; }
         #dash #log-count { font-variant-numeric: tabular-nums; }
         #dash input, #dash select, #dash button {
-            background: var(--raised);
+            background: var(--base);
             border: 1px solid var(--line);
             color: var(--ink);
-            border-radius: 5px;
-            font: 14px "Segoe UI", sans-serif;
+            border-radius: 3px;
+            font: 16px "Segoe UI", sans-serif;
             padding: 6px 10px;
             min-height: 34px;
             min-width: 0;
         }
         #dash button, #dash select { cursor: pointer; width: auto; appearance: auto; }
         #dash button:hover, #dash select:hover { border-color: var(--accent); }
-        #dash button svg, #dash .log-search svg { width: 16px; height: 16px; stroke: currentColor; }
         #dash .log-search { position: relative; margin-bottom: 0; margin-inline-start: auto; width: 29%; min-width: 145px; }
-        #dash .log-search svg { position: absolute; inset-inline-start: 9px; top: 9px; color: var(--muted); }
+        #dash .log-search svg { position: absolute; inset-inline-start: 9px; top: 50%; transform: translateY(-50%); color: var(--muted); }
         #dash input { width: 100%; padding-inline-start: 32px; text-overflow: ellipsis; }
         #dash input::placeholder { color: var(--muted); }
         #dash #log-pause { gap: 5px; }
@@ -367,22 +353,22 @@
             overflow: auto;
             flex: 1;
             min-height: 0;
-            font: 13px/1.5 Consolas, "Courier New", monospace;
+            border: 1px solid var(--line);
+            padding: 5px 0;
             font-variant-numeric: tabular-nums;
             user-select: text;
             outline-offset: -3px;
         }
         #dash .log-entry:not([hidden]) {
-            display: grid;
-            grid-template-columns: 8ch 5ch minmax(0, 1fr);
-            gap: 14px;
-            padding: 6px 14px;
-            border-bottom: 1px solid var(--line);
+            display: flex;
+            align-items: baseline;
+            gap: 12px;
+            padding: 4px 12px;
             direction: ltr;
         }
-        #dash .log-entry time { color: var(--muted); }
-        #dash .log-entry b { font-size: 12px; line-height: 1.65; color: var(--accent); }
-        #dash .log-entry span { white-space: normal; }
+        #dash .log-entry time { color: var(--muted); font-size: 15px; }
+        #dash .log-entry b { font-size: 14px; }
+        #dash .log-entry span { flex: 1; min-width: 0; }
         #dash .log-entry[data-level="error"] { background: var(--error-bg); }
         #dash .log-entry[data-level="error"] b { color: var(--error); }
         #dash .log-entry[data-level="warn"] { background: var(--warn-bg); }
@@ -392,7 +378,7 @@
         #dash .footer {
             flex-wrap: wrap;
             justify-content: space-between;
-            font-size: 12px;
+            font-size: 14px;
             color: var(--muted);
             margin-top: 12px;
         }
@@ -402,23 +388,21 @@
         #dash .support-links .bmc-button { height: 28px; }
         @media (max-width: 1100px) {
             #dash .dashboard { padding: 12px; }
-            #dash .stat-group { padding: 0 12px; gap: 8px; }
+            #dash .stat-group { padding-inline-end: 8px; }
             #dash #message-trend { display: none; }
-            #dash .log-toolbar { padding: 9px; gap: 6px; }
-            #dash .log-entry:not([hidden]) { gap: 8px; padding: 6px 9px; }
+            #dash .log-toolbar { gap: 6px; }
+            #dash .log-entry:not([hidden]) { gap: 8px; padding: 4px 9px; }
         }
         @media (max-width: 880px) {
             #dash .dashboard { height: auto; min-height: 100vh; }
             #dash .dash-workspace { display: flex; flex-direction: column; }
             #dash #activity-log { height: 55vh; min-height: 330px; order: -1; }
             #dash .dash-sidebar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: start; }
-            #dash #feature-status { margin-top: 0; }
-            #dash .stat-group svg { display: none; }
+            #dash #feature-status { margin-top: 0; padding-top: 0; border: 0; }
             #dash .footer, #dash .support-links { justify-content: center; flex-wrap: wrap; }
         }
         @media (max-width: 620px) {
             #dash #message-stats { grid-template-columns: 1fr 1fr; row-gap: 12px; }
-            #dash .stat-group:nth-of-type(3) { border-inline-start: 0; }
             #dash .stat-group { align-items: flex-end; }
             #dash .dash-sidebar { grid-template-columns: 1fr; }
             #dash .log-search { width: 100%; min-width: 0; }
@@ -426,7 +410,7 @@
             #dash #log-pause { grid-column: 3; justify-content: center; }
             #dash #log-level { grid-column: 1 / 3; }
             #dash #session-info { margin: 0; }
-            #dash .log-entry:not([hidden]) { grid-template-columns: auto 1fr; row-gap: 1px; }
+            #dash .log-entry:not([hidden]):not([data-level="info"]) { display: grid; grid-template-columns: auto 1fr; row-gap: 1px; }
             #dash .log-entry span { grid-column: 1 / -1; }
         }
         .hidden { display: none; }
@@ -457,14 +441,12 @@
         <section id="message-stats" aria-labelledby="stats-title">
             <h2 id="stats-title" class="dash-sr" data-page-translate="message-statistics">Message Statistics</h2>
             <div class="stat-group">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 14a3 3 0 0 1-3 3H8l-5 4V6a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3zM8 8h8M8 12h5"/></svg>
                 <div>
                     <div class="stat-label" data-page-translate="dash-messages">Session messages</div>
                     <div class="stat-value" id="message-count">0</div>
                 </div>
             </div>
             <div class="stat-group">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12h5l3-9 4 18 3-9h5"/></svg>
                 <div>
                     <div class="stat-label"><span data-page-translate="dash-recent">Messages</span> &middot; <bdi dir="ltr">60&nbsp;s</bdi></div>
                     <div class="stat-value" id="recent-messages">0</div>
@@ -472,14 +454,12 @@
                 <div id="message-trend" aria-hidden="true"></div>
             </div>
             <div class="stat-group">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="16" height="15" rx="2"/><path d="M3 10h16M7 2h12a3 3 0 0 1 3 3v11"/></svg>
                 <div>
                     <div class="stat-label"><span data-page-translate="dash-sources">Active source tabs</span> &middot; <bdi dir="ltr">60&nbsp;s</bdi></div>
                     <div class="stat-value" id="active-sources">0</div>
                 </div>
             </div>
             <div class="stat-group">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="3"/><circle cx="5" cy="18" r="3"/><circle cx="19" cy="18" r="3"/><path d="m10.5 8-4 7m7-7 4 7M8 18h8"/></svg>
                 <div>
                     <div class="stat-label" data-page-translate="dash-peers">Connected peers</div>
                     <div class="stat-value" id="peer-count">0</div>
@@ -491,7 +471,6 @@
             <div class="dash-sidebar">
                 <section id="connection-status">
                     <h2>
-                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 8a16 16 0 0 1 20 0M5 12a11 11 0 0 1 14 0M8.5 16a6 6 0 0 1 7 0M12 20h.01"/></svg>
                         <span data-page-translate="connection-status">Connection Status</span>
                     </h2>
                     <div class="status-item">
@@ -534,7 +513,6 @@
             <section id="activity-log" aria-labelledby="log-title">
                 <div class="log-toolbar">
                     <h2 id="log-title">
-                        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m6 9 3 3-3 3m6 0h5"/></svg>
                         <span data-page-translate="dash-log">Log</span>
                     </h2>
                     <span id="log-count" dir="ltr"></span>

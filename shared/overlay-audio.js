@@ -58,7 +58,6 @@
 	set(listeningRooms, "sakura", "leaves", "forest", "listen-petal");
 	set(listeningRooms, "feed", "slide", "rain", "midnight");
 	set(listeningRooms, "sketch", "shuffle", "cafe", "credits");
-	set(listeningRooms, "roast", "tap", "glasshouse", "blue-hour");
 	set(listeningRooms, "novel", "shuffle", "paper", "lanterns");
 	set(listeningRooms, "fireside", "puff", "hearth", "afterglow");
 	set(listeningRooms, "sleeper", "train", "rail", "listen-lull");
