@@ -213,8 +213,7 @@
             if (number === 14) used.add('managed');
             function saveControl(control, value) {
                 if (control.type === 'optionparam30' && ChatOverlayEditor.supported(group.target.value)) {
-                    value = ChatOverlayEditor.selectValue(control.key, value);
-                    if (control.key === 'chatart' && !value) value = 'full';
+                    value = ChatOverlayEditor.selectValue(control.key, value, control.element);
                 }
                 put(control.key, control.type, value);
                 // Provider menus also save their UI selection alongside the URL option.

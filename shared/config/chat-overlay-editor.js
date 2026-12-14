@@ -22,7 +22,7 @@ var ChatOverlayEditor = (function () {
         var result = new URLSearchParams();
         source.forEach(function (value, key) {
             if (display.indexOf(key) !== -1 || (includeLive && live.indexOf(key) !== -1) ||
-                (key === "quality" && value === "low" && /^(studio|scene)-/.test(source.get("style")))) result.append(key, value);
+                (key === "quality" && source.get("quality") === "low" && /^(studio|scene)-/.test(source.get("style")))) result.append(key, value);
         });
         return result;
     }
@@ -89,10 +89,11 @@ var ChatOverlayEditor = (function () {
         else if (params.get("quality") === "low") params.delete("quality");
     }
 
-    // Explicit defaults in older links select the empty option in both editors.
+    // Older links may spell out a default. The popup stores an explicit Standard choice for artwork.
     var defaults = {align: "left", rail: "left", railalign: "center", anchor: "bottom-left",
         spotlightstats: "both", spotlightmotion: "system", spotlightlook: "dark", chatart: "full"};
-    function selectValue(key, value) {
+    function selectValue(key, value, control) {
+        if (key === "chatart" && control && (!value || value === "full")) return control.options[0].value;
         if (key === "align" && value && value.toLowerCase() === "right") return "right";
         return defaults[key] === value ? "" : value;
     }
@@ -224,8 +225,7 @@ var ChatOverlayEditor = (function () {
             } else if (spot && name === "namecolor" && type === "textparam30") {
                 if (!value || /^#(?:[a-f0-9]{3,4}|[a-f0-9]{6}|[a-f0-9]{8})$/i.test(value)) put(key, type, value || "");
             } else if (input.tagName === "SELECT") {
-                value = selectValue(name, value);
-                if (name === "chatart" && !value) value = "full";
+                value = selectValue(name, value, input);
                 if (value && !Array.prototype.some.call(input.options, function (o) { return o.value === value; })) return;
                 put(key, type, value || "");
             }
