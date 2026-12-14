@@ -130,6 +130,8 @@ body.ssapp.extension-enabled #disableButton .slider {
 }
 body.ssapp.extension-enabled #disableButton .slider::before { transform:translateX(43px); }
 body.ssapp.extension-enabled #disableButton .slider::after { content:"ON"; padding-right:22px; }
+/* Fill the space between the 35px service bar and the search toolbar at 67px. */
+body.ssapp .sticky-action-row.top-35 { margin-top:0; min-height:32px; }
 .timer-playback { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:12px; }
 .timer-playback .glowingButton { flex:1; }
 .timer-actions { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; margin-bottom:12px; }

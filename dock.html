@@ -13440,6 +13440,11 @@
 						node.classList.add("vip");
 					}
 					
+					if (data.meta && data.meta.follower === true) {
+						node.classList.add("follower");
+						node.dataset.follower = "true";
+					}
+
 					if (mod){
 						node.classList.add("mod");
 						node.dataset.mod = "true";
