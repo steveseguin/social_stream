@@ -187,9 +187,14 @@ const messenger = isStandaloneOverlay ? {
 } : new DockMessenger(elements.dockFrame, {
   debug: debugEnabled,
   onDebug: debugEnabled ? addActivity : null,
-  onReaderStatus: isActivityPopoutView ? connected => {
+  onTestRendered: id => {
+    if (elements.sessionStatus.dataset.testId === id) {
+      updateSessionStatus('Overlay confirmed the test. Check your OBS preview.');
+    }
+  },
+  onReaderStatus: isActivityPopoutView ? (connected, label) => {
     const status = document.getElementById('reader-status');
-    status.textContent = connected ? 'Connected' : 'Waiting';
+    status.textContent = connected ? 'Connected' : label;
     status.classList.toggle('connected', connected);
   } : null,
   onMessage: ({ message }) => handleRelayMessage(message)
@@ -605,6 +610,7 @@ function sessionUrl(sessionId, toggleState = overlayToggleState) {
   }
   const url = new URL('../dock.html', window.location.href);
   url.searchParams.set('session', sessionId);
+  url.searchParams.set('litetest', '');
   url.searchParams.set('compact', "");
   url.searchParams.set('hidemenu', "");
   url.searchParams.set('hideshadow', "");
@@ -671,17 +677,22 @@ function initOverlayShortcuts() {
       event.dataTransfer.setData('text/plain', link.href);
     });
   });
-  const share = document.getElementById('session-share');
   if (!navigator.share || isObsDockView || isStandaloneOverlay) return;
-  share.hidden = false;
-  share.addEventListener('click', async () => {
-    const url = elements.sessionUrl.value;
-    if (!url) return;
-    try {
-      await navigator.share({ url });
-    } catch (error) {
-      if (error.name !== 'AbortError') updateSessionStatus('Sharing unavailable. Use Copy link.', 'warn');
-    }
+  document.querySelectorAll('[data-share]').forEach(button => {
+    const field = document.getElementById(button.dataset.share);
+    const feedback = document.getElementById(button.getAttribute('aria-describedby'));
+    button.hidden = false;
+    button.addEventListener('click', async () => {
+      const url = field.value;
+      if (!url) return;
+      try {
+        await navigator.share({ url });
+      } catch (error) {
+        if (error.name !== 'AbortError' && field.value === url) {
+          updateSessionStatus('Sharing unavailable. Copy the link instead.', 'warn', feedback);
+        }
+      }
+    });
   });
 }
 
@@ -791,7 +802,9 @@ async function handleCopyLink(button) {
     if (value !== field.value) return;
     field.focus();
     field.select();
-    updateSessionStatus('Link selected. Use your keyboard or device menu to copy it.', 'warn', feedback);
+    field.setSelectionRange(0, value.length);
+    const hint = navigator.maxTouchPoints ? 'Touch and hold the link, then choose Copy.' : 'Link selected. Copy it with your keyboard.';
+    updateSessionStatus(hint, 'warn', feedback);
   }
 }
 
@@ -1693,8 +1706,7 @@ function createTestMessage() {
   const fallbackCandidate = {
     type: 'twitch',
     chatname: 'Test User',
-    chatmessage: 'Hello from Social Stream test message!',
-    event: 'message'
+    chatmessage: 'Hello from Social Stream test message!'
   };
 
   const source = candidate && typeof candidate === 'object' ? { ...candidate } : {};
@@ -1709,13 +1721,14 @@ function createTestMessage() {
       : baseCandidate.hasDonation
         ? baseCandidate.donationAmount || ''
         : '';
-  const event = baseCandidate.event || (bits ? 'bits' : donationText ? 'donation' : 'message');
 
   const rawData = {
     ...(baseCandidate.raw && typeof baseCandidate.raw === 'object' ? baseCandidate.raw : {}),
     test: true
   };
 
+  // The dock skips events by default. Keep explicit preset events, but
+  // don't label ordinary test chat or tips as announcements.
   const message = {
     ...baseCandidate,
     id: baseCandidate.id || `test-${now}-${Math.floor(Math.random() * 1000)}`,
@@ -1725,13 +1738,13 @@ function createTestMessage() {
     chatmessage: baseCandidate.chatmessage || '',
     chatimg: baseCandidate.chatimg || '',
     timestamp: now,
-    event,
     // textonly=true carries literal chatmessage text: do not HTML-parse/encode it or add emotes. HTML mode uses the provider/adapter safety boundary; Lite bypasses background.js.
     textonly: Boolean(baseCandidate.textonly),
     raw: rawData
   };
 
   if (bits) {
+    if (!message.event) message.event = 'bits';
     message.bits = bits;
     if (!donationText) {
       message.hasDonation = `${bits} bit${bits === 1 ? '' : 's'}`;
@@ -1869,6 +1882,7 @@ function handleRelayMessage(message) {
 }
 
 let chatTestTimer;
+let overlayTestTimer;
 function handleSendTestMessage(target = elements.sessionStatus) {
   if (!messenger.getSessionId()) {
     updateSessionStatus('Start a session before sending a test message.', 'warn');
@@ -1897,7 +1911,18 @@ function handleSendTestMessage(target = elements.sessionStatus) {
         chatTestTimer = setTimeout(() => updateSessionStatus('', 'info', target), 6000);
       }
     } else {
-      updateSessionStatus(target === elements.chatTestStatus ? '' : 'Test sent. Check your overlay.', 'info', target);
+      if (target === elements.chatTestStatus) {
+        updateSessionStatus('', 'info', target);
+        return;
+      }
+      updateSessionStatus('Test sent. Check your overlay.');
+      target.dataset.testId = message.id;
+      clearTimeout(overlayTestTimer);
+      overlayTestTimer = setTimeout(() => {
+        if (target.dataset.testId === message.id) {
+          updateSessionStatus('No confirmation. Check the preview or copy a new overlay link.', 'warn');
+        }
+      }, 10000);
     }
   });
 }
@@ -1924,6 +1949,12 @@ function updateSourceCount() {
   const connected = plugins.filter(plugin => plugin.state === 'connected');
   const status = document.getElementById('chat-sources');
   const errors = plugins.filter(plugin => plugin.state === 'error').length;
+  if (navigator.onLine === false) {
+    elements.sourceCount.classList.remove('has-connections');
+    status.classList.add('has-error');
+    status.textContent = elements.sourceCount.textContent = 'Offline';
+    return;
+  }
   status.classList.toggle('has-error', errors > 0);
   status.textContent = errors ? errors + (errors === 1 ? ' error' : ' errors')
     : connected.length ? connected.length + ' connected'
@@ -2473,8 +2504,8 @@ function init() {
   if (!isObsDockView && !isStandaloneOverlay) {
     document.querySelectorAll('[data-browser-auto]:checked').forEach(toggle => {
       const plugin = pluginMap.get(toggle.dataset.browserAuto);
-      if (plugin.id === 'kick' && !storage.get('kick.channel', '')) return;
-      if (plugin.shouldAutoConnect()) plugin.handleConnect();
+      if (plugin.id === 'kick') plugin.connectSavedChannel();
+      else if (plugin.shouldAutoConnect()) plugin.handleConnect();
     });
   }
   if (!isActivityPopoutView) {
@@ -2482,6 +2513,10 @@ function init() {
       console.error('OAuth processing failed', err);
       updateSessionStatus(err.message || 'OAuth callback handling failed.', 'warn', document.getElementById('source-notice'));
     });
+  }
+  if (!isActivityPopoutView) {
+    window.addEventListener('online', updateSourceCount);
+    window.addEventListener('offline', updateSourceCount);
   }
   initReadingControls();
   initMobileNav();

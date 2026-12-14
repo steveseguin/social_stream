@@ -94,8 +94,8 @@
 		st.ctx.font = K.font(44);
 		hello = { p: p, name: name, w: st.ctx.measureText(name).width * 21 / 44, t: 0, crown: crown };
 	}
-	function green() { phase = 'green'; span = left = fixedGreen || K.rand(4, 8); }
-	function red() { phase = 'red'; redId++; span = left = fixedRed || K.rand(3, 5); }
+	function green() { if (window.SSNSound) SSNSound.cue("boost"); phase = 'green'; span = left = fixedGreen || K.rand(4, 8); }
+	function red() { if (window.SSNSound) SSNSound.cue("warning"); phase = 'red'; redId++; span = left = fixedRed || K.rand(3, 5); }
 	function enter(p) {
 		var r, n, used = {};
 		if (racers.length >= maxRacers || phase === 'result') {
@@ -114,6 +114,7 @@
 	function endRace() {
 		var first = finished.length ? finished[0] : null;
 		phase = 'result'; overT = 0;
+		if (window.SSNSound) SSNSound.cue("finish");
 		K.awardRound(finished.slice(0, 3).map(function (r) { return r.p; }), racers.filter(function (r) { return r.moved; }).map(function (r) { return r.p; }));
 		if (first) greet(first.p, true);
 	}

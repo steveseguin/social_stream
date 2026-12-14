@@ -230,6 +230,7 @@
 		if (rankDirty) rank();
 		phase = 'result'; resultAt = t; winner.pos = L; full = true;
 		K.fx.burst(p.x, p.y, null, 70, 560);
+		if (window.SSNSound) SSNSound.cue("finish");
 		K.awardRound(list.slice(0, 3).map(function (d) { return d.p; }), list.slice(0, 300).map(function (d) { return d.p; }));
 	}
 	function reset() {

@@ -2,6 +2,7 @@ importScripts('../utils/hostedAssets.js');
 importScripts('ragSemanticCache.js');
 var tokenizer, encoder;
 var passages = [];
+var queryCache = new Map();
 var task = Promise.resolve();
 var CACHE_VERSION = 'minilm-751bff3-q8-passages-v1';
 
@@ -29,8 +30,12 @@ async function loadModel() {
     env.backends.onnx.wasm.wasmPaths = { wasm: base + 'ort-wasm-simd-threaded.asyncify.wasm', mjs: base + 'ort-wasm-simd-threaded.asyncify.mjs' };
     env.backends.onnx.wasm.numThreads = 1;
     env.backends.onnx.wasm.proxy = false;
-    tokenizer = await runtime.AutoTokenizer.from_pretrained('all-MiniLM-L6-v2');
-    encoder = await runtime.AutoModel.from_pretrained('all-MiniLM-L6-v2', { device: 'wasm', dtype: 'q8' });
+    var loaded = await Promise.all([
+        runtime.AutoTokenizer.from_pretrained('all-MiniLM-L6-v2'),
+        runtime.AutoModel.from_pretrained('all-MiniLM-L6-v2', { device: 'wasm', dtype: 'q8' })
+    ]);
+    tokenizer = loaded[0];
+    encoder = loaded[1];
 }
 
 async function embed(inputs) {
@@ -54,6 +59,9 @@ async function build(records, id) {
     try { (await SSNRagCache.read()).forEach(function (entry) { cached.set(entry.ref, entry); }); }
     catch (error) { cacheAvailable = false; }
     var next = [], computed = 0, reused = 0;
+    // Keep document text local to this build. Repeated sections can share
+    // the encoder output but must retain their own references and offsets.
+    var recentInputs = new Map();
     for (var r = 0; r < records.length; r++) {
         var record = records[r];
         var digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(CACHE_VERSION + '\n' + record.title + '\n' + record.content));
@@ -70,18 +78,30 @@ async function build(records, id) {
             for (var start = 0; start < content.length;) {
                 if (next.length + entry.passages.length >= 10000) throw new Error('Knowledge base is too large for local semantic search. Use keyword search or fewer files.');
                 var end = Math.min(content.length, start + 900);
-                var inputs = tokenizer(heading + content.slice(start, end), { truncation: false, padding: true });
-                // Count actual tokens so dense text and long identifiers are not silently truncated.
-                while (inputs.input_ids.data.length > 256 && end - start > 1) {
+                // A cached passage already fit the token limit. For new text,
+                // count actual tokens so dense identifiers are never truncated.
+                var input, inputs, vector;
+                while (true) {
+                    input = heading + content.slice(start, end);
+                    vector = recentInputs.get(input);
+                    if (vector) break;
+                    inputs = tokenizer(input, { truncation: false, padding: true });
+                    if (inputs.input_ids.data.length <= 256) break;
+                    if (end - start <= 1) throw new Error('A document heading exceeds the local search limit.');
                     end = start + Math.max(1, Math.floor((end - start) * 0.75));
-                    inputs = tokenizer(heading + content.slice(start, end), { truncation: false, padding: true });
                 }
-                if (inputs.input_ids.data.length > 256) throw new Error('A document heading exceeds the local search limit.');
-                entry.passages.push({ start: start, end: end, vector: await embed(inputs) });
-                computed++;
+                if (vector) {
+                    reused++;
+                } else {
+                    vector = await embed(inputs);
+                    if (recentInputs.size >= 128) recentInputs.delete(recentInputs.keys().next().value);
+                    recentInputs.set(input, vector);
+                    computed++;
+                    if (end < content.length && computed % 8 === 0) await new Promise(function (resolve) { setTimeout(resolve, 20); });
+                }
+                entry.passages.push({ start: start, end: end, vector: vector });
                 if (end === content.length) break;
                 start = end - Math.min(120, Math.floor((end - start) / 5));
-                if (computed % 8 === 0) await new Promise(function (resolve) { setTimeout(resolve, 20); });
             }
             if (cacheAvailable) {
                 try { await SSNRagCache.put(entry); } catch (error) { cacheAvailable = false; }
@@ -95,11 +115,22 @@ async function build(records, id) {
         try { await SSNRagCache.prune(records.map(function (record) { return record.ref; })); } catch (error) {}
     }
     passages = next;
+    // The encoder stays fixed. Rankings belong only to the current index.
+    queryCache.forEach(function (entry) { entry.results = null; });
     return { count: passages.length, computed: computed, reused: reused };
 }
 
 async function search(query) {
-    var vector = await embed(tokenizer(query.slice(0, 2000), { truncation: true, max_length: 256, padding: true }));
+    var input = query.slice(0, 2000);
+    var entry = queryCache.get(input);
+    if (!entry) {
+        var inputs = tokenizer(input, { truncation: true, max_length: 256, padding: true });
+        entry = { vector: await embed(inputs) };
+        if (queryCache.size >= 16) queryCache.delete(queryCache.keys().next().value);
+        queryCache.set(input, entry);
+    }
+    if (entry.results) return entry.results;
+    var vector = entry.vector;
     var matches = new Map();
     passages.forEach(function (passage) {
         var score = 0;
@@ -118,7 +149,8 @@ async function search(query) {
         if (second) first.ranges.push({ start: second.start, end: second.end });
         best.push(first);
     });
-    return best.sort(function (a, b) { return b.score - a.score; }).slice(0, 8);
+    entry.results = best.sort(function (a, b) { return b.score - a.score; }).slice(0, 8);
+    return entry.results;
 }
 
 self.onmessage = function (event) {

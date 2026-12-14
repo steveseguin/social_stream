@@ -2934,7 +2934,7 @@ const AI_OUTGOING_TRANSLATE_MAX_WAIT_MS = 5000;
 let aiTranslateProcessingSlots = [false];
 let aiTranslateCache = new Map();
 let aiEnglishTranslateWorker = null;
-let aiEnglishTranslateWorkerFailed = false;
+let aiEnglishTranslateRetryAfter = 0;
 let aiEnglishTranslateRequestId = 0;
 const aiEnglishTranslatePending = new Map();
 let aiOutgoingTranslateQueue = [];
@@ -3268,7 +3268,8 @@ function getAIEnglishPhraseTranslation(prepared) {
 function stopAIEnglishTranslateWorker(error) {
     if (aiEnglishTranslateWorker) aiEnglishTranslateWorker.terminate();
     aiEnglishTranslateWorker = null;
-    aiEnglishTranslateWorkerFailed = true;
+    // Retry on a later message, with the same cooldown as local translation.
+    aiEnglishTranslateRetryAfter = Date.now() + 60000;
     aiEnglishTranslatePending.forEach(function (pending) {
         clearTimeout(pending.timer);
         pending.resolve(false);
@@ -3278,7 +3279,7 @@ function stopAIEnglishTranslateWorker(error) {
 }
 
 function needsAIEnglishTranslation(text) {
-    if (aiEnglishTranslateWorkerFailed || aiEnglishTranslatePending.size >= 64) return Promise.resolve(false);
+    if (Date.now() < aiEnglishTranslateRetryAfter || aiEnglishTranslatePending.size >= 64) return Promise.resolve(false);
     if (!aiEnglishTranslateWorker) {
         try {
             const workerPath = "shared/ai/english-translation-worker.js";

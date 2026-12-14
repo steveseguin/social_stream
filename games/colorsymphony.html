@@ -13,6 +13,7 @@
     <meta property="og:description" content="Paint musical color effects by naming colors in chat.">
     <meta name="description" content="Paint musical color effects by naming colors in chat.">
     <meta name="robots" content="noindex">
+<script data-game="colorsymphony" src="../shared/overlay-audio.js?v=1"></script>
 <script src="../js/local-server-url.js"></script>
 
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -237,6 +238,7 @@
 
         // Create color ripple
         function createColorRipple(color, x, y, size, life, delay) {
+            if (window.SSNSound) SSNSound.cue("twinkle", 670);
             if (gameState.rings.length >= 40) gameState.rings.shift();
             gameState.rings.push({
                 color: colors[color].hex,
@@ -294,6 +296,7 @@
 
         // Create harmony explosion
         function createHarmonyExplosion(harmonyColors) {
+            if (window.SSNSound) SSNSound.cue("aurora", 1350);
             const reach = Math.max(view.width, view.height) * 0.6;
             const centerY = view.height * 0.42;
 

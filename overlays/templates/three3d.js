@@ -1333,8 +1333,8 @@
 			}) : null;
 			var white = new T.Color(1, 0.96, 0.85);
 			var conf = c.confetti !== "none" ? confetti(st, st.preview ? 110 : 190, colorList(c.colors, ["#ff4d8d", "#ffd400", "#22d3ee", "#7c3aed", "#22c55e", "#ffffff"]), baseY - 2.5, 1.15) : null;
-			var born = 0, nextBurst = 0.45;
-			function entrance() { born = st.t; nextBurst = st.t + 0.45; }
+			var born = 0, nextBurst = 0.45, announced = false;
+			function entrance() { born = st.t; nextBurst = st.t + 0.45; announced = false; }
 			if (c.onshow) { onShown(root, entrance); }
 
 			// ---- camera fits the prize into whatever size the source is
@@ -1346,6 +1346,10 @@
 			};
 			st.update = function (dt, t) {
 				var age = t - born, e = Math.min(1, age / 0.9), pop, spinRate = c.spin > 0 ? TAU / c.spin : 0;
+				if (!announced && age >= 0.45) {
+					announced = true;
+					if (window.SSNSound) SSNSound.cue("champion", 2000);
+				}
 				// overshoot and settle
 				pop = e < 1 ? 1 + 2.4 * Math.pow(e - 1, 3) + 1.4 * Math.pow(e - 1, 2) : 1;
 				pivot.scale.setScalar(Math.max(0.001, pop));
@@ -1601,9 +1605,11 @@
 			items.forEach(function (p) { p.on = false; });
 			function startBurst() {
 				bursting = true; burstEnd = st.t + c.length;
+				if (window.SSNSound) SSNSound.cue("coins");
 				items.forEach(function (p) { if (!p.on) { spawn(p, true); } });
 			}
 			st.resize = function () { if (c.when !== "burst") { items.forEach(function (p) { spawn(p, true); }); } };
+			if (c.when !== "burst" && window.SSNSound) SSNSound.cue("coins");
 			if (c.when === "burst" && c.onshow) { onShown(root, function () { nextBurst = st.t; }); }
 			var spark = c.glints ? glints(st, st.preview ? 7 : 10, 1.5 * c.size, function (k, v) {
 				var p = items[Math.floor(Math.random() * items.length)], tries = 0;

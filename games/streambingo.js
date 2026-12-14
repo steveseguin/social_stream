@@ -169,6 +169,7 @@
 	function bingo(n) {
 		var line = ROWS[n], seen = [], k, sq;
 		done[n] = true; bingos++;
+		if (window.SSNSound) SSNSound.cue("win");
 		for (k = 0; k < 5; k++) {
 			sq = squares[line[k]];
 			if (sq.by && seen.indexOf(sq.by) < 0) { seen.push(sq.by); K.award(sq.by, 3, true); }

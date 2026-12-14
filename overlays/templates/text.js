@@ -188,6 +188,7 @@
 					return;
 				}
 				body.innerHTML = esc(text.slice(0, i)) + '<span class="tm2-cur"></span>';
+				if (window.SSNSound && text[i-1] && text[i-1].trim()) SSNSound.cue("key", 240);
 				var ch = text.charAt(i);
 				i++;
 				typing = setTimeout(step, ch === "\n" ? 500 : 1000 / c.speed * (0.6 + Math.random() * 0.8));

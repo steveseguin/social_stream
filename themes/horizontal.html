@@ -140,6 +140,8 @@ body, html {
     box-sizing: border-box;
 }
 .custom-type .message, .custom-type .message-content-wrapper { height: auto; }
+/* Leave room for Merienda descenders inside the clipped row. */
+body.merienda .text { line-height: 1.55; }
 
 .message-with-edge {
     border-left: 4px solid;
@@ -385,6 +387,7 @@ img.ssn-content-image { display: inline-block; width: 64px; height: 28px; margin
                 encodeURIComponent(_safe).replace(/%20/g, "+") + ":wght@400;500;600;700&display=swap";
             document.head.appendChild(_gf);
             document.body.classList.add("custom-type");
+            if (_safe === "Merienda") document.body.classList.add("merienda");
             document.body.style.fontFamily = "'" + _safe + "', sans-serif";
         }
     }

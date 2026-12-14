@@ -29,7 +29,7 @@
     }
     // A visitor who edits the fields takes over from SSN for this visit.
     function edited(event) {
-      if (event.isTrusted) {
+      if (event.isTrusted && !session.hasAttribute('data-imported')) {
         session.removeAttribute('data-ssn-filled');
         try { sessionStorage.removeItem(key); } catch (_) {}
       }
@@ -37,7 +37,7 @@
     }
     session.addEventListener('input', edited);
     password.addEventListener('input', edited);
-    if (credentials.get('session')) {
+    if (credentials.get('session') && !session.hasAttribute('data-imported')) {
       session.value = credentials.get('session');
       password.value = credentials.get('password') || '';
       session.setAttribute('data-ssn-filled', '');

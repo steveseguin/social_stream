@@ -112,20 +112,29 @@ function encode(text, language, dictionary, tokens, offset) {
     return { phones, tones };
 }
 
-export async function loadMelo(ort, language, device, download) {
+export async function loadMelo(ort, language, device, download, createGraph) {
     const base = 'https://huggingface.co/MiaoMint/MeloTTS-ONNX/resolve/7a50512ba14a067701943e18b6636a6a18e7c69a/';
-    const load = file => download(base + file);
-    const [bytes, vocabulary, lexicon, meta] = await Promise.all(
-        ['model.onnx', 'tokens.txt', 'lexicon.txt', 'metadata.json'].map(file =>
-            language === 'ko' && file === 'lexicon.txt' ? null : load('onnx_exports/' + language + '/' + file))
-    );
+    // Probe the desktop's verified session before reading a second 170 MB
+    // copy. Keep these digests paired with the pinned model revision above.
+    const digest = {
+        ja: 'ec2ace54bb2343ea78a4db94f5dab01a8ad1c110b696ed8cdb50a41f67e7d657',
+        ko: '137350733443bd77e05934c043c2753856dbb0c9649f1a6681f91a225e8d849b',
+        zh: '13a8a5a771fd58e5de0fa1e04295937664a1a4d2ef9456035cbb3c97b17070d6'
+    }[language];
+    const load = file => download(base + 'onnx_exports/' + language + '/' + file);
+    const weights = () => load('model.onnx');
+    const [source, vocabulary, lexicon, meta] = await Promise.all([
+        createGraph ? { digest, load: weights } : weights(),
+        load('tokens.txt'), language === 'ko' ? null : load('lexicon.txt'), load('metadata.json')
+    ]);
     const config = JSON.parse(new TextDecoder().decode(meta));
     const tokens = new Map(new TextDecoder().decode(vocabulary).trim().split(/\r?\n/).map(line => {
         const i = line.lastIndexOf(' ');
         return [line.slice(0, i), Number(line.slice(i + 1))];
     }));
     const dictionary = lexicon ? readLexicon(lexicon) : new Map();
-    const graph = await ort.InferenceSession.create(bytes, { executionProviders: [device], graphOptimizationLevel: 'all' });
+    const graph = createGraph ? await createGraph(source) :
+        await ort.InferenceSession.create(source, { executionProviders: [device], graphOptimizationLevel: 'all' });
     const integer = (values, dims) => new ort.Tensor('int64', BigInt64Array.from(values, BigInt), dims);
     const scalar = value => new ort.Tensor('float32', [value], [1]);
     return {

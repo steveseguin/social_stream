@@ -110,8 +110,10 @@
                     <ul>
                         <li><strong>Auto</strong> copies H.264 video and converts other supported video to H.264. If that upload falls behind, SSN can reconnect it using a smaller OBS layer or transcode at up to 720p and then 480p. Other destinations keep their settings.</li>
                         <li><strong>Passthrough</strong> keeps the original H.264 video, resolution and frame rate.</li>
-                        <li><strong>Transcode</strong> limits video resolution and bitrate at up to 30 fps. It uses more CPU and requires FFmpeg with libx264.</li>
+                        <li><strong>Transcode</strong> limits video resolution and bitrate at up to 30 fps. The default CPU encoder requires FFmpeg with libx264.</li>
                     </ul>
+                    <p>If your version shows <strong>Video encoder</strong> under Transcode, you can choose NVIDIA NVENC, Intel Quick Sync or AMD AMF. Use a compatible GPU, driver and FFmpeg build. Keep libx264 available for Auto and CPU fallback. Check the running destination to see which encoder started.</p>
+                    <p>For SRT, SRTLA, RTSP and UDP inputs, save destinations with matching encoder, resolution and bitrate before starting them to share one transcode. Budget upload bandwidth for each destination.</p>
                     <p>All three modes copy compatible audio and convert it when needed. RTMP uses AAC and WHIP uses Opus.</p>
                     <p><strong>YouTube quality</strong> requests a playback resolution for the whole input. Available resolutions depend on YouTube. The rates shown are recent averages and can drop during quiet scenes. <strong>Total outgoing</strong> adds the uploads for this input.</p>
                 </details>

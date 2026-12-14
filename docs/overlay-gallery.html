@@ -7,33 +7,35 @@
     <meta property="og:site_name" content="Social Stream Ninja">
     <meta property="og:locale" content="en_US">
     <meta property="og:url" content="https://socialstream.ninja/docs/overlay-gallery.html">
-    <meta property="og:title" content="Overlay Gallery: Social Stream Ninja">
-    <meta property="og:description" content="See every Social Stream Ninja chat, featured-message and multi-alert style in action. Browse screenshots and get an overlay link for your stream.">
+    <meta property="og:title" content="Chat Overlays and Stream Alerts for OBS | Social Stream Ninja">
+    <meta property="og:description" content="Preview live chat, featured messages and stream alerts for OBS. Customize fonts, colors and timing on supported presets, then copy the Browser Source link.">
     <meta property="og:image" content="https://socialstream.ninja/media/logo.png">
     <meta property="og:image:width" content="1024">
     <meta property="og:image:height" content="1024">
     <meta property="og:image:alt" content="Social Stream Ninja logo">
     <meta name="twitter:card" content="summary">
     <meta name="twitter:url" content="https://socialstream.ninja/docs/overlay-gallery.html">
-    <meta name="twitter:title" content="Overlay Gallery: Social Stream Ninja">
-    <meta name="twitter:description" content="See every Social Stream Ninja chat, featured-message and multi-alert style in action. Browse screenshots and get an overlay link for your stream.">
+    <meta name="twitter:title" content="Chat Overlays and Stream Alerts for OBS | Social Stream Ninja">
+    <meta name="twitter:description" content="Preview live chat, featured messages and stream alerts for OBS. Customize fonts, colors and timing on supported presets, then copy the Browser Source link.">
     <meta name="twitter:image" content="https://socialstream.ninja/media/logo.png">
     <meta name="twitter:image:alt" content="Social Stream Ninja logo">
 
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Overlay Gallery: Social Stream Ninja</title>
-  <meta name="description" content="See every Social Stream Ninja chat, featured-message and multi-alert style in action. Browse screenshots and get an overlay link for your stream.">
+  <title>Chat Overlays and Stream Alerts for OBS | Social Stream Ninja</title>
+  <meta name="description" content="Preview live chat, featured messages and stream alerts for OBS. Customize fonts, colors and timing on supported presets, then copy the Browser Source link.">
   <link rel="canonical" href="https://socialstream.ninja/docs/overlay-gallery.html">
   <link rel="icon" href="../icons/favicon.ico">
   <link rel="stylesheet" href="css/styles.css">
-  <link rel="stylesheet" href="css/overlay-gallery.css?v=9">
+  <link rel="stylesheet" href="css/overlay-gallery.css?v=chat10">
   <link rel="stylesheet" href="css/overlay-favourites.css?v=4">
-  <script src="js/overlay-favourites.js" defer></script>
-  <script src="js/gallery-session.js?v=2"></script>
-  <script src="js/gallery-autofill.js?v=3"></script>
+  <script src="js/overlay-favourites.js?v=5" defer></script>
+  <script src="js/gallery-session.js?v=3"></script>
+  <script src="js/gallery-autofill.js?v=5"></script>
+  <script src="../currency.js" defer></script>
   <script src="../shared/config/chat-overlay-fonts.js" defer></script>
-  <script src="js/overlay-customizer.js?v=fonts1" defer></script>
-  <script src="js/overlay-gallery.js?v=9" defer></script>
+  <script src="../shared/config/chat-overlay-editor.js?v=10" defer></script>
+  <script src="js/overlay-customizer.js?v=chat16" defer></script>
+  <script src="js/overlay-gallery.js?v=22" defer></script>
 <link rel="stylesheet" href="../docs/css/site-shell.css">
 <script src="../docs/js/site-shell.js?v=gallery2"></script>
   <link rel="stylesheet" href="css/gallery-layout.css?v=3">
@@ -50,6 +52,15 @@
 
     <div class="gallery-heading">
       <div><h1>Live overlays</h1><p>Bring chat, featured messages, and alerts into OBS.</p></div>
+    <details class="gallery-setup" id="gallery-import">
+      <summary>Edit existing link</summary>
+      <form id="gallery-import-form">
+        <label for="gallery-import-url">Chat overlay URL</label>
+        <input type="password" autocomplete="off" required id="gallery-import-url" placeholder="Paste your OBS link">
+        <button type="submit">Edit in gallery</button>
+      </form>
+      <p role="status" id="gallery-import-status"></p>
+    </details>
     <details class="gallery-setup" id="gallery-setup">
       <summary>Session setup <span class="gallery-session-note" id="gallery-session-note" role="status" hidden>Your session ID was filled in for you.</span></summary>
       <p>Your session ID is the private code that connects an overlay to your chat and alerts. In SSN, click <strong>Copy ID</strong> beside <strong>Main chat overlay &amp; control dock</strong> to copy it.</p>
@@ -66,7 +77,7 @@
         <div id="gallery-set-links" class="gallery-set-links"></div>
         <p id="gallery-set-status" class="gallery-caption" role="status" aria-live="polite"></p>
       </section>
-      <p class="gallery-caption">For server mode, filters and auto-hide, use the corresponding preset in the app.</p>
+      <p class="gallery-caption">Use the preset in the app for server mode and source filters.</p>
         <div class="gallery-intro-links">
           <a href="obs-quick-start.html">Setup guide</a>
           <a href="event-overlays.html">Event overlays guide</a>
@@ -1389,22 +1400,25 @@
       <h2 id="gallery-lightbox-title"></h2>
       <img id="gallery-full-image" alt="">
       <div id="gallery-edit" hidden>
-        <div class="edit-head"><strong>Customize</strong><button id="gallery-reset" type="button">Reset</button></div>
+        <div class="edit-head"><strong>Customize</strong><button id="gallery-resume" type="button" hidden title="Load the last design saved on this device">Resume</button><button id="gallery-reset" type="button">Reset</button></div>
         <form id="gallery-fields" autocomplete="off"></form>
       </div>
       <div id="gallery-tools" hidden>
-        <label>Backdrop <select id="gallery-backdrop"><option value="scene">Sunset</option><option value="dark">Dark</option><option value="light">Light</option><option value="grid">Checkerboard</option></select></label>
+        <button type="button" id="gallery-preview-toggle" aria-expanded="true" aria-controls="gallery-sample-stage">Preview</button>
+        <label><span>Preview backdrop</span><select id="gallery-backdrop" aria-label="Preview backdrop"><option value="scene">Sunset</option><option value="dark">Dark</option><option value="light">Light</option><option value="grid">Checkerboard</option></select></label>
         <div class="edit-size"><label for="gallery-preview-width">OBS size</label>
           <input id="gallery-preview-width" type="number" min="180" max="3840" aria-label="OBS width in pixels">
           × <input id="gallery-preview-height" type="number" min="100" max="3840" aria-label="OBS height in pixels">
         </div>
         <button id="gallery-replay" type="button">Replay</button>
+        <button id="gallery-zoom" type="button" hidden aria-label="Preview at actual size">1:1</button>
       </div>
       <div id="gallery-sample-stage"></div>
       <div id="gallery-export" hidden>
         <div id="gallery-credentials"></div>
         <button type="button" id="gallery-edit-copy" class="gallery-copy">Copy OBS link</button>
         <a class="gallery-open" id="gallery-edit-open" target="_blank" rel="noopener">Open overlay</a>
+        <button type="button" id="gallery-gameplay" hidden title="Drag a name to move the window. Right-click a message for click-through.">Open over gameplay</button>
         <input type="text" readonly hidden id="gallery-edit-url" class="gallery-private-url" aria-label="OBS link">
         <div role="status" id="gallery-edit-status"></div>
       </div>
@@ -1415,6 +1429,7 @@
           <option value="raid">Raid</option><option value="auction">Auction win</option><option value="hype">Hype train</option>
         </select></label>
         <button type="button" id="gallery-test-follow" hidden>Replay</button>
+        <button type="button" id="gallery-apply" title="Update matching pre-styled chat controls in SSN. Keep your current session and connection." hidden>Apply to popup</button>
         <a id="gallery-sample-screenshot" target="_blank" rel="noopener">View screenshot</a>
       </div>
     </div>

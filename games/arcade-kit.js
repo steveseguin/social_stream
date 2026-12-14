@@ -9,6 +9,16 @@
 	var params = new URLSearchParams(location.search);
 	var K = { params: params, demo: params.has('demo') };
 
+	// The game id comes from the page, never from a chat message or a link option.
+	var gameId = document.currentScript && document.currentScript.dataset.ssnGame;
+	if (gameId && !K.demo && !params.has('preview') &&
+		(params.get('ssnsfx') === '1' || params.get('ssnmusic') === '1' || params.get('ssnambience') === '1')) {
+		var sound = document.createElement('script');
+		sound.src = new URL('../shared/overlay-audio.js?v=1',document.currentScript.src).href;
+		sound.dataset.game = gameId;
+		document.head.appendChild(sound);
+	}
+
 	// ---- Options ----
 	K.num = function (name, fallback, min, max) { var v = parseFloat(params.get(name)); return isFinite(v) ? Math.max(min, Math.min(max, v)) : fallback; };
 	K.word = function (name, fallback) { var v = (params.get(name) || '').trim().toLowerCase(); return v || fallback; };

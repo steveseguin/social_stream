@@ -38,41 +38,71 @@
     function el(tag,text,cls){var n=document.createElement(tag);if(text!=null)n.textContent=siteText(text);if(cls)n.className=cls;return n;}
     var optionsByGame=Object.create(null);
     function gameOptions(game,copy,actions){
-        var fields=[];
+        var fields=game.options||[];
         if(['vowelvault','linkword','mirrorflip','wiretrail','gemmath'].indexOf(game.id)!==-1){
             fields.push(['turn','Seconds per puzzle',25,5,180]);
         }else if(['lanternlift','reefrush','skiweave','orbitdash'].indexOf(game.id)!==-1){
             fields.push(['goal','Points to win',15,3,200],['heat','Seconds per race',90,15,900]);
+        }else if(game.id==='grandprix'){
+            fields.push(['racegoal','Points to win',25,2,1000],['racecooldown','Seconds between points',2,0,600,0.5]);
         }else if(game.id==='turbobluff') fields.push(['lanevote','Seconds per vote',15,5,90]);
         else if(game.id==='echokeep') fields.push(['casttime','Seconds per cast',25,5,180]);
         else if(game.id==='honeycomb') fields.push(['tabletime','Seconds per game',75,20,300]);
         else if(game.id==='lanternlake') fields.push(['reeltime','Seconds to reel in',5,3,15]);
         else if(game.id==='fossilclub') fields.push(['diglayers','Layers per column',4,3,7]);
         else if(game.id==='shuttersafari') fields.push(['snaptime','Seconds per photo',16,6,60]);
-        else return;
+        var sound=window.SSNSound && SSNSound.games[game.id];
+        if(!fields.length && !sound) return;
         var options=el('details',null,'game-options'), controls=optionsByGame[game.id]=[];
         options.appendChild(el('summary','Game options'));
         fields.forEach(function(f){
-            var label=el('label',f[1]), input=el('input');
-            input.type='number';input.name=f[0];input.min=f[3];input.max=f[4];input.placeholder=f[2];
+            var label=el('label',f[1]), choices=typeof f[2]==='object', input=el(choices?'select':'input');
+            input.name=f[0];
+            if(choices){
+                Object.keys(f[2]).forEach(function(value){input.add(new Option(siteText(f[2][value]),value));});
+            }else{
+                input.type='number';input.min=f[3];input.max=f[4];input.placeholder=f[2];
+                if(f[5])input.step=f[5];
+            }
             label.appendChild(input);options.appendChild(label);controls.push(input);
         });
-        var rate=el('select'), label=el('label','Frame rate');
-        rate.name='fps';
-        var rates=game.studio?[['30 fps',''],['24 fps','24'],['20 fps','20'],['15 fps','15']]:[['Auto',''],['30 fps','30'],['20 fps','20'],['15 fps','15']];
-        rates.forEach(function(pair){
-            rate.add(new Option(siteText(pair[0]),pair[1]));
+        if(fields.length){
+            var rate=el('select'), label=el('label','Frame rate');
+            rate.name='fps';
+            var rates=game.studio?[['30 fps',''],['24 fps','24'],['20 fps','20'],['15 fps','15']]:[['Auto',''],['30 fps','30'],['20 fps','20'],['15 fps','15']];
+            rates.forEach(function(pair){
+                rate.add(new Option(siteText(pair[0]),pair[1]));
+            });
+            controls.push(rate);label.appendChild(rate);options.appendChild(label);
+            label=el('label','Reduced effects');
+            var calm=el('input');
+            calm.type='checkbox';calm.name='calm';controls.push(calm);label.appendChild(calm);options.appendChild(label);
+        }
+        if(sound) Object.keys(SSNSound.labels).forEach(function(kind){
+            if(!sound[kind])return;
+            var row=el('label'),enable=el('input'),listen=el('button','Listen'),volume=el('input');
+            var key='ssn'+kind, name=SSNSound.labels[kind];
+            enable.type='checkbox';enable.name=key;
+            row.appendChild(el('span',name));row.appendChild(enable);options.appendChild(row);
+            var settings=el('div',null,'game-audio');
+            volume.type='range';volume.min=0;volume.max=100;volume.defaultValue=SSNSound.levels[kind];volume.name=key+'vol';
+            volume.setAttribute('aria-label',siteText(name+' volume'));
+            volume.oninput=function(){volume.title=volume.value+'%';};
+            volume.oninput();
+            listen.type='button';listen.setAttribute('aria-label',siteText('Preview')+' '+siteText(name));listen.setAttribute('aria-pressed','false');
+            listen.onclick=function(){
+                var config={};config[volume.name]=Number(volume.value);
+                SSNSound.listen(listen,sound,kind,config);
+            };
+            settings.appendChild(volume);settings.appendChild(listen);options.appendChild(settings);
+            controls.push(enable,volume);
         });
-        controls.push(rate);label.appendChild(rate);options.appendChild(label);
-        label=el('label','Reduced effects');
-        var calm=el('input');
-        calm.type='checkbox';calm.name='calm';controls.push(calm);label.appendChild(calm);options.appendChild(label);
         options.oninput=function(){
             var current=cards.find(function(item){return item.game===game;});
-            current.preview.href=gameURL(game,true);
+            if(current.preview)current.preview.href=gameURL(game,true);
             if(game.studio){
                 var edit=new URL(sourceURL('../overlays/editor.html?t='+game.id));
-                var demo=new URL(current.preview.href);
+                var demo=new URL(gameURL(game,true,true));
                 demo.searchParams.forEach(function(value,key){
                     if(key!=='demo')edit.searchParams.set(key,value);
                 });
@@ -87,7 +117,7 @@
         },true);
         copy.appendChild(options);
     }
-    function gameURL(game,preview){
+    function gameURL(game,preview,editor){
         var u=new URL(sourceURL('../'+game.path));
         if(preview) u.search='?demo';
         else {u.searchParams.set('session',session.value.trim());if(password.value)u.searchParams.set('password',password.value);}
@@ -104,7 +134,15 @@
                 if(field.value && field.checkValidity()) u.searchParams.set(key,key==='scale'?String(field.value/100):field.value);
             });
         }
-        (optionsByGame[game.id]||[]).forEach(function(input){
+        var controlsForGame=optionsByGame[game.id]||[];
+        controlsForGame.forEach(function(input){
+            if(input.name.indexOf('ssn')===0){
+                if(preview && !editor)return;
+                if(input.type==='range'){
+                    var flag=controlsForGame.find(function(control){return control.name+'vol'===input.name;});
+                    if(!flag.checked || input.value===input.defaultValue)return;
+                }
+            }
             if(input.type==='checkbox'){
                 if(input.checked)u.searchParams.set(input.name,'1');
             }else if(input.value && input.validity.valid)u.searchParams.set(input.name,input.value);

@@ -10,7 +10,9 @@ function parseVoice(voice) {
     return { lang: match[1], id: match[2] };
 }
 
-function encode(text, lang, index) {
+function encode(text, lang, index, expressive) {
+    // Only our fixed reactions can introduce model tags. Strip literal markup below first.
+    if (expressive) text = text.replace(/[😂🤣]+/gu, ' haha ').replace(/[🎉🥳]+/gu, '!');
     let line = text.normalize('NFKD').replace(/[\u2010-\u2015]/g, '-').replace(/[\u2018\u2019]/g, "'")
         .replace(/[\u201c\u201d]/g, '"').replace(/[\[\]<>|_#@/\\]/g, ' ')
         .replace(/[\p{Extended_Pictographic}\u200d\ufe0f]/gu, '');
@@ -18,6 +20,11 @@ function encode(text, lang, index) {
         .replace(/\s+([.,?!:;])/g, '$1').replace(/\s+/g, ' ').trim();
     if (!/[\p{L}\p{N}]/u.test(line)) return null;
     if (!/[.!?;:,'")\]}。؟।]$/.test(line)) line += '.';
+    if (expressive) {
+        line = line.replace(/(^|\s)(?:ha){2,}(?=[.,!? ]|$)/i, '$1<laugh>')
+            .replace(/(^|\s)sigh(?=[.,!? ]|$)/i, '$1<sigh>')
+            .replace(/\.{3,}(?=\s+\p{L})/u, ', <breath>');
+    }
     const tagged = '<' + lang + '>' + line + '</' + lang + '>';
     return BigInt64Array.from(tagged, c => BigInt(index[c.codePointAt(0)]));
 }
@@ -53,9 +60,9 @@ export async function loadSupertonic(ort, voice, device, asset) {
         styles.clear();
         for (const graph of graphs) await graph.release();
     }
-    async function load(name, provider) {
-        const bytes = await asset(base + 'onnx/' + name + '.onnx');
-        const graph = await ort.InferenceSession.create(bytes, {
+    const weights = name => asset(base + 'onnx/' + name + '.onnx');
+    async function load(name, provider, bytes) {
+        const graph = await ort.InferenceSession.create(bytes || await weights(name), {
             executionProviders: [provider], graphOptimizationLevel: 'all',
             // Keep each of the eight intermediate results on the GPU for the next pass.
             preferredOutputLocation: name === 'vector_estimator' && provider === 'webgpu' ? 'gpu-buffer' : 'cpu'
@@ -64,21 +71,43 @@ export async function loadSupertonic(ort, voice, device, asset) {
         return graph;
     }
     let index, predictor, encoder, estimator, vocoder;
+    const voiceReady = prepare(voice);
     try {
-        [index] = await Promise.all([json('onnx/unicode_indexer.json'), prepare(voice)]);
-        // The small text graphs run on CPU. Keep the repeated denoising and audio decoding on GPU when available.
-        predictor = await load('duration_predictor', 'wasm');
-        encoder = await load('text_encoder', 'wasm');
-        estimator = await load('vector_estimator', device);
-        vocoder = await load('vocoder', device);
+        // Overlap independent transfers, but never buffer the two largest
+        // files together. Create sessions serially in their original order.
+        const cpu = device === 'wasm';
+        let first, duration;
+        [index, first, duration] = await Promise.all([
+            json('onnx/unicode_indexer.json'), weights(cpu ? 'vector_estimator' : 'text_encoder'),
+            weights('duration_predictor'), voiceReady
+        ]);
+        if (cpu) {
+            // Load largest first. Smaller graphs can reuse the estimator's
+            // temporary space instead of growing the heap again on mobile.
+            estimator = await load('vector_estimator', device, first);
+            first = null;
+            const [audio, text] = await Promise.all([weights('vocoder'), weights('text_encoder')]);
+            vocoder = await load('vocoder', device, audio);
+            encoder = await load('text_encoder', device, text);
+            predictor = await load('duration_predictor', device, duration);
+        } else {
+            // Keep the mixed backend's CPU initialization ahead of WebGPU.
+            predictor = await load('duration_predictor', 'wasm', duration);
+            encoder = await load('text_encoder', 'wasm', first);
+            first = null;
+            estimator = await load('vector_estimator', device);
+            vocoder = await load('vocoder', device);
+        }
     } catch (error) {
+        // A failed download can finish before the style tensors are created.
+        await voiceReady.catch(() => {});
         await release();
         throw error;
     }
 
-    async function speak(text, emit, voice) {
+    async function speak(text, emit, voice, speed, expressive, onGPU) {
         const { lang } = parseVoice(voice);
-        const ids = encode(text, lang, index);
+        const ids = encode(text, lang, index, expressive);
         // A separate emoji or punctuation segment must not cut off the following sentence.
         if (!ids) return;
         if (ids.length > 300) return false;
@@ -94,6 +123,7 @@ export async function loadSupertonic(ort, voice, device, asset) {
             const length = Math.ceil(samples / frameSize);
             latent = float(noise(length), [1, channels, length]);
             latent_mask = mask(length);
+            const start = performance.now();
             total = float([steps], [1]);
             for (let i = 0; i < steps; i++) {
                 const current = float([i], [1]);
@@ -108,7 +138,10 @@ export async function loadSupertonic(ort, voice, device, asset) {
             }
             ({ wav_tts: wav } = await vocoder.run({ latent }));
             // Drain the GPU queue between sentences during sustained bursts of chat.
-            if (device === 'webgpu') await ort.env.webgpu.device.queue.onSubmittedWorkDone();
+            if (device === 'webgpu') {
+                await ort.env.webgpu.device.queue.onSubmittedWorkDone();
+                if (onGPU) onGPU(performance.now() - start);
+            }
             emit(wav.data.slice(0, samples));
         } catch (error) {
             if (device === 'webgpu') error.neuralInferenceFailure = true;

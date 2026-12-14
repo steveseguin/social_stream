@@ -5,184 +5,223 @@ function dashboardTranslation(key, fallback, values) {
     return window.SSNPageI18n.t(key, fallback, values);
 }
 
-// Function to update connection status indicators
 function updateConnectionStatus() {
-    // Remote Control API WebSocket (ch 1/2) - controlled by socketserver setting
-    const wsEnabled = !!(window.settings && window.settings.socketserver);
-    const wsConnected = window.socketserver && window.socketserver.readyState === 1;
-    const wsStatus = document.getElementById('websocket-status');
-    const wsText = document.getElementById('websocket-status-text');
-    if (!wsEnabled) {
-        wsStatus.className = 'status-indicator status-inactive';
-        wsText.textContent = dashboardTranslation('status-disabled', 'Disabled');
-    } else if (wsConnected) {
-        wsStatus.className = 'status-indicator status-active';
-        wsText.textContent = dashboardTranslation('status-connected', 'Connected');
-    } else {
-        wsStatus.className = 'status-indicator status-warning';
-        wsText.textContent = dashboardTranslation('status-connecting', 'Connecting...');
+    const settings = window.settings || {};
+    const connected = dashboardTranslation('status-connected', 'Connected');
+    const inactive = dashboardTranslation('status-inactive', 'Inactive');
+
+    function setStatus(id, state, text) {
+        document.getElementById(id).className = 'status-indicator status-' + state;
+        document.getElementById(id + '-text').textContent = text;
     }
 
-    // Chat Relay API WebSocket (ch 3/4) - controlled by server2 setting
-    const wsDockEnabled = !!(window.settings && (window.settings.server2 || window.settings.server3));
-    const wsDockConnected = window.socketserverDock && window.socketserverDock.readyState === 1;
-    const wsDockStatus = document.getElementById('websocket-dock-status');
-    const wsDockText = document.getElementById('websocket-dock-status-text');
-    if (wsDockStatus && wsDockText) {
-        if (!wsDockEnabled) {
-            wsDockStatus.className = 'status-indicator status-inactive';
-            wsDockText.textContent = dashboardTranslation('status-disabled', 'Disabled');
-        } else if (wsDockConnected) {
-            wsDockStatus.className = 'status-indicator status-active';
-            wsDockText.textContent = dashboardTranslation('status-connected', 'Connected');
+    function socketStatus(id, enabled, socket) {
+        if (!enabled) {
+            setStatus(id, 'inactive', dashboardTranslation('status-disabled', 'Disabled'));
+        } else if (socket && socket.readyState === 1) {
+            setStatus(id, 'active', connected);
+        } else if (!window.isExtensionOn) {
+            setStatus(id, 'inactive', inactive);
         } else {
-            wsDockStatus.className = 'status-indicator status-warning';
-            wsDockText.textContent = dashboardTranslation('status-connecting', 'Connecting...');
+            setStatus(id, 'warning', dashboardTranslation('status-connecting', 'Connecting...'));
         }
     }
 
-    // Signaling (VDO.Ninja) and WebRTC peers
-    const signalingReady = !!(
-        (window.ninjaBridge && window.ninjaBridge.vdo && window.ninjaBridge.vdo.state && window.ninjaBridge.vdo.state.connected) ||
-        (window.iframe)
-    );
-    const transportReady = (!!window.iframe) || (window.ninjaBridge && typeof window.ninjaBridge.isReady === 'function' && window.ninjaBridge.isReady());
-    const peerCount = Object.keys(window.connectedPeers || {}).length;
-    const webrtcConnected = transportReady && peerCount > 0;
+    socketStatus('websocket-status', settings.socketserver, window.socketserver);
+    socketStatus('websocket-dock-status', settings.server2 || settings.server3, window.socketserverDock);
 
-    // Signaling row
-    const sigStatusEl = document.getElementById('signaling-status');
-    const sigTextEl = document.getElementById('signaling-status-text');
-    if (sigStatusEl && sigTextEl) {
-        if (signalingReady) {
-            sigStatusEl.className = 'status-indicator status-active';
-            sigTextEl.textContent = window.iframe
-                ? dashboardTranslation('status-active-iframe', 'Active (iframe)')
-                : dashboardTranslation('status-connected', 'Connected');
-        } else {
-            sigStatusEl.className = 'status-indicator status-inactive';
-            sigTextEl.textContent = dashboardTranslation('status-inactive', 'Inactive');
-        }
+    const bridge = window.ninjaBridge;
+    const signalingReady = window.iframe || (bridge && bridge.vdo && bridge.vdo.state && bridge.vdo.state.connected);
+    const transportReady = window.iframe || (bridge && typeof bridge.isReady === 'function' && bridge.isReady());
+    const peers = Object.keys(window.connectedPeers || {}).length;
+    document.getElementById('peer-count').textContent = peers;
+    setStatus('signaling-status', signalingReady ? 'active' : 'inactive', window.iframe
+        ? dashboardTranslation('status-active-iframe', 'Active (iframe)')
+        : signalingReady ? connected : inactive);
+
+    if (transportReady && peers) {
+        setStatus('webrtc-status', 'active', connected);
+    } else if (transportReady) {
+        setStatus('webrtc-status', 'inactive', signalingReady
+            ? dashboardTranslation('dash-wait', 'Waiting for peers')
+            : dashboardTranslation('status-waiting-transport', 'Waiting for transport'));
+    } else {
+        setStatus('webrtc-status', 'inactive', dashboardTranslation('status-transport-not-initialized', 'Transport not initialized'));
     }
 
-    // WebRTC row: warning when transport ready but no peers
-    const rtcStatus = document.getElementById('webrtc-status');
-    const rtcText = document.getElementById('webrtc-status-text');
-    if (transportReady) {
-        if (webrtcConnected) {
-            rtcStatus.className = 'status-indicator status-active';
-            // Summarize peer labels
-            const peerLabels = {};
-            Object.values(window.connectedPeers || {}).forEach(label => { if (label) peerLabels[label] = (peerLabels[label] || 0) + 1; });
-            let peerInfo = '';
-            if (Object.keys(peerLabels).length > 0) {
-                peerInfo = ' (' + Object.entries(peerLabels).map(([l,c]) => `${l}: ${c}`).join(', ') + ')';
-            } else {
-                peerInfo = ` (${dashboardTranslation('unlabeled-peer-count', '{count} unlabeled peers', { count: peerCount })})`;
-            }
-            rtcText.textContent = dashboardTranslation('status-connected', 'Connected') + peerInfo;
-        } else {
-            rtcStatus.className = 'status-indicator status-warning';
-            rtcText.textContent = signalingReady
-                ? dashboardTranslation('status-signaling-waiting-peers', 'Signaling connected; waiting for peers')
-                : dashboardTranslation('status-waiting-transport', 'Waiting for transport');
-        }
-    } else {
-        rtcStatus.className = 'status-indicator status-inactive';
-        rtcText.textContent = dashboardTranslation('status-transport-not-initialized', 'Transport not initialized');
-    }
-    
-    // Extension status
-    const extensionActive = window.isExtensionOn;
-    const extStatus = document.getElementById('extension-status');
-    const extText = document.getElementById('extension-status-text');
-    
-    if (extensionActive) {
-        extStatus.className = 'status-indicator status-active';
-        extText.textContent = dashboardTranslation('status-active', 'Active');
-    } else {
-        extStatus.className = 'status-indicator status-inactive';
-        extText.textContent = dashboardTranslation('status-inactive', 'Inactive');
-    }
-    
-    // Session ID
-    const sessionIdEl = document.getElementById('session-id');
-    sessionIdEl.textContent = window.streamID || dashboardTranslation('status-not-set', 'Not set');
+    setStatus('extension-status', window.isExtensionOn ? 'active' : 'inactive',
+        window.isExtensionOn ? dashboardTranslation('status-active', 'Active') : inactive);
+    document.getElementById('session-id').textContent = window.streamID || dashboardTranslation('status-not-set', 'Not set');
 }
 
-// Function to update message statistics
+// Use the existing session and per-tab counters. Viewer metadata covers only
+// tabs that report audience counts and can outlive a tab's chat activity.
+const dashboardSamples = [];
+let dashboardLastCount = 0;
+let dashboardTabCounts = {};
+
 function updateMessageStats() {
-    const messageCount = document.getElementById('message-count');
-    const activeSources = document.getElementById('active-sources');
-    
-    // We'll use messageCounter from background.js
-    if (window.messageCounter - window.messageCounterBase) {
-        messageCount.textContent = window.messageCounter - window.messageCounterBase;
+    const now = performance.now();
+    const count = window.dashboardMessageCount || 0;
+    const tabs = window.tabMessageActivityCounter || {};
+    const changed = Object.keys(tabs).filter(id => tabs[id] > (dashboardTabCounts[id] || 0));
+    const last = dashboardSamples[dashboardSamples.length - 1];
+    const gap = last && now - last.time >= 60000;
+    if (gap || count < dashboardLastCount) dashboardSamples.length = 0;
+
+    dashboardSamples.push({
+        time: now,
+        messages: gap ? 0 : Math.max(0, count - dashboardLastCount),
+        tabs: gap ? [] : changed
+    });
+    dashboardTabCounts = Object.assign({}, tabs);
+    dashboardLastCount = count;
+    while (now - dashboardSamples[0].time >= 60000 || dashboardSamples.length > 12) dashboardSamples.shift();
+
+    let recent = 0;
+    let peak = 0;
+    const active = new Set();
+    for (const sample of dashboardSamples) {
+        recent += sample.messages;
+        peak = Math.max(peak, sample.messages);
+        sample.tabs.forEach(id => active.add(id));
     }
-    
-    // Count active sources from tabs or metadata
-    if (window.metaDataStore) {
-        activeSources.textContent = window.metaDataStore.size || 0;
+    document.getElementById('message-count').textContent = count.toLocaleString();
+    document.getElementById('recent-messages').textContent = recent.toLocaleString();
+    document.getElementById('active-sources').textContent = active.size;
+    const trend = document.getElementById('message-trend');
+    trend.textContent = '';
+    if (peak && dashboardSamples.length >= 3) {
+        for (const sample of dashboardSamples) {
+            const bar = document.createElement('span');
+            bar.style.height = (100 * sample.messages / peak) + '%';
+            trend.appendChild(bar);
+        }
     }
 }
 
-// Function to update feature status
 function updateFeatureStatus() {
     const settings = window.settings || {};
-    
-    // MIDI status
-    const midiStatus = document.getElementById('midi-status');
-    midiStatus.className = 'status-indicator ' + (settings.midi ? 'status-active' : 'status-inactive');
-    
-    // Sentiment Analysis
-    const sentimentStatus = document.getElementById('sentiment-status');
-    sentimentStatus.className = 'status-indicator ' + (settings.addkarma ? 'status-active' : 'status-inactive');
-    
-    // Waitlist Mode
-    const waitlistStatus = document.getElementById('waitlist-status');
-    waitlistStatus.className = 'status-indicator ' + (settings.waitlistmode ? 'status-active' : 'status-inactive');
-    
-    // Hype Mode
-    const hypeStatus = document.getElementById('hype-status');
-    hypeStatus.className = 'status-indicator ' + (settings.hypemode ? 'status-active' : 'status-inactive');
-
-    // Spotify
-    const spotifyStatus = document.getElementById('spotify-status');
-    if (spotifyStatus) {
-        spotifyStatus.className = 'status-indicator ' + (settings.spotifyEnabled ? 'status-active' : 'status-inactive');
+    const features = {
+        midi: 'midi',
+        sentiment: 'addkarma',
+        waitlist: 'waitlistmode',
+        hype: 'hypemode',
+        spotify: 'spotifyEnabled',
+        streamerbot: 'streamerbot',
+        customjs: 'customJsEnabled'
+    };
+    let enabled = 0;
+    for (const [id, key] of Object.entries(features)) {
+        const el = document.getElementById(id + '-status');
+        const active = !!settings[key];
+        if (active) enabled++;
+        el.className = 'status-indicator ' + (active ? 'status-active' : 'status-inactive');
+        el.textContent = active ? dashboardTranslation('status-active', 'Active') : dashboardTranslation('status-disabled', 'Disabled');
     }
+    document.getElementById('feature-count').textContent = enabled + ' / ' + Object.keys(features).length;
+}
 
-    // Streamer.bot
-    const streamerbotStatus = document.getElementById('streamerbot-status');
-    if (streamerbotStatus) {
-        streamerbotStatus.className = 'status-indicator ' + (settings.streamerbot ? 'status-active' : 'status-inactive');
-    }
+// Batch updates so a burst of console output costs one scroll, even with filters on.
+const dashboardLogLimit = 200;
+const dashboardPending = [];
+let dashboardPaused = false;
+let dashboardFlushTimer = null;
 
-    // Custom JS
-    const customjsStatus = document.getElementById('customjs-status');
-    if (customjsStatus) {
-        customjsStatus.className = 'status-indicator ' + (settings.customJsEnabled ? 'status-active' : 'status-inactive');
+function addLogMessage(message, level = 'info') {
+    // Older callers pass a boolean error flag.
+    if (typeof level === 'boolean') level = level ? 'error' : 'info';
+    dashboardPending.push({
+        time: new Date().toTimeString().slice(0, 8),
+        level,
+        message: String(message)
+    });
+    if (dashboardPending.length > dashboardLogLimit) dashboardPending.shift();
+    if (!dashboardPaused && !dashboardFlushTimer) {
+        dashboardFlushTimer = setTimeout(flushDashboardLog, 100);
     }
 }
 
-
-// Function to add a log message
-function addLogMessage(message, isError = false) {
-    const debugOutput = document.getElementById('debugOutput');
-    
-    const logElement = document.createElement('div');
-    logElement.className = isError ? 'error-message' : 'log-message';
-    logElement.textContent = message;
-    
-    debugOutput.appendChild(logElement);
-    
-    // Auto-scroll to bottom
-    debugOutput.scrollTop = debugOutput.scrollHeight;
-    
-    // Keep only the last 10 messages
-    while (debugOutput.children.length > 30) {
-        debugOutput.removeChild(debugOutput.firstChild);
+function filterDashboardLog() {
+    const output = document.getElementById('debugOutput');
+    const level = document.getElementById('log-level').value;
+    const query = document.getElementById('log-search').value.toLowerCase().trim();
+    let visible = 0;
+    for (const row of output.children) {
+        const hide = (level !== 'all' && level !== row.dataset.level) ||
+            (query !== '' && !row.textContent.toLowerCase().includes(query));
+        if (row.hidden !== hide) row.hidden = hide;
+        if (!hide) visible++;
     }
+    const total = output.childElementCount;
+    document.getElementById('log-count').textContent = visible === total ? total : visible + ' / ' + total;
+    const empty = document.getElementById('log-empty');
+    empty.hidden = visible > 0;
+    if (!visible) {
+        empty.textContent = total ? dashboardTranslation('dash-no-results', 'No matching entries')
+            : dashboardTranslation('system-initialized-waiting', 'System initialized. Waiting for events...');
+    }
+    output.hidden = !visible;
+}
+
+function flushDashboardLog(follow = false) {
+    clearTimeout(dashboardFlushTimer);
+    dashboardFlushTimer = null;
+    if (dashboardPaused) return;
+    const output = document.getElementById('debugOutput');
+    const atEnd = follow || output.scrollHeight - output.clientHeight - output.scrollTop < 8;
+    const fragment = document.createDocumentFragment();
+    for (const entry of dashboardPending) {
+        const row = document.createElement('div');
+        row.className = 'log-entry ' + (entry.level === 'error' ? 'error-message' : 'log-message');
+        row.dataset.level = entry.level;
+        const time = document.createElement('time');
+        time.textContent = entry.time;
+        row.appendChild(time);
+        if (entry.level !== 'info') {
+            const badge = document.createElement('b');
+            badge.textContent = entry.level.toUpperCase();
+            row.appendChild(badge);
+        }
+        const message = document.createElement('span');
+        message.dir = 'auto';
+        message.textContent = entry.message;
+        row.appendChild(message);
+        fragment.appendChild(row);
+    }
+    dashboardPending.length = 0;
+    output.appendChild(fragment);
+    while (output.childElementCount > dashboardLogLimit) output.firstElementChild.remove();
+    filterDashboardLog();
+    if (atEnd) output.scrollTop = output.scrollHeight;
+}
+
+function updateDashboardLogControls() {
+    const button = document.getElementById('log-pause');
+    button.classList.toggle('paused', dashboardPaused);
+    button.querySelector('path').setAttribute('d', dashboardPaused ? 'M6 4l13 8-13 8z' : 'M8 5v14M16 5v14');
+    button.querySelector('span').textContent = dashboardPaused
+        ? dashboardTranslation('dash-resume', 'Resume') : dashboardTranslation('dash-pause', 'Pause');
+    document.getElementById('log-search').placeholder = dashboardTranslation('dash-search', 'Search logs');
+    document.getElementById('log-level').setAttribute('aria-label', dashboardTranslation('dash-level', 'Log level'));
+    filterDashboardLog();
+}
+
+function setupDashboardLog() {
+    function applyFilters() {
+        filterDashboardLog();
+        const output = document.getElementById('debugOutput');
+        output.scrollTop = output.scrollHeight;
+    }
+    document.getElementById('log-search').addEventListener('input', applyFilters);
+    document.getElementById('log-level').addEventListener('change', applyFilters);
+    document.getElementById('log-pause').addEventListener('click', function () {
+        if (!dashboardPaused) flushDashboardLog();
+        dashboardPaused = !dashboardPaused;
+        updateDashboardLogControls();
+        if (!dashboardPaused) flushDashboardLog(true);
+    });
+    updateDashboardLogControls();
 }
 
 // Function to update the detailed peer list
@@ -217,7 +256,7 @@ function updatePeerList() {
 
     Object.entries(peersByLabel).forEach(([label, uuids]) => {
         const name = document.createElement('span');
-        name.style.color = 'var(--primary-color)';
+        name.style.color = 'var(--accent)';
         name.textContent = label;
         peerListContent.appendChild(name);
         const peers = uuids.length <= 3 ? uuids.join(', ') :
@@ -229,65 +268,57 @@ function updatePeerList() {
 
 // Set up periodically updated data
 function setupPeriodicUpdates() {
-    // Initial update
-    setTimeout(function() {
-        updateConnectionStatus();
+    function refresh() {
         updateMessageStats();
+        updateConnectionStatus();
         updateFeatureStatus();
         updatePeerList();
-        
-        // Set up regular updates
-        setInterval(function() {
-            updateConnectionStatus();
-            updateMessageStats();
-            updateFeatureStatus();
-            updatePeerList();
-        }, 5000);
-    }, 1000);
+    }
+
+    // dashboard.js loads before the background service and its counters.
+    setTimeout(function () {
+        refresh();
+        setInterval(refresh, 5000);
+    }, 2000);
 }
 
-// Intercept console logs
 function setupConsoleHook() {
-    const MAX_MESSAGE_LENGTH = 500; // Maximum characters per message
-    
-    // Helper function to stringify and trim arguments
     function formatArguments(args) {
-        return Array.from(args).map(arg => {
-            let str;
-            if (typeof arg === 'object') {
-                try {
-                    // Pretty print objects with 2-space indentation
-                    str = JSON.stringify(arg, null, 2);
-                } catch (e) {
-                    // Handle circular references or other stringify errors
-                    str = String(arg);
-                }
-            } else {
-                str = String(arg);
+        // Browser console style arguments such as "%cmessage", "color: blue"
+        // are presentation instructions, not part of the log message.
+        if (typeof args[0] === 'string' && args[0].includes('%c')) {
+            let styles = 0;
+            args[0] = args[0].replace(/%c/g, function (token) {
+                const style = args[styles + 1];
+                if (typeof style !== 'string' || (style && !/^\s*[\w-]+\s*:/.test(style))) return token;
+                styles++;
+                return '';
+            });
+            args.splice(1, styles);
+        }
+        return args.map(arg => {
+            let text;
+            try {
+                if (arg instanceof Error) text = arg.name + ': ' + arg.message;
+                else if (arg && typeof arg === 'object') text = JSON.stringify(arg);
+                if (text === undefined) text = String(arg);
+            } catch (e) {
+                text = '[Object]';
             }
-            
-            // Trim to max length if needed
-            if (str.length > MAX_MESSAGE_LENGTH) {
-                str = str.substring(0, MAX_MESSAGE_LENGTH) + '... (truncated)';
-            }
-            return str;
+            return text.length > 500 ? text.slice(0, 500) + '... (truncated)' : text;
         }).join(' ');
     }
-    
-    // Create new methods that preserve the call stack
-    const originalLog = console.log.bind(console);
+
     const originalError = console.error.bind(console);
-    
-    console.log = (...args) => {
-        // originalLog(...args);
-        const message = formatArguments(args);
-        addLogMessage(message);
-    };
-    
+    const originalWarn = console.warn.bind(console);
+    console.log = (...args) => addLogMessage(formatArguments(args));
     console.error = (...args) => {
         originalError(...args);
-        const message = formatArguments(args);
-        addLogMessage(message, true);
+        addLogMessage(formatArguments(args), 'error');
+    };
+    console.warn = (...args) => {
+        originalWarn(...args);
+        addLogMessage(formatArguments(args), 'warn');
     };
 }
 
@@ -314,9 +345,12 @@ function showDashboardView() {
     document.getElementById("dashstyle").removeAttribute("disabled");
     document.getElementById("dash").style.display = 'block';
     
-    document.body.style.padding = '20px';
+    document.body.style.padding = '0';
     document.body.style.overflow = 'auto';
+    updateConnectionStatus();
     
+    if (!dashboardPaused) flushDashboardLog(true);
+
     // Close test panel if open
     if (window.testOverlay && window.testPanel) {
         window.testOverlay.style.display = 'none';
@@ -357,11 +391,14 @@ function initDashboard() {
         document.body.classList.add('ssapp');
     }
     document.getElementById("editorstyle").setAttribute("disabled", "true");
+    setupDashboardLog();
     setupConsoleHook();
     setupPeriodicUpdates();
 	setupReturnButton();
 	window.addEventListener('ssn-page-language-changed', function() {
 		updateConnectionStatus();
+		updateFeatureStatus();
+		updateDashboardLogControls();
 		updatePeerList();
 	});
 	

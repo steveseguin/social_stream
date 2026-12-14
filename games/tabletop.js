@@ -206,6 +206,7 @@
 			if (votes.vote(msg)) {
 				dirty = true;
 				phase = 'voting';
+				if (window.SSNSound) SSNSound.cue("round");
 				if (supporters.size < 1000) supporters.set(msg.player.key, msg.player);
 			}
 		});
@@ -230,6 +231,7 @@
 						K.award(p, 1, false);
 					});
 				phase = 'reveal';
+				if (window.SSNSound) SSNSound.cue("reveal");
 				elapsed = 0;
 				remaining = outcome.seconds || 3.5;
 			}

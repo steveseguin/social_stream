@@ -18,7 +18,7 @@
   <script type="text/javascript" src="./js/local-server-url.js"></script>
 
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <script src="shared/alerts/event-board.js"></script>
+  <script src="shared/alerts/event-board.js?v=gallery3"></script>
   <title>Multi-Stream Alert Box</title>
   <style>
     :root {
@@ -507,7 +507,7 @@
       border-radius: inherit;
       background: linear-gradient(90deg, rgba(var(--alert-accent-rgb), 0.92), rgba(var(--alert-accent-rgb), 0.32));
       transform-origin: left center;
-      animation: progressShrink var(--progress-duration) linear forwards;
+      animation: progressShrink var(--progress-duration) linear var(--board-progress-delay, 0ms) forwards;
     }
 
     .theme-classic .alert-shell {
@@ -890,6 +890,21 @@
         min-height: 0;
       }
     }
+    /* A wide scene can still have narrow cards. Let media wrap before it squeezes out the text. */
+    @media (min-width: 721px) {
+      .narrow-stack-card .alert-header { flex-wrap: wrap; row-gap: 4px; }
+      .narrow-stack-card .alert-header-spacer { display: none; }
+      .narrow-stack-card .alert-header-spacer + .source-badge { margin-left: auto; }
+      .narrow-stack-card .alert-shell { display: flex; flex-wrap: wrap; }
+      .narrow-stack-card .alert-copy { flex: 1 1 150px; max-width: 100%; grid-template-columns: minmax(0, 1fr); }
+      .narrow-stack-card .alert-media { max-width: 100%; margin-left: auto; }
+    }
+    .custom-font .board-exit-ghost .alert-shell,
+    .custom-font .board-exit-ghost .alert-title,
+    .custom-font .board-exit-ghost .alert-headline,
+    .custom-font .board-exit-ghost .alert-actor,
+    .custom-font .board-exit-ghost .alert-tail,
+    .custom-font .board-exit-ghost .alert-amount,
     .custom-font #alert-stage .alert-shell,
     .custom-font #alert-stage .alert-title,
     .custom-font #alert-stage .alert-headline,
@@ -900,7 +915,7 @@
 <link rel="stylesheet" href="./themes/collections.css">
 <link rel="stylesheet" href="./themes/featured-styles/artwork.css">
 <script src="shared/utils/hostedAssets.js" data-asset-stylesheet></script>
-<link rel="stylesheet" href="shared/alerts/event-board.css?v=radius1">
+<link rel="stylesheet" href="shared/alerts/event-board.css?v=gallery3">
 </head>
 <body data-align="left">
   <template id="motion-instant-photo">
@@ -935,6 +950,7 @@
   <script src="./libs/objects.js"></script>
   <script src="./shared/utils/chatHtml.js"></script>
   <script src="shared/config/chat-overlay-fonts.js"></script>
+  <script src="shared/alerts/packs.js"></script>
   <script type="text/javascript" src="./multi-alerts.js"></script>
   <script src="shared/stickers/catalog.js"></script>
   <script src="shared/stickers/player.js"></script>

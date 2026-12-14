@@ -21,6 +21,54 @@ function setupCompactTtsVoices() {
             });
         }
         if (!anchor) return;
+        const live = document.getElementById('ttsLive' + suffix);
+        if (live) {
+            const advanced = document.createElement('details');
+            advanced.id = 'ttsAdvanced' + suffix;
+            const summary = document.createElement('summary');
+            summary.textContent = 'Advanced speech';
+            advanced.append(summary);
+            for (const [key, text, tip] of [
+                ['Adaptive', 'Adaptive speed', 'Group short sentences when generation falls behind. Keeps full quality and playback speed.'],
+                ['Expressive', 'Reactions', 'Use Supertonic laughter, sighs, breaths and emphatic punctuation.'],
+                ['Diagnostics', 'Show diagnostics', 'Show speech timing, queue and cache on this page. In SSApp this also shares NVIDIA load with this session.'],
+                ['LearnPhrases', 'Learn phrases', 'Save audio of short chat phrases heard three times on the generating device for up to 7 days.']
+            ]) {
+                const row = document.createElement('div');
+                row.className = 'popup-toggle-row';
+                row.title = tip;
+                const toggle = document.createElement('label');
+                toggle.className = 'switch';
+                const input = document.createElement('input');
+                input.type = 'checkbox';
+                input.id = 'tts' + key + suffix;
+                input.setAttribute('data-param' + (suffix || '1'), 'tts' + key.toLowerCase());
+                input.setAttribute('aria-label', text);
+                const slider = document.createElement('span');
+                slider.className = 'slider round';
+                toggle.append(input, slider);
+                const label = document.createElement('label');
+                label.htmlFor = input.id;
+                label.textContent = text;
+                row.append(toggle, label);
+                advanced.append(row);
+            }
+            if (window.ninjafy || window.electronApi) {
+                const clear = document.createElement('button');
+                clear.type = 'button';
+                clear.className = 'secondary-button';
+                clear.textContent = 'Clear saved speech in SSApp';
+                clear.onclick = async () => {
+                    try {
+                        await import('./shared/tts/neural-client.js');
+                        await window.SSNNeuralTTS.clearPhrases();
+                        clear.textContent = 'Saved speech cleared';
+                    } catch (_) { clear.textContent = 'Could not clear saved speech'; }
+                };
+                advanced.append(clear);
+            }
+            live.append(advanced);
+        }
         Object.keys(voices).forEach(provider => {
             const section = document.createElement('div');
             section.id = provider + 'TTS' + suffix;
@@ -48,11 +96,12 @@ function setupCompactTtsVoices() {
                     menu.setAttribute('data-optionparam' + (suffix || '1'), provider + key.toLowerCase());
                     title.htmlFor = menu.id;
                     title.textContent = name;
+                    if (key === 'Lang') menu.title = 'Auto detects each message and can download a local fallback voice on first use.';
                     for (const [id, text] of Object.entries(choices)) menu.add(new Option(text, id));
                     group.append(title, menu);
                     section.appendChild(group);
                 };
-                setting('Lang', 'Language', window.SSNSupertonicLanguages);
+                setting('Lang', 'Language', { na: 'Mixed languages', auto: 'Auto + local fallback', ...window.SSNSupertonicLanguages });
                 setting('Device', 'Device', { auto: 'Automatic', webgpu: 'GPU (WebGPU)', wasm: 'CPU' });
             }
             field.append(label, select);
@@ -89,6 +138,10 @@ function showCompactTtsVoices(provider, suffix) {
     const queue = worker || ['piper', 'espeak', 'edge', 'kitten'].includes(provider);
     document.getElementById('ttsLive' + suffix)?.classList.toggle('hidden', !queue);
     document.getElementById('ttsWarm' + suffix)?.classList.toggle('hidden', !worker);
+    document.getElementById('ttsAdvanced' + suffix)?.classList.toggle('hidden', !worker);
+    for (const name of ['Adaptive', 'Expressive']) {
+        document.getElementById('tts' + name + suffix)?.closest('.popup-toggle-row')?.classList.toggle('hidden', provider !== 'supertonic');
+    }
     document.getElementById('ttsSavePhrasesOption' + suffix)?.classList.toggle('hidden', !worker);
     document.getElementById('ttsHostOption' + suffix)?.classList.toggle('hidden', !worker || !(window.ninjafy || window.electronApi));
     Object.keys(window.SSNCompactVoices || {}).forEach(key => {
@@ -97,6 +150,45 @@ function showCompactTtsVoices(provider, suffix) {
 }
 
 setupCompactTtsVoices();
+
+// Use the gallery's fields, with a separate saved setting for each game that uses time, goal, etc.
+function setupGameOptions() {
+	const group = document.querySelector('#games-options-wrapper .options_group.games');
+	if (!group || !window.SSNGamesCatalog) return;
+	window.SSNGamesCatalog.forEach(function(game) {
+		if (!game.options) return;
+		const section = document.createElement('div');
+		section.className = 'game-config-section';
+		section.id = game.id + '-config';
+		section.style.display = 'none';
+		game.options.forEach(function([key, text, fallback, min, max, step]) {
+			const row = document.createElement('div');
+			row.className = 'textInputContainer';
+			const label = document.createElement('label');
+			label.textContent = text;
+			const choices = typeof fallback === 'object';
+			const field = document.createElement(choices ? 'select' : 'input');
+			field.className = 'textInput';
+			field.id = label.htmlFor = game.id + '-' + key;
+			field.dataset.optionparam20 = field.id;
+			field.dataset.gameParam = key;
+			if (choices) {
+				Object.keys(fallback).forEach(value => field.add(new Option(fallback[value], value)));
+			} else {
+				field.type = 'number';
+				field.min = min;
+				field.max = max;
+				field.placeholder = fallback;
+				if (step) field.step = step;
+			}
+			row.append(label, field);
+			section.appendChild(row);
+		});
+		group.appendChild(section);
+	});
+}
+setupGameOptions();
+
 document.querySelectorAll("select[data-overlay-fonts]").forEach(function (select) {
     const picks = select.id === "captions-font-family" || select.id === "poll-font-family"
         ? ["Atkinson Hyperlegible", "Open Sans", "Roboto"]
@@ -1536,6 +1628,7 @@ function openEditGeneratedLinkDialog(targetId, forGoalCommand = false) {
 				throw new Error("That goal belongs to a different session. Load a goal from this session.");
 			}
 			var loadedControlCount = applyImportedGeneratedLink(targetId, parsedUrl);
+			if (targetId === "dock") updateFirstTimerUiState();
 			closeDialog();
 			if (forGoalCommand) {
 				const feedback = document.getElementById("tipjar-command-feedback");
@@ -1604,6 +1697,8 @@ function getTranslation(key, value=false){
 }
 function translatePopupAttribute(ele, attribute, values) {
 	if (!ele[attribute]) return;
+	// A game's numeric default (e.g. 25) can also be an unrelated translation key (2.5).
+	if (attribute === "placeholder" && (ele.dataset.gameParam || ele.id === "grandprix-goal") && isFinite(ele.placeholder)) return;
 	var saved = ele._popupTranslationAttributes || (ele._popupTranslationAttributes = {});
 	var item = saved[attribute];
 	if (!item || ele[attribute] !== item.value) {
@@ -3808,7 +3903,7 @@ function setupSourcePicker(select, allowCustom, label) {
         });
     }
     miniTranslate(select.parentElement);
-    if (label && !select.labels.length) {
+    if (label && label.control !== select) {
         if (!label.id) label.id = select.id + 'Label';
         select.setAttribute('aria-labelledby', label.id);
     }
@@ -4732,6 +4827,105 @@ function syncChatOverlayFonts(path, look) {
   input.parentElement.classList.toggle("hidden", !manual.selected);
 }
 
+function chatPageBackgrounds() {
+  var stored = document.getElementById("chat-page-backgrounds");
+  return ChatOverlayEditor.pageBackgrounds(stored.value);
+}
+
+function setChatPageBackground(path, value, save) {
+  var stored = document.getElementById("chat-page-backgrounds");
+  if (!stored || !ChatOverlayEditor.supported(path)) return;
+  var next = ChatOverlayEditor.updatePageBackground(stored.value, path, value);
+  var changed = stored.value !== next;
+  stored.value = next;
+  if (save) {
+    chrome.runtime.sendMessage({
+      cmd: "saveSetting", setting: stored.dataset.textsetting, type: "textsetting", value: next, chatPreset: path
+    }, function () {});
+  }
+  if (changed && path === getSelectedChatOverlayTemplatePath()) syncChatOverlayTemplateLinkFromDock();
+}
+
+function syncChatPresetTools(path, configId) {
+  var supported = ChatOverlayEditor.supported(path);
+  var limits = {
+    "popup-30-limit-compact": "compact-overlay-config",
+    "popup-30-limit-vertical": "vertical-chat-overlay-config",
+    "popup-30-limit-sample": "sampleoverlay-overlay-config",
+    "spotlight-limit": "spotlight-chat-config"
+  };
+  Object.keys(limits).forEach(function (id) {
+    document.getElementById(id).parentNode.hidden = limits[id] !== configId;
+  });
+  var rows = document.getElementById("popup-30-ultra");
+  if (path === "themes/compact-classic.html?ultra") {
+    if (!rows.checked) rows.dataset.presetUltra = "1";
+    rows.checked = true;
+  } else if (rows.dataset.presetUltra) {
+    rows.checked = false;
+    delete rows.dataset.presetUltra;
+  }
+  var edit = document.getElementById("chat-customize");
+  edit.hidden = !supported;
+  document.getElementById("chat-browse").hidden = supported;
+  var preview = document.getElementById("chat-preview-button");
+  preview.title = supported ? edit.textContent : getTranslation("money-preview", "Preview");
+  var preset = document.getElementById("overlay-preset-select").selectedOptions[0];
+  preview.setAttribute("aria-label", preset ? preview.title + " " + preset.textContent : preview.title);
+  document.getElementById("chat-gameplay").hidden = !(supported && ssapp && urlParams.has("gamechat"));
+
+  var group = document.getElementById("chat-background-settings");
+  group.hidden = !supported;
+  if (!supported) return;
+  ChatOverlayEditor.controls(document.getElementById("chat-page-mode"), document.getElementById("chat-page-color"),
+    document.getElementById("chat-page-opacity"), chatPageBackgrounds()[path], function (value, save) {
+      setChatPageBackground(path, value, save);
+    });
+}
+
+function showAppliedChatPreset(changes) {
+  beginPopupLinkRefreshBatch();
+  try {
+    changes.forEach(function (change) {
+      var fields = document.querySelectorAll('#chatOverlayThemeOptionsWrapper [data-' + change.type + '], #overlay-preset-select');
+      var field = Array.prototype.find.call(fields, function (el) { return el.dataset[change.type] === change.key; });
+      if (!field) return;
+      if (field.id === "spotlight-currency") ensureSelectValueOption(field, change.value);
+      if (field.type === "checkbox") field.checked = change.value;
+      else field.value = change.value;
+      if (change.key === "overlayPreset") syncChatOverlayTemplateConfig(change.value);
+      else if (change.key !== "chatPageBackgrounds") updateSettings(field, false);
+    });
+    var size = document.getElementById("chat-font-size");
+    size.value = "";
+    syncOverlaySizeMenu(size, document.getElementById("chat-font-px"));
+    syncChatOverlayTemplateLinkFromDock();
+  } finally {
+    endPopupLinkRefreshBatch();
+  }
+}
+
+function openChatPresetEditor() {
+  var path = getSelectedChatOverlayTemplatePath();
+  var link = new URL(document.getElementById("overlay-gallery-link").href);
+  if (link.origin !== "https://socialstream.ninja" && link.origin !== "https://beta.socialstream.ninja") return;
+  var params = new URL(document.getElementById("chatoverlaytemplate").raw).searchParams;
+  var fragment = new URLSearchParams();
+  fragment.set("overlay", path);
+  fragment.set("edit", "1");
+  if (ssapp && urlParams.has("gamechat")) fragment.set("gamechat", "1");
+  if (ChatOverlayEditor.supported(path)) fragment.set("settings", ChatOverlayEditor.settings(params, true).toString());
+  if (params.get("session")) fragment.set("session", params.get("session"));
+  if (params.get("password")) fragment.set("password", params.get("password"));
+  link.hash = fragment.toString();
+  window.open(link.href, "_blank", "noopener,noreferrer");
+}
+
+function openChatOverGameplay() {
+  if (!ssapp || !urlParams.has("gamechat") || !ChatOverlayEditor.supported(getSelectedChatOverlayTemplatePath())) return;
+  ChatOverlayEditor.openGameplay(document.getElementById("chatoverlaytemplate").raw);
+}
+
 function syncChatOverlayTemplateConfig(templatePath) {
   moveChatOverlayThemeOptions();
   const preview = document.getElementById("chat-template-preview");
@@ -4743,6 +4937,7 @@ function syncChatOverlayTemplateConfig(templatePath) {
   let activeSection = null;
   const normalizedPath = (templatePath || DEFAULT_CHAT_OVERLAY_TEMPLATE).split("?")[0];
   const configId = CHAT_OVERLAY_TEMPLATE_CONFIGS[normalizedPath] || "";
+  syncChatPresetTools(templatePath, configId);
 
   const spotlightLook = document.getElementById("spotlight-look");
   if (spotlightLook) {
@@ -4821,13 +5016,54 @@ function applyChatOverlayTemplatePreset(presetValue, options) {
   params = mergeSupportedServerParamsIntoQuery(params, "chatoverlaytemplate", dockElement, templatePath);
   // Pre-styled overlays have their own auto-hide timing.
   const templateParams = new URLSearchParams(params);
+  // Spotlight has separate saved fields. Switching templates must use the
+  // value shown for that family, even when the previous link had a limit.
+  const page = templatePath.split("?")[0];
+  const spotlight = page === "stream-chat.html";
+  // The Ultra preset adds its own flag. Only a manual switch follows a preset change.
+  const rows = document.getElementById("popup-30-ultra");
+  if (rows && (!rows.checked || rows.dataset.presetUltra)) templateParams.delete("ultra");
+  // Clean and Vertical share Hide avatars. Spotlight has its own Show avatars switch.
+  if (spotlight) {
+    templateParams.delete("noavatar");
+  } else if (page === "themes/compact-clean.html" || page === "themes/vertical-chat.html") {
+    const hideAvatars = document.getElementById("popup-30-noavatar");
+    if (hideAvatars && hideAvatars.checked) templateParams.set("noavatar", "");
+  }
+  const nameColor = document.getElementById("spotlight-name-color");
+  if (nameColor && nameColor.value && !spotlight && templateParams.get("namecolor") === nameColor.value) {
+    templateParams.delete("namecolor");
+  }
+  function useField(key, id) {
+    const input = document.getElementById(id);
+    if (!input) return;
+    ChatOverlayEditor.allowFraction(input, key);
+    if (input.value) templateParams.set(key, input.value);
+    else templateParams.delete(key);
+  }
+  if (spotlight) {
+    useField("limit", "spotlight-limit");
+    useField("scale", "spotlight-scale");
+    useField("namecolor", "spotlight-name-color");
+    useField("cardseconds", "spotlight-cardseconds");
+    useField("bigtip", "spotlight-bigtip");
+  } else {
+    if (page === "themes/vertical-chat.html") {
+      useField("limit", "popup-30-limit-vertical");
+      useField("scale", "popup-30-scale-vertical");
+    } else if (page === "sampleoverlay.html") {
+      useField("limit", "popup-30-limit-sample");
+    } else if (page.startsWith("themes/compact-")) {
+      useField("limit", "popup-30-limit-compact");
+    }
+  }
   const motion = document.getElementById("spotlight-motion");
-  if (templatePath.split("?")[0] === "stream-chat.html" && motion && motion.value) {
+  if (spotlight && motion && motion.value) {
     templateParams.set("spotlightmotion", motion.value);
   } else {
     templateParams.delete("spotlightmotion");
   }
-  if (templatePath.split("?")[0] === "stream-chat.html" && !templateParams.has("spotlightspeech")) {
+  if (spotlight && !templateParams.has("spotlightspeech")) {
     templateParams.set("spotlightspeech", "off");
   }
   // Keep Homepage Chat's saved layout out of the other compact styles.
@@ -4842,6 +5078,7 @@ function applyChatOverlayTemplatePreset(presetValue, options) {
     });
   }
   // The selected collection owns its style; do not carry the previous preset forward.
+  const previousArtwork = /^(studio|scene)-/.test(templateParams.get("style"));
   if (["themes/compact-clean.html", "themes/compact-glass.html", "themes/vertical-chat.html", "stream-chat.html"].indexOf(templatePath.split("?")[0]) !== -1) {
     templateParams.delete("style");
     const selectedStyle = new URL(templatePath, baseURL).searchParams.get("style");
@@ -4853,8 +5090,17 @@ function applyChatOverlayTemplatePreset(presetValue, options) {
     templateParams.delete("style");
   }
   const artPicker = document.getElementById("chat-artwork");
-  if (/^themes\/compact-(glass|clean)\.html\?style=(studio|scene)-/.test(templatePath) && artPicker && artPicker.value) {
-    templateParams.set("chatart", artPicker.value);
+  const scene = templatePath.startsWith("themes/compact-clean.html?style=scene-");
+  if (artPicker) {
+    // Old scene links used the mascot switch. Inherit it until Artwork is chosen.
+    const mascot = document.querySelector('[data-param30="staticart"]');
+    if (!artPicker.dataset.picked) artPicker.value = scene && mascot && mascot.checked ? "still" : "full";
+    if (scene) templateParams.delete("staticart");
+    else if (mascot && mascot.checked) templateParams.set("staticart", "");
+  }
+  const hasArtwork = scene || templatePath.startsWith("themes/compact-glass.html?style=studio-");
+  if (hasArtwork || previousArtwork) {
+    ChatOverlayEditor.setArtwork(templateParams, hasArtwork && artPicker ? artPicker.value : "");
   } else {
     templateParams.delete("chatart");
   }
@@ -4863,6 +5109,9 @@ function applyChatOverlayTemplatePreset(presetValue, options) {
   const showtime = parseInt(showtimeInput ? showtimeInput.value : "", 10);
   const duration = Number.isFinite(showtime) ? Math.max(1, Math.min(999999, showtime)) : 30000;
   templateParams.set("showtime", autoHide && autoHide.checked ? String(duration) : "0");
+  if (document.getElementById("chat-page-backgrounds")) {
+    ChatOverlayEditor.background(templateParams, ChatOverlayEditor.supported(templatePath) ? chatPageBackgrounds()[templatePath] : "");
+  }
   params = templateParams.toString();
   const templateUrl = buildGeneratedUrl(templatePath || DEFAULT_CHAT_OVERLAY_TEMPLATE, params);
 
@@ -4950,7 +5199,7 @@ function setupPageLinks(hideLinks, baseURL, streamID, password) {
     // List of parameters to ignore (TTS-related and standard ones)
     const ignoreParams = ['session', 'password', 'cohostauth', 'localserver', 'localserverport'];
   const ttsRelatedParams = [
-    'ttsprovider', 'ttslowlatency', 'ttschatlimit', 'ttscatchup', 'ttssavephrases', 'ttshost', 'ttspronounce', 'melovoice', 'supertonicvoice', 'supertoniclang', 'supertonicdevice', 'lang', 'voice', 'rate', 'pitch',
+    'ttsprovider', 'ttslowlatency', 'ttschatlimit', 'ttscatchup', 'ttssavephrases', 'ttslearnphrases', 'ttsdiagnostics', 'ttsadaptive', 'ttsexpressive', 'ttshost', 'ttspronounce', 'melovoice', 'supertonicvoice', 'supertoniclang', 'supertonicdevice', 'lang', 'voice', 'rate', 'pitch',
     'elevenlabskey', 'elevenlabsmodel', 'elevenlabsvoice', 'elevenlatency', 'elevenstability', 
     'elevensimilarity', 'elevenstyle', 'elevenspeakerboost', 'elevenrate',
     'googleapikey', 'googlevoice', 'googleaudioprofile', 'googlerate', 'googlelang',
@@ -5266,7 +5515,7 @@ function removeTTSProviderParams(url, selectedProvider=null) {
         kittenmini: ['kittenminivoice'],
         kittenpico: ['kittenpicovoice'],
         melo: ['melovoice'],
-        supertonic: ['supertonicvoice', 'supertoniclang', 'supertonicdevice'],
+        supertonic: ['supertonicvoice', 'supertoniclang', 'supertonicdevice', 'ttsadaptive', 'ttsexpressive'],
         kitten: ['kitten', 'kittentts', 'kittenvoice', 'kittenspeed', 'kittensamplerate', 'kittenmodel', 'kittenplayback'],
         piper: ['piper', 'pipertts', 'pipervoice', 'piperspeed'],
         espeak: ['espeak', 'espeaktts', 'espeakvoice', 'espeakspeed', 'espeakpitch', 'espeakvariant'],
@@ -8256,7 +8505,7 @@ function openGalleryWithSession(event) {
 
 function updateStudioLinks() {
 	var betaStudio = baseURL.indexOf("https://beta.socialstream.ninja/") === 0;
-	var links = document.querySelectorAll('.misc-links a[href*="socialstream.ninja/overlays/"], a.studio-link, #overlay-gallery-link, #footer-overlay-gallery-link, ' +
+	var links = document.querySelectorAll('.misc-links a[href*="socialstream.ninja/overlays/"], a.studio-link, #overlay-gallery-link, #chat-browse, #footer-overlay-gallery-link, ' +
 		'a[href*="socialstream.ninja/tts-compare.html"], a[href*="socialstream.ninja/docs/local-tts.html"]');
 	for (var i = 0; i < links.length; i++) {
 		var link = links[i];
@@ -8375,13 +8624,20 @@ function updateFirstTimerUiState() {
     const firstTimers = document.querySelector("input[data-setting='firsttimers']");
     const dockBeep = document.querySelector("input[data-param1='beepfirsttime']");
     const dockWarning = document.getElementById("firstTimerDockBeepWarning");
+    const returningHighlight = document.querySelector("input[data-param1='returninghighlight']");
+    const returningBadge = document.querySelector("input[data-setting='returningbadge']");
 
     const databaseDisabled = !!(disableDb && disableDb.checked);
     const trackingEnabled = !!(firstTimers && firstTimers.checked);
     const dockBeepEnabled = !!(dockBeep && dockBeep.checked);
+    const needsTracking = !trackingEnabled || databaseDisabled;
 
+    document.getElementById("enableReturningHighlightRequirements").hidden = !databaseDisabled || !returningHighlight.checked;
+    document.getElementById("enableReturningBadgeHistory").hidden = !databaseDisabled || !returningBadge.checked;
+    document.getElementById("returningAfterDockRow").hidden = databaseDisabled || !returningHighlight.checked;
+    document.getElementById("returningAfterBadgeRow").hidden = databaseDisabled || !returningBadge.checked;
     if (dockWarning) {
-        dockWarning.style.display = dockBeepEnabled && (!trackingEnabled || databaseDisabled) ? "inline" : "none";
+        dockWarning.style.display = dockBeepEnabled && needsTracking ? "inline" : "none";
     }
 }
 
@@ -8390,7 +8646,7 @@ function enableFirstTimerDatabase(sync) {
     if (disableDb && disableDb.checked) {
         disableDb.checked = false;
         updateSettings(disableDb, sync);
-        showPopupToast("info", "First-time chatters", "Local database enabled so first-time chatter detection can work.");
+        showPopupToast("info", "Chat history", "Local message database enabled.");
     }
     updateFirstTimerUiState();
 }
@@ -8413,13 +8669,13 @@ function ensureFirstTimerTrackingForBeep(sync) {
 }
 
 function setupFirstTimerControls() {
-    const enableRequirements = document.getElementById("enableFirstTimerDockRequirements");
-    if (enableRequirements) {
+    document.querySelectorAll("#enableFirstTimerDockRequirements, #enableReturningHighlightRequirements, #enableReturningBadgeHistory").forEach(function (enableRequirements) {
         enableRequirements.onclick = function (event) {
             event.preventDefault();
-            ensureFirstTimerTrackingForBeep(true);
+            if (enableRequirements.id === "enableFirstTimerDockRequirements") ensureFirstTimerTrackingForBeep(true);
+            else enableFirstTimerDatabase(true);
         };
-    }
+    });
 
     const showDatabaseSetting = document.getElementById("showFirstTimerDockDatabaseSetting");
     if (showDatabaseSetting) {
@@ -8676,7 +8932,7 @@ function handleElementParam(ele, targetId, paramType, sync, value = null) {
         });
     }
 
-    if (paramType === "param1" && paramValue === "beepfirsttime") {
+    if (paramType === "param1" && (paramValue === "beepfirsttime" || paramValue === "returninghighlight")) {
         updateFirstTimerUiState();
     }
 
@@ -8892,6 +9148,7 @@ function handleOptionParam(ele, targetId, paramType, sync) {
     
     const paramValue = ele.dataset[paramType];
     if (!paramValue) return false;
+    if (ele.id === 'chat-artwork') ele.dataset.picked = '1';
     if (sync && targetId === 'reactions' && paramValue === 'likestyle' && ele.value !== 'platform' && reactionPreviewSample && !reactionPreviewSample.isLike) reactionPreviewSample = null;
     if (targetId === 'reactions') syncReactionStylePreview();
     if (sync && targetId === 'hypemeter' && paramValue === 'counter' && ['both', 'likes'].includes(ele.value)) {
@@ -8902,7 +9159,8 @@ function handleOptionParam(ele, targetId, paramType, sync) {
     syncDuplicateParamValues(ele, paramType, paramValue);
     
     const isMapTarget = targetId === 'map';
-    const paramKey = isMapTarget ? paramValue.toLowerCase() : paramValue;
+    const paramKey = targetId === 'games' && ele.dataset.gameParam ? ele.dataset.gameParam :
+        isMapTarget ? paramValue.toLowerCase() : paramValue;
 
     // Remove both the original and normalized keys to avoid duplicates
     targetElement.raw = removeQueryParamWithValue(targetElement.raw, paramValue);
@@ -8944,7 +9202,9 @@ function handleOptionParam(ele, targetId, paramType, sync) {
             } else if (paramNum === '' || paramNum === '1') {
                 handleTTSProviderVisibility(ele.value);
             }
-            refreshTtsProviderParamControls(paramNum || '1', ele.value);
+            // Supertonic options are generated dynamically. Refresh them after the provider
+            // is present in the link so provider cleanup keeps the language and device.
+            if (ele.value !== 'supertonic') refreshTtsProviderParamControls(paramNum || '1', ele.value);
         }
         
         // Check if this is a select element with language/voice options
@@ -8988,6 +9248,14 @@ function handleOptionParam(ele, targetId, paramType, sync) {
         }
     }
     
+    if (paramValue === 'ttsprovider' && ele.value === 'supertonic') {
+        refreshTtsProviderParamControls(paramNum || '1', ele.value);
+        const suffix = paramNum === '1' ? '' : paramNum;
+        for (const key of ['Adaptive', 'Expressive']) {
+            const toggle = document.getElementById('tts' + key + suffix);
+            if (toggle?.checked) updateSettings(toggle, false);
+        }
+    }
     targetElement.raw = cleanURL(targetElement.raw);
     
     if (sync) {
@@ -9181,7 +9449,7 @@ function handleSetting(ele, sync) {
         }, function (response) {});
     }
 
-    if (ele.dataset.setting === "disableDB" || ele.dataset.setting === "firsttimers" || ele.dataset.setting === "beepreturning" || ele.dataset.setting === "firsttimerbadge") {
+    if (ele.dataset.setting === "disableDB" || ele.dataset.setting === "firsttimers" || ele.dataset.setting === "returningbadge" || ele.dataset.setting === "beepreturning" || ele.dataset.setting === "firsttimerbadge") {
         updateFirstTimerUiState();
     }
     
@@ -9522,6 +9790,7 @@ function handleNumberSetting(ele, sync) {
         if (!ele.dataset[settingType]) continue;
         
         const settingValue = ele.dataset[settingType];
+        if (settingValue === 'returningafter' && Number(ele.value) < 0) ele.value = '0';
 
         if (settingType === 'numbersetting27') {
             if (settingValue === 'minlikes') ele.value = validReactionMinimum(ele, ele.value);
@@ -9818,6 +10087,12 @@ function updateSettings(ele, sync = true, value = null) {
         ele = this;
     }
 
+    if (ele.id === "popup-30-ultra") delete ele.dataset.presetUltra;
+
+    if (ele.dataset.gameParam) {
+        if (ele.closest('.game-config-section').style.display === 'none') return;
+        if (sync && !ele.reportValidity()) return;
+    }
     // Restore the fields on startup. Only the selected game or chat preset owns their URL options.
     if ((ele.dataset.param20 || ele.dataset.optionparam20 || ele.dataset.textparam20 || ele.dataset.param30 || ele.dataset.optionparam30) && ele.closest) {
         const group = ele.closest("#turbobluff-config, #echokeep-config, #honeycomb-config, #lanternlake-config, #fossilclub-config, #shuttersafari-config, #break-puzzles-config, #chat-races-config, #rotation-config, #pixelpals-config, #homepage-chat-options");
@@ -9998,6 +10273,23 @@ function validateRoomId(roomId) {
 
 let overlayPreviewSequence = 0;
 
+function multiAlertSoundVolume() {
+    const enabled = document.querySelector('[data-param25="beepvolume"]');
+    const volume = document.querySelector('[data-numbersetting25="beepvolume"]');
+    return enabled && enabled.checked && volume ? Number(volume.value) / 100 : 0.35;
+}
+
+function setMultiAlertSound(input, value) {
+    input.value = value;
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+    const enabled = document.querySelector('[data-param25="beep"]');
+    if (enabled && !enabled.checked) {
+        enabled.checked = true;
+        enabled.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+}
+
 function attachMultiAlertSoundLibrary(inputId, alertType) {
     const input = document.getElementById(inputId);
     if (!input || !window.SSNSoundLibrary || document.getElementById(inputId + '-library')) return;
@@ -10032,21 +10324,8 @@ function attachMultiAlertSoundLibrary(inputId, alertType) {
             'multi-alert-hypesound': 'Hype train sound'
         })[inputId] || '🔊 Sound (optional)',
         getValue: () => input.value,
-        setValue: value => {
-            input.value = value;
-            input.dispatchEvent(new Event('input', { bubbles: true }));
-            input.dispatchEvent(new Event('change', { bubbles: true }));
-            const enabled = document.querySelector('[data-param25="beep"]');
-            if (enabled && !enabled.checked) {
-                enabled.checked = true;
-                enabled.dispatchEvent(new Event('change', { bubbles: true }));
-            }
-        },
-        getVolume: () => {
-            const enabled = document.querySelector('[data-param25="beepvolume"]');
-            const volume = document.querySelector('[data-numbersetting25="beepvolume"]');
-            return enabled && enabled.checked && volume ? Number(volume.value) / 100 : 0.35;
-        }
+        setValue: value => setMultiAlertSound(input, value),
+        getVolume: multiAlertSoundVolume
     });
     if (alertType && typeof alertType !== 'string') alertType.addEventListener('change', picker.sync);
 }
@@ -10387,6 +10666,11 @@ function syncAlertEffectSummaries() {
 }
 
 function syncOverlayPreview(previewKey, force = false) {
+    if (previewKey === 'multialerts' && window.SSNAlertPacks) {
+        const config = SSNAlertPacks.parse(document.getElementById('multi-alert-pack').value);
+        const pack = config && SSNAlertPacks.packs.find(item => item.id === config.id);
+        document.getElementById('multi-alert-pack-name').textContent = pack ? ' · ' + pack.name : '';
+    }
     syncAlertEffectSummaries();
     if (window.SSNSoundLibrary) window.SSNSoundLibrary.syncAll();
     const config = overlayPreviewConfigs[previewKey];
@@ -10682,6 +10966,23 @@ function buildMultiAlertPreviewDescriptor(category, amount) {
 }
 
 function buildTestAlertPayload(category, overrides = {}) {
+    if (category === 'hype') {
+        return {
+            type: 'twitch',
+            event: 'hype_train',
+            meta: {
+                id: nextOverlayPreviewId('test-hype'),
+                testMessage: true,
+                phase: 'progress',
+                level: 3,
+                progress: 120,
+                goal: 400,
+                total: 1320,
+                trainType: 'regular'
+            }
+        };
+    }
+
     const payloads = {
         like: {
             type: 'tiktok',
@@ -11485,7 +11786,13 @@ try {
 				handleSpotifyAuthResultFromBackground(request.forPopup.spotifyAuthResult);
 			}
 
-			if (request.forPopup.settingsImported) {
+			const edit = request.forPopup.chatBackgroundEdit;
+			if ((request.forPopup.chatPresetApplied || edit) &&
+				(ssapp || (sender && sender.url && sender.url.split("?")[0] === chrome.runtime.getURL("background.html")))) {
+				if (edit) setChatPageBackground(edit.path, edit.value, false);
+				else showAppliedChatPreset(request.forPopup.chatPresetApplied);
+			}
+            if (request.forPopup.settingsImported) {
 				sendResponse({status: "Reloading popup after settings import"});
 				setTimeout(function() {
 					window.location.reload();
@@ -12109,8 +12416,10 @@ const TTSManager = {  // this is for testing the audio I think; not for managing
         const controls = this.getKokoroCacheControls(section);
         if (!controls) return;
         const provider = this.getProviderSelect(section)?.value || "system";
-        const local = this.getSettings(section).kokoro;
-        const showControls = provider === "kokoro" && !ssapp && !local.background && !local.stream && local.dtype !== 'fp32';
+        const showControls = provider === "kokoro" && !ssapp &&
+            document.getElementById('kokororuntimeSelect' + section)?.value !== 'worker' &&
+            document.getElementById('kokoroplaybackSelect' + section)?.value !== 'stream' &&
+            document.getElementById('kokorodtypeSelect' + section)?.value !== 'fp32';
         controls.container.classList.toggle('hidden', !showControls);
         if (showControls) {
             this.refreshKokoroCacheState(section);
@@ -12409,7 +12718,7 @@ const TTSManager = {  // this is for testing the audio I think; not for managing
             lowLatency: !!getParam('ttslowlatency'),
             compact: provider === 'supertonic' ? {
                 voice: getOption('supertoniclang', 'na') + '-' + getOption('supertonicvoice', 'F1'),
-                device: getOption('supertonicdevice', 'auto'), stream: true
+                device: getOption('supertonicdevice', 'auto'), stream: true, expressive: !!getParam('ttsexpressive')
             } : window.SSNCompactVoices?.[provider] ? { voice: getOption(provider + 'voice'), stream: true } : null,
             // Kitten TTS settings
             kitten: {
@@ -12704,7 +13013,7 @@ const TTSManager = {  // this is for testing the audio I think; not for managing
             const started = performance.now();
             let firstAudio;
             const result = await this.neuralClient.speak({
-                engine: settings.service, text, voice: local.voice, model: local.model || 'nano',
+                engine: settings.service, text, voice: local.voice, model: local.model || 'nano', expressive: local.expressive,
                 speed: local.rate || local.speed || 1, device: local.device || 'auto', dtype: local.dtype || 'auto',
                 mac: /Mac/i.test(navigator.platform || navigator.userAgent), stream: !!local.stream || settings.lowLatency,
                 playbackOnly: !!local.stream || settings.lowLatency, volume: settings.volume,
@@ -14926,6 +15235,7 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 		return keys.join('|');
 	}
 
+	var openGameSearch;
 	function revealPopupSearchResult(record) {
 		var target = record && record.element;
 		var wrapper = record && record.wrapper;
@@ -14933,6 +15243,7 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 			target.click();
 			return;
 		}
+		var gameQuery = target && target.matches('.link[data-panel-section="games"]') && popupSearchInput && popupSearchInput.value.trim();
 		closePopupSearch();
 		// Search covers all settings; leave the enabled-only view before revealing one.
 		setPopupEnabledFilter(false);
@@ -14952,6 +15263,7 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 			if (section.tagName === 'DETAILS') section.open = true;
 			section = section.parentElement;
 		}
+		if (gameQuery && openGameSearch) openGameSearch(gameQuery);
 		setPopupSearchMatch(target);
 		target.scrollIntoView({block: 'center'});
 		if (target.id === 'copyFlowActionsObs') target.focus();
@@ -15554,6 +15866,18 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 
 	document.addEventListener('keydown', function(e) {
 		if (document.getElementById('panelEditor').open) return;
+		if (e.key === 'Tab' && !e.defaultPrevented && document.documentElement.classList.contains('toolbar-popup')) {
+			// Let the browser move focus first. It can leave the new control under the sticky toolbar.
+			requestAnimationFrame(function() {
+				var control = document.activeElement;
+				if (!control || control === e.target || !control.closest('#popupTabPanel') || control.closest('dialog')) return;
+				// Measure the visible label or switch instead of its hidden checkbox.
+				if (control.classList.contains('collapsible-input')) control = control.nextElementSibling || control;
+				control = control.closest('.switch') || control;
+				var offset = control.getBoundingClientRect().top - document.getElementById('popupSearchToolbar').getBoundingClientRect().bottom;
+				if (offset < 0) restorePopupScrollTop(getPopupScrollTop() + offset - 6);
+			});
+		}
 		if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && (e.key === 'f' || e.key === 'F')) {
 			e.preventDefault();
 			openPopupSearch();
@@ -16619,6 +16943,234 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 		});
 	}
 
+	// Keep the native selector as the source of the link and Game Options.
+	// Browsing only changes the preview until a row is chosen.
+	function setupGamePicker(select) {
+		const picker = document.getElementById('game-picker');
+		if (!picker || !window.SSNGamesCatalog) return;
+		const toggle = document.getElementById('game-search-toggle');
+		const filters = document.getElementById('game-filters');
+		const search = document.getElementById('game-search');
+		const category = document.getElementById('game-category');
+		const list = document.getElementById('game-results');
+		const empty = document.getElementById('game-empty');
+		const preview = document.getElementById('game-preview');
+		const shot = document.getElementById('game-shot');
+		const title = document.getElementById('game-title');
+		const description = document.getElementById('game-description');
+		const command = document.getElementById('game-command');
+		const demo = document.getElementById('game-demo');
+
+		const catalog = new Map(window.SSNGamesCatalog.map(game => [game.path, game]));
+		catalog.set('phraseguess', {
+			title: 'Phrase Guess', image: 'images/games/phraseguess.jpg',
+			description: 'Enter secret phrases in the host tool. Viewers guess in chat and the Dock shows the results.',
+			path: 'games/phraseguess.html', demo: true
+		});
+		select.querySelectorAll('optgroup').forEach(group => category.add(new Option(group.label, group.label)));
+		category.options[0].text += ' (' + (select.options.length - 1) + ')';
+		let matches = [];
+		let active;
+		let hoverTimer;
+		const entries = Array.from(select.options, option => {
+			const game = catalog.get(option.value);
+			const group = option.parentElement.label || '';
+			const row = document.createElement('li');
+			row.id = 'game-choice-' + option.index;
+			row.setAttribute('role', 'option');
+			const icon = document.createElement('span');
+			icon.className = 'popup-control-icon';
+			icon.setAttribute('aria-hidden', 'true');
+			icon.textContent = option.value ? option.text.split(' ')[0] : '↩';
+			const name = option.value ? option.text.slice(icon.textContent.length + 1) : 'General game settings';
+			row.append(icon, name);
+			if (group) row.setAttribute('aria-label', name + ', ' + group);
+			const words = [name, group, option.title];
+			if (game) words.push(game.id, game.category, game.description, game.command, ...(game.aliases || []));
+			const entry = { option, game, group, row, name: normalizePopupSearchText(name), terms: normalizePopupSearchText(words.join(' ')) };
+			// Ignore rows crossed on the way to the preview buttons.
+			row.addEventListener('mousemove', function() {
+				clearTimeout(hoverTimer);
+				if (active !== entry) hoverTimer = setTimeout(() => highlight(entry), 120);
+			});
+			row.addEventListener('mouseleave', () => clearTimeout(hoverTimer));
+			row.addEventListener('click', () => choose(entry));
+			return entry;
+		});
+
+		function showPreview(entry) {
+			const game = entry && entry.game;
+			preview.hidden = !game;
+			if (!game) return;
+			const image = 'docs/' + game.image;
+			if (shot.getAttribute('src') !== image) {
+				shot.parentElement.hidden = false;
+				shot.src = image;
+			}
+			shot.classList.toggle('walking-avatars', entry.option.parentElement.hasAttribute('data-avatars'));
+			title.textContent = game.title;
+			description.textContent = entry.option.title || game.description;
+			command.classList.toggle('chat-example', game.category !== 'Points');
+			command.textContent = game.category === 'Points' ? 'Run from Giveaway Options.' : game.command || '';
+			updateGameDemo(game);
+		}
+
+		function updateGameDemo(game) {
+			demo.hidden = !game.demo;
+			if (!game.demo) {
+				demo.removeAttribute('href');
+				return;
+			}
+			const params = new URLSearchParams();
+			if (game.options || game.id === 'grandprix') {
+				const section = document.getElementById(game.id + '-config');
+				section.querySelectorAll('[data-optionparam20]').forEach(function(field) {
+					if (field.value && field.validity.valid) params.set(field.dataset.gameParam || field.dataset.optionparam20, field.value);
+				});
+			}
+			const query = params.toString();
+			demo.href = game.path + '?demo' + (query ? '&' + query : '');
+			if (game.id === 'grandprix') document.getElementById('grandprix-preview').href = demo.href;
+		}
+		shot.onerror = () => { shot.parentElement.hidden = true; };
+
+		function highlight(entry, scroll) {
+			clearTimeout(hoverTimer);
+			if (active) active.row.classList.remove('is-highlighted');
+			active = entry;
+			showPreview(entry);
+			if (!entry) {
+				search.removeAttribute('aria-activedescendant');
+				list.removeAttribute('aria-activedescendant');
+				return;
+			}
+			const row = entry.row;
+			row.classList.add('is-highlighted');
+			search.setAttribute('aria-activedescendant', row.id);
+			list.setAttribute('aria-activedescendant', row.id);
+			// Scroll only the list. Scrolling the whole popup moves it under the toolbar.
+			if (scroll) {
+				const bottom = row.offsetTop + row.offsetHeight;
+				if (row.offsetTop < list.scrollTop) list.scrollTop = row.offsetTop;
+				else if (bottom > list.scrollTop + list.clientHeight) list.scrollTop = bottom - list.clientHeight;
+			}
+		}
+
+		function filterGames() {
+			const words = getPopupSearchTerms(search.value);
+			const names = [];
+			const details = [];
+			entries.forEach(entry => {
+				if (!entry.option.value && !select.value) return;
+				if (category.value && entry.group !== category.value) return;
+				if (popupSearchTextMatches(entry.name, words)) names.push(entry);
+				else if (popupSearchTextMatches(entry.terms, words)) details.push(entry);
+			});
+			matches = names.concat(details);
+			list.textContent = '';
+			let group = '';
+			matches.forEach(entry => {
+				if (!words.length && !category.value && group !== entry.group) {
+					group = entry.group;
+					const heading = document.createElement('li');
+					heading.setAttribute('aria-hidden', 'true');
+					heading.textContent = group;
+					list.appendChild(heading);
+				}
+				entry.row.setAttribute('aria-selected', String(entry.option.selected));
+				list.appendChild(entry.row);
+			});
+			empty.hidden = !!matches.length;
+			list.hidden = !matches.length;
+			search.setAttribute('aria-expanded', String(!!matches.length));
+			list.scrollTop = 0;
+			const selected = !words.length && matches.find(entry => entry.option.selected);
+			highlight(selected || matches[0], true);
+		}
+
+		function browse(open, query) {
+			toggle.setAttribute('aria-expanded', String(open));
+			picker.classList.toggle('browsing', open);
+			filters.hidden = list.hidden = !open;
+			search.value = query || '';
+			category.value = '';
+			if (open) {
+				filterGames();
+			} else {
+				empty.hidden = true;
+				highlight(null);
+				showPreview(entries[select.selectedIndex]);
+			}
+		}
+
+		function choose(entry) {
+			select.value = entry.option.value;
+			select.dispatchEvent(new Event('change'));
+			select.focus();
+		}
+
+		toggle.addEventListener('click', function() {
+			browse(filters.hidden);
+			if (!filters.hidden) search.focus();
+		});
+		document.addEventListener('click', function(event) {
+			if (!filters.hidden && !picker.contains(event.target)) browse(false);
+		}, true);
+		document.getElementById('game-choose').addEventListener('click', () => choose(active));
+		search.addEventListener('input', filterGames);
+		category.addEventListener('change', filterGames);
+		picker.addEventListener('keydown', function(event) {
+			if (event.isComposing) return;
+			if (event.key === 'Escape' && !filters.hidden) {
+				event.preventDefault();
+				browse(false);
+				toggle.focus();
+			} else if ((event.target === search || event.target === list) && active) {
+				if (event.key === 'Enter') {
+					event.preventDefault();
+					choose(active);
+				} else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+					event.preventDefault();
+					const next = matches[matches.indexOf(active) + (event.key === 'ArrowDown' ? 1 : -1)];
+					if (next) highlight(next, true);
+				}
+			}
+		});
+		document.getElementById('games-options-wrapper').addEventListener('input', function(event) {
+			if (event.target.dataset.gameParam || event.target.closest('#grandprix-config')) {
+				const game = catalog.get(select.value);
+				if (game) updateGameDemo(game);
+			}
+		});
+		// A rejected edit leaves the last valid link intact. Don't copy or launch it as the new one.
+		picker.closest('.link').addEventListener('click', function(event) {
+			if (!event.target.closest('[data-copy], #gameslink, #game-demo')) return;
+			const game = catalog.get(select.value);
+			if (!game || !game.options) return;
+			if (event.target.closest('#game-demo') && active && active.game !== game) return;
+			const invalid = document.getElementById(game.id + '-config').querySelector('[data-game-param]:invalid');
+			if (!invalid) return;
+			event.preventDefault();
+			event.stopPropagation();
+			const toggle = document.getElementById('wrapper-games-general-options');
+			if (!toggle.checked) toggle.click();
+			invalid.reportValidity();
+		}, true);
+		select.addEventListener('change', () => browse(false));
+		select.addEventListener('focus', () => {
+			if (!filters.hidden) browse(false);
+		});
+		toggle.hidden = false;
+		browse(false);
+		return function(query) {
+			const words = getPopupSearchTerms(query);
+			if (entries.some(entry => entry.game && popupSearchTextMatches(entry.terms, words))) {
+				browse(true, query);
+				search.focus({ preventScroll: true });
+			}
+		};
+	}
+
 	// Games preset selector handler
 	const gamesSelector = document.getElementById('games-preset-select');
 	if (gamesSelector) {
@@ -16670,15 +17222,7 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 			});
 			crowdConfig.addEventListener('input', updatePalsPreview);
 		}
-		const raceConfig = document.getElementById('grandprix-config');
-		function updateRacePreview() {
-			const preview = new URL('games/grandprix.html?demo', location.href);
-			raceConfig.querySelectorAll('[data-optionparam20]').forEach(function(field) {
-				if (field.value && field.checkValidity()) preview.searchParams.set(field.dataset.optionparam20, field.value);
-			});
-			document.getElementById('grandprix-preview').href = preview.href;
-		}
-		if (raceConfig) raceConfig.addEventListener('input', updateRacePreview);
+		openGameSearch = setupGamePicker(gamesSelector);
 		gamesSelector.addEventListener('change', function() {
 			const overlayDiv = document.getElementById('games');
 			const overlayLink = document.getElementById('gameslink');
@@ -16739,7 +17283,7 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 				container.querySelectorAll('input[data-optionparam20], select[data-optionparam20], input[data-textparam20]').forEach(function(input) {
 					if (container === palsConfig && !activePalsField(input)) return;
 					if (!input.value || !input.checkValidity()) return;
-					const paramKey = input.dataset.optionparam20 || input.dataset.textparam20;
+					const paramKey = input.dataset.gameParam || input.dataset.optionparam20 || input.dataset.textparam20;
 					overlayDiv.raw = removeQueryParamWithValue(overlayDiv.raw, paramKey);
 					overlayDiv.raw = updateURL(paramKey + '=' + encodeURIComponent(input.value), overlayDiv.raw);
 				});
@@ -16755,12 +17299,15 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 				applyCheckedGameParams(crowdConfig);
 				updatePalsPreview();
 			}
-			if (raceConfig && configSection === raceConfig) updateRacePreview();
 			setGeneratedLink(overlayDiv, overlayDiv.raw);
 		});
 	}
 
 	// Overlay preset selector handler
+	document.getElementById("chat-preview-button").onclick = openChatPresetEditor;
+	document.getElementById("chat-customize").onclick = openChatPresetEditor;
+	document.getElementById("chat-gameplay").onclick = openChatOverGameplay;
+	syncChatOverlayTemplateConfig(getSelectedChatOverlayTemplatePath());
 	const spotlightPreview = document.getElementById('spotlight-preview');
 	if (spotlightPreview) spotlightPreview.addEventListener('click', openSpotlightChatPreview);
 	const spotlightReset = document.getElementById('spotlight-reset-ranking');
@@ -16800,6 +17347,13 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 		overlaySelector.addEventListener('change', function() {
 			applyChatOverlayTemplatePreset(this.value);
 		});
+		document.getElementById('popup-30-ultra').onchange = function () {
+			if (!this.checked && overlaySelector.value === 'themes/compact-classic.html?ultra') {
+				overlaySelector.value = 'themes/compact-classic.html';
+				overlaySelector.dispatchEvent(new Event('change', {bubbles: true}));
+			}
+			updateSettings(this);
+		};
 	}
 
 	var serverFallbackUndoState = null;
@@ -17247,6 +17801,75 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 		}
 	});
 
+	const packButton = document.getElementById('multi-alert-packs');
+	if (packButton && window.SSNSoundLibrary && window.SSNAlertPacks) {
+		packButton.addEventListener('click', function () {
+			const input = document.getElementById('multi-alert-pack');
+			const status = document.getElementById('multi-alert-pack-status');
+			const audio = document.querySelector('[data-param25="beep"]');
+			const config = SSNAlertPacks.parse(input.value);
+			const overrides = {};
+			const fields = { follow: 'follow', subscription: 'sub', donation: 'dono', bits: 'bits', raid: 'raid' };
+			const params = new URL(document.getElementById('multialerts').raw, location.href).searchParams;
+			Object.keys(fields).forEach(function (role) {
+				const field = fields[role];
+				const skip = role === 'bits' ? 'disablebits' : 'disable' + field + 's';
+				if (params.has(skip)) overrides[role] = 'Skipped';
+				else if (params.get(field + 'style') && params.get(field + 'style') !== 'twitch') overrides[role] = 'Custom preset';
+				else if (params.get(field + 'sound') || params.get('custombeep')) overrides[role] = 'Custom sound';
+			});
+			const rules = Array.from(params.keys()).some(key => /^effect\d+(media|sound)$/.test(key));
+			if (rules) overrides.rules = true;
+			status.textContent = '';
+			window.SSNSoundLibrary.browseThemes({
+				pack: config ? input.value : '',
+				getVolume: multiAlertSoundVolume,
+				audio: audio.checked || (!config && !Object.keys(overrides).length),
+				still: params.has('staticart') || params.get('animation') === 'none',
+				overrides,
+				setPack: function (pack, enabled, volume) {
+					input.value = pack;
+					input.dispatchEvent(new Event('change', { bubbles: true }));
+					if (pack && audio.checked !== enabled) {
+						audio.checked = enabled;
+						audio.dispatchEvent(new Event('change', { bubbles: true }));
+					}
+					if (pack && Math.round(multiAlertSoundVolume() * 100) !== volume) {
+						const slider = document.querySelector('[data-numbersetting25="beepvolume"]');
+						const toggle = document.querySelector('[data-param25="beepvolume"]');
+						slider.value = volume;
+						if (!toggle.checked) {
+							toggle.checked = true;
+							toggle.dispatchEvent(new Event('change', { bubbles: true }));
+						}
+						slider.dispatchEvent(new Event('change', { bubbles: true }));
+					}
+					status.textContent = 'Copy the updated link into OBS.';
+				}
+			}, packButton, status);
+		});
+	}
+
+	const themeButton = document.getElementById('multi-alert-sound-themes');
+	if (themeButton && window.SSNSoundLibrary) {
+		themeButton.addEventListener('click', () => {
+			const status = document.getElementById('multi-alert-theme-status');
+			status.textContent = '';
+			const inputs = {};
+			alertSoundUploads.forEach(({inputId, alertType}) => {
+				if (alertType) inputs[alertType] = document.getElementById(inputId);
+			});
+			window.SSNSoundLibrary.browseThemes({
+				assigned: Object.keys(inputs).filter(type => inputs[type].value),
+				getVolume: multiAlertSoundVolume,
+				setTheme: values => {
+					Object.keys(values).forEach(type => setMultiAlertSound(inputs[type], values[type]));
+					status.textContent = 'Sounds updated. Copy the updated Multi-Alerts link into OBS.';
+				}
+			}, themeButton, status);
+		});
+	}
+
 	const hostedMediaUploads = [
 		{ btnId: 'uploadDefaultAvatarBtn', inputId: 'default_avatar' },
 		{ btnId: 'uploadAiOverlayAvatarBtn', inputId: 'aiOverlayAvatar' },
@@ -17289,7 +17912,7 @@ function getLocalTtsSample(provider, selectedVoice, piperVoice, espeakVoice, goo
         if (provider === 'piper' && window.SSNPiperVoices?.[id]?.[1]) return window.SSNPiperVoices[id][1];
         const lang = provider === 'kokoro' ? { f: 'fr', h: 'hi', i: 'it' }[id[0]] : id.split(/[-_]/)[0];
         if (provider === 'supertonic') {
-            if (lang === 'na') return 'Hello everyone! Bienvenue sur le stream. こんにちは。';
+            if (lang === 'na' || lang === 'auto') return 'Hello everyone! Bienvenue sur le stream. こんにちは。';
             if (lang === 'en') return 'Hello everyone! Thanks for joining the stream.';
             if (lang === 'hr') return 'Pozdrav svima. Hvala što gledate. Što igramo danas?';
             if (lang === 'lt') return 'Sveiki visi. Ačiū, kad žiūrite. Ką šiandien žaisime?';
@@ -17384,7 +18007,7 @@ function openSpotlightChatPreview() {
         "hidefollows", "hideraids", "showdeleted", "stripreplyto", "hidebots", "hidecommands", "showonlydonos",
         "noicon", "nobadges", "limit", "showtime", "font", "jumbo", "spotlightspeech", "voice", "volume", "ttsquick",
         "onlytype", "hidetype", "namecolor", "lang", "ln", "spotlightlang", "currency", "platformlikes", "nodeltas",
-        "giftburst", "viewermilestone", "hypehighlights", "fontfamily", "scale", "anchor", "avatar", "chroma", "cssb64",
+        "giftburst", "viewermilestone", "hypehighlights", "fontfamily", "scale", "anchor", "avatar", "chroma", "chatpagebg", "cssb64",
         "ttsprovider", "rate", "pitch", "pipervoice", "piperspeed", "espeakvoice", "espeakspeed", "espeakpitch"];
     options.forEach(function (key) {
         if (live.searchParams.has(key)) preview.searchParams.set(key, live.searchParams.get(key));

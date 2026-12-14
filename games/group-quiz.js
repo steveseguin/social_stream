@@ -196,6 +196,7 @@ window.SSNGroupQuiz = function (onClose, draw) {
 		var tied = leaders[0] === leaders[1],
 			right = winner === question.correct;
 		rows.children[winner].classList.add('picked');
+		if (window.SSNSound) SSNSound.cue(right ? "answer" : "miss");
 		if (!right) rows.children[winner].classList.add('incorrect');
 		verdict(
 			right,

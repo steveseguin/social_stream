@@ -13,6 +13,7 @@
     <meta property="og:description" content="Stack chat emojis into a growing community tower.">
     <meta name="description" content="Stack chat emojis into a growing community tower.">
     <meta name="robots" content="noindex">
+<script data-game="emojitower" src="../shared/overlay-audio.js?v=1"></script>
 <script src="../js/local-server-url.js"></script>
 
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -493,6 +494,7 @@
     }
 
     function dropEmoji(username, playerKey = username) {
+        if (window.SSNSound) SSNSound.cue("drop", 1350);
         if (dropCooldown) {
             sendResponse(`@${username}, wait a moment before dropping!`);
             return;
@@ -572,6 +574,7 @@
 
     // Everything from the given level up tips over the side
     function collapseTower(fromIndex, direction) {
+        if (window.SSNSound) SSNSound.cue("crumble", 1350);
         const finalHeight = baseLevel + towerBlocks.length;
         const fallen = towerBlocks.splice(fromIndex);
 

@@ -154,6 +154,11 @@
 
 	// ---- Particles: dust, smoke, sparks, lava, floating labels ----
 	var parts = [];
+	var effectClips = { quake:"rumble", collapse:"crumble", rebuild:"level", gate:"checkpoint", bonk:"bump",
+		takeoff:"jet", erupt:"boom", launch:"jet", arrive:"land", out:"hiss", lit:"spark", log:"knock" };
+	function soundEffect(type) {
+		if (window.SSNSound && effectClips[type]) SSNSound.cue(effectClips[type], 1250);
+	}
 	function emit(p) { if (parts.length < 700) { p.age = 0; parts.push(p); } }
 	function stepParts(dt) {
 		for (var i = parts.length - 1; i >= 0; i--) {
@@ -262,6 +267,7 @@
 	RENDER.seismo = function (dt, now) {
 		var st = game.state, s = game.hype, color = accent || '#5eead4';
 		game.takeEffects().forEach(function (e) {
+			soundEffect(e.type);
 			if (e.type === 'burst') marks.push({ id: e.data.id, start: e.data.start, end: null, magnitude: 0, word: '' });
 			if (e.type === 'quake') {
 				marks.forEach(function (m) { if (m.id === e.data.quake.id) { m.end = e.data.quake.end; m.magnitude = e.data.quake.magnitude; m.word = e.data.quake.word; } });
@@ -352,6 +358,7 @@
 		var pal = CITY[Math.min(3, Math.floor((st.level - 1) / 2))], shake = shakeOn ? st.shake : 0;
 		var gx = Math.sin(now * 51) * shake * 4.5, gy = Math.abs(Math.sin(now * 37)) * shake * 2.5;
 		game.takeEffects().forEach(function (e) {
+			soundEffect(e.type);
 			if (e.type === 'collapse') {
 				var b = st.buildings[e.data.index], x = (e.data.index + 0.5) * slot, top = b.floors * floorH;
 				puff(x, groundY - 6, 8, '#b9ad9f', 11, 70);
@@ -493,6 +500,7 @@
 		var by = yAt(st.alt), climb = dt > 0 ? (st.alt - flight.alt) / dt : 0;
 		flight.alt = st.alt;
 		game.takeEffects().forEach(function (e) {
+			soundEffect(e.type);
 			if (e.type === 'gate') { floatText('+1', bx + 30, by - 18, '#9be7a8', 16); sparkle(bx + 20, by, 6, '#fff2a8', 120); if (e.data.streak % 10 === 0) announce('\u00D7' + e.data.streak, '#9be7a8', Math.max(60, groundY - fh - 30)); }
 			if (e.type === 'bonk') { floatText('bonk!', bx, by - 26, '#ffb4a2', 15); sparkle(bx, by, 10, '#ffd166', 170); }
 			if (e.type === 'takeoff') puff(bx, groundY - 6, 6, '#c9d6df', 10, 60);
@@ -587,6 +595,7 @@
 		var heat = erupting ? 1 : st.pressure, rumble = !shakeOn ? 0 : erupting ? 3 : st.pressure > 0.7 ? (st.pressure - 0.7) * 7 : 0;
 		var jx = (Math.random() - 0.5) * rumble, jy = (Math.random() - 0.5) * rumble;
 		game.takeEffects().forEach(function (e) {
+			soundEffect(e.type);
 			if (e.type === 'cool') announce(Math.round(e.data.seconds) + 's', '#ffd166', Math.max(70, topY - 250), cx);
 		});
 		if (dt > 0) {
@@ -729,6 +738,7 @@
 		var yPad = H - 96, yTop = Math.min(yPad - 120, 170), y = yPad + (yTop - yPad) * st.progress, arrived = st.phase === 'arrived';
 		var falling = !arrived && s.level < 0.03 && st.progress > 0.02, flame = arrived ? 0 : st.thrust;
 		game.takeEffects().forEach(function (e) {
+			soundEffect(e.type);
 			if (e.type === 'arrive') { announce(e.data.destination.toUpperCase(), '#ffd166', Math.max(70, H * 0.34), tx + 260 * inward); sparkle(tx, yTop, 26, '#fff2a8', 260); }
 			if (e.type === 'launch') puff(tx, yPad + 26, 10, '#d5dde3', 16, 90);
 		});
@@ -833,6 +843,7 @@
 		fire.flare = Math.max(0, fire.flare - dt * 2.5);
 		fire.label -= dt;
 		game.takeEffects().forEach(function (e) {
+			soundEffect(e.type);
 			if (e.type === 'out') announce(clock(e.data.seconds), '#ffd166', Math.max(70, baseY - 400), cx);
 		});
 		if (dt > 0) {

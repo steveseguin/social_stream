@@ -178,6 +178,7 @@
 						pit.by=miner;
 						busy.delete(miner.key);pit.queue.shift();
 						p.award(miner,pit.reward);
+						if (!miner.guide && window.SSNSound) SSNSound.cue(!remaining ? "crumble" : bonus ? "gem" : "dig");
 						p.note(miner.name+(bonus?" found gems":" dug")+" in column "+(i+1)+", "+remaining+" layers left");
 						if(!remaining) {end=t; p.note(names[round%3]+" complete");}
 					}

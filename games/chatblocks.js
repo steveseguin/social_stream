@@ -136,6 +136,7 @@
 			if (x === COLS) clearing.push(y);
 		}
 		piece = null; phaseAt = clock;
+		if (window.SSNSound) SSNSound.cue(clearing.length ? "level" : "block");
 		if (clearing.length) phase = 'clear'; else { phase = 'rest'; restFor = 0.35; }
 	}
 	function collapse() {

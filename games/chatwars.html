@@ -13,6 +13,7 @@
     <meta property="og:description" content="Join a color team and help capture the map.">
     <meta name="description" content="Join a color team and help capture the map.">
     <meta name="robots" content="noindex">
+<script data-game="chatwars" src="../shared/overlay-audio.js?v=1"></script>
 <script src="../js/local-server-url.js"></script>
 
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -655,6 +656,7 @@
 
         // Show victory screen
         function showVictory(winningTeam) {
+            if (window.SSNSound) SSNSound.cue("champion", 1350);
             const victoryScreen = document.getElementById('victory-screen');
 
             // The winner sweeps the rest of the map

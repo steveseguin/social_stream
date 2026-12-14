@@ -27,6 +27,11 @@
         .voice select { font-size:14px }
         .voice button { color:var(--accent); font-size:14px; white-space:nowrap; padding:6px 9px }
         .voice output { text-align:right }
+        .rating { grid-column:1/-1; font-size:13px; color:var(--muted) }
+        .rating summary { cursor:pointer }
+        .rating label { display:inline-flex; margin:8px 16px 0 0; flex-wrap:wrap }
+        .rating select { width:auto; padding:4px 6px }
+        #favorite:empty { display:none }
         .fast { color:#80e2bd }
         .slow, .failure { color:#ffbc91 }
         .failure { grid-column:1/-1; font-size:13px }
@@ -70,6 +75,7 @@
             <label>Volume<input type="range" min="0" max="100" value="60" id="volume"></label>
         </div>
         <p id="suggestion" class="note" aria-live="polite"></p>
+        <p id="favorite" class="note"></p>
         <div class="controls">
             <button id="run">Compare selected</button><button id="stop" disabled>Stop</button>
             <span role="status" id="status">Play a voice or select several to hear them in order.</span>

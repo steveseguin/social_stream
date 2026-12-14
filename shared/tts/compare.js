@@ -173,7 +173,64 @@
     // Hardware hints are a starting point. Prefer completed, comparable trials on this device.
     const threads = navigator.hardwareConcurrency || 0, memory = navigator.deviceMemory || 0;
     let gpuAvailable = false;
+    // Ratings belong to a voice and language, never to the typed sample.
+    const scores = new Map();
+    function scoreFor(row, voice = row.select.value) {
+        const key = ['ssn.tts.rating', language.value, row.engine, row.model, voice].join(':');
+        if (!scores.has(key)) {
+            let score;
+            try { score = JSON.parse(localStorage.getItem(key)); } catch (_) {}
+            scores.set(key, { key, pronunciation: 0, naturalness: 0, plays: 0, attempts: 0, ...score });
+        }
+        return scores.get(key);
+    }
+    function ratingControls(row, played) {
+        const score = scoreFor(row);
+        const rating = row.rating;
+        const save = () => {
+            const label = rating.querySelector('summary');
+            label.textContent = 'Rate voice / ' + score.plays + ' of ' + score.attempts + ' played';
+            try {
+                const { pronunciation, naturalness, plays, attempts } = score;
+                localStorage.setItem(score.key, JSON.stringify({ pronunciation, naturalness, plays, attempts }));
+            } catch (_) {}
+        };
+        if (played !== undefined) {
+            score.attempts++;
+            if (played) score.plays++;
+        }
+        rating.hidden = !score.attempts;
+        rating.textContent = '';
+        if (rating.hidden) return;
+        rating.append(document.createElement('summary'));
+        save();
+        if (!score.plays) return;
+        for (const name of ['Pronunciation', 'Naturalness']) {
+            const field = name.toLowerCase();
+            const label = document.createElement('label');
+            label.textContent = name;
+            const menu = document.createElement('select');
+            menu.add(new Option('Unrated', '0'));
+            for (let i = 1; i <= 5; i++) menu.add(new Option(i + ' / 5', i));
+            menu.value = score[field];
+            menu.onchange = () => { score[field] = Number(menu.value); save(); suggest(); };
+            label.append(menu);
+            rating.append(label);
+        }
+    }
     function suggest() {
+        const rated = [];
+        for (const row of rows) {
+            for (const choice of row.select.options) {
+                const score = scoreFor(row, choice.value);
+                if (!score.pronunciation || !score.naturalness || !score.plays) continue;
+                const quality = (score.pronunciation + score.naturalness) / 2;
+                rated.push({ name: row.name + ' / ' + choice.text, quality, rank: quality * score.plays / score.attempts });
+            }
+        }
+        const favorite = rated.sort((a, b) => b.rank - a.rank)[0];
+        get('favorite').textContent = favorite ? 'Your pick for ' + languages[language.value][0] + ' is ' +
+            favorite.name + ' (' + favorite.quality.toFixed(1) + '/5).' : '';
         const measured = rows.filter(row => row.ratio).sort((a, b) => b.ratio - a.ratio);
         const label = get('suggestion');
         if (measured.length) {
@@ -211,6 +268,9 @@
             const select = element.querySelector('select'), check = element.querySelector('input');
             const row = { engine, name, model, select, check, element, load, first, speed,
                 info: element.querySelector('small'), failure: element.querySelector('.failure') };
+            row.rating = document.createElement('details');
+            row.rating.className = 'rating';
+            element.append(row.rating);
             element.querySelector('b').textContent = name;
             select.setAttribute('aria-label', name + ' voice');
             choices.forEach(([id, label]) => select.add(new Option(label, id)));
@@ -235,6 +295,7 @@
 
     function reset(row) {
         row.ratio = 0;
+        ratingControls(row);
         row.load.textContent = row.first.textContent = row.speed.textContent = '-';
         row.speed.className = '';
         row.failure.hidden = true;
@@ -281,6 +342,34 @@
                 };
                 player.play().catch(reject);
             });
+        } catch (error) {
+            // On iOS the first voice download can outlast the tap. Retry only
+            // a refused start, using the output unlocked by that same tap.
+            if (error.name !== 'NotAllowedError' || !output || output.state !== 'running') throw error;
+            if (job.stopped) return;
+            const buffer = await output.decodeAudioData(await blob.arrayBuffer());
+            if (job.stopped) return;
+            const source = output.createBufferSource();
+            const gain = output.createGain();
+            source.buffer = buffer;
+            gain.gain.value = volumeValue();
+            job.gain = gain;
+            source.connect(gain);
+            gain.connect(output.destination);
+            try {
+                await new Promise(resolve => {
+                    job.endAudio = resolve;
+                    source.onended = resolve;
+                    source.start();
+                    row.first.textContent = time(elapsed);
+                    measure(row, buffer.duration, elapsed);
+                });
+            } finally {
+                job.gain = null;
+                if (job.stopped) source.stop();
+                source.disconnect();
+                gain.disconnect();
+            }
         } finally {
             player.pause();
             player = null;
@@ -298,6 +387,25 @@
         row.speed.className = ratio >= 1 ? 'fast' : 'slow';
     }
 
+    function usesWorker(row) {
+        return row.engine !== 'espeak' && (row.engine !== 'piper' || !!piperPacks[row.select.value]);
+    }
+
+    // Safari needs playback to start inside the tap, before imports and model
+    // downloads. Keep one output for the entire comparison, including retries.
+    let output, closeOutput;
+    function unlockOutput() {
+        const Context = window.AudioContext || window.webkitAudioContext;
+        if (!Context) return;
+        clearTimeout(closeOutput);
+        if (!output || output.state === 'closed') output = new Context();
+        if (output.state !== 'running') output.resume().catch(() => {});
+        const silence = output.createBufferSource();
+        silence.buffer = output.createBuffer(1, 128, output.sampleRate);
+        silence.connect(output.destination);
+        silence.start();
+    }
+
     async function useWorker(row, job) {
         if (!client) {
             await import('./neural-client.js');
@@ -307,7 +415,8 @@
         const gpu = ['kokoro', 'melo', 'kittenmini', 'supertonic'].includes(row.engine);
         const options = {
             engine: row.engine, voice: row.select.value, model: row.model || 'nano', text: job.text, speed: 1,
-            device: !gpu || device.value === 'cpu' ? 'wasm' : device.value === 'gpu' ? 'webgpu' : 'auto',
+            device: !gpu || device.value === 'cpu' || device.value === 'single' ? 'wasm' : device.value === 'gpu' ? 'webgpu' : 'auto',
+            forceWasm: device.value === 'single',
             mac: /Mac/i.test(navigator.platform || navigator.userAgent), dtype: 'auto',
             threads: device.value === 'single' ? 1 : 4, stream: true, playbackOnly: true, noCache: true
         };
@@ -318,6 +427,7 @@
         let duration = 0, elapsed;
         options.volume = volumeValue();
         const result = await client.speak(options, {
+            audioContext: output,
             onStart(data) {
                 if (!duration) row.first.textContent = time(performance.now() - start);
                 duration += data.duration;
@@ -325,7 +435,7 @@
             onGenerated() { elapsed = performance.now() - start; }
         });
         row.info.textContent = result.device === 'webgpu' ? 'GPU ' + result.dtype.toUpperCase() :
-            'CPU' + (result.threads > 1 ? ' / ' + result.threads + ' threads' : '');
+            (result.accelerator === 'native' ? 'Native CPU' : 'CPU') + (result.threads > 1 ? ' / ' + result.threads + ' threads' : '');
         measure(row, duration, elapsed);
     }
 
@@ -359,6 +469,11 @@
         update();
         let failed = 0;
         try {
+            if (list.some(usesWorker) || /iPhone|iPad|iPod/.test(navigator.userAgent) ||
+                (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) {
+                // If priming fails, the normal player can still try on demand.
+                try { unlockOutput(); } catch (_) {}
+            }
             for (const row of list) {
                 if (job.stopped) break;
                 reset(row);
@@ -366,8 +481,8 @@
                 job.start = performance.now();
                 status.textContent = 'Testing ' + row.name + ' on this device...';
                 try {
-                    if ((row.engine === 'piper' && !piperPacks[row.select.value]) || row.engine === 'espeak') await useClassic(row, job);
-                    else await useWorker(row, job);
+                    if (usesWorker(row)) await useWorker(row, job);
+                    else await useClassic(row, job);
                 } catch (error) {
                     if (!job.stopped) {
                         failed++;
@@ -376,11 +491,19 @@
                     }
                 } finally {
                     if (job.stopped || !row.failure.hidden) row.ratio = 0;
+                    if (!job.stopped) ratingControls(row, row.failure.hidden);
                     row.element.classList.remove('active');
                     suggest();
                 }
             }
         } finally {
+            if (output) {
+                clearTimeout(closeOutput);
+                closeOutput = setTimeout(() => {
+                    if (output.state !== 'closed') output.close().catch(() => {});
+                    output = null;
+                }, 10000);
+            }
             status.textContent = job.stopped ? 'Stopped.' : failed ? 'Some voices could not play. Check the results below.' :
                 'Finished. Change the voice or message to try again.';
             active = null;
@@ -397,10 +520,13 @@
     };
     run.onclick = () => compare(rows.filter(row => row.check.checked));
     volume.oninput = () => {
-        if (player) player.volume = volumeValue();
+        if (active?.gain) active.gain.gain.value = volumeValue();
+        else if (player) player.volume = volumeValue();
         if (client) client.setVolume(volumeValue());
     };
-    if (window.crossOriginIsolated) device.add(new Option('CPU / one thread', 'single'));
+    if (window.crossOriginIsolated || typeof window.ninjafy?.ttsInference === 'function') {
+        device.add(new Option('CPU / one thread', 'single'));
+    }
     device.onchange = phrase.oninput = () => { rows.forEach(reset); suggest(); };
     Object.keys(languages).sort((a, b) => languages[a][0].localeCompare(languages[b][0])).forEach(id => {
         language.add(new Option(languages[id][0], id));

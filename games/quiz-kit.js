@@ -343,6 +343,7 @@
 		function ask() {
 			var cur = S.cur;
 			S.phase = 'ask'; S.t = 0; cur.asked = S.clock;
+			if (window.SSNSound) SSNSound.cue("question");
 			cur.start = performance.now(); cur.deadline = cur.start + cur.secs * 1000;
 			if (K.demo) plan(cur);
 		}
@@ -365,6 +366,7 @@
 			var cur = S.cur, slot = cur.winners.length, s = S.scores[g.p.key], pts, bonus, w;
 			if (!s) { if (S.count >= 4000) return; s = S.scores[g.p.key] = { p: g.p, total: 0, streak: 0, last: 0, since: 0, seq: seq++ }; S.count++; }
 			g.right = true;
+			if (!slot && window.SSNSound) SSNSound.cue("answer");
 			var stage = stageFor(cur, (receivedAt - cur.start) / (cur.secs * 1000));
 			pts = Math.round(prize(cur, stage) * SHARE[slot] / 10) * 10;
 			// A chatter who places two rounds running is on a streak, which is worth a little extra.
@@ -382,6 +384,7 @@
 			var cur = S.cur, n = 0;
 			S.phase = 'close'; S.t = 0; script.length = 0;
 			cur.nobody = !cur.winners.length;
+			if (window.SSNSound) SSNSound.cue(cur.nobody ? "reveal" : "bonus");
 			S.quiet = cur.guessers.length ? 0 : S.quiet + 1;
 			cur.cells.forEach(function (c) { if (!c.shown) { c.shown = true; c.late = true; c.at = S.clock + (n++) * 0.045; } });
 			V.close();

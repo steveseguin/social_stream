@@ -7,6 +7,13 @@ phonemizer 1.2.1 (Xenova, Apache-2.0), which embeds eSpeak NG (GPL-3.0).
 The English Kokoro phonemization helper is from Kokoro.js (Apache-2.0).
 Their licenses accompany this distribution. Runtime JS and WASM are local files.
 
+Social Stream compatibility changes to the packaged JavaScript:
+- runtime.js reads the decompressed eSpeak data with Response.arrayBuffer()
+  because WebKit may provide streams without an async iterator.
+- Both ort-wasm-simd-threaded loaders retry a rejected 4 GiB shared memory
+  reservation with 1 GiB, then 512 MiB if needed. The initial allocation stays at 16 MiB.
+  The WebAssembly modules and model weights are unchanged.
+
 The CPU-only build (ort.wasm.min.mjs, ort-wasm-simd-threaded.mjs and
 ort-wasm-simd-threaded.wasm) is from the same onnxruntime-web 1.30.0
 distribution. See onnxruntime-LICENSE.

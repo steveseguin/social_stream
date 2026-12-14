@@ -45,12 +45,17 @@
 .workflow-guide .workflow-diagram strong,
 .workflow-guide .workflow-diagram span { display: block; }
 .workflow-guide .workflow-diagram span { margin-top: .5rem; font-size: 1.4rem; }
-.workflow-guide .guide-image { display: block; width: 100%; max-width: 90rem; height: auto; margin: auto; }
+.workflow-guide .guide-image { max-width: min(100%, 90rem); }
 .workflow-guide pre { max-width: 100%; overflow-x: auto; }
 .workflow-guide a:focus-visible { outline: 2px solid var(--primary-color); outline-offset: 3px; }
 @media (max-width: 640px) {
     .workflow-guide .workflow-diagram { flex-direction: column; }
     .workflow-guide .workflow-diagram li:not(:last-child)::after {
         content: '\2193'; top: auto; right: 50%; bottom: -2.5rem; transform: translateX(50%);
+    }
+}
+@media (min-width: 641px) {
+    [dir="rtl"] .workflow-guide .workflow-diagram li:not(:last-child)::after {
+        content: '\2190'; right: auto; left: -2.2rem;
     }
 }

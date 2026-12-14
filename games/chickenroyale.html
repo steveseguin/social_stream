@@ -13,6 +13,7 @@
     <meta property="og:description" content="Enter a 3D chicken arena and try to be the last bird standing.">
     <meta name="description" content="Enter a 3D chicken arena and try to be the last bird standing.">
     <meta name="robots" content="noindex">
+<script data-game="chickenroyale" src="../shared/overlay-audio.js?v=1"></script>
 <script src="../js/local-server-url.js"></script>
 
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -699,6 +700,7 @@
 
     const featherPool = new SpritePool(140, () => new THREE.SpriteMaterial({ map: TEX.feather, transparent: true, depthWrite: false }));
     function burstFeathers(posit, count, color) {
+        if (window.SSNSound) SSNSound.cue("wing", 670);
         for (let i = 0; i < count; i++) {
             const it = featherPool.acquire();
             if (!it) return;
@@ -1101,6 +1103,7 @@
 
         // Parachute into the arena at battle start
         startDrop(x, z, height) {
+            if (window.SSNSound) SSNSound.cue("whip", 2400);
             this.dropping = true;
             this.group.position.set(x, height, z);
             if (!this.chute) {
@@ -1570,6 +1573,7 @@
     }
 
     function endBattle(winner) {
+        if (window.SSNSound) SSNSound.cue("champion", 1350);
         G.mode = 'winner';
         G.winner = winner;
         G.winnerEnd = performance.now() + 12000;

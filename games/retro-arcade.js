@@ -88,7 +88,15 @@
 	R.status = function (s) { if (status.textContent !== s) status.textContent = s; };
 
 	var audio;
+	var effects = !K.demo && !K.params.has('preview') && K.params.get('ssnsfx') === '1';
+	var muted = false;
 	function toggleSound() {
+		if (effects) {
+			muted = !muted;
+			R.status(muted ? "Sound off" : "Sound on");
+			if (!muted && window.SSNSound) SSNSound.cue("choose");
+			return;
+		}
 		if (audio) { audio.close(); audio = null; R.status('Sound off'); return; }
 		if (!window.AudioContext) return;
 		audio = new AudioContext();
@@ -96,6 +104,12 @@
 		R.chime(440, 660);
 	}
 	R.chime = function () {
+		if (effects) {
+			if (muted || !window.SSNSound) return;
+			var n = arguments.length;
+			SSNSound.cue(n === 1 ? "peg" : arguments[n-1] < arguments[0] ? "miss" : n >= 4 ? "win" : null, 160);
+			return;
+		}
 		if (!audio) return;
 		for (var i = 0; i < arguments.length; i++) {
 			var t = audio.currentTime + i * 0.085, osc = audio.createOscillator(), gain = audio.createGain();

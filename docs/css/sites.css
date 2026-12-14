@@ -1,5 +1,9 @@
 /* Sites Page Specific Styles */
 
+.page-hero {
+    padding: 11rem 0 2.6rem;
+}
+
 .sites-search {
     padding-bottom: 2rem;
     text-align: center;
@@ -7,6 +11,9 @@
 
 .sites-search input {
     width: 100%;
+    scroll-margin-top: 10rem;
+    color: var(--text-primary);
+    background: var(--card-background);
     max-width: 60rem;
     padding: 1.2rem 2rem;
     font-size: 1.6rem;
@@ -21,6 +28,11 @@
     box-shadow: 0 0 0 3px rgba(98, 0, 234, 0.1);
 }
 
+#sitesEmpty {
+    margin-top: 1.6rem;
+    color: var(--text-secondary);
+}
+
 .sites-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(20rem, 1fr));
@@ -30,9 +42,14 @@
 
 .site-item {
     position: relative;
+    font: inherit;
+    color: var(--text-primary);
+    border: 1px solid var(--border-color);
+    min-width: 0;
+    scroll-margin-top: 9rem;
     background-color: var(--background-card);
     border-radius: var(--radius-md);
-    padding: 2.5rem 2rem 2rem;
+    padding: 2rem 1rem 1.4rem;
     box-shadow: var(--shadow-sm);
     transition: transform var(--transition-speed) ease, box-shadow var(--transition-speed) ease;
     text-align: center;
@@ -42,6 +59,12 @@
     display: flex;
     flex-direction: column;
     align-items: center;
+}
+
+.site-item:focus-visible,
+.close-modal:focus-visible {
+    outline: 3px solid var(--primary-color);
+    outline-offset: 3px;
 }
 
 .site-item:hover {
@@ -57,19 +80,24 @@
     object-fit: contain;
 }
 
-.site-item h3 {
+.site-item .site-name {
+    font-weight: 600;
     font-size: 1.8rem;
-    margin-bottom: 1rem;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+    padding-bottom: 1rem;
 }
 
 .site-item-tag {
-    position: absolute;
-    top: 1rem;
-    right: 1rem;
-    font-size: 1rem;
+    order: 1;
+    margin-top: auto;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+    font-size: 1.3rem;
+    line-height: 1.4;
     padding: 0.3rem 0.8rem;
     border-radius: var(--radius-sm);
-    background-color: var(--primary-light);
+    background-color: var(--primary-color);
     color: var(--on-primary);
     font-weight: 500;
 }
@@ -94,7 +122,14 @@
 .site-modal {
     display: none;
     position: fixed;
-    z-index: 1001;
+    z-index: 2100;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    color: var(--text-primary);
+    overscroll-behavior: contain;
     left: 0;
     top: 0;
     width: 100%;
@@ -105,6 +140,10 @@
     transition: opacity var(--transition-speed) ease;
 }
 
+.site-modal::backdrop {
+    background: transparent;
+}
+
 .site-modal.show {
     display: block;
     opacity: 1;
@@ -112,12 +151,13 @@
 
 .site-modal-content {
     background-color: var(--background-light);
-    margin: 10rem auto;
+    margin: min(8vh, 6rem) auto;
     max-width: 80rem;
     width: 90%;
     border-radius: var(--radius-md);
     box-shadow: var(--shadow-lg);
     padding: 3rem;
+    overflow-wrap: anywhere;
     transform: translateY(-20px);
     transition: transform var(--transition-speed) ease;
 }
@@ -128,13 +168,24 @@
 
 .close-modal {
     position: absolute;
-    right: 2rem;
-    top: 2rem;
-    font-size: 3rem;
+    right: 1.2rem;
+    top: 1.2rem;
+    width: 4.4rem;
+    height: 4.4rem;
+    line-height: 1;
+    background: var(--card-background);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-sm);
+    font-size: 2.6rem;
     font-weight: 700;
     color: var(--text-secondary);
     cursor: pointer;
     transition: color var(--transition-speed) ease;
+}
+
+[dir="rtl"] .close-modal {
+    right: auto;
+    left: 1.2rem;
 }
 
 .close-modal:hover {
@@ -144,21 +195,23 @@
 .site-modal-header {
     display: flex;
     align-items: center;
-    margin-bottom: 2rem;
-    padding-bottom: 2rem;
+    margin-bottom: 1.6rem;
+    padding-inline-end: 4.8rem;
+    padding-bottom: 1.6rem;
     border-bottom: 1px solid var(--border-color);
 }
 
 .site-modal-header img {
     width: 6rem;
     height: 6rem;
-    margin-right: 2rem;
+    margin-inline-end: 2rem;
     border-radius: 15%;
 }
 
 .site-modal-header h2 {
     margin: 0;
-    text-align: left;
+    padding: 0;
+    text-align: start;
 }
 
 .site-modal-body {
@@ -166,17 +219,34 @@
 }
 
 .site-modal-body h3 {
-    margin: 2.5rem 0 1.5rem;
+    margin: 1.6rem 0 .8rem;
+    padding: 0;
+}
+
+.site-modal-body a {
+    color: var(--primary-dark);
+    text-decoration: underline;
+    text-underline-offset: .15em;
 }
 
 .site-modal-body ul {
     list-style: disc;
-    padding-left: 2rem;
+    padding-inline-start: 2rem;
     margin-bottom: 2rem;
 }
 
 .site-modal-body ul li {
     margin-bottom: 0.8rem;
+}
+
+.site-modal-body details {
+    margin-top: 1.5rem;
+    overflow-wrap: anywhere;
+}
+
+.site-modal-body summary {
+    cursor: pointer;
+    font-weight: 600;
 }
 
 .site-notes {
@@ -199,27 +269,37 @@
 
 /* Media Queries */
 @media (max-width: 768px) {
+    .page-hero {
+        padding: 10.8rem 0 2rem;
+    }
+
+    .page-hero p {
+        font-size: 1.7rem;
+    }
+
+    .page-hero h1 {
+        font-size: clamp(2.8rem, 8vw, 3.6rem);
+        overflow-wrap: anywhere;
+    }
+
     .sites-grid {
         grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+        gap: 1.2rem;
     }
     
     .site-modal-content {
         padding: 2rem;
-        margin: 5rem auto;
+        margin: 1.6rem auto;
         width: 95%;
     }
     
-    .site-modal-header {
-        flex-direction: column;
-        text-align: center;
-    }
-    
     .site-modal-header img {
-        margin-right: 0;
-        margin-bottom: 1.5rem;
+        width: 4rem;
+        height: 4rem;
+        margin-inline-end: 1.2rem;
     }
-    
+
     .site-modal-header h2 {
-        text-align: center;
+        font-size: 2.2rem;
     }
 }

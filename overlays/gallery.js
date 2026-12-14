@@ -798,7 +798,11 @@
 				sub.appendChild(document.createTextNode(" ")); sub.appendChild(b);
 			}
 			var labels = { donations: "Donation alerts", events: "Event alerts", chat: "Live chat", hosted: "Via Multi-Alerts" };
-			if (labels[card.input]) badge(labels[card.input]);
+			if (card.def.heartGame) {
+				var input = card.preset.values.count || card.def.defaultCount;
+				var activityLabels = { follows: "Follows", subs: "Subscriptions", reactions: "Reactions" };
+				badge(card.def.namedLikes ? "Named likes" : activityLabels[input] || "Likes & hearts");
+			} else if (labels[card.input]) badge(labels[card.input]);
 			if (OBS_TEMPLATES.indexOf(card.def.id) >= 0) badge("OBS", "Reacts to OBS scene changes or going live");
 			if (card.def.still) badge("PNG", "Downloadable channel artwork");
 			var poster = card.preset.thumbnail || catalog.poster(card.def.id, card.preset.name);

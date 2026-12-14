@@ -8,7 +8,10 @@ SSNFitCard(document.querySelector('main'),params);
 var chatRelay = SocialStreamLocalServer.getChatRelayConfig(params);
 if(demo)document.body.classList.add('demo');if(params.has('chroma'))document.body.classList.add('chroma');
 function el(tag,value,cls){var e=document.createElement(tag);e.textContent=value;if(cls)e.className=cls;return e;}
+var lastPhase;
 function render(){document.getElementById('clock').textContent=game.phase==='waiting'?'':Math.max(0,Math.ceil((game.deadline-performance.now())/1000))+'s';if(revision===game.revision)return;revision=game.revision;
+if(game.phase!==lastPhase && window.SSNSound && (game.phase==='active'||game.phase==='result')) SSNSound.cue(game.phase==='active'?'beep':'reveal');
+lastPhase=game.phase;
 document.getElementById('round').textContent=game.phase==='waiting'?'':game.phase==='joining'?'⏳':'Call '+game.round;document.getElementById('queue').textContent=game.queue.length+' waiting';
 var calls=document.getElementById('calls');calls.textContent='';game.calls.forEach(function(c){var row=el('article','','call'+(c.time!==null?' done':''));row.appendChild(el('span',c.name,'name'));row.appendChild(el('strong',c.code,'code'));row.appendChild(el('span',c.time!==null?(c.time/1000).toFixed(2)+'s ✓':game.phase==='result'?'✕':'','outcome'));calls.appendChild(row);});
 var leaders=document.getElementById('leaders');leaders.textContent='';game.leaders().forEach(function(p,i){var row=el('li','');row.appendChild(el('span',(i+1)+'. '+p.name));row.appendChild(el('b',(p.best/1000).toFixed(2)+'s'));leaders.appendChild(row);});document.querySelector('.scores').hidden=!leaders.children.length;

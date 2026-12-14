@@ -239,6 +239,7 @@
 			if (cmd === 'flip' || cmd === 'jump' || cmd === 'hop') {
 				if (c.y >= 0) {
 					c.act = 'jump'; c.vy = -575; c.until = 0;
+					if (window.SSNSound) SSNSound.cue("jump", 900);
 					if (cmd === 'flip') d.flip = X.clock;
 				}
 			} else if (cmd === 'dance') {
@@ -272,6 +273,7 @@
 		else if (c.y >= 0 && X.free(c)) c.vy = -260;
 	}
 	function tip(c,msg,X) {
+		if (window.SSNSound) SSNSound.cue("starlight", 1600);
 		var d = c.d;
 		if (adventure) { c.big=0; return; }
 		cheers++;

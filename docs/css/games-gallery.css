@@ -15,16 +15,23 @@ dialog{max-width:1100px;width:95vw;padding:38px 14px 14px;border:1px solid var(-
 .game-options summary { cursor:pointer; font-weight:600; padding:5px 0; }
 .game-options label { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:7px; }
 .game-options select,.game-options input[type=number] { width:98px; font:inherit; padding:6px; background:var(--bg); color:var(--ink); border:1px solid var(--line); border-radius:6px; }
+.game-options input[type=number] { max-width:42%; flex-shrink:0; }
+.game-options input[type=number]::placeholder { color:var(--muted); opacity:1; }
+.game-options select[name=pack] { width:122px; }
 .game-options input:invalid { outline:2px solid #e66b58; }
+.game-audio { display:flex; align-items:center; gap:10px; }
+.game-audio input { flex:1; min-width:0; }
+.game-audio button { font:inherit; color:inherit; background:var(--bg); padding:4px 9px; border:1px solid var(--line); border-radius:6px; cursor:pointer; }
 .game-options input[type=checkbox] { width:18px; height:18px; }
 .pals-theme { display:flex; align-items:center; gap:10px; font-size:14px; margin-bottom:14px; }
-.pals-theme select { flex:1; font:inherit; padding:7px; border:1px solid var(--line); border-radius:7px; }
+.pals-theme select { flex:1; min-width:0; font:inherit; padding:7px; border:1px solid var(--line); border-radius:7px; }
 #pals-options { margin-top:12px; }
 #pals-options select { width:100%; display:block; margin-top:4px; border:1px solid var(--line); border-radius:8px; font:inherit; padding:10px; }
 #game-category { display: none; }
 #game-stream-pack { font: inherit; padding: 8px 10px; color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 8px; }
 #game-stream-pack:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 @media (max-width: 480px) {
+    .pals-theme { grid-column: 1/-1; flex-direction:column; align-items:stretch; gap:4px; margin-bottom:4px; }
     body.site-header-offset { padding-top: 0; }
     body .site-header.site-header { position: relative; height: 48px; }
     body .site-header.site-header nav.site-nav { top: 100%; max-height: calc(100vh - 48px); }

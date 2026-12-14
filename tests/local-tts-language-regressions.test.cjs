@@ -16,12 +16,107 @@ const {chromium}=require('playwright-core');const root=path.resolve(__dirname,'.
  await engine.synthesize('hi',1,true);assert.equal(phonemized,'rai');
  console.log('PASS Piper respells English greetings for Portuguese voices only');
 
- const server=http.createServer((req,res)=>{const u=new URL(req.url,'http://localhost');if(u.pathname==='/'){res.setHeader('Content-Security-Policy',"script-src 'self' 'wasm-unsafe-eval'; object-src 'none'");res.end('<html><body></body></html>');return;}const f=path.resolve(root,'.'+decodeURIComponent(u.pathname));if(!f.startsWith(root+path.sep)||!fs.existsSync(f)||fs.statSync(f).isDirectory()){res.writeHead(404);return res.end();}res.setHeader('Content-Type',/\.m?js$/.test(f)?'text/javascript':f.endsWith('.wasm')?'application/wasm':'application/octet-stream');let body=fs.readFileSync(f);if(/kokoro-bundle.es(?:.ext)?.js$/.test(f))body=Buffer.from(body.toString()+'\nexport { Zu as testPhonemes };');res.end(body);});
+ const server=http.createServer((req,res)=>{const u=new URL(req.url,'http://localhost');if(u.pathname==='/'){res.setHeader('Content-Security-Policy',"script-src 'self' 'wasm-unsafe-eval'; object-src 'none'");res.end('<html><body></body></html>');return;}const f=path.resolve(root,'.'+decodeURIComponent(u.pathname));if(!f.startsWith(root+path.sep)||!fs.existsSync(f)||fs.statSync(f).isDirectory()){res.writeHead(404);return res.end();}res.setHeader('Content-Type',/\.m?js$/.test(f)?'text/javascript':f.endsWith('.wasm')?'application/wasm':'application/octet-stream');let body=fs.readFileSync(f);if(/kokoro-bundle.es(?:.ext)?.js$/.test(f))body=Buffer.from(body.toString()+'\nexport { Zu as testPhonemes };');
+ if(u.pathname==='/shared/tts/neural-worker.js')body=Buffer.from(body.toString()+'\nexport { multilingualPhonemes, prepareAudio };');
+ res.end(body);});
  await new Promise(r=>server.listen(0,'127.0.0.1',r));let browser;try{browser=await chromium.launch({channel:'chrome',headless:true});const page=await browser.newPage();await page.goto('http://127.0.0.1:'+server.address().port);
  for(const bundle of ['kokoro-bundle.es.js','kokoro-bundle.es.ext.js']){
  const result=await page.evaluate(async bundle=>{const m=await import('/thirdparty/'+bundle);return{english:await m.testPhonemes('Hello! The price is $5.25.','a'),spanish:await m.testPhonemes('Hola, gracias por participar.','e'),portuguese:await m.testPhonemes('Olá, obrigado por participar.','p')};},bundle);
  assert.equal(result.english,'həlˈoʊ! ðə pɹˈaɪs ɪz fˈaɪv dˈɑːlɚz ænd twˈɛnti fˈaɪv sˈɛnts.');assert.equal(result.spanish, '\u02c8ola, \u0261\u027e\u02c8a\u03b8jas po\u027e p\u02cca\u027eti\u03b8ip\u02c8a\u027e.');assert.ok(result.portuguese.length>15 && result.portuguese.length<90);assert.ok(!result.portuguese.includes('?'));assert.notEqual(result.spanish,result.portuguese);console.log('PASS',bundle,'English baseline and multilingual pronunciation under extension-style CSP');
  }
+ // Safari supports decompression streams before supporting for-await on them.
+ const webkit = await browser.newPage();
+ await webkit.goto('http://127.0.0.1:' + server.address().port);
+ const speech = await webkit.evaluate(async () => {
+   delete ReadableStream.prototype[Symbol.asyncIterator];
+   const { phonemizeKokoro } = await import('/thirdparty/neural-tts/runtime.js');
+   const ipa = await Promise.race([
+     phonemizeKokoro('Hello! The price is $5.25.', 'a'),
+     new Promise((_, reject) => setTimeout(() => reject(Error('Phonemizer did not start')), 5000))
+   ]);
+   // Keep real WASM initialization and simulate just the rejected reservation.
+   const attempts = [];
+   const Memory = WebAssembly.Memory;
+   WebAssembly.Memory = class extends Memory {
+     constructor(options) {
+       if (options.initial === 256 && options.shared) {
+         attempts.push(options.maximum);
+         if (options.maximum > 8192) throw new RangeError('Out of memory');
+       }
+       super(options);
+     }
+   };
+   const runtime = await import('/thirdparty/neural-tts/ort-wasm-simd-threaded.mjs');
+   await runtime.default({ wasmBinary: await (await fetch('/thirdparty/neural-tts/ort-wasm-simd-threaded.wasm')).arrayBuffer() });
+   return { ipa, attempts };
+ });
+ await webkit.close();
+ assert.equal(speech.ipa, 'həlˈoʊ! ðə pɹˈaɪs ɪz fˈaɪv dˈɑːlɚz ænd twˈɛnti fˈaɪv sˈɛnts.');
+ assert.deepEqual(speech.attempts, [65536, 16384, 8192]);
+ console.log('PASS speech initializes without stream iteration or a 4 GiB memory reservation');
+ // Repeat long phrases beyond the fixed Piper heap's lifetime. A cached
+ // short line must survive a language switch without sharing mutable arrays.
+ const speechPage = await browser.newPage();
+ await speechPage.goto(page.url());
+ await speechPage.evaluate(async () => {
+   const { multilingualPhonemes: phones, prepareAudio } = await import('/shared/tts/neural-worker.js');
+   const text = 'Привет, спасибо за участие. '.repeat(7);
+   const reference = await phones(text, 'ru');
+   if (!reference) throw Error('Empty pronunciation');
+   for (let i = 0; i < 160; i++) {
+     if (await phones(text, 'ru') !== reference) throw Error('Pronunciation changed at line ' + i);
+   }
+   const raw = await phones('Bonjour', 'fr', true);
+   const french = raw.join('');
+   raw.length = 0;
+   if (!french || (await phones('Bonjour', 'de', true)).join('') === french ||
+       (await phones('Bonjour', 'fr', true)).join('') !== french) throw Error('Shared pronunciation cache');
+   for (const peak of [0.5, 1, 1.25]) {
+     const samples = Float32Array.of(0, -peak, 0.25, peak, 0);
+     const expected = samples.map(x => peak > 1 ? x * (0.98 / peak) : x);
+     prepareAudio(samples, false, true);
+     if (samples.some((x, i) => x !== expected[i])) throw Error('Unexpected gain change');
+   }
+ });
+ await speechPage.close();
+ console.log('PASS long multilingual runs, isolated pronunciation data and proportional peak reduction');
+ // The 24 kHz French Kokoro WAV can stay below full scale while its 48 kHz
+ // playback exceeds it. Reproduce the interpolation without downloading a model.
+ const peaks = await page.evaluate(async () => {
+   await import('/shared/tts/neural-client.js');
+   const { pcmToWav } = await import('/shared/tts/pcm.js');
+   const client = new window.SSNNeuralTTS.Client();
+   const context = client.context = new AudioContext({ sampleRate: 48000 });
+   const original = AudioBufferSourceNode.prototype.start;
+   const played = [];
+   AudioBufferSourceNode.prototype.start = function(...args) {
+     if (this.buffer?.length > 128) played.push(Math.max(...this.buffer.getChannelData(0)));
+     return original.apply(this, args);
+   };
+   try {
+     const decoded = [];
+     for (const level of [0.99, 0.25]) {
+       const samples = new Float32Array(2400);
+       samples[1200] = samples[1201] = level;
+       const blob = pcmToWav(samples, 24000);
+       const buffer = await context.decodeAudioData(await blob.arrayBuffer());
+       decoded.push(Math.max(...buffer.getChannelData(0)));
+       client.generate = async () => ({ blob, sampleRate: 24000, chunks: 1 });
+       await client.speak({ engine: 'kokoro', voice: 'ff_siwis', volume: 0, text: 'Bonne journée.' });
+       await client.speak({ engine: 'kittenmini', voice: 'fr-camille', volume: 0, text: 'Bonne journée.' });
+       await client.speak({ engine: 'kittenpico', voice: 'es-mateo', volume: 0, text: 'Hola, gracias por participar.' });
+       await client.speak({ engine: 'kitten', model: 'nano', volume: 0, text: 'Hi!' });
+     }
+     return { decoded, played };
+   } finally {
+     AudioBufferSourceNode.prototype.start = original;
+     clearTimeout(client.closeTimer);
+     await context.close();
+   }
+ });
+ assert.ok(peaks.decoded[0] > 1);
+ assert.deepEqual(peaks.played, [...Array(4).fill(Math.fround(0.98)), ...Array(4).fill(peaks.decoded[1])]);
+ console.log('PASS resampled Kokoro and Kitten voices limit peaks without changing quieter audio');
  await page.addScriptTag({url:'/tts.js'});
  const switchToPiper=await page.evaluate(async()=>{const k=new ProperPiperTTS();k.init=async()=>{if(!window.ort)throw Error('Missing ONNX runtime after Kokoro phonemizer');return true;};const Original=window.ProperPiperTTS;window.ProperPiperTTS=function(){return k;};try{return await TTS.initPiper('en_US-hfc_female-medium');}finally{window.ProperPiperTTS=Original;}});
  assert.equal(switchToPiper,true);console.log('PASS Piper loads its runtime after Kokoro has loaded only the phonemizer');

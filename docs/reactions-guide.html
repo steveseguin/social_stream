@@ -38,7 +38,7 @@
 </div></section>
 <main class="guide-section"><div class="container">
     <nav class="guide-jump-links" aria-label="On this page">
-        <a href="#setup">OBS setup</a><a href="#combo">TikTok combos</a><a href="#connections">TikTok connections</a><a href="#platforms">Other platforms</a><a href="#counter">Like counters</a>
+        <a href="#setup">OBS setup</a><a href="#games">Like games &amp; goals</a><a href="#combo">TikTok combos</a><a href="#connections">TikTok connections</a><a href="#platforms">Other platforms</a><a href="#counter">Like counters</a>
     </nav>
 
     <section class="guide-card" aria-labelledby="setup">
@@ -62,6 +62,64 @@
             </figure>
             <p>For likes, choose Classic hearts, Pixel hearts, Neon hearts, Bubble hearts, Comic pop, Gold stars or Emoji mix. Choose <strong>Platform reaction</strong> to use the reaction sent by the source. A supplied reaction image takes priority. If an image is missing or fails to load, the overlay uses the reported emoji or reaction name. TikTok taps use a pink heart and Instagram likes use a red heart.</p>
         </details>
+    </section>
+
+    <section class="guide-card" aria-labelledby="games">
+        <h2 id="games">Play with likes and hearts</h2>
+        <p>Open Reactions Overlay &gt; <a href="../overlays/index.html#collection=activities&amp;tags=likes">Like games &amp; goals</a>. Pick a design, check your SSN session ID and try <strong>Test like</strong> or <strong>Burst</strong>. Copy the link into an OBS Browser Source at the size shown in Studio.</p>
+        <p>For vertical streams, open <a href="../overlays/index.html#collection=activities&amp;tags=likes&amp;features=vertical">9:16 portrait</a> and set the browser source to 1080 &times; 1920.</p>
+        <p><strong>Count</strong> selects the events that score. <strong>Show as</strong> sets the words viewers see. For example, keep <strong>Likes and hearts</strong> for TikTok taps and choose <strong>Stars</strong> to ask for stars. Choose <strong>Custom</strong> for your own wording.</p>
+        <p>For optional audio, open <strong>Sound</strong> and click <strong>Listen</strong> to hear the reward. Enable <strong>Sound effects</strong> and set the volume before copying the link. The game preview stays silent.</p>
+        <h3>Penny drops and giveaways</h3>
+        <p>Choose <a href="../overlays/editor.html?t=pennyrain">Penny Drop</a> for one reward or <a href="../overlays/editor.html?t=prizeladder">Prize Ladder</a> for up to six. Enter one milestone per line, such as <code>10K Penny drop</code> and <code>160000 Giveaway</code>. Try <strong>Next reward</strong> to preview each announcement. Start the sale or giveaway yourself.</p>
+        <p>For eBay Live, choose <strong>Platform &gt; eBay Live</strong> and <strong>Show as &gt; Hearts</strong>. Set <strong>Start at</strong> to the count when you join. SSN counts visible heart animations, which can differ from the site total. Check the site before awarding a prize tied to its official count.</p>
+        <h3>Games with named viewers</h3>
+        <ul>
+            <li><a href="../overlays/editor.html?t=heartleague">Heart League</a> ranks up to ten viewers by likes.</li>
+            <li><a href="../overlays/editor.html?t=crittercup">Critter Cup</a> assigns new viewers to Cats and Dogs in turn. First team to the goal wins. Viewers keep their team, and extra likes count toward the next race.</li>
+            <li><a href="../overlays/editor.html?t=heartreef">Heart Reef</a> grows a fish for each viewer. The eight most recent swimmers appear. A returning fish keeps its likes and crown.</li>
+            <li><a href="../overlays/editor.html?t=crownrush">Crown Rush</a> gives the crown to whoever has the most likes in the last 30 seconds. Change the time window or hide the runners-up to leave space for chat.</li>
+        </ul>
+        <p>A batch of 12 taps adds 12. A notice without a tap count adds one. When the source supplies only a name, viewers with the same name on that platform share progress.</p>
+        <h3>Community games and goals</h3>
+        <ul>
+            <li><a href="../overlays/editor.html?t=heartexpress">Heart Express</a> raises a flag each quarter of the way. Enter a reward such as "Bonus song" for the last stop.</li>
+            <li><a href="../overlays/editor.html?t=honeyjar">Honey Jar Race</a> starts on the first like. Fill the jar before the bear wakes up. Extra taps carry into the next jar. Running out of time ends the winning streak.</li>
+            <li><a href="../overlays/editor.html?t=dragonhatch">Dragon Hatchery</a> cracks an egg and hatches a dragon at each goal. Collect all five. Extra likes go toward the next egg.</li>
+            <li><a href="../overlays/editor.html?t=pegparty">Peg Party</a> drops a marble for each like or batch. A marble carrying 12 likes that lands in the 5x pocket earns 60 points. Set the points needed for each level.</li>
+            <li><a href="../overlays/editor.html?t=orbitrush">Orbit Rush</a> boosts a rocket with each like. If likes stop, the rocket coasts for a few seconds and falls back to the last checkpoint.</li>
+            <li><a href="../overlays/editor.html?t=daredrop">Dare Drop</a> draws from your list of challenges. Enter one per line. Each appears once before the list reshuffles. A burst can queue several draws.</li>
+            <li><a href="../overlays/editor.html?t=snackstack">Snack Stack</a> builds burgers or pancakes. Finish an order quickly to earn a star. The next order starts automatically.</li>
+            <li><a href="../overlays/editor.html?t=pandaclimb">Panda Climb</a> tracks a reward along one edge of a vertical camera. Choose a side and turn on <strong>Keep score at top</strong> to leave the bottom clear.</li>
+            <li><a href="../overlays/editor.html?t=sparksprint">Spark Sprint</a> lights the edges when viewers hit the target in the last few seconds. Each tap expires separately. The best score stays on screen.</li>
+            <li><a href="../overlays/editor.html?t=luckylines">Lucky Lines</a> adds a stamp at each target. Complete a row, column or diagonal to win a fresh card. Extra taps carry over.</li>
+            <li><a href="../overlays/editor.html?t=balloonparade">Balloon Parade</a> launches balloons and <a href="../overlays/editor.html?t=followgarden">Follow Garden</a> grows flowers along the sides. Both start on new follows. Turn off <strong>Show latest name</strong> for an anonymous welcome.</li>
+        </ul>
+        <h3>Reveal a prize, camera or video</h3>
+        <p>Place the cover above the source in OBS and match their sizes. Try <strong>Preview &gt; Local image</strong> in Studio. The picture stays in the preview. At goal, the entire cover disappears.</p>
+        <ul>
+            <li><a href="../overlays/editor.html?t=crystalbreak">Crystal Break</a> chips away the cover from the centre, the edges or scattered spots.</li>
+            <li><a href="../overlays/editor.html?t=velvetreveal">Velvet Reveal</a> parts the curtains with each like. Choose <strong>Open &gt; Only at the goal</strong> to keep the surprise hidden until the end.</li>
+            <li><a href="../overlays/editor.html?t=moonlitgate">Moonlit Gate</a> lights six seals on a vertical pair of stained-glass doors. Open them at the goal or gradually after halfway.</li>
+        </ul>
+        <h3>Choose a source</h3>
+        <table class="guide-table guide-table-stack" aria-label="Like games by platform and connection">
+            <thead><tr><th scope="col">Source and mode</th><th scope="col">Named viewer games</th><th scope="col">Community games and reveals</th></tr></thead>
+            <tbody>
+                <tr><td data-label="Source and mode">TikTok LIVE, Standard or <a href="#connections">WebSocket</a></td><td data-label="Named viewer games">Named likes and tap batches</td><td data-label="Community games and reveals">Likes and hearts, or increases in the room total</td></tr>
+                <tr><td data-label="Source and mode">MeetMe, Standard</td><td data-label="Named viewer games">Named likes</td><td data-label="Community games and reveals">Named likes and anonymous hearts</td></tr>
+                <tr><td data-label="Source and mode">eBay Live, Standard</td><td data-label="Named viewer games">No names</td><td data-label="Community games and reveals">Anonymous heart animations</td></tr>
+                <tr><td data-label="Source and mode">YouTube Live or Shorts, Standard live chat</td><td data-label="Named viewer games">No names</td><td data-label="Community games and reveals">Hearts and thumbs-up from the reaction picker. Choose <strong>Likes and all emoji reactions</strong> for the other emoji.</td></tr>
+                <tr><td data-label="Source and mode">YouTube, WebSocket / API</td><td data-label="Named viewer games">No names</td><td data-label="Community games and reveals">Choose <strong>YouTube like total increases</strong> for video likes.</td></tr>
+                <tr><td data-label="Source and mode">Zoom, Standard</td><td data-label="Named viewer games">No names</td><td data-label="Community games and reveals">Choose <strong>Likes and all emoji reactions</strong> to count visual reactions.</td></tr>
+            </tbody>
+        </table>
+        <p>Use <strong>Heart reactions only</strong>, <strong>Thumbs up only</strong>, <strong>Star reactions only</strong> or <strong>One emoji or reaction</strong> when your source identifies that reaction. For generic taps use <strong>Likes and hearts</strong>. A heart typed into chat does not score.</p>
+        <p>For a platform total, enable <strong>Send platform like totals</strong> in Global Settings. By default, only increases above the highest reading add points. To use the full count in Penny Drop, Prize Ladder, Balloon Parade or Follow Garden, choose a YouTube or TikTok total and enable <strong>Include first total</strong>.</p>
+        <p>For <strong>New follows</strong>, use a source that sends individual follow alerts, such as TikTok or MeetMe in Standard mode, or Twitch or Kick with WebSocket alerts. Keep <strong>Exclude alert events from dock</strong> off. An updated follower total does not count as a follow. Choose <strong>Subscriptions and renewals</strong> to count individual subscription alerts instead.</p>
+        <p>On Twitch, Kick or other streams with tips, Bits, subscriptions or gifts, choose <strong>Paid contributions</strong> for any reveal, Heart Express, Dragon Hatchery, Peg Party, Snack Stack or Panda Climb. Each contribution adds one, including a bundle of gifted subs or a single TikTok gift streak.</p>
+        <h3>Start over</h3>
+        <p>Studio buttons affect only the preview. To start fresh in OBS, enter a new <strong>Run name</strong> and copy the new link. By default, progress stays in that browser for the same session and run for 14 hours after the last activity. Turn off <strong>Keep progress on refresh</strong> to start over on each reload.</p>
     </section>
 
     <section class="guide-card" aria-labelledby="combo">

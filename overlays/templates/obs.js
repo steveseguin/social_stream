@@ -566,6 +566,7 @@
 				var ms = on ? Date.now() - since : frozen, left;
 				if (c.mode === "down") {
 					left = c.minutes * 60000 - (preview ? ms % 12000 * (c.minutes * 60000 / 9000) : ms);
+					if (on && left <= 0 && !el.classList.contains("done") && window.SSNSound) SSNSound.cue("time");
 					if (left <= 0) { label.textContent = ""; time.textContent = c.donetext; }
 					else { label.textContent = c.labeldown; time.textContent = SSO.formatDuration(left, { ceil: true }); }
 				} else { label.textContent = c.label; time.textContent = SSO.formatDuration(preview ? ms + 151000 : ms); }

@@ -427,6 +427,24 @@ export const URL_PARAMETER_GROUPS = Object.freeze([
             "description": "Custom first-time chatter row highlight color; 6-digit colors are shown with stronger shading automatically"
           },
           {
+            "key": "returninghighlight",
+            "displayName": "returninghighlight",
+            "aliases": [
+              "returninghighlight"
+            ],
+            "values": "boolean",
+            "description": "Highlight each returning viewer's first chat per platform per stream. Enable Highlight returning chatters in the popup and keep local history on."
+          },
+          {
+            "key": "returninghighlightcolor",
+            "displayName": "returninghighlightcolor",
+            "aliases": [
+              "returninghighlightcolor"
+            ],
+            "values": "hex/color",
+            "description": "Custom background color for returninghighlight"
+          },
+          {
             "key": "questionhighlightcolor",
             "displayName": "questionhighlightcolor",
             "aliases": [
@@ -2367,11 +2385,15 @@ export const URL_PARAMETER_GROUPS = Object.freeze([
           { "key": "ttslowlatency", "displayName": "Low latency", "aliases": ["ttslowlatency"], "values": "flag", "description": "Preload local neural speech and play audio as it becomes available." },
           { "key": "ttscatchup", "displayName": "Catch up", "aliases": ["ttscatchup"], "values": "flag", "description": "Speed up automatic chat by up to 15% while messages wait." },
           { "key": "ttshost", "displayName": "Generate in SSApp", "aliases": ["ttshost"], "values": "flag", "description": "Use the local neural model enabled in the desktop app for this session." },
+          { "key": "ttslearnphrases", "displayName": "Learn phrases", "aliases": ["ttslearnphrases"], "values": "flag", "description": "Save short repeated chat audio locally for reuse for up to 7 days." },
+          { "key": "ttsdiagnostics", "displayName": "Show diagnostics", "aliases": ["ttsdiagnostics"], "values": "flag", "description": "Display timing, device, cache and queue on the playback page." },
+          { "key": "ttsadaptive", "displayName": "Adaptive speed", "aliases": ["ttsadaptive"], "values": "flag", "description": "Group short Supertonic sentences under load without changing model settings." },
+          { "key": "ttsexpressive", "displayName": "Reactions", "aliases": ["ttsexpressive"], "values": "flag", "description": "Add Supertonic laughter, sighs and breaths to chat." },
           { "key": "ttssavephrases", "displayName": "Save greetings", "aliases": ["ttssavephrases"], "values": "flag", "description": "Reuse common local neural greetings after a restart." },
           { "key": "ttspronounce", "displayName": "Pronunciation", "aliases": ["ttspronounce"], "values": "text", "description": "Separate replacements with | and prefix sender names with @. Example brb=be right back | @jo_7=Joe." },
           { "key": "ttschatlimit", "displayName": "Chat queue", "aliases": ["ttschatlimit"], "values": "3, 10, 25", "description": "Keep only the latest waiting automatic chat reads. Omit to keep all." },
           { "key": "supertonicsetup", "displayName": "Supertonic setup", "aliases": ["supertonicsetup"], "values": "1", "description": "Show the Supertonic 3 license once in a browser running the model locally. Remove this option after setup." },
-          { "key": "supertoniclang", "displayName": "Supertonic language", "aliases": ["supertoniclang"], "values": "na or language code", "description": "Use na for mixed languages or a supported language code such as ja for Japanese with ttsprovider=supertonic." },
+          { "key": "supertoniclang", "displayName": "Supertonic language", "aliases": ["supertoniclang"], "values": "na, auto or language code", "description": "Use na for mixed speech, auto for local detection with fallback voices, or a language code such as ja for Japanese." },
           { "key": "supertonicvoice", "displayName": "Supertonic voice", "aliases": ["supertonicvoice"], "values": "F1 to F5, M1 to M5", "description": "Choose a voice for all supported languages. Defaults to F1." },
           { "key": "supertonicdevice", "displayName": "Supertonic device", "aliases": ["supertonicdevice"], "values": "auto, webgpu, wasm", "description": "Automatic, GPU or CPU. Use webgpu to require GPU acceleration." },
           { "key": "melovoice", "displayName": "MeloTTS language", "aliases": ["melovoice"], "values": "ja, ko, zh", "description": "Japanese, Korean or Mandarin with ttsprovider=melo." },

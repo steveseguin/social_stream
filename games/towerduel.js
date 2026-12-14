@@ -60,6 +60,7 @@
 	function finish(winner) {
 		var loser = rails[1 - winner.i], n, b;
 		winner.wins++;
+		if (window.SSNSound) SSNSound.cue("win");
 		over = { winner: winner, until: clock + 6.5, next: 0 };
 		for (n = 0; n < winner.crew.length; n++) K.award(winner.crew[n], 2, true);
 		for (n = 0; n < loser.blocks.length; n++) {

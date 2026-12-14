@@ -99,6 +99,7 @@
 				// The theme dresses the newcomer before anyone can see or update them.
 				if (T.join) T.join(c, msg, X);
 				crowd.push(c); byKey[p.key] = c;
+				if (window.SSNSound) SSNSound.cue(null, 2500);
 				crowd.sort(function (a, b) { return a.depth - b.depth; });
 				return c;
 			}
@@ -118,13 +119,21 @@
 				var o = partner || nearest(c, String(name || '').replace(/^@/, '')) || (name ? nearest(c, '') : null), mid, gap = T.gap || 34;
 				if (!o) return false;
 				mid = (c.x + o.x) / 2;
+				if (window.SSNSound) SSNSound.cue(kind === "highfive" ? "hi-five" : "bump", 1200);
 				c.act = o.act = kind; c.t = o.t = 0; c.until = o.until = 0; c.mate = o; o.mate = c; c.lead = true; o.lead = false;
 				c.tx = mid - (c.x < o.x ? 1 : -1) * gap; o.tx = mid + (c.x < o.x ? 1 : -1) * gap; c.speed = o.speed = 190;
 				c.met = o.met = c.both = o.both = c.done = o.done = false;
 				return true;
 			}
 			// A theme's own act: it lasts so many seconds and then the character goes back to idling.
-			function act(c, word, secs) { c.act = word; c.t = 0; c.until = X.clock + secs; }
+			function act(c, word, secs) {
+				c.act = word; c.t = 0; c.until = X.clock + secs;
+				if (window.SSNSound) {
+					var sounds = { dance:"party", flip:"jump", jump:"jump", beep:"robot", scan:"beep", zap:"zap", heart:"twinkle",
+						feed:"chomp", roar:"rumble", jet:"jet", float:"jet", warp:"warp", flag:"flag", pass:"bounce", highfive:"hi-five" };
+					if (Object.prototype.hasOwnProperty.call(sounds,word)) SSNSound.cue(sounds[word], 1200);
+				}
+			}
 			function emojiOf(text) { var m = EMOJI.exec(text); return m ? m[0] : ''; }
 			X.free = free; X.moving = moving; X.spot = spot; X.wander = wander; X.rest = rest; X.leave = leave; X.nearest = nearest; X.meet = meet; X.act = act;
 			X.find = function (key) { return byKey[key] || null; };
@@ -147,9 +156,9 @@
 				if (c.act === 'arrive') return;
 				kit = Object.prototype.hasOwnProperty.call(alias, cmd) ? alias[cmd] : cmd;
 				if (own[kit] !== 1 || skip.indexOf(kit) >= 0) kit = '';
-				if (kit === 'jump' && c.y >= 0 && free(c)) { c.vy = -(T.jump || 620); c.act = 'jump'; return; }
+				if (kit === 'jump' && c.y >= 0 && free(c)) { if (window.SSNSound) SSNSound.cue("jump", 850); c.vy = -(T.jump || 620); c.act = 'jump'; return; }
 				if (kit === 'wave' && free(c)) { c.act = 'wave'; c.t = 0; return; }
-				if (kit === 'dance' && free(c)) { c.act = 'dance'; c.t = 0; return; }
+				if (kit === 'dance' && free(c)) { if (window.SSNSound) SSNSound.cue("party", 1500); c.act = 'dance'; c.t = 0; return; }
 				if (kit === 'hug' && free(c)) { meet(c, 'hug', msg.arg); return; }
 				if (kit === 'duel' && free(c)) { if (X.clock - c.duelAt > 15 && meet(c, 'duel', msg.arg)) c.duelAt = X.clock; return; }
 				if (cmd) return;

@@ -353,6 +353,7 @@
 				if (stamp === lastTick) { return; }
 				var p = SSO.zonedParts(now, c.tz);
 				var minute = Math.floor(now.getTime() / 60000);
+				if (minute !== lastMinute && lastMinute !== -1 && p.m === 0 && p.s < 4 && window.SSNSound) SSNSound.cue("hour");
 				if (c.hourly && minute !== lastMinute && p.m === 0 && p.s < 4 && (!preview || lastMinute !== -1)) { strike(); }
 				lastTick = stamp;
 				lastMinute = minute;
@@ -563,6 +564,7 @@
 				if (left <= 0) {
 					if (finished) { return; }
 					finished = true;
+					if (lastSecond !== -1 && window.SSNSound) SSNSound.cue("time");
 					lastSecond = -1;
 					if (c.hideend) { el.style.opacity = "0"; return; }
 					if (units) { units.innerHTML = '<div class="tm-big">' + esc(c.endtext) + "</div>"; }
@@ -581,6 +583,7 @@
 				}
 				var second = Math.ceil(left / 1000);
 				if (second === lastSecond) { return; }
+				if (second <= 3 && lastSecond !== -1 && window.SSNSound) SSNSound.cue("tick");
 				lastSecond = second;
 				if (units) {
 					var p = SSO.splitDuration(left);

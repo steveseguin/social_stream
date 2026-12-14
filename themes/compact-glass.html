@@ -193,6 +193,8 @@ body.light .name-pill { background: rgba(0,0,0,0.10); }
     text-overflow: ellipsis;
     max-width: 12em;
 }
+/* Leave room for Merienda descenders inside the clipped row. */
+body.merienda .name { line-height: 1.55; }
 .source-icon { width: 0.82em; height: 0.82em; vertical-align: -1px; margin-right: 3px; opacity: 0.9; object-fit: contain; }
 .badge {
     display: inline-flex;
@@ -219,6 +221,9 @@ body.light .name-pill { background: rgba(0,0,0,0.10); }
 }
 .timestamp { font-size: 0.72em; opacity: 0.55; margin-right: 6px; font-variant-numeric: tabular-nums; }
 .membership { color: #ffd34d; font-weight: 600; font-size: 0.76em; margin-right: 4px; }
+body.light:not(.liquid-cards) .membership { color: #301c01; }
+body.light:not(.liquid-cards) .donation { color: #002b14; }
+.kinetic-phase.light .paid .membership { color: var(--foil); }
 .text { font-size: 0.9em; }
 .text.event-text { font-style: italic; opacity: 0.95; }
 .text img,
@@ -300,6 +305,7 @@ body.ultra .content-img {
         <div id="spacer" style="height: 2200px; width: 100%;"></div>
     </div>
 </div>
+<script src="../shared/config/chat-overlay-style.js?v=6"></script>
 <script>
     var urlParams = new URLSearchParams(window.location.search);
     var SERVER_EXCLUSIVE_TRANSPORT_VERSION = "3.52.0";
@@ -360,6 +366,8 @@ body.ultra .content-img {
     if (homepageStyle && urlParams.get("motion") === "off") motionQuery = "all";
     if (timberStyle) motionQuery = urlParams.get("physics") === "0" ? "all" : "not all";
     if (studioStyle && (urlParams.get("motion") === "off" || urlParams.get("chatart") === "still")) motionQuery = "all";
+    var chatMotion = urlParams.get("chatmotion");
+    if (chatMotion === "off") motionQuery = "all";
     var reducedCardMotion = stackedCards && window.matchMedia(motionQuery);
     var cardSlide;
     if (stackedCards) document.body.classList.add("liquid-cards", glassStyle);
@@ -397,6 +405,7 @@ body.ultra .content-img {
                 encodeURIComponent(safeFamily).replace(/%20/g, "+") + ":wght@400;500;600;700&display=swap";
             document.head.appendChild(gf);
             document.body.classList.add("custom-chat-font");
+            if (safeFamily === "Merienda") document.body.classList.add("merienda");
             document.body.style.fontFamily = "'" + safeFamily +
                 "', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif";
         }
@@ -478,7 +487,8 @@ body.ultra .content-img {
     const requestedLimit = urlParams.has("limit") ? parseInt(urlParams.get("limit")) : defaultLimit;
     const MAX_MESSAGES = stackedCards && !(requestedLimit > 0) ? defaultLimit : requestedLimit;
     var kinetic = kineticStyle && createKineticChat(glassStyle, chatContainer, messageListWrapper, reducedCardMotion, reversed);
-    var kineticPreview = kinetic && urlParams.has("preview") && !urlParams.get("session");
+    var galleryPreview = urlParams.get("preview") === "gallery" && !urlParams.has("session");
+    var kineticPreview = !galleryPreview && kinetic && urlParams.has("preview") && !urlParams.get("session");
     var studio = null;
     var studioPreview = studioStyle && urlParams.has("preview") && !urlParams.get("session");
     if (studioStyle) {
@@ -492,7 +502,17 @@ body.ultra .content-img {
                     delete row.studioPayload;
                 }
             });
-            if (studioPreview) studio.preview(addMessageToOverlay);
+            if (studioPreview) {
+                if (galleryPreview) {
+                    var index = 0;
+                    studio.preview(function (data) {
+                        data.chatimg = "../media/user" + (index++ % 3 + 1) + ".jpg";
+                        if (index % 3 === 2) data.chatbadges = ["../icons/bot.png"];
+                        if (index % 3 === 1) { data.bot = true; data.chatname = "GuideBot"; }
+                        addMessageToOverlay(data, "preview");
+                    });
+                } else studio.preview(addMessageToOverlay);
+            }
         };
         document.head.appendChild(studioScript);
     }
@@ -529,11 +549,14 @@ body.ultra .content-img {
         return (h < 10 ? "0" + h : h) + ":" + (m < 10 ? "0" + m : m);
     }
 
+    var refittingChat = false;
     function updateProximityFade() {
         const messages = getOverlayMessages();
         if (messages.length === 0) { requestAnimationFrame(updateProximityFade); return; }
         const containerRect = chatContainer.getBoundingClientRect();
         const fadeDistance = PROXIMITY_FADE_DISTANCE;
+        // In a short source the newest row alone can reach the default fade zone.
+        const newest = reversed ? messages[0] : messages[messages.length - 1];
         messages.forEach(function (message) {
             if (!message.isConnected) { return; }
             if (fadeDistance <= 0) {
@@ -547,9 +570,11 @@ body.ultra .content-img {
                 ? (containerRect.bottom - rect.bottom)
                 : (rect.top - containerRect.top);
             const fadeStarted = message.dataset.proximityFadeStarted === 'true';
-            if (distanceFromEdge <= fadeDistance) {
+            if (distanceFromEdge <= fadeDistance && (message !== newest || urlParams.has("fadezone"))) {
                 if (!fadeStarted) {
-                    message.dataset.proximityFadeStarted = 'true';
+                    // A temporary resize shouldn't retire rows as if new chat had scrolled them away.
+                    if (!refittingChat) message.dataset.proximityFadeStarted = 'true';
+                    if (message.classList.contains('proximity-fading')) return;
                     message.classList.add('proximity-fading');
                     message.style.setProperty('--scroll-opacity', '0');
                 }
@@ -568,16 +593,22 @@ body.ultra .content-img {
         requestAnimationFrame(updateProximityFade);
     }
 
+    if (!stackedCards && window.watchChatOverlaySize) {
+        watchChatOverlaySize(messageListWrapper, adjustMessageWrapperScroll);
+    }
+
     // A downloaded font can wrap messages after their first layout.
     if (urlParams.get("fontfamily") && document.fonts && document.fonts.addEventListener) {
         document.fonts.addEventListener("loadingdone", adjustMessageWrapperScroll);
     }
 
-    function adjustMessageWrapperScroll(fontEvent) {
-        if (reversed || stackedCards) return;
+    function adjustMessageWrapperScroll(layoutEvent) {
+        if (stackedCards) return;
+        refittingChat = !!layoutEvent;
+        if (reversed) return;
         requestAnimationFrame(function () {
             // Keep the same bottom gap after the entry animation stops contributing to scrollHeight.
-            const wrapperScrollHeight = fontEvent
+            const wrapperScrollHeight = layoutEvent || urlParams.get("chatmotion") === "off"
                 ? Math.max(messageListWrapper.scrollHeight, messageListWrapper.offsetHeight + 16)
                 : messageListWrapper.scrollHeight;
             const containerClientHeight = chatContainer.clientHeight;
@@ -853,10 +884,15 @@ body.ultra .content-img {
         messageDiv.receivedAt = Date.now();
 
         var nameColor = sanitizeRelayCssColor(data.nameColor);
-        if (!nameColor && typeof getColorFromType === 'function' && data.type) {
-            try { nameColor = getColorFromType(data.type); } catch (e) {}
+        if (!nameColor) {
+            if (typeof getColorFromType === 'function' && data.type) {
+                try { nameColor = getColorFromType(data.type); } catch (e) {}
+            }
+            if (!nameColor) { nameColor = "#9fd0ff"; }
+            if (!stackedCards && urlParams.has("light") && typeof lightChatNameColor === "function") {
+                nameColor = lightChatNameColor(nameColor, 18);
+            }
         }
-        if (!nameColor) { nameColor = "#9fd0ff"; }
 
         var avatarSrc = showAvatar ? sanitizeRelayUrl(data.chatimg, true) : "";
         var safeType = String(data.type || "").replace(/[^a-zA-Z0-9_-]/g, "");
@@ -952,19 +988,19 @@ body.ultra .content-img {
             if (kinetic && donation) frames.push({ transform: "translateY(" + (reversed ? 7 : -7) + "px)", offset: .65 });
             frames.push({ transform: "none" });
             cardSlide = messageListWrapper.animate(frames,
-                { duration: kinetic && donation ? 460 : 360, easing: "cubic-bezier(.22,.75,.22,1)" });
+                { duration: chatMotion === "fast" ? 160 : chatMotion === "slow" ? 620 : kinetic && donation ? 460 : 360, easing: "cubic-bezier(.22,.75,.22,1)" });
         }
         adjustMessageWrapperScroll();
     }
     // --- WebRTC bridge (hidden VDO.Ninja iframe) ---
     var homepagePreview = homepageStyle && urlParams.has("preview") && !urlParams.get("session");
-    if (homepagePreview) {
+    if (homepagePreview || (galleryPreview && !studioStyle)) {
         var sample = document.createElement("script");
-        sample.src = "../docs/js/chat-demo.js";
-        sample.onload = function () { window.previewHomepageChat(addMessageToOverlay); };
+        sample.src = "../docs/js/chat-demo.js?v=gallery2";
+        sample.onload = function () { window.previewHomepageChat(addMessageToOverlay, galleryPreview); };
         document.head.appendChild(sample);
     } else if (studioPreview) {
-        document.body.classList.add("studio-preview");
+        if (!galleryPreview) document.body.classList.add("studio-preview");
     } else if (kineticPreview) {
         document.body.classList.add("kinetic-preview");
         kinetic.preview(addMessageToOverlay);
@@ -1004,7 +1040,7 @@ body.ultra .content-img {
             }
         });
     }
-    if (!homepagePreview && !kineticPreview && !studioPreview && (urlParams.has("server") || urlParams.has("server2"))) {
+    if (!galleryPreview && !homepagePreview && !kineticPreview && !studioPreview && (urlParams.has("server") || urlParams.has("server2"))) {
         serverURL = urlParams.get("server") || urlParams.get("server2") || serverURL;
         socketserver = new WebSocket(serverURL);
         setupSocket();

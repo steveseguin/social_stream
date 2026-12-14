@@ -155,6 +155,7 @@
 						bubble.textContent = msgs[i];
 						fitBubble();
 						bubble.className = "cat-bubble on";
+						if (window.SSNSound) SSNSound.cue("chirp", 2000);
 						i = (i + 1) % msgs.length;
 					}, 300);
 				};
@@ -164,6 +165,7 @@
 			if (c.pose === "peek" && c.peekaboo) {
 				box.className = "cat-box hidden";
 				var peek = function () {
+					if (window.SSNSound) SSNSound.cue("paw");
 					box.className = "cat-box";
 					setTimeout(function () { box.className = "cat-box hidden"; }, 6000);
 				};

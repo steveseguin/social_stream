@@ -96,6 +96,7 @@
 	var VOLUME_FIELD = { key: "volume", label: "Sound volume", type: "range", group: "Sound", default: 0.8, min: 0, max: 1, step: 0.05 };
 	function playSound(id, vol, ctx) {
 		if (!id || (ctx && ctx.preview)) { return; }
+		if (id.indexOf("studio-") === 0 && window.SSNSound) { SSNSound.clip(id,vol); return; }
 		if (!SOUND_CLIPS.some(function (s) { return s[0] === id; })) { return; }
 		try {
 			var a = new Audio(SSO.assetBase() + "audio/catalog/" + id + ".mp3");
@@ -1265,6 +1266,7 @@
 			function update() {
 				var left = end == null ? 1 : end - Date.now();
 				var shut = c.state === "closed" || (c.state === "auto" && end != null && left <= 0);
+				if (closed === false && shut && window.SSNSound) SSNSound.cue("time");
 				if (shut !== closed) { closed = shut; el.className = "gw l-" + c.layout + (closed ? " closed" : " mo-live"); }
 				time.style.visibility = end == null ? "hidden" : "";
 				if (c.layout !== "tall") { time.style.display = end == null && !closed ? "none" : ""; }

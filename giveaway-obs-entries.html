@@ -153,6 +153,7 @@
             display: none !important;
         }
     </style>
+    <script data-game="drawresult" src="shared/overlay-audio.js?v=1"></script>
 </head>
 <body>
     <div class="status-indicator" id="status-indicator"></div>
@@ -797,6 +798,7 @@
             }
             var winnerDisplay = document.getElementById('winner-display');
             document.getElementById('winner-name').textContent = winnerData.name;
+            if (window.SSNSound) SSNSound.cue("champion", 2000);
             winnerDisplay.style.display = 'block';
             launchConfetti(currentTheme.palette);
             setTimeout(function () {

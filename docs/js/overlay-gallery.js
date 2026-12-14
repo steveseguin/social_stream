@@ -17,6 +17,25 @@
   var dialog = document.getElementById('gallery-lightbox');
   var close = document.getElementById('gallery-close');
   var lastFocus = null;
+  // Leave room for the fixed header and any wrapped rows of sticky filters
+  // when the browser scrolls a focused card action into view.
+  var header = document.querySelector('.site-header');
+  var controls = document.querySelector('.gallery-controls');
+  var inset = 0;
+  function measureToolbar() {
+    inset = getComputedStyle(header).position === 'fixed' ? header.getBoundingClientRect().height : 0;
+    var filtersHeight = getComputedStyle(controls).position === 'sticky' ? controls.getBoundingClientRect().height : 0;
+    inset += filtersHeight;
+    document.documentElement.style.setProperty('--gallery-filters-height', filtersHeight + 'px');
+    if (inset) inset += 6;
+    document.documentElement.style.setProperty('--gallery-inset', inset + 'px');
+  }
+  measureToolbar();
+  if (window.ResizeObserver) {
+    var toolbarObserver = new ResizeObserver(measureToolbar);
+    toolbarObserver.observe(header);
+    toolbarObserver.observe(controls);
+  } else window.addEventListener('resize', measureToolbar);
   var category = 'all';
   var theme = document.getElementById('gallery-theme');
   var matching = document.getElementById('gallery-matching');
@@ -37,9 +56,17 @@
     if (!collections[key]) collections[key] = Object.create(null);
     collections[key][card.dataset.kind] = card;
   });
+  var imported = null;
   function overlayURL(card, still) {
-    var url = new URL(sourceURL('../' + card.dataset.path));
+    var url = imported && card === imported.card && imported.base
+      ? new URL(card.dataset.path, imported.base)
+      : new URL(sourceURL('../' + card.dataset.path));
     if (card.customSettings) url.search = card.customSettings.toString();
+    if (card.liveSettings) {
+      // Retain an explicit window flag from the pasted link only once.
+      if (card.liveSettings.has('transparent')) url.searchParams.delete('transparent');
+      card.liveSettings.forEach(function (value, key) { url.searchParams.append(key, value); });
+    }
     url.searchParams.set('session', session.value.trim());
     if (password.value) url.searchParams.set('password', password.value);
     if (still) url.searchParams.set('staticart', '');
@@ -241,17 +268,26 @@
   });
   search.addEventListener('input', filterCards);
   if (eventLayout) eventLayout.addEventListener('change', function () { category = eventLayout.value ? 'alerts' : category; filterCards(); });
-  function updateLinks() {
+  function updateLinks(editedCard) {
     copyResult.hidden = true;
     copyValue.value = '';
-    cards.forEach(function (card) {
+    (editedCard && editedCard.customSettings ? [editedCard] : cards).forEach(function (card) {
       var link = card.querySelector('.gallery-open');
       if (!session.value.trim()) { link.href = '#gallery-setup'; return; }
       link.href = overlayURL(card);
     });
     updateSetLinks();
   }
-  session.addEventListener('input', updateLinks);
+  session.addEventListener('input', function () {
+    // Session setup can be filled while a card is still asking for an ID.
+    // Leave an in-progress card entry alone.
+    if (pendingAction && session.value.trim() && !sessionForm.elements.session.value &&
+        (!sessionForm.elements.password.value || sessionForm.elements.password.value === password.value)) {
+      if (sessionForm.contains(document.activeElement)) cancelSessionForm();
+      else closeSessionForm();
+    }
+    updateLinks();
+  });
   password.addEventListener('input', updateLinks);
   cards.forEach(function (card) {
     var copy = card.querySelector('.gallery-copy');
@@ -298,9 +334,18 @@
     var star = window.overlayFavouriteButton && window.overlayFavouriteButton(favouriteItem);
     if (star) card.appendChild(star.button);
     if (!variant) return;
+    var selected = variant.options[variant.selectedIndex];
     variant.addEventListener('change', function () {
       if (card.contains(pendingAction)) closeSessionForm();
       var option = variant.options[variant.selectedIndex];
+      // Each variant has its own preset parameters and edits.
+      selected.editSettings = card.editSettings;
+      selected.customSettings = card.customSettings;
+      selected.liveSettings = card.liveSettings;
+      card.editSettings = option.editSettings;
+      card.customSettings = option.customSettings;
+      card.liveSettings = option.liveSettings;
+      selected = option;
       var image = option.getAttribute('data-image');
       card.dataset.path = option.value;
       var share = card.querySelector('.gallery-share');
@@ -331,12 +376,34 @@
     dialog: dialog, stage: stage, cards: cards, session: session, password: password,
     sourceURL: sourceURL, overlayURL: overlayURL, updateLinks: updateLinks, copyLink: copyLink, copySelectedText: copySelectedText
   });
-  function closeDialog() {
+  function hideDialog() {
     if (customizer) customizer.close();
+    if (imported) {
+      var saved = imported;
+      imported = null;
+      session.value = saved.session;
+      password.value = saved.password;
+      session.removeAttribute('data-imported');
+      if (saved.filled) session.setAttribute('data-ssn-filled', '');
+      session.dispatchEvent(new Event('input'));
+      saved.card.editSettings = saved.edit;
+      saved.card.customSettings = saved.custom;
+      saved.card.liveSettings = saved.live;
+      updateLinks();
+    }
     stage.textContent = '';
     dialog.hidden = true;
     document.body.style.overflow = '';
     if (lastFocus) lastFocus.focus();
+  }
+  function closeDialog() {
+    hideDialog();
+    var fragment = new URLSearchParams(location.hash.slice(1));
+    if (fragment.has('edit')) {
+      fragment.delete('edit');
+      fragment.delete('gamechat');
+      history.replaceState(null, '', location.pathname + location.search + '#' + fragment);
+    }
   }
   Array.prototype.forEach.call(document.querySelectorAll('[data-screenshot], [data-sample]'), function (link) {
     link.addEventListener('click', function (event) {
@@ -348,6 +415,8 @@
       var sample = card.querySelector('[data-sample]');
       var customize = card.hasAttribute('data-customize');
       var title = card.querySelector('h2').textContent;
+      var variant = card.querySelector('.gallery-variant select');
+      if (variant) title += ' / ' + variant.options[variant.selectedIndex].textContent;
       var image = document.getElementById('gallery-full-image');
       image.hidden = !!sample || customize;
       sampleActions.hidden = !sample && !customize;
@@ -406,15 +475,45 @@
   updateLinks();
   search.value = new URLSearchParams(window.location.search).get('search') || search.value;
   filterCards();
+  var importBox = document.getElementById('gallery-import');
+  var importInput = document.getElementById('gallery-import-url');
+  var importStatus = document.getElementById('gallery-import-status');
+  document.getElementById('gallery-import-form').onsubmit = function (event) {
+    event.preventDefault();
+    editLink(importInput.value);
+  };
+  function editLink(text) {
+    var preset = ChatOverlayEditor.parseLink(text);
+    if (!preset || !openPreset(preset.path, new URLSearchParams('edit=1'), preset)) {
+      importBox.open = true;
+      importStatus.textContent = 'Paste a Compact, Vertical or Spotlight chat link that supports Customize.';
+      importInput.focus();
+      return;
+    }
+    importBox.open = false;
+    importInput.value = '';
+    importStatus.textContent = '';
+  }
   function openFavourite() {
-    var path = new URLSearchParams(location.hash.slice(1)).get('overlay');
+    var fragment = new URLSearchParams(location.hash.slice(1));
+    if (fragment.has('import')) {
+      var source = fragment.get('import');
+      history.replaceState(null, '', location.pathname + location.search);
+      editLink(source);
+      return;
+    }
+    openPreset(fragment.get('overlay'), fragment);
+  }
+  function openPreset(path, fragment, preset) {
     if (!path) return;
     var card = cards.find(function (entry) {
       if (entry.dataset.path === path) return true;
       var options = entry.querySelectorAll('.gallery-variant option');
       return Array.prototype.some.call(options, function (option) { return option.value === path; });
     });
-    if (!card) return;
+    if (!card || (preset && card.dataset.customize !== 'chat')) return;
+    // A history navigation can change the variant underneath an open editor.
+    if (!dialog.hidden) hideDialog();
     var variant = card.querySelector('.gallery-variant select');
     if (variant && variant.value !== path) {
       variant.value = path;
@@ -426,8 +525,58 @@
       if (eventLayout) eventLayout.value = '';
       filterCards();
     }
-    card.querySelector('.gallery-copy').focus({preventScroll: true});
-    card.scrollIntoView({block: 'center'});
+    var copy = card.querySelector('.gallery-copy');
+    copy.focus({preventScroll: true});
+    // On short screens show the preset name with its actions whenever they fit.
+    var space = window.innerHeight - inset;
+    var heading = card.querySelector('h2');
+    var titleTop = heading.getBoundingClientRect().top;
+    if (card.getBoundingClientRect().bottom - titleTop <= space) {
+      card.scrollIntoView({block: card.offsetHeight > space ? 'end' : 'center'});
+    } else if (copy.getBoundingClientRect().bottom - titleTop <= space - 6) {
+      heading.scrollIntoView({block: 'start'});
+    } else copy.scrollIntoView({block: 'center'});
+    // Ordinary shared presets still scroll to the card. The popup can also
+    // request the editor, with its current options kept out of public links.
+    if (fragment.get('edit') !== '1' || !dialog.hidden) return;
+    if (fragment.has('settings')) {
+      var options = fragment.get('settings');
+      fragment.delete('settings');
+      history.replaceState({chatPreset: path, settings: options}, '', location.pathname + location.search + '#' + fragment);
+    }
+    if (preset) {
+      // Keep the pasted connection local to this editor, even when SSN fills the gallery session.
+      imported = {card: card, session: session.value, password: password.value, edit: card.editSettings,
+        custom: card.customSettings, live: card.liveSettings, base: preset.base, filled: session.hasAttribute('data-ssn-filled')};
+      session.setAttribute('data-imported', '');
+      session.removeAttribute('data-ssn-filled');
+      session.value = preset.params.get('session') || preset.params.get('room') || '';
+      password.value = preset.params.get('password') || '';
+      session.dispatchEvent(new Event('input'));
+    }
+    if (card.dataset.customize === 'chat' && (preset || (history.state && history.state.chatPreset === path))) {
+      var saved = preset ? preset.params : ChatOverlayEditor.settings(new URLSearchParams(history.state.settings), true);
+      ChatOverlayEditor.normalizeChatOptions(path, saved);
+      var display = ChatOverlayEditor.settings(saved, false);
+      var live = new URLSearchParams();
+      saved.forEach(function (value, key) {
+        if (['session', 'room', 'password', 'preview', 'demo'].indexOf(key) !== -1) return;
+        if (key === 'transparent' && ChatOverlayEditor.needsTransparentWindow(display.get('chatpagebg'))) return;
+        if (!display.has(key)) live.append(key, value);
+      });
+      card.editSettings = null;
+      // An imported URL already includes its preset flags, including any explicit value for ultra.
+      card.customSettings = new URLSearchParams(preset ? '' : new URL(path, location.href).search);
+      display.forEach(function (value, key) {
+        // The overlay reads the first occurrence of each display option.
+        if (!card.customSettings.has(key)) card.customSettings.set(key, value);
+      });
+      ChatOverlayEditor.background(card.customSettings, display.get('chatpagebg'));
+      card.liveSettings = live;
+      updateLinks(card);
+    }
+    card.querySelector('.gallery-preview').click();
+    return true;
   }
   var shelf = document.getElementById('overlay-favourites');
   if (!shelf) return;
@@ -439,5 +588,8 @@
     }
   });
   window.addEventListener('hashchange', openFavourite);
-  openFavourite();
+  // Capture the tab's session after gallery-session.js has populated the fields.
+  if (new URLSearchParams(location.hash.slice(1)).has('import')) {
+    document.addEventListener('DOMContentLoaded', openFavourite);
+  } else openFavourite();
 })();

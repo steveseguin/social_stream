@@ -13,6 +13,7 @@
     <meta property="og:description" content="Paint a collaborative pixel canvas with chat coordinates.">
     <meta name="description" content="Paint a collaborative pixel canvas with chat coordinates.">
     <meta name="robots" content="noindex">
+<script data-game="pixelbattle" src="../shared/overlay-audio.js?v=1"></script>
 <script src="../js/local-server-url.js"></script>
 
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -527,6 +528,7 @@
 
         // Create paint effect
         function createPaintEffect(x, y, color) {
+            if (window.SSNSound) SSNSound.cue("splat", 1350);
             const position = cellPosition(x, y);
             const effect = document.createElement('div');
             effect.className = 'paint-pop';
@@ -546,6 +548,7 @@
         // Create collaboration burst (at most one every few seconds so a busy canvas stays readable)
         let lastCollaborationBurst = 0;
         function createCollaborationBurst(x, y) {
+            if (window.SSNSound) SSNSound.cue("party", 1350);
             const now = Date.now();
             if (now - lastCollaborationBurst < 3000) return;
             lastCollaborationBurst = now;

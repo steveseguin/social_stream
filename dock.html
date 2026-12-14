@@ -85,6 +85,8 @@
 				--member-bgcolor-bubble-odd: #060c16d1;
 
 				--firstime-bgcolor: #976b6b4f;
+				--returning-bgcolor: #14b8a65c;
+				--returning-stripe: #14b8a6;
 
 				--special-bgcolor: #0f2bfd33;
 				--special-bgcolor-odd: #273de433;
@@ -1643,6 +1645,10 @@
 				background-color: var(--firstime-bgcolor);
 			}
 
+			.highlight-chat.returning:not(.member):not(.dono-highlight):not(.special):not(.special-highlight) {
+				background-color: var(--returning-bgcolor);
+			}
+
 			.dono-highlight {
 				background-color: var(--donation-bgcolor);
 			}
@@ -1742,6 +1748,9 @@
 			body.chatcards .highlight-chat.firsttime {
 				background-image: linear-gradient(var(--firstime-bgcolor), var(--firstime-bgcolor));
 			}
+			body.chatcards .highlight-chat.returning:not(.member):not(.dono-highlight):not(.special):not(.special-highlight) {
+				background-image: linear-gradient(var(--returning-bgcolor), var(--returning-bgcolor));
+			}
 			body.chatcards .highlight-chat.dono-highlight,
 			body.chatcards .highlight-chat.dono-highlight.odd:not(.expand) {
 				background-color: var(--donation-bgcolor-bubble);
@@ -1749,6 +1758,14 @@
 			body.chatcards .highlight-chat.special,
 			body.chatcards .highlight-chat.special.odd:not(.expand) {
 				background-color: var(--special-bgcolor-bubble);
+			}
+
+			/* Keep donation, member and question shading visible on a welcome. */
+			body .highlight-chat.returning.member,
+			body .highlight-chat.returning.dono-highlight,
+			body .highlight-chat.returning.special,
+			body .highlight-chat.returning.special-highlight {
+				box-shadow: inset 4px 0 var(--returning-stripe);
 			}
 
 			.donationAmount {
@@ -3960,9 +3977,19 @@
 				// These exact window CustomEvent names are documented OBS obs-browser JS bindings.
 				// They are emitted by OBS, not made-up browser DOM events.
 				window.addEventListener("obsStreamingStarted", function() {
+					if (highlightReturning) {
+						if (streamChatters) streamChatters.clear();
+						chatReloadAt = 0;
+						obsChatStart = Math.round(Date.now() / 1000);
+						try { sessionStorage.setItem("chatStart:" + roomID, obsChatStart); } catch (e) {}
+					}
 					emitObsBrowserSourceEvent("stream_started", "obsStreamingStarted", { outputActive: true });
 				});
 				window.addEventListener("obsStreamingStopped", function() {
+					if (highlightReturning) {
+						obsChatStart = 0;
+						try { sessionStorage.removeItem("chatStart:" + roomID); } catch (e) {}
+					}
 					emitObsBrowserSourceEvent("stream_stopped", "obsStreamingStopped", { outputActive: false });
 				});
 				window.addEventListener("obsRecordingStarted", function() {
@@ -4592,6 +4619,55 @@
 				throw new Error('Invalid session ID');
 			}
 			
+			var highlightReturning = urlParams.has("returninghighlight") ? highlightReturningChatter : null;
+			var streamChatters = null;
+			var lastDockChatAt = 0;
+			var fallbackChatStart = 0;
+			var obsChatStart = 0;
+			var chatReloadAt = 0;
+			if (highlightReturning) {
+				applyHighlightBackgroundColor("returninghighlightcolor", "--returning-bgcolor", "--returning-stripe");
+				// Keep just the stream start across an OBS Dock refresh, never the viewer list.
+				if (window.obsstudio) {
+					try { obsChatStart = Number(sessionStorage.getItem("chatStart:" + roomID)) || 0; } catch (e) {}
+					if (obsChatStart) chatReloadAt = Math.round(Date.now() / 1000);
+				}
+			}
+
+			function highlightReturningChatter(node, data, rawName) {
+				var returning = data.meta && data.meta.returningChatter;
+				if (returning === false || (!returning && !data.firsttime && !data.lastactivity)) return;
+				if (!rawName || typeof data.chatmessage !== "string" || !data.chatmessage.trim() || (data.event && !data.hasDonation) || data.type === "captions" ||
+					data.bot || data.host || data.reflection || data.history || data.replay || data.reload) return;
+
+				if (returning === true) {
+					if (!data.firsttime) node.classList.add("returning");
+					return;
+				}
+
+				// Older hosts and manual Dock links may only supply firsttime/lastactivity.
+				if (!streamChatters) streamChatters = new Set();
+				var now = Date.now();
+				// Without an OBS start signal, a quiet Dock can span several broadcasts.
+				if (!obsChatStart && now - lastDockChatAt >= 8 * 60 * 60 * 1000) {
+					streamChatters.clear();
+					fallbackChatStart = Math.round(now / 1000);
+				}
+				lastDockChatAt = now;
+
+				var id = data.userid != null ? String(data.userid).trim() : "";
+				var key = data.type + (id ? ":id:" + id : ":name:" + String(data.username || rawName).trim().toLowerCase());
+				if (streamChatters.has(key)) return;
+				// Count newcomers too, so their second message cannot get a returning highlight.
+				streamChatters.add(key);
+				if (streamChatters.size > 2048) streamChatters.delete(streamChatters.values().next().value);
+				if (data.firsttime || !Number.isFinite(data.lastactivity) || data.lastactivity <= 0) return;
+				// Prior activity covers a refresh and identities evicted from the bounded cache.
+				var start = obsChatStart || fallbackChatStart;
+				if (start && data.lastactivity >= start && (data.lastactivity <= chatReloadAt || streamChatters.size === 2048)) return;
+				node.classList.add("returning");
+			}
+
 			var password = "false";
 			if (urlParams.has("password")) {
 				password = urlParams.get("password") || "false";
@@ -5065,6 +5141,11 @@
 			}
 
 			var reversed = false;
+
+			// Check the scroll mode before reading row heights or scroll dimensions that can force layout.
+			function canAutoScroll() {
+				return forceAutoscroll || (!manualScrollMode && !reversed);
+			}
 
 			function shouldAutoScrollToBottom(scrollHeight, scrollTop, clientHeight, threshold) {
 				if (forceAutoscroll) {
@@ -6633,8 +6714,7 @@
 
 			if (alignbottom || fadetop) {
 				const scrollOutputToBottom = () => {
-					if (reversed && !forceAutoscroll) {
-					} else {
+					if (canAutoScroll()) {
 						var delta = 0;
 						if (getById("output").lastChild) {
 							delta = parseInt(getById("output").lastChild.clientHeight);
@@ -6657,8 +6737,7 @@
 				}, true);
 			} else {
 				const ro = new ResizeObserver(entries => {
-					if (reversed && !forceAutoscroll) {
-					} else {
+					if (canAutoScroll()) {
 						var delta = 0;
 						if (getById("output").lastChild) {
 							delta = parseInt(getById("output").lastChild.clientHeight);
@@ -7832,6 +7911,9 @@
 						}
 						// These arrived live while browsing history, even if recentHistory already rendered them.
 						if (node) {
+							if (typeof highlightReturning === "function" && !deletedDockMessages.has(msg)) {
+								highlightReturning(node, msg, node.dataset.chatname);
+							}
 							if (showDeleted && deletedDockMessages.has(msg)) markDeletedMessage(node);
 							queueMessageIfRequested(node, node.rawContents);
 						}
@@ -8617,6 +8699,7 @@
 
 			// Keep speech pause state with buffered chat without changing message payloads.
 			var dockTtsArrivals = new WeakMap();
+			var liteTestSenders = urlParams.has("litetest") ? new WeakMap() : null;
 			function rememberDockTtsArrival(data, original) {
 				if (TTS.ttscommand && data && typeof data === "object" && !dockTtsArrivals.has(data)) {
 					var serial = original && dockTtsArrivals.has(original) ? dockTtsArrivals.get(original) : (TTS.paused ? -1 : TTS.pauseSerial);
@@ -9965,6 +10048,10 @@
 								if (dockReactionLayers && isDockReaction(remotePayload)) {
 									displayDockReaction(remotePayload, dockReactionLayers.get(room));
 									return;
+								}
+								if (liteTestSenders && remotePayload && remotePayload.raw && remotePayload.raw.test === true &&
+									/^test-\d+-\d+$/.test(remotePayload.id) && iframe.connectedPeers[e.data.UUID] === "SocialStream") {
+									liteTestSenders.set(remotePayload, { frame: iframe, peer: e.data.UUID });
 								}
 								var remoteExecution = executeRemoteControlDockRequest(remotePayload);
 								if (!remoteExecution.skip && isVersionedRemoteControlRequest(remotePayload) && remotePayload.get) {
@@ -11388,7 +11475,7 @@
 						node.remove();
 					}
 				}
-				if (!(reversed && !forceAutoscroll)) {
+				if (canAutoScroll()) {
 					if (alignbottom || fadetop) {
 						if (shouldAutoScrollToBottom(getById("output").scrollHeight, getById("output").scrollTop, getById("output").clientHeight, autoScrollCatch)) {
 							jumptoBottom2()
@@ -13353,6 +13440,11 @@
 						node.classList.add("vip");
 					}
 					
+					if (data.meta && data.meta.follower === true) {
+						node.classList.add("follower");
+						node.dataset.follower = "true";
+					}
+
 					if (mod){
 						node.classList.add("mod");
 						node.dataset.mod = "true";
@@ -13434,6 +13526,9 @@
 						node.classList.add("member");
 					}
 					
+					if (highlightReturning && !reloaded && !suppressChatSideEffects) {
+						highlightReturning(node, data, rawName);
+					}
 					if (data.firsttime && highlightFirstTimers) {
 						node.classList.add("firsttime");
 					}
@@ -13542,6 +13637,12 @@
 					if (!node.classList.contains("hidden")) {
 						var style = window.getComputedStyle(node);
 						if (style.visibility !== "hidden" && style.display !== "none") {
+							// Only confirm a new Lite preview to the peer that sent it.
+							if (liteTestSenders && liteTestSenders.has(data) && !reloaded && node.isConnected) {
+								var sender = liteTestSenders.get(data);
+								liteTestSenders.delete(data);
+								sender.frame.contentWindow.postMessage({ sendData: { liteTestRendered: data.id }, type: "rpcs", UUID: sender.peer }, "*");
+							}
 							if (odd) {
 								if (bubble && largeavatar) {
 									node.querySelector(".hl-rightside").classList.add("odd");

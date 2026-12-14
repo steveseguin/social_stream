@@ -13,6 +13,7 @@
     <meta property="og:description" content="Paint territory for your chosen color team.">
     <meta name="description" content="Paint territory for your chosen color team.">
     <meta name="robots" content="noindex">
+<script data-game="colorwars" src="../shared/overlay-audio.js?v=1"></script>
 <script src="../js/local-server-url.js"></script>
 
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -461,6 +462,7 @@
     }
 
     function createSplash(x, y, color, radius) {
+        if (window.SSNSound) SSNSound.cue("ink", 1350);
         if (rings.length < 30) {
             rings.push({ x: x, y: y, radius: radius, color: color, life: 1 });
         }
@@ -741,6 +743,7 @@
     }
 
     function endRound() {
+        if (window.SSNSound) SSNSound.cue("finish", 1350);
         gameActive = false;
 
         const scores = updateScores();

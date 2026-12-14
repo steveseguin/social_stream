@@ -390,6 +390,7 @@
 		m.x = p.x + nx * min; m.y = p.y + ny * min; m.hits |= 1;
 		vn = bounce(m, nx, ny, 0, 0, p.kick ? 0.7 : 0.5, p.kick);
 		if (vn < -140) p.hit = 1;
+		if (vn < -180 && window.SSNSound) SSNSound.cue("peg", 380);
 		if (p.kick && vn < -50 && sparkBudget > 0) { sparkBudget--; K.fx.spark(p.x + nx * p.r, p.y + ny * p.r, '#fff0f0', 5, 340, 4, 0.35); }
 	}
 	function walls(m) {
@@ -413,6 +414,7 @@
 			K.fx.pop(String(m.place), m.x, finY - 46, MEDAL[m.place - 1], 70);
 			K.fx.spark(m.x, finY, MEDAL[m.place - 1], 22, 520, 6, 0.7);
 			if (m.place === 1) K.shake(st, 9);
+			if (m.place === 1 && window.SSNSound) SSNSound.cue("finish");
 		}
 	}
 	function physics(h) {
@@ -487,6 +489,7 @@
 		pending.length = 0;
 		gate[0].on = gate[1].on = false;
 		phase = 'race'; raceT = 0; slowUsed = 0; finished = 0; decided = 0; leader = null; go = 1.6;
+		if (window.SSNSound) SSNSound.cue("marbles");
 		for (n = 0; n < marbles.length; n++) { m = marbles[n]; m.ax = m.x; m.ay = m.y; m.best = m.y; m.still = 0; m.stale = 0; }
 		K.shake(st, 6);
 		K.fx.spark(CX, GATE, '#ffe9b0', 26, 620, 6, 0.6);

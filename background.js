@@ -5711,8 +5711,63 @@ function createFirstTimerLeafBadge() {
 
 function prependFirstTimerBadge(data) {
 	if (!data || !data.firsttime || !getSettingFlag("firsttimerbadge")) return;
-	const badge = createFirstTimerLeafBadge();
+	prependChatterBadge(data, createFirstTimerLeafBadge());
+}
 
+// One stream clock for every Dock and overlay connected to this host. The
+// database supplies the previous chat time, including after a Dock reopens.
+let returningChatSession = null;
+
+function chatterHistoryActive() {
+	// The host starts before db.js has finished loading.
+	return typeof usesChatterHistory === "function" && usesChatterHistory() && !getSettingFlag("disableDB");
+}
+
+function returningChatEnabled() {
+	return settings.returninghighlight?.param1 || getSettingFlag("returningbadge");
+}
+
+function startReturningChatSession(now, live) {
+	returningChatSession = { room: streamID, start: now, last: now, live, recent: new Set() };
+}
+
+function markReturningChatter(data, previous) {
+	const now = Date.now();
+	if (!returningChatSession || returningChatSession.room !== streamID ||
+		(!returningChatSession.live && now - returningChatSession.last >= 8 * 60 * 60 * 1000)) {
+		startReturningChatSession(now, false);
+	}
+	const session = returningChatSession;
+	session.last = now;
+	const hours = Number(settings.returningafter?.numbersetting) || 0;
+	let returning = !data.firsttime && Number.isFinite(previous) && previous > 0 &&
+		previous < session.start && now - previous >= Math.max(0, hours) * 3600000;
+	if (returning) {
+		// Two live deliveries can look up the same cached timestamp before
+		// the first write commits. Only this short race needs an in-memory key.
+		const key = messageStoreDB.getExistenceCacheKeys(data.userid, data.type, data.chatname)[0];
+		if (session.recent.has(key)) {
+			returning = false;
+		} else {
+			session.recent.add(key);
+			if (session.recent.size > 2048) session.recent.delete(session.recent.values().next().value);
+		}
+	}
+	// Explicit false lets a newly opened Dock distinguish a repeat from a
+	// legacy host which only sent lastactivity. Preserve non-object metadata.
+	if (returning || data.firsttime || data.lastactivity) {
+		if (data.meta == null) data.meta = {};
+		if (typeof data.meta === "object" && !Array.isArray(data.meta)) data.meta.returningChatter = returning;
+	}
+	if (returning && getSettingFlag("returningbadge")) {
+		prependChatterBadge(data, {
+			type: "svg",
+			html: '<svg viewBox="0 0 24 24" width="20" height="20" role="img" aria-label="Returning chatter" xmlns="http://www.w3.org/2000/svg"><title>Returning chatter</title><circle cx="12" cy="12" r="11" fill="#24d6bb"/><path d="M10 5.5 4.5 11 10 16.5v-4h3a4.4 4.4 0 0 1 4.4 4.4v1.6h2v-1.6a6.4 6.4 0 0 0-6.4-6.4h-3z" fill="#032f37"/></svg>'
+		});
+	}
+}
+
+function prependChatterBadge(data, badge) {
 	if (!data.chatbadges) {
 		data.chatbadges = [badge];
 		return;
@@ -6192,7 +6247,7 @@ async function processCapturedMessage(message, sender, pendingCapture, wordDecis
 
 		let finishFirstTimer;
 		try {
-			if (message.chatname && message.chatmessage && getSettingFlag("firsttimers") && !getSettingFlag("disableDB")) {
+			if (message.chatname && message.chatmessage && chatterHistoryActive() && isChatterHistoryMessage(message)) {
 				try {
 					finishFirstTimer = await messageStoreDB.beginFirstTimerCapture(message);
 				} catch (error) {
@@ -6226,7 +6281,43 @@ async function processCapturedMessage(message, sender, pendingCapture, wordDecis
 	return message;
 }
 
+// The gallery can apply appearance controls for an installed chat preset only.
+async function applyGalleryChatPreset(path, design) {
+    if (!loadedFirst || typeof path !== "string" || path.length > 180 || typeof design !== "string" ||
+        design.length > 8192 || !ChatOverlayEditor.supported(path)) return false;
+    const response = await fetch("popup.html");
+    if (!response.ok) return false;
+    const template = document.createElement("template");
+    template.innerHTML = await response.text();
+    const changes = ChatOverlayEditor.popupChanges(template.content, path, design, settings);
+    if (!changes) return false;
+    initializeChatOverlayShowtime(settings);
+    changes.forEach(({key, type, value}) => {
+        if (!settings[key]) settings[key] = {};
+        if (value === false || value === "") {
+            delete settings[key][type];
+            if (!Object.keys(settings[key]).length) delete settings[key];
+        } else {
+            settings[key][type] = value;
+        }
+    });
+    return new Promise(resolve => {
+        chrome.storage.local.set({settings}, () => {
+            if (chrome.runtime.lastError) return resolve(false);
+            messagePopup({chatPresetApplied: changes});
+            resolve(true);
+        });
+    });
+}
+
 async function handleRuntimeMessage(request, sender, sendResponseReal) {
+ if (request && request.cmd === "applyChatPreset") {
+    const allowed = !isSSAPP && sender && sender.id === chrome.runtime.id && sender.frameId === 0 &&
+        /^https:\/\/(?:beta\.)?socialstream\.ninja\/(?:beta\/)?(?:[a-z-]+\/)?docs\/overlay-gallery\.html(?:[?#]|$)/.test(sender.url);
+    try { sendResponseReal({saved: !!allowed && await applyGalleryChatPreset(request.path, request.design)}); }
+    catch (_) { sendResponseReal({saved: false}); }
+    return;
+ }
  if (request && request.ncAudience) {
   // Only the packaged popup may operate the private connector; sources cannot obtain it.
   const popupOrigin = chrome.runtime.getURL('popup.html');
@@ -6432,6 +6523,15 @@ async function handleRuntimeMessage(request, sender, sendResponseReal) {
 			if (request.setting === LEGACY_AI_CHATBOT_SETTING_KEY) {
 				request.setting = AI_CHATBOT_SETTING_KEY;
 			}
+			// Each open popup may have an older copy of the other presets.
+			let chatBackgroundEdit;
+			if (request.setting === "chatPageBackgrounds" && request.type === "textsetting" &&
+				typeof request.chatPreset === "string" && ChatOverlayEditor.supported(request.chatPreset)) {
+				const value = ChatOverlayEditor.pageBackgrounds(request.value)[request.chatPreset];
+				const stored = settings.chatPageBackgrounds && settings.chatPageBackgrounds.textsetting;
+				request.value = ChatOverlayEditor.updatePageBackground(stored, request.chatPreset, value);
+				chatBackgroundEdit = {path: request.chatPreset, value: value || ""};
+			}
 			const typedSetting = typeof request.type === "string" && request.type !== "";
 			if (request.setting === "showtime" && ["param1", "numbersetting", "param30", "numbersetting30"].includes(request.type)) {
 				// Freeze the inherited overlay timing before either control overwrites it.
@@ -6481,8 +6581,11 @@ async function handleRuntimeMessage(request, sender, sendResponseReal) {
 				settings[request.setting] = request.value;
 			}
 
+			if (returningChatSession && (!returningChatEnabled() || getSettingFlag("disableDB"))) returningChatSession = null;
+
 			if (localSpeechClient && (settings.disablehost || (request.setting === "ttshost" &&
 				![1, 2, 10, 18].some(n => settings.ttshost?.["param" + n] === true)))) releaseLocalSpeech();
+			if (localSpeechClient && (request.setting === "ttslearnphrases" || request.setting === "ttshost")) trimIdleSpeech();
 			if (globalWordPolicy && ["blocklistedwords", "listedwords", "listedwordspellings", "listedwordsplit", "listedwordaction", "listedwordduration"].includes(request.setting)) getGlobalWordPolicy();
 			if (request.setting === "captureliketotals" || request.setting === "captureyoutubelikes") {
 				syncLikeTotalSettings(settings, !!request.value);
@@ -6527,6 +6630,9 @@ async function handleRuntimeMessage(request, sender, sendResponseReal) {
 				},
 				function () {
 					const storageError = chrome.runtime.lastError;
+					if (chatBackgroundEdit && !storageError && !isSSAPP) {
+						messagePopup({chatBackgroundEdit});
+					}
 					sendResponse({
 						state: isExtensionOn,
 						saved: !storageError,
@@ -7926,7 +8032,15 @@ async function handleRuntimeMessage(request, sender, sendResponseReal) {
 					(typeof request.payload.meta === "object" && !Array.isArray(request.payload.meta)))) {
 					request.payload.meta = Object.assign({}, request.payload.meta, { testMessage: true });
 				}
-				sendToDestinations(request.payload);
+				if (request.payload.type === "twitch" && request.payload.event === "hype_train") {
+					// Only the separate Fake Hype Train control should update the live bar and Events.
+					if (!isEventBlockedByCustomFilter(request.payload)) {
+						const meta = Object.assign({}, request.payload.meta, { testMessage: true });
+						sendTargetP2P({ type: "twitch", event: "hype_train", meta }, "alerts");
+					}
+				} else {
+					sendToDestinations(request.payload);
+				}
 			}
 		} else if (request.cmd && request.cmd === "fakemeta") {
 			sendResponse({ state: isExtensionOn });
@@ -14359,6 +14473,7 @@ function prepareOverlayControl(data, target) {
         (target === "wordcloud" && (data.chatmessage || "state" in data)) || (target === "gif" && data.contentimg) ||
         (target === "reactions" && ["reaction", "liked", "like"].includes(data.event)) ||
         (target === "alerts" && isIndividualLikeEvent(data) && settings.likealerts && settings.likealerts.param25) ||
+        (target === "alerts" && data.type === "twitch" && data.event === "hype_train" && data.meta?.testMessage === true) ||
         (target === "waitlist" && ("drawmode" in data || "drawPoolSize" in data)))) return data;
 	var packet = Object.assign({}, data);
     if (target === "map") {
@@ -16600,24 +16715,34 @@ function saveAiPromptOverlays(store) {
 var localSpeechClient, localSpeechTimer;
 var localSpeechJobs = new Map();
 var localSpeechTail = Promise.resolve();
+var localSpeechReceipts = new Map();
 
 function localSpeechOptions(value) {
 	if (!(window.ninjafy || window.electronApi) || !settings.ttshost || !value) return;
 	const engine = value.engine;
-	if (!['mesm', 'phonon', 'kale', 'nanoedge', 'sano', 'paradee', 'kittenmini', 'kaletiny', 'kittenpico', 'melo', 'kitten', 'kokoro', 'piper', 'supertonic'].includes(engine)) return;
+	if (!isCompactSpeechEngine(engine) && !['kitten', 'kokoro', 'piper', 'supertonic'].includes(engine)) return;
+	let fallback;
 	for (const n of [1, 2, 10, 18]) {
 		const option = key => settings[key]?.['optionparam' + n];
 		if (settings.ttshost['param' + n] !== true || option('ttsprovider') !== engine) continue;
-		const model = engine === 'kitten' ? option('kittenmodel') : 'nano';
-		if (!['nano', 'micro', 'mini'].includes(model) || model !== value.model) continue;
 		const kokoro = engine === 'kokoro';
+		const model = value.model;
+		if (kokoro) {
+			// Kokoro overlays send the worker model ID. Also accept the original 'nano' placeholder.
+			if (model !== 'kokoro-82M-v1.0' && model !== 'nano') continue;
+		} else if (engine === 'kitten') {
+			if (!['nano', 'micro', 'mini'].includes(model) || model !== option('kittenmodel')) continue;
+		} else if (model !== 'nano') continue;
 		const supertonic = engine === 'supertonic';
-		const voice = supertonic ? (option('supertoniclang') || 'na') + '-' + (option('supertonicvoice') || 'F1') :
+		let voice = supertonic ? (option('supertoniclang') || 'na') + '-' + (option('supertonicvoice') || 'F1') :
 			option(kokoro ? 'voicekokoro' : engine + 'voice') ||
 			(kokoro ? 'af_aoede' : engine === 'kitten' ? 'expr-voice-4-f' : '');
+		// Reopening the popup writes the first catalog voice into the link even when no voice was saved.
+		if (!voice && value.voice && window.SSNCompactVoices?.[engine]) voice = Object.keys(window.SSNCompactVoices[engine])[0];
 		if (value.voice && voice !== value.voice) continue;
 		if (typeof value.voice !== 'string' || !/^[a-z0-9_-]{0,64}$/i.test(value.voice)) continue;
-		return {
+		if (fallback && voice !== fallback.voice) continue;
+		const options = {
 			engine, model, voice, text: value.text, silent: true,
 			preload: value.preload === true && settings.ttslowlatency?.['param' + n] === true,
 			device: (kokoro || supertonic) && option(engine + 'device') || 'auto',
@@ -16625,19 +16750,54 @@ function localSpeechOptions(value) {
 			mac: /Mac/i.test(navigator.platform), threads: 4,
 			speed: (kokoro || engine === 'kitten' || engine === 'piper') && Number.isFinite(value.speed) ?
 				Math.max(0.1, Math.min(engine === 'piper' ? 4 : 3, value.speed)) : 1,
+			intro: value.intro === true,
+			diagnostics: value.diagnostics === true && settings.ttsdiagnostics?.['param' + n] === true,
+			adaptive: supertonic && value.adaptive === true && settings.ttsadaptive?.['param' + n] === true,
+			expressive: supertonic && value.expressive === true && settings.ttsexpressive?.['param' + n] === true,
+			learnPhrases: value.learnPhrases === true && settings.ttslearnphrases?.['param' + n] === true,
 			savePhrases: value.savePhrases === true && settings.ttssavephrases?.['param' + n] === true
 		};
+		// Several overlays can host the same voice. Prefer one that allows the
+		// requested options together, without combining permissions across overlays.
+		if (!fallback) fallback = options;
+		if (['preload', 'diagnostics', 'adaptive', 'expressive', 'learnPhrases', 'savePhrases']
+			.every(key => value[key] !== true || options[key])) return options;
 	}
+	return fallback;
+}
+
+function isCompactSpeechEngine(engine) {
+	return ['mesm', 'phonon', 'kale', 'nanoedge', 'sano', 'paradee', 'kittenmini', 'kaletiny', 'kittenpico', 'melo'].includes(engine);
 }
 
 function releaseLocalSpeech() {
 	clearTimeout(localSpeechTimer);
+	localSpeechTimer = null;
+	localSpeechReceipts.clear();
 	if (localSpeechClient) localSpeechClient.cancel('SSApp speech stopped.');
 	localSpeechClient = null;
 }
 
-function generateLocalSpeech(value, room) {
-	const options = localSpeechOptions(value);
+function trimIdleSpeech() {
+	if (!localSpeechClient || localSpeechTimer || localSpeechJobs.size) return;
+	// An overlay can play a cached clip three times without waking the worker.
+	// Keep only those clips that can still receive a learning confirmation.
+	const pending = [];
+	for (const [target, receipt] of localSpeechReceipts) {
+		const options = receipt.room === streamID && localSpeechOptions(receipt.options);
+		if (options?.learnPhrases && localSpeechClient.isLearning?.(options)) pending.push(options);
+		else localSpeechReceipts.delete(target);
+	}
+	if (pending.length && localSpeechClient.retainLearning) localSpeechClient.retainLearning(pending);
+	else releaseLocalSpeech();
+}
+
+async function generateLocalSpeech(value, room) {
+	let options = localSpeechOptions(value);
+	if (!options && settings.ttshost && value.voice && isCompactSpeechEngine(value.engine) && !window.SSNCompactVoices) {
+		await import('./shared/tts/compact-voices.js');
+		options = localSpeechOptions(value);
+	}
 	if (!options) throw new Error('Enable Generate in SSApp for this model and voice, then copy the new link.');
 	if (typeof options.text !== 'string' || (!options.preload && !options.text.trim()) || options.text.length > 1000) throw new Error('Use 1 to 1000 characters for SSApp speech.');
 	const key = JSON.stringify([room, options]);
@@ -16652,19 +16812,29 @@ function generateLocalSpeech(value, room) {
 			await localSpeechClient.preload(options);
 			return null;
 		}
+		const bridge = window.ninjafy || window.electronApi;
+		let gpuUsage;
+		if (options.diagnostics && bridge?.ttsGpuUsage) {
+			bridge.ttsGpuUsage().then(value => { gpuUsage = value; }).catch(() => {});
+		}
 		const result = await localSpeechClient.speak(options);
+		const { generationMs, audioMs, gpuMs, device, engine, voice, cached, fromDisk, grouped } = result;
+		const stats = { generationMs, audioMs, gpuMs, gpuUsage, device, engine, voice, cached, fromDisk, grouped, groupNext: options.adaptive && localSpeechClient?.group, missingPack: result.missingPack };
 		if (!result.blob || result.blob.size > 5400000) throw new Error('Speech is too long. Use a shorter message.');
 		return new Promise((resolve, reject) => {
 			const reader = new FileReader();
 			reader.onerror = () => reject(new Error('Cannot read speech audio.'));
-			reader.onload = () => resolve(reader.result.split(',')[1]);
+			reader.onload = () => resolve({ audio: reader.result.split(',')[1], stats });
 			reader.readAsDataURL(result.blob);
 		});
 	});
 	localSpeechJobs.set(key, promise);
 	localSpeechTail = promise.catch(() => {}).then(() => {
 		localSpeechJobs.delete(key);
-		if (!localSpeechJobs.size) localSpeechTimer = setTimeout(releaseLocalSpeech, 300000);
+		if (!localSpeechJobs.size) localSpeechTimer = setTimeout(() => {
+			localSpeechTimer = null;
+			trimIdleSpeech();
+		}, 300000);
 	});
 	return promise;
 }
@@ -16679,7 +16849,7 @@ function forgetEdgeAudio(job) {
 	clearTimeout(job.timer);
 }
 
-async function sendEdgeParts(target, audio, reply, missing, voice) {
+async function sendEdgeParts(target, audio, reply, missing, voice, stats) {
 	const room = streamID;
 	const total = Math.ceil(audio.length / 12000);
 	const count = missing ? missing.length : total;
@@ -16689,7 +16859,7 @@ async function sendEdgeParts(target, audio, reply, missing, voice) {
 		if (i && i % 12 === 0) await new Promise(resolve => setTimeout(resolve, 12));
 		if (room !== streamID || !isExtensionOn || settings.disablehost) return;
 		if (voice && i % 12 === 0 && !localSpeechOptions(voice)) return;
-		reply({ edgeTtsResponse: { target, index, total, audio: audio.slice(index * 12000, (index + 1) * 12000) } });
+		reply({ edgeTtsResponse: { target, index, total, stats: index === 0 ? stats : undefined, audio: audio.slice(index * 12000, (index + 1) * 12000) } });
 	}
 }
 
@@ -16708,6 +16878,18 @@ function handleEdgeTtsRequest(request, reply, source) {
 		else if (local === job.local) sameService++;
 	});
 	const existing = edgeTtsRequests.get(target);
+	if (local && request.repeated === true) {
+		// The dock replayed its own cached audio twice. Only count a receipt once,
+		// against the same request and route while learning remains enabled.
+		const receipt = localSpeechReceipts.get(target);
+		if (receipt && source && receipt.source === source && receipt.room === streamID) {
+			localSpeechReceipts.delete(target);
+			const options = localSpeechOptions(receipt.options);
+			if (options?.learnPhrases) localSpeechClient?.notePlay?.(options, true);
+			trimIdleSpeech();
+		}
+		return true;
+	}
 	if (request.action === 'edgeTtsRepair') {
 		// A repair only returns parts of a completed response to its original route.
 		// Never turn a lost packet into a second synthesis request.
@@ -16718,7 +16900,7 @@ function handleEdgeTtsRequest(request, reply, source) {
 		const total = Math.ceil(existing.audio.length / 12000);
 		if (missing.some((n, i) => !Number.isInteger(n) || n < 0 || n >= total || (i && n <= missing[i - 1]))) return true;
 		existing.repairs++;
-		sendEdgeParts(target, existing.audio, reply, missing, existing.voice).catch(() => {});
+		sendEdgeParts(target, existing.audio, reply, missing, existing.voice, existing.stats).catch(() => {});
 		return true;
 	}
 	if (existing) return true;
@@ -16729,14 +16911,26 @@ function handleEdgeTtsRequest(request, reply, source) {
 	}
 	const job = { time: now, source, room: streamID, repairs: 0, local };
 	edgeTtsRequests.set(target, job);
+	if (local) localSpeechReceipts.delete(target);
 	(async () => {
 		try {
 			const value = request.value || {};
 			let audio;
 			if (local) {
-				audio = await generateLocalSpeech(value, job.room);
+				const generated = await generateLocalSpeech(value, job.room);
+				audio = generated && generated.audio;
+				if (value.diagnostics === true || value.adaptive === true || generated?.stats.missingPack) job.stats = generated?.stats;
 				if (!localSpeechOptions(value)) throw new Error('SSApp speech is off.');
 				job.voice = { engine: value.engine, model: value.model, voice: value.voice };
+				if (audio && source && value.learnPhrases === true && value.text.length <= 40) {
+					const options = localSpeechOptions(value);
+					// Cached playback can outlive the two-minute synthesis request.
+					// Keep only the receipt, never the reply audio or an active request slot.
+					if (options?.learnPhrases && !options.intro && localSpeechClient?.notePlay && localSpeechClient.isLearning?.(options) !== false) {
+						if (localSpeechReceipts.size >= 512) localSpeechReceipts.delete(localSpeechReceipts.keys().next().value);
+						localSpeechReceipts.set(target, { source, room: job.room, options });
+					}
+				}
 			} else {
 				const bridge = window.ninjafy || window.electronApi;
 				if (!bridge || typeof bridge.edgeTts !== 'function') throw new Error('Edge Natural needs an updated SSApp desktop app running in this session.');
@@ -16755,7 +16949,7 @@ function handleEdgeTtsRequest(request, reply, source) {
 				edgeTtsReplyBytes += audio.length;
 				job.timer = setTimeout(() => forgetEdgeAudio(job), 30000);
 			}
-			await sendEdgeParts(target, audio, reply, null, job.voice);
+			await sendEdgeParts(target, audio, reply, null, job.voice, job.stats);
 		} catch (error) {
 			if (job.room === streamID && isExtensionOn && !settings.disablehost) {
 				reply({ edgeTtsResponse: { target, error: error.message || 'SSApp could not generate speech.' } });
@@ -16866,6 +17060,11 @@ async function processEventFlowBridgeEvent(value) {
 				return true;
 			}
 			window.__ssnEventFlowDedupe[dedupeKey] = now;
+			if (eventPayload.event === "stream_started" && returningChatEnabled() && !getSettingFlag("disableDB")) {
+				startReturningChatSession(now, true);
+			} else if (eventPayload.event === "stream_stopped" && returningChatSession) {
+				returningChatSession.live = false;
+			}
 		}
 	}
 	try {
@@ -20470,9 +20669,13 @@ function findExistingEvents(eventType, response) {
 
 // expects an object; not False/Null/undefined
 async function applyBotActions(data, tab = false, userFiltersOnly = false, wordFilterChecked = false) {
-	if (!userFiltersOnly && !data.id) {
-		messageCounter += 1;
-		data.id = messageCounter;
+	if (!userFiltersOnly) {
+		// Both single and batched messages can arrive with their own ID.
+		window.dashboardMessageCount = (window.dashboardMessageCount || 0) + 1;
+		if (!data.id) {
+			messageCounter += 1;
+			data.id = messageCounter;
+		}
 	}
 	if (senderMutes.size && senderMutes.get(senderMuteKey(data, tab)) > Date.now()) return false;
 	const wordDecision = !wordFilterChecked && !userFiltersOnly && checkGlobalWordFilter(data, tab);
@@ -20676,22 +20879,22 @@ async function applyBotActions(data, tab = false, userFiltersOnly = false, wordF
 			data.containsBadWords = containsProfanity(data.chatmessage);
 		}
 
-		if (getSettingFlag("firsttimers") && !getSettingFlag("disableDB") && data.chatname && data.chatmessage && data.type) {
+		if (chatterHistoryActive() && data.type && isChatterHistoryMessage(data)) {
 			try {
 				const checkResult = await messageStoreDB.checkUserTypeExists(data.userid, data.type, data.chatname);
 				const exists = typeof checkResult === "object" ? checkResult.exists : !!checkResult;
 				const unavailable = typeof checkResult === "object" && checkResult.unavailable;
 				const lastActivityRaw = typeof checkResult === "object" ? checkResult.lastActivity : null;
-				const normalizedLastActivitySeconds = normalizeTimestampToSeconds(lastActivityRaw);
-
-				if (!unavailable && !exists) {
-					data.firsttime = true;
+				if (getSettingFlag("firsttimers")) {
+					const normalizedLastActivitySeconds = normalizeTimestampToSeconds(lastActivityRaw);
+					if (!unavailable && !exists) data.firsttime = true;
+					if (normalizedLastActivitySeconds) {
+						data.lastactivity = normalizedLastActivitySeconds;
+					} else {
+						delete data.lastactivity;
+					}
 				}
-				if (normalizedLastActivitySeconds) {
-					data.lastactivity = normalizedLastActivitySeconds;
-				} else {
-					delete data.lastactivity; // no prior history; keep absent/null
-				}
+				if (!unavailable && returningChatEnabled()) markReturningChatter(data, lastActivityRaw);
 			} catch (e) {
 				console.error("Error checking first timer:", e);
 			}
@@ -22374,7 +22577,8 @@ function buildFakeHypeTrainMeta() {
 	var expiresAt = new Date(now.getTime() + 2 * 60 * 1000);
 	return {
 		phase: "progress",
-		id: "fake-hype-train",
+		id: "fake-hype-train-" + now.getTime() + "-" + fakeMetaInt(0, 999999),
+		testMessage: true,
 		broadcasterUserId: "123456",
 		broadcasterUserLogin: "channel_login",
 		broadcasterUserName: "Channel Name",

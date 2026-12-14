@@ -63,7 +63,7 @@
 
 	function update(dt) {
 		clock += dt;
-		if (!done && Date.now() >= endAt) { done = true; party = clock + 8; waveAt = clock; }
+		if (!done && Date.now() >= endAt) { done = true; party = clock + 8; waveAt = clock; if (window.SSNSound) SSNSound.cue("party"); }
 		if (clock < party && clock > partyNext) { partyNext = clock + 0.22; K.fx.burst(K.rand(0.05, 0.95) * st.W, K.rand(0.05, 0.4) * st.H, null, 18, 560 * u); }
 		K.fx.update(dt);
 	}

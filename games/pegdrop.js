@@ -32,6 +32,7 @@
 		s.total += value;
 		b.done = 1;
 		flash[b.slot] = 1;
+		if (window.SSNSound) SSNSound.cue(value >= 90 ? "bonus" : "peg", 220);
 		K.fx.pop('+' + value, b.x, FLOOR - 90, value >= 90 ? '#ffe066' : '#fff', value >= 90 ? 58 : 42);
 		if (value >= 90) { K.fx.burst(b.x, FLOOR - 60, null, 26, 520); K.fx.spark(b.x, FLOOR - 40, '#ffd43b', 22, 480, 6, 0.6); K.shake(st, 7); }
 		rank();

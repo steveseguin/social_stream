@@ -272,6 +272,7 @@
 		setChairs(chairsFor(count()));
 	}
 	function startMusic() {
+		if (window.SSNSound) SSNSound.music(true);
 		var n, pl;
 		round++; phase = 'music'; phaseT = 0; musicStart = clock; musicLen = MUSIC || K.rand(4, 9); seated = 0; lastBeat = -1;
 		for (n = 0; n < chairs.length; n++) chairs[n].taken = null;
@@ -284,6 +285,7 @@
 		}
 	}
 	function stopMusic() {
+		if (window.SSNSound) SSNSound.music(false);
 		var n, pl, o, slow;
 		phase = 'stop'; phaseT = 0; stopEnd = clock + SIT; pauseT = clock; flashT = clock;
 		K.shake(st, 8);
@@ -343,6 +345,7 @@
 		setChairs(chairsFor(count()));
 	}
 	function win(pl) {
+		if (window.SSNSound) SSNSound.cue("win");
 		var ranked = [pl.p], n, w;
 		phase = 'won'; phaseT = 0; winner = pl; pl.state = 'cheer'; pl.t = 0;
 		// The last chair slides round to the front, under the winner's picture.

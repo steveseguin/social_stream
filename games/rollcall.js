@@ -211,6 +211,7 @@
 		waveAt = clock; waveNext = clock + 2.8; sweepAt = clock + 1.2; sweepNext = clock + 4.2; hitAt = clock; burstAt = clock + 0.3;
 		if (!K.calm) flash = 1;
 		K.fx.burst(st.W / 2, st.H / 2, null, 90, 1000 * u);
+		if (window.SSNSound) SSNSound.cue("party");
 		K.fx.spark(st.W / 2, st.H / 2, '#ffe9a8', 40, 900 * u, 7 * u, 0.9);
 	}
 	function update(dt) {

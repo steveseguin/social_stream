@@ -40,7 +40,7 @@
   function fill(values) {
     var session = document.getElementById('gallery-session');
     var password = document.getElementById('gallery-password');
-    if (editor || edited || !session || !password || !values || !values.streamID) return;
+    if (editor || edited || !session || session.hasAttribute('data-imported') || !password || !values || !values.streamID) return;
     var next = { session: values.streamID, password: values.password || '' };
     var given = session.hasAttribute('data-ssn-filled') || (filled && session.value === filled.session && password.value === filled.password);
     if (!given && (session.value || password.value)) return;
@@ -64,7 +64,45 @@
   }
   if (!editor) {
     document.addEventListener('input', function (event) {
-      if (event.isTrusted && event.target.matches && event.target.matches('#gallery-session, #gallery-password, #gallery-copy-setup input')) edited = true;
+      if (event.isTrusted && event.target.matches && event.target.matches('#gallery-session, #gallery-password, #gallery-copy-setup input') &&
+          !document.getElementById('gallery-session').hasAttribute('data-imported')) edited = true;
+    }, true);
+  }
+
+  // This listener runs in the extension's isolated world or in the desktop gallery.
+  // Only a real press on the editor's Apply button can request a preset change.
+  var extension = typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.id && chrome.storage;
+  if (!editor && (extension || typeof window.ssappApplyChatPreset === 'function')) {
+    function enableApply() {
+      document.documentElement.setAttribute('data-ssn-apply', '');
+    }
+    if (document.documentElement) enableApply();
+    else document.addEventListener('DOMContentLoaded', enableApply);
+    window.addEventListener('click', function (event) {
+      if (!event.isTrusted || location.pathname !== galleryPath) return;
+      var button = document.getElementById('gallery-apply');
+      if (!button || button.hidden || button.disabled || !button.contains(event.target)) return;
+      if (!document.getElementById('gallery-fields').reportValidity()) return;
+      var status = document.getElementById('gallery-edit-status');
+      var path = button.dataset.preset, design = button.dataset.design;
+      button.disabled = true;
+      function finish(ok) {
+        button.disabled = false;
+        if (button.dataset.preset !== path || button.dataset.design !== design) return;
+        if (ok && Number(new URLSearchParams(design).get('showtime')) > 999999) {
+          status.textContent = 'Other settings applied. Copy the OBS link to keep the longer hide time.';
+          return;
+        }
+        status.textContent = ok ? 'Matching settings applied. Copy the OBS link for the complete design.' :
+          'Could not update the popup. Open SSN and try again.';
+      }
+      if (extension) {
+        chrome.runtime.sendMessage({cmd: 'applyChatPreset', path: path, design: design}, function (response) {
+          finish(!chrome.runtime.lastError && response && response.saved);
+        });
+      } else {
+        window.ssappApplyChatPreset(path, design).then(finish, function () { finish(false); });
+      }
     }, true);
   }
 

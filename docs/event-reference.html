@@ -514,6 +514,11 @@
                             <td>Set to <code>true</code> when First-time chatter detection is enabled, the local database is enabled, and this is the first stored chat message for that user/source. The dock uses it for first-time highlighting and first-time beep filters; the optional first-time badge setting prepends a leaf badge to <code>chatbadges</code>.</td>
                         </tr>
                         <tr>
+                            <td><code>data.meta.returningChatter</code></td>
+                            <td>boolean (optional)</td>
+                            <td>Check for <code>true</code> to mark a returning viewer's first chat per platform this stream. The host uses local chat history and the shared minimum time away when returning highlights or badges are enabled. The optional arrow is included in <code>chatbadges</code>.</td>
+                        </tr>
+                        <tr>
                             <td><code>data.lastactivity</code></td>
                             <td>number</td>
                             <td>Unix timestamp in seconds for that user's previous stored chat activity, when First-time chatter detection and the local database are enabled. Omitted for brand-new users.</td>

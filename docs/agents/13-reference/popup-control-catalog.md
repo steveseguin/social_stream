@@ -4,6 +4,17 @@
 
 Search for the label or the exact key. The section is the menu's `data-panel-section`. Each binding is an attribute on the control in [popup.html](../../../popup.html), shown without the `data-` prefix. The target is the control's named destination or the numbered destination from `getTargetMap()` in [popup.js](../../../popup.js). Some controls save a setting and also change an overlay link. Copy the updated link into OBS when changing a URL option.
 
+In **Interactive Games > [Game Options](../../chat-games.html#game-timing)**, the following controls use `optionparam20`. The popup saves each setting with its game name, so `trivia-time` and `cluedrop-time` both use `time` in their own OBS links.
+
+| Game | Control and URL option |
+| --- | --- |
+| Trivia | Seconds to answer (`time`), Rounds (`rounds`), Question pack (`pack`) |
+| Clue Drop, Quiz Night, Sneak Peek, Emoji Charades | Seconds per round (`time`), Seconds after first correct answer (`grace`), Rounds (`rounds`), Difficulty (`level`) |
+| Four in a Row | Seconds per turn (`turn`) |
+| Guess the Sketch | Seconds to draw (`drawtime`) |
+| Marble Race | Seconds to join (`lobby`), Max players (`max`) |
+| Cliff Climb | Hops to win (`goal`), Seconds between hops (`hopcooldown`) |
+
 Under **Interactive Games > Retro arcade**, use Game Options for seconds per vote in Turbo Bluff (`lanevote`), per cast in Echo Keep (`casttime`) or per game in Honeycomb Pinball (`tabletime`). [Chat and host controls](../../chat-games.html#retro-arcade).
 
 In **Interactive Games**, choose [Pixel Pals](../../chat-games.html#pixel-pals) and open Game Options. Walking chat characters sets admission (`crowd`) and minutes before leaving (`idle`). Theme (`theme`), Ground (`street`), Names (`names`), Avatar size (`scale`) and Max avatars (`max`) use `optionparam20`. Disable automatic play uses `param20` (`noauto`). Use Custom sprites (`sprites`) for 8-bit and Poly 64 or Character pack (`palpack`) for Nintendo NES, Nintendo 64 and Crossover Arcade. Console controls include scenery, walking speed, bottom offset, bubbles, platform icons, name color, tip threshold, power-up duration, reward events, command permissions and frame rate. Share the [character picker](../../pixel-pals.html) for the selected theme.
@@ -12,9 +23,13 @@ In **Interactive Games**, pick [Break Time](../../games-gallery.html?pack=breakt
 
 Use **Hide after 15s** for [timed lists](../../event-overlays.html#timed-lists). In Multi-Stream Alert Box this enables `stack`, clears `keep` and sets `showtime` to 15000. Events uses `eventduration` 15.
 
+Under **Pre-styled chat overlays**, **Customize** opens the selected preset in the [live gallery](../../overlay-gallery.html). **Browse editable presets** lists alternatives when the selected preset has no editor. **Apply to popup** updates matching controls from the gallery. SSApp also offers [Open over gameplay](../../overlay-template-quick-start.html#gameplay).
+
 Under **More free resources**, open [Live chat & alerts](../../overlay-gallery.html) with your SSN session. For Overlay Studio, open the [break screens](../../../overlays/#collection=breaks) or [arcade gallery](../../../overlays/#collection=backgrounds&group=arcade). Select tags to narrow either collection.
 
 In **Reactions Overlay**, **Test source reactions** previews the chosen source's like notice, counted taps or native emoji and requests a test in the open overlay. An exact-name search opens the hidden Reactions Overlay section temporarily. [Reactions guide](../../reactions-guide.html)
+
+**Like games & goals** in Reactions Overlay opens [the like games in Overlay Studio](../../../overlays/index.html#collection=activities&tags=likes). **[9:16 portrait](../../../overlays/index.html#collection=activities&tags=likes&features=vertical)** opens the vertical designs. Each design has its own preview buttons. [Supported inputs](../../reactions-guide.html#games)
 
 Under **Custom images & GIFs**, **Upload image** fills the sticker reward's URL field. The product and wishlist item editors link to the [image uploader](https://fileuploads.socialstream.ninja/popup/upload) beside their optional image URLs.
 
@@ -176,7 +191,7 @@ Multi-alert keys use `{n}` for the alert number. For example, `effect2media` set
 | `center` | Split mode (align overlay to center) | overlay / param2 / overlay |
 | `centerorigin` | Spawn reactions from the center | reactions / param27 / reactions |
 | `chartime=100` | Increase the minimum time messages auto-show for | dock / param1 / dock |
-| `chatart` | Artwork (Standard, Low graphics, Still artwork) | chatoverlaytemplate / optionparam30 / chatoverlaytemplate |
+| `chatart` | Artwork (Standard, Low graphics, Still artwork, Still (low graphics)) | chatoverlaytemplate / optionparam30 / chatoverlaytemplate |
 | `chatbotHistoryTotal` | Number of past user messages to include: | ai / numbersetting |
 | `chatbotRespondToReflections` | Allow replies to host reflections | ai / setting |
 | `chatbotTimestamps` | Include detailed timestamps in the chat history | ai / setting |
@@ -184,6 +199,7 @@ Multi-alert keys use `{n}` for the alert number. For example, `effect2media` set
 | `chatgptmodel` | ChatGPT Model to use | ai / textsetting |
 | `chatmode` | View & Chat-only mode. (Can't pin or feature) | dock / param1 / dock |
 | `chatonly` | Make chat input the full menu bar | dock / param1 / dock |
+| `chatPageBackgrounds` | Overlay background (Default, Transparent, Custom color and opacity) per preset | chatoverlaytemplate / textsetting / `chatpagebg` |
 | `chatpoints` | Count chat messages as temporary points | scoreboard / param21 / scoreboard |
 | `chattersonly` | Show only active chatters | hypemeter / param4 / hypemeter |
 | `chatwebhookpost` | Use POST instead of GET for webhook calls | global / setting |
@@ -683,6 +699,8 @@ Multi-alert keys use `{n}` for the alert number. For example, `effect2media` set
 | `modnamesext` | Identify by name who are mods | global / textsetting |
 | `modtts` | Only specific mods can have messages read | dock / param1 / dock |
 | `motion` | Entry animation | eventsdashboard / optionparam17 / eventsdashboard • multialerts / optionparam25 / multialerts |
+| `multi-alert-packs` | [Choose alert pack](../../alert-effects.html#packs) | multialerts / button / sticker and sound assignments (`alertpack`, textparam25), `beep` and `beepvolume` |
+| `multi-alert-sound-themes` | [Choose a sound theme](../../alert-effects.html#testing) | multialerts / button / sets checked per-type sounds (`textparam25`) and enables `beep` |
 | `multipleChoiceOptions` | Options (comma separated): | poll / textsetting / poll |
 | `musicCommandOwner` | Song commands | spotify / optionsetting |
 | `musicEnabled` | Enable Music | spotify / setting |
@@ -699,7 +717,7 @@ Multi-alert keys use `{n}` for the alert number. For example, `effect2media` set
 | `namebubblepadding` | Name bubble padding | dock / textparam1 / dock |
 | `namebubbleradius` | Name bubble radius (px) | dock / textparam1 / dock |
 | `namebubbletext` | Name bubble text color | dock / textparam1 / dock |
-| `namecolor` | Default name font color | dock / textparam1 / dock |
+| `namecolor` | Default name font color | dock / textparam1 / dock • chatoverlaytemplate / textparam30 / chatoverlaytemplate (Spotlight Chat) |
 | `namefilter` | Alt-keyword filter will match on name-only | dock / param1 / dock |
 | `nanoedgevoice` | Voice | ai / optionparam10 / chatbot • dock / optionparam1 / dock • flowactions / optionparam18 / flowactions • overlay / optionparam2 / overlay |
 | `neurosync` | Send TTS as PCM audio to 127.0.0.1:5000 instead | ai / param10 / chatbot • dock / param1 / dock |
@@ -799,7 +817,7 @@ Multi-alert keys use `{n}` for the alert number. For example, `effect2media` set
 | `outlinecolor` | Custom Outline color | dock / textparam1 / dock |
 | `outlinewidth` | Custom Outline size (px) | dock / textparam1 / dock |
 | `overlapbeep` | Allow overlapping beeps (experimental) | dock / param1 / dock |
-| `overlayPreset` | Select chat overlay template: | chatoverlaytemplate / optionsetting |
+| `overlayPreset` | Preset | chatoverlaytemplate / optionsetting |
 | `padding` | Padding between messages / Row padding (px) | dock / numbersetting • dock / param1 / dock • eventsdashboard / optionparam17 / eventsdashboard |
 | `pack` | Stream pack | games / game-stream-pack / How Smart Is Chat? and Chat vs. the Streamer |
 | `pagebg` | Solid page background / Page background color / Page background / Custom page background color | credits / param13, textparam13 / credits • emoteswall / param3, textparam3 / emoteswall • eventsdashboard / optionparam17 / eventsdashboard • hypemeter / param4, textparam4 / hypemeter • meta / param29, textparam29 / hypetrain • meta / param24, textparam24 / meta • multialerts / param25, textparam25 / multialerts • reactions / param27, textparam27 / reactions • waitlist / param5, textparam5 / waitlist |
@@ -924,6 +942,10 @@ Multi-alert keys use `{n}` for the alert number. For example, `effect2media` set
 | `reset` | Reset interval (hours) | leaderboard / optionparam19 / leaderboard |
 | `resetoncomplete` | Reset completed goals | tipjar / param12 / tipjar |
 | `retro` | Enhanced retro mode | chatoverlaytemplate / param30 / chatoverlaytemplate |
+| `returningafter` | Minimum time away (hours) | dock, global / numbersetting |
+| `returningbadge` | Returning chatter badge | global / setting |
+| `returninghighlight` | Highlight returning chatters | dock / param1 / dock |
+| `returninghighlightcolor` | Returning chatter highlight color | dock / textparam1 / dock |
 | `reverse` | Reverse order (top down new messages) / Newest messages on top | chatoverlaytemplate / param30 / chatoverlaytemplate • dock / param1 / dock |
 | `rollinggoal` | Keep total and advance target after each goal | tipjar / param12 / tipjar |
 | `rotate` | Rotate last messages every ms | overlay / param2 / overlay |
@@ -976,7 +998,7 @@ Multi-alert keys use `{n}` for the alert number. For example, `effect2media` set
 | `showqueue` | Show Spotify request queue | spotify / param22 / spotify |
 | `showsource` | Show source icon (e.g, ) / Show platform icons / Show source platform | leaderboard / param19 / leaderboard • overlay / param2 / overlay • waitlist / param5 / waitlist |
 | `showsourcename` | Show source name as text next to icon | dock / param1 / dock |
-| `showtime` | Auto-hide message after ms / Auto-hide message after / Custom display time ms / Custom display time / Display time / Show each alert for ms / Show each alert for / Auto-hide after ms / Auto-hide after / Auto-hide messages / Show messages for (milliseconds) / Minimum default playout time ms | ai / numbersetting10, param10 / chatbot • captions / optionparam35 / captionsoverlay • chatoverlaytemplate / numbersetting30, param30 / chatoverlaytemplate • custom-gif-commands / numbersetting9, param9 / custom-gif-commands • dock / numbersetting • dock / param1 / dock • multialerts / numbersetting25, param25 / multialerts • overlay / numbersetting2, param2 / overlay |
+| `showtime` | Auto-hide message after ms / Auto-hide message after / Custom display time ms / Custom display time / Display time / Show each alert for ms / Show each alert for / Auto-hide after ms / Auto-hide after / Auto-hide messages / Hide after (ms) / Minimum default playout time ms | ai / numbersetting10, param10 / chatbot • captions / optionparam35 / captionsoverlay • chatoverlaytemplate / numbersetting30, param30 / chatoverlaytemplate • custom-gif-commands / numbersetting9, param9 / custom-gif-commands • dock / numbersetting • dock / param1 / dock • multialerts / numbersetting25, param25 / multialerts • overlay / numbersetting2, param2 / overlay |
 | `showtime=20000` | Show messages for 20s, rather than 5s. | emoteswall / param3 / emoteswall |
 | `showtwitchwatchstreaks` | Show Twitch Watch Streaks | global / setting |
 | `showvalue` | Show monetary value for gifts (instead of count) | leaderboard / param19 / leaderboard |
@@ -1108,14 +1130,18 @@ Multi-alert keys use `{n}` for the alert number. For example, `effect2media` set
 | `triple` | 3x reactions released for each reaction event | reactions / param27 / reactions |
 | `trivialevents` | Allow background shading for trivial events | dock / param1 / dock |
 | `trivialhighlightcolor` | Trivial event highlight color | dock / textparam1 / dock |
+| `ttsadaptive` | Adaptive speed | ai / param10 / chatbot • dock / param1 / dock • flowactions / param18 / flowactions • overlay / param2 / overlay |
 | `ttscatchup` | Catch up | ai / param10 / chatbot • dock / param1 / dock • flowactions / param18 / flowactions • overlay / param2 / overlay |
 | `ttschatlimit` | Chat queue | ai / optionparam10 / chatbot • dock / optionparam1 / dock • flowactions / optionparam18 / flowactions • overlay / optionparam2 / overlay |
 | `ttsclicked` | Enable text-to-speech for clicked messages only | overlay / param2 / overlay |
 | `ttscommand` | Any message containing will be read out / Any message containing | dock / param1, textparam1 / dock |
 | `ttscommandmembersonly` | Only members can use the TTS command | dock / param1 / dock |
+| `ttsdiagnostics` | Show diagnostics | ai / param10 / chatbot • dock / param1 / dock • flowactions / param18 / flowactions • overlay / param2 / overlay |
 | `ttsdonos` | Only donations can have messages read out / Enable text-to-speech for donations only | dock / param1 / dock • overlay / param2 / overlay |
+| `ttsexpressive` | Reactions | ai / param10 / chatbot • dock / param1 / dock • flowactions / param18 / flowactions • overlay / param2 / overlay |
 | `ttshost` | Generate in SSApp | ai / param10 / chatbot • dock / param1 / dock • flowactions / param18 / flowactions • overlay / param2 / overlay |
 | `ttskey` | Google API Key | ai / textparam10 / chatbot • dock / textparam1 / dock • flowactions / textparam18 / flowactions • overlay / textparam2 / overlay |
+| `ttslearnphrases` | Learn phrases | ai / param10 / chatbot • dock / param1 / dock • flowactions / param18 / flowactions • overlay / param2 / overlay |
 | `ttslowlatency` | Low latency | ai / param10 / chatbot • dock / param1 / dock • flowactions / param18 / flowactions • overlay / param2 / overlay |
 | `ttsnewmembers` | Enable text-to-speech for new members only | overlay / param2 / overlay |
 | `ttsProvider` |  | ai / optionsetting10 / chatbot • dock / optionsetting • flowactions / optionsetting18 / flowactions • overlay / optionsetting2 / overlay |
@@ -1207,8 +1233,12 @@ Find a button by its label, action key or menu section. An action performs an op
 
 | Action binding | Operation | Button text or title | Menu section |
 | --- | --- | --- | --- |
-| id | `disableButton` | Switch the extension on or off. If the background tab stops answering, choose Restart background tab. | menu |
+| id | `disableButton` | Switch SSN on or off. The desktop app shows ON or OFF next to the service status. In the extension, choose Restart background tab if the background tab stops answering. | menu |
 | id | `extensionChangeLog` | Change log | Manual extension update notice |
+| field | `game-search`, `game-category` | Search games by name, description or chat command and filter by category | Interactive Games |
+| select | `games-preset-select` | Choose a game for the overlay link | Interactive Games |
+| button | `game-search-toggle`, `game-choose` | Open game search or select the highlighted result | Interactive Games |
+| link | `game-demo` | Play demo without connecting to chat | Interactive Games |
 | id | `manageViewerTriggers` | Manage viewer triggers | flowactions |
 | id | `globalViewerTriggers` | Manage viewer triggers | global / Commands |
 | link | `whatnot-report.html` | Open a local Whatnot CSV report | monetization / Connected platforms / Whatnot seller orders |

@@ -7,6 +7,7 @@ var runtimeBase = new URL("../../thirdparty/bergamot/", self.location.href).href
 var registry;
 var service;
 var models = new Map();
+var pairDownloads = new Map();
 var initialization;
 var queue = [];
 var processing = false;
@@ -59,6 +60,10 @@ function initialize() {
             if (!response.ok) throw new Error("Translation language list could not be loaded.");
             registry = await response.json();
             service = new Module.BlockingService(modernEngine ? { cacheSize: 0 } : {});
+        }).catch(function (error) {
+            // A temporary failure must not leave a rejected promise for the life of the worker.
+            initialization = null;
+            throw error;
         });
     }
     return initialization;
@@ -73,6 +78,7 @@ async function download(pair, asset) {
         cache = await caches.open("ssn-translation-models-v1");
         response = await cache.match(url);
     } catch (_) {}
+    var buffer;
     if (!response) {
         downloaded = true;
         var controller = new AbortController();
@@ -81,10 +87,9 @@ async function download(pair, asset) {
             response = await fetch(url, { signal: controller.signal });
             if (!response.ok) throw new Error("Translation language download failed: " + response.status);
             // Read the body before clearing the download timeout.
-            response = new Response(await response.arrayBuffer());
+            buffer = await response.arrayBuffer();
         } finally { clearTimeout(timer); }
-    }
-    var buffer = await response.arrayBuffer();
+    } else buffer = await response.arrayBuffer();
     if (downloaded && asset.compression === "gzip") {
         if (typeof pako === "undefined") importScripts("../../thirdparty/pako.min.js");
         buffer = pako.ungzip(new Uint8Array(buffer)).buffer;
@@ -111,22 +116,32 @@ function aligned(buffer, alignment) {
     return memory;
 }
 
-async function loadModel(pair) {
+// Share the verified files between overlapping caption warmups and live chat.
+// Fetch the independent files together, but keep WASM allocations in the queue.
+function pairFiles(pair) {
+    if (!pairDownloads.has(pair)) {
+        var entry = registry[pair];
+        var assets = [entry.model, entry.lex, entry.vocab || entry.srcvocab];
+        if (entry.trgvocab) assets.push(entry.trgvocab);
+        var pending = Promise.all(assets.map(function (asset) { return download(pair, asset); }));
+        pairDownloads.set(pair, pending.finally(function () { pairDownloads.delete(pair); }));
+    }
+    return pairDownloads.get(pair);
+}
+
+async function loadModel(pair, prepared) {
     if (models.has(pair)) return models.get(pair).model;
-    var entry = registry[pair];
+    var files = prepared || await pairFiles(pair);
     var owned = [];
     var list;
     try {
-        var model = aligned(await download(pair, entry.model), 256);
+        var model = aligned(files[0], 256);
         owned.push(model);
-        var lex = aligned(await download(pair, entry.lex), 64);
+        var lex = aligned(files[1], 64);
         owned.push(lex);
         list = new Module.AlignedMemoryList();
-        var vocab = aligned(await download(pair, entry.vocab || entry.srcvocab), 64);
-        owned.push(vocab);
-        list.push_back(vocab);
-        if (entry.trgvocab) {
-            vocab = aligned(await download(pair, entry.trgvocab), 64);
+        for (var i = 2; i < files.length; i++) {
+            var vocab = aligned(files[i], 64);
             owned.push(vocab);
             list.push_back(vocab);
         }
@@ -136,7 +151,7 @@ async function loadModel(pair) {
         var translationModel = modernEngine
             ? new Module.TranslationModel(from, to, config, model, lex, list, null)
             : new Module.TranslationModel(config, model, lex, list);
-        models.set(pair, { model: translationModel, owned: owned, list: list });
+        models.set(pair, { model: translationModel, owned: owned, list: list, recent: new Map() });
         return translationModel;
     } catch (error) {
         if (list) list.delete();
@@ -196,14 +211,6 @@ function scheduleSweep() {
     }, Math.round(WARM_IDLE_MS / 5));
 }
 
-// Fetches a pair's files into the browser's cache. This runs outside the queue: a first download
-// can take a while, and the pairs that are already loaded must keep translating meanwhile.
-async function prefetch(pair) {
-    var entry = registry[pair];
-    var assets = [entry.model, entry.lex, entry.vocab || entry.srcvocab, entry.trgvocab].filter(Boolean);
-    for (var i = 0; i < assets.length; i++) await download(pair, assets[i]);
-}
-
 // Makes a language pair ready for captions before anything is said: "ready", or "unsupported"
 // when this translator has no model for it. A failed download throws.
 async function warmUp(message) {
@@ -212,11 +219,17 @@ async function warmUp(message) {
     if (message.from === message.to) return "ready";
     if (pairs.some(function (pair) { return !registry[pair]; })) return "unsupported";
     keepWarm(pairs);
-    for (var k = 0; k < pairs.length; k++) await loadModel(pairs[k]);
+    for (var k = 0; k < pairs.length; k++) await loadModel(pairs[k], message.prepared?.get(pairs[k]));
     return "ready";
 }
 
 function translateParts(pair, texts) {
+    // Captions going to multiple languages often share the same first pass
+    // through English. Only reuse exact single inputs on this loaded model.
+    // Leave batches intact: surrounding text can affect the translation.
+    var entry = models.get(pair);
+    var key = texts.length === 1 && texts[0].length <= 256 ? texts[0] : null;
+    if (key && entry.recent.has(key)) return [entry.recent.get(key)];
     var input = new Module.VectorString();
     var options = modernEngine ? new Module.VectorResponseOptions() : new Module.ResponseOptions();
     var output;
@@ -225,12 +238,16 @@ function translateParts(pair, texts) {
             input.push_back(text);
             if (modernEngine) options.push_back({ qualityScores: false, alignment: false, html: false });
         });
-        output = service.translate(models.get(pair).model, input, options);
+        output = service.translate(entry.model, input, options);
         var translated = [];
         for (var i = 0; i < output.size(); i++) {
             var response = output.get(i);
             try { translated.push(response.getTranslatedText()); }
             finally { response.delete(); }
+        }
+        if (key && translated.length === 1 && translated[0] && translated[0].length <= 512) {
+            if (entry.recent.size >= 16) entry.recent.delete(entry.recent.keys().next().value);
+            entry.recent.set(key, translated[0]);
         }
         return translated;
     } finally {
@@ -283,7 +300,11 @@ async function processRequest(message) {
     }
     if (!groups.size) return texts;
     if (Date.now() < retryAfter) return null;
-    await initialize();
+    try { await initialize(); }
+    catch (error) {
+        retryAfter = Date.now() + 60000;
+        throw error;
+    }
     for (var entry of groups) {
         var source = entry[0];
         var group = entry[1];
@@ -336,15 +357,19 @@ self.onmessage = function (event) {
             if (message.from === message.to) return "ready";
             var pairs = pairsFor(message.from, message.to);
             if (pairs.some(function (pair) { return !registry[pair]; })) return "unsupported";
+            var files = new Map();
             for (var k = 0; k < pairs.length; k++) {
-                if (!models.has(pairs[k])) await prefetch(pairs[k]);
+                if (!models.has(pairs[k])) files.set(pairs[k], await pairFiles(pairs[k]));
             }
-            return "";
-        }).then(function (state) {
-            if (state) {
-                self.postMessage({ id: message.id, warm: state });
+            return files;
+        }).then(function (files) {
+            if (typeof files === "string") {
+                self.postMessage({ id: message.id, warm: files });
                 return;
             }
+            // An idle queue can consume these bytes directly. Never keep large
+            // buffers waiting behind other jobs or accept them from the caller.
+            message.prepared = !processing && !queue.length ? files : null;
             queue.push(message);
             drain();
         }, function (error) {

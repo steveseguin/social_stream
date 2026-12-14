@@ -129,6 +129,7 @@
                 password = value;
             });
             var target = identify(url, schema);
+            if (target.group === 30) ChatOverlayEditor.normalizeChatOptions(target.value, params);
             if (target.group === 29) {
                 if (linkTypes && linkTypes[index] === '24') target.group = 24;
                 else if (!linkTypes || !linkTypes[index]) {
@@ -150,8 +151,11 @@
             } else if (target.group === 20 && target.value !== 'games.html') {
                 warn(prefix + 'After importing, select ' + target.value + ' in the Games menu; the game selection is not stored in settings backups.');
             }
+            var display = target.group === 30 && ChatOverlayEditor.supported(target.value) ? ChatOverlayEditor.settings(params, false) : null;
             params.forEach(function (value, key) {
                 if (connectionKeys.indexOf(key) !== -1) return;
+                // A single chat link uses the first display value. Separate links still have to agree.
+                if (display && display.has(key) && display.get(key) !== value) return;
                 var canonical = cssAliases.indexOf(key) !== -1 ? 'cssb64' :
                     ['base64js', 'b64js', 'jsbase64'].indexOf(key) !== -1 ? 'jsb64' : key;
                 var combined = groups[id].params;
@@ -174,9 +178,44 @@
             var controls = schema.groups[number] || [];
             var used = new Set();
             if (group.target.url) group.target.url.searchParams.forEach(function (value, key) { used.add(key); });
+            if (number === 30) {
+                // An explicit zero means keep messages. The duration control requires a positive value.
+                if (params.get('showtime') === '0') {
+                    put('showtime', 'param30', false);
+                    put('showtime', 'numbersetting30', 30000);
+                    params.delete('showtime');
+                }
+                if (Number(params.get('showtime')) > 999999) {
+                    warn(group.prefix + 'The popup limits auto-hide to 999999 ms. Keep the original link for longer times.');
+                }
+                var page = params.get('chatpagebg');
+                if (ChatOverlayEditor.supported(group.target.value) && ChatOverlayEditor.validBackground(page)) {
+                    var backgrounds = {};
+                    backgrounds[group.target.value] = page;
+                    put('chatPageBackgrounds', 'textsetting', JSON.stringify(backgrounds));
+                    used.add('chatpagebg');
+                }
+                // Homepage card styles share names with unrelated dock controls.
+                if (group.target.value === 'themes/compact-glass.html?style=homepage') {
+                    var cardStyles = ['opacity', 'padding', 'namecolor'].filter(function (key) { return params.has(key); });
+                    if (cardStyles.length) {
+                        cardStyles.forEach(function (key) { used.add(key); });
+                        warn(group.prefix + 'Use Edit in gallery to keep the Homepage Chat card styling.');
+                    }
+                }
+                // The chat window's transparency flag must never change the main dock.
+                if (params.has('transparent') && ChatOverlayEditor.supported(group.target.value)) {
+                    if (!ChatOverlayEditor.needsTransparentWindow(page)) warn(group.prefix + 'Keep the original link for its transparent window setting.');
+                    used.add('transparent');
+                }
+            }
             if (number === 29) used.add('hype');
             if (number === 14) used.add('managed');
             function saveControl(control, value) {
+                if (control.type === 'optionparam30' && ChatOverlayEditor.supported(group.target.value)) {
+                    value = ChatOverlayEditor.selectValue(control.key, value, control.element, params);
+                    if (control.key === 'chatart' && value === 'still-low') used.add('quality');
+                }
                 put(control.key, control.type, value);
                 // Provider menus also save their UI selection alongside the URL option.
                 if (control.type.indexOf('optionparam') === 0) {
@@ -194,7 +233,16 @@
                     var rawKey = parts.shift();
                     var paramKey = rawKey === 'chromaalpha' ? 'chroma' : rawKey;
                     if (!params.has(paramKey)) return;
+                    // Keep preset defaults out of shared settings. Homepage colors stay in the gallery.
+                    if (number === 30 && rawKey === 'ultra' && group.target.value === 'themes/compact-classic.html?ultra') return;
+                    if (type === 'textparam30' && rawKey === 'namecolor' && group.target.value.split('?')[0] !== 'stream-chat.html') return;
+                    if (number === 30 && (rawKey === 'limit' || rawKey === 'scale')) {
+                        var spotlight = group.target.value.split('?')[0] === 'stream-chat.html';
+                        if (spotlight !== (type === 'textparam30')) return;
+                    }
                     var value = params.get(paramKey);
+                    if (number === 30 && key === 'safe=0' && group.target.value.split('?')[0] === 'themes/vertical-chat.html' &&
+                        ChatOverlayEditor.marginsDisabled(value)) value = '0';
                     if (rawKey === 'chromaalpha') {
                         // The slider emits black chroma with a four-digit alpha component.
                         if (!/^#?000[0-9a-f]$/i.test(value)) return;
@@ -364,7 +412,31 @@
         }
     }
     generate.addEventListener('click', build);
+    function showEditors() {
+        var buttons = document.getElementById('editOverlays');
+        buttons.textContent = '';
+        var lines = input.value.split(/\r?\n/).filter(function (line) { return line.trim(); });
+        lines.forEach(function (line, i) {
+            var url;
+            try { url = normalizeUrl(line); } catch (_) { return; }
+            var preset = ChatOverlayEditor.parseLink(url.href);
+            if (!preset) return;
+            var button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'secondary';
+            button.textContent = lines.length === 1 ? 'Edit in gallery' : 'Edit link ' + (i + 1) + ' in gallery';
+            button.onclick = function () {
+                var site = location.hostname === 'beta.socialstream.ninja' ? 'https://beta.socialstream.ninja/' :
+                    location.pathname.indexOf('/beta/') === 0 ? base + 'beta/' : base;
+                var gallery = new URL('docs/overlay-gallery.html', preset.base || site);
+                gallery.hash = new URLSearchParams({ edit: '1', import: url.href }).toString();
+                window.open(gallery.href, '_blank', 'noopener,noreferrer');
+            };
+            buttons.appendChild(button);
+        });
+    }
     input.addEventListener('input', function () {
+        showEditors();
         clearResult();
         document.getElementById('linkTypes').textContent = '';
     });

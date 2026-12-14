@@ -182,6 +182,27 @@ body.light {
     text-overflow: ellipsis;
     max-width: 10em;
 }
+/* Reserve room for the name before wrapping badges and the clock. Collections already wrap. */
+body:not(.collection-chat) .head {
+    width: max-content;
+    flex-wrap: wrap;
+}
+body:not(.collection-chat) .head .name {
+    flex: 1 1 1.7em;
+    width: 10em;
+    max-width: max-content;
+    min-width: 0;
+}
+body.scene-chat .head .name { width: 15em; }
+body.ultra:not(.collection-chat) .name { width: 9em; }
+/* At narrow widths keep the avatar from squeezing the clock into the artwork. */
+body.art-chat .message { flex-wrap: wrap; }
+body.art-chat .body { flex-basis: 2em; }
+body.art-chat .source-icon { max-width: 100%; }
+body.art-chat .head { max-width: calc(100% - 4px); }
+body.art-chat.ultra .head { max-width: calc(100% - 2px); }
+/* Leave room for Merienda descenders inside the clipped row. */
+body.merienda .name { line-height: 1.55; }
 .source-icon { width: 0.82em; height: 0.82em; flex-shrink: 0; opacity: 0.9; object-fit: contain; }
 .badge {
     display: inline-flex;
@@ -207,12 +228,15 @@ body.light {
 }
 .timestamp { font-size: 0.68em; opacity: 0.55; margin-left: 3px; flex-shrink: 0; font-variant-numeric: tabular-nums; }
 .membership { color: #ffce54; display: inline; font-weight: 600; font-size: 0.74em; margin-right: 4px; }
+.pale-cards .membership, .style-art-cat .membership, .style-art-dog .membership,
+.style-art-christmas .membership, .style-art-forest .membership { color: #6b4608; }
+.pale-cards .donation { color: #155b3c; }
 .text { display: inline; font-size: 0.9em; line-height: 1.22; word-wrap: break-word; overflow-wrap: anywhere; }
 .text.event-text { font-style: italic; opacity: 0.95; }
 .text img,
 .text svg { max-width: 3.4em; max-height: 1.1em; vertical-align: -0.2em; }
 .donation { color: #4cd97b; display: inline; font-weight: 700; font-size: 0.82em; margin-left: 4px; }
-.content-img { display: block; max-width: 120px; max-height: 56px; margin-top: 3px; border-radius: 4px; object-fit: contain; }
+.content-img { display: block; max-width: min(120px, 100%); max-height: 56px; margin-top: 3px; border-radius: 4px; object-fit: contain; }
 body.ultra {
     font-size: 13px;
 }
@@ -246,7 +270,8 @@ body.ultra .source-icon {
     height: 0.72em;
 }
 .badge.textbadge { width: auto; max-width: 8em; padding: 0 0.3em; border-radius: 0.3em; background: rgba(128, 128, 128, 0.22); font-size: 0.75em; white-space: nowrap; }
-body.ultra .badge.textbadge { width: auto; max-width: 8em; height: auto; max-height: none; }
+body:not(.collection-chat) .badge.textbadge { display: block; flex-shrink: 1; line-height: 0.86; text-overflow: ellipsis; }
+body.ultra .badge.textbadge { width: auto; max-width: 8em; height: auto; max-height: none; line-height: 1; }
 body.ultra .badge {
     width: 0.75em;
     height: 0.75em;
@@ -274,7 +299,7 @@ body.ultra .text svg {
     max-height: 1em;
 }
 body.ultra .content-img {
-    max-width: 86px;
+    max-width: min(86px, 100%);
     max-height: 40px;
     margin-top: 1px;
     border-radius: 3px;
@@ -304,11 +329,16 @@ body.ultra .content-img {
         <div id="spacer" style="height: 2200px; width: 100%;"></div>
     </div>
 </div>
+<script src="../shared/config/chat-overlay-style.js?v=6"></script>
 <script>
     var urlParams = new URLSearchParams(window.location.search);
     var collectionStyle = urlParams.get('style');
+    var paleCards = ['cute', 'cozy', 'cats', 'paper'].indexOf(collectionStyle) !== -1 ||
+        (!collectionStyle && urlParams.has('light'));
+    if (paleCards) document.body.classList.add('pale-cards');
     if (sceneChat) document.body.classList.add('scene-chat', sceneStyle);
-    var scenePreview = sceneChat && urlParams.has('preview') && !urlParams.get('session');
+    var galleryPreview = urlParams.get("preview") === "gallery" && !urlParams.has("session");
+    var scenePreview = sceneChat && !galleryPreview && urlParams.has('preview') && !urlParams.get('session');
     if (['art-cat', 'art-dog', 'art-halloween', 'art-christmas', 'art-music', 'art-forest', 'art-space', 'art-dragon'].indexOf(collectionStyle) !== -1) {
         document.body.classList.add('art-chat', 'style-' + collectionStyle);
     }
@@ -389,6 +419,7 @@ body.ultra .content-img {
                 encodeURIComponent(safeFamily).replace(/%20/g, "+") + ":wght@400;500;600;700&display=swap";
             document.head.appendChild(gf);
             document.body.classList.add("custom-chat-font");
+            if (safeFamily === "Merienda") document.body.classList.add("merienda");
             document.body.style.fontFamily = "'" + safeFamily +
                 "', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif";
         }
@@ -440,11 +471,14 @@ body.ultra .content-img {
         return (h < 10 ? "0" + h : h) + ":" + (m < 10 ? "0" + m : m);
     }
 
+    var refittingChat = false;
     function updateProximityFade() {
         const messages = getOverlayMessages();
         if (messages.length === 0) { requestAnimationFrame(updateProximityFade); return; }
         const containerRect = chatContainer.getBoundingClientRect();
         const fadeDistance = PROXIMITY_FADE_DISTANCE;
+        // In a short source the newest row alone can reach the default fade zone.
+        const newest = reversed ? messages[0] : messages[messages.length - 1];
         messages.forEach(function (message) {
             if (!message.isConnected) { return; }
             if (fadeDistance <= 0) {
@@ -458,9 +492,11 @@ body.ultra .content-img {
                 ? (containerRect.bottom - rect.bottom)
                 : (rect.top - containerRect.top);
             const fadeStarted = message.dataset.proximityFadeStarted === 'true';
-            if (distanceFromEdge <= fadeDistance) {
+            if (distanceFromEdge <= fadeDistance && (message !== newest || urlParams.has("fadezone"))) {
                 if (!fadeStarted) {
-                    message.dataset.proximityFadeStarted = 'true';
+                    // A temporary resize shouldn't retire rows as if new chat had scrolled them away.
+                    if (!refittingChat) message.dataset.proximityFadeStarted = 'true';
+                    if (message.classList.contains('proximity-fading')) return;
                     message.classList.add('proximity-fading');
                     message.style.setProperty('--scroll-opacity', '0');
                 }
@@ -475,16 +511,35 @@ body.ultra .content-img {
     }
     if (!sceneChat) requestAnimationFrame(updateProximityFade);
 
+    if (!sceneChat && window.watchChatOverlaySize) {
+        watchChatOverlaySize(messageListWrapper, adjustMessageWrapperScroll);
+        // The illustrated cards animate their mascot padding across the narrow breakpoint.
+        if (document.body.classList.contains('art-chat')) {
+            messageListWrapper.addEventListener('transitionend', function (event) {
+                if (event.propertyName === 'padding-right' && event.target === messageListWrapper.lastElementChild) {
+                    adjustMessageWrapperScroll(true);
+                }
+            });
+        }
+    }
+
     // A downloaded font can wrap messages after their first layout.
     if (urlParams.get("fontfamily") && document.fonts && document.fonts.addEventListener) {
         document.fonts.addEventListener("loadingdone", adjustMessageWrapperScroll);
     }
 
-    function adjustMessageWrapperScroll(fontEvent) {
-        if (reversed || sceneChat) return;
+    // Collections finish their reduced-motion transition before the next frame.
+    var reducedCollectionMotion = document.body.classList.contains("collection-chat") && window.matchMedia &&
+        window.matchMedia("(prefers-reduced-motion: reduce)");
+
+    function adjustMessageWrapperScroll(layoutEvent) {
+        if (sceneChat) return;
+        refittingChat = !!layoutEvent;
+        if (reversed) return;
         requestAnimationFrame(function () {
             // Keep the same bottom gap after the entry animation stops contributing to scrollHeight.
-            const wrapperScrollHeight = fontEvent
+            const wrapperScrollHeight = layoutEvent || urlParams.get("chatmotion") === "off" ||
+                (reducedCollectionMotion && reducedCollectionMotion.matches)
                 ? Math.max(messageListWrapper.scrollHeight, messageListWrapper.offsetHeight + 16)
                 : messageListWrapper.scrollHeight;
             const containerClientHeight = chatContainer.clientHeight;
@@ -723,8 +778,10 @@ body.ultra .content-img {
         // Payload colours, types and media URLs are plain text; only validated values reach markup.
         var accent = (data.nameColor && typeof sanitizeRelayCssColor === 'function' ? sanitizeRelayCssColor(data.nameColor) : '') || (document.body.classList.contains('art-chat') ? 'var(--art-accent)' : '');
         var sourceType = data.type ? String(data.type).replace(/[^a-zA-Z0-9_-]/g, '') : '';
+        var nameColor = accent;
         if (!accent && typeof getColorFromType === 'function' && data.type) {
             try { accent = getColorFromType(data.type); } catch (e) {}
+            nameColor = paleCards && typeof lightChatNameColor === "function" ? lightChatNameColor(accent, 94) : accent;
         }
         if (accent && !sceneChat) { messageDiv.style.borderLeftColor = accent; }
 
@@ -735,7 +792,7 @@ body.ultra .content-img {
         var badgesHtml = buildBadges(data);
         var clockHtml = showClock ? "<span class='timestamp'>" + nowClock() + "</span>" : "";
         var nameHtml = data.chatname
-            ? "<span class='name'" + (accent ? " style='color:" + accent + "'" : "") + ">" + escapeHtml(data.chatname) + "</span>" : "";
+            ? "<span class='name'" + (nameColor ? " style='color:" + nameColor + "'" : "") + ">" + escapeHtml(data.chatname) + "</span>" : "";
         var membershipHtml = (!stripMemberships && data.membership) ? "<div class='membership'>" + escapeHtml(data.membership) + "</div>" : "";
         // textonly=true means literal chatmessage: use textContent or one HTML-template escape, never HTML decoding/filtering. HTML mode checks a display copy before rendering.
         var msg = data.chatmessage ? (data.textonly ? escapeHtml(data.chatmessage) : (window.SocialStreamChatHTML ? SocialStreamChatHTML.sanitize(data.chatmessage) : fallbackEscapeHtml(data.chatmessage))) : "";
@@ -782,7 +839,12 @@ body.ultra .content-img {
     }
 
     // --- WebRTC bridge (hidden VDO.Ninja iframe) ---
-    if (!scenePreview && !useServerOnlyTransport()) {
+    if (galleryPreview) {
+        var sample = document.createElement("script");
+        sample.src = "../docs/js/chat-demo.js?v=gallery2";
+        sample.onload = function () { window.previewHomepageChat(addMessageToOverlay, true); };
+        document.head.appendChild(sample);
+    } else if (!scenePreview && !useServerOnlyTransport()) {
         var iframe = document.createElement("iframe");
         if (featuredMode) {
             iframe.src = "https://vdo.socialstream.ninja/?ln&password=" + encodeURIComponent(password) + "&salt=vdo.ninja&label=overlay&exclude=" + roomID + "&scene&novideo&noaudio&cleanoutput&room=" + roomID;
@@ -818,7 +880,7 @@ body.ultra .content-img {
             }
         });
     }
-    if (!scenePreview && (urlParams.has("server") || urlParams.has("server2"))) {
+    if (!galleryPreview && !scenePreview && (urlParams.has("server") || urlParams.has("server2"))) {
         serverURL = urlParams.get("server") || urlParams.get("server2") || serverURL;
         socketserver = new WebSocket(serverURL);
         setupSocket();

@@ -40,6 +40,7 @@
 		status.textContent = 'New sketch. Type your guess in chat.';
 	}
 	function reveal(name) {
+		if (window.SSNSound) SSNSound.cue(name ? "answer" : "reveal");
 		answered = true; winner = name; finish = 0;
 		status.textContent = picture.name + (name ? ', solved by ' + name : '') + '.';
 	}

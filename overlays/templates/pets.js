@@ -966,6 +966,7 @@
 				}
 			}
 			function wakeAll(text, o) {
+				if (window.SSNSound) SSNSound.cue("hop", 3000);
 				pets.forEach(function (p, i) {
 					if (p.locked) { return; }
 					if (p.state === "awake" && p.tag === "routine" && p.co) { if (text) { say(p, text, 1.4); } return; }

@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Alert packs | Social Stream Ninja</title>
+    <link rel="stylesheet" href="audio-browser.css">
+    <link rel="stylesheet" href="../../themes/illustrated-packs/spotlight.css">
+    <link rel="stylesheet" href="packs.css">
+    <link rel="stylesheet" href="pack-picker.css">
+</head>
+<body>
+    <header>
+        <h1>Alert packs</h1>
+        <div class="tools">
+            <select id="saved" aria-label="My sets" hidden><option value="">My sets</option></select>
+            <button id="delete" hidden>Delete set</button>
+            <button id="save">Save a copy</button>
+            <button id="close">Close</button>
+        </div>
+    </header>
+    <main>
+        <form id="save-form" hidden>
+            <label>Set name<input id="set-name" type="text" maxlength="45" required autocomplete="off"></label>
+            <button type="submit">Save locally</button>
+            <button type="button" id="cancel">Cancel</button>
+        </form>
+        <div id="packs" role="group" aria-label="Choose a pack"></div>
+        <div class="workspace">
+            <section>
+                <div class="bar">
+                    <h2>Preview</h2>
+                    <select id="scene" aria-label="Sample background">
+                        <option value="studio">Studio</option><option value="sunset">Sunset</option>
+                        <option value="arcade">Arcade</option><option value="plain">Plain</option>
+                    </select>
+                </div>
+                <div id="preview" data-scene="studio"><div id="stage"></div></div>
+                <div class="bar controls">
+                    <div class="tools"><button class="primary" id="play">Play donation</button><button id="all">Play all</button></div>
+                    <label class="inline">Volume<input type="range" min="0" max="100" step="5" value="35" id="volume"><output for="volume" id="level">35%</output></label>
+                </div>
+                <div class="tools">
+                    <label class="inline"><input type="checkbox" id="caption" checked>Show name and details</label>
+                    <label class="inline" title="Updates Play alert sound in Sound &amp; Timing for the whole Multi-Stream Alert Box."><input type="checkbox" id="audio">Sound for all alerts</label>
+                </div>
+            </section>
+            <section>
+                <div class="bar"><h2>Use pack for</h2><small>Unchecked events keep their settings</small></div>
+                <div id="rows"></div>
+                <p id="rules" hidden>Matching event rules take priority.</p>
+            </section>
+        </div>
+        <section id="editor" hidden>
+            <div class="bar"><h2 id="edit-title"></h2><button id="done">Done</button></div>
+            <p id="override" hidden></p>
+            <div class="fields">
+                <label id="threshold">At least (USD)<input type="number" min="0.01" max="9999999.99" step="0.01" id="minimum" required></label>
+                <label>Sticker<select id="sticker"></select></label>
+                <label>Sound<select id="sound"><option value="silent">Silent</option></select></label>
+                <button id="test">Play changes</button>
+                <button id="reset">Reset event</button>
+            </div>
+        </section>
+    </main>
+    <footer>
+        <span id="status" role="status">Preview plays here only.</span>
+        <button id="remove" hidden>Remove pack</button>
+        <button class="primary" id="apply">Apply pack</button>
+    </footer>
+    <script src="packs.js"></script>
+    <script src="pack-picker.js"></script>
+</body>
+</html>

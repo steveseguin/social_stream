@@ -50,10 +50,16 @@
         var tokenBytes = new Uint32Array(4);
         global.crypto.getRandomValues(tokenBytes);
         var token = Array.from(tokenBytes).join('-');
-        var url = new URL('audio-library.html', base);
+        var url = new URL(options.setPack ? 'shared/alerts/pack-picker.html' : 'audio-library.html', base);
         url.searchParams.set('picker', token);
         if (options.recommendFor) url.searchParams.set('recommendFor', options.recommendFor);
-        url.searchParams.set('selected', options.getValue() || '');
+        if (options.setPack) {
+            url.searchParams.set('pack', options.pack);
+            url.searchParams.set('audio', options.audio ? '1' : '0');
+            url.searchParams.set('overrides', JSON.stringify(options.overrides));
+            if (options.still) url.searchParams.set('still', '1');
+        } else if (options.setTheme) url.searchParams.set('alertThemes', options.assigned.join(','));
+        else url.searchParams.set('selected', options.getValue() || '');
         if (options.setChoices) {
             url.searchParams.set('multiple', '1');
             url.searchParams.set('choices', JSON.stringify(options.getChoices ? options.getChoices().slice(0, 20) : []));
@@ -67,8 +73,13 @@
         url.searchParams.set('volume', Number.isFinite(volume) ? Math.max(0, Math.min(1, volume)) : 0.35);
         var backdrop = document.createElement('div'); backdrop.className = 'ssn-audio-dialog';
         backdrop.setAttribute('role', 'dialog'); backdrop.setAttribute('aria-modal', 'true'); backdrop.setAttribute('aria-label', 'Choose a sound');
-        var frame = document.createElement('iframe'); frame.title = 'Browse and choose a sound'; frame.src = url.href;
+        var frame = document.createElement('iframe'); frame.title = options.setTheme ? 'Choose a sound theme' : 'Browse and choose a sound'; frame.src = url.href;
         var cancel = document.createElement('button'); cancel.type = 'button'; cancel.className = 'ssn-audio-dialog-cancel'; cancel.textContent = 'Close sound browser';
+        if (options.setPack) {
+            frame.title = 'Choose alert pack';
+            backdrop.setAttribute('aria-label', frame.title);
+            cancel.textContent = 'Close alert packs';
+        }
         var hidden = [];
         Array.from(document.body.children).forEach(function (child) {
             if (child.tagName === 'SCRIPT' || child.tagName === 'STYLE') return;
@@ -94,9 +105,38 @@
                 frame.contentDocument && frame.contentDocument.URL === url.href)) return;
             if (data.type === 'ssn-audio-close') close();
             if (data.type === 'ssn-audio-ready') { cancel.hidden = true; frame.focus(); }
-            if (data.type !== 'ssn-audio-select' && data.type !== 'ssn-audio-choices') return;
+            if (options.setPack) {
+                if (data.type !== 'ssn-alert-pack' || closed || !opener.isConnected) return;
+                if (data.pack === '') options.setPack('');
+                else {
+                    var config = global.SSNAlertPacks.parse(data.pack);
+                    if (!config || typeof data.audio !== 'boolean' || !Number.isInteger(data.volume) ||
+                        data.volume < 0 || data.volume > 100 || data.volume % 5) return;
+                    options.setPack(global.SSNAlertPacks.encode(config), data.audio, data.volume);
+                }
+                close();
+                return;
+            }
+            if (options.setTheme ? data.type !== 'ssn-audio-theme' : data.type !== 'ssn-audio-select' && data.type !== 'ssn-audio-choices') return;
             loadCatalog().then(function (catalog) {
                 if (closed || !opener.isConnected) return;
+                if (options.setTheme) {
+                    var themes = global.SSNAudioThemes;
+                    if (!themes || typeof data.id !== 'string' || !Object.prototype.hasOwnProperty.call(themes, data.id)) return;
+                    var theme = themes[data.id];
+                    if (!Array.isArray(data.roles) || !data.roles.length || data.roles.length > Object.keys(theme).length) return;
+                    var values = {};
+                    for (var role of data.roles) {
+                        if (typeof role !== 'string' || !Object.prototype.hasOwnProperty.call(theme, role) || values[role]) return;
+                        var clip = catalog.find(function (entry) { return entry.id === theme[role]; });
+                        if (!clip) return;
+                        values[role] = clip.url;
+                    }
+                    options.setTheme(values);
+                    syncAll();
+                    close();
+                    return;
+                }
                 if (data.type === 'ssn-audio-choices') {
                     if (!options.setChoices || !Array.isArray(data.ids) || data.ids.length < 2 || data.ids.length > 20) return;
                     var choices = data.ids.map(function (id) { return catalog.find(function (entry) { return entry.id === id; }); });
@@ -275,7 +315,7 @@
         widgets.forEach(function (widget) {widget.sync();});
     }
     document.addEventListener('toggle', syncAll, true);
-    global.SSNSoundLibrary = { sounds: sounds, attach: attach, stop: stop, syncAll: syncAll,
+    global.SSNSoundLibrary = { sounds: sounds, attach: attach, stop: stop, syncAll: syncAll, browseThemes: browse,
         prepareQuickPicks: function () { widgets.forEach(function (widget) { widget.prepareChoices(); }); }
     };
 })(window);

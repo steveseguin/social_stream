@@ -46,6 +46,7 @@
 		}
 	}
 	function finish(awake) {
+		if (window.SSNSound) SSNSound.cue(awake ? "rumble" : "coins");
 		phase = 'result';
 		left = 5;
 		var winners = [],

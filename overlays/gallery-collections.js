@@ -63,7 +63,7 @@
 		var groovy = id === "groovetrip";
 		var title = String((groovy ? value("title") : values.title) || ""), name = preset.name, family = "", group = "", mode = "";
 		var isStory = has(story, id);
-		var collection = byType[id] || byCategory[def.category] || "widgets";
+		var collection = def.heartGame ? "activities" : byType[id] || byCategory[def.category] || "widgets";
 		var uses = [collection];
 		if (has(trips, id)) uses.push("activities");
 		if ((groovy || isStory || has(trips, id)) && title) uses.unshift("breaks");
@@ -100,6 +100,7 @@
 			else if (screen || id === "vscreen" || /starting soon|countdown/i.test(caption)) mode = "Starting soon";
 		}
 		function backgroundMotion() {
+			if (id === "listening" && has("gym feed sketch novel workshop sleeper fireside", value("scene"))) return "full";
 			if (id === "photo") {
 				var movingDetail = def.fields.some(function (field) { return field.key === "motion" && applies(field); });
 				return value("motion") && movingDetail ? "subtle" : "still";
@@ -109,7 +110,7 @@
 			if (id === "city" && value("scene") === "harbor" && value("festival")) return "full";
 			if (subtleScenes[id] && has(subtleScenes[id], value("scene"))) return "subtle";
 			if ((isStory && id !== "johnnycastaway") || info.group === "photos" || has(subtleEngines, engine) ||
-				has("pixelscenes fireplace ferrywatch world2077", id)) return "subtle";
+				has("pixelscenes listening fireplace ferrywatch world2077", id)) return "subtle";
 			return "full";
 		}
 		function noOverlayText() {
@@ -117,10 +118,10 @@
 			if (groovy) return !title && !value("subtitle") && !value("clock");
 			if (value("title") || value("subtitle") || value("label") || isStory && value("clock")) return false;
 			if (backdrop) return info.group !== "arcade";
-			return captionScene || has("photo pixelscenes fishtank lanterns3d nightqueue ferrywatch orbitaldock deepspace world2077 world2277 liquidlight city wilds habitats diorama tinyworld retro8 retro3d retrojourney tmntrooftop", id);
+			return captionScene || has("photo pixelscenes listening fishtank lanterns3d nightqueue ferrywatch orbitaldock deepspace world2077 world2277 liquidlight city wilds habitats diorama tinyworld retro8 retro3d retrojourney tmntrooftop", id);
 		}
 		function fixedCamera() {
-			if (has("pixelcrossing photo pixelscenes fireplace fishtank nightqueue ferrywatch orbitaldock deepspace world2077 world2277", id)) return true;
+			if (has("pixelcrossing photo pixelscenes listening fireplace fishtank nightqueue ferrywatch orbitaldock deepspace world2077 world2277", id)) return true;
 			if (id === "tinyworld") return value("camera") === "wide";
 			if (id === "diorama") return value("turn") === 0;
 			if (id === "splat") return value("move") === "still";

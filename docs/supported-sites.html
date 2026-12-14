@@ -56,18 +56,19 @@
     <section class="sites-section">
         <div class="container">
             <div class="sites-search">
-                <input type="text" id="siteSearch" placeholder="Search for a platform...">
+                <input type="search" id="siteSearch" aria-label="Search for a platform..." placeholder="Search for a platform..." aria-controls="sitesGrid">
+                <p id="sitesEmpty" role="status" hidden>No matching platforms found.</p>
             </div>
             
             <div class="sites-grid" id="sitesGrid">
                 <!-- Sites will be populated here by JavaScript -->
             </div>
             
-            <div id="siteModal" class="site-modal">
+            <dialog id="siteModal" class="site-modal" aria-labelledby="modalTitle">
                 <div class="site-modal-content">
-                    <span class="close-modal">&times;</span>
+                    <button class="close-modal" type="button" aria-label="Close">&times;</button>
                     <div class="site-modal-header">
-                        <img id="modalIcon" src="" alt="Site Icon">
+                        <img id="modalIcon" src="../sources/images/generic.png" alt="">
                         <h2 id="modalTitle"></h2>
                     </div>
                     <div class="site-modal-body">
@@ -77,7 +78,7 @@
                         <div id="modalNotes" class="site-notes"></div>
                     </div>
                 </div>
-            </div>
+            </dialog>
         </div>
     </section>
 

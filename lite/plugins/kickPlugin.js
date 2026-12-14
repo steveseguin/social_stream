@@ -715,6 +715,30 @@ export class KickPlugin extends BasePlugin {
     }
   }
 
+  handleSessionStarted() {
+    if (this.autoConnect) this.connectSavedChannel();
+  }
+
+  connectSavedChannel() {
+    const channel = normalizeChannel(this.channelInput.value);
+    if (!channel || !this.shouldAutoConnect()) return;
+    // A failed lookup before the first socket opens has no reconnect timer.
+    // Keep cached rooms, manual overrides and custom endpoints on the normal path.
+    if (navigator.onLine !== false || this.apiBase !== DEFAULT_API_BASE || this.getKnownMetadata(channel)?.chatroomId) {
+      this.handleConnect();
+      return;
+    }
+    if (this.resumeStart) window.removeEventListener('online', this.resumeStart);
+    const attempt = this.connectionAttempt;
+    this.resumeStart = () => {
+      this.resumeStart = null;
+      if (attempt !== this.connectionAttempt || normalizeChannel(this.channelInput.value) !== channel) return;
+      const toggle = this.settingsNode.querySelector('[data-obs-kick-auto], [data-browser-auto]');
+      if (toggle?.checked && this.shouldAutoConnect()) this.handleConnect();
+    };
+    window.addEventListener('online', this.resumeStart, { once: true });
+  }
+
   async enable() {
     const attempt = this.connectionAttempt = (this.connectionAttempt || 0) + 1;
     const sessionId = this.messenger.getSessionId();

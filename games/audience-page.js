@@ -30,6 +30,10 @@
         var key = JSON.stringify([game.phase, game.round, game.history, Array.from(game.votes), game.supplies, game.discoveries, game.scrambled, game.revision]);
         if (key === lastRender) return;
         lastRender = key;
+        if (window.SSNSound && document.body.dataset.phase !== game.phase) {
+            if (game.phase === "active") SSNSound.cue("round");
+            if (game.phase === "result") SSNSound.cue("reveal");
+        }
         document.body.dataset.phase = game.phase;
         var result = document.getElementById('result'); result.hidden = game.phase !== 'result'; result.textContent = game.result;
         document.getElementById('participants').textContent = game.users.size;
@@ -108,7 +112,14 @@
                 var template = document.createElement('template'); template.innerHTML = copy.chatmessage;
                 copy.chatmessage = template.content.textContent || '';
             }
-            if (game.input(copy)) changed = true; if (window.SSNScene) window.SSNScene.chat(copy, game);
+            if (game.input(copy)) {
+                changed = true;
+                if (window.SSNSound && game.phase === "active" && document.body.dataset.phase === "active") {
+                    var cue = { kitchen:"chomp", relay:"twinkle", shield:"zap", tug:"knock", memory:"tile", signal:"beep" }[mode];
+                    if (cue) SSNSound.cue(cue, 900);
+                }
+            }
+            if (window.SSNScene) window.SSNScene.chat(copy, game);
         });
         if (changed) render();
     }

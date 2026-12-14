@@ -217,6 +217,7 @@
 	// Silent in previews, and when an alert box hosts the overlay (the alert box plays its own sound).
 	K.playSound = function (id, vol, ctx) {
 		if (!id || (ctx && (ctx.preview || (ctx.hosted && !ctx.studioAlert)))) { return; }
+		if (id.indexOf("studio-") === 0 && window.SSNSound) { SSNSound.clip(id,vol); return; }
 		if (!K.SOUND_CLIPS.some(function (s) { return s[0] === id; })) { return; }
 		K.stopSound();
 		try {
@@ -286,6 +287,7 @@
 			var now = Date.now();
 			var tick = c.clock === "timer" ? Math.ceil((end - now) / 1000) : Math.floor(now / 60000);
 			if (tick !== last) {
+				if (c.clock === "timer" && last > 0 && tick <= 0 && window.SSNSound) SSNSound.cue("time");
 				last = tick;
 				if (c.clock === "timer") text = tick > 0 ? SSO.formatDuration(tick * 1000) : c.endtext;
 				else text = SSO.formatTime(SSO.zonedParts(new Date(now), ""), c.clock === "12", false);

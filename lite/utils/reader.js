@@ -265,9 +265,33 @@ export function initReader({ section, entries, render, getText, getPlatform, isP
     if (list.selectedIndex < 0) list.selectedIndex = 0;
   }
 
+  // On iPhone and iPad, the first utterance needs a user gesture. A chat
+  // message arrives asynchronously, so unlock speech while enabling it.
+  const needsSpeechTap = /iPhone|iPad|iPod/.test(navigator.userAgent) ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  function unlockSpeech(event) {
+    if (event && !event.isTrusted) return;
+    document.removeEventListener('click', unlockSpeech);
+    if (!byId('tts').checked || event?.target === byId('preview')) return;
+    try {
+      const silent = new SpeechSynthesisUtterance('.');
+      silent.volume = 0;
+      speechSynthesis.speak(silent);
+    } catch (_) {
+      // The voice preview remains available if the device rejects the request.
+    }
+  }
+
   function syncSpeech(enabled) {
     byId('tts').checked = enabled;
     sound.setAttribute('aria-pressed', String(enabled));
+    if (needsSpeechTap && speechSupported) {
+      document.removeEventListener('click', unlockSpeech);
+      if (enabled) {
+        if (navigator.userActivation?.isActive) unlockSpeech();
+        else document.addEventListener('click', unlockSpeech); // Restored preference after reload.
+      }
+    }
     if (!enabled) entries.forEach(entry => { entry.pendingSpeech = false; });
   }
 

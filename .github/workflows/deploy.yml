@@ -151,6 +151,13 @@ jobs:
             if grep -qs 'shared/config/chat-overlay-fonts.js' "$checkout/sampleoverlay.html" "$checkout/stream-chat.html"; then
               test -f "$checkout/shared/config/chat-overlay-fonts.js"
             fi
+            if grep -qs 'shared/config/chat-overlay-editor.js' "$checkout/popup.html"; then
+              test -f "$checkout/shared/config/chat-overlay-editor.js"
+            fi
+            if grep -qs 'shared/config/chat-overlay-style.js' "$checkout/stream-chat.html"; then
+              test -f "$checkout/shared/config/chat-overlay-style.js"
+              test -f "$checkout/docs/js/chat-demo.js"
+            fi
             # Content-image handling is shared by the dock and featured overlay.
             if grep -q 'shared/utils/contentImage.js' "$checkout/dock.html" "$checkout/featured.html"; then
               test -f "$checkout/shared/utils/contentImage.js"
@@ -171,6 +178,14 @@ jobs:
               test -f "$checkout/libs/objects.js"
             fi
             # Alert sounds and their shared picker must ship together on the site.
+            if grep -q 'shared/alerts/packs.js' "$checkout/multi-alerts.html"; then
+              for asset in packs.js packs.css pack-picker.html pack-picker.js pack-picker.css; do
+                test -f "$checkout/shared/alerts/$asset"
+              done
+              for pack in honey-rush treasure-crit moon-express; do
+                test -f "$checkout/themes/illustrated-packs/$pack.webp"
+              done
+            fi
             if [ -f "$checkout/shared/alerts/sound-library.js" ]; then
               test -f "$checkout/shared/alerts/sound-library.css"
               test -f "$checkout/audio/alerts/voice-thank-you.wav"

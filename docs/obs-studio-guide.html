@@ -52,8 +52,9 @@
         .obs-guide .obs-split { display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1.3fr); gap: 40px; align-items: start; }
         .obs-guide .obs-split > * { min-width: 0; }
         .obs-guide .obs-split-small { grid-template-columns: minmax(0, 1.3fr) minmax(0, .85fr); }
-        .obs-guide ol { padding-left: 22px; margin: 0 0 20px; }
-        .obs-guide li { margin-bottom: 12px; padding-left: 3px; }
+        .obs-guide { overflow-wrap: anywhere; }
+        .obs-guide ol { padding-inline-start: 22px; margin: 0 0 20px; }
+        .obs-guide li { margin-bottom: 12px; padding-inline-start: 3px; }
         .obs-guide .obs-shot { margin: 0; }
         .obs-guide .obs-image-link { display: block; overflow: hidden; border: 1px solid var(--site-line); border-radius: 14px; background: #20212b; }
         .obs-guide .obs-shot img { display: block; width: 100%; height: auto; }
@@ -63,7 +64,7 @@
         .obs-guide .obs-facts { margin: 20px 0; }
         .obs-guide .obs-facts > div { display: flex; justify-content: space-between; gap: 20px; padding: 10px 0; border-bottom: 1px solid var(--site-line); }
         .obs-guide dt { font-size: 15px; font-weight: 650; }
-        .obs-guide dd { margin: 0; text-align: right; font-size: 15px; }
+        .obs-guide dd { margin: 0; text-align: end; font-size: 15px; }
         .obs-guide .obs-note { padding: 16px 20px; border: 1px solid var(--border-color); background: var(--site-surface); border-radius: 10px; }
         .obs-guide .obs-muted, .obs-guide .obs-small { color: var(--site-muted); }
         .obs-guide .obs-small { font-size: 13px; }
@@ -77,9 +78,9 @@
         .obs-guide .obs-platforms summary span { display: block; padding: 7px 0 0 18px; font-size: 13px; color: var(--site-muted); font-weight: 400; }
         .obs-guide .obs-platforms p { font-size: 14px; }
         .obs-guide table { border-collapse: collapse; width: 100%; font-size: 14px; margin-bottom: 18px; }
-        .obs-guide th, .obs-guide td { text-align: left; padding: 10px 0; border-bottom: 1px solid var(--site-line); }
-        .obs-guide th:last-child, .obs-guide td:last-child { text-align: right; }
-        .obs-guide caption { text-align: left; font-size: 13px; color: var(--site-muted); margin-bottom: 6px; }
+        .obs-guide th, .obs-guide td { text-align: start; padding: 10px 0; border-bottom: 1px solid var(--site-line); }
+        .obs-guide th:last-child, .obs-guide td:last-child { text-align: end; }
+        .obs-guide caption { text-align: start; font-size: 13px; color: var(--site-muted); margin-bottom: 6px; }
         .obs-guide .obs-route { border: 1px solid var(--site-line); border-radius: 12px; background: var(--site-surface); padding: 22px; }
         .obs-guide .obs-route p { font-size: 14px; margin-bottom: 12px; }
         .obs-guide .obs-route p:last-child { margin: 0; color: var(--site-muted); }

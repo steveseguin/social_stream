@@ -304,6 +304,7 @@ html {
 
 .reference-index-group {
     min-width: 0;
+    overflow-wrap: anywhere;
 }
 
 .reference-index h3 {
@@ -595,10 +596,11 @@ html {
 
 .event-table td:first-child code {
     display: inline-block;
+    max-width: 100%;
     padding: 0.25rem 0.8rem;
-    border-radius: 999px;
+    border-radius: 8px;
     font-weight: 700;
-    white-space: nowrap;
+    overflow-wrap: anywhere;
 }
 
 /* Persistent "On this page" sidebar (built by js/event-reference.js) for wide screens */

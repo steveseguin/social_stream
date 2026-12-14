@@ -249,6 +249,13 @@
   color: #f472b6 !important;
 }</pre></div>
 
+                    <h4 id="followers">Highlight confirmed followers</h4>
+                    <p>For Twitch, connect in WebSocket mode as the broadcaster or a moderator with permission to read followers. Turn on <strong>Check Twitch chatters for follower status</strong>. You can leave text-to-speech off.</p>
+                    <div class="code-block"><pre>.highlight-chat.follower .hl-name {
+  color: #ffd166 !important;
+}</pre></div>
+                    <p>The Dock adds <code>.follower</code> and <code>[data-follower="true"]</code> only when the source confirms follower status on that message. YouTube does not provide free subscriber status on ordinary chat messages. Use <code>[data-event="new_follower"]</code> to style new follow and public YouTube subscription alerts.</p>
+
                     <p>CSS can reliably target a platform or role. The standard Dock also puts the sender's name on each message row as a <code>data-chatname</code> attribute, so custom CSS can single out one person with a selector such as <code>[data-chatname="Jess"]</code>. For more than a few people, use the built-in generated colors or a <a href="customoverlays.md">custom overlay</a> that maps usernames to colors in JavaScript.</p>
                 </div>
             </div>

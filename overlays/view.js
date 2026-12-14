@@ -92,15 +92,20 @@
 	// Track template timers so a replay doesn't leave old loops running.
 	var timers = [];
 	var nativeInterval = window.setInterval;
-	window.setInterval = function (fn, ms) { var id = nativeInterval(fn, ms); timers.push(id); return id; };
+	// Heart games dispose their own scene timers. Their relay keeps polling totals across scene changes.
+	if (!def.heartGame) {
+		window.setInterval = function (fn, ms) { var id = nativeInterval(fn, ms); timers.push(id); return id; };
+	}
 	function clearRoot() {
 		timers.forEach(function (id) { clearInterval(id); });
 		timers = [];
+		if (window.SSNSound) SSNSound.stop();
 		SSO.cleanup(root);
 		root.innerHTML = "";
 	}
 	function draw() {
 		clearRoot();
+		if (window.SSNSound) SSNSound.start(type, cfg, ctx);
 		def.render(root, cfg, ctx);
 	}
 
@@ -120,6 +125,7 @@
 		(function cycle() {
 			setTimeout(function () {
 				visibleNow = !visibleNow;
+				if (window.SSNSound) SSNSound.cycle(visibleNow);
 				root.style.opacity = visibleNow ? "1" : "0";
 				cycle();
 			}, (visibleNow ? cfg.cycleshow : cfg.cyclehide) * 1000);
@@ -129,7 +135,9 @@
 	function sceneVisible(name) {
 		if (!onlyScenes.length || !name) { return; }
 		root.style.visibility = onlyScenes.indexOf(String(name).toLowerCase()) === -1 ? "hidden" : "";
+		if (window.SSNSound) SSNSound.show(!root.style.visibility);
 	}
+	if (onlyScenes.length && SSO.obs.available() && window.SSNSound) SSNSound.show(false);
 	if (onlyScenes.length) { SSO.obs.scene(function (sc) { if (sc) { sceneVisible(sc.name); } }); }
 	SSO.obs.on("obsSceneChanged", function (d) {
 		sceneVisible(d.name);

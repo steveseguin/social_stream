@@ -248,6 +248,9 @@
         for (var index = 0; index < dataset.documents.length; index += 1) {
           var doc = dataset.documents[index];
           if (doc.mode === 'processed') {
+            // Mirror addNewDocument with a stable fixture ID. The indexer skips
+            // documents removed from the upload queue during preprocessing.
+            documentsRAG.push({ id: doc.id, title: doc.title, status: 'Queued', preprocessed: true, progress: 0 });
             var processedDoc = await preprocessDocument(doc.content, doc.id, true);
             await indexProcessedDocument(doc.id, processedDoc, doc.title);
           } else {

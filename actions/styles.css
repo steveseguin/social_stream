@@ -1054,6 +1054,21 @@ input:checked + .slider:before {
     margin-bottom: 15px;
 }
 
+.editor-guide-links a, .node-guide-link {
+    color: #5eead4;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+.editor-guide-links {
+    font-size: 0.875rem;
+    line-height: 1.6;
+    max-width: 50%;
+}
+.node-guide-link {
+    float: right;
+    font-size: 0.875rem;
+}
+
 .node-help-links {
     margin-top: 24px;
     padding-top: 18px;
