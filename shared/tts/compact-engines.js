@@ -165,19 +165,32 @@ const piperDigests = {
     'cy_GB-bu_tts-medium': '411b513cd35975b4248cbaa8e3e5a9d9a3b8db6b77680b821e37b75d984be329'
 };
 
+// Ask SSApp for the pinned graph while the voice and tokenizer load. A warm
+// desktop session needs no model bytes. On a cold start the worker still
+// verifies the full upload and can fall back to the same local graph.
+async function graphAndAssets(create, digest, loadWeights, ...assets) {
+    if (!digest) {
+        const [weights, ...files] = await Promise.all([loadWeights(), ...assets]);
+        return [await create(weights), ...files];
+    }
+    // Wait for creation even if a voice file fails so the caller's cleanup
+    // also releases a fallback session that finishes after the failed file.
+    const results = await Promise.allSettled([create({ digest, load: loadWeights }), ...assets]);
+    const failure = results.find(result => result.status === 'rejected');
+    if (failure) throw failure.reason;
+    return results.map(result => result.value);
+}
+
 // These Piper packs use eSpeak, with a different phoneme table per voice.
 // The packaged phonemizer's default numeric IDs are not interchangeable.
 async function piper(load, voice, create, multilingualPhonemes, native) {
     const [locale, speaker, quality] = voice.split('-');
     const path = [locale.slice(0, 2), locale, speaker, quality, voice + '.onnx'].join('/');
     const digest = native && piperDigests[voice];
-    const [weights, metadata] = await Promise.all([
-        digest ? { digest, load: () => load(path) } : load(path), load(path + '.json')
-    ]);
+    const [graph, metadata] = await graphAndAssets(create, digest, () => load(path), load(path + '.json'));
     const config = JSON.parse(new TextDecoder().decode(metadata));
     const map = config.phoneme_id_map;
     const { noise_scale, length_scale, noise_w } = config.inference;
-    const graph = await create(weights);
     const sid = config.num_speakers > 1 ? new ort.Tensor('int64', BigInt64Array.of(BigInt(0)), [1]) : null;
     return {
         sampleRate: config.audio.sample_rate,
@@ -213,10 +226,11 @@ async function piper(load, voice, create, multilingualPhonemes, native) {
     };
 }
 
-async function paradee(load, create, multilingualPhonemes) {
-    const [weights, config] = await Promise.all([load('onnx/paradee_int8.onnx'), load('config.json')]);
+async function paradee(load, create, multilingualPhonemes, native) {
+    const loadWeights = () => load('onnx/paradee_int8.onnx');
+    const digest = 'f68ed87562d040693dd0dd34e99c11b35ca24294e2149b840503bd1f25a2199f';
+    const [graph, config] = await graphAndAssets(create, native && digest, loadWeights, load('config.json'));
     const { voices, vocab } = JSON.parse(new TextDecoder().decode(config));
-    const graph = await create(weights);
     const speed = floats(Float32Array.of(1));
     return async function(text, emit, voice) {
         const index = self.SSNCompactVoices.paradee[voice][1];
@@ -288,14 +302,12 @@ async function singleGraph(engine, load, firstVoice, create, multilingualPhoneme
         return weights;
     }
     const digest = mini ? '96a06a7066bc7f2f7619decc3071287fd139ecf1959cb8fe0a0ae887979b2a36' :
-        kitten ? picoDigests[language] : null;
-    const [weights, config, firstPack] = await Promise.all([
-        native && digest ? { digest, load: loadWeights } : loadWeights(),
+        kitten ? picoDigests[language] : '4d5269974de4fba7a66f947608a9a5381b4e39c1a8a6073df6001ab7e7f76288';
+    const [graph, config, firstPack] = await graphAndAssets(create, native && digest, loadWeights,
         load(kitten ? 'vocab.json' : 'tokenizer.json'), kitten ? loadPack(language) : table(firstVoice)
-    ]);
+    );
     const vocabulary = JSON.parse(new TextDecoder().decode(config));
     if (kitten) pack = firstPack;
-    const graph = await create(weights);
     return async function(text, emit, voice) {
         const lang = kitten && !voice.startsWith('en-') ? voice.slice(0, 2) : (voice === 'amy' || voice === 'jack' ? 'b' : 'a');
         if (mini && lang === 'hi') text = text.replace(/[।॥]/g, '.');
@@ -418,7 +430,7 @@ export async function loadCompactVoice(options, download, runtime, kokoroBase, m
         if (engine === 'nanoedge') {
             speak = await nanoEdge(load, name => download(kokoroBase + 'voices/' + name + '.bin'), create, runtime, native);
         } else if (engine === 'paradee') {
-            speak = await paradee(load, create, multilingualPhonemes);
+            speak = await paradee(load, create, multilingualPhonemes, native);
         } else if (engine === 'kaletiny') {
             const { loadKale } = await import('../../thirdparty/neural-tts/kale/kale-tts.js');
             const model = await loadKale(ort, create, name => native && name === 'kale-tts-1-tiny.onnx' ? {

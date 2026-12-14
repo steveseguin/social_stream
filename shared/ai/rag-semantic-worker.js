@@ -2,6 +2,7 @@ importScripts('../utils/hostedAssets.js');
 importScripts('ragSemanticCache.js');
 var tokenizer, encoder;
 var passages = [];
+var queryVectors = new Map();
 var task = Promise.resolve();
 var CACHE_VERSION = 'minilm-751bff3-q8-passages-v1';
 
@@ -29,8 +30,12 @@ async function loadModel() {
     env.backends.onnx.wasm.wasmPaths = { wasm: base + 'ort-wasm-simd-threaded.asyncify.wasm', mjs: base + 'ort-wasm-simd-threaded.asyncify.mjs' };
     env.backends.onnx.wasm.numThreads = 1;
     env.backends.onnx.wasm.proxy = false;
-    tokenizer = await runtime.AutoTokenizer.from_pretrained('all-MiniLM-L6-v2');
-    encoder = await runtime.AutoModel.from_pretrained('all-MiniLM-L6-v2', { device: 'wasm', dtype: 'q8' });
+    var loaded = await Promise.all([
+        runtime.AutoTokenizer.from_pretrained('all-MiniLM-L6-v2'),
+        runtime.AutoModel.from_pretrained('all-MiniLM-L6-v2', { device: 'wasm', dtype: 'q8' })
+    ]);
+    tokenizer = loaded[0];
+    encoder = loaded[1];
 }
 
 async function embed(inputs) {
@@ -99,7 +104,15 @@ async function build(records, id) {
 }
 
 async function search(query) {
-    var vector = await embed(tokenizer(query.slice(0, 2000), { truncation: true, max_length: 256, padding: true }));
+    // The query embedding depends only on the fixed encoder. Always rank
+    // against the current passages, even if a question has been asked before.
+    var input = query.slice(0, 2000);
+    var vector = queryVectors.get(input);
+    if (!vector) {
+        vector = await embed(tokenizer(input, { truncation: true, max_length: 256, padding: true }));
+        if (queryVectors.size >= 16) queryVectors.delete(queryVectors.keys().next().value);
+        queryVectors.set(input, vector);
+    }
     var matches = new Map();
     passages.forEach(function (passage) {
         var score = 0;
