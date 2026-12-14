@@ -5078,6 +5078,7 @@ function applyChatOverlayTemplatePreset(presetValue, options) {
     });
   }
   // The selected collection owns its style; do not carry the previous preset forward.
+  const previousArtwork = /^(studio|scene)-/.test(templateParams.get("style"));
   if (["themes/compact-clean.html", "themes/compact-glass.html", "themes/vertical-chat.html", "stream-chat.html"].indexOf(templatePath.split("?")[0]) !== -1) {
     templateParams.delete("style");
     const selectedStyle = new URL(templatePath, baseURL).searchParams.get("style");
@@ -5097,9 +5098,9 @@ function applyChatOverlayTemplatePreset(presetValue, options) {
     if (scene) templateParams.delete("staticart");
     else if (mascot && mascot.checked) templateParams.set("staticart", "");
   }
-  if ((scene || templatePath.startsWith("themes/compact-glass.html?style=studio-")) &&
-      artPicker && artPicker.value && artPicker.value !== "full") {
-    templateParams.set("chatart", artPicker.value);
+  const hasArtwork = scene || templatePath.startsWith("themes/compact-glass.html?style=studio-");
+  if (hasArtwork || previousArtwork) {
+    ChatOverlayEditor.setArtwork(templateParams, hasArtwork && artPicker ? artPicker.value : "");
   } else {
     templateParams.delete("chatart");
   }

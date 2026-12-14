@@ -62,7 +62,7 @@ let dashboardTabCounts = {};
 
 function updateMessageStats() {
     const now = performance.now();
-    const count = Math.max(0, window.messageCounter - window.messageCounterBase) || 0;
+    const count = window.dashboardMessageCount || 0;
     const tabs = window.tabMessageActivityCounter || {};
     const changed = Object.keys(tabs).filter(id => tabs[id] > (dashboardTabCounts[id] || 0));
     const last = dashboardSamples[dashboardSamples.length - 1];

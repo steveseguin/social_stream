@@ -47,7 +47,6 @@
 	set(listeningRooms, "cosmos", "gust", "night", "listen-mesa");
 	set(listeningRooms, "tokyo", "zap", "arcade", "quarters");
 	set(listeningRooms, "paper", "wing", "paper", "listen-folio");
-	set(listeningRooms, "voltage", "rush", "city", "listen-foundry");
 	set(listeningRooms, "mango", "paw", "cafe", "listen-peach");
 	set(listeningRooms, "alpine", "gust", "summit", "listen-updraft");
 	set(listeningRooms, "koi", "pond", "pond", "listen-lotus");
@@ -55,7 +54,6 @@
 	set(listeningRooms, "tide", "splash", "surf", "listen-lull");
 	set(listeningRooms, "solstice", "gust", "snow", "horizon");
 	set(listeningRooms, "maple", "plip", "brook", "listen-amberwood");
-	set(listeningRooms, "diner", "pass", "wet-street", "listen-twelve");
 	set(listeningRooms, "feed", "slide", "rain", "midnight");
 	set(listeningRooms, "sketch", "shuffle", "cafe", "credits");
 	set(listeningRooms, "novel", "shuffle", "paper", "lanterns");
@@ -69,9 +67,9 @@
 		windows:76, "blue-hour":82, moss:70, nightline:98, orbit:60, afterglow:68, quarters:136, stages:118,
 		cabinet:125, marigold:103, frost:88, open:112, credits:79, lanterns:84, horizon:74, midnight:92, relay:128, sunroom:94,
 		"listen-limoncello":104, "listen-tidal":84, "listen-roots":80, "listen-seaglass":112,
-		"listen-cloverleaf":98, "listen-mesa":92, "listen-folio":72, "listen-foundry":132,
+		"listen-cloverleaf":98, "listen-mesa":92, "listen-folio":72,
 		"listen-peach":82, "listen-updraft":124, "listen-lotus":60, "listen-terrace":90,
-		"listen-lull":52, "listen-amberwood":80, "listen-twelve":106
+		"listen-lull":52, "listen-amberwood":80
 	};
 	// Studio and the standalone sound library share these loops. Keep long tracks out of alert pickers.
 	var soundtracks = [];

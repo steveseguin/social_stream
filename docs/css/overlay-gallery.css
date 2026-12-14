@@ -110,10 +110,17 @@ body.gallery-page { overflow: visible; overflow-x: clip; }
   #gallery-theme { font-size: 12px; padding: 6px 8px; }
   .gallery-heading { margin: 14px 0 6px; }
   .gallery-controls { gap: 8px; position: static; border-bottom: 0; }
+}
+@media (min-width: 601px) and (max-width: 800px) and (max-height: 500px) {
+  .gallery-search { flex-basis: 170px; }
+}
+@media (max-width: 600px), (max-width: 800px) and (max-height: 500px) {
   .gallery-filters { gap: 4px; }
   .gallery-filters button { padding: 7px 9px; font-size: 13px; }
 }
-[id^="pack-"] { scroll-margin-top: 110px; }
+html.gallery-site { scroll-padding-top: var(--gallery-inset, 110px); }
+/* Setup sits above the filters, so only the site header covers it. */
+#gallery-setup, #gallery-matching { scroll-margin-top: calc(0px - var(--gallery-filters-height, 0px)); }
 
 @media (prefers-reduced-motion: reduce) { .gallery-card, .gallery-preview img { transition: none; } .gallery-card:hover { transform: none; } }
 
@@ -181,7 +188,7 @@ body.gallery-page { overflow: visible; overflow-x: clip; }
 .editing-overlay a { color: var(--accent); font-weight: 600; }
 #gallery-export { grid-area: export; display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: flex-end; padding: 10px 16px; border-top: 1px solid var(--line); }
 #gallery-credentials { flex: 1; }
-#gallery-credentials .gallery-session-fields { gap: 12px; }
+#gallery-credentials .gallery-session-fields { gap: 12px; align-items: flex-end; }
 #gallery-credentials label { flex: 1 1 120px; }
 #gallery-edit-copy { min-height: 36px; font-weight: 650; }
 #gallery-edit-status { width: 100%; font-size: 13px; min-height: 1.4em; color: var(--muted); }
@@ -216,9 +223,9 @@ body.gallery-page { overflow: visible; overflow-x: clip; }
   #gallery-edit { padding: 0 10px; }
 }
 @media (max-width: 540px) {
-  #gallery-tools > label { flex: 1; }
+  #gallery-tools > label { flex: 1; min-width: min-content; }
   #gallery-tools select { flex-shrink: 0; }
-  #gallery-tools .edit-size { order: 1; width: 100%; }
+  #gallery-tools .edit-size { order: 1; flex: 1 1 210px; min-width: 60%; }
   #gallery-tools .edit-size input { flex: 1; }
   #gallery-credentials label { flex-basis: 0; }
 }

@@ -1414,7 +1414,8 @@ TTS.configure = function(urlParams) {
     TTS.adaptive = local === 'supertonic' && enabled("ttsadaptive");
     TTS.expressive = local === 'supertonic' && enabled("ttsexpressive");
     TTS.hostGrouping = false;
-    TTS.showSpeechStats(workerVoice && enabled('ttsdiagnostics'));
+    TTS.speechDiagnostics = workerVoice && enabled('ttsdiagnostics');
+    TTS.showSpeechStats(TTS.speechDiagnostics);
     TTS.catchUp = (workerVoice || ["edge", "piper", "espeak", "kitten"].includes(local)) && enabled("ttscatchup");
     TTS.pronunciations = TTS.parsePronunciations(urlParams.get("ttspronounce"));
     TTS.lowLatency = workerVoice && enabled("ttslowlatency");
@@ -2420,7 +2421,8 @@ TTS.useNeuralWorker = function(provider, voice) {
         TTS.isNewKokoroVoice(voice || TTS.kokoroSettings.voiceName)) return true;
     if (provider === "kokoro" && /^(ff_siwis|if_sara|im_nicola|hf_alpha|hf_beta|hm_omega|hm_psi)$/.test(voice || TTS.kokoroSettings.voiceName)) return true;
     if (provider === "kitten") return !!TTS.kittenSettings.model && TTS.kittenSettings.model !== "legacy";
-    return provider === "kokoro" && (TTS.hostSpeech || TTS.savePhrases || TTS.catchUp || TTS.lowLatency || TTS.kokoroSettings.background || TTS.kokoroSettings.stream || TTS.kokoroSettings.dtype === "fp32");
+    return provider === "kokoro" && (TTS.hostSpeech || TTS.savePhrases || TTS.learnPhrases || TTS.speechDiagnostics ||
+        TTS.catchUp || TTS.lowLatency || TTS.kokoroSettings.background || TTS.kokoroSettings.stream || TTS.kokoroSettings.dtype === "fp32");
 };
 
 TTS.cancelNeuralSpeech = function() {
@@ -3234,14 +3236,18 @@ TTS.ssappSpeech = async function(text, options, hosted) {
     const controller = new AbortController();
     TTS.edgeRequest = controller;
     try {
-        const settings = hosted ? {
+        const baseSettings = hosted ? {
             engine: hosted.engine, model: hosted.model, voice: hosted.voice, speed: hosted.speed, savePhrases: hosted.savePhrases,
             learnPhrases: hosted.learnPhrases, expressive: hosted.expressive, adaptive: hosted.adaptive,
             intro: hosted.intro, diagnostics: !!TTS.speechStats
         } :
             Object.assign({}, TTS.edgeSettings, { voice: TTS.getVoiceOverride(options) || TTS.edgeSettings.voice });
         const started = performance.now();
-        const getPart = async function(text) {
+        let parts = hosted?.parts || [text];
+        let introParts = 1;
+        const getPart = async function(index) {
+            const text = parts[index];
+            const settings = baseSettings.intro && index >= introParts ? { ...baseSettings, intro: false } : baseSettings;
             const key = TTS.phraseKey(hosted ? 'ssapp-local' : 'edge', text, settings);
             let blob = TTS.recallAudio(key);
             let stats = blob && hosted ? { engine: hosted.engine, voice: hosted.voice, cached: true } : null;
@@ -3265,28 +3271,39 @@ TTS.ssappSpeech = async function(text, options, hosted) {
                 if (hosted && (bytes.length <= 44 || raw.slice(0, 4) !== 'RIFF' || raw.slice(8, 12) !== 'WAVE' ||
                     new DataView(bytes.buffer).getUint32(4, true) !== bytes.length - 8)) throw new Error('Incomplete SSApp audio.');
                 blob = new Blob([bytes], { type: hosted ? 'audio/wav' : 'audio/mpeg' });
-                if (hosted?.learnPhrases && !hosted.intro && text.length <= 40 && result.target) {
+                if (hosted?.learnPhrases && !settings.intro && text.length <= 40 && result.target) {
                     blob.ttsReceipt = { target: result.target, plays: 0 };
                 }
                 if (stats?.missingPack) return { key: '', blob, stats };
             }
             return { key, blob, stats };
         };
-        let parts = hosted?.parts || [text];
         if (hosted?.engine === 'supertonic' && TTS.lowLatency && text.length <= 1000) {
             // Start playing the first sentence while SSApp generates the next one.
             const { splitText, groupSentences } = await import('./shared/tts/pcm.js');
             if (serial !== TTS.premiumSerial) return;
-            const sentences = parts.flatMap(part => splitText(part, 120)).filter(part => /[\p{L}\p{N}]/u.test(part));
-            if (sentences.length) parts = hosted.adaptive && TTS.hostGrouping ? groupSentences(sentences) : sentences;
+            const split = lines => {
+                const sentences = lines.flatMap(part => splitText(part, 120)).filter(part => /[\p{L}\p{N}]/u.test(part));
+                if (!sentences.length) return lines;
+                return hosted.adaptive && TTS.hostGrouping ? groupSentences(sentences) : sentences;
+            };
+            if (hosted.parts && hosted.learnPhrases) {
+                // Adaptive grouping must not join a sender to a phrase we can learn.
+                const intro = split([parts[0]]);
+                introParts = intro.length;
+                parts = intro.concat(split(parts.slice(1)));
+            } else {
+                parts = split(parts);
+                introParts = parts.length;
+            }
         }
-        let next = getPart(parts[0]);
+        let next = getPart(0);
         for (let i = 0; i < parts.length; i++) {
             const audio = await next;
             if (serial !== TTS.premiumSerial) return;
             // Request the body as the sender plays. Skip and clear abort both parts.
             if (i + 1 < parts.length) {
-                next = getPart(parts[i + 1]);
+                next = getPart(i + 1);
                 next.catch(function() {});
             }
             if (TTS.speechStats && audio.stats) {

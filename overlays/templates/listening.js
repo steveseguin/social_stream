@@ -22,7 +22,6 @@
 		{ id: "cosmos", name: "Painted desert (Post-rock)", bpm: 92, tags: "stars nature night", focus: 0.242, ear: [194, 73, 15, "#ebb1fc"] },
 		{ id: "tokyo", name: "Extra credit (Chiptune)", bpm: 144, tags: "arcade gaming neon retro cat", focus: 0.762, ear: [488, 88, 30, "#ff498b"] },
 		{ id: "paper", name: "Between chapters (Classical)", bpm: 72, tags: "cozy cat study autumn", focus: 0.217, ear: [154, 124, 25, "#ffb849"] },
-		{ id: "voltage", name: "Concrete pulse (Techno)", bpm: 132, tags: "industrial neon night", focus: 0.13, ear: [114, 93, 29, "#ff3625"] },
 		{ id: "mango", name: "Side B (R&B)", bpm: 82, tags: "vinyl cat cozy", focus: 0.676, ear: [395, 142, 24, "#ffa7bc"] },
 		{ id: "alpine", name: "First lift (Melodic house)", bpm: 124, tags: "snow winter sunrise nature cat", focus: 0.812, ear: [492, 117, 18, "#ff9955"] },
 		{ id: "koi", name: "Lotus lantern (Meditation)", bpm: 60, tags: "nature fireflies night", focus: 0.153, ear: [144, 83, 13, "#ffce3e"] },
@@ -30,7 +29,6 @@
 		{ id: "tide", name: "Moon tide (Sleep)", bpm: 52, tags: "ocean night cat cozy", focus: 0.02, ear: [76, 132, 22, "#fcc488"] },
 		{ id: "solstice", name: "Polar lights (Orchestral)", bpm: 74, tags: "nature winter night aurora", focus: 0.901, ear: [552, 109, 22, "#85ffe1"] },
 		{ id: "maple", name: "Maple tea (Acoustic guitar)", bpm: 80, tags: "nature autumn cozy cat", focus: 0.88, ear: [531, 111, 18, "#ffb33c"] },
-		{ id: "diner", name: "Last booth (Blues rock)", bpm: 106, tags: "retro neon rain night", focus: 0.16, ear: [124, 110, 25, "#ff3838"] },
 		{ id: "sketch", name: "Paris in pencil (Chamber pop)", bpm: 79, tags: "drawing artist sketchbook work study summer bird", focus: 0.675, ear: [0, 0, 0, "#ff983a"] },
 		{ id: "workshop", name: "First take (Future soul)", bpm: 103, tags: "studio piano keyboard producer night work", focus: 0.302, ear: [131, 99, 31, "#ffa5df"] },
 		{ id: "gym", name: "Morning miles (Dance)", bpm: 128, tags: "exercise treadmill running workout sunrise", focus: 0.464, ear: [0, 0, 0, "#ff9a54"] },
@@ -362,7 +360,7 @@
 			function close(at, stay) {
 				return fade((u-at+.103)/.103)*fade((at+stay+.17-u)/.17);
 			}
-			var listening = /^(express|hearth|koi|redline|alpine|maple)$/.test(scene.id);
+			var listening = /^(express|koi|redline|alpine|maple)$/.test(scene.id);
 			var d = Math.max(close(3.2,.057),close(8.76,listening ? 2.43 : .072),close(14.77,.04),
 				close(15.15,.04),close(19.22,.064),close(24.8,.078));
 			if (d < .35) {
@@ -384,7 +382,6 @@
 					case "maple": glance("M489 95L495 97L489 99Z",.74*focus); break;
 					case "koi": glance("M168 69L173 66L173 70Z",-.59*focus); break;
 					case "solstice": glance("M496 81L504 82L495 84Z",.91*focus); break;
-					case "hearth": glance("M488 93L496 91L489 95Z",1.03*focus); break;
 					case "paper": glance("M209 124L217 126L216 129L208 126ZM234 133L241 135L240 138L233 135Z",.94*focus); break;
 					}
 					g.restore();
@@ -495,16 +492,6 @@
 			light(491, 324, 87, 42, "#ffa2ca", 0.08 + 0.07 * sin(1.84 * t) + 0.1 * beat.bass);
 			light(161, 132 + 19 * sin(t * 0.77), 54, 74, "#f58ad0", 0.13 + 0.08 * sin(1.84 * t) + 0.12 * beat.high);
 		}
-		function lasers(x, y, side) {
-			for (var i = 0; i < 6; i++) {
-				var angle = 0.37 + 0.15 * i + 0.22 * sin(t * 0.94 + i * 0.2);
-				var dx = x + side * 232 * cos(angle), dy = y - 232 * sin(angle);
-				var beam = g.createLinearGradient(x, y, dx, dy);
-				beam.addColorStop(0, "#ffe1c7"); beam.addColorStop(0.17, "#ff422a"); beam.addColorStop(1, "#ff170000");
-				line(x, y, dx, dy, 1.1, beam, 0.42 + beat.high * 0.35);
-			}
-			light(x, y, 70, 49, "#ff2020", 0.22 + beat.bass * 0.4);
-		}
 		function aurora() {
 			mask("M0 0H592L565 42L488 46L439 133L378 165L280 170L116 104L0 85Z");
 			for (var i = 0; i < 142; i++) {
@@ -547,6 +534,33 @@
 			}
 		}
 
+		// First snow. Shade both upper lids and let the lashes settle along
+		// the lower rim for the longer pause between looks at the cat.
+		function firelightBlink() {
+			var u=t%28;
+			function close(at,stay) {
+				return fade((u-at+.143)/.143)*fade((at+stay+.24-u)/.24);
+			}
+			var shut=Math.max(close(1.76,.128),close(6.33,1.26),close(11.84,.09),
+				close(15.93,.15),close(16.43,.087),close(22.14,.39),close(26.58,.09));
+			var shift=fade((u-3.08)*6)*fade((5.89-u)*4)+.84*fade((u-12.05)*6)*fade((16-u)*5);
+			if (shift && shut<.35) glance("M488 92L499 90L489 96Z",1.28*shift);
+			if (!shut) return;
+			shut=shut*shut*(3-2*shut);
+			g.save(); g.globalAlpha=fade(shut*4);
+			mask("M486 92Q489 88 497 89L503 90L495 96L488 97Z");
+			var lid=g.createLinearGradient(491,89,493,96);
+			lid.addColorStop(0,"#763c2b"); lid.addColorStop(.55,"#a45b42"); lid.addColorStop(1,"#b96747");
+			g.fillStyle=lid; g.fillRect(485,88,19,2+8*shut);
+			g.restore();
+			g.save(); g.translate(0,-3.8*(1-shut));
+			g.fillStyle="#3a1c17";
+			g.fill(new Path2D("M487.6 94.8Q493.9 96.6 501.4 90.7Q497 96 488.8 95.9Z"));
+			g.restore();
+			g.fillStyle="#9b5031"; g.fill(new Path2D("M473.1 101.4Q474 99 476.2 99.4L474.5 104.5Z"));
+			g.fillStyle="#361a15"; g.fill(new Path2D("M472 102L475 103L474 104Z"));
+			g.restore();
+		}
 		function face() {
 			var ear = scene.ear, bass = beat.bass, high = beat.high;
 			switch (scene.id) {
@@ -564,9 +578,7 @@
 					"M153 106Q184 108 216 97L229 94L212 102L221 101Q188 115 159 110L149 106L159 108Z");
 				break;
 			case "hearth":
-				blink(492, 92, "#a25539",
-					"M123 119L132 113L128 126ZM159 92Q175 83 204 89L209 99L159 115Z",
-					"M123 122L129 120L126 124ZM162 102Q182 103 202 94Q186 107 161 105L158 102Z");
+				firelightBlink();
 				break;
 			case "jelly":
 				blink(152, 110, "#995f5c",
@@ -635,8 +647,6 @@
 					light(55 * cos(a), 55 * sin(a), 24, 24, "#ffc45a", 0.36);
 				}
 				g.restore();
-				a = Math.floor(t) * TAU / 60;
-				line(282, 63, 282 + sin(a) * 15, 63 - cos(a) * 15, 0.58, "#8d2720", 0.9);
 				break;
 			case "sundial":
 				mask("M401 142L469 130L640 118V173L598 207L526 194Z");
@@ -738,19 +748,9 @@
 				break;
 
 			case "tokyo":
-				mask("M18 56L34 34L82 65L150 248L89 292Z");
-				for (i = 0; i < 8; i++) {
-					y = 184 - (t * 85 + i * 24) % 180;
-					x = 92 - 0.31 * (184 - y);
-					line(x, y, x - 1.3, y - 4, 0.9, "#ff98c7", 0.78);
-					light(x, y, 4, 6, "#ff579a", 0.52);
-				}
-				y = (t * 62) % 310;
-				line(12, y, 154, y - 30, 4, "#cdfaff", 0.16);
-				light(92, 196, 27, 28, "#63e8ff", 0.28 + high * 0.44);
-				g.restore();
 				light(221, 325, 22, 15, "#ff3685", bass * 0.63);
 				light(286, 329, 23, 19, "#3efcff", high * 0.56);
+				light(92, 196, 27, 28, "#63e8ff", 0.28 + high * 0.44);
 				break;
 			case "paper":
 				drift("#ffe0a4", 101);
@@ -765,14 +765,6 @@
 				g.globalAlpha = 0.9; g.fillStyle = "#ffecad";
 				g.fill(new Path2D("M0 2Q-6 3-6-4Q-3-4 0 0Q3-4 6-4Q6 3 0 2"));
 				g.restore(); dot(x, y + 1, 0.7, 2.3, "#ad642e", 1);
-				break;
-			case "voltage":
-				mask("M352 0H469V226H352ZM497 0H640V164L545 216H497Z");
-				lasers(379, 209, -1); lasers(392, 210, 1); lasers(548, 209, 1); g.restore();
-				light(438, 321, 73, 16, "#ff281f", 0.2 + bass * 0.5);
-				light(382, 223, 59, 32, "#ff3235", 0.14 + bass * 0.36);
-				light(186, 74, 33, 17, "#ff3927", high * 0.26);
-				light(142 + 62 * sin(t * 2), 64, 46, 76, "#ff3b25", 0.12 + 0.18 * bass);
 				break;
 			case "mango":
 				g.save(); g.translate(84, 235); g.rotate(-0.26);
@@ -855,18 +847,6 @@
 				y = 241 + (t * 36) % 29;
 				dot(72, y, 0.95, 2.2, "#d4e9ef", 0.78);
 				water(56, 269, 40, 6, "#ffeac0");
-				break;
-			case "diner":
-				mask("M0 0H110L80 74L81 148H0ZM127 0H333V144H282L262 112L220 98L203 19L155 6L127 11Z");
-				rain(346, 154, 0.11); g.restore();
-				steam(351, 249, 58);
-				light(613, 302, 43, 52, "#ff5338", 0.2 + 0.09 * sin(5.7 * t) + high * 0.16);
-				light(570, 108, 70, 114, "#ff9236", 0.1 + 0.29 * bass);
-				light(565, 279, 46, 92, "#ff7248", 0.06 + 0.15 * bass);
-				for (i = 0; i < 6; i++) {
-					a = (t * 1.34 + i * 0.42) % Math.PI;
-					light(570 + 48 * cos(a), 101 - 52 * sin(a), 9, 10, "#ffdc78", 0.53 * sin(a));
-				}
 				break;
 			case "feed":
 				mask("M340 0H482V111L340 114ZM505 0H640V110L505 111ZM340 123L482 119V222L387 215L386 153L340 151ZM506 121L640 118V130L614 149L573 167L559 220H506Z");

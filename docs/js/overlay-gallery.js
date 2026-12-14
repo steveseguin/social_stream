@@ -17,6 +17,25 @@
   var dialog = document.getElementById('gallery-lightbox');
   var close = document.getElementById('gallery-close');
   var lastFocus = null;
+  // Leave room for the fixed header and any wrapped rows of sticky filters
+  // when the browser scrolls a focused card action into view.
+  var header = document.querySelector('.site-header');
+  var controls = document.querySelector('.gallery-controls');
+  var inset = 0;
+  function measureToolbar() {
+    inset = getComputedStyle(header).position === 'fixed' ? header.getBoundingClientRect().height : 0;
+    var filtersHeight = getComputedStyle(controls).position === 'sticky' ? controls.getBoundingClientRect().height : 0;
+    inset += filtersHeight;
+    document.documentElement.style.setProperty('--gallery-filters-height', filtersHeight + 'px');
+    if (inset) inset += 6;
+    document.documentElement.style.setProperty('--gallery-inset', inset + 'px');
+  }
+  measureToolbar();
+  if (window.ResizeObserver) {
+    var toolbarObserver = new ResizeObserver(measureToolbar);
+    toolbarObserver.observe(header);
+    toolbarObserver.observe(controls);
+  } else window.addEventListener('resize', measureToolbar);
   var category = 'all';
   var theme = document.getElementById('gallery-theme');
   var matching = document.getElementById('gallery-matching');
@@ -39,8 +58,9 @@
   });
   var imported = null;
   function overlayURL(card, still) {
-    var url = new URL(sourceURL('../' + card.dataset.path));
-    if (imported && card === imported.card && imported.host) url.host = imported.host;
+    var url = imported && card === imported.card && imported.base
+      ? new URL(card.dataset.path, imported.base)
+      : new URL(sourceURL('../' + card.dataset.path));
     if (card.customSettings) url.search = card.customSettings.toString();
     if (card.liveSettings) {
       // Retain an explicit window flag from the pasted link only once.
@@ -505,8 +525,17 @@
       if (eventLayout) eventLayout.value = '';
       filterCards();
     }
-    card.querySelector('.gallery-copy').focus({preventScroll: true});
-    card.scrollIntoView({block: 'center'});
+    var copy = card.querySelector('.gallery-copy');
+    copy.focus({preventScroll: true});
+    // On short screens show the preset name with its actions whenever they fit.
+    var space = window.innerHeight - inset;
+    var heading = card.querySelector('h2');
+    var titleTop = heading.getBoundingClientRect().top;
+    if (card.getBoundingClientRect().bottom - titleTop <= space) {
+      card.scrollIntoView({block: card.offsetHeight > space ? 'end' : 'center'});
+    } else if (copy.getBoundingClientRect().bottom - titleTop <= space - 6) {
+      heading.scrollIntoView({block: 'start'});
+    } else copy.scrollIntoView({block: 'center'});
     // Ordinary shared presets still scroll to the card. The popup can also
     // request the editor, with its current options kept out of public links.
     if (fragment.get('edit') !== '1' || !dialog.hidden) return;
@@ -518,7 +547,7 @@
     if (preset) {
       // Keep the pasted connection local to this editor, even when SSN fills the gallery session.
       imported = {card: card, session: session.value, password: password.value, edit: card.editSettings,
-        custom: card.customSettings, live: card.liveSettings, host: preset.host, filled: session.hasAttribute('data-ssn-filled')};
+        custom: card.customSettings, live: card.liveSettings, base: preset.base, filled: session.hasAttribute('data-ssn-filled')};
       session.setAttribute('data-imported', '');
       session.removeAttribute('data-ssn-filled');
       session.value = preset.params.get('session') || preset.params.get('room') || '';

@@ -20,15 +20,13 @@
 		cosmos: [186, 94, 0.051, "M114 109Q89 80 121 57Q140 28 199 24L226 53L225 90L203 99L184 97L148 118Z"],
 		tokyo: [458, 145, 0.038, "M389 146L366 153L330 100L313 45L372 -8L486 -8Q540 22 545 81L507 118L481 129L466 166L439 159L427 147Q389 175 389 146Z"],
 		paper: [242, 158, 0.022, "M128 163C65 99 147 7 233 48Q282 87 263 135L249 144L242 159L222 177L190 163L173 176Z"],
-		voltage: [151, 154, 0.054, "M83 143Q40 72 87 42Q90 -1 161 25Q200 19 220 80L232 92L231 117Q255 162 187 156L176 170L137 162Z"],
 		mango: [465, 147, 0.031, "M375 173L335 130L361 68Q425 19 482 83L504 103L499 144L477 155L483 169L449 184L420 165Z"],
 		alpine: [452, 139, 0.041, "M428 155Q385 155 401 132L397 113L406 103Q363 79 399 54C440 13 535 46 542 108L532 122L484 142L464 155L437 164Z"],
 		koi: [156, 100, 0.043, "M121 101Q97 71 126 47Q170 24 186 56L190 76Q198 101 170 96L161 111L145 106Z"],
 		vinyl: [471, 134, 0.065, "M398 144Q351 126 375 96Q352 27 411 -8L467 -8L478 21L519 22L514 42Q555 54 536 113L497 125L473 147L449 153L429 139Z"],
 		tide: [118, 159, 0.017, "M77 165C-34 128 40 44 98 57Q136 58 149 103L153 123Q162 146 135 151L136 174L113 170Z"],
 		solstice: [521, 145, 0.047, "M477 140L463 133L466 99L489 80Q477 56 540 43Q610 45 626 109L557 133L521 149L501 158Z"],
-		maple: [515, 139, 0.048, "M493 137L490 133Q467 136 474 121L472 112Q467 110 472 102L468 88Q471 51 536 52Q579 56 587 126L576 146L555 144L544 139L515 150Z"],
-		diner: [221, 111, 0.028, "M78 144Q89 128 77 106Q72 55 116 42Q141 2 173 6Q219 8 210 55L210 70L219 79L217 85Q226 102 221 111L196 130L183 148L152 142L137 152L127 143Z"]
+		maple: [515, 139, 0.048, "M493 137L490 133Q467 136 474 121L472 112Q467 110 472 102L468 88Q471 51 536 52Q579 56 587 126L576 146L555 144L544 139L515 150Z"]
 	};
 
 	window.SSO.listeningMotion = function (g, id, art, beat, face, light, steam, flight) {
@@ -122,7 +120,6 @@
 		// Rib cage and shoulder contours, with a pivot on the far side of
 		// the torso. The angle is signed for the direction of the lean.
 		var shoulders = {
-			diner: [65,222,-.009,"M43 169Q121 104 208 178L257 255L224 286L155 305L123 220L84 217Z"],
 			maple: [588,247,.013,"M475 138Q580 111 599 190L583 268L528 251L493 199Z"],
 			solstice: [594,245,.013,"M425 162Q482 126 555 111L615 159L575 259L490 245L447 200Z"],
 			tide: [41,246,-.014,"M52 192Q83 141 155 183L189 207L143 237L122 284L69 272Z"],
@@ -130,7 +127,6 @@
 			koi: [84,218,-.012,"M77 158Q92 87 161 98L203 122L219 172L165 190L116 179L94 204Z"],
 			alpine: [566,215,.013,"M382 193L405 150L490 128L550 112L577 201L523 257L474 242L442 205Z"],
 			mango: [556,290,.016,"M351 207L420 152L524 129L587 176L605 283L555 309L491 306L452 257Z"],
-			voltage: [32,218,-.014,"M6 168L42 138Q102 116 173 156L239 244L211 259L113 236L42 285Z"],
 			paper: [76,234,-.011,"M68 202Q129 133 194 164L240 231L190 241L125 283L63 277Z"],
 			tokyo: [546,252,.013,"M364 146L493 104L530 108L592 189L590 244L495 273L398 228Z"],
 			cosmos: [110,188,-.013,"M117 122Q159 77 212 88L263 95L293 138L217 160L169 215L103 216Z"],
@@ -157,9 +153,7 @@
 		function details(follow, breeze) {
 			face(); g.globalAlpha = 1;
 			switch (id) {
-			case "diner":
-				joint("M155 102L167 105L169 126L160 136L151 130L150 114Z",158,107,follow*.12);
-				break;
+
 			case "express":
 				joint("M485 128L493 127L496 144L490 149L482 145Z",489,130,follow*.17 + .04*sin(4.2*t));
 				lock(550,79,585,106,552,137,2.1*breeze,"#4a1820");
@@ -232,13 +226,13 @@
 			case "express": case "hearth": case "bluehour":
 				tilt = .37*slow + .65*look - .86*rest - .24*pulse;
 				lift = -.23*air; break;
-			case "diner": case "wavelength":
+			case "wavelength":
 				tilt = .34*slow + .52*pulse + .47*look + .61*rest;
 				lift = -.25*air; break;
 			case "tokyo":
 				tilt = -.67*hold(t%8.3,2.25,.61,3.35,.65) + .43*slow - .28*pulse;
 				shift = -2.45*hold(t%8.3,1.83,.94,3.6,.86); break;
-			case "voltage": case "vinyl": case "afterhours":
+			case "vinyl": case "afterhours":
 				rock = .88*sin(rhythm*.25-.9)*weight;
 				tilt = .35*slow - .72*pulse + .28*rock + .45*rest;
 				shift = 1.36*rock;
@@ -281,24 +275,332 @@
 			joint("M517 236L525 252L519 271Q503 279 490 278L479 302L470 301L468 292L460 303L451 302L451 292L446 301L435 297L434 287L439 276L429 273Q422 265 430 262L441 260L463 244Z",
 				514,257,.052*back,0,-.77*back);
 		}
-		function arcade() {
-			var u = t%8.3;
-			var turn = hold(u,.16,.51,1.03,.35) - .58*hold(u,1.63,.47,3.51,.65)
-				+ .76*hold(u,4.23,.29,5.15,.38) - .43*hold(u,6.31,.33,7.1,.48);
-			var press = strike([0,.68,1.5,3,4,4.5,5.5,7.4],8,.34);
-			// Forearm follows the grip, with an independent shaft pivot at
-			// the base. The near wrist and its watch sit in front of both.
-			joint("M215 298L219 283L208 290L201 282L201 262L205 249L210 233L236 226Q252 228 273 253L311 250L319 268L282 281L253 286L239 285L234 285L229 302Z",
-				306,261,-.016*turn,5*turn,-.42*turn);
-			g.save(); g.globalAlpha = 1;
-			g.beginPath(); g.ellipse(223,300,11,2.7,.15,0,2*pi); g.fillStyle = "#231929"; g.fill();
-			pose(223,300,.13*turn);
-			shape("M218 300L224 280L236 280L228 301Z","#241825","#241520",.8);
-			shape("M221 300L226 282L231 282L226 300Z",fade(221,294,230,296,"#e8d6b9","#948593"));
+		// Keep the original dial and numerals. Cover the painted hands inside
+		// the hour ring, then run the clock from the illustrated time.
+		function wallClock() {
+			var ticks = Math.floor(t), f = t-ticks, TAU = 2*pi;
+			var seconds = 12*3600+10*60+38+ticks;
+			g.save(); g.translate(281.58,63.64);
+			var dial = g.createRadialGradient(-2,6,1,0,1,14);
+			dial.addColorStop(0,"#ad7246"); dial.addColorStop(.8,"#96603b"); dial.addColorStop(1,"#8b5533");
+			oval(0,0,12.6,12.6,dial);
+			for (var i=1;i<=60;i++) {
+				g.rotate(TAU/60);
+				g.fillStyle = i%5 ? "#56261292" : "#381b13";
+				g.fillRect(-.19,15.9,.38,i%5 ? .6 : 1.04);
+			}
+			function hand(angle, length, width, tail, color) {
+				g.save(); g.rotate(angle);
+				g.strokeStyle = color; g.lineWidth = width;
+				g.beginPath(); g.moveTo(0,tail); g.lineTo(0,-length); g.stroke();
+				g.restore();
+			}
+			hand(TAU*(seconds%43200)/43200,9.6,1.26,1.25,"#211414");
+			hand(TAU*(seconds%3600)/3600,12.45,.93,1.42,"#251514");
+			var step = ease(f/.107) + .071*sin(pi*clamp((f-.082)/.083));
+			var second = TAU*((seconds-1+step)%60)/60;
+			hand(second,15.68,1.1,4.63,"#711416");
+			hand(second,15.42,.67,4.52,"#ff5b35");
+			g.rotate(second);
+			oval(0,4.33,1.06,1.12,"#9c1c11");
+			oval(0,0,1.28,1.28,"#35120e");
+			oval(-.12,-.15,.57,.57,"#ffc573");
 			g.restore();
-			joint("M321 268L351 290L375 305L369 332L341 327L311 305L299 325L291 323L298 304L293 295L289 296L281 320L275 319L275 313L267 317L263 312L268 283L289 269Z",
-				369,316,.027*(1-press),0,.75*press);
+		}
+		// The butterfly approaches from above the grass, rests on the large
+		// daisy and leaves to the left. Keep it clear of the face and cat.
+		function butterfly() {
+			var u = t%23;
+			if (u >= 15.7) return;
+			var flyIn = ease(u/5.27), leaving = ease((u-9.11)/6.59);
+			var air = 1-flyIn+leaving;
+			var x = 466.7 + 113*(1-flyIn) - 111*leaving;
+			var y = 51.9 - 68*air;
+			var rest = hold(u,4.97,.3,9.11,.27);
+			x += (1-rest)*(6.5*sin(2.79*u)+2*sin(u*4.7));
+			y += (1-rest)*(15*sin(1.43*u-.9)+5.5*sin(3.37*u)) - 8*leaving;
+			g.save(); g.translate(x,y); g.rotate(-.43+.3*sin(2.17*u)*(1-rest));
+			// The front pair folds over the warmer hindwings when perched.
+			var flap = (1-rest)*(.51+.46*cos(26.8*u+sin(4*u))) + rest*(.35+.29*cos(3.33*u));
+			g.scale(.72,.72);
+			for (var i=-1;i<=1;i+=2) {
+				g.save(); g.scale(i*(i<0 ? .74 : 1)*(.18+.82*flap),1);
+				shape("M0 0C5-4 11 0 8 4Q6 8 1 3Z",i<0?"#eaa354":"#ffce78","#764523",.65);
+				shape("M0 1Q1-6 10-9Q14-8 11-3Q9 1 0 1Z",i<0?"#ffe493":"#fff3c8","#714422",.72);
+				shape("M7-8L10-9Q14-8 11-3L10-5L9-5Z","#704326");
+				oval(6.1,-2.54,.73,.82,"#c17d3c");
+				g.restore();
+			}
+			oval(.1,.3,.84,3.84,"#60371f");
+			shape("M0-2Q-1-5-3-6M0-2Q1-5 2-5",null,"#522d16",.49);
+			g.restore();
+		}
+		// Extra credit. Each wave has a short stick and button performance.
+		// Use the same input timeline for the hands and the cabinet, including
+		// when playback is paused, sped up or following the music clock.
+		var shots = [.34,1.21,1.89,3.47,4.16,5.78,6.35,7.38,8.56,9.46,10.12,11.78,12.39,13.16];
+		function stick(b) {
+			b = (b+16)%16;
+			return hold(b,.24,.42,1.76,.76) - hold(b,2.43,.5,4.4,.65)
+				+ .42*hold(b,5.02,.74,6.28,.71) - .83*hold(b,7.16,.64,8.52,.72)
+				+ hold(b,9.33,.5,11.4,.5) - .66*hold(b,12.5,.44,13.6,.65)
+				+ .18*hold(b,14.27,.4,15.12,.49);
+		}
+		var cabinet;
+		function sprites() {
+			// Transparent pixel cels. The small palette keeps the trails and
+			// impact flashes readable even at the angle of the CRT.
+			function sprite(rows, colors) {
+				var cv = document.createElement("canvas");
+				cv.width=rows[0].length; cv.height=rows.length;
+				var c=cv.getContext("2d");
+				for (var y=0;y<cv.height;y++) {
+					for (var x=0;x<cv.width;x++) {
+						var col=colors[rows[y][x]];
+						if (col) { c.fillStyle=col; c.fillRect(x,y,1,1); }
+					}
+				}
+				return cv;
+			}
+			var plane = sprite([
+				".......r.......",".......w.......","......wrw......","......www......",".....wwcww.....",
+				"...w.wwcww.w...","...wwbcccbww...","..wwwwbbbwwww..","..rwwwwbwwwwr..",".rwwbbwwwbbwwr.",
+				"wwbb..www..bbww","rb....rrr....br","......c.c......"
+			],{w:"#fff9f5",b:"#829dff",r:"#ff4563",c:"#72faff"});
+			var enemies = [];
+			for (var i=0;i<4;i++) {
+				enemies.push(sprite([i%2 ? "p...p...p" : "..p...p..",".p.ppp.p.",".ppwwppp.","ppppppppp","p.bpppb.p","..ppppp..",i%2 ? ".pp...pp." : "pp.....pp"],
+					{p:i<2?"#ff7acc":"#65faff",w:"#fff5ce",b:"#320e54"}));
+			}
+			var bonus = sprite([
+				".....www.....","....wbbbw....","...wbbbbbwo..","..wooooooow..",
+				".wwrowwworww.","ooooooooooooo","..rrooooorro.","...w.....w..."
+			],{w:"#fffdd5",o:"#ffbf39",b:"#74eaff",r:"#ff5840"});
+			var score = sprite([
+				"....www.www.www","..w.w...w.w.w.w",".wwwwww.w.w.w.w","..w...w.w.w.w.w","....www.www.www"
+			],{w:"#ffff86"});
+			return {ship:plane, targets:enemies, bonus:bonus, score:score};
+		}
+		function screen() {
+			if (!cabinet) cabinet = sprites();
+			var b = beat.count%16;
+			function pilot(at) { return 47+32*stick(at-.39); }
+			function target(col,row,at) {
+				return [18+col*29+10*sin(at*.92+row*.61), 10+row*21+at*2.34+3*cos(at*1.35+col)];
+			}
+			function place(x,y) {
+				// Perspective shear changes sign at the centre of the glass.
+				g.translate(49+.316*y+.67*(x-47),66+1.035*y+(.45-.0048*y)*(x-47));
+			}
+			function pixel(x,y,w,h,color) {
+				g.save(); place(x,y);
+				g.fillStyle=color; g.fillRect(-w/2,-h/2,w,h); g.restore();
+			}
+			function cel(img,x,y,scale) {
+				g.save(); place(x,y);
+				g.transform(.68,.38-.004*y,.3,1,0,0);
+				g.scale(scale,scale);
+				g.drawImage(img,-img.width/2,-img.height/2); g.restore();
+			}
+			g.save(); g.globalAlpha=1;
+			g.clip(new Path2D("M17 57L31 34L84 65Q104 114 149 235L150 249L83 290Z"));
+			g.fillStyle=fade(59,40,91,215,"#120d3a","#202484");
+			g.fillRect(10,29,147,170);
+			// The curved horizon and reflections on the lower glass remain
+			// visible through the phosphor at the edge of the playfield.
+			g.fillStyle=fade(89,196,90,233,"#202484","#20248400");
+			g.fillRect(51,198,110,37);
+			g.imageSmoothingEnabled=false;
+			for (var i=0;i<71;i++) {
+				var starY=(i*39.38 + b*178/16*(1+i%3))%178-20;
+				pixel(47+46*sin(i*432.78),starY,.4+i%4*.33,.84+i%3*.45,i%3?"#91ccff":"#fff0f4");
+			}
+			g.save(); place(70+4*sin(b*pi/8),11-8*cos(b*pi/8));
+			g.transform(.73,.34,.24,1,0,0);
+			oval(0,0,12,12,"#50cbef"); oval(-1,-1,11.6,11.5,"#58f1fa");
+			oval(3,2,8,9,"#41a3de"); oval(1,-3,2.4,2,"#57d4f5");
+			g.restore();
+			// Resolve the first enemy intersecting each shot, front row first.
+			// Re-evaluating these few events also supports a seek mid-wave.
+			var hits=[], bonusHits=[], iShot, row, col, x, y, p, age, hit, slot;
+			for (iShot=0;iShot<shots.length && shots[iShot]<=b;iShot++) {
+				var fire=shots[iShot], travel=b-fire;
+				x=pilot(fire);
+				hit=false;
+				for (row=2;row>=0 && !hit;row--) {
+					for (col=0;col<3;col++) {
+						slot=row*3+col;
+						if (hits[slot]) continue;
+						var contact=fire+(90 - row*21 - fire*2.34)/66.34;
+						p=target(col,row,contact);
+						contact=fire+(100-p[1])/64;
+						if (contact>b) continue;
+						p=target(col,row,contact);
+						if (Math.abs(x-p[0])<10.6) {
+							hits[slot]=contact; hit=true; break;
+						}
+					}
+				}
+				// The gold ship crosses the top of the cabinet after the wave.
+				if (!hit && bonusHits.length<2) {
+					contact=fire+(100-32)/64;
+					if (contact<=b && contact>11.3 && Math.abs(x-bonusX(contact))<11.8) {
+						bonusHits.push(contact);
+						hit=true;
+					}
+				}
+				if (!hit && travel<1.73) {
+					y=100-travel*64;
+					pixel(x,y,2.9,6.1,"#ff428c"); pixel(x,y-.7,1.49,5.4,"#fff8ab");
+				}
+			}
+			function bonusX(at) { return 47+27.42*(13.45-at); }
+			if (b>11.3) {
+				x=bonusX(bonusHits[1]||b);
+				if (bonusHits.length<2) {
+					cel(cabinet.bonus,x,32,1.93);
+					if (bonusHits.length) {
+						g.globalAlpha=1-ease((b-bonusHits[0])/.31);
+						pixel(x,32,18,4,"#fffbe7"); g.globalAlpha=1;
+					}
+				} else {
+					age=b-bonusHits[1];
+					g.globalAlpha=1-ease(age/.83);
+					for (i=0;i<14;i++) {
+						pixel(x+cos(i*2*pi/14)*age*38,32+sin(i*2*pi/14)*age*25,2.8,2.8,i%2 ? "#fff893":"#ffe12e");
+					}
+					g.globalAlpha=1-ease((b-15.27)/.73);
+					cel(cabinet.score,x+6,31-8*age,1.86);
+					g.globalAlpha=1;
+				}
+			}
+			for (slot=0;slot<9;slot++) {
+				col=slot%3; row=Math.floor(slot/3);
+				p=target(col,row,hits[slot]||b);
+				if (!hits[slot]) {
+					var enter = ease(b/.59);
+					cel(cabinet.targets[(row===0?2:0)+Math.floor(b*3)%2],p[0],p[1]-78*(1-enter),1.82);
+				} else {
+					age=b-hits[slot];
+					if (age<.68) {
+						g.globalAlpha=1-ease(age/.68);
+						for (i=0;i<10;i++) {
+							pixel(p[0]+cos(i*2*pi/10)*age*29,p[1]+sin(i*2*pi/10)*age*21,2.45,2.26,i%2 ? "#ffee87":"#ff80e3");
+						}
+						g.globalAlpha=1;
+					}
+				}
+			}
+			for (i=0;i<3;i++) {
+				var fired=2.4+4.25*i, a=b-fired;
+				if (a<0 || a>2.88 || (hits[i] && hits[i]<fired)) continue;
+				p=target(i,0,fired);
+				pixel(p[0]+(i===1?-5:3)*a,p[1]+42*a,2.2,4.2,"#ff777a");
+			}
+			x=pilot(b); y=113+3*sin(b*pi/2);
+			pixel(x,y+14,4,5+2*sin(t*24),"#64f7ff");
+			cel(cabinet.ship,x,y,2.04);
+			g.globalAlpha=.14; g.fillStyle="#190d40";
+			for (y=30;y<250;y+=2.4) g.fillRect(10,y,144,.45);
+			g.restore();
+		}
+		// The plunger slides into the fixed rim, behind the next finger.
+		function arcadeButton(depth,lift) {
+			g.save();
+			g.clip(new Path2D("M251.8 312Q259 309 276 309L275 316Q275 318 279 318L278.6 324C275 326 259 325.5 252 320Z"));
+			g.drawImage(art,11.7,-.43,640,360);
+			shape("M250 308H279V325H249Z",fade(251,316,276,315,"#5e306600","#262035ef"));
+			g.translate(0,depth);
+			var side = fade(252,319,279,322,"#ffbc3d","#864115");
+			side.addColorStop(.17,"#c97510"); side.addColorStop(.39,"#ffad18"); side.addColorStop(.78,"#e78b12");
+			shape("M252 326L253 314Q254 309 273 313L279 317L278 329Z",side,"#411823",.85);
+			shape("M261 319L262 319L261.4 325L260.4 325Z","#ffe7a4");
+			shape("M272 320L278 318L277 326L271 326Z","#8947179e");
+			g.translate(266,316); g.rotate(.136);
+			oval(0,0,13.38,4.34,"#612b1c");
+			oval(0,.37,12.85,4.03,"#ffe082");
+			oval(0,.04,12.65,3.84,fade(-8,-3,6,4,"#ffb217","#ffca53"));
+			shape("M-11-1Q-8-3-3 0L-1 1Q-7 2-11-1Z","#fff3dec7");
+			g.globalAlpha=.46-.25*lift;
+			oval(3+.32*depth,-1.66,3.6+lift,1.08,"#934508");
+			g.restore();
+		}
+		// The lever turns about its socket. Its ball and the fingers wrapped
+		// around it share the same circular path, while the wrist rolls less.
+		function arcade() {
+			var b = beat.count%16, press = strike(shots,16,.34);
+			var turn = .6*stick(b)+.2*(stick(b-.12)+stick(b+.12));
+			screen();
+			var hand=cut("M203 270L205 261Q203 254 207 251L215 244Q215 236 221 235L235 230Q240 226 245 230L254 235L269 254Q279 256 297 249L297 274L285 274L277 282.5L263 282Q250 287 240 280Q232 283 220 278L216 285Q214 287 210 281Z");
+			g.save(); g.globalAlpha=1;
+			// Stop at the cuff and behind the stationary hand on the buttons.
+			g.clip(new Path2D("M180 214H288V274L276 284L266 305H180Z"));
+			g.drawImage(hand.base,hand.x,hand.y,hand.base.width/1.5,hand.base.height/1.5);
+			g.save();
+			g.clip(new Path2D("M202 252L216 239L221 237L222 265L202 264Z"));
+			g.drawImage(art,17,1.12,640,360);
+			g.restore();
+			// Carry the texture of the control panel behind the vacated grip.
+			g.save();
+			g.clip(new Path2D("M202 263L242 266L237 286L231 295L216 294L213 290L202 277Z"));
+			g.drawImage(art,11,.79,640,360);
+			shape("M208 265L239 266L235 295L217 294L209 291Z",fade(219,265,216,293,"#9a3673","#ef5994"));
+			shape("M208 265L217 265L211 291L204 290Z",fade(206,272,214,275,"#7e377300","#ff6699"));
+			shape("M202 264L230 265",null,"#3c1729",1.4);
+			shape("M204 288L239 290L239 299L214 295Z",fade(214,286,213,293,"#c74381","#452957"));
+			g.globalAlpha=.23; g.drawImage(art,37,-6,640,360);
+			g.globalAlpha=1;
+			shape("M208 279Q218 288 247 288L253 266L213 265Z",fade(214,276,230,279,"#35163200","#281635ce"));
+			g.restore();
+			// The bezel stays put, including when the shaft leans to the left.
+			shape("M216 293Q227 294 233 296L231 301L217 300Z","#382625");
+			shape("M217 293.7Q222 293.9 233 296",null,"#ac7680",.67);
+			g.save(); g.translate(223.35,299.12);
+			g.rotate(.158);
+			oval(0,0,11.3,3.56,"#0f0b13");
+			g.restore();
+			var angle=.184*turn;
+			// Keep the bottom of the shaft inside the rim even at full throw.
+			g.save(); g.translate(223.35,299.12);
+			g.clip(new Path2D("M-25 -51H25V0L10 2Q0 5-11 0L-25 0Z"));
+			g.rotate(.276+angle);
+			var chrome=fade(-5,0,5,0,"#211a21","#1c1319");
+			chrome.addColorStop(.27,"#0a0a0d"); chrome.addColorStop(.32,"#524645");
+			chrome.addColorStop(.4,"#fff6d7"); chrome.addColorStop(.51,"#fffcfa");
+			chrome.addColorStop(.59,"#cfa071"); chrome.addColorStop(.7,"#4e3631");
+			chrome.addColorStop(.83,"#312324"); chrome.addColorStop(.91,"#a38b76");
+			g.fillStyle=chrome; g.fillRect(-5.2,-34,10.4,40);
+			g.fillStyle="#16121b88"; g.fillRect(-5.2,-24,10.4,7.2);
+			g.restore();
+			// Offset from the socket at (223.35,299.12) to the ball at rest.
+			var dx=9.53*(cos(angle)-1)+33.57*sin(angle);
+			var dy=9.53*sin(angle)+33.57*(1-cos(angle));
+			g.save();
+			pose(232.88,265.55,-(dy+.157*dx)/55+.005*(stick(b-.17)-turn),dx,dy);
+			draw(hand);
+			shape("M275 282L285 273L297 273L297 282Z","#a76249");
+			shape("M272 282L293 282",null,"#361c26",.65);
+			g.restore();
+			g.restore();
+			g.save(); g.globalAlpha=1;
+			fabric("M278 261L302 258L303 275L278 276Z",288,268,0,0,0,6);
+			// The ring and knuckle pivot above the yellow button.
+			// The fingertip meets the cap before they travel together.
+			var lift=1-ease(press/.36);
+			var depth=4.35*ease((press-.36)/.5)-1.05;
+			var finger=cut("M264 313L269 292L284 273L298 272L298 281L292 281L280 298Q275 318 265 314Z");
+			g.drawImage(finger.base,finger.x,finger.y,finger.base.width/1.5,finger.base.height/1.5);
+			shape("M273 284L278 284L272 291Z","#361c31");
+			shape("M277 309L280 299L277 312Z","#4d3034");
+			arcadeButton(depth,lift);
+			pose(292,274,.062*lift-.042*depth,1.15*lift-1.19*depth,.18*depth+.56*lift);
+			draw(finger);
+			g.restore();
+			g.save(); g.clip(new Path2D("M275.2 317L278.6 298L284 290L290 272L310 269L310 293L289 306L283 319Z"));
+			g.drawImage(art,0,0,640,360);
+			g.restore();
 			light(265,322,13,6,"#ffd348",press*.52);
+			light(85,168,38,26,"#60ddff",press*.22);
 		}
 		function twitch(offset) {
 			var u = (t+offset)%13.7;
@@ -311,6 +613,25 @@
 				if (ear) joint(ear,ex,ey,.24*twitch(x%4));
 			});
 		}
+		// The shoulder rises under the fur. The chin, front paw and tail
+		// stay on the blanket. Leave a short rest after each exhale.
+		function hearthCat() {
+			var phase = (t*.31+.028*sin(t*1.23))%1;
+			var inhale = hold(phase,0,.38,.405,.52)*(.94+.06*sin(t*.79));
+			var ribs = cut("M359 241Q369 215 392 209Q411 203 432 204L429 229L430 242L403 240L371 245Z",3);
+			g.save();
+			g.translate(408,243);
+			g.scale(1+.006*inhale,1+.046*inhale);
+			g.translate(-408,-243);
+			draw(ribs);
+			g.restore();
+			var flick=twitch(0);
+			if (flick) joint("M458 218L466 204Q470 197 473 205L478 219Z",470,218,.14*flick);
+			// His fingers settle into the blanket beside the sleeping cat.
+			var u = t%19;
+			var stroke = hold(u,2,.97,3.1,1.8) + .86*hold(u,5.22,1.38,6.62,1.59) + hold(u,13,1.1,14.1,1.7);
+			joint("M454 262L457 252L471 238L504 222L550 218L563 232L519 238L487 270Z",546,226,.018*stroke,1.45*stroke,0);
+		}
 		function accents(air, breeze, pulse) {
 			var tap, u = t%19, a;
 			switch (id) {
@@ -318,17 +639,14 @@
 				tap = strike([0,1,2.5,3.5,5,6],8,.5);
 				joint("M306 188Q315 177 325 189L319 208L313 235L310 231L306 251L301 253L292 233L294 214Z",314,191,.055*air-.081*tap,0,-.65*tap);
 				cat("M359 305L357 274L379 275L411 262Q491 242 503 322L455 329L397 314Z",397,310,"M400 279L411 262L418 279Z",412,278);
-				dryer(); break;
+				wallClock(); dryer(); break;
 			case "sundial":
 				joint("M565 162L580 115L588 137L597 165L592 170L572 170Z",580,162,.061*breeze,4.8*sin(t*.5),1.1*sin(t*2));
 				joint("M549 -2L595 -3L614 29L600 68L568 56L562 26Z",588,0,.054*breeze);
 				joint("M312 3L329 10L340 44L323 60L308 45Z",320,8,.08*sin(t*1.23));
 				ripples(578+5*sin(t*.5),169,17,2.3); break;
 			case "hearth":
-				cat("M360 246Q376 194 435 207L466 195L489 222L464 237L440 257L397 257Z",436,249,"M455 216L468 196L478 216Z",466,217);
-				a = hold(u,2,.97,3.1,1.8) + .86*hold(u,5.22,1.38,6.62,1.59) + hold(u,13,1.1,14.1,1.7);
-				joint("M449 262L459 245L499 221L559 214L569 231L514 237L482 269Z",555,227,.02*a,4.7*a,.48*air);
-				break;
+				hearthCat(); break;
 			case "jelly":
 				joint("M258 218L278 224L291 261L288 267L272 284L267 279L266 267L261 251Z",264,226,.057*air+.025*pulse);
 				jellies(); break;
@@ -371,12 +689,7 @@
 				});
 				fabric("M288 270L305 249L360 246L389 253L385 265L334 268Z",303,266,-.019*(1+breeze));
 				break;
-			case "voltage":
-				// Twist around the knob, taking the weight through the wrist.
-				a = hold(u,1.13,.93,3.7,1.94) - .59*hold(u,6.4,.73,8.6,1.3) + hold(u,13,1.23,15.71,2);
-				joint("M322 266L376 251L401 276L399 299L390 309L380 311L363 293L333 294L323 289Z",386,309,.048*a+.012*pulse,1.69*a);
-				light(386+1.69*a,311,6,2,"#ff6644",.34+.4*Math.abs(a));
-				break;
+
 			case "mango":
 				cat("M322 303Q348 235 423 252L450 246L471 285L486 294L471 342L366 345Z",439,337,"M422 274L445 249L449 281Z",435,276);
 				fabric("M338 328Q391 326 426 305L464 317L468 343L350 352Z",411,337,.04*hold(u,5,.8,6,1.43));
@@ -410,10 +723,7 @@
 				tea("M435 164L436 138L477 137L485 162L480 203L462 190L443 179Z",461,186,456,140,air);
 				ripples(72,270,12,2.2);
 				break;
-			case "diner":
-				tap = strike([.5,1.5,2.5,3.5,5.5,6.5],8,.69);
-				joint("M104 291L132 282L148 338L151 368L111 370L107 329Z",118,299,.04*pulse-.072*tap,0,-1.09*tap);
-				break;
+
 			}
 		}
 		function tea(path,x,y,cx,cy,air) {
@@ -2713,15 +3023,11 @@
 		}
 		function outdoors() {
 			switch (id) {
-			case "diner": passingLights(0,106,80,39); passingLights(274,106,56,39); break;
 			case "afterhours": passingLights(0,176,56,44); passingLights(68,176,71,44); break;
 			case "sundial": sky(369,13,271,"#fff4da"); break;
 			case "wavelength": sky(427,67,135,"#fff2dc"); break;
 			case "fieldwork":
-				g.save(); g.translate(323+42*sin(.85*t), 87+17*cos(1.41*t)+6*sin(t*4));
-				g.rotate(-.48+.55*sin(t*1.63)); g.scale(.23+.77*Math.abs(sin(t*11)), 1);
-				shape("M0 0Q-18-14-8-1Q-9 7 0 2Q9 7 8-1Q18-14 0 0", "#fff2c4", "#995016", .6);
-				g.restore(); break;
+				butterfly(); break;
 			case "express": rail(); flight(40,76,260,3.7); break;
 			case "alpine": sky(0,4,300,"#fff3cf"); flight(18,60,264,4); break;
 			case "vinyl": sky(0,0,300,"#ffcfa3"); break;

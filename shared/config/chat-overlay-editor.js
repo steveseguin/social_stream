@@ -27,7 +27,7 @@ var ChatOverlayEditor = (function () {
         return result;
     }
 
-    // Read a display URL as data. Its host never selects an editor or a preview frame.
+    // Only official display links can select the stable or beta site.
     function parseLink(text) {
         var url;
         try { url = new URL(text.trim().replace(/&amp;/g, "&"), "https://socialstream.ninja/"); }
@@ -38,10 +38,11 @@ var ChatOverlayEditor = (function () {
         var params = url.searchParams;
         var style = params.get("style");
         var host = /^https:\/\/(beta\.)?socialstream\.ninja$/.test(url.origin) && /^[a-z]+:\/\//i.test(text.trim()) ? url.host : "";
+        var base = host ? url.origin + (url.pathname.indexOf("/beta/") === 0 ? "/beta/" : "/") : "";
         var path = match[1];
         if (style) path += "?style=" + encodeURIComponent(style);
         else if (path === "themes/compact-classic.html" && params.has("ultra")) path += "?ultra";
-        return { host: host, path: path, params: params };
+        return { host: host, base: base, path: path, params: params };
     }
 
     // Spotlight also accepts older horizontal and vertical flags. Resolve them
@@ -59,6 +60,15 @@ var ChatOverlayEditor = (function () {
             params.delete("aligntop");
             params.delete("align");
             params.delete("valign");
+        }
+        // Older Spotlight links use these flags for the same chat icons.
+        if (params.has("hidesource")) {
+            if (!params.has("noicon")) params.set("noicon", "");
+            params.delete("hidesource");
+        }
+        if (params.has("hidebadges")) {
+            if (!params.has("nobadges")) params.set("nobadges", "");
+            params.delete("hidebadges");
         }
         // A legacy noavatar takes precedence until the user chooses Show avatars.
         if (params.has("noavatar")) {
@@ -89,11 +99,25 @@ var ChatOverlayEditor = (function () {
         else if (params.get("quality") === "low") params.delete("quality");
     }
 
+    // Keep the combined menu choice out of viewer URLs. Older overlays read two flags.
+    function setArtwork(params, value) {
+        if (value === "still-low") {
+            params.set("quality", "low");
+            value = "still";
+        } else if (params.get("quality") === "low") params.delete("quality");
+        if (value && value !== "full") params.set("chatart", value);
+        else params.delete("chatart");
+    }
+
     // Older links may spell out a default. The popup stores an explicit Standard choice for artwork.
     var defaults = {align: "left", rail: "left", railalign: "center", anchor: "bottom-left",
         spotlightstats: "both", spotlightmotion: "system", spotlightlook: "dark", chatart: "full"};
-    function selectValue(key, value, control) {
-        if (key === "chatart" && control && (!value || value === "full")) return control.options[0].value;
+    function selectValue(key, value, control, params) {
+        if (key === "chatart" && control) {
+            if (!value || value === "full") return control.options[0].value;
+            if (value === "still" && params && params.get("quality") === "low" && /^(studio|scene)-/.test(params.get("style")) &&
+                control.querySelector('option[value="still-low"]')) return "still-low";
+        }
         if (key === "align" && value && value.toLowerCase() === "right") return "right";
         return defaults[key] === value ? "" : value;
     }
@@ -150,14 +174,18 @@ var ChatOverlayEditor = (function () {
         var custom = typeof value === "string" && /^[0-9a-f]{8}$/i.test(value);
         mode.value = custom ? "color" : value === "transparent" ? value : "";
         color.value = custom ? "#" + value.slice(0, 6) : "#151923";
-        opacity.value = custom ? Math.round(parseInt(value.slice(-2), 16) * 100 / 255) : 100;
+        // Imported links can use all 256 alpha values. Only the slider rounds to whole percentages.
+        var alpha = custom ? value.slice(-2) : "ff";
+        opacity.value = Math.round(parseInt(alpha, 16) * 100 / 255);
         function show() {
             color.parentNode.hidden = opacity.parentNode.hidden = mode.value !== "color";
-            opacity.nextElementSibling.textContent = opacity.value + "%";
+            var percent = alpha === "01" ? "<1%" : alpha.toLowerCase() === "fe" ? ">99%" : opacity.value + "%";
+            opacity.nextElementSibling.textContent = percent;
+            opacity.setAttribute("aria-valuetext", percent);
         }
         function edit(event) {
+            if (event.target === opacity) alpha = ("0" + Math.round(255 * opacity.value / 100).toString(16)).slice(-2);
             show();
-            var alpha = ("0" + Math.round(255 * opacity.value / 100).toString(16)).slice(-2);
             change(mode.value === "color" ? color.value.slice(1) + alpha : mode.value, event.type === "change");
         }
         show();
@@ -225,7 +253,7 @@ var ChatOverlayEditor = (function () {
             } else if (spot && name === "namecolor" && type === "textparam30") {
                 if (!value || /^#(?:[a-f0-9]{3,4}|[a-f0-9]{6}|[a-f0-9]{8})$/i.test(value)) put(key, type, value || "");
             } else if (input.tagName === "SELECT") {
-                value = selectValue(name, value, input);
+                value = selectValue(name, value, input, params);
                 if (value && !Array.prototype.some.call(input.options, function (o) { return o.value === value; })) return;
                 put(key, type, value || "");
             }
@@ -251,7 +279,7 @@ var ChatOverlayEditor = (function () {
         window.open(url.href, "_blank", "ssngamechat=1");
     }
 
-    return { normalizeChatOptions: normalizeChatOptions, marginsDisabled: marginsDisabled,
+    return { normalizeChatOptions: normalizeChatOptions, setArtwork: setArtwork, marginsDisabled: marginsDisabled,
         normalizeSpotlight: normalizeSpotlight, selectValue: selectValue, allowFraction: allowFraction, spotlightCurrency: spotlightCurrency,
         pageBackgrounds: pageBackgrounds, updatePageBackground: updatePageBackground, needsTransparentWindow: needsTransparentWindow,
         popupChanges: popupChanges, parseLink: parseLink, validBackground: validBackground, supported: supported, settings: settings, background: background, controls: controls, openGameplay: openGameplay };

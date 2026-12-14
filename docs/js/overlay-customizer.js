@@ -61,7 +61,7 @@ window.createOverlayCustomizer = function (gallery) {
     var select = field(key, title, 'select');
     Object.keys(options).forEach(function (key) { select.add(new Option(options[key], key)); });
     var value = params.get(key) || '';
-    select.value = chat ? ChatOverlayEditor.selectValue(key, value) : value;
+    select.value = chat ? ChatOverlayEditor.selectValue(key, value, select, params) : value;
     return select;
   }
   function toggle(key, title, value) {
@@ -82,6 +82,11 @@ window.createOverlayCustomizer = function (gallery) {
     input.value = homepage && /^[0-9a-f]{6}$/i.test(value) ? '#' + value : value;
     input.parentNode.className = 'edit-color';
   }
+  // Spotlight's shared six-digit name color takes precedence over its inline color.
+  function spotlightNameOverride() {
+    var value = params.get('chatname');
+    return card.dataset.path.indexOf('stream-chat.html') === 0 && /^#[0-9a-f]{6}$/i.test(value) ? value : '';
+  }
   function themeColor(key, title, initial) {
     color(key, title, initial);
     var input = form.elements[key];
@@ -90,7 +95,9 @@ window.createOverlayCustomizer = function (gallery) {
     reset.textContent = '↺';
     reset.title = 'Use theme ' + title.toLowerCase() + ' color';
     reset.setAttribute('aria-label', reset.title);
-    reset.hidden = !params.has(key);
+    var override = key === 'namecolor' && spotlightNameOverride();
+    if (override) input.value = override;
+    reset.hidden = !params.has(key) && !override;
     input.oninput = function () {
       reset.hidden = false;
       pair.classList.remove('theme-color');
@@ -199,6 +206,7 @@ window.createOverlayCustomizer = function (gallery) {
     number('limit', 'Message limit', 6, 1, 1000);
     number('width', 'Chat width (px)', 520, 1);
     choose('align', 'Chat position', {'': 'Left', center: 'Center', right: 'Right'});
+    if (params.has('noicon')) toggle('noicon', 'Hide all platform icons');
     choose('rail', 'Platform icons', {'': 'Left', right: 'Right', top: 'Above chat', bottom: 'Below chat', off: 'Hide strip'});
     choose('railalign', 'Icon alignment', {'': 'Center', start: 'Top / left', end: 'Bottom / right'});
     duration();
@@ -293,7 +301,7 @@ window.createOverlayCustomizer = function (gallery) {
       else if (!studio) choose('chatmotion', 'Message motion', {'': 'Theme default', fast: 'Fast', slow: 'Slow', off: 'Off'});
       if (art) toggle('staticart', 'Still mascot');
       if (scene || studio) {
-        choose('chatart', 'Artwork', {'': 'Full', low: 'Low graphics', still: 'Still'});
+        choose('chatart', 'Artwork', {'': 'Full', low: 'Low graphics', still: 'Still', 'still-low': 'Still + low'});
         if (scene) {
           number('artheight', 'Art height (px)', 'Auto', 36, 180);
           toggle('motion', 'Always moving', 'ambient');
@@ -403,7 +411,7 @@ window.createOverlayCustomizer = function (gallery) {
       if (fields.safe) {
         fields.safetop.disabled = fields.safebottom.disabled = fields.safeleft.disabled = fields.saferight.disabled = fields.safe.checked;
       }
-      if (fields.motion) fields.motion.disabled = fields.chatmotion.disabled = fields.chatart.value === 'still';
+      if (fields.motion) fields.motion.disabled = fields.chatmotion.disabled = params.get('chatart') === 'still';
       if (fields.chatbg) {
         fields.chatopacity.disabled = !params.has('chatbg');
         fields.chatedge.disabled = !(Number(fields.chatborder.value) > 0);
@@ -414,7 +422,8 @@ window.createOverlayCustomizer = function (gallery) {
         fields.platformlikes.disabled = stats === 'off' || stats === 'viewers';
       }
     } else if (homepage) {
-      fields.railalign.disabled = fields.railsize.disabled = fields.rail.value === 'off';
+      fields.rail.disabled = fields.rowicons.disabled = params.has('noicon');
+      fields.railalign.disabled = fields.railsize.disabled = fields.rail.disabled || fields.rail.value === 'off';
       fields.avatarsize.disabled = fields.square.disabled = fields.faces.checked;
       var light = fields.light.checked;
       fields.opacity.placeholder = light ? 85 : 78;
@@ -443,8 +452,10 @@ window.createOverlayCustomizer = function (gallery) {
     // Integer options are read as decimal digits by the overlays, even for entries like 12.0.
     if (input.type === 'number' && value !== '') value = String(input.valueAsNumber);
     if (key === 'chatart') {
-      if (params.get('quality') === 'low') params.delete('quality');
+      ChatOverlayEditor.setArtwork(params, value);
       if (/^studio-/.test(params.get('style')) && params.get('chatmotion') === 'off') params.delete('chatmotion');
+      apply(key);
+      return;
     }
     if (key === 'seconds') {
       if (stack) {
@@ -477,9 +488,16 @@ window.createOverlayCustomizer = function (gallery) {
   function loadDraft() {
     try { return localStorage.getItem(draftKey()); } catch (_) { return null; }
   }
+  // Resuming can reorder the style and background keys. Compare copies so the
+  // original order of the saved design and copied link stays intact.
+  function sortedDesign(value) {
+    var options = new URLSearchParams(value);
+    options.sort();
+    return options.toString();
+  }
   function refreshResume() {
     var draft = chat ? loadDraft() : null;
-    resume.hidden = draft === null || draft === design();
+    resume.hidden = draft === null || sortedDesign(draft) === sortedDesign(design());
   }
   // Another editor may save or reset this preset. Leave this window's edits intact.
   window.addEventListener('storage', function (event) {
@@ -508,6 +526,7 @@ window.createOverlayCustomizer = function (gallery) {
     resume.hidden = true;
   };
   function apply(key, draft) {
+    if (key === 'namecolor' && spotlightNameOverride()) params.delete('chatname');
     updateFields();
     // Reopening the editor should retain choices behind disabled controls.
     var previous = card.customSettings;
@@ -516,6 +535,8 @@ window.createOverlayCustomizer = function (gallery) {
     // Keep edits in the form, but omit inactive options from both URLs.
     Array.prototype.forEach.call(form.elements, function (input) {
       if (!input.name || !input.disabled) return;
+      // The shared icon switch masks the Homepage strip and inline settings.
+      if (homepage && params.has('noicon') && /^(rail|railalign|railsize|rowicons)$/.test(input.name)) return;
       // Vertical Chat honors explicit margins even with safe=0. Keep them
       // until the user changes the margin switch.
       if (vertical && key !== 'safe' && /^safe(top|bottom|left|right)$/.test(input.name) &&
@@ -602,6 +623,8 @@ window.createOverlayCustomizer = function (gallery) {
       applyButton.dataset.preset = card.dataset.path;
       var values = ChatOverlayEditor.settings(card.customSettings || params, false);
       var fields = Array.prototype.map.call(form.elements, function (el) { return el.disabled ? '' : el.name; });
+      var override = spotlightNameOverride();
+      if (override) values.set('namecolor', override);
       if (vertical && form.elements.safe.checked) values.set('safe', '0');
       values.set('fields', fields.filter(Boolean).join(','));
       applyButton.dataset.design = values.toString();

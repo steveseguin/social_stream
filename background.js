@@ -8031,7 +8031,15 @@ async function handleRuntimeMessage(request, sender, sendResponseReal) {
 					(typeof request.payload.meta === "object" && !Array.isArray(request.payload.meta)))) {
 					request.payload.meta = Object.assign({}, request.payload.meta, { testMessage: true });
 				}
-				sendToDestinations(request.payload);
+				if (request.payload.type === "twitch" && request.payload.event === "hype_train") {
+					// Only the separate Fake Hype Train control should update the live bar and Events.
+					if (!isEventBlockedByCustomFilter(request.payload)) {
+						const meta = Object.assign({}, request.payload.meta, { testMessage: true });
+						sendTargetP2P({ type: "twitch", event: "hype_train", meta }, "alerts");
+					}
+				} else {
+					sendToDestinations(request.payload);
+				}
 			}
 		} else if (request.cmd && request.cmd === "fakemeta") {
 			sendResponse({ state: isExtensionOn });
@@ -14464,6 +14472,7 @@ function prepareOverlayControl(data, target) {
         (target === "wordcloud" && (data.chatmessage || "state" in data)) || (target === "gif" && data.contentimg) ||
         (target === "reactions" && ["reaction", "liked", "like"].includes(data.event)) ||
         (target === "alerts" && isIndividualLikeEvent(data) && settings.likealerts && settings.likealerts.param25) ||
+        (target === "alerts" && data.type === "twitch" && data.event === "hype_train" && data.meta?.testMessage === true) ||
         (target === "waitlist" && ("drawmode" in data || "drawPoolSize" in data)))) return data;
 	var packet = Object.assign({}, data);
     if (target === "map") {
@@ -20608,9 +20617,13 @@ function findExistingEvents(eventType, response) {
 
 // expects an object; not False/Null/undefined
 async function applyBotActions(data, tab = false, userFiltersOnly = false, wordFilterChecked = false) {
-	if (!userFiltersOnly && !data.id) {
-		messageCounter += 1;
-		data.id = messageCounter;
+	if (!userFiltersOnly) {
+		// Both single and batched messages can arrive with their own ID.
+		window.dashboardMessageCount = (window.dashboardMessageCount || 0) + 1;
+		if (!data.id) {
+			messageCounter += 1;
+			data.id = messageCounter;
+		}
 	}
 	if (senderMutes.size && senderMutes.get(senderMuteKey(data, tab)) > Date.now()) return false;
 	const wordDecision = !wordFilterChecked && !userFiltersOnly && checkGlobalWordFilter(data, tab);

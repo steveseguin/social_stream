@@ -100,6 +100,8 @@
 	}
 	var channelName = "";
 	var brandedImageURL = "";
+	var activeHypeTrainDom = null;
+	var hypeTrainMissingSince = 0;
 	var lastHypeTrainDomSignature = "";
 	var lastHypeTrainDomSentAt = 0;
 	var xx = window.location.pathname.split("/");
@@ -205,14 +207,35 @@
 		return String(text || "");
 	}
 
-	function sendHypeTrainFromDom(root) {
+	function publishHypeTrain(meta) {
+		try {
+			chrome.runtime.sendMessage(
+				chrome.runtime.id,
+				{ message: { type: "twitch", event: "hype_train", meta: meta } },
+				function (e) {}
+			);
+		} catch (e) {}
+	}
+
+	function sendHypeTrainFromDom(root, watching) {
 		if (!isExtensionOn || settings.hideevents) {
 			return false;
 		}
+		var now = Date.now();
 		var ele = findHypeTrainHighlight(root);
 		if (!ele) {
+			// A missing child says nothing about the whole page. Allow Twitch to redraw the banner.
+			if (watching && activeHypeTrainDom) {
+				if (!hypeTrainMissingSince) hypeTrainMissingSince = now;
+				if (now - hypeTrainMissingSince >= 4000 && (!activeHypeTrainDom.expiresAt || now >= activeHypeTrainDom.expiresAt)) {
+					publishHypeTrain(Object.assign({}, activeHypeTrainDom, { phase: "end", endedAt: now }));
+					activeHypeTrainDom = null;
+					lastHypeTrainDomSignature = "";
+				}
+			}
 			return false;
 		}
+		hypeTrainMissingSince = 0;
 		var text = normalizeHypeTrainText(ele);
 		if (!text) {
 			return false;
@@ -223,8 +246,10 @@
 		var secondsLeft = parseHypeTrainSeconds(text);
 		var level = levelMatch ? parseHypeTrainNumber(levelMatch[1]) : null;
 		var progressPercent = percentMatch ? parseHypeTrainNumber(percentMatch[1]) : null;
+		if (watching && activeHypeTrainDom.level === level && activeHypeTrainDom.progressPercent === progressPercent) {
+			return true;
+		}
 		var signature = [level, progressPercent, secondsLeft].join("|");
-		var now = Date.now();
 		if (signature === lastHypeTrainDomSignature && now - lastHypeTrainDomSentAt < 10000) {
 			return true;
 		}
@@ -238,7 +263,7 @@
 
 		var meta = {
 			phase: "progress",
-			id: "twitch-dom-hype-train-" + (channelName || "unknown"),
+			id: activeHypeTrainDom ? activeHypeTrainDom.id : "twitch-dom-hype-train-" + (channelName || "unknown") + "-" + now,
 			broadcasterUserId: "",
 			broadcasterUserLogin: channelName || "",
 			broadcasterUserName: channelName || "",
@@ -262,13 +287,8 @@
 			eventSubType: "dom.community_highlight"
 		};
 
-		try {
-			chrome.runtime.sendMessage(
-				chrome.runtime.id,
-				{ message: { type: "twitch", event: "hype_train", meta: meta } },
-				function (e) {}
-			);
-		} catch (e) {}
+		activeHypeTrainDom = meta;
+		publishHypeTrain(meta);
 		return true;
 	}
 
@@ -2196,7 +2216,9 @@
 			return;
 		}
 		twitchChatObserverWatchdog = setInterval(function () {
-			refreshTwitchChatObserver();
+			if (refreshTwitchChatObserver() && activeHypeTrainDom && !isEmbeddedPopout()) {
+				sendHypeTrainFromDom(document, true);
+			}
 		}, 1000);
 	}
 

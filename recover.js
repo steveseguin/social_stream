@@ -213,7 +213,8 @@
             if (number === 14) used.add('managed');
             function saveControl(control, value) {
                 if (control.type === 'optionparam30' && ChatOverlayEditor.supported(group.target.value)) {
-                    value = ChatOverlayEditor.selectValue(control.key, value, control.element);
+                    value = ChatOverlayEditor.selectValue(control.key, value, control.element, params);
+                    if (control.key === 'chatart' && value === 'still-low') used.add('quality');
                 }
                 put(control.key, control.type, value);
                 // Provider menus also save their UI selection alongside the URL option.
@@ -418,14 +419,16 @@
         lines.forEach(function (line, i) {
             var url;
             try { url = normalizeUrl(line); } catch (_) { return; }
-            if (!ChatOverlayEditor.parseLink(url.href)) return;
+            var preset = ChatOverlayEditor.parseLink(url.href);
+            if (!preset) return;
             var button = document.createElement('button');
             button.type = 'button';
             button.className = 'secondary';
             button.textContent = lines.length === 1 ? 'Edit in gallery' : 'Edit link ' + (i + 1) + ' in gallery';
             button.onclick = function () {
-                var beta = url.hostname === 'beta.socialstream.ninja' || location.hostname === 'beta.socialstream.ninja';
-                var gallery = new URL('https://' + (beta ? 'beta.' : '') + 'socialstream.ninja/docs/overlay-gallery.html');
+                var site = location.hostname === 'beta.socialstream.ninja' ? 'https://beta.socialstream.ninja/' :
+                    location.pathname.indexOf('/beta/') === 0 ? base + 'beta/' : base;
+                var gallery = new URL('docs/overlay-gallery.html', preset.base || site);
                 gallery.hash = new URLSearchParams({ edit: '1', import: url.href }).toString();
                 window.open(gallery.href, '_blank', 'noopener,noreferrer');
             };
