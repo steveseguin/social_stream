@@ -3,7 +3,8 @@ import { ort as gpuRuntime, env, AutoTokenizer, phonemize, phonemizeKokoro } fro
 import '../utils/hostedAssets.js';
 import { splitText, chunksToWav, groupSentences } from './pcm.js';
 
-let ort, cpuRuntime, cpuThreads = 1, nativeThreads = 0;
+let ort, cpuRuntime, cpuThreads = 1;
+const primaryCpu = { nativeThreads: 0 };
 gpuRuntime.env.wasm.numThreads = 1;
 const speechAssets = self.SSNHostedAssetURL('../../thirdparty/neural-tts/', import.meta.url);
 gpuRuntime.env.wasm.wasmPaths = speechAssets;
@@ -138,16 +139,24 @@ async function multilingualVoice(options, progress) {
     const voice = sano || { sw: 'sw-zawadi', is: 'is_IS-bui-medium', no: 'no_NO-talesyntese-medium' }[lang] ||
         Object.keys(self.SSNPiperVoices).find(key => key.startsWith(lang + '_'));
     if (!voice) return;
-    if (backup?.voice === voice) return backup;
-    if (backup) { await backup.session.release(); backup = null; }
     const engine = sano ? 'sano' : lang === 'sw' ? 'kittenmini' : 'piper';
+    // Use the same verified desktop models as explicit voice selection.
+    // Classic Piper packs and Sano have no desktop graph.
+    const nativeCpu = !!options.nativeCpu && (engine === 'kittenmini' || Object.prototype.hasOwnProperty.call(self.SSNPiperVoices, voice));
+    if (backup?.voice === voice && backup.nativeCpu === nativeCpu) return backup;
+    if (backup) { await backup.session.release(); backup = null; }
     progress({ message: 'Loading ' + engine + ' for ' + lang + '…' });
     const [{ loadCompactVoice }, backend] = await Promise.all([
-        import('./compact-engines.js'), sano ? null : inferenceRuntime(false), sano ? null : loadLanguageModule()
+        import('./compact-engines.js'), sano ? null : inferenceRuntime(false, nativeCpu), sano ? null : loadLanguageModule()
     ]);
-    const model = await loadCompactVoice({ engine, voice, fallback: true }, url => asset(url, reportProgress), runtime,
-        kokoroBase, multilingualPhonemes, backend, 'wasm');
-    backup = { session: model, engine, voice, dtype: model.dtype || (engine === 'kittenmini' ? 'int8' : 'fp32') };
+    // The fallback can outlive a reload of the main graph or switch to WASM
+    // mid-sentence. Keep its backend state separate from the primary voice.
+    const alternate = { engine, voice, nativeCpu, nativeThreads: 0 };
+    const create = source => createSession(source, 'wasm', engine, backend, false, alternate);
+    alternate.session = await loadCompactVoice({ engine, voice, fallback: true, nativeCpu },
+        url => asset(url, reportProgress), runtime, kokoroBase, multilingualPhonemes, backend, 'wasm', create);
+    alternate.dtype = alternate.session.dtype || (engine === 'kittenmini' ? 'int8' : 'fp32');
+    backup = alternate;
     return backup;
 }
 
@@ -217,7 +226,7 @@ async function uploadWeights(model, bytes, offset) {
     return current;
 }
 
-async function desktopSession(model, getBytes, backend, createLocal) {
+async function desktopSession(model, getBytes, backend, createLocal, cpu) {
     async function prepare(status) {
         // A second dock opening the same voice can join an in-progress
         // transfer without reading another copy of the weights into memory.
@@ -237,8 +246,8 @@ async function desktopSession(model, getBytes, backend, createLocal) {
         }
         return status?.ready && status.threads;
     }
-    nativeThreads = await prepare(await desktopRequest({ model })) || 0;
-    if (!nativeThreads) return createLocal();
+    cpu.nativeThreads = await prepare(await desktopRequest({ model })) || 0;
+    if (!cpu.nativeThreads) return createLocal();
     let local;
     return {
         get outputNames() { return local ? local.outputNames : ['waveform']; },
@@ -279,7 +288,7 @@ async function desktopSession(model, getBytes, backend, createLocal) {
                     return { [output]: new backend.Tensor('float32', result.samples, [result.samples.length]) };
                 }
                 // No samples have been emitted yet. Retry this section once in the browser.
-                nativeThreads = 0;
+                cpu.nativeThreads = 0;
                 local = await createLocal();
             }
             return local.run(feeds);
@@ -287,12 +296,12 @@ async function desktopSession(model, getBytes, backend, createLocal) {
     };
 }
 
-async function createSession(source, provider, cpuModel, backend = ort, preferNative = false) {
+async function createSession(source, provider, cpuModel, backend = ort, preferNative = false, cpu = primaryCpu) {
     // Nano Edge owns three browser sessions and their original files. Only
     // assemble the combined upload when a desktop session needs the bytes.
     if (cpuModel === 'nanoedge') {
         const local = async () => source.createLocal(await inferenceRuntime(false));
-        return source.digest ? desktopSession(source.digest, source.load, backend, local) : local();
+        return source.digest ? desktopSession(source.digest, source.load, backend, local, cpu) : local();
     }
     const settings = { executionProviders: [provider], graphOptimizationLevel: 'all' };
     if (cpuModel === 'piper') settings.enableMemPattern = false;
@@ -314,8 +323,8 @@ async function createSession(source, provider, cpuModel, backend = ort, preferNa
     if ((provider === 'wasm' || preferNative) && cpuModel && activeRequest.nativeCpu) {
         const model = source.digest || await checksum();
         if (model) {
-            const graph = await desktopSession(model, getBytes, backend, createLocal);
-            if (nativeThreads && preferNative) device = 'wasm';
+            const graph = await desktopSession(model, getBytes, backend, createLocal, cpu);
+            if (cpu.nativeThreads && preferNative) device = 'wasm';
             return graph;
         }
     }
@@ -365,7 +374,7 @@ async function initialize(options, progress, recovery) {
     if (backup && options.engine !== 'supertonic') { await backup.session.release(); backup = null; }
     if (session) await session.release();
     session = null;
-    nativeThreads = 0;
+    primaryCpu.nativeThreads = 0;
     modelKey = null;
     warmedLanguage = null;
     voices.clear();
@@ -717,7 +726,8 @@ self.onmessage = async function(event) {
     try {
         reportProgress = progress;
         const alternate = await initialize(options, progress);
-        const threads = () => nativeThreads || (device === 'wasm' && cpuRuntime && cpuRuntime !== gpuRuntime &&
+        const cpu = alternate || primaryCpu;
+        const threads = () => cpu.nativeThreads || ((alternate || device === 'wasm') && cpuRuntime && cpuRuntime !== gpuRuntime &&
             !['mesm', 'phonon', 'sano'].includes(options.engine) ? cpuThreads : 1);
         if (options.preload) {
             if (options.engine === 'kokoro') {
@@ -734,7 +744,7 @@ self.onmessage = async function(event) {
             // Style data is speaker-specific even when a second shader warmup is unnecessary.
             if (device !== 'webgpu' || (options.engine === 'supertonic' && session.warmedUp) ||
                 (warmedLanguage !== null && warmedLanguage === warmupLanguage(options))) {
-                self.postMessage({ id, result: { device, dtype, threads: threads(), accelerator: nativeThreads ? 'native' : undefined } });
+                self.postMessage({ id, result: { device, dtype, threads: threads(), accelerator: cpu.nativeThreads ? 'native' : undefined } });
                 return;
             }
             // Run the first GPU pass before chat starts to compile the shaders.
@@ -818,7 +828,7 @@ self.onmessage = async function(event) {
         const blob = playbackOnly || options.preload ? null : chunksToWav(chunks, sampleRate, 0, fadeEdges);
         self.postMessage({ id, result: {
             blob, device: alternate ? 'wasm' : device, dtype: alternate ? alternate.dtype : dtype,
-            threads: alternate?.engine === 'sano' ? 1 : threads(), accelerator: nativeThreads ? 'native' : undefined,
+            threads: alternate?.engine === 'sano' ? 1 : threads(), accelerator: cpu.nativeThreads ? 'native' : undefined,
             chunks: count, generationMs, gpuMs: options.gpuMs,
             audioMs: samplesOut * 1000 / sampleRate, sampleRate, engine,
             voice: alternate?.voice || options.voice, grouped: !!grouped, missingPack: options.missingPack

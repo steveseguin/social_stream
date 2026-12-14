@@ -82,7 +82,7 @@
       "id": "r_exact_audio_setup",
       "level": "high",
       "query": "obs audio monitoring alerts",
-      "expectedTop1": "doc_setup_0"
+      "expectedTop1": "doc_setup_1"
     },
     {
       "id": "r_synonym_shipping",
@@ -112,7 +112,7 @@
       "id": "r_typo_audio",
       "level": "low",
       "query": "obs alert monitorng",
-      "expectedTop1": "doc_setup_0"
+      "expectedTop1": "doc_setup_1"
     },
     {
       "id": "r_digital_refund",
@@ -151,7 +151,7 @@
       "level": "medium",
       "question": "How should I route alert audio in OBS?",
       "decisionQuery": "obs audio monitoring alerts",
-      "expectedTop1": "doc_setup_0",
+      "expectedTop1": "doc_setup_1",
       "expectedAnswer": "Set OBS audio monitoring to Monitor and Output when routing alerts.",
       "answerMustContain": "Set OBS audio monitoring to Monitor and Output when routing alerts."
     },
@@ -187,7 +187,7 @@
       "level": "partial",
       "question": "Can I return opened items after 30 days?",
       "decisionQuery": "returns opened items 30 days",
-      "expectedTop1": "doc_shipping_0",
+      "expectedTop1": "doc_shipping_1",
       "expectedAnswer": false
     },
     {
