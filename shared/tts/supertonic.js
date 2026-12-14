@@ -60,9 +60,9 @@ export async function loadSupertonic(ort, voice, device, asset) {
         styles.clear();
         for (const graph of graphs) await graph.release();
     }
-    async function load(name, provider) {
-        const bytes = await asset(base + 'onnx/' + name + '.onnx');
-        const graph = await ort.InferenceSession.create(bytes, {
+    const weights = name => asset(base + 'onnx/' + name + '.onnx');
+    async function load(name, provider, bytes) {
+        const graph = await ort.InferenceSession.create(bytes || await weights(name), {
             executionProviders: [provider], graphOptimizationLevel: 'all',
             // Keep each of the eight intermediate results on the GPU for the next pass.
             preferredOutputLocation: name === 'vector_estimator' && provider === 'webgpu' ? 'gpu-buffer' : 'cpu'
@@ -71,23 +71,36 @@ export async function loadSupertonic(ort, voice, device, asset) {
         return graph;
     }
     let index, predictor, encoder, estimator, vocoder;
+    const voiceReady = prepare(voice);
     try {
-        [index] = await Promise.all([json('onnx/unicode_indexer.json'), prepare(voice)]);
-        if (device === 'wasm') {
+        // Overlap independent transfers, but never buffer the two largest
+        // files together. Create sessions serially in their original order.
+        const cpu = device === 'wasm';
+        let first, duration;
+        [index, first, duration] = await Promise.all([
+            json('onnx/unicode_indexer.json'), weights(cpu ? 'vector_estimator' : 'text_encoder'),
+            weights('duration_predictor'), voiceReady
+        ]);
+        if (cpu) {
             // Load largest first. Smaller graphs can reuse the estimator's
             // temporary space instead of growing the heap again on mobile.
-            estimator = await load('vector_estimator', device);
-            vocoder = await load('vocoder', device);
-            encoder = await load('text_encoder', device);
-            predictor = await load('duration_predictor', device);
+            estimator = await load('vector_estimator', device, first);
+            first = null;
+            const [audio, text] = await Promise.all([weights('vocoder'), weights('text_encoder')]);
+            vocoder = await load('vocoder', device, audio);
+            encoder = await load('text_encoder', device, text);
+            predictor = await load('duration_predictor', device, duration);
         } else {
             // Keep the mixed backend's CPU initialization ahead of WebGPU.
-            predictor = await load('duration_predictor', 'wasm');
-            encoder = await load('text_encoder', 'wasm');
+            predictor = await load('duration_predictor', 'wasm', duration);
+            encoder = await load('text_encoder', 'wasm', first);
+            first = null;
             estimator = await load('vector_estimator', device);
             vocoder = await load('vocoder', device);
         }
     } catch (error) {
+        // A failed download can finish before the style tensors are created.
+        await voiceReady.catch(() => {});
         await release();
         throw error;
     }
