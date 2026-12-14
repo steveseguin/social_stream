@@ -69,7 +69,7 @@ window.createOverlayCustomizer = function (gallery) {
     input.parentNode.className = 'edit-toggle';
     input.value = value || '';
     input.checked = value ? params.get(key) === value : params.has(key);
-    if (key === 'safe') input.checked = /^(0|false|off|no|none)$/i.test(params.get(key));
+    if (key === 'safe') input.checked = ChatOverlayEditor.marginsDisabled(params.get(key));
   }
   function color(key, title, initial) {
     var input = field(key, title, 'color');
@@ -442,6 +442,10 @@ window.createOverlayCustomizer = function (gallery) {
     var value = input.value, key = input.name;
     // Integer options are read as decimal digits by the overlays, even for entries like 12.0.
     if (input.type === 'number' && value !== '') value = String(input.valueAsNumber);
+    if (key === 'chatart') {
+      if (params.get('quality') === 'low') params.delete('quality');
+      if (/^studio-/.test(params.get('style')) && params.get('chatmotion') === 'off') params.delete('chatmotion');
+    }
     if (key === 'seconds') {
       if (stack) {
         if (value) params.delete('keep');
@@ -493,7 +497,7 @@ window.createOverlayCustomizer = function (gallery) {
     if (!chat || stored === null) return;
     var draft = new URLSearchParams(stored);
     var saved = ChatOverlayEditor.settings(draft, false);
-    ChatOverlayEditor.normalizeSpotlight(card.dataset.path, saved);
+    ChatOverlayEditor.normalizeChatOptions(card.dataset.path, saved);
     if (params.has('ln')) saved.set('ln', params.get('ln'));
     saved.delete('style');
     var preset = new URL(card.dataset.path, location.href).searchParams;

@@ -9,6 +9,19 @@ function isDatabaseSettingEnabled(value) {
     return value === true || !!(value && typeof value === 'object' && value.setting === true);
 }
 
+function usesChatterHistory() {
+    return typeof settings !== 'undefined' && (isDatabaseSettingEnabled(settings?.firsttimers) ||
+        settings?.returninghighlight?.param1 || isDatabaseSettingEnabled(settings?.returningbadge));
+}
+
+// A stored alert (for example a follow) is not a previous chat message.
+// Paid chat with text counts, as it does in the first-time welcome overlay.
+function isChatterHistoryMessage(message) {
+    return message.chatname && typeof message.chatmessage === "string" && message.chatmessage.trim() &&
+        (!message.event || message.hasDonation) && message.type !== "captions" &&
+        !message.bot && !message.host && !message.reflection && !message.replay && !message.history && !message.reload;
+}
+
 function getInMemoryUnlimitedDBSetting() {
     const globalSettings = typeof settings !== 'undefined' ? settings : null;
     const windowSettings = typeof window !== 'undefined' ? window.settings : null;
@@ -110,7 +123,7 @@ class MessageStoreDB {
             entries: new Map(),
             get maxSize() {
                 if (options.existenceCacheSize > 0) return options.existenceCacheSize;
-                return typeof settings !== 'undefined' && isDatabaseSettingEnabled(settings?.firsttimers) ? 2048 : 100;
+                return usesChatterHistory() ? 2048 : 100;
             },
             ttl: options.existenceCacheTTL || 30 * 60 * 1000  // 30 minutes default
         };
@@ -280,8 +293,8 @@ class MessageStoreDB {
         return new Promise((resolve, reject) => {
             // Lookups in one batch finish together. Group their inserts within this
             // microtask, while resolving each caller only after its record commits.
-            const groupWrites = typeof settings !== 'undefined' && isDatabaseSettingEnabled(settings?.firsttimers) &&
-                message.chatname && message.chatmessage;
+            const tracking = usesChatterHistory();
+            const groupWrites = tracking && message.chatname && message.chatmessage;
             const tx = this.historyTransaction(db, 'readwrite', groupWrites);
             const store = tx.objectStore(this.storeName);
             const request = store.add(messageData);
@@ -293,7 +306,19 @@ class MessageStoreDB {
                 message.idx = request.result;
                 this.updateCache(messageData);
                 
-                // Cache that this user now exists
+                // No chatter bookkeeping while detection is off. Discard stale
+                // entries once if tracking was switched off between messages.
+                if (!tracking) {
+                    if (this.existenceCache.entries.size) this.clearExistenceCache();
+                    resolve(request.result);
+                    return;
+                }
+                // Keep alerts in history without overwriting the last actual chat.
+                if (!isChatterHistoryMessage(messageData)) {
+                    resolve(request.result);
+                    return;
+                }
+
                 const cacheKeys = this.getExistenceCacheKeys(messageData.userid, messageData.type, messageData.chatname);
                 cacheKeys.forEach(cacheKey => {
                     this.setExistenceCache(cacheKey, {
@@ -536,7 +561,7 @@ class MessageStoreDB {
                 const cursor = request.result;
                 if (!cursor) return;
                 const storedId = String(cursor.value.userid ?? "").trim();
-                if (this.isMessageExpired(cursor.value, lookup.now) || (lookup.accountId && storedId && storedId !== lookup.accountId)) {
+                if (!isChatterHistoryMessage(cursor.value) || this.isMessageExpired(cursor.value, lookup.now) || (lookup.accountId && storedId && storedId !== lookup.accountId)) {
                     cursor.continue();
                 } else {
                     lookup.match = { exists: true, lastActivity: cursor.value.timestamp ?? null };

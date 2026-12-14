@@ -433,7 +433,7 @@ export const URL_PARAMETER_GROUPS = Object.freeze([
               "returninghighlight"
             ],
             "values": "boolean",
-            "description": "Highlight each returning chatter's first message per platform. Requires first-time chatter detection and the local database. Reopen the Dock for a new stream if OBS does not signal the start."
+            "description": "Highlight each returning viewer's first chat per platform per stream. Enable Highlight returning chatters in the popup and keep local history on."
           },
           {
             "key": "returninghighlightcolor",

@@ -21,7 +21,8 @@ var ChatOverlayEditor = (function () {
     function settings(source, includeLive) {
         var result = new URLSearchParams();
         source.forEach(function (value, key) {
-            if (display.indexOf(key) !== -1 || (includeLive && live.indexOf(key) !== -1)) result.append(key, value);
+            if (display.indexOf(key) !== -1 || (includeLive && live.indexOf(key) !== -1) ||
+                (key === "quality" && value === "low" && /^(studio|scene)-/.test(source.get("style")))) result.append(key, value);
         });
         return result;
     }
@@ -64,6 +65,28 @@ var ChatOverlayEditor = (function () {
             params.delete("avatar");
             params.delete("noavatar");
         }
+    }
+
+    function marginsDisabled(value) {
+        return /^(0|false|off|no|none)$/i.test(value);
+    }
+
+    function normalizeChatOptions(path, params) {
+        normalizeSpotlight(path, params);
+        var studio = path.indexOf("themes/compact-glass.html?style=studio-") === 0;
+        var scene = path.indexOf("themes/compact-clean.html?style=scene-") === 0;
+        if (!studio && !scene) return;
+
+        // Match the artwork actually rendered by older Studio and Scene links.
+        var low = params.get("quality") === "low" || params.get("chatart") === "low";
+        var still = params.get("chatart") === "still" || params.get("motion") === "off" ||
+            (scene && params.has("staticart")) || (studio && params.get("chatmotion") === "off");
+        if (params.get("motion") === "off") params.delete("motion");
+        if (scene) params.delete("staticart");
+        if (still || low) params.set("chatart", still ? "still" : "low");
+        // A still illustration can also have a lower drawing resolution.
+        if (still && low) params.set("quality", "low");
+        else if (params.get("quality") === "low") params.delete("quality");
     }
 
     // Explicit defaults in older links select the empty option in both editors.
@@ -202,6 +225,7 @@ var ChatOverlayEditor = (function () {
                 if (!value || /^#(?:[a-f0-9]{3,4}|[a-f0-9]{6}|[a-f0-9]{8})$/i.test(value)) put(key, type, value || "");
             } else if (input.tagName === "SELECT") {
                 value = selectValue(name, value);
+                if (name === "chatart" && !value) value = "full";
                 if (value && !Array.prototype.some.call(input.options, function (o) { return o.value === value; })) return;
                 put(key, type, value || "");
             }
@@ -227,7 +251,8 @@ var ChatOverlayEditor = (function () {
         window.open(url.href, "_blank", "ssngamechat=1");
     }
 
-    return { normalizeSpotlight: normalizeSpotlight, selectValue: selectValue, allowFraction: allowFraction, spotlightCurrency: spotlightCurrency,
+    return { normalizeChatOptions: normalizeChatOptions, marginsDisabled: marginsDisabled,
+        normalizeSpotlight: normalizeSpotlight, selectValue: selectValue, allowFraction: allowFraction, spotlightCurrency: spotlightCurrency,
         pageBackgrounds: pageBackgrounds, updatePageBackground: updatePageBackground, needsTransparentWindow: needsTransparentWindow,
         popupChanges: popupChanges, parseLink: parseLink, validBackground: validBackground, supported: supported, settings: settings, background: background, controls: controls, openGameplay: openGameplay };
 })();

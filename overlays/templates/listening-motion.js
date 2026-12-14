@@ -4,32 +4,31 @@
  */
 (function () {
 	"use strict";
-	// Neck pivot, beat amplitude (radians) and outline. The bottom edge runs
-	// inside a collar or through hair so the neck can turn behind it.
+	// Pivot at the neck or the point supporting the head, tilt in radians, and outline.
 	var heads = {
-		afterhours: [474, 125, .044, "M463 124L460 112Q440 110 446 93L448 83Q447 64 459 61C451 37 486 30 499 45Q532 33 545 57C573 58 567 127 531 138L495 130L483 122Z"],
-		sundial: [141, 174, .027, "M110 185Q66 204 54 155C-5 137 16 59 57 46Q75 16 104 20Q143 0 182 44L188 87Q183 98 193 111L191 117Q207 137 198 145L178 158L177 177Z"],
-		redline: [510, 191, .025, "M460 197L455 189Q404 189 418 165L417 151L421 139L414 124Q415 115 428 108L399 112Q410 63 452 39C509 -9 620 22 628 67L628 130L568 185L535 190L481 197Z"],
-		hearth: [524, 143, .019, "M509 149L503 139Q475 150 474 126L469 111Q434 94 453 70C459 39 548 27 568 71Q581 89 556 133L546 142Z"],
-		jelly: [127, 176, .034, "M77 187C7 166 69 79 87 74Q128 52 163 80L165 104L182 116L178 126Q195 150 161 152L148 177L138 187L118 173Z"],
-		wavelength: [248, 167, .034, "M174 152L133 140L136 94L158 63Q183 33 253 43L280 56L286 85L305 92L305 103L313 119L326 143Q305 153 277 164L264 181L228 170Z"],
-		express: [488, 165, .025, "M431 133Q419 119 429 112Q383 98 413 63Q449 18 524 41Q615 79 548 156L516 175L477 181L465 165Q431 166 434 149Z"],
-		bluehour: [133, 135, .032, "M85 136C22 73 92 -8 173 37Q200 40 197 77L202 97Q212 133 184 138L164 153L132 148Z"],
-		fieldwork: [213, 160, .02, "M116 149L83 107L103 48L160 19Q201 3 238 37L260 72Q296 110 254 140L248 162L196 183L166 166Z"],
-		zenith: [504, 161, .033, "M480 164L477 151Q439 154 450 132L447 121L455 112C439 62 503 47 541 71Q599 123 554 170L528 175L504 164Z"],
-		fern: [143, 122, .025, "M112 130C37 128 44 22 91 21Q156 3 185 35L193 54L202 62L200 76Q221 98 176 103L167 128L141 120Z"],
-		cosmos: [177, 92, .052, "M119 128Q91 122 117 91L131 50Q149 21 202 28L219 58L222 86L204 97L181 103Z"],
-		tokyo: [457, 146, .025, "M389 146L366 153L330 100L313 45L372 -8L486 -8Q540 22 545 81L507 118L481 129L466 166L439 159L427 147Q389 175 389 146Z"],
-		paper: [174, 160, .018, "M130 156C76 112 145 11 226 59Q278 86 262 146L246 153L232 163L214 180L181 169L168 182Z"],
-		voltage: [143, 158, .04, "M83 143Q40 72 87 42Q90 -1 161 25Q200 19 220 80L232 92L231 117Q255 162 187 156L176 170L137 162Z"],
-		mango: [462, 168, .019, "M375 173L335 130L361 68Q425 19 482 83L504 103L499 144L477 155L483 169L449 184L420 165Z"],
-		alpine: [462, 149, .029, "M428 155Q385 155 401 132L397 113L406 103Q363 79 399 54C440 13 535 46 542 108L532 122L484 142L464 155L437 164Z"],
-		koi: [154, 103, .032, "M121 101Q97 71 126 47Q170 24 186 56L190 76Q198 101 170 96L161 111L145 106Z"],
-		vinyl: [475, 133, .047, "M412 137Q358 135 366 65Q366 13 414 -8L470 -8L491 20L516 21L515 39Q561 92 504 110L488 131L465 147L443 140Z"],
-		tide: [115, 163, .01, "M77 165C-34 128 40 44 98 57Q136 58 149 103L153 123Q162 146 135 151L136 174L113 170Z"],
-		solstice: [519, 148, .026, "M477 140L463 133L466 99L489 80Q477 56 540 43Q610 45 626 109L557 133L521 149L501 158Z"],
-		maple: [519, 137, .034, "M498 135Q466 138 473 118L469 104L476 99Q471 55 521 55Q579 46 580 130L563 147L534 139L514 152Z"],
-		diner: [171, 136, .025, "M111 139Q64 117 91 68L115 37Q168 -13 205 17L211 33L197 53L222 87L225 110Q214 131 201 131L193 145L161 147Z"]
+		afterhours: [481, 124, 0.042, "M463 124L460 112Q440 110 446 93L448 83Q447 64 459 61C451 37 486 30 499 45Q532 33 545 57C573 58 567 127 531 138L495 130L483 122Z"],
+		sundial: [143, 166, 0.024, "M110 185Q66 204 54 155C-5 137 16 59 57 46Q75 16 104 20Q143 0 182 44L188 87Q183 98 193 111L191 117Q207 137 198 145L178 158L177 177Z"],
+		redline: [529, 178, 0.03, "M460 197L455 189Q404 189 418 165L417 151L421 139L414 124Q415 115 428 108L399 112Q410 63 452 39C509 -9 620 22 628 67L628 130L568 185L535 190L481 197Z"],
+		hearth: [478, 112, 0.025, "M514 148L501 140Q475 147 480 120L472 110Q432 95 450 71C460 28 550 18 569 72Q582 106 556 132L542 147Z"],
+		jelly: [126, 167, 0.057, "M77 187C7 166 69 79 87 74Q128 52 163 80L165 104L182 116L178 126Q195 150 161 152L148 177L138 187L118 173Z"],
+		wavelength: [302, 142, 0.027, "M174 152L133 140L136 94L158 63Q183 33 253 43L280 56L286 85L305 92L305 103L313 119L326 143Q305 153 277 164L264 181L228 170Z"],
+		express: [435, 144, 0.028, "M434 134Q414 120 430 112Q389 100 402 65Q418 22 497 33Q603 57 558 145L526 168L491 183L466 158Q435 172 434 151Z"],
+		bluehour: [198, 122, 0.029, "M81 138Q27 100 60 43Q92 -5 150 18Q202 20 200 71L207 87Q205 117 198 124L169 145L144 139L109 157Z"],
+		fieldwork: [186, 136, 0.017, "M116 149L83 107L103 48L160 19Q201 3 238 37L260 72Q296 110 254 140L248 162L196 183L166 166Z"],
+		zenith: [494, 155, 0.041, "M480 164L477 151Q439 154 450 132L447 121L455 112C439 62 503 47 541 71Q599 123 554 170L528 175L504 164Z"],
+		fern: [144, 122, 0.043, "M112 130C37 128 44 22 91 21Q156 3 185 35L193 54L202 62L200 76Q221 98 176 103L167 128L141 120Z"],
+		cosmos: [186, 94, 0.051, "M114 109Q89 80 121 57Q140 28 199 24L226 53L225 90L203 99L184 97L148 118Z"],
+		tokyo: [458, 145, 0.038, "M389 146L366 153L330 100L313 45L372 -8L486 -8Q540 22 545 81L507 118L481 129L466 166L439 159L427 147Q389 175 389 146Z"],
+		paper: [242, 158, 0.022, "M128 163C65 99 147 7 233 48Q282 87 263 135L249 144L242 159L222 177L190 163L173 176Z"],
+		voltage: [151, 154, 0.054, "M83 143Q40 72 87 42Q90 -1 161 25Q200 19 220 80L232 92L231 117Q255 162 187 156L176 170L137 162Z"],
+		mango: [465, 147, 0.031, "M375 173L335 130L361 68Q425 19 482 83L504 103L499 144L477 155L483 169L449 184L420 165Z"],
+		alpine: [452, 139, 0.041, "M428 155Q385 155 401 132L397 113L406 103Q363 79 399 54C440 13 535 46 542 108L532 122L484 142L464 155L437 164Z"],
+		koi: [156, 100, 0.043, "M121 101Q97 71 126 47Q170 24 186 56L190 76Q198 101 170 96L161 111L145 106Z"],
+		vinyl: [471, 134, 0.065, "M398 144Q351 126 375 96Q352 27 411 -8L467 -8L478 21L519 22L514 42Q555 54 536 113L497 125L473 147L449 153L429 139Z"],
+		tide: [118, 159, 0.017, "M77 165C-34 128 40 44 98 57Q136 58 149 103L153 123Q162 146 135 151L136 174L113 170Z"],
+		solstice: [521, 145, 0.047, "M477 140L463 133L466 99L489 80Q477 56 540 43Q610 45 626 109L557 133L521 149L501 158Z"],
+		maple: [515, 139, 0.048, "M493 137L490 133Q467 136 474 121L472 112Q467 110 472 102L468 88Q471 51 536 52Q579 56 587 126L576 146L555 144L544 139L515 150Z"],
+		diner: [221, 111, 0.028, "M78 144Q89 128 77 106Q72 55 116 42Q141 2 173 6Q219 8 210 55L210 70L219 79L217 85Q226 102 221 111L196 130L183 148L152 142L137 152L127 143Z"]
 	};
 
 	window.SSO.listeningMotion = function (g, id, art, beat, face, light, steam, flight) {
@@ -56,7 +55,7 @@
 		// Cut each moving part once. Paint the narrow area it uncovers with
 		// the surrounding background, working from the outside of the contour in.
 		// Canvas compositing also works for local files without pixel access.
-		function cut(path) {
+		function cut(path, feather) {
 			if (cache[path]) return cache[path];
 			var coords = path.match(/-?[\d.]+/g).map(Number), l = 640, r = 0, u = 360, b = 0;
 			for (var i = 0; i < coords.length; i += 2) {
@@ -73,6 +72,17 @@
 			}
 			var mask = new Path2D(path), cel = layer(2.6);
 			cel.clip(mask); cel.drawImage(art, 0, 0, 640, 360);
+			if (feather) {
+				// Blend seams that fall inside fabric or hair, keeping the outline of the figure crisp.
+				cel.globalCompositeOperation = "destination-out";
+				cel.lineJoin = "round";
+				for (var k = 6; k > 0; k--) {
+					cel.lineWidth = k * feather / 3;
+					cel.globalAlpha = 1 / k;
+					cel.stroke(mask);
+				}
+				return cache[path] = { x:l, y:u, canvas:cel.canvas };
+			}
 			var piece = cache[path] = { x:l, y:u, canvas:cel.canvas };
 			var outside = layer(1.5), base = layer(1.5);
 			outside.drawImage(art, 0, 0, 640, 360);
@@ -98,137 +108,319 @@
 			if (detail) detail();
 			g.restore();
 		}
-		// Longer gestures live on the scene clock. Hands and head accents use
-		// the musical clock so a gesture can finish across a soundtrack loop.
-		function portrait() {
-			var resting = /^(tide|fieldwork)$/.test(id);
-			var tilt = resting ? sin(t * 1.25) : .67 * sin(rhythm - .75) + .38 * sin(.5 * rhythm - 1.6);
-			var nod = tilt + .54 * sin(t * .81) + .29 * cos(t * 1.72);
-			if (t && beat.live && !resting) nod = .56 * nod + .69 * Math.min(1,beat.bass);
-			var dx = .66 * sin(t * 1.15), dy = (resting ? 1.48 : .94) * breath;
-			joint(head[3], head[0], head[1], head[2] * nod, dx, dy, function () {
-				face(); g.globalAlpha = 1;
-			});
+		// A sleeve moves with the upper arm. The hand, chair or cushion underneath
+		// stays put. Only the fabric inside the seam needs feathering.
+		function fabric(path, x, y, angle, dx, dy, feather) {
+			var piece = cut(path, feather || 6);
+			g.save(); g.globalAlpha = 1;
+			pose(x, y, angle, dx, dy); draw(piece);
+			g.restore();
 		}
-		function cat(path, x, y, ear, ex, ey) {
-			var curl = sin(t * 1.92) + .24 * sin(t * 3.84);
-			joint(path, x, y, .014 * curl, 0, -1.24 * curl, function () {
-				var twitch = t % 10.7;
-				if (ear) joint(ear, ex, ey, .23 * sin(15 * twitch) * Math.max(0, 1 - Math.abs(twitch-3) * 1.4));
-			});
+		function hold(u, start, up, end, down) {
+			return ease((u - start) / up) * ease((end + down - u) / down);
 		}
-		function accents() {
-			var lift = Math.pow(.5 - .5 * cos(rhythm), 2);
-			var offbeat = Math.pow(.5 + .5 * cos(rhythm), 3);
-			if (t && beat.live) {
-				lift *= 1 - Math.min(.89, beat.bass);
-				offbeat *= 1 - Math.min(.89, beat.high);
-			}
-			var sway = sin(t * 1.52) + .48 * sin(t * 2.8);
+		// Rib cage and shoulder contours, with a pivot on the far side of
+		// the torso. The angle is signed for the direction of the lean.
+		var shoulders = {
+			diner: [65,222,-.009,"M43 169Q121 104 208 178L257 255L224 286L155 305L123 220L84 217Z"],
+			maple: [588,247,.013,"M475 138Q580 111 599 190L583 268L528 251L493 199Z"],
+			solstice: [594,245,.013,"M425 162Q482 126 555 111L615 159L575 259L490 245L447 200Z"],
+			tide: [41,246,-.014,"M52 192Q83 141 155 183L189 207L143 237L122 284L69 272Z"],
+			vinyl: [594,205,.014,"M420 143L490 115Q578 50 617 114L631 202L566 237L518 219L443 217Z"],
+			koi: [84,218,-.012,"M77 158Q92 87 161 98L203 122L219 172L165 190L116 179L94 204Z"],
+			alpine: [566,215,.013,"M382 193L405 150L490 128L550 112L577 201L523 257L474 242L442 205Z"],
+			mango: [556,290,.016,"M351 207L420 152L524 129L587 176L605 283L555 309L491 306L452 257Z"],
+			voltage: [32,218,-.014,"M6 168L42 138Q102 116 173 156L239 244L211 259L113 236L42 285Z"],
+			paper: [76,234,-.011,"M68 202Q129 133 194 164L240 231L190 241L125 283L63 277Z"],
+			tokyo: [546,252,.013,"M364 146L493 104L530 108L592 189L590 244L495 273L398 228Z"],
+			cosmos: [110,188,-.013,"M117 122Q159 77 212 88L263 95L293 138L217 160L169 215L103 216Z"],
+			fern: [85,221,-.013,"M81 160Q108 107 151 119L193 145L192 232L159 249L89 242Z"],
+			zenith: [557,254,.016,"M425 222Q444 143 523 154L540 226L487 290L451 282Z"],
+			fieldwork: [143,272,-.014,"M81 220L154 180L224 178L337 130L389 148L460 241L368 308L214 259Z"],
+			bluehour: [61,214,-.012,"M25 164Q90 106 159 151L232 185L267 254L210 269L146 231L44 196Z"],
+			express: [576,265,.016,"M409 201L455 162L514 150L541 152L611 233L599 277L497 269L438 253Z"],
+			wavelength: [118,237,-.013,"M106 191Q128 131 201 132L245 158L283 231L243 243L175 198L141 263Z"],
+			jelly: [52,257,-.015,"M44 222Q67 150 141 173L188 201L229 199L192 233L122 285L65 284Z"],
+			hearth: [594,208,.014,"M460 157L513 138Q597 115 629 165L637 236L581 207L468 218Z"],
+			redline: [579,264,.019,"M349 216L425 179L506 165L553 169L590 236L511 285L436 278Z"],
+			sundial: [52,288,-.018,"M19 245L49 202L106 179L232 181L303 213L330 287L243 305L103 271Z"],
+			afterhours: [500,230,.014,"M379 163L448 134L509 123L527 150L491 211L428 219Z"]
+		};
+		// Hair filaments have a fixed root and a delayed tip. The bend
+		// propagates outwards from the head and responds to gusts.
+		function lock(x,y,cx,cy,ex,ey,wind,color,width) {
+			var w = wind * (.6 * sin(t*2.21+x) + .4 * sin(t*3.1+.13*y));
+			g.beginPath(); g.moveTo(x,y);
+			g.bezierCurveTo(cx,cy,cx+wind*.55,cy+(ey-cy)*.7,ex+wind+w*.45,ey+w*.42);
+			g.lineWidth = width || .55; g.strokeStyle = color; g.stroke();
+		}
+		function details(follow, breeze) {
+			face(); g.globalAlpha = 1;
 			switch (id) {
-			case "afterhours":
-				joint("M288 220L305 182L324 187L306 251L297 253Z", 311, 189, .094 * sin(rhythm), 0, -1.6 * lift);
-				cat("M359 306L359 273L381 275Q392 248 410 268C465 249 501 272 501 325L462 327L403 313Z", 397, 310, "M404 279L410 262L420 278Z", 412, 278);
+			case "diner":
+				joint("M155 102L167 105L169 126L160 136L151 130L150 114Z",158,107,follow*.12);
 				break;
-			case "sundial":
-				joint("M562 160L578 118L599 165L580 166Z", 580, 162, .055 * sway, sin(t*.43)*6, sin(t*2));
-				joint("M549 -2L595 -3L614 29L600 68L568 56L562 26Z", 588, 0, .071 * sway);
-				break;
-			case "hearth":
-				cat("M363 246Q369 209 445 208L469 195L493 225L466 240L441 256L391 257Z", 440, 249, "M456 217L468 198L481 220Z", 466, 217);
-				joint("M449 267L456 248L497 225L550 216L571 219L573 231L516 237L482 269Z", 551, 226, .034 * sway, -3 * sin(t * 1.52));
-				break;
-			case "jelly":
-				joint("M215 155C209 113 281 99 298 131L294 153L264 179L238 166Z", 255, 135, .049 * sway, 4 * cos(t * .61), 5.7 * sin(t * 1.49));
-				joint("M251 219L274 219L292 263L264 287Z", 263, 222, .05 * sin(rhythm), 0, -1.4 * lift);
-				break;
-			case "wavelength":
-				joint("M489 26Q578 30 584 104L477 61Z", 511, 34, .056 * sway);
-				joint("M264 284L299 281L318 307L269 319Z", 265, 302, -.054 * lift);
-				break;
-			case "bluehour":
-				joint("M111 215Q146 212 165 239L187 274L179 289L163 319L131 313L126 258L110 243Z", 117, 231, .058 * sin(rhythm * .5), 0, -3 * lift);
-				break;
-			case "fieldwork":
-				cat("M423 242L419 193L449 193C482 141 621 118 643 211L627 246L544 249L491 272L462 255Z", 494, 263, "M486 188L501 156L512 189Z", 497, 189);
-				break;
-			case "zenith":
-				joint("M335 237L347 220L346 216L381 216L419 246L396 265L371 266L348 254Z", 389, 256, .041 * sway, 0, -2 * breath, function () { steam(366, 220, 53); });
-				break;
-			case "fern":
-				cat("M342 306L363 277L393 283L421 276L444 290L438 318L384 316Z", 377, 314);
-				joint("M287 60L310 54L323 90L319 152L295 115Z", 301, 67, .048 * sway);
-				break;
-			case "cosmos":
-				joint("M262 208L282 202L303 206L339 221L337 242L278 240Z", 281, 226, -.093 * lift);
+			case "express":
+				joint("M485 128L493 127L496 144L490 149L482 145Z",489,130,follow*.17 + .04*sin(4.2*t));
+				lock(550,79,585,106,552,137,2.1*breeze,"#4a1820");
 				break;
 			case "tokyo":
-				joint("M261 316L272 283L298 269L332 267L375 302L372 327L342 328L303 301L299 323L275 322Z", 367, 312, .067 * lift, 0, -1.7 * offbeat);
-				joint("M212 242L246 224L280 258L321 245L334 271L284 280L243 285L231 306L210 302L195 268Z", 223, 301, .098 * sin(rhythm * .5));
+				joint("M458 111L472 111L473 135L464 139L452 127Z",463,112,.13*follow);
+				lock(375,36,315,38,333,93,4*follow,"#b4d889",1);
+				lock(512,38,551,56,531,84,4*follow,"#c5df97",.85);
 				break;
-			case "paper":
-				joint("M401 221L412 146L430 151L449 163L462 176L456 192L466 228L440 231Z", 428, 219, .087 * sin(1.63*t) + .03 * sway);
-				page(292, 281, 92, 35);
-				break;
-			case "voltage":
-				joint("M310 263L372 252L404 276L397 312L372 312L362 293L317 300Z", 323, 278, -.077 * lift, 0, -2.1 * offbeat);
-				break;
-			case "mango":
-				cat("M323 303Q369 233 428 254L450 248L470 287L487 293L471 342L361 346Z", 439, 337, "M423 274L445 249L449 281Z", 435, 276);
-				break;
-			case "alpine":
-				joint("M359 34L374 35L375 69L367 97L353 96Z", 366, 38, .124 * sway);
-				cat("M570 226L593 208L640 212L644 260L583 263Z", 598, 257);
-				break;
-			case "koi":
-				joint("M419 318L425 307L479 293L491 299L472 310Z", 439, 310, .054 * sway, 5 * sin(t * .64), sin(t));
-				joint("M350 300L364 289L401 282L404 293L374 304Z", 368, 295, .1 * sin(t*1.3), 4 * sin(t * .74), sin(1.3*t));
-				break;
-			case "vinyl":
-				joint("M341 227Q360 207 397 213L420 240L414 270L407 266L404 284L392 283L390 260L367 265L340 246Z", 349, 238, -.122 * lift, 0, -1.7 * lift);
-				joint("M428 267L476 243L526 235L540 260L495 280L477 304L433 297Z", 517, 253, .094 * offbeat, 0, -1.6 * offbeat);
-				joint("M47 201L72 160L105 162L91 207L73 222Z", 62, 209, .19 * Math.pow(.5+.5*sin(t*3.2), 4));
-				break;
-			case "tide":
-				cat("M145 258L153 222L172 229L203 223L246 226L277 249L252 286L190 281Z", 195, 277, "M148 248L153 221L171 241Z", 160, 244);
-				joint("M201 255L212 230L246 214L260 234L223 249L203 272Z", 249, 230, .049 * sway, 4*sin(t*.76));
-				break;
-			case "solstice":
-				joint("M312 271L321 249L297 224L300 199L352 196L376 179L381 195L394 180L403 245L377 264L344 276Z", 361, 251, .037 * sway + .062 * sin(t * .6));
+			case "fern":
+				joint("M152 100L159 108L155 125L147 122L145 111Z",152,103,.16*follow);
+				lock(165,91,150,109,161,121,1.7*breeze,"#d7c7aa");
 				break;
 			case "maple":
-				joint("M352 31L382 32L376 54L370 92L352 90Z", 368, 28, .117 * sway);
-				cat("M257 305L268 263L357 242L379 258L362 273L324 298Z", 288, 297);
+				lock(507,80,489,97,501,113,3*breeze,"#331d15");
+				lock(548,97,599,131,568,146,4*breeze,"#341b14");
 				break;
-			case "diner":
-				joint("M98 297L134 280L154 365L106 367L104 318Z", 112, 297, .092 * sin(rhythm));
+			case "alpine":
+				lock(429,57,380,38,383,80,6*breeze,"#382542",.8);
+				lock(436,55,397,30,397,53,3*breeze,"#41314c");
+				break;
+			case "cosmos":
+				lock(165,64,101,58,88,90,11*breeze,"#261a31",1.3);
+				lock(168,60,108,84,99,111,9*breeze,"#251729",1.1);
+				lock(167,61,95,62,106,110,10*breeze,"#28172b");
+				break;
+			case "solstice":
+				lock(528,55,489,30,461,79,7*breeze,"#291e2d",.58);
+				lock(483,136,455,165,429,138,6*breeze,"#1c2028",.64);
+				break;
+			case "zenith":
+				lock(473,99,440,127,463,151,2.6*follow,"#321d35");
+				break;
+			case "fieldwork":
+				lock(244,53,307,18,318,73,9*breeze,"#ed8d35",1.15);
+				lock(229,54,268,2,303,44,7*breeze,"#ffb34da6",1.4);
+				break;
+			case "redline":
+				lock(483,33,424,30,407,105,5*breeze,"#ec83ab",.66);
+				lock(462,48,421,52,422,100,3*breeze,"#f18bb8",.52);
+				break;
+			case "mango":
+				joint("M419 135L430 134L435 148L431 162L420 160L415 149Z",423,139,.09*follow);
+				break;
+			case "jelly":
+				lock(98,96,44,86,54,156,3*breeze,"#462e47",.82);
 				break;
 			}
 		}
-		function page(x, y, w, h) {
-			var phase = t % 12;
-			if (phase < 4.7 || phase >= 7.25) return;
-			var f = ease((phase - 4.7) / 2.55), angle = pi * f, side = cos(angle);
-			var height = sin(angle), curl = w * height * .36, end = side*w;
-			var top = -h - height*w*.24, lean = -3;
-			g.save(); g.translate(x, y);
-			g.globalAlpha = ease((phase-4.7)/.28) * ease((7.25-phase)/.32);
-			var p = new Path2D();
-			p.moveTo(0,0);
-			p.quadraticCurveTo(end*.48 + curl, -height*w*.46, end, -.126*w*side - height*w*.36);
-			p.lineTo(end*.865 + lean, top - side*w*.056);
-			p.quadraticCurveTo(end*.6 + curl + lean, top - 15, lean, -h + 4);
-			p.closePath();
-			g.shadowColor = "#49220e85"; g.shadowBlur = 7; g.shadowOffsetX = -side*6; g.shadowOffsetY = 4;
-			var paper = fade(0,0,end+1,-curl,"#ba895a","#ffe8b1");
-			paper.addColorStop(.36, "#ebc68d"); paper.addColorStop(.84, "#fff2c7");
-			shape(p, paper, "#8c663d");
-			g.shadowColor = "transparent"; g.clip(p);
-			g.transform(side, -.24 * height, -lean / h, 1, 0, 0);
-			for (var j = 0; j < 13; j++) {
-				g.fillStyle = "#74422770"; g.fillRect(11, -h + j*2.3, 46+15*cos(j), .57);
+		function listener() {
+			var cue = t % 27, slow = sin(t*.83+.71), breeze = sin(t*1.13)+.41*sin(t*2.64-.55)+.27*cos(t*.39);
+			// A quicker inhale, rounded release and quiet pause. Stagger the
+			// small musical accents so the head settles between phrases.
+			var phase = t * (1.24 + .15*cos(head[0])) + .22*sin(t*.61);
+			var air = sin(phase) - .18*cos(2*phase);
+			var weight = .38 + .62*hold(t%11.5,.32,1.72,6.1,2.48);
+			var pulse = (.79*cos(rhythm*.5-.54) + .21*cos(rhythm-1.27))*weight;
+			if (t && beat.live) pulse = pulse*.45 + .63*Math.min(1,beat.bass);
+			var rest = hold(cue,7.87,1.52,11.25,2.12);
+			var look = hold(cue,1.23,1.51,4.5,1.82) - .76*hold(cue,16.1,2.2,20.1,1.77);
+			var tilt, shift = 0, lift = -.57*air, rock = 0;
+			switch (id) {
+			case "tide": case "fieldwork": case "mango":
+				tilt = .53*air + .27*slow + .78*rest;
+				lift = id === "tide" ? -.92*air : -.33*air;
+				break;
+			case "paper":
+				tilt = .42*sin(.54*t) + .64*look - .84*rest;
+				lift = -.23*air; break;
+			case "express": case "hearth": case "bluehour":
+				tilt = .37*slow + .65*look - .86*rest - .24*pulse;
+				lift = -.23*air; break;
+			case "diner": case "wavelength":
+				tilt = .34*slow + .52*pulse + .47*look + .61*rest;
+				lift = -.25*air; break;
+			case "tokyo":
+				tilt = -.67*hold(t%8.3,2.25,.61,3.35,.65) + .43*slow - .28*pulse;
+				shift = -2.45*hold(t%8.3,1.83,.94,3.6,.86); break;
+			case "voltage": case "vinyl": case "afterhours":
+				rock = .88*sin(rhythm*.25-.9)*weight;
+				tilt = .35*slow - .72*pulse + .28*rock + .45*rest;
+				shift = 1.36*rock;
+				lift += .94*pulse; break;
+			case "cosmos": case "jelly": case "koi": case "fern": case "sundial":
+				tilt = -.84*look + .34*air + .76*rest + .16*pulse;
+				break;
+			default:
+				tilt = .79*look + .27*air - .83*rest - .23*pulse;
 			}
+			var body = shoulders[id];
+			fabric(body[3], body[0], body[1], body[2]*air, rock*.95, -.45*air, 10);
+			joint(head[3], head[0], head[1], head[2]*tilt, shift, lift, function () {
+				details(.6*tilt + .29*sin(t*3.1-.75) + .38*rock, breeze);
+			});
+			accents(air, breeze, pulse);
+		}
+		// A stroke starts just before contact, then releases over the next
+		// fraction of a beat. Keep the keys, pads and joystick socket fixed.
+		function strike(notes, span, duration) {
+			var b = beat.count % span, pressure = 0;
+			for (var j = 0; j < notes.length; j++) {
+				var d = (b - notes[j] + span + .18) % span;
+				pressure = Math.max(pressure, hold(d,0,.18,.23,duration));
+			}
+			return pressure;
+		}
+		function pads() {
+			var kick = strike([0,1.5,2.75,4,4.75,6.5],8,.39);
+			var snare = strike([1,3,5,7,7.52],8,.29);
+			// The index bends from the knuckle. Keep the other three fingers
+			// curled, rotating the wrist just enough to take up the motion.
+			var up = 1-kick, back = 1-snare;
+			light(399,287,17,9,"#ffb440",kick*.85);
+			light(447,302,17,9,"#ffb942",snare*.84);
+			joint("M343 228Q354 214 385 213Q401 211 417 235L430 246L428 255L420 256L418 269L408 269L407 282Q405 285 393 283L390 262L377 264L374 260L364 262L358 253L344 255Z",
+				345,244,-.076*up,0,-.8*up,function () {
+					fabric("M376 224L394 219L408 236L414 271L407 285L394 285L388 263Z",392,235,.045*up,-up,-.6*up,3);
+				});
+			joint("M517 236L525 252L519 271Q503 279 490 278L479 302L470 301L468 292L460 303L451 302L451 292L446 301L435 297L434 287L439 276L429 273Q422 265 430 262L441 260L463 244Z",
+				514,257,.052*back,0,-.77*back);
+		}
+		function arcade() {
+			var u = t%8.3;
+			var turn = hold(u,.16,.51,1.03,.35) - .58*hold(u,1.63,.47,3.51,.65)
+				+ .76*hold(u,4.23,.29,5.15,.38) - .43*hold(u,6.31,.33,7.1,.48);
+			var press = strike([0,.68,1.5,3,4,4.5,5.5,7.4],8,.34);
+			// Forearm follows the grip, with an independent shaft pivot at
+			// the base. The near wrist and its watch sit in front of both.
+			joint("M215 298L219 283L208 290L201 282L201 262L205 249L210 233L236 226Q252 228 273 253L311 250L319 268L282 281L253 286L239 285L234 285L229 302Z",
+				306,261,-.016*turn,5*turn,-.42*turn);
+			g.save(); g.globalAlpha = 1;
+			g.beginPath(); g.ellipse(223,300,11,2.7,.15,0,2*pi); g.fillStyle = "#231929"; g.fill();
+			pose(223,300,.13*turn);
+			shape("M218 300L224 280L236 280L228 301Z","#241825","#241520",.8);
+			shape("M221 300L226 282L231 282L226 300Z",fade(221,294,230,296,"#e8d6b9","#948593"));
 			g.restore();
+			joint("M321 268L351 290L375 305L369 332L341 327L311 305L299 325L291 323L298 304L293 295L289 296L281 320L275 319L275 313L267 317L263 312L268 283L289 269Z",
+				369,316,.027*(1-press),0,.75*press);
+			light(265,322,13,6,"#ffd348",press*.52);
+		}
+		function twitch(offset) {
+			var u = (t+offset)%13.7;
+			return hold(u,2.4,.095,2.59,.24) - .39*hold(u,2.83,.1,2.98,.29) + .61*hold(u,8.2,.18,8.47,.24);
+		}
+		function cat(path,x,y,ear,ex,ey) {
+			var p = t*1.87+.53*sin(t*.71)+x;
+			var asleep = sin(p) - .2*cos(2*p);
+			joint(path,x,y,.008*asleep,0,-1.26*asleep,function () {
+				if (ear) joint(ear,ex,ey,.24*twitch(x%4));
+			});
+		}
+		function accents(air, breeze, pulse) {
+			var tap, u = t%19, a;
+			switch (id) {
+			case "afterhours":
+				tap = strike([0,1,2.5,3.5,5,6],8,.5);
+				joint("M306 188Q315 177 325 189L319 208L313 235L310 231L306 251L301 253L292 233L294 214Z",314,191,.055*air-.081*tap,0,-.65*tap);
+				cat("M359 305L357 274L379 275L411 262Q491 242 503 322L455 329L397 314Z",397,310,"M400 279L411 262L418 279Z",412,278);
+				dryer(); break;
+			case "sundial":
+				joint("M565 162L580 115L588 137L597 165L592 170L572 170Z",580,162,.061*breeze,4.8*sin(t*.5),1.1*sin(t*2));
+				joint("M549 -2L595 -3L614 29L600 68L568 56L562 26Z",588,0,.054*breeze);
+				joint("M312 3L329 10L340 44L323 60L308 45Z",320,8,.08*sin(t*1.23));
+				ripples(578+5*sin(t*.5),169,17,2.3); break;
+			case "hearth":
+				cat("M360 246Q376 194 435 207L466 195L489 222L464 237L440 257L397 257Z",436,249,"M455 216L468 196L478 216Z",466,217);
+				a = hold(u,2,.97,3.1,1.8) + .86*hold(u,5.22,1.38,6.62,1.59) + hold(u,13,1.1,14.1,1.7);
+				joint("M449 262L459 245L499 221L559 214L569 231L514 237L482 269Z",555,227,.02*a,4.7*a,.48*air);
+				break;
+			case "jelly":
+				joint("M258 218L278 224L291 261L288 267L272 284L267 279L266 267L261 251Z",264,226,.057*air+.025*pulse);
+				jellies(); break;
+			case "wavelength":
+				joint("M490 25Q568 25 589 109L563 105L517 60L479 59Z",511,34,.04*breeze);
+				fabric("M158 99L199 119L184 177L140 236L128 211Z",170,117,.037*breeze,1.3*breeze);
+				fabric("M540 197L569 163L616 189L638 236L600 242Z",585,231,.036*breeze);
+				surf(); break;
+			case "bluehour":
+				tap = strike([0,1,2.57,3.63,5,6],8,.54);
+				joint("M121 222L147 220L165 247L182 270L182 279L178 280L175 303L165 316L137 316L132 278L133 269L122 245Z",125,232,.033*pulse+.032*tap,-.68*tap,-1.15*tap);
+				break;
+			case "fieldwork":
+				cat("M421 243L419 192L449 193Q488 138 567 143Q643 146 644 233L608 255L522 268L481 270Z",490,263,"M479 192L501 156L511 191Z",497,189);
+				fabric("M484 261L531 234L618 239L565 299L496 292Z",578,258,.08*hold(u,4,.84,5,1.9));
+				break;
+			case "zenith":
+				a = hold(u,2.1,2.6,6.3,3.1)+.56*hold(u,13,1.6,16,2);
+				joint("M341 237L350 223L350 216L383 215L405 237L395 255L368 263L353 251Z",383,251,.009*air,-1.1*a,-3.9*a-.8*air,function () { vapour(365,219,.32); });
+				fabric("M506 137L558 152L570 244L526 292L506 276L533 214Z",534,155,.021*air);
+				break;
+			case "fern":
+				cat("M342 306L363 277L393 283L421 276L444 290L438 318L384 316Z",377,314);
+				joint("M287 60L310 54L323 90L319 152L295 115Z",301,67,.037*breeze);
+				tea("M197 151L197 119L203 104L246 104L252 132L238 157L231 181L198 174Z",222,165,223,108,air);
+				break;
+			case "cosmos":
+				fabric("M269 114L297 113L314 182L289 184L273 156Z",283,132,.05*air);
+				fabric("M101 86L136 50L174 48L169 87L109 136L91 111Z",163,69,.055*breeze);
+				break;
+			case "tokyo":
+				arcade();
+				cat("M583 173Q596 139 640 151L644 179L614 177Z",615,176);
+				joint("M144 48L145 25L156 27L158 42L154 52Z",148,46,.16*sin(t*2));
+				break;
+			case "paper":
+				// Keep both hands on their supports. The cat follows the moth.
+				joint("M409 198L414 146L432 155L446 143L453 162L462 176L449 197L434 203Z",433,192,.11*sin(1.55*t-.44)-.035,0,.74*sin(t*3.1-.43),function () {
+					joint("M414 167L416 146L432 161Z",422,163,.18*twitch(1));
+				});
+				fabric("M288 270L305 249L360 246L389 253L385 265L334 268Z",303,266,-.019*(1+breeze));
+				break;
+			case "voltage":
+				// Twist around the knob, taking the weight through the wrist.
+				a = hold(u,1.13,.93,3.7,1.94) - .59*hold(u,6.4,.73,8.6,1.3) + hold(u,13,1.23,15.71,2);
+				joint("M322 266L376 251L401 276L399 299L390 309L380 311L363 293L333 294L323 289Z",386,309,.048*a+.012*pulse,1.69*a);
+				light(386+1.69*a,311,6,2,"#ff6644",.34+.4*Math.abs(a));
+				break;
+			case "mango":
+				cat("M322 303Q348 235 423 252L450 246L471 285L486 294L471 342L366 345Z",439,337,"M422 274L445 249L449 281Z",435,276);
+				fabric("M338 328Q391 326 426 305L464 317L468 343L350 352Z",411,337,.04*hold(u,5,.8,6,1.43));
+				joint("M187 134L218 137L242 177L228 201L202 159Z",204,142,.038*breeze);
+				break;
+			case "alpine":
+				joint("M359 52L374 52L375 70L368 98L353 96Z",365,53,.147*breeze);
+				cat("M570 226L593 208L640 212L644 260L583 263Z",598,257,"M594 234L610 214L617 233Z",607,233);
+				break;
+			case "koi": pond(); break;
+			case "vinyl":
+				pads();
+				joint("M62 190L64 176L78 162L90 162L96 168L86 190L83 204L73 211L51 207Z",68,203,.23*hold(t%9.3,1.7,.26,2.2,.64)-.08*sin(t*2));
+				joint("M114 222L126 211L141 201L154 204L159 216L151 224L132 228Z",128,222,-.15*twitch(3));
+				break;
+			case "tide":
+				cat("M145 258L153 222L172 229L203 223L246 226L277 249L252 286L190 281Z",195,277,"M148 248L153 221L171 241Z",160,244);
+				joint("M201 255L212 230L246 214L260 234L223 249L203 272Z",249,230,.014*air,-.55*air,-.84*sin(t*1.87+.53*sin(t*.71)+195));
+				ripples(514,191,24,2.6);
+				break;
+			case "solstice":
+				a = hold(u,1.39,1.46,4.09,1.17) - .61*hold(u,9,1.65,12.35,2.22);
+				joint("M303 262L314 241L296 225L298 198L339 204L359 198L374 179L378 196L393 180L406 232L392 255L359 269Z",368,245,.093*a-.026*air,0,.86*air,function () {
+					joint("M374 208L391 179L399 198L394 217Z",388,209,.214*twitch(.12));
+					if (twitch(.14)>.6) shape("M341 211Q347 216 352 214L352 210L346 208Z","#533934","#261e25",.54);
+				});
+				break;
+			case "maple":
+				joint("M360 46L375 46L373 91L355 91Z",367,46,.184*breeze);
+				cat("M259 294L266 270L301 256L358 243L364 263L330 291Z",315,292,"M271 273L282 257L293 270Z",282,270);
+				tea("M435 164L436 138L477 137L485 162L480 203L462 190L443 179Z",461,186,456,140,air);
+				ripples(72,270,12,2.2);
+				break;
+			case "diner":
+				tap = strike([.5,1.5,2.5,3.5,5.5,6.5],8,.69);
+				joint("M104 291L132 282L148 338L151 368L111 370L107 329Z",118,299,.04*pulse-.072*tap,0,-1.09*tap);
+				break;
+			}
+		}
+		function tea(path,x,y,cx,cy,air) {
+			var lift = hold(t%22,1.3,2.27,5.2,2.83) + .54*hold(t%22,13.3,2,16,2.5);
+			joint(path,x,y,.009*air,.65*air,-2.7*lift-.85*air,function () {
+				vapour(cx,cy,.37);
+			});
 		}
 		// One more post. Trace the cels at the resolution of the drawing. The
 		// portrait and the grip need different pivots, especially in tall crops.
@@ -2345,17 +2537,166 @@
 			};
 		}
 
-		function rail() {
-			g.save();
-			g.clip(new Path2D("M6 0L306 0L358 33L358 203L324 221L316 242L6 290Z"));
+		function ripples(x,y,w,h) {
+			g.save(); g.lineWidth = .52; g.strokeStyle = "#fff2cf";
 			for (var i = 0; i < 3; i++) {
-				var sx = -112 + (t*247 + 177*i) % 588;
-				g.save(); g.translate(sx, 244-sx*.13);
-				for (var k = 0; k < 14; k++) {
-					g.save(); g.translate(k*6, 8*sin(5*k)); g.scale(1,.8+.27*sin(3*k));
-					shape("M-10 28L-4 5L-8 7L-3-6L-5-5L0-28L5-5L3-6L9 7L5 5L13 29Z", "#38234585"); g.restore();
+				var u = (t*.59+i/3)%1;
+				g.globalAlpha = .43*sin(pi*u);
+				g.beginPath(); g.ellipse(x,y,w*u,h*u,0,.48+i,4.21+i); g.stroke();
+			}
+			g.restore();
+		}
+		function pond() {
+			// Glide, turn, glide. A short wake trails the tail of each fish.
+			var angle = sin(t*.71), dx = 8.8*sin(t*.37);
+			joint("M422 312Q430 302 465 301L490 291L485 305L458 310L439 321L426 318Z",437,313,.11*angle,dx,-1.9*angle);
+			joint("M361 299L363 291L405 282L398 292L374 302Z",369,295,-.23*angle,6*sin(t*.54),2.4*cos(t*.8));
+			joint("M374 266L381 263L411 266L415 281L399 273L376 272Z",380,267,.18*cos(t*1.13),4.4*sin(t*.52),1.3*angle);
+			joint("M334 265Q352 263 363 267L354 272L334 271Z",351,269,.096*sin(t*1.84),5.1*sin(t*.39),angle);
+			ripples(477+dx,298+3*angle,15,3.2);
+			// Broken lines of water at the foot of the falls.
+			for (var n = 0; n < 18; n++) {
+				var p = (t*.95 + .382*n)%1;
+				g.globalAlpha = .37*sin(pi*p);
+				oval(512 + 24*sin(n*32) - 3*p,145+21*p, .38,1.8, "#b3dada");
+			}
+			g.globalAlpha = 1;
+		}
+		function dryer() {
+			// The glass and its specular reflections stay fixed in the door.
+			g.save();
+			g.beginPath(); g.ellipse(625,88,46,71,.05,0,2*pi); g.clip();
+			g.beginPath(); g.rect(574,50,68,120); g.clip();
+			var a = t*1.44;
+			var pile = cut("M578 55L648 35L650 175L575 175Z",12);
+			pose(625,101,.31*sin(a)+.09*sin(2*a),-2+3.6*sin(a),2.3+5.9*cos(a));
+			draw(pile); g.restore();
+			g.save(); g.globalAlpha = .3;
+			shape("M586 72L594 59L641 31L641 39Z","#ffd177");
+			g.restore();
+		}
+		function surf() {
+			g.save(); g.clip(new Path2D("M438 153L600 151L591 183L529 186L446 163Z"));
+			for (var n = 0; n < 5; n++) {
+				var u = (t*.21 + n*.2)%1;
+				var x = 434 + n*17;
+				g.globalAlpha = .48*sin(pi*u); g.lineWidth = .23+1.16*u;
+				g.strokeStyle = "#fff9dc"; g.beginPath();
+				for (var i = 0; i < 43; i++) {
+					var y = 146 + 11*i/42 + 24*u + sin(i*.42+n+.77*t)*1.15 + .6*sin(i*1.46);
+					if (i) g.lineTo(x+i*2.9,y); else g.moveTo(x,y);
 				}
+				g.stroke();
+			}
+			g.restore();
+		}
+		function jellies() {
+			var phase = t*1.46, wave = sin(phase)-.23*sin(2*phase);
+			// Two bells pump out of phase. Their long trailing filaments lag
+			// behind the lift, settling into the flow after each contraction.
+			var jelly = cut("M401 70C389 24 471 -12 533 15Q604 59 570 116Q555 145 499 114L451 144L395 171L356 157L423 115L452 83Z",12);
+			g.save(); pose(491,64,.027*sin(phase-.4),3.3*wave,-4.7*wave);
+			draw(jelly);
+			for (var i=0; i<8; i++) {
+				var length = 97 + 24*sin(57*i);
+				var x = 431 + 18*i, y = 63 + 7*i;
+				var bend = 12*sin(phase-.7+i) - 4*wave;
+				g.lineWidth = .33 + .16*(i%3); g.strokeStyle = i%2 ? "#ffe1eb77" : "#ffa6da9a";
+				g.beginPath(); g.moveTo(x,y);
+				g.bezierCurveTo(x-9,y+31+bend,x-length*.59,y+7-bend,x-length,y+38+bend);
+				g.bezierCurveTo(x-length-8,y+46+bend,x-length-27,y+53-bend,x-length-45,y+55-bend);
+				g.stroke();
+			}
+			g.restore();
+			fabric("M208 157C218 87 299 99 305 132L298 165L261 180L211 179Z",250,140,.043*sin(t*1.1),3.8*cos(t*.68),4.3*sin(t*1.66),10);
+			fabric("M544 180Q551 137 595 139L620 198L556 210Z",575,161,.038*sin(t*1.32),2.1*wave,3.7*sin(t*1.37+1),8);
+			fabric("M182 56Q198 0 257 25L265 75L202 92Z",217,46,.053*cos(t),2.8*cos(t*.62),4.2*sin(t*1.09),8);
+		}
+		var train;
+		function trainLayers() {
+			// Flatten the unobstructed view once. Continue the sky and water
+			// behind the original telegraph pole from either side of it.
+			var cv = document.createElement("canvas");
+			cv.width=720; cv.height=590;
+			var c=cv.getContext("2d");
+			c.scale(2,2);
+			c.drawImage(art,0,0,640,360);
+			function patch(sx, sy, sw, sh, x, y, w, h, edge) {
+				var strip = document.createElement("canvas");
+				strip.width=w*2; strip.height=h*2;
+				var ctx=strip.getContext("2d");
+				ctx.scale(2,2);
+				ctx.drawImage(art,sx*art.naturalWidth/640,sy*art.naturalHeight/360,sw*art.naturalWidth/640,sh*art.naturalHeight/360,0,0,w,h);
+				ctx.globalCompositeOperation="destination-in";
+				for (var i=0;i<2;i++) {
+					var grad=ctx.createLinearGradient(0,0,i ? 0 : w,i ? h : 0);
+					var u = Math.min(.45,edge/(i ? h : w));
+					grad.addColorStop(0,(i ? y<1 : x<6) ? "#000" : "#0000");
+					grad.addColorStop(u,"#000"); grad.addColorStop(1-u,"#000"); grad.addColorStop(1,"#0000");
+					ctx.fillStyle=grad; ctx.fillRect(0,0,w,h);
+				}
+				c.drawImage(strip,x,y,w,h);
+			}
+			patch(98,129,56,101,57,125,61,118,14);
+			patch(98,122,39,85,64,121,47,98,8);
+			patch(6,43,54,99,33,41,103,102,22);
+			patch(6,2,39,75,4,0,204,88,28);
+			patch(6,0,39,25,4,0,212,34,27);
+			patch(120,205,95,75,45,195,101,89,12);
+			c.lineWidth = .66; c.strokeStyle="#36223fa6"; c.beginPath();
+			c.moveTo(106,0); c.lineTo(202,42); c.moveTo(137,0); c.lineTo(220,39); c.stroke();
+			// Draw soft, motion-blurred plants from the near edge of the bank.
+			var bank=document.createElement("canvas");
+			bank.width=1440; bank.height=204;
+			var b=bank.getContext("2d"); b.scale(2,2);
+			for (var n=0;n<62;n++) {
+				var cx = 20 + n*11, h = 42 + 12*sin(n*.37)+17*cos(n*.51);
+				for (var j=0;j<44;j++) {
+					var x=cx+12*sin(51*j)+8*sin(n*13+j), y=h+Math.abs(42*sin(j*2.13+n));
+					if (x < 21 || x > 692) continue;
+					b.fillStyle= j%6===0 ? "#a55c6e" : j%5===0 ? "#523547" : j%2 ? "#302638" : "#462d49";
+					b.beginPath(); b.ellipse(x,y,7+5*sin(j*2+n),2+1.6*cos(j*3),-.07,0,2*pi); b.fill();
+				}
+			}
+			var soft=document.createElement("canvas");
+			soft.width=bank.width; soft.height=bank.height;
+			var brush=soft.getContext("2d"); brush.filter="blur(3px)";
+			brush.drawImage(bank,0,0);
+			return {view:cv, bank:soft};
+		}
+		function rail() {
+			if (!train) train=trainLayers();
+			g.save(); g.clip(new Path2D("M5 0L304 0L358 33L358 203L324 221L316 242L6 290Z"));
+			g.drawImage(train.view,0,0,360,295);
+			var pole = (t*296 + 121)%762-113;
+			g.save(); g.translate(pole,0);
+			g.globalAlpha = .32;
+			for (var k=-2; k<=2; k++) {
+				g.save(); g.translate(k*2,0);
+				shape("M-12 286L5 -1L19 -1L1 286Z","#39213a");
+				shape("M-9 286L7 -1L10 -1L-6 286Z","#ed9e7e44");
+				g.fillStyle = "#291c34"; g.fillRect(-11,28,45,3); g.fillRect(-7,36,38,4);
 				g.restore();
+			}
+			g.restore();
+			g.save(); g.transform(1,-.16,0,1,0,221);
+			var x=(t*421)%720;
+			g.drawImage(train.bank,x-720,0,720,102);
+			g.drawImage(train.bank,x,0,720,102);
+			g.restore();
+			light(pole-9,143,46,135,"#ffc07d",.13);
+			g.restore();
+		}
+		function passingLights(x,y,w,h) {
+			var p = (t+1.1)%12.5;
+			if (p > 6.6) return;
+			g.save(); g.clip(new Path2D("M"+x+" "+y+"h"+w+"v"+h+"h-"+w+"Z"));
+			var d = x + w*(1.18 - p*.203);
+			for (var i=0; i<2; i++) {
+				var xx = d+11*i;
+				light(xx,y+8,18,6,"#ff9328",.6);
+				light(xx,y+8,5,3,"#ffe9ac",.9);
+				light(xx,y+17,6,17,"#ff6445",.42);
 			}
 			g.restore();
 		}
@@ -2372,6 +2713,8 @@
 		}
 		function outdoors() {
 			switch (id) {
+			case "diner": passingLights(0,106,80,39); passingLights(274,106,56,39); break;
+			case "afterhours": passingLights(0,176,56,44); passingLights(68,176,71,44); break;
 			case "sundial": sky(369,13,271,"#fff4da"); break;
 			case "wavelength": sky(427,67,135,"#fff2dc"); break;
 			case "fieldwork":
@@ -2379,7 +2722,7 @@
 				g.rotate(-.48+.55*sin(t*1.63)); g.scale(.23+.77*Math.abs(sin(t*11)), 1);
 				shape("M0 0Q-18-14-8-1Q-9 7 0 2Q9 7 8-1Q18-14 0 0", "#fff2c4", "#995016", .6);
 				g.restore(); break;
-			case "express": sky(0,48,351,"#ffbe96"); rail(); flight(40,76,260,3.7); break;
+			case "express": rail(); flight(40,76,260,3.7); break;
 			case "alpine": sky(0,4,300,"#fff3cf"); flight(18,60,264,4); break;
 			case "vinyl": sky(0,0,300,"#ffcfa3"); break;
 			case "gym": sky(112,28,394,"#ffe0c9"); break;
@@ -2418,8 +2761,7 @@
 				if (!readPhone) readPhone = phoneListener();
 				readPhone(); return true;
 			}
-			portrait();
-			accents();
+			listener();
 			return true;
 		};
 	};

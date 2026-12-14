@@ -5243,13 +5243,18 @@ details.wrapper[open] > .collapsible-text {
                                     </label>
                                     <span data-translate="no-background-shading-for-firsttimers">⭕🌿 No background shading for first-time chatters </span>
                                 </div>
-                                <div title="Highlight each returning chatter's first message per stream. Outside OBS, reopen the Dock for each stream. Requires first-time chatter detection and the local database." data-keywords="returning chatter welcome back first message stream highlight shading">
+                                <div title="Highlight a returning viewer's first chat per stream, using local history. OBS stream starts reset the list. Otherwise it resets after 8 hours without chat." data-keywords="returning chatter welcome back first message stream highlight shading">
                                     <label class="switch">
                                         <input type="checkbox" data-param1="returninghighlight" aria-labelledby="returningHighlightLabel" />
                                         <span class="slider round"></span>
                                     </label>
                                     <span class="popup-control-icon" aria-hidden="true">👋</span><span id="returningHighlightLabel">Highlight returning chatters</span>
-                                    <a href="#" id="enableReturningHighlightRequirements" class="lightblue" hidden>Enable detection and database</a>
+                                    <a href="#" id="enableReturningHighlightRequirements" class="lightblue" title="Enable the local message database" hidden>Enable history</a>
+                                </div>
+                                <div class="popup-number-setting" id="returningAfterDockRow" hidden title="Applies to both highlights and badges. Use 0 for the first message each stream, or enter how long a viewer must have been away.">
+                                    <span aria-hidden="true">&#9201;</span>
+                                    <label for="returningAfterDock">Minimum time away (hours)</label>
+                                    <input type="number" min="0" step="any" value="0" id="returningAfterDock" data-numbersetting="returningafter" />
                                 </div>
                                 <div>
                                     <label class="switch">
@@ -8841,6 +8846,19 @@ details.wrapper[open] > .collapsible-text {
                                     </label>
                                     <span>&#127807; Mark first-time chatters with a custom badge</span>
                                 </div>
+                                <div title="Show a return arrow on each returning viewer's first chat per stream in the Dock and overlays that show badges. Requires local history." data-keywords="returning chatter badge welcome back">
+                                    <label class="switch">
+                                        <input type="checkbox" data-setting="returningbadge" aria-labelledby="returningBadgeLabel" />
+                                        <span class="slider round"></span>
+                                    </label>
+                                    <span class="popup-control-icon" aria-hidden="true">&#8617;</span><span id="returningBadgeLabel">Returning chatter badge</span>
+                                    <a href="#" id="enableReturningBadgeHistory" class="lightblue" title="Enable the local message database" hidden>Enable history</a>
+                                </div>
+                                <div class="popup-number-setting" id="returningAfterBadgeRow" hidden title="Applies to both highlights and badges. Use 0 for the first message each stream, or enter how long a viewer must have been away.">
+                                    <span aria-hidden="true">&#9201;</span>
+                                    <label for="returningAfterBadge">Minimum time away (hours)</label>
+                                    <input type="number" min="0" step="any" value="0" id="returningAfterBadge" data-numbersetting="returningafter" />
+                                </div>
                                 <div title="Beep when a brand new chatter or someone inactive for 8+ hours speaks. Requires first-time chatter detection and the local database.">
                                     <label class="switch">
                                         <input type="checkbox" data-setting="beepreturning" />
@@ -8848,8 +8866,8 @@ details.wrapper[open] > .collapsible-text {
                                     </label>
                                     <span>🔔👋 Beep for new or returning chatters (8h+ quiet)</span>
                                 </div>
-                                <div title="Open the first-time chatter setup guide.">
-                                    <span><a href="https://socialstream.ninja/docs/first-time-chatters.html" target="_blank" class="lightblue">Open the First-Time Chatters guide</a></span>
+                                <div>
+                                    <span><a href="https://socialstream.ninja/docs/first-time-chatters.html" target="_blank" class="lightblue">First-time and returning chatters guide</a></span>
                                 </div>
 								<div title="Override's the database 30-day storage limits">
                                     <label class="switch">
@@ -17271,7 +17289,7 @@ details.wrapper[open] > .collapsible-text {
                                 </div>
                                 <div class="textInputContainer" id="chat-artwork-option" style="display:none">
                                     <select class="textInput" id="chat-artwork" data-optionparam30="chatart">
-                                        <option value="">Standard</option>
+                                        <option value="full">Standard</option>
                                         <option value="low">Low graphics</option>
                                         <option value="still">Still artwork</option>
                                     </select>
@@ -19620,16 +19638,16 @@ details.wrapper[open] > .collapsible-text {
         <script src="shared/alerts/sound-library.js"></script>
         <script src="shared/commands/core.js?v=f1d3a320b517"></script>
         <link rel="stylesheet" href="themes/reaction-styles.css?v=3aa365ee3144">
-        <link rel="stylesheet" href="popup-ui.css?v=chat5">
+        <link rel="stylesheet" href="popup-ui.css?v=chat6">
         <script src="shared/captions/languages.js"></script>
         <script src="shared/config/chat-overlay-timing.js"></script>
         <script src="shared/config/chat-overlay-fonts.js"></script>
-        <script src="shared/config/chat-overlay-editor.js?v=6"></script>
+        <script src="shared/config/chat-overlay-editor.js?v=7"></script>
         <script src="js/reaction-count.js?v=7a4b2f24cc07"></script>
         <script src="games/catalog.js?v=gameoptions1"></script>
         <script src="games/stream-packs.js"></script>
         <script src="shared/tts/compact-voices.js"></script>
-        <script type="text/javascript" src="popup.js?v=gameoptions1"></script>
+        <script type="text/javascript" src="popup.js?v=returning2"></script>
         <script src="shared/config/source-icons.js"></script>
         <script src="shared/config/source-icon-picker.js"></script>
         <script src="js/popup-capture-reminder.js"></script>

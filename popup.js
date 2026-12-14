@@ -5089,7 +5089,16 @@ function applyChatOverlayTemplatePreset(presetValue, options) {
     templateParams.delete("style");
   }
   const artPicker = document.getElementById("chat-artwork");
-  if (/^themes\/compact-(glass|clean)\.html\?style=(studio|scene)-/.test(templatePath) && artPicker && artPicker.value) {
+  const scene = templatePath.startsWith("themes/compact-clean.html?style=scene-");
+  if (artPicker) {
+    // Old scene links used the mascot switch. Inherit it until Artwork is chosen.
+    const mascot = document.querySelector('[data-param30="staticart"]');
+    if (!artPicker.dataset.picked) artPicker.value = scene && mascot && mascot.checked ? "still" : "full";
+    if (scene) templateParams.delete("staticart");
+    else if (mascot && mascot.checked) templateParams.set("staticart", "");
+  }
+  if ((scene || templatePath.startsWith("themes/compact-glass.html?style=studio-")) &&
+      artPicker && artPicker.value && artPicker.value !== "full") {
     templateParams.set("chatart", artPicker.value);
   } else {
     templateParams.delete("chatart");
@@ -8615,16 +8624,17 @@ function updateFirstTimerUiState() {
     const dockBeep = document.querySelector("input[data-param1='beepfirsttime']");
     const dockWarning = document.getElementById("firstTimerDockBeepWarning");
     const returningHighlight = document.querySelector("input[data-param1='returninghighlight']");
-    const enableReturning = document.getElementById("enableReturningHighlightRequirements");
+    const returningBadge = document.querySelector("input[data-setting='returningbadge']");
 
     const databaseDisabled = !!(disableDb && disableDb.checked);
     const trackingEnabled = !!(firstTimers && firstTimers.checked);
     const dockBeepEnabled = !!(dockBeep && dockBeep.checked);
     const needsTracking = !trackingEnabled || databaseDisabled;
 
-    if (enableReturning) {
-        enableReturning.hidden = !needsTracking || !returningHighlight || !returningHighlight.checked;
-    }
+    document.getElementById("enableReturningHighlightRequirements").hidden = !databaseDisabled || !returningHighlight.checked;
+    document.getElementById("enableReturningBadgeHistory").hidden = !databaseDisabled || !returningBadge.checked;
+    document.getElementById("returningAfterDockRow").hidden = databaseDisabled || !returningHighlight.checked;
+    document.getElementById("returningAfterBadgeRow").hidden = databaseDisabled || !returningBadge.checked;
     if (dockWarning) {
         dockWarning.style.display = dockBeepEnabled && needsTracking ? "inline" : "none";
     }
@@ -8635,7 +8645,7 @@ function enableFirstTimerDatabase(sync) {
     if (disableDb && disableDb.checked) {
         disableDb.checked = false;
         updateSettings(disableDb, sync);
-        showPopupToast("info", "First-time chatters", "Local database enabled so first-time chatter detection can work.");
+        showPopupToast("info", "Chat history", "Local message database enabled.");
     }
     updateFirstTimerUiState();
 }
@@ -8658,10 +8668,11 @@ function ensureFirstTimerTrackingForBeep(sync) {
 }
 
 function setupFirstTimerControls() {
-    document.querySelectorAll("#enableFirstTimerDockRequirements, #enableReturningHighlightRequirements").forEach(function (enableRequirements) {
+    document.querySelectorAll("#enableFirstTimerDockRequirements, #enableReturningHighlightRequirements, #enableReturningBadgeHistory").forEach(function (enableRequirements) {
         enableRequirements.onclick = function (event) {
             event.preventDefault();
-            ensureFirstTimerTrackingForBeep(true);
+            if (enableRequirements.id === "enableFirstTimerDockRequirements") ensureFirstTimerTrackingForBeep(true);
+            else enableFirstTimerDatabase(true);
         };
     });
 
@@ -9136,6 +9147,7 @@ function handleOptionParam(ele, targetId, paramType, sync) {
     
     const paramValue = ele.dataset[paramType];
     if (!paramValue) return false;
+    if (ele.id === 'chat-artwork') ele.dataset.picked = '1';
     if (sync && targetId === 'reactions' && paramValue === 'likestyle' && ele.value !== 'platform' && reactionPreviewSample && !reactionPreviewSample.isLike) reactionPreviewSample = null;
     if (targetId === 'reactions') syncReactionStylePreview();
     if (sync && targetId === 'hypemeter' && paramValue === 'counter' && ['both', 'likes'].includes(ele.value)) {
@@ -9436,7 +9448,7 @@ function handleSetting(ele, sync) {
         }, function (response) {});
     }
 
-    if (ele.dataset.setting === "disableDB" || ele.dataset.setting === "firsttimers" || ele.dataset.setting === "beepreturning" || ele.dataset.setting === "firsttimerbadge") {
+    if (ele.dataset.setting === "disableDB" || ele.dataset.setting === "firsttimers" || ele.dataset.setting === "returningbadge" || ele.dataset.setting === "beepreturning" || ele.dataset.setting === "firsttimerbadge") {
         updateFirstTimerUiState();
     }
     
@@ -9777,6 +9789,7 @@ function handleNumberSetting(ele, sync) {
         if (!ele.dataset[settingType]) continue;
         
         const settingValue = ele.dataset[settingType];
+        if (settingValue === 'returningafter' && Number(ele.value) < 0) ele.value = '0';
 
         if (settingType === 'numbersetting27') {
             if (settingValue === 'minlikes') ele.value = validReactionMinimum(ele, ele.value);

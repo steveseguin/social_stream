@@ -198,6 +198,7 @@ body .popup-panel-hidden:not(.popup-enabled-filter-match) { display:none !import
 .popup-settings-panel .popup-toggle-row { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
 .popup-toggle-row label.switch { flex:0 0 30px; }
 .popup-number-setting { display:grid; grid-template-columns:30px minmax(0,1fr) auto; align-items:center; gap:8px; margin:8px 0; }
+.popup-number-setting[hidden] { display:none; }
 .popup-number-setting label.switch { margin:0; }
 .popup-number-setting input[type="number"] { width:80px; }
 .popup-toggle-row > label:not(.switch) { flex:1; min-width:100px; cursor:pointer; }

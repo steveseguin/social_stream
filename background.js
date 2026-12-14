@@ -5711,8 +5711,63 @@ function createFirstTimerLeafBadge() {
 
 function prependFirstTimerBadge(data) {
 	if (!data || !data.firsttime || !getSettingFlag("firsttimerbadge")) return;
-	const badge = createFirstTimerLeafBadge();
+	prependChatterBadge(data, createFirstTimerLeafBadge());
+}
 
+// One stream clock for every Dock and overlay connected to this host. The
+// database supplies the previous chat time, including after a Dock reopens.
+let returningChatSession = null;
+
+function chatterHistoryActive() {
+	// The host starts before db.js has finished loading.
+	return typeof usesChatterHistory === "function" && usesChatterHistory() && !getSettingFlag("disableDB");
+}
+
+function returningChatEnabled() {
+	return settings.returninghighlight?.param1 || getSettingFlag("returningbadge");
+}
+
+function startReturningChatSession(now, live) {
+	returningChatSession = { room: streamID, start: now, last: now, live, recent: new Set() };
+}
+
+function markReturningChatter(data, previous) {
+	const now = Date.now();
+	if (!returningChatSession || returningChatSession.room !== streamID ||
+		(!returningChatSession.live && now - returningChatSession.last >= 8 * 60 * 60 * 1000)) {
+		startReturningChatSession(now, false);
+	}
+	const session = returningChatSession;
+	session.last = now;
+	const hours = Number(settings.returningafter?.numbersetting) || 0;
+	let returning = !data.firsttime && Number.isFinite(previous) && previous > 0 &&
+		previous < session.start && now - previous >= Math.max(0, hours) * 3600000;
+	if (returning) {
+		// Two live deliveries can look up the same cached timestamp before
+		// the first write commits. Only this short race needs an in-memory key.
+		const key = messageStoreDB.getExistenceCacheKeys(data.userid, data.type, data.chatname)[0];
+		if (session.recent.has(key)) {
+			returning = false;
+		} else {
+			session.recent.add(key);
+			if (session.recent.size > 2048) session.recent.delete(session.recent.values().next().value);
+		}
+	}
+	// Explicit false lets a newly opened Dock distinguish a repeat from a
+	// legacy host which only sent lastactivity. Preserve non-object metadata.
+	if (returning || data.firsttime || data.lastactivity) {
+		if (data.meta == null) data.meta = {};
+		if (typeof data.meta === "object" && !Array.isArray(data.meta)) data.meta.returningChatter = returning;
+	}
+	if (returning && getSettingFlag("returningbadge")) {
+		prependChatterBadge(data, {
+			type: "svg",
+			html: '<svg viewBox="0 0 24 24" width="20" height="20" role="img" aria-label="Returning chatter" xmlns="http://www.w3.org/2000/svg"><title>Returning chatter</title><circle cx="12" cy="12" r="11" fill="#24d6bb"/><path d="M10 5.5 4.5 11 10 16.5v-4h3a4.4 4.4 0 0 1 4.4 4.4v1.6h2v-1.6a6.4 6.4 0 0 0-6.4-6.4h-3z" fill="#032f37"/></svg>'
+		});
+	}
+}
+
+function prependChatterBadge(data, badge) {
 	if (!data.chatbadges) {
 		data.chatbadges = [badge];
 		return;
@@ -6192,7 +6247,7 @@ async function processCapturedMessage(message, sender, pendingCapture, wordDecis
 
 		let finishFirstTimer;
 		try {
-			if (message.chatname && message.chatmessage && getSettingFlag("firsttimers") && !getSettingFlag("disableDB")) {
+			if (message.chatname && message.chatmessage && chatterHistoryActive() && isChatterHistoryMessage(message)) {
 				try {
 					finishFirstTimer = await messageStoreDB.beginFirstTimerCapture(message);
 				} catch (error) {
@@ -6525,6 +6580,8 @@ async function handleRuntimeMessage(request, sender, sendResponseReal) {
 			} else {
 				settings[request.setting] = request.value;
 			}
+
+			if (returningChatSession && (!returningChatEnabled() || getSettingFlag("disableDB"))) returningChatSession = null;
 
 			if (localSpeechClient && (settings.disablehost || (request.setting === "ttshost" &&
 				![1, 2, 10, 18].some(n => settings.ttshost?.["param" + n] === true)))) releaseLocalSpeech();
@@ -16942,6 +16999,11 @@ async function processEventFlowBridgeEvent(value) {
 				return true;
 			}
 			window.__ssnEventFlowDedupe[dedupeKey] = now;
+			if (eventPayload.event === "stream_started" && returningChatEnabled() && !getSettingFlag("disableDB")) {
+				startReturningChatSession(now, true);
+			} else if (eventPayload.event === "stream_stopped" && returningChatSession) {
+				returningChatSession.live = false;
+			}
 		}
 	}
 	try {
@@ -20752,22 +20814,22 @@ async function applyBotActions(data, tab = false, userFiltersOnly = false, wordF
 			data.containsBadWords = containsProfanity(data.chatmessage);
 		}
 
-		if (getSettingFlag("firsttimers") && !getSettingFlag("disableDB") && data.chatname && data.chatmessage && data.type) {
+		if (chatterHistoryActive() && data.type && isChatterHistoryMessage(data)) {
 			try {
 				const checkResult = await messageStoreDB.checkUserTypeExists(data.userid, data.type, data.chatname);
 				const exists = typeof checkResult === "object" ? checkResult.exists : !!checkResult;
 				const unavailable = typeof checkResult === "object" && checkResult.unavailable;
 				const lastActivityRaw = typeof checkResult === "object" ? checkResult.lastActivity : null;
-				const normalizedLastActivitySeconds = normalizeTimestampToSeconds(lastActivityRaw);
-
-				if (!unavailable && !exists) {
-					data.firsttime = true;
+				if (getSettingFlag("firsttimers")) {
+					const normalizedLastActivitySeconds = normalizeTimestampToSeconds(lastActivityRaw);
+					if (!unavailable && !exists) data.firsttime = true;
+					if (normalizedLastActivitySeconds) {
+						data.lastactivity = normalizedLastActivitySeconds;
+					} else {
+						delete data.lastactivity;
+					}
 				}
-				if (normalizedLastActivitySeconds) {
-					data.lastactivity = normalizedLastActivitySeconds;
-				} else {
-					delete data.lastactivity; // no prior history; keep absent/null
-				}
+				if (!unavailable && returningChatEnabled()) markReturningChatter(data, lastActivityRaw);
 			} catch (e) {
 				console.error("Error checking first timer:", e);
 			}

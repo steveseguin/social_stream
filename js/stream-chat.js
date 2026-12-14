@@ -186,6 +186,47 @@
         if (broadcast) scheduleStatsBreak();
         advanceCards();
     }
+    // Fit the ranking independently of chat and counts. Measure the actual currency
+    // strings and leave enough space to identify the donors in both columns.
+    function fitRanking() {
+        var list = card.querySelector("ol");
+        if (!list || !card.offsetWidth) return;
+        card.classList.remove("rank-tight", "rank-single");
+        function fitFactor() {
+            var factor = Math.min(1, card.clientHeight / card.scrollHeight, card.clientWidth / card.scrollWidth);
+            if (!list.offsetWidth) return factor;
+            var reserve = Math.ceil(parseFloat(getComputedStyle(list).fontSize) * 2.5);
+            for (var i = 0; i < list.children.length; i++) {
+                var row = list.children[i], name = row.querySelector("span");
+                if (!row.clientWidth) continue;
+                var missing = Math.max(0, Math.min(reserve, name.scrollWidth) - name.clientWidth);
+                factor = Math.min(factor, row.clientWidth / (row.scrollWidth + missing));
+            }
+            return factor;
+        }
+        if (fitFactor() >= 1) return;
+        var size = parseFloat(getComputedStyle(card).fontSize);
+        card.style.setProperty("--rank-width", card.offsetWidth + "px");
+        card.style.setProperty("--rank-size", size + "px");
+        card.classList.add("rank-tight");
+        // Prefer a single column only when it leaves more room for the text.
+        var factor = fitFactor();
+        if (factor < 1 && list.offsetWidth) {
+            card.classList.add("rank-single");
+            var single = fitFactor();
+            if (single > factor) factor = single;
+            else card.classList.remove("rank-single");
+        }
+        // Heading wraps can change after scaling. Limit retries and stop shrinking at 9px list text.
+        for (var pass = 0; pass < 4 && factor < 1 && size > 12; pass++) {
+            size = Math.max(12, Math.floor(size * factor * 2) / 2);
+            card.style.setProperty("--rank-size", size + "px");
+            factor = fitFactor();
+        }
+    }
+    window.addEventListener("resize", fitRanking);
+    if (window.ResizeObserver) new ResizeObserver(fitRanking).observe(stats);
+    if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener("loadingdone", fitRanking);
     function advanceCards() {
         clearTimeout(cardTimer);
         while (cards.length && Date.now() - cards[0].added > 20000) cards.shift();
@@ -209,6 +250,7 @@
         }
         stage.classList.add("show-card");
         card.hidden = false;
+        if (active.leaders) fitRanking();
         cardTimer = setTimeout(endCard, duration);
     }
     function removeCards(match) {

@@ -8,16 +8,16 @@
     <meta property="og:site_name" content="Social Stream Ninja">
     <meta property="og:locale" content="en_US">
     <meta property="og:url" content="https://socialstream.ninja/docs/first-time-chatters.html">
-    <meta property="og:title" content="First-Time Chatters Guide - Social Stream Ninja">
-    <meta property="og:description" content="How to enable first-time chatter detection, badges, highlights, and beeps in Social Stream Ninja.">
+    <meta property="og:title" content="First-Time and Returning Chatters - Social Stream Ninja">
+    <meta property="og:description" content="Highlight new and returning chatters, show badges in overlays and set optional chat sounds in Social Stream Ninja.">
     <meta property="og:image" content="https://socialstream.ninja/media/logo.png">
     <meta property="og:image:width" content="1024">
     <meta property="og:image:height" content="1024">
     <meta property="og:image:alt" content="Social Stream Ninja logo">
     <meta name="twitter:card" content="summary">
     <meta name="twitter:url" content="https://socialstream.ninja/docs/first-time-chatters.html">
-    <meta name="twitter:title" content="First-Time Chatters Guide - Social Stream Ninja">
-    <meta name="twitter:description" content="How to enable first-time chatter detection, badges, highlights, and beeps in Social Stream Ninja.">
+    <meta name="twitter:title" content="First-Time and Returning Chatters - Social Stream Ninja">
+    <meta name="twitter:description" content="Highlight new and returning chatters, show badges in overlays and set optional chat sounds in Social Stream Ninja.">
     <meta name="twitter:image" content="https://socialstream.ninja/media/logo.png">
     <meta name="twitter:image:alt" content="Social Stream Ninja logo">
     <script>
@@ -31,11 +31,11 @@
     </script>
 
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>First-Time Chatters Guide - Social Stream Ninja</title>
+    <title>First-Time and Returning Chatters - Social Stream Ninja</title>
     <link rel="stylesheet" href="css/styles.css">
     <link rel="stylesheet" href="css/guides.css">
     <link rel="icon" href="../icons/favicon.ico" type="image/x-icon">
-    <meta name="description" content="How to enable first-time chatter detection, badges, highlights, and beeps in Social Stream Ninja.">
+    <meta name="description" content="Highlight new and returning chatters, show badges in overlays and set optional chat sounds in Social Stream Ninja.">
     <style>
         .guide-image {
             display: block;
@@ -76,8 +76,8 @@
 
     <section class="page-hero">
         <div class="container">
-            <h1>First-Time Chatters Guide</h1>
-            <p>Mark brand-new chatters with a highlight, a leaf badge, or an optional sound cue.</p>
+            <h1>First-Time and Returning Chatters</h1>
+            <p>Spot new viewers and welcome returning chatters when they first speak.</p>
         </div>
     </section>
 
@@ -91,7 +91,7 @@
                 </div>
 
                 <div class="guide-card">
-                    <h3>Required setup</h3>
+                    <h3>First-time chatter setup</h3>
                     <ol class="guide-steps">
                         <li>Open the Social Stream Ninja popup.</li>
                         <li>Keep <strong>Disable the local message database</strong> turned off.</li>
@@ -104,12 +104,22 @@
                     </div>
                 </div>
 
+                <div class="guide-card" id="returning">
+                    <h3>Returning chatters</h3>
+                    <p>Keep the local message database on. Choose either or both options independently of first-time detection and sound.</p>
+                    <ul class="guide-list">
+                        <li>In the Dock's <strong>Message - Background Shading</strong> settings, enable <strong>Highlight returning chatters</strong> and open the updated Dock link. A stripe keeps other highlights visible.</li>
+                        <li>In <strong>Chat history &amp; storage</strong>, enable <strong>Returning chatter badge</strong> to show a return arrow in the Dock and overlays with badges visible.</li>
+                    </ul>
+                    <p>Both options mark the first chat per platform from a viewer with prior chat history. Set <strong>Minimum time away (hours)</strong> to 0 for all returning viewers, or 8 to require eight hours since their previous message. Local history normally covers 30 days.</p>
+                    <p>Keep the Dock open in OBS when you start streaming to reset the list. Reopening the Dock keeps the current stream while the app or extension stays running. Without an OBS start signal, eight hours without chat also resets the list.</p>
+                </div>
+
                 <div class="guide-card">
-                    <h3>Display options</h3>
+                    <h3>First-time highlights and sounds</h3>
                     <p>To hear every new message, click the bell in the Dock's bottom toolbar. To keep the sound on when you reopen the Dock, turn on <strong>Beep when there is a new message</strong> in Streaming Chat Dock settings and use the updated Dock link.</p>
                     <ul class="guide-list">
                         <li><strong>Background shading:</strong> enabled by default in the dock. Keep <strong>No background shading for first-time chatters</strong> turned off if you want the highlight.</li>
-                        <li>Under <strong>Message - Background Shading</strong>, turn on <strong>Highlight returning chatters</strong> and open the updated Dock link. The Dock highlights each returning viewer's first message per platform without a beep. The list resets when OBS starts streaming. Without that signal, it resets when you reopen the Dock or after eight hours without chat across the Dock.</li>
                         <li><strong>Leaf badge:</strong> turn on <strong>Mark first-time chatters with a custom badge</strong> to prepend a small leaf badge to the chatter's badges.</li>
                         <li><strong>Dock beep for first-time chatters:</strong> for a sound only when a viewer first speaks, enable this option, leave the all-message beep off, and open the updated Dock link.</li>
                         <li><strong>Beep for new or returning chatters:</strong> turn this on if you also want a sound for viewers who return after 8 or more quiet hours.</li>
@@ -129,7 +139,7 @@
 
                 <div class="guide-card">
                     <h3>Using the flag in custom overlays</h3>
-                    <p>Custom overlays can look for <code>data.firsttime === true</code>. If the leaf badge option is enabled, the badge is included in <code>chatbadges</code> before the message reaches overlays.</p>
+                    <p>Check <code>data.firsttime === true</code> for new viewers and <code>data.meta &amp;&amp; data.meta.returningChatter === true</code> for returning viewers. Enabled badges are included in <code>chatbadges</code>.</p>
                     <pre><code>{
   "chatname": "Ava",
   "chatmessage": "First message here!",
@@ -139,7 +149,7 @@
                 </div>
 
                 <div class="guide-card">
-                    <h3>If it does not show</h3>
+                    <h3>If first-time chatters do not show</h3>
                     <ol class="guide-steps">
                         <li>Confirm <strong>Disable the local message database</strong> is off.</li>
                         <li>Confirm <strong>First-time chatter detection</strong> is on.</li>

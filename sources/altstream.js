@@ -12,6 +12,7 @@
 			row.setAttribute("data-ssn-altstream-message", JSON.stringify({
 				id: String(message.id),
 				sentAt: Number.isFinite(message.sentAt) ? message.sentAt : null,
+				localEcho: isLocalEcho(message),
 				authorUsername: typeof message.authorUsername === "string" ? message.authorUsername : "",
 				authorImage: typeof message.authorImage === "string" ? message.authorImage : "",
 				text: typeof message.text === "string" && message.text.indexOf("[KOFI_TIP]:") === 0 ? message.text : ""
@@ -28,37 +29,53 @@
 	var observer = null;
 	var initialized = false;
 	var startedAt = Math.floor(Date.now() / 1000) * 1000;
+	var serverStartedAt = startedAt;
 	var channel = location.pathname.split("/")[1] || "";
 	var seen = new Set();
 	var processedRows = new WeakSet();
 	var rowSelector = '[id^="chat-message-"], ' + tipSelector;
 	var viewerRequest = null;
 	var clockRequest = null;
+	var pending = new Map();
 
 	function viewerChannel() {
 		var match = location.pathname.match(/^\/([^/]+)(?:\/chat)?\/?$/);
 		try { return match ? decodeURIComponent(match[1]) : ""; } catch (e) { return ""; }
 	}
 
-	// Altstream dates incoming chat on the server but echoes our own posts using the PC clock.
-	function checkChatClock() {
-		var username = viewerChannel();
+	// Both kinds can say "local". Only the immediate echo lacks the server's channel field.
+	function isLocalEcho(message) {
+		return message.localEcho === true || (message.source === "local" && !("channel" in message));
+	}
+
+	function checkChatClock(retry) {
+		var username = encodeURIComponent(viewerChannel());
 		if (!username) return;
 		var xhr = new XMLHttpRequest();
-		xhr.open("HEAD", "/api/chat?channel=" + encodeURIComponent(username) + "&limit=1");
+		// If the chat API doesn't answer HEAD, use the uncached popout's Date header once.
+		if (retry) xhr.open("GET", "/" + username + "/chat");
+		else xhr.open("HEAD", "/api/chat?channel=" + username + "&limit=1");
 		xhr.setRequestHeader("Cache-Control", "no-cache");
-		xhr.timeout = 5000;
+		xhr.timeout = retry ? 3000 : 2000;
 		var requestedAt = Date.now();
 		xhr.onloadend = function () {
 			if (clockRequest !== xhr) return;
 			clockRequest = null;
-			if (xhr.status === 200) {
-				var serverTime = Date.parse(xhr.getResponseHeader("Date"));
+			if (location.pathname.split("/")[1] !== channel) { scanPage(); return; }
+			var serverTime = xhr.status === 200 ? Date.parse(xhr.getResponseHeader("Date")) : NaN;
+			if (Number.isFinite(serverTime)) {
 				// Compare at the request midpoint, allowing for the Date header's one-second precision.
 				var midpoint = (requestedAt + Date.now()) / 2;
 				var ahead = Math.floor(midpoint / 1000) * 1000 - serverTime;
-				if (Number.isFinite(ahead) && ahead > 1000) startedAt -= ahead;
+				if (Math.abs(ahead) > 1000) serverStartedAt = startedAt - ahead;
+			} else if (!retry) {
+				checkChatClock(true);
+				return;
 			}
+			pending.forEach(function (item) {
+				if (item.sentAt >= serverStartedAt) sendToApp({ message: item.data });
+			});
+			pending.clear();
 			scanMessages(false);
 		};
 		clockRequest = xhr;
@@ -135,6 +152,16 @@
 		seen.add(id || row.id);
 	}
 
+	function sendChat(row, nativeMessage, data) {
+		remember(row, "chat-message-" + data.meta.messageId);
+		// Read complete rows immediately. A busy chat can scroll them out before the clock responds.
+		if (clockRequest && nativeMessage && Number.isFinite(nativeMessage.sentAt) && !isLocalEcho(nativeMessage)) {
+			pending.set(row, { sentAt: nativeMessage.sentAt, data: data });
+		} else {
+			sendToApp({ message: data });
+		}
+	}
+
 	function matchesMessage(row, message) {
 		if (!message || message.id === null || message.id === undefined || String(message.id) === "") return false;
 		if (row.id) return "chat-message-" + message.id === row.id;
@@ -195,8 +222,7 @@
 			meta: { messageId: String(nativeMessage.id) }
 		};
 		if (hasAmount && currency === "USD") data.donoValue = Number(amount);
-		remember(row, id);
-		sendToApp({ message: data });
+		sendChat(row, nativeMessage, data);
 	}
 
 	function processMessage(row, nativeMessage) {
@@ -247,8 +273,7 @@
 		data.meta = { messageId: row.id.slice("chat-message-".length) };
 		if (nativeMessage && typeof nativeMessage.authorUsername === "string" && nativeMessage.authorUsername) data.userid = nativeMessage.authorUsername;
 		if (moderator) data.mod = true;
-		remember(row);
-		sendToApp({ message: data });
+		sendChat(row, nativeMessage, data);
 	}
 
 	function scanMessages(history, skipAll) {
@@ -261,12 +286,27 @@
 			var id = row.id || (nativeMessage ? "chat-message-" + nativeMessage.id : "");
 			if (!id || seen.has(id)) return;
 			var sentAt = nativeMessage && typeof nativeMessage.sentAt === "number" && Number.isFinite(nativeMessage.sentAt) ? nativeMessage.sentAt : null;
-			// Recheck apparent history once we know whether the PC clock is fast.
-			if (clockRequest && !skipAll && isExtensionOn && sentAt !== null && sentAt < startedAt) return;
-			if (skipAll || !isExtensionOn || (sentAt !== null ? sentAt < startedAt : history)) remember(row, id);
+			var cutoff = nativeMessage && isLocalEcho(nativeMessage) ? startedAt : (clockRequest ? 0 : serverStartedAt);
+			if (skipAll || !isExtensionOn || (sentAt !== null ? sentAt < cutoff : history)) remember(row, id);
 			else if (row.matches(tipSelector)) processTip(row, nativeMessage, id);
 			else processMessage(row, nativeMessage);
 		});
+	}
+
+	function onChatChanges(changes) {
+		if (pending.size) {
+			// Altstream trims the front when appending. Discard individual deletions while waiting.
+			var appending = changes.some(function (change) {
+				return change.target === container && !change.nextSibling && change.addedNodes.length;
+			});
+			changes.forEach(function (change) {
+				if (change.target !== container || (appending && !change.previousSibling)) return;
+				change.removedNodes.forEach(function (row) {
+					if (!row.isConnected) pending.delete(row);
+				});
+			});
+		}
+		scanMessages(false);
 	}
 
 	function scanPage() {
@@ -275,9 +315,11 @@
 		if (nextChannel !== channel) {
 			channel = nextChannel;
 			startedAt = Math.floor(Date.now() / 1000) * 1000;
+			serverStartedAt = startedAt;
 			if (clockRequest) { clockRequest.onloadend = null; clockRequest.abort(); clockRequest = null; }
 			if (viewerRequest) { viewerRequest.abort(); viewerRequest = null; }
 			checkViewers();
+			pending.clear();
 			seen.clear();
 			processedRows = new WeakSet();
 			if (observer) observer.disconnect();
@@ -294,7 +336,7 @@
 		// Skip the history already displayed when the chat opens.
 		scanMessages(!initialized);
 		initialized = true;
-		observer = new MutationObserver(function () { scanMessages(false); });
+		observer = new MutationObserver(onChatChanges);
 		observer.observe(container, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ["id", "src"] });
 	}
 
@@ -311,7 +353,11 @@
 			}
 			if (request && typeof request === "object") {
 				if ("settings" in request) settings = request.settings || {};
-				if ("state" in request) { scanMessages(false, true); isExtensionOn = !!request.state; }
+				if ("state" in request) {
+					if (!request.state) pending.clear();
+					scanMessages(false, true);
+					isExtensionOn = !!request.state;
+				}
 				checkViewers();
 				sendResponse(true);
 				return;

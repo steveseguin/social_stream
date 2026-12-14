@@ -129,7 +129,7 @@
                 password = value;
             });
             var target = identify(url, schema);
-            if (target.group === 30) ChatOverlayEditor.normalizeSpotlight(target.value, params);
+            if (target.group === 30) ChatOverlayEditor.normalizeChatOptions(target.value, params);
             if (target.group === 29) {
                 if (linkTypes && linkTypes[index] === '24') target.group = 24;
                 else if (!linkTypes || !linkTypes[index]) {
@@ -214,6 +214,7 @@
             function saveControl(control, value) {
                 if (control.type === 'optionparam30' && ChatOverlayEditor.supported(group.target.value)) {
                     value = ChatOverlayEditor.selectValue(control.key, value);
+                    if (control.key === 'chatart' && !value) value = 'full';
                 }
                 put(control.key, control.type, value);
                 // Provider menus also save their UI selection alongside the URL option.
@@ -240,6 +241,8 @@
                         if (spotlight !== (type === 'textparam30')) return;
                     }
                     var value = params.get(paramKey);
+                    if (number === 30 && key === 'safe=0' && group.target.value.split('?')[0] === 'themes/vertical-chat.html' &&
+                        ChatOverlayEditor.marginsDisabled(value)) value = '0';
                     if (rawKey === 'chromaalpha') {
                         // The slider emits black chroma with a four-digit alpha component.
                         if (!/^#?000[0-9a-f]$/i.test(value)) return;

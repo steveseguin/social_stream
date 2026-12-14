@@ -527,7 +527,7 @@
     }
     if (card.dataset.customize === 'chat' && (preset || (history.state && history.state.chatPreset === path))) {
       var saved = preset ? preset.params : ChatOverlayEditor.settings(new URLSearchParams(history.state.settings), true);
-      ChatOverlayEditor.normalizeSpotlight(path, saved);
+      ChatOverlayEditor.normalizeChatOptions(path, saved);
       var display = ChatOverlayEditor.settings(saved, false);
       var live = new URLSearchParams();
       saved.forEach(function (value, key) {

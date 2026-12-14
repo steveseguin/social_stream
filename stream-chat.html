@@ -74,6 +74,13 @@ body { font: 600 20px/1.35 "Inter", "Segoe UI", sans-serif; color: var(--ink); }
 #card li span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 #card li.current, #card li.current strong { color: var(--gold); }
 #card li .amount { margin-left: auto; padding-left: .6em; font-weight: 500; font-variant-numeric: tabular-nums; }
+#stage #card.rank-tight { min-width: min(100%, var(--rank-width)); font-size: var(--rank-size); line-height: 1.18; overflow-wrap: anywhere; }
+body:not(.compact-chat) #card.rank-tight { padding: .4em .55em; }
+body:not(.compact-chat) #card.rank-tight h2 { display: inline; margin: 0 .25em; font-size: 1.16em; }
+#card.rank-tight ol { font-size: .75em; line-height: 1.12; margin-top: .25em; padding-top: .25em; column-gap: .5em; }
+#stage #card.rank-tight li { padding: 0; }
+#card.rank-tight li .amount { padding-left: .3em; white-space: nowrap; }
+#card.rank-single ol { grid-auto-flow: row; grid-template-rows: none; }
 .look-glass { --pill: rgba(19,34,49,.78); --edge: rgba(181,225,239,.34); --accent: #a4e9e2; }
 .look-glass .row, .look-glass #stats { border-radius: .55em; }
 .look-paper { --ink: #262530; --muted: #585366; --pill: #f9f5eb; --edge: #d2cabc; --accent: #5c4784; }
@@ -114,6 +121,6 @@ body.preview.light { background: #e8e6de; }
 <script src="js/stream-chat-ranking.js"></script>
 <script src="shared/config/chat-overlay-fonts.js"></script>
 <script src="shared/config/chat-overlay-style.js?v=5"></script>
-<script src="js/stream-chat.js?v=gallery3"></script>
+<script src="js/stream-chat.js?v=gallery4"></script>
 </body>
 </html>

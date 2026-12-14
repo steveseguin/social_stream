@@ -276,18 +276,21 @@
 				dot(x, y, 0.4 + z, 0.5 + z, "#f1f9ff", 0.4 + p.a * 0.5);
 			}
 		}
-		// Turbulent ribbons above the cup. Fade each segment as it cools.
+		// Successive puffs carry the air's earlier direction up from the rim.
+		// A broad translucent plume thins and disperses at the top.
 		function steam(x, y, h) {
-			for (var j = 0; j < 3; j++) {
-				var lastX = x, lastY = y;
-				for (var i = 1; i <= 28; i++) {
-					var u = i / 28, phase = t * 2.2 - u * 6 + j;
-					var px = x + j * 3 - 3 + h * u * (0.14 * sin(phase) + 0.12 * sin(phase * 0.47 + j));
-					var py = y - h * u;
-					line(lastX, lastY, px, py, 0.6 + u * 4, "#fff5e1", sin(Math.PI * u) * (0.09 + 0.05 * sin(phase * 1.3)));
-					lastX = px; lastY = py;
+			var plume = K.glow("#ffeedc",64,.18);
+			g.save();
+			for (var j = -1; j <= 1; j++) {
+				for (var i = 0; i < 57; i++) {
+					var u = i/57, wind = t - 2.7*u - 1.33*u*u;
+					var dx = (j*.035 + .11*sin(wind*1.83+j*.63) + .063*sin(wind*3.22))*h*(u+.16);
+					var r = h*(.069+.11*u+.016*sin(wind*4+j));
+					g.globalAlpha = (j ? .029 : .057)*sin(Math.PI*Math.sqrt(u))*(1+.4*sin(wind*2.1+j));
+					g.drawImage(plume,x+dx-r,y-h*u-r,2*r,2*r);
 				}
 			}
+			g.restore();
 		}
 		function drift(color, count, fireflies) {
 			for (var i = 0; i < count; i++) {
@@ -347,24 +350,78 @@
 			}
 			g.restore();
 		}
-		// The eyelid and lash paths are in a 360 x 210 close-up
-		// around the eyes at full HD, with the eye line 98 pixels from its top.
-		function blink(x, y, skin, lid, lashes) {
-			var u = t % 19.4;
-			var d = Math.min(Math.abs(u - 3.2), Math.abs(u - 8.7), Math.abs(u - 15), Math.abs(u - 15.42));
-			if (scene.id === "express" || scene.id === "hearth" || scene.id === "koi" || scene.id === "redline") {
-				d = Math.min(d, Math.max(0, Math.abs(u - 10) - 1.36));
-			}
-			if (d > 0.14) return;
-			g.save();
-			g.translate(x - 60, y - 98 / 3);
-			g.scale(1 / 3, 1 / 3);
-			g.globalAlpha = fade((0.14 - d) * 12);
-			g.fillStyle = skin;
-			g.fill(new Path2D(lid));
-			g.fillStyle = "#2d171a";
-			g.fill(new Path2D(lashes));
+		function glance(outline, dx) {
+			mask(outline);
+			g.drawImage(art,dx,0,640,360);
 			g.restore();
+		}
+		// A lid crosses the iris on the way down, then opens more slowly.
+		// Keep the lash on the moving edge and vary pauses between blinks.
+		function blink(x, y, skin, lid, lashes) {
+			var u = (t + (x%7)*.16) % 27;
+			function close(at, stay) {
+				return fade((u-at+.103)/.103)*fade((at+stay+.17-u)/.17);
+			}
+			var listening = /^(express|hearth|koi|redline|alpine|maple)$/.test(scene.id);
+			var d = Math.max(close(3.2,.057),close(8.76,listening ? 2.43 : .072),close(14.77,.04),
+				close(15.15,.04),close(19.22,.064),close(24.8,.078));
+			if (d < .35) {
+				// A small change of focus precedes the head turn. Only the
+				// inside of each eye moves, under the original lash and rim.
+				var focus = fade((u-1.37)*10)*fade((4.81-u)*8) + .67*fade((u-17.3)*9)*fade((21.1-u)*6);
+				if (scene.id === "paper") {
+					var lineTime = t%4.78;
+					focus = (Math.floor(lineTime*1.1)/5 + .14*fade((lineTime-3.9)*6))*fade((4.78-lineTime)*9);
+				}
+				if (focus > 0) {
+					g.save(); g.globalAlpha = 1;
+					switch (scene.id) {
+					case "express": glance("M449 98Q455 96 465 99L451 106L449 106Z",1.49*focus); break;
+					case "alpine": glance("M423 94Q429 94 436 96L423 99Z",1.07*focus); break;
+					case "tokyo": glance("M411 90Q411 79 427 80L412 91ZM386 100L393 99L394 105L389 108Z",2.09*focus); break;
+					case "redline": glance("M455 97L469 97L455 102Z",1.78*focus); break;
+					case "jelly": glance("M138 112L155 107L156 114L142 113Z",-1.28*focus); break;
+					case "maple": glance("M489 95L495 97L489 99Z",.74*focus); break;
+					case "koi": glance("M168 69L173 66L173 70Z",-.59*focus); break;
+					case "solstice": glance("M496 81L504 82L495 84Z",.91*focus); break;
+					case "hearth": glance("M488 93L496 91L489 95Z",1.03*focus); break;
+					case "paper": glance("M209 124L217 126L216 129L208 126ZM234 133L241 135L240 138L233 135Z",.94*focus); break;
+					}
+					g.restore();
+				}
+			}
+			if (!d) return;
+			d *= d*(3-2*d);
+			g.save();
+			g.translate(x-60,y-98/3);
+			g.scale(1/3,1/3);
+			g.globalAlpha = fade(3*d);
+			var path = new Path2D(lid);
+			g.save();
+			g.clip(path);
+			g.fillStyle = skin;
+			if (scene.id === "tokyo") {
+				g.fillRect(148,19,110,25+62*d);
+				g.fillRect(80,95,65,14+48*d);
+			} else {
+				g.fillRect(90,49,185,36+41*d);
+				if (scene.id === "express") g.fillRect(110,106,25,34*d);
+				if (scene.id === "paper") g.fillRect(191,105,55,31*d);
+			}
+			g.restore();
+			var lash = new Path2D(lashes);
+			g.save();
+			g.translate(0,(scene.id === "tokyo" ? 29 : 15)*(d-1));
+			g.fillStyle = "#2d171a"; g.fill(lash);
+			g.restore();
+			g.restore();
+			if (scene.id === "paper") {
+				// The brass rims lie in front of the eyelids.
+				mask("M209 119L211 120Q206 124 205 130L203 130Q204 123 209 119ZM232 132L233 132L231 139L229 138Z");
+				g.globalAlpha = fade(3*d);
+				g.drawImage(art,0,0,640,360);
+				g.restore();
+			}
 		}
 		function flight(x, y, w, size) {
 			for (var i = 0; i < 4; i++) {
@@ -379,7 +436,7 @@
 		}
 		function mapleLeaves() {
 			var colors = ["#f78418", "#e64512", "#af2410", "#ffb312"];
-			for (var i = 0; i < 74; i++) {
+			for (var i = 0; i < 39; i++) {
 				var p = seeds[i], v = t * (0.95 + p.z), radius = 2.2 + p.z * p.z * 3.6;
 				var y = (p.y * 420 + t * (15 + p.z * 23)) % 420 - 30;
 				var x = (p.x * 760 + t * (10 + p.a * 16)) % 760 - 60 + sin(v + i) * 19;
@@ -493,6 +550,14 @@
 		function face() {
 			var ear = scene.ear, bass = beat.bass, high = beat.high;
 			switch (scene.id) {
+			case "paper":
+				blink(222,129,"#c67c45",
+					"M139 77L175 85L177 101L136 100ZM216 106L245 115L244 125L211 119Z",
+					"M139 88Q152 96 173 97L171 100Q150 100 139 88ZM212 113Q230 122 242 121Q236 127 212 113Z");
+				break;
+			case "zenith":
+				blink(460,109,"#874838","M173 85L180 88L188 99L176 106L177 95Z","M175 102L187 98L184 101L174 105Z");
+				break;
 			case "redline":
 				blink(461, 97, "#95424c",
 					"M146 94Q154 81 168 84Q187 84 210 89L242 87L232 103L187 113L153 122L150 111Z",
@@ -500,8 +565,8 @@
 				break;
 			case "hearth":
 				blink(492, 92, "#a25539",
-					"M159 92Q175 83 204 89L209 99L159 115Z",
-					"M162 102Q182 103 202 94Q186 107 161 105L158 102Z");
+					"M123 119L132 113L128 126ZM159 92Q175 83 204 89L209 99L159 115Z",
+					"M123 122L129 120L126 124ZM162 102Q182 103 202 94Q186 107 161 105L158 102Z");
 				break;
 			case "jelly":
 				blink(152, 110, "#995f5c",
@@ -510,8 +575,8 @@
 				break;
 			case "express":
 				blink(453, 100, "#e1885c",
-					"M150 87Q154 76 174 81Q197 83 222 92L209 110L167 124L157 109Z",
-					"M158 95Q176 105 200 99L217 93L205 101L214 100Q195 113 166 104L162 103L156 100L163 101Z");
+					"M113 119L125 114L127 129L116 136ZM150 87Q154 76 174 81Q197 83 222 92L209 110L167 124L157 109Z",
+					"M114 132Q120 132 125 124Q122 134 114 132ZM158 95Q176 105 200 99L217 93L205 101L214 100Q195 113 166 104L162 103L156 100L163 101Z");
 				break;
 			case "tokyo":
 				blink(411, 93, "#f78e5f",
@@ -525,8 +590,8 @@
 				break;
 			case "koi":
 				blink(171, 67, "#b47653",
-					"M158 107L174 90L191 87L193 109L169 112Z",
-					"M159 103Q177 106 190 99Q180 111 159 103Z");
+					"M207 86L217 84L216 100L207 98ZM158 107L174 90L191 87L193 109L169 112Z",
+					"M208 92L217 91L216 94L208 95ZM159 103Q177 106 190 99Q180 111 159 103Z");
 				break;
 			case "solstice":
 				blink(500, 81, "#9e5d3d",
@@ -602,7 +667,7 @@
 				flight(459, 95, 112, 2.4);
 				mask("M367 224H537V257H367ZM466 234L528 225V235L469 244ZM445 234H449V241H445Z", "evenodd");
 				record(447, 239, 72, 9.5, 0.31, true); g.restore();
-				steam(378, 273, 40);
+				steam(448, 304, 47);
 				light(472, 32, 108, 101, "#ffe095", 0.19 + 0.07 * sin(t) + 0.16 * high);
 				light(244 + 26 * sin(t * 0.86), 88, 99, 72, "#ffb955", 0.12 + 0.08 * sin(t * 1.26));
 				drift("#ffe8a7", 48);
@@ -614,7 +679,9 @@
 				break;
 			case "express":
 				mask("M5 0H311L359 28V207L331 215L322 247L5 291Z");
-				water(13, 174, 128, 39, "#ffdb91"); lightRail(false); g.restore();
+				water(13, 174, 128, 39, "#ffdb91");
+				if (!animate) lightRail(false);
+				g.restore();
 				light(57, 155, 78, 59, "#ffac52", 0.16 + bass * 0.2);
 				light(448, 138, 64, 82, "#ffba76", 0.1 + 0.07 * sin(t * 2.25) + high * 0.09);
 				break;
@@ -657,7 +724,7 @@
 			case "fern":
 				mask("M375 42L433 24V119L375 126ZM398 128L431 124V138H398ZM440 18L481 8V112L440 117ZM441 124L482 119V166H441ZM500 6L561 0V99L500 107ZM500 116L561 106V176H500ZM571 0H640V87L571 97ZM572 105L640 96V157L573 169Z");
 				rain(653, 202, 0.12); g.restore();
-				steam(223, 107, 42);
+				if (!animate) steam(223, 107, 42);
 				light(546, 52, 113, 101, "#d3f6c1", 0.14 + 0.09 * sin(t * 0.62) + high * 0.09);
 				light(17, 80, 65, 58, "#ffb45d", 0.23 + bass * 0.23);
 				light(189, 65, 67, 60, "#fff496", 0.09 + 0.065 * sin(t * 0.62));
@@ -753,8 +820,8 @@
 				flight(1, 52, 300, 3.1);
 				light(62, 125, 92, 63, "#ff872c", 0.16 + 0.1 * sin(t * 0.7) + high * 0.14);
 				// Light the two pads under the fingertips.
-				light(396, 286, 21, 11, "#ff911c", 0.1 + 0.76 * bass);
-				light(446, 302, 17, 10, "#ffbf2e", 0.16 + 0.77 * high);
+				if (!animate) light(396, 286, 21, 11, "#ff911c", 0.1 + 0.76 * bass);
+				if (!animate) light(446, 302, 17, 10, "#ffbf2e", 0.16 + 0.77 * high);
 				light(384, 296, 71, 26, "#ff6838", 0.26 * bass);
 				drift("#ffca87", 38);
 				break;
@@ -780,7 +847,7 @@
 				water(72, 205, 76, 19, "#ffdc9d");
 				break;
 			case "maple":
-				steam(456, 139, 43);
+				if (!animate) steam(456, 139, 43);
 				mask("M0 0H355V235L190 303L0 356Z");
 				mapleLeaves(); g.restore();
 				light(62, 34, 94, 90, "#ffb452", 0.26 + 0.12 * sin(t * 0.86) + 0.18 * high);
