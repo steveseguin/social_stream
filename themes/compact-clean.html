@@ -528,13 +528,18 @@ body.ultra .content-img {
         document.fonts.addEventListener("loadingdone", adjustMessageWrapperScroll);
     }
 
+    // Collections finish their reduced-motion transition before the next frame.
+    var reducedCollectionMotion = document.body.classList.contains("collection-chat") && window.matchMedia &&
+        window.matchMedia("(prefers-reduced-motion: reduce)");
+
     function adjustMessageWrapperScroll(layoutEvent) {
         if (sceneChat) return;
         refittingChat = !!layoutEvent;
         if (reversed) return;
         requestAnimationFrame(function () {
             // Keep the same bottom gap after the entry animation stops contributing to scrollHeight.
-            const wrapperScrollHeight = layoutEvent || urlParams.get("chatmotion") === "off"
+            const wrapperScrollHeight = layoutEvent || urlParams.get("chatmotion") === "off" ||
+                (reducedCollectionMotion && reducedCollectionMotion.matches)
                 ? Math.max(messageListWrapper.scrollHeight, messageListWrapper.offsetHeight + 16)
                 : messageListWrapper.scrollHeight;
             const containerClientHeight = chatContainer.clientHeight;

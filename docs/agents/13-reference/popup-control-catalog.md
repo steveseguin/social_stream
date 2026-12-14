@@ -930,6 +930,8 @@ Multi-alert keys use `{n}` for the alert number. For example, `effect2media` set
 | `reset` | Reset interval (hours) | leaderboard / optionparam19 / leaderboard |
 | `resetoncomplete` | Reset completed goals | tipjar / param12 / tipjar |
 | `retro` | Enhanced retro mode | chatoverlaytemplate / param30 / chatoverlaytemplate |
+| `returninghighlight` | Highlight returning chatters | dock / param1 / dock |
+| `returninghighlightcolor` | Returning chatter highlight color | dock / textparam1 / dock |
 | `reverse` | Reverse order (top down new messages) / Newest messages on top | chatoverlaytemplate / param30 / chatoverlaytemplate • dock / param1 / dock |
 | `rollinggoal` | Keep total and advance target after each goal | tipjar / param12 / tipjar |
 | `rotate` | Rotate last messages every ms | overlay / param2 / overlay |

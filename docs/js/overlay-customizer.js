@@ -473,6 +473,14 @@ window.createOverlayCustomizer = function (gallery) {
   function loadDraft() {
     try { return localStorage.getItem(draftKey()); } catch (_) { return null; }
   }
+  function refreshResume() {
+    var draft = chat ? loadDraft() : null;
+    resume.hidden = draft === null || draft === design();
+  }
+  // Another editor may save or reset this preset. Leave this window's edits intact.
+  window.addEventListener('storage', function (event) {
+    if (card && chat && (event.key === null || event.key === draftKey())) refreshResume();
+  });
   function saveDraft(clear) {
     resume.hidden = true;
     try {
@@ -669,8 +677,7 @@ window.createOverlayCustomizer = function (gallery) {
       visible(true);
       gallery.dialog.classList.toggle('chat-editor', chat);
       build(item.editSettings || item.customSettings);
-      var draft = chat ? loadDraft() : null;
-      resume.hidden = draft === null || draft === design();
+      refreshResume();
       applyButton.hidden = !chat || (vertical && params.has('style')) || !document.documentElement.hasAttribute('data-ssn-apply');
       get('credentials').appendChild(sessionFields);
       link();

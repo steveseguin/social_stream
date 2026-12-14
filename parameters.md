@@ -72,6 +72,8 @@ https://socialstream.ninja/dock.html?session=xxxxxxxxx&urlparameter=value
 | `donationhighlightcolor` | hex/color | Custom donation row highlight color; 6-digit colors are shown with stronger shading automatically |
 | `memberhighlightcolor` | hex/color | Custom member row highlight color; 6-digit colors are shown with stronger shading automatically |
 | `firsttimehighlightcolor` | hex/color | Custom first-time chatter row highlight color; 6-digit colors are shown with stronger shading automatically |
+| `returninghighlight` | boolean | Highlight each returning chatter's first message per platform. Requires first-time chatter detection and the local database. Reopen the Dock for a new stream if OBS does not signal the start. |
+| `returninghighlightcolor` | hex/color | Custom background color for `returninghighlight` |
 | `questionhighlightcolor` | hex/color | Custom question row highlight color; 6-digit colors are shown with stronger shading automatically |
 | `trivialhighlightcolor` | hex/color | Custom trivial event background color, including host mentions, in row and bubble layouts. Requires `trivialevents`; leave empty to retain the supplied event colors |
 | `hideshadow` | boolean | Removes alternating card drop shadows |

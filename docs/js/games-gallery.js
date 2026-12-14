@@ -38,11 +38,13 @@
     function el(tag,text,cls){var n=document.createElement(tag);if(text!=null)n.textContent=siteText(text);if(cls)n.className=cls;return n;}
     var optionsByGame=Object.create(null);
     function gameOptions(game,copy,actions){
-        var fields=[];
+        var fields=game.options||[];
         if(['vowelvault','linkword','mirrorflip','wiretrail','gemmath'].indexOf(game.id)!==-1){
             fields.push(['turn','Seconds per puzzle',25,5,180]);
         }else if(['lanternlift','reefrush','skiweave','orbitdash'].indexOf(game.id)!==-1){
             fields.push(['goal','Points to win',15,3,200],['heat','Seconds per race',90,15,900]);
+        }else if(game.id==='grandprix'){
+            fields.push(['racegoal','Points to win',25,2,1000],['racecooldown','Seconds between points',2,0,600,0.5]);
         }else if(game.id==='turbobluff') fields.push(['lanevote','Seconds per vote',15,5,90]);
         else if(game.id==='echokeep') fields.push(['casttime','Seconds per cast',25,5,180]);
         else if(game.id==='honeycomb') fields.push(['tabletime','Seconds per game',75,20,300]);
@@ -54,8 +56,14 @@
         var options=el('details',null,'game-options'), controls=optionsByGame[game.id]=[];
         options.appendChild(el('summary','Game options'));
         fields.forEach(function(f){
-            var label=el('label',f[1]), input=el('input');
-            input.type='number';input.name=f[0];input.min=f[3];input.max=f[4];input.placeholder=f[2];
+            var label=el('label',f[1]), choices=typeof f[2]==='object', input=el(choices?'select':'input');
+            input.name=f[0];
+            if(choices){
+                Object.keys(f[2]).forEach(function(value){input.add(new Option(siteText(f[2][value]),value));});
+            }else{
+                input.type='number';input.min=f[3];input.max=f[4];input.placeholder=f[2];
+                if(f[5])input.step=f[5];
+            }
             label.appendChild(input);options.appendChild(label);controls.push(input);
         });
         if(fields.length){

@@ -8,11 +8,13 @@
 	'use strict';
 	var K = window.SSNArcade, st = K.stage();
 	var goal = Math.round(K.num('goal', 20, 8, 60)), gapOpt = K.num('gap', -1, 0, 0.8), command = K.word('command', '').replace(/^!/, '');
-	var COOL = 0.8, SHOW = 10, CHEER = 6.5, GRACE = 8, MEDAL = ['#ffd43b', '#cfd8ea', '#e8a56b'], INK = 'rgba(10,14,28,.9)';
+	var COOL = K.num('hopcooldown', 0.8, 0.8, 8), SHOW = 10, CHEER = 6.5, GRACE = 8, MEDAL = ['#ffd43b', '#cfd8ea', '#e8a56b'], INK = 'rgba(10,14,28,.9)';
 	// All wall drawing is in "wall units": x runs from 0 at the screen edge to wallW at the gap, for both walls.
 	var u = 1, wallW = 1, topY = 0, baseY = 0, hop = 1, cr = 30, zoneL = 0, zoneW = 1, flagX = 0, labelSize = 22;
 	var walls = [0, 1].map(function (i) { return { i: i, list: [], show: [], minor: [], bits: [], snow: [], layer: null, shake: 0, dirty: true, up: 0 }; });
-	var climbers = {}, count = 0, joined = 0, clock = 0, round = 1, summit = [], firstAt = 0, over = null, rock = null, nextRock = 8, pickT = 0, boxes = [];
+	// Keep roughly the same number of chances to climb between rockfalls at slower settings.
+	var rockPace = COOL / 0.8;
+	var climbers = {}, count = 0, joined = 0, clock = 0, round = 1, summit = [], firstAt = 0, over = null, rock = null, nextRock = 8 * rockPace, pickT = 0, boxes = [];
 	if (K.params.has('chroma')) document.body.classList.add('chroma');
 
 	st.onresize = function () {
@@ -243,7 +245,7 @@
 	// ---- Rockfall: now and then a boulder works loose above one wall's leader, in plain sight, and knocks them down ----
 	function startRock() {
 		var a = leader(walls[0]), b = leader(walls[1]), c;
-		nextRock = clock + K.rand(9, 14);
+		nextRock = clock + K.rand(9, 14) * rockPace;
 		c = a && b ? ((a.hops >= b.hops) === (Math.random() < 0.7) ? a : b) : a || b;
 		if (!c || c.hops < 4) return;
 		rock = { c: c, t: 0, x: zx(c), y: 0, vy: 0, falling: false, rot: 0, drip: 0 };
@@ -280,12 +282,12 @@
 				c = w.list[n];
 				// Anyone who sat the whole round out leaves the wall; they rejoin with their next message.
 				if (!c.active) { delete climbers[c.p.key]; count--; if (c.spr) c.spr.width = c.spr.height = 0; continue; }
-				c.hops = 0; c.h0 = c.h; c.t = 0; c.fall = 2; c.place = 0; c.active = false; c.lx = c.ax;
+				c.last = -9; c.hops = 0; c.h0 = c.h; c.t = 0; c.fall = 2; c.place = 0; c.active = false; c.lx = c.ax;
 				keep.push(c);
 			}
 			w.list = keep; w.dirty = true;
 		}
-		summit = []; over = null; rock = null; firstAt = 0; nextRock = clock + K.rand(7, 10); round++;
+		summit = []; over = null; rock = null; firstAt = 0; nextRock = clock + K.rand(7, 10) * rockPace; round++;
 	}
 	function caught(t) { return t < 0.45 ? (t / 0.45) * (t / 0.45) : 1 + 0.3 * Math.exp(-6 * (t - 0.45) / 0.55) * Math.sin((t - 0.45) / 0.55 * 9.42); }
 	function update(dt) {

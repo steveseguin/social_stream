@@ -6468,6 +6468,13 @@ async function handleRuntimeMessage(request, sender, sendResponseReal) {
 			if (request.setting === LEGACY_AI_CHATBOT_SETTING_KEY) {
 				request.setting = AI_CHATBOT_SETTING_KEY;
 			}
+			// Each open popup may have an older copy of the other presets.
+			const chatBackgroundEdit = request.setting === "chatPageBackgrounds" && request.type === "textsetting" &&
+				typeof request.chatPreset === "string" && ChatOverlayEditor.supported(request.chatPreset);
+			if (chatBackgroundEdit) {
+				const value = ChatOverlayEditor.pageBackgrounds(request.value)[request.chatPreset];
+				request.value = ChatOverlayEditor.updatePageBackground(settings, request.chatPreset, value);
+			}
 			const typedSetting = typeof request.type === "string" && request.type !== "";
 			if (request.setting === "showtime" && ["param1", "numbersetting", "param30", "numbersetting30"].includes(request.type)) {
 				// Freeze the inherited overlay timing before either control overwrites it.
@@ -6563,6 +6570,9 @@ async function handleRuntimeMessage(request, sender, sendResponseReal) {
 				},
 				function () {
 					const storageError = chrome.runtime.lastError;
+					if (chatBackgroundEdit && !storageError && !isSSAPP) {
+						messagePopup({chatPageBackgrounds: settings.chatPageBackgrounds.textsetting});
+					}
 					sendResponse({
 						state: isExtensionOn,
 						saved: !storageError,

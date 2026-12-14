@@ -85,6 +85,7 @@
 				--member-bgcolor-bubble-odd: #060c16d1;
 
 				--firstime-bgcolor: #976b6b4f;
+				--returning-bgcolor: #14b8a65c;
 
 				--special-bgcolor: #0f2bfd33;
 				--special-bgcolor-odd: #273de433;
@@ -1643,6 +1644,10 @@
 				background-color: var(--firstime-bgcolor);
 			}
 
+			.highlight-chat.returning, .highlight-chat.returning.odd:not(.expand) {
+				background-color: var(--returning-bgcolor);
+			}
+
 			.dono-highlight {
 				background-color: var(--donation-bgcolor);
 			}
@@ -1741,6 +1746,9 @@
 			}
 			body.chatcards .highlight-chat.firsttime {
 				background-image: linear-gradient(var(--firstime-bgcolor), var(--firstime-bgcolor));
+			}
+			body.chatcards .highlight-chat.returning {
+				background-image: linear-gradient(var(--returning-bgcolor), var(--returning-bgcolor));
 			}
 			body.chatcards .highlight-chat.dono-highlight,
 			body.chatcards .highlight-chat.dono-highlight.odd:not(.expand) {
@@ -3960,9 +3968,19 @@
 				// These exact window CustomEvent names are documented OBS obs-browser JS bindings.
 				// They are emitted by OBS, not made-up browser DOM events.
 				window.addEventListener("obsStreamingStarted", function() {
+					if (streamChatters) {
+						streamChatters.clear();
+						chatReloadAt = 0;
+						obsChatStart = Math.round(Date.now() / 1000);
+						try { sessionStorage.setItem("chatStart:" + roomID, obsChatStart); } catch (e) {}
+					}
 					emitObsBrowserSourceEvent("stream_started", "obsStreamingStarted", { outputActive: true });
 				});
 				window.addEventListener("obsStreamingStopped", function() {
+					if (streamChatters) {
+						obsChatStart = 0;
+						try { sessionStorage.removeItem("chatStart:" + roomID); } catch (e) {}
+					}
 					emitObsBrowserSourceEvent("stream_stopped", "obsStreamingStopped", { outputActive: false });
 				});
 				window.addEventListener("obsRecordingStarted", function() {
@@ -4592,6 +4610,39 @@
 				throw new Error('Invalid session ID');
 			}
 			
+			var streamChatters = urlParams.has("returninghighlight") ? new Set() : null;
+			var lastDockChatAt = 0;
+			var obsChatStart = 0;
+			var chatReloadAt = 0;
+			if (streamChatters) {
+				applyHighlightBackgroundColor("returninghighlightcolor", "--returning-bgcolor");
+				// Keep just the stream start across an OBS Dock refresh, never the viewer list.
+				if (window.obsstudio) {
+					try { obsChatStart = Number(sessionStorage.getItem("chatStart:" + roomID)) || 0; } catch (e) {}
+					if (obsChatStart) chatReloadAt = Math.round(Date.now() / 1000);
+				}
+			}
+
+			function highlightReturningChatter(node, data, rawName) {
+				if (!rawName || typeof data.chatmessage !== "string" || !data.chatmessage.trim() || data.event || data.type === "captions" ||
+					data.bot || data.host || data.reflection || data.history || data.replay || data.reload) return;
+
+				var now = Date.now();
+				// Without an OBS start signal, a quiet Dock can span several broadcasts.
+				if (!obsChatStart && now - lastDockChatAt >= 8 * 60 * 60 * 1000) streamChatters.clear();
+				lastDockChatAt = now;
+
+				var id = data.userid != null ? String(data.userid).trim() : "";
+				var key = data.type + (id ? ":id:" + id : ":name:" + String(data.username || rawName).trim().toLowerCase());
+				if (streamChatters.has(key)) return;
+				// Count newcomers too, so their second message cannot get a returning highlight.
+				streamChatters.add(key);
+				if (data.firsttime || !Number.isFinite(data.lastactivity) || data.lastactivity <= 0) return;
+				// Only use stored activity for the time before a refresh. It can include non-chat events.
+				if (obsChatStart && data.lastactivity >= obsChatStart && data.lastactivity <= chatReloadAt) return;
+				node.classList.add("returning");
+			}
+
 			var password = "false";
 			if (urlParams.has("password")) {
 				password = urlParams.get("password") || "false";
@@ -7835,6 +7886,9 @@
 						}
 						// These arrived live while browsing history, even if recentHistory already rendered them.
 						if (node) {
+							if ((msg.firsttime || msg.lastactivity) && streamChatters && !deletedDockMessages.has(msg)) {
+								highlightReturningChatter(node, msg, node.dataset.chatname);
+							}
 							if (showDeleted && deletedDockMessages.has(msg)) markDeletedMessage(node);
 							queueMessageIfRequested(node, node.rawContents);
 						}
@@ -13442,6 +13496,9 @@
 						node.classList.add("member");
 					}
 					
+					if ((data.firsttime || data.lastactivity) && streamChatters && !reloaded && !suppressChatSideEffects) {
+						highlightReturningChatter(node, data, rawName);
+					}
 					if (data.firsttime && highlightFirstTimers) {
 						node.classList.add("firsttime");
 					}

@@ -427,6 +427,24 @@ export const URL_PARAMETER_GROUPS = Object.freeze([
             "description": "Custom first-time chatter row highlight color; 6-digit colors are shown with stronger shading automatically"
           },
           {
+            "key": "returninghighlight",
+            "displayName": "returninghighlight",
+            "aliases": [
+              "returninghighlight"
+            ],
+            "values": "boolean",
+            "description": "Highlight each returning chatter's first message per platform. Requires first-time chatter detection and the local database. Reopen the Dock for a new stream if OBS does not signal the start."
+          },
+          {
+            "key": "returninghighlightcolor",
+            "displayName": "returninghighlightcolor",
+            "aliases": [
+              "returninghighlightcolor"
+            ],
+            "values": "hex/color",
+            "description": "Custom background color for returninghighlight"
+          },
+          {
             "key": "questionhighlightcolor",
             "displayName": "questionhighlightcolor",
             "aliases": [

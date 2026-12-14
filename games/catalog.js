@@ -27,10 +27,38 @@ window.SSNGamesCatalog = [
   {"id":"pixelheroes","title":"Pixel Heroes","category":"Creative","description":"Everyone who chats becomes a pixel-art hero along the bottom of the stream. Chatting earns experience and levels, and when a monster wanders in the whole party piles on.","command":"!attack, !class mage, !jump, !duel","aliases":["gaming","rpg","retro","8-bit","pixel","chat crowd","crowd"],"path":"games/pixelheroes.html","image":"images/games/pixelheroes.jpg","demo":true,"audience":"Solo-friendly"},
   {"id":"botsquad","title":"Bot Squad","category":"Creative","description":"Everyone who chats becomes a little robot along the bottom of the stream, with their own picture on the screen it has for a head. Robots beep, scan, dance and zap each other.","command":"!beep, !scan, !dance, !zap","aliases":["robots","robot","bots","chat crowd","crowd"],"path":"games/botsquad.html","image":"images/games/botsquad.jpg","demo":true,"audience":"Solo-friendly"},
   {"id":"moonwalkers","title":"Moon Walkers","category":"Creative","description":"Everyone who chats becomes a little astronaut bounding along the bottom of the stream in low gravity, with their face in the visor. They flip, float on jetpacks and plant flags.","command":"!flip, !float, !flag, !dance, !bump","aliases":["space","astronaut","moon","chat crowd","crowd"],"path":"games/moonwalkers.html","image":"images/games/moonwalkers.jpg","demo":true,"audience":"Solo-friendly"},
-  {"id":"quiznight","title":"Quiz Night","category":"Puzzle","description":"A quiz show that mixes clue rounds, picture rounds and emoji riddles. The first three chatters to type the answer score, and a top ten is shown between rounds.","command":"Type the answer in chat","aliases":["trivia","quiz","game show"],"path":"games/quiznight.html","image":"images/games/quiznight.jpg","demo":true,"audience":"Solo-friendly"},
-  {"id":"cluedrop","title":"Clue Drop","category":"Puzzle","description":"Four clues come out one at a time, hardest first. The sooner chat works out what they describe, the more the answer is worth.","command":"Type the answer in chat","aliases":["trivia","quiz","riddle","what am i"],"path":"games/cluedrop.html","image":"images/games/cluedrop.jpg","demo":true,"audience":"Solo-friendly"},
-  {"id":"sneakpeek","title":"Sneak Peek","category":"Puzzle","description":"A picture hides behind tiles, a mosaic, a close-up, a spotlight or its own shadow, and clears as the clock runs. Flags and everyday things are built in, or use your own pictures.","command":"Type the answer in chat","aliases":["trivia","quiz","picture","image","flags","flag","pixel"],"path":"games/sneakpeek.html","image":"images/games/sneakpeek.jpg","demo":true,"audience":"Solo-friendly"},
-  {"id":"emojicharades","title":"Emoji Charades","category":"Puzzle","description":"A row of emoji spells out a film, a game, a saying or a word. Type what it says before two other chatters do.","command":"Type the answer in chat","aliases":["trivia","quiz","emoji","movies","rebus"],"path":"games/emojicharades.html","image":"images/games/emojicharades.jpg","demo":true,"audience":"Solo-friendly"},
+  {"id":"quiznight","title":"Quiz Night","category":"Puzzle","description":"A quiz show that mixes clue rounds, picture rounds and emoji riddles. The first three chatters to type the answer score, and a top ten is shown between rounds.","command":"Type the answer in chat","aliases":["trivia","quiz","game show"],"path":"games/quiznight.html","image":"images/games/quiznight.jpg","demo":true,"audience":"Solo-friendly",
+    "options": [
+      ["time","Seconds per round","Auto",5,180],
+      ["grace","Seconds after first correct answer",6,0,30],
+      ["rounds","Rounds",8,2,30],
+      ["level","Difficulty",{"":"Auto","easy":"Easy","medium":"Medium","hard":"Hard"}]
+    ]
+  },
+  {"id":"cluedrop","title":"Clue Drop","category":"Puzzle","description":"Four clues come out one at a time, hardest first. The sooner chat works out what they describe, the more the answer is worth.","command":"Type the answer in chat","aliases":["trivia","quiz","riddle","what am i"],"path":"games/cluedrop.html","image":"images/games/cluedrop.jpg","demo":true,"audience":"Solo-friendly",
+    "options": [
+      ["time","Seconds per round",40,5,180],
+      ["grace","Seconds after first correct answer",6,0,30],
+      ["rounds","Rounds",8,2,30],
+      ["level","Difficulty",{"":"Auto","easy":"Easy","medium":"Medium","hard":"Hard"}]
+    ]
+  },
+  {"id":"sneakpeek","title":"Sneak Peek","category":"Puzzle","description":"A picture hides behind tiles, a mosaic, a close-up, a spotlight or its own shadow, and clears as the clock runs. Flags and everyday things are built in, or use your own pictures.","command":"Type the answer in chat","aliases":["trivia","quiz","picture","image","flags","flag","pixel"],"path":"games/sneakpeek.html","image":"images/games/sneakpeek.jpg","demo":true,"audience":"Solo-friendly",
+    "options": [
+      ["time","Seconds per round",30,5,180],
+      ["grace","Seconds after first correct answer",6,0,30],
+      ["rounds","Rounds",8,2,30],
+      ["level","Difficulty",{"":"Auto","easy":"Easy","medium":"Medium","hard":"Hard"}]
+    ]
+  },
+  {"id":"emojicharades","title":"Emoji Charades","category":"Puzzle","description":"A row of emoji spells out a film, a game, a saying or a word. Type what it says before two other chatters do.","command":"Type the answer in chat","aliases":["trivia","quiz","emoji","movies","rebus"],"path":"games/emojicharades.html","image":"images/games/emojicharades.jpg","demo":true,"audience":"Solo-friendly",
+    "options": [
+      ["time","Seconds per round",28,5,180],
+      ["grace","Seconds after first correct answer",6,0,30],
+      ["rounds","Rounds",8,2,30],
+      ["level","Difficulty",{"":"Auto","easy":"Easy","medium":"Medium","hard":"Hard"}]
+    ]
+  },
   {"id":"pocketheadlines","title":"Pocket Headlines","category":"Creative","description":"Assemble a headline from three columns of words, then vote for the front page.","command":"!write 231, then 1 to 4","path":"games/pocketheadlines.html","image":"images/games/pocketheadlines.jpg","demo":true,"audience":"Solo-friendly"},
   {"id":"backseatmanual","title":"Backseat Manual","category":"Cooperative","description":"The host describes a hidden plate. Viewers use the field guide to set the weather press and print a postcard.","command":"1 to 3 for dials, 4 to print","path":"games/backseatmanual.html","image":"images/games/backseatmanual.jpg","demo":true,"audience":"Host and chat"},
   {"id":"starline","title":"Starline","category":"Puzzle","description":"Trace each edge of a constellation once. Chat chooses the next connected star.","command":"Vote for a numbered star","path":"games/starline.html","image":"images/games/starline.jpg","demo":true,"audience":"Solo-friendly"},
@@ -55,19 +83,43 @@ window.SSNGamesCatalog = [
   {"id":"duel","title":"Duels","category":"Points","description":"One viewer challenges another for loyalty points. An even contest decides it and the winner takes both stakes.","command":"!duel @name 50","path":"games/duel.html","image":"images/games/duel.jpg","demo":true,"audience":"Needs loyalty points"},
   {"id":"snowballfight","title":"Snowball Fight","category":"Teams","description":"Chat splits into two teams behind snow forts at the bottom corners of the stream. Every message throws a snowball, and the first fort knocked down loses the round.","command":"Say anything in chat","path":"games/snowballfight.html","image":"images/games/snowballfight.jpg","demo":true,"audience":"Solo-friendly"},
   {"id":"trimthetree","title":"Trim the Tree","category":"Creative","description":"A holiday tree for the corner of the stream. Everyone who chats hangs a bauble with their own picture, the lights come on as more join in, and tips leave presents underneath.","command":"Say anything in chat","path":"games/trimthetree.html","image":"images/games/trimthetree.jpg","demo":true,"audience":"Solo-friendly"},
-  {"id":"fourinarow","title":"Four in a Row","category":"Teams","description":"Chat splits into two teams that take turns voting for a column. The piece that drops wears a chatter's picture, and the first team to line up four wins.","command":"1 to 7","path":"games/fourinarow.html","image":"images/games/fourinarow.jpg","demo":true,"audience":"Solo-friendly"},
+  {"id":"fourinarow","title":"Four in a Row","category":"Teams","description":"Chat splits into two teams that take turns voting for a column. The piece that drops wears a chatter's picture, and the first team to line up four wins.","command":"1 to 7","path":"games/fourinarow.html","image":"images/games/fourinarow.jpg","demo":true,"audience":"Solo-friendly",
+    "options": [
+      ["turn","Seconds per turn",10,4,60]
+    ]
+  },
   {"id":"musicalchairs","title":"Musical Chairs","category":"Party","description":"Walk round the chairs while the record plays, then type anything the moment it stops to grab a seat. Fewer chairs every round, and the last chatter sitting wins.","command":"!join","path":"games/musicalchairs.html","image":"images/games/musicalchairs.jpg","demo":true,"audience":"2+ chatters"},
   {"id":"redlightgreenlight","title":"Red Light, Green Light","category":"Party","description":"A race along the bottom of the stream. Every message on a green light is a step forward; a message on red sends you tumbling back.","command":"Say anything in chat","path":"games/redlightgreenlight.html","image":"images/games/redlightgreenlight.jpg","demo":true,"audience":"Solo-friendly"},
-  {"id":"guessthesketch","title":"Guess the Sketch","category":"Puzzle","description":"Guess the object as a pencil draws it on a corner sketchpad. The first correct guess signs the page.","command":"Type the object in chat","aliases":["drawing","doodle"],"path":"games/guessthesketch.html","image":"images/games/guessthesketch.jpg","demo":true,"audience":"Solo-friendly"},
+  {"id":"guessthesketch","title":"Guess the Sketch","category":"Puzzle","description":"Guess the object as a pencil draws it on a corner sketchpad. The first correct guess signs the page.","command":"Type the object in chat","aliases":["drawing","doodle"],"path":"games/guessthesketch.html","image":"images/games/guessthesketch.jpg","demo":true,"audience":"Solo-friendly",
+    "options": [
+      ["drawtime","Seconds to draw",20,5,90]
+    ]
+  },
   {"id":"christmasmouse","title":"Christmas Mouse","category":"Show","description":"A scarf-wearing mouse visits the corner to fix a loose Christmas light. Call it back with !visit.","command":"!visit","aliases":["winter"],"path":"games/christmasmouse.html","image":"images/games/christmasmouse.jpg","demo":true,"audience":"Solo-friendly"},
   {"id":"cranberryturkey","title":"Cranberry Turkey","category":"Show","description":"A turkey sneaks into the corner, steals a cranberry and backs away. Call it back with !visit.","command":"!visit","aliases":["thanksgiving","autumn","fall"],"path":"games/cranberryturkey.html","image":"images/games/cranberryturkey.jpg","demo":true,"audience":"Solo-friendly"},
   {"id":"lastballoon","title":"Last Balloon","aliases":["hangman","hang man"],"category":"Puzzle","description":"Guess the hidden word one letter at a time. Every wrong letter pops a balloon, and when the last one goes the chatter holding on gets dunked.","command":"A letter, or the whole word","path":"games/lastballoon.html","image":"images/games/lastballoon.jpg","demo":true,"audience":"Solo-friendly"},
   {"id":"grandprix","title":"Chat Grand Prix","category":"Party","description":"One lap of a circuit that fills the scene. Every chat message, emote, !boost or donation is a burst of speed for your car, and the first to the points target takes the flag.","command":"Say anything in chat","path":"games/grandprix.html","image":"images/games/grandprix.jpg","demo":true,"audience":"Solo-friendly"},
-  {"id":"marblerace","title":"Marble Race","category":"Party","description":"Join with one command and watch your marble, wearing your picture, race everyone else down a new obstacle course every time.","command":"!play","path":"games/marblerace.html","image":"images/games/marblerace.jpg","demo":true,"audience":"2+ chatters"},
+  {"id":"marblerace","title":"Marble Race","category":"Party","description":"Join with one command and watch your marble, wearing your picture, race everyone else down a new obstacle course every time.","command":"!play","path":"games/marblerace.html","image":"images/games/marblerace.jpg","demo":true,"audience":"2+ chatters",
+    "options": [
+      ["lobby","Seconds to join",25,10,120],
+      ["max","Max players",60,10,100]
+    ]
+  },
   {"id":"streamboss","title":"Stream Boss","category":"Cooperative","description":"Every message chips at the boss, tips and subs hit hard, and whoever lands the final blow becomes the next boss.","command":"Say anything in chat","path":"games/streamboss.html","image":"images/games/streamboss.jpg","demo":true,"audience":"Solo-friendly"},
-  {"id":"trivia","title":"Trivia","category":"Puzzle","description":"A quiz show with ten question packs or your own questions. Fastest correct answers climb the board.","command":"a, b, c or d","path":"games/trivia.html","image":"images/games/trivia.jpg","demo":true,"audience":"Solo-friendly"},
+  {"id":"trivia","title":"Trivia","category":"Puzzle","description":"A quiz show with ten question packs or your own questions. Fastest correct answers climb the board.","command":"a, b, c or d","path":"games/trivia.html","image":"images/games/trivia.jpg","demo":true,"audience":"Solo-friendly",
+    "options": [
+      ["time","Seconds to answer",20,8,60],
+      ["rounds","Rounds",10,3,30],
+      ["pack","Question pack",{"":"All packs","general":"General","science":"Science","geography":"Geography","history":"History","movies":"Movies","music":"Music","gaming":"Gaming","animals":"Animals","food":"Food","sports":"Sports"}]
+    ]
+  },
   {"id":"streambingo","title":"Stream Bingo","category":"Cooperative","description":"A shared card of things that might happen on stream. Chat calls a square when it happens; a full line is a bingo.","command":"1 to 25","path":"games/streambingo.html","image":"images/games/streambingo.jpg","demo":true,"audience":"3+ chatters"},
-  {"id":"cliffclimb","title":"Cliff Climb","category":"Party","description":"Every message is a hop up the cliff. The race runs up the two sides of the screen and leaves the middle clear.","command":"Say anything in chat","path":"games/cliffclimb.html","image":"images/games/cliffclimb.jpg","demo":true,"audience":"2+ chatters"},
+  {"id":"cliffclimb","title":"Cliff Climb","category":"Party","description":"Every message is a hop up the cliff. The race runs up the two sides of the screen and leaves the middle clear.","command":"Say anything in chat","path":"games/cliffclimb.html","image":"images/games/cliffclimb.jpg","demo":true,"audience":"2+ chatters",
+    "options": [
+      ["goal","Hops to win",20,8,60],
+      ["hopcooldown","Seconds between hops",0.8,0.8,8,0.1]
+    ]
+  },
   {"id":"chatcrowd","title":"Chat Crowd","category":"Creative","description":"Everyone who chats becomes a little character with their own picture, strolling along the bottom of the stream and reacting when they talk.","command":"!jump, !wave, !dance, !hug, !duel","path":"games/chatcrowd.html","image":"images/games/chatcrowd.jpg","demo":true,"audience":"Solo-friendly"},
   {"id":"rollcall","title":"Roll Call","category":"Show","description":"A starting-soon countdown where everyone who says hello lands on a growing wall of faces.","command":"Say anything in chat","path":"games/rollcall.html","image":"images/games/rollcall.jpg","demo":true,"audience":"Solo-friendly"},
   {"id":"aquarium","title":"Chat Aquarium","category":"Show","description":"A calm break screen: every chatter is a fish with their own picture, and a tip drops treasure for the whole tank.","command":"Say anything in chat","path":"games/aquarium.html","image":"images/games/aquarium.jpg","demo":true,"audience":"Solo-friendly"},

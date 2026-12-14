@@ -92,6 +92,21 @@ var ChatOverlayEditor = (function () {
         return typeof value === "string" && (value === "transparent" || /^[0-9a-f]{8}$/i.test(value));
     }
 
+    function pageBackgrounds(stored) {
+        try {
+            var values = JSON.parse(stored || "{}");
+            if (values && typeof values === "object" && !Array.isArray(values)) return values;
+        } catch (_) {}
+        return {};
+    }
+
+    function updatePageBackground(current, path, value) {
+        var backgrounds = pageBackgrounds(current.chatPageBackgrounds && current.chatPageBackgrounds.textsetting);
+        if (validBackground(value)) backgrounds[path] = value;
+        else delete backgrounds[path];
+        return JSON.stringify(backgrounds);
+    }
+
     // The default makes no change, including to older links with a chroma key.
     function background(params, value) {
         if (params.has("chatpagebg")) {
@@ -157,10 +172,7 @@ var ChatOverlayEditor = (function () {
         var installed = chatOverlayFonts.indexOf(font) === -1;
         put("fontfamily", installed ? "optionparam30" : "textparam30", "");
         put("fontfamily", installed ? "textparam30" : "optionparam30", font);
-        var backgrounds = JSON.parse(current.chatPageBackgrounds && current.chatPageBackgrounds.textsetting || "{}");
-        if (page) backgrounds[path] = page;
-        else delete backgrounds[path];
-        put("chatPageBackgrounds", "textsetting", JSON.stringify(backgrounds));
+        put("chatPageBackgrounds", "textsetting", updatePageBackground(current, path, page));
 
         function control(input) {
             var type = input.dataset.param30 ? "param30" : input.dataset.optionparam30 ? "optionparam30" : "textparam30";
@@ -212,5 +224,6 @@ var ChatOverlayEditor = (function () {
     }
 
     return { normalizeSpotlight: normalizeSpotlight, selectValue: selectValue, allowFraction: allowFraction, spotlightCurrency: spotlightCurrency,
+        pageBackgrounds: pageBackgrounds, updatePageBackground: updatePageBackground,
         popupChanges: popupChanges, parseLink: parseLink, validBackground: validBackground, supported: supported, settings: settings, background: background, controls: controls, openGameplay: openGameplay };
 })();

@@ -5243,6 +5243,14 @@ details.wrapper[open] > .collapsible-text {
                                     </label>
                                     <span data-translate="no-background-shading-for-firsttimers">⭕🌿 No background shading for first-time chatters </span>
                                 </div>
+                                <div title="Highlight each returning chatter's first message per stream. Outside OBS, reopen the Dock for each stream. Requires first-time chatter detection and the local database." data-keywords="returning chatter welcome back first message stream highlight shading">
+                                    <label class="switch">
+                                        <input type="checkbox" data-param1="returninghighlight" aria-labelledby="returningHighlightLabel" />
+                                        <span class="slider round"></span>
+                                    </label>
+                                    <span class="popup-control-icon" aria-hidden="true">👋</span><span id="returningHighlightLabel">Highlight returning chatters</span>
+                                    <a href="#" id="enableReturningHighlightRequirements" class="lightblue" hidden>Enable detection and database</a>
+                                </div>
                                 <div>
                                     <label class="switch">
                                         <input type="checkbox" data-param1="nodonohighlight" />
@@ -5279,6 +5287,13 @@ details.wrapper[open] > .collapsible-text {
 											<label id="dock_firsttime_highlight_color_label" for="dock_firsttime_highlight_color"><span class="popup-control-icon" aria-hidden="true">🎨</span>First-time chatter highlight color</label>
 										</div>
 										<input type="color" aria-labelledby="dock_firsttime_highlight_color_label" data-color="dock_firsttime_highlight_color" id="dock_firsttime_highlight_color_palette" class="colorPicker" />
+									</div>
+									<div class="colorInputRow">
+										<div class="textInputContainer">
+											<input type="text" id="dock_returning_highlight_color" class="textInput instant" autocomplete="off" placeholder="e.g. #14b8a6" data-textparam1="returninghighlightcolor" data-palette="dock_returning_highlight_color_palette" />
+											<label id="dock_returning_highlight_color_label" for="dock_returning_highlight_color"><span class="popup-control-icon" aria-hidden="true">🎨</span>Returning chatter highlight color</label>
+										</div>
+										<input type="color" aria-labelledby="dock_returning_highlight_color_label" data-color="dock_returning_highlight_color" id="dock_returning_highlight_color_palette" class="colorPicker" value="#14b8a6" />
 									</div>
 									<div class="colorInputRow">
 										<div class="textInputContainer">
@@ -19609,12 +19624,12 @@ details.wrapper[open] > .collapsible-text {
         <script src="shared/captions/languages.js"></script>
         <script src="shared/config/chat-overlay-timing.js"></script>
         <script src="shared/config/chat-overlay-fonts.js"></script>
-        <script src="shared/config/chat-overlay-editor.js?v=5"></script>
+        <script src="shared/config/chat-overlay-editor.js?v=6"></script>
         <script src="js/reaction-count.js?v=7a4b2f24cc07"></script>
-        <script src="games/catalog.js?v=9f65f42cd6d4"></script>
+        <script src="games/catalog.js?v=gameoptions1"></script>
         <script src="games/stream-packs.js"></script>
         <script src="shared/tts/compact-voices.js"></script>
-        <script type="text/javascript" src="popup.js?v=chat8"></script>
+        <script type="text/javascript" src="popup.js?v=gameoptions1"></script>
         <script src="shared/config/source-icons.js"></script>
         <script src="shared/config/source-icon-picker.js"></script>
         <script src="js/popup-capture-reminder.js"></script>
