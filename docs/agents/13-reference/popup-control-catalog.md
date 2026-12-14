@@ -4,6 +4,17 @@
 
 Search for the label or the exact key. The section is the menu's `data-panel-section`. Each binding is an attribute on the control in [popup.html](../../../popup.html), shown without the `data-` prefix. The target is the control's named destination or the numbered destination from `getTargetMap()` in [popup.js](../../../popup.js). Some controls save a setting and also change an overlay link. Copy the updated link into OBS when changing a URL option.
 
+In **Interactive Games > [Game Options](../../chat-games.html#game-timing)**, the following controls use `optionparam20`. The popup saves each setting with its game name, so `trivia-time` and `cluedrop-time` both use `time` in their own OBS links.
+
+| Game | Control and URL option |
+| --- | --- |
+| Trivia | Seconds to answer (`time`), Rounds (`rounds`), Question pack (`pack`) |
+| Clue Drop, Quiz Night, Sneak Peek, Emoji Charades | Seconds per round (`time`), Seconds after first correct answer (`grace`), Rounds (`rounds`), Difficulty (`level`) |
+| Four in a Row | Seconds per turn (`turn`) |
+| Guess the Sketch | Seconds to draw (`drawtime`) |
+| Marble Race | Seconds to join (`lobby`), Max players (`max`) |
+| Cliff Climb | Hops to win (`goal`), Seconds between hops (`hopcooldown`) |
+
 Under **Interactive Games > Retro arcade**, use Game Options for seconds per vote in Turbo Bluff (`lanevote`), per cast in Echo Keep (`casttime`) or per game in Honeycomb Pinball (`tabletime`). [Chat and host controls](../../chat-games.html#retro-arcade).
 
 In **Interactive Games**, choose [Pixel Pals](../../chat-games.html#pixel-pals) and open Game Options. Walking chat characters sets admission (`crowd`) and minutes before leaving (`idle`). Theme (`theme`), Ground (`street`), Names (`names`), Avatar size (`scale`) and Max avatars (`max`) use `optionparam20`. Disable automatic play uses `param20` (`noauto`). Use Custom sprites (`sprites`) for 8-bit and Poly 64 or Character pack (`palpack`) for Nintendo NES, Nintendo 64 and Crossover Arcade. Console controls include scenery, walking speed, bottom offset, bubbles, platform icons, name color, tip threshold, power-up duration, reward events, command permissions and frame rate. Share the [character picker](../../pixel-pals.html) for the selected theme.

@@ -33,10 +33,36 @@
 	var processedRows = new WeakSet();
 	var rowSelector = '[id^="chat-message-"], ' + tipSelector;
 	var viewerRequest = null;
+	var clockRequest = null;
 
 	function viewerChannel() {
 		var match = location.pathname.match(/^\/([^/]+)(?:\/chat)?\/?$/);
 		try { return match ? decodeURIComponent(match[1]) : ""; } catch (e) { return ""; }
+	}
+
+	// Altstream dates incoming chat on the server but echoes our own posts using the PC clock.
+	function checkChatClock() {
+		var username = viewerChannel();
+		if (!username) return;
+		var xhr = new XMLHttpRequest();
+		xhr.open("HEAD", "/api/chat?channel=" + encodeURIComponent(username) + "&limit=1");
+		xhr.setRequestHeader("Cache-Control", "no-cache");
+		xhr.timeout = 5000;
+		var requestedAt = Date.now();
+		xhr.onloadend = function () {
+			if (clockRequest !== xhr) return;
+			clockRequest = null;
+			if (xhr.status === 200) {
+				var serverTime = Date.parse(xhr.getResponseHeader("Date"));
+				// Compare at the request midpoint, allowing for the Date header's one-second precision.
+				var midpoint = (requestedAt + Date.now()) / 2;
+				var ahead = Math.floor(midpoint / 1000) * 1000 - serverTime;
+				if (Number.isFinite(ahead) && ahead > 1000) startedAt -= ahead;
+			}
+			scanMessages(false);
+		};
+		clockRequest = xhr;
+		xhr.send();
 	}
 
 	function checkViewers() {
@@ -235,6 +261,8 @@
 			var id = row.id || (nativeMessage ? "chat-message-" + nativeMessage.id : "");
 			if (!id || seen.has(id)) return;
 			var sentAt = nativeMessage && typeof nativeMessage.sentAt === "number" && Number.isFinite(nativeMessage.sentAt) ? nativeMessage.sentAt : null;
+			// Recheck apparent history once we know whether the PC clock is fast.
+			if (clockRequest && !skipAll && isExtensionOn && sentAt !== null && sentAt < startedAt) return;
 			if (skipAll || !isExtensionOn || (sentAt !== null ? sentAt < startedAt : history)) remember(row, id);
 			else if (row.matches(tipSelector)) processTip(row, nativeMessage, id);
 			else processMessage(row, nativeMessage);
@@ -247,6 +275,7 @@
 		if (nextChannel !== channel) {
 			channel = nextChannel;
 			startedAt = Math.floor(Date.now() / 1000) * 1000;
+			if (clockRequest) { clockRequest.onloadend = null; clockRequest.abort(); clockRequest = null; }
 			if (viewerRequest) { viewerRequest.abort(); viewerRequest = null; }
 			checkViewers();
 			seen.clear();
@@ -261,6 +290,7 @@
 		if (observer) observer.disconnect();
 		container = next;
 		if (!container) return;
+		if (!initialized) checkChatClock();
 		// Skip the history already displayed when the chat opens.
 		scanMessages(!initialized);
 		initialized = true;

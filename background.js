@@ -6469,11 +6469,13 @@ async function handleRuntimeMessage(request, sender, sendResponseReal) {
 				request.setting = AI_CHATBOT_SETTING_KEY;
 			}
 			// Each open popup may have an older copy of the other presets.
-			const chatBackgroundEdit = request.setting === "chatPageBackgrounds" && request.type === "textsetting" &&
-				typeof request.chatPreset === "string" && ChatOverlayEditor.supported(request.chatPreset);
-			if (chatBackgroundEdit) {
+			let chatBackgroundEdit;
+			if (request.setting === "chatPageBackgrounds" && request.type === "textsetting" &&
+				typeof request.chatPreset === "string" && ChatOverlayEditor.supported(request.chatPreset)) {
 				const value = ChatOverlayEditor.pageBackgrounds(request.value)[request.chatPreset];
-				request.value = ChatOverlayEditor.updatePageBackground(settings, request.chatPreset, value);
+				const stored = settings.chatPageBackgrounds && settings.chatPageBackgrounds.textsetting;
+				request.value = ChatOverlayEditor.updatePageBackground(stored, request.chatPreset, value);
+				chatBackgroundEdit = {path: request.chatPreset, value: value || ""};
 			}
 			const typedSetting = typeof request.type === "string" && request.type !== "";
 			if (request.setting === "showtime" && ["param1", "numbersetting", "param30", "numbersetting30"].includes(request.type)) {
@@ -6571,7 +6573,7 @@ async function handleRuntimeMessage(request, sender, sendResponseReal) {
 				function () {
 					const storageError = chrome.runtime.lastError;
 					if (chatBackgroundEdit && !storageError && !isSSAPP) {
-						messagePopup({chatPageBackgrounds: settings.chatPageBackgrounds.textsetting});
+						messagePopup({chatBackgroundEdit});
 					}
 					sendResponse({
 						state: isExtensionOn,
@@ -22448,7 +22450,8 @@ function buildFakeHypeTrainMeta() {
 	var expiresAt = new Date(now.getTime() + 2 * 60 * 1000);
 	return {
 		phase: "progress",
-		id: "fake-hype-train",
+		id: "fake-hype-train-" + now.getTime() + "-" + fakeMetaInt(0, 999999),
+		testMessage: true,
 		broadcasterUserId: "123456",
 		broadcasterUserLogin: "channel_login",
 		broadcasterUserName: "Channel Name",

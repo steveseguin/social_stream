@@ -205,7 +205,7 @@
                 }
                 // The chat window's transparency flag must never change the main dock.
                 if (params.has('transparent') && ChatOverlayEditor.supported(group.target.value)) {
-                    if (!page) warn(group.prefix + 'Keep the original link for its transparent window setting.');
+                    if (!ChatOverlayEditor.needsTransparentWindow(page)) warn(group.prefix + 'Keep the original link for its transparent window setting.');
                     used.add('transparent');
                 }
             }

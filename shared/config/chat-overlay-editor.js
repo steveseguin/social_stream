@@ -100,11 +100,15 @@ var ChatOverlayEditor = (function () {
         return {};
     }
 
-    function updatePageBackground(current, path, value) {
-        var backgrounds = pageBackgrounds(current.chatPageBackgrounds && current.chatPageBackgrounds.textsetting);
+    function updatePageBackground(stored, path, value) {
+        var backgrounds = pageBackgrounds(stored);
         if (validBackground(value)) backgrounds[path] = value;
         else delete backgrounds[path];
         return JSON.stringify(backgrounds);
+    }
+
+    function needsTransparentWindow(value) {
+        return validBackground(value) && (value === "transparent" || value.slice(-2).toLowerCase() !== "ff");
     }
 
     // The default makes no change, including to older links with a chroma key.
@@ -115,7 +119,7 @@ var ChatOverlayEditor = (function () {
         }
         if (!validBackground(value)) return;
         params.set("chatpagebg", value);
-        if (value === "transparent" || value.slice(-2) !== "ff") params.set("transparent", "");
+        if (needsTransparentWindow(value)) params.set("transparent", "");
     }
 
     function controls(mode, color, opacity, value, change) {
@@ -172,7 +176,7 @@ var ChatOverlayEditor = (function () {
         var installed = chatOverlayFonts.indexOf(font) === -1;
         put("fontfamily", installed ? "optionparam30" : "textparam30", "");
         put("fontfamily", installed ? "textparam30" : "optionparam30", font);
-        put("chatPageBackgrounds", "textsetting", updatePageBackground(current, path, page));
+        put("chatPageBackgrounds", "textsetting", updatePageBackground(current.chatPageBackgrounds && current.chatPageBackgrounds.textsetting, path, page));
 
         function control(input) {
             var type = input.dataset.param30 ? "param30" : input.dataset.optionparam30 ? "optionparam30" : "textparam30";
@@ -224,6 +228,6 @@ var ChatOverlayEditor = (function () {
     }
 
     return { normalizeSpotlight: normalizeSpotlight, selectValue: selectValue, allowFraction: allowFraction, spotlightCurrency: spotlightCurrency,
-        pageBackgrounds: pageBackgrounds, updatePageBackground: updatePageBackground,
+        pageBackgrounds: pageBackgrounds, updatePageBackground: updatePageBackground, needsTransparentWindow: needsTransparentWindow,
         popupChanges: popupChanges, parseLink: parseLink, validBackground: validBackground, supported: supported, settings: settings, background: background, controls: controls, openGameplay: openGameplay };
 })();

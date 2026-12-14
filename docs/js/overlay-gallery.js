@@ -43,6 +43,8 @@
     if (imported && card === imported.card && imported.host) url.host = imported.host;
     if (card.customSettings) url.search = card.customSettings.toString();
     if (card.liveSettings) {
+      // Retain an explicit window flag from the pasted link only once.
+      if (card.liveSettings.has('transparent')) url.searchParams.delete('transparent');
       card.liveSettings.forEach(function (value, key) { url.searchParams.append(key, value); });
     }
     url.searchParams.set('session', session.value.trim());
@@ -530,7 +532,8 @@
       var live = new URLSearchParams();
       saved.forEach(function (value, key) {
         if (['session', 'room', 'password', 'preview', 'demo'].indexOf(key) !== -1) return;
-        if (!display.has(key) && !(key === 'transparent' && display.has('chatpagebg'))) live.append(key, value);
+        if (key === 'transparent' && ChatOverlayEditor.needsTransparentWindow(display.get('chatpagebg'))) return;
+        if (!display.has(key)) live.append(key, value);
       });
       card.editSettings = null;
       // An imported URL already includes its preset flags, including any explicit value for ultra.

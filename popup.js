@@ -150,6 +150,45 @@ function showCompactTtsVoices(provider, suffix) {
 }
 
 setupCompactTtsVoices();
+
+// Use the gallery's fields, with a separate saved setting for each game that uses time, goal, etc.
+function setupGameOptions() {
+	const group = document.querySelector('#games-options-wrapper .options_group.games');
+	if (!group || !window.SSNGamesCatalog) return;
+	window.SSNGamesCatalog.forEach(function(game) {
+		if (!game.options) return;
+		const section = document.createElement('div');
+		section.className = 'game-config-section';
+		section.id = game.id + '-config';
+		section.style.display = 'none';
+		game.options.forEach(function([key, text, fallback, min, max, step]) {
+			const row = document.createElement('div');
+			row.className = 'textInputContainer';
+			const label = document.createElement('label');
+			label.textContent = text;
+			const choices = typeof fallback === 'object';
+			const field = document.createElement(choices ? 'select' : 'input');
+			field.className = 'textInput';
+			field.id = label.htmlFor = game.id + '-' + key;
+			field.dataset.optionparam20 = field.id;
+			field.dataset.gameParam = key;
+			if (choices) {
+				Object.keys(fallback).forEach(value => field.add(new Option(fallback[value], value)));
+			} else {
+				field.type = 'number';
+				field.min = min;
+				field.max = max;
+				field.placeholder = fallback;
+				if (step) field.step = step;
+			}
+			row.append(label, field);
+			section.appendChild(row);
+		});
+		group.appendChild(section);
+	});
+}
+setupGameOptions();
+
 document.querySelectorAll("select[data-overlay-fonts]").forEach(function (select) {
     const picks = select.id === "captions-font-family" || select.id === "poll-font-family"
         ? ["Atkinson Hyperlegible", "Open Sans", "Roboto"]
@@ -1659,7 +1698,7 @@ function getTranslation(key, value=false){
 function translatePopupAttribute(ele, attribute, values) {
 	if (!ele[attribute]) return;
 	// A game's numeric default (e.g. 25) can also be an unrelated translation key (2.5).
-	if (attribute === "placeholder" && ele.dataset.gameParam && ele.type === "number") return;
+	if (attribute === "placeholder" && (ele.dataset.gameParam || ele.id === "grandprix-goal") && isFinite(ele.placeholder)) return;
 	var saved = ele._popupTranslationAttributes || (ele._popupTranslationAttributes = {});
 	var item = saved[attribute];
 	if (!item || ele[attribute] !== item.value) {
@@ -4793,6 +4832,20 @@ function chatPageBackgrounds() {
   return ChatOverlayEditor.pageBackgrounds(stored.value);
 }
 
+function setChatPageBackground(path, value, save) {
+  var stored = document.getElementById("chat-page-backgrounds");
+  if (!stored || !ChatOverlayEditor.supported(path)) return;
+  var next = ChatOverlayEditor.updatePageBackground(stored.value, path, value);
+  var changed = stored.value !== next;
+  stored.value = next;
+  if (save) {
+    chrome.runtime.sendMessage({
+      cmd: "saveSetting", setting: stored.dataset.textsetting, type: "textsetting", value: next, chatPreset: path
+    }, function () {});
+  }
+  if (changed && path === getSelectedChatOverlayTemplatePath()) syncChatOverlayTemplateLinkFromDock();
+}
+
 function syncChatPresetTools(path, configId) {
   var supported = ChatOverlayEditor.supported(path);
   var limits = {
@@ -4824,19 +4877,9 @@ function syncChatPresetTools(path, configId) {
   var group = document.getElementById("chat-background-settings");
   group.hidden = !supported;
   if (!supported) return;
-  var stored = document.getElementById("chat-page-backgrounds");
-  var values = chatPageBackgrounds();
   ChatOverlayEditor.controls(document.getElementById("chat-page-mode"), document.getElementById("chat-page-color"),
-    document.getElementById("chat-page-opacity"), values[path], function (value, save) {
-      if (value) values[path] = value;
-      else delete values[path];
-      stored.value = JSON.stringify(values);
-      if (save) {
-        chrome.runtime.sendMessage({
-          cmd: "saveSetting", setting: stored.dataset.textsetting, type: "textsetting", value: stored.value, chatPreset: path
-        }, function () {});
-      }
-      syncChatOverlayTemplateLinkFromDock();
+    document.getElementById("chat-page-opacity"), chatPageBackgrounds()[path], function (value, save) {
+      setChatPageBackground(path, value, save);
     });
 }
 
@@ -10904,6 +10947,23 @@ function buildMultiAlertPreviewDescriptor(category, amount) {
 }
 
 function buildTestAlertPayload(category, overrides = {}) {
+    if (category === 'hype') {
+        return {
+            type: 'twitch',
+            event: 'hype_train',
+            meta: {
+                id: nextOverlayPreviewId('test-hype'),
+                testMessage: true,
+                phase: 'progress',
+                level: 3,
+                progress: 120,
+                goal: 400,
+                total: 1320,
+                trainType: 'regular'
+            }
+        };
+    }
+
     const payloads = {
         like: {
             type: 'tiktok',
@@ -11707,17 +11767,11 @@ try {
 				handleSpotifyAuthResultFromBackground(request.forPopup.spotifyAuthResult);
 			}
 
-			if ((request.forPopup.chatPresetApplied || request.forPopup.chatPageBackgrounds) &&
+			const edit = request.forPopup.chatBackgroundEdit;
+			if ((request.forPopup.chatPresetApplied || edit) &&
 				(ssapp || (sender && sender.url && sender.url.split("?")[0] === chrome.runtime.getURL("background.html")))) {
-				if (request.forPopup.chatPresetApplied) {
-					showAppliedChatPreset(request.forPopup.chatPresetApplied);
-				} else {
-					const stored = document.getElementById("chat-page-backgrounds");
-					if (stored && stored.value !== request.forPopup.chatPageBackgrounds) {
-						stored.value = request.forPopup.chatPageBackgrounds;
-						syncChatOverlayTemplateLinkFromDock();
-					}
-				}
+				if (edit) setChatPageBackground(edit.path, edit.value, false);
+				else showAppliedChatPreset(request.forPopup.chatPresetApplied);
 			}
             if (request.forPopup.settingsImported) {
 				sendResponse({status: "Reloading popup after settings import"});
@@ -14351,7 +14405,6 @@ document.addEventListener("DOMContentLoaded", async function(event) {
             }
         });
     });
-    setupGameOptions();
     setupPopupPanelEditor();
     setupPopupTabs();
     reorderGlobalSettingsSections();
@@ -16871,43 +16924,6 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 		});
 	}
 
-	// Use the gallery's fields, with a separate saved setting for each game that uses time, goal, etc.
-	function setupGameOptions() {
-		const group = document.querySelector('#games-options-wrapper .options_group.games');
-		if (!group || !window.SSNGamesCatalog) return;
-		window.SSNGamesCatalog.forEach(function(game) {
-			if (!game.options) return;
-			const section = document.createElement('div');
-			section.className = 'game-config-section';
-			section.id = game.id + '-config';
-			section.style.display = 'none';
-			game.options.forEach(function([key, text, fallback, min, max, step]) {
-				const row = document.createElement('div');
-				row.className = 'textInputContainer';
-				const label = document.createElement('label');
-				label.textContent = text;
-				const choices = typeof fallback === 'object';
-				const field = document.createElement(choices ? 'select' : 'input');
-				field.className = 'textInput';
-				field.id = label.htmlFor = game.id + '-' + key;
-				field.dataset.optionparam20 = field.id;
-				field.dataset.gameParam = key;
-				if (choices) {
-					Object.keys(fallback).forEach(value => field.add(new Option(fallback[value], value)));
-				} else {
-					field.type = 'number';
-					field.min = min;
-					field.max = max;
-					field.placeholder = fallback;
-					if (step) field.step = step;
-				}
-				row.append(label, field);
-				section.appendChild(row);
-			});
-			group.appendChild(section);
-		});
-	}
-
 	// Keep the native selector as the source of the link and Game Options.
 	// Browsing only changes the preview until a row is chosen.
 	function setupGamePicker(select) {
@@ -16977,16 +16993,25 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 			description.textContent = entry.option.title || game.description;
 			command.classList.toggle('chat-example', game.category !== 'Points');
 			command.textContent = game.category === 'Points' ? 'Run from Giveaway Options.' : game.command || '';
+			updateGameDemo(game);
+		}
+
+		function updateGameDemo(game) {
 			demo.hidden = !game.demo;
-			if (game.demo) {
-				const preview = new URLSearchParams();
-				if (game.options) {
-					document.getElementById(game.id + '-config').querySelectorAll('[data-game-param]').forEach(function(field) {
-						if (field.value && field.checkValidity()) preview.set(field.dataset.gameParam, field.value);
-					});
-				}
-				demo.href = game.path + '?demo' + (preview.toString() ? '&' + preview : '');
-			} else demo.removeAttribute('href');
+			if (!game.demo) {
+				demo.removeAttribute('href');
+				return;
+			}
+			const params = new URLSearchParams();
+			if (game.options || game.id === 'grandprix') {
+				const section = document.getElementById(game.id + '-config');
+				section.querySelectorAll('[data-optionparam20]').forEach(function(field) {
+					if (field.value && field.validity.valid) params.set(field.dataset.gameParam || field.dataset.optionparam20, field.value);
+				});
+			}
+			const query = params.toString();
+			demo.href = game.path + '?demo' + (query ? '&' + query : '');
+			if (game.id === 'grandprix') document.getElementById('grandprix-preview').href = demo.href;
 		}
 		shot.onerror = () => { shot.parentElement.hidden = true; };
 
@@ -17093,8 +17118,25 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 			}
 		});
 		document.getElementById('games-options-wrapper').addEventListener('input', function(event) {
-			if (event.target.dataset.gameParam) showPreview(entries[select.selectedIndex]);
+			if (event.target.dataset.gameParam || event.target.closest('#grandprix-config')) {
+				const game = catalog.get(select.value);
+				if (game) updateGameDemo(game);
+			}
 		});
+		// A rejected edit leaves the last valid link intact. Don't copy or launch it as the new one.
+		picker.closest('.link').addEventListener('click', function(event) {
+			if (!event.target.closest('[data-copy], #gameslink, #game-demo')) return;
+			const game = catalog.get(select.value);
+			if (!game || !game.options) return;
+			if (event.target.closest('#game-demo') && active && active.game !== game) return;
+			const invalid = document.getElementById(game.id + '-config').querySelector('[data-game-param]:invalid');
+			if (!invalid) return;
+			event.preventDefault();
+			event.stopPropagation();
+			const toggle = document.getElementById('wrapper-games-general-options');
+			if (!toggle.checked) toggle.click();
+			invalid.reportValidity();
+		}, true);
 		select.addEventListener('change', () => browse(false));
 		select.addEventListener('focus', () => {
 			if (!filters.hidden) browse(false);
@@ -17161,15 +17203,6 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 			});
 			crowdConfig.addEventListener('input', updatePalsPreview);
 		}
-		const raceConfig = document.getElementById('grandprix-config');
-		function updateRacePreview() {
-			const preview = new URL('games/grandprix.html?demo', location.href);
-			raceConfig.querySelectorAll('[data-optionparam20]').forEach(function(field) {
-				if (field.value && field.checkValidity()) preview.searchParams.set(field.dataset.optionparam20, field.value);
-			});
-			document.getElementById('grandprix-preview').href = preview.href;
-		}
-		if (raceConfig) raceConfig.addEventListener('input', updateRacePreview);
 		openGameSearch = setupGamePicker(gamesSelector);
 		gamesSelector.addEventListener('change', function() {
 			const overlayDiv = document.getElementById('games');
@@ -17247,7 +17280,6 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 				applyCheckedGameParams(crowdConfig);
 				updatePalsPreview();
 			}
-			if (raceConfig && configSection === raceConfig) updateRacePreview();
 			setGeneratedLink(overlayDiv, overlayDiv.raw);
 		});
 	}
