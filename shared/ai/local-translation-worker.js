@@ -151,7 +151,7 @@ async function loadModel(pair, prepared) {
         var translationModel = modernEngine
             ? new Module.TranslationModel(from, to, config, model, lex, list, null)
             : new Module.TranslationModel(config, model, lex, list);
-        models.set(pair, { model: translationModel, owned: owned, list: list });
+        models.set(pair, { model: translationModel, owned: owned, list: list, recent: new Map() });
         return translationModel;
     } catch (error) {
         if (list) list.delete();
@@ -224,6 +224,12 @@ async function warmUp(message) {
 }
 
 function translateParts(pair, texts) {
+    // Captions going to multiple languages often share the same first pass
+    // through English. Only reuse exact single inputs on this loaded model.
+    // Leave batches intact: surrounding text can affect the translation.
+    var entry = models.get(pair);
+    var key = texts.length === 1 && texts[0].length <= 256 ? texts[0] : null;
+    if (key && entry.recent.has(key)) return [entry.recent.get(key)];
     var input = new Module.VectorString();
     var options = modernEngine ? new Module.VectorResponseOptions() : new Module.ResponseOptions();
     var output;
@@ -232,12 +238,16 @@ function translateParts(pair, texts) {
             input.push_back(text);
             if (modernEngine) options.push_back({ qualityScores: false, alignment: false, html: false });
         });
-        output = service.translate(models.get(pair).model, input, options);
+        output = service.translate(entry.model, input, options);
         var translated = [];
         for (var i = 0; i < output.size(); i++) {
             var response = output.get(i);
             try { translated.push(response.getTranslatedText()); }
             finally { response.delete(); }
+        }
+        if (key && translated.length === 1 && translated[0] && translated[0].length <= 512) {
+            if (entry.recent.size >= 16) entry.recent.delete(entry.recent.keys().next().value);
+            entry.recent.set(key, translated[0]);
         }
         return translated;
     } finally {

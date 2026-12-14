@@ -146,15 +146,10 @@ async function multilingualVoice(options, progress) {
     if (backup?.voice === voice && backup.nativeCpu === nativeCpu) return backup;
     if (backup) { await backup.session.release(); backup = null; }
     progress({ message: 'Loading ' + engine + ' for ' + lang + '…' });
-    const [{ loadCompactVoice }, backend] = await Promise.all([
-        import('./compact-engines.js'), sano ? null : inferenceRuntime(false, nativeCpu), sano ? null : loadLanguageModule()
-    ]);
     // The fallback can outlive a reload of the main graph or switch to WASM
     // mid-sentence. Keep its backend state separate from the primary voice.
     const alternate = { engine, voice, nativeCpu, nativeThreads: 0 };
-    const create = source => createSession(source, 'wasm', engine, backend, false, alternate);
-    alternate.session = await loadCompactVoice({ engine, voice, fallback: true, nativeCpu },
-        url => asset(url, reportProgress), runtime, kokoroBase, multilingualPhonemes, backend, 'wasm', create);
+    alternate.session = await openCompactVoice({ engine, voice, fallback: true, nativeCpu }, 'wasm', alternate);
     alternate.dtype = alternate.session.dtype || (engine === 'kittenmini' ? 'int8' : 'fp32');
     backup = alternate;
     return backup;
@@ -353,6 +348,29 @@ async function createSession(source, provider, cpuModel, backend = ort, preferNa
     }
 }
 
+async function openCompactVoice(options, provider, alternate) {
+    const { engine } = options;
+    async function open() {
+        const onnx = !['mesm', 'phonon', 'sano'].includes(engine);
+        const [{ loadCompactVoice }, backend] = await Promise.all([
+            import('./compact-engines.js'), onnx ? inferenceRuntime(provider !== 'wasm', options.nativeCpu) : null
+        ]);
+        const create = alternate ? source => createSession(source, 'wasm', engine, backend, false, alternate) : createSession;
+        return loadCompactVoice(options, url => asset(url, reportProgress), runtime, kokoroBase, multilingualPhonemes, backend, provider, create);
+    }
+    // Piper and automatic Swahili need eSpeak. Start the independent model
+    // transfer immediately, but don't orphan a session if pronunciation fails.
+    const needsSpeech = engine === 'piper' || (alternate && engine === 'kittenmini');
+    if (!needsSpeech || languageModule) return open();
+    const [voice, speech] = await Promise.allSettled([open(), loadLanguageModule()]);
+    if (voice.status === 'rejected') throw voice.reason;
+    if (speech.status === 'rejected') {
+        await voice.value.release();
+        throw speech.reason;
+    }
+    return voice.value;
+}
+
 async function initialize(options, progress, recovery) {
     const smart = options.engine === 'supertonic' && /^auto-[FM][1-5]$/.test(options.voice);
     if (smart) options.voice = 'na-' + options.voice.slice(5);
@@ -427,15 +445,7 @@ async function initialize(options, progress, recovery) {
         return { name: 'webgpu', forceCpuNodeNames };
     };
     if (compact) {
-        const onnx = !['mesm', 'phonon', 'sano'].includes(options.engine);
-        const load = async () => {
-            const [{ loadCompactVoice }, backend] = await Promise.all([
-                import('./compact-engines.js'), onnx ? inferenceRuntime(device === 'webgpu', true) : null,
-                // Piper needs the pronunciation data even for the first short greeting.
-                options.engine === 'piper' ? loadLanguageModule() : null
-            ]);
-            return loadCompactVoice(options, url => asset(url, reportProgress), runtime, kokoroBase, multilingualPhonemes, backend, provider(), createSession);
-        };
+        const load = () => openCompactVoice(options, provider());
         try { session = await load(); }
         catch (error) {
             if (device !== 'webgpu' || options.device !== 'auto') throw error;
