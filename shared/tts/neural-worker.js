@@ -335,12 +335,17 @@ async function createSession(source, provider, cpuModel, backend = ort, preferNa
         }
         await getBytes();
         if (provider === 'wasm' && !cpuRuntime) backend = await inferenceRuntime(false);
-        if (provider !== 'wasm' || !cpuModels[cpuModel] || await checksum() !== cpuModels[cpuModel]) {
+        // Pico has a separate pinned graph per language. Keep Mini's much
+        // larger browser graph unchanged to avoid a second full model copy.
+        const pico = cpuModel === 'kittenpico';
+        const expected = pico ? source.digest : cpuModels[cpuModel];
+        if (provider !== 'wasm' || !expected || await checksum() !== expected) {
             return backend.InferenceSession.create(bytes, settings);
         }
         try {
             const { optimizeSpeechGraph } = await import('./cpu-graph.js');
-            return await backend.InferenceSession.create(optimizeSpeechGraph(new Uint8Array(bytes)), settings);
+            const graph = optimizeSpeechGraph(new Uint8Array(bytes), pico ? 'kitten2' : undefined);
+            return await backend.InferenceSession.create(graph, settings);
         } catch (error) {
             console.warn('[TTS] Falling back to the original speech graph:', error.message);
             return backend.InferenceSession.create(bytes, settings);

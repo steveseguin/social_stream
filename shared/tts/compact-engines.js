@@ -255,7 +255,7 @@ const picoDigests = {
     'hi': '939c7307bba4f1df5972697330ee9e4d48842fa1c1a4bbdc4e0bb3f41eb9dc89'
 };
 
-async function singleGraph(engine, load, firstVoice, create, multilingualPhonemes, native) {
+async function singleGraph(engine, load, firstVoice, create, multilingualPhonemes, cpuSession) {
     const mini = engine === 'kittenmini';
     const kitten = mini || engine === 'kittenpico';
     let language = firstVoice.slice(0, 2);
@@ -303,7 +303,7 @@ async function singleGraph(engine, load, firstVoice, create, multilingualPhoneme
     }
     const digest = mini ? '96a06a7066bc7f2f7619decc3071287fd139ecf1959cb8fe0a0ae887979b2a36' :
         kitten ? picoDigests[language] : '4d5269974de4fba7a66f947608a9a5381b4e39c1a8a6073df6001ab7e7f76288';
-    const [graph, config, firstPack] = await graphAndAssets(create, native && digest, loadWeights,
+    const [graph, config, firstPack] = await graphAndAssets(create, cpuSession && digest, loadWeights,
         load(kitten ? 'vocab.json' : 'tokenizer.json'), kitten ? loadPack(language) : table(firstVoice)
     );
     const vocabulary = JSON.parse(new TextDecoder().decode(config));
@@ -412,14 +412,16 @@ export async function loadCompactVoice(options, download, runtime, kokoroBase, m
     }
 
     const graphs = [];
-    const native = options.nativeCpu && provider === 'wasm' && createCpuSession;
+    // Pico also uses the worker's verified CPU graph in browser-only mode.
+    const cpuSession = (options.nativeCpu || engine === 'kittenpico') && provider === 'wasm' && createCpuSession;
+    const native = options.nativeCpu && cpuSession;
     async function create(bytes, externalData) {
         const settings = { executionProviders: provider === 'wasm' ? ['wasm'] : [provider, 'wasm'], graphOptimizationLevel: 'all' };
         if (engine === 'piper') settings.enableMemPattern = false;
         if (externalData) settings.externalData = externalData;
         // Nano Edge manages its three browser sessions as one desktop model.
-        const graph = native && engine !== 'nanoedge' ?
-            await native(bytes, provider, engine, backend) : await ort.InferenceSession.create(bytes, settings);
+        const graph = cpuSession && engine !== 'nanoedge' ?
+            await cpuSession(bytes, provider, engine, backend) : await ort.InferenceSession.create(bytes, settings);
         graphs.push(graph);
         return graph;
     }
@@ -442,7 +444,7 @@ export async function loadCompactVoice(options, download, runtime, kokoroBase, m
                 for await (const part of model.stream(text, { voice: catalog[name][1] })) emit(part.audio);
             };
         } else {
-            speak = await singleGraph(engine, load, voice, create, multilingualPhonemes, native);
+            speak = await singleGraph(engine, load, voice, create, multilingualPhonemes, cpuSession);
         }
         return {
             release,

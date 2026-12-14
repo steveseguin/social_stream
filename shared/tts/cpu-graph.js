@@ -137,11 +137,48 @@ function rewriteGraph(graph) {
     return parts;
 }
 
-export function optimizeSpeechGraph(input) {
+// Kitten 2 reuses six rank-two weights in all twelve encoder layers.
+// ORT duplicates a DequantizeLinear with multiple consumers. A shape-only
+// Flatten gives it one consumer, so the layers share the same float values.
+function shareKittenWeights(graph) {
+    const parts = [], deferred = [];
+    let shared = 0, foundNoise = false;
+    for (const field of fields(graph)) {
+        if (field.id !== 1) { parts.push(field.raw); continue; }
+        const info = Array.from(fields(field.value));
+        const type = decoder.decode(info.find(f => f.id === 4)?.value);
+        if (type === 'DequantizeLinear') {
+            const name = decoder.decode(info.find(f => f.id === 3)?.value);
+            if (/^onnx::MatMul_(?:5680|5690|5691|5693|5694|5695|5357|5367|5368|5370|5371|5372)_DQ$/.test(name)) {
+                const output = info.find(f => f.id === 2);
+                const weight = 'ssn_weight_' + shared++;
+                parts.push(bytes(1, join(info.map(f => f === output ? bytes(2, weight) : f.raw))));
+                parts.push(node('Flatten', [weight], output.value));
+                continue;
+            }
+            // ORT seeds RandomNormalLike by node index. Move one independent
+            // decoder weight past it for each view we added, before its first use.
+            if (!foundNoise && deferred.length < shared && name.startsWith('m.decoder.generator.noise_')) {
+                deferred.push(field.raw);
+                continue;
+            }
+        }
+        parts.push(field.raw);
+        if (type === 'RandomNormalLike') {
+            if (foundNoise || shared !== 6 || deferred.length !== shared) throw Error('Unexpected Kitten noise layout');
+            parts.push(...deferred);
+            foundNoise = true;
+        }
+    }
+    if (!foundNoise || shared !== 6) throw Error('Unexpected Kitten weight layout');
+    return parts;
+}
+
+export function optimizeSpeechGraph(input, mode) {
     const parts = [];
     for (const field of fields(input)) {
         if (field.id !== 7) { parts.push(field.raw); continue; }
-        const graph = rewriteGraph(field.value);
+        const graph = mode === 'kitten2' ? shareKittenWeights(field.value) : rewriteGraph(field.value);
         parts.push([58, ...varint(graph.reduce((n, b) => n + b.length, 0))], ...graph);
     }
     return join(parts);
