@@ -525,6 +525,62 @@
 			oval(3+.32*depth,-1.66,3.6+lift,1.08,"#934508");
 			g.restore();
 		}
+		// Keep the ring fixed to the hand. The first joint rolls forward
+		// and the last two straighten as the fingertip meets the cap.
+		function arcadeTap(press) {
+			var lift=1-ease(press/.36);
+			var depth=4.35*ease((press-.36)/.5)-1.05;
+			var bend=depth*.28-.93*lift;
+			var x=268+.44*depth-.67*lift, y=314.45+depth-1.95*lift;
+			var jointX=270.3+1.52*bend, jointY=292.4+2.2*bend;
+
+			// Extend the cabinet and the blue key behind her finger.
+			fabric("M258 315L262 289L281 271L284 280L272 316Z",270,294,0,5.9,.62,2);
+			shape("M274 282L281 282.4L283 288L272 288Z",fade(274,284,276,285,"#44172500","#411929"));
+			shape("M270 282L281 282.5",null,"#32171d",.54);
+			// The far side of the key remains in shadow under the index.
+			shape("M268 295Q277 296 279 300L278 305.6L268 305.6Z",fade(269,299,275,299,"#10598100","#074360"));
+			shape("M265 304.5L279 304.6L277 315L265 315Z",fade(265,306,274,310,"#35598100","#271829"));
+			shape("M266 305Q272 306 277 305",null,"#162239b3",.68);
+			arcadeButton(depth,lift);
+
+			var outline=new Path2D();
+			outline.moveTo(299,274.42);
+			outline.lineTo(289.8,274.66);
+			outline.quadraticCurveTo(287,274.7,284.8,276.82+.42*bend);
+			outline.lineTo(jointX+1.35,jointY-1.6);
+			outline.quadraticCurveTo(jointX-.08,jointY-.15,jointX-.35,jointY+1.3);
+			outline.bezierCurveTo(jointX-1.1,jointY+6,x-2.77,y-4.8,x-2.93,y-2.1);
+			outline.bezierCurveTo(x-3.12,y-.3,x+.45,y+.68,x+2.42,y-.42);
+			outline.bezierCurveTo(x+7.38,y-3.43,278.8,299.62,282.55,295.2);
+			outline.lineTo(302,284);
+			outline.lineTo(302,279);
+			var skin=fade(282,275,281,315,"#ffa672","#f99265");
+			skin.addColorStop(.65,"#fda372");
+			shape(outline,skin);
+			g.save(); g.clip(outline);
+			// Keep the grain of the original painting inside the silhouette.
+			fabric("M271 297L273 292L287 276L296 275L296 280L290 281L279 297L274 302L270 302Z",290,277,-.09*bend,0,0,2);
+			var shade=g.createRadialGradient(281,298,1,281,298,7);
+			shade.addColorStop(0,"#83332598");
+			shade.addColorStop(1,"#9f422900");
+			g.fillStyle=shade; g.fillRect(274,291,14,14);
+			oval(jointX+1.32,jointY+1.5,.24,.55,"#bd572d51");
+			g.translate(x,y); g.rotate(-.094*bend);
+			shape("M-3.4-2Q-3.1-7 .58-10.16C5-10.5 3.6-3.8 1.24-1.76Q-.04-.91-3.4-2Z",fade(0,-10,2,-2,"#ff997d","#ee805f"));
+			shape("M-.13-9.95Q1.83-10.5 3.04-8.44M3.04-7.26Q2.97-3.69 1.02-1.94",null,"#963a24b8",.42);
+			shape("M-2.28-2.02Q-.46-1.33 1.13-1.86",null,"#ffb18bcc",.4);
+			g.restore();
+
+			shape(outline,null,"#421c1582",1.08);
+			shape(outline,null,"#321318",.57);
+
+			// The middle finger and silver ring pass in front of the index.
+			g.save();
+			g.clip(new Path2D("M297 272L311 271L311 293L290 306L285 315C280.1 319.1 274 319 275.1 316C277.15 309.4 277.6 304.5 278.49 299.5Q278.8 298 279.8 296.7L288.3 284.6Q289.9 281.5 293.4 281.5L300.8 281.5Q300.9 276 297 274.5Z"));
+			g.drawImage(art,0,0,640,360);
+			g.restore();
+		}
 		// The lever turns about its socket. Its ball and the fingers wrapped
 		// around it share the same circular path, while the wrist rolls less.
 		function arcade() {
@@ -584,20 +640,7 @@
 			g.restore();
 			g.save(); g.globalAlpha=1;
 			fabric("M278 261L302 258L303 275L278 276Z",288,268,0,0,0,6);
-			// The ring and knuckle pivot above the yellow button.
-			// The fingertip meets the cap before they travel together.
-			var lift=1-ease(press/.36);
-			var depth=4.35*ease((press-.36)/.5)-1.05;
-			var finger=cut("M264 313L269 292L284 273L298 272L298 281L292 281L280 298Q275 318 265 314Z");
-			g.drawImage(finger.base,finger.x,finger.y,finger.base.width/1.5,finger.base.height/1.5);
-			shape("M273 284L278 284L272 291Z","#361c31");
-			shape("M277 309L280 299L277 312Z","#4d3034");
-			arcadeButton(depth,lift);
-			pose(292,274,.062*lift-.042*depth,1.15*lift-1.19*depth,.18*depth+.56*lift);
-			draw(finger);
-			g.restore();
-			g.save(); g.clip(new Path2D("M275.2 317L278.6 298L284 290L290 272L310 269L310 293L289 306L283 319Z"));
-			g.drawImage(art,0,0,640,360);
+			arcadeTap(press);
 			g.restore();
 			light(265,322,13,6,"#ffd348",press*.52);
 			light(85,168,38,26,"#60ddff",press*.22);

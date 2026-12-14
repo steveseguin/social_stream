@@ -125,7 +125,9 @@ body.ssapp #disableButton .slider::before {
 body.ssapp #disableButton .slider::after { display:block; font:800 14px/27px var(--font-family); }
 body.ssapp.extension-disabled #disableButton .slider { color:var(--extension-disabled-background-color); }
 body.ssapp.extension-disabled #disableButton .slider::after { content:"OFF"; padding-left:22px; }
-body.ssapp.extension-enabled #disableButton .slider { color:#09602c; }
+body.ssapp.extension-enabled #disableButton .slider {
+    background-color:#b7defe; color:#1d4778; box-shadow:inset 0 0 0 1px currentColor;
+}
 body.ssapp.extension-enabled #disableButton .slider::before { transform:translateX(43px); }
 body.ssapp.extension-enabled #disableButton .slider::after { content:"ON"; padding-right:22px; }
 .timer-playback { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:12px; }
