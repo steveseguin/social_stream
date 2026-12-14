@@ -13,7 +13,7 @@ env.allowLocalModels = false;
 const kokoroRevision = '1939ad2a8e416c0acfeecc08a694d14ef25f2231';
 const kokoroModel = 'onnx-community/Kokoro-82M-v1.0-ONNX';
 const kokoroBase = 'https://huggingface.co/' + kokoroModel + '/resolve/' + kokoroRevision + '/';
-let session, tokenizer, modelKey, device, dtype, kittenConfig, activeRequest, warmedVoice;
+let session, tokenizer, modelKey, device, dtype, kittenConfig, activeRequest, warmedLanguage;
 const voices = new Map();
 let reportProgress;
 let languageModule, languageResult, kittenDictionary;
@@ -343,15 +343,17 @@ async function initialize(options, progress, recovery) {
     // Pico has one graph per language. Mini, Paradee, Nano Edge and Kale share one across all voices.
     let model = options.model;
     if (options.engine === 'kittenpico') model = (options.voice || 'en').slice(0, 2);
-    if (['phonon', 'mesm', 'sano', 'piper', 'melo'].includes(options.engine)) model = options.voice;
+    if (['mesm', 'sano', 'piper', 'melo'].includes(options.engine)) model = options.voice;
     const key = [options.engine, model, options.device, options.dtype, !!options.mac, !!options.nativeCpu].join(':');
-    if (session && modelKey === key && !recovery) return;
+    if (session && modelKey === key && !recovery) {
+        if (options.engine !== 'phonon' || session.canSelectVoice?.(options.voice)) return;
+    }
     if (backup && options.engine !== 'supertonic') { await backup.session.release(); backup = null; }
     if (session) await session.release();
     session = null;
     nativeThreads = 0;
     modelKey = null;
-    warmedVoice = null;
+    warmedLanguage = null;
     voices.clear();
     device = 'wasm';
     dtype = 'q8';
@@ -599,13 +601,27 @@ function kittenAudio(samples) {
     return samples.slice(start, end);
 }
 
+const kokoroVoice = /^(?:[abep][fm]_[a-z]+|ff_siwis|if_sara|im_nicola|hf_alpha|hf_beta|hm_omega|hm_psi)$/;
+
+// Speakers using the same graph and pronunciation rules share compiled shaders.
+// Keep a full warmup on model, device or language changes, including GPU recovery.
+function warmupLanguage(options) {
+    const voice = options.voice || '';
+    if (!voice) return ''; // Repeated requests for the engine's default speaker.
+    if (options.engine === 'kokoro') return kokoroVoice.test(voice) ? voice[0] : null;
+    if (options.engine === 'kittenmini') {
+        return Object.hasOwn(self.SSNCompactVoices.kittenmini, voice) ? voice.slice(0, 2) : null;
+    }
+    return voice;
+}
+
 // False means the text must be split before any audio can be emitted.
 async function synthesize(text, options, progress, emit) {
     if (session.speak) return (await session.speak(text, emit, options.voice, options.speed, options.expressive, ms => { options.gpuMs += ms; })) !== false;
     let feeds, output;
     if (options.engine === 'kokoro') {
         const voice = options.voice || 'af_aoede';
-        if (!/^(?:[abep][fm]_[a-z]+|ff_siwis|if_sara|im_nicola|hf_alpha|hf_beta|hm_omega|hm_psi)$/.test(voice)) throw new Error('Choose a valid Kokoro voice.');
+        if (!kokoroVoice.test(voice)) throw new Error('Choose a valid Kokoro voice.');
         const lang = { e: 'es', p: 'pt-br', f: 'fr', i: 'it', h: 'hi' }[voice[0]];
         const phonemes = lang ? await multilingualPhonemes(text, lang) : await phonemizeKokoro(text, voice[0]);
         const encoded = tokenizer(phonemes, { truncation: false }).input_ids;
@@ -688,10 +704,9 @@ self.onmessage = async function(event) {
                 if (table && !voices.has(voice)) voices.set(voice, new Float32Array(await asset(new URL(table.file, speechAssets).href, progress)));
             }
             if (session.prepare) await session.prepare(options.voice);
-            // Compare voices and overlay preloads can request the same warm graph repeatedly.
-            // Supertonic prepares each style separately. Mini can change language packs with the voice.
+            // Style data is speaker-specific even when a second shader warmup is unnecessary.
             if (device !== 'webgpu' || (options.engine === 'supertonic' && session.warmedUp) ||
-                (warmedVoice !== null && warmedVoice === (options.voice || ''))) {
+                (warmedLanguage !== null && warmedLanguage === warmupLanguage(options))) {
                 self.postMessage({ id, result: { device, dtype, threads: threads(), accelerator: nativeThreads ? 'native' : undefined } });
                 return;
             }
@@ -726,7 +741,7 @@ self.onmessage = async function(event) {
             samplesOut += samples.length;
             if (!alternate && options.engine === 'supertonic') session.warmedUp = true;
             if (device === 'webgpu' && (options.engine === 'kokoro' || options.engine === 'kittenmini' || options.engine === 'melo')) {
-                warmedVoice = options.voice || '';
+                warmedLanguage = warmupLanguage(options);
             }
             if (options.preload) { count++; return; }
             if (!playbackOnly) chunks.push(samples);
@@ -778,7 +793,7 @@ self.onmessage = async function(event) {
             blob, device: alternate ? 'wasm' : device, dtype: alternate ? alternate.session.dtype || (alternate.engine === 'kittenmini' ? 'int8' : 'fp32') : dtype,
             threads: alternate?.engine === 'sano' ? 1 : threads(), accelerator: nativeThreads ? 'native' : undefined,
             chunks: count, generationMs, gpuMs: options.gpuMs,
-            audioMs: samplesOut * 1000 / sampleRate, engine,
+            audioMs: samplesOut * 1000 / sampleRate, sampleRate, engine,
             voice: alternate?.voice || options.voice, grouped: !!grouped, missingPack: options.missingPack
         } });
     } catch (error) { self.postMessage({ id, error: error.message || String(error) }); }

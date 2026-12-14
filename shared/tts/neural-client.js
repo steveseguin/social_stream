@@ -537,7 +537,7 @@
                 // Web Audio resamples the worker's WAV to the output rate. Interpolation
                 // can create a new peak even when every original sample was in range.
                 const engine = result.engine || options.engine;
-                if ((engine === 'kokoro' || engine === 'kittenmini') && decoded.sampleRate !== result.sampleRate) {
+                if (decoded.sampleRate !== result.sampleRate && ['kokoro', 'kitten', 'kittenmini', 'kittenpico'].includes(engine)) {
                     let peak = 0;
                     for (let i = 0; i < samples.length; i++) peak = Math.max(peak, Math.abs(samples[i]));
                     if (peak > 1) {

@@ -17,20 +17,46 @@ const models = {
     kittenpico: 'KittenML/kitten-tts-2-pico/resolve/a5632deac7d92f6178db814d933eba746a97f2dc/'
 };
 
-async function phonon(load, voiceId, runtime) {
-    const wasm = await import('../../thirdparty/neural-tts/phonon_tts.js');
-    await wasm.default({ module_or_path: await runtime('phonon_tts_simd_bg.wasm') });
-    const [weights, tokenizer, config, voice] = await Promise.all([
-        load('model.q8.gguf'), load('tokenizer.json'), load('config.json'), load('voices/' + voiceId + '.safetensors', 'voices')
+let phononRuntime;
+async function initPhonon(runtime) {
+    const [wasm, binary] = await Promise.all([
+        import('../../thirdparty/neural-tts/phonon_tts.js'), runtime('phonon_tts_simd_bg.wasm')
+    ]);
+    await wasm.default({ module_or_path: binary });
+    return wasm;
+}
+
+async function phonon(load, firstVoice, runtime, catalog) {
+    const defaultVoice = Object.keys(catalog)[0];
+    const file = name => load('voices/' + catalog[name][1] + '.safetensors', 'voices');
+    // Compile WASM while fetching the model and speaker instead of blocking both downloads.
+    phononRuntime ||= initPhonon(runtime).catch(error => { phononRuntime = null; throw error; });
+    const [wasm, weights, tokenizer, config, voice] = await Promise.all([
+        phononRuntime, load('model.q8.gguf'), load('tokenizer.json'), load('config.json'), file(firstVoice)
     ]);
     const model = await wasm.Model.load(new Uint8Array(weights), new Uint8Array(tokenizer), new Uint8Array(config),
         'q8', 'en', undefined, undefined, 'cpu');
     try {
-        const index = model.add_voice(new Uint8Array(voice));
-        await model.flush();
+        const indices = new Map();
+        async function prepare(selected, bytes) {
+            const name = selected || defaultVoice;
+            if (!Object.hasOwn(catalog, name)) throw new Error('Choose a valid voice for this model.');
+            if (!indices.has(name)) {
+                const index = model.add_voice(new Uint8Array(bytes || await file(name)));
+                await model.flush();
+                indices.set(name, index);
+            }
+            return indices.get(name);
+        }
+        await prepare(firstVoice, voice);
         return {
+            // Voice embeddings cannot be freed individually. Rebuild the model
+            // when the next new speaker would exceed this worker's small pool.
+            canSelectVoice: name => indices.has(name || defaultVoice) || indices.size < 4,
+            prepare,
             release: () => model.free(),
-            async speak(text, emit) {
+            async speak(text, emit, selected) {
+                const index = await prepare(selected);
                 model.start_generation(index, text, 0.3, BigInt('4242424242424242'));
                 try {
                     while (model.next_chunk() !== undefined) {
@@ -365,7 +391,7 @@ export async function loadCompactVoice(options, download, runtime, kokoroBase, m
     if (!classic && !Object.prototype.hasOwnProperty.call(catalog, voice)) throw new Error('Choose a valid voice for this model.');
     const data = catalog[voice]?.[1];
     const load = (file, name = engine) => download('https://huggingface.co/' + models[name] + file);
-    if (engine === 'phonon') return phonon(load, data, runtime);
+    if (engine === 'phonon') return phonon(load, voice, runtime, catalog);
     if (engine === 'mesm') return mesm(load, voice, runtime);
 
     if (engine === 'sano') {

@@ -73,11 +73,20 @@ export async function loadSupertonic(ort, voice, device, asset) {
     let index, predictor, encoder, estimator, vocoder;
     try {
         [index] = await Promise.all([json('onnx/unicode_indexer.json'), prepare(voice)]);
-        // The small text graphs run on CPU. Keep the repeated denoising and audio decoding on GPU when available.
-        predictor = await load('duration_predictor', 'wasm');
-        encoder = await load('text_encoder', 'wasm');
-        estimator = await load('vector_estimator', device);
-        vocoder = await load('vocoder', device);
+        if (device === 'wasm') {
+            // Load largest first. Smaller graphs can reuse the estimator's
+            // temporary space instead of growing the heap again on mobile.
+            estimator = await load('vector_estimator', device);
+            vocoder = await load('vocoder', device);
+            encoder = await load('text_encoder', device);
+            predictor = await load('duration_predictor', device);
+        } else {
+            // Keep the mixed backend's CPU initialization ahead of WebGPU.
+            predictor = await load('duration_predictor', 'wasm');
+            encoder = await load('text_encoder', 'wasm');
+            estimator = await load('vector_estimator', device);
+            vocoder = await load('vocoder', device);
+        }
     } catch (error) {
         await release();
         throw error;

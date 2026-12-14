@@ -104,6 +104,8 @@ const {chromium}=require('playwright-core');const root=path.resolve(__dirname,'.
        client.generate = async () => ({ blob, sampleRate: 24000, chunks: 1 });
        await client.speak({ engine: 'kokoro', voice: 'ff_siwis', volume: 0, text: 'Bonne journée.' });
        await client.speak({ engine: 'kittenmini', voice: 'fr-camille', volume: 0, text: 'Bonne journée.' });
+       await client.speak({ engine: 'kittenpico', voice: 'es-mateo', volume: 0, text: 'Hola, gracias por participar.' });
+       await client.speak({ engine: 'kitten', model: 'nano', volume: 0, text: 'Hi!' });
      }
      return { decoded, played };
    } finally {
@@ -113,8 +115,8 @@ const {chromium}=require('playwright-core');const root=path.resolve(__dirname,'.
    }
  });
  assert.ok(peaks.decoded[0] > 1);
- assert.deepEqual(peaks.played, [Math.fround(0.98), Math.fround(0.98), peaks.decoded[1], peaks.decoded[1]]);
- console.log('PASS resampled Kokoro and Kitten Mini limit peaks without changing quieter audio');
+ assert.deepEqual(peaks.played, [...Array(4).fill(Math.fround(0.98)), ...Array(4).fill(peaks.decoded[1])]);
+ console.log('PASS resampled Kokoro and Kitten voices limit peaks without changing quieter audio');
  await page.addScriptTag({url:'/tts.js'});
  const switchToPiper=await page.evaluate(async()=>{const k=new ProperPiperTTS();k.init=async()=>{if(!window.ort)throw Error('Missing ONNX runtime after Kokoro phonemizer');return true;};const Original=window.ProperPiperTTS;window.ProperPiperTTS=function(){return k;};try{return await TTS.initPiper('en_US-hfc_female-medium');}finally{window.ProperPiperTTS=Original;}});
  assert.equal(switchToPiper,true);console.log('PASS Piper loads its runtime after Kokoro has loaded only the phonemizer');

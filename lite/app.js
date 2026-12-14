@@ -1706,8 +1706,7 @@ function createTestMessage() {
   const fallbackCandidate = {
     type: 'twitch',
     chatname: 'Test User',
-    chatmessage: 'Hello from Social Stream test message!',
-    event: 'message'
+    chatmessage: 'Hello from Social Stream test message!'
   };
 
   const source = candidate && typeof candidate === 'object' ? { ...candidate } : {};
@@ -1722,13 +1721,14 @@ function createTestMessage() {
       : baseCandidate.hasDonation
         ? baseCandidate.donationAmount || ''
         : '';
-  const event = baseCandidate.event || (bits ? 'bits' : donationText ? 'donation' : 'message');
 
   const rawData = {
     ...(baseCandidate.raw && typeof baseCandidate.raw === 'object' ? baseCandidate.raw : {}),
     test: true
   };
 
+  // The dock skips events by default. Keep explicit preset events, but
+  // don't label ordinary test chat or tips as announcements.
   const message = {
     ...baseCandidate,
     id: baseCandidate.id || `test-${now}-${Math.floor(Math.random() * 1000)}`,
@@ -1738,13 +1738,13 @@ function createTestMessage() {
     chatmessage: baseCandidate.chatmessage || '',
     chatimg: baseCandidate.chatimg || '',
     timestamp: now,
-    event,
     // textonly=true carries literal chatmessage text: do not HTML-parse/encode it or add emotes. HTML mode uses the provider/adapter safety boundary; Lite bypasses background.js.
     textonly: Boolean(baseCandidate.textonly),
     raw: rawData
   };
 
   if (bits) {
+    if (!message.event) message.event = 'bits';
     message.bits = bits;
     if (!donationText) {
       message.hasDonation = `${bits} bit${bits === 1 ? '' : 's'}`;
