@@ -39,18 +39,18 @@
 <div>
 <p class="eyebrow">Host setup</p>
 <h2>You choose what<br>gets on screen.</h2>
-<p>These rewards use SSN’s own loyalty balance, not native Twitch or Kick channel points. Enable them only when you want this interaction.</p>
+<p>Animated alert packs include six stickers with matching sounds. Try the <a href="../stickers.html?demo=kitten">waving kitten</a> or <a href="../stickers.html?demo=coin">spinning coin</a>. You can also <a href="alert-effects.html#packs">trigger them with donations and gifts</a>.</p>
 <p>Default limits: 6 seconds on screen, 60 seconds per viewer, 20 seconds per sticker, and a 3-second gap. Requests during a cooldown are declined without a charge.</p>
 </div>
 <div>
 <ol>
-<li>Open <strong>Points System → Sticker rewards</strong> in the SSN controls. Enable the points system and sticker rewards.</li>
-<li>Choose one or more packs and your prices. Set cooldowns and duration for your show.</li>
+<li>Open <strong>Points System &rarr; Sticker rewards</strong> and turn on <strong>Enable sticker rewards</strong>. In beginner mode, open the alert pack picker and choose <strong>Viewer choices &rarr; Chat stickers for free or points</strong>.</li>
+<li>Enable a pack. Set an animated pack to 0 for free commands. For other prices, enable the SSN loyalty points system.</li>
 <li>Add the generated <strong>Sticker overlay</strong> session link as an OBS browser source. Keep it active while accepting redemptions.</li>
 <li>Alternatively, add <code>&amp;stickers</code> to your Multi-Alerts or event-stream URL. Use one sticker display to avoid showing the reward twice.</li>
 <li>Tell viewers to use <code>!stickers</code> for the enabled menu and <code>!sticker rocket</code> to redeem. Source-chat replies are optional and require a supported send-back connection.</li>
 </ol>
-<p>The sticker connection uses the standard SSN iframe bridge, including when your chat uses server mode. A local-only deployment needs access to that bridge.</p>
+<p>For example, enable Cozy Paws for <code>!sticker kitten</code>. On the standalone sticker overlay, add <code>&amp;motion=on</code> to animate even with reduced motion enabled or <code>&amp;beepvolume=0</code> to mute. In Multi-Alerts, use the alert sound and volume controls.</p>
 </div>
 </section>
 <section id="custom" class="setup-recipe">

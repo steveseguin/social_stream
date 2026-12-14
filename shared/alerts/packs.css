@@ -405,6 +405,7 @@ body[data-align="right"] .pack-alert { align-items:flex-end; }
 .static-art .pack-sticker ::before, [data-anim="none"] .pack-sticker ::before, .board-exit-ghost .pack-sticker ::before,
 .static-art .pack-sticker ::after, [data-anim="none"] .pack-sticker ::after, .board-exit-ghost .pack-sticker ::after { animation:none !important; }
 @media (prefers-reduced-motion:reduce) {
-    .pack-sticker { --pack-base:var(--sheet,300% 300%); --pack-parts:none; }
-    .pack-sticker *, .pack-sticker ::before, .pack-sticker ::after { animation:none !important; }
+    .pack-sticker:not(.pack-animate) { --pack-base:var(--sheet,300% 300%); --pack-parts:none; }
+    .pack-sticker:not(.pack-animate) *, .pack-sticker:not(.pack-animate) ::before,
+    .pack-sticker:not(.pack-animate) ::after { animation:none !important; }
 }

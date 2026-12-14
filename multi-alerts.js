@@ -1795,7 +1795,7 @@ function buildAlertViewModel(payload = {}, displayOnly = false) {
   const effect = matchAlertEffect(category, payload, amount, sourceKey);
   // An explicit effect or non-default preset keeps its existing presentation.
   const packEvent = settings.alertPack && !effect && settings.styles[category] === DEFAULT_ALERT_STYLE
-    ? SSNAlertPacks.match(settings.alertPack, category, cashValue, payload) : null;
+    ? SSNAlertPacks.match(settings.alertPack, category, cashValue, payload, /gift/i.test(eventKey) ? pickGiftName(payload) : '') : null;
   const screenEffect = effect && !settings.hideMedia ? parseScreenEffectUrl(effect.media) : '';
   if (effect && effect.media && !parseScreenEffectUrl(effect.media)) mediaUrl = effect.media;
 
@@ -2964,7 +2964,8 @@ function renderAlert(model) {
       ? buildHeadline(model.category, model.eventKey, model.actor, '', model.viewerCount, model.payload).tail
       : model.headlineTail;
     const media = !settings.hideMedia && model.mediaUrl ? buildAlertMedia(model, article) : null;
-    article.appendChild(SSNAlertPacks.sticker(model.packEvent, caption ? model.headlineLead : '', caption ? detail : '', media));
+    if (settings.alertPack.motion === 'still') article.classList.add('static-art');
+    article.appendChild(SSNAlertPacks.sticker(model.packEvent, caption ? model.headlineLead : '', caption ? detail : '', media, settings.alertPack.motion));
     return article;
   }
 

@@ -17830,6 +17830,17 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 				upload: function (done) {
 					openHostedMediaUploadForInput(document.createElement('input'), 'uploadAlertPackMedia', done);
 				},
+				openRewards: function (id) {
+					const target = document.getElementById('sticker-alert-packs');
+					const wrapper = target.closest('.wrapper');
+					revealPopupSearchResult({ element: target, wrapper: wrapper });
+					// Points is normally hidden in beginner mode. Reveal just this accordion.
+					wrapper.classList.add('popup-panel-selected');
+					const master = document.getElementById('sticker-enabled');
+					const focus = master.checked ? document.getElementById('sticker-pack-' + id) : master;
+					(focus ? focus.closest('.popup-toggle-row') : target).scrollIntoView({ block: 'center' });
+					(focus || target.querySelector('summary')).focus({ preventScroll: true });
+				},
 				setPack: function (pack, enabled, volume) {
 					input.value = pack;
 					input.dispatchEvent(new Event('change', { bubbles: true }));

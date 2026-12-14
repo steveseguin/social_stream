@@ -48,15 +48,16 @@
         }
         if (current === 'large') detail = 'sent ' + dollars(config.min);
         var stage = get('stage');
-        stage.classList.toggle('static-art', !animate);
+        stage.classList.toggle('static-art', !animate || config.motion === 'still');
         stage.textContent = '';
-        stage.appendChild(catalog.sticker(config.events[current], config.caption ? names[current] : '', config.caption ? detail : '', null, function () {
+        stage.appendChild(catalog.sticker(config.events[current], config.caption ? names[current] : '', config.caption ? detail : '', null, config.motion, function () {
             status('Image unavailable. Showing the pack sticker.');
         }));
         get('play').textContent = 'Play ' + (current === 'bits' ? 'Bits' : title(current).toLowerCase());
         roles.forEach(function (role) { rows[role].node.classList.toggle('active', current === role); });
     }
     function update() {
+        get('motion').value = params.has('still') ? 'still' : config.motion || '';
         get('commands').checked = !!config.play;
         get('caption').checked = config.caption;
         get('minimum').value = config.min / 100;
@@ -167,9 +168,26 @@
         select.hidden = !saved.length;
     }
     function close() { stop(); send('ssn-audio-close'); }
+    function snapshot() { return [catalog.encode(config), get('volume').value, get('audio').checked].join('|'); }
+    get('rewards').onclick = function () {
+        if (snapshot() !== initial && !get('saved').value &&
+            !window.confirm('Leave without applying your changes? Use Save a copy to keep this set.')) return;
+        stop();
+        send('ssn-pack-rewards', config.id);
+    };
 
     if (params.get('theme') === 'light') document.documentElement.classList.add('light');
-    if (params.has('still')) document.body.classList.add('static-art');
+    if (params.has('still')) {
+        document.body.classList.add('static-art');
+        get('motion').disabled = true;
+        get('motion').title = 'Enable artwork and animations in Multi-Stream Alert Box to change motion.';
+    }
+    get('motion').onchange = function () {
+        config.motion = this.value;
+        clearSavedSelection();
+        stop();
+        show(true);
+    };
     try { overrides = JSON.parse(params.get('overrides')) || {}; } catch (_) {}
     get('rules').hidden = !overrides.rules;
     get('remove').hidden = !config;
@@ -424,6 +442,7 @@
     window.addEventListener('pagehide', stop);
     document.addEventListener('visibilitychange', function () { if (document.hidden) stop(); });
     select(config || catalog.parse('honey-rush'));
+    var initial = snapshot();
     volume();
     send('ssn-audio-ready');
 })();

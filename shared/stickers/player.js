@@ -102,7 +102,8 @@
             if (!canDisplay() || data.item.expiresAt < Date.now()) { clear(); return; }
             if (data.art) {
                 var clip = SSNAlertPacks.clips[data.art];
-                var sticker = SSNAlertPacks.sticker({ art: data.art }, params.has('hidecaption') ? '' : caption.textContent);
+                var motion = params.get('motion') === 'on' ? 'animate' : '';
+                var sticker = SSNAlertPacks.sticker({ art: data.art }, params.has('hidecaption') ? '' : caption.textContent, '', null, motion);
                 sticker.style.setProperty('--art', 'url("' + data.url + '")');
                 sticker.style.setProperty('--drawing', 'min(65vh,65vw,' + catalog.number(params.get('size'), 220, 100, 1000) + 'px)');
                 card.appendChild(sticker);

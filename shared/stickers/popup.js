@@ -36,7 +36,9 @@
             var slider = document.createElement('span'); slider.className = 'slider round';
             label.appendChild(checkbox); label.appendChild(slider);
             var name = document.createElement('label'); name.htmlFor = checkbox.id;
-            name.textContent = ({arcade: '🚀', cozy: '☕', chaos: '🪿', studio: '🎵', garden: '🌿', party: '🎉'}[pack.id] || '🎟️') + ' ' + pack.name;
+            name.textContent = ({arcade: '🚀', cozy: '☕', chaos: '🪿', studio: '🎵', garden: '🌿', party: '🎉',
+                'honey-rush': '🐝', 'treasure-crit': '👑', 'moon-express': '🌙', 'cozy-paws': '🐾',
+                'pixel-party': '🕹️', 'midnight-magic': '👻', 'confetti-club': '🎉', 'live-reactions': '😍'}[pack.id] || '🎟️') + ' ' + pack.name;
             price.type = 'number'; price.min = pack.animated ? '0' : '1'; price.max = '1000000'; price.value = config.prices[pack.id];
             price.dataset.stickerPrice = pack.id; price.setAttribute('aria-label', pack.name + ' points per sticker'); price.style.width = '85px';
             row.className = 'popup-toggle-row'; row.style.margin = '8px 0'; row.appendChild(label); row.appendChild(name); row.appendChild(price); row.appendChild(document.createTextNode(' points'));

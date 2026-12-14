@@ -25,7 +25,7 @@ button:focus:not(:focus-visible) { outline:none; }
 small,#rules { display:block; font-size:13px; color:var(--muted); font-weight:400; }
 .workspace { display:grid; grid-template-columns:minmax(0,1.64fr) minmax(336px,1fr); gap:22px; margin-top:12px; }
 .bar { min-height:40px; margin-bottom:8px; }
-#scene { min-height:32px; }
+#scene,#motion { min-height:32px; }
 #preview { padding-top:56.25%; position:relative; overflow:hidden; border-radius:10px; background:#222d44 center/cover; scroll-margin:6px; }
 #preview[data-scene=studio] { background-image:url(../../overlays/photos/thumbs/rainy-loft-office.webp); }
 #preview[data-scene=sunset] { background-image:url(../../overlays/photos/thumbs/heartland-sunset.webp); }
@@ -88,6 +88,12 @@ summary:focus-visible { outline:2px solid var(--accent); }
     #status { width:100%; }
 }
 @media(max-width:480px) {
+    header { position:relative; padding-bottom:2px; gap:6px; }
+    header h1 { width:100%; line-height:38px; }
+    #close { position:absolute; top:10px; right:14px; }
+    #saved { max-width:105px; }
+    .workspace { margin-top:7px; }
+    .controls { margin-top:7px; }
     #packs { grid-template-columns:repeat(2,minmax(0,1fr)); }
     .pack { flex-direction:row; text-align:left; padding:3px 5px; line-height:1.2; }
     .pack .stamp { width:34px; height:34px; }

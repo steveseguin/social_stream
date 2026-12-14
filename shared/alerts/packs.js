@@ -128,6 +128,7 @@
             var fields = parts[i].split('.');
             var key = fields[0];
             if (key === 'play' && fields.length === 1) result.play = true;
+            else if ((key === 'animate' || key === 'still') && fields.length === 1) result.motion = key;
             else if (key === 'x' && fields.length === 2) {
                 if (!readExtras(result, fields[1])) return null;
             } else if (key === 'plain' && fields.length === 1) result.caption = false;
@@ -146,6 +147,7 @@
         var defaults = parse(config.id), parts = [config.id];
         var extras = [];
         if (config.play) parts.push('play');
+        if (config.motion) parts.push(config.motion);
         if (!config.caption) parts.push('plain');
         if (config.min !== defaults.min) parts.push('min.' + config.min);
         roles.forEach(function (role) {
@@ -163,7 +165,7 @@
         return parts.join('~');
     }
 
-    function match(config, category, usd, payload) {
+    function match(config, category, usd, payload, giftName) {
         if (!config || roles.indexOf(category) === -1) return null;
         if (category === 'donation' && config.events.large.enabled && Math.round(usd * 100) >= config.min) category = 'large';
         var choice = config.events[category];
@@ -171,8 +173,7 @@
         if (!payload || payload.bot || payload.private || payload.reflection ||
             ['donation', 'large', 'bits'].indexOf(category) < 0) return choice;
         var meta = payload.meta || {};
-        var gifts = [meta.giftName, meta.giftSlug, meta.giftId];
-        if (/gift/i.test(payload.event || '')) gifts.push(payload.title);
+        var gifts = [giftName, meta.giftName, meta.giftSlug, meta.giftId];
         var command = config.play && String(payload.chatmessage || '').trim().match(/^!play\s+([1-6])$/i);
         var role = roles.find(function (key) {
             var target = config.events[key];
@@ -215,9 +216,10 @@
         rocks: ['stone', 'chip', 'shard'], saucers: ['left', 'right', 'leader']
     };
 
-    function sticker(choice, name, detail, media, onError) {
+    function sticker(choice, name, detail, media, motion, onError) {
         var block = document.createElement('div');
         block.className = choice.large ? 'pack-sticker pack-large' : 'pack-sticker';
+        if (motion === 'animate') block.classList.add('pack-animate');
         art(block, choice.art);
         var drawing = document.createElement('div');
         drawing.className = 'pack-drawing';
