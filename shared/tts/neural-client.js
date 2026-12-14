@@ -220,8 +220,9 @@
         if (o.noCache || !o.text || o.text.length > 96) return '';
         const fields = [o.engine, o.model, o.voice, o.speed, o.device, o.dtype, !!o.mac,
             !!o.stream, !!o.playbackOnly, !!o.silent, o.text];
-        // Invalidate older distorted GPU renders in both saved greetings and learned phrases.
-        if (o.device !== 'wasm' && (o.engine === 'kokoro' || o.engine === 'kittenmini')) fields.push('v2');
+        // Saved Mini clips from either backend can predate peak protection.
+        if (o.engine === 'kittenmini') fields.push('v3');
+        if (o.device !== 'wasm' && o.engine === 'kokoro') fields.push('v2');
         if (o.engine === 'kitten' || o.engine === 'kittenpico') fields.push('v2');
         if (o.expressive) fields.push('expressive');
         return JSON.stringify(fields);
@@ -535,7 +536,8 @@
                 const samples = decoded.getChannelData(0);
                 // Web Audio resamples the worker's WAV to the output rate. Interpolation
                 // can create a new peak even when every original sample was in range.
-                if (options.engine === 'kokoro' && decoded.sampleRate !== result.sampleRate) {
+                const engine = result.engine || options.engine;
+                if ((engine === 'kokoro' || engine === 'kittenmini') && decoded.sampleRate !== result.sampleRate) {
                     let peak = 0;
                     for (let i = 0; i < samples.length; i++) peak = Math.max(peak, Math.abs(samples[i]));
                     if (peak > 1) {

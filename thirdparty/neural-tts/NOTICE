@@ -11,7 +11,7 @@ Social Stream compatibility changes to the packaged JavaScript:
 - runtime.js reads the decompressed eSpeak data with Response.arrayBuffer()
   because WebKit may provide streams without an async iterator.
 - Both ort-wasm-simd-threaded loaders retry a rejected 4 GiB shared memory
-  reservation with a 1 GiB maximum. The initial allocation stays at 16 MiB.
+  reservation with 1 GiB, then 512 MiB if needed. The initial allocation stays at 16 MiB.
   The WebAssembly modules and model weights are unchanged.
 
 The CPU-only build (ort.wasm.min.mjs, ort-wasm-simd-threaded.mjs and

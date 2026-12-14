@@ -123,12 +123,13 @@ g.webnnInit=a=>{const b=a[0];[g.Pe,g.qe,g.webnnEnsureTensor,g.re,g.webnnDownload
 g.webnnRegisterGraphInput=b.registerGraphInput.bind(b);g.webnnIsGraphInput=b.isGraphInput.bind(b);g.webnnRegisterGraphOutput=b.registerGraphOutput.bind(b);g.webnnIsGraphOutput=b.isGraphOutput.bind(b);g.webnnCreateTemporaryTensor=b.createTemporaryTensor.bind(b);g.webnnIsGraphInputOutputTypeSupported=b.isGraphInputOutputTypeSupported.bind(b)};Sa?moduleRtn=g:moduleRtn=new Promise((a,b)=>{ya=a;za=b});
 ;return moduleRtn}export default ortWasmThreaded;var isPthread=globalThis.self?.name?.startsWith("em-pthread");var isNode=globalThis.process?.versions?.node&&globalThis.process?.type!="renderer";if(isNode)isPthread=(await import("worker_threads")).workerData==="em-pthread";isPthread&&ortWasmThreaded();
 
-// Some mobile WebKit versions cannot reserve a 4 GiB shared address space.
+// Mobile WebKit can also refuse 1 GiB when another voice is already loaded.
 function createSpeechMemory() {
-    try {
-        return new WebAssembly.Memory({initial: 256, maximum: 65536, shared: true});
-    } catch (error) {
-        if (!(error instanceof RangeError)) throw error;
-        return new WebAssembly.Memory({initial: 256, maximum: 16384, shared: true});
+    for (const maximum of [65536, 16384, 8192]) {
+        try {
+            return new WebAssembly.Memory({initial: 256, maximum, shared: true});
+        } catch (error) {
+            if (!(error instanceof RangeError) || maximum === 8192) throw error;
+        }
     }
 }

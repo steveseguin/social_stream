@@ -342,6 +342,34 @@
                 };
                 player.play().catch(reject);
             });
+        } catch (error) {
+            // On iOS the first voice download can outlast the tap. Retry only
+            // a refused start, using the output unlocked by that same tap.
+            if (error.name !== 'NotAllowedError' || !output || output.state !== 'running') throw error;
+            if (job.stopped) return;
+            const buffer = await output.decodeAudioData(await blob.arrayBuffer());
+            if (job.stopped) return;
+            const source = output.createBufferSource();
+            const gain = output.createGain();
+            source.buffer = buffer;
+            gain.gain.value = volumeValue();
+            job.gain = gain;
+            source.connect(gain);
+            gain.connect(output.destination);
+            try {
+                await new Promise(resolve => {
+                    job.endAudio = resolve;
+                    source.onended = resolve;
+                    source.start();
+                    row.first.textContent = time(elapsed);
+                    measure(row, buffer.duration, elapsed);
+                });
+            } finally {
+                job.gain = null;
+                if (job.stopped) source.stop();
+                source.disconnect();
+                gain.disconnect();
+            }
         } finally {
             player.pause();
             player = null;
@@ -441,7 +469,8 @@
         update();
         let failed = 0;
         try {
-            if (list.some(usesWorker)) {
+            if (list.some(usesWorker) || /iPhone|iPad|iPod/.test(navigator.userAgent) ||
+                (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) {
                 // If priming fails, the normal player can still try on demand.
                 try { unlockOutput(); } catch (_) {}
             }
@@ -491,7 +520,8 @@
     };
     run.onclick = () => compare(rows.filter(row => row.check.checked));
     volume.oninput = () => {
-        if (player) player.volume = volumeValue();
+        if (active?.gain) active.gain.gain.value = volumeValue();
+        else if (player) player.volume = volumeValue();
         if (client) client.setVolume(volumeValue());
     };
     if (window.crossOriginIsolated || typeof window.ninjafy?.ttsInference === 'function') {

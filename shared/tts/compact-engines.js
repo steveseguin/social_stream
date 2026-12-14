@@ -109,12 +109,45 @@ function speakerTables(loadTable) {
     };
 }
 
+// Pinned rhasspy/piper-voices 5e5cbfd8. Let a second SSApp dock join the
+// verified desktop session without reading and hashing another 63–77 MB.
+// The desktop worker checks the full digest on every new upload.
+const piperDigests = {
+    'af_ZA-google-medium': 'ba17e4a57f2f4a9da5947bc0066c461d2684a36d4085faf63c434ae8ce8ff795',
+    'sq_AL-edon-medium': '5d0ae8af36a00ac6813517b2af47bc4cda42e88ece04f6076ae3b0f5479c57c8',
+    'eu_ES-maider-medium': '29afdb42cad95c8785384fb5bdc666f5c5915da9a7a80ec5a314835893745dec',
+    'bn_BD-google-medium': '825dd8c2315957e0287a14b9744eca1852a688bc369ae33cf8d005b28d9e4ab1',
+    'bg_BG-dimitar-medium': '2305bc55def71c799fbfc866d15415f57a3465097b7bf9be41a14a26574ad6f3',
+    'ca_ES-upc_ona-medium': 'd210b23fe4752d116136c34c47fe4777ddb78d79dd5076a50a483034d5df0e1d',
+    'et_EE-news-medium': 'e4a55ec42364c5a2d060bf51ef7525b141b24cd56426f61a3702b44f68f5f21f',
+    'el_GR-rapunzelina-medium': '3ca9fb3092215ee92edfc019b43feb0115ff4dfe638eb34474833ab1de840952',
+    'gu_IN-google-medium': '3286099de6e8850145f4a0fc8e4b294b7f3120af77e756e4fa71b4329bbb04d7',
+    'hu_HU-anna-medium': '134086669d0c0565672a4d9db812d8a8578d8dfc8f675a3f730456cf535bd1f2',
+    'kn_IN-google-medium': 'f64afb21c0545537f03606f86ea9870235184da53947b4f7c3d4286fb5a9a7b3',
+    'lv_LV-aivars-medium': '9d855a47c22e2b94795be9e0eb9e8c4c02ce251dc89461dede94de20ff08bd8e',
+    'mr_IN-google-medium': 'c6a6e32a2e0791e0651a2df6758c46d06f1edf7c7041a0c2671657836343ccf0',
+    'fa_IR-amir-medium': 'e8c2f4c8381bec787bec81cedf6d0b32ddeb5eaeb136cc1c554014614eefe443',
+    'pl_PL-gosia-medium': 'd322ded1f1daffeab41bbacd43d6f62ac83a4a5d4d63a297aa39f345f506b358',
+    'si_LK-google-medium': 'dc957b3851683c0f036490bf4cd5e951faa7bc6cf207a539dd9f54427abdd530',
+    'sk_SK-lili-medium': '5e157712483b66d99289e663ca5728bceb4b4e48d84d837c58796b2f9690de16',
+    'sl_SI-artur-medium': '9222ed93ef425524ad4be0b083369af8ea8db18455576a6016b154192f4ed38c',
+    'ta_IN-google-medium': '1a2c7e0e2aa79dc5992dd4c09a49e780d6604faa71b9e2219d0ea863c760f523',
+    'te_IN-padmavathi-medium': '414aa5960d91ceb6e45bbdf8c27fdc71af09f205130d7be4e99470f3c2cfa57d',
+    'uk_UA-lada-medium': '12a880820fa1088643a46c8d483624ca7df7bdca945c3496f5f9fa4386c75317',
+    'ur_PK-fasih-medium': 'dd90575d8729222b1a90b3fc7137118588f7e3c89c41e4b88dfc8e4194313522',
+    'uz_UZ-cv30fd02-medium': '17f58be9ccfdb33330a7cee6ebb4729458779f62fe030f8d1147f6135ba65e27',
+    'cy_GB-bu_tts-medium': '411b513cd35975b4248cbaa8e3e5a9d9a3b8db6b77680b821e37b75d984be329'
+};
+
 // These Piper packs use eSpeak, with a different phoneme table per voice.
 // The packaged phonemizer's default numeric IDs are not interchangeable.
-async function piper(load, voice, create, multilingualPhonemes) {
+async function piper(load, voice, create, multilingualPhonemes, native) {
     const [locale, speaker, quality] = voice.split('-');
     const path = [locale.slice(0, 2), locale, speaker, quality, voice + '.onnx'].join('/');
-    const [weights, metadata] = await Promise.all([load(path), load(path + '.json')]);
+    const digest = native && piperDigests[voice];
+    const [weights, metadata] = await Promise.all([
+        digest ? { digest, load: () => load(path) } : load(path), load(path + '.json')
+    ]);
     const config = JSON.parse(new TextDecoder().decode(metadata));
     const map = config.phoneme_id_map;
     const { noise_scale, length_scale, noise_w } = config.inference;
@@ -170,6 +203,18 @@ async function paradee(load, create, multilingualPhonemes) {
     };
 }
 
+// Kitten 2 Pico a5632dea. As for Mini, these include the CumSum adjustment.
+const picoDigests = {
+    'en': 'e8f6aceb5e6d6a883a0622c1f664f04941b8c6faa1a87393632495353bd90213',
+    'de': 'a5fb3bdee18ca3a43edfe8d41d0fc4ff5f87e66b0be31569ea5250d046e9326e',
+    'it': '743dbb9badf768789742718928caa359279525fd9fa78166b385e25a99f02fb8',
+    'es': '9a13c8ff7e53825b56c3ad48c0f40f4586db0b4471852c664419aedc3c28c421',
+    'pt': 'b3e87d97330cd5d6e785349dd2534c91a7b5317cd9e856e8572a334a422f5962',
+    'fr': '9fd6e76de4423df29f6f6585f95ede212dc1b5a16b7a486072041bfb6c495fc3',
+    'ru': '4780c2f50d3f58a316ab97538be9fe0a0aef71f3e5f7ac41daa009781a01a2b8',
+    'hi': '939c7307bba4f1df5972697330ee9e4d48842fa1c1a4bbdc4e0bb3f41eb9dc89'
+};
+
 async function singleGraph(engine, load, firstVoice, create, multilingualPhonemes, native) {
     const mini = engine === 'kittenmini';
     const kitten = mini || engine === 'kittenpico';
@@ -216,13 +261,10 @@ async function singleGraph(engine, load, firstVoice, create, multilingualPhoneme
         bytes[offset + cast.length - 1] = 1;
         return weights;
     }
-    // A second desktop dock can reuse the verified Mini graph without reading
-    // another 83 MB. The digest includes the existing CumSum adjustment.
+    const digest = mini ? '96a06a7066bc7f2f7619decc3071287fd139ecf1959cb8fe0a0ae887979b2a36' :
+        kitten ? picoDigests[language] : null;
     const [weights, config, firstPack] = await Promise.all([
-        native && mini ? {
-            digest: '96a06a7066bc7f2f7619decc3071287fd139ecf1959cb8fe0a0ae887979b2a36',
-            load: loadWeights
-        } : loadWeights(),
+        native && digest ? { digest, load: loadWeights } : loadWeights(),
         load(kitten ? 'vocab.json' : 'tokenizer.json'), kitten ? loadPack(language) : table(firstVoice)
     ]);
     const vocabulary = JSON.parse(new TextDecoder().decode(config));
@@ -345,7 +387,7 @@ export async function loadCompactVoice(options, download, runtime, kokoroBase, m
     }
     const release = () => Promise.all(graphs.map(graph => graph.release()));
     try {
-        if (engine === 'piper') return { release, ...await piper(load, voice, create, multilingualPhonemes) };
+        if (engine === 'piper') return { release, ...await piper(load, voice, create, multilingualPhonemes, native) };
         let speak;
         if (engine === 'nanoedge') {
             speak = await nanoEdge(load, name => download(kokoroBase + 'voices/' + name + '.bin'), create, runtime, native);

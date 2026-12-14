@@ -505,22 +505,48 @@ async function loadLanguageModule() {
     }
 }
 
+// Pronunciation depends on the language and exact input, not the speaker.
+// Keep a small, worker-local set of short lines for previews and repeated chat.
+const recentPhonemes = new Map();
 async function multilingualPhonemes(text, language, raw = false) {
-    if (!languageModule) await loadLanguageModule();
-    const phonemes = await new Promise((resolve, reject) => {
+    const key = text.length <= 120 ? language + '\0' + text : null;
+    let phones = key && recentPhonemes.get(key);
+    if (!phones) {
+        for (let attempt = 0; ; attempt++) {
+            if (!languageModule) await loadLanguageModule();
+            try {
+                phones = await readPhonemes(text, language);
+                break;
+            } catch (error) {
+                // The packaged Piper runtime has a fixed heap. Like classic
+                // Piper, replace a failed instance and retry this line once.
+                if (!(error instanceof WebAssembly.RuntimeError) && !/^Aborted\(/.test(error.message)) throw error;
+                languageModule = null;
+                if (attempt || activeRequest?.cancelled) throw error;
+            }
+        }
+        if (key) {
+            if (recentPhonemes.size >= 32) recentPhonemes.delete(recentPhonemes.keys().next().value);
+            recentPhonemes.set(key, phones);
+        }
+    }
+    if (raw) return phones.slice();
+    return phones.join('').replace(/d\u0292/g, '\u02a4').replace(/t\u0283/g, '\u02a7').replace(/dz/g, '\u02a3').replace(/ts/g, '\u02a6').replace(/-/g, '').trim();
+}
+
+function readPhonemes(text, language) {
+    return new Promise((resolve, reject) => {
         const timer = setTimeout(() => { languageResult = null; reject(new Error('Speech pronunciation timed out.')); }, 15000);
         languageResult = line => {
             try {
                 const value = JSON.parse(line);
                 if (!Array.isArray(value.phonemes)) return;
-                clearTimeout(timer); languageResult = null; resolve(raw ? value.phonemes : value.phonemes.join(''));
+                clearTimeout(timer); languageResult = null; resolve(value.phonemes);
             } catch (_) {}
         };
         try { languageModule.callMain(['-l', language, '--input', JSON.stringify([{ text }]), '--espeak_data', '/espeak-ng-data']); }
         catch (error) { clearTimeout(timer); languageResult = null; reject(error); }
     });
-    if (raw) return phonemes;
-    return phonemes.replace(/d\u0292/g, '\u02a4').replace(/t\u0283/g, '\u02a7').replace(/dz/g, '\u02a3').replace(/ts/g, '\u02a6').replace(/-/g, '').trim();
 }
 
 function prepareAudio(samples, gpu, limitPeak) {
@@ -689,11 +715,13 @@ self.onmessage = async function(event) {
         let samplesOut = 0;
         const playbackOnly = options.playbackOnly && options.stream && !options.silent;
         let count = 0;
+        // Mini can also supply Swahili audio in Supertonic's automatic mode.
+        const engine = alternate?.engine || options.engine;
+        const limitPeak = engine === 'kokoro' || engine === 'kittenpico' || engine === 'kittenmini' || engine === 'kitten';
         const emit = samples => {
             if (activeRequest.cancelled) throw new Error('Speech cancelled.');
             if (device !== 'webgpu' || session.speak) {
-                prepareAudio(samples, !alternate && device === 'webgpu',
-                    options.engine === 'kokoro' || options.engine === 'kittenpico' || options.engine === 'kitten');
+                prepareAudio(samples, !alternate && device === 'webgpu', limitPeak);
             }
             samplesOut += samples.length;
             if (!alternate && options.engine === 'supertonic') session.warmedUp = true;
@@ -750,7 +778,7 @@ self.onmessage = async function(event) {
             blob, device: alternate ? 'wasm' : device, dtype: alternate ? alternate.session.dtype || (alternate.engine === 'kittenmini' ? 'int8' : 'fp32') : dtype,
             threads: alternate?.engine === 'sano' ? 1 : threads(), accelerator: nativeThreads ? 'native' : undefined,
             chunks: count, generationMs, gpuMs: options.gpuMs,
-            audioMs: samplesOut * 1000 / sampleRate, engine: alternate?.engine || options.engine,
+            audioMs: samplesOut * 1000 / sampleRate, engine,
             voice: alternate?.voice || options.voice, grouped: !!grouped, missingPack: options.missingPack
         } });
     } catch (error) { self.postMessage({ id, error: error.message || String(error) }); }
