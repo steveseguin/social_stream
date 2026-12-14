@@ -2227,9 +2227,20 @@ function applyPagePresentation() {
     sheet.href = './shared/alerts/packs.css';
     document.head.appendChild(sheet);
     const art = new Set();
+    const custom = new Set();
     Object.values(settings.alertPack.events).forEach(item => {
-      if (item.enabled) art.add(SSNAlertPacks.clips[item.art].pack);
+      if (!item.enabled) return;
+      art.add(SSNAlertPacks.clips[item.art].pack);
+      if (item.imageUrl) custom.add(item.imageUrl);
     });
+    // A slow image host must not delay the overlay's load event.
+    if (custom.size) window.addEventListener('load', () => {
+      custom.forEach(url => {
+        const image = new Image();
+        image.referrerPolicy = 'no-referrer';
+        image.src = url;
+      });
+    }, { once: true });
     art.forEach(id => {
       const path = './themes/illustrated-packs/' + id + '.webp';
       const image = new Image();
@@ -2589,8 +2600,14 @@ function playModelSound(model, card, previousStreakCard) {
 }
 
 function controlAlertPlayback(command) {
-  if (command === 'mute') { state.muted = true; stopActiveAlertSound(); if (typeof TTS !== 'undefined' && TTS.clearQueue) TTS.clearQueue(); }
-  if (command === 'unmute') state.muted = false;
+  if (command === 'mute' || command === 'unmute') {
+    state.muted = command === 'mute';
+    if (window.SSNStickers && SSNStickers.setMuted) SSNStickers.setMuted(state.muted);
+    if (state.muted) {
+      stopActiveAlertSound();
+      if (typeof TTS !== 'undefined' && TTS.clearQueue) TTS.clearQueue();
+    }
+  }
   if (command === 'pause') state.paused = true;
   if (command === 'resume') { state.paused = false; processQueue(); }
   if (command === 'clear') clearAlert({ clearQueue: true });

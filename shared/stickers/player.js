@@ -28,6 +28,13 @@
     });
     var client = 'sticker-' + Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-');
     var catalog = SSNStickers;
+    var muted = false, audio;
+    if (!standalone) {
+        catalog.setMuted = function (value) {
+            muted = value;
+            if (muted && audio) audio.pause();
+        };
+    }
     var builtIns = catalog.rewards({ packs: catalog.allPacks.map(function (pack) { return pack.id; }) });
     var sheets;
     function loadPackStyles() {
@@ -85,12 +92,11 @@
             if (!params.has('hidecaption')) card.appendChild(caption);
         }
         stage.appendChild(card);
-        var audio;
         var finished = false, confirmed = false, timer = setTimeout(clear, 5000);
         clearCurrent = clear;
         function clear() {
             if (finished) return; finished = true; clearTimeout(timer); img.onload = img.onerror = null;
-            if (audio) audio.pause();
+            if (audio) { audio.pause(); audio = null; }
             if (!confirmed) receipt(data.item, data.uuid, false);
             clearCurrent = null; card.remove(); busy = false; next();
         }
@@ -108,7 +114,7 @@
                 sticker.style.setProperty('--drawing', 'min(65vh,65vw,' + catalog.number(params.get('size'), 220, 100, 1000) + 'px)');
                 card.appendChild(sticker);
                 var volume = catalog.number(params.get('beepvolume'), 35, 0, 100);
-                if (volume && (standalone || params.has('beep'))) {
+                if (!muted && volume && (standalone || params.has('beep'))) {
                     var src = window.SSNHostedSoundPackURL ? window.SSNHostedSoundPackURL(clip.url) : new URL(clip.url, rootUrl).href;
                     audio = new Audio(src);
                     audio.volume = Math.min(1, volume / 100 * clip.gain);

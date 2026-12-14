@@ -395,6 +395,20 @@ body[data-align="right"] .pack-alert { align-items:flex-end; }
     from { opacity:0; transform:translateY(5px) scale(.82); }
     46% { opacity:1; transform:scale(1.04); } to { transform:none; }
 }
+.pack-drawing.pack-loading { visibility:hidden; }
+/* With neither a caption nor gift media, keep a glint on screen until the artwork arrives. */
+.pack-sticker > .pack-drawing.pack-loading:only-child::after {
+    content:"\2726"; visibility:visible; position:absolute; left:0; top:0; width:100%; height:100%;
+    display:grid; place-items:center; color:#fff3ad; font:normal calc(var(--drawing) * .4)/1 serif;
+    text-shadow:0 0 .18em var(--edge),-.7em .32em 0 var(--edge),.46em -.58em 0 white;
+    filter:drop-shadow(0 2px 4px #0006); animation:pack-glint .7s .14s ease-out both;
+}
+@keyframes pack-glint {
+    from { opacity:0; transform:scale(.45) rotate(-18deg); }
+    60% { opacity:1; transform:scale(1.08) rotate(4deg); }
+    to { opacity:1; transform:none; }
+}
+.pack-drawing.pack-loading *, .pack-drawing.pack-loading::before,
 .pack-waiting .pack-sticker *, .pack-waiting .pack-sticker ::before, .pack-waiting .pack-sticker ::after {
     animation-play-state:paused !important;
 }

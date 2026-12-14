@@ -165,6 +165,25 @@
         return parts.join('~');
     }
 
+    function playCommand(category, payload) {
+        var text = String(payload.chatmessage || '').trim();
+        if (category === 'bits' && payload.type === 'twitch' && /!play\s/i.test(text)) {
+            // Twitch keeps the cheer in the message, sometimes as an image followed by the amount.
+            if (!payload.textonly && /<img\b/i.test(text)) {
+                var template = document.createElement('template');
+                template.innerHTML = text;
+                var images = template.content.querySelectorAll('img');
+                for (var i = 0; i < images.length; i++) {
+                    if (!/^cheer(?:\s*\d+)?$/i.test(images[i].alt)) return null;
+                    images[i].replaceWith('Cheer');
+                }
+                text = template.content.textContent.trim();
+            }
+            text = text.replace(/(^|\s)cheer\s*\d+(?=\s|$)/gi, ' ').trim();
+        }
+        return text.match(/^!play\s+([1-6])$/i);
+    }
+
     function match(config, category, usd, payload, giftName) {
         if (!config || roles.indexOf(category) === -1) return null;
         if (category === 'donation' && config.events.large.enabled && Math.round(usd * 100) >= config.min) category = 'large';
@@ -174,7 +193,7 @@
             ['donation', 'large', 'bits'].indexOf(category) < 0) return choice;
         var meta = payload.meta || {};
         var gifts = [giftName, meta.giftName, meta.giftSlug, meta.giftId];
-        var command = config.play && String(payload.chatmessage || '').trim().match(/^!play\s+([1-6])$/i);
+        var command = config.play && playCommand(category, payload);
         var role = roles.find(function (key) {
             var target = config.events[key];
             return target.enabled && target.gift && gifts.some(function (value) {
@@ -194,12 +213,22 @@
         element.classList.add('category-' + clip.cell);
     }
 
-    function customImage(picture, url, onError) {
+    function customImage(picture, url, onError, drawing) {
         var img = document.createElement('img');
         img.alt = '';
         img.referrerPolicy = 'no-referrer';
-        img.onload = function () { picture.style.backgroundImage = 'none'; picture.appendChild(img); };
-        img.onerror = function () { if (onError) onError(); };
+        // Reserve the space, but start the entrance only once we know which image to show.
+        picture.style.backgroundImage = 'none';
+        if (drawing) drawing.classList.add('pack-loading');
+        img.onload = function () {
+            picture.appendChild(img);
+            if (drawing) drawing.classList.remove('pack-loading');
+        };
+        img.onerror = function () {
+            picture.style.backgroundImage = '';
+            if (drawing) drawing.classList.remove('pack-loading');
+            if (onError && picture.isConnected) onError();
+        };
         img.src = url;
     }
 
@@ -228,7 +257,7 @@
         picture.className = 'pack-illustration';
         if (choice.imageUrl) {
             block.dataset.sticker = 'custom';
-            customImage(picture, choice.imageUrl, onError);
+            customImage(picture, choice.imageUrl, onError, drawing);
         } else if (pieces[choice.art]) {
             picture.classList.add('pack-split');
             pieces[choice.art].forEach(function (part) {

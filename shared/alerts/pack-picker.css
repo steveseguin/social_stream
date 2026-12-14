@@ -85,7 +85,7 @@ summary:focus-visible { outline:2px solid var(--accent); }
     .controls { gap:5px; }
     button,select { font-size:13px; padding:5px 8px; }
     footer { padding:8px 14px; gap:6px; }
-    #status { width:100%; }
+    #status { flex:1 1 92px; }
 }
 @media(max-width:480px) {
     header { position:relative; padding-bottom:2px; gap:6px; }
@@ -100,4 +100,9 @@ summary:focus-visible { outline:2px solid var(--accent); }
     #gifts { grid-template-columns:minmax(0,1fr); }
     #custom .fields label { min-width:0; }
     #editor { padding:10px; }
+    #editor > .fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); }
+    #threshold { grid-column:1/-1; }
+}
+@media(max-width:380px) {
+    #editor > .fields label { grid-column:1/-1; }
 }

@@ -137,6 +137,7 @@
         get('sound').value = config.events[role].sound;
         var item = config.events[role];
         get('custom').open = !!(item.imageUrl || item.soundUrl);
+        status('Preview plays here only.');
         ['imageUrl', 'soundUrl'].forEach(function (key) {
             get(key).value = item[key] || '';
             get(key).removeAttribute('aria-invalid');
@@ -154,8 +155,8 @@
     function change() {
         stop();
         var item = config.events[current];
-        if (item.art !== get('sticker').value) get('imageUrl').value = item.imageUrl = '';
-        if (item.sound !== get('sound').value) get('soundUrl').value = item.soundUrl = '';
+        if (item.art !== get('sticker').value) storeMedia('imageUrl', '');
+        if (item.sound !== get('sound').value) storeMedia('soundUrl', '');
         item.art = get('sticker').value;
         item.sound = get('sound').value;
         clearSavedSelection();
@@ -238,6 +239,13 @@
         }
         return true;
     }
+    function storeMedia(key, url) {
+        config.events[current][key] = url;
+        get(key).value = url;
+        get(key).removeAttribute('aria-invalid');
+        if (get('editor').querySelector('[aria-invalid=true]')) status('Correct the media URL or clear the field.');
+        else status(url ? 'Custom media replaces the selection above.' : 'Preview plays here only.');
+    }
     function setMedia(key, value) {
         var field = get(key), url = catalog.media(value, key === 'soundUrl');
         if (value && !url) {
@@ -245,13 +253,10 @@
             status('Use a direct HTTPS ' + (key === 'soundUrl' ? 'audio' : 'image') + ' URL.');
             return;
         }
-        field.removeAttribute('aria-invalid');
-        config.events[current][key] = url;
-        field.value = url;
+        storeMedia(key, url);
         stop();
         clearSavedSelection();
         update();
-        status(url ? 'Custom media replaces the selection above.' : 'Using the selected pack media.');
     }
     var pendingUpload;
     ['viewers', 'custom'].forEach(function (id) {
