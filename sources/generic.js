@@ -13,102 +13,61 @@
       .replace(/'/g, "&#039;");
   }
 
- const messageDeduplication = {
-    // Store messages with key format: "username:message"
-    recentMessages: new Map(),
-    // Maximum number of messages to keep in history per user
-    maxMessagesPerUser: 10,
-    // Time window in milliseconds to consider for duplication (default: 5 minutes)
-    timeWindow: 11 * 1000,
-    // Map to store user's message history
-    userMessageHistory: new Map(),
-    // Enable/disable deduplication
-    enabled: true,
-    
-    // Check if message is a duplicate
-    isDuplicate: function(username, message) {
-      // If deduplication is disabled or invalid input, return false
-      if (!this.enabled || !username || !message) return false;
-      
-      const key = `${username}:${message}`;
-      const now = Date.now();
-      
-      // Check if this exact message was recently seen
-      if (this.recentMessages.has(key)) {
-        const timestamp = this.recentMessages.get(key);
-        // If message is within the time window, it's a duplicate
-        if (now - timestamp < this.timeWindow) {
-          return true;
-        }
-      }
-      
-      // Update the message timestamp
-      this.recentMessages.set(key, now);
-      
-      // Update user message history
-      if (!this.userMessageHistory.has(username)) {
-        this.userMessageHistory.set(username, []);
-      }
-      
-      const userMessages = this.userMessageHistory.get(username);
-      userMessages.push({ message, timestamp: now });
-      
-      // Keep only recent messages up to maxMessagesPerUser
-      if (userMessages.length > this.maxMessagesPerUser) {
-        userMessages.shift(); // Remove oldest message
-      }
-      
-      this.userMessageHistory.set(username, userMessages);
-      
-      return false;
-    },
-    
-    // Clean up old messages outside the time window
-    cleanupOldMessages: function(currentTime) {
-      const cutoffTime = currentTime - this.timeWindow;
-      
-      // Clean up recentMessages map
-      for (const [key, timestamp] of this.recentMessages.entries()) {
-        if (timestamp < cutoffTime) {
-          this.recentMessages.delete(key);
-        }
-      }
-      
-      // Clean up userMessageHistory map
-      for (const [username, messages] of this.userMessageHistory.entries()) {
-        const filteredMessages = messages.filter(msg => msg.timestamp >= cutoffTime);
-        
-        if (filteredMessages.length === 0) {
-          this.userMessageHistory.delete(username);
-        } else {
-          this.userMessageHistory.set(username, filteredMessages);
-        }
-      }
-    },
-    
-    // Get statistics about current deduplication
-    getStats: function() {
-      return {
-        totalTrackedMessages: this.recentMessages.size,
-        uniqueUsers: this.userMessageHistory.size,
-        oldestMessage: this.getOldestMessageTime()
-      };
-    },
-    
-    // Find the oldest message timestamp
-    getOldestMessageTime: function() {
-      let oldest = Date.now();
-      
-      for (const timestamp of this.recentMessages.values()) {
-        if (timestamp < oldest) {
-          oldest = timestamp;
-        }
-      }
-      
-      return oldest;
+  // When there is no ID, two identical lines are distinct if both still
+  // occupy separate positions in the same list. Keep no DOM nodes alive.
+  const replayWindow = 11000;
+  const recentMessages = new Map();
+  const rowTokens = new WeakMap();
+  const LIST_SELECTOR = 'ul, ol, [role="log"], [role="list"], [role="feed"], .chat-messages, .chat-list, .message-list';
+
+  function listItem(row) {
+    // Virtual lists can wrap each message in several layout elements.
+    let item = row;
+    while (item.parentElement && item.parentElement.childElementCount === 1 &&
+        !item.parentElement.matches(LIST_SELECTOR)) {
+      item = item.parentElement;
     }
-  };
-  
+    return item;
+  }
+
+  function isNewOccurrence(item, token) {
+    let before = true;
+    for (let child = item.parentNode.firstElementChild; child; child = child.nextElementSibling) {
+      if (child === item) {
+        before = false;
+        continue;
+      }
+      for (let node = child; node; node = node.childElementCount === 1 ? node.firstElementChild : null) {
+        const seen = rowTokens.get(node);
+        if (seen === token) return true;
+        // A rolling list may already have pruned the original. A newer line
+        // preceding this one in the same list also proves the list advanced.
+        if (before && seen && seen.time > token.time && token.list.has(item.parentNode)) return true;
+      }
+    }
+    return false;
+  }
+
+  function repeatedRow(row, name, message) {
+    if (!name || !message) return false;
+    const now = Date.now();
+    for (const [key, token] of recentMessages) {
+      if (now - token.time < replayWindow) break;
+      recentMessages.delete(key);
+    }
+
+    const key = JSON.stringify([name, message]);
+    const previous = recentMessages.get(key);
+    const item = listItem(row);
+    if (previous && !isNewOccurrence(item, previous)) return true;
+
+    const token = { time: now, list: new WeakSet([item.parentNode]) };
+    rowTokens.set(row, token);
+    recentMessages.delete(key);
+    recentMessages.set(key, token);
+    return false;
+  }
+
   // Enhanced getAllContentNodes function with better filtering
   function getAllContentNodes(element) {
     if (!element) return "";
@@ -118,12 +77,16 @@
     if (element.nodeType !== 1) return "";
     if (element.tagName === 'BR') return settings.textonlymode ? "\n" : "<br>";
     if (element.tagName === 'IMG') {
-      const alt = element.getAttribute('alt') || element.getAttribute('title') ||
+      let alt = element.getAttribute('alt') || element.getAttribute('title') ||
         (element.closest('[title]') ? element.closest('[title]').getAttribute('title') : '') || '';
+      // Some emotes include the visible amount in their alternative text too.
+      const amount = element.closest('.chat-image-wrapper')?.querySelector('.chat-line__message--cheer-amount')?.textContent.trim();
+      if (amount && /^\d+$/.test(amount) && alt.endsWith(' ' + amount)) alt = alt.slice(0, -amount.length - 1);
       if (settings.textonlymode) return alt;
       if (!element.src) return escapeHtml(alt);
       const image = element.cloneNode(false);
       image.src = element.src;
+      if (amount && image.alt) image.alt = alt;
       return image.outerHTML;
     }
     let resp = "";
@@ -239,11 +202,11 @@
     '[data-purpose="chat-message-container"]', '.livelike-message-content'
   ];
 
-  function markExistingMessages(root) {
+  function markExistingMessages(root, preservePending) {
     if (!root || !root.querySelectorAll) return;
     root.querySelectorAll(CANDIDATE_SELECTOR).forEach(message => {
       const row = resolveMessageElement(message);
-      if (row) rememberMessage(row);
+      if (row && !(preservePending && pendingMessages.has(row))) rememberMessage(row);
     });
   }
 
@@ -324,7 +287,8 @@
     '.c-chat-content', '.chat-bubble-text', '.message-body-text',
     '[class*="messageText"]', '.message-content-body',
     '[data-role="message-text"]', '.stream-chat-message-text',
-    '.chat-message__html', '.chat-history-message-body'
+    '.chat-message__html', '.chat-history-message-body',
+    '[class$="--message"], [class*="--message "], [class$="__message"], [class*="__message "]'
   ];
 
   // A row owns its nested fragments. Vaughn's grouped messages each have their
@@ -386,18 +350,25 @@
     if (!element) return null;
     const row = element.closest(ROW_SELECTOR);
     if (row) return row;
+    // A plain "name: text" line can sit alongside fully marked-up rows.
+    if (!element.childElementCount && element.matches('.message') &&
+        element.parentElement?.matches(LIST_SELECTOR) && element.textContent.includes(':')) return element;
     // Do not interpret a grouped message's timestamp or toolbar as another row.
-    if (element.closest('.vs_chatv9_msg') || element.querySelector(ROW_SELECTOR)) return null;
+    if (element.closest('.vs_chatv9_msg')) return null;
     if (!element.closest(CANDIDATE_SELECTOR) && !element.closest('[role="log"], [role="feed"]')) return null;
     for (let parent = element; parent && parent !== element.ownerDocument.body; parent = parent.parentElement) {
+      // A sibling update (such as a typing indicator) cannot own rows in another branch.
+      if (parent.querySelector(ROW_SELECTOR)) return null;
       const parts = structuredParts(parent);
       if (parts) {
+        // A batch of plain rows is not one message from the first author.
+        if (parts.contents.length > 1 && parent.matches(LIST_SELECTOR)) return null;
         if (!parts.nameElement) return parent;
         let owner = parts.nameElement.parentElement;
         while (owner && !parts.contents.every(content => owner.contains(content))) owner = owner.parentElement;
         return owner;
       }
-      if (parent.matches('ul, ol, [role="log"], [role="list"], [role="feed"], .chat-messages, .chat-list, .message-list')) break;
+      if (parent.matches(LIST_SELECTOR)) break;
     }
     return element.matches(CANDIDATE_SELECTOR) || (element.parentElement &&
       element.parentElement.matches('[role="log"], [role="feed"]')) ? element : null;
@@ -1256,7 +1227,7 @@
 	
 	
     const id = messageId(messageRow);
-    const duplicate = id ? seenMessageIds.has(id) : messageDeduplication.isDuplicate(cleanedName, cleanedMessage);
+    const duplicate = id ? seenMessageIds.has(id) : repeatedRow(messageRow, cleanedName, cleanedMessage);
     rememberMessage(messageRow);
 	if (duplicate) {
       return; 
@@ -1394,8 +1365,18 @@
           }
           // Renderers often insert the row first and fill its children later.
           if (mutation.addedNodes.length) queueMessage(mutation.target);
-          mutation.addedNodes.forEach(node => {
+          mutation.addedNodes.forEach((node, index) => {
             if (node.nodeType !== 1 && node.nodeType !== 3) return;
+            // A list can redraw older rows after the short replay window expires.
+            const prior = mutation.removedNodes[index];
+            const token = rowTokens.get(prior);
+            if (prior && processedMessages.get(prior) === '' &&
+                (mutation.removedNodes.length > 1 || (token && Date.now() - token.time < replayWindow)) &&
+                prior.isEqualNode(node)) {
+              processedMessages.set(node, '');
+              if (token) rowTokens.set(node, token);
+              return;
+            }
             // A newly mounted chat list contains history, as at initial startup.
             if (node.nodeType === 1 && node.matches(CHAT_CONTAINER_SELECTORS.join(',')) &&
                 !node.matches(ROW_SELECTOR) && (node.querySelector(ROW_SELECTOR) || !structuredParts(node))) {
@@ -1470,8 +1451,8 @@
             if (!container.hasObserver && container.isConnected) {
               createObserver(container);
               
-              // Existing rows are backlog; only capture later mutations.
-              markExistingMessages(container);
+              // The body observer may have queued live rows during this scan.
+              markExistingMessages(container, true);
             }
           });
         } catch (e) {}

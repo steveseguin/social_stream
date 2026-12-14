@@ -699,6 +699,7 @@ Multi-alert keys use `{n}` for the alert number. For example, `effect2media` set
 | `modnamesext` | Identify by name who are mods | global / textsetting |
 | `modtts` | Only specific mods can have messages read | dock / param1 / dock |
 | `motion` | Entry animation | eventsdashboard / optionparam17 / eventsdashboard • multialerts / optionparam25 / multialerts |
+| `multi-alert-packs` | [Choose alert pack](../../alert-effects.html#packs) | multialerts / button / sticker and sound assignments (`alertpack`, textparam25), `beep` and `beepvolume` |
 | `multi-alert-sound-themes` | [Choose a sound theme](../../alert-effects.html#testing) | multialerts / button / sets checked per-type sounds (`textparam25`) and enables `beep` |
 | `multipleChoiceOptions` | Options (comma separated): | poll / textsetting / poll |
 | `musicCommandOwner` | Song commands | spotify / optionsetting |

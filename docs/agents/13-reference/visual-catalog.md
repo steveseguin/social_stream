@@ -1059,6 +1059,8 @@ Choose a preset for each alert type in the Multi-Stream Alert Box. [Browse the a
 
 ## Illustrated Featured Chat and alert packs
 
+In Multi-Stream Alert Box, [Choose alert pack](../../alert-effects.html#packs) pairs animated stickers with sounds for follows, subscriptions, donations, Bits and raids. Use `alertpack=honey-rush`, `alertpack=treasure-crit` or `alertpack=moon-express` with `&beep` for sound. The picker saves custom pairs and the larger donation threshold in the OBS link.
+
 Choose a pack in Featured Chat or use its per-event artwork in Multi-Alerts. [Preview all six packs](../../overlay-gallery.html?search=illustrated%20theme%20pack).
 
 | Preset | URL style value | Alert artwork |

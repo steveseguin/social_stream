@@ -10666,6 +10666,11 @@ function syncAlertEffectSummaries() {
 }
 
 function syncOverlayPreview(previewKey, force = false) {
+    if (previewKey === 'multialerts' && window.SSNAlertPacks) {
+        const config = SSNAlertPacks.parse(document.getElementById('multi-alert-pack').value);
+        const pack = config && SSNAlertPacks.packs.find(item => item.id === config.id);
+        document.getElementById('multi-alert-pack-name').textContent = pack ? ' · ' + pack.name : '';
+    }
     syncAlertEffectSummaries();
     if (window.SSNSoundLibrary) window.SSNSoundLibrary.syncAll();
     const config = overlayPreviewConfigs[previewKey];
@@ -17795,6 +17800,55 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 			};
 		}
 	});
+
+	const packButton = document.getElementById('multi-alert-packs');
+	if (packButton && window.SSNSoundLibrary && window.SSNAlertPacks) {
+		packButton.addEventListener('click', function () {
+			const input = document.getElementById('multi-alert-pack');
+			const status = document.getElementById('multi-alert-pack-status');
+			const audio = document.querySelector('[data-param25="beep"]');
+			const config = SSNAlertPacks.parse(input.value);
+			const overrides = {};
+			const fields = { follow: 'follow', subscription: 'sub', donation: 'dono', bits: 'bits', raid: 'raid' };
+			const params = new URL(document.getElementById('multialerts').raw, location.href).searchParams;
+			Object.keys(fields).forEach(function (role) {
+				const field = fields[role];
+				const skip = role === 'bits' ? 'disablebits' : 'disable' + field + 's';
+				if (params.has(skip)) overrides[role] = 'Skipped';
+				else if (params.get(field + 'style') && params.get(field + 'style') !== 'twitch') overrides[role] = 'Custom preset';
+				else if (params.get(field + 'sound') || params.get('custombeep')) overrides[role] = 'Custom sound';
+			});
+			const rules = Array.from(params.keys()).some(key => /^effect\d+(media|sound)$/.test(key));
+			if (rules) overrides.rules = true;
+			status.textContent = '';
+			window.SSNSoundLibrary.browseThemes({
+				pack: config ? input.value : '',
+				getVolume: multiAlertSoundVolume,
+				audio: audio.checked || (!config && !Object.keys(overrides).length),
+				still: params.has('staticart') || params.get('animation') === 'none',
+				overrides,
+				setPack: function (pack, enabled, volume) {
+					input.value = pack;
+					input.dispatchEvent(new Event('change', { bubbles: true }));
+					if (pack && audio.checked !== enabled) {
+						audio.checked = enabled;
+						audio.dispatchEvent(new Event('change', { bubbles: true }));
+					}
+					if (pack && Math.round(multiAlertSoundVolume() * 100) !== volume) {
+						const slider = document.querySelector('[data-numbersetting25="beepvolume"]');
+						const toggle = document.querySelector('[data-param25="beepvolume"]');
+						slider.value = volume;
+						if (!toggle.checked) {
+							toggle.checked = true;
+							toggle.dispatchEvent(new Event('change', { bubbles: true }));
+						}
+						slider.dispatchEvent(new Event('change', { bubbles: true }));
+					}
+					status.textContent = 'Copy the updated link into OBS.';
+				}
+			}, packButton, status);
+		});
+	}
 
 	const themeButton = document.getElementById('multi-alert-sound-themes');
 	if (themeButton && window.SSNSoundLibrary) {

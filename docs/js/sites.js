@@ -77,7 +77,7 @@ document.addEventListener('DOMContentLoaded', function() {
             type: 'toggle',
             instructions: `
                 <ul>
-                    <li>REQUIRES the TOGGLE in menu to enable it</li>
+                    <li>In the browser extension, turn on <strong>Capture Instagram non-live comment</strong>.</li>
                     <li>Navigate to any Instagram post to capture comments</li>
                 </ul>
             `,
@@ -138,7 +138,7 @@ document.addEventListener('DOMContentLoaded', function() {
             type: 'toggle',
             instructions: `
                 <ul>
-                    <li>REQUIRES the TOGGLE in menu to enable it</li>
+                    <li>In the browser extension, turn on <strong>Capture Discord chat</strong>.</li>
                     <li>Works with the web version (discord.com)</li>
                 </ul>
             `,
@@ -163,7 +163,7 @@ document.addEventListener('DOMContentLoaded', function() {
             type: 'toggle',
             instructions: `
                 <ul>
-                    <li>REQUIRES the TOGGLE in menu to enable it</li>
+                    <li>In the browser extension, turn on <strong>Capture Google Meet chat</strong>.</li>
                     <li>You can specify your own name, rather than "You", via the host/bot section in the extension menu</li>
                 </ul>
             `
@@ -175,7 +175,7 @@ document.addEventListener('DOMContentLoaded', function() {
             type: 'toggle',
             instructions: `
                 <ul>
-                    <li>REQUIRES the TOGGLE in menu to enable it</li>
+                    <li>In the browser extension, turn on <strong>Capture WhatsApp chat</strong>.</li>
                     <li>Use at https://web.whatsapp.com</li>
                 </ul>
             `,
@@ -188,7 +188,7 @@ document.addEventListener('DOMContentLoaded', function() {
             type: 'toggle',
             instructions: `
                 <ul>
-                    <li>REQUIRES the TOGGLE in menu to enable it</li>
+                    <li>In the browser extension, turn on <strong>Capture Telegram chat</strong>.</li>
                     <li>Use web.telegram.org in stream mode</li>
                 </ul>
             `,
@@ -202,7 +202,6 @@ document.addEventListener('DOMContentLoaded', function() {
             instructions: `
                 <ul>
                     <li>Open https://altstream.online/USERNAME/chat</li>
-                    <li>In the desktop app, use Add other source and paste the chat URL</li>
                     <li>With the extension, enable Social Stream Ninja and keep the chat page open</li>
                 </ul>
             `,
@@ -228,7 +227,7 @@ document.addEventListener('DOMContentLoaded', function() {
             type: 'toggle',
             instructions: `
                 <ul>
-                    <li>REQUIRES the TOGGLE in menu to enable it</li>
+                    <li>In the browser extension, turn on <strong>Capture Slack chat</strong>.</li>
                     <li>Use at https://app.slack.com/</li>
                 </ul>
             `,
@@ -264,7 +263,7 @@ document.addEventListener('DOMContentLoaded', function() {
             type: 'toggle',
             instructions: `
                 <ul>
-                    <li>REQUIRES the TOGGLE in menu to enable it</li><li>Works with teams.live.com and teams.microsoft.com</li>
+                    <li>In the browser extension, turn on <strong>Capture Teams chat</strong>.</li><li>Works with teams.live.com and teams.microsoft.com</li>
                     <li>No need to pop out the chat</li>
                 </ul>
             `
@@ -577,7 +576,7 @@ document.addEventListener('DOMContentLoaded', function() {
             type: 'toggle',
             instructions: `
                 <ul>
-                    <li>REQUIRES the TOGGLE in menu to enable it</li><li>URL: https://app.chime.aws/meetings/xxxxxxxxx</li>
+                    <li>In the browser extension, turn on <strong>Capture Chime chat</strong>.</li><li>URL: https://app.chime.aws/meetings/xxxxxxxxx</li>
                 </ul>
             `
         },
@@ -648,7 +647,7 @@ document.addEventListener('DOMContentLoaded', function() {
             type: 'toggle',
             instructions: `
                 <ul>
-                    <li>Enable the ChatGPT opt-in toggle in the Social Stream Ninja menu</li>
+                    <li>In the browser extension, turn on <strong>Capture OpenAI chat</strong>.</li>
                     <li>Open or reload https://chatgpt.com/ after enabling it</li>
                     <li>Only new conversation turns are captured; existing history is ignored</li>
                     <li>For experimental companion mode, set relay destinations to <code>openai</code></li>
@@ -791,7 +790,7 @@ document.addEventListener('DOMContentLoaded', function() {
 			instructions: `
 				<ul>
 					<li>Open your stream chat on Fansly and pop it out. Copy the address from the chat window. It starts with <code>https://fansly.com/chatroom/</code>.</li>
-					<li>In the desktop app, paste that address into <strong>Add other source</strong> and activate it. With the extension, keep the popout open.</li>
+					<li>With the extension, keep the popout open.</li>
 				</ul>
 			`
 		},
@@ -921,7 +920,7 @@ document.addEventListener('DOMContentLoaded', function() {
 			instructions: `
 				<ul>
 					<li>Open the broadcaster's room with chat visible. Its address looks like <code>https://chaturbate.com/CHANNEL/</code>.</li>
-					<li>In the desktop app, paste the room address into <strong>Add other source</strong> and activate it. With the extension, keep the room open.</li>
+					<li>With the extension, keep the room open.</li>
 				</ul>
 			`
 		},
@@ -1239,7 +1238,6 @@ document.addEventListener('DOMContentLoaded', function() {
 			type: 'standard',
 			instructions: `<ul>
 				<li>With the extension on, open your live stream on ftjmedia.com or use Pop out chat.</li>
-				<li>In the desktop app, choose Add other source, paste the stream or popout URL and activate it.</li>
 			</ul>`,
 			notes: 'Only new FTJ messages appear. Chat history, private whispers and messages relayed from other platforms are skipped.'
 		},
@@ -1281,7 +1279,7 @@ document.addEventListener('DOMContentLoaded', function() {
 			icon: 'starvios.png',
 			description: 'Live streaming platform with pop-out chat.',
 			type: 'popout',
-			instructions: `<ul><li>Open https://starvios.com/popout/chat/USERNAME</li><li>In the desktop app, use Add other source and paste that popout URL.</li><li>Sign in to Starvios to use the chat input for replies.</li></ul>`,
+			instructions: `<ul><li>Open https://starvios.com/popout/chat/USERNAME</li><li>Sign in to Starvios to use the chat input for replies.</li></ul>`,
 			notes: 'Captures new chat text, emotes, name colors, and displayed Starvies amounts. Existing history and separate pinned cards are skipped. Reply focusing is supported; authenticated sending has not yet been verified.'
 		},
 		{
@@ -1305,7 +1303,7 @@ document.addEventListener('DOMContentLoaded', function() {
 			icon: 'gosh.png',
 			description: 'Live channel chat on Gosh.com.',
 			type: 'standard',
-			instructions: `<ul><li>Open https://gosh.com/USERNAME with the chat visible.</li><li>In the desktop app, use Add other source and paste the channel URL.</li><li>Keep chat scrolled to the newest messages. A separate chat popout is not required.</li></ul>`,
+			instructions: `<ul><li>Open https://gosh.com/USERNAME with the chat visible.</li><li>Keep chat scrolled to the newest messages. A separate chat popout is not required.</li></ul>`,
 			notes: 'Captures new chat messages, name colors, and inline images/GIFs. Existing history and system notices are excluded.'
 		},
 		{
@@ -1313,7 +1311,7 @@ document.addEventListener('DOMContentLoaded', function() {
 			icon: 'livacha.png',
 			description: 'Live chat rooms on Livacha.com.',
 			type: 'standard',
-			instructions: `<ul><li>Open https://livacha.com/chat/ROOM with chat visible.</li><li>In the desktop app, use Add other source and paste the chat-room URL.</li></ul>`,
+			instructions: `<ul><li>Open https://livacha.com/chat/ROOM with chat visible.</li></ul>`,
 			notes: 'Captures new messages, names, avatars, name colors, and inline images/emotes. Existing history, timestamps, and reaction menus are excluded.'
 		},
 		{
@@ -1334,7 +1332,7 @@ document.addEventListener('DOMContentLoaded', function() {
 			icon: 'vaughn.png',
 			description: 'Live streaming platform with channel chat.',
 			type: 'standard',
-			instructions: `<ul><li>Open https://vaughn.live/USERNAME with chat visible.</li><li>In the desktop app, use Add other source and paste the channel URL.</li></ul>`,
+			instructions: `<ul><li>Open https://vaughn.live/USERNAME with chat visible.</li></ul>`,
 			notes: 'Captures individual messages in grouped and compact chat, avatars, name colors, badges, and emotes.'
 		},
 		{
@@ -1355,7 +1353,7 @@ document.addEventListener('DOMContentLoaded', function() {
 			icon: 'robotstreamer.png',
 			description: 'Live streaming platform with pop-out chat.',
 			type: 'popout',
-			instructions: `<ul><li>Open the channel chat popout: https://robotstreamer.com/chat.html?c=CHANNEL_ID</li><li>Keep Stream Chat selected to capture only that channel. Global Chat includes other channels.</li><li>In the desktop app, use Add other source and paste the popout URL.</li></ul>`,
+			instructions: `<ul><li>Open the channel chat popout: https://robotstreamer.com/chat.html?c=CHANNEL_ID</li><li>Keep Stream Chat selected to capture only that channel. Global Chat includes other channels.</li></ul>`,
 			notes: 'Captures new messages individually, including grouped messages, avatars, badges, name colors, and emotes. Loaded history and system notices are excluded. Remove moderated messages in the SSN dock if needed; RobotStreamer deletions are not forwarded.'
 		},
 		{
@@ -1389,7 +1387,6 @@ document.addEventListener('DOMContentLoaded', function() {
 			instructions: `
 				<ul>
 					<li>Open your room at https://ROOM.chatango.com/ and keep it open while capturing.</li>
-					<li>In the desktop app, add the room URL using Add other source.</li>
 					<li>The extension also captures Chatango rooms embedded in other websites.</li>
 				</ul>
 			`
@@ -1435,7 +1432,7 @@ document.addEventListener('DOMContentLoaded', function() {
 			type: 'standard',
 			instructions: `
 				<ul>
-					<li>For MegaChatter, open the event's mega.page chat link. In the desktop app, choose Add other source, paste the link and activate the source.</li>
+					<li>For MegaChatter, open the event's mega.page chat link.</li>
 					<li>The optional viewer count shows how many visitors are connected to the MegaChatter event page.</li>
 					<li>For Studio comments, select UGC and open Recent messages (https://apps.megaphonetv.com/socialharvest/live/*).</li>
 				</ul>
@@ -1496,7 +1493,7 @@ document.addEventListener('DOMContentLoaded', function() {
 			instructions: `
 				<ul>
 					<li>Open <strong>Chat Settings</strong> in the Joystick channel and select <strong>Popout Chat</strong>. Copy the address, which looks like <code>https://joystick.tv/u/CHANNEL/chat</code>.</li>
-					<li>In the desktop app, use <strong>Add other source</strong>, paste the address and select Standard mode. Sign in to Joystick inside the app. With the extension, keep the signed-in popout open.</li>
+					<li>In the desktop app, use Standard mode and sign in to Joystick. With the extension, keep the signed-in popout open.</li>
 				</ul>
 			`
 		},
@@ -1592,7 +1589,7 @@ document.addEventListener('DOMContentLoaded', function() {
 			type: 'standard',
 			instructions: `
 				<ul>
-					<li>Open https://razo.tv/watch/USERNAME. In the desktop app, paste that URL into Add other source and activate it.</li>
+					<li>Open https://razo.tv/watch/USERNAME.</li>
 					<li>You can also use the signed-in dashboard chat popout or the complete Chat overlay link from Creator Studio.</li>
 				</ul>
 			`
@@ -1747,11 +1744,10 @@ document.addEventListener('DOMContentLoaded', function() {
 			name: 'Patreon',
 			icon: 'patreon.png',
 			description: 'Creator subscription and membership platform.',
-			type: 'toggle', guide: 'creator-store-setup.html#patreon',
+			type: 'standard', guide: 'creator-store-setup.html#patreon',
 			instructions: `
 				<ul>
-					<li>REQUIRES the TOGGLE in menu to enable it</li>
-					<li>URL: https://patreon.com/*</li>
+					<li>Sign in to Patreon and open the event or chat page.</li>
 				</ul>
 			`
 		},
@@ -1903,7 +1899,8 @@ document.addEventListener('DOMContentLoaded', function() {
         const steps = document.createElement('p');
         steps.textContent = siteText('Choose Browse sites, then {0}.', [setup.name]);
         if (setup.hint) steps.textContent += ' ' + siteText(setup.hint);
-        desktopHelp.replaceChildren(summary, steps);
+        desktopHelp.textContent = '';
+        desktopHelp.append(summary, steps);
         if (setup.example) {
             const example = document.createElement('code');
             example.textContent = setup.example;
@@ -1937,7 +1934,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     tagClass = 'websocket';
                     break;
                 case 'toggle':
-                    tagText = 'Toggle Required';
+                    tagText = 'Extension toggle';
                     tagClass = 'toggle';
                     break;
                 case 'manual':

@@ -239,6 +239,16 @@
     margin-bottom: 0.8rem;
 }
 
+.site-modal-body details {
+    margin-top: 1.5rem;
+    overflow-wrap: anywhere;
+}
+
+.site-modal-body summary {
+    cursor: pointer;
+    font-weight: 600;
+}
+
 .site-notes {
     margin-top: 2.5rem;
     padding: 1.5rem;

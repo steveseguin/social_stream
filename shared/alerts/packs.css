@@ -1,0 +1,102 @@
+/* Artwork and palette come from illustrated-packs/spotlight.css. */
+.alert-card.pack-alert::before { display:none; }
+.pack-waiting .pack-sticker * { animation-play-state:paused !important; }
+body:not([data-anim]) .pack-alert:not(.is-hiding) { animation:none; }
+.pack-alert { display:flex; flex-direction:column; gap:8px; align-items:flex-start; }
+body[data-align="center"] .pack-alert { align-items:center; }
+body[data-align="right"] .pack-alert { align-items:flex-end; }
+.pack-sticker[data-pack] {
+    --drawing:clamp(78px,min(28vw,48vh),186px);
+    display:flex; flex-direction:column; align-items:center; gap:6px;
+    padding:6px 10px; width:fit-content; max-width:100%; box-sizing:border-box;
+}
+.compact .pack-sticker[data-pack], .stack-alerts .pack-sticker[data-pack] { --drawing:clamp(60px,16vw,105px); }
+.pack-drawing { position:relative; width:var(--drawing); height:var(--drawing); }
+.pack-sticker .pack-illustration {
+    filter:drop-shadow(0 1px 1px #fff6d8) drop-shadow(0 4px 4px #100928a6);
+    animation:pack-arrive .88s cubic-bezier(.2,.72,.24,1) both;
+}
+.pack-caption {
+    background:var(--ink); border-radius:8px; border-bottom:3px solid var(--edge);
+    color:var(--paper); padding:.3em .65em; text-align:center; max-width:100%;
+    font:800 calc(clamp(17px,4vw,30px) * var(--headline-scale,1))/1.2 var(--lettering);
+    overflow-wrap:anywhere; box-sizing:border-box; box-shadow:0 3px 9px #0005;
+    animation:pack-caption .35s .11s ease-out both;
+}
+.pack-caption span { font:600 .78em/1.2 system-ui,sans-serif; color:#fff; }
+.pack-sticker[data-sticker="bee"] .pack-illustration,
+.pack-sticker[data-sticker="swarm"] .pack-illustration { animation-name:pack-flight; animation-duration:1.15s; }
+.pack-sticker[data-sticker="jar"] .pack-illustration,
+.pack-sticker[data-sticker="purse"] .pack-illustration { transform-origin:50% 94%; animation-name:pack-landing; }
+.pack-sticker[data-sticker="sunflower"] .pack-illustration,
+.pack-sticker[data-sticker="die"] .pack-illustration { animation-name:pack-roll; animation-duration:1.25s; }
+.pack-sticker[data-sticker="mimic"] .pack-illustration { animation:pack-chomp 1.32s ease-out both; transform-origin:50% 90%; }
+.pack-sticker[data-sticker="rocket"] .pack-illustration,
+.pack-sticker[data-sticker="comet"] .pack-illustration { animation-name:pack-launch; }
+.pack-sticker[data-sticker="planet"] .pack-illustration,
+.pack-sticker[data-sticker="saucers"] .pack-illustration { animation-name:pack-orbit; animation-duration:1.65s; }
+.pack-drawing i {
+    position:absolute; left:47%; top:47%; width:6%; height:6%; opacity:0;
+    --angle:calc(var(--step) * 45deg + 13deg); --reach:960%;
+    background:#fff6ac; border-radius:50%; box-shadow:0 0 6px #ffca51;
+    animation:pack-burst .85s calc(.14s + var(--step) * .045s) ease-out both;
+}
+.pack-drawing i:nth-child(odd) { --reach:780%; background:var(--edge); }
+[data-pack="moon-express"] .pack-drawing i,
+[data-sticker="sunflower"] .pack-drawing i, [data-sticker="gems"] .pack-drawing i {
+    width:9%; height:9%; --reach:655%; background:#fff1a6;
+    clip-path:polygon(50% 0%,63% 37%,100% 50%,63% 63%,50% 100%,37% 63%,0% 50%,37% 37%);
+    animation-duration:1.35s;
+}
+[data-pack="treasure-crit"]:not([data-sticker="gems"]) .pack-drawing i {
+    left:calc(6% + var(--step) * 12%); top:28%; border:1px solid #fff1a6;
+    background:linear-gradient(125deg,#ffa20a 25%,#fff6c9 50%,#f38d04 75%);
+    animation-name:pack-coin;
+}
+[data-sticker="planet"] .pack-drawing i, [data-sticker="saucers"] .pack-drawing i { animation-name:pack-dust; }
+@keyframes pack-arrive {
+    0% { opacity:0; transform:translateY(-16%) rotate(-12deg) scale(.7); }
+    38% { opacity:1; transform:translateY(5%) rotate(5deg) scale(1.05); }
+    68% { transform:translateY(-3%) rotate(-3deg); } 100% { transform:none; }
+}
+@keyframes pack-caption { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:none; } }
+@keyframes pack-flight {
+    0% { opacity:0; transform:translate(-54%,12%) rotate(-18deg) scale(.6); }
+    30% { opacity:1; transform:translate(6%,-6%) rotate(8deg); }
+    55% { transform:translate(-2%,4%) rotate(-5deg); } 80% { transform:translateY(-3%); } 100% { transform:none; }
+}
+@keyframes pack-landing {
+    0% { opacity:0; transform:translateY(-24%) rotate(9deg); }
+    31% { opacity:1; transform:scale(1.08,.88); } 55% { transform:translateY(-7%) rotate(-4deg); }
+    74% { transform:scale(1.02,.98) rotate(2deg); } 100% { transform:none; }
+}
+@keyframes pack-roll {
+    0% { opacity:0; transform:rotate(-128deg) scale(.25); }
+    47% { opacity:1; transform:rotate(13deg) scale(1.07); } 74% { transform:rotate(-4deg); } 100% { transform:none; }
+}
+@keyframes pack-chomp {
+    0% { opacity:0; transform:translateY(12%) scale(.5); } 25% { opacity:1; transform:rotate(6deg); }
+    38%,68% { transform:scale(1.06,.79); } 48%,78% { transform:translateY(-5%) rotate(-4deg); } 100% { transform:none; }
+}
+@keyframes pack-launch {
+    0% { opacity:0; transform:translate(-65%,31%) scale(.45); }
+    51% { opacity:1; transform:translate(6%,-5%) rotate(-6deg) scale(1.04); } 100% { transform:none; }
+}
+@keyframes pack-orbit {
+    0% { opacity:0; transform:scale(.4) rotate(22deg); }
+    42% { opacity:1; transform:translateY(-5%) rotate(-5deg); } 75% { transform:translateY(3%); } 100% { transform:none; }
+}
+@keyframes pack-coin {
+    0% { opacity:0; transform:translateY(0); } 28% { opacity:1; transform:translateY(-340%) rotateY(190deg); }
+    78% { opacity:1; } 100% { opacity:0; transform:translateY(700%) rotateY(540deg); }
+}
+@keyframes pack-burst {
+    0% { opacity:0; transform:rotate(var(--angle)) translateY(350%) scale(.3); } 32% { opacity:1; }
+    100% { opacity:0; transform:rotate(var(--angle)) translateY(var(--reach)) scale(1.3); }
+}
+@keyframes pack-dust {
+    0% { opacity:0; transform:rotate(var(--angle)) translateY(520%); } 35% { opacity:1; }
+    100% { opacity:0; transform:rotate(calc(var(--angle) + 120deg)) translateY(540%) scale(.4); }
+}
+.static-art .pack-sticker *, [data-anim="none"] .pack-sticker *, .board-exit-ghost .pack-sticker * { animation:none !important; }
+@media (prefers-reduced-motion:reduce) { .pack-sticker * { animation:none !important; } }
