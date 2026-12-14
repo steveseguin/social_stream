@@ -16818,8 +16818,8 @@ async function generateLocalSpeech(value, room) {
 			bridge.ttsGpuUsage().then(value => { gpuUsage = value; }).catch(() => {});
 		}
 		const result = await localSpeechClient.speak(options);
-		const { generationMs, audioMs, gpuMs, device, engine, voice, cached, fromDisk, grouped } = result;
-		const stats = { generationMs, audioMs, gpuMs, gpuUsage, device, engine, voice, cached, fromDisk, grouped, groupNext: options.adaptive && localSpeechClient?.group, missingPack: result.missingPack };
+		const { generationMs, audioMs, gpuMs, device, accelerator, engine, voice, cached, fromDisk, grouped } = result;
+		const stats = { generationMs, audioMs, gpuMs, gpuUsage, device, accelerator, engine, voice, cached, fromDisk, grouped, groupNext: options.adaptive && localSpeechClient?.group, missingPack: result.missingPack };
 		if (!result.blob || result.blob.size > 5400000) throw new Error('Speech is too long. Use a shorter message.');
 		return new Promise((resolve, reject) => {
 			const reader = new FileReader();

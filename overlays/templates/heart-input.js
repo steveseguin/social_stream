@@ -34,6 +34,9 @@
 	function normalized(value) {
 		return String(value || "").trim().toLowerCase().replace(/[\uFE0E\uFE0F]/g, "");
 	}
+	function matchesPlatform(filter, type) {
+		return filter === "all" || filter === type || (filter === "youtube" && type === "youtubeshorts");
+	}
 	function matches(cfg, data, meta) {
 		var like = data.event !== "reaction";
 		if (!cfg.count || cfg.count === "likes") return like || positiveReaction(meta, data);
@@ -143,7 +146,7 @@
 			changed(amount);
 		}
 		function counter(type, raw) {
-			if (type !== cfg.count && !(cfg.count === "youtube" && type === "youtubeshorts")) return;
+			if (!matchesPlatform(cfg.count, type)) return;
 			if (typeof raw !== "number" && !(typeof raw === "string" && /^\d+$/.test(raw))) return;
 			var value = Number(raw), old = state.high[type];
 			if (!Number.isSafeInteger(value) || value < 0 || old >= value) return;
@@ -175,7 +178,7 @@
 				var nested = data.overlayNinja || data.messages || data.content;
 				if (nested && typeof nested === "object") { receive(nested); return; }
 				if (community) {
-					if (cfg.activitySource !== "all" && cfg.activitySource !== data.type) return;
+					if (!matchesPlatform(cfg.activitySource, data.type)) return;
 					var activity = SSNSessionStats.classify(data);
 					if (!(cfg.count === "follows" ? activity.follow : activity.subs) || duplicate(data, data.meta || {})) return;
 					var display = text(data.chatname) || text(data.username);
@@ -195,7 +198,7 @@
 			}
 			var meta = data.meta || {}, type = data.type, event = data.event;
 			if (type === "instagram" || meta.source === "popup_test") return;
-			if (cfg.source !== "all" && type !== cfg.source && !(cfg.source === "youtube" && type === "youtubeshorts")) return;
+			if (!matchesPlatform(cfg.source, type)) return;
 			if (!matches(cfg, data, meta)) return;
 			var amount = 1, player;
 			if (event === "reaction") {

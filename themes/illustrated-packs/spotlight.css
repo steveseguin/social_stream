@@ -29,6 +29,11 @@
   --lettering: 'Palatino Linotype', Georgia, serif;
   --cut: polygon(0 50%, 6% 34%, 4% 17%, 23% 18%, 34% 12%, 47% 0, 62% 12%, 75% 17%, 95% 15%, 93% 34%, 100% 50%, 94% 67%, 95% 83%, 72% 80%, 48% 98%, 27% 83%, 5% 87%, 7% 65%);
 }
+[data-pack="cozy-paws"] { --art:url(cozy-paws.webp); --ink:#542641; --paper:#ffe5b3; --edge:#ff9477; }
+[data-pack="pixel-party"] { --art:url(pixel-party.webp); --ink:#211742; --paper:#fff8a6; --edge:#66e4fa; }
+[data-pack="midnight-magic"] { --art:url(midnight-magic.webp); --ink:#2e1247; --paper:#beffed; --edge:#c488ff; }
+[data-pack="confetti-club"] { --art:url(confetti-club.webp); --ink:#5b113e; --paper:#ffeab6; --edge:#ffcd51; }
+[data-pack="live-reactions"] { --art:url(live-reactions.webp); --ink:#4a1a25; --paper:#fff4b6; --edge:#ff7a35; }
 [data-pack] { --drawing: clamp(88px, 21vw, 168px); --money: #fff1ae; }
 .motion-alert[data-pack]:not(.custom-accent) { --collection-accent: var(--paper); }
 [data-pack] .pack-illustration, body[data-pack] .message::before {

@@ -28,13 +28,25 @@
             { id: 'love', name: 'Sending some love', motion: 'still' }, { id: 'thanks', name: 'You made a difference', motion: 'float' }, { id: 'cheer', name: 'We are cheering for you', motion: 'bounce' }
         ] }
     );
+    var alertPacks = (root.SSNAlertPacks ? root.SSNAlertPacks.packs : []).map(function (pack) {
+        return { id: pack.id, name: pack.name, image: pack.id + '.webp', cost: 100, animated: true,
+            rewards: pack.alerts.map(function (clip) {
+                // Keep the original Arcade Hype !sticker rocket command.
+                return { id: clip.id === 'rocket' ? 'moon-rocket' : clip.id, art: clip.id, name: clip.name, motion: 'still' };
+            }) };
+    });
+    var allPacks = packs.concat(alertPacks);
     var motions = ['still', 'bounce', 'float', 'rise', 'wiggle'];
     function number(value, fallback, min, max) {
         var n = Number(value);
         return value !== '' && value != null && Number.isFinite(n) ? Math.max(min, Math.min(max, Math.floor(n))) : fallback;
     }
+    function imagePath(image) {
+        var animated = alertPacks.some(function (pack) { return pack.image === image; });
+        return (animated ? 'themes/illustrated-packs/' : 'media/stickers/') + image;
+    }
     function builtInImage(image, base) {
-        var url = new URL('media/stickers/' + image, base);
+        var url = new URL(imagePath(image), base);
         if (url.origin === 'https://beta.socialstream.ninja' && /\.webp$/i.test(image)) {
             return 'https://cache.socialstream.ninja/beta' + url.pathname;
         }
@@ -54,11 +66,14 @@
     function config(raw) {
         raw = raw && (raw.object || raw) || {};
         var prices = {};
-        packs.forEach(function (pack) { prices[pack.id] = number(raw.prices && raw.prices[pack.id], pack.cost, 1, 1000000); });
+        allPacks.forEach(function (pack) {
+            var price = raw.prices && raw.prices[pack.id];
+            prices[pack.id] = pack.animated && price === 0 ? 0 : number(price, pack.cost, 1, 1000000);
+        });
         return {
             enabled: raw.enabled === true,
             reply: raw.reply !== false,
-            packs: Array.isArray(raw.packs) ? raw.packs.filter(function (id) { return packs.some(function (p) { return p.id === id; }); }) : [],
+            packs: Array.isArray(raw.packs) ? raw.packs.filter(function (id) { return allPacks.some(function (p) { return p.id === id; }); }) : [],
             prices: prices,
             userCooldown: number(raw.userCooldown, 60, 5, 3600),
             stickerCooldown: number(raw.stickerCooldown, 20, 5, 3600),
@@ -74,17 +89,18 @@
     }
     function rewards(raw) {
         var settings = config(raw), items = [];
-        packs.forEach(function (pack) {
+        allPacks.forEach(function (pack) {
             if (settings.packs.indexOf(pack.id) < 0) return;
             pack.rewards.forEach(function (reward) {
                 items.push(Object.assign({}, reward, { pack: pack.id, image: pack.image,
-                    cost: number(settings.prices[pack.id], pack.cost, 1, 1000000), duration: settings.duration }));
+                    cost: settings.prices[pack.id], duration: settings.duration }));
             });
         });
         settings.custom.forEach(function (reward) { items.push(Object.assign({}, reward, { pack: 'custom', duration: settings.duration })); });
         return items;
     }
-    var catalog = { packs: packs, motions: motions, config: config, rewards: rewards, mediaUrl: mediaUrl, builtInImage: builtInImage, number: number };
+    var catalog = { packs: packs, allPacks: allPacks, imagePath: imagePath, motions: motions, config: config,
+        rewards: rewards, mediaUrl: mediaUrl, builtInImage: builtInImage, number: number };
     root.SSNStickers = catalog;
     if (typeof module !== 'undefined' && module.exports) module.exports = catalog;
 })(typeof globalThis !== 'undefined' ? globalThis : window);

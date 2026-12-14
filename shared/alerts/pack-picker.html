@@ -16,6 +16,9 @@
             <select id="saved" aria-label="My sets" hidden><option value="">My sets</option></select>
             <button id="delete" hidden>Delete set</button>
             <button id="save">Save a copy</button>
+            <button id="import">Import</button>
+            <input id="file" type="file" accept=".json,application/json" hidden>
+            <button id="export" title="Save this set as a JSON file, including any custom media links.">Export</button>
             <button id="close">Close</button>
         </div>
     </header>
@@ -61,7 +64,22 @@
                 <button id="test">Play changes</button>
                 <button id="reset">Reset event</button>
             </div>
+            <details id="custom">
+                <summary>Use my own media</summary>
+                <div class="fields">
+                    <label>Image URL<input id="imageUrl" type="url" placeholder="https://.../image.webp" maxlength="2048"></label>
+                    <button id="upload-imageUrl">Upload image</button>
+                    <label>Sound URL<input id="soundUrl" type="url" placeholder="https://.../sound.mp3" maxlength="2048"></label>
+                    <button id="upload-soundUrl">Upload sound</button>
+                </div>
+            </details>
         </section>
+        <details id="viewers">
+            <summary>Viewer choices</summary>
+            <label class="inline"><input type="checkbox" id="commands">Allow !play in donation and Bits messages</label>
+            <div id="gifts"></div>
+            <small>For free or points-based chat commands, use Points System &gt; Sticker rewards.</small>
+        </details>
     </main>
     <footer>
         <span id="status" role="status">Preview plays here only.</span>

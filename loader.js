@@ -88,6 +88,7 @@ async function loadScriptsInOrder() {
         './shared/giveaway/games-host.js',
         './shared/giveaway/arrivals.js',
         './pointsactions.js?v=1',
+        './shared/alerts/packs.js',
         './shared/stickers/catalog.js',
         './shared/stickers/rewards.js',
         './shared/stickers/background.js',

@@ -17827,6 +17827,9 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 				audio: audio.checked || (!config && !Object.keys(overrides).length),
 				still: params.has('staticart') || params.get('animation') === 'none',
 				overrides,
+				upload: function (done) {
+					openHostedMediaUploadForInput(document.createElement('input'), 'uploadAlertPackMedia', done);
+				},
 				setPack: function (pack, enabled, volume) {
 					input.value = pack;
 					input.dispatchEvent(new Event('change', { bubbles: true }));

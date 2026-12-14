@@ -1795,7 +1795,7 @@ function buildAlertViewModel(payload = {}, displayOnly = false) {
   const effect = matchAlertEffect(category, payload, amount, sourceKey);
   // An explicit effect or non-default preset keeps its existing presentation.
   const packEvent = settings.alertPack && !effect && settings.styles[category] === DEFAULT_ALERT_STYLE
-    ? SSNAlertPacks.match(settings.alertPack, category, cashValue) : null;
+    ? SSNAlertPacks.match(settings.alertPack, category, cashValue, payload) : null;
   const screenEffect = effect && !settings.hideMedia ? parseScreenEffectUrl(effect.media) : '';
   if (effect && effect.media && !parseScreenEffectUrl(effect.media)) mediaUrl = effect.media;
 
@@ -2575,7 +2575,7 @@ function playModelSound(model, card, previousStreakCard) {
   if (!audio) return;
   // Start the sticker motion with its cue. A slow or blocked audio device must
   // never hold up the alert, and a growing gift streak should update immediately.
-  if (model.packEvent && !previousStreakCard && settings.beep && model.packEvent.sound !== 'silent') {
+  if (model.packEvent && !previousStreakCard && settings.beep && SSNAlertPacks.sound(model.packEvent)) {
     card.classList.add('pack-waiting');
     const release = () => card.classList.remove('pack-waiting');
     const timer = setTimeout(release, 250);
@@ -2963,8 +2963,8 @@ function renderAlert(model) {
     const detail = settings.hideAmount && model.amount
       ? buildHeadline(model.category, model.eventKey, model.actor, '', model.viewerCount, model.payload).tail
       : model.headlineTail;
-    article.appendChild(SSNAlertPacks.sticker(model.packEvent, caption ? model.headlineLead : '', caption ? detail : ''));
-    if (!settings.hideMedia && model.mediaUrl) article.appendChild(buildAlertMedia(model, article));
+    const media = !settings.hideMedia && model.mediaUrl ? buildAlertMedia(model, article) : null;
+    article.appendChild(SSNAlertPacks.sticker(model.packEvent, caption ? model.headlineLead : '', caption ? detail : '', media));
     return article;
   }
 
@@ -3364,7 +3364,7 @@ async function playAlertSound(model) {
   const categorySound = model.category && settings.categorySounds[model.category];
   const soundToken = state.soundSequence;
   const override = model.effectSound || categorySound || settings.customBeep;
-  const clip = !override && model.packEvent && SSNAlertPacks.clips[model.packEvent.sound];
+  const clip = !override && model.packEvent && SSNAlertPacks.sound(model.packEvent);
   if (!override && model.packEvent && !clip) return;
   const customSrc = override || (clip && clip.url);
 

@@ -1,4 +1,5 @@
 // CPU speech adapters for the shared neural worker. All executable code ships with SSN.
+// TTS can require Chrome 85+ for ||=. Chrome 80 support is optional here.
 import { phonemizeKokoro } from '../../thirdparty/neural-tts/runtime.js';
 import './compact-voices.js';
 

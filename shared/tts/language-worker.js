@@ -2,7 +2,7 @@
 
 // Share the bundled fastText runtime, model and attribution with chat translation.
 // This worker only returns a language code. No chat is sent to a translation service.
-importScripts('../ai/english-translation-worker.js');
+importScripts(new URL('../ai/english-translation-worker.js', self.ssnWorkerURL || self.location.href).href);
 
 function classify(line) {
     const scores = classifier.predict(line, 2, 0);

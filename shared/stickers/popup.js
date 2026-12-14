@@ -10,21 +10,25 @@
         config.reply = panel.querySelector('[name="sticker-replies"]').checked;
         config.packs = [];
         panel.querySelectorAll('[data-sticker-pack]').forEach(function (input) { if (input.checked) config.packs.push(input.dataset.stickerPack); });
-        panel.querySelectorAll('[data-sticker-price]').forEach(function (input) { config.prices[input.dataset.stickerPrice] = Number(input.value); });
+        panel.querySelectorAll('[data-sticker-price]').forEach(function (input) {
+            if (input.value && input.validity.valid) config.prices[input.dataset.stickerPrice] = Number(input.value);
+        });
         ['duration', 'userCooldown', 'stickerCooldown', 'gap'].forEach(function (key) { config[key] = Number(panel.querySelector('[name="sticker-' + key + '"]').value); });
         config = SSNStickers.config(config);
         // Keep the focused control alive while normalizing the saved values.
         panel.querySelectorAll('[data-sticker-price]').forEach(function (input) { input.value = config.prices[input.dataset.stickerPrice]; });
         ['duration', 'userCooldown', 'stickerCooldown', 'gap'].forEach(function (key) { panel.querySelector('[name="sticker-' + key + '"]').value = config[key]; });
         chrome.runtime.sendMessage({ cmd: 'saveSetting', setting: 'stickerRewards', type: 'json', value: JSON.stringify(config) }, function () {
-            status.textContent = chrome.runtime.lastError ? 'Could not save sticker settings.' : 'Saved. Loyalty points and an open sticker overlay are required.';
+            status.textContent = chrome.runtime.lastError ? 'Could not save sticker settings.' : 'Saved. Open the sticker overlay in OBS.';
         });
     }
     function render() {
         panel.querySelector('[name="sticker-enabled"]').checked = config.enabled;
         panel.querySelector('[name="sticker-replies"]').checked = config.reply;
         var list = document.getElementById('sticker-pack-options'); list.textContent = '';
-        SSNStickers.packs.forEach(function (pack) {
+        var animated = document.getElementById('sticker-alert-options');
+        animated.textContent = '';
+        SSNStickers.allPacks.forEach(function (pack) {
             var row = document.createElement('div'), label = document.createElement('label'), checkbox = document.createElement('input'), price = document.createElement('input');
             checkbox.type = 'checkbox'; checkbox.dataset.stickerPack = pack.id; checkbox.checked = config.packs.indexOf(pack.id) >= 0;
             checkbox.id = 'sticker-pack-' + pack.id;
@@ -33,9 +37,18 @@
             label.appendChild(checkbox); label.appendChild(slider);
             var name = document.createElement('label'); name.htmlFor = checkbox.id;
             name.textContent = ({arcade: '🚀', cozy: '☕', chaos: '🪿', studio: '🎵', garden: '🌿', party: '🎉'}[pack.id] || '🎟️') + ' ' + pack.name;
-            price.type = 'number'; price.min = '1'; price.max = '1000000'; price.value = config.prices[pack.id] || pack.cost;
+            price.type = 'number'; price.min = pack.animated ? '0' : '1'; price.max = '1000000'; price.value = config.prices[pack.id];
             price.dataset.stickerPrice = pack.id; price.setAttribute('aria-label', pack.name + ' points per sticker'); price.style.width = '85px';
-            row.className = 'popup-toggle-row'; row.style.margin = '8px 0'; row.appendChild(label); row.appendChild(name); row.appendChild(price); row.appendChild(document.createTextNode(' points')); list.appendChild(row);
+            row.className = 'popup-toggle-row'; row.style.margin = '8px 0'; row.appendChild(label); row.appendChild(name); row.appendChild(price); row.appendChild(document.createTextNode(' points'));
+            (pack.animated ? animated : list).appendChild(row);
+            if (pack.animated) {
+                price.title = 'Set to 0 for free chat commands';
+                var codes = document.createElement('small');
+                codes.textContent = '!sticker ' + pack.rewards.map(function (item) { return item.id; }).join(' / ');
+                codes.hidden = !checkbox.checked;
+                checkbox.onchange = function () { codes.hidden = !checkbox.checked; };
+                animated.appendChild(codes);
+            }
         });
         ['duration', 'userCooldown', 'stickerCooldown', 'gap'].forEach(function (key) { panel.querySelector('[name="sticker-' + key + '"]').value = config[key]; });
         var custom = document.getElementById('sticker-custom-list'); custom.textContent = '';

@@ -182,7 +182,7 @@ jobs:
               for asset in packs.js packs.css pack-picker.html pack-picker.js pack-picker.css; do
                 test -f "$checkout/shared/alerts/$asset"
               done
-              for pack in honey-rush treasure-crit moon-express; do
+              for pack in honey-rush treasure-crit moon-express cozy-paws pixel-party midnight-magic confetti-club live-reactions; do
                 test -f "$checkout/themes/illustrated-packs/$pack.webp"
               done
             fi
