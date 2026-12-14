@@ -200,7 +200,7 @@
             if (played) score.plays++;
         }
         rating.hidden = !score.attempts;
-        rating.replaceChildren();
+        rating.textContent = '';
         if (rating.hidden) return;
         rating.append(document.createElement('summary'));
         save();

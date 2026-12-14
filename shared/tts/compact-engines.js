@@ -40,7 +40,7 @@ async function phonon(load, firstVoice, runtime, catalog) {
         const indices = new Map();
         async function prepare(selected, bytes) {
             const name = selected || defaultVoice;
-            if (!Object.hasOwn(catalog, name)) throw new Error('Choose a valid voice for this model.');
+            if (!Object.prototype.hasOwnProperty.call(catalog, name)) throw new Error('Choose a valid voice for this model.');
             if (!indices.has(name)) {
                 const index = model.add_voice(new Uint8Array(bytes || await file(name)));
                 await model.flush();

@@ -479,6 +479,23 @@
         }
     };
 
+    Client.prototype.isLearning = function(options) {
+        const entry = this.recent.get(phraseKey(options));
+        return !!(entry && entry.plays && entry.plays < 3 && !entry.saved);
+    };
+
+    Client.prototype.retainLearning = function(pending) {
+        this.cancel('SSApp speech idle.');
+        this.group = false;
+        this.synthesisRatio = 0;
+        const keep = new Set(pending.map(phraseKey));
+        for (const [key, entry] of this.recent) {
+            if (keep.has(key)) continue;
+            this.cacheBytes -= entry.bytes;
+            this.recent.delete(key);
+        }
+    };
+
     Client.prototype.notePlay = function(options, repeated) {
         if (!options.learnPhrases || options.noCache || !canLearn(options)) return;
         if (options.engine === 'supertonic' && !supertonicAccepted()) return;

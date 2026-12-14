@@ -6585,6 +6585,7 @@ async function handleRuntimeMessage(request, sender, sendResponseReal) {
 
 			if (localSpeechClient && (settings.disablehost || (request.setting === "ttshost" &&
 				![1, 2, 10, 18].some(n => settings.ttshost?.["param" + n] === true)))) releaseLocalSpeech();
+			if (localSpeechClient && (request.setting === "ttslearnphrases" || request.setting === "ttshost")) trimIdleSpeech();
 			if (globalWordPolicy && ["blocklistedwords", "listedwords", "listedwordspellings", "listedwordsplit", "listedwordaction", "listedwordduration"].includes(request.setting)) getGlobalWordPolicy();
 			if (request.setting === "captureliketotals" || request.setting === "captureyoutubelikes") {
 				syncLikeTotalSettings(settings, !!request.value);
@@ -16714,24 +16715,34 @@ function saveAiPromptOverlays(store) {
 var localSpeechClient, localSpeechTimer;
 var localSpeechJobs = new Map();
 var localSpeechTail = Promise.resolve();
+var localSpeechReceipts = new Map();
 
 function localSpeechOptions(value) {
 	if (!(window.ninjafy || window.electronApi) || !settings.ttshost || !value) return;
 	const engine = value.engine;
-	if (!['mesm', 'phonon', 'kale', 'nanoedge', 'sano', 'paradee', 'kittenmini', 'kaletiny', 'kittenpico', 'melo', 'kitten', 'kokoro', 'piper', 'supertonic'].includes(engine)) return;
+	if (!isCompactSpeechEngine(engine) && !['kitten', 'kokoro', 'piper', 'supertonic'].includes(engine)) return;
+	let fallback;
 	for (const n of [1, 2, 10, 18]) {
 		const option = key => settings[key]?.['optionparam' + n];
 		if (settings.ttshost['param' + n] !== true || option('ttsprovider') !== engine) continue;
-		const model = engine === 'kitten' ? option('kittenmodel') : 'nano';
-		if (!['nano', 'micro', 'mini'].includes(model) || model !== value.model) continue;
 		const kokoro = engine === 'kokoro';
+		const model = value.model;
+		if (kokoro) {
+			// Kokoro overlays send the worker model ID. Also accept the original 'nano' placeholder.
+			if (model !== 'kokoro-82M-v1.0' && model !== 'nano') continue;
+		} else if (engine === 'kitten') {
+			if (!['nano', 'micro', 'mini'].includes(model) || model !== option('kittenmodel')) continue;
+		} else if (model !== 'nano') continue;
 		const supertonic = engine === 'supertonic';
-		const voice = supertonic ? (option('supertoniclang') || 'na') + '-' + (option('supertonicvoice') || 'F1') :
+		let voice = supertonic ? (option('supertoniclang') || 'na') + '-' + (option('supertonicvoice') || 'F1') :
 			option(kokoro ? 'voicekokoro' : engine + 'voice') ||
 			(kokoro ? 'af_aoede' : engine === 'kitten' ? 'expr-voice-4-f' : '');
+		// Reopening the popup writes the first catalog voice into the link even when no voice was saved.
+		if (!voice && value.voice && window.SSNCompactVoices?.[engine]) voice = Object.keys(window.SSNCompactVoices[engine])[0];
 		if (value.voice && voice !== value.voice) continue;
 		if (typeof value.voice !== 'string' || !/^[a-z0-9_-]{0,64}$/i.test(value.voice)) continue;
-		return {
+		if (fallback && voice !== fallback.voice) continue;
+		const options = {
 			engine, model, voice, text: value.text, silent: true,
 			preload: value.preload === true && settings.ttslowlatency?.['param' + n] === true,
 			device: (kokoro || supertonic) && option(engine + 'device') || 'auto',
@@ -16746,17 +16757,47 @@ function localSpeechOptions(value) {
 			learnPhrases: value.learnPhrases === true && settings.ttslearnphrases?.['param' + n] === true,
 			savePhrases: value.savePhrases === true && settings.ttssavephrases?.['param' + n] === true
 		};
+		// Several overlays can host the same voice. Prefer one that allows the
+		// requested options together, without combining permissions across overlays.
+		if (!fallback) fallback = options;
+		if (['preload', 'diagnostics', 'adaptive', 'expressive', 'learnPhrases', 'savePhrases']
+			.every(key => value[key] !== true || options[key])) return options;
 	}
+	return fallback;
+}
+
+function isCompactSpeechEngine(engine) {
+	return ['mesm', 'phonon', 'kale', 'nanoedge', 'sano', 'paradee', 'kittenmini', 'kaletiny', 'kittenpico', 'melo'].includes(engine);
 }
 
 function releaseLocalSpeech() {
 	clearTimeout(localSpeechTimer);
+	localSpeechTimer = null;
+	localSpeechReceipts.clear();
 	if (localSpeechClient) localSpeechClient.cancel('SSApp speech stopped.');
 	localSpeechClient = null;
 }
 
-function generateLocalSpeech(value, room) {
-	const options = localSpeechOptions(value);
+function trimIdleSpeech() {
+	if (!localSpeechClient || localSpeechTimer || localSpeechJobs.size) return;
+	// An overlay can play a cached clip three times without waking the worker.
+	// Keep only those clips that can still receive a learning confirmation.
+	const pending = [];
+	for (const [target, receipt] of localSpeechReceipts) {
+		const options = receipt.room === streamID && localSpeechOptions(receipt.options);
+		if (options?.learnPhrases && localSpeechClient.isLearning?.(options)) pending.push(options);
+		else localSpeechReceipts.delete(target);
+	}
+	if (pending.length && localSpeechClient.retainLearning) localSpeechClient.retainLearning(pending);
+	else releaseLocalSpeech();
+}
+
+async function generateLocalSpeech(value, room) {
+	let options = localSpeechOptions(value);
+	if (!options && settings.ttshost && value.voice && isCompactSpeechEngine(value.engine) && !window.SSNCompactVoices) {
+		await import('./shared/tts/compact-voices.js');
+		options = localSpeechOptions(value);
+	}
 	if (!options) throw new Error('Enable Generate in SSApp for this model and voice, then copy the new link.');
 	if (typeof options.text !== 'string' || (!options.preload && !options.text.trim()) || options.text.length > 1000) throw new Error('Use 1 to 1000 characters for SSApp speech.');
 	const key = JSON.stringify([room, options]);
@@ -16790,7 +16831,10 @@ function generateLocalSpeech(value, room) {
 	localSpeechJobs.set(key, promise);
 	localSpeechTail = promise.catch(() => {}).then(() => {
 		localSpeechJobs.delete(key);
-		if (!localSpeechJobs.size) localSpeechTimer = setTimeout(releaseLocalSpeech, 300000);
+		if (!localSpeechJobs.size) localSpeechTimer = setTimeout(() => {
+			localSpeechTimer = null;
+			trimIdleSpeech();
+		}, 300000);
 	});
 	return promise;
 }
@@ -16837,10 +16881,12 @@ function handleEdgeTtsRequest(request, reply, source) {
 	if (local && request.repeated === true) {
 		// The dock replayed its own cached audio twice. Only count a receipt once,
 		// against the same request and route while learning remains enabled.
-		if (existing?.learn && source && existing.source === source && existing.room === streamID) {
-			const options = localSpeechOptions(existing.learn);
-			existing.learn = null;
-			if (options?.learnPhrases) localSpeechClient?.notePlay(options, true);
+		const receipt = localSpeechReceipts.get(target);
+		if (receipt && source && receipt.source === source && receipt.room === streamID) {
+			localSpeechReceipts.delete(target);
+			const options = localSpeechOptions(receipt.options);
+			if (options?.learnPhrases) localSpeechClient?.notePlay?.(options, true);
+			trimIdleSpeech();
 		}
 		return true;
 	}
@@ -16865,6 +16911,7 @@ function handleEdgeTtsRequest(request, reply, source) {
 	}
 	const job = { time: now, source, room: streamID, repairs: 0, local };
 	edgeTtsRequests.set(target, job);
+	if (local) localSpeechReceipts.delete(target);
 	(async () => {
 		try {
 			const value = request.value || {};
@@ -16875,9 +16922,14 @@ function handleEdgeTtsRequest(request, reply, source) {
 				if (value.diagnostics === true || value.adaptive === true || generated?.stats.missingPack) job.stats = generated?.stats;
 				if (!localSpeechOptions(value)) throw new Error('SSApp speech is off.');
 				job.voice = { engine: value.engine, model: value.model, voice: value.voice };
-				if (audio && value.learnPhrases === true && value.text.length <= 40) {
+				if (audio && source && value.learnPhrases === true && value.text.length <= 40) {
 					const options = localSpeechOptions(value);
-					if (options?.learnPhrases && !options.intro) job.learn = options;
+					// Cached playback can outlive the two-minute synthesis request.
+					// Keep only the receipt, never the reply audio or an active request slot.
+					if (options?.learnPhrases && !options.intro && localSpeechClient?.notePlay && localSpeechClient.isLearning?.(options) !== false) {
+						if (localSpeechReceipts.size >= 512) localSpeechReceipts.delete(localSpeechReceipts.keys().next().value);
+						localSpeechReceipts.set(target, { source, room: job.room, options });
+					}
 				}
 			} else {
 				const bridge = window.ninjafy || window.electronApi;

@@ -71,7 +71,7 @@ document.addEventListener('DOMContentLoaded', function() {
             notes: 'Payload type: <code>instagramlive</code>. CSS note for styling: [data.type = "instagramlive"]'
         },
         {
-            name: 'Instagram Post Comments',
+            name: 'Instagram Post Comments', desktop: false,
             icon: 'instagram.png',
             description: 'Non-live Instagram post comments.',
             type: 'toggle',
@@ -157,7 +157,7 @@ document.addEventListener('DOMContentLoaded', function() {
             `
         },
         {
-            name: 'Google Meet',
+            name: 'Google Meet', desktop: 'meets',
             icon: 'meet.png',
             description: 'Google\'s video conferencing platform.',
             type: 'toggle',
@@ -293,7 +293,7 @@ document.addEventListener('DOMContentLoaded', function() {
             `
         },
         {
-            name: 'Twitch IRC WebSocket',
+            name: 'Twitch IRC WebSocket', desktop: false,
             icon: 'twitch.png',
             description: 'WebSocket connection to Twitch chat.',
             type: 'websocket', guide: 'twitch-eventsub-setup.html',
@@ -304,7 +304,7 @@ document.addEventListener('DOMContentLoaded', function() {
             `
         },
         {
-            name: 'Joystick Bot WebSocket',
+            name: 'Joystick Bot WebSocket', desktop: false,
             icon: 'joystick.png',
             description: 'Read Joystick chat through a bot authorized for your channel.',
             type: 'websocket', guide: 'joystick-setup.html#websocket',
@@ -378,7 +378,7 @@ document.addEventListener('DOMContentLoaded', function() {
             notes: 'A creator-owned API-backed source is also available at <code>sources/websocket/rumble.html?apiUrl=...</code>.'
         },
         {
-            name: 'Rumble API URL',
+            name: 'Rumble API URL', desktop: false,
             icon: 'rumble.png',
             description: 'Read-only creator API bridge for Rumble chat and stream events.',
             type: 'websocket',
@@ -511,7 +511,7 @@ document.addEventListener('DOMContentLoaded', function() {
             `
         },
 		{
-			name: 'VK Play Live',
+			name: 'VK Play Live', desktop: 'vkvideo',
 			icon: 'vkplay.png',
 			description: 'Russian streaming platform (formerly vkplay.live).',
 			type: 'popout',
@@ -523,7 +523,7 @@ document.addEventListener('DOMContentLoaded', function() {
 			`
 		},
 		{
-			name: 'VK Live',
+			name: 'VK Live', desktop: 'vklive',
 			icon: 'vk.png',
 			description: 'Live streaming on VK.com.',
 			type: 'standard',
@@ -739,7 +739,7 @@ document.addEventListener('DOMContentLoaded', function() {
             `
         },
         {
-            name: 'IRC Quakenet',
+            name: 'IRC Quakenet', desktop: 'quakenet',
             icon: 'irc.png',
             description: 'QuakeNet IRC web client.',
             type: 'standard',
@@ -1045,7 +1045,7 @@ document.addEventListener('DOMContentLoaded', function() {
 			`
 		},
 		{
-			name: 'Vertical Pixel Zone',
+			name: 'Vertical Pixel Zone', desktop: 'verticalpixelzone',
 			icon: 'generic.png',
 			description: 'Streaming platform.',
 			type: 'standard',
@@ -1091,7 +1091,7 @@ document.addEventListener('DOMContentLoaded', function() {
 			`
 		},
 		{
-			name: 'Circle.so',
+			name: 'Circle.so', desktop: 'circle',
 			icon: 'generic.png',
 			description: 'Community platform.',
 			type: 'standard',
@@ -1406,7 +1406,7 @@ document.addEventListener('DOMContentLoaded', function() {
 			`
 		},
 		{
-			name: 'Tellonym',
+			name: 'Tellonym', desktop: 'tellonym',
 			icon: 'generic.png',
 			description: 'Anonymous messaging platform.',
 			type: 'standard',
@@ -1732,7 +1732,7 @@ document.addEventListener('DOMContentLoaded', function() {
 			`
 		},
 		{
-			name: 'Instafeed',
+			name: 'Instafeed', desktop: 'instafeed',
 			icon: 'generic.png',
 			description: 'Instagram feed aggregation service.',
 			type: 'standard',
@@ -1876,6 +1876,40 @@ document.addEventListener('DOMContentLoaded', function() {
     const empty = document.getElementById('sitesEmpty');
     const siteModal = document.getElementById('siteModal');
     const modalClose = document.querySelector('.close-modal');
+    const desktopHelp = document.createElement('details');
+    document.getElementById('modalInstructions').after(desktopHelp);
+    desktopHelp.hidden = true;
+    let selectedSite;
+
+    // Keep the browser instructions available when the desktop directory is offline.
+    fetch(sourceURL('../settings/sites.json')).then(response => response.ok ? response.json() : null).then(directory => {
+        if (!directory) return;
+        sitesData.forEach(site => {
+            if (site.type === 'manual' || site.desktop === false) return;
+            const key = site.desktop || site.icon.replace(/\.png$/, '');
+            site.setup = directory[key];
+        });
+        if (siteSearch.value) filterSites();
+        if (selectedSite) showDesktopHelp(selectedSite);
+    }).catch(() => {});
+
+    function showDesktopHelp(site) {
+        desktopHelp.hidden = !site.setup;
+        desktopHelp.open = false;
+        if (!site.setup) return;
+        const setup = site.setup;
+        const summary = document.createElement('summary');
+        summary.textContent = siteText('Desktop app');
+        const steps = document.createElement('p');
+        steps.textContent = siteText('Choose Browse sites, then {0}.', [setup.name]);
+        if (setup.hint) steps.textContent += ' ' + siteText(setup.hint);
+        desktopHelp.replaceChildren(summary, steps);
+        if (setup.example) {
+            const example = document.createElement('code');
+            example.textContent = setup.example;
+            desktopHelp.append(example);
+        }
+    }
     
     // Populate sites grid
     function populateSites(sites) {
@@ -1934,7 +1968,8 @@ document.addEventListener('DOMContentLoaded', function() {
     }
     
     // Search functionality
-    siteSearch.addEventListener('input', () => {
+    siteSearch.addEventListener('input', filterSites);
+    function filterSites() {
         const searchValue = siteSearch.value.trim().toLowerCase();
         
         if(searchValue === '') {
@@ -1943,15 +1978,18 @@ document.addEventListener('DOMContentLoaded', function() {
         }
         
         const filteredSites = sitesData.filter(site => 
-            site.name.toLowerCase().includes(searchValue) || 
+            site.name.toLowerCase().includes(searchValue) ||
+            (site.setup && [site.setup.name, site.setup.aliases, site.setup.example, site.setup.url].join(' ').toLowerCase().includes(searchValue)) ||
             (site.description + ' ' + siteText(site.description)).toLowerCase().includes(searchValue)
         );
         
         populateSites(filteredSites);
-    });
+    }
     
     // Open site modal
     function openSiteModal(site) {
+        selectedSite = site;
+        showDesktopHelp(site);
         // Set modal content
         const modalIcon = document.getElementById('modalIcon');
         modalIcon.onerror = function() { this.onerror = null; this.src = sourceURL('../sources/images/generic.png'); };
@@ -1979,6 +2017,7 @@ document.addEventListener('DOMContentLoaded', function() {
     
     // Close modal
     function closeSiteModal() {
+        selectedSite = null;
         if (siteModal.open) siteModal.close();
         siteModal.classList.remove('show');
         document.body.style.overflow = '';

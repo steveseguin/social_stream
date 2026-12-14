@@ -130,7 +130,7 @@ async function automaticVoice(options, progress) {
 async function multilingualVoice(options, progress) {
     const lang = options.language || 'na';
     const speaker = options.voice.slice(3);
-    if (Object.hasOwn(self.SSNSupertonicLanguages, lang)) {
+    if (Object.prototype.hasOwnProperty.call(self.SSNSupertonicLanguages, lang)) {
         options.voice = lang + '-' + speaker;
         return;
     }
@@ -648,7 +648,7 @@ function warmupLanguage(options) {
     if (!voice) return ''; // Repeated requests for the engine's default speaker.
     if (options.engine === 'kokoro') return kokoroVoice.test(voice) ? voice[0] : null;
     if (options.engine === 'kittenmini') {
-        return Object.hasOwn(self.SSNCompactVoices.kittenmini, voice) ? voice.slice(0, 2) : null;
+        return Object.prototype.hasOwnProperty.call(self.SSNCompactVoices.kittenmini, voice) ? voice.slice(0, 2) : null;
     }
     return voice;
 }
