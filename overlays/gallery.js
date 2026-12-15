@@ -533,13 +533,15 @@
 		// Match the full-bleed scene poster when playback starts. Widgets keep their inset.
 		var full = dims[0] * 9 === dims[1] * 16 && box.querySelector("img") &&
 			card.info.uses.some(function (use) { return use === "backgrounds" || use === "breaks"; });
-		var rect = full ? box.getBoundingClientRect() : null;
+		// The strings enter from the top and both sides. Keep those edges flush in a short card.
+		var strings = card.def.id === "corners" && card.preset.values.kind.indexOf("lights-") === 0;
+		var rect = full || strings ? box.getBoundingClientRect() : null;
 		var w = full ? rect.width : box.clientWidth, h = full ? rect.height : box.clientHeight;
-		var s = Math.min(w / dims[0], h / dims[1]) * (full ? 1 : 0.94);
+		var s = strings ? w / dims[0] : Math.min(w / dims[0], h / dims[1]) * (full ? 1 : 0.94);
 		frame.style.width = dims[0] + "px";
 		frame.style.height = dims[1] + "px";
 		frame.style.left = ((w - dims[0] * s) / 2) + "px";
-		frame.style.top = ((h - dims[1] * s) / 2) + "px";
+		frame.style.top = strings ? "0px" : ((h - dims[1] * s) / 2) + "px";
 		frame.style.transform = "scale(" + s + ")";
 	}
 
