@@ -53,6 +53,13 @@ async function runtime(file) {
 }
 
 async function asset(url, progress, loading) {
+    // A proxy can return an error page with HTTP 200. Older caches may
+    // already contain one, including entries saved without response headers.
+    function usable(bytes) {
+        if (!bytes.byteLength) return false;
+        const prefix = new Uint8Array(bytes, 0, Math.min(128, bytes.byteLength));
+        return !/^\s*<(?:!doctype\s+html|html|head|body)\b/i.test(new TextDecoder().decode(prefix));
+    }
     function read(response) {
         if (!loading || !response.body) return response.arrayBuffer();
         const stream = response.body.pipeThrough(new TransformStream({
@@ -67,8 +74,13 @@ async function asset(url, progress, loading) {
     try {
         cache = await caches.open('ssn-neural-tts-v1');
         const stored = await cache.match(url);
-        if (stored) return read(stored);
-    } catch (_) {}
+        if (stored) {
+            const bytes = await read(stored);
+            if (usable(bytes)) return bytes;
+        }
+    } catch (error) {
+        if (loading?.signal.aborted) throw error;
+    }
     progress({ message: 'Downloading speech model or voice…' });
     let response;
     for (let attempt = 0; attempt < 2; attempt++) {
@@ -82,16 +94,18 @@ async function asset(url, progress, loading) {
         if (!attempt) await new Promise(resolve => setTimeout(resolve, 350));
     }
     if (!response.ok) throw new Error('Speech download failed (' + response.status + '). Try again.');
-    if (cache && self.location.protocol === 'file:' && String(url).startsWith('https://')) {
-        // Electron can reject a cloned network stream for a large model.
-        // Cache the completed bytes without holding up the inference reader.
-        const bytes = await read(response);
-        cache.put(url, new Response(bytes)).catch(() => {});
-        return bytes;
+    // Electron and OBS Browser Source can reject a large network stream.
+    // Elsewhere keep writing concurrently with the inference reader.
+    const buffered = String(url).startsWith('https://') &&
+        (self.location.protocol === 'file:' || /\bOBS\//i.test(self.navigator?.userAgent));
+    const saving = cache && !buffered && cache.put(url, response.clone()).catch(() => {});
+    const bytes = await read(response);
+    if (!usable(bytes)) {
+        if (saving) await saving.then(() => cache.delete(url)).catch(() => {});
+        throw new Error('Speech download was empty or returned a web page. Check the connection and try again.');
     }
-    // Cache concurrently with the reader; a full or unavailable cache cannot prevent speech.
-    if (cache) cache.put(url, response.clone()).catch(() => {});
-    return read(response);
+    if (cache && buffered) cache.put(url, new Response(bytes)).catch(() => {});
+    return bytes;
 }
 
 // The CPU build skips the GPU bridge and loads one smaller WASM binary.
@@ -682,7 +696,16 @@ async function loadLanguageModule() {
         languageModule = await createPiperPhonemize({
             locateFile: name => self.SSNHostedAssetURL('../../thirdparty/piper/' + name, import.meta.url),
             print: line => { if (languageResult) languageResult(line); },
-            printErr: line => console.warn(line)
+            printErr: line => {
+                // When the default vocabulary lacks a symbol (e.g. Sinhala ⁿ),
+                // Piper sends the full phonemes here instead of stdout. The
+                // selected voice supplies its own mapping in compact-engines.
+                if (languageResult && typeof line === 'string' && line.startsWith('Missing phoneme: ')) {
+                    const start = line.indexOf('{"phoneme_ids":');
+                    if (start >= 0) return languageResult(line.slice(start));
+                }
+                console.warn(line);
+            }
         });
     }
 }
@@ -731,7 +754,7 @@ function readPhonemes(text, language) {
     });
 }
 
-function prepareAudio(samples, gpu, limitPeak) {
+function prepareAudio(samples, gpu, limitPeak, phonon) {
     // Scan four samples at a time. Math.max propagates NaN, so the
     // final peak check catches both invalid samples and GPU spikes.
     if (samples.length) {
@@ -742,11 +765,19 @@ function prepareAudio(samples, gpu, limitPeak) {
         }
         for (; i < samples.length; i++) peak = Math.max(peak, Math.abs(samples[i]));
         if (peak < (gpu ? 4 : Infinity)) {
-            // Only limit engines that emit a whole phrase at once, preserving
-            // its dynamics in both streaming and WAV playback.
+            // Use one gain for a whole phrase, preserving its dynamics.
             if (limitPeak && peak > 1) {
                 const gain = 0.98 / peak;
                 for (let j = 0; j < samples.length; j++) samples[j] *= gain;
+            } else if (phonon && peak > 0.98) {
+                // Phonon streams continuous 80 ms blocks. A separate gain per
+                // block would cause jumps. Round off just the highest peaks.
+                for (let j = 0; j < samples.length; j++) {
+                    const magnitude = Math.abs(samples[j]);
+                    if (magnitude > 0.98) {
+                        samples[j] = Math.sign(samples[j]) * (0.98 + 0.019 * Math.tanh((magnitude - 0.98) / 0.019));
+                    }
+                }
             }
             return;
         }
@@ -906,7 +937,7 @@ self.onmessage = async function(event) {
         const emit = samples => {
             if (activeRequest.cancelled) throw new Error('Speech cancelled.');
             if (device !== 'webgpu' || session.speak) {
-                prepareAudio(samples, !alternate && device === 'webgpu', limitPeak);
+                prepareAudio(samples, !alternate && device === 'webgpu', limitPeak, engine === 'phonon');
             }
             samplesOut += samples.length;
             if (!alternate && options.engine === 'supertonic') session.warmedUp = true;

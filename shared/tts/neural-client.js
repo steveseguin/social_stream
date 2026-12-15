@@ -224,7 +224,7 @@
         // Saved Mini clips from either backend can predate peak protection.
         if (o.engine === 'kittenmini') fields.push('v3');
         if (o.device !== 'wasm' && o.engine === 'kokoro') fields.push('v2');
-        if (o.engine === 'kitten' || o.engine === 'kittenpico') fields.push('v2');
+        if (o.engine === 'kitten' || o.engine === 'kittenpico' || o.engine === 'phonon') fields.push('v2');
         if (o.expressive) fields.push('expressive');
         return JSON.stringify(fields);
     }
@@ -555,7 +555,7 @@
                 // Web Audio resamples the worker's WAV to the output rate. Interpolation
                 // can create a new peak even when every original sample was in range.
                 const engine = result.engine || options.engine;
-                if (decoded.sampleRate !== result.sampleRate && ['kokoro', 'kitten', 'kittenmini', 'kittenpico'].includes(engine)) {
+                if (decoded.sampleRate !== result.sampleRate && ['kokoro', 'kitten', 'kittenmini', 'kittenpico', 'phonon'].includes(engine)) {
                     let peak = 0;
                     for (let i = 0; i < samples.length; i++) peak = Math.max(peak, Math.abs(samples[i]));
                     if (peak > 1) {
