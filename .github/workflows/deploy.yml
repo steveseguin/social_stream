@@ -182,9 +182,31 @@ jobs:
               for asset in packs.js packs.css pack-picker.html pack-picker.js pack-picker.css; do
                 test -f "$checkout/shared/alerts/$asset"
               done
-              for pack in honey-rush treasure-crit moon-express cozy-paws pixel-party midnight-magic confetti-club live-reactions; do
-                test -f "$checkout/themes/illustrated-packs/$pack.webp"
-              done
+              # Stable and beta can advertise different sets of packs.
+              node - "$checkout" <<'JS'
+          const fs = require('node:fs');
+          const path = require('node:path');
+          const vm = require('node:vm');
+          const checkout = process.argv[2];
+          const catalog = path.join(checkout, 'shared/alerts/packs.js');
+          const context = {};
+          context.window = context;
+          vm.runInNewContext(fs.readFileSync(catalog, 'utf8'), context, { filename: catalog, timeout: 1000 });
+          const packs = context.SSNAlertPacks && context.SSNAlertPacks.packs;
+          if (!Array.isArray(packs) || packs.length === 0) {
+              throw new Error(catalog + ': no illustrated alert packs exported');
+          }
+          const missing = [];
+          for (const { id } of packs) {
+              if (typeof id !== 'string' || !/^[a-z0-9-]+$/.test(id)) {
+                  throw new Error(catalog + ': invalid illustrated pack id');
+              }
+              const image = path.join(checkout, 'themes/illustrated-packs', id + '.webp');
+              if (!fs.statSync(image, { throwIfNoEntry: false })?.isFile()) missing.push(image);
+          }
+          if (missing.length) throw new Error('Missing illustrated alert pack artwork:\n' + missing.join('\n'));
+          console.log(checkout + ': validated artwork for ' + packs.length + ' alert packs');
+          JS
             fi
             if [ -f "$checkout/shared/alerts/sound-library.js" ]; then
               test -f "$checkout/shared/alerts/sound-library.css"
