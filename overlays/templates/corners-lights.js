@@ -210,10 +210,12 @@
 		var look = B.look, info = looks.filter(function (l) { return l[0] === look; })[0];
 		var cols = info[4], a = B.col(1, ""), b = B.col(2, "");
 		if (a || b) { cols = [a || cols[0], b || cols[1]]; }
-		// Leave a gap even in a vertical source. A longer and slightly nearer strand on
-		// the right keeps the two sides from being mirror images.
-		var reach = B.right ? 141 : 107;
-		var fit = Math.min(1, B.env.host.clientWidth * 44 / (B.S * reach), B.env.host.clientHeight * 0.6 / B.S);
+		// Leave a gap on narrow screens. Grow the available space with the Size
+		// control so even the longest strand can still grow near the upper end.
+		var reach = B.right ? 141 : 107, size = B.c.size;
+		var maxWidth = B.env.host.clientWidth * (0.30 + 0.08 * size);
+		var maxHeight = B.env.host.clientHeight * (0.26 + 0.20 * size);
+		var fit = Math.min(1, maxWidth / (B.S * reach / 100), maxHeight / B.S);
 		var w = reach * fit, u = (B.right ? 1.12 : 0.92) * fit;
 		var s = B.canvas(null, -3, B.top ? -4 : 100 - 65 * u, w + 14, 65 * u + 8), g = s.g;
 		if (!g) { return; }

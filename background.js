@@ -852,6 +852,10 @@ if (typeof chrome.runtime == "undefined") {
 
 	chrome.tabs = {};
 	const ssappTabUrls = new Map();
+	ipcRenderer.on("chrome-chat:closed", (event, tabId) => {
+		// A reconnected Chrome source gets a new desktop ID. Retire its old YouTube entry.
+		if (Number.isInteger(tabId) && tabId < 0) activeChatSources.delete(`${tabId}-0`);
+	});
 	ipcRenderer.on("youtube-source-closed", (event, tabId) => {
 		if (!Number.isInteger(tabId) || tabId <= 0) return;
 		// SSApp has no tabs.onRemoved event; clear only the YouTube source gate.

@@ -4,13 +4,15 @@
 
 	const tabs = new Map();
 	const popups = new Map();
+	const MAX_MESSAGES = 2000;
 
 	function notify(tabId, status) {
 		const tab = tabs.get(tabId);
 		if (tab && status !== undefined) tab.status = status;
+		const warning = tab && tab.skipped ? " Some messages could not be sent." : "";
 		for (const [port, id] of popups) {
 			if (id !== tabId) continue;
-			try { port.postMessage({ active: !!tab, status: tab ? tab.status : status }); } catch (_) {}
+			try { port.postMessage({ active: !!tab, status: tab ? tab.status + warning : status }); } catch (_) {}
 		}
 	}
 
@@ -82,9 +84,13 @@
 		const seq = ++tab.seq;
 		const packet = JSON.stringify(Object.assign({ seq: seq }, item));
 		const bytes = new TextEncoder().encode(packet).length;
-		if (bytes > 2 * 1024 * 1024 || tab.pending.size >= 2000 || tab.queue.length >= 500 || tab.queuedBytes + bytes > 4000000) {
+		// Keep accepted rows and the selected destination even if one more row won't fit.
+		if (bytes > 2 * 1024 * 1024 || tab.pending.size + tab.queue.length >= MAX_MESSAGES || tab.queuedBytes + bytes > 4000000) {
 			callback({});
-			stop(tab.id, "Forwarding stopped. Check SSN Desktop.");
+			if (!tab.skipped) {
+				tab.skipped = true;
+				notify(tab.id);
+			}
 			return;
 		}
 		if (tab.ready && tab.socket.readyState === WebSocket.OPEN) {

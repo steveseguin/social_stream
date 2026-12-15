@@ -536,7 +536,7 @@
 		// The strings enter from the top and both sides. Keep those edges flush in a short card.
 		var strings = card.def.id === "corners" && card.preset.values.kind.indexOf("lights-") === 0;
 		var rect = full || strings ? box.getBoundingClientRect() : null;
-		var w = full ? rect.width : box.clientWidth, h = full ? rect.height : box.clientHeight;
+		var w = rect ? rect.width : box.clientWidth, h = rect ? rect.height : box.clientHeight;
 		var s = strings ? w / dims[0] : Math.min(w / dims[0], h / dims[1]) * (full ? 1 : 0.94);
 		frame.style.width = dims[0] + "px";
 		frame.style.height = dims[1] + "px";
