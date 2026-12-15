@@ -344,7 +344,7 @@ async function createSession(source, provider, cpuModel, backend = ort, preferNa
         }
         try {
             const { optimizeSpeechGraph } = await import('./cpu-graph.js');
-            const graph = optimizeSpeechGraph(new Uint8Array(bytes), pico ? 'kitten2' : undefined);
+            const graph = optimizeSpeechGraph(new Uint8Array(bytes), pico ? 'kitten2' : cpuModel);
             return await backend.InferenceSession.create(graph, settings);
         } catch (error) {
             console.warn('[TTS] Falling back to the original speech graph:', error.message);
@@ -445,6 +445,12 @@ async function initialize(options, progress, recovery) {
         const mini = options.engine === 'kittenmini';
         if (!mini && !(options.engine === 'kokoro' && dtype === 'fp32')) return device;
         const forceCpuNodeNames = (mini ? miniLstm : kokoroLstm).slice();
+        // Keep the rounded duration indices and the 20-element window mask
+        // with their CPU consumers. This avoids two GPU readbacks per section.
+        if (!mini && (turing || rdna4)) {
+            forceCpuNodeNames.push('/encoder/Clip', '/encoder/Cast',
+                '/decoder/decoder/generator/istft/stft/Slice_1', '/decoder/decoder/generator/istft/stft/Greater');
+        }
         // RDNA 4 also needs this upsampler on CPU to avoid finite noise, even in FP32.
         if (rdna4) forceCpuNodeNames.push(mini ? '/ups.1/ConvTranspose' : '/decoder/decoder/generator/ups.1/ConvTranspose');
         return { name: 'webgpu', forceCpuNodeNames };

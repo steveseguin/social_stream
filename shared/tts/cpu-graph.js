@@ -83,7 +83,7 @@ function node(type, inputs, output, attribute, values) {
     return bytes(1, join(parts));
 }
 
-function rewriteGraph(graph) {
+function rewriteGraph(graph, mode) {
     const parts = [], constants = new Map();
     let count = 0;
     function constant(...values) {
@@ -123,6 +123,12 @@ function rewriteGraph(graph) {
         const windows = [];
         for (let i = 0; i < width; i++) {
             const start = i * dilation, end = start - left - right || 2147483647;
+            // The unshifted window is exactly x. Keep Kitten's node indices
+            // stable because ORT uses them to seed its noise generator.
+            if (mode === 'kokoro' && start === left) {
+                windows.push(x);
+                continue;
+            }
             const name = prefix + i;
             parts.push(node('Slice', [prefix + 'pad', constant(start), constant(end), constant(2)], name));
             windows.push(name);
@@ -178,7 +184,7 @@ export function optimizeSpeechGraph(input, mode) {
     const parts = [];
     for (const field of fields(input)) {
         if (field.id !== 7) { parts.push(field.raw); continue; }
-        const graph = mode === 'kitten2' ? shareKittenWeights(field.value) : rewriteGraph(field.value);
+        const graph = mode === 'kitten2' ? shareKittenWeights(field.value) : rewriteGraph(field.value, mode);
         parts.push([58, ...varint(graph.reduce((n, b) => n + b.length, 0))], ...graph);
     }
     return join(parts);
