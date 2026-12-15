@@ -8,6 +8,9 @@
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
 
+// The browser's Supertonic loader also reads ONNX fields without decoding weights.
+export { bytes, fields, join, varint };
+
 function join(parts) {
     const out = new Uint8Array(parts.reduce((n, p) => n + p.length, 0));
     let offset = 0;

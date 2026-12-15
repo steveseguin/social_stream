@@ -497,7 +497,9 @@ async function initialize(options, progress, recovery) {
             const target = melo ? provider() : device;
             const create = melo && options.nativeCpu && (preferNative || device === 'wasm') ?
                 source => createSession(source, target, 'melo', backend, preferNative) : undefined;
-            return factory(backend, voice, target, url => asset(url, reportProgress), create);
+            const optimizeEstimator = device === 'webgpu' ? rdna4 || xeLpg || turing :
+                /^Win/.test(navigator.platform) && cpuThreads === 1;
+            return factory(backend, voice, target, url => asset(url, reportProgress), melo ? create : optimizeEstimator);
         };
         try { session = await load(); }
         catch (error) {
