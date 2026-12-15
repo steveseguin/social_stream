@@ -577,11 +577,11 @@
 			}
 			return list.join("  +  ").toUpperCase();
 		}
-		function show(W, H, seconds, event, digits, message, opacity) {
+		function show(W, H, seconds, event, digits, message, opacity, size) {
 			t = seconds; year = event.year; city = names(event, t * 1000);
 			greeting = message.toUpperCase(); value = t >= 0 ? String(year) : digits;
 			hit = t < 0 ? 0 : Math.exp(-5 * t) * sin(10 * t);
-			var s = Math.min(W / 800, H / 570) * (0.9 + 0.1 * opacity);
+			var s = Math.min(W / 800, H / 570) * (0.9 + 0.1 * opacity) * (size || 1);
 			g.save(); g.translate(W / 2, H / 2); g.scale(s, s); g.lineJoin = "round"; g.lineCap = "round";
 			switch (look) {
 				case "crystal": case "disco": drop(look === "disco"); break;
@@ -600,6 +600,7 @@
 			var w = c.ms ? 539 : 468, h = 50 + events.length * 49;
 			var s = Math.min(W * (W > H ? 0.37 : 0.88) / w, H / 775);
 			var gap = Math.min(W, H) * 0.038;
+			s = Math.min(s * (c.clocksize || 1), (W - gap * 2) / w, (H - gap * 2) / h);
 			var x = c.corner[1] === "r" ? W - w * s - gap : gap, top = c.corner[0] === "b" ? H - h * s - gap : gap;
 			g.save(); g.translate(x, top); g.scale(s, s);
 			box(0, 0, w, h, 15, "#070f20ef", "#ffffff40", 1);

@@ -34,7 +34,7 @@
 		["blue-hour-rooftop", "Blue hour on the rooftop", "outdoors city"],
 		["lakeside-campfire", "Campfire by the lake", "outdoors summer nature"],
 		["storm-porch", "Thunderstorm on the porch", "outdoors summer cozy rain nature"],
-		["fireside-holiday", "Fireside Christmas", "christmas cozy"],
+		["fireside-holiday", "Fireside Christmas", "christmas cozy fireplace"],
 		["bookstore-street", "Rainy winter bookstore", "winter rain city"],
 		["morning-cafe", "Morning cafe", "cozy"],
 		["alpine-lake", "Alpine lake at sunrise", "summer sunrise nature"],
@@ -51,9 +51,9 @@
 		["quiet-horizon", "Quiet horizon", "simple"],
 		["winter-evening", "Moonlit winter hillside", "winter night nature"],
 		["yule-lodge", "Christmas at the snow lodge", "christmas cozy winter fireplace snow cabin"],
-		["peppermint-morning", "Farmhouse Christmas morning", "christmas cozy winter fireplace morning"],
+		["peppermint-morning", "Farmhouse Christmas morning", "christmas cozy winter fireplace morning snow"],
 		["noel-library", "Christmas Eve in the library", "christmas cozy winter fireplace library bokeh"],
-		["city-christmas", "Christmas above the city", "christmas cozy winter fireplace city bokeh"]
+		["city-christmas", "Christmas above the city", "christmas cozy winter fireplace city bokeh snow night"]
 	];
 	var frames = [
 		["snowy-porch-frame", "Snowy porch frame", "winter"],
@@ -99,11 +99,32 @@
 
 	if (SSO.photoRoomMotion) { Object.assign(motion, SSO.photoRoomMotion()); }
 
+	// The same scene can sit behind a camera or a break-screen caption.
+	function roomFields(key, group) {
+		var rooms = SSO.christmasRooms;
+		var show = { motion: true }, snowy = { motion: true }, still = {};
+		show[key] = still[key] = rooms;
+		snowy[key] = rooms.filter(function (id) { return id !== "noel-library"; });
+		var fields = [
+			{ key: "fireheight", label: "Flames", group: group, type: "select", default: "1", show: show,
+				options: [["0", "Embers only"], ["0.72", "Low"], ["1", "Natural"], ["1.18", "Tall"]] },
+			{ key: "treelights", label: "Tree lights", group: group, type: "select", default: "auto", show: show,
+				options: [["auto", "Scene default"], ["steady", "Steady"], ["twinkle", "Soft twinkle"], ["blink", "Blinking"]] },
+			{ key: "snow", label: "Falling snow", group: group, type: "bool", default: true, show: snowy }
+		];
+		if (key === "scene") {
+			fields.push({ key: "speed", label: "Animation speed", group: group, type: "range", default: 1, min: 0.1, max: 4, step: 0.1, show: show });
+		}
+		fields.push({ key: "roomblur", label: "Background blur", group: group, type: "range", default: 0, min: 0, max: 10, step: 0.5, show: still });
+		return fields;
+	}
+
 	function register(list, frame) {
 		var fields = [{ key: "scene", label: frame ? "Frame" : "Photo", type: "select", group: "Photo", default: list[0][0],
 			options: list.map(function (item) { return [item[0], item[1]]; }) }];
 		if (!frame) {
 			fields.push({ key: "motion", label: "Motion", type: "bool", group: "Photo", default: true, show: { scene: Object.keys(motion) } });
+			if (SSO.christmasRooms) { fields = fields.concat(roomFields("scene", "Photo")); }
 			fields.push({ key: "playrain", label: "Play rain with reduced motion", type: "bool", group: "Photo", default: true, show: { scene: "rainy-loft-office", motion: true } });
 			fields.push({ key: "length", label: "Alert twinkle (seconds)", type: "number", group: "Photo", default: 4, min: 2, max: 15, step: 1, show: { scene: "fireside-holiday" } });
 		}
@@ -133,7 +154,15 @@
 					}
 					root.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%" viewBox="0 0 1600 900" aria-hidden="true">' +
 						'<svg width="1600" height="900" overflow="hidden">' + layers + '</svg></svg>';
-					if (SSO.photoRoomLayers) { SSO.photoRoomLayers(root); }
+					var host = root;
+					if (cfg.roomblur && SSO.christmasRooms && SSO.christmasRooms.indexOf(cfg.scene) >= 0) {
+						host = document.createElement("div");
+						host.style.cssText = "position:absolute;left:0;top:0;width:100%;height:100%";
+						host.appendChild(root.firstChild);
+						root.appendChild(host);
+						SSO.blurPhotoRoom(host, cfg.roomblur);
+					}
+					if (SSO.photoRoomLayers) { SSO.photoRoomLayers(host, cfg); }
 					var clip = root.querySelector("video[data-scene-clip]");
 					if (clip) {
 						stopClip = window.loadSceneClip(clip, clip.dataset.sceneClip, function () {
@@ -155,4 +184,9 @@
 	}
 	register(backgrounds, false);
 	register(frames, true);
+	var screen = SSO.get("screen");
+	if (screen && SSO.christmasRooms) {
+		var index = screen.fields.findIndex(function (field) { return field.key === "motion"; });
+		screen.fields.splice.apply(screen.fields, [index + 1, 0].concat(roomFields("backdrop", "Background")));
+	}
 })();

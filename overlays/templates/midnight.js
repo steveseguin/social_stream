@@ -84,6 +84,9 @@
 		size: [1920, 1080], sizeFor: K.stageSize,
 		fields: [
 			{ key: "look", label: "Show", group: "Style", type: "select", default: "crystal", options: looks.map(function (l) { return l.slice(0, 2); }) },
+			{ key: "accent", label: "Accent colour", group: "Style", type: "color", default: "" },
+			{ key: "burst", label: "Second fireworks colour", group: "Style", type: "color", default: "" },
+			{ key: "showsize", label: "Show size", group: "Style", type: "range", default: 1, min: .5, max: 1, step: .05 },
 			K.CANVAS_FIELD,
 			{ key: "route", label: "Midnights", group: "Schedule", type: "select", default: "world", options: [["world", "World tour"], ["canada", "Canada"], ["americas", "Americas"], ["local", "This computer"], ["custom", "My list"]] },
 			{ key: "zones", label: "Cities or zones, one per line", group: "Schedule", type: "textarea", show: { route: "custom" },
@@ -91,6 +94,7 @@
 			{ key: "advance", label: "Stream delay (ms)", group: "Schedule", type: "number", min: -300000, max: 300000, step: 1, default: 0, help: "A positive value starts early to offset stream latency. Uses your computer clock." },
 			{ key: "standby", label: "Between shows", group: "Schedule", type: "select", default: "three", options: [["three", "Next three countdowns"], ["one", "Next countdown"], ["off", "Hidden"]] },
 			{ key: "corner", label: "Clock position", group: "Schedule", type: "select", default: "tl", options: [["tl", "Top left"], ["tr", "Top right"], ["bl", "Bottom left"], ["br", "Bottom right"]] },
+			{ key: "clocksize", label: "Clock size", group: "Schedule", type: "range", default: 1, min: .5, max: 1.5, step: .05, show: { standby: "!off" } },
 			{ key: "ms", label: "Show milliseconds", group: "Schedule", type: "bool", default: false },
 			{ key: "intro", label: "Show starts (seconds before midnight)", group: "Show", type: "number", default: 60, min: 10, max: 600, step: 1 },
 			{ key: "duration", label: "Celebrate for (seconds)", group: "Show", type: "number", default: 18, min: 5, max: 120, step: 1 },
@@ -99,7 +103,9 @@
 			{ key: "demo", label: "Editor preview", group: "Preview", type: "select", default: "finale", options: [["finale", "Rehearse midnight"], ["live", "Live schedule"]], help: "OBS always follows the live schedule." }
 		],
 		presets: looks.map(function (l) {
-			return { name: l[1], tags: ["newyear", "celebrate", l[2]], thumbnail: "thumbs/midnight/" + l[0] + ".webp", values: l[0] === "crystal" ? {} : { look: l[0] } };
+			var tags = ["newyear", "celebrate", "fireworks", "time zones", l[2]];
+			if (l[0] === "crystal" || l[0] === "disco") tags.push("ball drop");
+			return { name: l[1], tags: tags, thumbnail: "thumbs/midnight/" + l[0] + ".webp", values: l[0] === "crystal" ? {} : { look: l[0] } };
 		}),
 		render: function (root, c, ctx) {
 			var look = looks.find(function (l) { return l[0] === c.look; }) || looks[0];
@@ -123,7 +129,10 @@
 			var canvas = K.canvas(1, 1), g = canvas.getContext("2d"), W, H;
 			canvas.style.cssText = "width:100%;height:100%;display:block";
 			root.appendChild(canvas);
-			var palette = look[4].split(" "), scene = SSO.midnightScene(g, look[0], palette);
+			var palette = look[4].split(" ");
+			if (/^[0-9a-f]{6}$/i.test(c.accent)) palette[0] = "#" + c.accent;
+			if (/^[0-9a-f]{6}$/i.test(c.burst)) palette[1] = "#" + c.burst;
+			var scene = SSO.midnightScene(g, look[0], palette);
 			var start = Date.now(), year, events, previewEvent, timer, frame, hidden = false, cleared = false;
 			var fire, last, beat, active, panelBounds, length = c.duration * 1000;
 			function reset() { fire = null; active = null; }
@@ -199,7 +208,7 @@
 					if (c.ms && left > 0) {
 						digits = (left >= 60000 ? pad(left / 60000) + ":" : "") + pad(left / 1000 % 60) + "." + pad(left % 1000, 3);
 					}
-					scene.show(W, H, -left / 1000, event, digits, c.greeting, opacity);
+					scene.show(W, H, -left / 1000, event, digits, c.greeting, opacity, c.showsize);
 				} else if (panel) {
 					canvas.style.opacity = K.smooth(intro, intro + 450, left) * K.smooth(0, 500, index ? now - events[index - 1].time - length : 500);
 					var next = events.slice(index, index + (c.standby === "one" ? 1 : 3));

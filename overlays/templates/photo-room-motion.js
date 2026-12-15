@@ -269,13 +269,17 @@
 
 	// Starts whatever the motion layers just put in `host` ask for. It all stops by itself once the layers are taken
 	// out again.
-	SSO.photoRoomLayers = function (host) {
+	SSO.photoRoomLayers = function (host, config) {
 		var layers = [], raf = 0, last = 0, shown = true, offShown = null;
+		var room = config && rooms[config.scene || config.backdrop], speed = room ? config.speed || 1 : 1;
+		var height = room && config.fireheight != null ? Number(config.fireheight) : 1;
 		Array.prototype.forEach.call(host.querySelectorAll("[data-over]"), function (mark) {
 			var kind = mark.getAttribute("data-over"), layer = null;
+			if (room && ((kind === "snow" && config.snow === false) || (kind === "hearth" && height === 0) ||
+				(kind === "bulbs" && config.treelights === "steady"))) { return; }
 			if (kind === "tick") { layer = tickLayer(mark); }
-			else if (kind === "hearth") { layer = hearthLayer(host, mark); }
-			else if (kind === "bulbs") { layer = bulbLayer(host, mark); }
+			else if (kind === "hearth") { layer = hearthLayer(host, mark, speed, height); }
+			else if (kind === "bulbs") { layer = bulbLayer(host, mark, config && config.treelights); }
 			else if (mark.getScreenCTM) { layer = kind === "snow" ? snowLayer(host, mark) : kind === "glow" ? glowLayer(host, mark) : kind === "drift" ? driftLayer(host, mark) : null; }
 			if (layer) { layers.push(layer); }
 		});
@@ -291,7 +295,7 @@
 			// Thirty pictures a second is plenty for drifting snow, firelight and heat.
 			if (!shown || now - last < 30) { return; }
 			last = now;
-			for (var i = 0; i < layers.length; i++) { layers[i].frame(now / 1000); }
+			for (var i = 0; i < layers.length; i++) { layers[i].frame(now / 1000 * speed); }
 		}
 		// A source that is switched off in OBS keeps running its page: rest until it is shown again.
 		offShown = SSO.obs.on("obsSourceVisibleChanged", function (d) { shown = d.visible !== false; });
@@ -463,6 +467,12 @@
 			panes: "M549 0H652V649H560L545 598Z M682 0H981V650H682Z M1010 0H1064L1046 649H1010Z"
 		}
 	};
+	SSO.christmasRooms = Object.keys(rooms);
+	SSO.blurPhotoRoom = function (host, blur) {
+		// Give the blur an overscan margin without moving the caption or OBS scale.
+		host.style.filter = "blur(" + blur / 10 + "vmin)";
+		host.style.transform = "scale(" + (1 + blur * .006) + ")";
+	};
 	function christmasRoom(name) {
 		var room = rooms[name];
 		if (room.panes) {
@@ -480,7 +490,7 @@
 		};
 	}
 
-	function bulbLayer(host, mark) {
+	function bulbLayer(host, mark, mode) {
 		var name = mark.getAttribute("data-scene"), room = rooms[name], box = room.tree, g;
 		var layer = overPicture(host, mark, box, .8, function (s) {
 			g = layer.canvas.getContext("2d");
@@ -497,10 +507,10 @@
 			shade.addColorStop(1, "rgba(33,22,9,0)");
 			d.fillStyle = shade; d.fillRect(0, 0, 64, 64);
 		});
-		var bulbs = room.lights.map(function (p) {
+		var bulbs = room.lights.map(function (p, index) {
 			return {
 				x: p[0], y: p[1], r: 22 + random() * 9, phase: random() * 6.28, rate: 1.15 + random() * 1.12,
-				blink: p[2] === 1
+				blink: mode === "blink" ? index % 3 !== 0 : mode !== "twinkle" && p[2] === 1
 			};
 		});
 		return {
@@ -533,10 +543,10 @@
 	// Adapted from Pixabay footage on Pexels
 	// https://www.pexels.com/video/campfire-at-night-855587/
 	// https://www.pexels.com/video/fireplace-855381/
-	function hearthLayer(host, mark) {
+	function hearthLayer(host, mark, speed, height) {
 		var room = rooms[mark.getAttribute("data-scene")], fire = room.fire, front = room.front;
 		var cx = fire[0], base = fire[1];
-		var x = Math.max(0, cx - 270), y = base - fire[3] - 40;
+		var x = Math.max(0, cx - 270), y = base - Math.ceil(Math.max(218, fire[3] * Math.max(1, height) + 40));
 		var box = [x, y, Math.min(1672 - x, cx + 270 - x), Math.min(941 - y, base + 192 - y)], g;
 		var layer = overPicture(host, mark, box, 1.25, function (s) {
 			g = layer.canvas.getContext("2d");
@@ -551,7 +561,7 @@
 		});
 		var ember = SSO.kit.glow("#ff6419", 64, .18);
 		var video = document.createElement("video"), visible = true;
-		video.defaultPlaybackRate = room.speed || 1;
+		video.defaultPlaybackRate = (room.speed || 1) * speed;
 		video.loop = true; video.muted = true; video.playsInline = true;
 		function sync() {
 			if (!visible || document.hidden) { video.pause(); return; }
@@ -575,7 +585,8 @@
 			g.translate(rect[0], rect[1]);
 			if (mirror) { g.scale(-1, 1); }
 			g.globalAlpha = opacity;
-			g.drawImage(video, sx, sy, sw, sh, -rect[2] / 2, -rect[3], rect[2], rect[3]);
+			var h = rect[3] * height;
+			g.drawImage(video, sx, sy, sw, sh, -rect[2] / 2, -h, rect[2], h);
 			g.restore();
 		}
 		return {

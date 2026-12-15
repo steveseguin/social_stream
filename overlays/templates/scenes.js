@@ -464,6 +464,7 @@
 				}
 				// Keep the fireplace and its animation together when cropping a wide room.
 				if (hearthPosition[c.backdrop]) bgHost.style.backgroundPosition = hearthPosition[c.backdrop] + " center";
+				if (hearthPosition[c.backdrop] && c.roomblur && SSO.blurPhotoRoom) SSO.blurPhotoRoom(bgHost, c.roomblur);
 				bgHost.style.backgroundImage = "url(photos/" + c.backdrop + ".webp)";
 				if (c.motion && SSO.photoRoomMotion) {
 					var light = SSO.photoRoomMotion()[c.backdrop];
@@ -473,7 +474,7 @@
 							bgHost.firstChild.style.left = hearthPosition[c.backdrop];
 							bgHost.firstChild.style.transform = "translate(-" + hearthPosition[c.backdrop] + ", -50%)";
 						}
-						if (SSO.photoRoomLayers) { SSO.photoRoomLayers(bgHost); }
+						if (SSO.photoRoomLayers) { SSO.photoRoomLayers(bgHost, c); }
 					}
 				}
 				if (c.font === "Playfair Display" || c.font === "Cinzel") el.style.fontFamily = "'" + c.font + "', Georgia, serif";
