@@ -86,6 +86,7 @@ function node(type, inputs, output, attribute, values) {
 function rewriteGraph(graph, mode) {
     const parts = [], constants = new Map();
     let count = 0;
+    let reuseCenter = mode === 'kokoro';
     function constant(...values) {
         const key = values.join(',');
         if (!constants.has(key)) {
@@ -98,7 +99,11 @@ function rewriteGraph(graph, mode) {
     for (const field of fields(graph)) {
         if (field.id !== 1) { parts.push(field.raw); continue; }
         const info = Array.from(fields(field.value));
-        if (decoder.decode(info.find(f => f.id === 4)?.value) !== 'ConvInteger') {
+        const type = decoder.decode(info.find(f => f.id === 4)?.value);
+        // The pinned Kitten 0.8 graphs seed both noise operators by node
+        // index. Only remove slices after the last one.
+        if (type === 'RandomNormalLike') reuseCenter = true;
+        if (type !== 'ConvInteger') {
             parts.push(field.raw);
             continue;
         }
@@ -123,9 +128,8 @@ function rewriteGraph(graph, mode) {
         const windows = [];
         for (let i = 0; i < width; i++) {
             const start = i * dilation, end = start - left - right || 2147483647;
-            // The unshifted window is exactly x. Keep Kitten's node indices
-            // stable because ORT uses them to seed its noise generator.
-            if (mode === 'kokoro' && start === left) {
+            // The unshifted window is exactly x.
+            if (reuseCenter && start === left) {
                 windows.push(x);
                 continue;
             }
@@ -143,20 +147,24 @@ function rewriteGraph(graph, mode) {
     return parts;
 }
 
-// Kitten 2 reuses six rank-two weights in all twelve encoder layers.
+// Kitten 2 and Paradee each reuse six matrices across their encoder layers.
 // ORT duplicates a DequantizeLinear with multiple consumers. A shape-only
 // Flatten gives it one consumer, so the layers share the same float values.
-function shareKittenWeights(graph) {
+function shareEncoderWeights(graph, mode) {
+    const paradee = mode === 'paradee';
+    const weightName = paradee ? /^onnx::MatMul_(?:3674|3681|3682|3688|3689|3690)$/ :
+        /^onnx::MatMul_(?:5680|5690|5691|5693|5694|5695|5357|5367|5368|5370|5371|5372)_dq$/;
+    const decoderWeight = paradee ? /^head\.s[tb]\.(?:fwd|inv|w2)$/ : /^m\.decoder\.generator\.noise_/;
     const parts = [], deferred = [];
     let shared = 0, foundNoise = false;
     for (const field of fields(graph)) {
         if (field.id !== 1) { parts.push(field.raw); continue; }
         const info = Array.from(fields(field.value));
         const type = decoder.decode(info.find(f => f.id === 4)?.value);
-        if (type === 'DequantizeLinear') {
-            const name = decoder.decode(info.find(f => f.id === 3)?.value);
-            if (/^onnx::MatMul_(?:5680|5690|5691|5693|5694|5695|5357|5367|5368|5370|5371|5372)_DQ$/.test(name)) {
-                const output = info.find(f => f.id === 2);
+        if (type === 'DequantizeLinear' || (paradee && (type === 'Cast' || type === 'Unsqueeze'))) {
+            const output = info.find(f => f.id === 2);
+            const name = decoder.decode(output.value);
+            if (type === 'DequantizeLinear' && weightName.test(name)) {
                 const weight = 'ssn_weight_' + shared++;
                 parts.push(bytes(1, join(info.map(f => f === output ? bytes(2, weight) : f.raw))));
                 parts.push(node('Flatten', [weight], output.value));
@@ -164,19 +172,19 @@ function shareKittenWeights(graph) {
             }
             // ORT seeds RandomNormalLike by node index. Move one independent
             // decoder weight past it for each view we added, before its first use.
-            if (!foundNoise && deferred.length < shared && name.startsWith('m.decoder.generator.noise_')) {
+            if (!foundNoise && deferred.length < 6 && decoderWeight.test(name)) {
                 deferred.push(field.raw);
                 continue;
             }
         }
         parts.push(field.raw);
         if (type === 'RandomNormalLike') {
-            if (foundNoise || shared !== 6 || deferred.length !== shared) throw Error('Unexpected Kitten noise layout');
+            if (foundNoise || shared !== 6 || deferred.length !== shared) throw Error('Unexpected speech noise layout');
             parts.push(...deferred);
             foundNoise = true;
         }
     }
-    if (!foundNoise || shared !== 6) throw Error('Unexpected Kitten weight layout');
+    if (!foundNoise || shared !== 6) throw Error('Unexpected encoder weight layout');
     return parts;
 }
 
@@ -184,7 +192,8 @@ export function optimizeSpeechGraph(input, mode) {
     const parts = [];
     for (const field of fields(input)) {
         if (field.id !== 7) { parts.push(field.raw); continue; }
-        const graph = mode === 'kitten2' ? shareKittenWeights(field.value) : rewriteGraph(field.value, mode);
+        const graph = mode === 'kitten2' || mode === 'paradee' ?
+            shareEncoderWeights(field.value, mode) : rewriteGraph(field.value, mode);
         parts.push([58, ...varint(graph.reduce((n, b) => n + b.length, 0))], ...graph);
     }
     return join(parts);

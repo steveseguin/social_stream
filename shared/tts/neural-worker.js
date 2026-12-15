@@ -338,7 +338,7 @@ async function createSession(source, provider, cpuModel, backend = ort, preferNa
         // Pico has a separate pinned graph per language. Keep Mini's much
         // larger browser graph unchanged to avoid a second full model copy.
         const pico = cpuModel === 'kittenpico';
-        const expected = pico ? source.digest : cpuModels[cpuModel];
+        const expected = pico || cpuModel === 'paradee' ? source.digest : cpuModels[cpuModel];
         if (provider !== 'wasm' || !expected || await checksum() !== expected) {
             return backend.InferenceSession.create(bytes, settings);
         }
@@ -442,9 +442,24 @@ async function initialize(options, progress, recovery) {
     }
     const provider = () => {
         if (device !== 'webgpu' || !(rdna4 || xeLpg || turing)) return device;
+        if (options.engine === 'melo') {
+            // All three pinned Melo graphs use the same masks for NonZero.
+            // Transfer each boolean mask once and build its other views on CPU.
+            const forceCpuNodeNames = [];
+            for (const flow of [7, 5, 3]) {
+                const prefix = '/sdp/flows.' + flow + '/';
+                forceCpuNodeNames.push(prefix + 'Not', prefix + 'Expand_28', prefix + 'Expand_29');
+            }
+            return { name: 'webgpu', forceCpuNodeNames };
+        }
         const mini = options.engine === 'kittenmini';
         if (!mini && !(options.engine === 'kokoro' && dtype === 'fp32')) return device;
         const forceCpuNodeNames = (mini ? miniLstm : kokoroLstm).slice();
+        // Kitten 2 Mini builds frame indices from rounded durations. Keep
+        // this integer work together to avoid two extra GPU readbacks.
+        if (mini && (turing || rdna4)) {
+            forceCpuNodeNames.push('/Clip', '/Cast', '/LessOrEqual', '/Cast_2', '/ReduceSum_1');
+        }
         // Keep the rounded duration indices and the 20-element window mask
         // with their CPU consumers. This avoids two GPU readbacks per section.
         if (!mini && (turing || rdna4)) {
@@ -479,9 +494,10 @@ async function initialize(options, progress, recovery) {
             // Native Melo only needs tensor constructors. Defer loading
             // the GPU runtime binary until the browser actually needs it.
             const backend = preferNative ? gpuRuntime : await inferenceRuntime(device === 'webgpu', melo);
+            const target = melo ? provider() : device;
             const create = melo && options.nativeCpu && (preferNative || device === 'wasm') ?
-                source => createSession(source, device, 'melo', backend, preferNative) : undefined;
-            return factory(backend, voice, device, url => asset(url, reportProgress), create);
+                source => createSession(source, target, 'melo', backend, preferNative) : undefined;
+            return factory(backend, voice, target, url => asset(url, reportProgress), create);
         };
         try { session = await load(); }
         catch (error) {
