@@ -89,6 +89,7 @@ export function chunksToWav(chunks, sampleRate, pauseMs = 0, fadeEdges = true) {
     text(36, 'data'); view.setUint32(40, length * 2, true);
     let offset = 44;
     for (const [index, chunk] of chunks.entries()) {
+        const float32 = chunk instanceof Float32Array;
         const fade = fadeEdges ? Math.min(Math.round(sampleRate * 0.003), Math.floor(chunk.length / 2)) : 0;
         for (let i = 0; i < chunk.length; i++) {
             let value = chunk[i];
@@ -97,7 +98,10 @@ export function chunksToWav(chunks, sampleRate, pauseMs = 0, fadeEdges = true) {
             if (i < fade) value = Math.fround(value * (i / fade));
             else if (i >= chunk.length - fade) value = Math.fround(value * ((chunk.length - 1 - i) / fade));
             value = Math.max(-1, Math.min(1, value));
-            view.setInt16(offset, Math.round(value * (value < 0 ? 32768 : 32767)), true);
+            // A float32 scaled to PCM16 has enough precision left in a
+            // double to round half up, including negative ties.
+            const scaled = value * (value < 0 ? 32768 : 32767);
+            view.setInt16(offset, float32 ? Math.floor(scaled + 0.5) : Math.round(scaled), true);
             offset += 2;
         }
         offset += (gaps[index] || 0) * 2;

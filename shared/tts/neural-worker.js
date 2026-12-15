@@ -732,19 +732,19 @@ function readPhonemes(text, language) {
 }
 
 function prepareAudio(samples, gpu, limitPeak) {
-    // A tight loop avoids a callback for every sample on the real-time path.
+    // Scan four samples at a time. Math.max propagates NaN, so the
+    // final peak check catches both invalid samples and GPU spikes.
     if (samples.length) {
-        let i = 0, peak = 0;
-        // Invalid GPU output can include isolated spikes tens of times above full scale.
-        for (; i < samples.length; i++) {
-            const value = Math.abs(samples[i]);
-            if (!Number.isFinite(value) || (gpu && value >= 4)) break;
-            if (limitPeak && value > peak) peak = value;
+        let peak = 0, i = 0;
+        for (; i + 3 < samples.length; i += 4) {
+            peak = Math.max(peak, Math.abs(samples[i]), Math.abs(samples[i + 1]),
+                Math.abs(samples[i + 2]), Math.abs(samples[i + 3]));
         }
-        if (i === samples.length) {
+        for (; i < samples.length; i++) peak = Math.max(peak, Math.abs(samples[i]));
+        if (peak < (gpu ? 4 : Infinity)) {
             // Only limit engines that emit a whole phrase at once, preserving
             // its dynamics in both streaming and WAV playback.
-            if (peak > 1) {
+            if (limitPeak && peak > 1) {
                 const gain = 0.98 / peak;
                 for (let j = 0; j < samples.length; j++) samples[j] *= gain;
             }

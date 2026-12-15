@@ -42,7 +42,7 @@ function noise(length) {
 
 export async function loadSupertonic(ort, voice, device, asset, optimize = false) {
     parseVoice(voice);
-    const styles = new Map(), graphs = [];
+    const styles = new Map(), graphs = [], embeddings = [];
     const json = async file => JSON.parse(new TextDecoder().decode(await asset(base + file)));
     const float = (data, dims) => new ort.Tensor('float32', data, dims);
     // The optimized estimator relies on these unpadded, single-sentence masks.
@@ -59,7 +59,12 @@ export async function loadSupertonic(ort, voice, device, asset, optimize = false
     async function release() {
         for (const { ttl, dp } of styles.values()) { ttl.dispose(); dp.dispose(); }
         styles.clear();
+        clearEmbeddings();
         for (const graph of graphs) await graph.release();
+    }
+    function clearEmbeddings() {
+        for (const tensors of embeddings) for (const tensor of Object.values(tensors)) tensor.dispose();
+        embeddings.length = 0;
     }
     const weights = name => asset(base + 'onnx/' + name + '.onnx');
     async function load(name, provider, bytes) {
@@ -80,18 +85,30 @@ export async function loadSupertonic(ort, voice, device, asset, optimize = false
         const helper = await optimizer;
         let split;
         if (helper) {
-            try { split = await helper.splitEstimator(source); } catch (_) {}
+            try { split = await helper.splitEstimator(source, device === 'webgpu'); } catch (_) {}
         }
         if (!split) return load(name, device, source);
-        let loop;
+        const start = graphs.length;
         try {
-            loop = await load(name, device, split.step);
+            const loop = await load(name, device, split.step);
             setup = await load(name, device, split.once);
+            if (split.time) {
+                // The four FP32 tensors per step depend only on i and steps.
+                // Keep all eight sets (128 KiB) on this session's GPU.
+                const time = await load(name, device, split.time);
+                for (let i = 0; i < steps; i++) {
+                    const current = float([i], [1]), total = float([steps], [1]);
+                    try { embeddings.push(await time.run({ current_step: current, total_step: total })); }
+                    finally { current.dispose(); total.dispose(); }
+                }
+            }
             return loop;
         } catch (_) {
             // The splitter compacts a private copy. Retry the original from
-            // the model cache if the runtime cannot create both sessions.
-            if (loop) await graphs.pop().release();
+            // the model cache if any session or time embedding fails.
+            clearEmbeddings();
+            setup = null;
+            while (graphs.length > start) await graphs.pop().release();
             return load(name, device);
         }
     }
@@ -154,14 +171,15 @@ export async function loadSupertonic(ort, voice, device, asset, optimize = false
             if (setup) {
                 prepared = await setup.run({ ...conditioning, noisy_latent: latent, latent_mask, total_step: total });
             }
-            const feeds = { ...(prepared || conditioning), latent_mask, total_step: total };
+            const feeds = embeddings.length ? prepared : { ...(prepared || conditioning), latent_mask };
             for (let i = 0; i < steps; i++) {
-                const current = float([i], [1]);
+                const current = embeddings[i] ? null : float([i], [1]);
                 try {
-                    const next = await estimator.run({ ...feeds, noisy_latent: latent, current_step: current });
+                    const timing = embeddings[i] || { current_step: current, total_step: total };
+                    const next = await estimator.run({ ...feeds, noisy_latent: latent, ...timing });
                     latent.dispose();
                     latent = next.denoised_latent;
-                } finally { current.dispose(); }
+                } finally { current?.dispose(); }
             }
             ({ wav_tts: wav } = await vocoder.run({ latent }));
             // Drain the GPU queue between sentences during sustained bursts of chat.
