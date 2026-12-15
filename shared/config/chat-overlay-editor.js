@@ -12,6 +12,7 @@ var ChatOverlayEditor = (function () {
         "height safetop safebottom safeleft saferight namesize avatarsize square opacity radius gap padding inset " +
         "cardbg namecolor textcolor noborder bold shadow").split(" ");
     var live = ("server server2 server3 localserver localserverport v label transparent css cssb64 b64css base64css cssbase64 onlytype hidetype " +
+        "filterevents hideallevents hideevents hideeventsfrom showonlyevents onlyfrom hidefrom " +
         "spotlightspeech ttsprovider voice lang rate pitch espeakvoice espeakspeed espeakpitch pipervoice piperspeed volume ttsquick").split(" ");
 
     function supported(path) {

@@ -70,6 +70,7 @@ no flexbox gap.
 <script src="../shared/utils/chatBadges.js"></script>
 <link rel="stylesheet" href="../shared/utils/chatBadges.css">
 <script type="text/javascript" src="../js/local-server-url.js"></script>
+<script src="../shared/utils/chatOverlayFilters.js"></script>
 <script type="text/javascript" src="../js/transport-dedupe.js"></script>
 
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -692,6 +693,7 @@ body.collection-chat.style-music .message::after { right: 0.7em; width: 2.4em; h
     }
 
     function isMessageBlocked(data) {
+        if (window.SSNChatFilters && SSNChatFilters.hides(data)) { return true; }
         if (hideBots && data.bot) { return true; }
         if (!data.chatname) { return false; }
         const chatname = String(data.chatname);

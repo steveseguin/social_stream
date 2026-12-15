@@ -1242,7 +1242,7 @@ export const URL_PARAMETER_GROUPS = Object.freeze([
               "exclude"
             ],
             "values": "comma-separated strings",
-            "description": "List of usernames to hide messages from"
+            "description": "Platforms to hide, e.g. twitch,kick"
           },
           {
             "key": "onlyfrom",
@@ -1252,7 +1252,7 @@ export const URL_PARAMETER_GROUPS = Object.freeze([
               "fromonly"
             ],
             "values": "comma-separated strings",
-            "description": "List of usernames to exclusively show"
+            "description": "Show only these platforms, e.g. twitch,youtube"
           },
           {
             "key": "badkarma",
@@ -2867,6 +2867,95 @@ export const URL_PARAMETER_GROUPS = Object.freeze([
             ],
             "values": "boolean",
             "description": "Shows channel icon"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Pre-styled chat overlays",
+    "slug": "pre-styled-chat-overlays",
+    "description": "Append filters to each OBS Browser Source URL you want to change. For example, `&filterevents=reward&hidecommands` hides channel point redeems and chat commands on that overlay.",
+    "sections": [
+      {
+        "title": "General Parameters",
+        "slug": "general-parameters",
+        "description": "",
+        "items": [
+          {
+            "key": "filterevents",
+            "displayName": "filterevents",
+            "aliases": [
+              "filterevents"
+            ],
+            "values": "comma-separated names or keywords",
+            "description": "Hides events by exact event name or text within the event, ignoring case. Example reward,watch_streak"
+          },
+          {
+            "key": "hideallevents",
+            "displayName": "hideallevents or hideevents",
+            "aliases": [
+              "hideallevents",
+              "hideevents"
+            ],
+            "values": "boolean",
+            "description": "Hides all event rows"
+          },
+          {
+            "key": "hideeventsfrom",
+            "displayName": "hideeventsfrom",
+            "aliases": [
+              "hideeventsfrom"
+            ],
+            "values": "comma-separated platforms",
+            "description": "Hides events from the listed platforms while keeping their chat"
+          },
+          {
+            "key": "showonlyevents",
+            "displayName": "showonlyevents",
+            "aliases": [
+              "showonlyevents"
+            ],
+            "values": "boolean",
+            "description": "Shows event rows only"
+          },
+          {
+            "key": "hidecommands",
+            "displayName": "hidecommands",
+            "aliases": [
+              "hidecommands"
+            ],
+            "values": "boolean",
+            "description": "Hides messages starting with !"
+          },
+          {
+            "key": "hidebots",
+            "displayName": "hidebots",
+            "aliases": [
+              "hidebots"
+            ],
+            "values": "boolean",
+            "description": "Hides messages from identified bots"
+          },
+          {
+            "key": "onlyfrom",
+            "displayName": "onlyfrom or onlytype",
+            "aliases": [
+              "onlyfrom",
+              "onlytype"
+            ],
+            "values": "comma-separated platforms",
+            "description": "Shows only the listed platforms, e.g. twitch,youtube"
+          },
+          {
+            "key": "hidefrom",
+            "displayName": "hidefrom or hidetype",
+            "aliases": [
+              "hidefrom",
+              "hidetype"
+            ],
+            "values": "comma-separated platforms",
+            "description": "Hides chat and events from the listed platforms"
           }
         ]
       }

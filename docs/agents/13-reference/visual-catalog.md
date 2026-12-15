@@ -1215,6 +1215,8 @@ The game name, category and chat example come from [the games catalog](../../../
 
 ### Theme pages
 
+Pre-styled chat overlays share [event, bot, command and platform filters](../../overlay-template-quick-start.html#chat-filters). Add them to the URL alongside the options listed below.
+
 | Name and page | Category / chat example | Local scripts | URL keys |
 | --- | --- | --- | --- |
 | From LuckyLootTube with Love / [themes/LuckyLootTube/luckyloottube.html](../../../themes/LuckyLootTube/luckyloottube.html) |  |  | `chroma`, `font`, `fontfamily`, `hidebots`, `lanonly`, `password`, `session`, `showtime` |

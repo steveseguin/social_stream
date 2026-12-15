@@ -39,7 +39,8 @@
     var wantsViewers = statMode === "both" || statMode === "viewers";
     var viewers = new Map(), likes = new Map();
     var viewerOrder = SSNViewerCountOrder.create(params);
-    var allowed = typeList("onlytype"), hidden = typeList("hidetype");
+    var allowed = typeList(params.get("onlytype") ? "onlytype" : "onlyfrom");
+    var hidden = typeList(params.get("hidetype") ? "hidetype" : "hidefrom");
     var cards = [], active = null, cardTimer, nextCardTime = 0;
     var blocked = new Map(), recent = new Map();
     if (session && !preview) {
@@ -605,6 +606,7 @@
             streamActivity();
         }
         if (!visibleType(data.type) || isBlocked(data)) return;
+        if (window.SSNChatFilters && SSNChatFilters.hidesEvent(data)) return;
         if (params.has("hidebots") && data.bot) return;
         if (params.has("hidecommands") && (data.command || String(data.reply || data.chatmessage || "").trim().indexOf("!") === 0)) return;
         var worth = SSNSessionStats.classify(data);

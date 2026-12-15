@@ -973,6 +973,7 @@ Multi-alert keys use `{n}` for the alert number. For example, `effect2media` set
 | `selfqueue` | Chat command to auto-queue the message | dock / textparam1 / dock |
 | `separator` | Separator symbol (optional) | ticker / textparam6 / ticker |
 | `sequence` | Hide name/icons if sequential from same user | dock / param1 / dock |
+| `send-tab-to-desktop` | [Send this tab to SSN Desktop](../../chrome-tab-to-desktop.html) | global / Chrome tab button |
 | `server` | Enable Dock to use and publish via API server &server | global / both |
 | `server2` | Send chat messages to API server (for external listeners) &server2 | global / both |
 | `server2additivedelivery` | Experimental/temporary: also send API-routed chat to normal dock/overlay connections | global / setting |

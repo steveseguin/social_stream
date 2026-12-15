@@ -6183,6 +6183,7 @@ function update(response, sync = true) {
         if (("state" in response) && streamID) {
             delete document.getElementById("disableButton").dataset.restartTab;
             isExtensionOn = response.state;
+            if (location.protocol === "chrome-extension:") setupDesktopChatButton(isExtensionOn);
             // Keep the translation key in sync with the current service state.
             if (isExtensionOn) {
                 document.body.classList.add("extension-enabled");
@@ -8160,6 +8161,44 @@ function scrollToSetting(targetSection, targetSetting) {
 
 // Language parameter handling removed - use the translation dropdown instead
 
+
+function setupDesktopChatButton(enabled) {
+	const row = document.getElementById("desktop-chat");
+	if (!row) return;
+	const button = row.querySelector("button");
+	const status = row.querySelector('[role="status"]');
+	row.hidden = !enabled;
+	if (!enabled || button.desktopPort) return;
+	chrome.tabs.query({ active: true, currentWindow: true }, function (tabs) {
+		const tab = tabs && tabs[0];
+		if (chrome.runtime.lastError || !tab || !/^https?:/.test(tab.url)) {
+			row.hidden = true;
+			return;
+		}
+		if (row.hidden || button.desktopPort) return;
+		const port = chrome.runtime.connect({ name: "ssn-desktop-chat" });
+		button.desktopPort = port;
+		let active = false;
+		button.disabled = true;
+		port.onMessage.addListener(function (state) {
+			active = state.active;
+			button.disabled = false;
+			button.textContent = active ? "Stop sending this tab" : "Send this tab to SSN Desktop";
+			status.textContent = state.status || "";
+		});
+		port.onDisconnect.addListener(function () {
+			chrome.runtime.lastError;
+			button.desktopPort = null;
+			button.disabled = true;
+			status.textContent = "Reopen the extension to connect.";
+		});
+		button.onclick = function () {
+			button.disabled = true;
+			port.postMessage({ action: active ? "stop" : "start", tabId: tab.id });
+		};
+		port.postMessage({ action: "status", tabId: tab.id });
+	});
+}
 
 var baseURL = "https://socialstream.ninja/";
 

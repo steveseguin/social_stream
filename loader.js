@@ -73,6 +73,7 @@ async function loadScriptsInOrder() {
         './shared/giveaway/core.js',
         './shared/versus.js',
         './background.js?v=8',
+        ...(location.protocol === 'chrome-extension:' ? ['./js/desktop-chat.js'] : []),
         './shared/music-host.js',
         './shared/versus-host.js',
         './shared/audience-room/connector.js',

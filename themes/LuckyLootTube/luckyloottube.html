@@ -13,6 +13,7 @@
     <link rel="icon" href="../../icons/favicon.ico" type="image/x-icon">
 <script src="../../libs/objects.js"></script>
 <script src="../../js/local-server-url.js"></script>
+<script src="../../shared/utils/chatOverlayFilters.js"></script>
 
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>From LuckyLootTube with Love</title>
@@ -990,6 +991,7 @@ node.parentNode.removeChild(node);
 function processData(data) {
 if (!data) return;
 if (data.content) data = data.content;
+if (window.SSNChatFilters && SSNChatFilters.hides(data)) { return; }
 if (hideBots && data.bot) return;
 if (data.chatmessage || data.contentimg || data.hasDonation) addMessage(data);
 }

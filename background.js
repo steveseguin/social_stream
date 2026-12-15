@@ -4268,6 +4268,7 @@ var intervalMessages = {}; // Timer handle while running, null while paused.
 
 function updateExtensionState(sync = true) {
 	log("updateExtensionState", isExtensionOn);
+	if (!isExtensionOn && window.desktopChat) window.desktopChat.stopAll();
 	if (!isExtensionOn && localSpeechClient) releaseLocalSpeech();
 	if (window.SSNAiEventBackground) window.SSNAiEventBackground.syncRelay();
 
@@ -6373,6 +6374,9 @@ async function handleRuntimeMessage(request, sender, sendResponseReal) {
 		const hasSenderTabId = !!(senderTab && senderTab.id !== null && typeof senderTab.id !== "undefined");
 		const senderTabId = hasSenderTabId ? senderTab.id : null;
 		const senderTabUrl = senderTab && typeof senderTab.url === "string" ? senderTab.url : "";
+
+		// A selected tab has one destination. Let the desktop assign message IDs and run its own filters and bots.
+		if (hasSenderTabId && window.desktopChat && window.desktopChat.forward(senderTab, request, sendResponse)) return;
 
 		if (request.youtubeCaptionResult || request.kickCaptionResult) {
 			const result = request.youtubeCaptionResult || request.kickCaptionResult;
