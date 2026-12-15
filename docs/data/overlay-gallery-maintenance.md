@@ -24,6 +24,7 @@ Optional capture fields on a catalogue entry (the builder and gallery ignore the
 Display fields used by the builder:
 
 - `pickerCropYPercent: [top, bottom]` frames the popup thumbnail by percentage of the visible artwork height. Use it when the automatic crop leaves out part of the design.
+- `sampleFeatured: true` offers a selected sample message. `sampleAlerts: true` offers an event selector and replay for animated alert presets.
 - `sampleChat: true` offers a sample feed on pages that support a standalone `preview` link without a session.
 - `tier: "community"` marks community and early themes. Keep them at the end of the catalogue; their cards are labelled **Community**.
 - `variants`: `[{label, path, image}]` for near-identical styles of one page. The first variant must equal the entry `path`; the card shows a **Variant** picker that swaps the overlay link and preview. Keep each variant image and its `-thumb.webp`.
@@ -32,6 +33,6 @@ Catalogue order is gallery order: primary overlays first, then matching sets, th
 
 Set `GALLERY_CATALOG=<draft.json>` for both the capture and image scripts to work from a draft catalogue before merging it.
 
-No platform channels, user sessions or external services are contacted during capture. The gallery itself opens an overlay connection only when a visitor enters their session and follows an overlay link. Session/password fields are never persisted by the gallery.
+No platform channels, user sessions or external services are contacted during capture. Live overlay links use the session entered by the visitor or passed from the SSN popup. A popup session lasts for the gallery tab. Previews and favourites use public preset paths.
 
-Matching artwork sets use the same `collection` key on exactly three catalogue entries: chat, featured, and alerts. The builder adds **Use matching set** to those cards; the panel reuses their paths and previews. Keep all alert-category style parameters in the alerts entry. The gallery checks cover complete sets, encoded credentials, shared character motion, copying and narrow layouts.
+Matching artwork sets use the same `collection` key for Featured and Alerts. Include Chat when the set also has a scrolling chat style. The builder adds **Use matching set** to those cards; the panel reuses their paths and previews. Keep all alert-category style parameters in the alerts entry. The gallery checks cover complete sets, encoded credentials, shared character motion, copying and narrow layouts.

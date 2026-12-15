@@ -41,6 +41,7 @@
 		c = { p: p, x: spot(null), y: -SH, vy: 0, depth: Math.random(), act: 'enter', t: 0, tx: 0, speed: 50, dir: Math.random() < 0.5 ? -1 : 1, step: Math.random() * 6, seen: clock, shown: clock, bubble: null, bubbleAt: -9, squash: 0, mate: null, spin: 0, rot: 0, big: 0, duelAt: -99, armT: 0 };
 		c.k = 0.8 + c.depth * 0.25;
 		crowd.push(c); byKey[p.key] = c;
+		if (window.SSNSound) SSNSound.cue("jump", 2100);
 		crowd.sort(function (a, b) { return a.depth - b.depth; });
 		for (n = 0; n < crowd.length; n++) crowd[n].row = n % 2;
 		return c;
@@ -61,6 +62,7 @@
 		var o = nearest(c, name.replace(/^@/, '')) || (name ? nearest(c, '') : null), mid;
 		if (!o) return false;
 		mid = (c.x + o.x) / 2;
+		if (window.SSNSound) SSNSound.cue("hi-five", 1600);
 		c.act = o.act = kind; c.t = o.t = 0; c.mate = o; o.mate = c; c.lead = true; o.lead = false;
 		c.tx = mid - (c.x < o.x ? 1 : -1) * 34; o.tx = mid + (c.x < o.x ? 1 : -1) * 34; c.speed = o.speed = 190;
 		c.met = o.met = c.both = o.both = false;

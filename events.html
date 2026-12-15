@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <script src="shared/overlay-control-transport.js"></script>
-<script src="shared/alerts/event-board.js"></script>
+<script src="shared/alerts/event-board.js?v=gallery3"></script>
 <script src="shared/utils/viewerCountOrder.js"></script>
     <meta charset="UTF-8">
     <!-- Copyright (c) Social Stream Ninja contributors. https://socialstream.ninja/
@@ -898,6 +898,7 @@ body.event-style-spotlight #chat-container {
     padding: 8px 12px;
 }
 body.spotlight-left #chat-container { align-items: flex-start; }
+body.event-style-spotlight .message.board-exit-ghost,
 body.event-style-spotlight #chat-container .message {
     display: flex;
     align-items: center;
@@ -999,7 +1000,7 @@ body.feed-noheader #topbar, body.events-styled.obsstudio-mode #topbar, body.even
 </style>
 <script src="./libs/objects.js"></script>
 <script src="./shared/utils/chatHtml.js"></script>
-<link rel="stylesheet" href="shared/alerts/event-board.css">
+<link rel="stylesheet" href="shared/alerts/event-board.css?v=gallery3">
 </head>
 <body>
 <div id="topbar"></div>
@@ -1591,13 +1592,15 @@ body.feed-noheader #topbar, body.events-styled.obsstudio-mode #topbar, body.even
 		}
 
 		const meta = data.meta;
-		const key = `${data.type || 'twitch'}:${meta.id || 'active'}`;
+		// Test clicks start new trains for alerts but share one progress panel in the feed.
+		const trainId = data.type === 'twitch' && meta.testMessage === true ? 'fake-hype-train' : meta.id || 'active';
+		const key = `${data.type || 'twitch'}:${trainId}`;
 		let panel = hypeTrainPanels[key];
 		if (!panel) {
 			panel = document.createElement('div');
 			panel.className = 'message twitch-event hype-train-panel';
 			panel.dataset.event = 'hype_train';
-			panel.dataset.hypeTrainId = meta.id || 'active';
+			panel.dataset.hypeTrainId = trainId;
 			hypeTrainPanels[key] = panel;
 			chatContainer.prepend(panel);
 		}
@@ -2761,7 +2764,7 @@ body.feed-noheader #topbar, body.events-styled.obsstudio-mode #topbar, body.even
 				if (typeof row.__feedUpdatedAt !== 'number' || row.__feedUpdatedAt > cutoff) return;
 				if (row === currentActiveMessage) currentActiveMessage = null;
 				if (row.__hypeData) {
-					removeHypeTrainPanel(row, (row.__hypeData.type || 'twitch') + ':' + (row.__hypeData.meta.id || 'active'));
+					removeHypeTrainPanel(row, (row.__hypeData.type || 'twitch') + ':' + row.dataset.hypeTrainId);
 				} else {
 					row.remove();
 				}
@@ -2984,7 +2987,7 @@ body.feed-noheader #topbar, body.events-styled.obsstudio-mode #topbar, body.even
         translate: getTranslation,
         receive: addMessageToOverlay,
         removed: function (node) {
-            if (node.__hypeData) removeHypeTrainPanel(node, (node.__hypeData.type || 'twitch') + ':' + (node.__hypeData.meta.id || 'active'));
+            if (node.__hypeData) removeHypeTrainPanel(node, (node.__hypeData.type || 'twitch') + ':' + node.dataset.hypeTrainId);
         },
         category: function (payload) {
             var event = normalizeEventKey(payload.event);

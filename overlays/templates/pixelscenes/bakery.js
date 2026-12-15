@@ -735,8 +735,24 @@
 		peel: [1.5, 2.5, [5, 174, 10, 177], [4, 175, 9, 178], 0],
 		carry: [0.5, 1.5, [3.5, 176, 8.5, 174], [2.5, 177, 7.5, 175], 0]
 	};
-	function baker(Q, name) {
-		var p = BPOSE[name], b = p[4], J = { head: [p[1], 161.5 + b], sh: [p[0], 168 + b], hip: [-0.5, 184 + b], face: 1, armN: p[2].slice(0), armF: p[3].slice(0), legN: [0.5, 194, 1, 203], legF: [-1, 194, -1.5, 203] };
+	var TRAY_STEPS = 10;
+	function trayPose(step, lift) {
+		var u = step / TRAY_STEPS, a = BPOSE.peel, b = BPOSE.carry, p = b.slice(), side = u < 0.5 ? 1 : -1, i, j;
+		for (i = 2; i <= 3; i++) {
+			p[i] = b[i].slice();
+			if (lift) {
+				p[i][0] += 3 * u; p[i][1] -= 9 * u; p[i][3] -= 15 * u;
+			} else {
+				for (j = 0; j < 4; j += 2) {
+					p[i][j] = side * (a[i][j] * (1 - u) - b[i][j] * u);
+					p[i][j + 1] = a[i][j + 1] * (1 - u) + b[i][j + 1] * u;
+				}
+			}
+		}
+		return p;
+	}
+	function baker(Q, p) {
+		var b = p[4], J = { head: [p[1], 161.5 + b], sh: [p[0], 168 + b], hip: [-0.5, 184 + b], face: 1, armN: p[2].slice(0), armF: p[3].slice(0), legN: [0.5, 194, 1, 203], legF: [-1, 194, -1.5, 203] };
 		J.armN[1] += b; J.armN[3] += b; J.armF[1] += b; J.armF[3] += b;
 		A.person(Q, J, B_LOOK, "armF legF torso legN");
 		// the apron from the chest down, its strap round the neck
@@ -756,7 +772,12 @@
 		for (k = 0; k < 2; k++) { L = new Surface(48, 40, 98 + DGX, 198); dogStand(L, k); rimRight(L, 198, 234, 0xffc890, 0.4, 0.14); S.dogStand.push(P.sprite(L.trim())); }
 		S.sign = [];
 		for (k = 0; k < 3; k++) { L = new Surface(24, 24, 79, 54); pretzel(L, k - 1); S.sign.push(P.sprite(L.trim())); }
-		for (k in BPOSE) { if (BPOSE.hasOwnProperty(k)) { L = new Surface(36, 56, -16, 150); baker(L, k); S.baker[k] = P.sprite(L.trim()); } }
+		function bakerSprite(p) { var body = new Surface(36, 56, -16, 150); baker(body, p); return P.sprite(body.trim()); }
+		for (k in BPOSE) { if (BPOSE.hasOwnProperty(k)) { S.baker[k] = bakerSprite(BPOSE[k]); } }
+		for (k = 1; k <= TRAY_STEPS; k++) {
+			if (k < TRAY_STEPS) { S.baker["turn" + k] = bakerSprite(trayPose(k, false)); S.baker["turn" + k].reusePalette = true; }
+			S.baker["lift" + k] = bakerSprite(trayPose(k, true)); S.baker["lift" + k].reusePalette = true;
+		}
 		// the oven open: fire inside, loaves on the hearth, the door let down
 		L = new Surface(34, 26, MX - 17, MY0 - 2);
 		L.ellipse(MX, MY0 + 2, 15, 5, 0xff9a40); L.rect(MX - 15, MY0 + 2, 30, MY1 - MY0 - 2, 0xff9a40);
@@ -851,7 +872,7 @@
 		// he carries the tray in front of him, so he stops on the oven side of the rack with his hands over it
 		var TABLE_X = 204, OVEN_X = 268, RACK_X = RX0 + 21, TRAY_X = RX0 + 1, TRAY_Y = 153;
 		var bx = TABLE_X, bface = 1, bwalk = 0;
-		var oB = { z: Z_BAKER, flip: false }, oIn = { z: Z_OVEN }, oCat = { z: Z_SIDE };
+		var oB = { z: Z_BAKER, flip: false }, oTray = { z: Z_BAKER }, oIn = { z: Z_OVEN }, oCat = { z: Z_SIDE };
 		// ---- the customer: stamping, breathing, looking up at the window
 		var stamp = { left: 0, t: 0, next: 3 + R.rnd() * 4 }, look = 0, breath = { t: 0, next: 1 + R.rnd() * 2, on: 0 };
 		var custBreath = puffer(R, { x: CX + 7, y: 186, n: 10, rate: 9, rise: 3, drift: 7, spread: 0.5, life: 1.5, r0: 0.6, r1: 2.6, sway: 1, table: R.tint(0xe8eef8, 0.4), z: Z_NEAR });
@@ -887,7 +908,7 @@
 		}
 
 		return function (dt, t) {
-			var b = beat, k, f, name, u, hx, hy, fl = 0;
+			var b = beat, k, f, name, u, hx, hy, trayStep = 0, fl = 0;
 			cropAll();
 			dawn(clamp(t / 720, 0, 1));
 			// ---- the beat
@@ -905,9 +926,18 @@
 			// where the baker is and what he is doing
 			if (b.st === 0) { bx = TABLE_X; bface = 1; name = ((t * 1.3) | 0) % 2 ? "knead1" : "knead0"; }
 			else if (b.st === 1) { u = clamp(b.t / 2.6, 0, 1); bx = TABLE_X + (OVEN_X - TABLE_X) * u; bface = 1; name = ((b.t * 4) | 0) % 2 ? "walk1" : "walk0"; if (u >= 1) { name = "peel"; } }
-			else if (b.st >= 2 && b.st <= 5) { bx = OVEN_X; bface = 1; name = b.st === 2 ? "walk0" : "peel"; }
+			else if (b.st >= 2 && b.st <= 4) { bx = OVEN_X; bface = 1; name = b.st === 2 ? "walk0" : "peel"; }
+			else if (b.st === 5) {
+				trayStep = Math.round(PX.ease.io(clamp(b.t / 0.9, 0, 1)) * TRAY_STEPS);
+				bx = OVEN_X; bface = trayStep < TRAY_STEPS / 2 ? 1 : -1;
+				name = trayStep === 0 ? "peel" : trayStep === TRAY_STEPS ? "carry" : "turn" + trayStep;
+			}
 			else if (b.st === 6) { u = clamp(b.t / 1.4, 0, 1); bx = OVEN_X + (RACK_X - OVEN_X) * u; bface = -1; name = "carry"; }
-			else if (b.st === 7) { bx = RACK_X; bface = -1; name = "carry"; }
+			else if (b.st === 7) {
+				trayStep = Math.round(PX.ease.io(clamp(b.t / 0.8, 0, 1)) * TRAY_STEPS);
+				k = b.t <= 0.8 ? trayStep : Math.round(PX.ease.io(clamp((1.1 - b.t) / 0.3, 0, 1)) * TRAY_STEPS);
+				bx = RACK_X; bface = -1; name = k ? "lift" + k : "carry";
+			}
 			else { u = clamp(b.t / 1.4, 0, 1); bx = RACK_X + (TABLE_X - RACK_X) * u; bface = -1; name = ((b.t * 4) | 0) % 2 ? "walk1" : "walk0"; }
 			// the oven: open from the moment he lifts the latch until he shuts it
 			if (b.st >= 2 && b.st <= 5) {
@@ -923,15 +953,19 @@
 			rackSteam.on = b.steam > 0;
 			bakerAt(name, bx, bface);
 			// the peel into the oven, and the tray on it coming out; then the tray carried in both hands
-			if (b.st >= 3 && b.st <= 5) {
+			if (b.st === 3 || b.st === 4 || (b.st === 5 && !trayStep)) {
 				u = b.st === 3 ? clamp(b.t / 1.4, 0, 1) : b.st === 4 ? clamp(1 - b.t / 1.6, 0, 1) : 0;
 				hx = OVEN_X + 10; hy = 177;
 				R.line(hx, hy, Math.floor(hx + 8 + u * 22 + 0.5), hy + 2, peelCol, Z_BAKER); R.line(hx, hy - 1, Math.floor(hx + 8 + u * 22 + 0.5), hy + 1, peelHi, Z_BAKER);
-				if (b.st >= 4) { R.spr(S.tray, Math.floor(hx + u * 22 - 4 + 0.5), hy - 5, oB); }
+				if (b.st === 4) { R.spr(S.tray, Math.floor(hx + u * 22 - 4 + 0.5), hy - 5, oTray); }
 			}
-			if (b.st === 6) { R.spr(S.tray, Math.floor(bx - 20 + 0.5), 168, oB); }
+			if (b.st === 5) {
+				u = trayStep / TRAY_STEPS;
+				R.spr(S.tray, Math.round(bx + 6 - 26 * u), Math.round(172 - 4 * u), oTray);
+			}
+			if (b.st === 6) { R.spr(S.tray, Math.floor(bx - 20 + 0.5), 168, oTray); }
 			// he lifts it onto the empty top shelf of the rack
-			if (b.st === 7) { u = clamp(b.t / 0.8, 0, 1); R.spr(S.tray, TRAY_X, Math.floor(168 + (TRAY_Y - 168) * u + 0.5), oB); }
+			if (b.st === 7) { R.spr(S.tray, TRAY_X, Math.round(168 + (TRAY_Y - 168) * trayStep / TRAY_STEPS), oTray); }
 			// ---- the cat across the side street
 			cat.t += dt; cat.next -= dt;
 			if (cat.next <= 0) { cat.f = cat.f ? 0 : (R.rnd() < 0.5 ? 1 : 2); cat.next = cat.f ? 1.5 + R.rnd() * 2 : 5 + R.rnd() * 8; }

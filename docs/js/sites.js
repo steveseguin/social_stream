@@ -50,6 +50,7 @@ document.addEventListener('DOMContentLoaded', function() {
             type: 'standard',
             instructions: `
                 <ul>
+                    <li>In the desktop app, choose Facebook and use Standard mode. Enter a username or paste a profile, Page, or Gaming creator link to open that creator's live video.</li>
                     <li>Works with guest view, publisher view, or the producer's pop-up chat on the web</li>
                     <li>No need to pop out the chat</li>
                 </ul>
@@ -70,13 +71,13 @@ document.addEventListener('DOMContentLoaded', function() {
             notes: 'Payload type: <code>instagramlive</code>. CSS note for styling: [data.type = "instagramlive"]'
         },
         {
-            name: 'Instagram Post Comments',
+            name: 'Instagram Post Comments', desktop: false,
             icon: 'instagram.png',
             description: 'Non-live Instagram post comments.',
             type: 'toggle',
             instructions: `
                 <ul>
-                    <li>REQUIRES the TOGGLE in menu to enable it</li>
+                    <li>In the browser extension, turn on <strong>Capture Instagram non-live comment</strong>.</li>
                     <li>Navigate to any Instagram post to capture comments</li>
                 </ul>
             `,
@@ -137,7 +138,7 @@ document.addEventListener('DOMContentLoaded', function() {
             type: 'toggle',
             instructions: `
                 <ul>
-                    <li>REQUIRES the TOGGLE in menu to enable it</li>
+                    <li>In the browser extension, turn on <strong>Capture Discord chat</strong>.</li>
                     <li>Works with the web version (discord.com)</li>
                 </ul>
             `,
@@ -156,13 +157,13 @@ document.addEventListener('DOMContentLoaded', function() {
             `
         },
         {
-            name: 'Google Meet',
+            name: 'Google Meet', desktop: 'meets',
             icon: 'meet.png',
             description: 'Google\'s video conferencing platform.',
             type: 'toggle',
             instructions: `
                 <ul>
-                    <li>REQUIRES the TOGGLE in menu to enable it</li>
+                    <li>In the browser extension, turn on <strong>Capture Google Meet chat</strong>.</li>
                     <li>You can specify your own name, rather than "You", via the host/bot section in the extension menu</li>
                 </ul>
             `
@@ -174,7 +175,7 @@ document.addEventListener('DOMContentLoaded', function() {
             type: 'toggle',
             instructions: `
                 <ul>
-                    <li>REQUIRES the TOGGLE in menu to enable it</li>
+                    <li>In the browser extension, turn on <strong>Capture WhatsApp chat</strong>.</li>
                     <li>Use at https://web.whatsapp.com</li>
                 </ul>
             `,
@@ -187,7 +188,7 @@ document.addEventListener('DOMContentLoaded', function() {
             type: 'toggle',
             instructions: `
                 <ul>
-                    <li>REQUIRES the TOGGLE in menu to enable it</li>
+                    <li>In the browser extension, turn on <strong>Capture Telegram chat</strong>.</li>
                     <li>Use web.telegram.org in stream mode</li>
                 </ul>
             `,
@@ -201,7 +202,6 @@ document.addEventListener('DOMContentLoaded', function() {
             instructions: `
                 <ul>
                     <li>Open https://altstream.online/USERNAME/chat</li>
-                    <li>In the desktop app, use Add other source and paste the chat URL</li>
                     <li>With the extension, enable Social Stream Ninja and keep the chat page open</li>
                 </ul>
             `,
@@ -227,7 +227,7 @@ document.addEventListener('DOMContentLoaded', function() {
             type: 'toggle',
             instructions: `
                 <ul>
-                    <li>REQUIRES the TOGGLE in menu to enable it</li>
+                    <li>In the browser extension, turn on <strong>Capture Slack chat</strong>.</li>
                     <li>Use at https://app.slack.com/</li>
                 </ul>
             `,
@@ -263,7 +263,7 @@ document.addEventListener('DOMContentLoaded', function() {
             type: 'toggle',
             instructions: `
                 <ul>
-                    <li>REQUIRES the TOGGLE in menu to enable it</li><li>Works with teams.live.com and teams.microsoft.com</li>
+                    <li>In the browser extension, turn on <strong>Capture Teams chat</strong>.</li><li>Works with teams.live.com and teams.microsoft.com</li>
                     <li>No need to pop out the chat</li>
                 </ul>
             `
@@ -292,7 +292,7 @@ document.addEventListener('DOMContentLoaded', function() {
             `
         },
         {
-            name: 'Twitch IRC WebSocket',
+            name: 'Twitch IRC WebSocket', desktop: false,
             icon: 'twitch.png',
             description: 'WebSocket connection to Twitch chat.',
             type: 'websocket', guide: 'twitch-eventsub-setup.html',
@@ -303,7 +303,7 @@ document.addEventListener('DOMContentLoaded', function() {
             `
         },
         {
-            name: 'Joystick Bot WebSocket',
+            name: 'Joystick Bot WebSocket', desktop: false,
             icon: 'joystick.png',
             description: 'Read Joystick chat through a bot authorized for your channel.',
             type: 'websocket', guide: 'joystick-setup.html#websocket',
@@ -377,7 +377,7 @@ document.addEventListener('DOMContentLoaded', function() {
             notes: 'A creator-owned API-backed source is also available at <code>sources/websocket/rumble.html?apiUrl=...</code>.'
         },
         {
-            name: 'Rumble API URL',
+            name: 'Rumble API URL', desktop: false,
             icon: 'rumble.png',
             description: 'Read-only creator API bridge for Rumble chat and stream events.',
             type: 'websocket',
@@ -510,7 +510,7 @@ document.addEventListener('DOMContentLoaded', function() {
             `
         },
 		{
-			name: 'VK Play Live',
+			name: 'VK Play Live', desktop: 'vkvideo',
 			icon: 'vkplay.png',
 			description: 'Russian streaming platform (formerly vkplay.live).',
 			type: 'popout',
@@ -522,7 +522,7 @@ document.addEventListener('DOMContentLoaded', function() {
 			`
 		},
 		{
-			name: 'VK Live',
+			name: 'VK Live', desktop: 'vklive',
 			icon: 'vk.png',
 			description: 'Live streaming on VK.com.',
 			type: 'standard',
@@ -576,7 +576,7 @@ document.addEventListener('DOMContentLoaded', function() {
             type: 'toggle',
             instructions: `
                 <ul>
-                    <li>REQUIRES the TOGGLE in menu to enable it</li><li>URL: https://app.chime.aws/meetings/xxxxxxxxx</li>
+                    <li>In the browser extension, turn on <strong>Capture Chime chat</strong>.</li><li>URL: https://app.chime.aws/meetings/xxxxxxxxx</li>
                 </ul>
             `
         },
@@ -647,7 +647,7 @@ document.addEventListener('DOMContentLoaded', function() {
             type: 'toggle',
             instructions: `
                 <ul>
-                    <li>Enable the ChatGPT opt-in toggle in the Social Stream Ninja menu</li>
+                    <li>In the browser extension, turn on <strong>Capture OpenAI chat</strong>.</li>
                     <li>Open or reload https://chatgpt.com/ after enabling it</li>
                     <li>Only new conversation turns are captured; existing history is ignored</li>
                     <li>For experimental companion mode, set relay destinations to <code>openai</code></li>
@@ -738,7 +738,7 @@ document.addEventListener('DOMContentLoaded', function() {
             `
         },
         {
-            name: 'IRC Quakenet',
+            name: 'IRC Quakenet', desktop: 'quakenet',
             icon: 'irc.png',
             description: 'QuakeNet IRC web client.',
             type: 'standard',
@@ -790,7 +790,7 @@ document.addEventListener('DOMContentLoaded', function() {
 			instructions: `
 				<ul>
 					<li>Open your stream chat on Fansly and pop it out. Copy the address from the chat window. It starts with <code>https://fansly.com/chatroom/</code>.</li>
-					<li>In the desktop app, paste that address into <strong>Add other source</strong> and activate it. With the extension, keep the popout open.</li>
+					<li>With the extension, keep the popout open.</li>
 				</ul>
 			`
 		},
@@ -920,7 +920,7 @@ document.addEventListener('DOMContentLoaded', function() {
 			instructions: `
 				<ul>
 					<li>Open the broadcaster's room with chat visible. Its address looks like <code>https://chaturbate.com/CHANNEL/</code>.</li>
-					<li>In the desktop app, paste the room address into <strong>Add other source</strong> and activate it. With the extension, keep the room open.</li>
+					<li>With the extension, keep the room open.</li>
 				</ul>
 			`
 		},
@@ -1044,7 +1044,7 @@ document.addEventListener('DOMContentLoaded', function() {
 			`
 		},
 		{
-			name: 'Vertical Pixel Zone',
+			name: 'Vertical Pixel Zone', desktop: 'verticalpixelzone',
 			icon: 'generic.png',
 			description: 'Streaming platform.',
 			type: 'standard',
@@ -1090,7 +1090,7 @@ document.addEventListener('DOMContentLoaded', function() {
 			`
 		},
 		{
-			name: 'Circle.so',
+			name: 'Circle.so', desktop: 'circle',
 			icon: 'generic.png',
 			description: 'Community platform.',
 			type: 'standard',
@@ -1232,6 +1232,16 @@ document.addEventListener('DOMContentLoaded', function() {
 			notes: 'Chat capture is based on the rendered chat panel and starts with new messages after Social Stream attaches.'
 		},
 		{
+			name: 'FTJ Media',
+			icon: 'ftjmedia.png',
+			description: 'Public live chat and Superchats.',
+			type: 'standard',
+			instructions: `<ul>
+				<li>With the extension on, open your live stream on ftjmedia.com or use Pop out chat.</li>
+			</ul>`,
+			notes: 'Only new FTJ messages appear. Chat history, private whispers and messages relayed from other platforms are skipped.'
+		},
+		{
 			name: 'Beamstream',
 			icon: 'beamstream.png',
 			description: 'Live streaming platform.',
@@ -1269,7 +1279,7 @@ document.addEventListener('DOMContentLoaded', function() {
 			icon: 'starvios.png',
 			description: 'Live streaming platform with pop-out chat.',
 			type: 'popout',
-			instructions: `<ul><li>Open https://starvios.com/popout/chat/USERNAME</li><li>In the desktop app, use Add other source and paste that popout URL.</li><li>Sign in to Starvios to use the chat input for replies.</li></ul>`,
+			instructions: `<ul><li>Open https://starvios.com/popout/chat/USERNAME</li><li>Sign in to Starvios to use the chat input for replies.</li></ul>`,
 			notes: 'Captures new chat text, emotes, name colors, and displayed Starvies amounts. Existing history and separate pinned cards are skipped. Reply focusing is supported; authenticated sending has not yet been verified.'
 		},
 		{
@@ -1293,7 +1303,7 @@ document.addEventListener('DOMContentLoaded', function() {
 			icon: 'gosh.png',
 			description: 'Live channel chat on Gosh.com.',
 			type: 'standard',
-			instructions: `<ul><li>Open https://gosh.com/USERNAME with the chat visible.</li><li>In the desktop app, use Add other source and paste the channel URL.</li><li>Keep chat scrolled to the newest messages. A separate chat popout is not required.</li></ul>`,
+			instructions: `<ul><li>Open https://gosh.com/USERNAME with the chat visible.</li><li>Keep chat scrolled to the newest messages. A separate chat popout is not required.</li></ul>`,
 			notes: 'Captures new chat messages, name colors, and inline images/GIFs. Existing history and system notices are excluded.'
 		},
 		{
@@ -1301,7 +1311,7 @@ document.addEventListener('DOMContentLoaded', function() {
 			icon: 'livacha.png',
 			description: 'Live chat rooms on Livacha.com.',
 			type: 'standard',
-			instructions: `<ul><li>Open https://livacha.com/chat/ROOM with chat visible.</li><li>In the desktop app, use Add other source and paste the chat-room URL.</li></ul>`,
+			instructions: `<ul><li>Open https://livacha.com/chat/ROOM with chat visible.</li></ul>`,
 			notes: 'Captures new messages, names, avatars, name colors, and inline images/emotes. Existing history, timestamps, and reaction menus are excluded.'
 		},
 		{
@@ -1322,7 +1332,7 @@ document.addEventListener('DOMContentLoaded', function() {
 			icon: 'vaughn.png',
 			description: 'Live streaming platform with channel chat.',
 			type: 'standard',
-			instructions: `<ul><li>Open https://vaughn.live/USERNAME with chat visible.</li><li>In the desktop app, use Add other source and paste the channel URL.</li></ul>`,
+			instructions: `<ul><li>Open https://vaughn.live/USERNAME with chat visible.</li></ul>`,
 			notes: 'Captures individual messages in grouped and compact chat, avatars, name colors, badges, and emotes.'
 		},
 		{
@@ -1343,7 +1353,7 @@ document.addEventListener('DOMContentLoaded', function() {
 			icon: 'robotstreamer.png',
 			description: 'Live streaming platform with pop-out chat.',
 			type: 'popout',
-			instructions: `<ul><li>Open the channel chat popout: https://robotstreamer.com/chat.html?c=CHANNEL_ID</li><li>Keep Stream Chat selected to capture only that channel. Global Chat includes other channels.</li><li>In the desktop app, use Add other source and paste the popout URL.</li></ul>`,
+			instructions: `<ul><li>Open the channel chat popout: https://robotstreamer.com/chat.html?c=CHANNEL_ID</li><li>Keep Stream Chat selected to capture only that channel. Global Chat includes other channels.</li></ul>`,
 			notes: 'Captures new messages individually, including grouped messages, avatars, badges, name colors, and emotes. Loaded history and system notices are excluded. Remove moderated messages in the SSN dock if needed; RobotStreamer deletions are not forwarded.'
 		},
 		{
@@ -1377,7 +1387,6 @@ document.addEventListener('DOMContentLoaded', function() {
 			instructions: `
 				<ul>
 					<li>Open your room at https://ROOM.chatango.com/ and keep it open while capturing.</li>
-					<li>In the desktop app, add the room URL using Add other source.</li>
 					<li>The extension also captures Chatango rooms embedded in other websites.</li>
 				</ul>
 			`
@@ -1394,7 +1403,7 @@ document.addEventListener('DOMContentLoaded', function() {
 			`
 		},
 		{
-			name: 'Tellonym',
+			name: 'Tellonym', desktop: 'tellonym',
 			icon: 'generic.png',
 			description: 'Anonymous messaging platform.',
 			type: 'standard',
@@ -1419,12 +1428,13 @@ document.addEventListener('DOMContentLoaded', function() {
 		{
 			name: 'MegaphoneTV',
 			icon: 'megaphonetv.png',
-			description: 'Interactive streaming platform.',
+			description: 'MegaChatter live chat and Studio UGC comments.',
 			type: 'standard',
 			instructions: `
 				<ul>
-					<li>In Studio, select UGC, then open Recent messages</li>
-					<li>URL: https://apps.megaphonetv.com/socialharvest/live/*</li>
+					<li>For MegaChatter, open the event's mega.page chat link.</li>
+					<li>The optional viewer count shows how many visitors are connected to the MegaChatter event page.</li>
+					<li>For Studio comments, select UGC and open Recent messages (https://apps.megaphonetv.com/socialharvest/live/*).</li>
 				</ul>
 			`
 		},
@@ -1483,7 +1493,7 @@ document.addEventListener('DOMContentLoaded', function() {
 			instructions: `
 				<ul>
 					<li>Open <strong>Chat Settings</strong> in the Joystick channel and select <strong>Popout Chat</strong>. Copy the address, which looks like <code>https://joystick.tv/u/CHANNEL/chat</code>.</li>
-					<li>In the desktop app, use <strong>Add other source</strong>, paste the address and select Standard mode. Sign in to Joystick inside the app. With the extension, keep the signed-in popout open.</li>
+					<li>In the desktop app, use Standard mode and sign in to Joystick. With the extension, keep the signed-in popout open.</li>
 				</ul>
 			`
 		},
@@ -1579,7 +1589,7 @@ document.addEventListener('DOMContentLoaded', function() {
 			type: 'standard',
 			instructions: `
 				<ul>
-					<li>Open https://razo.tv/watch/USERNAME. In the desktop app, paste that URL into Add other source and activate it.</li>
+					<li>Open https://razo.tv/watch/USERNAME.</li>
 					<li>You can also use the signed-in dashboard chat popout or the complete Chat overlay link from Creator Studio.</li>
 				</ul>
 			`
@@ -1719,7 +1729,7 @@ document.addEventListener('DOMContentLoaded', function() {
 			`
 		},
 		{
-			name: 'Instafeed',
+			name: 'Instafeed', desktop: 'instafeed',
 			icon: 'generic.png',
 			description: 'Instagram feed aggregation service.',
 			type: 'standard',
@@ -1734,11 +1744,10 @@ document.addEventListener('DOMContentLoaded', function() {
 			name: 'Patreon',
 			icon: 'patreon.png',
 			description: 'Creator subscription and membership platform.',
-			type: 'toggle', guide: 'creator-store-setup.html#patreon',
+			type: 'standard', guide: 'creator-store-setup.html#patreon',
 			instructions: `
 				<ul>
-					<li>REQUIRES the TOGGLE in menu to enable it</li>
-					<li>URL: https://patreon.com/*</li>
+					<li>Sign in to Patreon and open the event or chat page.</li>
 				</ul>
 			`
 		},
@@ -1860,15 +1869,54 @@ document.addEventListener('DOMContentLoaded', function() {
     
     const sitesGrid = document.getElementById('sitesGrid');
     const siteSearch = document.getElementById('siteSearch');
+    const empty = document.getElementById('sitesEmpty');
     const siteModal = document.getElementById('siteModal');
     const modalClose = document.querySelector('.close-modal');
+    const desktopHelp = document.createElement('details');
+    document.getElementById('modalInstructions').after(desktopHelp);
+    desktopHelp.hidden = true;
+    let selectedSite;
+
+    // Keep the browser instructions available when the desktop directory is offline.
+    fetch(sourceURL('../settings/sites.json')).then(response => response.ok ? response.json() : null).then(directory => {
+        if (!directory) return;
+        sitesData.forEach(site => {
+            if (site.type === 'manual' || site.desktop === false) return;
+            const key = site.desktop || site.icon.replace(/\.png$/, '');
+            site.setup = directory[key];
+        });
+        if (siteSearch.value) filterSites();
+        if (selectedSite) showDesktopHelp(selectedSite);
+    }).catch(() => {});
+
+    function showDesktopHelp(site) {
+        desktopHelp.hidden = !site.setup;
+        desktopHelp.open = false;
+        if (!site.setup) return;
+        const setup = site.setup;
+        const summary = document.createElement('summary');
+        summary.textContent = siteText('Desktop app');
+        const steps = document.createElement('p');
+        steps.textContent = siteText('Choose Browse sites, then {0}.', [setup.name]);
+        if (setup.hint) steps.textContent += ' ' + siteText(setup.hint);
+        desktopHelp.textContent = '';
+        desktopHelp.append(summary, steps);
+        if (setup.example) {
+            const example = document.createElement('code');
+            example.textContent = setup.example;
+            desktopHelp.append(example);
+        }
+    }
     
     // Populate sites grid
     function populateSites(sites) {
         sitesGrid.innerHTML = '';
+        empty.hidden = sites.length !== 0;
         
         sites.forEach(site => {
-            const siteItem = document.createElement('div');
+            const siteItem = document.createElement('button');
+            siteItem.type = 'button';
+            siteItem.setAttribute('aria-haspopup', 'dialog');
             siteItem.className = 'site-item';
             siteItem.setAttribute('data-site', site.name);
             
@@ -1886,7 +1934,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     tagClass = 'websocket';
                     break;
                 case 'toggle':
-                    tagText = 'Toggle Required';
+                    tagText = 'Extension toggle';
                     tagClass = 'toggle';
                     break;
                 case 'manual':
@@ -1904,8 +1952,8 @@ document.addEventListener('DOMContentLoaded', function() {
             
             // Site content
             siteItem.innerHTML += `
-                <img src="${sourceURL('../sources/images/' + site.icon)}" alt="${site.name}" class="site-icon">
-                <h3>${site.name}</h3>
+                <img src="${sourceURL('../sources/images/' + site.icon)}" alt="" class="site-icon">
+                <span class="site-name">${site.name}</span>
             `;
             
             siteItem.querySelector('img').onerror = function () { this.onerror = null; this.src = sourceURL('../sources/images/generic.png'); };
@@ -1917,8 +1965,9 @@ document.addEventListener('DOMContentLoaded', function() {
     }
     
     // Search functionality
-    siteSearch.addEventListener('input', () => {
-        const searchValue = siteSearch.value.toLowerCase();
+    siteSearch.addEventListener('input', filterSites);
+    function filterSites() {
+        const searchValue = siteSearch.value.trim().toLowerCase();
         
         if(searchValue === '') {
             populateSites(sitesData);
@@ -1926,15 +1975,18 @@ document.addEventListener('DOMContentLoaded', function() {
         }
         
         const filteredSites = sitesData.filter(site => 
-            site.name.toLowerCase().includes(searchValue) || 
+            site.name.toLowerCase().includes(searchValue) ||
+            (site.setup && [site.setup.name, site.setup.aliases, site.setup.example, site.setup.url].join(' ').toLowerCase().includes(searchValue)) ||
             (site.description + ' ' + siteText(site.description)).toLowerCase().includes(searchValue)
         );
         
         populateSites(filteredSites);
-    });
+    }
     
     // Open site modal
     function openSiteModal(site) {
+        selectedSite = site;
+        showDesktopHelp(site);
         // Set modal content
         const modalIcon = document.getElementById('modalIcon');
         modalIcon.onerror = function() { this.onerror = null; this.src = sourceURL('../sources/images/generic.png'); };
@@ -1953,29 +2005,29 @@ document.addEventListener('DOMContentLoaded', function() {
         }
         
         // Show modal
+        if (siteModal.showModal) siteModal.showModal();
         siteModal.classList.add('show');
+        siteModal.scrollTop = 0;
         document.body.style.overflow = 'hidden';
+        modalClose.focus();
     }
     
     // Close modal
-    modalClose.addEventListener('click', () => {
+    function closeSiteModal() {
+        selectedSite = null;
+        if (siteModal.open) siteModal.close();
         siteModal.classList.remove('show');
         document.body.style.overflow = '';
-    });
-    
-    // Close modal on click outside
-    window.addEventListener('click', (e) => {
-        if(e.target === siteModal) {
-            siteModal.classList.remove('show');
-            document.body.style.overflow = '';
-        }
+    }
+    modalClose.addEventListener('click', closeSiteModal);
+    siteModal.addEventListener('click', (e) => {
+        if (e.target === siteModal) closeSiteModal();
     });
     
     // Close modal on escape key
     document.addEventListener('keydown', (e) => {
         if(e.key === 'Escape' && siteModal.classList.contains('show')) {
-            siteModal.classList.remove('show');
-            document.body.style.overflow = '';
+            closeSiteModal();
         }
     });
     

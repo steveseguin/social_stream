@@ -15,6 +15,7 @@
     <meta name="robots" content="noindex">
 <script src="js/transport-dedupe.js"></script>
 <script src="shared/overlay-control-transport.js"></script>
+<script src="shared/config/chat-overlay-fonts.js"></script>
   <script type="text/javascript" src="./js/local-server-url.js"></script>
 
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -664,11 +665,14 @@
             transition: opacity 0.5s ease, visibility 0.5s ease;
         }
 
+        #poll-container.custom-font .poll-title { font-family: inherit; }
+
         .poll-container.hidden {
             opacity: 0;
             visibility: hidden;
         }
     </style>
+    <script data-game="pollresult" src="shared/overlay-audio.js?v=1"></script>
 </head>
 <body>
     <div id="poll-container" class="poll-container style-default hidden">
@@ -807,6 +811,7 @@ const settings = {
     pollTimer: urlParams.get('pollTimer') || 60,
     pollEnabled: urlParams.get('pollEnabled') || false,
     styleType: urlParams.get('style') || 'default',
+    pollFontFamily: urlParams.get('pollFontFamily') || urlParams.get('fontfamily') || '',
     pollFontSize: normalizePollFontSize(urlParams.get('pollFontSize')),
     pollSpam: urlParams.has('pollSpam') || false,
     pollClosed: false,
@@ -847,6 +852,13 @@ function getPollInstructionText() {
 
 // Optional &accent=hex tints the bars in the newer styles; the bar style also anchors the poll to the bottom.
 function applyStyleExtras() {
+    const family = settings.pollFontFamily;
+    if (pollContainer && window.applyChatOverlayFont && pollContainer.dataset.fontFamily !== family) {
+        pollContainer.dataset.fontFamily = family;
+        pollContainer.style.fontFamily = '';
+        applyChatOverlayFont(family, pollContainer);
+    }
+    if (pollContainer) pollContainer.classList.toggle('custom-font', !!family);
     document.documentElement.style.setProperty('--poll-font-scale', settings.pollFontSize / 100);
     const accent = (urlParams.get('accent') || '').replace(/^#/, '');
     if (/^[0-9a-f]{3}([0-9a-f]{3})?$/i.test(accent)) {
@@ -1418,6 +1430,12 @@ function processData(data, source) {
                 updateUiSetting('pollTally', incomingTally);
             }
         }
+        if (data.settings.pollFontFamily !== undefined) {
+            const incoming = data.settings.pollFontFamily;
+            const family = incoming && typeof incoming === 'object' ? incoming.optionsetting : incoming;
+            updateUiSetting('pollFontFamily', typeof family === 'string' ? family : '');
+            applyStyleExtras();
+        }
         if (data.settings.pollFontSize !== undefined) {
             const incomingSize = data.settings.pollFontSize;
             const rawSize = incomingSize && typeof incomingSize === 'object'
@@ -1534,12 +1552,13 @@ function processData(data, source) {
         }
     }
     if (recoveredState) {
-        if (recoveredState.closed) closePoll();
+        if (recoveredState.closed) closePoll(true);
         else if (settings.pollClosed) { settings.pollClosed = false; pollTitle.innerText = settings.pollQuestion; updatePollResults(); }
     }
 }
 
-function closePoll() {
+function closePoll(recovered) {
+    if (!recovered && !settings.pollClosed && window.SSNSound) SSNSound.cue("reveal");
     settings.pollClosed = true;
     pollTitle.innerText = settings.pollQuestion + " (Closed)";
     updatePollResults();

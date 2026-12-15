@@ -10,10 +10,11 @@
 		living: "Living scenes", arcade: "Self-playing arcade", mazes: "Mazes",
 		abstract: "Abstract & light shows", photos: "Photo rooms"
 	};
-	var features = {
+	var backgroundFeatures = { transparent: "Transparent background", "no-text": "No overlay text", "fixed-camera": "Fixed camera" };
+	var features = Object.assign({
 		vertical: "Vertical 9:16", seasonal: "Seasonal", chat: "Reacts to chat",
-		time: "Supports local time", weather: "Local weather", matching: "Has matching pieces", transparent: "Transparent background"
-	};
+		time: "Supports local time", weather: "Supports local weather", matching: "Has matching pieces"
+	}, backgroundFeatures);
 	var motions = { still: "Still", subtle: "Subtle motion", full: "Full animation" };
 	var times = { local: "Follows local time", cycle: "Repeats a day/night cycle" };
 	var byCategory = {
@@ -33,8 +34,9 @@
 		merch: "shops", wishlist: "shops", tipcta: "shops", tipbar: "shops", tipmenu: "shops",
 		auction: "shops", breakboard: "shops", vshop: "shops"
 	};
-	var arcade = "tmnt tmntvan tmntrooftop tmntsewer tmntdam retroplay retrofight hordes relicparty starpatrol arcadebreak";
-	var story = "johnnycastaway northpolelayover lastlighthouse lunarcastaway moonjanitor rainhouse starlightcinema";
+	var trips = "lanternlake fossilclub shuttersafari";
+	var arcade = trips + " tmnt tmntvan tmntrooftop tmntsewer tmntdam retroplay retrofight hordes relicparty starpatrol arcadebreak";
+	var story = "pixelcrossing johnnycastaway northpolelayover lastlighthouse lunarcastaway moonjanitor rainhouse starlightcinema";
 	var abstractEngines = "nebula mandelbrot julia tunnel warp galaxy aurora lava lasers equalizer grid waves bokeh matrix";
 	var subtleEngines = "hearth hearthxmas fireflies frostwindow night-heron springpark harvest autumnpath hanukkah tropicsunset springrain";
 	var subtleScenes = { city: "sunset rooftop harbor", wilds: "valley dunes", habitats: "forest" };
@@ -58,11 +60,13 @@
 			});
 		}
 		var screen = id === "screen", backdrop = id === "backdrop", engine = screen ? value("backdrop") : backdrop ? value("engine") : "";
-		var title = String(values.title || ""), name = preset.name, family = "", group = "", mode = "";
+		var groovy = id === "groovetrip";
+		var title = String((groovy ? value("title") : values.title) || ""), name = preset.name, family = "", group = "", mode = "";
 		var isStory = has(story, id);
-		var collection = byType[id] || byCategory[def.category] || "widgets";
+		var collection = def.heartGame ? "activities" : byType[id] || byCategory[def.category] || "widgets";
 		var uses = [collection];
-		if (isStory && title) uses.unshift("breaks");
+		if (has(trips, id)) uses.push("activities");
+		if ((groovy || isStory || has(trips, id)) && title) uses.unshift("breaks");
 		if (id === "arcadebreak") uses.push("backgrounds");
 		if ((id === "fireplace" || id === "splat" || id === "island3d" || id === "bounce") &&
 			/\b(brb|be right back|starting soon|intermission|ending)\b/i.test(name + " " + title)) uses.push("breaks");
@@ -74,10 +78,10 @@
 		else if (screen && engine === "night-heron") group = "living";
 		else if (/maze$/.test(engine)) group = "mazes";
 		else if (has(arcade, id) || /^(bit-play|flappy|pong|snake|plinko|wordgame)$/.test(engine)) group = "arcade";
-		else if (id === "liquidlight" || (engine && has(abstractEngines, engine))) group = "abstract";
+		else if ((groovy && value("scene") === "flower") || id === "liquidlight" || (engine && has(abstractEngines, engine))) group = "abstract";
 		else if (collection === "backgrounds") group = "living";
 		if (group && (backdrop || screen) && uses.indexOf("backgrounds") < 0) uses.push("backgrounds");
-		var captionScene = isStory || has("fireplace island3d splat", id);
+		var captionScene = groovy || isStory || has(trips, id) || has("fireplace island3d splat", id);
 		if (captionScene) {
 			var scene = Object.assign({}, values);
 			["title", "subtitle", "textpos", "font", "fontsize", "fg"].forEach(function (key) { delete scene[key]; });
@@ -96,16 +100,33 @@
 			else if (screen || id === "vscreen" || /starting soon|countdown/i.test(caption)) mode = "Starting soon";
 		}
 		function backgroundMotion() {
+			if (id === "listening" && has("gym feed sketch novel workshop sleeper fireside", value("scene"))) return "full";
 			if (id === "photo") {
 				var movingDetail = def.fields.some(function (field) { return field.key === "motion" && applies(field); });
 				return value("motion") && movingDetail ? "subtle" : "still";
 			}
 			if (value("motion") === "off" || (id === "retro8" && value("speed") === 0)) return "still";
 			if (id === "diorama" && value("turn") === 0 || id === "lanterns3d" && value("motion") === "hang") return "subtle";
+			if (id === "city" && value("scene") === "harbor" && value("festival")) return "full";
 			if (subtleScenes[id] && has(subtleScenes[id], value("scene"))) return "subtle";
 			if ((isStory && id !== "johnnycastaway") || info.group === "photos" || has(subtleEngines, engine) ||
-				has("pixelscenes fireplace ferrywatch world2077", id)) return "subtle";
+				has("pixelscenes listening fireplace ferrywatch world2077", id)) return "subtle";
 			return "full";
+		}
+		function noOverlayText() {
+			if (has(trips, id)) return false;
+			if (groovy) return !title && !value("subtitle") && !value("clock");
+			if (value("title") || value("subtitle") || value("label") || isStory && value("clock")) return false;
+			if (backdrop) return info.group !== "arcade";
+			return captionScene || has("photo pixelscenes listening fishtank lanterns3d nightqueue ferrywatch orbitaldock deepspace world2077 world2277 liquidlight city wilds habitats diorama tinyworld retro8 retro3d retrojourney tmntrooftop", id);
+		}
+		function fixedCamera() {
+			if (has("pixelcrossing photo pixelscenes listening fireplace fishtank nightqueue ferrywatch orbitaldock deepspace world2077 world2277", id)) return true;
+			if (id === "tinyworld") return value("camera") === "wide";
+			if (id === "diorama") return value("turn") === 0;
+			if (id === "splat") return value("move") === "still";
+			if (id === "retro8") return value("scroll") === 0 || value("speed") === 0;
+			return has("hearth hearthxmas hearthcat hearthspooky hearthlove maze hedgemaze clockmaze snowmaze fireflies frostwindow palm-run aftershift-garage emerald-fanlight", engine);
 		}
 		var details;
 		// Most visits only need collection and family membership to draw the first page.
@@ -135,11 +156,15 @@
 			if (background) {
 				// The original island alternates day and night on its own eight-hour schedule.
 				if (id === "johnnycastaway") daytime = "cycle";
+				if (id === "habitats" && ((value("scene") === "forest" && value("forest") === "cycle") ||
+					(value("scene") === "koi" && value("pond") === "cycle"))) daytime = "cycle";
 				if (id === "fishtank" || value("transparent") === true || value("sky") === "clear" || id === "splat" && value("bg") === "none") flags.push("transparent");
+				if (noOverlayText()) flags.push("no-text");
+				if (fixedCamera()) flags.push("fixed-camera");
 				motion = backgroundMotion();
 			}
 			var kit = preset.kit && SSO.kits && SSO.kits.find(function (item) { return item.id === preset.kit; });
-			var specific = words([name, id, mode, engine, values.scene, values.world, values.title,
+			var specific = words([name, id, mode, engine, values.scene, values.world, values.title, groovy ? "60's sixties" : "",
 				motions[motion], times[daytime], daytime === "local" ? "daylight sync" : "", kit && kit.name,
 				preset.companion && preset.companion.name,
 				info.group && groups[info.group], tags.join(" "), tags.indexOf("gta6") >= 0 ? "grand theft auto" : "", flags.map(function (k) { return features[k]; }).join(" "),
@@ -179,7 +204,10 @@
 		"pixel-city-in-the-snow",
 		"harbour-at-dawn",
 		"harbour-in-the-morning-mist",
-		"harbour-at-night"
+		"harbour-at-night",
+		"harbour-fireworks",
+		"dolphins-at-golden-hour",
+		"rooftop-showers"
 	]);
 	addPictures("wilds", [
 		"misty-valley-at-sunrise",
@@ -217,7 +245,9 @@
 		"ringed-giant-rising",
 		"red-desert-world-rising",
 		"ice-world-rising",
-		"world-of-fire-seen-from-an-asteroid"
+		"world-of-fire-seen-from-an-asteroid",
+		"old-forest-day-to-night",
+		"koi-pond-day-to-night"
 	]);
 	addPictures("retro8", [
 		"8-bit-forest-by-day",
@@ -497,5 +527,5 @@
 		var key = id + "/" + name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 		return pictures[key] || "";
 	}
-	window.StudioCollections = { collections: collections, groups: groups, features: features, motions: motions, times: times, metadata: metadata, words: words, poster: poster };
+	window.StudioCollections = { collections: collections, groups: groups, features: features, backgroundFeatures: backgroundFeatures, motions: motions, times: times, metadata: metadata, words: words, poster: poster };
 })();

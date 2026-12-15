@@ -314,6 +314,20 @@
                             <td>Viewer count plus chat names, colors, badges, replies, and links</td>
                         </tr>
                         <tr>
+                            <td><strong>FTJ Media</strong></td>
+                            <td>-</td>
+                            <td>-</td>
+                            <td>Superchats use <code>event: "superchat"</code> and <code>hasDonation</code> for the displayed amount.</td>
+                            <td>New public chat on the stream page or popout uses <code>type: "ftjmedia"</code>. The stream and message IDs form <code>meta.messageId</code> for deletions. Shared pictures use <code>contentimg</code>.</td>
+                        </tr>
+                        <tr>
+                            <td><strong>MegaphoneTV (MegaChatter)</strong></td>
+                            <td>-</td>
+                            <td>-</td>
+                            <td>-</td>
+                            <td>Chat messages with original posting times. When viewer counts are enabled, <code>viewer_update</code> carries the number of visitors connected to the event page in <code>meta</code>.</td>
+                        </tr>
+                        <tr>
                             <td><strong>WorldsWave</strong></td>
                             <td>-</td>
                             <td>-</td>
@@ -500,6 +514,11 @@
                             <td>Set to <code>true</code> when First-time chatter detection is enabled, the local database is enabled, and this is the first stored chat message for that user/source. The dock uses it for first-time highlighting and first-time beep filters; the optional first-time badge setting prepends a leaf badge to <code>chatbadges</code>.</td>
                         </tr>
                         <tr>
+                            <td><code>data.meta.returningChatter</code></td>
+                            <td>boolean (optional)</td>
+                            <td>Check for <code>true</code> to mark a returning viewer's first chat per platform this stream. The host uses local chat history and the shared minimum time away when returning highlights or badges are enabled. The optional arrow is included in <code>chatbadges</code>.</td>
+                        </tr>
+                        <tr>
                             <td><code>data.lastactivity</code></td>
                             <td>number</td>
                             <td>Unix timestamp in seconds for that user's previous stored chat activity, when First-time chatter detection and the local database are enabled. Omitted for brand-new users.</td>
@@ -603,7 +622,7 @@
                             <tr>
                                 <td class="status-event"><code>reaction</code></td>
                                 <td>YouTube reports anonymous live reactions. SSApp Standard capture reads the chat response; extension capture watches the emoji fountain.</td>
-                                <td>Sent directly to the dedicated reactions target, with a distinct <code>id</code> for each occurrence. The emoji and image are preserved in <code>chatmessage</code>/<code>contentimg</code> and under <code>meta.reactionType</code>/<code>reactionImage</code>. Images may be local data URLs. Known live variants include ❤, 😄, 🎉, 😳, and 💯.</td>
+                                <td>Sent directly to the dedicated reactions target, with a distinct <code>id</code> for each occurrence. The emoji and image are preserved in <code>chatmessage</code>/<code>contentimg</code> and under <code>meta.reactionType</code>/<code>reactionImage</code>. Images may be local data URLs. Known live variants include ❤, 😄, 🎉, 😳, and 💯. The Platform reaction style and dock floating reactions prefer the image. A custom sender can also supply an image in <code>meta.reactionImage</code> or a named reaction in <code>meta.reactionType</code>.</td>
                             </tr>
                             <tr>
                                 <td class="donation-event"><code>thankyou</code></td>
@@ -634,6 +653,7 @@
                         <li>Channel statistics respect the per-setting toggles (<code>showsubscount</code>, <code>showviewercount</code>).</li>
                         <li>The API cannot deliver custom badge imagery; badge fallbacks use emoji icons noted below.</li>
                         <li>Chat, paid-chat, and membership events include <code>videoid</code>, identifying the originating stream for targeted replies.</li>
+                        <li>YouTube API chat includes <code>meta.isOwner: true</code> when the API identifies the channel owner. Automatic sender bans and mutes skip the owner.</li>
 						<li>When the API explicitly reports <code>authorDetails.isChatModerator: true</code>, chat, Super Chat, Super Sticker, YouTube Gift, and membership-gift payloads include <code>mod: true</code>. Moderator status is not inferred or cached between events.</li>
                         <li>New subscriber alerts use the <code>myRecentSubscribers</code> API (polled every 5 minutes). Note: Results may be delayed or incomplete; only publicly visible subscriptions can be identified.</li>
                         <li>YouTube redirect banners are not exposed by the Data API, so <code>redirect</code> remains available only from Standard DOM capture.</li>
@@ -1180,6 +1200,7 @@
 
                 <article class="platform-card" id="tiktok">
                     <h3>TikTok Live &ndash; DOM Capture and TikFinity Feed</h3>
+                    <p>In Lite, public TikTok chat, gift and follow events include <code>userid</code> and <code>username</code> when available. The reader uses the account ID or handle to separate viewers who share a nickname.</p>
                     <p><strong>Fan Club level:</strong> TikTok chat messages include <code>meta.teamMemberLevel</code> when an explicit Team level or numeric Fan Club badge level is available. It is a non-negative integer; <code>0</code> is an explicitly supplied zero, while an absent field means unknown. It excludes user-grade/gifter ranks and levels inferred from badge image filenames. Standard capture reads the numeric Fan Club badge metadata attached to each rendered chat message. The TikFinity activity-feed widget does not supply this field. For minimum-level filtering, use <em>Compare Property → TikTok Team Level</em> together with a TikTok source condition; messages with unknown levels do not match. The older <code>meta.memberLevel</code> field has capture-dependent meaning and should not be used for an exact Fan Club threshold.</p>
                     <p class="source-note">Implementation: <code>sources/tiktok.js</code> for native TikTok pages and <code>sources/tikfinity.js</code> for TikFinity's activity-feed widget/iframe. SSApp still has a native TikTok integration with the widest event coverage (see SSApp docs). Standard chat includes <code>meta.messageId</code> when the page exposes a native message ID; distinct messages with identical text retain distinct IDs.</p>
                     <ul class="requirements">
@@ -1231,13 +1252,13 @@
                             </tr>
                             <tr>
                                 <td><code>liked</code></td>
-                                <td>Like storm summaries triggered by TikTok social cards.</td>
-                                <td><code>chatname</code> is included when TikTok exposes it; anonymous/system like cards may still emit. TikTok sends this through the normal background path. The background routes one copy to the Reactions Overlay, then continues to the main chat/events pipeline only when <code>capturelikeevent</code> is enabled.</td>
+                                <td>Individual like notices and per-viewer tap batches.</td>
+                                <td>Standard page capture, SSApp connectors, the Chrome Euler source and Lite include <code>meta.likeCount</code> when TikTok reports the number of taps in a viewer's batch. When available, <code>meta.messageId</code> identifies the native batch. SSApp connectors and Chrome Euler supply a local <code>meta.likeBatchId</code> when that ID is missing. <code>meta.roomId</code> identifies the room when available. The Reactions Overlay uses counted batches from identified viewers for its optional combo threshold. Like events omit <code>chatmessage</code>. Enable <code>capturelikeevent</code> to also send them to the main event feed and API listeners. The dock can animate individual likes with <code>floatinglikes</code> and display reported totals with <code>showlikecount</code>. Anonymous like cards can appear without a name.</td>
                             </tr>
                             <tr>
                                 <td class="status-event"><code>likes_update</code></td>
-                                <td>SSApp receives an authoritative cumulative TikTok LIVE total while <code>captureliketotals</code> is enabled.</td>
-                                <td><code>meta</code> is the current total integer. SSApp sends the first value immediately, coalesces bursts to at most one update every five seconds, repeats the latest value about every 90 seconds, and sends zero when the stream ends. This is separate from viewer-specific <code>liked</code> events.</td>
+                                <td>Enable <code>captureliketotals</code> for Standard, the SSApp connectors or Chrome Euler. TikTok capture is on by default. <code>disabletiktoklikes</code> stops both individual likes and room totals in the extension and desktop app. The optional Lite proxy adapter uses its own <strong>Relay like totals</strong> setting.</td>
+                                <td><code>meta</code> is the current total integer. Standard combines updates over two seconds. The SSApp connectors send the first value immediately, combine bursts over five seconds, repeat the latest value about every 90 seconds, and send zero when the stream ends.</td>
                             </tr>
                             <tr>
                                 <td><code>true</code> (boolean)</td>
@@ -1370,7 +1391,7 @@
                             <tr>
                                 <td class="status-event"><code>reaction</code></td>
                                 <td>When eBay Live renders a heart/reaction animation.</td>
-                                <td>Sent directly to the dedicated reactions target. <code>meta.reactionType</code> is <code>heart</code>; eBay does not expose a per-user name for these DOM animations.</td>
+                                <td>Sent directly to the dedicated reactions target. <code>meta.reactionType</code> is <code>heart</code>. When the animation exposes an image, <code>contentimg</code> carries its URL. The event is anonymous.</td>
                             </tr>
                         </tbody>
                     </table>
@@ -1440,7 +1461,7 @@
                             <tr>
                                 <td><code>message</code></td>
                                 <td>Bridge chat payload.</td>
-                                <td><code>meta.plainText</code> contains the plain-text message (which may still include emoji); badges merge platform + profile cache. Thread replies populate <code>initial</code>, <code>reply</code>, and <code>meta.reply</code> when reply details or a cached parent message are available.</td>
+                                <td><code>meta.plainText</code> contains the plain-text message (which may still include emoji); badges merge platform + profile cache. Thread replies populate <code>initial</code>, <code>reply</code>, and <code>meta.reply</code> when reply details or a cached parent message are available. When known, <code>meta.channelId</code> identifies the Kick channel for Dock timeouts.</td>
                             </tr>
                             <tr>
                                 <td class="membership-event"><code>reward</code></td>

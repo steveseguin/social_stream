@@ -390,6 +390,7 @@
 		m.x = p.x + nx * min; m.y = p.y + ny * min; m.hits |= 1;
 		vn = bounce(m, nx, ny, 0, 0, p.kick ? 0.7 : 0.5, p.kick);
 		if (vn < -140) p.hit = 1;
+		if (vn < -180 && window.SSNSound) SSNSound.cue("peg", 380);
 		if (p.kick && vn < -50 && sparkBudget > 0) { sparkBudget--; K.fx.spark(p.x + nx * p.r, p.y + ny * p.r, '#fff0f0', 5, 340, 4, 0.35); }
 	}
 	function walls(m) {
@@ -413,6 +414,7 @@
 			K.fx.pop(String(m.place), m.x, finY - 46, MEDAL[m.place - 1], 70);
 			K.fx.spark(m.x, finY, MEDAL[m.place - 1], 22, 520, 6, 0.7);
 			if (m.place === 1) K.shake(st, 9);
+			if (m.place === 1 && window.SSNSound) SSNSound.cue("finish");
 		}
 	}
 	function physics(h) {
@@ -470,9 +472,11 @@
 	}
 
 	// ---- Rounds ----
+	var arrivals = [];
 	function spawn(p, up) {
 		var m = { p: p, name: K.short(p.name, 10), x: K.rand(HL + 44, HR - 44), y: -30 - up * 48, vx: K.rand(-70, 70), vy: K.rand(240, 420), rot: Math.random() * 6.2832, spin: K.rand(-7, 7), place: 0, px: 0, py: 0, hits: 0, ax: 0, ay: 0, still: 0, best: 0, stale: 0, nudges: 0, born: clock, rx: K.rand(-6, 6) };
 		marbles.push(m); rank.push(m);
+		if (!up) arrivals.push(m);
 	}
 	function openLobby() {
 		phase = 'lobby'; lobbyEnd = clock + lobbySecs; joined = 0; spawnT = 0;
@@ -480,10 +484,12 @@
 	}
 	function startRace() {
 		var n, m;
+		arrivals.length = 0;
 		for (n = 0; n < pending.length; n++) spawn(pending[n], 1 + Math.floor(n / 8));
 		pending.length = 0;
 		gate[0].on = gate[1].on = false;
 		phase = 'race'; raceT = 0; slowUsed = 0; finished = 0; decided = 0; leader = null; go = 1.6;
+		if (window.SSNSound) SSNSound.cue("marbles");
 		for (n = 0; n < marbles.length; n++) { m = marbles[n]; m.ax = m.x; m.ay = m.y; m.best = m.y; m.still = 0; m.stale = 0; }
 		K.shake(st, 6);
 		K.fx.spark(CX, GATE, '#ffe9b0', 26, 620, 6, 0.6);
@@ -589,7 +595,7 @@
 		slotT = same ? 0 : slotT + dt;
 		for (n = 0; n < 3; n++) {
 			e = slots[n]; p = live ? (rank[n] ? rank[n].p : null) : podium[n] || null;
-			if (p !== e.p && (slotT > 0.18 || !live)) { e.p = p; e.t = 0; e.size = 24; e.name = p ? K.short(p.name, 9) : ''; }
+			if (p !== e.p && (slotT > 0.18 || !live)) { e.p = p; e.t = 0; e.size = 0; e.name = p ? K.short(p.name, 9) : ''; }
 			e.m = live && rank[n] && rank[n].p === e.p ? rank[n] : live ? e.m : null;
 			e.t += dt; e.glow = Math.max(0, e.glow - dt * 1.6);
 		}
@@ -634,8 +640,107 @@
 		if (phase === 'idle') return 0.3 + 0.3 * Math.sin(clock * 2 - n * 0.9);
 		return 0.12;
 	}
+	function fittedName(ctx, name, x, y, size, width, color) {
+		ctx.font = K.font(size);
+		size *= Math.min(1, width / Math.max(1, ctx.measureText(name).width));
+		K.label(ctx, name, x, y, size, color);
+	}
+	// A short tail follows the actual velocity, so it disappears when a marble slows or gets stuck.
+	function speedTail(ctx, m, color) {
+		var v = Math.sqrt(m.vx * m.vx + m.vy * m.vy), length = Math.min(76, (v - 300) * 0.1);
+		if (length <= 0 || m.place) return;
+		ctx.save();
+		ctx.translate(m.x, m.y); ctx.rotate(Math.atan2(m.vy, m.vx));
+		ctx.fillStyle = color; ctx.globalAlpha = length / 180;
+		ctx.beginPath(); ctx.moveTo(0, -16); ctx.quadraticCurveTo(-30, -10, -MR - length, 0);
+		ctx.quadraticCurveTo(-30, 10, 0, 16); ctx.fill();
+		ctx.restore();
+	}
+	// During a rush, give each arrival a stable spot below the countdown. Keep
+	// isolated joins by their marbles, even if a crowd arrives a moment later.
+	function marbleNames(ctx, lobby) {
+		var labels = [], used = [], n, m, i, tag, other, x, y, w, count = 0, alpha, crowded, placed;
+		if (lobby) {
+			// Physics sorts marbles by height. Use join order to keep rows stable.
+			for (n = arrivals.length - 1; n >= 0 && count < 14; n--) {
+				m = arrivals[n];
+				if (clock - m.born >= 1.8) break;
+				if (m.y > 20) {
+					labels.push(m);
+					if (m.row >= 0 && !used[m.row]) used[m.row] = true;
+					else if (m.row >= 0) m.row = null;
+					count++;
+				}
+			}
+			crowded = count + pending.length > 3;
+			for (n = count - 1; n >= 0; n--) {
+				m = labels[n];
+				if (m.row == null) {
+					if (!crowded) m.row = -1;
+					else {
+						i = 0; while (used[i]) i++;
+						used[i] = true; m.row = i;
+					}
+				}
+				if (m.row >= 0) {
+					x = 30 + (m.row % 2) * 296; y = cam + 776 + Math.floor(m.row / 2) * 54;
+					ctx.globalAlpha = K.clamp((1.8 - clock + m.born) * 3, 0, 1);
+					K.panel(ctx, x, y - 24, 284, 48, 24, 'rgba(6,10,22,.86)');
+					K.face(ctx, m.p, x + 25, y, 19);
+					fittedName(ctx, m.name, x + 160, y, 21, 212, '#ffffff');
+					labels.splice(n, 1);
+				}
+			}
+			ctx.globalAlpha = 1;
+			labels.sort(byRank);
+		} else {
+			for (n = 0; n < 3 && n < rank.length; n++) if (!rank[n].place) labels.push(rank[n]);
+		}
+		ctx.font = K.font(21);
+		for (n = 0; n < labels.length; n++) {
+			m = labels[n];
+			w = m.labelHalf || (m.labelHalf = ctx.measureText(m.name).width / 2 + 6);
+			x = K.clamp(m.x, L + w, R - w);
+			y = Math.max(m.y - MR - 15, cam + 14 + 27 * (labels.length - n - 1));
+			if (m.y < cam) y = m.y - MR - 15;
+			do {
+				placed = true;
+				for (i = 0; i < n; i++) {
+					other = labels[i];
+					if (Math.abs(x - other.x) < w + other.w && Math.abs(y - other.y) < 26) {
+						y = other.y - 27; placed = false;
+					}
+				}
+			} while (!placed);
+			alpha = lobby ? K.clamp((1.8 - clock + m.born) * 3, 0, 1) : 1;
+			labels[n] = { m: m, x: x, y: y, w: w, alpha: alpha };
+			if (y < m.y - MR - 20 || Math.abs(m.x - x) > 8) {
+				ctx.globalAlpha = alpha * 0.8;
+				ctx.beginPath(); ctx.moveTo(x, y + 9); ctx.lineTo(m.x, m.y - MR);
+				ctx.lineWidth = 4; ctx.strokeStyle = '#080e1c'; ctx.stroke();
+				ctx.lineWidth = 2; ctx.strokeStyle = m.p.color; ctx.stroke();
+			}
+		}
+		for (n = 0; n < labels.length; n++) {
+			tag = labels[n]; ctx.globalAlpha = tag.alpha;
+			K.label(ctx, tag.m.name, tag.x, tag.y, 21, !lobby && tag.m === rank[0] ? '#ffe066' : '#ffffff');
+		}
+		ctx.globalAlpha = 1;
+	}
 	function world(ctx) {
 		var top = cam - 60, bot = cam + VH + 60, n, p, w, m, s, a, c;
+		if (phase === 'race' && finY < bot && !finished) {
+			for (n = 0; n < 4; n++) {
+				a = K.calm ? 0.6 : 0.55 + 0.45 * Math.cos(clock * 6 - n * 1.3);
+				for (s = 0; s < 2; s++) {
+					p = s ? R - 22 : L + 22;
+					ctx.globalAlpha = a; ctx.strokeStyle = '#ffd43b'; ctx.lineWidth = 5;
+					ctx.beginPath(); ctx.moveTo(p - 12, finY - 145 + n * 27); ctx.lineTo(p, finY - 136 + n * 27);
+					ctx.lineTo(p + 12, finY - 145 + n * 27); ctx.stroke();
+				}
+			}
+			ctx.globalAlpha = 1;
+		}
 		if (flash > 0.02 && finY < bot) {
 			ctx.globalAlpha = flash * 0.6; ctx.fillStyle = '#fff'; ctx.fillRect(L, finY - 19, R - L, 38); ctx.globalAlpha = 1;
 			K.glow(ctx, CX, finY, 330, '#ffe9b0', flash * 0.5, true);
@@ -675,6 +780,9 @@
 			ctx.save(); ctx.translate(HR, 388); ctx.scale(-1, 1); ctx.rotate(a); ctx.drawImage(flapSprite(), -10.6, -10.6, 250, 21.2); ctx.restore();
 		}
 		for (n = 0; n < marbles.length; n++) { m = marbles[n]; if (m.y > top && m.y < bot) K.shadow(ctx, m.x + 5, m.y + 9, MR * 1.3, MR * 1.3, 0.55); }
+		if (phase === 'race' && !K.calm && !decided) {
+			for (n = 0; n < 3 && n < rank.length; n++) speedTail(ctx, rank[n], MEDAL[n]);
+		}
 		if (leader && phase === 'race' && !decided) K.glow(ctx, leader.x, leader.y, MR * 2.3, '#ffd43b', 0.6);
 		for (n = 0; n < marbles.length; n++) { m = marbles[n]; if (m.y > top && m.y < bot) K.ball(ctx, m.p, m.x, m.y, MR, m.rot); }
 		if (streak) {
@@ -683,14 +791,9 @@
 			K.glow(ctx, m.x, m.y, 64, '#ffd43b', a * 0.8, true);
 		}
 		if (phase === 'race') {
-			for (n = Math.min(3, rank.length) - 1; n >= 0; n--) { m = rank[n]; if (!m.place) K.label(ctx, m.name, m.x, m.y - MR - 15, 21, n ? '#ffffff' : '#ffe066'); }
+			marbleNames(ctx, false);
 		} else if (phase === 'lobby') {
-			// Each new arrival wears its name for a moment.
-			for (n = marbles.length - 1, c = 0; n >= 0 && c < 14; n--) {
-				m = marbles[n]; a = clock - m.born;
-				if (a < 1.8 && m.y > 20) { c++; ctx.globalAlpha = K.clamp((1.8 - a) * 3, 0, 1); K.label(ctx, m.name, m.x, m.y - MR - 15, 21, '#ffffff'); }
-			}
-			ctx.globalAlpha = 1;
+			marbleNames(ctx, true);
 		}
 		K.fx.draw(ctx);
 		if (cam < 440) {
@@ -709,34 +812,54 @@
 		ctx.globalAlpha = 1;
 		K.glow(ctx, MIDX, 500, 290, '#ffd43b', a * 0.4);
 		r = 148 * b;
+		// Two gold laurel branches grow around the winner.
+		ctx.save(); ctx.translate(MIDX, 500 + bob); ctx.scale(b, b);
+		ctx.fillStyle = '#ffe18a'; ctx.strokeStyle = '#d49839'; ctx.lineWidth = 4;
+		for (n = 0; n < 2; n++) {
+			ctx.scale(-1, 1);
+			ctx.beginPath(); ctx.arc(0, 0, 184, -0.58, 1.14); ctx.stroke();
+			for (x = 0; x < 9; x++) {
+				ctx.save(); ctx.rotate(1.1 - x * 0.2); ctx.translate(184, 0);
+				ctx.rotate(0.55); ctx.beginPath(); ctx.ellipse(0, -18, 8, 23, 0, 0, 6.2832); ctx.fill();
+				ctx.restore();
+			}
+		}
+		ctx.restore();
 		K.shadow(ctx, MIDX, 500 + bob + r * 1.02, r * 0.9, r * 0.2, 0.5 * a);
 		K.bigFace(ctx, p, MIDX, 500 + bob, r);
 		K.crown(ctx, MIDX, 500 + bob - r + 16 * b, 64 * b);
 		ctx.globalAlpha = K.clamp(t * 3 - 0.6, 0, 1);
-		K.label(ctx, K.short(p.name, 14), MIDX, 712, 58, '#ffe066');
+		fittedName(ctx, K.short(p.name, 18), MIDX, 712, 58, VW - 54, '#ffe066');
 		ctx.globalAlpha = 1;
 		for (n = 1; n < podium.length; n++) {
 			p = podium[n]; x = MIDX + (n === 1 ? -150 : 150); s = t - 0.35 - n * 0.2;
 			if (s <= 0.02) continue;
 			s = K.back(s * 2.2);
+			ctx.globalAlpha = K.ease(s);
+			K.rr(ctx, x - 138, 942, 276, 100, 26); ctx.fillStyle = 'rgba(30,38,60,.94)'; ctx.fill();
+			ctx.strokeStyle = MEDAL[n]; ctx.lineWidth = 3; ctx.stroke();
+			ctx.globalAlpha = 1;
 			K.shadow(ctx, x, 900 + 76 * s, 62 * s, 14 * s, 0.45);
 			K.bigFace(ctx, p, x, 900, 72 * s);
 			ctx.beginPath(); ctx.arc(x + 52 * s, 900 + 52 * s, 24 * s, 0, 6.2832); ctx.fillStyle = MEDAL[n]; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(10,14,24,.85)'; ctx.stroke();
 			K.text(ctx, String(n + 1), x + 52 * s, 900 + 53 * s, 30 * s, '#1a2033', 'center', false);
 			ctx.globalAlpha = K.clamp(s * 2 - 0.8, 0, 1);
-			K.label(ctx, K.short(p.name, 10), x, 1004, 32, '#ffffff');
+			fittedName(ctx, K.short(p.name, 12), x, 1004, 32, 260, '#ffffff');
 			ctx.globalAlpha = 1;
 		}
 	}
 	function chip(ctx, n) {
-		var e = slots[n], x = 14 + n * 234, y = 14, w = 224, h = 80, live = phase === 'race' && !decided, s, m, got;
+		var e = slots[n], x = 14 + n * 234, y = 14, w = 224, h = 80, live = phase === 'race' && !decided, s, m;
 		if (e.glow > 0.02) K.glow(ctx, x + w / 2, y + h / 2, 150, '#ffd43b', e.glow * 0.7, true);
 		K.rr(ctx, x, y, w, h, h / 2); ctx.fillStyle = 'rgba(5,8,15,.72)'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(255,255,255,.1)'; ctx.stroke();
 		if (e.p) {
 			s = K.back(e.t * 4.5);
 			K.face(ctx, e.p, x + 40, y + 40, 31 * s);
-			got = K.label(ctx, e.name, x + 84, live ? y + 29 : y + 40, e.size, '#ffffff', 'left');
-			if (got > 124) e.size = Math.max(13, e.size * 124 / got);
+			if (!e.size) {
+				ctx.font = K.font(24);
+				e.size = 24 * Math.min(1, 124 / Math.max(1, ctx.measureText(e.name).width));
+			}
+			K.label(ctx, e.name, x + 84, live ? y + 29 : y + 40, e.size, '#ffffff', 'left');
 			if (live) { m = e.m; if (m) K.bar(ctx, x + 84, y + 49, 122, 13, m.place ? 1 : K.clamp((m.y - GATE) / (finY - GATE), 0, 1), MEDAL[n]); }
 			else if (n === 0) K.crown(ctx, x + 40, y + 13, 15);
 		} else { ctx.beginPath(); ctx.arc(x + 40, y + 40, 28, 0, 6.2832); ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(255,255,255,.12)'; ctx.stroke(); }

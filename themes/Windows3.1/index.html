@@ -85,6 +85,14 @@ body {
   line-height: 1.2;
 }
 
+.custom-type .message::before { display: none; }
+.custom-type .name {
+  background: linear-gradient(90deg, var(--win-titlebar-blue), var(--win-titlebar-light));
+  min-height: 16px;
+  line-height: 1.35;
+}
+.custom-type .avatar { top: max(29px, calc(1.35em + 12px)); }
+
 .source-icon {
   position: absolute;
   right: 4px;
@@ -232,6 +240,7 @@ body.retro { filter: contrast(1.08) saturate(0.92) sepia(0.12); }
 		if (!isNaN(_fs) && _fs > 0) {
 			document.documentElement.style.fontSize = _fs + "px";
 			document.body.style.fontSize = _fs + "px";
+			document.body.classList.add("custom-type");
 		}
 	}
 	if (urlParams.has("fontfamily")) {
@@ -242,6 +251,7 @@ body.retro { filter: contrast(1.08) saturate(0.92) sepia(0.12); }
 			_gf.rel = "stylesheet";
 			_gf.href = "https://fonts.googleapis.com/css2?family=" + encodeURIComponent(_safe).replace(/%20/g, "+") + ":wght@400;500;600;700&display=swap";
 			document.head.appendChild(_gf);
+			document.body.classList.add("custom-type");
 			document.body.style.fontFamily = "'" + _safe + "', sans-serif";
 		}
 	}

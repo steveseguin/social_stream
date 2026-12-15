@@ -1,4 +1,5 @@
 import { DockMessenger } from './utils/dockMessenger.js';
+import { initReader } from './utils/reader.js';
 import { storage } from './utils/storage.js';
 import { randomSessionId, formatTime, safeHtml } from './utils/helpers.js';
 import { EmoteManager } from './utils/emoteManager.js';
@@ -7,9 +8,11 @@ import { YoutubePlugin } from './plugins/youtubePlugin.js';
 import { YoutubeStreamingPlugin } from './plugins/youtubeStreamingPlugin.js';
 import { TwitchPlugin } from './plugins/twitchPlugin.js';
 import { TikTokPlugin } from './plugins/tiktokPlugin.js';
+import { IrcPlugin, NostrPlugin, SocialStreamChatPlugin, StreamlabsPlugin } from './plugins/socketPlugins.js';
 import { KickPlugin } from './plugins/kickPlugin.js';
 import { FacebookPlugin } from './plugins/facebookPlugin.js';
 import { FACEBOOK_ENABLED } from './features.js';
+import { loadScript } from '../shared/utils/scriptLoader.js';
 
 const overlayToggleDefs = [
   { key: 'transparent', id: 'session-opt-transparent', params: ['transparent'] },
@@ -25,6 +28,9 @@ try {
   const savedView = sessionStorage.getItem('ssn-lite-obs-return-view');
   if (callback && !url.searchParams.has('view') && ['dock', 'overlay'].includes(savedView)) {
     url.searchParams.set('view', savedView);
+    if (savedView === 'overlay' && sessionStorage.getItem('ssn-lite-standalone') === '1') {
+      url.searchParams.set('profile', 'standalone');
+    }
     history.replaceState(null, '', url.toString());
   }
   if (['dock', 'overlay'].includes(url.searchParams.get('view'))) {
@@ -32,26 +38,29 @@ try {
   } else {
     sessionStorage.removeItem('ssn-lite-obs-return-view');
   }
+  sessionStorage.setItem('ssn-lite-standalone', url.searchParams.get('profile') === 'standalone' ? '1' : '0');
 } catch (_) {}
 const focusParam = (url.searchParams.get('focus') || '').trim().toLowerCase();
 const liteViewParam = (url.searchParams.get('view') || url.searchParams.get('liteView') || '').trim().toLowerCase();
 const isStandaloneOverlay = liteViewParam === 'overlay';
-const isObsDockView = !isStandaloneOverlay && (liteViewParam === 'dock' || Boolean(window.obsstudio));
+if (isStandaloneOverlay && url.searchParams.get('profile') === 'standalone') storage.useStandaloneProfile();
+const isPhoneReader = liteViewParam === 'reader';
+const isObsDockView = !isPhoneReader && !isStandaloneOverlay && (liteViewParam === 'dock' || Boolean(window.obsstudio));
 const hasOpener = typeof window !== 'undefined' && Boolean(window.opener);
-const isActivityPopoutView = liteViewParam === 'activity' || (!liteViewParam && focusParam === 'activity' && hasOpener);
+const isActivityPopoutView = isPhoneReader || liteViewParam === 'activity' || (!liteViewParam && focusParam === 'activity' && hasOpener);
 
 const elements = {
   sessionInput: document.getElementById('session-id'),
   sessionUrl: document.getElementById('session-url'),
   quickStart: document.getElementById('quick-start'),
   sessionApply: document.getElementById('session-apply'),
-  sessionCopy: document.getElementById('session-copy'),
   sessionTest: document.getElementById('session-test'),
   sessionToggle: document.getElementById('session-options-toggle'),
   sessionAdvanced: document.getElementById('session-advanced'),
-  sessionIndicator: document.getElementById('session-indicator'),
+  sourceCount: document.getElementById('source-count'),
   sessionOpen: document.getElementById('session-open'),
   sessionStatus: document.getElementById('session-status'),
+  chatTestStatus: document.getElementById('chat-test-status'),
   sourceList: document.getElementById('source-list'),
   activitySection: document.getElementById('activity'),
   activityLog: document.getElementById('activity-log'),
@@ -59,8 +68,8 @@ const elements = {
   activityFullscreen: document.getElementById('activity-fullscreen'),
   activityFilterDonations: document.getElementById('activity-filter-donations'),
   activityToggleTts: document.getElementById('activity-toggle-tts'),
-  activityMenuToggle: document.getElementById('activity-menu-toggle'),
-  activityMenu: document.getElementById('activity-menu'),
+  activityLatest: document.getElementById('activity-latest'),
+  activityEmpty: document.getElementById('activity-empty').content.firstElementChild,
   activityPopout: document.getElementById('activity-popout'),
   dockFrame: document.getElementById('dock-relay'),
   mobileNavButtons: Array.from(document.querySelectorAll('[data-mobile-nav-target]'))
@@ -84,6 +93,7 @@ const overlayToggleStorageKey = 'session.overlayOptions';
 const youtubeStreamingStorageKey = 'youtube.useStreaming';
 const debugPreferenceKey = 'debug.enabled';
 const activityLimit = 80;
+let reader;
 
 const overlayToggleDefaults = overlayToggleDefs.reduce((acc, def) => {
   acc[def.key] = false;
@@ -155,25 +165,38 @@ window.SocialStreamLiteDebug = Object.freeze({
   }
 });
 
+function removeActivityMessage(message) {
+  for (let i = activityEntries.length - 1; i >= 0; i--) {
+    const entry = activityEntries[i];
+    if (entry.payload?.type === message.type && String(entry.payload.id) === String(message.id)) {
+      activityEntries.splice(i, 1);
+      activityById.delete(entry.id);
+    }
+  }
+  if (reader) reader.removed();
+  renderActivity();
+}
+
 const messenger = isStandaloneOverlay ? {
   ready: true,
   sessionId: null,
   getSessionId() { return this.sessionId; },
   setSessionId(value) { this.sessionId = value; },
   send(message) { handleRelayMessage(message); },
-  sendDelete(message) {
-    for (let i = activityEntries.length - 1; i >= 0; i--) {
-      const entry = activityEntries[i];
-      if (entry.payload?.type === message.type && String(entry.payload.id) === String(message.id)) {
-        activityEntries.splice(i, 1);
-        activityById.delete(entry.id);
-      }
-    }
-    renderActivity();
-  }
+  sendDelete: removeActivityMessage
 } : new DockMessenger(elements.dockFrame, {
   debug: debugEnabled,
   onDebug: debugEnabled ? addActivity : null,
+  onTestRendered: id => {
+    if (elements.sessionStatus.dataset.testId === id) {
+      updateSessionStatus('Overlay confirmed the test. Check your OBS preview.');
+    }
+  },
+  onReaderStatus: isActivityPopoutView ? (connected, label) => {
+    const status = document.getElementById('reader-status');
+    status.textContent = connected ? 'Connected' : label;
+    status.classList.toggle('connected', connected);
+  } : null,
   onMessage: ({ message }) => handleRelayMessage(message)
 });
 const emotes = new EmoteManager();
@@ -236,29 +259,29 @@ function snapshotActivityEntryForDebug(entry) {
   return snapshot;
 }
 
+// Test messages can appear on stream. Use sample names and bundled images.
+const sampleImage = path => new URL('../' + path, window.location.href).href;
 const testMessagePresets = [
   () => ({
     type: 'youtube',
     chatname: 'Friendly Viewer',
     chatmessage: 'Thanks for keeping the stream fun tonight!',
-    chatimg: '',
-    chatbadges: []
+    chatimg: sampleImage('media/user1.jpg')
   }),
   () => ({
     type: 'youtube',
     chatname: 'Generous Donor',
-    chatmessage: 'hi doctor I unsubscribe on all your Youtubers old friends.they women',
-    chatimg: 'https://yt4.ggpht.com/ytc/AIdro_lasYSs3mDnqKHgeUiaEgd69ZZBlwVe12Jmyv3DBtWMviA=s256-c-k-c0x00ffffff-no-rj',
+    chatmessage: 'Congrats on the milestone!',
+    chatimg: sampleImage('media/user2.jpg'),
     hasDonation: 'US$5.00',
-    sourceName: 'DrDisRespect',
-    sourceImg: 'https://yt3.ggpht.com/_0_SuenjzMocr2OTOHbGjEin5FcHOy-vRroLcEZtj0WfUMEQXVQqbtEuRaa-tIewyjbAkffR=s88-c-k-c0x00ffffff-no-rj',
+    sourceName: 'Sample Channel',
+    sourceImg: sampleImage('icons/icon-128.png'),
     title: 'DONATION'
   }),
   () => ({
     type: 'youtube',
     chatname: 'Helpful Person',
-    chatmessage: 'Appreciate the stream! Have a coffee on me ☕',
-    chatimg: '',
+    chatmessage: 'Have a coffee on me ☕',
     hasDonation: '$5.00',
     donationAmount: '$5.00',
     donationCurrency: 'USD'
@@ -266,99 +289,80 @@ const testMessagePresets = [
   () => ({
     type: 'youtube',
     chatname: 'Longtime Member',
-    nameColor: '#107516',
-    chatbadges: ['https://yt3.ggpht.com/OIRwLP2qDr_Xgwr0qn2JBs-ZDDmy12_-DQ1LCKF-iFYE8DewzfcRWjGZy0FQ9n2DtxzpXp3e=s32-c-k'],
-    chatmessage: '@Shredda HAHAHAH',
-    chatimg: 'https://yt4.ggpht.com/XgKdw8fR3PAQpBoilC3V02G0ovthMxU6xaTVF3_iVr7x7XWmqBzTNeVws1yXRpTXucgpnDHniHE=s256-c-k-c0x00ffffff-no-rj',
-    membership: 'MEMBERSHIP',
-    sourceName: 'DrDisRespect',
-    sourceImg: 'https://yt3.ggpht.com/_0_SuenjzMocr2OTOHbGjEin5FcHOy-vRroLcEZtj0WfUMEQXVQqbtEuRaa-tIewyjbAkffR=s88-c-k-c0x00ffffff-no-rj'
+    nameColor: '#67dba0',
+    chatbadges: [sampleImage('icons/star.svg')],
+    chatmessage: 'Glad to be back!',
+    chatimg: sampleImage('media/user3.jpg'),
+    membership: 'MEMBERSHIP'
   }),
   () => ({
     type: 'youtube',
-    chatname: 'Green Monkey',
-    nameColor: '#107516',
-    chatbadges: ['https://yt3.ggpht.com/VmHr8SQigQsXa4xw7pZLzxnzaOoWY8aLqBUdD0ohSTQZYA5n3ZeODIA6h9OkxN4UupD-xMGAQw=s32-c-k'],
-    chatmessage: '<img class="regular-emote" src="https://yt3.ggpht.com/mOH-VvA-bB3wVX1xm0QpO61O9aqHJvpzrciu6kX_PdYCasFevfeDINFTn0yw5EvkSeysj_AzuA=w48-h48-c-k-nd" alt="stare" title="stare"><img class="regular-emote" src="https://yt3.ggpht.com/mOH-VvA-bB3wVX1xm0QpO61O9aqHJvpzrciu6kX_PdYCasFevfeDINFTn0yw5EvkSeysj_AzuA=w48-h48-c-k-nd" alt="stare" title="stare"><img class="regular-emote" src="https://yt3.ggpht.com/mOH-VvA-bB3wVX1xm0QpO61O9aqHJvpzrciu6kX_PdYCasFevfeDINFTn0yw5EvkSeysj_AzuA=w48-h48-c-k-nd" alt="stare" title="stare">',
-    chatimg: 'https://yt4.ggpht.com/tNDmCXDa_lp98-5guXBtMwuiRM-DLER44mcLbfOcguZjHffkHAMsmpimbyzjN7mBj7QH9XmiPA=s256-c-k-c0x00ffffff-no-rj',
-    membership: 'MEMBERSHIP',
-    sourceName: 'DrDisRespect',
-    sourceImg: 'https://yt3.ggpht.com/_0_SuenjzMocr2OTOHbGjEin5FcHOy-vRroLcEZtj0WfUMEQXVQqbtEuRaa-tIewyjbAkffR=s88-c-k-c0x00ffffff-no-rj'
+    chatname: 'Star Collector',
+    chatmessage: ('<img class="regular-emote" src="' + sampleImage('icons/star.svg') + '" alt="star" title="star">').repeat(3),
+    membership: 'MEMBERSHIP'
   }),
   () => ({
     type: 'youtube',
     chatname: 'Gift Giver',
-    chatmessage: '<i>Sent 10 TheBurntPeanut gift memberships</i>',
-    chatimg: 'https://yt4.ggpht.com/ytc/AIdro_n6ZBBa_3wssvZ-3uYejR-pYif7bZ3F-sJr33JSyktwwYCCLRkkFCHIjZW7Up1yAzVU4w=s256-c-k-c0x00ffffff-no-rj',
+    chatmessage: '<i>Sent 10 gift memberships</i>',
     hasDonation: '10 Gifted',
     donoValue: 50,
     membership: 'SPONSORSHIP',
     event: 'sponsorship',
-    title: 'DONATION',
-    sourceName: 'TheBurntPeanut',
-    sourceImg: 'https://yt3.ggpht.com/VKb63ulooe-XLiGFOnqqQiPO-dUflrqgLioSyERPyuBTqQ4_m5H1_-9JfhtoM7_sPkYBqqKQjQ=s88-c-k-c0x00ffffff-no-rj'
+    title: 'DONATION'
   }),
   () => ({
     type: 'youtube',
     chatname: 'Gift Recipient',
-    chatmessage: '<i>received a gift membership by Ali G</i>',
-    chatimg: 'https://yt4.ggpht.com/471qNrf01DUBIQEQHh4Hlny3JXyawMroXqaOPzBmtrvUHhwiJ2L26LbFxAPOeNUpIvOHB4Y0_w=s256-c-k-c0x00ffffff-no-rj',
-    event: 'giftredemption',
-    sourceName: 'TheBurntPeanut',
-    sourceImg: 'https://yt3.ggpht.com/VKb63ulooe-XLiGFOnqqQiPO-dUflrqgLioSyERPyuBTqQ4_m5H1_-9JfhtoM7_sPkYBqqKQjQ=s88-c-k-c0x00ffffff-no-rj'
+    chatmessage: '<i>Received a gift membership</i>',
+    event: 'giftredemption'
   }),
   () => ({
     type: 'youtube',
     chatname: 'Board Member',
-    nameColor: '#107516',
-    chatbadges: ['https://yt3.ggpht.com/xMtfL2zCOJLIkmWzToUm1Ol_-_b0RhhC5UqxYHdO3UOflOSveKOADd1PD9PBWyNvpsVwNqxN8YM=s32-c-k'],
-    chatmessage: 'thank you mr bungus for all the silly dreams',
-    chatimg: 'https://yt4.ggpht.com/ytc/AIdro_lbsPbvnSYefsc_2CWUuszhQuD2YW4sx4fTSQUD0n8BNaS1=s256-c-k-c0x00ffffff-no-rj',
-    membership: 'Bungulator Board Member',
-    subtitle: '2 months',
-    sourceName: 'TheBurntPeanut',
-    sourceImg: 'https://yt3.ggpht.com/VKb63ulooe-XLiGFOnqqQiPO-dUflrqgLioSyERPyuBTqQ4_m5H1_-9JfhtoM7_sPkYBqqKQjQ=s88-c-k-c0x00ffffff-no-rj'
+    nameColor: '#67dba0',
+    chatbadges: [sampleImage('icons/star.svg')],
+    chatmessage: 'Two months already! What are we playing next?',
+    membership: 'Channel member',
+    subtitle: '2 months'
   }),
   () => ({
     type: 'youtube',
     chatname: 'Road Tripper',
-    chatmessage: 'Thank you for providing prime content during prime gaming time while i drive home from a camping trip. Love u fatass',
-    chatimg: 'https://yt4.ggpht.com/ytc/AIdro_kx7LRXG9JxEQPwGG5Y-3-amHKIcX2nDJF5PElO758mf4e-_81WiP_1aIdW3MoO0j1Pgg=s256-c-k-c0x00ffffff-no-rj',
+    chatmessage: 'Watching from the campsite tonight!',
+    chatimg: sampleImage('media/user5.jpg'),
     hasDonation: 'US$4.99',
-    sourceName: 'TheBurntPeanut',
-    sourceImg: 'https://yt3.ggpht.com/VKb63ulooe-XLiGFOnqqQiPO-dUflrqgLioSyERPyuBTqQ4_m5H1_-9JfhtoM7_sPkYBqqKQjQ=s88-c-k-c0x00ffffff-no-rj',
     title: 'DONATION'
   }),
   () => ({
     type: 'twitch',
-    chatname: 'BobTheBuilder',
+    chatname: 'Chat Mod',
     chatmessage: 'Thanks for the stream! Here are some bits ✨',
-    chatimg: 'https://static-cdn.jtvnw.net/jtv_user_pictures/52f459a5-7f13-4430-8684-b6b43d1e6bba-profile_image-50x50.png',
+    chatimg: sampleImage('media/user4.png'),
     badges: { moderator: '1' },
-    chatbadges: ['https://socialstream.ninja/icons/announcement.png'],
+    chatbadges: [sampleImage('icons/announcement.png')],
     bits: 500,
     isModerator: true
   }),
   () => ({
     type: 'twitch',
-    chatname: 'VDO.Ninja',
-    chatmessage: '<img src="https://github.com/steveseguin/social_stream/raw/main/icons/icon-128.png" alt="icon"> 😁 🇨🇦 https://vdo.ninja/',
-    chatimg: 'https://socialstream.ninja/media/sampleavatar.png',
+    chatname: 'Stream Buddy',
+    chatmessage: '<img src="' + sampleImage('icons/icon-128.png') + '" alt="Chat"> Hello from Canada! 🇨🇦',
+    chatimg: sampleImage('media/sampleavatar.png'),
     vip: true,
-    chatbadges: ['https://socialstream.ninja/icons/bot.png', 'https://socialstream.ninja/icons/announcement.png']
+    chatbadges: [sampleImage('icons/bot.png'), sampleImage('icons/announcement.png')]
   }),
   () => ({
     type: 'kick',
     chatname: `KickSubscriber${Math.floor(Math.random() * 900) + 100}`,
     chatmessage: 'Loving the overlay tonight, keep the games coming!',
-    chatimg: 'https://files.kick.com/profile-images/default-avatar.png',
-    chatbadges: ['https://files.kick.com/badges/subscriber.png']
+    chatimg: sampleImage('media/user1.jpg'),
+    chatbadges: [sampleImage('icons/star.svg')]
   }),
   () => ({
     type: 'kick',
     chatname: 'KickSupporter',
-    chatmessage: 'Dropped a few Kicks to keep the hype rolling!',
-    chatimg: '',
+    chatmessage: 'Great stream!',
     hasDonation: '25 Kicks',
     event: 'supporter'
   })
@@ -373,6 +377,10 @@ const PLATFORM_ICON_MAP = {
   youtubeshorts: '../sources/images/youtubeshorts.png',
   twitch: '../sources/images/twitch.png',
   tiktok: '../sources/images/tiktok.png',
+  irc: '../sources/images/irc.png',
+  nostr: '../sources/images/nostr.png',
+  socialstreamchat: '../sources/images/socialstreamchat.png',
+  streamlabs: '../sources/images/streamlabs.png',
   kick: '../sources/images/kick.png',
   discord: '../sources/images/discord.png',
   facebook: '../sources/images/facebook.png',
@@ -386,6 +394,10 @@ const PLATFORM_LABEL_MAP = {
   youtubeshorts: 'YouTube Shorts',
   twitch: 'Twitch',
   tiktok: 'TikTok',
+  irc: 'IRC',
+  nostr: 'Nostr',
+  socialstreamchat: 'NinjaChatter',
+  streamlabs: 'Streamlabs',
   kick: 'Kick',
   discord: 'Discord',
   facebook: 'Facebook',
@@ -584,22 +596,11 @@ function sanitizeActivityHtml(input) {
   return template.innerHTML;
 }
 
-function updateSessionStatus(message, tone = 'info', { html = false } = {}) {
-  const target = elements.sessionStatus;
+function updateSessionStatus(message, tone = 'info', target = elements.sessionStatus) {
   if (!target) return;
-  if (!message) {
-    target.hidden = true;
-    target.removeAttribute('data-tone');
-    target.innerHTML = '';
-    return;
-  }
-
-  target.hidden = false;
-  if (html) {
-    target.innerHTML = message;
-  } else {
-    target.textContent = message;
-  }
+  delete target.dataset.testId;
+  target.hidden = !message;
+  target.textContent = message;
   target.dataset.tone = tone;
 }
 
@@ -609,6 +610,7 @@ function sessionUrl(sessionId, toggleState = overlayToggleState) {
   }
   const url = new URL('../dock.html', window.location.href);
   url.searchParams.set('session', sessionId);
+  url.searchParams.set('litetest', '');
   url.searchParams.set('compact', "");
   url.searchParams.set('hidemenu', "");
   url.searchParams.set('hideshadow', "");
@@ -633,6 +635,67 @@ function sessionUrl(sessionId, toggleState = overlayToggleState) {
   return url.toString();
 }
 
+// OBS reads these hints when a link is dropped on the preview, then strips them.
+function setObsDragLink(id, link, name) {
+  document.getElementById(id).href = link + '&layer-name=' + encodeURIComponent(name) +
+    '&layer-width=480&layer-height=720';
+}
+
+async function updatePhoneCode() {
+  const reader = document.getElementById('phone-reader');
+  const target = document.getElementById('phone-qr');
+  const field = document.getElementById('phone-url');
+  const status = document.getElementById('phone-status');
+  const link = field.value;
+  if (!reader.open || !link || target.dataset.link === link) return;
+  target.hidden = true;
+  delete target.dataset.link;
+  target.textContent = '';
+  status.hidden = true;
+  try {
+    if (!window.QRCode) await loadScript('../thirdparty/qrcode.min.js');
+    if (!reader.open || field.value !== link || target.dataset.link === link) return;
+    new window.QRCode(target, {
+      text: link, width: 224, height: 224, correctLevel: window.QRCode.CorrectLevel.M
+    });
+    target.removeAttribute('title');
+    target.dataset.link = link;
+    target.hidden = false;
+    target.scrollIntoView({ block: 'nearest' });
+  } catch (_) {
+    updateSessionStatus('QR code unavailable. Copy the phone link instead.', 'warn', status);
+  }
+}
+
+function initOverlayShortcuts() {
+  document.getElementById('phone-reader').addEventListener('toggle', updatePhoneCode);
+  document.querySelectorAll('.obs-drag').forEach(link => {
+    link.addEventListener('dragstart', event => {
+      if (!event.dataTransfer) return;
+      event.dataTransfer.effectAllowed = 'copyLink';
+      event.dataTransfer.setData('text/uri-list', link.href);
+      event.dataTransfer.setData('text/plain', link.href);
+    });
+  });
+  if (!navigator.share || isObsDockView || isStandaloneOverlay) return;
+  document.querySelectorAll('[data-share]').forEach(button => {
+    const field = document.getElementById(button.dataset.share);
+    const feedback = document.getElementById(button.getAttribute('aria-describedby'));
+    button.hidden = false;
+    button.addEventListener('click', async () => {
+      const url = field.value;
+      if (!url) return;
+      try {
+        await navigator.share({ url });
+      } catch (error) {
+        if (error.name !== 'AbortError' && field.value === url) {
+          updateSessionStatus('Sharing unavailable. Copy the link instead.', 'warn', feedback);
+        }
+      }
+    });
+  });
+}
+
 function updateSessionLink(sessionId) {
   if (!elements.sessionOpen) {
     return;
@@ -646,13 +709,26 @@ function updateSessionLink(sessionId) {
   const dockLink = sessionUrl(effectiveSession);
   if (elements.sessionUrl) elements.sessionUrl.value = dockLink;
   elements.sessionOpen.href = dockLink;
+  setObsDragLink('session-drag', dockLink, 'SSN Chat');
   elements.sessionOpen.dataset.sessionId = effectiveSession;
+  // The normal OBS link and the optional classic dock keep their existing parameters.
+  const phone = new URL('../dock.html', window.location.href);
+  phone.searchParams.set('session', effectiveSession);
+  document.getElementById('phone-classic').href = phone.href + '&viewonly&hidemenu&darkmode&compact&hideshadow&scale=1.25';
+  const link = new URL('./', location.href);
+  link.searchParams.set('view', 'reader');
+  link.searchParams.set('session', effectiveSession);
+  document.getElementById('phone-open').href = link.href;
+  document.getElementById('phone-url').value = link.href;
+  updatePhoneCode();
   ['dock', 'overlay'].forEach(view => {
     const field = document.getElementById(`obs-${view}-url`);
     if (!field) return;
     const link = new URL('./index.html', window.location.href);
     link.searchParams.set('view', view);
+    if (view === 'overlay') link.searchParams.set('profile', 'standalone');
     field.value = link.toString();
+    if (view === 'overlay') setObsDragLink('standalone-drag', field.value, 'SSN Lite');
   });
 }
 
@@ -660,6 +736,7 @@ function handleOverlayToggleChange(key, checked) {
   overlayToggleState = { ...overlayToggleState, [key]: Boolean(checked) };
   storage.set(overlayToggleStorageKey, overlayToggleState);
   updateSessionLink();
+  updateSessionStatus('Copy the updated overlay link into OBS.');
 }
 
 function initOverlayToggleControls() {
@@ -673,17 +750,6 @@ function initOverlayToggleControls() {
       handleOverlayToggleChange(key, event?.target?.checked);
     });
   });
-}
-
-function setSessionIndicator(state, label) {
-  const indicator = elements.sessionIndicator;
-  if (!indicator) return;
-  indicator.dataset.state = state || 'idle';
-  indicator.title = label || `Session ${state || 'idle'}`;
-  const sr = indicator.querySelector('.sr-only');
-  if (sr) {
-    sr.textContent = label || `Session ${state || 'idle'}`;
-  }
 }
 
 function startSession(sessionId) {
@@ -707,8 +773,10 @@ function startSession(sessionId) {
 
   updateSessionLink(value);
 
-  setSessionIndicator('ready', 'Overlay link ready');
-  updateSessionStatus(previous && previous !== value ? 'Session changed. Copy the updated overlay URL into your browser source.' : 'Overlay link ready. Connect a source below, or send a test message.');
+  if (previous) {
+    if (previous !== value) updateSessionStatus('', 'info', elements.chatTestStatus);
+    updateSessionStatus(previous !== value ? 'Session changed. Copy the updated overlay link into OBS.' : 'Session ID saved.');
+  }
 
   const sessionChanged = !previous || previous !== value;
 
@@ -718,47 +786,25 @@ function startSession(sessionId) {
       message: `Session set to ${safeHtml(value)}`,
       timestamp: Date.now()
     });
-  }
-
-  if (sessionChanged) {
     notifyPluginsOfSession(value);
   }
 }
 
-function handleCopyLink() {
-  const sessionId = messenger.getSessionId() || (elements.sessionInput.value || '').trim();
-  if (!sessionId) {
-    updateSessionStatus('Start a session before copying the dock link.', 'warn');
-    return;
-  }
-  const url = sessionUrl(sessionId);
-  const safeLink = safeHtml(url);
-  if (navigator.clipboard && navigator.clipboard.writeText) {
-    navigator.clipboard.writeText(url)
-      .then(() => {
-        updateSessionStatus(
-          `Dock link copied. <a href="${safeLink}" target="_blank" rel="noopener">Open dock overlay</a>.`,
-          'success',
-          { html: true }
-        );
-      })
-      .catch(() => {
-        elements.sessionUrl?.focus();
-        elements.sessionUrl?.select();
-        updateSessionStatus(
-          `Clipboard copy failed. Use this link instead: <a href="${safeLink}" target="_blank" rel="noopener">${safeLink}</a>`,
-          'warn',
-          { html: true }
-        );
-      });
-  } else {
-    elements.sessionUrl?.focus();
-    elements.sessionUrl?.select();
-    updateSessionStatus(
-      `Copy this link manually: <a href="${safeLink}" target="_blank" rel="noopener">${safeLink}</a>`,
-      'info',
-      { html: true }
-    );
+async function handleCopyLink(button) {
+  const field = document.getElementById(button.dataset.copy);
+  const feedback = document.getElementById(button.getAttribute('aria-describedby'));
+  const value = field.value;
+  if (!value) return;
+  try {
+    await navigator.clipboard.writeText(value);
+    if (value === field.value) updateSessionStatus('Link copied.', 'success', feedback);
+  } catch (_) {
+    if (value !== field.value) return;
+    field.focus();
+    field.select();
+    field.setSelectionRange(0, value.length);
+    const hint = navigator.maxTouchPoints ? 'Touch and hold the link, then choose Copy.' : 'Link selected. Copy it with your keyboard.';
+    updateSessionStatus(hint, 'warn', feedback);
   }
 }
 
@@ -790,6 +836,10 @@ function addActivity(entry) {
     }
   }
 
+  if (reader && normalized.kind === 'event') {
+    normalized.support = eventHasDonation(normalized.payload);
+    reader.pace(normalized);
+  }
   renderActivity();
 
   if (normalized.kind === 'event') {
@@ -803,7 +853,11 @@ function normalizeActivityEntry(entry) {
     return null;
   }
 
-  const timestamp = entry.timestamp || Date.now();
+  let timestamp = entry.timestamp || Date.now();
+  if (isActivityPopoutView && (typeof timestamp !== 'number' || !Number.isFinite(new Date(timestamp).getTime()))) {
+    const parsed = typeof timestamp === 'string' ? Date.parse(timestamp) : NaN;
+    timestamp = Number.isFinite(parsed) ? parsed : Date.now();
+  }
   const kind = entry.kind || inferEntryKind(entry);
 
   if (kind === 'event') {
@@ -823,8 +877,13 @@ function normalizeActivityEntry(entry) {
       return null;
     }
 
-    const id = entry.id || payload.id || `event-${timestamp}-${Math.floor(Math.random() * 1000)}`;
     const normalizedPayload = { ...payload };
+    if (isActivityPopoutView) {
+      if (typeof payload.type !== 'string' || !payload.type) return null;
+      normalizedPayload.chatname = String(payload.chatname || '');
+      normalizedPayload.event = typeof payload.event === 'string' ? payload.event : '';
+    }
+    const id = entry.id || payload.id || (isActivityPopoutView ? 'event-' + randomSessionId() : `event-${timestamp}-${Math.floor(Math.random() * 1000)}`);
     if (!normalizedPayload.timestamp) {
       normalizedPayload.timestamp = timestamp;
     }
@@ -897,6 +956,7 @@ function shouldDisplayEntry(entry) {
     return false;
   }
   if (entry.kind === 'event') {
+    if (entry.waiting || (reader && reader.hidden(entry))) return false;
     if (activityState.filters.donationsOnly && !eventHasDonation(entry.payload)) {
       return false;
     }
@@ -910,39 +970,46 @@ function shouldDisplayEntry(entry) {
 }
 
 function renderActivity() {
-  if (!elements.activityLog) return;
-  elements.activityLog.innerHTML = '';
-
-  const visibleEntries = activityEntries.filter(shouldDisplayEntry);
-
-  if (!visibleEntries.length) {
-    const empty = document.createElement('p');
-    empty.className = 'activity-empty';
-    empty.textContent = activityState.filters.donationsOnly
-      ? 'No donations to show. Turn off Donations only to see all messages.'
-      : isActivityPopoutView
-        ? 'Waiting for messages. Keep the main Lite page open and a source connected.'
-        : 'No messages yet. Connect a source or send a test message above.';
-    elements.activityLog.appendChild(empty);
+  const log = elements.activityLog;
+  const visible = activityEntries.filter(shouldDisplayEntry);
+  if (!visible.length) {
+    const empty = elements.activityEmpty;
+    const donations = activityState.filters.donationsOnly;
+    empty.querySelector('strong').textContent = donations ? 'No donations yet' :
+      activityEntries.some(e => e.kind === 'event' && !e.waiting) ? 'Chat filtered' : 'Waiting for chat';
+    updateEmptyHint();
+    if (!log.contains(empty)) {
+      log.textContent = '';
+      log.appendChild(empty);
+    }
     return;
   }
 
-  const fragment = document.createDocumentFragment();
-  visibleEntries.forEach((entry) => {
-    if (entry.kind === 'event') {
-      fragment.appendChild(buildActivityNode(entry));
-    } else {
-      fragment.appendChild(buildStatusNode(entry));
+  // Keep existing rows mounted so incoming chat preserves selection and scroll anchoring.
+  const rows = visible.map(entry => {
+    if (!entry.node) {
+      entry.node = entry.kind === 'event' ? buildActivityNode(entry) : buildStatusNode(entry);
     }
+    return entry.node;
   });
+  const keep = new Set(rows);
+  Array.from(log.children).forEach(node => {
+    if (!keep.has(node)) node.remove();
+  });
+  rows.forEach((node, index) => {
+    if (node !== log.children[index]) log.insertBefore(node, log.children[index] || null);
+  });
+}
 
-  elements.activityLog.appendChild(fragment);
+function updateLatestButton() {
+  elements.activityLatest.hidden = elements.activityLog.scrollTop < 32;
 }
 
 function buildActivityNode(entry) {
   const payload = entry.payload || {};
-  const platformIcon = getPlatformIcon(payload.type);
-  const platformLabel = getPlatformLabel(payload.type);
+  const platform = payload.meta?.platform === 'streamlabs' ? 'streamlabs' : payload.type;
+  const platformIcon = getPlatformIcon(platform);
+  const platformLabel = getPlatformLabel(platform);
 
   const card = document.createElement('article');
   card.className = 'activity-item';
@@ -986,7 +1053,8 @@ function buildActivityNode(entry) {
   const headline = document.createElement('div');
   headline.className = 'activity-item__headline';
 
-  const name = document.createElement('span');
+  const name = document.createElement(reader && payload.chatname ? 'button' : 'span');
+  if (name.tagName === 'BUTTON') name.type = 'button';
   name.className = 'activity-item__name';
   name.textContent = payload.chatname || 'Unknown';
   if (payload.nameColor) {
@@ -1022,7 +1090,11 @@ function buildActivityNode(entry) {
     if (payload.backgroundColor) {
       messageEl.style.background = payload.backgroundColor;
     }
-    messageEl.innerHTML = sanitizeActivityHtml(payload.chatmessage);
+    if (payload.textonly === true) {
+      messageEl.textContent = payload.chatmessage;
+    } else {
+      messageEl.innerHTML = sanitizeActivityHtml(payload.chatmessage);
+    }
     body.appendChild(messageEl);
   }
 
@@ -1040,6 +1112,7 @@ function buildActivityNode(entry) {
   }
 
   card.appendChild(body);
+  if (reader) reader.decorate(card, name, entry);
   return card;
 }
 
@@ -1205,7 +1278,7 @@ function buildChipRow(payload) {
     chips.push({ className: 'activity-chip activity-chip--donation', label: amount });
   }
 
-  if (payload.bits) {
+  if (payload.bits && !chips.some(chip => chip.label === `${payload.bits} bits`)) {
     chips.push({ className: 'activity-chip activity-chip--bits', label: `${payload.bits} bits` });
   }
 
@@ -1214,7 +1287,7 @@ function buildChipRow(payload) {
   }
 
   const eventLabel = formatEventLabel(payload.event);
-  if (eventLabel && eventLabel !== 'Message' && !chips.some((chip) => chip.label === eventLabel)) {
+  if (eventLabel && eventLabel !== 'Message' && !chips.some(chip => String(chip.label).toLowerCase() === eventLabel.toLowerCase())) {
     chips.push({ className: 'activity-chip activity-chip--event', label: eventLabel });
   }
 
@@ -1226,19 +1299,7 @@ function buildChipRow(payload) {
     chips.push({ className: 'activity-chip activity-chip--flag', label: 'Private' });
   }
 
-  if (payload.vip && !chips.some((chip) => chip.label === 'VIP')) {
-    chips.push({ className: 'activity-chip activity-chip--flag', label: 'VIP' });
-  }
-
-  if (payload.badges && typeof payload.badges === 'object') {
-    Object.keys(payload.badges).forEach((flag) => {
-      const label = BADGE_FLAG_LABELS[flag];
-      if (label && !chips.some((chip) => chip.label === label)) {
-        chips.push({ className: 'activity-chip activity-chip--flag', label });
-      }
-    });
-  }
-
+  // VIP and account badges appear beside the name.
   if (!chips.length) {
     return null;
   }
@@ -1308,6 +1369,9 @@ function formatEventLabel(value) {
     resubscription: 'Resub',
     gifted: 'Gift',
     gift: 'Gift',
+    giftredemption: 'Gift membership',
+    superchat: 'Super Chat',
+    supersticker: 'Super Sticker',
     like: 'Like',
     join: 'Join',
     test: 'Test',
@@ -1355,27 +1419,48 @@ function maybeSpeak(entry) {
     return;
   }
 
+  if (reader && reader.hidden(entry)) return;
+  if (reader && reader.visibleOnly()) {
+    if (activityState.filters.donationsOnly && !entry.support) return;
+    if (entry.waiting) {
+      entry.pendingSpeech = true;
+      return;
+    }
+  }
   const text = buildSpeechText(entry.payload);
   if (!text) {
     return;
   }
 
+  if (speak(text)) activityState.lastSpokenId = entry.id;
+}
+
+function speak(text, onError) {
   try {
     const utterance = new SpeechSynthesisUtterance(text);
     utterance.rate = 1;
     utterance.pitch = 1;
+    if (reader) reader.tune(utterance);
+    if (onError) utterance.onerror = event => {
+      if (event.error !== 'interrupted' && event.error !== 'canceled') onError();
+    };
     window.speechSynthesis.speak(utterance);
-    activityState.lastSpokenId = entry.id;
+    return true;
   } catch (err) {
+    if (onError) onError();
     console.warn('Speech synthesis failed', err);
   }
+}
+
+function chatText(payload) {
+  return payload.textonly === true ? String(payload.chatmessage || '') : toPlainText(payload.chatmessage);
 }
 
 function buildSpeechText(payload) {
   if (!payload) {
     return '';
   }
-  const name = payload.chatname || 'Someone';
+  const name = reader && !reader.includeNames() ? 'Someone' : payload.chatname || 'Someone';
   if (payload.hasDonation) {
     return `${name} sent a donation: ${payload.hasDonation}.`;
   }
@@ -1391,7 +1476,8 @@ function buildSpeechText(payload) {
     return `${name} membership: ${payload.membership}.`;
   }
   if (payload.chatmessage) {
-    const message = toPlainText(payload.chatmessage).trim();
+    const message = chatText(payload).trim();
+    if (reader && !reader.includeNames()) return message;
     if (message) {
       return `${name} said: ${message}`;
     }
@@ -1417,7 +1503,8 @@ function clearActivity() {
       console.warn('Failed to cancel speech synthesis', err);
     }
   }
-  renderActivity();
+  if (reader) reader.jump();
+  else renderActivity();
 }
 
 function setDonationsOnly(enabled, { persist = true } = {}) {
@@ -1428,11 +1515,15 @@ function setDonationsOnly(enabled, { persist = true } = {}) {
   if (elements.activityFilterDonations) {
     elements.activityFilterDonations.checked = activityState.filters.donationsOnly;
   }
-  renderActivity();
+  if (reader) {
+    document.getElementById('reader-donations').checked = activityState.filters.donationsOnly;
+    reader.jump();
+  } else renderActivity();
 }
 
 function setTtsEnabled(enabled, { persist = true } = {}) {
   const intended = Boolean(enabled);
+  if (reader) reader.syncSpeech(intended && speechSupported);
   if (!speechSupported) {
     activityState.ttsEnabled = false;
     if (elements.activityToggleTts) {
@@ -1462,45 +1553,6 @@ function setTtsEnabled(enabled, { persist = true } = {}) {
   }
 }
 
-function toggleActivityMenu(forceState) {
-  if (!elements.activityMenuToggle || !elements.activityMenu) {
-    return;
-  }
-  const expanded = elements.activityMenuToggle.getAttribute('aria-expanded') === 'true';
-  const next = typeof forceState === 'boolean' ? forceState : !expanded;
-  elements.activityMenuToggle.setAttribute('aria-expanded', String(next));
-  elements.activityMenu.hidden = !next;
-
-  if (next) {
-    document.addEventListener('mousedown', handleGlobalMenuClose, { capture: true });
-    document.addEventListener('keydown', handleMenuKeydown);
-    const firstItem = elements.activityMenu.querySelector('[role="menuitem"]');
-    const focusTarget = firstItem || elements.activityMenu;
-    focusTarget?.focus({ preventScroll: true });
-  } else {
-    document.removeEventListener('mousedown', handleGlobalMenuClose, { capture: true });
-    document.removeEventListener('keydown', handleMenuKeydown);
-  }
-}
-
-function handleGlobalMenuClose(event) {
-  if (!elements.activityMenu || !elements.activityMenuToggle) {
-    return;
-  }
-  if (elements.activityMenu.contains(event.target) || elements.activityMenuToggle.contains(event.target)) {
-    return;
-  }
-  toggleActivityMenu(false);
-}
-
-function handleMenuKeydown(event) {
-  if (event.key === 'Escape' && elements.activityMenuToggle?.getAttribute('aria-expanded') === 'true') {
-    event.preventDefault();
-    toggleActivityMenu(false);
-    elements.activityMenuToggle?.focus({ preventScroll: true });
-  }
-}
-
 function isFullscreenActive() {
   if (document.fullscreenElement) {
     return document.fullscreenElement === elements.activitySection;
@@ -1516,7 +1568,8 @@ function updateFullscreenControl() {
   const active = isFullscreenActive();
   target.setAttribute('aria-pressed', String(active));
   target.dataset.state = active ? 'exit' : 'enter';
-  target.textContent = active ? 'Exit full screen' : 'Full screen';
+  target.title = active ? 'Exit full screen' : 'Full screen';
+  target.setAttribute('aria-label', target.title);
 }
 
 async function toggleActivityFullscreen() {
@@ -1571,11 +1624,11 @@ function openActivityPopout() {
     const popupUrl = new URL(window.location.href);
     popupUrl.searchParams.set('focus', 'activity');
     popupUrl.searchParams.set('view', 'activity');
+    popupUrl.searchParams.set('session', messenger.getSessionId());
     window.open(popupUrl.toString(), '_blank', 'width=480,height=720,resizable=yes,scrollbars=yes');
   } catch (err) {
     console.warn('Unable to open activity pop-out', err);
   }
-  toggleActivityMenu(false);
 }
 
 function applyObsDockLayout() {
@@ -1584,15 +1637,12 @@ function applyObsDockLayout() {
   }
   document.body.classList.add('obs-dock');
 
-  const hideSelectors = ['.masthead', '.mobile-nav'];
-  hideSelectors.forEach((selector) => {
-    document.querySelectorAll(selector).forEach((node) => {
-      node.setAttribute('aria-hidden', 'true');
-      node.hidden = true;
-    });
-  });
-
-  // A custom dock is also a configuration surface; keep session options usable.
+  document.querySelector('.masthead').hidden = true;
+  document.querySelector('[data-mobile-nav-target=sources] span').textContent = 'Setup';
+  document.querySelector('[data-mobile-nav-target=session]').hidden = true;
+  document.getElementById('dock-overlay').hidden = false;
+  document.querySelector('.obs-custom-dock summary').textContent = 'OBS dock URL';
+  document.getElementById('obs-tip').textContent = 'Paste this link into an OBS Browser Source.';
 
   const sourcesFootnote = document.querySelector('.sources__footnote');
   if (sourcesFootnote) {
@@ -1607,7 +1657,7 @@ function applyActivityPopoutLayout() {
   }
   document.body.classList.add('activity-popout');
 
-  ['.masthead', '#session', '#sources', '.mobile-nav'].forEach((selector) => {
+  ['.masthead', '.setup', '.mobile-nav'].forEach((selector) => {
     document.querySelectorAll(selector).forEach((node) => {
       node.setAttribute('aria-hidden', 'true');
       node.hidden = true;
@@ -1618,14 +1668,6 @@ function applyActivityPopoutLayout() {
     elements.activityPopout.hidden = true;
     elements.activityPopout.setAttribute('aria-hidden', 'true');
   }
-  if (elements.activityMenuToggle) {
-    elements.activityMenuToggle.hidden = true;
-    elements.activityMenuToggle.setAttribute('aria-hidden', 'true');
-  }
-  if (elements.activityMenu) {
-    elements.activityMenu.hidden = true;
-  }
-
   const layout = document.querySelector('main.layout');
   if (layout) {
     layout.setAttribute('data-view', 'activity');
@@ -1636,7 +1678,8 @@ function applyActivityPopoutLayout() {
     heading.textContent = 'Activity Feed';
   }
 
-  document.title = 'Social Stream Ninja Lite - Activity Feed';
+  document.getElementById('reader-status').hidden = false;
+  document.title = isPhoneReader ? 'Phone Chat | Social Stream Ninja Lite' : 'Social Stream Ninja Lite - Activity Feed';
 }
 
 function pickRandom(list) {
@@ -1663,8 +1706,7 @@ function createTestMessage() {
   const fallbackCandidate = {
     type: 'twitch',
     chatname: 'Test User',
-    chatmessage: 'Hello from Social Stream test message!',
-    event: 'message'
+    chatmessage: 'Hello from Social Stream test message!'
   };
 
   const source = candidate && typeof candidate === 'object' ? { ...candidate } : {};
@@ -1679,13 +1721,14 @@ function createTestMessage() {
       : baseCandidate.hasDonation
         ? baseCandidate.donationAmount || ''
         : '';
-  const event = baseCandidate.event || (bits ? 'bits' : donationText ? 'donation' : 'message');
 
   const rawData = {
     ...(baseCandidate.raw && typeof baseCandidate.raw === 'object' ? baseCandidate.raw : {}),
     test: true
   };
 
+  // The dock skips events by default. Keep explicit preset events, but
+  // don't label ordinary test chat or tips as announcements.
   const message = {
     ...baseCandidate,
     id: baseCandidate.id || `test-${now}-${Math.floor(Math.random() * 1000)}`,
@@ -1695,13 +1738,13 @@ function createTestMessage() {
     chatmessage: baseCandidate.chatmessage || '',
     chatimg: baseCandidate.chatimg || '',
     timestamp: now,
-    event,
     // textonly=true carries literal chatmessage text: do not HTML-parse/encode it or add emotes. HTML mode uses the provider/adapter safety boundary; Lite bypasses background.js.
     textonly: Boolean(baseCandidate.textonly),
     raw: rawData
   };
 
   if (bits) {
+    if (!message.event) message.event = 'bits';
     message.bits = bits;
     if (!donationText) {
       message.hasDonation = `${bits} bit${bits === 1 ? '' : 's'}`;
@@ -1808,6 +1851,10 @@ function collectRelayPayloads(input) {
 }
 
 function handleRelayMessage(message) {
+  if (reader && message.sendData && message.sendData.overlayNinja && message.sendData.overlayNinja.delete) {
+    removeActivityMessage(message.sendData.overlayNinja.delete);
+    return;
+  }
   const payloads = collectRelayPayloads(message);
   if (!payloads.length) {
     return;
@@ -1818,6 +1865,10 @@ function handleRelayMessage(message) {
       return;
     }
 
+    if (isActivityPopoutView && payload.delete) {
+      if (payload.delete.id != null) removeActivityMessage(payload.delete);
+      return;
+    }
     debugActivityTrace('Relay payload received', sanitizePayloadForDebug(payload));
 
     addActivity({
@@ -1830,26 +1881,92 @@ function handleRelayMessage(message) {
   });
 }
 
-function handleSendTestMessage() {
+let chatTestTimer;
+let overlayTestTimer;
+function handleSendTestMessage(target = elements.sessionStatus) {
   if (!messenger.getSessionId()) {
     updateSessionStatus('Start a session before sending a test message.', 'warn');
     return;
   }
 
   const message = createTestMessage();
-  messenger.send(message);
+  if (isStandaloneOverlay) {
+    messenger.send(message);
+    return;
+  }
+
   handleRelayMessage(message);
-
-  addActivity({
-    plugin: 'system',
-    message: `Sent test message (${message.type || 'test'})`,
-    detail: message,
-    timestamp: Date.now()
+  clearTimeout(chatTestTimer);
+  updateSessionStatus('', 'info', elements.chatTestStatus);
+  // A later test, copy or settings change owns its own feedback.
+  target.dataset.testId = message.id;
+  messenger.send(message, state => {
+    if (target.dataset.testId !== message.id) return;
+    if (state === 'waiting') {
+      updateSessionStatus('Waiting for a connection. Check that your overlay is open.', 'info', target);
+      target.dataset.testId = message.id;
+    } else if (state === 'expired') {
+      updateSessionStatus('Local preview only. Open your overlay and test again.', 'warn', target);
+      if (target === elements.chatTestStatus) {
+        chatTestTimer = setTimeout(() => updateSessionStatus('', 'info', target), 6000);
+      }
+    } else {
+      if (target === elements.chatTestStatus) {
+        updateSessionStatus('', 'info', target);
+        return;
+      }
+      updateSessionStatus('Test sent. Check your overlay.');
+      target.dataset.testId = message.id;
+      clearTimeout(overlayTestTimer);
+      overlayTestTimer = setTimeout(() => {
+        if (target.dataset.testId === message.id) {
+          updateSessionStatus('No confirmation. Check the preview or copy a new overlay link.', 'warn');
+        }
+      }, 10000);
+    }
   });
+}
 
-  updateSessionStatus(messenger.ready
-    ? 'Test message sent. Check the open overlay to confirm delivery.'
-    : 'Test message queued while the relay loads. Keep this page open and check the overlay.', 'info');
+function updateEmptyHint() {
+  const text = elements.activityEmpty.querySelector('p');
+  const test = elements.activityEmpty.querySelector('#chat-test');
+  test.hidden = isActivityPopoutView || isStandaloneOverlay || activityState.filters.donationsOnly;
+  let hint = 'Connect a source or test your overlay.';
+  if (activityState.filters.donationsOnly) hint = 'Turn off Donations only to see all messages.';
+  else if (isPhoneReader) hint = messenger.getSessionId() ? 'Keep Lite open on your other device.' : 'Scan the phone QR code in Lite to connect.';
+  else if (isActivityPopoutView) hint = 'Keep the main Lite page open with a source connected.';
+  else if (plugins.some(plugin => plugin.state === 'connected')) hint = 'New messages will appear here.';
+  else if (plugins.some(plugin => plugin.state === 'waiting')) hint = 'Chat will start when you go live.';
+  if (activityEntries.some(e => e.kind === 'event' && !e.waiting) && !activityState.filters.donationsOnly) {
+    hint = 'Check Filters in Chat settings.';
+    test.hidden = true;
+  }
+  if (text.textContent !== hint) text.textContent = hint;
+}
+
+function updateSourceCount() {
+  updateEmptyHint();
+  const connected = plugins.filter(plugin => plugin.state === 'connected');
+  const status = document.getElementById('chat-sources');
+  const errors = plugins.filter(plugin => plugin.state === 'error').length;
+  if (navigator.onLine === false) {
+    elements.sourceCount.classList.remove('has-connections');
+    status.classList.add('has-error');
+    status.textContent = elements.sourceCount.textContent = 'Offline';
+    return;
+  }
+  status.classList.toggle('has-error', errors > 0);
+  status.textContent = errors ? errors + (errors === 1 ? ' error' : ' errors')
+    : connected.length ? connected.length + ' connected'
+    : plugins.some(plugin => plugin.state === 'waiting') ? 'Waiting for live'
+    : plugins.some(plugin => plugin.state === 'connecting') ? 'Connecting' : 'Add source';
+  elements.sourceCount.classList.toggle('has-connections', connected.length > 0);
+  elements.sourceCount.textContent = `${connected.length} connected`;
+}
+
+function handleSourceStatus({ kind = 'debug', plugin, state }) {
+  updateSourceCount();
+  addActivity({ kind, plugin, message: `Status changed: ${state}`, timestamp: Date.now() });
 }
 
 function notifyPluginsOfSession(sessionId) {
@@ -1880,7 +1997,7 @@ function createYoutubePluginInstance(useStreaming) {
     icon: '../sources/images/youtube.png',
     debug: debugEnabled,
     onActivity: addActivity,
-    onStatus: ({ kind = 'debug', plugin, state }) => addActivity({ kind, plugin, message: `Status changed: ${state}`, timestamp: Date.now() }),
+    onStatus: handleSourceStatus,
     autoConnect: true,
     controls: { connect: true, disconnect: true },
     useStreaming,
@@ -1895,31 +2012,111 @@ function rebuildPluginMap() {
   });
 }
 
+const extraSources = {
+  tiktok: TikTokPlugin,
+  streamlabs: StreamlabsPlugin,
+  socialstreamchat: SocialStreamChatPlugin,
+  nostr: NostrPlugin,
+  irc: IrcPlugin
+};
+const selectedSources = new Set(Object.keys(extraSources).filter(id => storage.get('sources.' + id, false)));
+
+function createExtraSource(id) {
+  const Source = extraSources[id];
+  return new Source({
+    id, name: PLATFORM_LABEL_MAP[id], icon: PLATFORM_ICON_MAP[id],
+    messenger, onActivity: addActivity, onStatus: handleSourceStatus,
+    debug: debugEnabled, publicChat: true,
+    onDelete: isStandaloneOverlay ? null : removeActivityMessage,
+    autoConnect: selectedSources.has(id) && (isStandaloneOverlay || isObsDockView) &&
+      storage.get('obs.' + id + 'AutoConnect', false) === true
+  });
+}
+
+function renderSourceChoices() {
+  const picker = document.getElementById('add-source');
+  const list = document.getElementById('source-choices');
+  list.textContent = '';
+  Object.keys(extraSources).forEach(id => {
+    if (selectedSources.has(id)) return;
+    const button = document.createElement('button');
+    button.className = 'btn btn--ghost';
+    button.type = 'button';
+    const image = document.createElement('img');
+    image.src = PLATFORM_ICON_MAP[id];
+    image.alt = '';
+    button.append(image, id === 'tiktok' ? 'TikTok (proxy)' : PLATFORM_LABEL_MAP[id]);
+    button.addEventListener('click', () => {
+      const plugin = pluginMap.get(id) || createExtraSource(id);
+      if (!pluginMap.has(id)) plugins.push(plugin);
+      selectedSources.add(id);
+      storage.set('sources.' + id, true);
+      picker.open = false;
+      mountAllPlugins();
+      plugin.toggleSettings(true);
+      plugin.settingsNode.querySelector('input').focus();
+    });
+    list.appendChild(button);
+  });
+  picker.hidden = !list.childElementCount;
+}
+
 function mountAllPlugins() {
   rebuildPluginMap();
   if (!elements.sourceList) {
     return;
   }
   elements.sourceList.innerHTML = '';
+  updateSourceCount();
   plugins.forEach((plugin) => {
     plugin.mount(elements.sourceList);
-    if (plugin.id === 'kick' && !plugin.settingsNode.querySelector('[data-obs-kick-auto]')) {
+    const id = plugin.id;
+    const extra = Boolean(extraSources[id]);
+    if (extra) plugin.card.hidden = !selectedSources.has(id);
+    if (plugin.card.hidden || plugin.settingsNode.querySelector('.source-remove, [data-obs-kick-auto], [data-browser-auto]')) return;
+    const inObs = isObsDockView || isStandaloneOverlay;
+    const autoKey = (inObs ? 'obs.' : 'browser.') + id + 'AutoConnect';
+    if (id === 'kick' || (extra && id !== 'streamlabs')) {
       const label = document.createElement('label');
       label.className = 'checkbox';
       const input = document.createElement('input');
       input.type = 'checkbox';
-      input.dataset.obsKickAuto = '';
-      input.checked = storage.get('obs.kickAutoConnect', false) === true;
-      input.addEventListener('change', () => storage.set('obs.kickAutoConnect', input.checked));
-      label.append(input, document.createTextNode('Reconnect this Kick channel automatically in OBS modes'));
+      if (!inObs) input.dataset.browserAuto = id;
+      else if (id === 'kick') input.dataset.obsKickAuto = '';
+      label.title = 'Reconnect ' + plugin.name + (inObs
+        ? ' when this OBS dock or standalone overlay opens.'
+        : ' when Lite opens in this browser.');
+      input.checked = storage.get(autoKey, false) === true;
+      input.addEventListener('change', () => storage.set(autoKey, input.checked));
+      label.append(input, inObs ? 'Reconnect in OBS' : 'Reconnect on open');
       plugin.settingsNode.appendChild(label);
     }
+    if (extra) {
+      const remove = document.createElement('button');
+      remove.type = 'button';
+      remove.className = 'icon-button source-remove';
+      remove.textContent = 'Remove source';
+      remove.addEventListener('click', () => {
+        plugin.handleDisconnect();
+        selectedSources.delete(id);
+        storage.remove('sources.' + id);
+        storage.remove('obs.' + id + 'AutoConnect');
+        storage.remove('browser.' + id + 'AutoConnect');
+        plugins = plugins.filter(item => item !== plugin);
+        mountAllPlugins();
+        document.querySelector('#add-source summary').focus();
+      });
+      plugin.settingsNode.appendChild(remove);
+    }
   });
+  renderSourceChoices();
 }
 
 function swapYoutubePlugin(useStreaming) {
   const previous = pluginMap.get('youtube');
+  const recentMessages = previous?.recentMessages;
   const sessionId = messenger.getSessionId();
+  const optionsOpen = previous && previous.settingsNode && !previous.settingsNode.hidden;
 
   if (previous) {
     try {
@@ -1931,9 +2128,15 @@ function swapYoutubePlugin(useStreaming) {
 
   const remaining = plugins.filter((plugin) => plugin.id !== 'youtube');
   const next = createYoutubePluginInstance(useStreaming);
+  if (recentMessages) next.recentMessages = recentMessages;
+  if (previous && previous.manualId) next.manualId = previous.manualId;
 
   plugins = [next, ...remaining];
   mountAllPlugins();
+  if (optionsOpen) {
+    next.toggleSettings(true);
+    next.streamingToggleInput.focus({ preventScroll: true });
+  }
 
   addActivity({
     plugin: 'youtube',
@@ -1946,65 +2149,140 @@ function swapYoutubePlugin(useStreaming) {
   }
 }
 
-function initMobileNav() {
-  const buttons = elements.mobileNavButtons || [];
-  if (!buttons.length) return;
-
-  const sections = new Map();
-  let activeId = null;
-
-  const setActive = (id) => {
-    if (!id || activeId === id) return;
-    activeId = id;
-    buttons.forEach((button) => {
-      const match = button.dataset.mobileNavTarget === id;
-      button.classList.toggle('is-active', match);
-      button.setAttribute('aria-pressed', String(match));
-      if (match) {
-        button.setAttribute('aria-current', 'page');
-      } else {
-        button.removeAttribute('aria-current');
-      }
-    });
-  };
-
-  buttons.forEach((button) => {
-    const targetId = button.dataset.mobileNavTarget;
-    if (!targetId) return;
-    const section = document.getElementById(targetId);
-    if (!section) return;
-    sections.set(targetId, section);
-
-    button.addEventListener('click', () => {
-      setActive(targetId);
-      section.scrollIntoView({
-        behavior: prefersReducedMotion ? 'auto' : 'smooth',
-        block: 'start'
-      });
-    });
+function initReadingControls() {
+  if (isStandaloneOverlay) {
+    document.getElementById('activity-size').hidden = true;
+    return;
+  }
+  const size = document.getElementById('activity-size');
+  const large = storage.get('activity.largeText', false) === true;
+  elements.activitySection.classList.toggle('large-text', large);
+  size.setAttribute('aria-pressed', String(large));
+  size.addEventListener('click', () => {
+    const enabled = elements.activitySection.classList.toggle('large-text');
+    size.setAttribute('aria-pressed', String(enabled));
+    storage.set('activity.largeText', enabled);
   });
 
-  if (!sections.size) return;
-
-  const defaultTarget = buttons.find((button) => sections.has(button.dataset.mobileNavTarget));
-  if (defaultTarget) {
-    setActive(defaultTarget.dataset.mobileNavTarget);
+  if (isObsDockView || (isActivityPopoutView && !isPhoneReader) || !navigator.wakeLock || !navigator.wakeLock.request) return;
+  const control = document.getElementById('keep-awake');
+  const status = document.getElementById('wake-status');
+  control.parentElement.hidden = false;
+  control.checked = storage.get('browser.keepAwake', false) === true;
+  const wake = document.getElementById('reader-wake');
+  wake.parentElement.hidden = false;
+  wake.checked = control.checked;
+  wake.onchange = () => {
+    control.checked = wake.checked;
+    control.dispatchEvent(new Event('change'));
+  };
+  control.addEventListener('change', () => { wake.checked = control.checked; });
+  let lock = null;
+  let requesting = false;
+  function release() {
+    if (lock) lock.release().catch(() => {});
+    lock = null;
   }
-
-  if ('IntersectionObserver' in window) {
-    const observer = new IntersectionObserver((entries) => {
-      entries.forEach((entry) => {
-        if (entry.isIntersecting && entry.target.id) {
-          setActive(entry.target.id);
-        }
+  function unavailable() {
+    wake.checked = control.checked = false;
+    if (isPhoneReader || !document.getElementById('reader-sheet').hidden) {
+      wake.parentElement.after(status);
+    } else control.parentElement.after(status);
+    storage.remove('browser.keepAwake');
+    updateSessionStatus('Could not keep the screen awake. Check your device settings.', 'warn', status);
+  }
+  async function sync() {
+    if (!control.checked || document.hidden) {
+      release();
+      return;
+    }
+    if (lock || requesting) return;
+    requesting = true;
+    try {
+      const next = await navigator.wakeLock.request('screen');
+      lock = next;
+      if (!control.checked || document.hidden) {
+        release();
+        return;
+      }
+      storage.set('browser.keepAwake', true);
+      next.addEventListener('release', () => {
+        if (lock !== next) return;
+        lock = null;
+        if (!document.hidden && control.checked) unavailable();
       });
-    }, {
-      rootMargin: '-20% 0px -55% 0px',
-      threshold: 0.25
-    });
-
-    sections.forEach((section) => observer.observe(section));
+    } catch (_) {
+      if (control.checked && !document.hidden) unavailable();
+    } finally {
+      requesting = false;
+    }
   }
+  control.addEventListener('change', () => {
+    status.hidden = true;
+    if (!control.checked) storage.remove('browser.keepAwake');
+    sync();
+  });
+  document.addEventListener('visibilitychange', sync);
+  window.addEventListener('pagehide', release);
+  window.addEventListener('pageshow', sync);
+  sync();
+}
+
+function initMobileNav() {
+  if (isActivityPopoutView || isStandaloneOverlay) return;
+  const narrow = window.matchMedia('(max-width: 820px), (pointer: coarse) and (max-height: 500px) and (max-width: 1000px)');
+  const key = isObsDockView ? 'obs.showChat' : 'browser.showChat';
+  const signingIn = url.searchParams.has('state') || url.hash.includes('access_token=');
+  const startChat = !signingIn && (focusParam === 'activity' || storage.get(key, false) === true);
+  function linkedPanel() {
+    if (isObsDockView) return '';
+    if (location.hash === '#sources') return 'sources';
+    if (location.hash === '#session' || location.hash === '#session-test') return 'session';
+    return '';
+  }
+  let panel = linkedPanel() || (startChat ? 'activity' : 'sources');
+  const positions = {};
+  function showPanel(id) {
+    document.body.dataset.panel = id;
+    elements.mobileNavButtons.forEach(button => {
+      const current = button.dataset.mobileNavTarget === id;
+      button.classList.toggle('is-active', current);
+      button.setAttribute('aria-pressed', String(current));
+    });
+  }
+  function select(id) {
+    if (panel !== id) positions[panel] = window.scrollY;
+    else positions[id] = 0;
+    if (linkedPanel() && panel !== id) {
+      history.replaceState(history.state, '', location.pathname + location.search);
+    }
+    panel = id;
+    showPanel(id);
+    storage.set(key, id === 'activity');
+    window.scrollTo(0, positions[id] || 0);
+    if (id === 'activity') updateLatestButton();
+  }
+  elements.mobileNavButtons.forEach(button => {
+    button.addEventListener('click', () => select(button.dataset.mobileNavTarget));
+  });
+  document.getElementById('chat-sources').addEventListener('click', async () => {
+    if (isFullscreenActive()) await toggleActivityFullscreen();
+    select('sources');
+  });
+  function layout() {
+    document.body.classList.toggle('panel-layout', narrow.matches);
+    showPanel(panel);
+  }
+  // Keep quick-start links on the right panel after a resize or a history jump.
+  window.addEventListener('hashchange', () => {
+    const linked = linkedPanel();
+    if (!linked) return;
+    panel = linked;
+    showPanel(panel);
+    if (narrow.matches) document.getElementById(location.hash.slice(1)).scrollIntoView({ block: 'nearest' });
+  });
+  narrow.addListener(layout);
+  layout();
 }
 
 async function processOAuthCallback(pluginMap) {
@@ -2014,7 +2292,7 @@ async function processOAuthCallback(pluginMap) {
     const plugin = provider ? pluginMap.get(provider) : null;
 
     if (!plugin) {
-      updateSessionStatus('Received OAuth response for unknown provider.', 'warn');
+      updateSessionStatus('Received OAuth response for unknown provider.', 'warn', document.getElementById('source-notice'));
       return true;
     }
 
@@ -2027,7 +2305,7 @@ async function processOAuthCallback(pluginMap) {
       });
     } catch (err) {
       console.error('OAuth handling failed', err);
-      updateSessionStatus(err.message || 'OAuth handling failed.', 'warn');
+      updateSessionStatus(err.message || 'OAuth handling failed.', 'warn', document.getElementById('source-notice'));
     }
 
     return true;
@@ -2059,37 +2337,46 @@ function setOverlaySetup(open) {
   document.body.classList.toggle('overlay-setup', open);
   document.getElementById('overlay-setup-bar').hidden = !open;
   if (!open) {
+    window.scrollTo(0, 0);
+    elements.activityLog.scrollTop = 0;
     storage.set('obs.overlayConfigured', true);
   }
   renderActivity();
 }
 
 function init() {
+  document.addEventListener('keydown', event => {
+    if (event.key !== 'Escape' || event.repeat) return;
+    if (reader && !document.getElementById('reader-sheet').hidden) {
+      event.preventDefault();
+      reader.close();
+    } else if (activityState.fallbackFullscreen) {
+      event.preventDefault();
+      toggleActivityFullscreen();
+    } else if (isStandaloneOverlay && !document.fullscreenElement) {
+      event.preventDefault();
+      setOverlaySetup(!document.body.classList.contains('overlay-setup'));
+    }
+  });
   if (isStandaloneOverlay) {
     document.body.classList.add('standalone-overlay');
     const configured = storage.get('obs.overlayConfigured', false) === true;
     setOverlaySetup(!configured);
     document.getElementById('overlay-show').addEventListener('click', () => setOverlaySetup(false));
-    document.getElementById('overlay-test').addEventListener('click', handleSendTestMessage);
-    document.addEventListener('keydown', event => {
-      if (event.key === 'Escape' && !event.repeat) {
-        event.preventDefault();
-        setOverlaySetup(!document.body.classList.contains('overlay-setup'));
-      }
-    });
+    document.getElementById('overlay-test').addEventListener('click', () => handleSendTestMessage());
   }
-  ['obs-dock-url', 'obs-overlay-url'].forEach(id => {
-    document.getElementById(id)?.addEventListener('click', event => event.target.select());
+  document.querySelectorAll('[data-copy]').forEach(button => {
+    const field = document.getElementById(button.dataset.copy);
+    field.addEventListener('click', () => field.select());
+    button.addEventListener('click', () => handleCopyLink(button));
   });
-  setSessionIndicator('idle', 'Session idle');
+  initOverlayShortcuts();
   initOverlayToggleControls();
   document.addEventListener('fullscreenchange', handleFullscreenChange);
-  elements.dockFrame.addEventListener('load', () => {
-    if (messenger.getSessionId()) {
-      const sessionId = messenger.getSessionId();
-      setSessionIndicator('ready', 'Relay page loaded; check your overlay to confirm delivery');
-      updateSessionLink(sessionId);
-    }
+  elements.activityLog.addEventListener('scroll', updateLatestButton, { passive: true });
+  elements.activityLatest.addEventListener('click', () => {
+    elements.activityLog.scrollTop = 0;
+    elements.activityLog.focus({ preventScroll: true });
   });
 
   elements.sessionInput.addEventListener('keydown', (event) => {
@@ -2103,10 +2390,12 @@ function init() {
     elements.quickStart.open = storage.get('guide.quickStartOpen', true) !== false;
     elements.quickStart.addEventListener('toggle', () => storage.set('guide.quickStartOpen', elements.quickStart.open));
   }
-  elements.sessionUrl?.addEventListener('click', () => elements.sessionUrl.select());
   elements.sessionApply.addEventListener('click', () => startSession());
-  elements.sessionCopy.addEventListener('click', () => handleCopyLink());
   elements.sessionTest?.addEventListener('click', () => handleSendTestMessage());
+  elements.activityEmpty.querySelector('#chat-test').addEventListener('click', () => {
+    handleSendTestMessage(elements.chatTestStatus || elements.sessionStatus);
+    elements.activityLog.focus({ preventScroll: true });
+  });
   elements.activityClear.addEventListener('click', clearActivity);
   elements.activityFilterDonations?.addEventListener('change', (event) => {
     const target = event.target;
@@ -2117,7 +2406,6 @@ function init() {
     setTtsEnabled(Boolean(target && target.checked));
   });
   elements.activityFullscreen?.addEventListener('click', () => toggleActivityFullscreen());
-  elements.activityMenuToggle?.addEventListener('click', () => toggleActivityMenu());
   elements.activityPopout?.addEventListener('click', openActivityPopout);
 
   if (elements.sessionToggle && elements.sessionAdvanced) {
@@ -2126,12 +2414,7 @@ function init() {
       const next = !expanded;
       elements.sessionToggle.setAttribute('aria-expanded', String(next));
       elements.sessionAdvanced.hidden = !next;
-      if (next && elements.sessionInput) {
-        window.requestAnimationFrame(() => {
-          elements.sessionInput.focus();
-          elements.sessionInput.select();
-        });
-      }
+      if (next) overlayToggleInputs.transparent.focus();
     });
   }
 
@@ -2144,18 +2427,29 @@ function init() {
     elements.sessionTest.disabled = !storedSession;
   }
 
+  if (!isStandaloneOverlay) {
+    reader = initReader({
+      section: elements.activitySection, entries: activityEntries, render: renderActivity, getText: chatText,
+      getPlatform: getPlatformLabel, isPhone: isPhoneReader, setDonations: setDonationsOnly, setTts: setTtsEnabled,
+      clear: clearActivity, speechSupported, speak, maybeSpeak
+    });
+  }
   const storedDonationsOnly = storage.get(donationsFilterKey, false);
   setDonationsOnly(Boolean(storedDonationsOnly), { persist: false });
 
   const storedTtsEnabled = storage.get(ttsEnabledKey, false);
   setTtsEnabled(Boolean(storedTtsEnabled), { persist: false });
   if (!speechSupported && elements.activityToggleTts) {
-    elements.activityToggleTts.title = 'Text-to-speech is not supported in this browser.';
+    elements.activityToggleTts.parentElement.title = 'Text-to-speech is not supported in this browser.';
   }
 
   updateFullscreenControl();
 
   if (!isActivityPopoutView) {
+    const picker = document.getElementById('add-source');
+    picker.addEventListener('toggle', () => {
+      if (picker.open) picker.scrollIntoView({ block: 'nearest' });
+    });
     plugins = [
 
       createYoutubePluginInstance(youtubeStreamingEnabled),
@@ -2166,7 +2460,7 @@ function init() {
         icon: '../sources/images/twitch.png',
         debug: debugEnabled,
         onActivity: addActivity,
-        onStatus: ({ kind = 'debug', plugin, state }) => addActivity({ kind, plugin, message: `Status changed: ${state}`, timestamp: Date.now() }),
+        onStatus: handleSourceStatus,
         autoConnect: true,
         controls: { connect: true, disconnect: true }
       }),
@@ -2177,16 +2471,13 @@ function init() {
         debug: debugEnabled,
         autoConnect: (isStandaloneOverlay || isObsDockView) && storage.get('obs.kickAutoConnect', false) === true && Boolean(storage.get('kick.channel', '')),
         onActivity: addActivity,
-        onStatus: ({ plugin, state }) => addActivity({ kind: 'debug', plugin, message: `Status changed: ${state}`, timestamp: Date.now() })
+        onStatus: handleSourceStatus
       }),
-      new TikTokPlugin({
-        messenger,
-        icon: '../sources/images/tiktok.png',
-        debug: debugEnabled,
-        onActivity: addActivity,
-        onStatus: ({ plugin, state }) => addActivity({ kind: 'debug', plugin, message: `Status changed: ${state}`, timestamp: Date.now() })
-      })
+      createExtraSource('tiktok')
     ];
+    selectedSources.forEach(id => {
+      if (id !== 'tiktok') plugins.push(createExtraSource(id));
+    });
     if (FACEBOOK_ENABLED) {
       plugins.push(new FacebookPlugin({
         messenger,
@@ -2194,7 +2485,7 @@ function init() {
         debug: debugEnabled,
         autoConnect: true,
         onActivity: addActivity,
-        onStatus: ({ plugin, state }) => addActivity({ kind: 'debug', plugin, message: `Status changed: ${state}`, timestamp: Date.now() })
+        onStatus: handleSourceStatus
       }));
     }
     mountAllPlugins();
@@ -2202,14 +2493,44 @@ function init() {
     plugins = [];
   }
 
-  startSession(storedSession);
+  if (isActivityPopoutView) {
+    // Older desktop pop-outs used the browser's saved session. Phone links always specify one.
+    const session = (url.searchParams.get('session') || (isPhoneReader ? '' : storedSession)).trim();
+    if (session) messenger.setSessionId(session);
+    else document.getElementById('reader-status').textContent = 'No session';
+    updateEmptyHint();
+  } else startSession(storedSession);
+  // Browser opt-in applies once per page load, never when editing the session ID.
+  if (!isObsDockView && !isStandaloneOverlay) {
+    document.querySelectorAll('[data-browser-auto]:checked').forEach(toggle => {
+      const plugin = pluginMap.get(toggle.dataset.browserAuto);
+      if (plugin.id === 'kick') plugin.connectSavedChannel();
+      else if (plugin.shouldAutoConnect()) plugin.handleConnect();
+    });
+  }
   if (!isActivityPopoutView) {
     processOAuthCallback(pluginMap).catch((err) => {
       console.error('OAuth processing failed', err);
-      updateSessionStatus(err.message || 'OAuth callback handling failed.', 'warn');
+      updateSessionStatus(err.message || 'OAuth callback handling failed.', 'warn', document.getElementById('source-notice'));
     });
   }
+  if (!isActivityPopoutView) {
+    window.addEventListener('online', updateSourceCount);
+    window.addEventListener('offline', updateSourceCount);
+  }
+  initReadingControls();
   initMobileNav();
+
+  // A cached setup page can keep the stream ID occupied when the guide
+  // opens Lite again. Reattach the same relay if Back restores this page.
+  if (!isActivityPopoutView && !isObsDockView && !isStandaloneOverlay) {
+    window.addEventListener('pagehide', event => {
+      if (!event.persisted || messenger.receivers.size || plugins.some(plugin => plugin.state !== 'idle')) return;
+      messenger.ready = false;
+      elements.dockFrame.remove();
+      window.addEventListener('pageshow', () => document.body.appendChild(elements.dockFrame), { once: true });
+    });
+  }
 
   if (!isActivityPopoutView && focusParam === 'activity' && elements.activitySection) {
     window.setTimeout(() => {

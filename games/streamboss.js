@@ -50,12 +50,14 @@
 		if (phase !== 'fight') { K.fx.spark(s.x, s.y, s.p.color, 8, 300, 5, 0.4); return; }
 		if (s.kind === 'heal') {
 			hp = Math.min(max, hp + s.amount);
+			if (window.SSNSound) SSNSound.cue("heal", 800);
 			K.fx.pop('+' + s.amount, BX + K.rand(-30, 30), BY - BR + 6, '#8ce99a', 40);
 			K.fx.spark(BX, BY, '#8ce99a', 14, 260, 6, 0.6);
 			note(s.p, s.amount, 'heal');
 			return;
 		}
 		hp -= s.amount; flinch = big ? 1.6 : 1; ghostWait = 0.4; lastHit = clock;
+		if (window.SSNSound) SSNSound.cue(hp <= 0 ? "champion" : big ? "boom" : "impact", 500);
 		e = dmg[s.p.key];
 		if (!e) { if (fighters >= 2000) return; e = dmg[s.p.key] = { p: s.p, total: 0 }; fighters++; }
 		e.total += s.amount;

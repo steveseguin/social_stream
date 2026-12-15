@@ -203,6 +203,7 @@
 			var now = performance.now();
 			if (stopped || active || now - lastVisit < cooldown - 1) return;
 			clearTimeout(timer); lastVisit = now; started = now; active = true; fixed = false; carried = false;
+			if (window.SSNSound) SSNSound.cue("snow");
 			frame = requestAnimationFrame(tick);
 		}
 		window.addEventListener('resize', resize); resize();

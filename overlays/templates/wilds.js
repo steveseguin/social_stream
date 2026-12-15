@@ -2323,22 +2323,22 @@
 			{ key: "sharp", label: "Picture sharpness (lower is lighter on the computer)", type: "range", group: "Motion", default: 1, min: 0.5, max: 1, step: 0.05 }
 		]),
 		presets: [
-			{ name: "Misty valley at sunrise", tags: ["cozy", "elegant", "spring"], values: { scene: "valley", valley: "sunrise" } },
-			{ name: "Misty valley, blue hour", tags: ["cozy", "simple", "winter"], values: { scene: "valley", valley: "blue" } },
-			{ name: "Misty valley, golden afternoon", tags: ["cozy", "summer"], values: { scene: "valley", valley: "golden" } },
-			{ name: "Misty valley by moonlight", tags: ["cozy", "spooky", "elegant"], values: { scene: "valley", valley: "moon" } },
-			{ name: "Above the clouds at golden hour", tags: ["elegant", "pro", "summer"], values: { scene: "cloudsea", clouds: "golden" } },
-			{ name: "Above the clouds, pink dawn", tags: ["cute", "elegant", "spring"], values: { scene: "cloudsea", clouds: "dawn" } },
-			{ name: "Above the clouds at bright noon", tags: ["simple", "pro", "winter"], values: { scene: "cloudsea", clouds: "noon" } },
-			{ name: "Above the clouds by moonlight", tags: ["elegant", "cozy"], values: { scene: "cloudsea", clouds: "night" } },
-			{ name: "Thunderstorm, violet night", tags: ["spooky", "gaming"], values: { scene: "storm", storm: "violet" } },
-			{ name: "Afternoon squall, green-grey sky", tags: ["spooky", "autumn"], values: { scene: "storm", storm: "squall" } },
-			{ name: "Storm breaking at sunset", tags: ["elegant", "spicy", "autumn"], values: { scene: "storm", storm: "sunset" } },
-			{ name: "Storm out at sea, gentle lightning", tags: ["cozy", "simple", "elegant"], values: { scene: "storm", storm: "sea", flash: "gentle" } },
-			{ name: "Desert night under the Milky Way", tags: ["elegant", "cozy", "pro"], values: { scene: "dunes", dunes: "night" } },
-			{ name: "Desert moonrise", tags: ["elegant", "cozy"], values: { scene: "dunes", dunes: "moonrise" } },
-			{ name: "Desert dawn, the stars fading", tags: ["cozy", "simple"], values: { scene: "dunes", dunes: "dawn" } },
-			{ name: "Desert at midday, shimmering heat", tags: ["summer", "simple"], values: { scene: "dunes", dunes: "day" } }
+			{ name: "Misty valley at sunrise", tags: ["cozy", "elegant", "spring", "nature", "fog", "sunrise"], values: { scene: "valley", valley: "sunrise" } },
+			{ name: "Misty valley, blue hour", tags: ["cozy", "simple", "winter", "nature", "fog"], values: { scene: "valley", valley: "blue" } },
+			{ name: "Misty valley, golden afternoon", tags: ["cozy", "summer", "nature", "fog"], values: { scene: "valley", valley: "golden" } },
+			{ name: "Misty valley by moonlight", tags: ["cozy", "spooky", "elegant", "nature", "fog", "night"], values: { scene: "valley", valley: "moon" } },
+			{ name: "Above the clouds at golden hour", tags: ["elegant", "pro", "summer", "nature"], values: { scene: "cloudsea", clouds: "golden" } },
+			{ name: "Above the clouds, pink dawn", tags: ["cute", "elegant", "spring", "nature", "sunrise"], values: { scene: "cloudsea", clouds: "dawn" } },
+			{ name: "Above the clouds at bright noon", tags: ["simple", "pro", "winter", "nature"], values: { scene: "cloudsea", clouds: "noon" } },
+			{ name: "Above the clouds by moonlight", tags: ["elegant", "cozy", "nature", "night"], values: { scene: "cloudsea", clouds: "night" } },
+			{ name: "Thunderstorm, violet night", tags: ["spooky", "gaming", "nature", "rain", "night"], values: { scene: "storm", storm: "violet" } },
+			{ name: "Afternoon squall, green-grey sky", tags: ["spooky", "autumn", "nature", "rain"], values: { scene: "storm", storm: "squall" } },
+			{ name: "Storm breaking at sunset", tags: ["elegant", "spicy", "autumn", "nature", "rain", "sunset"], values: { scene: "storm", storm: "sunset" } },
+			{ name: "Storm out at sea, gentle lightning", tags: ["cozy", "simple", "elegant", "nature", "rain", "ocean"], values: { scene: "storm", storm: "sea", flash: "gentle" } },
+			{ name: "Desert night under the Milky Way", tags: ["elegant", "cozy", "pro", "nature", "night"], values: { scene: "dunes", dunes: "night" } },
+			{ name: "Desert moonrise", tags: ["elegant", "cozy", "nature", "night"], values: { scene: "dunes", dunes: "moonrise" } },
+			{ name: "Desert dawn, the stars fading", tags: ["cozy", "simple", "nature", "sunrise"], values: { scene: "dunes", dunes: "dawn" } },
+			{ name: "Desert at midday, shimmering heat", tags: ["summer", "simple", "nature"], values: { scene: "dunes", dunes: "day" } }
 		].filter(function (p) { return !!SSO.ENGINES["wild-" + p.values.scene]; }),
 		render: function (root, c) {
 			var host = document.createElement("div"), time = c[TIMEKEY[c.scene]], look = (LOOKS[c.scene] || {})[time] || [];
@@ -2350,9 +2350,9 @@
 
 	// The same four places behind the "Starting soon / BRB / ending" screens, each with its title where the picture is calm.
 	K.addPresets("screen", [
-		{ name: "Wild places: misty valley, good morning", tags: ["cozy", "elegant"], values: { backdrop: "wild-valley", c1: "2a3d7c", c2: "ffae6b", c3: "ffe9d6", title: "Good morning", subtitle: "the stream is about to begin", minutes: 5, layout: "top", font: "Playfair Display", fontsize: 96, accent: "ffd9a8", dim: 0 } },
+		{ name: "Wild places: misty valley, good morning", tags: ["cozy", "elegant", "sunrise"], values: { backdrop: "wild-valley", c1: "2a3d7c", c2: "ffae6b", c3: "ffe9d6", title: "Good morning", subtitle: "the stream is about to begin", minutes: 5, layout: "top", font: "Playfair Display", fontsize: 96, accent: "ffd9a8", dim: 0 } },
 		{ name: "Wild places: above the clouds, starting soon", tags: ["elegant", "pro"], values: { backdrop: "wild-cloudsea", c1: "2b4c8c", c2: "ffb45e", c3: "fff3e2", title: "Starting soon", subtitle: "climbing above the clouds", minutes: 5, layout: "top", font: "Montserrat", fontsize: 100, accent: "ffd9a0", dim: 0 } },
 		{ name: "Wild places: thunderstorm, be right back", tags: ["spooky", "gaming"], values: { backdrop: "wild-storm", c1: "1c1640", c2: "c9b6ff", c3: "5a5490", title: "Be right back", subtitle: "waiting for the storm to pass", minutes: 0, layout: "bottom", font: "Oswald", fontsize: 104, upper: true, accent: "c9b6ff", dim: 0 } },
-		{ name: "Wild places: desert night, thanks for watching", tags: ["elegant", "cozy"], values: { backdrop: "wild-dunes", c1: "0a1640", c2: "bcd0ff", c3: "c9a37a", title: "Thanks for watching", subtitle: "see you under the next sky", minutes: 0, layout: "bottom", font: "Cinzel", fontsize: 88, accent: "bcd0ff", dim: 0 } }
+		{ name: "Wild places: desert night, thanks for watching", tags: ["elegant", "cozy", "night"], values: { backdrop: "wild-dunes", c1: "0a1640", c2: "bcd0ff", c3: "c9a37a", title: "Thanks for watching", subtitle: "see you under the next sky", minutes: 0, layout: "bottom", font: "Cinzel", fontsize: 88, accent: "bcd0ff", dim: 0 } }
 	].filter(function (p) { return !!SSO.ENGINES[p.values.backdrop]; }));
 })();

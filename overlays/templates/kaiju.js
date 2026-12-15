@@ -290,7 +290,10 @@
 						breath.visible = true; breath.position.copy(mid); breath.scale.set(1 + Math.random() * 0.3, len, 1 + Math.random() * 0.3);
 						breath.lookAt(to); breath.rotateX(Math.PI / 2);
 						ud.spikeMat.emissiveIntensity = 3 + Math.random() * 2;
-						if (breathOn < 1.4 && breathTarget.alive) { collapse(breathTarget); shake = 1; }
+						if (breathOn < 1.4 && breathTarget.alive) {
+							collapse(breathTarget); shake = 1;
+							if (window.SSNSound) SSNSound.cue("rumble");
+						}
 						if (breathOn <= 0) { breath.visible = false; ud.spikeMat.emissiveIntensity = 1.6; }
 					}
 					// debris physics

@@ -136,6 +136,7 @@
 	// layer at a lower resolution, so a layer's pixel size does not always say how big to draw it. And sc.own holds the
 	// pack's own cached bands (see drift), emptied whenever the size or resolution changes.
 	function scene(host, o) {
+		o.variableFps = "city";
 		var sc = K.scene(host, o), base = sc.layer;
 		sc.own = {}; sc.shift = 0;
 		sc.onresize = function () { sc.own = {}; };
@@ -260,6 +261,59 @@
 			for (i = 0; i < n; i++) { glyph(lc, R, x + room + i * (cell * 0.85 + pad), y + pad, cell * 0.85, cell); }
 		}
 		lc.lineCap = "butt";
+	}
+
+	// ---------------------------------------------------------------- the hour, for the two night scenes
+	// The megacity and the rainy street are painted as night pictures. A time of day turns whatever palette they were given
+	// instead of replacing it, so chosen colours keep their character while the hour changes. For each hour: sky = the
+	// colour overhead, low = the sky at the horizon, sun = the sun or its afterglow, up = how high it stands (0 = on the
+	// horizon, under 0 = gone), day = how much daylight falls on walls and haze, beam = how much the sun itself still
+	// lights what faces it, lamps = how much windows, signs and street lights still count, stars = how many are out,
+	// vivid = how far the bands between run through violet and rose rather than paling, mist = extra haze.
+	// Night is the pictures as they were painted, so it has no entry.
+	var HOURS = {
+		dawn: { sky: [100, 124, 196], low: [255, 180, 162], sun: [255, 196, 170], up: -0.05, day: 0.66, beam: 0.5, lamps: 0.5, stars: 0, vivid: 0.3, mist: 0.05 },
+		golden: { sky: [88, 146, 222], low: [255, 222, 150], sun: [255, 222, 150], up: 0.32, day: 1, beam: 1, lamps: 0.2, stars: 0, vivid: 0, mist: 0 },
+		sunset: { sky: [58, 66, 140], low: [255, 138, 72], sun: [255, 170, 96], up: 0.05, day: 0.5, beam: 0.9, lamps: 0.65, stars: 0, vivid: 0.8, mist: 0 },
+		dusk: { sky: [38, 58, 146], low: [236, 128, 100], sun: [236, 128, 100], up: -0.12, day: 0.28, beam: 0.25, lamps: 0.92, stars: 0.3, vivid: 0.6, mist: 0 }
+	};
+	// A colour's own hue, made as light as another colour. keep = how much of its saturation stays.
+	function relit(col, like, keep) { var x = toHsl(col), y = toHsl(like); return fromHsl(x[0], x[1] * keep, y[2]); }
+	// The hour as a scene needs it: the sky worked out for this palette and weather. Nothing by default or at night.
+	function hour(time, c1, c2, weather) {
+		var N = HOURS[time], W = [255, 255, 255], dull, sky, low, sun, v;
+		if (!N) { return null; }
+		dull = weather === "rain" ? 0.5 : weather === "fog" || weather === "snow" ? 0.4 : 0;
+		// the chosen sky keeps its hue and the hour sets how light it is; the chosen glow tints what is left of a sunset
+		sky = toHsl(c1)[1] < 0.06 ? N.sky : mx(relit(c1, N.sky, 0.8), N.sky, 0.4);
+		low = mx(N.low, c2, 0.3 * (1 - N.day));
+		// Under cloud the sky overhead is greyer and heavier. By day the light under it is the cold white of the cloud
+		// itself; at the ends of the day it still comes in low and coloured, under the cloud's edge.
+		v = (sky[0] + sky[1] + sky[2]) / 3;
+		sky = mul(mx(sky, [v * 0.96, v, v * 1.08], dull * 0.8), 1 - 0.5 * dull);
+		v = Math.min(1, dull * 1.2 * N.day * N.day);
+		low = mx(low, mx(sky, W, 0.5), v); sun = mx(N.sun, mx(sky, W, 0.7), v * 0.6);
+		// Cloud takes a share of the daylight when the sun is low and none when it is high: a wet dawn is dimmer than a
+		// dry one, while an overcast afternoon is still broad daylight. The share is the same for every low hour, so dusk
+		// is not pushed into night.
+		return {
+			sky: sky, low: low, sun: sun, up: N.up, day: N.day * (1 - dull * 0.38 * Math.max(0, Math.min(1, 1 - N.up / 0.3))), beam: N.beam * (1 - dull * 1.2 * N.day * N.day), lamps: N.lamps + (1 - N.lamps) * dull * 0.6,
+			stars: N.stars * (1 - dull), mist: N.mist, dull: dull,
+			band: function (t) { var p = mx(sky, low, t); return N.vivid ? mx(p, hueMix(sky, low, t), N.vivid) : p; }
+		};
+	}
+	// The low sun and the glow round it, wider than it is tall. Painted once into a backdrop. disc 0..1 = how clearly the
+	// sun itself shows (0 = only its glow: it is under the horizon, or lost in fog).
+	function lowSun(g, x, y, rad, col, reach, a, disc) {
+		var W = [255, 255, 255], r;
+		g.save(); g.translate(x, y); g.scale(1.7, 1);
+		r = g.createRadialGradient(0, 0, 0, 0, 0, reach);
+		r.addColorStop(0, css(mx(col, W, 0.5), a)); r.addColorStop(0.18, css(mx(col, W, 0.2), a * 0.55)); r.addColorStop(0.5, css(col, a * 0.17)); r.addColorStop(1, css(col, 0));
+		g.fillStyle = r; g.fillRect(-reach, -reach, 2 * reach, 2 * reach); g.restore();
+		if (disc <= 0) { return; }
+		r = g.createRadialGradient(x, y, 0, x, y, rad * 2.6);
+		r.addColorStop(0, css(W, disc)); r.addColorStop(0.34, css(mx(col, W, 0.85), disc)); r.addColorStop(0.385, css(mx(col, W, 0.6), disc * 0.55)); r.addColorStop(0.6, css(mx(col, W, 0.4), disc * 0.2)); r.addColorStop(1, css(col, 0));
+		g.fillStyle = r; g.fillRect(x - rad * 2.6, y - rad * 2.6, rad * 5.2, rad * 5.2);
 	}
 
 	// ---------------------------------------------------------------- megacity towers
@@ -484,6 +538,24 @@
 		var neon = [c3, tune(c2, -30, 1.1, 1.02), [255, 204, 92], tune(c3, 48, 1, 1.05), c2, mx(c3, WHITE, 0.5)];
 		var pal = [WIN_WARM, WIN_AMBER, WIN_COOL, mx(c3, WHITE, 0.4), mx(tune(c2, -30, 1, 1), WHITE, 0.3)];
 		var hazeAdd = foggy ? 0.2 : rainy ? 0.07 : snowy ? 0.05 : 0, bloomK = foggy ? 1.7 : rainy ? 1.45 : 1;
+		// The hour. By default and at night there is none, and everything below is as it was painted: the light of the
+		// city's heart and on the towers' sides is the glow colour, every lamp counts in full.
+		var hr = hour(S.time, c1, c2, S.weather), heartC = c2, sideC = c2, sideK = 0.17, lampA = 1, litK = 1, glowK = 1, beamK = 1, laneK = 1, air;
+		var smogC = hzB, smogA = 0.5, rainC = [205, 225, 255], nStars = 150;
+		if (hr) {
+			skyTop = mul(hr.sky, 0.8); hzA = hr.band(0.28); hzB = hr.band(0.66); hzC = mx(hr.low, WHITE, 0.12 * hr.day);
+			// the haze of the streets takes the day's light and keeps the colour of their own glow, more of it the darker it gets
+			air = mx(hr.low, hr.sky, 0.3); fogC = mx(fogC, mx(relit(fogC, air, 0.6), air, 0.4), 0.75 * hr.day); deep = mx(mul(fogC, 0.36 + 0.34 * hr.day), hzB, 0.35);
+			hzTop = mx(mx(hzA, hzB, 0.5), WHITE, 0.13);
+			// walls stand in the light of the sky, and the side turned to the sun catches it
+			body = mx(body, mx(mul(hr.sky, 0.5), [40, 36, 52], 0.25), hr.day);
+			heartC = mx(c2, hr.sun, 0.3 + 0.6 * hr.beam); sideC = mx(c2, mx(hr.sun, WHITE, 0.25), 0.4 + 0.6 * hr.beam); sideK = 0.17 + 0.21 * hr.beam; hazeAdd += hr.mist;
+			// lamps pale as the day comes up: fewer windows lit, and what is lit is mostly the sun in the glass
+			lampA = 0.45 + 0.55 * hr.lamps; litK = hr.lamps; glowK = hr.lamps * hr.lamps; bloomK *= glowK; beamK = K.clamp(hr.lamps * 1.5 - 0.5, 0, 1); laneK = 1 - 0.6 * hr.day;
+			pal = pal.map(function (c) { return mx(c, mx(hr.sun, WHITE, 0.45), 0.6 * hr.day); });
+			smogC = mx(mx(hzB, hr.sun, 0.4), WHITE, 0.3 * hr.day); smogA = 0.5 + 0.25 * hr.day;
+			rainC = mx(rainC, [150, 164, 190], 0.6 * hr.day); nStars = Math.round(150 * hr.stars);
+		}
 		var lay = S.layout, lu = lay === "split" ? 0.72 : lay === "center" ? 0.5 : 0.61, vw = lay === "center" ? 0.25 : 0.16;
 		var lift = lay === "top" ? 0.74 : 1, mtTop = lay === "top" ? 400 : 286, SWAY = 30, T = Math.random() * 500, twAcc = 0, i;
 		function env(u) {
@@ -493,9 +565,9 @@
 		}
 		function LP(id, s, f, hi, lo, a0, a1, rows, lit, signs, twMax, wMin, wMax) {
 			return {
-				id: id, seed: "neon7" + id, s: s, f: f, hi: hi, lo: lo, y0: Math.floor(hi - 200 * s - 30), rows: rows, lit: lit, signs: signs,
+				id: id, seed: "neon7" + id, s: s, f: f, hi: hi, lo: lo, y0: Math.floor(hi - 200 * s - 30), rows: rows, lit: lit * litK, signs: signs,
 				a0: Math.min(0.97, a0 + hazeAdd * (1 - a0) * 2.2), a1: Math.min(0.985, a1 + hazeAdd * 0.4), hy0: 520, hy1: 1080, hzTop: hzTop, hzBot: fogC, hzDeep: deep,
-				body: body, glow: c2, sideLit: 0.17, backHaze: 0.2, pal: pal, neon: neon, lightA: 1, bloom: bloomK * (0.7 + 0.5 * s),
+				body: body, glow: sideC, sideLit: sideK, backHaze: 0.2, pal: pal, neon: neon, lightA: lampA, bloom: bloomK * (0.7 + 0.5 * s),
 				twMax: twMax, twP: 0.05, gap0: 0.78, gap1: 0.62, ef: 9, ep: 0, panes: false, hotMax: 0, screenMax: 0, wMin: wMin || 70, wMax: wMax || 170, env: env, lu: lu, margin: Math.ceil(SWAY * 1.6 * f) + 2,
 				tw: [], beacons: [], hot: [], screens: [], tx: 0, ty: 0, ctx: null, W: 1920
 			};
@@ -513,12 +585,12 @@
 			{ tex: fogTex(23, mx(fogC, WHITE, 0.1), 384, 96, 5, 2, 0.3, 0.78), y: 660, h: 300, bw: 2700, sp: -11, a: 0.55, f: 0.3 },
 			{ tex: fogTex(37, mx(fogC, WHITE, 0.18), 384, 96, 4, 2, 0.3, 0.8), y: 790, h: 330, bw: 3100, sp: 16, a: 0.5, f: 0.55 }
 		];
-		var smog = fogTex(51, hzB, 384, 96, 5, 2, 0.36, 0.82), beam = beamTex(mx(c3, WHITE, 0.55));
+		var smog = fogTex(51, smogC, 384, 96, 5, 2, 0.36, 0.82), beam = beamTex(mx(c3, WHITE, 0.55));
 		var cars = [], flips = [], carCols = [[255, 236, 200], [255, 84, 72], mx(c3, WHITE, 0.3), [255, 190, 90]];
 		carCols.forEach(function (c) { cars.push(carSprite(c, false)); flips.push(carSprite(c, true)); });
 		var beaconSpr = K.glow("#ff3b3b", 48, 0.3), crownSpr = K.glow(css(mx(c3, WHITE, 0.35)), 256, 0.18), hotSpr = neon.map(function (c) { return K.glow(css(c), 128, 0.05); });
 		var screens = [screenTex("s1", neon[0], neon[1], neon[3]), screenTex("s2", neon[1], neon[2], neon[0]), screenTex("s3", neon[3], neon[0], neon[1])];
-		var rain = rainy ? makeRain(S.detail, [205, 225, 255]) : null, snow = snowy ? makeSnow(S.detail, [255, 255, 255]) : null;
+		var rain = rainy ? makeRain(S.detail, rainC) : null, snow = snowy ? makeSnow(S.detail, [255, 255, 255]) : null;
 		var steam = K.particles(40), puff = K.glow(css(mx(fogC, WHITE, 0.45)), 96, 0.02), steamAcc = 0;
 
 		function lane(after, y, s, dir, n, speed, amp, slope, f, mixKind) {
@@ -557,9 +629,11 @@
 				// the light source: the glow of the city's heart, low on the horizon
 				g.save(); g.translate(lx, 800); g.scale(1.9, 1);
 				r = g.createRadialGradient(0, 0, 0, 0, 0, 520);
-				r.addColorStop(0, css(mx(c2, WHITE, 0.45), 0.85)); r.addColorStop(0.22, css(mx(c2, WHITE, 0.15), 0.5)); r.addColorStop(0.6, css(c2, 0.14)); r.addColorStop(1, css(c2, 0));
+				r.addColorStop(0, css(mx(heartC, WHITE, 0.45), 0.85)); r.addColorStop(0.22, css(mx(heartC, WHITE, 0.15), 0.5)); r.addColorStop(0.6, css(heartC, 0.14)); r.addColorStop(1, css(heartC, 0));
 				g.fillStyle = r; g.fillRect(-560, -560, 1120, 1120); g.restore();
-				for (j = 0; j < 150; j++) {
+				// the sun stands a little to one side of the far spire, low enough at sunset for the skyline to bite into it
+				if (hr) { x = lx > 230 ? lx - 150 : lx + 150; lowSun(g, x, 742 - 900 * hr.up, hr.up > 0.2 ? 32 : 44, hr.sun, 560, 0.9 - 0.4 * hr.dull, hr.up <= 0 || foggy ? 0 : 1 - hr.dull); }
+				for (j = 0; j < nStars; j++) {
 					x = R() * W; y = R() * R() * 520; a = (0.2 + R() * 0.65) * (1 - y / 560);
 					g.fillStyle = css(mx(WHITE, c3, R() * 0.4), a); r = R() < 0.1 ? 1.5 : 0.9; g.fillRect(x, y, r, r);
 				}
@@ -613,8 +687,8 @@
 				gr = g.createLinearGradient(0, 0, bw, 0);
 				gr.addColorStop(0, css(mul(bc, 0.7))); gr.addColorStop(1, css(mul(bc, 1.25)));
 				g.fillStyle = gr; g.fillRect(0, 0, bw, h);
-				g.fillStyle = css(mx(mul(bc, 1.3), c2, 0.12)); g.fillRect(bw - sideW, 0, sideW, h);
-				g.fillStyle = css(mx(bc, c2, 0.5)); g.fillRect(bw - 2.2, 0, 2.2, h);
+				g.fillStyle = css(mx(mul(bc, 1.3), sideC, 0.12)); g.fillRect(bw - sideW, 0, sideW, h);
+				g.fillStyle = css(mx(bc, sideC, 0.5)); g.fillRect(bw - 2.2, 0, 2.2, h);
 				for (f = 0; f * fh < h; f++) {
 					y = 12 * ks + f * fh;
 					if (f % 7 === 6) {
@@ -622,7 +696,7 @@
 						g.fillStyle = css(mul(bc, 2.1)); g.fillRect(0, y + wh * 0.3, bw - sideW, 2.4 * ks); g.fillStyle = css(mul(bc, 0.45)); g.fillRect(0, y + wh * 0.3 + 2.4 * ks, bw - sideW, 5 * ks);
 						continue;
 					}
-					if (zone <= 0) { zone = 2 + Math.floor(R() * 6); zoneOn = R() < 0.3 ? 0.04 : 0.12 + 0.4 * R() * R(); }
+					if (zone <= 0) { zone = 2 + Math.floor(R() * 6); zoneOn = (R() < 0.3 ? 0.04 : 0.12 + 0.4 * R() * R()) * litK; }
 					zone--;
 					st = R() < zoneOn;
 					for (x = 9 * ks; x + ww < bw - sideW - 4 * ks; x += cw) {
@@ -642,7 +716,7 @@
 				signBoard(g, lc, R, bw - 6 * ks, 86, 42 * ks, 118 * ks, neon[2], mul(bc, 0.55));
 				lc.fillStyle = css(neon[3]); lc.fillRect(bw - sideW - 2.6, 0, 2.6, h);
 				g.setTransform(g.canvas.width / w, 0, 0, g.canvas.height / h, 0, 0);
-				g.drawImage(lc.canvas, 0, 0, w, h);
+				g.globalAlpha = lampA; g.drawImage(lc.canvas, 0, 0, w, h); g.globalAlpha = 1;
 				gr = g.createLinearGradient(0, 640, 0, 1080);
 				gr.addColorStop(0, css(fogC, 0)); gr.addColorStop(0.75, css(fogC, 0.34 + hazeAdd)); gr.addColorStop(1, css(deep, 0.4 + hazeAdd));
 				g.globalCompositeOperation = "source-atop"; g.fillStyle = gr; g.fillRect(0, 0, w, h); g.globalCompositeOperation = "source-over";
@@ -702,8 +776,8 @@
 				// thin aerials further along
 				n = Math.max(2, Math.round(W / 480));
 				for (j = 0; j < n; j++) { x = m + W * (0.04 + 0.92 * R()); g.fillStyle = css(bc); g.fillRect(x, base - 26 - R() * 56, 1.8, 90); }
-				g.drawImage(lc.canvas, 0, 0, w, h);
-				bloom(g, lc.canvas, w, h, 1.3);
+				g.globalAlpha = lampA; g.drawImage(lc.canvas, 0, 0, w, h); g.globalAlpha = 1;
+				bloom(g, lc.canvas, w, h, 1.3 * glowK);
 			}, snap(sc, W + 2 * m), snap(sc, 210));
 		}
 		function toggle() {
@@ -716,6 +790,7 @@
 		}
 		function extras(g, P, L, ox, oy, k) {
 			var j, q, tex, off, h1, b, a;
+			g.globalAlpha = lampA;
 			for (j = 0; j < P.screens.length; j++) {
 				q = P.screens[j]; tex = screens[(j + (P === P1 ? 0 : 2)) % 3]; off = ((T * (9 + j * 3)) % 384 + 384) % 384;
 				h1 = Math.min(384 - off, 384 * 0.42);
@@ -727,7 +802,7 @@
 			for (j = 0; j < P.hot.length; j++) {
 				b = P.hot[j]; a = 0.16 + 0.1 * Math.sin(T * 1.3 + b[5]) * Math.sin(T * 0.37 + b[5] * 2);
 				if (Math.sin(T * 0.23 + b[5]) > 0.985) { a *= 0.3 + 0.7 * Math.random(); }
-				g.globalAlpha = a;
+				g.globalAlpha = a * glowK;
 				g.drawImage(hotSpr[neon.indexOf(b[4])] || hotSpr[0], ox + b[0] - b[2] * 2.2, oy + b[1] - b[3] * 0.85, b[2] * 4.4, b[3] * 1.7);
 			}
 			for (j = 0; j < P.beacons.length; j++) {
@@ -749,22 +824,22 @@
 			sc.put(backdrop());
 			if (!sc.prepare(skylineLayers)) { return; }
 			// thin lit cloud drifting high up
-			g.globalAlpha = 0.5; drift(sc, g, "d0", smog, T * 3.2, 330, 2500, 300); g.globalAlpha = 1;
+			g.globalAlpha = smogA; drift(sc, g, "d0", smog, T * 3.2, 330, 2500, 300); g.globalAlpha = 1;
 			g.globalCompositeOperation = "lighter";
 			// the top of the far spire breathes
 			a = 0.5 + 0.5 * Math.sin(T * 0.7);
-			g.globalAlpha = 0.5 + 0.35 * a; j = 150 + 50 * a;
+			g.globalAlpha = (0.5 + 0.35 * a) * glowK; j = 150 + 50 * a;
 			g.drawImage(crownSpr, lu * W - j / 2, mtTop - 96 - j / 2, j, j);
 			// searchlights sweeping from behind the skyline
-			for (j = 0; j < 3; j++) {
+			for (j = beamK ? 0 : 3; j < 3; j++) {
 				bx = W * (j === 0 ? (lu > 0.55 ? 0.2 : 0.14) : j === 1 ? lu - 0.17 : (lu > 0.66 ? 0.94 : 0.86));
-				g.globalAlpha = 0.3 + 0.08 * Math.sin(T * 0.21 + j * 2);
+				g.globalAlpha = (0.3 + 0.08 * Math.sin(T * 0.21 + j * 2)) * beamK;
 				g.save(); g.translate(bx, 690); g.rotate((j === 1 ? -0.1 : j ? -0.35 : 0.4) + 0.3 * Math.sin(T * (0.11 + j * 0.027) + j * 2.1));
 				g.drawImage(beam, -70, -780, 140, 780); g.restore();
 			}
-			g.globalAlpha = 1;
+			g.globalAlpha = laneK;
 			drawLanes(g, 0, W, sway);
-			g.globalCompositeOperation = "source-over";
+			g.globalAlpha = 1; g.globalCompositeOperation = "source-over";
 			for (j = 0; j < 3; j++) {
 				F = fogs[j]; P = STRIPS[j];
 				g.globalAlpha = Math.min(0.95, F.a * (foggy ? 1.5 : 1)); drift(sc, g, "fg" + j, F.tex, T * F.sp - sway * F.f, F.y, F.bw, F.h); g.globalAlpha = 1;
@@ -773,9 +848,9 @@
 				put(g, L, k, ox, 1080 - L.hu);
 				P.tx = 0; P.ty = 0;
 				extras(g, P, L, ox, 1080 - L.hu, k);
-				g.globalCompositeOperation = "lighter";
+				g.globalCompositeOperation = "lighter"; g.globalAlpha = laneK;
 				drawLanes(g, j + 1, W, sway);
-				g.globalCompositeOperation = "source-over";
+				g.globalAlpha = 1; g.globalCompositeOperation = "source-over";
 			}
 			if (foggy) { g.globalAlpha = 0.5; drift(sc, g, "d2", fogs[2].tex, T * 21 + 900, 420, 3400, 520); g.globalAlpha = 1; }
 			// the foreground
@@ -910,16 +985,30 @@
 		var k = sc.k, hp = L.height, r = L.hu * k / hp, y0 = Math.round((y - cutTop(sc)) * k), x0 = Math.round(x * k), sy = 0, hh, f, off, dw, v;
 		if (Math.abs(r - 1) < 0.01) { r = 1; }
 		dw = r === 1 ? L.width : L.wu * k;
+		// Adjacent full-resolution strips with the same offset are one continuous
+		// copy. Scaled reflections and individually lit rows still draw separately.
+		var join = r === 1 && !flick, start = 0, rows = 0, left;
 		if (mirror) { g.setTransform(-1, 0, 0, 1, sc.cv.width, 0); } else { g.setTransform(1, 0, 0, 1, 0, 0); }
 		while (sy < hp) {
 			f = sy / hp; hh = Math.min(hp - sy, 2 + Math.floor(f * 6 * k / r)); v = sy * r;
 			if (y0 + v + hh * r > 0 && y0 + v < sc.cv.height) {
 				off = (a0 + (a1 - a0) * f) * k * (Math.sin(T * speed + v * 0.045 / k) + 0.5 * Math.sin(T * speed * 1.73 + v * 0.11 / k));
 				if (flick) { g.globalAlpha = 1 - flick * (0.5 + 0.5 * Math.sin(v * 2.1 + T * 3.3 + 4 * Math.sin(v * 0.37))); }
-				g.drawImage(L, 0, sy, L.width, hh, x0 + Math.round(off), y0 + v, dw, hh * r);
+				off = x0 + Math.round(off);
+				if (join) {
+					if (rows && left !== off) {
+						g.drawImage(L, 0, start, L.width, rows, left, y0 + start, dw, rows);
+						rows = 0;
+					}
+					if (!rows) { start = sy; left = off; }
+					rows += hh;
+				} else {
+					g.drawImage(L, 0, sy, L.width, hh, off, y0 + v, dw, hh * r);
+				}
 			}
 			sy += hh;
 		}
+		if (rows) { g.drawImage(L, 0, start, L.width, rows, left, y0 + start, dw, rows); }
 		g.globalAlpha = 1;
 		g.setTransform(k, 0, 0, k, 0, -cutTop(sc) * k);
 		if (mirror) { g.translate(sc.W, 0); g.scale(-1, 1); }
@@ -1295,6 +1384,88 @@
 		}
 
 		var bayLayers = [water, city, refl, postsRefl, posts];
+		// A small pod surfaces in open water. Each dolphin follows its own arc, with
+		// the flukes trailing behind the body and the nose tipping down for re-entry.
+		var podTime = 0;
+		function dolphin(g, phase, reflected) {
+			var tail = 14 + 9 * Math.sin(phase * TAU - 0.8);
+			g.fillStyle = reflected ? "#263e55" : "#142b40";
+			g.beginPath();
+			g.moveTo(-51, tail);
+			g.bezierCurveTo(-33, 0, -30, -11, -7, -14);
+			g.quadraticCurveTo(-8, -22, -18, -26);
+			g.quadraticCurveTo(-3, -26, 5, -14);
+			g.bezierCurveTo(20, -14, 34, -9, 37, -1);
+			g.lineTo(50, 3); g.quadraticCurveTo(51, 7, 37, 6);
+			g.bezierCurveTo(19, 7, 8, 12, -9, 6);
+			g.quadraticCurveTo(-27, 3, -51, tail + 4); g.fill();
+			g.beginPath(); g.moveTo(-48, tail);
+			g.quadraticCurveTo(-55, tail - 7, -66, tail - 4);
+			g.quadraticCurveTo(-57, tail + 1, -55, tail + 4);
+			g.lineTo(-60, tail + 13); g.quadraticCurveTo(-48, tail + 9, -46, tail + 2); g.fill();
+			if (reflected) { return; }
+			g.fillStyle = "#8ca5ad"; g.beginPath(); g.moveTo(-28, 7);
+			g.quadraticCurveTo(-10, -3, 12, 2); g.lineTo(38, 5);
+			g.bezierCurveTo(17, 7, 9, 11, -8, 6); g.quadraticCurveTo(-17, 5, -28, 7); g.fill();
+			g.fillStyle = "#0e2236"; g.beginPath(); g.moveTo(10, 1);
+			g.quadraticCurveTo(7, 14, -8, 19); g.lineTo(3, 1); g.fill();
+			g.beginPath(); g.arc(29, -2, 1.5, 0, TAU); g.fill();
+			g.strokeStyle = css(c3, 0.83); g.lineWidth = 1.6;
+			g.beginPath(); g.moveTo(4, -14); g.quadraticCurveTo(29, -14, 36, -2); g.stroke();
+		}
+		function splash(g, age, x, y, s) {
+			if (age < 0 || age > 1.9) { return; }
+			var j, u, k;
+			g.save(); g.translate(x, y); g.scale(s, s);
+			g.strokeStyle = "#fff3d0";
+			for (j = 0; j < 3; j++) {
+				u = age - j * 0.14;
+				if (u <= 0 || u >= 1.6) { continue; }
+				g.globalAlpha = 0.81 * (1 - u / 1.6);
+				g.lineWidth = 2.6 - u;
+				g.beginPath(); g.ellipse(15 * u, 0, 12 + 56 * u, 2 + 8 * u, 0, 0, TAU); g.stroke();
+			}
+			g.fillStyle = "#fffae5";
+			for (j = 0; j < 22; j++) {
+				u = age / (0.4 + 0.4 * Math.sin(j * 37.4) * Math.sin(j * 37.4));
+				if (u >= 1) { continue; }
+				k = 2 + (j % 4); g.globalAlpha = 0.87 * (1 - u);
+				g.fillRect((Math.sin(j * 52) * 72 + 29) * u, -u * (1 - u) * (68 + 18 * (j % 7)), k, k * 0.68);
+			}
+			g.restore();
+		}
+		function pod(g, W, dt) {
+			podTime += dt;
+			var interval = 86 / K.clamp(S.detail, 0.55, 1.5);
+			var t = podTime % interval, turn = Math.floor(podTime / interval);
+			if (t > 11) { return; }
+			var j, s, u, x, y, rise, run, start, angle, lift, left = turn % 2;
+			var size = Math.min(1.22, W / 1050), depth = Math.min(1, (1080 - sc.top + sc.shift - HZ) / 310);
+			g.save();
+			if (left) { g.translate(W, 0); g.scale(-1, 1); }
+			for (j = 0; j < 6; j++) {
+				u = (t - (j < 3 ? 0.9 : 5.5) - (j % 3) * 0.36) / 1.42;
+				if (u < -0.3 || u > 2.4) { continue; }
+				s = size * (j % 3 === 1 ? 0.65 : 1);
+				y = HZ + (152 + (j % 3) * 52) * depth;
+				run = Math.min(305 * size, W * 0.27);
+				rise = (j % 3 === 1 ? 63 : 88) * size;
+				start = W * (0.27 + (j < 3 ? 0 : 0.29) - (j % 3) * 0.085);
+				x = start + run * u; lift = 4 * u * (1 - u) * rise;
+				if (u > -0.24 && u < 1.24) {
+					angle = Math.atan2(4 * rise * (2 * u - 1), run);
+					g.save(); g.beginPath(); g.rect(x - 110, y - 230, 220, 230); g.clip();
+					g.translate(x, y - lift); g.rotate(angle); g.scale(s, s); dolphin(g, u, false); g.restore();
+					g.save(); g.beginPath(); g.rect(x - 110, y, 220, 100); g.clip();
+					g.translate(x, y + 0.33 * lift); g.scale(s, -s * 0.33); g.rotate(angle);
+					g.globalAlpha = 0.36; dolphin(g, u, true); g.restore();
+				}
+				splash(g, u * 1.42 + 0.12, start, y, s);
+				splash(g, (u - 1) * 1.42 + 0.1, start + run, y, s);
+			}
+			g.restore();
+		}
+
 		sc.frame = function (g, dt) {
 			var W = sc.W, k = sc.k, j, L, C, x, y, a, sx = sunU * W, ks, px, py;
 			T += dt * S.speed;
@@ -1337,6 +1508,7 @@
 				if (foggy) { g.globalAlpha = 0.5; drift(sc, g, "d9", mist[0], T * 14 + 900, HZ - 330, 3200, 420); }
 				g.globalAlpha = 1;
 			}
+			if (o && o.dolphins) { pod(g, W, dt * S.speed); }
 			ks = postScale(); px = W - 500 * ks; py = 1080 - 345 * ks;
 			wobble(sc, g, postsRefl(), px, py + 190 * ks, T, 1.5, 6, 1.5, flip);
 			put(g, posts(), k, px, py);
@@ -1409,6 +1581,17 @@
 		// ZM one metre along the street in depth units, XW the walls and XC the kerbs (to each side of the middle)
 		var VY = 548, E = 640, M = 400, ZM = 0.385, XW = 6.2 * M, XC = 4 * M, vx = 960, T = Math.random() * 200, i;
 		var glowC = mx(mx(c2, AMBER, 0.45), WHITE, 0.14), hazeC = mx(mx(mul(c1, 1.5), glowC, 0.3), [110, 122, 150], 0.14), wallC = mx(mul(c1, 0.6), [7, 8, 12], 0.3);
+		// The hour. By default and at night there is none: sky and road take their dark from the sky colour, and every lamp,
+		// window and reflection counts in full.
+		var hr = hour(S.time, c1, c2, wx), gnd = c1, skyA = mul(c1, 0.35), skyB = mul(c1, 0.7), sunC = WHITE, lampA = 1, lampK = 1, litK = 1, glowK = 1, reflK = 1, carK = 1, vig = 0.5, shine = 0, wash = 0;
+		if (hr) {
+			// the far end of the street faces the low sun: its light and the day's air take over from the glow of the lamps
+			sunC = mx(hr.sun, WHITE, 0.15); glowC = mx(glowC, sunC, 0.9 * hr.beam); hazeC = mx(hazeC, mx(hr.low, hr.sky, 0.4), 0.2 + 0.7 * hr.day);
+			// walls and the wet road stand in the light of the sky, and the upper floors catch the sun
+			wallC = mx(wallC, mx(mul(hr.sky, 0.7), [124, 108, 100], 0.5), hr.day); gnd = mx(c1, mul(mx(hr.sky, [150, 150, 160], 0.5), 1.5), hr.day);
+			skyA = mul(hr.sky, 0.82); skyB = hr.band(0.3); shine = hr.beam; wash = 0.6 * hr.beam; vig = 0.5 - 0.28 * hr.day; carK = 1 - 0.6 * hr.day;
+			lampA = 0.45 + 0.55 * hr.lamps; lampK = K.clamp(hr.lamps * 1.6 - 0.45, 0, 1); litK = hr.lamps; glowK = hr.lamps * hr.lamps; reflK = 0.15 + 0.85 * hr.lamps;
+		}
 		// Snow lies pale on everything and throws the light about: cooler, lighter air, paler walls, softer reflections.
 		var SNOWC = mx([232, 240, 255], c1, 0.1);
 		if (snowing) { glowC = mx(glowC, [214, 226, 255], 0.4); hazeC = mx(hazeC, [150, 166, 204], 0.35); wallC = mx(wallC, [58, 68, 96], 0.25); }
@@ -1477,7 +1660,7 @@
 				var bulb = streetLights[j], dx = drop.x - bulb.x, dz = (drop.z - bulb.z) / ZM, dist = dx * dx + dz * dz;
 				if (dist < closest) { closest = dist; drop.bulbHeight = bulb.height; }
 			}
-			drop.lampLight = 1 / (1 + closest * 0.14);
+			drop.lampLight = lampK / (1 + closest * 0.14);
 			drop.shopLight = 0.42 * K.smooth(2.1, 5.95, Math.abs(drop.x)) / (1 + 0.07 * Math.abs(drop.z - 10));
 			drop.ink = drop.lampLight > drop.shopLight || drop.x > 0 ? 1 : 2;
 		}
@@ -1558,7 +1741,7 @@
 				streetLights = [];
 				// the sky between the roofs: low cloud lit from the street
 				gr = g.createLinearGradient(0, 0, 0, VY + 40);
-				gr.addColorStop(0, css(mul(c1, 0.35))); gr.addColorStop(0.55, css(mx(mul(c1, 0.7), hazeC, 0.35))); gr.addColorStop(1, css(mx(hazeC, glowC, 0.45)));
+				gr.addColorStop(0, css(skyA)); gr.addColorStop(0.55, css(mx(skyB, hazeC, 0.35))); gr.addColorStop(1, css(mx(hazeC, glowC, 0.45)));
 				g.fillStyle = gr; g.fillRect(0, 0, W, H);
 				g.globalAlpha = 0.5; g.drawImage(skyTex, vx - 900, -60, 1800, VY + 40); g.globalAlpha = 1;
 				// towers far beyond the end of the street, pale in the rain
@@ -1568,16 +1751,18 @@
 					g.fillRect(x - s * 0.3, top - s * 0.3, s * 0.6, s * 0.3 + 1); g.fillRect(x - 1, top - s * 0.9, 2, s * 0.9);
 					for (n = 0; n < 40; n++) { lc.fillStyle = css(WIN_WARM, 0.06 + R() * 0.16); lc.fillRect(x - s / 2 + 2 + Math.floor(R() * (s - 6) / 4) * 4, top + 8 + Math.floor(R() * (VY - top - 20) / 6) * 6, 2, 3); }
 				}
+				// the sun stands down the street, a little off its line, so the right-hand wall takes more of it
+				if (hr) { lowSun(g, vx - 40, VY - 34 - 620 * hr.up, 30, hr.sun, 400, 0.85 - 0.4 * hr.dull, hr.up <= 0 || foggy ? 0 : 1 - 1.4 * hr.dull); }
 				r = g.createRadialGradient(vx, VY - 26, 0, vx, VY - 26, 340);
 				r.addColorStop(0, css(mx(glowC, WHITE, 0.25), 0.8)); r.addColorStop(0.3, css(glowC, 0.38)); r.addColorStop(1, css(glowC, 0));
 				g.fillStyle = r; g.fillRect(vx - 350, VY - 380, 700, 700);
 				// the road: dark and wet, paler into the distance
 				gr = g.createLinearGradient(0, VY, 0, H);
-				gr.addColorStop(0, css(mx(hazeC, glowC, 0.4))); gr.addColorStop(0.06, css(mx(mul(c1, 0.5), hazeC, 0.4))); gr.addColorStop(0.3, css(mul(c1, 0.36))); gr.addColorStop(1, css(mul(c1, 0.2)));
+				gr.addColorStop(0, css(mx(hazeC, glowC, 0.4))); gr.addColorStop(0.06, css(mx(mul(gnd, 0.5), hazeC, 0.4))); gr.addColorStop(0.3, css(mul(gnd, 0.36))); gr.addColorStop(1, css(mul(gnd, 0.2)));
 				g.fillStyle = gr; g.fillRect(0, VY, W, H - VY);
-				g.fillStyle = css(mx(c1, hazeC, 0.3), 0.22); groundQuad(g, -XW, -XC, 1.05, 80); groundQuad(g, XC, XW, 1.05, 80);
+				g.fillStyle = css(mx(gnd, hazeC, 0.3), 0.22); groundQuad(g, -XW, -XC, 1.05, 80); groundQuad(g, XC, XW, 1.05, 80);
 				g.fillStyle = css(mx(hazeC, WHITE, 0.2), 0.4); groundQuad(g, -XC, -XC + 0.18 * M, 1.05, 80); groundQuad(g, XC - 0.18 * M, XC, 1.05, 80);
-				g.fillStyle = css(mul(c1, 0.12), 0.7); groundQuad(g, -XC + 0.18 * M, -XC + 0.5 * M, 1.05, 80); groundQuad(g, XC - 0.5 * M, XC - 0.18 * M, 1.05, 80);
+				g.fillStyle = css(mul(gnd, 0.12), 0.7); groundQuad(g, -XC + 0.18 * M, -XC + 0.5 * M, 1.05, 80); groundQuad(g, XC - 0.5 * M, XC - 0.18 * M, 1.05, 80);
 				g.fillStyle = css(mx(AMBER, hazeC, 0.5), 0.3);
 				for (z = 2.2; z < 40; z += 6 * ZM) { groundQuad(g, -0.06 * M, 0.06 * M, z, z + 3 * ZM); }
 				// a crossing, its paint worn
@@ -1619,7 +1804,7 @@
 				}
 				// a grate in the road that steams
 				z = 4.7; grate.x = sx(-1.9 * M, z); grate.y = sy(0, z); grate.s = M / z;
-				g.fillStyle = css(mul(c1, 0.1)); g.beginPath(); g.ellipse(grate.x, grate.y, 0.42 * grate.s, 0.1 * grate.s, 0, 0, TAU); g.fill();
+				g.fillStyle = css(mul(gnd, 0.1)); g.beginPath(); g.ellipse(grate.x, grate.y, 0.42 * grate.s, 0.1 * grate.s, 0, 0, TAU); g.fill();
 				// a sign painted flat on a wall, its characters leaning with the wall
 				function wallSign(sgn, z0, z1, Y0, Y1, col, fade) {
 					var zc, ax, ay, bx, by, cy, n2 = Math.max(1, Math.floor((z1 - z0) / (0.8 * ZM))), step = (z1 - z0) / n2, t = 0.07 * M;
@@ -1635,7 +1820,7 @@
 				}
 				function building(sgn, b) {
 					var zm = (b.z0 + b.z1) / 2, hz = 1 - Math.exp(-zm / 26), wc = mx(mul(wallC, 0.7 + 0.7 * b.tone), hazeC, hz * 0.85), f, zc, st, ci, col, q, zs, wm, Y0, Y1, x0, yy, hh, wpx, qa;
-					var glass = css(mx(wc, mx(hazeC, c3, 0.25), 0.22)), sill = css(mul(wc, 1.5)), near = zm < 16, lit = zm < 8 ? Math.max(b.lit, 0.22) : b.lit, snowCss = css(mx(SNOWC, hazeC, hz * 0.7));
+					var glass = css(mx(wc, mx(hazeC, c3, 0.25), 0.22)), sill = css(mul(wc, 1.5)), near = zm < 16, lit = (zm < 8 ? Math.max(b.lit, 0.22) : b.lit) * litK, snowCss = css(mx(SNOWC, hazeC, hz * 0.7));
 					g.fillStyle = css(wc); wallQuad(g, sgn, b.z0, b.z1, 0, b.H);
 					if (zm < 18) {
 						surface(g, sgn, b.z0, b.z1, 0, b.H, b.tone > 0.74 ? "stone" : "brick");
@@ -1738,9 +1923,9 @@
 						if (zm < 9) {
 							zs = (b.z0 + b.z1) / 2; x0 = sx(sgn * XW, zs); yy = sy(4.1 * M, zs); hh = M / zs;
 							g.fillStyle = css(dark); g.fillRect(x0 - 0.13 * hh, yy - 0.22 * hh, 0.26 * hh, 0.16 * hh);
-							gr = g.createRadialGradient(x0, yy + 0.6 * hh, 0, x0, yy + 0.6 * hh, 2.6 * hh); gr.addColorStop(0, css(lampC, 0.26)); gr.addColorStop(1, css(lampC, 0));
+							gr = g.createRadialGradient(x0, yy + 0.6 * hh, 0, x0, yy + 0.6 * hh, 2.6 * hh); gr.addColorStop(0, css(lampC, 0.26 * lampK)); gr.addColorStop(1, css(lampC, 0));
 							g.fillStyle = gr; wallQuad(g, sgn, Math.max(b.z0, zs - 2.6 * ZM), Math.min(b.z1, zs + 2.6 * ZM), 0.1 * M, 7 * M);
-							lc.fillStyle = css(mx(lampC, WHITE, 0.55)); lc.beginPath(); lc.arc(x0, yy, Math.max(1.6, 0.085 * hh), 0, TAU); lc.fill();
+							lc.globalAlpha = lampK; lc.fillStyle = css(mx(lampC, WHITE, 0.55)); lc.beginPath(); lc.arc(x0, yy, Math.max(1.6, 0.085 * hh), 0, TAU); lc.fill(); lc.globalAlpha = 1;
 						}
 					}
 					if (snowing && zm < 30) { g.fillStyle = snowCss; wallQuad(g, sgn, b.z0 + 0.25 * ZM, b.z1 - 0.25 * ZM, 3.58 * M, 3.7 * M); }
@@ -1753,6 +1938,12 @@
 						for (f = 0.8 * M; f < 8 * M; f += 1.65 * M) {
 							g.fillStyle = css(mul(wc, 0.52)); wallQuad(g, sgn, zs - 0.034 * ZM, zs + 0.136 * ZM, f, f + 0.08 * M);
 						}
+					}
+					if (wash) {
+						// the low sun on the upper floors, the street below still in shade
+						gr = g.createLinearGradient(0, sy(b.H, zm), 0, sy(2.6 * M, zm));
+						gr.addColorStop(0, css(sunC, wash * (sgn > 0 ? 1 : 0.45) * (1 - hz * 0.6))); gr.addColorStop(1, css(sunC, 0));
+						g.fillStyle = gr; wallQuad(g, sgn, b.z0, b.z1, 2.6 * M, b.H);
 					}
 					q = zm < 34 ? 1 + (R() < 0.55 ? 1 : 0) + (R() < 0.2 ? 1 : 0) : 0;
 					for (f = 0; f < q; f++) {
@@ -1886,6 +2077,7 @@
 					}
 				});
 				// street lamps down both kerbs, small with distance
+				lc.globalAlpha = lampK;
 				for (j = 0; j < 9; j++) {
 					z = 8.5 + j * 5.2; s = M / z; x = sx((j % 2 ? -1 : 1) * (XC + 0.25 * M), z); gy = sy(0, z); top = sy(6.1 * M, z);
 					g.fillStyle = css(mx(dark, hazeC, 1 - Math.exp(-z / 24))); g.fillRect(x - Math.max(0.5, 0.07 * s), top, Math.max(1, 0.14 * s), gy - top);
@@ -1893,10 +2085,10 @@
 					lc.fillStyle = css(mx(lampC, WHITE, 0.3)); lc.beginPath(); lc.arc(hx, top + 0.12 * s, Math.max(1.4, 0.24 * s), 0, TAU); lc.fill();
 					if (raining) {
 						streetLights.push({ z: z, x: (hx - vx) / s, height: 5.98 });
-						lc.save(); lc.globalAlpha = 0.17 * Math.exp(-z / 40); lc.translate(hx, top + 0.12 * s); lc.scale(1, -1);
+						lc.save(); lc.globalAlpha = 0.17 * lampK * Math.exp(-z / 40); lc.translate(hx, top + 0.12 * s); lc.scale(1, -1);
 						lc.drawImage(cone, -2.1 * s, -5.98 * s, 4.2 * s, 5.98 * s); lc.restore();
 					}
-					REFL.push([hx, Math.max(3, 0.6 * s), gy, 6 * s, lampC, 0.5 * Math.exp(-z / 40)]);
+					REFL.push([hx, Math.max(3, 0.6 * s), gy, 6 * s, lampC, 0.5 * lampK * Math.exp(-z / 40)]);
 				}
 				// the near lamp, right: post, arm, head; its pool of light on the ground
 				z = Math.max(3.3, XC / Math.max(60, W - vx - 46)); s = M / z; x = sx(XC + 0.25 * M, z); gy = sy(0, z); top = sy(5.1 * M, z); hx = x - 1.5 * s;
@@ -1914,7 +2106,7 @@
 				lc.save(); lc.translate(hx, gy + 0.1 * s); lc.scale(1, 0.24);
 				r = lc.createRadialGradient(0, 0, 0, 0, 0, 3.2 * s); r.addColorStop(0, css(lampC, 0.42)); r.addColorStop(0.5, css(lampC, 0.16)); r.addColorStop(1, css(lampC, 0));
 				lc.fillStyle = r; lc.fillRect(-3.3 * s, -3.3 * s, 6.6 * s, 6.6 * s); lc.restore();
-				REFL.push([hx, 0.8 * s, gy, 6.2 * s, lampC, 0.6]);
+				REFL.push([hx, 0.8 * s, gy, 6.2 * s, lampC, 0.6 * lampK]);
 				// the crossing signal, left: post, arm over the road, a head of three lamps (lit each frame)
 				z = Math.max(4.1, XC / Math.max(60, vx - 60)); s = M / z; x = sx(-XC - 0.2 * M, z); gy = sy(0, z); top = sy(5.7 * M, z); hx = x + 2.5 * s;
 				g.fillStyle = css(dark); g.fillRect(x - 0.08 * s, top, 0.16 * s, gy - top); g.fillRect(x, top + 0.12 * s, 2.5 * s, 0.1 * s); g.fillRect(x - 0.14 * s, gy - 0.8 * s, 0.28 * s, 0.8 * s);
@@ -1931,14 +2123,14 @@
 					lc.globalAlpha = 0.08 + R() * 0.24; lc.drawImage(bok[Math.floor(R() * bok.length)], x - s, y - s, s * 2, s * 2);
 				}
 				lc.globalAlpha = 1;
-				g.drawImage(lc.canvas, 0, 0, W, H);
-				bloom(g, lc.canvas, W, H, foggy ? 1.6 : 1.1);
+				g.globalAlpha = lampA; g.drawImage(lc.canvas, 0, 0, W, H); g.globalAlpha = 1;
+				bloom(g, lc.canvas, W, H, (foggy ? 1.6 : 1.1) * glowK);
 				// wet air: a veil of glare round the far light, and darker corners
 				g.save(); g.translate(vx, VY - 20); g.scale(1.5, 1);
-				r = g.createRadialGradient(0, 0, 0, 0, 0, 480); r.addColorStop(0, css(glowC, foggy ? 0.45 : 0.22)); r.addColorStop(1, css(glowC, 0));
+				r = g.createRadialGradient(0, 0, 0, 0, 0, 480); r.addColorStop(0, css(glowC, (foggy ? 0.45 : 0.22) + 0.1 * shine)); r.addColorStop(1, css(glowC, 0));
 				g.fillStyle = r; g.fillRect(-500, -500, 1000, 1000); g.restore();
 				r = g.createRadialGradient(W / 2, H * 0.52, H * 0.45, W / 2, H * 0.52, Math.max(W, H) * 0.75);
-				r.addColorStop(0, "rgba(0,0,0,0)"); r.addColorStop(1, "rgba(0,0,6,0.5)");
+				r.addColorStop(0, "rgba(0,0,0,0)"); r.addColorStop(1, "rgba(0,0,6," + vig + ")");
 				g.fillStyle = r; g.fillRect(0, 0, W, H);
 			});
 		}
@@ -1946,7 +2138,7 @@
 		function refl() {
 			back();
 			return sc.layer("refl", function (g, Wm, h) {
-				var W = sc.W, dull = snowing ? 0.55 : 1;
+				var W = sc.W, dull = snowing ? 0.55 : 1, rk = dull * reflK;
 				g.translate(RM, 0);
 				function pass(div, wk, ak) {
 					soft(g, sc.k, -RM, 0, Wm, h, div, function (c) {
@@ -1956,14 +2148,14 @@
 						for (j = 0; j < REFL.length; j++) {
 							q = REFL[j]; y0 = q[2] - VY; len = Math.max(30, q[3] * 2.3);
 							gr = c.createLinearGradient(0, y0, 0, y0 + len);
-							gr.addColorStop(0, css(q[4], 0)); gr.addColorStop(0.1, css(q[4], q[5] * ak * dull)); gr.addColorStop(0.5, css(q[4], q[5] * ak * dull * 0.45)); gr.addColorStop(1, css(q[4], 0));
+							gr.addColorStop(0, css(q[4], 0)); gr.addColorStop(0.1, css(q[4], q[5] * ak * rk)); gr.addColorStop(0.5, css(q[4], q[5] * ak * rk * 0.45)); gr.addColorStop(1, css(q[4], 0));
 							c.fillStyle = gr; c.fillRect(q[0] - q[1] * wk / 2, y0, q[1] * wk, len);
 						}
 					});
 				}
 				g.globalCompositeOperation = "lighter";
 				pass(6, snowing ? 2 : 1.5, 0.5); pass(3, 0.6, snowing ? 0.3 : 0.55);
-				lightRoad(g, sc.k, W, h, vx, mx(glowC, WHITE, 0.1), 22, 230, 0.55 * dull, 0.06);
+				lightRoad(g, sc.k, W, h, vx, mx(mx(glowC, sunC, 0.6 * shine), WHITE, 0.1), 22 + 20 * shine, 230 + 240 * shine, (0.55 + 0.25 * shine) * dull, 0.06 + 0.08 * shine);
 				// broken by the rough of the road: dark dashes eaten out of the smears
 				g.globalCompositeOperation = "destination-out";
 				var R = K.seeded("roadbreak"), j, v, bw;
@@ -2155,8 +2347,8 @@
 				carZ[j] = z; a = K.smooth(13, 17, z) * (1 - K.smooth(40, 46, z)); r = 7 + 90 / z;
 				for (q = -1; q <= 1; q += 2) {
 					x = sx(((inb ? -1.7 : 1.7) + q * 0.72) * M, z); y = sy(0.72 * M, z);
-					g.globalAlpha = a * 0.5; g.drawImage(bok[inb ? 0 : 1], x - r, y - r, r * 2, r * 2);
-					g.globalAlpha = a * 0.18; g.drawImage(bok[inb ? 0 : 1], x - r * 0.8, sy(0, z) + r * 0.2, r * 1.6, r * 4.5);
+					g.globalAlpha = a * 0.5 * carK; g.drawImage(bok[inb ? 0 : 1], x - r, y - r, r * 2, r * 2);
+					g.globalAlpha = a * 0.18 * carK; g.drawImage(bok[inb ? 0 : 1], x - r * 0.8, sy(0, z) + r * 0.2, r * 1.6, r * 4.5);
 				}
 			}
 			g.globalAlpha = 1;
@@ -2174,9 +2366,11 @@
 			// the near lamp: its glow, the cone of light under it, and the rain caught in the cone
 			g.globalCompositeOperation = "lighter";
 			s = lamp.s; cw = 5 * s; ch = lamp.gy - lamp.y + 0.5 * s;
-			g.globalAlpha = 0.42;
-			g.save(); g.translate(lamp.x, lamp.y); g.scale(1, -1); g.drawImage(cone, -cw / 2, -ch, cw, ch); g.restore();
-			g.globalAlpha = 0.6 + 0.04 * Math.sin(T * 9); g.drawImage(lampGlow, lamp.x - 1.1 * s, lamp.y - 1.1 * s, 2.2 * s, 2.2 * s);
+			if (lampK) {
+				g.globalAlpha = 0.42 * lampK;
+				g.save(); g.translate(lamp.x, lamp.y); g.scale(1, -1); g.drawImage(cone, -cw / 2, -ch, cw, ch); g.restore();
+				g.globalAlpha = (0.6 + 0.04 * Math.sin(T * 9)) * lampK; g.drawImage(lampGlow, lamp.x - 1.1 * s, lamp.y - 1.1 * s, 2.2 * s, 2.2 * s);
+			}
 			g.globalAlpha = 1; g.globalCompositeOperation = "source-over";
 			if (raining) { streetRain(g, firstNear, drops.length); }
 			if (snow) { snow(g, sc.W, 1080, d, 0.02, 1); }
@@ -2523,9 +2717,57 @@
 			}, sc.W, snap(sc, 1080 - TOP));
 		}
 
+		var passing = rain && o && o.showers, cycle = 0;
+		function showerStrength(t) {
+			var r = K.clamp(Math.max((32 - t) / 13, (t - 58) / 16), 0, 1);
+			return r * r * (3 - 2 * r);
+		}
+		// Keep the wet highlights on the stone either side of the wooden deck.
+		function puddles(g, W, strength) {
+			var j, x, y, age, radius, count = Math.round(W / 49 * S.detail);
+			var deck = Math.min(W * 0.29, 440), left = W * 0.47 - deck * 0.85, right = W * 0.47 + deck * 0.7;
+			g.save();
+			g.globalCompositeOperation = "lighter";
+			g.globalAlpha = 0.12 + 0.12 * strength;
+			g.drawImage(bulbGlow, lampP.x - 57, lampP.y + 203, 114, 36);
+			if (strength > 0) {
+				g.strokeStyle = "#afcdf6";
+				g.lineWidth = 1.4;
+				for (j = 0; j < count; j++) {
+					age = T * (1.3 + j % 7 * 0.1) + 0.72 * j;
+					x = 0.5 + 0.5 * Math.sin(j * 31.4 + Math.floor(age) * 4.7);
+					y = 964 + 33 * Math.cos(j * 61 + Math.floor(age) * 1.6);
+					x = j % 2 ? 98 + x * (left - 118) : right + 18 + x * (W - right - 190);
+					if (j % 2 ? left < 118 : right > W - 190) { continue; }
+					age %= 1; radius = 2 + age * 22;
+					g.globalAlpha = 0.54 * strength * (1 - age) * (1 - age);
+					g.beginPath(); g.ellipse(x, y, radius, radius * 0.2, 0, 0, TAU); g.stroke();
+				}
+			}
+			g.restore();
+		}
+		function shootingStar(g, W, t) {
+			var u = (t - 46) / 1.1, x, y, d, tail;
+			if (u <= 0 || u >= 1) { return; }
+			d = Math.min(W * 0.52, 730);
+			x = 0.64 * W - u * d; y = 94 + u * 195;
+			g.globalAlpha = Math.sin(u * Math.PI);
+			tail = g.createLinearGradient(x, y, x + d * 0.24, y - 47);
+			tail.addColorStop(0, "#f1fcff"); tail.addColorStop(1, "rgba(144,197,255,0)");
+			g.fillStyle = tail;
+			g.beginPath(); g.moveTo(x, y - 1.6); g.lineTo(x + d * 0.24, y - 47); g.lineTo(x, y + 1.6); g.fill();
+			g.drawImage(starSpr, x - 9, y - 9, 18, 18);
+			g.globalAlpha = 1;
+		}
 		sc.frame = function (g, dt) {
 			var W = sc.W, k = sc.k, j, C, x, y, a, s, d = dt * S.speed, t, mx0, my0, u, L, nb;
+			var strength = 1, cover = 1;
 			T += d;
+			if (passing) {
+				cycle = (cycle + d) % 86;
+				strength = showerStrength(cycle);
+				cover = 0.25 + 0.75 * strength;
+			}
 			slide(sc, g, 130);
 			if (flip) { g.translate(W, 0); g.scale(-1, 1); }
 			put(g, sky(), k, 0, 0);
@@ -2534,11 +2776,14 @@
 			for (j = 0; j < NS; j++) {
 				a = Math.sin(T * stars[j * 4 + 3] + stars[j * 4 + 2]); a = (a + 0.35) * (1 - stars[j * 4 + 1] * 0.8);
 				if (a < 0.05) { continue; }
-				g.globalAlpha = Math.min(1, a * (night ? 1 : 0.7)); s = 3 + (j % 5);
+				g.globalAlpha = Math.min(1, a * (night ? 1 : 0.7) * (passing ? 1 - 0.86 * strength : 1)); s = 3 + (j % 5);
 				g.drawImage(starSpr, stars[j * 4] * W - s / 2, stars[j * 4 + 1] * 470 + 6 - s / 2, s, s);
 			}
 			g.globalAlpha = 1; g.globalCompositeOperation = "source-over";
+			if (passing && night) { shootingStar(g, W, cycle); }
+			g.globalAlpha = cover;
 			for (j = 0; j < 3; j++) { C = clouds[j]; drift(sc, g, "cl" + j, C.tex, T * C.sp, C.y, C.bw, C.h); }
+			g.globalAlpha = 1;
 			plane(g, W, d, 50, 330);
 			L = city(); put(g, L, k, 0, PY + 68 - L.hu);
 			// lights in the far city wink
@@ -2576,13 +2821,18 @@
 					x = u * u * wire.x0 + 2 * u * t * mx0 + t * t * wire.x1 + 2.5 * Math.sin(T * 1.7 + j * 1.9); y = u * u * wire.y0 + 2 * u * t * my0 + t * t * wire.y1 + 9;
 					g.globalAlpha = 0.75; g.drawImage(bulbGlow, x - 25, y - 25, 50, 50);
 					g.globalAlpha = 0.18; g.drawImage(bulbHalo, x - 56, y - 56, 112, 112);
+					if (passing && (t < 0.17 || t > 0.71) && t * W > 96 && (1 - t) * W > 144) {
+						g.globalAlpha = 0.13 + strength * 0.15;
+						g.drawImage(bulbGlow, x - 14, 920 + (710 - y) * 0.24, 28, 68);
+					}
 				}
 				// moths round the lamp over the door
 				g.globalAlpha = 0.8;
 				for (j = 0; j < 3; j++) { g.drawImage(starSpr, lampP.x + Math.cos(T * (2.1 + j * 0.7) + j * 2) * (16 + j * 7) - 3, lampP.y + 4 + Math.sin(T * (2.9 + j * 0.5) + j) * (10 + j * 4) - 3, 6, 6); }
 				g.globalAlpha = 1; g.globalCompositeOperation = "source-over";
 			}
-			if (rain) { rain(g, W, 1080, d, 0.14, 0.9); }
+			if (passing) { puddles(g, W, strength); }
+			if (rain && strength > 0) { rain(g, W, 1080, d, 0.14, strength * 0.9); }
 			if (snow) { snow(g, W, 1080, d, 0.02, 1); }
 		};
 		return { stop: function () { sc.stop(); } };
@@ -3095,12 +3345,97 @@
 		}
 		smoke.step = function (p, dt) { p.vx += (-26 - p.vx) * dt * 0.25; };
 
+		// The sky and the rippled highlights on the water share one timeline.
+		function makeFestival() {
+			var colors = [c3, [255, 97, 120], [80, 208, 255], [156, 131, 255]];
+			var shows = [[0.9, 0.64, 244, 180], [2.45, 0.35, 193, 147], [3.3, 0.76, 270, 115],
+				[5.5, 0.46, 227, 202], [6.1, 0.72, 181, 110]];
+			var lights = colors.map(function (col) { return K.glow(css(col), 64, 0.19); });
+			var R = K.seeded("harbour-lights"), sparks = [], age = 0, i, a, len;
+			for (i = 0; i < 96; i++) {
+				a = i * 2.39996;
+				len = 0.18 + 0.89 * Math.sqrt(R());
+				sparks.push([Math.cos(a) * len, Math.sin(a) * len, 1.24 + R() * 1.36, R() * TAU]);
+			}
+			function spray(g, t, size, tint, light, faint) {
+				var j, b, fade, x, y, u, v, tail, r, trail, q, drag = 1 - Math.exp(-1.55 * t);
+				g.lineCap = "round"; g.lineWidth = 2.2; g.strokeStyle = css(tint);
+				g.fillStyle = css(mx(tint, WHITE, 0.65));
+				g.globalAlpha = 0.52 * Math.exp(-t * 2.25);
+				g.drawImage(light, -size, -size, size * 2, size * 2);
+				for (j = 0; j < sparks.length; j += faint ? 2 : 1) {
+					b = sparks[j];
+					if (t >= b[2]) { continue; }
+					fade = Math.min(1, t * 4.5, (b[2] - t) * 1.25);
+					tail = Math.max(t * 0.2, t - 0.46 - 0.19 * Math.sin(b[3]));
+					trail = 1 - Math.exp(-1.55 * tail);
+					x = b[0] * size * drag - 7 * t * t; y = b[1] * size * drag + 29 * t * t;
+					u = b[0] * size * trail - 7 * tail * tail; v = b[1] * size * trail + 29 * tail * tail;
+					q = (t - tail) * (t - tail);
+					g.globalAlpha = fade * 0.63;
+					g.beginPath(); g.moveTo(u, v);
+					g.quadraticCurveTo((u + x) * 0.5 + 9 * q, (v + y) * 0.5 - 42 * q, x, y); g.stroke();
+					r = 5 + 4 * fade;
+					g.globalAlpha = fade * (0.78 + 0.22 * Math.sin(15 * t + b[3]));
+					g.drawImage(light, x - r, y - r, 2 * r, 2 * r);
+					g.fillRect(x - 1.6, y - 1.6, 3.2, 3.2);
+				}
+			}
+			function reflection(g, t, size, tint, light) {
+				var j, u, x, w, fade = Math.min(1, (2.2 - t) * 0.65), span = size * (0.2 + 0.8 * (1 - Math.exp(-t * 2)));
+				g.globalAlpha = 0.37 * fade; g.drawImage(light, -span, 0, 2 * span, 335);
+				g.fillStyle = css(tint);
+				for (j = 0; j < 34; j++) {
+					u = j / 34;
+					x = span * Math.sin(j * 43.1 + t * 3) * (0.17 + 0.27 * u);
+					w = (9 + 42 * u) * (0.75 + 0.45 * Math.sin(t * 9 + j));
+					g.globalAlpha = fade * (0.32 + 0.21 * Math.sin(j * 1.72 + t * 7)) * (1 - u);
+					g.fillRect(x - w / 2, 12 + 305 * u + Math.sin(t * 3 + j) * 3, w, 1.3 + 2 * u);
+				}
+			}
+			return function (g, dt, water) {
+				if (!water) { age += dt; }
+				var interval = 40 / Math.min(1.6, Math.max(0.65, S.detail)), round = Math.floor(age / interval);
+				var tick = age % interval, W = sc.W, j, show, t, x, y, size, color, u;
+				if (tick > 9) { return; }
+				var faint = window.SSO_FRAMES && window.SSO_FRAMES.level() > 0;
+				g.save(); g.globalCompositeOperation = "lighter";
+				for (j = 0; j < shows.length; j++) {
+					show = shows[j]; t = tick - show[0];
+					if (t < (water ? 0 : -0.85) || t > (water ? 2.2 : 2.65)) { continue; }
+					x = W * (round % 2 ? 1 - show[1] : show[1]);
+					y = show[2] + sc.top * 0.74;
+					size = Math.min(show[3], W * 0.245);
+					color = (round + j) % colors.length;
+					g.save();
+					if (water) {
+						g.translate(x, HZ);
+						reflection(g, t, size, colors[color], lights[color]);
+					} else if (t < 0) {
+						u = -t / 0.85;
+						g.translate(x + u * 28, y + (HZ - y) * u * u);
+						g.drawImage(lights[color], -13, -13, 26, 26);
+						g.fillStyle = "#fff6d3"; g.fillRect(-2, -2, 4, 4);
+						g.strokeStyle = css(colors[color], 0.7); g.lineWidth = 2;
+						g.beginPath(); g.moveTo(0, 0); g.lineTo(3, 6 + u * 66); g.stroke();
+					} else {
+						g.translate(x, y);
+						spray(g, t, size, colors[color], lights[color], faint);
+					}
+					g.restore();
+				}
+				g.restore();
+			};
+		}
+		var festival = o && o.festival ? makeFestival() : null;
+
 		sc.frame = function (g, dt) {
 			var W = sc.W, k = sc.k, j, C, L, x, y, a, d = dt * S.speed, s = ks(), sx = sunU * W, oy = HZ - CH0, p, ph, tx, hy, sw, bob;
 			T += d;
 			slide(sc, g, 70);
 			put(g, sky(), k, 0, 0);
 			for (j = 0; j < 2; j++) { C = clouds[j]; drift(sc, g, "cl" + j, C.tex, T * C.sp, C.y, C.bw, C.h); }
+			if (festival) { festival(g, d, false); }
 			birds(g, W, d);
 			put(g, water(), k, 0, HZ);
 			wobble(sc, g, refl(), -RM, HZ, T, 1.5, 10, 1.2, false);
@@ -3109,6 +3444,7 @@
 			g.globalAlpha = 0.55; drift(sc, g, "d16", ripple, T * 14 + 700, HZ + 190, 2500, 1080 - HZ - 190);
 			g.globalAlpha = 1;
 			if (sunUp) { glitter(g, sx, HZ + 4, 1076, d, 30, 220, 0.9 * dim); }
+			if (festival) { festival(g, d, true); }
 			// smoke from the chimney, drifting off on the breeze
 			smokeAcc += d;
 			if (smokeAcc > 0.3) { smokeAcc = 0; p = smoke.spawn(); if (p) { p.x = stackPos[0] + K.rnd(-3, 3); p.y = stackPos[1]; p.vx = K.rnd(-6, 2); p.vy = K.rnd(-30, -20); p.life = K.rnd(7, 11); p.img = puff; p.size = K.rnd(16, 22); p.grow = K.rnd(9, 15); p.a = 0.4; p.fade = 0.85; } }
@@ -3173,26 +3509,33 @@
 		["neon", "Neon megacity at night"], ["sunset", "Skyline across the bay"], ["rain", "Rainy street at night"],
 		["rooftop", "Rooftop at dusk"], ["pixel", "Pixel-art city"], ["harbor", "Harbour city"]
 	].filter(function (s) { return !!SSO.ENGINES["city-" + s[0]]; });
-	var TIMED = ["sunset", "rooftop", "pixel", "harbor"];
+	var TIMED = ["neon", "sunset", "rain", "rooftop", "pixel", "harbor"];
+	// The megacity and the rainy street keep one palette all day: their engines turn it with the hour.
+	["neon", "rain"].forEach(function (name) {
+		["dawn", "golden", "sunset", "dusk", "night"].forEach(function (time) { LOOKS[name][time] = LOOKS[name][time] || LOOKS[name][""]; });
+	});
 	var PRESETS = [
-		{ name: "Neon megacity at night", tags: ["cyber", "gaming"], values: { scene: "neon" } },
-		{ name: "Neon megacity in the rain", tags: ["cyber", "gaming"], values: { scene: "neon", weather: "rain", c1: "06101f", c2: "3d7bff", c3: "ff3fa4" } },
-		{ name: "Neon megacity, teal and amber", tags: ["cyber", "elegant"], values: { scene: "neon", c1: "062a3a", c2: "ffa63d", c3: "19d3c5" } },
-		{ name: "Neon megacity in fog", tags: ["cyber", "spooky"], values: { scene: "neon", weather: "fog", c1: "10131c", c2: "8fa3c8", c3: "ff3b5c" } },
-		{ name: "Sunset across the bay", tags: ["cozy", "elegant", "summer"], values: { scene: "sunset" } },
-		{ name: "The bay at golden hour", tags: ["cozy", "summer"], values: { scene: "sunset", time: "golden" } },
-		{ name: "The bay at dusk", tags: ["cozy", "elegant"], values: { scene: "sunset", time: "dusk" } },
-		{ name: "The bay at pink dawn", tags: ["cozy", "cute", "spring"], values: { scene: "sunset", time: "dawn" } },
-		{ name: "Rainy street at night", tags: ["cozy", "cyber"], values: { scene: "rain" } },
-		{ name: "Snowy street, red lanterns", tags: ["cozy", "winter"], values: { scene: "rain", weather: "snow", c1: "12203c", c2: "ff4f55", c3: "9fd6ff" } },
-		{ name: "Rooftop at dusk", tags: ["cozy", "cute"], values: { scene: "rooftop" } },
-		{ name: "Rooftop on a clear night", tags: ["cozy", "elegant"], values: { scene: "rooftop", time: "night" } },
-		{ name: "Pixel city night", tags: ["retro", "gaming"], values: { scene: "pixel" } },
-		{ name: "Pixel city at sunset", tags: ["retro", "gaming", "summer"], values: { scene: "pixel", time: "sunset" } },
-		{ name: "Pixel city in the snow", tags: ["retro", "winter", "christmas"], values: { scene: "pixel", weather: "snow", c1: "0e1a3a", c2: "5f7fb8", c3: "ffd98a" } },
-		{ name: "Harbour at dawn", tags: ["cozy", "elegant"], values: { scene: "harbor" } },
-		{ name: "Harbour in the morning mist", tags: ["cozy", "simple"], values: { scene: "harbor", weather: "fog", c1: "4a6078", c2: "e8c9b8", c3: "fff0d0" } },
-		{ name: "Harbour at night", tags: ["elegant", "pro"], values: { scene: "harbor", time: "night" } }
+		{ name: "Neon megacity at night", tags: ["cyber", "gaming", "city", "night"], values: { scene: "neon" } },
+		{ name: "Neon megacity in the rain", tags: ["cyber", "gaming", "city", "rain", "night"], values: { scene: "neon", weather: "rain", c1: "06101f", c2: "3d7bff", c3: "ff3fa4" } },
+		{ name: "Neon megacity, teal and amber", tags: ["cyber", "elegant", "city", "night"], values: { scene: "neon", c1: "062a3a", c2: "ffa63d", c3: "19d3c5" } },
+		{ name: "Neon megacity in fog", tags: ["cyber", "spooky", "city", "fog", "night"], values: { scene: "neon", weather: "fog", c1: "10131c", c2: "8fa3c8", c3: "ff3b5c" } },
+		{ name: "Sunset across the bay", tags: ["cozy", "elegant", "summer", "city", "sunset"], values: { scene: "sunset" } },
+		{ name: "The bay at golden hour", tags: ["cozy", "summer", "city"], values: { scene: "sunset", time: "golden" } },
+		{ name: "The bay at dusk", tags: ["cozy", "elegant", "city"], values: { scene: "sunset", time: "dusk" } },
+		{ name: "The bay at pink dawn", tags: ["cozy", "cute", "spring", "city", "sunrise"], values: { scene: "sunset", time: "dawn" } },
+		{ name: "Rainy street at night", tags: ["cozy", "cyber", "city", "rain", "night"], values: { scene: "rain" } },
+		{ name: "Snowy street, red lanterns", tags: ["cozy", "winter", "city", "snow", "night"], values: { scene: "rain", weather: "snow", c1: "12203c", c2: "ff4f55", c3: "9fd6ff" } },
+		{ name: "Rooftop at dusk", tags: ["cozy", "cute", "city"], values: { scene: "rooftop" } },
+		{ name: "Rooftop on a clear night", tags: ["cozy", "elegant", "city", "night"], values: { scene: "rooftop", time: "night" } },
+		{ name: "Pixel city night", tags: ["retro", "gaming", "city", "night"], values: { scene: "pixel" } },
+		{ name: "Pixel city at sunset", tags: ["retro", "gaming", "summer", "city", "sunset"], values: { scene: "pixel", time: "sunset" } },
+		{ name: "Pixel city in the snow", tags: ["retro", "winter", "christmas", "city", "snow", "night"], values: { scene: "pixel", weather: "snow", c1: "0e1a3a", c2: "5f7fb8", c3: "ffd98a" } },
+		{ name: "Harbour at dawn", tags: ["cozy", "elegant", "city", "ocean", "sunrise"], values: { scene: "harbor" } },
+		{ name: "Harbour in the morning mist", tags: ["cozy", "simple", "city", "ocean", "fog", "sunrise"], values: { scene: "harbor", weather: "fog", c1: "4a6078", c2: "e8c9b8", c3: "fff0d0" } },
+		{ name: "Harbour at night", tags: ["elegant", "pro", "city", "ocean", "night"], values: { scene: "harbor", time: "night" } },
+		{ name: "Harbour fireworks", tags: ["cozy", "city", "night", "ocean", "fireworks", "celebration"], values: { scene: "harbor", time: "night", festival: true } },
+		{ name: "Dolphins at golden hour", tags: ["cozy", "city", "ocean", "sunset", "wildlife"], values: { scene: "sunset", time: "golden", dolphins: true } },
+		{ name: "Rooftop showers", tags: ["cozy", "city", "night", "rain", "weather"], values: { scene: "rooftop", time: "night", weather: "rain", showers: true } }
 	].filter(function (p) { return !!SSO.ENGINES["city-" + p.values.scene]; });
 	SSO.register({
 		id: "city",
@@ -3203,13 +3546,17 @@
 		sizeFor: function (c, thumb) { return thumb ? [960, 540] : [1920, 1080]; },
 		fields: [
 			{ key: "scene", label: "Scene", type: "select", group: "Scene", default: "neon", options: SCENES },
-			{ key: "time", label: "Time of day", type: "select", group: "Scene", default: "", options: [["", "The scene's own"], ["local", "Follow local time"], ["dawn", "Dawn"], ["golden", "Golden hour"], ["sunset", "Sunset"], ["dusk", "Dusk"], ["night", "Night"]], show: { scene: TIMED } },
-			{ key: "weather", label: "Weather", type: "select", group: "Scene", default: "", options: [["", "The scene's own"], ["local", "Follow local weather"], ["clear", "Clear"], ["rain", "Rain"], ["fog", "Fog"], ["snow", "Snow"]] },
+			{ key: "time", label: "Time of day", type: "select", group: "Scene", default: "", options: [["", "Scene default"], ["local", "Follow local time"], ["dawn", "Dawn"], ["golden", "Golden hour"], ["sunset", "Sunset"], ["dusk", "Dusk"], ["night", "Night"]], show: { scene: TIMED } },
+			{ key: "weather", label: "Weather", type: "select", group: "Scene", default: "", options: [["", "Scene default"], ["local", "Follow local weather"], ["clear", "Clear"], ["rain", "Rain"], ["fog", "Fog"], ["snow", "Snow"]] },
 			SSO.weatherPlaceField({ weather: "local" }),
+			{ key: "festival", label: "Fireworks", type: "bool", group: "Scene", default: false, show: { scene: "harbor" } },
+			{ key: "dolphins", label: "Dolphins", type: "bool", group: "Scene", default: false, show: { scene: "sunset" } },
+			{ key: "showers", label: "Passing showers", type: "bool", group: "Scene", default: false, show: { scene: "rooftop", weather: "rain" } },
 			{ key: "c1", label: "Sky colour (blank = the scene's own)", type: "color", group: "Colours", default: "" },
 			{ key: "c2", label: "Glow colour (blank = the scene's own)", type: "color", group: "Colours", default: "" },
 			{ key: "c3", label: "Lights colour (blank = the scene's own)", type: "color", group: "Colours", default: "" },
 			{ key: "speed", label: "Speed", type: "range", group: "Motion", default: 1, min: 0.2, max: 3, step: 0.1 },
+			K.frameRateField(),
 			{ key: "detail", label: "How busy (traffic, windows, birds)", type: "range", group: "Motion", default: 1, min: 0.3, max: 2, step: 0.1 },
 			{ key: "sharp", label: "Picture sharpness (lower is lighter on the computer)", type: "range", group: "Motion", default: 1, min: 0.5, max: 1, step: 0.05, help: "The pixel-art city keeps its own pixel grid and ignores this: it is already the lightest of the six." }
 		],
@@ -3224,7 +3571,7 @@
 				SSO.cleanup(host); host.textContent = "";
 				SSO.startEngine("city-" + c.scene, host, {
 					c1: c.c1 || look[0], c2: c.c2 || look[1], c3: c.c3 || look[2], speed: c.speed, detail: c.detail,
-					weather: weather, time: timed, quality: c.sharp, layout: c.layout
+					weather: weather, time: timed, quality: c.sharp, layout: c.layout, festival: c.festival, dolphins: c.dolphins, showers: c.weather === "rain" && c.showers
 				});
 			}
 			SSO.sceneTime(root, TIMED.indexOf(c.scene) === -1 ? "" : c.time, function (phase) {
@@ -3238,7 +3585,7 @@
 			if (c.weather === "local") {
 				SSO.sceneWeather(root, c.place, function (kind) {
 					var cloudy = kind === "cloud" || kind === "partly";
-					host.style.filter = cloudy ? (kind === "cloud" ? "saturate(.65) brightness(.85)" : "saturate(.9)") : "";
+					SSO.cloudVeil(root, kind);
 					var next = kind === "storm" ? "rain" : cloudy ? "clear" : kind;
 					if (next !== weather) { weather = next; paint(); }
 				});
@@ -3261,11 +3608,11 @@
 		});
 	});
 	K.addPresets("screen", [
-		{ name: "City: neon megacity, starting soon", tags: ["cyber", "gaming"], values: { backdrop: "city-neon", c1: "0a1438", c2: "ff7a3c", c3: "1fe5c8", title: "Starting soon", subtitle: "the city is waking up", minutes: 5, layout: "top", font: "Orbitron", fontsize: 84, upper: true, accent: "1fe5c8", dim: 0 } },
-		{ name: "City: sunset bay, thanks for watching", tags: ["cozy", "elegant"], values: { backdrop: "city-sunset", c1: "26306f", c2: "ff8a3d", c3: "ffd98a", title: "Thanks for watching", subtitle: "see you next stream", minutes: 0, layout: "bottom", font: "Playfair Display", fontsize: 88, accent: "ffd98a", dim: 0 } },
-		{ name: "City: rainy street, be right back", tags: ["cozy", "cyber"], values: { backdrop: "city-rain", c1: "0a1a2c", c2: "ff6a3d", c3: "2fd6e8", title: "Be right back", subtitle: "waiting out the rain", minutes: 0, layout: "top", font: "Special Elite", fontsize: 84, accent: "2fd6e8", dim: 0 } },
+		{ name: "City: neon megacity, starting soon", tags: ["cyber", "gaming", "night"], values: { backdrop: "city-neon", c1: "0a1438", c2: "ff7a3c", c3: "1fe5c8", title: "Starting soon", subtitle: "the city is waking up", minutes: 5, layout: "top", font: "Orbitron", fontsize: 84, upper: true, accent: "1fe5c8", dim: 0 } },
+		{ name: "City: sunset bay, thanks for watching", tags: ["cozy", "elegant", "sunset"], values: { backdrop: "city-sunset", c1: "26306f", c2: "ff8a3d", c3: "ffd98a", title: "Thanks for watching", subtitle: "see you next stream", minutes: 0, layout: "bottom", font: "Playfair Display", fontsize: 88, accent: "ffd98a", dim: 0 } },
+		{ name: "City: rainy street, be right back", tags: ["cozy", "cyber", "rain", "night"], values: { backdrop: "city-rain", c1: "0a1a2c", c2: "ff6a3d", c3: "2fd6e8", title: "Be right back", subtitle: "waiting out the rain", minutes: 0, layout: "top", font: "Special Elite", fontsize: 84, accent: "2fd6e8", dim: 0 } },
 		{ name: "City: rooftop at dusk, intermission", tags: ["cozy", "cute"], values: { backdrop: "city-rooftop", c1: "16224f", c2: "ff9a5c", c3: "ffc46b", title: "Intermission", subtitle: "stretch, hydrate, back shortly", minutes: 10, countlabel: "resuming in", endtext: "resuming now", layout: "top", font: "Caveat", fontsize: 124, accent: "ffc46b", dim: 0 } },
-		{ name: "City: pixel city, loading", tags: ["retro", "gaming"], values: { backdrop: "city-pixel", c1: "10133a", c2: "a8508c", c3: "ffd76a", title: "Loading stream", subtitle: "press start in a moment", minutes: 5, layout: "top", font: "Press Start 2P", fontsize: 52, upper: true, accent: "ffd76a", dim: 0 } },
-		{ name: "City: harbour at dawn, good morning", tags: ["cozy", "elegant", "pro"], values: { backdrop: "city-harbor", c1: "3b4d8c", c2: "ffa582", c3: "ffe2a6", title: "Good morning", subtitle: "the stream is about to begin", minutes: 5, layout: "top", font: "Montserrat", fontsize: 96, accent: "ffe2a6", dim: 0 } }
+		{ name: "City: pixel city, loading", tags: ["retro", "gaming", "night"], values: { backdrop: "city-pixel", c1: "10133a", c2: "a8508c", c3: "ffd76a", title: "Loading stream", subtitle: "press start in a moment", minutes: 5, layout: "top", font: "Press Start 2P", fontsize: 52, upper: true, accent: "ffd76a", dim: 0 } },
+		{ name: "City: harbour at dawn, good morning", tags: ["cozy", "elegant", "pro", "sunrise"], values: { backdrop: "city-harbor", c1: "3b4d8c", c2: "ffa582", c3: "ffe2a6", title: "Good morning", subtitle: "the stream is about to begin", minutes: 5, layout: "top", font: "Montserrat", fontsize: 96, accent: "ffe2a6", dim: 0 } }
 	]);
 })();

@@ -1615,31 +1615,33 @@ fragment ListingV2Discount on ListingV2 {
 		return false;
 	}
 
-	function hasReactionAnimationNode(node) {
+	function findReactionAnimationNode(node) {
 		if (!node || node.nodeType !== 1) {
-			return false;
+			return null;
 		}
 		if (isReactionAnimationNode(node)) {
-			return true;
+			return node;
 		}
 		var nodes = [];
 		try {
 			nodes = node.querySelectorAll("[data-testid='heart-box'], [class*='floatingHeart'], [class*='reactionsAnimation']");
 		} catch (e) {
-			return false;
+			return null;
 		}
 		for (var i = 0; i < nodes.length; i++) {
 			if (isReactionAnimationNode(nodes[i])) {
-				return true;
+				return nodes[i];
 			}
 		}
-		return false;
+		return null;
 	}
 
-	function sendReactionEvent() {
+	function sendReactionEvent(node) {
 		if (!isExtensionOn) {
 			return;
 		}
+		var image = node.matches("img") ? node : node.querySelector(":scope > img:only-child");
+		var artwork = image && (image.currentSrc || (image.getAttribute("src") && image.src)) || "";
 		pushMessage({
 			chatname: "eBay Live",
 			chatbadges: [],
@@ -1650,7 +1652,7 @@ fragment ListingV2Discount on ListingV2 {
 			chatimg: "",
 			hasDonation: "",
 			membership: "",
-			contentimg: "",
+			contentimg: artwork,
 			// Wire contract: textonly=true means a literal chatmessage string with no app-added HTML; false means HTML for the normal relay sanitization path.
 			textonly: settings.textonlymode || false,
 			type: "ebay",
@@ -1676,21 +1678,20 @@ fragment ListingV2Discount on ListingV2 {
 		}
 		var MutationObserver = window.MutationObserver || window.WebKitMutationObserver;
 		reactionObserver = new MutationObserver(function(mutations) {
-			var sawReaction = false;
-			for (var i = 0; i < mutations.length; i++) {
+			var reaction = null;
+			for (var i = 0; !reaction && i < mutations.length; i++) {
 				var addedNodes = mutations[i].addedNodes;
 				for (var j = 0; j < addedNodes.length; j++) {
 					var node = addedNodes[j];
 					if (!node || node.nodeType !== 1) {
 						continue;
 					}
-					if (hasReactionAnimationNode(node)) {
-						sawReaction = true;
-					}
+					reaction = findReactionAnimationNode(node);
+					if (reaction) break;
 				}
 			}
-			if (sawReaction) {
-				sendReactionEvent();
+			if (reaction) {
+				sendReactionEvent(reaction);
 			}
 		});
 		reactionObserver.observe(document.body, { childList: true, subtree: true });

@@ -279,7 +279,7 @@
 	};
 
 	// Read-only session transport. Consumers that inspect batch/filter metadata need the whole relay envelope.
-	A.connectFeed = function (host, cfg, receive, keepEnvelope) {
+	A.connectFeed = function (host, cfg, receive, keepEnvelope, label) {
 		if (!cfg.session || !String(cfg.session).trim()) return;
 		var params = new URLSearchParams(location.search),
 			room = String(cfg.session).trim(),
@@ -333,6 +333,7 @@
 			connect();
 		} else {
 			url.searchParams.set("room", room);
+			if (label) url.searchParams.set("label", label);
 			url.searchParams.set("view", room);
 			url.searchParams.set("password", cfg.password || "false");
 			if (params.has("lanonly")) {

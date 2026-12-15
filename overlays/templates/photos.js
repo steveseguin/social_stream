@@ -6,8 +6,8 @@
 (function () {
 	"use strict";
 	var backgrounds = [
-		["bay-window", "Snowy bay window", "winter cozy"],
-		["rainy-loft-office", "Rainy loft office", "office city cozy"],
+		["bay-window", "Snowy bay window", "winter cozy snow"],
+		["rainy-loft-office", "Rainy loft office", "office city cozy rain"],
 		["basement-arcade", "Basement arcade", "gaming retro"],
 		["attic-reading-nook", "Attic reading nook", "cozy library"],
 		["stadium-press-box", "Stadium press box", "sports broadcast"],
@@ -16,8 +16,8 @@
 		["late-night-radio", "Late-night radio booth", "studio music retro"],
 		["retro-console-den", "Retro console den", "gaming retro"],
 		["pool-table-garage", "Garage pool room", "gaming retro"],
-		["lakeside-cabin", "Cedar lakeside cabin", "cozy summer outdoors"],
-		["midnight-cafe", "Midnight cafe booth", "cozy city"],
+		["lakeside-cabin", "Cedar lakeside cabin", "cozy summer outdoors nature"],
+		["midnight-cafe", "Midnight cafe booth", "cozy city night rain"],
 		["esports-presenter", "Esports presenter booth", "gaming sports broadcast"],
 		["esports-desk", "Esports commentary desk", "gaming sports broadcast"],
 		["drummers-stage", "Drummer's view of the main stage", "music concert stage"],
@@ -32,24 +32,24 @@
 		["moonvault", "Moonvault observatory", "tabletop fantasy rpg dnd space"],
 		["underwater-station", "Underwater research station", "sci-fi ocean"],
 		["blue-hour-rooftop", "Blue hour on the rooftop", "outdoors city"],
-		["lakeside-campfire", "Campfire by the lake", "outdoors summer"],
-		["storm-porch", "Thunderstorm on the porch", "outdoors summer cozy"],
+		["lakeside-campfire", "Campfire by the lake", "outdoors summer nature"],
+		["storm-porch", "Thunderstorm on the porch", "outdoors summer cozy rain nature"],
 		["fireside-holiday", "Fireside Christmas", "christmas cozy"],
-		["bookstore-street", "Rainy winter bookstore", "winter"],
+		["bookstore-street", "Rainy winter bookstore", "winter rain city"],
 		["morning-cafe", "Morning cafe", "cozy"],
-		["alpine-lake", "Alpine lake at sunrise", "summer"],
-		["rooftop-clouds", "Clouds over the rooftops", "summer"],
+		["alpine-lake", "Alpine lake at sunrise", "summer sunrise nature"],
+		["rooftop-clouds", "Clouds over the rooftops", "summer city"],
 		["christmas-puppy", "Christmas with a sleeping puppy", "christmas cute"],
-		["blue-mountain", "Blue Mountain chalet", "winter cozy"],
-		["winter-square", "Blue-lit winter square", "winter"],
-		["heartland-sunset", "Heartland winter sunset", "winter"],
-		["moonlit-canyon", "Moonlit winter canyon", "winter"],
+		["blue-mountain", "Blue Mountain chalet", "winter cozy snow"],
+		["winter-square", "Blue-lit winter square", "winter city"],
+		["heartland-sunset", "Heartland winter sunset", "winter sunset nature"],
+		["moonlit-canyon", "Moonlit winter canyon", "winter night nature"],
 		["pumpkin-path", "Autumn pumpkin path", "autumn"],
-		["moonlit-coyote", "Coyote in the moonlight", "autumn"],
+		["moonlit-coyote", "Coyote in the moonlight", "autumn night nature"],
 		["milkweed-twilight", "Milkweed at twilight", "autumn"],
 		["prism-nook", "Sunlit prism reading nook", "cozy"],
 		["quiet-horizon", "Quiet horizon", "simple"],
-		["winter-evening", "Moonlit winter hillside", "winter"]
+		["winter-evening", "Moonlit winter hillside", "winter night nature"]
 	];
 	var frames = [
 		["snowy-porch-frame", "Snowy porch frame", "winter"],
@@ -121,12 +121,15 @@
 				function draw() {
 					if (stopClip) { stopClip(); stopClip = null; }
 					var layers = twinkle ? "" : picture(url);
-					if (!reduced || !reduced.matches) {
+					// The lights are played on stream for a follow, where the desktop setting is the operator's own.
+					// The rain keeps its switch: "Play rain with reduced motion" off is a choice made for that setting.
+					if (!reduced || !reduced.matches || (twinkle && SSO.onStream())) {
 						if (twinkle) { layers = christmasLights(cfg.length); }
 						else if (cfg.motion && motion[cfg.scene]) { layers += motion[cfg.scene](url); }
 					}
 					root.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%" viewBox="0 0 1600 900" aria-hidden="true">' +
 						'<svg width="1600" height="900" overflow="hidden">' + layers + '</svg></svg>';
+					if (SSO.photoRoomLayers) { SSO.photoRoomLayers(root); }
 					var clip = root.querySelector("video[data-scene-clip]");
 					if (clip) {
 						stopClip = window.loadSceneClip(clip, clip.dataset.sceneClip, function () {

@@ -243,6 +243,12 @@
                     cctx.textAlign = 'center';
                     cctx.textBaseline = 'middle';
                     var maxTextWidth = radius * 0.5;
+                    var labelSize = Math.max(12, Math.min(20, Math.round(360 / segments) + 8));
+                    if (canvas.style.fontSize) {
+                        // Keep scaled labels inside their slice and clear of the platform icon.
+                        labelSize = Math.min(parseInt(canvas.style.fontSize, 10), 26, Math.max(10, (radius - 60) * angle * 0.65));
+                    }
+                    cctx.font = '600 ' + labelSize + 'px ' + (canvas.style.fontFamily || '"Segoe UI", system-ui, sans-serif');
                     for (var j = 0; j < segments; j++) {
                         var person = list[j];
                         if (!person) {
@@ -254,7 +260,6 @@
 
                         var textX = radius - 60;
                         cctx.fillStyle = theme.labelColor;
-                        cctx.font = '600 ' + Math.max(12, Math.min(20, Math.round(360 / segments) + 8)) + 'px "Segoe UI", system-ui, sans-serif';
                         cctx.shadowColor = 'rgba(0, 0, 0, 0.5)';
                         cctx.shadowBlur = 6;
                         cctx.shadowOffsetY = 2;
@@ -1200,6 +1205,7 @@
         }
 
         function announceWinner(winnerId, winner) {
+            if (window.SSNSound) SSNSound.cue("champion", 2000);
             var winnerDisplay = document.getElementById('winner-display');
             winnerDisplay.textContent = '';
             var label = document.createElement('span');
@@ -1258,6 +1264,7 @@
                 return;
             }
             var winnerDisplay = document.getElementById('winner-display');
+            if (window.SSNSound) SSNSound.cue("champion", 2000);
             winnerDisplay.textContent = '🎉 Winner: ' + winnerData.name;
             winnerDisplay.style.display = 'block';
             launchConfetti(resolveTheme(settings.theme).palette);

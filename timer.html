@@ -31,18 +31,19 @@
         body.done { --accent: #ff4da6; --glow: rgba(255,77,166,.2); }
         #app { min-height: 100vh; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 18px; padding: 24px; transform: scale(var(--page-scale)); transform-origin: center center; }
         .panel { width: min(920px, 100%); background: var(--panel); border: 1px solid var(--line); border-radius: 28px; box-shadow: 0 28px 90px rgba(0,0,0,.4), 0 0 40px var(--glow); backdrop-filter: blur(16px); }
-        #timerCard { padding: 24px; position: relative; overflow: hidden; }
+        #timerCard { padding: 24px; position: relative; overflow: hidden; --dial: min(68vw, 620px, max(180px, 100vh - 268px)); }
         #topbar, #meta { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; justify-content: space-between; }
         .badge, .pill { display: inline-flex; align-items: center; gap: 8px; min-height: 34px; padding: 8px 12px; border-radius: 999px; background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.09); color: var(--muted); font-size: 13px; letter-spacing: .04em; text-transform: uppercase; }
         .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 18px var(--accent); }
         #label { margin: 16px 0 12px; text-align: center; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); font-size: clamp(20px, 3vw, 34px); }
-        #timerWrap { position: relative; width: min(68vw, 620px); min-height: min(68vw, 620px); margin: 0 auto 16px; display: grid; place-items: center; }
-        #ringSvg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
+        #timerWrap { position: relative; width: var(--dial); min-height: var(--dial); margin: 0 auto 16px; display: grid; place-items: center; }
+        #ringSvg { position: absolute; top: 0; left: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
         #ringTrack { fill: none; stroke: var(--track); stroke-width: 12; }
         #ringProgress { fill: none; stroke: var(--accent); stroke-width: 14; stroke-linecap: round; transition: stroke-dashoffset .18s linear; }
-        #timerCore { position: relative; display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; padding: 32px; }
+        #timerCore { position: relative; display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; padding: 0; }
         #sign { min-height: 18px; color: var(--accent); font-weight: 700; letter-spacing: .14em; text-transform: uppercase; }
-        #time { font-size: clamp(76px, 15vw, 188px); line-height: .9; font-weight: 700; letter-spacing: -.05em; }
+        #time, #barTime { font-variant-numeric: tabular-nums; white-space: nowrap; }
+        #time { font-size: calc(var(--dial) * 1.25 / var(--digits, 5)); line-height: .95; font-weight: 700; letter-spacing: -.05em; }
         #helper { min-height: 20px; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
         #meta { justify-content: center; }
         #controls { padding: 16px; display: none; }
@@ -62,18 +63,44 @@
         body.compact #ringSvg { display: none; }
         body.compact #timerWrap { width: 100%; min-height: 0; }
         body.compact #timerCore, body.compact #label, body.compact #helper, body.compact #meta { align-items: flex-start; text-align: left; justify-content: flex-start; }
-        body.compact #time { font-size: clamp(62px, 11vw, 132px); }
-        body.ring #timerWrap { width: min(74vw, 680px); min-height: min(74vw, 680px); }
+        body.compact #time { font-size: min(132px, 26vh, 136vw / var(--digits, 5)); }
+        body.ring #timerCard { --dial: min(74vw, 680px, max(180px, 100vh - 268px)); }
         #barFill { display: none; }
         body.bar #ringSvg, body.bar #sign, body.bar #helper { display: none; }
         body.bar #timerWrap { width: 100%; min-height: 0; border-radius: 22px; overflow: hidden; background: var(--track); border: 1px solid var(--line); }
         body.bar #timerCore { width: 100%; padding: 18px 24px; }
-        body.bar #time, #barTime { font-size: clamp(40px, min(11vw, 22vh), 140px); line-height: 1; font-weight: 700; letter-spacing: -.05em; white-space: nowrap; }
+        body.bar #time, #barTime { font-size: min(11vw, 22vh, 140px, 118vw / var(--digits, 5)); line-height: 1; font-weight: 700; letter-spacing: -.05em; }
         /* Same digits in a dark colour, clipped to the filled part, so the time stays readable on both halves. */
         body.bar #barFill { display: flex; align-items: center; justify-content: center; position: absolute; top: 0; right: 0; bottom: 0; left: 0; padding: 18px 24px; background: var(--accent); color: #06121c; -webkit-clip-path: inset(0 100% 0 0); clip-path: inset(0 100% 0 0); transition: clip-path .18s linear, -webkit-clip-path .18s linear; pointer-events: none; }
         @media (prefers-reduced-motion: reduce) { body.bar #barFill { transition: none; } }
         @media (max-width: 860px) { #controlsGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-        @media (max-width: 560px) { #topbar { flex-direction: column; align-items: flex-start; } #controlsGrid, .btns { grid-template-columns: repeat(2, minmax(0, 1fr)); } .span2 { grid-column: span 2; } }
+        body.operator { height: 100vh; overflow-y: auto; }
+        .field, .field input, .field select, .btn { min-width: 0; }
+        .field select option { background: #111e30; color: white; }
+        .field input:focus, .field select:focus, .btn:focus { outline: 2px solid var(--accent); outline-offset: 2px; }
+        #label { overflow-wrap: anywhere; }
+        @media (max-width: 560px), (max-height: 620px) {
+            #app { padding: 2vmin; gap: 10px; }
+            #timerCard, #controls { padding: 3vmin; border-radius: 16px; }
+            #timerCard, body.ring #timerCard { --dial: min(85vw, max(118px, 100vh - 166px)); }
+            #label { margin: 1.6vmin 0; font-size: min(5vw, 5vh, 22px); }
+            #timerWrap { margin-bottom: 2vmin; }
+            #topbar, #meta { gap: 4px; }
+            .badge, .pill { min-height: 0; font-size: min(2.7vw, 11px); padding: 4px 6px; }
+            #sign, #helper { min-height: 1.1em; font-size: min(3vw, 3vh, 13px); }
+            #timerCore { gap: 1vmin; }
+            body.bar #timerCore, body.bar #barFill { padding: 3vmin; }
+        }
+        @media (max-width: 560px) {
+            #controlsGrid, .btns { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .span2 { grid-column: span 2; }
+            .field input, .field select, .btn { padding: 0 6px; font-size: 14px; }
+        }
+        @media (max-height: 300px) and (min-aspect-ratio: 3/2) {
+            body.stage #timerCard, body.ring #timerCard { display: grid; grid-template-columns: 1fr auto; gap: 1vmin 3vmin; align-items: center; --dial: 86vh; }
+            body.stage #timerWrap, body.ring #timerWrap { grid-column: 2; grid-row: 1 / 4; margin: 0; }
+            #topbar, #meta { justify-content: center; }
+        }
     </style>
 </head>
 <body class="stage">
@@ -161,6 +188,7 @@
             connectionBadge: document.getElementById("connectionBadge"),
             label: document.getElementById("label"),
             sign: document.getElementById("sign"),
+            timerWrap: document.getElementById("timerWrap"),
             time: document.getElementById("time"),
             helper: document.getElementById("helper"),
             targetPill: document.getElementById("targetPill"),
@@ -448,6 +476,7 @@ function processInput(data) {
             // The bar hides the separate sign row, so overtime keeps its "+" inline.
             el.time.textContent = (state.style === "bar" ? el.sign.textContent : "") + fmt(s.displayMs);
             el.barTime.textContent = el.time.textContent;
+            el.timerWrap.style.setProperty("--digits", String(el.time.textContent.length));
             el.helper.textContent = helper;
             el.targetPill.textContent = state.mode === "countdown" ? (s.displayMs < 0 ? "Over by " + fmt(s.displayMs) : "Target " + fmt(state.durationMs)) : (state.durationMs > 0 ? (s.displayMs > state.durationMs ? "Over by " + fmt(s.displayMs - state.durationMs) : "Target " + fmt(state.durationMs)) : "Free count up");
             el.warningPill.textContent = "Warn " + fmt(state.warnAtMs) + " / Danger " + fmt(state.dangerAtMs);
@@ -597,7 +626,7 @@ function processInput(data) {
         applyCustomCss();
         setSound();
         syncControls();
-        if (isOperator) { el.controls.classList.add("show"); }
+        if (isOperator) { document.body.classList.add("operator"); el.controls.classList.add("show"); }
         setupIframe();
         connectWebSocket();
         render();

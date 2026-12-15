@@ -375,6 +375,7 @@
 				g.setTransform(cv._d, 0, 0, cv._d, 0, 0); g.clearRect(0, 0, W, H);
 				if (!fly) {
 					wait -= dt;
+					if (wait <= 0 && window.SSNSound) SSNSound.cue("bell");
 					if (wait <= 0) { fly = { p: 0, rtl: c.dir === "rtl" || (c.dir === "alt" && passes % 2 === 1), drop: 0.18 }; passes++; }
 				}
 				g.save();

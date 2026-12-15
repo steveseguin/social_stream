@@ -38,8 +38,9 @@ document.addEventListener("DOMContentLoaded", function () {
 				var local = document.querySelector('meta[name="ssn-studio-viewer"]');
 				if (!stable || !local || !local.content || stable.content !== local.content) return;
 				viewerBase = stableStudio + "view.html";
-				var link = new URL($("url").value);
-				$("open").href = $("url").value = viewerBase + link.search;
+				liveLink = viewerBase + new URL(liveLink).search;
+				$("open").href = liveLink;
+				$("url").value = shownLink = hideSession(liveLink);
 			}).catch(function () { /* The beta link also works when the stable check is unavailable. */ });
 	}
 	// Settings can sit after the # in the link, so the skip link must not put "#form" in their place.
@@ -88,8 +89,16 @@ document.addEventListener("DOMContentLoaded", function () {
 		var next = SSO.get($("tpl").value);
 		var target = new URLSearchParams(SSO.presetQuery(next, next.presets[0]));
 		var nextTrigger = SSO.alertFor(next, (next.presets[0] && next.presets[0].values) || {});
-		if (SSO.alertFor(def, cfg) && nextTrigger && (cfg.session || "").trim()) {
-			["session", "password", "mindonation"].forEach(function (key) { if (cfg[key] && (key !== "mindonation" || SSO.isDonationTrigger(nextTrigger))) { target.set(key, cfg[key]); } });
+		if ((SSO.alertFor(def, cfg) && nextTrigger || def.heartGame && next.heartGame) && (cfg.session || "").trim()) {
+			// A session the next page fills in by itself stays out of its address.
+			if (knownSession().get("session") !== cfg.session) {
+				["session", "password"].forEach(function (key) { if (cfg[key]) target.set(key, cfg[key]); });
+			}
+			if (SSO.isDonationTrigger(nextTrigger)) {
+				if (cfg.mindonation) target.set("mindonation", cfg.mindonation);
+				if (cfg.donationmatch === "exact") target.set("donationmatch", "exact");
+				else if (cfg.maxdonation) target.set("maxdonation", cfg.maxdonation);
+			}
 			["server", "server2", "server3", "localserver", "localserverport", "lanonly"].forEach(function (key) {
 				if (extra.has(key)) { target.set(key, extra.get(key)); }
 			});
@@ -98,6 +107,15 @@ document.addEventListener("DOMContentLoaded", function () {
 	});
 	$("name").textContent = def.name;
 	$("desc").textContent = def.description || "";
+	if (def.heartGame) {
+		var heartGuide = document.createElement("a");
+		heartGuide.href = "../docs/reactions-guide.html#games";
+		heartGuide.target = "_blank";
+		heartGuide.rel = "noopener";
+		heartGuide.textContent = "Supported sites and modes";
+		$("desc").appendChild(document.createTextNode(" "));
+		$("desc").appendChild(heartGuide);
+	}
 	document.title = def.name + " - Overlay Editor - Social Stream Ninja";
 	SSO.describeDesign(def);
 
@@ -137,10 +155,11 @@ document.addEventListener("DOMContentLoaded", function () {
 
 	// ---------- form ----------
 	function visible(field) {
+		if (def.heartGame && field.key === "startAt" && cfg.firstTotal && (cfg.count === "youtube" || cfg.count === "tiktok")) { return false; }
 		if (def.id === "frame" && field.key === "tagbg" && ["lk-signal", "lk-swiss", "lk-neon"].indexOf(cfg.style) !== -1) { return false; }
 		var trigger = SSO.alertFor(def, cfg);
-		if (def.alertTrigger && !trigger && ["session", "mindonation", "password"].indexOf(field.key) !== -1) { return false; }
-		if (field.key === "mindonation" && def.alertTrigger && !SSO.isDonationTrigger(trigger)) { return false; }
+		if (def.alertTrigger && !trigger && ["session", "password"].indexOf(field.key) !== -1) { return false; }
+		if (["mindonation", "maxdonation", "donationmatch"].indexOf(field.key) !== -1 && !SSO.isDonationTrigger(trigger)) { return false; }
 		if (trigger && (cfg.session || "").trim()) {
 			if (["onload", "onshow", "every", "replay", "when", "after"].indexOf(field.key) !== -1) { return false; }
 			if (def.id === "coins3d" && field.key === "length") { return true; }
@@ -324,6 +343,124 @@ document.addEventListener("DOMContentLoaded", function () {
 		text.addEventListener("input", draw); draw();
 	}
 
+	// The SSN session for this page. In order: the one in the page's own link; the one this history entry had (a reload
+	// or the back button); then the one this tab knows, handed over by SSN (the popup's link, the extension or the app:
+	// docs/js/gallery-session.js owns the key and its format) or typed into an editor earlier in the visit. A known
+	// session is filled in without asking, and the page says so under the box. This page is often on a stream, so the
+	// box, the link shown on the page and the page's own address never show the session or its password.
+	// A blank session is still a real choice (manual or OBS triggers): once the visitor has typed in the box or emptied
+	// it, nothing is filled in again until "Use my session ID" is pressed. A session that arrived in this page's own
+	// link is not remembered for other pages, because a shared editor link can carry someone else's.
+	var SESSION_KEY = "ssn-gallery-session";
+	// "session" is also the name of a saved draw list in the wheels and decks; the SSN one comes with a password box.
+	var ssnSession = def.fields.some(function (f) { return f.key === "password" && f.type === "password"; });
+	// sessionFilled: the session that was filled in for the visitor. sessionOwn: the visitor, or the page's link, chose
+	// what is in the box. sessionFilling: the page is writing to the box itself. sessionNews: run when SSN has news.
+	var sessionFilled = "", sessionOwn = false, sessionFilling = false, sessionNews = null;
+	// liveLink is the working overlay link; shownLink is what the link box shows in its place.
+	var liveLink = "", shownLink = "";
+	function hideSession(link) {
+		return ssnSession ? link.replace(/([?&](?:session|password)=)[^&#]*/g, "$1********") : link;
+	}
+	function takeKnownSession() {
+		var known = knownSession();
+		if (!known.get("session")) { return false; }
+		cfg.session = known.get("session");
+		// The session and its password are one pair: a password left from another session would stop it connecting.
+		cfg.password = known.get("password") || "";
+		sessionFilled = cfg.session;
+		return true;
+	}
+	if (ssnSession) {
+		var entry = history.state && typeof history.state.ssn === "string" ? new URLSearchParams(history.state.ssn) : new URLSearchParams();
+		if (params.has("session")) {
+			sessionOwn = true;
+		} else if (entry.get("from") !== "filled" && (entry.get("session") || entry.has("cleared"))) {
+			cfg.session = entry.get("session") || "";
+			cfg.password = entry.get("password") || "";
+			sessionOwn = true;
+		} else if (!takeKnownSession() && entry.get("session")) {
+			// Filled in before this reload, and the tab has since lost what it knew.
+			cfg.session = sessionFilled = entry.get("session");
+			cfg.password = entry.get("password") || "";
+		}
+	}
+	document.addEventListener("ssn-session-offer", function () { if (sessionNews) { sessionNews(); } });
+	function knownSession() {
+		try { return new URLSearchParams(sessionStorage.getItem(SESSION_KEY) || ""); } catch (e) { return new URLSearchParams(); }
+	}
+	function rememberSession() {
+		var session = String(cfg.session || "").trim(), known = new URLSearchParams();
+		if (!session) { return; }
+		known.set("session", session);
+		if (cfg.password) { known.set("password", cfg.password); }
+		try { sessionStorage.setItem(SESSION_KEY, known.toString()); } catch (e) {}
+	}
+	function sessionButton(input) {
+		var parts = document.createDocumentFragment(), button = document.createElement("button"), note = document.createElement("div");
+		button.type = "button";
+		// docs/js/gallery-autofill.js looks for this class: in the app, which keeps its session until asked, it answers
+		// the press.
+		button.className = "btn small ssn-session-offer";
+		button.textContent = "Use my session ID";
+		note.className = "help ssn-session-note";
+		note.setAttribute("role", "status");
+		note.textContent = "Your session ID was filled in for you.";
+		function passwordNow() { return $("f-password") ? $("f-password").value : ""; }
+		function put(known) {
+			var password = $("f-password");
+			sessionFilled = known.get("session");
+			sessionOwn = false;
+			sessionFilling = true;
+			input.value = sessionFilled;
+			input.dispatchEvent(new Event("input", { bubbles: true }));
+			// The session and its password are one pair: a password left from another session would stop it connecting.
+			if (password && password.value !== (known.get("password") || "")) {
+				password.value = known.get("password") || "";
+				password.dispatchEvent(new Event("input", { bubbles: true }));
+			}
+			sessionFilling = false;
+		}
+		function offer() {
+			var own = knownSession().get("session") || "", typed = input.value.trim();
+			// The app says it has a session but keeps it until asked, so it can only fill an empty box.
+			var waiting = !typed && document.documentElement.getAttribute("data-ssn-session") === "offered";
+			button.style.display = (own && typed !== own) || waiting ? "" : "none";
+			note.style.display = typed && typed === sessionFilled ? "" : "none";
+		}
+		// SSN's session can arrive after the form is drawn (the extension reads it a moment after the page starts) and
+		// can change while the page is open. Either way it goes into a box the visitor has not made their own.
+		sessionNews = function () {
+			var known = knownSession();
+			if (!sessionOwn && known.get("session") && (known.get("session") !== input.value || (known.get("password") || "") !== passwordNow())) { put(known); }
+			offer();
+		};
+		button.addEventListener("click", function () {
+			var known = knownSession();
+			if (known.get("session")) { put(known); }
+			offer();
+			input.focus();
+		});
+		input.addEventListener("input", offer);
+		input.addEventListener("change", function () { rememberSession(); offer(); });
+		offer();
+		parts.appendChild(button);
+		parts.appendChild(note);
+		return parts;
+	}
+
+	// Some presets and saved links use a value between the usual slider notches.
+	// Start both controls on that value, keeping the normal step when it fits.
+	function inputStep(field, value) {
+		var step = field.step || 1, offset = value - (field.min || 0);
+		if (Math.abs(offset - Math.round(offset / step) * step) < 1e-9) { return step; }
+		for (var unit = 1; unit >= 0.000001; unit /= 10) {
+			if (Math.abs(offset / unit - Math.round(offset / unit)) < 1e-8 &&
+				Math.abs(step / unit - Math.round(step / unit)) < 1e-8) { return unit; }
+		}
+		return "any";
+	}
+
 	function control(field) {
 		var wrap = document.createElement("div");
 		wrap.className = "fld" + (field.type === "bool" ? " bool" : "");
@@ -369,7 +506,7 @@ document.addEventListener("DOMContentLoaded", function () {
 				ta.value = value;
 				ta.addEventListener("input", function () { cfg[field.key] = ta.value; mine[field.key] = true; update(); });
 				if (def.id === "logocube" && field.key === "faces") {
-					label.removeAttribute("for"); cubeFaces(wrap, ta);
+					ta.setAttribute("aria-label", field.label); cubeFaces(wrap, ta);
 				} else {
 					wrap.appendChild(ta);
 					if (field.image) { wrap.appendChild(imageUploadButton(ta)); }
@@ -380,12 +517,12 @@ document.addEventListener("DOMContentLoaded", function () {
 				var rng = document.createElement("input");
 				rng.type = "range";
 				rng.id = id;
-				rng.min = field.min; rng.max = field.max; rng.step = field.step || 1;
+				rng.min = field.min; rng.max = field.max; rng.step = inputStep(field, value);
 				rng.value = value;
 				var num = document.createElement("input");
 				num.type = "number";
 				num.className = "val";
-				num.min = field.min; num.max = field.max; num.step = field.step || 1;
+				num.min = field.min; num.max = field.max; num.step = rng.step;
 				num.value = value;
 				num.setAttribute("aria-label", field.label);
 				rng.addEventListener("input", function () { num.value = rng.value; cfg[field.key] = parseFloat(rng.value); update(); refreshVisibility(); });
@@ -423,13 +560,14 @@ document.addEventListener("DOMContentLoaded", function () {
 				wrap.appendChild(crow);
 			} else {
 				var inp = document.createElement("input");
-				inp.type = field.type === "number" || field.type === "password" ? field.type : "text";
-				if (field.type === "password") { inp.autocomplete = "off"; }
+				var secret = field.type === "password" || (ssnSession && field.key === "session");
+				inp.type = field.type === "number" ? "number" : secret ? "password" : "text";
+				if (secret) { inp.autocomplete = "off"; inp.spellcheck = false; }
 				inp.id = id;
 				if (field.type === "number") {
 					if (field.min != null) { inp.min = field.min; }
 					if (field.max != null) { inp.max = field.max; }
-					inp.step = field.step || 1;
+					inp.step = inputStep(field, value);
 					inp.addEventListener("change", function () { inp.value = cfg[field.key]; });
 				}
 				inp.value = value;
@@ -444,12 +582,15 @@ document.addEventListener("DOMContentLoaded", function () {
 					} else {
 						cfg[field.key] = inp.value;
 						mine[field.key] = true;
+						if (ssnSession && !sessionFilling && (field.key === "session" || field.key === "password")) { sessionOwn = true; }
 					}
 					update();
 					refreshVisibility();
 				});
 				wrap.appendChild(inp);
 				if (field.image) { wrap.appendChild(imageUploadButton(inp)); }
+				if (ssnSession && field.key === "session") { wrap.appendChild(sessionButton(inp)); }
+				if (ssnSession && field.key === "password") { inp.addEventListener("change", rememberSession); }
 			}
 		}
 		if (field.help) {
@@ -457,6 +598,23 @@ document.addEventListener("DOMContentLoaded", function () {
 			help.className = "help";
 			help.textContent = field.help;
 			wrap.appendChild(help);
+		}
+		if (field.listen || field.listenClip) {
+			wrap.classList.add("with-listen");
+			var listen = document.createElement("button");
+			listen.type = "button";
+			listen.className = "btn small";
+			listen.textContent = "Listen";
+			listen.setAttribute("aria-label", "Preview " + field.label);
+			listen.setAttribute("aria-pressed", "false");
+			listen.addEventListener("click", function () {
+				SSNSound.listen(listen, SSNSound.scene(def.id, cfg), field.listen || field.listenClip, cfg);
+			});
+			if (field.listenClip) {
+				listen.disabled = !value;
+				sel.addEventListener("change", function () { listen.disabled = !sel.value; });
+			}
+			wrap.appendChild(listen);
 		}
 		return wrap;
 	}
@@ -486,13 +644,11 @@ document.addEventListener("DOMContentLoaded", function () {
 			var el = $("form").querySelector('[data-key="' + f.key + '"]');
 			if (el) { el.style.display = visible(f) ? "" : "none"; }
 		});
-		if (typeof def.alertTrigger === "function") {
-			var session = $("f-session");
-			if (session) {
-				var section = session.closest("fieldset");
-				section.hidden = Array.prototype.every.call(section.querySelectorAll("[data-key]"), function (row) { return row.style.display === "none"; });
-			}
-		}
+		$("form").querySelectorAll("fieldset").forEach(function (section) {
+			section.hidden = Array.prototype.every.call(section.querySelectorAll("[data-key]"), function (row) {
+				return row.style.display === "none";
+			});
+		});
 	}
 
 	// ---------- preview + output ----------
@@ -500,30 +656,95 @@ document.addEventListener("DOMContentLoaded", function () {
 	if (["game", "dark", "light", "checker"].indexOf(bg) === -1) { bg = "game"; }
 	// Channel art is looked at on a channel page, not over a game.
 	if (still) { $("bg").remove(0); if (bg === "game") { bg = "dark"; } }
-	$("bg").value = bg;
-	$("bg").addEventListener("change", function () { bg = $("bg").value; SSO.store.set("editor-bg", bg); $("box").className = "frame-box bg-" + bg; });
-	$("box").className = "frame-box bg-" + bg;
+	// A screenshot for checking contrast stays in this tab. It is never part of the overlay link.
+	var localPreview = "", loadingPreview;
+	function showBackground() {
+		$("activePhoto").hidden = !localPreview;
+		$("bg").value = localPreview ? "photo" : bg;
+		$("box").className = "frame-box" + (localPreview ? "" : " bg-" + bg);
+		$("box").style.background = localPreview ? 'center / cover no-repeat url("' + localPreview + '")' : "";
+	}
+	$("bg").addEventListener("change", function () {
+		if (this.value === "local") {
+			this.value = localPreview ? "photo" : bg;
+			$("previewFile").click();
+			return;
+		}
+		if (this.value === "photo") { return; }
+		loadingPreview = null;
+		if (localPreview) { URL.revokeObjectURL(localPreview); localPreview = ""; }
+		bg = this.value;
+		SSO.store.set("editor-bg", bg);
+		showBackground();
+	});
+	$("previewFile").addEventListener("change", function () {
+		if (!this.files.length) { return; }
+		var url = URL.createObjectURL(this.files[0]), image = new Image();
+		loadingPreview = image;
+		this.value = "";
+		image.onload = function () {
+			if (loadingPreview !== image) { URL.revokeObjectURL(url); return; }
+			loadingPreview = null;
+			if (localPreview) { URL.revokeObjectURL(localPreview); }
+			localPreview = url;
+			showBackground();
+		};
+		image.onerror = function () {
+			URL.revokeObjectURL(url);
+			if (loadingPreview === image) { loadingPreview = null; toast("Could not open this image"); }
+		};
+		image.src = url;
+	});
+	showBackground();
 
 	function currentSize() {
 		var base = def.sizeFor ? def.sizeFor(cfg, false, strip) : def.size;
 		return [SSO.clamp(Math.round(size[0] || base[0]), 50, 7680), SSO.clamp(Math.round(size[1] || base[1]), 20, 4320)];
 	}
+	var actualSize = false;
+	$("zoom").addEventListener("click", function () {
+		actualSize = !actualSize;
+		fit();
+	});
 	function fit() {
 		var s = currentSize();
-		var stage = $("stage");
+		var stage = $("stage"), zoom = $("zoom"), box = $("box");
+		var center = !stage.classList.contains("actual") || box.clientWidth !== s[0] || box.clientHeight !== s[1];
 		stage.className = "stage" + (strip ? " strip" : "");
 		if (!strip) { stage.style.height = ""; }
 		// In a strip one picture fills the width, whatever its height: the rest are a swipe away, and a tall one
 		// scrolls down inside the preview.
 		var scale = strip ? Math.min((stage.clientWidth - 24) / 344, 1) : Math.min((stage.clientWidth - 40) / s[0], (stage.clientHeight - 40) / s[1], 1);
 		if (strip) { stage.style.height = SSO.clamp(Math.round(s[1] * scale) + 16, 200, Math.round(window.innerHeight * 0.62)) + "px"; }
+		// Keep the iframe at the requested OBS dimensions. Zoom only changes the view of it.
+		if (still || scale >= 1) { actualSize = false; }
+		zoom.disabled = scale >= 1;
+		zoom.textContent = actualSize ? "Fit" : "1:1";
+		zoom.title = actualSize ? "Fit preview to window" : "Preview at actual size";
+		zoom.setAttribute("aria-label", zoom.title);
+		if (actualSize) {
+			scale = 1;
+			stage.classList.add("actual");
+			stage.tabIndex = 0;
+		} else {
+			stage.removeAttribute("tabindex");
+		}
 		var frame = $("preview");
 		frame.style.width = s[0] + "px";
 		frame.style.height = s[1] + "px";
 		frame.style.transform = "scale(" + scale + ")";
-		$("box").style.width = (s[0] * scale) + "px";
-		$("box").style.height = (s[1] * scale) + "px";
+		box.style.width = (s[0] * scale) + "px";
+		box.style.height = (s[1] * scale) + "px";
+		if (actualSize && center) {
+			stage.scrollLeft = (stage.scrollWidth - stage.clientWidth) / 2;
+			stage.scrollTop = (stage.scrollHeight - stage.clientHeight) / 2;
+		}
 	}
+	$("sizePreset").addEventListener("change", function () {
+		sizeTouched = !!this.value;
+		size = sizeTouched ? this.value.split("x").map(Number) : [0, 0];
+		update();
+	});
 	["w", "h"].forEach(function (k, i) {
 		$(k).addEventListener("change", function () { $(k).value = currentSize()[i]; });
 		$(k).addEventListener("input", function () {
@@ -540,24 +761,72 @@ document.addEventListener("DOMContentLoaded", function () {
 
 	var timer;
 	function update(now) {
-		var query = SSO.buildQuery(def, cfg) + (extra.toString() ? "&" + extra.toString() : "");
+		if (window.SSNSound) SSNSound.stopListen();
+		// Keep the upload available in the form, but out of shared links when another picture is selected.
+		var settings = cfg;
+		if (cfg.picture != null && cfg.picture !== "custom" && cfg.image) {
+			settings = Object.assign({}, cfg, { image: "" });
+		}
+		var query = SSO.buildQuery(def, settings) + (extra.toString() ? "&" + extra.toString() : "");
 		var s = currentSize();
+		var preset = $("sizePreset");
+		preset.value = sizeTouched ? s.join("x") : "";
+		if (preset.selectedIndex < 0) { preset.value = "custom"; }
 		if (document.activeElement !== $("w")) { $("w").value = s[0]; }
 		if (document.activeElement !== $("h")) { $("h").value = s[1]; }
 		var trigger = SSO.alertFor(def, cfg), displayQuery = query;
 		if (typeof def.alertTrigger === "function") {
 			var display = new URLSearchParams(query);
 			if (!trigger || !(cfg.session || "").trim()) {
-				["session", "password", "server", "server2", "server3", "localserver", "localserverport", "lanonly", "mindonation"].forEach(function (key) { display.delete(key); });
-			} else if (!SSO.isDonationTrigger(trigger)) { display.delete("mindonation"); }
+				["session", "password", "server", "server2", "server3", "localserver", "localserverport", "lanonly", "mindonation", "maxdonation", "donationmatch"].forEach(function (key) { display.delete(key); });
+			} else if (!SSO.isDonationTrigger(trigger)) {
+				display.delete("mindonation");
+				display.delete("maxdonation");
+				display.delete("donationmatch");
+			}
 			displayQuery = display.toString();
 		}
 		var link = viewerBase + "?" + displayQuery;
-		$("url").value = link;
+		liveLink = link;
+		$("url").value = shownLink = hideSession(link);
 		$("open").href = link;
+		var liveAlert = trigger && (cfg.session || "").trim();
+		if (def.alertTrigger) $("open").textContent = liveAlert ? "Open live alert" : "Open";
+		var alertHint = "";
+		if (liveAlert) {
+			alertHint = " The live alert stays clear until a matching event arrives. Use Replay to see a sample.";
+			// Amount settings that no donation can meet would leave the alert silent with nothing to show why.
+			if (SSO.isDonationTrigger(trigger) && cfg.donationmatch === "exact" && !(cfg.mindonation > 0)) {
+				alertHint += " <b>Enter an amount:</b> \"Exactly\" 0 matches no donation.";
+			} else if (SSO.isDonationTrigger(trigger) && cfg.donationmatch !== "exact" && cfg.maxdonation > 0 && cfg.maxdonation <= cfg.mindonation) {
+				alertHint += " <b>Raise the limit:</b> \"less than\" must be above the amount, or no donation matches.";
+			}
+		} else if (trigger) {
+			alertHint = " The preview uses sample data. Enter your SSN session ID for live " + (SSO.isDonationTrigger(trigger) ? "donations." : "events.");
+		}
 		$("hint").innerHTML = still ? still.hint : "In OBS: <b>Sources → + → Browser</b>, paste the link, and set width <b>" + s[0] + "</b> and height <b>" + s[1] + "</b>. Bookmark this page to edit it later." +
 			// A moment with a name or amount in it can be played by the alert box for real events.
-			(trigger ? " The preview uses sample data. Enter your SSN session ID for live " + (SSO.isDonationTrigger(trigger) ? "donations." : "events.") : def.fields.some(function (f) { return f.live; }) ? " To play it for real follows, subs and tips with the viewer's name filled in, paste the link into the <b>Media</b> box of an alert under <b>Multi-Stream Alert Box → Event animations &amp; sound effects</b> in Social Stream Ninja." : "");
+			(trigger ? alertHint : def.fields.some(function (f) { return f.live; }) ? " To play it for real follows, subs and tips with the viewer's name filled in, paste the link into the <b>Media</b> box of an alert under <b>Multi-Stream Alert Box → Event animations &amp; sound effects</b> in Social Stream Ninja." : "");
+		if (shownLink !== liveLink) {
+			var hidden = document.createElement("span");
+			hidden.innerHTML = " Your session ID is hidden in the link above. <b>Copy link</b> copies the working link.";
+			$("hint").appendChild(hidden);
+		}
+		if (def.heartGame) {
+			var tip = !String(cfg.session || "").trim() ? " Enter your SSN session ID for live events." : "";
+			if (cfg.count === "youtube" || cfg.count === "tiktok") tip += " Enable Send platform like totals." + (cfg.firstTotal ? " Includes the first reading." : " The first reading sets the starting point.");
+			else if (cfg.count === "follows" || cfg.count === "subs") tip += " Keep alert events enabled for the dock.";
+			else if (cfg.count !== "support" && cfg.source === "ebay") tip += " eBay Live sends visible heart animations. Use Likes and hearts or Heart reactions only. Counts can differ from the site total.";
+			else if (cfg.count !== "support" && cfg.source === "zoom") tip += " For Zoom, count likes and all emoji reactions.";
+			else if (["hearts", "thumbs", "stars", "specific"].indexOf(cfg.count) !== -1) tip += " Requires the source to identify the reaction. To rename ordinary likes, use Show as.";
+			if (def.id === "prizeladder") {
+				var steps = SSO.prizeSteps(cfg.steps);
+				if (!steps.length || steps.length !== SSO.lines(cfg.steps).length) tip += " Enter up to six different targets with rewards, one per line. Try 10K Penny drop.";
+			}
+			$("hint").appendChild(document.createTextNode(tip));
+			var tests = { support: "gift", follows: "follow", subs: "subscription", reactions: "reaction", specific: "reaction", thumbs: "thumbs up", hearts: "heart", stars: "star" };
+			$("heart-test").textContent = "Test " + (tests[cfg.count] || "like");
+		}
 		if (def.id === "seasonalvisitor") {
 			var chatLink = document.createElement("a");
 			chatLink.href = "../docs/games-gallery.html#" + (cfg.visitor === "turkey" ? "cranberryturkey" : "christmasmouse");
@@ -594,7 +863,22 @@ document.addEventListener("DOMContentLoaded", function () {
 			pageLink = "editor.html?" + head + tail;
 			frameLink = "view.html?" + head + "&preview=editor" + (strip ? "&row=1" : "") + tail;
 		}
-		try { history.replaceState(gallery ? { studioGallery: gallery } : history.state, "", pageLink); } catch (e) {}
+		var entryState = gallery ? { studioGallery: gallery } : history.state;
+		if (ssnSession) {
+			// The session stays with this history entry, not in its address: a reload or the back button brings it back.
+			var kept = new URLSearchParams();
+			if (String(cfg.session || "").trim()) {
+				kept.set("session", cfg.session);
+				if (cfg.password) { kept.set("password", cfg.password); }
+				if (cfg.session === sessionFilled) { kept.set("from", "filled"); }
+			} else if (sessionOwn) {
+				kept.set("cleared", "1");
+			}
+			entryState = { ssn: kept.toString() };
+			if (gallery) { entryState.studioGallery = gallery; }
+			pageLink = pageLink.replace(/&(?:session|password)=[^&#]*/g, "");
+		}
+		try { history.replaceState(entryState, "", pageLink); } catch (e) {}
 		fit();
 		clearTimeout(timer);
 		timer = setTimeout(function () {
@@ -620,6 +904,27 @@ document.addEventListener("DOMContentLoaded", function () {
 		if (this.value) { sendObs(this.value, this.options[this.selectedIndex].text); }
 		this.value = "";
 	});
+	if (def.heartGame) {
+		var heartTools = document.querySelector(".obs-test");
+		heartTools.title = "Preview only";
+		heartTools.textContent = "";
+		var goals = { heartleague: "New leader", crittercup: "Win race", dragonhatch: "Hatch", pegparty: "Level up", velvetreveal: "Reveal",
+			heartreef: "Crown fish", orbitrush: "Reach orbit", daredrop: "Draw dare", snackstack: "Serve", pandaclimb: "Reach top", moonlitgate: "Unlock", crownrush: "Take crown",
+			pennyrain: "Drop coin", prizeladder: "Next reward", luckylines: "Win round", sparksprint: "Full charge" };
+		var buttons = [["test", "Test like"], ["burst", "Burst"], ["finish", goals[def.id] || "Reach goal"], ["reset", "Reset"]];
+		if (def.id === "honeyjar") buttons.splice(3, 0, ["timeout", "Time up"]);
+		buttons.forEach(function (item) {
+			var button = document.createElement("button");
+			button.id = "heart-" + item[0];
+			button.className = "btn small";
+			button.type = "button";
+			button.textContent = item[1];
+			button.addEventListener("click", function () {
+				$("preview").contentWindow.postMessage({ ssoHeartSample: item[0] }, location.protocol === "file:" ? "*" : location.origin);
+			});
+			heartTools.appendChild(button);
+		});
+	}
 	if (def.id === "clover" || def.id === "givingtree" || def.keepsakeSamples) {
 		var treeSample = def.id === "givingtree", sampleId = def.keepsakeSamples ? "keepsake-sample" : treeSample ? "tree-sample" : "clover-sample";
 		var tryReward = document.querySelector(".obs-test");
@@ -668,7 +973,13 @@ document.addEventListener("DOMContentLoaded", function () {
 			fallback();
 		}
 	}
-	$("copy").addEventListener("click", function () { copyLink($("url").value, "Link copied. Paste it into an OBS Browser Source."); });
+	$("copy").addEventListener("click", function () { copyLink(liveLink, "Link copied. Paste it into an OBS Browser Source."); });
+	// Selecting the link by hand and copying it gives the working link too, not the one with the session hidden.
+	$("url").addEventListener("copy", function (event) {
+		if (!event.clipboardData || shownLink === liveLink || $("url").value !== shownLink) { return; }
+		event.clipboardData.setData("text/plain", liveLink);
+		event.preventDefault();
+	});
 
 	// ---------- still pictures (channel art): downloads in place of an OBS link ----------
 	var stillRow = null, stillWarn = null, stillKey = null, stillBusy = false, crcTable = null, checkSeq = 0, checkTimer = 0, lateChecks = 0;
@@ -825,7 +1136,7 @@ document.addEventListener("DOMContentLoaded", function () {
 	if (still) {
 		document.body.className += " studio-still";
 		$("sizeGrp").style.display = "none";
-		$("replay").style.display = "none";
+		$("replay").parentNode.style.display = "none";
 		document.querySelector(".obs-test").style.display = "none";
 		$("url").parentNode.style.display = "none";
 		stillWarn = document.createElement("div");

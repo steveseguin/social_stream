@@ -16,6 +16,11 @@ URL PARAMETERS:
   showtime=MS       auto-hide messages after MS ms; 0 = never hide (default 0)
   limit=N           max messages kept on screen (default 50)
   style=liquid-smoke|liquid-sea|liquid-opal   stacked glass cards (default limit 2)
+  style=homepage      homepage chat cards with avatars and an active platform rail (default limit 6)
+  Homepage Chat: rail=left|right|top|bottom|off, railalign=start|center|end, railsize=PX,
+  rowicons=off, faces=off, avatarsize=PX, square, namesize=PX, bold, shadow, align=center,
+  gap=PX, padding=PX, inset=PX, radius=PX, noborder, opacity=0..100, motion=off,
+  cardbg, textcolor and namecolor accept six-digit hex colours.
   style=kinetic-phase|kinetic-alloy|kinetic-paste|kinetic-timber   animated chat (default limit 24 for Timber Drop, 4 for the others; Timber Drop text grows with a wide source unless font= is set)
   style=studio-thermal|studio-ferro|studio-switchboard|studio-jacquard|studio-darkroom|studio-blueprint|studio-route|studio-chladni|studio-caustic|studio-windows|studio-theatre|studio-courier|studio-wayfarer|studio-griffin|studio-moonvault
   motion=off        keep Studio artwork still
@@ -188,6 +193,8 @@ body.light .name-pill { background: rgba(0,0,0,0.10); }
     text-overflow: ellipsis;
     max-width: 12em;
 }
+/* Leave room for Merienda descenders inside the clipped row. */
+body.merienda .name { line-height: 1.55; }
 .source-icon { width: 0.82em; height: 0.82em; vertical-align: -1px; margin-right: 3px; opacity: 0.9; object-fit: contain; }
 .badge {
     display: inline-flex;
@@ -214,6 +221,9 @@ body.light .name-pill { background: rgba(0,0,0,0.10); }
 }
 .timestamp { font-size: 0.72em; opacity: 0.55; margin-right: 6px; font-variant-numeric: tabular-nums; }
 .membership { color: #ffd34d; font-weight: 600; font-size: 0.76em; margin-right: 4px; }
+body.light:not(.liquid-cards) .membership { color: #301c01; }
+body.light:not(.liquid-cards) .donation { color: #002b14; }
+.kinetic-phase.light .paid .membership { color: var(--foil); }
 .text { font-size: 0.9em; }
 .text.event-text { font-style: italic; opacity: 0.95; }
 .text img,
@@ -295,6 +305,7 @@ body.ultra .content-img {
         <div id="spacer" style="height: 2200px; width: 100%;"></div>
     </div>
 </div>
+<script src="../shared/config/chat-overlay-style.js?v=6"></script>
 <script>
     var urlParams = new URLSearchParams(window.location.search);
     var SERVER_EXCLUSIVE_TRANSPORT_VERSION = "3.52.0";
@@ -346,13 +357,17 @@ body.ultra .content-img {
     var showClock = urlParams.has("time");
     var hideBots = urlParams.has("hidebots");
     var glassStyle = urlParams.get("style");
+    var homepageStyle = glassStyle === "homepage";
     var kineticStyle = ["kinetic-phase", "kinetic-alloy", "kinetic-paste", "kinetic-timber"].indexOf(glassStyle) !== -1;
     var studioStyle = /^studio-(thermal|ferro|switchboard|jacquard|darkroom|blueprint|route|chladni|caustic|windows|theatre|courier|wayfarer|griffin|moonvault)$/.test(glassStyle);
-    var stackedCards = kineticStyle || studioStyle || ["liquid-smoke", "liquid-sea", "liquid-opal"].indexOf(glassStyle) !== -1;
+    var stackedCards = homepageStyle || kineticStyle || studioStyle || ["liquid-smoke", "liquid-sea", "liquid-opal"].indexOf(glassStyle) !== -1;
     var timberStyle = glassStyle === "kinetic-timber";
     var motionQuery = "(prefers-reduced-motion: reduce)";
+    if (homepageStyle && urlParams.get("motion") === "off") motionQuery = "all";
     if (timberStyle) motionQuery = urlParams.get("physics") === "0" ? "all" : "not all";
     if (studioStyle && (urlParams.get("motion") === "off" || urlParams.get("chatart") === "still")) motionQuery = "all";
+    var chatMotion = urlParams.get("chatmotion");
+    if (chatMotion === "off") motionQuery = "all";
     var reducedCardMotion = stackedCards && window.matchMedia(motionQuery);
     var cardSlide;
     if (stackedCards) document.body.classList.add("liquid-cards", glassStyle);
@@ -389,6 +404,8 @@ body.ultra .content-img {
             gf.href = "https://fonts.googleapis.com/css2?family=" +
                 encodeURIComponent(safeFamily).replace(/%20/g, "+") + ":wght@400;500;600;700&display=swap";
             document.head.appendChild(gf);
+            document.body.classList.add("custom-chat-font");
+            if (safeFamily === "Merienda") document.body.classList.add("merienda");
             document.body.style.fontFamily = "'" + safeFamily +
                 "', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif";
         }
@@ -407,11 +424,71 @@ body.ultra .content-img {
         chatContainer.classList.add("align-right");
     }
 
-    const defaultLimit = timberStyle ? 24 : kineticStyle ? 4 : studioStyle ? 3 : stackedCards ? 2 : 50;
+    if (homepageStyle) {
+        var homepageCss = document.createElement("link");
+        homepageCss.rel = "stylesheet";
+        homepageCss.href = "homepage-chat.css?v=2";
+        document.head.appendChild(homepageCss);
+        var stack = document.createElement("div");
+        stack.className = "ssn-demo homepage-stack";
+        chatContainer.appendChild(stack);
+        var railSide = urlParams.get("rail");
+        stack.dataset.rail = railSide || "left";
+        stack.dataset.align = urlParams.get("railalign") || "center";
+        if (urlParams.get("align") === "center") chatContainer.classList.add("align-center");
+        if (urlParams.get("faces") === "off") stack.classList.add("hide-faces");
+        if (urlParams.get("rowicons") === "off") stack.classList.add("hide-row-icons");
+        if (urlParams.get("motion") === "off") stack.classList.add("still");
+        ["square", "bold", "shadow", "noborder"].forEach(function (key) {
+            if (urlParams.has(key)) stack.classList.add(key);
+        });
+        function setSize(key, min, max) {
+            var value = parseInt(urlParams.get(key), 10);
+            if (isFinite(value)) {
+                stack.classList.add("custom-" + key);
+                stack.style.setProperty("--" + key, Math.min(max, Math.max(min, value)) + "px");
+            }
+        }
+        setSize("railsize", 16, 96);
+        setSize("avatarsize", 12, 96);
+        setSize("namesize", 8, 72);
+        ["inset", "radius", "gap", "padding"].forEach(function (key) { setSize(key, 0, 60); });
+        ["namecolor", "textcolor", "cardbg"].forEach(function (key) {
+            var hex = (urlParams.get(key) || "").replace(/^#/, "");
+            if (!/^[0-9a-f]{6}$/i.test(hex)) return;
+            if (key === "cardbg") {
+                stack.style.setProperty("--card-rgb", hex.match(/../g).map(function (part) { return parseInt(part, 16); }).join(","));
+            } else stack.style.setProperty("--" + key, "#" + hex);
+        });
+        var opacity = parseInt(urlParams.get("opacity"), 10);
+        if (isFinite(opacity)) stack.style.setProperty("--card-alpha", Math.min(100, Math.max(0, opacity)) / 100);
+        if (!hideIcon && railSide !== "off") {
+            var rail = document.createElement("div");
+            rail.className = "ssn-demo-sources";
+            rail.setAttribute("aria-hidden", "true");
+            stack.appendChild(rail);
+            new MutationObserver(updateHomepageSources).observe(messageListWrapper, {childList: true});
+        }
+        if (rail && (railSide || urlParams.has("railalign") || urlParams.has("railsize"))) {
+            chatContainer.classList.add("positioned-rail");
+            var feed = document.createElement("div");
+            feed.className = "homepage-feed";
+            stack.appendChild(feed);
+            feed.appendChild(messageListWrapper);
+            if (window.ResizeObserver) {
+                var sizing = new ResizeObserver(fitHomepageRail);
+                sizing.observe(chatContainer);
+                sizing.observe(feed);
+                sizing.observe(messageListWrapper);
+            } else window.addEventListener("resize", fitHomepageRail);
+        } else stack.appendChild(messageListWrapper);
+    }
+    const defaultLimit = homepageStyle ? 6 : timberStyle ? 24 : kineticStyle ? 4 : studioStyle ? 3 : stackedCards ? 2 : 50;
     const requestedLimit = urlParams.has("limit") ? parseInt(urlParams.get("limit")) : defaultLimit;
     const MAX_MESSAGES = stackedCards && !(requestedLimit > 0) ? defaultLimit : requestedLimit;
     var kinetic = kineticStyle && createKineticChat(glassStyle, chatContainer, messageListWrapper, reducedCardMotion, reversed);
-    var kineticPreview = kinetic && urlParams.has("preview") && !urlParams.get("session");
+    var galleryPreview = urlParams.get("preview") === "gallery" && !urlParams.has("session");
+    var kineticPreview = !galleryPreview && kinetic && urlParams.has("preview") && !urlParams.get("session");
     var studio = null;
     var studioPreview = studioStyle && urlParams.has("preview") && !urlParams.get("session");
     if (studioStyle) {
@@ -425,7 +502,17 @@ body.ultra .content-img {
                     delete row.studioPayload;
                 }
             });
-            if (studioPreview) studio.preview(addMessageToOverlay);
+            if (studioPreview) {
+                if (galleryPreview) {
+                    var index = 0;
+                    studio.preview(function (data) {
+                        data.chatimg = "../media/user" + (index++ % 3 + 1) + ".jpg";
+                        if (index % 3 === 2) data.chatbadges = ["../icons/bot.png"];
+                        if (index % 3 === 1) { data.bot = true; data.chatname = "GuideBot"; }
+                        addMessageToOverlay(data, "preview");
+                    });
+                } else studio.preview(addMessageToOverlay);
+            }
         };
         document.head.appendChild(studioScript);
     }
@@ -462,11 +549,14 @@ body.ultra .content-img {
         return (h < 10 ? "0" + h : h) + ":" + (m < 10 ? "0" + m : m);
     }
 
+    var refittingChat = false;
     function updateProximityFade() {
         const messages = getOverlayMessages();
         if (messages.length === 0) { requestAnimationFrame(updateProximityFade); return; }
         const containerRect = chatContainer.getBoundingClientRect();
         const fadeDistance = PROXIMITY_FADE_DISTANCE;
+        // In a short source the newest row alone can reach the default fade zone.
+        const newest = reversed ? messages[0] : messages[messages.length - 1];
         messages.forEach(function (message) {
             if (!message.isConnected) { return; }
             if (fadeDistance <= 0) {
@@ -480,9 +570,11 @@ body.ultra .content-img {
                 ? (containerRect.bottom - rect.bottom)
                 : (rect.top - containerRect.top);
             const fadeStarted = message.dataset.proximityFadeStarted === 'true';
-            if (distanceFromEdge <= fadeDistance) {
+            if (distanceFromEdge <= fadeDistance && (message !== newest || urlParams.has("fadezone"))) {
                 if (!fadeStarted) {
-                    message.dataset.proximityFadeStarted = 'true';
+                    // A temporary resize shouldn't retire rows as if new chat had scrolled them away.
+                    if (!refittingChat) message.dataset.proximityFadeStarted = 'true';
+                    if (message.classList.contains('proximity-fading')) return;
                     message.classList.add('proximity-fading');
                     message.style.setProperty('--scroll-opacity', '0');
                 }
@@ -501,10 +593,24 @@ body.ultra .content-img {
         requestAnimationFrame(updateProximityFade);
     }
 
-    function adjustMessageWrapperScroll() {
-        if (reversed || stackedCards) return;
+    if (!stackedCards && window.watchChatOverlaySize) {
+        watchChatOverlaySize(messageListWrapper, adjustMessageWrapperScroll);
+    }
+
+    // A downloaded font can wrap messages after their first layout.
+    if (urlParams.get("fontfamily") && document.fonts && document.fonts.addEventListener) {
+        document.fonts.addEventListener("loadingdone", adjustMessageWrapperScroll);
+    }
+
+    function adjustMessageWrapperScroll(layoutEvent) {
+        if (stackedCards) return;
+        refittingChat = !!layoutEvent;
+        if (reversed) return;
         requestAnimationFrame(function () {
-            const wrapperScrollHeight = messageListWrapper.scrollHeight;
+            // Keep the same bottom gap after the entry animation stops contributing to scrollHeight.
+            const wrapperScrollHeight = layoutEvent || urlParams.get("chatmotion") === "off"
+                ? Math.max(messageListWrapper.scrollHeight, messageListWrapper.offsetHeight + 16)
+                : messageListWrapper.scrollHeight;
             const containerClientHeight = chatContainer.clientHeight;
             let translateY = 0;
             if (wrapperScrollHeight > containerClientHeight) {
@@ -519,6 +625,44 @@ body.ultra .content-img {
         return Array.from(messageListWrapper.children).filter(function (child) {
             return child.id !== 'spacer' && child.classList.contains('message');
         });
+    }
+
+    function fitHomepageRail() {
+        if (!feed || !rail.childElementCount) return;
+        var horizontal = railSide === "top" || railSide === "bottom";
+        var inset = parseFloat(getComputedStyle(stack).paddingTop) || 0;
+        var space = (horizontal ? stack.clientWidth : chatContainer.clientHeight) - 2 * inset;
+        var style = getComputedStyle(rail);
+        var gaps = (rail.childElementCount - 1) * (parseFloat(style.gap) || 0);
+        var size = Math.floor((space - gaps - parseFloat(style.paddingBottom)) / rail.childElementCount);
+        rail.style.setProperty("--rail-max", Math.max(12, size) + "px");
+        feed.classList.toggle("overflowing", messageListWrapper.offsetHeight > feed.clientHeight);
+    }
+    function updateHomepageSources() {
+        var rows = getOverlayMessages();
+        if (!reversed) rows.reverse();
+        var sources = [];
+        rows.some(function (row) {
+            var type = row.dataset.sourceType;
+            if (type && sources.indexOf(type) < 0 && row.querySelector('.source-icon')) sources.push(type);
+            return sources.length === 6;
+        });
+        Array.from(rail.children).forEach(function (chip) {
+            if (sources.indexOf(chip.dataset.type) < 0) chip.remove();
+        });
+        sources.slice().reverse().forEach(function (type) {
+            var chip = Array.from(rail.children).find(function (item) { return item.dataset.type === type; });
+            if (!chip) {
+                chip = document.createElement("span");
+                chip.className = "ssn-demo-source";
+                chip.dataset.type = type;
+                var icon = rows.find(function (row) { return row.dataset.sourceType === type; }).querySelector(".source-icon");
+                chip.appendChild(icon.cloneNode(false));
+                rail.appendChild(chip);
+            }
+            chip.classList.toggle("is-active", type === sources[0]);
+        });
+        if (feed) fitHomepageRail();
     }
 
     function getPayloadMessageId(data) {
@@ -740,10 +884,15 @@ body.ultra .content-img {
         messageDiv.receivedAt = Date.now();
 
         var nameColor = sanitizeRelayCssColor(data.nameColor);
-        if (!nameColor && typeof getColorFromType === 'function' && data.type) {
-            try { nameColor = getColorFromType(data.type); } catch (e) {}
+        if (!nameColor) {
+            if (typeof getColorFromType === 'function' && data.type) {
+                try { nameColor = getColorFromType(data.type); } catch (e) {}
+            }
+            if (!nameColor) { nameColor = "#9fd0ff"; }
+            if (!stackedCards && urlParams.has("light") && typeof lightChatNameColor === "function") {
+                nameColor = lightChatNameColor(nameColor, 18);
+            }
         }
-        if (!nameColor) { nameColor = "#9fd0ff"; }
 
         var avatarSrc = showAvatar ? sanitizeRelayUrl(data.chatimg, true) : "";
         var safeType = String(data.type || "").replace(/[^a-zA-Z0-9_-]/g, "");
@@ -767,8 +916,32 @@ body.ultra .content-img {
         var contentImgHtml = contentImgSrc
             ? "<img class='content-img' src='" + fallbackEscapeHtml(contentImgSrc) + "' alt='' onerror=\"this.style.display='none'\">" : "";
 
-        messageDiv.innerHTML = clockHtml + pillHtml + iconHtml + badgesHtml + membershipHtml +
-            textHtml + donationHtml + contentImgHtml;
+        if (homepageStyle) {
+            messageDiv.classList.add("ssn-demo-row");
+            var face = document.createElement("span");
+            face.className = "ssn-demo-avatar";
+            var sender = String(data.chatname || "");
+            face.textContent = Array.from(sender)[0] || "";
+            var tints = ["#7c5cff", "#e2557a", "#1f9d8b", "#d9822b", "#3f7fe0", "#b0559f"];
+            face.style.backgroundColor = tints[(sender.charCodeAt(0) || 0) % tints.length];
+            var photo = sanitizeRelayUrl(data.chatimg, true);
+            if (photo) {
+                var img = document.createElement("img");
+                img.alt = "";
+                img.onerror = function () { img.remove(); };
+                img.src = photo;
+                face.appendChild(img);
+            }
+            var body = document.createElement("div");
+            body.className = "ssn-demo-body";
+            body.innerHTML = "<div class='ssn-demo-head'>" + clockHtml + nameInner + iconHtml + badgesHtml +
+                membershipHtml + donationHtml + "</div>" + textHtml + contentImgHtml;
+            messageDiv.appendChild(face);
+            messageDiv.appendChild(body);
+        } else {
+            messageDiv.innerHTML = clockHtml + pillHtml + iconHtml + badgesHtml + membershipHtml +
+                textHtml + donationHtml + contentImgHtml;
+        }
 
         // Measure a surviving card before insertion. Its on-screen position includes
         // any unfinished slide when messages arrive close together.
@@ -815,13 +988,19 @@ body.ultra .content-img {
             if (kinetic && donation) frames.push({ transform: "translateY(" + (reversed ? 7 : -7) + "px)", offset: .65 });
             frames.push({ transform: "none" });
             cardSlide = messageListWrapper.animate(frames,
-                { duration: kinetic && donation ? 460 : 360, easing: "cubic-bezier(.22,.75,.22,1)" });
+                { duration: chatMotion === "fast" ? 160 : chatMotion === "slow" ? 620 : kinetic && donation ? 460 : 360, easing: "cubic-bezier(.22,.75,.22,1)" });
         }
         adjustMessageWrapperScroll();
     }
     // --- WebRTC bridge (hidden VDO.Ninja iframe) ---
-    if (studioPreview) {
-        document.body.classList.add("studio-preview");
+    var homepagePreview = homepageStyle && urlParams.has("preview") && !urlParams.get("session");
+    if (homepagePreview || (galleryPreview && !studioStyle)) {
+        var sample = document.createElement("script");
+        sample.src = "../docs/js/chat-demo.js?v=gallery2";
+        sample.onload = function () { window.previewHomepageChat(addMessageToOverlay, galleryPreview); };
+        document.head.appendChild(sample);
+    } else if (studioPreview) {
+        if (!galleryPreview) document.body.classList.add("studio-preview");
     } else if (kineticPreview) {
         document.body.classList.add("kinetic-preview");
         kinetic.preview(addMessageToOverlay);
@@ -861,7 +1040,7 @@ body.ultra .content-img {
             }
         });
     }
-    if (!kineticPreview && !studioPreview && (urlParams.has("server") || urlParams.has("server2"))) {
+    if (!galleryPreview && !homepagePreview && !kineticPreview && !studioPreview && (urlParams.has("server") || urlParams.has("server2"))) {
         serverURL = urlParams.get("server") || urlParams.get("server2") || serverURL;
         socketserver = new WebSocket(serverURL);
         setupSocket();

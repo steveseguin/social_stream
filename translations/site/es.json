@@ -26,6 +26,18 @@
     "Copy this documentation page as Markdown for an AI assistant": "Copiar esta página de documentación en Markdown para un asistente de IA"
   },
   "strings": {
+    "Connect YouTube, Twitch, Kick and": "Conecta YouTube, Twitch, Kick y",
+    "Copy link": "Copiar enlace",
+    "For automatic startup, set up capture in an OBS dock.": "Para iniciar la captura automáticamente, configúrala en un panel de OBS.",
+    "Lite setup guide": "Guía de configuración de Lite",
+    "Open Homepage Chat in the overlay gallery": "Abrir Homepage Chat en la galería de superposiciones",
+    "Open Lite": "Abrir Lite",
+    "Open Lite in your browser": "Abre Lite en el navegador",
+    "Read chat on a phone or add it to OBS.": "Lee el chat en el móvil o añádelo a OBS.",
+    "Set up Lite in your browser": "Configura Lite en el navegador",
+    "Set up Lite on mobile and in OBS with screenshots": "Configura Lite en el móvil y en OBS con capturas de pantalla",
+    "in a browser tab or an OBS custom dock.": "en una pestaña del navegador o en un panel personalizado de OBS.",
+    "other supported sources": "otras fuentes compatibles",
     "Altstream": "Altstream",
     "Altstream (altstream.online)": "Altstream (altstream.online)",
     "Bring 100+ chat sources together with custom OBS overlays, alerts, text-to-speech and Event Flow automation. Free, open source and yours to customize.": "Reúne más de 100 fuentes de chat con overlays personalizados para OBS, alertas, texto a voz y automatización con Event Flow. Gratis, de código abierto y personalizable.",

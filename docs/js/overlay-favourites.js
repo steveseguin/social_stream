@@ -6,6 +6,8 @@
   var list = shelf.querySelector('ul');
   var status = document.getElementById('favourites-status');
   var saved = [];
+  var studioEditor = '../overlays/editor.html';
+  if (window.SSNSiteSourceURL) studioEditor = window.SSNSiteSourceURL(studioEditor);
   var studioReturn = '';
   var memoryOnly = false;
 
@@ -33,7 +35,7 @@
     saved.forEach(function (item, index) {
       var row = document.createElement('li');
       var link = document.createElement('a');
-      if (item.kind === 'studio') link.href = '../overlays/editor.html?' + item.path + studioReturn;
+      if (item.kind === 'studio') link.href = studioEditor + '?' + item.path + studioReturn;
       else {
         var livePage = document.getElementById('gallery-session') ? '' : '../docs/overlay-gallery.html';
         link.href = livePage + '#overlay=' + encodeURIComponent(item.path);

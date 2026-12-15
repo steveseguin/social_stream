@@ -13,7 +13,7 @@
 	};
 	var worlds = [
 		["northpolelayover", "North Pole Layover", "A stranded bush pilot makes a home under his broken wing. Someone else has been tending the fire.", "winter"],
-		["lastlighthouse", "The Last Lighthouse Keeper", "A keeper goes about his rounds. Some nights a distant light answers.", "ocean"],
+		["lastlighthouse", "The Last Lighthouse Keeper", "A keeper goes about his rounds. Some nights a distant light answers.", "ocean", "lighthouse"],
 		["lunarcastaway", "Lunar Castaway", "A marooned astronaut salvages a radio from his lander and listens for an answer from Earth.", "space"],
 		["moonjanitor", "The Moon Janitor", "One caretaker, a quiet landing pad and a set of footprints he never made.", "space"],
 		["rainhouse", "The Rainhouse Botanist", "A botanist tends her glasshouse in the rain. An unmarked seed envelope turns up among the pots.", "garden", "rainhouse"],
@@ -22,19 +22,24 @@
 	worlds.forEach(function (world) {
 		var id = world[0], name = world[1];
 		var illustrated = id !== "lunarcastaway";
-		var fields = [{ key: "title", label: "Break message", group: "Scene", type: "text", default: "" }];
-		var libs = ["overlays/templates/quiet-shifts-art.js?v=2"];
+		var fields = [{ key: "title", label: "Break message", group: "Text", type: "text", default: "" }];
+		var libs = ["overlays/templates/quiet-shifts-art.js?v=4"];
 		if (world[4]) {
-			libs.push("overlays/templates/quiet-shifts-workshop.js?v=1","overlays/templates/quiet-shifts-"+world[4]+".js?v=1");
+			libs.push("overlays/templates/quiet-shifts-workshop.js?v=1","overlays/templates/quiet-shifts-"+world[4]+".js?v="+(id==="lastlighthouse" ? "1" : "2"));
 		} else {
-			libs.push("overlays/templates/quiet-shifts-stories.js?v=5");
+			libs.push("overlays/templates/quiet-shifts-stories.js?v=8");
 		}
 		if (illustrated) {
 			fields.push({ key: "time", label: "Time of day", group: "Scene", type: "select", default: "cycle",
 				options: [["cycle","Slow cycle"],["local","Local time"],["dawn","Morning"],["day","Day"],["dusk","Dusk"],["night","Night"]] });
-			libs.push("overlays/templates/quiet-shifts-crew.js?v=3","overlays/templates/quiet-shifts-weather.js?v=3");
+			libs.push("overlays/templates/quiet-shifts-crew.js?v=5","overlays/templates/quiet-shifts-weather.js?v=3");
 		}
-		fields.push(K.CANVAS_FIELD);
+		fields = fields.concat(K.breakClockFields, [
+			{ key: "textpos", label: "Position", type: "select", group: "Text", default: "bottom", options: [["bottom", "Bottom"], ["top", "Top"]] },
+			{ key: "textsize", label: "Text size", type: "range", group: "Text", default: 1, min: 0.5, max: 2, step: 0.1 },
+			{ key: "textcolor", label: "Text colour", type: "color", group: "Text", default: "fff2d5" },
+			K.CANVAS_FIELD
+		]);
 		SSO.register({
 			id: id, name: name, category: "worlds", description: world[2],
 			size: [1920, 1080], sizeFor: function (c, thumb) { return K.stageSize(c, thumb); },
@@ -55,10 +60,21 @@
 		root.appendChild(host);
 		var sc = K.scene(host, { fps: 18, paced: true, maxDelta: 0.15, maxPixels: 1500000 });
 		sc.cv.setAttribute("role", "img"); sc.cv.setAttribute("aria-label", name);
-		if (cfg.title) {
-			var label = document.createElement("div");
-			label.style.cssText = "position:absolute;left:0;right:0;bottom:0;padding:4vmin 1em 2.2vmin;text-align:center;color:#fff2d5;background:linear-gradient(transparent,rgba(9,9,19,.76));font:bold 4.2vmin/1.1 'Courier New',monospace;letter-spacing:.06em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 2px 3px #161421;pointer-events:none";
-			label.textContent = cfg.title; host.appendChild(label);
+		var clock = K.breakClock(cfg), label;
+		if (cfg.title || cfg.clock) {
+			label = document.createElement("div");
+			label.style.cssText = "position:absolute;left:0;right:0;bottom:0;padding:4vmin 1em 2.2vmin;text-align:center;background:linear-gradient(transparent,rgba(9,9,19,.76));font:bold 4.2vmin/1.1 'Courier New',monospace;letter-spacing:.06em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 2px 3px #161421;pointer-events:none";
+			if (cfg.textpos === "top") {
+				label.style.top = "0";
+				label.style.bottom = "auto";
+				label.style.padding = "2.2vmin 1em 4vmin";
+				label.style.background = "linear-gradient(rgba(9,9,19,.76),transparent)";
+			}
+			label.style.color = SSO.color(cfg.textcolor, "#fff2d5");
+			label.style.fontSize = (4.2 * cfg.textsize) + "vmin";
+			label.textContent = cfg.title;
+			if (cfg.clock) label.style.whiteSpace = "pre-line";
+			host.appendChild(label);
 		}
 		var ink = SSO.shiftArt, book = SSO.shiftStories[id], key = "ssn.quiet-shifts." + id;
 		function read() {
@@ -117,12 +133,20 @@
 				var goal = book.activities.find(function (a) { return a.id === priority && eligible(a); });
 				if (goal) return goal;
 			}
-			var roll = Math.random(), tier = roll < 0.006 ? 3 : roll < 0.034 ? 2 : roll < 0.15 ? 1 : 0;
+			var roll = Math.random(), tier = roll < .01 ? 3 : roll < .065 ? 2 : roll < .26 ? 1 : 0;
+			// After five ordinary activities, give an occasional visitor or diversion a turn.
+			if (!tier && memory.recent.length === 5 && !book.activities.some(function (a) {
+				return a.tier > 0 && memory.recent.indexOf(a.id) >= 0;
+			})) tier = 1;
 			var choices = book.activities.filter(function (a) { return a.tier === tier && eligible(a) && memory.recent.indexOf(a.id) < 0; });
 			if (!choices.length) choices = book.activities.filter(function (a) { return !a.tier && eligible(a) && a.id !== activity.id; });
+			var discoveries = choices.filter(function (a) { return !state.seen[a.id]; });
+			if (discoveries.length) choices = discoveries;
 			return choices[Math.floor(Math.random() * choices.length)];
 		}
 		function advance(dt) {
+			// Keep the last pose, its props and their progress together for the entire frame.
+			if (index === activity.beats.length) begin(pick());
 			state.time += dt; state.tracks = Math.max(0, state.tracks - dt);
 			if (id === "northpolelayover") state.fuel = Math.max(0, state.fuel - dt);
 			var b = activity.beats[index], dx = b.x - state.x;
@@ -148,14 +172,18 @@
 			if (activity.finish) activity.finish(state);
 			memory.recent.push(activity.id); memory.recent = memory.recent.slice(-5);
 			memory.rounds++; checkDate(); save();
-			begin(pick());
 		}
 		begin(book.activities[0]);
+		if (memory.rounds && !ctx.preview) begin(pick());
 		var photo = new Image();
 		photo.src = SSO.assetBase() + "overlays/scenery/quiet-shifts/" + id + ".webp";
 		var camera = book.home, started = false, landscape;
 		var illustrated = id !== "lunarcastaway", actor = illustrated && SSO.shiftCrew && SSO.shiftCrew(book.person,book);
 		sc.frame = function (g, dt) {
+			if (cfg.clock) {
+				var caption = [cfg.title, clock()].filter(Boolean).join("\n");
+				if (caption !== label.textContent) label.textContent = caption;
+			}
 			if (!photo.complete || !photo.naturalWidth) return;
 			if (!started) { started = true; save(); }
 			advance(dt);
@@ -166,6 +194,10 @@
 			var target = typeof focus === "number" ? (focus + state.x) / 2 : state.x + state.facing * 8;
 			target = viewWidth >= 480 ? 240 : Math.max(viewWidth / 2, Math.min(480 - viewWidth / 2, target));
 			camera += (target - camera) * Math.min(1, dt * .9);
+			if (viewWidth < 240) {
+				var room = viewWidth / 2 - Math.min(22, viewWidth * .16);
+				camera = Math.max(state.x - room, Math.min(state.x + room, camera));
+			}
 			var center = viewWidth >= 480 ? 240 : Math.max(viewWidth / 2, Math.min(480 - viewWidth / 2, camera));
 			var left = Math.round(w / 2 - center * scale), top = Math.round((h - 270 * scale) * .46);
 			g.setTransform(scale, 0, 0, scale, left, top); g.imageSmoothingEnabled = true;
@@ -195,7 +227,7 @@
 			var effect = book.effects[state.cue];
 			if (effect) effect(g, state, state.progress, bounds);
 			if (actor) actor(g,state);
-			else ink.person(g, book.person, state.x, state.y, state.facing, state.pose, state.time, !!state.seen.openGift);
+			else ink.person(g, book.person, state.x, state.y, state.facing, state.pose, state.time, !!state.seen.openGift, state.beatTime);
 			if (book.front) book.front(g, state, bounds);
 		};
 	}

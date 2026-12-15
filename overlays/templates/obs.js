@@ -93,7 +93,7 @@
 			{ key: "offline", label: "Offline text", type: "text", group: "Content", default: "Offline" },
 			{ key: "dot", label: "Pulsing live dot", type: "bool", group: "Content", default: true },
 			{ key: "key", label: "Timer name (use different names for separate timers)", type: "text", group: "Content", default: "main" }
-		].concat(lookFields({ fontsize: 38 })),
+		].concat(lookFields({ fontsize: 38 }), SSO.pictureFields(.5)),
 		presets: [
 			{ name: "Live for", tags: ["simple", "pro"], values: {} },
 			{ name: "Marathon (days)", tags: ["gaming"], values: { label: "Subathon", format: "words", font: "Bebas Neue", fontsize: 48, bgopacity: 0, accent: "ffcc00" } },
@@ -111,6 +111,7 @@
 			var el = box(root, c, "lt2");
 			el.innerHTML = (c.dot ? '<span class="lt2-dot" style="background:' + SSO.color(c.accent) + '"></span>' : "") +
 				(c.label ? '<span class="lt2-label">' + esc(c.label) + "</span>" : "") + '<span class="lt2-time"></span>';
+			SSO.addTimerPicture(el, c);
 			var time = el.querySelector(".lt2-time");
 			var preview = ctx && ctx.preview;
 			var reset = ctx && ctx.params && ctx.params.has("reset");
@@ -528,7 +529,7 @@
 			{ key: "donetext", label: "Text when the countdown runs out", type: "text", group: "Content", default: "Back any second…", show: { mode: "down" } },
 			{ key: "hide", label: "Hide in other scenes", type: "bool", group: "Content", default: true },
 			{ key: "stack", label: "Label above the time", type: "bool", group: "Style", default: false }
-		].concat(lookFields({ fontsize: 44, font: "Bebas Neue", accent: "ffd23f" })),
+		].concat(lookFields({ fontsize: 44, font: "Bebas Neue", accent: "ffd23f" }), SSO.pictureFields(.5)),
 		presets: [
 			{ name: "Away for…", tags: ["simple", "pro"], values: {} },
 			{ name: "Back in 5", tags: ["simple", "pro"], values: { mode: "down", minutes: 5, font: "Oswald", fontsize: 40 } },
@@ -549,6 +550,7 @@
 			SSO.loadFont(c.font);
 			var base = "sct" + (c.stack ? " stack" : ""), el = box(root, c, base);
 			el.innerHTML = '<span class="sct-label" style="color:' + SSO.color(c.accent) + '"></span><span class="sct-time"></span>';
+			SSO.addTimerPicture(el, c);
 			var label = el.querySelector(".sct-label"), time = el.querySelector(".sct-time");
 			var keys = words(c.when), preview = ctx && ctx.preview, alive = true, since = Date.now(), frozen = 0;
 			var on = !SSO.obs.available() || !keys.length || preview;
@@ -564,6 +566,7 @@
 				var ms = on ? Date.now() - since : frozen, left;
 				if (c.mode === "down") {
 					left = c.minutes * 60000 - (preview ? ms % 12000 * (c.minutes * 60000 / 9000) : ms);
+					if (on && left <= 0 && !el.classList.contains("done") && window.SSNSound) SSNSound.cue("time");
 					if (left <= 0) { label.textContent = ""; time.textContent = c.donetext; }
 					else { label.textContent = c.labeldown; time.textContent = SSO.formatDuration(left, { ceil: true }); }
 				} else { label.textContent = c.label; time.textContent = SSO.formatDuration(preview ? ms + 151000 : ms); }

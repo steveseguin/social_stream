@@ -81,7 +81,12 @@ function printSummary(label, summary) {
     });
 
     assert(benchmark.corpus.docCount === DATASET.documents.length, 'Benchmark corpus did not load all fixture documents.');
-    assert(benchmark.corpus.chunkCount === 3, 'Benchmark corpus should contain three processed chunks.');
+    // Each Markdown heading starts a separate searchable section.
+    assert(benchmark.corpus.chunkCount === 6, 'Benchmark corpus should contain six processed sections.');
+    for (const [id, count] of [['doc_shipping', 2], ['doc_setup', 3], ['doc_giveaway', 1]]) {
+      assert(benchmark.corpus.docs.some(doc => doc.id === id && doc.chunkCount === count),
+        `Expected ${count} processed sections in ${id}.`);
+    }
     assert(benchmark.corpus.descriptor === DATASET.descriptor, 'Benchmark descriptor did not match the fixture descriptor.');
     assert(benchmark.retrieval.topK.accuracy >= 1, 'Benchmark retrieval topK accuracy regressed.');
     assert(benchmark.retrieval.top1.accuracy >= 0.9, 'Benchmark retrieval top1 accuracy regressed.');

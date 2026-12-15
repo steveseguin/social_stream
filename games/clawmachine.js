@@ -93,10 +93,12 @@
 			held = Math.random() < 0.77;
 			elapsed = 0;
 			phase = 'crane';
+			if (window.SSNSound) SSNSound.cue("claw");
 		} else if (phase === 'crane') {
 			elapsed += dt;
 			if (elapsed >= 4.9) {
 				phase = 'result';
+				if (window.SSNSound) SSNSound.cue("land");
 				left = 3.5;
 				if (held) {
 					won++;

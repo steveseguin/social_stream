@@ -13,6 +13,7 @@
     <meta property="og:description" content="Turn shared memories and nostalgic messages into a visual collage.">
     <meta name="description" content="Turn shared memories and nostalgic messages into a visual collage.">
     <meta name="robots" content="noindex">
+<script data-game="memorylane" src="../shared/overlay-audio.js?v=1"></script>
 <script src="../js/local-server-url.js"></script>
 
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -366,6 +367,7 @@
 
         // Create memory photo
         function createMemoryPhoto(analysis, username, message) {
+            if (window.SSNSound) SSNSound.cue("photo", 1350);
             // Use a free spot, or take over from the oldest photo on the wall
             let free = gameState.slots.filter(slot => !slot.photo);
             if (free.length === 0 && gameState.photos.length > 0) {

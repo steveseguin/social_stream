@@ -215,7 +215,7 @@
                 <a href="#counter">Counter</a>
                 <a href="#throttle">Rate Limiter</a>
                 <a href="#user-memory">User Memory</a>
-                <a href="#recipes">Problem Kits</a>
+                <a href="#recipes">Examples</a>
                 <a href="#troubleshooting">Troubleshooting</a>
             </nav>
         </header>
@@ -287,13 +287,13 @@
                 <h2>03 · Counter</h2>
                 <p>Counters track numbers across messages. They increment automatically when a message flows through, and you can adjust values manually with actions.</p>
                 <div class="panel success">
-                    <strong>Auto increment:</strong> Every time a payload passes through the Counter node it adds 1 (unless you pause it with the “Only count when gate is true” option).
+                    Set <strong>Trigger at Count</strong> to the number of matches needed. With <strong>Auto-Reset</strong> on, the counter starts over after reaching the target. With it off, later matches at or above the target also pass.
                 </div>
                 <div class="grid">
                     <div class="card">
                         <h4>Use Cases</h4>
                         <ul>
-                            <li>Every Nth chatter triggers a prize.</li>
+                            <li>Every fifth message triggers a sound.</li>
                             <li>Track progress to a community goal.</li>
                             <li>Store points redeemed via commands.</li>
                         </ul>
@@ -309,9 +309,9 @@
                 </div>
                 <h3>Example: Celebrate Every 5 Messages</h3>
                 <div class="diagram">
-Any Message ─▶ Counter (name: hype5) ─▶ Condition (value % 5 === 0?) ─▶ Play Celebration
+Any Message &rarr; Counter &rarr; Play Audio Clip
                 </div>
-                <p>Inside the Condition node, compare <code>state.hype5.value</code> or simply use the built-in “Trigger when value matches Target” option from the Counter node’s properties.</p>
+                <p>Set the target to 5 and turn on Auto-Reset. To count tips instead, try the <a href="getting-started.html#tips">tip milestone example</a>.</p>
             </section>
 
             <section id="throttle">
@@ -321,17 +321,15 @@ Any Message ─▶ Counter (name: hype5) ─▶ Condition (value % 5 === 0?) ─
                     <div class="card">
                         <h4>Great When You Need</h4>
                         <ul>
-                            <li>“Only five raffle entries per minute.”</li>
-                            <li>“One API call per 10 seconds.”</li>
-                            <li>“Drop alerts if the overlay is already busy.”</li>
+                            <li>At most one API call every ten seconds.</li>
+                            <li>Limit a chat command across all viewers.</li>
                         </ul>
                     </div>
                     <div class="card">
                         <h4>Configuration</h4>
                         <ul>
-                            <li>Set the maximum events allowed.</li>
-                            <li>Choose the time window (seconds).</li>
-                            <li>Decide whether to queue or discard overflow.</li>
+                            <li>Set <strong>Messages Per Second</strong> to 1 for one event per second or 0.1 for one every ten seconds.</li>
+                            <li>Extra matches are skipped. Use the rate to set the limit. Burst Size and Drop Strategy do not change it.</li>
                         </ul>
                     </div>
                 </div>
@@ -370,53 +368,23 @@ Reset Command ──────────▶ Clear All Users ·····▶ Us
                 </div>
                 <p>Solid teal wires carry events. Dashed purple links show which shared memory an operation uses. Each User Memory has its own count, persistence mode, and reset policy, so clearing one list does not affect another.</p>
                 <div class="panel success">
-                    See the dedicated <a href="user-memory-guide.html">User Memory guide</a> for reviewed screenshots, a downloadable draw flow, TikTok eligibility, participation examples, and reset details.
+                    See the dedicated <a href="user-memory-guide.html">User Memory guide</a> for screenshots, a downloadable draw flow, TikTok eligibility, participation examples, and reset details.
                 </div>
             </section>
 
             <section id="recipes">
-                <h2>06 · Problem Kits</h2>
-                <p>Pick a scenario and follow the steps.</p>
-                <div class="grid">
-                    <div class="card">
-                        <h4>Command Cooldown</h4>
-                        <ol>
-                            <li>Switch node named “commandCooldown”.</li>
-                            <li>Trigger → switch → reply.</li>
-                            <li>Set Gate OFF → Delay → Set Gate ON.</li>
-                            <li>Add a chat message “Cooldown active” on the false output if desired.</li>
-                        </ol>
-                    </div>
-                    <div class="card">
-                        <h4>Limited Freebies</h4>
-                        <ol>
-                            <li>Counter default 0, target 3.</li>
-                            <li>Increment after each redemption.</li>
-                            <li>When value ≥ 3, branch to “Sorry, all gone”.</li>
-                            <li>Use Reset action at the end of stream.</li>
-                        </ol>
-                    </div>
-                    <div class="card">
-                        <h4>Viewer Toggle</h4>
-                        <ol>
-                            <li>Switch named “overlayToggle”.</li>
-                            <li><code>!overlay on</code> command → Set Gate ON.</li>
-                            <li><code>!overlay off</code> command → Set Gate OFF.</li>
-                            <li>All overlay triggers pass through the switch.</li>
-                        </ol>
-                    </div>
-                </div>
-
-                <h3>Example Flow Charts</h3>
-                <div class="diagram">
-Trigger ─▶ Switch (overlayToggle) ─▶ If ON → Show Overlay
-           └─false─▶ Notify moderator “Overlay disabled”
-                </div>
-                <div class="diagram">
-Redeem Reward ─▶ Counter ticketsSold
-                      ├─value < 50 ─▶ Approve Redemption
-                      └─value ≥ 50 ─▶ Deny + Refund points
-                </div>
+                <h2>06 · Examples</h2>
+                <ul>
+                    <li><a href="getting-started.html#limit">Limit a sound command</a> to once every ten seconds.</li>
+                    <li><a href="getting-started.html#tips">Celebrate every third tip</a> with an on-screen thank-you.</li>
+                    <li><a href="getting-started.html#draw">Draw a name</a> from a list of unique entrants.</li>
+                </ul>
+                <h3>Pause and resume an alert</h3>
+                <p>Put an On/Off Switch named Alerts between the trigger and the action. Use two separate commands to control the switch. For each command, combine Message Equals and User Role (Moderator) with an AND Gate.</p>
+                <div class="diagram">New Follower &rarr; Alerts &rarr; Show Text
+!pause + Moderator &rarr; AND Gate &rarr; Set Gate State (Alerts, OFF)
+!resume + Moderator &rarr; AND Gate &rarr; Set Gate State (Alerts, ON)</div>
+                <p>Connect the command paths directly to Set Gate State so they can still run when Alerts is off.</p>
             </section>
 
             <section id="troubleshooting">
@@ -451,18 +419,18 @@ Redeem Reward ─▶ Counter ticketsSold
                             <td>Choose the named memory in the operation's properties or drag its purple side connector onto the memory.</td>
                         </tr>
                         <tr>
-                            <td>Guide buttons don’t open.</td>
-                            <td>Running inside the extension without web_accessible resources updated.</td>
-                            <td>Ensure <code>actions/state-nodes-guide.html</code> ships via manifest and reload the extension.</td>
+                            <td>Counter runs on every match after the first milestone.</td>
+                            <td>Auto-Reset is off.</td>
+                            <td>Enable Auto-Reset to start counting again after each milestone.</td>
                         </tr>
                     </tbody>
                 </table>
                 <h3>Testing Checklist</h3>
                 <ul>
-                    <li>Use the Event Flow “Send Test Event” tool to simulate commands.</li>
+                    <li>Use <strong>Test Flow</strong> to try commands. Actions can run during a test.</li>
                     <li>Temporarily shorten cooldowns (2 seconds) or lower counter targets while verifying.</li>
                     <li>Reset state nodes between tests so you are not reading stale data.</li>
-                    <li>Label branches (e.g., “false → cooldown active”) so you can follow the path visually.</li>
+                    <li>Set a Display Name on each switch or counter so you can follow its connections.</li>
                 </ul>
             </section>
 
@@ -475,7 +443,7 @@ Redeem Reward ─▶ Counter ticketsSold
                     <li>Export working patterns as templates so your team can re-import them later.</li>
                 </ul>
                 <div class="panel info">
-                    Keep experimenting! The new <a href="event-flow-guide.html">Event Flow Guide</a> pairs with this playbook so you can master both logic and state layers.
+                    <a href="node-reference.html#state">Compare state nodes</a> &middot; <a href="event-flow-guide.html">Event Flow guide</a>
                 </div>
             </section>
         </div>

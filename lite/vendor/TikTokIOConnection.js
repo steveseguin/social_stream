@@ -38,11 +38,11 @@ class TikTokIOConnection {
         this.uniqueId = uniqueId;
         this.options = options || {};
 
-        this.setUniqueId();
-
         return new Promise((resolve, reject) => {
             this.socket.once('tiktokConnected', resolve);
             this.socket.once('tiktokDisconnected', reject);
+            // A socket that is still opening will subscribe in its connect handler.
+            if (this.socket.connected) this.setUniqueId();
 
             setTimeout(() => {
                 reject('Connection Timeout');

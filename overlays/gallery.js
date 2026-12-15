@@ -5,16 +5,16 @@
 		$("gallery").focus();
 		window.scrollTo(0, 0);
 	});
-	var OBS_TEMPLATES = ["pets", "status", "scenename", "scenetimer", "rundown", "recap", "livetimer", "growth", "lowerthirdfx", "coins3d", "winner", "fireworks", "namedraw", "podium", "moment", "raid", "numberdraw", "dice", "spinner", "coinflip", "carddraw", "listdraw", "crystalball", "rps", "followburst", "subforge", "giftdrop", "tipchest", "cheergems", "stickerpop", "neonthanks", "raidfleet", "levelup", "clink", "meteor", "dragon", "vault", "launch", "storm", "supernova", "tipplane", "tomatosplat", "glassbreak", "donuttoss"];
+	var OBS_TEMPLATES = ["pets", "status", "scenename", "scenetimer", "rundown", "recap", "livetimer", "growth", "lowerthirdfx", "coins3d", "winner", "fireworks", "namedraw", "podium", "moment", "raid", "numberdraw", "dice", "spinner", "coinflip", "carddraw", "listdraw", "crystalball", "rps", "followburst", "subforge", "giftdrop", "tipchest", "cheergems", "stickerpop", "pixelarrival", "neonthanks", "raidfleet", "levelup", "clink", "meteor", "dragon", "vault", "launch", "storm", "supernova", "tipplane", "tomatosplat", "glassbreak", "donuttoss", "ufopickup", "cookieheist", "popcornpanic", "krakenink", "cuckoocall", "potionspill", "prizeclaw", "pinataparty", "nutcrackerdrum", "northpoleparcel", "midnightspire", "penguintoast", "frostmimic"];
 	var catalog = window.StudioCollections;
 	// One look carried across several templates; looks.js lists them.
 	var kits = SSO.kits || [];
 	function kitById(id) { return kits.filter(function (kit) { return kit.id === id; })[0]; }
 	var MAX_LOADING = 2;
 	var collectionPicks = {
-		breaks: ["lastlighthouse", "arcadebreak", "screen", "vscreen", "rainhouse", "countscreen"],
+		breaks: ["groovetrip", "lastlighthouse", "arcadebreak", "screen", "vscreen", "rainhouse", "countscreen"],
 		backgrounds: ["lastlighthouse", "pixelscenes", "retroplay", "liquidlight", "backdrop", "photo", "tinyworld", "city", "retrofight"],
-		arcade: ["retroplay", "tmnt", "retrofight", "hordes", "starpatrol", "relicparty", "arcadebreak"],
+		arcade: ["lanternlake", "fossilclub", "shuttersafari", "retroplay", "tmnt", "retrofight", "hordes", "starpatrol", "relicparty", "arcadebreak"],
 		frames: ["frame", "clover", "corners", "photoframe"], alerts: ["donuttoss", "givingtree", "meteor", "raid"],
 		activities: ["clover", "dice", "trivia", "spinner"], shops: ["givingtree", "merch", "tipmenu", "vshop"],
 		widgets: ["banner", "clock", "lowerthird", "nowplaying"]
@@ -547,11 +547,16 @@
 	document.addEventListener("visibilitychange", function () { if (document.hidden) stopMotion(); else pump(); });
 	function size(box, frame, card) {
 		var dims = card.info.describe().size;
-		var s = Math.min(box.clientWidth / dims[0], box.clientHeight / dims[1]) * 0.94;
+		// Match the full-bleed scene poster when playback starts. Widgets keep their inset.
+		var full = dims[0] * 9 === dims[1] * 16 && box.querySelector("img") &&
+			card.info.uses.some(function (use) { return use === "backgrounds" || use === "breaks"; });
+		var rect = full ? box.getBoundingClientRect() : null;
+		var w = full ? rect.width : box.clientWidth, h = full ? rect.height : box.clientHeight;
+		var s = Math.min(w / dims[0], h / dims[1]) * (full ? 1 : 0.94);
 		frame.style.width = dims[0] + "px";
 		frame.style.height = dims[1] + "px";
-		frame.style.left = ((box.clientWidth - dims[0] * s) / 2) + "px";
-		frame.style.top = ((box.clientHeight - dims[1] * s) / 2) + "px";
+		frame.style.left = ((w - dims[0] * s) / 2) + "px";
+		frame.style.top = ((h - dims[1] * s) / 2) + "px";
 		frame.style.transform = "scale(" + s + ")";
 	}
 
@@ -626,11 +631,13 @@
 		var backgrounds = state.collection === "backgrounds";
 		if (!backgrounds) {
 			state.motion = state.daytime = "";
-			flags = flags.filter(function (key) { return key !== "transparent"; });
+			flags = flags.filter(function (key) { return !Object.prototype.hasOwnProperty.call(catalog.backgroundFeatures, key); });
 			state.features = flags.join(",");
 		}
 		$("motion-filter").hidden = $("daytime-filter").hidden = !backgrounds;
-		$("feature-filters").querySelector('[data-feature="transparent"]').hidden = !backgrounds;
+		Object.keys(catalog.backgroundFeatures).forEach(function (key) {
+			$("feature-filters").querySelector('[data-feature="' + key + '"]').hidden = !backgrounds;
+		});
 		$("motion").value = state.motion;
 		$("daytime").value = state.daytime;
 		var filterCount = flags.length + [state.input, state.type, state.motion, state.daytime, state.cat !== "all"].filter(Boolean).length;
@@ -808,7 +815,11 @@
 				sub.appendChild(document.createTextNode(" ")); sub.appendChild(b);
 			}
 			var labels = { donations: "Donation alerts", events: "Event alerts", chat: "Live chat", hosted: "Via Multi-Alerts" };
-			if (labels[card.input]) badge(labels[card.input]);
+			if (card.def.heartGame) {
+				var input = card.preset.values.count || card.def.defaultCount;
+				var activityLabels = { follows: "Follows", subs: "Subscriptions", reactions: "Reactions" };
+				badge(card.def.namedLikes ? "Named likes" : activityLabels[input] || "Likes & hearts");
+			} else if (labels[card.input]) badge(labels[card.input]);
 			if (OBS_TEMPLATES.indexOf(card.def.id) >= 0) badge("OBS", "Reacts to OBS scene changes or going live");
 			if (card.def.still) badge("PNG", "Downloadable channel artwork");
 			var poster = card.preset.thumbnail || catalog.poster(card.def.id, card.preset.name);

@@ -248,6 +248,17 @@ Without `queue`, a new alert can replace or interrupt the current display depend
 
 When the queue is deep, source shortens effective show/cooldown timing to keep alerts moving.
 
+## Overlay Studio Live Alerts
+
+An Overlay Studio animation (`overlays/view.html?t=...`) plays for real events when its link carries `session`. The Studio page then hands over to this page: `overlays/view.js` redirects to `multi-alerts.html` with `studiotrigger` (the event) and `studioeffect` (the animation link), and the animation is played full-screen with the viewer's name, amount or count filled in. No alert card is shown.
+
+- The page is empty until a matching event arrives. That is normal, not a loading fault. The editor's Replay button shows a sample.
+- Events: `donation` (anything worth money, cheers included), `bits`, `follow`, `subscription`, `giftsub`, `raid`, `hype`, `firstchat`, `like`, `share`. Most templates have one fixed event; the Shout-out card and the sticker pop choose theirs with `playon`.
+- Donation amounts: `mindonation` is the least that plays. `maxdonation` ("But less than") stops below a limit, so `mindonation=1&maxdonation=2` on one link and `mindonation=2` on the next give each tier its own animation with no overlap. `donationmatch=exact` plays only for exactly `mindonation`. Amounts are compared in USD.
+- Named likes are read from the `reactions` feed, so they do not need the Alert Box like setting. Only TikTok, Instagram and MeetMe report who liked; shares come from TikTok through TikFinity. Facebook and YouTube report neither.
+- A wave of events does not pile up: paid events wait their turn up to `maxqueue` (default 20); follows, raids, likes and first-time chatters keep about half a minute of the newest and drop the rest.
+- A desktop "reduce motion" setting does not freeze these animations on stream. Only gallery and editor previews honour it.
+
 ## Audio Unlock Behavior
 
 Browsers can block autoplay audio. The page registers pointer, mouse, touch, key, and click listeners to unlock audio. If alert sounds do not play, the user may need to click/interact with the overlay once, especially in a normal browser tab.

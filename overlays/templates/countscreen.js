@@ -404,6 +404,7 @@
 				var left = end - Date.now(), p = partsOf(left);
 				if (left <= 0) {
 					done = true;
+					if (window.SSNSound) SSNSound.cue("time");
 					if (c.style === "splitline") el.setAttribute("data-finished", "");
 					if (c.style === "marshal") {
 						el.setAttribute("data-finished", "");

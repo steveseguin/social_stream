@@ -353,6 +353,7 @@
 				void bar.offsetWidth;
 				bar.style.transition = "transform " + c.think + "s linear"; bar.style.transform = "scaleX(0)";
 				revealAnswer = setTimeout(function () {
+					if (window.SSNSound) SSNSound.cue(result && winner ? "answer" : "reveal");
 					if (result) {
 						guesses = null;
 						result.textContent = winner ? "First correct: " + winner : "";
@@ -403,7 +404,12 @@
 					pEl.className = "dj-p";
 					sEl.textContent = setup;
 					pEl.textContent = punch;
-					if (punch) { setTimeout(function () { pEl.className = "dj-p on"; }, c.delay * 1000); }
+					if (punch) {
+						setTimeout(function () {
+							pEl.className = "dj-p on";
+							if (pEl.isConnected && window.SSNSound) SSNSound.cue("drum");
+						}, c.delay * 1000);
+					}
 				}).catch(function () { sEl.textContent = "The joke machine is taking a nap."; });
 			}
 			next();

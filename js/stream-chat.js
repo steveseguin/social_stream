@@ -186,6 +186,47 @@
         if (broadcast) scheduleStatsBreak();
         advanceCards();
     }
+    // Fit the ranking independently of chat and counts. Measure the actual currency
+    // strings and leave enough space to identify the donors in both columns.
+    function fitRanking() {
+        var list = card.querySelector("ol");
+        if (!list || !card.offsetWidth) return;
+        card.classList.remove("rank-tight", "rank-single");
+        function fitFactor() {
+            var factor = Math.min(1, card.clientHeight / card.scrollHeight, card.clientWidth / card.scrollWidth);
+            if (!list.offsetWidth) return factor;
+            var reserve = Math.ceil(parseFloat(getComputedStyle(list).fontSize) * 2.5);
+            for (var i = 0; i < list.children.length; i++) {
+                var row = list.children[i], name = row.querySelector("span");
+                if (!row.clientWidth) continue;
+                var missing = Math.max(0, Math.min(reserve, name.scrollWidth) - name.clientWidth);
+                factor = Math.min(factor, row.clientWidth / (row.scrollWidth + missing));
+            }
+            return factor;
+        }
+        if (fitFactor() >= 1) return;
+        var size = parseFloat(getComputedStyle(card).fontSize);
+        card.style.setProperty("--rank-width", card.offsetWidth + "px");
+        card.style.setProperty("--rank-size", size + "px");
+        card.classList.add("rank-tight");
+        // Prefer a single column only when it leaves more room for the text.
+        var factor = fitFactor();
+        if (factor < 1 && list.offsetWidth) {
+            card.classList.add("rank-single");
+            var single = fitFactor();
+            if (single > factor) factor = single;
+            else card.classList.remove("rank-single");
+        }
+        // Heading wraps can change after scaling. Limit retries and stop shrinking at 9px list text.
+        for (var pass = 0; pass < 4 && factor < 1 && size > 12; pass++) {
+            size = Math.max(12, Math.floor(size * factor * 2) / 2);
+            card.style.setProperty("--rank-size", size + "px");
+            factor = fitFactor();
+        }
+    }
+    window.addEventListener("resize", fitRanking);
+    if (window.ResizeObserver) new ResizeObserver(fitRanking).observe(stats);
+    if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener("loadingdone", fitRanking);
     function advanceCards() {
         clearTimeout(cardTimer);
         while (cards.length && Date.now() - cards[0].added > 20000) cards.shift();
@@ -209,6 +250,7 @@
         }
         stage.classList.add("show-card");
         card.hidden = false;
+        if (active.leaders) fitRanking();
         cardTimer = setTimeout(endCard, duration);
     }
     function removeCards(match) {
@@ -674,6 +716,11 @@
             [31000, { type: "twitch", event: "hype_train", meta: { id: "demo", phase: "begin", level: 2 } }]
         ];
         if (compact) examples.push([1600, { type: "twitch", chatname: "Sol", event: "reward", chatmessage: "Palette swap \u{1f3a8}" }]);
+        if (params.get("preview") === "gallery" && !session) {
+            examples[1][1].chatbadges = ["./icons/bot.png"];
+            examples.push([1900, { type: "twitch", chatname: "Ari", command: true, chatmessage: "!score" }]);
+            examples.push([2400, { type: "twitch", chatname: "ScoreBot", bot: true, chatmessage: "3 - 1" }]);
+        }
         examples.forEach(function (entry) {
             demoTimers.push(setTimeout(function () { receive(Object.assign({ textonly: true }, entry[1])); }, entry[0]));
         });
@@ -681,7 +728,8 @@
     document.documentElement.style.setProperty("--jumbo", jumboSize + "em");
     document.documentElement.style.setProperty("--duration", duration + "ms");
     document.body.style.fontSize = numberOption("font", compact ? 17 : 20, 8, 100) * numberOption("scale", 1, 0.1, 5) + "px";
-    if (params.get("fontfamily")) document.body.style.fontFamily = params.get("fontfamily") + ", sans-serif";
+    if (window.applyChatOverlayFont) applyChatOverlayFont(params.get("fontfamily"));
+    else if (params.get("fontfamily")) document.body.style.fontFamily = params.get("fontfamily") + ", sans-serif";
     var anchor = params.get("anchor") || "";
     if (params.get("align") === "right" || params.has("alignright") || anchor.indexOf("right") !== -1) document.body.classList.add("anchor-right");
     if (params.get("valign") === "top" || params.has("aligntop") || anchor.indexOf("top") !== -1) document.body.classList.add("anchor-top");
@@ -711,7 +759,13 @@
     document.addEventListener("DOMContentLoaded", function () {
         // TTS has already loaded its normal voice/provider settings from this URL.
         TTS.speech = speech === "chat" || speech === "tips";
-        if (preview) {
+        if (params.get("preview") === "gallery" && !session) {
+            demo();
+        } else if (preview) {
+            var page = params.get("chatpagebg");
+            if (page === "transparent" || /^[0-9a-f]{8}$/i.test(page)) {
+                document.body.style.background = page === "transparent" ? page : "#" + page;
+            }
             document.body.classList.add("preview");
             document.getElementById("preview-tools").hidden = false;
             document.getElementById("backdrop").textContent = t("backdrop");

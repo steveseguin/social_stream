@@ -1,6 +1,6 @@
 /* guides.css  */
-.guides-page .page-hero {
-    padding: 10.4rem 0 1.2rem;
+.guides-page:not(.visual-guide) .page-hero {
+    padding: 9rem 0 1rem;
 }
 
 .guides-page .page-hero h1 {
@@ -13,8 +13,14 @@
 }
 
 .guide-flow-section {
-    padding: 0.4rem 0 1.6rem;
-    background-color: var(--background-light);
+    margin: 1rem 0 1.6rem;
+}
+
+.guide-flow-section > summary {
+    padding: .6rem 0;
+    color: var(--primary-color);
+    font-weight: 500;
+    cursor: pointer;
 }
 
 .guide-flow {
@@ -23,7 +29,7 @@
     gap: 1rem;
     align-items: stretch;
     max-width: var(--doc-width);
-    margin: 0 auto;
+    margin: 1rem auto 0;
 }
 
 .guide-flow-step {
@@ -76,6 +82,10 @@
     font-size: 1.8rem;
 }
 
+[dir="rtl"] .guide-flow-arrow {
+    transform: scaleX(-1);
+}
+
 .guide-flow-outputs {
     display: grid;
     gap: 0.8rem;
@@ -109,31 +119,14 @@
     background-color: var(--background-light);
 }
 
-.guide-directory-header {
-    display: grid;
-    grid-template-columns: minmax(24rem, 1fr) minmax(32rem, 52rem);
-    gap: 2rem;
-    align-items: end;
+.guide-directory > .container {
     max-width: var(--doc-width);
-    margin: 0 auto 1.2rem;
-}
-
-.guide-directory h2 {
-    padding-bottom: 0.4rem;
-    margin-bottom: 0;
-    text-align: start;
-}
-
-.guide-directory .section-subtitle {
-    margin-top: 0;
-    margin-bottom: 0;
-    text-align: start;
-    font-size: 1.55rem;
+    overflow-wrap: anywhere;
 }
 
 .guide-filter {
     display: grid;
-    grid-template-columns: auto minmax(16rem, 1fr) auto;
+    grid-template-columns: auto minmax(0, 1fr) auto;
     gap: 0.8rem;
     align-items: center;
     width: 100%;
@@ -142,16 +135,19 @@
 
 .guide-filter label {
     font-weight: 600;
+    font-size: 1.8rem;
+    margin-inline-end: .6rem;
 }
 
 .guide-filter input {
+    min-width: 0;
     width: 100%;
     padding: 0.9rem 1rem;
     border: 1px solid var(--border-color);
     border-radius: var(--radius-sm);
-    background-color: var(--background-card);
+    background-color: var(--card-background);
     color: var(--text-primary);
-    font: inherit;
+    font: 16px/1.5 var(--font-primary);
 }
 
 .guide-filter button {
@@ -160,7 +156,15 @@
     border-radius: var(--radius-sm);
     background-color: var(--background-card);
     color: var(--text-primary);
+    font: inherit;
     cursor: pointer;
+}
+
+.guide-filter button:hover,
+.guide-filter input:focus,
+.guide-tree-group li a:focus,
+.guide-tree-group li a:hover {
+    border-color: var(--primary-color);
 }
 
 .guide-tree {
@@ -184,7 +188,8 @@
     gap: 1rem;
     align-items: center;
     min-height: 5.2rem;
-    padding: 1rem 3.4rem 1rem 1.2rem;
+    padding: 1rem 1.2rem;
+    padding-inline-end: 3.8rem;
     cursor: pointer;
     list-style: none;
 }
@@ -202,6 +207,17 @@
     color: var(--primary-color);
     font-size: 2rem;
     font-weight: 600;
+}
+
+[dir="rtl"] .guide-tree-group summary::after {
+    left: 1.3rem;
+    right: auto;
+}
+
+.guide-tree-group summary:hover,
+.guide-tree-group summary:focus {
+    background: var(--accent-soft);
+    outline-offset: -3px;
 }
 
 .guide-tree-group[open] summary::after {
@@ -232,7 +248,7 @@
 .guide-tree-group summary small {
     color: var(--text-secondary);
     font-size: 1.4rem;
-    text-align: right;
+    text-align: end;
 }
 
 .guide-tree-group ul {
@@ -263,18 +279,18 @@
     column-gap: 1.3rem;
     row-gap: 0.35rem;
     align-items: start;
+    height: 100%;
     min-height: 6.2rem;
     padding: 1.1rem 1.3rem;
     border: 1px solid var(--border-color);
     border-radius: var(--radius-sm);
     color: var(--text-primary);
-    background-color: var(--background-light);
+    background-color: var(--card-background);
     text-decoration: none;
     transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .guide-tree-group li a:hover {
-    border-color: var(--border-strong);
     box-shadow: var(--shadow-sm);
 }
 
@@ -302,8 +318,8 @@
     display: block;
     margin-top: 0.25rem;
     color: var(--text-secondary);
-    font-size: 1.32rem;
-    line-height: 1.35;
+    font-size: 1.45rem;
+    line-height: 1.45;
 }
 
 .guide-tree-group li.guide-filter-hidden,
@@ -683,6 +699,7 @@ pre {
 }
 
 .guide-table code {
+    font-size: max(13px, .9em);
     word-break: break-word;
 }
 
@@ -701,6 +718,7 @@ pre {
     .guide-table-stack {
         display: block;
         border: 0;
+        font-size: max(14px, 1.5rem);
     }
 
     .guide-table-stack thead {
@@ -726,9 +744,10 @@ pre {
     .guide-table-stack td {
         border: 0;
         border-bottom: 1px solid var(--border-color);
+        padding: 1rem 1.2rem;
     }
 
-    .guide-table-stack td::before {
+    .guide-table-stack td[data-label]::before {
         content: attr(data-label);
         display: block;
         margin-bottom: 0.4rem;
@@ -744,8 +763,9 @@ pre {
 .guide-image {
     display: block;
     width: 100%;
+    max-width: 100%;
     height: auto;
-    margin: 0;
+    margin: 0 auto;
     border: 1px solid var(--border-color);
     border-radius: var(--radius-sm);
     overflow: hidden;
@@ -753,15 +773,15 @@ pre {
 }
 
 .guide-image-narrow {
-    width: min(100%, 22rem);
-    margin-left: auto;
-    margin-right: auto;
+    max-width: min(100%, 22rem);
+}
+
+.guide-image-compact {
+    max-width: min(100%, 46rem);
 }
 
 .guide-image-medium {
-    width: min(100%, 64rem);
-    margin-left: auto;
-    margin-right: auto;
+    max-width: min(100%, 64rem);
 }
 
 .guide-figure {
@@ -769,11 +789,30 @@ pre {
     padding: 0;
 }
 
+.guide-figure > a,
+.guide-shot > a,
+.guide-image-link {
+    display: block;
+    width: fit-content;
+    max-width: 100%;
+    margin: 0 auto;
+    border-radius: var(--radius-sm);
+    cursor: zoom-in;
+}
+
+.guide-figure > a:hover img,
+.guide-shot > a:hover img,
+.guide-image-link:hover img {
+    outline: 2px solid var(--primary-color);
+}
+
 .guide-figure figcaption {
     color: var(--text-secondary);
     font-size: 1.4rem;
     line-height: 1.5;
     margin-top: 0.8rem;
+    text-align: center;
+    text-wrap: balance;
 }
 
 /* Platform Guides */
@@ -857,13 +896,13 @@ pre {
 
 
 .guide-card ul {
-    padding-left: 1.2rem;
+    padding-inline-start: 1.2rem;
     margin: 1rem 0;
 }
 
 .guide-card ul li {
     position: relative;
-    padding-left: 1.8rem;
+    padding-inline-start: 1.8rem;
     margin-bottom: 0.8rem;
     line-height: 1.5;
 }
@@ -879,25 +918,36 @@ pre {
     border-radius: 50%;
 }
 
+[dir="rtl"] .guide-card ul li:before {
+    left: auto;
+    right: 0.2rem;
+}
+
 .guide-card ul li:last-child {
     margin-bottom: 0;
 }
 /* Mobile responsiveness */
 @media (max-width: 768px) {
-    .guides-page .page-hero {
-        padding: 8rem 0 1.5rem;
+    .guides-page:not(.visual-guide) .page-hero {
+        padding: 76px 0 0;
     }
 
     .guide-directory {
         padding: 1rem 0;
     }
 
-    .guide-directory-header {
-        grid-template-columns: 1fr;
-        gap: 1rem;
+    .guide-directory > .container {
+        padding: 1rem 1.4rem;
     }
 
-    .guide-filter,
+    .guide-filter {
+        grid-template-columns: minmax(0, 1fr) auto;
+    }
+
+    .guide-filter label {
+        grid-column: 1 / -1;
+    }
+
     .guide-tree-group summary {
         grid-template-columns: 1fr;
         gap: 0.4rem;
@@ -914,8 +964,8 @@ pre {
 
     .guide-tree-group li a {
         min-height: auto;
-        grid-template-columns: 3.6rem minmax(0, 1fr);
-        column-gap: 1.3rem;
+        grid-template-columns: 3rem minmax(0, 1fr);
+        column-gap: 1rem;
     }
 
     .guide-details {

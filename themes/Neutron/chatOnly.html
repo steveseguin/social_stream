@@ -13,6 +13,7 @@
 <link rel="stylesheet" type="text/css" href="./chatOnly.css">
 <!-- <link href='https://fonts.googleapis.com/css?family=Dekko' rel='stylesheet'> -->
 <link href="https://fonts.cdnfonts.com/css/minecraft-4" rel="stylesheet">
+<script src="../../shared/config/chat-overlay-fonts.js"></script>
 <script defer src="./clock.js"></script>
 <title>Some Title Here</title>
 </head>
@@ -56,9 +57,23 @@
 	
 	let params = "";
 	params += "&transparent&hidemenu";
-	params += "&scale=0.4";
+	var dockScale = 0.4;
+	params += "&scale=" + dockScale;
+	var fontSize = parseInt(urlParams.get("font"), 10);
+	if (fontSize > 0) {
+		// Dock scales its whole layout, including the text.
+		var size = fontSize / dockScale;
+		var css = ":root{--comment-font-size:" + size + "px;--author-font-size:" + size + "px;--message-line-height:" + (size * 1.35) + "px}";
+		params += "&b64css=" + encodeURIComponent(btoa(css));
+	}
 	params += "&fadein&smooth&emoji&color";
 	params += "&twolines";
+
+	var family = urlParams.get("fontfamily");
+	if (family) {
+		params += "&font=" + encodeURIComponent(family);
+		if (window.chatOverlayFonts && chatOverlayFonts.indexOf(family) !== -1) params += "&googlefont=" + encodeURIComponent(family);
+	}
 
 	// Pass showtime through to dock.html if provided
 	if (urlParams.has("showtime")){

@@ -19,6 +19,30 @@
     ];
     var still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)');
 
+    window.previewHomepageChat = function (render, gallery) {
+        if (gallery && window.adjustMessageWrapperScroll) {
+            window.addEventListener('resize', window.adjustMessageWrapperScroll);
+        }
+        var next = 0;
+        function add() {
+            var item = chat[next % chat.length];
+            var data = {id: 'preview-' + next++, chatname: item[0], type: item[1], chatmessage: item[2],
+                chatimg: item[3] ? root + item[3] : '', hasDonation: item[4] || '', textonly: true};
+            if (gallery) {
+                if (!data.chatimg && next % 3 === 1) data.chatimg = root + 'media/user1.jpg';
+                if (next % 3 === 2) data.chatbadges = [root + 'icons/bot.png'];
+                if (next % 5 === 3) data.membership = 'Member';
+                if (next % chat.length === 4) {
+                    data.bot = true;
+                    data.chatname = 'ReplayBot';
+                }
+            }
+            render(data);
+        }
+        for (var i = 0; i < 6; i++) add();
+        setInterval(function () { if (!document.hidden && !(still && still.matches)) add(); }, 2300);
+    };
+
     function element(tag, className, text) {
         var node = document.createElement(tag);
         node.className = className;

@@ -18,6 +18,24 @@ export function splitText(text, maxLength = 240) {
     return chunks;
 }
 
+// Under load, amortize the cost of model launches across short adjacent sentences.
+// Keep long segments and the normal model size limits intact.
+export function groupSentences(parts) {
+    // Keep repeated phrases, very short reactions and unfinished fragments distinct.
+    const lines = parts.map(part => part.toLowerCase().replace(/[^\p{L}\p{M}\p{N}]/gu, ''));
+    if (new Set(lines).size !== lines.length) return parts;
+    const result = [];
+    let previous = false;
+    for (const [index, part] of parts.entries()) {
+        const sentence = lines[index].length >= 6 && /[.!?。！？؟।]$/u.test(part);
+        const i = result.length - 1;
+        if (sentence && previous && result[i].length + part.length < 96) result[i] += ' ' + part;
+        else result.push(part);
+        previous = sentence;
+    }
+    return result;
+}
+
 export function joinAudio(chunks, sampleRate, pauseMs = 0) {
     if (!chunks.length) throw new Error('No audio generated');
     const gaps = chunks.slice(1).map((_, index) => Math.round(sampleRate * (Array.isArray(pauseMs) ? pauseMs[index] || 0 : pauseMs) / 1000));

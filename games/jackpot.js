@@ -220,6 +220,7 @@
 			if (lit !== sweep.lit) {
 				h = stop(lit);
 				if (h && t < sweep.T + 0.5) {
+					if (t >= sweep.T && window.SSNSound) SSNSound.cue("coins", 1400);
 					if (t >= sweep.T) { K.fx.burst(h.x, h.y, null, 46, 640); K.shake(st, 8); }
 					else if (!K.calm) K.fx.spark(h.x, h.y - h.r, '#ffe066', 1, 120, 5, 0.3);
 				}

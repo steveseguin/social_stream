@@ -76,12 +76,15 @@ tests/*
 !tests/unlimited-db-extension.test.cjs
 !tests/server-controls-extension-e2e.cjs
 !tests/dock-filtered-history.test.js
+!tests/dock-message-blocking.test.js
 !tests/dock-queue-sync.test.cjs
 !tests/popup-search.test.js
 !tests/llm-provider-test-ssapp.e2e.cjs
 !tests/gosh-source-ssapp.e2e.cjs
 !tests/livacha-source-ssapp.e2e.cjs
 !tests/twitch-gif-message.test.js
+!tests/twitch-clip-preview.test.js
+!tests/twitch-cheer-text.test.js
 !tests/external-gifs.test.js
 !tests/gif-display.test.js
 !tests/twitch-watch-streak.test.js
@@ -109,6 +112,7 @@ tests/*
 !tests/all-translations.test.js
 scripts/*
 !scripts/build-studio-designs.cjs
+!scripts/stamp-studio-scripts.cjs
 !scripts/studio-design-page.html
 !scripts/seo-pages.json
 !scripts/README-seo.md
@@ -194,6 +198,10 @@ tests/fixtures/*
 !tests/overlay-studio-hosted.test.cjs
 !tests/overlay-studio-retroplay.test.cjs
 !tests/overlay-studio-pixelscenes.test.cjs
+!tests/overlay-studio-donation-tiers.test.cjs
+!tests/overlay-studio-live-triggers.test.cjs
+!tests/overlay-studio-script-tags.test.cjs
+!tests/overlay-studio-scene-motion.test.cjs
 !tests/overlay-payload-safety.e2e.cjs
 !scripts/electron-overlay-gallery-e2e.cjs
 !scripts/capture-overlay-gallery.cjs
@@ -371,6 +379,48 @@ claude-artifacts/
 .dev.vars.*
 !.env.example
 !.dev.vars.example
+.npmrc
+.netrc
+*.pem
+*.key
+*.ppk
+*.p8
+*.p12
+*.pfx
+*.jks
+*.keystore
+id_rsa
+id_ed25519
+credentials.json
+client_secret*.json
+secrets.json
+
+# Browser sessions, network recordings and local databases
+cookies.json
+storageState.json
+storage-state.json
+**/playwright/.auth/
+*.har
+*.sqlite
+*.sqlite3
+*.sqlite-*
+*.db
+*.db-*
+*.bak
+*.dmp
+
+# Local workspace files
+.idea/
+.vscode/
+Desktop.ini
+
+# Local extension packages and signing output
+/cws-build/
+/web-ext-artifacts/
+*.crx
+*.xpi
+*.zip
+!thirdparty/johnny-reborn/source.zip
 
 # Private monetization server source and deployment files.
 monetization-server/

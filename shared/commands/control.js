@@ -968,11 +968,12 @@
     }
     function renderLibrary() {
         if (!catalog) return;
-        var box = $('libraryList'), q = $('librarySearch').value.trim().toLowerCase(), g = group(library.group), sections = {};
+        var box = $('libraryList'), q = $('librarySearch').value.trim(), g = group(library.group), sections = {};
+        var matches = window.SSNAudioSearch(q);
         box.textContent = '';
         catalog.forEach(function (sound) {
             var groupName = sound.group || sound.category;
-            if (q && (sound.name + ' ' + (sound.description || '') + ' ' + (sound.tags || []).join(' ') + ' ' + (sound.text || '') + ' ' + sound.category + ' ' + groupName).toLowerCase().indexOf(q) === -1) return;
+            if (!matches(sound)) return;
             (sections[groupName] || (sections[groupName] = [])).push(sound);
         });
         Object.keys(sections).sort(function (a, b) { return a === 'Speech' ? 1 : b === 'Speech' ? -1 : a.localeCompare(b); }).forEach(function (groupName) {

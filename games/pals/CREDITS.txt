@@ -1,0 +1,40 @@
+Pixel Pals console character credits
+
+The NES sprite sheets use original Super Tilt Bro. frames by Sylvain Gadrat and contributors. The frames have been assembled into horizontal strips for Pixel Pals.
+https://github.com/sgadrat/super-tilt-bro
+https://supertiltbro.wontfix.it/
+
+Game graphics by Casual Cart, Fawzi Zaidi, Fei, Margarita Gadrat and Martin Le Borgne.
+Sinbad is the Ogre3D mascot by Zi Ye. Kiki is the Krita mascot by Tyson Tan. Pepper is from Pepper&Carrot by David Revoy (CC BY 4.0, https://www.peppercarrot.com/en/license/index.html). VGSage is by the Video Game Sage staff. Sunny is from Super Sunny World by Matt Hughson.
+
+The Nintendo 64 models come from the N64brew Game Jam 2024. See N64brew-LICENSE.txt.
+https://github.com/n64brew/N64brew-GameJam2024
+
+Fox Thief and Dog Guard appear in Larceny by RiPpEr253.
+Fast Cat appears in FurBall by Radish64.
+Ukko appears in Sauna Rush by Flavio Zavan.
+Jira appears in Destroy! by Ultrarare.
+Frog appears in Sneks by mr_J05H.
+Catherine appears in May the Best Snowman Win by Razz.
+
+Crossover Arcade artwork
+
+Character credits in the picker link to each online source. SMWStuff provides community Super Mario War skins. Pixel Pals applies the game's original palette to those sheets. FFBE Equip provides the Final Fantasy Brave Exvius and guest battle sprites. The Pokemon sprites come from PokeAPI. The Fighters Generation and Mortal Kombat Warehouse provide fighting-game sprites and poses.
+
+https://smwstuff.net/browse/skins/
+https://github.com/mmatyas/supermariowar-data
+https://github.com/lyrgard/ffbeEquip
+https://github.com/PokeAPI/sprites
+https://www.fightersgeneration.com/
+https://www.mortalkombatwarehouse.com/
+
+The Turtles use Teenage Mutant Ninja Turtles: Tournament Fighters (Genesis) sprites from NES-SNES-Sprites. Darkwing Duck and Megavolt use their NES sprites from the NES Sprite Archive. The Darkwing Duck sheet is credited to Silverbolt.
+https://www.nes-snes-sprites.com/TeenageMutantNinjaTurtlesTournamentFightersGenesis.html
+https://nes-sprite.resampled.ru/darkwing/
+
+Bugs Bunny uses MUGEN frames shared by scratch-456. Daffy Duck frames are credited to FreddyRemixes via epicsans2016. Road Runner uses Desert Demolition frames shared by KaylaTheSkunkFan. The Wile E. Coyote artwork is by 78jcas322. The Powerpuff Girls artwork is by PJE1225. Samurai Jack uses the artwork shared by Kenny1111111111, credited to Calvin1008 and MunchlaxINC. These sprites were arranged and animated for Pixel Pals. The source link for each character is in the picker.
+
+The Diddy Kong Racing models use Rare's original geometry, textures and animation keyframes. Mario Kart 64 uses Nintendo's original kart sprites from Mario Universe and Super Mario Wiki.
+https://noclip.website/#DiddyKongRacing
+https://www.mariouniverse.com/sprites-n64-mk/
+https://www.mariowiki.com/Gallery:Mario_Kart_64

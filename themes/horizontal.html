@@ -128,6 +128,21 @@ body, html {
     white-space: nowrap;
 }
 
+/* Let the tallest name and message set the height of the single row. */
+.custom-type #chat-container { height: auto; }
+.custom-type #message-list-wrapper {
+    display: flex;
+    width: max-content;
+    height: auto;
+    min-height: 80px;
+    align-items: stretch;
+    padding: 10px 15px;
+    box-sizing: border-box;
+}
+.custom-type .message, .custom-type .message-content-wrapper { height: auto; }
+/* Leave room for Merienda descenders inside the clipped row. */
+body.merienda .text { line-height: 1.55; }
+
 .message-with-edge {
     border-left: 4px solid;
     padding-left: 11px;
@@ -359,6 +374,7 @@ img.ssn-content-image { display: inline-block; width: 64px; height: 28px; margin
         if (!isNaN(_fs) && _fs > 0) {
             document.documentElement.style.fontSize = _fs + "px";
             document.body.style.fontSize = _fs + "px";
+            document.body.classList.add("custom-type");
         }
     }
     if (urlParams.has("fontfamily")) {
@@ -370,6 +386,8 @@ img.ssn-content-image { display: inline-block; width: 64px; height: 28px; margin
             _gf.href = "https://fonts.googleapis.com/css2?family=" +
                 encodeURIComponent(_safe).replace(/%20/g, "+") + ":wght@400;500;600;700&display=swap";
             document.head.appendChild(_gf);
+            document.body.classList.add("custom-type");
+            if (_safe === "Merienda") document.body.classList.add("merienda");
             document.body.style.fontFamily = "'" + _safe + "', sans-serif";
         }
     }
@@ -391,6 +409,10 @@ img.ssn-content-image { display: inline-block; width: 64px; height: 28px; margin
     const leftSpacer = document.getElementById('spacer');
     const messageTimestamps = new Map();
     const MAX_SPACER_WIDTH_BEFORE_RESET = 18000000;
+
+    if (urlParams.get("fontfamily") && document.fonts && document.fonts.addEventListener) {
+        document.fonts.addEventListener("loadingdone", adjustMessageWrapperScroll);
+    }
 
     function adjustMessageWrapperScroll() {
         requestAnimationFrame(() => {

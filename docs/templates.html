@@ -81,14 +81,12 @@
     <section id="template-library" class="template-library">
         <div class="container">
             <h2>Template Library</h2>
-            <p class="section-subtitle">Find the perfect template for your stream</p>
             
-            <div class="template-search">
+            <div class="template-search" id="find-template">
                 <label for="template-search-input">🔎 Find a template or theme pack</label>
                 <input type="search" id="template-search-input" placeholder="Search templates by name, type, or feature...">
             </div>
             
-            <p id="template-results" role="status"></p>
             <div class="tag-filters" aria-label="Filter templates">
                 <button type="button" class="filter-tag" data-filter="matching" aria-pressed="false">🎨 Matching packs</button>
                 <button type="button" class="filter-tag active" data-filter="all" aria-pressed="true">All Templates</button>
@@ -99,6 +97,7 @@
                 <button type="button" class="filter-tag" data-filter="modern" aria-pressed="false">Modern</button>
                 <button type="button" class="filter-tag" data-filter="youtube-compatible" aria-pressed="false">YouTube Compatible</button>
             </div>
+            <p id="template-results" role="status"></p>
             
 <div id="matching-packs" class="template-category"><div class="category-header"><h3>🎨 Matching theme packs</h3></div><p>One look across three browser sources. In the gallery, choose <strong>Use matching set</strong>, enter your session details, then copy the links for OBS. Motion is optional.</p><div class="templates-main-grid"><article class="template-card" data-tags="illustrated matching modern illustrated artwork mascot cute cat cats kitten">
  <div class="template-preview"><img src="images/overlay-gallery/featured-art-cat.webp" loading="lazy" width="640" height="360" alt="Sleepy calico, strawberry milk and blush stationery"></div>
@@ -348,7 +347,7 @@
         <div class="container">
             <h2>Use a StreamElements Chat Widget with Social Stream Ninja</h2>
             <p>New to importing? <a href="streamelements-chat-guide.html">Read the full chat skin guide</a> for finding widget files, supported formats, OBS setup and troubleshooting.</p>
-            <p class="section-subtitle">This works with both the SSN Windows desktop app and Chrome extension. No code editing is required.</p>
+            <p class="section-subtitle">This works with both the SSN desktop app and Chrome extension. No code editing is required.</p>
 
             <div class="steps-container">
                 <div class="step-card">
@@ -371,7 +370,7 @@
                     <div class="step-number"></div>
                     <div class="step-content">
                         <h4>Open the Importer</h4>
-                        <p>Open the importer and choose the ZIP, folder, or files. It detects the widget parts and immediately shows a demo preview.</p>
+                        <p>In the SSN menu, choose <strong>Import StreamElements / Streamlabs chat skin</strong> to use your current chat connection. Choose the widget ZIP, folder or files to see a demo.</p>
                         <a href="../streamelements-importer.html" class="btn btn-primary">Open Widget Importer</a>
                     </div>
                 </div>
@@ -404,7 +403,7 @@
                     <div class="step-number"></div>
                     <div class="step-content">
                         <h4>Download and Add It to OBS</h4>
-						<p>Click <strong>Download OBS HTML</strong>. In OBS, add a Browser Source, enable <strong>Local file</strong>, and select the downloaded HTML file. <strong>Do not add the session ID or edit the URL in OBS.</strong> Keep SSN running while streaming; the importer and StreamElements may be closed.</p>
+						<p>Click <strong>Download OBS HTML</strong>. Add a Browser Source in OBS and follow the file setup shown by the importer. The HTML includes your session ID. Keep SSN running while streaming.</p>
                     </div>
                 </div>
             </div>

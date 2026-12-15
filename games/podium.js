@@ -56,7 +56,7 @@
 			next.push(row);
 		}
 		rows = next;
-		if (rows.length && rows[0].key !== leader) { if (leader) cheer = clock + 4; leader = rows[0].key; }
+		if (rows.length && rows[0].key !== leader) { if (leader) { cheer = clock + 4; if (window.SSNSound) SSNSound.cue("champion", 3000); } leader = rows[0].key; }
 	}
 	if (window.SSNSeason) window.SSNSeason.onchange(refresh);
 

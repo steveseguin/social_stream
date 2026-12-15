@@ -70,7 +70,7 @@ html, body {
 
 #stage {
     position: fixed;
-    inset: 0;
+    top: 0; right: 0; bottom: 0; left: 0;
     overflow: hidden;
 }
 
@@ -127,6 +127,10 @@ img.ssn-content-image {
     margin-top: 6px;
 }
 img.ssn-content-image { display: inline-block; width: 3em; height: 1.3em; margin: 0 0.25em; vertical-align: middle; }
+
+.bullet .avatar, .bullet .source-icon, .bullet .badge { flex-shrink: 0; }
+.bullet .text { line-height: 1.24; }
+.bullet.donation-bullet { box-shadow: inset 0 0 0 1px rgba(255,255,255,.26); }
 </style>
 </head>
 <body>
@@ -225,10 +229,15 @@ img.ssn-content-image { display: inline-block; width: 3em; height: 1.3em; margin
 
     function laneBounds() {
         var h = window.innerHeight;
-        var start = 0, end = LANES;
-        if (REGION === "top") { end = Math.max(1, Math.ceil(LANES / 2)); }
-        else if (REGION === "bottom") { start = Math.floor(LANES / 2); }
-        return { start: start, end: end, laneH: h / LANES };
+        var lanes = LANES;
+        if (!urlParams.has("lanes")) {
+            var line = parseFloat(getComputedStyle(stage).fontSize) || 22;
+            lanes = Math.max(1, Math.min(LANES, Math.floor(h / (line * 1.4 + 5))));
+        }
+        var start = 0, end = lanes;
+        if (REGION === "top") { end = Math.max(1, Math.ceil(lanes / 2)); }
+        else if (REGION === "bottom") { start = Math.floor(lanes / 2); }
+        return { start: start, end: end, laneH: h / lanes };
     }
 
     function pickLane() {
@@ -368,6 +377,7 @@ img.ssn-content-image { display: inline-block; width: 3em; height: 1.3em; margin
         // tail x at spawn time = vw + bw; record it so the next bullet in this lane waits a bit
         laneEndsAt[lane] = vw + bw;
 
+        var vh = window.innerHeight;
         var startX = 0;            // element already starts at left:100%
         var endX = -distance;      // travel fully off the left edge
         bullet.style.transform = "translateX(0px)";
@@ -380,6 +390,15 @@ img.ssn-content-image { display: inline-block; width: 3em; height: 1.3em; margin
                 laneEndsAt[lane] = 0;
                 if (bullet.parentNode) { bullet.parentNode.removeChild(bullet); }
                 return;
+            }
+            if (vw !== window.innerWidth || vh !== window.innerHeight) {
+                vw = window.innerWidth;
+                vh = window.innerHeight;
+                bw = bullet.offsetWidth;
+                endX = -(vw + bw + 20);
+                var bounds = laneBounds();
+                var row = bounds.start + (lane - b.start) % (bounds.end - bounds.start);
+                bullet.style.top = (row * bounds.laneH + Math.max(0, (bounds.laneH - bullet.offsetHeight) / 2)) + "px";
             }
             var x = startX + (endX - startX) * t;
             bullet.style.transform = "translateX(" + x + "px)";

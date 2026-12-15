@@ -169,7 +169,7 @@ export class KickPlugin extends BasePlugin {
     detail.className = 'source-card__subtext';
     detail.hidden = true;
 
-    container.append(status, detail);
+    container.append(status);
     this.statusLabel = status;
     this.detailsLabel = detail;
     this.refreshStatus();
@@ -185,7 +185,14 @@ export class KickPlugin extends BasePlugin {
     channelLabel.textContent = 'Kick channel name';
     const channelInput = document.createElement('input');
     channelInput.type = 'text';
-    channelInput.placeholder = 'eg. popularstreamer';
+    channelInput.placeholder = 'Channel name';
+    channelInput.addEventListener('keydown', event => {
+      if (event.key === 'Enter' && !event.isComposing && channelInput.value.trim()) {
+        event.preventDefault();
+        channelInput.blur();
+        if (channelInput.checkValidity()) this.handleConnect();
+      }
+    });
     channelInput.autocomplete = 'off';
     channelInput.value = storage.get(CHANNEL_KEY, '');
     channelInput.addEventListener('change', () => {
@@ -221,10 +228,6 @@ export class KickPlugin extends BasePlugin {
       this.refreshStatus();
     });
     apiRow.append(apiLabel, apiInput);
-
-    const connectionHelper = document.createElement('p');
-    connectionHelper.className = 'field__hint';
-    connectionHelper.textContent = 'Chat uses Kick\'s WebSocket. Channel details resolve via the bridge lookup first, with direct API fallback if chatroom data is still unavailable.';
 
     const chatroomRow = document.createElement('label');
     chatroomRow.className = 'field';
@@ -267,7 +270,7 @@ export class KickPlugin extends BasePlugin {
 
     const advancedGroup = document.createElement('div');
     advancedGroup.className = 'source-card__advanced';
-    advancedGroup.append(apiRow, chatroomRow, channelIdRow);
+    advancedGroup.append(apiRow, chatroomRow, channelIdRow, this.detailsLabel);
     const advancedVisible = storage.get(ADVANCED_VISIBLE_KEY, '0') === '1';
     advancedGroup.hidden = !advancedVisible;
     if (advancedVisible) {
@@ -285,7 +288,7 @@ export class KickPlugin extends BasePlugin {
       storage.set(ADVANCED_VISIBLE_KEY, nextVisible ? '1' : '0');
     });
 
-    container.append(channelRow, connectionHelper, advancedToggle, advancedGroup);
+    container.append(channelRow, advancedToggle, advancedGroup);
     // Advanced inputs live inside the group so append after we set up toggle
     this.channelInput = channelInput;
     this.apiBaseInput = apiInput;
@@ -676,12 +679,18 @@ export class KickPlugin extends BasePlugin {
     return trimmed.replace(/\/?$/, '');
   }
 
+  toggleSettings(forceState) {
+    super.toggleSettings(forceState);
+    this.refreshStatus();
+  }
+
   refreshStatus() {
     if (!this.statusLabel) {
       return;
     }
     const channel = normalizeChannel(this.channelInput ? this.channelInput.value : storage.get(CHANNEL_KEY, ''));
-    if (channel) {
+    // Adding a summary above the open form on blur moves the next tap target.
+    if (channel && (!this.settingsNode || this.settingsNode.hidden)) {
       this.statusLabel.hidden = false;
       this.statusLabel.innerHTML = `Channel: <strong>${safeHtml(channel)}</strong>`;
     } else {
@@ -706,6 +715,30 @@ export class KickPlugin extends BasePlugin {
     }
   }
 
+  handleSessionStarted() {
+    if (this.autoConnect) this.connectSavedChannel();
+  }
+
+  connectSavedChannel() {
+    const channel = normalizeChannel(this.channelInput.value);
+    if (!channel || !this.shouldAutoConnect()) return;
+    // A failed lookup before the first socket opens has no reconnect timer.
+    // Keep cached rooms, manual overrides and custom endpoints on the normal path.
+    if (navigator.onLine !== false || this.apiBase !== DEFAULT_API_BASE || this.getKnownMetadata(channel)?.chatroomId) {
+      this.handleConnect();
+      return;
+    }
+    if (this.resumeStart) window.removeEventListener('online', this.resumeStart);
+    const attempt = this.connectionAttempt;
+    this.resumeStart = () => {
+      this.resumeStart = null;
+      if (attempt !== this.connectionAttempt || normalizeChannel(this.channelInput.value) !== channel) return;
+      const toggle = this.settingsNode.querySelector('[data-obs-kick-auto], [data-browser-auto]');
+      if (toggle?.checked && this.shouldAutoConnect()) this.handleConnect();
+    };
+    window.addEventListener('online', this.resumeStart, { once: true });
+  }
+
   async enable() {
     const attempt = this.connectionAttempt = (this.connectionAttempt || 0) + 1;
     const sessionId = this.messenger.getSessionId();
@@ -721,6 +754,12 @@ export class KickPlugin extends BasePlugin {
 
     let channel = normalizeChannel(this.channelInput ? this.channelInput.value : storage.get(CHANNEL_KEY, ''));
     if (!channel) {
+      if (this.channelInput && this.settingsNode) {
+        this.setState('idle');
+        this.toggleSettings(true);
+        this.channelInput.focus();
+        return;
+      }
       const canPrompt = typeof window !== 'undefined' && typeof window.prompt === 'function';
       const promptValue = canPrompt ? window.prompt('Enter the Kick channel name to connect with Kick.', '') : '';
       channel = normalizeChannel(promptValue || '');

@@ -635,7 +635,7 @@
 	scene({
 		id: "springrain", label: "Spring shower in the garden", colors: ["b4c5d6", "ff6f91", "ffd23f"],
 		build: function (b, W, H, o, S) {
-			var R = SSO.seeded("springrain"), u = S.u, i, x, G = ["#3f8a47", "#63b35c", "#a5df8a"];
+			var R = SSO.seeded("springrain"), u = S.u = Math.min(S.u, W / 1120), i, x, G = ["#3f8a47", "#63b35c", "#a5df8a"];
 			sky(b, W, H, [[0, "#66798f"], [0.4, lightOr(o.c1, 0.45, "#b4c5d6")], [0.64, "#e3e9e6"]]);
 			// sunlight breaking through on the right, and a rainbow over the hills
 			var lg = b.createRadialGradient(W * 0.86, H * 0.08, 0, W * 0.86, H * 0.08, H * 0.75); lg.addColorStop(0, "rgba(255,244,200,.8)"); lg.addColorStop(1, "rgba(255,244,200,0)");
@@ -664,13 +664,14 @@
 			for (i = 0; i < 7; i++) { b.fillStyle = [o.c2, o.c3, "#ffffff"][i % 3]; circ(b, wx + i * u * 14 + u * 1, sy - u * 86, u * 8); }
 			// picket fence
 			var fy = H * 0.79;
-			b.fillStyle = "#dedbd0"; b.fillRect(W * 0.31, fy - u * 76, W, u * 10); b.fillRect(W * 0.31, fy - u * 36, W, u * 10);
-			for (x = W * 0.315; x < W + u * 30; x += u * 36) {
+			b.fillStyle = "#dedbd0"; var fence = Math.max(W * .31, sx + sw + u * 28);
+			b.fillRect(fence, fy - u * 76, W, u * 10); b.fillRect(fence, fy - u * 36, W, u * 10);
+			for (x = fence; x < W + u * 30; x += u * 36) {
 				var top = fy - u * 98;
 				b.fillStyle = "#f7f5ee"; b.beginPath(); b.moveTo(x, fy); b.lineTo(x, top + u * 14); b.lineTo(x + u * 11, top); b.lineTo(x + u * 22, top + u * 14); b.lineTo(x + u * 22, fy); b.fill();
 				b.fillStyle = "rgba(120,140,160,.28)"; b.fillRect(x + u * 16, top + u * 14, u * 6, fy - top - u * 14);
 			}
-			for (i = 0; i < 44; i++) { x = W * (0.32 + R() * 0.68); tulip(b, x, fy + u * (6 + R() * 30), u * (20 + R() * 14), [o.c2, o.c3, "#ffffff", "#b98cff", "#ff9a3d"][i % 5], R); }
+			for (i = 0; i < 44; i++) { x = fence + R() * (W - fence); tulip(b, x, fy + u * (6 + R() * 30), u * (20 + R() * 14), [o.c2, o.c3, "#ffffff", "#b98cff", "#ff9a3d"][i % 5], R); }
 			// stepping stones and puddles
 			[[0.5, 0.975, 96, 26], [0.455, 0.915, 78, 20], [0.41, 0.868, 62, 15], [0.365, 0.832, 50, 11], [0.325, 0.806, 40, 8]].forEach(function (q) {
 				b.fillStyle = "#8f8b80"; ell(b, W * q[0], H * q[1] + u * 4, u * q[2], u * q[3]); b.fillStyle = "#bdb8ab"; ell(b, W * q[0], H * q[1], u * q[2], u * q[3]);
@@ -680,10 +681,6 @@
 				b.fillStyle = "#4f8a4c"; ell(b, p[0], p[1] + u * 2, p[2] * 1.04, p[3] * 1.14);
 				b.fillStyle = grad(b, 0, p[1] - p[3], 0, p[1] + p[3], [[0, "#d5e0ea"], [1, "#8ea7bf"]]); ell(b, p[0], p[1], p[2], p[3]);
 			});
-			// snail out for a stroll
-			var nx = W * 0.5, ny = H * 0.962;
-			b.fillStyle = "#e8c9a0"; ell(b, nx, ny, u * 34, u * 8); b.strokeStyle = "#e8c9a0"; b.lineWidth = u * 4; b.lineCap = "round"; b.beginPath(); b.moveTo(nx + u * 26, ny - u * 4); b.lineTo(nx + u * 34, ny - u * 24); b.moveTo(nx + u * 20, ny - u * 4); b.lineTo(nx + u * 24, ny - u * 24); b.stroke();
-			b.fillStyle = "#c98a4a"; circ(b, nx - u * 6, ny - u * 18, u * 19); b.strokeStyle = "#8a5a2a"; b.lineWidth = u * 3; b.beginPath(); b.arc(nx - u * 6, ny - u * 18, u * 12, 0, 4.6); b.stroke(); b.beginPath(); b.arc(nx - u * 5, ny - u * 17, u * 5, 1, 5.5); b.stroke();
 			// watering can and a pair of boots
 			var cx = W * 0.2, cy = H * 0.9;
 			b.fillStyle = "rgba(20,50,30,.25)"; ell(b, cx, cy + u * 2, u * 90, u * 12);
@@ -715,9 +712,17 @@
 			S.rain = []; for (i = 0; i < Math.round(210 * W / 1920) + 20; i++) { S.rain.push([Math.random() * 1.2 * W, Math.random() * H, 0.6 + Math.random() * 0.8]); }
 		},
 		draw: function (g, t, dt, W, H, o, S) {
-			var u = S.u, i, slant = 0.16;
+			var u = S.u, i, slant = .16 + .055 * Math.sin(t * .52);
 			drawClouds(g, S, dt, W, H);
 			g.globalCompositeOperation = "lighter"; K.light(g, S.win[0], S.win[1], u * 110, "#ffe9a8", 0.3 + 0.06 * SSO.flicker(t * 0.4)); g.globalCompositeOperation = "source-over";
+			// The snail turns at the ends of the first stepping stone.
+			var walk = Math.sin(t * .28), nx = W * .5 + walk * u * 56, ny = H * .962;
+			g.save(); g.translate(nx, ny); g.scale(Math.cos(t * .28) < 0 ? -1 : 1, 1);
+			nx = 0; ny = 0;
+			g.fillStyle = "#e8c9a0"; ell(g, nx, ny, u * 34, u * 8); g.strokeStyle = "#e8c9a0"; g.lineWidth = u * 4; g.lineCap = "round"; g.beginPath(); g.moveTo(nx + u * 26, ny - u * 4); g.lineTo(nx + u * 34, ny - u * 24); g.moveTo(nx + u * 20, ny - u * 4); g.lineTo(nx + u * 24, ny - u * 24); g.stroke();
+			g.fillStyle = "#c98a4a"; circ(g, nx - u * 6, ny - u * 18, u * 19); g.strokeStyle = "#8a5a2a"; g.lineWidth = u * 3; g.beginPath(); g.arc(nx - u * 6, ny - u * 18, u * 12, 0, 4.6); g.stroke(); g.beginPath(); g.arc(nx - u * 5, ny - u * 17, u * 5, 1, 5.5); g.stroke();
+			g.fillStyle = "#352922"; circ(g, u * 34, -u * 24, u * 3); circ(g, u * 24, -u * 24, u * 3);
+			g.restore();
 			// rings spreading on the puddles
 			g.lineWidth = u * 2;
 			S.puddles.forEach(function (p, k) {

@@ -296,6 +296,7 @@ const state = {
     advancedControls: {
         syncDeleteMessages: true,
         syncBlockUsers: false,
+        syncTimeoutUsers: false,
         hideMetrics: false
     },
     sourceWindowConfig: {},
@@ -2367,7 +2368,7 @@ function initExtensionBridge() {
                     }
                     if (request.type === 'SOURCE_CONTROL') {
                         handleSourceControlRequest(request)
-                            .then(result => sendResponse(request.control === 'banCommand' ? result : Boolean(result)))
+                            .then(result => sendResponse((request.control === 'banCommand' || request.control === 'moderateSender' || request.control === 'timeoutUser') ? result : Boolean(result)))
                             .catch(err => {
                                 console.error('Kick SOURCE_CONTROL failed', err);
                                 sendResponse(false);
@@ -2451,6 +2452,7 @@ function initElements() {
         chatStatus: q('chat-status'),
         syncDeleteMessages: q('sync-delete-messages'),
         syncBlockUsers: q('sync-block-users'),
+        syncTimeoutUsers: q('sync-timeout-users'),
         hideMetrics: q('hide-metrics'),
         streamAdminTarget: q('stream-admin-target'),
         streamTitle: q('stream-title'),
@@ -2468,10 +2470,12 @@ function loadAdvancedControls() {
         const parsed = JSON.parse(localStorage.getItem(KICK_ADVANCED_CONTROLS_STORAGE_KEY) || '{}');
         state.advancedControls.syncDeleteMessages = parsed.syncDeleteMessages !== false;
         state.advancedControls.syncBlockUsers = !!parsed.syncBlockUsers;
+        state.advancedControls.syncTimeoutUsers = !!parsed.syncTimeoutUsers;
         state.advancedControls.hideMetrics = !!parsed.hideMetrics;
     } catch (_) {
         state.advancedControls.syncDeleteMessages = true;
         state.advancedControls.syncBlockUsers = false;
+        state.advancedControls.syncTimeoutUsers = false;
         state.advancedControls.hideMetrics = false;
     }
     if (els.syncDeleteMessages) {
@@ -2479,6 +2483,9 @@ function loadAdvancedControls() {
     }
     if (els.syncBlockUsers) {
         els.syncBlockUsers.checked = state.advancedControls.syncBlockUsers;
+    }
+    if (els.syncTimeoutUsers) {
+        els.syncTimeoutUsers.checked = state.advancedControls.syncTimeoutUsers;
     }
     if (els.hideMetrics) {
         els.hideMetrics.checked = state.advancedControls.hideMetrics;
@@ -2490,6 +2497,7 @@ function persistAdvancedControls() {
     const payload = {
         syncDeleteMessages: !!state.advancedControls.syncDeleteMessages,
         syncBlockUsers: !!state.advancedControls.syncBlockUsers,
+        syncTimeoutUsers: !!state.advancedControls.syncTimeoutUsers,
         hideMetrics: !!state.advancedControls.hideMetrics
     };
     localStorage.setItem(KICK_ADVANCED_CONTROLS_STORAGE_KEY, JSON.stringify(payload));
@@ -3165,6 +3173,12 @@ function bindEvents() {
     if (els.syncBlockUsers) {
         els.syncBlockUsers.addEventListener('change', () => {
             state.advancedControls.syncBlockUsers = !!els.syncBlockUsers.checked;
+            persistAdvancedControls();
+        });
+    }
+    if (els.syncTimeoutUsers) {
+        els.syncTimeoutUsers.addEventListener('change', () => {
+            state.advancedControls.syncTimeoutUsers = !!els.syncTimeoutUsers.checked;
             persistAdvancedControls();
         });
     }
@@ -3926,6 +3940,7 @@ function clearPusherConnectTimer() {
 }
 
 function disconnectPusherSocket() {
+    if (state.socket.pusherWs) kickAutoBan?.forgetSplit?.();
     state.socket.pusherConnectAttempt += 1;
     if (state.socket.pusherConfigController) {
         state.socket.pusherConfigController.abort();
@@ -5496,9 +5511,12 @@ function checkKickAutoBan(body, room) {
     if (!account || userId === String(account) || !/^\d+$/.test(userId) || userId === owner || sender.is_anonymous ||
         sender.is_broadcaster || sender.is_owner || hasKickModeratorFlag(sender) ||
         sender.identity?.is_moderator || !Array.isArray(badges) ||
-        badges.concat(sender.roles || []).some(b => /^(mod|moderator|broadcaster|owner)$/i.test(b && (b.type || b.name || b)))) return;
+        badges.concat(sender.roles || []).some(b => /^(mod|moderator|broadcaster|owner)$/i.test(b && (b.type || b.name || b)))) {
+        kickAutoBan.ignoreSplitSender?.(userId);
+        return;
+    }
     const messageId = body.message_id || body.id;
-    kickAutoBan.check(owner, messageId, userId, body.content, toTimestampMs(body.created_at), async stillEnabled => {
+    kickAutoBan.check(owner, messageId, userId, body.content, toTimestampMs(body.created_at), async (stillEnabled, duration) => {
         if (room && !(verifiedKickRoom && verifiedKickRoom.room === room && verifiedKickRoom.owner === owner)) {
             // Pusher addresses chatrooms; the ban API addresses broadcaster user IDs.
             const response = await fetch('https://kick.com/api/v2/channels/' + encodeURIComponent(slug));
@@ -5512,14 +5530,14 @@ function checkKickAutoBan(body, room) {
         if (!stillEnabled() || !token || token !== state.tokens?.access_token || slug !== state.channelSlug ||
             (room && room !== String(state.socket.chatroomId)) ||
             String(account) !== String(getAuthenticatedKickChannelIdentity().userId)) return;
-        return (await postKickBan(token, owner, userId, 'Channel auto-ban word match')).ok;
-    });
+        return (await postKickBan(token, owner, userId, 'Social Stream Ninja moderation', duration)).ok;
+    }, room || state.bridge.source);
 }
 
-function postKickBan(token, channelId, userId, reason) {
+function postKickBan(token, channelId, userId, reason, duration) {
     return fetch('https://api.kick.com/public/v1/moderation/bans', {
         method: 'POST', headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: JSON.stringify({ broadcaster_user_id: Number(channelId), user_id: Number(userId), reason })
+        body: JSON.stringify({ broadcaster_user_id: Number(channelId), user_id: Number(userId), reason, duration: duration ? duration / 60 : undefined })
     });
 }
 
@@ -5549,7 +5567,7 @@ async function runKickBanCommand(payload) {
             return { ok: false, message: 'Cannot ban the broadcaster or the signed-in account.' };
         }
         const token = await ensureToken();
-        if (!channelId || channelId !== state.channelId || channelSlug !== state.channelSlug) {
+        if (!state.advancedControls.syncBlockUsers || !channelId || channelId !== state.channelId || channelSlug !== state.channelSlug) {
             return { ok: false, message: 'Kick connection changed. Send the command again in the intended channel.' };
         }
         // Use the existing ban endpoint with a fixed token/channel and no mutation retries.
@@ -5566,7 +5584,24 @@ async function handleSourceControlRequest(request) {
     if (normalizeSourceControlPlatform(request?.platform || payload?.type) !== 'kick') {
         return false;
     }
+    if (request.control === 'timeoutUser') {
+        if (!state.advancedControls.syncTimeoutUsers) return { ok: false, message: 'Kick mute sync is off.' };
+        const duration = Number(payload.duration);
+        if (!Number.isInteger(duration) || duration < 60 || duration % 60 || duration > 604800) {
+            return { ok: false, message: 'Kick accepts whole minutes from 1 minute to 7 days.' };
+        }
+        const owner = String(state.channelId || '');
+        if (!owner || !payload.channelId || owner !== String(payload.channelId) || !/^\d+$/.test(String(payload.userid || ''))) {
+            return { ok: false, message: 'Could not identify the Kick channel or sender for this message.' };
+        }
+        const token = await ensureToken();
+        if (!token || !state.advancedControls.syncTimeoutUsers || owner !== String(state.channelId)) return { ok: false, message: 'The Kick connection changed.' };
+        const response = await postKickBan(token, owner, payload.userid, 'Timed out from Social Stream Ninja', duration);
+        return response.ok ? { ok: true } : { ok: false, message: 'Kick rejected the timeout (HTTP ' + response.status + ').' };
+    }
+    if (request.control === 'moderateSender') return kickAutoBan.moderate(payload);
     if (request.control === 'banCommand') {
+        if (!state.advancedControls.syncBlockUsers) return { ok: false, message: 'Kick ban sync is off.' };
         const result = await runKickBanCommand(payload);
         log(result.ok ? 'Banned ' + payload.username + ' from Event Flow' : result.message, result.ok ? 'info' : 'warning');
         return result;
@@ -6571,6 +6606,7 @@ function connectBridge() {
                 // Ignore close errors; we'll replace the source during retry.
             }
             if (state.bridge.source === source) {
+                kickAutoBan?.forgetSplit?.();
                 state.bridge.source = null;
             }
             scheduleBridgeRetry();
@@ -6604,6 +6640,7 @@ function disconnectBridge() {
         state.bridge.retryTimer = null;
     }
     if (state.bridge.source) {
+        kickAutoBan?.forgetSplit?.();
         state.bridge.source.close();
         state.bridge.source = null;
     }
@@ -6942,6 +6979,7 @@ function shouldIgnoreBridgeChatEvent(packet) {
 }
 
 async function forwardChatMessage(evt, bridgeMeta) {
+    const channelId = state.channelId;
     const pendingMessage = {};
     try {
         const payload = evt || {};
@@ -7083,6 +7121,11 @@ async function forwardChatMessage(evt, bridgeMeta) {
         }
         if (nativeMessageId) {
             messagePayload.meta = { messageId: nativeMessageId };
+            if (channelId != null) messagePayload.meta.channelId = String(channelId);
+            if (isSettingEnabled('blocklistedwords') && isSettingEnabled('listedwordsplit')) {
+                const sentAt = toTimestampMs(message.created_at || payload.created_at);
+                if (sentAt > 0) messagePayload.meta.createdAt = sentAt;
+            }
         }
         if (ids?.userId) {
             messagePayload.userid = ids.userId;
@@ -9167,6 +9210,7 @@ function pushMessage(data) {
 }
 
 function pushDeleteMessage(data) {
+    kickAutoBan?.forgetSplit?.(data.id);
     pendingKickMessages.forEach(function(message) {
         if (data.id ? message.id === String(data.id) : !data.chatname || message.chatname === data.chatname) {
             message.deleted = true;

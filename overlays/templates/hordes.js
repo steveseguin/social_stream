@@ -352,6 +352,7 @@
 			spark(e.x, center(e), color, 4);
 			if (!e.hp) {
 				kills++;
+				if (window.SSNSound) SSNSound.cue("stomp", 1300);
 				e.dead = 0.31;
 			}
 		}

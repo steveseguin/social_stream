@@ -9,6 +9,21 @@
     "image": "images/overlay-gallery/dock-html-transparent-hidemenu.webp"
   },
   {
+    "id": "homepage-chat",
+    "path": "themes/compact-glass.html?style=homepage",
+    "name": "Homepage Chat",
+    "category": "chat",
+    "description": "The homepage's scrolling chat cards, with round avatars and a platform icon that lights up as each message arrives.",
+    "tags": "homepage demo combined chat dark rounded cards platform icons",
+    "sampleChat": true,
+    "image": "images/overlay-gallery/homepage-chat.webp",
+    "width": 520,
+    "height": 415,
+    "params": { "preview": "", "session": "" },
+    "delay": 1200,
+    "expect": "Hello from Toronto"
+  },
+  {
     "id": "featured-html",
     "path": "featured.html",
     "name": "Classic (Full Customization)",
@@ -105,6 +120,138 @@
     "tags": "animated alert fish water garden ink brush watercolor",
     "sampleAlerts": true,
     "image": "images/overlay-gallery/alerts-koi-pond.webp"
+  },
+  {
+    "id": "featured-riff-riot",
+    "path": "themes/featured-styles/featured-modern.html?style=riff-riot",
+    "name": "Riff Riot",
+    "category": "featured",
+    "collection": "riffriot",
+    "description": "A punk guitar and torn gig-poster lettering frame the selected message.",
+    "tags": "illustrated theme pack riff riot featured chat spotlight",
+    "sampleFeatured": true,
+    "image": "images/overlay-gallery/featured-riff-riot.webp"
+  },
+  {
+    "id": "alerts-riff-riot",
+    "path": "multi-alerts.html?followstyle=riff-riot&likestyle=riff-riot&substyle=riff-riot&donostyle=riff-riot&purchasestyle=riff-riot&bitsstyle=riff-riot&raidstyle=riff-riot&auctionstyle=riff-riot&hypestyle=riff-riot",
+    "name": "Riff Riot",
+    "category": "alerts",
+    "collection": "riffriot",
+    "description": "Backstage passes, gold records and a wall of speakers.",
+    "tags": "illustrated theme pack riff riot animated alerts follow donation likes subscription purchase cheer raid auction hype",
+    "sampleAlerts": true,
+    "image": "images/overlay-gallery/alerts-riff-riot.webp"
+  },
+  {
+    "id": "featured-kraken-call",
+    "path": "themes/featured-styles/featured-modern.html?style=kraken-call",
+    "name": "Kraken Call",
+    "category": "featured",
+    "collection": "krakencall",
+    "description": "A tattooed sea captain and a fishtail pennant frame the selected message.",
+    "tags": "illustrated theme pack kraken call featured chat spotlight",
+    "sampleFeatured": true,
+    "image": "images/overlay-gallery/featured-kraken-call.webp"
+  },
+  {
+    "id": "alerts-kraken-call",
+    "path": "multi-alerts.html?followstyle=kraken-call&likestyle=kraken-call&substyle=kraken-call&donostyle=kraken-call&purchasestyle=kraken-call&bitsstyle=kraken-call&raidstyle=kraken-call&auctionstyle=kraken-call&hypestyle=kraken-call",
+    "name": "Kraken Call",
+    "category": "alerts",
+    "collection": "krakencall",
+    "description": "A captain for follows, a treasure coin for tips and a pirate ship for raids.",
+    "tags": "illustrated theme pack kraken call animated alerts follow donation likes subscription purchase cheer raid auction hype",
+    "sampleAlerts": true,
+    "image": "images/overlay-gallery/alerts-kraken-call.webp"
+  },
+  {
+    "id": "featured-treasure-crit",
+    "path": "themes/featured-styles/featured-modern.html?style=treasure-crit",
+    "name": "Treasure Crit",
+    "category": "featured",
+    "collection": "treasurecrit",
+    "description": "A grinning mimic chest and a gilded quest banner frame the selected message.",
+    "tags": "illustrated theme pack treasure crit featured chat spotlight",
+    "sampleFeatured": true,
+    "image": "images/overlay-gallery/featured-treasure-crit.webp"
+  },
+  {
+    "id": "alerts-treasure-crit",
+    "path": "multi-alerts.html?followstyle=treasure-crit&likestyle=treasure-crit&substyle=treasure-crit&donostyle=treasure-crit&purchasestyle=treasure-crit&bitsstyle=treasure-crit&raidstyle=treasure-crit&auctionstyle=treasure-crit&hypestyle=treasure-crit",
+    "name": "Treasure Crit",
+    "category": "alerts",
+    "collection": "treasurecrit",
+    "description": "Heart potions, loot bags and a twenty-sided die.",
+    "tags": "illustrated theme pack treasure crit animated alerts follow donation likes subscription purchase cheer raid auction hype",
+    "sampleAlerts": true,
+    "image": "images/overlay-gallery/alerts-treasure-crit.webp"
+  },
+  {
+    "id": "featured-moon-express",
+    "path": "themes/featured-styles/featured-modern.html?style=moon-express",
+    "name": "Moon Express",
+    "category": "featured",
+    "collection": "moonexpress",
+    "description": "A retro rocket and a swept-back flight stripe frame the selected message.",
+    "tags": "illustrated theme pack moon express featured chat spotlight",
+    "sampleFeatured": true,
+    "image": "images/overlay-gallery/featured-moon-express.webp"
+  },
+  {
+    "id": "alerts-moon-express",
+    "path": "multi-alerts.html?followstyle=moon-express&likestyle=moon-express&substyle=moon-express&donostyle=moon-express&purchasestyle=moon-express&bitsstyle=moon-express&raidstyle=moon-express&auctionstyle=moon-express&hypestyle=moon-express",
+    "name": "Moon Express",
+    "category": "alerts",
+    "collection": "moonexpress",
+    "description": "Heart satellites, orbiting gold and a fleet of flying saucers.",
+    "tags": "illustrated theme pack moon express animated alerts follow donation likes subscription purchase cheer raid auction hype",
+    "sampleAlerts": true,
+    "image": "images/overlay-gallery/alerts-moon-express.webp"
+  },
+  {
+    "id": "featured-honey-rush",
+    "path": "themes/featured-styles/featured-modern.html?style=honey-rush",
+    "name": "Honey Rush",
+    "category": "featured",
+    "collection": "honeyrush",
+    "description": "A watercolor bee and a soft honey-colored ribbon frame the selected message.",
+    "tags": "illustrated theme pack honey rush featured chat spotlight",
+    "sampleFeatured": true,
+    "image": "images/overlay-gallery/featured-honey-rush.webp"
+  },
+  {
+    "id": "alerts-honey-rush",
+    "path": "multi-alerts.html?followstyle=honey-rush&likestyle=honey-rush&substyle=honey-rush&donostyle=honey-rush&purchasestyle=honey-rush&bitsstyle=honey-rush&raidstyle=honey-rush&auctionstyle=honey-rush&hypestyle=honey-rush",
+    "name": "Honey Rush",
+    "category": "alerts",
+    "collection": "honeyrush",
+    "description": "A queen bee for subscribers, honey jars for tips and a buzzing swarm for raids.",
+    "tags": "illustrated theme pack honey rush animated alerts follow donation likes subscription purchase cheer raid auction hype",
+    "sampleAlerts": true,
+    "image": "images/overlay-gallery/alerts-honey-rush.webp"
+  },
+  {
+    "id": "featured-phantom-waltz",
+    "path": "themes/featured-styles/featured-modern.html?style=phantom-waltz",
+    "name": "Phantom Waltz",
+    "category": "featured",
+    "collection": "phantomwaltz",
+    "description": "A candlelit ghost and a lilac theater flourish frame the selected message.",
+    "tags": "illustrated theme pack phantom waltz featured chat spotlight",
+    "sampleFeatured": true,
+    "image": "images/overlay-gallery/featured-phantom-waltz.webp"
+  },
+  {
+    "id": "alerts-phantom-waltz",
+    "path": "multi-alerts.html?followstyle=phantom-waltz&likestyle=phantom-waltz&substyle=phantom-waltz&donostyle=phantom-waltz&purchasestyle=phantom-waltz&bitsstyle=phantom-waltz&raidstyle=phantom-waltz&auctionstyle=phantom-waltz&hypestyle=phantom-waltz",
+    "name": "Phantom Waltz",
+    "category": "alerts",
+    "collection": "phantomwaltz",
+    "description": "Spectral lockets, masquerade masks and a candlelit finale.",
+    "tags": "illustrated theme pack phantom waltz animated alerts follow donation likes subscription purchase cheer raid auction hype",
+    "sampleAlerts": true,
+    "image": "images/overlay-gallery/alerts-phantom-waltz.webp"
   },
   {
     "id": "stream-chat-html",

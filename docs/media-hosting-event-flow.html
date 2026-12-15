@@ -113,9 +113,9 @@
             font-size: 1.3rem;
             font-weight: 700;
         }
-        .screenshot-crop {
-            width: min(100%, 42rem);
-            height: 16rem;
+        .guide-figure > .screenshot-crop {
+            width: min(100%, 328px);
+            height: min(31vw, 126px);
             margin: 1.4rem auto 0;
             overflow: hidden;
             border: 1px solid var(--border-color);
@@ -125,10 +125,9 @@
         }
         .screenshot-crop img {
             display: block;
-            width: 42rem;
-            max-width: none;
+            width: 100%;
             height: auto;
-            transform: translateY(-34rem);
+            transform: translateY(-28%);
         }
         .path-map {
             display: grid;
@@ -170,13 +169,6 @@
             .path-arrow {
                 transform: rotate(90deg);
                 text-align: center;
-            }
-            .screenshot-crop {
-                height: 15rem;
-            }
-            .screenshot-crop img {
-                width: 35rem;
-                transform: translateY(-28rem);
             }
         }
     </style>
@@ -234,9 +226,9 @@
                 </ol>
                 <p>If the upload site shows a 1 GB account allowance and your library will exceed it, use the local-folder or cloud-storage option below.</p>
                 <figure class="guide-figure">
-                    <div class="screenshot-crop">
+                    <a class="screenshot-crop" href="images/kick-channel-points-event-flow/event-flow-media-action-values.png">
                         <img src="images/kick-channel-points-event-flow/event-flow-media-action-values.png" alt="Event Flow Display Media Overlay properties showing the Media URL field and Upload button">
-                    </div>
+                    </a>
                     <figcaption>The Upload button creates a hosted URL. It is not a local file picker for Event Flow playback.</figcaption>
                 </figure>
             </div>

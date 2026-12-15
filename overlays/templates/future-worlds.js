@@ -571,6 +571,14 @@
 	function location(value, title, focus, paint, film, turnInPortrait) {
 		return { value: value, title: title, art: value, focus: focus, paint: paint, film: film, turnInPortrait: turnInPortrait };
 	}
+	function phosphorLoom(host, c, still, playFilm) {
+		playFilm();
+		if (!c.transparent) return;
+		host.style.background = "transparent";
+		// Key the near-black film and poster to alpha while keeping the saturated ribbon colours.
+		host.insertAdjacentHTML("beforeend", '<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" aria-hidden="true" style="position:absolute"><defs><filter id="phosphor-alpha" x="0%" y="0%" width="100%" height="100%" color-interpolation-filters="sRGB"><feColorMatrix values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  1.5 1.5 1.5 0 -0.20"/></filter></defs></svg>');
+		host.querySelector("video").style.filter = "url(#phosphor-alpha)";
+	}
 	function tunnel(host, c, still, fallback) {
 		var nacre = c.scene === "nacre";
 		var living = c.scene === "moonbloom" || c.scene === "swell";
@@ -679,8 +687,8 @@
 		"Follow a lander over the ice vents of Enceladus or watch an eclipse from a lunar relay.",
 		"Station",
 		[
-			location("plumewatch", "Enceladus plume survey", 49, ice),
-			location("umbrastation", "Umbra lunar relay", 58, relay)
+			Object.assign(location("plumewatch", "Enceladus plume survey", 49, ice), { tags: ["space"] }),
+			Object.assign(location("umbrastation", "Umbra lunar relay", 58, relay), { tags: ["space"] })
 		]
 	);
 	register(
@@ -689,8 +697,8 @@
 		"Ride out the rain beneath the Lantern Line or watch three machines turn at the neighbourhood laundromat.",
 		"Location",
 		[
-			location("railmarket", "Lantern Line night market", 49, market),
-			location("washhouse", "Last wash, 2077", 61, laundry)
+			Object.assign(location("railmarket", "Lantern Line night market", 49, market), { tags: ["city", "night", "rain"] }),
+			Object.assign(location("washhouse", "Last wash, 2077", 61, laundry), { tags: ["city", "night"] })
 		]
 	);
 	register(
@@ -699,8 +707,8 @@
 		"Watch airships pass a Venus weather station or follow a school of fish through a Pacific observatory window.",
 		"Location",
 		[
-			location("cloudport", "Venus weather port", 43, port),
-			location("deepreef", "Pacific listening room", 50, abyss)
+			Object.assign(location("cloudport", "Venus weather port", 43, port), { tags: ["space"] }),
+			Object.assign(location("deepreef", "Pacific listening room", 50, abyss), { tags: ["ocean"] })
 		]
 	);
 	register(
@@ -714,7 +722,7 @@
 			location("subway", "Acid Subway", 51, null, "acid-subway", true),
 			location("mercury", "Mercury Orchard", 50, null, "mercury-orchard"),
 			location("grove", "Spore Choir", 44, null, "spore-choir"),
-			location("loom", "Phosphor Loom", 50, null, "phosphor-loom", true),
+			Object.assign(location("loom", "Phosphor Loom", 50, null, "phosphor-loom", true), { project: phosphorLoom }),
 			location("paper", "Paper Sun", 54, null, "paper-sun"),
 			{
 				value: "mesmer", title: "The Eye Electric", focus: 50, film: "the-eye-electric",
@@ -764,6 +772,8 @@
 			}
 		],
 		[
+			{ key: "transparent", label: "Transparent background", type: "bool", group: "Scene", default: false, show: { scene: "loom" },
+				help: "Works the computer harder when the streaming app runs without a graphics card." },
 			{ key: "reel", label: "Reel", type: "select", group: "Scene", default: "collection",
 				options: [["collection", "Full collection"], ["original", "Original eye, moth and eclipse"]], show: { scene: "mesmer" } },
 			{ key: "bpm", label: "BPM", type: "range", group: "Scene", default: 120, min: 80, max: 160, step: 1, show: { scene: "disco" } }

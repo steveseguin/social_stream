@@ -143,7 +143,7 @@ const likeCountOptionIndex = popupHtml.indexOf('data-param1="showlikecount"');
 const reserveViewerSpaceOptionIndex = popupHtml.indexOf('data-param1="reserveviewercountspace"');
 assert.ok(viewerCountOptionIndex !== -1 && likeCountOptionIndex > viewerCountOptionIndex, "like totals must follow viewer counts");
 assert.ok(likeCountOptionIndex < reserveViewerSpaceOptionIndex, "like totals must be directly below viewer counts");
-assert.ok(popupHtml.includes('aria-hidden="true">❤️</span> Show like totals'), "like totals must use the full-width heart icon");
+assert.match(popupHtml, /aria-hidden="true">❤️<\/span>\s*<span data-translate="reaction-dock-totals">Show like totals/, "like totals must keep the full-width heart beside the translated label");
 
 assert.ok(
   backgroundSource.includes('if (settings.showlikecount && syncLikeTotalSettings(settings, true))'),
@@ -577,6 +577,7 @@ assert.ok(
     handleOptionSetting: () => {},
     setGeneratedLink: (element, url) => { element.raw = url; },
     syncChatOverlayTemplateLinkFromDock: () => { templateSyncCount += 1; },
+    updateStreamElementsImporterLink: () => {},
     atob: (value) => Buffer.from(value, "base64").toString("binary"),
   });
 
@@ -711,6 +712,7 @@ console.log("PASS popup link generation regressions");
     const saved = [];
     const provider = { dataset: { ['optionparam' + num]: 'ttsprovider', ['optionsetting' + num]: 'ttsProvider' }, value: 'google', tagName: 'SELECT', options: [{value:'system', defaultSelected:true}, {value:'google'}] };
     const preset = {dataset: {}, value: 'themes/featured-styles/featured-modern.html?style=glass'};
+    const minLikes = { dataset: {}, defaultValue: '10', min: '2', max: '1000' };
     let visibleProvider;
     let alertPreviewUpdates = 0;
     let classicSelected = false;
@@ -722,11 +724,14 @@ console.log("PASS popup link generation regressions");
     };
     const { functions } = loadFunctions([
       'applyImportedGeneratedLink', 'normalizeParamKey', 'getImportedParamCheckboxState',
-      'getImportedControlDefaultValue', 'findImportedOptionValue', 'saveImportedLinkControl', 'ensureAlertEffectForKey'
+      'getImportedControlDefaultValue', 'findImportedOptionValue', 'saveImportedLinkControl', 'ensureAlertEffectForKey', 'validReactionMinimum'
     ], {
       getTargetMap: configFunctions.getTargetMap,
       document: {
-        getElementById: id => id === targetId ? link : id === 'dock' ? unrelated : id === 'featured-preset-select' && num === 2 ? preset : null,
+        getElementById: id => {
+          if (targetId === 'reactions' && id === 'reactions-minlikes') return minLikes;
+          return id === targetId ? link : id === 'dock' ? unrelated : id === 'featured-preset-select' && num === 2 ? preset : null;
+        },
         querySelectorAll: selector => {
           assert.ok(Object.hasOwn(selectors, selector), 'Unexpected scope: ' + selector);
           return selectors[selector];
@@ -735,6 +740,7 @@ console.log("PASS popup link generation regressions");
       chrome: { runtime: {sendMessage: msg => saved.push(msg)} },
       updateRangeDisplay: () => {}, handleColorAndPalette: () => {}, ensureSelectValueOption: () => {},
       syncMultiAlertsPreview: () => { alertPreviewUpdates++; },
+      syncReactionStylePreview: () => {},
       commaTagInputs: [], userTypes: [],
       handleTTSProvider2Visibility: value => { visibleProvider = value; },
       handleTTSProvider18Visibility: value => { visibleProvider = value; },

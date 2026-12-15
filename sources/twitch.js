@@ -5,6 +5,22 @@
 		if (window.__ssnTwitchModerationReader || window.self !== window.top ||
 			!/(^|\.)twitch\.tv$/.test(location.hostname) || !/^\/popout\/[^/]+\/chat\/?$/.test(location.pathname)) return;
 		window.__ssnTwitchModerationReader = true;
+		// Read train details that Twitch can omit from the visible banner.
+		document.addEventListener("ssn-twitch-read-train", function (event) {
+			var banner = event.target;
+			if (!banner.matches || !banner.matches("[class*='community-highlight']")) return;
+			var key = Object.keys(banner).find(function (name) { return name.indexOf("__reactFiber$") === 0; });
+			for (var fiber = key && banner[key], depth = 0; fiber && depth < 12; fiber = fiber.return, depth++) {
+				var props = fiber.memoizedProps;
+				var train = props && props.highlight && props.highlight.event;
+				if (!train || train.type !== "hype_train") continue;
+				if (train.hypeTrainType === "TREASURE") banner.setAttribute("data-ssn-treasure-train", "1");
+				if (train.isSharedHypeTrain && typeof train.eventID === "string") {
+					banner.setAttribute("data-ssn-shared-train", train.eventID);
+				}
+				return;
+			}
+		});
 		var subscribed = null;
 		function onModeration(message) {
 			if (!message) return;
@@ -22,7 +38,13 @@
 			for (var fiber = key && row[key], depth = 0; fiber && depth < 100; fiber = fiber.return, depth++) {
 				var props = (fiber.stateNode && fiber.stateNode.props) || fiber.memoizedProps;
 				if (!props) continue;
-				if (!id && typeof props.isDeleted === "boolean" && props.message) id = props.message.id;
+				if (!id && typeof props.isDeleted === "boolean" && props.message) {
+					id = props.message.id;
+					if (event.detail === "startup" && !props.isDeleted && !props.message.isHistorical &&
+						props.message.user && Number.isFinite(props.message.timestamp)) {
+						row.setAttribute("data-ssn-twitch-live-at", String(props.message.timestamp));
+					}
+				}
 				if (!api && props.messageHandlerAPI && typeof props.messageHandlerAPI.addMessageHandler === "function" &&
 					typeof props.messageHandlerAPI.removeMessageHandler === "function") api = props.messageHandlerAPI;
 				if (id && api) break;
@@ -43,6 +65,8 @@
 	if (window.__ssnTwitchChatCapture) return;
 	window.__ssnTwitchChatCapture = true;
 	var isExtensionOn = true;
+	var twitchCaptureStartedAt = Date.now();
+	var initialTwitchRows = new WeakSet(document.querySelectorAll(".chat-line__message"));
 
 	async function fetchWithTimeout(URL, timeout = 8000) {
 		// ref: https://dmitripavlutin.com/timeout-fetch-request/
@@ -100,6 +124,9 @@
 	}
 	var channelName = "";
 	var brandedImageURL = "";
+	var activeHypeTrainDom = null;
+	var waitingForHypeTrainLevel = false;
+	var hypeTrainMissingSince = 0;
 	var lastHypeTrainDomSignature = "";
 	var lastHypeTrainDomSentAt = 0;
 	var xx = window.location.pathname.split("/");
@@ -205,40 +232,87 @@
 		return String(text || "");
 	}
 
-	function sendHypeTrainFromDom(root) {
+	function publishHypeTrain(meta) {
+		try {
+			chrome.runtime.sendMessage(
+				chrome.runtime.id,
+				{ message: { type: "twitch", event: "hype_train", meta: meta } },
+				function (e) {}
+			);
+		} catch (e) {}
+	}
+
+	function sendHypeTrainFromDom(root, watching) {
 		if (!isExtensionOn || settings.hideevents) {
 			return false;
 		}
+		var now = Date.now();
 		var ele = findHypeTrainHighlight(root);
 		if (!ele) {
+			if (watching) waitingForHypeTrainLevel = false;
+			// A missing child says nothing about the whole page. Allow Twitch to redraw the banner.
+			if (watching && activeHypeTrainDom) {
+				if (!hypeTrainMissingSince) hypeTrainMissingSince = now;
+				if (now - hypeTrainMissingSince >= 4000 && (!activeHypeTrainDom.expiresAt || now >= activeHypeTrainDom.expiresAt)) {
+					publishHypeTrain(Object.assign({}, activeHypeTrainDom, { phase: "end", endedAt: now }));
+					activeHypeTrainDom = null;
+					lastHypeTrainDomSignature = "";
+				}
+			}
 			return false;
 		}
+		hypeTrainMissingSince = 0;
 		var text = normalizeHypeTrainText(ele);
 		if (!text) {
 			return false;
 		}
 
 		var levelMatch = text.match(/\bLvl\s*(\d+)/i) || text.match(/\bLevel\s*(\d+)/i);
-		var percentMatch = text.match(/\b(\d+(?:\.\d+)?)\s*%/);
+		// Treasure Train banners can put a gift-sub discount before the level.
+		var percentPattern = /\b(\d+(?:\.\d+)?)\s*%(?!\s*off\b)/i;
+		var percentMatch = (levelMatch && text.slice(levelMatch.index).match(percentPattern)) || text.match(percentPattern);
 		var secondsLeft = parseHypeTrainSeconds(text);
 		var level = levelMatch ? parseHypeTrainNumber(levelMatch[1]) : null;
 		var progressPercent = percentMatch ? parseHypeTrainNumber(percentMatch[1]) : null;
+		// Twitch alternates the full banner with a rounded "N minutes left" reminder.
+		// Keep the precise deadline and progress until the full banner returns.
+		if (level === null && progressPercent === null) {
+			waitingForHypeTrainLevel = !activeHypeTrainDom;
+			return false;
+		}
+		waitingForHypeTrainLevel = false;
+		if (activeHypeTrainDom && level === null) level = activeHypeTrainDom.level;
+		if (activeHypeTrainDom && level === activeHypeTrainDom.level && progressPercent === null) {
+			progressPercent = activeHypeTrainDom.progressPercent;
+		}
+		if (watching && activeHypeTrainDom && activeHypeTrainDom.level === level && activeHypeTrainDom.progressPercent === progressPercent) {
+			return true;
+		}
 		var signature = [level, progressPercent, secondsLeft].join("|");
-		var now = Date.now();
 		if (signature === lastHypeTrainDomSignature && now - lastHypeTrainDomSentAt < 10000) {
 			return true;
 		}
 		lastHypeTrainDomSignature = signature;
 		lastHypeTrainDomSentAt = now;
 
-		var expiresAt = null;
+		var expiresAt = activeHypeTrainDom ? activeHypeTrainDom.expiresAt : null;
 		if (secondsLeft !== null) {
 			expiresAt = now + (secondsLeft * 1000);
 		}
 
+		var sharedId = "";
+		var treasure = /\bTreasure Train\b/i.test(text) || (activeHypeTrainDom && activeHypeTrainDom.trainType === "treasure");
+		if (!activeHypeTrainDom) {
+			ele.dispatchEvent(new Event("ssn-twitch-read-train", { bubbles: true }));
+			treasure = treasure || ele.hasAttribute("data-ssn-treasure-train");
+			ele.removeAttribute("data-ssn-treasure-train");
+			sharedId = ele.getAttribute("data-ssn-shared-train");
+			ele.removeAttribute("data-ssn-shared-train");
+			if (!twitchMessageIdPattern.test(sharedId)) sharedId = "";
+		}
 		var meta = {
 			phase: "progress",
-			id: "twitch-dom-hype-train-" + (channelName || "unknown"),
+			id: activeHypeTrainDom ? activeHypeTrainDom.id : sharedId || "twitch-dom-hype-train-" + (channelName || "unknown") + "-" + now,
 			broadcasterUserId: "",
 			broadcasterUserLogin: channelName || "",
 			broadcasterUserName: channelName || "",
@@ -254,21 +328,16 @@
 			expiresAt: expiresAt,
 			endedAt: null,
 			cooldownEndsAt: null,
-			isSharedTrain: false,
-			trainType: /\bTreasure Train\b/i.test(text) ? "treasure" : "regular",
+			isSharedTrain: !!sharedId || !!(activeHypeTrainDom && activeHypeTrainDom.isSharedTrain) || /\bShared Hype Train\b/i.test(text),
+			trainType: treasure ? "treasure" : "regular",
 			allTimeHighLevel: null,
 			allTimeHighTotal: null,
 			sourceMode: "dom",
 			eventSubType: "dom.community_highlight"
 		};
 
-		try {
-			chrome.runtime.sendMessage(
-				chrome.runtime.id,
-				{ message: { type: "twitch", event: "hype_train", meta: meta } },
-				function (e) {}
-			);
-		} catch (e) {}
+		activeHypeTrainDom = meta;
+		publishHypeTrain(meta);
 		return true;
 	}
 
@@ -455,9 +524,9 @@
 	const deletedTwitchIds = new Map();
 	const twitchMessageIdPattern = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
 
-	function readNativeTwitchId(row) {
+	function readNativeTwitchId(row, startup) {
 		if (!row.ssnTwitchId && row.isConnected && row.matches(".chat-line__message")) {
-			row.dispatchEvent(new Event("ssn-twitch-read-id", { bubbles: true }));
+			row.dispatchEvent(new CustomEvent("ssn-twitch-read-id", { bubbles: true, detail: startup ? "startup" : null }));
 			var id = row.getAttribute("data-ssn-twitch-id");
 			if (id && twitchMessageIdPattern.test(id)) row.ssnTwitchId = id;
 			row.removeAttribute("data-ssn-twitch-id");
@@ -674,6 +743,10 @@
 			if (!node) return;
     
 			if (checkIgnore && node.dataset?.ignore) return;
+			// Twitch adds clip cards beside the original link. Their title, artwork
+			// and curator attribution are preview UI, not the viewer's message.
+			if (type === "message" && node.nodeType === 1 && node.classList &&
+				Array.from(node.classList).some(name => name === "chat-card" || name.startsWith("chatCard--"))) return;
 			
 			if (node.nodeType === 3) { // Text node
 				if (node.textContent.length === 0) return;
@@ -777,10 +850,19 @@
 		}
 
 		function processEmote(emoteNode) {
+			let emoteAlt = emoteNode.alt || "";
+			// Twitch repeats the amount in both the image alt and the adjacent
+			// visible label. Keep the label, and use only the cheer name as alt.
+			const cheer = emoteNode.closest && emoteNode.closest(".chat-image-wrapper");
+			const amountNode = cheer && cheer.querySelector(".chat-line__message--cheer-amount");
+			const amount = amountNode && amountNode.textContent.trim();
+			if (amount && /^\d+$/.test(amount) && emoteAlt.endsWith(" " + amount)) {
+				emoteAlt = emoteAlt.slice(0, -amount.length - 1);
+			}
 			// textonlymode selects literal chatmessage text versus constructed HTML. Keep plain characters unchanged; add reply/emote markup only in HTML mode.
 			if (settings.textonlymode){
-				if (emoteNode.alt){
-					result += escapeHtml(emoteNode.alt);
+				if (emoteAlt){
+					result += escapeHtml(emoteAlt);
 				}
 				return;
 			}
@@ -817,8 +899,8 @@
 					}
 				}
 				
-				if (emoteNode.alt) {
-					newImgAttributes += ` alt="${emoteNode.alt}" title="${emoteNode.alt}"`;
+				if (emoteAlt) {
+					newImgAttributes += ` alt="${emoteAlt}" title="${emoteAlt}"`;
 				}
 				
 				pendingRegularEmote = `<img ${newImgAttributes}>`;
@@ -1741,6 +1823,7 @@
 				
 				if (typeof request === "object") {
 					if ("state" in request) {
+						if (!isExtensionOn || !request.state) twitchCaptureStartedAt = Date.now();
 						isExtensionOn = request.state;
 					}
 					if ("settings" in request) {
@@ -2196,7 +2279,9 @@
 			return;
 		}
 		twitchChatObserverWatchdog = setInterval(function () {
-			refreshTwitchChatObserver();
+			if (refreshTwitchChatObserver() && (activeHypeTrainDom || waitingForHypeTrainLevel) && !isEmbeddedPopout()) {
+				sendHypeTrainFromDom(document, true);
+			}
 		}, 1000);
 	}
 
@@ -2247,6 +2332,28 @@
 
 	var checkReady = null;
 
+	function queueTwitchStartupRows(target) {
+		// Keep history skipped, but capture live rows delivered while the pop-out was settling.
+		var capture = isExtensionOn && !isEmbeddedPopout();
+		var seen = new Set();
+		var rows = document.querySelectorAll("seventv-container, .seventv-message, .chat-line__message, .paid-pinned-chat-message-content-wrapper");
+		for (var row of rows) {
+			if (capture && !row.dataset.ignore && !initialTwitchRows.has(row) &&
+				target.contains(row) && row.matches(".chat-line__message") && !row.closest('.user-notice-line, [data-test-selector="user-notice-line"]')) {
+				var id = readNativeTwitchId(row, true);
+				var sentAt = Number(row.getAttribute("data-ssn-twitch-live-at"));
+				row.removeAttribute("data-ssn-twitch-live-at");
+				if (id && sentAt >= twitchCaptureStartedAt && !seen.has(id)) {
+					seen.add(id);
+					checkMessage(row);
+					continue;
+				}
+			}
+			row.dataset.ignore = true;
+		}
+		if (seen.size) checkNextList();
+	}
+
 	function startChatWatcher() {
 		return setInterval(function () {
 			counter += 1;
@@ -2262,10 +2369,6 @@
 				console.log("Social Stream Start");
 				clearInterval(checkReady);
 				setTimeout(function () {
-					var clear = document.querySelectorAll("seventv-container, .seventv-message, .chat-line__message, .paid-pinned-chat-message-content-wrapper");
-					for (var i = 0; i < clear.length; i++) {
-						clear[i].dataset.ignore = true; // don't let already loaded messages to re-load.
-					}
 					console.log("Social Stream ready to go");
 
 					let target = initialTarget.isConnected ? initialTarget : document.querySelector(checkElement);
@@ -2275,6 +2378,7 @@
 						return;
 					}
 
+					queueTwitchStartupRows(target);
 					onElementInsertedTwitch(target);
 					startTwitchChatObserverWatchdog();
 

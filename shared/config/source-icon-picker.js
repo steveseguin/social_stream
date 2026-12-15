@@ -16,7 +16,7 @@
 
     function platforms(config) {
         const pinned = ['tiktok', 'twitch', 'youtube', 'kick', 'facebook', 'instagram'];
-        const others = new Set(icons.platforms.concat('zoom_poll', 'external', 'obs', config.only || [], Object.keys(config.sources)));
+        const others = new Set(icons.platforms.concat('zoom_poll', 'external', 'obs', 'ftjmedia', config.only || [], Object.keys(config.sources)));
         for (const key of pinned) others.delete(key);
         return pinned.concat(Array.from(others).sort());
     }

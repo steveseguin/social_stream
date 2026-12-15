@@ -13,6 +13,7 @@
     <meta property="og:description" content="Grow a swirling word cloud from what chat is saying.">
     <meta name="description" content="Grow a swirling word cloud from what chat is saying.">
     <meta name="robots" content="noindex">
+<script data-game="wordstorm" src="../shared/overlay-audio.js?v=1"></script>
 <script src="../js/local-server-url.js"></script>
 
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -302,6 +303,7 @@
 
         // Create or update word bubble
         function createWordBubble(word) {
+            if (window.SSNSound) SSNSound.cue("plip", 670);
             let entry = gameState.words.get(word);
 
             if (!entry) {

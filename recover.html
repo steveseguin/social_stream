@@ -80,6 +80,8 @@
             line-height: 1.4;
         }
         .row { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+        #editOverlays { display: flex; flex-wrap: wrap; gap: 8px; }
+        #editOverlays:empty { display: none; }
         button {
             background: var(--accent);
             color: #06111c;
@@ -129,9 +131,9 @@
     <main class="card">
         <h1>Recover settings from your links</h1>
         <p>Paste your Social Stream links to create one settings file. Combine a dock, featured chat, alerts, and other overlays from the same session.</p>
-        <label for="recoveryUrls">Your links <span class="small">&mdash; one per line</span></label>
+        <label for="recoveryUrls">Your links <span class="small">(one per line)</span></label>
         <textarea id="recoveryUrls" rows="5" spellcheck="false" autocomplete="off" aria-describedby="inputHelp" placeholder="https://socialstream.ninja/dock.html?session=YOUR_ID&amp;color&#10;https://socialstream.ninja/featured.html?session=YOUR_ID&amp;fade"></textarea>
-        <p id="inputHelp" class="small">Only settings contained in these links can be recovered. Links are read in your browser; they are not opened or submitted.</p>
+        <p id="inputHelp" class="small">Recovery reads links locally. Use Edit in gallery to keep all chat styling in the link.</p>
         <details class="query-options">
             <summary>Pasting just a query string?</summary>
             <label for="queryPage">Page for links without a filename</label>
@@ -169,7 +171,10 @@
             <p class="small">For example: <code>?session=YOUR_ID&amp;color</code>. Full links are detected automatically.</p>
         </details>
         <div id="linkTypes"></div>
-        <button id="generateBtn" type="button">Recover settings</button>
+        <div class="row">
+            <button id="generateBtn" type="button">Recover settings</button>
+            <span id="editOverlays"></span>
+        </div>
         <div id="error" class="error" role="alert"></div>
         <p id="status" role="status" aria-live="polite"></p>
         <section id="result" class="panel" hidden aria-label="Recovered settings">
@@ -188,6 +193,7 @@
         </section>
     </main>
 
-    <script src="recover.js"></script>
+    <script src="shared/config/chat-overlay-editor.js?v=10"></script>
+    <script src="recover.js?v=chat9"></script>
 </body>
 </html>

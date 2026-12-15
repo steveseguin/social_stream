@@ -196,6 +196,7 @@
 	});
 	function cheer(b) {
 		K.fx.burst(b.x + b.w / 2, b.y + b.h / 2, null, 60, 760);
+		if (window.SSNSound) SSNSound.cue("coins", 1200);
 		K.fx.spark(b.x + b.w * 0.2, b.y, '#fff3c4', 14, 520, 8, 0.7); K.fx.spark(b.x + b.w * 0.8, b.y, '#fff3c4', 14, 520, 8, 0.7);
 		K.shake(st, 7);
 	}

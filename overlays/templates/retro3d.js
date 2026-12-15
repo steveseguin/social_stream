@@ -178,7 +178,7 @@
 	// governor asks for a lower resolution, and the answer is a coarser grid in whole art-pixel steps (6 becomes 8, then 11),
 	// which costs roughly half and a quarter as much. The governor's own frame-rate steps come after that.
 	function run(host, S, def, fallA, fallB) {
-		var GOV = window.SSO_FRAMES || null, opts = { fps: def.fps || 60, paced: !!def.fps, maxDelta: def.fps ? 0.16 : 0.1, pixelated: true, artPixel: S.px }, unhook = null, gave = null;
+		var GOV = window.SSO_FRAMES || null, opts = { fps: def.fps || 60, paced: !!def.fps, variableFps: "retro3d", maxDelta: def.fps ? 0.16 : 0.1, pixelated: true, artPixel: S.px }, unhook = null, gave = null;
 		function grid(r) { opts.artPixel = Math.max(S.px, Math.round(S.px / Math.max(0.3, r > 0 ? r : 1))); }
 		if (GOV && GOV.scale) { grid(GOV.scale()); }
 		var sc = K.scene(host, opts);
@@ -2295,34 +2295,35 @@
 			{ key: "c2", label: "Colour 2: sun, glow or torchlight (blank = the look's own)", type: "color", group: "Colours", default: "" },
 			{ key: "c3", label: "Colour 3: sea, rock, lines or signs (blank = the look's own)", type: "color", group: "Colours", default: "" },
 			{ key: "speed", label: "Speed", type: "range", group: "Motion", default: 1, min: 0.2, max: 3, step: 0.1 },
+			K.frameRateField(),
 			{ key: "motion", label: "Camera sway", type: "select", group: "Motion", default: "gentle", options: [["steady", "Steady (no banking or swaying)"], ["gentle", "Gentle"], ["lively", "Lively"]] },
 			{ key: "pixels", label: "Pixel size", type: "select", group: "Look", default: "standard", options: [["chunky", "Chunky"], ["standard", "Standard"], ["fine", "Fine"]] },
 			{ key: "tube", label: "Old TV lines", type: "bool", group: "Look", default: false }
 		]),
 		presets: [
-			{ name: "Flight over islands, sunny day", tags: ["retro", "3d", "gaming", "summer"], values: { scene: "flyover", flyover: "day" } },
-			{ name: "Flight over islands at sunset", tags: ["retro", "3d", "cozy", "summer"], values: { scene: "flyover", flyover: "sunset" } },
-			{ name: "Night flight, moon on the sea", tags: ["retro", "3d", "cozy"], values: { scene: "flyover", flyover: "night" } },
-			{ name: "Winter flight over snowy islands", tags: ["retro", "3d", "winter", "christmas"], values: { scene: "flyover", flyover: "snow" } },
+			{ name: "Flight over islands, sunny day", tags: ["retro", "3d", "gaming", "summer", "ocean"], values: { scene: "flyover", flyover: "day" } },
+			{ name: "Flight over islands at sunset", tags: ["retro", "3d", "cozy", "summer", "ocean", "sunset"], values: { scene: "flyover", flyover: "sunset" } },
+			{ name: "Night flight, moon on the sea", tags: ["retro", "3d", "cozy", "ocean", "night"], values: { scene: "flyover", flyover: "night" } },
+			{ name: "Winter flight over snowy islands", tags: ["retro", "3d", "winter", "christmas", "ocean", "snow"], values: { scene: "flyover", flyover: "snow" } },
 			{ name: "Torch-lit dungeon walk", tags: ["retro", "3d", "gaming", "spooky"], values: { scene: "dungeon", dungeon: "torch" } },
 			{ name: "Mossy crypt, ghostly light", tags: ["retro", "3d", "spooky", "halloween"], values: { scene: "dungeon", dungeon: "crypt" } },
 			{ name: "Ice cave walk", tags: ["retro", "3d", "gaming", "winter"], values: { scene: "dungeon", dungeon: "ice" } },
 			{ name: "Fire halls of the dungeon", tags: ["retro", "3d", "gaming", "spicy"], values: { scene: "dungeon", dungeon: "lava" } },
-			{ name: "Canyon run at sunset", tags: ["retro", "3d", "gaming", "summer"], values: { scene: "canyon", canyon: "sunset" } },
-			{ name: "Canyon run at midday", tags: ["retro", "3d", "gaming", "summer"], values: { scene: "canyon", canyon: "noon" } },
-			{ name: "Canyon by moonlight", tags: ["retro", "3d", "cozy"], values: { scene: "canyon", canyon: "night" } },
-			{ name: "Alien canyon, ringed sun", tags: ["retro", "3d", "cyber", "gaming"], values: { scene: "canyon", canyon: "alien" } },
+			{ name: "Canyon run at sunset", tags: ["retro", "3d", "gaming", "summer", "nature", "sunset"], values: { scene: "canyon", canyon: "sunset" } },
+			{ name: "Canyon run at midday", tags: ["retro", "3d", "gaming", "summer", "nature"], values: { scene: "canyon", canyon: "noon" } },
+			{ name: "Canyon by moonlight", tags: ["retro", "3d", "cozy", "nature", "night"], values: { scene: "canyon", canyon: "night" } },
+			{ name: "Alien canyon, ringed sun", tags: ["retro", "3d", "cyber", "gaming", "nature"], values: { scene: "canyon", canyon: "alien" } },
 			{ name: "Neon vector ride", tags: ["retro", "3d", "cyber", "gaming"], values: { scene: "vector", vector: "neon" } },
 			{ name: "Green screen vector ride", tags: ["retro", "3d", "cyber", "simple"], values: { scene: "vector", vector: "green" } },
 			{ name: "Amber screen vector ride", tags: ["retro", "3d", "cyber", "cozy"], values: { scene: "vector", vector: "amber" } },
-			{ name: "Ice-blue vector space, ringed planet", tags: ["retro", "3d", "cyber", "elegant"], values: { scene: "vector", vector: "ice" } },
-			{ name: "Coast road at sunset", tags: ["retro", "3d", "gaming", "summer"], values: { scene: "road", road: "coast" } },
-			{ name: "Night city drive", tags: ["retro", "3d", "gaming", "cyber"], values: { scene: "road", road: "city" } },
+			{ name: "Ice-blue vector space, ringed planet", tags: ["retro", "3d", "cyber", "elegant", "space"], values: { scene: "vector", vector: "ice" } },
+			{ name: "Coast road at sunset", tags: ["retro", "3d", "gaming", "summer", "sunset", "ocean"], values: { scene: "road", road: "coast" } },
+			{ name: "Night city drive", tags: ["retro", "3d", "gaming", "cyber", "night", "city"], values: { scene: "road", road: "city" } },
 			{ name: "Desert road at noon", tags: ["retro", "3d", "gaming", "summer"], values: { scene: "road", road: "desert" } },
-			{ name: "Snowy mountain pass", tags: ["retro", "3d", "gaming", "winter"], values: { scene: "road", road: "snow" } },
-			{ name: "Old TV: pink dusk flight, big pixels", tags: ["retro", "3d", "cozy", "cute"], values: { scene: "flyover", flyover: "sunset", c1: "22104a", c2: "ff7cc4", c3: "3a2c8c", pixels: "chunky", tube: true } },
-			{ name: "Old TV: teal midnight drive, big pixels", tags: ["retro", "3d", "cyber", "cozy"], values: { scene: "road", road: "city", c1: "021a20", c2: "2cffd2", c3: "ff3c6c", pixels: "chunky", tube: true } },
-			{ name: "Flight over islands by local time", tags: ["retro", "3d", "cozy"], values: { scene: "flyover", flyover: "local" } }
+			{ name: "Snowy mountain pass", tags: ["retro", "3d", "gaming", "winter", "snow"], values: { scene: "road", road: "snow" } },
+			{ name: "Old TV: pink dusk flight, big pixels", tags: ["retro", "3d", "cozy", "cute", "ocean", "sunset"], values: { scene: "flyover", flyover: "sunset", c1: "22104a", c2: "ff7cc4", c3: "3a2c8c", pixels: "chunky", tube: true } },
+			{ name: "Old TV: teal midnight drive, big pixels", tags: ["retro", "3d", "cyber", "cozy", "night", "city"], values: { scene: "road", road: "city", c1: "021a20", c2: "2cffd2", c3: "ff3c6c", pixels: "chunky", tube: true } },
+			{ name: "Flight over islands by local time", tags: ["retro", "3d", "cozy", "ocean"], values: { scene: "flyover", flyover: "local" } }
 		].filter(function (p) { return LIVE.some(function (s) { return s[0] === p.values.scene; }); }),
 		render: function (root, c) {
 			var host = document.createElement("div"), L = LOOKS[c.scene];

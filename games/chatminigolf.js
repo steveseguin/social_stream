@@ -149,6 +149,7 @@
 	}
 	function endHole(made) {
 		phase = made ? 'sunk' : 'limit';
+		if (window.SSNSound) SSNSound.cue(made ? "land" : "miss");
 		left = 5;
 		total += strokes;
 		if (made)

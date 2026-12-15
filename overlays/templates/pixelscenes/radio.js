@@ -525,7 +525,7 @@
 		reach: { head: [38.8, 7.4], sh: [40.6, 12.2], hip: [45.6, 21], face: -1, armF: [43, 17, 39, 18] },
 		mic: { head: [39.8, 7.2], sh: [41.8, 12], hip: [45.6, 21], face: -1, armF: [44, 17, 40, 18] }
 	};
-	var ARMS = { behind: [53.4, 5.4, 50.6, 4.2], rest: [44, 17.4, 37.6, 17.4], reach: [36.4, 14.4, 28, 13.4], lift: [36.6, 13.4, 28.6, 11.4], fader: [42.4, 16.6, 35, 15.2], talk: [44, 16.2, 41, 12.4] };
+	var ARMS = { behind: [53.4, 5.4, 50.6, 4.2], rest: [44, 17.4, 37.6, 17.4], reach: [34.5, 15, 25, 14.5], lift: [34.5, 14, 25, 12.5], fader: [42.4, 16.6, 35, 15.2], talk: [44, 16.2, 41, 12.4] };
 	function phones(Q, hx, hy) {
 		Q.curve([hx + 1.4, hy + 0.2, hx + 0.6, hy - 3.6, hx - 1.8, hy - 2.6], 0x1a1a22, 1);
 		Q.ellipse(hx + 1.2, hy + 0.6, 1.4, 1.9, 0x1a1a22); Q.px(hx + 1, hy, 0x6a6a7a);
@@ -682,7 +682,7 @@
 			// the tone arm on the second turntable: pivot at its back right corner
 			// lifted, its head rides in the hand (a row up) as it eases back to the edge; the arm follows by a pixel
 			ex = S.tt[1][0] + 4.6 - arming * 2.6; ey = S.tt[1][1] + 0.2 - lift * 1.8;
-			hdx = lift ? clamp(Math.round(ex - (x + 24.6)), -1, 1) : 0;
+			hdx = pose === "reach" ? Math.round(ex) - x - 25 : 0;
 			R.line(S.tt[1][0] + 6, S.tt[1][1] - 1, ex, ey, steel, Z_DESK + 1);
 			sp = D.arm[a]; R.spr(sp, x + sp.x + hdx, y + sp.y, oArm);
 			// level meters: busy while a record plays, jumping when the fader comes up

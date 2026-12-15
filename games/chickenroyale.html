@@ -13,6 +13,7 @@
     <meta property="og:description" content="Enter a 3D chicken arena and try to be the last bird standing.">
     <meta name="description" content="Enter a 3D chicken arena and try to be the last bird standing.">
     <meta name="robots" content="noindex">
+<script data-game="chickenroyale" src="../shared/overlay-audio.js?v=1"></script>
 <script src="../js/local-server-url.js"></script>
 
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -138,19 +139,20 @@
             transform: translateX(-50%);
         }
 
-        /* Sits low so the winning chicken stays in view above it */
+        /* Leave the center clear for the victory dance, including when an avatar loads late. */
         #winner-overlay {
             position: absolute;
-            bottom: 5vmin;
+            bottom: 4vmin;
             left: 50%;
-            max-width: 90vw;
+            width: min(92vw, 106vmin);
             transform: translateX(-50%);
             transform-origin: 50% 100%;
             text-align: center;
-            background: rgba(20, 24, 40, 0.9);
-            border: 1px solid rgba(255, 255, 255, 0.18);
-            border-radius: 5vmin;
-            padding: 2vmin 6vmin 3vmin;
+            background: linear-gradient(120deg, #342946f5, #13182df5 60%);
+            border: 0.4vmin solid #ffdb78;
+            box-shadow: 0 1vmin 3vmin #100b2455;
+            border-radius: 4vmin;
+            padding: 2.4vmin 3vmin;
             display: none;
             animation: dinner-pop 0.6s cubic-bezier(0.18, 1.4, 0.4, 1);
         }
@@ -158,36 +160,47 @@
             0% { transform: translateX(-50%) scale(0.3); opacity: 0; }
             100% { transform: translateX(-50%) scale(1); opacity: 1; }
         }
-        #winner-title { font-size: 10vmin; line-height: 1.15; }
-        #winner-avatar {
-            width: 13vmin;
-            height: 13vmin;
+        #winner-title {
+            position: absolute;
+            top: -6vmin;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 9vmin;
+            height: 9vmin;
             border-radius: 50%;
-            border: 1px solid rgba(255, 255, 255, 0.4);
-            margin: 1vmin auto 0 auto;
-            display: none;
+            border: 0.4vmin solid #ffdb78;
+            background: #302744;
+            font-size: 5.5vmin;
+            line-height: 8vmin;
+        }
+        #winner-avatar {
+            width: 10vmin;
+            height: 10vmin;
+            border-radius: 50%;
+            border: 0.4vmin solid #ffdb78;
+            position: absolute;
+            left: 2vmin;
+            top: 2.5vmin;
             object-fit: cover;
         }
-        #winner-name {
-            max-width: 78vw;
-            margin-top: 1.2vmin;
-            font-size: 7vmin;
-            font-weight: 800;
-            line-height: 1.2;
+        #winner-name, #winner-podium span {
             overflow: hidden;
             text-overflow: ellipsis;
             white-space: nowrap;
         }
-        #winner-stats { font-size: 4vmin; font-weight: 700; margin-top: 1.2vmin; white-space: nowrap; }
-        #winner-podium {
-            max-width: 78vw;
-            margin-top: 1.4vmin;
-            font-size: 3.2vmin;
-            font-weight: 600;
-            opacity: 0.9;
-            overflow: hidden;
-            text-overflow: ellipsis;
-            white-space: nowrap;
+        #winner-avatar:not([hidden]) ~ #winner-name { margin-left: 10vmin; margin-right: 10vmin; }
+        #winner-name {
+            font-size: 5.8vmin;
+            font-weight: 800;
+            line-height: 1.35;
+        }
+        #winner-stats { font-size: 3.7vmin; font-weight: 700; white-space: nowrap; }
+        #winner-podium { display: flex; justify-content: space-evenly; font-size: 3.4vmin; font-weight: 600; }
+        #winner-podium span { min-width: 0; padding: 1vmin 1vmin 0; }
+        @media (orientation: portrait) {
+            #winner-overlay { bottom: 7vh; }
+            #winner-name { line-height: 1.2; margin-top: 1.5vmin; }
+            #winner-podium { font-size: 4vmin; }
         }
     </style>
 </head>
@@ -214,7 +227,7 @@
 
     <div id="winner-overlay">
         <div id="winner-title">🏆</div>
-        <img id="winner-avatar" alt="" />
+        <img id="winner-avatar" alt="" hidden />
         <div id="winner-name"></div>
         <div id="winner-stats"></div>
         <div id="winner-podium"></div>
@@ -434,6 +447,7 @@
     window.addEventListener('resize', () => {
         fitCamera();
         renderer.setSize(window.innerWidth, window.innerHeight);
+        if (G.winner) fitWinnerName();
     });
 
     // ====================== Island terrain ======================
@@ -442,19 +456,30 @@
     }
 
     {
-        const top = new THREE.CircleGeometry(ISLAND_R, 84);
+        // Sample the same hills the flock walks on, including the interior of the island.
+        const top = new THREE.RingGeometry(0, ISLAND_R, 128, 56);
         top.rotateX(-Math.PI / 2);
         const pos = top.attributes.position;
+        const colors = new Float32Array(pos.count * 3);
+        const grass = new THREE.Color(DARKMODE ? 0x44684c : 0x80c86b);
+        const shade = new THREE.Color(DARKMODE ? 0x274437 : 0x469456);
+        const shore = new THREE.Color(DARKMODE ? 0x796d56 : 0xf6cc82);
+        const tint = new THREE.Color();
         for (let i = 0; i < pos.count; i++) {
             const x = pos.getX(i), z = pos.getZ(i);
             const r = Math.sqrt(x * x + z * z);
             let y = terrainHeight(x, z);
             if (r > ISLAND_R - 2.5) y -= (r - (ISLAND_R - 2.5)) * 0.55; // edges droop toward water
             pos.setY(i, y);
+            const patch = 0.52 + y * 0.42 + 0.15 * Math.sin(1.4 * x + 0.8 * z) * Math.cos(z * 1.1);
+            tint.copy(shade).lerp(grass, patch);
+            tint.lerp(shore, Math.min(1, Math.max(0, r - ISLAND_R + 2.5 + 0.36 * Math.cos(x))));
+            tint.toArray(colors, i * 3);
         }
+        top.setAttribute('color', new THREE.BufferAttribute(colors, 3));
         top.computeVertexNormals();
         const ground = new THREE.Mesh(top, new THREE.MeshPhongMaterial({
-            color: DARKMODE ? 0x37563a : 0x68b95c, flatShading: true, shininess: 4
+            vertexColors: true, flatShading: true, shininess: 4
         }));
         ground.receiveShadow = true;
         scene.add(ground);
@@ -546,6 +571,7 @@
                 cloud.add(puff);
             }
             cloud.position.set(rand(-80, 80), rand(26, 42), rand(-80, 80));
+            cloud.userData.altitude = cloud.position.y;
             cloud.userData.speed = rand(0.4, 1.1);
             clouds.push(cloud);
             scene.add(cloud);
@@ -591,8 +617,12 @@
         }
         return SHARED.matCache.get(hex);
     }
-    function cachedMatFromColor(color) {
-        return cachedMat(color.getHex());
+    // The default palette has 360 body and wing pairs. A stream with custom
+    // viewer colors can outgrow it, so keep the shared material cache bounded.
+    function plumageColor(color) {
+        const hex = color.getHex();
+        if (SHARED.matCache.size >= 1024 && !SHARED.matCache.has(hex)) return new THREE.Color(hex);
+        return cachedMat(hex).color;
     }
 
     function emojiTexture(emoji, size) {
@@ -670,6 +700,7 @@
 
     const featherPool = new SpritePool(140, () => new THREE.SpriteMaterial({ map: TEX.feather, transparent: true, depthWrite: false }));
     function burstFeathers(posit, count, color) {
+        if (window.SSNSound) SSNSound.cue("wing", 670);
         for (let i = 0; i < count; i++) {
             const it = featherPool.acquire();
             if (!it) return;
@@ -755,6 +786,53 @@
 
     // ====================== Chicken ======================
     const CHICKEN_MAX_HP = 100;
+    const COMPACT_LOBBY = 16;
+    const SHORT_LABELS = 120;
+    const nameSegments = typeof Intl !== 'undefined' && Intl.Segmenter ? new Intl.Segmenter() : null;
+    const labelPoint = new THREE.Vector3();
+    const labelSize = new THREE.Vector3(4.6, 1.725, 1);
+
+    // All birds use the same box and lighting. Draw their parts in a single batch,
+    // after Three has updated the joint transforms and before it draws the shadows.
+    let flock, parachutes;
+    function updateFlock() {
+        let count = 0, colorsChanged = false, falling = 0;
+        G.players.forEach(c => {
+            if (c.disposed) return;
+            if (c.chute) {
+                parachutes.setMatrixAt(falling, c.chute.matrixWorld);
+                parachutes.setColorAt(falling, c.chute.color);
+                falling++;
+            }
+            const recolor = c.firstPart !== count;
+            c.firstPart = count;
+            for (const part of c.parts) {
+                flock.setMatrixAt(count, part.matrixWorld);
+                if (recolor) flock.setColorAt(count, part.color);
+                count++;
+            }
+            if (recolor) colorsChanged = true;
+        });
+        flock.count = count;
+        flock.visible = count > 0;
+        if (count) {
+            // Only send the occupied part of the buffer as the flock thins out.
+            flock.instanceMatrix.addUpdateRange(0, count * 16);
+            flock.instanceMatrix.needsUpdate = true;
+        }
+        if (colorsChanged) {
+            flock.instanceColor.addUpdateRange(0, count * 3);
+            flock.instanceColor.needsUpdate = true;
+        }
+        if (parachutes) {
+            parachutes.count = falling;
+            parachutes.visible = falling > 0;
+            if (falling) {
+                parachutes.instanceMatrix.needsUpdate = true;
+                parachutes.instanceColor.needsUpdate = true;
+            }
+        }
+    }
 
     class Chicken {
         constructor(name, opts) {
@@ -799,26 +877,36 @@
 
         buildBody() {
             const g = new THREE.Group();
-            const bodyMat = cachedMatFromColor(this.color);
+            if (!flock) {
+                flock = new THREE.InstancedMesh(SHARED.box, cachedMat(0xffffff), MAX_PLAYERS * 14);
+                flock.castShadow = true;
+                flock.frustumCulled = false;
+                flock.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+                scene.add(flock);
+                scene.onBeforeRender = updateFlock;
+            }
+            this.parts = [];
+            const bodyColor = plumageColor(this.color);
             const darker = this.color.clone().multiplyScalar(0.82);
-            const wingMat = cachedMatFromColor(darker);
-            const orange = cachedMat(0xe8862e);
-            const red = cachedMat(0xd6453c);
-            const black = cachedMat(0x1a1a1a);
-            const white = cachedMat(0xf5f0e6);
+            const wingColor = plumageColor(darker);
+            const orange = new THREE.Color(0xe8862e);
+            const red = new THREE.Color(0xd6453c);
+            const black = cachedMat(0x1a1a1a).color;
+            const white = cachedMat(0xf5f0e6).color;
 
-            const part = (mat, sx, sy, sz, x, y, z, parent) => {
-                const m = new THREE.Mesh(SHARED.box, mat);
+            const part = (color, sx, sy, sz, x, y, z, parent) => {
+                const m = new THREE.Object3D();
+                m.color = color;
                 m.scale.set(sx, sy, sz);
                 m.position.set(x, y, z);
-                m.castShadow = true;
+                this.parts.push(m);
                 (parent || g).add(m);
                 return m;
             };
 
             // Body & tail
-            part(bodyMat, 1.0, 0.85, 1.25, 0, 0.85, 0);
-            const tail = part(wingMat, 0.55, 0.55, 0.3, 0, 1.25, -0.72);
+            part(bodyColor, 1.0, 0.85, 1.25, 0, 0.85, 0);
+            const tail = part(wingColor, 0.55, 0.55, 0.3, 0, 1.25, -0.72);
             tail.rotation.x = 0.5;
 
             // Head
@@ -836,11 +924,11 @@
             this.wingL = new THREE.Group();
             this.wingL.position.set(0.55, 1.1, 0);
             g.add(this.wingL);
-            part(wingMat, 0.14, 0.55, 0.85, 0.02, -0.28, 0, this.wingL);
+            part(wingColor, 0.14, 0.55, 0.85, 0.02, -0.28, 0, this.wingL);
             this.wingR = new THREE.Group();
             this.wingR.position.set(-0.55, 1.1, 0);
             g.add(this.wingR);
-            part(wingMat, 0.14, 0.55, 0.85, -0.02, -0.28, 0, this.wingR);
+            part(wingColor, 0.14, 0.55, 0.85, -0.02, -0.28, 0, this.wingR);
 
             // Legs (pivot at hip)
             this.legL = new THREE.Group();
@@ -853,6 +941,11 @@
             g.add(this.legR);
             part(orange, 0.1, 0.5, 0.1, 0, -0.25, 0, this.legR);
             part(orange, 0.22, 0.06, 0.3, 0, -0.48, 0.08, this.legR);
+
+            for (const block of this.parts) {
+                block.updateMatrix();
+                block.matrixAutoUpdate = false;
+            }
 
             // Boost sparkle indicator
             this.boostSprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: TEX.sparkle, transparent: true, depthWrite: false }));
@@ -879,7 +972,7 @@
             this.labelTex = new THREE.CanvasTexture(c);
             this.labelTex.colorSpace = THREE.SRGBColorSpace;
             this.label = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.labelTex, transparent: true, depthWrite: false, depthTest: false }));
-            this.label.scale.set(4.6, 1.725, 1);
+            this.label.scale.copy(labelSize);
             this.label.position.set(0, 3.15, 0);
             this.group.add(this.label);
             this.redrawLabel();
@@ -888,24 +981,51 @@
         redrawLabel() {
             const ctx = this.labelCanvas.getContext('2d');
             ctx.clearRect(0, 0, 256, 96);
-            let display = this.name.length > 14 ? this.name.slice(0, 13) + '…' : this.name;
+            if (!this.letters) {
+                this.letters = nameSegments ? Array.from(nameSegments.segment(this.name), item => item.segment) : Array.from(this.name);
+            }
+            const letters = this.letters;
+            const maxWidth = G.players.size >= SHORT_LABELS ? 178 : 244;
             const wins = getCareerWins(this.key);
-            if (wins > 0) display = '👑' + (wins > 1 ? wins : '') + ' ' + display;
+            const prefix = wins > 0 ? '👑' + (wins > 1 ? wins : '') + ' ' : '';
             ctx.font = 'bold 28px system-ui, "Segoe UI", Arial, sans-serif';
+            let length = Math.min(14, letters.length), display;
+            do {
+                // Keep a distinguishing suffix when several viewers share a long prefix.
+                const tail = letters.length > length ? Math.min(3, Math.floor(length / 2)) : 0;
+                display = prefix + letters.slice(0, length - tail).join('');
+                if (letters.length > length) display += '…' + (tail ? letters.slice(-tail).join('') : '');
+            } while (ctx.measureText(display).width > maxWidth && --length > 0);
+            // In the lobby nobody can lose health. Keep only the name in a crowd until play begins.
+            this.compactLabel = G.mode === 'lobby' && G.players.size >= COMPACT_LOBBY;
+            this.labelWidth = Math.max(this.compactLabel ? 0 : 174, Math.min(244, ctx.measureText(display).width) + 6);
+            if (this.compactLabel) {
+                const inset = Math.min(127, (256 - this.labelWidth) / 2 + 14);
+                ctx.beginPath();
+                ctx.moveTo(inset, 48);
+                ctx.lineTo(256 - inset, 48);
+                ctx.lineWidth = 37;
+                ctx.lineCap = 'round';
+                ctx.strokeStyle = 'rgba(6,12,24,0.72)';
+                ctx.stroke();
+            }
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
             ctx.lineWidth = 6;
             ctx.strokeStyle = 'rgba(0,0,0,0.85)';
-            ctx.strokeText(display, 128, 26);
+            const baseline = this.compactLabel ? 48 : 26;
+            ctx.strokeText(display, 128, baseline, 244);
             ctx.fillStyle = '#' + this.color.getHexString();
-            ctx.fillText(display, 128, 26);
+            ctx.fillText(display, 128, baseline, 244);
             // HP bar
-            const w = 170, h = 12, x = (256 - w) / 2, y = 54;
-            ctx.fillStyle = 'rgba(0,0,0,0.65)';
-            ctx.fillRect(x - 2, y - 2, w + 4, h + 4);
-            const frac = Math.max(0, this.hp / CHICKEN_MAX_HP);
-            ctx.fillStyle = frac > 0.55 ? '#52d452' : frac > 0.25 ? '#e8c33a' : '#e04444';
-            ctx.fillRect(x, y, w * frac, h);
+            if (!this.compactLabel) {
+                const w = 170, h = 12, x = (256 - w) / 2, y = 54;
+                ctx.fillStyle = 'rgba(0,0,0,0.65)';
+                ctx.fillRect(x - 2, y - 2, w + 4, h + 4);
+                const frac = Math.max(0, this.hp / CHICKEN_MAX_HP);
+                ctx.fillStyle = frac > 0.55 ? '#52d452' : frac > 0.25 ? '#e8c33a' : '#e04444';
+                ctx.fillRect(x, y, w * frac, h);
+            }
             this.labelTex.needsUpdate = true;
             this.labelDirty = false;
             this.lastShownHp = this.hp;
@@ -983,13 +1103,23 @@
 
         // Parachute into the arena at battle start
         startDrop(x, z, height) {
+            if (window.SSNSound) SSNSound.cue("whip", 2400);
             this.dropping = true;
             this.group.position.set(x, height, z);
             if (!this.chute) {
-                this.chute = new THREE.Mesh(
-                    new THREE.ConeGeometry(1.3, 1.0, 8, 1, true),
-                    new THREE.MeshPhongMaterial({ color: pick([0xff5555, 0x55aaff, 0xffcc44, 0x66dd77]), side: THREE.DoubleSide, flatShading: true })
-                );
+                // All players drop together. Reuse the canopy geometry and lighting across rounds.
+                if (!parachutes) {
+                    parachutes = new THREE.InstancedMesh(
+                        new THREE.ConeGeometry(1.3, 1.0, 8, 1, true),
+                        new THREE.MeshPhongMaterial({ side: THREE.DoubleSide, flatShading: true }),
+                        MAX_PLAYERS
+                    );
+                    parachutes.frustumCulled = false;
+                    parachutes.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+                    scene.add(parachutes);
+                }
+                this.chute = new THREE.Object3D();
+                this.chute.color = new THREE.Color(pick([0xff5555, 0x55aaff, 0xffcc44, 0x66dd77]));
                 this.chute.position.y = 3.4;
                 this.group.add(this.chute);
             }
@@ -1023,8 +1153,8 @@
                 p.x += Math.sin(t * 2.1 + this.walkPhase) * dt * 0.7;
                 p.z += Math.cos(t * 1.7 + this.walkPhase) * dt * 0.7;
                 const flapHard = 0.4 + Math.abs(Math.sin(t * 18 + this.walkPhase)) * 0.9;
-                this.wingL.rotation.z = -flapHard;
-                this.wingR.rotation.z = flapHard;
+                this.wingL.rotation.z = flapHard;
+                this.wingR.rotation.z = -flapHard;
                 this.legL.rotation.x = 0.5;
                 this.legR.rotation.x = 0.5;
                 const groundY = terrainHeight(p.x, p.z);
@@ -1033,8 +1163,6 @@
                     this.dropping = false;
                     if (this.chute) {
                         this.group.remove(this.chute);
-                        this.chute.geometry.dispose();
-                        this.chute.material.dispose();
                         this.chute = null;
                     }
                     burstFeathers(p, 5, this.color.getHex());
@@ -1082,9 +1210,10 @@
 
             // Wing flapping when excited
             const excited = this.boosted || this.state === 'panic' || this.state === 'flee' || this.state === 'fight';
-            const flap = excited ? 0.35 + Math.abs(Math.sin(t * 22 + this.walkPhase)) * 0.75 : 0.06;
-            this.wingL.rotation.z = -flap;
-            this.wingR.rotation.z = flap;
+            const flap = excited ? 0.35 + Math.abs(Math.sin(t * 22 + this.walkPhase)) * 0.75 : 0.1 + swing * 0.07;
+            this.wingL.rotation.z = flap;
+            this.wingR.rotation.z = -flap;
+            this.headGroup.rotation.z = swing * 0.09;
 
             // Peck animation (attack or idle ground peck)
             if (this.attackAnim > 0) {
@@ -1103,8 +1232,9 @@
             if (this === G.winner && G.mode === 'winner') {
                 p.y += Math.abs(Math.sin(t * 6)) * 0.55;
                 this.group.rotation.y += dt * 2.4;
-                this.wingL.rotation.z = -(0.5 + Math.abs(Math.sin(t * 14)) * 0.9);
-                this.wingR.rotation.z = 0.5 + Math.abs(Math.sin(t * 14)) * 0.9;
+                this.wingL.rotation.z = 0.5 + Math.abs(Math.sin(t * 14)) * 0.9;
+                this.wingR.rotation.z = -this.wingL.rotation.z;
+                this.headGroup.rotation.z = Math.sin(t * 6) * 0.22;
             }
 
             if (this.labelDirty) this.redrawLabel();
@@ -1132,8 +1262,7 @@
             this.label.material.dispose();
             this.boostSprite.material.dispose();
             if (this.chute) {
-                this.chute.geometry.dispose();
-                this.chute.material.dispose();
+                this.group.remove(this.chute);
                 this.chute = null;
             }
         }
@@ -1245,7 +1374,7 @@
 
     function showPill(pill, text) {
         pill.style.display = text ? '' : 'none';
-        if (text && pill !== el.lobbyCount) pill.textContent = text;
+        if (text && pill !== el.lobbyCount && pill.textContent !== text) pill.textContent = text;
     }
 
     // Digits only: seconds until the battle (or until the zone moves) and how many chickens are in
@@ -1375,7 +1504,8 @@
 
         const chicken = new Chicken(name, opts);
         G.players.set(key, chicken);
-        burstFeathers(chicken.position, 6, chicken.color.getHex());
+        if (G.players.size === COMPACT_LOBBY || G.players.size === SHORT_LABELS) G.players.forEach(c => c.redrawLabel());
+        burstFeathers(lobbyPoint(chicken, labelPoint), 6, chicken.color.getHex());
         updateRoster();
 
         if (G.players.size === 1) {
@@ -1419,6 +1549,12 @@
         let i = 0;
         const golden = Math.PI * (3 - Math.sqrt(5));
         G.players.forEach(p => {
+            if (p.compactLabel) {
+                p.group.matrixAutoUpdate = true;
+                p.label.scale.copy(labelSize);
+                p.redrawLabel();
+            }
+            p.label.center.set(0.5, 0.5);
             const a = i * golden + rand(-0.15, 0.15);
             const r = Math.sqrt((i + 0.5) / G.players.size) * (ISLAND_R - 6);
             p.startDrop(Math.cos(a) * r, Math.sin(a) * r, rand(20, 34));
@@ -1428,7 +1564,16 @@
         updateHUD();
     }
 
+    function fitWinnerName() {
+        const name = el.winnerName;
+        name.style.fontSize = '';
+        if (name.scrollWidth > name.clientWidth) {
+            name.style.fontSize = Math.max(3.6, 5.8 * name.clientWidth / name.scrollWidth) + 'vmin';
+        }
+    }
+
     function endBattle(winner) {
+        if (window.SSNSound) SSNSound.cue("champion", 1350);
         G.mode = 'winner';
         G.winner = winner;
         G.winnerEnd = performance.now() + 12000;
@@ -1440,6 +1585,7 @@
         if (winner) {
             winner.hp = Math.max(winner.hp, 30);
             winner.state = 'wander';
+            winner.label.visible = false;
             winner.buffUntil = 0;
             winner.boostSprite.visible = false;
             const dinners = addCareerWin(winner.key);
@@ -1463,19 +1609,20 @@
             const dead = [];
             G.players.forEach(p => { if (!p.alive) dead.push(p); });
             dead.sort((a, b) => b.deathOrder - a.deathOrder);
-            let podium = '';
-            if (dead[0]) podium += '🥈 ' + dead[0].name + '   ';
-            if (dead[1]) podium += '🥉 ' + dead[1].name;
-            el.winnerPodium.textContent = podium;
+            el.winnerPodium.textContent = '';
+            dead.slice(0, 2).forEach((player, i) => {
+                const place = document.createElement('span');
+                place.textContent = (i ? '🥉 ' : '🥈 ') + player.name;
+                el.winnerPodium.appendChild(place);
+            });
 
+            el.winnerAvatar.hidden = !winner.avatar;
             if (winner.avatar) {
+                el.winnerAvatar.onerror = () => { el.winnerAvatar.hidden = true; fitWinnerName(); };
                 el.winnerAvatar.src = winner.avatar;
-                el.winnerAvatar.style.display = 'block';
-                el.winnerAvatar.onerror = () => { el.winnerAvatar.style.display = 'none'; };
-            } else {
-                el.winnerAvatar.style.display = 'none';
             }
             el.winnerOverlay.style.display = 'block';
+            fitWinnerName();
 
             sendChatResponse('🏆 WINNER WINNER CHICKEN DINNER! 🍗 @' + winner.name + ' outlived ' + (G.totalJoined - 1) + ' chickens with ' + winner.kills + ' pecks!');
         }
@@ -1512,6 +1659,17 @@
         G.activeEvents.length = 0;
     }
 
+    // Rings are rotated onto the ground about X, so local Z becomes the height.
+    function groundRing(x, z, inner, outer) {
+        const ring = new THREE.RingGeometry(inner, outer, 48);
+        const points = ring.attributes.position;
+        const center = terrainHeight(x, z);
+        for (let i = 0; i < points.count; i++) {
+            points.setZ(i, terrainHeight(x + points.getX(i), z - points.getY(i)) - center);
+        }
+        return ring;
+    }
+
     function spawnGrainDrop() {
         const a = rand(0, Math.PI * 2), r = rand(0, Math.max(3, G.zone.radius * 0.7));
         const x = Math.cos(a) * r, z = Math.sin(a) * r;
@@ -1529,7 +1687,7 @@
         const chute = new THREE.Mesh(new THREE.ConeGeometry(1.6, 1.2, 8, 1, true), new THREE.MeshPhongMaterial({ color: 0xff5555, side: THREE.DoubleSide, flatShading: true }));
         chute.position.y = 2.6;
         group.add(chute);
-        const aura = new THREE.Mesh(new THREE.RingGeometry(2.6, 3.1, 48), new THREE.MeshBasicMaterial({ color: 0x66ff88, transparent: true, opacity: 0.5, depthWrite: false }));
+        const aura = new THREE.Mesh(groundRing(x, z, 2.6, 3.1), new THREE.MeshBasicMaterial({ color: 0x66ff88, transparent: true, opacity: 0.5, depthWrite: false }));
         aura.rotation.x = -Math.PI / 2;
         aura.position.y = 0.12;
         aura.visible = false;
@@ -1578,7 +1736,7 @@
         const groundY = terrainHeight(x, z);
         const RADIUS = 4.5;
 
-        const warn = new THREE.Mesh(new THREE.RingGeometry(RADIUS - 0.35, RADIUS, 48), new THREE.MeshBasicMaterial({ color: 0xff4444, transparent: true, opacity: 0.8, depthWrite: false }));
+        const warn = new THREE.Mesh(groundRing(x, z, RADIUS - 0.35, RADIUS), new THREE.MeshBasicMaterial({ color: 0xff4444, transparent: true, opacity: 0.8, depthWrite: false }));
         warn.rotation.x = -Math.PI / 2;
         warn.position.set(x, groundY + 0.15, z);
         scene.add(warn);
@@ -1888,11 +2046,14 @@
 
         if (G.mode === 'winner' && G.winner) {
             G.camAngle += dt * 0.55;
-            desiredTarget.copy(G.winner.position).add(new THREE.Vector3(0, 1.2, 0));
+            desiredTarget.copy(G.winner.position);
+            // Track the floor under the dance instead of bouncing the camera with each hop.
+            desiredTarget.y = terrainHeight(desiredTarget.x, desiredTarget.z) + 0.5;
+            const orbit = camera.aspect < 1 ? 5.2 : 6.5;
             desiredPos.set(
-                desiredTarget.x + Math.cos(G.camAngle) * 8,
-                desiredTarget.y + 3.4,
-                desiredTarget.z + Math.sin(G.camAngle) * 8
+                desiredTarget.x + Math.cos(G.camAngle) * orbit,
+                desiredTarget.y + 3.1,
+                desiredTarget.z + Math.sin(G.camAngle) * orbit
             );
         } else {
             G.camAngle += dt * (G.mode === 'battle' ? 0.085 : 0.06);
@@ -1907,17 +2068,22 @@
             }
             desiredTarget.y = 1;
 
-            let radius;
+            let radius, height;
             if (G.mode === 'battle') {
                 radius = Math.max(11, Math.min(48, G.zone.radius * 1.55 + 8));
                 if (alive.length === 2) radius = Math.max(10, radius * 0.8);
+                height = radius * 0.62 + 6;
             } else {
-                // Closer in the lobby, where the flock stays near the middle
+                // Look down a little more as the lobby fills, so the back rows remain visible.
                 radius = camera.aspect >= 1 ? 29 : 32;
+                const crowd = Math.min(1, Math.max(0, (alive.length - 12) / 48));
+                height = radius * 0.62 + 6 + crowd * (camera.aspect < 1 ? 12 : 7);
+                desiredTarget.y -= 1.8 * crowd;
+                radius -= crowd * (camera.aspect < 1 ? 5 : 7);
             }
             desiredPos.set(
                 desiredTarget.x + Math.cos(G.camAngle) * radius,
-                radius * 0.62 + 6,
+                height,
                 desiredTarget.z + Math.sin(G.camAngle) * radius
             );
         }
@@ -1927,6 +2093,107 @@
         G.camTarget.lerp(desiredTarget, lerp);
         camera.position.copy(G.camPos);
         camera.lookAt(G.camTarget);
+    }
+
+    // Spread the crowded middle of the lobby without changing movement or battle placement.
+    // Keep the perimeter fixed so the flock stays on the island and in the shot.
+    function lobbyPoint(c, point) {
+        point.copy(c.position);
+        const amount = Math.min(1, Math.max(0, (G.players.size - COMPACT_LOBBY) / 70));
+        if (!amount) return point;
+        const edge = 1 - Math.hypot(point.x, point.z) / 16;
+        if (edge <= 0) return point;
+        const scale = 1 + amount * 2.05 * edge * edge;
+        point.x *= scale;
+        point.z *= scale;
+        point.y += terrainHeight(point.x, point.z) - terrainHeight(c.position.x, c.position.z);
+        return point;
+    }
+
+    // Separate nameplates in camera space without moving the players.
+    const visibleLabels = [];
+    function arrangeLabels(dt) {
+        if (G.mode === 'winner') return;
+        camera.updateMatrixWorld();
+        const W = canvas.width, H = canvas.height;
+        const lens = H * 0.5 * camera.projectionMatrix.elements[5];
+        const settle = Math.exp(-dt * 3.5);
+        const size = 1 - Math.max(0, G.players.size - 60) * 0.00165;
+        let maxHeight = 0;
+        visibleLabels.length = 0;
+        G.players.forEach(c => {
+            if (!c.alive) return;
+            const sprite = c.label;
+            if (c.compactLabel) {
+                // Update only the rendered pose. The simulation keeps using group.position.
+                lobbyPoint(c, labelPoint);
+                c.group.matrixAutoUpdate = false;
+                c.group.updateMatrix();
+                c.group.matrix.setPosition(labelPoint);
+                sprite.scale.copy(labelSize).multiplyScalar(size);
+            } else {
+                labelPoint.copy(c.position);
+            }
+            labelPoint.y += sprite.position.y;
+            labelPoint.applyMatrix4(camera.matrixWorldInverse);
+            if (labelPoint.z >= 0) return;
+            const px = lens / -labelPoint.z;
+            const x = W * 0.5 + labelPoint.x * px, y = H * 0.5 - labelPoint.y * px;
+            if (x < -px || x > W + px || y < -px || y > H + px) {
+                sprite.center.set(0.5, 0.5);
+                return;
+            }
+            const r = c.tag || (c.tag = {});
+            r.w = (c.labelWidth + 12) * sprite.scale.x * px / 512;
+            r.h = (c.compactLabel ? 22 : 34) * sprite.scale.y * px / 96;
+            maxHeight = Math.max(maxHeight, r.h);
+            r.px = px;
+            r.cx = x;
+            r.cy = c.compactLabel ? y : y - sprite.scale.y * px * 0.08;
+            r.x = x + (0.5 - sprite.center.x) * px * sprite.scale.x * settle;
+            r.y = r.cy + (sprite.center.y - 0.5) * px * sprite.scale.y * settle;
+            r.sprite = sprite;
+            visibleLabels.push(r);
+        });
+        // Keep part of the last offset as the flock moves. Share each overlap between its two neighbours.
+        const crowded = visibleLabels.length >= COMPACT_LOBBY;
+        const passes = crowded ? 32 : 8;
+        const push = crowded ? 0.64 : 0.54;
+        for (let pass = 0; pass < passes; pass++) {
+            let moved = false;
+            // Sorting each pass lets us stop as soon as the rows can no longer touch.
+            if (crowded) visibleLabels.sort((a, b) => a.y - b.y);
+            for (let i = 0; i < visibleLabels.length; i++) {
+                const a = visibleLabels[i];
+                for (let j = 0; j < i; j++) {
+                    const b = visibleLabels[crowded ? i - 1 - j : j];
+                    if (crowded && a.y - b.y > a.h + maxHeight) break;
+                    const dy = a.y - b.y, overlapY = a.h + b.h - Math.abs(dy);
+                    if (overlapY < 0.05) continue;
+                    const dx = a.x - b.x, overlapX = a.w + b.w - Math.abs(dx);
+                    if (overlapX < 0.05) continue;
+                    if (overlapX < overlapY * 1.8) {
+                        const offset = (dx > 0 ? push : -push) * overlapX;
+                        a.x += offset;
+                        b.x -= offset;
+                    } else {
+                        const offset = (dy > 0 ? push : -push) * overlapY;
+                        a.y += offset;
+                        b.y -= offset;
+                    }
+                    moved = true;
+                }
+            }
+            for (const r of visibleLabels) {
+                r.x = Math.max(r.w, Math.min(W - r.w, r.x));
+                r.y = Math.max(r.h, Math.min(H - r.h, r.y));
+            }
+            if (!moved) break;
+        }
+        for (const r of visibleLabels) {
+            r.sprite.center.set(0.5 - (r.x - r.cx) / (r.px * r.sprite.scale.x),
+                0.5 + (r.y - r.cy) / (r.px * r.sprite.scale.y));
+        }
     }
 
     // ====================== Main loop ======================
@@ -1994,12 +2261,15 @@
         zoneRingMat.opacity = 0.7 + Math.sin(t * 3.1) * 0.25;
         targetRingMat.opacity = 0.4 + Math.sin(t * 5) * 0.25;
 
+        updateCamera(dt);
         for (const cloud of clouds) {
+            // During a wide shot the camera can climb through the low clouds.
+            cloud.position.y = Math.max(cloud.userData.altitude, camera.position.y + 4);
             cloud.position.x += cloud.userData.speed * dt;
             if (cloud.position.x > 110) cloud.position.x = -110;
         }
 
-        updateCamera(dt);
+        arrangeLabels(dt);
 
         hudAccum += dt;
         if (hudAccum > 0.25) {

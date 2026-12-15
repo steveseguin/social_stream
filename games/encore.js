@@ -14,6 +14,7 @@
 	st.onresize();
 
 	function burst(x, y, color, power, ringCount) {
+		if (window.SSNSound) SSNSound.cue("firework", 1400);
 		var n, a, v, count = Math.round(40 * power), ring;
 		if (rings.length < 30) rings.push({ x: x, y: y, t: 0, color: color, power: power });
 		for (ring = 0; ring < ringCount; ring++) {

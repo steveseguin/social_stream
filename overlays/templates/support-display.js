@@ -111,6 +111,7 @@
 					write("g/" + id, JSON.stringify(row));
 				}
 			}
+			if (tree && changed && !before && window.SSNSound) SSNSound.cue("ornament", 900);
 			if (changed || !before || before.usd !== row.usd) {
 				sequence = Math.max(sequence, row.order); records.set(id, row); scene.changed(id, before);
 			}

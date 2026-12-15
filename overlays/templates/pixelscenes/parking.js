@@ -604,27 +604,34 @@
 
 	// ---------------------------------------------------------------- the sunbather
 	// joints on the screen: lying back, facing right; the far hand behind the head, the near hand holding the drink
-	var LOOK = { skin: SKIN, top: SHIRT, bottom: TRUNKS, sleeve: 0.5, trouser: 0.32, hair: [0x2a1a14, 0x4a3022, 0x6a4a32], style: "short", size: 5.6, light: 1 };
+	var LOOK = { skin: SKIN, top: SHIRT, bottom: TRUNKS, sleeve: 0.27, size: 5.6, light: 1 };
 	var SH0 = [204, 173], SH1 = [202, 169];
 	var J0 = { head: [196, 162], sh: SH0, hip: [226, 194], face: 1, legN: [251, 188], legF: [249, 186], armN: [212, 189, 219, 183], armF: [188, 162, 195, 158] };
 	function pose(o) { var J = {}, k; for (k in J0) { if (J0.hasOwnProperty(k)) { J[k] = J0[k]; } } for (k in o) { if (o.hasOwnProperty(k)) { J[k] = o[k]; } } return J; }
 	function spriteOf(P, fn, x, y, w, h) { var L = P.layer(x, y, w, h); fn(L); return P.sprite(L.trim()); }
-	// the open shirt: a strip of chest and belly down its front, a pocket, a few white flowers
+	// The open camp shirt hangs off the back of the chair and bunches at his waistband.
 	function shirt(Q, J) {
-		var s = LOOK.size / 4.6, sh = J.sh, hip = J.hip, dx = hip[0] - sh[0], dy = hip[1] - sh[1], len = Math.sqrt(dx * dx + dy * dy), nx = dy / len, ny = -dx / len, pts = [], tt = [0.06, 0.3, 0.55, 0.8], k, a, b;
-		function at(t, kk) { return [sh[0] + dx * t + nx * kk * s, sh[1] + dy * t + ny * kk * s]; }
-		for (k = 0; k < tt.length; k++) { a = at(tt[k], 7); pts.push(a[0], a[1]); }
-		for (k = tt.length - 1; k >= 0; k--) { a = at(tt[k], 1.8 - tt[k] * 1.2); pts.push(a[0], a[1]); }
-		Q.lock = true;
-		Q.poly(pts, SKIN[1]);
-		pts.length = 0;
-		for (k = 0; k < tt.length; k++) { a = at(tt[k], 7); pts.push(a[0], a[1]); }
-		for (k = tt.length - 1; k >= 0; k--) { a = at(tt[k], 3.6); pts.push(a[0], a[1]); }
-		Q.poly(pts, SKIN[2]);
-		for (k = 0; k < 4; k++) { a = at(0.1 + k * 0.2, 1.5 - k * 0.25); Q.px(a[0], a[1], SHIRT[0]); }
-		// flowers on the shirt
-		for (k = 0; k < 4; k++) { a = at(0.15 + k * 0.2, -2.6 + (k & 1) * 2); b = Q.get(a[0], a[1]); if (b >= 0 && b !== SKIN[1] && b !== SKIN[2]) { Q.px(a[0], a[1], 0xf4fff8); Q.px(a[0] + 1, a[1], 0xbcece0); Q.px(a[0], a[1] + 1, 0xbcece0); } }
-		Q.lock = false;
+		var sh = J.sh, dx = J.hip[0] - sh[0], dy = J.hip[1] - sh[1], len = Math.sqrt(dx * dx + dy * dy);
+		function panel(p, col) {
+			var pts = [], i;
+			for (i = 0; i < p.length; i += 2) { pts.push(sh[0] + dx * p[i] + dy / len * p[i + 1], sh[1] + dy * p[i] - dx / len * p[i + 1]); }
+			Q.poly(pts, col);
+		}
+		panel([-0.13, 1, -0.08, -4, 0.16, -7, 0.55, -7, 0.88, -5, 1.03, -6, 1.05, 5, 0.90, 8, 0.71, 10, 0.55, 9, 0.34, 8, 0.15, 9, -0.04, 6], SHIRT[0]);
+		panel([-0.07, 0, 0.07, -5, 0.28, -6, 0.6, -4, 0.81, -5, 0.97, -3, 0.92, 4, 0.68, 6, 0.34, 3], SHIRT[1]);
+		panel([-0.08, 3, 0.02, 7, 0.21, 8, 0.41, 7, 0.62, 9, 0.74, 9, 0.9, 7, 0.87, 4, 0.63, 4, 0.34, 4], SKIN[1]);
+		panel([0.03, 6, 0.18, 8, 0.32, 7, 0.27, 5], SKIN[2]);
+		panel([0.63, 7, 0.71, 9, 0.8, 8, 0.83, 6], SKIN[2]);
+		panel([-0.09, 1, 0.03, -1, 0.23, 2, 0.14, 3, 0.25, 4, 0.08, 5], SHIRT[2]);
+		panel([0.68, -5, 0.76, -2, 0.81, 3, 0.77, -3], SHIRT[0]);
+		panel([0.91, -5, 0.97, -5, 1.02, 5, 0.92, 7], TRUNKS[0]);
+		panel([0.94, -4, 0.98, -4, 1, 5, 0.94, 6], TRUNKS[1]);
+		var blooms = [[0.38, -3], [0.54, 1], [0.75, -2], [0.85, 2]], i, t, n, x, y;
+		for (i = 0; i < blooms.length; i++) {
+			t = blooms[i][0]; n = blooms[i][1];
+			x = Math.round(sh[0] + dx * t + dy / len * n); y = Math.round(sh[1] + dy * t - dx / len * n);
+			Q.line(x - 1, y + 1, x + 1, y - 1, SHIRT[2]); Q.px(x - 1, y - 1, 0xbcece0); Q.px(x + 1, y + 1, 0xbcece0);
+		}
 	}
 	function hat(Q, hx, hy, face) {
 		A.solid(Q, [0x9a7838, 0xd2ae66, 0xf4da98], function (L) { L.rect(hx - 5, hy - 12, 10, 6, 1); L.ellipse(hx, hy - 12, 5, 1.5, 1); L.rect(hx - 8, hy - 7, 16, 2, 1); }, { light: 1 });
@@ -650,9 +657,33 @@
 	}
 	function head(Q, J, face, tipped) {
 		var hx = J.head[0], hy = J.head[1];
-		A.person(Q, J, LOOK, "head");
+		var profile = PX.grid([
+			"..hhhhhhhhhh...", ".hhhhhhaammms..", ".hhhhhammllls..", ".hhhaasmmllll..",
+			".hhahasmmmmmml.", "..hhssmmmmmllls", "..hhsmsmmmlls..", "...hssmmmmmmss.",
+			"....hssmmmsmm..", ".....asssmmm...", ".....asmssm....", ".....smm......."
+		], { h: 0x493124, a: 0x72503a, s: SKIN[0], m: SKIN[1], l: SKIN[2] });
+		Q.poly([hx - 3, hy + 3, hx + 2, hy + 4, J.sh[0] + 3, J.sh[1] - 2, J.sh[0], J.sh[1] + 1, hx - 4, hy + 6], SKIN[0]);
+		if (face < 0) { profile.flipX(); }
+		Q.put(profile, hx - 7, hy - 5);
 		hat(Q, hx + (tipped ? 1 : 0), hy, face);
 		shades(Q, hx, hy, face);
+	}
+	function sleeve(Q, sh, a) {
+		var x = sh[0], y = sh[1], ex = x + (a[0] - x) * 0.57, ey = y + (a[1] - y) * 0.57;
+		Q.poly([x - 3, y - 2, x + 1, y - 3, x + 4, y, ex + 3, ey - 1, ex + 3, ey + 1, ex - 3, ey + 4, x - 4, y + 3], SHIRT[0]);
+		Q.poly([x - 2, y - 2, x + 1, y - 2, x + 3, y, ex + 2, ey, ex - 2, ey + 2, x - 3, y + 2], SHIRT[1]);
+		Q.line(ex - 2, ey + 2, ex + 2, ey, SHIRT[2]);
+		Q.rect(x - 1, y + 1, 3, 1, 0xbcece0); Q.rect(x, y, 1, 3, 0xf4fff8);
+	}
+	function drinkArm(P, sh, a, sip) {
+		return spriteOf(P, function (Q) {
+			var B = P.layer(180, 150, 60, 60), J = pose({ sh: sh, armN: a });
+			shirt(B, J);
+			A.person(Q, J, LOOK, "armN");
+			sleeve(Q, sh, a);
+			overShadow(Q, B);
+			drink(Q, a[2] + 1, a[3] + 1, sip);
+		}, 180, 140, 60, 70);
 	}
 	function sprites(P, S) {
 		var k, J1 = pose({ head: [194, 158], sh: SH1 });
@@ -671,8 +702,8 @@
 			})(k === 1);
 		}
 		S.torso = [
-			spriteOf(P, function (Q) { A.person(Q, J0, LOOK, "torso"); shirt(Q, J0); }, 190, 160, 50, 46),
-			spriteOf(P, function (Q) { A.person(Q, J1, LOOK, "torso"); shirt(Q, J1); }, 190, 156, 50, 50)
+			spriteOf(P, function (Q) { shirt(Q, J0); }, 190, 160, 50, 46),
+			spriteOf(P, function (Q) { shirt(Q, J1); }, 190, 156, 50, 50)
 		];
 		// the head: at rest, tipped forward to the straw, turned to the meter, and the same leaning over
 		S.head = [
@@ -685,18 +716,12 @@
 		var near = [[212, 189, 219, 183], [210, 186, 214, 176], [210, 182, 206, 172]];
 		S.drinkArm = [];
 		for (k = 0; k < near.length; k++) {
-			(function (a, k2) {
-				S.drinkArm.push(spriteOf(P, function (Q) {
-					var B = P.layer(180, 150, 60, 60), J = pose({ armN: a });
-					A.person(B, J, LOOK, "torso");
-					A.person(Q, J, LOOK, "armN");
-					overShadow(Q, B);
-					drink(Q, a[2] + 1, a[3] + 1, k2 === 2);
-				}, 180, 140, 60, 70));
-			})(near[k], k);
+			S.drinkArm.push(drinkArm(P, SH0, near[k], k === 2));
 		}
+		S.leanArm = drinkArm(P, SH1, [209, 186, 219, 183], false);
+		S.leanArm.reusePalette = true;
 		// the far arm: behind the head, down to the jar, two digs, up with the coin, at the slot
-		var far = [[185, 157, 194, 156], [189, 175, 177, 169], [189, 176, 176, 171], [190, 175, 178, 170], [188, 164, 178, 156], [186, 158, 177, 147]];
+		var far = [[185, 166, 193, 160], [189, 175, 177, 169], [189, 176, 176, 171], [190, 175, 178, 170], [188, 164, 178, 156], [186, 158, 177, 147]];
 		S.farArm = [];
 		for (k = 0; k < far.length; k++) {
 			(function (a, lean) { S.farArm.push(spriteOf(P, function (Q) { A.person(Q, pose({ sh: lean ? SH1 : SH0, armF: a }), LOOK, "armF"); }, 170, 136, 50, 50)); })(far[k], k >= 4);
@@ -946,7 +971,7 @@
 			s = S.legs[st.legs]; R.spr(s, s.x, s.y, oChair);
 			s = S.torso[st.lean]; R.spr(s, s.x, s.y + d, oChair);
 			s = S.head[st.head]; R.spr(s, s.x, s.y + d + st.nod, oChair);
-			s = S.drinkArm[st.near]; R.spr(s, s.x, s.y + d, oChair);
+			s = st.lean ? S.leanArm : S.drinkArm[st.near]; R.spr(s, s.x, s.y + d, oChair);
 		}
 		// heat coming off the asphalt and the roofs: rows slip a pixel sideways, the bands rising
 		function shimmer(t) {

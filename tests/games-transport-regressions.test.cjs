@@ -69,9 +69,9 @@ test('server3 remains required for Phrase Guess native replies', async () => {
         let receive, dispatched = 0;
         function Socket() { this.readyState=1; this.addEventListener=(_,fn)=>receive=fn; }
         Socket.CONNECTING=0; Socket.OPEN=1;
-        const c = {settings:{server2:true,server3:allowed}, isExtensionOn:true, reconnectionTimeoutDock:null,
+        const c = {window:{}, settings:{server2:true,server3:allowed}, isExtensionOn:true, reconnectionTimeoutDock:null,
             socketserverDock:false, serverURLDock:'ws://fixture', streamID:'fixture', WebSocket:Socket,
-            handleOverlayControlRequest:()=>false, processIncomingRequest:()=>dispatched++};
+            handleOverlayControlRequest:()=>false, handleEdgeTtsRequest:()=>false, processIncomingRequest:()=>dispatched++};
         vm.createContext(c); vm.runInContext(functions('background.js',['setupSocketDock']), c); c.setupSocketDock();
         await receive({data:JSON.stringify({action:'phraseGuessResponse',value:{type:'bot',chatname:'Bot',chatmessage:'fixture'}})});
         assert.equal(dispatched,allowed?1:0);

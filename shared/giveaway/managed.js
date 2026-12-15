@@ -13,6 +13,9 @@
         wheel.setTheme(resolveTheme(settings.theme));
         var stage = document.createElement('section');
         stage.className = 'giveaway-stage';
+        if (window.applyChatOverlayFont) applyChatOverlayFont(urlParams.get('fontfamily'), stage);
+        var fontSize = parseInt(urlParams.get('fontsize'), 10);
+        if (fontSize >= 8 && fontSize <= 100) stage.style.fontSize = fontSize + 'px';
         stage.setAttribute('aria-live', 'polite');
         var title = document.createElement('h1');
         title.textContent = urlParams.get('title') || 'Giveaway';
@@ -47,6 +50,16 @@
             if (syncCanvasSize()) wheel.rebuildNow();
         }
         window.addEventListener('resize', fitWheel);
+        if (mode === 'wheel' && (stage.style.fontFamily || stage.style.fontSize)) {
+            canvas.style.fontFamily = stage.style.fontFamily;
+            canvas.style.fontSize = stage.style.fontSize;
+            if (document.fonts && document.fonts.addEventListener) {
+                document.fonts.addEventListener('loadingdone', function () {
+                    fitWheel();
+                    wheel.invalidate();
+                });
+            }
+        }
         var lastDraw = null, lastRevision = -1, lastEpoch = null, lastGeneration = -1, animation = null, finishTimer = null, wheelFrame = null;
         function cancelReveal() {
             clearInterval(animation); clearTimeout(finishTimer);
@@ -74,15 +87,19 @@
             if (state.draw !== lastDraw) {
                 cancelReveal();
                 lastDraw = state.draw;
+                var showResult = function () {
+                    result.textContent = winner.name + ' wins!';
+                    if (newDraw && window.SSNSound) SSNSound.cue("champion");
+                };
                 if (!winner) result.textContent = 'Good luck!';
-                else if (!newDraw || mode === 'card' || window.matchMedia('(prefers-reduced-motion: reduce)').matches) result.textContent = winner.name + ' wins!';
+                else if (!newDraw || mode === 'card' || window.matchMedia('(prefers-reduced-motion: reduce)').matches) showResult();
                 else {
                     result.textContent = 'Drawing...';
                     var names = state.entrants.map(function(entry) { return entry.name; });
                     names.push(winner.name);
                     var index = 0;
                     if (mode === 'reel') animation = setInterval(function() { result.textContent = names[(index++) % names.length]; }, 85);
-                    finishTimer = setTimeout(function() { cancelReveal(); result.textContent = winner.name + ' wins!'; }, 3200);
+                    finishTimer = setTimeout(function() { cancelReveal(); showResult(); }, 3200);
                 }
             }
             if (mode === 'wheel') {

@@ -808,6 +808,7 @@
 				el.className = "so " + c.style;
 				void el.offsetWidth;
 				el.className = "so " + c.style + " on";
+				if (window.SSNSound) SSNSound.cue(c.playon === "raid" ? "champion" : "welcome", 1800);
 				var t = el.querySelector(".so-t");
 				SSO.fontsReady(illustrated ? fitSticker : function () { var room = (root.clientWidth || 1280) * 0.92; if (t.scrollWidth > room) { el.style.fontSize = Math.max(20, c.fontsize * room / t.scrollWidth) + "px"; } });
 				rain();
@@ -977,7 +978,10 @@
 			}
 			var i0;
 			if (c.mode === "always") { for (i0 = 0; i0 < c.amount; i0++) { insert(make(false)); } }
-			function burst() { for (var i = 0; i < c.amount && pieces.length < 900; i++) { insert(make(true)); } }
+			function burst() {
+				if (window.SSNSound) SSNSound.cue(null, 2000);
+				for (var i = 0; i < c.amount && pieces.length < 900; i++) { insert(make(true)); }
+			}
 			if (c.mode === "burst") {
 				burst();
 				setInterval(burst, Math.max(5, ctx && ctx.preview ? 8 : c.every) * 1000);
@@ -1067,7 +1071,13 @@
 							if (p.shape < 0.68) { g.fillRect(-p.s / 2, -p.s * 0.35, p.s, p.s * 0.7); }
 							else if (p.shape < 0.86) { g.beginPath(); g.arc(0, 0, p.s * 0.42, 0, 6.283); g.fill(); }
 							else { g.beginPath(); g.moveTo(-p.s * 0.5, p.s * 0.4); g.lineTo(p.s * 0.5, p.s * 0.4); g.lineTo(0, -p.s * 0.5); g.closePath(); g.fill(); }
-							if (fy > 0.9) { g.globalAlpha = p.a * (fy - 0.9) * 3.5; g.fillStyle = "#fff"; g.fillRect(-p.s / 2, -p.s * 0.35, p.s, p.s * 0.7); }
+							// The highlight follows the paper, including round and triangular pieces.
+							if (fy > .8) {
+								g.globalAlpha = p.a * (fy - .8) * 1.9;
+								g.fillStyle = "#fff";
+								if (p.shape < .68) { g.fillRect(-p.s / 2, -p.s * .35, p.s, p.s * .17); }
+								else { g.fill(); }
+							}
 						}
 					}
 				}

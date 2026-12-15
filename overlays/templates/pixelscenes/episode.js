@@ -647,8 +647,20 @@
 		A.solid(L, SKB, function (Q) { Q.ellipse(236, 153, 4, 3, 1); }, { hi: 1, lo: 1 });
 		L.px(233, 154, SKB[0]); L.px(234, 155, SKB[0]);
 		S.hug = P.sprite(L.trim());
-		// his other arm: hand in the popcorn, half way up, at his mouth
-		S.arm = [arm(P, [297, 134, 304, 150, 291, 160]), arm(P, [297, 134, 306, 146, 296, 136]), arm(P, [297, 134, 303, 136, 289, 120])];
+		// His wrist clears the rim of the bowl before turning in toward his lips.
+		var reach = [[304, 150, 291, 160], [306, 146, 296, 136], [303, 136, 289, 120], [303, 135, 287, 116]];
+		var steps = [8, 6, 2], section, step, u, a, b, sp;
+		S.arm = [];
+		for (section = 0; section < steps.length; section++) {
+			a = reach[section]; b = reach[section + 1];
+			for (step = section ? 1 : 0; step <= steps[section]; step++) {
+				u = step / steps[section];
+				sp = arm(P, [297, 134, a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u,
+					a[2] + (b[2] - a[2]) * u, a[3] + (b[3] - a[3]) * u]);
+				sp.reusePalette = section === 2 || (step > 0 && step < steps[section]);
+				S.arm.push(sp);
+			}
+		}
 		// the bowl on his lap
 		L = P.layer(268, 144, 40, 28);
 		A.solid(L, [0x6a2a20, 0xa8483a, 0xd87a5a], function (Q) { Q.poly([276, 160, 302, 160, 298, 167, 280, 167], 1); }, { hi: 1, lo: 1 });
@@ -658,10 +670,11 @@
 		S.bowl = P.sprite(L.trim());
 	}
 	function arm(P, pts) {
-		var L = P.layer(276, 108, 40, 62);
+		var L = P.layer(276, 108, 40, 62), sp;
 		A.limb(L, pts, 6.5, 5.2, HOOD);
 		A.solid(L, SKB, function (Q) { Q.ellipse(pts[4], pts[5], 3.2, 2.8, 1); }, { hi: 1, lo: 1 });
-		return P.sprite(L.trim());
+		sp = P.sprite(L.trim()); sp.tipX = Math.round(pts[4]) - 2; sp.tipY = Math.round(pts[5]) - 2;
+		return sp;
 	}
 	// the cat asleep on the arm of the couch, curled with its tail round its nose. breath: 1 = the back a pixel higher,
 	// ear: 1 = the near ear turned back
@@ -952,6 +965,7 @@
 		var phase = 0, bt = 0, idle = 6 + R.rnd() * 6, hold = 10, wig = R.every(4, 8), wiggle = 0;
 		// little things: blinks, popcorn, the cat
 		var blinkA = R.every(2.6, 6.5), blinkB = R.every(2.2, 5.5), shutA = 0, shutB = 0, pop = R.every(7, 13), popT = -1;
+		var kernel = R.col(0xfff0c8), kernelShade = R.col(0xe8cc8a);
 		var breath = 0, earDue = R.every(8, 18), ear = 0, tailDue = R.every(12, 24), tail = 0;
 		// now and then: a car passing below, a train across the view, far lightning, a plane, the phone, the sign
 		var carDue = R.every(9, 20), car = -1, carDir = 1, trainDue = R.every(28, 50), train = -1, trainDir = 1;
@@ -1094,8 +1108,16 @@
 			// his hand to the bowl and up to his mouth
 			if (popT < 0 && pop(dt)) { popT = 0; }
 			f = 0;
-			if (popT >= 0) { popT += dt; f = popT < 0.25 ? 1 : popT < 1.05 ? 2 : popT < 1.3 ? 1 : 0; if (popT > 1.3) { popT = -1; } }
+			if (popT >= 0) {
+				popT += dt;
+				f = Math.round((S.arm.length - 1) * ease(Math.min(popT / 0.5, (1.3 - popT) / 0.5)));
+				if (popT > 1.3) { popT = -1; }
+			}
 			R.spr(S.arm[f], S.arm[f].x, S.arm[f].y, oHand);
+			if (popT > 0 && popT < 0.56) {
+				R.px(S.arm[f].tipX, S.arm[f].tipY, oHand.table ? oHand.table[kernel] : kernel);
+				R.px(S.arm[f].tipX + 1, S.arm[f].tipY, oHand.table ? oHand.table[kernelShade] : kernelShade);
+			}
 			if (rc >= 0) { R.spr(S.reach[rc], S.reach[rc].x, S.reach[rc].y, oHand); }
 			steam.draw(dt);
 

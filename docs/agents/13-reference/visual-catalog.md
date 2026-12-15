@@ -6,6 +6,8 @@
 
 Find the design by its gallery name, preset or `t` value. Use the editor link to generate a browser source URL or download channel art. The implementation link opens the file that registers the template. The keys in each entry come from its editor fields. Overlays other than still images also accept `huecycle`, `scenes`, `replay`, `fadein`, `cycleshow`, `cyclehide`. See [the core registry](../../../overlays/core.js), [editor](../../../overlays/editor.js) and [viewer](../../../overlays/view.js) for field handling.
 
+[Sound options](../../../shared/overlay-audio.js) are shared by the editor and the [games gallery](../../games-gallery.html). Supported channels start off. Use `ssnsfx=1`, `ssnambience=1` and `ssnmusic=1` independently. Set their levels with `ssnsfxvol`, `ssnambiencevol` and `ssnmusicvol` (0 to 100). Leave `ssnambiencetrack` and `ssnmusictrack` empty to match the scene. Alerts with a clip selector use `sound` and `volume` instead, including `sound=` for silence.
+
 Browse all presets or choose a collection in [Overlay Studio](../../../overlays/). Backgrounds & worlds groups matching designs on one card. Choose a preset on the card, or turn off **Group matching designs** under **View options** to browse each preset separately. Under **Filters**, use the **SSN input** filter to find donation alerts, live chat, moments played by Multi-Alerts, or designs that run without SSN input. For a donation alert, enter a session ID, optional password and minimum USD value per donation in its editor.
 
 ### Banners & socials
@@ -175,10 +177,10 @@ Browse all presets or choose a collection in [Overlay Studio](../../../overlays/
 
 ### Clocks & timers
 
-**Clock** (`clock`) [Editor](../../../overlays/editor.html?t=clock) / [overlays/templates/time.js](../../../overlays/templates/time.js)
+**Clock** (`clock`) [Presets](../../../overlays/#type=clock) / [Editor](../../../overlays/editor.html?t=clock) / [time.js](../../../overlays/templates/time.js) / [clock-art.js](../../../overlays/templates/clock-art.js)
 
-- Controls `tz`, `style`, `h12`, `seconds`, `date`, `label`, `bg`, `bgopacity`, `fg`, `accent`, `radius`, `shadow`, `glow`, `font`, `fontsize`, `align`
-- Presets Simple digital, Big date clock, Analog, Flip cards, Neon local time
+- Controls `tz`, `style`, `h12`, `seconds`, `date`, `label`, `hourly`, `picture`, `image`, `strength`, `imagefit`, `imagey`, `boxwidth`, `boxheight`, `bg`, `bgopacity`, `fg`, `accent`, `radius`, `shadow`, `glow`, `font`, `fontsize`, `align`
+- Presets Simple digital, Big date clock, Analog, Flip cards, Neon local time, Violet date bar, Plain date line, Black date card, News desk, Metro LED, Pocket LCD, Station dial, Seconds ring, Alpine sunrise, After hours, Moonvault, Lucky cat, Cuckoo cottage, Rocket launch, Coin quest, Steam express
 
 **Countdown** (`countdown`) [Editor](../../../overlays/editor.html?t=countdown) / [overlays/templates/time.js](../../../overlays/templates/time.js)
 
@@ -324,7 +326,7 @@ Browse all presets or choose a collection in [Overlay Studio](../../../overlays/
 | [Acid Subway](../../../overlays/editor.html?t=liquidlight&scene=subway) | Ride a corkscrewing tunnel of enamel chevrons and jewel-coloured lamps. |
 | [Mercury Orchard](../../../overlays/editor.html?t=liquidlight&scene=mercury) | A chrome sculpture sheds and gathers silver droplets under a ringed planet. |
 | [Spore Choir](../../../overlays/editor.html?t=liquidlight&scene=grove) | Luna moths weave between blacklight mushrooms as spores fall from their gills. |
-| [Phosphor Loom](../../../overlays/editor.html?t=liquidlight&scene=loom) | Light chases along a braided knot as its ribbons twist through one another. |
+| [Phosphor Loom](../../../overlays/editor.html?t=liquidlight&scene=loom) | Braided light ribbons with an optional transparent background. |
 | [Paper Sun](../../../overlays/editor.html?t=liquidlight&scene=paper) | Birds cross a tangerine sun above rolling layers of striped printer's ink. |
 | [The Eye Electric](../../../overlays/editor.html?t=liquidlight&scene=mesmer) | Fly through a moth's folding wings, a spiral shell and a working shutter in a collection of 256 animated subjects. Choose the original three-scene film under Reel. |
 | [Nacre Drift](../../../overlays/editor.html?t=liquidlight&scene=nacre) | Drift through a winding pearl-lined tunnel. Amber and turquoise light slide over ridges etched with Julia-set spirals. |
@@ -340,7 +342,7 @@ Browse all presets or choose a collection in [Overlay Studio](../../../overlays/
 
 **8-bit 3D backgrounds** (`retro3d`) [Editor](../../../overlays/editor.html?t=retro3d) / [overlays/templates/retro3d.js](../../../overlays/templates/retro3d.js)
 
-- Controls `liveweather`, `place`, `scene`, `flyover`, `dungeon`, `canyon`, `vector`, `road`, `life`, `c1`, `c2`, `c3`, `speed`, `motion`, `pixels`, `tube`
+- Controls `liveweather`, `place`, `scene`, `flyover`, `dungeon`, `canyon`, `vector`, `road`, `life`, `c1`, `c2`, `c3`, `speed`, `motion`, `pixels`, `tube`, `fps`
 - Presets Flight over islands by local time, Flight over islands, sunny day, Flight over islands at sunset, Night flight, moon on the sea, Winter flight over snowy islands, Torch-lit dungeon walk, Mossy crypt, ghostly light, Ice cave walk, Fire halls of the dungeon, Canyon run at sunset, Canyon run at midday, Canyon by moonlight, Alien canyon, ringed sun, Neon vector ride, Green screen vector ride, Amber screen vector ride, Ice-blue vector space, ringed planet, Coast road at sunset, Night city drive, Desert road at noon, Snowy mountain pass, Old TV: pink dusk flight, big pixels, Old TV: teal midnight drive, big pixels
 
 **8-bit backgrounds** (`retro8`) [Editor](../../../overlays/editor.html?t=retro8) / [overlays/templates/retro8.js](../../../overlays/templates/retro8.js)
@@ -372,6 +374,29 @@ Browse all presets or choose a collection in [Overlay Studio](../../../overlays/
 
 - Presets include the original island, Starting soon and Be right back. Extend scenery fills widescreen, square and vertical sources around the original 4:3 frame. Turn it off for black borders. Set a break message or enable the original sounds. The story follows the local calendar and saves progress in the display browser.
 
+**Pixel field trips** ([how to play](../../chat-games.html#field-trips))
+
+Connect chat, show or hide viewer names and instructions, let the guide play during quiet spells, and set a break message, clock, countdown, weather, time of day, frame rate and canvas orientation.
+
+- [Lantern Lake](../../../overlays/editor.html?t=lanternlake) adjusts seconds to reel in with `reeltime`. [Presets](../../../overlays/#type=lanternlake) include Lantern Lake, Moonlight fishing, Snow over the pier, Fishing break, First cast, Lantern Lake vertical.
+- [Fossil Club](../../../overlays/editor.html?t=fossilclub) adjusts layers per column with `diglayers`. [Presets](../../../overlays/#type=fossilclub) include Fossil Club, Midnight excavation, Red rock canyon, Dig site break, Expedition starting soon, Pocket dig site.
+- [Shutter Safari](../../../overlays/editor.html?t=shuttersafari) adjusts seconds per photo with `snaptime`. [Presets](../../../overlays/#type=shuttersafari) include Shutter Safari, Winter wildlife, Night watch, Forest photo break, Rainforest starting soon, Shutter Safari vertical.
+
+**Groovy Intermission** ([editor](../../../overlays/editor.html?t=groovetrip), [presets](../../../overlays/#type=groovetrip))
+
+- Choose a scene or the whole trip, seconds per scene, flower wipe or dissolve, message, small print, lettering size, position and colour, clock or countdown, closing text, motion speed, gentle motion, visiting characters, paper grain, frame rate and canvas.
+- Presets include The whole trip BRB, Sunshine Freeway BRB, Bubblegum Bay BRB, Mushroom Moon BRB, Cosmic Bloom BRB, Five-minute flower break, Pocket flower power BRB, Sunshine starting soon, Moon garden intermission, Cosmic Bloom backdrop and Psychedelic road show.
+
+**Pixel Crossing** ([editor](../../../overlays/editor.html?t=pixelcrossing), [presets](../../../overlays/#type=pixelcrossing))
+
+- Choose the railway or ferry, local time or a timed cycle, weather and location, clock or countdown, closing text, caption size and position, colour, direction, speed, interval, detail, canvas and vehicle-only transparency.
+- Presets The Skyline Express, The Skyline Express BRB, Snowbound station, Sunset commuter, Firefly Ferry, Firefly Ferry starting soon, Firefly Ferry BRB, Morning mist on the lake, Commuter along the bottom.
+
+**Pixel Arrival** ([editor](../../../overlays/editor.html?t=pixelarrival), [presets](../../../overlays/#type=pixelarrival))
+
+- Choose a trigger, session, amount range or exact USD amount, train or ferry, name, caption, amount, colour, size, height, direction, canvas and duration.
+- Presets Tip train, New follower ferry, First ride, Bits on the river, Heart line, Share boat, Raid express.
+
 **Idle story screensavers** ([scenes](../../../overlays/templates/quiet-shifts.js))
 
 | Overlay | Setting | Editor |
@@ -383,7 +408,7 @@ Browse all presets or choose a collection in [Overlay Studio](../../../overlays/
 | The Rainhouse Botanist | Tend a rain-spattered glasshouse and discover what grows from a mystery seed. | [Open editor](../../../overlays/editor.html?t=rainhouse) |
 | The Starlight Projectionist | Run a rooftop picture house with hand-tinted films and unexpected guests. | [Open editor](../../../overlays/editor.html?t=starlightcinema) |
 
-Each has a scene-only, Starting soon and Be right back preset. Story discoveries carry over in the same display browser.
+Each has a scene-only, Starting soon and Be right back preset. Set the caption size, position and colour. Choose local time or a countdown with a closing message. Story discoveries carry over in the same display browser.
 
 **TMNT overlays** ([gallery](../../../overlays/index.html#q=TMNT), [scene code](../../../overlays/templates/tmnt.js))
 
@@ -400,18 +425,23 @@ Each overlay has pace, screen and canvas controls. The side-view scenes can rota
 
 **City backgrounds** (`city`) [Editor](../../../overlays/editor.html?t=city) / [overlays/templates/cityscapes.js](../../../overlays/templates/cityscapes.js)
 
-- Controls `place`, `scene`, `time`, `weather`, `c1`, `c2`, `c3`, `speed`, `detail`, `sharp`
-- Presets Neon megacity at night, Neon megacity in the rain, Neon megacity, teal and amber, Neon megacity in fog, Sunset across the bay, The bay at golden hour, The bay at dusk, The bay at pink dawn, Rainy street at night, Snowy street, red lanterns, Rooftop at dusk, Rooftop on a clear night, Pixel city night, Pixel city at sunset, Pixel city in the snow, Harbour at dawn, Harbour in the morning mist, Harbour at night
+- Controls `place`, `scene`, `time`, `weather`, `festival`, `dolphins`, `showers`, `c1`, `c2`, `c3`, `speed`, `detail`, `sharp`, `fps`
+- Presets Neon megacity at night, Neon megacity in the rain, Neon megacity, teal and amber, Neon megacity in fog, Sunset across the bay, The bay at golden hour, The bay at dusk, The bay at pink dawn, Rainy street at night, Snowy street, red lanterns, Rooftop at dusk, Rooftop on a clear night, Pixel city night, Pixel city at sunset, Pixel city in the snow, Harbour at dawn, Harbour in the morning mist, Harbour at night, Harbour fireworks, Dolphins at golden hour, Rooftop showers
 
 **Living places** (`habitats`) [Editor](../../../overlays/editor.html?t=habitats) / [overlays/templates/habitats.js](../../../overlays/templates/habitats.js)
 
-- Controls `scene`, `forest`, `pond`, `lava`, `world`, `life`, `c1`, `c2`, `c3`, `speed`, `sharp`
-- Presets Old forest, summer morning, Old forest, misty blue dawn, Old forest in golden autumn, Forest at night, fireflies, Koi pond on a bright day, Koi pond, evening lanterns, Koi pond in the rain, Koi pond in autumn, Night pond, glowing koi, Lava fields at night, Blue sulphur fire, Cooling lava field, bright cracks, Volcano at dusk, Blue planet rising, Ringed giant rising, Red desert world rising, Ice world rising, World of fire, seen from an asteroid
+- Controls `scene`, `forest`, `pond`, `lava`, `world`, `pondlength`, `pondrain`, `ducklings`, `daylength`, `showers`, `life`, `c1`, `c2`, `c3`, `speed`, `sharp`, `fps`
+- Presets Old forest, summer morning, Old forest, misty blue dawn, Old forest in golden autumn, Forest at night, fireflies, Koi pond on a bright day, Koi pond, evening lanterns, Koi pond in the rain, Koi pond in autumn, Night pond, glowing koi, Lava fields at night, Blue sulphur fire, Cooling lava field, bright cracks, Volcano at dusk, Blue planet rising, Ringed giant rising, Red desert world rising, Ice world rising, World of fire, seen from an asteroid, Old forest, day to night, Koi pond, day to night
 
 **Pixel dioramas** (`diorama`) [Editor](../../../overlays/editor.html?t=diorama) / [overlays/templates/stackworld.js](../../../overlays/templates/stackworld.js)
 
 - Controls `scene`, `time`, `turn`, `zoom`, `tilt`, `c1`, `c2`, `c3`, `transparent`, `life`, `sharp`
 - Presets Floating island village, Lighthouse rock at dusk, Neon night market, Castle keep at golden hour, Streamer's room at night, Campsite in the pines, Village by lamplight, Village at golden hour, Lighthouse on a bright day, Castle under the moon, Market at dusk, close up, The desk, close up, Corner decoration: island, no sky, Corner decoration: campfire, no sky
+
+**Listening scenes** (`listening`) [Editor](../../../overlays/editor.html?t=listening) / [overlays/templates/listening.js](../../../overlays/templates/listening.js)
+
+- Controls `scene`, `sync`, `bpm`, `strength`, `speed`, `fps`, `ssnmusic`, `ssnmusictrack`, `ssnmusicvol`, `ssnambience`, `ssnambiencetrack`, `ssnambiencevol`, `ssnsfx`, `ssnsfxvol`
+- Presets Spin cycle (Lo-fi beats), Lemon terrace (Bossa nova), Redline (Synthwave), First snow (Acoustic folk), Jellyfish lullaby (Dream pop), Island sound (Dub), Coast express (City pop), Blue hour (Jazz), Daisy chain (Indie folk), Rings of dawn (Space ambient), Rain garden (Piano), Painted desert (Post-rock), Extra credit (Chiptune), Between chapters (Classical), Side B (R&B), First lift (Melodic house), Lotus lantern (Meditation), Water tower (Hip-hop), Moon tide (Sleep), Polar lights (Orchestral), Maple tea (Acoustic guitar), Paris in pencil (Chamber pop), First take (Future soul), Morning miles (Dance), The herbarium (Chamber folk), One more post (Chillhop), Night train (Sleep), Ember blanket (Soft piano)
 
 **Quiet pixel scenes** (`pixelscenes`) [Editor](../../../overlays/editor.html?t=pixelscenes) / [overlays/templates/pixelscenes.js](../../../overlays/templates/pixelscenes.js)
 
@@ -598,6 +628,38 @@ Each overlay has pace, screen and canvas controls. The side-view scenes can rota
 - The gingerbread courier visits the giver's house. Each group of seven stargazers reveals a bear, Orion or a swan. Street lights and the atlas dial show progress toward the stream goal. Earlier streets and constellations return in rotation. Gifts stay in the display browser for 14 hours per SSN session. [Templates](../../../overlays/templates/seasonal-keepsakes.js)
 - Controls `session`, `password`, `major`, `subvalue`, `goalby`, `gifts`, `dollars`, `corner`.
 
+**[Like games & goals](../../../overlays/index.html#collection=activities&tags=likes)** / [templates](../../../overlays/templates/heart-games.js) / [supported sources](../../reactions-guide.html#games)
+
+Use `wording` to set the audience label. Custom wording supports `unitName`, `actionText` and `symbol` where shown. Community inputs use `source` for likes and reactions, `match` for a specific reaction and `activitySource` for follows and subscriptions. Milestone displays also support `startAt` and `firstTotal`.
+
+All like games support optional `ssnsfx` and `ssnsfxvol` for milestones, wins or changes of leader. Use Listen in Studio to preview a cue.
+
+| Design | Presets | Controls |
+| --- | --- | --- |
+| [Heart League](../../../overlays/editor.html?t=heartleague) (`heartleague`) | Heart League, Top three tappers, Like champion | `title`, `rows`, `latest`, `team` |
+| [Heart Express](../../../overlays/editor.html?t=heartexpress) (`heartexpress`) | Heart Express, Starlight Express | `count`, `goal`, `prize`, `sky` |
+| [Crystal Break](../../../overlays/editor.html?t=crystalbreak) (`crystalbreak`) | Crystal Break, Amethyst mystery, Fire opal scatter | `count`, `goal`, `title`, `meter`, `mineral`, `pattern`, `pieces` |
+| [Honey Jar Race](../../../overlays/editor.html?t=honeyjar) (`honeyjar`) | Honey Jar Race, Maple grove sprint | `count`, `goal`, `seconds`, `season` |
+| [Critter Cup](../../../overlays/editor.html?t=crittercup) (`crittercup`) | Critter Cup, Neon City rally | `goal`, `track`, `drivers` |
+| [Dragon Hatchery](../../../overlays/editor.html?t=dragonhatch) (`dragonhatch`) | Dragon Hatchery, Frost cavern | `count`, `goal`, `habitat`, `collection` |
+| [Peg Party](../../../overlays/editor.html?t=pegparty) (`pegparty`) | Peg Party, Cosmic marbles | `count`, `goal`, `machine` |
+| [Velvet Reveal](../../../overlays/editor.html?t=velvetreveal) (`velvetreveal`) | Velvet Reveal, Midnight premiere, Plum velvet | `count`, `goal`, `title`, `meter`, `fabric`, `opening` |
+| [Heart Reef](../../../overlays/editor.html?t=heartreef) (`heartreef`) | Heart Reef, Midnight lagoon | `goal`, `water`, `names` |
+| [Orbit Rush](../../../overlays/editor.html?t=orbitrush) (`orbitrush`) | Orbit Rush, Lava moon launch | `count`, `goal`, `coast`, `planet` |
+| [Dare Drop](../../../overlays/editor.html?t=daredrop) (`daredrop`) | Dare Drop, Chat picks | `count`, `goal`, `dares`, `hold`, `palette` |
+| [Snack Stack](../../../overlays/editor.html?t=snackstack) (`snackstack`) | Snack Stack, Pancake house | `count`, `goal`, `rush`, `menu` |
+| [Panda Climb](../../../overlays/editor.html?t=pandaclimb) (`pandaclimb`) | Panda Climb, Cherry blossom climb, Room for chat | `count`, `goal`, `prize`, `side`, `high`, `season` |
+| [Moonlit Gate](../../../overlays/editor.html?t=moonlitgate) (`moonlitgate`) | Moonlit Gate, Sunstone doors | `count`, `goal`, `title`, `glass`, `unlock` |
+| [Crown Rush](../../../overlays/editor.html?t=crownrush) (`crownrush`) | Crown Rush, Emerald crown | `seconds`, `court`, `rivals` |
+| [Penny Drop](../../../overlays/editor.html?t=pennyrain) (`pennyrain`) | Penny Drop, 160K giveaway | `count`, `goal`, `prize`, `coin`, `metal` |
+| [Prize Ladder](../../../overlays/editor.html?t=prizeladder) (`prizeladder`) | Prize Ladder, Boardwalk tickets | `count`, `steps`, `side`, `venue` |
+| [Spark Sprint](../../../overlays/editor.html?t=sparksprint) (`sparksprint`) | Spark Sprint, Solar flare | `count`, `goal`, `seconds`, `prize`, `neon` |
+| [Balloon Parade](../../../overlays/editor.html?t=balloonparade) (`balloonparade`) | Balloon Parade, Blue hour | `count`, `goal`, `names`, `prize`, `sky` |
+| [Follow Garden](../../../overlays/editor.html?t=followgarden) (`followgarden`) | Follow Garden, Cosmos club | `count`, `goal`, `names`, `prize`, `bloom` |
+| [Lucky Lines](../../../overlays/editor.html?t=luckylines) (`luckylines`) | Lucky Lines, Mint chip bingo | `count`, `goal`, `ink`, `prize` |
+
+All accept `session`, `password`, `source`, `save` and `run`. Use a new run name to start over. Heart Express, Crystal Break, Dragon Hatchery, Peg Party, Velvet Reveal, Snack Stack, Panda Climb and Moonlit Gate also accept `count=support` for paid contributions.
+
 **The Giving Tree** (`givingtree`) [Editor](../../../overlays/editor.html?t=givingtree) / [template](../../../overlays/templates/giving-tree.js)
 
 - Add the display link as a 360 x 448 OBS Browser Source. Tips, Bits, subs and gifts hang named glass baubles. Gifts worth US$5 hang portrait lockets, and gifts worth US$25 also leave a wrapped present. Set both thresholds and the value to use for unpriced subscriptions in the editor.
@@ -616,7 +678,11 @@ Each overlay has pace, screen and canvas controls. The side-view scenes can rota
 
 **Flying donuts** (`donuttoss`) [Editor](../../../overlays/editor.html?t=donuttoss) / [scene](../../../overlays/templates/impacts.js)
 
-- Presets Pink sprinkle barrage, Chocolate donut toss and Mixed box. Set a minimum donation and choose whether to show the donor and amount.
+- Presets Pink sprinkle barrage, Chocolate donut toss and Mixed box. Choose an exact or minimum donation and whether to show the donor and amount.
+
+**Illustrated donation animations** [UFO cattle call](../../../overlays/editor.html?t=ufopickup), [Cookie heist](../../../overlays/editor.html?t=cookieheist), [Popcorn panic](../../../overlays/editor.html?t=popcornpanic), [Kraken ink](../../../overlays/editor.html?t=krakenink), [Cuckoo call](../../../overlays/editor.html?t=cuckoocall), [Potion spill](../../../overlays/editor.html?t=potionspill), [Arcade prize claw](../../../overlays/editor.html?t=prizeclaw), [Piñata party](../../../overlays/editor.html?t=pinataparty). [Scenes](../../../overlays/templates/donation-effects.js)
+
+**Holiday donation alerts** [Nutcracker drumroll](../../../overlays/editor.html?t=nutcrackerdrum), [North Pole parcel express](../../../overlays/editor.html?t=northpoleparcel), [Midnight ball drop](../../../overlays/editor.html?t=midnightspire), [Penguin's midnight toast](../../../overlays/editor.html?t=penguintoast), [Frostbite mimic](../../../overlays/editor.html?t=frostmimic). [Scenes](../../../overlays/templates/holiday-donations.js)
 
 **Tomato splat** (`tomatosplat`) and **Breaking glass** (`glassbreak`) [Flying tomatoes](../../../overlays/editor.html?t=tomatosplat) / [Shop window shatter](../../../overlays/editor.html?t=glassbreak) / [scenes](../../../overlays/templates/impacts.js)
 
@@ -640,8 +706,8 @@ Each overlay has pace, screen and canvas controls. The side-view scenes can rota
 
 **Likes & shares: sticker pop** (`stickerpop`) [Editor](../../../overlays/editor.html?t=stickerpop) / [overlays/templates/thanks.js](../../../overlays/templates/thanks.js)
 
-- Controls `name`, `label`, `art`, `color`, `pos`, `size`, `dim`, `canvas`, `font`, `namesize`, `onload`, `onshow`, `every`, `length`, `sound`, `volume`
-- Presets Heart for a like, Thumbs-up, bottom left, Share arrow, top middle, First message bubble, Paw print, bottom right, Wave hello (vertical)
+- Controls `playon`, `session`, `password`, `name`, `label`, `art`, `color`, `pos`, `size`, `dim`, `canvas`, `font`, `namesize`, `onload`, `onshow`, `every`, `length`, `sound`, `volume`
+- Presets Heart for a like, Thumbs-up, bottom left, Share arrow, top middle, First message bubble, Paw print, bottom right, Wave hello (vertical), Live like heart, Live share arrow
 
 **Mega moment: dragon flyby** (`dragon`) [Editor](../../../overlays/editor.html?t=dragon) / [overlays/templates/megafx.js](../../../overlays/templates/megafx.js)
 
@@ -968,6 +1034,14 @@ These scripts load with the gallery and provide helpers, presets, tags or effect
 - [overlays/templates/winter.js](../../../overlays/templates/winter.js)
 - [overlays/templates/winterscenes.js](../../../overlays/templates/winterscenes.js)
 
+## Reactions Overlay
+
+Choose a **Like style** beside the preview. The choices are Classic hearts, Pixel hearts, Emoji mix, Platform reaction, Neon hearts, Bubble hearts, Comic pop and Gold stars. Use **Quantity** for a single icon or burst and **Direction** to rise or fall. Use **Minimum likes per combo** to release the effect when a TikTok viewer reaches the selected number of taps. Ten seconds between batches starts a new combo. [Reactions Overlay](../../../reactions.html)
+
+Select **Left corner** or **Right corner** under **Align reactions to** for a fixed launch point. **Rise** starts at the bottom and **Fall** starts at the top. Open **Test source reactions** to compare examples from TikTok, YouTube Live, Zoom, eBay Live, MeetMe and Instagram. [Reactions guide](../../reactions-guide.html)
+
+In **Viewer Count & Chat Activity**, choose **Like counter** to show platform totals alone or beside viewers. [Viewer Count overlay](../../../hype.html)
+
 ## Animated Multi-Alerts presets
 
 Choose a preset for each alert type in the Multi-Stream Alert Box. [Browse the animated alert gallery](../../overlay-gallery.html?search=animated%20alert).
@@ -983,6 +1057,21 @@ Choose a preset for each alert type in the Multi-Stream Alert Box. [Browse the a
 | Pinball | `pinball` | The name bounces as a chrome ball ricochets between two illuminated bumpers. |
 | Koi Pond | `koi-pond` | A brushstroke reveals the message while a watercolor koi swims beneath the name. |
 
+## Illustrated Featured Chat and alert packs
+
+In Multi-Stream Alert Box, [Choose alert pack](../../alert-effects.html#packs) pairs animated stickers with sounds for follows, subscriptions, donations, Bits and raids. Use `alertpack=honey-rush`, `alertpack=treasure-crit` or `alertpack=moon-express` with `&beep` for sound. The picker saves custom pairs and the larger donation threshold in the OBS link.
+
+Choose a pack in Featured Chat or use its per-event artwork in Multi-Alerts. [Preview all six packs](../../overlay-gallery.html?search=illustrated%20theme%20pack).
+
+| Preset | URL style value | Alert artwork |
+| --- | --- | --- |
+| Riff Riot | `riff-riot` | Backstage passes, gold records and a wall of speakers. |
+| Kraken Call | `kraken-call` | A captain for follows, a treasure coin for tips and a pirate ship for raids. |
+| Treasure Crit | `treasure-crit` | Heart potions, loot bags and a twenty-sided die. |
+| Moon Express | `moon-express` | Heart satellites, orbiting gold and a fleet of flying saucers. |
+| Honey Rush | `honey-rush` | A queen bee for subscribers, honey jars for tips and a buzzing swarm for raids. |
+| Phantom Waltz | `phantom-waltz` | Spectral lockets, masquerade masks and a candlelit finale. |
+
 ## Games and themes
 
 The game name, category and chat example come from [the games catalog](../../../games/catalog.js). The scripts column lists local JavaScript in the same collection loaded directly by the page. The options column shows literal URL keys in that page or those scripts read through the URL parser or arcade option helpers. Shared session and transport options are described in [parameters.md](../../../parameters.md).
@@ -991,6 +1080,21 @@ The game name, category and chat example come from [the games catalog](../../../
 
 | Name and page | Category / chat example | Local scripts | URL keys |
 | --- | --- | --- | --- |
+| Lantern Lake / [games/lanternlake.html](../../../games/lanternlake.html) | Cooperative (!cast 1, !cast 2 or !cast 3) | [field-trip.js](../../../games/field-trip.js), [lanternlake.js](../../../overlays/templates/lanternlake.js) | `reeltime`, `demo`, `fps`, `calm`, `idleplay`, `session`, `password` |
+| Fossil Club / [games/fossilclub.html](../../../games/fossilclub.html) | Cooperative (!dig 1 to !dig 5) | [field-trip.js](../../../games/field-trip.js), [fossilclub.js](../../../overlays/templates/fossilclub.js) | `diglayers`, `demo`, `fps`, `calm`, `idleplay`, `session`, `password` |
+| Shutter Safari / [games/shuttersafari.html](../../../games/shuttersafari.html) | Cooperative (!snap 1, !snap 2 or !snap 3) | [field-trip.js](../../../games/field-trip.js), [shuttersafari.js](../../../overlays/templates/shuttersafari.js) | `snaptime`, `demo`, `fps`, `calm`, `idleplay`, `session`, `password` |
+| Turbo Bluff / [games/turbobluff.html](../../../games/turbobluff.html) | Party (!lane 1, !lane 2 or !lane 3) | [season.js](../../../games/season.js), [arcade-kit.js](../../../games/arcade-kit.js), [arcade-display.js](../../../games/arcade-display.js), [retro-arcade.js](../../../games/retro-arcade.js), [turbobluff.js](../../../games/turbobluff.js) | `align`, `calm`, `demo`, `fps`, `hidetype`, `lanevote`, `membersonly`, `onlytype`, `quality`, `scale`, `season`, `session` |
+| Echo Keep / [games/echokeep.html](../../../games/echokeep.html) | Cooperative (!run UURR (up, down, left, right)) | [season.js](../../../games/season.js), [arcade-kit.js](../../../games/arcade-kit.js), [arcade-display.js](../../../games/arcade-display.js), [retro-arcade.js](../../../games/retro-arcade.js), [echokeep.js](../../../games/echokeep.js) | `align`, `calm`, `casttime`, `demo`, `fps`, `hidetype`, `membersonly`, `onlytype`, `quality`, `scale`, `season`, `session` |
+| Honeycomb Pinball / [games/honeycomb.html](../../../games/honeycomb.html) | Party (!grow B2) | [season.js](../../../games/season.js), [arcade-kit.js](../../../games/arcade-kit.js), [arcade-display.js](../../../games/arcade-display.js), [retro-arcade.js](../../../games/retro-arcade.js), [honeycomb.js](../../../games/honeycomb.js) | `align`, `calm`, `demo`, `fps`, `hidetype`, `membersonly`, `onlytype`, `quality`, `scale`, `season`, `session`, `tabletime` |
+| Vowel Vault / [games/vowelvault.html](../../../games/vowelvault.html) | Puzzle (Type the complete answer) | [break-puzzles.js](../../../games/break-puzzles.js), [arcade-kit.js](../../../games/arcade-kit.js), [arcade-display.js](../../../games/arcade-display.js), [quiz-clues.js](../../../games/quiz-clues.js) | `align`, `calm`, `demo`, `fps`, `hidetype`, `membersonly`, `onlytype`, `scale`, `season`, `session`, `turn` |
+| Link Word / [games/linkword.html](../../../games/linkword.html) | Puzzle (Type the missing word) | [break-puzzles.js](../../../games/break-puzzles.js), [arcade-kit.js](../../../games/arcade-kit.js), [arcade-display.js](../../../games/arcade-display.js) | `align`, `calm`, `demo`, `fps`, `hidetype`, `membersonly`, `onlytype`, `scale`, `season`, `session`, `turn` |
+| Mirror Flip / [games/mirrorflip.html](../../../games/mirrorflip.html) | Puzzle (Type the tile number) | [break-puzzles.js](../../../games/break-puzzles.js), [arcade-kit.js](../../../games/arcade-kit.js), [arcade-display.js](../../../games/arcade-display.js) | `align`, `calm`, `demo`, `fps`, `hidetype`, `membersonly`, `onlytype`, `scale`, `season`, `session`, `turn` |
+| Wire Trail / [games/wiretrail.html](../../../games/wiretrail.html) | Puzzle (Type the socket number) | [break-puzzles.js](../../../games/break-puzzles.js), [arcade-kit.js](../../../games/arcade-kit.js), [arcade-display.js](../../../games/arcade-display.js) | `align`, `calm`, `demo`, `fps`, `hidetype`, `membersonly`, `onlytype`, `scale`, `season`, `session`, `turn` |
+| Gem Math / [games/gemmath.html](../../../games/gemmath.html) | Puzzle (Type the total) | [break-puzzles.js](../../../games/break-puzzles.js), [arcade-kit.js](../../../games/arcade-kit.js), [arcade-display.js](../../../games/arcade-display.js) | `align`, `calm`, `demo`, `fps`, `hidetype`, `membersonly`, `onlytype`, `scale`, `season`, `session`, `turn` |
+| Lantern Lift / [games/lanternlift.html](../../../games/lanternlift.html) | Party (Chat or type !rise during an updraft) | [chat-races.js](../../../games/chat-races.js), [arcade-kit.js](../../../games/arcade-kit.js), [arcade-display.js](../../../games/arcade-display.js) | `align`, `calm`, `demo`, `fps`, `goal`, `hidetype`, `membersonly`, `onlytype`, `scale`, `season`, `session`, `heat` |
+| Reef Rush / [games/reefrush.html](../../../games/reefrush.html) | Party (Chat or type !dive or !surface) | [chat-races.js](../../../games/chat-races.js), [arcade-kit.js](../../../games/arcade-kit.js), [arcade-display.js](../../../games/arcade-display.js) | `align`, `calm`, `demo`, `fps`, `goal`, `hidetype`, `membersonly`, `onlytype`, `scale`, `season`, `session`, `heat` |
+| Switchback Sprint / [games/skiweave.html](../../../games/skiweave.html) | Party (Chat or type !left or !right) | [chat-races.js](../../../games/chat-races.js), [arcade-kit.js](../../../games/arcade-kit.js), [arcade-display.js](../../../games/arcade-display.js) | `align`, `calm`, `demo`, `fps`, `goal`, `hidetype`, `membersonly`, `onlytype`, `scale`, `season`, `session`, `heat` |
+| Orbit Dash / [games/orbitdash.html](../../../games/orbitdash.html) | Party (Chat or type !boost when ready) | [chat-races.js](../../../games/chat-races.js), [arcade-kit.js](../../../games/arcade-kit.js), [arcade-display.js](../../../games/arcade-display.js) | `align`, `calm`, `demo`, `fps`, `goal`, `hidetype`, `membersonly`, `onlytype`, `scale`, `season`, `session`, `heat` |
 | Counterweight / [games/counterweight.html](../../../games/counterweight.html) | Puzzle (1 to 4) | [season.js](../../../games/season.js), [arcade-kit.js](../../../games/arcade-kit.js), [arcade-display.js](../../../games/arcade-display.js), [tabletop.js](../../../games/tabletop.js), [counterweight.js](../../../games/counterweight.js) | `align`, `calm`, `demo`, `fps`, `hidetype`, `id`, `membersonly`, `onlytype`, `password`, `quality`, `room`, `s`, `scale`, `season`, `session`, `showonlymembers`, `subsonly`, `turn` |
 | Signal Box / [games/signalbox.html](../../../games/signalbox.html) | Cooperative (1 or 2 to switch, 3 to dispatch) | [season.js](../../../games/season.js), [arcade-kit.js](../../../games/arcade-kit.js), [arcade-display.js](../../../games/arcade-display.js), [tabletop.js](../../../games/tabletop.js), [signalbox.js](../../../games/signalbox.js) | `align`, `calm`, `demo`, `fps`, `hidetype`, `id`, `membersonly`, `onlytype`, `password`, `quality`, `room`, `s`, `scale`, `season`, `session`, `showonlymembers`, `subsonly`, `turn` |
 | Shadow Theatre / [games/shadowtheatre.html](../../../games/shadowtheatre.html) | Puzzle (1 to 3) | [season.js](../../../games/season.js), [arcade-kit.js](../../../games/arcade-kit.js), [arcade-display.js](../../../games/arcade-display.js), [tabletop.js](../../../games/tabletop.js), [shadowtheatre.js](../../../games/shadowtheatre.js) | `align`, `calm`, `demo`, `fps`, `hidetype`, `id`, `membersonly`, `onlytype`, `password`, `quality`, `room`, `s`, `scale`, `season`, `session`, `showonlymembers`, `subsonly`, `turn` |
@@ -1024,7 +1128,8 @@ The game name, category and chat example come from [the games catalog](../../../
 | Chicken Royale / [games/chickenroyale.html](../../../games/chickenroyale.html) | Party (!join) |  | `autojoin`, `chroma`, `darkmode`, `demo`, `jointime`, `lanonly`, `maxplayers`, `password`, `room`, `server`, `server2`, `server3`, `session`, `transparent`, `v` |
 | Christmas Mouse / [games/christmasmouse.html](../../../games/christmasmouse.html) | Show (!visit) | [arcade-kit.js](../../../games/arcade-kit.js), [seasonal-visitors.js](../../../games/seasonal-visitors.js) | `align`, `calm`, `demo`, `fps`, `id`, `interval`, `membersonly`, `password`, `quality`, `room`, `s`, `scale`, `session`, `showonlymembers`, `subsonly` |
 | Claw Machine / [games/clawmachine.html](../../../games/clawmachine.html) | Party (!join or 1 to 4) | [season.js](../../../games/season.js), [arcade-kit.js](../../../games/arcade-kit.js), [arcade-display.js](../../../games/arcade-display.js), [clawmachine.js](../../../games/clawmachine.js) | `align`, `calm`, `demo`, `fps`, `hidetype`, `id`, `membersonly`, `onlytype`, `password`, `quality`, `room`, `s`, `scale`, `season`, `session`, `showonlymembers`, `subsonly`, `turn` |
-| Cliff Climb / [games/cliffclimb.html](../../../games/cliffclimb.html) | Party (Say anything in chat) | [season.js](../../../games/season.js), [arcade-kit.js](../../../games/arcade-kit.js), [cliffclimb.js](../../../games/cliffclimb.js) | `align`, `calm`, `chroma`, `command`, `demo`, `fps`, `gap`, `goal`, `id`, `membersonly`, `password`, `quality`, `room`, `s`, `scale`, `season`, `session`, `showonlymembers`, `subsonly` |
+| Clue Drop / [games/cluedrop.html](../../../games/cluedrop.html) | Puzzle (Type the answer in chat) | [season.js](../../../games/season.js), [arcade-kit.js](../../../games/arcade-kit.js), [quiz-clues.js](../../../games/quiz-clues.js), [quiz-view.js](../../../games/quiz-view.js), [quiz-kit.js](../../../games/quiz-kit.js), [cluedrop.js](../../../games/cluedrop.js) | `align`, `board`, `calm`, `chroma`, `custom`, `demo`, `fps`, `grace`, `id`, `letters`, `level`, `membersonly`, `pack`, `password`, `quality`, `questions`, `room`, `rounds`, `s`, `scale`, `season`, `session`, `showonlymembers`, `subsonly`, `time`, `topic` |
+| Cliff Climb / [games/cliffclimb.html](../../../games/cliffclimb.html) | Party (Say anything in chat) | [season.js](../../../games/season.js), [arcade-kit.js](../../../games/arcade-kit.js), [cliffclimb.js](../../../games/cliffclimb.js) | `align`, `calm`, `chroma`, `command`, `demo`, `fps`, `gap`, `goal`, `hopcooldown`, `id`, `membersonly`, `password`, `quality`, `room`, `s`, `scale`, `season`, `session`, `showonlymembers`, `subsonly` |
 | Color Symphony / [games/colorsymphony.html](../../../games/colorsymphony.html) | Creative (red blue green) |  | `chroma`, `darkmode`, `demo`, `password`, `room`, `session`, `transparent` |
 | Color Wars / [games/colorwars.html](../../../games/colorwars.html) | Teams (!red) |  | `demo`, `password`, `session`, `transparent` |
 | Comet Rally / [games/cometrally.html](../../../games/cometrally.html) | Teams (!boost) | [ambient-engine.js](../../../games/ambient-engine.js), [ambient-page.js](../../../games/ambient-page.js) | `chroma`, `demo`, `fullscreen`, `id`, `membersonly`, `password`, `room`, `s`, `session`, `showonlymembers`, `subsonly` |
@@ -1036,6 +1141,7 @@ The game name, category and chat example come from [the games catalog](../../../
 | Derby / [games/derby.html](../../../games/derby.html) | Points (!bet 50 3) | [season.js](../../../games/season.js), [arcade-kit.js](../../../games/arcade-kit.js), [points-kit.js](../../../games/points-kit.js), [derby.js](../../../games/derby.js) | `align`, `calm`, `chroma`, `demo`, `fps`, `giveaway`, `id`, `localserver`, `membersonly`, `password`, `quality`, `room`, `s`, `scale`, `season`, `server`, `server2`, `session`, `showonlymembers`, `subsonly` |
 | Duels / [games/duel.html](../../../games/duel.html) | Points (!duel @name 50) | [season.js](../../../games/season.js), [arcade-kit.js](../../../games/arcade-kit.js), [points-kit.js](../../../games/points-kit.js), [duel.js](../../../games/duel.js) | `align`, `calm`, `chroma`, `demo`, `fps`, `giveaway`, `id`, `localserver`, `membersonly`, `password`, `quality`, `room`, `s`, `scale`, `season`, `server`, `server2`, `session`, `showonlymembers`, `subsonly` |
 | Don't Wake the Dragon / [games/dontwakethedragon.html](../../../games/dontwakethedragon.html) | Party (grab or leave) | [season.js](../../../games/season.js), [arcade-kit.js](../../../games/arcade-kit.js), [arcade-display.js](../../../games/arcade-display.js), [dontwakethedragon.js](../../../games/dontwakethedragon.js) | `align`, `calm`, `demo`, `fps`, `hidetype`, `id`, `membersonly`, `onlytype`, `password`, `quality`, `room`, `s`, `scale`, `season`, `session`, `showonlymembers`, `subsonly`, `turn` |
+| Emoji Charades / [games/emojicharades.html](../../../games/emojicharades.html) | Puzzle (Type the answer in chat) | [season.js](../../../games/season.js), [arcade-kit.js](../../../games/arcade-kit.js), [quiz-emoji.js](../../../games/quiz-emoji.js), [quiz-view.js](../../../games/quiz-view.js), [quiz-kit.js](../../../games/quiz-kit.js), [emojicharades.js](../../../games/emojicharades.js) | `align`, `board`, `calm`, `chroma`, `custom`, `demo`, `fps`, `grace`, `id`, `letters`, `level`, `membersonly`, `pack`, `password`, `quality`, `questions`, `room`, `rounds`, `s`, `scale`, `season`, `session`, `showonlymembers`, `subsonly`, `time`, `topic` |
 | Emoji Rain / [games/emojirain.html](../../../games/emojirain.html) | Creative (Use emojis in chat) |  | `chroma`, `darkmode`, `demo`, `password`, `room`, `session`, `transparent` |
 | Emoji Tower / [games/emojitower.html](../../../games/emojitower.html) | Cooperative (!drop) |  | `demo`, `password`, `session`, `transparent` |
 | Encore / [games/encore.html](../../../games/encore.html) | Show (Say anything in chat) | [season.js](../../../games/season.js), [arcade-kit.js](../../../games/arcade-kit.js), [encore.js](../../../games/encore.js) | `align`, `calm`, `chroma`, `crowd`, `demo`, `fps`, `id`, `membersonly`, `password`, `quality`, `room`, `s`, `scale`, `season`, `session`, `showonlymembers`, `subsonly` |
@@ -1062,10 +1168,12 @@ The game name, category and chat example come from [the games catalog](../../../
 | Peg Drop / [games/pegdrop.html](../../../games/pegdrop.html) | Party (!drop) | [season.js](../../../games/season.js), [arcade-kit.js](../../../games/arcade-kit.js), [pegdrop.js](../../../games/pegdrop.js) | `align`, `calm`, `chroma`, `command`, `demo`, `fps`, `id`, `membersonly`, `password`, `quality`, `room`, `round`, `s`, `scale`, `season`, `session`, `showonlymembers`, `subsonly` |
 | Pet Race / [games/petrace.html](../../../games/petrace.html) | Party (!join dog) |  | `demo`, `password`, `session`, `transparent` |
 | Phrase Guess / [games/phraseguess.html](../../../games/phraseguess.html) | Private host tool (viewers guess in chat) |  | `demo`, `localserver`, `password`, `server`, `server2`, `session` |
+| Pixel Pals / [games/pixelpals.html](../../../games/pixelpals.html) | Creative ([8-bit](../../pixel-pals.html), [Poly 64](../../pixel-pals.html?theme=poly64), [Nintendo NES](../../pixel-pals.html?theme=nes), [Nintendo 64](../../pixel-pals.html?theme=n64), [Crossover Arcade](../../pixel-pals.html?theme=crossover)) | [pixelpals.js](../../../games/pixelpals.js), [pixelpals-art.js](../../../games/pixelpals-art.js), [pixelpals-64.js](../../../games/pixelpals-64.js), [pixelpals-console.js](../../../games/pixelpals-console.js), [pixelpals-crossover.js](../../../games/pixelpals-crossover.js), [pixelpals-adventure.js](../../../games/pixelpals-adventure.js), [crowd-kit.js](../../../games/crowd-kit.js), [crowd-access.js](../../../games/crowd-access.js), [arcade-kit.js](../../../games/arcade-kit.js) | `theme`, `demo`, `session`, `password`, `crowd`, `idle`, `max`, `names`, `scale`, `street`, `noauto`, `sprites`, `palpack`, `palscene`, `palplatforms`, `palspeed`, `palbottom`, `palbubbles`, `palicons`, `palink`, `paltip`, `palpower`, `palrewards`, `palcommands`, `palcast`, `palfavorites`, `palentrance`, `palfps`, `calm`, `onlytype`, `hidetype`, `membersonly`, `chroma`, `fps`, `quality` |
 | Pixel Battle / [games/pixelbattle.html](../../../games/pixelbattle.html) | Creative (red 3 4) |  | `chroma`, `darkmode`, `demo`, `password`, `room`, `session`, `transparent` |
 | Winners' Podium / [games/podium.html](../../../games/podium.html) | Show (!stars) | [season.js](../../../games/season.js), [arcade-kit.js](../../../games/arcade-kit.js), [podium.js](../../../games/podium.js) | `align`, `calm`, `chroma`, `demo`, `fps`, `id`, `membersonly`, `password`, `quality`, `room`, `s`, `scale`, `season`, `session`, `showonlymembers`, `subsonly`, `top` |
 | Predictions / [games/predictions.html](../../../games/predictions.html) | Points (!bet 50 1) | [season.js](../../../games/season.js), [arcade-kit.js](../../../games/arcade-kit.js), [points-kit.js](../../../games/points-kit.js), [predictions.js](../../../games/predictions.js) | `align`, `calm`, `chroma`, `demo`, `fps`, `giveaway`, `id`, `localserver`, `membersonly`, `password`, `quality`, `room`, `s`, `scale`, `season`, `server`, `server2`, `session`, `showonlymembers`, `subsonly` |
 | Quake City / [games/quakecity.html](../../../games/quakecity.html) | Hype (Say anything in chat) | [hype-engine.js](../../../games/hype-engine.js), [hype-page.js](../../../games/hype-page.js) | `align`, `chroma`, `demo`, `id`, `membersonly`, `password`, `position`, `room`, `s`, `sensitivity`, `session`, `showonlymembers`, `side`, `size`, `skin`, `style`, `subsonly`, `theme` |
+| Quiz Night / [games/quiznight.html](../../../games/quiznight.html) | Puzzle (Type the answer in chat) | [season.js](../../../games/season.js), [arcade-kit.js](../../../games/arcade-kit.js), [quiz-clues.js](../../../games/quiz-clues.js), [quiz-emoji.js](../../../games/quiz-emoji.js), [quiz-flags.js](../../../games/quiz-flags.js), [quiz-view.js](../../../games/quiz-view.js), [quiz-kit.js](../../../games/quiz-kit.js), [quiznight.js](../../../games/quiznight.js) | `align`, `board`, `calm`, `chroma`, `custom`, `demo`, `fps`, `grace`, `id`, `letters`, `level`, `membersonly`, `pack`, `password`, `quality`, `questions`, `room`, `rounds`, `s`, `scale`, `season`, `session`, `showonlymembers`, `style`, `subsonly`, `time`, `topic` |
 | Quick Call / [games/quickcall.html](../../../games/quickcall.html) | Party (!quick) | [quickcall-engine.js](../../../games/quickcall-engine.js), [fit-card.js](../../../games/fit-card.js), [quickcall.js](../../../games/quickcall.js) | `align`, `chroma`, `demo`, `id`, `membersonly`, `password`, `room`, `s`, `scale`, `session`, `showonlymembers`, `subsonly` |
 | Red Light, Green Light / [games/redlightgreenlight.html](../../../games/redlightgreenlight.html) | Party (Say anything in chat) | [season.js](../../../games/season.js), [arcade-kit.js](../../../games/arcade-kit.js), [redlightgreenlight.js](../../../games/redlightgreenlight.js) | `align`, `back`, `calm`, `chroma`, `command`, `demo`, `fps`, `goal`, `grace`, `green`, `id`, `max`, `membersonly`, `password`, `quality`, `red`, `room`, `s`, `scale`, `season`, `session`, `showonlymembers`, `subsonly` |
 | Rhythm Pulse / [games/rhythmpulse.html](../../../games/rhythmpulse.html) | Creative (kick snare boom) |  | `chroma`, `darkmode`, `demo`, `password`, `room`, `session`, `transparent`, `volume` |
@@ -1076,6 +1184,7 @@ The game name, category and chat example come from [the games catalog](../../../
 | Signal Lock / [games/signallock.html](../../../games/signallock.html) | Puzzle (!code 1234) | [audience-engine.js](../../../games/audience-engine.js), [fit-card.js](../../../games/fit-card.js), [audience-page.js](../../../games/audience-page.js) | `align`, `chroma`, `demo`, `id`, `managed`, `membersonly`, `password`, `room`, `s`, `scale`, `session`, `showonlymembers`, `subsonly`, `title`, `transparent` |
 | Sky Drop / [games/skydrop.html](../../../games/skydrop.html) | Party (!jump) | [season.js](../../../games/season.js), [arcade-kit.js](../../../games/arcade-kit.js), [skydrop.js](../../../games/skydrop.js) | `align`, `calm`, `chroma`, `demo`, `fps`, `id`, `membersonly`, `password`, `quality`, `room`, `round`, `s`, `scale`, `season`, `session`, `showonlymembers`, `subsonly` |
 | Slots / [games/slots.html](../../../games/slots.html) | Points (!spin 10) | [season.js](../../../games/season.js), [arcade-kit.js](../../../games/arcade-kit.js), [points-kit.js](../../../games/points-kit.js), [slots.js](../../../games/slots.js) | `align`, `calm`, `chroma`, `demo`, `fps`, `giveaway`, `id`, `localserver`, `membersonly`, `password`, `quality`, `room`, `s`, `scale`, `season`, `server`, `server2`, `session`, `showonlymembers`, `subsonly` |
+| Sneak Peek / [games/sneakpeek.html](../../../games/sneakpeek.html) | Puzzle (Type the answer in chat) | [season.js](../../../games/season.js), [arcade-kit.js](../../../games/arcade-kit.js), [quiz-emoji.js](../../../games/quiz-emoji.js), [quiz-flags.js](../../../games/quiz-flags.js), [quiz-view.js](../../../games/quiz-view.js), [quiz-kit.js](../../../games/quiz-kit.js), [sneakpeek.js](../../../games/sneakpeek.js) | `align`, `board`, `calm`, `chroma`, `custom`, `demo`, `fps`, `grace`, `id`, `letters`, `level`, `membersonly`, `pack`, `password`, `quality`, `questions`, `room`, `rounds`, `s`, `scale`, `season`, `session`, `showonlymembers`, `style`, `subsonly`, `time`, `topic` |
 | Snowball Fight / [games/snowballfight.html](../../../games/snowballfight.html) | Teams (Say anything in chat) | [season.js](../../../games/season.js), [arcade-kit.js](../../../games/arcade-kit.js), [snowballfight.js](../../../games/snowballfight.js) | `align`, `calm`, `chroma`, `command`, `demo`, `fps`, `hp`, `id`, `membersonly`, `password`, `quality`, `room`, `s`, `scale`, `season`, `session`, `showonlymembers`, `skin`, `spread`, `subsonly` |
 | Spot the Change / [games/spotthechange.html](../../../games/spotthechange.html) | Puzzle (Type the object in chat) | [season.js](../../../games/season.js), [arcade-kit.js](../../../games/arcade-kit.js), [arcade-display.js](../../../games/arcade-display.js), [spotthechange.js](../../../games/spotthechange.js) | `align`, `calm`, `demo`, `fps`, `guess`, `hidetype`, `id`, `membersonly`, `onlytype`, `password`, `quality`, `room`, `s`, `scale`, `season`, `session`, `showonlymembers`, `study`, `subsonly` |
 | Stream Bingo / [games/streambingo.html](../../../games/streambingo.html) | Cooperative (1 to 25) | [season.js](../../../games/season.js), [arcade-kit.js](../../../games/arcade-kit.js), [streambingo.js](../../../games/streambingo.js) | `align`, `calm`, `chroma`, `demo`, `fps`, `id`, `lines`, `membersonly`, `password`, `quality`, `room`, `s`, `scale`, `season`, `session`, `showonlymembers`, `squares`, `subsonly`, `votes` |
@@ -1098,12 +1207,12 @@ The game name, category and chat example come from [the games catalog](../../../
 | Name and page | Category / chat example | Local scripts | URL keys |
 | --- | --- | --- | --- |
 | From LuckyLootTube with Love / [themes/LuckyLootTube/luckyloottube.html](../../../themes/LuckyLootTube/luckyloottube.html) |  |  | `chroma`, `font`, `fontfamily`, `hidebots`, `lanonly`, `password`, `session`, `showtime` |
-| Some Title Here / [themes/Neutron/chatOnly.html](../../../themes/Neutron/chatOnly.html) |  |  | `chroma`, `darkmode`, `hidebots`, `pass`, `password`, `pw`, `session`, `showtime` |
-| Some Title Here / [themes/Neutron/stream.html](../../../themes/Neutron/stream.html) |  |  | `chroma`, `darkmode`, `hidebots`, `pass`, `password`, `pw`, `session`, `showtime` |
+| Some Title Here / [themes/Neutron/chatOnly.html](../../../themes/Neutron/chatOnly.html) |  |  | `chroma`, `darkmode`, `font`, `fontfamily`, `hidebots`, `pass`, `password`, `pw`, `session`, `showtime` |
+| Some Title Here / [themes/Neutron/stream.html](../../../themes/Neutron/stream.html) |  |  | `chroma`, `darkmode`, `font`, `fontfamily`, `hidebots`, `pass`, `password`, `pw`, `session`, `showtime` |
 | Windows Retro - Chat Overlay / [themes/Windows3.1/index.html](../../../themes/Windows3.1/index.html) |  |  | `chroma`, `font`, `fontfamily`, `hidebots`, `localserver`, `pass`, `password`, `pw`, `retro`, `server`, `server2`, `server3`, `session`, `showtime`, `v` |
 | Compact Classic Chat Overlay / [themes/compact-classic.html](../../../themes/compact-classic.html) |  |  | `align`, `avatar`, `bg`, `chroma`, `deleteonlylast`, `fadezone`, `font`, `fontfamily`, `hidebots`, `limit`, `localserver`, `nobadges`, `noicon`, `password`, `reverse`, `server`, `server2`, `server3`, `session`, `showtime`, `time`, `ultra`, `v`, `width` |
 | Compact Clean Chat Overlay / [themes/compact-clean.html](../../../themes/compact-clean.html) | Last Train Home, Reef School, First Batch, Perseid Watch, Canal Ferry, Copper Forge, Aurora Sound, Solar Limb, Midnight Drifters, Basalt Flow, Photon Ring, Polar Facets | [scene-chat.js](../../../themes/scene-chat.js), [scene-sprites.js](../../../themes/scene-sprites.js), [scene-shaders.js](../../../themes/scene-shaders.js) | `chatart`, `motion`, `quality`, `artheight`, `preview`, `align`, `chroma`, `deleteonlylast`, `fadezone`, `font`, `fontfamily`, `hidebots`, `light`, `limit`, `localserver`, `noavatar`, `nobadges`, `noicon`, `password`, `reverse`, `server`, `server2`, `server3`, `session`, `showtime`, `staticart`, `stripmemberships`, `style`, `time`, `ultra`, `v`, `width` |
-| Compact Glass Chat Overlay / [themes/compact-glass.html](../../../themes/compact-glass.html) | Compact Glass, Liquid Glass - Smoke, Sea Glass and Opal, Timber Drop, Phase Shift, Soft Alloy, Paste-Up, Thermal Roll, Ferrofluid, Switchboard, Jacquard, Darkroom, Blueprint Plotter, Night Route, Chladni Plate, Caustic Pool, Apartment Lights, Paper Theatre, Cloud Courier, Wayfarer's Journal, The Copper Griffin, Moonvault | [liquid-glass.css](../../../themes/liquid-glass.css), [kinetic-chat.js](../../../themes/kinetic-chat.js), [kinetic-timber.js](../../../themes/kinetic-timber.js), [studio-chat.js](../../../themes/studio-chat.js) | `chatart`, `motion`, `quality`, `preview`, `physics`, `style`, `align`, `avatar`, `chroma`, `deleteonlylast`, `fadezone`, `font`, `fontfamily`, `hidebots`, `light`, `limit`, `localserver`, `nobadges`, `noicon`, `password`, `reverse`, `server`, `server2`, `server3`, `session`, `showtime`, `time`, `ultra`, `v`, `width` |
+| Compact Glass Chat Overlay / [themes/compact-glass.html](../../../themes/compact-glass.html) | Homepage Chat, Compact Glass, Liquid Glass - Smoke, Sea Glass and Opal, Timber Drop, Phase Shift, Soft Alloy, Paste-Up, Thermal Roll, Ferrofluid, Switchboard, Jacquard, Darkroom, Blueprint Plotter, Night Route, Chladni Plate, Caustic Pool, Apartment Lights, Paper Theatre, Cloud Courier, Wayfarer's Journal, The Copper Griffin, Moonvault | [Homepage Chat](../../overlay-template-quick-start.html#homepage-chat), [homepage-chat.css](../../../themes/homepage-chat.css), [liquid-glass.css](../../../themes/liquid-glass.css), [kinetic-chat.js](../../../themes/kinetic-chat.js), [kinetic-timber.js](../../../themes/kinetic-timber.js), [studio-chat.js](../../../themes/studio-chat.js) | `rail`, `railalign`, `railsize`, `rowicons`, `faces`, `avatarsize`, `square`, `namesize`, `bold`, `shadow`, `inset`, `radius`, `padding`, `gap`, `opacity`, `noborder`, `cardbg`, `textcolor`, `namecolor`, `chatart`, `motion`, `quality`, `preview`, `physics`, `style`, `align`, `avatar`, `chroma`, `deleteonlylast`, `fadezone`, `font`, `fontfamily`, `hidebots`, `light`, `limit`, `localserver`, `nobadges`, `noicon`, `password`, `reverse`, `server`, `server2`, `server3`, `session`, `showtime`, `time`, `ultra`, `v`, `width` |
 | Chat Overlay / [themes/deuks_overlay/overlay1.html](../../../themes/deuks_overlay/overlay1.html) |  |  | `chroma`, `font`, `fontfamily`, `hidebots`, `localserver`, `pass`, `password`, `pw`, `server`, `server2`, `server3`, `session`, `showtime`, `v` |
 | Chat Overlay / [themes/deuks_overlay/overlay2.html](../../../themes/deuks_overlay/overlay2.html) |  |  | `chroma`, `font`, `fontfamily`, `hidebots`, `localserver`, `pass`, `password`, `pw`, `server`, `server2`, `server3`, `session`, `showtime`, `size`, `v` |
 | Moderator Dashboard / [themes/events/index.html](../../../themes/events/index.html) |  |  | `localserver`, `pass`, `password`, `pw`, `server`, `server2`, `server3`, `session`, `v` |

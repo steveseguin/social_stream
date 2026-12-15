@@ -87,12 +87,32 @@
     "description": "Use Event Flow user memory in Social Stream Ninja to store viewer-specific values and build automations that respond to previous interactions."
   },
   "lite/index.html": {
-    "title": "Browser Chat and OBS Overlays - Social Stream Ninja Lite",
-    "description": "Bring YouTube, Twitch and Kick chat into one overlay with Social Stream Ninja Lite. Connect supported sources in your browser without an extension."
+    "title": "Live Chat for Mobile and OBS | Social Stream Ninja Lite",
+    "description": "Combine YouTube, Twitch and Kick chat in your browser. Read live chat on a phone or add an OBS overlay without installing an app or extension.",
+    "image": {
+      "path": "docs/images/guides/lite-desktop.png",
+      "width": 1200,
+      "height": 630,
+      "alt": "Social Stream Ninja Lite showing browser chat, source controls and the OBS overlay link"
+    }
   },
   "lite/guide.html": {
-    "title": "Lite Browser Chat Setup Guide - Social Stream Ninja",
-    "description": "Set up Social Stream Ninja Lite, connect chat sources and add your overlay to OBS. Learn browser, dock and experimental standalone OBS workflows."
+    "title": "Chat Sources and Troubleshooting | Social Stream Ninja Lite",
+    "description": "Set up Lite chat sources, select a YouTube broadcast, reuse an overlay session and troubleshoot missing or duplicate messages in OBS.",
+    "image": {
+      "path": "docs/images/guides/lite-desktop.png",
+      "width": 1200,
+      "height": 630,
+      "alt": "Social Stream Ninja Lite showing browser chat, source controls and the OBS overlay link"
+    }
+  },
+  "docs/lite.html": {
+    "image": {
+      "path": "docs/images/guides/lite-desktop.png",
+      "width": 1200,
+      "height": 630,
+      "alt": "Social Stream Ninja Lite showing browser chat, source controls and the OBS overlay link"
+    }
   },
   "streamdeck/index.html": {
     "description": "Set up the Social Stream Ninja Stream Deck plugin, connect your session and configure buttons for chat, overlays and stream controls."

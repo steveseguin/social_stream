@@ -2,6 +2,7 @@
 (function () {
 	'use strict';
 	var packs = [
+		{ id: 'breaktime', name: 'Break Time', quiz: 'Solve short puzzles about races, patterns and words.', games: ['chatbrain', 'reefrush', 'vowelvault', 'lanternlift', 'gemmath', 'skiweave', 'wiretrail', 'orbitdash', 'linkword', 'mirrorflip'] },
 		{ id: 'christmas', name: 'Christmas Workshop', quiz: 'Vote on Christmas songs, stories and gift-wrapping puzzles.', games: ['chatbrain', 'trimthetree', 'snowballfight', 'christmasmouse'] },
 		{ id: 'newyear', name: "New Year's Eve", quiz: 'Race the clock on midnight traditions, time zones and countdown puzzles.', games: ['chatbrain', 'musicalchairs', 'groupphoto', 'encore'] },
 		{ id: 'gaming', name: 'Gaming & Esports', quiz: 'Call the damage, read the minimap and work out what it takes to win the bracket.', games: ['chatbrain', 'mazeraid', 'chatblocks', 'meteorshield'] },

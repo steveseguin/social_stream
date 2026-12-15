@@ -684,7 +684,7 @@
 			size: [1920, 1080], sizeFor: K.stageSize,
 			fields: fields,
 			presets: [{ name: stage.name, tags: ["retro", "gaming", "console"], values: {} }].concat(rooftop ? [
-				{ name: "TMNT Manhattan rooftops in the rain", gallery: true, tags: ["retro", "gaming", "console"], values: { turtle: "none" } }
+				{ name: "TMNT Manhattan rooftops in the rain", gallery: true, tags: ["retro", "gaming", "console", "city", "rain"], values: { turtle: "none" } }
 			] : []),
 			render: function (root, c) {
 				var host = document.createElement("div");

@@ -27,7 +27,9 @@ for(const entry of catalog) {
     assert(fs.statSync(file).size>100,'Empty '+image);
   }
 }
-for(const [key,kinds] of collections)assert.deepStrictEqual([...kinds].sort(),['alerts','chat','featured'],'Incomplete matching set: '+key);
+const pairedPacks=new Set(['riffriot','krakencall','treasurecrit','moonexpress','honeyrush','phantomwaltz']);
+for(const key of pairedPacks)assert(collections.has(key),'Missing illustrated pack: '+key);
+for(const [key,kinds] of collections)assert.deepStrictEqual([...kinds].sort(),pairedPacks.has(key)?['alerts','featured']:['alerts','chat','featured'],'Incomplete matching set: '+key);
 assert.strictEqual((read('docs/overlay-gallery.html').match(/class="gallery-use-set"/g)||[]).length,catalog.filter(e=>e.collection).length);
 const popup=read('popup.html');
 for(const id of ['overlay-preset-select','featured-preset-select']) {

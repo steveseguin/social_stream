@@ -96,6 +96,13 @@ document.addEventListener('DOMContentLoaded', function() {
             const targetElement = document.querySelector(targetId);
 
             if (targetElement) {
+                if (targetElement.closest('.visual-guide .guide-section')) {
+                    var details = targetElement.closest('details');
+                    while (details) {
+                        details.open = true;
+                        details = details.parentElement.closest('details');
+                    }
+                }
                 const headerHeight = header.offsetHeight;
                 const targetPosition = targetElement.getBoundingClientRect().top + window.pageYOffset - headerHeight;
 

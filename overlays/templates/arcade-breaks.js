@@ -483,8 +483,8 @@
 				K.CANVAS_FIELD
 			],
 			presets: [
-				A.preset("Sunset coast drive", { journey: "road" }, ["cozy"]),
-				A.preset("Night train window", { journey: "train" }, ["cozy"]),
+				A.preset("Sunset coast drive", { journey: "road" }, ["cozy", "ocean", "sunset"]),
+				A.preset("Night train window", { journey: "train" }, ["cozy", "night"]),
 				A.preset("Island footpath", { journey: "map" }, ["cozy"])
 			]
 		},

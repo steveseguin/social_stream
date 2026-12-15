@@ -205,6 +205,8 @@
 	// Implement LRU cache for user profiles to prevent memory leaks
 	var cachedUserProfiles = new Map();
 	var maxCachedProfiles = 10000; // Limit to 10,000 profiles
+	var kickAvatarWaits = new Map();
+	const KICK_AVATAR_TIMEOUT_MS = 2000;
 	var processedMessages = new Set();
 	var maxTrackedMessages = 600;
 	var pastMessages = [];
@@ -817,7 +819,8 @@
 				}
 				if (node.childNodes.length){
 					resp += getAllContentNodes(node);
-				} else if ((node.nodeType === 3) && node.textContent && (node.textContent.trim().length > 0)){
+				} else if ((node.nodeType === 3) && node.textContent){
+					// Whitespace-only nodes can separate emotes; keep those separators.
 					resp += escapeHtml(node.textContent);
 				} else if (node.nodeType === 1){
 					resp += getAllContentNodes(node);
@@ -839,7 +842,7 @@
 				} else {
 					resp += getAllContentNodes(node);
 				}
-			} else if ((node.nodeType === 3) && node.textContent && (node.textContent.trim().length > 0)){
+			} else if ((node.nodeType === 3) && node.textContent){
 				if (EMOTELIST) {
 					resp += replaceEmotesWithImages(escapeHtml(node.textContent));
 				} else {
@@ -859,7 +862,7 @@
 	}
 	
 	
-	async function fetchWithTimeout(URL, timeout=2000){ // ref: https://dmitripavlutin.com/timeout-fetch-request/
+	async function fetchWithTimeout(URL, timeout=KICK_AVATAR_TIMEOUT_MS){ // ref: https://dmitripavlutin.com/timeout-fetch-request/
 		try {
 			const controller = new AbortController();
 			const timeout_id = setTimeout(() => controller.abort(), timeout);
@@ -910,7 +913,7 @@
 			pending: true
 		});
 		
-		return await fetchWithTimeout("https://kick.com/channels/"+encodeURIComponent(channelname)+"/"+encodeURIComponent(username)).then(async response => {
+		var lookup = fetchWithTimeout("https://kick.com/channels/"+encodeURIComponent(channelname)+"/"+encodeURIComponent(username)).then(async response => {
 			if (!response || !response.ok) {
 				cachedUserProfiles.delete(username);
 				debouncedSaveCachedProfiles();
@@ -935,6 +938,20 @@
 			cachedUserProfiles.delete(username);
 			debouncedSaveCachedProfiles();
 			//console.log("Couldn't get avatar image URL. API service down?");
+		});
+		if (!isPopoutChat) return lookup;
+
+		// The fetch timeout only covers headers. Don't hold chat while a slow
+		// response body finishes. The lookup can still populate the cache.
+		return new Promise(function(resolve) {
+			function finish(pic) {
+				if (!kickAvatarWaits.delete(finish)) return;
+				clearTimeout(timer);
+				resolve(pic || "");
+			}
+			var timer = setTimeout(finish, KICK_AVATAR_TIMEOUT_MS);
+			kickAvatarWaits.set(finish, Date.now() + KICK_AVATAR_TIMEOUT_MS);
+			lookup.then(finish);
 		});
 	}
 	
@@ -1229,14 +1246,14 @@
 		return base.closest?.(KICK_MESSAGE_CONTAINER_SELECTOR) || null;
 	}
 
-	function getKickMessageSignature(ele) {
+	function getKickMessageSignature(ele, rowPosition) {
 		if (!ele || !ele.querySelectorAll) {
 			return "";
 		}
 		var usernameButton = getKickUsernameButton(ele) || null;
 		var username = usernameButton ? normalizeKickText(usernameButton.textContent) : "";
 		var messageNode = getKickInlineMessageNode(ele) || ele.querySelector("span[aria-hidden] ~ span, div span[class*='font-normal']");
-		var rowPosition = ele.style && ele.style.transform ? ele.style.transform : "";
+		if (rowPosition === undefined) rowPosition = ele.style && ele.style.transform || "";
 		var replyLabel = getKickReplyLabel(ele);
 		var messageText = messageNode ? normalizeKickText(messageNode.textContent) : normalizeKickText(ele.textContent || "");
 		if (messageText.length > 220) {
@@ -1258,11 +1275,16 @@
 		return rowPosition + "|" + username + "|" + replyLabel + "|" + messageText + "|" + imgSrcs.join(",");
 	}
 
+	function getKickRowFiber(ele) {
+		var fiberKey = Object.keys(ele).find(function(key) { return key.indexOf("__reactFiber") === 0; });
+		return fiberKey && ele[fiberKey];
+	}
+
 	function getKickNativeMessageId(ele) {
 		if (!ele) return "";
 		try {
-			var fiberKey = Object.keys(ele).find(function(key) { return key.indexOf("__reactFiber") === 0; });
-			var fiber = fiberKey && ele[fiberKey];
+			var fiber = getKickRowFiber(ele);
+			var rowKey = fiber && fiber.key;
 			for (var depth = 0; fiber && depth < 8; depth++, fiber = fiber.return) {
 				var props = fiber.memoizedProps;
 				if (!props) continue;
@@ -1284,6 +1306,10 @@
 					if (nativeId) return nativeId[1];
 				}
 			}
+			// A remounted popout row can still carry Kick's <number>-<message UUID>
+			// key when the message is no longer in the virtual list's props.
+			var rowId = typeof rowKey === "string" && rowKey.match(/^\d+-([0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12})$/i);
+			if (rowId) return rowId[1];
 		} catch (e) {}
 		return "";
 	}
@@ -1378,6 +1404,10 @@
 			});
 			return;
 		}
+		trackKickMessageId(key, id, ele);
+	}
+
+	function trackKickMessageId(key, id, ele) {
 		if (trackedKickMessageIds.has(key)) {
 			trackedKickMessageIds.delete(key);
 		}
@@ -2197,8 +2227,132 @@
 		replaceKickChatObserver(target, "old", true, onMutationsObserved, config);
 	}
 	
+	// When a whole block is redrawn, an ID-less row can move. Only carry
+	// it over between the same two neighbours, with a native ID as an anchor.
+	// A new message appended to the list can have exactly the same text.
+	function rememberKickRedrawnRows(target, removed) {
+		for (var i = 1; i + 1 < removed.length; i++) {
+			var old = removed[i];
+			var key = old.dataset?.ssMessageKey;
+			if (!key || key.startsWith("message:") || !trackedKickMessageIds.has(key)) continue;
+			var before = removed[i - 1].dataset?.ssMessageKey || getKickMessageKey(removed[i - 1]);
+			var after = removed[i + 1].dataset?.ssMessageKey || getKickMessageKey(removed[i + 1]);
+			if (!before || !after || !(before.startsWith("message:") || after.startsWith("message:"))) continue;
+			var row = target.childNodes[i];
+			if (!row?.dataset?.index || !row.nextSibling || row.dataset.chatEntry || getKickNativeMessageId(row)) continue;
+			if (getKickMessageKey(row.previousSibling) !== before || getKickMessageKey(row.nextSibling) !== after) continue;
+			if (old.textContent !== row.textContent || getKickMessageSignature(row, old.style.transform) !== key) continue;
+			var current = getKickMessageSignature(row);
+			rememberKickProcessedMessage(current);
+			row.dataset.ssMessageKey = current;
+			rememberKickTrackedMessageId(row, trackedKickMessageIds.get(key));
+		}
+	}
+
+	// Kick can scroll past a batch without ever mounting those rows. Use only
+	// the gap between the previous live row and the first row now on screen.
+	function getKickPopoutList(row) {
+		if (!row || !row.dataset.index) return;
+		var fiber = getKickRowFiber(row);
+		for (var depth = 0; fiber && depth < 8; depth++, fiber = fiber.return) {
+			var props = fiber.memoizedProps;
+			if (Array.isArray(props?.messages)) return props;
+		}
+	}
+
+	function recoverKickListGap(target, previous) {
+		var first = target.firstElementChild;
+		var last = target.lastElementChild;
+		var list = getKickPopoutList(last);
+		if (!list || list.isPaused || !first?.dataset.index) return previous;
+		var messages = list.messages;
+		var end = Number(last.dataset.index);
+		var head = Number(first.dataset.index);
+		var current = messages[end]?.id;
+		if (!current || current === previous) return previous;
+		if (!previous || !isExtensionOn || settings.customkickstate) return current;
+
+		var start = end - 1;
+		while (start >= 0 && messages[start]?.id !== previous) start--;
+		// A new list with no overlap may be history or a channel change.
+		if (start < 0 && messages.some(item => item?.id === previous)) return previous;
+		if (start >= 0 && start + 1 < head && head <= end) {
+			for (var i = start + 1; i < head; i++) {
+				try {
+					sendSkippedKickMessage(messages[i], target);
+				} catch (e) {
+					kickDebugLog("skipped row recovery failed", String(e));
+				}
+			}
+		}
+		return current;
+	}
+
+	function sendSkippedKickMessage(entry, target, delayed) {
+		var message = entry?.data;
+		if (entry?.type !== "message" || !message || !["message", "reply"].includes(message.type)) return;
+		if (entry.deleted || message.deleted || message.deleted_at || message.is_deleted || !message.sender?.username) return;
+		if (typeof entry.id !== "string" || !/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(message.id) || !entry.id.endsWith(message.id)) return;
+		if (typeof message.content !== "string" || !message.content.trim()) return;
+		var key = "message:" + message.id;
+		if (processedMessages.has(key)) return;
+		if (settings.delaykick && !delayed) {
+			setTimeout(function () {
+				if (!target.isConnected || !isExtensionOn || settings.customkickstate) return;
+				var list = getKickPopoutList(target.lastElementChild);
+				var current = list?.messages.find(item => item?.id === entry.id);
+				if (current) sendSkippedKickMessage(current, target, true);
+			}, 3000);
+			return;
+		}
+
+		rememberKickProcessedMessage(key);
+		// Use the cached photo so a burst never starts a second batch of lookups.
+		var name = normalizeKickChatname(escapeHtml(message.sender.username));
+		var identity = message.sender.identity || {};
+		var text = escapeHtml(message.content.trim());
+		if (EMOTELIST && !settings.textonlymode) text = replaceEmotesWithImages(text);
+		text = text.replace(/\[(?:emote|sticker):(\d+):([^\]]+)\]/gi, function (_, id, alt) {
+			return settings.textonlymode ? alt : '<img src="https://files.kick.com/emotes/' + id + '/fullsize" alt="' + alt + '">';
+		});
+		var data = {
+			type: "kick",
+			chatname: name,
+			chatmessage: text,
+			textonly: !!settings.textonlymode,
+			nameColor: identity.color || "",
+			chatimg: normalizeCacheEntry(cachedUserProfiles.get(name))?.profilePic || "",
+			meta: { messageId: message.id }
+		};
+		if (kickUsername) data.sourceName = kickUsername;
+		if (channelImg) data.sourceImg = channelImg;
+		if (Array.isArray(identity.badges)) {
+			if (identity.badges.some(b => b?.type === "subscriber")) data.membership = "Subscriber";
+			if (identity.badges.some(b => b?.type === "moderator")) data.mod = true;
+		}
+		if (!settings.excludeReplyingTo && message.type === "reply" && message.metadata?.original_sender?.username) {
+			data.initial = "Replying to " + escapeHtml(message.metadata.original_sender.username);
+			data.reply = text;
+			data.chatmessage = (data.textonly ? data.initial + ": " : "<i><small>" + data.initial + ":&nbsp;</small></i> ") + text;
+		}
+		if (looksLikeKickRewardMessage(data.chatmessage)) data.event = "reward";
+		chrome.runtime.sendMessage(chrome.runtime.id, { message: data }, function (response) {
+			if (!chrome.runtime.lastError && response?.id) trackKickMessageId(key, response.id);
+		});
+	}
+
 	function onElementInsertedNew(target, subtree=false) {
+		var lastLiveRow = recoverKickListGap(target, null);
 		var onMutationsObserved = function(mutations) {
+			if (mutations.some(m => m.target === target && m.addedNodes.length)) {
+				lastLiveRow = recoverKickListGap(target, lastLiveRow);
+			}
+			// A background popout can keep rendering chat while timers are stalled.
+			var now = Date.now();
+			for (var [finish, deadline] of kickAvatarWaits) {
+				if (deadline > now) break;
+				finish();
+			}
 			kickDebugLogThrottled("observer-new-mutations", 5000, "observer:new mutations", function() {
 				var added = 0;
 				var removed = 0;
@@ -2228,6 +2382,9 @@
 					return;
 				}
 				if (mutation.removedNodes.length) {
+					if (mutation.target === target && !mutation.previousSibling && !mutation.nextSibling) {
+						rememberKickRedrawnRows(target, mutation.removedNodes);
+					}
 					const row = getKickMessageContainer(mutation.target);
 					if (row) {
 						clearKickMessageTrackingState(row);
@@ -2236,7 +2393,8 @@
 						kickDebugLog("observer:new processing row after removal", getKickDebugRowInfo(row));
 						processMessage(row);
 					}
-				} else if (mutation.target == target || subtree){
+				}
+				if (mutation.target === target || (subtree && !mutation.removedNodes.length)) {
 					if (mutation.addedNodes.length) {
 						for (var i = 0; i < mutation.addedNodes.length; i++) {
 							try {
@@ -2244,6 +2402,8 @@
 									continue;
 								}
 								if (mutation.addedNodes[i].dataset && mutation.addedNodes[i].dataset.index){
+									// A single replacement can remove and insert rows together. Only replay identifiable rows.
+									if (mutation.removedNodes.length && !getKickNativeMessageId(mutation.addedNodes[i])) continue;
 									kickDebugLog("observer:new added data-index row", getKickDebugRowInfo(mutation.addedNodes[i]));
 									if (SevenTV){
 										setTimeout(function(ele){
@@ -2254,7 +2414,7 @@
 										processMessage(mutation.addedNodes[i]);
 									}
 									
-								} else if (mutation.addedNodes[i].classList.contains("chatroom-banner") || mutation.addedNodes[i].querySelector(".chatroom-banner")){
+								} else if (!mutation.removedNodes.length && (mutation.addedNodes[i].classList.contains("chatroom-banner") || mutation.addedNodes[i].querySelector(".chatroom-banner"))){
 									let ele = mutation.addedNodes[i].classList.contains("chatroom-banner") || mutation.addedNodes[i].querySelector(".chatroom-banner");
 									
 									kickDebugLog("observer:new added banner", getKickDebugRowInfo(ele));

@@ -470,6 +470,8 @@ class EventFlowEditor {
                     { id: 'featureMessage', name: '🌟 Feature Message' },
                     { id: 'pinMessage', name: 'Pin Message' },
                     { id: 'platformBanUser', name: 'Ban User on Platform' },
+                    { id: 'banSender', name: 'Ban Message Sender' },
+                    { id: 'muteSender', name: 'Mute Message Sender' },
                     { id: 'sendMessage', name: '💬 Send Message' },
                     { id: 'relay', name: '📢 Relay Chat' },
                     { id: 'reflectionFilter', name: '🪞 Reflection Filter' }
@@ -940,10 +942,10 @@ class EventFlowEditor {
 					</div>
                     <div class="flow-help-banner" id="flow-help-banner">
                         <div class="flow-help-banner-text">
-                            <strong>New to Event Flow?</strong> Start by reviewing the quick guide or create your first automation.
+                            <strong>New to Event Flow?</strong> Tag questions in chat with two nodes.
                         </div>
                         <div class="flow-help-banner-actions">
-                            <button class="btn btn-primary" data-guide-link="event-flow">Open Guide</button>
+                            <button class="btn btn-primary" data-guide-link="getting-started">Getting Started</button>
                             <button class="btn btn-ghost" id="flow-help-create-btn">Create Flow</button>
                         </div>
                         <button class="flow-help-dismiss" id="flow-help-dismiss" aria-label="Dismiss help banner">×</button>
@@ -1153,6 +1155,7 @@ class EventFlowEditor {
             <div class="node-help-links">
                 <p class="node-help-question">Need some help?</p>
                 <div class="node-help-buttons">
+                    <button class="btn btn-ghost" data-guide-link="node-reference">Node Reference</button>
                     <button class="btn btn-ghost" data-guide-link="event-flow">📘 Event Flow Guide</button>
                     <button class="btn btn-ghost" data-guide-link="state-nodes">🎮 State Nodes Guide</button>
                     <button class="btn btn-ghost" data-guide-link="user-memory">🧠 User Memory Guide</button>
@@ -1189,6 +1192,16 @@ class EventFlowEditor {
 
     resolveGuideTarget(guideKey) {
         const guideMap = {
+            'getting-started': {
+                extensionPath: 'actions/getting-started.html',
+                rootPath: 'actions/getting-started.html',
+                actionsPath: 'getting-started.html'
+            },
+            'node-reference': {
+                extensionPath: 'actions/node-reference.html',
+                rootPath: 'actions/node-reference.html',
+                actionsPath: 'node-reference.html'
+            },
             'event-flow': {
                 extensionPath: 'actions/event-flow-guide.html',
                 rootPath: 'actions/event-flow-guide.html',
@@ -2396,6 +2409,8 @@ class EventFlowEditor {
                 }
                 case 'showAiEventOverlay': return `${node.config.profile || 'Choose an overlay'}${node.config.variation ? ': ' + node.config.variation : ''}`;
                 case 'featureMessage': return 'Feature in dock/overlay';
+                case 'muteSender': return 'Mute sender for ' + (node.config.duration ?? 600) + ' seconds';
+                case 'banSender': return 'Ban the sender of this message';
                 case 'platformBanUser': return (node.config.command || '!getout') + ' <username>';
                 case 'pinMessage': {
                     const modeMap = { pin: 'Pin', unpin: 'Unpin', nextPinned: 'Show next pinned' };
@@ -3407,6 +3422,10 @@ class EventFlowEditor {
                     node.config = {}; break;
                 case 'pinMessage':
                     node.config = { mode: 'pin', messageId: '{id}', target: '' }; break;
+                case 'muteSender':
+                    node.config = { duration: 600 }; break;
+                case 'banSender':
+                    node.config = {}; break;
                 case 'platformBanUser':
                     node.config = { command: '!getout' }; break;
                 case 'sendMessage':
@@ -3874,7 +3893,8 @@ class EventFlowEditor {
 
 		// Dropdown to change the subtype of the node (e.g., change a 'messageContains' to 'messageStartsWith')
 		html += `<div class="property-group">
-					<label class="property-label">Type</label>
+					<a class="node-guide-link" href="${this.escapeHtml(this.resolveGuideTarget('node-reference'))}#${encodeURIComponent(node.type + '-' + node[subtypeField])}" target="_blank" rel="noopener">Node help</a>
+					<label class="property-label" for="node-subtype-prop">Type</label>
 					<select class="property-input" id="node-subtype-prop" data-nodetype="${node.type}">
 						${typeArray.map(opt => `<option value="${opt.id}" ${node[subtypeField] === opt.id ? 'selected' : ''}>${opt.name}</option>`).join('')}
 					</select></div>`;
@@ -5096,6 +5116,13 @@ class EventFlowEditor {
                     <p class="property-help">Immediately features the triggering message in the dock and featured overlay, matching a manual click in the chat list.</p>
                     <div class="property-help">Use with a trigger like “Message Starts With” or “Channel Points” to auto-feature specific messages.</div>
                 </div>`;
+                break;
+            case 'muteSender':
+                html += `<div class="property-group"><label class="property-label" for="prop-duration">Mute duration (seconds)</label>
+                    <input type="number" class="property-input" id="prop-duration" min="1" max="1209600" value="${Number(node.config.duration) || 600}"></div>`;
+                break;
+            case 'banSender':
+                html += '<p class="property-help">Blocks the triggering sender in SSN and requests a channel ban when ban sync is on.</p>';
                 break;
             case 'platformBanUser': {
                 html += `<div class="property-group">

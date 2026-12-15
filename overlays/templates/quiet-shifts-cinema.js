@@ -20,7 +20,7 @@
 			premiere:100,houseCat:197,lantern:245,boat:279,moth:279,pigeon:220,tail:218,reverse:97,tunnel:97,orbit:98,bell:348,finale:179,nap:427},
 		place:function(s){
 			var near=W.ease(W.part(s.x,391,430));
-			s.y=floor-21*near;s.depth=1-.15*near;
+			s.y=floor-21*near+8*Math.max(0,1-Math.abs(s.x-cartX)/16);s.depth=1-.15*near;
 			if(s.pose==="nap")s.y-=12*W.ease(W.part(s.progress,0,.08))*(1-W.ease(W.part(s.progress,.91,1)));
 		},
 		effects:{},activities:[],
@@ -93,9 +93,9 @@
 	var cueReel={balloon:0,express:1,sea:3,moon:2,reverse:1,tunnel:1,orbit:2,testReel:4,premiere:4,runaway:1};
 	function show(g,s,opening){
 		var t=s.time, clock=t/24, reel=Math.floor(clock)%4,p=clock%1, forced=cueReel[s.cue];
-		if(forced!=null) {reel=forced;p=s.walk?.985:s.progress;}
+		if(forced!=null && !s.walk) {reel=forced;p=s.progress;}
 		else if(s.seen.catPremiere){reel=Math.floor(clock)%5;}
-		if(s.cue==="reverse")p=1-p;
+		if(s.cue==="reverse" && !s.walk)p=1-p;
 		var tile=reel===4?0:reel, sx=(tile%2)*480,sy=Math.floor(tile/2)*270;
 		g.save();g.translate(clothX,clothY);g.beginPath();
 		g.rect(0,0,clothW,clothH);
@@ -115,7 +115,7 @@
 					g.drawImage(plates,sx+4+pan,sy+4+(row+heave)*260/clothH,462,6.6,-1.6+heave,row,clothW+3.2,2.1);
 				}
 			}
-			if(s.cue!=="runaway")picture(g,s,reel,p,t);
+			if(s.cue!=="runaway" || s.walk)picture(g,s,reel,p,t);
 			if(s.cue==="testReel"){g.fillStyle="rgba(109,87,62,.18)";g.fillRect(0,0,clothW,clothH);}
 			if(s.cue==="tunnel"){var dark=sin(PI*p);g.fillStyle="rgba(32,29,36,"+(dark*dark*.69)+")";g.fillRect(0,0,clothW,clothH);}
 			if(Math.floor(t*2.2)%17===7)A.line(g,"rgba(246,234,203,.28)",.45,93+weave,6,93,63);
@@ -172,9 +172,15 @@
 	E.cat=function(g,s,p,b){catVisit(g,s,p,b,259);};
 	E.houseCat=function(g,s,p,b){var u=W.ease(W.part(p,0,.72)),x=mix(W.edge(b,false),202,u);
 		W.guest(g,u===1?14:12+Math.floor(s.time*4)%2,x,210,1,u===1?-1:1,s.night);};
-	E.tail=function(g,s,p,b){catVisit(g,s,p,b,265);if(p>.2&&p<.75){
-		g.save();g.globalAlpha=.63*sin(PI*W.part(p,.2,.75));g.translate(165,158);g.rotate(sin(s.time*2.4)*.19);
-		A.oval(g,"#342c3b",0,0,7,5);A.poly(g,"#342c3b",[-6,-1,-6,-9,-1,-5,3,-5,7,-10,6,-1]);g.restore();}};
+	E.tail=function(g,s,p,b){
+		var x=W.visit(b,p,263,false,true),leap=sin(PI*W.part(p,.43,.55)),rest=p>=.32&&p<=.66;
+		W.guest(g,leap>.05?15:rest?14:12+Math.floor(s.time*4)%2,x,211-24*leap,1,1,s.night);
+		if(leap>.54){
+			g.save();g.beginPath();g.rect(clothX,clothY,clothW,clothH);g.clip();
+			g.globalAlpha=.66*W.part(leap,.54,.81);g.translate(159,176-28*leap);
+			A.oval(g,"#342c3b",0,0,7,5);A.poly(g,"#342c3b",[-6,-1,-6,-9,-1,-5,3,-5,7,-10,6,-1]);g.restore();
+		}
+	};
 	function pigeon(g,s,p,b,mail){
 		var mark=mail?279:224, x=W.visit(b,p,mark,true,false),down=W.ease(W.part(p,.15,.32))*(1-W.ease(W.part(p,.66,.82)));
 		var y=mix(105+sin(p*14)*4,205,down),rest=p>=.32&&p<=.66;
@@ -211,6 +217,7 @@
 	// Its rear wheels can still be in the movie while the locomotive is already on the roof.
 	cinema.focus.runaway=215;
 	E.runaway=function(g,s,p,b){
+		if(s.walk)return;
 		var rim=clothX+clothW, front=p<.5?mix(clothX-24,rim,p*2):mix(rim,Math.max(rim+100,W.edge(b,true)+74),(p-.5)*2);
 		g.save();g.beginPath();g.rect(clothX,clothY,clothW,clothH);
 		g.rect(rim,clothY,Math.max(1,b.x+b.w-rim+1),floor+8-clothY);g.clip();
@@ -235,11 +242,11 @@
 	};
 	var N=cinema.activities;
 	N.push(
-		scene("openingShow",0,[beat(311,"thread",7,"run",-1),beat(265,"watch",8,"balloon",-1)]),
-		scene("changeover",0,[beat(311,"thread",9,"leader",-1),beat(306,"spool",4,null,-1)]),
+		scene("openingShow",0,[beat(311,"thread",5,"leader",-1),beat(235,"watch",8,"balloon",-1)]),
+		scene("changeover",0,[beat(311,"thread",6,"leader",-1),beat(313,"spool",3,null,-1)]),
 		scene("coffeeBreak",0,[beat(249,"coffee",9,null,-1),beat(218,"watch",7,null,-1)]),
-		scene("focusPull",0,[beat(278,"fix",6),beat(270,"watch",6,null,-1)]),
-		scene("takeInventory",0,[beat(330,"spool",7,null,-1),beat(304,"thread",5,null,-1)]),
+		scene("focusPull",0,[beat(260,"fix",4),beat(262,"watch",5,null,-1)]),
+		scene("takeInventory",0,[beat(330,"spool",5,null,-1),beat(311,"thread",4,null,-1)]),
 		scene("matinee",0,[beat(210,"watch",15,"express",-1)]),
 		scene("sailingShort",0,[beat(227,"coffee",13,"sea",-1)]),
 		scene("airmail",1,[beat(263,"watch",13,"deliver"),beat(269,"fix",5,"inspectTin"),beat(285,"spool",4)],{once:true}),
@@ -247,10 +254,10 @@
 		scene("catPremiere",2,[beat(198,"bow",9,"houseCat"),beat(213,"watch",16,"premiere",-1),beat(213,"bow",5,"finale",-1)],{once:true,when:function(s){return s.visits>=3&&s.seen.testPrint;}}),
 		scene("shadowRabbits",1,[beat(269,"puppet",12,"shadow",-1),beat(267,"bow",4,null,-1)]),
 		scene("doorCat",1,[beat(243,"watch",11,"cat"),beat(244,"bow",4)]),
-		scene("catInTheBeam",2,[beat(256,"coffee",12,"tail")]),
+		scene("catInTheBeam",2,[beat(237,"coffee",10,"tail")]),
 		scene("lightChaser",1,[beat(269,"watch",11,"lantern"),beat(269,"puppet",7,"moth",-1)]),
 		scene("stowaway",1,[beat(216,"bow",11,"pigeon")]),
-		scene("backwards",2,[beat(226,"watch",12,"reverse",-1),beat(304,"fix",5,null,-1)]),
+		scene("backwards",2,[beat(226,"watch",10,"reverse",-1),beat(260,"fix",4)]),
 		scene("moonPicture",1,[beat(221,"coffee",14,"moon",-1)]),
 		scene("inTheTunnel",2,[beat(215,"watch",13,"tunnel",-1)]),
 		scene("paperGale",2,[beat(263,"watch",10,"boat",-1)]),

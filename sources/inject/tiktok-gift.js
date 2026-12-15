@@ -4,6 +4,22 @@
 	var chatAuthors = new Map();
 	var client = null;
 	var roomId = "";
+	var likePath = "";
+	function stopLikes() {
+		if (client && likePath) client.off('LikeMessage', receiveLike);
+		likePath = "";
+	}
+	function receiveLike(payload, envelope) {
+		if (!likePath || location.pathname !== likePath || !payload || !payload.common ||
+			String(payload.common.room_id || "") !== roomId || !client._messageEvents || String(client._messageEvents.roomId) !== roomId) return;
+		var user = payload.user || {};
+		var id = String(payload.common.msg_id || (envelope && envelope.msg_id) || "");
+		if (!/^[1-9]\d{0,29}$/.test(id)) return;
+		document.dispatchEvent(new CustomEvent('ssn-tiktok-like', { detail: JSON.stringify({
+			roomId: roomId, messageId: id, count: payload.count, total: payload.total,
+			userid: String(user.id_str || user.id || ""), username: user.display_id || "", name: user.nickname || ""
+		}) }));
+	}
 	function rememberChat(payload, envelope) {
 		var common = payload && payload.common || {};
 		var id = String(common.msg_id || envelope && envelope.msg_id || "");
@@ -19,7 +35,7 @@
 		ids.forEach(function(id) { chatAuthors.delete(id); });
 		if (ids.size) document.dispatchEvent(new CustomEvent('ssn-tiktok-delete', { detail: JSON.stringify(Array.from(ids)) }));
 	}
-	function connectModeration(element) {
+	function connectModeration(element, wantLikes) {
 		var key = element && Object.keys(element).filter(function(k) { return k.indexOf('__reactFiber') === 0; })[0];
 		var fiber = key && element[key];
 		for (var depth = 0; fiber && depth < 64; depth++, fiber = fiber.return) {
@@ -28,14 +44,22 @@
 			if (!next || typeof next.on !== 'function' || typeof next.off !== 'function') continue;
 			var nextRoom = String(next._messageEvents && next._messageEvents.roomId || "");
 			if (!nextRoom) return;
-			if (client === next && roomId === nextRoom) return;
-			if (client) { client.off('ChatMessage', rememberChat); client.off('ImDeleteMessage', receiveDelete); }
-			if (roomId !== nextRoom) chatAuthors.clear();
-			client = next;
-			roomId = nextRoom;
-			client.on('ChatMessage', rememberChat);
-			client.on('ImDeleteMessage', receiveDelete);
-			return;
+			if (client !== next || roomId !== nextRoom) {
+				if (client) {
+					client.off('ChatMessage', rememberChat);
+					client.off('ImDeleteMessage', receiveDelete);
+					stopLikes();
+				}
+				if (roomId !== nextRoom) chatAuthors.clear();
+				client = next;
+				roomId = nextRoom;
+				client.on('ChatMessage', rememberChat);
+				client.on('ImDeleteMessage', receiveDelete);
+			}
+			if (wantLikes && !likePath) client.on('LikeMessage', receiveLike);
+			if (!wantLikes && likePath) client.off('LikeMessage', receiveLike);
+			likePath = wantLikes ? location.pathname : "";
+			return wantLikes;
 		}
 	}
 	function readRowMessage(element, type) {
@@ -72,7 +96,12 @@
 	}
 	window.__ssnReadTikTokChatId = readChatId;
 	window.__ssnReadTikTokTeamLevel = readTeamLevel;
-	document.addEventListener('ssn-tiktok-connect', function(event) { try { connectModeration(event.target); } catch (e) {} });
+	document.addEventListener('ssn-tiktok-connect', function(event) {
+		try {
+			if (connectModeration(event.target, event.detail === 'counted-likes')) event.preventDefault();
+		} catch (e) {}
+	});
+	document.addEventListener('ssn-tiktok-stop-likes', stopLikes);
 	document.addEventListener('ssn-read-tiktok-chat-id', function(event) {
 		try { event.target.setAttribute('data-ssn-tiktok-chat-id', readChatId(event.target)); } catch (e) {}
 	});
@@ -83,7 +112,11 @@
 		} catch (e) {}
 	});
 	window.addEventListener('beforeunload', function() {
-		if (client) { client.off('ChatMessage', rememberChat); client.off('ImDeleteMessage', receiveDelete); }
+		if (client) {
+			client.off('ChatMessage', rememberChat);
+			client.off('ImDeleteMessage', receiveDelete);
+			stopLikes();
+		}
 	});
 	// Read only the gift attached to this rendered row; never traverse application state.
 	function readGift(element) {

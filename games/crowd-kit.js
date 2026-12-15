@@ -15,6 +15,8 @@
 //                              A character of its own size can carry its own c.box; c.oy lifts its picture (a hover,
 //                              a bounce) without repainting it.
 //   top(c)                     how far above the ground the top of the head is, in units (name tags sit above it)
+//   names: 'recent' or 'off'   fade or hide name tags even in small crowds
+//   quietEmpty: true           omit the speech bubble when there are no characters
 //   badge(c)                   a few characters shown in gold at the end of the name tag (a level, a count), or ''
 //   join(c, msg, X)            a newcomer: choose their look. c.d is the theme's own data for the character.
 //   command(c, cmd, msg, X)    a "!word" from chat; return true when the theme has dealt with it
@@ -40,7 +42,7 @@
 		run: function (T) {
 			var SH = 300, GY = T.ground || 250, G = T.gravity || 1700, room = T.room || 62;
 			// A strip along the bottom edge, about a quarter of the height. Drawn in units of 1/300 of the strip's height.
-			var st = K.stage({ place: function (ww, wh) { var h = K.clamp(wh * (wh > ww ? 0.19 : 0.31), 150, 520) * K.scale; return { x: 0, y: wh - h, w: ww, h: h, s: h / SH }; } });
+			var st = K.stage({ place: function (ww, wh) { var h = K.clamp(wh * (wh > ww ? 0.19 : 0.31), 150, 520) * K.scale; return { x: 0, y: wh - h - Math.min(T.bottom || 0,Math.max(0,wh-h)), w: ww, h: h, s: h / SH }; } });
 			var maxCrowd = Math.round(K.num('max', T.max || 30, 4, 60)), idleMins = K.num('idle', 10, 1, 240);
 			var crowd = [], byKey = {}, skip = T.skip || [], alias = T.alias || {}, own = { jump: 1, wave: 1, dance: 1, hug: 1, duel: 1 };
 			var X = { K: K, st: st, SH: SH, GY: GY, crowd: crowd, clock: 0, dt: 0.016, duels: 0, hugs: 0, M: null, W: 0 };
@@ -97,6 +99,7 @@
 				// The theme dresses the newcomer before anyone can see or update them.
 				if (T.join) T.join(c, msg, X);
 				crowd.push(c); byKey[p.key] = c;
+				if (window.SSNSound) SSNSound.cue(null, 2500);
 				crowd.sort(function (a, b) { return a.depth - b.depth; });
 				return c;
 			}
@@ -112,17 +115,25 @@
 				return best;
 			}
 			// Two characters walk up to each other: for a hug, a duel, or whatever a theme calls it.
-			function meet(c, kind, name) {
-				var o = nearest(c, String(name || '').replace(/^@/, '')) || (name ? nearest(c, '') : null), mid, gap = T.gap || 34;
+			function meet(c, kind, name, partner) {
+				var o = partner || nearest(c, String(name || '').replace(/^@/, '')) || (name ? nearest(c, '') : null), mid, gap = T.gap || 34;
 				if (!o) return false;
 				mid = (c.x + o.x) / 2;
+				if (window.SSNSound) SSNSound.cue(kind === "highfive" ? "hi-five" : "bump", 1200);
 				c.act = o.act = kind; c.t = o.t = 0; c.until = o.until = 0; c.mate = o; o.mate = c; c.lead = true; o.lead = false;
 				c.tx = mid - (c.x < o.x ? 1 : -1) * gap; o.tx = mid + (c.x < o.x ? 1 : -1) * gap; c.speed = o.speed = 190;
 				c.met = o.met = c.both = o.both = c.done = o.done = false;
 				return true;
 			}
 			// A theme's own act: it lasts so many seconds and then the character goes back to idling.
-			function act(c, word, secs) { c.act = word; c.t = 0; c.until = X.clock + secs; }
+			function act(c, word, secs) {
+				c.act = word; c.t = 0; c.until = X.clock + secs;
+				if (window.SSNSound) {
+					var sounds = { dance:"party", flip:"jump", jump:"jump", beep:"robot", scan:"beep", zap:"zap", heart:"twinkle",
+						feed:"chomp", roar:"rumble", jet:"jet", float:"jet", warp:"warp", flag:"flag", pass:"bounce", highfive:"hi-five" };
+					if (Object.prototype.hasOwnProperty.call(sounds,word)) SSNSound.cue(sounds[word], 1200);
+				}
+			}
 			function emojiOf(text) { var m = EMOJI.exec(text); return m ? m[0] : ''; }
 			X.free = free; X.moving = moving; X.spot = spot; X.wander = wander; X.rest = rest; X.leave = leave; X.nearest = nearest; X.meet = meet; X.act = act;
 			X.find = function (key) { return byKey[key] || null; };
@@ -138,15 +149,16 @@
 				c.seen = c.shown = X.clock;
 				c.lastChat = msg.receivedAt;
 				if (msg.donation) { c.big = 22; if (T.tip) T.tip(c, msg, X); else K.fx.burst(c.x, GY - 150, '#ffd43b', 26, 420); }
+				if (T.message) T.message(c,msg,X);
 				if (c.act === 'enter' || c.act === 'leave' || c.act === 'fly') return;
 				if (cmd && T.command && T.command(c, cmd, msg, X)) return;
 				// Still walking in: the theme has had its say (a change of costume, perhaps); tricks wait until they are here.
 				if (c.act === 'arrive') return;
 				kit = Object.prototype.hasOwnProperty.call(alias, cmd) ? alias[cmd] : cmd;
 				if (own[kit] !== 1 || skip.indexOf(kit) >= 0) kit = '';
-				if (kit === 'jump' && c.y >= 0 && free(c)) { c.vy = -(T.jump || 620); c.act = 'jump'; return; }
+				if (kit === 'jump' && c.y >= 0 && free(c)) { if (window.SSNSound) SSNSound.cue("jump", 850); c.vy = -(T.jump || 620); c.act = 'jump'; return; }
 				if (kit === 'wave' && free(c)) { c.act = 'wave'; c.t = 0; return; }
-				if (kit === 'dance' && free(c)) { c.act = 'dance'; c.t = 0; return; }
+				if (kit === 'dance' && free(c)) { if (window.SSNSound) SSNSound.cue("party", 1500); c.act = 'dance'; c.t = 0; return; }
 				if (kit === 'hug' && free(c)) { meet(c, 'hug', msg.arg); return; }
 				if (kit === 'duel' && free(c)) { if (X.clock - c.duelAt > 15 && meet(c, 'duel', msg.arg)) c.duelAt = X.clock; return; }
 				if (cmd) return;
@@ -291,19 +303,28 @@
 				g = c.tag.getContext('2d'); g.setTransform(k, 0, 0, k, 2 * k, 2 * k);
 				K.rr(g, 0, 0, w, h, h / 2); g.fillStyle = 'rgba(12,16,28,.86)'; g.fill();
 				g.lineWidth = 1.5; g.strokeStyle = p.member ? 'rgba(255,212,59,.9)' : 'rgba(255,255,255,.2)'; g.stroke();
-				K.face(g, p, h / 2, h / 2, h / 2 - 2);
-				g.font = K.font(17, 800); g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillStyle = p.member ? '#ffe066' : '#fff'; g.fillText(name, h + 1, h / 2 + 1);
+				var platform=c.d.platform;
+				if (T.platformIcon && /^[a-z0-9_-]+$/.test(platform)) {
+					if (!c.d.platformImg) {
+						var img=new Image(); c.d.platformImg=img;
+						img.onload=function () { c.tagKey=''; };
+						img.src='../sources/images/'+platform+'.png';
+					}
+					if (c.d.platformImg.naturalWidth) g.drawImage(c.d.platformImg,4,4,h-8,h-8);
+					else K.face(g,p,h/2,h/2,h/2-2);
+				} else K.face(g, p, h / 2, h / 2, h / 2 - 2);
+				g.font = K.font(17, 800); g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillStyle = T.tagColor || (p.member ? '#ffe066' : '#fff'); g.fillText(name, h + 1, h / 2 + 1);
 				if (badge) { g.font = K.font(15, 900); g.textAlign = 'right'; g.fillStyle = '#ffd43b'; g.fillText(badge, w - 10, h / 2 + 1); }
 				return c.tag;
 			}
 			function drawTag(ctx, c) {
-				var age = X.clock - c.shown, few = crowd.length <= 14, top, s, bw, a, k = c.k, y, tag, half;
+				var age = X.clock - c.shown, few = T.names !== 'recent' && crowd.length <= 14, top, s, bw, a, k = c.k, y, tag, half;
 				// Nothing for a character that is still off the street or dropping in from above it.
 				if (hidden(c)) return;
 				top = (T.top ? T.top(c, X) : 130) * k * (c.big > 0 ? 1 + 0.35 * K.clamp(c.big, 0, 1) : 1);
 				c.lift = K.approach(c.lift, c.rowWant * 27, 9, X.dt);
 				y = c.gy + c.y + c.oy * k - top - 22 - c.lift;
-				if (few || age < 6) {
+				if (T.names !== 'off' && (few || age < 6)) {
 					ctx.globalAlpha = few ? 1 : K.clamp(6 - age, 0, 1);
 					tag = tagOf(c); half = tag.width / st.k / 2 + 3;
 					// Near the top of the strip a stack of tags is pushed down as a whole, so its rows stay apart.
@@ -312,7 +333,7 @@
 				}
 				// A speech bubble: their emoji, or three dots.
 				age = X.clock - c.bubbleAt;
-				if (age < 2.4 && c.act !== 'fly') {
+				if (T.bubbles !== false && age < 2.4 && c.act !== 'fly') {
 					s = K.back(age / 0.25) * K.clamp((2.4 - age) / 0.3, 0, 1) * k * 1.15;
 					bw = 62 * s;
 					// Bubbles of tags stacked in rows go to alternate sides, so two in a pile do not cover each other.
@@ -329,7 +350,8 @@
 			// free, and glides to it as the crowd shuffles about.
 			function hidden(c) { return c.x < 10 || c.x > st.W - 10 || (c.act === 'enter' && c.y < -60); }
 			function stackTags() {
-				var few = crowd.length <= 14, list = [], ends = [-1e9, -1e9, -1e9], n, m, c, o, w, x0, r, best;
+				if (T.names === 'off') return;
+				var few = T.names !== 'recent' && crowd.length <= 14, list = [], ends = [-1e9, -1e9, -1e9], n, m, c, o, w, x0, r, best;
 				for (n = 0; n < crowd.length; n++) { c = crowd[n]; if (!hidden(c) && (few || X.clock - c.shown < 6)) list.push(c); }
 				list.sort(function (a, b) { return a.x - b.x; });
 				for (n = 0; n < list.length; n++) {
@@ -361,13 +383,13 @@
 				if (T.under) T.under(ctx, X);
 				if (T.box) refresh();
 				for (n = 0; n < crowd.length; n++) {
-					c = crowd[n]; c.gy = GY - (1 - c.depth) * 16;
+					c = crowd[n]; c.gy = GY - (1 - c.depth) * 16 - (T.groundOffset ? T.groundOffset(c) : 0);
 					if (T.box) drawCached(ctx, c, c.gy); else drawDirect(ctx, c);
 				}
 				if (T.over) T.over(ctx, X);
 				stackTags();
 				for (n = 0; n < crowd.length; n++) drawTag(ctx, crowd[n]);
-				if (!crowd.length) K.bubble(ctx, st.W / 2, GY - 20, 0.9, X.clock);
+				if (!T.quietEmpty && !crowd.length) K.bubble(ctx, st.W / 2, GY - 20, 0.9, X.clock);
 				K.fx.draw(ctx);
 			}
 

@@ -286,6 +286,7 @@
 				});
 				if (e) {
 					b.used = true;
+					if (window.SSNSound) SSNSound.cue("zap", 1350);
 					e.hp--;
 					e.hit = 0.11;
 					if (!e.hp) {

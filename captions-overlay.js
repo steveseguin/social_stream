@@ -14,6 +14,7 @@
 	//   lang      language to show, as a code such as es (empty: as spoken)
 	//   lines     how many lines stay on screen (default 2)
 	//   showtime  seconds a finished line stays (default 6; 0 keeps it until newer lines push it out)
+	//   fontfamily  typeface for the captions
 	//   fontsize  text size in pixels (default 40)
 	//   align     left, center or right (default center)
 
@@ -40,6 +41,10 @@
 	var liveExpiry = null;
 	var shownIds = [];
 
+	if (params.get("fontfamily") && window.applyChatOverlayFont) {
+		applyChatOverlayFont(params.get("fontfamily"));
+		if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener("loadingdone", trim);
+	}
 	document.body.style.fontSize = fontSize + "px";
 	box.className = align;
 

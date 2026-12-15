@@ -211,6 +211,7 @@
 		var n;
 		lit = true; litT = 0; waveT = 0;
 		for (n = 0; n < 4; n++) sparkle(CX + K.rand(-30, 30), STAR + K.rand(-20, 20), 16);
+		if (window.SSNSound) SSNSound.cue("bell");
 		K.fx.burst(CX, STAR + 50, '#ffd43b', 40, 520); K.fx.burst(CX, STAR + 50, '#ffffff', 30, 420);
 		for (n = 0; n < hung.length; n++) { hung[n].om += K.rand(-3, 3); K.award(hung[n].p, 1, false); }
 	}
@@ -245,6 +246,7 @@
 		giftTurn++;
 		waveT = Math.min(waveT, 1.2);
 		K.fx.burst(g[0], g[1] - 60, null, 14, 300);
+		if (window.SSNSound) SSNSound.cue("ornament");
 	}
 	K.onChat(function (msg) {
 		hang(msg.player, msg.member);
