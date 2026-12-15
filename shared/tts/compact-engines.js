@@ -394,7 +394,7 @@ async function nanoEdge(load, loadKokoroVoice, create, runtime, createCpuSession
     };
 }
 
-export async function loadCompactVoice(options, download, runtime, kokoroBase, multilingualPhonemes, backend, provider, createCpuSession) {
+export async function loadCompactVoice(options, download, runtime, kokoroBase, multilingualPhonemes, backend, provider, createCpuSession, createLocal) {
     ort = backend;
     const engine = options.engine;
     const catalog = engine === 'piper' ? self.SSNPiperVoices : self.SSNCompactVoices[engine];
@@ -422,7 +422,8 @@ export async function loadCompactVoice(options, download, runtime, kokoroBase, m
         if (externalData) settings.externalData = externalData;
         // Nano Edge manages its three browser sessions as one desktop model.
         const graph = cpuSession && engine !== 'nanoedge' ?
-            await cpuSession(bytes, provider, engine, backend) : await ort.InferenceSession.create(bytes, settings);
+            await cpuSession(bytes, provider, engine, backend) :
+            createLocal ? await createLocal(bytes, settings) : await ort.InferenceSession.create(bytes, settings);
         graphs.push(graph);
         return graph;
     }

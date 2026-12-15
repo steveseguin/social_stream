@@ -335,11 +335,11 @@ async function createSession(source, provider, cpuModel, backend = ort, preferNa
         }
         await getBytes();
         if (provider === 'wasm' && !cpuRuntime) backend = await inferenceRuntime(false);
-        // Pico has a separate pinned graph per language. Keep Mini's much
-        // larger browser graph unchanged to avoid a second full model copy.
+        // Pico has a separate pinned graph per language. On the selected
+        // WebGPU adapters Kokoro's integer convolutions also run on CPU.
         const pico = cpuModel === 'kittenpico';
         const expected = pico || cpuModel === 'paradee' ? source.digest : cpuModels[cpuModel];
-        if (provider !== 'wasm' || !expected || await checksum() !== expected) {
+        if ((provider !== 'wasm' && cpuModel !== 'kokoro') || !expected || await checksum() !== expected) {
             return backend.InferenceSession.create(bytes, settings);
         }
         try {
@@ -353,7 +353,32 @@ async function createSession(source, provider, cpuModel, backend = ort, preferNa
     }
 }
 
-async function openCompactVoice(options, provider, alternate) {
+// Load the optional graph helper alongside the weights. Keep the original
+// session settings and bytes available if the optimized graph is rejected.
+function browserGraph(backend, engine, provider) {
+    const helper = import('./browser-graph.js').catch(() => null);
+    return async (buffer, settings) => {
+        const gpu = provider !== 'wasm';
+        let graph;
+        try {
+            const module = await helper;
+            if (module) graph = await module.prepareBrowserGraph(buffer, engine, gpu);
+            if (graph) {
+                const options = gpu ? { ...settings, executionProviders: [
+                    { ...provider, forceCpuNodeNames: [...provider.forceCpuNodeNames, 'ssn_zero'] },
+                    ...settings.executionProviders.slice(1)
+                ] } : settings;
+                return await backend.InferenceSession.create(graph.data, options);
+            }
+        } catch (error) {
+            if (graph) graph.undo();
+            console.warn('[TTS] Using the original speech graph:', error.message);
+        }
+        return backend.InferenceSession.create(buffer, settings);
+    };
+}
+
+async function openCompactVoice(options, provider, alternate, optimizeMini = false) {
     const { engine } = options;
     async function open() {
         const onnx = !['mesm', 'phonon', 'sano'].includes(engine);
@@ -361,7 +386,8 @@ async function openCompactVoice(options, provider, alternate) {
             import('./compact-engines.js'), onnx ? inferenceRuntime(provider !== 'wasm', options.nativeCpu) : null
         ]);
         const create = alternate ? source => createSession(source, 'wasm', engine, backend, false, alternate) : createSession;
-        return loadCompactVoice(options, url => asset(url, reportProgress), runtime, kokoroBase, multilingualPhonemes, backend, provider, create);
+        return loadCompactVoice(options, url => asset(url, reportProgress), runtime, kokoroBase, multilingualPhonemes, backend, provider, create,
+            optimizeMini ? browserGraph(backend, engine, provider) : undefined);
     }
     // Piper and automatic Swahili need eSpeak. Start the independent model
     // transfer immediately, but don't orphan a session if pronunciation fails.
@@ -471,7 +497,11 @@ async function initialize(options, progress, recovery) {
         return { name: 'webgpu', forceCpuNodeNames };
     };
     if (compact) {
-        const load = () => openCompactVoice(options, provider());
+        const load = () => {
+            const optimizeMini = options.engine === 'kittenmini' && (device === 'webgpu' ?
+                rdna4 || turing : !options.nativeCpu && /^Win/.test(navigator.platform) && cpuThreads === 1);
+            return openCompactVoice(options, provider(), undefined, optimizeMini);
+        };
         try { session = await load(); }
         catch (error) {
             if (device !== 'webgpu' || options.device !== 'auto') throw error;
@@ -497,9 +527,15 @@ async function initialize(options, progress, recovery) {
             const target = melo ? provider() : device;
             const create = melo && options.nativeCpu && (preferNative || device === 'wasm') ?
                 source => createSession(source, target, 'melo', backend, preferNative) : undefined;
+            const download = url => asset(url, reportProgress);
+            if (melo) {
+                const createLocal = !create && target.name === 'webgpu' ?
+                    browserGraph(backend, 'melo', target) : undefined;
+                return factory(backend, voice, target, download, create, createLocal);
+            }
             const optimizeEstimator = device === 'webgpu' ? rdna4 || xeLpg || turing :
                 /^Win/.test(navigator.platform) && cpuThreads === 1;
-            return factory(backend, voice, target, url => asset(url, reportProgress), melo ? create : optimizeEstimator);
+            return factory(backend, voice, target, download, optimizeEstimator);
         };
         try { session = await load(); }
         catch (error) {
@@ -532,7 +568,11 @@ async function initialize(options, progress, recovery) {
                 device === 'wasm' && activeRequest.nativeCpu ? { digest: kokoroDigests[dtype], load: weights } : weights()
             ]);
             ort = backend;
-            return createSession(bytes, provider(), dtype === 'q8' ? 'kokoro' : 'full');
+            // Keep WebGPU as the provider. Only specialize the CPU portion
+            // of Compact on adapters tested with the same integer kernels.
+            const cpuModel = dtype === 'q8' ? 'kokoro' : 'full';
+            const useCpuGraph = device === 'wasm' || (dtype === 'q8' && (turing || xeLpg));
+            return createSession(bytes, provider(), useCpuGraph ? cpuModel : null);
         };
         const openGraph = async () => {
             try { return await load(); }

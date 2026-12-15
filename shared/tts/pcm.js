@@ -1,19 +1,33 @@
 // Shared PCM utilities for browser engines. Never concatenate WAV headers.
+let sentenceSegmenter;
 export function splitText(text, maxLength = 240) {
-    const sentences = typeof Intl.Segmenter === 'function'
-        ? Array.from(new Intl.Segmenter(undefined, { granularity: 'sentence' }).segment(text), item => item.segment)
+    // The worker uses the same locale for its lifetime. Reuse the segmenter
+    // across messages and iterate segments without building a second array.
+    if (!sentenceSegmenter && typeof Intl.Segmenter === 'function') {
+        sentenceSegmenter = new Intl.Segmenter(undefined, { granularity: 'sentence' });
+    }
+    const sentences = sentenceSegmenter ? sentenceSegmenter.segment(text)
         : text.match(/[^.!?。！？\n]+[.!?。！？\n]*|[.!?。！？\n]+/gu) || [text];
     const chunks = [];
-    for (let sentence of sentences) {
-        sentence = sentence.trim();
-        while (Array.from(sentence).length > maxLength) {
-            const points = Array.from(sentence);
-            let end = points.slice(0, maxLength + 1).lastIndexOf(' ');
-            if (end < maxLength / 2) end = maxLength;
-            chunks.push(points.slice(0, end).join('').trim());
-            sentence = points.slice(end).join('').trim();
+    for (const item of sentences) {
+        const sentence = (typeof item === 'string' ? item : item.segment).trim();
+        if (!sentence) continue;
+        // A short UTF-16 string always fits. Only split into code points
+        // when needed, and never re-scan the entire tail of a long message.
+        if (sentence.length <= maxLength) {
+            chunks.push(sentence);
+            continue;
         }
-        if (sentence) chunks.push(sentence);
+        const points = Array.from(sentence);
+        let start = 0;
+        while (points.length - start > maxLength) {
+            const space = points.slice(start, start + maxLength + 1).lastIndexOf(' ');
+            const end = start + (space < maxLength / 2 ? maxLength : space);
+            chunks.push(points.slice(start, end).join('').trim());
+            start = end;
+            while (start < points.length && !points[start].trim()) start++;
+        }
+        if (start < points.length) chunks.push(points.slice(start).join(''));
     }
     return chunks;
 }

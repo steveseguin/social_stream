@@ -8,8 +8,8 @@
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
 
-// The browser's Supertonic loader also reads ONNX fields without decoding weights.
-export { bytes, fields, join, varint };
+// Browser optimizations share these ONNX helpers with the CPU loader.
+export { bytes, fields, join, node, shareEncoderWeights, varint };
 
 function join(parts) {
     const out = new Uint8Array(parts.reduce((n, p) => n + p.length, 0));
@@ -153,12 +153,13 @@ function rewriteGraph(graph, mode) {
 // Kitten 2 and Paradee each reuse six matrices across their encoder layers.
 // ORT duplicates a DequantizeLinear with multiple consumers. A shape-only
 // Flatten gives it one consumer, so the layers share the same float values.
-function shareEncoderWeights(graph, mode) {
+function shareEncoderWeights(graph, mode, noise = null) {
     const paradee = mode === 'paradee';
     const weightName = paradee ? /^onnx::MatMul_(?:3674|3681|3682|3688|3689|3690)$/ :
         /^onnx::MatMul_(?:5680|5690|5691|5693|5694|5695|5357|5367|5368|5370|5371|5372)_dq$/;
     const decoderWeight = paradee ? /^head\.s[tb]\.(?:fwd|inv|w2)$/ : /^m\.decoder\.generator\.noise_/;
     const parts = [], deferred = [];
+    const moves = noise ? 8 : 6;
     let shared = 0, foundNoise = false;
     for (const field of fields(graph)) {
         if (field.id !== 1) { parts.push(field.raw); continue; }
@@ -175,17 +176,21 @@ function shareEncoderWeights(graph, mode) {
             }
             // ORT seeds RandomNormalLike by node index. Move one independent
             // decoder weight past it for each view we added, before its first use.
-            if (!foundNoise && deferred.length < 6 && decoderWeight.test(name)) {
-                deferred.push(field.raw);
+            if (!foundNoise && deferred.length < moves && decoderWeight.test(name)) {
+                // Drop only optional node names so Mini's new nodes fit before
+                // the weights in the original browser buffer.
+                deferred.push(mode === 'kittenmini' ?
+                    bytes(1, join(info.filter(f => f.id !== 3).map(f => f.raw))) : field.raw);
                 continue;
             }
         }
-        parts.push(field.raw);
         if (type === 'RandomNormalLike') {
-            if (foundNoise || shared !== 6 || deferred.length !== shared) throw Error('Unexpected speech noise layout');
+            if (foundNoise || shared !== 6 || deferred.length !== moves) throw Error('Unexpected speech noise layout');
+            if (noise) parts.push(...noise(info));
+            else parts.push(field.raw);
             parts.push(...deferred);
             foundNoise = true;
-        }
+        } else parts.push(field.raw);
     }
     if (!foundNoise || shared !== 6) throw Error('Unexpected encoder weight layout');
     return parts;
