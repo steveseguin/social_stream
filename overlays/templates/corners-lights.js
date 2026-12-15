@@ -335,7 +335,7 @@
 				yield;
 			}
 		}
-		B.twinkles(lights, { groups: 4, dur: 3.8, lo: Math.max(0.12, 1 - B.motion * 0.72) });
+		B.twinkles(lights, { groups: 4, dur: 3.8 / (B.c.twinklespeed || 1), lo: Math.max(0.12, 1 - B.motion * 0.72) });
 		if (B.motion && B.drift) { dust(B, u, w, cols, info[2] === "christmas"); }
 	}
 

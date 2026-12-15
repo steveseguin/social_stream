@@ -21,7 +21,15 @@
 	};
 	var state = { input: "", cat: "all", type: "", tags: [], q: "", sort: "mix", page: 1 };
 	var galleryFilters = "";
-	var quickTags = ["retro", "cyber", "gaming", "cozy"];
+	var quickTags = {
+		all: ["retro", "cyber", "gaming", "cozy", "christmas", "newyear", "fireplace", "string lights", "countdown", "fireworks", "winter", "pixel-art", "cinematic"],
+		backgrounds: ["cozy", "fireplace", "christmas", "winter", "snow", "rain", "city", "night", "nature", "ocean", "space", "pixel-art", "cinematic", "gaming"],
+		photos: ["fireplace", "christmas", "cozy", "snow", "rain", "night", "studio", "office", "city", "nature", "gaming", "fantasy", "music", "sports"],
+		breaks: ["countdown", "christmas", "newyear", "fireplace", "cozy", "retro", "gaming", "winter", "city", "night", "nature", "space"],
+		frames: ["string lights", "christmas", "newyear", "cozy", "gaming", "cyber", "winter", "snow", "retro", "cute", "elegant", "simple"],
+		widgets: ["countdown", "newyear", "time zones", "christmas", "retro", "gaming", "simple", "pro", "cozy", "clockwork"],
+		alerts: ["fireworks", "newyear", "ball drop", "countdown", "christmas", "celebrate", "follow", "donation", "gaming", "cute", "retro"]
+	};
 	var tagLabels = Object.create(null);
 	SSO.VIBES.forEach(function (style) { tagLabels[style[0]] = style[1]; });
 	tagLabels.cyber = "Neon / cyber";
@@ -283,7 +291,7 @@
 			render();
 		});
 	});
-	var otherTags = Object.keys(tagLabels).filter(function (tag) { return quickTags.indexOf(tag) === -1; })
+	var otherTags = Object.keys(tagLabels)
 		.sort(function (a, b) { return tagLabels[a].localeCompare(tagLabels[b]); });
 	function toggleTag(tag) {
 		var pos = state.tags.indexOf(tag);
@@ -293,7 +301,7 @@
 		render();
 	}
 	var tagBox = $("tag-buttons"), moreTags = $("more-tags");
-	var tagButtons = quickTags.concat(otherTags).map(function (tag) {
+	var tagButtons = otherTags.map(function (tag) {
 		var button = document.createElement("button");
 		button.type = "button";
 		button.className = "chip";
@@ -308,16 +316,18 @@
 	moreTags.onchange = function () {
 		if (this.value) toggleTag(this.value);
 	};
+	var tagOrder = [];
 	function fitTags() {
 		var focused = document.activeElement, chosen = moreTags.value;
 		tagButtons.forEach(function (button) {
-			button.hidden = button.disabled && quickTags.indexOf(button.dataset.tag) < 0;
+			button.hidden = button.disabled;
 		});
 		var space = tagBox.getBoundingClientRect().width, gap = parseFloat(getComputedStyle(tagBox).columnGap) || 0;
 		// Measure before hiding any chips. Keep active filters reachable first, then fill the row with available tags.
 		var chips = tagButtons.filter(function (button) { return !button.hidden; }).map(function (button) {
 			var selected = button.getAttribute("aria-pressed") === "true";
-			return { button: button, width: button.getBoundingClientRect().width, priority: selected ? 0 : button.disabled ? 2 : 1 };
+			var rank = tagOrder.indexOf(button.dataset.tag);
+			return { button: button, width: button.getBoundingClientRect().width, priority: selected ? -1 : rank < 0 ? tagOrder.length : rank };
 		});
 		chips.sort(function (a, b) { return a.priority - b.priority; });
 		chips.forEach(function (chip) {
@@ -345,6 +355,16 @@
 	else window.addEventListener("resize", fitTags);
 	if (document.fonts) document.fonts.ready.then(fitTags);
 	function showTags(presets) {
+		var order = quickTags[state.group] || quickTags[state.collection] || quickTags.all;
+		if (tagOrder !== order) {
+			tagOrder = order;
+			// Keep chip tab order in sync with the collection. More tags stays alphabetical.
+			tagButtons.forEach(function (button) { tagBox.appendChild(button); });
+			order.slice().reverse().forEach(function (tag) {
+				var button = tagButtons.find(function (b) { return b.dataset.tag === tag; });
+				if (button) tagBox.insertBefore(button, tagBox.firstChild);
+			});
+		}
 		var available = Object.create(null);
 		presets.forEach(function (card) { card.tags.forEach(function (tag) { available[tag] = true; }); });
 		tagButtons.forEach(function (button) {

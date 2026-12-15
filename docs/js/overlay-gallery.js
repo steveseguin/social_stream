@@ -257,6 +257,10 @@
     if (pendingAction && pendingAction.closest('.gallery-card').hidden) closeSessionForm();
     count.textContent = siteText('{0} of {1} overlays', [visible, cards.length]);
     document.getElementById('gallery-empty').hidden = visible !== 0;
+    if (!visible) {
+      var studio = document.getElementById('gallery-studio-search');
+      if (studio) studio.hash = terms.length ? 'q=' + encodeURIComponent(search.value.trim()) : '';
+    }
     filters.forEach(function (button) { button.setAttribute('aria-pressed', String(button.dataset.category === category)); });
   }
   filters.forEach(function (button) {

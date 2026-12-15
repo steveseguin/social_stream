@@ -155,6 +155,9 @@ document.addEventListener("DOMContentLoaded", function () {
 
 	// ---------- form ----------
 	function visible(field) {
+		if (def.id === "screen" && SSO.christmasRooms && SSO.christmasRooms.indexOf(cfg.backdrop) >= 0) {
+			if (["c1", "c2", "c3"].indexOf(field.key) >= 0 || (field.key === "speed" && !cfg.motion)) return false;
+		}
 		if (def.heartGame && field.key === "startAt" && cfg.firstTotal && (cfg.count === "youtube" || cfg.count === "tiktok")) { return false; }
 		if (def.id === "frame" && field.key === "tagbg" && ["lk-signal", "lk-swiss", "lk-neon"].indexOf(cfg.style) !== -1) { return false; }
 		var trigger = SSO.alertFor(def, cfg);

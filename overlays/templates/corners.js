@@ -38,6 +38,8 @@
 			{ key: "size", label: "Size", type: "range", group: "Decoration", default: 1, min: 0.5, max: 2, step: 0.05 },
 			{ key: "seed", label: "Arrangement (each number is a different one)", type: "number", group: "Decoration", default: 1, min: 1, max: 99, step: 1 },
 			{ key: "motion", label: "How much it moves (0 = a still picture)", type: "range", group: "Movement", default: 1, min: 0, max: 2, step: 0.1, help: "At 0 nothing moves at all, which is the lightest setting there is." },
+			{ key: "twinklespeed", label: "Twinkle speed", type: "range", group: "Movement", default: 1, min: .25, max: 3, step: .05,
+				show: { kind: kinds.filter(function (k) { return k[0].indexOf("lights-") === 0; }).map(function (k) { return k[0]; }), motion: "!0" } },
 			{ key: "drift", label: "Falling leaves, snow, confetti (0 = none)", type: "range", group: "Movement", default: 1, min: 0, max: 2, step: 0.1 },
 			{ key: "rest", label: "Rest between breezes (seconds, 0 = always moving)", type: "number", group: "Movement", default: 0, min: 0, max: 900, step: 5, help: "With a rest set, everything stirs for a few seconds like a passing breeze and then holds perfectly still until the next one. While it rests it uses no processor at all." },
 			{ key: "c1", label: "Main colour (blank = the decoration's own)", type: "color", group: "Colours", default: "", help: "What it colours depends on the decoration: ribbons and baubles, balloons, bunting." },

@@ -77,15 +77,25 @@
 		var days = Math.floor(s / 86400);
 		return (days ? days + "d " : "") + pad(s / 3600 % 24) + ":" + pad(s / 60 % 60) + ":" + pad(s % 60) + (fractions ? "." + pad(ms % 1000, 3) : "");
 	}
+	function selectedLook(c) {
+		return looks.find(function (l) { return l[0] === c.look; }) || looks[0];
+	}
+	function colour(value, fallback) {
+		var hex = String(value || "").replace(/^#/, "");
+		if (/^[0-9a-f]{3}$/i.test(hex)) hex = hex.replace(/./g, "$&$&");
+		return /^[0-9a-f]{6}$/i.test(hex) ? "#" + hex : fallback;
+	}
 
 	SSO.register({
 		id: "midnight", name: "New Year countdown", category: "time",
 		description: "Count down to midnight in each city with ball drops and fireworks. Follow the world, Canada or your own list of time zones.",
 		size: [1920, 1080], sizeFor: K.stageSize,
 		fields: [
-			{ key: "look", label: "Show", group: "Style", type: "select", default: "crystal", options: looks.map(function (l) { return l.slice(0, 2); }) },
-			{ key: "accent", label: "Accent colour", group: "Style", type: "color", default: "" },
-			{ key: "burst", label: "Second fireworks colour", group: "Style", type: "color", default: "" },
+			{ key: "look", label: "Show", group: "Style", type: "select", default: "crystal", rebuild: true, options: looks.map(function (l) { return l.slice(0, 2); }) },
+			{ key: "accent", label: "Accent colour", group: "Style", type: "color", default: "", placeholder: "Show default",
+				auto: function (c) { return selectedLook(c)[4].split(" ")[0]; } },
+			{ key: "burst", label: "Second fireworks colour", group: "Style", type: "color", default: "", placeholder: "Show default",
+				auto: function (c) { return selectedLook(c)[4].split(" ")[1]; } },
 			{ key: "showsize", label: "Show size", group: "Style", type: "range", default: 1, min: .5, max: 1, step: .05 },
 			K.CANVAS_FIELD,
 			{ key: "route", label: "Midnights", group: "Schedule", type: "select", default: "world", options: [["world", "World tour"], ["canada", "Canada"], ["americas", "Americas"], ["local", "This computer"], ["custom", "My list"]] },
@@ -108,7 +118,7 @@
 			return { name: l[1], tags: tags, thumbnail: "thumbs/midnight/" + l[0] + ".webp", values: l[0] === "crystal" ? {} : { look: l[0] } };
 		}),
 		render: function (root, c, ctx) {
-			var look = looks.find(function (l) { return l[0] === c.look; }) || looks[0];
+			var look = selectedLook(c);
 			var demo = ctx.preview && c.demo !== "live";
 			var routes = { world: world, canada: canada, americas: americas, local: Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC" };
 			var lines = c.route === "custom" ? SSO.lines(c.zones) : (routes[c.route] || world).split(",");
@@ -130,8 +140,8 @@
 			canvas.style.cssText = "width:100%;height:100%;display:block";
 			root.appendChild(canvas);
 			var palette = look[4].split(" ");
-			if (/^[0-9a-f]{6}$/i.test(c.accent)) palette[0] = "#" + c.accent;
-			if (/^[0-9a-f]{6}$/i.test(c.burst)) palette[1] = "#" + c.burst;
+			palette[0] = colour(c.accent, palette[0]);
+			palette[1] = colour(c.burst, palette[1]);
 			var scene = SSO.midnightScene(g, look[0], palette);
 			var start = Date.now(), year, events, previewEvent, timer, frame, hidden = false, cleared = false;
 			var fire, last, beat, active, panelBounds, length = c.duration * 1000;
