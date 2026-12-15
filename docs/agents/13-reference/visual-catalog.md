@@ -177,6 +177,11 @@ Browse all presets or choose a collection in [Overlay Studio](../../../overlays/
 
 ### Clocks & timers
 
+**New Year countdown** (`midnight`) [Presets](../../../overlays/#type=midnight) / [Editor](../../../overlays/editor.html?t=midnight) / [midnight.js](../../../overlays/templates/midnight.js) / [midnight-scenes.js](../../../overlays/templates/midnight-scenes.js)
+
+- Controls `look`, `canvas`, `route`, `zones`, `advance`, `standby`, `corner`, `ms`, `intro`, `duration`, `greeting`, `shells`, `demo`
+- Presets Crystal ball drop, Mirrorball disco, Arcade coin drop, Vancouver harbour, Lantern festival, Northern lights, Grand station clock, Midnight departures, Neon coast, Championship clock, Orbital sunrise, Champagne toast
+
 **Clock** (`clock`) [Presets](../../../overlays/#type=clock) / [Editor](../../../overlays/editor.html?t=clock) / [time.js](../../../overlays/templates/time.js) / [clock-art.js](../../../overlays/templates/clock-art.js)
 
 - Controls `tz`, `style`, `h12`, `seconds`, `date`, `label`, `hourly`, `picture`, `image`, `strength`, `imagefit`, `imagey`, `boxwidth`, `boxheight`, `bg`, `bgopacity`, `fg`, `accent`, `radius`, `shadow`, `glow`, `font`, `fontsize`, `align`
@@ -465,7 +470,7 @@ Each overlay has pace, screen and canvas controls. The side-view scenes can rota
 **Photo background** (`photo`) [Editor](../../../overlays/editor.html?t=photo) / [overlays/templates/photos.js](../../../overlays/templates/photos.js)
 
 - Controls `scene`, `motion`, `playrain`, `length`
-- Presets Snowy bay window, Rainy loft office, Basement arcade, Attic reading nook, Stadium press box, Starship observation lounge, Walnut hillside office, Late-night radio booth, Retro console den, Garage pool room, Cedar lakeside cabin, Midnight cafe booth, Esports presenter booth, Esports commentary desk, Drummer's view of the main stage, Backstage at soundcheck, Analog producer's studio, Sunlit painter's loft, Electronics workbench, After hours at the garage, Candlelit stone tavern, The wizard's study, The Copper Griffin taproom, Moonvault observatory, Underwater research station, Blue hour on the rooftop, Campfire by the lake, Thunderstorm on the porch, Fireside Christmas, Rainy winter bookstore, Morning cafe, Alpine lake at sunrise, Clouds over the rooftops, Christmas with a sleeping puppy, Blue Mountain chalet, Blue-lit winter square, Heartland winter sunset, Moonlit winter canyon, Autumn pumpkin path, Coyote in the moonlight, Milkweed at twilight, Sunlit prism reading nook, Quiet horizon, Moonlit winter hillside
+- Presets Snowy bay window, Rainy loft office, Basement arcade, Attic reading nook, Stadium press box, Starship observation lounge, Walnut hillside office, Late-night radio booth, Retro console den, Garage pool room, Cedar lakeside cabin, Midnight cafe booth, Esports presenter booth, Esports commentary desk, Drummer's view of the main stage, Backstage at soundcheck, Analog producer's studio, Sunlit painter's loft, Electronics workbench, After hours at the garage, Candlelit stone tavern, The wizard's study, The Copper Griffin taproom, Moonvault observatory, Underwater research station, Blue hour on the rooftop, Campfire by the lake, Thunderstorm on the porch, Fireside Christmas, Rainy winter bookstore, Morning cafe, Alpine lake at sunrise, Clouds over the rooftops, Christmas with a sleeping puppy, Blue Mountain chalet, Blue-lit winter square, Heartland winter sunset, Moonlit winter canyon, Autumn pumpkin path, Coyote in the moonlight, Milkweed at twilight, Sunlit prism reading nook, Quiet horizon, Moonlit winter hillside, Christmas at the snow lodge, Farmhouse Christmas morning, Christmas Eve in the library, Christmas above the city
 
 **Photo foreground frame** (`photoframe`) [Editor](../../../overlays/editor.html?t=photoframe) / [overlays/templates/photos.js](../../../overlays/templates/photos.js)
 
@@ -1059,6 +1064,16 @@ Choose a preset for each alert type in the Multi-Stream Alert Box. [Browse the a
 | Split-Flap Board | `split-flap` | The top and bottom halves of each letter fold into the viewer's name. |
 | Pinball | `pinball` | The name bounces as a chrome ball ricochets between two illuminated bumpers. |
 | Koi Pond | `koi-pond` | A brushstroke reveals the message while a watercolor koi swims beneath the name. |
+
+## New Year sticker rewards
+
+Choose packs under Points System > Sticker rewards. [Preview the artwork and motions](../../sticker-gallery.html#pack-midnight) or use `!sticker` with an enabled command.
+
+| Pack | Still | Moving |
+| --- | --- | --- |
+| Strike Twelve | `midnight` | `ticktock`, `chime` |
+| Dance Floor | `mirrorball` | `balldrop`, `boogie` |
+| Light the Sky | `fireworks` | `skyburst`, `finale` |
 
 ## Illustrated Featured Chat and alert packs
 

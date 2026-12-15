@@ -26,6 +26,15 @@
         ] },
         { id: 'support', name: 'Good Company', image: 'support.svg', color: '#ffa5b1', cost: 75, description: 'A little appreciation goes a long way.', rewards: [
             { id: 'love', name: 'Sending some love', motion: 'still' }, { id: 'thanks', name: 'You made a difference', motion: 'float' }, { id: 'cheer', name: 'We are cheering for you', motion: 'bounce' }
+        ] },
+        { id: 'midnight', name: 'Strike Twelve', image: 'midnight.svg', color: '#ffcf62', cost: 100, description: 'Ring in the new year with everyone in chat.', rewards: [
+            { id: 'midnight', name: 'Happy New Year!', motion: 'still' }, { id: 'ticktock', name: 'Almost there', motion: 'wiggle' }, { id: 'chime', name: 'The clock strikes twelve', motion: 'bounce' }
+        ] },
+        { id: 'mirrorball', name: 'Dance Floor', image: 'mirrorball.svg', color: '#baabff', cost: 100, description: 'Keep the dance floor moving between midnights.', rewards: [
+            { id: 'mirrorball', name: 'Disco lights', motion: 'still' }, { id: 'balldrop', name: 'Drop the ball', motion: 'float' }, { id: 'boogie', name: 'Dance break', motion: 'wiggle' }
+        ] },
+        { id: 'sparks', name: 'Light the Sky', image: 'sparks.svg', color: '#78dfec', cost: 100, description: 'Send a burst of colour for the next time zone.', rewards: [
+            { id: 'fireworks', name: 'Light the sky', motion: 'still' }, { id: 'skyburst', name: 'Up we go!', motion: 'rise' }, { id: 'finale', name: 'Grand finale', motion: 'bounce' }
         ] }
     );
     var alertPacks = (root.SSNAlertPacks ? root.SSNAlertPacks.packs : []).map(function (pack) {

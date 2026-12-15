@@ -49,7 +49,11 @@
 		["milkweed-twilight", "Milkweed at twilight", "autumn"],
 		["prism-nook", "Sunlit prism reading nook", "cozy"],
 		["quiet-horizon", "Quiet horizon", "simple"],
-		["winter-evening", "Moonlit winter hillside", "winter night nature"]
+		["winter-evening", "Moonlit winter hillside", "winter night nature"],
+		["yule-lodge", "Christmas at the snow lodge", "christmas cozy winter fireplace snow cabin"],
+		["peppermint-morning", "Farmhouse Christmas morning", "christmas cozy winter fireplace morning"],
+		["noel-library", "Christmas Eve in the library", "christmas cozy winter fireplace library bokeh"],
+		["city-christmas", "Christmas above the city", "christmas cozy winter fireplace city bokeh"]
 	];
 	var frames = [
 		["snowy-porch-frame", "Snowy porch frame", "winter"],

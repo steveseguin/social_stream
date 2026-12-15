@@ -482,6 +482,8 @@
 		return { launch: launch, launchRandom: launchRandom, burst: burst, jet: jet, update: update, draw: draw, ci: ci, count: function () { return stars.length + rockets.length + flashes.length; } };
 	}
 
+	SSO.Fireworks = Fireworks;
+
 	// ---------------------------------------------------------------- confetti, bills, coins, balloons
 	var spriteCache = {};
 	function billSprite(back) {

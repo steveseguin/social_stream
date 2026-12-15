@@ -52,20 +52,31 @@ async function runtime(file) {
     return response.arrayBuffer();
 }
 
-async function asset(url, progress) {
+async function asset(url, progress, loading) {
+    function read(response) {
+        if (!loading || !response.body) return response.arrayBuffer();
+        const stream = response.body.pipeThrough(new TransformStream({
+            transform(chunk, controller) {
+                loading.lastRead = performance.now();
+                controller.enqueue(chunk);
+            }
+        }), { signal: loading.signal });
+        return new Response(stream).arrayBuffer();
+    }
     let cache;
     try {
         cache = await caches.open('ssn-neural-tts-v1');
         const stored = await cache.match(url);
-        if (stored) return stored.arrayBuffer();
+        if (stored) return read(stored);
     } catch (_) {}
     progress({ message: 'Downloading speech model or voice…' });
     let response;
     for (let attempt = 0; attempt < 2; attempt++) {
         try {
-            response = await fetch(url);
+            response = await fetch(url, loading && { signal: loading.signal });
             if (response.ok || response.status < 500) break;
         } catch (error) {
+            if (loading?.signal.aborted) throw error;
             if (attempt) throw new Error('Speech download failed. Check the connection and try again.');
         }
         if (!attempt) await new Promise(resolve => setTimeout(resolve, 350));
@@ -74,13 +85,13 @@ async function asset(url, progress) {
     if (cache && self.location.protocol === 'file:' && String(url).startsWith('https://')) {
         // Electron can reject a cloned network stream for a large model.
         // Cache the completed bytes without holding up the inference reader.
-        const bytes = await response.arrayBuffer();
+        const bytes = await read(response);
         cache.put(url, new Response(bytes)).catch(() => {});
         return bytes;
     }
     // Cache concurrently with the reader; a full or unavailable cache cannot prevent speech.
     if (cache) cache.put(url, response.clone()).catch(() => {});
-    return response.arrayBuffer();
+    return read(response);
 }
 
 // The CPU build skips the GPU bridge and loads one smaller WASM binary.
@@ -221,24 +232,67 @@ async function uploadWeights(model, bytes, offset) {
     return current;
 }
 
+// Keep the first reader's turn while bytes are arriving. After a stall,
+// watch for a replacement dock without blocking it from taking over.
+async function readDesktopWeights(model, loadId, getBytes) {
+    const controller = new AbortController();
+    const loading = { signal: controller.signal, lastRead: performance.now() };
+    let busy = false;
+    const timer = setInterval(async () => {
+        if (busy) return;
+        busy = true;
+        const stalled = performance.now() - loading.lastRead > 8000;
+        const status = await desktopRequest({ model, loadId, stalled });
+        if (status?.pending || status?.ready) controller.abort(status);
+        busy = false;
+    }, 400);
+    try {
+        const bytes = await getBytes(loading);
+        // Another dock might have finished between the last poll and this read.
+        return { bytes, status: await desktopRequest({ model, loadId }) };
+    } catch (error) {
+        if (loading.signal.aborted) return { status: loading.signal.reason };
+        // Release the failed read. A waiting dock can still supply this line.
+        clearInterval(timer);
+        let status = await desktopRequest({ model, loadId, stalled: true });
+        if (status?.loadId === loadId) {
+            await new Promise(resolve => setTimeout(resolve, 1000));
+            status = await desktopRequest({ model, stalled: true });
+        }
+        if (status?.pending || status?.ready) return { status, error };
+        throw error;
+    } finally {
+        clearInterval(timer);
+    }
+}
+
 async function desktopSession(model, getBytes, backend, createLocal, cpu) {
     async function prepare(status) {
         // A second dock opening the same voice can join an in-progress
         // transfer without reading another copy of the weights into memory.
-        const deadline = performance.now() + 15000;
+        let lastProgress = performance.now();
         let offset = -1;
+        let readError;
         while (Number.isSafeInteger(status?.offset)) {
             if (status.pending) {
-                if (performance.now() >= deadline) return false;
-                await new Promise(resolve => setTimeout(resolve, 75));
-                status = await desktopRequest({ model });
+                if (status.reading) lastProgress = performance.now();
+                if (performance.now() - lastProgress >= 15000) break;
+                await new Promise(resolve => setTimeout(resolve, status.reading ? 250 : 75));
+                status = await desktopRequest(readError ? { model, stalled: true } : { model });
                 continue;
             }
-            const bytes = await getBytes();
+            let bytes;
+            if (status.loadId) {
+                ({ bytes, status, error: readError } = await readDesktopWeights(model, status.loadId, getBytes));
+                // Time spent reading our own file doesn't count against a replacement reader.
+                lastProgress = performance.now();
+                if (!Number.isSafeInteger(status?.offset) || status.pending) continue;
+            } else bytes = await getBytes();
             if (status.offset <= offset || status.offset >= bytes.byteLength) return false;
             offset = status.offset;
             status = await uploadWeights(model, bytes, offset);
         }
+        if (readError && !status?.ready) throw readError;
         return status?.ready && status.threads;
     }
     cpu.nativeThreads = await prepare(await desktopRequest({ model })) || 0;
@@ -303,8 +357,8 @@ async function createSession(source, provider, cpuModel, backend = ort, preferNa
     // Some adapters supply their pinned digest up front. Others pass final
     // graph bytes, including any compatibility edits.
     let bytes = source.load ? null : source, digest;
-    async function getBytes() {
-        if (!bytes) bytes = await source.load();
+    async function getBytes(loading) {
+        if (!bytes) bytes = await source.load(loading);
         return bytes;
     }
     async function checksum() {
@@ -562,7 +616,7 @@ async function initialize(options, progress, recovery) {
         }
         const load = async () => {
             const name = dtype === 'fp32' ? 'model.onnx' : dtype === 'fp16' ? 'model_fp16.onnx' : 'model_quantized.onnx';
-            const weights = () => asset(kokoroBase + 'onnx/' + name, reportProgress);
+            const weights = loading => asset(kokoroBase + 'onnx/' + name, reportProgress, loading);
             const [backend, bytes] = await Promise.all([
                 inferenceRuntime(device === 'webgpu', true),
                 device === 'wasm' && activeRequest.nativeCpu ? { digest: kokoroDigests[dtype], load: weights } : weights()

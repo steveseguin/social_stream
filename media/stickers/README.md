@@ -2,7 +2,7 @@
 
 ## Studio Symbols
 
-`studio.svg`, `maker.svg`, and `support.svg` are original hand-authored vector artwork for music, making, and appreciation. They use local SVG paths only, with transparent backgrounds and no scripts, fonts, external references, or downloads. These simpler symbols complement the three illustrated packs below. All six packs offer a static version and two movement options; existing pack IDs and viewer commands are preserved.
+`studio.svg`, `maker.svg`, `support.svg`, `midnight.svg`, `mirrorball.svg`, and `sparks.svg` are original vector artwork for music, making, appreciation and New Year's celebrations. They have transparent backgrounds and use no scripts, fonts or external resources. Each pack includes a static version and two movement options.
 
 The visual polish pass attempted additional raster generation, but the image service rejected its expired authentication. No generated-image provenance is claimed for these vector files.
 

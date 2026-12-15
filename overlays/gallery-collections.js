@@ -135,7 +135,7 @@
 			var flags = [], motion = "", daytime = "";
 			var background = uses.indexOf("backgrounds") >= 0;
 			if (preset.kit || preset.companion) flags.push("matching");
-			if (has("daynight sunpath skylight weather clock worldclocks", id)) flags.push("time");
+			if (has("daynight sunpath skylight weather clock worldclocks midnight", id)) flags.push("time");
 			if (id === "weather" || id === "skylight") flags.push("weather");
 			var size = def.sizeFor ? def.sizeFor(Object.assign({}, defaults, values), true) : def.size;
 			// Side panels accept a vertical camera inside a landscape output.

@@ -124,8 +124,8 @@ test('Public page links and assets resolve locally and all 126 ideas are present
 });
 test('Pack assets are covered by extension resources and browser code parses as ES2020', () => {
     const all = catalog.rewards({ packs: catalog.packs.map(pack => pack.id) });
-    assert.equal(all.length, 18);
-    assert.equal(new Set(all.map(reward => reward.id)).size, 18);
+    assert.equal(all.length, 27);
+    assert.equal(new Set(all.map(reward => reward.id)).size, 27);
     assert.equal(catalog.rewards({ packs: ['arcade', 'cozy', 'chaos'] }).length, 9, 'Existing selections do not enable new packs');
     for (const pack of catalog.packs) {
         const asset = path.join(root, 'media/stickers', pack.image);
