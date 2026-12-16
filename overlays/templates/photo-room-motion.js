@@ -178,34 +178,34 @@
 	}
 
 	// ---------------------------------------------------------------- firelight on the room
-	// A white picture of where the fire's light falls, given the fire's colour once. Only how strongly it shows
-	// changes after that, which the browser can do without painting anything again.
-	function firelight(matte, color, x, y, w, h, levels, seconds) {
-		return '<g data-over="glow" data-matte="' + matte + '" data-color="' + color + '" data-box="' + [x, y, w, h].join(" ") + '" data-levels="' + levels.join(" ") + '" data-seconds="' + seconds + '"></g>';
-	}
-	function glowLayer(host, mark) {
-		var box = mark.getAttribute("data-box").split(" ").map(Number), levels = mark.getAttribute("data-levels").split(" ").map(Number);
-		var seconds = +mark.getAttribute("data-seconds"), color = mark.getAttribute("data-color"), matte = new Image(), shown = -1;
-		function paint() {
-			var cv = layer.canvas, g = cv.getContext("2d"), kx, ky;
-			if (!matte.naturalWidth) { return; }
-			kx = matte.naturalWidth / 1600; ky = matte.naturalHeight / 900;
-			g.globalCompositeOperation = "source-over"; g.clearRect(0, 0, cv.width, cv.height);
-			g.drawImage(matte, box[0] * kx, box[1] * ky, box[2] * kx, box[3] * ky, 0, 0, cv.width, cv.height);
-			g.globalCompositeOperation = "source-in"; g.fillStyle = color; g.fillRect(0, 0, cv.width, cv.height);
-		}
-		// The light is soft: half the picture's detail is plenty, and leaves less to blend.
-		var layer = overPicture(host, mark, box, .5, paint);
-		layer.canvas.style.opacity = "0";
+	// Use the glow recorded with the flames to light the stone and nearby objects.
+	// Cut the old flame silhouettes out of the matte inside the firebox.
+	function firesideLight(host, mark) {
+		var matte = new Image(), mask, g, box = [0, 340, 945, 560], scale = .4;
+		var layer = overPicture(host, mark, box, scale, function () {
+			g = layer.canvas.getContext("2d");
+		});
+		layer.canvas.style.mixBlendMode = "screen";
+		layer.canvas.style.opacity = ".38";
 		layer.fit();
-		matte.onload = paint;
-		matte.src = mark.getAttribute("data-matte");
+		matte.onload = function () {
+			mask = SSO.kit.bake(box[2] * scale, box[3] * scale, function (d) {
+				d.scale(scale, scale);
+				d.translate(-box[0], -box[1]);
+				d.drawImage(matte, 0, 0, 1600, 900);
+				d.clearRect(230, 415, 278, 209);
+			});
+		};
+		matte.src = "photos/fireside-glow.webp";
 		return {
-			node: layer.canvas, stop: layer.stop,
-			frame: function (t) {
-				var level = between(levels, (t / seconds) % 1);
-				if (Math.abs(level - shown) < .004) { return; }
-				shown = level; layer.canvas.style.opacity = level.toFixed(3);
+			stop: layer.stop,
+			frame: function (video) {
+				if (!mask || !g) { return; }
+				var w = g.canvas.width, h = g.canvas.height;
+				g.globalCompositeOperation = "copy";
+				g.drawImage(video, 672, 39, 16, 12, 0, 0, w, h);
+				g.globalCompositeOperation = "destination-in";
+				g.drawImage(mask, 0, 0, w, h);
 			}
 		};
 	}
@@ -280,7 +280,7 @@
 			if (kind === "tick") { layer = tickLayer(mark); }
 			else if (kind === "hearth") { layer = hearthLayer(host, mark, speed, height); }
 			else if (kind === "bulbs") { layer = bulbLayer(host, mark, config && config.treelights); }
-			else if (mark.getScreenCTM) { layer = kind === "snow" ? snowLayer(host, mark) : kind === "glow" ? glowLayer(host, mark) : kind === "drift" ? driftLayer(host, mark) : null; }
+			else if (mark.getScreenCTM) { layer = kind === "snow" ? snowLayer(host, mark) : kind === "drift" ? driftLayer(host, mark) : null; }
 			if (layer) { layers.push(layer); }
 		});
 		if (!layers.length) { return; }
@@ -392,12 +392,54 @@
 			g.globalCompositeOperation = "destination-out"; g.lineWidth = 5; g.strokeStyle = "#000"; g.stroke(new Path2D("M756 9V389M821 23V386M958 55V383M1006 66V298"));
 		}
 	};
+	// Unlike the other hearths, this photo already has flames. Use the brickwork
+	// at the right of the opening behind the moving fire, down to the log edges.
+	var firesideHearth = {
+		fire: [312, 565, 169, 154], side: [372, 571, 144, 167], gap: [376, 562, 72, 118],
+		front: [349, 585, 111, 93], strength: .68, speed: 1.08,
+		coals: [[285,603], [315,599], [348,596], [381,594], [410,588]],
+		logs: "M238 423L486 416V569L447 573Q451 544 433 547L432 535 381 522 380 551 371 554Q368 531 362 520L310 543 276 551Q270 553 278 567L261 580 241 581Z"
+	};
 	function fireside(url) {
-		var opening = "M239 518Q262 486 295 487L319 441 348 420 372 420 378 464Q411 456 428 481L464 500 470 563 451 565 442 549 414 549 418 539 381 525 373 549 361 522 290 550 276 556 272 575 250 589Z";
-		var cast = firelight("photos/fireside-glow.webp", "#ffae54", 0, 340, 945, 560, [.025, .15, .07, .11, .035, .09, .025], 2.57);
-		return snowfall("fireside-holiday") +
-			flame(url, opening, 228, 414, 249, 185, 58) + cast +
-			candle(url, 154, 179, 17) + candle(url, 636, 690, 28) + risingHeat(url, 770, 594, 43, 52, 24, 3.6);
+		var brick = '<defs><filter id="brick-edge"><feGaussianBlur stdDeviation="1.5"/></filter>' +
+			'<radialGradient id="brick-shade" cx=".44" cy=".89" r=".79"><stop stop-color="#ffce54"/><stop offset=".36" stop-color="#ff830d"/><stop offset=".72" stop-color="#802500"/><stop offset="1" stop-color="#320c00"/></radialGradient>' +
+			'<linearGradient id="brick-fade"><stop stop-color="black"/><stop offset=".20" stop-color="white"/><stop offset=".73" stop-color="white"/><stop offset="1" stop-color="black"/></linearGradient>' +
+			'<mask id="brick-mask" maskUnits="userSpaceOnUse" x="230" y="415" width="260" height="170">' +
+			'<path d="' + firesideHearth.logs + '" fill="url(#brick-fade)" filter="url(#brick-edge)"/></mask></defs>' +
+			'<g data-over="hearth" data-scene="fireside-holiday" mask="url(#brick-mask)">' +
+			'<rect x="234" y="414" width="260" height="170" fill="url(#brick-shade)"/>' +
+			'<svg x="234" y="414" width="260" height="170" viewBox="425 421 78 68" preserveAspectRatio="none" opacity=".19">' +
+			'<image href="' + url + '" width="1600" height="900" preserveAspectRatio="none"/></svg></g>';
+		return snowfall("fireside-holiday") + brick +
+			'<defs><filter id="wick-soft" x="-80%" y="-40%" width="260%" height="180%"><feGaussianBlur stdDeviation="1.05"/></filter></defs>' +
+			firesideCandle(154.5, 179, 17) + firesideCandle(568, 621, 16) + firesideCandle(635.5, 691, 31) +
+			risingHeat(url, 770, 594, 43, 52, 24, 3.6);
+	}
+
+	// The glass rims cross the flames. Leave the glass still and bend just the
+	// burning tip, with a separate rhythm for the light cast by each candle.
+	function firesideCandle(x, y, height) {
+		var phase = ' begin="-' + (x % 11 * .19).toFixed(2) + 's"';
+		var scale = height / 24;
+		return '<g transform="translate(' + x + ' ' + y + ') scale(' + Math.sqrt(scale) + ' ' + scale + ')">' +
+			'<path d="M-4 -3Q-6 -11 0 -25Q6 -11 4 -3Z" fill="#ffb342" filter="url(#wick-soft)"/>' +
+			'<g><animateTransform attributeName="transform" type="skewX" values="1;4;2;3;-6;-2;-3;2;0;1" dur="' + (1.9 + x % 5 * .17) + 's"' + phase + ' repeatCount="indefinite"/>' +
+			'<g><animateTransform attributeName="transform" type="scale" values="1 1;.95 1.1;1 1.04;1.12 .82;1 1;.97 1.06;1.02 .93;1 1" dur="' + (1.32 + x % 7 * .09) + 's"' + phase + ' repeatCount="indefinite"/>' +
+			'<path d="M0 0C-7 -2 -3 -16 0 -24C.5 -17 8 -4 0 0Z" fill="#fffff5" stroke="#fff5c7" stroke-width="1.5" filter="url(#wick-soft)"/></g></g></g>' +
+			candlelight(x, y - height * .45, height * 1.3, height * 1.5, .16);
+	}
+
+	// A few cinders carried up from different gaps, cooling before they reach the lintel.
+	function firesideSparks(g, ember, t) {
+		for (var i = 0; i < 8; i++) {
+			var age = (t + i * 1.83) % (2.7 + i * .37);
+			if (age >= 1) { continue; }
+			var x = 284 + (i * 53 % 141) + age * (13 * Math.sin(t * 5 + i) + 8 * Math.sin(t * 9));
+			var y = 547 - age * (83 + i % 4 * 10);
+			g.globalAlpha = .85 * Math.sin(age * Math.PI);
+			g.drawImage(ember, x - 3, y - 5, 6, 10);
+		}
+		g.globalAlpha = 1;
 	}
 
 	// Christmas rooms. The log silhouettes, window glass and bulbs are measured
@@ -544,7 +586,8 @@
 	// https://www.pexels.com/video/campfire-at-night-855587/
 	// https://www.pexels.com/video/fireplace-855381/
 	function hearthLayer(host, mark, speed, height) {
-		var room = rooms[mark.getAttribute("data-scene")], fire = room.fire, front = room.front;
+		var name = mark.getAttribute("data-scene");
+		var room = name === "fireside-holiday" ? firesideHearth : rooms[name], fire = room.fire, front = room.front;
 		var cx = fire[0], base = fire[1];
 		var x = Math.max(0, cx - 270), y = base - Math.ceil(Math.max(218, fire[3] * Math.max(1, height) + 40));
 		var box = [x, y, Math.min(1672 - x, cx + 270 - x), Math.min(941 - y, base + 192 - y)], g;
@@ -560,6 +603,12 @@
 			d.fill(new Path2D(room.logs));
 		});
 		var ember = SSO.kit.glow("#ff6419", 64, .18);
+		var light = room === firesideHearth ? firesideLight(host, mark) : null;
+		// Keep the original fire visible until the first decoded frame is ready.
+		if (light) {
+			mark.style.opacity = layer.canvas.style.opacity = "0";
+			mark.style.transition = layer.canvas.style.transition = "opacity .3s";
+		}
 		var video = document.createElement("video"), visible = true;
 		video.defaultPlaybackRate = (room.speed || 1) * speed;
 		video.loop = true; video.muted = true; video.playsInline = true;
@@ -576,6 +625,7 @@
 		var off = SSO.obs.on("obsSourceVisibleChanged", function (d) { visible = d.visible !== false; sync(); });
 		function stop() {
 			layer.stop();
+			if (light) { light.stop(); }
 			off(); document.removeEventListener("visibilitychange", sync);
 			video.onloadedmetadata = null;
 			video.pause(); release(); video.removeAttribute("src"); video.load();
@@ -597,6 +647,11 @@
 				g.globalCompositeOperation = "screen";
 				flame(fire, room.swap ? 256 : 0, 0, 256, 288, room.flip, room.swap ? .85 : .97);
 				flame(room.side, room.swap ? 0 : 256, 0, 256, 288, !room.flip, room.swap ? .9 : .77);
+				if (light) {
+					if (mark.style.opacity === "0") { mark.style.opacity = layer.canvas.style.opacity = "1"; }
+					light.frame(video);
+					firesideSparks(g, ember, t);
+				}
 				g.globalCompositeOperation = "destination-in";
 				g.drawImage(behindLogs, x, y);
 				g.globalCompositeOperation = "screen";
