@@ -365,14 +365,15 @@
 			text = el.textContent;
 			from = 0;
 			to = text.length;
-			var selected = range.toString();
-			if (selected !== text) {
+			// Triple-click can include a line break and hidden siblings in the range.
+			// Only copy the whole URL if the link is the entire visible selection.
+			if (selection.toString().trim() !== text) {
 				if (!el.contains(range.commonAncestorContainer)) return;
 				var before = range.cloneRange();
 				before.setStart(el, 0);
 				before.setEnd(range.startContainer, range.startOffset);
 				from = before.toString().length;
-				to = from + selected.length;
+				to = from + range.toString().length;
 			}
 		} else {
 			text = el.value;

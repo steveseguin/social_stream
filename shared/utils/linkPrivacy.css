@@ -10,7 +10,13 @@ a[data-private-link] { word-break: normal; overflow-wrap: anywhere; }
 	-webkit-mask-image: linear-gradient(90deg, transparent, black 9%, black 91%, transparent);
 	opacity: .5;
 }
-a.ssn-link-hidden { min-width: min(18em, 100%); }
+.ssn-session-mask::selection, a.ssn-link-hidden::selection {
+	color: transparent;
+	-webkit-text-fill-color: transparent;
+	background-color: rgba(70, 137, 255, .6);
+	background-color: color-mix(in srgb, Highlight 55%, transparent);
+}
+a.ssn-link-hidden { min-width: min(18em, 100%); text-align-last: justify; }
 input.ssn-private-url { -webkit-text-security: disc; }
 input.ssn-copy-url { display: block; width: 100%; box-sizing: border-box; }
 .ssn-launch-revealed { display: inline-block; max-width: 100%; box-sizing: border-box; }
