@@ -1548,6 +1548,7 @@ function applyImportedGeneratedLink(targetId, parsedUrl) {
 	}
 
 	setGeneratedLink(targetElement, parsedUrl.href);
+	if (targetId === 'hypemeter') syncStylePreview(document.getElementById('hype-display-style'));
 	if (targetId === 'multialerts') syncMultiAlertsPreview();
 	if (targetId === 'reactions') syncReactionStylePreview();
 	if (targetId === "dock") {
@@ -5462,6 +5463,23 @@ function getFeaturedClassicParams(rawUrl) {
 	}
 }
 
+function syncStylePreview(select) {
+	const featured = select.id === 'featured-preset-select';
+	const preview = document.getElementById(featured ? 'featured-preset-preview' : 'hype-style-preview');
+	if (!preview) return;
+	const option = select.options[select.selectedIndex];
+	// Classic and custom values from imported links have no preset image.
+	preview.hidden = !option || !option.value || !!option.dataset.lazyStoredValue;
+	if (preview.hidden) return;
+
+	let name = option.value;
+	if (featured) {
+		name = name.replace('themes/featured-styles/featured-', '').replace('.html?style=', '-').replace('.html', '');
+	}
+	const src = 'themes/previews/' + (featured ? 'featured/' : 'viewers/') + name + '.webp';
+	if (preview.getAttribute('src') !== src) preview.src = src;
+}
+
 function applyFeaturedOverlayPreset(presetValue) {
 	const overlayDiv = document.getElementById('overlay');
 	const presetSelector = document.getElementById('featured-preset-select');
@@ -5473,6 +5491,7 @@ function applyFeaturedOverlayPreset(presetValue) {
 	if (typeof presetValue === 'string' && presetSelector && presetSelector.value !== presetValue) {
 		presetSelector.value = presetValue;
 	}
+	if (presetSelector) syncStylePreview(presetSelector);
 
 	document.querySelectorAll('.preset-config-section').forEach(section => {
 		section.style.display = 'none';
@@ -9197,6 +9216,7 @@ function handleOptionParam(ele, targetId, paramType, sync) {
     if (ele.id === 'chat-artwork') ele.dataset.picked = '1';
     if (sync && targetId === 'reactions' && paramValue === 'likestyle' && ele.value !== 'platform' && reactionPreviewSample && !reactionPreviewSample.isLike) reactionPreviewSample = null;
     if (targetId === 'reactions') syncReactionStylePreview();
+    if (ele.id === 'hype-display-style') syncStylePreview(ele);
     if (sync && targetId === 'hypemeter' && paramValue === 'counter' && ['both', 'likes'].includes(ele.value)) {
         const capture = document.querySelector('input[data-setting="captureliketotals"]');
         if (capture && !capture.checked) capture.click();

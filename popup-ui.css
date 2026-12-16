@@ -6,6 +6,9 @@
 #chat-preview-button { position:relative; display:block; width:300px; max-width:100%; margin:8px auto 0; padding:0; border:0; border-radius:4px; overflow:hidden; cursor:pointer; }
 #chat-preview-button:focus-visible { outline:2px solid var(--color-accent); outline-offset:2px; }
 #chat-template-preview { display:block; width:100%; height:auto; }
+.link > .preset-selector { max-height:none; overflow:visible; }
+#featured-preset-select { max-width:100%; }
+.popup-style-preview:not([hidden]) { display:block; max-width:100%; height:auto; margin:8px auto 0; border-radius:4px; }
 #chat-preset-actions { display:flex !important; flex-basis:auto; margin:5px 0; }
 body .container .popup-feature-head > #chatoverlaytemplate { order:0; padding:8px 12px; border-radius:4px; }
 #chat-preset-actions [hidden], #chatOverlayThemeOptionsWrapper [hidden] { display:none !important; }
