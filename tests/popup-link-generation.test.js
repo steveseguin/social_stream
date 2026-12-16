@@ -288,7 +288,7 @@ assert.ok(
       raw: "https://socialstream.ninja/dock.html?session=room1&password=p%26q&v=9&ln=fr&server&server2=two&server3&localserver&localserverport=3003",
       id: "dock",
     },
-    "featured-preset-select": { value: "" },
+    "featured-preset-select": { id: "featured-preset-select", value: "" },
     sessionid: { value: "room1" },
     sessionpassword: { value: "p&q" },
   };
@@ -303,6 +303,7 @@ assert.ok(
     "appendMissingGeneratedParams",
     "getFeaturedConnectionParams",
     "getFeaturedClassicParams",
+    "syncStylePreview",
     "applyFeaturedOverlayPreset",
   ], {
     baseURL: "https://socialstream.ninja/",
@@ -739,13 +740,14 @@ console.log("PASS popup link generation regressions");
       ['[data-optionparam' + num + ']']: num === 2 || num === 18 ? [option, provider] : [option]
     };
     const { functions } = loadFunctions([
-      'applyImportedGeneratedLink', 'normalizeParamKey', 'getImportedParamCheckboxState',
+      'applyImportedGeneratedLink', 'syncStylePreview', 'normalizeParamKey', 'getImportedParamCheckboxState',
       'getImportedControlDefaultValue', 'findImportedOptionValue', 'saveImportedLinkControl', 'ensureAlertEffectForKey', 'validReactionMinimum'
     ], {
       getTargetMap: configFunctions.getTargetMap,
       document: {
         getElementById: id => {
           if (targetId === 'reactions' && id === 'reactions-minlikes') return minLikes;
+          if (targetId === 'hypemeter' && id === 'hype-display-style') return option;
           return id === targetId ? link : id === 'dock' ? unrelated : id === 'featured-preset-select' && num === 2 ? preset : null;
         },
         querySelectorAll: selector => {
