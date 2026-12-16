@@ -503,6 +503,13 @@ async function initialize(options, progress, recovery) {
         if (requestedDevice !== 'wasm' && !(options.mac && requestedDevice === 'auto')) {
             try { adapter = navigator.gpu && await navigator.gpu.requestAdapter(); } catch (_) {}
         }
+        // Software WebGPU can stall the first utterance under encoder load.
+        // Leave explicit GPU selection alone, including precision requirements.
+        if (requestedDevice === 'auto' && adapter &&
+            (adapter.info?.isFallbackAdapter || adapter.isFallbackAdapter ||
+             /swiftshader|llvmpipe|lavapipe/i.test(adapter.info?.architecture || ''))) {
+            adapter = null;
+        }
         if (requestedDevice === 'webgpu' && !adapter) throw new Error('GPU speech is unavailable. Choose Automatic or CPU.');
         if (adapter && /^Win/.test(navigator.platform)) {
             const { vendor, architecture } = adapter.info || {};
