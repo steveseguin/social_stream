@@ -2,7 +2,7 @@
 (function (root) {
 	'use strict';
 
-	var SESSION_MASK = '••••••••';
+	var LINK_MASK = '••••••••';
 	var KEY_MASK = '********';
 	var sessionName = /^(?:session|sessionid|streamid|room|roomid|ssn|password|ssnpassword|pass|pwd|pw|s|id)\d*$/;
 	var secretName = /(?:key|token|clientid|secret|password|auth|authresult|authorization|signature|credential|jwt|bearer|cookie|codeverifier|capability|webhook(?:relay)?(?:url)?|obspw)(?:value)?\d*$|^(?:sig|code|authcode|hmac|singular|accessid|accesskeyid|privateid|cid|state)$/;
@@ -20,23 +20,39 @@
 
 	// Preserve the original spelling, order, duplicate parameters, flags and fragments.
 	// A nested endpoint can itself contain credentials, even behind URL encoding.
-	function maskUrl(url, showSession, nested) {
-		return String(url || '')
-			.replace(/(\/\/)[^/?#\s@]+@/g, '$1' + KEY_MASK + '@')
-			.replace(/(\/webhooks?\/)[^?#&\s]+/gi, '$1' + KEY_MASK)
-			.replace(/(\/\/io\.socialstream\.ninja\/)[^/?#&\s]+/gi, '$1' + KEY_MASK)
+	function maskUrl(url, showSession, nested, masks) {
+		// Temporarily mark the original positions for copyable links only.
+		function hideValue(part, prefix) {
+			return prefix + (masks ? '\0'.repeat(part.length - prefix.length) : KEY_MASK);
+		}
+		var text = String(url || '')
+			.replace(/(\/\/)[^/?#\s@]+(?=@)/g, hideValue)
+			.replace(/(\/webhooks?\/)[^?#&\s]+/gi, hideValue)
+			.replace(/(\/\/io\.socialstream\.ninja\/)[^/?#&\s]+/gi, hideValue)
 			.replace(/([?&#])([^?&#=]+)=([^&#]*)/g, function (part, separator, name, value) {
 				if (!value) return part;
 				var kind = privateName(name);
 				var prefix = separator + name + '=';
-				if (kind === 'secret') return prefix + KEY_MASK;
-				if (kind === 'session') return showSession ? part : prefix + SESSION_MASK;
+				if (kind === 'secret') return hideValue(part, prefix);
+				if (kind === 'session') {
+					if (showSession) return part;
+					return masks ? hideValue(part, prefix) : prefix + LINK_MASK;
+				}
 				if (!nested && /[%?/:]/.test(value)) {
 					var decoded = decode(value);
-					if (maskUrl(decoded, false, true) !== decoded) return prefix + KEY_MASK;
+					if (maskUrl(decoded, false, true) !== decoded) return hideValue(part, prefix);
 				}
 				return part;
 			});
+		if (!masks) return text;
+
+		// Give every value the same width. Keep only offsets, never private text, in the mask.
+		var delta = 0;
+		return text.replace(/\0+/g, function (hidden, start) {
+			masks.push({ at: start - delta, start: start, end: start + hidden.length });
+			delta += hidden.length - LINK_MASK.length;
+			return LINK_MASK;
+		});
 	}
 
 	function privateLogName(name) {
@@ -84,7 +100,8 @@
 			return;
 		}
 		var hidden = hideLinks && !reveal;
-		var text = !link.url ? '' : hidden ? link.hiddenLabel : reveal ? link.display : maskUrl(link.display, showSession);
+		link.masks = [];
+		var text = !link.url ? '' : hidden ? link.hiddenLabel : reveal ? link.display : maskUrl(link.display, showSession, false, link.masks);
 		el.classList.toggle('ssn-link-hidden', hidden && !link.launch);
 		if (el.tagName !== 'A') {
 			el.value = text;
@@ -107,19 +124,23 @@
 		}
 		if (el.textContent === text) return;
 		el.textContent = '';
-		text.split(SESSION_MASK).forEach(function (part, i) {
-			if (i) {
-				var mask = document.createElement('span');
-				mask.className = 'ssn-session-mask';
-				mask.textContent = SESSION_MASK;
-				el.appendChild(mask);
-			}
+		function appendText(part) {
 			// Prefer wrapping between parameters without adding characters to the URL.
 			part.split(/(?=[?&#])/).forEach(function (param) {
 				if (/^[?&#]/.test(param)) el.appendChild(document.createElement('wbr'));
 				if (param) el.appendChild(document.createTextNode(param));
 			});
+		}
+		var start = 0;
+		link.masks.forEach(function (range) {
+			appendText(text.slice(start, range.at));
+			var mask = document.createElement('span');
+			mask.className = 'ssn-session-mask';
+			mask.textContent = LINK_MASK;
+			el.appendChild(mask);
+			start = range.at + LINK_MASK.length;
 		});
+		appendText(text.slice(start));
 	}
 
 	function closeMenu() {
@@ -252,7 +273,7 @@
 			hide();
 		}
 		if (old && old.address) old.address.remove();
-		links.set(el, { url: url, display: display || url, hiddenLabel: hiddenLabel || KEY_MASK, launch: display === null });
+		links.set(el, { url: url, display: display || url, hiddenLabel: hiddenLabel || LINK_MASK, launch: display === null });
 		render(el);
 	}
 
@@ -300,7 +321,18 @@
 		}, { once: true });
 	}
 
-	// Selecting and copying a whole masked link must still give OBS a working URL.
+	// Each blur represents one complete value, even when the selection ends inside it.
+	function originalOffset(masks, position, end) {
+		var delta = 0;
+		for (var i = 0; i < masks.length; i++) {
+			var mask = masks[i];
+			if (position <= mask.at) break;
+			if (position < mask.at + LINK_MASK.length) return end ? mask.end : mask.start;
+			delta = mask.end - mask.at - LINK_MASK.length;
+		}
+		return position + delta;
+	}
+
 	function copy(event) {
 		if (event.defaultPrevented || !event.clipboardData) return;
 		var input = event.target;
@@ -315,16 +347,45 @@
 			return;
 		}
 		if (event.type === 'cut') return;
+		var el = input.closest && input.closest('[data-private-link]');
+		if (!el && input.matches && input.matches('input, textarea')) return;
 		var selection = window.getSelection();
-		var el = event.target.closest && event.target.closest('[data-private-link]');
-		if (!el && selection.anchorNode && selection.anchorNode.parentElement) {
-			el = selection.anchorNode.parentElement.closest('[data-private-link]');
+		var range = selection.rangeCount && selection.getRangeAt(0);
+		if (!el && range) {
+			var node = range.startContainer;
+			if (node.nodeType === 1) node = node.childNodes[range.startOffset] || node;
+			if (node.nodeType !== 1) node = node.parentElement;
+			el = node && node.closest('[data-private-link]');
 		}
-		if (!el || !links.has(el) || links.get(el).launch) return;
+		var link = links.get(el);
+		if (!link || link.launch) return;
+		var from, to, text;
 		if (el.tagName === 'A') {
-			if (selection.isCollapsed || selection.toString() !== el.textContent) return;
-		} else if (el.selectionStart !== 0 || el.selectionEnd !== el.value.length) return;
-		event.clipboardData.setData('text/plain', links.get(el).url);
+			if (!range || range.collapsed || !range.intersectsNode(el)) return;
+			text = el.textContent;
+			from = 0;
+			to = text.length;
+			var selected = range.toString();
+			if (selected !== text) {
+				if (!el.contains(range.commonAncestorContainer)) return;
+				var before = range.cloneRange();
+				before.setStart(el, 0);
+				before.setEnd(range.startContainer, range.startOffset);
+				from = before.toString().length;
+				to = from + selected.length;
+			}
+		} else {
+			text = el.value;
+			from = el.selectionStart;
+			to = el.selectionEnd;
+		}
+		if (from === to) return;
+		var value = link.url;
+		if ((from !== 0 || to !== text.length) && !el.classList.contains('ssn-link-hidden')) {
+			if (!link.masks.length) return;
+			value = link.display.slice(originalOffset(link.masks, from, false), originalOffset(link.masks, to, true));
+		}
+		event.clipboardData.setData('text/plain', value);
 		event.preventDefault();
 	}
 
