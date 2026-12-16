@@ -5715,6 +5715,7 @@
 				}
 				cancelBrowserTts(errorMessage = "") {
 					if (this.cancelTtsPlayback) this.cancelTtsPlayback();
+					if (this.restoreTurnTtsProvider) this.restoreTurnTtsProvider();
 					const complete = errorMessage ? this.ttsReject : this.ttsResolve;
 					if (complete) {
 						if (errorMessage) {
@@ -5835,9 +5836,15 @@
 						setTimeout(checkIdle, 250);
 					});
 				}
-				async speakTextWithTtsLibrary(text, emotionHint = "") {
+				async speakTextWithTtsLibrary(text, emotionHint = "", ownsTurn = null) {
 					if (!this.shouldUseTtsLibrary() || !text) return false;
 					const selectedProvider = getStoredCohostTtsProvider();
+					if (ownsTurn) {
+						this.restoreTurnTtsProvider = () => {
+							this.restoreTurnTtsProvider = null;
+							applyCohostTtsProvider(selectedProvider);
+						};
+					}
 					this.pauseRecognitionForSpeech();
 					updateDiagnostics({
 						state: "responding",
@@ -5856,13 +5863,14 @@
 							outputPreview: text
 						});
 						const spoke = await runCohostTts(text, selectedProvider, this);
-						if (spoke === null) return true; // Speech was cancelled; do not start a fallback.
+						if ((ownsTurn && !ownsTurn()) || spoke === null) return true; // Speech was cancelled; do not start a fallback.
 						if (!spoke && selectedProvider !== "system") {
 							updateVoiceTelemetry({
 								outputState: getCohostTtsProviderLabel() + " failed; retrying System TTS",
 								outputPreview: text
 							});
-							if (await runCohostTts(text, "system", this) === null) return true;
+							const fallback = await runCohostTts(text, "system", this);
+							if ((ownsTurn && !ownsTurn()) || fallback === null) return true;
 							applyCohostTtsProvider(selectedProvider);
 						}
 						updateDiagnostics({
@@ -5877,9 +5885,12 @@
 						});
 						return true;
 					} finally {
-						avatar.setEmotion("happy", false);
-						applyCohostTtsProvider(selectedProvider);
-						this.resumeRecognitionAfterTts();
+						if (!ownsTurn || ownsTurn()) {
+							avatar.setEmotion("happy", false);
+							if (ownsTurn) this.restoreTurnTtsProvider?.();
+							else applyCohostTtsProvider(selectedProvider);
+							this.resumeRecognitionAfterTts();
+						}
 					}
 				}
 				speakTextChunk(text, emotionHint = "") {
@@ -5910,6 +5921,7 @@
 						utterance.pitch = 1;
 						utterance.volume = cohostOutputVolume;
 						utterance.onstart = () => {
+							if (settled) return;
 							this.ttsActive = true;
 							avatar.setEmotion(emotionHint || inferAvatarEmotionFromText(text) || "proud", true);
 							updateDiagnostics({
@@ -5933,13 +5945,14 @@
 						}
 					});
 				}
-				async speakTextResponse(text) {
+				async speakTextResponse(text, ownsTurn = null) {
 					if (!this.shouldUseBrowserTts()) {
 						return;
 					}
 					const speechEmotion = inferAvatarEmotionFromText(text);
 					const speechText = sanitizeTextForSpeech(text);
-					if (await this.speakTextWithTtsLibrary(speechText, speechEmotion)) {
+					const spoke = await this.speakTextWithTtsLibrary(speechText, speechEmotion, ownsTurn);
+					if ((ownsTurn && !ownsTurn()) || spoke) {
 						return;
 					}
 					const chunks = this.buildSpeechChunks(speechText);
@@ -5967,13 +5980,14 @@
 					try {
 						window.speechSynthesis.cancel();
 						for (const chunk of chunks) {
-							if (this.stopped) return;
+							if (this.stopped || (ownsTurn && !ownsTurn())) return;
 							updateVoiceTelemetry({
 								outputState: "Browser TTS speaking",
 								outputPreview: chunk
 							});
 							await this.speakTextChunk(chunk, speechEmotion);
 						}
+						if (ownsTurn && !ownsTurn()) return;
 						updateDiagnostics({
 							state: "connected",
 							connected: "yes",
@@ -5985,9 +5999,11 @@
 							outputPreview: speechText
 						});
 					} finally {
-						this.clearActiveTtsRequest();
-						avatar.setEmotion("happy", false);
-						this.resumeRecognitionAfterTts();
+						if (!ownsTurn || ownsTurn()) {
+							this.clearActiveTtsRequest();
+							avatar.setEmotion("happy", false);
+							this.resumeRecognitionAfterTts();
+						}
 					}
 				}
 				async setupSpeechRecognition() {
@@ -6164,9 +6180,18 @@
 					const hasLiveVideo = videoSourceValue !== "none" && this.stream.getVideoTracks().some(track => track.readyState === "live" && track.enabled);
 					const imageDataUrl = hasLiveVideo ? this.captureFrameDataUrl() : "";
 					const messages = this.buildMessages(systemPromptValue, prompt, imageDataUrl);
-					if (this.requestController) this.requestController.abort();
+					const previous = this.requestController;
 					const controller = new AbortController();
 					this.requestController = controller;
+					const ownsTurn = () => this.requestController === controller && !this.stopped;
+					if (previous) {
+						previous.abort();
+						if (this.ttsActive) {
+							this.cancelBrowserTts();
+							avatar.setEmotion("happy", false);
+							this.resumeRecognitionAfterTts();
+						}
+					}
 					const timeout = setTimeout(() => controller.abort(), 180000);
 					try {
 						const response = await fetch(this.buildCompletionsUrl(), {
@@ -6205,7 +6230,8 @@
 						this.conversation.push({ role: "assistant", content: responseText });
 						this.trimConversation();
 						this.appendModelText(responseText);
-						await this.speakTextResponse(responseText).catch(error => {
+						await this.speakTextResponse(responseText, ownsTurn).catch(error => {
+							if (!ownsTurn()) return;
 							console.warn("TTS failed:", error);
 							updateVoiceTelemetry({
 								outputState: "TTS failed",
