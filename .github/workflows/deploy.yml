@@ -182,9 +182,19 @@ jobs:
               for asset in packs.js packs.css pack-picker.html pack-picker.js pack-picker.css; do
                 test -f "$checkout/shared/alerts/$asset"
               done
-              for pack in honey-rush treasure-crit moon-express cozy-paws pixel-party midnight-magic confetti-club live-reactions; do
-                test -f "$checkout/themes/illustrated-packs/$pack.webp"
-              done
+              # Each edition ships the artwork referenced by its own alert packs.
+              node - "$checkout" <<'JS'
+          const fs = require('fs');
+          const checkout = process.argv[2];
+          global.window = globalThis; // Older packs.js registers on window.
+          require('./' + checkout + '/shared/alerts/packs.js');
+          const packs = globalThis.SSNAlertPacks.packs;
+          if (!Array.isArray(packs) || !packs.length) throw new Error('No alert packs in ' + checkout);
+          for (const pack of packs) {
+            const file = checkout + '/themes/illustrated-packs/' + pack.id + '.webp';
+            if (!fs.statSync(file, { throwIfNoEntry: false })?.isFile()) throw new Error('Missing alert artwork: ' + file);
+          }
+          JS
             fi
             if [ -f "$checkout/shared/alerts/sound-library.js" ]; then
               test -f "$checkout/shared/alerts/sound-library.css"

@@ -1,0 +1,40 @@
+/* Only fixed placeholders get this treatment. No private text sits behind the mask. */
+.ssn-session-mask, a.ssn-link-hidden {
+	display: inline-block;
+	white-space: nowrap;
+	text-decoration: none;
+	vertical-align: baseline;
+	-webkit-text-fill-color: transparent;
+	background: linear-gradient(90deg, transparent, currentColor 8%, currentColor 92%, transparent) center / 100% .62em no-repeat;
+	opacity: .4;
+	border-radius: .4em;
+}
+a.ssn-link-hidden { min-width: min(18em, 100%); }
+.ssn-link-menu {
+	position: fixed;
+	z-index: 2147483647;
+	padding: 4px;
+	background: var(--options-group-background-color, #202631);
+	color: var(--options-group-text-color, #fff);
+	border: 1px solid var(--collapsible-border-color, #526178);
+	border-radius: 6px;
+	box-shadow: 0 4px 16px #0003;
+}
+.ssn-link-menu button {
+	display: block;
+	width: 100%;
+	text-align: start;
+	margin: 0;
+	padding: 7px 12px;
+	font: inherit;
+	color: inherit;
+	background: transparent;
+	border: 0;
+	border-radius: 4px;
+	cursor: pointer;
+}
+.ssn-link-menu button:hover, .ssn-link-menu button:focus {
+	background: var(--button-background, #374961);
+	color: var(--text-button-text, #fff);
+	outline: none;
+}

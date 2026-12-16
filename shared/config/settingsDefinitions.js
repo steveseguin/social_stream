@@ -892,7 +892,12 @@ const SETTINGS_DEFINITIONS = Object.freeze({
   "hideyourlinks": {
     type: "boolean",
     category: "hide_your_links",
-    description: "Hide the links for each page so it can't be seen on stream."
+    description: "Hide the full overlay URLs in this menu."
+  },
+  "showsessiondetails": {
+    type: "boolean",
+    category: "hide_your_links",
+    description: "Show the session ID and password in settings and the ID in Status and Logs."
   },
   "highlightHostMentions": {
     type: "boolean",

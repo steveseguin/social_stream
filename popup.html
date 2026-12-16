@@ -462,15 +462,6 @@ input[type="range"] {
 	word-break: normal;
 }
 
-.hidelinks a[href^="http"] {
-  text-decoration: none; /* Remove default underline */
-  filter: blur(4px); /* Apply blur effect */
-  transition: filter 0.3s ease; /* Smooth transition for hover effect */
-}
-/* Remove blur on hover */
-.hidelinks a[href^="http"]:hover {
-  filter: blur(0);
-}
 @keyframes shake {
   0%, 100% { transform: rotate(0deg); }
   60% { transform: rotate(-20deg); }
@@ -8514,7 +8505,7 @@ details.wrapper[open] > .collapsible-text {
                                     </div>
                                     <div>
                                         <div class="textInputContainer">
-                                            <input type="text" id="sscapikey" class="textInput" autocomplete="off" placeholder="API Key (from Bot & Webhook section)" data-textsetting="sscapikey" />
+                                            <input type="password" id="sscapikey" class="textInput" autocomplete="off" placeholder="API Key (from Bot & Webhook section)" data-textsetting="sscapikey" />
                                             <label for="sscapikey"><span class="popup-control-icon" aria-hidden="true">🔑</span><span>Ingress API Key</span></label>
                                         </div>
                                     </div>
@@ -9248,7 +9239,7 @@ details.wrapper[open] > .collapsible-text {
 								</div>
 								<div class="video-stats-publisher-field">
 									<div class="textInputContainer" style="display: inline-grid; width: 250px;">
-										<input type="text" id="videostatspublisher" class="textInput" autocomplete="off" value="publish/live/feed1" placeholder="publish/live/feed1" data-textsetting="videostatspublisher" />
+										<input type="password" id="videostatspublisher" class="textInput" autocomplete="off" value="publish/live/feed1" placeholder="publish/live/feed1" data-textsetting="videostatspublisher" />
 										<label for="videostatspublisher"><span class="popup-control-icon" aria-hidden="true">📡</span>Publisher / stream id</label>
 									</div>
 								</div>
@@ -9258,7 +9249,7 @@ details.wrapper[open] > .collapsible-text {
 										<label for="videostatsapplication"><span class="popup-control-icon" aria-hidden="true">⚙️</span>Application</label>
 									</div>
 									<div class="textInputContainer" style="display: inline-grid; width: 250px;">
-										<input type="text" id="videostatskey" class="textInput" autocomplete="off" value="feed1" placeholder="feed1" data-textsetting="videostatskey" />
+										<input type="password" id="videostatskey" class="textInput" autocomplete="off" value="feed1" placeholder="feed1" data-textsetting="videostatskey" />
 										<label for="videostatskey"><span class="popup-control-icon" aria-hidden="true">👤</span>Stream key/name</label>
 									</div>
 								</div>
@@ -9312,7 +9303,7 @@ details.wrapper[open] > .collapsible-text {
 								</div>
 								<div>
 									<div class="textInputContainer" style="display: inline-grid; width: 250px;">
-										<input type="text" id="streamerbotpassword" class="textInput" autocomplete="off" placeholder="Enter Streamer.bot Websocket Password" data-textsetting="streamerbotpassword" />
+										<input type="password" id="streamerbotpassword" class="textInput" autocomplete="off" placeholder="Enter Streamer.bot Websocket Password" data-textsetting="streamerbotpassword" />
 										<label for="streamerbotpassword"><span class="popup-control-icon" aria-hidden="true">🔑</span><span data-translate="streamerbotpassword">Streamer.bot password</span></label>
 									</div>
 								</div>
@@ -9366,7 +9357,7 @@ details.wrapper[open] > .collapsible-text {
                                         <span class="slider round"></span>
                                     </label>
                                     <div class="textInputContainer" style="display: inline-grid; width: 250px;">
-                                        <input type="text" id="postallserverdiscord" class="textInput" autocomplete="off" placeholder="Provide Discord Webhook URL" data-textsetting="postallserverdiscord" />
+                                        <input type="password" id="postallserverdiscord" class="textInput" autocomplete="off" placeholder="Provide Discord Webhook URL" data-textsetting="postallserverdiscord" />
                                         <label for="postallserverdiscord"><span class="popup-control-icon" aria-hidden="true">💬</span><span data-translate="send-all-messages-to-post-server-discord">Publish all messages to Discord</span></label>
                                     </div>
                                 </div>
@@ -9383,7 +9374,7 @@ details.wrapper[open] > .collapsible-text {
                                         <span class="slider round"></span>
                                     </label>
                                     <div class="textInputContainer" style="display: inline-grid; width: 250px;">
-                                        <input type="text" id="postserverdiscord" class="textInput" autocomplete="off" placeholder="Provide Discord Webhook URL" data-textsetting="postserverdiscord" />
+                                        <input type="password" id="postserverdiscord" class="textInput" autocomplete="off" placeholder="Provide Discord Webhook URL" data-textsetting="postserverdiscord" />
                                         <label for="postserverdiscord"><span class="popup-control-icon" aria-hidden="true">💵</span><span data-translate="send-donations-to-post-server-discord">Donations published to Discord</span></label>
                                     </div>
                                 </div>
@@ -10342,7 +10333,7 @@ details.wrapper[open] > .collapsible-text {
                                     <h3><span class="popup-control-icon" aria-hidden="true">🔌</span><span data-translate="youtube-api">YouTube API</span></h3>
 
                                     <div class="textInputContainer" style="width: 95%;">
-                                        <input type="text" id="youtubeapikey" class="textInput" autocomplete="off" placeholder="Provide YouTube API key" data-textsetting="youtubeapikey" />
+                                        <input type="password" id="youtubeapikey" class="textInput" autocomplete="off" placeholder="Provide YouTube API key" data-textsetting="youtubeapikey" />
                                         <label for="youtubeapikey"><span class="popup-control-icon" aria-hidden="true">🔑</span><span data-translate="youtube-api-key">YouTube API key</span></label>
                                     </div>
                                     <center>
@@ -10804,7 +10795,7 @@ details.wrapper[open] > .collapsible-text {
                                 </center>
                                 <br />
                                 <div class="textInputContainer" style="width: 95%;" title="Edit to change your session ID value. MUST BE UNIQUE">
-                                    <input type="text" id="sessionid" class="textInput" autocomplete="off" placeholder="Session ID goes here" data-special="session" />
+                                    <input type="password" id="sessionid" class="textInput" autocomplete="off" placeholder="Session ID goes here" data-special="session" />
                                     <label for="sessionid"><span class="popup-control-icon" aria-hidden="true">🔑</span><span data-translate="unique-session-id">Your unique session ID is below.</span></label>
                                 </div>
                                 <i>Changing you session ID may break things</i><br />
@@ -10817,16 +10808,21 @@ details.wrapper[open] > .collapsible-text {
                                 </div>
                                 <i>It's okay to set a custom password.</i>
 								<br />
-                                <h3><span class="popup-control-icon" aria-hidden="true">🔗</span><span data-translate="hide-urls">Hide your links</span></h3>
-
-                                <div title="Hide the links for each page so it can't be seen on stream.">
+                                <h3><span class="popup-control-icon" aria-hidden="true">🔗</span><span data-translate="link-privacy">Link privacy</span></h3>
+                                <div class="popup-toggle-row" title="Show the session ID and password in this menu and the ID in Status and Logs. API keys stay hidden.">
                                     <label class="switch">
-                                        <input type="checkbox" data-setting="hideyourlinks" />
+                                        <input type="checkbox" id="showsessiondetails" data-setting="showsessiondetails" />
                                         <span class="slider round"></span>
                                     </label>
-                                    <span data-translate="hide-your-ssn-links">👁️🔗 Obscure your links in this menu </span>
+                                    <label for="showsessiondetails" data-translate="show-session-details">Show session ID and password</label>
                                 </div>
-								<i>Better safe than sorry.</i>
+                                <div class="popup-toggle-row" title="Hide the entire URL, even when session details are enabled. Right-click a link to reveal it for 10 seconds.">
+                                    <label class="switch">
+                                        <input type="checkbox" id="hideyourlinks" data-setting="hideyourlinks" />
+                                        <span class="slider round"></span>
+                                    </label>
+                                    <label for="hideyourlinks" data-translate="hide-your-ssn-links">Blur full URLs</label>
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -19203,7 +19199,7 @@ details.wrapper[open] > .collapsible-text {
                                 </div>
 
                                 <div class="textInputContainer" style="width: 95%; margin-top: 10px;">
-                                    <input type="text" id="spotifyClientId" class="textInput" autocomplete="off" placeholder="Your Spotify Client ID" data-textsetting="spotifyClientId" />
+                                    <input type="password" id="spotifyClientId" class="textInput" autocomplete="off" placeholder="Your Spotify Client ID" data-textsetting="spotifyClientId" />
                                     <label for="spotifyClientId"><span class="popup-control-icon" aria-hidden="true">🎵</span><span data-translate="spotify-client-id">Spotify Client ID</span></label>
                                 </div>
 
@@ -19653,6 +19649,7 @@ details.wrapper[open] > .collapsible-text {
         <script src="shared/commands/core.js?v=f1d3a320b517"></script>
         <link rel="stylesheet" href="themes/reaction-styles.css?v=3aa365ee3144">
         <link rel="stylesheet" href="popup-ui.css?v=chat8">
+        <link rel="stylesheet" href="shared/utils/linkPrivacy.css">
         <script src="shared/captions/languages.js"></script>
         <script src="shared/config/chat-overlay-timing.js"></script>
         <script src="shared/config/chat-overlay-fonts.js"></script>
@@ -19661,7 +19658,8 @@ details.wrapper[open] > .collapsible-text {
         <script src="games/catalog.js?v=gameoptions1"></script>
         <script src="games/stream-packs.js"></script>
         <script src="shared/tts/compact-voices.js"></script>
-        <script type="text/javascript" src="popup.js?v=returning2-chat11"></script>
+        <script src="shared/utils/linkPrivacy.js"></script>
+        <script type="text/javascript" src="popup.js?v=privacy1"></script>
         <script src="shared/config/source-icons.js"></script>
         <script src="shared/config/source-icon-picker.js"></script>
         <script src="js/popup-capture-reminder.js"></script>
