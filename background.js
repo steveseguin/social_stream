@@ -6589,6 +6589,9 @@ async function handleRuntimeMessage(request, sender, sendResponseReal) {
 				settings[request.setting] = request.value;
 			}
 
+			if ((request.setting === "showsessiondetails" || request.setting === "hideyourlinks") && typeof updateDashboardSessionId === "function") {
+				updateDashboardSessionId();
+			}
 			if (returningChatSession && (!returningChatEnabled() || getSettingFlag("disableDB"))) returningChatSession = null;
 
 			if (localSpeechClient && (settings.disablehost || (request.setting === "ttshost" &&

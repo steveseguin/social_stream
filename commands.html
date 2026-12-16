@@ -10,6 +10,7 @@
 		<link rel="stylesheet" href="shared/commands/control.css?v=9ede05c3373f" />
 		<script src="translations/page-i18n.js" data-interface-language-only></script>
 		<script src="js/local-server-url.js"></script>
+	<script defer src="shared/utils/linkPrivacy.js?v=privacy2"></script>
 </head>
 	<body>
 		<main>
@@ -27,7 +28,7 @@
 				<h2 data-page-translate="vt-connect-first">Connect to add commands</h2>
 				<form id="sessionForm">
 					<label for="sessionInput" data-page-translate="captions-session">Session ID</label>
-					<div class="row"><input id="sessionInput" type="text" required autocomplete="off" spellcheck="false" aria-describedby="sessionHint" /><button class="primary" data-page-translate="captions-connect">Connect</button></div>
+					<div class="row"><input id="sessionInput" type="password" data-private-copy required autocomplete="off" spellcheck="false" aria-describedby="sessionHint" /><button class="primary" data-page-translate="captions-connect">Connect</button></div>
 				</form>
 				<p class="hint" id="sessionHint" data-page-translate="vt-session-hint">Open Viewer Triggers from the SSN menu, or paste your session ID or SSN link here.</p>
 				<a class="previewLibrary" href="audio-library.html" target="_blank" rel="noopener" data-page-translate="vt-library">Browse sound library</a>

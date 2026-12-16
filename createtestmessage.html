@@ -114,6 +114,7 @@
 			}
 		}
 	</style>
+	<script defer src="shared/utils/linkPrivacy.js?v=privacy2"></script>
 </head>
 <body>
 	<div class="container">
@@ -123,7 +124,7 @@
 			<div class="grid">
 				<div class="form-group">
 					<label for="session">Session ID</label>
-					<input type="text" id="session" name="session" autocomplete="off" placeholder="Your Social Stream session ID">
+					<input type="password" data-private-copy id="session" name="session" autocomplete="off" placeholder="Your Social Stream session ID">
 				</div>
 				<div class="form-group">
 					<label for="delivery">Send Via</label>
@@ -425,7 +426,7 @@
 					if (/failed|timeout/i.test(responseText)) {
 						setStatus("API returned: " + responseText, "error");
 					} else {
-						setStatus("Data submitted to session " + sessionID + ".", "success");
+						setStatus("Data submitted.", "success");
 					}
 				} else {
 					sendWithGetFallback(sessionID, userData);
@@ -456,7 +457,7 @@
 					socket.send(JSON.stringify(userData));
 					completed = true;
 					clearTimeout(timeout);
-					setStatus("Data sent to channel " + channel + " for session " + sessionID + ".", "success");
+					setStatus("Data sent to channel " + channel + ".", "success");
 					setTimeout(function() {
 						try {
 							socket.close();

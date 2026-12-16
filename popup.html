@@ -2627,6 +2627,7 @@ details.wrapper[open] > .collapsible-text {
 
         </style>
     <link rel="stylesheet" href="shared/monetization/popup.css">
+    <link rel="stylesheet" href="shared/utils/linkPrivacy.css?v=privacy2">
     <link rel="stylesheet" href="shared/monetization/board-controls.css">
 </head>
 
@@ -8505,7 +8506,7 @@ details.wrapper[open] > .collapsible-text {
                                     </div>
                                     <div>
                                         <div class="textInputContainer">
-                                            <input type="password" id="sscapikey" class="textInput" autocomplete="off" placeholder="API Key (from Bot & Webhook section)" data-textsetting="sscapikey" />
+                                            <input type="password" data-private-copy id="sscapikey" class="textInput" autocomplete="off" placeholder="API Key (from Bot & Webhook section)" data-textsetting="sscapikey" />
                                             <label for="sscapikey"><span class="popup-control-icon" aria-hidden="true">🔑</span><span>Ingress API Key</span></label>
                                         </div>
                                     </div>
@@ -9239,7 +9240,7 @@ details.wrapper[open] > .collapsible-text {
 								</div>
 								<div class="video-stats-publisher-field">
 									<div class="textInputContainer" style="display: inline-grid; width: 250px;">
-										<input type="password" id="videostatspublisher" class="textInput" autocomplete="off" value="publish/live/feed1" placeholder="publish/live/feed1" data-textsetting="videostatspublisher" />
+										<input type="password" data-private-copy id="videostatspublisher" class="textInput" autocomplete="off" value="publish/live/feed1" placeholder="publish/live/feed1" data-textsetting="videostatspublisher" />
 										<label for="videostatspublisher"><span class="popup-control-icon" aria-hidden="true">📡</span>Publisher / stream id</label>
 									</div>
 								</div>
@@ -9249,7 +9250,7 @@ details.wrapper[open] > .collapsible-text {
 										<label for="videostatsapplication"><span class="popup-control-icon" aria-hidden="true">⚙️</span>Application</label>
 									</div>
 									<div class="textInputContainer" style="display: inline-grid; width: 250px;">
-										<input type="password" id="videostatskey" class="textInput" autocomplete="off" value="feed1" placeholder="feed1" data-textsetting="videostatskey" />
+										<input type="password" data-private-copy id="videostatskey" class="textInput" autocomplete="off" value="feed1" placeholder="feed1" data-textsetting="videostatskey" />
 										<label for="videostatskey"><span class="popup-control-icon" aria-hidden="true">👤</span>Stream key/name</label>
 									</div>
 								</div>
@@ -9303,7 +9304,7 @@ details.wrapper[open] > .collapsible-text {
 								</div>
 								<div>
 									<div class="textInputContainer" style="display: inline-grid; width: 250px;">
-										<input type="password" id="streamerbotpassword" class="textInput" autocomplete="off" placeholder="Enter Streamer.bot Websocket Password" data-textsetting="streamerbotpassword" />
+										<input type="password" data-private-copy id="streamerbotpassword" class="textInput" autocomplete="off" placeholder="Enter Streamer.bot Websocket Password" data-textsetting="streamerbotpassword" />
 										<label for="streamerbotpassword"><span class="popup-control-icon" aria-hidden="true">🔑</span><span data-translate="streamerbotpassword">Streamer.bot password</span></label>
 									</div>
 								</div>
@@ -9336,7 +9337,7 @@ details.wrapper[open] > .collapsible-text {
                                         <span class="slider round"></span>
                                     </label>
                                     <div class="textInputContainer" style="display: inline-grid; width: 250px;">
-                                        <input type="text" id="h2rserver" class="textInput" autocomplete="off" placeholder="Provide ID or full URL" data-textsetting="h2rserver" />
+                                        <input type="password" data-private-copy id="h2rserver" class="textInput" autocomplete="off" placeholder="Provide ID or full URL" data-textsetting="h2rserver" />
                                         <label for="h2rserver"><span class="popup-control-icon" aria-hidden="true">🔌</span><span data-translate="send-all-to-h2r-server">Send all to H2R server</span></label>
                                     </div>
                                 </div>
@@ -9357,7 +9358,7 @@ details.wrapper[open] > .collapsible-text {
                                         <span class="slider round"></span>
                                     </label>
                                     <div class="textInputContainer" style="display: inline-grid; width: 250px;">
-                                        <input type="password" id="postallserverdiscord" class="textInput" autocomplete="off" placeholder="Provide Discord Webhook URL" data-textsetting="postallserverdiscord" />
+                                        <input type="password" data-private-copy id="postallserverdiscord" class="textInput" autocomplete="off" placeholder="Provide Discord Webhook URL" data-textsetting="postallserverdiscord" />
                                         <label for="postallserverdiscord"><span class="popup-control-icon" aria-hidden="true">💬</span><span data-translate="send-all-messages-to-post-server-discord">Publish all messages to Discord</span></label>
                                     </div>
                                 </div>
@@ -9374,7 +9375,7 @@ details.wrapper[open] > .collapsible-text {
                                         <span class="slider round"></span>
                                     </label>
                                     <div class="textInputContainer" style="display: inline-grid; width: 250px;">
-                                        <input type="password" id="postserverdiscord" class="textInput" autocomplete="off" placeholder="Provide Discord Webhook URL" data-textsetting="postserverdiscord" />
+                                        <input type="password" data-private-copy id="postserverdiscord" class="textInput" autocomplete="off" placeholder="Provide Discord Webhook URL" data-textsetting="postserverdiscord" />
                                         <label for="postserverdiscord"><span class="popup-control-icon" aria-hidden="true">💵</span><span data-translate="send-donations-to-post-server-discord">Donations published to Discord</span></label>
                                     </div>
                                 </div>
@@ -10333,7 +10334,7 @@ details.wrapper[open] > .collapsible-text {
                                     <h3><span class="popup-control-icon" aria-hidden="true">🔌</span><span data-translate="youtube-api">YouTube API</span></h3>
 
                                     <div class="textInputContainer" style="width: 95%;">
-                                        <input type="password" id="youtubeapikey" class="textInput" autocomplete="off" placeholder="Provide YouTube API key" data-textsetting="youtubeapikey" />
+                                        <input type="password" data-private-copy id="youtubeapikey" class="textInput" autocomplete="off" placeholder="Provide YouTube API key" data-textsetting="youtubeapikey" />
                                         <label for="youtubeapikey"><span class="popup-control-icon" aria-hidden="true">🔑</span><span data-translate="youtube-api-key">YouTube API key</span></label>
                                     </div>
                                     <center>
@@ -10782,41 +10783,39 @@ details.wrapper[open] > .collapsible-text {
                     </div>
                 </div>
             </div>
-            <div class="wrapper" data-panel-section="global">
+            <div class="wrapper beginner-basic" data-panel-section="global">
                 <div class="collapsible">
                     <input type="checkbox" class="collapsible-input" id="wrapper-session-options" />
                     <label class="collapsible-label" for="wrapper-session-options"><span data-translate="session-options">🔑 Session Options</span></label>
                     <div class="collapsible-text">
                         <div class="options">
                             <div class="options_group">
-                                <center>
-                                    💀☠️ <span class="danger-note">PLEASE DO NOT CHANGE YOUR SESSION ID</span> 💀☠️<br />
-                                    ...unless you know exactly what you are doing.
-                                </center>
-                                <br />
-                                <div class="textInputContainer" style="width: 95%;" title="Edit to change your session ID value. MUST BE UNIQUE">
-                                    <input type="password" id="sessionid" class="textInput" autocomplete="off" placeholder="Session ID goes here" data-special="session" />
-                                    <label for="sessionid"><span class="popup-control-icon" aria-hidden="true">🔑</span><span data-translate="unique-session-id">Your unique session ID is below.</span></label>
-                                </div>
-                                <i>Changing you session ID may break things</i><br />
-                                <br />
-                                <h3><span class="popup-control-icon" aria-hidden="true">🔑</span><span data-translate="set-a-password">Set a password</span></h3>
+                                <div class="beginner-static-advanced-option">
+                                    <center>
+                                        💀☠️ <span class="danger-note">PLEASE DO NOT CHANGE YOUR SESSION ID</span> 💀☠️<br />
+                                        ...unless you know exactly what you are doing.
+                                    </center>
+                                    <br />
+                                    <div class="textInputContainer" style="width: 95%;" title="Edit to change your session ID value. MUST BE UNIQUE">
+                                        <input type="password" data-private-copy id="sessionid" class="textInput" autocomplete="off" placeholder="Session ID goes here" data-special="session" />
+                                        <label for="sessionid"><span class="popup-control-icon" aria-hidden="true">🔑</span><span data-translate="unique-session-id">Your unique session ID is below.</span></label>
+                                    </div>
+                                    <h3><span class="popup-control-icon" aria-hidden="true">🔑</span><span data-translate="set-a-password">Set a password</span></h3>
 
-                                <div class="textInputContainer" style="width: 95%;" title="Set or change your session password">
-                                    <input type="password" id="sessionpassword" class="textInput" autocomplete="off" placeholder="Session password goes here" data-special="password" />
-                                    <label for="sessionpassword"><span class="popup-control-icon" aria-hidden="true">🔑</span><span data-translate="unique-session-password">Set or change your session password</span></label>
+                                    <div class="textInputContainer" style="width: 95%;" title="Set or change your session password">
+                                        <input type="password" id="sessionpassword" class="textInput" autocomplete="off" placeholder="Session password goes here" data-special="password" />
+                                        <label for="sessionpassword"><span class="popup-control-icon" aria-hidden="true">🔑</span><span data-translate="unique-session-password">Set or change your session password</span></label>
+                                    </div>
                                 </div>
-                                <i>It's okay to set a custom password.</i>
-								<br />
                                 <h3><span class="popup-control-icon" aria-hidden="true">🔗</span><span data-translate="link-privacy">Link privacy</span></h3>
-                                <div class="popup-toggle-row" title="Show the session ID and password in this menu and the ID in Status and Logs. API keys stay hidden.">
+                                <div class="popup-toggle-row" data-keywords="link privacy show stream ID unhide reveal" title="Show the session ID and password here and the ID in Status and Logs. Turn off Blur full URLs first. API keys stay hidden.">
                                     <label class="switch">
                                         <input type="checkbox" id="showsessiondetails" data-setting="showsessiondetails" />
                                         <span class="slider round"></span>
                                     </label>
                                     <label for="showsessiondetails" data-translate="show-session-details">Show session ID and password</label>
                                 </div>
-                                <div class="popup-toggle-row" title="Hide the entire URL, even when session details are enabled. Right-click a link to reveal it for 10 seconds.">
+                                <div class="popup-toggle-row" data-keywords="streamer mode hide links obscure URLs privacy" title="Hide the entire URL, even when session details are enabled. Right-click a link to reveal it for 10 seconds.">
                                     <label class="switch">
                                         <input type="checkbox" id="hideyourlinks" data-setting="hideyourlinks" />
                                         <span class="slider round"></span>
@@ -17696,7 +17695,7 @@ details.wrapper[open] > .collapsible-text {
 <details id="money-shopify-panel"><summary data-translate="shopify-setup">⚙️ Setup</summary>
 <label><span class="popup-control-icon" aria-hidden="true">🛍️</span><span data-translate="shopify-shop">Shopify store domain</span><input id="money-shopify-shop" type="text" maxlength="100" placeholder="your-store.myshopify.com"></label>
 <label><span class="popup-control-icon" aria-hidden="true">🔑</span><span data-translate="shopify-secret">Webhook signing secret</span><input id="money-shopify-secret" type="password" autocomplete="off" maxlength="256"></label>
-<label><span class="popup-control-icon" aria-hidden="true">🔗</span><span data-translate="shopify-webhook">Receiver URL</span><input id="money-shopify-webhook" type="text" readonly placeholder="Save setup to generate"></label>
+<label><span class="popup-control-icon" aria-hidden="true">🔗</span><span data-translate="shopify-webhook">Receiver URL</span><input id="money-shopify-webhook" type="password" class="private-receiver-url" readonly placeholder="Save setup to generate"></label>
 <div class="money-actions"><button id="money-shopify-copy" type="button" data-translate="shopify-copy">📋 Copy receiver URL</button><a href="docs/shopify-setup.html" target="_blank" rel="noopener" data-translate="shopify-guide">📖 Setup guide</a><a href="monetization.html?demo&amp;mode=commerce&amp;view=alerts&amp;provider=shopify" target="_blank" rel="noopener" data-translate="shopify-preview">👁️ Preview sample</a></div>
 <p id="money-shopify-status" role="status"></p>
 <details class="popup-subsection" id="money-shopify-import-panel"><summary data-translate="shopify-import">📦 Import a product</summary>
@@ -17733,7 +17732,7 @@ details.wrapper[open] > .collapsible-text {
 <section class="money-platform" id="money-provider-section">
 <details id="money-provider-panel"><summary><span class="popup-control-icon" aria-hidden="true">📣</span><span data-translate="commerce-connections-patreon">Fourthwall, Ko-fi, Buy Me a Coffee &amp; Patreon alerts</span></summary>
 <label><span class="popup-control-icon" aria-hidden="true">🔌</span><span data-translate="commerce-provider">Provider</span><select id="money-provider"><option value="fourthwall">Fourthwall</option><option value="kofi">Ko-fi</option><option value="bmac">Buy Me a Coffee</option><option value="patreon">Patreon</option></select></label>
-<label><span class="popup-control-icon" aria-hidden="true">🔌</span><span data-translate="commerce-receiver-url">Private webhook URL</span><input id="money-provider-url" type="password" readonly autocomplete="off"></label>
+<label><span class="popup-control-icon" aria-hidden="true">🔌</span><span data-translate="commerce-receiver-url">Private webhook URL</span><input id="money-provider-url" type="password" class="private-receiver-url" readonly autocomplete="off"></label>
 <div class="money-actions"><button id="money-provider-copy" type="button"><span class="popup-control-icon" aria-hidden="true">📋</span><span data-translate="commerce-copy-webhook">Copy webhook URL</span></button><button id="money-provider-setting" type="button"><span class="popup-control-icon" aria-hidden="true">⚙️</span><span data-translate="commerce-receiver-setting">Receiver setting</span></button><a id="money-provider-guide" href="docs/creator-store-setup.html#fourthwall" target="_blank" rel="noopener" data-translate="commerce-setup-guide">Setup guide</a><a id="money-provider-preview" href="monetization.html?demo&amp;mode=commerce&amp;view=alerts" target="_blank" rel="noopener" data-translate="commerce-safe-preview">Preview sample alert</a></div>
 <div id="money-patreon-setup" hidden>
 <div class="popup-toggle-row"><label class="switch"><input id="money-patreon-enabled" type="checkbox" aria-labelledby="money-patreon-enabled-label"><span class="slider round"></span></label><span id="money-patreon-enabled-label" data-translate="patreon-enable-alerts">Enable Patreon alerts</span></div>
@@ -17748,7 +17747,7 @@ details.wrapper[open] > .collapsible-text {
 <p id="money-current"></p><div id="money-items"></div><label><span class="popup-control-icon" aria-hidden="true">👤</span><span data-translate="money-buyer-name-if-known">Buyer name, if known</span><input id="money-buyer" type="text" maxlength="60" placeholder="Optional"></label><div class="money-actions"><button id="money-complete" type="button" disabled><span class="popup-control-icon" aria-hidden="true">✅</span><span data-translate="money-confirm-current-item-bought">Confirm current item bought</span></button><button id="money-undo" type="button" disabled><span class="popup-control-icon" aria-hidden="true">↩️</span><span data-translate="money-undo-last-confirmation">Undo last confirmation</span></button></div>
 <details><summary>＋ <span data-translate="money-add-an-item-manually">Add an item manually</span></summary><label><span class="popup-control-icon" aria-hidden="true">👤</span><span data-translate="money-item-name">Item name</span><input id="money-item-name" type="text" maxlength="180"></label><label><span class="popup-control-icon" aria-hidden="true">💵</span><span data-translate="money-price">Price</span> <input id="money-item-price" type="number" min="0.01" step="0.01"> <select id="money-item-currency" aria-label="Currency"><option>USD</option><option>CAD</option><option>GBP</option><option>EUR</option><option>AUD</option><option>JPY</option><option>INR</option></select></label><label><span class="popup-control-icon" aria-hidden="true">🔗</span><span data-translate="money-wishlist-item-link-optional">Wishlist item link (optional)</span><input id="money-item-url" type="url"></label><label><span class="popup-control-icon" aria-hidden="true">🔗</span><span data-translate="commerce-image">Image URL (optional)</span><input id="money-item-image" type="url"></label><a href="https://fileuploads.socialstream.ninja/popup/upload" target="_blank" rel="noopener noreferrer">Upload an image and copy its URL</a> <button id="money-add" type="button"><span class="popup-control-icon" aria-hidden="true">➕</span><span data-translate="money-add-item">Add item</span></button></details>
 <details class="popup-subsection"><summary>🎨 <span data-translate="money-overlay-announcements">Overlay &amp; announcements</span></summary><div class="popup-toggle-row"><label class="switch"><input type="checkbox" id="money-wishlist-qr" data-enabled-filter-requires="money-wishlist-enabled" checked aria-labelledby="money-wishlist-qr-label"><span class="slider round"></span></label><span id="money-wishlist-qr-label"><span class="popup-control-icon" aria-hidden="true">📱</span><span data-translate="commerce-qr">Show QR code</span></span></div><label><span class="popup-control-icon" aria-hidden="true">📐</span><span data-translate="commerce-corner">Overlay corner</span> <select id="money-wishlist-position"><option value="br" data-translate="commerce-br">Bottom right</option><option value="tl" data-translate="commerce-tl">Top left</option></select></label><div class="popup-toggle-row"><label class="switch"><input type="checkbox" id="money-wishlist-announce" aria-labelledby="money-wishlist-announce-label"><span class="slider round"></span></label><span id="money-wishlist-announce-label"><span class="popup-control-icon" aria-hidden="true">📣</span><span data-translate="money-announce-purchases-and-the-next-item-in-chat">Announce purchases and the next item in chat</span></span></div><div class="popup-toggle-row"><label class="switch"><input type="checkbox" id="money-wishlist-interval" aria-labelledby="money-wishlist-interval-label"><span class="slider round"></span></label><span id="money-wishlist-interval-label"><span class="popup-control-icon" aria-hidden="true">🔗</span><span data-translate="money-repeat-the-link-every">Repeat the link every</span> <input id="money-wishlist-minutes" type="number" min="5" max="120" value="15" aria-label="Announcement interval in minutes"> <span data-translate="money-minutes">minutes</span></span></div></details></details></section>
-<section class="money-platform"><div class="popup-toggle-row"><label class="switch"><input id="money-ninja-enabled" type="checkbox" aria-labelledby="money-ninja-title"><span class="slider round"></span></label><label id="money-ninja-title" for="money-ninja-enabled">🥷 <span data-translate="money-ninjabacker-donations">NinjaBacker donations</span></label></div><details id="money-ninja-panel"><summary><span data-translate="shopify-setup">⚙️ Setup</span></summary><p><span data-translate="money-free-tipping-from-the-creators-of-social-stream-ninja-and-vdo-ninja-ninjabacker-takes-0-platform-commission-stripe-processing-fees-apply-connect-your-own-stripe-account-to-receive-tips-directly">Free tipping from the creators of Social Stream Ninja and VDO.Ninja. NinjaBacker takes 0% platform commission; Stripe processing fees apply. Connect your own Stripe account to receive tips directly.</span></p><label><span class="popup-control-icon" aria-hidden="true">👤</span><span data-translate="money-ninjabacker-username">NinjaBacker username</span><input id="money-ninja-username" type="text" maxlength="50" placeholder="Your username"></label><label><span class="popup-control-icon" aria-hidden="true">💵</span><span data-translate="money-private-tip-id-for-alerts">Private Tip ID, for alerts</span><input id="money-ninja-token" type="password" autocomplete="off" maxlength="128" placeholder="From your NinjaBacker dashboard"></label><div class="popup-toggle-row"><label class="switch"><input id="money-ninja-clear-token" type="checkbox" aria-labelledby="money-ninja-clear-token-label"><span class="slider round"></span></label><span id="money-ninja-clear-token-label"><span class="popup-control-icon" aria-hidden="true">🗑️</span><span data-translate="money-clear-saved-tip-id">Clear saved Tip ID</span></span></div><label><span class="popup-control-icon" aria-hidden="true">🔌</span><span data-translate="money-delivery">Delivery</span> <select id="money-ninja-delivery"><option value="live" data-translate="money-live-feed-simple">Live feed (simple)</option><option value="reliable" data-translate="money-reliable-webhook">Reliable webhook</option></select></label><p id="money-ninja-live-help"><span data-translate="money-live-alerts-only-tips-received-while-disconnected-are-not-replayed">Live alerts only: tips received while disconnected are not replayed.</span></p><div id="money-ninja-reliable-panel" hidden><label><span class="popup-control-icon" aria-hidden="true">🔑</span><span data-translate="money-ninjabacker-signing-secret">NinjaBacker signing secret</span><input id="money-ninja-secret" type="password" autocomplete="off" maxlength="256" placeholder="Generate in the NinjaBacker dashboard"></label><p><span data-translate="money-save-setup-then-paste-this-receiver-url-into-ninjabacker-s-webhook-setting-and-send-a-dashboard-test-tip">Save setup, then paste this receiver URL into NinjaBacker's Webhook setting and send a dashboard test tip.</span></p><label><span class="popup-control-icon" aria-hidden="true">🔗</span><span data-translate="shopify-webhook">Receiver URL</span><input id="money-ninja-webhook" type="text" readonly placeholder="Save setup to generate"></label><div class="money-actions"><button type="button" id="money-ninja-copy" disabled><span data-translate="ninja-copy-receiver">Copy receiver URL</span></button></div><small><span data-translate="money-switching-to-live-feed-deletes-queued-tips-remove-the-old-webhook-too">Switching to Live feed deletes queued tips. Remove the old webhook too.</span></small></div><p><a id="money-ninja-guide" href="https://socialstream.ninja/docs/ninjabacker.html" target="_blank" rel="noopener noreferrer"><span data-translate="ninja-setup-guide">Setup guide</span></a> &middot; <a href="https://ninjabacker.com/dashboard" target="_blank" rel="noopener noreferrer"><span data-translate="money-open-ninjabacker-dashboard">Open NinjaBacker dashboard</span></a></p><label>🔗 <span data-translate="money-public-tip-link">Public tip link</span><input id="money-ninja-link" type="text" readonly></label><p id="money-ninja-status" role="status"></p><details class="popup-subsection"><summary>🎨 <span data-translate="money-overlay-announcements">Overlay &amp; announcements</span></summary><div class="popup-toggle-row"><label class="switch"><input type="checkbox" id="money-ninja-qr" data-enabled-filter-requires="money-ninja-enabled" aria-labelledby="money-ninja-qr-label"><span class="slider round"></span></label><span id="money-ninja-qr-label"><span class="popup-control-icon" aria-hidden="true">📱</span><span data-translate="commerce-qr">Show QR code</span></span></div><label><span class="popup-control-icon" aria-hidden="true">📐</span><span data-translate="commerce-corner">Overlay corner</span> <select id="money-ninja-position"><option value="br" data-translate="commerce-br">Bottom right</option><option value="tl" data-translate="commerce-tl">Top left</option></select></label><div class="popup-toggle-row"><label class="switch"><input type="checkbox" id="money-ninja-announce" aria-labelledby="money-ninja-announce-label"><span class="slider round"></span></label><span id="money-ninja-announce-label"><span class="popup-control-icon" aria-hidden="true">💵</span><span data-translate="money-announce-the-tip-link-when-enabled">Announce the tip link when enabled</span></span></div><div class="popup-toggle-row"><label class="switch"><input type="checkbox" id="money-ninja-interval" aria-labelledby="money-ninja-interval-label"><span class="slider round"></span></label><span id="money-ninja-interval-label"><span class="popup-control-icon" aria-hidden="true">🔗</span><span data-translate="money-repeat-the-link-every">Repeat the link every</span> <input id="money-ninja-minutes" type="number" min="5" max="120" value="15" aria-label="Announcement interval in minutes"> <span data-translate="money-minutes">minutes</span></span></div></details></details></section>
+<section class="money-platform"><div class="popup-toggle-row"><label class="switch"><input id="money-ninja-enabled" type="checkbox" aria-labelledby="money-ninja-title"><span class="slider round"></span></label><label id="money-ninja-title" for="money-ninja-enabled">🥷 <span data-translate="money-ninjabacker-donations">NinjaBacker donations</span></label></div><details id="money-ninja-panel"><summary><span data-translate="shopify-setup">⚙️ Setup</span></summary><p><span data-translate="money-free-tipping-from-the-creators-of-social-stream-ninja-and-vdo-ninja-ninjabacker-takes-0-platform-commission-stripe-processing-fees-apply-connect-your-own-stripe-account-to-receive-tips-directly">Free tipping from the creators of Social Stream Ninja and VDO.Ninja. NinjaBacker takes 0% platform commission; Stripe processing fees apply. Connect your own Stripe account to receive tips directly.</span></p><label><span class="popup-control-icon" aria-hidden="true">👤</span><span data-translate="money-ninjabacker-username">NinjaBacker username</span><input id="money-ninja-username" type="text" maxlength="50" placeholder="Your username"></label><label><span class="popup-control-icon" aria-hidden="true">💵</span><span data-translate="money-private-tip-id-for-alerts">Private Tip ID, for alerts</span><input id="money-ninja-token" type="password" autocomplete="off" maxlength="128" placeholder="From your NinjaBacker dashboard"></label><div class="popup-toggle-row"><label class="switch"><input id="money-ninja-clear-token" type="checkbox" aria-labelledby="money-ninja-clear-token-label"><span class="slider round"></span></label><span id="money-ninja-clear-token-label"><span class="popup-control-icon" aria-hidden="true">🗑️</span><span data-translate="money-clear-saved-tip-id">Clear saved Tip ID</span></span></div><label><span class="popup-control-icon" aria-hidden="true">🔌</span><span data-translate="money-delivery">Delivery</span> <select id="money-ninja-delivery"><option value="live" data-translate="money-live-feed-simple">Live feed (simple)</option><option value="reliable" data-translate="money-reliable-webhook">Reliable webhook</option></select></label><p id="money-ninja-live-help"><span data-translate="money-live-alerts-only-tips-received-while-disconnected-are-not-replayed">Live alerts only: tips received while disconnected are not replayed.</span></p><div id="money-ninja-reliable-panel" hidden><label><span class="popup-control-icon" aria-hidden="true">🔑</span><span data-translate="money-ninjabacker-signing-secret">NinjaBacker signing secret</span><input id="money-ninja-secret" type="password" autocomplete="off" maxlength="256" placeholder="Generate in the NinjaBacker dashboard"></label><p><span data-translate="money-save-setup-then-paste-this-receiver-url-into-ninjabacker-s-webhook-setting-and-send-a-dashboard-test-tip">Save setup, then paste this receiver URL into NinjaBacker's Webhook setting and send a dashboard test tip.</span></p><label><span class="popup-control-icon" aria-hidden="true">🔗</span><span data-translate="shopify-webhook">Receiver URL</span><input id="money-ninja-webhook" type="password" class="private-receiver-url" readonly placeholder="Save setup to generate"></label><div class="money-actions"><button type="button" id="money-ninja-copy" disabled><span data-translate="ninja-copy-receiver">Copy receiver URL</span></button></div><small><span data-translate="money-switching-to-live-feed-deletes-queued-tips-remove-the-old-webhook-too">Switching to Live feed deletes queued tips. Remove the old webhook too.</span></small></div><p><a id="money-ninja-guide" href="https://socialstream.ninja/docs/ninjabacker.html" target="_blank" rel="noopener noreferrer"><span data-translate="ninja-setup-guide">Setup guide</span></a> &middot; <a href="https://ninjabacker.com/dashboard" target="_blank" rel="noopener noreferrer"><span data-translate="money-open-ninjabacker-dashboard">Open NinjaBacker dashboard</span></a></p><label>🔗 <span data-translate="money-public-tip-link">Public tip link</span><input id="money-ninja-link" type="text" readonly></label><p id="money-ninja-status" role="status"></p><details class="popup-subsection"><summary>🎨 <span data-translate="money-overlay-announcements">Overlay &amp; announcements</span></summary><div class="popup-toggle-row"><label class="switch"><input type="checkbox" id="money-ninja-qr" data-enabled-filter-requires="money-ninja-enabled" aria-labelledby="money-ninja-qr-label"><span class="slider round"></span></label><span id="money-ninja-qr-label"><span class="popup-control-icon" aria-hidden="true">📱</span><span data-translate="commerce-qr">Show QR code</span></span></div><label><span class="popup-control-icon" aria-hidden="true">📐</span><span data-translate="commerce-corner">Overlay corner</span> <select id="money-ninja-position"><option value="br" data-translate="commerce-br">Bottom right</option><option value="tl" data-translate="commerce-tl">Top left</option></select></label><div class="popup-toggle-row"><label class="switch"><input type="checkbox" id="money-ninja-announce" aria-labelledby="money-ninja-announce-label"><span class="slider round"></span></label><span id="money-ninja-announce-label"><span class="popup-control-icon" aria-hidden="true">💵</span><span data-translate="money-announce-the-tip-link-when-enabled">Announce the tip link when enabled</span></span></div><div class="popup-toggle-row"><label class="switch"><input type="checkbox" id="money-ninja-interval" aria-labelledby="money-ninja-interval-label"><span class="slider round"></span></label><span id="money-ninja-interval-label"><span class="popup-control-icon" aria-hidden="true">🔗</span><span data-translate="money-repeat-the-link-every">Repeat the link every</span> <input id="money-ninja-minutes" type="number" min="5" max="120" value="15" aria-label="Announcement interval in minutes"> <span data-translate="money-minutes">minutes</span></span></div></details></details></section>
 <section class="money-platform"><div class="popup-toggle-row"><label class="switch"><input id="money-ebay-enabled" type="checkbox" aria-labelledby="money-ebay-title"><span class="slider round"></span></label><label id="money-ebay-title" for="money-ebay-enabled">🛍️ <span data-translate="money-ebay-products-sale-alerts">eBay products &amp; sale alerts</span></label></div><details id="money-ebay-panel"><summary><span data-translate="shopify-setup">⚙️ Setup</span></summary>
 
 <label for="money-ebay-environment"><span class="popup-control-icon" aria-hidden="true">🔌</span><span data-translate="money-ebay-environment">eBay environment</span></label><select id="money-ebay-environment"><option value="production" data-translate="money-production-real-purchases">Production (real purchases)</option><option value="sandbox" data-translate="money-sandbox-test-purchases">Sandbox (test purchases)</option></select>
@@ -17769,7 +17768,7 @@ details.wrapper[open] > .collapsible-text {
 
 <label><span class="popup-control-icon" aria-hidden="true">👤</span><span data-translate="money-throne-username">Throne username</span><input id="money-throne-username" type="text" maxlength="50" placeholder="Your Throne username"></label>
 
-<label><span class="popup-control-icon" aria-hidden="true">🔌</span><span data-translate="money-webhook-url-for-throne">Webhook URL for Throne</span><input id="money-throne-webhook" type="text" readonly placeholder="Enable and save to create your connection"></label><button id="money-throne-copy" type="button"><span class="popup-control-icon" aria-hidden="true">📋</span><span data-translate="commerce-copy-webhook">Copy webhook URL</span></button>
+<label><span class="popup-control-icon" aria-hidden="true">🔌</span><span data-translate="money-webhook-url-for-throne">Webhook URL for Throne</span><input id="money-throne-webhook" type="password" class="private-receiver-url" readonly placeholder="Enable and save to create your connection"></label><button id="money-throne-copy" type="button"><span class="popup-control-icon" aria-hidden="true">📋</span><span data-translate="commerce-copy-webhook">Copy webhook URL</span></button>
 <p><span data-translate="money-save-then-paste-this-url-into">Save, then paste this URL into</span> <a href="https://help.throne.com/en/articles/15935990-how-do-i-set-up-webhook-integration" target="_blank" rel="noopener noreferrer"><span data-translate="money-throne-s-webhook-integration">Throne's Webhook integration</span></a>.</p>
 <p id="money-throne-status" role="status"></p>
 <div class="money-actions"><span id="money-throne-rank"><span data-translate="money-rank-1">Rank 1</span></span><button id="money-throne-reset" type="button"><span class="popup-control-icon" aria-hidden="true">↺</span><span data-translate="money-reset-rank">Reset rank</span></button></div>
@@ -19199,7 +19198,7 @@ details.wrapper[open] > .collapsible-text {
                                 </div>
 
                                 <div class="textInputContainer" style="width: 95%; margin-top: 10px;">
-                                    <input type="password" id="spotifyClientId" class="textInput" autocomplete="off" placeholder="Your Spotify Client ID" data-textsetting="spotifyClientId" />
+                                    <input type="password" data-private-copy id="spotifyClientId" class="textInput" autocomplete="off" placeholder="Your Spotify Client ID" data-textsetting="spotifyClientId" />
                                     <label for="spotifyClientId"><span class="popup-control-icon" aria-hidden="true">🎵</span><span data-translate="spotify-client-id">Spotify Client ID</span></label>
                                 </div>
 
@@ -19637,7 +19636,7 @@ details.wrapper[open] > .collapsible-text {
 			</span>
         </div>
 		<script src="shared/utils/documentation.js"></script>
-		<script type="text/javascript" src="./libs/profiles.js"></script>
+		<script type="text/javascript" src="./libs/profiles.js?v=privacy2"></script>
 		<script type="text/javascript" src="./shared/ai/browserModelCatalog.js"></script>
 		<script type="text/javascript" src="./shared/ai/kokoroAssetCatalog.js"></script>
 		<!-- Kitten TTS will be loaded dynamically as ES module when needed -->
@@ -19649,7 +19648,6 @@ details.wrapper[open] > .collapsible-text {
         <script src="shared/commands/core.js?v=f1d3a320b517"></script>
         <link rel="stylesheet" href="themes/reaction-styles.css?v=3aa365ee3144">
         <link rel="stylesheet" href="popup-ui.css?v=chat8">
-        <link rel="stylesheet" href="shared/utils/linkPrivacy.css">
         <script src="shared/captions/languages.js"></script>
         <script src="shared/config/chat-overlay-timing.js"></script>
         <script src="shared/config/chat-overlay-fonts.js"></script>
@@ -19658,20 +19656,20 @@ details.wrapper[open] > .collapsible-text {
         <script src="games/catalog.js?v=gameoptions1"></script>
         <script src="games/stream-packs.js"></script>
         <script src="shared/tts/compact-voices.js"></script>
-        <script src="shared/utils/linkPrivacy.js"></script>
-        <script type="text/javascript" src="popup.js?v=privacy1"></script>
+        <script src="shared/utils/linkPrivacy.js?v=privacy2"></script>
+        <script type="text/javascript" src="popup.js?v=privacy2"></script>
         <script src="shared/config/source-icons.js"></script>
         <script src="shared/config/source-icon-picker.js"></script>
         <script src="js/popup-capture-reminder.js"></script>
         <script src="shared/stickers/catalog.js"></script>
         <script src="shared/stickers/popup.js"></script>
 <script src="shared/monetization/core.js"></script>
-<script src="shared/monetization/board-controls.js"></script>
+<script src="shared/monetization/board-controls.js?v=privacy2"></script>
 <script src="shared/monetization/whatnot-orders.js"></script>
-<script src="shared/monetization/popup.js"></script>
+<script src="shared/monetization/popup.js?v=privacy2"></script>
 <script src="shared/giveaway/popup.js"></script>
 <script src="shared/audience-room/popup.js"></script>
-<script src="shared/aiEventOverlay/popup.js"></script>
+<script src="shared/aiEventOverlay/popup.js?v=privacy2"></script>
 <link rel="stylesheet" href="shared/aiEventOverlay/popup.css">
         <script type="text/javascript" src="spotify-auth-helper.js"></script>
     </body>

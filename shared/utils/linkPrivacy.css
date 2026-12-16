@@ -1,18 +1,30 @@
 /* Only fixed placeholders get this treatment. No private text sits behind the mask. */
+a[data-private-link] { word-break: normal; overflow-wrap: anywhere; }
 .ssn-session-mask, a.ssn-link-hidden {
 	display: inline-block;
 	white-space: nowrap;
 	text-decoration: none;
 	vertical-align: baseline;
 	-webkit-text-fill-color: transparent;
-	background: linear-gradient(90deg, transparent, currentColor 8%, currentColor 92%, transparent) center / 100% .62em no-repeat;
-	opacity: .4;
-	border-radius: .4em;
+	background: linear-gradient(transparent 12%, currentColor 46%, currentColor 55%, transparent 88%);
+	-webkit-mask-image: linear-gradient(90deg, transparent, black 9%, black 91%, transparent);
+	opacity: .5;
 }
 a.ssn-link-hidden { min-width: min(18em, 100%); }
+input.ssn-private-url { -webkit-text-security: disc; }
+input.ssn-copy-url { display: block; width: 100%; box-sizing: border-box; }
+.ssn-launch-revealed { display: inline-block; max-width: 100%; box-sizing: border-box; }
+.ssn-launch-address { display: block; overflow-wrap: anywhere; white-space: normal; }
+#showsessiondetails:disabled + .slider, body.hidelinks label[for="showsessiondetails"] {
+	opacity: .55;
+	cursor: not-allowed;
+}
 .ssn-link-menu {
 	position: fixed;
 	z-index: 2147483647;
+	box-sizing: border-box;
+	width: max-content;
+	max-width: calc(100vw - 8px);
 	padding: 4px;
 	background: var(--options-group-background-color, #202631);
 	color: var(--options-group-text-color, #fff);

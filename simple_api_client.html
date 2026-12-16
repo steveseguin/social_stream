@@ -13,11 +13,12 @@
         .message { margin: 5px 0; padding: 5px; background: #f0f0f0; }
         input, button { margin: 5px; }
     </style>
+    <script defer src="shared/utils/linkPrivacy.js?v=privacy2"></script>
 </head>
 <body>
     <h1>Simple Social Stream API Client</h1>
     
-    <input type="text" id="sessionID" placeholder="Session ID">
+    <input type="password" data-private-copy id="sessionID" autocomplete="off" placeholder="Session ID">
     <button onclick="connect()">Connect</button>
     <button onclick="disconnect()">Disconnect</button>
     <span id="status">Disconnected</span>

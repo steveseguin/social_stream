@@ -54,7 +54,7 @@ const SETTINGS_CATEGORIES = Object.freeze({
   'opened_in_new_tab': { label: "Opened in new tab", order: 140 },
   'opened_in_new_window': { label: "Opened in new window", order: 141 },
   'custom': { label: "Custom", order: 142 },
-  'hide_your_links': { label: "Hide your links", order: 151 },
+  'hide_your_links': { label: "Link privacy", order: 151 },
   'miscellaneous': { label: "Miscellaneous", order: 9999 },
 });
 

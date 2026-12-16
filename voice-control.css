@@ -166,3 +166,5 @@ select:focus-visible {
 .dock .note {
 	font-size: 12px;
 }
+
+#dock-link { -webkit-text-security: disc; }

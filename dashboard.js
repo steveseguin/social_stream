@@ -51,7 +51,16 @@ function updateConnectionStatus() {
 
     setStatus('extension-status', window.isExtensionOn ? 'active' : 'inactive',
         window.isExtensionOn ? dashboardTranslation('status-active', 'Active') : inactive);
-    document.getElementById('session-id').textContent = window.streamID || dashboardTranslation('status-not-set', 'Not set');
+    updateDashboardSessionId();
+}
+
+function updateDashboardSessionId() {
+    const settings = window.settings || {};
+    const show = settings.showsessiondetails && settings.showsessiondetails.setting === true &&
+        !(settings.hideyourlinks && settings.hideyourlinks.setting);
+    document.getElementById('session-id').textContent = window.streamID
+        ? (show ? window.streamID : '••••••••')
+        : dashboardTranslation('status-not-set', 'Not set');
 }
 
 // Use the existing session and per-tab counters. Viewer metadata covers only
@@ -134,7 +143,7 @@ function addLogMessage(message, level = 'info') {
     dashboardPending.push({
         time: new Date().toTimeString().slice(0, 8),
         level,
-        message: String(message)
+        message: window.SSNLinkPrivacy ? SSNLinkPrivacy.maskLog(message) : String(message)
     });
     if (dashboardPending.length > dashboardLogLimit) dashboardPending.shift();
     if (!dashboardPaused && !dashboardFlushTimer) {
@@ -300,7 +309,10 @@ function setupConsoleHook() {
             let text;
             try {
                 if (arg instanceof Error) text = arg.name + ': ' + arg.message;
-                else if (arg && typeof arg === 'object') text = JSON.stringify(arg);
+                else if (arg && typeof arg === 'object') text = JSON.stringify(arg, function (key, value) {
+                    if (window.SSNLinkPrivacy && SSNLinkPrivacy.privateLogName(key)) return '********';
+                    return value;
+                });
                 if (text === undefined) text = String(arg);
             } catch (e) {
                 text = '[Object]';

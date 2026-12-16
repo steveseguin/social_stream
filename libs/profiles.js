@@ -85,7 +85,10 @@ const ProfileManager = {
 
     // Apply the settings from the profile (skip savedProfiles to preserve current profiles list)
     const paramNums = Object.values(getTargetMap());
-    for (const [key, settingObj] of Object.entries(profile.settings)) {
+    // Unchecked options are omitted from saved profiles. Showing private values requires an explicit opt-in.
+    const entries = Object.entries(profile.settings);
+    if (!profile.settings.showsessiondetails) entries.unshift(['showsessiondetails', { setting: false }]);
+    for (const [key, settingObj] of entries) {
       if (key === 'savedProfiles') continue;
       try {
         processObjectSetting(key, settingObj, true, paramNums, {settings: profile.settings});

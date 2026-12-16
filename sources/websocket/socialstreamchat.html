@@ -307,6 +307,7 @@
     <link rel="stylesheet" href="websocket-responsive.css">
     <link rel="stylesheet" href="../../shared/compact-source-layout.css?v=20260916-setup">
     <script src="../../shared/utils/compactSourceLayout.js?v=20260916-setup" defer></script>
+    <script defer src="../../shared/utils/linkPrivacy.js?v=privacy2"></script>
 </head>
 <body data-compact-source="socialstreamchat">
     <div class="container">
@@ -322,7 +323,7 @@
 
                     <div class="token-input">
                         <label for="initial-token-input">Token (optional - leave blank for guest access)</label>
-                        <input type="text" id="initial-token-input" class="room-input" placeholder="JWT Token (optional)">
+                        <input type="password" data-private-copy id="initial-token-input" autocomplete="off" class="room-input" placeholder="JWT Token (optional)">
                     </div>
 
                     <button id="initial-connect-button" class="auth-button" style="margin-top: 20px;">Connect to Chat</button>

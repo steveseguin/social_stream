@@ -1284,6 +1284,8 @@
     "hide-timestamp": "🕘 Hide timestamp ",
     "hide-twitch": "🚫 Hide Twitch messages (other sources allowed)",
     "hide-urls": "Hide your links",
+    "link-privacy": "Link privacy",
+    "show-session-details": "Show session ID and password",
     "hide-your-ssn-links": "Blur full URLs",
     "hide-youtube": "🚫 Hide messages from YouTube",
     "highlight-high-value": "💎 Highlight high value donations",

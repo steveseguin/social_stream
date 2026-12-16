@@ -9,6 +9,7 @@
 		<title>Captions | Social Stream Ninja</title>
 		<link rel="stylesheet" href="captions.css" />
 		<script src="js/local-server-url.js"></script>
+	<script defer src="shared/utils/linkPrivacy.js?v=privacy2"></script>
 </head>
 	<body>
 		<main>
@@ -21,7 +22,7 @@
 			<section id="connect" hidden>
 				<form id="sessionForm">
 					<label for="sessionInput" data-page-translate="captions-session">Session ID</label>
-					<div class="row"><input id="sessionInput" type="text" autocomplete="off" spellcheck="false" aria-describedby="sessionHint" /><button class="primary" data-page-translate="captions-connect">Connect</button></div>
+					<div class="row"><input id="sessionInput" type="password" data-private-copy autocomplete="off" spellcheck="false" aria-describedby="sessionHint" /><button class="primary" data-page-translate="captions-connect">Connect</button></div>
 				</form>
 				<p class="hint" id="sessionHint"><span data-page-translate="captions-session-hint">Paste your session ID or an SSN link.</span></p>
 			</section>

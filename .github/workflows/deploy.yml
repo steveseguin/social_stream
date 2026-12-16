@@ -303,9 +303,34 @@ jobs:
           echo "Deployment content (recursive):"
           ls -laR gh-pages-content
 
+      - name: Prepare asset publishing tools
+        if: github.repository == 'steveseguin/social_stream' && vars.SSN_PAGES_ASSETS != ''
+        run: |
+          python3 -m venv "$RUNNER_TEMP/ssn-assets"
+          "$RUNNER_TEMP/ssn-assets/bin/python" -m pip install --disable-pip-version-check --quiet boto3==1.42.61
+
+      - name: Verify versioned assets before publishing
+        if: github.repository == 'steveseguin/social_stream' && vars.SSN_PAGES_ASSETS != ''
+        env:
+          MODE: ${{ vars.SSN_PAGES_ASSETS }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          SSN_R2_ACCESS_KEY_ID: ${{ secrets.SSN_R2_ACCESS_KEY_ID }}
+          SSN_R2_SECRET_ACCESS_KEY: ${{ secrets.SSN_R2_SECRET_ACCESS_KEY }}
+        run: |
+          publisher=beta-content/scripts/publish-pages-assets.py
+          python="$RUNNER_TEMP/ssn-assets/bin/python"
+          case "$MODE" in
+            stage) "$python" "$publisher" gh-pages-content --mode stage ;;
+            publish)
+              "$python" "$publisher" gh-pages-content --mode publish --output gh-pages-slim
+              echo "SSN_PAGES_OUTPUT=gh-pages-slim" >> "$GITHUB_ENV"
+              ;;
+            *) echo "Expected SSN_PAGES_ASSETS to be stage or publish" >&2; exit 1 ;;
+          esac
+
       - name: Push to gh-pages branch
         run: |
-          cd gh-pages-content
+          cd "${SSN_PAGES_OUTPUT:-gh-pages-content}"
           git init
           git config user.name "GitHub Actions"
           git config user.email "actions@github.com"

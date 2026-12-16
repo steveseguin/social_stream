@@ -191,6 +191,7 @@
 			color: var(--primary-color);
 		}
     </style>
+	<script defer src="shared/utils/linkPrivacy.js?v=privacy2"></script>
 </head>
 <body>
     <div class="container">
@@ -232,7 +233,7 @@
             <div class="row mb-3">
                 <div class="col-md-6">
                     <label for="sessionID" class="form-label">Session ID:</label>
-                    <input type="text" id="sessionID" class="form-control" placeholder="Enter session ID">
+                    <input type="password" data-private-copy id="sessionID" autocomplete="off" class="form-control" placeholder="Enter session ID">
                 </div>
                 <div class="col-md-3">
                     <label for="channelOut" class="form-label">Out Channel:</label>

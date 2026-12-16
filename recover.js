@@ -368,6 +368,7 @@
     }
     function clearResult() {
         output.value = '';
+        document.getElementById('jsonDetails').open = false;
         document.getElementById('summary').textContent = '';
         document.getElementById('warnings').textContent = '';
         document.getElementById('result').hidden = true;
@@ -395,7 +396,7 @@
             var result = recover(source, schema, document.getElementById('queryPage').value, readLinkTypes(source));
             output.value = JSON.stringify(result.data, null, 2);
             document.getElementById('summary').textContent = result.links.length + ' link(s) combined · ' +
-                Object.keys(result.data.settings).length + ' settings entries · Session: ' + result.data.streamID;
+                Object.keys(result.data.settings).length + ' settings entries';
             result.warnings.forEach(function (message) {
                 var item = document.createElement('li');
                 item.textContent = message;

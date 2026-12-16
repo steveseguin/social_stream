@@ -8185,7 +8185,7 @@
 				if (!roomID) {
 					setCohostDockStatus("no session", "error");
 				} else if (!peers.overlay) {
-					setCohostDockStatus("open cohost-overlay.html?session=" + roomID + "&tts", "warn");
+					setCohostDockStatus("open the AI Stage Overlay", "warn");
 				} else if (!peers.extension) {
 					setCohostDockStatus("overlay ready; AI needs SSN bridge", "warn");
 				} else {
@@ -8199,7 +8199,7 @@
 				var peers = getCohostPeerSummary();
 				var message = "Co-host overlay: " + (peers.overlay ? "connected" : "not detected") + ". AI bridge: " + (peers.extension ? "connected" : "not detected") + ".";
 				if (!peers.overlay) {
-					message += " Open cohost-overlay.html?session=" + roomID + "&tts in OBS/browser source.";
+					message += " Open your AI Stage Overlay link with &tts in an OBS browser source.";
 				}
 				if (!peers.extension) {
 					message += " Answer/Roast need Social Stream on with Private Chat Bot enabled. The primary chat bot overlay toggle is not required.";

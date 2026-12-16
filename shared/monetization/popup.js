@@ -5,6 +5,10 @@
 	var ready = false,
 		current = null;
 	var products = [], editingProduct = -1;
+    // Read-only passwords block selection copying. Chromium can mask a copyable text field.
+    panel.querySelectorAll('.private-receiver-url').forEach(function (field) {
+        if (window.SSNLinkPrivacy) SSNLinkPrivacy.protectReceiver(field);
+    });
     var boardsPanel = document.createElement('details'); boardsPanel.className = 'wrapper commerce-board-controls';
     panel.insertBefore(boardsPanel, document.getElementById('money-breaks-panel'));
     var breaksLink = by('breaks');
@@ -22,7 +26,7 @@
         request('breaksAccess').then(function (reply) { breaksKey = reply.key || ''; links(); }).catch(function () { breaksKeyRequested = false; });
     }
     window.SSNCommerceBoardControls(boardsPanel, request, function () {
-        links(); return by('overlay').href;
+        links(); return popupLaunchUrl(by('overlay'));
     });
     boardsPanel.querySelector('summary').className = 'collapsible-label';
     var boardContent = boardsPanel.querySelector('.cb-content');
@@ -252,15 +256,15 @@
                 var reply = await request('patreonReserve');
                 var url = reply.patreon.webhook; by('provider-url').value = url;
                 try { await navigator.clipboard.writeText(url); reply.message = tr('commerce-webhook-copied', 'Private webhook URL copied.'); }
-                catch (_) { by('provider-url').type = 'text'; by('provider-url').focus(); by('provider-url').select(); reply.message = 'Copy the selected webhook URL.'; }
+                catch (_) { by('provider-url').focus(); by('provider-url').select(); reply.message = 'Copy the selected webhook URL.'; }
                 return reply;
             });
             return;
         }
         if (!by('provider-url').value) return;
-        navigator.clipboard.writeText(by('provider-url').value).then(function () { status(tr('commerce-webhook-copied', 'Private webhook URL copied.')); }).catch(function () { by('provider-url').type = 'text'; by('provider-url').focus(); by('provider-url').select(); });
+        navigator.clipboard.writeText(by('provider-url').value).then(function () { status(tr('commerce-webhook-copied', 'Private webhook URL copied.')); }).catch(function () { by('provider-url').focus(); by('provider-url').select(); });
     };
-    by('provider-url').onblur = function () { this.type = 'password'; };
+
     by('provider-setting').onclick = function () {
         var input = document.querySelector('input[data-setting="socketserver"]');
         if (!input) return;
@@ -348,8 +352,8 @@
             ['server2', 'server3', 'localserver', 'localserverport'].forEach(function (key) { if (connectionParams.has(key)) control.searchParams.set(key, connectionParams.get(key)); });
             if (lastResponse.password) control.searchParams.set('password', lastResponse.password);
             var mainControls = document.getElementById('obs_control_dock_url');
-            if (mainControls) { var mainURL = new URL(control.href); mainURL.searchParams.delete('commerce'); mainControls.href = mainURL.href; }
-            by('control-dock').href = control.href;
+            if (mainControls) { var mainURL = new URL(control.href); mainURL.searchParams.delete('commerce'); setPopupLaunchLink(mainControls, mainURL.href); }
+            setPopupLaunchLink(by('control-dock'), control.href);
             var breaksURL = new URL(control.href);
             // Use the installed workspace rather than a potentially older hosted dock.
             if (location.protocol === 'chrome-extension:' || location.protocol === 'moz-extension:') {
@@ -366,10 +370,10 @@
                 if (connectionParams.has(name)) breaksURL.searchParams.set(name, connectionParams.get(name));
             });
             breaksURL.hash = breaksKey ? 'breakKey=' + breaksKey : '';
-            breaksLink.href = breaksURL.href;
-            if (lastResponse.password) { breaksURL.searchParams.set('password', lastResponse.password); breaksLink.href = breaksURL.href; }
+            if (lastResponse.password) breaksURL.searchParams.set('password', lastResponse.password);
+            setPopupLaunchLink(breaksLink, breaksURL.href);
             loadBreaksKey();
-            by('overlay').href = u.href;
+            setPopupLaunchLink(by('overlay'), u.href);
 			by('overlay').textContent = tr('money-open-overlay', 'Open overlay') + ': ' + by('mode').options[by('mode').selectedIndex].textContent;
 		} catch (_) {}
         var guideLanguage = typeof getSelectedTranslationLinkParam === 'function' ? new URLSearchParams(getSelectedTranslationLinkParam().replace(/^&/, '')).get('ln') || '' : '';
@@ -569,7 +573,7 @@
 	by('ebay-connect').onclick = function () {
 		run(async function () {
 			var reply = await request('ebayConnect');
-			by('ebay-auth').href = reply.url;
+			setPopupLaunchLink(by('ebay-auth'), reply.url);
 			by('ebay-auth').hidden = false;
 			if (chrome.tabs && chrome.tabs.create) chrome.tabs.create({ url: reply.url });
 			reply.message = 'Finish connecting on eBay, then enable the showcase and save setup.';
@@ -638,7 +642,7 @@
 	by('ninja-webhook').addEventListener('click', function () { this.select(); });
 	by('ninja-username').addEventListener('input', links);
 	by('copy').onclick = function () {
-		var url = by('overlay').href;
+		var url = popupLaunchUrl(by('overlay'));
 		if (!url || !url.includes('session=')) {
 			status('Wait for your SSN session to load.');
 			return;

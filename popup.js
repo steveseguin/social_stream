@@ -689,12 +689,12 @@ function handleSpotifyAuthResultFromBackground(result) {
 			if (result?.manualAuthUrl && result.waitingForManualCallback) {
 				manualLinkContainer.style.display = 'block';
 				if (manualLinkField) {
-					manualLinkField.value = result.manualAuthUrl;
+					SSNLinkPrivacy.set(manualLinkField, result.manualAuthUrl);
 				}
 			} else {
 				manualLinkContainer.style.display = 'none';
 				if (manualLinkField) {
-					manualLinkField.value = '';
+					if (window.SSNLinkPrivacy) SSNLinkPrivacy.set(manualLinkField, '');
 				}
 			}
 		}
@@ -731,7 +731,7 @@ function handleSpotifyAuthResultFromBackground(result) {
 			manualLinkContainer.style.display = 'none';
 		}
 		if (manualLinkField) {
-			manualLinkField.value = '';
+			if (window.SSNLinkPrivacy) SSNLinkPrivacy.set(manualLinkField, '');
 		}
 		console.log('Spotify connected successfully.');
         if (result?.warning) {
@@ -3343,7 +3343,7 @@ const eventTemplates = {
           <label for="chatcommand${id}">Chat Command(s)</label>
         </div>
         <div class="textInputContainer" style="width: 235px">
-          <input type="password" id="chatwebhook${id}" class="textInput" autocomplete="off" placeholder="Provide full URL" data-textsetting="chatwebhook${id}">
+          <input type="password" data-private-copy id="chatwebhook${id}" class="textInput" autocomplete="off" placeholder="Provide full URL" data-textsetting="chatwebhook${id}">
           <label for="chatwebhook${id}">Webhook URL</label>
         </div>
         <div class="textInputContainer" style="width: 235px">
@@ -3362,7 +3362,7 @@ const eventTemplates = {
     return `
     <div class="event-container">
       <div class="textInputContainer" style="width: 235px">
-        <input type="password" id="${inputId}" class="textInput" autocomplete="off" placeholder="https://thirdparty.com/api" data-textsetting="${settingKey}">
+        <input type="password" data-private-copy id="${inputId}" class="textInput" autocomplete="off" placeholder="https://thirdparty.com/api" data-textsetting="${settingKey}">
         <label for="${inputId}">Webhook URL</label>
       </div>
     </div>
@@ -4742,15 +4742,15 @@ function getGeneratedLinkDisplayUrl(element, url) {
 }
 
 function updateLinkPrivacy(settings) {
-  const hide = document.getElementById("hideyourlinks");
+  const hide = document.querySelector('input[data-setting="hideyourlinks"]');
   const show = document.getElementById("showsessiondetails");
   if (settings) {
     // Unchecked settings are omitted, including when switching profiles.
     hide.checked = !!(settings.hideyourlinks && settings.hideyourlinks.setting);
-    show.checked = !!(settings.showsessiondetails && settings.showsessiondetails.setting === true);
+    if (show) show.checked = !!(settings.showsessiondetails && settings.showsessiondetails.setting === true);
   }
-  const visible = show.checked && !hide.checked;
-  show.disabled = hide.checked;
+  const visible = !!(show && show.checked && !hide.checked);
+  if (show) show.disabled = hide.checked;
   document.body.classList.toggle("hidelinks", hide.checked);
   document.getElementById("sessionid").type = visible ? "text" : "password";
   document.getElementById("sessionpassword").type = visible ? "text" : "password";
@@ -4766,6 +4766,15 @@ function displayPopupLink(link, url, displayUrl) {
     link.href = url;
     link.textContent = hidden;
   }
+}
+
+function setPopupLaunchLink(link, url) {
+  if (window.SSNLinkPrivacy) SSNLinkPrivacy.launch(link, url);
+  else link.href = url;
+}
+
+function popupLaunchUrl(link) {
+  return window.SSNLinkPrivacy && SSNLinkPrivacy.url(link) || link.href;
 }
 
 function generatedAnchor(element) {
@@ -5168,10 +5177,10 @@ function updateViewerTriggerLinks() {
 	const url = buildGeneratedUrl('commands.html', params);
 	const manager = document.getElementById('manageViewerTriggers');
 	const firstLink = !manager.hasAttribute('href');
-	manager.href = url;
+	setPopupLaunchLink(manager, url);
 	const globalShortcut = document.getElementById('globalViewerTriggers');
-	if (globalShortcut) globalShortcut.href = url;
-	document.getElementById('forwardViewerTriggers').href = url;
+	if (globalShortcut) setPopupLaunchLink(globalShortcut, url);
+	setPopupLaunchLink(document.getElementById('forwardViewerTriggers'), url);
 	if (firstLink) document.dispatchEvent(new Event('popup-viewer-triggers-ready'));
 }
 
@@ -5192,7 +5201,7 @@ function updatePhraseGuessLink() {
   const params = getFeaturedConnectionParams();
   const dock = document.getElementById('dock');
   appendMissingGeneratedParams(params, dock && dock.raw, ['lanonly']);
-  link.href = buildGeneratedUrl('games/phraseguess.html', params);
+  setPopupLaunchLink(link, buildGeneratedUrl('games/phraseguess.html', params));
 }
 
 function updateStreamElementsImporterLink() {
@@ -5215,7 +5224,7 @@ function updateStreamElementsImporterLink() {
     if (!params.has("server2")) params.set("server2", "");
   }
   const localDefaults = params.has("localserver") ? "" : getLocalServerConnectionParams();
-  link.href = buildGeneratedUrl("streamelements-importer.html", params.toString() + localDefaults);
+  setPopupLaunchLink(link, buildGeneratedUrl("streamelements-importer.html", params.toString() + localDefaults));
 }
 
 function setupPageLinks(baseURL, streamID, password) {
@@ -5341,7 +5350,7 @@ function setupPageLinks(baseURL, streamID, password) {
   
   ['games_gallery_url', 'games_gallery_menu_url'].forEach(function(id) {
     const link = document.getElementById(id);
-    if (link) link.href = buildGeneratedUrl("docs/games-gallery.html", `session=${encodeURIComponent(streamID)}${password}`, baseURL);
+    if (link) setPopupLaunchLink(link, buildGeneratedUrl("docs/games-gallery.html", `session=${encodeURIComponent(streamID)}${password}`, baseURL));
   });
 
   const palsPicker = document.getElementById("pixelpals-picker");
@@ -5359,7 +5368,7 @@ function setupPageLinks(baseURL, streamID, password) {
 
   const captionsCnUrl = document.getElementById("captions_cn_url");
   if (captionsCnUrl) {
-    captionsCnUrl.href = buildCaptionNinjaLinkedUrl(streamID, password);
+    setPopupLaunchLink(captionsCnUrl, buildCaptionNinjaLinkedUrl(streamID, password));
   }
 
   updateStreamElementsImporterLink();
@@ -5825,7 +5834,7 @@ function processObjectSetting(key, settingObj, sync, paramNums, response) { // A
     if ("setting" in settingObj) {
         const ele = document.querySelector(`input[data-setting='${key}']`);
         if (ele) {
-            ele.checked = settingObj.setting;
+            ele.checked = key === "showsessiondetails" ? settingObj.setting === true : settingObj.setting;
             updateSettings(ele, sync);
 
             if (key == "sentiment") {
@@ -6057,17 +6066,18 @@ function update(response, sync = true) {
 
 			
 			if (document.getElementById("sampleoverlay")){
-				document.getElementById("sampleoverlay").href = baseURL + "sampleoverlay.html?session=" + response.streamID + password;
+				setPopupLaunchLink(document.getElementById("sampleoverlay"), baseURL + "sampleoverlay.html?session=" + response.streamID + password);
 			}
 			
-            document.getElementById("remote_control_url").href = baseURL + "sampleapi.html?session=" + response.streamID + password;
+            setPopupLaunchLink(document.getElementById("remote_control_url"), baseURL + "sampleapi.html?session=" + response.streamID + password);
             const obsControlDockUrl = document.getElementById("obs_control_dock_url");
             if (obsControlDockUrl) {
                 obsControlDockUrl.href = baseURL + "obs-control-dock.html?session=" + encodeURIComponent(response.streamID) + getLocalServerConnectionParams();
+                setPopupLaunchLink(obsControlDockUrl, obsControlDockUrl.href);
             }
             const captionsCnUrl = document.getElementById("captions_cn_url");
             if (captionsCnUrl) {
-                captionsCnUrl.href = buildCaptionNinjaLinkedUrl(response.streamID, password);
+                setPopupLaunchLink(captionsCnUrl, buildCaptionNinjaLinkedUrl(response.streamID, password));
             }
             refreshLinks();
 
@@ -6083,7 +6093,7 @@ function update(response, sync = true) {
 
                 linkIdsToClean.forEach(linkId => {
                     const linkElement = document.getElementById(linkId);
-                    if (linkElement && typeof linkElement.href === 'string' && linkElement.href.startsWith('http')) {
+                    if (linkElement && (linkElement.parentElement.raw || linkElement.href).startsWith('http')) {
                         const originalHref = linkElement.parentElement.raw || linkElement.href;
                         const cleanedUrl = removeTTSProviderParams(originalHref);
                         displayPopupLink(linkElement, cleanedUrl, getGeneratedLinkDisplayUrl(linkElement, cleanedUrl));
@@ -6093,7 +6103,7 @@ function update(response, sync = true) {
                 // Also clean the remote_control_url if it can have TTS params (usually not)
                 const remoteCtrlUrlElement = document.getElementById("remote_control_url");
                 if (remoteCtrlUrlElement && remoteCtrlUrlElement.href) {
-                   remoteCtrlUrlElement.href = removeTTSProviderParams(remoteCtrlUrlElement.href);
+                   setPopupLaunchLink(remoteCtrlUrlElement, removeTTSProviderParams(popupLaunchUrl(remoteCtrlUrlElement)));
                 }
 
             } catch (e) {
@@ -9522,7 +9532,7 @@ function refreshGeneratedConnectionLinks(paramName, value) {
     ['sampleoverlay', 'remote_control_url', 'obs_control_dock_url', 'games_gallery_url', 'games_gallery_menu_url'].forEach(function(elementId) {
         const link = document.getElementById(elementId);
         if (!link || !link.href) return;
-        link.href = replaceGeneratedConnectionParam(link.href, paramName, value);
+        setPopupLaunchLink(link, replaceGeneratedConnectionParam(popupLaunchUrl(link), paramName, value));
     });
 
     refreshLinks();
@@ -10123,6 +10133,7 @@ function updateSettings(ele, sync = true, value = null) {
         ele = this;
     }
 
+    if (window.SSNLinkPrivacy) SSNLinkPrivacy.protectUrlInput(ele);
     if (ele.id === "popup-30-ultra") delete ele.dataset.presetUltra;
 
     if (ele.dataset.gameParam) {
@@ -11514,7 +11525,7 @@ function refreshLinks(){
   });
   const captionsCnLink = document.getElementById("captions_cn_url");
   if (captionsCnLink && lastResponse && lastResponse.streamID) {
-    captionsCnLink.href = buildCaptionNinjaLinkedUrl(lastResponse.streamID, lastResponse.password ? "&password=" + encodeURIComponent(lastResponse.password) : "");
+    setPopupLaunchLink(captionsCnLink, buildCaptionNinjaLinkedUrl(lastResponse.streamID, lastResponse.password ? "&password=" + encodeURIComponent(lastResponse.password) : ""));
   }
 
   syncChatOverlayTemplateLinkFromDock();
@@ -11579,11 +11590,11 @@ function refreshLinks(){
 
     const remoteCtrlUrlElement = document.getElementById("remote_control_url");
     if (remoteCtrlUrlElement && remoteCtrlUrlElement.href) {
-      remoteCtrlUrlElement.href = removeTTSProviderParams(remoteCtrlUrlElement.href);
+      setPopupLaunchLink(remoteCtrlUrlElement, removeTTSProviderParams(popupLaunchUrl(remoteCtrlUrlElement)));
     }
     const obsControlDockUrlElement = document.getElementById("obs_control_dock_url");
     if (obsControlDockUrlElement && obsControlDockUrlElement.href) {
-      obsControlDockUrlElement.href = removeTTSProviderParams(obsControlDockUrlElement.href);
+      setPopupLaunchLink(obsControlDockUrlElement, removeTTSProviderParams(popupLaunchUrl(obsControlDockUrlElement)));
     }
   } catch (e) {
     console.error("Error cleaning TTS params from links:", e);
@@ -16579,7 +16590,7 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 			<p class="spotify-callback-helper" style="margin:6px 0; color:#bbb; font-size:0.9em;">
 				If the authorization window doesn't close automatically, copy the entire URL you were redirected to (it contains <code>code=</code>) and paste it below.
 			</p>
-			<input type="password" autocomplete="off" id="spotifyCallbackInput" placeholder="Paste callback URL here" style="width: 100%; padding: 5px; margin: 5px 0;">
+			<input type="password" data-private-copy autocomplete="off" id="spotifyCallbackInput" placeholder="Paste callback URL here" style="width: 100%; padding: 5px; margin: 5px 0;">
 			<button id="spotifyCallbackSubmit" class="button">Complete Auth</button>
 			<div id="spotifyManualLinkContainer" style="display:none; margin-top:10px;">
 				<p style="color:#bbb; font-size:0.85em; margin-bottom:6px;">
@@ -16642,7 +16653,7 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 				}
 				try {
 					if (navigator.clipboard && navigator.clipboard.writeText) {
-						await navigator.clipboard.writeText(manualUrlField.value);
+						await navigator.clipboard.writeText(SSNLinkPrivacy.url(manualUrlField));
 					} else {
 						manualUrlField.select();
 						document.execCommand('copy');
@@ -16692,7 +16703,7 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 								manualLinkContainer.style.display = 'none';
 							}
 							if (manualLinkField) {
-								manualLinkField.value = '';
+								if (window.SSNLinkPrivacy) SSNLinkPrivacy.set(manualLinkField, '');
 							}
 						}
 
@@ -16734,12 +16745,12 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 							if (response?.manualAuthUrl && waitingForManual) {
 								manualLinkContainer.style.display = 'block';
 								if (manualLinkField) {
-									manualLinkField.value = response.manualAuthUrl;
+									SSNLinkPrivacy.set(manualLinkField, response.manualAuthUrl);
 								}
 							} else {
 								manualLinkContainer.style.display = 'none';
 								if (manualLinkField) {
-									manualLinkField.value = '';
+									if (window.SSNLinkPrivacy) SSNLinkPrivacy.set(manualLinkField, '');
 								}
 							}
 						}
@@ -16769,12 +16780,12 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 							if (response?.manualAuthUrl) {
 								manualLinkContainer.style.display = 'block';
 								if (manualLinkField) {
-									manualLinkField.value = response.manualAuthUrl;
+									SSNLinkPrivacy.set(manualLinkField, response.manualAuthUrl);
 								}
 							} else {
 								manualLinkContainer.style.display = 'none';
 								if (manualLinkField) {
-									manualLinkField.value = '';
+									if (window.SSNLinkPrivacy) SSNLinkPrivacy.set(manualLinkField, '');
 								}
 							}
 						}

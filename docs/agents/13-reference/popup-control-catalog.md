@@ -561,7 +561,7 @@ Multi-alert keys use `{n}` for the alert number. For example, `effect2media` set
 | `hideunknownavatar` | Hide unknown avatar placeholder image | dock / param1 / dock |
 | `hideViewerCountSources` | Hide viewer counts from these sources | dock / textsetting |
 | `hideviewerplatforms` | Hide per-platform viewer rows (keep total only) | meta / param24 / meta |
-| `hideyourlinks` | Obscure your links in this menu | global / setting |
+| `hideyourlinks` | Blur full URLs | global / setting |
 | `highlightchanges` | Highlight score changes | scoreboard / param21 / scoreboard |
 | `highlightHostMentions` | Mark @host messages as trivial events | global / setting |
 | `highlightvalue` | Highlight high-value donations | eventsdashboard / param17 / eventsdashboard |
@@ -998,6 +998,7 @@ Multi-alert keys use `{n}` for the alert number. For example, `effect2media` set
 | `showonlymods` | Only show messages from moderators | dock / param1 / dock |
 | `showonlyvips` | Only show messages from VIPs | dock / param1 / dock |
 | `showqueue` | Show Spotify request queue | spotify / param22 / spotify |
+| `showsessiondetails` | Show session ID and password | global / setting |
 | `showsource` | Show source icon (e.g, ) / Show platform icons / Show source platform | leaderboard / param19 / leaderboard • overlay / param2 / overlay • waitlist / param5 / waitlist |
 | `showsourcename` | Show source name as text next to icon | dock / param1 / dock |
 | `showtime` | Auto-hide message after ms / Auto-hide message after / Custom display time ms / Custom display time / Display time / Show each alert for ms / Show each alert for / Auto-hide after ms / Auto-hide after / Auto-hide messages / Hide after (ms) / Minimum default playout time ms | ai / numbersetting10, param10 / chatbot • captions / optionparam35 / captionsoverlay • chatoverlaytemplate / numbersetting30, param30 / chatoverlaytemplate • custom-gif-commands / numbersetting9, param9 / custom-gif-commands • dock / numbersetting • dock / param1 / dock • multialerts / numbersetting25, param25 / multialerts • overlay / numbersetting2, param2 / overlay |

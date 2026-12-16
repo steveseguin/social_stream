@@ -638,10 +638,10 @@
 			// A server= overlay listens on the control channel and never hears the host's feed, so it would stay blank.
 			u.searchParams.delete("server");
 			u.searchParams.set("view", "breaks");
-			f("obs-link").value = u.href;
-			el("[data-overlay]").href = u.href;
+			SSNLinkPrivacy.set(f("obs-link"), u.href);
+			SSNLinkPrivacy.launch(el("[data-overlay]"), u.href);
 			panel.querySelectorAll("[data-tool]").forEach(function (a) {
-				a.href = url(a.dataset.tool).href;
+				SSNLinkPrivacy.launch(a, url(a.dataset.tool).href);
 			});
 		}
 		function show(tab) {
@@ -1474,7 +1474,7 @@
 			f("stock-ebay").textContent = "";
 			el("[data-sales-enabled]").checked = false;
 			f("board-id").value = "";
-			f("private-link").value = "";
+			SSNLinkPrivacy.set(f("private-link"), "");
 			f("private-link").parentElement.hidden = true;
 			f("search").value = "";
 			f("preset")
@@ -2024,7 +2024,7 @@
 				if (!url("commerce-board.html").searchParams.get("session"))
 					return say("Connect to your session before copying the OBS link.", true);
 				if (navigator.clipboard)
-					navigator.clipboard.writeText(f("obs-link").value).then(
+					navigator.clipboard.writeText(SSNLinkPrivacy.url(f("obs-link"))).then(
 						function () {
 							say("OBS link copied.");
 						},
@@ -2049,7 +2049,7 @@
 				var manual = function () {
 					var input = f("private-link");
 					input.parentElement.hidden = false;
-					input.value = privateLink.href;
+					SSNLinkPrivacy.set(input, privateLink.href);
 					input.focus(); input.select();
 					say("Copy the selected private link. Keep it private.");
 				};

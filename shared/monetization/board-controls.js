@@ -42,7 +42,12 @@
             if (demo && field('style').value === 'teams') url.searchParams.set('style', 'teams');
             return url.href;
         }
-        function links() { try { field('link').value = link(false); } catch (_) { field('link').value = ''; } try { panel.querySelector('[data-preview]').href = link(true); } catch (_) {} }
+        function links() {
+            var url = '';
+            try { url = link(false); } catch (_) {}
+            if (root.SSNLinkPrivacy) root.SSNLinkPrivacy.set(field('link'), url);
+            try { panel.querySelector('[data-preview]').href = link(true); } catch (_) {}
+        }
         function render(next) {
             if (!next || !next.boards) throw new Error('Board controls are unavailable. Update Social Stream.');
             if (state && state.board.id !== next.boards.board.id) {
@@ -136,7 +141,7 @@
             var button = event.target.closest('[data-action]'); if (!button || busy) return;
             var action = button.dataset.action;
             if (action === 'refresh') return refresh();
-            if (action === 'copy') { try { var url = link(false); field('link').value = url; navigator.clipboard.writeText(url).then(function () { say('OBS link copied.'); }).catch(function () { field('link').select(); say('Copy the selected link.'); }); } catch (error) { field('link').select(); say(error.message); } return; }
+            if (action === 'copy') { try { var url = link(false); if (root.SSNLinkPrivacy) root.SSNLinkPrivacy.set(field('link'), url); navigator.clipboard.writeText(url).then(function () { say('OBS link copied.'); }).catch(function () { field('link').select(); say('Copy the selected link.'); }); } catch (error) { field('link').select(); say(error.message); } return; }
             if (!state) { say('Refresh to connect to SSN first.'); return; }
             if (action === 'spot-sale') {
                 var spot = state.board.spots.filter(function (s) { return s.id === selected; })[0]; if (!spot) return;

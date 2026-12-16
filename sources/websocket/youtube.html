@@ -15,6 +15,7 @@
     <link rel="stylesheet" href="websocket-responsive.css">
     <link rel="stylesheet" href="../../shared/compact-source-layout.css?v=20260916-review">
     <script src="../../shared/utils/compactSourceLayout.js?v=20260916-setup" defer></script>
+    <script defer src="../../shared/utils/linkPrivacy.js?v=privacy2"></script>
 </head>
 <body data-compact-source="youtube">
     <div class="container">
@@ -72,7 +73,7 @@
                         <summary>Use your own YouTube project in the desktop app (advanced)</summary>
                         <div class="credentials-form">
                             <label for="custom-client-id">OAuth Client ID</label>
-                            <input id="custom-client-id" type="text" placeholder="xxxx.apps.googleusercontent.com" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" />
+                            <input id="custom-client-id" type="password" data-private-copy placeholder="xxxx.apps.googleusercontent.com" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" />
                             <label for="custom-client-secret">OAuth Client Secret</label>
                             <input id="custom-client-secret" type="password" placeholder="GOCSPX-..." autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" />
                             <label for="custom-api-key">API Key</label>
@@ -244,7 +245,7 @@
                     <summary>Edit Your YouTube Project</summary>
                     <div class="credentials-form inline">
                     <label for="custom-client-id-2">OAuth Client ID</label>
-                    <input id="custom-client-id-2" type="text" placeholder="xxxx.apps.googleusercontent.com" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" />
+                    <input id="custom-client-id-2" type="password" data-private-copy placeholder="xxxx.apps.googleusercontent.com" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" />
                     <label for="custom-client-secret-2">OAuth Client Secret</label>
                     <input id="custom-client-secret-2" type="password" placeholder="GOCSPX-..." autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" />
                     <label for="custom-api-key-2">API Key</label>
