@@ -2633,6 +2633,27 @@
 				iframe.allow = "midi;microphone;"; // microphone is needed for Safari webRTC P2P connections
 				document.body.appendChild(iframe);
 
+				// Remember only the Dock and message IDs across a reload. The Dock owns the selection.
+				var selectedDock = null;
+				var previousSelection = null;
+				var requestedSelection = false;
+				if (!isIFrame && !pseudodock && !timeoutDelay && !stacking && !rotateMode && !queuetime) {
+					var selectionKey = "ssn-featured:" + roomID;
+					try {
+						var saved = sessionStorage.getItem(selectionKey);
+						sessionStorage.removeItem(selectionKey);
+						if (saved && performance.getEntriesByType("navigation")[0].type === "reload") {
+							previousSelection = JSON.parse(saved);
+						}
+					} catch (e) {}
+					window.addEventListener("pagehide", function () {
+						if (!selectedDock || (typeof lastMessageId !== "string" && typeof lastMessageId !== "number")) return;
+						try {
+							sessionStorage.setItem(selectionKey, JSON.stringify({ dock: selectedDock, id: lastMessageId }));
+						} catch (e) {}
+					});
+				}
+
 				var eventMethod = window.addEventListener ? "addEventListener" : "attachEvent";
 				var eventer = window[eventMethod];
 				var messageEvent = eventMethod === "attachEvent" ? "onmessage" : "message";
@@ -2641,6 +2662,24 @@
 					if (e.source != iframe.contentWindow) {
 						return;
 					} // reject messages send from other iframes
+					if (previousSelection && e.origin === "https://vdo.socialstream.ninja" && e.data && e.data.UUID && e.data.UUID === previousSelection.dock) {
+						if (e.data.action === "view-connection" && e.data.value === false) {
+							previousSelection = null;
+							return;
+						}
+						if (!requestedSelection && e.data.action === "view-connection-info" && e.data.value && e.data.value.label === "dock") {
+							requestedSelection = true;
+							iframe.contentWindow.postMessage({ sendData: { requestFeaturedSelection: previousSelection.id }, type: "rpcs", UUID: e.data.UUID }, e.origin);
+						}
+						var reply = e.data.dataReceived && e.data.dataReceived.featuredSelection;
+						if (requestedSelection && reply && reply.id === previousSelection.id) {
+							previousSelection = null;
+							if (processData({ contents: reply }, true) === true) {
+								selectedDock = e.data.UUID;
+							}
+							return;
+						}
+					}
 					if (e.data && typeof e.data === "object" && e.data.dataReceived && typeof e.data.dataReceived === "object") {
 						// raw data
 						if ("overlayNinja" in e.data.dataReceived) {
@@ -2656,7 +2695,11 @@
 							if (e.data.dataReceived.overlayNinja && "response" in e.data.dataReceived.overlayNinja) {
 								// pass
 							} else if (!isDuplicateTransportDelivery(e.data.dataReceived.overlayNinja, "p2p")) {
-								processData({ contents: e.data.dataReceived.overlayNinja });
+								// A live selection or clear takes precedence over a pending reply.
+								previousSelection = null;
+								if (processData({ contents: e.data.dataReceived.overlayNinja }) === true) {
+									selectedDock = e.data.UUID;
+								}
 							}
 						}
 					}
@@ -2703,7 +2746,7 @@
 			var lastMessageId = null
 			var featuredRenderToken = 0;
 
-			function processData(data) {
+			function processData(data, resuming) {
 			
 				log(data);
 				
@@ -2821,7 +2864,7 @@
 						queue.push(data.contents);
 						checkqueue(false);
 					} else {
-						showmessage(data.contents)
+						showmessage(data.contents, resuming);
 					}
 					
 					return true;
@@ -2916,7 +2959,7 @@
 				rotateTimer = setTimeout(rotateNext, rotateTime);
 			}
 
-			function showmessage(contents) {
+			function showmessage(contents, resuming) {
 			  try {
 				clearTimeout(timeoutTimer);
 				
@@ -3458,7 +3501,7 @@
 					document.getElementById("output").classList.remove(transitionType);
 
 					// Handle TTS if enabled
-					if (window.TTS && TTS.speech && typeof TTS.speechMeta === "function") {
+					if (!resuming && window.TTS && TTS.speech && typeof TTS.speechMeta === "function") {
 					  TTS.speechMeta(data);
 					}
 					
@@ -3557,6 +3600,8 @@
 				  renderToken
 				);
 
+				// Resuming the display must not replay alerts or write the same message again.
+				if (resuming) return;
 				sendToDisk(contents);
 
 				if (beep) {
