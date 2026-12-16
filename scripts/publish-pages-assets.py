@@ -111,8 +111,15 @@ def inventory(store, objects):
     return found
 
 
+def public_request(url, **options):
+    # The CDN rejects urllib's default user agent. Identify the publisher on all public checks.
+    request = urllib.request.Request(url, **options)
+    request.add_header("User-Agent", "SocialStreamNinja-Pages/1.0 (+https://github.com/steveseguin/social_stream)")
+    return request
+
+
 def verify_public(key, size, mime):
-    request = urllib.request.Request(PUBLIC + key, headers={"Accept-Encoding": "identity"})
+    request = public_request(PUBLIC + key, headers={"Accept-Encoding": "identity"})
     for attempt in range(3):
         try:
             with urllib.request.urlopen(request, timeout=45) as response:
@@ -138,8 +145,8 @@ def check_routes(host, files):
         url = host + urllib.parse.quote(sample)
         mime = TYPES[Path(sample).suffix]
         media = mime.startswith(("audio/", "video/"))
-        request = (urllib.request.Request(url, headers={"Range": "bytes=1-1", "Accept-Encoding": "identity"})
-                   if media else urllib.request.Request(url, method="HEAD"))
+        request = (public_request(url, headers={"Range": "bytes=1-1", "Accept-Encoding": "identity"})
+                   if media else public_request(url, method="HEAD"))
         with urllib.request.urlopen(request, timeout=20) as response:
             if (response.status != (206 if media else 200) or response.url != url or
                     response.headers.get_content_type() != mime or
@@ -157,7 +164,7 @@ def previous_assets():
     for edition in ("", "beta/"):
         host = root + edition
         url = host + "pages-assets.json"
-        with urllib.request.urlopen(url, timeout=20) as response:
+        with urllib.request.urlopen(public_request(url), timeout=20) as response:
             manifest = json.load(response)
             if response.url != url or manifest.get("version") != 1:
                 raise ValueError(f"Stage the asset list at {url} before publishing")
