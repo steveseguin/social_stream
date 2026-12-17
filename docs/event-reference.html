@@ -121,6 +121,7 @@
                                     <li><a href="#meetme-dom">MeetMe</a></li>
                                     <li><a href="#velora">Velora</a></li>
                                     <li><a href="#parti">Parti</a></li>
+                                    <li><a href="#pogden">Pogden</a></li>
                                     <li><a href="#razo">Razo</a></li>
                                     <li><a href="#chzzk">CHZZK</a></li>
                                     <li><a href="#rumble-dom">Rumble DOM</a></li>
@@ -2202,6 +2203,17 @@
                         </tbody>
                     </table>
                 </div>
+                </article>
+
+                <article class="platform-card" id="pogden">
+                    <h3>Pogden - Chat Popout Capture</h3>
+                    <p class="source-note">Implementation: <code>sources/pogden.js</code></p>
+                    <ul class="requirements">
+                        <li>Open <code>https://www.pogden.com/en/popout/chat/CHANNEL</code>.</li>
+                        <li>Chat uses <code>type: &quot;pogden&quot;</code>. The username is read from <code>button.c2-name</code>, and its title holds the <code>@login</code>. Badge, new-account and first-chat flags become <code>chatbadges</code>. Emotes are sent as <code>contentimg</code>.</li>
+                        <li>Message text is read from <code>.c2-body</code> only, so the timestamp, row actions and the React button never enter the message. The row has no user avatar, so <code>chatimg</code> is empty.</li>
+                        <li>&quot;Connecting to chat&quot; and other system rows are skipped because they have no body. Deleted rows are skipped too. DOM capture only. Dedupe is per DOM row, so repeated messages are kept.</li>
+                    </ul>
                 </article>
 
                 <article class="platform-card" id="razo">
