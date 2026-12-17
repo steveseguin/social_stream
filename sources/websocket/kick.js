@@ -5502,36 +5502,78 @@ async function banKickUser(payload = {}) {
 const kickBanCommands = new Map();
 let verifiedKickRoom = null;
 
+function kickModerationError(target, duration, status) {
+    const action = duration ? 'timeout' : 'ban';
+    if (!status) return `Kick did not confirm the ${action} for ${target}. Check Kick before retrying.`;
+    const hint = status === 401 ? ' Sign in to Kick again.' :
+        status === 403 ? ' Check moderation permissions.' : status === 429 ? ' Try again later.' : '';
+    return `Kick rejected the ${action} for ${target} (HTTP ${status}).${hint}`;
+}
+
 function checkKickAutoBan(body, room) {
     if (!kickAutoBan || !state.channelId || !body || !body.sender) return;
     const owner = String(state.channelId), slug = state.channelSlug, sender = body.sender;
     const userId = String(sender.user_id || sender.id || '');
     const badges = sender.identity?.badges;
     const account = getAuthenticatedKickChannelIdentity().userId;
-    if (!account || userId === String(account) || !/^\d+$/.test(userId) || userId === owner || sender.is_anonymous ||
-        sender.is_broadcaster || sender.is_owner || hasKickModeratorFlag(sender) ||
-        sender.identity?.is_moderator || !Array.isArray(badges) ||
+    const name = sender.username || sender.display_name || userId || 'unknown sender';
+    function skipped(reason) {
+        if (kickAutoBan.matches?.(body.content)) log(`Kick auto-ban skipped for ${name}. ${reason}`, 'warning');
+    }
+    let skipReason = '';
+    if (!account) skipReason = 'Sign in to Kick again to verify your account.';
+    else if (userId === String(account) || userId === owner || sender.is_broadcaster || sender.is_owner) {
+        skipReason = 'This is the broadcaster or signed-in account.';
+    } else if (!/^\d+$/.test(userId) || sender.is_anonymous || !Array.isArray(badges)) {
+        skipReason = 'Could not verify the sender or their role.';
+    } else if (hasKickModeratorFlag(sender) || sender.identity?.is_moderator ||
         badges.concat(sender.roles || []).some(b => /^(mod|moderator|broadcaster|owner)$/i.test(b && (b.type || b.name || b)))) {
+        skipReason = 'This sender has a protected role.';
+    }
+    if (skipReason) {
         kickAutoBan.ignoreSplitSender?.(userId);
+        skipped(skipReason);
         return;
     }
     const messageId = body.message_id || body.id;
-    kickAutoBan.check(owner, messageId, userId, body.content, toTimestampMs(body.created_at), async (stillEnabled, duration) => {
+    const sent = toTimestampMs(body.created_at);
+    if (!messageId || !Number.isFinite(sent)) {
+        skipped('Missing message ID or timestamp.');
+        return;
+    }
+    kickAutoBan.check(owner, messageId, userId, body.content, sent, async (stillEnabled, duration) => {
         if (room && !(verifiedKickRoom && verifiedKickRoom.room === room && verifiedKickRoom.owner === owner)) {
             // Pusher addresses chatrooms; the ban API addresses broadcaster user IDs.
-            const response = await fetch('https://kick.com/api/v2/channels/' + encodeURIComponent(slug));
-            if (!response.ok) return false;
-            const channel = await response.json();
-            if (String(channel.chatroom?.id || channel.chatroom_id) !== room ||
-                String(channel.user_id || channel.broadcaster_user_id) !== owner) return false;
+            let channel;
+            let reason = 'The chatroom or channel owner did not match.';
+            try {
+                const response = await fetch('https://kick.com/api/v2/channels/' + encodeURIComponent(slug));
+                if (response.ok) channel = await response.json();
+                else reason = `Channel lookup failed (HTTP ${response.status}).`;
+            } catch (err) {
+                if (duration) throw err;
+                reason = 'Could not load the channel details.';
+            }
+            if (!channel || String(channel.chatroom?.id || channel.chatroom_id) !== room ||
+                String(channel.user_id || channel.broadcaster_user_id) !== owner) {
+                return { roomUnverified: true, message: `Kick chatroom verification failed. ${reason} No ${duration ? 'timeout' : 'ban'} was sent for ${name}.` };
+            }
             verifiedKickRoom = { room, owner };
         }
-        const token = await ensureToken();
+        let token;
+        try {
+            token = await ensureToken();
+        } catch (_) {
+            return { message: `Kick could not verify your sign-in. No moderation request was sent for ${name}.` };
+        }
         if (!stillEnabled() || !token || token !== state.tokens?.access_token || slug !== state.channelSlug ||
             (room && room !== String(state.socket.chatroomId)) ||
-            String(account) !== String(getAuthenticatedKickChannelIdentity().userId)) return;
-        return (await postKickBan(token, owner, userId, 'Social Stream Ninja moderation', duration)).ok;
-    }, room || state.bridge.source);
+            String(account) !== String(getAuthenticatedKickChannelIdentity().userId)) {
+            return { message: `Kick skipped moderation for ${name}. The connection, message or rule changed.` };
+        }
+        const response = await postKickBan(token, owner, userId, 'Social Stream Ninja moderation', duration);
+        return response.ok || { message: kickModerationError(name, duration, response.status) };
+    }, room || state.bridge.source, false, name);
 }
 
 function postKickBan(token, channelId, userId, reason, duration) {
@@ -5572,8 +5614,11 @@ async function runKickBanCommand(payload) {
         }
         // Use the existing ban endpoint with a fixed token/channel and no mutation retries.
         const response = await postKickBan(token, channelId, userId, 'Banned by Event Flow command ' + payload.command);
-        if (response.ok) return { ok: true };
-        return { ok: false, message: 'Kick rejected the ban (HTTP ' + response.status + '). Check the signed-in account\'s moderation permissions.' };
+        if (response.ok) {
+            kickAutoBan?.report?.('ban', userId, username);
+            return { ok: true };
+        }
+        return { ok: false, message: kickModerationError(username, 0, response.status) };
     } catch (_) {
         return { ok: false, unconfirmed: true, message: 'No ban confirmation received. Check Kick before sending another command.' };
     }
@@ -5594,16 +5639,28 @@ async function handleSourceControlRequest(request) {
         if (!owner || !payload.channelId || owner !== String(payload.channelId) || !/^\d+$/.test(String(payload.userid || ''))) {
             return { ok: false, message: 'Could not identify the Kick channel or sender for this message.' };
         }
-        const token = await ensureToken();
-        if (!token || !state.advancedControls.syncTimeoutUsers || owner !== String(state.channelId)) return { ok: false, message: 'The Kick connection changed.' };
-        const response = await postKickBan(token, owner, payload.userid, 'Timed out from Social Stream Ninja', duration);
-        return response.ok ? { ok: true } : { ok: false, message: 'Kick rejected the timeout (HTTP ' + response.status + ').' };
+        const name = payload.username || payload.chatname || payload.userid;
+        try {
+            const token = await ensureToken();
+            if (!token || !state.advancedControls.syncTimeoutUsers || owner !== String(state.channelId)) return { ok: false, message: 'The Kick connection changed.' };
+            const response = await postKickBan(token, owner, payload.userid, 'Timed out from Social Stream Ninja', duration);
+            if (response.ok) {
+                kickAutoBan?.report?.('timeout', payload.userid, name, duration);
+                return { ok: true };
+            }
+            const message = kickModerationError(name, duration, response.status);
+            log(message, 'warning');
+            return { ok: false, message };
+        } catch (err) {
+            log(kickModerationError(name, duration), 'warning');
+            throw err;
+        }
     }
     if (request.control === 'moderateSender') return kickAutoBan.moderate(payload);
     if (request.control === 'banCommand') {
         if (!state.advancedControls.syncBlockUsers) return { ok: false, message: 'Kick ban sync is off.' };
         const result = await runKickBanCommand(payload);
-        log(result.ok ? 'Banned ' + payload.username + ' from Event Flow' : result.message, result.ok ? 'info' : 'warning');
+        if (!result.ok) log(result.message, 'warning');
         return result;
     }
     if (request.control === 'deleteMessage') {
@@ -5623,8 +5680,14 @@ async function handleSourceControlRequest(request) {
         if (!state.advancedControls.syncBlockUsers) {
             return false;
         }
-        await banKickUser(payload);
-        log(`Synced dock block to Kick for ${payload.chatname || payload.username || payload.userid}.`, 'info');
+        const name = payload.username || payload.chatname || payload.userid || 'viewer';
+        try {
+            await banKickUser(payload);
+            kickAutoBan?.report?.('ban', payload.userid, name);
+        } catch (err) {
+            log(kickModerationError(name, 0, getKickApiErrorStatus(err)), 'warning');
+            throw err;
+        }
         return true;
     }
     return false;
@@ -7959,8 +8022,10 @@ async function forwardBannedUser(evt, bridgeMeta) {
         meta
     });
 
-    const prefix = bridgeMeta?.verified === false ? '[BAN !]' : '[BAN]';
-    log(`${prefix} ${meta.displayName || meta.username || 'Kick user'}`);
+    const target = meta.displayName || meta.username || meta.userId || 'Kick user';
+    if (!meta.verified) log(`Unverified Kick ${meta.action} for ${target}.`, 'warning');
+    else if (kickAutoBan?.report) kickAutoBan.report(meta.action, meta.userId, target, meta.durationSeconds, true);
+    else log(`Kick ${meta.action} for ${target}.`);
 }
 
 function forwardFollower(evt, bridgeMeta) {
