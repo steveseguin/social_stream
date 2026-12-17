@@ -1633,6 +1633,19 @@ document.addEventListener('DOMContentLoaded', function() {
 			`
 		},
 		{
+			name: 'Tango Live',
+			icon: 'tango.png',
+			description: 'Live streaming platform.',
+			type: 'standard',
+			instructions: `
+				<ul>
+					<li>URL: https://tango.me/* and https://www.tango.me/*</li>
+					<li>Open a live stream; no popout needed</li>
+					<li>Viewer counts need viewer-count capture or hype mode</li>
+				</ul>
+			`
+		},
+		{
 			name: 'RokFin',
 			icon: 'rokfin.png',
 			description: 'Creator-focused content platform.',
