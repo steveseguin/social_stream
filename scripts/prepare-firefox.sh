@@ -54,6 +54,8 @@ rsync -a \
     --exclude='docs/***' \
     --exclude='/translations/site/' \
     --exclude='/audio/packs/*/*.wav' \
+    --exclude='/audio/studio/music/' \
+    --exclude='/audio/studio/ambience/' \
     --exclude='lite/' \
     --exclude='/overlays/' \
     --exclude='/thirdparty/johnny-reborn/' \
