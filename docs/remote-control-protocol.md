@@ -148,7 +148,38 @@ When the desktop operator shares selected aliases with the current session, `ssa
 { "protocol": 2, "action": "getRestreamSummary", "target": "ssapp", "get": "summary-1", "value": { "hostInstanceId": "HOST_ID" } }
 ```
 
-Each item in `payload.destinations` contains `alias`, `state`, `delay` and `msSinceOutput`. A null delay means no current sustained delay alert. The session does not receive stream keys, destination IDs or local logs. See [desktop setup](https://github.com/steveseguin/ssn_app/blob/main/docs/AUTOMATION.md#session-summaries-and-signed-webhooks).
+Each item in `payload.destinations` contains `alias`, `state`, `delay` and `msSinceOutput`. A null delay means no current sustained delay alert. A known connection interruption, upload backlog or source ending can include a short `reason`. The session does not receive stream keys, destination IDs or local logs. See [desktop setup](https://github.com/steveseguin/ssn_app/blob/main/docs/AUTOMATION.md#session-summaries-and-signed-webhooks).
+
+## Paired Multistream presets
+
+Use this only when `ssapp.remoteActions.restreamPreset` is true and the desktop operator has [paired this controller](https://github.com/steveseguin/ssn_app/blob/main/docs/AUTOMATION.md#pair-a-preset-with-a-session-controller). Choose one host using the current `hostInstanceId`. Use the protocol 2 control socket or that host's WebRTC peer.
+
+This Node.js example builds a signed preview. Set `PRESET_SECRET` privately on the controller. Sign a fresh request for confirmation only after reviewing the aliases and operation.
+
+```js
+const { createHmac, randomUUID } = require("node:crypto");
+
+function presetRequest(hostInstanceId, operation, planId) {
+  const controllerId = "studio", presetId = "game";
+  const nonce = randomUUID(), timestamp = Date.now();
+  const body = JSON.stringify([2, "restreamPreset", hostInstanceId, controllerId,
+    presetId, operation, planId || "", !!planId, nonce, timestamp]);
+  const key = Buffer.from(process.env.PRESET_SECRET.slice(6), "base64");
+  const signature = createHmac("sha256", key).update(body).digest("base64");
+  return {
+    protocol: 2, target: "ssapp", action: "restreamPreset", get: randomUUID(),
+    replyFormat: "commandResult",
+    value: { hostInstanceId, controllerId, presetId, operation, nonce, timestamp,
+      signature, ...(planId ? { planId, confirm: true } : {}) }
+  };
+}
+```
+
+1. Send `presetRequest(hostInstanceId, "start")` or use `"stop"`. The desktop checks every destination and the exact input. A blocked destination prevents the preview.
+2. Review `payload.destinations` and `payload.operation`. Confirm within 60 seconds by sending a newly signed request with the same host and operation and the returned `payload.planId` as the third argument.
+3. Check each destination's `accepted` flag and follow up with `getRestreamSummary`. If a reply is lost, check current state before taking further action.
+
+Keep the controller clock within 30 seconds of the desktop. Each request needs a fresh nonce. On `STALE_PLAN`, repeat discovery and preview. On `PRESET_UNAVAILABLE`, check the prepared input and saved bindings. On `CONTROL_UNAVAILABLE`, check the selected host, pairing, clock and desktop permissions. Never send a signing key or a stream URL in the session.
 
 ## WebSocket transport
 

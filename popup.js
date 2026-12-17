@@ -1817,6 +1817,7 @@ function miniTranslate(ele, ident = false, direct=false) {
 		var allPlaceholders = ele.querySelectorAll('[placeholder]');
 		allPlaceholders.forEach(function(ele2) {
 			translatePopupAttribute(ele2, "placeholder", translation.placeholders);
+			if (ele2.matches('.popup-user-list input[aria-label]')) ele2.setAttribute("aria-label", ele2.placeholder);
 		});
 		translatePopupAttribute(ele, "placeholder", translation.placeholders);
 	}
@@ -2159,8 +2160,16 @@ function addUsername(username, type='blacklistusers') {
   if (!usernames.some(entry => entry.toLowerCase() === newEntry.toLowerCase())) {
     usernames.push(newEntry);
     input.value = usernames.join(', ');
+    const editor = input.closest('.popup-user-list');
+    const search = editor && editor.querySelector('input[type="search"]');
+    if (search) search.value = '';
     updateUsernameList(type);
     updateSettings(input);
+    if (editor) {
+      const list = document.getElementById(type + 'List');
+      list.scrollTop = list.scrollHeight;
+      document.getElementById('new' + type).focus({ preventScroll: true });
+    }
   }
 }
 
@@ -2169,17 +2178,92 @@ function removeUsername(username, sourceType='', type='blacklistusers') {
   if (!input) return;
   
   const usernames = input.value.split(',').map(u => u.trim()).filter(u => u);
+  const editor = input.closest('.popup-user-list');
   const index = usernames.findIndex(entry => {
-    const [name, type] = entry.split(':');
-    return name === username && (!sourceType || type === sourceType);
+    const [name, source = ''] = entry.split(':');
+    // An all-sources row can coexist with a platform-specific row for the same name.
+    if (editor) return name.trim() === username && source.trim() === sourceType;
+    return name === username && (!sourceType || source === sourceType);
   });
-  
+
   if (index > -1) {
     usernames.splice(index, 1);
     input.value = usernames.join(', ');
     updateUsernameList(type);
     updateSettings(input);
+    if (editor) {
+      const search = editor.querySelector('input[type="search"]');
+      const field = search && search.value ? search : document.getElementById('new' + type);
+      field.focus({ preventScroll: true });
+    }
   }
+}
+
+// Keep the saved order, including the first host used by captions.
+function renderPopupUserList(list, entries) {
+  const alias = list.id === 'userDisplayAliasesList';
+  const unblock = list.id === 'blacklistusersList';
+  const action = unblock ? 'popup-unblock' : 'remove';
+  const removeText = getTranslation(action, unblock ? 'Unblock' : 'Remove');
+  const allSources = getTranslation('all-sources', 'All sources');
+  list.textContent = '';
+  entries.forEach(({name, sourceType}, index) => {
+    const row = document.createElement('div');
+    row.className = 'popup-user-row';
+    const label = document.createElement('span');
+    label.id = list.id + 'Name' + index;
+    label.textContent = name;
+    const source = document.createElement('span');
+    source.className = 'popup-user-source';
+    source.id = list.id + 'Source' + index;
+    if (!sourceType || sourceType === '*') {
+      source.dataset.translate = 'all-sources';
+      source.textContent = allSources;
+    } else {
+      const icon = document.createElement('img');
+      icon.className = 'icon';
+      icon.alt = '';
+      icon.addEventListener('error', () => icon.remove());
+      icon.src = './sources/images/' + encodeURIComponent(sourceType.toLowerCase()) + '.png';
+      source.append(icon, formatSourceLabel(sourceType));
+    }
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.id = list.id + 'Remove' + index;
+    button.setAttribute('aria-labelledby', [button.id, label.id, source.id].join(' '));
+    button.dataset.translate = action;
+    button.textContent = removeText;
+    if (alias) {
+      button.className = 'remove-user-display-alias';
+      button.dataset.index = index;
+    } else {
+      button.className = 'remove-username';
+      button.dataset.username = name;
+      button.dataset.sourceType = sourceType;
+    }
+    row.append(label, source, button);
+    list.appendChild(row);
+  });
+
+  const search = list.parentElement.querySelector('input[type="search"]');
+  if (search) {
+    search.hidden = entries.length <= 4;
+    if (search.hidden) search.value = '';
+    filterPopupUserList(search);
+  }
+}
+
+function filterPopupUserList(search) {
+  const query = search.value.trim().toLowerCase();
+  const list = document.getElementById(search.getAttribute('aria-controls'));
+  let matches = 0;
+  for (const row of list.children) {
+    row.hidden = !!query && !row.firstElementChild.textContent.toLowerCase().includes(query)
+      && !row.querySelector('.popup-user-source').textContent.toLowerCase().includes(query);
+    if (!row.hidden) matches++;
+  }
+  const count = list.parentElement.querySelector('.popup-user-count');
+  count.textContent = query ? matches + ' / ' + list.childElementCount : list.childElementCount;
 }
 
 function updateUsernameList(type = 'blacklistusers') {
@@ -2200,6 +2284,8 @@ function updateUsernameList(type = 'blacklistusers') {
       const sourceType = parts[1] || ''; 
       return { name, sourceType };
     });
+
+  if (input.closest('.popup-user-list')) return renderPopupUserList(list, usernames);
 
   list.innerHTML = usernames.map(({ name, sourceType }) => `
     <div class="username-tag">
@@ -2229,12 +2315,10 @@ function updateUserDisplayAliasesList() {
   const list = document.getElementById('userDisplayAliasesList');
   if (!list) return;
 
-  list.innerHTML = userDisplayAliases.map((entry, index) => `
-    <div class="username-tag">
-      <span>${escapeHtml(entry.identifier)} → ${escapeHtml(entry.displayName)}${entry.type ? `<span class="source-type"><img class="icon" src="./sources/images/${escapeHtml(entry.type)}.png" /></span>` : '<span class="source-type">All sources</span>'}</span>
-      <button class="remove-user-display-alias" data-index="${index}">×</button>
-    </div>
-  `).join('');
+  renderPopupUserList(list, userDisplayAliases.map(entry => ({
+    name: entry.identifier + ' → ' + entry.displayName,
+    sourceType: entry.type
+  })));
 }
 
 function saveUserDisplayAliases() {
@@ -3902,6 +3986,7 @@ function setupSourcePicker(select, allowCustom, label) {
         input.type = 'text';
         input.id = select.id + 'Custom';
         input.placeholder = 'Source type';
+        if (select.closest('.popup-user-list')) input.setAttribute('aria-label', input.placeholder);
         input.autocomplete = 'off';
         input.hidden = true;
         select.after(input);
@@ -6944,7 +7029,7 @@ function revealPopupFeature(element) {
 	savePopupTabState();
 }
 
-function setupPopupTabs() {
+function setupPopupTabs(revealPopupSearchResult) {
 	var bar = document.getElementById('popupTabs');
 	var panel = document.querySelector('.container');
 	if (!bar || !panel) return;
@@ -7001,11 +7086,16 @@ function setupPopupTabs() {
 			savePopupTabState();
 		});
 	});
-	// In-page links (e.g. "#botnamesext") may point into another tab or a collapsed section.
+	// In-page links may point into another tab or a collapsed section.
 	document.addEventListener('click', function(event) {
 		var link = event.target.closest && event.target.closest('a[href^="#"]');
 		var target = link && link.getAttribute('href').length > 1 && document.getElementById(link.getAttribute('href').slice(1));
 		if (!target) return;
+		if (link.closest('.popup-user-links')) {
+			event.preventDefault();
+			revealPopupSearchResult({ element: target.closest('.popup-user-list'), wrapper: target.closest('.wrapper') });
+			return;
+		}
 		revealPopupFeature(target);
 		var group = target.closest('.wrapper');
 		var groupToggle = group && group.querySelector('input.collapsible-input');
@@ -11837,6 +11927,15 @@ try {
 			}
 
 			const edit = request.forPopup.chatBackgroundEdit;
+			const alertPreset = request.forPopup.alertPresetApplied;
+			if (ssapp && alertPreset && /^(follow|like|sub|dono|bits)style$/.test(alertPreset.key)) {
+				populateAlertPresets();
+				const picker = document.getElementById("multi-alert-" + alertPreset.key);
+				if (picker && Array.from(picker.options).some(option => option.value === alertPreset.value)) {
+					picker.value = alertPreset.value;
+					updateSettings(picker, false);
+				}
+			}
 			if ((request.forPopup.chatPresetApplied || edit) &&
 				(ssapp || (sender && sender.url && sender.url.split("?")[0] === chrome.runtime.getURL("background.html")))) {
 				if (edit) setChatPageBackground(edit.path, edit.value, false);
@@ -14369,6 +14468,7 @@ function reorderGlobalSettingsSections() {
 
     const commonSectionIds = [
         'wrapper-profiles-options',
+        'wrapper-blocked-users-options',
         'wrapper-privhostbot-options-ext',
         'wrapper-session-options',
         'wrapper-export-options'
@@ -14475,7 +14575,7 @@ document.addEventListener("DOMContentLoaded", async function(event) {
         });
     });
     setupPopupPanelEditor();
-    setupPopupTabs();
+    setupPopupTabs(revealPopupSearchResult);
     reorderGlobalSettingsSections();
     ensureLazySourcesLoaded();
 	setupDynamicCustomUrlControls();
@@ -14869,36 +14969,55 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 	try {
 		
 		
-		const textInputs = document.querySelectorAll('.textInputContainer');
-		textInputs.forEach(container => {
-		  const input = container.querySelector('.textInput');
-		  if (!input) return;
-		  
-		  const id = input.id;
-		  if (userTypes.includes(id)) {
+		userTypes.forEach(id => {
+			const input = getUsernameInput(id);
+			if (!input) return;
+			const editor = input.closest('.popup-user-list');
+			const container = editor || input.closest('.textInputContainer');
+			if (!container) return;
 			input.classList.add('hidden');
-			
+
 			const listContainer = document.createElement('div');
 			listContainer.className = 'username-list-container';
 			listContainer.id = `${id}List`;
-			
+
 			const addContainer = document.createElement('div');
 			addContainer.className = 'add-username-container';
-			
 			addContainer.innerHTML = `
-				<input type="text" id="new${id}" placeholder="Add username">
+				<input type="text" id="new${id}" placeholder="${editor ? 'Username or user ID' : 'Add username'}">
 				<select id="new${id}Type"><option value="" selected data-translate="all-sources">All sources</option></select>
-				<button id="add${id}" data-translate="captions-add">Add</button>
+				<button type="button" id="add${id}" data-translate="captions-add">Add</button>
 			`;
-			
-			container.parentNode.classList.add("isolate");
-			container.parentNode.insertBefore(listContainer, container.nextSibling);
-			container.parentNode.insertBefore(addContainer, listContainer.nextSibling);
+
+			const label = container.querySelector('[data-translate]');
+			if (editor) {
+				const field = addContainer.querySelector('input');
+				field.autocomplete = 'off';
+				label.id = id + 'Label';
+				field.setAttribute('aria-labelledby', label.id);
+				if (editor.classList.contains('popup-toggle-row')) {
+					const count = document.createElement('span');
+					count.className = 'popup-user-count';
+					count.setAttribute('role', 'status');
+					const search = document.createElement('input');
+					search.type = 'search';
+					search.placeholder = 'Find by name or source';
+					search.setAttribute('aria-label', search.placeholder);
+					search.setAttribute('aria-controls', listContainer.id);
+					search.addEventListener('input', () => filterPopupUserList(search));
+					editor.append(count, addContainer, search, listContainer);
+				} else {
+					editor.append(addContainer, listContainer);
+				}
+			} else {
+				// Featured chat uses the original picker and tag layout.
+				container.parentNode.classList.add('isolate');
+				container.after(listContainer, addContainer);
+			}
 			const sourceInput = document.getElementById(`new${id}Type`);
-			setupSourcePicker(sourceInput, input.dataset.userSourceSelect !== 'true', container.querySelector('[data-translate]'));
-		  }
+			setupSourcePicker(sourceInput, input.dataset.userSourceSelect !== 'true', label);
 		});
-		
+
 		userTypes.forEach(type => {
 		  try {
 			document.getElementById(`${type}List`).addEventListener('click', (e) => {
@@ -15049,7 +15168,7 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 		if (/^(script|style|template|option|br)$/i.test(element.tagName || '')) {
 			return true;
 		}
-		return !!(element.closest && element.closest('.link-help-content, option, script, style, template'));
+		return !!(element.closest && element.closest('.link-help-content, .popup-user-links, .popup-user-row, option, script, style, template'));
 	}
 
 	function addPopupSearchSynonyms(parts) {
@@ -15213,6 +15332,10 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 		if (!element) {
 			return 'Open matching option';
 		}
+		if (element.matches('.popup-user-list')) {
+			const label = element.querySelector('.popup-user-label [data-translate]') || document.getElementById('userDisplayAliasesLabel');
+			return label.textContent.trim();
+		}
 		// A composite control (chips, pickers) names itself instead of listing its contents.
 		var explicitLabel = element.getAttribute('data-search-label');
 		if (explicitLabel) {
@@ -15315,7 +15438,15 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 		}
 		if (gameQuery && openGameSearch) openGameSearch(gameQuery);
 		setPopupSearchMatch(target);
-		target.scrollIntoView({block: 'center'});
+		if (target.classList.contains('popup-user-list')) {
+			// Centering a long list can leave its controls under the sticky toolbar.
+			var start = target.previousElementSibling ? target : wrapper;
+			var offset = start.getBoundingClientRect().top - document.getElementById('popupSearchToolbar').getBoundingClientRect().bottom;
+			restorePopupScrollTop(getPopupScrollTop() + offset - 6);
+			target.querySelector('.add-username-container input').focus({ preventScroll: true });
+		} else {
+			target.scrollIntoView({block: 'center'});
+		}
 		if (target.id === 'copyFlowActionsObs') target.focus();
 		setTimeout(function() {
 			target.classList.remove('popup-search-match');

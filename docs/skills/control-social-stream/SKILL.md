@@ -11,6 +11,8 @@ For [Multistream video](references/control-api.md#multistream-video), use `ssapp
 
 For requested monitoring, pass the Multistream status cursor to `ssapp_wait_for_restream_events` when available. Refresh status on `resetRequired`. Distinguish upload delay from viewer latency. For [publishing](references/control-api.md#publishing-saved-destinations), preview the exact destinations and get approval before starting or stopping.
 
+For [live show controls](references/control-api.md#live-show-controls), read `ssapp_get_live_controls` and check the available tools. Confirm one specific change at a time. For a [saved workflow](references/control-api.md#event-flow), verify the trigger, ID and approved revision before running it. Check the receiver after an accepted command.
+
 For the optional card-break workspace, see [Breaks controls](references/control-api.md#breaks-workspace). Its records are private to the operator's link, and session commands cannot read or change them.
 
 SSApp 0.4.40 / API 1.6.0 / MCP 1.5.0 adds a private human viewer and

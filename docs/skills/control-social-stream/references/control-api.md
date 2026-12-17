@@ -60,6 +60,22 @@ The events endpoint is a Server-Sent Events stream. It emits bounded, resumable 
 
 Use `getWorkflowTriggers` or `ssapp_get_workflow_triggers` to list enabled Stream Deck / API triggers by `flowId`, `flowName` and `trigger`. If unavailable, turn on Social Stream and wait for the host to load. For automatic desktop notifications use the Multistream trigger and Call Webhook in Event Flow Editor.
 
+With API 1.10.0 and compatible assets, check `eligible` and review `actions`. Only webhook, text display, clear layer, play or stop audio clips, and delay actions qualify. Use `triggerWorkflow` or `ssapp_trigger_workflow` with the exact `flowId`, `trigger`, `revision` and `confirm: true`. Optional `data` accepts up to 16 fields with letters, digits or underscores in the name and text up to 500 characters, numbers or booleans as values. A remote controller needs that revision in its `workflowRevisions` list. On `WORKFLOW_CHANGED`, inspect the saved flow again. Check the receiver after acceptance or a lost reply. Never automatically repeat an external effect.
+
+### Live show controls
+
+For SSApp 0.4.73 with API 1.10.0 and MCP 1.9.0, inspect the command schemas and the client's tool list. Read `assets.manifestVersion` and `assets.channel` in capabilities. For X Live, use `target: "x"` with a broadcaster `username` and `connectionMode: "websocket"` only if advertised by `platforms.x`. Keep the source inactive during setup and leave sign-in to the operator.
+
+| API actions | MCP tools | Scope |
+| --- | --- | --- |
+| `getLiveControls`, `controlLiveDisplay` | `ssapp_get_live_controls`, `ssapp_control_live_display` | Select an advertised `operation` for a timer, saved poll, Breaks, Credits, Dock, Viewer Triggers or products. Supply `seconds` for `settimer` or `pollId` for `loadpoll`. Dock requires one default peer. Giveaway counts are read-only. |
+| `getChromeChat`, `stopChromeChatTab` | `ssapp_get_chrome_chat`, `ssapp_stop_chrome_chat_tab` | Pass the approved tab's negative `id` as `tabId` with its exact `host`. Refresh the list on `TAB_CHANGED`. |
+| `getDesktopMusic`, `controlDesktopMusic` | `ssapp_get_desktop_music`, `ssapp_control_desktop_music` | Check `ready`. Open Music if needed. Choose `play` with optional `playlistId`, `pause`, `skip`, `volume` with 0 to 100, or `mute` with `muted`. Check playback afterward. |
+| `getOverlayPresets`, `applyOverlayPreset` | `ssapp_get_overlay_presets`, `ssapp_apply_overlay_preset` | Read `target` chat, follow, like, sub, dono or bits. Apply the same target, one built-in `presetId` and the current `revision`. To restore, apply the previous ID using a new revision. Refresh on `PRESET_CHANGED`. |
+| `getSpeechStatus` | `ssapp_get_speech_status` | Inspect caption routing counts, failures, browser speech, WebGPU and local CPU worker state. No microphone, synthesis or posting action. |
+
+Changes require `confirm: true`. Remote controllers need `allowLiveControls: true` and an app lease. On `TARGET_UNAVAILABLE`, check the loaded host, peer or player. Read status after acceptance before repeating an action. Use the [paired preset protocol](../../../remote-control-protocol.md#paired-multistream-presets) only from a privately configured controller. Keep signing keys out of prompts. Use the private publishing tools for AI control.
+
 ### Multistream video
 
 Requires SSApp 0.4.67 with API 1.7.0 and MCP 1.6.0. Check the advertised commands, then read status before changing the input.

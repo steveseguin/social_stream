@@ -104,6 +104,7 @@
 GET http://127.0.0.1:17777/api/v1/status
 GET http://127.0.0.1:17777/api/v1/events
 POST http://127.0.0.1:17777/api/v1/command</code></pre>
+                <p>To get a <code>sourceId</code>, open <strong>Sources and Settings</strong>, click the gear on the source and choose <strong>Copy source ID</strong>. Scripts can read the same value from each entry's <code>id</code> in the <code>sources</code> list returned by <code>GET /api/v1/status</code>.</p>
                 <p>Use the advertised capabilities instead of assuming every app version has the same controls. For copy-and-paste <code>curl</code> examples that add, list, start, inspect, and stop a source, see the <a href="headless-server-guide.html#http-api">server HTTP API walkthrough</a>.</p>
             </div>
             <div class="guide-card">

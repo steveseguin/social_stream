@@ -5658,19 +5658,14 @@ details.wrapper[open] > .collapsible-text {
             <div class="wrapper" data-panel-section="dock">
                 <div class="collapsible">
                     <input type="checkbox" class="collapsible-input" id="wrapper-hostbot-options" />
-                    <label class="collapsible-label" for="wrapper-hostbot-options"><span data-translate="identify-hosts-blocked">🦸 Identify hosts, mods, bots, VIPs, and blocked users</span></label>
+                    <label class="collapsible-label" for="wrapper-hostbot-options"><span><span class="popup-control-icon" aria-hidden="true">👥</span><span data-translate="popup-dock-roles">User roles in the dock</span></span></label>
                     <div class="collapsible-text">
                         <div class="options">
                             <div class="options_group streaming_chat">
-                                <a class="options-link rounded_area" href="#botnamesext" title="Jump to the new way to specify host/bot names.">
-                                    <span data-translate="replacement">🔗 jump to section to specify host/bot/privileged users..</span>
-                                </a>
-                                <br />
-                                <br />
-								<p>
-									<i>Note:</i> Bots referenced here are third-party stream bot and not in reference to our own local LLM bots.
-								</p>
-								<br />
+                                <div class="popup-guide-link popup-user-links">
+                                    <a class="popup-launch-link" href="#newblacklistusers" data-translate="white-black-list">Blocked and approved users</a>
+                                    · <a class="popup-launch-link" href="#newhostnamesext" data-translate="special-user-types">User roles and display names</a>
+                                </div>
                                 <div>
                                     <label class="switch">
                                         <input type="checkbox" data-param1="hidebotnames" />
@@ -10162,60 +10157,96 @@ details.wrapper[open] > .collapsible-text {
                 </div>
             </div>
 
+			<div class="wrapper beginner-basic" data-panel-section="global">
+				<div class="collapsible">
+					<input type="checkbox" class="collapsible-input" id="wrapper-blocked-users-options" />
+					<label class="collapsible-label" for="wrapper-blocked-users-options">
+						<span><span class="popup-control-icon" aria-hidden="true">🚫</span><span data-translate="white-black-list">Blocked and approved users</span></span>
+					</label>
+					<div class="collapsible-text">
+						<div class="options">
+							<div class="options_group streaming_chat popup-settings-panel">
+								<div class="popup-user-list popup-toggle-row" data-search-row data-keywords="block unblock banned blacklist blocked users">
+									<label class="switch">
+										<input type="checkbox" id="blacklistuserstoggle" data-setting="blacklistuserstoggle" />
+										<span class="slider round"></span>
+									</label>
+									<label class="popup-user-label" for="blacklistuserstoggle" title="Hide messages in SSN without banning anyone on the platform."><span class="popup-control-icon" aria-hidden="true">🚫</span><span data-translate="blocked-users">Hide blocked users</span></label>
+									<input type="text" id="blacklistusers" class="textInput" autocomplete="off" data-textsetting="blacklistusers" />
+								</div>
+								<div class="popup-user-list popup-toggle-row popup-subsection" data-search-row data-keywords="allowed users allowlist whitelist show only the specified users approved list">
+									<label class="switch">
+										<input type="checkbox" id="whitelistuserstoggle" data-setting="whitelistuserstoggle" />
+										<span class="slider round"></span>
+									</label>
+									<label class="popup-user-label" for="whitelistuserstoggle" title="Only show messages from people on this list. The block list still applies."><span class="popup-control-icon" aria-hidden="true">✅</span><span data-translate="only-allow-specified-users">Show only approved users</span></label>
+									<input type="text" id="whitelistusers" class="textInput" autocomplete="off" data-textsetting="whitelistusers" />
+								</div>
+							</div>
+						</div>
+					</div>
+				</div>
+			</div>
+
 			<div class="wrapper" data-panel-section="global">
 				<div class="collapsible">
 					<input type="checkbox" class="collapsible-input" id="wrapper-privhostbot-options-ext" />
 					<label class="collapsible-label" for="wrapper-privhostbot-options-ext">
-						<span data-translate="identify-hosts-blocked">🦸 Identify hosts, mods, bots, VIPs, and blocked users</span>
+						<span><span class="popup-control-icon" aria-hidden="true">👥</span><span data-translate="special-user-types">User roles and display names</span></span>
 					</label>
 					<div class="collapsible-text">
 						<div class="options">
-							<div class="options_group streaming_chat">
-								<h3><span class="popup-control-icon" aria-hidden="true">🔎</span><span data-translate="white-black-list">Blocked / Allowed Users:</span></h3>
-
-								<div>
-                                    <label class="switch">
-                                        <input type="checkbox" data-setting="whitelistuserstoggle" />
-                                        <span class="slider round"></span>
-                                    </label>
-                                    <div class="textInputContainer" style="display: inline-grid; width: 100%;">
-                                        <input type="text" id="whitelistusers" class="textInput" autocomplete="off" data-textsetting="whitelistusers" />
-										🤍 <span data-translate="only-allow-specified-users">Show only the specified users (approved list)</span>
-                                    </div>
-                                </div>
-
-
-								<div>
-                                    <label class="switch">
-                                        <input type="checkbox" data-setting="blacklistuserstoggle" />
-                                        <span class="slider round"></span>
-                                    </label>
-                                    <div class="textInputContainer" style="display: inline-grid; width: 100%;">
-                                        <input type="text" id="blacklistusers" class="textInput" autocomplete="off" data-textsetting="blacklistusers" />
-										🔮 <span data-translate="blocked-users">Blocked users</span> — <span data-translate="unblock-user-help">remove a username to unblock that user</span>
-                                    </div>
-                                </div>
-
-								<h3><span class="popup-control-icon" aria-hidden="true">👤</span><span data-translate="special-user-types">Assign roles/classes to certain users</span></h3>
-								<div>
-									<div class="textInputContainer" style="width: 95%;">
-										<input type="text" id="botnamesext" data-was="mynameext" class="textInput" autocomplete="off" data-textsetting="botnamesext" />
-										🤖 <span data-translate="hostbot-names">Identify by name who are <b>bots</b></span>
-									</div>
+							<div class="options_group streaming_chat popup-settings-panel">
+								<section class="popup-user-list" data-search-row data-keywords="identify the hosts' name streamer broadcaster">
+									<label class="popup-user-label" for="newhostnamesext"><span class="popup-control-icon" aria-hidden="true">🎙️</span><span data-translate="hostnamesext">Hosts</span></label>
+									<input type="text" id="hostnamesext" class="textInput" autocomplete="off" data-textsetting="hostnamesext" />
+								</section>
+								<section class="popup-user-list popup-subsection" data-search-row data-keywords="identify by name who are mods">
+									<label class="popup-user-label" for="newmodnamesext"><span class="popup-control-icon" aria-hidden="true">🛡️</span><span data-translate="modnamesext">Moderators</span></label>
+									<input type="text" id="modnamesext" class="textInput" autocomplete="off" data-textsetting="modnamesext" />
+								</section>
+								<section class="popup-user-list popup-subsection" data-search-row data-keywords="identify by name who are bots third party chat bots">
+									<label class="popup-user-label" for="newbotnamesext"><span class="popup-control-icon" aria-hidden="true">🤖</span><span data-translate="hostbot-names">Bots</span></label>
+									<input type="text" id="botnamesext" data-was="mynameext" class="textInput" autocomplete="off" data-textsetting="botnamesext" />
+								</section>
+								<section class="popup-user-list popup-subsection" data-search-row data-keywords="identify by name who are VIPs">
+									<label class="popup-user-label" for="newviplistusers"><span class="popup-control-icon" aria-hidden="true">⭐</span><span data-translate="viplistusers">VIPs</span></label>
+									<input type="text" id="viplistusers" class="textInput" autocomplete="off" data-textsetting="viplistusers" />
+								</section>
+								<section class="popup-user-list popup-subsection" data-search-row data-keywords="privileged admin users admins">
+									<label class="popup-user-label" for="newadminnames"><span class="popup-control-icon" aria-hidden="true">👑</span><span data-translate="admin-names">Privileged users</span></label>
+									<input type="text" id="adminnames" class="textInput" autocomplete="off" data-textsetting="adminnames" />
+								</section>
+								<h4 class="popup-subsection"><span class="popup-control-icon" aria-hidden="true">👁️</span><span data-translate="popup-user-visibility">Message visibility</span></h4>
+								<div class="popup-toggle-row">
+									<label class="switch">
+										<input type="checkbox" id="hidehostsext" data-setting="hidehostsext" />
+										<span class="slider round"></span>
+									</label>
+									<label id="hidehostsextLabel" for="hidehostsext" data-keywords="filter out messages for listed hosts"><span class="popup-control-icon" aria-hidden="true">🎙️</span><span data-translate="popup-hide-host-messages">Hide host messages</span></label>
 								</div>
-								<div>
-									<div class="textInputContainer" style="width: 95%;">
-										<input type="text" id="modnamesext" class="textInput" autocomplete="off" data-textsetting="modnamesext" />
-										👩‍🏫 <span data-translate="modnamesext">Identify by name who are <b>mods</b></span>
-									</div>
+								<div class="popup-toggle-row" title="Hides platform-detected moderators and users in your moderator list. Detected moderators are hidden even if the list is empty.">
+									<label class="switch">
+										<input type="checkbox" id="hidemodsext" data-setting="hidemodsext" />
+										<span class="slider round"></span>
+									</label>
+									<label id="hide-moderator-messages-label" for="hidemodsext"><span class="popup-control-icon" aria-hidden="true">🛡️</span><span data-translate="do-not-show-mod-messages">Hide moderator messages</span></label>
 								</div>
-								<div>
-									<div class="textInputContainer" style="width: 95%;">
-										<input type="text" id="viplistusers" class="textInput" autocomplete="off" data-textsetting="viplistusers" />
-										⭐ <span data-translate="viplistusers">Identify by name who are <b>VIPs</b></span>
-									</div>
+								<div class="popup-toggle-row">
+									<label class="switch">
+										<input type="checkbox" id="hidebotsext" data-setting="hidebotsext" />
+										<span class="slider round"></span>
+									</label>
+									<label id="hidebotsextLabel" for="hidebotsext" data-keywords="filter out messages for listed bots"><span class="popup-control-icon" aria-hidden="true">🤖</span><span data-translate="popup-hide-bot-messages">Hide bot messages</span></label>
 								</div>
-								<h3 id="userDisplayAliasesLabel"><span class="popup-control-icon" aria-hidden="true">👁️</span>User display names</h3>
+								<div class="popup-toggle-row">
+									<label class="switch">
+										<input type="checkbox" id="hidebotnamesext" data-setting="hidebotnamesext" />
+										<span class="slider round"></span>
+									</label>
+									<label id="hidebotnamesextLabel" for="hidebotnamesext" data-keywords="delete names for specified bots"><span class="popup-control-icon" aria-hidden="true">🔤</span><span data-translate="delete-names-for-specified-host-or-bots">Hide bot names</span></label>
+								</div>
+								<h4 class="popup-subsection" id="userDisplayAliasesLabel"><span class="popup-control-icon" aria-hidden="true">👤</span><span data-translate="popup-display-names">Display names</span></h4>
 								<div class="popup-toggle-row" title="Show both names in docks and overlays when a source supplies a different username, for example: 알렌 (allenhklee). Names that differ only in capitalization are shown once. Custom display-name aliases take priority." data-keywords="localized display name username secondary name all platforms Twitch Korean Japanese Chinese">
 									<label class="switch">
 										<input type="checkbox" id="showDisplayNameUsername" data-setting="showdisplaynameusername" />
@@ -10223,65 +10254,22 @@ details.wrapper[open] > .collapsible-text {
 									</label>
 									<label id="showDisplayNameUsernameLabel" for="showDisplayNameUsername"><span class="popup-control-icon" aria-hidden="true">👤</span> Show display name (username)</label>
 								</div>
-								<p>Show a preferred name in docks and overlays without changing the original message identity.</p>
-								<div class="isolate">
-									<div id="userDisplayAliasesList" class="username-list-container"></div>
+								<div class="popup-toggle-row">
+									<label class="switch">
+										<input type="checkbox" id="stripatext" data-setting="stripatext" />
+										<span class="slider round"></span>
+									</label>
+									<label id="stripatextLabel" for="stripatext" data-translate="remove-at-from-names">@🚫 Remove @ from display names</label>
+								</div>
+								<section class="popup-user-list" data-search-row data-keywords="aliases custom user display names">
 									<div id="addUserDisplayAliasContainer" class="add-username-container">
-										<input type="text" id="newUserDisplayAliasIdentifier" autocomplete="off" placeholder="Username or user ID" />
-										<input type="text" id="newUserDisplayAliasDisplayName" autocomplete="off" placeholder="Display as" />
+										<input type="text" id="newUserDisplayAliasIdentifier" autocomplete="off" placeholder="Username or user ID" aria-label="Username or user ID" />
+										<input type="text" id="newUserDisplayAliasDisplayName" autocomplete="off" placeholder="Display as" aria-label="Display as" />
 										<select id="newUserDisplayAliasType"><option value="" selected data-translate="all-sources">All sources</option></select>
-										<button type="button" id="addUserDisplayAlias"><span class="popup-control-icon" aria-hidden="true">➕</span>Add</button>
+										<button type="button" id="addUserDisplayAlias" data-translate="captions-add">Add</button>
 									</div>
-								</div>
-								<div>
-									<div class="textInputContainer" style="width: 95%;">
-										<input type="text" id="adminnames" class="textInput" autocomplete="off" data-textsetting="adminnames" />
-										👑 <span data-translate="admin-names"><b>Privileged</b> (admin) users</span>
-									</div>
-								</div>
-								<div>
-									<div class="textInputContainer" style="width: 95%;">
-										<input type="text" id="hostnamesext" class="textInput" autocomplete="off" data-textsetting="hostnamesext" />
-										🕺 <span data-translate="hostnamesext">Identify the <b>hosts'</b> name</span>
-									</div>
-								</div>
-								<br />
-								<div>
-									<label class="switch">
-										<input type="checkbox" data-setting="hidebotnamesext" />
-										<span class="slider round"></span>
-									</label>
-									<span data-translate="delete-names-for-specified-host-or-bots">🤖🔤 Delete names for specified bots</span>
-								</div>
-								<div>
-									<label class="switch">
-										<input type="checkbox" data-setting="hidebotsext" />
-										<span class="slider round"></span>
-									</label>
-									<span data-translate="do-not-show-bot-messages">🤖🚫 Filter out messages for listed bots</span>
-								</div>
-								<div>
-									<label class="switch">
-										<input type="checkbox" data-setting="hidehostsext" />
-										<span class="slider round"></span>
-									</label>
-									<span data-translate="do-not-show-host-messages">🙍🚫 Filter out messages for listed hosts</span>
-								</div>
-								<div title="Hides platform-detected moderators and users in your moderator list. Detected moderators are hidden even if the list is empty.">
-									<label class="switch">
-										<input type="checkbox" data-setting="hidemodsext" aria-labelledby="hide-moderator-messages-label" />
-										<span class="slider round"></span>
-									</label>
-									<span id="hide-moderator-messages-label" data-translate="do-not-show-mod-messages">🤖🚫 Hide moderator messages</span>
-								</div>
-								<div>
-									<label class="switch">
-										<input type="checkbox" data-setting="stripatext" />
-										<span class="slider round"></span>
-									</label>
-									<span data-translate="remove-at-from-names">@🚫 Remove @ from display names</span>
-								</div>
-
+									<div id="userDisplayAliasesList" class="username-list-container"></div>
+								</section>
 							</div>
 						</div>
 					</div>
