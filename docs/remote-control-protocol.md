@@ -140,6 +140,16 @@ Timer mutations return the authoritative timer snapshot. `resettimer` requires `
 
 Source snapshots are sanitized and contain only public state such as ID, platform, username/video ID, lifecycle status, connection mode, visibility, mute, auto-activate, and group ID. URLs and credentials are not returned.
 
+## Multistream summary
+
+When the desktop operator shares selected aliases with the current session, `ssapp.remoteActions.getRestreamSummary` is true. Use the `hostInstanceId` from discovery and the same selected host. On the hosted WebSocket include `replyFormat: "commandResult"` for a correlated WebSocket reply.
+
+```json
+{ "protocol": 2, "action": "getRestreamSummary", "target": "ssapp", "get": "summary-1", "value": { "hostInstanceId": "HOST_ID" } }
+```
+
+Each item in `payload.destinations` contains `alias`, `state`, `delay` and `msSinceOutput`. A null delay means no current sustained delay alert. The session does not receive stream keys, destination IDs or local logs. See [desktop setup](https://github.com/steveseguin/ssn_app/blob/main/docs/AUTOMATION.md#session-summaries-and-signed-webhooks).
+
 ## WebSocket transport
 
 Keep chat and control on separate sockets:

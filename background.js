@@ -11620,6 +11620,7 @@ async function getStreamDeckCapabilities() {
 		try {
 			const response = await ipcRenderer.invoke("ssapp:background-command", {
 				cmd: "streamDeckSourceCommand",
+				sessionId: isExtensionOn && !settings.disablehost ? streamID : null,
 				action: "getCapabilities"
 			});
 			if (response && response.ok === true && response.payload && response.payload.available === true) {
@@ -11850,6 +11851,10 @@ async function handleStreamDeckSsappRequest(request) {
 	}
 
 	const normalizedAction = router.normalizeAction(request.action);
+	if (normalizedAction === "getRestreamSummary" && (!router.isVersionedRequest(request) ||
+		request.value?.hostInstanceId !== streamDeckHostInstanceId || !isExtensionOn || settings.disablehost)) {
+		return router.makeError(request, "CONTROL_UNAVAILABLE", "Choose an enabled desktop host first.");
+	}
 	const capabilities = await getStreamDeckCapabilities();
 	if (!capabilities || !capabilities.ssapp || capabilities.ssapp.available !== true) {
 		return router.makeError(request, "SSAPP_UNAVAILABLE", "SSApp source controls are unavailable in this runtime.");
@@ -11867,6 +11872,7 @@ async function handleStreamDeckSsappRequest(request) {
 	try {
 		const response = await ipcRenderer.invoke("ssapp:background-command", {
 			cmd: "streamDeckSourceCommand",
+			sessionId: streamID,
 			request: {
 				...request,
 				action: normalizedAction

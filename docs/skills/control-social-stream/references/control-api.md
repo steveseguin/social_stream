@@ -90,6 +90,10 @@ For a YouTube watch input, optional `youtubeHeight` selects the preferred playba
 
 For YouTube browser playback, use a listed `customSession` with `source` or `url`. WebSocket authorization alone does not sign in the player. Read the selection again to check `playbackReady`. For an existing local feed, use `local`. For OBS, supply a `port` from 1024 to 65535 only when authorized to enable the local receiver. Omitting it leaves the receiver unchanged. Let the operator copy keys in SSApp and start each destination. A preview does not publish video or edit chat settings.
 
+### Multistream notifications
+
+Read `getRestreamWebhooks` (`ssapp_get_restream_webhooks`) for delivery state. To test a configured endpoint with explicit approval, use `sendRestreamWebhook` (`ssapp_send_restream_webhook`) with `id`, `operation: "test"`, `confirm: true`. A retry also requires `operation: "retry"` and the failed or last `eventId`. Sending requires the publishing grant. Keep URL and signing keys in the operator's private file. Use `getRestreamSummary` only through the SSN session protocol when advertised. See [setup](https://github.com/steveseguin/ssn_app/blob/main/docs/AUTOMATION.md#session-summaries-and-signed-webhooks).
+
 ### Publishing saved destinations
 
 Requires the desktop flag `--ssapp-restream-control` alongside local automation. A local MCP adapter also needs `SSAPP_MCP_PUBLISHING=1`. Ninja MCP needs a controller with `allowPublishing: true` and an app lease. Check both live capabilities and the tool list. Keep credentials in SSApp.

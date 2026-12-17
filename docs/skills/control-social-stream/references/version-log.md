@@ -2,6 +2,10 @@
 
 Always call `ssapp_get_capabilities` or `GET /api/v1/capabilities`. Its command list is authoritative, including when development builds share an application version.
 
+## Multistream notifications
+
+Minimum SSApp 0.4.73 with API 1.9.0 and MCP 1.8.0 advertising `getRestreamWebhooks`. Sending tests and retries requires `sendRestreamWebhook`. The separate protocol 2 session summary needs updated Social Stream assets and explicit host configuration. See [Multistream notifications](control-api.md#multistream-notifications).
+
 ## Optional publishing
 
 Minimum SSApp 0.4.73 with API 1.9.0 and MCP 1.8.0. Check for `planRestream` before offering [publishing controls](control-api.md#publishing-saved-destinations). This version adds input readiness and destination revisions. Missing confirmation on Multistream MCP calls returns `CONFIRMATION_REQUIRED`.
