@@ -184,12 +184,12 @@ Browse all presets or choose a collection in [Overlay Studio](../../../overlays/
 
 **Clock** (`clock`) [Presets](../../../overlays/#type=clock) / [Editor](../../../overlays/editor.html?t=clock) / [time.js](../../../overlays/templates/time.js) / [clock-art.js](../../../overlays/templates/clock-art.js)
 
-- Controls `tz`, `style`, `h12`, `seconds`, `date`, `label`, `hourly`, `picture`, `image`, `strength`, `imagefit`, `imagey`, `boxwidth`, `boxheight`, `bg`, `bgopacity`, `fg`, `accent`, `radius`, `shadow`, `glow`, `font`, `fontsize`, `align`
-- Presets Simple digital, Big date clock, Analog, Flip cards, Neon local time, Violet date bar, Plain date line, Black date card, News desk, Metro LED, Pocket LCD, Station dial, Seconds ring, Alpine sunrise, After hours, Moonvault, Lucky cat, Cuckoo cottage, Rocket launch, Coin quest, Steam express
+- Controls `tz`, `style`, `h12`, `seconds`, `date`, `label`, `hourly`, `picture`, `image`, `strength`, `imagefit`, `imagex`, `imagey`, `scale`, `boxwidth`, `boxheight`, `bg`, `bgopacity`, `fg`, `accent`, `corners`, `border`, `radius`, `shadow`, `glow`, `font`, `fontsize`, `align`, `ssnsfx`, `ssnsfxvol`
+- Presets Simple digital, Big date clock, Analog, Flip cards, Neon local time, Framed date bar, Plain date line, Black date card, News desk, Metro LED, Pocket LCD, Station dial, Seconds ring, Alpine sunrise, After hours, Moonvault, Lucky cat, Cuckoo cottage, Rocket launch, Coin quest, Steam express
 
 **Countdown** (`countdown`) [Editor](../../../overlays/editor.html?t=countdown) / [overlays/templates/time.js](../../../overlays/templates/time.js)
 
-- Controls `target`, `minutes`, `remember`, `label`, `endtext`, `style`, `hideend`, `bg`, `bgopacity`, `fg`, `accent`, `radius`, `shadow`, `glow`, `font`, `fontsize`, `align`
+- Controls `target`, `minutes`, `remember`, `label`, `endtext`, `style`, `hideend`, `scale`, `bg`, `bgopacity`, `fg`, `accent`, `radius`, `shadow`, `glow`, `font`, `fontsize`, `align`, `picture`, `image`, `strength`, `imagefit`, `imagex`, `imagey`, `ssnsfx`, `ssnsfxvol`
 - Presets Starting in 5, Unit boxes, Progress ring, Progress bar, New Year countdown, Christmas countdown, Halloween countdown, Christmas progress bar
 - [themes.js](../../../overlays/templates/themes.js) adds New Year countdown, Christmas countdown, Halloween countdown.
 - [winterfx.js](../../../overlays/templates/winterfx.js) adds Christmas progress bar.
@@ -216,7 +216,7 @@ Browse all presets or choose a collection in [Overlay Studio](../../../overlays/
 
 **Stopwatch / uptime** (`stopwatch`) [Editor](../../../overlays/editor.html?t=stopwatch) / [overlays/templates/time.js](../../../overlays/templates/time.js)
 
-- Controls `since`, `remember`, `label`, `tenths`, `hours`, `inline`, `bg`, `bgopacity`, `fg`, `accent`, `radius`, `shadow`, `glow`, `font`, `fontsize`, `align`
+- Controls `since`, `remember`, `label`, `tenths`, `hours`, `inline`, `scale`, `bg`, `bgopacity`, `fg`, `accent`, `radius`, `shadow`, `glow`, `font`, `fontsize`, `align`, `picture`, `image`, `strength`, `imagefit`, `imagex`, `imagey`
 - Presets Stream uptime, Speedrun timer, Since 9 AM
 
 **Weather & local time** (`weather`) [Editor](../../../overlays/editor.html?t=weather) / [overlays/templates/maps.js](../../../overlays/templates/maps.js)
@@ -226,7 +226,7 @@ Browse all presets or choose a collection in [Overlay Studio](../../../overlays/
 
 **World clocks** (`worldclocks`) [Editor](../../../overlays/editor.html?t=worldclocks) / [overlays/templates/time.js](../../../overlays/templates/time.js)
 
-- Controls `zones`, `h12`, `daynight`, `day`, `layout`, `cards`, `bg`, `bgopacity`, `fg`, `accent`, `radius`, `shadow`, `glow`, `font`, `fontsize`, `align`
+- Controls `zones`, `h12`, `daynight`, `day`, `layout`, `cards`, `scale`, `bg`, `bgopacity`, `fg`, `accent`, `radius`, `shadow`, `glow`, `font`, `fontsize`, `align`, `picture`, `image`, `strength`, `imagefit`, `imagex`, `imagey`
 - Presets Cards row, Plain column, Office wall
 
 ### Scenes & frames

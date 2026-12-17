@@ -8,7 +8,15 @@ document.addEventListener("DOMContentLoaded", function () {
 	var params = new URLSearchParams(location.search);
 	var gallery = document.querySelector(".studio-breadcrumb a").hash.slice(1);
 	var def = SSO.get(params.get("t")) || SSO.list()[0];
+	// The viewer also accepts hand-written scales outside the slider's usual range.
+	var scaleField = def.fields.find(function (field) { return field.key === "scale"; });
+	var savedScale = parseFloat(params.get("scale"));
+	if (scaleField && isFinite(savedScale) && savedScale > 0) {
+		scaleField.min = Math.min(scaleField.min, savedScale);
+		scaleField.max = Math.max(scaleField.max, savedScale);
+	}
 	var cfg = SSO.readConfig(def);
+	if (scaleField && savedScale <= 0) { cfg.scale = 1; }
 	// Older editor bookmarks carry the actual frame settings as well as a numeric gallery position.
 	if (gallery && def.id === "frame") {
 		var filters = new URLSearchParams(gallery);
@@ -64,7 +72,8 @@ document.addEventListener("DOMContentLoaded", function () {
 	var mine = readMine();
 	var sizeTouched = !still && (params.has("w") || params.has("h"));
 	var extra = new URLSearchParams();
-	var extraKeys = ["css", "b64css", "cssb64", "scale"];
+	var extraKeys = ["css", "b64css", "cssb64"];
+	if (!scaleField) { extraKeys.push("scale"); }
 	if (def.fields.some(function (field) { return field.key === "session"; })) {
 		extraKeys = extraKeys.concat(["server", "server2", "server3", "localserver", "localserverport", "lanonly"]);
 	}
@@ -702,7 +711,8 @@ document.addEventListener("DOMContentLoaded", function () {
 
 	function currentSize() {
 		var base = def.sizeFor ? def.sizeFor(cfg, false, strip) : def.size;
-		return [SSO.clamp(Math.round(size[0] || base[0]), 50, 7680), SSO.clamp(Math.round(size[1] || base[1]), 20, 4320)];
+		var scale = cfg.scale || 1;
+		return [SSO.clamp(Math.round(size[0] || base[0] * scale), 50, 7680), SSO.clamp(Math.round(size[1] || base[1] * scale), 20, 4320)];
 	}
 	var actualSize = false;
 	$("zoom").addEventListener("click", function () {
