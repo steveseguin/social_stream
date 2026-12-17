@@ -173,17 +173,17 @@
                     <div>
                         <p><strong>Auto</strong> copies compatible H.264 video. If a Twitch or Kick upload from YouTube falls behind, SSN can retry just that channel at up to 720p and 3,000 kbps, then 480p and 1,400 kbps.</p>
                         <p><strong>Passthrough</strong> keeps the original H.264 resolution, frame rate and bitrate. Choose it when the picture already fits the channel and your upload can keep up.</p>
-                        <p><strong>Transcode</strong> lets you set limits from the start. Choose <strong>Max resolution</strong> first, then <strong>Max video kbps</strong>. For example, try 720p and 3,000 kbps for a struggling channel. SSN re-encodes at up to 30 fps.</p>
+                        <p><strong>Transcode</strong> lets you limit the bitrate for one channel. Choose <strong>Max resolution</strong> before setting <strong>Max video kbps</strong>. Leave <strong>Max frame rate</strong> at 30 fps or choose 60 fps to keep smooth motion from a 60 fps source.</p>
                     </div>
                     <figure class="guide-shot">
-                        <a href="images/guides/restream-quality.png"><img src="images/guides/restream-quality.png" width="1094" height="712" loading="lazy" alt="Transcode selected with a 720p maximum, 3,000 kbps maximum video bitrate and CPU (x264) encoder."></a>
+                        <a href="images/guides/restream-quality.png"><img src="images/guides/restream-quality.png" width="1092" height="656" loading="lazy" alt="Transcode set to 1080p, 60 fps and 5,500 kbps using NVIDIA NVENC."></a>
                     </figure>
                 </div>
-                <p>Click <strong>Save changes</strong>, then <strong>Start</strong>. If you need 60 fps at a specific bitrate, <a href="#two-qualities">set it in OBS</a> and use Passthrough.</p>
+                <p>Click <strong>Save changes</strong>, then <strong>Start</strong>. If the upload still falls behind, try 720p at 30 fps and 3,000 kbps. You can also <a href="#two-qualities">set the quality in OBS</a> and use Passthrough.</p>
                 <details class="guide-extra">
                     <summary>Choose a video encoder or share a transcode</summary>
                     <p>Under <strong>Transcode &gt; Video encoder</strong>, choose CPU (x264) or a hardware encoder supported by your computer and FFmpeg build. Options include NVIDIA NVENC, Intel Quick Sync, AMD AMF and Apple VideoToolbox on Mac. Keep libx264 available for Auto and CPU fallback. The active row shows which encoder started.</p>
-                    <p>For SRT, SRTLA, RTSP and UDP inputs, match the encoder, resolution and bitrate on multiple destinations before starting them to share one transcode. Each destination still uses its own upload bandwidth.</p>
+                    <p>For SRT, SRTLA, RTSP and UDP inputs, match the encoder, resolution, frame rate and bitrate on multiple destinations before starting them to share one transcode. Each destination still uses its own upload bandwidth.</p>
                     <p>SSN copies compatible audio and converts it when needed. RTMP uses AAC and WHIP uses Opus.</p>
                 </details>
             </section>
