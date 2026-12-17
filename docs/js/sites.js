@@ -1633,6 +1633,18 @@ document.addEventListener('DOMContentLoaded', function() {
 			`
 		},
 		{
+			name: 'Zylfr',
+			icon: 'zylfr.png',
+			description: 'Live streaming platform.',
+			type: 'popout',
+			instructions: `
+				<ul>
+					<li>URL: https://zylfr.online/c/CHANNEL?popout=chat</li>
+					<li>Use the chat popout</li>
+				</ul>
+			`
+		},
+		{
 			name: 'RokFin',
 			icon: 'rokfin.png',
 			description: 'Creator-focused content platform.',
