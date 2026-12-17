@@ -7,7 +7,7 @@
     var style = document.createElement('link');
     style.rel = 'stylesheet'; style.href = new URL('player.css', scriptUrl).href; document.head.appendChild(style);
     var stage = document.createElement('div'); stage.className = 'ssn-sticker-stage';
-    if (params.get('motion') === 'off') stage.dataset.motion = 'off';
+    if (params.get('motion') === 'off') { stage.dataset.motion = 'off'; stage.classList.add('static-art'); }
     document.body.appendChild(stage);
     var bridge, socket, busy = false, queue = [], seen = new Set();
     var obsVisible = true, obsActive = true, clearCurrent;
@@ -28,6 +28,32 @@
     });
     var client = 'sticker-' + Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-');
     var catalog = SSNStickers;
+    var muted = false, audio;
+    if (!standalone) {
+        catalog.setMuted = function (value) {
+            muted = value;
+            if (muted && audio) audio.pause();
+        };
+    }
+    var builtIns = catalog.rewards({ packs: catalog.allPacks.map(function (pack) { return pack.id; }) });
+    var sheets;
+    function loadPackStyles() {
+        if (!sheets) sheets = Promise.all(['themes/illustrated-packs/spotlight.css', 'shared/alerts/packs.css'].map(function (path) {
+            return new Promise(function (resolve, reject) {
+                var link = document.querySelector('link[rel="stylesheet"][href$="' + path + '"]');
+                if (link && link.sheet) { resolve(); return; }
+                if (!link) {
+                    link = document.createElement('link');
+                    link.rel = 'stylesheet';
+                    link.href = new URL(path, rootUrl).href;
+                }
+                link.addEventListener('load', resolve, { once: true });
+                link.addEventListener('error', function () { link.remove(); reject(); }, { once: true });
+                if (!link.parentNode) document.head.appendChild(link);
+            });
+        }));
+        return sheets;
+    }
     function receipt(item, uuid, success) {
         if (uuid === client) {
             if (socket && socket.readyState === 1) socket.send(JSON.stringify({ action: 'stickerReceipt', stickerClient: client,
@@ -43,12 +69,12 @@
         var item = payload.meta.sticker;
         if (typeof item.redemptionId !== 'string' || seen.has(item.redemptionId)) return;
         if (!canDisplay() || !Number.isFinite(item.expiresAt) || item.expiresAt < Date.now() || busy || queue.length) { receipt(item, uuid, false); return; }
-        var reward = catalog.rewards({ packs: catalog.packs.map(function (pack) { return pack.id; }) }).find(function (r) { return r.id === item.id; });
+        var reward = builtIns.find(function (r) { return r.id === item.id; });
         var url = reward ? catalog.builtInImage(reward.image, rootUrl) : catalog.mediaUrl(payload.contentimg);
         if (!url) { receipt(item, uuid, false); return; }
         seen.add(item.redemptionId);
         if (seen.size > 100) seen.delete(seen.values().next().value);
-        queue.push({ url: url, item: item, uuid: uuid, name: String(payload.chatname || '').slice(0, 100) });
+        queue.push({ url: url, art: reward && reward.art, item: item, uuid: uuid, name: String(payload.chatname || '').slice(0, 100) });
         next();
     }
     function next() {
@@ -61,16 +87,40 @@
         card.style.width = catalog.number(params.get('size'), 520, 100, 1000) + 'px'; card.style.maxWidth = '85vw';
         img.alt = String(data.item.name || 'Sticker').slice(0, 100); img.referrerPolicy = 'no-referrer';
         caption.textContent = data.name ? data.name + ' · ' + img.alt : img.alt;
-        card.appendChild(img); if (!params.has('hidecaption')) card.appendChild(caption); stage.appendChild(card);
+        if (!data.art) {
+            card.appendChild(img);
+            if (!params.has('hidecaption')) card.appendChild(caption);
+        }
+        stage.appendChild(card);
         var finished = false, confirmed = false, timer = setTimeout(clear, 5000);
         clearCurrent = clear;
         function clear() {
             if (finished) return; finished = true; clearTimeout(timer); img.onload = img.onerror = null;
+            if (audio) { audio.pause(); audio = null; }
             if (!confirmed) receipt(data.item, data.uuid, false);
             clearCurrent = null; card.remove(); busy = false; next();
         }
-        img.onload = function () {
+        img.onload = async function () {
+            if (data.art) {
+                try { await loadPackStyles(); } catch (_) { sheets = null; clear(); return; }
+                if (finished) return;
+            }
             if (!canDisplay() || data.item.expiresAt < Date.now()) { clear(); return; }
+            if (data.art) {
+                var clip = SSNAlertPacks.clips[data.art];
+                var motion = params.get('motion') === 'on' ? 'animate' : '';
+                var sticker = SSNAlertPacks.sticker({ art: data.art }, params.has('hidecaption') ? '' : caption.textContent, '', null, motion);
+                sticker.style.setProperty('--art', 'url("' + data.url + '")');
+                sticker.style.setProperty('--drawing', 'min(65vh,65vw,' + catalog.number(params.get('size'), 220, 100, 1000) + 'px)');
+                card.appendChild(sticker);
+                var volume = catalog.number(params.get('beepvolume'), 35, 0, 100);
+                if (!muted && volume && (standalone || params.has('beep'))) {
+                    var src = window.SSNHostedSoundPackURL ? window.SSNHostedSoundPackURL(clip.url) : new URL(clip.url, rootUrl).href;
+                    audio = new Audio(src);
+                    audio.volume = Math.min(1, volume / 100 * clip.gain);
+                    audio.play().catch(function () {});
+                }
+            }
             clearTimeout(timer); card.classList.add('is-visible');
             confirmed = true; receipt(data.item, data.uuid, true);
             timer = setTimeout(clear, catalog.number(data.item.duration, 6, 2, 15) * 1000);
@@ -79,7 +129,7 @@
     }
     var demo = params.get('demo');
     if (demo && standalone) {
-        var reward = catalog.rewards({ packs: catalog.packs.map(function (pack) { return pack.id; }) }).find(function (r) { return r.id === demo; });
+        var reward = builtIns.find(function (r) { return r.id === demo; });
         if (reward) show({ event: 'sticker', chatname: 'Preview', meta: { sticker: Object.assign({}, reward, { redemptionId: 'preview', expiresAt: Date.now() + 30000 }) } });
         return; // Public previews never connect to a session or spend points.
     }

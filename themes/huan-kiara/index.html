@@ -15,6 +15,7 @@
 <script src="../../shared/utils/chatBadges.js"></script>
 <link rel="stylesheet" href="../../shared/utils/chatBadges.css">
   <script type="text/javascript" src="../../js/local-server-url.js"></script>
+  <script src="../../shared/utils/chatOverlayFilters.js"></script>
 
 		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
 		<title>Chat Overlay</title>
@@ -382,6 +383,8 @@ img.ssn-content-image {
 					return;
 				}
 
+				if (window.SSNChatFilters && SSNChatFilters.hides(data)) { return; }
+				if (urlParams.has("hidebots") && data.bot) { return; }
 				if (["follow", "subscription", "donation"].includes(data.type) || data.event === "membership" || data.hasDonation) {
 					if (!data.chatmessage && !data.contentimg) {
 						addEventToOverlay(data);

@@ -23,6 +23,8 @@
     <script src="thirdparty/obs-websocket.min.js"></script>
     <script type="text/javascript" src="tts.js"></script>
     <script src="shared/utils/hostedAssets.js"></script>
+    <link rel="stylesheet" href="shared/utils/linkPrivacy.css?v=privacy2">
+    <script src="shared/utils/linkPrivacy.js?v=privacy3"></script>
     <script src="shared/alerts/audio-player.js"></script>
     <script src="shared/alerts/local-audio.js"></script>
     <script src="shared/commands/player.js"></script>
@@ -178,7 +180,7 @@
 			color: #333;
 		}
 
-		.modal-content input[type="text"] {
+		.modal-content input[type="text"], .modal-content input[type="password"] {
 			width: 100%;
 			padding: 10px;
 			margin: 10px 0;
@@ -332,7 +334,7 @@
         <div class="modal-content">
             <h2>Session ID Required</h2>
             <p>Please enter your session ID to continue:</p>
-            <input type="text" id="sessionIdInput" placeholder="Enter session ID" autofocus>
+            <input type="password" data-private-copy id="sessionIdInput" autocomplete="off" placeholder="Enter session ID" autofocus>
             <div>
                 <button onclick="submitSessionId()">Submit</button>
                 <button class="cancel" onclick="cancelSessionId()">Cancel</button>

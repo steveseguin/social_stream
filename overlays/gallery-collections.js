@@ -44,7 +44,11 @@
 	function has(list, id) { return (" " + list + " ").indexOf(" " + id + " ") !== -1; }
 	function words(text) {
 		return String(text || "").toLowerCase().replace(/be right back/g, "brb").replace(/\bfall\b/g, "autumn")
-			.replace(/\bnewyear\b/g, "new year")
+			.replace(/\b(?:nye|new[ -]?year(?:['\u2019]?s)?(?: eve)?)\b/g, "new year")
+			.replace(/\bx[ -]?mas\b/g, "christmas").replace(/\bcosy\b/g, "cozy")
+			.replace(/\bphoto[ -]?real(?:istic)?\b/g, "photorealistic")
+			.replace(/\btime[ -]?zones?\b/g, "time zones")
+			.replace(/\b(fireplace|countdown|timer|frame|scene)s\b/g, "$1")
 			.replace(/\b(?:web\s+cam|face\s?cam)\b/g, "webcam")
 			.replace(/\b(?:grand theft auto|gta)\s*(?:vi|6)\b/g, "gta6")
 			.replace(/animated backgrounds?/g, "backgrounds").replace(/camera frame|webcam border/g, "webcam frame")
@@ -60,6 +64,7 @@
 			});
 		}
 		var screen = id === "screen", backdrop = id === "backdrop", engine = screen ? value("backdrop") : backdrop ? value("engine") : "";
+		var room = (id === "photo" || screen) && SSO.christmasRooms && SSO.christmasRooms.indexOf(screen ? engine : value("scene")) >= 0;
 		var groovy = id === "groovetrip";
 		var title = String((groovy ? value("title") : values.title) || ""), name = preset.name, family = "", group = "", mode = "";
 		var isStory = has(story, id);
@@ -72,9 +77,9 @@
 			/\b(brb|be right back|starting soon|intermission|ending)\b/i.test(name + " " + title)) uses.push("breaks");
 		if (id === "clover" || id === "givingtree") uses.push("activities");
 		if (id === "givingtree" || id === "gingerbreadlane" || id === "midnightatlas") uses.push("shops");
-		if (id === "namedraw" || id === "giveaway") uses.push("alerts");
+		if (id === "namedraw" || id === "giveaway" || id === "midnight") uses.push("alerts");
 		if (preset.kit) uses.push("kits");
-		if (id === "photo" || screen && has("palm-run aftershift-garage emerald-fanlight", engine)) group = "photos";
+		if (id === "photo" || room || screen && has("palm-run aftershift-garage emerald-fanlight", engine)) group = "photos";
 		else if (screen && engine === "night-heron") group = "living";
 		else if (/maze$/.test(engine)) group = "mazes";
 		else if (has(arcade, id) || /^(bit-play|flappy|pong|snake|plinko|wordgame)$/.test(engine)) group = "arcade";
@@ -82,7 +87,8 @@
 		else if (collection === "backgrounds") group = "living";
 		if (group && (backdrop || screen) && uses.indexOf("backgrounds") < 0) uses.push("backgrounds");
 		var captionScene = groovy || isStory || has(trips, id) || has("fireplace island3d splat", id);
-		if (captionScene) {
+		if (room) family = "room-" + (screen ? engine : value("scene"));
+		else if (captionScene) {
 			var scene = Object.assign({}, values);
 			["title", "subtitle", "textpos", "font", "fontsize", "fg"].forEach(function (key) { delete scene[key]; });
 			family = SSO.buildQuery(def, scene);
@@ -94,7 +100,7 @@
 		else if (screen && engine === "bit-play") family = "screen-bit-play";
 		if (uses.indexOf("breaks") >= 0 || family) {
 			var caption = String(value("title") || "") + " " + name;
-			if (backdrop || (captionScene && !title && !value("subtitle"))) mode = "Background";
+			if (backdrop || id === "photo" || (captionScene && !title && !value("subtitle"))) mode = "Background";
 			else if (/be right back|\bbrb\b|bathroom break|intermission/i.test(caption)) mode = "Be right back";
 			else if (/end(ing)?\b|\bsign[- ]off\b|thanks for watching|good night/i.test(caption)) mode = "Ending";
 			else if (screen || id === "vscreen" || /starting soon|countdown/i.test(caption)) mode = "Starting soon";
@@ -121,7 +127,7 @@
 			return captionScene || has("photo pixelscenes listening fishtank lanterns3d nightqueue ferrywatch orbitaldock deepspace world2077 world2277 liquidlight city wilds habitats diorama tinyworld retro8 retro3d retrojourney tmntrooftop", id);
 		}
 		function fixedCamera() {
-			if (has("pixelcrossing photo pixelscenes listening fireplace fishtank nightqueue ferrywatch orbitaldock deepspace world2077 world2277", id)) return true;
+			if (room || has("pixelcrossing photo pixelscenes listening fireplace fishtank nightqueue ferrywatch orbitaldock deepspace world2077 world2277", id)) return true;
 			if (id === "tinyworld") return value("camera") === "wide";
 			if (id === "diorama") return value("turn") === 0;
 			if (id === "splat") return value("move") === "still";
@@ -135,7 +141,7 @@
 			var flags = [], motion = "", daytime = "";
 			var background = uses.indexOf("backgrounds") >= 0;
 			if (preset.kit || preset.companion) flags.push("matching");
-			if (has("daynight sunpath skylight weather clock worldclocks", id)) flags.push("time");
+			if (has("daynight sunpath skylight weather clock worldclocks midnight", id)) flags.push("time");
 			if (id === "weather" || id === "skylight") flags.push("weather");
 			var size = def.sizeFor ? def.sizeFor(Object.assign({}, defaults, values), true) : def.size;
 			// Side panels accept a vertical camera inside a landscape output.
@@ -165,6 +171,12 @@
 			}
 			var kit = preset.kit && SSO.kits && SSO.kits.find(function (item) { return item.id === preset.kit; });
 			var specific = words([name, id, mode, engine, values.scene, values.world, values.title, groovy ? "60's sixties" : "",
+				background ? "scene" : "", id === "photo" || room ? "photorealistic virtual background" : "",
+				motion && motion !== "still" ? "animated" : "",
+				tags.indexOf("fireplace") >= 0 ? "hearth fireside" : "",
+				tags.indexOf("string lights") >= 0 ? "fairy lights bulbs" : "",
+				tags.indexOf("newyear") >= 0 || tags.indexOf("christmas") >= 0 ? "holiday" : "",
+				id === "midnight" ? "midnight world tour multiple time zones Canada Vancouver" : "",
 				motions[motion], times[daytime], daytime === "local" ? "daylight sync" : "", kit && kit.name,
 				preset.companion && preset.companion.name,
 				info.group && groups[info.group], tags.join(" "), tags.indexOf("gta6") >= 0 ? "grand theft auto" : "", flags.map(function (k) { return features[k]; }).join(" "),

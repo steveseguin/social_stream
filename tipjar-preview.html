@@ -26,6 +26,7 @@
         :focus-visible { outline: 2px solid #81dfbc; outline-offset: 3px; }
         .link-label { margin: 18px 0 8px; }
         #overlay-link { display: block; width: 100%; margin-top: 6px; }
+        #overlay-link:not(:placeholder-shown) { -webkit-text-security: disc; }
         #status { min-height: 24px; color: #81dfbc; margin: 8px 0 18px; }
         .gallery { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; }
         article { min-width: 0; border: 1px solid #364254; border-radius: 12px; overflow: hidden; background: #192230; }
@@ -57,11 +58,12 @@
     </div>
     <p class="note">Opacity and total text size apply to Goal Card, Progress Ring, Lower Third, and Segmented Bar. The accent and hide-percentage settings also apply to the physical jars, where the accent sets the liquid color. Existing styles keep their original appearance unless you select the refresh. Bar-only and bar text size settings apply to Fluid Goal Bar.</p>
     <label class="link-label">Your current tip jar link (optional, for copying a styled link)
-        <input id="overlay-link" type="url" placeholder="Paste your existing tip jar link" autocomplete="off" spellcheck="false">
+        <input id="overlay-link" data-private-copy type="url" placeholder="Paste your existing tip jar link" autocomplete="off" spellcheck="false">
     </label>
     <div id="status" role="status" aria-live="polite"></div>
     <div id="gallery" class="gallery"></div>
 </main>
+<script src="shared/utils/linkPrivacy.js?v=privacy2"></script>
 <script src="./js/tipjar-preview.js"></script>
 </body>
 </html>

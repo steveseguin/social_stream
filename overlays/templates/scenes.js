@@ -175,6 +175,15 @@
 
 	var SCREEN_BACKDROPS = (SSO.ENGINE_LIST || []).concat(BACKDROPS, [["copper-griffin", "The Copper Griffin"], ["moonvault", "Moonvault observatory"], ["night-heron", "Night heron marsh"], ["emerald-fanlight", "Emerald cinema"], ["palm-run", "Palm Run motor inn"], ["aftershift-garage", "Aftershift garage"], ["switchback-lookout", "Switchback lookout"], ["spoke-check", "Spoke Check BMX"], ["gravel-hour", "Gravel Hour night rally"], ["button-room", "Button Room poker"], ["rouge-hour", "Rouge Hour cabaret"], ["variation-board", "The Variation chessboard"]]);
 	var PHOTO_SCREENS = ["copper-griffin", "moonvault", "emerald-fanlight", "palm-run", "aftershift-garage", "switchback-lookout", "spoke-check", "gravel-hour", "rouge-hour", "button-room"];
+	var hearthPosition = {};
+	[
+		["yule-lodge", "Christmas at the snow lodge", "2%"], ["peppermint-morning", "Farmhouse Christmas morning", "98%"],
+		["noel-library", "Christmas Eve in the library", "2%"], ["city-christmas", "Christmas above the city", "99%"]
+	].forEach(function (room) {
+		SCREEN_BACKDROPS.push([room[0], room[1]]);
+		PHOTO_SCREENS.push(room[0]);
+		hearthPosition[room[0]] = room[2];
+	});
 	var MAZES = ["maze", "hedgemaze", "clockmaze", "snowmaze"];
 
 	function startBackground(id, host, options, config) {
@@ -453,12 +462,19 @@
 					if (c.motion) el.classList.add("moving");
 					if (c.font === "Barlow Condensed") el.style.fontFamily = "'Barlow Condensed', 'Arial Narrow', Impact, sans-serif";
 				}
+				// Keep the fireplace and its animation together when cropping a wide room.
+				if (hearthPosition[c.backdrop]) bgHost.style.backgroundPosition = hearthPosition[c.backdrop] + " center";
+				if (hearthPosition[c.backdrop] && c.roomblur && SSO.blurPhotoRoom) SSO.blurPhotoRoom(bgHost, c.roomblur);
 				bgHost.style.backgroundImage = "url(photos/" + c.backdrop + ".webp)";
 				if (c.motion && SSO.photoRoomMotion) {
 					var light = SSO.photoRoomMotion()[c.backdrop];
 					if (light) {
 						bgHost.innerHTML = '<svg viewBox="0 0 1600 900" aria-hidden="true">' + light("", c.speed) + '</svg>';
-						if (SSO.photoRoomLayers) { SSO.photoRoomLayers(bgHost); }
+						if (hearthPosition[c.backdrop]) {
+							bgHost.firstChild.style.left = hearthPosition[c.backdrop];
+							bgHost.firstChild.style.transform = "translate(-" + hearthPosition[c.backdrop] + ", -50%)";
+						}
+						if (SSO.photoRoomLayers) { SSO.photoRoomLayers(bgHost, c); }
 					}
 				}
 				if (c.font === "Playfair Display" || c.font === "Cinzel") el.style.fontFamily = "'" + c.font + "', Georgia, serif";

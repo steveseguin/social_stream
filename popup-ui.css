@@ -6,6 +6,9 @@
 #chat-preview-button { position:relative; display:block; width:300px; max-width:100%; margin:8px auto 0; padding:0; border:0; border-radius:4px; overflow:hidden; cursor:pointer; }
 #chat-preview-button:focus-visible { outline:2px solid var(--color-accent); outline-offset:2px; }
 #chat-template-preview { display:block; width:100%; height:auto; }
+.link > .preset-selector { max-height:none; overflow:visible; }
+#featured-preset-select { max-width:100%; }
+.popup-style-preview:not([hidden]) { display:block; max-width:100%; height:auto; margin:8px auto 0; border-radius:4px; }
 #chat-preset-actions { display:flex !important; flex-basis:auto; margin:5px 0; }
 body .container .popup-feature-head > #chatoverlaytemplate { order:0; padding:8px 12px; border-radius:4px; }
 #chat-preset-actions [hidden], #chatOverlayThemeOptionsWrapper [hidden] { display:none !important; }
@@ -226,6 +229,12 @@ body .popup-settings-panel .textInputContainer .textInput { grid-area:2 / 1 / 3 
 body .popup-settings-panel .textInputContainer .textInput + label { position:static; grid-area:1 / 1 / 2 / 3; font-size:1em; padding:0; max-width:100%; color:var(--default-text-color); }
 body .popup-settings-panel .textInputContainer .textInput + label::before { display:none; }
 body .popup-settings-panel .textInputContainer .textInputUploadButton { grid-area:2 / 2; position:static; }
+#sticker-rewards-settings .sticker-price { display:grid; grid-template-columns:85px 4.5em; gap:2px 8px; align-items:center; text-align:center; }
+#sticker-rewards-settings .sticker-price input { width:100%; margin:0; }
+#sticker-rewards-settings .sticker-price a { color:var(--download-link); text-decoration:underline; text-underline-offset:2px; }
+@media (max-width: 375px) {
+    #sticker-rewards-settings .sticker-price { grid-template-columns:85px; }
+}
 #sticker-custom-form input[type="text"], #sticker-custom-form input[type="url"] { display:block; width:100%; }
 @media (prefers-reduced-motion: reduce) { html, html.extension-popup-surface body { scroll-behavior:auto; } .slider, .slider:before { transition:none; } }
 

@@ -280,7 +280,7 @@
 	<section class="panel session-panel" aria-label="Connection settings">
 		<form class="session-form" id="sessionForm">
 			<label for="sessionInput">Session ID</label>
-			<input id="sessionInput" type="text" inputmode="text" autocomplete="off" spellcheck="false" placeholder="Session ID">
+			<input id="sessionInput" type="password" data-private-copy inputmode="text" autocomplete="off" spellcheck="false" placeholder="Session ID">
 			<button type="submit" id="connectButton">Save &amp; connect</button>
 		</form>
 		<p class="setup-hint">Use the same Session ID shown in Social Stream and in your overlay links.</p>
@@ -349,8 +349,10 @@
 	</footer>
 
 	<script src="translations/page-i18n.js"></script>
-	<link rel="stylesheet" href="shared/monetization/board-controls.css">
-    <script src="shared/monetization/board-controls.js"></script>
+	<link rel="stylesheet" href="shared/utils/linkPrivacy.css?v=privacy2">
+    <script src="shared/utils/linkPrivacy.js?v=privacy3"></script>
+    <link rel="stylesheet" href="shared/monetization/board-controls.css">
+    <script src="shared/monetization/board-controls.js?v=privacy2"></script>
     <script src="shared/monetization/obs-controls.js"></script>
 	<script src="shared/monetization/breaks-connection.js"></script>
 	<script src="shared/operator-connection.js"></script>

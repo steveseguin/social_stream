@@ -16,6 +16,9 @@
             <select id="saved" aria-label="My sets" hidden><option value="">My sets</option></select>
             <button id="delete" hidden>Delete set</button>
             <button id="save">Save a copy</button>
+            <button id="import">Import</button>
+            <input id="file" type="file" accept=".json,application/json" hidden>
+            <button id="export" title="Save this set as a JSON file, including any custom media links.">Export</button>
             <button id="close">Close</button>
         </div>
     </header>
@@ -30,10 +33,15 @@
             <section>
                 <div class="bar">
                     <h2>Preview</h2>
-                    <select id="scene" aria-label="Sample background">
-                        <option value="studio">Studio</option><option value="sunset">Sunset</option>
-                        <option value="arcade">Arcade</option><option value="plain">Plain</option>
-                    </select>
+                    <div class="tools">
+                        <select id="motion" aria-label="Sticker motion" title="Auto respects the system's reduced motion preference. Animate plays stickers even when OBS requests reduced motion.">
+                            <option value="">Auto motion</option><option value="animate">Animate</option><option value="still">Still</option>
+                        </select>
+                        <select id="scene" aria-label="Sample background">
+                            <option value="studio">Studio</option><option value="sunset">Sunset</option>
+                            <option value="arcade">Arcade</option><option value="plain">Plain</option>
+                        </select>
+                    </div>
                 </div>
                 <div id="preview" data-scene="studio"><div id="stage"></div></div>
                 <div class="bar controls">
@@ -61,12 +69,29 @@
                 <button id="test">Play changes</button>
                 <button id="reset">Reset event</button>
             </div>
+            <details id="custom">
+                <summary>Use my own media</summary>
+                <div class="fields">
+                    <label>Image URL<input id="imageUrl" type="url" placeholder="https://.../image.webp" maxlength="2048"></label>
+                    <button id="upload-imageUrl">Upload image</button>
+                    <label>Sound URL<input id="soundUrl" type="url" placeholder="https://.../sound.mp3" maxlength="2048"></label>
+                    <button id="upload-soundUrl">Upload sound</button>
+                </div>
+            </details>
         </section>
+        <details id="viewers">
+            <summary>Viewer choices</summary>
+            <label class="inline"><input type="checkbox" id="commands">Allow !play in donation and Bits messages</label>
+            <div id="gifts"></div>
+            <button id="rewards">Chat stickers for free or points</button>
+        </details>
     </main>
     <footer>
         <span id="status" role="status">Preview plays here only.</span>
-        <button id="remove" hidden>Remove pack</button>
-        <button class="primary" id="apply">Apply pack</button>
+        <div class="tools">
+            <button id="remove" hidden>Remove pack</button>
+            <button class="primary" id="apply">Apply pack</button>
+        </div>
     </footer>
     <script src="packs.js"></script>
     <script src="pack-picker.js"></script>

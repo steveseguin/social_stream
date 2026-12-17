@@ -149,7 +149,7 @@
             color: var(--text);
         }
 
-        input[type="text"],
+        input[type="text"], input[type="password"],
         input[type="number"] {
             width: 100%;
             min-height: 42px;
@@ -161,7 +161,7 @@
             font: inherit;
         }
 
-        input[type="text"]:focus,
+        input[type="text"]:focus, input[type="password"]:focus,
         input[type="number"]:focus {
             outline: 2px solid rgba(31, 111, 235, 0.18);
             outline-offset: 0;
@@ -562,6 +562,7 @@
     <link rel="stylesheet" href="websocket-responsive.css">
     <link rel="stylesheet" href="../../shared/compact-source-layout.css?v=20260916-setup">
     <script src="../../shared/utils/compactSourceLayout.js?v=20260916-setup" defer></script>
+    <script defer src="../../shared/utils/linkPrivacy.js?v=privacy2"></script>
 </head>
 <body data-compact-source="rumble">
     <div class="wrap">
@@ -586,7 +587,7 @@
                 <div class="field-stack">
                     <div class="field-group">
                         <label for="api-url">Live Stream API URL</label>
-                        <input id="api-url" type="text" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" placeholder="Paste the Rumble Live Stream API URL from rumble.com/account/livestream-api" />
+                        <input id="api-url" type="password" data-private-copy autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" placeholder="Paste the Rumble Live Stream API URL from rumble.com/account/livestream-api" />
                         <div class="hint">This URL already includes your live stream key. No separate login is required. Sending messages is not supported through the API.</div>
                     </div>
 

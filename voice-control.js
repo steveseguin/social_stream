@@ -89,6 +89,12 @@
 			$("message").textContent = e.message;
 		}
 	};
+	// Copy the selected URL, including its private fragment, instead of the displayed dots.
+	$("dock-link").addEventListener("copy", function (event) {
+		if (!event.clipboardData || this.selectionStart === this.selectionEnd) return;
+		event.clipboardData.setData("text/plain", this.value.slice(this.selectionStart, this.selectionEnd));
+		event.preventDefault();
+	});
 	$("dock").onclick = async function () {
 		try {
 			var s = await request("dock");

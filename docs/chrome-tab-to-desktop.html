@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="robots" content="index, follow, max-image-preview:large">
+    <link rel="canonical" href="https://socialstream.ninja/docs/chrome-tab-to-desktop.html">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Social Stream Ninja">
+    <meta property="og:locale" content="en_US">
+    <meta property="og:url" content="https://socialstream.ninja/docs/chrome-tab-to-desktop.html">
+    <meta property="og:title" content="Send Chat from Chrome to SSN Desktop - Social Stream Ninja">
+    <meta property="og:description" content="Send live chat to SSN Desktop with the beta Chrome extension and desktop app. Stay signed in to MyFreeCams (MFC) or another supported site and reply in Chrome.">
+    <meta property="og:image" content="https://socialstream.ninja/media/logo.png">
+    <meta property="og:image:width" content="1024">
+    <meta property="og:image:height" content="1024">
+    <meta property="og:image:alt" content="Social Stream Ninja logo">
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:url" content="https://socialstream.ninja/docs/chrome-tab-to-desktop.html">
+    <meta name="twitter:title" content="Send Chat from Chrome to SSN Desktop - Social Stream Ninja">
+    <meta name="twitter:description" content="Send live chat to SSN Desktop with the beta Chrome extension and desktop app. Stay signed in to MyFreeCams (MFC) or another supported site and reply in Chrome.">
+    <meta name="twitter:image" content="https://socialstream.ninja/media/logo.png">
+    <meta name="twitter:image:alt" content="Social Stream Ninja logo">
+    <script>
+        (function() {
+            var savedTheme = localStorage.getItem("darkMode");
+            var prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+            if (savedTheme === "true" || (savedTheme !== "false" && prefersDark)) {
+                document.documentElement.classList.add("dark-mode");
+            }
+        })();
+    </script>
+
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Send Chat from Chrome to SSN Desktop - Social Stream Ninja</title>
+    <link rel="stylesheet" href="css/styles.css">
+    <link rel="stylesheet" href="css/guides.css">
+    <link rel="icon" href="../icons/favicon.ico" type="image/x-icon">
+    <meta name="description" content="Send live chat to SSN Desktop with the beta Chrome extension and desktop app. Stay signed in to MyFreeCams (MFC) or another supported site and reply in Chrome.">
+    <link rel="stylesheet" href="css/site-shell.css">
+    <script src="js/site-shell.js"></script>
+    <link rel="stylesheet" href="css/visual-guides.css">
+    <style>
+        .guide-step-layout .guide-figure { align-self: center; }
+    </style>
+</head>
+<body class="visual-guide">
+    <header class="site-header"><div class="site-bar"><a class="site-brand" href="../index.html"><img src="../icons/logo.svg" width="32" height="32" alt=""><span>Social Stream Ninja</span></a><nav class="site-nav" id="ssn-site-nav" aria-label="Main navigation"><a href="../index.html">Home</a><a href="../docs/features.html">Features</a><a href="../docs/inspiration.html">Inspiration</a><a href="../docs/download.html">Download</a><a href="../docs/guides.html">Guides</a><a href="../docs/supported-sites.html">Supported Sites</a><a href="../docs/overlay-gallery.html">Overlay Gallery</a><a href="../docs/support.html">Support</a></nav><div class="site-actions"><button class="site-theme" type="button" aria-label="Switch theme"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18Z" fill="currentColor" stroke="none"/></svg></button><button class="site-menu" type="button" aria-label="Open navigation menu" aria-expanded="false" aria-controls="ssn-site-nav"><span aria-hidden="true">&#9776;</span></button></div></div></header>
+
+    <section class="page-hero">
+        <div class="container">
+            <h1>Send chat from Chrome to SSN Desktop</h1>
+            <p>Sign in once and reply in Chrome. Send new messages from that tab to your desktop Dock and overlays.</p>
+        </div>
+    </section>
+
+    <main class="guide-section">
+        <div class="container">
+            <section class="guide-card guide-step-layout">
+                <div>
+                    <h2 id="desktop">1. Allow chat from Chrome</h2>
+                    <p><strong>Beta feature.</strong> Use the <a href="https://github.com/steveseguin/social_stream/releases/tag/v0.4.72">SSN Desktop test build (v0.4.72)</a> and the <a href="https://github.com/steveseguin/social_stream/archive/refs/heads/beta.zip">beta Chrome extension (ZIP)</a> on the same computer.</p>
+                    <details class="guide-extra">
+                        <summary>Install the beta extension</summary>
+                        <p>Extract the ZIP. Open <code>chrome://extensions</code> and turn on <strong>Developer mode</strong>. Click <strong>Load unpacked</strong> and select the folder containing <code>manifest.json</code>.</p>
+                        <p>If you have another copy of SSN enabled in Chrome, turn it off. Reload any chat tabs that were already open.</p>
+                    </details>
+                    <p>In the desktop app, stop any source already capturing the same room. Leave your other sources running.</p>
+                    <p>Check that the app says <strong>Service Active</strong>, then select <strong>File &gt; Receive chat from Chrome</strong>. You can leave Local Server off and keep your existing session IDs.</p>
+                </div>
+                <figure class="guide-figure">
+                    <a href="images/guides/chrome-tab-receive.png">
+                        <img class="guide-image" src="images/guides/chrome-tab-receive.png" width="413" height="151" alt="Receive chat from Chrome checked in the desktop File menu, just above Enable Local Server.">
+                    </a>
+                </figure>
+            </section>
+
+            <section class="guide-card guide-step-layout">
+                <div>
+                    <h2 id="chrome">2. Send the chat tab</h2>
+                    <p>Sign in to MyFreeCams (MFC) or another supported site in Chrome and open its live chat.</p>
+                    <p>On that tab, click the SSN extension icon and make sure it says <strong>Extension active</strong>.</p>
+                    <p>Open <strong>Settings &gt; Optional chat services</strong> and click <strong>Send this tab to SSN Desktop</strong>.</p>
+                    <p>If the app asks for approval, check the site name and click <strong>Allow</strong>.</p>
+                </div>
+                <figure class="guide-figure">
+                    <a href="images/guides/chrome-tab-send.png">
+                        <img class="guide-image" src="images/guides/chrome-tab-send.png" width="868" height="318" alt="The extension's Settings tab with Optional chat services expanded and Send this tab to SSN Desktop visible.">
+                    </a>
+                </figure>
+            </section>
+
+            <section class="guide-card guide-step-layout">
+                <div>
+                    <h2 id="dock">3. Check the desktop Dock</h2>
+                    <p>Your site appears automatically under <strong>Added Sources</strong>. Look for the <strong>Chrome</strong> badge under the site name, such as www.myfreecams.com.</p>
+                    <p><a href="getting-started.html#dock">Open the desktop Dock</a> and check for a <strong>new</strong> message. Keep the chat tab open and reply there.</p>
+                    <p>For OBS, use the desktop app's overlay links.</p>
+                </div>
+                <figure class="guide-figure">
+                    <a href="images/guides/chrome-tab-source.png">
+                        <img class="guide-image" src="images/guides/chrome-tab-source.png" width="689" height="224" alt="Added Sources showing www.myfreecams.com with the Chrome badge and Stop button.">
+                    </a>
+                </figure>
+            </section>
+
+            <section class="guide-card guide-step-layout">
+                <div>
+                    <h2 id="stop">Stop or reconnect</h2>
+                    <p>Click <strong>Stop</strong> on the Chrome row or <strong>Stop sending this tab</strong> in the extension. The tab stays open and new messages go back to the extension.</p>
+                    <p><strong>Changed rooms?</strong> If the tab's address changes, repeat <a href="#chrome">step 2</a> in the new room.</p>
+                    <p><strong>Reconnecting to SSN Desktop?</strong> Check that the app is running and <strong>Receive chat from Chrome</strong> is checked.</p>
+                    <p><strong>Dock empty?</strong> Check for <strong>Service Active</strong> in the app and <strong>Sending to SSN Desktop</strong> in the extension. If both appear, reload the chat tab, wait a few seconds and watch for a new message.</p>
+                </div>
+                <figure class="guide-figure">
+                    <a href="images/guides/chrome-tab-active.png">
+                        <img class="guide-image" src="images/guides/chrome-tab-active.png" width="868" height="318" alt="The extension shows Sending to SSN Desktop beside Stop sending this tab.">
+                    </a>
+                </figure>
+            </section>
+        </div>
+    </main>
+
+    <footer>
+        <div class="container">
+            <div class="footer-bottom">
+                <p>&copy; <span id="current-year">2026</span> Social Stream Ninja. GPLv3.0 License.</p>
+            </div>
+        </div>
+    </footer>
+
+    <script data-copy-markdown src="js/main.js"></script>
+    <script>
+        document.getElementById("current-year").textContent = new Date().getFullYear();
+    </script>
+</body>
+</html>

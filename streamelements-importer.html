@@ -575,6 +575,7 @@
 			.preview-back { display: inline; }
 		}
 	</style>
+	<script defer src="shared/utils/linkPrivacy.js?v=privacy2"></script>
 </head>
 <body>
 	<div class="app">
@@ -623,7 +624,7 @@
 			</div>
 
 			<label for="sessionInput">Your SSN Session ID / Stream ID</label>
-			<input id="sessionInput" placeholder="Paste your SSN session ID" autocomplete="off" spellcheck="false" aria-describedby="sessionWarning">
+			<input type="password" data-private-copy id="sessionInput" placeholder="Paste your SSN session ID" autocomplete="off" spellcheck="false" aria-describedby="sessionWarning">
 			<div class="hint">Saved inside the download. No need to enter it in OBS.</div>
 			<div class="session-warning" id="sessionWarning" role="status">Add a session ID to enable live chat and download. Demo Preview works without one.</div>
 			<details class="session-help">

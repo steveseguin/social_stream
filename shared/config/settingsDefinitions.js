@@ -54,7 +54,7 @@ const SETTINGS_CATEGORIES = Object.freeze({
   'opened_in_new_tab': { label: "Opened in new tab", order: 140 },
   'opened_in_new_window': { label: "Opened in new window", order: 141 },
   'custom': { label: "Custom", order: 142 },
-  'hide_your_links': { label: "Hide your links", order: 151 },
+  'hide_your_links': { label: "Link privacy", order: 151 },
   'miscellaneous': { label: "Miscellaneous", order: 9999 },
 });
 
@@ -892,7 +892,12 @@ const SETTINGS_DEFINITIONS = Object.freeze({
   "hideyourlinks": {
     type: "boolean",
     category: "hide_your_links",
-    description: "Hide the links for each page so it can't be seen on stream."
+    description: "Hide the full overlay URLs in this menu."
+  },
+  "showsessiondetails": {
+    type: "boolean",
+    category: "hide_your_links",
+    description: "Show the session ID and password in settings and the ID in Status and Logs."
   },
   "highlightHostMentions": {
     type: "boolean",

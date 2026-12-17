@@ -84,7 +84,7 @@
     h2 { margin: 0 0 10px; font-size: 1.2rem; letter-spacing: -0.01em; }
     label { display: flex; gap: 8px; align-items: center; font-weight: 600; margin-bottom: 6px; }
     .hint { color: var(--muted); font-size: 0.95rem; margin: 4px 0 12px; }
-    input[type="text"],
+    input[type="text"], input[type="password"],
     input[type="url"] {
       width: 100%;
       padding: 11px 12px;
@@ -162,6 +162,7 @@
   <link rel="stylesheet" href="websocket-responsive.css">
     <link rel="stylesheet" href="../../shared/compact-source-layout.css?v=20260916-setup">
     <script src="../../shared/utils/compactSourceLayout.js?v=20260916-setup" defer></script>
+    <script defer src="../../shared/utils/linkPrivacy.js?v=privacy2"></script>
 </head>
 <body data-compact-source="streamlabs">
   <div class="page">
@@ -193,7 +194,7 @@
       <section class="panel">
         <h2>Socket setup</h2>
         <label for="socket-token">Socket API token</label>
-        <input id="socket-token" type="text" autocomplete="off" spellcheck="false" placeholder="sl-XXXXXXXXXXXXXXXXXXXXXXXXXXXX">
+        <input id="socket-token" type="password" data-private-copy autocomplete="off" spellcheck="false" placeholder="sl-XXXXXXXXXXXXXXXXXXXXXXXXXXXX">
         <div class="hint">Find this under Streamlabs Dashboard → Settings → API Settings → API Tokens → Socket API Token.</div>
 
         <div class="toggles">
@@ -204,7 +205,7 @@
 
         <div id="webhook-block" class="hidden">
           <label for="webhook-url">Webhook URL</label>
-          <input id="webhook-url" type="url" placeholder="https://example.com/streamlabs-hook">
+          <input id="webhook-url" type="password" data-private-copy autocomplete="off" placeholder="https://example.com/streamlabs-hook">
           <div class="hint">Receives normalized Streamlabs events.</div>
         </div>
       </section>

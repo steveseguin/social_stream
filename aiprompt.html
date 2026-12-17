@@ -1376,6 +1376,8 @@
 </body>
 </html></textarea>
 
+	<link rel="stylesheet" href="./shared/utils/linkPrivacy.css?v=privacy2">
+	<script src="./shared/utils/linkPrivacy.js?v=privacy3"></script>
 	<script src="./shared/aiPrompt/overlayStore.js"></script>
 	<script src="./libs/objects.js"></script>
 	<script src="./shared/utils/chatHtml.js"></script>
@@ -2586,14 +2588,14 @@
 			bridgeFrame.onload = function () {
 				bridgeReady = true;
 				requestOverlayPackage();
-				setStatus("Connected to session " + bridgeRoomID + ". LLM provider + Private Chat Bot option must be enabled in SSN.", "ok");
+				setStatus("Connected to session. LLM provider + Private Chat Bot option must be enabled in SSN.", "ok");
 			};
 			bridgeFrame.src = "https://vdo.socialstream.ninja/?ln&password=" + encodeURIComponent(bridgePassword) +
 				"&salt=vdo.ninja&label=aiprompt&view=" + encodeURIComponent(bridgeRoomID) +
 				"&scene&novideo&noaudio&cleanoutput&room=" + encodeURIComponent(bridgeRoomID);
 			bridgeFrame.style.cssText = "width:0;height:0;position:fixed;left:-100px;top:-100px;";
 			document.body.appendChild(bridgeFrame);
-			setStatus("Connecting to session " + bridgeRoomID + "...", "warn");
+			setStatus("Connecting to session...", "warn");
 		}
 
 		function postBridgeOverlayPayload(payload, messageType) {
@@ -3208,15 +3210,15 @@
 			syncFormToPage();
 			saveState();
 			var url = buildOverlayUrl();
+			function selectLink() {
+				setStatus("Copy the selected overlay link.", "warn");
+				SSNLinkPrivacy.selectForCopy(connectionStatus, url);
+			}
 			if (navigator.clipboard && navigator.clipboard.writeText) {
 				navigator.clipboard.writeText(url).then(function () {
-					setStatus("Overlay URL copied: " + url, "ok");
-				}, function () {
-					prompt("Copy this overlay URL:", url);
-				});
-			} else {
-				prompt("Copy this overlay URL:", url);
-			}
+					setStatus("Overlay URL copied.", "ok");
+				}, selectLink);
+			} else selectLink();
 		}
 
 		function openOverlay() {

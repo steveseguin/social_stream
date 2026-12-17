@@ -2,15 +2,16 @@
 
 // The model remains a separate, unchanged CC BY-SA 3.0 asset.
 // Runtime and model attribution: ../../thirdparty/fasttext/NOTICE.txt.
-importScripts('../utils/hostedAssets.js');
+var workerURL = self.ssnWorkerURL || self.location.href;
+importScripts(new URL('../utils/hostedAssets.js', workerURL).href);
 var classifier = null;
 var loading = null;
 
 function loadLanguageClassifier() {
     if (!loading) {
         loading = (async function () {
-            importScripts('../../thirdparty/fasttext/fasttext.js');
-            var base = new URL('../../thirdparty/fasttext/', self.location.href).href;
+            var base = new URL('../../thirdparty/fasttext/', workerURL).href;
+            importScripts(base + 'fasttext.js');
             var loaded = await Promise.all([
                 FastTextModule({ locateFile: function (file) { return base + file; } }),
                 fetch(self.SSNHostedAssetURL('lid.176.ftz', base)).then(function (response) {

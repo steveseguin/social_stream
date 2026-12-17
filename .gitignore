@@ -117,6 +117,8 @@ scripts/*
 !scripts/seo-pages.json
 !scripts/README-seo.md
 !scripts/build-public-shop.py
+!scripts/publish-pages-assets.py
+!scripts/ssn-pages-assets.mjs
 !scripts/commerce-obs-smoke.cjs
 !scripts/commerce-printer-live.cjs
 !scripts/playwright-tikfinity-emotes-ssapp-e2e.cjs

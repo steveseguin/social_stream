@@ -727,13 +727,14 @@ Category key: `custom`. Settings: 18.
 | `custom9_url` | text | URL opened when the Custom 9 quick-launch button is clicked. |
 | `custom9_url_newwindow` | boolean | When enabled, open custom URL 9 on new window. |
 
-## Hide your links
+## Link privacy
 
-Category key: `hide_your_links`. Settings: 1.
+Category key: `hide_your_links`. Settings: 2.
 
 | Key | Type | Short Description |
 | --- | --- | --- |
-| `hideyourlinks` | boolean | Hide the links for each page so it can't be seen on stream. |
+| `hideyourlinks` | boolean | Hide the full overlay URLs in this menu. |
+| `showsessiondetails` | boolean | Show the session ID and password in settings and the ID in Status and Logs. |
 
 ## Miscellaneous
 

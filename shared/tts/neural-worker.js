@@ -52,35 +52,60 @@ async function runtime(file) {
     return response.arrayBuffer();
 }
 
-async function asset(url, progress) {
+async function asset(url, progress, loading) {
+    // A proxy can return an error page with HTTP 200. Older caches may
+    // already contain one, including entries saved without response headers.
+    function usable(bytes) {
+        if (!bytes.byteLength) return false;
+        const prefix = new Uint8Array(bytes, 0, Math.min(128, bytes.byteLength));
+        return !/^\s*<(?:!doctype\s+html|html|head|body)\b/i.test(new TextDecoder().decode(prefix));
+    }
+    function read(response) {
+        if (!loading || !response.body) return response.arrayBuffer();
+        const stream = response.body.pipeThrough(new TransformStream({
+            transform(chunk, controller) {
+                loading.lastRead = performance.now();
+                controller.enqueue(chunk);
+            }
+        }), { signal: loading.signal });
+        return new Response(stream).arrayBuffer();
+    }
     let cache;
     try {
         cache = await caches.open('ssn-neural-tts-v1');
         const stored = await cache.match(url);
-        if (stored) return stored.arrayBuffer();
-    } catch (_) {}
+        if (stored) {
+            const bytes = await read(stored);
+            if (usable(bytes)) return bytes;
+        }
+    } catch (error) {
+        if (loading?.signal.aborted) throw error;
+    }
     progress({ message: 'Downloading speech model or voice…' });
     let response;
     for (let attempt = 0; attempt < 2; attempt++) {
         try {
-            response = await fetch(url);
+            response = await fetch(url, loading && { signal: loading.signal });
             if (response.ok || response.status < 500) break;
         } catch (error) {
+            if (loading?.signal.aborted) throw error;
             if (attempt) throw new Error('Speech download failed. Check the connection and try again.');
         }
         if (!attempt) await new Promise(resolve => setTimeout(resolve, 350));
     }
     if (!response.ok) throw new Error('Speech download failed (' + response.status + '). Try again.');
-    if (cache && self.location.protocol === 'file:' && String(url).startsWith('https://')) {
-        // Electron can reject a cloned network stream for a large model.
-        // Cache the completed bytes without holding up the inference reader.
-        const bytes = await response.arrayBuffer();
-        cache.put(url, new Response(bytes)).catch(() => {});
-        return bytes;
+    // Electron and OBS Browser Source can reject a large network stream.
+    // Elsewhere keep writing concurrently with the inference reader.
+    const buffered = String(url).startsWith('https://') &&
+        (self.location.protocol === 'file:' || /\bOBS\//i.test(self.navigator?.userAgent));
+    const saving = cache && !buffered && cache.put(url, response.clone()).catch(() => {});
+    const bytes = await read(response);
+    if (!usable(bytes)) {
+        if (saving) await saving.then(() => cache.delete(url)).catch(() => {});
+        throw new Error('Speech download was empty or returned a web page. Check the connection and try again.');
     }
-    // Cache concurrently with the reader; a full or unavailable cache cannot prevent speech.
-    if (cache) cache.put(url, response.clone()).catch(() => {});
-    return response.arrayBuffer();
+    if (cache && buffered) cache.put(url, new Response(bytes)).catch(() => {});
+    return bytes;
 }
 
 // The CPU build skips the GPU bridge and loads one smaller WASM binary.
@@ -221,24 +246,67 @@ async function uploadWeights(model, bytes, offset) {
     return current;
 }
 
+// Keep the first reader's turn while bytes are arriving. After a stall,
+// watch for a replacement dock without blocking it from taking over.
+async function readDesktopWeights(model, loadId, getBytes) {
+    const controller = new AbortController();
+    const loading = { signal: controller.signal, lastRead: performance.now() };
+    let busy = false;
+    const timer = setInterval(async () => {
+        if (busy) return;
+        busy = true;
+        const stalled = performance.now() - loading.lastRead > 8000;
+        const status = await desktopRequest({ model, loadId, stalled });
+        if (status?.pending || status?.ready) controller.abort(status);
+        busy = false;
+    }, 400);
+    try {
+        const bytes = await getBytes(loading);
+        // Another dock might have finished between the last poll and this read.
+        return { bytes, status: await desktopRequest({ model, loadId }) };
+    } catch (error) {
+        if (loading.signal.aborted) return { status: loading.signal.reason };
+        // Release the failed read. A waiting dock can still supply this line.
+        clearInterval(timer);
+        let status = await desktopRequest({ model, loadId, stalled: true });
+        if (status?.loadId === loadId) {
+            await new Promise(resolve => setTimeout(resolve, 1000));
+            status = await desktopRequest({ model, stalled: true });
+        }
+        if (status?.pending || status?.ready) return { status, error };
+        throw error;
+    } finally {
+        clearInterval(timer);
+    }
+}
+
 async function desktopSession(model, getBytes, backend, createLocal, cpu) {
     async function prepare(status) {
         // A second dock opening the same voice can join an in-progress
         // transfer without reading another copy of the weights into memory.
-        const deadline = performance.now() + 15000;
+        let lastProgress = performance.now();
         let offset = -1;
+        let readError;
         while (Number.isSafeInteger(status?.offset)) {
             if (status.pending) {
-                if (performance.now() >= deadline) return false;
-                await new Promise(resolve => setTimeout(resolve, 75));
-                status = await desktopRequest({ model });
+                if (status.reading) lastProgress = performance.now();
+                if (performance.now() - lastProgress >= 15000) break;
+                await new Promise(resolve => setTimeout(resolve, status.reading ? 250 : 75));
+                status = await desktopRequest(readError ? { model, stalled: true } : { model });
                 continue;
             }
-            const bytes = await getBytes();
+            let bytes;
+            if (status.loadId) {
+                ({ bytes, status, error: readError } = await readDesktopWeights(model, status.loadId, getBytes));
+                // Time spent reading our own file doesn't count against a replacement reader.
+                lastProgress = performance.now();
+                if (!Number.isSafeInteger(status?.offset) || status.pending) continue;
+            } else bytes = await getBytes();
             if (status.offset <= offset || status.offset >= bytes.byteLength) return false;
             offset = status.offset;
             status = await uploadWeights(model, bytes, offset);
         }
+        if (readError && !status?.ready) throw readError;
         return status?.ready && status.threads;
     }
     cpu.nativeThreads = await prepare(await desktopRequest({ model })) || 0;
@@ -303,8 +371,8 @@ async function createSession(source, provider, cpuModel, backend = ort, preferNa
     // Some adapters supply their pinned digest up front. Others pass final
     // graph bytes, including any compatibility edits.
     let bytes = source.load ? null : source, digest;
-    async function getBytes() {
-        if (!bytes) bytes = await source.load();
+    async function getBytes(loading) {
+        if (!bytes) bytes = await source.load(loading);
         return bytes;
     }
     async function checksum() {
@@ -335,16 +403,16 @@ async function createSession(source, provider, cpuModel, backend = ort, preferNa
         }
         await getBytes();
         if (provider === 'wasm' && !cpuRuntime) backend = await inferenceRuntime(false);
-        // Pico has a separate pinned graph per language. Keep Mini's much
-        // larger browser graph unchanged to avoid a second full model copy.
+        // Pico has a separate pinned graph per language. On the selected
+        // WebGPU adapters Kokoro's integer convolutions also run on CPU.
         const pico = cpuModel === 'kittenpico';
-        const expected = pico ? source.digest : cpuModels[cpuModel];
-        if (provider !== 'wasm' || !expected || await checksum() !== expected) {
+        const expected = pico || cpuModel === 'paradee' ? source.digest : cpuModels[cpuModel];
+        if ((provider !== 'wasm' && cpuModel !== 'kokoro') || !expected || await checksum() !== expected) {
             return backend.InferenceSession.create(bytes, settings);
         }
         try {
             const { optimizeSpeechGraph } = await import('./cpu-graph.js');
-            const graph = optimizeSpeechGraph(new Uint8Array(bytes), pico ? 'kitten2' : undefined);
+            const graph = optimizeSpeechGraph(new Uint8Array(bytes), pico ? 'kitten2' : cpuModel);
             return await backend.InferenceSession.create(graph, settings);
         } catch (error) {
             console.warn('[TTS] Falling back to the original speech graph:', error.message);
@@ -353,7 +421,32 @@ async function createSession(source, provider, cpuModel, backend = ort, preferNa
     }
 }
 
-async function openCompactVoice(options, provider, alternate) {
+// Load the optional graph helper alongside the weights. Keep the original
+// session settings and bytes available if the optimized graph is rejected.
+function browserGraph(backend, engine, provider) {
+    const helper = import('./browser-graph.js').catch(() => null);
+    return async (buffer, settings) => {
+        const gpu = provider !== 'wasm';
+        let graph;
+        try {
+            const module = await helper;
+            if (module) graph = await module.prepareBrowserGraph(buffer, engine, gpu);
+            if (graph) {
+                const options = gpu ? { ...settings, executionProviders: [
+                    { ...provider, forceCpuNodeNames: [...provider.forceCpuNodeNames, 'ssn_zero'] },
+                    ...settings.executionProviders.slice(1)
+                ] } : settings;
+                return await backend.InferenceSession.create(graph.data, options);
+            }
+        } catch (error) {
+            if (graph) graph.undo();
+            console.warn('[TTS] Using the original speech graph:', error.message);
+        }
+        return backend.InferenceSession.create(buffer, settings);
+    };
+}
+
+async function openCompactVoice(options, provider, alternate, optimizeMini = false) {
     const { engine } = options;
     async function open() {
         const onnx = !['mesm', 'phonon', 'sano'].includes(engine);
@@ -361,7 +454,8 @@ async function openCompactVoice(options, provider, alternate) {
             import('./compact-engines.js'), onnx ? inferenceRuntime(provider !== 'wasm', options.nativeCpu) : null
         ]);
         const create = alternate ? source => createSession(source, 'wasm', engine, backend, false, alternate) : createSession;
-        return loadCompactVoice(options, url => asset(url, reportProgress), runtime, kokoroBase, multilingualPhonemes, backend, provider, create);
+        return loadCompactVoice(options, url => asset(url, reportProgress), runtime, kokoroBase, multilingualPhonemes, backend, provider, create,
+            optimizeMini ? browserGraph(backend, engine, provider) : undefined);
     }
     // Piper and automatic Swahili need eSpeak. Start the independent model
     // transfer immediately, but don't orphan a session if pronunciation fails.
@@ -409,6 +503,13 @@ async function initialize(options, progress, recovery) {
         if (requestedDevice !== 'wasm' && !(options.mac && requestedDevice === 'auto')) {
             try { adapter = navigator.gpu && await navigator.gpu.requestAdapter(); } catch (_) {}
         }
+        // Software WebGPU can stall the first utterance under encoder load.
+        // Leave explicit GPU selection alone, including precision requirements.
+        if (requestedDevice === 'auto' && adapter &&
+            (adapter.info?.isFallbackAdapter || adapter.isFallbackAdapter ||
+             /swiftshader|llvmpipe|lavapipe/i.test(adapter.info?.architecture || ''))) {
+            adapter = null;
+        }
         if (requestedDevice === 'webgpu' && !adapter) throw new Error('GPU speech is unavailable. Choose Automatic or CPU.');
         if (adapter && /^Win/.test(navigator.platform)) {
             const { vendor, architecture } = adapter.info || {};
@@ -442,15 +543,40 @@ async function initialize(options, progress, recovery) {
     }
     const provider = () => {
         if (device !== 'webgpu' || !(rdna4 || xeLpg || turing)) return device;
+        if (options.engine === 'melo') {
+            // All three pinned Melo graphs use the same masks for NonZero.
+            // Transfer each boolean mask once and build its other views on CPU.
+            const forceCpuNodeNames = [];
+            for (const flow of [7, 5, 3]) {
+                const prefix = '/sdp/flows.' + flow + '/';
+                forceCpuNodeNames.push(prefix + 'Not', prefix + 'Expand_28', prefix + 'Expand_29');
+            }
+            return { name: 'webgpu', forceCpuNodeNames };
+        }
         const mini = options.engine === 'kittenmini';
         if (!mini && !(options.engine === 'kokoro' && dtype === 'fp32')) return device;
         const forceCpuNodeNames = (mini ? miniLstm : kokoroLstm).slice();
+        // Kitten 2 Mini builds frame indices from rounded durations. Keep
+        // this integer work together to avoid two extra GPU readbacks.
+        if (mini && (turing || rdna4)) {
+            forceCpuNodeNames.push('/Clip', '/Cast', '/LessOrEqual', '/Cast_2', '/ReduceSum_1');
+        }
+        // Keep the rounded duration indices and the 20-element window mask
+        // with their CPU consumers. This avoids two GPU readbacks per section.
+        if (!mini && (turing || rdna4)) {
+            forceCpuNodeNames.push('/encoder/Clip', '/encoder/Cast',
+                '/decoder/decoder/generator/istft/stft/Slice_1', '/decoder/decoder/generator/istft/stft/Greater');
+        }
         // RDNA 4 also needs this upsampler on CPU to avoid finite noise, even in FP32.
         if (rdna4) forceCpuNodeNames.push(mini ? '/ups.1/ConvTranspose' : '/decoder/decoder/generator/ups.1/ConvTranspose');
         return { name: 'webgpu', forceCpuNodeNames };
     };
     if (compact) {
-        const load = () => openCompactVoice(options, provider());
+        const load = () => {
+            const optimizeMini = options.engine === 'kittenmini' && (device === 'webgpu' ?
+                rdna4 || turing : !options.nativeCpu && /^Win/.test(navigator.platform) && cpuThreads === 1);
+            return openCompactVoice(options, provider(), undefined, optimizeMini);
+        };
         try { session = await load(); }
         catch (error) {
             if (device !== 'webgpu' || options.device !== 'auto') throw error;
@@ -473,9 +599,18 @@ async function initialize(options, progress, recovery) {
             // Native Melo only needs tensor constructors. Defer loading
             // the GPU runtime binary until the browser actually needs it.
             const backend = preferNative ? gpuRuntime : await inferenceRuntime(device === 'webgpu', melo);
+            const target = melo ? provider() : device;
             const create = melo && options.nativeCpu && (preferNative || device === 'wasm') ?
-                source => createSession(source, device, 'melo', backend, preferNative) : undefined;
-            return factory(backend, voice, device, url => asset(url, reportProgress), create);
+                source => createSession(source, target, 'melo', backend, preferNative) : undefined;
+            const download = url => asset(url, reportProgress);
+            if (melo) {
+                const createLocal = !create && target.name === 'webgpu' ?
+                    browserGraph(backend, 'melo', target) : undefined;
+                return factory(backend, voice, target, download, create, createLocal);
+            }
+            const optimizeEstimator = device === 'webgpu' ? rdna4 || xeLpg || turing :
+                /^Win/.test(navigator.platform) && cpuThreads === 1;
+            return factory(backend, voice, target, download, optimizeEstimator);
         };
         try { session = await load(); }
         catch (error) {
@@ -502,13 +637,17 @@ async function initialize(options, progress, recovery) {
         }
         const load = async () => {
             const name = dtype === 'fp32' ? 'model.onnx' : dtype === 'fp16' ? 'model_fp16.onnx' : 'model_quantized.onnx';
-            const weights = () => asset(kokoroBase + 'onnx/' + name, reportProgress);
+            const weights = loading => asset(kokoroBase + 'onnx/' + name, reportProgress, loading);
             const [backend, bytes] = await Promise.all([
                 inferenceRuntime(device === 'webgpu', true),
                 device === 'wasm' && activeRequest.nativeCpu ? { digest: kokoroDigests[dtype], load: weights } : weights()
             ]);
             ort = backend;
-            return createSession(bytes, provider(), dtype === 'q8' ? 'kokoro' : 'full');
+            // Keep WebGPU as the provider. Only specialize the CPU portion
+            // of Compact on adapters tested with the same integer kernels.
+            const cpuModel = dtype === 'q8' ? 'kokoro' : 'full';
+            const useCpuGraph = device === 'wasm' || (dtype === 'q8' && (turing || xeLpg));
+            return createSession(bytes, provider(), useCpuGraph ? cpuModel : null);
         };
         const openGraph = async () => {
             try { return await load(); }
@@ -564,7 +703,16 @@ async function loadLanguageModule() {
         languageModule = await createPiperPhonemize({
             locateFile: name => self.SSNHostedAssetURL('../../thirdparty/piper/' + name, import.meta.url),
             print: line => { if (languageResult) languageResult(line); },
-            printErr: line => console.warn(line)
+            printErr: line => {
+                // When the default vocabulary lacks a symbol (e.g. Sinhala ⁿ),
+                // Piper sends the full phonemes here instead of stdout. The
+                // selected voice supplies its own mapping in compact-engines.
+                if (languageResult && typeof line === 'string' && line.startsWith('Missing phoneme: ')) {
+                    const start = line.indexOf('{"phoneme_ids":');
+                    if (start >= 0) return languageResult(line.slice(start));
+                }
+                console.warn(line);
+            }
         });
     }
 }
@@ -613,22 +761,30 @@ function readPhonemes(text, language) {
     });
 }
 
-function prepareAudio(samples, gpu, limitPeak) {
-    // A tight loop avoids a callback for every sample on the real-time path.
+function prepareAudio(samples, gpu, limitPeak, phonon) {
+    // Scan four samples at a time. Math.max propagates NaN, so the
+    // final peak check catches both invalid samples and GPU spikes.
     if (samples.length) {
-        let i = 0, peak = 0;
-        // Invalid GPU output can include isolated spikes tens of times above full scale.
-        for (; i < samples.length; i++) {
-            const value = Math.abs(samples[i]);
-            if (!Number.isFinite(value) || (gpu && value >= 4)) break;
-            if (limitPeak && value > peak) peak = value;
+        let peak = 0, i = 0;
+        for (; i + 3 < samples.length; i += 4) {
+            peak = Math.max(peak, Math.abs(samples[i]), Math.abs(samples[i + 1]),
+                Math.abs(samples[i + 2]), Math.abs(samples[i + 3]));
         }
-        if (i === samples.length) {
-            // Only limit engines that emit a whole phrase at once, preserving
-            // its dynamics in both streaming and WAV playback.
-            if (peak > 1) {
+        for (; i < samples.length; i++) peak = Math.max(peak, Math.abs(samples[i]));
+        if (peak < (gpu ? 4 : Infinity)) {
+            // Use one gain for a whole phrase, preserving its dynamics.
+            if (limitPeak && peak > 1) {
                 const gain = 0.98 / peak;
                 for (let j = 0; j < samples.length; j++) samples[j] *= gain;
+            } else if (phonon && peak > 0.98) {
+                // Phonon streams continuous 80 ms blocks. A separate gain per
+                // block would cause jumps. Round off just the highest peaks.
+                for (let j = 0; j < samples.length; j++) {
+                    const magnitude = Math.abs(samples[j]);
+                    if (magnitude > 0.98) {
+                        samples[j] = Math.sign(samples[j]) * (0.98 + 0.019 * Math.tanh((magnitude - 0.98) / 0.019));
+                    }
+                }
             }
             return;
         }
@@ -788,7 +944,7 @@ self.onmessage = async function(event) {
         const emit = samples => {
             if (activeRequest.cancelled) throw new Error('Speech cancelled.');
             if (device !== 'webgpu' || session.speak) {
-                prepareAudio(samples, !alternate && device === 'webgpu', limitPeak);
+                prepareAudio(samples, !alternate && device === 'webgpu', limitPeak, engine === 'phonon');
             }
             samplesOut += samples.length;
             if (!alternate && options.engine === 'supertonic') session.warmedUp = true;

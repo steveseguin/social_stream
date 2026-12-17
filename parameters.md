@@ -176,8 +176,8 @@ https://socialstream.ninja/dock.html?session=xxxxxxxxx&urlparameter=value
 | `shortlink` | boolean | Shortens displayed links |
 | `onlytwitch` | boolean | Shows only Twitch messages |
 | `hidetwitch` | boolean | Hides Twitch messages |
-| `hidefrom` or `exclude` | comma-separated strings | List of usernames to hide messages from |
-| `onlyfrom` or `fromonly` | comma-separated strings | List of usernames to exclusively show |
+| `hidefrom` or `exclude` | comma-separated strings | Platforms to hide, e.g. `twitch,kick` |
+| `onlyfrom` or `fromonly` | comma-separated strings | Show only these platforms, e.g. `twitch,youtube` |
 | `badkarma` | 0.0-1.0 | Filters messages based on sentiment score |
 | `showonlymods` | boolean | Shows messages from moderators only |
 | `showonlyvips` | boolean | Shows messages from VIPs only |
@@ -424,6 +424,21 @@ In Dock settings → Message Mechanics, enable **Louder built-in beep** and use 
 | `notobs` | boolean | Disables OBS studio detection |
 | `filtertid` | comma-separated numbers | Filter by thread IDs |
 | `branded` | boolean | Shows channel icon |
+
+## Pre-styled chat overlays
+
+Append filters to each OBS Browser Source URL you want to change. For example, `&filterevents=reward&hidecommands` hides channel point redeems and chat commands on that overlay.
+
+| Parameter | Values | Description |
+|-----------|--------|-------------|
+| `filterevents` | comma-separated names or keywords | Hides events by exact event name or text within the event, ignoring case. Example `reward,watch_streak` |
+| `hideallevents` or `hideevents` | boolean | Hides all event rows |
+| `hideeventsfrom` | comma-separated platforms | Hides events from the listed platforms while keeping their chat |
+| `showonlyevents` | boolean | Shows event rows only |
+| `hidecommands` | boolean | Hides messages starting with ! |
+| `hidebots` | boolean | Hides messages from identified bots |
+| `onlyfrom` or `onlytype` | comma-separated platforms | Shows only the listed platforms, e.g. `twitch,youtube` |
+| `hidefrom` or `hidetype` | comma-separated platforms | Hides chat and events from the listed platforms |
 
 ## Viewer Count & Chat Activity (`hype.html`)
 

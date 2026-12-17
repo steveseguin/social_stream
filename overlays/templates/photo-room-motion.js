@@ -178,34 +178,34 @@
 	}
 
 	// ---------------------------------------------------------------- firelight on the room
-	// A white picture of where the fire's light falls, given the fire's colour once. Only how strongly it shows
-	// changes after that, which the browser can do without painting anything again.
-	function firelight(matte, color, x, y, w, h, levels, seconds) {
-		return '<g data-over="glow" data-matte="' + matte + '" data-color="' + color + '" data-box="' + [x, y, w, h].join(" ") + '" data-levels="' + levels.join(" ") + '" data-seconds="' + seconds + '"></g>';
-	}
-	function glowLayer(host, mark) {
-		var box = mark.getAttribute("data-box").split(" ").map(Number), levels = mark.getAttribute("data-levels").split(" ").map(Number);
-		var seconds = +mark.getAttribute("data-seconds"), color = mark.getAttribute("data-color"), matte = new Image(), shown = -1;
-		function paint() {
-			var cv = layer.canvas, g = cv.getContext("2d"), kx, ky;
-			if (!matte.naturalWidth) { return; }
-			kx = matte.naturalWidth / 1600; ky = matte.naturalHeight / 900;
-			g.globalCompositeOperation = "source-over"; g.clearRect(0, 0, cv.width, cv.height);
-			g.drawImage(matte, box[0] * kx, box[1] * ky, box[2] * kx, box[3] * ky, 0, 0, cv.width, cv.height);
-			g.globalCompositeOperation = "source-in"; g.fillStyle = color; g.fillRect(0, 0, cv.width, cv.height);
-		}
-		// The light is soft: half the picture's detail is plenty, and leaves less to blend.
-		var layer = overPicture(host, mark, box, .5, paint);
-		layer.canvas.style.opacity = "0";
+	// Use the glow recorded with the flames to light the stone and nearby objects.
+	// Cut the old flame silhouettes out of the matte inside the firebox.
+	function firesideLight(host, mark) {
+		var matte = new Image(), mask, g, box = [0, 340, 945, 560], scale = .4;
+		var layer = overPicture(host, mark, box, scale, function () {
+			g = layer.canvas.getContext("2d");
+		});
+		layer.canvas.style.mixBlendMode = "screen";
+		layer.canvas.style.opacity = ".38";
 		layer.fit();
-		matte.onload = paint;
-		matte.src = mark.getAttribute("data-matte");
+		matte.onload = function () {
+			mask = SSO.kit.bake(box[2] * scale, box[3] * scale, function (d) {
+				d.scale(scale, scale);
+				d.translate(-box[0], -box[1]);
+				d.drawImage(matte, 0, 0, 1600, 900);
+				d.clearRect(230, 415, 278, 209);
+			});
+		};
+		matte.src = "photos/fireside-glow.webp";
 		return {
-			node: layer.canvas, stop: layer.stop,
-			frame: function (t) {
-				var level = between(levels, (t / seconds) % 1);
-				if (Math.abs(level - shown) < .004) { return; }
-				shown = level; layer.canvas.style.opacity = level.toFixed(3);
+			stop: layer.stop,
+			frame: function (video) {
+				if (!mask || !g) { return; }
+				var w = g.canvas.width, h = g.canvas.height;
+				g.globalCompositeOperation = "copy";
+				g.drawImage(video, 672, 39, 16, 12, 0, 0, w, h);
+				g.globalCompositeOperation = "destination-in";
+				g.drawImage(mask, 0, 0, w, h);
 			}
 		};
 	}
@@ -269,12 +269,18 @@
 
 	// Starts whatever the motion layers just put in `host` ask for. It all stops by itself once the layers are taken
 	// out again.
-	SSO.photoRoomLayers = function (host) {
+	SSO.photoRoomLayers = function (host, config) {
 		var layers = [], raf = 0, last = 0, shown = true, offShown = null;
+		var room = config && rooms[config.scene || config.backdrop], speed = room ? config.speed || 1 : 1;
+		var height = room && config.fireheight != null ? Number(config.fireheight) : 1;
 		Array.prototype.forEach.call(host.querySelectorAll("[data-over]"), function (mark) {
 			var kind = mark.getAttribute("data-over"), layer = null;
+			if (room && ((kind === "snow" && config.snow === false) || (kind === "hearth" && height === 0) ||
+				(kind === "bulbs" && config.treelights === "steady"))) { return; }
 			if (kind === "tick") { layer = tickLayer(mark); }
-			else if (mark.getScreenCTM) { layer = kind === "snow" ? snowLayer(host, mark) : kind === "glow" ? glowLayer(host, mark) : kind === "drift" ? driftLayer(host, mark) : null; }
+			else if (kind === "hearth") { layer = hearthLayer(host, mark, speed, height); }
+			else if (kind === "bulbs") { layer = bulbLayer(host, mark, config && config.treelights); }
+			else if (mark.getScreenCTM) { layer = kind === "snow" ? snowLayer(host, mark) : kind === "drift" ? driftLayer(host, mark) : null; }
 			if (layer) { layers.push(layer); }
 		});
 		if (!layers.length) { return; }
@@ -289,7 +295,7 @@
 			// Thirty pictures a second is plenty for drifting snow, firelight and heat.
 			if (!shown || now - last < 30) { return; }
 			last = now;
-			for (var i = 0; i < layers.length; i++) { layers[i].frame(now / 1000); }
+			for (var i = 0; i < layers.length; i++) { layers[i].frame(now / 1000 * speed); }
 		}
 		// A source that is switched off in OBS keeps running its page: rest until it is shown again.
 		offShown = SSO.obs.on("obsSourceVisibleChanged", function (d) { shown = d.visible !== false; });
@@ -386,12 +392,283 @@
 			g.globalCompositeOperation = "destination-out"; g.lineWidth = 5; g.strokeStyle = "#000"; g.stroke(new Path2D("M756 9V389M821 23V386M958 55V383M1006 66V298"));
 		}
 	};
+	// Unlike the other hearths, this photo already has flames. Use the brickwork
+	// at the right of the opening behind the moving fire, down to the log edges.
+	var firesideHearth = {
+		fire: [312, 565, 169, 154], side: [372, 571, 144, 167], gap: [376, 562, 72, 118],
+		front: [349, 585, 111, 93], strength: .68, speed: 1.08,
+		coals: [[285,603], [315,599], [348,596], [381,594], [410,588]],
+		logs: "M238 423L486 416V569L447 573Q451 544 433 547L432 535 381 522 380 551 371 554Q368 531 362 520L310 543 276 551Q270 553 278 567L261 580 241 581Z"
+	};
 	function fireside(url) {
-		var opening = "M239 518Q262 486 295 487L319 441 348 420 372 420 378 464Q411 456 428 481L464 500 470 563 451 565 442 549 414 549 418 539 381 525 373 549 361 522 290 550 276 556 272 575 250 589Z";
-		var cast = firelight("photos/fireside-glow.webp", "#ffae54", 0, 340, 945, 560, [.025, .15, .07, .11, .035, .09, .025], 2.57);
-		return snowfall("fireside-holiday") +
-			flame(url, opening, 228, 414, 249, 185, 58) + cast +
-			candle(url, 154, 179, 17) + candle(url, 636, 690, 28) + risingHeat(url, 770, 594, 43, 52, 24, 3.6);
+		var brick = '<defs><filter id="brick-edge"><feGaussianBlur stdDeviation="1.5"/></filter>' +
+			'<radialGradient id="brick-shade" cx=".44" cy=".89" r=".79"><stop stop-color="#ffce54"/><stop offset=".36" stop-color="#ff830d"/><stop offset=".72" stop-color="#802500"/><stop offset="1" stop-color="#320c00"/></radialGradient>' +
+			'<linearGradient id="brick-fade"><stop stop-color="black"/><stop offset=".20" stop-color="white"/><stop offset=".73" stop-color="white"/><stop offset="1" stop-color="black"/></linearGradient>' +
+			'<mask id="brick-mask" maskUnits="userSpaceOnUse" x="230" y="415" width="260" height="170">' +
+			'<path d="' + firesideHearth.logs + '" fill="url(#brick-fade)" filter="url(#brick-edge)"/></mask></defs>' +
+			'<g data-over="hearth" data-scene="fireside-holiday" mask="url(#brick-mask)">' +
+			'<rect x="234" y="414" width="260" height="170" fill="url(#brick-shade)"/>' +
+			'<svg x="234" y="414" width="260" height="170" viewBox="425 421 78 68" preserveAspectRatio="none" opacity=".19">' +
+			'<image href="' + url + '" width="1600" height="900" preserveAspectRatio="none"/></svg></g>';
+		return snowfall("fireside-holiday") + brick +
+			'<defs><filter id="wick-soft" x="-80%" y="-40%" width="260%" height="180%"><feGaussianBlur stdDeviation="1.05"/></filter></defs>' +
+			firesideCandle(154.5, 179, 17) + firesideCandle(568, 621, 16) + firesideCandle(635.5, 691, 31) +
+			risingHeat(url, 770, 594, 43, 52, 24, 3.6);
+	}
+
+	// The glass rims cross the flames. Leave the glass still and bend just the
+	// burning tip, with a separate rhythm for the light cast by each candle.
+	function firesideCandle(x, y, height) {
+		var phase = ' begin="-' + (x % 11 * .19).toFixed(2) + 's"';
+		var scale = height / 24;
+		return '<g transform="translate(' + x + ' ' + y + ') scale(' + Math.sqrt(scale) + ' ' + scale + ')">' +
+			'<path d="M-4 -3Q-6 -11 0 -25Q6 -11 4 -3Z" fill="#ffb342" filter="url(#wick-soft)"/>' +
+			'<g><animateTransform attributeName="transform" type="skewX" values="1;4;2;3;-6;-2;-3;2;0;1" dur="' + (1.9 + x % 5 * .17) + 's"' + phase + ' repeatCount="indefinite"/>' +
+			'<g><animateTransform attributeName="transform" type="scale" values="1 1;.95 1.1;1 1.04;1.12 .82;1 1;.97 1.06;1.02 .93;1 1" dur="' + (1.32 + x % 7 * .09) + 's"' + phase + ' repeatCount="indefinite"/>' +
+			'<path d="M0 0C-7 -2 -3 -16 0 -24C.5 -17 8 -4 0 0Z" fill="#fffff5" stroke="#fff5c7" stroke-width="1.5" filter="url(#wick-soft)"/></g></g></g>' +
+			candlelight(x, y - height * .45, height * 1.3, height * 1.5, .16);
+	}
+
+	// A few cinders carried up from different gaps, cooling before they reach the lintel.
+	function firesideSparks(g, ember, t) {
+		for (var i = 0; i < 8; i++) {
+			var age = (t + i * 1.83) % (2.7 + i * .37);
+			if (age >= 1) { continue; }
+			var x = 284 + (i * 53 % 141) + age * (13 * Math.sin(t * 5 + i) + 8 * Math.sin(t * 9));
+			var y = 547 - age * (83 + i % 4 * 10);
+			g.globalAlpha = .85 * Math.sin(age * Math.PI);
+			g.drawImage(ember, x - 3, y - 5, 6, 10);
+		}
+		g.globalAlpha = 1;
+	}
+
+	// Christmas rooms. The log silhouettes, window glass and bulbs are measured
+	// in the 1672 x 941 originals. Flame rectangles use bottom center, width and height.
+	// A third value of 1 on a bulb marks a blinking light.
+	var rooms = {
+		"yule-lodge": {
+			fire: [199, 658, 205, 208], side: [258, 683, 143, 168], gap: [189, 674, 76, 115],
+			front: [228, 679, 84, 111], strength: .64,
+			start: 0, speed: 1.21,
+			coals: [[269,705], [237,716], [169,724], [202,722]],
+			logs: "M91 473H390V709L316 688 312 644 296 641 277 644 248 638 223 636 206 634 179 629 164 627 158 638 155 656 120 657 96 677Z",
+			tree: [1220, 0, 452, 730],
+			lights: [
+				[1527,234], [1443,527], [1620,378,1], [1408,431], [1399,665,1], [1579,467,1], [1509,579,1], [1328,619,1],
+				[1559,638,1], [1558,145,1], [1343,476], [1409,275,1], [1281,666], [1603,259], [1614,597,1], [1453,353],
+				[1494,484,1], [1529,43], [1440,168,1], [1500,111,1], [1550,298,1], [1496,662,1], [1379,568,1], [1644,485,1]
+			],
+			windowBox: [565, 150, 643, 408],
+			panes: "M568 158H627V232H568Z M633 158H692V232H633Z M729 158H780V232H729Z M785 158H830V232H785Z " +
+				"M837 158H881V232H837Z M888 158H933V232H888Z M940 158H983V232H940Z M990 158H1040V232H990Z M1078 158H1135V232H1078Z M1142 158H1200V232H1142Z " +
+				"M568 251H626V369H568Z M633 251H692V369H633Z M568 376H626V477L568 482Z M633 376H692V501L642 493 633 477Z " +
+				"M731 251H1040V554H731Z M1078 251H1135V369H1078Z M1143 251H1200V369H1143Z M1078 376H1135V476H1078Z M1143 376H1200V476H1143Z M1078 484H1135V542L1128 553H1078Z M1143 484H1200V498L1151 490 1143 505Z"
+		},
+		"peppermint-morning": {
+			fire: [1457, 633, 192, 182], side: [1433, 626, 186, 176], gap: [1487, 629, 96, 134],
+			front: [1437, 638, 95, 134], strength: .88,
+			start: 3.6, flip: true, swap: true,
+			coals: [[1405,635], [1436,628], [1370,644], [1542,644], [1505,647], [1470,628], [1454,647]],
+			logs: "M1314 467H1350V407H1622V641L1545 619 1530 583 1512 582 1494 586 1476 589 1450 594 1430 596 1407 602 1398 601 1366 610 1354 628 1314 632Z",
+			tree: [0, 0, 397, 728],
+			lights: [
+				[98,52], [176,72], [106,646,1], [136,534,1], [18,288,1], [56,534,1], [84,362,1], [86,458,1],
+				[271,569,1], [21,633,1], [80,168,1], [235,490,1], [168,595,1], [106,259,1], [176,369,1], [46,226,1],
+				[324,663,1]
+			],
+			windowBox: [243, 0, 266, 430],
+			panes: "M257 0H381V93H257Z M401 0H502V94H401Z M271 133H381V224H305L279 188 304 182 307 146 271 153Z " +
+				"M401 133H502V224H401Z M315 234H381V272L355 255 307 277Z M401 234H502V311L462 297 442 274 417 279Z"
+		},
+		"noel-library": {
+			fire: [250, 718, 195, 207], side: [278, 716, 209, 186], gap: [214, 707, 91, 137],
+			front: [296, 741, 95, 143], strength: .97,
+			start: 6.1, swap: true,
+			coals: [[247,735], [329,736], [216,747], [286,728], [264,754]],
+			logs: "M120 547Q128 439 263 441Q410 440 418 551V747L368 717 354 698 324 690 302 684 280 679 262 669 252 675 247 687 220 681 197 674 176 671 169 692 145 696 120 716Z",
+			tree: [1110, 0, 508, 817],
+			lights: [
+				[1375,153], [1325,547], [1356,692], [1306,476], [1318,255], [1235,648], [1470,590], [1467,245],
+				[1394,53], [1235,484], [1382,450], [1337,335], [1403,574], [1327,615], [1272,409], [1163,617],
+				[1536,427], [1267,328], [1549,318], [1297,158], [1290,713], [1543,564], [1170,512], [1162,683]
+			]
+		},
+		"city-christmas": {
+			fire: [1516, 619, 210, 191], side: [1494, 626, 185, 166], gap: [1530, 637, 105, 155],
+			front: [1472, 616, 95, 126], strength: .94,
+			start: 10.1, flip: true,
+			coals: [[1503,630], [1537,629], [1568,639], [1461,636], [1423,629]],
+			logs: "M1334 430H1656V642L1609 616 1582 600 1556 593 1549 569 1533 570 1516 578 1480 569 1473 581 1432 579 1428 595 1396 601 1385 630 1334 643Z",
+			tree: [0, 0, 522, 665],
+			lights: [
+				[134,480], [401,363,1], [428,567], [33,416,1], [412,492,1], [478,518,1], [176,221], [296,369],
+				[156,407,1], [268,480], [277,571], [104,347,1], [175,105,1], [311,111,1], [237,191], [106,235,1],
+				[192,296], [276,36,1], [319,242], [27,329,1], [361,415,1], [340,180], [356,561,1]
+			],
+			windowBox: [540, 0, 528, 654],
+			panes: "M549 0H652V649H560L545 598Z M682 0H981V650H682Z M1010 0H1064L1046 649H1010Z"
+		}
+	};
+	SSO.christmasRooms = Object.keys(rooms);
+	SSO.blurPhotoRoom = function (host, blur) {
+		// Give the blur an overscan margin without moving the caption or OBS scale.
+		host.style.filter = "blur(" + blur / 10 + "vmin)";
+		host.style.transform = "scale(" + (1 + blur * .006) + ")";
+	};
+	function christmasRoom(name) {
+		var room = rooms[name];
+		if (room.panes) {
+			SNOW_WINDOWS[name] = {
+				box: room.windowBox,
+				paint: function (g) {
+					g.fillStyle = name === "city-christmas" ? "rgba(255,255,255,.38)" : "rgba(255,255,255,.66)";
+					g.fill(new Path2D(room.panes));
+				}
+			};
+		}
+		return function () {
+			return '<g transform="scale(' + (1600 / 1672) + ' ' + (900 / 941) + ')">' + (room.panes ? snowfall(name) : "") +
+				'<g data-over="hearth" data-scene="' + name + '"></g><g data-over="bulbs" data-scene="' + name + '"></g></g>';
+		};
+	}
+
+	function bulbLayer(host, mark, mode) {
+		var name = mark.getAttribute("data-scene"), room = rooms[name], box = room.tree, g;
+		var layer = overPicture(host, mark, box, .8, function (s) {
+			g = layer.canvas.getContext("2d");
+			g.setTransform(s, 0, 0, s, -box[0] * s, -box[1] * s);
+		});
+		layer.fit();
+		var halo = SSO.kit.glow("#ffc275", 96, .16), random = SSO.seeded(name);
+		// Hide the illuminated center of a photographed bulb when its strand switches off.
+		var dim = SSO.kit.bake(64, 64, function (d) {
+			var shade = d.createRadialGradient(32, 32, 0, 32, 32, 32);
+			shade.addColorStop(0, "rgba(45,32,13,.91)");
+			shade.addColorStop(.27, "rgba(43,28,9,.84)");
+			shade.addColorStop(.55, "rgba(35,23,8,.37)");
+			shade.addColorStop(1, "rgba(33,22,9,0)");
+			d.fillStyle = shade; d.fillRect(0, 0, 64, 64);
+		});
+		var bulbs = room.lights.map(function (p, index) {
+			return {
+				x: p[0], y: p[1], r: 22 + random() * 9, phase: random() * 6.28, rate: 1.15 + random() * 1.12,
+				blink: mode === "blink" ? index % 3 !== 0 : mode !== "twinkle" && p[2] === 1
+			};
+		});
+		return {
+			node: layer.canvas, stop: layer.stop,
+			frame: function (t) {
+				if (!g) { return; }
+				g.clearRect(box[0], box[1], box[2] + 2, box[3] + 2);
+				bulbs.forEach(function (b) {
+					var pulse = .5 + .5 * Math.cos(t * b.rate + b.phase + .63 * Math.sin(t * .67 + b.phase));
+					var r = b.r * (.77 + .23 * pulse);
+					g.globalAlpha = .03 + .8 * pulse * pulse * pulse;
+					if (b.blink) {
+						var phase = (t + b.phase) % (b.rate * 2.1);
+						var off = Math.max(0, Math.min(1, phase / .12, (.94 - phase) / .17));
+						if (off) {
+							g.globalAlpha = off;
+							g.drawImage(dim, b.x - 16, b.y - 16, 32, 32);
+						}
+						g.globalAlpha = (1 - off) * (.69 + .29 * pulse);
+						r *= 1.18;
+					}
+					g.drawImage(halo, b.x - r, b.y - r, 2 * r, 2 * r);
+				});
+			}
+		};
+	}
+
+	// One silent loop holds the two rear flames and two smaller flames for the
+	// gaps in the logs. The glow for the wood and brick sits above the small flames.
+	// Adapted from Pixabay footage on Pexels
+	// https://www.pexels.com/video/campfire-at-night-855587/
+	// https://www.pexels.com/video/fireplace-855381/
+	function hearthLayer(host, mark, speed, height) {
+		var name = mark.getAttribute("data-scene");
+		var room = name === "fireside-holiday" ? firesideHearth : rooms[name], fire = room.fire, front = room.front;
+		var cx = fire[0], base = fire[1];
+		var x = Math.max(0, cx - 270), y = base - Math.ceil(Math.max(218, fire[3] * Math.max(1, height) + 40));
+		var box = [x, y, Math.min(1672 - x, cx + 270 - x), Math.min(941 - y, base + 192 - y)], g;
+		var layer = overPicture(host, mark, box, 1.25, function (s) {
+			g = layer.canvas.getContext("2d");
+			g.setTransform(s, 0, 0, s, -x * s, -y * s);
+		});
+		layer.canvas.style.mixBlendMode = "screen";
+		layer.fit();
+		var behindLogs = SSO.kit.bake(box[2], box[3], function (d) {
+			d.translate(-x, -y);
+			d.filter = "blur(1.4px)";
+			d.fill(new Path2D(room.logs));
+		});
+		var ember = SSO.kit.glow("#ff6419", 64, .18);
+		var light = room === firesideHearth ? firesideLight(host, mark) : null;
+		// Keep the original fire visible until the first decoded frame is ready.
+		if (light) {
+			mark.style.opacity = layer.canvas.style.opacity = "0";
+			mark.style.transition = layer.canvas.style.transition = "opacity .3s";
+		}
+		var video = document.createElement("video"), visible = true;
+		video.defaultPlaybackRate = (room.speed || 1) * speed;
+		video.loop = true; video.muted = true; video.playsInline = true;
+		function sync() {
+			if (!visible || document.hidden) { video.pause(); return; }
+			if (video.hasAttribute("src")) {
+				var play = video.play();
+				if (play) { play.catch(function () {}); }
+			}
+		}
+		if (room.start) { video.onloadedmetadata = function () { video.currentTime = room.start; }; }
+		var release = window.loadSceneClip(video, "photos/layers/log-fire.mp4", sync);
+		document.addEventListener("visibilitychange", sync);
+		var off = SSO.obs.on("obsSourceVisibleChanged", function (d) { visible = d.visible !== false; sync(); });
+		function stop() {
+			layer.stop();
+			if (light) { light.stop(); }
+			off(); document.removeEventListener("visibilitychange", sync);
+			video.onloadedmetadata = null;
+			video.pause(); release(); video.removeAttribute("src"); video.load();
+		}
+		function flame(rect, sx, sy, sw, sh, mirror, opacity) {
+			g.save();
+			g.translate(rect[0], rect[1]);
+			if (mirror) { g.scale(-1, 1); }
+			g.globalAlpha = opacity;
+			var h = rect[3] * height;
+			g.drawImage(video, sx, sy, sw, sh, -rect[2] / 2, -h, rect[2], h);
+			g.restore();
+		}
+		return {
+			node: layer.canvas, stop: stop,
+			frame: function (t) {
+				if (!g || video.readyState < 2 || video.seeking) { return; }
+				g.clearRect(x, y, box[2] + 2, box[3] + 2);
+				g.globalCompositeOperation = "screen";
+				flame(fire, room.swap ? 256 : 0, 0, 256, 288, room.flip, room.swap ? .85 : .97);
+				flame(room.side, room.swap ? 0 : 256, 0, 256, 288, !room.flip, room.swap ? .9 : .77);
+				if (light) {
+					if (mark.style.opacity === "0") { mark.style.opacity = layer.canvas.style.opacity = "1"; }
+					light.frame(video);
+					firesideSparks(g, ember, t);
+				}
+				g.globalCompositeOperation = "destination-in";
+				g.drawImage(behindLogs, x, y);
+				g.globalCompositeOperation = "screen";
+				flame(room.gap, 512, 96, 96, 192, room.flip, .95);
+				flame(front, 608, 96, 144, 192, !room.flip, room.strength);
+				g.globalAlpha = .4;
+				g.drawImage(video, 608, 0, 144, 96, front[0] - 104, front[1] - 79, 208, 94);
+				g.globalAlpha = .58;
+				g.drawImage(video, 512, 0, 96, 96, cx - 253, base - 218, 506, 389);
+				for (var i = 0; i < room.coals.length; i++) {
+					var p = room.coals[i];
+					g.globalAlpha = .28 + .23 * Math.sin(t * (1.7 + i * .45) + p[0]);
+					g.drawImage(ember, p[0] - 19, p[1] - 10, 38, 20);
+				}
+				g.globalAlpha = 1;
+			}
+		};
 	}
 
 	// Two copies of the alpha image cross the opening with the same spacing at the loop boundary.
@@ -494,6 +771,10 @@
 		return {
 			"bay-window": snowyBay,
 			"fireside-holiday": fireside,
+			"yule-lodge": christmasRoom("yule-lodge"),
+			"peppermint-morning": christmasRoom("peppermint-morning"),
+			"noel-library": christmasRoom("noel-library"),
+			"city-christmas": christmasRoom("city-christmas"),
 			"blue-mountain": function (url) {
 				return snowfall("blue-mountain") +
 					flame(url, "M0 578L25 565 48 596 58 627 44 640 33 626 28 635 19 631 10 640 0 634Z", 0, 553, 66, 95, 30) +

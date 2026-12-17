@@ -11888,7 +11888,7 @@
 				let microphoneLabel = audioEl && audioEl.value !== "none" && audioEl.selectedIndex >= 0 ? audioEl.options[audioEl.selectedIndex].text : "No microphone selected";
 				if (providerEl && providerEl.value === "chatgpt" && audioEl && audioEl.dataset.userSelected !== "true") microphoneLabel = "Confirm " + microphoneLabel;
 				const session = getCohostSessionParams();
-				let chatLabel = liveModeEl && liveModeEl.value === "off" ? "Chat off" : session.room ? "Chat session " + session.room : "Chat not connected (missing ?session=)";
+				let chatLabel = liveModeEl && liveModeEl.value === "off" ? "Chat off" : session.room ? "Chat session ••••••••" : "Chat not connected (missing ?session=)";
 				const outputLabel = responseEl && responseEl.value === "text" ? "Text only" : providerEl && providerEl.value === "chatgpt" ? "Native AI voice from this page" : "Audio from this page";
 				summary.textContent = providerLabel + " | Mic: " + microphoneLabel + " | " + chatLabel + " | Output: " + outputLabel;
 			}

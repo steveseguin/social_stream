@@ -94,9 +94,15 @@
 	if (password){
 		params += "&password=" + encodeURIComponent(password);
 	}
-	["server", "server2", "server3", "localserver", "localserverport"].forEach(function(key){
-		if (!urlParams.has(key)) return;
+	["server", "server2", "server3", "localserver", "localserverport", "hidecommands", "filterevents",
+		"hideallevents", "hideevents", "hideeventsfrom", "showonlyevents", "onlyfrom", "hidefrom"].forEach(function(key){
 		var value = urlParams.get(key);
+		if (key === "onlyfrom") value = urlParams.get("onlytype") || value;
+		if (key === "hidefrom") value = urlParams.get("hidetype") || value;
+		if (value === null) return;
+		if (key === "onlyfrom" || key === "hidefrom") {
+			value = value.split(",").map(function(type){ return type.trim(); }).join(",");
+		}
 		params += value ? "&" + key + "=" + encodeURIComponent(value) : "&" + key;
 	});
 

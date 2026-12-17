@@ -288,7 +288,7 @@ assert.ok(
       raw: "https://socialstream.ninja/dock.html?session=room1&password=p%26q&v=9&ln=fr&server&server2=two&server3&localserver&localserverport=3003",
       id: "dock",
     },
-    "featured-preset-select": { value: "" },
+    "featured-preset-select": { id: "featured-preset-select", value: "" },
     sessionid: { value: "room1" },
     sessionpassword: { value: "p&q" },
   };
@@ -303,6 +303,7 @@ assert.ok(
     "appendMissingGeneratedParams",
     "getFeaturedConnectionParams",
     "getFeaturedClassicParams",
+    "syncStylePreview",
     "applyFeaturedOverlayPreset",
   ], {
     baseURL: "https://socialstream.ninja/",
@@ -653,7 +654,23 @@ assert.ok(popupSource.includes('input.value = currentLinkElement && currentLinkE
 assert.ok(popupSource.includes("input.select();"));
 assert.ok(popupSource.includes("refreshGeneratedConnectionLinks('session', xsx);"));
 assert.ok(popupSource.includes("refreshGeneratedConnectionLinks('password', ele.value || '');"));
-assert.ok(popupSource.includes("${hideLinks ? escapeHtml(hiddenLinkText(page.id)) : visibleURL}</a>"));
+assert.ok(popupSource.includes("displayPopupLink(link, fullURL, visibleURL);"));
+{
+  const window = {};
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname, "../shared/utils/linkPrivacy.js"), "utf8"), { window });
+  const url = "https://socialstream.ninja/dock.html?session=room&password=p%26q&scale=2&elevenlabskey=one&client_id=two#access_token=three";
+  const masked = window.SSNLinkPrivacy.maskUrl(url);
+  assert.strictEqual(masked, "https://socialstream.ninja/dock.html?session=••••••••&password=••••••••&scale=2&elevenlabskey=********&client_id=********#access_token=********");
+  assert.strictEqual(window.SSNLinkPrivacy.maskUrl(url, true), masked.replace("••••••••", "room").replace("••••••••", "p%26q"));
+  const { maskUrl, maskLog } = window.SSNLinkPrivacy;
+  assert.strictEqual(
+    maskUrl("?s=one&room2=two&pass=three&dark&api%5Fkey=value&CLIENT-ID=abc&key=1&key=2#cohostauth=xyz"),
+    "?s=••••••••&room2=••••••••&pass=••••••••&dark&api%5Fkey=********&CLIENT-ID=********&key=********&key=********#cohostauth=********"
+  );
+  assert.strictEqual(maskUrl("?server=https%3A%2F%2Ftest.invalid%2F%3Ftoken%3Dabc&scale=2", true), "?server=********&scale=2");
+  assert.strictEqual(maskUrl("?hotkey=a&pubkey=public&flag&scale=0#theme=dark"), "?hotkey=a&pubkey=public&flag&scale=0#theme=dark");
+  assert.strictEqual(maskLog("Error: client_id=abc, token=secret"), "Error: client_id=********, token=********");
+}
 {
   const { functions } = loadFunctions(["hiddenLinkText"], { getTranslation: (_key, fallback) => fallback });
   assert.strictEqual(functions.hiddenLinkText("timer"), "Click to open link");
@@ -723,13 +740,14 @@ console.log("PASS popup link generation regressions");
       ['[data-optionparam' + num + ']']: num === 2 || num === 18 ? [option, provider] : [option]
     };
     const { functions } = loadFunctions([
-      'applyImportedGeneratedLink', 'normalizeParamKey', 'getImportedParamCheckboxState',
+      'applyImportedGeneratedLink', 'syncStylePreview', 'normalizeParamKey', 'getImportedParamCheckboxState',
       'getImportedControlDefaultValue', 'findImportedOptionValue', 'saveImportedLinkControl', 'ensureAlertEffectForKey', 'validReactionMinimum'
     ], {
       getTargetMap: configFunctions.getTargetMap,
       document: {
         getElementById: id => {
           if (targetId === 'reactions' && id === 'reactions-minlikes') return minLikes;
+          if (targetId === 'hypemeter' && id === 'hype-display-style') return option;
           return id === targetId ? link : id === 'dock' ? unrelated : id === 'featured-preset-select' && num === 2 ? preset : null;
         },
         querySelectorAll: selector => {

@@ -106,6 +106,19 @@
             if (data.type === 'ssn-audio-close') close();
             if (data.type === 'ssn-audio-ready') { cancel.hidden = true; frame.focus(); }
             if (options.setPack) {
+                if (data.type === 'ssn-pack-rewards' && options.openRewards && !closed &&
+                    global.SSNAlertPacks.packs.some(function (pack) { return pack.id === data.pack; })) {
+                    close();
+                    options.openRewards(data.pack);
+                    return;
+                }
+                if (data.type === 'ssn-pack-upload' && options.upload && (data.pack === 'imageUrl' || data.pack === 'soundUrl')) {
+                    options.upload(function (link) {
+                        if (!closed) frame.contentWindow.postMessage({ type: 'ssn-pack-uploaded', token: token, key: data.pack, url: link },
+                            url.protocol === 'file:' ? '*' : url.origin);
+                    });
+                    return;
+                }
                 if (data.type !== 'ssn-alert-pack' || closed || !opener.isConnected) return;
                 if (data.pack === '') options.setPack('');
                 else {

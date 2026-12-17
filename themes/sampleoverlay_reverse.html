@@ -51,6 +51,7 @@ This overlay works by:
 <script src="../shared/utils/chatBadges.js"></script>
 <link rel="stylesheet" href="../shared/utils/chatBadges.css">
   <script type="text/javascript" src="../js/local-server-url.js"></script>
+  <script src="../shared/utils/chatOverlayFilters.js"></script>
 
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Chat Overlay (Reverse Scroll)</title>
@@ -514,6 +515,8 @@ body, html {
 		if (!data || typeof data !== "object") {
 			return;
 		}
+		if (window.SSNChatFilters && SSNChatFilters.hides(data)) { return; }
+		if (urlParams.has("hidebots") && data.bot) { return; }
 		if (isMessageBlocked(data)) {
 			return;
 		}

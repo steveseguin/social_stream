@@ -57,7 +57,9 @@ Do not apply that channel pair to every SSN page. It is common in theme pages, n
 | `password` | Used by some pages; many contributed themes default it to `false` and do not expose a URL password. |
 | `showtime` | Auto-hide timing in milliseconds. Defaults vary: some use 0/no timeout, many use 30000 ms. |
 | `limit` | Max messages kept in DOM where implemented. Defaults vary by page. |
-| `hidebots` | Hides payloads with `data.bot` in many direct-render themes, or is passed into embedded `dock.html` by wrapper themes. |
+| `hidebots`, `hidecommands` | Hide identified bots or messages starting with `!` on pre-styled chat overlays. |
+| `filterevents`, `hideallevents`, `hideeventsfrom`, `showonlyevents` | [Filter events on one chat overlay](../../overlay-template-quick-start.html#chat-filters). Use `&filterevents=reward` for channel point redeems. |
+| `onlyfrom`, `hidefrom` | Include or exclude a comma-separated list of platforms in pre-styled chat. Also available as `onlytype` and `hidetype`. |
 | `chroma` | Sets a solid page background for chroma keying where implemented. Usually accepts hex with or without `#`. |
 | `font` | Font size in pixels where implemented. |
 | `fontfamily` | Loads or applies a named font where implemented; many pages sanitize the family name before injecting CSS. |

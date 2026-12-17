@@ -1,4 +1,5 @@
 // CPU speech adapters for the shared neural worker. All executable code ships with SSN.
+// TTS can require Chrome 85+ for ||=. Chrome 80 support is optional here.
 import { phonemizeKokoro } from '../../thirdparty/neural-tts/runtime.js';
 import './compact-voices.js';
 
@@ -226,10 +227,10 @@ async function piper(load, voice, create, multilingualPhonemes, native) {
     };
 }
 
-async function paradee(load, create, multilingualPhonemes, native) {
+async function paradee(load, create, multilingualPhonemes, cpuSession) {
     const loadWeights = () => load('onnx/paradee_int8.onnx');
     const digest = 'f68ed87562d040693dd0dd34e99c11b35ca24294e2149b840503bd1f25a2199f';
-    const [graph, config] = await graphAndAssets(create, native && digest, loadWeights, load('config.json'));
+    const [graph, config] = await graphAndAssets(create, cpuSession && digest, loadWeights, load('config.json'));
     const { voices, vocab } = JSON.parse(new TextDecoder().decode(config));
     const speed = floats(Float32Array.of(1));
     return async function(text, emit, voice) {
@@ -393,7 +394,7 @@ async function nanoEdge(load, loadKokoroVoice, create, runtime, createCpuSession
     };
 }
 
-export async function loadCompactVoice(options, download, runtime, kokoroBase, multilingualPhonemes, backend, provider, createCpuSession) {
+export async function loadCompactVoice(options, download, runtime, kokoroBase, multilingualPhonemes, backend, provider, createCpuSession, createLocal) {
     ort = backend;
     const engine = options.engine;
     const catalog = engine === 'piper' ? self.SSNPiperVoices : self.SSNCompactVoices[engine];
@@ -412,8 +413,8 @@ export async function loadCompactVoice(options, download, runtime, kokoroBase, m
     }
 
     const graphs = [];
-    // Pico also uses the worker's verified CPU graph in browser-only mode.
-    const cpuSession = (options.nativeCpu || engine === 'kittenpico') && provider === 'wasm' && createCpuSession;
+    // Pico and Paradee also use the verified CPU graph in browser-only mode.
+    const cpuSession = (options.nativeCpu || engine === 'kittenpico' || engine === 'paradee') && provider === 'wasm' && createCpuSession;
     const native = options.nativeCpu && cpuSession;
     async function create(bytes, externalData) {
         const settings = { executionProviders: provider === 'wasm' ? ['wasm'] : [provider, 'wasm'], graphOptimizationLevel: 'all' };
@@ -421,7 +422,8 @@ export async function loadCompactVoice(options, download, runtime, kokoroBase, m
         if (externalData) settings.externalData = externalData;
         // Nano Edge manages its three browser sessions as one desktop model.
         const graph = cpuSession && engine !== 'nanoedge' ?
-            await cpuSession(bytes, provider, engine, backend) : await ort.InferenceSession.create(bytes, settings);
+            await cpuSession(bytes, provider, engine, backend) :
+            createLocal ? await createLocal(bytes, settings) : await ort.InferenceSession.create(bytes, settings);
         graphs.push(graph);
         return graph;
     }
@@ -432,7 +434,7 @@ export async function loadCompactVoice(options, download, runtime, kokoroBase, m
         if (engine === 'nanoedge') {
             speak = await nanoEdge(load, name => download(kokoroBase + 'voices/' + name + '.bin'), create, runtime, native);
         } else if (engine === 'paradee') {
-            speak = await paradee(load, create, multilingualPhonemes, native);
+            speak = await paradee(load, create, multilingualPhonemes, cpuSession);
         } else if (engine === 'kaletiny') {
             const { loadKale } = await import('../../thirdparty/neural-tts/kale/kale-tts.js');
             const model = await loadKale(ort, create, name => native && name === 'kale-tts-1-tiny.onnx' ? {

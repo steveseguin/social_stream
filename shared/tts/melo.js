@@ -112,7 +112,7 @@ function encode(text, language, dictionary, tokens, offset) {
     return { phones, tones };
 }
 
-export async function loadMelo(ort, language, device, download, createGraph) {
+export async function loadMelo(ort, language, device, download, createGraph, createLocal) {
     const base = 'https://huggingface.co/MiaoMint/MeloTTS-ONNX/resolve/7a50512ba14a067701943e18b6636a6a18e7c69a/';
     // Probe the desktop's verified session before reading a second 170 MB
     // copy. Keep these digests paired with the pinned model revision above.
@@ -133,8 +133,9 @@ export async function loadMelo(ort, language, device, download, createGraph) {
         return [line.slice(0, i), Number(line.slice(i + 1))];
     }));
     const dictionary = lexicon ? readLexicon(lexicon) : new Map();
+    const settings = { executionProviders: [device], graphOptimizationLevel: 'all' };
     const graph = createGraph ? await createGraph(source) :
-        await ort.InferenceSession.create(source, { executionProviders: [device], graphOptimizationLevel: 'all' });
+        createLocal ? await createLocal(source, settings) : await ort.InferenceSession.create(source, settings);
     const integer = (values, dims) => new ort.Tensor('int64', BigInt64Array.from(values, BigInt), dims);
     const scalar = value => new ort.Tensor('float32', [value], [1]);
     return {

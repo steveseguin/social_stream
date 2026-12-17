@@ -182,9 +182,19 @@ jobs:
               for asset in packs.js packs.css pack-picker.html pack-picker.js pack-picker.css; do
                 test -f "$checkout/shared/alerts/$asset"
               done
-              for pack in honey-rush treasure-crit moon-express; do
-                test -f "$checkout/themes/illustrated-packs/$pack.webp"
-              done
+              # Each edition ships the artwork referenced by its own alert packs.
+              node - "$checkout" <<'JS'
+          const fs = require('fs');
+          const checkout = process.argv[2];
+          global.window = globalThis; // Older packs.js registers on window.
+          require('./' + checkout + '/shared/alerts/packs.js');
+          const packs = globalThis.SSNAlertPacks.packs;
+          if (!Array.isArray(packs) || !packs.length) throw new Error('No alert packs in ' + checkout);
+          for (const pack of packs) {
+            const file = checkout + '/themes/illustrated-packs/' + pack.id + '.webp';
+            if (!fs.statSync(file, { throwIfNoEntry: false })?.isFile()) throw new Error('Missing alert artwork: ' + file);
+          }
+          JS
             fi
             if [ -f "$checkout/shared/alerts/sound-library.js" ]; then
               test -f "$checkout/shared/alerts/sound-library.css"
@@ -293,9 +303,34 @@ jobs:
           echo "Deployment content (recursive):"
           ls -laR gh-pages-content
 
+      - name: Prepare asset publishing tools
+        if: github.repository == 'steveseguin/social_stream' && vars.SSN_PAGES_ASSETS != ''
+        run: |
+          python3 -m venv "$RUNNER_TEMP/ssn-assets"
+          "$RUNNER_TEMP/ssn-assets/bin/python" -m pip install --disable-pip-version-check --quiet boto3==1.42.61
+
+      - name: Verify versioned assets before publishing
+        if: github.repository == 'steveseguin/social_stream' && vars.SSN_PAGES_ASSETS != ''
+        env:
+          MODE: ${{ vars.SSN_PAGES_ASSETS }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          SSN_R2_ACCESS_KEY_ID: ${{ secrets.SSN_R2_ACCESS_KEY_ID }}
+          SSN_R2_SECRET_ACCESS_KEY: ${{ secrets.SSN_R2_SECRET_ACCESS_KEY }}
+        run: |
+          publisher=beta-content/scripts/publish-pages-assets.py
+          python="$RUNNER_TEMP/ssn-assets/bin/python"
+          case "$MODE" in
+            stage) "$python" "$publisher" gh-pages-content --mode stage ;;
+            publish)
+              "$python" "$publisher" gh-pages-content --mode publish --output gh-pages-slim
+              echo "SSN_PAGES_OUTPUT=gh-pages-slim" >> "$GITHUB_ENV"
+              ;;
+            *) echo "Expected SSN_PAGES_ASSETS to be stage or publish" >&2; exit 1 ;;
+          esac
+
       - name: Push to gh-pages branch
         run: |
-          cd gh-pages-content
+          cd "${SSN_PAGES_OUTPUT:-gh-pages-content}"
           git init
           git config user.name "GitHub Actions"
           git config user.email "actions@github.com"

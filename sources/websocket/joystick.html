@@ -353,6 +353,7 @@
     <link rel="stylesheet" href="../../shared/compact-source-layout.css?v=20260916-setup">
     <script src="../../shared/utils/compactSourceLayout.js?v=20260916-setup" defer></script>
     <script src="../../shared/utils/documentation.js" defer></script>
+    <script defer src="../../shared/utils/linkPrivacy.js?v=privacy2"></script>
 </head>
 <body data-compact-source="joystick">
     <div class="wrap">
@@ -366,7 +367,7 @@
             <div class="grid">
                 <div>
                     <label for="client-id">Client ID</label>
-                    <input id="client-id" type="text" autocomplete="off" placeholder="Joystick bot client id" />
+                    <input id="client-id" type="password" data-private-copy autocomplete="off" placeholder="Joystick bot client id" />
                 </div>
                 <div>
                     <label for="client-secret">Client Secret</label>
@@ -394,7 +395,7 @@
                     </div>
                     <div>
                         <label for="auth-code">Authorization code</label>
-                        <input id="auth-code" type="text" autocomplete="off" placeholder="Paste code from callback URL" />
+                        <input id="auth-code" type="password" data-private-copy autocomplete="off" placeholder="Paste code from callback URL" />
                     </div>
                 </div>
                 <div id="auth-method-selector" class="hidden" style="margin-top:10px;">

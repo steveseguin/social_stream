@@ -117,6 +117,7 @@
         #warnings { padding-left: 22px; color: #ffda91; overflow-wrap: anywhere; }
         #warnings:empty { display: none; }
         #summary { color: var(--text); overflow-wrap: anywhere; }
+        #recoveryUrls:not(:placeholder-shown) { -webkit-text-security: disc; }
         #output { min-height: 260px; }
         #linkTypes { margin-bottom: 16px; }
         #linkTypes:empty { display: none; }
@@ -132,7 +133,7 @@
         <h1>Recover settings from your links</h1>
         <p>Paste your Social Stream links to create one settings file. Combine a dock, featured chat, alerts, and other overlays from the same session.</p>
         <label for="recoveryUrls">Your links <span class="small">(one per line)</span></label>
-        <textarea id="recoveryUrls" rows="5" spellcheck="false" autocomplete="off" aria-describedby="inputHelp" placeholder="https://socialstream.ninja/dock.html?session=YOUR_ID&amp;color&#10;https://socialstream.ninja/featured.html?session=YOUR_ID&amp;fade"></textarea>
+        <textarea id="recoveryUrls" data-private-copy rows="5" spellcheck="false" autocomplete="off" aria-describedby="inputHelp" placeholder="https://socialstream.ninja/dock.html?session=YOUR_ID&amp;color&#10;https://socialstream.ninja/featured.html?session=YOUR_ID&amp;fade"></textarea>
         <p id="inputHelp" class="small">Recovery reads links locally. Use Edit in gallery to keep all chat styling in the link.</p>
         <details class="query-options">
             <summary>Pasting just a query string?</summary>
@@ -186,14 +187,15 @@
             </div>
             <p class="small import-help">In the Social Stream menu, use <strong>Import settings</strong> to open the downloaded <code>.data</code> file. Importing replaces your saved settings; export your current settings first if you want to keep them.</p>
             <details id="jsonDetails">
-                <summary>View settings JSON</summary>
+                <summary>View settings JSON (includes private values)</summary>
                 <label for="output">Generated JSON</label>
                 <textarea id="output" rows="12" readonly spellcheck="false"></textarea>
             </details>
         </section>
     </main>
 
+    <script src="shared/utils/linkPrivacy.js?v=privacy2"></script>
     <script src="shared/config/chat-overlay-editor.js?v=10"></script>
-    <script src="recover.js?v=chat9"></script>
+    <script src="recover.js?v=privacy1"></script>
 </body>
 </html>

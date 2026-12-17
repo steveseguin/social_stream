@@ -8185,7 +8185,7 @@
 				if (!roomID) {
 					setCohostDockStatus("no session", "error");
 				} else if (!peers.overlay) {
-					setCohostDockStatus("open cohost-overlay.html?session=" + roomID + "&tts", "warn");
+					setCohostDockStatus("open the AI Stage Overlay", "warn");
 				} else if (!peers.extension) {
 					setCohostDockStatus("overlay ready; AI needs SSN bridge", "warn");
 				} else {
@@ -8199,7 +8199,7 @@
 				var peers = getCohostPeerSummary();
 				var message = "Co-host overlay: " + (peers.overlay ? "connected" : "not detected") + ". AI bridge: " + (peers.extension ? "connected" : "not detected") + ".";
 				if (!peers.overlay) {
-					message += " Open cohost-overlay.html?session=" + roomID + "&tts in OBS/browser source.";
+					message += " Open your AI Stage Overlay link with &tts in an OBS browser source.";
 				}
 				if (!peers.extension) {
 					message += " Answer/Roast need Social Stream on with Private Chat Bot enabled. The primary chat bot overlay toggle is not required.";
@@ -10034,6 +10034,16 @@
 					}
 
 					if (e.data && typeof e.data === "object" && e.data.dataReceived && typeof e.data.dataReceived === "object") {
+						// A reloaded Featured page can recover just its own still-selected message.
+						if ("requestFeaturedSelection" in e.data.dataReceived) {
+							if (e.origin !== "https://vdo.socialstream.ninja" || !e.data.UUID || iframe.connectedPeers[e.data.UUID] !== "overlay") return;
+							if (!featuredMessage || pendingFeaturedMessage || featuredMessage.id !== e.data.dataReceived.requestFeaturedSelection) return;
+							var selected = document.querySelector("." + lastMessageClass);
+							if (selected && selected.rawContents === featuredMessage) {
+								iframe.contentWindow.postMessage({ sendData: { featuredSelection: featuredMessage }, type: "pcs", UUID: e.data.UUID }, e.origin);
+							}
+							return;
+						}
 						// raw data
 						if ("overlayNinja" in e.data.dataReceived) {
 							var remotePayload = e.data.dataReceived.overlayNinja;

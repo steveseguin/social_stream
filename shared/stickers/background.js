@@ -94,9 +94,9 @@
         });
     }
     window.processStickerReward = async function (message) {
-        if (!isExtensionOn || !SSNStickers.config(settings.stickerRewards).enabled || !getBooleanSettingValue('enablePointsSystem', false)) return;
+        if (!isExtensionOn || !SSNStickers.config(settings.stickerRewards).enabled) return;
         if (!service) service = new SSNStickerRewards({
-            settings: function () { return settings.stickerRewards; },
+            settings: function () { return isExtensionOn && settings.stickerRewards; },
             pointsEnabled: function () { return isExtensionOn && getBooleanSettingValue('enablePointsSystem', false); },
             points: async function () { await window.pointsSystemReady(); return window.pointsSystem; },
             hasReceiver: hasReceiver,

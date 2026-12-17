@@ -40,11 +40,12 @@ function noise(length) {
     return data;
 }
 
-export async function loadSupertonic(ort, voice, device, asset) {
+export async function loadSupertonic(ort, voice, device, asset, optimize = false) {
     parseVoice(voice);
-    const styles = new Map(), graphs = [];
+    const styles = new Map(), graphs = [], embeddings = [];
     const json = async file => JSON.parse(new TextDecoder().decode(await asset(base + file)));
     const float = (data, dims) => new ort.Tensor('float32', data, dims);
+    // The optimized estimator relies on these unpadded, single-sentence masks.
     const mask = length => float(new Float32Array(length).fill(1), [1, 1, length]);
     async function prepare(voice) {
         const { id } = parseVoice(voice);
@@ -58,7 +59,12 @@ export async function loadSupertonic(ort, voice, device, asset) {
     async function release() {
         for (const { ttl, dp } of styles.values()) { ttl.dispose(); dp.dispose(); }
         styles.clear();
+        clearEmbeddings();
         for (const graph of graphs) await graph.release();
+    }
+    function clearEmbeddings() {
+        for (const tensors of embeddings) for (const tensor of Object.values(tensors)) tensor.dispose();
+        embeddings.length = 0;
     }
     const weights = name => asset(base + 'onnx/' + name + '.onnx');
     async function load(name, provider, bytes) {
@@ -70,7 +76,42 @@ export async function loadSupertonic(ort, voice, device, asset) {
         graphs.push(graph);
         return graph;
     }
-    let index, predictor, encoder, estimator, vocoder;
+    // Fetch the optional helper alongside the weights. Older installs can
+    // still load the original estimator when the helper is unavailable.
+    const optimizer = optimize === true ? import('./supertonic-graph.js').catch(() => null) : null;
+    let index, predictor, encoder, estimator, vocoder, setup;
+    async function loadEstimator(source) {
+        const name = 'vector_estimator';
+        const helper = await optimizer;
+        let split;
+        if (helper) {
+            try { split = await helper.splitEstimator(source, device === 'webgpu'); } catch (_) {}
+        }
+        if (!split) return load(name, device, source);
+        const start = graphs.length;
+        try {
+            const loop = await load(name, device, split.step);
+            setup = await load(name, device, split.once);
+            if (split.time) {
+                // The four FP32 tensors per step depend only on i and steps.
+                // Keep all eight sets (128 KiB) on this session's GPU.
+                const time = await load(name, device, split.time);
+                for (let i = 0; i < steps; i++) {
+                    const current = float([i], [1]), total = float([steps], [1]);
+                    try { embeddings.push(await time.run({ current_step: current, total_step: total })); }
+                    finally { current.dispose(); total.dispose(); }
+                }
+            }
+            return loop;
+        } catch (_) {
+            // The splitter compacts a private copy. Retry the original from
+            // the model cache if any session or time embedding fails.
+            clearEmbeddings();
+            setup = null;
+            while (graphs.length > start) await graphs.pop().release();
+            return load(name, device);
+        }
+    }
     const voiceReady = prepare(voice);
     try {
         // Overlap independent transfers, but never buffer the two largest
@@ -84,7 +125,7 @@ export async function loadSupertonic(ort, voice, device, asset) {
         if (cpu) {
             // Load largest first. Smaller graphs can reuse the estimator's
             // temporary space instead of growing the heap again on mobile.
-            estimator = await load('vector_estimator', device, first);
+            estimator = await loadEstimator(first);
             first = null;
             const [audio, text] = await Promise.all([weights('vocoder'), weights('text_encoder')]);
             vocoder = await load('vocoder', device, audio);
@@ -95,7 +136,7 @@ export async function loadSupertonic(ort, voice, device, asset) {
             predictor = await load('duration_predictor', 'wasm', duration);
             encoder = await load('text_encoder', 'wasm', first);
             first = null;
-            estimator = await load('vector_estimator', device);
+            estimator = await loadEstimator(await weights('vector_estimator'));
             vocoder = await load('vocoder', device);
         }
     } catch (error) {
@@ -113,7 +154,7 @@ export async function loadSupertonic(ort, voice, device, asset) {
         if (ids.length > 300) return false;
         const style = await prepare(voice);
         const text_ids = new ort.Tensor('int64', ids, [1, ids.length]), text_mask = mask(ids.length);
-        let duration, text_emb, latent, latent_mask, wav, total;
+        let duration, text_emb, latent, latent_mask, wav, total, prepared;
         try {
             ({ duration } = await predictor.run({ text_ids, text_mask, style_dp: style.dp }));
             const samples = Math.floor(duration.data[0] * sampleRate);
@@ -125,16 +166,20 @@ export async function loadSupertonic(ort, voice, device, asset) {
             latent_mask = mask(length);
             const start = performance.now();
             total = float([steps], [1]);
+            // Only the latent values and step number change between passes.
+            const conditioning = { text_emb, style_ttl: style.ttl, text_mask };
+            if (setup) {
+                prepared = await setup.run({ ...conditioning, noisy_latent: latent, latent_mask, total_step: total });
+            }
+            const feeds = embeddings.length ? prepared : { ...(prepared || conditioning), latent_mask };
             for (let i = 0; i < steps; i++) {
-                const current = float([i], [1]);
+                const current = embeddings[i] ? null : float([i], [1]);
                 try {
-                    const next = await estimator.run({
-                        noisy_latent: latent, text_emb, style_ttl: style.ttl, latent_mask, text_mask,
-                        current_step: current, total_step: total
-                    });
+                    const timing = embeddings[i] || { current_step: current, total_step: total };
+                    const next = await estimator.run({ ...feeds, noisy_latent: latent, ...timing });
                     latent.dispose();
                     latent = next.denoised_latent;
-                } finally { current.dispose(); }
+                } finally { current?.dispose(); }
             }
             ({ wav_tts: wav } = await vocoder.run({ latent }));
             // Drain the GPU queue between sentences during sustained bursts of chat.
@@ -147,6 +192,7 @@ export async function loadSupertonic(ort, voice, device, asset) {
             if (device === 'webgpu') error.neuralInferenceFailure = true;
             throw error;
         } finally {
+            if (prepared) for (const tensor of Object.values(prepared)) tensor.dispose();
             for (const t of [text_ids, text_mask, duration, text_emb, latent, latent_mask, wav, total]) t?.dispose();
         }
     }

@@ -390,6 +390,7 @@ var urlParams = new URLSearchParams(window.location.search);
 const devmode = urlParams.has("devmode");
 var sourcemode = getSourceModeBase(urlParams.get("sourcemode")) || false;
 var ssapp = false;
+if (window.SSNLinkPrivacy) SSNLinkPrivacy.install();
 
 if (urlParams.has("ssapp")) {
 	ssapp = true;
@@ -688,12 +689,12 @@ function handleSpotifyAuthResultFromBackground(result) {
 			if (result?.manualAuthUrl && result.waitingForManualCallback) {
 				manualLinkContainer.style.display = 'block';
 				if (manualLinkField) {
-					manualLinkField.value = result.manualAuthUrl;
+					SSNLinkPrivacy.set(manualLinkField, result.manualAuthUrl);
 				}
 			} else {
 				manualLinkContainer.style.display = 'none';
 				if (manualLinkField) {
-					manualLinkField.value = '';
+					if (window.SSNLinkPrivacy) SSNLinkPrivacy.set(manualLinkField, '');
 				}
 			}
 		}
@@ -730,7 +731,7 @@ function handleSpotifyAuthResultFromBackground(result) {
 			manualLinkContainer.style.display = 'none';
 		}
 		if (manualLinkField) {
-			manualLinkField.value = '';
+			if (window.SSNLinkPrivacy) SSNLinkPrivacy.set(manualLinkField, '');
 		}
 		console.log('Spotify connected successfully.');
         if (result?.warning) {
@@ -1547,6 +1548,7 @@ function applyImportedGeneratedLink(targetId, parsedUrl) {
 	}
 
 	setGeneratedLink(targetElement, parsedUrl.href);
+	if (targetId === 'hypemeter') syncStylePreview(document.getElementById('hype-display-style'));
 	if (targetId === 'multialerts') syncMultiAlertsPreview();
 	if (targetId === 'reactions') syncReactionStylePreview();
 	if (targetId === "dock") {
@@ -1588,7 +1590,7 @@ function openEditGeneratedLinkDialog(targetId, forGoalCommand = false) {
 	if (forGoalCommand) note.textContent = "Loading this link replaces the current Tip Jar settings in this popup.";
 
 	var input = document.createElement("input");
-	input.type = "text";
+	input.type = "password";
 	input.className = "arc-input";
 	input.placeholder = "https://socialstream.ninja/" + config.path + "?session=...";
 	input.autocomplete = "off";
@@ -1669,6 +1671,13 @@ function openEditGeneratedLinkDialog(targetId, forGoalCommand = false) {
 		}
 	});
 
+	if (window.SSNLinkPrivacy) {
+		var reveal = document.createElement("button");
+		reveal.type = "button";
+		reveal.className = "arc-button arc-cancel-button";
+		SSNLinkPrivacy.setupRevealButton(input, reveal);
+		buttonContainer.appendChild(reveal);
+	}
 	buttonContainer.appendChild(cancelButton);
 	buttonContainer.appendChild(loadButton);
 	dialog.appendChild(title);
@@ -3006,7 +3015,7 @@ function refreshCaptionLanguageLabels() {
     if (document.body.classList.contains('hidelinks')) {
         ['captions', 'captionsoverlay'].forEach(function(id) {
             const link = document.getElementById(id + 'link');
-            if (link) link.textContent = hiddenLinkText(id);
+            if (link) displayPopupLink(link, document.getElementById(id).raw);
         });
     }
     ['captionsLanguage', 'captionsLanguageTo', 'captionsOverlayLanguage'].forEach(function(id) {
@@ -3335,7 +3344,7 @@ const eventTemplates = {
           <label for="chatcommand${id}">Chat Command(s)</label>
         </div>
         <div class="textInputContainer" style="width: 235px">
-          <input type="text" id="chatwebhook${id}" class="textInput" autocomplete="off" placeholder="Provide full URL" data-textsetting="chatwebhook${id}">
+          <input type="password" data-private-copy id="chatwebhook${id}" class="textInput" autocomplete="off" placeholder="Provide full URL" data-textsetting="chatwebhook${id}">
           <label for="chatwebhook${id}">Webhook URL</label>
         </div>
         <div class="textInputContainer" style="width: 235px">
@@ -3354,7 +3363,7 @@ const eventTemplates = {
     return `
     <div class="event-container">
       <div class="textInputContainer" style="width: 235px">
-        <input type="text" id="${inputId}" class="textInput" autocomplete="off" placeholder="https://thirdparty.com/api" data-textsetting="${settingKey}">
+        <input type="password" data-private-copy id="${inputId}" class="textInput" autocomplete="off" placeholder="https://thirdparty.com/api" data-textsetting="${settingKey}">
         <label for="${inputId}">Webhook URL</label>
       </div>
     </div>
@@ -3578,7 +3587,7 @@ function initializeTabSystem(containerId, eventType, existingEventIds = [], resp
 		  if (settingKey && response.settings[settingKey]) {
 			if (input.type === 'checkbox') {
 			  input.checked = response.settings[settingKey]?.setting || false;
-			} else if (input.type === 'text' || input.type === 'number') {
+			} else if (input.type === 'text' || input.type === 'password' || input.type === 'number') {
 			  input.value = response.settings[settingKey]?.textsetting || response.settings[settingKey]?.numbersetting || '';
 			} else if (input.tagName === 'SELECT') {
 				
@@ -4304,7 +4313,7 @@ function getAiOverlayPasswordParam(response) {
   return password;
 }
 
-function updateAiOverlayGeneratedLinks(hideLinks, baseURL, streamID, password, versionParam = "") {
+function updateAiOverlayGeneratedLinks(baseURL, streamID, password, versionParam = "") {
   const label = getAiOverlayControlValue("aiOverlayLabel", "cohost-overlay");
   const name = getAiOverlayControlValue("aiOverlayName", "");
   const avatar = getAiOverlayControlValue("aiOverlayAvatar", "");
@@ -4334,10 +4343,7 @@ function updateAiOverlayGeneratedLinks(hideLinks, baseURL, streamID, password, v
   const overlayElement = document.getElementById("aioverlay");
   const overlayLink = document.getElementById("aioverlaylink");
   if (overlayElement) overlayElement.raw = overlayUrl;
-  if (overlayLink) {
-    overlayLink.href = overlayUrl;
-    overlayLink.innerText = hideLinks ? "Click to open link" : overlayUrl;
-  }
+  if (overlayLink) displayPopupLink(overlayLink, overlayUrl);
 
   const cohostElement = document.getElementById("cohost");
   const cohostLink = document.getElementById("cohostlink");
@@ -4346,8 +4352,7 @@ function updateAiOverlayGeneratedLinks(hideLinks, baseURL, streamID, password, v
     cohostUrl = updateURL("aioverlay=" + encodeURIComponent(label), cohostUrl);
     cohostElement.raw = cleanURL(cohostUrl);
     if (cohostLink) {
-      cohostLink.href = cohostElement.raw;
-      cohostLink.innerText = hideLinks ? "Click to open link" : getGeneratedLinkDisplayUrl(cohostElement, cohostElement.raw);
+      displayPopupLink(cohostLink, cohostElement.raw, getGeneratedLinkDisplayUrl(cohostElement, cohostElement.raw));
     }
   }
 }
@@ -4355,7 +4360,6 @@ function updateAiOverlayGeneratedLinks(hideLinks, baseURL, streamID, password, v
 function updateAiOverlayLinksFromCurrentState() {
   if (!lastResponse || !lastResponse.streamID) return;
   updateAiOverlayGeneratedLinks(
-    document.body.classList.contains("hidelinks"),
     baseURL,
     lastResponse.streamID,
     getAiOverlayPasswordParam(lastResponse),
@@ -4738,22 +4742,58 @@ function getGeneratedLinkDisplayUrl(element, url) {
   return value;
 }
 
+function updateLinkPrivacy(settings) {
+  const hide = document.querySelector('input[data-setting="hideyourlinks"]');
+  const show = document.getElementById("showsessiondetails");
+  if (settings) {
+    // Unchecked settings are omitted, including when switching profiles.
+    hide.checked = !!(settings.hideyourlinks && settings.hideyourlinks.setting);
+    if (show) show.checked = !!(settings.showsessiondetails && settings.showsessiondetails.setting === true);
+  }
+  const visible = !!(show && show.checked && !hide.checked);
+  if (show) show.disabled = hide.checked;
+  document.body.classList.toggle("hidelinks", hide.checked);
+  document.getElementById("sessionid").type = visible ? "text" : "password";
+  document.getElementById("sessionpassword").type = visible ? "text" : "password";
+  if (window.SSNLinkPrivacy) SSNLinkPrivacy.configure(hide.checked, visible);
+}
+
+function displayPopupLink(link, url, displayUrl) {
+  const hidden = hiddenLinkText(link.parentElement.id);
+  if (window.SSNLinkPrivacy) {
+    SSNLinkPrivacy.set(link, url, displayUrl, hidden);
+  } else {
+    // A missing asset must never turn a private URL into visible text.
+    link.href = url;
+    link.textContent = hidden;
+  }
+}
+
+function setPopupLaunchLink(link, url) {
+  if (window.SSNLinkPrivacy) SSNLinkPrivacy.launch(link, url);
+  else link.href = url;
+}
+
+function popupLaunchUrl(link) {
+  return window.SSNLinkPrivacy && SSNLinkPrivacy.url(link) || link.href;
+}
+
+function generatedAnchor(element) {
+  let link = element.querySelector("a");
+  if (!link) {
+    link = document.createElement("a");
+    link.target = "_blank";
+    link.id = element.id + "link";
+    element.textContent = "";
+    element.appendChild(link);
+  }
+  return link;
+}
+
 function setGeneratedLink(element, url) {
   if (!element) return;
   element.raw = cleanURL(url);
-
-  const linkId = element.id + "link";
-  let link = document.getElementById(linkId);
-  if (!link) {
-    link = element.querySelector("a");
-  }
-  if (!link) {
-    element.innerHTML = `<a target='_blank' id='${linkId}' href='${element.raw}'>${document.body.classList.contains("hidelinks") ? escapeHtml(hiddenLinkText(element.id)) : getGeneratedLinkDisplayUrl(element, element.raw)}</a>`;
-    return;
-  }
-
-  link.href = element.raw;
-  link.innerText = document.body.classList.contains("hidelinks") ? hiddenLinkText(element.id) : getGeneratedLinkDisplayUrl(element, element.raw);
+  displayPopupLink(generatedAnchor(element), element.raw, getGeneratedLinkDisplayUrl(element, element.raw));
 }
 
 function moveChatOverlayThemeOptions() {
@@ -5138,10 +5178,10 @@ function updateViewerTriggerLinks() {
 	const url = buildGeneratedUrl('commands.html', params);
 	const manager = document.getElementById('manageViewerTriggers');
 	const firstLink = !manager.hasAttribute('href');
-	manager.href = url;
+	setPopupLaunchLink(manager, url);
 	const globalShortcut = document.getElementById('globalViewerTriggers');
-	if (globalShortcut) globalShortcut.href = url;
-	document.getElementById('forwardViewerTriggers').href = url;
+	if (globalShortcut) setPopupLaunchLink(globalShortcut, url);
+	setPopupLaunchLink(document.getElementById('forwardViewerTriggers'), url);
 	if (firstLink) document.dispatchEvent(new Event('popup-viewer-triggers-ready'));
 }
 
@@ -5162,7 +5202,7 @@ function updatePhraseGuessLink() {
   const params = getFeaturedConnectionParams();
   const dock = document.getElementById('dock');
   appendMissingGeneratedParams(params, dock && dock.raw, ['lanonly']);
-  link.href = buildGeneratedUrl('games/phraseguess.html', params);
+  setPopupLaunchLink(link, buildGeneratedUrl('games/phraseguess.html', params));
 }
 
 function updateStreamElementsImporterLink() {
@@ -5185,10 +5225,10 @@ function updateStreamElementsImporterLink() {
     if (!params.has("server2")) params.set("server2", "");
   }
   const localDefaults = params.has("localserver") ? "" : getLocalServerConnectionParams();
-  link.href = buildGeneratedUrl("streamelements-importer.html", params.toString() + localDefaults);
+  setPopupLaunchLink(link, buildGeneratedUrl("streamelements-importer.html", params.toString() + localDefaults));
 }
 
-function setupPageLinks(hideLinks, baseURL, streamID, password) {
+function setupPageLinks(baseURL, streamID, password) {
   const tipjarPreview = document.getElementById('tipjar-style-preview');
   if (tipjarPreview) tipjarPreview.href = new URL('tipjar-preview.html', baseURL).href;
   // Get any custom parameters from the current URL
@@ -5289,9 +5329,10 @@ function setupPageLinks(hideLinks, baseURL, streamID, password) {
     const element = document.getElementById(page.id);
     
     if (element) {
-      const linkStyle = page.style ? `style="${page.style}"` : "";
-	  element.innerHTML = `<a target='_blank' ${linkStyle} id='${page.id}link' href='${fullURL}'>${hideLinks ? escapeHtml(hiddenLinkText(page.id)) : visibleURL}</a>`;
+      const link = generatedAnchor(element);
+      if (page.style) link.style.cssText = page.style;
       element.raw = fullURL;
+      displayPopupLink(link, fullURL, visibleURL);
       syncSupportedServerParamsForTarget(page.id, element, serverParamTokenSource, page.path, serverParamTokens);
     }
   });
@@ -5300,7 +5341,7 @@ function setupPageLinks(hideLinks, baseURL, streamID, password) {
   updatePhraseGuessLink();
   updateViewerTriggerLinks();
   if (window.updateMonetizationLinks) window.updateMonetizationLinks();
-  updateAiOverlayGeneratedLinks(hideLinks, baseURL, streamID, password, versionParam);
+  updateAiOverlayGeneratedLinks(baseURL, streamID, password, versionParam);
   
   // Update sample overlay and remote control URLs too
   const sampleOverlay = document.getElementById("sampleoverlay");
@@ -5310,7 +5351,7 @@ function setupPageLinks(hideLinks, baseURL, streamID, password) {
   
   ['games_gallery_url', 'games_gallery_menu_url'].forEach(function(id) {
     const link = document.getElementById(id);
-    if (link) link.href = buildGeneratedUrl("docs/games-gallery.html", `session=${encodeURIComponent(streamID)}${password}`, baseURL);
+    if (link) setPopupLaunchLink(link, buildGeneratedUrl("docs/games-gallery.html", `session=${encodeURIComponent(streamID)}${password}`, baseURL));
   });
 
   const palsPicker = document.getElementById("pixelpals-picker");
@@ -5328,7 +5369,7 @@ function setupPageLinks(hideLinks, baseURL, streamID, password) {
 
   const captionsCnUrl = document.getElementById("captions_cn_url");
   if (captionsCnUrl) {
-    captionsCnUrl.href = buildCaptionNinjaLinkedUrl(streamID, password);
+    setPopupLaunchLink(captionsCnUrl, buildCaptionNinjaLinkedUrl(streamID, password));
   }
 
   updateStreamElementsImporterLink();
@@ -5422,6 +5463,23 @@ function getFeaturedClassicParams(rawUrl) {
 	}
 }
 
+function syncStylePreview(select) {
+	const featured = select.id === 'featured-preset-select';
+	const preview = document.getElementById(featured ? 'featured-preset-preview' : 'hype-style-preview');
+	if (!preview) return;
+	const option = select.options[select.selectedIndex];
+	// Classic and custom values from imported links have no preset image.
+	preview.hidden = !option || !option.value || !!option.dataset.lazyStoredValue;
+	if (preview.hidden) return;
+
+	let name = option.value;
+	if (featured) {
+		name = name.replace('themes/featured-styles/featured-', '').replace('.html?style=', '-').replace('.html', '');
+	}
+	const src = 'themes/previews/' + (featured ? 'featured/' : 'viewers/') + name + '.webp';
+	if (preview.getAttribute('src') !== src) preview.src = src;
+}
+
 function applyFeaturedOverlayPreset(presetValue) {
 	const overlayDiv = document.getElementById('overlay');
 	const presetSelector = document.getElementById('featured-preset-select');
@@ -5433,6 +5491,7 @@ function applyFeaturedOverlayPreset(presetValue) {
 	if (typeof presetValue === 'string' && presetSelector && presetSelector.value !== presetValue) {
 		presetSelector.value = presetValue;
 	}
+	if (presetSelector) syncStylePreview(presetSelector);
 
 	document.querySelectorAll('.preset-config-section').forEach(section => {
 		section.style.display = 'none';
@@ -5794,18 +5853,11 @@ function processObjectSetting(key, settingObj, sync, paramNums, response) { // A
     if ("setting" in settingObj) {
         const ele = document.querySelector(`input[data-setting='${key}']`);
         if (ele) {
-            ele.checked = settingObj.setting;
+            ele.checked = key === "showsessiondetails" ? settingObj.setting === true : settingObj.setting;
             updateSettings(ele, sync);
 
             if (key == "sentiment") {
                 handleDeprecatedSentiment();
-            } else if (key == "hideyourlinks") {
-                // Class is added/removed based on checkbox state; refreshLinks should handle text
-                if (ele.checked) {
-                    document.body.classList.add("hidelinks");
-                } else {
-                    document.body.classList.remove("hidelinks");
-                }
             } else if (key == "ollamaRagEnabled") {
                 document.getElementById('ragFileManagement').style.display = ele.checked ? 'block' : 'none'; // Show/hide based on check
             }
@@ -6025,48 +6077,30 @@ function update(response, sync = true) {
             var localServer = getLocalServerConnectionParams();
             password += localServer;
 
-            // Determine hideLinks status initially
-            let hideLinksInitial = false;
-            document.querySelectorAll("input[data-setting='hideyourlinks']").forEach(x => {
-                if (x.checked) {
-                    hideLinksInitial = true;
-                }
-            });
-
-            if (hideLinksInitial) {
-                document.body.classList.add("hidelinks");
-            } else {
-                document.body.classList.remove("hidelinks");
-            }
-
+            updateLinkPrivacy(response.settings);
             document.getElementById("sessionid").value = response.streamID;
             document.getElementById("sessionpassword").value = response.password || "";
 
-            setupPageLinks(hideLinksInitial, baseURL, response.streamID, password); // Pass current hideLinks state
+            setupPageLinks(baseURL, response.streamID, password);
 
 			
 			if (document.getElementById("sampleoverlay")){
-				document.getElementById("sampleoverlay").href = baseURL + "sampleoverlay.html?session=" + response.streamID + password;
+				setPopupLaunchLink(document.getElementById("sampleoverlay"), baseURL + "sampleoverlay.html?session=" + response.streamID + password);
 			}
 			
-            document.getElementById("remote_control_url").href = baseURL + "sampleapi.html?session=" + response.streamID + password;
+            setPopupLaunchLink(document.getElementById("remote_control_url"), baseURL + "sampleapi.html?session=" + response.streamID + password);
             const obsControlDockUrl = document.getElementById("obs_control_dock_url");
             if (obsControlDockUrl) {
                 obsControlDockUrl.href = baseURL + "obs-control-dock.html?session=" + encodeURIComponent(response.streamID) + getLocalServerConnectionParams();
+                setPopupLaunchLink(obsControlDockUrl, obsControlDockUrl.href);
             }
             const captionsCnUrl = document.getElementById("captions_cn_url");
             if (captionsCnUrl) {
-                captionsCnUrl.href = buildCaptionNinjaLinkedUrl(response.streamID, password);
+                setPopupLaunchLink(captionsCnUrl, buildCaptionNinjaLinkedUrl(response.streamID, password));
             }
-            // The hideLinks variable is not reset to false globally here, its state is managed by the checkbox and classList.
-
-            // Refresh all page links.
             refreshLinks();
 
             try {
-                // Define your link configurations: { linkId: 'idOfLinkElement', sourcePropertyProvider: () => document.getElementById('sourceElementId')?.raw || document.getElementById('idOfLinkElement').href }
-                // A more robust way is if refreshLinks stores the raw URLs on the elements or returns them.
-                // For now, let's assume link elements have an href that needs cleaning.
                 const linkIdsToClean = [
                     'docklink', 'cohostlink', 'privatechatbotlink', 'chatbotlink', 'aipromptlink', 'aieventlink', 'aioverlaylink',
                     'overlaylink', 'emoteswalllink', 'hypemeterlink', 'hypetrainlink', 'metalink', 'waitlistlink',
@@ -6076,27 +6110,19 @@ function update(response, sync = true) {
                     // Add other link IDs that are generated and need cleaning
                 ];
 
-                // Get current hideLinks status as it might have been changed by settings
-                const currentHideLinks = document.body.classList.contains("hidelinks");
-
                 linkIdsToClean.forEach(linkId => {
                     const linkElement = document.getElementById(linkId);
-                    if (linkElement && typeof linkElement.href === 'string' && linkElement.href.startsWith('http')) {
-                        const originalHref = linkElement.href; // Or from a 'data-raw-url' attribute if refreshLinks sets one
+                    if (linkElement && (linkElement.parentElement.raw || linkElement.href).startsWith('http')) {
+                        const originalHref = linkElement.parentElement.raw || linkElement.href;
                         const cleanedUrl = removeTTSProviderParams(originalHref);
-                        linkElement.href = cleanedUrl;
-                        if (!currentHideLinks || linkElement.textContent !== "Click to open link") { // Read text without forcing layout between link updates.
-                           linkElement.innerText = currentHideLinks ? "Click to open link" : getGeneratedLinkDisplayUrl(linkElement, cleanedUrl);
-                        }
-                        // If your old `sourceElement.raw` was important, you might need to update a similar attribute
-                        // if (linkElement.raw) linkElement.raw = cleanedUrl;
+                        displayPopupLink(linkElement, cleanedUrl, getGeneratedLinkDisplayUrl(linkElement, cleanedUrl));
                     }
                 });
 
                 // Also clean the remote_control_url if it can have TTS params (usually not)
                 const remoteCtrlUrlElement = document.getElementById("remote_control_url");
                 if (remoteCtrlUrlElement && remoteCtrlUrlElement.href) {
-                   remoteCtrlUrlElement.href = removeTTSProviderParams(remoteCtrlUrlElement.href);
+                   setPopupLaunchLink(remoteCtrlUrlElement, removeTTSProviderParams(popupLaunchUrl(remoteCtrlUrlElement)));
                 }
 
             } catch (e) {
@@ -6183,6 +6209,7 @@ function update(response, sync = true) {
         if (("state" in response) && streamID) {
             delete document.getElementById("disableButton").dataset.restartTab;
             isExtensionOn = response.state;
+            if (location.protocol === "chrome-extension:") setupDesktopChatButton(isExtensionOn);
             // Keep the translation key in sync with the current service state.
             if (isExtensionOn) {
                 document.body.classList.add("extension-enabled");
@@ -8161,6 +8188,44 @@ function scrollToSetting(targetSection, targetSetting) {
 // Language parameter handling removed - use the translation dropdown instead
 
 
+function setupDesktopChatButton(enabled) {
+	const row = document.getElementById("desktop-chat");
+	if (!row) return;
+	const button = row.querySelector("button");
+	const status = row.querySelector('[role="status"]');
+	row.hidden = !enabled;
+	if (!enabled || button.desktopPort) return;
+	chrome.tabs.query({ active: true, currentWindow: true }, function (tabs) {
+		const tab = tabs && tabs[0];
+		if (chrome.runtime.lastError || !tab || !/^https?:/.test(tab.url)) {
+			row.hidden = true;
+			return;
+		}
+		if (row.hidden || button.desktopPort) return;
+		const port = chrome.runtime.connect({ name: "ssn-desktop-chat" });
+		button.desktopPort = port;
+		let active = false;
+		button.disabled = true;
+		port.onMessage.addListener(function (state) {
+			active = state.active;
+			button.disabled = false;
+			button.textContent = active ? "Stop sending this tab" : "Send this tab to SSN Desktop";
+			status.textContent = state.status || "";
+		});
+		port.onDisconnect.addListener(function () {
+			chrome.runtime.lastError;
+			button.desktopPort = null;
+			button.disabled = true;
+			status.textContent = "Reopen the extension to connect.";
+		});
+		button.onclick = function () {
+			button.disabled = true;
+			port.postMessage({ action: active ? "stop" : "start", tabId: tab.id });
+		};
+		port.postMessage({ action: "status", tabId: tab.id });
+	});
+}
+
 var baseURL = "https://socialstream.ninja/";
 
 function getSourceModeBase(value) {
@@ -9151,6 +9216,7 @@ function handleOptionParam(ele, targetId, paramType, sync) {
     if (ele.id === 'chat-artwork') ele.dataset.picked = '1';
     if (sync && targetId === 'reactions' && paramValue === 'likestyle' && ele.value !== 'platform' && reactionPreviewSample && !reactionPreviewSample.isLike) reactionPreviewSample = null;
     if (targetId === 'reactions') syncReactionStylePreview();
+    if (ele.id === 'hype-display-style') syncStylePreview(ele);
     if (sync && targetId === 'hypemeter' && paramValue === 'counter' && ['both', 'likes'].includes(ele.value)) {
         const capture = document.querySelector('input[data-setting="captureliketotals"]');
         if (capture && !capture.checked) capture.click();
@@ -9413,8 +9479,8 @@ function handleSetting(ele, sync) {
         syncSupportedServerParamsForTarget("flowactions", document.getElementById("flowactions"), document.getElementById("dock"), "actions.html");
         refreshLinks();
     }
-    if (ele.dataset.setting === "hideyourlinks") {
-        refreshLinks();
+    if (ele.dataset.setting === "hideyourlinks" || ele.dataset.setting === "showsessiondetails") {
+        updateLinkPrivacy();
     }
 
     if (["aiOverlayTts", "aiOverlayHideIdle", "aiOverlayHideBubble"].includes(ele.dataset.setting)) {
@@ -9486,7 +9552,7 @@ function refreshGeneratedConnectionLinks(paramName, value) {
     ['sampleoverlay', 'remote_control_url', 'obs_control_dock_url', 'games_gallery_url', 'games_gallery_menu_url'].forEach(function(elementId) {
         const link = document.getElementById(elementId);
         if (!link || !link.href) return;
-        link.href = replaceGeneratedConnectionParam(link.href, paramName, value);
+        setPopupLaunchLink(link, replaceGeneratedConnectionParam(popupLaunchUrl(link), paramName, value));
     });
 
     refreshLinks();
@@ -10087,6 +10153,7 @@ function updateSettings(ele, sync = true, value = null) {
         ele = this;
     }
 
+    if (window.SSNLinkPrivacy) SSNLinkPrivacy.protectUrlInput(ele);
     if (ele.id === "popup-30-ultra") delete ele.dataset.presetUltra;
 
     if (ele.dataset.gameParam) {
@@ -11478,21 +11545,9 @@ function refreshLinks(){
   });
   const captionsCnLink = document.getElementById("captions_cn_url");
   if (captionsCnLink && lastResponse && lastResponse.streamID) {
-    captionsCnLink.href = buildCaptionNinjaLinkedUrl(lastResponse.streamID, lastResponse.password ? "&password=" + encodeURIComponent(lastResponse.password) : "");
+    setPopupLaunchLink(captionsCnLink, buildCaptionNinjaLinkedUrl(lastResponse.streamID, lastResponse.password ? "&password=" + encodeURIComponent(lastResponse.password) : ""));
   }
 
-  let hideLinks = false;
-  document.querySelectorAll("input[data-setting='hideyourlinks']").forEach(x=>{
-    if (x.checked){
-      hideLinks = true;
-    }
-  });
-  
-  if (hideLinks){
-    document.body.classList.add("hidelinks");
-  } else {
-    document.body.classList.remove("hidelinks");
-  }
   syncChatOverlayTemplateLinkFromDock();
   document.querySelectorAll("select[data-font-size-input]").forEach(function (select) {
     if (window.syncOverlaySizeMenu) syncOverlaySizeMenu(select, document.getElementById(select.dataset.fontSizeInput));
@@ -11539,8 +11594,6 @@ function refreshLinks(){
     };
     const linkIdsToClean = Object.keys(linkIdToDivIdMap);
 
-    const currentHideLinks = document.body.classList.contains("hidelinks");
-
     linkIdsToClean.forEach(linkId => {
       const linkElement = document.getElementById(linkId);
       const divId = linkIdToDivIdMap[linkId];
@@ -11551,20 +11604,17 @@ function refreshLinks(){
         const cleanedUrl = removeTTSProviderParams(urlToClean);
 
         divElement.raw = cleanedUrl; // Update the .raw property
-        linkElement.href = cleanedUrl; // Update the link's href
-
-        // Update link's text based on hideLinks status
-        linkElement.innerText = currentHideLinks ? hiddenLinkText(divElement.id) : getGeneratedLinkDisplayUrl(divElement, cleanedUrl);
+        displayPopupLink(linkElement, cleanedUrl, getGeneratedLinkDisplayUrl(divElement, cleanedUrl));
       }
     });
 
     const remoteCtrlUrlElement = document.getElementById("remote_control_url");
     if (remoteCtrlUrlElement && remoteCtrlUrlElement.href) {
-      remoteCtrlUrlElement.href = removeTTSProviderParams(remoteCtrlUrlElement.href);
+      setPopupLaunchLink(remoteCtrlUrlElement, removeTTSProviderParams(popupLaunchUrl(remoteCtrlUrlElement)));
     }
     const obsControlDockUrlElement = document.getElementById("obs_control_dock_url");
     if (obsControlDockUrlElement && obsControlDockUrlElement.href) {
-      obsControlDockUrlElement.href = removeTTSProviderParams(obsControlDockUrlElement.href);
+      setPopupLaunchLink(obsControlDockUrlElement, removeTTSProviderParams(popupLaunchUrl(obsControlDockUrlElement)));
     }
   } catch (e) {
     console.error("Error cleaning TTS params from links:", e);
@@ -16138,7 +16188,7 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 				const leaderboardLink = document.getElementById('leaderboardlink');
 				const leaderboardContainer = document.getElementById('leaderboard');
 				const fallbackUrl = chrome.runtime.getURL('leaderboard.html');
-				const baseHref = leaderboardLink?.getAttribute('href') || leaderboardContainer?.raw || fallbackUrl;
+				const baseHref = leaderboardContainer?.raw || leaderboardLink?.getAttribute('href') || fallbackUrl;
 				let resolvedUrl;
 
 				try {
@@ -16560,7 +16610,7 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 			<p class="spotify-callback-helper" style="margin:6px 0; color:#bbb; font-size:0.9em;">
 				If the authorization window doesn't close automatically, copy the entire URL you were redirected to (it contains <code>code=</code>) and paste it below.
 			</p>
-			<input type="text" id="spotifyCallbackInput" placeholder="Paste callback URL here" style="width: 100%; padding: 5px; margin: 5px 0;">
+			<input type="password" data-private-copy autocomplete="off" id="spotifyCallbackInput" placeholder="Paste callback URL here" style="width: 100%; padding: 5px; margin: 5px 0;">
 			<button id="spotifyCallbackSubmit" class="button">Complete Auth</button>
 			<div id="spotifyManualLinkContainer" style="display:none; margin-top:10px;">
 				<p style="color:#bbb; font-size:0.85em; margin-bottom:6px;">
@@ -16623,7 +16673,7 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 				}
 				try {
 					if (navigator.clipboard && navigator.clipboard.writeText) {
-						await navigator.clipboard.writeText(manualUrlField.value);
+						await navigator.clipboard.writeText(SSNLinkPrivacy.url(manualUrlField));
 					} else {
 						manualUrlField.select();
 						document.execCommand('copy');
@@ -16673,7 +16723,7 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 								manualLinkContainer.style.display = 'none';
 							}
 							if (manualLinkField) {
-								manualLinkField.value = '';
+								if (window.SSNLinkPrivacy) SSNLinkPrivacy.set(manualLinkField, '');
 							}
 						}
 
@@ -16715,12 +16765,12 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 							if (response?.manualAuthUrl && waitingForManual) {
 								manualLinkContainer.style.display = 'block';
 								if (manualLinkField) {
-									manualLinkField.value = response.manualAuthUrl;
+									SSNLinkPrivacy.set(manualLinkField, response.manualAuthUrl);
 								}
 							} else {
 								manualLinkContainer.style.display = 'none';
 								if (manualLinkField) {
-									manualLinkField.value = '';
+									if (window.SSNLinkPrivacy) SSNLinkPrivacy.set(manualLinkField, '');
 								}
 							}
 						}
@@ -16750,12 +16800,12 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 							if (response?.manualAuthUrl) {
 								manualLinkContainer.style.display = 'block';
 								if (manualLinkField) {
-									manualLinkField.value = response.manualAuthUrl;
+									SSNLinkPrivacy.set(manualLinkField, response.manualAuthUrl);
 								}
 							} else {
 								manualLinkContainer.style.display = 'none';
 								if (manualLinkField) {
-									manualLinkField.value = '';
+									if (window.SSNLinkPrivacy) SSNLinkPrivacy.set(manualLinkField, '');
 								}
 							}
 						}
@@ -17722,19 +17772,6 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 	checkVersion();
 	checkImportantChanges();
 
-	let hideLinks = false;
-	document.querySelectorAll("input[data-setting='hideyourlinks']").forEach(x=>{
-		if (x.checked){
-			hideLinks = true;
-		}
-	});
-	
-	if (hideLinks){
-		document.body.classList.add("hidelinks");
-	} 
-	
-	
-	
 	document.body.classList.add('loaded');
 
     // Don't automatically initialize WebMidi - wait for user to enable it
@@ -17827,6 +17864,20 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 				audio: audio.checked || (!config && !Object.keys(overrides).length),
 				still: params.has('staticart') || params.get('animation') === 'none',
 				overrides,
+				upload: function (done) {
+					openHostedMediaUploadForInput(document.createElement('input'), 'uploadAlertPackMedia', done);
+				},
+				openRewards: function (id) {
+					const target = document.getElementById('sticker-alert-packs');
+					const wrapper = target.closest('.wrapper');
+					revealPopupSearchResult({ element: target, wrapper: wrapper });
+					// Points is normally hidden in beginner mode. Reveal just this accordion.
+					wrapper.classList.add('popup-panel-selected');
+					const master = document.getElementById('sticker-enabled');
+					const focus = master.checked ? document.getElementById('sticker-pack-' + id) : master;
+					(focus ? focus.closest('.popup-toggle-row') : target).scrollIntoView({ block: 'center' });
+					(focus || target.querySelector('summary')).focus({ preventScroll: true });
+				},
 				setPack: function (pack, enabled, volume) {
 					input.value = pack;
 					input.dispatchEvent(new Event('change', { bubbles: true }));

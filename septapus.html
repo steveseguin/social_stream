@@ -373,6 +373,7 @@
 
 
 	</style>
+	<script defer src="shared/utils/linkPrivacy.js?v=privacy2"></script>
 </head>
 <yt-live-chat-renderer>
     <yt-live-chat-ticker-renderer></yt-live-chat-ticker-renderer>
@@ -474,8 +475,8 @@
             </p>
             
             <h2>Configuration</h2>
-            <input type="text" id="sessionId" placeholder="Enter Session ID" />
-            <input type="text" id="password" placeholder="Password (optional)" />
+            <input type="password" data-private-copy id="sessionId" autocomplete="off" placeholder="Enter Session ID" />
+            <input type="password" data-private-copy id="password" autocomplete="off" placeholder="Password (optional)" />
             
             <h2>Custom CSS</h2>
             <textarea id="customCss" placeholder="Paste your CSS here"></textarea>

@@ -561,7 +561,7 @@ Multi-alert keys use `{n}` for the alert number. For example, `effect2media` set
 | `hideunknownavatar` | Hide unknown avatar placeholder image | dock / param1 / dock |
 | `hideViewerCountSources` | Hide viewer counts from these sources | dock / textsetting |
 | `hideviewerplatforms` | Hide per-platform viewer rows (keep total only) | meta / param24 / meta |
-| `hideyourlinks` | Obscure your links in this menu | global / setting |
+| `hideyourlinks` | Blur full URLs | global / setting |
 | `highlightchanges` | Highlight score changes | scoreboard / param21 / scoreboard |
 | `highlightHostMentions` | Mark @host messages as trivial events | global / setting |
 | `highlightvalue` | Highlight high-value donations | eventsdashboard / param17 / eventsdashboard |
@@ -699,7 +699,8 @@ Multi-alert keys use `{n}` for the alert number. For example, `effect2media` set
 | `modnamesext` | Identify by name who are mods | global / textsetting |
 | `modtts` | Only specific mods can have messages read | dock / param1 / dock |
 | `motion` | Entry animation | eventsdashboard / optionparam17 / eventsdashboard • multialerts / optionparam25 / multialerts |
-| `multi-alert-packs` | [Choose alert pack](../../alert-effects.html#packs) | multialerts / button / sticker and sound assignments (`alertpack`, textparam25), `beep` and `beepvolume` |
+| `multi-alert-packs` | [Choose alert pack](../../alert-effects.html#packs) | multialerts / button / stickers, custom media, gifts, donation choices and shared sets (`alertpack`, textparam25), `beep` and `beepvolume` |
+| `sticker-alert-packs` | [Animated alert packs](../../sticker-gallery.html#setup) | global / Points System / Sticker rewards / pack toggles and prices in `stickerRewards` (0 for free), Points off links to `enablePointsSystem` |
 | `multi-alert-sound-themes` | [Choose a sound theme](../../alert-effects.html#testing) | multialerts / button / sets checked per-type sounds (`textparam25`) and enables `beep` |
 | `multipleChoiceOptions` | Options (comma separated): | poll / textsetting / poll |
 | `musicCommandOwner` | Song commands | spotify / optionsetting |
@@ -972,6 +973,7 @@ Multi-alert keys use `{n}` for the alert number. For example, `effect2media` set
 | `selfqueue` | Chat command to auto-queue the message | dock / textparam1 / dock |
 | `separator` | Separator symbol (optional) | ticker / textparam6 / ticker |
 | `sequence` | Hide name/icons if sequential from same user | dock / param1 / dock |
+| `send-tab-to-desktop` | [Send this tab to SSN Desktop](../../chrome-tab-to-desktop.html) | global / Chrome tab button |
 | `server` | Enable Dock to use and publish via API server &server | global / both |
 | `server2` | Send chat messages to API server (for external listeners) &server2 | global / both |
 | `server2additivedelivery` | Experimental/temporary: also send API-routed chat to normal dock/overlay connections | global / setting |
@@ -996,6 +998,7 @@ Multi-alert keys use `{n}` for the alert number. For example, `effect2media` set
 | `showonlymods` | Only show messages from moderators | dock / param1 / dock |
 | `showonlyvips` | Only show messages from VIPs | dock / param1 / dock |
 | `showqueue` | Show Spotify request queue | spotify / param22 / spotify |
+| `showsessiondetails` | Show session ID and password | global / setting |
 | `showsource` | Show source icon (e.g, ) / Show platform icons / Show source platform | leaderboard / param19 / leaderboard • overlay / param2 / overlay • waitlist / param5 / waitlist |
 | `showsourcename` | Show source name as text next to icon | dock / param1 / dock |
 | `showtime` | Auto-hide message after ms / Auto-hide message after / Custom display time ms / Custom display time / Display time / Show each alert for ms / Show each alert for / Auto-hide after ms / Auto-hide after / Auto-hide messages / Hide after (ms) / Minimum default playout time ms | ai / numbersetting10, param10 / chatbot • captions / optionparam35 / captionsoverlay • chatoverlaytemplate / numbersetting30, param30 / chatoverlaytemplate • custom-gif-commands / numbersetting9, param9 / custom-gif-commands • dock / numbersetting • dock / param1 / dock • multialerts / numbersetting25, param25 / multialerts • overlay / numbersetting2, param2 / overlay |

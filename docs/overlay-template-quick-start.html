@@ -102,6 +102,17 @@
             </div>
 
             <div class="guide-card">
+                <h3 id="chat-filters">Filter one chat overlay</h3>
+                <p>In OBS, open the Browser Source properties and add <code>&amp;filterevents=reward</code> to the end of the URL to hide channel point redeems. Click <strong>OK</strong>. Repeat for each chat layout you want to filter. Other overlays and alerts keep receiving the events.</p>
+                <ul>
+                    <li><code>&amp;filterevents=reward,watch_streak</code> hides redeems and watch streaks. It checks event names and event text, so ordinary chat can still mention "reward".</li>
+                    <li><code>&amp;hideeventsfrom=twitch</code> hides Twitch events and keeps Twitch chat. Use <code>&amp;hideallevents</code> for all platforms or <code>&amp;showonlyevents</code> for an events-only feed.</li>
+                    <li><code>&amp;hidebots&amp;hidecommands</code> hides identified bots and messages starting with <code>!</code>.</li>
+                    <li><code>&amp;onlyfrom=twitch,youtube</code> shows just those platforms. Use <code>&amp;hidefrom=kick</code> to exclude one.</li>
+                </ul>
+            </div>
+
+            <div class="guide-card">
                 <h3 id="gameplay">Read chat over gameplay</h3>
                 <p>In SSApp, pick a Compact, Vertical or Spotlight preset and click <strong>Open over gameplay</strong>. Drag a name to move the window. To let clicks pass through to the game, right-click a message and choose <strong>Make UnClickable until in-focus</strong>. Switch back to the chat window to interact with it again.</p>
                 <p>A transparent page can look white in a browser tab. In <strong>Quick settings</strong> or <strong>Customize</strong>, set <strong>Overlay background</strong> to <strong>Custom color</strong> and adjust opacity, or choose <strong>Transparent</strong>. Choose <strong>Default</strong> to remove the override. The popup remembers the choice for each preset.</p>

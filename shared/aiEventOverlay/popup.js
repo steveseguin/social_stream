@@ -5,10 +5,20 @@
     var frame = document.getElementById('ai-event-settings-frame');
     if (!button || !panel || !frame) return;
     var localURL = new URL('aievent.html', location.href).href;
+    function updatePrivacy() {
+        try {
+            if (frame.contentWindow.location.href !== localURL) return;
+            var hide = document.getElementById('hideyourlinks');
+            var show = document.getElementById('showsessiondetails');
+            frame.contentWindow.SSNLinkPrivacy.configure(!!(hide && hide.checked), !!(show && show.checked));
+        } catch (_) {}
+    }
+    frame.addEventListener('load', updatePrivacy);
     button.addEventListener('click', function () {
         panel.showModal();
         button.setAttribute('aria-expanded', 'true');
         if (!frame.src) frame.src = localURL;
+        else updatePrivacy();
         frame.focus();
     });
     document.getElementById('ai-event-settings-close').addEventListener('click', function () {

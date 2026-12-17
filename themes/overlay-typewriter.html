@@ -26,6 +26,7 @@ This overlay creates a retro terminal/typewriter experience with:
     <meta name="robots" content="noindex">
     <link rel="icon" href="../icons/favicon.ico" type="image/x-icon">
 <script type="text/javascript" src="../js/local-server-url.js"></script>
+<script src="../shared/utils/chatOverlayFilters.js"></script>
 <script type="text/javascript" src="../js/transport-dedupe.js"></script>
 
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -768,6 +769,7 @@ body::before {
         if (isDuplicateTransportDelivery(data, source)) {
             return;
         }
+        if (window.SSNChatFilters && SSNChatFilters.hides(data)) { return; }
         if (hideBots && data.bot) { return; }
         if (!data.chatname && !data.chatmessage && !data.hasDonation && !data.donation && !data.contentimg){
             return;

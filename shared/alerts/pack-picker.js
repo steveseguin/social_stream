@@ -29,26 +29,36 @@
     function note(role) { return overrides[role === 'large' ? 'donation' : role]; }
     function locked(role) { return note(role) === 'Skipped' || note(role) === 'Custom preset'; }
     function used(role) { return config.events[role].enabled && !locked(role); }
-    function title(role) { return role === 'large' ? 'Donation $' + config.min / 100 + '+' : labels[role]; }
-    function stamp(key) {
+    function dollars(cents) { return '$' + (cents / 100).toFixed(cents % 100 ? 2 : 0); }
+    function title(role) { return role === 'large' ? 'Donation ' + dollars(config.min) + '+' : labels[role]; }
+    function stamp(key, url) {
         var node = element('span', '', 'stamp');
         node.setAttribute('aria-hidden', 'true');
         catalog.art(node, key);
-        node.appendChild(element('span', '', 'pack-illustration'));
+        var picture = element('span', '', 'pack-illustration');
+        if (url) catalog.customImage(picture, url);
+        node.appendChild(picture);
         return node;
     }
     function show(animate) {
         var detail = examples[current];
-        if (current === 'donation') detail = 'sent $' + (config.events.large.enabled ? Math.min(500, config.min - 1) / 100 : 5);
-        if (current === 'large') detail = 'sent $' + config.min / 100;
+        if (current === 'donation') {
+            var cents = config.events.large.enabled ? Math.min(500, config.min - 1) : 500;
+            detail = cents ? 'sent ' + dollars(cents) : 'sent support';
+        }
+        if (current === 'large') detail = 'sent ' + dollars(config.min);
         var stage = get('stage');
-        stage.classList.toggle('static-art', !animate);
+        stage.classList.toggle('static-art', !animate || config.motion === 'still');
         stage.textContent = '';
-        stage.appendChild(catalog.sticker(config.events[current], config.caption ? names[current] : '', config.caption ? detail : ''));
+        stage.appendChild(catalog.sticker(config.events[current], config.caption ? names[current] : '', config.caption ? detail : '', null, config.motion, function () {
+            status('Image unavailable. Showing the pack sticker.');
+        }));
         get('play').textContent = 'Play ' + (current === 'bits' ? 'Bits' : title(current).toLowerCase());
         roles.forEach(function (role) { rows[role].node.classList.toggle('active', current === role); });
     }
     function update() {
+        get('motion').value = params.has('still') ? 'still' : config.motion || '';
+        get('commands').checked = !!config.play;
         get('caption').checked = config.caption;
         get('minimum').value = config.min / 100;
         Array.from(get('packs').children).forEach(function (node) { node.setAttribute('aria-pressed', node.value === config.id); });
@@ -59,9 +69,10 @@
             row.box.setAttribute('aria-label', 'Use pack for ' + title(role));
             row.play.setAttribute('aria-label', 'Preview ' + title(role));
             row.play.textContent = '';
-            row.play.appendChild(stamp(item.art));
+            row.play.appendChild(stamp(item.art, item.imageUrl));
+            row.refresh(item);
             var label = element('span', title(role));
-            var sound = catalog.clips[item.sound];
+            var sound = catalog.sound(item);
             label.appendChild(element('small', note(role) || (sound ? sound.sound : 'Silent')));
             row.play.appendChild(label);
             row.play.insertAdjacentHTML('beforeend', '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 4 20 12 6 20Z" fill="currentColor"/></svg>');
@@ -80,7 +91,7 @@
     function volume() {
         var value = Number(get('volume').value);
         get('level').textContent = value + '%';
-        if (player) player.volume = Math.min(1, value / 100 * catalog.clips[config.events[current].sound].gain);
+        if (player) player.volume = Math.min(1, value / 100 * catalog.sound(config.events[current]).gain);
     }
     function play(role, all) {
         stop();
@@ -88,7 +99,7 @@
         current = role;
         playingAll = !!all;
         if (all) get('all').textContent = 'Stop';
-        var clip = catalog.clips[config.events[role].sound];
+        var clip = catalog.sound(config.events[role]);
         status(note(role) ? note(role) + ' in OBS. Previewing the pack only.' : 'Preview plays here only.');
         if (get('preview').getBoundingClientRect().top < 0) get('preview').scrollIntoView({ block: 'start' });
         function start() {
@@ -101,7 +112,7 @@
             }, 2500);
         }
         if (!clip || !get('audio').checked) { start(); return; }
-        var audio = new Audio(new URL('../../' + clip.url, location.href).href);
+        var audio = new Audio(new URL(clip.url, new URL('../../', location.href)).href);
         player = audio;
         volume();
         audio.play().then(function () { if (player === audio) start(); }, function () {
@@ -124,6 +135,13 @@
         get('edit-title').textContent = labels[role];
         get('sticker').value = config.events[role].art;
         get('sound').value = config.events[role].sound;
+        var item = config.events[role];
+        get('custom').open = !!(item.imageUrl || item.soundUrl);
+        status('Preview plays here only.');
+        ['imageUrl', 'soundUrl'].forEach(function (key) {
+            get(key).value = item[key] || '';
+            get(key).removeAttribute('aria-invalid');
+        });
         get('threshold').hidden = role !== 'large';
         var reason = note(role);
         get('override').hidden = !reason;
@@ -137,6 +155,8 @@
     function change() {
         stop();
         var item = config.events[current];
+        if (item.art !== get('sticker').value) storeMedia('imageUrl', '');
+        if (item.sound !== get('sound').value) storeMedia('soundUrl', '');
         item.art = get('sticker').value;
         item.sound = get('sound').value;
         clearSavedSelection();
@@ -149,9 +169,26 @@
         select.hidden = !saved.length;
     }
     function close() { stop(); send('ssn-audio-close'); }
+    function snapshot() { return [catalog.encode(config), get('volume').value, get('audio').checked].join('|'); }
+    get('rewards').onclick = function () {
+        if (snapshot() !== initial && !get('saved').value &&
+            !window.confirm('Leave without applying your changes? Use Save a copy to keep this set.')) return;
+        stop();
+        send('ssn-pack-rewards', config.id);
+    };
 
     if (params.get('theme') === 'light') document.documentElement.classList.add('light');
-    if (params.has('still')) document.body.classList.add('static-art');
+    if (params.has('still')) {
+        document.body.classList.add('static-art');
+        get('motion').disabled = true;
+        get('motion').title = 'Enable artwork and animations in Multi-Stream Alert Box to change motion.';
+    }
+    get('motion').onchange = function () {
+        config.motion = this.value;
+        clearSavedSelection();
+        stop();
+        show(true);
+    };
     try { overrides = JSON.parse(params.get('overrides')) || {}; } catch (_) {}
     get('rules').hidden = !overrides.rules;
     get('remove').hidden = !config;
@@ -188,6 +225,133 @@
         get('rows').appendChild(node);
         rows[role] = { node: node, box: box, play: preview, edit: pencil };
     });
+    function validSet() {
+        var invalid = get('editor').querySelector('[aria-invalid=true]');
+        if (invalid && !get('editor').hidden) {
+            get('custom').open = true;
+            invalid.focus();
+            status('Correct the media URL or clear the field.');
+            return false;
+        }
+        if (!catalog.parse(catalog.encode(config))) {
+            status('Set is too long for the OBS link. Use shorter media URLs.');
+            return false;
+        }
+        return true;
+    }
+    function storeMedia(key, url) {
+        config.events[current][key] = url;
+        get(key).value = url;
+        get(key).removeAttribute('aria-invalid');
+        if (get('editor').querySelector('[aria-invalid=true]')) status('Correct the media URL or clear the field.');
+        else status(url ? 'Custom media replaces the selection above.' : 'Preview plays here only.');
+    }
+    function setMedia(key, value) {
+        var field = get(key), url = catalog.media(value, key === 'soundUrl');
+        if (value && !url) {
+            field.setAttribute('aria-invalid', 'true');
+            status('Use a direct HTTPS ' + (key === 'soundUrl' ? 'audio' : 'image') + ' URL.');
+            return;
+        }
+        storeMedia(key, url);
+        stop();
+        clearSavedSelection();
+        update();
+    }
+    var pendingUpload;
+    ['viewers', 'custom'].forEach(function (id) {
+        get(id).ontoggle = function () {
+            if (this.open) this.scrollIntoView({ block: 'nearest' });
+        };
+    });
+    ['imageUrl', 'soundUrl'].forEach(function (key) {
+        get(key).onchange = function () { setMedia(key, this.value.trim()); };
+        get('upload-' + key).onclick = function () {
+            pendingUpload = { event: config.events[current], key: key };
+            send('ssn-pack-upload', key);
+        };
+    });
+    window.addEventListener('message', function (event) {
+        var data = event.data;
+        if (!pendingUpload || event.source !== parent || !data || data.type !== 'ssn-pack-uploaded' ||
+            data.token !== params.get('picker') || data.key !== pendingUpload.key) return;
+        if (config.events[current] === pendingUpload.event) setMedia(data.key, data.url);
+        else status('Event changed. Choose the file again for this event.');
+        pendingUpload = null;
+    });
+    get('commands').onchange = function () {
+        config.play = this.checked;
+        clearSavedSelection();
+        update();
+    };
+    roles.forEach(function (role, index) {
+        var label = element('label'), wrap = element('span'), code = element('span'), gift = element('input');
+        gift.type = 'text';
+        gift.maxLength = 64;
+        gift.placeholder = 'Gift name or ID';
+        gift.setAttribute('aria-label', labels[role] + ' gift name or ID');
+        gift.onchange = function () {
+            var value = gift.value.trim();
+            if (value && roles.some(function (other) {
+                return other !== role && (config.events[other].gift || '').toLowerCase() === value.toLowerCase();
+            })) {
+                gift.value = config.events[role].gift || '';
+                status('That gift already has a sticker.');
+                return;
+            }
+            config.events[role].gift = value;
+            clearSavedSelection();
+        };
+        wrap.append(code, gift);
+        label.append(element('span'), wrap);
+        rows[role].gift = gift;
+        rows[role].refresh = function (item) {
+            label.replaceChild(stamp(item.art, item.imageUrl), label.firstChild);
+            code.textContent = (config.play ? '!play ' + (index + 1) + ' · ' : '') + labels[role];
+            gift.value = item.gift || '';
+            label.hidden = !item.enabled;
+        };
+        get('gifts').appendChild(label);
+    });
+    get('export').onclick = function () {
+        if (!validSet()) return;
+        var entry = saved[get('saved').value];
+        var file = { format: 'ssn-alert-pack', version: 1, name: entry ? entry.name : config.id,
+            pack: catalog.encode(config), volume: Number(get('volume').value), audio: get('audio').checked };
+        var link = element('a');
+        link.href = URL.createObjectURL(new Blob([JSON.stringify(file, null, 2)], { type: 'application/json' }));
+        link.download = file.name.replace(/[^a-z0-9_-]+/gi, '-') + '.json';
+        link.click();
+        setTimeout(function () { URL.revokeObjectURL(link.href); }, 30000);
+        status('Export includes any custom media links.');
+    };
+    get('import').onclick = function () { get('file').click(); };
+    get('file').onchange = async function () {
+        var file = this.files[0];
+        this.value = '';
+        if (!file) return;
+        try {
+            if (file.size > 20000) throw new Error();
+            var data = JSON.parse(await file.text());
+            var next = catalog.parse(data.pack);
+            if (!next || data.format !== 'ssn-alert-pack' || data.version !== 1 || typeof data.audio !== 'boolean' ||
+                !Number.isInteger(data.volume) || data.volume < 0 || data.volume > 100 || data.volume % 5) throw new Error();
+            var hosts = [];
+            roles.forEach(function (role) {
+                var item = next.events[role];
+                [item.imageUrl, item.soundUrl].forEach(function (url) {
+                    if (url && hosts.indexOf(new URL(url).host) < 0) hosts.push(new URL(url).host);
+                });
+            });
+            if (hosts.length && !window.confirm('Load custom media from ' + hosts.join(', ') + '?')) return;
+            get('audio').checked = data.audio;
+            get('volume').value = data.volume;
+            select(next);
+            volume();
+            get('set-name').value = String(data.name || next.id).slice(0, 45);
+            status('Imported. Save a copy to keep it on this device.');
+        } catch (_) { status('Choose a valid SSN alert pack JSON file.'); }
+    };
     get('scene').onchange = function () { get('preview').dataset.scene = this.value; };
     get('play').onclick = get('test').onclick = function () { play(current); };
     get('all').onclick = function () {
@@ -249,7 +413,7 @@
     get('save-form').onsubmit = function (event) {
         event.preventDefault();
         var name = get('set-name').value.trim();
-        if (!name) return;
+        if (!name || !validSet()) return;
         if (saved.some(function (entry) { return entry.name === name; })) {
             status('Choose another name for this copy.');
             get('set-name').focus();
@@ -267,13 +431,13 @@
         get('saved').focus();
         status('Saved on this device.');
     };
-    get('apply').onclick = function () { stop(); send('ssn-alert-pack', catalog.encode(config)); };
+    get('apply').onclick = function () { if (!validSet()) return; stop(); send('ssn-alert-pack', catalog.encode(config)); };
     get('remove').onclick = function () { stop(); send('ssn-alert-pack', ''); };
     get('close').onclick = close;
     document.addEventListener('keydown', function (event) {
         if (event.key === 'Escape') close();
         if (event.key !== 'Tab') return;
-        var controls = Array.from(document.querySelectorAll('button,input,select')).filter(function (node) {
+        var controls = Array.from(document.querySelectorAll('button,input,select,summary')).filter(function (node) {
             return !node.disabled && node.getClientRects().length;
         });
         var first = controls[0], last = controls[controls.length - 1];
@@ -283,6 +447,7 @@
     window.addEventListener('pagehide', stop);
     document.addEventListener('visibilitychange', function () { if (document.hidden) stop(); });
     select(config || catalog.parse('honey-rush'));
+    var initial = snapshot();
     volume();
     send('ssn-audio-ready');
 })();

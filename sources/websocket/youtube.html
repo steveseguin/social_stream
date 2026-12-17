@@ -15,6 +15,7 @@
     <link rel="stylesheet" href="websocket-responsive.css">
     <link rel="stylesheet" href="../../shared/compact-source-layout.css?v=20260916-review">
     <script src="../../shared/utils/compactSourceLayout.js?v=20260916-setup" defer></script>
+    <script defer src="../../shared/utils/linkPrivacy.js?v=privacy2"></script>
 </head>
 <body data-compact-source="youtube">
     <div class="container">
@@ -72,7 +73,7 @@
                         <summary>Use your own YouTube project in the desktop app (advanced)</summary>
                         <div class="credentials-form">
                             <label for="custom-client-id">OAuth Client ID</label>
-                            <input id="custom-client-id" type="text" placeholder="xxxx.apps.googleusercontent.com" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" />
+                            <input id="custom-client-id" type="password" data-private-copy placeholder="xxxx.apps.googleusercontent.com" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" />
                             <label for="custom-client-secret">OAuth Client Secret</label>
                             <input id="custom-client-secret" type="password" placeholder="GOCSPX-..." autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" />
                             <label for="custom-api-key">API Key</label>
@@ -244,7 +245,7 @@
                     <summary>Edit Your YouTube Project</summary>
                     <div class="credentials-form inline">
                     <label for="custom-client-id-2">OAuth Client ID</label>
-                    <input id="custom-client-id-2" type="text" placeholder="xxxx.apps.googleusercontent.com" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" />
+                    <input id="custom-client-id-2" type="password" data-private-copy placeholder="xxxx.apps.googleusercontent.com" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" />
                     <label for="custom-client-secret-2">OAuth Client Secret</label>
                     <input id="custom-client-secret-2" type="password" placeholder="GOCSPX-..." autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" />
                     <label for="custom-api-key-2">API Key</label>
@@ -4570,7 +4571,7 @@ function enableBackgroundKeepAlive() {
 				event: "user_banned",
 				meta
 			}));
-			addEvent(`Ban: ${displayName || meta.userId || "YouTube user"}`);
+			youtubeAutoBan?.report?.(meta.action, meta.userId, displayName, durationSeconds, true);
 		} catch (e) {
 			console.error("Error processing YouTube ban event:", e);
 		}
@@ -6589,7 +6590,7 @@ function enableBackgroundKeepAlive() {
 		youtubeAutoBan.check(currentStream.channelId, item.id, author.channelId, details && details.messageText, messageTime, (stillEnabled, duration) => {
 			if (!stillEnabled() || account !== authenticatedChannelId || !isCurrentLiveChatConnection(connection)) return;
 			return banLiveChatAuthor({ userid: author.channelId }, duration);
-		}, connection.generation, polled);
+		}, connection.generation, polled, author.displayName);
 	}
 
 	async function runYouTubeBanCommand(payload) {
@@ -6621,6 +6622,7 @@ function enableBackgroundKeepAlive() {
 			}
 			if (!loadAdvancedControlSettings().syncBlockUsers || token !== getStoredToken() || chatId !== liveChatId) return { ok: false, message: 'YouTube connection changed. Send the command again in the intended chat.' };
 			const ok = await banLiveChatAuthor({ userid: target });
+			if (ok) youtubeAutoBan?.report?.('ban', target, username);
 			return ok ? { ok: true } : { ok: false, message: 'YouTube did not confirm the ban. Check moderation permissions and the chat before trying again.' };
 		} catch (_) {
 			return { ok: false, unconfirmed: true, message: 'No ban confirmation received. Check YouTube before sending another command.' };
@@ -8455,6 +8457,7 @@ function enableBackgroundKeepAlive() {
 	}
     function addEvent(text) {
         const eventslist = document.getElementById('events-list');
+        if (!eventslist) return;
         const event = document.createElement('div');
         event.className = 'event-item'; event.textContent = text;
         eventslist.insertBefore(event, eventslist.firstChild);
@@ -8919,9 +8922,13 @@ function enableBackgroundKeepAlive() {
 				const valid = controls.syncTimeoutUsers && hasYouTubeWriteAccess() && payload.videoId &&
 					payload.videoId === currentStream?.id && payload.userid && Number.isInteger(duration) && duration > 0 && duration <= 1209600;
 				const operation = valid ? banLiveChatAuthor(payload, duration) : Promise.resolve(false);
-				operation.then(ok => window.dispatchEvent(new CustomEvent('sourceControlResult', { detail: {
-					requestId: detail.requestId, result: ok ? { ok: true } : { ok: false, message: 'Check YouTube mute sync, write access, and the originating stream.' }
-				} })));
+				operation.then(ok => {
+					if (ok) youtubeAutoBan?.report?.('timeout', payload.userid, payload.username || payload.chatname, duration);
+					else if (valid) addEvent('YouTube did not confirm the timeout. Check the channel moderation log.');
+					window.dispatchEvent(new CustomEvent('sourceControlResult', { detail: {
+						requestId: detail.requestId, result: ok ? { ok: true } : { ok: false, message: 'Check YouTube mute sync, write access, and the originating stream.' }
+					} }));
+				});
 				return;
 			}
 			if (detail.control === 'banCommand' || detail.control === 'moderateSender') {
@@ -8929,7 +8936,7 @@ function enableBackgroundKeepAlive() {
 					? youtubeAutoBan.moderate(payload)
 					: controls.syncBlockUsers ? runYouTubeBanCommand(payload) : Promise.resolve({ok: false, message: 'YouTube ban sync is off.'});
 				operation.then(result => {
-					if (detail.control === 'banCommand' || !result.ok) addEvent(result.ok ? 'Banned ' + payload.username + ' from Event Flow' : result.message);
+					if (!result.ok) addEvent(result.message);
 					window.dispatchEvent(new CustomEvent('sourceControlResult', { detail: { requestId: detail.requestId, result } }));
 				});
 				return;
@@ -8967,7 +8974,7 @@ function enableBackgroundKeepAlive() {
 				}
 				banLiveChatAuthor(payload).then((ok) => {
 					if (ok) {
-						addEvent(`Synced dock block to YouTube: ${payload.chatname || payload.userid || 'viewer'}`);
+						youtubeAutoBan?.report?.('ban', payload.userid, payload.username || payload.chatname);
 					} else addEvent('YouTube did not confirm the dock block. Check the channel moderation log.');
 				}).catch((error) => {
 					console.error('Failed to sync YouTube block:', error);

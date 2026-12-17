@@ -177,14 +177,19 @@ Browse all presets or choose a collection in [Overlay Studio](../../../overlays/
 
 ### Clocks & timers
 
+**New Year countdown** (`midnight`) [Presets](../../../overlays/#type=midnight) / [Editor](../../../overlays/editor.html?t=midnight) / [midnight.js](../../../overlays/templates/midnight.js) / [midnight-scenes.js](../../../overlays/templates/midnight-scenes.js)
+
+- Controls `look`, `accent`, `burst`, `showsize`, `canvas`, `route`, `zones`, `advance`, `standby`, `corner`, `clocksize`, `ms`, `intro`, `duration`, `greeting`, `shells`, `demo`
+- Presets Crystal ball drop, Mirrorball disco, Arcade coin drop, Vancouver harbour, Lantern festival, Northern lights, Grand station clock, Midnight departures, Neon coast, Championship clock, Orbital sunrise, Champagne toast
+
 **Clock** (`clock`) [Presets](../../../overlays/#type=clock) / [Editor](../../../overlays/editor.html?t=clock) / [time.js](../../../overlays/templates/time.js) / [clock-art.js](../../../overlays/templates/clock-art.js)
 
-- Controls `tz`, `style`, `h12`, `seconds`, `date`, `label`, `hourly`, `picture`, `image`, `strength`, `imagefit`, `imagey`, `boxwidth`, `boxheight`, `bg`, `bgopacity`, `fg`, `accent`, `radius`, `shadow`, `glow`, `font`, `fontsize`, `align`
-- Presets Simple digital, Big date clock, Analog, Flip cards, Neon local time, Violet date bar, Plain date line, Black date card, News desk, Metro LED, Pocket LCD, Station dial, Seconds ring, Alpine sunrise, After hours, Moonvault, Lucky cat, Cuckoo cottage, Rocket launch, Coin quest, Steam express
+- Controls `tz`, `style`, `h12`, `seconds`, `date`, `label`, `hourly`, `picture`, `image`, `strength`, `imagefit`, `imagex`, `imagey`, `scale`, `boxwidth`, `boxheight`, `bg`, `bgopacity`, `fg`, `accent`, `corners`, `border`, `radius`, `shadow`, `glow`, `font`, `fontsize`, `align`, `ssnsfx`, `ssnsfxvol`
+- Presets Simple digital, Big date clock, Analog, Flip cards, Neon local time, Framed date bar, Plain date line, Black date card, News desk, Metro LED, Pocket LCD, Station dial, Seconds ring, Alpine sunrise, After hours, Moonvault, Lucky cat, Cuckoo cottage, Rocket launch, Coin quest, Steam express
 
 **Countdown** (`countdown`) [Editor](../../../overlays/editor.html?t=countdown) / [overlays/templates/time.js](../../../overlays/templates/time.js)
 
-- Controls `target`, `minutes`, `remember`, `label`, `endtext`, `style`, `hideend`, `bg`, `bgopacity`, `fg`, `accent`, `radius`, `shadow`, `glow`, `font`, `fontsize`, `align`
+- Controls `target`, `minutes`, `remember`, `label`, `endtext`, `style`, `hideend`, `scale`, `bg`, `bgopacity`, `fg`, `accent`, `radius`, `shadow`, `glow`, `font`, `fontsize`, `align`, `picture`, `image`, `strength`, `imagefit`, `imagex`, `imagey`, `ssnsfx`, `ssnsfxvol`
 - Presets Starting in 5, Unit boxes, Progress ring, Progress bar, New Year countdown, Christmas countdown, Halloween countdown, Christmas progress bar
 - [themes.js](../../../overlays/templates/themes.js) adds New Year countdown, Christmas countdown, Halloween countdown.
 - [winterfx.js](../../../overlays/templates/winterfx.js) adds Christmas progress bar.
@@ -211,7 +216,7 @@ Browse all presets or choose a collection in [Overlay Studio](../../../overlays/
 
 **Stopwatch / uptime** (`stopwatch`) [Editor](../../../overlays/editor.html?t=stopwatch) / [overlays/templates/time.js](../../../overlays/templates/time.js)
 
-- Controls `since`, `remember`, `label`, `tenths`, `hours`, `inline`, `bg`, `bgopacity`, `fg`, `accent`, `radius`, `shadow`, `glow`, `font`, `fontsize`, `align`
+- Controls `since`, `remember`, `label`, `tenths`, `hours`, `inline`, `scale`, `bg`, `bgopacity`, `fg`, `accent`, `radius`, `shadow`, `glow`, `font`, `fontsize`, `align`, `picture`, `image`, `strength`, `imagefit`, `imagex`, `imagey`
 - Presets Stream uptime, Speedrun timer, Since 9 AM
 
 **Weather & local time** (`weather`) [Editor](../../../overlays/editor.html?t=weather) / [overlays/templates/maps.js](../../../overlays/templates/maps.js)
@@ -221,7 +226,7 @@ Browse all presets or choose a collection in [Overlay Studio](../../../overlays/
 
 **World clocks** (`worldclocks`) [Editor](../../../overlays/editor.html?t=worldclocks) / [overlays/templates/time.js](../../../overlays/templates/time.js)
 
-- Controls `zones`, `h12`, `daynight`, `day`, `layout`, `cards`, `bg`, `bgopacity`, `fg`, `accent`, `radius`, `shadow`, `glow`, `font`, `fontsize`, `align`
+- Controls `zones`, `h12`, `daynight`, `day`, `layout`, `cards`, `scale`, `bg`, `bgopacity`, `fg`, `accent`, `radius`, `shadow`, `glow`, `font`, `fontsize`, `align`, `picture`, `image`, `strength`, `imagefit`, `imagex`, `imagey`
 - Presets Cards row, Plain column, Office wall
 
 ### Scenes & frames
@@ -261,7 +266,8 @@ Browse all presets or choose a collection in [Overlay Studio](../../../overlays/
 
 **Starting soon / BRB / ending** (`screen`) [Editor](../../../overlays/editor.html?t=screen) / [overlays/templates/scenes.js](../../../overlays/templates/scenes.js)
 
-- Controls `title`, `subtitle`, `minutes`, `target`, `countlabel`, `endtext`, `messages`, `words`, `socials`, `icons`, `socialsfade`, `qr`, `qrcaption`, `backdrop`, `motion`, `ticketshop`, `mazetimer`, `localtime`, `liveweather`, `place`, `c1`, `c2`, `c3`, `country`, `flagmono`, `speed`, `dim`, `layout`, `panel`, `camspot`, `fg`, `accent`, `font`, `fontsize`, `upper`, `fx`, `fx1`, `fx2`, `fx3`
+- Controls `title`, `subtitle`, `minutes`, `target`, `countlabel`, `endtext`, `messages`, `words`, `socials`, `icons`, `socialsfade`, `qr`, `qrcaption`, `backdrop`, `motion`, `fireheight`, `treelights`, `snow`, `roomblur`, `ticketshop`, `mazetimer`, `localtime`, `liveweather`, `place`, `c1`, `c2`, `c3`, `country`, `flagmono`, `speed`, `dim`, `layout`, `panel`, `camspot`, `fg`, `accent`, `font`, `fontsize`, `upper`, `fx`, `fx1`, `fx2`, `fx3`
+- [Christmas break screens](../../../overlays/#collection=breaks&tags=christmas%20tree) include Starting soon, Be right back and Stream ending for the snow lodge, farmhouse, library and city apartment.
 - Presets Nebula, The Copper Griffin - short rest (BRB), Moonvault - session starting soon, Storm Field by Loktar, Neon jellyfish, Fractal dive, Morphing Julia, Neon tunnel, Hyperspace, Spiral galaxy, Aurora night, Lo-fi lava lamp, Ocean sunset - ending, Night drive, Flappy BRB, Maze BRB, Hangman BRB, Aquarium BRB, Bathroom break, Fireflies - ending, Thanks + QR, Starting soon - aurora, Be right back - stars, Synthwave, Rainy window BRB, Hacker matrix, Embers (spicy), VHS tape, Blocky world, Horror night, Kawaii pastel, Webcam spot, Technical difficulties, Ad break, Intermission, Patriot - starting soon, Patriot - be right back, Patriot - ending, Canada - starting soon, United States - starting soon, Mexico - starting soon, Brazil - starting soon, Argentina - starting soon, Colombia - starting soon, United Kingdom - starting soon, Ireland - starting soon, France - starting soon, Germany - starting soon, Italy - starting soon, Spain - starting soon, Portugal - starting soon, Netherlands - starting soon, Sweden - starting soon, Norway - starting soon, Halloween - starting soon, Halloween - BRB, Christmas - starting soon, Christmas - ending, New Year's Eve countdown, Happy New Year, DJ set starts soon - lasers, DJ - equalizer wall, Afterhours - ending, Vinyl session BRB, Throwback night, Snake BRB, Pong BRB, Plinko starting soon, Reef BRB, Reef ending, Fireside starting soon, Fireside BRB, Christmas by the fire, Haunted hearth, Snowy night starting, Snowy night BRB, Autumn starting soon, Autumn ending, Christmas day - starting soon, Christmas sunset - be right back, Christmas village - starting soon, North Pole - starting soon, Snow day - be right back, Skating pond - be right back, Town square - starting soon, Gingerbread - starting soon, Frosted window - ending, Spring blossoms starting soon, Beach day BRB, Vacation mode - ending, Harvest starting soon, Happy Thanksgiving, Spring shower BRB, Pool party starting soon, Autumn walk BRB, Autumn forest ending, Happy Easter, Valentine's Day, St. Patrick's Day, Lunar New Year, Happy Diwali, Happy Hanukkah, Tropical starting soon, Cherry blossom ending, Splats: hourglass, starting soon, Splats: coffee break BRB, Splats: bathroom break, Splats: technical difficulties, Splats: thanks for watching, Splats: good night, ending, Splats: reef, gone swimming, Splats: campfire intermission, Splats: starting soon, text on the left, Splats: stream ending, text on the left, Island starting soon, Christmas island countdown, Spring island BRB, Haunted island, Summer island ending, City: neon megacity, starting soon, City: sunset bay, thanks for watching, City: rainy street, be right back, City: rooftop at dusk, intermission, City: pixel city, loading, City: harbour at dawn, good morning, Wild places: misty valley, good morning, Wild places: above the clouds, starting soon, Wild places: thunderstorm, be right back, Wild places: desert night, thanks for watching, Living places: old forest, starting soon, Living places: koi pond, be right back, Living places: lava fields, starting soon, Living places: planet rise, stand by, Diorama: island village, starting soon, Diorama: lighthouse, be right back, Diorama: night market, starting soon, Diorama: castle, stream ending, Diorama: streamer's room, BRB, Diorama: campsite, good night, Tiny world: ski hill, starting soon, Tiny world: harbour, be right back, Tiny world: model railway, intermission, Tiny world: ant farm, loading, Tiny world: city junction at night, ending, 8-bit: forest, starting soon, 8-bit: city at night, be right back, 8-bit: castle, starting soon, 8-bit: robot factory, loading, 8-bit: sky islands, be right back, 8-bit: desert at sunset, thanks for watching, 8-bit 3D: flight over islands, starting soon, 8-bit 3D: dungeon walk, be right back, 8-bit 3D: canyon run, starting soon, 8-bit 3D: vector ride, starting soon, 8-bit 3D: open road, thanks for watching, Garden hedge maze BRB, Clockwork marble maze BRB, Snow fox maze BRB
 - [mazes.js](../../../overlays/templates/mazes.js) adds the garden, clockwork and snow fox BRB presets.
 - [themes.js](../../../overlays/templates/themes.js) adds Patriot - starting soon, Patriot - be right back, Patriot - ending, Canada - starting soon, United States - starting soon, Mexico - starting soon, Brazil - starting soon, Argentina - starting soon, Colombia - starting soon, United Kingdom - starting soon, Ireland - starting soon, France - starting soon, Germany - starting soon, Italy - starting soon, Spain - starting soon, Portugal - starting soon, Netherlands - starting soon, Sweden - starting soon, Norway - starting soon, Halloween - starting soon, Halloween - BRB, Christmas - starting soon, Christmas - ending, New Year's Eve countdown, Happy New Year.
@@ -297,8 +303,10 @@ Browse all presets or choose a collection in [Overlay Studio](../../../overlays/
 
 **Corner decorations** (`corners`) [Editor](../../../overlays/editor.html?t=corners) / [overlays/templates/corners.js](../../../overlays/templates/corners.js)
 
-- Controls `kind`, `where`, `size`, `seed`, `motion`, `drift`, `rest`, `c1`, `c2`, `shadow`, `canvas`
+- Controls `kind`, `where`, `size`, `seed`, `motion`, `twinklespeed`, `drift`, `rest`, `c1`, `c2`, `shadow`, `canvas`
 - Presets Autumn harvest corners, Thanksgiving pumpkins (bottom corners), Maple boughs (top corners), Golden autumn corners, Crimson maple corners, Christmas garland corners, Christmas garland (top corners), Presents and lantern (bottom corners), Icy blue Christmas corners, Candy Christmas corners, Winter frost corners, Icicles and frost (top corners), Snow drift and lantern (bottom corners), Winter dusk corners, Northern lights corners, Birthday party corners, Birthday balloons (top corners), Cake and presents (bottom corners), Pastel party corners, Black and gold celebration corners, Cozy nook corners, Hanging plants and lights (top corners), Books, mug and candle (bottom corners), Fresh morning corners, Lo-fi night corners, Hearts and roses corners, Rose swag and hanging hearts (top corners), Bouquet and candles (bottom corners), Blush pink rose corners, Ivory and gold rose corners, Spring blossom corners, Cherry blossom boughs (top corners), Tulips and daffodils (bottom corners), Easter corners, Wild meadow corners, Tropical summer corners, Palm fronds and hibiscus (top corners), Beach corner (bottom corners), Tropical sunset corners, Tiki night corners, Crystal cavern corners, Hanging crystals (top corners), Crystals and glowing mushrooms (bottom corners), Emerald cavern corners, Ember cavern corners, Halloween corners, Cobweb and spider (top corners), Jack-o'-lanterns and cat (bottom corners), Ghost light corners, Sweet Halloween corners
+
+- [corners-lights.js](../../../overlays/templates/corners-lights.js) adds eight [string light presets](../../../overlays/#type=corners&tags=string%20lights). Choose Classic Christmas string lights, Warm Christmas fairy lights, Christmas icicle lights, Peppermint Christmas lights, New Year champagne lights, New Year gold star lights, New Year disco lights or New Year sparkler lights.
 
 **Seasonal corner visitors** (`seasonalvisitor`) [Editor](../../../overlays/editor.html?t=seasonalvisitor) / [overlays/templates/seasonal-visitors.js](../../../overlays/templates/seasonal-visitors.js)
 
@@ -462,8 +470,8 @@ Each overlay has pace, screen and canvas controls. The side-view scenes can rota
 
 **Photo background** (`photo`) [Editor](../../../overlays/editor.html?t=photo) / [overlays/templates/photos.js](../../../overlays/templates/photos.js)
 
-- Controls `scene`, `motion`, `playrain`, `length`
-- Presets Snowy bay window, Rainy loft office, Basement arcade, Attic reading nook, Stadium press box, Starship observation lounge, Walnut hillside office, Late-night radio booth, Retro console den, Garage pool room, Cedar lakeside cabin, Midnight cafe booth, Esports presenter booth, Esports commentary desk, Drummer's view of the main stage, Backstage at soundcheck, Analog producer's studio, Sunlit painter's loft, Electronics workbench, After hours at the garage, Candlelit stone tavern, The wizard's study, The Copper Griffin taproom, Moonvault observatory, Underwater research station, Blue hour on the rooftop, Campfire by the lake, Thunderstorm on the porch, Fireside Christmas, Rainy winter bookstore, Morning cafe, Alpine lake at sunrise, Clouds over the rooftops, Christmas with a sleeping puppy, Blue Mountain chalet, Blue-lit winter square, Heartland winter sunset, Moonlit winter canyon, Autumn pumpkin path, Coyote in the moonlight, Milkweed at twilight, Sunlit prism reading nook, Quiet horizon, Moonlit winter hillside
+- Controls `scene`, `motion`, `fireheight`, `treelights`, `snow`, `speed`, `roomblur`, `playrain`, `length`
+- Presets Snowy bay window, Rainy loft office, Basement arcade, Attic reading nook, Stadium press box, Starship observation lounge, Walnut hillside office, Late-night radio booth, Retro console den, Garage pool room, Cedar lakeside cabin, Midnight cafe booth, Esports presenter booth, Esports commentary desk, Drummer's view of the main stage, Backstage at soundcheck, Analog producer's studio, Sunlit painter's loft, Electronics workbench, After hours at the garage, Candlelit stone tavern, The wizard's study, The Copper Griffin taproom, Moonvault observatory, Underwater research station, Blue hour on the rooftop, Campfire by the lake, Thunderstorm on the porch, Fireside Christmas, Rainy winter bookstore, Morning cafe, Alpine lake at sunrise, Clouds over the rooftops, Christmas with a sleeping puppy, Blue Mountain chalet, Blue-lit winter square, Heartland winter sunset, Moonlit winter canyon, Autumn pumpkin path, Coyote in the moonlight, Milkweed at twilight, Sunlit prism reading nook, Quiet horizon, Moonlit winter hillside, Christmas at the snow lodge, Farmhouse Christmas morning, Christmas Eve in the library, Christmas above the city
 
 **Photo foreground frame** (`photoframe`) [Editor](../../../overlays/editor.html?t=photoframe) / [overlays/templates/photos.js](../../../overlays/templates/photos.js)
 
@@ -1015,6 +1023,7 @@ These scripts load with the gallery and provide helpers, presets, tags or effect
 - [overlays/templates/corners-crystal.js](../../../overlays/templates/corners-crystal.js)
 - [overlays/templates/corners-harvest.js](../../../overlays/templates/corners-harvest.js)
 - [overlays/templates/corners-haunt.js](../../../overlays/templates/corners-haunt.js)
+- [overlays/templates/corners-lights.js](../../../overlays/templates/corners-lights.js)
 - [overlays/templates/corners-love.js](../../../overlays/templates/corners-love.js)
 - [overlays/templates/corners-party.js](../../../overlays/templates/corners-party.js)
 - [overlays/templates/corners-spring.js](../../../overlays/templates/corners-spring.js)
@@ -1057,9 +1066,30 @@ Choose a preset for each alert type in the Multi-Stream Alert Box. [Browse the a
 | Pinball | `pinball` | The name bounces as a chrome ball ricochets between two illuminated bumpers. |
 | Koi Pond | `koi-pond` | A brushstroke reveals the message while a watercolor koi swims beneath the name. |
 
+## New Year sticker rewards
+
+Choose packs under Points System > Sticker rewards. [Preview the artwork and motions](../../sticker-gallery.html#pack-midnight) or use `!sticker` with an enabled command.
+
+| Pack | Still | Moving |
+| --- | --- | --- |
+| Strike Twelve | `midnight` | `ticktock`, `chime` |
+| Dance Floor | `mirrorball` | `balldrop`, `boogie` |
+| Light the Sky | `fireworks` | `skyburst`, `finale` |
+
 ## Illustrated Featured Chat and alert packs
 
-In Multi-Stream Alert Box, [Choose alert pack](../../alert-effects.html#packs) pairs animated stickers with sounds for follows, subscriptions, donations, Bits and raids. Use `alertpack=honey-rush`, `alertpack=treasure-crit` or `alertpack=moon-express` with `&beep` for sound. The picker saves custom pairs and the larger donation threshold in the OBS link.
+In Multi-Stream Alert Box, [Choose alert pack](../../alert-effects.html#packs) pairs animated stickers with sounds for follows, subscriptions, donations, Bits and raids. Use `alertpack=honey-rush` with `&beep` for sound. The picker saves custom pairs, gift choices and the larger donation threshold in the OBS link. The same eight built-in packs are available in Sticker rewards.
+
+| Alert pack | alertpack value |
+| --- | --- |
+| Honey Rush | `honey-rush` |
+| Treasure Crit | `treasure-crit` |
+| Moon Express | `moon-express` |
+| Cozy Paws | `cozy-paws` |
+| Pixel Party | `pixel-party` |
+| Midnight Magic | `midnight-magic` |
+| Confetti Club | `confetti-club` |
+| Live Reactions | `live-reactions` |
 
 Choose a pack in Featured Chat or use its per-event artwork in Multi-Alerts. [Preview all six packs](../../overlay-gallery.html?search=illustrated%20theme%20pack).
 
@@ -1203,6 +1233,8 @@ The game name, category and chat example come from [the games catalog](../../../
 | Word Storm / [games/wordstorm.html](../../../games/wordstorm.html) | Creative (community sparkle rocket) |  | `chroma`, `darkmode`, `demo`, `password`, `room`, `session`, `transparent` |
 
 ### Theme pages
+
+Pre-styled chat overlays share [event, bot, command and platform filters](../../overlay-template-quick-start.html#chat-filters). Add them to the URL alongside the options listed below.
 
 | Name and page | Category / chat example | Local scripts | URL keys |
 | --- | --- | --- | --- |

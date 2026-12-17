@@ -51,7 +51,10 @@
         p = core.profile(p);
         fields.forEach(function (key) {
             if (typeof p[key] === 'boolean') el(key).checked = p[key];
-            else el(key).value = p[key];
+            else {
+                el(key).value = p[key];
+                SSNLinkPrivacy.protectUrlInput(el(key));
+            }
         });
         ['image', 'tts'].forEach(function (kind) {
             el(kind + 'Key').value = '';
@@ -71,14 +74,14 @@
     function showURL(id) {
         el('copy').disabled = !id;
         el('open').hidden = !id;
-        if (!id) { el('overlay-url').value = ''; return; }
-        if (!overlayBase) { el('overlay-url').value = ''; el('copy').disabled = true; el('open').hidden = true; return; }
+        if (!id) { SSNLinkPrivacy.set(el('overlay-url'), ''); return; }
+        if (!overlayBase) { SSNLinkPrivacy.set(el('overlay-url'), ''); el('copy').disabled = true; el('open').hidden = true; return; }
         var url = new URL(overlayBase);
         url.pathname = url.pathname.replace(/[^/]*$/, 'aievent-overlay.html');
         url.searchParams.set('profile', id);
         url.hash = 'aieventauth=' + encodeURIComponent(profiles[id].displayToken);
-        el('overlay-url').value = url.href;
-        el('open').href = url.href;
+        SSNLinkPrivacy.set(el('overlay-url'), url.href);
+        SSNLinkPrivacy.launch(el('open'), url.href);
     }
     function options(selected) {
         el('saved').textContent = '';
@@ -126,7 +129,7 @@
         finally { busy(false); }
     });
     el('copy').addEventListener('click', async function () {
-        try { await navigator.clipboard.writeText(el('overlay-url').value); status('Overlay URL copied.'); }
+        try { await navigator.clipboard.writeText(SSNLinkPrivacy.url(el('overlay-url'))); status('Overlay URL copied.'); }
         catch (_) { el('overlay-url').focus(); el('overlay-url').select(); status('Select and copy the overlay URL.'); }
     });
     async function connect() {

@@ -852,6 +852,10 @@ if (typeof chrome.runtime == "undefined") {
 
 	chrome.tabs = {};
 	const ssappTabUrls = new Map();
+	ipcRenderer.on("chrome-chat:closed", (event, tabId) => {
+		// A reconnected Chrome source gets a new desktop ID. Retire its old YouTube entry.
+		if (Number.isInteger(tabId) && tabId < 0) activeChatSources.delete(`${tabId}-0`);
+	});
 	ipcRenderer.on("youtube-source-closed", (event, tabId) => {
 		if (!Number.isInteger(tabId) || tabId <= 0) return;
 		// SSApp has no tabs.onRemoved event; clear only the YouTube source gate.
@@ -4268,6 +4272,7 @@ var intervalMessages = {}; // Timer handle while running, null while paused.
 
 function updateExtensionState(sync = true) {
 	log("updateExtensionState", isExtensionOn);
+	if (!isExtensionOn && window.desktopChat) window.desktopChat.stopAll();
 	if (!isExtensionOn && localSpeechClient) releaseLocalSpeech();
 	if (window.SSNAiEventBackground) window.SSNAiEventBackground.syncRelay();
 
@@ -6374,6 +6379,9 @@ async function handleRuntimeMessage(request, sender, sendResponseReal) {
 		const senderTabId = hasSenderTabId ? senderTab.id : null;
 		const senderTabUrl = senderTab && typeof senderTab.url === "string" ? senderTab.url : "";
 
+		// A selected tab has one destination. Let the desktop assign message IDs and run its own filters and bots.
+		if (hasSenderTabId && window.desktopChat && window.desktopChat.forward(senderTab, request, sendResponse)) return;
+
 		if (request.youtubeCaptionResult || request.kickCaptionResult) {
 			const result = request.youtubeCaptionResult || request.kickCaptionResult;
 			const pending = pendingCaptionPosts.get(result.requestId);
@@ -6581,6 +6589,9 @@ async function handleRuntimeMessage(request, sender, sendResponseReal) {
 				settings[request.setting] = request.value;
 			}
 
+			if ((request.setting === "showsessiondetails" || request.setting === "hideyourlinks") && typeof updateDashboardSessionId === "function") {
+				updateDashboardSessionId();
+			}
 			if (returningChatSession && (!returningChatEnabled() || getSettingFlag("disableDB"))) returningChatSession = null;
 
 			if (localSpeechClient && (settings.disablehost || (request.setting === "ttshost" &&
@@ -16818,8 +16829,8 @@ async function generateLocalSpeech(value, room) {
 			bridge.ttsGpuUsage().then(value => { gpuUsage = value; }).catch(() => {});
 		}
 		const result = await localSpeechClient.speak(options);
-		const { generationMs, audioMs, gpuMs, device, engine, voice, cached, fromDisk, grouped } = result;
-		const stats = { generationMs, audioMs, gpuMs, gpuUsage, device, engine, voice, cached, fromDisk, grouped, groupNext: options.adaptive && localSpeechClient?.group, missingPack: result.missingPack };
+		const { generationMs, audioMs, gpuMs, device, accelerator, engine, voice, cached, fromDisk, grouped } = result;
+		const stats = { generationMs, audioMs, gpuMs, gpuUsage, device, accelerator, engine, voice, cached, fromDisk, grouped, groupNext: options.adaptive && localSpeechClient?.group, missingPack: result.missingPack };
 		if (!result.blob || result.blob.size > 5400000) throw new Error('Speech is too long. Use a shorter message.');
 		return new Promise((resolve, reject) => {
 			const reader = new FileReader();

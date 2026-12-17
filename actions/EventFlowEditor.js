@@ -5344,7 +5344,7 @@ class EventFlowEditor {
 					<div class="property-help">Use <strong>Donation / Tip</strong> for tips and paid gifts, or <strong>Event Type: Purchase</strong> for sales. Check <code>meta.thermalPrintResult.success</code> in later nodes. Test Flow sends a physical label. <a href="../docs/thermal-printer-guide.html" target="_blank" rel="noopener">Printer guide</a></div>`;
 				break;
 			case 'webhook':
-				html += `<div class="property-group"><label class="property-label">URL</label><input type="url" class="property-input" id="prop-url" value="${node.config.url || ''}"></div>
+				html += `<div class="property-group"><label class="property-label">URL</label><input type="password" data-private-copy autocomplete="off" class="property-input" id="prop-url" value="${this.escapeHtml(node.config.url || '')}"></div>
 						 <div class="property-group"><label class="property-label">Method</label><select class="property-input" id="prop-method">${['POST', 'GET', 'PUT', 'DELETE', 'PATCH'].map(m => `<option value="${m}" ${node.config.method === m ? 'selected' : ''}>${m}</option>`).join('')}</select></div>
 						 <div class="property-group"><label class="property-label"><input type="checkbox" class="property-input" id="prop-includeMessage" ${node.config.includeMessage !== false ? 'checked' : ''}> Include full message object as JSON body</label></div>
 						 <div class="property-group" id="webhook-body-group" style="${node.config.includeMessage !== false ? 'display: none;' : ''};"><label class="property-label">Custom Body (JSON)</label><textarea class="property-input" id="prop-body" rows="5">${node.config.body || '{}'}</textarea><div class="property-help">Used if "Include full message" is unchecked. Event Flow template variables work in JSON string values, such as <code>{username}</code>, <code>{message}</code>, <code>{source}</code>, and <code>{chatimg}</code>.</div></div>
@@ -7732,7 +7732,7 @@ class EventFlowEditor {
                         await navigator.clipboard.writeText(result.url);
                         this.showNotification('Local Flow Actions URL copied. Paste it into an OBS Browser Source.', 'success');
                     } else {
-                        window.prompt('Copy this Local Flow Actions URL into OBS:', result.url);
+                        SSNLinkPrivacy.selectForCopy(copyLocalFlowActionsUrlBtn, result.url);
                     }
                 } catch (error) {
                     this.showNotification(`Unable to copy the local Flow Actions URL: ${error && error.message ? error.message : error}`, 'error');

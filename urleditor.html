@@ -294,7 +294,7 @@ body {
     <div class="container">
 		<h1>Link Editor for Streaming Overlay (dock.html)</h1><br />
         <div class="url-input-section">
-            <input type="text" id="urlInput" class="url-input" placeholder="Enter your URL here">
+            <input type="text" id="urlInput" data-private-copy autocomplete="off" spellcheck="false" class="url-input" placeholder="Enter your URL here">
             <div id="urlError" class="error"></div>
         </div>
 
@@ -325,6 +325,7 @@ body {
         </div>
     </div>
 
+    <script src="shared/utils/linkPrivacy.js?v=privacy2"></script>
     <script>
         // Extended Parameter documentation organized by category
 			const PARAMETER_DOCS = {
@@ -511,7 +512,13 @@ body {
                 this.initializeCategories();
             }
 
+            updatePrivacy() {
+                const url = this.urlInput.value;
+                this.urlInput.style.webkitTextSecurity = SSNLinkPrivacy.maskUrl(url) === url ? '' : 'disc';
+            }
+
             handleUrlInput() {
+                this.updatePrivacy();
                 try {
                     const url = new URL(this.urlInput.value);
                     this.currentParams.clear();
@@ -563,7 +570,7 @@ body {
                         </select>`;
                 } else {
                     return `
-                        <input type="text" class="url-input param-value" 
+                        <input type="${SSNLinkPrivacy.privateName(key) || SSNLinkPrivacy.maskUrl(value) !== value ? 'password' : 'text'}" data-private-copy autocomplete="off" class="url-input param-value"
                                value="${this.escapeHtml(value)}"
                                data-param-key="${this.escapeHtml(key)}">`;
                 }
@@ -655,6 +662,7 @@ body {
                     }
                     
                     this.urlInput.value = url.toString();
+                    this.updatePrivacy();
                 } catch (error) {
                     this.showError('Error updating URL');
                 }
@@ -710,6 +718,7 @@ body {
                 const urlData = this.savedUrls.get(name);
                 if (urlData) {
                     this.urlInput.value = urlData.url;
+                    this.updatePrivacy();
                     this.currentParams = new Map(urlData.params);
                     this.renderParams();
                 }

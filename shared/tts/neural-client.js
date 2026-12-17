@@ -1,17 +1,18 @@
 (function(global) {
     'use strict';
-    var workerURL = new URL('./neural-worker.js', import.meta.url).href;
 
-    function startWorker() {
-        const url = new URL(workerURL);
+    function startWorker(script, type) {
+        const url = new URL(script, import.meta.url);
         if (!/^https?:$/.test(location.protocol) || url.origin === location.origin) {
-            return new Worker(workerURL, { type: 'module' });
+            return new Worker(url.href, { type });
         }
         // An HTTPS overlay may embed tts.js from a different site. Workers require a
-        // same-origin entry point. The module and model requests still follow CORS.
-        const entry = new Blob(['import ' + JSON.stringify(workerURL) + ';'], { type: 'text/javascript' });
+        // same-origin entry point. Classic workers need the original URL for relative assets.
+        const source = JSON.stringify(url.href);
+        const entry = new Blob([type === 'module' ? 'import ' + source + ';' :
+            'self.ssnWorkerURL = ' + source + '; importScripts(self.ssnWorkerURL);'], { type: 'text/javascript' });
         const local = URL.createObjectURL(entry);
-        try { return new Worker(local, { type: 'module' }); }
+        try { return new Worker(local, { type }); }
         finally { URL.revokeObjectURL(local); }
     }
 
@@ -223,7 +224,7 @@
         // Saved Mini clips from either backend can predate peak protection.
         if (o.engine === 'kittenmini') fields.push('v3');
         if (o.device !== 'wasm' && o.engine === 'kokoro') fields.push('v2');
-        if (o.engine === 'kitten' || o.engine === 'kittenpico') fields.push('v2');
+        if (o.engine === 'kitten' || o.engine === 'kittenpico' || o.engine === 'phonon') fields.push('v2');
         if (o.expressive) fields.push('expressive');
         return JSON.stringify(fields);
     }
@@ -245,7 +246,7 @@
                 finish('na');
             }
             try {
-                detector = client.detector || new Worker(new URL('./language-worker.js', import.meta.url));
+                detector = client.detector || startWorker('./language-worker.js', 'classic');
                 client.detector = detector;
                 client.stopDetector = stop;
                 detector.onerror = event => { event.preventDefault(); stop(); };
@@ -321,7 +322,7 @@
         const threads = options.threads || 1;
         this.threads = threads;
         if (!this.worker) {
-            const worker = this.worker = startWorker();
+            const worker = this.worker = startWorker('./neural-worker.js', 'module');
             this.workerUsesGPU = false;
             worker.onmessage = function(event) {
                 const data = event.data, job = self.pending;
@@ -554,7 +555,7 @@
                 // Web Audio resamples the worker's WAV to the output rate. Interpolation
                 // can create a new peak even when every original sample was in range.
                 const engine = result.engine || options.engine;
-                if (decoded.sampleRate !== result.sampleRate && ['kokoro', 'kitten', 'kittenmini', 'kittenpico'].includes(engine)) {
+                if (decoded.sampleRate !== result.sampleRate && ['kokoro', 'kitten', 'kittenmini', 'kittenpico', 'phonon'].includes(engine)) {
                     let peak = 0;
                     for (let i = 0; i < samples.length; i++) peak = Math.max(peak, Math.abs(samples[i]));
                     if (peak > 1) {
