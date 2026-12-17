@@ -2,6 +2,10 @@
 
 Always call `ssapp_get_capabilities` or `GET /api/v1/capabilities`. Its command list is authoritative, including when development builds share an application version.
 
+## Multistream monitoring
+
+Minimum SSApp 0.4.73 with API 1.8.0 and MCP 1.7.0. Check for `waitForRestreamEvents` before using the `getRestreamStatus` cursor, optional diagnostics switch, upload delay events and completed run summaries. See [Multistream video](control-api.md#multistream-video).
+
 ## Multistream frame rate limits
 
 The optional `quality.fps` and `output.fps` fields in `getRestreamStatus` require SSApp 0.4.73 or later with the Transcode frame rate selector. Check for the fields before reporting a limit. See [Multistream video](control-api.md#multistream-video).
