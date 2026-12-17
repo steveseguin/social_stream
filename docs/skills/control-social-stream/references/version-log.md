@@ -2,6 +2,10 @@
 
 Always call `ssapp_get_capabilities` or `GET /api/v1/capabilities`. Its command list is authoritative, including when development builds share an application version.
 
+## Local Event Flow discovery
+
+Minimum SSApp 0.4.73 with API 1.8.0, MCP 1.7.0 and Social Stream assets supporting named triggers. Check for `getWorkflowTriggers` in the running app. See [Event Flow](control-api.md#event-flow).
+
 ## Multistream monitoring
 
 Minimum SSApp 0.4.73 with API 1.8.0 and MCP 1.7.0. Check for `waitForRestreamEvents` before using the `getRestreamStatus` cursor, optional diagnostics switch, upload delay events and completed run summaries. See [Multistream video](control-api.md#multistream-video).

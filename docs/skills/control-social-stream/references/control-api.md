@@ -56,6 +56,10 @@ The events endpoint is a Server-Sent Events stream. It emits bounded, resumable 
 
 ## Commands
 
+### Event Flow
+
+Use `getWorkflowTriggers` or `ssapp_get_workflow_triggers` to list enabled Stream Deck / API triggers by `flowId`, `flowName` and `trigger`. If unavailable, turn on Social Stream and wait for the host to load. For automatic desktop notifications use the Multistream trigger and Call Webhook in Event Flow Editor.
+
 ### Multistream video
 
 Requires SSApp 0.4.67 with API 1.7.0 and MCP 1.6.0. Check the advertised commands, then read status before changing the input.

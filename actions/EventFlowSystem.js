@@ -1927,6 +1927,26 @@ class EventFlowSystem {
         try { await this.evaluateFlow(flow, message); } finally { this.voiceMessages.delete(message); }
     }
 
+    // Only the desktop IPC listener supplies these events. Keep them out of chat and ordinary triggers.
+    processRestreamEvent(change) {
+        for (const flow of this.flows) {
+            if (!flow.active || !Array.isArray(flow.nodes)) continue;
+            const matches = flow.nodes.filter(node => {
+                if (node.type !== 'trigger' || node.triggerType !== 'restream') return false;
+                if (node.config?.event !== 'any' && node.config?.event !== change.type) return false;
+                const target = String(node.config.destination || '').trim();
+                return !target || [change.data.destinationId, change.name, change.service].includes(target);
+            });
+            if (!matches.length) continue;
+            const message = { type: 'multistream', event: change.type, meta: { restream: { ...change.data } } };
+            if (!this.restreamMessages) this.restreamMessages = new WeakMap();
+            this.restreamMessages.set(message, matches);
+            this.evaluateFlow(flow, message).catch(() => {
+                console.warn('[Event Flow] Multistream action failed.');
+            }).finally(() => this.restreamMessages.delete(message));
+        }
+    }
+
     // Only flows that explicitly opt in with a named API trigger are callable.
     getWorkflowTriggers() {
         const triggers = [];
@@ -2532,6 +2552,9 @@ class EventFlowSystem {
     
     async evaluateTrigger(triggerNode, message, flow = null) {
         const { triggerType, config } = triggerNode;
+        const matches = message && this.restreamMessages?.get(message);
+        if (matches) return matches.includes(triggerNode);
+        if (triggerType === 'restream') return false;
         if (triggerType === 'apiTrigger') {
             const trigger = message && this.workflowMessages && this.workflowMessages.get(message);
             return !!trigger && trigger === String(config?.trigger || '').trim();

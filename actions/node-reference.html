@@ -383,6 +383,11 @@
         </section>
         <section id="trigger-stream-deck-api">
             <h3>Stream Deck &amp; API</h3>
+            <article id="trigger-restream">
+                <h4><a href="#trigger-restream">Multistream (desktop)</a></h4>
+                <p>Choose a change and enter the exact destination name, service or ID. Leave it blank for all destinations. Save and enable the flow in SSApp.</p>
+                <p>For a delay alert, connect <strong>Upload delay</strong> to <strong>Call Webhook</strong>. A custom JSON body can include <code>{"lagMs":"{meta.restream.uploadLagMs}","run":"{meta.restream.runId}"}</code>. Use <strong>Upload delay cleared</strong> for recovery. See <a href="../docs/event-reference.html#multistream">Multistream events</a>.</p>
+            </article>
             <article id="trigger-apiTrigger">
                 <h4><a href="#trigger-apiTrigger">Run from Stream Deck / API</a></h4>
                 <div>

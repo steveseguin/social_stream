@@ -852,6 +852,10 @@ if (typeof chrome.runtime == "undefined") {
 
 	chrome.tabs = {};
 	const ssappTabUrls = new Map();
+	ipcRenderer.on("ssapp:restream-event", (_event, change) => {
+		if (!isExtensionOn || !window.eventFlowSystem?.processRestreamEvent) return;
+		window.eventFlowSystem.processRestreamEvent(change);
+	});
 	ipcRenderer.on("chrome-chat:closed", (event, tabId) => {
 		// A reconnected Chrome source gets a new desktop ID. Retire its old YouTube entry.
 		if (Number.isInteger(tabId) && tabId < 0) activeChatSources.delete(`${tabId}-0`);

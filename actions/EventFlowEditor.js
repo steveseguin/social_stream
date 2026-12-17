@@ -449,6 +449,20 @@ class EventFlowEditor {
         ];
 
         // Flat list for backwards compatibility and lookups
+        this.restreamEvents = {
+            'restream.delayWarning': 'Upload delay',
+            'restream.delayCritical': 'Critical upload delay',
+            'restream.delayRecovered': 'Upload delay cleared',
+            'restream.connecting': 'Connecting', 'restream.streaming': 'Streaming',
+            'restream.waiting': 'Waiting for input', 'restream.standby': 'Standby',
+            'restream.stalled': 'Upload stalled', 'restream.retrying': 'Retrying',
+            'restream.queueGrowing': 'Queue growing', 'restream.queueDrained': 'Queue drained',
+            'restream.stopping': 'Stopping', 'restream.stopped': 'Stopped', 'restream.failed': 'Failed',
+            any: 'Any change'
+        };
+        this.triggerGroups.find(group => group.id === 'remote-control').triggers.push({
+            id: 'restream', name: 'Multistream (desktop)', canvasTitle: 'Multistream'
+        });
         this.triggerTypes = this.triggerGroups.flatMap(g => g.triggers);
 
         // Grouped action types for collapsible sections
@@ -2369,6 +2383,7 @@ class EventFlowEditor {
                     return `Event: ${eventType}`;
                 }
                 case 'apiTrigger': return `API: ${node.config.trigger || 'Set a trigger name'}`;
+                case 'restream': return this.restreamEvents[node.config.event] || 'Multistream';
                 case 'eventCustom': {
                     const eventType = node.config.eventType || 'Custom';
                     return `Custom: ${eventType}`;
@@ -3376,6 +3391,7 @@ class EventFlowEditor {
                 case 'eventCheer': node.config = { sources: [], minBits: 0 }; break;
                 case 'eventOther': node.config = { eventType: '' }; break;
                 case 'apiTrigger': node.config = { trigger: '' }; break;
+                case 'restream': node.config = { event: 'restream.delayWarning', destination: '' }; break;
                 case 'eventCustom': node.config = { eventType: '', customCondition: '' }; break;
                 case 'obsStreamStarted': node.config = {}; break;
                 case 'obsStreamStopped': node.config = {}; break;
@@ -4378,6 +4394,19 @@ class EventFlowEditor {
 					</div>`;
 				break;
 
+            case 'restream':
+                html += `<div class="property-group">
+                    <label class="property-label" for="prop-event">Change</label>
+                    <select class="property-input" id="prop-event">
+                        ${Object.entries(this.restreamEvents).map(([key, label]) =>
+                            `<option value="${key}" ${node.config.event === key ? 'selected' : ''}>${label}</option>`).join('')}
+                    </select>
+                </div>
+                <div class="property-group">
+                    <label class="property-label" for="prop-destination">Destination name, service or ID</label>
+                    <input class="property-input" id="prop-destination" type="text" placeholder="All destinations" value="${this.escapeHtml(node.config.destination || '')}">
+                </div>`;
+                break;
 			case 'apiTrigger':
                 html += `
                     <div class="property-group">
