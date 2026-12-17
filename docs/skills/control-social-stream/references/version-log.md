@@ -2,6 +2,10 @@
 
 Always call `ssapp_get_capabilities` or `GET /api/v1/capabilities`. Its command list is authoritative, including when development builds share an application version.
 
+## Shared Multistream sessions
+
+Minimum SSApp 0.4.73 with protocol 2 Social Stream hosts advertising `host.selectedHostOnly`. The optional `selectedHostOnly` request field limits summary and paired preset replies to the selected host on shared sockets.
+
 ## Live show controls and paired presets
 
 Minimum SSApp 0.4.73 with API 1.10.0 and MCP 1.9.0. Check [live show controls](control-api.md#live-show-controls) for Music, Chrome forwarding, X Live, overlay presets, speech diagnostics and display operations. Local [workflow calls](control-api.md#event-flow) require a matching revision. Compatible Social Stream files provide the background controls and the optional protocol 2 `restreamPreset` action. Private status adds `bindingId` for encrypted destinations. Ninja MCP requires an updated worker for the new write permissions.

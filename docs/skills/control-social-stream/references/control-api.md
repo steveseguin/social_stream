@@ -108,7 +108,7 @@ For YouTube browser playback, use a listed `customSession` with `source` or `url
 
 ### Multistream notifications
 
-Read `getRestreamWebhooks` (`ssapp_get_restream_webhooks`) for delivery state. To test a configured endpoint with explicit approval, use `sendRestreamWebhook` (`ssapp_send_restream_webhook`) with `id`, `operation: "test"`, `confirm: true`. A retry also requires `operation: "retry"` and the failed or last `eventId`. Sending requires the publishing grant. Keep URL and signing keys in the operator's private file. Use `getRestreamSummary` only through the SSN session protocol when advertised. See [setup](https://github.com/steveseguin/ssn_app/blob/main/docs/AUTOMATION.md#session-summaries-and-signed-webhooks).
+Read `getRestreamWebhooks` (`ssapp_get_restream_webhooks`) for delivery state. To test a configured endpoint with explicit approval, use `sendRestreamWebhook` (`ssapp_send_restream_webhook`) with `id`, `operation: "test"`, `confirm: true`. A retry also requires `operation: "retry"` and the failed or last `eventId`. Sending requires the publishing grant. Keep URL and signing keys in the operator's private file. Use `getRestreamSummary` only through the SSN session protocol when advertised. On a shared socket, check that every host lists the action in `host.selectedHostOnly`, then send `selectedHostOnly: true` and `value.hostInstanceId`. If any host lacks support, use the selected WebRTC peer. Rediscover hosts after a timeout. See [setup](https://github.com/steveseguin/ssn_app/blob/main/docs/AUTOMATION.md#session-summaries-and-signed-webhooks).
 
 ### Publishing saved destinations
 

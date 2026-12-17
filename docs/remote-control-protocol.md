@@ -145,8 +145,10 @@ Source snapshots are sanitized and contain only public state such as ID, platfor
 When the desktop operator shares selected aliases with the current session, `ssapp.remoteActions.getRestreamSummary` is true. Use the `hostInstanceId` from discovery and the same selected host. On the hosted WebSocket include `replyFormat: "commandResult"` for a correlated WebSocket reply.
 
 ```json
-{ "protocol": 2, "action": "getRestreamSummary", "target": "ssapp", "get": "summary-1", "value": { "hostInstanceId": "HOST_ID" } }
+{ "protocol": 2, "action": "getRestreamSummary", "target": "ssapp", "get": "summary-1", "selectedHostOnly": true, "value": { "hostInstanceId": "HOST_ID" } }
 ```
+
+When several hosts share a socket, check that each host lists the action in `host.selectedHostOnly`. Set `selectedHostOnly: true` on `getRestreamSummary` and `restreamPreset` so only the host matching `value.hostInstanceId` replies. If the request times out, rediscover hosts and check the current status before sending another command. With older hosts, use the selected WebRTC peer.
 
 Each item in `payload.destinations` contains `alias`, `state`, `delay` and `msSinceOutput`. A null delay means no current sustained delay alert. A known connection interruption, upload backlog or source ending can include a short `reason`. The session does not receive stream keys, destination IDs or local logs. See [desktop setup](https://github.com/steveseguin/ssn_app/blob/main/docs/AUTOMATION.md#session-summaries-and-signed-webhooks).
 
@@ -168,7 +170,7 @@ function presetRequest(hostInstanceId, operation, planId) {
   const signature = createHmac("sha256", key).update(body).digest("base64");
   return {
     protocol: 2, target: "ssapp", action: "restreamPreset", get: randomUUID(),
-    replyFormat: "commandResult",
+    selectedHostOnly: true, replyFormat: "commandResult",
     value: { hostInstanceId, controllerId, presetId, operation, nonce, timestamp,
       signature, ...(planId ? { planId, confirm: true } : {}) }
   };

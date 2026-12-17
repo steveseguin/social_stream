@@ -11471,6 +11471,7 @@ function createStreamDeckHostInstanceId() {
 }
 
 var streamDeckHostInstanceId = createStreamDeckHostInstanceId();
+const STREAM_DECK_MULTISTREAM_ACTIONS = ["getRestreamSummary", "restreamPreset"];
 var pendingStreamDeckDockRequests = new Map();
 var MAX_PENDING_STREAM_DECK_DOCK_REQUESTS = 128;
 
@@ -11641,12 +11642,14 @@ async function getStreamDeckCapabilities() {
 		}
 	}
 
-	return router.buildCapabilities({
+	const capabilities = router.buildCapabilities({
 		runtime: isSSAPP ? "electron" : "web",
 		hostInstanceId: streamDeckHostInstanceId,
 		backgroundAvailable: !!(isExtensionOn && !settings.disablehost),
 		ssapp
 	});
+	if (capabilities.host) capabilities.host.selectedHostOnly = STREAM_DECK_MULTISTREAM_ACTIONS.slice();
+	return capabilities;
 }
 
 function sendStreamDeckCallback(socket, request, result) {
@@ -11853,7 +11856,7 @@ async function handleStreamDeckSsappRequest(request) {
 	}
 
 	const normalizedAction = router.normalizeAction(request.action);
-	if (["getRestreamSummary", "restreamPreset"].includes(normalizedAction) && (!router.isVersionedRequest(request) ||
+	if (STREAM_DECK_MULTISTREAM_ACTIONS.includes(normalizedAction) && (!router.isVersionedRequest(request) ||
 		request.value?.hostInstanceId !== streamDeckHostInstanceId || !isExtensionOn || settings.disablehost)) {
 		return router.makeError(request, "CONTROL_UNAVAILABLE", "Choose an enabled desktop host first.");
 	}
@@ -12396,6 +12399,14 @@ async function routeStreamDeckRemoteRequest(request, context) {
 		};
 	}
 	if (router.isSsappRequest(request)) {
+		// Shared sockets deliver to every host. Only the selected one should answer a scoped request.
+		if (request.selectedHostOnly === true && router.isVersionedRequest(request) &&
+			(context.transport === "websocket" || context.transport === "operator") &&
+			STREAM_DECK_MULTISTREAM_ACTIONS.includes(router.normalizeAction(request.action)) &&
+			typeof request.value?.hostInstanceId === "string" && request.value.hostInstanceId.trim() &&
+			request.value.hostInstanceId !== streamDeckHostInstanceId) {
+			return { kind: "deferred" };
+		}
 		return {
 			kind: "command",
 			result: await handleStreamDeckSsappRequest(request)
