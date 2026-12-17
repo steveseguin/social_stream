@@ -121,6 +121,7 @@
                                     <li><a href="#meetme-dom">MeetMe</a></li>
                                     <li><a href="#velora">Velora</a></li>
                                     <li><a href="#parti">Parti</a></li>
+                                    <li><a href="#xive">Xive</a></li>
                                     <li><a href="#razo">Razo</a></li>
                                     <li><a href="#chzzk">CHZZK</a></li>
                                     <li><a href="#rumble-dom">Rumble DOM</a></li>
@@ -2202,6 +2203,17 @@
                         </tbody>
                     </table>
                 </div>
+                </article>
+
+                <article class="platform-card" id="xive">
+                    <h3>Xive - Channel Page Chat Capture</h3>
+                    <p class="source-note">Implementation: <code>sources/thexive.js</code></p>
+                    <ul class="requirements">
+                        <li>Open <code>https://thexive.com/channel/CHANNEL</code> and keep the channel page open.</li>
+                        <li>Chat uses <code>type: &quot;xive&quot;</code>. Badge labels become <code>chatbadges</code>, and GIF attachments are sent as <code>contentimg</code>. Event rows such as &quot;was 1st to the stream&quot; are skipped.</li>
+                        <li>The channel page has no user avatar, so <code>chatimg</code> is empty. DOM capture only; the popout was not verified.</li>
+                        <li>Xive re-renders the whole log on each new message, so dedupe compares the ordered render instead of DOM nodes. Two identical messages from the same user are both sent.</li>
+                    </ul>
                 </article>
 
                 <article class="platform-card" id="razo">
