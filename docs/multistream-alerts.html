@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="robots" content="index, follow, max-image-preview:large">
+    <link rel="canonical" href="https://socialstream.ninja/docs/multistream-alerts.html">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Social Stream Ninja">
+    <meta property="og:locale" content="en_US">
+    <meta property="og:url" content="https://socialstream.ninja/docs/multistream-alerts.html">
+    <meta property="og:title" content="Multistream alerts and AI checks - Social Stream Ninja">
+    <meta property="og:description" content="Set up a Multistream alert, test your webhook and ask an AI assistant to compare your uploads in Social Stream Ninja.">
+    <meta property="og:image" content="https://socialstream.ninja/media/logo.png">
+    <meta property="og:image:width" content="1024">
+    <meta property="og:image:height" content="1024">
+    <meta property="og:image:alt" content="Social Stream Ninja logo">
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:url" content="https://socialstream.ninja/docs/multistream-alerts.html">
+    <meta name="twitter:title" content="Multistream alerts and AI checks - Social Stream Ninja">
+    <meta name="twitter:description" content="Set up a Multistream alert, test your webhook and ask an AI assistant to compare your uploads in Social Stream Ninja.">
+    <meta name="twitter:image" content="https://socialstream.ninja/media/logo.png">
+    <meta name="twitter:image:alt" content="Social Stream Ninja logo">
+    <script>
+        (function() {
+            var savedTheme = localStorage.getItem("darkMode");
+            var prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+            if (savedTheme === "true" || (savedTheme !== "false" && prefersDark)) {
+                document.documentElement.classList.add("dark-mode");
+            }
+        })();
+    </script>
+
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Multistream alerts and AI checks - Social Stream Ninja</title>
+    <link rel="stylesheet" href="css/styles.css">
+    <link rel="stylesheet" href="css/guides.css">
+    <link rel="icon" href="../icons/favicon.ico" type="image/x-icon">
+    <meta name="description" content="Set up a Multistream alert, test your webhook and ask an AI assistant to compare your uploads in Social Stream Ninja.">
+<link rel="stylesheet" href="../docs/css/site-shell.css">
+<script src="../docs/js/site-shell.js"></script>
+<link rel="stylesheet" href="css/visual-guides.css">
+    <style>
+        .guide-card h2 { display: flex; align-items: center; gap: 1.2rem; }
+        .guide-card h2 svg { flex: none; color: var(--primary-color); }
+        .guide-step-layout ol { padding-inline-start: 2.4rem; }
+        .guide-step-layout li { padding-inline-start: .5rem; margin-bottom: 1.2rem; line-height: 1.6; }
+        .guide-step-layout li::marker { color: var(--primary-color); font-weight: 700; }
+        .guide-step-layout .guide-shot { margin: 0 auto; align-self: center; }
+        .guide-shot.panel-shot { max-width: 34rem; }
+        .guide-shot.panel-shot img { max-height: 40rem; }
+        @media (min-width: 761px) and (max-width: 960px) {
+            .visual-guide .guide-step-layout { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        }
+    </style>
+</head>
+<body class="visual-guide">
+    <header class="site-header"><div class="site-bar"><a class="site-brand" href="../index.html"><img src="../icons/logo.svg" width="32" height="32" alt=""><span>Social Stream Ninja</span></a><nav class="site-nav" id="ssn-site-nav" aria-label="Main navigation"><a href="../index.html">Home</a><a href="../docs/features.html">Features</a><a href="../docs/inspiration.html">Inspiration</a><a href="../docs/download.html">Download</a><a href="../docs/guides.html">Guides</a><a href="../docs/supported-sites.html">Supported Sites</a><a href="../docs/overlay-gallery.html">Overlay Gallery</a><a href="../docs/support.html">Support</a></nav><div class="site-actions"><button class="site-theme" type="button" aria-label="Switch theme"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18Z" fill="currentColor" stroke="none"/></svg></button><button class="site-menu" type="button" aria-label="Open navigation menu" aria-expanded="false" aria-controls="ssn-site-nav"><span aria-hidden="true">&#9776;</span></button></div></div></header>
+
+    <section class="page-hero">
+        <div class="container">
+            <h1>Multistream alerts and AI checks</h1>
+            <p>Get an alert when Twitch falls behind, even if Kick is still running smoothly. You can set up alerts in the <a href="download.html#standalone">desktop app</a> without turning on AI.</p>
+            <p><a href="Multistream-alerts.pdf">Download the two-page guide (PDF)</a></p>
+        </div>
+    </section>
+
+    <main class="guide-section">
+        <div class="container">
+            <nav class="guide-jump-links" aria-label="On this page">
+                <a href="#event">Choose an alert</a>
+                <a href="#webhook">Send it</a>
+                <a href="#check">Test it</a>
+                <a href="#ai">Ask an AI assistant</a>
+            </nav>
+
+            <section class="guide-card">
+                <h2 id="event"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 6-2.5 6-2.5 8h17C20.5 15 18 15 18 9ZM10 20a2.3 2.3 0 0 0 4 0M12 2v1"/></svg>Choose when to get an alert</h2>
+                <div class="guide-step-layout">
+                    <div>
+                        <p>Turn on Social Stream and <a href="video-restreaming.html#destinations">save your destinations</a> in Multistream.</p>
+                        <ol>
+                            <li>Open <strong>Event Flow Editor</strong>. Click <strong>Create New Flow</strong> and give it a name.</li>
+                            <li>Under <strong>Triggers</strong>, open <strong>Stream Deck &amp; API</strong>. Drag <strong>Multistream (desktop)</strong> onto the canvas.</li>
+                            <li>Click the blue box. Under <strong>Change</strong>, choose <strong>Upload delay</strong> when sharing a YouTube broadcast. For OBS, choose <strong>Retrying</strong> to catch reconnects.</li>
+                            <li>Enter the exact saved destination name, such as <strong>Twitch</strong>. Leave it blank to watch all destinations.</li>
+                        </ol>
+                        <details class="guide-extra">
+                            <summary>When does a delay count?</summary>
+                            <p>For a YouTube broadcast sent to RTMP or RTMPS, SSN measures how much video is waiting to upload. Viewers may see additional delay.</p>
+                            <ul>
+                                <li><strong>Upload delay</strong> fires after at least 15 seconds of backlog for 10 seconds.</li>
+                                <li><strong>Critical upload delay</strong> fires after at least 45 seconds of backlog for 10 seconds.</li>
+                                <li><strong>Upload delay cleared</strong> fires when the backlog stays below 5 seconds for 15 seconds.</li>
+                            </ul>
+                            <p>For a second alert when the upload catches up, duplicate your saved flow, change the event to <strong>Upload delay cleared</strong>, turn on <strong>Active</strong> and save.</p>
+                        </details>
+                    </div>
+                    <figure class="guide-shot panel-shot">
+                        <a href="images/guides/restream-alert-trigger.png"><img src="images/guides/restream-alert-trigger.png" width="398" height="549" alt="Multistream settings with Upload delay selected and Twitch entered as the destination."></a>
+                    </figure>
+                </div>
+            </section>
+
+            <section class="guide-card">
+                <h2 id="webhook"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21 3-7 18-4-8-8-4 19-6ZM10 13 21 3"/></svg>Send the alert to another app</h2>
+                <div class="guide-step-layout">
+                    <div>
+                        <p>A webhook is a link another app gives you to receive updates. Choose an app that accepts incoming JSON messages.</p>
+                        <ol>
+                            <li>In the receiving app, create an incoming webhook and copy its URL. Keep the link private.</li>
+                            <li>Back in the editor, find <strong>Actions &gt; Integrations</strong>. Drag <strong>Call Webhook</strong> below the blue box.</li>
+                            <li>Click the green box. Paste the link into <strong>URL</strong>, keep <strong>POST</strong> selected and leave <strong>Include full message object as JSON body</strong> checked.</li>
+                            <li>Drag from the bottom dot on <strong>Multistream</strong> to the top dot on <strong>Call Webhook</strong>.</li>
+                            <li>Turn on <strong>Active</strong> and click <strong>Save Flow</strong>.</li>
+                        </ol>
+                    </div>
+                    <figure class="guide-shot panel-shot">
+                        <a href="images/guides/restream-alert-send.png"><img src="images/guides/restream-alert-send.png" width="398" height="620" loading="lazy" alt="Call Webhook settings with a hidden URL, POST selected and the full JSON message enabled."></a>
+                    </figure>
+                </div>
+            </section>
+
+            <section class="guide-card">
+                <h2 id="check"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg>Check that the alert arrives</h2>
+                <div class="guide-step-layout">
+                    <div>
+                        <p>Use your next planned stream to test the link without waiting for a problem.</p>
+                        <ol>
+                            <li>Before going live, temporarily set <strong>Change</strong> to <strong>Streaming</strong> and save the flow.</li>
+                            <li>Start the selected destination as usual. Check the receiving app for an event named <code>restream.streaming</code>.</li>
+                            <li>Switch back to your original alert and click <strong>Save Flow</strong> again.</li>
+                        </ol>
+                        <p><strong>Nothing arrived?</strong> Check that the flow is active, both dots are connected and the destination name matches, including capital letters. Check the receiving app's request history for errors.</p>
+                    </div>
+                    <figure class="guide-shot">
+                        <a href="images/guides/restream-alert-connect.png"><img src="images/guides/restream-alert-connect.png" width="860" height="546" loading="lazy" alt="Saved flow with Active on and a line connecting the blue Multistream box to the green Call Webhook box."></a>
+                    </figure>
+                </div>
+            </section>
+
+            <section class="guide-card">
+                <h2 id="ai"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="14" rx="4"/><path d="M12 3v3M8 11v2m8-2v2M10 16h4M1 11v4m22-4v4"/></svg>Ask an AI assistant to check your streams</h2>
+                <p>Use an AI app that supports MCP, a way to connect it to desktop tools. Set this up on the computer running SSApp before you go live.</p>
+                <ol>
+                    <li>Open <strong>File &gt; Local AI / Automation</strong>. Choose <strong>Enable Local Control API</strong> and restart SSApp.</li>
+                    <li>Return to that menu and click <strong>Copy MCP Setup</strong>. Paste it into your AI app's MCP settings and reconnect.</li>
+                    <li>While streaming, ask your assistant to compare the two uploads.</li>
+                </ol>
+                <div class="guide-note"><p>Check Twitch and Kick in SSApp. Is each still sending video? Which one is falling behind? Tell me what you find without changing anything.</p></div>
+                <p>For a delayed upload, <a href="video-restreaming.html#upload">check the queue and video quality</a>. Starting or stopping a stream through AI requires <a href="https://github.com/steveseguin/ssn_app/blob/main/docs/AUTOMATION.md#optional-publishing-control">separate publishing permission</a>.</p>
+                <details class="guide-extra">
+                    <summary>Using a second computer or a hosted desktop?</summary>
+                    <ul>
+                        <li>Connect through <a href="https://steveseguin.github.io/ninjamcp/ssapp-integration.html">Ninja MCP</a>. Choose an observer for monitoring. Keep the local API on the SSApp computer.</li>
+                        <li>For automatic retries and a way to verify who sent each alert, use <a href="https://github.com/steveseguin/ssn_app/blob/main/docs/AUTOMATION.md#session-summaries-and-signed-webhooks">signed webhooks</a> in place of the Event Flow webhook.</li>
+                    </ul>
+                </details>
+            </section>
+        </div>
+    </main>
+
+    <footer>
+        <div class="container">
+            <div class="footer-bottom">
+                <p>&copy; <span id="current-year">2026</span> Social Stream Ninja. GPLv3.0 License.</p>
+            </div>
+        </div>
+    </footer>
+
+    <script data-copy-markdown src="js/main.js"></script>
+    <script>
+        document.getElementById("current-year").textContent = new Date().getFullYear();
+    </script>
+</body>
+</html>
