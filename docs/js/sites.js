@@ -1633,6 +1633,18 @@ document.addEventListener('DOMContentLoaded', function() {
 			`
 		},
 		{
+			name: 'S.V.E.R',
+			icon: 'sver.png',
+			description: 'Live streaming platform.',
+			type: 'standard',
+			instructions: `
+				<ul>
+					<li>URL: https://sver.tv/CHANNEL/chat</li>
+					<li>Use the chat page</li>
+				</ul>
+			`
+		},
+		{
 			name: 'RokFin',
 			icon: 'rokfin.png',
 			description: 'Creator-focused content platform.',
