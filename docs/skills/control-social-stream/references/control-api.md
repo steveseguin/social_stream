@@ -90,6 +90,15 @@ For a YouTube watch input, optional `youtubeHeight` selects the preferred playba
 
 For YouTube browser playback, use a listed `customSession` with `source` or `url`. WebSocket authorization alone does not sign in the player. Read the selection again to check `playbackReady`. For an existing local feed, use `local`. For OBS, supply a `port` from 1024 to 65535 only when authorized to enable the local receiver. Omitting it leaves the receiver unchanged. Let the operator copy keys in SSApp and start each destination. A preview does not publish video or edit chat settings.
 
+### Publishing saved destinations
+
+Requires the desktop flag `--ssapp-restream-control` alongside local automation. A local MCP adapter also needs `SSAPP_MCP_PUBLISHING=1`. Ninja MCP needs a controller with `allowPublishing: true` and an app lease. Check both live capabilities and the tool list. Keep credentials in SSApp.
+
+1. Use `ssapp_plan_restream` (`planRestream`) with a ready `inputId`, `operation` of `start` or `stop` and either `destinationIds` or `all: true`. Review blocked rows and identify the eligible destinations to the operator.
+2. After approval use `ssapp_start_restream` or `ssapp_stop_restream` (`startRestream`, `stopRestream`) with the matching `planId`, a unique `idempotencyKey` and `confirm: true`. Plans expire in 60 seconds. Recheck stale plans before asking for renewed approval.
+3. Monitor each accepted run until streaming or stopped. On an ambiguous result use `ssapp_get_restream_operation` (`getRestreamOperation`) with the original key and read current status. Never automatically replay a start. Lost history requires reconciliation.
+4. Use `ssapp_update_restream_output` (`updateRestreamOutput`) with `destinationId`, current `revision` and confirmation only while stopped. Supply mode, plus height, kbps, fps and encoder for Transcode. Change a WHIP layer separately with `sourceHeight`. Use `ssapp_disable_restream_input` (`disableRestreamInput`) with `inputId` and confirmation only after all dependent outputs stop.
+
 ### Settings export
 
 Requires SSApp 0.4.39 or newer with API 1.5.0 / MCP 1.4.0.

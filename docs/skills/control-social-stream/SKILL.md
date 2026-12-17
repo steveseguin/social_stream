@@ -9,7 +9,7 @@ Use SSApp's declarative control API. Do not use renderer execution or UI automat
 
 For [Multistream video](references/control-api.md#multistream-video), use `ssapp_get_restream_status` for player, encoder, WHIP layer, standby and upload diagnostics. For Chunkcast, check signing progress and peer traffic before interpreting idle upload. Use `ssapp_list_restream_inputs` before `ssapp_set_restream_input`. Selecting an input leaves publishing off. Keep stream keys and bearer tokens in SSApp.
 
-For requested monitoring, pass the Multistream status cursor to `ssapp_wait_for_restream_events` when available. Refresh status on `resetRequired`. Distinguish upload delay from viewer latency.
+For requested monitoring, pass the Multistream status cursor to `ssapp_wait_for_restream_events` when available. Refresh status on `resetRequired`. Distinguish upload delay from viewer latency. For [publishing](references/control-api.md#publishing-saved-destinations), preview the exact destinations and get approval before starting or stopping.
 
 For the optional card-break workspace, see [Breaks controls](references/control-api.md#breaks-workspace). Its records are private to the operator's link, and session commands cannot read or change them.
 

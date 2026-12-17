@@ -2,6 +2,10 @@
 
 Always call `ssapp_get_capabilities` or `GET /api/v1/capabilities`. Its command list is authoritative, including when development builds share an application version.
 
+## Optional publishing
+
+Minimum SSApp 0.4.73 with API 1.9.0 and MCP 1.8.0. Check for `planRestream` before offering [publishing controls](control-api.md#publishing-saved-destinations). This version adds input readiness and destination revisions. Missing confirmation on Multistream MCP calls returns `CONFIRMATION_REQUIRED`.
+
 ## Local Event Flow discovery
 
 Minimum SSApp 0.4.73 with API 1.8.0, MCP 1.7.0 and Social Stream assets supporting named triggers. Check for `getWorkflowTriggers` in the running app. See [Event Flow](control-api.md#event-flow).
