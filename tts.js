@@ -3476,8 +3476,8 @@ TTS.prepareDesktopKokoro = function(settled) {
         if (TTS.shortAudio.has(key)) return;
     } else {
         if (!next.text || !TTS.kokoroPrepareLimit || next.text.length > TTS.kokoroPrepareLimit) return;
-        // A running synthesis cannot be interrupted. Let quick skips and chat bursts
-        // settle, then recheck playback and the exact head of the queue.
+        // The fallback engine cannot interrupt generation. Let quick skips and
+        // bursts settle before preparing a longer line on either engine.
         if (!settled) {
             clearTimeout(TTS.kokoroPrepareTimer);
             TTS.kokoroPrepareTimer = setTimeout(() => TTS.prepareDesktopKokoro(next), 350);
@@ -3559,11 +3559,26 @@ TTS.kokoroTTS = async function(text, options, preparedKokoro) {
         
         TTS.applyVolume(TTS.audio);
         
-        await TTS.audio.play();
         if (TTS.canPrepareKokoro === undefined) {
             const desktop = window.ssappEnvironment?.getCached?.();
             TTS.canPrepareKokoro = desktop?.prepareKokoro === true;
             if (TTS.canPrepareKokoro) TTS.kokoroPrepareLimit = desktop.kokoroPrepareLimit || 0;
+        }
+        try {
+            await TTS.audio.play();
+        } catch (error) {
+            if (premiumSerial !== TTS.premiumSerial) return;
+            const unlock = TTS.canPrepareKokoro && error.name === "NotAllowedError" && TTS.dockAudioButton();
+            if (!unlock) throw error;
+            // Hold this WAV until the operator enables playback. Skip and clear
+            // must cancel the wait before the same element can play a new line.
+            const waiting = TTS.waitForGesture(unlock, () => TTS.audio.play());
+            const cancel = TTS.cancelAudioWait;
+            TTS.resolveCurrentAudioPlayback = cancel;
+            const started = await waiting;
+            if (TTS.resolveCurrentAudioPlayback === cancel) TTS.resolveCurrentAudioPlayback = null;
+            if (premiumSerial !== TTS.premiumSerial) return;
+            if (!started) throw error;
         }
         if (TTS.canPrepareKokoro && premiumSerial === TTS.premiumSerial) {
             TTS.playingDesktopKokoro = premiumSerial;
