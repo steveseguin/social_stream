@@ -181,8 +181,9 @@
 		// name, its title is "@loginId".
 		const nameEl = row.querySelector("button.c2-name");
 		let username = nameEl ? (nameEl.textContent || "").trim() : "";
+		const login = nameEl ? authorFromString(nameEl.getAttribute("title") || "") : "";
 		if (!username && nameEl){
-			username = authorFromString(nameEl.getAttribute("title") || "");
+			username = login;
 		}
 		if (!username){
 			// Tertiary fallback: the row action button's
@@ -226,31 +227,48 @@
 			});
 		} catch(e){}
 
-		// Message: .c2-body text only.
-		let message = (bodyEl.textContent || "").trim();
+		// Message: .c2-body parts in order. Text stays as written;
+		// every emote keeps its label (alt/title), in both text and
+		// HTML modes. The first emote image populates contentimg.
+		const messageParts = [];
 		let contentimg = "";
-		try {
-			const emotes = bodyEl.querySelectorAll("img.c2-emote");
-			if (emotes.length){
-				contentimg = emotes[0].getAttribute("src") || emotes[0].currentSrc || "";
-				if (!message){
-					// Emote-only message: fall back to the alt text.
-					message = (emotes[0].getAttribute("alt") || "").trim();
-				}
+		function collectBodyParts(node){
+			if (!node){ return; }
+			if (node.nodeType === 3){
+				const t = node.textContent || "";
+				if (t){ messageParts.push(t); }
+				return;
 			}
-		} catch(e){}
+			if (node.nodeType !== 1){ return; }
+			const tag = (node.tagName || "").toLowerCase();
+			if (tag === "img"){
+				const cls = " " + ((node.className || "").toString()) + " ";
+				if (cls.indexOf(" c2-emote ") === -1){ return; }
+				const src = node.getAttribute("src") || node.currentSrc || "";
+				if (src && !contentimg){ contentimg = src; }
+				const label = (node.getAttribute("alt") || node.getAttribute("title") || "").trim();
+				if (label){ messageParts.push(" " + label + " "); }
+				return;
+			}
+			if (tag === "br"){ messageParts.push(" "); return; }
+			try {
+				const kids = node.childNodes || [];
+				for (let i = 0; i < kids.length; i++){ collectBodyParts(kids[i]); }
+			} catch(e){}
+		}
+		try { collectBodyParts(bodyEl); } catch(e){}
+		const message = messageParts.join("").replace(/\s+/g, " ").trim();
 		if (!message){ return null; }
 
 		const data = baseData();
-		data.chatname = escapeHtml(username);
+		data.chatname = username;
 		data.nameColor = nameColor;
 		data.chatmessage = escapeHtml(message);
 		data.chatimg = ""; // No user avatar img in a row (verified).
 		// Text badges: plain strings are read as image URLs by the overlay.
 		data.chatbadges = badges.map(function(label){ return { type: "text", text: escapeHtml(label), rawText: label }; });
 		data.contentimg = contentimg || "";
-		if (badges.some(function(b){ return /streamer|owner/i.test(b); })){ data.membership = "broadcaster"; }
-		if (badges.some(function(b){ return /\bmod\b/i.test(b); })){ data.membership = "mod"; }
+		if (login){ data.username = login; }
 		return { data: data };
 	}
 
