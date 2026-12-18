@@ -116,8 +116,9 @@ Requires the desktop flag `--ssapp-restream-control` alongside local automation.
 
 1. Use `ssapp_plan_restream` (`planRestream`) with a ready `inputId`, `operation` of `start` or `stop` and either `destinationIds` or `all: true`. Review blocked rows and identify the eligible destinations to the operator.
 2. After approval use `ssapp_start_restream` or `ssapp_stop_restream` (`startRestream`, `stopRestream`) with the matching `planId`, a unique `idempotencyKey` and `confirm: true`. Plans expire in 60 seconds. Recheck stale plans before asking for renewed approval.
-3. Monitor each accepted run until streaming or stopped. On an ambiguous result use `ssapp_get_restream_operation` (`getRestreamOperation`) with the original key and read current status. Never automatically replay a start. Lost history requires reconciliation.
-4. Use `ssapp_update_restream_output` (`updateRestreamOutput`) with `destinationId`, current `revision` and confirmation only while stopped. Supply mode, plus height, kbps, fps and encoder for Transcode. Change a WHIP layer separately with `sourceHeight`. Use `ssapp_disable_restream_input` (`disableRestreamInput`) with `inputId` and confirmation only after all dependent outputs stop.
+3. If a WHIP encoder reconnects before confirmation, discard the old start plan even if the input ID is unchanged. Check the new feed and get approval again.
+4. Monitor each accepted run until streaming or stopped. On an ambiguous result use `ssapp_get_restream_operation` (`getRestreamOperation`) with the original key and read current status. Never automatically replay a start. Lost history requires reconciliation.
+5. Use `ssapp_update_restream_output` (`updateRestreamOutput`) with `destinationId`, current `revision` and confirmation only while stopped. Supply mode, plus height, kbps, fps and encoder for Transcode. Change a WHIP layer separately with `sourceHeight`. Use `ssapp_disable_restream_input` (`disableRestreamInput`) with `inputId` and confirmation only after all dependent outputs stop.
 
 ### Settings export
 

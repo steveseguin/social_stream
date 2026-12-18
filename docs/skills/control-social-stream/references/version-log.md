@@ -2,6 +2,10 @@
 
 Always call `ssapp_get_capabilities` or `GET /api/v1/capabilities`. Its command list is authoritative, including when development builds share an application version.
 
+## WHIP start approvals
+
+Minimum SSApp 0.4.73. A WHIP start plan expires when its encoder disconnects, even if a new encoder uses the same input. Refresh status and obtain approval for a new plan.
+
 ## Shared Multistream sessions
 
 Minimum SSApp 0.4.73 with protocol 2 Social Stream hosts advertising `host.selectedHostOnly`. The optional `selectedHostOnly` request field limits summary and paired preset replies to the selected host on shared sockets.
