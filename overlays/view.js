@@ -8,7 +8,25 @@
 	var type = params.get("t") || "";
 	// Downloaded HTML already has its scripts in order and has no URL query string.
 	if (root.dataset.settings) { showOverlay(params, root, type); return; }
-	var packs = SSO.viewerPacks(document.getElementById("overlay-packs"), params);
+	var template = document.getElementById("overlay-packs");
+	var packs;
+	if (SSO.viewerPacks) {
+		packs = SSO.viewerPacks(template, params);
+	} else {
+		// Older cached cores left pack selection to the viewer. Keep the same script order and style filters.
+		var selected = false;
+		packs = Array.prototype.filter.call(template.content.querySelectorAll("script"), function (pack) {
+			var matches = type && type !== "*" && (pack.dataset.types || "").split(" ").indexOf(type) !== -1;
+			if (type !== "*" && pack.dataset.styles && (!matches || pack.dataset.styles.split(" ").indexOf(params.get("style")) === -1)) { return false; }
+			if (matches) { selected = true; }
+			return true;
+		});
+		if (selected) {
+			packs = packs.filter(function (pack) {
+				return pack.dataset.types === "*" || (pack.dataset.types || "").split(" ").indexOf(type) !== -1;
+			});
+		}
+	}
 	var remaining = packs.length;
 	packs.forEach(function (pack) {
 		var script = document.createElement("script");

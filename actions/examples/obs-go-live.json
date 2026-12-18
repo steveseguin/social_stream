@@ -1,0 +1,36 @@
+{
+  "name": "Discord go-live alert",
+  "description": "Add Flow Actions as a Browser Source in OBS. In Call Webhook, paste your Discord webhook URL and edit the message. Check Active and save before streaming.",
+  "active": false,
+  "nodes": [
+    {
+      "id": "start",
+      "type": "trigger",
+      "triggerType": "obsStreamStarted",
+      "x": 100,
+      "y": 50,
+      "config": {}
+    },
+    {
+      "id": "announce",
+      "type": "action",
+      "actionType": "webhook",
+      "x": 100,
+      "y": 230,
+      "config": {
+        "url": "",
+        "method": "POST",
+        "body": "{\"content\": \"We're live!\"}",
+        "includeMessage": false,
+        "syncMode": false,
+        "blockOnFailure": false
+      }
+    }
+  ],
+  "connections": [
+    {
+      "from": "start",
+      "to": "announce"
+    }
+  ]
+}

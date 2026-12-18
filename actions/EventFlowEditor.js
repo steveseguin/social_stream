@@ -20,6 +20,16 @@ const FLOW_TEMPLATES = {
         ],
         connections: [{ from: 'api_button', to: 'api_text' }]
     },
+    'obs-go-live': {
+        name: 'Discord go-live alert',
+        description: 'Add Flow Actions as a Browser Source in OBS. In Call Webhook, paste your Discord webhook URL and edit the message. Check Active and save before streaming.',
+        active: false,
+        nodes: [
+            { id: 'start', type: 'trigger', triggerType: 'obsStreamStarted', x: 100, y: 50, config: {} },
+            { id: 'announce', type: 'action', actionType: 'webhook', x: 100, y: 230, config: { url: '', method: 'POST', body: '{"content": "We\'re live!"}', includeMessage: false, syncMode: false, blockOnFailure: false } }
+        ],
+        connections: [{ from: 'start', to: 'announce' }]
+    },
     'donation-celebration': {
         name: "Donation: celebration + voice",
         description: "Output: Flow Actions overlay. Synthetic thank-you voice and celebration. Starts disabled: test, then enable. Disable donation sound in Multi-Alerts if both handle the same event.",
@@ -849,6 +859,7 @@ class EventFlowEditor {
                         <select id="template-select" class="btn" style="width: 100%; margin-top: 10px; padding: 8px 12px; font-size: 14px; cursor: pointer;">
                             <option value="">📋 Load Template...</option>
                             <optgroup label="Alerts (Flow Actions overlay)">
+                                <option value="obs-go-live">Discord go-live alert</option>
                                 <option value="donation-celebration">Donation: celebration + voice</option>
                                 <option value="donation-obs-effect">Donation: animation + sound + OBS filter</option>
                             </optgroup>

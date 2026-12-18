@@ -105,7 +105,7 @@
         </ol>
         <p class="hint">The examples on this page start with <strong>Active</strong> off. <strong>Test Flow</strong> can still run real actions. Review the actions before testing, especially those that post to chat, moderate viewers or control OBS.</p>
 
-        <p>You can test the moderator command and the prize draw entirely in the editor. The other examples use the <a href="#overlay">Flow Actions overlay</a> to play sounds, show text or control OBS.</p>
+        <p>You can test the moderator command and the prize draw entirely in the editor. The other examples use the <a href="#overlay">Flow Actions overlay</a> to play sounds, show text or connect to OBS.</p>
         <ul class="recipes">
             <li><a href="#mods">Require a moderator</a></li>
             <li><a href="#draw">Draw a name from chat</a></li>
@@ -115,6 +115,7 @@
             <li><a href="#welcome">Welcome first-time chatters</a></li>
             <li><a href="#tips">Celebrate every third tip</a></li>
             <li><a href="#obs">Change an OBS scene</a></li>
+            <li><a href="#obs-go-live">Announce a stream on Discord</a></li>
         </ul>
 
         <article id="mods" class="recipe">
@@ -192,6 +193,17 @@
             <p><a href="obs-control-guide.html#setup">Connect Flow Actions to OBS</a>. In <strong>Change Scene</strong>, replace <code>Break</code> with the exact <strong>Scene Name</strong> from OBS and save the flow.</p>
             <p><strong>Test off air.</strong> Start on another scene. Test <code>!break</code> with <strong>Moderator</strong> unchecked. The scene should stay put. Check <strong>Moderator</strong> and run the test again to switch scenes.</p>
             <a href="examples/obs-break.json" download>Download the scene switch</a>
+        </article>
+
+        <article id="obs-go-live" class="recipe">
+            <h3>Announce a stream on Discord</h3>
+            <p><strong>OBS Stream Started</strong> triggers one announcement when OBS starts streaming, even if you stream to several platforms.</p>
+            <ol>
+                <li>Under <strong>Alerts &rarr; Flow actions</strong>, copy the OBS browser source link. Add it as a Browser Source in OBS and leave <strong>Shutdown source when not visible</strong> off.</li>
+                <li>In <strong>Call Webhook</strong>, paste your Discord channel's webhook URL. In <strong>Custom Body (JSON)</strong>, edit <code>We're live!</code> to include your stream links. Keep the double quotes around the message.</li>
+                <li>Check <strong>Active</strong> and click <strong>Save Flow</strong>. Make sure Social Stream Ninja is on before you start streaming.</li>
+            </ol>
+            <a href="examples/obs-go-live.json" download>Download the Discord go-live alert</a>
         </article>
     </section>
 

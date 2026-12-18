@@ -430,6 +430,9 @@ Trigger ──▶ RANDOM (50%) ──▶ Play Sound A
 Trigger ──────────────────▲
                 </div>
                 <p><strong>The AND gate is not optional.</strong> A bare NOT would output <code>true</code> whenever the RANDOM gate sits idle, so sound B would play on every chat message that <em>doesn't match your trigger.</em> Feeding the trigger into the AND as a second input restricts sound B to matching messages only. The same pattern works for any either/or pair of actions, not just audio.</p>
+                <h3>E. Announce a stream on Discord</h3>
+                <div class="diagram">OBS Stream Started &rarr; Call Webhook</div>
+                <p>Choose <strong>Discord go-live alert</strong> under <strong>Start with a template</strong> or <a href="getting-started.html#obs-go-live">download the flow and follow the setup steps</a>.</p>
             </section>
 
             <section>

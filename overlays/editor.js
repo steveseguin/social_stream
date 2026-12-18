@@ -55,8 +55,9 @@ document.addEventListener("DOMContentLoaded", function () {
 	document.querySelector(".studio-skip").addEventListener("click", function (event) { event.preventDefault(); $("form").focus(); });
 	// A still picture (channel art) is downloaded as PNG files; it has no OBS link, size or events.
 	var still = def.still || null;
-	var downloadPack = document.querySelector('script[data-download~="' + def.id + '"]');
 	var downloadButton = $("downloadOverlay");
+	// Cached copies of the editor and core can predate HTML downloads.
+	var downloadPack = downloadButton && SSO.viewerPacks && document.querySelector('script[data-download~="' + def.id + '"]');
 	// strip: on a phone, panels are shown in one row at a size that can be read; the row is swiped sideways.
 	var strip = false, stillCount = 0;
 	function narrow() { return window.innerWidth <= 860; }
@@ -1007,8 +1008,8 @@ document.addEventListener("DOMContentLoaded", function () {
 			!settings.ssnsfx && !settings.ssnmusic && !settings.ssnambience &&
 			settings.picture !== "custom" && settings.style !== "peelclub";
 	}
-	async function resource(url, font) {
-		var response = await fetch(url, { mode: font ? "cors" : "same-origin", credentials: "omit", referrerPolicy: "no-referrer", redirect: "error" });
+	async function resource(url, font, integrity) {
+		var response = await fetch(url, { mode: font ? "cors" : "same-origin", credentials: "omit", referrerPolicy: "no-referrer", redirect: "error", integrity: integrity || "" });
 		if (!response.ok) { throw new Error("Could not load " + url); }
 		return response;
 	}
@@ -1016,12 +1017,21 @@ document.addEventListener("DOMContentLoaded", function () {
 		var response = await resource(url, font);
 		var blob = await response.blob();
 		if (!blob.size || /text\/html/.test(blob.type)) { throw new Error("Missing asset"); }
-		return new Promise(function (resolve, reject) {
+		var data = await new Promise(function (resolve, reject) {
 			var reader = new FileReader();
 			reader.onload = function () { resolve(reader.result); };
 			reader.onerror = reject;
 			reader.readAsDataURL(blob);
 		});
+		// A successful response can still contain a truncated font or picture.
+		if (font) {
+			await new FontFace("StudioDownload", await blob.arrayBuffer()).load();
+		} else {
+			var image = new Image();
+			image.src = data;
+			await image.decode();
+		}
+		return data;
 	}
 	async function embedFont(doc, name) {
 		var css = await resource(SSO.fontURL(name), true);
@@ -1045,18 +1055,14 @@ document.addEventListener("DOMContentLoaded", function () {
 	}
 	async function embedScript(script) {
 		var src = script.getAttribute("src");
-		var file = await resource(src);
-		var bytes = await file.arrayBuffer();
-		// Check Studio's version tag against the original bytes before embedding a cached script.
-		var version = new URL(src, location.href).searchParams.get("v");
-		if (/^[a-f0-9]{10}$/.test(version) && window.crypto && crypto.subtle) {
-			var digest = await crypto.subtle.digest("SHA-256", bytes);
-			var tag = Array.from(new Uint8Array(digest, 0, 5), function (b) { return b.toString(16).padStart(2, "0"); }).join("");
-			if (tag !== version) { throw new Error("Script version changed: " + src); }
-		}
-		var code = new TextDecoder().decode(bytes);
+		// Fetch checks the stamped bytes even on HTTP pages without crypto.subtle.
+		var integrity = script.dataset.downloadHash;
+		if (!/^sha256-[A-Za-z0-9+/]{43}=$/.test(integrity)) { throw new Error("Missing script version: " + src); }
+		var file = await resource(src, false, integrity);
+		var code = await file.text();
 		if (!code || /^\s*</.test(code)) { throw new Error("Missing script"); }
 		script.removeAttribute("src");
+		script.removeAttribute("data-download-hash");
 		script.textContent = code.replace(/<\/script/gi, "<\\/script");
 	}
 	async function overlayFile(query) {
@@ -1074,13 +1080,16 @@ document.addEventListener("DOMContentLoaded", function () {
 		var template = doc.getElementById("overlay-packs");
 		var main = downloadPack.getAttribute("src");
 		var packs = SSO.viewerPacks(template, new URLSearchParams(query), main);
-		var core = document.querySelector('script[src^="core.js?"]').getAttribute("src");
-		if (!doc.querySelector('script[src="' + core + '"]') || !doc.querySelector('script[src^="view.js?"]') ||
-			!packs.some(function (pack) { return pack.getAttribute("src") === main; })) {
-			throw new Error("Viewer version changed");
-		}
 		packs.forEach(function (pack) { template.before(pack); });
 		template.remove();
+		// Check against the editor's own scripts. A missing entry in view.html never reaches fetch.
+		var required = 'script[src^="core.js?"], script[src^="templates/engines.js?"], script[src^="templates/fxkit.js?"], script[src="' + main + '"]';
+		if (def.id === "corners") { required += ', script[src^="templates/corner"]'; }
+		if (def.id === "clock" && SSO.clockArt && SSO.clockArt(settings.style)) { required += ', script[src^="templates/clock-art.js?"]'; }
+		if (!doc.querySelector('script[src^="frame-governor.js?"]') || !doc.querySelector('script[src^="view.js?"]')) { throw new Error("Missing viewer script"); }
+		document.querySelectorAll(required).forEach(function (script) {
+			if (!doc.querySelector('script[src="' + script.getAttribute("src") + '"]')) { throw new Error("Viewer version changed"); }
+		});
 		var pending = Array.from(doc.querySelectorAll("script[src]")).map(embedScript);
 		if (settings.font) { pending.push(embedFont(doc, settings.font)); }
 		if (settings.picture && settings.strength) {
@@ -1089,7 +1098,7 @@ document.addEventListener("DOMContentLoaded", function () {
 		await Promise.all(pending);
 		return new Blob(["<!DOCTYPE html>\n", doc.documentElement.outerHTML], { type: "text/html;charset=utf-8" });
 	}
-	downloadButton.addEventListener("click", async function () {
+	async function downloadOverlay() {
 		if (!canDownload(cfg) || downloadButton.disabled) { return; }
 		var size = currentSize();
 		downloadButton.disabled = true;
@@ -1103,7 +1112,8 @@ document.addEventListener("DOMContentLoaded", function () {
 		} finally {
 			downloadButton.disabled = false;
 		}
-	});
+	}
+	if (downloadPack) { downloadButton.addEventListener("click", downloadOverlay); }
 
 	// ---------- still pictures (channel art): downloads in place of an OBS link ----------
 	var stillRow = null, stillWarn = null, stillKey = null, stillBusy = false, crcTable = null, checkSeq = 0, checkTimer = 0, lateChecks = 0;
