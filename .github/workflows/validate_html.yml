@@ -40,5 +40,8 @@ jobs:
     - name: Validate documentation links
       run: python3 scripts/validate-doc-links.py
 
+    - name: Test Piper voice asset fallback
+      run: node --test tests/piper-asset-pairs.test.cjs
+
     - name: Validate documentation search index
       run: python3 scripts/build-docs-search-index.py --docs-root docs --output /tmp/social-stream-docs-search-index.json
