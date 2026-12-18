@@ -96,6 +96,7 @@ Find the name shown in [Supported sites](../../supported-sites.html). The setup 
 | Picarto.tv | popout | [picarto.js](../../../sources/picarto.js) |  |
 | Piczel.tv | popout | [piczel.js](../../../sources/piczel.js) |  |
 | Pilled.net | standard | [pilled.js](../../../sources/pilled.js) |  |
+| Pogden | popout | [pogden.js](../../../sources/pogden.js) |  |
 | Portal | standard | [portal.js](../../../sources/portal.js) |  |
 | Prime | popout | [prime.js](../../../sources/prime.js) |  |
 | Pump.fun | standard | [pumpfun.js](../../../sources/pumpfun.js) |  |
