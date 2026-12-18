@@ -156,7 +156,7 @@
 		const nameEle = firstMatch(row, CONFIG.NAME_SELECTOR);
 		const msgEle = firstMatch(row, CONFIG.MSG_SELECTOR);
 
-		const name = nameEle ? escapeHtml((nameEle.textContent || "").trim()) : "";
+		const name = nameEle ? (nameEle.textContent || "").trim() : "";
 		const msg = msgEle ? escapeHtml((msgEle.textContent || "").trim()) : "";
 
 		if (!name || !msg){ return null; }
@@ -179,18 +179,18 @@
 
 	function parseGiftRow(row){
 		const nameEle = firstMatch(row, CONFIG.NAME_SELECTOR);
-		const name = nameEle ? escapeHtml((nameEle.textContent || "").trim()) : "";
+		const name = nameEle ? (nameEle.textContent || "").trim() : "";
 
 		let amount = "";
 		const amtEle = firstMatch(row, CONFIG.GIFT_AMOUNT_SELECTOR);
-		if (amtEle){ amount = escapeHtml((amtEle.textContent || "").replace(/\D/g, "")); }
+		if (amtEle){ amount = (amtEle.textContent || "").replace(/\D/g, ""); }
 
 		const data = baseData();
 		data.chatname = name;
 		data.chatmessage = amount ? ("sent a gift (" + amount + " coins)") : "sent a gift";
 		data.chatimg = readAvatarUrl(row);
 		data.event = "gift";
-		data.hasDonation = amount;
+		data.hasDonation = amount ? (amount + " coins") : "";
 		return data;
 	}
 
@@ -258,7 +258,7 @@
 		if (actor.vipStatus){ badges.push({ type: "text", text: "vip" }); }
 
 		const data = baseData();
-		data.chatname = escapeHtml(name);
+		data.chatname = name;
 		data.chatbadges = badges;
 		data.chatmessage = escapeHtml(text);
 		data.chatimg = actor.thumbnailUrl || "";
