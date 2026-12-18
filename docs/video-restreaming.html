@@ -197,6 +197,24 @@
                     </div>
                 </details>
                 <p>If you saved channel controls, click <strong>Channels</strong> beside the relay and use <strong>Refresh</strong> to check it. Enabling a channel can put you on air immediately. Check each platform's preview for picture and sound.</p>
+                <details class="guide-extra" id="meshcast-monitor">
+                    <summary>Monitor Meshcast when another app sends the video</summary>
+                    <div class="guide-step-layout">
+                        <div>
+                            <p>Already streaming to Meshcast from OBS or VDO.Ninja? Check your channels in SSN without starting another upload.</p>
+                            <ol>
+                                <li>In Meshcast, create an <a href="https://app.meshcast.io/settings/api-tokens">API token</a> for your stream with just <code>restreams:read</code>.</li>
+                                <li>In SSN, open <strong>Multistream &gt; Monitor Meshcast</strong>.</li>
+                                <li>Enter the stream ID and token, then click <strong>Monitor channels</strong>.</li>
+                            </ol>
+                            <p>SSN checks about every 10 seconds while this view is open. <strong>Disconnect</strong> closes the monitor and leaves your broadcast running.</p>
+                        </div>
+                        <figure class="guide-shot">
+                            <a href="images/guides/restream-meshcast-monitor.png"><img src="images/guides/restream-meshcast-monitor.png" width="853" height="554" loading="lazy" alt="Read-only Meshcast monitor with Twitch stopping while YouTube continues forwarding."></a>
+                            <figcaption>Meshcast is still sending video to YouTube. Wait for Twitch to show <strong>Off</strong> before assuming it has stopped.</figcaption>
+                        </figure>
+                    </div>
+                </details>
                 <h3>Other ways to share video</h3>
                 <details class="guide-extra" id="srt-output">
                     <summary>Send video to an SRT listener</summary>
