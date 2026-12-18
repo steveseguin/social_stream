@@ -209,15 +209,13 @@
 		if (!message){ return null; }
 
 		const data = baseData();
-		data.chatname = escapeHtml(username);
+		data.chatname = username;
 		data.nameColor = nameColor;
 		data.chatmessage = escapeHtml(message);
 		data.chatimg = ""; // No user avatar img in a row (verified).
 		// Text badges: plain strings are read as image URLs by the overlay.
 		data.chatbadges = badges.map(function(label){ return { type: "text", text: escapeHtml(label), rawText: label }; });
 		data.contentimg = contentimg || "";
-		if (badges.some(function(b){ return /broadcaster/i.test(b); })){ data.membership = "broadcaster"; }
-		if (badges.some(function(b){ return /moderator/i.test(b); })){ data.membership = "mod"; }
 		return { data: data };
 	}
 
@@ -289,7 +287,7 @@
 
 	chrome.runtime.onMessage.addListener(function(request, sender, sendResponse){
 		try {
-			if (request === "getSource") { sendResponse(CONFIG.SOURCE_TYPE); return; }
+			if (request === "getSource") { sendResponse(document.querySelector(CONFIG.INPUT_SELECTOR) ? CONFIG.SOURCE_TYPE : false); return; }
 			if (request === "focusChat") { sendResponse(focusChatInput()); return; }
 			if (request && typeof request === "object" && ("settings" in request || "state" in request)){
 				if ("settings" in request){ settings = request.settings || {}; }
