@@ -2,6 +2,10 @@
 
 Always call `ssapp_get_capabilities` or `GET /api/v1/capabilities`. Its command list is authoritative, including when development builds share an application version.
 
+## Automatic RTMP publishing
+
+Minimum SSApp 0.4.73. Each private Multistream status destination now reports `rtmpAutoStart`. Only the operator can select automatic destinations in RTMP input settings. Editing a saved connection clears its selection and changes the destination binding.
+
 ## RTMP receiver startup
 
 Minimum SSApp 0.4.73. Multistream status adds `rtmp.startOnLaunch` and `rtmp.startupError`. Disabling an RTMP receiver clears its startup preference. Only the operator can turn on automatic startup in the app.

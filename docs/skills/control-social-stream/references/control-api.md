@@ -108,6 +108,8 @@ For YouTube browser playback, use a listed `customSession` with `source` or `url
 
 For RTMP, check `rtmp.enabled`, `rtmp.startOnLaunch` and `rtmp.startupError` in status. If startup failed, resolve the port or storage error on the host. The operator can choose **RTMP input settings > Enable on launch**. Disabling the receiver also clears that choice.
 
+Before connecting an encoder, check `destinations[].rtmpAutoStart`. Selected outputs go live when a new RTMP publisher supplies valid video and audio, including after reconnects. Recheck active runs before planning a manual start. Stopping an output leaves its next-connection setting in place. Only the operator can change that setting in SSApp.
+
 ### Multistream notifications
 
 Read `getRestreamWebhooks` (`ssapp_get_restream_webhooks`) for delivery state. To test a configured endpoint with explicit approval, use `sendRestreamWebhook` (`ssapp_send_restream_webhook`) with `id`, `operation: "test"`, `confirm: true`. A retry also requires `operation: "retry"` and the failed or last `eventId`. Sending requires the publishing grant. Keep URL and signing keys in the operator's private file. Use `getRestreamSummary` only through the SSN session protocol when advertised. On a shared socket, check that every host lists the action in `host.selectedHostOnly`, then send `selectedHostOnly: true` and `value.hostInstanceId`. If any host lacks support, use the selected WebRTC peer. Rediscover hosts after a timeout. See [setup](https://github.com/steveseguin/ssn_app/blob/main/docs/AUTOMATION.md#session-summaries-and-signed-webhooks).
