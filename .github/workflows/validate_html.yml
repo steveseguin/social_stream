@@ -42,3 +42,7 @@ jobs:
 
     - name: Validate documentation search index
       run: python3 scripts/build-docs-search-index.py --docs-root docs --output /tmp/social-stream-docs-search-index.json
+
+    - name: Test Kokoro desktop model download timeout
+      timeout-minutes: 1
+      run: node --test tests/kokoro-desktop-idle.test.cjs
