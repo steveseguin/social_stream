@@ -110,7 +110,7 @@ button[data-preview][aria-pressed="true"] { background:var(--soft); color:var(--
 }
 #starterManual label:first-child { width:16em; max-width:100%; }
 #starterManual label:nth-child(2) { flex:none; min-width:0; width:10em; }
-#manualQuantityField { width:11em; }
+#manualQuantityField { width:13em; }
 #starterManual input { width:100%; }
 #manualSetup .hint { margin:10px 0 0; }
 #requestJump { background:var(--soft); border-color:var(--accent); color:var(--accent); font-weight:600; }
@@ -142,10 +142,11 @@ button[data-preview][aria-pressed="true"] { background:var(--soft); color:var(--
 	.starterForm { display:grid; }
 	.starterForm label:first-child, .starterForm label:nth-child(2) { width:auto; min-width:0; max-width:none; }
 	.starterForm button { justify-self:start; }
-	#starterManual { grid-template-columns:minmax(0,1fr) minmax(0,0.85fr); }
+	#starterManual { grid-template-columns:minmax(0,0.8fr) minmax(0,1fr); }
 	#starterManual label:first-child, #starterManual label:nth-child(2), #manualQuantityField { width:auto; }
 	#starterManual label:first-child { grid-column:1/-1; }
 	#starterManual button { grid-column:1/-1; width:100%; }
+	#manualQuantity { padding-inline:7px; }
 }
 p {
 	margin: 0;
@@ -418,7 +419,7 @@ summary {
 	font-size: 13px;
 }
 .manualChoice { grid-column:2; padding-block:4px; }
-.fields input.quantity { width:11em; }
+.fields input.quantity { width:12em; max-width:100%; }
 .fields .inline {
 	display: flex;
 	align-items: center;
@@ -568,10 +569,14 @@ label.chip {
 	white-space: nowrap;
 }
 .stock { flex:none; max-width:40%; padding:2px 7px; border-radius:4px; color:var(--accent); background:var(--soft); font-size:12px; font-weight:600; overflow-wrap:anywhere; }
-.stock:empty { display:none; }
-.stock.soldOut { color:var(--caution); background:none; }
+.stock:empty, .stock:not(:empty) + .uses { display:none; }
+.stock.soldOut { color:var(--caution); background:rgba(210,153,34,0.12); }
 @media (max-width:560px) {
 	.item.manual .does { display:block; margin:0; }
+}
+@media (max-width:420px) {
+	.item.manual:has(.stock:not(:empty)) { display:grid; grid-template-columns:auto minmax(0,1fr) auto; row-gap:2px; padding-block:8px; }
+	.item .stock { grid-column:2; grid-row:2; justify-self:start; max-width:100%; }
 }
 .edit {
 	padding: 4px 10px 12px;

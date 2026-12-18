@@ -1008,12 +1008,20 @@
         await window.pointsSystemReady();
         var system = window.pointsSystem, version = manualHost + ':' + (system.manualRevision || 0);
         if (previous === version) return {};
+        // Other open managers need the new limits only when an operator edits stock.
+        var quantities;
+        if (previous.split(':')[0] !== manualHost) {
+            quantities = Object.create(null);
+            state.groups.forEach(function (g) {
+                g.commands.forEach(function (c) { if (c.manual && c.quantity != null) quantities[c.id] = c.quantity; });
+            });
+        }
         var claimed = Object.create(null);
         var requests = system.manualRevision ? (await system.pendingRedemptions(null, claimed)).filter(function (r) { return r.manual && r.expiresAt > Date.now(); }) : [];
         requests.sort(function (a, b) { return a.expiresAt - b.expiresAt; });
         var size = 20, last = Math.max(0, Math.ceil(requests.length / size) - 1);
         page = core.number(page, 0, 0, last);
-        return { manualVersion: version, claimed: claimed, page: page, last: last, waiting: requests.length, requests: requests.slice(page * size, (page + 1) * size).map(function (r) {
+        return { manualVersion: version, quantities: quantities, claimed: claimed, page: page, last: last, waiting: requests.length, requests: requests.slice(page * size, (page + 1) * size).map(function (r) {
             return { id: r.id, viewer: r.username, chat: r.type, amount: r.amount, name: r.manual.name, text: r.manual.text, expires: r.expiresAt };
         }) };
     }
@@ -1141,7 +1149,7 @@
                 var prior = g && g.commands.find(function (c) { return c.id === value.id; });
                 if (!prior) return fail('That command is gone.');
                 var next = core.command(value.command, prior);
-                if (!next && value.command && 'quantity' in value.command) return fail('Enter a whole quantity of zero or more.');
+                if (!next && value.command && value.command.quantity != null) return fail('Enter a whole quantity of zero or more.');
                 if (!next) return fail('Use a name like !roar.');
                 var busy = clash([next.name].concat(next.also), prior.id);
                 if (busy) return fail(busy.name + ' is already in ' + busy.group + '.');
@@ -1152,6 +1160,7 @@
                 var commands = g.commands.slice();
                 commands[commands.indexOf(prior)] = next;
                 await replaceCommands(g, commands);
+                if (prior.quantity !== next.quantity) manualHost = core.makeId('m');
                 return { ok: true, command: row(next), group: summary(g), was: was, revision: revision };
             case 'setCommands':
                 g = groupById(value.group);

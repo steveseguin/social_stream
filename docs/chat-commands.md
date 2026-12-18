@@ -32,15 +32,20 @@ Choose **Forward to bot**, enter a command your bot knows and choose the chat wh
 
 Use a manual reward for something you do on stream, like taking a viewer's challenge.
 
-1. Choose **Add a command > Manual reward**. Enter `!challenge`, set the price and click **Add reward**. Use zero for a free request. For a paid reward, enable **Points System** in SSN.
-2. Have a viewer type `!challenge Play the next round using only the keyboard.` SSN holds the points and saves the request, even if you restart.
-3. Click **Requests** at the top of Viewer Triggers. Choose **Complete** when you've done it, **Refund** to return the points, or **Dismiss** to decline a free request.
+1. Choose **Add a command > Manual reward**. Enter `!challenge` and a price in points. Use zero for a free request. For a paid reward, enable **Points System** in SSN.
+2. To accept up to five challenges, set **Total quantity** to `5`. Leave it blank for unlimited requests. Click **Add reward**.
+3. Have a viewer type `!challenge Play the next round using only the keyboard.` SSN holds the points and saves the request, even if you restart.
+4. Click **Requests** at the top of Viewer Triggers. Choose **Complete** when you've done it, **Refund** to return the points, or **Dismiss** to decline a free request.
 
-![Setting up a 500-point challenge in Viewer Triggers.](images/chat-commands/manual-create.png?v=4f5576bb2cc1)
+![Manual reward setup for five challenges at 500 points each.](images/chat-commands/manual-create.png?v=0629f058b3fa)
 
 ![Two viewer requests with their messages, prices, expiry times and Complete and Refund buttons.](images/chat-commands/manual-requests.png?v=9bd695f0679b)
 
 Unfinished requests expire after 24 hours. SSN returns the original points automatically, including on the next startup if SSN was closed.
+
+**My commands** shows how many are left. Each request reserves one spot. Completing it uses that spot. A refund, dismissal or expiry frees it. When the reward sells out, new requests cost no points.
+
+To add two more spots, raise **Total quantity** from `5` to `7`. Set it to `0` to stop new requests. The count carries over between streams. Only requests made while a limit was set count toward it.
 
 To use an existing command, open it in **My commands** and switch on **Fulfill manually**. This pauses its automatic actions and group forwarding until you switch it off. Choose a name that no other reward or paid flow uses.
 

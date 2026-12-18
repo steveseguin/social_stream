@@ -476,7 +476,25 @@
     function renderRequests(reply) {
         var list = $('requests'), active = document.activeElement, focused = list.contains(active);
         requests = reply;
-        document.querySelectorAll('[data-stock-id]').forEach(updateStock);
+        if (reply.quantities) {
+            // Update just the stock fields. Rebuilding the editor would discard unsaved input.
+            function syncQuantity(c) {
+                if (!c.manual) return;
+                var total = reply.quantities[c.id], oldValue = c.quantity == null ? '' : String(c.quantity);
+                c.quantity = Number.isSafeInteger(total) ? total : null;
+                var input = $('quantity-' + c.id);
+                if (input && (input !== active || input.value === oldValue)) input.value = c.quantity == null ? '' : c.quantity;
+            }
+            Object.keys(view.rows).forEach(function (key) { view.rows[key].list.forEach(syncQuantity); });
+            if (view.found) view.found.forEach(function (item) { syncQuantity(item.command); });
+        }
+        document.querySelectorAll('[data-stock-id]').forEach(function (node) {
+            if (reply.quantities) {
+                var total = reply.quantities[node.dataset.stockId];
+                node.dataset.quantity = Number.isSafeInteger(total) ? total : '';
+            }
+            updateStock(node);
+        });
         $('recent').hidden = reply.waiting && !view.activity.length;
         $('manualBox').hidden = !reply.waiting;
         $('requestJump').hidden = !hostReady || !reply.waiting;
@@ -809,6 +827,7 @@
     }
     function updateStock(node) {
         if (!requests.claimed) return;
+        if (node.dataset.quantity === '') { node.textContent = ''; return; }
         var used = Number(requests.claimed[node.dataset.stockId]) || 0;
         var left = Math.max(0, Number(node.dataset.quantity) - used);
         node.textContent = left ? t('vt-stock-left', '{count} left', { count: left }) : t('vt-sold-out', 'Sold out');
@@ -828,8 +847,9 @@
             } else { picked[c.id] = pick.checked; renderGroups(); }
         });
         var stock;
-        if (c.manual && c.quantity != null) {
-            stock = el('span', { class: 'stock', 'data-stock-id': c.id, 'data-quantity': c.quantity, 'aria-live': 'polite' });
+        if (c.manual && view.state.canLimitRewards) {
+            stock = el('span', { class: 'stock', 'data-stock-id': c.id,
+                'data-quantity': c.quantity == null ? '' : c.quantity, 'aria-live': 'polite' });
             updateStock(stock);
         }
         var item = el('div', { class: 'item' + (c.on ? '' : ' off') + (c.manual ? ' manual' : '') }, [
@@ -839,7 +859,7 @@
                 renderGroups();
                 renderFound();
             } }, [el('b', {}, [el('bdi', { text: c.name })]), el('span', { class: 'does', text: (withGroup ? g.name + ' · ' : '') + does(g, c) })]),
-            stock || (c.uses ? el('span', { class: 'uses', text: t('vt-uses', 'Uses ({count})', { count: c.uses }) }) : null),
+            stock, c.uses ? el('span', { class: 'uses', text: t('vt-uses', 'Uses ({count})', { count: c.uses }) }) : null,
             switchField(c.on, '', t('vt-enable-command', 'Enable {name}', { name: c.name }), function (on) { saveCommand(g, c, { on: on }); }, 'enable-' + c.id)
         ]);
         return el('li', {}, [item, view.editing[c.id] ? commandEditor(g, c) : null]);
@@ -871,7 +891,7 @@
         cost.addEventListener('change', function () { saveCommand(g, c, { cost: cost.value === '' ? null : cost.value }); });
         var quantity;
         if (c.manual && view.state.canLimitRewards) {
-            quantity = el('input', { type: 'number', min: '0', step: '1', value: c.quantity == null ? '' : c.quantity,
+            quantity = el('input', { type: 'number', min: '0', max: Number.MAX_SAFE_INTEGER, step: '1', value: c.quantity == null ? '' : c.quantity,
                 id: 'quantity-' + c.id, class: 'quantity', placeholder: t('vt-unlimited', 'Unlimited'), title: quantityHint() });
             quantity.addEventListener('change', function () {
                 if (!quantity.reportValidity()) return;

@@ -7,7 +7,7 @@
 		<link rel="icon" href="icons/favicon.ico" type="image/x-icon">
 		<meta name="viewport" content="width=device-width,initial-scale=1" />
 		<title>Viewer Triggers | Social Stream Ninja</title>
-		<link rel="stylesheet" href="shared/commands/control.css?v=3643a86240f4" />
+		<link rel="stylesheet" href="shared/commands/control.css?v=b78fbb1628ea" />
 		<script src="translations/page-i18n.js" data-interface-language-only></script>
 		<script src="js/local-server-url.js"></script>
 	<script defer src="shared/utils/linkPrivacy.js?v=privacy2"></script>
@@ -69,7 +69,7 @@
 					<form id="starterManual" class="starterForm">
 						<label><span data-page-translate="vt-command">Command</span><input id="manualName" dir="auto" placeholder="!command" value="!challenge" maxlength="40" required></label>
 						<label><span data-page-translate="vt-price">Price in points</span><input id="manualPrice" type="number" min="0" max="1000000" value="0" required></label>
-						<label id="manualQuantityField" hidden><span data-page-translate="vt-stock-total">Total quantity</span><input id="manualQuantity" type="number" min="0" step="1" placeholder="Unlimited"></label>
+						<label id="manualQuantityField" hidden><span data-page-translate="vt-stock-total">Total quantity</span><input id="manualQuantity" type="number" min="0" max="9007199254740991" step="1" placeholder="Unlimited"></label>
 						<button id="enableManual" type="submit" class="primary" disabled data-page-translate="vt-add-manual">Add reward</button>
 					</form>
 					<p class="hint" data-page-translate="vt-manual-help">Manage requests in My commands. SSN refunds unfinished requests after 24 hours.</p>
@@ -164,8 +164,8 @@
 		</dialog>
 
 		<script src="shared/utils/hostedAssets.js"></script>
-		<script src="shared/commands/core.js?v=dde7ed0c5f49"></script>
+		<script src="shared/commands/core.js?v=e64bc5473b84"></script>
 		<script src="shared/operator-connection.js"></script>
-		<script src="shared/commands/control.js?v=af2f208209d9"></script>
+		<script src="shared/commands/control.js?v=ec9d89918cc2"></script>
 	</body>
 </html>
