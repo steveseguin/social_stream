@@ -52,7 +52,7 @@ GET /api/v1/operations/OPERATION_ID
 
 Status includes app version, session, headless/visibility state, local-media server state, pending app-dialog count, and normalized sources. `app.mainWindowVisible` reports the actual show/hide state; SSApp 0.4.7 and newer track it explicitly so a window hidden to the tray is not incorrectly reported as visible on Linux. As of API 1.1.3, normalized sources deliberately omit the stored `url` because it may contain credentials; use the numeric `tabId` to address an active source window. Embedded HTTP(S) URLs in normalized source errors are reduced to their origin, except for the strict public TikTok `/@handle/live` route.
 
-The events endpoint is a Server-Sent Events stream. It emits bounded, resumable status, operation, and captured-source events and accepts the standard `Last-Event-ID` header. Mutation responses include an operation ID that can be inspected independently.
+The events endpoint is a Server-Sent Events stream. It emits bounded, resumable status, operation, and captured-source events and accepts the standard `Last-Event-ID` header. Match `operation.started` with `operation.completed` or `operation.failed` by operation ID. If you missed the outcome, use the operation ID from the response to look it up.
 
 ## Commands
 

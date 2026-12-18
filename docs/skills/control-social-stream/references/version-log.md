@@ -2,6 +2,10 @@
 
 Always call `ssapp_get_capabilities` or `GET /api/v1/capabilities`. Its command list is authoritative, including when development builds share an application version.
 
+## Operation replay
+
+Minimum SSApp 0.4.73. Replayed `operation.started` events retain the original running state. Use the completion or failure event, or look up the operation, for its outcome.
+
 ## WHIP start approvals
 
 Minimum SSApp 0.4.73. A WHIP start plan expires when its encoder disconnects, even if a new encoder uses the same input. Refresh status and obtain approval for a new plan.
