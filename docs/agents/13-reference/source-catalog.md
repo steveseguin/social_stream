@@ -160,6 +160,7 @@ Find the name shown in [Supported sites](../../supported-sites.html). The setup 
 | WorldsWave | popout | [worldswave.js](../../../sources/worldswave.js) |  |
 | X Live (Twitter) | popout | [x.js](../../../sources/x.js), [x-studio.js](../../../sources/x-studio.js), [websocket/x.html](../../../sources/websocket/x.html) |  |
 | X Static Posts | manual | [static/x.js](../../../sources/static/x.js) |  |
+| Xive | standard | [thexive.js](../../../sources/thexive.js) |  |
 | XP Sync | standard | [xpsync.js](../../../sources/xpsync.js) |  |
 | YouNow | standard | [younow.js](../../../sources/younow.js) |  |
 | YouTube Live | popout | [youtube.js](../../../sources/youtube.js), [websocket/youtube.html](../../../sources/websocket/youtube.html) | [youtube-setup-guide](../../youtube-setup-guide.html) |
