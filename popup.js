@@ -14392,9 +14392,6 @@ async function initKokoro(browserOnly = false) {
 			let module;
 			if (location.protocol === 'chrome-extension:') {
 				module = await import('./thirdparty/kokoro-bundle.es.ext.js');
-			} else if (location.origin === 'https://beta.socialstream.ninja') {
-				const bundle = 'https://cache.socialstream.ninja/beta/thirdparty/kokoro-bundle.es.js';
-				module = await import(bundle);
 			} else {
 				module = await import('./thirdparty/kokoro-bundle.es.js');
 			}

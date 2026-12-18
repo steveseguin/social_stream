@@ -110,6 +110,7 @@ button[data-preview][aria-pressed="true"] { background:var(--soft); color:var(--
 }
 #starterManual label:first-child { width:16em; max-width:100%; }
 #starterManual label:nth-child(2) { flex:none; min-width:0; width:10em; }
+#manualQuantityField { width:11em; }
 #starterManual input { width:100%; }
 #manualSetup .hint { margin:10px 0 0; }
 #requestJump { background:var(--soft); border-color:var(--accent); color:var(--accent); font-weight:600; }
@@ -142,7 +143,8 @@ button[data-preview][aria-pressed="true"] { background:var(--soft); color:var(--
 	.starterForm label:first-child, .starterForm label:nth-child(2) { width:auto; min-width:0; max-width:none; }
 	.starterForm button { justify-self:start; }
 	#starterManual { grid-template-columns:minmax(0,1fr) minmax(0,0.85fr); }
-	#starterManual label:first-child, #starterManual label:nth-child(2) { width:auto; }
+	#starterManual label:first-child, #starterManual label:nth-child(2), #manualQuantityField { width:auto; }
+	#starterManual label:first-child { grid-column:1/-1; }
 	#starterManual button { grid-column:1/-1; width:100%; }
 }
 p {
@@ -416,6 +418,7 @@ summary {
 	font-size: 13px;
 }
 .manualChoice { grid-column:2; padding-block:4px; }
+.fields input.quantity { width:11em; }
 .fields .inline {
 	display: flex;
 	align-items: center;
@@ -564,6 +567,9 @@ label.chip {
 	font-size: 12px;
 	white-space: nowrap;
 }
+.stock { flex:none; max-width:40%; padding:2px 7px; border-radius:4px; color:var(--accent); background:var(--soft); font-size:12px; font-weight:600; overflow-wrap:anywhere; }
+.stock:empty { display:none; }
+.stock.soldOut { color:var(--caution); background:none; }
 @media (max-width:560px) {
 	.item.manual .does { display:block; margin:0; }
 }

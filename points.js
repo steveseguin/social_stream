@@ -388,25 +388,52 @@ class PointsSystem {
         });
     }
 
+    // Limited rewards use the command ID, so a rename or alias never creates new stock.
+    // The receipt is the only record of a claim. Refunds and expired holds don't count.
+    countRewardUses(receipts, counts) {
+        const now = Date.now();
+        for (const receipt of receipts) {
+            if (!receipt.rewardId) continue;
+            if (receipt.status === 'completed' || (receipt.status === 'pending' && receipt.expiresAt > now)) {
+                counts[receipt.rewardId] = (counts[receipt.rewardId] || 0) + 1;
+            }
+        }
+    }
+
     async pointRedemption(username,type,amount,operationId,action,holdMs=45000,manual=null) {
         // A free viewer request needs a receipt but never creates or writes a points account.
         if(!Number.isSafeInteger(amount) || amount<0 || (!amount && !manual) || !['reserve','refund','complete'].includes(action))throw new Error('Invalid redemption operation.');
         if(action==='reserve' && (!Number.isFinite(holdMs) || holdMs<=0))throw new Error('Invalid redemption timeout.');
+        const limited = action === 'reserve' && manual && manual.quantity != null;
+        if (limited && (!Number.isSafeInteger(manual.quantity) || manual.quantity < 0 || !/^[a-z0-9]{2,40}$/i.test(manual.rewardId || ''))) {
+            throw new Error('Invalid reward quantity or command.');
+        }
         const db=await this.ensureDB(), key=this.getUserKey(username,type), id='redemption:'+operationId;
         if(typeof operationId!=='string' || operationId.length>600)throw new Error('Invalid redemption ID.');
         return new Promise((resolve,reject)=>{
             const tx=db.transaction([this.storeName,'economyRecords'],'readwrite'),users=tx.objectStore(this.storeName),records=tx.objectStore('economyRecords');
             const account=users.get(key),receipt=records.get(id);let ready=0,result,failure,manualChanged=false;
-            const apply=()=>{if(++ready!==2)return;try{
+            // The availability check and points hold must serialize together for the last item.
+            const stock = limited && records.getAll(IDBKeyRange.bound('redemption:command-', 'redemption:command-\uffff'));
+            const apply=()=>{if(++ready!==(stock ? 3 : 2))return;try{
                 const user=account.result || this.createDefaultUserData(username,type),prior=receipt.result;
                 if(prior && (prior.userKey!==key || prior.amount!==amount))throw new Error('Redemption parameters changed.');
                 if(action==='reserve'){
                     if(prior){result={success:false,duplicate:true,message:'This redemption was already processed.'};return;}
+                    if (limited) {
+                        const used = Object.create(null);
+                        this.countRewardUses(stock.result, used);
+                        if ((used[manual.rewardId] || 0) >= manual.quantity) {
+                            result = { success: false, soldOut: true };
+                            return;
+                        }
+                    }
                     if(user.points-user.pointsSpent<amount){result={success:false,available:user.points-user.pointsSpent,message:'Not enough points'};return;}
                     user.pointsSpent+=amount;user.pointsReserved=(user.pointsReserved||0)+amount;
                     const record={id:id,version:1,userKey:key,username:username,type:type,amount:amount,status:'pending',expiresAt:Date.now()+holdMs};
                     if (manual) {
-                        record.manual=manual;
+                        record.manual={name:manual.name, text:manual.text};
+                        if (limited) record.rewardId=manual.rewardId;
                         manualChanged=true;
                     }
                     records.put(record);
@@ -430,6 +457,7 @@ class PointsSystem {
                 if(manualChanged)result.action=action;
             }catch(error){failure=error;tx.abort();}};
             account.onsuccess=apply;receipt.onsuccess=apply;
+            if (stock) stock.onsuccess=apply;
             tx.oncomplete=()=>{
                 if (manualChanged) this.manualRevision=(this.manualRevision||0)+1;
                 this.cache.delete(key);
@@ -440,20 +468,22 @@ class PointsSystem {
         });
     }
 
-    async pendingRedemptions(id) {
+    async pendingRedemptions(id, used) {
         const db=await this.ensureDB();
         return new Promise((resolve,reject)=>{
             const tx=db.transaction('economyRecords','readonly');
             const req=tx.objectStore('economyRecords').getAll(id || IDBKeyRange.bound('redemption:','redemption:\uffff'));
-            req.onsuccess=()=>resolve(req.result.filter(r=>r.status==='pending'));
+            req.onsuccess=()=>{
+                if (used) this.countRewardUses(req.result, used);
+                if (!id && !this.manualRevision && req.result.some(r=>r.manual || r.rewardId)) this.manualRevision=1;
+                resolve(req.result.filter(r=>r.status==='pending'));
+            };
             req.onerror=()=>reject(req.error);
         });
     }
 
     async recoverPendingRedemptions() {
         const pending=await this.pendingRedemptions();
-        // The startup scan already knows whether Viewer Triggers needs to read any receipts.
-        if (!this.manualRevision && pending.some(receipt=>receipt.manual)) this.manualRevision=1;
         let next=Infinity;
         for(const receipt of pending){
             if(receipt.expiresAt<=Date.now())await this.pointRedemption(receipt.username,receipt.type,receipt.amount,receipt.id.slice(11),'refund',undefined,receipt.manual);
@@ -658,6 +688,9 @@ class PointsSystem {
         for (const record of data.economyRecords) {
             if (!record || typeof record.id !== 'string' || records.has(record.id) || !/^(giveaway:|summary:|archive:|operation:|redemption:|migration$)/.test(record.id)) throw new Error('Invalid economy record in backup.');
             records.add(record.id);
+            if (record.id.startsWith('redemption:') && record.rewardId !== undefined &&
+                (!record.id.startsWith('redemption:command-') || typeof record.rewardId !== 'string' || !/^[a-z0-9]{2,40}$/i.test(record.rewardId) ||
+                !['completed','pending','refunded'].includes(record.status) || (record.status === 'pending' && !record.manual))) throw new Error('Invalid reward receipt.');
             if(record.id.startsWith('redemption:') && record.status==='pending'){
                 if(record.manual && (typeof record.manual.name!=='string' || typeof record.manual.text!=='string' ||
                     typeof record.username!=='string' || typeof record.type!=='string' || record.userKey!==this.getUserKey(record.username,record.type) ||

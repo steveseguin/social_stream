@@ -48,8 +48,7 @@
       const locationBase = trimTrailingSlash(scriptUrl
         ? new URL('../../', scriptUrl).href
         : new URL('.', window.location.href).href);
-      this.baseUrl = locationBase === 'https://beta.socialstream.ninja'
-        ? 'https://cache.socialstream.ninja/beta' : locationBase;
+      this.baseUrl = locationBase;
       this.extensionBaseUrl = extensionBase && extensionBase !== locationBase ? extensionBase : null;
       this.remoteBaseUrl = ProperPiperTTS.getRemoteBaseUrl();
       this.localPiperBase = this.baseUrl + '/thirdparty/piper';

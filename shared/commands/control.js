@@ -195,6 +195,9 @@
         $('activityBox').hidden = !hasGroups && !view.activity.length && !requests.waiting;
         $('requestJump').hidden = !hostReady || !requests.waiting;
         $('manualTab').hidden = !state || !state.canManual;
+        $('manualQuantityField').hidden = !state || !state.canLimitRewards;
+        $('manualQuantity').placeholder = t('vt-unlimited', 'Unlimited');
+        $('manualQuantity').title = quantityHint();
         $('starterTabs').classList.toggle('manual', !$('manualTab').hidden);
         if (state && !state.canManual && !$('manualSetup').hidden) selectStarterTab($('mediaTab'));
         if ($('starters').hidden) return;
@@ -293,6 +296,7 @@
         if (starter === 'manual') {
             options.name = $('manualName').value;
             options.cost = Number($('manualPrice').value);
+            if (view.state.canLimitRewards && $('manualQuantity').value !== '') options.quantity = $('manualQuantity').valueAsNumber;
             options.groupName = t('vt-manual-group', 'Manual rewards');
         }
         savingStarter = true;
@@ -304,6 +308,7 @@
             if (starter === 'reply') { $('replyName').value = ''; $('replyText').value = ''; }
             else if (starter === 'manual') {
                 $('manualName').value = '';
+                $('manualQuantity').value = '';
                 clearTimeout(findTimer);
                 $('find').value = '';
                 find('');
@@ -328,7 +333,8 @@
     }
     function updateManualButton() {
         var ready = view.state && view.state.canManual && hostReady && !savingStarter;
-        $('manualName').readOnly = $('manualPrice').readOnly = !ready;
+        $('manualName').readOnly = $('manualPrice').readOnly = $('manualQuantity').readOnly = !ready;
+        $('manualQuantity').disabled = !view.state || !view.state.canLimitRewards;
         $('enableManual').disabled = !ready || !core.name($('manualName').value) || !$('manualPrice').validity.valid;
     }
     function updateForwardButton() {
@@ -470,6 +476,7 @@
     function renderRequests(reply) {
         var list = $('requests'), active = document.activeElement, focused = list.contains(active);
         requests = reply;
+        document.querySelectorAll('[data-stock-id]').forEach(updateStock);
         $('recent').hidden = reply.waiting && !view.activity.length;
         $('manualBox').hidden = !reply.waiting;
         $('requestJump').hidden = !hostReady || !reply.waiting;
@@ -535,6 +542,7 @@
             var detail = (item.result === 'gap' || item.result === 'wait') && item.detail ? ' ' + item.detail + ' s' : '';
             var label = item.result === 'overlay' && WHY[item.detail] ? WHY[item.detail] : RESULTS[item.result] || item.result;
             if (item.result === 'occupied') label = t('vt-occupied', 'Already used by another command');
+            if (item.result === 'soldOut') label = t('vt-sold-out', 'Sold out');
             if (item.result === 'completed') label = t('vt-completed', 'Completed');
             if (item.result === 'refunded') label = t('vt-refunded', 'Refunded');
             if (item.result === 'dismissed') label = t('vt-dismissed', 'Dismissed');
@@ -796,6 +804,16 @@
             if (node) node.textContent = error.message;
         });
     }
+    function quantityHint() {
+        return t('vt-stock-help', 'Leave blank for unlimited. Pending and completed requests count toward this total.');
+    }
+    function updateStock(node) {
+        if (!requests.claimed) return;
+        var used = Number(requests.claimed[node.dataset.stockId]) || 0;
+        var left = Math.max(0, Number(node.dataset.quantity) - used);
+        node.textContent = left ? t('vt-stock-left', '{count} left', { count: left }) : t('vt-sold-out', 'Sold out');
+        node.classList.toggle('soldOut', !left);
+    }
     function rowItem(g, c, withGroup) {
         var picked = view.picked[g.id] || (view.picked[g.id] = {});
         var searchId = g.id + '/' + c.id;
@@ -809,6 +827,11 @@
                 renderSearchActions();
             } else { picked[c.id] = pick.checked; renderGroups(); }
         });
+        var stock;
+        if (c.manual && c.quantity != null) {
+            stock = el('span', { class: 'stock', 'data-stock-id': c.id, 'data-quantity': c.quantity, 'aria-live': 'polite' });
+            updateStock(stock);
+        }
         var item = el('div', { class: 'item' + (c.on ? '' : ' off') + (c.manual ? ' manual' : '') }, [
             pick,
             el('button', { type: 'button', class: 'name', id: 'open-' + c.id, 'aria-expanded': view.editing[c.id] ? 'true' : 'false', onclick: function () {
@@ -816,7 +839,7 @@
                 renderGroups();
                 renderFound();
             } }, [el('b', {}, [el('bdi', { text: c.name })]), el('span', { class: 'does', text: (withGroup ? g.name + ' · ' : '') + does(g, c) })]),
-            c.uses ? el('span', { class: 'uses', text: t('vt-uses', 'Uses ({count})', { count: c.uses }) }) : null,
+            stock || (c.uses ? el('span', { class: 'uses', text: t('vt-uses', 'Uses ({count})', { count: c.uses }) }) : null),
             switchField(c.on, '', t('vt-enable-command', 'Enable {name}', { name: c.name }), function (on) { saveCommand(g, c, { on: on }); }, 'enable-' + c.id)
         ]);
         return el('li', {}, [item, view.editing[c.id] ? commandEditor(g, c) : null]);
@@ -846,6 +869,15 @@
         var replyText = el('input', { type: 'text', id: 'reply-' + c.id, maxlength: '500', value: c.reply || '', placeholder: 'Text to post in chat' });
         replyText.addEventListener('change', function () { saveCommand(g, c, { reply: replyText.value }); });
         cost.addEventListener('change', function () { saveCommand(g, c, { cost: cost.value === '' ? null : cost.value }); });
+        var quantity;
+        if (c.manual && view.state.canLimitRewards) {
+            quantity = el('input', { type: 'number', min: '0', step: '1', value: c.quantity == null ? '' : c.quantity,
+                id: 'quantity-' + c.id, class: 'quantity', placeholder: t('vt-unlimited', 'Unlimited'), title: quantityHint() });
+            quantity.addEventListener('change', function () {
+                if (!quantity.reportValidity()) return;
+                saveCommand(g, c, { quantity: quantity.value === '' ? null : quantity.valueAsNumber });
+            });
+        }
         var test = el('button', { type: 'button', text: 'Test on stream', disabled: !c.sound && !c.image, title: 'Play it on the overlay now, on top of anything that is playing. It costs nothing and ignores waits.', onclick: function () {
             test.disabled = true;
             call('control', { do: 'test', group: g.id, id: c.id }, 20000).then(function (reply) {
@@ -879,7 +911,8 @@
                 ]),
                 view.state.canReply ? el('label', { for: replyText.id, text: 'Chat reply' }) : null, view.state.canReply ? replyText : null
             ], [
-                el('label', { for: 'cost-' + c.id, text: t('vt-own-price', 'Own price') }), el('span', { class: 'inline' }, [cost, el('span', { class: 'hint', text: t('vt-points-unit', 'points') })])
+                el('label', { for: 'cost-' + c.id, text: t('vt-own-price', 'Own price') }), el('span', { class: 'inline' }, [cost, el('span', { class: 'hint', text: t('vt-points-unit', 'points') })]),
+                quantity ? el('label', { for: quantity.id, text: t('vt-stock-total', 'Total quantity') }) : null, quantity
             ])),
             el('div', { class: 'row' }, [c.manual ? null : test, el('span', { class: 'grow' }),
                 el('button', { type: 'button', class: 'danger', text: t('vt-delete-command', 'Delete command'), onclick: function () {

@@ -1003,7 +1003,7 @@ document.addEventListener("DOMContentLoaded", function () {
 	// ---------- single-file OBS browser sources ----------
 	function canDownload(settings) {
 		return downloadPack && location.protocol !== "file:" && !still && !def.libs && !def.alertTrigger &&
-			!ssnSession && !extra.has("css") && !extra.has("b64css") && !extra.has("cssb64") &&
+			!("session" in settings) && !("password" in settings) && !extra.get("css") && !extra.get("b64css") && !extra.get("cssb64") &&
 			!settings.ssnsfx && !settings.ssnmusic && !settings.ssnambience &&
 			settings.picture !== "custom" && settings.style !== "peelclub";
 	}
@@ -1040,25 +1040,27 @@ document.addEventListener("DOMContentLoaded", function () {
 		if (!faces.length) { throw new Error("Missing font"); }
 		var style = doc.createElement("style");
 		style.id = "sso-embedded-font";
-		style.textContent = faces.join("\n");
+		style.textContent = faces.join("\n").replace(/</g, "\\3c ");
 		doc.head.appendChild(style);
 	}
 	async function overlayFile(query) {
 		var settings = SSO.readConfig(def, query);
-		var viewer = await resource("view.html");
+		// Start from the matching viewer, not the preview DOM with sample data and running animations.
+		var viewer = await resource("view.html?v=" + document.querySelector('meta[name="ssn-studio-viewer"]').content);
 		var doc = new DOMParser().parseFromString(await viewer.text(), "text/html");
 		var root = doc.getElementById("sso-root");
 		root.dataset.settings = query;
-		doc.querySelector('link[rel="icon"]').remove();
-		// Audio is optional and only silent configurations can be downloaded.
-		doc.querySelector('script[src^="../shared/overlay-audio.js"]').remove();
+		doc.querySelector('link[rel="icon"]').href = "data:,";
+		// Only the viewer runtime and the selected template scripts belong in a silent local file.
+		doc.querySelectorAll("script").forEach(function (script) {
+			if (!/^(frame-governor|core|view)\.js(\?|$)/.test(script.getAttribute("src"))) { script.remove(); }
+		});
 		var template = doc.getElementById("overlay-packs");
 		var main = downloadPack.getAttribute("src");
 		var packs = SSO.viewerPacks(template, new URLSearchParams(query), main);
 		if (!packs.some(function (pack) { return pack.getAttribute("src") === main; })) { throw new Error("Viewer version changed"); }
 		packs.forEach(function (pack) { template.before(pack); });
 		template.remove();
-		// Parse a fresh viewer, never the preview DOM, which can contain sample data and running animations.
 		var pending = Array.from(doc.querySelectorAll("script[src]")).map(async function (script) {
 			var file = await resource(script.getAttribute("src"));
 			var code = await file.text();

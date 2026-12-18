@@ -449,6 +449,7 @@
     function refusal(c, reason, a, b) {
         if (reason === 'gap' || reason === 'wait') return c.name + ' is ready in ' + a + (a === 1 ? ' second.' : ' seconds.');
         if (reason === 'points') return c.name + ' costs ' + a + ' points. You have ' + b + '.';
+        if (reason === 'soldOut') return c.name + ' · ' + (settings.translation && settings.translation.innerHTML && settings.translation.innerHTML['vt-sold-out'] || 'Sold out');
         if (reason === 'limit') return c.name + ' has reached its limit for this stream.';
         if (reason === 'viewerLimit') return 'you have used all your turns for this stream.';
         if (reason === 'overlay') return c.name + ' is not available right now. No points spent.';
@@ -762,10 +763,15 @@
                 // Media waits for its display. Text may need to try each destination in turn before one confirms.
                 var holdMs = wantsMedia ? 120000 : 45000 * Math.max(1, targets.length);
                 var debit = c.manual ? await system.pointRedemption(message.chatname, message.type, cost, operationId, 'reserve', MANUAL_HOLD,
-                    { name: c.name, text: core.text(entry.rest, 500) }) : await system.spendPoints(message.chatname, message.type, cost, operationId, holdMs);
+                    { name: c.name, text: core.text(entry.rest, 500), rewardId: c.id, quantity: c.quantity }) : await system.spendPoints(message.chatname, message.type, cost, operationId, holdMs);
                 if (debit.duplicate) { hold.cancel(); return; }
                 if (!debit.success) {
                     hold.cancel();
+                    if (debit.soldOut) {
+                        note(message, c, 'soldOut');
+                        reply(message, viewer, refusal(c, 'soldOut'));
+                        return;
+                    }
                     note(message, c, 'points', String(cost));
                     reply(message, viewer, refusal(c, 'points', cost, Math.max(0, Math.floor(Number(debit.available) || 0))));
                     return;
@@ -874,7 +880,7 @@
             var hit = lookup.get(s.name);
             if (hit) starters[s.name] = { group: hit.group.id, id: hit.command.id, media: !hit.command.manual && !!(hit.command.sound || hit.command.image) };
         });
-        return { config: state.config, groups: state.groups.map(summary), total: total(), limits: core.LIMITS, starters: starters, canReply: true, canManual: true, revision: revision,
+        return { config: state.config, groups: state.groups.map(summary), total: total(), limits: core.LIMITS, starters: starters, canReply: true, canManual: true, canLimitRewards: true, revision: revision,
             points: !!pointsOn(), overlay: overlayState(), canCopyObs: !!defaultObsSource(), chats: await chatTypes(), seen: seen.size, seq: activitySeq,
             allCommands: { twitch: !!settings.forwardcommands2twitch, kick: !!settings.forwardcommands2kick, youtube: !!settings.forwardcommands2youtube } };
     }
@@ -976,7 +982,9 @@
         var g = prior || core.group({ id: groupId, name: groupName, sendTo: sendTo });
         if (!prior) g.order = state.groups.reduce(function (max, item) { return Math.max(max, item.order || 0); }, 0) + 1;
         var base = value.beta === true ? 'https://socialstream.ninja/beta/' : 'https://socialstream.ninja/';
-        var cmd = core.command({ name: name, manual: manual, cost: manual ? value.cost : null, reply: replyText, sound: starter && starter.sound, image: starter && starter.picture ? base + starter.picture : '' });
+        var cmd = core.command({ name: name, manual: manual, cost: manual ? value.cost : null, quantity: manual ? value.quantity : null,
+            reply: replyText, sound: starter && starter.sound, image: starter && starter.picture ? base + starter.picture : '' });
+        if (!cmd) return fail('Enter a whole quantity of zero or more.');
         g = Object.assign({}, g, { commands: g.commands.concat(cmd) });
         await writeGroups([g]);
         if (prior) state.groups[state.groups.indexOf(prior)] = g;
@@ -1000,11 +1008,12 @@
         await window.pointsSystemReady();
         var system = window.pointsSystem, version = manualHost + ':' + (system.manualRevision || 0);
         if (previous === version) return {};
-        var requests = system.manualRevision ? (await system.pendingRedemptions()).filter(function (r) { return r.manual && r.expiresAt > Date.now(); }) : [];
+        var claimed = Object.create(null);
+        var requests = system.manualRevision ? (await system.pendingRedemptions(null, claimed)).filter(function (r) { return r.manual && r.expiresAt > Date.now(); }) : [];
         requests.sort(function (a, b) { return a.expiresAt - b.expiresAt; });
         var size = 20, last = Math.max(0, Math.ceil(requests.length / size) - 1);
         page = core.number(page, 0, 0, last);
-        return { manualVersion: version, page: page, last: last, waiting: requests.length, requests: requests.slice(page * size, (page + 1) * size).map(function (r) {
+        return { manualVersion: version, claimed: claimed, page: page, last: last, waiting: requests.length, requests: requests.slice(page * size, (page + 1) * size).map(function (r) {
             return { id: r.id, viewer: r.username, chat: r.type, amount: r.amount, name: r.manual.name, text: r.manual.text, expires: r.expiresAt };
         }) };
     }
@@ -1132,6 +1141,7 @@
                 var prior = g && g.commands.find(function (c) { return c.id === value.id; });
                 if (!prior) return fail('That command is gone.');
                 var next = core.command(value.command, prior);
+                if (!next && value.command && 'quantity' in value.command) return fail('Enter a whole quantity of zero or more.');
                 if (!next) return fail('Use a name like !roar.');
                 var busy = clash([next.name].concat(next.also), prior.id);
                 if (busy) return fail(busy.name + ' is already in ' + busy.group + '.');

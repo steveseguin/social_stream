@@ -92,12 +92,15 @@
         });
         var sound = pick('sound'), soundUrl = mediaUrl(sound && typeof sound === 'object' ? sound.url : sound);
         var cost = pick('cost');
+        var quantity = pick('quantity');
+        if (quantity != null && (!Number.isSafeInteger(quantity) || quantity < 0)) return null;
         return {
             id: validId(prior.id) ? prior.id : validId(input.id) ? input.id : makeId('c'),
             name: own,
             on: pick('on') !== false,
             also: also,
             manual: pick('manual') === true,
+            quantity: quantity == null ? null : quantity,
             label: text(pick('label'), 80),
             reply: text(pick('reply'), 500),
             sound: soundUrl ? { url: soundUrl, name: text(sound && typeof sound === 'object' ? sound.name : '', 80) } : null,

@@ -69,6 +69,7 @@
 					<form id="starterManual" class="starterForm">
 						<label><span data-page-translate="vt-command">Command</span><input id="manualName" dir="auto" placeholder="!command" value="!challenge" maxlength="40" required></label>
 						<label><span data-page-translate="vt-price">Price in points</span><input id="manualPrice" type="number" min="0" max="1000000" value="0" required></label>
+						<label id="manualQuantityField" hidden><span data-page-translate="vt-stock-total">Total quantity</span><input id="manualQuantity" type="number" min="0" step="1" placeholder="Unlimited"></label>
 						<button id="enableManual" type="submit" class="primary" disabled data-page-translate="vt-add-manual">Add reward</button>
 					</form>
 					<p class="hint" data-page-translate="vt-manual-help">Manage requests in My commands. SSN refunds unfinished requests after 24 hours.</p>

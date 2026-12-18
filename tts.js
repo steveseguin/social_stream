@@ -2723,7 +2723,6 @@ TTS.initKokoro = async function(voice) {
 
         let bundle = './thirdparty/kokoro-bundle.es.js';
         if (location.protocol === 'chrome-extension:') bundle = './thirdparty/kokoro-bundle.es.ext.js';
-        if (location.origin === 'https://beta.socialstream.ninja') bundle = 'https://cache.socialstream.ninja/beta/thirdparty/kokoro-bundle.es.js';
         const module = await import(bundle);
 
         TTS.KokoroTTS = module.KokoroTTS;
