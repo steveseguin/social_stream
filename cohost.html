@@ -6431,7 +6431,22 @@
 						if (shouldCohostGreetOnConnect()) this.sendPrompt("Hi, introduce yourself in a sentence for me. Be friendly to me.", "greeting").catch(() => {});
 					}
 				}
-				async sendPrompt(text, source = "streamer_text") {
+				sendPrompt(text, source = "streamer_text") {
+					const generation = this.stopGeneration;
+					const start = async () => {
+						if (this.stopped || generation !== this.stopGeneration) return;
+						return this.sendConfiguredPrompt(text, source);
+					};
+					const previous = this.configuredPromptTail;
+					const turn = previous ? previous.then(start, start) : start();
+					this.configuredPromptTail = turn;
+					const clear = () => {
+						if (this.configuredPromptTail === turn) this.configuredPromptTail = null;
+					};
+					turn.then(clear, clear);
+					return turn;
+				}
+				async sendConfiguredPrompt(text, source) {
 					const prompt = (text || "").trim();
 					if (!prompt) return;
 					if (!this.isConnected()) {
@@ -6527,6 +6542,7 @@
 					return true;
 				}
 				stop() {
+					this.configuredPromptTail = null;
 					super.stop();
 					resetVoiceTelemetry({
 						inputMode: getCohostVoiceInputMode(true),
