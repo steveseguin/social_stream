@@ -127,6 +127,7 @@ Find the name shown in [Supported sites](../../supported-sites.html). The setup 
 | Streamlabs | websocket | [websocket/streamlabs.html](../../../sources/websocket/streamlabs.html) |  |
 | Stripchat | standard | [stripchat.js](../../../sources/stripchat.js) |  |
 | Substack | standard | [substack.js](../../../sources/substack.js) |  |
+| Tango Live | standard | [tango.js](../../../sources/tango.js) |  |
 | Telegram | toggle | [telegram.js](../../../sources/telegram.js) |  |
 | Tellonym | standard | [tellonym.js](../../../sources/tellonym.js) |  |
 | Threads.net | manual | [static/threads.js](../../../sources/static/threads.js) |  |
