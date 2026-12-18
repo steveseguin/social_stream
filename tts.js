@@ -590,6 +590,7 @@ TTS.checkKokoroAcceleration = function() {
  */
 TTS.finishedAudio = function(e) {
     TTS.localPlaybackSerial = null;
+    TTS.playingDesktopKokoro = null;
     TTS.revokeCurrentObjectUrl();
     TTS.premiumQueueActive = false;
     if (TTS.premiumQueueTTS.length) {
@@ -616,13 +617,14 @@ TTS.queuePremiumTTS = function(text, allow, options) {
     });
     if (TTS.speechStats) TTS.updateSpeechStats();
     if (TTS.neuralActive && TTS.premiumQueueTTS.length === 1) TTS.prepareQueuedSpeech();
+    if (TTS.playingDesktopKokoro && TTS.premiumQueueTTS.length === 1) TTS.prepareDesktopKokoro();
 };
 
 TTS.speakQueuedPremiumTTS = function() {
     const next = TTS.premiumQueueTTS.shift();
     if (TTS.speechStats) TTS.updateSpeechStats();
     if (next && typeof next === "object" && Object.prototype.hasOwnProperty.call(next, "text")) {
-        TTS.speak(next.text, !!next.allow, next.options);
+        TTS.speak(next.text, !!next.allow, next.options, next.preparedKokoro);
     } else {
         TTS.speak(next);
     }
@@ -1710,8 +1712,9 @@ TTS.updateButtonState = function(state) {
  * @param {string} text - Text to speak
  * @param {boolean} allow - Whether to allow speech even if speech is disabled
  * @param {object} options - Optional per-utterance settings such as a provider voice name or ID
+ * @param {object} [preparedKokoro] - Pending desktop audio for this queue entry
  */
-TTS.speak = function(text, allow = false, options = {}) {
+TTS.speak = function(text, allow = false, options = {}, preparedKokoro) {
     //console.log("TTS.speak called with:", text, "Allow:", allow, "TTS.speech:", TTS.speech);
     if (TTS.paused) return;
     
@@ -1819,7 +1822,7 @@ TTS.speak = function(text, allow = false, options = {}) {
 			return;
 		case "kokoro":
 			if (!TTS.premiumQueueActive) {
-				TTS.kokoroTTS(text, options);
+				TTS.kokoroTTS(text, options, preparedKokoro);
 			} else {
 				TTS.queuePremiumTTS(text, allow, options);
 			}
@@ -3456,11 +3459,46 @@ TTS.ssappSpeech = async function(text, options, hosted) {
     }
 };
 
+// Prepare only the head of the queue while a bundled desktop voice is playing.
+// Keep the promise on that item. Skipping, clearing or displacing it cannot play audio.
+TTS.prepareDesktopKokoro = function(settled) {
+    const next = TTS.premiumQueueTTS[0];
+    if (!next || (settled && next !== settled) || next.preparedKokoro ||
+        TTS.playingDesktopKokoro !== TTS.premiumSerial ||
+        TTS.TTSProvider !== "kokoro" || !TTS.premiumQueueActive || TTS.paused || TTS.disableTTS ||
+        TTS.neuroSyncEnabled || !TTS.audio || TTS.audio.paused || (!next.allow && !TTS.speech)) return;
+    const voice = TTS.getVoiceOverride(next.options);
+    if (TTS.useNeuralWorker("kokoro", voice) || TTS.isNewKokoroVoice(voice || TTS.kokoroSettings.voiceName)) return;
+    const settings = voice ? { ...TTS.kokoroSettings, voiceName: voice } : TTS.kokoroSettings;
+    const key = TTS.phraseKey('desktop-kokoro', next.text, settings);
+    // Longer lines belong only to this queue entry. Never add them to the phrase cache.
+    if (key) {
+        if (TTS.shortAudio.has(key)) return;
+    } else {
+        if (!next.text || !TTS.kokoroPrepareLimit || next.text.length > TTS.kokoroPrepareLimit) return;
+        // A running synthesis cannot be interrupted. Let quick skips and chat bursts
+        // settle, then recheck playback and the exact head of the queue.
+        if (!settled) {
+            clearTimeout(TTS.kokoroPrepareTimer);
+            TTS.kokoroPrepareTimer = setTimeout(() => TTS.prepareDesktopKokoro(next), 350);
+            return;
+        }
+    }
+    const bridge = window.ninjafy || window.electronApi;
+    // A busy desktop or a failed preparation falls back to the usual call at playback.
+    const audio = async () => bridge.tts(next.text, { ...settings, prepareIfIdle: true });
+    next.preparedKokoro = {
+        text: next.text,
+        settings: JSON.stringify(settings),
+        audio: audio().catch(() => null)
+    };
+};
+
 /**
  * Kokoro TTS implementation
  * @param {string} text - Text to speak
  */
-TTS.kokoroTTS = async function(text, options) {
+TTS.kokoroTTS = async function(text, options, preparedKokoro) {
   if (TTS.useNeuralWorker("kokoro", TTS.getVoiceOverride(options))) return TTS.neuralSpeech(text, "kokoro", options);
   TTS.premiumQueueActive = true;
   const premiumSerial = ++TTS.premiumSerial;
@@ -3476,7 +3514,14 @@ TTS.kokoroTTS = async function(text, options) {
         const key = TTS.phraseKey('desktop-kokoro', text, kokoroSettings);
         let audioBlob = TTS.recallAudio(key);
         if (!audioBlob) {
-          const wavBuffer = await ninjafy.tts(text, kokoroSettings);
+          // Normal dispatch still decides permissions, pronunciations, voice and speed.
+          let wavBuffer;
+          if (preparedKokoro && preparedKokoro.text === text &&
+              preparedKokoro.settings === JSON.stringify(kokoroSettings)) {
+            wavBuffer = await preparedKokoro.audio;
+            if (premiumSerial !== TTS.premiumSerial) return;
+          }
+          if (!wavBuffer) wavBuffer = await ninjafy.tts(text, kokoroSettings);
           audioBlob = new Blob([wavBuffer], { type: 'audio/wav' });
           TTS.rememberAudio(key, audioBlob);
         }
@@ -3515,6 +3560,15 @@ TTS.kokoroTTS = async function(text, options) {
         TTS.applyVolume(TTS.audio);
         
         await TTS.audio.play();
+        if (TTS.canPrepareKokoro === undefined) {
+            const desktop = window.ssappEnvironment?.getCached?.();
+            TTS.canPrepareKokoro = desktop?.prepareKokoro === true;
+            if (TTS.canPrepareKokoro) TTS.kokoroPrepareLimit = desktop.kokoroPrepareLimit || 0;
+        }
+        if (TTS.canPrepareKokoro && premiumSerial === TTS.premiumSerial) {
+            TTS.playingDesktopKokoro = premiumSerial;
+            TTS.prepareDesktopKokoro();
+        }
         return;
       } catch (error) {
         console.error("Error playing TTS:", error);
