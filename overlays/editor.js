@@ -1043,6 +1043,22 @@ document.addEventListener("DOMContentLoaded", function () {
 		style.textContent = faces.join("\n").replace(/</g, "\\3c ");
 		doc.head.appendChild(style);
 	}
+	async function embedScript(script) {
+		var src = script.getAttribute("src");
+		var file = await resource(src);
+		var bytes = await file.arrayBuffer();
+		// Check Studio's version tag against the original bytes before embedding a cached script.
+		var version = new URL(src, location.href).searchParams.get("v");
+		if (/^[a-f0-9]{10}$/.test(version) && window.crypto && crypto.subtle) {
+			var digest = await crypto.subtle.digest("SHA-256", bytes);
+			var tag = Array.from(new Uint8Array(digest, 0, 5), function (b) { return b.toString(16).padStart(2, "0"); }).join("");
+			if (tag !== version) { throw new Error("Script version changed: " + src); }
+		}
+		var code = new TextDecoder().decode(bytes);
+		if (!code || /^\s*</.test(code)) { throw new Error("Missing script"); }
+		script.removeAttribute("src");
+		script.textContent = code.replace(/<\/script/gi, "<\\/script");
+	}
 	async function overlayFile(query) {
 		var settings = SSO.readConfig(def, query);
 		// Start from the matching viewer, not the preview DOM with sample data and running animations.
@@ -1058,16 +1074,14 @@ document.addEventListener("DOMContentLoaded", function () {
 		var template = doc.getElementById("overlay-packs");
 		var main = downloadPack.getAttribute("src");
 		var packs = SSO.viewerPacks(template, new URLSearchParams(query), main);
-		if (!packs.some(function (pack) { return pack.getAttribute("src") === main; })) { throw new Error("Viewer version changed"); }
+		var core = document.querySelector('script[src^="core.js?"]').getAttribute("src");
+		if (!doc.querySelector('script[src="' + core + '"]') || !doc.querySelector('script[src^="view.js?"]') ||
+			!packs.some(function (pack) { return pack.getAttribute("src") === main; })) {
+			throw new Error("Viewer version changed");
+		}
 		packs.forEach(function (pack) { template.before(pack); });
 		template.remove();
-		var pending = Array.from(doc.querySelectorAll("script[src]")).map(async function (script) {
-			var file = await resource(script.getAttribute("src"));
-			var code = await file.text();
-			if (!code || /^\s*</.test(code)) { throw new Error("Missing script"); }
-			script.removeAttribute("src");
-			script.textContent = code.replace(/<\/script/gi, "<\\/script");
-		});
+		var pending = Array.from(doc.querySelectorAll("script[src]")).map(embedScript);
 		if (settings.font) { pending.push(embedFont(doc, settings.font)); }
 		if (settings.picture && settings.strength) {
 			pending.push(dataURL("photos/" + settings.picture + ".webp").then(function (url) { root.dataset.picture = url; }));
