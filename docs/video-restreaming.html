@@ -62,6 +62,7 @@
                 <a href="#youtube-feed">Use a watch link</a>
                 <a href="#obs-input">Use OBS</a>
                 <a href="#destinations">Add destinations</a>
+                <a href="#relays">Upload once</a>
                 <a href="#quality">Set quality</a>
                 <a href="#upload">Fix upload delays</a>
                 <a href="#whip">More encoder options</a>
@@ -154,6 +155,63 @@
                         <a href="images/guides/restream-start-channels.png"><img src="images/guides/restream-start-channels.png" width="1094" height="488" loading="lazy" alt="Twitch and Kick saved with individual Start buttons. Start all is highlighted beside Stop all and Add destination."></a>
                     </figure>
                 </div>
+                <h3 id="relays">Upload once and reach several channels</h3>
+                <p>Choose one relay below. Leave <strong>Passthrough</strong> selected to keep your original H.264 video. Click <strong>Save destination</strong>, then <strong>Start</strong> on the relay alone. Starting the same channels directly in SSN sends extra copies.</p>
+                <details class="guide-extra" id="meshcast">
+                    <summary>Use Meshcast</summary>
+                    <div class="guide-step-layout">
+                        <div>
+                            <ol>
+                                <li>Open <a href="https://app.meshcast.io/studio">Meshcast Studio</a> and choose your stream.</li>
+                                <li>In <a href="https://app.meshcast.io/restream">Restream</a>, add the channels you want to reach from that stream.</li>
+                                <li>In SSN, choose <strong>Add destination... &gt; Meshcast</strong>. Paste the RTMP server and key from Studio.</li>
+                            </ol>
+                            <p>To manage channels in SSN, open <strong>Channel controls</strong>. Enter your stream ID and a <a href="https://app.meshcast.io/settings/api-tokens">Meshcast token</a> restricted to that stream. Choose <code>credentials:read</code> and <code>restreams:read</code>. Add <code>restreams:control</code> to enable, disable or retry channels.</p>
+                        </div>
+                        <figure class="guide-shot"><a href="images/guides/restream-relay-mesh.png"><img src="images/guides/restream-relay-mesh.png" width="654" height="643" loading="lazy" alt="Meshcast destination with the Studio button, RTMP server and stream key fields."></a></figure>
+                    </div>
+                </details>
+                <details class="guide-extra" id="cloudflare-stream">
+                    <summary>Use Cloudflare Stream</summary>
+                    <div class="guide-step-layout">
+                        <div>
+                            <ol>
+                                <li>In Cloudflare Stream, create a live input. Under <strong>Outputs</strong>, <a href="https://developers.cloudflare.com/stream/stream-live/simulcasting/">add your channels</a>.</li>
+                                <li>Copy the live input's RTMPS stream key.</li>
+                                <li>In SSN, choose <strong>Add destination... &gt; Cloudflare Stream</strong> and paste the key. SSN fills in the standard live server.</li>
+                            </ol>
+                            <p>To manage channels in SSN, open <strong>Channel controls</strong>. Enter the account ID, live input UID and an API token. Use <strong>Stream Read</strong> to view outputs or <strong>Stream Write</strong> to enable or disable them.</p>
+                        </div>
+                        <figure class="guide-shot"><a href="images/guides/restream-relay-cloud.png"><img src="images/guides/restream-relay-cloud.png" width="654" height="549" loading="lazy" alt="Cloudflare Stream destination with the RTMPS key field and optional channel controls."></a></figure>
+                    </div>
+                </details>
+                <details class="guide-extra" id="remote-ssn">
+                    <summary>Send video to another SSN</summary>
+                    <div class="guide-step-layout">
+                        <ol>
+                            <li>On the other computer, <a href="self-host-multistream.html">set up SSN</a>. Enable RTMP input and choose the channels under <strong>Go live when OBS connects</strong>.</li>
+                            <li>Open <strong>OBS on another computer</strong>. Copy the SSH command and run it on the sending computer. Leave that terminal open.</li>
+                            <li>On the sending computer, choose <strong>Add destination... &gt; Self-hosted SSN</strong>. Paste the other SSN's <strong>Server URL for OBS</strong> and stream key.</li>
+                        </ol>
+                        <figure class="guide-shot"><a href="images/guides/restream-relay-self.png"><img src="images/guides/restream-relay-self.png" width="654" height="618" loading="lazy" alt="Self-hosted SSN destination with the forwarded server address and stream key fields."></a></figure>
+                    </div>
+                </details>
+                <p>If you saved channel controls, click <strong>Channels</strong> beside the relay and use <strong>Refresh</strong> to check it. Enabling a channel can put you on air immediately. Check each platform's preview for picture and sound.</p>
+                <h3>Other ways to share video</h3>
+                <details class="guide-extra" id="srt-output">
+                    <summary>Send video to an SRT listener</summary>
+                    <div class="guide-step-layout">
+                        <div>
+                            <ol>
+                                <li>Start your receiver in <strong>Listener</strong> mode. Copy its SRT URL, including the port and any stream ID.</li>
+                                <li>Choose <strong>Add destination... &gt; SRT / MPEG-TS</strong>. Paste the URL, such as <code>srt://host:9000</code>.</li>
+                                <li>If the receiver uses a passphrase, enter it once. Save the destination and click <strong>Start</strong>.</li>
+                            </ol>
+                            <p>SSN connects as the caller. If the connection fails, check the port and passphrase, then make sure your FFmpeg build supports SRT.</p>
+                        </div>
+                        <figure class="guide-shot"><a href="images/guides/restream-relay-srt.png"><img src="images/guides/restream-relay-srt.png" width="654" height="553" loading="lazy" alt="SRT destination with a listener URL, optional passphrase and Passthrough selected."></a></figure>
+                    </div>
+                </details>
                 <details class="guide-extra" id="chunkcast">
                     <summary>Share a one-time viewer link with Chunkcast</summary>
                     <p>Choose <strong>Add destination... &gt; Chunkcast</strong>, then <strong>Save destination</strong> and <strong>Start</strong>. No account or stream key is needed. Use <strong>Open viewer</strong> to check playback and <strong>Copy viewer link</strong> to share. Anyone with the link can watch.</p>

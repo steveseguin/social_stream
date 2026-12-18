@@ -80,6 +80,8 @@ Changes require `confirm: true`. Remote controllers need `allowLiveControls: tru
 
 Requires SSApp 0.4.67 with API 1.7.0 and MCP 1.6.0. Check the advertised commands, then read status before changing the input.
 
+One saved destination can publish to several channels. For `Meshcast`, `Cloudflare Stream` and `Self-hosted SSN`, confirm the intended channels before starting the relay. Avoid selecting both a relay and its individual channels. The local status and webhook describe the upload to the relay. Verify each onward broadcast separately. An `SRT` destination connects to a remote listener, while an SRT input receives video. Keep provider tokens, passphrases and stream keys in the desktop app.
+
 | API action | MCP tool | Use |
 | --- | --- | --- |
 | `getRestreamStatus` | `ssapp_get_restream_status` | Read FFmpeg availability, RTMP receiver state, active inputs, YouTube player diagnostics, destinations and recent activity. `logLimit` accepts 0 to 100 and defaults to 10. |

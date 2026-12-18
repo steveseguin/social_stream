@@ -2,6 +2,10 @@
 
 Always call `ssapp_get_capabilities` or `GET /api/v1/capabilities`. Its command list is authoritative, including when development builds share an application version.
 
+## Relay destinations and SRT output
+
+Minimum SSApp 0.4.73 with the relay destination options. Look for `Meshcast`, `Cloudflare Stream`, `Self-hosted SSN` or `SRT` in the saved destination's `service` field. Use existing status and publishing commands. Individual cloud channel controls are in the desktop app.
+
 ## Automatic RTMP publishing
 
 Minimum SSApp 0.4.73. Each private Multistream status destination now reports `rtmpAutoStart`. Only the operator can select automatic destinations in RTMP input settings. Editing a saved connection clears its selection and changes the destination binding.
