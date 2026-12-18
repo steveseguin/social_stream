@@ -111,6 +111,7 @@ Find the name shown in [Supported sites](../../supported-sites.html). The setup 
 | Rumble | popout | [rumble.js](../../../sources/rumble.js), [websocket/rumble.html](../../../sources/websocket/rumble.html) |  |
 | Rumble API URL | websocket | [websocket/rumble.html](../../../sources/websocket/rumble.html) |  |
 | Rutube | popout | [rutube.js](../../../sources/rutube.js) |  |
+| S.V.E.R | standard | [sver.js](../../../sources/sver.js) |  |
 | Seal Team Sloth | popout | [sealteamsloth.js](../../../sources/sealteamsloth.js) |  |
 | Sessions.us | standard | [sessions.js](../../../sources/sessions.js) |  |
 | SharePlay.tv | standard | [shareplay.js](../../../sources/shareplay.js) |  |
