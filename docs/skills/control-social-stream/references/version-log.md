@@ -2,6 +2,10 @@
 
 Always call `ssapp_get_capabilities` or `GET /api/v1/capabilities`. Its command list is authoritative, including when development builds share an application version.
 
+## RTMP receiver startup
+
+Minimum SSApp 0.4.73. Multistream status adds `rtmp.startOnLaunch` and `rtmp.startupError`. Disabling an RTMP receiver clears its startup preference. Only the operator can turn on automatic startup in the app.
+
 ## Operation replay
 
 Minimum SSApp 0.4.73. Replayed `operation.started` events retain the original running state. Use the completion or failure event, or look up the operation, for its outcome.
