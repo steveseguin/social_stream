@@ -20,6 +20,7 @@ const loadedMessageIds = new Set();
 const knownTypes = new Set();
 let filterDebounceHandle = null;
 const historyUrlParams = new URLSearchParams(window.location.search);
+let historyOptions = {};
 const snapshotMode = historyUrlParams.get('ssappSnapshot') === '1';
 let snapshotMessages = null;
 let snapshotArchive = null;
@@ -35,6 +36,7 @@ if (snapshotMode) {
     window.addEventListener('message', event => {
         if (event.source !== window.parent || !event.data || event.data.type !== 'ssapp-chat-history-snapshot') return;
         const snapshot = event.data.snapshot || {};
+        historyOptions = { notes: event.data.notes, labels: event.data.labels };
         snapshotMessages = Array.isArray(snapshot.messages) ? snapshot.messages : [];
         unlimitedDBEnabled = snapshot.unlimitedDB === true;
         snapshotMessages.sort(compareMessagesNewestFirst);
@@ -366,6 +368,7 @@ function messageMatchesFilters(message, activeFilters = filters) {
         if (!matchesGlobal) return false;
     }
 
+    if (activeFilters.viewer && !HistoryActions.matches(message, activeFilters.viewer)) return false;
     if (activeFilters.username && !matchesHistoryName(message, activeFilters.username)) return false;
 
     if (activeFilters.keyword) {
@@ -626,6 +629,7 @@ function mergeMessages(newMessages, direction) {
 }
 
 function renderMessages(fresh, direction) {
+    if (window.HistoryActions) HistoryActions.dismiss();
     if (direction === 'initial' || !messagesContainer.firstElementChild?.classList.contains('message-wrapper')) {
         messagesContainer.textContent = '';
     }
@@ -676,6 +680,7 @@ function renderMessages(fresh, direction) {
         img.addEventListener('error', handleImageError);
     });
     const rows = Array.from(template.content.children);
+    if (window.HistoryActions) rows.forEach((row, i) => HistoryActions.decorate(row, fresh[i]));
     if (direction === 'up') messagesContainer.prepend(...rows);
     else messagesContainer.append(...rows);
 }
@@ -993,6 +998,7 @@ function setDefaultExportDates() {
 
 function clearFilters() {
     filters.search = '';
+    filters.viewer = null;
     filters.username = '';
     filters.keyword = '';
     filters.type = '';
@@ -1064,7 +1070,8 @@ function requestHistoryClear() {
 }
 
 async function clearSavedHistory() {
-    if (!window.confirm('Permanently delete all saved message history? This also resets first-time chatter and last-activity history.')) {
+    const noteHint = document.getElementById('history-notes')?.title ? '\n' + HistoryActions.text('keep') : '';
+    if (!window.confirm('Permanently delete all saved message history? This also resets first-time chatter and last-activity history.' + noteHint)) {
         return;
     }
     clearHistoryButton.disabled = true;
@@ -1091,11 +1098,16 @@ searchInput.addEventListener('input', () => {
 });
 
 typeFilter.addEventListener('change', () => {
+    if (filters.viewer) {
+        filters.viewer = null;
+        filters.username = usernameFilter.value.trim().toLowerCase();
+    }
     filters.type = typeFilter.value.trim().toLowerCase();
     debounceFilters();
 });
 
 usernameFilter.addEventListener('input', () => {
+    filters.viewer = null;
     filters.username = usernameFilter.value.trim().toLowerCase();
     debounceFilters();
 });
@@ -1165,3 +1177,8 @@ Promise.all([databaseReady, loadUnlimitedDBSetting()])
         return resetAndLoadMessages();
     })
     .catch(error => console.error('Error initializing app:', error));
+
+if (window.HistoryActions) {
+    if (snapshotMode) snapshotReady.then(() => HistoryActions.mount(historyOptions)).catch(() => {});
+    else HistoryActions.mount();
+}

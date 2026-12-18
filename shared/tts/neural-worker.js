@@ -52,7 +52,7 @@ async function runtime(file) {
     return response.arrayBuffer();
 }
 
-async function asset(url, progress, loading) {
+async function asset(url, progress, loading, previousUrl) {
     // A proxy can return an error page with HTTP 200. Older caches may
     // already contain one, including entries saved without response headers.
     function usable(bytes) {
@@ -73,7 +73,7 @@ async function asset(url, progress, loading) {
     let cache;
     try {
         cache = await caches.open('ssn-neural-tts-v1');
-        const stored = await cache.match(url);
+        const stored = await cache.match(url) || (previousUrl && await cache.match(previousUrl));
         if (stored) {
             const bytes = await read(stored);
             if (usable(bytes)) return bytes;
@@ -454,7 +454,7 @@ async function openCompactVoice(options, provider, alternate, optimizeMini = fal
             import('./compact-engines.js'), onnx ? inferenceRuntime(provider !== 'wasm', options.nativeCpu) : null
         ]);
         const create = alternate ? source => createSession(source, 'wasm', engine, backend, false, alternate) : createSession;
-        return loadCompactVoice(options, url => asset(url, reportProgress), runtime, kokoroBase, multilingualPhonemes, backend, provider, create,
+        return loadCompactVoice(options, (url, previousUrl) => asset(url, reportProgress, null, previousUrl), runtime, kokoroBase, multilingualPhonemes, backend, provider, create,
             optimizeMini ? browserGraph(backend, engine, provider) : undefined);
     }
     // Piper and automatic Swahili need eSpeak. Start the independent model

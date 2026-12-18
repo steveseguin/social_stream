@@ -659,9 +659,11 @@
         const modelBasePath = voicePath.replace(/\.onnx$/i, '');
         bases.push(`${trimmed}/${prefix}${modelBasePath}`);
       };
-      // Fetch new language packs directly when the built-in host has no copy.
-      if (/^(ar_JO|da_DK|fi_FI|is_IS|no_NO|sv_SE)-/.test(voiceId) && this.remoteBaseUrl === DEFAULT_REMOTE_PIPER_BASE) {
-        addMappedBase(HUGGING_FACE_PIPER_BASE.replace(/main$/, '5e5cbfd83ff2692b1220d72e3effc4a4a62c6dd7'));
+      // These packs live on the SSN model host. Keep packaged voices and custom roots first.
+      const hostedPack = PIPER_VOICE_PATHS[voiceId] && !voiceId.startsWith('en_');
+      if (hostedPack && this.remoteBaseUrl === DEFAULT_REMOTE_PIPER_BASE &&
+          /^https:\/\/(?:cache\.|beta\.)?socialstream\.ninja(?:\/beta)?$/.test(this.baseUrl)) {
+        addBase(DEFAULT_REMOTE_PIPER_BASE);
       }
       addBase(this.localPiperBase);
       addBase(this.extensionPiperBase);
@@ -671,6 +673,9 @@
       addMappedBase(this.extensionPiperBase, 'piper-voices/');
       addMappedBase(this.remoteBaseUrl);
       if (this.remoteBaseUrl !== DEFAULT_REMOTE_PIPER_BASE) addMappedBase(DEFAULT_REMOTE_PIPER_BASE);
+      if (/^(ar_JO|da_DK|fi_FI|is_IS|no_NO|sv_SE)-/.test(voiceId) && this.remoteBaseUrl === DEFAULT_REMOTE_PIPER_BASE) {
+        addMappedBase(HUGGING_FACE_PIPER_BASE.replace(/main$/, '5e5cbfd83ff2692b1220d72e3effc4a4a62c6dd7'));
+      }
       addMappedBase(HUGGING_FACE_PIPER_BASE);
       return bases;
     }

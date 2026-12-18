@@ -2066,7 +2066,7 @@ function getPopupSpeechVoices() {
 }
 
 function populateSystemVoiceDropdown(dropdown, voices) {
-    if (!dropdown || !voices || !voices.length) return;
+    if (!dropdown) return;
     const currentValue = dropdown.value;
     const selectedVoice = resolvePopupSystemVoice(voices, currentValue);
 
@@ -2078,11 +2078,11 @@ function populateSystemVoiceDropdown(dropdown, voices) {
         });
     }
 
-    const existingValues = new Set(Array.from(dropdown.options).map(option => option.value));
+    const options = new Map(Array.from(dropdown.options, option => [option.value, option]));
 
     voices.forEach(voice => {
         const voiceText = `${voice.name} (${voice.lang})`;
-        if (!existingValues.has(voice.code)) {
+        if (!options.has(voice.code)) {
             const option = document.createElement('option');
             option.textContent = voiceText;
             option.value = voice.code;
@@ -2090,9 +2090,32 @@ function populateSystemVoiceDropdown(dropdown, voices) {
             option.setAttribute('data-lang', voice.lang);
             option.setAttribute('data-name', voice.name);
             dropdown.appendChild(option);
-            existingValues.add(voice.code);
+            options.set(voice.code, option);
         }
     });
+
+    // Offer a language-only link when this computer has no matching voice.
+    // Another player opening the link can still prefer its own installed voice.
+    if (dropdown.id !== 'spotlight-voice') {
+        const localVoices = document.getElementById('espeakVoiceSelect');
+        for (const option of Array.from(localVoices?.options || [])) {
+            const lang = option.value;
+            const code = 'lang=' + lang;
+            const available = voices.some(v => popupSystemVoiceLanguageRank(v, lang, lang.split('-')[0]) < 2);
+            let local = options.get(code);
+            if (available && currentValue !== code) {
+                if (local) local.remove();
+                continue;
+            }
+            if (!local) {
+                local = new Option('', code);
+                dropdown.add(local);
+            }
+            local.textContent = option.textContent + (available ? '' : ' (eSpeak)');
+            local.dataset.lang = lang;
+            delete local.dataset.lazyStoredValue;
+        }
+    }
 
     if (selectedVoice) {
         dropdown.value = selectedVoice.code;
@@ -2103,7 +2126,6 @@ function populateSystemVoiceDropdown(dropdown, voices) {
 
 function populateSystemVoiceDropdowns() {
     const voices = getPopupSpeechVoices();
-    if (!voices.length) return voices;
 
     popupSpeechVoiceSelectIds.forEach(id => {
         populateSystemVoiceDropdown(document.getElementById(id), voices);
@@ -8590,6 +8612,7 @@ async function readSsappChatHistorySnapshot() {
 }
 
 function createSsappChatHistorySnapshotDocument(historyUrl, snapshot) {
+	const actionsUrl = new URL("./shared/history-actions.js", historyUrl).href;
 	const { pages = [], ...metadata } = snapshot;
 	const snapshotJson = JSON.stringify(metadata);
 	const snapshotLiteral = JSON.stringify(snapshotJson).replace(/</g, "\\u003c");
@@ -8611,11 +8634,13 @@ function createSsappChatHistorySnapshotDocument(historyUrl, snapshot) {
 		</head>
 		<body>
 			<iframe id="history-frame" title="Message Browser"></iframe>`, ...pages, `
+			<script src="${actionsUrl}"></script>
 			<script>
 				const snapshot = JSON.parse(${snapshotLiteral});
 				const frame = document.getElementById("history-frame");
 				const targetOrigin = ${JSON.stringify(targetOrigin)};
 				const pages = document.querySelectorAll("script.history-page");
+				let editor;
 				const sendSnapshot = acceptsPages => {
 					let data = snapshot;
 					if (pages.length && !acceptsPages) {
@@ -8624,7 +8649,7 @@ function createSsappChatHistorySnapshotDocument(historyUrl, snapshot) {
 						for (const page of pages) messages.push(...JSON.parse(page.textContent));
 						data = { ...snapshot, messages };
 					}
-					frame.contentWindow.postMessage({ type: "ssapp-chat-history-snapshot", snapshot: data }, targetOrigin);
+					frame.contentWindow.postMessage({ type: "ssapp-chat-history-snapshot", snapshot: data, notes: !!editor, labels: editor?.labels }, targetOrigin);
 				};
 				window.addEventListener("message", event => {
 					if (event.source !== frame.contentWindow || !event.data) return;
@@ -8636,6 +8661,16 @@ function createSsappChatHistorySnapshotDocument(historyUrl, snapshot) {
 						const page = Number.isInteger(index) && index >= 0 && index < pages.length ? pages[index] : null;
 						event.ports[0].postMessage(page ? page.textContent : null);
 						event.ports[0].close();
+					} else if (event.data.type === "ssapp-chat-history-note" && editor) {
+						if (targetOrigin !== "*" && event.origin !== targetOrigin) return;
+						if (event.data.list) return editor.list();
+						// Resolve just this row in the original snapshot. Never post a note to the iframe.
+						const { id, page } = event.data;
+						const rows = pages.length
+							? (Number.isInteger(page) && pages[page] ? JSON.parse(pages[page].textContent) : [])
+							: snapshot.messages;
+						const row = rows.find(message => message.id === id);
+						if (row) editor.open(row);
 					} else if (event.data.type === "ssapp-chat-history-clear") {
 						let ok = false;
 						try {
@@ -8654,7 +8689,16 @@ function createSsappChatHistorySnapshotDocument(historyUrl, snapshot) {
 						}, targetOrigin);
 					}
 				});
-				frame.src = ${historyUrlLiteral};
+				(async () => {
+					try {
+						if (window.ssappHistoryNotes && window.HistoryActions) {
+							const config = await window.ssappHistoryNotes({ op: "init" });
+							if (config.available) editor = HistoryActions.editor(window.ssappHistoryNotes, config.labels);
+						}
+					} finally {
+						frame.src = ${historyUrlLiteral};
+					}
+				})();
 			</script>
 		</body>
 		</html>`], { type: "text/html" });
@@ -8698,7 +8742,10 @@ function setupSsappChatHistoryPanel() {
 		try {
 			const snapshot = await readSsappChatHistorySnapshot();
 			const blobUrl = URL.createObjectURL(createSsappChatHistorySnapshotDocument(historyUrl, snapshot));
-			window.open(blobUrl, "_blank");
+			// Older desktop builds still open the regular read-only snapshot.
+			let registered = false;
+			try { registered = await ipcRenderer.invoke("history:register", blobUrl + "#ssapp-history"); } catch (_) {}
+			window.open(registered ? blobUrl + "#ssapp-history" : blobUrl, "_blank");
 			setTimeout(() => URL.revokeObjectURL(blobUrl), 300000);
 		} catch (error) {
 			console.error("Unable to open the SSApp chat history:", error);
@@ -9042,7 +9089,7 @@ function handleElementParam(ele, targetId, paramType, sync, value = null) {
                         targetElement.raw = removeQueryParamWithValue(targetElement.raw, 'voice');
                         // Add new parameters
                         targetElement.raw = updateURL(`lang=${langValue}`, targetElement.raw);
-                        targetElement.raw = updateURL(`voice=${encodeURIComponent(voiceValue)}`, targetElement.raw);
+                        if (voiceValue) targetElement.raw = updateURL(`voice=${encodeURIComponent(voiceValue)}`, targetElement.raw);
                     } else if (keyOnly === 'speechifylang') {
                         targetElement.raw = updateURL(`speechifylang=${langValue}`, targetElement.raw);
                         if (voiceValue) targetElement.raw = updateURL(`voicespeechify=${voiceValue}`, targetElement.raw);
@@ -9476,9 +9523,10 @@ function handleOptionParam(ele, targetId, paramType, sync) {
                     targetElement.raw = updateURL(`speechifylang=${langValue}`, targetElement.raw);
                     if (voiceValue) targetElement.raw = updateURL(`voicespeechify=${voiceValue}`, targetElement.raw);
                 } else if (paramValue === 'lang' || paramValue === 'systemlang') {
-                    // System TTS uses generic lang and voice
+                    // A language-only selection must not carry over a previous voice.
+                    targetElement.raw = removeQueryParamWithValue(targetElement.raw, 'voice');
                     targetElement.raw = updateURL(`lang=${langValue}`, targetElement.raw);
-                    targetElement.raw = updateURL(`voice=${encodeURIComponent(voiceValue)}`, targetElement.raw);
+                    if (voiceValue) targetElement.raw = updateURL(`voice=${encodeURIComponent(voiceValue)}`, targetElement.raw);
                 } else if (paramValue.endsWith('lang')) {
                     // Generic handling for other *lang parameters
                     const prefix = paramValue.slice(0, -4);
@@ -12933,6 +12981,7 @@ const TTSManager = {  // this is for testing the audio I think; not for managing
             
             // System TTS settings
             system: {
+                languageEnabled: systemLanguageEnabled,
                 lang: systemLanguageEnabled ? systemLanguageSelect?.selectedOptions[0]?.dataset.lang || 'en-US' : 'en-US',
                 voice: systemLanguageEnabled ? systemLanguageSelect?.selectedOptions[0]?.dataset.name : null,
                 rate: getParam('rate') ? getNumber('rate', 1.0) : 1.0,
@@ -13095,8 +13144,11 @@ const TTSManager = {  // this is for testing the audio I think; not for managing
                 .catch(error => this.showFeedback(error.message, 'error', section));
             return;
         }
+        if (provider === 'system') populateSystemVoiceDropdowns();
+        const settings = this.getSettings(section);
         const testPhrase = getLocalTtsSample(provider,
-            document.getElementById((provider === 'supertonic' ? 'supertonicLang' : provider + 'VoiceSelect') + section)?.value,
+            provider === 'system' ? settings.system.lang :
+                document.getElementById((provider === 'supertonic' ? 'supertonicLang' : provider + 'VoiceSelect') + section)?.value,
             document.getElementById('piperVoiceSelect' + section)?.value,
             document.getElementById('espeakVoiceSelect' + section)?.value,
             document.getElementById('googleVoiceName' + section)?.value ||
@@ -13109,9 +13161,6 @@ const TTSManager = {  // this is for testing the audio I think; not for managing
         if (window.location.protocol === "moz-extension:" && (["kokoro", "kitten", "piper"].includes(provider) || window.SSNCompactVoices?.[provider])) {
             this.showFeedback("This voice engine is not included in the Firefox extension. Select eSpeak, System TTS or a TTS service.", 'error', section, 0);
             return;
-        }
-        if (provider === "system") {
-            populateSystemVoiceDropdowns();
         }
         const serviceName = this.getServiceName(section);
         
@@ -13136,7 +13185,6 @@ const TTSManager = {  // this is for testing the audio I think; not for managing
         this.showFeedback(`Testing ${serviceName}...`, 'info', section, provider === 'kokoro' ? 0 : 5000);
         
         const originalOnEnded = this.audio?.onended;
-        const settings = this.getSettings(section);
 
         // Add success feedback after audio plays
         if (this.audio) {
@@ -13289,8 +13337,20 @@ const TTSManager = {  // this is for testing the audio I think; not for managing
             desktopBridge = desktopBridge || window.parent?.ninjafy || window.parent?.electronApi;
         } catch (_) {}
 
+        const language = String(settings.system.lang || '').toLowerCase();
+        const base = language.split('-')[0];
+        const local = Array.from(document.getElementById('espeakVoiceSelect')?.options || []);
+        const fallback = settings.system.languageEnabled &&
+            (local.find(o => o.value === language) || local.find(o => o.value.split('-')[0] === base));
+        const playFallback = () => {
+            this.lastDesktopSystemTts = { voice: "eSpeak", lang: settings.system.lang, fallback: true };
+            return this.espeakTTS(text, settings, section, fallback.value);
+        };
+        const voices = this.voices && this.voices.length ? this.voices : populateSystemVoiceDropdowns();
+        let matchingVoice = resolvePopupSystemVoice(voices, settings.system.voice, language);
+        const missing = !matchingVoice && !voices.some(v => popupSystemVoiceLanguageRank(v, language, base) < 2);
         if (ssapp && /Linux/i.test(navigator.platform || "") && !window.speechSynthesis?.getVoices().length) {
-            return this.espeakTTS(text, settings, section, settings.system.lang || "en");
+            return this.espeakTTS(text, settings, section, fallback?.value || settings.system.lang || "en");
         }
 
         if (ssapp && desktopBridge && typeof desktopBridge.systemTts === "function") {
@@ -13308,6 +13368,11 @@ const TTSManager = {  // this is for testing the audio I think; not for managing
                     lang: response?.lang || ""
                 };
                 if (this.cancelRequested) return;
+                if (fallback && response?.lang && popupSystemVoiceLanguageRank(response, language, base) === 2 &&
+                    (!matchingVoice || popupSystemVoiceLanguageRank(matchingVoice, language, base) < 2)) {
+                    if (missing) return playFallback();
+                    throw new Error("No Windows voice for " + language);
+                }
 
                 const wavBuffer = response?.wavBuffer || response;
                 const audioBlob = new Blob([wavBuffer], { type: "audio/wav" });
@@ -13333,6 +13398,7 @@ const TTSManager = {  // this is for testing the audio I think; not for managing
             }
         }
 
+        if (missing && fallback) return playFallback();
         if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) {
             throw new Error("System speech is unavailable here. Choose another TTS provider.");
         }
@@ -13343,19 +13409,15 @@ const TTSManager = {  // this is for testing the audio I think; not for managing
         utterance.volume = settings.volume;
         utterance.pitch = settings.system.pitch;
         
-        const voices = this.voices && this.voices.length ? this.voices : populateSystemVoiceDropdowns();
-        if (!voices || !voices.length) {
+        if (!voices.length) {
             throw new Error("No system voices are available yet. Retry, or choose another TTS provider.");
         }
-        let matchingVoice = resolvePopupSystemVoice(voices, settings.system.voice, settings.system.lang);
         if (!matchingVoice) {
             // Match TTS.findFallbackSystemVoice: use browser order, not the dropdown's default-first order.
             const availableVoices = window.speechSynthesis.getVoices().filter(voice =>
                 voice && voice.name && !voice.name.includes("Siri"));
-            const language = String(settings.system.lang || "").toLowerCase();
-            const languageBase = language.split("-")[0];
             matchingVoice = availableVoices.find(voice => String(voice.lang || "").toLowerCase() === language) ||
-                availableVoices.find(voice => languageBase && String(voice.lang || "").toLowerCase().split("-")[0] === languageBase) ||
+                availableVoices.find(voice => base && String(voice.lang || "").toLowerCase().split("-")[0] === base) ||
                 availableVoices.find(voice => voice.default) || availableVoices[0];
         }
         if (matchingVoice) {
@@ -18185,6 +18247,13 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 });
 
 function getLocalTtsSample(provider, selectedVoice, piperVoice, espeakVoice, googleVoice) {
+    if (provider === 'system') {
+        const language = String(selectedVoice || '').toLowerCase().split(/[-_]/)[0];
+        const pack = Object.entries(window.SSNPiperVoices || {}).find(([key]) => key.startsWith(language + '_'));
+        if (pack?.[1][1]) return pack[1][1];
+        provider = 'espeak';
+        espeakVoice = /^pt[-_]pt$/i.test(selectedVoice) ? 'pt-PT' : language;
+    }
     if (['sano', 'paradee', 'kittenmini', 'kittenpico', 'kokoro', 'espeak', 'melo', 'piper', 'supertonic'].includes(provider)) {
         const id = (provider === 'espeak' ? espeakVoice : provider === 'piper' ? piperVoice : selectedVoice) || '';
         if (provider === 'piper' && window.SSNPiperVoices?.[id]?.[1]) return window.SSNPiperVoices[id][1];

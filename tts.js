@@ -490,6 +490,7 @@ TTS.getKokoroDeviceAttempts = function(preferredDevice, webgpuAvailable) {
 TTS.piperLoaded = false;
 TTS.piperInstance = null;
 TTS.piperActiveVoice = null;
+TTS.piperLoads = new Map();
 TTS.piperSettings = {
     voice: 'en_US-hfc_female-medium',
     speed: 1.0
@@ -1287,6 +1288,15 @@ TTS.configure = function(urlParams) {
         }
     }
 
+    // A UI language alone shouldn't change the system speech engine.
+    const requestedLang = urlParams.get("language") || urlParams.get("lang") || explicitSpeechLanguage || "";
+    const lang = requestedLang.toLowerCase().split(/[-_]/)[0];
+    TTS.systemFallbackVoice = "";
+    if (TTS.TTSProvider === "system" && /^(en|es|pt|et|ca|cs|da|nl|fi|fr|de|el|hu|id|it|no|pl|ro|ru|sv|tr)$/.test(lang)) {
+        TTS.systemFallbackVoice = lang === "pt" ? (/^pt[-_]pt$/i.test(requestedLang) ? "pt-pt" : "pt-br") :
+            lang === "fr" ? "fr-fr" : lang;
+    }
+
     TTS.simpleGiftSpeech = urlParams.has("simpletts") || urlParams.has("simpletts2");
 
     // Simplified TTS
@@ -1782,6 +1792,10 @@ TTS.speak = function(text, allow = false, options = {}) {
 			return;
 	}
 
+    if (TTS.systemFallbackVoice && TTS.premiumQueueActive) {
+        TTS.queuePremiumTTS(text, allow, options);
+        return;
+    }
     TTS.webSystemTTS(text, options);
 };
 
@@ -1792,6 +1806,9 @@ TTS.webSystemTTS = function(text, options, finishPremiumQueue = false) {
         premiumFinished = true;
         TTS.finishedAudio();
     };
+    if (TTS.needsSystemFallback(options)) {
+        return TTS.speakSystemFallback(text, options, TTS.systemFallbackVoice);
+    }
     if (!TTS.voices && TTS.voices === null) {
         finishPremium();
         return;
@@ -2792,16 +2809,29 @@ TTS.fishTTS = async function(tts, options) {
     }
 };
 
+TTS.needsSystemFallback = function(options) {
+    if (!TTS.systemFallbackVoice || TTS.getVoiceOverride(options) || TTS.findSystemVoice(TTS.voiceName, TTS.speechLang)) return false;
+    return !window.speechSynthesis?.getVoices().some(voice => TTS.systemVoiceLanguageRank(voice, TTS.speechLang) < 2);
+};
+
+TTS.speakSystemFallback = function(text, options, voice) {
+    TTS.lastDesktopSystemTts = { voice: "eSpeak", lang: TTS.speechLang || "en", fallback: true };
+    return TTS.espeakTTS(text, {
+        ...TTS.normalizeSpeakOptions(options), voice,
+        espeakSpeed: Math.max(80, Math.min(450, 140 * (Number(TTS.rate) || 1))),
+        espeakPitch: Math.max(0, Math.min(99, 50 * (Number(TTS.pitch) || 1)))
+    });
+};
+
 TTS.desktopSystemTTS = async function(text, options) {
     // Chromium on Linux can expose Web Speech without any usable system voices.
-    // Keep the desktop default audible using the bundled local speech engine.
     if (/Linux/i.test(navigator.platform || "") && !window.speechSynthesis?.getVoices().length) {
-        TTS.lastDesktopSystemTts = { voice: "eSpeak", lang: TTS.speechLang || "en", fallback: true };
-        return TTS.espeakTTS(text, {
-            ...TTS.normalizeSpeakOptions(options), voice: TTS.speechLang || "en",
-            espeakSpeed: Math.max(80, Math.min(450, 140 * (Number(TTS.rate) || 1))),
-            espeakPitch: Math.max(0, Math.min(99, 50 * (Number(TTS.pitch) || 1)))
-        });
+        return TTS.speakSystemFallback(text, options, TTS.systemFallbackVoice || TTS.speechLang || "en");
+    }
+    // Once Windows confirms the voice is missing, skip generating unused audio for every line.
+    if (TTS.lastDesktopSystemTts?.fallback && TTS.lastDesktopSystemTts.lang === TTS.speechLang &&
+        TTS.needsSystemFallback(options)) {
+        return TTS.speakSystemFallback(text, options, TTS.systemFallbackVoice);
     }
     TTS.premiumQueueActive = true;
     const premiumSerial = ++TTS.premiumSerial;
@@ -2820,6 +2850,14 @@ TTS.desktopSystemTTS = async function(text, options) {
             lang: response?.lang || ""
         };
         if (premiumSerial !== TTS.premiumSerial) return;
+        // Windows can return its default voice when the requested language isn't installed.
+        if (TTS.systemFallbackVoice && response?.lang && !voiceOverride &&
+            TTS.systemVoiceLanguageRank(response, TTS.speechLang) === 2) {
+            const named = TTS.findSystemVoice(TTS.voiceName, TTS.speechLang);
+            if (!named || TTS.systemVoiceLanguageRank(named, TTS.speechLang) < 2) {
+                return TTS.webSystemTTS(text, options, true);
+            }
+        }
         const wavBuffer = response?.wavBuffer || response;
         if (TTS.neuroSyncEnabled) {
             try {
@@ -3668,7 +3706,15 @@ TTS.initPiper = async function(voiceName) {
     if (window.location.protocol === "moz-extension:") throw new Error("This voice engine is not included in the Firefox extension. Select eSpeak, System TTS or a TTS service.");
     const requestedVoice = (typeof voiceName === "string" && voiceName.trim()) || TTS.piperSettings.voice;
     if (TTS.piperLoaded && TTS.piperInstance && TTS.piperActiveVoice === requestedVoice) return true;
-    
+    // A chat line can arrive while the dock is still preloading this voice.
+    if (!TTS.piperLoads.has(requestedVoice)) {
+        const pending = TTS.loadPiper(requestedVoice).finally(() => TTS.piperLoads.delete(requestedVoice));
+        TTS.piperLoads.set(requestedVoice, pending);
+    }
+    return TTS.piperLoads.get(requestedVoice);
+};
+
+TTS.loadPiper = async function(requestedVoice) {
     try {
         //console.log("Loading Piper TTS module...");
         
