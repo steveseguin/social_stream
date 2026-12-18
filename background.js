@@ -17296,6 +17296,43 @@ async function processEventFlowBridgeEvent(value) {
 	return true;
 }
 
+const recentDockHistoryRequests = new Set();
+
+async function getSelectedUserHistory(user, limit = 100) {
+	const id = String(user.userid ?? "").trim();
+	if (id) return messageStoreDB.getUserMessages(id, user.type, 0, limit, "userid");
+
+	const handle = normalizeRoleIdentifier(user.username);
+	if (!handle) {
+		// Dock sends both fields even when empty. Earlier name-only API calls keep their original lookup.
+		const field = "username" in user || "userid" in user ? "chatname" : undefined;
+		return messageStoreDB.getUserMessages(user.chatname, user.type, 0, limit, field);
+	}
+
+	// Handles have no index. Reuse the existing history pages so writes can run between reads.
+	const messages = [];
+	const batchSize = 512;
+	let before = Date.now(), beforeId = null;
+	while (isExtensionOn && !settings.disableDB) {
+		const batch = await getMessagesBeforeDB(before, batchSize, beforeId);
+		for (const row of batch) {
+			if (row.type !== user.type || String(row.userid ?? "").trim()) continue;
+			// A display alias on a name-only message puts the original name in username.
+			if (!row.username && row.chatname !== user.username) continue;
+			const display = row.username ? row : getOverlayDisplayMessage(row);
+			if (!row.username && display.chatname !== user.chatname) continue;
+			if (normalizeRoleIdentifier(display.username) !== handle) continue;
+			messages.push(row);
+			if (messages.length === limit) return messages;
+		}
+		if (batch.length < batchSize) break;
+		const last = batch[batch.length - 1];
+		before = last.timestamp;
+		beforeId = last.id;
+	}
+	return messages;
+}
+
 async function processIncomingRequest(request, UUID = false) {
 	if (request && request.ssnControlAck && request.ssnControlAck.target === "spotlight") {
 		const peers = ninjaBridge && typeof ninjaBridge.getPeers === "function" ? ninjaBridge.getPeers() : null;
@@ -17472,11 +17509,15 @@ async function processIncomingRequest(request, UUID = false) {
 			});
 		} else if (request.action === "getUserHistory" && request.value && request.value.chatname && request.value.type) {
 			if (isExtensionOn) {
-				getMessagesDB(request.value.userid || request.value.chatname, request.value.type, (page = 0), (pageSize = 100), function (response) {
-					if (isExtensionOn) {
-						sendDataP2P({ userHistory: response }, UUID);
-					}
-				});
+				// The same SSApp click can arrive by IPC and WebSocket. Keep distinct clicks and targeted replies independent.
+				if (!UUID && typeof request.requestId === "string" && request.requestId.startsWith("dock_history_")) {
+					if (recentDockHistoryRequests.has(request.requestId)) return;
+					recentDockHistoryRequests.add(request.requestId);
+					if (recentDockHistoryRequests.size > 32) recentDockHistoryRequests.delete(recentDockHistoryRequests.values().next().value);
+				}
+				const room = streamID;
+				const response = await getSelectedUserHistory(request.value);
+				if (isExtensionOn && room === streamID) sendDataP2P({ userHistory: response }, UUID);
 			}
 		} else if (request.action === "getRecentHistory" && request.value) {
 			if (isExtensionOn) {
