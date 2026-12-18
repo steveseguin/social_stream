@@ -538,8 +538,22 @@
 					pump();
 				}
 				item.box._finish = finish;
-				frame.onload = function () { settle = setTimeout(finish, 250); };
-				timeout = setTimeout(finish, 4000);
+				frame.onload = function () {
+					clearTimeout(timeout);
+					frame.onload = null;
+					settle = setTimeout(finish, 250);
+				};
+				timeout = setTimeout(function () {
+					if (item.box._finish !== finish) return;
+					if (frame.parentNode === item.box) {
+						frame.remove();
+						if (item.box.isConnected && item.box._card === item.card) {
+							// Keep the Customize link usable; retry on viewport reentry.
+							item.box.textContent = "Preview unavailable";
+						}
+					}
+					finish();
+				}, 4000);
 				frame.src = "view.html?" + query(item.card) + "&preview=gallery";
 				frame._card = item.card;
 				item.box.appendChild(frame);
