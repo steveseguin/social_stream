@@ -13474,6 +13474,14 @@ const TTSManager = {  // this is for testing the audio I think; not for managing
         }
     },
 	async kokoroTTS(text, settings, section = this.currentTtsSection || "") {
+        const token = {};
+        this.audioFetchToken = token;
+        const current = () => this.audioFetchToken === token && !this.cancelRequested;
+        const failed = error => {
+            if (!current()) return;
+            this.showFeedback(this.localSpeechError(error, "Kokoro audio could not play. Check your audio output."), "error", section, 0);
+            this.finishedAudio(section);
+        };
 		try {
             this.premiumQueueActive = true;
             this.cancelRequested = false;
@@ -13485,7 +13493,7 @@ const TTSManager = {  // this is for testing the audio I think; not for managing
 					// Get WAV buffer directly from main process
 					
 					const wavBuffer = await ipcRenderer.invoke("tts", {text, settings: (settings?.kokoro || {} )});
-                    if (this.cancelRequested) {
+                    if (!current()) {
                         return;
                     }
 					
@@ -13497,7 +13505,9 @@ const TTSManager = {  // this is for testing the audio I think; not for managing
 					this.activeAudioElement = audioElement;
                     this.activeAudioUrl = URL.createObjectURL(audioBlob);
 					audioElement.src = this.activeAudioUrl;
+					audioElement.onerror = failed;
 					audioElement.onended = () => {
+                        if (!current()) return;
                         this.showFeedback("Audio played here. Check OBS playback separately.", 'success', section);
                         this.finishedAudio(section);
                     };
@@ -13508,18 +13518,18 @@ const TTSManager = {  // this is for testing the audio I think; not for managing
 					return;
 			  } catch (error) {
 				console.error("Error playing TTS:", error);
-				throw new Error("Error playing TTS. Try upgrading your app or perhaps your system ins't compatible");
+				throw error;
 			  }
 			}
 			
 			if (!kokoroTtsInstance) {
                 this.showFeedback("Loading Kokoro TTS. First use may download a large model and can take a while.", 'warning', section, 0);
 				const initialized = await initKokoro(true);
-                if (this.cancelRequested) {
+                if (!current()) {
                     return;
                 }
 				if (!initialized) {
-                    this.showFeedback("Kokoro could not load. Retry, or choose Piper for a lighter voice.", "error", section, 0);
+                    this.showFeedback(this.localSpeechError(kokoroLoadError, "Kokoro could not load. Retry, or choose Piper for a lighter voice."), "error", section, 0);
 					this.finishedAudio(section);
 					return;
 				}
@@ -13532,7 +13542,9 @@ const TTSManager = {  // this is for testing the audio I think; not for managing
 			
 			const audioElement = document.createElement("audio");
             this.activeAudioElement = audioElement;
+			audioElement.onerror = failed;
 			audioElement.onended = () => {
+                if (!current()) return;
                 this.showFeedback("Audio played here. Check OBS playback separately.", 'success', section);
                 this.finishedAudio(section);
             };
@@ -13544,13 +13556,10 @@ const TTSManager = {  // this is for testing the audio I think; not for managing
 			});
 
 			for await (const { audio } of stream) {
-                if (this.cancelRequested) {
+                if (!current()) {
                     return;
                 }
-				if (!audio) {
-					this.finishedAudio(section);
-					return;
-				}
+				if (!audio) throw new Error("Kokoro returned no audio.");
 				
 				const audioBlob = audio.toBlob();
                 if (this.activeAudioUrl) {
@@ -13566,16 +13575,15 @@ const TTSManager = {  // this is for testing the audio I think; not for managing
                     this.setTestRunning(section, true, "Playing...");
 					await audioElement.play();
 				} catch (e) {
-					this.finishedAudio(section);
-					console.error(e);
-					errorlog("REMEMBER TO CLICK THE PAGE FIRST - audio won't play until you do");
+					failed(e);
+                    return;
 				}
 			}
-            if (!this.activeAudioUrl && !this.cancelRequested) {
-                this.finishedAudio(section);
-            }
+            if (!this.activeAudioUrl && current()) throw new Error("Kokoro returned no audio.");
 		} catch (e) {
+            if (!current()) return;
 			console.error("Kokoro TTS error:", e);
+            this.showFeedback(this.localSpeechError(e, "Kokoro could not generate speech. Try another voice."), "error", section, 0);
 			this.finishedAudio(section);
 		}
 	},
@@ -13623,9 +13631,23 @@ const TTSManager = {  // this is for testing the audio I think; not for managing
             await audio.play();
         } catch (error) {
             if (this.audioFetchToken !== token) return;
-            this.showFeedback("eSpeak: " + error.message, 'error', section);
+            console.error("eSpeak preview failed", error);
+            this.showFeedback(this.localSpeechError(error, "eSpeak could not generate speech. Try another voice."), 'error', section);
             this.finishedAudio(section);
         }
+    },
+
+    localSpeechError(error, fallback) {
+        const message = error && error.message || "";
+        if (error && error.name === "NotAllowedError") return "Audio blocked. Click Test to allow playback.";
+        if (/unknown voice|invalid voice|choose a valid .*voice|voice (?:"[^"]*" )?(?:not found|unavailable)|not included/i.test(message)) {
+            return "Voice unavailable. Choose another voice.";
+        }
+        if (/download|failed to fetch|networkerror|failed to load|could not load|invalid kokoro voice data/i.test(message)) {
+            return "Speech download failed. Check your connection and try again.";
+        }
+        if (error && error.name === "NotSupportedError") return "Audio could not play. Try another voice.";
+        return fallback;
     },
 
     async piperTTS(text, settings, section = "") {
@@ -13686,7 +13708,8 @@ const TTSManager = {  // this is for testing the audio I think; not for managing
             await audio.play();
         } catch (error) {
             if (this.localPiperTest !== token) return;
-            this.showFeedback("Piper: " + error.message, 'error', section, 0);
+            console.error("Piper preview failed", error);
+            this.showFeedback(this.localSpeechError(error, "Piper could not generate speech. Try another voice."), 'error', section, 0);
             this.finishedAudio(section);
         } finally {
             this.piperPreviewBusy = false;
@@ -14292,6 +14315,7 @@ var TextSplitterStream = null;
 var KokoroTTS = false;
 var kokoroDownloadInProgress  = null;
 var kokoroTtsInstance = null;
+var kokoroLoadError = null;
 
 function getKokoroAssets() {
 	return window.SSNKokoroAssets || {
@@ -14385,6 +14409,7 @@ async function initKokoro(browserOnly = false) {
 			kokoroDownloadInProgress = false;
 			return true;
 		} catch (error) {
+			kokoroLoadError = error;
 			console.error('Failed to initialize Kokoro:', error);
 			kokoroDownloadInProgress = false;
 			return false;

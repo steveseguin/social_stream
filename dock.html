@@ -2614,6 +2614,7 @@
 				position: relative;
 				top: 7px;
 			}
+			#ttsUnlock,
 			#dockActionNotice {
 				position: fixed;
 				left: 50%;
@@ -2630,6 +2631,11 @@
 				line-height: 1.35;
 				text-align: center;
 				box-shadow: 0 4px 18px rgba(0, 0, 0, 0.28);
+			}
+			#ttsUnlock {
+				cursor: pointer;
+				border: 1px solid currentColor;
+				-webkit-app-region: no-drag;
 			}
 			#cohostApproval {
 				position: fixed;
@@ -3130,6 +3136,7 @@
 		<div id="pinned" class="output"></div>
 		<div id="output" class="output"></div>
 		<div id="backToLive" onclick="returnToLive();" style="display:none; position:fixed; bottom:40px; left:50%; transform:translateX(-50%); z-index:9999; background:rgba(0,120,255,0.9); color:#fff; padding:6px 16px; border-radius:20px; cursor:pointer; font-size:14px; font-family:sans-serif; box-shadow:0 2px 8px rgba(0,0,0,0.3); white-space:nowrap;">Back to live (<span id="missedCount">0</span> new)</div>
+		<button id="ttsUnlock" type="button" hidden>Click to enable audio</button>
 		<div id="menu" class="electronDraggable">
 			<!-- Main buttons -->
 

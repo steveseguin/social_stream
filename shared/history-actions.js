@@ -116,7 +116,7 @@ window.HistoryActions = (function () {
             const key = JSON.stringify([viewer.type, viewer.id ? 'id' : 'handle', viewer.id || viewer.handle.toLowerCase()]);
             const previous = notes[key];
             if (op === 'read') return { note: previous };
-            if (op !== 'write' || !viewer.type || !(viewer.id || viewer.handle)) return { invalid: true };
+            if (op !== 'write' || !viewer.type || !(viewer.id || viewer.handle) || typeof text !== 'string' || text.length > 1000) return { invalid: true };
             if (version !== previous?.version) return { conflict: true, note: previous };
             if (text) notes[key] = { viewer, text, version: crypto.randomUUID() };
             else delete notes[key];
@@ -208,8 +208,8 @@ window.HistoryActions = (function () {
             });
         }
         function open(row) {
-            const viewer = viewerOf(row);
             if (busy || panel.open) return;
+            const viewer = viewerOf(row);
             if (!viewer.type || (!viewer.id && !viewer.handle)) {
                 show('note', el('p', '', text('unknown')));
                 action('close', close).focus();
@@ -341,6 +341,7 @@ window.HistoryActions = (function () {
         const row = rows.get(wrapper);
         if (!row) return;
         dismiss();
+        document.querySelector('.ha-toast')?.remove();
         active = wrapper.querySelector('.ha-trigger');
         active.setAttribute('aria-expanded', 'true');
         const viewer = viewerOf(row);
@@ -381,8 +382,6 @@ window.HistoryActions = (function () {
             notes = editor(window.ssappHistoryNotes, labels);
         } else if (window === window.top && /^(chrome|moz)-extension:$/.test(location.protocol)) {
             try {
-                const { settings } = await chrome.storage.local.get(['settings']);
-                labels = settings?.translation?.miscellaneous || {};
                 const request = await extensionNotes();
                 if (request) notes = editor(request, labels);
             } catch (_) { /* Search and copy remain available without local storage. */ }

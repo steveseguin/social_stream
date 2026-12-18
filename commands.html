@@ -7,7 +7,7 @@
 		<link rel="icon" href="icons/favicon.ico" type="image/x-icon">
 		<meta name="viewport" content="width=device-width,initial-scale=1" />
 		<title>Viewer Triggers | Social Stream Ninja</title>
-		<link rel="stylesheet" href="shared/commands/control.css?v=9ede05c3373f" />
+		<link rel="stylesheet" href="shared/commands/control.css?v=3643a86240f4" />
 		<script src="translations/page-i18n.js" data-interface-language-only></script>
 		<script src="js/local-server-url.js"></script>
 	<script defer src="shared/utils/linkPrivacy.js?v=privacy2"></script>
@@ -17,6 +17,7 @@
 			<header>
 				<img src="icons/bot-commands.png" alt="" width="26" height="26" />
 				<h1 data-page-translate="chat-commands-title">Viewer Triggers</h1>
+				<button id="requestJump" type="button" aria-controls="requests" aria-live="polite" hidden></button>
 				<a class="guide" href="docs/index.html?file=chat-commands.md" target="_blank" rel="noopener" data-page-translate="ninja-setup-guide">Setup guide</a>
 				<span id="mode" class="off">Not connected</span>
 			</header>
@@ -40,6 +41,7 @@
 					<button type="button" role="tab" id="mediaTab" aria-controls="mediaSetup" aria-selected="true"><span aria-hidden="true">♫</span><span data-page-translate="vt-media">Sound or GIF</span></button>
 					<button type="button" role="tab" id="replyTab" aria-controls="replySetup" aria-selected="false" tabindex="-1"><span aria-hidden="true">💬</span><span data-page-translate="vt-reply">Chat reply</span></button>
 					<button type="button" role="tab" id="forwardTab" aria-controls="forwardSetup" aria-selected="false" tabindex="-1"><span aria-hidden="true">↗</span><span data-page-translate="vt-forward">Forward to bot</span></button>
+					<button type="button" role="tab" id="manualTab" aria-controls="manualSetup" aria-selected="false" tabindex="-1" hidden><span aria-hidden="true">✓</span><span data-page-translate="vt-manual">Manual reward</span></button>
 				</div>
 				<div id="mediaSetup" role="tabpanel" aria-labelledby="mediaTab">
 					<ol class="setupSteps">
@@ -62,6 +64,14 @@
 						<label><span data-page-translate="vt-send">Send to</span> <select id="starterDestination" required><option value="" data-page-translate="vt-choose">Choose a chat</option></select></label>
 						<button id="enableForward" class="primary" type="submit" disabled data-page-translate="vt-add-forward">Add forwarding command</button>
 					</form>
+				</div>
+				<div id="manualSetup" role="tabpanel" aria-labelledby="manualTab" hidden>
+					<form id="starterManual" class="starterForm">
+						<label><span data-page-translate="vt-command">Command</span><input id="manualName" dir="auto" placeholder="!command" value="!challenge" maxlength="40" required></label>
+						<label><span data-page-translate="vt-price">Price in points</span><input id="manualPrice" type="number" min="0" max="1000000" value="0" required></label>
+						<button id="enableManual" type="submit" class="primary" disabled data-page-translate="vt-add-manual">Add reward</button>
+					</form>
+					<p class="hint" data-page-translate="vt-manual-help">Manage requests in My commands. SSN refunds unfinished requests after 24 hours.</p>
 				</div>
 				<div class="setupFoot"><button id="finishSetup" type="button" data-page-translate="vt-my">My commands</button></div>
 			</section>
@@ -113,9 +123,23 @@
 					</div>
 				</section>
 
-				<section id="activityBox">
-					<h2 data-page-translate="vt-activity">Just now</h2>
-					<ol id="activity" class="activity"></ol>
+				<section id="activityBox" tabindex="-1">
+					<p id="requestStatus" role="status" tabindex="-1" hidden></p>
+					<div id="manualBox" hidden>
+						<div class="bar">
+							<h2 id="requestTitle" class="grow" tabindex="-1"></h2>
+							<div id="requestPages" class="bar" hidden>
+								<button type="button" id="requestPrev" data-page-translate="vt-previous">Previous</button>
+								<bdi id="requestPage"></bdi>
+								<button type="button" id="requestNext" data-page-translate="commerce-dock-next">Next</button>
+							</div>
+						</div>
+						<ol id="requests" aria-labelledby="requestTitle"></ol>
+					</div>
+					<div id="recent">
+						<h2 data-page-translate="vt-activity">Just now</h2>
+						<ol id="activity" class="activity"></ol>
+					</div>
 				</section>
 			</div>
 		</main>
@@ -139,8 +163,8 @@
 		</dialog>
 
 		<script src="shared/utils/hostedAssets.js"></script>
-		<script src="shared/commands/core.js?v=f1d3a320b517"></script>
+		<script src="shared/commands/core.js?v=dde7ed0c5f49"></script>
 		<script src="shared/operator-connection.js"></script>
-		<script src="shared/commands/control.js?v=54302c340153"></script>
+		<script src="shared/commands/control.js?v=af2f208209d9"></script>
 	</body>
 </html>

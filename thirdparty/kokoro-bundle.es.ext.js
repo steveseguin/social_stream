@@ -1,3 +1,4 @@
+import "../shared/ai/kokoroAssetCatalog.js";
 import * as SSNKokoroOrt from "./kokoro-ort/ort.webgpu.min.mjs";
 
 // Use the packaged chunks so hosts do not need to serve one oversized WASM file.
@@ -32164,7 +32165,7 @@ async function ap(x) {
       const R = typeof __dirname < "u" ? __dirname : import.meta.dirname, X = $c.resolve(R, `../voices/${d}.bin`), { buffer: W } = await $c.readFile(X);
       return W;
     }
-    const k = /^(ef_dora|em_alex|em_santa|pf_dora|pm_alex|pm_santa)$/.test(d) ? `https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX/resolve/1939ad2a8e416c0acfeecc08a694d14ef25f2231/voices/${d}.bin` : typeof globalThis < "u" && globalThis.SSNKokoroAssets && typeof globalThis.SSNKokoroAssets.getVoiceUrl == "function" ? globalThis.SSNKokoroAssets.getVoiceUrl(d) : `${typeof globalThis < "u" && globalThis.SSN_KOKORO_REMOTE_HOST ? globalThis.SSN_KOKORO_REMOTE_HOST : "https://largefiles.socialstream.ninja/"}onnx-community/Kokoro-82M-v1.0-ONNX/resolve/main/voices/${d}.bin`;
+    const k = globalThis.SSNKokoroAssets.getVoiceUrl(d, null, new URL("./neural-tts/", import.meta.url));
     let P;
     try {
       P = await caches.open("kokoro-voices");

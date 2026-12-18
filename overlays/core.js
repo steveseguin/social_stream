@@ -77,6 +77,24 @@
 	};
 	SSO.list = function () { return templates.slice(); };
 
+	// The viewer and HTML download use the same ordered list of engines and template scripts.
+	SSO.viewerPacks = function (template, params, downloadPack) {
+		var type = params.get("t") || "";
+		var packs = Array.prototype.slice.call(template.content.querySelectorAll("script"));
+		packs = packs.filter(function (pack) {
+			if (!pack.dataset.styles || type === "*") return true;
+			return (pack.dataset.types || "").split(" ").indexOf(type) !== -1 &&
+				pack.dataset.styles.split(" ").indexOf(params.get("style")) !== -1;
+		});
+		var selected = type && type !== "*" ? packs.filter(function (pack) {
+			return (pack.dataset.types || "").split(" ").indexOf(type) !== -1 ||
+				(downloadPack && pack.getAttribute("src") === downloadPack);
+		}) : [];
+		// Composable templates normally get every pack. Only export a known set of dependencies.
+		if (!selected.length && !downloadPack) { return packs; }
+		return packs.filter(function (pack) { return selected.indexOf(pack) !== -1 || pack.dataset.types === "*"; });
+	};
+
 	// Use catalog text only. Custom messages and session settings stay out of page metadata.
 	SSO.describeDesign = function (def) {
 		var title = document.querySelector('meta[property="og:title"]');
@@ -284,12 +302,15 @@
 		["Cinzel Decorative", "Cinzel Decorative"]
 	];
 	var loadedFonts = {};
+	SSO.fontURL = function (name) {
+		return "https://fonts.googleapis.com/css2?family=" + encodeURIComponent(name).replace(/%20/g, "+") + ":wght@400;600;700;800&display=swap";
+	};
 	SSO.loadFont = function (name) {
-		if (!name || loadedFonts[name]) { return; }
+		if (!name || loadedFonts[name] || document.getElementById("sso-embedded-font")) { return; }
 		loadedFonts[name] = true;
 		var link = document.createElement("link");
 		link.rel = "stylesheet";
-		link.href = "https://fonts.googleapis.com/css2?family=" + encodeURIComponent(name).replace(/%20/g, "+") + ":wght@400;600;700;800&display=swap";
+		link.href = SSO.fontURL(name);
 		document.head.appendChild(link);
 	};
 	SSO.fontStack = function (name) {
@@ -722,7 +743,7 @@
 		image.style.objectFit = c.imagefit;
 		image.style.objectPosition = (c.imagex == null ? 50 : c.imagex) + "% " + c.imagey + "%";
 		image.onerror = function () { image.remove(); };
-		image.src = url;
+		image.src = c.embeddedPicture || url;
 		host.insertBefore(image, host.firstChild);
 		return image;
 	};

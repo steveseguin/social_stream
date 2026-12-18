@@ -1,6 +1,6 @@
 # Viewer Triggers
 
-Let viewers trigger sounds and GIFs, get chat replies, or send commands to your bot.
+Let viewers trigger sounds and GIFs, request rewards, get chat replies, or send commands to your bot.
 
 ## Play your first sound or GIF
 
@@ -16,7 +16,7 @@ If you opened Viewer Triggers directly, paste your session ID or an SSN link and
 
 ![Sound or GIF setup with starter previews and Test on stream.](images/chat-commands/page.png?v=d30589682947)
 
-Click **Browse sound library** to preview more sounds and add several at once. Open **My commands** to edit a sound, add a GIF link, or change the command name. **Add a command** brings you back to the three choices.
+Click **Browse sound library** to preview more sounds and add several at once. Open **My commands** to edit a sound, add a GIF link, or change the command name. **Add a command** brings you back to setup.
 
 ## Reply in the viewer's chat
 
@@ -27,6 +27,22 @@ To add or edit a reply on an existing command, open its row and edit **Chat repl
 ## Forward commands to your bot
 
 Choose **Forward to bot**, enter a command your bot knows and choose the chat where it listens. Click **Add forwarding command**. Enter another command for that chat, or open **My commands** and use **Paste a list** in the forwarding group. Forwarding alone does not need an OBS source.
+
+## Fulfill a reward yourself
+
+Use a manual reward for something you do on stream, like taking a viewer's challenge.
+
+1. Choose **Add a command > Manual reward**. Enter `!challenge`, set the price and click **Add reward**. Use zero for a free request. For a paid reward, enable **Points System** in SSN.
+2. Have a viewer type `!challenge Play the next round using only the keyboard.` SSN holds the points and saves the request, even if you restart.
+3. Click **Requests** at the top of Viewer Triggers. Choose **Complete** when you've done it, **Refund** to return the points, or **Dismiss** to decline a free request.
+
+![Setting up a 500-point challenge in Viewer Triggers.](images/chat-commands/manual-create.png?v=4f5576bb2cc1)
+
+![Two viewer requests with their messages, prices, expiry times and Complete and Refund buttons.](images/chat-commands/manual-requests.png?v=9bd695f0679b)
+
+Unfinished requests expire after 24 hours. SSN returns the original points automatically, including on the next startup if SSN was closed.
+
+To use an existing command, open it in **My commands** and switch on **Fulfill manually**. This pauses its automatic actions and group forwarding until you switch it off. Choose a name that no other reward or paid flow uses.
 
 ## Manage groups
 

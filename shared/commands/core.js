@@ -97,6 +97,7 @@
             name: own,
             on: pick('on') !== false,
             also: also,
+            manual: pick('manual') === true,
             label: text(pick('label'), 80),
             reply: text(pick('reply'), 500),
             sound: soundUrl ? { url: soundUrl, name: text(sound && typeof sound === 'object' ? sound.name : '', 80) } : null,

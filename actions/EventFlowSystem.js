@@ -4425,6 +4425,7 @@ class EventFlowSystem {
 							result.modified = true;
 						} else {
 							if (charge) pointRedemptions.set(reward.id, charge);
+							if (typeof window !== 'undefined' && window.ssnCommands?.markSpent) window.ssnCommands.markSpent(message);
 							if (typeof window !== 'undefined' && typeof window.requestPointsLeaderboardBroadcast === 'function') window.requestPointsLeaderboardBroadcast('action-spend', { immediate: true });
 						}
 					}

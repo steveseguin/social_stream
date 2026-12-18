@@ -3,23 +3,12 @@
  * When redistributing, retain the copyright, license and warranty notices. Mark and date modifications.
  */
 (function (showOverlay) {
-	var params = new URLSearchParams(location.search);
 	var root = document.getElementById("sso-root");
+	var params = new URLSearchParams(root.dataset.settings || location.search);
 	var type = params.get("t") || "";
-	var packs = Array.prototype.slice.call(document.getElementById("overlay-packs").content.querySelectorAll("script"));
-	packs = packs.filter(function (pack) {
-		if (!pack.dataset.styles || type === "*") return true;
-		return (pack.dataset.types || "").split(" ").indexOf(type) !== -1 &&
-			pack.dataset.styles.split(" ").indexOf(params.get("style")) !== -1;
-	});
-	var selected = type && type !== "*" ? packs.filter(function (pack) {
-		return (pack.dataset.types || "").split(" ").indexOf(type) !== -1;
-	}) : [];
-	// Standalone worlds and celebrations need only their own pack (or packs: a kit and its theme files) and the two
-	// shared engines. Composable templates can use backgrounds from any pack.
-	if (selected.length) {
-		packs = packs.filter(function (pack) { return selected.indexOf(pack) !== -1 || pack.dataset.types === "*"; });
-	}
+	// Downloaded HTML already has its scripts in order and has no URL query string.
+	if (root.dataset.settings) { showOverlay(params, root, type); return; }
+	var packs = SSO.viewerPacks(document.getElementById("overlay-packs"), params);
 	var remaining = packs.length;
 	packs.forEach(function (pack) {
 		var script = document.createElement("script");
@@ -32,7 +21,8 @@
 	});
 })(function (params, root, type) {
 	var def = SSO.get(type);
-	var cfg = def && SSO.readConfig(def);
+	var cfg = def && SSO.readConfig(def, root.dataset.settings);
+	if (cfg && root.dataset.picture) { cfg.embeddedPicture = root.dataset.picture; }
 	var trigger = def && SSO.alertFor(def, cfg);
 
 	// The alert box owns the session and plays this viewer through its existing hosted-moment channel.

@@ -55,6 +55,8 @@ document.addEventListener("DOMContentLoaded", function () {
 	document.querySelector(".studio-skip").addEventListener("click", function (event) { event.preventDefault(); $("form").focus(); });
 	// A still picture (channel art) is downloaded as PNG files; it has no OBS link, size or events.
 	var still = def.still || null;
+	var downloadPack = document.querySelector('script[data-download~="' + def.id + '"]');
+	var downloadButton = $("downloadOverlay");
 	// strip: on a phone, panels are shown in one row at a size that can be read; the row is swiped sideways.
 	var strip = false, stillCount = 0;
 	function narrow() { return window.innerWidth <= 860; }
@@ -803,6 +805,10 @@ document.addEventListener("DOMContentLoaded", function () {
 		liveLink = link;
 		$("url").value = shownLink = hideSession(link);
 		$("open").href = link;
+		if (downloadPack) {
+			downloadButton.hidden = !canDownload(settings);
+			downloadButton.parentNode.classList.toggle("downloadable", !downloadButton.hidden);
+		}
 		var liveAlert = trigger && (cfg.session || "").trim();
 		if (def.alertTrigger) $("open").textContent = liveAlert ? "Open live alert" : "Open";
 		var alertHint = "";
@@ -992,6 +998,95 @@ document.addEventListener("DOMContentLoaded", function () {
 		if (!event.clipboardData || shownLink === liveLink || $("url").value !== shownLink) { return; }
 		event.clipboardData.setData("text/plain", liveLink);
 		event.preventDefault();
+	});
+
+	// ---------- single-file OBS browser sources ----------
+	function canDownload(settings) {
+		return downloadPack && location.protocol !== "file:" && !still && !def.libs && !def.alertTrigger &&
+			!ssnSession && !extra.has("css") && !extra.has("b64css") && !extra.has("cssb64") &&
+			!settings.ssnsfx && !settings.ssnmusic && !settings.ssnambience &&
+			settings.picture !== "custom" && settings.style !== "peelclub";
+	}
+	async function resource(url, font) {
+		var response = await fetch(url, { mode: font ? "cors" : "same-origin", credentials: "omit", referrerPolicy: "no-referrer", redirect: "error" });
+		if (!response.ok) { throw new Error("Could not load " + url); }
+		return response;
+	}
+	async function dataURL(url, font) {
+		var response = await resource(url, font);
+		var blob = await response.blob();
+		if (!blob.size || /text\/html/.test(blob.type)) { throw new Error("Missing asset"); }
+		return new Promise(function (resolve, reject) {
+			var reader = new FileReader();
+			reader.onload = function () { resolve(reader.result); };
+			reader.onerror = reject;
+			reader.readAsDataURL(blob);
+		});
+	}
+	async function embedFont(doc, name) {
+		var css = await resource(SSO.fontURL(name), true);
+		var sheet = new CSSStyleSheet();
+		sheet.replaceSync(await css.text());
+		var files = {};
+		// Keep each weight and character range, sharing the download when they use the same font.
+		var faces = await Promise.all(Array.from(sheet.cssRules).map(async function (rule) {
+			var face = rule.style;
+			var src = face.getPropertyValue("src").match(/url\(["']?(https:\/\/fonts\.gstatic\.com\/[^"')]+)["']?\)/);
+			if (!src) { throw new Error("Missing font file"); }
+			if (!files[src[1]]) { files[src[1]] = dataURL(src[1], true); }
+			face.setProperty("src", 'url("' + await files[src[1]] + '")');
+			return rule.cssText;
+		}));
+		if (!faces.length) { throw new Error("Missing font"); }
+		var style = doc.createElement("style");
+		style.id = "sso-embedded-font";
+		style.textContent = faces.join("\n");
+		doc.head.appendChild(style);
+	}
+	async function overlayFile(query) {
+		var settings = SSO.readConfig(def, query);
+		var viewer = await resource("view.html");
+		var doc = new DOMParser().parseFromString(await viewer.text(), "text/html");
+		var root = doc.getElementById("sso-root");
+		root.dataset.settings = query;
+		doc.querySelector('link[rel="icon"]').remove();
+		// Audio is optional and only silent configurations can be downloaded.
+		doc.querySelector('script[src^="../shared/overlay-audio.js"]').remove();
+		var template = doc.getElementById("overlay-packs");
+		var main = downloadPack.getAttribute("src");
+		var packs = SSO.viewerPacks(template, new URLSearchParams(query), main);
+		if (!packs.some(function (pack) { return pack.getAttribute("src") === main; })) { throw new Error("Viewer version changed"); }
+		packs.forEach(function (pack) { template.before(pack); });
+		template.remove();
+		// Parse a fresh viewer, never the preview DOM, which can contain sample data and running animations.
+		var pending = Array.from(doc.querySelectorAll("script[src]")).map(async function (script) {
+			var file = await resource(script.getAttribute("src"));
+			var code = await file.text();
+			if (!code || /^\s*</.test(code)) { throw new Error("Missing script"); }
+			script.removeAttribute("src");
+			script.textContent = code.replace(/<\/script/gi, "<\\/script");
+		});
+		if (settings.font) { pending.push(embedFont(doc, settings.font)); }
+		if (settings.picture && settings.strength) {
+			pending.push(dataURL("photos/" + settings.picture + ".webp").then(function (url) { root.dataset.picture = url; }));
+		}
+		await Promise.all(pending);
+		return new Blob(["<!DOCTYPE html>\n", doc.documentElement.outerHTML], { type: "text/html;charset=utf-8" });
+	}
+	downloadButton.addEventListener("click", async function () {
+		if (!canDownload(cfg) || downloadButton.disabled) { return; }
+		var size = currentSize();
+		downloadButton.disabled = true;
+		try {
+			var blob = await overlayFile(new URL(liveLink).search);
+			saveBlob(blob, "ssn-" + def.id + "-" + size.join("x") + ".html");
+			toast("In OBS, check Local file and select the downloaded HTML.");
+		} catch (error) {
+			console.warn("Overlay download failed", error);
+			toast("Could not download the overlay. Try again or use Copy link.");
+		} finally {
+			downloadButton.disabled = false;
+		}
 	});
 
 	// ---------- still pictures (channel art): downloads in place of an OBS link ----------

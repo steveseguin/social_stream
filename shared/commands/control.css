@@ -101,10 +101,18 @@ a {
 #browseSounds { margin-top:4px; }
 button[data-preview][aria-pressed="true"] { background:var(--soft); color:var(--accent); border-color:var(--accent); }
 #starters { padding:clamp(12px, 3vw, 24px); }
-#starterTabs { display:flex; gap:4px; margin:12px 0 16px; }
+#starterTabs { display:flex; flex-wrap:wrap; gap:4px; margin:12px 0 16px; }
 #starterTabs button { display:flex; align-items:center; justify-content:center; gap:6px; min-height:40px; font-weight:600; }
 #starterTabs button [aria-hidden] { font-size:17px; line-height:1; }
 #starterTabs [aria-selected="true"] { background:var(--soft); color:var(--accent); border-color:var(--accent); }
+@media (max-width:740px) {
+	#starterTabs.manual { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+#starterManual label:first-child { width:16em; max-width:100%; }
+#starterManual label:nth-child(2) { flex:none; min-width:0; width:10em; }
+#starterManual input { width:100%; }
+#manualSetup .hint { margin:10px 0 0; }
+#requestJump { background:var(--soft); border-color:var(--accent); color:var(--accent); font-weight:600; }
 .setupSteps { margin:0; padding-inline-start:24px; }
 .setupSteps > li { padding:4px 0 8px 3px; }
 .setupSteps > li:last-child { padding-bottom:0; }
@@ -125,12 +133,17 @@ button[data-preview][aria-pressed="true"] { background:var(--soft); color:var(--
 #found .row { margin-bottom:8px; }
 @media (max-width:560px) {
 	header { flex-wrap:wrap; }
+	#requestJump { order:1; width:100%; }
+	#starterTabs.manual button { flex-direction:row; overflow-wrap:anywhere; }
 	#starterTabs button { flex:1; flex-direction:column; padding:6px 2px; font-size:13px; }
 	.starterRow { padding:8px 5px; gap:4px; }
 	.starterRow button { padding:6px; }
 	.starterForm { display:grid; }
 	.starterForm label:first-child, .starterForm label:nth-child(2) { width:auto; min-width:0; max-width:none; }
 	.starterForm button { justify-self:start; }
+	#starterManual { grid-template-columns:minmax(0,1fr) minmax(0,0.85fr); }
+	#starterManual label:first-child, #starterManual label:nth-child(2) { width:auto; }
+	#starterManual button { grid-column:1/-1; width:100%; }
 }
 p {
 	margin: 0;
@@ -402,6 +415,7 @@ summary {
 .fields > label {
 	font-size: 13px;
 }
+.manualChoice { grid-column:2; padding-block:4px; }
 .fields .inline {
 	display: flex;
 	align-items: center;
@@ -414,6 +428,7 @@ summary {
 	max-width: 420px;
 }
 @media (max-width: 560px) {
+	.manualChoice { grid-column:1; padding-top:10px; }
 	.fields {
 		grid-template-columns: 1fr;
 		gap: 2px 0;
@@ -538,6 +553,8 @@ label.chip {
 	font-size: 12px;
 	margin-left: 6px;
 }
+.item.manual .name { text-align:start; }
+.item.manual .does { margin-left:0; margin-inline-start:6px; }
 .item.off .name b {
 	color: var(--muted);
 	text-decoration: line-through;
@@ -546,6 +563,9 @@ label.chip {
 	color: var(--muted);
 	font-size: 12px;
 	white-space: nowrap;
+}
+@media (max-width:560px) {
+	.item.manual .does { display:block; margin:0; }
 }
 .edit {
 	padding: 4px 10px 12px;
@@ -560,6 +580,26 @@ label.chip {
 	display: none;
 }
 
+#manualBox:not([hidden]) ~ #recent { margin-top:14px; }
+#activityBox:focus-visible, #requestTitle:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+#manualBox > .bar { margin-bottom:10px; }
+#requestTitle { font-size:15px; color:var(--text); margin:0; }
+#requests { margin:0; padding:0; list-style:none; }
+#requests li { display:flex; gap:10px 16px; flex-wrap:wrap; align-items:center; padding:12px 0; border-top:1px solid var(--line); }
+#requests li:last-child { padding-bottom:0; }
+.requestBody { flex:1 1 18em; min-width:0; overflow-wrap:anywhere; }
+.requestBody > bdi { font-weight:600; }
+.requestBody strong { color:var(--accent); }
+.requestInfo { color:var(--muted); font-size:12px; margin-top:3px; }
+.requestInfo time { display:inline-block; }
+.requestText { margin-top:3px; }
+.requestButtons { display:flex; gap:8px; flex-wrap:wrap; }
+#requestStatus { color:var(--caution); margin:0 0 8px; }
+.activity .settled { color:var(--good); }
+@media (max-width:560px) {
+	.requestButtons { width:100%; }
+	.requestButtons button { flex:1; }
+}
 .activity {
 	margin: 0;
 	padding: 0;

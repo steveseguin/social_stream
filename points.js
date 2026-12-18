@@ -388,14 +388,15 @@ class PointsSystem {
         });
     }
 
-    async pointRedemption(username,type,amount,operationId,action,holdMs=45000) {
-        if(!Number.isSafeInteger(amount) || amount<=0 || !['reserve','refund','complete'].includes(action))throw new Error('Invalid redemption operation.');
+    async pointRedemption(username,type,amount,operationId,action,holdMs=45000,manual=null) {
+        // A free viewer request needs a receipt but never creates or writes a points account.
+        if(!Number.isSafeInteger(amount) || amount<0 || (!amount && !manual) || !['reserve','refund','complete'].includes(action))throw new Error('Invalid redemption operation.');
         if(action==='reserve' && (!Number.isFinite(holdMs) || holdMs<=0))throw new Error('Invalid redemption timeout.');
         const db=await this.ensureDB(), key=this.getUserKey(username,type), id='redemption:'+operationId;
         if(typeof operationId!=='string' || operationId.length>600)throw new Error('Invalid redemption ID.');
         return new Promise((resolve,reject)=>{
             const tx=db.transaction([this.storeName,'economyRecords'],'readwrite'),users=tx.objectStore(this.storeName),records=tx.objectStore('economyRecords');
-            const account=users.get(key),receipt=records.get(id);let ready=0,result,failure;
+            const account=users.get(key),receipt=records.get(id);let ready=0,result,failure,manualChanged=false;
             const apply=()=>{if(++ready!==2)return;try{
                 const user=account.result || this.createDefaultUserData(username,type),prior=receipt.result;
                 if(prior && (prior.userKey!==key || prior.amount!==amount))throw new Error('Redemption parameters changed.');
@@ -403,29 +404,59 @@ class PointsSystem {
                     if(prior){result={success:false,duplicate:true,message:'This redemption was already processed.'};return;}
                     if(user.points-user.pointsSpent<amount){result={success:false,available:user.points-user.pointsSpent,message:'Not enough points'};return;}
                     user.pointsSpent+=amount;user.pointsReserved=(user.pointsReserved||0)+amount;
-                    records.put({id:id,version:1,userKey:key,username:username,type:type,amount:amount,status:'pending',expiresAt:Date.now()+holdMs});
+                    const record={id:id,version:1,userKey:key,username:username,type:type,amount:amount,status:'pending',expiresAt:Date.now()+holdMs};
+                    if (manual) {
+                        record.manual=manual;
+                        manualChanged=true;
+                    }
+                    records.put(record);
                 }else{
                     if(!prior)throw new Error('Redemption receipt missing.');
                     if(prior.status!=='pending'){result={success:prior.status===(action==='refund'?'refunded':'completed'),duplicate:true};return;}
+                    if(manual && !prior.manual)throw new Error('Not a manual reward.');
+                    if (prior.manual) {
+                        // A late click must not beat the automatic refund after wake or restart.
+                        if (prior.expiresAt<=Date.now()) action='refund';
+                        delete prior.manual;
+                        manualChanged=true;
+                    }
                     user.pointsReserved=(user.pointsReserved||0)-amount;
                     if(action==='refund')user.pointsSpent-=amount;
                     prior.status=action==='refund'?'refunded':'completed';prior.completedAt=Date.now();records.put(prior);
                 }
                 if(user.pointsReserved<0 || !Number.isFinite(user.pointsSpent) || user.pointsSpent>Number.MAX_SAFE_INTEGER)throw new Error('Invalid redemption balance.');
-                user.revision=(user.revision||0)+1;users.put(user);result={success:true,spent:amount,remaining:user.points-user.pointsSpent};
+                if (amount) { user.revision=(user.revision||0)+1;users.put(user); }
+                result={success:true,spent:amount,remaining:user.points-user.pointsSpent};
+                if(manualChanged)result.action=action;
             }catch(error){failure=error;tx.abort();}};
             account.onsuccess=apply;receipt.onsuccess=apply;
-            tx.oncomplete=()=>{this.cache.delete(key);resolve(result);if(action==='reserve' && result.success)this.recoverPendingRedemptions().catch(error=>console.warn('Pending redemption recovery unavailable',error));};
+            tx.oncomplete=()=>{
+                if (manualChanged) this.manualRevision=(this.manualRevision||0)+1;
+                this.cache.delete(key);
+                resolve(result);
+                if(action==='reserve' && result.success)this.recoverPendingRedemptions().catch(error=>console.warn('Pending redemption recovery unavailable',error));
+            };
             tx.onabort=()=>{this.cache.delete(key);reject(failure||tx.error||new Error('Redemption write aborted'));};
         });
     }
 
-    async recoverPendingRedemptions() {
+    async pendingRedemptions(id) {
         const db=await this.ensureDB();
-        const pending=await new Promise((resolve,reject)=>{const tx=db.transaction('economyRecords','readonly'),req=tx.objectStore('economyRecords').getAll(IDBKeyRange.bound('redemption:','redemption:\uffff'));req.onsuccess=()=>resolve(req.result.filter(r=>r.status==='pending'));req.onerror=()=>reject(req.error);});
+        return new Promise((resolve,reject)=>{
+            const tx=db.transaction('economyRecords','readonly');
+            const req=tx.objectStore('economyRecords').getAll(id || IDBKeyRange.bound('redemption:','redemption:\uffff'));
+            req.onsuccess=()=>resolve(req.result.filter(r=>r.status==='pending'));
+            req.onerror=()=>reject(req.error);
+        });
+    }
+
+    async recoverPendingRedemptions() {
+        const pending=await this.pendingRedemptions();
+        // The startup scan already knows whether Viewer Triggers needs to read any receipts.
+        if (!this.manualRevision && pending.some(receipt=>receipt.manual)) this.manualRevision=1;
         let next=Infinity;
         for(const receipt of pending){
-            if(receipt.expiresAt<=Date.now())await this.pointRedemption(receipt.username,receipt.type,receipt.amount,receipt.id.slice(11),'refund');
+            if(receipt.expiresAt<=Date.now())await this.pointRedemption(receipt.username,receipt.type,receipt.amount,receipt.id.slice(11),'refund',undefined,receipt.manual);
             else next=Math.min(next,receipt.expiresAt);
         }
         if(this.redemptionRecoveryTimer)clearTimeout(this.redemptionRecoveryTimer);
@@ -628,8 +659,11 @@ class PointsSystem {
             if (!record || typeof record.id !== 'string' || records.has(record.id) || !/^(giveaway:|summary:|archive:|operation:|redemption:|migration$)/.test(record.id)) throw new Error('Invalid economy record in backup.');
             records.add(record.id);
             if(record.id.startsWith('redemption:') && record.status==='pending'){
-                if(!Number.isFinite(record.amount) || record.amount<=0 || !Number.isFinite(record.expiresAt))throw new Error('Invalid pending redemption.');
-                reserved.set(record.userKey,(reserved.get(record.userKey)||0)+record.amount);
+                if(record.manual && (typeof record.manual.name!=='string' || typeof record.manual.text!=='string' ||
+                    typeof record.username!=='string' || typeof record.type!=='string' || record.userKey!==this.getUserKey(record.username,record.type) ||
+                    !Number.isSafeInteger(record.amount) || !record.id.startsWith('redemption:command-') || record.id.length>611))throw new Error('Invalid viewer request.');
+                if(!Number.isFinite(record.amount) || record.amount<0 || (!record.amount && !record.manual) || !Number.isFinite(record.expiresAt))throw new Error('Invalid pending redemption.');
+                if(record.amount)reserved.set(record.userKey,(reserved.get(record.userKey)||0)+record.amount);
             }
             if (record.id.startsWith('giveaway:') || record.id.startsWith('archive:')) {
                 if (!record.config || !Array.isArray(record.entries) || !Array.isArray(record.winners) || !Array.isArray(record.won) || !record.roundId || !record.session ||
@@ -685,6 +719,7 @@ class PointsSystem {
             tx.oncomplete=()=>{
                 this.cache.clear();
                 this.migrationComplete=true;
+                this.manualRevision=(this.manualRevision||0)+1;
                 this.recoverPendingRedemptions().catch(error=>console.warn('Restored redemption recovery failed',error));
                 resolve({success:true,users:data.users.length,sessions:Array.from(new Set(data.economyRecords.filter(r=>r.id.startsWith('giveaway:')).map(r=>r.session)))});
             };

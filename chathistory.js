@@ -312,6 +312,7 @@ function loadUnlimitedDBSetting() {
                         finish(false);
                         return;
                     }
+                    historyOptions.labels = response.settings.translation?.miscellaneous;
                     finish(isHistorySettingEnabled(response.settings.unlimitedDB));
                 });
             } catch (error) {
@@ -334,7 +335,8 @@ function loadUnlimitedDBSetting() {
                     readFromRuntime();
                     return;
                 }
-                finish(isHistorySettingEnabled(result.settings && result.settings.unlimitedDB));
+                historyOptions.labels = result.settings?.translation?.miscellaneous;
+                finish(isHistorySettingEnabled(result.settings?.unlimitedDB));
             });
         } catch (error) {
             readFromRuntime();
@@ -1070,7 +1072,7 @@ function requestHistoryClear() {
 }
 
 async function clearSavedHistory() {
-    const noteHint = document.getElementById('history-notes')?.title ? '\n' + HistoryActions.text('keep') : '';
+    const noteHint = document.getElementById('history-notes') ? '\n' + HistoryActions.text('keep') : '';
     if (!window.confirm('Permanently delete all saved message history? This also resets first-time chatter and last-activity history.' + noteHint)) {
         return;
     }
@@ -1170,7 +1172,8 @@ const databaseReady = snapshotMode
     })
     : initDatabase();
 
-Promise.all([databaseReady, loadUnlimitedDBSetting()])
+const settingsReady = loadUnlimitedDBSetting();
+Promise.all([databaseReady, settingsReady])
     .then(([result]) => {
         db = result;
         setDefaultExportDates();
@@ -1179,6 +1182,5 @@ Promise.all([databaseReady, loadUnlimitedDBSetting()])
     .catch(error => console.error('Error initializing app:', error));
 
 if (window.HistoryActions) {
-    if (snapshotMode) snapshotReady.then(() => HistoryActions.mount(historyOptions)).catch(() => {});
-    else HistoryActions.mount();
+    settingsReady.then(() => HistoryActions.mount(historyOptions)).catch(() => {});
 }

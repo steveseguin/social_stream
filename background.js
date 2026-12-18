@@ -21887,72 +21887,46 @@ function decodeAndCleanHtml(input, spaces = false) {
 
 var store = [];
 
-var MidiInit = false;
+const midiHotkeyInputs = new WeakSet();
 
-try {
-	function setupMIDI(MidiInput = false) {
-		// setting up MIDI hotkey support.
-		var midiChannel = 1;
-		if (MidiInput) {
-			MidiInput.addListener("controlchange", function (e) {
-				midiHotkeysCommand(e.controller.number, e.rawValue);
-			});
+function setupMIDI(input) {
+	if (!input || input.type !== "input" || midiHotkeyInputs.has(input)) return;
+	midiHotkeyInputs.add(input);
 
-			MidiInput.addListener("noteon", function (e) {
-				var note = e.note.name + e.note.octave;
-				var velocity = e.velocity || false;
-				midiHotkeysNote(note, velocity);
-			});
-		} else {
-			for (var i = 0; i < WebMidi.inputs.length; i++) {
-				MidiInput = WebMidi.inputs[i];
-
-				MidiInput.addListener("controlchange", function (e) {
-					if (settings.midi && isExtensionOn) {
-						midiHotkeysCommand(e.controller.number, e.rawValue);
-					}
-				});
-
-				MidiInput.addListener("noteon", function (e) {
-					if (settings.midi && isExtensionOn) {
-						var note = e.note.name + e.note.octave;
-						var velocity = e.velocity || false;
-						midiHotkeysNote(note, velocity);
-					}
-				});
-			}
+	input.addListener("controlchange", function (e) {
+		if (settings.midi && isExtensionOn) {
+			midiHotkeysCommand(e.controller.number, e.rawValue);
 		}
-	}
+	});
 
-	function toggleMidi() {
-		if (!("midi" in settings)) {
-			return;
+	input.addListener("noteon", function (e) {
+		if (settings.midi && isExtensionOn) {
+			var note = e.note.name + e.note.octave;
+			var velocity = e.velocity || false;
+			midiHotkeysNote(note, velocity);
 		}
+	});
+}
+
+function onMidiHotkeyConnected(e) {
+	setupMIDI(e.port);
+}
+
+async function toggleMidi() {
+	if (!("midi" in settings)) return;
+	try {
 		if (settings.midi) {
-			if (MidiInit === false) {
-				MidiInit = true;
-
-				WebMidi.enable().then(() => {
-					setupMIDI();
-					WebMidi.addListener("connected", function (e) {
-						setupMIDI(e.target._midiInput);
-					});
-					WebMidi.addListener("disconnected", function (e) {});
-					// Your MIDI outputs are now ready for triggering
-				});
-			} else {
-				try {
-					WebMidi.enable();
-				} catch (e) {}
+			await WebMidi.enable();
+			WebMidi.inputs.forEach(setupMIDI);
+			if (!WebMidi.hasListener("connected", onMidiHotkeyConnected)) {
+				WebMidi.addListener("connected", onMidiHotkeyConnected);
 			}
-		} else if (MidiInit) {
-			try {
-				WebMidi.disable();
-			} catch (e) {}
+		} else if (WebMidi.hasListener("connected", onMidiHotkeyConnected)) {
+			await WebMidi.disable();
 		}
+	} catch (e) {
+		console.warn("[MIDI] Could not update hotkeys:", e);
 	}
-} catch (e) {
-	log(e);
 }
 
 function getMidiOutputChannels(channel = false) {

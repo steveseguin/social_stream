@@ -1,6 +1,7 @@
 // Local neural speech. Executable dependencies are packaged; remote requests are model data only.
 import { ort as gpuRuntime, env, AutoTokenizer, phonemize, phonemizeKokoro } from '../../thirdparty/neural-tts/runtime.js';
 import '../utils/hostedAssets.js';
+import '../ai/kokoroAssetCatalog.js';
 import { splitText, chunksToWav, groupSentences } from './pcm.js';
 
 let ort, cpuRuntime, cpuThreads = 1;
@@ -12,7 +13,8 @@ env.backends.onnx.wasm.numThreads = 1;
 env.backends.onnx.wasm.wasmPaths = speechAssets;
 env.allowLocalModels = false;
 const kokoroRevision = '1939ad2a8e416c0acfeecc08a694d14ef25f2231';
-const kokoroModel = 'onnx-community/Kokoro-82M-v1.0-ONNX';
+const kokoroAssets = self.SSNKokoroAssets;
+const kokoroModel = kokoroAssets.modelId;
 const kokoroBase = 'https://huggingface.co/' + kokoroModel + '/resolve/' + kokoroRevision + '/';
 let session, tokenizer, modelKey, device, dtype, kittenConfig, activeRequest, warmedLanguage;
 const voices = new Map();
@@ -20,21 +22,35 @@ let reportProgress;
 let languageModule, languageResult, kittenDictionary;
 
 async function loadKokoroTokenizer() {
-    // Transformers first probes tokenizer_config.json on "main" even when
-    // the two actual files are pinned. Use the cached revision for that
-    // probe too, so a local dock can restart without a network connection.
-    const template = env.remotePathTemplate;
+    const host = env.remoteHost;
+    const fetchFile = env.fetch;
     try {
-        if (self.location.protocol === 'file:') env.remotePathTemplate = '{model}/resolve/' + kokoroRevision + '/';
-        return await AutoTokenizer.from_pretrained(kokoroModel, { revision: kokoroRevision });
+        env.remoteHost = kokoroAssets.getRemoteHost();
+        // Existing offline installations can still have the pinned tokenizer.
+        env.fetch = async function(url, options) {
+            if (String(url).startsWith(kokoroAssets.getResolveBase())) {
+                try {
+                    const saved = await caches.match(kokoroBase + String(url).split('/').pop());
+                    if (saved) return saved;
+                } catch (_) {}
+            }
+            return fetchFile(url, options);
+        };
+        return await AutoTokenizer.from_pretrained(kokoroModel);
     } catch (error) {
-        if (self.location.protocol === 'file:' && error.message === 'Failed to fetch') {
-            throw new Error('Kokoro needs a download. Connect to the internet and play this voice again.');
-        }
+        if (error.message === 'Failed to fetch') throw new Error('Kokoro tokenizer download failed. Check your connection and try again.');
         throw error;
     } finally {
-        env.remotePathTemplate = template;
+        env.fetch = fetchFile;
+        env.remoteHost = host;
     }
+}
+
+async function loadKokoroVoice(voice, progress) {
+    const url = kokoroAssets.getVoiceUrl(voice, null, new URL('../../thirdparty/neural-tts/', import.meta.url));
+    const bytes = await asset(url, progress, null, kokoroBase + 'voices/' + voice + '.bin');
+    if (bytes.byteLength !== 522240) throw new Error('Invalid Kokoro voice data');
+    return bytes;
 }
 
 async function runtime(file) {
@@ -636,8 +652,9 @@ async function initialize(options, progress, recovery) {
             throw new Error('This GPU cannot use FP16. Choose Automatic or Full quality.');
         }
         const load = async () => {
-            const name = dtype === 'fp32' ? 'model.onnx' : dtype === 'fp16' ? 'model_fp16.onnx' : 'model_quantized.onnx';
-            const weights = loading => asset(kokoroBase + 'onnx/' + name, reportProgress, loading);
+            // Keep the old URL as a cache key for previously downloaded models.
+            const previous = kokoroBase + kokoroAssets.getModelFile(dtype);
+            const weights = loading => asset(kokoroAssets.getModelUrl(dtype), reportProgress, loading, previous);
             const [backend, bytes] = await Promise.all([
                 inferenceRuntime(device === 'webgpu', true),
                 device === 'wasm' && activeRequest.nativeCpu ? { digest: kokoroDigests[dtype], load: weights } : weights()
@@ -669,7 +686,7 @@ async function initialize(options, progress, recovery) {
         const voice = options.voice || 'af_aoede';
         const [graph, encoder, style] = await Promise.allSettled([
             openGraph(), tokenizer || loadKokoroTokenizer(),
-            kokoroVoice.test(voice) ? asset(kokoroBase + 'voices/' + voice + '.bin', progress) : null
+            kokoroVoice.test(voice) ? loadKokoroVoice(voice, progress) : null
         ]);
         if (graph.status === 'rejected') throw graph.reason;
         if (encoder.status === 'rejected' || style.status === 'rejected') {
@@ -845,7 +862,7 @@ async function synthesize(text, options, progress, emit) {
         const encoded = tokenizer(phonemes, { truncation: false }).input_ids;
         if (encoded.dims[encoded.dims.length - 1] > 510) return false;
         const ids = new ort.Tensor('int64', encoded.data, encoded.dims);
-        if (!voices.has(voice)) voices.set(voice, new Float32Array(await asset(kokoroBase + 'voices/' + voice + '.bin', progress)));
+        if (!voices.has(voice)) voices.set(voice, new Float32Array(await loadKokoroVoice(voice, progress)));
         const offset = 256 * Math.min(Math.max(encoded.dims[1] - 2, 0), 509);
         const style = voices.get(voice).slice(offset, offset + 256);
         feeds = { input_ids: ids, style: new ort.Tensor('float32', style, [1, 256]), speed: new ort.Tensor('float32', [options.speed], [1]) };
@@ -904,7 +921,7 @@ self.onmessage = async function(event) {
             if (options.engine === 'kokoro') {
                 const voice = options.voice || 'af_aoede';
                 if (/^[a-z][fm]_[a-z]+$/.test(voice) && !voices.has(voice)) {
-                    voices.set(voice, new Float32Array(await asset(kokoroBase + 'voices/' + voice + '.bin', progress)));
+                    voices.set(voice, new Float32Array(await loadKokoroVoice(voice, progress)));
                 }
             } else if (options.engine === 'kitten') {
                 const voice = kittenConfig.config.voice_aliases[options.voice] || options.voice;

@@ -39,7 +39,7 @@
 #ha-editor .ha-list button { width: 100%; display: flex; justify-content: space-between; align-items: center; border: none; border-bottom: 1px solid var(--line); padding: 9px; font-size: 18px; }
 #ha-editor .ha-list button:hover { background: var(--panel); }
 #ha-editor footer:empty { padding: 8px; }
-.ha-toast { position: fixed; z-index: 6; width: fit-content; margin: auto; inset-inline: 8px; bottom: 16px; background: var(--ink,#202933); color: var(--field,white); padding: 8px 14px; }
+.ha-toast { pointer-events: none; position: fixed; z-index: 4; width: fit-content; margin: auto; inset-inline: 8px; bottom: 16px; background: var(--ink,#202933); color: var(--field,white); padding: 8px 14px; }
 @media (max-width: 720px) {
     #search-container.ha-enabled { column-gap: 6px; }
     #history-notes { padding: 0 9px; }
