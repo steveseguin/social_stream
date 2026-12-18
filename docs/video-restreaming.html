@@ -110,7 +110,7 @@
 
             <section class="guide-card">
                 <h2 id="obs-input">Send video directly from OBS</h2>
-                <p>Choose this route if you want OBS to send one stream to SSN on the same computer. SSN handles the uploads, including YouTube if you add it.</p>
+                <p>On the same computer, SSN handles one upload per destination. To send just one stream from home, <a href="self-host-multistream.html">run SSN on a server</a>.</p>
                 <div class="guide-step-layout">
                     <div>
                         <ol>
@@ -118,6 +118,7 @@
                             <li>In OBS, choose <strong>Custom...</strong> under <strong>Settings &gt; Stream</strong>. Use <strong>Copy server URL</strong> and <strong>Copy stream key</strong> in SSN to fill in the matching OBS fields.</li>
                             <li>Use H.264 video and AAC audio. Click <strong>Start Streaming</strong> in OBS.</li>
                             <li>Look for <strong>Receiving video</strong> in SSN, then <a href="#destinations">add your destinations</a>.</li>
+                            <li>You can also <a href="self-host-multistream.html#automatic">start selected channels when OBS connects</a> under <strong>RTMP input settings</strong>.</li>
                         </ol>
                     </div>
                     <figure class="guide-shot">

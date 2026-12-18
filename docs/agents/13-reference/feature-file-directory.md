@@ -83,6 +83,7 @@ The remote camera link generator and Auto Mixer address camera/video layouts. Th
 
 - **Pages** `vdo.html`, `automix.html`, `obs-control-dock.html`, `obs-websocket-test.html`.
 - **Guides** [OBS quick start](../../obs-quick-start.html), [OBS Studio](../../obs-studio-guide.html), [Multistream video with the standalone app](../../video-restreaming.html), [Multistream alerts and AI checks](../../multistream-alerts.html), [OBS troubleshooting](../../obs-troubleshooting.html), [OBS Control Dock](../../obs-control-dock-guide.html), [VDO.Ninja native app](../../vdo-native-social-stream-guide.html), [Incoming bitrate and video stats](../../video-stats-bitrate.html), [Meld Studio](../../meld-guide.html).
+- **Self-hosted Multistream** [Server setup, private OBS tunnel, bandwidth estimate and automatic starts](../../self-host-multistream.html).
 
 ### Events, effects, stickers, credits and tickers
 
