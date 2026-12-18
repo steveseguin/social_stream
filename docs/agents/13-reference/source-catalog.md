@@ -166,6 +166,7 @@ Find the name shown in [Supported sites](../../supported-sites.html). The setup 
 | YouTube Static Comments | manual | [static/youtube_static.js](../../../sources/static/youtube_static.js) |  |
 | Zap.stream | standard | [zapstream.js](../../../sources/zapstream.js) |  |
 | Zoom | standard | [zoom.js](../../../sources/zoom.js) |  |
+| Zylfr | popout | [zylfr.js](../../../sources/zylfr.js) |  |
 
 ## Capture and connection files
 
