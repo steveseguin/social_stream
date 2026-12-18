@@ -13159,7 +13159,7 @@ details.wrapper[open] > .collapsible-text {
 								<div class="isolate">
 									<div class="viewer-count-order" data-viewer-count-order data-search-row data-search-label="Viewer count order" data-keywords="viewer count platform source order sort reorder arrange drag icons"></div>
 								</div>
-								<div class="textInputContainer">
+								<div class="textInputContainer" style="width: 100%;">
 									<select class="textInput" id="hype-display-style" data-optionparam4="style">
 										<optgroup label="Original styles">
 										<option value="default">Default</option>
@@ -13191,30 +13191,50 @@ details.wrapper[open] > .collapsible-text {
 									</select>
 									<label for="hype-display-style" data-translate="display-style">Display Style</label>
 								</div>
-								<img id="hype-style-preview" class="popup-style-preview" src="themes/previews/viewers/default.webp" width="300" height="72" loading="lazy" alt="Example viewer and chatter counts">
+								<iframe id="hype-style-preview" class="popup-style-preview" title="Example counts" width="300" height="112" tabindex="-1"></iframe>
 								<details class="popup-subsection">
 									<summary>🎨 Layout and appearance</summary>
-									<div class="textInputContainer">
-										<select class="textInput" id="hype-layout" data-optionparam4="viewerlayout">
-											<option value="">Style default</option>
-											<option value="fit">Shrink to fit</option>
-											<option value="wrap">Wrap into rows</option>
-											<option value="grid">Grid</option>
-											<option value="vertical">Vertical list</option>
-											<option value="ticker">Scroll when needed</option>
-											<option value="rotate">Rotate one at a time</option>
-											<option value="fixed">Keep chosen size</option>
-										</select>
-										<label for="hype-layout">Layout</label>
+									<div class="popup-toggle-row" title="Hide the eye beside viewer counts in styles that use it." data-keywords="viewer count eye symbol eyeball">
+										<label class="switch"><input type="checkbox" id="hype-hide-eye" data-param4="hideviewereye" /><span class="slider round"></span></label>
+										<label for="hype-hide-eye">Hide eye icon</label>
 									</div>
-									<div class="textInputContainer">
-										<select class="textInput" id="hype-spacing" data-optionparam4="viewerspacing">
-											<option value="">Style default</option>
-											<option value="tight">Tight</option>
-											<option value="normal">Normal</option>
-											<option value="airy">Airy</option>
-										</select>
-										<label for="hype-spacing">Platform spacing</label>
+									<div class="popup-field-row">
+										<div class="textInputContainer">
+											<input class="textInput" title="Count text size" data-keywords="viewer count text size font" id="hype-text-size" type="number" min="8" max="128" placeholder="Default" data-textparam4="viewertextsize" />
+											<label for="hype-text-size">Text size (px)</label>
+										</div>
+										<div class="textInputContainer">
+											<input class="textInput" title="Platform icon size" data-keywords="platform icon size logo" id="hype-icon-size" type="number" min="8" max="128" placeholder="Default" data-textparam4="viewericonsize" />
+											<label for="hype-icon-size">Icon size (px)</label>
+										</div>
+										<div class="textInputContainer" title="Space between the platform icon and its count. Clear to use the style default." data-keywords="viewer count number spacing logo">
+											<input class="textInput" id="hype-icon-gap" type="number" min="0" max="128" placeholder="Default" data-textparam4="viewericongap" />
+											<label for="hype-icon-gap">Icon gap (px)</label>
+										</div>
+									</div>
+									<div class="popup-field-row">
+										<div class="textInputContainer">
+											<select class="textInput" id="hype-layout" data-optionparam4="viewerlayout">
+												<option value="">Style default</option>
+												<option value="fit">Shrink to fit</option>
+												<option value="wrap">Wrap into rows</option>
+												<option value="grid">Grid</option>
+												<option value="vertical">Vertical list</option>
+												<option value="ticker">Scroll when needed</option>
+												<option value="rotate">Rotate one at a time</option>
+												<option value="fixed">Keep chosen size</option>
+											</select>
+											<label for="hype-layout">Layout</label>
+										</div>
+										<div class="textInputContainer">
+											<select class="textInput" id="hype-spacing" data-optionparam4="viewerspacing" title="For original styles, choose a layout to set the space between platforms.">
+												<option value="">Style default</option>
+												<option value="tight">Tight</option>
+												<option value="normal">Normal</option>
+												<option value="airy">Airy</option>
+											</select>
+											<label for="hype-spacing">Platform spacing</label>
+										</div>
 									</div>
 									<div class="colorInputRow">
 										<div class="textInputContainer">
@@ -13223,25 +13243,27 @@ details.wrapper[open] > .collapsible-text {
 										</div>
 										<input type="color" class="colorPicker" id="hype-accent-palette" data-color="hype-accent" value="#79d9ff" aria-label="Choose viewer style accent color" />
 									</div>
-									<div class="textInputContainer">
-										<select class="textInput" id="hype-columns" data-optionparam4="viewercolumns">
-											<option value="" data-translate="tts-neural-automatic">Automatic</option>
-											<option value="2">2</option>
-											<option value="3">3</option>
-											<option value="4">4</option>
-											<option value="6">6</option>
-										</select>
-										<label for="hype-columns">Grid columns</label>
+									<div class="popup-field-row">
+										<div class="textInputContainer">
+											<select class="textInput" id="hype-columns" data-optionparam4="viewercolumns">
+												<option value="" data-translate="tts-neural-automatic">Automatic</option>
+												<option value="2">2</option>
+												<option value="3">3</option>
+												<option value="4">4</option>
+												<option value="6">6</option>
+											</select>
+											<label for="hype-columns">Grid columns</label>
+										</div>
+										<div class="textInputContainer">
+											<select class="textInput" id="hype-motion" data-optionparam4="viewermotion">
+												<option value="">Normal</option>
+												<option value="slow">Slow</option>
+												<option value="fast">Fast</option>
+											</select>
+											<label for="hype-motion">Scroll / rotation speed</label>
+										</div>
 									</div>
-									<div class="textInputContainer">
-										<select class="textInput" id="hype-motion" data-optionparam4="viewermotion">
-											<option value="">Normal</option>
-											<option value="slow">Slow</option>
-											<option value="fast">Fast</option>
-										</select>
-										<label for="hype-motion">Scroll / rotation speed</label>
-									</div>
-									<p>New styles fit the OBS Browser Source area automatically. Use Scale multiplier below to set their maximum size. Spacing applies to new styles or a selected layout.</p>
+									<p>Clear a size or gap to use the style default. For smaller OBS sources, choose Shrink to fit.</p>
 								</details>
 								<div title="Set the top-right viewer count bar background color in topbar/dock style. Supports hex, rgba, and named colors.">
 									<label class="switch">

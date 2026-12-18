@@ -1,5 +1,10 @@
 {
   "innerHTML": {
+    "custom-word-filter": "사용자 지정 단어 필터",
+    "block-listed-words": "목록의 단어 차단",
+    "words-and-phrases": "단어 및 문구",
+    "match-disguised-spellings": "변형된 철자 감지",
+    "match-across-messages": "여러 메시지에 걸쳐 감지",
     "popup-hide-bot-messages": "봇 메시지 숨기기",
     "popup-hide-host-messages": "진행자 메시지 숨기기",
     "popup-unblock": "차단 해제",
@@ -2684,6 +2689,10 @@
     "popup-platform-badge-beside-alert-title": "알림 제목 옆에 플랫폼 배지 표시"
   },
   "titles": {
+    "block-matching-chat-across-social-stream-ninja-before-it-reaches-overlays-or-triggers-actions": "일치하는 메시지를 화면 표시와 작업 실행 전에 차단합니다.",
+    "also-match-spellings-such-as-sp4m-or-spam-for-spam": "spam의 변형인 sp4m이나 s.p.a.m도 감지합니다.",
+    "hold-short-messages-from-one-sender-in-one-chat-until-they-pause-for-three-seconds-block-the-pieces-if-together-they-spell-a-listed-word": "같은 채팅에서 한 사람의 짧은 메시지를 3초간 멈출 때까지 보류합니다. 합쳐서 목록의 단어가 되면 차단합니다.",
+    "kick-uses-whole-minutes-up-to-7-days": "Kick은 분 단위로 최대 7일입니다.",
     "only-show-messages-from-people-on-this-list-the-block-list-still-applies": "이 목록에 있는 사람의 메시지만 표시합니다. 차단 목록도 계속 적용됩니다.",
     "hide-messages-in-ssn-without-banning-anyone-on-the-platform": "플랫폼에서 사용자를 차단하지 않고 SSN에서 메시지를 숨깁니다.",
     "stop-capturing-tiktok-likes-and-like-totals-chat-stays-on": "TikTok 좋아요와 총 좋아요 수의 수집을 중지합니다. 채팅은 계속 수집합니다.",
@@ -3318,6 +3327,7 @@
     "only-reply-to-users-marked-as-members-by-their-source-including-summary-requests-if-moderators-only-is-also-on-users-must-be-both": "!summary 요청을 포함하여 소스에서 멤버로 표시된 사용자에게만 답변합니다. 관리자 전용 옵션도 켜져 있으면 사용자가 멤버이면서 관리자여야 합니다."
   },
   "placeholders": {
+    "one-word-or-phrase-per-line": "한 줄에 단어나 문구 하나",
     "find-by-name-or-source": "이름 또는 출처로 검색",
     "111111--rgba202020095": "#111111 / rgba(20,20,20,0.95)",
     "1921681505001": "192.168.1.50:5001",

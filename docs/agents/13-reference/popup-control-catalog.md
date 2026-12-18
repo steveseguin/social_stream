@@ -560,6 +560,7 @@ Multi-alert keys use `{n}` for the alert number. For example, `effect2media` set
 | `hidetwitch` | Hide Twitch messages (other sources allowed) | dock / param1 / dock • overlay / param2 / overlay |
 | `hideunknownavatar` | Hide unknown avatar placeholder image | dock / param1 / dock |
 | `hideViewerCountSources` | Hide viewer counts from these sources | dock / textsetting |
+| `hideviewereye` | Hide eye icon | hypemeter / param4 / hypemeter |
 | `hideviewerplatforms` | Hide per-platform viewer rows (keep total only) | meta / param24 / meta |
 | `hideyourlinks` | Blur full URLs | global / setting |
 | `highlightchanges` | Highlight score changes | scoreboard / param21 / scoreboard |
@@ -1185,12 +1186,15 @@ Multi-alert keys use `{n}` for the alert number. For example, `effect2media` set
 | `viewerbarbg` | Custom viewer bar background color / Viewer bar background color | dock / param1, textparam1 / dock • eventsdashboard / param17, textparam17 / eventsdashboard • hypemeter / param4, textparam4 / hypemeter |
 | `viewercolumns` | Grid columns | hypemeter / optionparam4 / hypemeter |
 | `viewerCountOrder` |  | dock / textsetting |
+| `viewericongap` | Icon gap (px) | hypemeter / textparam4 / hypemeter |
+| `viewericonsize` | Icon size (px) | hypemeter / textparam4 / hypemeter |
 | `viewerlayout` | Layout | hypemeter / optionparam4 / hypemeter |
 | `viewermilestone` | Viewer milestone interval | chatoverlaytemplate / textparam30 / chatoverlaytemplate |
 | `viewermotion` | Scroll / rotation speed | hypemeter / optionparam4 / hypemeter |
 | `viewers` | Show viewer updates | meta / param24 / meta |
 | `viewersonly` | Show only viewer counts | hypemeter / param4 / hypemeter |
 | `viewerspacing` | Platform spacing | hypemeter / optionparam4 / hypemeter |
+| `viewertextsize` | Text size (px) | hypemeter / textparam4 / hypemeter |
 | `viewonly` | View-only mode. (Can't chat, pin, or feature) | dock / param1 / dock |
 | `viplistusers` | VIPs | global / textsetting |
 | `viptts` | Only VIP marked users can have messages read | dock / param1 / dock |

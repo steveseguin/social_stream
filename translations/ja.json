@@ -1,5 +1,10 @@
 {
   "innerHTML": {
+    "custom-word-filter": "カスタム単語フィルター",
+    "block-listed-words": "リストの単語をブロック",
+    "words-and-phrases": "単語とフレーズ",
+    "match-disguised-spellings": "隠した表記も検出",
+    "match-across-messages": "複数のメッセージにまたがる一致を検出",
     "popup-hide-bot-messages": "ボットのメッセージを非表示",
     "popup-hide-host-messages": "配信者のメッセージを非表示",
     "popup-unblock": "ブロック解除",
@@ -2684,6 +2689,10 @@
     "popup-extension-loading": "🔌 拡張機能を読み込み中"
   },
   "titles": {
+    "block-matching-chat-across-social-stream-ninja-before-it-reaches-overlays-or-triggers-actions": "一致するメッセージを表示やアクション実行の前にブロックします。",
+    "also-match-spellings-such-as-sp4m-or-spam-for-spam": "spam の代わりに sp4m や s.p.a.m と書いた場合も検出します。",
+    "hold-short-messages-from-one-sender-in-one-chat-until-they-pause-for-three-seconds-block-the-pieces-if-together-they-spell-a-listed-word": "同じチャットで同じ人の短いメッセージを3秒間の間隔が空くまで保留します。合わせてリストの単語になればブロックします。",
+    "kick-uses-whole-minutes-up-to-7-days": "Kick は分単位で最長7日間です。",
     "only-show-messages-from-people-on-this-list-the-block-list-still-applies": "このリストに登録した人のメッセージだけを表示します。ブロックリストも引き続き適用されます。",
     "hide-messages-in-ssn-without-banning-anyone-on-the-platform": "プラットフォームでBANせずに、SSNでメッセージを非表示にします。",
     "stop-capturing-tiktok-likes-and-like-totals-chat-stays-on": "TikTokのいいねとその合計の取得を停止します。チャットの取得は続きます。",
@@ -3318,6 +3327,7 @@
     "counts-follows-only-1-each-labelled-followers-add-sub-or-donation-points-above-to-mix-them-in": "フォローのみをカウントし、1つずつ「フォロワー」として表示します。サブフォローや寄付ポイントを上に追加して混在させることができます。"
   },
   "placeholders": {
+    "one-word-or-phrase-per-line": "1行に1つの単語またはフレーズ",
     "find-by-name-or-source": "名前または配信元で検索",
     "111111--rgba202020095": "#111111 / rgba(20,20,20,0.95)",
     "1921681505001": "192.168.1.50:5001",

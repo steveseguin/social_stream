@@ -1,5 +1,10 @@
 {
   "innerHTML": {
+    "custom-word-filter": "Kohandatud sõnafilter",
+    "block-listed-words": "Blokeeri loetletud sõnad",
+    "words-and-phrases": "Sõnad ja fraasid",
+    "match-disguised-spellings": "Tuvasta varjatud kirjapilt",
+    "match-across-messages": "Otsi mitme sõnumi ulatuses",
     "popup-hide-bot-messages": "Peida bottide sõnumid",
     "popup-hide-host-messages": "Peida saatejuhtide sõnumid",
     "popup-unblock": "Tühista blokeering",
@@ -2684,6 +2689,10 @@
     "popup-platform-badge-beside-alert-title": "Paiguta platvormi märk teavituse pealkirja kõrvale"
   },
   "titles": {
+    "block-matching-chat-across-social-stream-ninja-before-it-reaches-overlays-or-triggers-actions": "Blokeeri vasted enne kuvamist või toimingute käivitamist.",
+    "also-match-spellings-such-as-sp4m-or-spam-for-spam": "Tuvasta ka sp4m või s.p.a.m sõnana spam.",
+    "hold-short-messages-from-one-sender-in-one-chat-until-they-pause-for-three-seconds-block-the-pieces-if-together-they-spell-a-listed-word": "Hoia sama inimese lühisõnumeid ühes vestluses kuni kolmesekundilise pausini. Blokeeri osad, kui need moodustavad loendis oleva sõna.",
+    "kick-uses-whole-minutes-up-to-7-days": "Kick kasutab täisminuteid, kuni 7 päeva.",
     "only-show-messages-from-people-on-this-list-the-block-list-still-applies": "Näita ainult selles loendis olevate inimeste sõnumeid. Blokeeringud kehtivad endiselt.",
     "hide-messages-in-ssn-without-banning-anyone-on-the-platform": "Peida sõnumid SSN-is kasutajat platvormil blokeerimata.",
     "stop-capturing-tiktok-likes-and-like-totals-chat-stays-on": "Lõpetab TikToki meeldimiste ja nende koguarvu kogumise. Vestlus jääb aktiivseks.",
@@ -3318,6 +3327,7 @@
     "counts-follows-only-1-each-labelled-followers-add-sub-or-donation-points-above-to-mix-them-in": "Arvestab ainult jälgijaid, igaüks 1, märgistusega „järgijad”. Lisa ülalpool alam- või annetuspunkte, et neid omavahel segada."
   },
   "placeholders": {
+    "one-word-or-phrase-per-line": "Üks sõna või fraas rea kohta",
     "find-by-name-or-source": "Otsi nime või allika järgi",
     "111111--rgba202020095": "#111111 / rgba(20,20,20,0.95)",
     "1921681505001": "192.168.1.50:5001",

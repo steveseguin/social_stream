@@ -1,5 +1,10 @@
 {
   "innerHTML": {
+    "custom-word-filter": "自定义词语过滤",
+    "block-listed-words": "屏蔽列表中的词语",
+    "words-and-phrases": "词语和短语",
+    "match-disguised-spellings": "匹配伪装拼写",
+    "match-across-messages": "跨消息匹配",
     "popup-hide-bot-messages": "隐藏机器人消息",
     "popup-hide-host-messages": "隐藏主播消息",
     "popup-unblock": "取消屏蔽",
@@ -2685,6 +2690,10 @@
     "popup-platform-badge-beside-alert-title": "将平台徽章放在提醒标题旁"
   },
   "titles": {
+    "block-matching-chat-across-social-stream-ninja-before-it-reaches-overlays-or-triggers-actions": "在显示或触发操作前屏蔽匹配的消息。",
+    "also-match-spellings-such-as-sp4m-or-spam-for-spam": "也将 sp4m 或 s.p.a.m 识别为 spam。",
+    "hold-short-messages-from-one-sender-in-one-chat-until-they-pause-for-three-seconds-block-the-pieces-if-together-they-spell-a-listed-word": "暂存同一聊天中同一人的短消息，直到停顿三秒。如果拼成列表中的词，就屏蔽这些片段。",
+    "kick-uses-whole-minutes-up-to-7-days": "Kick 使用整分钟，最多 7 天。",
     "only-show-messages-from-people-on-this-list-the-block-list-still-applies": "仅显示此列表中用户的消息。屏蔽列表仍然有效。",
     "hide-messages-in-ssn-without-banning-anyone-on-the-platform": "仅在 SSN 中隐藏消息，不会在平台上封禁用户。",
     "stop-capturing-tiktok-likes-and-like-totals-chat-stays-on": "停止采集 TikTok 点赞和点赞总数。聊天仍然开启。",
@@ -3319,6 +3328,7 @@
     "counts-follows-only-1-each-labelled-followers-add-sub-or-donation-points-above-to-mix-them-in": "仅计数跟随者，每个 1，标记为“跟随者”。在上面添加子点或捐赠点以将它们混合在一起。"
   },
   "placeholders": {
+    "one-word-or-phrase-per-line": "每行一个词或短语",
     "find-by-name-or-source": "按名称或来源查找",
     "111111--rgba202020095": "#111111 / rgba(20,20,20,0.95)",
     "1921681505001": "192.168.1.50:5001",

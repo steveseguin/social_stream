@@ -5556,13 +5556,101 @@ function syncStylePreview(select) {
 	// Classic and custom values from imported links have no preset image.
 	preview.hidden = !option || !option.value || !!option.dataset.lazyStoredValue;
 	if (preview.hidden) return;
+	if (!featured) return renderHypePreview(preview, select);
 
-	let name = option.value;
-	if (featured) {
-		name = name.replace('themes/featured-styles/featured-', '').replace('.html?style=', '-').replace('.html', '');
-	}
-	const src = 'themes/previews/' + (featured ? 'featured/' : 'viewers/') + name + '.webp';
+	const name = option.value.replace('themes/featured-styles/featured-', '').replace('.html?style=', '-').replace('.html', '');
+	const src = 'themes/previews/featured/' + name + '.webp';
 	if (preview.getAttribute('src') !== src) preview.src = src;
+}
+
+function setupHypePreview() {
+	const frame = document.getElementById('hype-style-preview');
+	const section = frame.closest('.hyper_meter');
+	const select = document.getElementById('hype-display-style');
+	const sync = () => syncStylePreview(select);
+	section.querySelectorAll('input[type="number"][data-textparam4]').forEach(field => {
+		field.addEventListener('change', () => {
+			if (field.value) field.value = Math.max(Number(field.min), Math.min(Number(field.max), Number(field.value)));
+		}, true);
+	});
+	// Load only the packaged styles and layout helper. No session or live overlay connection.
+	const observer = new IntersectionObserver(entries => {
+		if (!entries[0].isIntersecting) return;
+		observer.disconnect();
+		frame.addEventListener('load', () => {
+			sync();
+			frame.contentDocument.fonts.ready.then(sync);
+		}, { once: true });
+		frame.srcdoc = '<html class="viewer-sample"><link rel="stylesheet" href="hype-layout.css?v=2"><script src="js/hype-layout.js?v=2"></script>' +
+			'<body><div id="sample"><div id="hype"></div></div></body></html>';
+		new ResizeObserver(sync).observe(frame);
+	});
+	observer.observe(frame);
+	section.addEventListener('input', event => {
+		if (event.target.matches('[data-textparam4], #hype-scale-range')) sync();
+	});
+	section.addEventListener('change', sync);
+}
+
+function renderHypePreview(frame, select) {
+	const layout = frame.contentWindow && frame.contentWindow.SSNHypeLayout;
+	if (!layout || !frame.clientWidth || !frame.clientHeight) return;
+	const doc = frame.contentDocument;
+	const parent = doc.getElementById('sample');
+	const track = doc.getElementById('hype');
+	const params = new URLSearchParams();
+	const section = select.closest('.hyper_meter');
+	section.querySelectorAll('[data-optionparam4], [data-textparam4], [data-param4]:checked').forEach(field => {
+		params.set(field.dataset.optionparam4 || field.dataset.textparam4 || field.dataset.param4, field.value);
+	});
+	function color(key) {
+		if (!section.querySelector('[data-param4="' + key + '"]').checked) return '';
+		let value = (params.get(key) || '').trim();
+		if (/^[0-9a-f]{3,8}$/i.test(value)) value = '#' + value;
+		return CSS.supports('color', value) ? value : '';
+	}
+
+	const likes = params.get('counter') === 'likes' || params.get('counter') === 'both';
+	const viewers = likes ? params.get('counter') === 'both' : !params.has('chattersonly');
+	const chatters = !likes && (!params.has('viewersonly') || !viewers);
+	parent.className = 'style-' + select.value;
+	parent.removeAttribute('style');
+	const bar = color('viewerbarbg');
+	if (bar) {
+		parent.classList.add('has-custom-viewerbarbg');
+		parent.style.setProperty('--topbar-background', bar);
+	}
+	doc.body.style.backgroundColor = color('pagebg');
+	if (params.has('nooutline')) parent.style.textShadow = 'none';
+	track.className = viewers && (chatters || likes) ? '' : 'short';
+	track.textContent = '';
+	[['kick', 94, 6, 370], ['twitch', 221, 18, 805]].forEach(([type, audience, active, hearts]) => {
+		const row = doc.createElement('div');
+		row.className = 'sourceStatHolder';
+		const icon = doc.createElement('img');
+		icon.className = 'sourceicons';
+		icon.src = 'sources/images/' + type + '.png';
+		icon.alt = type;
+		row.appendChild(icon);
+		function count(key, value) {
+			const span = doc.createElement('span');
+			span.dataset[key] = 'true';
+			span.textContent = value;
+			row.appendChild(span);
+		}
+		if (viewers) count('viewers', audience);
+		if (chatters) count('chatters', active);
+		if (likes) count('likes', hearts);
+		track.appendChild(row);
+	});
+	const mode = layout({ params, parent, track, preview: true });
+	if (mode === 'vertical' || (mode === 'grid' && params.get('viewercolumns') === '1')) track.classList.add('viewer-column');
+	if (mode === 'rotate') track.lastElementChild.remove();
+	frame.classList.toggle('tall', track.classList.contains('viewer-column') || select.value === 'cards' || select.value === 'default');
+	const scale = params.has('scale') ? Number(document.getElementById('hype-scale-range').value) : 1;
+	const multiplier = select.value === 'minimal' ? 3 : select.value === 'compact' ? 2 : 1;
+	const fit = Math.min(scale * multiplier, (frame.clientWidth - 16) / parent.offsetWidth, (frame.clientHeight - 12) / parent.offsetHeight);
+	parent.style.transform = 'scale(' + fit + ')';
 }
 
 function applyFeaturedOverlayPreset(presetValue) {
@@ -9306,7 +9394,7 @@ function handleOptionParam(ele, targetId, paramType, sync) {
     if (ele.id === 'chat-artwork') ele.dataset.picked = '1';
     if (sync && targetId === 'reactions' && paramValue === 'likestyle' && ele.value !== 'platform' && reactionPreviewSample && !reactionPreviewSample.isLike) reactionPreviewSample = null;
     if (targetId === 'reactions') syncReactionStylePreview();
-    if (ele.id === 'hype-display-style') syncStylePreview(ele);
+    if (ele.id === 'hype-display-style' && !sync) syncStylePreview(ele);
     if (sync && targetId === 'hypemeter' && paramValue === 'counter' && ['both', 'likes'].includes(ele.value)) {
         const capture = document.querySelector('input[data-setting="captureliketotals"]');
         if (capture && !capture.checked) capture.click();
@@ -14929,6 +15017,7 @@ document.addEventListener("DOMContentLoaded", async function(event) {
 	syncChatOverlayTemplateConfig(getSelectedChatOverlayTemplatePath());
 	moveHypetrainOptionsIntoMetaSection();
 
+	setupHypePreview();
 	attachOverlayPreviewControls('multialerts', [
 		{ id: 'multi-alert-preview-like', descriptor: () => buildMultiAlertPreviewDescriptor('like') },
 		{ id: 'multi-alert-preview-follow', descriptor: () => buildMultiAlertPreviewDescriptor('follow') },

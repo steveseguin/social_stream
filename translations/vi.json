@@ -1,5 +1,10 @@
 {
   "innerHTML": {
+    "custom-word-filter": "Bộ lọc từ tùy chỉnh",
+    "block-listed-words": "Chặn từ trong danh sách",
+    "words-and-phrases": "Từ và cụm từ",
+    "match-disguised-spellings": "Phát hiện cách viết ngụy trang",
+    "match-across-messages": "Khớp qua nhiều tin nhắn",
     "popup-hide-bot-messages": "Ẩn tin nhắn của bot",
     "popup-hide-host-messages": "Ẩn tin nhắn của chủ kênh",
     "popup-unblock": "Bỏ chặn",
@@ -2684,6 +2689,10 @@
     "popup-extension-loading": "🔌 Đang tải tiện ích"
   },
   "titles": {
+    "block-matching-chat-across-social-stream-ninja-before-it-reaches-overlays-or-triggers-actions": "Chặn tin nhắn khớp trước khi hiển thị hoặc kích hoạt hành động.",
+    "also-match-spellings-such-as-sp4m-or-spam-for-spam": "Nhận dạng cả sp4m hoặc s.p.a.m là spam.",
+    "hold-short-messages-from-one-sender-in-one-chat-until-they-pause-for-three-seconds-block-the-pieces-if-together-they-spell-a-listed-word": "Giữ các tin nhắn ngắn từ cùng một người trong một cuộc trò chuyện đến khi họ dừng ba giây. Chặn các phần ghép thành từ trong danh sách.",
+    "kick-uses-whole-minutes-up-to-7-days": "Kick dùng số phút nguyên, tối đa 7 ngày.",
     "only-show-messages-from-people-on-this-list-the-block-list-still-applies": "Chỉ hiện tin nhắn của những người trong danh sách này. Danh sách chặn vẫn có hiệu lực.",
     "hide-messages-in-ssn-without-banning-anyone-on-the-platform": "Ẩn tin nhắn trong SSN mà không cấm người dùng trên nền tảng.",
     "stop-capturing-tiktok-likes-and-like-totals-chat-stays-on": "Ngừng ghi nhận lượt thích TikTok và tổng lượt thích. Trò chuyện vẫn hoạt động.",
@@ -3318,6 +3327,7 @@
     "counts-follows-only-1-each-labelled-followers-add-sub-or-donation-points-above-to-mix-them-in": "Số đếm chỉ theo sau, 1 mỗi, nhãn « kẻ đi theo ». Thêm các điểm phụ hay đóng góp ở trên để trộn chúng vào."
   },
   "placeholders": {
+    "one-word-or-phrase-per-line": "Mỗi dòng một từ hoặc cụm từ",
     "find-by-name-or-source": "Tìm theo tên hoặc nguồn",
     "111111--rgba202020095": "#111111 / rgba(20,20,20,0.95)",
     "1921681505001": "192.168.1.50:5001",

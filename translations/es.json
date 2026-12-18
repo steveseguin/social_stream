@@ -1,5 +1,10 @@
 {
   "innerHTML": {
+    "custom-word-filter": "Filtro de palabras personalizado",
+    "block-listed-words": "Bloquear palabras de la lista",
+    "words-and-phrases": "Palabras y frases",
+    "match-disguised-spellings": "Detectar variantes camufladas",
+    "match-across-messages": "Detectar entre varios mensajes",
     "popup-hide-bot-messages": "Ocultar mensajes de bots",
     "popup-hide-host-messages": "Ocultar mensajes de anfitriones",
     "popup-unblock": "Desbloquear",
@@ -2705,6 +2710,10 @@
     "popup-extension-loading": "🔌 Cargando extensión"
   },
   "titles": {
+    "block-matching-chat-across-social-stream-ninja-before-it-reaches-overlays-or-triggers-actions": "Bloquea coincidencias antes de que aparezcan en pantalla o activen acciones.",
+    "also-match-spellings-such-as-sp4m-or-spam-for-spam": "Detecta sp4m o s.p.a.m como spam.",
+    "hold-short-messages-from-one-sender-in-one-chat-until-they-pause-for-three-seconds-block-the-pieces-if-together-they-spell-a-listed-word": "Retiene los mensajes cortos del mismo remitente y chat hasta una pausa de tres segundos. Bloquea las partes que formen una palabra de la lista.",
+    "kick-uses-whole-minutes-up-to-7-days": "Kick usa minutos enteros, hasta 7 días.",
     "only-show-messages-from-people-on-this-list-the-block-list-still-applies": "Muestra solo mensajes de las personas de esta lista. Los bloqueos siguen vigentes.",
     "hide-messages-in-ssn-without-banning-anyone-on-the-platform": "Oculta los mensajes en SSN sin expulsar a nadie de la plataforma.",
     "stop-capturing-tiktok-likes-and-like-totals-chat-stays-on": "Deja de capturar los Me gusta de TikTok y sus totales. El chat sigue activo.",
@@ -3349,6 +3358,7 @@
     "counts-follows-only-1-each-labelled-followers-add-sub-or-donation-points-above-to-mix-them-in": "Solo cuenta los siguientes, 1 cada uno, etiquetados como \"seguidores\". Agregue puntos de subscripción o donación arriba para mezclarlos."
   },
   "placeholders": {
+    "one-word-or-phrase-per-line": "Una palabra o frase por línea",
     "find-by-name-or-source": "Buscar por nombre u origen",
     "111111--rgba202020095": "#111111 / rgba(20,20,20,0.95)",
     "1921681505001": "192.168.1.50:5001",

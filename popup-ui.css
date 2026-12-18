@@ -9,6 +9,8 @@
 .link > .preset-selector { max-height:none; overflow:visible; }
 #featured-preset-select { max-width:100%; }
 .popup-style-preview:not([hidden]) { display:block; max-width:100%; height:auto; margin:8px auto 0; border-radius:4px; }
+#hype-style-preview:not([hidden]) { width:100%; max-width:520px; height:84px; border:0; pointer-events:none; }
+#hype-style-preview.tall:not([hidden]) { height:136px; }
 #chat-preset-actions { display:flex !important; flex-basis:auto; margin:5px 0; }
 body .container .popup-feature-head > #chatoverlaytemplate { order:0; padding:8px 12px; border-radius:4px; }
 #chat-preset-actions [hidden], #chatOverlayThemeOptionsWrapper [hidden] { display:none !important; }
@@ -261,6 +263,9 @@ body .textInputContainer .textInput::placeholder { opacity:1; }
 body .textInputContainer .textInput + label { position:static; grid-area:1 / 1 / 2 / 3; max-width:100%; padding:0; font-size:1em; color:var(--default-text-color); white-space:normal; }
 body .textInputContainer .textInput + label::before { display:none; }
 body .textInputContainer .textInputUploadButton { grid-area:2 / 2; position:static; }
+.popup-field-row { display:flex; flex-wrap:wrap; align-items:flex-end; column-gap:8px; }
+body .popup-field-row > .textInputContainer { flex:1 1 7em; min-width:0; width:auto; margin:6px 0; }
+body .popup-field-row .textInput { min-width:0; }
 /* Align swatches with the field below its label, including wrapped labels. */
 .colorInputRow { display:flex; flex-wrap:wrap; align-items:flex-end; column-gap:8px; row-gap:0; }
 body .textInputContainer.popup-css-field { width:95%; }

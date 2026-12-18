@@ -1,5 +1,10 @@
 {
   "innerHTML": {
+    "custom-word-filter": "Custom word filter",
+    "block-listed-words": "Block listed words",
+    "words-and-phrases": "Words and phrases",
+    "match-disguised-spellings": "Match disguised spellings",
+    "match-across-messages": "Match across messages",
     "popup-hide-bot-messages": "Hide bot messages",
     "popup-hide-host-messages": "Hide host messages",
     "popup-unblock": "Unblock",
@@ -2689,6 +2694,10 @@
     "popup-extension-loading": "🔌 Extension Loading"
   },
   "titles": {
+    "block-matching-chat-across-social-stream-ninja-before-it-reaches-overlays-or-triggers-actions": "Block matching chat across Social Stream Ninja before it reaches overlays or triggers actions.",
+    "also-match-spellings-such-as-sp4m-or-spam-for-spam": "Also match spellings such as sp4m or s.p.a.m for spam.",
+    "hold-short-messages-from-one-sender-in-one-chat-until-they-pause-for-three-seconds-block-the-pieces-if-together-they-spell-a-listed-word": "Hold short messages from one sender in one chat until they pause for three seconds. Block the pieces if together they spell a listed word.",
+    "kick-uses-whole-minutes-up-to-7-days": "Kick uses whole minutes, up to 7 days.",
     "only-show-messages-from-people-on-this-list-the-block-list-still-applies": "Only show messages from people on this list. The block list still applies.",
     "hide-messages-in-ssn-without-banning-anyone-on-the-platform": "Hide messages in SSN without banning anyone on the platform.",
     "stop-capturing-tiktok-likes-and-like-totals-chat-stays-on": "Stop capturing TikTok likes and like totals. Chat stays on.",
@@ -3323,6 +3332,7 @@
     "counts-follows-only-1-each-labelled-followers-add-sub-or-donation-points-above-to-mix-them-in": "Counts follows only, 1 each, labelled 'followers'. Add sub or donation points above to mix them in."
   },
   "placeholders": {
+    "one-word-or-phrase-per-line": "One word or phrase per line",
     "find-by-name-or-source": "Find by name or source",
     "111111--rgba202020095": "#111111 / rgba(20,20,20,0.95)",
     "1921681505001": "192.168.1.50:5001",

@@ -1,5 +1,10 @@
 {
   "innerHTML": {
+    "custom-word-filter": "Vlastní filtr slov",
+    "block-listed-words": "Blokovat slova ze seznamu",
+    "words-and-phrases": "Slova a fráze",
+    "match-disguised-spellings": "Rozpoznat maskovaný zápis",
+    "match-across-messages": "Hledat napříč zprávami",
     "popup-hide-bot-messages": "Skrýt zprávy botů",
     "popup-hide-host-messages": "Skrýt zprávy hostitelů",
     "popup-unblock": "Odblokovat",
@@ -2689,6 +2694,10 @@
     "popup-platform-badge-beside-alert-title": "Umístit odznak platformy vedle názvu upozornění"
   },
   "titles": {
+    "block-matching-chat-across-social-stream-ninja-before-it-reaches-overlays-or-triggers-actions": "Zablokuje shody před zobrazením v překryvech nebo spuštěním akcí.",
+    "also-match-spellings-such-as-sp4m-or-spam-for-spam": "Rozpozná i sp4m nebo s.p.a.m místo spam.",
+    "hold-short-messages-from-one-sender-in-one-chat-until-they-pause-for-three-seconds-block-the-pieces-if-together-they-spell-a-listed-word": "Podrží krátké zprávy jednoho autora v jednom chatu do třísekundové pauzy. Pokud složí slovo ze seznamu, zablokuje je.",
+    "kick-uses-whole-minutes-up-to-7-days": "Kick používá celé minuty, až 7 dní.",
     "only-show-messages-from-people-on-this-list-the-block-list-still-applies": "Zobrazí jen zprávy od lidí na tomto seznamu. Seznam blokovaných stále platí.",
     "hide-messages-in-ssn-without-banning-anyone-on-the-platform": "Skryje zprávy v SSN bez zablokování uživatele na platformě.",
     "stop-capturing-tiktok-likes-and-like-totals-chat-stays-on": "Vypne zachytávání lajků na TikToku i jejich součtů. Chat zůstane zapnutý.",
@@ -3323,6 +3332,7 @@
     "counts-follows-only-1-each-labelled-followers-add-sub-or-donation-points-above-to-mix-them-in": "Počítání následuje pouze, 1 každý, označeno jako 'sledující'. Přidejte dílčí nebo darovací body výše a zamíchejte je."
   },
   "placeholders": {
+    "one-word-or-phrase-per-line": "Jedno slovo nebo fráze na řádek",
     "find-by-name-or-source": "Hledat podle jména nebo zdroje",
     "111111--rgba202020095": "#111111 / rgba(20,20,20,0.95)",
     "1921681505001": "192.168.1.50:5001",

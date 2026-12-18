@@ -1,5 +1,10 @@
 {
   "innerHTML": {
+    "custom-word-filter": "Filter kata khusus",
+    "block-listed-words": "Blokir kata dalam daftar",
+    "words-and-phrases": "Kata dan frasa",
+    "match-disguised-spellings": "Kenali ejaan tersamar",
+    "match-across-messages": "Cocokkan lintas pesan",
     "popup-hide-bot-messages": "Sembunyikan pesan bot",
     "popup-hide-host-messages": "Sembunyikan pesan host",
     "popup-unblock": "Buka blokir",
@@ -2684,6 +2689,10 @@
     "popup-extension-loading": "🔌 Memuat ekstensi"
   },
   "titles": {
+    "block-matching-chat-across-social-stream-ninja-before-it-reaches-overlays-or-triggers-actions": "Blokir pesan yang cocok sebelum ditampilkan atau memicu tindakan.",
+    "also-match-spellings-such-as-sp4m-or-spam-for-spam": "Kenali juga sp4m atau s.p.a.m sebagai spam.",
+    "hold-short-messages-from-one-sender-in-one-chat-until-they-pause-for-three-seconds-block-the-pieces-if-together-they-spell-a-listed-word": "Tahan pesan pendek dari satu pengirim dalam obrolan yang sama hingga jeda tiga detik. Blokir bagian yang membentuk kata dalam daftar.",
+    "kick-uses-whole-minutes-up-to-7-days": "Kick memakai menit penuh, hingga 7 hari.",
     "only-show-messages-from-people-on-this-list-the-block-list-still-applies": "Hanya tampilkan pesan dari orang di daftar ini. Daftar blokir tetap berlaku.",
     "hide-messages-in-ssn-without-banning-anyone-on-the-platform": "Sembunyikan pesan di SSN tanpa memblokir siapa pun di platform.",
     "stop-capturing-tiktok-likes-and-like-totals-chat-stays-on": "Berhenti mengambil suka TikTok dan jumlah totalnya. Chat tetap aktif.",
@@ -3318,6 +3327,7 @@
     "counts-follows-only-1-each-labelled-followers-add-sub-or-donation-points-above-to-mix-them-in": "Hitung hanya follow, 1 per follow, dengan label ‘follower’. Tambahkan poin sub atau donasi di atasnya untuk menggabungkannya."
   },
   "placeholders": {
+    "one-word-or-phrase-per-line": "Satu kata atau frasa per baris",
     "find-by-name-or-source": "Cari nama atau sumber",
     "111111--rgba202020095": "#111111 / rgba(20,20,20,0.95)",
     "1921681505001": "192.168.1.50:5001",

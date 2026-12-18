@@ -1,5 +1,10 @@
 {
   "innerHTML": {
+    "custom-word-filter": "Eigener Wortfilter",
+    "block-listed-words": "Gelistete Wörter blockieren",
+    "words-and-phrases": "Wörter und Ausdrücke",
+    "match-disguised-spellings": "Verschleierte Schreibweisen erkennen",
+    "match-across-messages": "Über mehrere Nachrichten erkennen",
     "popup-hide-bot-messages": "Bot-Nachrichten ausblenden",
     "popup-hide-host-messages": "Host-Nachrichten ausblenden",
     "popup-unblock": "Freigeben",
@@ -2705,6 +2710,10 @@
     "popup-platform-badge-beside-alert-title": "Plattformabzeichen neben dem Titel der Benachrichtigung anzeigen"
   },
   "titles": {
+    "block-matching-chat-across-social-stream-ninja-before-it-reaches-overlays-or-triggers-actions": "Treffer vor der Anzeige in Overlays und dem Auslösen von Aktionen blockieren.",
+    "also-match-spellings-such-as-sp4m-or-spam-for-spam": "Auch sp4m oder s.p.a.m als spam erkennen.",
+    "hold-short-messages-from-one-sender-in-one-chat-until-they-pause-for-three-seconds-block-the-pieces-if-together-they-spell-a-listed-word": "Kurze Nachrichten einer Person im selben Chat bis zu einer Pause von drei Sekunden sammeln. Zusammengehörige Teile eines gelisteten Wortes blockieren.",
+    "kick-uses-whole-minutes-up-to-7-days": "Kick nutzt ganze Minuten, bis zu 7 Tage.",
     "only-show-messages-from-people-on-this-list-the-block-list-still-applies": "Nur Nachrichten von Personen auf dieser Liste anzeigen. Die Sperrliste gilt weiterhin.",
     "hide-messages-in-ssn-without-banning-anyone-on-the-platform": "Nachrichten in SSN ausblenden, ohne jemanden auf der Plattform zu sperren.",
     "stop-capturing-tiktok-likes-and-like-totals-chat-stays-on": "Stoppt die Erfassung von TikTok-Likes und deren Gesamtzahl. Der Chat bleibt aktiv.",
@@ -3349,6 +3358,7 @@
     "counts-follows-only-1-each-labelled-followers-add-sub-or-donation-points-above-to-mix-them-in": "Zählt nur Follower, jeweils 1, mit der Bezeichnung „Follower“. Fügen Sie oben Abo- oder Spendenpunkte hinzu, um sie einzumischen."
   },
   "placeholders": {
+    "one-word-or-phrase-per-line": "Ein Wort oder Ausdruck pro Zeile",
     "find-by-name-or-source": "Nach Name oder Quelle suchen",
     "111111--rgba202020095": "#111111 / rgba(20,20,20,0.95)",
     "1921681505001": "192.168.1.50:5001",

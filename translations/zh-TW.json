@@ -1,5 +1,10 @@
 {
   "innerHTML": {
+    "custom-word-filter": "自訂字詞篩選",
+    "block-listed-words": "封鎖清單中的字詞",
+    "words-and-phrases": "字詞和片語",
+    "match-disguised-spellings": "比對偽裝拼字",
+    "match-across-messages": "跨訊息比對",
     "popup-hide-bot-messages": "隱藏機器人訊息",
     "popup-hide-host-messages": "隱藏實況主訊息",
     "popup-unblock": "解除封鎖",
@@ -2685,6 +2690,10 @@
     "popup-platform-badge-beside-alert-title": "將平台徽章放在提醒標題旁"
   },
   "titles": {
+    "block-matching-chat-across-social-stream-ninja-before-it-reaches-overlays-or-triggers-actions": "在顯示或觸發動作前封鎖符合的訊息。",
+    "also-match-spellings-such-as-sp4m-or-spam-for-spam": "也將 sp4m 或 s.p.a.m 辨識為 spam。",
+    "hold-short-messages-from-one-sender-in-one-chat-until-they-pause-for-three-seconds-block-the-pieces-if-together-they-spell-a-listed-word": "暫存同一聊天室中同一人的短訊息，直到停頓三秒。如果拼成清單中的字詞，就封鎖這些片段。",
+    "kick-uses-whole-minutes-up-to-7-days": "Kick 使用整分鐘，最多 7 天。",
     "only-show-messages-from-people-on-this-list-the-block-list-still-applies": "只顯示此清單中使用者的訊息。封鎖清單仍然有效。",
     "hide-messages-in-ssn-without-banning-anyone-on-the-platform": "只在 SSN 隱藏訊息，不會在平台上停權。",
     "stop-capturing-tiktok-likes-and-like-totals-chat-stays-on": "停止擷取 TikTok 按讚和按讚總數。聊天室仍維持開啟。",
@@ -3319,6 +3328,7 @@
     "counts-follows-only-1-each-labelled-followers-add-sub-or-donation-points-above-to-mix-them-in": "僅計數跟隨者，每個 1，標記為“跟隨者”。在上面添加子點或捐贈點以將它們混合在一起。"
   },
   "placeholders": {
+    "one-word-or-phrase-per-line": "每行一個字詞或片語",
     "find-by-name-or-source": "依名稱或來源搜尋",
     "111111--rgba202020095": "#111111 / rgba(20,20,20,0.95)",
     "1921681505001": "192.168.1.50:5001",

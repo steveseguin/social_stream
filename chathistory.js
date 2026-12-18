@@ -340,24 +340,33 @@ function loadUnlimitedDBSetting() {
     });
 }
 
+function matchesHistoryName(message, term) {
+    if (String(message.chatname ?? '').toLowerCase().includes(term)) return true;
+    const login = String(message.username ?? '').trim().toLowerCase();
+    if (!login) return false;
+    return login.includes(term) || (term.length > 1 && term.startsWith('@') && login.startsWith(term.slice(1)));
+}
+
+function historyHandle(message) {
+    const login = String(message.username ?? '').trim().replace(/^@/, '');
+    const name = String(message.chatname ?? '').trim().replace(/^@/, '');
+    return login && login.toLowerCase() !== name.toLowerCase() ? '@' + login : '';
+}
+
 function messageMatchesFilters(message, activeFilters = filters) {
     if (!message) return false;
     if (isHistoryMessageExpired(message)) return false;
 
     if (activeFilters.search) {
         const term = activeFilters.search;
-        const matchesGlobal = String(message.chatname == null ? '' : message.chatname).toLowerCase().includes(term) ||
+        const matchesGlobal = matchesHistoryName(message, term) ||
             String(message.userid == null ? '' : message.userid).toLowerCase().includes(term) ||
             String(message.type == null ? '' : message.type).toLowerCase().includes(term) ||
             String(message.chatmessage == null ? '' : message.chatmessage).toLowerCase().includes(term);
         if (!matchesGlobal) return false;
     }
 
-    if (activeFilters.username) {
-        if (!String(message.chatname == null ? '' : message.chatname).toLowerCase().includes(activeFilters.username)) {
-            return false;
-        }
-    }
+    if (activeFilters.username && !matchesHistoryName(message, activeFilters.username)) return false;
 
     if (activeFilters.keyword) {
         if (!String(message.chatmessage == null ? '' : message.chatmessage).toLowerCase().includes(activeFilters.keyword)) {
@@ -648,6 +657,7 @@ function renderMessages(fresh, direction) {
                 <div class="message-content">
                     <div class="message-header">
                         <span class="user-name">${(window.SocialStreamChatHTML ? SocialStreamChatHTML.sanitize(message.chatname || 'Anonymous') : fallbackEscapeHtml(message.chatname || 'Anonymous'))}</span>
+                        <bdi class="user-handle">${escapeHtml(historyHandle(message))}</bdi>
                         ${message.type ? `<img src="https://socialstream.ninja/sources/images/${message.type}.png" alt="${message.type}" class="type-image" data-error-hide="self">` : ''}
                         <span class="timestamp">${formatTimestamp(message.timestamp)}</span>
                     </div>
@@ -750,6 +760,13 @@ async function loadMoreMessages(direction) {
 
 function handleImageError(event) {
     const img = event.target;
+    if (img.classList.contains('type-image') && img.alt) {
+        const source = document.createElement('span');
+        source.className = 'source-name';
+        source.textContent = img.alt;
+        img.replaceWith(source);
+        return;
+    }
     img.style.display = 'none';
     if (img.classList.contains('avatar') && img.src !== 'https://socialstream.ninja/sources/images/unknown.png') {
         img.src = 'https://socialstream.ninja/sources/images/unknown.png';
