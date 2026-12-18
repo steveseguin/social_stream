@@ -66,9 +66,8 @@
 		// Interim anchors from the accessibility tree (role + aria-label).
 		CHAT_CONTAINER_SELECTOR: 'aside[aria-label="Live chat"]',
 		LOG_SELECTOR: '[role="log"][aria-label="Chat messages"]',
-		INPUT_SELECTOR: '[role="combobox"][aria-label="Chat message"], textarea, input[type="text"], [contenteditable="true"]',
-		SYSTEM_LINES: ["Welcome to the chat. Be kind.", "Chat was cleared."],
-		// Badge words seen in the wild, plus the usual mod/VIP set.
+					INPUT_SELECTOR: '[role="combobox"][aria-label="Chat message"], textarea, input[type="text"], [contenteditable="true"]',
+			// Badge words seen in the wild, plus the usual mod/VIP set.
 		BADGE_WORDS: ["streamer", "mod", "moderator", "vip", "core staffer", "staffer"]
 	};
 
@@ -114,11 +113,6 @@
 		} catch(e){
 			return "";
 		}
-	}
-
-	function isSystemLine(text){
-		const t = (text || "").trim();
-		return CONFIG.SYSTEM_LINES.some(function(s){ return t === s; });
 	}
 
 	function looksLikeBadge(text){
@@ -260,7 +254,7 @@
 			}
 			if (node.nodeType === 3){
 				const t = (node.textContent || "").trim();
-				if (!t || isSystemLine(t)){ return; }
+				if (!t){ return; }
 				if (!username){ return; }
 				msgParts.push(t);
 				return;
@@ -271,16 +265,13 @@
 		if (!username || !message){ return null; }
 
 		const data = baseData();
-		data.chatname = escapeHtml(username);
+		data.chatname = username;
 		data.nameColor = nameColor;
 		data.chatmessage = escapeHtml(message);
 		data.chatimg = avatar || "";
 		// Text badges: plain strings are read as image URLs by the overlay.
 		data.chatbadges = badges.map(function(label){ return { type: "text", text: escapeHtml(label), rawText: label }; });
 		data.contentimg = contentimg || "";
-		if (badges.some(function(b){ return /vip/i.test(b); })){ data.membership = "vip"; }
-		if (badges.some(function(b){ return /mod/i.test(b); })){ data.membership = "mod"; }
-		if (badges.some(function(b){ return /streamer|broadcaster/i.test(b); })){ data.membership = "broadcaster"; }
 
 		return { data: data };
 	}
