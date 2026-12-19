@@ -22,6 +22,7 @@ URL PARAMETERS:
   align=left|right  anchor side (default left)
   avatar            show a small inline avatar
   nobadges          hide platform badges
+  stripmemberships  hide membership labels on sub/member notices (plain chat never shows one)
   noicon            hide the small source platform icon
   time              show a clock timestamp per message
   bg                add a subtle translucent background behind each row
@@ -351,6 +352,7 @@ body.ultra .content-img {
     var hideIcon = urlParams.has("noicon");
     var showClock = urlParams.has("time");
     var hideBots = urlParams.has("hidebots");
+    var stripMemberships = urlParams.has("stripmemberships");
     if (urlParams.has("ultra")) { document.body.classList.add("ultra"); }
 
     if (urlParams.has("chroma")) {
@@ -734,7 +736,8 @@ body.ultra .content-img {
             ? "<span class='name' style='color:" + nameColor + "'>" + escapeHtml(data.chatname) + "</span>" : "";
         var donation = data.hasDonation || data.donation || "";
         var colonHtml = (data.chatname && (data.chatmessage || donation)) ? "<span class='colon'>:</span>" : "";
-        var membershipHtml = data.membership ? "<span class='membership'>" + escapeHtml(data.membership) + "</span>" : "";
+        // As in the dock, a member's ordinary chat has no label. Notices keep theirs.
+        var membershipHtml = (!stripMemberships && data.event && data.membership) ? "<span class='membership'>" + escapeHtml(data.membership) + "</span>" : "";
         // textonly=true means literal chatmessage: use textContent or one HTML-template escape, never HTML decoding/filtering. HTML mode checks a display copy before rendering.
         var msg = data.chatmessage ? (data.textonly ? escapeHtml(data.chatmessage) : (window.SocialStreamChatHTML ? SocialStreamChatHTML.sanitize(data.chatmessage) : fallbackEscapeHtml(data.chatmessage))) : "";
         var textHtml = msg ? "<span class='text" + (data.event ? " event-text" : "") + "'>" + msg + "</span>" : "";

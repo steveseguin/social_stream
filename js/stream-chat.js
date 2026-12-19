@@ -539,11 +539,13 @@
             if (color && ((!compact && look !== "paper") || params.has("namecolor"))) sender.style.color = color;
             row.appendChild(sender);
         }
-        var tag = worth.label || (worth.raid ? t("raid") : worth.follow ? t("follow") : worth.gifted ? t("gifts") : data.membership);
+        var member = params.has("stripmemberships") ? "" : data.membership;
+        var tag = worth.label || (worth.raid ? t("raid") : worth.follow ? t("follow") : worth.gifted ? t("gifts") : member);
         if (tag) {
             row.classList.add(worth.label ? "tip" : "event");
             row.appendChild(node("span", "tag", tag));
-        }
+        // With the label hidden, a notice keeps its styling and a member's ordinary chat is a normal row.
+        } else if (data.event && data.membership) row.classList.add("event");
         if (reward) {
             row.classList.add("reward");
             if (!message && data.meta) message = data.meta.rewardTitle;

@@ -35,6 +35,7 @@ URL PARAMETERS:
   align=left|right  anchor side (default left)
   avatar            show a small inline avatar inside the name pill
   nobadges          hide platform badges
+  stripmemberships  hide membership labels (subscriber/sponsorship)
   noicon            hide the small source platform icon
   time              show a clock timestamp per message
   light             lighter frosted glass instead of dark
@@ -357,6 +358,7 @@ body.ultra .content-img {
     var hideIcon = urlParams.has("noicon");
     var showClock = urlParams.has("time");
     var hideBots = urlParams.has("hidebots");
+    var stripMemberships = urlParams.has("stripmemberships");
     var glassStyle = urlParams.get("style");
     var homepageStyle = glassStyle === "homepage";
     var kineticStyle = ["kinetic-phase", "kinetic-alloy", "kinetic-paste", "kinetic-timber"].indexOf(glassStyle) !== -1;
@@ -908,7 +910,7 @@ body.ultra .content-img {
         var iconHtml = (!hideIcon && safeType)
             ? "<img class='source-icon' src='../sources/images/" + safeType + ".png' alt='" + safeType + "' onerror=\"this.style.display='none'\">" : "";
         var badgesHtml = buildBadges(data);
-        var membershipHtml = data.membership ? "<span class='membership'>" + escapeHtml(data.membership) + "</span>" : "";
+        var membershipHtml = (!stripMemberships && data.membership) ? "<span class='membership'>" + escapeHtml(data.membership) + "</span>" : "";
         // textonly=true means literal chatmessage: use textContent or one HTML-template escape, never HTML decoding/filtering. HTML mode checks a display copy before rendering.
         var msg = data.chatmessage ? (data.textonly ? escapeHtml(data.chatmessage) : (window.SocialStreamChatHTML ? SocialStreamChatHTML.sanitize(data.chatmessage) : fallbackEscapeHtml(data.chatmessage))) : "";
         var textHtml = msg ? "<span class='text" + (data.event ? " event-text" : "") + "'>" + msg + "</span>" : "";

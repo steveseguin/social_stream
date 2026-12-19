@@ -8,11 +8,14 @@
 
 	var settings = {};
 	var enabled = true;
+	var address = "";
 	var page = "";
 	var list = null;
 	var emptySince = 0;
 	var rows = new WeakMap();
 	var lastViewerCount = null;
+	var lastViewerSent = 0;
+	var awake = null;
 	var observer = new MutationObserver(onChanges);
 
 	// Vidstur is a single-page site, so the script loads everywhere and only
@@ -101,7 +104,8 @@
 	}
 
 	function onChanges(records) {
-		if (!list.isConnected || page !== location.pathname) return watchChat();
+		// After a page change the one-second check below picks the chat up again.
+		if (!list.isConnected || page !== location.pathname) return;
 		// Vidstur empties the list when the stream or its chat session changes.
 		// Those rows were not moderated, so nothing is deleted.
 		if (!hasMessages()) {
@@ -126,8 +130,66 @@
 		emptySince = 0;
 	}
 
+	function register() {
+		send({ getSettings: true }, function (response) {
+			if (chrome.runtime.lastError || !response) return;
+			settings = response.settings || {};
+			if ("state" in response) enabled = !!response.state;
+			checkViewers();
+		});
+	}
+
+	// Vidstur fetches new chat on a timer, and Chrome slows the timers of a tab
+	// that has been hidden for five minutes. An open data channel keeps them
+	// running, as in the Twitch, YouTube and Kick sources.
+	function keepAwake() {
+		if (awake) return;
+		try {
+			var local = new RTCPeerConnection();
+			var remote = new RTCPeerConnection();
+			var ignore = function () {};
+			awake = [local, remote];
+			local.onicecandidate = function (event) {
+				if (event.candidate) remote.addIceCandidate(event.candidate).catch(ignore);
+			};
+			remote.onicecandidate = function (event) {
+				if (event.candidate) local.addIceCandidate(event.candidate).catch(ignore);
+			};
+			remote.ondatachannel = function (event) {
+				setInterval(function () {
+					try { event.channel.send("KEEPALIVE"); } catch (e) {}
+				}, 1000);
+			};
+			local.createDataChannel("sendChannel");
+			local.createOffer().then(function (offer) {
+				return local.setLocalDescription(offer);
+			}).then(function () {
+				return remote.setRemoteDescription(local.localDescription);
+			}).then(function () {
+				return remote.createAnswer();
+			}).then(function (answer) {
+				return remote.setLocalDescription(answer);
+			}).then(function () {
+				return local.setRemoteDescription(remote.localDescription);
+			}).catch(ignore);
+		} catch (e) {
+			awake = true;
+		}
+	}
+
 	function watchChat() {
-		var next = livePage() ? document.querySelector(".vs-live-chat .vs-live-chat-list") : null;
+		var live = livePage();
+		// The extension lists a tab as a chat source when it asks for settings,
+		// and forgets it whenever the address changes. Each live page asks again,
+		// as a newly loaded page would.
+		if (address !== location.href) {
+			address = location.href;
+			if (live) {
+				register();
+				keepAwake();
+			}
+		}
+		var next = live ? document.querySelector(".vs-live-chat .vs-live-chat-list") : null;
 		if (next === list && page === location.pathname) return;
 		observer.disconnect();
 		list = next;
@@ -143,48 +205,43 @@
 
 	function checkViewers() {
 		if (!enabled || !livePage() || !(settings.showviewercount || settings.hypemode)) return;
-		// Reads "12 watching". An offline stream shows no number, which must
-		// not be reported as zero viewers.
+		// The page reads "12 watching" while live and "Offline" once the stream
+		// ends. Before the stream has loaded there is no label and nothing to report.
 		var label = document.querySelector(".vs-live-watch-section .views-date p");
-		var match = label && /^(\d+) watching$/.exec(label.textContent.trim());
-		if (!match) return;
-		var count = Number(match[1]);
-		if (count === lastViewerCount) return;
+		var text = label ? label.textContent.trim() : "";
+		var match = /^(\d+) watching$/.exec(text);
+		if (!match && text !== "Offline") return;
+		var count = match ? Number(match[1]) : 0;
+		// An unchanged count is repeated every 30 seconds, as other sources do,
+		// so a restarted background page gets it back.
+		if (count === lastViewerCount && Date.now() - lastViewerSent < 30000) return;
 		lastViewerCount = count;
+		lastViewerSent = Date.now();
 		send({ message: { type: "vidstur", event: "viewer_update", meta: count } });
 	}
 
 	chrome.runtime.onMessage.addListener(function (request, sender, sendResponse) {
-		if (request === "getSource") {
-			sendResponse(livePage() ? "vidstur" : false);
-			return;
-		}
-		if (request === "focusChat") {
-			var input = list && list.parentNode.querySelector('.vs-live-chat-form input[type="text"]');
-			if (input && !input.disabled) {
-				input.focus();
-				sendResponse(true);
-			} else {
-				sendResponse(false);
+		try {
+			if (request === "getSource") {
+				sendResponse(livePage() ? "vidstur" : false);
+				return;
 			}
-			return;
-		}
-		if (request && typeof request === "object") {
-			if ("settings" in request) settings = request.settings || {};
-			if ("state" in request) enabled = !!request.state;
-			lastViewerCount = null;
-			checkViewers();
-			sendResponse(true);
-			return;
-		}
+			if (request === "focusChat") {
+				var input = list && list.isConnected && list.parentNode.querySelector('.vs-live-chat-form input[type="text"]');
+				if (input && !input.disabled) input.focus();
+				sendResponse(!!input && document.activeElement === input);
+				return;
+			}
+			if (request && typeof request === "object") {
+				if ("settings" in request) settings = request.settings || {};
+				if ("state" in request) enabled = !!request.state;
+				lastViewerCount = null;
+				checkViewers();
+				sendResponse(true);
+				return;
+			}
+		} catch (e) {}
 		sendResponse(false);
-	});
-
-	send({ getSettings: true }, function (response) {
-		if (chrome.runtime.lastError || !response) return;
-		settings = response.settings || {};
-		if ("state" in response) enabled = !!response.state;
-		checkViewers();
 	});
 
 	watchChat();

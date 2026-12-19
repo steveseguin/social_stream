@@ -5096,10 +5096,6 @@ function syncChatOverlayTemplateConfig(templatePath) {
     const presetLook = normalizedPath === "stream-chat.html" && new URL(templatePath, baseURL).searchParams.has("style");
     spotlightLook.closest(".textInputContainer").style.display = presetLook ? "none" : "";
   }
-  const membershipOption = document.getElementById("compact-clean-membership-option");
-  if (membershipOption) {
-    membershipOption.style.display = normalizedPath === "themes/compact-clean.html" ? "" : "none";
-  }
   const compactLight = document.getElementById("compact-light-option");
   const compactAvatar = document.getElementById("compact-avatar-option");
   const compactNoAvatar = document.getElementById("compact-noavatar-option");
@@ -18393,7 +18389,7 @@ function openSpotlightChatPreview() {
     const live = new URL(link.raw || "stream-chat.html", window.location.href);
     const preview = new URL(getLocalOverlayUrl("stream-chat.html"));
     const options = ["style", "spotlightlook", "spotlightmotion", "spotlightstats", "platformcounts", "notopdonors", "rankperiod", "noraidcards", "cardseconds", "bigtip",
-        "hidefollows", "hideraids", "showdeleted", "stripreplyto", "hidebots", "hidecommands", "showonlydonos",
+        "hidefollows", "hideraids", "showdeleted", "stripreplyto", "hidebots", "hidecommands", "showonlydonos", "stripmemberships",
         "noicon", "nobadges", "limit", "showtime", "font", "jumbo", "spotlightspeech", "voice", "volume", "ttsquick",
         "onlytype", "hidetype", "namecolor", "lang", "ln", "spotlightlang", "currency", "platformlikes", "nodeltas",
         "giftburst", "viewermilestone", "hypehighlights", "fontfamily", "scale", "anchor", "avatar", "chroma", "chatpagebg", "cssb64",
