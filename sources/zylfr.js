@@ -391,14 +391,14 @@
 					if (!isExtensionOn){ clearPending = true; }
 				}
 			} catch(e){}
-			if (!isExtensionOn){ return; }
 			m.addedNodes.forEach(function(node){
 				if (!(node instanceof HTMLElement)){ return; }
-				lastAddTime = Date.now();
 				if (historyMode){
-					// History burst: seed, don't send.
+					// History burst: seed, don't send, even while capture is off.
+					lastAddTime = Date.now();
 					seedCandidate(node);
-				} else {
+				} else if (isExtensionOn){
+					lastAddTime = Date.now();
 					// A new message may arrive as a direct log child, or as a
 					// subtree containing one. Process the node and its children.
 					processCandidate(node);
