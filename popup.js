@@ -4894,11 +4894,11 @@ function generatedAnchor(element) {
   let link = element.querySelector("a");
   if (!link) {
     link = document.createElement("a");
-    link.target = "_blank";
     link.id = element.id + "link";
     element.textContent = "";
     element.appendChild(link);
   }
+  link.target = "_blank";
   return link;
 }
 

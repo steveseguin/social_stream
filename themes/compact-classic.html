@@ -202,6 +202,10 @@ html, body {
     white-space: nowrap;
     vertical-align: -0.16em;
 }
+/* A clipped box is otherwise placed by its bottom edge, which leaves the name above the message. */
+@supports (overflow: clip) {
+    .name { overflow: clip; vertical-align: baseline; }
+}
 .colon { opacity: 0.85; margin-right: 3px; font-weight: 700; }
 .membership {
     color: #ffd34d;
