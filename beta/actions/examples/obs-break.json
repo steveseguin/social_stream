@@ -1,0 +1,58 @@
+{
+  "name": "Switch to the break scene",
+  "active": false,
+  "nodes": [
+    {
+      "id": "match",
+      "type": "trigger",
+      "triggerType": "messageEquals",
+      "x": 28,
+      "y": 42,
+      "config": {
+        "text": "!break"
+      }
+    },
+    {
+      "id": "mod",
+      "type": "trigger",
+      "triggerType": "userRole",
+      "x": 282,
+      "y": 42,
+      "config": {
+        "role": "mod"
+      }
+    },
+    {
+      "id": "both",
+      "type": "logic",
+      "logicType": "AND",
+      "x": 155,
+      "y": 220,
+      "config": {}
+    },
+    {
+      "id": "result",
+      "type": "action",
+      "actionType": "obsChangeScene",
+      "x": 155,
+      "y": 399,
+      "config": {
+        "sceneName": "Break"
+      }
+    }
+  ],
+  "connections": [
+    {
+      "from": "match",
+      "to": "both"
+    },
+    {
+      "from": "mod",
+      "to": "both"
+    },
+    {
+      "from": "both",
+      "to": "result"
+    }
+  ]
+}

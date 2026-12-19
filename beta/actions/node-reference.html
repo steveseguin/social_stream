@@ -1,0 +1,1047 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="robots" content="noindex">
+
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Event Flow Node Reference | Social Stream Ninja</title>
+    <meta name="description" content="Find an Event Flow node by name or task. See its settings, what happens next and an example for each trigger, action, logic gate and state node.">
+
+    <link rel="icon" href="../icons/favicon.ico">
+    <link rel="stylesheet" href="flow-guides.css">
+    <script defer src="../shared/utils/documentation.js"></script>
+    <script defer src="node-reference.js"></script>
+</head>
+<body>
+<header>
+    <div class="wrap">
+        <h1>Event Flow node reference</h1>
+        <nav aria-label="Event Flow guides">
+            <a href="getting-started.html">Getting started</a>
+            <a href="getting-started.html#recipes">Download examples</a>
+            <a href="event-flow-guide.html">Event Flow guide</a>
+            <a href="../docs/event-reference.html">Event reference</a>
+        </nav>
+    </div>
+</header>
+<div class="filters" role="search" hidden>
+    <div class="wrap">
+        <input id="search" type="search" aria-label="Search nodes" placeholder="Search by node or task" autocomplete="off">
+        <select id="group" aria-label="Node group"><option value="">All groups</option></select>
+        <button type="button" id="reset">Reset</button>
+        <output for="search group" aria-live="polite"></output>
+    </div>
+</div>
+<main class="wrap" id="nodes">
+    <p id="empty" hidden>No matching nodes. Try another word or reset the filters.</p>
+    <section id="trigger">
+        <h2>Triggers</h2>
+        <p>A trigger starts a flow. Use a logic gate to combine several checks on the same event.</p>
+        <section id="trigger-stream-events">
+            <h3>Stream Events</h3>
+            <p>Choose the sources you want to include where available. Each platform and capture mode reports different events. <a href="../docs/events-alerts-compatibility.html">Check event support</a>.</p>
+            <article id="trigger-eventNewFollower">
+                <h4><a href="#trigger-eventNewFollower">New Follower</a></h4>
+                <div>
+                    <p>Matches a new follow from the selected sources. Leave the source list empty for all sources that report follows.</p>
+                    <p>Show a welcome when a viewer follows.</p>
+                </div>
+            </article>
+            <article id="trigger-eventNewSubscriber">
+                <h4><a href="#trigger-eventNewSubscriber">New Subscriber</a></h4>
+                <div>
+                    <p>Matches a new subscription or membership, including a sponsorship. Choose the sources to include.</p>
+                    <p>Play a chime for new members. Use Resub/Renewal for returning members.</p>
+                </div>
+            </article>
+            <article id="trigger-eventResub">
+                <h4><a href="#trigger-eventResub">Resub/Renewal</a></h4>
+                <div>
+                    <p>Matches a reported subscription or membership renewal on the chosen sources.</p>
+                    <p>Show "Welcome back, {username}!" on a renewal.</p>
+                </div>
+            </article>
+            <article id="trigger-eventGiftSub">
+                <h4><a href="#trigger-eventGiftSub">Gift Sub</a></h4>
+                <div>
+                    <p>Matches a gift subscription or gift purchase event from the selected sources.</p>
+                    <p>Thank the sender of a gift subscription.</p>
+                </div>
+            </article>
+            <article id="trigger-eventDonation">
+                <h4><a href="#trigger-eventDonation">Donation / Tip</a></h4>
+                <div>
+                    <p>Matches tips and paid messages, including Super Chats, stickers, Jewels and Cheers. Set a minimum USD amount or leave it at zero. You can limit the sources.</p>
+                    <p>Set the minimum to 5 for a larger alert, or <a href="getting-started.html#tips">celebrate every third tip</a>.</p>
+                </div>
+            </article>
+            <article id="trigger-eventRaid">
+                <h4><a href="#trigger-eventRaid">Raid</a></h4>
+                <div>
+                    <p>Matches a raid or a YouTube redirect. Set Minimum Viewers only if the source sends the viewer count.</p>
+                    <p>Welcome raids with at least 10 viewers.</p>
+                </div>
+            </article>
+            <article id="trigger-eventCheer">
+                <h4><a href="#trigger-eventCheer">Cheer/Bits</a></h4>
+                <div>
+                    <p>Matches a Cheer event. Set Minimum Bits to require a reported bit count. You can also limit the sources.</p>
+                    <p>Play a sound for cheers of 100 bits or more.</p>
+                </div>
+            </article>
+            <article id="trigger-eventOther">
+                <h4><a href="#trigger-eventOther">Other Event...</a></h4>
+                <div>
+                    <p>Choose a listed event, such as a gift, purchase or viewer count update. It matches when that source reports the event.</p>
+                    <p>Select Product Purchase to run a sale alert.</p>
+                </div>
+            </article>
+            <article id="trigger-eventCustom">
+                <h4><a href="#trigger-eventCustom">Custom Event</a></h4>
+                <div>
+                    <p>Enter the event name used by the source. On desktop, an optional JavaScript expression can narrow the match using <code>data</code>. Leave it blank in the extension.</p>
+                    <p>Use <code>raid</code> with <code>data.type === "twitch"</code> on desktop.</p>
+                </div>
+            </article>
+        </section>
+        <section id="trigger-music">
+            <h3>Music</h3>
+            <p>Select your music source in SSN first.</p>
+            <article id="trigger-musicTrackChanged">
+                <h4><a href="#trigger-musicTrackChanged">Track Changed</a></h4>
+                <div>
+                    <p>Runs when the music integration reports a different track. Choose a music source and optionally a playback state.</p>
+                    <p>Show the song title when a new track starts playing.</p>
+                </div>
+            </article>
+            <article id="trigger-musicPlaybackChanged">
+                <h4><a href="#trigger-musicPlaybackChanged">Playback Changed</a></h4>
+                <div>
+                    <p>Runs when playback status changes for the chosen music source. Pick a state or accept any change.</p>
+                    <p>Choose Paused to clear a now-playing label.</p>
+                </div>
+            </article>
+        </section>
+        <section id="trigger-obs-studio">
+            <h3>OBS Studio</h3>
+            <p><a href="obs-control-guide.html#setup">Connect Flow Actions to OBS</a>. Keep the overlay running in the same session.</p>
+            <article id="trigger-obsStreamStarted">
+                <h4><a href="#trigger-obsStreamStarted">OBS Stream Started</a></h4>
+                <div>
+                    <p>Runs when OBS reports that streaming has started.</p>
+                    <p><a href="getting-started.html#obs-go-live">Announce the stream on Discord</a> or reset a session counter at the start of a broadcast.</p>
+                </div>
+            </article>
+            <article id="trigger-obsStreamStopped">
+                <h4><a href="#trigger-obsStreamStopped">OBS Stream Stopped</a></h4>
+                <div>
+                    <p>Runs when OBS reports that streaming has stopped.</p>
+                    <p>Clear a session's giveaway list after the show.</p>
+                </div>
+            </article>
+            <article id="trigger-obsRecordingStarted">
+                <h4><a href="#trigger-obsRecordingStarted">OBS Recording Started</a></h4>
+                <div>
+                    <p>Runs when OBS starts recording, even if the stream was already running.</p>
+                    <p>Set a text source to "Recording".</p>
+                </div>
+            </article>
+            <article id="trigger-obsRecordingStopped">
+                <h4><a href="#trigger-obsRecordingStopped">OBS Recording Stopped</a></h4>
+                <div>
+                    <p>Runs when OBS finishes recording.</p>
+                    <p>Hide a recording indicator.</p>
+                </div>
+            </article>
+            <article id="trigger-obsSceneChanged">
+                <h4><a href="#trigger-obsSceneChanged">OBS Scene Changed</a></h4>
+                <div>
+                    <p>Runs when OBS switches its program scene. It responds to scene changes in general.</p>
+                    <p>Clear the text layer after a scene change. Avoid wiring this straight back to another scene switch.</p>
+                </div>
+            </article>
+            <article id="trigger-obsMediaEnded">
+                <h4><a href="#trigger-obsMediaEnded">OBS Media Ended</a></h4>
+                <div>
+                    <p>Runs when OBS reports the end of media playback. Enter a media source name to limit the trigger or leave it blank for any media source. Requires OBS WebSocket.</p>
+                    <p>Switch scenes when the Intro video ends.</p>
+                </div>
+            </article>
+            <article id="trigger-obsReplaybufferSaved">
+                <h4><a href="#trigger-obsReplaybufferSaved">OBS Replay Buffer Saved</a></h4>
+                <div>
+                    <p>Runs after OBS reports a saved replay.</p>
+                    <p>Show "Replay saved" as confirmation.</p>
+                </div>
+            </article>
+        </section>
+        <section id="trigger-chat-messages">
+            <h3>Chat Messages</h3>
+            <p>Text comparisons are case-sensitive. Use Message Regex with the i flag for a case-insensitive match.</p>
+            <article id="trigger-anyMessage">
+                <h4><a href="#trigger-anyMessage">Any Message</a></h4>
+                <div>
+                    <p>Starts a flow for incoming chat-like messages, including rows with chat fields and an event. No text match is required.</p>
+                    <p>Connect it to Counter to count incoming messages.</p>
+                </div>
+            </article>
+            <article id="trigger-messageContains">
+                <h4><a href="#trigger-messageContains">Message Contains</a></h4>
+                <div>
+                    <p>Looks for Text to Match anywhere in a message, including inside a longer word.</p>
+                    <p><code>art</code> matches both <code>art show</code> and <code>party</code>.</p>
+                </div>
+            </article>
+            <article id="trigger-messageStartsWith">
+                <h4><a href="#trigger-messageStartsWith">Message Starts With</a></h4>
+                <div>
+                    <p>Checks the beginning of the message. Include a trailing space when a command takes an argument.</p>
+                    <p><code>!sr </code> matches <code>!sr song name</code> and skips <code>!srock</code>.</p>
+                </div>
+            </article>
+            <article id="trigger-messageEndsWith">
+                <h4><a href="#trigger-messageEndsWith">Message Ends With</a></h4>
+                <div>
+                    <p>Checks the last characters of the message. Any text or spaces after them can prevent a match.</p>
+                    <p>Use <code>?</code> to <a href="getting-started.html#first">tag questions in chat</a>.</p>
+                </div>
+            </article>
+            <article id="trigger-messageEquals">
+                <h4><a href="#trigger-messageEquals">Message Equals</a></h4>
+                <div>
+                    <p>Requires the whole message to match the text you enter.</p>
+                    <p><code>!hype</code> matches only that command. <a href="getting-started.html#sound">Play a sound for !hype</a>.</p>
+                </div>
+            </article>
+            <article id="trigger-messageRegex">
+                <h4><a href="#trigger-messageRegex">Message Regex</a></h4>
+                <div>
+                    <p>Enter a regular expression without surrounding slashes. Flags control matching, including <code>i</code> for case-insensitive matching.</p>
+                    <p>Use <code>^!help$</code> and the <code>i</code> flag to accept either !help or !HELP.</p>
+                </div>
+            </article>
+        </section>
+        <section id="trigger-message-properties">
+            <h3>Message Properties</h3>
+            <p>For available fields and units, see the <a href="../docs/event-reference.html">Event reference</a>.</p>
+            <article id="trigger-messageLength">
+                <h4><a href="#trigger-messageLength">Message Length</a></h4>
+                <div>
+                    <p>Compare the number of characters in the message with Length. Choose greater than, less than or equal.</p>
+                    <p>Flag messages longer than 200 characters.</p>
+                </div>
+            </article>
+            <article id="trigger-wordCount">
+                <h4><a href="#trigger-wordCount">Word Count</a></h4>
+                <div>
+                    <p>Compare the number of words, split at whitespace, with the chosen count.</p>
+                    <p>Require more than three words before featuring a question.</p>
+                </div>
+            </article>
+            <article id="trigger-containsEmoji">
+                <h4><a href="#trigger-containsEmoji">Contains Emoji</a></h4>
+                <div>
+                    <p>Checks the text for common Unicode emoji. Image-only emotes are separate from text emoji.</p>
+                    <p>Trigger a reaction when a message includes a smiley.</p>
+                </div>
+            </article>
+            <article id="trigger-containsLink">
+                <h4><a href="#trigger-containsLink">Contains Link</a></h4>
+                <div>
+                    <p>Looks for a link that begins with <code>http://</code>, <code>https://</code> or <code>www.</code>.</p>
+                    <p>Combine with a role check to handle links from non-moderators.</p>
+                </div>
+            </article>
+            <article id="trigger-hasDonation">
+                <h4><a href="#trigger-hasDonation">Has Donation</a></h4>
+                <div>
+                    <p>Checks whether the message carries a donation label in <code>hasDonation</code>. Use Donation / Tip for a minimum amount or paid event types.</p>
+                    <p>Add a thank-you tag to rows with a donation amount.</p>
+                </div>
+            </article>
+            <article id="trigger-compareProperty">
+                <h4><a href="#trigger-compareProperty">Compare Property</a></h4>
+                <div>
+                    <p>Choose a message field, an operator and a comparison value. Use a custom field name for other data the source supplies.</p>
+                    <p>Choose TikTok Team Level, Greater or equal and 10 to match levels 10 and up.</p>
+                </div>
+            </article>
+            <article id="trigger-messageProperties">
+                <h4><a href="#trigger-messageProperties">Message Properties Filter</a></h4>
+                <div>
+                    <p>Choose required flags and whether all or any must match. Any forbidden flag rules the message out. Last Activity uses stored chat history.</p>
+                    <p>Require First-time chatter to <a href="getting-started.html#welcome">welcome first-time chatters</a>.</p>
+                </div>
+            </article>
+        </section>
+        <section id="trigger-user-source">
+            <h3>User &amp; Source</h3>
+            <article id="trigger-fromSource">
+                <h4><a href="#trigger-fromSource">From Source</a></h4>
+                <div>
+                    <p>Choose a Source Platform or enter a custom source identifier. This checks the message's <code>type</code> field.</p>
+                    <p>Select YouTube and use an AND Gate with a command. YouTube Shorts has a separate source option.</p>
+                </div>
+            </article>
+            <article id="trigger-fromChannelName">
+                <h4><a href="#trigger-fromChannelName">From Channel Name</a></h4>
+                <div>
+                    <p>Matches the channel or host in <code>sourceName</code> without regard to capitalization. A blank name allows any channel.</p>
+                    <p>Match one host when several channels use the same platform.</p>
+                </div>
+            </article>
+            <article id="trigger-fromUser">
+                <h4><a href="#trigger-fromUser">From User</a></h4>
+                <div>
+                    <p>Enter the sender's user ID when available. Otherwise SSN compares the chat name. Capitalization does not matter.</p>
+                    <p>Combine a user ID with From Source to pick one account on one platform.</p>
+                </div>
+            </article>
+            <article id="trigger-userRole">
+                <h4><a href="#trigger-userRole">User Role</a></h4>
+                <div>
+                    <p>Checks the selected role on the incoming message. The source must supply the role or relevant badge information.</p>
+                    <p>Combine Moderator and a chat command in an AND Gate. <a href="getting-started.html#mods">See the wiring</a>.</p>
+                </div>
+            </article>
+            <article id="trigger-userInGroup">
+                <h4><a href="#trigger-userInGroup">User in Group</a></h4>
+                <div>
+                    <p>Pick a group you have configured. Runs when the sender belongs to that group.</p>
+                    <p>Use a different voice for members of a regulars group.</p>
+                </div>
+            </article>
+            <article id="trigger-userMemoryContains">
+                <h4><a href="#trigger-userMemoryContains">User Is Remembered</a></h4>
+                <div>
+                    <p>Select a User Memory. This passes only for a viewer already in that list.</p>
+                    <p>Require an earlier entry before accepting a vote.</p>
+                </div>
+            </article>
+            <article id="trigger-channelPointRedemption">
+                <h4><a href="#trigger-channelPointRedemption">Channel Point Redemption</a></h4>
+                <div>
+                    <p>Matches a reported channel reward. Enter part of the reward name to narrow it down or leave it blank to match any reward.</p>
+                    <p>Match <code>Air horn</code> and connect Play Audio Clip.</p>
+                </div>
+            </article>
+        </section>
+        <section id="trigger-timing-random">
+            <h3>Timing &amp; Random</h3>
+            <article id="trigger-randomChance">
+                <h4><a href="#trigger-randomChance">Random Chance</a></h4>
+                <div>
+                    <p>Rolls a chance to start a flow. Set probability, cooldown and the maximum number of triggers per minute. Keep the message requirement on for chat.</p>
+                    <p>Give incoming messages a 10% chance to start an effect, at most once per minute.</p>
+                </div>
+            </article>
+            <article id="trigger-timeInterval">
+                <h4><a href="#trigger-timeInterval">Time Interval</a></h4>
+                <div>
+                    <p>Runs on a repeating timer. Enter the interval in seconds. Use an action that can work without a viewer or chat message.</p>
+                    <p>Set 600 to show a reminder every ten minutes.</p>
+                </div>
+            </article>
+            <article id="trigger-voicePhrase">
+                <h4><a href="#trigger-voicePhrase">When I say...</a></h4>
+                <div>
+                    <p>Desktop only. Set up Voice Control, enter the exact spoken phrase and choose how many seconds to wait before it can fire again.</p>
+                    <p>Say "start break" to trigger a scene change.</p>
+                </div>
+            </article>
+            <article id="trigger-timeOfDay">
+                <h4><a href="#trigger-timeOfDay">Time of Day</a></h4>
+                <div>
+                    <p>Enter local times in 24-hour <code>HH:MM</code> format, separated by commas. Keep SSN running at those times.</p>
+                    <p>Use <code>12:00, 18:30</code> for two daily reminders.</p>
+                </div>
+            </article>
+        </section>
+        <section id="trigger-midi">
+            <h3>MIDI</h3>
+            <p>Connect your MIDI device and allow MIDI access in SSN. Choose the device in the node properties.</p>
+            <article id="trigger-midiNoteOn">
+                <h4><a href="#trigger-midiNoteOn">MIDI Note On</a></h4>
+                <div>
+                    <p>Choose an input device and the note to listen for, or leave the note blank for any key. The input listens across channels. Runs on a note press.</p>
+                    <p>Use C4 to start a clip.</p>
+                </div>
+            </article>
+            <article id="trigger-midiNoteOff">
+                <h4><a href="#trigger-midiNoteOff">MIDI Note Off</a></h4>
+                <div>
+                    <p>Choose an input device and optionally a note. Runs when the device sends a note release.</p>
+                    <p>Release C4 to stop the clip.</p>
+                </div>
+            </article>
+            <article id="trigger-midiCC">
+                <h4><a href="#trigger-midiCC">MIDI Control Change</a></h4>
+                <div>
+                    <p>Choose an input and controller number from 0 to 127. A blank number listens for any control change.</p>
+                    <p>Use controller 1 on a knob to trigger an effect.</p>
+                </div>
+            </article>
+        </section>
+        <section id="trigger-stream-deck-api">
+            <h3>Stream Deck &amp; API</h3>
+            <article id="trigger-restream">
+                <h4><a href="#trigger-restream">Multistream (desktop)</a></h4>
+                <p>Choose a change and enter the exact destination name, service or ID. Leave it blank for all destinations. Save and enable the flow in SSApp.</p>
+                <p>For a delay alert, connect <strong>Upload delay</strong> to <strong>Call Webhook</strong>. A custom JSON body can include <code>{"lagMs":"{meta.restream.uploadLagMs}","run":"{meta.restream.runId}"}</code>. Use <strong>Upload delay cleared</strong> for recovery. See <a href="../docs/event-reference.html#multistream">Multistream events</a>.</p>
+            </article>
+            <article id="trigger-apiTrigger">
+                <h4><a href="#trigger-apiTrigger">Run from Stream Deck / API</a></h4>
+                <div>
+                    <p>Give the workflow a unique trigger name, save the flow and turn it on. Run that name from the Stream Deck plugin or a session API call.</p>
+                    <p>Name it <code>intermission</code> and connect Show Text. <a href="../docs/streamdeck-event-flow.html">Connect Stream Deck or the API</a>.</p>
+                </div>
+            </article>
+        </section>
+        <section id="trigger-advanced">
+            <h3>Advanced</h3>
+            <p>See the <a href="../docs/event-reference.html">Event reference</a> for the exact names sent by each source.</p>
+            <article id="trigger-eventType">
+                <h4><a href="#trigger-eventType">Event Type (Advanced)</a></h4>
+                <div>
+                    <p>Choose an event type from the menu or enter a custom event name. Use the event identifier sent by the source.</p>
+                    <p>Match <code>reward</code> to handle reward redemptions.</p>
+                </div>
+            </article>
+            <article id="trigger-customJs">
+                <h4><a href="#trigger-customJs">Custom Code</a></h4>
+                <div>
+                    <p>Desktop only. Write a JavaScript trigger that returns true for messages you want to pass. Review any code before using it.</p>
+                    <p><code>return message.mod === true;</code> lets moderators through. <a href="event-flow-guide.html#custom-js">JavaScript examples</a>.</p>
+                </div>
+            </article>
+        </section>
+    </section>
+    <section id="action">
+        <h2>Actions</h2>
+        <p>An action runs when its input passes. Connect the next action below it. A test can run real actions, including posting messages and controlling OBS.</p>
+        <section id="action-message-actions">
+            <h3>Message Actions</h3>
+            <p>Editing text changes the message in SSN. Use Send Message to post a new message in platform chat. <a href="event-flow-guide.html#template-variables">Template variables</a>.</p>
+            <article id="action-blockMessage">
+                <h4><a href="#action-blockMessage">Block Message</a></h4>
+                <div>
+                    <p>Stops the matched message from displaying in SSN. Connected follow-up actions can still run in the background.</p>
+                    <p>Hide a command from the Dock while playing its sound.</p>
+                </div>
+            </article>
+            <article id="action-returnMessage">
+                <h4><a href="#action-returnMessage">Return Message</a></h4>
+                <div>
+                    <p>Returns the current message for display immediately. Actions after this point can run in the background.</p>
+                    <p>Return a question with its new prefix before a delayed alert.</p>
+                </div>
+            </article>
+            <article id="action-continueAsync">
+                <h4><a href="#action-continueAsync">Continue Async</a></h4>
+                <div>
+                    <p>Lets other flows continue while the remaining actions run in the background. It does not decide whether to display the message.</p>
+                    <p>Put this before Delay to avoid holding up chat.</p>
+                </div>
+            </article>
+            <article id="action-modifyMessage">
+                <h4><a href="#action-modifyMessage">Modify Message</a></h4>
+                <div>
+                    <p>Replace the message body with the literal text in New Message Content. Use Set Property for a value that includes placeholders.</p>
+                    <p>Replace a matched command with "Song requested".</p>
+                </div>
+            </article>
+            <article id="action-addPrefix">
+                <h4><a href="#action-addPrefix">Add Prefix</a></h4>
+                <div>
+                    <p>Put Prefix Text before the existing message. Include your own separating space. You can insert <code>{username}</code> or <code>{source}</code>.</p>
+                    <p>Use <code>[Q] </code> to <a href="getting-started.html#first">tag questions in chat</a>.</p>
+                </div>
+            </article>
+            <article id="action-addSuffix">
+                <h4><a href="#action-addSuffix">Add Suffix</a></h4>
+                <div>
+                    <p>Append Suffix Text to the message. Include a leading space if needed.</p>
+                    <p>Append <code> ({source})</code> to show where a message came from.</p>
+                </div>
+            </article>
+            <article id="action-findReplace">
+                <h4><a href="#action-findReplace">Find &amp; Replace</a></h4>
+                <div>
+                    <p>Replace every occurrence of Find Text with Replace With. Select Case Sensitive to match capitalization too.</p>
+                    <p>Replace <code>brb</code> with <code>be right back</code>.</p>
+                </div>
+            </article>
+            <article id="action-removeText">
+                <h4><a href="#action-removeText">Remove Text</a></h4>
+                <div>
+                    <p>Choose a removal type, then specify a character count, delimiter or prefix where needed.</p>
+                    <p>Strip the leading command from <code>!sr song name</code> before using the song title.</p>
+                </div>
+            </article>
+            <article id="action-setProperty">
+                <h4><a href="#action-setProperty">Set Property</a></h4>
+                <div>
+                    <p>Choose a message field and set its value. A custom property name targets a field directly. Color presets help with styling.</p>
+                    <p>Set <code>nameColor</code> to <code>#ffcc00</code> for a guest.</p>
+                </div>
+            </article>
+            <article id="action-featureMessage">
+                <h4><a href="#action-featureMessage">Feature Message</a></h4>
+                <div>
+                    <p>Marks the current message for the Dock to feature. Keep a Dock and Featured overlay open to show it on stream.</p>
+                    <p>Feature a question from a guest. This node acts on a message when the flow reaches it.</p>
+                </div>
+            </article>
+            <article id="action-pinMessage">
+                <h4><a href="#action-pinMessage">Pin Message</a></h4>
+                <div>
+                    <p>Pin or unpin a message in the Dock, or advance to the next pin. Use <code>{id}</code> for the current row. A Dock Label limits the target.</p>
+                    <p>Pin a moderator announcement in one labeled Dock.</p>
+                </div>
+            </article>
+            <article id="action-platformBanUser">
+                <h4><a href="#action-platformBanUser">Ban User on Platform</a></h4>
+                <div>
+                    <p>Bans the user named in a moderator or broadcaster command on a supported WebSocket source with moderation access. Set the command word. The next action requires confirmation from the platform.</p>
+                    <p>A command such as <code>!getout username</code> targets the named account. <a href="../docs/moderation-filtering-guide.html#event-flow">Platform setup and permissions</a>.</p>
+                </div>
+            </article>
+            <article id="action-banSender">
+                <h4><a href="#action-banSender">Ban Message Sender</a></h4>
+                <div>
+                    <p>Bans the sender of the matching chat message in SSN. With Sync bans enabled on a supported source, this can also ban them on the platform.</p>
+                    <p>Check your trigger using Add Prefix before attaching this action to a spam rule.</p>
+                </div>
+            </article>
+            <article id="action-muteSender">
+                <h4><a href="#action-muteSender">Mute Message Sender</a></h4>
+                <div>
+                    <p>Temporarily mutes the sender. Set the duration in seconds. Sync mutes can apply it on a supported platform too.</p>
+                    <p>Enter 60 for one minute. Check the filter with a harmless tag first.</p>
+                </div>
+            </article>
+            <article id="action-sendMessage">
+                <h4><a href="#action-sendMessage">Send Message</a></h4>
+                <div>
+                    <p>Post a generated message to the chosen chat destination. Set Message Template and use Reply to Source for the originating chat. The connection needs permission to post.</p>
+                    <p>Reply to <code>!help</code> with your schedule. Test Flow can send real messages.</p>
+                </div>
+            </article>
+            <article id="action-relay">
+                <h4><a href="#action-relay">Relay Chat</a></h4>
+                <div>
+                    <p>Forward chat to the selected destination. Adjust the template to identify the speaker. Recognized reflections are skipped.</p>
+                    <p>Forward Twitch chat to YouTube using <code>{username}: {message}</code>. <a href="../docs/chat-relay-guide.html">Set up chat relay</a>.</p>
+                </div>
+            </article>
+            <article id="action-reflectionFilter">
+                <h4><a href="#action-reflectionFilter">Reflection Filter</a></h4>
+                <div>
+                    <p>Controls how captured copies of outgoing messages appear in SSN. Choose Block All, Allow First with a window in milliseconds, or Allow All. A source filter narrows the policy.</p>
+                    <p>Allow only the first echo within a short window when posting to several chats.</p>
+                </div>
+            </article>
+        </section>
+        <section id="action-integrations">
+            <h3>Integrations</h3>
+            <article id="action-customJs">
+                <h4><a href="#action-customJs">Execute Custom Code</a></h4>
+                <div>
+                    <p>Desktop only. Run JavaScript on the current message. Return a result with <code>modified</code> and <code>message</code> to pass edits on.</p>
+                    <p>For example, change a display name using a rule. <a href="event-flow-guide.html#custom-js">JavaScript examples</a>.</p>
+                </div>
+            </article>
+            <article id="action-printThermal">
+                <h4><a href="#action-printThermal">Print Thermal Label</a></h4>
+                <div>
+                    <p>Print the label text with the configured printer. Choose appearance and optionally override the printer or fixed length in millimeters.</p>
+                    <p>Print a label with <code>{username}</code> for a sale. <a href="../docs/thermal-printer-guide.html">Printer setup</a>.</p>
+                </div>
+            </article>
+            <article id="action-webhook">
+                <h4><a href="#action-webhook">Call Webhook</a></h4>
+                <div>
+                    <p>Send a request to the URL you enter. Choose the method. For POST, include the incoming message or build a custom JSON body. Use only a destination you trust.</p>
+                    <p>Send a tip notification to your own service or <a href="getting-started.html#obs-go-live">post a go-live alert to Discord</a>. Test Flow can make a real request.</p>
+                </div>
+            </article>
+            <article id="action-addPoints">
+                <h4><a href="#action-addPoints">Add Points</a></h4>
+                <div>
+                    <p>Credit the configured amount to the sender in the points system. Enable points and use a trigger that identifies a viewer.</p>
+                    <p>Award five points for participating in a round.</p>
+                </div>
+            </article>
+            <article id="action-spendPoints">
+                <h4><a href="#action-spendPoints">Spend Points</a></h4>
+                <div>
+                    <p>Try to deduct the chosen amount from the viewer's balance. Put the reward after this node and any rate limit before it. Enable points first.</p>
+                    <p>Charge ten points for a sound. An audio cooldown does not refund a separate charge.</p>
+                </div>
+            </article>
+            <article id="action-giveawayControl">
+                <h4><a href="#action-giveawayControl">Giveaway / Tickets</a></h4>
+                <div>
+                    <p>Choose an operation and giveaway ID. For ticket actions set a quantity and, for a Coin Flip Pot, the side. Test Flow simulates this action.</p>
+                    <p>Grant a ticket to a viewer or restrict drawing to a moderator command. <a href="../docs/giveaway-points-guide.html">Giveaway setup</a>.</p>
+                </div>
+            </article>
+        </section>
+        <section id="action-media-effects">
+            <h3>Media &amp; Effects</h3>
+            <p>Keep the <a href="event-flow-guide.html#flow-actions-overlay">Flow Actions overlay</a> open for audio, media, avatar and text actions.</p>
+            <article id="action-showAiEventOverlay">
+                <h4><a href="#action-showAiEventOverlay">Show AI Event Overlay</a></h4>
+                <div>
+                    <p>Select a saved AI event overlay and optionally a variation. Keep its matching display open to receive the event.</p>
+                    <p>Choose a saved celebration for a new subscriber.</p>
+                </div>
+            </article>
+            <article id="action-playTenorGiphy">
+                <h4><a href="#action-playTenorGiphy">Display Media Overlay</a></h4>
+                <div>
+                    <p>Choose a file or media URL and its type. Set the position and size as percentages and duration in milliseconds. Zero keeps it open until cleared.</p>
+                    <p>Display an image for 5000 ms after a redemption. <a href="../docs/media-hosting-event-flow.html">Media setup</a>.</p>
+                </div>
+            </article>
+            <article id="action-showAvatar">
+                <h4><a href="#action-showAvatar">Show Avatar</a></h4>
+                <div>
+                    <p>Show a viewer's avatar when available, or supply an avatar URL. Adjust size, border, position and duration in milliseconds.</p>
+                    <p>Show the sender's portrait for five seconds alongside a thank-you.</p>
+                </div>
+            </article>
+            <article id="action-commerceControl">
+                <h4><a href="#action-commerceControl">Products &amp; Support</a></h4>
+                <div>
+                    <p>Control saved products or support items. Choose the command, then the relevant URL, duration or custom fields. Zero seconds keeps a selection until changed. A failed command stops this chain.</p>
+                    <p>Show a saved item for 30 seconds. <a href="../docs/product-controls.html">Product controls</a>.</p>
+                </div>
+            </article>
+            <article id="action-showText">
+                <h4><a href="#action-showText">Show Text</a></h4>
+                <div>
+                    <p>Put a text template on Flow Actions. Choose position, font, colors, animation and duration in milliseconds. Zero keeps it visible until cleared.</p>
+                    <p>Enter <code>Welcome, {username}!</code> to <a href="getting-started.html#welcome">welcome first-time chatters</a>.</p>
+                </div>
+            </article>
+            <article id="action-clearLayer">
+                <h4><a href="#action-clearLayer">Clear Layer</a></h4>
+                <div>
+                    <p>Remove content from the selected layer or clear all the listed layers on Flow Actions.</p>
+                    <p>Clear a persistent text announcement at the end of a break.</p>
+                </div>
+            </article>
+            <article id="action-playAudioClip">
+                <h4><a href="#action-playAudioClip">Play Audio Clip</a></h4>
+                <div>
+                    <p>Choose a clip or random set. Volume runs from 0 to 1. Playback options control overlapping, queueing or interrupting and the cooldown in seconds.</p>
+                    <p><a href="getting-started.html#sound">Play a sound for !hype</a>, <a href="getting-started.html#limit">limit repeated sounds</a> or <a href="getting-started.html#random">pick a random sound</a>.</p>
+                </div>
+            </article>
+            <article id="action-stopAudioClips">
+                <h4><a href="#action-stopAudioClips">Stop Audio Clips</a></h4>
+                <div>
+                    <p>Stop Flow Actions audio clips and empty their playback queue. Use Clear TTS separately for speech.</p>
+                    <p>Give a moderator a command to stop sound effects.</p>
+                </div>
+            </article>
+            <article id="action-delay">
+                <h4><a href="#action-delay">Delay</a></h4>
+                <div>
+                    <p>Wait for the chosen number of milliseconds before the next action. Put Continue Async before a long delay to let chat proceed.</p>
+                    <p>After turning on a filter, wait 3000 ms and switch it off.</p>
+                </div>
+            </article>
+        </section>
+        <section id="action-obs-studio">
+            <h3>OBS Studio</h3>
+            <p><a href="obs-control-guide.html#setup">Connect Flow Actions to OBS</a>. Keep the overlay running in the same session.</p>
+            <article id="action-obsChangeScene">
+                <h4><a href="#action-obsChangeScene">Change Scene</a></h4>
+                <div>
+                    <p>Switch to the scene with the exact Scene Name. Test off air.</p>
+                    <p>Use a moderator command to <a href="getting-started.html#obs">change an OBS scene</a>.</p>
+                </div>
+            </article>
+            <article id="action-obsToggleSource">
+                <h4><a href="#action-obsToggleSource">Toggle Source</a></h4>
+                <div>
+                    <p>Choose the source and visibility. Specify a scene or group when needed to locate the correct item.</p>
+                    <p>Show a webcam in the Interview scene.</p>
+                </div>
+            </article>
+            <article id="action-obsSetText">
+                <h4><a href="#action-obsSetText">Set Text Source</a></h4>
+                <div>
+                    <p>Write a text template to an existing OBS text source. Enter its exact source name.</p>
+                    <p>After Check Counter, write <code>{counterRemaining} to go</code> to a goal label.</p>
+                </div>
+            </article>
+            <article id="action-obsMediaControl">
+                <h4><a href="#action-obsMediaControl">Control Media Source</a></h4>
+                <div>
+                    <p>Select the named OBS media source and choose a playback action.</p>
+                    <p>Restart a stinger video for a raid.</p>
+                </div>
+            </article>
+            <article id="action-obsSetVolume">
+                <h4><a href="#action-obsSetVolume">Set Source Volume</a></h4>
+                <div>
+                    <p>Set an audio source by name to a volume in decibels. Negative values reduce its level relative to 0 dB.</p>
+                    <p>Set background music to -20 dB during an interview.</p>
+                </div>
+            </article>
+            <article id="action-obsRefreshBrowser">
+                <h4><a href="#action-obsRefreshBrowser">Refresh Browser Source</a></h4>
+                <div>
+                    <p>Reload the named OBS browser source. This restarts the page inside it.</p>
+                    <p>Refresh a countdown between rounds.</p>
+                </div>
+            </article>
+            <article id="action-obsSetSourceFilter">
+                <h4><a href="#action-obsSetSourceFilter">Toggle Filter</a></h4>
+                <div>
+                    <p>Enter the exact source and filter names and choose a state.</p>
+                    <p>Enable a color filter, wait with Delay, then disable the same filter.</p>
+                </div>
+            </article>
+            <article id="action-obsMuteSource">
+                <h4><a href="#action-obsMuteSource">Mute/Unmute Audio</a></h4>
+                <div>
+                    <p>Choose the named audio source and mute state.</p>
+                    <p>Mute a guest microphone during an intermission.</p>
+                </div>
+            </article>
+            <article id="action-obsStartRecording">
+                <h4><a href="#action-obsStartRecording">Start Recording</a></h4>
+                <div>
+                    <p>Ask OBS to start a local recording. This action has no additional fields.</p>
+                    <p>Connect a private Stream Deck workflow to begin recording a segment.</p>
+                </div>
+            </article>
+            <article id="action-obsStopRecording">
+                <h4><a href="#action-obsStopRecording">Stop Recording</a></h4>
+                <div>
+                    <p>Ask OBS to end the current recording.</p>
+                    <p>Use a separate Stream Deck workflow to finish a segment.</p>
+                </div>
+            </article>
+            <article id="action-obsStartStreaming">
+                <h4><a href="#action-obsStartStreaming">Start Streaming</a></h4>
+                <div>
+                    <p>Ask OBS to start broadcasting with its current stream settings. Running the action can put you on air.</p>
+                    <p>Use a dedicated operator button and verify the scene before pressing it.</p>
+                </div>
+            </article>
+            <article id="action-obsStopStreaming">
+                <h4><a href="#action-obsStopStreaming">Stop Streaming</a></h4>
+                <div>
+                    <p>Ask OBS to end the live broadcast. Keep this action off public chat commands.</p>
+                    <p>Use a dedicated operator button at the end of a show.</p>
+                </div>
+            </article>
+            <article id="action-obsReplayBufferControl">
+                <h4><a href="#action-obsReplayBufferControl">Control Replay Buffer</a></h4>
+                <div>
+                    <p>Choose the replay buffer operation in OBS. Configure the replay buffer in OBS first.</p>
+                    <p>Start buffering when OBS reports that streaming has begun.</p>
+                </div>
+            </article>
+            <article id="action-obsReplayBuffer">
+                <h4><a href="#action-obsReplayBuffer">Save Replay Buffer</a></h4>
+                <div>
+                    <p>Ask OBS to save the recent replay. The replay buffer must already be running.</p>
+                    <p>Save a highlight with a button. Use OBS Replay Buffer Saved for the follow-up.</p>
+                </div>
+            </article>
+        </section>
+        <section id="action-music">
+            <h3>Music</h3>
+            <p>Select your music source in SSN first.</p>
+            <article id="action-musicNowPlaying">
+                <h4><a href="#action-musicNowPlaying">Get Now Playing</a></h4>
+                <div>
+                    <p>Read the source selected in Music and add the track and status to <code>meta.music</code>. Connect an output action to display the result.</p>
+                    <p>Follow it with Send Message using <code>{meta.music.message}</code> for a complete reply.</p>
+                </div>
+            </article>
+        </section>
+        <section id="action-spotify">
+            <h3>Spotify</h3>
+            <p>Connect Spotify in SSN. For playback controls, use a Premium account with an active player.</p>
+            <article id="action-spotifySkip">
+                <h4><a href="#action-spotifySkip">Skip Track</a></h4>
+                <div>
+                    <p>Advance to the next track on the active Spotify player.</p>
+                    <p>Allow moderators to skip a request.</p>
+                </div>
+            </article>
+            <article id="action-spotifyPrevious">
+                <h4><a href="#action-spotifyPrevious">Previous Track</a></h4>
+                <div>
+                    <p>Request the previous track from the player.</p>
+                    <p>Return to the previous song with a button.</p>
+                </div>
+            </article>
+            <article id="action-spotifyPause">
+                <h4><a href="#action-spotifyPause">Pause</a></h4>
+                <div>
+                    <p>Pause playback.</p>
+                    <p>Pause music when an interview starts.</p>
+                </div>
+            </article>
+            <article id="action-spotifyResume">
+                <h4><a href="#action-spotifyResume">Resume</a></h4>
+                <div>
+                    <p>Resume playback.</p>
+                    <p>Continue the playlist during a break.</p>
+                </div>
+            </article>
+            <article id="action-spotifyToggle">
+                <h4><a href="#action-spotifyToggle">Toggle Play/Pause</a></h4>
+                <div>
+                    <p>Switch between playing and paused each time it runs.</p>
+                    <p>Use a single Stream Deck key for play and pause.</p>
+                </div>
+            </article>
+            <article id="action-spotifyVolume">
+                <h4><a href="#action-spotifyVolume">Set Volume</a></h4>
+                <div>
+                    <p>Set the Spotify player's volume as a percentage.</p>
+                    <p>Set 25% for background music.</p>
+                </div>
+            </article>
+            <article id="action-spotifyQueue">
+                <h4><a href="#action-spotifyQueue">Add to Queue</a></h4>
+                <div>
+                    <p>Queue a song using a fixed search query or the incoming message text. The message option strips a leading chat command.</p>
+                    <p>Connect Message Starts With <code>!sr </code> and use the remaining title as the query.</p>
+                </div>
+            </article>
+            <article id="action-spotifyNowPlaying">
+                <h4><a href="#action-spotifyNowPlaying">Announce Now Playing</a></h4>
+                <div>
+                    <p>Format a Spotify announcement using <code>{song}</code> and <code>{artist}</code>. Select Send to dock/overlay to show it there.</p>
+                    <p>Use <code>Now playing {song} by {artist}</code> for a song announcement.</p>
+                </div>
+            </article>
+            <article id="action-spotifyShuffle">
+                <h4><a href="#action-spotifyShuffle">Toggle Shuffle</a></h4>
+                <div>
+                    <p>Choose to enable, disable or toggle shuffle.</p>
+                    <p>Enable shuffle during a break.</p>
+                </div>
+            </article>
+            <article id="action-spotifyRepeat">
+                <h4><a href="#action-spotifyRepeat">Set Repeat Mode</a></h4>
+                <div>
+                    <p>Choose the repeat mode for the active player.</p>
+                    <p>Repeat one track while the starting screen is up.</p>
+                </div>
+            </article>
+        </section>
+        <section id="action-text-to-speech">
+            <h3>Text to Speech</h3>
+            <p>Enable speech on the <a href="event-flow-guide.html#flow-actions-overlay">Flow Actions overlay</a> and keep it open.</p>
+            <article id="action-ttsSpeak">
+                <h4><a href="#action-ttsSpeak">Speak Text</a></h4>
+                <div>
+                    <p>Speak a text template with the configured voice. Set Voice Override for a different voice or use the default. Voice rules can select a voice by group or role.</p>
+                    <p>Read <code>{username} says {message}</code>. <a href="../docs/chat-voices.html#voices">Voice rules</a>.</p>
+                </div>
+            </article>
+            <article id="action-ttsToggle">
+                <h4><a href="#action-ttsToggle">Toggle TTS</a></h4>
+                <div>
+                    <p>Enable, disable or toggle speech on Flow Actions.</p>
+                    <p>Disable speech during a guest interview.</p>
+                </div>
+            </article>
+            <article id="action-ttsSkip">
+                <h4><a href="#action-ttsSkip">Skip TTS</a></h4>
+                <div>
+                    <p>Skip the current spoken message and move to the next queued item.</p>
+                    <p>Let a moderator skip an excessively long reading.</p>
+                </div>
+            </article>
+            <article id="action-ttsClear">
+                <h4><a href="#action-ttsClear">Clear TTS Queue</a></h4>
+                <div>
+                    <p>Clear the pending speech queue.</p>
+                    <p>Clear a backlog after returning from a break.</p>
+                </div>
+            </article>
+            <article id="action-ttsVolume">
+                <h4><a href="#action-ttsVolume">Set TTS Volume</a></h4>
+                <div>
+                    <p>Set speech volume as a percentage, from 0 to 100.</p>
+                    <p>Lower speech to 40% during gameplay.</p>
+                </div>
+            </article>
+        </section>
+        <section id="action-midi">
+            <h3>MIDI</h3>
+            <p>Connect your MIDI device and allow MIDI access in SSN. Choose the device in the node properties.</p>
+            <article id="action-midiSendNote">
+                <h4><a href="#action-midiSendNote">Send Note</a></h4>
+                <div>
+                    <p>Choose an output, note, velocity from 0 to 127, duration in milliseconds and channel.</p>
+                    <p>Send C4 for 250 ms to a connected instrument.</p>
+                </div>
+            </article>
+            <article id="action-midiSendCC">
+                <h4><a href="#action-midiSendCC">Send Control Change</a></h4>
+                <div>
+                    <p>Choose an output and channel. Set the controller number and value from 0 to 127.</p>
+                    <p>Send controller 1 a value of 64 for a midpoint setting.</p>
+                </div>
+            </article>
+        </section>
+        <section id="action-user-memory">
+            <h3>User Memory</h3>
+            <p>Add a User Memory state node first. Select it in each action to work with the same list. <a href="user-memory-guide.html">User Memory guide</a>.</p>
+            <article id="action-rememberUser">
+                <h4><a href="#action-rememberUser">Remember User</a></h4>
+                <div>
+                    <p>Select a User Memory and optionally record a reason or activity. Repeat entries update participation for that user.</p>
+                    <p>Store each viewer who sends <code>!enter</code> in Entrants.</p>
+                </div>
+            </article>
+            <article id="action-forgetUser">
+                <h4><a href="#action-forgetUser">Forget User</a></h4>
+                <div>
+                    <p>Remove the current viewer from the selected memory.</p>
+                    <p>Let <code>!leave</code> remove that viewer's entry.</p>
+                </div>
+            </article>
+            <article id="action-clearUserMemory">
+                <h4><a href="#action-clearUserMemory">Clear All Users</a></h4>
+                <div>
+                    <p>Empty the selected memory for all viewers. Other named lists stay intact.</p>
+                    <p>Clear Entrants with a moderator-only reset command.</p>
+                </div>
+            </article>
+            <article id="action-pickRandomUser">
+                <h4><a href="#action-pickRandomUser">Pick Random User</a></h4>
+                <div>
+                    <p>Draw one viewer from the selected list. Enable Remove selected user to prevent another win from the same entry. The result includes <code>selectedUser</code> or an empty-list flag.</p>
+                    <p>Use Test Flow to <a href="getting-started.html#draw">draw a name from chat</a>.</p>
+                </div>
+            </article>
+        </section>
+        <section id="action-state-control">
+            <h3>State Control</h3>
+            <p>Place a state node on the canvas and give it a name, then select it as the target of an action. <a href="state-nodes-guide.html">State nodes guide</a>.</p>
+            <article id="action-setGateState">
+                <h4><a href="#action-setGateState">Set Gate State</a></h4>
+                <div>
+                    <p>Select an On/Off Switch and set it to ON or OFF. Control it from a separate path that can run even when the switch is off.</p>
+                    <p>Pause chat sounds at the start of a break.</p>
+                </div>
+            </article>
+            <article id="action-resetStateNode">
+                <h4><a href="#action-resetStateNode">Reset State Node</a></h4>
+                <div>
+                    <p>Select the state node to reset. This restores a switch's default, clears a limiter's history, resets a counter or empties a memory.</p>
+                    <p>Start a new round with an empty score counter.</p>
+                </div>
+            </article>
+            <article id="action-setCounter">
+                <h4><a href="#action-setCounter">Set Counter Value</a></h4>
+                <div>
+                    <p>Choose a Counter and replace its current count with the value entered.</p>
+                    <p>Set the count to zero at the start of a round.</p>
+                </div>
+            </article>
+            <article id="action-incrementCounter">
+                <h4><a href="#action-incrementCounter">Increment Counter</a></h4>
+                <div>
+                    <p>Choose a Counter and enter the change amount. Negative values subtract. The Counter already increments on its own incoming path.</p>
+                    <p>Add two bonus counts from a separate reward path.</p>
+                </div>
+            </article>
+            <article id="action-checkCounter">
+                <h4><a href="#action-checkCounter">Check Counter</a></h4>
+                <div>
+                    <p>Choose a Counter. This adds <code>counterValue</code>, <code>counterTarget</code> and <code>counterRemaining</code> to the message for the next action without increasing the count.</p>
+                    <p>Connect Show Text with <code>{counterValue} of {counterTarget}</code> to show progress.</p>
+                </div>
+            </article>
+        </section>
+    </section>
+    <section id="logic">
+        <h2>Logic Gates</h2>
+        <p>Use the bottom output for the result. For the opposite result, connect it to a NOT Gate.</p>
+        <article id="logic-AND">
+            <h4><a href="#logic-AND">AND Gate</a></h4>
+            <div>
+                <p>All connected checks must pass for the same event. Drag each output to the same input dot.</p>
+                <p>Combine Message Equals and User Role to <a href="getting-started.html#mods">require a moderator</a>.</p>
+            </div>
+        </article>
+        <article id="logic-OR">
+            <h4><a href="#logic-OR">OR Gate</a></h4>
+            <div>
+                <p>The gate passes if at least one connected check matches. Connect the combined output to one action.</p>
+                <p>Connect two Message Equals triggers to accept either <code>!help</code> or <code>!commands</code>.</p>
+            </div>
+        </article>
+        <article id="logic-NOT">
+            <h4><a href="#logic-NOT">NOT Gate</a></h4>
+            <div>
+                <p>Inverts one connected result. Wire it to the check you want to exclude. An unconnected NOT does not pass.</p>
+                <p>Feed User Role (Moderator) through NOT, then combine that with Contains Link using AND for links from non-moderators.</p>
+            </div>
+        </article>
+        <article id="logic-RANDOM">
+            <h4><a href="#logic-RANDOM">RANDOM Gate</a></h4>
+            <div>
+                <p>With an active input, roll the Probability percentage to decide whether to continue. Zero never passes and 100 always passes.</p>
+                <p>Try 25 for about one in four matching commands. <a href="event-flow-guide.html#random-branches">Connect two branches</a>.</p>
+            </div>
+        </article>
+        <article id="logic-CHECK_BAD_WORDS">
+            <h4><a href="#logic-CHECK_BAD_WORDS">Check Bad Words</a></h4>
+            <div>
+                <p>Requires an active input and SSN's profanity flag on the message. A match passes to the next node. The gate alone does not hide anything.</p>
+                <p>Connect Any Message, Check Bad Words and Add Prefix to mark flagged messages for review.</p>
+            </div>
+        </article>
+    </section>
+    <section id="state">
+        <h2>State Nodes</h2>
+        <p>These nodes remember information between events. <a href="state-nodes-guide.html">State nodes guide</a>.</p>
+        <article id="state-GATE">
+            <h4><a href="#state-GATE">On/Off Switch</a></h4>
+            <div>
+                <p>Give the switch a name and a default state. ON lets matching messages through. OFF stops this path. Use Set Gate State from another path to change it.</p>
+                <p>Place the switch between your command and a sound to pause that effect during breaks.</p>
+            </div>
+        </article>
+        <article id="state-COUNTER">
+            <h4><a href="#state-COUNTER">Counter</a></h4>
+            <div>
+                <p>Counts matching inputs. Trigger at Count sets the target. With Auto-Reset on, it starts over after reaching the target. With it off, later inputs at or above the target also pass.</p>
+                <p>Set the target to 3 and turn on Auto-Reset to <a href="getting-started.html#tips">celebrate every third tip</a>.</p>
+            </div>
+        </article>
+        <article id="state-THROTTLE">
+            <h4><a href="#state-THROTTLE">Rate Limiter</a></h4>
+            <div>
+                <p>Limits the whole path across viewers. Messages Per Second controls the rate. Extra matches during the window are skipped. Burst Size and Drop Strategy do not change this limit.</p>
+                <p>Set <code>0.1</code> to <a href="getting-started.html#limit">limit a sound to once every ten seconds</a>.</p>
+            </div>
+        </article>
+        <article id="state-USER_MEMORY">
+            <h4><a href="#state-USER_MEMORY">User Memory</a></h4>
+            <div>
+                <p>Name a viewer list. Choose session or persistent storage and when to clear it. Select this memory in related actions and triggers. Dashed lines show which nodes use it.</p>
+                <p>Use Entrants to <a href="getting-started.html#draw">draw a name from chat</a>. <a href="user-memory-guide.html">User Memory guide</a>.</p>
+            </div>
+        </article>
+    </section>
+</main>
+</body>
+</html>

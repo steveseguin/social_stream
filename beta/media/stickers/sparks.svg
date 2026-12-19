@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <title>Light the Sky</title>
+  <defs>
+    <linearGradient id="night" x2="0" y2="1"><stop stop-color="#282b64"/><stop offset="1" stop-color="#120f35"/></linearGradient>
+    <linearGradient id="spark" x2=".3" y2="1"><stop stop-color="#fffcb4"/><stop offset=".6" stop-color="#ffcf54"/><stop offset="1" stop-color="#ff7b46"/></linearGradient>
+  </defs>
+  <g stroke="#14182f" stroke-width="11" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M85 255C21 142 149 18 257 87Q326 36 377 120T428 230C487 279 443 381 349 378Q304 399 287 446Q263 486 229 450Q199 401 158 387C72 392 13 310 85 255Z" fill="url(#night)" stroke="#fff" stroke-width="26"/>
+    <g fill="none" stroke-width="11">
+      <path d="M235 417Q239 294 187 217M216 348Q171 302 110 322M278 420Q292 360 329 341" stroke="#ffcb72"/>
+      <path d="M177 172Q170 116 126 135M194 166Q219 101 254 142M212 184Q263 148 274 213M148 194Q106 166 91 212M151 217Q115 220 115 259M206 209Q232 217 236 249M172 229Q150 252 167 277" stroke="#ff79b3"/>
+      <path d="M263 386Q260 307 320 268M291 253Q248 244 235 277M308 231Q294 190 320 169M339 226Q370 163 402 207M359 240Q407 216 421 265M362 270Q391 266 399 306M345 289Q358 313 342 324" stroke="#59e6ef"/>
+    </g>
+    <g fill="url(#spark)" stroke-width="6">
+      <path d="m176 150 12 27 30 2-23 21 8 30-27-16-26 16 6-30-22-21 30-2Z"/>
+      <path d="m334 213 11 27 29 3-21 20 6 29-25-15-27 15 7-29-22-20 29-3Z"/>
+    </g>
+    <path d="M163 357q33 8 45 39m78-244q-9-41 14-64m-102 198 2 9m167-141 34-38M71 145l-29-23" fill="none" stroke="#ff9c54" stroke-width="13"/>
+    <path d="m349 32 10 31 29 11-29 11-10 31-11-31-28-11 28-11ZM58 216l8 22 19 8-19 7-8 22-8-22-19-7 19-8Zm364 104 11 24 22 9-22 9-11 26-10-26-22-9 22-9Z" fill="#fff592" stroke-width="8"/>
+    <path d="m145 71-3-10m81 13 6-28m202 117 17-6M91 388l-18 21m272-9-9 15" fill="none" stroke="#ff729e" stroke-width="15"/>
+    <path d="M100 274h2m158 11h2m41 26h2m85 22h2m-270-27h2m-12-151h2m152-42h2m101 41h2" stroke="#fff8bf" stroke-width="13"/>
+  </g>
+</svg>

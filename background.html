@@ -1,0 +1,724 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta content="text/html;charset=utf-8" http-equiv="Content-Type" />
+    <meta name="description" content="Background Service. Part of the Social Stream Ninja toolkit for managing live chat, stream overlays and audience interactions.">
+    <meta name="robots" content="noindex">
+  <script type="text/javascript" src="./js/local-server-url.js"></script>
+  <script type="text/javascript" src="./translations/page-i18n.js"></script>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <meta content="utf-8" http-equiv="encoding" />
+    <title data-page-translate="background-service-document-title">Background Service - Social Stream Ninja</title>
+    <meta name="title" content="Social Stream Ninja - Background Service" />
+
+    <link rel="icon" href="./favicon.ico" />
+    <script type="text/javascript" src="./thirdparty/webmidi3.js"></script>
+    <script type="text/javascript" src="./thirdparty/sentiment.js"></script>
+    <script type="text/javascript" src="./thirdparty/lunr.js"></script>
+    <script type="text/javascript" src="./thirdparty/xlsx.full.min.js"></script>
+	<script type="text/javascript" src="currency.js"></script>
+
+    <link  id="editorstyle" rel="stylesheet" type="text/css" href="./actions/styles.css" />
+    <link rel="stylesheet" href="./shared/alerts/sound-library.css" />
+
+    <style>
+        :root {
+            --primary-color: #2a9d8f;
+            --secondary-color: #e9c46a;
+            --background-light: #f8f9fa;
+            --background-dark: #2d3142;
+            --text-light: #e0e0e0;
+            --text-dark: #333333;
+            --alert-color: #e76f51;
+            --success-color: #70e000;
+            --card-bg-light: rgba(255, 255, 255, 0.9);
+            --card-bg-dark: rgba(45, 49, 66, 0.8);
+            --shadow-light: 0 4px 6px rgba(0, 0, 0, 0.1);
+            --shadow-dark: 0 4px 6px rgba(0, 0, 0, 0.3);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            line-height: 1.6;
+            height: 100vh;
+            background: var(--background-light);
+            color: var(--text-dark);
+            transition: all 0.3s ease;
+            padding: 0;
+            overflow-x: hidden;
+        }
+
+        @media (prefers-color-scheme: dark) {
+            body {
+                background: var(--background-dark);
+                color: var(--text-light);
+            }
+        }
+
+
+		@keyframes fadeIn {
+			0% { opacity: 0; }
+			50% { opacity: 0.2; }
+			70% { opacity: 0.9; }
+			100% { opacity: 1; }
+		}
+
+		#editor {
+			animation: fadeIn 0.5s ease-in-out;
+		}
+
+		#editor .node {
+			position: absolute;
+			width: var(--node-width, 220px);
+			min-height: var(--node-min-height, 90px);
+			background-color: var(--background-surface, #1F1F23);
+			border-radius: 8px;
+			box-shadow: 0 3px 6px rgba(0, 0, 0, 0.25);
+			user-select: none;
+			z-index: 10;
+			border: 1px solid var(--border-color, #3E3E42);
+			display: flex;
+			flex-direction: column;
+			transition: box-shadow 0.15s ease, border-color 0.15s ease;
+		}
+
+		#editor .node-header {
+			padding: 10px 12px;
+			border-top-left-radius: 8px;
+			border-top-right-radius: 8px;
+			display: flex;
+			justify-content: space-between;
+			align-items: center;
+			border-bottom: 1px solid var(--border-color, #3E3E42);
+			color: #FFFFFF;
+		}
+
+		#editor .flow-editor-container {
+			display: flex;
+			height: 100%;
+			color: var(--text-primary, #EAEAEA);
+		}
+
+		#editor .flow-sidebar {
+			width: 260px;
+			background-color: var(--background-surface, #1F1F23);
+			border-right: 1px solid var(--border-color, #3E3E42);
+			display: flex;
+			flex-direction: column;
+			padding: 15px;
+			height: 100%;
+		}
+
+		#editor .flow-editor {
+			flex: 1;
+			display: flex;
+			flex-direction: column;
+			overflow: hidden;
+			background-color: var(--background-base, #18181B);
+		}
+
+		#editor .flow-canvas-container {
+			flex: 1;
+			overflow: auto;
+			position: relative;
+			background-color: var(--background-base, #18181B);
+			background-image: radial-gradient(var(--border-color, #3E3E42) 1px, transparent 1px);
+			background-size: 20px 20px;
+		}
+
+		#editor .flow-canvas {
+			position: relative;
+			min-height: 100%;
+			min-width: 100%;
+			height: max(100%, 1000px);
+			width: max(100%, 1400px);
+		}
+
+		#editor .connection-point {
+			position: absolute;
+			width: 16px;
+			height: 16px;
+			background-color: var(--background-base, #18181B);
+			border: 2px solid var(--primary-dark, #6A1E9E);
+			border-radius: 50%;
+			cursor: crosshair;
+			z-index: 12;
+			transition: transform 0.15s ease, background-color 0.15s ease;
+		}
+
+		#editor .node-properties {
+			width: 320px;
+			background-color: var(--background-surface, #1F1F23);
+			border-left: 1px solid var(--border-color, #3E3E42);
+			padding: 20px;
+			overflow-y: auto;
+		}
+
+		#editor .node.trigger .node-header { background-color: var(--trigger-color, #0A84FF); }
+		#editor .node.action .node-header { background-color: var(--action-color, #1A7D3A); }
+		#editor .node.logic .node-header { background-color: var(--logic-color, #B45309); }
+		#editor .node.unknown .node-header { background-color: var(--text-secondary, #B0B0B8); }
+
+		/* Node item styles */
+		#editor .node-item {
+			padding: 10px 12px;
+			border-radius: 6px;
+			cursor: grab;
+			font-size: 0.85rem;
+			font-weight: 500;
+			color: #FFFFFF;
+			transition: transform 0.15s ease, box-shadow 0.15s ease;
+			border: 1px solid transparent;
+			user-select: none;
+		}
+
+		#editor .node-item.trigger { background-color: var(--trigger-color, #0A84FF); }
+		#editor .node-item.action { background-color: var(--action-color, #1A7D3A); }
+		#editor .node-item.logic { background-color: var(--logic-color, #B45309); }
+
+		/* Connection styles */
+		#editor .connection {
+			position: absolute;
+			left: 0;
+			top: 0;
+			width: 100%;
+			height: 100%;
+			pointer-events: none;
+			z-index: 1;
+		}
+
+		#editor .connection path {
+			stroke-width: 2.5px;
+			transition: stroke 0.15s ease, stroke-width 0.15s ease;
+		}
+	</style>
+	<style id="dashstyle">
+        /* The dashboard shares this document with the flow editor. */
+        #dash {
+            --base: #fff;
+            --line: #ccd0d4;
+            --ink: #202124;
+            --muted: #4d535a;
+            --accent: #1558a1;
+            --good: #096939;
+            --warn: #794600;
+            --error: #a0141e;
+            --warn-bg: #fff6dc;
+            --error-bg: #ffeded;
+            background: var(--base);
+            color: var(--ink);
+            font: 16px/1.45 "Segoe UI", sans-serif;
+            overflow-wrap: anywhere;
+            color-scheme: light;
+        }
+        @media (prefers-color-scheme: dark) {
+            #dash {
+                --base: #202124;
+                --line: #505358;
+                --ink: #f5f5f5;
+                --muted: #c9cdd2;
+                --accent: #a0caff;
+                --good: #81dfac;
+                --warn: #ffcf82;
+                --error: #ffa5a5;
+                --warn-bg: #3a3020;
+                --error-bg: #40292b;
+                color-scheme: dark;
+            }
+        }
+        #dash .dashboard {
+            display: flex;
+            flex-direction: column;
+            max-width: 1680px;
+            margin: auto;
+            padding: 16px 22px 12px;
+            height: 100vh;
+            min-height: 590px;
+        }
+        #dash .dash-sr {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            overflow: hidden;
+            clip-path: inset(50%);
+        }
+        #dash h1, #dash h2, #dash p { margin: 0; color: inherit; }
+        #dash h1 { font-size: 22px; }
+        #dash h2, #dash #feature-status summary { font-size: 18px; font-weight: 600; }
+        #dash a { color: var(--accent); }
+        #dash a:hover { text-decoration: underline; }
+        #dash :focus { outline: 2px solid var(--accent); outline-offset: 2px; }
+        #dash :focus:not(:focus-visible) { outline: none; }
+        #dash svg {
+            width: 16px;
+            height: 16px;
+            fill: none;
+            stroke: currentColor;
+            stroke-width: 1.8;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+            flex: none;
+        }
+        #dash .dash-heading, #dash h2, #dash .service-state, #dash .stat-group,
+        #dash .status-value, #dash .status-item, #dash .feature-item, #dash .log-toolbar,
+        #dash .footer, #dash .support-links, #dash button {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+        }
+        #dash .dash-heading { flex-wrap: wrap; gap: 8px 16px; margin-bottom: 14px; }
+        #dash .service-state { gap: 5px; }
+        #dash #session-info { margin-inline-start: auto; }
+        #dash #session-id { font-family: Consolas, monospace; color: var(--ink); margin-inline-start: 6px; }
+        #dash .keep-open-alert {
+            background: var(--warn-bg);
+            color: var(--warn);
+            border-inline-start: 3px solid currentColor;
+            padding: 8px 12px;
+            margin-bottom: 12px;
+        }
+        #dash .keep-open-alert span { color: var(--ink); margin-inline-start: 6px; }
+        .ssapp #dash .extension-only, .ssapp #dash .support-links, .ssapp #return-to-dashboard { display: none; }
+        #dash #message-stats {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            border-block: 1px solid var(--line);
+            padding: 10px 0;
+            margin-bottom: 14px;
+            font-variant-numeric: tabular-nums;
+        }
+        #dash .stat-group { gap: 18px; padding-inline-end: 12px; }
+        #dash #log-count, #dash #feature-count { color: var(--muted); font-size: 15px; }
+        #dash .stat-value { font-size: 25px; font-weight: 600; line-height: 1.25; }
+        #message-trend { display: flex; align-items: flex-end; height: 32px; direction: ltr; }
+        #message-trend span { min-height: 2px; width: 4px; margin-left: 2px; background: var(--muted); }
+        #dash .dash-workspace {
+            display: grid;
+            grid-template-columns: minmax(322px, 28%) minmax(0, 1fr);
+            grid-template-rows: minmax(0, 1fr);
+            gap: 14px;
+            flex: 1;
+            min-height: 320px;
+        }
+        #dash .dash-sidebar { overflow: auto; }
+        #dash #connection-status, #dash #feature-status { padding-inline-end: 10px; }
+        #dash #connection-status h2, #dash #feature-status[open] summary { margin-bottom: 6px; }
+        #dash .status-item, #dash .feature-item {
+            justify-content: space-between;
+            padding: 3px 0;
+        }
+        #dash .status-item small { font-size: 14px; color: var(--muted); white-space: nowrap; }
+        #dash .status-value { flex-shrink: 0; max-width: 56%; text-align: end; gap: 6px; color: var(--muted); }
+        #dash .status-indicator { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); }
+        #dash .status-active::before, #dash .status-warning::before { content: ""; flex: none; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+        #dash .status-active, #dash .status-active + span, #dash .status-active ~ #extension-status-text { color: var(--good); }
+        #dash .status-warning, #dash .status-warning + span { color: var(--warn); }
+        #dash summary { cursor: pointer; }
+        #dash summary::marker { color: var(--muted); }
+        #dash #peer-list { margin-top: 6px; }
+        #dash #peer-list summary { color: var(--accent); }
+        #dash #peer-list-content { padding: 9px 0; color: var(--ink); }
+        #dash #feature-status { margin-top: 15px; border-top: 1px solid var(--line); padding-top: 12px; }
+        [dir="rtl"] #dash #feature-count { float: left; }
+        #dash #feature-count { float: right; font-weight: 400; line-height: 23px; }
+        #dash #activity-log { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+        #dash .log-toolbar { flex-wrap: wrap; margin-bottom: 10px; }
+        #dash #log-count { font-variant-numeric: tabular-nums; }
+        #dash input, #dash select, #dash button {
+            background: var(--base);
+            border: 1px solid var(--line);
+            color: var(--ink);
+            border-radius: 3px;
+            font: 16px "Segoe UI", sans-serif;
+            padding: 6px 10px;
+            min-height: 34px;
+            min-width: 0;
+        }
+        #dash button, #dash select { cursor: pointer; width: auto; appearance: auto; }
+        #dash button:hover, #dash select:hover { border-color: var(--accent); }
+        #dash .log-search { position: relative; margin-bottom: 0; margin-inline-start: auto; width: 29%; min-width: 145px; }
+        #dash .log-search svg { position: absolute; inset-inline-start: 9px; top: 50%; transform: translateY(-50%); color: var(--muted); }
+        #dash input { width: 100%; padding-inline-start: 32px; text-overflow: ellipsis; }
+        #dash input::placeholder { color: var(--muted); }
+        #dash #log-pause { gap: 5px; }
+        #dash #log-pause.paused { color: var(--warn); border-color: currentColor; }
+        #dash #debugOutput {
+            overflow: auto;
+            flex: 1;
+            min-height: 0;
+            border: 1px solid var(--line);
+            padding: 5px 0;
+            font-variant-numeric: tabular-nums;
+            user-select: text;
+            outline-offset: -3px;
+        }
+        #dash .log-entry:not([hidden]) {
+            display: flex;
+            align-items: baseline;
+            gap: 12px;
+            padding: 4px 12px;
+            direction: ltr;
+        }
+        #dash .log-entry time { color: var(--muted); font-size: 15px; }
+        #dash .log-entry b { font-size: 14px; }
+        #dash .log-entry span { flex: 1; min-width: 0; }
+        #dash .log-entry[data-level="error"] { background: var(--error-bg); }
+        #dash .log-entry[data-level="error"] b { color: var(--error); }
+        #dash .log-entry[data-level="warn"] { background: var(--warn-bg); }
+        #dash .log-entry[data-level="warn"] b { color: var(--warn); }
+        #dash #log-empty { text-align: center; color: var(--muted); padding: 20px; margin: auto; }
+        #dash #debugOutput:empty { flex: 0; }
+        #dash .footer {
+            flex-wrap: wrap;
+            justify-content: space-between;
+            font-size: 14px;
+            color: var(--muted);
+            margin-top: 12px;
+        }
+        #dash .footer a { color: inherit; }
+        #dash .support-links { gap: 14px; }
+        #dash .support-links img { height: 18px; vertical-align: middle; }
+        #dash .support-links .bmc-button { height: 28px; }
+        @media (max-width: 1100px) {
+            #dash .dashboard { padding: 12px; }
+            #dash .stat-group { padding-inline-end: 8px; }
+            #dash #message-trend { display: none; }
+            #dash .log-toolbar { gap: 6px; }
+            #dash .log-entry:not([hidden]) { gap: 8px; padding: 4px 9px; }
+        }
+        @media (max-width: 880px) {
+            #dash .dashboard { height: auto; min-height: 100vh; }
+            #dash .dash-workspace { display: flex; flex-direction: column; }
+            #dash #activity-log { height: 55vh; min-height: 330px; order: -1; }
+            #dash .dash-sidebar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: start; }
+            #dash #feature-status { margin-top: 0; padding-top: 0; border: 0; }
+            #dash .footer, #dash .support-links { justify-content: center; flex-wrap: wrap; }
+        }
+        @media (max-width: 620px) {
+            #dash #message-stats { grid-template-columns: 1fr 1fr; row-gap: 12px; }
+            #dash .stat-group { align-items: flex-end; }
+            #dash .dash-sidebar { grid-template-columns: 1fr; }
+            #dash .log-search { width: 100%; min-width: 0; }
+            #dash .log-toolbar { display: grid; grid-template-columns: auto auto minmax(0, 1fr); }
+            #dash #log-pause { grid-column: 3; justify-content: center; }
+            #dash #log-level { grid-column: 1 / 3; }
+            #dash #session-info { margin: 0; }
+            #dash .log-entry:not([hidden]):not([data-level="info"]) { display: grid; grid-template-columns: auto 1fr; row-gap: 1px; }
+            #dash .log-entry span { grid-column: 1 / -1; }
+        }
+        .hidden { display: none; }
+        iframe { width: 0; height: 0; border: none; position: absolute; }
+    </style>
+</head>
+<body>
+<div id="dash">
+    <div class="dashboard">
+        <header class="dash-heading">
+            <h1 data-page-translate="dash-heading">Status and Logs</h1>
+            <span class="service-state">
+                <span class="status-indicator" id="extension-status"></span>
+                <span class="extension-only" data-page-translate="extension">Extension</span>
+                <span id="extension-status-text" data-page-translate="checking">Checking...</span>
+            </span>
+            <div id="session-info">
+                <span data-page-translate="session-id-label">Session ID</span>
+                <bdi id="session-id" data-page-translate="loading">Loading...</bdi>
+            </div>
+        </header>
+
+        <aside class="extension-only keep-open-alert">
+            <strong data-page-translate="keep-background-page-open">Keep this page open for Social Stream Ninja to work.</strong>
+            <span data-page-translate="background-controls-description">All settings and controls are available through the extension popup or main menu.</span>
+        </aside>
+
+        <section id="message-stats" aria-labelledby="stats-title">
+            <h2 id="stats-title" class="dash-sr" data-page-translate="message-statistics">Message Statistics</h2>
+            <div class="stat-group">
+                <div>
+                    <div class="stat-label" data-page-translate="dash-messages">Session messages</div>
+                    <div class="stat-value" id="message-count">0</div>
+                </div>
+            </div>
+            <div class="stat-group">
+                <div>
+                    <div class="stat-label"><span data-page-translate="dash-recent">Messages</span> &middot; <bdi dir="ltr">60&nbsp;s</bdi></div>
+                    <div class="stat-value" id="recent-messages">0</div>
+                </div>
+                <div id="message-trend" aria-hidden="true"></div>
+            </div>
+            <div class="stat-group">
+                <div>
+                    <div class="stat-label"><span data-page-translate="dash-sources">Active source tabs</span> &middot; <bdi dir="ltr">60&nbsp;s</bdi></div>
+                    <div class="stat-value" id="active-sources">0</div>
+                </div>
+            </div>
+            <div class="stat-group">
+                <div>
+                    <div class="stat-label" data-page-translate="dash-peers">Connected peers</div>
+                    <div class="stat-value" id="peer-count">0</div>
+                </div>
+            </div>
+        </section>
+
+        <div class="dash-workspace">
+            <div class="dash-sidebar">
+                <section id="connection-status">
+                    <h2>
+                        <span data-page-translate="connection-status">Connection Status</span>
+                    </h2>
+                    <div class="status-item">
+                        <span>WebRTC <small>P2P</small></span>
+                        <span class="status-value"><span class="status-indicator" id="webrtc-status"></span><span id="webrtc-status-text" data-page-translate="checking">Checking...</span></span>
+                    </div>
+                    <div class="status-item">
+                        <span><span data-page-translate="signaling">Signaling</span> <small>VDO.Ninja</small></span>
+                        <span class="status-value"><span class="status-indicator" id="signaling-status"></span><span id="signaling-status-text" data-page-translate="checking">Checking...</span></span>
+                    </div>
+                    <div class="status-item">
+                        <span><span data-page-translate="remote-control-api">Remote Control API</span> <small>1/2</small></span>
+                        <span class="status-value"><span class="status-indicator" id="websocket-status"></span><span id="websocket-status-text" data-page-translate="checking">Checking...</span></span>
+                    </div>
+                    <div class="status-item">
+                        <span><span data-page-translate="chat-to-external-apps">Chat to External Apps</span> <small>3/4</small></span>
+                        <span class="status-value"><span class="status-indicator" id="websocket-dock-status"></span><span id="websocket-dock-status-text" data-page-translate="checking">Checking...</span></span>
+                    </div>
+                    <details id="peer-list">
+                        <summary data-page-translate="dash-details">Connection details</summary>
+                        <div id="peer-list-content"></div>
+                        <p data-page-translate="background-transport-note">WebRTC is the default connection. The API WebSockets are optional.</p>
+                    </details>
+                </section>
+
+                <details id="feature-status" open>
+                    <summary><span data-page-translate="active-features">Active Features</span> <span id="feature-count" dir="ltr"></span></summary>
+                    <div id="features-list">
+                        <div class="feature-item"><span data-page-translate="midi-support">MIDI Support</span><span class="status-indicator" id="midi-status"></span></div>
+                        <div class="feature-item"><span data-page-translate="sentiment-analysis">Sentiment Analysis</span><span class="status-indicator" id="sentiment-status"></span></div>
+                        <div class="feature-item"><span data-page-translate="waitlist-mode">Waitlist Mode</span><span class="status-indicator" id="waitlist-status"></span></div>
+                        <div class="feature-item"><span data-page-translate="hype-mode">Hype Mode</span><span class="status-indicator" id="hype-status"></span></div>
+                        <div class="feature-item"><span>Spotify</span><span class="status-indicator" id="spotify-status"></span></div>
+                        <div class="feature-item"><span>Streamer.bot</span><span class="status-indicator" id="streamerbot-status"></span></div>
+                        <div class="feature-item"><span data-page-translate="custom-js">Custom JS</span><span class="status-indicator" id="customjs-status"></span></div>
+                    </div>
+                </details>
+            </div>
+
+            <section id="activity-log" aria-labelledby="log-title">
+                <div class="log-toolbar">
+                    <h2 id="log-title">
+                        <span data-page-translate="dash-log">Log</span>
+                    </h2>
+                    <span id="log-count" dir="ltr"></span>
+                    <label class="log-search">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 6 6"/></svg>
+                        <span class="dash-sr" id="log-search-label" data-page-translate="dash-search">Search logs</span>
+                        <input type="search" id="log-search" autocomplete="off" spellcheck="false">
+                    </label>
+                    <select id="log-level">
+                        <option value="all" data-page-translate="dash-all">All levels</option>
+                        <option value="info" data-page-translate="dash-info">Info</option>
+                        <option value="warn" data-page-translate="dash-warn">Warning</option>
+                        <option value="error" data-page-translate="dash-error">Error</option>
+                    </select>
+                    <button type="button" id="log-pause" aria-controls="debugOutput">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg>
+                        <span data-page-translate="dash-pause">Pause</span>
+                    </button>
+                </div>
+                <div id="debugOutput" tabindex="0" role="region" aria-labelledby="log-title"></div>
+                <p id="log-empty" role="status" data-page-translate="system-initialized-waiting">System initialized. Waiting for events...</p>
+            </section>
+        </div>
+
+        <div class="footer">
+		
+            <div class="support-links">
+				<div class="action-flow-editor" title="Open the flow editor in a new tab to create custom actions and triggers" data-page-title="open-flow-editor-title">
+					<button class="view-btn" id="showEditorViewButton">📝 <span data-page-translate="open-action-flow-editor">Open the Action Flow Editor</span></button>
+				</div>
+                <div class="community-links">
+                    <span data-page-translate="visit-us-at">Visit us at</span>
+                    <a href="https://discord.socialstream.ninja" target="_blank">
+                        <span data-page-translate="discord">Discord</span>
+                        <img class="icon" src="./sources/images/discord.png">
+                    </a>
+                    <br>
+                    <i><span data-page-translate="made-with">Made with</span></i> 💖 <i><span data-page-translate="for-the-community">for the community</span></i>.
+                </div>
+				<a href="https://www.buymeacoffee.com/steveseguin" target="_blank">
+                    <img src="./icons/buymeacoffee.png" alt="Buy Me A Coffee" class="bmc-button">
+                </a>
+            </div>
+            <div class="legal-links">
+                <a href="https://socialstream.ninja/TOS" target="_blank">Terms of Service</a> | 
+                <a href="https://socialstream.ninja/privacy" target="_blank">Privacy Policy</a> | 
+                <a href="https://www.youtube.com/t/terms" target="_blank">YouTube's Terms of Service</a>
+            </div>
+            <div class="website-link">
+                <a href="https://socialstream.ninja" target="_blank">socialstream.ninja</a>
+            </div>
+        </div>
+    </div>
+</div>
+	
+	
+<div id="editor" style="display:none;">
+	<div class="editor-container">
+        <div class="editor-header">
+            <div class="editor-title">Event Flow Editor</div>
+			<div class="editor-guide-links"><a href="actions/getting-started.html" target="_blank" rel="noopener">Getting Started</a> · <a href="actions/node-reference.html" target="_blank" rel="noopener">Node Reference</a> · <a href="actions/event-flow-guide.html" target="_blank" rel="noopener">Event Flow Guide</a><br>
+			<span style="margin-top: 5px; display: inline-block;">For media and OBS controls, open the Flow Actions overlay.</span></div>
+            <div class="editor-actions">
+                <button id="back-to-dashboard" class="btn">← Back to Dashboard</button>
+                <button id="open-test-panel" class="btn">🧪 Test Flow</button>
+            </div>
+        </div>
+        
+        <div class="editor-body">
+            <div id="editor-container"></div>
+        </div>
+    </div>
+
+    <!-- Test Panel -->
+    <div class="test-overlay" style="display:none;" id="test-overlay"></div>
+    <div class="test-panel" style="display:none;" id="test-panel">
+		<div class="test-panel-header">
+			<h3>Test Flow</h3>
+		</div>
+		<div class="test-panel-content">
+			<div class="test-group">
+				<label for="test-source">Source Platform:</label>
+				<select id="test-source">
+					<option value="twitch">Twitch</option>
+					<option value="youtube">YouTube</option>
+					<option value="facebook">Facebook</option>
+					<option value="kick">Kick</option>
+					<option value="tiktok">TikTok</option>
+					<option value="instagram">Instagram</option>
+					<option value="discord">Discord</option>
+					<option value="slack">Slack</option>
+				</select>
+			</div>
+			
+			<div class="test-group">
+				<label for="test-username">Username:</label>
+				<input type="text" id="test-username" value="TestUser">
+			</div>
+			
+			<div class="test-group">
+				<label for="test-message">Message:</label>
+				<textarea id="test-message" rows="3">Hello, world!</textarea>
+			</div>
+
+			<div class="test-group">
+				<label for="test-event">Event Type:</label>
+				<select id="test-event">
+					<option value="">None / chat message</option>
+					<option value="new_follower">new_follower - Follow</option>
+					<option value="new_subscriber">new_subscriber - New subscriber/member</option>
+					<option value="resub">resub - Resub/renewal</option>
+					<option value="subscription_gift">subscription_gift - Gift sub</option>
+					<option value="reward">reward - Channel point/reward redemption</option>
+					<option value="donation">donation - Donation/Super Chat</option>
+					<option value="cheer">cheer - Bits/Cheer</option>
+					<option value="raid">raid - Raid</option>
+				</select>
+				<input type="text" id="test-event-custom" placeholder="Custom event, e.g. sponsorship" style="margin-top: 8px;">
+				<p class="test-help" style="color: #a0a0a0; font-size: 13px; margin: 6px 0 0 0;">Use <code>new_follower</code> to test New Follower flows, or enter a custom event name.</p>
+			</div>
+
+			<div class="test-group" id="test-team-level-group" style="display: none;">
+				<label for="test-team-level">TikTok Team Level (optional):</label>
+				<input type="number" id="test-team-level" min="0" step="1" placeholder="Unknown">
+				<div class="property-help">Leave blank to test a message without a known Fan Club level.</div>
+			</div>
+
+		<div class="test-options">
+			<label class="test-checkbox">
+				<input type="checkbox" id="test-mod">
+				Moderator
+			</label>
+				
+				<label class="test-checkbox">
+					<input type="checkbox" id="test-vip">
+					VIP
+				</label>
+				
+				<label class="test-checkbox">
+					<input type="checkbox" id="test-admin">
+					Admin
+				</label>
+				
+			<label class="test-checkbox">
+				<input type="checkbox" id="test-donation">
+				Has Donation
+			</label>
+		</div>
+		
+		<div id="donation-amount" class="test-group" style="display: none;">
+			<label for="test-donation-amount">Donation Amount:</label>
+			<input type="text" id="test-donation-amount" value="$5.00">
+		</div>
+
+		<div class="test-options">
+			<label class="test-checkbox">
+				<input type="checkbox" id="test-firsttime">
+				First-time chatter
+			</label>
+
+			<label class="test-checkbox">
+				<input type="checkbox" id="test-lastactivity">
+				Set last activity
+			</label>
+		</div>
+
+		<div id="lastactivity-controls" class="test-group" style="display: none;">
+			<label for="test-lastactivity-value">Last activity</label>
+			<div style="display: flex; gap: 8px; align-items: center;">
+				<input type="number" id="test-lastactivity-value" value="60" min="0" style="width: 110px;">
+				<select id="test-lastactivity-unit">
+					<option value="minutes" selected>Minutes ago</option>
+					<option value="hours">Hours ago</option>
+					<option value="days">Days ago</option>
+				</select>
+			</div>
+			<p class="test-help" style="color: #a0a0a0; font-size: 13px; margin: 6px 0 0 0;">Applies to message-properties “last activity” filters using the current time as reference.</p>
+		</div>
+		
+		<div class="test-options">
+			<label class="test-checkbox">
+				<input type="checkbox" id="test-all-active-flows">
+				Test against all active flows (not just current flow)
+			</label>
+			</div>
+
+			<div class="test-warning" id="unsaved-flow-warning" style="display: none; color: #e76f51; margin: 10px 0;">
+				<strong>Warning:</strong> The current flow has unsaved changes. Test results may not reflect the latest changes.
+			</div>
+			
+			<div class="test-results" id="test-results">
+				<p>Test results will appear here after running a test.</p>
+			</div>
+		</div>
+		
+		<div class="test-buttons">
+			<button id="close-test-btn" class="btn">Close</button>
+			<button id="run-test-btn" class="btn btn-primary">Run Test</button>
+		</div>
+	</div>
+</div>
+
+<script src="./shared/config/chat-overlay-timing.js"></script>
+<script src="./shared/config/chat-overlay-editor.js?v=8"></script>
+<script src="./shared/config/chat-overlay-fonts.js"></script>
+<script src="./shared/utils/linkPrivacy.js?v=privacy2"></script>
+<script type="text/javascript" src="./loader.js"></script>
+</body>
+</html>

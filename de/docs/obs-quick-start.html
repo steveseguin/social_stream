@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="de" data-site-root="../../" data-site-language="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="robots" content="index, follow, max-image-preview:large">
+    <link rel="canonical" href="https://socialstream.ninja/de/docs/obs-quick-start.html">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Social Stream Ninja">
+    <meta property="og:locale" content="de_DE">
+    <meta property="og:url" content="https://socialstream.ninja/de/docs/obs-quick-start.html">
+    <meta property="og:title" content="OBS-Schnellstart – Social Stream Ninja">
+    <meta property="og:description" content="Schnelleinrichtung für Social Stream Ninja Chat-Overlays in OBS.">
+    <meta property="og:image" content="https://socialstream.ninja/media/logo.png">
+    <meta property="og:image:width" content="1024">
+    <meta property="og:image:height" content="1024">
+    <meta property="og:image:alt" content="Social Stream Ninja-Logo">
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:url" content="https://socialstream.ninja/de/docs/obs-quick-start.html">
+    <meta name="twitter:title" content="OBS-Schnellstart – Social Stream Ninja">
+    <meta name="twitter:description" content="Schnelleinrichtung für Social Stream Ninja Chat-Overlays in OBS.">
+    <meta name="twitter:image" content="https://socialstream.ninja/media/logo.png">
+    <meta name="twitter:image:alt" content="Social Stream Ninja-Logo">
+    <script>
+        (function() {
+            const savedTheme = localStorage.getItem('darkMode');
+            const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+            if (savedTheme === 'true' || (savedTheme !== 'false' && prefersDark)) {
+                document.documentElement.classList.add('dark-mode');
+            }
+        })();
+    </script>
+
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OBS-Schnellstart – Social Stream Ninja</title>
+    <link rel="stylesheet" href="../../docs/css/styles.css">
+    <link rel="stylesheet" href="../../docs/css/guides.css">
+    <link rel="stylesheet" href="../../docs/css/visual-guides.css">
+    <link rel="icon" href="../../icons/favicon.ico" type="image/x-icon">
+    <meta name="description" content="Schnelleinrichtung für Social Stream Ninja Chat-Overlays in OBS.">
+<link rel="stylesheet" href="../../docs/css/site-shell.css">
+<script src="../../docs/js/site-shell.js"></script>
+
+<meta name="ssn-site-translation" content="de">
+<script id="ssn-site-language" type="application/json">{"language":"de","page":"docs/obs-quick-start.html","pages":["index.html","privacy.html","TOS.html","beta.html","fonts.html","docs/ai-cohost-guide.html","docs/ai-modes-guide.html","docs/ai-overlay-builder-guide.html","docs/alert-effects.html","docs/alerts-and-chat-commands.html","docs/alerts-customization-guide.html","docs/animated-stream-backgrounds.html","docs/breaks.html","docs/channel-names-guide.html","docs/chat-customization-guide.html","docs/chat-games.html","docs/chat-history-guide.html","docs/chat-relay-guide.html","docs/chat-voices.html","docs/chatbot-basics-guide.html","docs/chatbot-knowledge-guide.html","docs/chrome-tab-to-desktop.html","docs/commands.html","docs/commerce-boards.html","docs/commerce-customization-guide.html","docs/community-customization-guide.html","docs/creator-store-setup.html","docs/credits-customization-guide.html","docs/credits-roll-guide.html","docs/custom-fonts.html","docs/desktop-app-wont-open.html","docs/dock-live-guide.html","docs/download.html","docs/effects-customization-guide.html","docs/event-flow-recipes.html","docs/event-overlays.html","docs/event-reference.html","docs/events-alerts-compatibility.html","docs/export-settings-for-support.html","docs/external-overlay-sources.html","docs/featured-customization-guide.html","docs/features.html","docs/first-time-chatters.html","docs/game-overlay-troubleshooting.html","docs/games-gallery.html","docs/getting-started.html","docs/giveaway-customization-guide.html","docs/giveaway-guide.html","docs/giveaway-points-guide.html","docs/goals-customization-guide.html","docs/guides.html","docs/headless-server-guide.html","docs/hype-train-top-bar.html","docs/index.html","docs/inspiration.html","docs/joystick-setup.html","docs/kick-setup-authentication.html","docs/knowledge-base.html","docs/lite.html","docs/llm-control-guide.html","docs/local-services-guide.html","docs/local-tts.html","docs/local-websocket-server-guide.html","docs/loyalty-points-guide.html","docs/making-games.html","docs/media-customization-guide.html","docs/media-hosting-event-flow.html","docs/meld-guide.html","docs/mix-it-up.html","docs/moderation-filtering-guide.html","docs/monetization.html","docs/multiple-overlays-guide.html","docs/multistream-alerts.html","docs/music.html","docs/name-colors.html","docs/ninjabacker.html","docs/obs-control-dock-guide.html","docs/obs-quick-start.html","docs/obs-studio-guide.html","docs/obs-troubleshooting.html","docs/on-screen-chat-overlay.html","docs/overlay-customization-guide.html","docs/overlay-gallery.html","docs/overlay-template-quick-start.html","docs/pixel-pals.html","docs/platform-setup-picker.html","docs/poll-customization-guide.html","docs/polls-giveaways-waitlists-guide.html","docs/product-controls.html","docs/reactions-guide.html","docs/safe-updates-backups.html","docs/self-host-multistream.html","docs/services.html","docs/sessions-passwords-relay-modes.html","docs/settings.html","docs/shopify-setup.html","docs/source-types-guide.html","docs/speechify-setup-guide.html","docs/ssapp.html","docs/standalone-app-modes.html","docs/stats-customization-guide.html","docs/sticker-gallery.html","docs/stream-celebrations.html","docs/streamdeck-event-flow.html","docs/streamelements-chat-guide.html","docs/support.html","docs/supported-sites.html","docs/templates.html","docs/test-message-guide.html","docs/thermal-printer-guide.html","docs/ticker-customization-guide.html","docs/tikfinity-setup.html","docs/tiktok-app-modes-guide.html","docs/tiktok-guide.html","docs/tiktok-quick-start.html","docs/tiktok-signing.html","docs/timer-customization-guide.html","docs/tip-jar-goal-meter.html","docs/transparent-dock-non-obs.html","docs/tts-setup-guide.html","docs/tts.html","docs/twitch-bot-account-chatbot.html","docs/twitch-eventsub-setup.html","docs/vdo-native-social-stream-guide.html","docs/video-restreaming.html","docs/video-stats-bitrate.html","docs/waitlist-customization-guide.html","docs/windows-administrator-mode.html","docs/youtube-project-setup.html","docs/youtube-setup-guide.html","actions/event-flow-guide.html","actions/obs-control-guide.html","actions/state-nodes-guide.html","actions/user-memory-guide.html","lite/guide.html","streamdeck/index.html","games/templates/coin-rocket.html","games/templates/support-goal.html","games/templates/event-garden.html"],"ui":{"Hello from Toronto!":"Grüße aus Toronto!","First time catching you live":"Bin zum ersten Mal live dabei","That was a new record.":"Das war ein neuer Rekord.","Replay that last jump!":"Zeig den letzten Sprung noch mal!","For the victory lap!":"Für die Ehrenrunde!","The sound is great today":"Der Ton ist heute richtig gut","One more round?":"Noch eine Runde?","gg":"Gut gespielt","Love the new setup":"Das neue Setup gefällt mir","Watching from the train":"Schaue gerade aus dem Zug zu","Switch to light theme":"Zum hellen Design wechseln","Switch to dark theme":"Zum dunklen Design wechseln","Light mode":"Heller Modus","Dark mode":"Dunkler Modus","Open navigation menu":"Navigationsmenü öffnen","Close navigation menu":"Navigationsmenü schließen","Copy this document as Markdown to the clipboard":"Dieses Dokument als Markdown in die Zwischenablage kopieren","Copy Markdown":"Markdown kopieren","Copying…":"Wird kopiert…","Markdown copied":"Markdown kopiert","Copy failed":"Kopieren fehlgeschlagen","Copy comprehensive Markdown for an AI assistant":"Umfassende Markdown-Dokumentation für einen KI-Assistenten kopieren","Copy this documentation page as Markdown for an AI assistant":"Diese Dokumentationsseite als Markdown für einen KI-Assistenten kopieren"},"strings":{", then click":", klicke dann auf",". Click":". Klicke auf",". Name it":". Nenne sie","1. Start a chat source":"1. Chatquelle starten","2. Open the dock":"2. Dock öffnen","3. Choose what viewers see":"3. Anzeige für Zuschauer wählen","4. Add a Browser Source in OBS":"4. Eine OBS-Browserquelle hinzufügen","5. If OBS is blank":"5. Wenn OBS leer bleibt","Actual Main chat overlay and control dock heading, generated link and copy link button":"Echte Überschrift Hauptchat-Overlay und Steuerungsdock mit generiertem Link und Schaltfläche zum Kopieren","Browser":"Browser","Check that the dock and OBS links use the same session ID.":"Prüfe, ob die Links im Dock und in OBS dieselbe Sitzungs-ID verwenden.","Check that the source chat page or app source window is still running.":"Prüfe, ob die Quell-Chatseite oder das Quellfenster der App noch läuft.","Click the long link underneath that heading.":"Klicke auf den langen Link unter dieser Überschrift.","Confirm the dock receives messages first. If the dock is empty, OBS is not the problem yet.":"Prüfe zuerst, ob das Dock Nachrichten empfängt. Ist das Dock leer, liegt das Problem noch nicht bei OBS.","Download":"Herunterladen","Featured chat overlay":"Featured-Chat-Overlay","Featured chat stays blank until you click a message in the dock.":"Der hervorgehobene Chat bleibt leer, bis du im Dock auf eine Nachricht klickst.","Featured message overlay preview with a sample chat message and donation badge":"Vorschau des Featured-Message-Overlays mit Beispielchatnachricht und Spendenabzeichen","Features":"Funktionen","For one message at a time, copy the Featured link. Click a message in the dock to show it in OBS.":"Für einzelne Nachrichten kopierst du den Link zum hervorgehobenen Chat. Klicke im Dock auf eine Nachricht, um sie in OBS anzuzeigen.","For scrolling chat, turn on Hide menu bar before copying the link.":"Für einen fortlaufenden Chat aktivierst du vor dem Kopieren des Links die Option Menüleiste ausblenden.","Get chat into OBS with the fewest moving parts.":"Bringe Chat mit möglichst wenigen Schritten in OBS.","Guides":"Anleitungen","Hide menu bar":"Menüleiste ausblenden","Home":"Startseite","If messages appear here, Social Stream Ninja is receiving chat. Use the same session ID in OBS.":"Wenn hier Nachrichten erscheinen, empfängt Social Stream Ninja Chat. Verwende dieselbe Sitzungs-ID in OBS.","In SSN settings, find":"Suche in den SSN-Einstellungen nach","In your OBS scene, find":"Suche in deiner OBS-Szene","Inspiration":"Inspiration","Install or open Social Stream Ninja.":"Installiere oder öffne Social Stream Ninja.","Main chat overlay & control dock":"Hauptchat-Overlay und Steuerungsdock","Main navigation":"Hauptnavigation","Not sure which source mode to use? See the":"Unsicher, welchen Quellmodus du verwenden sollst? Siehe die","OBS Browser Source Properties showing the Local file checkbox and URL field":"OBS-Browserquellen-Eigenschaften mit Kontrollkästchen Lokale Datei und URL-Feld","OBS Quick Start":"OBS-Schnellstart","OBS Quick Start - Social Stream Ninja":"OBS-Schnellstart – Social Stream Ninja","OBS Troubleshooting":"OBS-Fehlerbehebung","OK":"OK","Open navigation menu":"Navigationsmenü öffnen","Open the chat source for your platform and leave it open.":"Öffne die Chatquelle für deine Plattform und lass sie geöffnet.","Overlay Gallery":"Overlay-Galerie","Paste the link into URL and leave Local file unchecked.":"Füge den Link unter URL ein und lass Lokale Datei deaktiviert.","Platform Setup Picker":"Auswahlhilfe zur Plattformeinrichtung","Quick setup guide for using Social Stream Ninja chat overlays in OBS.":"Schnelleinrichtung für Social Stream Ninja Chat-Overlays in OBS.","Refresh the OBS browser source after changing URL options.":"Lade nach Änderungen der URL-Optionen die OBS-Browserquelle neu.","Replace the entire URL with the freshly generated Social Stream link. Screenshot from the":"Ersetze die gesamte URL durch den frisch erzeugten Social-Stream-Link. Screenshot aus dem","SSN Chat":"SSN Chat","Send or wait for one chat message so you know the source is working.":"Sende eine Chatnachricht oder warte auf eine, damit du weißt, dass die Quelle funktioniert.","Social Stream Ninja":"Social Stream Ninja","Social Stream Ninja dock showing three received chat messages":"Social Stream Ninja Dock mit drei empfangenen Chatnachrichten","Social Stream Ninja logo":"Social Stream Ninja-Logo","Social Stream Ninja. GPLv3.0 License.":"Social Stream Ninja. GPLv3.0-Lizenz.","Sources":"Quellen","Support":"Hilfe","Supported Sites":"Unterstützte Websites","Switch theme":"Design wechseln","Templates Gallery":"Vorlagengalerie","Use Copy link to keep your session ID, connection settings and any password.":"Mit Link kopieren übernimmst du die Sitzungs-ID, die Verbindungseinstellungen und ein eventuell gesetztes Passwort.","Use the link in your own settings. GUIDE_DEMO in this screenshot is only an example.":"Verwende den Link aus deinen eigenen Einstellungen. GUIDE_DEMO in diesem Screenshot ist nur ein Beispiel.","official OBS Browser Source guide":"offiziellen OBS-Browserquellen-Leitfaden"}}</script>
+<script src="../../docs/js/site-language.js"></script>
+<!-- ssn-languages:start -->
+<link rel="stylesheet" href="../../docs/css/site-language.css">
+<script src="../../docs/js/site-language-links.js" defer></script>
+<link rel="alternate" hreflang="en" href="https://socialstream.ninja/docs/obs-quick-start.html">
+<link rel="alternate" hreflang="x-default" href="https://socialstream.ninja/docs/obs-quick-start.html">
+<link rel="alternate" hreflang="es" href="https://socialstream.ninja/es/docs/obs-quick-start.html">
+<link rel="alternate" hreflang="pt-br" href="https://socialstream.ninja/pt-br/docs/obs-quick-start.html">
+<link rel="alternate" hreflang="ru" href="https://socialstream.ninja/ru/docs/obs-quick-start.html">
+<link rel="alternate" hreflang="fr" href="https://socialstream.ninja/fr/docs/obs-quick-start.html">
+<link rel="alternate" hreflang="de" href="https://socialstream.ninja/de/docs/obs-quick-start.html">
+<link rel="alternate" hreflang="ja" href="https://socialstream.ninja/ja/docs/obs-quick-start.html">
+<link rel="alternate" hreflang="zh-cn" href="https://socialstream.ninja/zh-cn/docs/obs-quick-start.html">
+<link rel="alternate" hreflang="zh-tw" href="https://socialstream.ninja/zh-tw/docs/obs-quick-start.html">
+<link rel="alternate" hreflang="it" href="https://socialstream.ninja/it/docs/obs-quick-start.html">
+<link rel="alternate" hreflang="pl" href="https://socialstream.ninja/pl/docs/obs-quick-start.html">
+<link rel="alternate" hreflang="ko" href="https://socialstream.ninja/ko/docs/obs-quick-start.html">
+<link rel="alternate" hreflang="uk" href="https://socialstream.ninja/uk/docs/obs-quick-start.html">
+<link rel="alternate" hreflang="ar" href="https://socialstream.ninja/ar/docs/obs-quick-start.html">
+<link rel="alternate" hreflang="tr" href="https://socialstream.ninja/tr/docs/obs-quick-start.html">
+<link rel="alternate" hreflang="cs" href="https://socialstream.ninja/cs/docs/obs-quick-start.html">
+<link rel="alternate" hreflang="th" href="https://socialstream.ninja/th/docs/obs-quick-start.html">
+<link rel="alternate" hreflang="et" href="https://socialstream.ninja/et/docs/obs-quick-start.html">
+<!-- ssn-languages:end --></head>
+<body class="visual-guide">
+    <header class="site-header"><div class="site-bar"><a class="site-brand" href="../index.html"><img src="../../icons/logo.svg" width="32" height="32" alt=""><span>Social Stream Ninja</span></a><nav class="site-nav" id="ssn-site-nav" aria-label="Hauptnavigation"><a href="../index.html">Startseite</a><a href="features.html">Funktionen</a><a href="inspiration.html">Inspiration</a><a href="download.html">Herunterladen</a><a href="guides.html">Anleitungen</a><a href="supported-sites.html">Unterstützte Websites</a><a href="overlay-gallery.html">Overlay-Galerie</a><a href="support.html">Hilfe</a></nav><div class="site-actions"><!-- ssn-languages:start --><details class="site-language-picker" data-site-language-picker data-copy-markdown-ignore><summary title="Deutsch"><span aria-hidden="true">🌐 </span><span lang="de">Deutsch</span></summary><div class="site-language-options"><a class="site-language-link" href="../../docs/obs-quick-start.html" lang="en" hreflang="en">English</a><a class="site-language-link" href="../../es/docs/obs-quick-start.html" lang="es" hreflang="es">Español</a><a class="site-language-link" href="../../pt-br/docs/obs-quick-start.html" lang="pt-br" hreflang="pt-br">Português (Brasil)</a><a class="site-language-link" href="../../ru/docs/obs-quick-start.html" lang="ru" hreflang="ru">Русский</a><a class="site-language-link" href="../../fr/docs/obs-quick-start.html" lang="fr" hreflang="fr">Français</a><a class="site-language-link" href="obs-quick-start.html" lang="de" hreflang="de" aria-current="true">Deutsch</a><a class="site-language-link" href="../../ja/docs/obs-quick-start.html" lang="ja" hreflang="ja">日本語</a><a class="site-language-link" href="../../zh-cn/docs/obs-quick-start.html" lang="zh-cn" hreflang="zh-cn">简体中文</a><a class="site-language-link" href="../../zh-tw/docs/obs-quick-start.html" lang="zh-tw" hreflang="zh-tw">繁體中文</a><a class="site-language-link" href="../../it/docs/obs-quick-start.html" lang="it" hreflang="it">Italiano</a><a class="site-language-link" href="../../pl/docs/obs-quick-start.html" lang="pl" hreflang="pl">Polski</a><a class="site-language-link" href="../../ko/docs/obs-quick-start.html" lang="ko" hreflang="ko">한국어</a><a class="site-language-link" href="../../uk/docs/obs-quick-start.html" lang="uk" hreflang="uk">Українська</a><a class="site-language-link" href="../../ar/docs/obs-quick-start.html" lang="ar" hreflang="ar">العربية</a><a class="site-language-link" href="../../tr/docs/obs-quick-start.html" lang="tr" hreflang="tr">Türkçe</a><a class="site-language-link" href="../../cs/docs/obs-quick-start.html" lang="cs" hreflang="cs">Čeština</a><a class="site-language-link" href="../../th/docs/obs-quick-start.html" lang="th" hreflang="th">ไทย</a><a class="site-language-link" href="../../et/docs/obs-quick-start.html" lang="et" hreflang="et">Eesti</a></div></details><!-- ssn-languages:end --><button class="site-theme" type="button" aria-label="Design wechseln"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18Z" fill="currentColor" stroke="none"/></svg></button><button class="site-menu" type="button" aria-label="Navigationsmenü öffnen" aria-expanded="false" aria-controls="ssn-site-nav"><span aria-hidden="true">&#9776;</span></button></div></div></header>
+
+    <section class="page-hero">
+        <div class="container">
+            <h1>OBS-Schnellstart</h1>
+            <p>Bringe Chat mit möglichst wenigen Schritten in OBS.</p>
+        </div>
+    </section>
+
+    <main class="guide-section">
+        <div class="container">
+            <section class="guide-card">
+                <h2>1. Chatquelle starten</h2>
+                <ol class="guide-steps">
+                    <li><a href="download.html">Installiere oder öffne Social Stream Ninja.</a></li>
+                    <li>Öffne die Chatquelle für deine Plattform und lass sie geöffnet.</li>
+                    <li>Sende eine Chatnachricht oder warte auf eine, damit du weißt, dass die Quelle funktioniert.</li>
+                </ol>
+                <p>Unsicher, welchen Quellmodus du verwenden sollst? Siehe die <a href="platform-setup-picker.html">Auswahlhilfe zur Plattformeinrichtung</a>.</p>
+            </section>
+
+            <section class="guide-card">
+                <h2>2. Dock öffnen</h2>
+                <p>Suche in den SSN-Einstellungen nach <strong>Hauptchat-Overlay und Steuerungsdock</strong>.</p>
+                <p>Klicke auf den langen Link unter dieser Überschrift.</p>
+                <figure class="guide-figure">
+                    <a href="../../docs/images/guides/beginner-open-dock.png"><img src="../../docs/images/guides/beginner-open-dock.png" alt="Echte Überschrift Hauptchat-Overlay und Steuerungsdock mit generiertem Link und Schaltfläche zum Kopieren" class="guide-image guide-image-medium" width="1160" height="206"></a>
+                    <figcaption>Verwende den Link aus deinen eigenen Einstellungen. GUIDE_DEMO in diesem Screenshot ist nur ein Beispiel.</figcaption>
+                </figure>
+                <figure class="guide-figure">
+                    <a href="../../docs/images/guides/obs-dock-message-check.png"><img src="../../docs/images/guides/obs-dock-message-check.png" alt="Social Stream Ninja Dock mit drei empfangenen Chatnachrichten" class="guide-image" width="1280" height="140" loading="lazy"></a>
+                    <figcaption>Wenn hier Nachrichten erscheinen, empfängt Social Stream Ninja Chat. Verwende dieselbe Sitzungs-ID in OBS.</figcaption>
+                </figure>
+            </section>
+
+            <section class="guide-card">
+                <h2>3. Anzeige für Zuschauer wählen</h2>
+                <p>Mit Link kopieren übernimmst du die Sitzungs-ID, die Verbindungseinstellungen und ein eventuell gesetztes Passwort.</p>
+                <div class="guide-step-layout">
+                    <div>
+                        <h3>Hauptchat-Overlay und Steuerungsdock</h3>
+                        <p>Für einen fortlaufenden Chat aktivierst du vor dem Kopieren des Links die Option Menüleiste ausblenden.</p>
+                    </div>
+                    <figure class="guide-figure">
+                        <a href="../../docs/images/guides/obs-hide-menu.png"><img src="../../docs/images/guides/obs-hide-menu.png" alt="Menüleiste ausblenden" class="guide-image" width="1160" height="158" loading="lazy"></a>
+                    </figure>
+                </div>
+                <div class="guide-step-layout">
+                    <div>
+                        <h3>Featured-Chat-Overlay</h3>
+                        <p>Für einzelne Nachrichten kopierst du den Link zum hervorgehobenen Chat. Klicke im Dock auf eine Nachricht, um sie in OBS anzuzeigen.</p>
+                    </div>
+                    <figure class="guide-figure">
+                        <a href="../../docs/images/guides/obs-featured-overlay-preview.png"><img src="../../docs/images/guides/obs-featured-overlay-preview.png" alt="Vorschau des Featured-Message-Overlays mit Beispielchatnachricht und Spendenabzeichen" class="guide-image" width="680" height="215" loading="lazy"></a>
+                    </figure>
+                </div>
+                <p><a href="templates.html">Vorlagengalerie</a></p>
+            </section>
+
+            <section class="guide-card">
+                <h2>4. Eine OBS-Browserquelle hinzufügen</h2>
+                <p>Suche in deiner OBS-Szene <strong>Quellen</strong>. Klicke auf <strong>+</strong> → <strong>Browser</strong>. Nenne sie <strong>SSN Chat</strong>, klicke dann auf <strong>OK</strong>.</p>
+                <p>Füge den Link unter URL ein und lass Lokale Datei deaktiviert.</p>
+                <figure class="guide-figure">
+                    <a href="../../docs/images/guides/obs-browser-source-url.png"><img src="../../docs/images/guides/obs-browser-source-url.png" alt="OBS-Browserquellen-Eigenschaften mit Kontrollkästchen Lokale Datei und URL-Feld" class="guide-image guide-image-medium" width="1240" height="345" loading="lazy"></a>
+                    <figcaption>Ersetze die gesamte URL durch den frisch erzeugten Social-Stream-Link. Screenshot aus dem <a href="https://obsproject.com/kb/browser-source">offiziellen OBS-Browserquellen-Leitfaden</a>.</figcaption>
+                </figure>
+            </section>
+
+            <section class="guide-card">
+                <h2>5. Wenn OBS leer bleibt</h2>
+                <ul class="guide-list">
+                    <li>Prüfe zuerst, ob das Dock Nachrichten empfängt. Ist das Dock leer, liegt das Problem noch nicht bei OBS.</li>
+                    <li>Prüfe, ob die Links im Dock und in OBS dieselbe Sitzungs-ID verwenden.</li>
+                    <li>Der hervorgehobene Chat bleibt leer, bis du im Dock auf eine Nachricht klickst.</li>
+                    <li>Lade nach Änderungen der URL-Optionen die OBS-Browserquelle neu.</li>
+                    <li>Prüfe, ob die Quell-Chatseite oder das Quellfenster der App noch läuft.</li>
+                </ul>
+                <p><a href="obs-troubleshooting.html">OBS-Fehlerbehebung</a></p>
+            </section>
+        </div>
+    </main>
+
+    <footer>
+        <div class="container">
+            <div class="footer-bottom">
+                <p>&copy; <span id="current-year">2025</span> Social Stream Ninja. GPLv3.0-Lizenz.</p>
+            </div>
+        </div>
+    </footer>
+
+    <script data-copy-markdown src="../../docs/js/main.js"></script>
+    <script>
+        document.getElementById('current-year').textContent = new Date().getFullYear();
+    </script>
+</body>
+</html>

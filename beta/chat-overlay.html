@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <!-- Copyright (c) Social Stream Ninja contributors. https://socialstream.ninja/
+         Social Stream Ninja code is licensed under GPLv3. When redistributing, retain the copyright, license and warranty notices. Mark and date modifications. -->
+    <meta name="dcterms.source" content="https://socialstream.ninja/chat-overlay.html">
+    <meta name="author" content="Social Stream Ninja contributors">
+    <link rel="author" href="https://socialstream.ninja/">
+    <link rel="license" href="https://www.gnu.org/licenses/gpl-3.0.html">
+    <meta property="og:site_name" content="Social Stream Ninja">
+    <meta property="og:title" content="Custom Chat Overlay | Social Stream Ninja">
+    <meta property="og:description" content="Open a saved chat design from the Social Stream Ninja AI overlay builder.">
+    <meta name="description" content="Open a saved chat design from the Social Stream Ninja AI overlay builder.">
+    <meta name="robots" content="noindex">
+    <link rel="icon" href="icons/favicon.ico" type="image/x-icon">
+
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<title>Chat Overlay</title>
+</head>
+<body>
+	<script>
+	(function () {
+		var query = location.search ? location.search.substring(1) : "";
+		var hash = location.hash || "";
+		var params = new URLSearchParams(query);
+		if (!params.get("overlay")) params.set("overlay", "chat-overlay");
+		location.replace("aioverlay.html?" + params.toString() + hash);
+	}());
+	</script>
+</body>
+</html>

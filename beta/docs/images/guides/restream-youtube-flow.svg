@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="552" height="88" viewBox="0 0 552 88" role="img" aria-labelledby="title desc">
+  <title id="title">YouTube playback relay</title>
+  <desc id="desc">OBS sends video to YouTube. Social Stream Ninja reads the live video and sends it to both Twitch and Kick.</desc>
+  <rect width="552" height="88" rx="7" fill="#152e3e"/>
+  <g fill="none" stroke="#89d8cb" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+    <polyline points="84,44 108,44"/><path d="M 103,40.5 L 108,44 103,47.5"/>
+    <polyline points="233,44 256,44"/><path d="M 251,40.5 L 256,44 251,47.5"/>
+    <polyline points="373,44 399,44 399,21 429,21"/><path d="M 424,17.5 L 429,21 424,24.5"/>
+    <polyline points="399,44 399,66 429,66"/><path d="M 424,62.5 L 429,66 424,69.5"/>
+  </g>
+  <g font-family="Segoe UI, Arial, sans-serif" font-size="16" font-weight="600" text-anchor="middle">
+    <rect x="9" y="27" width="75" height="34" rx="4" fill="#294A5E"/><text x="46.5" y="49.6" fill="white">OBS</text>
+    <rect x="111" y="27" width="122" height="34" rx="4" fill="#294A5E"/><text x="172" y="49.6" fill="white">YouTube live</text>
+    <rect x="259" y="27" width="114" height="34" rx="4" fill="#087064"/><text x="316" y="49.6" fill="white">SSN App</text>
+    <rect x="432" y="5" width="111" height="33" rx="4" fill="#294A5E"/><text x="487.5" y="27.1" fill="white">Twitch</text>
+    <rect x="432" y="50" width="111" height="33" rx="4" fill="#294A5E"/><text x="487.5" y="72.1" fill="white">Kick</text>
+  </g>
+</svg>

@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <title>Strike Twelve</title>
+  <defs>
+    <linearGradient id="bell" x2=".4" y2="1"><stop stop-color="#fff7b1"/><stop offset=".5" stop-color="#ffc64d"/><stop offset="1" stop-color="#f27c38"/></linearGradient>
+    <linearGradient id="dial" x2=".3" y2="1"><stop stop-color="#454284"/><stop offset="1" stop-color="#1b1a40"/></linearGradient>
+  </defs>
+  <g stroke="#14182f" stroke-width="11" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M57 191C20 140 74 55 142 68Q182 68 206 105L215 126H298L310 99C348 43 434 66 455 121Q476 154 452 191L416 212Q449 297 404 370L430 416Q435 457 390 450L348 419Q265 466 165 419L120 451Q80 454 84 415L110 370Q61 295 96 209Z" stroke="#fff" stroke-width="33" fill="#fff"/>
+    <path d="M133 365 96 423Q96 446 118 437L176 397M379 365 416 423Q416 446 394 437L336 397" fill="#eb773b"/>
+    <path d="m111 149 47 56m243-56-47 56" stroke-width="20"/>
+    <path d="M66 194C8 136 126 22 191 105Z M446 194C504 136 386 22 321 105Z" fill="url(#bell)"/>
+    <path d="M80 142Q88 112 122 104M432 142Q424 112 390 104" stroke="#fffce6" fill="none"/>
+    <circle cx="256" cy="275" r="166" fill="url(#bell)"/>
+    <circle cx="256" cy="272" r="138" fill="url(#dial)" stroke-width="9"/>
+    <path d="M256 154v18m118 100h-18M256 390v-18M138 272h18" stroke="#fff6c7" stroke-width="13"/>
+    <path d="m197 170 4 8m-47 35 8 5m-8 113 8-5m35 48 4-8m114 8-4-8m47-35-8-5m8-113-8 5m-35-48-4 8" stroke="#a9d8ff" stroke-width="8"/>
+    <path d="m256 272-34-67 16-5Z" fill="#ff8684" stroke="#ff8684" stroke-width="7"/>
+    <path d="m256 274 1-86" stroke="#fff5b3" stroke-width="13"/>
+    <circle cx="256" cy="272" r="18" fill="#ffcb46" stroke-width="7"/>
+    <path d="M186 310q13-25 27 0m86 0q13-25 27 0m-93 12q23 33 46 0" stroke="#fff5d6" fill="none" stroke-width="9"/>
+    <path d="M183 329h15m116 0h15" stroke="#fa729a" stroke-width="12"/>
+    <path d="m256 23 11 29 27 11-27 11-11 29-11-29-27-11 27-11Z" fill="#ffdf56" stroke-width="8"/>
+    <path d="m53 247 8 23 21 8-21 9-8 22-8-22-21-9 21-8Zm408 18 8 23 21 8-21 9-8 22-8-22-21-9 21-8Z" fill="#90ffee" stroke-width="8"/>
+  </g>
+</svg>

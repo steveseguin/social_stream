@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="cs" data-site-root="../../" data-site-language="cs">
+<head>
+    <meta charset="UTF-8">
+    <meta name="robots" content="index, follow, max-image-preview:large">
+    <link rel="canonical" href="https://socialstream.ninja/cs/docs/event-flow-recipes.html">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Social Stream Ninja">
+    <meta property="og:locale" content="cs_CZ">
+    <meta property="og:url" content="https://socialstream.ninja/cs/docs/event-flow-recipes.html">
+    <meta property="og:title" content="Postupy pro Event Flow – Social Stream Ninja">
+    <meta property="og:description" content="Try Social Stream Ninja Event Flow recipes for sounds, rewards and media. Send a Discord go-live alert from OBS with a webhook.">
+    <meta property="og:image" content="https://socialstream.ninja/media/logo.png">
+    <meta property="og:image:width" content="1024">
+    <meta property="og:image:height" content="1024">
+    <meta property="og:image:alt" content="Logo Social Stream Ninja">
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:url" content="https://socialstream.ninja/cs/docs/event-flow-recipes.html">
+    <meta name="twitter:title" content="Postupy pro Event Flow – Social Stream Ninja">
+    <meta name="twitter:description" content="Try Social Stream Ninja Event Flow recipes for sounds, rewards and media. Send a Discord go-live alert from OBS with a webhook.">
+    <meta name="twitter:image" content="https://socialstream.ninja/media/logo.png">
+    <meta name="twitter:image:alt" content="Logo Social Stream Ninja">
+    <script>
+        (function() {
+            var savedTheme = localStorage.getItem("darkMode");
+            var prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+            if (savedTheme === "true" || (savedTheme !== "false" && prefersDark)) {
+                document.documentElement.classList.add("dark-mode");
+            }
+        })();
+    </script>
+
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Postupy pro Event Flow – Social Stream Ninja</title>
+    <link rel="stylesheet" href="../../docs/css/styles.css">
+    <link rel="stylesheet" href="../../docs/css/guides.css">
+    <link rel="icon" href="../../icons/favicon.ico" type="image/x-icon">
+    <meta name="description" content="Try Social Stream Ninja Event Flow recipes for sounds, rewards and media. Send a Discord go-live alert from OBS with a webhook.">
+<link rel="stylesheet" href="../../docs/css/site-shell.css">
+<script src="../../docs/js/site-shell.js"></script>
+<link rel="stylesheet" href="../../docs/css/visual-guides.css">
+
+<meta name="ssn-site-translation" content="cs">
+<script id="ssn-site-language" type="application/json">{"language":"cs","page":"docs/event-flow-recipes.html","pages":["index.html","privacy.html","TOS.html","beta.html","fonts.html","docs/ai-cohost-guide.html","docs/ai-modes-guide.html","docs/ai-overlay-builder-guide.html","docs/alert-effects.html","docs/alerts-and-chat-commands.html","docs/alerts-customization-guide.html","docs/animated-stream-backgrounds.html","docs/breaks.html","docs/channel-names-guide.html","docs/chat-customization-guide.html","docs/chat-games.html","docs/chat-history-guide.html","docs/chat-relay-guide.html","docs/chat-voices.html","docs/chatbot-basics-guide.html","docs/chatbot-knowledge-guide.html","docs/chrome-tab-to-desktop.html","docs/commands.html","docs/commerce-boards.html","docs/commerce-customization-guide.html","docs/community-customization-guide.html","docs/creator-store-setup.html","docs/credits-customization-guide.html","docs/credits-roll-guide.html","docs/custom-fonts.html","docs/desktop-app-wont-open.html","docs/dock-live-guide.html","docs/download.html","docs/effects-customization-guide.html","docs/event-flow-recipes.html","docs/event-overlays.html","docs/event-reference.html","docs/events-alerts-compatibility.html","docs/export-settings-for-support.html","docs/external-overlay-sources.html","docs/featured-customization-guide.html","docs/features.html","docs/first-time-chatters.html","docs/game-overlay-troubleshooting.html","docs/games-gallery.html","docs/getting-started.html","docs/giveaway-customization-guide.html","docs/giveaway-guide.html","docs/giveaway-points-guide.html","docs/goals-customization-guide.html","docs/guides.html","docs/headless-server-guide.html","docs/hype-train-top-bar.html","docs/index.html","docs/inspiration.html","docs/joystick-setup.html","docs/kick-setup-authentication.html","docs/knowledge-base.html","docs/lite.html","docs/llm-control-guide.html","docs/local-services-guide.html","docs/local-tts.html","docs/local-websocket-server-guide.html","docs/loyalty-points-guide.html","docs/making-games.html","docs/media-customization-guide.html","docs/media-hosting-event-flow.html","docs/meld-guide.html","docs/mix-it-up.html","docs/moderation-filtering-guide.html","docs/monetization.html","docs/multiple-overlays-guide.html","docs/multistream-alerts.html","docs/music.html","docs/name-colors.html","docs/ninjabacker.html","docs/obs-control-dock-guide.html","docs/obs-quick-start.html","docs/obs-studio-guide.html","docs/obs-troubleshooting.html","docs/on-screen-chat-overlay.html","docs/overlay-customization-guide.html","docs/overlay-gallery.html","docs/overlay-template-quick-start.html","docs/pixel-pals.html","docs/platform-setup-picker.html","docs/poll-customization-guide.html","docs/polls-giveaways-waitlists-guide.html","docs/product-controls.html","docs/reactions-guide.html","docs/safe-updates-backups.html","docs/self-host-multistream.html","docs/services.html","docs/sessions-passwords-relay-modes.html","docs/settings.html","docs/shopify-setup.html","docs/source-types-guide.html","docs/speechify-setup-guide.html","docs/ssapp.html","docs/standalone-app-modes.html","docs/stats-customization-guide.html","docs/sticker-gallery.html","docs/stream-celebrations.html","docs/streamdeck-event-flow.html","docs/streamelements-chat-guide.html","docs/support.html","docs/supported-sites.html","docs/templates.html","docs/test-message-guide.html","docs/thermal-printer-guide.html","docs/ticker-customization-guide.html","docs/tikfinity-setup.html","docs/tiktok-app-modes-guide.html","docs/tiktok-guide.html","docs/tiktok-quick-start.html","docs/tiktok-signing.html","docs/timer-customization-guide.html","docs/tip-jar-goal-meter.html","docs/transparent-dock-non-obs.html","docs/tts-setup-guide.html","docs/tts.html","docs/twitch-bot-account-chatbot.html","docs/twitch-eventsub-setup.html","docs/vdo-native-social-stream-guide.html","docs/video-restreaming.html","docs/video-stats-bitrate.html","docs/waitlist-customization-guide.html","docs/windows-administrator-mode.html","docs/youtube-project-setup.html","docs/youtube-setup-guide.html","actions/event-flow-guide.html","actions/obs-control-guide.html","actions/state-nodes-guide.html","actions/user-memory-guide.html","lite/guide.html","streamdeck/index.html","games/templates/coin-rocket.html","games/templates/support-goal.html","games/templates/event-garden.html"],"ui":{"Hello from Toronto!":"Zdravím z Toronta!","First time catching you live":"Poprvé tě sleduju živě","That was a new record.":"To byl nový rekord.","Replay that last jump!":"Pusť ten poslední skok znovu!","For the victory lap!":"Na vítězné kolo!","The sound is great today":"Dnes je skvělý zvuk","One more round?":"Ještě jedno kolo?","gg":"Dobrá hra","Love the new setup":"Ta nová sestava se mi líbí","Watching from the train":"Koukám z vlaku","Switch to light theme":"Přepnout na světlý vzhled","Switch to dark theme":"Přepnout na tmavý vzhled","Light mode":"Světlý režim","Dark mode":"Tmavý režim","Open navigation menu":"Otevřít navigační nabídku","Close navigation menu":"Zavřít navigační nabídku","Copy this document as Markdown to the clipboard":"Zkopírovat tento dokument ve formátu Markdown do schránky","Copy Markdown":"Kopírovat Markdown","Copying…":"Kopírování…","Markdown copied":"Markdown zkopírován","Copy failed":"Kopírování se nezdařilo","Copy comprehensive Markdown for an AI assistant":"Kopírovat úplný Markdown pro AI asistenta","Copy this documentation page as Markdown for an AI assistant":"Kopírovat tuto stránku dokumentace jako Markdown pro AI asistenta"},"strings":{". For paid tickets and game prizes, use the":". For paid tickets and game prizes, use the","Action":"Akce","Audio or media does not play:":"Zvuk nebo média se nepřehrávají:","Build your first flow":"Build your first flow","Call Webhook posts your viewing links in one message.":"Call Webhook posts your viewing links in one message.","Check that the flow is active and saved. For chat triggers, check the Dock for the message.":"Check that the flow is active and saved. For chat triggers, check the Dock for the message.","Check the":"Zkontrolujte","Common Fixes":"Běžná řešení","Discord go-live alert":"Discord go-live alert","Donation / Tip and Counter":"Donation / Tip and Counter","Donation milestone":"Donation milestone","Download":"Stáhnout","Download examples":"Download examples","Event Flow Editor Guide":"Průvodce editorem Event Flow","Event Flow Recipes":"Postupy pro Event Flow","Event Flow Recipes - Social Stream Ninja":"Postupy pro Event Flow – Social Stream Ninja","Event Flow media action fields for reward-triggered sound or media":"Pole mediální akce Event Flow pro zvuk nebo média spouštěná odměnou","Event Flow media hosting guide":"průvodce hostingem médií pro Event Flow","Event Flow reward trigger example for Kick rewards":"Příklad spouštěče odměny Event Flow pro odměny Kick","Export a working flow before making a large edit.":"Před rozsáhlejší úpravou exportujte funkční scénář.","Feature the message or show a welcome overlay.":"Vyberte zprávu k zobrazení nebo zobrazte uvítací překryv.","Features":"Funkce","Find a node":"Find a node","First-time chatter":"První zpráva diváka","Flow Actions overlay":"Překryv Flow Actions","Flow fires too often:":"Scénář se spouští příliš často:","For OBS triggers, add Flow Actions as a Browser Source and trigger the event in OBS. Sample chat won't trigger it.":"For OBS triggers, add Flow Actions as a Browser Source and trigger the event in OBS. Sample chat won't trigger it.","For chat triggers, check that messages arrive in the Dock. Use":"For chat triggers, check that messages arrive in the Dock. Use","For sounds or media, open the":"For sounds or media, open the","Full deep dive:":"Podrobný průvodce:","Full reference:":"Úplná referenční příručka:","Guides":"Návody","Home":"Domů","Inspiration":"Inspirace","Keyword sound":"Zvuk podle klíčového slova","Kick Reward Media Example":"Příklad médií pro odměnu Kick","Kick reward media":"Média pro odměnu Kick","Kick rewards sounds/media guide":"průvodce zvuky/médii odměn Kick","Main navigation":"Hlavní navigace","Message Equals":"Zpráva je rovna (Message Equals)","Message Equals and User Role feed an AND Gate connected to Add Prefix":"Message Equals and User Role feed an AND Gate connected to Add Prefix","Message Properties Filter":"Message Properties Filter","Mix It Up sound":"Mix It Up sound","Nothing happens?":"Nothing happens?","OBS Stream Started":"Vysílání OBS zahájeno (OBS Stream Started)","OBS action fails?":"OBS action fails?","On this page":"Na této stránce","Open navigation menu":"Otevřít navigační nabídku","Overlay Gallery":"Galerie překryvů","POST a selected payload to your service.":"Odešlete vybraná data své službě metodou POST.","Platform/type filter":"Filtr platformy/typu","Play Audio Clip with a random set.":"Play Audio Clip with a random set.","Play audio clip in":"Přehrajte zvukový klip v","Random sound pick":"Náhodný výběr zvuku","Recipe":"Postup","Recipe Ideas":"Nápady na postupy","Reward/channel point event":"Událost odměny/bodů kanálu","Run a Mix It Up command with Call Webhook.":"Run a Mix It Up command with Call Webhook.","Show a thank-you after every third tip.":"Show a thank-you after every third tip.","Show an image, video, or sound.":"Zobrazte obrázek či video nebo přehrajte zvuk.","Social Stream Ninja":"Social Stream Ninja","Social Stream Ninja logo":"Logo Social Stream Ninja","Social Stream Ninja. GPLv3.0 License.":"Social Stream Ninja. Licence GPLv3.0.","Start with a specific trigger so the flow does not fire for every chat message.":"Začněte konkrétním spouštěčem, aby se scénář nespouštěl pro každou zprávu chatu.","Start with an event, choose which messages qualify, then connect the action you want. You can also":"Start with an event, choose which messages qualify, then connect the action you want. You can also","Support":"Podpora","Supported Sites":"Podporované weby","Switch theme":"Přepnout vzhled","Test Flow":"Test toku (Test Flow)","Test before going live":"Test before going live","Testing a Flow":"Testing a Flow","Then point the action to the sound, image, video, or overlay output you want.":"Potom nasměrujte akci na požadovaný zvuk, obrázek, video nebo výstup překryvu.","This flow adds a tag only when a moderator types":"This flow adds a tag only when a moderator types","This is the most common practical Event Flow pattern: match a reward, then play media through Flow Actions.":"Toto je nejběžnější praktický vzor Event Flow: rozpoznejte odměnu a poté přehrajte média pomocí Flow Actions.","Trigger":"Spouštěč","Try Social Stream Ninja Event Flow recipes for sounds, rewards and media. Send a Discord go-live alert from OBS with a webhook.":"Try Social Stream Ninja Event Flow recipes for sounds, rewards and media. Send a Discord go-live alert from OBS with a webhook.","Try a":"Try a","Use one Social Stream session for the editor and your overlays.":"Use one Social Stream session for the editor and your overlays.","Webhook relay":"Přeposílání do webhooku","What Event Flow Is For":"K čemu slouží Event Flow","add a stricter platform, event, keyword, or user filter.":"přidejte přísnější filtr platformy, události, klíčového slova nebo uživatele.","chat draw":"chat draw","connection and permissions":"connection and permissions","for the action.":"for the action.","giveaway guide":"giveaway guide","keep":"nechte","moderator command":"moderator command","open with the same session, then check the":"otevřené se stejnou relací a potom zkontrolujte","or":"nebo","scene change":"scene change","sound cooldown":"sound cooldown","start a flow from Stream Deck or the API":"start a flow from Stream Deck or the API","to try a sample message. Tests can post to chat and control OBS.":"to try a sample message. Tests can post to chat and control OBS."}}</script>
+<script src="../../docs/js/site-language.js"></script>
+<!-- ssn-languages:start -->
+<link rel="stylesheet" href="../../docs/css/site-language.css">
+<script src="../../docs/js/site-language-links.js" defer></script>
+<link rel="alternate" hreflang="en" href="https://socialstream.ninja/docs/event-flow-recipes.html">
+<link rel="alternate" hreflang="x-default" href="https://socialstream.ninja/docs/event-flow-recipes.html">
+<link rel="alternate" hreflang="es" href="https://socialstream.ninja/es/docs/event-flow-recipes.html">
+<link rel="alternate" hreflang="pt-br" href="https://socialstream.ninja/pt-br/docs/event-flow-recipes.html">
+<link rel="alternate" hreflang="ru" href="https://socialstream.ninja/ru/docs/event-flow-recipes.html">
+<link rel="alternate" hreflang="fr" href="https://socialstream.ninja/fr/docs/event-flow-recipes.html">
+<link rel="alternate" hreflang="de" href="https://socialstream.ninja/de/docs/event-flow-recipes.html">
+<link rel="alternate" hreflang="ja" href="https://socialstream.ninja/ja/docs/event-flow-recipes.html">
+<link rel="alternate" hreflang="zh-cn" href="https://socialstream.ninja/zh-cn/docs/event-flow-recipes.html">
+<link rel="alternate" hreflang="zh-tw" href="https://socialstream.ninja/zh-tw/docs/event-flow-recipes.html">
+<link rel="alternate" hreflang="it" href="https://socialstream.ninja/it/docs/event-flow-recipes.html">
+<link rel="alternate" hreflang="pl" href="https://socialstream.ninja/pl/docs/event-flow-recipes.html">
+<link rel="alternate" hreflang="ko" href="https://socialstream.ninja/ko/docs/event-flow-recipes.html">
+<link rel="alternate" hreflang="uk" href="https://socialstream.ninja/uk/docs/event-flow-recipes.html">
+<link rel="alternate" hreflang="ar" href="https://socialstream.ninja/ar/docs/event-flow-recipes.html">
+<link rel="alternate" hreflang="tr" href="https://socialstream.ninja/tr/docs/event-flow-recipes.html">
+<link rel="alternate" hreflang="cs" href="https://socialstream.ninja/cs/docs/event-flow-recipes.html">
+<link rel="alternate" hreflang="th" href="https://socialstream.ninja/th/docs/event-flow-recipes.html">
+<link rel="alternate" hreflang="et" href="https://socialstream.ninja/et/docs/event-flow-recipes.html">
+<!-- ssn-languages:end --></head>
+<body class="visual-guide">
+    <header class="site-header"><div class="site-bar"><a class="site-brand" href="../index.html"><img src="../../icons/logo.svg" width="32" height="32" alt=""><span>Social Stream Ninja</span></a><nav class="site-nav" id="ssn-site-nav" aria-label="Hlavní navigace"><a href="../index.html">Domů</a><a href="features.html">Funkce</a><a href="inspiration.html">Inspirace</a><a href="download.html">Stáhnout</a><a href="guides.html">Návody</a><a href="supported-sites.html">Podporované weby</a><a href="overlay-gallery.html">Galerie překryvů</a><a href="support.html">Podpora</a></nav><div class="site-actions"><!-- ssn-languages:start --><details class="site-language-picker" data-site-language-picker data-copy-markdown-ignore><summary title="Čeština"><span aria-hidden="true">🌐 </span><span lang="cs">Čeština</span></summary><div class="site-language-options"><a class="site-language-link" href="../../docs/event-flow-recipes.html" lang="en" hreflang="en">English</a><a class="site-language-link" href="../../es/docs/event-flow-recipes.html" lang="es" hreflang="es">Español</a><a class="site-language-link" href="../../pt-br/docs/event-flow-recipes.html" lang="pt-br" hreflang="pt-br">Português (Brasil)</a><a class="site-language-link" href="../../ru/docs/event-flow-recipes.html" lang="ru" hreflang="ru">Русский</a><a class="site-language-link" href="../../fr/docs/event-flow-recipes.html" lang="fr" hreflang="fr">Français</a><a class="site-language-link" href="../../de/docs/event-flow-recipes.html" lang="de" hreflang="de">Deutsch</a><a class="site-language-link" href="../../ja/docs/event-flow-recipes.html" lang="ja" hreflang="ja">日本語</a><a class="site-language-link" href="../../zh-cn/docs/event-flow-recipes.html" lang="zh-cn" hreflang="zh-cn">简体中文</a><a class="site-language-link" href="../../zh-tw/docs/event-flow-recipes.html" lang="zh-tw" hreflang="zh-tw">繁體中文</a><a class="site-language-link" href="../../it/docs/event-flow-recipes.html" lang="it" hreflang="it">Italiano</a><a class="site-language-link" href="../../pl/docs/event-flow-recipes.html" lang="pl" hreflang="pl">Polski</a><a class="site-language-link" href="../../ko/docs/event-flow-recipes.html" lang="ko" hreflang="ko">한국어</a><a class="site-language-link" href="../../uk/docs/event-flow-recipes.html" lang="uk" hreflang="uk">Українська</a><a class="site-language-link" href="../../ar/docs/event-flow-recipes.html" lang="ar" hreflang="ar">العربية</a><a class="site-language-link" href="../../tr/docs/event-flow-recipes.html" lang="tr" hreflang="tr">Türkçe</a><a class="site-language-link" href="event-flow-recipes.html" lang="cs" hreflang="cs" aria-current="true">Čeština</a><a class="site-language-link" href="../../th/docs/event-flow-recipes.html" lang="th" hreflang="th">ไทย</a><a class="site-language-link" href="../../et/docs/event-flow-recipes.html" lang="et" hreflang="et">Eesti</a></div></details><!-- ssn-languages:end --><button class="site-theme" type="button" aria-label="Přepnout vzhled"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18Z" fill="currentColor" stroke="none"/></svg></button><button class="site-menu" type="button" aria-label="Otevřít navigační nabídku" aria-expanded="false" aria-controls="ssn-site-nav"><span aria-hidden="true">&#9776;</span></button></div></div></header>
+    <section class="page-hero"><div class="container"><h1>Postupy pro Event Flow</h1>
+<p><a href="../../actions/getting-started.html">Build your first flow</a> &middot; <a href="../../actions/getting-started.html#recipes">Download examples</a> &middot; <a href="../../actions/node-reference.html">Find a node</a></p></div></section>
+
+    <main class="guide-section">
+        <div class="container">
+            <nav class="guide-jump-links" aria-label="Na této stránce"><a href="#read-section-1">K čemu slouží Event Flow</a><a href="#read-section-2">Testing a Flow</a><a href="#read-section-3">Nápady na postupy</a><a href="#read-section-4">Příklad médií pro odměnu Kick</a><a href="#read-section-5">Běžná řešení</a></nav>
+<div class="guide-card">
+                <h2 id="read-section-1">K čemu slouží Event Flow</h2>
+                <p>Start with an event, choose which messages qualify, then connect the action you want. You can also <a href="streamdeck-event-flow.html">start a flow from Stream Deck or the API</a>.</p>
+                <figure class="guide-figure">
+                    <img src="../../actions/img/start-and.png" alt="Message Equals and User Role feed an AND Gate connected to Add Prefix" class="guide-image guide-image-narrow">
+                    <figcaption>This flow adds a tag only when a moderator types <code>!notice</code>.</figcaption>
+                </figure>
+            </div>
+
+            <div class="guide-card">
+                <h2 id="read-section-2">Testing a Flow</h2>
+                <ol class="guide-steps">
+                    <li>Use one Social Stream session for the editor and your overlays.</li>
+                    <li>For chat triggers, check that messages arrive in the Dock. Use <strong>Test toku (Test Flow)</strong> to try a sample message. Tests can post to chat and control OBS.</li>
+                    <li>For sounds or media, open the <a href="../../actions/getting-started.html#overlay">Překryv Flow Actions</a>.</li>
+                    <li>For OBS triggers, add Flow Actions as a Browser Source and trigger the event in OBS. Sample chat won't trigger it.</li>
+                    <li>Před rozsáhlejší úpravou exportujte funkční scénář.</li>
+                </ol>
+            </div>
+
+            <div class="guide-card">
+                <h2 id="read-section-3">Nápady na postupy</h2>
+                <p>Try a <a href="../../actions/getting-started.html#mods">moderator command</a>, <a href="../../actions/getting-started.html#limit">sound cooldown</a>, <a href="../../actions/getting-started.html#draw">chat draw</a> nebo <a href="../../actions/getting-started.html#obs">scene change</a>. For paid tickets and game prizes, use the <a href="giveaway-points-guide.html">giveaway guide</a>.</p>
+                <table class="guide-table guide-table-stack">
+                    <thead><tr><th>Postup</th><th>Spouštěč</th><th>Akce</th></tr></thead>
+                    <tbody>
+                        <tr><td data-label="Postup"><a href="../../actions/getting-started.html#sound">Zvuk podle klíčového slova</a></td><td data-label="Spouštěč">Zpráva je rovna (Message Equals) <code>!hype</code></td><td data-label="Akce">Přehrajte zvukový klip v <code>actions.html</code>.</td></tr>
+                        <tr><td data-label="Postup">Média pro odměnu Kick</td><td data-label="Spouštěč">Událost odměny/bodů kanálu</td><td data-label="Akce">Zobrazte obrázek či video nebo přehrajte zvuk.</td></tr>
+                        <tr><td data-label="Postup"><a href="../../actions/getting-started.html#welcome">První zpráva diváka</a></td><td data-label="Spouštěč">Message Properties Filter</td><td data-label="Akce">Vyberte zprávu k zobrazení nebo zobrazte uvítací překryv.</td></tr>
+                        <tr><td data-label="Postup"><a href="../../actions/getting-started.html#tips">Donation milestone</a></td><td data-label="Spouštěč">Donation / Tip and Counter</td><td data-label="Akce">Show a thank-you after every third tip.</td></tr>
+                        <tr><td data-label="Postup"><a href="mix-it-up.html#chime">Mix It Up sound</a></td><td data-label="Spouštěč">Zpráva je rovna (Message Equals) <code>!chime</code></td><td data-label="Akce">Run a Mix It Up command with Call Webhook.</td></tr>
+                        <tr><td data-label="Postup"><a href="../../actions/getting-started.html#obs-go-live">Discord go-live alert</a></td><td data-label="Spouštěč">Vysílání OBS zahájeno (OBS Stream Started)</td><td data-label="Akce">Call Webhook posts your viewing links in one message. <a href="../../actions/getting-started.html#obs-go-live-test">Test before going live</a>.</td></tr>
+                        <tr><td data-label="Postup">Přeposílání do webhooku</td><td data-label="Spouštěč">Filtr platformy/typu</td><td data-label="Akce">Odešlete vybraná data své službě metodou POST.</td></tr>
+                        <tr><td data-label="Postup"><a href="../../actions/getting-started.html#random">Náhodný výběr zvuku</a></td><td data-label="Spouštěč">Zpráva je rovna (Message Equals) <code>!sound</code></td><td data-label="Akce">Play Audio Clip with a random set.</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="guide-card">
+                <h2 id="read-section-4">Příklad médií pro odměnu Kick</h2>
+                <p>Toto je nejběžnější praktický vzor Event Flow: rozpoznejte odměnu a poté přehrajte média pomocí Flow Actions.</p>
+                <figure class="guide-figure">
+                    <img src="../../docs/images/kick-channel-points-event-flow/event-flow-reward-trigger.png" alt="Příklad spouštěče odměny Event Flow pro odměny Kick" class="guide-image">
+                    <figcaption>Začněte konkrétním spouštěčem, aby se scénář nespouštěl pro každou zprávu chatu.</figcaption>
+                </figure>
+                <figure class="guide-figure">
+                    <img src="../../docs/images/kick-channel-points-event-flow/event-flow-media-action-values.png" alt="Pole mediální akce Event Flow pro zvuk nebo média spouštěná odměnou" class="guide-image guide-image-narrow">
+                    <figcaption>Potom nasměrujte akci na požadovaný zvuk, obrázek, video nebo výstup překryvu.</figcaption>
+                </figure>
+                <p>Podrobný průvodce: <a href="../../docs/index.html?file=kick-channel-points-event-flow.md">průvodce zvuky/médii odměn Kick</a>.</p>
+            </div>
+
+            <div class="guide-card">
+                <h2 id="read-section-5">Běžná řešení</h2>
+                <ul class="guide-list">
+                    <li><strong>Nothing happens?</strong> Check that the flow is active and saved. For chat triggers, check the Dock for the message.</li>
+                    <li><strong>Zvuk nebo média se nepřehrávají:</strong> nechte <code>actions.html</code> otevřené se stejnou relací a potom zkontrolujte <a href="media-hosting-event-flow.html">průvodce hostingem médií pro Event Flow</a>.</li>
+                    <li><strong>OBS action fails?</strong> Zkontrolujte <a href="../actions/obs-control-guide.html#connection-modes">connection and permissions</a> for the action.</li>
+                    <li><strong>Scénář se spouští příliš často:</strong> přidejte přísnější filtr platformy, události, klíčového slova nebo uživatele.</li>
+                </ul>
+                <p>Úplná referenční příručka: <a href="../actions/event-flow-guide.html">Průvodce editorem Event Flow</a>.</p>
+            </div>
+        </div>
+    </main>
+    <footer><div class="container"><div class="footer-bottom"><p>&copy; <span id="current-year">2025</span> Social Stream Ninja. Licence GPLv3.0.</p></div></div></footer>
+    <script data-copy-markdown src="../../docs/js/main.js"></script><script>document.getElementById("current-year").textContent = new Date().getFullYear();</script>
+</body>
+</html>

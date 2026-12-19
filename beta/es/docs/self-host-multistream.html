@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="es" data-site-root="../../" data-site-language="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="robots" content="noindex, follow">
+    <link rel="canonical" href="https://socialstream.ninja/beta/es/docs/self-host-multistream.html">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Social Stream Ninja">
+    <meta property="og:locale" content="es_ES">
+    <meta property="og:url" content="https://socialstream.ninja/beta/es/docs/self-host-multistream.html">
+    <meta property="og:title" content="Self-host your multistream server - Social Stream Ninja">
+    <meta property="og:description" content="Send one OBS stream to a private server and use Social Stream Ninja to forward it to YouTube, Twitch, TikTok LIVE and more.">
+    <meta property="og:image" content="https://socialstream.ninja/media/logo.png">
+    <meta property="og:image:width" content="1024">
+    <meta property="og:image:height" content="1024">
+    <meta property="og:image:alt" content="Logotipo de Social Stream Ninja">
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:url" content="https://socialstream.ninja/beta/es/docs/self-host-multistream.html">
+    <meta name="twitter:title" content="Self-host your multistream server - Social Stream Ninja">
+    <meta name="twitter:description" content="Send one OBS stream to a private server and use Social Stream Ninja to forward it to YouTube, Twitch, TikTok LIVE and more.">
+    <meta name="twitter:image" content="https://socialstream.ninja/media/logo.png">
+    <meta name="twitter:image:alt" content="Logotipo de Social Stream Ninja">
+    <script>
+        (function() {
+            var savedTheme = localStorage.getItem("darkMode");
+            var prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+            if (savedTheme === "true" || (savedTheme !== "false" && prefersDark)) {
+                document.documentElement.classList.add("dark-mode");
+            }
+        })();
+    </script>
+
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Self-host your multistream server - Social Stream Ninja</title>
+    <link rel="stylesheet" href="../../docs/css/styles.css">
+    <link rel="stylesheet" href="../../docs/css/guides.css">
+    <link rel="icon" href="../../icons/favicon.ico" type="image/x-icon">
+    <meta name="description" content="Send one OBS stream to a private server and use Social Stream Ninja to forward it to YouTube, Twitch, TikTok LIVE and more.">
+<link rel="stylesheet" href="../../docs/css/site-shell.css">
+<script src="../../docs/js/site-shell.js"></script>
+<link rel="stylesheet" href="../../docs/css/visual-guides.css">
+    <style>
+        .guide-card h2 { display: flex; align-items: center; gap: 1.2rem; }
+        .guide-card h2 svg { flex: none; color: var(--primary-color); }
+        .guide-step-layout ol { padding-inline-start: 2.4rem; }
+        .guide-step-layout li { padding-inline-start: .5rem; margin-bottom: 1.2rem; line-height: 1.6; }
+        .guide-step-layout li::marker { color: var(--primary-color); font-weight: 700; }
+        .guide-step-layout .guide-shot { margin: 0 auto; align-self: center; }
+        @media (min-width: 761px) and (max-width: 960px) {
+            .visual-guide .guide-step-layout { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        }
+        .guide-card video { width: 100%; display: block; height: auto; border-radius: 1rem; background: #192939; }
+        .guide-card .bandwidth { display: grid; gap: 1.2rem; grid-template-columns: repeat(auto-fit,minmax(min(100%,14rem),1fr)); }
+        .bandwidth label { font-size: 1.45rem; font-weight: 600; }
+        .bandwidth input { display: block; width: 100%; margin-top: .6rem; padding: .8rem 1rem; font: inherit; border-radius: .7rem; border: 1px solid var(--border-color); color: var(--text-primary); background: var(--background-card); }
+        .bandwidth output { grid-column: 1 / -1; padding: 1.4rem; border-radius: .8rem; background: var(--accent-soft); font-size: 1.6rem; line-height: 1.6; font-weight: 600; }
+        .guide-card .player { align-self: center; margin: 0; }
+        .player figcaption { font-size: 1.4rem; line-height: 1.5; padding-top: .8rem; }
+        .guide-card .guide-flow-visual { justify-content: center; }
+        .guide-card .guide-flow-visual svg { vertical-align: middle; margin-right: .7rem; }
+        @media (min-width: 961px) { .visual-guide .watch-layout { grid-template-columns: minmax(26rem,.85fr) minmax(0,1.4fr); } }
+        @media (max-width: 600px) {
+            .guide-card .guide-flow-visual { flex-direction: column; gap: .4rem; }
+            .guide-flow-visual span { transform: rotate(90deg); }
+        }
+    </style>
+
+<meta name="ssn-site-translation" content="es">
+<script id="ssn-site-language" type="application/json">{"language":"es","page":"docs/self-host-multistream.html","pages":["index.html","privacy.html","TOS.html","beta.html","fonts.html","docs/ai-cohost-guide.html","docs/ai-modes-guide.html","docs/ai-overlay-builder-guide.html","docs/alert-effects.html","docs/alerts-and-chat-commands.html","docs/alerts-customization-guide.html","docs/animated-stream-backgrounds.html","docs/breaks.html","docs/channel-names-guide.html","docs/chat-customization-guide.html","docs/chat-games.html","docs/chat-history-guide.html","docs/chat-relay-guide.html","docs/chat-voices.html","docs/chatbot-basics-guide.html","docs/chatbot-knowledge-guide.html","docs/chrome-tab-to-desktop.html","docs/commands.html","docs/commerce-boards.html","docs/commerce-customization-guide.html","docs/community-customization-guide.html","docs/creator-store-setup.html","docs/credits-customization-guide.html","docs/credits-roll-guide.html","docs/custom-fonts.html","docs/desktop-app-wont-open.html","docs/dock-live-guide.html","docs/download.html","docs/effects-customization-guide.html","docs/event-flow-recipes.html","docs/event-overlays.html","docs/event-reference.html","docs/events-alerts-compatibility.html","docs/export-settings-for-support.html","docs/external-overlay-sources.html","docs/featured-customization-guide.html","docs/features.html","docs/first-time-chatters.html","docs/game-overlay-troubleshooting.html","docs/games-gallery.html","docs/getting-started.html","docs/giveaway-customization-guide.html","docs/giveaway-guide.html","docs/giveaway-points-guide.html","docs/goals-customization-guide.html","docs/guides.html","docs/headless-server-guide.html","docs/hype-train-top-bar.html","docs/index.html","docs/inspiration.html","docs/joystick-setup.html","docs/kick-setup-authentication.html","docs/knowledge-base.html","docs/lite.html","docs/llm-control-guide.html","docs/local-services-guide.html","docs/local-tts.html","docs/local-websocket-server-guide.html","docs/loyalty-points-guide.html","docs/making-games.html","docs/media-customization-guide.html","docs/media-hosting-event-flow.html","docs/meld-guide.html","docs/mix-it-up.html","docs/moderation-filtering-guide.html","docs/monetization.html","docs/multiple-overlays-guide.html","docs/multistream-alerts.html","docs/music.html","docs/name-colors.html","docs/ninjabacker.html","docs/obs-control-dock-guide.html","docs/obs-quick-start.html","docs/obs-studio-guide.html","docs/obs-troubleshooting.html","docs/on-screen-chat-overlay.html","docs/overlay-customization-guide.html","docs/overlay-gallery.html","docs/overlay-template-quick-start.html","docs/pixel-pals.html","docs/platform-setup-picker.html","docs/poll-customization-guide.html","docs/polls-giveaways-waitlists-guide.html","docs/product-controls.html","docs/reactions-guide.html","docs/safe-updates-backups.html","docs/self-host-multistream.html","docs/services.html","docs/sessions-passwords-relay-modes.html","docs/settings.html","docs/shopify-setup.html","docs/source-types-guide.html","docs/speechify-setup-guide.html","docs/ssapp.html","docs/standalone-app-modes.html","docs/stats-customization-guide.html","docs/sticker-gallery.html","docs/stream-celebrations.html","docs/streamdeck-event-flow.html","docs/streamelements-chat-guide.html","docs/support.html","docs/supported-sites.html","docs/templates.html","docs/test-message-guide.html","docs/thermal-printer-guide.html","docs/ticker-customization-guide.html","docs/tikfinity-setup.html","docs/tiktok-app-modes-guide.html","docs/tiktok-guide.html","docs/tiktok-quick-start.html","docs/tiktok-signing.html","docs/timer-customization-guide.html","docs/tip-jar-goal-meter.html","docs/transparent-dock-non-obs.html","docs/tts-setup-guide.html","docs/tts.html","docs/twitch-bot-account-chatbot.html","docs/twitch-eventsub-setup.html","docs/vdo-native-social-stream-guide.html","docs/video-restreaming.html","docs/video-stats-bitrate.html","docs/waitlist-customization-guide.html","docs/windows-administrator-mode.html","docs/youtube-project-setup.html","docs/youtube-setup-guide.html","actions/event-flow-guide.html","actions/obs-control-guide.html","actions/state-nodes-guide.html","actions/user-memory-guide.html","lite/guide.html","streamdeck/index.html","games/templates/coin-rocket.html","games/templates/support-goal.html","games/templates/event-garden.html"],"ui":{"Hello from Toronto!":"¡Saludos desde Toronto!","First time catching you live":"Es la primera vez que te veo en directo","That was a new record.":"Eso fue un nuevo récord.","Replay that last jump!":"¡Repite ese último salto!","For the victory lap!":"¡Para la vuelta de la victoria!","The sound is great today":"Hoy se oye genial","One more round?":"¿Otra ronda?","gg":"Buena partida","Love the new setup":"Me encanta cómo lo has montado","Watching from the train":"Te veo desde el tren","Switch to light theme":"Cambiar al tema claro","Switch to dark theme":"Cambiar al tema oscuro","Light mode":"Modo claro","Dark mode":"Modo oscuro","Open navigation menu":"Abrir el menú de navegación","Close navigation menu":"Cerrar el menú de navegación","Copy this document as Markdown to the clipboard":"Copiar este documento en Markdown al portapapeles","Copy Markdown":"Copiar Markdown","Copying…":"Copiando…","Markdown copied":"Markdown copiado","Copy failed":"No se pudo copiar","Copy comprehensive Markdown for an AI assistant":"Copiar el contenido completo en Markdown para un asistente de IA","Copy this documentation page as Markdown for an AI assistant":"Copiar esta página de documentación en Markdown para un asistente de IA"},"strings":{", select and confirm each channel you want to start automatically. This also applies when OBS reconnects.":", select and confirm each channel you want to start automatically. This also applies when OBS reconnects.",". Check the receiver and saved channels again under the service account. If the service cannot unlock them, keep SSN running in your signed-in desktop session.":". Check the receiver and saved channels again under the service account. If the service cannot unlock them, keep SSN running in your signed-in desktop session.",". Choose the platform and use that account's own publishing details.":". Choose the platform and use that account's own publishing details.",". Copy both the new command and the new server URL.":". Copy both the new command and the new server URL.",". Enter your SSH username and server address together, like":". Enter your SSH username and server address together, like",". For a first test, leave every channel under":". For a first test, leave every channel under",". For another computer, use the":". For another computer, use the",". If prompted, click":". If prompted, click",". In SSN, click":". In SSN, click",". Keep this section open.":". Keep this section open.",". Leave publishing permissions off for monitoring.":". Leave publishing permissions off for monitoring.",". Look for":". Look for",". Repeat for each channel. Leave automatic starts off for the first test.":". Repeat for each channel. Leave automatic starts off for the first test.",". SSN should show":". SSN should show",". This needs more processing power on the server.":". This needs more processing power on the server.",". Turn on":". Activa",". Use the login from your hosting provider.":". Use the login from your hosting provider.",". Use your remote desktop's private clipboard transfer for the SSN stream key. Keep the key out of the SSH command.":". Use your remote desktop's private clipboard transfer for the SSN stream key. Keep the key out of the SSH command.","1. Set up SSN on the server":"1. Set up SSN on the server","2. Connect the OBS computer":"2. Connect the OBS computer","3. Add your channels in SSN":"3. Add your channels in SSN","4. Test one channel, then go live":"4. Test one channel, then go live","A VPS is a computer you rent online. For the easiest setup, pick one with a remote desktop and SSH access. SSH lets you open a private connection from home.":"A VPS is a computer you rent online. For the easiest setup, pick one with a remote desktop and SSH access. SSH lets you open a private connection from home.","A quiet terminal is normal. Leave it open while streaming. The":"A quiet terminal is normal. Leave it open while streaming. The","Add channels":"Add channels","Add destination":"Add destination","Allow extra for network overhead and bitrate spikes. If your host counts incoming traffic too, include the copy arriving from OBS.":"Allow extra for network overhead and bitrate spikes. If your host counts incoming traffic too, include the copy arriving from OBS.","Already have a second PC at home? It can run SSN, but the extra uploads still use your home connection.":"Already have a second PC at home? It can run SSN, but the extra uploads still use your home connection.","Automatic starts":"Automatic starts","Automatic starts are missing.":"Automatic starts are missing.","Before enabling automatic publishing, restart SSN with OBS stopped. Check that the input and saved channels return. If they disappear, use the same profile and unlock secure storage.":"Before enabling automatic publishing, restart SSN with OBS stopped. Check that the input and saved channels return. If they disappear, use the same profile and unlock secure storage.","Channels":"Channels","Check its publishing details. Use":"Check its publishing details. Use","Check that the terminal is open and RTMP input is enabled. Expand":"Check that the terminal is open and RTMP input is enabled. Expand","Choose":"Elige","Choose FFmpeg":"Choose FFmpeg","Choose H.264 and an active AAC audio track in OBS, then reconnect.":"Choose H.264 and an active AAC audio track in OBS, then reconnect.","Choose a nearby server that allows video streaming. Check how much outgoing data the price includes.":"Choose a nearby server that allows video streaming. Check how much outgoing data the price includes.","Choose a server":"Choose a server","Clear a channel to prevent its next automatic start. Use":"Clear a channel to prevent its next automatic start. Use","Click":"Haz clic en","Close the old tunnel or change":"Close the old tunnel or change","Connect OBS":"Connect OBS","Copy SSH command":"Copy SSH command","Copy server URL":"Copy server URL","Copy stream key":"Copy stream key","Ctrl+C":"Ctrl+C","Download":"Descargar","Download the printable guide (PDF)":"Download the printable guide (PDF)","Each show":"Each show","Enable RTMP input":"Enable RTMP input","Enable on launch":"Enable on launch","Expand":"Despliega","FFmpeg":"FFmpeg","Features":"Funciones","Follow":"Seguimiento","For Linux, quit the setup instance and follow the":"For Linux, quit the setup instance and follow the","For a 6 Mbps stream with three destinations, you upload 6 Mbps from home. Your server sends 18 Mbps. Try your own numbers below.":"For a 6 Mbps stream with three destinations, you upload 6 Mbps from home. Your server sends 18 Mbps. Try your own numbers below.","For the lowest processing load, use one H.264 stream with AAC audio that all channels accept. Choose":"For the lowest processing load, use one H.264 stream with AAC audio that all channels accept. Choose","Go live":"Go live","Go live when OBS connects":"Go live when OBS connects","Guides":"Guías","Home":"Inicio","Home 6 Mbps / Server 18 Mbps / 972 GB sent per month":"Home 6 Mbps / Server 18 Mbps / 972 GB sent per month","Hours per month":"Hours per month","How much data will I use?":"How much data will I use?","If something goes wrong":"If something goes wrong","In OBS, choose":"In OBS, choose","In SSN, open":"En SSN, abre","Inspiration":"Inspiración","Keep 127.0.0.1 in OBS. The tunnel connects port 11935 at home to port 1935 on the server by default.":"Keep 127.0.0.1 in OBS. The tunnel connects port 11935 at home to port 1935 on the server by default.","Keep the keys private. Pause screen sharing when copying or entering them.":"Keep the keys private. Pause screen sharing when copying or entering them.","Kick":"Kick","Leave the ports as shown unless your host uses a different SSH port. Click":"Leave the ports as shown unless your host uses a different SSH port. Click","Linux server with only a terminal?":"Linux server with only a terminal?","Local port":"Local port","Look for":"Look for","Main navigation":"Navegación principal","Multistream > From OBS or an encoder":"Multistream > From OBS or an encoder","Ninja MCP bridge":"Ninja MCP bridge","No shared clipboard? Example SSH command":"No shared clipboard? Example SSH command","OBS at home":"OBS at home","OBS cannot connect.":"OBS cannot connect.","OBS on another computer":"OBS on another computer","OBS port":"OBS port","On the computer running OBS":"On the computer running OBS","On the server":"On the server","On this page":"En esta página","One channel fails.":"One channel fails.","Open PowerShell or Terminal. Paste the command and press Enter. On first connection, check the server fingerprint with your provider before accepting it. Sign in if prompted.":"Open PowerShell or Terminal. Paste the command and press Enter. On first connection, check the server fingerprint with your provider before accepting it. Sign in if prompted.","Open navigation menu":"Abrir el menú de navegación","Open your server's remote desktop. Install the":"Open your server's remote desktop. Install the","Overlay Gallery":"Galería de superposiciones","Passthrough":"Passthrough","RTMP":"RTMP","RTMP input settings":"RTMP input settings","RTMP settings with Enable on launch and two individual destinations checked.":"RTMP settings with Enable on launch and two individual destinations checked.","Receiving video":"Receiving video","Retry":"Retry","Run without a visible desktop":"Run without a visible desktop","SSH says the address is in use.":"SSH says the address is in use.","SSH tunnel":"SSH tunnel","SSN desktop app":"Aplicación de escritorio de SSN","SSN is waiting for audio or video.":"SSN is waiting for audio or video.","SSN on your server":"SSN on your server","SSN showing a sample SSH login, the Copy SSH command button and the OBS server URL.":"SSN showing a sample SSH login, the Copy SSH command button and the OBS server URL.","Save a destination and enable RTMP input. One-time Chunkcast links start manually. For a busy server port, change":"Save a destination and enable RTMP input. One-time Chunkcast links start manually. For a busy server port, change","Save destination":"Save destination","Screen recording of remote OBS setup and automatic publishing in SSN":"Screen recording of remote OBS setup and automatic publishing in SSN","Self-host your multistream server":"Self-host your multistream server","Self-host your multistream server - Social Stream Ninja":"Self-host your multistream server - Social Stream Ninja","Send one OBS stream to a private server and use Social Stream Ninja to forward it to YouTube, Twitch, TikTok LIVE and more.":"Send one OBS stream to a private server and use Social Stream Ninja to forward it to YouTube, Twitch, TikTok LIVE and more.","Send one stream from OBS. Let Social Stream Ninja on a rented server handle the uploads to YouTube, Twitch, TikTok LIVE and more.":"Send one stream from OBS. Let Social Stream Ninja on a rented server handle the uploads to YouTube, Twitch, TikTok LIVE and more.","Set the OBS server to":"Set the OBS server to","Settings > Stream > Custom...":"Settings > Stream > Custom...","Social Stream Ninja":"Social Stream Ninja","Social Stream Ninja logo":"Logotipo de Social Stream Ninja","Social Stream Ninja. GPLv3.0 License.":"Social Stream Ninja. Licencia GPLv3.0.","Start":"Start","Start Streaming":"Iniciar transmisión (Start Streaming)","Start all":"Start all","Start automatically next time":"Start automatically next time","Start the other channels individually. Use":"Start the other channels individually. Use","Stop":"Detener","Stop all":"Stop all","Stop beside a channel ends only that output. Check Total outgoing for the combined upload from your server.":"Stop beside a channel ends only that output. Check Total outgoing for the combined upload from your server.","Streaming":"Streaming","Support":"Ayuda","Supported Sites":"Sitios compatibles","Switch theme":"Cambiar de tema","These channels will start on the next connection that supplies both video and audio.":"These channels will start on the next connection that supplies both video and audio.","These options are off by default. In SSN, enable RTMP input and open":"These options are off by default. In SSN, enable RTMP input and open","TikTok LIVE":"TikTok LIVE","To finish, click":"To finish, click","Troubleshooting":"Solución de problemas","Twitch":"Twitch","Twitch destination form with Passthrough selected and the stream key field empty.":"Twitch destination form with Passthrough selected and the stream key field empty.","Two destinations in SSN with green Streaming labels and a separate Stop button for each.":"Two destinations in SSN with green Streaming labels and a separate Stop button for each.","Under":"En","Use":"Usa","Use H.264 video and AAC audio. Click":"Use H.264 video and AAC audio. Click","Use a private test broadcast where available.":"Use a private test broadcast where available.","Use the Twitch key here. Only the key from SSN goes into OBS.":"Use the Twitch key here. Only the key from SSN goes into OBS.","Use the same Linux user and profile each time. If SSN says secure storage is unavailable, keep this session open or unlock the desktop keyring and save the destinations again. Check that the keyring is also available to your startup service before relying on unattended restarts.":"Use the same Linux user and profile each time. If SSN says secure storage is unavailable, keep this session open or unlock the desktop keyring and save the destinations again. Check that the keyring is also available to your startup service before relying on unattended restarts.","Video + audio (Mbps)":"Video + audio (Mbps)","Video output > Passthrough":"Video output > Passthrough","Video path":"Video path","Waiting for encoder":"Waiting for encoder","Watch the 35-second walkthrough":"Watch the 35-second walkthrough","What you need":"What you need","Which key goes where?":"Which key goes where?","With the default ports, type this on the OBS computer. Replace":"With the default ports, type this on the OBS computer. Replace","YouTube":"YouTube","Your channels":"Your channels","and":"y","and paste it into OBS under Server. Repeat with":"and paste it into OBS under Server. Repeat with","and select the executable. On Linux it is usually":"and select the executable. On Linux it is usually","before copying the URL. Paste a fresh SSN key into OBS.":"before copying the URL. Paste a fresh SSN key into OBS.","beside its name. Check picture and sound on the platform. If the platform shows a preview, use its own Go Live button when ready.":"beside its name. Check picture and sound on the platform. If the platform shows a preview, use its own Go Live button when ready.","can put you on air immediately. Start one channel you are ready to publish to.":"can put you on air immediately. Start one channel you are ready to publish to.","carries the video to SSN. Keep the RTMP and control ports private.":"carries the video to SSN. Keep the RTMP and control ports private.","check the queue and bitrate":"check the queue and bitrate","for Stream Key.":"for Stream Key.","for that row. If the upload keeps falling behind,":"for that row. If the upload keeps falling behind,","for this input. Stop OBS, check each platform has ended, then press":"for this input. Stop OBS, check each platform has ended, then press","headless startup steps":"headless startup steps","in SSN.":"en SSN.","in the SSH terminal.":"in the SSH terminal.","needs an encoder URL and key. If TikTok hasn't provided them, leave this destination out until you have access.":"needs an encoder URL and key. If TikTok hasn't provided them, leave this destination out until you have access.","needs the stream key from your creator dashboard. SSN fills in the server.":"needs the stream key from your creator dashboard. SSN fills in the server.","only if you want every available destination.":"only if you want every available destination.","reopens the receiver when SSN starts. Turning off the RTMP input clears this option.":"reopens the receiver when SSN starts. Turning off the RTMP input clears this option.","starts with SSN running on the server. Run the SSH command again on the OBS computer, then start streaming in OBS. Verify each platform.":"starts with SSN running on the server. Run the SSH command again on the OBS computer, then start streaming in OBS. Verify each platform.","steps 1 and 2 of the Linux server guide":"steps 1 and 2 of the Linux server guide","there. On Ubuntu or Debian, run":"there. On Ubuntu or Debian, run","to end its current broadcast. After changing a server URL or key, select the channel again.":"to end its current broadcast. After changing a server URL or key, select the channel again.","to install the AppImage and open the desktop with a virtual display and VNC. Keep the setup window open while you connect OBS. Finish the manual test below before switching to hidden mode.":"to install the AppImage and open the desktop with a virtual display and VNC. Keep the setup window open while you connect OBS. Finish the manual test below before switching to hidden mode.","to keep the OBS resolution, frame rate and bitrate. If a platform needs different settings,":"to keep the OBS resolution, frame rate and bitrate. If a platform needs different settings,","to monitor the host. A local agent can read":"to monitor the host. A local agent can read","transcode just that channel":"transcode just that channel","unchecked.":"sin marcar.","uses the server URL and key from the broadcaster dashboard.":"uses the server URL and key from the broadcaster dashboard.","uses the stream URL and key from YouTube Studio's Live Control Room.":"uses the stream URL and key from YouTube Studio's Live Control Room.","webhook alerts or an AI observer":"webhook alerts or an AI observer","with the input off, turn it on again and copy a fresh SSH command.":"with the input off, turn it on again and copy a fresh SSH command.","with two saved channels. Silent with on-screen instructions.":"with two saved channels. Silent with on-screen instructions.","with your SSH login. Sign in when prompted.":"with your SSH login. Sign in when prompted."}}</script>
+<script src="../../docs/js/site-language.js"></script>
+<!-- ssn-languages:start -->
+<link rel="stylesheet" href="../../docs/css/site-language.css">
+<script src="../../docs/js/site-language-links.js" defer></script>
+<link rel="alternate" hreflang="en" href="https://socialstream.ninja/beta/docs/self-host-multistream.html">
+<link rel="alternate" hreflang="x-default" href="https://socialstream.ninja/beta/docs/self-host-multistream.html">
+<link rel="alternate" hreflang="es" href="https://socialstream.ninja/beta/es/docs/self-host-multistream.html">
+<link rel="alternate" hreflang="pt-br" href="https://socialstream.ninja/beta/pt-br/docs/self-host-multistream.html">
+<link rel="alternate" hreflang="ru" href="https://socialstream.ninja/beta/ru/docs/self-host-multistream.html">
+<link rel="alternate" hreflang="fr" href="https://socialstream.ninja/beta/fr/docs/self-host-multistream.html">
+<link rel="alternate" hreflang="de" href="https://socialstream.ninja/beta/de/docs/self-host-multistream.html">
+<link rel="alternate" hreflang="ja" href="https://socialstream.ninja/beta/ja/docs/self-host-multistream.html">
+<link rel="alternate" hreflang="zh-cn" href="https://socialstream.ninja/beta/zh-cn/docs/self-host-multistream.html">
+<link rel="alternate" hreflang="zh-tw" href="https://socialstream.ninja/beta/zh-tw/docs/self-host-multistream.html">
+<link rel="alternate" hreflang="it" href="https://socialstream.ninja/beta/it/docs/self-host-multistream.html">
+<link rel="alternate" hreflang="pl" href="https://socialstream.ninja/beta/pl/docs/self-host-multistream.html">
+<link rel="alternate" hreflang="ko" href="https://socialstream.ninja/beta/ko/docs/self-host-multistream.html">
+<link rel="alternate" hreflang="uk" href="https://socialstream.ninja/beta/uk/docs/self-host-multistream.html">
+<link rel="alternate" hreflang="ar" href="https://socialstream.ninja/beta/ar/docs/self-host-multistream.html">
+<link rel="alternate" hreflang="tr" href="https://socialstream.ninja/beta/tr/docs/self-host-multistream.html">
+<link rel="alternate" hreflang="cs" href="https://socialstream.ninja/beta/cs/docs/self-host-multistream.html">
+<link rel="alternate" hreflang="th" href="https://socialstream.ninja/beta/th/docs/self-host-multistream.html">
+<link rel="alternate" hreflang="et" href="https://socialstream.ninja/beta/et/docs/self-host-multistream.html">
+<!-- ssn-languages:end --></head>
+<body class="visual-guide">
+    <header class="site-header"><div class="site-bar"><a class="site-brand" href="../index.html"><img src="../../icons/logo.svg" width="32" height="32" alt=""><span>Social Stream Ninja</span></a><nav class="site-nav" id="ssn-site-nav" aria-label="Navegación principal"><a href="../index.html">Inicio</a><a href="features.html">Funciones</a><a href="inspiration.html">Inspiración</a><a href="download.html">Descargar</a><a href="guides.html">Guías</a><a href="supported-sites.html">Sitios compatibles</a><a href="overlay-gallery.html">Galería de superposiciones</a><a href="support.html">Ayuda</a></nav><div class="site-actions"><!-- ssn-languages:start --><details class="site-language-picker" data-site-language-picker data-copy-markdown-ignore><summary title="Español"><span aria-hidden="true">🌐 </span><span lang="es">Español</span></summary><div class="site-language-options"><a class="site-language-link" href="../../docs/self-host-multistream.html" lang="en" hreflang="en">English</a><a class="site-language-link" href="self-host-multistream.html" lang="es" hreflang="es" aria-current="true">Español</a><a class="site-language-link" href="../../pt-br/docs/self-host-multistream.html" lang="pt-br" hreflang="pt-br">Português (Brasil)</a><a class="site-language-link" href="../../ru/docs/self-host-multistream.html" lang="ru" hreflang="ru">Русский</a><a class="site-language-link" href="../../fr/docs/self-host-multistream.html" lang="fr" hreflang="fr">Français</a><a class="site-language-link" href="../../de/docs/self-host-multistream.html" lang="de" hreflang="de">Deutsch</a><a class="site-language-link" href="../../ja/docs/self-host-multistream.html" lang="ja" hreflang="ja">日本語</a><a class="site-language-link" href="../../zh-cn/docs/self-host-multistream.html" lang="zh-cn" hreflang="zh-cn">简体中文</a><a class="site-language-link" href="../../zh-tw/docs/self-host-multistream.html" lang="zh-tw" hreflang="zh-tw">繁體中文</a><a class="site-language-link" href="../../it/docs/self-host-multistream.html" lang="it" hreflang="it">Italiano</a><a class="site-language-link" href="../../pl/docs/self-host-multistream.html" lang="pl" hreflang="pl">Polski</a><a class="site-language-link" href="../../ko/docs/self-host-multistream.html" lang="ko" hreflang="ko">한국어</a><a class="site-language-link" href="../../uk/docs/self-host-multistream.html" lang="uk" hreflang="uk">Українська</a><a class="site-language-link" href="../../ar/docs/self-host-multistream.html" lang="ar" hreflang="ar">العربية</a><a class="site-language-link" href="../../tr/docs/self-host-multistream.html" lang="tr" hreflang="tr">Türkçe</a><a class="site-language-link" href="../../cs/docs/self-host-multistream.html" lang="cs" hreflang="cs">Čeština</a><a class="site-language-link" href="../../th/docs/self-host-multistream.html" lang="th" hreflang="th">ไทย</a><a class="site-language-link" href="../../et/docs/self-host-multistream.html" lang="et" hreflang="et">Eesti</a></div></details><!-- ssn-languages:end --><button class="site-theme" type="button" aria-label="Cambiar de tema"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18Z" fill="currentColor" stroke="none"/></svg></button><button class="site-menu" type="button" aria-label="Abrir el menú de navegación" aria-expanded="false" aria-controls="ssn-site-nav"><span aria-hidden="true">&#9776;</span></button></div></div></header>
+
+    <section class="page-hero">
+        <div class="container">
+            <h1>Self-host your multistream server</h1>
+            <p>Send one stream from OBS. Let Social Stream Ninja on a rented server handle the uploads to YouTube, Twitch, TikTok LIVE and more.</p>
+            <p><a href="../../docs/Self-host-multistream.pdf">Download the printable guide (PDF)</a></p>
+        </div>
+    </section>
+
+    <main class="guide-section">
+        <div class="container">
+            <nav class="guide-jump-links" aria-label="En esta página">
+                <a href="#server">Choose a server</a>
+                <a href="#connect">Connect OBS</a>
+                <a href="#channels">Add channels</a>
+                <a href="#live">Go live</a>
+                <a href="#automatic">Automatic starts</a>
+                <a href="#help">Solución de problemas</a>
+            </nav>
+            <section class="guide-card">
+                <h2 id="server"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3h18v7H3z M3 14h18v7H3z M7 6.5h.5 M7 17.5h.5 M11 6.5h6 M11 17.5h6"/></svg>What you need</h2>
+                <div class="guide-flow-visual" aria-label="Video path">
+                    <strong><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 4h20v13H2z M8 21h8 M12 17v4"/></svg>OBS at home</strong><span aria-hidden="true">&#8594;</span>
+                    <strong><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3h18v7H3z M3 14h18v7H3z M7 6.5h.5 M7 17.5h.5 M11 6.5h6 M11 17.5h6"/></svg>SSN on your server</strong><span aria-hidden="true">&#8594;</span>
+                    <strong><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h12v12H3z M15 11l6-4v12l-6-4z M7 3h12"/></svg>Your channels</strong>
+                </div>
+                <div class="guide-step-layout watch-layout">
+                    <div>
+                        <p>A VPS is a computer you rent online. For the easiest setup, pick one with a remote desktop and SSH access. SSH lets you open a private connection from home.</p>
+                        <ul>
+                            <li>Choose a nearby server that allows video streaming. Check how much outgoing data the price includes.</li>
+                            <li>For the lowest processing load, use one H.264 stream with AAC audio that all channels accept. Choose <strong>Passthrough</strong> en SSN.</li>
+                            <li>Already have a second PC at home? It can run SSN, but the extra uploads still use your home connection.</li>
+                        </ul>
+                    </div>
+                    <figure class="player">
+                        <video controls playsinline preload="metadata" width="1080" height="706" poster="../../docs/images/guides/self-host-multistream/walkthrough.png" aria-label="Screen recording of remote OBS setup and automatic publishing in SSN">
+                            <source src="../../docs/images/guides/self-host-multistream/remote-obs.mp4" type="video/mp4">
+                        </video>
+                        <figcaption><a href="../../docs/images/guides/self-host-multistream/remote-obs.mp4">Watch the 35-second walkthrough</a> with two saved channels. Silent with on-screen instructions.</figcaption>
+                    </figure>
+                </div>
+                <h3>How much data will I use?</h3>
+                <p>For a 6 Mbps stream with three destinations, you upload 6 Mbps from home. Your server sends 18 Mbps. Try your own numbers below.</p>
+                <div class="bandwidth" id="estimate">
+                    <label>Video + audio (Mbps)<input id="rate" type="number" value="6" min="0.01" step="any" required></label>
+                    <label>Channels<input id="channels-count" type="number" value="3" min="1" step="1" required></label>
+                    <label>Hours per month<input id="hours" type="number" value="120" min="0" max="744" step="any" required></label>
+                    <output for="rate channels-count hours" aria-live="polite">Home 6 Mbps / Server 18 Mbps / 972 GB sent per month</output>
+                </div>
+                <p>Allow extra for network overhead and bitrate spikes. If your host counts incoming traffic too, include the copy arriving from OBS.</p>
+            </section>
+
+            <section class="guide-card">
+                <h2 id="install"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 4h20v13H2z M8 21h8 M12 17v4"/></svg>1. Set up SSN on the server</h2>
+                <ol>
+                    <li>Open your server's remote desktop. Install the <a href="download.html#standalone">Aplicación de escritorio de SSN</a> y <a href="https://ffmpeg.org/download.html">FFmpeg</a> there. On Ubuntu or Debian, run <code>sudo apt install ffmpeg</code>.</li>
+                    <li>En SSN, abre <strong>Multistream &gt; From OBS or an encoder</strong>. If prompted, click <strong>Choose FFmpeg</strong> and select the executable. On Linux it is usually <code>/usr/bin/ffmpeg</code>.</li>
+                    <li>Elige <strong>RTMP</strong>. Activa <strong>Enable RTMP input</strong>. Look for <strong>Waiting for encoder</strong>. For a first test, leave every channel under <strong>Go live when OBS connects</strong> sin marcar.</li>
+                </ol>
+                <details class="guide-extra">
+                    <summary>Linux server with only a terminal?</summary>
+                    <p>Seguimiento <a href="headless-server-guide.html#read-section-3">steps 1 and 2 of the Linux server guide</a> to install the AppImage and open the desktop with a virtual display and VNC. Keep the setup window open while you connect OBS. Finish the manual test below before switching to hidden mode.</p>
+                    <p>Use the same Linux user and profile each time. If SSN says secure storage is unavailable, keep this session open or unlock the desktop keyring and save the destinations again. Check that the keyring is also available to your startup service before relying on unattended restarts.</p>
+                </details>
+            </section>
+
+            <section class="guide-card">
+                <h2 id="connect"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-2 2 M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l2-2"/></svg>2. Connect the OBS computer</h2>
+                <div class="guide-step-layout">
+                    <div>
+                        <h3>On the server</h3>
+                        <ol>
+                            <li>Despliega <strong>OBS on another computer</strong>. Enter your SSH username and server address together, like <code>alex@server.example</code>. Use the login from your hosting provider.</li>
+                            <li>Leave the ports as shown unless your host uses a different SSH port. Click <strong>Copy SSH command</strong>. Keep this section open.</li>
+                        </ol>
+                        <h3>On the computer running OBS</h3>
+                        <ol>
+                            <li>Open PowerShell or Terminal. Paste the command and press Enter. On first connection, check the server fingerprint with your provider before accepting it. Sign in if prompted.</li>
+                            <li>A quiet terminal is normal. Leave it open while streaming. The <a href="https://man.openbsd.org/ssh.1#L">SSH tunnel</a> carries the video to SSN. Keep the RTMP and control ports private.</li>
+                            <li>In OBS, choose <strong>Settings &gt; Stream &gt; Custom...</strong>. In SSN, click <strong>Copy server URL</strong> and paste it into OBS under Server. Repeat with <strong>Copy stream key</strong> for Stream Key.</li>
+                            <li>Use H.264 video and AAC audio. Click <strong>Iniciar transmisión (Start Streaming)</strong>. SSN should show <strong>Receiving video</strong>.</li>
+                        </ol>
+                    </div>
+                    <figure class="guide-shot">
+                        <a href="../../docs/images/guides/self-host-multistream/connect.png"><img src="../../docs/images/guides/self-host-multistream/connect.png" alt="SSN showing a sample SSH login, the Copy SSH command button and the OBS server URL." loading="lazy"></a>
+                        <figcaption>Keep 127.0.0.1 in OBS. The tunnel connects port 11935 at home to port 1935 on the server by default.</figcaption>
+                    </figure>
+                </div>
+                <details class="guide-extra">
+                    <summary>No shared clipboard? Example SSH command</summary>
+                    <p>With the default ports, type this on the OBS computer. Replace <code>alex@server.example</code> with your SSH login. Sign in when prompted.</p>
+                    <pre><code>ssh -N -o ExitOnForwardFailure=yes -o ServerAliveInterval=15 -L 127.0.0.1:11935:127.0.0.1:1935 alex@server.example</code></pre>
+                    <p>Set the OBS server to <code>rtmp://127.0.0.1:11935/live</code>. Use your remote desktop's private clipboard transfer for the SSN stream key. Keep the key out of the SSH command.</p>
+                </details>
+            </section>
+
+            <section class="guide-card">
+                <h2 id="channels"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h12v12H3z M15 11l6-4v12l-6-4z M7 3h12"/></svg>3. Add your channels in SSN</h2>
+                <div class="guide-step-layout">
+                    <div>
+                        <ol>
+                            <li>Haz clic en <strong>Add destination</strong>. Choose the platform and use that account's own publishing details.</li>
+                            <li>Elige <strong>Video output &gt; Passthrough</strong> to keep the OBS resolution, frame rate and bitrate. If a platform needs different settings, <a href="video-restreaming.html#quality">transcode just that channel</a>. This needs more processing power on the server.</li>
+                            <li>Haz clic en <strong>Save destination</strong>. Repeat for each channel. Leave automatic starts off for the first test.</li>
+                        </ol>
+                    </div>
+                    <figure class="guide-shot">
+                        <a href="../../docs/images/guides/self-host-multistream/destination.png"><img src="../../docs/images/guides/self-host-multistream/destination.png" alt="Twitch destination form with Passthrough selected and the stream key field empty." loading="lazy"></a>
+                        <figcaption>Use the Twitch key here. Only the key from SSN goes into OBS.</figcaption>
+                    </figure>
+                </div>
+                <details class="guide-extra">
+                    <summary>Which key goes where?</summary>
+                    <ul>
+                        <li><strong>YouTube</strong> uses the stream URL and key from YouTube Studio's Live Control Room.</li>
+                        <li><strong>Twitch</strong> needs the stream key from your creator dashboard. SSN fills in the server.</li>
+                        <li><strong>Kick</strong> uses the server URL and key from the broadcaster dashboard.</li>
+                        <li><strong>TikTok LIVE</strong> needs an encoder URL and key. If TikTok hasn't provided them, leave this destination out until you have access.</li>
+                    </ul>
+                    <p>Keep the keys private. Pause screen sharing when copying or entering them.</p>
+                </details>
+            </section>
+
+            <section class="guide-card">
+                <h2 id="live"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h4l3-7 3 14 3-7h4 M3 5v14 M22 5v14"/></svg>4. Test one channel, then go live</h2>
+                <div class="guide-step-layout">
+                    <div>
+                        <ol>
+                            <li>Use a private test broadcast where available. <strong>Start</strong> can put you on air immediately. Start one channel you are ready to publish to.</li>
+                            <li>Look for <strong>Streaming</strong> beside its name. Check picture and sound on the platform. If the platform shows a preview, use its own Go Live button when ready.</li>
+                            <li>Start the other channels individually. Use <strong>Start all</strong> only if you want every available destination.</li>
+                            <li>To finish, click <strong>Stop all</strong> for this input. Stop OBS, check each platform has ended, then press <strong>Ctrl+C</strong> in the SSH terminal.</li>
+                        </ol>
+                    </div>
+                    <figure class="guide-shot">
+                        <a href="../../docs/images/guides/self-host-multistream/results.png"><img src="../../docs/images/guides/self-host-multistream/results.png" alt="Two destinations in SSN with green Streaming labels and a separate Stop button for each." loading="lazy"></a>
+                        <figcaption>Stop beside a channel ends only that output. Check Total outgoing for the combined upload from your server.</figcaption>
+                    </figure>
+                </div>
+            </section>
+
+            <section class="guide-card">
+                <h2 id="automatic"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9a8.5 8.5 0 0 1 15-3l2 3 M21 4v5h-5 M20 15a8.5 8.5 0 0 1-15 3l-2-3 M3 20v-5h5 M9 12l2 2 4-4"/></svg>Start automatically next time</h2>
+                <div class="guide-step-layout">
+                    <div>
+                        <p>These options are off by default. In SSN, enable RTMP input and open <strong>RTMP input settings</strong>.</p>
+                        <ul>
+                            <li><strong>Enable on launch</strong> reopens the receiver when SSN starts. Turning off the RTMP input clears this option.</li>
+                            <li>En <strong>Go live when OBS connects</strong>, select and confirm each channel you want to start automatically. This also applies when OBS reconnects.</li>
+                            <li>Clear a channel to prevent its next automatic start. Use <strong>Detener</strong> to end its current broadcast. After changing a server URL or key, select the channel again.</li>
+                        </ul>
+                    </div>
+                    <figure class="guide-shot">
+                        <a href="../../docs/images/guides/self-host-multistream/automatic.png"><img src="../../docs/images/guides/self-host-multistream/automatic.png" alt="RTMP settings with Enable on launch and two individual destinations checked." loading="lazy"></a>
+                        <figcaption>These channels will start on the next connection that supplies both video and audio.</figcaption>
+                    </figure>
+                </div>
+                <p><strong>Each show</strong> starts with SSN running on the server. Run the SSH command again on the OBS computer, then start streaming in OBS. Verify each platform.</p>
+                <details class="guide-extra">
+                    <summary>Run without a visible desktop</summary>
+                    <ol>
+                        <li>Before enabling automatic publishing, restart SSN with OBS stopped. Check that the input and saved channels return. If they disappear, use the same profile and unlock secure storage.</li>
+                        <li>For Linux, quit the setup instance and follow the <a href="headless-server-guide.html#read-section-5">headless startup steps</a>. Check the receiver and saved channels again under the service account. If the service cannot unlock them, keep SSN running in your signed-in desktop session.</li>
+                        <li>Usa <a href="multistream-alerts.html">webhook alerts or an AI observer</a> to monitor the host. A local agent can read <code>ssapp_get_restream_status</code>. For another computer, use the <a href="https://steveseguin.github.io/ninjamcp/ssapp-integration.html">Ninja MCP bridge</a>. Leave publishing permissions off for monitoring.</li>
+                    </ol>
+                </details>
+            </section>
+
+            <section class="guide-card">
+                <h2 id="help"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0 M9 9a3 3 0 1 1 4 3c-1 .5-1 1-1 2 M12 17h.01"/></svg>If something goes wrong</h2>
+                <ul>
+                    <li><strong>SSH says the address is in use.</strong> Close the old tunnel or change <strong>OBS port</strong>. Copy both the new command and the new server URL.</li>
+                    <li><strong>OBS cannot connect.</strong> Check that the terminal is open and RTMP input is enabled. Expand <strong>OBS on another computer</strong> before copying the URL. Paste a fresh SSN key into OBS.</li>
+                    <li><strong>SSN is waiting for audio or video.</strong> Choose H.264 and an active AAC audio track in OBS, then reconnect.</li>
+                    <li><strong>One channel fails.</strong> Check its publishing details. Use <strong>Retry</strong> for that row. If the upload keeps falling behind, <a href="video-restreaming.html#upload">check the queue and bitrate</a>.</li>
+                    <li><strong>Automatic starts are missing.</strong> Save a destination and enable RTMP input. One-time Chunkcast links start manually. For a busy server port, change <strong>Local port</strong> with the input off, turn it on again and copy a fresh SSH command.</li>
+                </ul>
+            </section>
+        </div>
+    </main>
+
+    <script>
+        (function () {
+            var estimate = document.getElementById("estimate");
+            var fields = estimate.querySelectorAll("input");
+            var result = estimate.querySelector("output");
+            function number(value) {
+                return value.toLocaleString(undefined, { maximumFractionDigits: 2 });
+            }
+            function update() {
+                for (var i = 0; i < fields.length; i++) {
+                    if (!fields[i].validity.valid) {
+                        result.textContent = "Enter a bitrate, a whole number of channels and up to 744 hours.";
+                        return;
+                    }
+                }
+                var home = fields[0].valueAsNumber;
+                var outgoing = home * fields[1].valueAsNumber;
+                var gb = outgoing * fields[2].valueAsNumber * 0.45;
+                result.textContent = "Home " + number(home) + " Mbps / Server " + number(outgoing) +
+                    " Mbps / " + number(gb) + " GB sent per month";
+            }
+            estimate.addEventListener("input", update);
+            update();
+        })();
+    </script>
+    <footer>
+        <div class="container">
+            <div class="footer-bottom">
+                <p>&copy; <span id="current-year">2026</span> Social Stream Ninja. Licencia GPLv3.0.</p>
+            </div>
+        </div>
+    </footer>
+
+    <script data-copy-markdown src="../../docs/js/main.js"></script>
+    <script>
+        document.getElementById("current-year").textContent = new Date().getFullYear();
+    </script>
+</body>
+</html>

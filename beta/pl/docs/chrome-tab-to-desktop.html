@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="pl" data-site-root="../../" data-site-language="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="robots" content="noindex, follow">
+    <link rel="canonical" href="https://socialstream.ninja/beta/pl/docs/chrome-tab-to-desktop.html">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Social Stream Ninja">
+    <meta property="og:locale" content="pl_PL">
+    <meta property="og:url" content="https://socialstream.ninja/beta/pl/docs/chrome-tab-to-desktop.html">
+    <meta property="og:title" content="Send Chat from Chrome to SSN Desktop - Social Stream Ninja">
+    <meta property="og:description" content="Send live chat to SSN Desktop with the beta Chrome extension and desktop app. Stay signed in to MyFreeCams (MFC) or another supported site and reply in Chrome.">
+    <meta property="og:image" content="https://socialstream.ninja/media/logo.png">
+    <meta property="og:image:width" content="1024">
+    <meta property="og:image:height" content="1024">
+    <meta property="og:image:alt" content="Logo Social Stream Ninja">
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:url" content="https://socialstream.ninja/beta/pl/docs/chrome-tab-to-desktop.html">
+    <meta name="twitter:title" content="Send Chat from Chrome to SSN Desktop - Social Stream Ninja">
+    <meta name="twitter:description" content="Send live chat to SSN Desktop with the beta Chrome extension and desktop app. Stay signed in to MyFreeCams (MFC) or another supported site and reply in Chrome.">
+    <meta name="twitter:image" content="https://socialstream.ninja/media/logo.png">
+    <meta name="twitter:image:alt" content="Logo Social Stream Ninja">
+    <script>
+        (function() {
+            var savedTheme = localStorage.getItem("darkMode");
+            var prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+            if (savedTheme === "true" || (savedTheme !== "false" && prefersDark)) {
+                document.documentElement.classList.add("dark-mode");
+            }
+        })();
+    </script>
+
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Send Chat from Chrome to SSN Desktop - Social Stream Ninja</title>
+    <link rel="stylesheet" href="../../docs/css/styles.css">
+    <link rel="stylesheet" href="../../docs/css/guides.css">
+    <link rel="icon" href="../../icons/favicon.ico" type="image/x-icon">
+    <meta name="description" content="Send live chat to SSN Desktop with the beta Chrome extension and desktop app. Stay signed in to MyFreeCams (MFC) or another supported site and reply in Chrome.">
+    <link rel="stylesheet" href="../../docs/css/site-shell.css">
+    <script src="../../docs/js/site-shell.js"></script>
+    <link rel="stylesheet" href="../../docs/css/visual-guides.css">
+    <style>
+        .guide-step-layout .guide-figure { align-self: center; }
+    </style>
+
+<meta name="ssn-site-translation" content="pl">
+<script id="ssn-site-language" type="application/json">{"language":"pl","page":"docs/chrome-tab-to-desktop.html","pages":["index.html","privacy.html","TOS.html","beta.html","fonts.html","docs/ai-cohost-guide.html","docs/ai-modes-guide.html","docs/ai-overlay-builder-guide.html","docs/alert-effects.html","docs/alerts-and-chat-commands.html","docs/alerts-customization-guide.html","docs/animated-stream-backgrounds.html","docs/breaks.html","docs/channel-names-guide.html","docs/chat-customization-guide.html","docs/chat-games.html","docs/chat-history-guide.html","docs/chat-relay-guide.html","docs/chat-voices.html","docs/chatbot-basics-guide.html","docs/chatbot-knowledge-guide.html","docs/chrome-tab-to-desktop.html","docs/commands.html","docs/commerce-boards.html","docs/commerce-customization-guide.html","docs/community-customization-guide.html","docs/creator-store-setup.html","docs/credits-customization-guide.html","docs/credits-roll-guide.html","docs/custom-fonts.html","docs/desktop-app-wont-open.html","docs/dock-live-guide.html","docs/download.html","docs/effects-customization-guide.html","docs/event-flow-recipes.html","docs/event-overlays.html","docs/event-reference.html","docs/events-alerts-compatibility.html","docs/export-settings-for-support.html","docs/external-overlay-sources.html","docs/featured-customization-guide.html","docs/features.html","docs/first-time-chatters.html","docs/game-overlay-troubleshooting.html","docs/games-gallery.html","docs/getting-started.html","docs/giveaway-customization-guide.html","docs/giveaway-guide.html","docs/giveaway-points-guide.html","docs/goals-customization-guide.html","docs/guides.html","docs/headless-server-guide.html","docs/hype-train-top-bar.html","docs/index.html","docs/inspiration.html","docs/joystick-setup.html","docs/kick-setup-authentication.html","docs/knowledge-base.html","docs/lite.html","docs/llm-control-guide.html","docs/local-services-guide.html","docs/local-tts.html","docs/local-websocket-server-guide.html","docs/loyalty-points-guide.html","docs/making-games.html","docs/media-customization-guide.html","docs/media-hosting-event-flow.html","docs/meld-guide.html","docs/mix-it-up.html","docs/moderation-filtering-guide.html","docs/monetization.html","docs/multiple-overlays-guide.html","docs/multistream-alerts.html","docs/music.html","docs/name-colors.html","docs/ninjabacker.html","docs/obs-control-dock-guide.html","docs/obs-quick-start.html","docs/obs-studio-guide.html","docs/obs-troubleshooting.html","docs/on-screen-chat-overlay.html","docs/overlay-customization-guide.html","docs/overlay-gallery.html","docs/overlay-template-quick-start.html","docs/pixel-pals.html","docs/platform-setup-picker.html","docs/poll-customization-guide.html","docs/polls-giveaways-waitlists-guide.html","docs/product-controls.html","docs/reactions-guide.html","docs/safe-updates-backups.html","docs/self-host-multistream.html","docs/services.html","docs/sessions-passwords-relay-modes.html","docs/settings.html","docs/shopify-setup.html","docs/source-types-guide.html","docs/speechify-setup-guide.html","docs/ssapp.html","docs/standalone-app-modes.html","docs/stats-customization-guide.html","docs/sticker-gallery.html","docs/stream-celebrations.html","docs/streamdeck-event-flow.html","docs/streamelements-chat-guide.html","docs/support.html","docs/supported-sites.html","docs/templates.html","docs/test-message-guide.html","docs/thermal-printer-guide.html","docs/ticker-customization-guide.html","docs/tikfinity-setup.html","docs/tiktok-app-modes-guide.html","docs/tiktok-guide.html","docs/tiktok-quick-start.html","docs/tiktok-signing.html","docs/timer-customization-guide.html","docs/tip-jar-goal-meter.html","docs/transparent-dock-non-obs.html","docs/tts-setup-guide.html","docs/tts.html","docs/twitch-bot-account-chatbot.html","docs/twitch-eventsub-setup.html","docs/vdo-native-social-stream-guide.html","docs/video-restreaming.html","docs/video-stats-bitrate.html","docs/waitlist-customization-guide.html","docs/windows-administrator-mode.html","docs/youtube-project-setup.html","docs/youtube-setup-guide.html","actions/event-flow-guide.html","actions/obs-control-guide.html","actions/state-nodes-guide.html","actions/user-memory-guide.html","lite/guide.html","streamdeck/index.html","games/templates/coin-rocket.html","games/templates/support-goal.html","games/templates/event-garden.html"],"ui":{"Hello from Toronto!":"Pozdrowienia z Toronto!","First time catching you live":"Pierwszy raz oglądam cię na żywo","That was a new record.":"To był nowy rekord.","Replay that last jump!":"Pokaż jeszcze raz ostatni skok!","For the victory lap!":"Na rundę honorową!","The sound is great today":"Dzisiaj dźwięk jest świetny","One more round?":"Jeszcze jedna runda?","gg":"Dobra gra","Love the new setup":"Nowe stanowisko jest świetne","Watching from the train":"Oglądam z pociągu","Switch to light theme":"Przełącz na jasny motyw","Switch to dark theme":"Przełącz na ciemny motyw","Light mode":"Tryb jasny","Dark mode":"Tryb ciemny","Open navigation menu":"Otwórz menu nawigacji","Close navigation menu":"Zamknij menu nawigacji","Copy this document as Markdown to the clipboard":"Skopiuj ten dokument w formacie Markdown do schowka","Copy Markdown":"Kopiuj Markdown","Copying…":"Kopiowanie…","Markdown copied":"Skopiowano Markdown","Copy failed":"Nie udało się skopiować","Copy comprehensive Markdown for an AI assistant":"Skopiuj pełny Markdown dla asystenta AI","Copy this documentation page as Markdown for an AI assistant":"Skopiuj tę stronę dokumentacji jako Markdown dla asystenta AI"},"strings":{", then select":", then select",". Click":". Kliknij",". Look for the":". Look for the",". You can leave Local Server off and keep your existing session IDs.":". You can leave Local Server off and keep your existing session IDs.","1. Allow chat from Chrome":"1. Allow chat from Chrome","2. Send the chat tab":"2. Send the chat tab","3. Check the desktop Dock":"3. Check the desktop Dock","Added Sources":"Dodane źródła","Added Sources showing www.myfreecams.com with the Chrome badge and Stop button.":"Added Sources showing www.myfreecams.com with the Chrome badge and Stop button.","Allow":"Allow","Beta feature.":"Beta feature.","Changed rooms?":"Changed rooms?","Check for":"Check for","Check that the app is running and":"Check that the app is running and","Check that the app says":"Check that the app says","Chrome":"Chrome","Click":"Kliknij","Developer mode":"Developer mode","Dock empty?":"Dock empty?","Download":"Pobierz","Extension active":"Rozszerzenie aktywne","Extract the ZIP. Open":"Extract the ZIP. Open","Features":"Funkcje","File > Receive chat from Chrome":"File > Receive chat from Chrome","For OBS, use the desktop app's overlay links.":"For OBS, use the desktop app's overlay links.","Guides":"Poradniki","Home":"Strona główna","If the app asks for approval, check the site name and click":"If the app asks for approval, check the site name and click","If the tab's address changes, repeat":"If the tab's address changes, repeat","If you have another copy of SSN enabled in Chrome, turn it off. Reload any chat tabs that were already open.":"If you have another copy of SSN enabled in Chrome, turn it off. Reload any chat tabs that were already open.","In the desktop app, stop any source already capturing the same room. Leave your other sources running.":"In the desktop app, stop any source already capturing the same room. Leave your other sources running.","Inspiration":"Inspiracje","Install the beta extension":"Install the beta extension","Load unpacked":"Load unpacked","Main navigation":"Nawigacja główna","On that tab, click the SSN extension icon and make sure it says":"On that tab, click the SSN extension icon and make sure it says","Open":"Otwórz","Open navigation menu":"Otwórz menu nawigacji","Open the desktop Dock":"Open the desktop Dock","Overlay Gallery":"Galeria nakładek","Receive chat from Chrome":"Receive chat from Chrome","Receive chat from Chrome checked in the desktop File menu, just above Enable Local Server.":"Receive chat from Chrome checked in the desktop File menu, just above Enable Local Server.","Reconnecting to SSN Desktop?":"Reconnecting to SSN Desktop?","SSN Desktop test build (v0.4.72)":"SSN Desktop test build (v0.4.72)","Send Chat from Chrome to SSN Desktop - Social Stream Ninja":"Send Chat from Chrome to SSN Desktop - Social Stream Ninja","Send chat from Chrome to SSN Desktop":"Send chat from Chrome to SSN Desktop","Send live chat to SSN Desktop with the beta Chrome extension and desktop app. Stay signed in to MyFreeCams (MFC) or another supported site and reply in Chrome.":"Send live chat to SSN Desktop with the beta Chrome extension and desktop app. Stay signed in to MyFreeCams (MFC) or another supported site and reply in Chrome.","Send this tab to SSN Desktop":"Send this tab to SSN Desktop","Sending to SSN Desktop":"Sending to SSN Desktop","Service Active":"Usługa aktywna","Settings > Optional chat services":"Settings > Optional chat services","Sign in once and reply in Chrome. Send new messages from that tab to your desktop Dock and overlays.":"Sign in once and reply in Chrome. Send new messages from that tab to your desktop Dock and overlays.","Sign in to MyFreeCams (MFC) or another supported site in Chrome and open its live chat.":"Sign in to MyFreeCams (MFC) or another supported site in Chrome and open its live chat.","Social Stream Ninja":"Social Stream Ninja","Social Stream Ninja logo":"Logo Social Stream Ninja","Social Stream Ninja. GPLv3.0 License.":"Social Stream Ninja. Licencja GPLv3.0.","Stop":"Zatrzymaj","Stop or reconnect":"Stop or reconnect","Stop sending this tab":"Stop sending this tab","Support":"Pomoc","Supported Sites":"Obsługiwane witryny","Switch theme":"Zmień motyw","The extension shows Sending to SSN Desktop beside Stop sending this tab.":"The extension shows Sending to SSN Desktop beside Stop sending this tab.","The extension's Settings tab with Optional chat services expanded and Send this tab to SSN Desktop visible.":"The extension's Settings tab with Optional chat services expanded and Send this tab to SSN Desktop visible.","Use the":"Użyj","Your site appears automatically under":"Your site appears automatically under","and check for a":"and check for a","and click":"i kliknij","and select the folder containing":"and select the folder containing","and the":"oraz","and turn on":"i włącz","badge under the site name, such as www.myfreecams.com.":"badge under the site name, such as www.myfreecams.com.","beta Chrome extension (ZIP)":"beta Chrome extension (ZIP)","in the app and":"in the app and","in the extension. If both appear, reload the chat tab, wait a few seconds and watch for a new message.":"in the extension. If both appear, reload the chat tab, wait a few seconds and watch for a new message.","in the extension. The tab stays open and new messages go back to the extension.":"in the extension. The tab stays open and new messages go back to the extension.","in the new room.":"in the new room.","is checked.":"is checked.","message. Keep the chat tab open and reply there.":"message. Keep the chat tab open and reply there.","new":"nową","on the Chrome row or":"on the Chrome row or","on the same computer.":"on the same computer.","step 2":"step 2"}}</script>
+<script src="../../docs/js/site-language.js"></script>
+<!-- ssn-languages:start -->
+<link rel="stylesheet" href="../../docs/css/site-language.css">
+<script src="../../docs/js/site-language-links.js" defer></script>
+<link rel="alternate" hreflang="en" href="https://socialstream.ninja/beta/docs/chrome-tab-to-desktop.html">
+<link rel="alternate" hreflang="x-default" href="https://socialstream.ninja/beta/docs/chrome-tab-to-desktop.html">
+<link rel="alternate" hreflang="es" href="https://socialstream.ninja/beta/es/docs/chrome-tab-to-desktop.html">
+<link rel="alternate" hreflang="pt-br" href="https://socialstream.ninja/beta/pt-br/docs/chrome-tab-to-desktop.html">
+<link rel="alternate" hreflang="ru" href="https://socialstream.ninja/beta/ru/docs/chrome-tab-to-desktop.html">
+<link rel="alternate" hreflang="fr" href="https://socialstream.ninja/beta/fr/docs/chrome-tab-to-desktop.html">
+<link rel="alternate" hreflang="de" href="https://socialstream.ninja/beta/de/docs/chrome-tab-to-desktop.html">
+<link rel="alternate" hreflang="ja" href="https://socialstream.ninja/beta/ja/docs/chrome-tab-to-desktop.html">
+<link rel="alternate" hreflang="zh-cn" href="https://socialstream.ninja/beta/zh-cn/docs/chrome-tab-to-desktop.html">
+<link rel="alternate" hreflang="zh-tw" href="https://socialstream.ninja/beta/zh-tw/docs/chrome-tab-to-desktop.html">
+<link rel="alternate" hreflang="it" href="https://socialstream.ninja/beta/it/docs/chrome-tab-to-desktop.html">
+<link rel="alternate" hreflang="pl" href="https://socialstream.ninja/beta/pl/docs/chrome-tab-to-desktop.html">
+<link rel="alternate" hreflang="ko" href="https://socialstream.ninja/beta/ko/docs/chrome-tab-to-desktop.html">
+<link rel="alternate" hreflang="uk" href="https://socialstream.ninja/beta/uk/docs/chrome-tab-to-desktop.html">
+<link rel="alternate" hreflang="ar" href="https://socialstream.ninja/beta/ar/docs/chrome-tab-to-desktop.html">
+<link rel="alternate" hreflang="tr" href="https://socialstream.ninja/beta/tr/docs/chrome-tab-to-desktop.html">
+<link rel="alternate" hreflang="cs" href="https://socialstream.ninja/beta/cs/docs/chrome-tab-to-desktop.html">
+<link rel="alternate" hreflang="th" href="https://socialstream.ninja/beta/th/docs/chrome-tab-to-desktop.html">
+<link rel="alternate" hreflang="et" href="https://socialstream.ninja/beta/et/docs/chrome-tab-to-desktop.html">
+<!-- ssn-languages:end --></head>
+<body class="visual-guide">
+    <header class="site-header"><div class="site-bar"><a class="site-brand" href="../index.html"><img src="../../icons/logo.svg" width="32" height="32" alt=""><span>Social Stream Ninja</span></a><nav class="site-nav" id="ssn-site-nav" aria-label="Nawigacja główna"><a href="../index.html">Strona główna</a><a href="features.html">Funkcje</a><a href="inspiration.html">Inspiracje</a><a href="download.html">Pobierz</a><a href="guides.html">Poradniki</a><a href="supported-sites.html">Obsługiwane witryny</a><a href="overlay-gallery.html">Galeria nakładek</a><a href="support.html">Pomoc</a></nav><div class="site-actions"><!-- ssn-languages:start --><details class="site-language-picker" data-site-language-picker data-copy-markdown-ignore><summary title="Polski"><span aria-hidden="true">🌐 </span><span lang="pl">Polski</span></summary><div class="site-language-options"><a class="site-language-link" href="../../docs/chrome-tab-to-desktop.html" lang="en" hreflang="en">English</a><a class="site-language-link" href="../../es/docs/chrome-tab-to-desktop.html" lang="es" hreflang="es">Español</a><a class="site-language-link" href="../../pt-br/docs/chrome-tab-to-desktop.html" lang="pt-br" hreflang="pt-br">Português (Brasil)</a><a class="site-language-link" href="../../ru/docs/chrome-tab-to-desktop.html" lang="ru" hreflang="ru">Русский</a><a class="site-language-link" href="../../fr/docs/chrome-tab-to-desktop.html" lang="fr" hreflang="fr">Français</a><a class="site-language-link" href="../../de/docs/chrome-tab-to-desktop.html" lang="de" hreflang="de">Deutsch</a><a class="site-language-link" href="../../ja/docs/chrome-tab-to-desktop.html" lang="ja" hreflang="ja">日本語</a><a class="site-language-link" href="../../zh-cn/docs/chrome-tab-to-desktop.html" lang="zh-cn" hreflang="zh-cn">简体中文</a><a class="site-language-link" href="../../zh-tw/docs/chrome-tab-to-desktop.html" lang="zh-tw" hreflang="zh-tw">繁體中文</a><a class="site-language-link" href="../../it/docs/chrome-tab-to-desktop.html" lang="it" hreflang="it">Italiano</a><a class="site-language-link" href="chrome-tab-to-desktop.html" lang="pl" hreflang="pl" aria-current="true">Polski</a><a class="site-language-link" href="../../ko/docs/chrome-tab-to-desktop.html" lang="ko" hreflang="ko">한국어</a><a class="site-language-link" href="../../uk/docs/chrome-tab-to-desktop.html" lang="uk" hreflang="uk">Українська</a><a class="site-language-link" href="../../ar/docs/chrome-tab-to-desktop.html" lang="ar" hreflang="ar">العربية</a><a class="site-language-link" href="../../tr/docs/chrome-tab-to-desktop.html" lang="tr" hreflang="tr">Türkçe</a><a class="site-language-link" href="../../cs/docs/chrome-tab-to-desktop.html" lang="cs" hreflang="cs">Čeština</a><a class="site-language-link" href="../../th/docs/chrome-tab-to-desktop.html" lang="th" hreflang="th">ไทย</a><a class="site-language-link" href="../../et/docs/chrome-tab-to-desktop.html" lang="et" hreflang="et">Eesti</a></div></details><!-- ssn-languages:end --><button class="site-theme" type="button" aria-label="Zmień motyw"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18Z" fill="currentColor" stroke="none"/></svg></button><button class="site-menu" type="button" aria-label="Otwórz menu nawigacji" aria-expanded="false" aria-controls="ssn-site-nav"><span aria-hidden="true">&#9776;</span></button></div></div></header>
+
+    <section class="page-hero">
+        <div class="container">
+            <h1>Send chat from Chrome to SSN Desktop</h1>
+            <p>Sign in once and reply in Chrome. Send new messages from that tab to your desktop Dock and overlays.</p>
+        </div>
+    </section>
+
+    <main class="guide-section">
+        <div class="container">
+            <section class="guide-card guide-step-layout">
+                <div>
+                    <h2 id="desktop">1. Allow chat from Chrome</h2>
+                    <p><strong>Beta feature.</strong> Użyj <a href="https://github.com/steveseguin/social_stream/releases/tag/v0.4.72">SSN Desktop test build (v0.4.72)</a> oraz <a href="https://github.com/steveseguin/social_stream/archive/refs/heads/beta.zip">beta Chrome extension (ZIP)</a> on the same computer.</p>
+                    <details class="guide-extra">
+                        <summary>Install the beta extension</summary>
+                        <p>Extract the ZIP. Open <code>chrome://extensions</code> i włącz <strong>Developer mode</strong>. Kliknij <strong>Load unpacked</strong> and select the folder containing <code>manifest.json</code>.</p>
+                        <p>If you have another copy of SSN enabled in Chrome, turn it off. Reload any chat tabs that were already open.</p>
+                    </details>
+                    <p>In the desktop app, stop any source already capturing the same room. Leave your other sources running.</p>
+                    <p>Check that the app says <strong>Usługa aktywna</strong>, then select <strong>File &gt; Receive chat from Chrome</strong>. You can leave Local Server off and keep your existing session IDs.</p>
+                </div>
+                <figure class="guide-figure">
+                    <a href="../../docs/images/guides/chrome-tab-receive.png">
+                        <img class="guide-image" src="../../docs/images/guides/chrome-tab-receive.png" width="413" height="151" alt="Receive chat from Chrome checked in the desktop File menu, just above Enable Local Server.">
+                    </a>
+                </figure>
+            </section>
+
+            <section class="guide-card guide-step-layout">
+                <div>
+                    <h2 id="chrome">2. Send the chat tab</h2>
+                    <p>Sign in to MyFreeCams (MFC) or another supported site in Chrome and open its live chat.</p>
+                    <p>On that tab, click the SSN extension icon and make sure it says <strong>Rozszerzenie aktywne</strong>.</p>
+                    <p>Otwórz <strong>Settings &gt; Optional chat services</strong> i kliknij <strong>Send this tab to SSN Desktop</strong>.</p>
+                    <p>If the app asks for approval, check the site name and click <strong>Allow</strong>.</p>
+                </div>
+                <figure class="guide-figure">
+                    <a href="../../docs/images/guides/chrome-tab-send.png">
+                        <img class="guide-image" src="../../docs/images/guides/chrome-tab-send.png" width="868" height="318" alt="The extension&#x27;s Settings tab with Optional chat services expanded and Send this tab to SSN Desktop visible.">
+                    </a>
+                </figure>
+            </section>
+
+            <section class="guide-card guide-step-layout">
+                <div>
+                    <h2 id="dock">3. Check the desktop Dock</h2>
+                    <p>Your site appears automatically under <strong>Dodane źródła</strong>. Look for the <strong>Chrome</strong> badge under the site name, such as www.myfreecams.com.</p>
+                    <p><a href="getting-started.html#dock">Open the desktop Dock</a> and check for a <strong>nową</strong> message. Keep the chat tab open and reply there.</p>
+                    <p>For OBS, use the desktop app's overlay links.</p>
+                </div>
+                <figure class="guide-figure">
+                    <a href="../../docs/images/guides/chrome-tab-source.png">
+                        <img class="guide-image" src="../../docs/images/guides/chrome-tab-source.png" width="689" height="224" alt="Added Sources showing www.myfreecams.com with the Chrome badge and Stop button.">
+                    </a>
+                </figure>
+            </section>
+
+            <section class="guide-card guide-step-layout">
+                <div>
+                    <h2 id="stop">Stop or reconnect</h2>
+                    <p>Kliknij <strong>Zatrzymaj</strong> on the Chrome row or <strong>Stop sending this tab</strong> in the extension. The tab stays open and new messages go back to the extension.</p>
+                    <p><strong>Changed rooms?</strong> If the tab's address changes, repeat <a href="#chrome">step 2</a> in the new room.</p>
+                    <p><strong>Reconnecting to SSN Desktop?</strong> Check that the app is running and <strong>Receive chat from Chrome</strong> is checked.</p>
+                    <p><strong>Dock empty?</strong> Check for <strong>Usługa aktywna</strong> in the app and <strong>Sending to SSN Desktop</strong> in the extension. If both appear, reload the chat tab, wait a few seconds and watch for a new message.</p>
+                </div>
+                <figure class="guide-figure">
+                    <a href="../../docs/images/guides/chrome-tab-active.png">
+                        <img class="guide-image" src="../../docs/images/guides/chrome-tab-active.png" width="868" height="318" alt="The extension shows Sending to SSN Desktop beside Stop sending this tab.">
+                    </a>
+                </figure>
+            </section>
+        </div>
+    </main>
+
+    <footer>
+        <div class="container">
+            <div class="footer-bottom">
+                <p>&copy; <span id="current-year">2026</span> Social Stream Ninja. Licencja GPLv3.0.</p>
+            </div>
+        </div>
+    </footer>
+
+    <script data-copy-markdown src="../../docs/js/main.js"></script>
+    <script>
+        document.getElementById("current-year").textContent = new Date().getFullYear();
+    </script>
+</body>
+</html>

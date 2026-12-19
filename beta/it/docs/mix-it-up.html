@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="it" data-site-root="../../" data-site-language="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="robots" content="noindex, follow">
+    <link rel="canonical" href="https://socialstream.ninja/beta/it/docs/mix-it-up.html">
+    <link rel="icon" href="../../icons/favicon.ico" type="image/x-icon">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Social Stream Ninja">
+    <meta property="og:locale" content="it_IT">
+    <meta property="og:url" content="https://socialstream.ninja/beta/it/docs/mix-it-up.html">
+    <meta property="og:title" content="Connect Mix It Up to Social Stream Ninja">
+    <meta property="og:description" content="Use Mix It Up stream events to start and stop a Social Stream Ninja chat source, or use an SSN chat command to play a sound in Mix It Up. Includes a downloadable Event Flow.">
+    <meta property="og:image" content="https://socialstream.ninja/media/logo.png">
+    <meta property="og:image:width" content="1024">
+    <meta property="og:image:height" content="1024">
+    <meta property="og:image:alt" content="Logo di Social Stream Ninja">
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:url" content="https://socialstream.ninja/beta/it/docs/mix-it-up.html">
+    <meta name="twitter:title" content="Connect Mix It Up to Social Stream Ninja">
+    <meta name="twitter:description" content="Use Mix It Up stream events to start and stop a Social Stream Ninja chat source, or use an SSN chat command to play a sound in Mix It Up. Includes a downloadable Event Flow.">
+    <meta name="twitter:image" content="https://socialstream.ninja/media/logo.png">
+    <meta name="twitter:image:alt" content="Logo di Social Stream Ninja">
+
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<title>Connect Mix It Up to Social Stream Ninja</title>
+	<meta name="description" content="Use Mix It Up stream events to start and stop a Social Stream Ninja chat source, or use an SSN chat command to play a sound in Mix It Up. Includes a downloadable Event Flow.">
+	<link rel="stylesheet" href="../../docs/css/styles.css">
+	<link rel="stylesheet" href="../../docs/css/guides.css">
+	<link rel="stylesheet" href="../../docs/css/visual-guides.css">
+	<link rel="stylesheet" href="../../docs/css/site-shell.css">
+	<script src="../../docs/js/site-shell.js"></script>
+	<script src="../../docs/js/mix-it-up.js" defer></script>
+	<style>
+		.visual-guide .guide-choices { grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 1.6rem 0 1rem; }
+		.visual-guide .guide-choice { display: flex; align-items: center; gap: 1.5rem; padding: 1.8rem; }
+		.visual-guide .guide-choice strong, .visual-guide .guide-choice span { padding: 0; }
+		.guide-choice svg { width: 3rem; height: 3rem; color: var(--primary-color); flex: none; }
+		.guide-choice small { font-size: 1.4rem; color: var(--text-secondary); }
+		.setup { counter-reset: step; }
+		.setup h3 { display: flex; align-items: center; gap: 1rem; }
+		.setup h3::before { counter-increment: step; content: counter(step); display: grid; place-items: center; flex: none; width: 3rem; height: 3rem; border-radius: 50%; background: var(--accent-soft); font-size: 1.6rem; }
+		.step { border-top: 1px solid var(--border-color); margin-top: 2.4rem; padding-top: 2.4rem; }
+		.visual-guide .step .guide-shot { margin: 0 auto; width: fit-content; max-width: 100%; }
+		.setup h2, .setup h3 { text-wrap: balance; }
+		.visual-guide .step.guide-step-layout { grid-template-columns: minmax(0, 1fr) minmax(22rem, 33%); align-items: center; }
+		.visual-guide .step .guide-step-layout { align-items: center; }
+		.visual-guide .step .guide-shot.wide-shot { max-width: 70rem; margin: 1.6rem auto 0; }
+		.visual-guide .menu-shot { padding: .6rem; }
+		.guide-card code { overflow-wrap: anywhere; }
+		.setup label, .request-label { display: block; font-weight: 600; font-size: 1.5rem; margin: 1.4rem 0 .6rem; }
+		.setup input { font: inherit; width: 100%; min-width: 0; padding: 1rem 1.2rem; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); background: var(--card-background); color: var(--text-primary); }
+		.setup input::placeholder { color: var(--text-secondary); opacity: 1; }
+		.request { display: flex; gap: 1rem; align-items: center; justify-content: space-between; border-radius: var(--radius-sm); background: var(--code-bg); padding: .8rem 1.2rem; }
+		.request code { font: 1.45rem/1.6 var(--font-mono); min-width: 0; color: var(--text-primary); padding: 0; border: 0; background: transparent; user-select: all; }
+		.request button { font: inherit; font-size: 1.4rem; color: var(--primary-color); background: var(--card-background); border: 1px solid var(--border-strong); padding: .7rem 1.2rem; border-radius: var(--radius-sm); cursor: pointer; }
+		.request button:hover { border-color: var(--primary-color); }
+		.setup .btn { margin: 1rem 0; }
+		.setup [hidden] { display: none; }
+		.setup .hint, .prerequisite { font-size: 1.5rem; color: var(--text-secondary); margin: .8rem 0 0; }
+		.prerequisite { margin: 1.3rem 0 2.4rem; text-align: center; }
+		.guide-card .check { border-inline-start: .35rem solid var(--primary-color); background: var(--accent-soft); padding: 1.4rem 1.8rem; margin-top: 2rem; border-radius: 0 .8rem .8rem 0; }
+		@media (max-width: 760px) {
+			.visual-guide .guide-choices, .visual-guide .step.guide-step-layout { grid-template-columns: minmax(0, 1fr); }
+			.visual-guide .guide-choice { padding: 1.1rem 1.4rem; }
+			.visual-guide .step .guide-shot { margin-top: 1rem; }
+			.request { flex-wrap: wrap; }
+			.request button { min-height: 44px; }
+			.step { padding-top: 1.8rem; margin-top: 1.8rem; }
+		}
+	</style>
+
+<meta name="ssn-site-translation" content="it">
+<script id="ssn-site-language" type="application/json">{"language":"it","page":"docs/mix-it-up.html","pages":["index.html","privacy.html","TOS.html","beta.html","fonts.html","docs/ai-cohost-guide.html","docs/ai-modes-guide.html","docs/ai-overlay-builder-guide.html","docs/alert-effects.html","docs/alerts-and-chat-commands.html","docs/alerts-customization-guide.html","docs/animated-stream-backgrounds.html","docs/breaks.html","docs/channel-names-guide.html","docs/chat-customization-guide.html","docs/chat-games.html","docs/chat-history-guide.html","docs/chat-relay-guide.html","docs/chat-voices.html","docs/chatbot-basics-guide.html","docs/chatbot-knowledge-guide.html","docs/chrome-tab-to-desktop.html","docs/commands.html","docs/commerce-boards.html","docs/commerce-customization-guide.html","docs/community-customization-guide.html","docs/creator-store-setup.html","docs/credits-customization-guide.html","docs/credits-roll-guide.html","docs/custom-fonts.html","docs/desktop-app-wont-open.html","docs/dock-live-guide.html","docs/download.html","docs/effects-customization-guide.html","docs/event-flow-recipes.html","docs/event-overlays.html","docs/event-reference.html","docs/events-alerts-compatibility.html","docs/export-settings-for-support.html","docs/external-overlay-sources.html","docs/featured-customization-guide.html","docs/features.html","docs/first-time-chatters.html","docs/game-overlay-troubleshooting.html","docs/games-gallery.html","docs/getting-started.html","docs/giveaway-customization-guide.html","docs/giveaway-guide.html","docs/giveaway-points-guide.html","docs/goals-customization-guide.html","docs/guides.html","docs/headless-server-guide.html","docs/hype-train-top-bar.html","docs/index.html","docs/inspiration.html","docs/joystick-setup.html","docs/kick-setup-authentication.html","docs/knowledge-base.html","docs/lite.html","docs/llm-control-guide.html","docs/local-services-guide.html","docs/local-tts.html","docs/local-websocket-server-guide.html","docs/loyalty-points-guide.html","docs/making-games.html","docs/media-customization-guide.html","docs/media-hosting-event-flow.html","docs/meld-guide.html","docs/mix-it-up.html","docs/moderation-filtering-guide.html","docs/monetization.html","docs/multiple-overlays-guide.html","docs/multistream-alerts.html","docs/music.html","docs/name-colors.html","docs/ninjabacker.html","docs/obs-control-dock-guide.html","docs/obs-quick-start.html","docs/obs-studio-guide.html","docs/obs-troubleshooting.html","docs/on-screen-chat-overlay.html","docs/overlay-customization-guide.html","docs/overlay-gallery.html","docs/overlay-template-quick-start.html","docs/pixel-pals.html","docs/platform-setup-picker.html","docs/poll-customization-guide.html","docs/polls-giveaways-waitlists-guide.html","docs/product-controls.html","docs/reactions-guide.html","docs/safe-updates-backups.html","docs/self-host-multistream.html","docs/services.html","docs/sessions-passwords-relay-modes.html","docs/settings.html","docs/shopify-setup.html","docs/source-types-guide.html","docs/speechify-setup-guide.html","docs/ssapp.html","docs/standalone-app-modes.html","docs/stats-customization-guide.html","docs/sticker-gallery.html","docs/stream-celebrations.html","docs/streamdeck-event-flow.html","docs/streamelements-chat-guide.html","docs/support.html","docs/supported-sites.html","docs/templates.html","docs/test-message-guide.html","docs/thermal-printer-guide.html","docs/ticker-customization-guide.html","docs/tikfinity-setup.html","docs/tiktok-app-modes-guide.html","docs/tiktok-guide.html","docs/tiktok-quick-start.html","docs/tiktok-signing.html","docs/timer-customization-guide.html","docs/tip-jar-goal-meter.html","docs/transparent-dock-non-obs.html","docs/tts-setup-guide.html","docs/tts.html","docs/twitch-bot-account-chatbot.html","docs/twitch-eventsub-setup.html","docs/vdo-native-social-stream-guide.html","docs/video-restreaming.html","docs/video-stats-bitrate.html","docs/waitlist-customization-guide.html","docs/windows-administrator-mode.html","docs/youtube-project-setup.html","docs/youtube-setup-guide.html","actions/event-flow-guide.html","actions/obs-control-guide.html","actions/state-nodes-guide.html","actions/user-memory-guide.html","lite/guide.html","streamdeck/index.html","games/templates/coin-rocket.html","games/templates/support-goal.html","games/templates/event-garden.html"],"ui":{"Hello from Toronto!":"Saluti da Toronto!","First time catching you live":"È la prima volta che ti seguo in diretta","That was a new record.":"Era un nuovo record.","Replay that last jump!":"Facci rivedere l'ultimo salto!","For the victory lap!":"Per il giro d'onore!","The sound is great today":"Oggi l'audio è ottimo","One more round?":"Un altro giro?","gg":"Bella partita","Love the new setup":"Mi piace la nuova postazione","Watching from the train":"Ti guardo dal treno","Switch to light theme":"Passa al tema chiaro","Switch to dark theme":"Passa al tema scuro","Light mode":"Modalità chiara","Dark mode":"Modalità scura","Open navigation menu":"Apri il menu di navigazione","Close navigation menu":"Chiudi il menu di navigazione","Copy this document as Markdown to the clipboard":"Copia questo documento in formato Markdown negli appunti","Copy Markdown":"Copia Markdown","Copying…":"Copia in corso…","Markdown copied":"Markdown copiato","Copy failed":"Copia non riuscita","Copy comprehensive Markdown for an AI assistant":"Copia il Markdown completo per un assistente IA","Copy this documentation page as Markdown for an AI assistant":"Copia questa pagina di documentazione in Markdown per un assistente IA"},"strings":{", add a second Web Request. Use the same POST URL and this body, then save.":", add a second Web Request. Use the same POST URL and this body, then save.",", change":", change",", choose":", scegli",", drag":", drag",", leave":", lascia",", then":", poi",", turn":", turn",", turn SSN":", turn SSN",", uncheck":", uncheck",", use that port in the status page and both request URLs.":", use that port in the status page and both request URLs.",". Add a":". Add a",". Check":". Controlla",". Choose":". Scegli",". Copy the ID in the same entry. It has five groups of letters and numbers separated by hyphens.":". Copy the ID in the same entry. It has five groups of letters and numbers separated by hyphens.",". Find":". Trova",". If the port differs from":". If the port differs from",". It should stay quiet. The test message itself can look unchanged.":". It should stay quiet. The test message itself can look unchanged.",". Keep SSN on and Mix It Up running.":". Keep SSN on and Mix It Up running.",". Leave":". Lascia",". Paste the URL and body below, then save the command.":". Paste the URL and body below, then save the command.",". Press":". Press",". Set the method to":". Set the method to",". The overlay's":". The overlay's",". This runs the real Mix It Up action.":". This runs the real Mix It Up action.",". Turn":". Turn","API request":"API request","Action Groups > New Action Group":"Action Groups > New Action Group","Activate the saved source in SSN and complete any sign-in. If that works, stop the source, copy its ID again and check the":"Activate the saved source in SSN and complete any sign-in. If that works, stop the source, copy its ID again and check the","Active":"Active","Add":"Aggiungi","Add Command":"Add Command","Auto-activate on startup":"Auto-activate on startup","Build the flow by hand or check the webhook settings":"Build the flow by hand or check the webhook settings","Call Webhook":"Chiama webhook (Call Webhook)","Call Webhook properties with a masked URL, POST selected, the full message unchecked and an empty JSON object in Custom Body.":"Call Webhook properties with a masked URL, POST selected, the full message unchecked and an empty JSON object in Custom Body.","Chat Messages":"Chat Messages","Check that the blue":"Check that the blue","Check that you enabled the":"Check that you enabled the","Choose":"Scegli","Choose a setup":"Choose a setup","Choose a sound in Mix It Up":"Choose a sound in Mix It Up","Click":"Fai clic su","Click the gear on the Twitch channel you want to control and choose":"Click the gear on the Twitch channel you want to control and choose","Click the play icon on the start action in Mix It Up. Check that the Twitch source connects in SSN, then test the stop action. Only that source should stop. Testing a whole command runs its other actions too.":"Click the play icon on the start action in Mix It Up. Check that the Twitch source connects in SSN, then test the stop action. Only that source should stop. Testing a whole command runs its other actions too.","Close":"Chiudi","Connect":"Connetti","Connect Mix It Up to Social Stream Ninja":"Connect Mix It Up to Social Stream Ninja","Connect the Mix It Up Developer API":"Connect the Mix It Up Developer API","Copy ID":"Copia ID","Copy Local Connection":"Copy Local Connection","Copy source ID":"Copy source ID","Copy the":"Copia il","Copy the source ID":"Copy the source ID","Create New Flow":"Create New Flow","Ctrl":"Ctrl","Custom Body (JSON)":"Custom Body (JSON)","Desk bell":"Desk bell","Don't see \"Copy source ID\"?":"Don't see \"Copy source ID\"?","Download":"Scarica","Download chime flow":"Download chime flow","Drag":"Trascina","Enable local control in SSN":"Enable local control in SSN","Event Flow Editor":"Editor Event Flow","Events > Twitch Channel Stream Start":"Events > Twitch Channel Stream Start","F":"F","Features":"Funzioni","File > Local AI / Automation":"File > IA locale / Automazione (Local AI / Automation)","File > Local AI / Automation > Enable Local Control API":"File > Local AI / Automation > Enable Local Control API","Find your command and get the flow":"Find your command and get the flow","Flows":"Flows","Guides":"Guide","Home":"Home","I can't find my command":"I can't find my command","If the list won't open, visit":"If the list won't open, visit","If you hear it twice, leave only one copy of the flow active. Check that the same message isn't also triggering a Mix It Up chat command or being forwarded by an SSN viewer trigger.":"If you hear it twice, leave only one copy of the flow active. Check that the same message isn't also triggering a Mix It Up chat command or being forwarded by an SSN viewer trigger.","Import":"Importa (Import)","Import the flow in SSN":"Import the flow in SSN","In":"In","In Mix It Up, open":"In Mix It Up, open","In SSN's":"In SSN's","In SSN, open":"In SSN, apri","Include full message object as JSON body":"Include full message object as JSON body","Inspiration":"Ispirazione","Integrations > Call Webhook":"Integrations > Call Webhook","Let viewers type":"Let viewers type","Listen for one sound.":"Listen for one sound.","Local Control API":"API di controllo locale","Main navigation":"Navigazione principale","Message":"Messaggio","Message Equals":"Il messaggio è uguale a (Message Equals)","Mix It Up + Social Stream Ninja":"Mix It Up + Social Stream Ninja","Mix It Up Developer API panel with Open To Local Network off and the Connect button on the right.":"Mix It Up Developer API panel with Open To Local Network off and the Connect button on the right.","Mix It Up Web Request action set to POST with the SSN command URL, startSource body and Plain Text response.":"Mix It Up Web Request action set to POST with the SSN command URL, startSource body and Plain Text response.","Mix It Up chime":"Mix It Up chime","Mix It Up command ID":"Mix It Up command ID","Mix It Up detects one start and one stop per launch for each of Twitch, YouTube and Kick. Restart Mix It Up before a second stream on the same platform, or run the actions manually.":"Mix It Up detects one start and one stop per launch for each of Twitch, YouTube and Kick. Restart Mix It Up before a second stream on the same platform, or run the actions manually.","Mix It Up watches your Twitch channel and tells SSN when to connect or disconnect its chat. You still start and end the broadcast in your streaming software.":"Mix It Up watches your Twitch channel and tells SSN when to connect or disconnect its chat. You still start and end the broadcast in your streaming software.","Mix It Up → SSN":"Mix It Up → SSN","ON":"ON","Open":"Apri","Open To Local Network":"Open To Local Network","Open navigation menu":"Apri il menu di navigazione","Open the":"Apri","Overlay Gallery":"Galleria degli overlay","POST":"POST","Paste your source ID":"Paste your source ID","Plain Text":"Plain Text","Play Sound":"Play Sound","Rate Limiter":"Limitatore di frequenza (Rate Limiter)","Replace":"Sostituisci","Request Body (JSON) for Stream Start":"Request Body (JSON) for Stream Start","Request Body (JSON) for Stream Stop":"Request Body (JSON) for Stream Stop","Response Processing Type":"Response Processing Type","Restart Now":"Restart Now","Run":"Esegui","Run Test":"Esegui test","Run a Mix It Up command from SSN chat":"Run a Mix It Up command from SSN chat","Run a command from chat":"Run a command from chat","SSN Desktop":"SSN Desktop","SSN Test Flow panel with !chime in Message, None / chat message selected and Run Test at the bottom right.":"SSN Test Flow panel with !chime in Message, None / chat message selected and Run Test at the bottom right.","SSN source ID":"SSN source ID","SSN → Mix It Up":"SSN → Mix It Up","SSN's Local AI / Automation submenu with Enable Local Control API checked.":"SSN's Local AI / Automation submenu with Enable Local Control API checked.","Save Flow":"Salva flusso (Save Flow)","Select":"Seleziona","Services > Developer API":"Services > Developer API","Social Stream Ninja":"Social Stream Ninja","Social Stream Ninja logo":"Logo di Social Stream Ninja","Sound action":"Sound action","Sources and Settings":"Sorgenti e impostazioni","Start and stop one chat":"Start and stop one chat","Start and stop one chat with Mix It Up":"Start and stop one chat with Mix It Up","Start capture when Twitch goes live":"Start capture when Twitch goes live","Stop Twitch chat automatically when your stream ends while keeping YouTube chat open. Or let viewers in any connected chat play a sound you set up in Mix It Up.":"Stop Twitch chat automatically when your stream ends while keeping YouTube chat open. Or let viewers in any connected chat play a sound you set up in Mix It Up.","Stop capture when Twitch goes offline":"Stop capture when Twitch goes offline","Stream event rules":"Stream event rules","Support":"Supporto","Supported Sites":"Siti supportati","Switch chats or change what starts with SSN":"Switch chats or change what starts with SSN","Switch theme":"Cambia tema","Synchronous mode":"Synchronous mode","Test Flow":"Prova flusso (Test Flow)","Test again with":"Test again with","Test against all active flows":"Test against all active flows","Test it, then switch it on":"Test it, then switch it on","Test the sound in Mix It Up first. If it plays there, check the command ID and make sure the command is enabled. A successful":"Test the sound in Mix It Up first. If it plays there, check the command ID and make sure the command is enabled. A successful","The SSN status page won't open":"The SSN status page won't open","The chat stays offline":"The chat stays offline","The extra line breaks in this example are optional. Mix It Up sends JSON by default.":"The extra line breaks in this example are optional. Mix It Up sends JSON by default.","The gear menu on a Twitch source with Copy source ID highlighted.":"The gear menu on a Twitch source with Copy source ID highlighted.","The id value twitch-user-example selected in the Twitch entry on SSN's status page.":"The id value twitch-user-example selected in the Twitch entry on SSN's status page.","The imported flow connects Message Equals with text !chime directly to Call Webhook.":"The imported flow connects Message Equals with text !chime directly to Call Webhook.","The sound is silent or plays twice":"The sound is silent or plays twice","To change whether your saved Twitch source starts the next time SSN opens, use this request body. Change":"To change whether your saved Twitch source starts the next time SSN opens, use this request body. Change","To limit how often viewers can play the sound, put a":"To limit how often viewers can play the sound, put a","To switch chats with one Mix It Up command, add two Web Request actions. Stop the first source with its ID, then start the second with its own ID. Use the same URL for both.":"To switch chats with one Mix It Up command, add two Web Request actions. Stop the first source with its ID, then start the second with its own ID. Use the same URL for both.","Troubleshooting":"Risoluzione dei problemi","Try it before going live.":"Try it before going live.","Twitch Channel Stream Stop":"Twitch Channel Stream Stop","Under":"Sotto","Use Mix It Up stream events to start and stop a Social Stream Ninja chat source, or use an SSN chat command to play a sound in Mix It Up. Includes a downloadable Event Flow.":"Use Mix It Up stream events to start and stop a Social Stream Ninja chat source, or use an SSN chat command to play a sound in Mix It Up. Includes a downloadable Event Flow.","Use the manual setup below to build the flow.":"Use the manual setup below to build the flow.","Web Request":"Web Request","Web Request URL for both events":"Web Request URL for both events","You can use an existing command if it's safe for anyone in chat to run. If Mix It Up already listens for":"You can use an existing command if it's safe for anyone in chat to run. If Mix It Up already listens for","a7cb5e32-f1db-4604-b052-6314858b7c92":"a7cb5e32-f1db-4604-b052-6314858b7c92","action. Leave":"action. Leave","after import and use that new word in the test.":"after import and use that new word in the test.","and":"e","and Mix It Up (MIU) from":"and Mix It Up (MIU) from","and add your Twitch channel if needed. Leave":"and add your Twitch channel if needed. Leave","and browse for a short audio file. Save and test it in Mix It Up first.":"and browse for a short audio file. Save and test it in Mix It Up first.","and click":"e fai clic su","and enter":"e inserisci","and find your channel name under":"and find your channel name under","and leave":"and leave","and name it":"and name it","and open":"and open","and restarted SSN. Under":"and restarted SSN. Under","and skip to":"and skip to","below it. Connect the bottom dot of the trigger to the top dot of the action.":"below it. Connect the bottom dot of the trigger to the top dot of the action.","between the two blocks.":"between the two blocks.","button copies your session ID.":"button copies your session ID.","can still leave a command waiting on its requirements.":"can still leave a command waiting on its requirements.","even in chats you haven't connected to Mix It Up. SSN triggers the sound without sending the viewer's name or message.":"even in chats you haven't connected to Mix It Up. SSN triggers the sound without sending the viewer's name or message.","in":"in","in Mix It Up. Check that you saved the command in the current profile. The link shows the first 1,000 commands. For a larger list,":"in Mix It Up. Check that you saved the command in the current profile. The link shows the first 1,000 commands. For a larger list,","in a browser on the PC running Mix It Up. If that fails, reconnect":"in a browser on the PC running Mix It Up. If that fails, reconnect","in both request bodies. Test the start action again. If the action works but the event doesn't, confirm that Mix It Up is connected to that channel and restart Mix It Up before going live again.":"in both request bodies. Test the start action again. If the action works but the event doesn't, confirm that Mix It Up is connected to that channel and restart Mix It Up before going live again.","in each request body with your source ID.":"in each request body with your source ID.","in the top menu. Choose":"in the top menu. Choose","local status page":"local status page","mixitup.bot":"mixitup.bot","off and click":"off and click","off for the test.":"off for the test.","off for this source if Mix It Up should decide when it starts.":"off for this source if Mix It Up should decide when it starts.","off. Under":"off. Under","on":"su","on and click":"on and click","on the left, select":"on the left, select","on the same Windows PC. Choose either setup or both.":"on the same Windows PC. Choose either setup or both.","onto the canvas and set its text to":"onto the canvas and set its text to","open the next 1,000":"open the next 1,000","or edit the existing command. In the Action list choose":"or edit the existing command. In the Action list choose","the test":"the test","to":"a","to turn startup off. This setting leaves the current connection alone.":"to turn startup off. This setting leaves the current connection alone.","to wait for a response. The URL field hides what you paste.":"to wait for a response. The URL field hides what you paste.","trigger connects to the green":"trigger connects to the green","unchecked. Set":"unchecked. Set","under":"sotto","value without the quotes. Skip":"value without the quotes. Skip","with":"con","with the ID you copied. Paste the URL into the action, select":"with the ID you copied. Paste the URL into the action, select","your Mix It Up command list":"your Mix It Up command list","© 2026 Social Stream Ninja. GPLv3.0 License.":"© 2026 Social Stream Ninja. GPLv3.0 License."}}</script>
+<script src="../../docs/js/site-language.js"></script>
+<!-- ssn-languages:start -->
+<link rel="stylesheet" href="../../docs/css/site-language.css">
+<script src="../../docs/js/site-language-links.js" defer></script>
+<link rel="alternate" hreflang="en" href="https://socialstream.ninja/beta/docs/mix-it-up.html">
+<link rel="alternate" hreflang="x-default" href="https://socialstream.ninja/beta/docs/mix-it-up.html">
+<link rel="alternate" hreflang="es" href="https://socialstream.ninja/beta/es/docs/mix-it-up.html">
+<link rel="alternate" hreflang="pt-br" href="https://socialstream.ninja/beta/pt-br/docs/mix-it-up.html">
+<link rel="alternate" hreflang="ru" href="https://socialstream.ninja/beta/ru/docs/mix-it-up.html">
+<link rel="alternate" hreflang="fr" href="https://socialstream.ninja/beta/fr/docs/mix-it-up.html">
+<link rel="alternate" hreflang="de" href="https://socialstream.ninja/beta/de/docs/mix-it-up.html">
+<link rel="alternate" hreflang="ja" href="https://socialstream.ninja/beta/ja/docs/mix-it-up.html">
+<link rel="alternate" hreflang="zh-cn" href="https://socialstream.ninja/beta/zh-cn/docs/mix-it-up.html">
+<link rel="alternate" hreflang="zh-tw" href="https://socialstream.ninja/beta/zh-tw/docs/mix-it-up.html">
+<link rel="alternate" hreflang="it" href="https://socialstream.ninja/beta/it/docs/mix-it-up.html">
+<link rel="alternate" hreflang="pl" href="https://socialstream.ninja/beta/pl/docs/mix-it-up.html">
+<link rel="alternate" hreflang="ko" href="https://socialstream.ninja/beta/ko/docs/mix-it-up.html">
+<link rel="alternate" hreflang="uk" href="https://socialstream.ninja/beta/uk/docs/mix-it-up.html">
+<link rel="alternate" hreflang="ar" href="https://socialstream.ninja/beta/ar/docs/mix-it-up.html">
+<link rel="alternate" hreflang="tr" href="https://socialstream.ninja/beta/tr/docs/mix-it-up.html">
+<link rel="alternate" hreflang="cs" href="https://socialstream.ninja/beta/cs/docs/mix-it-up.html">
+<link rel="alternate" hreflang="th" href="https://socialstream.ninja/beta/th/docs/mix-it-up.html">
+<link rel="alternate" hreflang="et" href="https://socialstream.ninja/beta/et/docs/mix-it-up.html">
+<!-- ssn-languages:end --></head>
+<body class="guides-page visual-guide">
+	<header class="site-header"><div class="site-bar"><a class="site-brand" href="../index.html"><img src="../../icons/logo.svg" width="32" height="32" alt=""><span>Social Stream Ninja</span></a><nav class="site-nav" id="ssn-site-nav" aria-label="Navigazione principale"><a href="../index.html">Home</a><a href="features.html">Funzioni</a><a href="inspiration.html">Ispirazione</a><a href="download.html">Scarica</a><a href="guides.html">Guide</a><a href="supported-sites.html">Siti supportati</a><a href="overlay-gallery.html">Galleria degli overlay</a><a href="support.html">Supporto</a></nav><div class="site-actions"><!-- ssn-languages:start --><details class="site-language-picker" data-site-language-picker data-copy-markdown-ignore><summary title="Italiano"><span aria-hidden="true">🌐 </span><span lang="it">Italiano</span></summary><div class="site-language-options"><a class="site-language-link" href="../../docs/mix-it-up.html" lang="en" hreflang="en">English</a><a class="site-language-link" href="../../es/docs/mix-it-up.html" lang="es" hreflang="es">Español</a><a class="site-language-link" href="../../pt-br/docs/mix-it-up.html" lang="pt-br" hreflang="pt-br">Português (Brasil)</a><a class="site-language-link" href="../../ru/docs/mix-it-up.html" lang="ru" hreflang="ru">Русский</a><a class="site-language-link" href="../../fr/docs/mix-it-up.html" lang="fr" hreflang="fr">Français</a><a class="site-language-link" href="../../de/docs/mix-it-up.html" lang="de" hreflang="de">Deutsch</a><a class="site-language-link" href="../../ja/docs/mix-it-up.html" lang="ja" hreflang="ja">日本語</a><a class="site-language-link" href="../../zh-cn/docs/mix-it-up.html" lang="zh-cn" hreflang="zh-cn">简体中文</a><a class="site-language-link" href="../../zh-tw/docs/mix-it-up.html" lang="zh-tw" hreflang="zh-tw">繁體中文</a><a class="site-language-link" href="mix-it-up.html" lang="it" hreflang="it" aria-current="true">Italiano</a><a class="site-language-link" href="../../pl/docs/mix-it-up.html" lang="pl" hreflang="pl">Polski</a><a class="site-language-link" href="../../ko/docs/mix-it-up.html" lang="ko" hreflang="ko">한국어</a><a class="site-language-link" href="../../uk/docs/mix-it-up.html" lang="uk" hreflang="uk">Українська</a><a class="site-language-link" href="../../ar/docs/mix-it-up.html" lang="ar" hreflang="ar">العربية</a><a class="site-language-link" href="../../tr/docs/mix-it-up.html" lang="tr" hreflang="tr">Türkçe</a><a class="site-language-link" href="../../cs/docs/mix-it-up.html" lang="cs" hreflang="cs">Čeština</a><a class="site-language-link" href="../../th/docs/mix-it-up.html" lang="th" hreflang="th">ไทย</a><a class="site-language-link" href="../../et/docs/mix-it-up.html" lang="et" hreflang="et">Eesti</a></div></details><!-- ssn-languages:end --><button class="site-theme" type="button" aria-label="Cambia tema"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18Z" fill="currentColor" stroke="none"/></svg></button><button class="site-menu" type="button" aria-label="Apri il menu di navigazione" aria-expanded="false" aria-controls="ssn-site-nav"><span aria-hidden="true">&#9776;</span></button></div></div></header>
+	<section class="page-hero">
+		<div class="container">
+			<h1>Mix It Up + Social Stream Ninja</h1>
+			<p>Stop Twitch chat automatically when your stream ends while keeping YouTube chat open. Or let viewers in any connected chat play a sound you set up in Mix It Up.</p>
+		</div>
+	</section>
+
+	<main class="guide-section">
+		<div class="container">
+			<nav class="guide-choices" aria-label="Choose a setup">
+				<a class="guide-choice" href="#capture">
+					<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 2v10M6 5a9 9 0 1 0 12 0"/></svg>
+					<span><small>Mix It Up &rarr; SSN</small><strong>Start and stop one chat</strong></span>
+				</a>
+				<a class="guide-choice" href="#chime">
+					<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9a6 6 0 0 1 12 0c0 6 3 6 3 8H3c0-2 3-2 3-8M10 21a3 3 0 0 0 4 0M12 2v1"/></svg>
+					<span><small>SSN &rarr; Mix It Up</small><strong>Run a command from chat</strong></span>
+				</a>
+			</nav>
+			<p class="prerequisite">Esegui <a href="download.html#standalone">SSN Desktop</a> and Mix It Up (MIU) from <a href="https://mixitup.bot/downloads">mixitup.bot</a> on the same Windows PC. Choose either setup or both.</p>
+
+			<section class="guide-card setup" id="capture">
+				<h2>Start and stop one chat with Mix It Up</h2>
+				<p>Mix It Up watches your Twitch channel and tells SSN when to connect or disconnect its chat. You still start and end the broadcast in your streaming software.</p>
+
+				<div class="step guide-step-layout">
+					<div>
+						<h3>Enable local control in SSN</h3>
+						<p>Scegli <strong>File &gt; Local AI / Automation &gt; Enable Local Control API</strong>, poi <strong>Restart Now</strong>.</p>
+						<p>In <strong>Sorgenti e impostazioni</strong>, turn SSN <strong>ON</strong> and add your Twitch channel if needed. Leave <strong>Auto-activate on startup</strong> off for this source if Mix It Up should decide when it starts.</p>
+					</div>
+					<figure class="guide-shot menu-shot">
+						<img src="../../docs/images/guides/mix-it-up-local-control.png" width="248" height="191" alt="SSN&#x27;s Local AI / Automation submenu with Enable Local Control API checked.">
+					</figure>
+				</div>
+
+				<div class="step guide-step-layout">
+					<div>
+						<h3>Copy the source ID</h3>
+						<p>Click the gear on the Twitch channel you want to control and choose <strong>Copy source ID</strong>. The overlay's <strong>Copia ID</strong> button copies your session ID.</p>
+						<div hidden id="source-builder" data-copy-markdown-ignore>
+							<label for="source-id">SSN source ID</label>
+							<input type="text" id="source-id" placeholder="Paste your source ID" autocomplete="off" spellcheck="false" aria-describedby="source-hint">
+							<p id="source-hint" class="hint" role="status"></p>
+						</div>
+						<noscript><p>Sostituisci <code>SOURCE_ID</code> in each request body with your source ID.</p></noscript>
+						<details class="guide-extra">
+							<summary>Don't see "Copy source ID"?</summary>
+							<p>Apri <a href="http://127.0.0.1:17777/api/v1/status" target="_blank" rel="noopener noreferrer">local status page</a>. Press <kbd>Ctrl</kbd> + <kbd>F</kbd> and find your channel name under <code>sources</code>.</p>
+							<p>Copia il <code>id</code> value without the quotes. Skip <code>tabId</code> e <code>instanceId</code>.</p>
+							<figure class="guide-shot">
+								<img src="../../docs/images/guides/mix-it-up-source-id.png" width="514" height="188" alt="The id value twitch-user-example selected in the Twitch entry on SSN&#x27;s status page.">
+							</figure>
+						</details>
+					</div>
+					<figure class="guide-shot menu-shot">
+						<img src="../../docs/images/guides/source-copy-id.png" width="463" height="450" alt="The gear menu on a Twitch source with Copy source ID highlighted.">
+					</figure>
+				</div>
+
+				<div class="step">
+					<h3>Start capture when Twitch goes live</h3>
+					<p>In Mix It Up, open <strong>Events &gt; Twitch Channel Stream Start</strong>. Scegli <strong>Add Command</strong> or edit the existing command. In the Action list choose <a href="https://mixitup.bot/docs/actions/web-request-action">Web Request</a> e fai clic su <strong>Aggiungi</strong>.</p>
+					<p>Scegli <strong>POST</strong> and leave <strong>Response Processing Type</strong> su <strong>Plain Text</strong>. Paste the URL and body below, then save the command.</p>
+					<span class="request-label">Web Request URL for both events</span>
+					<div class="request"><code id="endpoint" translate="no">http://127.0.0.1:17777/api/v1/command</code></div>
+					<span class="request-label">Request Body (JSON) for Stream Start</span>
+					<div class="request"><code id="start-body" translate="no">{"action":"startSource","value":{"sourceId":"SOURCE_ID"}}</code></div>
+					<figure class="guide-shot wide-shot">
+						<img src="../../docs/images/guides/mix-it-up-web-request.png" width="1336" height="562" alt="Mix It Up Web Request action set to POST with the SSN command URL, startSource body and Plain Text response." loading="lazy">
+						<figcaption>The extra line breaks in this example are optional. Mix It Up sends JSON by default.</figcaption>
+					</figure>
+				</div>
+
+				<div class="step">
+					<h3>Stop capture when Twitch goes offline</h3>
+					<p>Sotto <strong>Twitch Channel Stream Stop</strong>, add a second Web Request. Use the same POST URL and this body, then save.</p>
+					<span class="request-label">Request Body (JSON) for Stream Stop</span>
+					<div class="request"><code id="stop-body" translate="no">{"action":"stopSource","value":{"sourceId":"SOURCE_ID"}}</code></div>
+					<p class="check"><strong>Try it before going live.</strong> Click the play icon on the start action in Mix It Up. Check that the Twitch source connects in SSN, then test the stop action. Only that source should stop. Testing a whole command runs its other actions too.</p>
+					<p class="hint">Mix It Up detects one start and one stop per launch for each of Twitch, YouTube and Kick. Restart Mix It Up before a second stream on the same platform, or run the actions manually. <a href="https://mixitup.bot/docs/events">Stream event rules</a></p>
+					<details class="guide-extra">
+						<summary>Switch chats or change what starts with SSN</summary>
+						<p>To switch chats with one Mix It Up command, add two Web Request actions. Stop the first source with its ID, then start the second with its own ID. Use the same URL for both.</p>
+						<p>To change whether your saved Twitch source starts the next time SSN opens, use this request body. Change <code>true</code> a <code>false</code> to turn startup off. This setting leaves the current connection alone.</p>
+						<div class="request"><code id="startup-body" translate="no">{"action":"updateSource","value":{"sourceId":"SOURCE_ID","updates":{"autoActivate":true}}}</code></div>
+					</details>
+				</div>
+			</section>
+
+			<section class="guide-card setup" id="chime">
+				<h2>Run a Mix It Up command from SSN chat</h2>
+				<p>Let viewers type <code>!chime</code> even in chats you haven't connected to Mix It Up. SSN triggers the sound without sending the viewer's name or message.</p>
+
+				<div class="step">
+					<h3>Choose a sound in Mix It Up</h3>
+					<p>Apri <a href="https://mixitup.bot/docs/action-groups"><strong>Action Groups &gt; New Action Group</strong></a> and name it <strong>Desk bell</strong>. Add a <a href="https://mixitup.bot/docs/actions/sound-action">Sound action</a>, scegli <strong>Play Sound</strong> and browse for a short audio file. Save and test it in Mix It Up first.</p>
+					<p class="hint">You can use an existing command if it's safe for anyone in chat to run. If Mix It Up already listens for <code>!chime</code>, change <strong>Il messaggio è uguale a (Message Equals)</strong> after import and use that new word in the test.</p>
+				</div>
+
+				<div class="step">
+					<h3>Connect the Mix It Up Developer API</h3>
+					<p>In <strong>Services &gt; Developer API</strong>, lascia <strong>Open To Local Network</strong> off and click <strong>Connetti</strong>.</p>
+					<figure class="guide-shot wide-shot">
+						<img src="../../docs/images/guides/mix-it-up-developer-api.png" width="1468" height="424" alt="Mix It Up Developer API panel with Open To Local Network off and the Connect button on the right." loading="lazy">
+					</figure>
+				</div>
+
+				<div class="step">
+					<h3>Find your command and get the flow</h3>
+					<p>Apri <a href="http://localhost:8911/api/v2/commands?pageSize=1000" target="_blank" rel="noopener noreferrer">your Mix It Up command list</a>. Trova <strong>Desk bell</strong> con <kbd>Ctrl</kbd> + <kbd>F</kbd>. Copy the ID in the same entry. It has five groups of letters and numbers separated by hyphens.</p>
+					<div hidden id="flow-builder" data-copy-markdown-ignore>
+						<label for="command-id">Mix It Up command ID</label>
+						<input type="text" id="command-id" placeholder="a7cb5e32-f1db-4604-b052-6314858b7c92" autocomplete="off" spellcheck="false" aria-describedby="command-hint">
+						<p id="command-hint" class="hint" role="status"></p>
+						<button type="button" class="btn btn-primary" id="download-flow">Download chime flow</button>
+					</div>
+					<noscript><p>Use the manual setup below to build the flow.</p></noscript>
+					<details class="guide-extra">
+						<summary>Build the flow by hand or check the webhook settings</summary>
+						<div class="guide-step-layout">
+							<div>
+								<p>In SSN's <strong>Editor Event Flow</strong>, scegli <strong>Create New Flow</strong>. Turn <strong>Active</strong> off. Under <strong>Chat Messages</strong>, drag <strong>Il messaggio è uguale a (Message Equals)</strong> onto the canvas and set its text to <code>!chime</code>.</p>
+								<p>Trascina <strong>Integrations &gt; Call Webhook</strong> below it. Connect the bottom dot of the trigger to the top dot of the action.</p>
+								<p>Seleziona <strong>Chiama webhook (Call Webhook)</strong>. Set the method to <strong>POST</strong>, uncheck <strong>Include full message object as JSON body</strong> e inserisci <code>{}</code> in <strong>Custom Body (JSON)</strong>. Controlla <strong>Synchronous mode</strong> to wait for a response. The URL field hides what you paste.</p>
+							</div>
+							<figure class="guide-shot">
+								<img src="../../docs/images/guides/mix-it-up-webhook.png" width="378" height="557" alt="Call Webhook properties with a masked URL, POST selected, the full message unchecked and an empty JSON object in Custom Body." loading="lazy">
+							</figure>
+						</div>
+						<p>Sostituisci <code>COMMAND_ID</code> with the ID you copied. Paste the URL into the action, select <strong>Salva flusso (Save Flow)</strong> and skip to <a href="#test">the test</a>.</p>
+						<div class="request"><code id="command-url" translate="no">http://localhost:8911/api/v2/commands/COMMAND_ID</code></div>
+					</details>
+				</div>
+
+				<div class="step guide-step-layout">
+					<div>
+						<h3>Import the flow in SSN</h3>
+						<p>In SSN, apri <strong>Editor Event Flow</strong> in the top menu. Choose <strong>Importa (Import)</strong> on the left, select <code>mix-it-up-chime.json</code> and open <strong>Mix It Up chime</strong> sotto <strong>Flows</strong>.</p>
+						<p>Check that the blue <strong>Il messaggio è uguale a (Message Equals)</strong> trigger connects to the green <strong>Chiama webhook (Call Webhook)</strong> action. Leave <strong>Active</strong> off for the test.</p>
+					</div>
+					<figure class="guide-shot">
+						<img src="../../docs/images/guides/mix-it-up-chime.png" width="382" height="423" alt="The imported flow connects Message Equals with text !chime directly to Call Webhook." loading="lazy">
+					</figure>
+				</div>
+
+				<div class="step guide-step-layout" id="test">
+					<div>
+						<h3>Test it, then switch it on</h3>
+						<p>Fai clic su <strong>Prova flusso (Test Flow)</strong>. Lascia <strong>Test against all active flows</strong> unchecked. Set <strong>Messaggio</strong> a <code>!chime</code> e fai clic su <strong>Esegui test</strong>. This runs the real Mix It Up action.</p>
+						<p class="check"><strong>Listen for one sound.</strong> Test again with <code>!chimes</code>. It should stay quiet. The test message itself can look unchanged.</p>
+						<p>Fai clic su <strong>Chiudi</strong>, turn <strong>Active</strong> on and click <strong>Salva flusso (Save Flow)</strong>. Keep SSN on and Mix It Up running.</p>
+						<p class="hint">To limit how often viewers can play the sound, put a <a href="../../actions/getting-started.html#limit">Limitatore di frequenza (Rate Limiter)</a> between the two blocks.</p>
+					</div>
+					<figure class="guide-shot">
+						<img src="../../docs/images/guides/mix-it-up-test.png" width="813" height="963" alt="SSN Test Flow panel with !chime in Message, None / chat message selected and Run Test at the bottom right." loading="lazy">
+					</figure>
+				</div>
+			</section>
+
+			<section class="guide-card" id="help">
+				<h2>Risoluzione dei problemi</h2>
+				<details class="guide-extra">
+					<summary>The SSN status page won't open</summary>
+					<p>Check that you enabled the <a href="local-services-guide.html#read-section-3">API di controllo locale</a> and restarted SSN. Under <strong>File &gt; IA locale / Automazione (Local AI / Automation)</strong>, scegli <strong>Copy Local Connection</strong>. If the port differs from <code>17777</code>, use that port in the status page and both request URLs.</p>
+				</details>
+				<details class="guide-extra">
+					<summary>The chat stays offline</summary>
+					<p>Activate the saved source in SSN and complete any sign-in. If that works, stop the source, copy its ID again and check the <code>sourceId</code> in both request bodies. Test the start action again. If the action works but the event doesn't, confirm that Mix It Up is connected to that channel and restart Mix It Up before going live again.</p>
+				</details>
+				<details class="guide-extra">
+					<summary>I can't find my command</summary>
+					<p>If the list won't open, visit <code>http://localhost:8911/api/v2/commands</code> in a browser on the PC running Mix It Up. If that fails, reconnect <strong>Services &gt; Developer API</strong> in Mix It Up. Check that you saved the command in the current profile. The link shows the first 1,000 commands. For a larger list, <a href="http://localhost:8911/api/v2/commands?skip=1000&amp;pageSize=1000" target="_blank" rel="noopener noreferrer">open the next 1,000</a>.</p>
+				</details>
+				<details class="guide-extra">
+					<summary>The sound is silent or plays twice</summary>
+					<p>Test the sound in Mix It Up first. If it plays there, check the command ID and make sure the command is enabled. A successful <a href="https://mixitup.bot/docs/reference/developer-api">API request</a> can still leave a command waiting on its requirements.</p>
+					<p>If you hear it twice, leave only one copy of the flow active. Check that the same message isn't also triggering a Mix It Up chat command or being forwarded by an SSN viewer trigger.</p>
+				</details>
+			</section>
+		</div>
+	</main>
+	<footer><div class="container"><div class="footer-bottom"><p>&copy; 2026 Social Stream Ninja. GPLv3.0 License.</p></div></div></footer>
+	<script data-copy-markdown src="../../docs/js/main.js"></script>
+</body>
+</html>

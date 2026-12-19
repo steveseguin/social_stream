@@ -1,0 +1,14 @@
+{
+  "sources": [
+    "docs/js/inspiration.js"
+  ],
+  "strings": [
+    "No matching ideas. Try another search.",
+    "{0} idea",
+    "{0} ideas"
+  ],
+  "source_hashes": {
+    "docs/inspiration.html": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+    "docs/js/inspiration.js": "0af22b19fbd93488b580ac7f980276b25f2b4b429c084dd3e9d6de9778217452"
+  }
+}
