@@ -591,7 +591,7 @@ TTS.checkKokoroAcceleration = function() {
 TTS.finishedAudio = function(e) {
     TTS.localPlaybackSerial = null;
     TTS.playingDesktopKokoro = null;
-    TTS.revokeCurrentObjectUrl();
+    TTS.revokeCurrentObjectUrl(e);
     TTS.premiumQueueActive = false;
     if (TTS.premiumQueueTTS.length) {
         TTS.speakQueuedPremiumTTS(); // play next
@@ -630,8 +630,18 @@ TTS.speakQueuedPremiumTTS = function() {
     }
 };
 
-TTS.revokeCurrentObjectUrl = function() {
+TTS.revokeCurrentObjectUrl = function(event) {
     if (TTS.currentObjectUrl) {
+        if (TTS.desktopKokoroUrl === TTS.currentObjectUrl) {
+            TTS.desktopKokoroUrl = null;
+            // audio.ended can be true before Chromium dispatches the ended event.
+            // On cancellation, discard that pending event before it can skip the next line.
+            const completed = event?.type === "ended" && event.target === TTS.audio;
+            if (TTS.audio && !completed && TTS.audio.getAttribute("src") === TTS.currentObjectUrl) {
+                TTS.audio.removeAttribute("src");
+                TTS.audio.load();
+            }
+        }
         try {
             URL.revokeObjectURL(TTS.currentObjectUrl);
         } catch (e) {}
@@ -654,6 +664,9 @@ TTS.dockAudioButton = function() {
     const button = document.getElementById("ttsUnlock");
     if (!button || window.obsstudio) return null;
     const menu = document.getElementById("menu");
+    // The scroll-lock-only dock still has a layout box but no operator controls.
+    if (TTS.canPrepareKokoro && TTS.TTSProvider === "kokoro" && TTS.localPlaybackSerial === TTS.premiumSerial &&
+        menu?.classList.contains("hideMenuKeepScrollLock")) return null;
     return menu && menu.getClientRects().length ? button : null;
 };
 
@@ -1824,6 +1837,15 @@ TTS.speak = function(text, allow = false, options = {}, preparedKokoro) {
 			if (!TTS.premiumQueueActive) {
 				TTS.kokoroTTS(text, options, preparedKokoro);
 			} else {
+				// A pronunciation or length limit can leave only punctuation. The M1
+				// queue must not prepare a line that speak() will reject on dequeue,
+				// leaving the following lines without a playback completion event.
+				if ((TTS.ttsQuick || TTS.pronunciations) && !TTS.neuroSyncEnabled &&
+					(TTS.canPrepareKokoro ?? window.ssappEnvironment?.getCached?.()?.prepareKokoro) &&
+					!TTS.useNeuralWorker("kokoro", options.voice)) {
+					const queuedText = TTS.cleanPunctuation(text);
+					if (!queuedText || queuedText.startsWith("!")) return;
+				}
 				TTS.queuePremiumTTS(text, allow, options);
 			}
 			return;
@@ -2113,6 +2135,7 @@ TTS.toggle = function() {
             if (TTS.audio) {
                 TTS.audio.pause();
             }
+            if (TTS.desktopKokoroUrl) TTS.revokeCurrentObjectUrl();
         } catch (e) {
 			console.warn(e);
 		}
@@ -3564,6 +3587,7 @@ TTS.kokoroTTS = async function(text, options, preparedKokoro) {
             TTS.canPrepareKokoro = desktop?.prepareKokoro === true;
             if (TTS.canPrepareKokoro) TTS.kokoroPrepareLimit = desktop.kokoroPrepareLimit || 0;
         }
+        if (TTS.canPrepareKokoro) TTS.desktopKokoroUrl = audioUrl;
         try {
             await TTS.audio.play();
         } catch (error) {
