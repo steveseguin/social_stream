@@ -1648,9 +1648,9 @@
                 // Use Rumble's clock so a fast local clock cannot discard new snapshot messages.
                 state.sseStartedAt = batch.serverTime || requestedAt;
             }
-            return ensureRumbleEmoteCatalog(streamId).then(function () {
-                return batch.events;
-            });
+            // Emotes are optional. A slow catalog must not delay chat or the next batch.
+            ensureRumbleEmoteCatalog(streamId);
+            return batch.events;
         }).then(function (events) {
             if (!state.active || !state.sseActive || token !== state.sseToken || state.sseStreamId !== streamId) {
                 return;
