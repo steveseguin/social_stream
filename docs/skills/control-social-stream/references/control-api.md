@@ -80,7 +80,7 @@ Changes require `confirm: true`. Remote controllers need `allowLiveControls: tru
 
 Requires SSApp 0.4.67 with API 1.7.0 and MCP 1.6.0. Check the advertised commands, then read status before changing the input.
 
-One saved destination can publish to several channels. For `Meshcast`, `Cloudflare Stream` and `Self-hosted SSN`, confirm the intended channels before starting the relay. Avoid selecting both a relay and its individual channels. The local status and webhook describe the upload to the relay. Verify each onward broadcast separately. An `SRT` destination connects to a remote listener, while an SRT input receives video. Keep provider tokens, passphrases and stream keys in the desktop app.
+One saved destination can publish to several channels. For `Meshcast`, `Cloudflare Stream` and `Self-hosted SSN`, confirm the intended channels before starting the relay. Avoid selecting both a relay and its individual channels. The local upload status describes the connection to the relay. Check [connected Meshcast channels](#meshcast-channels) separately and verify playback at each destination. An `SRT` destination connects to a remote listener, while an SRT input receives video. Keep provider tokens, passphrases and stream keys in the desktop app.
 
 | API action | MCP tool | Use |
 | --- | --- | --- |
@@ -114,14 +114,14 @@ Before connecting an encoder, check `destinations[].rtmpAutoStart`. Selected out
 
 ### Meshcast channels
 
-Use `ssapp_get_meshcast_status` (`getMeshcastStatus`) with a saved `destinationId` marked `meshcast` in private status. Check permissions, broadcast phase and `channels.outputs`. A fresh forwarding report confirms delivery from Meshcast. Verify playback separately. Read `outputBps` in bits per second. Ignore expired reports and honor `retryAt`. Both `expiresAt` and `retryAt` use Unix milliseconds.
+Requires SSApp 0.4.73 with API 1.11.0 and MCP 1.10.0. In `getRestreamStatus`, find a saved destination with a `meshcast` permissions object. Pass its `id` as `destinationId` to `ssapp_get_meshcast_status` (`getMeshcastStatus`). Check permissions, broadcast phase and `channels.outputs`. A fresh forwarding report confirms delivery from Meshcast. Verify playback separately. Read `outputBps` in bits per second. Ignore expired reports and honor `retryAt`. Both `expiresAt` and `retryAt` use Unix milliseconds.
 
-1. For a local start, review the server, enabled outputs and any blocked rows. Ask for approval of the exact channels. Stopping the local upload can leave a protected broadcast live.
-2. For a cloud action, omit `inputId` and send exactly one saved ID in `destinationIds` to `ssapp_plan_restream`. For one numeric `channelId`, use `operation` of `start` with `meshcastAction` of `enable` or `retry`, or use `stop` with `disable`.
+1. For a local start, review the server, enabled channels in `meshcast.outputs` and any blocked rows. Ask for approval of the exact channels. Stopping the local upload can leave a protected broadcast live.
+2. For a cloud action, omit `inputId` and `all` and send exactly one saved ID in `destinationIds` to `ssapp_plan_restream`. For one numeric `channelId`, use `operation` of `start` with `meshcastAction` of `enable` or `retry`, or use `stop` with `disable`.
 3. Only for an explicit request to end the whole broadcast, use `stop` with `endBroadcast` and omit `channelId`. This can also end a broadcast from another publisher.
 4. Use the [publishing approval steps](#publishing-saved-destinations) for the matching plan. Confirm changes with a new status read. A stop request can return before the broadcast ends.
 
-Use `restream.meshcastChannel` with the event cursor or signed webhooks. The event identifies a channel by `destinationId` and `channelId`. Reports come from channel reads and from polling during a subscribed upload.
+Use `restream.meshcastChannel` with the event cursor or signed webhooks. The first report and subsequent changes include `destinationId`, `channelId`, the channel state and the enabled flag. Reports come from channel reads and from polling during a subscribed upload.
 
 ### Multistream notifications
 
